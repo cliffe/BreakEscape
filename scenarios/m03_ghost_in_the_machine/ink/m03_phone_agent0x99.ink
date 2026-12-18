@@ -192,17 +192,7 @@ VAR hint_guard_hostile_given = false
 === hint_confrontation ===
 #speaker:agent_0x99
 ~ hint_confrontation_given = true
-{player_name()}. You've got the logs, and she's still in the conference room. The case stands whether or not she's in cuffs.
-Want the Architect? Offer her a deal, and a cold one. She'll deal to save herself, nothing more.
-Want her off the board? Arrest her. But she came ready to run, so corner her or she walks.
-And if the evidence is enough for you, let her go and secure it.
-// D3-23: the lever the revelation call handed over.
-{ revelation_heard:
-    Put the ten thousand for target selection to her. She can't call that a buyer's problem.
-}
-{ victoria_fate == "" and not (usb_seen or lore_directive_found):
-    If it's the deal you want, bring her something she can't shrug off. The drive in her desk.
-}
+The deal needs the drive. She came ready to run.
 + [Understood]
     -> hub
 
@@ -538,13 +528,12 @@ I'm sending the ledger to Command tonight. The Architect signed off this sale to
 // lint: call-knot
 #speaker:agent_0x99
 { not (usb_seen or lore_directive_found):
-    Pull the rest while you're standing in it. The catalogue, the roster, the drive in her desk.
-    The logs point at a Phase 2. Find the directive and we get ahead of it for once.
+    The logs point at a Phase 2. We get ahead of it once the paper trail is in.
 - else:
     { directive_decoded:
         And it lines up with the directive you read me. Phase 2 has a supplier, and now a ledger.
     - else:
-        And the logs point at a Phase 2. That drive from her desk is the directive. Decode it and tell me.
+        And the logs point at a Phase 2. Decode the drive and tell me.
     }
 }
 -> m2_revelation_impact_choices
@@ -567,7 +556,7 @@ I'm sending the ledger to Command tonight. The Architect signed off this sale to
 { sterling_gone:
     Finish up. Sterling's gone, so take what evidence you can before you leave.
 - else:
-    Finish up, then Sterling. And be careful. Reasonable as she sounds, she signed that invoice.
+    Her office is next. The paper trail's in there.
 }
 #exit_conversation
 -> DONE

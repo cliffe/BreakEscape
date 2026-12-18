@@ -1335,13 +1335,13 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
               "eventPattern": "global_variable_changed:night_confrontation_ready",
               "condition": "value === true && globalVars.victoria_ko !== true && globalVars.revelation_heard === true && globalVars.danny_fate === ''",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 4000, "message": "Network's done. Sterling's still in the conference room. Want a say in Danny Foster's fate? Go to his office in the executive wing first." }
+              "sendTimedMessage": { "delay": 4000, "message": "Network's done. Want a say in Danny Foster's fate? Go to his office in the executive wing first." }
             },
             {
               "eventPattern": "global_variable_changed:night_confrontation_ready",
               "condition": "value === true && globalVars.victoria_ko !== true && globalVars.revelation_heard === true && globalVars.danny_fate !== ''",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 4000, "message": "Everything's off their network. Sterling's still in the conference room. She's your last move." }
+              "sendTimedMessage": { "delay": 4000, "message": "Everything's off their network. She's your last move." }
             },
             <%# Victoria KO. Keyed on npc_ko:<id>. In pass 2 globalVarOnKO did not emit a
                 change event, so handlers on global_variable_changed:victoria_ko never
@@ -1398,13 +1398,13 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
               "eventPattern": "global_variable_changed:revelation_heard",
               "condition": "value === true && globalVars.night_confrontation_ready === true && globalVars.victoria_ko !== true && globalVars.danny_fate === '' && globalVars.sterling_gone !== true",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 2000, "message": "Network's done. Sterling's still in the conference room. Want a say in Danny Foster's fate? Go to his office in the executive wing first." }
+              "sendTimedMessage": { "delay": 2000, "message": "Network's done. Want a say in Danny Foster's fate? Go to his office in the executive wing first." }
             },
             {
               "eventPattern": "global_variable_changed:revelation_heard",
               "condition": "value === true && globalVars.night_confrontation_ready === true && globalVars.victoria_ko !== true && globalVars.danny_fate !== '' && globalVars.sterling_gone !== true",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 2000, "message": "Everything's off their network. Sterling's still in the conference room. She's your last move." }
+              "sendTimedMessage": { "delay": 2000, "message": "Everything's off their network. She's your last move." }
             },
             {
               "eventPattern": "global_variable_changed:revelation_heard",
@@ -1667,6 +1667,13 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
               "condition": "value === true && globalVars.sterling_alerted === true && globalVars.victoria_fate === '' && globalVars.debrief_played !== true",
               "onceOnly": true,
               "sendTimedMessage": { "delay": 7000, "message": "That's all four. And her car's out front with the engine running, and she's leaving in eight minutes. Get to the conference room." }
+            },
+            {
+              "_comment": "M2: first night entry to Sterling's office names the paper trail. The revelation call no longer lists cabinet, roster or drive. Appended last.",
+              "eventPattern": "room_entered:executive_office",
+              "condition": "globalVars.clone_call_done === true && globalVars.debrief_played !== true",
+              "onceOnly": true,
+              "sendTimedMessage": { "delay": 1500, "message": "Cabinet, the wall safe, and the drive in her desk. That's the paper trail." }
             }
           ]
         },

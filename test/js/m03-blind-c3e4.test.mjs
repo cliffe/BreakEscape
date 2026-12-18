@@ -51,7 +51,7 @@ test('HaX revelation call: after Sterling has gone it does not tell the player t
     assert.match(gone, /Sterling's gone/);
     assert.doesNotMatch(gone, /she signed that invoice/);
     const here = run(PHONE, 'm2_revelation_end', { sterling_gone: false }).lines.join(' | ');
-    assert.match(here, /Finish up, then Sterling\. And be careful\. Reasonable as she sounds, she signed that invoice\./);
+    assert.match(here, /Her office is next\. The paper trail's in there\./);
 });
 
 test('extract call: no side door, and "On my way" ends the call after the escaped line without completing the faced task', () => {
