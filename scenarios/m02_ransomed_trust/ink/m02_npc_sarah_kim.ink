@@ -514,7 +514,11 @@ Dr. Sarah Kim: Careful. I'll say it on that call as though I thought of it mysel
 === cover_reaction ===
 Dr. Sarah Kim: Rung security from where? #delivery: sharply
 
-Dr. Sarah Kim: I signed your badge myself. Whoever rang security control, it wasn't this office.
+{access_explained:
+    Dr. Sarah Kim: I signed your badge myself. Whoever rang security control, it wasn't this office.
+- else:
+    Dr. Sarah Kim: Nobody in this office rang security. Whoever rang security control, it wasn't this office.
+}
 
 Narrator: She reaches for a phone, stops, and puts it down again.
 
@@ -538,7 +542,11 @@ Dr. Sarah Kim: Somebody in this building understood that before you did, and bef
 // ===========================================
 
 === accuse_kim ===
-Dr. Sarah Kim: I called you in after three. I signed your badge. #delivery: very still
+{access_explained:
+    Dr. Sarah Kim: I called you in after three. I signed your badge. #delivery: very still
+- else:
+    Dr. Sarah Kim: I called you in after three. #delivery: very still
+}
 
 Dr. Sarah Kim: If I were working with these people, I'd be the least competent traitor in the history of the profession.
 
