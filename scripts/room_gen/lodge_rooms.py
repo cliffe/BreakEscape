@@ -124,7 +124,7 @@ def room_lodge_foyer():
     lodge_gb_porter_desk1) against the back wall, Gwen (5.0, 3.6; frame x 120-200, y 44-124)
     in front of it, the lodge phone at its east end, outside her frame (x >= 201).
     West strip: the raffle table (five cards in two rows, 32 px apart, y >= 125 so clear of
-    Gwen's frame). East strip: the 'left for members' table (three lever items, 32 px apart),
+    Gwen's frame). East strip: the 'left for members' table (three lever items, 40 px apart),
     the key safe, coat hooks. South row (against the south wall): the raffle drum (accepts),
     the members' portal desk (guest PC and portal PC), the visitors' stand (accepts), the AV
     cupboard (accepts). G7: Gwen stays. G6: every accepts object within half a tile of its
@@ -156,9 +156,9 @@ def room_lodge_foyer():
         _slot(r, "hq_poster_postit1", tx, ty, table=True)        # the five raffle cards
     # east strip: 'left for members'
     _table(r, "lodge_gb_long_table1", 188, 122)
-    _slot(r, "book1", 6.16, 3.92, table=True)                     # lever item
-    _slot(r, "binders1", 7.16, 3.92, table=True)                  # lever item
-    _slot(r, "book1", 8.16, 3.92, table=True)                     # lever item
+    _slot(r, "book1", 5.94, 3.82, table=True)                     # lever item (~1.2 tiles apart, 2 px clear of table x 188-288; y clears the kettle)
+    _slot(r, "binders1", 7.13, 3.82, table=True)                  # lever item
+    _slot(r, "book1", 8.36, 3.82, table=True)                     # lever item
     _slot(r, "safe2", 8.2, 5.4)                                  # Key safe
     _deco(r, "lodge_gb_coat2", 291, 168)
     _deco(r, "lodge_gb_stand1", 264, 214)                        # umbrella stand by the E door side
@@ -220,7 +220,7 @@ def room_lodge_bar():
     feet y 140: G8, in the tables layer, the front reachable); the back bar (credenza with the kettle at
     its west end, drinks cabinet, the fridge at the east end clear of the E lane) is along the back
     wall. The four counter items (Quayle's notes, the sherry glass, Menon's clicker, Siobhan's sheet)
-    are 32 px apart at y >= 110, below Kwame's frame. Oduya (3.4, 5.6; frame x 69-149, y 108-188) and
+    (the sherry glass, Menon's clicker, Siobhan's sheet on the counter, 40 px apart; Quayle's notes start on Wrona's table) are at y >= 110, below Kwame's frame. Oduya (3.4, 5.6; frame x 69-149, y 108-188) and
     Wrona (5.9, 5.6, moved west in S8c so his tablet case and duffel clear his frame; his table and chairs sit under him, x 189) each have a round table and chairs south of the
     frames (y >= 190) with their bag and phone beside them, outside the frames. The snack dish (its
     stand point +1.5 tiles south) is on a small snug table between them at y >= 190. Kettle stand point
@@ -248,10 +248,10 @@ def room_lodge_bar():
     _slot(r, "undercounter_fridge1", 6.44, 2.22)                 # Bar fridge
     # the counter (G8) and what is on it (conditional TABLE slots)
     _table(r, "lodge_gb_bar_counter1", 112, 110, depth=20)
-    _slot(r, "book1", 3.5, 3.5, table=True)                      # Quayle's spare speaker notes
-    _slot(r, "notes6", 4.56, 3.5, table=True)                    # Sherry glass (sprite coffee_cups1)
-    _slot(r, "usb1", 5.56, 3.6, table=True)                      # Menon's slide clicker
-    _slot(r, "clipboard1", 6.56, 3.5, table=True)          # Siobhan's sign-in sheet
+    _slot(r, "book1", 6.16, 6.56, table=True)                    # Quayle's spare speaker notes (live: Wrona's table, not the counter)
+    _slot(r, "notes6", 3.8, 3.5, table=True)                     # Sherry glass (sprite coffee_cups1); counter items 1.25 tiles apart
+    _slot(r, "usb1", 5.16, 3.6, table=True)                      # Menon's slide clicker
+    _slot(r, "clipboard1", 6.4, 3.5, table=True)           # Siobhan's sign-in sheet
     # the snug table and the snack dish
     _table(r, "cafe_table_round1", 140, 184, depth=18)
     _slot(r, "notes6", 4.6, 5.9, table=True)                     # Empty snack dish (sprite coffee_cups1)
