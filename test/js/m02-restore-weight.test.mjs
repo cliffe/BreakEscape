@@ -263,4 +263,8 @@ test("HaX: one route text per decision mapping at 20 s, after Kim's 18 s texts; 
     assert.ok(hold > 0, 'the relay hold timer exists');
     assert.ok(pointer[0].sendTimedMessage.delay > hold, "pointer lands after the relay's 60 s hold");
     assert.equal(pointer[0].sendTimedMessage.skipIfGlobal, 'relay_pointer_moot'); // S5-52: silent once the relay is opened or the pointer was answered in the phone/press ink
+    const phoneInk = readFileSync(join(root, 'scenarios/m02_ransomed_trust/ink/m02_phone_agent0x99.ink'), 'utf8');
+    const pressInk = readFileSync(join(root, 'scenarios/m02_ransomed_trust/ink/m02_object_press_terminal.ink'), 'utf8');
+    assert.match(phoneInk, /#set_global:relay_pointer_moot:true/);
+    assert.match(pressInk, /#set_global:relay_pointer_moot:true/);
 });

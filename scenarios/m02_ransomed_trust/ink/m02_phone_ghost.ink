@@ -310,7 +310,7 @@ Still at it. Good -- I'd have thought less of you if you'd gone home.
     It does, rather. Although you're the one who keeps picking the phone up.
     -> end_contact
 
-+ [You'll be in a cell before that plan gets revised.]
++ [You'll be in a cell before your plans get revised.]
     Very possibly. They'll have paid long before.
     -> end_contact
 
