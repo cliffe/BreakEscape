@@ -1,0 +1,14 @@
+{
+  "key": "3f858a690a351e423ff223b4e36c6238",
+  "npc": "terry_mott",
+  "text": "Next time, I ring it in.",
+  "delivery": "cold and final, flat and low, no shouting, each word measured Every word clearly enunciated, his South London accent and age kept.",
+  "voice": "Algieba",
+  "style": "Contract security guard in his fifties. Speak with a consistent South London / Estuary English accent throughout -- do not shift to any other accent. Low, slightly gravelly pitch; slow, flat pace. Tired, dry and procedural; not stupid, and not paid enough to be a hero.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m03_ghost_in_the_machine",
+  "source": "generate",
+  "generated": "2026-12-18",
+  "recorded_at": "2026-12-18T10:12:14Z"
+}
