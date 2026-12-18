@@ -1469,7 +1469,7 @@ const HX = {
     arrestOff: byText(HAX, /^Ward 3 radioed\. Bed 2 has arrested/),
     again: byText(HAX, /^Ward's radioed\. Her pressure/, 'global_variable_changed:bed2_135_reached'),
     againOld: byText(HAX, /^Ward's radioed\. Her pressure/, 'global_variable_changed:bed2_pump_hijacked'),
-    pumpByPump: byText(HAX, /^Doyle's checking pumps one by one\. Bed 2 is the one\. Go and tell her\./),
+    pumpByPump: byText(HAX, /^Doyle's checking pumps by hand\. She won't reach Bed 2 for a while\./),
     decidedOn: byText(HAX, /^Ghost had cut her blood-pressure drug to a tenth\.$/),
     bayBoff: byText(HAX, /^Ward 3 just rang\. Bay B's lost the first of the two/),
     diedOff: byText(HAX, /^Ward 3 just rang\. Mrs Hargreaves has died/)

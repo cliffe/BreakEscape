@@ -201,7 +201,7 @@ Cover = what the character believes the player is.
 | Boardroom holds the emergency comms relay and the fourth working internal phone | `bernie:which_extension` |
 | Founding plaque by the main doors in reception; "over thirty-five years" (the year is a code: see scenario) | `sc` "over thirty-five years" |
 | Ward 3 is Critical Care. "Six beds in this bay. Two more bays down the corridor." Bay B is one of them | `doyle:ward_tour` |
-| Ghost's lead sits on port 17 of the comms cabinet in IT; it is not in Gary's log. While Doyle is still checking pumps one by one, HaX texts "Doyle's checking pumps one by one. Bed 2 is the one. Go and tell her." (it names Bed 2 and says to tell Doyle; it does not name the pump or the lead). Pulling the lead in front of Gary sets `gary_barked_port17`; his `gary_news` line still plays once after it | `sc`; `gary:gary_news` |
+| Ghost's lead sits on port 17 of the comms cabinet in IT; it is not in Gary's log. While Doyle is still checking pumps by hand, and the player has not yet pointed her at Bed 2, HaX texts "Doyle's checking pumps by hand. She won't reach Bed 2 for a while." (it does not name the pump or the lead, and it does not repeat the earlier Bed 2 pointer). Pulling the lead in front of Gary sets `gary_barked_port17`; his `gary_news` line still plays once after it | `sc`; `gary:gary_news` |
 
 ### Beds
 | Bed | Patient | Machine | Pointer |
