@@ -35,7 +35,7 @@ test('HaX abort rows: the old row is retired by condition and the new rows are a
   const maps = hax().eventMappings;
   const retired = grid().find((m) => m.condition === 'false');
   assert.ok(retired);
-  const last = maps[maps.length - 8];
+  const last = maps[maps.length - 9];
   assert.equal(last.eventPattern, 'global_variable_changed:grid_saved');
   assert.ok(maps.indexOf(last) > maps.indexOf(retired));
 });
@@ -120,7 +120,7 @@ test('HaX texts that said the grid held: with the feeders lost a lost variant fi
   const nagLost = msgs('global_variable_changed:grid_saved', { flag1_submitted: false, flag2_submitted: true, flag3_submitted: true, breakers_lost: true });
   assert.equal(nagLost.filter((t) => /Submit the rest/.test(t)).length, 1);
   assert.ok(nagLost.every((t) => !/Grid's held/.test(t)));
-  assert.equal(msgs('global_variable_changed:grid_saved', { flag1_submitted: false, flag2_submitted: true, flag3_submitted: true, breakers_lost: false }).filter((t) => /^Grid's held\. Some of what/.test(t)).length, 1);
+  assert.equal(msgs('global_variable_changed:grid_saved', { flag1_submitted: false, flag2_submitted: true, flag3_submitted: true, breakers_lost: false }).filter((t) => /^The abort's in\. Some of what/.test(t)).length, 1);
   // Abort after step one ran.
   const seattleLost = msgs('global_variable_changed:grid_saved', { countdown_expired: true, breakers_lost: true }).filter((t) => /Abort accepted/.test(t));
   assert.deepEqual(seattleLost, ["Abort accepted. Steps two to four are cancelled. Seattle's on manual and twelve substations on Mercer's feeders are dark. The rest of the grid is lit."]);

@@ -463,7 +463,7 @@ Director Magnus Netherton: The site, then. Shorter list.
 - mercer_fate == "arrested":
     Director Magnus Netherton: Dr. James Mercer is in custody and talking, which is more than I expected. He read that projection and he signed it.
 - mercer_fate == "escaped":
-    Director Magnus Netherton: Dr. James Mercer left before the cordon closed, because you let him walk out of that room. We have a name, a face and no idea which country. He will surface.
+    Director Magnus Netherton: Dr. James Mercer left before the cordon closed, because you let him walk out of that room. We have a name and no idea which country. He will surface.
 // Phase 4 dialogue C1 (D7-39): hostile and left standing.
 - mercer_fate == "ko":
     Director Magnus Netherton: Dr. James Mercer came at you in that control room. By the time the police reached it, he was gone.
@@ -530,7 +530,7 @@ Director Magnus Netherton: The site, then. Shorter list.
     - hollis_cloned:
         Director Magnus Netherton: Ray Hollis is still at his post and never knew you copied his badge. He is still on their payroll. We know his name. It will keep.
     - hollis_backed_off:
-        Director Magnus Netherton: You stepped back from Ray Hollis and he let you pass, so he is still at his post. The money he took is still in his account. We know his name. It will keep.
+        Director Magnus Netherton: You stepped back and Ray Hollis let you pass. He is still at his post, with the money still in his account. We know his name. It will keep.
     - else:
         Director Magnus Netherton: Ray Hollis never saw you go by. He is still at his post, and still on their payroll. We know his name. It will keep.
     }
