@@ -156,9 +156,9 @@ def room_lodge_foyer():
         _slot(r, "hq_poster_postit1", tx, ty, table=True)        # the five raffle cards
     # east strip: 'left for members'
     _table(r, "lodge_gb_long_table1", 188, 122)
-    _slot(r, "book1", 5.93, 3.92, table=True)                     # lever item (1.25 tiles apart; table x 188-288)
-    _slot(r, "binders1", 7.18, 3.92, table=True)                  # lever item
-    _slot(r, "book1", 8.43, 3.92, table=True)                     # lever item
+    _slot(r, "book1", 5.88, 3.82, table=True)                     # lever item (1.25 tiles apart; table x 188-288; y clears the kettle)
+    _slot(r, "binders1", 7.13, 3.82, table=True)                  # lever item
+    _slot(r, "book1", 8.42, 3.82, table=True)                     # lever item
     _slot(r, "safe2", 8.2, 5.4)                                  # Key safe
     _deco(r, "lodge_gb_coat2", 291, 168)
     _deco(r, "lodge_gb_stand1", 264, 214)                        # umbrella stand by the E door side
@@ -250,8 +250,8 @@ def room_lodge_bar():
     _table(r, "lodge_gb_bar_counter1", 112, 110, depth=20)
     _slot(r, "book1", 6.16, 6.56, table=True)                    # Quayle's spare speaker notes (live: Wrona's table, not the counter)
     _slot(r, "notes6", 3.8, 3.5, table=True)                     # Sherry glass (sprite coffee_cups1); counter items 1.25 tiles apart
-    _slot(r, "usb1", 5.05, 3.6, table=True)                      # Menon's slide clicker
-    _slot(r, "clipboard1", 6.3, 3.5, table=True)           # Siobhan's sign-in sheet
+    _slot(r, "usb1", 5.16, 3.6, table=True)                      # Menon's slide clicker
+    _slot(r, "clipboard1", 6.4, 3.5, table=True)           # Siobhan's sign-in sheet
     # the snug table and the snack dish
     _table(r, "cafe_table_round1", 140, 184, depth=18)
     _slot(r, "notes6", 4.6, 5.9, table=True)                     # Empty snack dish (sprite coffee_cups1)
