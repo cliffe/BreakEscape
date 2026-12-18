@@ -397,7 +397,8 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
           "description": "Crack the password on Sterling's executive office computer",
           "type": "unlock_object",
           "targetObject": "victoria_computer",
-          "status": "active"
+          "status": "active",
+          "optional": true
         },
         {
           "taskId": "decode_client_roster",
@@ -434,7 +435,8 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
           "description": "Open the locked filing cabinet in Sterling's office and read what's inside",
           "type": "unlock_object",
           "targetObject": "exec_filing_cabinet",
-          "status": "active"
+          "status": "active",
+          "optional": true
         },
         {
           "taskId": "lore_fragment_2",
@@ -442,7 +444,8 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
           "description": "Open the wall safe in the server room and read what's kept in it",
           "type": "unlock_object",
           "targetObject": "wall_safe_server",
-          "status": "active"
+          "status": "active",
+          "optional": true
         },
         {
           "taskId": "decode_whiteboard",
@@ -457,7 +460,8 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
           "title": "Search Sterling's desk",
           "description": "Go through the drawers of Sterling's desk and read what she hid there",
           "type": "custom",
-          "status": "active"
+          "status": "active",
+          "optional": true
         },
         {
           "_comment": "P1-32: the decode beat gets a tick. Hidden until the drive has been read (the usb_seen mapping unlocks it); completed when directive_decoded is set by the phone decode check. Optional: the search team decodes it otherwise.",
