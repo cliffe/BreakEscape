@@ -330,6 +330,26 @@ class ScenarioTimerDispatcher {
   }
 
   /**
+   * True while the current forced minigame is waiting on a player choice (its chat choice
+   * buttons are on screen). While lines are playing the player cannot act, so the clock holds;
+   * the moment a choice appears the player can answer, so the clock must run again. Otherwise a
+   * player who leaves a forced call open on its choice freezes the clock for ever (m07 friction).
+   * Only chats render `.choice-button`, so other forced minigames are unaffected.
+   * @returns {boolean}
+   * @private
+   */
+  _forcedCallAwaitingChoice() {
+    try {
+      const cur = window.MinigameFramework?.currentMinigame;
+      if (!cur || cur._ending) return false;
+      const btns = cur.container?.querySelectorAll?.('.choice-button');
+      if (!btns) return false;
+      for (const el of btns) { if (el && el.offsetParent !== null) return true; }
+      return false;
+    } catch (error) { return false; }
+  }
+
+  /**
    * `holdWhileForced` timers (startOnGlobal only): the running time does not grow while a forced minigame is up.
    * The player cannot act in one (it has no way out), so a clock that ran through it would take things away
    * with no chance to answer. Each frame under one pushes the timer's start on by the frame's length, the way a
@@ -338,7 +358,10 @@ class ScenarioTimerDispatcher {
    * @private
    */
   _holdForcedCallTimers(currentTimeMs) {
-    const forced = this._forcedMinigameOpen();
+    // Hold only while the player cannot act (a forced call playing its lines). A forced call
+    // that is waiting on a player choice does NOT hold: the player can answer it, and leaving
+    // it open on the choice must not buy unlimited time (m07 friction fix, Dec 2026).
+    const forced = this._forcedMinigameOpen() && !this._forcedCallAwaitingChoice();
     const last = this._forcedTick;
     this._forcedTick = forced ? currentTimeMs : null;
     if (!forced || !Number.isFinite(last)) return;
