@@ -44,3 +44,16 @@ test('the parsed hostile block keeps blockChip only when it is a positive number
     assert.equal(parseHostileConfig({ hostile: { blockChip: -1 } }, deps).blockChip, undefined);
     assert.equal(parseHostileConfig({ hostile: { blockChip: 'x' } }, deps).blockChip, undefined);
 });
+
+test('wiring: the landing in npc-combat.js takes a blocked hit through blockedHit and the NPC blockChip', async () => {
+    const { readFileSync } = await import('node:fs');
+    const src = readFileSync(join(here, '../../public/break_escape/js/systems/npc-combat.js'), 'utf8');
+    const at = src.indexOf('if (blocked) {');
+    assert.ok(at > 0, 'the blocked branch of the landing exists');
+    const branch = src.slice(at, at + 700);
+    assert.match(branch, /blockedHit\(damageToDeal, COMBAT_CONFIG\.block\.damageScale, this\.hostileConfigFor\(npcId\)\?\.blockChip\)/);
+    assert.match(branch, /playerHealth\.damage\(through,/, 'the player takes the capped chip');
+    assert.match(branch, /addStrain\?\.\(strainRaw\)/, 'strain reads the capped hit');
+    assert.doesNotMatch(branch, /blockedDamage\(/, 'no old uncapped chip in the blocked branch');
+    assert.doesNotMatch(branch, /addStrain\?\.\(damageToDeal\)/, 'no raw-damage strain');
+});
