@@ -2361,6 +2361,8 @@ export class PhoneChatMinigame extends MinigameScene {
         const fw = window.MinigameFramework;
         if (!opened || fw?.currentMinigame === this) {
             this.params.suspended = false;   // nothing opened: the call stays as it was
+            // The read stopped at the tag: pick it up again rather than leave the call with no choices
+            if (this.conversation?.engine?.story?.canContinue) { this.continueStory(); return true; }
             return false;
         }
         return true;
