@@ -1348,7 +1348,18 @@ CREDITS
               "sendTimedMessage": { "delay": 1000, "message": "That's the night watch. They're no part of this. They won't follow you off the floor: leave them be." } },
             { "_comment": "Office-life delta 4.2: a fight on the ops floor that leaves someone standing also silences the watch (V12).",
               "eventPattern": "global_variable_changed:vector_hostile", "condition": "value === true", "onceOnly": true, "setGlobal": { "ops_watch_upset": true } },
-            { "eventPattern": "global_variable_changed:analyst_hostile", "condition": "value === true", "onceOnly": true, "setGlobal": { "ops_watch_upset": true } }
+            { "eventPattern": "global_variable_changed:analyst_hostile", "condition": "value === true", "onceOnly": true, "setGlobal": { "ops_watch_upset": true } },
+<%# Friction pass (m08-friction, item 1): the USB decode gets a result and a next step. The CyberChef station's decodeWatch sets usb_decoded when the output shows the mail's sender handle; HaX reads what it is and what is left. Appended last (index rule). Written, not voiced. %>
+            { "_comment": "Friction 1: the mail is decoded and the print is not lifted yet.",
+              "eventPattern": "global_variable_changed:usb_decoded",
+              "condition": "value === true && globalVars.nightshade_print_lifted !== true",
+              "onceOnly": true,
+              "sendTimedMessage": { "delay": 1500, "message": "That's the mail to the Architect, sent from a drop on that stick. One thing left on it: the print on the casing. Lift it." } },
+            { "_comment": "Friction 1: the mail is decoded and the print is already lifted.",
+              "eventPattern": "global_variable_changed:usb_decoded",
+              "condition": "value === true && globalVars.nightshade_print_lifted === true",
+              "onceOnly": true,
+              "sendTimedMessage": { "delay": 1500, "message": "That's the mail to the Architect, and you already hold the print off the same stick. When you're ready to name someone, tell the Director." } }
           ],
           "itemsHeld": [
             { "type": "lab-workstation", "id": "m08_recon_field_guide", "name": "SAFETYNET Field Guide: Reconnaissance and Network Mapping", "takeable": true, "labUrl": "https://cliffe.github.io/HacktivityLabSheets/labs/safetynet/reconnaissance-and-network-mapping/" },
@@ -1834,7 +1845,7 @@ CREDITS
           "globalVarOnKO": "analyst_ko",
           <%# Office life (office_life/PLAN.md Q5 b, D83): one once-only bark on first entering the ops floor. %>
           "eventMappings": [
-            { "eventPattern": "room_entered:operations_floor", "condition": "!globalVars.analyst_ko", "onceOnly": true, "delayMs": 3500, "bark": "Nobody's said a word on this floor for an hour. I counted." }
+            { "eventPattern": "room_entered:operations_floor", "condition": "!globalVars.analyst_ko", "onceOnly": true, "delayMs": 10500, "bark": "Nobody's said a word on this floor for an hour. I counted." }
           ],
           "observations": "A junior analyst monitoring threat feeds she has read six times without seeing."
         },
@@ -2386,7 +2397,9 @@ CREDITS
           "id": "cyberchef_workstation",
           "name": "CyberChef Workstation",
           "host": "LAB-DECODE-01",
-          "takeable": false,
+          "takeable": true,
+          "_comment": "Friction 1: takeable so the engine's decodeWatch (inventory workstations only) can see the output. The marker is the sender handle in the stick's mail, which only a correct decode prints.",
+          "decodeWatch": [ { "contains": "deep_state_drop", "setVariable": "usb_decoded" } ],
           "affordance": false,
           "observations": "The lab's decoding station, CyberChef loaded and waiting. Whatever turns up encoded in this building, this is where it comes apart."
         },
@@ -3097,6 +3110,7 @@ CREDITS
     "found_drop_seal": false,
     "found_leaked_creds": false,
     "found_architect_comms": false,
+    "usb_decoded": false,
     "found_access_logs": false,
     "found_nightshade_profile": false,
     "nightshade_scene_opened": false,
