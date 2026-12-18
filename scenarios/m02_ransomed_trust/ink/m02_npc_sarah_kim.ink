@@ -37,6 +37,7 @@ VAR kim_statement_given = false   // protect_gary and board_coverup both hand it
 // hub_quiet skips it once after a reply or a goodbye.
 VAR hub_quiet = false
 VAR kim_cold = false   // local: the player pushed the accusation; she answers business only
+VAR kim_intro_done = false   // local: set in first_meeting; saved variables survive a reload, visit counts do not (G4)
 
 // Synced from globalVars by engine at call-open
 VAR insider_evidence_partial = false
@@ -64,7 +65,7 @@ VAR found_boardroom_code = false
 === start ===
 // Round 1 (B11): a player who took "Tell me about Gary." never passes access_problem,
 // so a re-talk must not replay the first meeting.
-{access_explained or first_meeting:
+{access_explained or first_meeting or kim_intro_done:
     -> returning
 }
 -> first_meeting
@@ -73,6 +74,7 @@ VAR found_boardroom_code = false
 // Round 1 (B11): near the top (README rule), so every route through the meeting counts.
 #complete_task:meet_dr_kim
 #unlock_aim:access_it_systems
+~ kim_intro_done = true
 Narrator: Dr. Sarah Kim stands at the window with a mobile in each hand. She's been on the phone since three, and good tailoring can't hide it.
 
 {
