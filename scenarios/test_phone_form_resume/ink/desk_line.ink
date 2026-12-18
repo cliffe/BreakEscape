@@ -35,7 +35,7 @@ Fill in the form and I will look at it. #helpdesk_request:it_desk
 - helpdesk_it_desk_result == "blocked":
     I can't take more requests for that account just now.
 - helpdesk_it_desk_result == "unavailable":
-    The desk's system isn't answering. Try again in a bit.
+    I can't take that request on this line. Nobody here can action it.
 - else:
     No problem. Ring back when you have the details.
 }
