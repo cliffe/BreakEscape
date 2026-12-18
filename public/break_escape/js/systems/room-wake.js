@@ -212,12 +212,27 @@ export function createRoomWake({ win = globalThis.window } = {}) {
             const other = p.roomId === roomId ? p.connectedRoom : p.roomId;
             if (other && dorm()?.isDormant?.(other) && dorm()?.isAwake?.(roomId)) dorm().wake(other, { by: 'door' });
         }
+        planFrom(roomId);
+    }
+
+    function planFrom(roomId) {
         try {
             if (typeof win.loadRoom === 'function') {
                 const p = win.roomPreload?.previewFrom?.([roomId], { load: (id) => win.loadRoom(id, { preview: true }) });
                 p?.catch?.((e) => console.error('Room preload plan failed:', e));
             }
-        } catch (e) { console.error('afterWake preview failed:', e); }
+        } catch (e) { console.error('preview plan failed:', e); }
+    }
+
+    /**
+     * A room was built the normal way (a door open, an NPC's opener): it is awake but never dormant, so
+     * afterWake did not run for it. The preview plan grows from it all the same, or a room reached
+     * through a door the server refused as a preview (a gate) leaves everything behind it unplanned.
+     */
+    function afterLoad(roomId) {
+        if (!enabled() || !roomId) return;
+        if (dorm()?.isDormant?.(roomId) || !win.rooms?.[roomId]) return;
+        planFrom(roomId);
     }
 
     function install() {
@@ -235,7 +250,7 @@ export function createRoomWake({ win = globalThis.window } = {}) {
         return true;
     }
 
-    return { install, onDoorOpened, onWalkerEntered, afterWake };
+    return { install, onDoorOpened, onWalkerEntered, afterWake, afterLoad };
 }
 
 if (typeof window !== 'undefined') {
