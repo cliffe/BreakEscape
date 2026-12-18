@@ -508,6 +508,16 @@
   background-color: var(--tray-backing);
 }
 
+/* The phone is pinned the same way, right of the Notepad (HaX's hints and texts arrive on it). */
+[data-ui-theme] #inventory-container > .inventory-slot.tray-phone-pinned {
+  position: sticky;
+  z-index: 3;
+}
+
+[data-ui-theme] #inventory-container.tray-overflows > .inventory-slot.tray-phone-pinned {
+  background-color: var(--tray-backing);
+}
+
 /* Slots scrolled under the group are hidden outright (inventory.js sets the class), so no
    icon overflow shows above or through it. */
 [data-ui-theme] #inventory-container > .inventory-slot.tray-under-hud {
