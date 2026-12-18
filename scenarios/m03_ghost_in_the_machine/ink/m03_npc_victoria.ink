@@ -787,7 +787,8 @@ Victoria Sterling: I read what that ward cost, down to the number. It didn't cha
     Victoria Sterling: Danny was paid a great deal of money to stop asking. He's the one who agreed the price.
     -> the_reckoning_close
 // D3-5: keeps "I sleep perfectly" (a protected line) on the target route too.
-+ [Consultancy. Is that the story you tell yourself so you can sleep?]
+// Round 3 (blind m03 leg 3, m2): was a near twin of the next button ("Consultancy. Is that ...").
++ [And you sleep fine, with that ward on your invoice?]
     Victoria Sterling: I sleep perfectly. That's the part people like you can never forgive.
     -> the_reckoning_close
 + [Consultancy. Is that what you'll call it in court?]

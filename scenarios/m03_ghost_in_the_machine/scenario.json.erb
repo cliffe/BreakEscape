@@ -1549,6 +1549,9 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
               "eventPattern": "global_variable_changed:sterling_gone",
               "condition": "value === true",
               "onceOnly": true,
+              "actions": [
+                { "type": "hint", "tone": "warning", "title": "STERLING GONE", "message": "Her car has pulled out. The interview and the deal have gone with her." }
+              ],
               "sendTimedMessage": {
                 "delay": 1500,
                 "message": "She's got away. Our car saw her leave. No interview, no arrest, no deal. The evidence is ours. Finish up, then call me."
@@ -2362,6 +2365,7 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
             "challengeOnSight": {
               "cooldown": 20000,
               "entryGrace": 3000,
+              "resumeEvent": "player_resumed:terry_mott",
               "requireGlobal": "clone_call_done",
               "skipIfGlobal": ["guard_waved_on", "guard_bribed", "guard_told_safetynet", "guard_attacking", "guard_knocked_out", "debrief_played"]
             }
@@ -2519,6 +2523,13 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
               "condition": "value === true && globalVars.guard_knocked_out !== true && globalVars.guard_attacking !== true && globalVars.debrief_played !== true",
               "onceOnly": true,
               "bark": "That's Ms. Sterling's car pulling out. She's gone."
+            },
+            {
+              "_comment": "Round 3 (blind m03 leg 3, M1): a reload cut off his chat. The engine (los.challengeOnSight.resumeEvent) emits this once on the next load instead of a fresh sighting, so a last-chance menu that was on screen comes back (reopen_menu) and he is not hostile with no menu. cooldown 0: the engine already fires it once. Appended last (index rule).",
+              "eventPattern": "player_resumed:terry_mott",
+              "targetKnot": "reopen_menu",
+              "conversationMode": "person-chat",
+              "cooldown": 0
             }
           ]
         }
