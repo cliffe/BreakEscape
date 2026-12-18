@@ -93,9 +93,10 @@ Dr. James Mercer: James Mercer. I'd offer a hand, but you'd refuse it.
 
 === sabotage_running ===
 {mercer_fate == "ko":
-    Narrator: He is out cold. The feeders he opened stay open until someone recloses them.
+    Narrator: He is out cold. The feeders he opened stay open. The reclose panel on the wall by the mimic board will close them.
 - else:
     Dr. James Mercer: Not now. The feeders are opening, and I am not going to stop them for you.
+    Dr. James Mercer: The reclose panel's on the wall by the mimic board. You want them shut, close them yourself.
 }
 #exit_conversation
 -> END
