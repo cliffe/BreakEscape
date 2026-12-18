@@ -241,24 +241,20 @@
   {
    "talk": "debrief",
    "picks": [
-    1,
     0,
-    1,
     0,
     1,
     1,
     0,
-    1,
     0,
     "Nothing more from me",
-    "I want the numbers",
-    1
+    "I want the numbers"
    ]
   },
   {
    "said": [
     "Three mistakes they made, and you used all three before the clock ran out",
-    "You changed your mind under a countdown",
+    "Most people cannot.",
     "dispatch and health-record keys",
     "Above expectations"
    ],

@@ -20,13 +20,11 @@
   {
    "talk": "debrief",
    "knot": "the_win",
-   "picks": [
-    "How close was it?"
-   ]
+   "picks": []
   },
   {
    "said": [
-    "Closer than I would like. It still counts."
+    "twelve are not."
    ],
    "notSaid": [
     "Close. Count it anyway."

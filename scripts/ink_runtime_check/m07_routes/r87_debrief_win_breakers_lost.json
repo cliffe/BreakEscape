@@ -3,5 +3,5 @@
  { "set": { "breakers_lost": true } },
  { "set": { "grid_saved": true, "flag1_submitted": true, "flag2_submitted": true, "flag3_submitted": true, "flag4_submitted": true } },
  { "talk": "debrief", "knot": "the_win", "picks": [] },
- { "said": ["One hundred and thirty-five substations are carrying load. Twelve are not."], "notSaid": ["One hundred and forty-seven substations are carrying load."] }
+ { "said": ["One hundred and thirty-five substations are carrying load, twelve are not."], "notSaid": ["One hundred and forty-seven substations are carrying load."] }
 ]}
