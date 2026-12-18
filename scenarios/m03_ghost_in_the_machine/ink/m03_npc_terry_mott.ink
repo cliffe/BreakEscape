@@ -650,6 +650,8 @@ Terry Mott: Ms. Sterling? She's the boss. Signs my wages, never learnt my name. 
 Terry Mott: I'm giving you one chance. Leave now, or I'm calling the police. #delivery: frustrated and aggressive, firm and raised, a hard ultimatum with real menace behind it Every word clearly enunciated, his South London accent and age kept.
 * [Alright, I'm going.]
     Terry Mott: Good. Off you go. I see you in here again, I'm not talking. #delivery: curt and still angry, grudging on Good, then a hard warning with clipped, aggressive edges Every word clearly enunciated, his South London accent and age kept.
+    Narrator: He steps aside and holds the torch on you all the way to the hallway door.
+    #set_global:terry_ordered_out:true
     ~ ordered_out = true
     ~ idle_quiet = true
     #exit_conversation
@@ -693,6 +695,14 @@ Narrator: The guard reaches for his radio.
 * [Wait, wait! Hear me out.]
     Terry Mott: No more talking. You're trespassing. #delivery: angry and sharp, cutting the player off, hard and raised and clipped Every word clearly enunciated, his South London accent and age kept.
     -> trespass_warning
+* [Hands up. "I'm leaving. Now."]
+    Terry Mott: Then go. Hallway's behind you. Slowly. #delivery: tight and wary, low and clipped, the radio still in his hand Every word clearly enunciated, his South London accent and age kept.
+    Narrator: He steps aside and holds the torch on you all the way to the hallway door.
+    #set_global:terry_ordered_out:true
+    ~ ordered_out = true
+    ~ idle_quiet = true
+    #exit_conversation
+    -> guard_idle
 * [Run]
     Terry Mott: Oi! Get back here! #delivery: a loud angry shout, harsh and raised, bellowed as he gives chase Every word clearly enunciated, his South London accent and age kept.
     { not sterling_alerted and victoria_fate == "" and not sterling_gone:

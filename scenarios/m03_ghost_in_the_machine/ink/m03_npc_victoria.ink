@@ -168,22 +168,14 @@ VAR cloner_deflection = ""
 }
 Victoria Sterling: Freelance pen testing. Some CTF work. Competent.
 Victoria Sterling: Competent is cheap. That's not why you're here.
-* [Why am I here, then?]
-    Victoria Sterling: To find out what you're worth. Your CV only tells me what you cost.
-    ~ victoria_influence = victoria_influence + 5
-    # influence_increased
-    -> philosophy_intro
-* [I want cutting-edge research. Real impact.]
-    ~ victoria_influence = victoria_influence + 10
-    # influence_increased
-    Victoria Sterling: "Real impact." Good. Let's talk about what that means.
-    -> philosophy_intro
-* {ffion_said_zero_day} [I've heard Zero Day's training programmes are... unconventional.]
-    ~ victoria_influence = victoria_influence + 5
-    # influence_increased
-    ~ victoria_suspicious = victoria_suspicious + 5
-    Victoria Sterling: Unconventional. That's the polite word for it.
-    -> philosophy_intro
+// Blind m03 m3: the three opening picks (why am I here / cutting-edge / unconventional)
+// were near-interchangeable and put a second choice screen before the real stance
+// question. The first is now her own answer, with its +5; the "unconventional" slip
+// moved into philosophy_intro as a gated option. Choice-free, so a reload is safe.
+Victoria Sterling: To find out what you're worth. Your CV only tells me what you cost.
+~ victoria_influence = victoria_influence + 5
+# influence_increased
+-> philosophy_intro
 
 === philosophy_intro ===
 ~ recruitment_discussed = true
@@ -214,6 +206,12 @@ Victoria Sterling: You find a hole and do the decent thing. The vendor sits on i
         ~ suspicion_warned = true
         Narrator: Her smile stays exactly where it was. Her eyes don't. A recruit wouldn't have said that.
     }
+    -> market_efficiency_pitch
+* {ffion_said_zero_day} [I've heard Zero Day's training programmes are... unconventional.]
+    ~ victoria_influence = victoria_influence + 5
+    # influence_increased
+    ~ victoria_suspicious = victoria_suspicious + 5
+    Victoria Sterling: Unconventional. That's the polite word for it.
     -> market_efficiency_pitch
 
 === market_efficiency_pitch ===
