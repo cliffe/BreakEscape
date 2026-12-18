@@ -580,7 +580,7 @@ Agent HaX: The calls. He had your handset tonight, and your designation. He knew
 Agent HaX: I've been through the tasking chain twice. There's no point where he could have learned any of that.
 Director Magnus Netherton: Then explain it.
 Agent HaX: I can't, sir. That's the report.
-Agent HaX: Four operations, one clock, one team, numbers we didn't derive. A controlled test, and the variable was you. Something in that building could have shown us how. We didn't find it.
+Agent HaX: Four operations, one clock, one team, numbers we didn't derive. A controlled test, and the variable was you. Something in that building could have shown how. We didn't find it.
 -> coda_close
 
 // Phase 4 dialogue C1 (D7-1): Tomb Gamma moved to the hub (q_tomb), for a
