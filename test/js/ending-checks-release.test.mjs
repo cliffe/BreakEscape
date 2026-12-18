@@ -130,13 +130,16 @@ test('m07: the closing_debrief mappings carry endingCheck: true (they are the on
     assert.match(block, /"endingCheck":\s*true/);
 });
 
-test('m08: both fate choices carry ending_check; "Not yet" does not', () => {
+test('m08: both fate choices carry ending_check; "Not yet" and "Wait." do not', () => {
     const s = at(M08, 'the_choice');
     drain(s);
-    const fates = s.currentChoices.filter((c) => !/Not yet/.test(c.text));
+    const holds = /Not yet|^Wait\./;
+    const fates = s.currentChoices.filter((c) => !holds.test(c.text));
     assert.equal(fates.length, 2);
     for (const c of fates) assert.ok(c.tags && c.tags.includes('ending_check'), c.text);
-    assert.ok(!(s.currentChoices[find(s, /Not yet/)].tags || []).includes('ending_check'));
+    for (const c of s.currentChoices.filter((c) => holds.test(c.text))) {
+        assert.ok(!(c.tags || []).includes('ending_check'), c.text);
+    }
 });
 
 test('m08: "Not yet" decides nothing and holds the choice', () => {

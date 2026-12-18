@@ -226,9 +226,12 @@ Agent 0x47 'Nightshade': The handle they stripped off the Portland intercept was
 // m08 blind part 2: held_at_choice is cleared by the two real choices below, not here.
 // The engine reads on past the exit tag of "Not yet" and runs this knot's top, which
 // cleared the flag before the save, so the next visit fell through to the hub.
-Narrator: The disposition screen behind you takes one entry per detainee, and {netherton_ko:the Director will countersign it when he is back on his feet|{netherton_hostile:the Director, who will not see you tonight, countersigns whatever goes in|the Director countersigns whatever goes in}}. Nightshade is watching you.
-Narrator: Once it is entered, the case closes. Anything else in the building, finish it first.
-Narrator: A court keeps him honest and learns nothing more from him. A leash keeps him talking, and keeps a man who sold two of your colleagues inside SAFETYNET.
+Narrator: The disposition screen behind you takes one entry per detainee, and {netherton_ko:the Director will countersign it when he is back on his feet|{netherton_hostile:the Director, who will not see you tonight, countersigns whatever goes in|the Director countersigns whatever goes in}}. Once it is entered, the case closes. If you have anything left to do in the building, finish it first.
+{ tomb_gamma_location_known:
+    Narrator: A court makes him answer for it in public, and you already hold the coordinates. A leash keeps him talking, but it also keeps a man who sold two of your colleagues inside SAFETYNET.
+- else:
+    Narrator: A court makes him answer for it in public, but whatever he has not told you yet goes into the cell with him. A leash keeps him talking, but it also keeps a man who sold two of your colleagues inside SAFETYNET.
+}
 Agent 0x47 'Nightshade': So. What does SAFETYNET do with a man who thinks he was right?
 -> options
 
@@ -257,6 +260,9 @@ Narrator: The disposition screen is waiting, and so is Nightshade. Once it is en
     Agent 0x47 'Nightshade': First payment, then. Tomb Gamma's defences were chosen out of our own threat database. I know which entries. Ask me when you're standing at the door.
     Agent 0x47 'Nightshade': I'll be your ghost inside their machine, for exactly as long as it suits me. Never forget I told you that part. #set_global:triple_agent_first_payment:true
     -> aftermath
++ { not tomb_gamma_location_known } [Wait. There are things I haven't asked him yet.]
+    ~ held_at_choice = false
+    -> hub
 + [Not yet. There is something I want to finish first.]
     ~ held_at_choice = true
     Agent 0x47 'Nightshade': Of course. I am not going anywhere. Come back when you are ready.
