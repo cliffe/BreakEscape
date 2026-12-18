@@ -1469,7 +1469,7 @@ const HX = {
     arrestOff: byText(HAX, /^Ward 3 radioed\. Bed 2 has arrested/),
     again: byText(HAX, /^Ward's radioed\. Her pressure/, 'global_variable_changed:bed2_135_reached'),
     againOld: byText(HAX, /^Ward's radioed\. Her pressure/, 'global_variable_changed:bed2_pump_hijacked'),
-    pumpByPump: byText(HAX, /^Ward's radioed\. Doyle's going pump by pump/),
+    pumpByPump: byText(HAX, /^Doyle's checking pumps one by one\. Bed 2 is the one\. Go and tell her\./),
     decidedOn: byText(HAX, /^Ghost had cut her blood-pressure drug to a tenth\.$/),
     bayBoff: byText(HAX, /^Ward 3 just rang\. Bay B's lost the first of the two/),
     diedOff: byText(HAX, /^Ward 3 just rang\. Mrs Hargreaves has died/)
@@ -1613,7 +1613,8 @@ test('R1 M5: port 17 pulled in front of Gary: his bark plays, with the 30 s HaX 
     w.advance(10000);
     assert.ok(w.cut17());
     assert.ok(w.said(GARY, byText(GARY, /Who put that in my cabinet/)));
-    assert.equal(w.G.gary_said_port17, true);
+    assert.equal(w.G.gary_barked_port17, true);
+    assert.ok(!w.G.gary_said_port17, 'S5-6: only the hub line sets gary_said_port17');
     assert.ok(!w.said(HAX, HX.pumpByPump));
     w.advance(30000);
     assert.ok(w.said(HAX, HX.pumpByPump), 'the 30 s beat');
@@ -1701,7 +1702,7 @@ test('R2 m3: Ghost\'s two reworded decision texts are pinned with their conditio
     };
     pin('You\'ve used my keys. Now send what you promised.',
         [{ ghost_keys_used: true, paid_ransom: false }], [{ ghost_keys_used: false }, { ghost_keys_used: true, paid_ransom: true }]);
-    pin('Mrs Hargreaves had arrested before you chose. Eight hours is too long for her.',
+    pin('Mrs Hargreaves had gone into cardiac arrest before you chose. You picked the slow road anyway.',
         [{ bed2_arrested: true, ghost_keys_used: false, ward_recovering: false, paid_ransom: false }],
         [{ bed2_arrested: false }, { bed2_arrested: true, ward_recovering: true }, { bed2_arrested: true, ghost_keys_used: true }]);
 });

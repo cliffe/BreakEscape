@@ -91,7 +91,8 @@ test('console: each route leads with wards-back time and hours on paper, then wh
     const v = consoleView({});
     for (const [id, r] of Object.entries(ROUTES)) {
         const s = src_(v, id);
-        assert.equal(s.status, r.status, `${id} status`);
+        // S5-53: with no keys offered the Ghost card shows the neutral status; the wards-back status sits in whenAvailable
+        assert.equal(s.status, id === 'ghost_keys' ? 'NO KEYS OFFERED' : r.status, `${id} status`);
         assert.match(s.bullets[0], r.atRisk, `${id} leads with the at-risk bullet`);
         assert.equal(s.confirmNote, r.note, `${id} confirm note`);
         assert.equal(s.variantIndex, -1, `${id} shows its base text with no arrest`);
@@ -261,5 +262,5 @@ test("HaX: one route text per decision mapping at 20 s, after Kim's 18 s texts; 
     const hold = SC.timers.find(t => t.id === 'restore_aftermath')?.delayMs;
     assert.ok(hold > 0, 'the relay hold timer exists');
     assert.ok(pointer[0].sendTimedMessage.delay > hold, "pointer lands after the relay's 60 s hold");
-    assert.equal(pointer[0].sendTimedMessage.skipIfGlobal, 'relay_opened'); // PX fix M13: silent once the relay has been opened, not closed
+    assert.equal(pointer[0].sendTimedMessage.skipIfGlobal, 'relay_pointer_moot'); // S5-52: silent once the relay is opened or the pointer was answered in the phone/press ink
 });
