@@ -237,7 +237,7 @@ test('handler M1: an in-reach hostile over a far object is struck, no menu', () 
     const pc = sprite('pc', 165, 20, 40, 40, { depth: 10 });
     const w = world({ player, objects: [pc], npcs: [thug], hostile: ['thug'] });
     w.tap(180, 30);                              // even off his figure
-    assert.deepEqual(w.log, ['talk:thug']);      // tryInteractWithNPC jabs a hostile
+    assert.deepEqual(w.log, ['talk:thug']);      // routed to tryInteractWithNPC (which shows the toast, no punch)
     const w2 = world({ player, objects: [pc], npcs: [thug], hostile: ['thug'] });
     w2.tap(150, 45);
     assert.deepEqual(w2.log, ['talk:thug']);

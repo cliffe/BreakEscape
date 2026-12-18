@@ -411,7 +411,7 @@ export function checkObjectInteractions() {
                     return;
                 }
 
-                // No talk icon over a person a talk is refused for: a hostile one (a tap punches) or one walking out
+                // No talk icon over a person a talk is refused for: a hostile one (a tap shows the toast) or one walking out
                 // (npcTalkBlocked). The highlight stays; only the icon is held back, so the icon shows exactly when
                 // tryInteractWithNPC would open a talk.
                 const blocked = npcTalkBlocked(sprite);
@@ -988,12 +988,11 @@ export function handleObjectInteraction(sprite) {
         // An NPC walking out (systems/npc-walk.js) is leaving: no conversation
         if (window.npcBehaviorManager?.isWalkingOut?.(sprite.npcId)) return;
 
-        // A hostile NPC can't be talked to: say so, and throw the next punch
-        // of the combo at it
+        // A hostile NPC can't be talked to: say so. No punch: a tap or E never strikes (combat-input.js);
+        // the punch button, F and right-click do.
         const isHostile = window.npcHostileSystem && window.npcHostileSystem.isNPCHostile(sprite.npcId);
-        if (isHostile && window.playerCombat) {
+        if (isHostile) {
             showPastTalkingToast(sprite.npcId); // 7.1i: say why there's no conversation
-            window.playerCombat.attack({ x: sprite.x, y: sprite.y + (sprite._reachDy || 0) });
             return;
         }
 
@@ -2539,7 +2538,7 @@ export function tryInteractWithNPC(npcSprite) {
         return false;
     }
 
-    // A person walking out (systems/npc-walk.js) is leaving: no talk, and no claim of one (a hostile one still gets the punch below). Every caller is the
+    // A person walking out (systems/npc-walk.js) is leaving: no talk, and no claim of one (a hostile one still gets the toast below). Every caller is the
     // player's own tap, pick or E (game.js, this file, the bench wrapper), so no scripted start is affected.
     if (npcSprite.npcId && !window.npcHostileSystem?.isNPCHostile?.(npcSprite.npcId) && window.npcBehaviorManager?.isWalkingOut?.(npcSprite.npcId)) return false;
 
@@ -2549,19 +2548,16 @@ export function tryInteractWithNPC(npcSprite) {
 
     // Only interact if within range, with no wall between
     if (distance <= INTERACTION_RANGE && interactionLineClear(player, npcSprite)) {
-        // Check if NPC is hostile - if so, trigger punch instead of conversation
+        // A hostile NPC: no conversation, and no punch either (a tap or E never strikes; the punch
+        // button, F and right-click do). Say why, and count the tap as handled.
         const npcId = npcSprite.npcId;
         if (npcId && window.npcHostileSystem && window.npcHostileSystem.isNPCHostile(npcId)) {
-            // Hostile NPC - punch instead of talk
-            if (window.playerCombat) {
-                showPastTalkingToast(npcId); // 7.1i: say why there's no conversation
-                window.playerCombat.attack({ x: npcSprite.x, y: npcSprite.y + (npcSprite._reachDy || 0) });
-            }
+            showPastTalkingToast(npcId); // 7.1i: say why there's no conversation
             return true;
         }
 
         // Room preload S3b: no talk in a room the server has not confirmed yet (never true with preload off).
-        // Below the hostile punch on purpose: combat is never held up by the handshake.
+        // Below the hostile toast on purpose: a fight is never held up by the handshake.
         if (window.firstEntry?.blocksSprite?.(npcSprite)) return false;
 
         // Normal NPC interaction (conversation)
