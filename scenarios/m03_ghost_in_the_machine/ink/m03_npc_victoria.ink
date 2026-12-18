@@ -451,7 +451,7 @@ Narrator: You get up and go to the board, close to Victoria.
         Victoria Sterling: The training lab. Have a look.
     }
 }
-Narrator: The cloner in your pocket starts reading her card. Custom keys, so Darkside comes after, about thirty seconds. Stay close and keep her talking.
+Narrator: The cloner in your pocket starts reading her badge. Custom keys, so Darkside comes after, about thirty seconds. Stay close and keep her talking.
 ~ rfid_clone_started = true
 -> clone_rfid_distraction
 
@@ -473,7 +473,7 @@ Narrator: She doesn't warm to you. But she stops watching your hands.
 
 === clone_retry ===
 #speaker:victoria_sterling
-Narrator: Back at the board. The cloner finds her card again and starts a fresh read.
+Narrator: Back at the board. The cloner finds her badge again and starts a fresh read.
 -> clone_rfid_distraction
 
 === clone_rfid_distraction ===
@@ -619,7 +619,7 @@ Narrator: She answers at length. She likes this diagram.
     -> start
 }
 { not victoria_card_cloned:
-    Narrator: The cloner didn't keep the read. You'll need to get close to her card again.
+    Narrator: The cloner didn't keep the read. You'll need to get close to her badge again.
     -> hub
 }
 // D3-21: a player who went straight to the whiteboard still gets the test HaX

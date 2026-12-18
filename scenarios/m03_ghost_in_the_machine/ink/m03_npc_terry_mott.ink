@@ -66,6 +66,11 @@ VAR terry_menu_pending = "none" // Synced scenario global
 
 === start ===
 #speaker:npc
+// Round 5b: a tap on him while a last-chance menu is still pending (a reload cut it off and the
+// resume is waiting) puts that menu back. Every menu exit clears the marker, so this cannot loop.
+{ terry_menu_pending != "none":
+    -> reopen_menu
+}
 { terry_fight_reset:
     -> fight_reset
 }
@@ -211,21 +216,30 @@ Terry Mott: Next time, I ring it in. #delivery: cold and final, flat and low, no
 // menus was on screen it comes back as it was; otherwise this is an ordinary return. Choice-free.
 === reopen_menu ===
 #speaker:npc
-// Round 4: terry_menu_pending is a global, so it survives a reload at the first menu. His local
-// guard_hostile does not (not saved before the first choice), and either menu means he is hostile,
-// so it is set again here. The detection was counted in hostile_count and is not counted twice.
+// Round 4: terry_menu_pending is a global, so it survives a reload at the first menu. His locals do
+// not (not saved before the first choice). The confront menu always follows hostile_count, so
+// guard_hostile and the detection count are set again here (the count to at least 1, never added
+// twice, because the debrief reads it). The trespass menu is different: see the note on that branch.
 { mission_phase != "act2_infiltration":
     #set_global:terry_menu_pending:none
     -> start
 }
 { terry_menu_pending == "confront":
     ~ guard_hostile = true
+    { guard_detection_count < 1:
+        ~ guard_detection_count = 1
+    }
     -> hostile_confrontation
 }
 { terry_menu_pending == "trespass":
-    // Round 5: not set here. Three entries (lie_caught, Ring Ms. Sterling, the favour) reach this menu with
-    // guard_hostile false, and "I'm going" must then still lead to second_warning. Those that arrive
-    // hostile (hostile_confrontation, bribe_response_low) had it saved with the chat.
+    // Round 5: guard_hostile is not set here. Three entries (lie_caught, Ring Ms. Sterling, the favour)
+    // reach this menu with it false, and "I'm going" must then still lead to second_warning. Those that
+    // arrive hostile (hostile_confrontation, bribe_response_low) had it saved with the chat.
+    // Round 5b: the lie_caught entry is the one that set lie_caught just before its menu, unsaved, so it
+    // is set again here (the other two entries cannot have reached the menu without it already true).
+    { sterling_alerted and terry_to_sterling and not guard_hostile:
+        ~ lie_caught = true
+    }
     -> trespass_warning
 }
 -> start

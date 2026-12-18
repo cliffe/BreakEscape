@@ -798,6 +798,29 @@ test('R5 another NPC\'s chat open at the sighting, and his own opening 10 s late
     delete window.sessionStorage;
 });
 
+test('R5b the resume grace restarts when the player leaves his room and comes back during the hold', () => {
+    const store = fakeStorage();
+    window.sessionStorage = store;
+    const a = setup(RESUME_GRACE);
+    inView(); a.watcher.update(5000, { force: true });
+    assert.deepEqual(a.watcher.update(9000, { force: true }), ['guard']);
+    openChat(); a.watcher.update(9500, { force: true });
+    assert.equal(store._m.size, 1);
+    const b = setup(RESUME_GRACE);                                      // the reload: in his room, grace starts at 20000
+    inView();
+    assert.deepEqual(b.watcher.update(20000, { force: true }), []);
+    window.currentPlayerRoom = 'corridor';                              // steps out at 22000, 2 s into the grace
+    assert.deepEqual(b.watcher.update(22000, { force: true }), []);
+    window.currentPlayerRoom = 'lobby';                                 // and back at 22500: a new grace from here
+    assert.deepEqual(b.watcher.update(22500, { force: true }), []);
+    assert.deepEqual(b.watcher.update(25400, { force: true }), [], 'the old grace would have ended at 23000; the new one runs to 25500');
+    assert.equal(b.emitted.length, 0);
+    assert.equal(store._m.size, 1, 'the marker is still held');
+    assert.deepEqual(b.watcher.update(25600, { force: true }), ['guard']);
+    assert.equal(b.emitted[0].name, 'player_resumed:guard');
+    delete window.sessionStorage;
+});
+
 test('R5 a phone chat (currentNPCId) with him counts as his chat open and writes the marker', () => {
     const store = fakeStorage();
     window.sessionStorage = store;
