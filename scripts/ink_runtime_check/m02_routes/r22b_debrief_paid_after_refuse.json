@@ -1,0 +1,29 @@
+{
+ "globals": {
+  "ransom_decision_made": true,
+  "paid_ransom": true,
+  "dr_kim_met": true,
+  "advised_board_refuse": true
+ },
+ "steps": [
+  {
+   "note": "r22b (B1 M8): the player advised Kim to refuse, then paid from the console. The debrief says so and does not claim Kim paid on the player's word."
+  },
+  {
+   "talk": "debrief",
+   "knot": "ransom_paid_outcomes"
+  },
+  {
+   "said": [
+    "You told Dr Kim not to pay, then paid from the console"
+   ],
+   "notSaid": [
+    "Dr Kim paid, on your word",
+    "on your call from the console"
+   ]
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

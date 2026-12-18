@@ -890,8 +890,8 @@ Gary Whitlock: That's my filing cabinet.
     ~ gary_influence -= 10
     # influence_decreased
     Gary Whitlock: I'll watch, if it's all the same to you. Still my cabinet.
-~ gary_cabinet_followup_done = true
 - Narrator: The drawer's still locked. Pick it again; he won't stop you.
+~ gary_cabinet_followup_done = true
 #exit_conversation
 -> DONE
 

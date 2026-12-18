@@ -1,0 +1,38 @@
+{
+ "globals": {},
+ "steps": [
+  {
+   "note": "r28 (B1 S3-3): a wrong figure gets a retort that names it."
+  },
+  {
+   "talk": "gary",
+   "knot": "cost_check",
+   "picks": [
+    "A hundred and fifty thousand."
+   ]
+  },
+  {
+   "said": [
+    "That's the ransom. You read the top of the pile, not my emails."
+   ],
+   "notSaid": [
+    "Or the scanner"
+   ]
+  },
+  {
+   "talk": "gary",
+   "knot": "cost_check",
+   "picks": [
+    "Three point two million."
+   ]
+  },
+  {
+   "said": [
+    "That's the scanner they bought instead."
+   ]
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}
