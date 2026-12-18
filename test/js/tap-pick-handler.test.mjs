@@ -102,7 +102,7 @@ const IMPORTS = { isGone, swallowWorldPressAfterClose, openDoorwayWalkThrough, .
 const IMPORT_NAMES = ['tapWorldPoint', 'isGone', 'swallowWorldPressAfterClose', 'openDoorwayWalkThrough', 'tapPickList', 'farUnderTap', 'npcYieldsToObject', 'npcYieldTarget', 'opaqueAt', 'opaqueNear', 'objectStandPoint',
     'createPendingTapUse', 'aimX', 'reachX', 'reachY', 'withoutChairsIfOthers', 'takeablesBeforeChairs', 'npcGivesWay', 'objectIdOf',
     'withoutLeavingNpcsIfObjects', 'openHandIcon', 'jabHandIcon', 'talkIcon', 'pixelHits', 'soleHit', 'overlapStandPoint', 'overlapRetryTarget',
-    'seatsGiveWay', 'occupantUnderTap', 'npcStandPoint', 'npcStandPointAllSides', 'sharedTwinYieldsToCurrentRoom'];
+    'seatsGiveWay', 'smallObjectSlopPoint', 'occupantUnderTap', 'npcStandPoint', 'npcStandPointAllSides', 'sharedTwinYieldsToCurrentRoom'];
 const body = [
     ...HELPERS.map(fnSource),
     stmtSource('const pendingTapUse = createPendingTapUse({'),

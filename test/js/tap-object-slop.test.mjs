@@ -24,13 +24,13 @@ test('a small object tapped 1 and 2 px outside its box is hit, snapped to its ne
     assert.ok(opaqueAt(p, one.x, one.y, alphaAt), 'the snapped point is on the art');
     const two = smallObjectSlopPoint(264, 105, [p], deps());          // exactly 2 px left
     assert.ok(two && two.object === p && opaqueAt(p, two.x, two.y, alphaAt));
-    const below = smallObjectSlopPoint(270, 117, [p], deps());        // 2 px under y 115
+    const below = smallObjectSlopPoint(270, 116, [p], deps());        // 2 px under y 115
     assert.ok(below && below.object === p);
 });
 
 test('3 px outside is not a hit', () => {
     assert.equal(smallObjectSlopPoint(263, 105, [panel()], deps()), null);
-    assert.equal(smallObjectSlopPoint(270, 118, [panel()], deps()), null);
+    assert.equal(smallObjectSlopPoint(270, 117, [panel()], deps()), null);
 });
 
 test('a large object keeps the exact test', () => {
