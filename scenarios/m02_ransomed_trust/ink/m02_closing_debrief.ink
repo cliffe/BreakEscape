@@ -171,9 +171,6 @@ Narrator: SAFETYNET headquarters. Two weeks after St. Catherine's.
     - else:
         Agent HaX: Ghost turned Bed 2's noradrenaline down from outside the building. You cut their lead in IT, and Sister Doyle found the pump.
     }
-    {ghost_keys_used:
-        Agent HaX: Taking their keys let them back into the servers anyway.
-    }
 }
 {bed2_arrested and not bed2_saved_at_bed and not bed2_found_by_doyle:
     Agent HaX: Ghost turned Bed 2's noradrenaline down from outside the building. Her heart stopped before anyone found it.
@@ -186,11 +183,7 @@ Narrator: SAFETYNET headquarters. Two weeks after St. Catherine's.
     }
 }
 {ghost_clinical_cut and bed2_pump_hijacked and not bed2_found_by_doyle and (bed2_saved_at_bed or not bed2_arrested):
-    {ghost_keys_used:
-        Agent HaX: Their lead in the IT cabinet came out that night, but taking their keys let them back into the servers anyway.
-    - else:
-        Agent HaX: Their lead in the IT cabinet came out that night.
-    }
+    Agent HaX: Their lead in the IT cabinet came out that night.
 }
 
 // The stance choice: sets player_cold / player_shaken, paid off in the final reflection.
@@ -248,20 +241,18 @@ Agent HaX: Forty-six didn't. I'm not going to dress either of those numbers up f
 
 Agent HaX: Ghost's keys. The wards were back inside the hour, and St. Catherine's didn't pay a penny for it.
 
-Agent HaX: One patient in Bay B died in the night, and she was critical before any of this started. No route lost fewer.
+Agent HaX: One patient in Bay B died in the night, and she was critical before any of this started.
 
 Agent HaX: Ghost is still in that network. The trust's incident team has found three ways back in so far, and they don't think that's all of them.
 
 + [One death. Nothing on the table did better.]
-    Agent HaX: Nothing did. And every host Ghost decrypted is still a host Ghost can reach.
+    Agent HaX: Nothing did.
 + [So I let Ghost back in.]
     Agent HaX: You traded that for the hour. Be ready to defend it, because you'll be asked.
 - -> entropy_funding_discussion
 
 === combined_recovery_outcomes ===
 #speaker:agent_0x99
-
-Agent HaX: You ran the combined restore. Ghost's key drive and the offline keys from the safe, together.
 
 Agent HaX: Four hours. Systems back well inside the window. Two died, both of them critical long before ENTROPY got anywhere near that building.
 
@@ -373,7 +364,7 @@ Agent HaX: The review will make a lot of the fact that two of them were already 
 #speaker:agent_0x99
 #set_global:reeves_fate:arrested
 
-Agent HaX: Graham Reeves, badge SC-4471, Ghost's inside contact. He authorised the fire drill that put the device on the network.
+Agent HaX: Graham Reeves, badge SC-4471, Ghost's inside contact. He requested the fire drill that put the device on the network.
 
 {reeves_stance == "quiet":
     Agent HaX: You took him quietly. No scene in the boardroom, and he held his wrists out before you asked.
@@ -405,7 +396,7 @@ Agent HaX: We've had his access logs and handler contacts for two weeks. One arr
     Agent HaX: And you put down the inside asset yourself. Graham Reeves, badge SC-4471.
     Agent HaX: No interrogation, so the thread's thinner than an arrest would've given us. But he's off the board and contained.
 - else:
-    Agent HaX: One more thing. The night security supervisor you put down in the boardroom. We ran him afterwards. Graham Reeves, badge SC-4471. He authorised the fire drill that planted ENTROPY's device.
+    Agent HaX: One more thing. The night security supervisor you put down in the boardroom. We ran him afterwards. Graham Reeves, badge SC-4471. He requested the fire drill that planted ENTROPY's device.
     Agent HaX: You had the right man. You just never knew what you were holding. We recovered what we could from his post logs, but he wasn't talking.
 }
 
@@ -441,13 +432,7 @@ Agent HaX: SAFETYNET moved on your identification and picked Reeves up before he
     Agent HaX: There's one more thing you should know. There was an affiliate inside the building. Graham Reeves, the night security supervisor.
 }
 
-{insider_ambushed:
-    {exposed_hospital:
-        Agent HaX: He was standing at that relay the whole time. When you sent it, he told you who he was and walked out.
-    - else:
-        Agent HaX: He was standing at that relay the whole time. When you sent nothing, he told you who he was and walked out.
-    }
-- else:
+{not insider_ambushed:
     Agent HaX: He was standing at that relay the whole time. His post was empty by the time anybody thought to look.
 }
 {accused_wrong_suspect:
@@ -547,7 +532,7 @@ Agent HaX: He's not wrong. He usually isn't. #delivery: quietly
 
 Agent HaX: One sentence on an internal telephone, and it nearly cost you the operation. No exploit, no weapon.
 
-Agent HaX: He made one call and nobody in that building could vouch for you.
+Agent HaX: He made one call, and you spent the rest of the night earning people's trust back.
 
 {insider_method_confirmed:
     Agent HaX: And ENTROPY's own handling notes had it written down. "Do not obstruct physically. Remove their standing." They knew exactly what they had in Reeves.
@@ -762,7 +747,7 @@ Agent HaX: Dr. Kim resigned under pressure. Gave evidence to a select committee.
     Agent HaX: He asked us to pass something on: "Tell the agent who documented my warnings. They gave me my career back."
 - else:
     Agent HaX: Gary Whitlock was fired within 48 hours of the attack. Scapegoated.
-    Agent HaX: But when the story broke, his emails were in it. Seven warnings, ignored. The backlash forced St. Catherine's to rehire him. He's Director of Cyber Security now.
+    Agent HaX: But when the story broke, his emails were in it. Seven warnings, ignored. Now the trust wants him back as Director of Cyber Security.
     Agent HaX: He survived it. But he asked me: "Does the agency know what happened to me here?"
     Agent HaX: I told him yes. We know.
 }
@@ -775,16 +760,16 @@ Agent HaX: Dr. Kim resigned under pressure. Gave evidence to a select committee.
 Agent HaX: Dr. Kim kept her position. Private reprimand, no public consequences.
 
 {kim_guilt_revealed:
-    Agent HaX: She told me she'll never ignore an IT warning again. I believe her. Guilt is a better teacher than public shame, sometimes.
+    Agent HaX: She told the internal review she'll never ignore an IT warning again. I believe her. Guilt is a better teacher than public shame, sometimes.
 }
 
 {gary_protected:
-    Agent HaX: Gary Whitlock you protected. Your documentation went into the internal review, and he's Director of Cyber Security now, with full budget authority.
+    Agent HaX: Gary Whitlock you protected. Your documentation went into the internal review, and they've offered him Director of Cyber Security, with full budget authority.
     Agent HaX: He sent a message. "Thank whoever documented the warnings. Saved my career."
 - else:
     Agent HaX: Gary Whitlock was fired quietly. No public scapegoat narrative, but the career's gone.
     Agent HaX: Blacklisted in healthcare IT. He did everything right. Warned them. Documented the risk. Seven times.
-    Agent HaX: Last I heard, he's working help desk at a further education college. £26,000 a year.
+    Agent HaX: Last I heard, he's applied for help desk work at a further education college. Twenty-six thousand a year.
     Agent HaX: That's the injustice Ghost was counting on. They picked a board that would do exactly this. #delivery: after a pause
 }
 

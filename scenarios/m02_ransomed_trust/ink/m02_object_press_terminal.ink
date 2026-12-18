@@ -407,12 +407,6 @@ The bundle is cleared from this relay and cannot be reloaded.
 
 Nothing sent.
 
-Trust network: no incident statement, no cause given. 43 trusts carry on as they were.
-
-Press list: nothing.
-
-Bundle cleared from this relay.
-
 {ghost_keys_used:
     > RELAY SESSION INTERRUPTED
     > A DEAL IS A DEAL. -- GHOST

@@ -6,6 +6,7 @@
 
 // Variables for tracking interactions
 VAR ghost_contacted_player = false
+VAR ghost_estates_opener_done = false // local: the estates opener has played (visit counts are lost on reload)
 VAR player_confronted_ghost = false
 
 // Variables synced from globalVars by engine at call-open
@@ -109,7 +110,7 @@ They're no use to me now.
     Somebody agreed with me. That's not the same thing, and I'd thank you to keep the distinction. #delivery: unhurried
     -> ghost_introduction
 
-* {not patient_bed2_deceased} [There is a woman on ECMO forty feet from where I'm stood.]
+* {not patient_bed2_deceased} [There's a woman on ECMO on Ward 3. She could die tonight.]
     -> player_threatens
 
 * [Say nothing. Let them fill the silence.]
@@ -142,8 +143,6 @@ St. Catherine's was warned seven times in writing and did nothing. That makes th
     -> post_decision_contact
 }
 #speaker:ghost
-
-Forty feet. That's a very precise number for someone who's telling me numbers are the problem.
 
 She was on that machine last night as well. And the night before. Nobody sent for you then.
 
@@ -299,7 +298,10 @@ Still at it. Good -- I'd have thought less of you if you'd gone home.
     -> strike_call
 }
 
-I've been reading their estates paperwork while you work. There's a five-year plan in there that had this server decommissioned in 2019.
+{not ghost_estates_opener_done:
+    I've been reading their estates paperwork while you work. There's a five-year plan in there that had this server decommissioned in 2019.
+    ~ ghost_estates_opener_done = true
+}
 
 + {not ransom_decision_made and not ransom_demand} [What do you actually want?]
     -> ransom_demand
@@ -377,9 +379,8 @@ You took them. Good. The wards are coming up and nobody paid me a penny for it.
 Now we find out what your word is worth. The relay in the boardroom is still on.
 
 And you know what the keys cost. I can get back in.
-I'll be in this network a good while after your people think they've swept it.
 
-+ [I'll keep it.]
++ [I'll keep my word.]
     Then I'll be reading.
     -> ghost_final_statement
 

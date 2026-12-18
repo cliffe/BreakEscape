@@ -80,6 +80,7 @@ VAR read_night_rota = false
 VAR reeves_known = false
 // Round 2 (BS1/CF-G): the server-room card is in hand.
 VAR keycard_held = false
+VAR lore_ghosts_manifesto_found = false
 // Synced scenario global: Gary's password list has been read.
 VAR password_hints_found = false
 // Synced scenario globals: Val met or challenged (set in m02_npc_security_guard).
@@ -281,7 +282,6 @@ Front desk first. Then Gary in IT.
 Ward 3, Bed 4, Mr Pryce. His ventilator's out of sync and nothing carries the alarm to the desk.
 There's a breathing bag clipped to the bed frame.
 Breathe for him until a nurse can take over.
-Nurse Raval will be heading to him too. If she's there first, take the bag from her. Go now.
 -> support_hub
 
 // ===========================================
@@ -307,11 +307,9 @@ Get a member of staff to vouch for you, or a real hospital lanyard.
 }
 + [Give me the options.]
     Val Okonkwo on the main corridor has the only key to her office, and her office is the only way to the server room.
-    So it comes down to her.
     Show her a real hospital lanyard.
     Gary has blank contractor passes, the ward keeps agency ones, and there was a spare in the handover room.
     Or get Bernie on reception to log a correction under her own staff number.
-    That beats an anonymous phone call, because control have actually met her.
     Or give Val a reason. She is not an idiot, and she has her own suspicions about somebody in that building.
     Or pick her door while her back is turned. If she catches you at it, you will have made her point for her.
     -> support_hub
@@ -371,7 +369,7 @@ Mostly that's pressure. Don't assume it's all they can do.
 
 + [Ghost seems to think they're justified]
     They say so. What Ghost wants is this hospital made an example, so the next one pays the day the note lands.
-    Ghost's right about the board. Ghost also costed the dead first.
+    Ghost's right about the board.
     Their logic is their problem. Your job is the patients.
     -> support_hub
 
@@ -409,7 +407,6 @@ You still make the final choice at that relay.
 #speaker:agent_0x99
 ~ board_email_discussed = true
 
-So the board meant to sack Gary and bury his warnings. That's a cover-up.
 
 That email will matter at the comms relay.
 
@@ -769,7 +766,7 @@ ENTROPY uses encoding for obfuscation and encryption for actual security. When y
 {pin_cracker_found:
     You're already carrying the answer. Clamp the cracker on, read the lights, close in.
 - else:
-    No code on file and nobody to ask. There's a sealed case behind the server rack that isn't hospital kit. Pick its latch.
+    No code on file. There's a PIN cracker in a sealed case behind the server rack. Pick its latch and take it to Val's safe.
 }
 -> support_hub
 
@@ -834,7 +831,7 @@ Four digits, and the code isn't in his procedures. It'll be a number that means 
     }
 }
 
-Ghost keeps their casualty figures on their own machine, and they chose what to count. Don't take their sums as yours.
+Ghost's casualty figures are on Ghost's machine. Ignore them.
 
 The console prints expected deaths for every route. They're estimates, and tonight they're the best figures anyone has.
 
@@ -890,7 +887,11 @@ And the keys are Ghost's, so whatever they unlock, Ghost can reach again. We'd b
 #speaker:agent_0x99
 ~ ideology_discussed = true
 
-You've read Ghost's calculations. They projected deaths before the operation started and proceeded anyway.
+{lore_ghosts_manifesto_found:
+    You've read Ghost's calculations. They projected deaths before the operation started and proceeded anyway.
+- else:
+    Ghost's own papers projected deaths before the operation started, and they went ahead anyway.
+}
 
 This is what ENTROPY looks like in every cell we've uncovered. They want paying, and they call it a cause.
 
@@ -968,11 +969,11 @@ That's the last decision tonight.
 ~ doors_asks = doors_asks + 1
 {
 - tier == 1:
-    {doors_asks > 1:The handover room keeps a board. Read Friday's line.|Somebody authorised that drill. Drills get written up somewhere.}
+    {doors_asks > 1:Read the board in the handover room. Friday's entry is the drill.|Those doors opened in an unscheduled fire drill. The handover room board logs drills.}
 - tier == 2:
-    {doors_asks > 1:Ghost's operational log names the badge. Get it off the backup server.|A security override held those doors. Who calls themselves security tonight?}
+    {doors_asks > 1:Ghost's operational log names the badge. Get it off the backup server.|A security override held those doors. Ask Val who's been on nights.}
 - tier == 3:
-    {doors_asks > 1:Both carry badge numbers. Read them and find 4471.|SC-4471. Security keeps a rota, and every post keeps a log.}
+    {doors_asks > 1:The security rota and the boardroom post log both list badge numbers. Find 4471 on them.|SC-4471. Security keeps a rota, and every post keeps a log.}
 - tier == 4:
     {doors_asks > 1:
         ~ keypad_hint_pointed = true
@@ -1041,7 +1042,7 @@ That's the last decision tonight.
     -> support_hub
 }
 {dr_kim_met and not flag_ssh_submitted:
-    Gary is your route to the server room, and cooperation gets you three things where theft only gets you one.
+    Gary is your route to the server room. Win him over and you get his keycard, his password list and his cabinet.
     -> support_hub
 }
 {flag_ssh_submitted and not restore_manifest_obtained:
