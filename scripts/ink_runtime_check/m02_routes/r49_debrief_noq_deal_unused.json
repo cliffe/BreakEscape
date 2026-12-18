@@ -1,0 +1,37 @@
+{
+ "globals": {
+  "ward_recovering": true,
+  "ghost_deal_accepted": true,
+  "ghost_keys_used": false,
+  "exposed_hospital": false
+ },
+ "steps": [
+  {
+   "note": "r49 (S8, G4e): a debrief with no optional questions on the offline-keys route, Ghost's offer taken but never used, still names the unused deal."
+  },
+  {
+   "talk": "debrief",
+   "picks": [
+    "Tell me what it cost",
+    "Clean enough",
+    "Ghost escaped",
+    "Nothing more on that",
+    "That's all I wanted",
+    "best decision",
+    "take them down"
+   ]
+  },
+  {
+   "said": [
+    "You took Ghost's offer, then never used the keys",
+    "Get some rest, Agent"
+   ],
+   "notSaid": [
+    "You broke the deal"
+   ]
+  },
+  {
+   "maxRun": 40
+  }
+ ]
+}

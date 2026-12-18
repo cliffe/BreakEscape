@@ -383,7 +383,7 @@ Agent HaX: Graham Reeves, badge SC-4471, Ghost's inside contact. He requested th
 
 Agent HaX: We've had his access logs and handler contacts for two weeks. One arrest, and a thread into the whole cell.
 
--> debrief_hub
+-> hospital_status
 
 === insider_neutralised_ko ===
 #speaker:agent_0x99
@@ -400,7 +400,7 @@ Agent HaX: We've had his access logs and handler contacts for two weeks. One arr
     Agent HaX: You had the right man. You just never knew what you were holding. We recovered what we could from his post logs, but he wasn't talking.
 }
 
--> debrief_hub
+-> hospital_status
 
 === insider_flagged ===
 #speaker:agent_0x99
@@ -410,7 +410,7 @@ Agent HaX: You identified Ghost's inside asset, Graham Reeves, night security su
 
 Agent HaX: SAFETYNET moved on your identification and picked Reeves up before he could disappear. His access logs and handler contacts are ours now. A thread into the cell.
 
--> debrief_hub
+-> hospital_status
 
 === insider_escaped ===
 #speaker:agent_0x99
@@ -422,7 +422,7 @@ Agent HaX: SAFETYNET moved on your identification and picked Reeves up before he
 {insider_hostile and not insider_ambushed:
     Agent HaX: You named Graham Reeves to his face, and he chose to fight.
     Agent HaX: He put you on the floor and walked out while you were down. We're still looking for him.
-    -> debrief_hub
+    -> hospital_status
 }
 
 // Round 1 (B4): only claim Ghost said it if the player heard it.
@@ -441,7 +441,7 @@ Agent HaX: SAFETYNET moved on your identification and picked Reeves up before he
 
 Agent HaX: He vanished the same way Ghost did. If we'd read the signs earlier, we'd have had him.
 
--> debrief_hub
+-> hospital_status
 
 === insider_missed_wrong ===
 #speaker:agent_0x99
@@ -453,7 +453,7 @@ Agent HaX: The real asset was Graham Reeves, on the boardroom post. Badge SC-447
 
 Agent HaX: It happens. The evidence pointed where they wanted it to point. But it's a lead we'll be chasing cold now.
 
--> debrief_hub
+-> hospital_status
 
 === insider_unnoticed ===
 #speaker:agent_0x99
@@ -465,7 +465,7 @@ Agent HaX: We never identified them. Still on staff, still trusted, still inside
 
 Agent HaX: Next time we go into one of these, we look harder for the person holding the door.
 
--> debrief_hub
+-> hospital_status
 
 // ===========================================
 // DEBRIEF HUB -- optional depth. Every answer comes back here; "That's enough" moves on.
@@ -488,9 +488,8 @@ Agent HaX: Next time we go into one of these, we look harder for the person hold
     Agent HaX: What else?
 }
 
-* [What happened to St. Catherine's?]
-    -> hospital_status
-* {hospital_status == 0} [What happened to Dr. Kim and Gary?]
+// S8 (G4e, BE0): St. Catherine's outcome and Ghost's deal now play unprompted before the hub.
+* {not kim_gary_told()} [What happened to Dr. Kim and Gary?]
     -> kim_gary_by_path
 * {staff_helped()} [What about the staff who stood up for me?]
     -> staff_thanks
@@ -632,10 +631,16 @@ Agent HaX: We don't have a name. We have a philosophy, a signature, and now two 
 -> debrief_hub
 
 // ===========================================
-// HOSPITAL STATUS
+// HOSPITAL STATUS -- unprompted after the inside-asset outcome (S8): the evidence choice
+// and Ghost's deal are route consequences, so a player who asks nothing still hears them.
 // ===========================================
 
 === hospital_status ===
+// One forward choice keeps the pace (no more than five HaX lines between choices); it always leads on.
++ [What happened to St. Catherine's?]
+    -> hospital_by_path
+
+=== hospital_by_path ===
 {exposed_hospital:
     -> hospital_exposed_path
 - else:
@@ -665,7 +670,7 @@ Agent HaX: Forty-three trusts had the incident record that morning. Six found th
     -> exposure_reflection
 * {not kim_gary_told()} [What happened to Dr. Kim and Gary?]
     -> npc_outcomes_exposed
-* {kim_gary_told()} [Nothing more on that.]
+* [Nothing more on that.]
     -> debrief_hub
 
 === exposure_reflection ===
@@ -705,7 +710,7 @@ Agent HaX: Reputation intact. Public unaware.
     -> quiet_resolution_reflection
 * {not kim_gary_told()} [What happened to Dr. Kim and Gary?]
     -> npc_outcomes_quiet
-* {kim_gary_told()} [Nothing more on that.]
+* [Nothing more on that.]
     -> debrief_hub
 
 === quiet_resolution_reflection ===

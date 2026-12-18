@@ -1,0 +1,36 @@
+{
+ "globals": {
+  "ward_recovering": true,
+  "insider_asset_escaped": true,
+  "ghost_affiliate_heard": true,
+  "exposed_hospital": false
+ },
+ "steps": [
+  {
+   "note": "r48 (S8, G4e): a debrief with no optional questions on the lost-Reeves route still says Reeves got away and what St. Catherine's did with the evidence."
+  },
+  {
+   "talk": "debrief",
+   "picks": [
+    "Tell me what it cost",
+    "Clean enough",
+    "Ghost escaped",
+    "Nothing more on that",
+    "That's all I wanted",
+    "best decision",
+    "take them down"
+   ]
+  },
+  {
+   "said": [
+    "Graham Reeves, the night security supervisor",
+    "He vanished the same way Ghost did",
+    "You kept the evidence internal",
+    "Get some rest, Agent"
+   ]
+  },
+  {
+   "maxRun": 40
+  }
+ ]
+}
