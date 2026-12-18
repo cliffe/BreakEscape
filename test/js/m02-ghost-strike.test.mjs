@@ -1376,7 +1376,7 @@ test('Blind-run fix: HaX points at Ward 3 five seconds after the strike and stay
     const m = NORM[HAX][HAXI];
     assert.equal(m.condition, 'value === true && !globalVars.ghost_clinical_cut');
     assert.equal(m.onceOnly, true);
-    assert.deepEqual(m.sendTimedMessage, { delay: 5000, message: "Ward 3, now. Find which pump they're on and pull it off the network." });
+    assert.deepEqual(m.sendTimedMessage, { delay: 5000, deliverWhileTalking: true, message: "Ward 3, now. Find which pump they're on and pull it off the network." });
     assert.doesNotMatch(m.sendTimedMessage.message, /register|monitor/i, 'the player works out which pump');
     // Ghost's 1 s text lands first, this 5 s one after, 4 s apart (the validator's clustering floor)
     const ghostStrike = NORM[GHOST].find(g => g.eventPattern === gv('bed2_pump_hijacked'));
