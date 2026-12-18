@@ -480,9 +480,11 @@ Agent HaX: Next time we go into one of these, we look harder for the person hold
 #speaker:agent_0x99
 
 - (options)
-{options == 1:
+// S7 (G3h, BE0): "What else?" once only; after that the choices come straight back.
+{options:
+- 1:
     Agent HaX: That's the operation. Anything you want to ask before we finish?
-- else:
+- 2:
     Agent HaX: What else?
 }
 
