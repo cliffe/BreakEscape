@@ -161,7 +161,8 @@ So I'm going to be very professional tonight. Bear with me.
     -> hub
 // PASS 3 (P5): the door audit and the lab's single door.
 + { not found_badge_audit } [Where would the door logs be?]
-    Security Archives, south of the ops floor. Facilities set the passphrase, and facilities write things down. Try the break room, round the coffee machine.
+    Security Archives, south of the ops floor. Facilities set the passphrase, and facilities write things down.
+    Try the break room, round the coffee machine. You reach it through the Cryptography Lab.
     The lab has one door, so its log covers everyone who went in.
     -> hub
 // PASS 5 (puzzle chains C1, F1): the VM ladder shows only the current step.
