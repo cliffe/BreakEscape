@@ -31,7 +31,11 @@ function bus() {
     return {
         on: (e, f) => { (h[e] ||= []).push(f); },
         off: (e, f) => { h[e] = (h[e] || []).filter((x) => x !== f); },
-        emit: (e, d) => (h[e] || []).slice().forEach((f) => f(d))
+        // exact listeners, plus trailing-* prefix listeners like the real NPCEventDispatcher
+        emit: (e, d) => {
+            (h[e] || []).slice().forEach((f) => f(d));
+            for (const k of Object.keys(h)) if (k.endsWith('*') && e.startsWith(k.slice(0, -1))) h[k].slice().forEach((f) => f(d, e));
+        }
     };
 }
 
@@ -217,6 +221,26 @@ test('m1: hiding an already-hidden conscious hostile again does not re-fire all_
     assert.deepEqual(switches, ['calm'], 'nothing changed, so no second switch');
     day(); night();
     assert.deepEqual(switches, ['calm', 'calm'], 'positive control: a hide after a reveal is a real hide');
+});
+
+test('E7 R2: the last hostile calming after the leash (npc_calmed:<id>) ends the fight music; one calming among several does not', () => {
+    const c = setup(['a', 'b'], { threat: true });
+    // The behaviour calms the hostile system first, then emits npc_calmed:<id>
+    const calm = (id) => { c.hostile.splice(c.hostile.indexOf(id), 1); window.eventDispatcher.emit(`npc_calmed:${id}`, { npcId: id, reason: 'leash' }); };
+    calm('a');
+    assert.deepEqual(switches, [], 'b is still hostile: the fight goes on');
+    calm('b');
+    assert.deepEqual(switches, ['calm'], 'the last hostile calmed: the threat playlist ends');
+});
+
+test('E7 R2: a story/ink setNPCHostile(false), influence recovery or a respawn reset (npc_hostile_state_changed isHostile false) never runs all_hostiles_ko; nor does a hostile turning hostile', () => {
+    const c = setup(['a'], { hostile: [] });
+    window.eventDispatcher.emit('npc_hostile_state_changed', { npcId: 'a', isHostile: false });
+    window.eventDispatcher.emit('npc_hostile_state_changed', { npcId: 'a', isHostile: false, reset: true });
+    window.eventDispatcher.emit('npc_hostile_state_changed', { npcId: 'a', isHostile: true });
+    assert.deepEqual(switches, [], 'no hostile is alive, yet only npc_ko, npc_hidden and npc_calmed switch the track');
+    window.eventDispatcher.emit('npc_calmed:a', { npcId: 'a', reason: 'leash' });
+    assert.deepEqual(switches, ['calm'], 'positive control: the calm-after-leash event does switch');
 });
 
 // M1: real NPCBehavior with startHostile whose sprite starts hidden (initiallyHidden)
