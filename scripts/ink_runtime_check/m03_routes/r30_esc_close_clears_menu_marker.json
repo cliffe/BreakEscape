@@ -1,0 +1,14 @@
+{"steps":[
+{"note":"R30 (round 5, R2 m1): a last-chance menu closed with Esc or X (no choice) leaves terry_menu_pending set. A later real sighting (on_sighted) clears it, so a reload after that goes to start, not the stale menu."},
+{"set":{"briefing_played":true,"victoria_card_cloned":true,"mission_phase":"act2_infiltration","clone_call_done":true,"ordered_out":false,"guard_hostile":false,"idle_quiet":false,"grace_given":false,"lie_caught":false,"guard_told_safetynet":false,"bribe_accepted":false}},
+{"talk":"terry","knot":"hostile_count","picks":[]},
+{"expect":{"terry_menu_pending":"confront"}},
+{"note":"closed with Esc: no pick. His next sighting is a new chat."},
+{"talk":"terry","knot":"on_sighted","picks":[]},
+{"expect":{"terry_menu_pending":"none"}},
+{"said":["I warned you"]},
+{"note":"a reload now is an ordinary return, not the old menu"},
+{"talk":"terry","reload":"wipe","knot":"reopen_menu","picks":[]},
+{"notSaid":["That's the police, then","One chance"]},
+{"expect":{"terry_menu_pending":"none"}}
+]}

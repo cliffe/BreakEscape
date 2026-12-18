@@ -1,0 +1,10 @@
+{"steps":[
+{"note":"R34 (round 5b, R3 test c): the trespass menu reached from the hundred-quid bribe arrives hostile, and that is saved with the chat (the choice has already been made). A reload keeping the saved locals, then 'I'm going', leaves him hostile, so the next sighting is not the grace warning."},
+{"set":{"briefing_played":true,"victoria_card_cloned":true,"mission_phase":"act2_infiltration","clone_call_done":true,"ordered_out":false,"guard_hostile":false,"idle_quiet":false,"grace_given":false,"lie_caught":false,"guard_told_safetynet":false,"bribe_accepted":false,"bribe_offered":false}},
+{"talk":"terry","knot":"offer_bribe","picks":["A hundred quid"]},
+{"expect":{"terry_menu_pending":"trespass","guard_hostile":true}},
+{"talk":"terry","reload":"page","knot":"reopen_menu","picks":["I'm going"]},
+{"expect":{"terry_menu_pending":"none","guard_hostile":true,"ordered_out":true}},
+{"talk":"terry","knot":"on_sighted","picks":[]},
+{"said":["I warned you"],"notSaid":["His hand stays off the radio"]}
+]}

@@ -1,0 +1,10 @@
+{"steps":[
+{"note":"R29b (round 5, R2 M1): the trespass menu reached from 'Ring Ms. Sterling' (guard_hostile false). Reload, 'I'm going', then the next sighting is second_warning."},
+{"set":{"briefing_played":true,"victoria_card_cloned":true,"mission_phase":"act2_infiltration","clone_call_done":true,"ordered_out":false,"guard_hostile":false,"idle_quiet":false,"grace_given":false,"lie_caught":false,"guard_told_safetynet":false,"bribe_accepted":false}},
+{"talk":"terry","knot":"suspicious_path","picks":["Ring Ms. Sterling"]},
+{"expect":{"terry_menu_pending":"trespass","guard_hostile":false}},
+{"talk":"terry","reload":"wipe","knot":"reopen_menu","picks":["I'm going"]},
+{"expect":{"terry_menu_pending":"none","guard_hostile":false,"ordered_out":true}},
+{"talk":"terry","knot":"on_sighted","picks":[]},
+{"said":["His hand stays off the radio"],"notSaid":["I warned you"]}
+]}
