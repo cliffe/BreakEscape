@@ -62,7 +62,7 @@ VAR found_boardroom_code = false
 // ===========================================
 
 === start ===
-// Round 1 (B11): a player who took "Where's Gary now?" never passes access_problem,
+// Round 1 (B11): a player who took "Tell me about Gary." never passes access_problem,
 // so a re-talk must not replay the first meeting.
 {access_explained or first_meeting:
     -> returning
@@ -135,7 +135,7 @@ Dr. Sarah Kim: What I understood was the figure next to it. Eighty-five thousand
     Dr. Sarah Kim: You know the answer, or you wouldn't ask.
     -> the_deferral
 
-* [Understood. Where's Gary now?]
+* [Understood. Tell me about Gary.]
     ~ topic_gary = true
     -> discuss_gary
 
