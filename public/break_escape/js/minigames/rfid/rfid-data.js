@@ -219,6 +219,11 @@ export class RFIDDataManager {
                     displayData.protocolName = MIFARE_CLASSIC_PLAIN_NAME;
                     displayData.description = 'Encrypted card: recover the sector keys to read it';
                     displayData.securityNote = 'Sectors encrypted';
+                    // One neutral look for both key types: the badge, colour and icon would
+                    // otherwise tell Default Keys (LOW, red, warning) from Custom Keys.
+                    displayData.security = 'medium';
+                    displayData.color = '#4ECDC4';
+                    displayData.icon = 'lock';
                     break;
                 }
 

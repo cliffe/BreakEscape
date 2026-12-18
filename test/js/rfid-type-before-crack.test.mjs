@@ -53,6 +53,41 @@ test('after the crack the key type shows', () => {
     assert.match(dm.getCardDisplayData(card('MIFARE_Classic_Weak_Defaults', sectors)).securityNote, /default keys/);
 });
 
+test('badge, colour and icon are identical for both key types before the crack', () => {
+    const w = dm.getCardDisplayData(card('MIFARE_Classic_Weak_Defaults'));
+    const c = dm.getCardDisplayData(card('MIFARE_Classic_Custom_Keys'));
+    for (const f of ['security', 'color', 'icon', 'protocolName', 'description', 'securityNote']) {
+        assert.equal(w[f], c[f], `${f} differs before the crack`);
+    }
+    assert.equal(w.security, 'medium');
+    assert.equal(w.icon, 'lock');
+});
+
+test('real badge, colour and icon return once a key is known', () => {
+    const sectors = { 0: { keyA: 'x' } };
+    const w = dm.getCardDisplayData(card('MIFARE_Classic_Weak_Defaults', sectors));
+    assert.equal(w.security, 'low');
+    assert.equal(w.color, '#FF6B6B');
+    assert.equal(w.icon, 'warning');
+    const c = dm.getCardDisplayData(card('MIFARE_Classic_Custom_Keys', sectors));
+    assert.equal(c.security, 'medium');
+    assert.equal(c.color, '#4ECDC4');
+    assert.equal(c.icon, 'lock');
+    // One object flips when the first key lands
+    const live = card('MIFARE_Classic_Weak_Defaults');
+    assert.equal(dm.getCardDisplayData(live).security, 'medium');
+    live.rfid_data.sectors = sectors;
+    assert.equal(dm.getCardDisplayData(live).security, 'low');
+});
+
+test('Darkside button text is the same on both cards before the attack', () => {
+    const ui = readFileSync(join(js, 'minigames/rfid/rfid-ui.js'), 'utf8');
+    const labels = [...ui.matchAll(/action\('\s*Darkside Attack \(([^)]*)\)'/g)].map((m) => m[1]);
+    assert.equal(labels.length, 2);
+    assert.equal(labels[0], labels[1]);
+    assert.equal(labels[0], 'slow');
+});
+
 test('other protocols are unchanged', () => {
     assert.equal(dm.getCardDisplayData({ card_id: 'e', rfid_protocol: 'EM4100' }).protocolName, 'EM-Micro EM4100');
     assert.equal(dm.getCardDisplayData({ card_id: 'd', rfid_protocol: 'MIFARE_DESFire', rfid_data: { uid: 'AA' } }).protocolName,
