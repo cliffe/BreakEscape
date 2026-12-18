@@ -316,7 +316,7 @@ what they read and write it back with `#set_global`. **Nothing may be added with
 | `mercer_sabotage_started` | Mercer has begun opening breakers in the SCADA room |
 | `mercer_sabotage_reversed` | the player reclosed the feeders at the ESD panel |
 | `breakers_lost` | the sabotage clock ran out; a block of substations is dark about two hours |
-| `breakers_warned` | thirty seconds left on the breaker clock; HaX warns once (timer `mercer_breakers_warn`, 60 s) |
+| `breakers_warned` | the breaker clock is nearly out; HaX warns once, with no number in the text (timer `mercer_breakers_warn`, 90 s into the 120 s clock, so 30 s left on the normal path; if a chat is open at 90 s it fires on the first non-busy frame). `mercer_breakers` has `idleForMs` 15000 and `idleMaxWaitMs` 60000: a chat open through zero never ends in a loss on the close frame, the player gets 15 s to reach the reclose panel. The warning condition carries `!breakers_lost` |
 | `endgame_clear` | the debrief may open (grid saved and any sabotage resolved) |
 | `report_progress_done` | HaX's once-only "where do I stand" answer after `grid_saved` has been given |
 
