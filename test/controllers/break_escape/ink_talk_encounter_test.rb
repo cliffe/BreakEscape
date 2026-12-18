@@ -42,6 +42,7 @@ module BreakEscape
 
     def talk(npc)
       get ink_game_url(@game), params: { npc: npc }
+      response
     end
 
     def ask
@@ -104,8 +105,7 @@ module BreakEscape
     test 'EH1: an NPC whose only reached room is a route room is not recorded at talk' do
       build(state: { 'npcRouteRooms' => ['locked_office'] })
       assert_equal true, @game.reload.in_npc_route_room?('locked_office')
-      talk('hidden_boss')
-      assert_response :success
+      assert_equal 200, talk('hidden_boss').status
       assert_not_includes met, 'hidden_boss'
     end
 
@@ -129,17 +129,20 @@ module BreakEscape
     test 'an NPC removed from a reached room is not recorded; one added to it is' do
       build(state: { 'room_states' => { 'lobby' => { 'npcs_removed' => ['ria'],
                                                      'npcs_added' => [{ 'id' => 'wanderer' }] } } })
-      talk('ria')
+      assert_equal 200, talk('ria').status
       assert_not_includes met, 'ria'
-      talk('wanderer')
+      assert_equal 200, talk('wanderer').status
       assert_includes met, 'wanderer'
     end
 
     test 'a room object or a headless mail record with a storyPath records nothing' do
       build
       before = met.dup
-      talk('story_terminal')
-      talk('pierce_mail')
+      # Both resolve and the story is served (room objects and the mail runner fetch /ink), yet
+      # neither names a room NPC, so the list must not move.
+      assert_equal 200, talk('story_terminal').status
+      assert_equal before, met
+      assert_equal 200, talk('pierce_mail').status
       assert_equal before, met
     end
 
