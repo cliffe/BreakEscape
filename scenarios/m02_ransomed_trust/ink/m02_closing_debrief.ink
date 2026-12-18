@@ -20,6 +20,7 @@ VAR kim_guilt_revealed = false
 VAR ghost_deal_accepted = false
 VAR ghost_deal_refused = false
 VAR ghost_keys_used = false
+VAR ghost_deal_broken = false
 VAR advised_board_pay = false
 VAR advised_board_refuse = false
 VAR advised_board_time = false // Synced: told Kim "buy me time, I'll change the options"
@@ -37,6 +38,7 @@ VAR insider_asset_exposed = false
 VAR accused_wrong_suspect = false
 VAR night_security_supervisor_ko = false
 VAR insider_ambushed = false
+VAR insider_hostile = false
 
 // The cover-burn thread
 VAR cover_burned = false
@@ -350,11 +352,11 @@ Agent HaX: The review will make a lot of the fact that two of them were already 
 === insider_status ===
 #speaker:agent_0x99
 
-{insider_asset_arrested:
-    -> insider_rolled_up
-}
 {night_security_supervisor_ko:
     -> insider_neutralised_ko
+}
+{insider_asset_arrested:
+    -> insider_rolled_up
 }
 {insider_asset_escaped or insider_ambushed:
     -> insider_escaped
@@ -374,7 +376,10 @@ Agent HaX: The review will make a lot of the fact that two of them were already 
 Agent HaX: Graham Reeves, badge SC-4471, Ghost's inside contact. He authorised the fire drill that put the device on the network.
 
 {reeves_stance == "quiet":
-    Agent HaX: You took him quietly. No scene in the boardroom, and he held his wrists out before you asked.
+        Agent HaX: You took him quietly. No scene in the boardroom, and he held his wrists out before you asked.
+}
+{reeves_stance == "handover":
+    Agent HaX: You handed him straight to us. No press, no board, just our people at the boardroom door.
 }
 
 {insider_asset_exposed:
@@ -393,6 +398,9 @@ Agent HaX: We've had his access logs and handler contacts for two weeks. One arr
 #speaker:agent_0x99
 #set_global:reeves_fate:ko
 
+{reeves_stance == "hostile":
+    Agent HaX: He chose to fight you, and he lost.
+}
 {insider_identified:
     Agent HaX: And you put down the inside asset yourself. Graham Reeves, badge SC-4471.
     Agent HaX: No interrogation, so the thread's thinner than an arrest would've given us. But he's off the board and contained.
@@ -417,6 +425,14 @@ Agent HaX: SAFETYNET moved on your identification and picked Reeves up before he
 #speaker:agent_0x99
 #set_global:reeves_fate:escaped
 #set_global:insider_asset_escaped:true
+
+// S2-16: a lost fight. He was named and confronted, so none of the
+// "you never saw him" lines below apply.
+{insider_hostile and not insider_ambushed:
+    Agent HaX: You named Graham Reeves to his face, and he chose to fight.
+    Agent HaX: He put you on the floor and walked out while you were down. We're still looking for him.
+    -> debrief_hub
+}
 
 // Round 1 (B4): only claim Ghost said it if the player heard it.
 {ghost_affiliate_heard:
@@ -648,8 +664,11 @@ Agent HaX: "Hospital Ignored IT Warnings for Six Months Before Ransomware Attack
 
 Agent HaX: Forty-three trusts had the incident record that morning. Six found the same backup unit and pulled it off their networks the same day.
 
-{ghost_deal_accepted:
+{ghost_deal_accepted and ghost_keys_used:
     Agent HaX: Ghost got what they wanted: the public example.
+}
+{ghost_deal_accepted and not ghost_keys_used:
+    Agent HaX: You took Ghost's offer, then recovered another way. The deal never ran, and Ghost got nothing from you.
 }
 {ghost_deal_refused:
     Agent HaX: Ghost offered you the keys to publish this. You refused, then published it anyway. The story ran on your terms, not theirs.
@@ -685,8 +704,11 @@ Agent HaX: The backup appliance is being replaced. Eighty-five thousand, approve
 
 Agent HaX: Reputation intact. Public unaware.
 
-{ghost_deal_accepted:
-    Agent HaX: Ghost considers the deal broken. They'll remember that.
+{ghost_deal_broken:
+    Agent HaX: You broke the deal, and Ghost answered at once. The pharmacy system went dark again. That was the price.
+}
+{ghost_deal_accepted and not ghost_keys_used:
+    Agent HaX: You took Ghost's offer, then never used the keys. No deal ran, so there was nothing to break.
 }
 {ghost_deal_refused:
     Agent HaX: Ghost offered you the keys if you published this. You said no and kept it internal. Ghost didn't get their example.

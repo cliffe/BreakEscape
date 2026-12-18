@@ -332,11 +332,11 @@ This screen does not refresh while it is open. Step away from the relay, wait a 
     ~ pending = ""
     -> do_upload
 
-+ {pending == "quiet" and not ghost_deal_accepted} [Confirmed. Keep it internal.]
++ {pending == "quiet" and not ghost_keys_used} [Confirmed. Keep it internal.]
     ~ pending = ""
     -> do_stay_quiet
 
-+ {pending == "quiet" and ghost_deal_accepted} [Confirmed. Keep it internal, and break my word to Ghost.]
++ {pending == "quiet" and ghost_keys_used} [Confirmed. Keep it internal, and break my word to Ghost.]
     ~ pending = ""
     -> do_stay_quiet
 
@@ -413,12 +413,15 @@ Press list: nothing.
 
 Bundle cleared from this relay.
 
-{ghost_deal_accepted:
+{ghost_keys_used:
     > RELAY SESSION INTERRUPTED
     > A DEAL IS A DEAL. -- GHOST
     > SESSION RESTORED
+    > ALERT: PHARMACY DISPENSING SERVER RE-ENCRYPTED
+    > Pharmacy is back on paper.
     ~ ghost_deal_broken = true
     #set_global:ghost_deal_broken:true
+    #set_global:ghost_pharmacy_relocked:true
 }
 
 #complete_task:decide_hospital_exposure
