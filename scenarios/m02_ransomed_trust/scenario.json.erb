@@ -285,9 +285,9 @@ ops_escrow_bed4 = [
           { "text": "HODAN WARSAME, NIGHT DOMESTIC: Assaulted on shift",              "style": "warning", "condition": "globalVars.hodan_warsame_ko" },
           { "text": "NIGHT STAFF: Porter or domestic struck by the agent",             "style": "warning", "condition": "globalVars.night_staff_attacked && !globalVars.ernesto_bautista_ko && !globalVars.hodan_warsame_ko" },
           { "text": "PATIENT ASSAULTED: A ward patient struck by the agent",           "style": "warning", "condition": "globalVars.patient_assaulted" },
-          { "text": "GRAHAM REEVES (badge SC-4471): Identified and detained; cell thread recovered", "style": "entry", "condition": "globalVars.insider_asset_arrested" },
+          { "text": "GRAHAM REEVES (badge SC-4471): Identified and detained; cell thread recovered", "style": "entry", "condition": "globalVars.insider_asset_arrested && !globalVars.night_security_supervisor_ko" },
           { "text": "GRAHAM REEVES (badge SC-4471): Walked out of the boardroom; no trace",  "style": "warning", "condition": "globalVars.insider_asset_escaped && !globalVars.insider_asset_arrested && !globalVars.night_security_supervisor_ko" },
-          { "text": "GRAHAM REEVES (badge SC-4471): Neutralised; affiliation confirmed after the fact", "style": "entry", "condition": "globalVars.night_security_supervisor_ko && !globalVars.insider_asset_arrested" },
+          { "text": "GRAHAM REEVES (badge SC-4471): Neutralised; affiliation confirmed after the fact", "style": "entry", "condition": "globalVars.night_security_supervisor_ko" },
           { "text": "GRAHAM REEVES (badge SC-4471): Named by the agent; picked up by SAFETYNET", "style": "entry", "condition": "globalVars.insider_identified && !globalVars.insider_asset_arrested && !globalVars.insider_asset_escaped && !globalVars.night_security_supervisor_ko" },
           { "text": "WRONG SUSPECT: The agent accused a member of staff who had done nothing", "style": "warning", "condition": "globalVars.accused_wrong_suspect" },
           { "text": "" },
@@ -2100,14 +2100,14 @@ ops_escrow_bed4 = [
               "eventPattern": "global_variable_changed:ghost_strike_go",
               "condition": "value === true && globalVars.paid_ransom === true",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 2000, "message": "You read my log. Ward 3 was next. You paid, so it stays on paper." }
+              "sendTimedMessage": { "delay": 2000, "message": "You read my log. Ward 3 was next. You paid, so I'll leave Ward 3 alone." }
             },
             {
               "_comment": "S2-10 (25): the strike on Ward 3 is called off because the player took Ghost's keys. Appended (indexed).",
               "eventPattern": "global_variable_changed:ghost_strike_go",
               "condition": "value === true && globalVars.ghost_keys_used === true",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 2000, "message": "You read my log. Ward 3 was next. You took my keys, so I'll leave it." }
+              "sendTimedMessage": { "delay": 2000, "message": "You read my log. Ward 3 was next. You took my keys, so Ward 3 is safe from me." }
             }
           ]
         },

@@ -6,7 +6,7 @@
  },
  "steps": [
   {
-   "note": "r45 (S2-8): the player took Ghost's deal, then used their own keys. Ghost says there is no deal."
+   "note": "r45 (S2-8): the player took Ghost's deal, then loaded Ghost's key drive from the lockbox (combined route). Ghost says there is no deal."
   },
   {
    "talk": "ghost",
@@ -14,7 +14,7 @@
   },
   {
    "said": [
-    "There's no deal, and I owe you nothing"
+    "took my drive out of the lockbox instead"
    ]
   }
  ]

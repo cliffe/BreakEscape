@@ -376,7 +376,7 @@ Agent HaX: The review will make a lot of the fact that two of them were already 
 Agent HaX: Graham Reeves, badge SC-4471, Ghost's inside contact. He authorised the fire drill that put the device on the network.
 
 {reeves_stance == "quiet":
-        Agent HaX: You took him quietly. No scene in the boardroom, and he held his wrists out before you asked.
+    Agent HaX: You took him quietly. No scene in the boardroom, and he held his wrists out before you asked.
 }
 {reeves_stance == "handover":
     Agent HaX: You handed him straight to us. No press, no board, just our people at the boardroom door.
@@ -399,7 +399,7 @@ Agent HaX: We've had his access logs and handler contacts for two weeks. One arr
 #set_global:reeves_fate:ko
 
 {reeves_stance == "hostile":
-    Agent HaX: He chose to fight you, and he lost.
+    Agent HaX: He chose to fight rather than come quietly.
 }
 {insider_identified:
     Agent HaX: And you put down the inside asset yourself. Graham Reeves, badge SC-4471.

@@ -395,7 +395,7 @@ Paid. The keys are already on their way. Their monitors will be back within the 
     You said no. Then you paid.
 }
 {ghost_deal_accepted:
-    You took my keys, then paid me anyway. Keep the evidence. The money says it louder.
+    You said yes to my keys, then paid me anyway. Keep the evidence. The money says it louder.
 }
 
 I publish the payment myself this time. By morning every board on my list will have seen it. That's the part I came for.
@@ -416,8 +416,12 @@ I publish the payment myself this time. By morning every board on my list will h
 - else:
     You're doing it on their offline keys. Eight hours. I'll be watching the wards.
 }
-{ghost_deal_accepted:
-    You said yes to my keys and used your own. There's no deal, and I owe you nothing.
+{ghost_deal_accepted and ward_recovering:
+    You said yes to my keys, then took my drive out of the lockbox instead. There's no deal.
+- else:
+    {ghost_deal_accepted:
+        You said yes to my keys and used your own. There's no deal, and I owe you nothing.
+    }
 }
 {bed2_arrest_known_at_decision and bed2_warning_seen and not ward_recovering:
     {patient_bed2_deceased:

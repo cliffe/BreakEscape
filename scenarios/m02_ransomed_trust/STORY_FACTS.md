@@ -37,7 +37,7 @@ The year is never spoken. Documents imply 2024 ("FY2024" in `relay`; deferral "t
 | 22:00 | Reeves's post shift starts (22:00 to 06:00) | `sc` "SHIFT: 22:00" |
 | 22:40 | Gary on site; at his desk "since half ten" | `sc` "since half ten"; `bernie:offer_key`; `kim:access_because` "half past ten" |
 | 23:15 | Dr Kim on site | `sc` visitor log, Val's notebook |
-| 02:30-03:00 | Repeat drill: doors on free egress, held on a security override | `sc` "half two to three", "Fri 15 Nov" |
+| 02:30-03:00 | Repeat drill: doors on free egress, held on a security override | `sc` "half two to three", "Fri 15 Nov"; `val:reeves_questions` "Same again tonight" |
 | 02:47 | Encryption. Spoken as "quarter to three" or "two forty-seven" | `sc` "went dark at 02:47"; `bernie:route_human`; `doyle:stakes` |
 | 02:58 | Major incident declared to region | `relay:start` "02:58 major" |
 | about 03:00 | Registrar tells Doyle the risk per hour. Kim on the phone from three | `doyle:timeline` "risk per hour"; `kim` "since three" |
@@ -114,8 +114,8 @@ Cover = what the character believes the player is.
 - Could not reach the offline keys (`sc` recovery_instructions: "I CANNOT REACH THEM FROM HERE"). Learns the player has them when they are taken (`sc` "Thirty minutes if they pay me").
 - Learns from the player that the inside contact never used the cracker ("didn't already know" `ghost:on_cracker_taken`).
 - Says someone on the staff is on their side: "Someone on the staff here is on my side, and they know who you are." (`ghost:act2_reveal`). Never names Reeves. Says why they point at the insider (S3-1): the drill "ran on a security override. Somebody signed for it", then "They're no use to me now." (`ghost`, first contact).
-- The deal is live only if Ghost's keys ran the restore (`ghost_keys_used`, S2 D1). Accepted and then paid, offline or combined: void, and Ghost says so ("You took my keys, then paid me anyway..." on the paid reply; "There's no deal, and I owe you nothing." on the refused reply). Broken (keys used, evidence withheld): Ghost re-encrypts the pharmacy dispensing system, shown on the relay ("PHARMACY DISPENSING SERVER RE-ENCRYPTED") and then by text ("Your pharmacy is mine again. Paper till someone pays.", Ghost mapping 23).
-- Ward 3 strike (S2-9, S2-10): armed only on the offline and combined routes. If the player paid or used Ghost's keys, the timer does not fire and, when flag 4 lands, Ghost texts why ("You paid, so it stays on paper." / "You took my keys, so I'll leave it.", Ghost mappings 24 and 25).
+- The deal is live only if Ghost's keys ran the restore (`ghost_keys_used`, S2 D1). Accepted and then paid, offline or combined: void, and Ghost says so ("You said yes to my keys, then paid me anyway..." on the paid reply; "There's no deal, and I owe you nothing." on the refused reply, or "...then took my drive out of the lockbox instead. There's no deal." on the combined route). Broken (keys used, evidence withheld): Ghost re-encrypts the pharmacy dispensing system, shown on the relay ("PHARMACY DISPENSING SERVER RE-ENCRYPTED") and then by text ("Your pharmacy is mine again. Paper till someone pays.", Ghost mapping 23).
+- Ward 3 strike (S2-9, S2-10): skipped only if the player paid or used Ghost's keys before flag 4 (the console opens at flag 3, the timer starts at flag 4). In the usual order (flag 4, strike, then console) every route is struck. When the strike is skipped, the timer does not fire and, when flag 4 lands, Ghost texts why ("You paid, so I'll leave Ward 3 alone." / "You took my keys, so Ward 3 is safe from me.", Ghost mappings 24 and 25).
 - Round 2: the strike line in their ransom demand is "You know what I did to one patient tonight." (they cannot know what the player watched). The first call and the reply after a threat each offer "[I've heard enough of this.]", which ends the call with their usual sign-off before the demand; the player can pick the device up again later. Before the keys-for-evidence choice they say the second price: "The keys are mine, so I keep a way back into your network." (`ghost:ghost_states_terms`); "My keys, my doors." stays as the later reminder, after "And you know the rest." A player who hangs up early never hears the £150,000 demand from Ghost: later calls go to the mid-mission or post-decision contact and do not replay it (HaX's decoded-note text and the console carry the figure).
 - On the paid route he says "Paid. The keys are already on their way. Their monitors will be back within the half hour." (`ghost` "Paid. The keys are already on their way").
 - During the strike (`bed2_crisis_live`) any call, first, return or after the decision, plays one line, "You've less than three minutes and you rang me. Ward 3.", then "Off you go." and ends (`ghost:strike_call`). They do not play their estates talk or the menu until the strike is over.
@@ -136,7 +136,7 @@ Cover = what the character believes the player is.
 - Cover: takes the player as the consultant. After his own conversation he knows "Somebody's pulled your booking" (`gary:the_lanyard`). Does not know who: "whoever made that phone call, I'd like to know who" (`gary:lanyard_given`).
 - Start: the vulnerability, the seven warnings and dates, the costs and the 7 to 2 vote, that the server room reader is isolated, where his passwords are written (code: see scenario).
 - Does not know: the insider (points to Val's notebook, `gary` "She's had somebody in her notebook for weeks"); the board's plan to sack him, until the player tells him (`gary:tell_him_about_board`); the port 17 lead ("That lead was never mine" `gary:gary_news`, only after `ghost_clinical_cut` and having given the card).
-- Cabinet (S3-2): the "who are you" follow-up after the player picks his cabinet is a one-off (local `gary_cabinet_followup_done`, set on every catch reply); later talks open "You've had a go at my cabinet, so you know. I put it all in writing. Seven times." and the cabinet offer is not repeated. The quiz retorts name the figure.
+- Cabinet (S3-2): the "who are you" follow-up after the player picks his cabinet is a one-off (local `gary_cabinet_followup_done`, set on every catch reply); later talks open "You've had a go at my cabinet. It's all in there. I put it in writing. Seven times." and the cabinet offer is not repeated. The quiz retorts name the figure.
 - Accused of letting the attackers in: he goes defensive (`gary_defensive`), says "Get out." and the chat closes; no fight. The accuse option retires (local `gary_accused`); his password and pass are still reachable through the defensive hub.
 - After the decision: knows the route ("I heard they paid" / "my offline keys and nobody was paid" / "keys the attackers handed over").
 - Knows of Kim's signed statement only after `kim_statement_given`.
@@ -150,7 +150,7 @@ Cover = what the character believes the player is.
 
 ### Val Okonkwo
 - Cover: accepts the consultant claim at first (`val:claim_consultant` "Consultant. Right."). After `cover_burned`: "Control have just been on. There's no external consultant booked" (`val:cover_challenge_speech`). Does not know who rang: "Control won't say" (`val:kim_backs_you`, `val:bernie_backs_you`).
-- Start: has logged Reeves for weeks; he is on no rota she has seen; she raised it twice and was told "crisis protocol". Knows the drill six weeks ago at half two and the two men in high-vis. Mentions tonight's drill (S3-4): "Same again tonight, half two till three. Same override, and it wasn't mine. Then the screens went." Her notebook backs it with a 02:30 entry: "Drill again. Security override, not mine. Doors free till 03:00." Knows Gary has been warning since May.
+- Start: has logged Reeves for weeks; he is on no rota she has seen; she raised it twice and was told "crisis protocol". Knows the drill six weeks ago at half two and the two men in high-vis. Mentions tonight's drill (S3-4): "Same again tonight from half two. Same override, and it wasn't mine. The screens went in the middle of it." Her notebook backs it with a 02:30 entry: "Drill again. Security override, not mine. Doors free till 03:00." Knows Gary has been warning since May.
 - Has no code for the supervisor's wall safe (`val` "Nobody's given me the code").
 - Learns the backup server findings and that Reeves let them in only if the player reports back (`val:report_back`, `val:reeves_vindicated`).
 
@@ -251,7 +251,7 @@ SAFETYNET (the player's agency). ENTROPY (network of cells). Ransomware Incorpor
 | Route (`backup_recovery_source`) | Wards back | Paid | Deaths | Who | Stated in |
 |---|---|---|---|---|---|
 | `ransom_payment` | ~07:00 | £150,000 to Ghost, not recoverable | 1 | one of Bay B's two, unnamed, "she" | console "Expected deaths: 1"; `sc` credits "PATIENT DEATHS: 1"; `closing:ransom_paid_outcomes` "One patient in Bay B", "Forty-six didn't"; Doyle bark "Too late for one of the two in Bay B"; `relay:ward_status` (paid and free keys: "Bay B: 1 died before monitoring returned, family present · 1 stable on returned monitoring"; combined: "Bay B: 1 died, 1 not expected to recover, family present", also on the Ward 3 ops board) |
-| `ghost_keys` (needs `ghost_deal_accepted`; no Ward 3 strike) | ~07:30 | nothing; evidence promised to Ghost | 1 | same Bay B patient | console; credits; `closing:ghost_keys_outcomes` "No route lost fewer" |
+| `ghost_keys` (needs `ghost_deal_accepted`; Ward 3 struck unless paid or keys used before flag 4) | ~07:30 | nothing; evidence promised to Ghost | 1 | same Bay B patient | console; credits; `closing:ghost_keys_outcomes` "No route lost fewer" |
 | `combined_recovery` (offline keys + Ghost's key drive from the lockbox) | ~10:30 | nothing | 2 | both Bay B patients | console "Expected deaths: 2"; relay ward status "1 died, 1 not expected to recover" (one has died by the time the relay opens, the other is not expected to recover); credits "PATIENT DEATHS: 2"; `closing:combined_recovery_outcomes` "Two died" |
 | `offline_keys_only` | ~14:30 | nothing | 3, 4 or 5 | Bay B's two + one Renal patient (dialysis failed on paper obs); + Mr Pryce unless bagged; + Mrs Hargreaves if settled | console "3 to 5" ("4 to 5" once Bed 2 has arrested); credits four variants; `closing:manual_recovery_outcomes`; `closing` function `slow_deaths` |
 
@@ -278,7 +278,7 @@ All in `closing:npc_outcomes_exposed` / `npc_outcomes_quiet` / `hospital_status`
 | Condition | Fate | Credits |
 |---|---|---|
 | `night_security_supervisor_ko` (checked first; hostile won, or knocked out after a quiet arrest) | "ko" | "Neutralised" |
-| `insider_asset_arrested` (stance quiet, public or handover; hostile no longer sets it) | arrested | "Identified and detained" |
+| `insider_asset_arrested` (stance quiet, public or handover; hostile no longer sets it) | arrested (credits only if not also KO) | "Identified and detained" |
 | Hostile and the player is knocked out by him (`insider_asset_escaped` set by HaX mapping 136; his mappings 2 and 4 hide him) | "escaped": he put the player down and walked out | "Walked out of the boardroom; no trace" |
 | `insider_identified` only | "flagged": picked up by SAFETYNET | "Named by the agent" |
 | not named: reveals himself at the relay and walks out | "escaped" | "Walked out of the boardroom; no trace" |
@@ -296,7 +296,7 @@ All in `closing:npc_outcomes_exposed` / `npc_outcomes_quiet` / `hospital_status`
 | Choice | Sets | Read later by |
 |---|---|---|
 | Restore route at the Recovery Console | `backup_recovery_source`; then `paid_ransom`, `ward_recovering` (paid, combined, free keys), `ghost_keys_used`, `slow_path_window_open` (offline), `ransom_decision_made` (`sc` HaX mappings) | Kim, Gary, Doyle barks, Ghost texts, relay ward status, ops board, debrief, credits |
-| Ghost's offer: accept, refuse, think | `ghost_deal_accepted` / `ghost_deal_refused` (`ghost:act3_accept`, `act3_deal_refused`) | unlocks the free-keys route; relay confirm text; `closing:hospital_status`, `final_reflection` |
+| Ghost's offer: accept, refuse, think | `ghost_deal_accepted` / `ghost_deal_refused` (`ghost:act3_accept`, `act3_deal_refused`) | unlocks the free-keys route; the relay confirm text reads `ghost_keys_used`; `closing:hospital_status`, `final_reflection` |
 | Strike: pull Bed 2's lead (right pump) | `bed2_pump_isolated`, then `bed2_saved_at_bed` after 8 s (`bed2_reset_by_hand`) | Doyle, HaX, Ghost ("I'm still in the ward network"), debrief, credits "found and isolated" |
 | Strike: pull Bed 3's lead (wrong pump) | `bed3_pump_isolated`; Doyle tied up 45 s (`bed3_alarm_silenced`) | Doyle and Raval barks |
 | Strike: pull the port 17 lead in IT | `ghost_clinical_cut`; ward finds the pump by hand in 60 s: `bed2_found_by_doyle` | lights return; Ghost "You cut my lead"; Gary; debrief; credits "cut at the source" |
@@ -338,7 +338,7 @@ Only those that stand for a story fact. Setter first.
 | `slow_path_window_open` | offline-only route | HaX mapping | Bed 4 timers, HaX |
 | `bed4_manually_stabilised`, `patient_bed4_deceased` | Mr Pryce's fate | `bed4`/`raval`; timer | debrief, credits, relay |
 | `restore_aftermath_shown`, `bay_b_death_told` | 60 s after the decision; Bay B death announced | timer; Doyle/HaX mappings | Doyle, HaX, relay |
-| `ghost_offer_made`, `ghost_deal_accepted`, `ghost_deal_refused` | state of Ghost's offer | `ghost` | console route gate, relay, HaX, debrief |
+| `ghost_offer_made`, `ghost_deal_accepted`, `ghost_deal_refused` | state of Ghost's offer | `ghost` | console route gate, HaX, debrief (the relay confirm text reads `ghost_keys_used`) |
 | `offline_keys_recovered`, `kim_has_escrow_keys` | keys taken; shown to Kim | object; `kim:hand_keys` | Kim, Ghost, console |
 | `advised_board_pay/refuse/time` | what the player told Kim | `kim:ransom_decision_input` | debrief |
 | `gary_protected`, `kim_statement_given`, `kim_guilt_revealed` | Gary on the record; Kim's signed statement; Kim admitted the deferral | `gary`, `kim` | debrief, credits |
