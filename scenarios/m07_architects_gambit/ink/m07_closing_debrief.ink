@@ -420,7 +420,7 @@ Director Magnus Netherton: Operation Meltdown. Ransomware in four thousand two h
 = dark_meltdown
 // Phase 4 dialogue C1 (D7-2): first reporting, four hours in; the deaths are a projection.
 Director Magnus Netherton: Operation Meltdown. Twelve targets, one command. Futures are down fourteen per cent, banking has been dark since three, and the ransomware is in four thousand two hundred hospitals.
-Director Magnus Netherton: The desk projects eighty to a hundred and forty patients will not survive the week. It started tonight, on your clock, while you were {countdown_expired: holding the grid in Portland|saving eight point four million people in Portland}.
+Director Magnus Netherton: The desk projects eighty to a hundred and forty patients will not survive the week. It started on your clock, while you were {countdown_expired: holding the grid in Portland|saving eight point four million in Portland}.
 ->->
 
 
