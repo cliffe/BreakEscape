@@ -18,7 +18,7 @@ module BreakEscape
   #   unlocked        unlockedObjects                                          hard for PIN and password, best-effort for lockpick
   #   held            the server's inventory                                   hard
   #   log_read        logsRead                                                 hard
-  #   feed_fact       feedRevealed, minus the case's cells                     hard
+  #   feed_fact       feedRevealed (served) and the read's se_intel_ global     hard on the serve, best-effort on the read
   #   talked          an ink-set global                                        best-effort (cheat policy)
   module QuestEvidence
     extend ActiveSupport::Concern
@@ -152,13 +152,14 @@ module BreakEscape
       end
     end
 
-    # A non-cell feed fact: a post the server has served whose fact is not one of the case's cells (a
-    # cell is earned through its own route, so a cell never ticks a step).
+    # A non-cell feed fact: a post the server has served and the player has read (grantFact set the
+    # fact's se_intel_ global), whose fact is not one of the case's cells (a cell is earned through its
+    # own route, so a cell never ticks a step). A serve alone does not tick.
     def quest_feed_fact?(id)
       fact = id.delete_prefix(EarnedFacts::FEED_FACT_PREFIX)
       return false if deduction_case? && deduction_cell_ids.include?(fact)
 
-      served_feed_fact_ids.include?(fact)
+      feed_fact_read?(fact)
     end
   end
 end
