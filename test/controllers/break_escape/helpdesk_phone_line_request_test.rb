@@ -49,5 +49,21 @@ module BreakEscape
       assert_equal true, response.parsed_body['granted']
       assert_not_includes @game.reload.player_state['encounteredNPCs'], 'ria'
     end
+
+    test 'a phone in a served but unpromoted route room does not count until the room is unlocked' do
+      @game.player_state['npcRouteRooms'] = %w[finance_office]
+      @game.save!
+      assert @game.in_npc_route_room?('finance_office')
+      ask
+      assert_response :unprocessable_entity
+      assert_equal 'unavailable', response.parsed_body['reason']
+
+      post game_path('unlock'), params: { targetType: 'door', targetId: 'finance_office', attempt: '4455', method: 'pin' }, as: :json
+      assert_response :success, response.body
+      assert_includes @game.reload.player_state['unlockedRooms'], 'finance_office'
+      ask
+      assert_response :success, response.body
+      assert_equal true, response.parsed_body['granted']
+    end
   end
 end

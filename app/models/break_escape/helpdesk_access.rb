@@ -173,14 +173,14 @@ module BreakEscape
     # already served, never from phoneState (a client claim). A line that is not a phone-type NPC
     # of the scenario, or that no reachable phone lists, is not reachable. Phones nested inside
     # containers are not looked at. Which phones list the line is HelpdeskModel.phone_line_sources
-    # (the same rule the validator runs). A phone in an npcRouteRooms room counts as reached on
-    # purpose: room_reached_durably? includes in_npc_route_room?, and that room is served to the
-    # player too.
+    # (the same rule the validator runs). A phone in an npcRouteRooms room does not count: that
+    # room is only served so an NPC can walk through it, and dialling a phone is an object action,
+    # which GATED_DOOR §3.6 refuses there until the room is promoted. room_earned? leaves it out.
     def helpdesk_phone_line_reachable?(line)
       return false unless scenario_room_npc(line)&.dig('npcType') == 'phone'
 
       HelpdeskModel.phone_line_sources(scenario_data, line).any? do |room_id|
-        room_id.nil? || room_reached_durably?(room_id)
+        room_id.nil? || room_earned?(room_id)
       end
     end
 
