@@ -337,7 +337,6 @@ Graham Reeves: Then we're past talking.
 #set_global:reeves_stance:hostile
 #set_global:insider_confronted:true
 #set_global:insider_hostile:true
-#set_global:insider_asset_arrested:true
 #exit_conversation
 -> DONE
 

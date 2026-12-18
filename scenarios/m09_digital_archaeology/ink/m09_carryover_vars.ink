@@ -41,6 +41,7 @@ VAR m01_sarah_ko = false
 VAR m02_patient_assaulted = false
 VAR m02_exposed_hospital = false
 VAR m02_ghost_deal_accepted = false
+VAR m02_ghost_keys_used = false // S2: the deal counts only if the keys were used
 VAR m02_paid_ransom = false
 VAR m03_danny_fate = ""
 VAR m03_danny_ko = false

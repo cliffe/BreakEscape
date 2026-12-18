@@ -1,0 +1,23 @@
+{
+ "globals": {
+  "ghost_deal_accepted": false,
+  "paid_ransom": true
+ },
+ "steps": [
+  {
+   "note": "r44b (S2-7 control): no deal, no deal line."
+  },
+  {
+   "talk": "ghost",
+   "knot": "ransom_paid_response"
+  },
+  {
+   "said": [
+    "Paid. The keys are already on their way"
+   ],
+   "notSaid": [
+    "You took my keys"
+   ]
+  }
+ ]
+}

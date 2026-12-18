@@ -123,7 +123,7 @@ Tomasz Wrona: While you are here, a hand? My tablet is locked, case and all, and
 === hub ===
 { pq_ded_l_wrona_ready and not pq_ded_l_wrona_handed and not wrona_ready_noted and not wrona_done():
     ~ wrona_ready_noted = true
-    Tomasz Wrona: So, you are into my tablet. Good. Tell me when you want to hand it over.
+    Tomasz Wrona: So, you got into my tablet. Good. Tell me when you want to hand it over.
 }
 { ded_hs_struck and not lodge_nar_hs_struck:
     ~ lodge_nar_hs_struck = true
@@ -218,8 +218,8 @@ Tomasz Wrona: While you are here, a hand? My tablet is locked, case and all, and
 + {not wrona_ask_shut and not se_intel_lodge_hs_wrona_quayle_own_name and not ded_l_wrona_cold and not wrona_went_cold and not ded_l_wrona_gossip_refused} [Do you follow the Society's forum?] -> wrona_gossip
 + {ded_l_wrona_questions > 0 and not wrona_ask_shut and not ded_l_wrona_cold and not wrona_went_cold and not pq_finale and wrona_ask_open()} [What do you make of the other members?] -> wrona_ask_about
 + {not wrona_bag} [What's in the duffel?] -> wrona_bag
-+ {pq_ded_l_wrona_ready and pq_ded_l_wrona_taken and not pq_ded_l_wrona_handed and not wrona_done()} [I am into your tablet.] -> wrona_hand_over
-+ {pq_ded_l_wrona_early and pq_ded_l_wrona_taken and not pq_ded_l_wrona_handed and not wrona_done()} [I am into your tablet.] -> wrona_early
++ {pq_ded_l_wrona_ready and pq_ded_l_wrona_taken and not pq_ded_l_wrona_handed and not wrona_done()} [I got into your tablet. Here's tonight's tide.] -> wrona_hand_over
++ {pq_ded_l_wrona_early and pq_ded_l_wrona_taken and not pq_ded_l_wrona_handed and not wrona_done()} [I got into your tablet. Here's tonight's tide.] -> wrona_early
 + [I'll let you get back to your drink.] -> wrona_leave
 
 === wrona_talk_job ===
@@ -376,13 +376,12 @@ Narrator: You hold it, but a step is still open. The casebook's Quests page show
     Tomasz Wrona: You got me in already. I have my tide now. My thanks.
     -> hub.topics
 }
-Tomasz Wrona: You are into the tablet? Show me.
-Narrator: Give Tomasz his tablet? If he's in the circle, this helps the rite.
+Narrator: Give Tomasz the tide table? If he's in the circle, this helps the rite.
 + [Not yet.] -> hub.topics
 + [Give him the tide table.] -> wrona_give
 
 === wrona_give ===
-Narrator: You hand him the tablet, tonight's tide on the screen. #quest:ded_l_wrona
+Narrator: You hand him the tide table, copied off his tablet. #quest:ded_l_wrona
 { pq_ded_l_wrona_refused != "":
     -> wrona_quest_refused
 }
@@ -410,7 +409,7 @@ Tomasz Wrona: Take my old harbour lamp. When you go below, the sea door by the t
 Tomasz Wrona: Thank you. Now I will know the minute the water comes.
 Tomasz Wrona: Tonight's high tide is no accident. Father Dagon rises with it, and I will be at the harbour to meet him.
 Tomasz Wrona: Stay ashore, if you are wise.
-Narrator: He pockets the tablet and goes. #set_global:pq_ded_l_wrona_seen:true
+Narrator: He pockets the note and goes. #set_global:pq_ded_l_wrona_seen:true
 -> END
 
 // A reload with the reveal still pending: the quest_reveal mapping opens a chat here.

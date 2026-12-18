@@ -1,0 +1,13 @@
+{
+  "key": "a8c8078a14c7979289ad3f27d8ce5c5a",
+  "npc": "narrator",
+  "text": "The cloner in your pocket starts reading her badge. Custom keys, so Darkside comes after, about thirty seconds. Stay close and keep her talking.",
+  "voice": "Algenib",
+  "style": "Cinematic noir detective voice over narrator.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m03_ghost_in_the_machine",
+  "source": "generate",
+  "generated": "2026-12-18",
+  "recorded_at": "2026-12-18T10:11:45Z"
+}

@@ -39,7 +39,7 @@ for (const rel of [
     'minigames/framework/minigame-manager.js', 'minigames/framework/base-minigame.js',
     'minigames/framework/social-overlay.js', 'utils/display-dashes.js', 'utils/escape-html.js', 'utils/author-html.js', 'ui/modal-stack.js',
     'ui/success-screen.js', 'utils/desktop-app.js', 'systems/bark-release-policy.js',
-    'systems/npc-manager.js', 'systems/npc-los.js', 'minigames/phone-chat/phone-chat-speaker.js'
+    'systems/npc-manager.js', 'systems/npc-los.js', 'systems/talk-busy.js', 'minigames/phone-chat/phone-chat-speaker.js'
 ]) {
     mkdirSync(dirname(join(dir, rel)), { recursive: true });
     writeFileSync(join(dir, rel), readFileSync(join(js, rel), 'utf8'));

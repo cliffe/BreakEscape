@@ -1,0 +1,10 @@
+{
+  "scenario": "test_timed_text_hold",
+  "start_room": "test_room",
+  "nodes": [
+
+  ],
+  "edges": [
+
+  ]
+}

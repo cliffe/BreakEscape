@@ -1,0 +1,12 @@
+{"steps":[
+{"note":"R33 (round 5b, R3 m4): a reload at the first confront menu loses the unsaved guard_detection_count increment, which the debrief and the objective list read. reopen_menu puts it back to at least 1."},
+{"set":{"briefing_played":true,"victoria_card_cloned":true,"mission_phase":"act2_infiltration","clone_call_done":true,"ordered_out":false,"guard_hostile":false,"idle_quiet":false,"grace_given":false,"lie_caught":false,"guard_told_safetynet":false,"bribe_accepted":false,"guard_detection_count":0,"terry_menu_pending":"confront"}},
+{"note":"the reload lost the increment (count 0), the menu marker survived"},
+{"talk":"terry","knot":"reopen_menu","picks":[]},
+{"said":["That's the police, then"]},
+{"expect":{"guard_hostile":true,"guard_detection_count":1}},
+{"note":"a count already above 1 (lockpick earlier) is left alone"},
+{"set":{"guard_detection_count":2,"terry_menu_pending":"confront"}},
+{"talk":"terry","reload":"wipe","knot":"reopen_menu","picks":[]},
+{"expect":{"guard_detection_count":2}}
+]}

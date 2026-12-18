@@ -249,7 +249,9 @@ Victoria Sterling: What matters is who knows first, and who pays them for knowin
     -> ethics_discussion
 // Pass 5 blind (B-1): always on offer until the read starts, whatever branch the
 // player took and after a rebuff. Low influence gets her curt answer below.
-+ {not rfid_clone_started} [Is that your training lab on the whiteboard?]
+// Post-fix M1: the label says what it does (as Ffion's "Lean in and let the cloner read her badge"
+// does), so the one way to the clone is never an unmarked pick among the topics.
++ {not rfid_clone_started} [Step to the whiteboard and let the cloner read her badge.]
     -> clone_rfid_opportunity
 + {rfid_clone_started && not rfid_clone_complete && not read_dropped} [Keep her talking about the lab]
     -> clone_rfid_distraction
@@ -275,6 +277,10 @@ Victoria Sterling: What matters is who knows first, and who pays them for knowin
     { victoria_influence < 10:
         Victoria Sterling: You argue with the person interviewing you. Brave. Not useful.
     }
+    // Post-fix M1: leaving before the read is allowed, but the player is told what is left.
+    { not rfid_clone_started and not victoria_card_cloned:
+        Narrator: Her badge isn't in the cloner yet. To copy it, come back and step up to the whiteboard.
+    }
     ~ idle_quiet = true
     #exit_conversation
     -> idle
@@ -287,7 +293,12 @@ Victoria Sterling: What matters is who knows first, and who pays them for knowin
     -> start
 }
 ~ topic_zero_day_philosophy = true
-Victoria Sterling: Zero Day is simple. A vulnerability is worth something to somebody.
+// Post-fix m2: she only uses the name once the player has heard it from Ffion; a stranger gets "the training side".
+{ ffion_said_zero_day:
+    Victoria Sterling: Zero Day is simple. A vulnerability is worth something to somebody.
+- else:
+    Victoria Sterling: The training side is simple. A vulnerability is worth something to somebody.
+}
 Victoria Sterling: We find it, we price it, and we find the somebody.
 * [And what do the buyers do with these exploits?]
     ~ victoria_influence = victoria_influence + 5
@@ -431,7 +442,7 @@ Victoria Sterling: You find a hole in an NHS trust's patient records. The vendor
 #speaker:victoria_sterling
 Narrator: You get up and go to the board, close to Victoria.
 { victoria_influence >= 20:
-    Victoria Sterling: Yes. An isolated network, real services. Students practise on it from the server room.
+    Victoria Sterling: That's the lab. An isolated network, real services. Students practise on it from the server room.
 - else:
     // Cycle 3 note: the sarcasm only for a player who has given her reason.
     { victoria_suspicious >= 5:
@@ -440,7 +451,7 @@ Narrator: You get up and go to the board, close to Victoria.
         Victoria Sterling: The training lab. Have a look.
     }
 }
-Narrator: The cloner in your pocket starts reading her card. Custom keys, so Darkside comes after, about thirty seconds. Stay close and keep her talking.
+Narrator: The cloner in your pocket starts reading her badge. Custom keys, so Darkside comes after, about thirty seconds. Stay close and keep her talking.
 ~ rfid_clone_started = true
 -> clone_rfid_distraction
 
@@ -462,7 +473,7 @@ Narrator: She doesn't warm to you. But she stops watching your hands.
 
 === clone_retry ===
 #speaker:victoria_sterling
-Narrator: Back at the board. The cloner finds her card again and starts a fresh read.
+Narrator: Back at the board. The cloner finds her badge again and starts a fresh read.
 -> clone_rfid_distraction
 
 === clone_rfid_distraction ===
@@ -520,7 +531,7 @@ Victoria Sterling: The lab's the easy part. The money is in knowing who'll pay, 
     ~ victoria_influence = victoria_influence + 5
     # influence_increased
     -> clone_check_2
-* [Who typically buys from Zero Day?]
+* [Who typically buys from {ffion_said_zero_day:Zero Day|you}?]
     ~ victoria_suspicious = victoria_suspicious + 5
     Victoria Sterling: People who'd rather I didn't say. That's most of what they're paying for.
     -> clone_check_2
@@ -608,7 +619,7 @@ Narrator: She answers at length. She likes this diagram.
     -> start
 }
 { not victoria_card_cloned:
-    Narrator: The cloner didn't keep the read. You'll need to get close to her card again.
+    Narrator: The cloner didn't keep the read. You'll need to get close to her badge again.
     -> hub
 }
 // D3-21: a player who went straight to the whiteboard still gets the test HaX
@@ -776,7 +787,8 @@ Victoria Sterling: I read what that ward cost, down to the number. It didn't cha
     Victoria Sterling: Danny was paid a great deal of money to stop asking. He's the one who agreed the price.
     -> the_reckoning_close
 // D3-5: keeps "I sleep perfectly" (a protected line) on the target route too.
-+ [Consultancy. Is that the story you tell yourself so you can sleep?]
+// Round 3 (blind m03 leg 3, m2): was a near twin of the next button ("Consultancy. Is that ...").
++ [And you sleep fine, with that ward on your invoice?]
     Victoria Sterling: I sleep perfectly. That's the part people like you can never forgive.
     -> the_reckoning_close
 + [Consultancy. Is that what you'll call it in court?]

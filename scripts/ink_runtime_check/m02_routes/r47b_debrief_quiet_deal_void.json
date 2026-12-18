@@ -1,0 +1,25 @@
+{
+ "globals": {
+  "ransom_decision_made": true,
+  "ghost_deal_accepted": true,
+  "ghost_keys_used": false,
+  "paid_ransom": false
+ },
+ "steps": [
+  {
+   "note": "r47b (S2-6): quiet, deal accepted, keys never used. Nothing to break."
+  },
+  {
+   "talk": "debrief",
+   "knot": "hospital_quiet_path"
+  },
+  {
+   "said": [
+    "nothing to break"
+   ],
+   "notSaid": [
+    "pharmacy system went dark"
+   ]
+  }
+ ]
+}

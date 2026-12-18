@@ -1,0 +1,75 @@
+{
+  "scenario_brief": "TEST: Timed text hold\n\nTalk to Dana at once and stay in the chat. About 5 seconds in, a text from Agent HaX comes due: it must not appear while the chat is open, and arrives within a couple of seconds of closing it. At 10 seconds a second text, marked deliverWhileTalking, arrives mid-chat as usual. Expected order after closing: HaX's held text (the urgent one is already in the thread).",
+  "endGoal": "Read HaX's texts.",
+  "startRoom": "test_room",
+  "holdTimedTextsWhileTalking": true,
+
+  "globalVariables": {},
+
+  "objectives": [
+    {
+      "aimId": "read_texts",
+      "title": "Read the Texts",
+      "description": "Talk to Dana, then read HaX's texts on the phone.",
+      "status": "active",
+      "order": 0,
+      "tasks": [
+        { "taskId": "open_phone", "title": "Open the phone", "type": "custom", "status": "active" }
+      ]
+    }
+  ],
+
+  "startItemsInInventory": [
+    {
+      "type": "phone",
+      "name": "Your Phone",
+      "takeable": true,
+      "phoneId": "player_phone",
+      "npcIds": ["agent_0x99"],
+      "observations": "Your phone."
+    }
+  ],
+
+  "rooms": {
+    "test_room": {
+      "type": "room_office",
+      "door_sign": "Test Room",
+      "connections": {},
+      "npcs": [
+        {
+          "id": "dana",
+          "displayName": "Dana",
+          "npcType": "person",
+          "position": { "x": 5, "y": 4 },
+          "spriteSheet": "hacker",
+          "storyPath": "scenarios/test_timed_text_hold/ink/dana.json",
+          "currentKnot": "start"
+        },
+        {
+          "id": "agent_0x99",
+          "displayName": "Agent HaX",
+          "npcType": "phone",
+          "storyPath": "scenarios/test_timed_text_hold/ink/hax.json",
+          "avatar": "assets/characters/agent_hax_headshot.png",
+          "phoneId": "player_phone",
+          "currentKnot": "hub",
+          "timedMessages": [
+            { "message": "Held text: this waits for the chat to close.", "delay": 5000, "waitForEvent": "game_loaded" },
+            { "message": "Urgent text: this arrives mid-chat.", "delay": 10000, "waitForEvent": "game_loaded", "deliverWhileTalking": true }
+          ]
+        }
+      ],
+      "objects": [
+        {
+          "type": "notes",
+          "name": "Instructions",
+          "position": { "x": 2, "y": 2 },
+          "takeable": false,
+          "readable": true,
+          "text": "TEST: talk to Dana at once and stay in the chat past 10 seconds. The urgent text shows mid-chat; the held text does not. Close the chat: the held text arrives within about 2 seconds.",
+          "observations": "Test instructions."
+        }
+      ]
+    }
+  }
+}
