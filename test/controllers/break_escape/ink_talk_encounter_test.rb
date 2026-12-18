@@ -15,7 +15,7 @@ module BreakEscape
     HS = HelpdeskRouteScenario
     STORY = 'scenarios/ink/test-npc.json'
 
-    def build(met: [], unlocked: NetworkModelScenario::OPEN_ROOMS.dup)
+    def build(met: [], unlocked: NetworkRequests::OPEN_ROOMS.dup)
       data = HS.scenario
       data['rooms']['lobby']['npcs'].each { |n| n['storyPath'] = STORY }
       data['rooms']['lobby']['connections']['south'] = 'locked_office'
