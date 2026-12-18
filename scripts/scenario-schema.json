@@ -68,6 +68,11 @@
       "items": { "x-free-data": true, "type": "object" },
       "description": "Top-level timed messages (hardening step 6a-1: declared top-level key). No reader at the top level on main (the NPC manager reads each NPC's own timedMessages)."
     },
+    "holdTimedTextsWhileTalking": {
+      "type": "boolean",
+      "default": false,
+      "description": "E1 (opt-in): a timed phone text that comes due while the player has a person-chat, phone-chat or notes minigame open waits, and is delivered in trigger order (phoneTextGapMs apart) once it closes. A text whose sendTimedMessage or timedMessages entry sets deliverWhileTalking: true is exempt. Absent: texts arrive on time whatever is open."
+    },
     "showTitleScreen": {
       "type": "boolean",
       "description": "Title-screen demo flag (hardening step 6a-1: declared top-level key). No reader on main (main.js starts the title screen unconditionally)."
@@ -6700,7 +6705,8 @@
                 "type": "string",
                 "description": "Event pattern to wait for before sending this timed message"
               },
-              "skipIfGlobal": {"type": "string", "description": "The message is not sent when this global is truthy at delivery (npc-manager.js)."}
+              "skipIfGlobal": {"type": "string", "description": "The message is not sent when this global is truthy at delivery (npc-manager.js)."},
+              "deliverWhileTalking": {"type": "boolean", "description": "E1: with the root holdTimedTextsWhileTalking, deliver this text even while a chat is open (countdowns, fail-state warnings). Absent: the text is held until the chat closes."}
             }
           }
         },
@@ -7095,7 +7101,8 @@
             "delay": { "type": "integer" },
             "message": { "type": "string" },
             "targetKnot": { "type": "string" },
-            "skipIfGlobal": { "type": "string" }
+            "skipIfGlobal": { "type": "string" },
+            "deliverWhileTalking": { "type": "boolean", "description": "E1: with the root holdTimedTextsWhileTalking, deliver this text even while a chat is open (countdowns, fail-state warnings). Absent: the text is held until the chat closes." }
           }
         },
         "sendEmail": {
