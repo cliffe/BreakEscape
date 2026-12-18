@@ -449,6 +449,8 @@ async function fight(npcId, policy, run = 0, reuseGame = null) {
           await page.evaluate((i) => { if (window.__ring?.windups[i]) window.__ring.windups[i].stepped = true; }, ringAct.idx);
           // reactive fallback: the keys are walking into something (under 8 px in 250 ms), so sidestep
           const cur = { x: s.pcx ?? s.px, y: s.pcy ?? s.py };
+          if (!ringAct.first) ringAct.first = { x: Math.round(cur.x), y: Math.round(cur.y) };
+          ringAct.lastPos = { x: Math.round(cur.x), y: Math.round(cur.y) };
           if (!ringAct.s0) ringAct.s0 = { ...cur, at: rg.pn };
           else if (!ringAct.reactive && stepBlocked(ringAct.s0, cur, rg.pn - ringAct.s0.at)) {
             ringAct.reactive = true;
@@ -467,7 +469,11 @@ async function fight(npcId, policy, run = 0, reuseGame = null) {
           await sleep(35);
           continue;
         }
-        if (ph === 'done') ringAct = null;
+        if (ph === 'done') {
+          // diagnostic (R7d): where each ring step-out began and ended, with the keys and whether the reactive sidestep fired
+          console.error('ringstep', JSON.stringify({ idx: ringAct.idx, needed: ringAct.plan.needed, sidestep: ringAct.plan.sidestep, keys: ringAct.plan.keys, reactive: !!ringAct.reactive, first: ringAct.first || null, last: ringAct.lastPos || null, dist: Math.round(ringAct.plan.dist), radiusPx: ringAct.plan.radiusPx }));
+          ringAct = null;
+        }
       }
     }
 
