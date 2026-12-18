@@ -41,7 +41,7 @@
 // guess-early, q-mash, q-mash-slow) are added by those slices.
 // fps is throttled to 20 with fixed steps on (window.__test.throttleFps(20)), so the timings quantise to 50 ms.
 import { createRequire } from 'node:module';
-import { readdirSync, writeFileSync, readFileSync, existsSync } from 'node:fs';
+import { readdirSync, writeFileSync, readFileSync, existsSync, appendFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -82,6 +82,7 @@ const seedJitter = (key) => { let h = 2166136261; for (const ch of String(key)) 
 const jit = () => { if (!jitterMs) return 0; jitState = (jitState + 0x6D2B79F5) >>> 0; let t = jitState; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); const u = ((t ^ (t >>> 14)) >>> 0) / 4294967296; return Math.round((u * 2 - 1) * jitterMs); };
 const traceFile = arg('trace', null);                  // write one row per loop (time, distance, phase, rest, push cooldown, keys) for the first fight of each cell
 const traceRows = [];
+const frameLogFile = arg('framelog', null);            // R7e diagnostic: one JSON row per game frame while a ring step-out is held (player body, flags, keys received, Dagon body)
 const reactOnWindup = arg('react-on', 'cue') === 'windup';  // careful/mixed: press Q a human latency after the windup telegraph starts, not after the white cue
 const cueTraceFile = arg('cue-trace', null);          // write per-frame cue/landing rows (scene time, cue, time to landing, anim time scale) and every parry decision, for the first fight of each cell
 const pool = readFileSync(gamesFile, 'utf8').split(/\s+/).filter(Boolean);
@@ -205,6 +206,25 @@ async function afterLoad() {
         px: pl ? (pl.body?.center?.x ?? pl.x) : null, py: pl ? (pl.body?.center?.y ?? pl.y) : null, cx: w?.cx ?? null, cy: w?.cy ?? null, radius: w?.radius ?? null });
     });
   });
+  if (frameLogFile) {
+    await page.evaluate((npcId) => {
+      if (window.__fl) return;
+      const F = window.__fl = { on: false, rows: [], keys: [] };
+      const sprOf = (id) => { for (const r of Object.values(window.rooms || {})) { const x = (r.npcSprites || []).find((q) => q && q.npcId === id && !q.destroyed); if (x) return x; } return null; };
+      document.addEventListener('keydown', (e) => { if (F.on) F.keys.push('v' + e.key + (e.repeat ? 'r' : '')); }, true);
+      document.addEventListener('keyup', (e) => { if (F.on) F.keys.push('^' + e.key); }, true);
+      window.game.events.on('postupdate', () => {
+        if (!F.on || F.rows.length > 400) return;
+        const p = window.player, b = p?.body, pc = window.playerCombat, sp = sprOf(npcId), nb = sp?.body;
+        if (!b) return;
+        F.rows.push({ t: Math.round(performance.now()), x: Math.round(b.center.x), y: Math.round(b.center.y), vx: Math.round(b.velocity.x), vy: Math.round(b.velocity.y),
+          blk: ['left', 'right', 'up', 'down'].filter((k) => b.blocked[k] || b.touching[k]).join(''), guard: pc?.isBlocking === true, stun: !!pc?.isStunned?.(), punch: pc?.isPunching === true,
+          dis: p.disableMovement === true, ko: !!window.playerHealth?.isKO?.(), modal: window.MinigameFramework?.currentMinigame ? 1 : 0,
+          nx: nb ? Math.round(nb.center.x) : null, ny: nb ? Math.round(nb.center.y) : null, nw: nb ? Math.round(nb.width) : null, nh: nb ? Math.round(nb.height) : null,
+          sepx: nb ? Math.round(b.center.x - nb.center.x) : null, sepy: nb ? Math.round(b.center.y - nb.center.y) : null, keys: F.keys.splice(0).join(',') });
+      });
+    }, npcs[0]);
+  }
   if (playerHp !== null && Number.isFinite(playerHp)) {
     const hp = await page.evaluate(() => window.playerHealth?.getHP?.());
     const dmg = hpDamageTo(hp, playerHp);
@@ -446,9 +466,11 @@ async function fight(npcId, policy, run = 0, reuseGame = null) {
       if (ringAct && rg) {
         const ph = ringPhase(ringAct.plan, rg.pn - ringAct.at);
         if (ph === 'step') {
-          await page.evaluate((i) => { if (window.__ring?.windups[i]) window.__ring.windups[i].stepped = true; }, ringAct.idx);
+          await page.evaluate((i) => { if (window.__ring?.windups[i]) window.__ring.windups[i].stepped = true; if (window.__fl) window.__fl.on = true; }, ringAct.idx);
           // reactive fallback: the keys are walking into something (under 8 px in 250 ms), so sidestep
           const cur = { x: s.pcx ?? s.px, y: s.pcy ?? s.py };
+          if (!ringAct.first) ringAct.first = { x: Math.round(cur.x), y: Math.round(cur.y) };
+          ringAct.lastPos = { x: Math.round(cur.x), y: Math.round(cur.y) };
           if (!ringAct.s0) ringAct.s0 = { ...cur, at: rg.pn };
           else if (!ringAct.reactive && stepBlocked(ringAct.s0, cur, rg.pn - ringAct.s0.at)) {
             ringAct.reactive = true;
@@ -456,6 +478,15 @@ async function fight(npcId, policy, run = 0, reuseGame = null) {
             ringAct.plan = { ...ringAct.plan, keys: sidestepKeys(cur, centre, s.bounds, ringAct.plan.radiusPx + RING_PAD_PX).keys };
             ringAct.s0 = { ...cur, at: rg.pn };
           }
+          else if (ringAct.reactive && !ringAct.flipped && stepBlocked(ringAct.s0, cur, rg.pn - ringAct.s0.at)) {
+            // R7d: the sidestep is blocked too (a prop or wall to that side, 5 dim rings held ArrowLeft without moving): try the opposite way once
+            ringAct.flipped = true;
+            const opp = { ArrowLeft: 'ArrowRight', ArrowRight: 'ArrowLeft', ArrowUp: 'ArrowDown', ArrowDown: 'ArrowUp' };
+            ringAct.plan = { ...ringAct.plan, keys: ringAct.plan.keys.map((k) => opp[k] || k) };
+            ringAct.s0 = { ...cur, at: rg.pn };
+          }
+          // R7d: a raised guard roots the player (player.js "stand in guard, no walking"), so drop Q before walking out. R7e: careful holds Q through blocking (not qDown, which is only the tap), so test both or the guard stays up
+          if (qDown || blocking) { await blockUp(); blocking = false; qDown = false; }
           await setHeld(new Set(ringAct.plan.keys));
           await sleep(35);
           continue;
@@ -467,7 +498,15 @@ async function fight(npcId, policy, run = 0, reuseGame = null) {
           await sleep(35);
           continue;
         }
-        if (ph === 'done') ringAct = null;
+        if (ph === 'done') {
+          // diagnostic (R7d): where each ring step-out began and ended, with the keys and whether the reactive sidestep fired
+          console.error('ringstep', JSON.stringify({ idx: ringAct.idx, needed: ringAct.plan.needed, sidestep: ringAct.plan.sidestep, keys: ringAct.plan.keys, reactive: !!ringAct.reactive, flipped: !!ringAct.flipped, first: ringAct.first || null, last: ringAct.lastPos || null, dist: Math.round(ringAct.plan.dist), radiusPx: ringAct.plan.radiusPx }));
+          if (frameLogFile) {
+            const fl = await page.evaluate(() => { if (!window.__fl) return null; window.__fl.on = false; const r = window.__fl.rows.splice(0); window.__fl.keys.length = 0; return r; }).catch(() => null);
+            if (fl?.length) appendFileSync(frameLogFile, JSON.stringify({ ring: ringAct.idx, keys: ringAct.plan.keys, reactive: !!ringAct.reactive, rows: fl }) + '\n');
+          }
+          ringAct = null;
+        }
       }
     }
 

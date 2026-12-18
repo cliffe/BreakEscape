@@ -977,6 +977,10 @@ def check_hostile_poise(json_data)
         v = hostile['guardReactivity']
         issues << "❌ ERROR: #{where}: hostile.guardReactivity must be a number from 0 to 1 (got #{v.inspect})" unless v.is_a?(Numeric) && v >= 0 && v <= 1
       end
+      if hostile.key?('blockChip')
+        v = hostile['blockChip']
+        issues << "❌ ERROR: #{where}: hostile.blockChip must be a number above 0 and at most 50 (got #{v.inspect})" unless v.is_a?(Numeric) && v > 0 && v <= 50
+      end
       if hostile.key?('guardBreakAt')
         v = hostile['guardBreakAt']
         issues << "❌ ERROR: #{where}: hostile.guardBreakAt must be a number from 20 to 400 (got #{v.inspect})" unless v.is_a?(Numeric) && v >= 20 && v <= 400
