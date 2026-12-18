@@ -2738,17 +2738,17 @@ export async function create() {
         // Every NPC whose frame holds the tap, nearest centre first
         const npcsUnderTap = findNPCsAtPosition(worldX, worldY);
         // A hostile under the tap, in the player's room (R4 m4: a frame spills over a shared wall).
-        // In reach, her frame holding the tap is enough and she is struck. Far, only her figure
-        // counts, and only when nothing in reach is under the tap (today's rule): the gather runs
-        // first and she is walked towards when it finds nothing (D12).
+        // A tap or E never strikes her (E7): she gets no priority. The gather, objects and doors
+        // under the tap all go first (a chased touch player can still tap a door her frame
+        // overlaps), and only a tap with nothing else under it gets the "past talking" toast,
+        // near or far, never a walk into melee.
         const hostileAtTap = npcsUnderTap.find(n => yieldDeps.hostile(n) && sameRoomAsPlayer(n)
             && (isObjectInInteractionRange(n) || npcOnFigure(n))) || null;
-        const hostileInReach = hostileAtTap && isObjectInInteractionRange(hostileAtTap) ? hostileAtTap : null;
         // In a fight the overlap walk and the pixel pick (D4) are off and menus do not hold keys
         const fight = !!hostileAtTap || roomHasActiveHostile();
         let onlyHit = null;
         let farFirst = null;
-        if (!hostileInReach) {
+        {
             if (!fight) {
                 const alphaAt = tapAlphaAt(this);
                 const { allHits, menuHits } = pixelHits({
@@ -2802,13 +2802,15 @@ export async function create() {
                 }
                 onlyHit = noJoint ? menuHits[0] : soleHit({ allHits }, isSeatOrSwivel);   // D4, used when nothing in reach takes the tap
             }
-            const { farObjects, farNpcs } = farUnderTap({ objectsUnderTap, npcsUnderTap }, {
+            const { farObjects, farNpcs: farNpcsAll } = farUnderTap({ objectsUnderTap, npcsUnderTap }, {
                 inReach: (o) => isObjectInInteractionRange(o),
                 isSeat: (o) => !!window.seating?.isSeat(o),
                 sameRoom: sameRoomAsPlayer,
                 npcOnFigure,
                 givesWay: (npc) => npcGivesWay(window.player, npc, tapObjectIds)
             });
+            // A far hostile never takes the tap from what is near it: she is only toasted, below
+            const farNpcs = farNpcsAll.filter(n => !yieldDeps.hostile(n));
             // Only a far object hides her: an in-reach one over her shares the menu (D5)
             const farObjectsUnderTap = objectsUnderTap.filter(o => !isObjectInInteractionRange(o));
             // A chair with someone seated on it, tapped on her figure, is for her (interaction-reach.js occupantUnderTap)
@@ -2852,17 +2854,16 @@ export async function create() {
             }
         }
 
-        // The NPC under the tap: a hostile (struck in reach, walked towards far: D12); the one far
-        // thing hit on its pixels when that is an NPC (D4); else the nearest frame, as before. One
-        // walking away from the player gives way to an interactable object under the same tap (q55 d).
+        // The NPC under the tap: the one far thing hit on its pixels when that is an NPC (D4); else
+        // the nearest frame, as before. A hostile is not one of them: she is handled last, after
+        // objects and doors (E7). One walking away from the player gives way to an interactable
+        // object under the same tap (q55 d).
         let npcAtPosition = null;
         let yieldTo = null;
-        if (hostileAtTap) {
-            npcAtPosition = hostileAtTap;
-        } else if (onlyHit) {
+        if (onlyHit) {
             npcAtPosition = onlyHit._isNPC ? onlyHit : null;
         } else {
-            npcAtPosition = npcsUnderTap[0] ?? null;
+            npcAtPosition = npcsUnderTap.find(n => !yieldDeps.hostile(n)) ?? null;
             if (npcAtPosition && objectUnderTap() && npcGivesWay(window.player, npcAtPosition, tapObjectIds)) {
                 npcAtPosition = null;
             }
@@ -2961,11 +2962,23 @@ export async function create() {
             }
         }
 
+        // A hostile under the tap with nothing else under it: the "past talking" toast, no punch and
+        // no walk into melee, near or far (E7). Objects and doors above took the tap first.
+        if (hostileAtTap) {
+            if (isObjectInInteractionRange(hostileAtTap)) {
+                facePlayerToward(hostileAtTap.x, hostileAtTap.y);
+                if (window.tryInteractWithNPC) window.tryInteractWithNPC(hostileAtTap);
+            } else if (hostileAtTap.npcId) {
+                window.showPastTalkingToast?.(hostileAtTap.npcId);
+            }
+            return;
+        }
+
         // Check if player movement should be prevented (e.g., clicking on interactable items)
         if (window.preventPlayerMovement) {
             return;
         }
-        
+
         // No interactable objects found or player out of range - allow movement.
         // Begin hold-to-walk tracking: if the button stays held, the player will
         // continuously walk toward the live cursor position (see updateHoldWalk).
@@ -3357,11 +3370,12 @@ function gatherInteractablesNearClick(worldX, worldY, tapObjectIds = [], tapTest
                     ? window.npcManager.getNPC(sprite.npcId) : null;
                 const hostile = koSystem && sprite.npcId && koSystem.isNPCHostile(sprite.npcId);
                 const name = npc?.displayName || sprite.npcId || 'Person';
-                // Hostile NPCs are struck (jab icon); friendly NPCs show the chat icon.
+                // Every NPC shows the chat icon. A tap never strikes (E7), and a hostile one is dropped
+                // from the pick list (tapPickList); a tap on her alone gets the "past talking" toast.
                 candidates.push({
                     label: name,
                     detail: npc?.observations || null,
-                    icon: hostile ? jabHandIcon() : talkIcon(),
+                    icon: talkIcon(),
                     leavingNpc: npcGivesWay(player, sprite, tapObjectIds),
                     isNpc: true,
                     hostile: !!hostile,

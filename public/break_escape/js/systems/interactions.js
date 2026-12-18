@@ -2589,6 +2589,7 @@ export function isObjectInInteractionRange(sprite, from = undefined, range = INT
 window.checkObjectInteractions = checkObjectInteractions;
 window.clearObjectHighlight = clearHighlight; // npc-needs.js reaches it through window (no static import)
 window.handleObjectInteraction = handleObjectInteraction;
+window.showPastTalkingToast = showPastTalkingToast; // game.js: a tap on a far hostile says why, without walking
 window.examineHeldItem = examineHeldItem;
 window.handleContainerInteraction = handleContainerInteraction;
 window.tryInteractWithNearest = tryInteractWithNearest;
