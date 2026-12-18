@@ -1232,7 +1232,7 @@ export class NPCNeedsSystem {
             const p = this.world.npcPos(id);
             if (!p || p.roomId !== pos.roomId || Math.hypot(p.x - pos.x, p.y - pos.y) > r + 0.5) continue;
             const st = this.world.npcStatus(id) || {};
-            if (st.ko || st.hostile || st.hidden) continue;
+            if (st.ko || st.hostile || st.hidden || st.dormant) continue;
             if (this._avoids(s, t)) continue;
             out.push(t);
         }
@@ -1415,6 +1415,7 @@ export class NPCNeedsSystem {
         if (this._openHandles.size || this._gridWake) this._tickOpenHandles();
         if (this._mutterWaits.length) this._tickMutterWaits();
         for (const id of [...this.states.keys()].sort()) {
+            if (this._dormantNpc(id)) continue;   // parked until its room wakes (isAvailable also blocks it)
             try {
                 this._tickNpc(this.states.get(id));
             } catch (e) {
@@ -1449,6 +1450,7 @@ export class NPCNeedsSystem {
         const out = [];
         // radius: the earshot the line was said with, so whoever could hear it looks round (round 7)
         const add = (npcId, until, radius) => {
+            if (this._dormantNpc(npcId)) return;   // a previewed room's speaker is not heard
             const p = this.world.npcPos(npcId);
             if (p) out.push({ npcId, roomId: p.roomId ?? null, x: p.x, y: p.y, until, radius: radius || OVERHEAR_RADIUS });
         };
@@ -1486,7 +1488,7 @@ export class NPCNeedsSystem {
     isAvailable(npcId) {
         if (!this.world.npcPos(npcId)) return false;
         const status = this.world.npcStatus(npcId) || {};
-        return !(status.ko || status.hostile || status.hidden);
+        return !(status.ko || status.hostile || status.hidden || status.dormant);
     }
 
     /** Drop the per-tick object list and reachability answers (something in the world changed). */
@@ -1514,6 +1516,25 @@ export class NPCNeedsSystem {
             if (!this._knownRooms.has(id)) { this._knownRooms.add(id); fresh.push(id); }
         }
         if (fresh.length) this._onRoomsLoaded(fresh.sort());
+    }
+
+    // The live world answers from room-dormancy directly (empty set: a Set.size test, no status object built);
+    // a stub world without npcDormant falls back to npcStatus (S3a R1 m10)
+    _dormantNpc(npcId) {
+        if (typeof this.world.npcDormant === 'function') return this.world.npcDormant(npcId) === true;
+        return this.world.npcStatus?.(npcId)?.dormant === true;
+    }
+
+    /** A failed preview build removed this NPC (npc-manager discardRoomNpcs): drop its needs state; a fresh load registers it again. */
+    forgetNpc(npcId) {
+        this.states.delete(npcId);
+    }
+
+    /** A previewed room woke (room-dormancy.js): its NPCs were blocked as unavailable; retry what they parked. */
+    onRoomWoken() {
+        this._clearBackoffs();
+        this._wakeParked();
+        this._worldChanged();
     }
 
     _onRoomsLoaded(roomIds) {
@@ -2243,7 +2264,7 @@ export class NPCNeedsSystem {
             if (!p) continue;
             if (p.roomId && obj.roomId && p.roomId !== obj.roomId) continue;
             const st = this.world.npcStatus(id) || {};
-            if (st.hidden || st.ko) continue;
+            if (st.hidden || st.ko || st.dormant) continue;
             if (!cellDone) { cell = this.world.approachCell(obj); cellDone = true; }
             if (cell && Math.hypot(p.x - cell.x, p.y - cell.y) <= r * 32 + 0.5) return id;
         }
@@ -3411,6 +3432,8 @@ export class NPCNeedsSystem {
      * line would outlast it, so a line taken is always a line said.
      */
     _pickBark(s, topic, { waitForLock = false, ignoreCooldown = false, unheard = false, faint = false, maxMs = Infinity, icons: iconsFor = null } = {}) {
+        // A previewed room's NPC says nothing before its room wakes, and a skipped pick spends no bag line (S3b)
+        if (s && this._dormantNpc(s.npcId)) return null;
         const pool = chatterPool(topic, this._scenarioChatter(), this._rec(s).chatter, this._thoughtsOn(), this._holds);
         // M4: the next line passes over one said lately nearby (an echo), for the fit check and the draw
         const ready = !unheard && pool.lines.length && (ignoreCooldown || !(s.chatterQuietUntil > this.clockMs))
@@ -5102,6 +5125,8 @@ export class NPCNeedsSystem {
         for (const oid of [...this._chats.keys()].sort()) {
             const c = this._chats.get(oid);
             const A = this.states.get(c.a), B = this.states.get(c.b);
+            // A pair in a previewed room waits for the wake (S3b): no line, no exchange, no timer spent
+            if (this._dormantNpc(c.a) || this._dormantNpc(c.b)) continue;
             // Either one frozen in a conversation, gone, or finished: the pairing ends
             if (!this._usingObj(A, oid) || !(c.queue ? this._queuedFront(B, oid) : this._usingObj(B, oid))) { this._endChat(oid, c, 'pair_ended'); continue; }
             if (c.current && this.clockMs >= c.current.until) {
@@ -5314,7 +5339,7 @@ export class NPCNeedsSystem {
         if (s.call || s.blocked || s.scriptSuspended || !s.atPost || s.mode === 'frozen') return false;
         if (this.world.inChatWith(s.npcId)) return false;
         const st = this.world.npcStatus(s.npcId) || {};
-        if (st.ko || st.hostile || st.hidden) return false;
+        if (st.ko || st.hostile || st.hidden || st.dormant) return false;
         if (s.mode === 'idle' || s.mode === 'returning') return true;   // returning at its post: the own-desk tick
         // Access 9.2 C (review R1 m5): an owner on its own phone (a `self` job) does not answer its
         // desk phone; a colleague is claimed or it rings out (NPC_NEEDS_SYSTEM.md 5.10)
@@ -5356,7 +5381,7 @@ export class NPCNeedsSystem {
             const pos = this.world.npcPos(id);
             if (!pos || pos.roomId !== phone.roomId || (s.home?.roomId && s.home.roomId !== phone.roomId)) continue;
             const st = this.world.npcStatus(id) || {};
-            if (st.ko || st.hostile || st.hidden) continue;
+            if (st.ko || st.hostile || st.hidden || st.dormant) continue;
             if (owner && this._avoids(s, owner)) continue;
             if (!this._reachable(s, phone)) continue;
             const d = Math.hypot(pos.x - phone.x, pos.y - phone.y);
@@ -5489,7 +5514,7 @@ export class NPCNeedsSystem {
             const c = this._calls.get(id);
             const s = this.states.get(c.speakerId);
             const st = this.world.npcStatus(c.speakerId) || {};
-            if (!s || st.ko || st.hostile || st.hidden || s.scriptSuspended || s.blocked
+            if (!s || st.ko || st.hostile || st.hidden || st.dormant || s.scriptSuspended || s.blocked
                 || (c.kind === 'colleague' && !(s.job?.phone && s.job.targetId === id))) { this._hangUp(c, 'unavailable'); continue; }
             if (this.world.inChatWith(c.speakerId)) { this._hangUp(c, 'player'); continue; }
             if (c.current && this.clockMs >= c.current.until) c.current = null;
@@ -5728,6 +5753,7 @@ export class NPCNeedsSystem {
                 if (this._usingObj(this.states.get(id), oid)) { user = this.states.get(id); break; }
             }
             if (!user || !this._compatible(user, front)) continue;   // queue in silence
+            if (this._dormantNpc(user.npcId) || this._dormantNpc(front.npcId)) continue;   // a previewed room is silent
             const seq = this._chatSeq++;
             const first = this.roll(`${user.npcId}+${front.npcId}`, `chat:${oid}:${seq}:first`) < 0.5 ? user.npcId : front.npcId;
             this._chats.set(oid, {
@@ -5968,11 +5994,22 @@ export function createEngineWorld() {
         if (out.desk && W().pcPolicy?.effectivePolicy?.(sd, W().gameScenario)?.social === 'blocked') out.socialBlocked = true;
         return out;
     };
+    // Room preload: a previewed (dormant) or half-built room is, for the needs system, a room that has
+    // not loaded yet. Every scan of window.rooms below goes through liveRooms(), so its objects and
+    // doors are invisible until the room wakes (then roomIds() shows it as a fresh load).
+    const liveRooms = () => {
+        const all = W().rooms || {};
+        const d = W().roomDormancy;
+        if (!(d && typeof d.isAwake === 'function')) return all;
+        const out = {};
+        for (const id of Object.keys(all)) if (d.isAwake(id) === true) out[id] = all[id];
+        return out;
+    };
     // A producer's reveal slots, by id, and the free test (loaded, not destroyed, active, global not
     // true, not held, placed or in the inventory)
     const slotsOf = (producerId) => {
         const slots = [];
-        const rooms = W().rooms || {};
+        const rooms = liveRooms();
         for (const roomId of Object.keys(rooms)) {
             const objs = rooms[roomId]?.objects || {};
             for (const k of Object.keys(objs)) {
@@ -5985,7 +6022,7 @@ export function createEngineWorld() {
     const freeSlot = ({ sp }) => !isGone(sp) && sp.active !== false && !globalTrue(globalOf(sp))
         && !sp._npcCarried && !sp._npcPlacedBy && !inInventory(sp);
     const findSprite = (id) => {
-        const rooms = W().rooms || {};
+        const rooms = liveRooms();
         for (const roomId of Object.keys(rooms)) {
             const objs = rooms[roomId]?.objects;
             if (!objs) continue;
@@ -6072,7 +6109,7 @@ export function createEngineWorld() {
         isVmActive: () => !!W().isVmContextActive?.(),
         npcIds: () => [...(W().npcManager?.npcs?.keys?.() || [])],
         // Loaded rooms; a new id is a room load (the needs system clears its select back-offs)
-        roomIds: () => Object.keys(W().rooms || {}),
+        roomIds: () => Object.keys(liveRooms()),
         // Room leash: a loaded room's needsPrivateTo (createRoom keeps it; the bootstrap scenario
         // strips room fields it does not list, so the scenario copy is only a fallback)
         roomPrivateTo(roomId) {
@@ -6087,13 +6124,16 @@ export function createEngineWorld() {
             const c = sp.body.center;
             return { x: c.x, y: c.y, roomId: b.roomId };
         },
+        npcDormant(id) { return W().roomDormancy?.isNpcDormant?.(id) === true; },
         npcStatus(id) {
             const b = behaviour(id);
             const hs = W().npcHostileSystem;
             return {
                 ko: !!hs?.isNPCKO?.(id),
                 hostile: !!hs?.isNPCHostile?.(id),
-                hidden: !b?.sprite?.body?.enable
+                hidden: !b?.sprite?.body?.enable,
+                // A previewed room's NPC is parked, not hidden: its sprite and body are as they were (room preload)
+                dormant: W().roomDormancy?.isNpcDormant?.(id) === true
             };
         },
         inChatWith(id) {
@@ -6115,7 +6155,7 @@ export function createEngineWorld() {
         },
         listObjects() {
             const out = [];
-            const rooms = W().rooms || {};
+            const rooms = liveRooms();
             const homes = socialHomes();
             for (const roomId of Object.keys(rooms).sort()) {
                 const objs = rooms[roomId]?.objects;
@@ -6236,7 +6276,7 @@ export function createEngineWorld() {
             const back = { north: [0, 1], south: [0, -1], east: [-1, 0], west: [1, 0] };
             const avoidRooms = opts?.avoidRooms || [];
             let best = null;
-            for (const [rid, room] of Object.entries(W().rooms || {})) {
+            for (const [rid, room] of Object.entries(liveRooms())) {
                 if (avoidRooms.includes(rid)) continue;   // the NPC may not stand on the door's near side (leash, private)
                 for (const sp of room?.doorSprites || []) {
                     const p = sp?.doorProperties;
@@ -6395,7 +6435,7 @@ export function createEngineWorld() {
                     repeat = typeof res.repeat === 'boolean' ? res.repeat : res.alreadyUnlocked === true;
                 }
                 if (typeof W().loadRoom !== 'function') return settle(false, 'no_door');
-                await W().loadRoom(roomId);
+                await W().loadRoom(roomId, { byNpc: true });
                 if (!W().rooms?.[roomId]) return settle(false, 'open_refused');
                 await new Promise(r => setTimeout(r, 300));
                 if (repeat) h.repeat = true;
@@ -6998,7 +7038,7 @@ export function createEngineWorld() {
         // could be shown now (not taken, not already shown, not in a hand or set down), by id.
         leftBehindItems(npcId) {
             const out = [];
-            const rooms = W().rooms || {};
+            const rooms = liveRooms();
             for (const roomId of Object.keys(rooms)) {
                 const objs = rooms[roomId]?.objects || {};
                 for (const k of Object.keys(objs)) {
@@ -7041,8 +7081,9 @@ export function createEngineWorld() {
         // needs state is fresh, so nobody does). Returns the ids stowed.
         stowRevealedSlots(roomIds) {
             const out = [];
+            const live = liveRooms();
             for (const roomId of roomIds || []) {
-                const objs = W().rooms?.[roomId]?.objects || {};
+                const objs = live[roomId]?.objects || {};
                 for (const k of Object.keys(objs)) {
                     const sp = objs[k];
                     if (!sp || !isSlot(sp) || sp._npcCarried || isGone(sp) || sp.active === false) continue;

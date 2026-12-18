@@ -16,11 +16,13 @@ export const OPEN_BLEED = 0.125;
 export const SHUT_BLEED = 0.01;
 
 export function chooseAmbient({ rooms = [], playerRoom = null, link = () => ({}), roomTone = false,
-    profileFor = () => null, isLoaded = () => true } = {}) {
+    profileFor = () => null, isLoaded = () => true, isDormant = () => false } = {}) {
     const order = Array.isArray(rooms) ? rooms : Object.entries(rooms || {});
+    // Room preload S3b: a room built asleep (a preview) makes no sound, so it does not bleed into the player's room
     if (!roomTone) {
         for (const [roomId, rd] of order) {
             if (!rd?.ambientSound) continue;
+            if (roomId !== playerRoom && isDormant(roomId)) continue;
             if (playerRoom === roomId) return { key: rd.ambientSound, level: rd.ambientVolume ?? 1.0, step: 1 };
             const l = link(roomId) || {};
             if (l.adjacent) return { key: rd.ambientSound, level: l.open ? OPEN_BLEED : SHUT_BLEED, step: 3 };
@@ -37,7 +39,7 @@ export function chooseAmbient({ rooms = [], playerRoom = null, link = () => ({})
     // 3. an adjacent room's authored loop: an open door first, then rooms order
     let shut = null;
     for (const [roomId, rd] of order) {
-        if (roomId === playerRoom || !rd?.ambientSound || !isLoaded(rd.ambientSound)) continue;
+        if (roomId === playerRoom || !rd?.ambientSound || !isLoaded(rd.ambientSound) || isDormant(roomId)) continue;
         const l = link(roomId) || {};
         if (!l.adjacent) continue;
         if (l.open) return { key: rd.ambientSound, level: OPEN_BLEED, step: 3 };

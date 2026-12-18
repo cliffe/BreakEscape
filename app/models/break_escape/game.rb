@@ -703,6 +703,77 @@ module BreakEscape
       (named + naming).uniq - [room_id]
     end
 
+    # Room preload (docs: ROOM_PRELOAD_PLAN 3.1, R3 M1 and m6). True when a read-only preview of
+    # this room may be served: the scenario opted in (`roomPreload: true`, or `override` for a
+    # non-production ?preload=1 proof, passed by the controller), the room exists, has no
+    # secondStep (unless already reached), and a walk reaches a room the player has reached durably. Pure and derived on
+    # every call; nothing is stored. A room already reached is previewable (a preload must not
+    # record encounters, which the normal GET would).
+    #
+    # The walk steps from a room Y to a neighbour X only when the edge X -> Y is a preview edge,
+    # meaning Y is open, has no secondStep, and no gate on the door from X toward Y secures Y.
+    # Starting at the target and stepping outward, this asks "could a reached room preview this
+    # one?". A gate on a door of either room of the edge blocks it, so in the lodge neither the
+    # porch from the foyer nor the foyer from the porch previews.
+    def previewable_room?(room_id, override: false)
+      return false unless room_preload_enabled?(override)
+      return false unless room_id.is_a?(String) && room_data(room_id).is_a?(Hash)
+      return true if room_reached_durably?(room_id)
+      return false if room_second_step?(room_id)
+
+      seen = Set[room_id]
+      queue = [room_id]
+      until queue.empty?
+        current = queue.shift
+        neighbour_room_ids(current).each do |other|
+          next if seen.include?(other)
+          next unless room_data(other).is_a?(Hash)
+          # The edge other -> current: `current` must be open, without a second step, and not
+          # secured by a gate on the door from `other` into it.
+          next unless preview_edge?(other, current)
+
+          return true if room_reached_durably?(other)
+
+          seen << other
+          queue << other
+        end
+      end
+      false
+    end
+
+    def room_preload_enabled?(override = false)
+      return true if override && !Rails.env.production?
+
+      scenario_data.is_a?(Hash) && scenario_data['roomPreload'] == true
+    end
+
+    # A preview edge from `from_id` to `to_id`: `to_id` is open and has no second step, and no gate
+    # object on a door of `from_id` leading into `to_id` secures it.
+    def preview_edge?(from_id, to_id)
+      to = room_data(to_id)
+      return false unless to.is_a?(Hash)
+      return false if room_second_step?(to_id)
+      return false if to['locked'] && !room_unlocked?(to_id) && !awareness_world_room?(to_id) && !in_npc_route_room?(to_id)
+
+      # A gate declared on either room's door of the edge blocks it (the gate may sit on the far
+      # room's door: eh_lodge's foyer door to the porch).
+      !edge_door_gated?(from_id, to_id) && !edge_door_gated?(to_id, from_id)
+    end
+
+    # True when a door of `room_id` leading to `other_id` carries a gate object. Any gate object
+    # counts, even one with an empty openFor (gate_for_connected_room would skip it).
+    def edge_door_gated?(room_id, other_id)
+      room = room_data(room_id)
+      doors = room.is_a?(Hash) && room['doors'].is_a?(Array) ? room['doors'] : []
+      doors.any? do |door|
+        door.is_a?(Hash) && door['connectedRoom'] == other_id && door['gate'].is_a?(Hash)
+      end
+    end
+
+    def room_second_step?(room_id)
+      room_data(room_id)&.[]('secondStep').present?
+    end
+
     # Lockless door reach (gap D, the door half for a room with no lock). validate_unlock grants a
     # door whose room has no lock whatever the method, and serving it adds the room to unlockedRooms
     # and marks its NPCs met, so one hand-built POST used to open any such room on the map. True when
@@ -1860,7 +1931,7 @@ module BreakEscape
 
     # Pick up: the NPC carries the object. The object must be carriable, the NPC a
     # needs NPC, and the object really in from_room now (the controller has already
-    # checked from_room is unlocked). Writes the npcCarry entry and removes the
+    # checked from_room is unlocked, or previewable under roomPreload). Writes the npcCarry entry and removes the
     # object from its origin room, so it leaves that room and is served in the NPC's
     # itemsHeld. Idempotent: a repeat for the same npc/item is a no-op success; a
     # second item while already carrying is refused.
@@ -1936,7 +2007,7 @@ module BreakEscape
     # Put down: the NPC sets the carried object down in to_room at position. Confirms
     # the NPC really carries item_id, builds the object from the scenario definition
     # (the client supplies only position), adds it to to_room, and clears the carry
-    # entry. The controller has checked to_room is unlocked; reachability from the
+    # entry. The controller has checked to_room is unlocked, or previewable under roomPreload; reachability from the
     # pick-up room is checked here. Idempotent: a repeat does not add the item twice.
     def put_down_carried!(to_room, npc_id, item_id, position = nil)
       return false unless to_room.is_a?(String) && npc_id.is_a?(String) && item_id.is_a?(String)
@@ -2053,7 +2124,7 @@ module BreakEscape
 
     # A carried object is set down in the room it was picked up from or a room
     # adjacent to it (the needs system only walks it to a neighbouring room). The
-    # controller has already required to_room unlocked. The object is server-built
+    # controller has already required to_room unlocked, or previewable under roomPreload. The object is server-built
     # from the scenario definition and is ordinary dressing, so this bound only
     # stops a client naming a far room.
     def put_down_room_reachable?(from_room, to_room)

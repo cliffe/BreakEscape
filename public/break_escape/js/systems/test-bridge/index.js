@@ -1368,6 +1368,14 @@ const bridge = {
 
     /** Doorways out of a room (default: the current one), sprite or not. See state.js. */
     doorways(roomId) { return doorways(roomId); },
+    /** Room preload: ids of rooms built but dormant, and a way to wake one (S3a). */
+    dormantRooms() { return window.roomDormancy?.dormantRooms?.() || []; },
+    /** First-entry handshake view (S3b): how many entries were let in after all three attempts failed, who waits, who failed. */
+    firstEntry() {
+      const f = window.firstEntry;
+      return { failedCount: window.firstEntryFailed || 0, pending: f?.pendingRooms?.() || [], failed: f?.failedRooms?.() || [], stats: f?.stats?.() || null };
+    },
+    wakeRoom(roomId) { return window.roomDormancy?.wake?.(roomId, { by: 'test' }) === true; },
 
     /**
      * Walk through the doorway into an adjacent room, the way a player does:

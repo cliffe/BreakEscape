@@ -74,7 +74,11 @@ function normaliseNear(near) {
  * (the one nearest `from` when there are several).
  */
 export function resolveNearTarget(near, from = null) {
-    const rooms = (typeof window !== 'undefined' && window.rooms) || {};
+    // A previewed (dormant) room is, for a walk target, a room that has not loaded yet (room preload)
+    const all = (typeof window !== 'undefined' && window.rooms) || {};
+    const dorm = typeof window !== 'undefined' ? window.roomDormancy : null;
+    const rooms = {};
+    for (const id of Object.keys(all)) if (!(dorm && typeof dorm.isAwake === 'function') || dorm.isAwake(id) === true) rooms[id] = all[id];
     if (near.type === 'door') {
         const sprites = [];
         for (const room of Object.values(rooms)) {

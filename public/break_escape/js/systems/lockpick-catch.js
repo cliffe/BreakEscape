@@ -48,7 +48,8 @@ export function catchLockpickInView(lockable, { beforeEmit } = {}) {
 
     const recent = lockable && typeof lockable === 'object' ? recentCatches.get(lockable) : null;
     if (recent && now - recent.at < CATCH_HOLD_MS && recent.manager === npcManager &&
-        npcManager.npcs?.get?.(recent.npc.id) === recent.npc && roomIds.includes(recent.npc.roomId)) {
+        npcManager.npcs?.get?.(recent.npc.id) === recent.npc && roomIds.includes(recent.npc.roomId) &&
+        !window.roomDormancy?.isNpcDormant?.(recent.npc.id)) {
         console.log(`🚫 LOCKPICKING STILL BLOCKED: "${recent.npc.id}" caught this lock ${now - recent.at}ms ago`);
         return recent.npc;
     }
