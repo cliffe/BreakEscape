@@ -119,6 +119,32 @@ module BreakEscape
       assert again.deduction_quest_step_ticked?('kind' => 'feed_fact', 'id' => 'se_intel_pq_feed_x')
     end
 
+    # Through the real routes: the serve is server state (feedRevealed), the read arrives as the client's
+    # grantFact global through PUT sync_state, and the Quests page's quest_steps follows it.
+    test 'a feed_fact step ticks after the read arrives through sync_state' do
+      mutate = lambda do |deduction, s|
+        deduction['quests'][ROSS]['steps'][0] = { 'kind' => 'feed_fact', 'id' => 'se_intel_pq_feed_x', 'label' => 'x' }
+        ross = s['rooms'].values.flat_map { |r| Array(r['npcs']) }.find { |n| n['id'] == ROSS }
+        ross['needs'] = { 'social_media' => { 'decayPerMin' => 1 } }
+        ross['feed'] = { 'posts' => [{ 'id' => 'pq_feed_post', 'text' => 'x', 'fact' => 'se_intel_pq_feed_x' }] }
+      end
+      extra = { 'feedRevealed' => { ROSS => { 'shown' => ['pq_feed_post'] } } }
+      game = game_for(ready: [READY[ROSS]], extra: extra, mutate: mutate)
+      assert_equal %w[pq_feed_x], game.send(:served_feed_fact_ids)
+
+      post deduction_quest_steps_game_url(game), params: {}, as: :json
+      assert_response :ok
+      assert_equal [false, true], response.parsed_body.dig('steps', ROSS), 'served but unread'
+
+      put sync_state_game_url(game), params: { globalVariables: { 'se_intel_pq_feed_x' => true } }, as: :json
+      assert_response :success
+      assert_equal true, globals(game)['se_intel_pq_feed_x']
+
+      post deduction_quest_steps_game_url(game), params: {}, as: :json
+      assert_response :ok
+      assert_equal [true, true], response.parsed_body.dig('steps', ROSS), 'read through sync_state'
+    end
+
     test 'the hand-in refuses until the feed post is read, then goes through' do
       game = feed_step_game
       assert_equal 'steps', game.do_deduction_quest!('suspect' => ROSS).dig(:body, :error)
