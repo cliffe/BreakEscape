@@ -333,6 +333,9 @@ Narrator: He steps back from the relay.
 
 Graham Reeves: Then we're past talking.
 
+// G5d: nothing before this teaches the open window, and mashing punch loses fast. One plain line (BE0, 18 Dec).
+Narrator: He moves like a man who's been trained. Block his swing, then hit him while he's open.
+
 #hostile:night_security_supervisor
 #set_global:reeves_stance:hostile
 #set_global:insider_confronted:true
