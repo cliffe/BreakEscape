@@ -693,6 +693,8 @@ Narrator: The screen cuts to black. One line of text stays lit: Connection held 
 
 Then you'll pay me, or you'll do it slowly. Either way the ward waits.
 
+The recovery console is still there. Go back to it and choose.
+
 Narrator: The screen cuts to black.
 
 #exit_conversation

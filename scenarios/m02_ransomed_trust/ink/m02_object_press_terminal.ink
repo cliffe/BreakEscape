@@ -126,7 +126,6 @@ Loaded from the security consultant's evidence, ready to send as one bundle:
 
 One send, to the whole incident list: 43 other trusts and 14 press contacts. Each gets the whole bundle. A send cannot be recalled.
 
-#set_global:relay_opened:true
 #set_global:relay_pointer_moot:true
 -> decision_menu
 
