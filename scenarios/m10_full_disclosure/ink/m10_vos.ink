@@ -73,11 +73,12 @@ Narrator: Fonoti is watching you from the lock.
     ~ vos_l_quiet = true
     #exit_conversation
     -> vos_rest
-+ {not vos_secret_known} [Deal.]
++ {not vos_secret_known} [Deal. (Easiest way in. Vos walks, and his name stays off your report.)]
     ~ vos_outcome = "bought"
     ~ lock_guard_known = true
     #give_item:notes:vos_code_card
     Pieter Vos: His name is Fonoti, the big one at the lock end. This is my own copy. We never met.
+    Narrator: The card gets you through the door. He walks free, and his buyers go unnamed.
     ~ vos_l_quiet = true
     #exit_conversation
     -> vos_rest

@@ -1,0 +1,46 @@
+{
+ "steps": [
+  {
+   "note": "Blind 1218 leg 5 leftover: WREN never named (she reached the core herself), so HaX's debrief says Command matched her after the fact, never the named-her line."
+  },
+  {
+   "set": {
+    "outer_lock_open": true,
+    "database_outcome": "secured",
+    "console_choice": "stopped",
+    "ending": "arrest",
+    "wren_at_core": true
+   }
+  },
+  {
+   "talk": "six",
+   "picks": [
+    "Go to Quintero",
+    "Go to Imran",
+    "Go to Wendell",
+    "That's everyone",
+    "Put the phone",
+    "What did it cost",
+    "And the database",
+    "Go to the van window",
+    "Stand with her",
+    "Leave it"
+   ]
+  },
+  {
+   "said": [
+    "Command matched her to the cloner paperwork after the fact.",
+    "You'll want a lawyer, Adrian. Get a good one. I'm testifying."
+   ],
+   "notSaid": [
+    "You named her before she reached the key."
+   ]
+  },
+  {
+   "expect": {
+    "six_done": true,
+    "closing_done": true
+   }
+  }
+ ]
+}

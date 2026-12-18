@@ -54,7 +54,7 @@ test('m2: Arakawa\'s call no longer chains straight off the Netherton send-off',
     for (const l of callers.slice(0, 3)) assert.match(l, /globalVars\.flag1_submitted === true/, l.slice(0, 90));
     const last = maps[maps.length - 1];
     assert.match(last, /global_variable_changed:flag1_submitted/);
-    assert.match(last, /"delayMs": 4000/);
+    assert.match(last, /"delayMs": 20000/); // Blind 1218 F8: was 4000
     assert.match(last, /"onceOnly": true/, 'the Arakawa call rings once (validator warning count)');
     assert.match(last, /"targetKnot": "gate"/);
     // it sets only arakawa_call_queued (never tested by itself): pinned in the m3 queue test below
@@ -263,7 +263,8 @@ test('tesseract: the loose-end line states its cost once, per missing log, and n
 
 test('scenario: HaX first text names the hub; both PIN locks have a readable code in the world', () => {
     assert.match(ERB, /Get me their monitoring\. If you're stuck, open this chat and pick from my list\./);
-    for (const [id, pin] of [['keypad_reset_slip', 'cupboard_pin'], ['lock_maintenance_slip', 'outer_lock_pin']]) {
+    // Blind 1218 F1: the gallery job sheet no longer carries the outer-lock code (it points at the guard's card).
+    for (const [id, pin] of [['keypad_reset_slip', 'cupboard_pin']]) {
         const m = ERB.match(new RegExp(`"id": "${id}"[\\s\\S]{0,700}?"text": "[^"]*<%= ${pin} %>`));
         assert.ok(m, `${id} carries ${pin}`);
         assert.match(ERB.slice(ERB.indexOf(`"id": "${id}"`), ERB.indexOf(`"id": "${id}"`) + 400), /"takeable": true,\s*"readable": true/);
