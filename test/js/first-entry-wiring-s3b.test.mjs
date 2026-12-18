@@ -66,10 +66,11 @@ test('wiring: tryInteractWithNPC talks when the room is not blocked', () => {
     assert.equal(log.handled.length, 1);
 });
 
-test('m1: a hostile NPC in a pending or failed room is still punched', () => {
+test('m1: a hostile NPC in a pending or failed room still gets the toast, never a talk or a punch', () => {
     const { fn, log } = npcWorld({ hostile: true, blocked: true });
     assert.equal(fn(npc), true);
-    assert.equal(log.punches.length, 1, 'the punch is not held up by the handshake');
+    assert.equal(log.punches.length, 0, 'a tap or E never punches (the punch button does)');
+    assert.deepEqual(log.toasts, ['n1'], 'the "past talking" toast is not held up by the handshake');
     assert.deepEqual(log.handled, []);
 });
 

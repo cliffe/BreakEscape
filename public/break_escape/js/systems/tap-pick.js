@@ -215,8 +215,8 @@ export function farUnderTap({ objectsUnderTap = [], npcUnderTap = null, npcsUnde
  * near the tap drop out and those under it stay; a far thing never joins the list (the user's
  * rule: out of reach, just walk there). When the only in-reach things under the tap are seats
  * and a far object or a far NPC on her figure is under it too, the list is empty and the handler
- * walks to the far thing (seatsGiveWay, D6). A hostile NPC never joins a list (D12): the handler strikes or
- * walks towards one under the tap before it gathers. An in-reach object under the tap on its own
+ * walks to the far thing (seatsGiveWay, D6). A hostile NPC never joins a list (D12): a tap never strikes
+ * her (E7), and the handler gives her the "past talking" toast only when nothing else is under the tap. An in-reach object under the tap on its own
  * pixels (candidate.onObjectPixels) drops in-reach NPCs that are not under the tap (R2 m1).
  * With nothing far under the tap the list is returned as kept (the same array when nothing
  * was dropped).

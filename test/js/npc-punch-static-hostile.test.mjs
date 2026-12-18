@@ -126,6 +126,18 @@ test('an already-hostile NPC gets damage only, no second event', () => {
     assert.equal(emitted.length, 0);
 });
 
+test('E7 R1: a punch that lands (damage above 0) stamps the NPC behaviour\'s last-hit time; a miss (0) does not', () => {
+    hostileSet.clear(); hostileSet.add('guard');
+    const stamps = [];
+    window.npcBehaviorManager = { getBehavior: (id) => (id === 'guard' ? { noteHit: () => stamps.push(id) } : null) };
+    try {
+        punch(npcSprite('guard'), 10);
+        assert.deepEqual(stamps, ['guard']);
+        punch(npcSprite('guard'), 0);
+        assert.deepEqual(stamps, ['guard'], 'a miss does not restart the calm clock');
+    } finally { delete window.npcBehaviorManager; }
+});
+
 test('fallback: with no room sprite list, a static NPC found via the manager (_sprite) stays calm', () => {
     hostileSet.clear();
     const bed = npcSprite('patient_bed2', { staticSprite: true });

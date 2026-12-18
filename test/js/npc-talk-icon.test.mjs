@@ -14,7 +14,9 @@ const read = (rel) => readFileSync(join(js, rel), 'utf8');
 const swap = (src, map) => Object.entries(map).reduce((s, [k, v]) => s.split(`'${k}'`).join(`'${dataUrl(v)}'`), src);
 
 const attacks = [];
+const toasts = [];
 globalThis.__rooms = {};
+globalThis.__toasts = toasts;
 globalThis.window = {
     gameState: { globalVariables: {} }, gameScenario: {}, eventDispatcher: { on() {}, off() {}, emit() {} },
     gameAlert() {}, breakEscapeConfig: { gameId: 7 }, MinigameFramework: { currentMinigame: null },
@@ -38,7 +40,7 @@ const stubs = {
     '../utils/flag-lock.js': 'export function isRemoteFlagLock(){return false;} export function remoteFlagLockMessage(){return "";}',
     './npc-reach.js': read('systems/npc-reach.js'),
     './examine.js': 'export function shouldExamine(){return false;} export function startExamine(){return false;}',
-    './combat-input.js': 'export function showPastTalkingToast(){}',
+    './combat-input.js': 'export function showPastTalkingToast(id){ globalThis.__toasts.push(id); }',
     './consumables.js': 'export function shouldConsumeOnInteract(){return false;} export function useConsumable(){}',
     './interaction-walls.js': 'export function interactionLineClear(){return true;}',
     '../utils/locked-hint.js': 'export function hintToastMs(){ return 6000; }',
@@ -106,18 +108,28 @@ test('tryInteractWithNPC: a person walking out in reach is refused: false, no ta
     assert.equal(attacks.length, 0);
 });
 
-test('tryInteractWithNPC: a hostile person in reach still takes the punch branch, as before', () => {
+test('tryInteractWithNPC: a tap or E on a hostile person in reach is handled with the toast and does not punch', () => {
     const s = world({ hostile: ['gwen'] });
-    attacks.length = 0;
+    attacks.length = 0; toasts.length = 0;
     assert.equal(mod.tryInteractWithNPC(s), true);
-    assert.equal(attacks.length, 1);
+    assert.equal(attacks.length, 0, 'no punch from a tap');
+    assert.deepEqual(toasts, ['gwen']);
 });
 
-test('tryInteractWithNPC: a hostile person who is also walking out still takes the punch (m2)', () => {
+test('handleObjectInteraction: E on a hostile person shows the toast, no punch, no talk', () => {
+    const s = world({ hostile: ['gwen'] });
+    attacks.length = 0; toasts.length = 0;
+    mod.handleObjectInteraction(s);
+    assert.equal(attacks.length, 0);
+    assert.deepEqual(toasts, ['gwen']);
+});
+
+test('tryInteractWithNPC: a hostile person who is also walking out still gets the toast, no punch (m2)', () => {
     const s = world({ hostile: ['gwen'], out: ['gwen'] });
-    attacks.length = 0;
+    attacks.length = 0; toasts.length = 0;
     assert.equal(mod.tryInteractWithNPC(s), true);
-    assert.equal(attacks.length, 1);
+    assert.equal(attacks.length, 0);
+    assert.deepEqual(toasts, ['gwen']);
 });
 
 test('tryInteractWithNPC: out of reach is false, as before', () => {

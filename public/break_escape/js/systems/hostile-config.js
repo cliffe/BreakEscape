@@ -80,6 +80,9 @@ export function parseHostileConfig(config, deps) {
     leash: config.hostile?.leash === true,
     chaseRange: resolveChaseRange(config.hostile?.chaseRange, combatConfig.npc.chaseRange),
     chaseAcrossRooms: config.hostile?.chaseAcrossRooms === true,
+    // Opt-in calm-down (npc-chase-leash.js stepLeashCalm): ms the player must stay outside the leash
+    // before this hostile NPC turns calm again and goes back to its post. Needs leash: true. 0 (absent) = never.
+    calmAfterLeashMs: (typeof config.hostile?.calmAfterLeashMs === 'number' && config.hostile.calmAfterLeashMs > 0) ? config.hostile.calmAfterLeashMs : 0,
     pauseToAttack: config.hostile?.pauseToAttack !== undefined ? config.hostile.pauseToAttack : true,
     // How it fights (fight-styles.js): brawler (default), guarded,
     // slugger or cower

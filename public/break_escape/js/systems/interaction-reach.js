@@ -897,7 +897,7 @@ export function npcStandPointAllSides({ stand, standLineClear = true, feet, star
 }
 
 /**
- * Is a talk with this person refused outright? True for a hostile one (a tap or E punches her instead) and for
+ * Is a talk with this person refused outright? True for a hostile one (a tap or E shows the "past talking" toast, no punch) and for
  * one walking out of the room (systems/npc-walk.js; handleObjectInteraction ignores her). Not the same as
  * npcWalkingAway, the follower tracker E and the tap use to let a leaving owner give way. A locked social
  * channel is left out: its refusal explains itself with a toast. Drives the talk icon and tryInteractWithNPC,
