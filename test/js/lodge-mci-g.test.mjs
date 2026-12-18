@@ -123,11 +123,11 @@ test('a second catch inside 60 s moves nothing; one after it counts; the third i
 
 test('one catch never moves an NPC more than one stage: -35 to Cold (-55), a -70 action from 0 stops at -39, short of Cold', () => {
     const a = setup({ saved: { ded_l_quayle_influence: -35 } });
-    a.dispatcher.emit('npc_caught_at_post:ded_l_quayle', { npcId: 'ded_l_quayle' });
+    a.dispatcher.emit('npc_caught_at_post:ded_l_quayle', { npcId: 'ded_l_quayle', inMinigame: true });
     assert.equal(inf(a, 'ded_l_quayle'), -55, 'Cool to Cold, no further');
     assert.equal(a.g.ded_l_quayle_burned, false);
     const b = setup({ saved: { ded_l_quayle_influence: -10 } });
-    b.dispatcher.emit('npc_caught_at_post:ded_l_quayle', { npcId: 'ded_l_quayle' });
+    b.dispatcher.emit('npc_caught_at_post:ded_l_quayle', { npcId: 'ded_l_quayle', inMinigame: true });
     assert.equal(inf(b, 'ded_l_quayle'), -30, 'a plain -20 is not clamped when it stays inside one stage');
     // the clamp itself: a stronger action never passes a second boundary
     const c = setup();
@@ -148,8 +148,8 @@ test('Wrona: standing at his post when he comes back costs nothing; a pick open 
     m.dispatcher.emit('npc_caught_at_post:ded_l_wrona', { npcId: 'ded_l_wrona', inMinigame: true });
     assert.equal(inf(m, 'ded_l_wrona'), -20, 'inside the 60 s window a repeat moves nothing');
     const o = setup();
-    o.dispatcher.emit('npc_caught_at_post:ded_l_oduya', { npcId: 'ded_l_oduya' });
-    assert.equal(inf(o, 'ded_l_oduya'), -20, 'the other four keep their post catch');
+    o.dispatcher.emit('npc_caught_at_post:ded_l_oduya', { npcId: 'ded_l_oduya', inMinigame: true });
+    assert.equal(inf(o, 'ded_l_oduya'), -20, 'the other five keep their post catch for an open minigame on the object');
 });
 
 test('a reload inside the window keeps it: the saved caught_at still blocks a second catch', () => {
@@ -162,13 +162,31 @@ test('a reload inside the window keeps it: the saved caught_at still blocks a se
     assert.equal(again.g.ded_l_quayle_caught_n, 1);
 });
 
-test('the post catch prices the same, for the five owners that keep it including Siobhan (Wrona\'s is disabled, tested above)', () => {
-    for (const s of ['menon', 'oduya', 'quayle', 'hargreaves', 'secretary']) {
+test('all six post catches cost only with a minigame open on the home object: -20 once; standing near it moves nothing (owner, 18 Dec)', () => {
+    for (const s of ['menon', 'oduya', 'wrona', 'quayle', 'hargreaves', 'secretary']) {
+        const near = setup();
+        near.dispatcher.emit(`npc_caught_at_post:ded_l_${s}`, { npcId: `ded_l_${s}`, playerDistance: 4, inMinigame: false });
+        assert.equal(inf(near, `ded_l_${s}`), 0, `${s}: proximity alone costs nothing`);
+        assert.ok(!near.g[`ded_l_${s}_caught_n`], `${s}: no catch counted`);
         const t = setup();
-        t.dispatcher.emit(`npc_caught_at_post:ded_l_${s}`, { npcId: `ded_l_${s}` });
+        t.dispatcher.emit(`npc_caught_at_post:ded_l_${s}`, { npcId: `ded_l_${s}`, inMinigame: true });
         assert.equal(inf(t, `ded_l_${s}`), -20, s);
         assert.equal(t.g[`ded_l_${s}_caught_n`], 1, s);
     }
+});
+
+test('each of the six post-catch triggers in the scenario carries where.inMinigame, and the old proximity scold mappings are retired in place', () => {
+    const sc = lodge;
+    for (const s of ['menon', 'oduya', 'wrona', 'quayle', 'hargreaves', 'secretary']) {
+        const tr = sc.triggers.find((x) => x.id === `t_lodge_catch_${s}_post`);
+        assert.ok(tr, s);
+        assert.deepEqual(tr.where, { inMinigame: true }, s);
+    }
+    const npcs = [];
+    const walk = (n) => { if (Array.isArray(n)) n.forEach(walk); else if (n && typeof n === 'object') { if (Array.isArray(n.eventMappings)) npcs.push(n); Object.values(n).forEach(walk); } };
+    walk(sc);
+    const live = npcs.flatMap((n) => n.eventMappings).filter((m) => /^npc_caught_at_post:/.test(m.eventPattern || ''));
+    assert.equal(live.length, 0, 'no NPC keeps a live npc_caught_at_post scold bark');
 });
 
 test('a machine entry with the owner at their post is a catch; with the owner away, or a tap that only opens the examine panel, it moves nothing', () => {

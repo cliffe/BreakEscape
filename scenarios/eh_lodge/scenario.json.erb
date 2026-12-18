@@ -1406,7 +1406,7 @@
               "cooldown": 250
             },
             {
-              "eventPattern": "npc_caught_at_post:ded_l_menon",
+              <%# retired 18 Dec: proximity scold, keeps mapping index %>"eventPattern": "npc_caught_at_post_scold_retired:ded_l_menon",
               "condition": "globalVars.pq_ded_l_menon_taken !== true",
               "cooldown": 30000,
               "bark": "Hey! You're hovering by my bag. Hands where I can see them."
@@ -2026,7 +2026,7 @@
               "bark": "That's my phone. Please leave it be."
             },
             {
-              "eventPattern": "npc_caught_at_post:ded_l_oduya",
+              <%# retired 18 Dec: proximity scold, keeps mapping index %>"eventPattern": "npc_caught_at_post_scold_retired:ded_l_oduya",
               "cooldown": 30000,
               "bark": "My stool, my briefcase. Step away, please."
             },
@@ -2150,7 +2150,7 @@
               "cooldown": 250
             },
             {
-              "eventPattern": "npc_caught_at_post:ded_l_wrona",
+              <%# retired 18 Dec: proximity scold, keeps mapping index %>"eventPattern": "npc_caught_at_post_scold_retired:ded_l_wrona",
               "cooldown": 30000,
               "bark": "You are standing by my bag. Pilots notice these things."
             },
@@ -2769,7 +2769,7 @@
               "cooldown": 250
             },
             {
-              "eventPattern": "npc_caught_at_post:ded_l_quayle",
+              <%# retired 18 Dec: proximity scold, keeps mapping index %>"eventPattern": "npc_caught_at_post_scold_retired:ded_l_quayle",
               "cooldown": 30000,
               "bark": "I'll thank you to keep away from my handbag."
             },
@@ -2903,7 +2903,7 @@
               "bark": "Um, that's my phone. Could you not?"
             },
             {
-              "eventPattern": "npc_caught_at_post:ded_l_hargreaves",
+              <%# retired 18 Dec: proximity scold, keeps mapping index %>"eventPattern": "npc_caught_at_post_scold_retired:ded_l_hargreaves",
               "cooldown": 30000,
               "bark": "Um, that's my tote you're next to. Could you not?"
             },
@@ -3365,7 +3365,7 @@
           ],
           "eventMappings": [
             {
-              "eventPattern": "npc_caught_at_post:ded_l_secretary",
+              <%# retired 18 Dec: proximity scold, keeps mapping index %>"eventPattern": "npc_caught_at_post_scold_retired:ded_l_secretary",
               "cooldown": 30000,
               "bark": "Excuse me. That's my desk."
             },
@@ -9802,13 +9802,13 @@ CREDITS
       "actions": [ { "type": "influence", "npc": "ded_l_hargreaves", "delta": -20, "reason": "caught", "window": 60, "cap": 2, "oneStage": true } ]
     },
     {
-      "id": "t_lodge_catch_menon_post", "on": "npc_caught_at_post:ded_l_menon", "once": false,
+      "id": "t_lodge_catch_menon_post", "where": { "inMinigame": true },"on": "npc_caught_at_post:ded_l_menon", "once": false,
       "condition": "globalVars.pq_ded_l_menon_taken !== true",
       "_why": "MCI G (plan 4.2): loitering at the owner's post until they come back to it is a deliberate catch, priced like the pick (-20, one per 60 s, two per evening, one stage). The owner's bark stays an eventMapping.",
       "actions": [ { "type": "influence", "npc": "ded_l_menon", "delta": -20, "reason": "caught", "window": 60, "cap": 2, "oneStage": true } ]
     },
     {
-      "id": "t_lodge_catch_oduya_post", "on": "npc_caught_at_post:ded_l_oduya", "once": false,
+      "id": "t_lodge_catch_oduya_post", "where": { "inMinigame": true },"on": "npc_caught_at_post:ded_l_oduya", "once": false,
       "_why": "MCI G (plan 4.2): loitering at the owner's post until they come back to it is a deliberate catch, priced like the pick (-20, one per 60 s, two per evening, one stage). The owner's bark stays an eventMapping.",
       "actions": [ { "type": "influence", "npc": "ded_l_oduya", "delta": -20, "reason": "caught", "window": 60, "cap": 2, "oneStage": true } ]
     },
@@ -9819,17 +9819,17 @@ CREDITS
       "actions": [ { "type": "influence", "npc": "ded_l_wrona", "delta": -20, "reason": "caught", "window": 60, "cap": 2, "oneStage": true } ]
     },
     {
-      "id": "t_lodge_catch_quayle_post", "on": "npc_caught_at_post:ded_l_quayle", "once": false,
+      "id": "t_lodge_catch_quayle_post", "where": { "inMinigame": true },"on": "npc_caught_at_post:ded_l_quayle", "once": false,
       "_why": "MCI G (plan 4.2): loitering at the owner's post until they come back to it is a deliberate catch, priced like the pick (-20, one per 60 s, two per evening, one stage). The owner's bark stays an eventMapping.",
       "actions": [ { "type": "influence", "npc": "ded_l_quayle", "delta": -20, "reason": "caught", "window": 60, "cap": 2, "oneStage": true } ]
     },
     {
-      "id": "t_lodge_catch_hargreaves_post", "on": "npc_caught_at_post:ded_l_hargreaves", "once": false,
+      "id": "t_lodge_catch_hargreaves_post", "where": { "inMinigame": true },"on": "npc_caught_at_post:ded_l_hargreaves", "once": false,
       "_why": "MCI G (plan 4.2): loitering at the owner's post until they come back to it is a deliberate catch, priced like the pick (-20, one per 60 s, two per evening, one stage). The owner's bark stays an eventMapping.",
       "actions": [ { "type": "influence", "npc": "ded_l_hargreaves", "delta": -20, "reason": "caught", "window": 60, "cap": 2, "oneStage": true } ]
     },
     {
-      "id": "t_lodge_catch_secretary_post", "on": "npc_caught_at_post:ded_l_secretary", "once": false,
+      "id": "t_lodge_catch_secretary_post", "where": { "inMinigame": true },"on": "npc_caught_at_post:ded_l_secretary", "once": false,
       "_why": "MCI G (plan 4.2): loitering at the owner's post until they come back to it is a deliberate catch, priced like the pick (-20, one per 60 s, two per evening, one stage). The owner's bark stays an eventMapping.",
       "actions": [ { "type": "influence", "npc": "ded_l_secretary", "delta": -20, "reason": "caught", "window": 60, "cap": 2, "oneStage": true } ]
     },
