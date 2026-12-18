@@ -103,7 +103,7 @@ VAR ghost_device_taken = false       // Synced scenario global: the player alrea
 // instead of skipping to the hub.
 
 {gary_cabinet_followup_done:
-    Gary Whitlock: You've had a go at my cabinet, so you know. I put it all in writing. Seven times.
+    Gary Whitlock: You've had a go at my cabinet. It's all in there. I put it in writing. Seven times.
     -> first_meeting_choices
 - else:
     Narrator: Two dead terminals, a cold mug with a skin on it, and a printed stack of his own emails squared up beside the keyboard.
@@ -891,8 +891,9 @@ Gary Whitlock: That's my filing cabinet.
     ~ gary_influence -= 10
     # influence_decreased
     Gary Whitlock: I'll watch, if it's all the same to you. Still my cabinet.
-- Narrator: The drawer's still locked. Pick it again; he won't stop you.
+-
 ~ gary_cabinet_followup_done = true
+Narrator: The drawer's still locked. Pick it again; he won't stop you.
 #exit_conversation
 -> DONE
 

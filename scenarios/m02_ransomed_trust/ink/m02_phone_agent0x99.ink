@@ -80,6 +80,8 @@ VAR read_night_rota = false
 VAR reeves_known = false
 // Round 2 (BS1/CF-G): the server-room card is in hand.
 VAR keycard_held = false
+// Synced scenario global: Gary's password list has been read.
+VAR password_hints_found = false
 // Synced scenario globals: Val met or challenged (set in m02_npc_security_guard).
 VAR val_met = false
 VAR val_challenged = false
@@ -212,7 +214,7 @@ Front desk first. Then Gary in IT.
     ~ entered_menu_in_crisis = bed2_crisis_live
     -> hint_lockpick
 
-+ {dr_kim_met and not flag_ssh_submitted and not hint_password_given and not keycard_held} [How do I get Gary to cooperate?]
++ {dr_kim_met and not flag_ssh_submitted and not hint_password_given and (not keycard_held or not password_hints_found)} [How do I get Gary to cooperate?]
     -> hint_password
 
 + {not dr_kim_met and not hint_start_given and not cover_burned and not flag_ssh_submitted} [Where do I start?]
@@ -331,7 +333,7 @@ Get a member of staff to vouch for you, or a real hospital lanyard.
 }
 ~ insider_advice_given = true
 
-Think what that call required: knowing you existed, that your booking was informal, and that nobody could check it.
+Think what the call that pulled your booking required: knowing you existed, that your booking was informal, and that nobody could check it.
 
 If Ghost wanted you stopped, Ghost had cleaner ways.
 This is somebody standing in the building with a telephone and a working knowledge of the procedures.
@@ -968,7 +970,7 @@ That's the last decision tonight.
 - tier == 1:
     {doors_asks > 1:The handover room keeps a board. Read Friday's line.|Somebody authorised that drill. Drills get written up somewhere.}
 - tier == 2:
-    {doors_asks > 1:Ghost's operational log names the badge. It's the last flag on the backup server.|A security override held those doors. Who calls themselves security tonight?}
+    {doors_asks > 1:Ghost's operational log names the badge. Get it off the backup server.|A security override held those doors. Who calls themselves security tonight?}
 - tier == 3:
     {doors_asks > 1:Both carry badge numbers. Read them and find 4471.|SC-4471. Security keeps a rota, and every post keeps a log.}
 - tier == 4:
