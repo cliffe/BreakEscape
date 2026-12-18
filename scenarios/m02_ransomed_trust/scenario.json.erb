@@ -2096,14 +2096,14 @@ ops_escrow_bed4 = [
               "sendTimedMessage": { "delay": 2000, "targetKnot": "post_decision_contact", "message": "You gave me your word and broke it. Your pharmacy is mine again. Paper till someone pays." }
             },
             {
-              "_comment": "S2-10 (24): the strike on Ward 3 stays on paper because the player paid. Appended (indexed).",
+              "_comment": "S2-10 (24): Ghost spares Ward 3 because the player paid. Appended (indexed).",
               "eventPattern": "global_variable_changed:ghost_strike_go",
               "condition": "value === true && globalVars.paid_ransom === true",
               "onceOnly": true,
               "sendTimedMessage": { "delay": 2000, "message": "You read my log. Ward 3 was next. You paid, so I'll leave Ward 3 alone." }
             },
             {
-              "_comment": "S2-10 (25): the strike on Ward 3 is called off because the player took Ghost's keys. Appended (indexed).",
+              "_comment": "S2-10 (25): Ghost spares Ward 3 because the player used Ghost's keys. Appended (indexed).",
               "eventPattern": "global_variable_changed:ghost_strike_go",
               "condition": "value === true && globalVars.ghost_keys_used === true",
               "onceOnly": true,
