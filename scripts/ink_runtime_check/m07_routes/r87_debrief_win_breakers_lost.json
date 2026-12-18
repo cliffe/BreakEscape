@@ -2,6 +2,6 @@
  { "note": "R87 (m07 grid lines): Netherton's opening on a lost run says one hundred and thirty-five carry load and twelve do not, not all hundred and forty-seven." },
  { "set": { "breakers_lost": true } },
  { "set": { "grid_saved": true, "flag1_submitted": true, "flag2_submitted": true, "flag3_submitted": true, "flag4_submitted": true } },
- { "talk": "debrief", "knot": "the_win", "picks": ["Go on, sir."] },
+ { "talk": "debrief", "knot": "the_win", "picks": [] },
  { "said": ["One hundred and thirty-five substations are carrying load. Twelve south of the city are dark until crews reclose them by hand."], "notSaid": ["One hundred and forty-seven substations are carrying load."] }
 ]}

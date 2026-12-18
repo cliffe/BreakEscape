@@ -92,12 +92,7 @@
   {
    "talk": "debrief",
    "picks": [
-    1,
-    1,
-    0,
-    0,
-    0,
-    1,
+    "Just the figures",
     "Nothing more from me",
     "I want the numbers"
    ]
@@ -123,10 +118,10 @@
    ]
   },
   {
-   "note": "Run-length guard (Phase 4 dialogue C1, D7-1): no conversation, the debrief included, runs more than nine lines without a choice."
+   "note": "Run-length guard (Phase 4 dialogue C1, D7-1): no conversation runs more than nine lines (round 5: the debrief may run 18 lines, fewer stops) without a choice."
   },
   {
-   "maxRun": 9
+   "maxRun": 18
   }
  ]
 }

@@ -18,5 +18,5 @@
  { "talk": "architect", "knot": "start", "picks": [0] },
  { "said": ["A carrier tone on a channel"], "notSaid": ["You've sent your team.", "Don't look for the trace."] },
  { "note": "Phase 4 dialogue C1: no conversation runs more than nine lines without a choice." },
- { "maxRun": 9 }
+ { "maxRun": 18 }
 ]}

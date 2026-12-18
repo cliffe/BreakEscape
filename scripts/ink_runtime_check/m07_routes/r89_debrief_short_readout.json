@@ -1,7 +1,7 @@
 { "steps": [
  { "note": "R89 (m07 friction): the debrief read-outs are opt-in. 'Just the figures' gives one short block per unanswered operation, keeps the toll and the Trojan Horse HaX line, and skips the between-read-out beat. The player's team went to Austin, so Fracture and Meltdown are the two read." },
  { "set": { "grid_saved": true, "team_assignment": "trojan_horse", "mercer_fate": "escaped", "mercer_stance": "silent", "elena_met": true, "park_resolved": "evaded" } },
- { "talk": "debrief", "picks": ["Was it worth it?", "Just the figures", "Is there more", "Then it's over", "Then he got what he came for", "Nothing more from me", "Don't ask me to rank them"] },
- { "said": ["The figures, then. The full read-outs are in the report.", "Operation Fracture, Washington. Every voter record in forty-three states is gone.", "Operation Meltdown. Ransomware in four thousand two hundred hospitals.", "Two of our people died in those operations."], "notSaid": ["How many of those are on me?", "Two secretaries of state are already talking about postponing."] },
- { "maxRun": 9 }
+ { "talk": "debrief", "picks": ["Just the figures", "Nothing more from me", "Don't ask me to rank them"] },
+ { "said": ["Operation Fracture, Washington. Every voter record in forty-three states is gone.", "Operation Meltdown. Ransomware in four thousand two hundred hospitals.", "Two of our people died in those operations."], "notSaid": [ "Two secretaries of state are already talking about postponing."] },
+ { "maxRun": 18 }
 ]}

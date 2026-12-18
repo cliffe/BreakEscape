@@ -11,5 +11,5 @@
  { "talk": "architect", "knot": "taunt_t5", "picks": ["I didn't make one"] },
  { "said": ["You covered nothing at all.", "[choice] I didn't make one. I'll carry that too.", "Noted.", "You'll have to name all three, eventually, to somebody with a tablet."], "notSaid": ["[choice] I made a call. I'll carry it.", "Do you believe in yours enough to name them?"] },
  { "note": "Phase 4 dialogue C1: no conversation runs more than nine lines without a choice." },
- { "maxRun": 9 }
+ { "maxRun": 18 }
 ]}

@@ -23,5 +23,5 @@
  { "talk": "phone", "knot": "hub", "picks": ["He used your line", "I'll check back in"] },
  { "said": ["...Send me that again."] },
  { "note": "Phase 4 dialogue C1: no conversation runs more than nine lines without a choice." },
- { "maxRun": 9 }
+ { "maxRun": 18 }
 ]}

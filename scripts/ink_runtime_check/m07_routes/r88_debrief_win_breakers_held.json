@@ -1,6 +1,6 @@
 { "steps": [
  { "note": "R88 (m07 grid lines): Netherton's opening with the breakers held is unchanged." },
  { "set": { "grid_saved": true, "flag1_submitted": true, "flag2_submitted": true, "flag3_submitted": true, "flag4_submitted": true } },
- { "talk": "debrief", "knot": "the_win", "picks": ["Go on, sir."] },
+ { "talk": "debrief", "knot": "the_win", "picks": [] },
  { "said": ["One hundred and forty-seven substations are carrying load."], "notSaid": ["Twelve are not."] }
 ]}

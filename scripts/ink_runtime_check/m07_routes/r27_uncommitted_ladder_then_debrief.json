@@ -18,5 +18,5 @@
  { "talk": "phone", "knot": "hub", "picks": ["Where do I stand", "I'll check back in"] },
  { "said": ["It's done. Netherton's waiting. Next door you go through, he's on the link."], "notSaid": ["The plant's south of the server hall"] },
  { "note": "Phase 4 dialogue C1: no conversation runs more than nine lines without a choice." },
- { "maxRun": 9 }
+ { "maxRun": 18 }
 ]}

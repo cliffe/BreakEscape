@@ -20,9 +20,7 @@
   {
    "talk": "debrief",
    "knot": "the_win",
-   "picks": [
-    "Go on, sir."
-   ]
+   "picks": []
   },
   {
    "said": [
@@ -58,7 +56,7 @@
    ]
   },
   {
-   "maxRun": 9
+   "maxRun": 18
   }
  ]
 }
