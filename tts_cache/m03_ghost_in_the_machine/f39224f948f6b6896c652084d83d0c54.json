@@ -1,13 +1,13 @@
 {
-  "key": "5b0ee0aa282c014a9033c394a405f99d",
+  "key": "f39224f948f6b6896c652084d83d0c54",
   "npc": "narrator",
-  "text": "Eleven o'clock that night, you're back. The receptionist's cloned badge opens the staff entrance.",
+  "text": "At eleven that night you're back, in through the staff entrance.",
   "voice": "Algenib",
   "style": "Cinematic noir detective voice over narrator.",
   "language": "en-GB",
   "model": "gemini-3.8-flash-tts",
   "scenario": "m03_ghost_in_the_machine",
   "source": "generate",
-  "generated": "2026-12-06",
-  "recorded_at": "2026-12-06T20:59:48Z"
+  "generated": "2026-12-18",
+  "recorded_at": "2026-12-18T05:00:28Z"
 }

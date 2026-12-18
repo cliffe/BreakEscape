@@ -1,0 +1,13 @@
+{
+  "key": "f887a481f96eb93e3e3e95ddb8bea388",
+  "npc": "narrator",
+  "text": "The cloner picks up her staff badge.",
+  "voice": "Algenib",
+  "style": "Cinematic noir detective voice over narrator.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m03_ghost_in_the_machine",
+  "source": "generate",
+  "generated": "2026-12-18",
+  "recorded_at": "2026-12-18T05:07:44Z"
+}
