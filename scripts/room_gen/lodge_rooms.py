@@ -156,9 +156,9 @@ def room_lodge_foyer():
         _slot(r, "hq_poster_postit1", tx, ty, table=True)        # the five raffle cards
     # east strip: 'left for members'
     _table(r, "lodge_gb_long_table1", 188, 122)
-    _slot(r, "book1", 5.88, 3.82, table=True)                     # lever item (1.25 tiles apart; table x 188-288; y clears the kettle)
+    _slot(r, "book1", 5.94, 3.82, table=True)                     # lever item (~1.2 tiles apart, 2 px clear of table x 188-288; y clears the kettle)
     _slot(r, "binders1", 7.13, 3.82, table=True)                  # lever item
-    _slot(r, "book1", 8.42, 3.82, table=True)                     # lever item
+    _slot(r, "book1", 8.36, 3.82, table=True)                     # lever item
     _slot(r, "safe2", 8.2, 5.4)                                  # Key safe
     _deco(r, "lodge_gb_coat2", 291, 168)
     _deco(r, "lodge_gb_stand1", 264, 214)                        # umbrella stand by the E door side
