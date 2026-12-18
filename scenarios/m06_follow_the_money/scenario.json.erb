@@ -270,7 +270,8 @@ architects_fund_document = "THE ARCHITECT'S FUND - STRATEGIC ALLOCATION\n\nCUSTO
           { "text": "DR. IRINA VOLKOVA: Knocked down on the trading floor before her part was settled", "style": "entry", "condition": "globalVars.irina_ko && !globalVars.irina_recruited && !globalVars.irina_arrested" },
           <%# Office-life delta (DELTA_PLAN 4.2): a hit that did not knock her down. Prints beside her fate line; the fate line is what she settled, this is what the player did. %>
           { "text": "DR. IRINA VOLKOVA: Hit, though not knocked down", "style": "entry", "condition": "globalVars.irina_struck && !globalVars.irina_ko" },
-          { "text": "'SATOSHI NAKAMOTO II': Detained, handed to the police",       "style": "entry",   "condition": "!globalVars.satoshi_ko" },
+          { "text": "'SATOSHI NAKAMOTO II': Detained, handed to the police",       "style": "entry",   "condition": "globalVars.satoshi_detained && !globalVars.satoshi_ko" },
+          { "text": "'SATOSHI NAKAMOTO II': Left in his office, not taken in",       "style": "entry",   "condition": "!globalVars.satoshi_detained && !globalVars.satoshi_ko" },
           { "text": "'SATOSHI NAKAMOTO II': Knocked out in his own office, handed to the police", "style": "entry", "condition": "globalVars.satoshi_ko" },
           <%# PASS 4 fix 17: the specific credit needs the conversation the task names
               (trader_heard_out comes from the task-completed mapping on HaX; analyst_walked_through
@@ -556,7 +557,7 @@ architects_fund_document = "THE ARCHITECT'S FUND - STRATEGIC ALLOCATION\n\nCUSTO
             not use), so getting in without the badge never holds the aim open. %>
         {
           "taskId": "take_executive_badge",
-          "title": "Get the spare executive badge",
+          "title": "Ask Irina for the spare executive badge",
           "type": "collect_items",
           "targetItemIds": ["executive_access_badge", "relayed_executive_badge", "Executive Access Badge", "Executive Badge (relayed copy)"],
           "targetCount": 1,
@@ -813,6 +814,7 @@ architects_fund_document = "THE ARCHITECT'S FUND - STRATEGIC ALLOCATION\n\nCUSTO
 
     "irina_ko": false,
     "satoshi_ko": false,
+    "satoshi_detained": false,
     "guard_waved_through": false,
     "guard_resolved": false,
     "guard_grace": false,
@@ -1139,7 +1141,7 @@ architects_fund_document = "THE ARCHITECT'S FUND - STRATEGIC ALLOCATION\n\nCUSTO
               "giveRequires": { "npcMet": "irina_volkova" },
               "name": "Password Dictionary List (relayed copy)",
               "takeable": true,
-              "text": "HASHCHAIN INTERNAL: CREDENTIAL AUDIT WORDLIST\n(copy pulled from Dr. Volkova's workstation by SAFETYNET)\n\nhodl\nbitcoin\nethereum\nsatoshi\nblockchain\nledger\nmonero\nmoonshot\nprivatekey\ncoldstorage\n\n(Most-picked first.)\n\nDoor passphrases: a word above plus 2023 / 2024 / 2025 / 123 / !\nService accounts on the backend: the bare words above, no suffix.",
+              "text": "HASHCHAIN INTERNAL: CREDENTIAL AUDIT WORDLIST\n(copy pulled from Dr. Volkova's workstation by SAFETYNET)\n\nhodl\nbitcoin\nethereum\nsatoshi\nblockchain\nledger\nmonero\nmoonshot\nprivatekey\ncoldstorage\n\n(Most-picked first.)\n\nDoor passphrases: a word above plus a suffix (2023 / 2024 / 2025 / 123 / !). The IT New Starter Checklist on the checkpoint noticeboard says which suffix the doors use.\nService accounts on the backend: the bare words above, no suffix.",
               "observations": "Volkova's audit wordlist, pulled off her workstation by SAFETYNET"
             },
             {
@@ -2135,7 +2137,7 @@ architects_fund_document = "THE ARCHITECT'S FUND - STRATEGIC ALLOCATION\n\nCUSTO
           "takeable": true,
           "readable": true,
           "text": <%= password_hint_note.to_json %>,
-          "observations": "Left pinned to the checkpoint noticeboard. Step 4 explains the house convention for every restricted-door passphrase in the building.",
+          "observations": "Left pinned to the checkpoint noticeboard. Step 4 explains the house convention for every restricted-door passphrase in the building. It gives the year. Dr Volkova's audit wordlist gives the word.",
           "puzzle_graph_role": "clue",
           "puzzle_graph_reveals": "server_room_passphrase",
           "puzzle_graph_unlocks": "server_room",
@@ -2243,7 +2245,7 @@ architects_fund_document = "THE ARCHITECT'S FUND - STRATEGIC ALLOCATION\n\nCUSTO
               "id": "m06_password_dictionary",
               "name": "Password Dictionary List",
               "takeable": true,
-              "text": "HASHCHAIN INTERNAL: CREDENTIAL AUDIT WORDLIST\n\nCompiled by Dr. I. Volkova for internal password strength testing.\n\nhodl\nbitcoin\nethereum\nsatoshi\nblockchain\nledger\nmonero\nmoonshot\nprivatekey\ncoldstorage\n\n(Most-picked first.)\n\nDoor passphrases: a word above plus 2023 / 2024 / 2025 / 123 / !\nService accounts on the backend: the bare words above, no suffix.\n\nNote: 61% of staff accounts fell to this list in the last audit.\nManagement's response was to stop running the audit.",
+              "text": "HASHCHAIN INTERNAL: CREDENTIAL AUDIT WORDLIST\n\nCompiled by Dr. I. Volkova for internal password strength testing.\n\nhodl\nbitcoin\nethereum\nsatoshi\nblockchain\nledger\nmonero\nmoonshot\nprivatekey\ncoldstorage\n\n(Most-picked first.)\n\nDoor passphrases: a word above plus a suffix (2023 / 2024 / 2025 / 123 / !). The IT New Starter Checklist on the checkpoint noticeboard says which suffix the doors use.\nService accounts on the backend: the bare words above, no suffix.\n\nNote: 61% of staff accounts fell to this list in the last audit.\nManagement's response was to stop running the audit.",
               "observations": "Irina's own audit wordlist: the words staff here pick, with the years they bolt on for door passphrases. The backend service accounts use the bare words. Short enough to type out by hand.",
               "puzzle_graph_role": "tool",
               "puzzle_graph_unlocks": "server_room"
@@ -2516,7 +2518,7 @@ architects_fund_document = "THE ARCHITECT'S FUND - STRATEGIC ALLOCATION\n\nCUSTO
           "name": "Daily Trading Report",
           "takeable": true,
           "readable": true,
-          "text": "HASHCHAIN EXCHANGE - DAILY TRADING SUMMARY\n\nVolume (24h): $847M USD equivalent\nTop Pairs: BTC/USD, ETH/USD, XMR/USD\n\nLarge Transactions Flagged:\n- Wallet 1ENTROPY2RansomInc: $2.4M into the mixer\n- Wallet 1ENTROPY3ZeroDaySy: $1.2M into the mixer\n- Wallet 1TALENTSTACKPAY: $847K out, paid from one of our own cold slots\n\nCompliance Note: Privacy coins (Monero) usage extremely high.\nNote to Irina: Is this normal? -D.O.",
+          "text": "HASHCHAIN EXCHANGE - DAILY TRADING SUMMARY\n\nTop Pairs: BTC/USD, ETH/USD, XMR/USD\n\nLarge Transactions Flagged:\n- Wallet 1ENTROPY2RansomInc: into the mixer\n- Wallet 1ENTROPY3ZeroDaySy: into the mixer\n- Wallet 1TALENTSTACKPAY: paid out from one of our own cold slots\n\nCompliance Note: Privacy coins (Monero) usage extremely high.\nNote to Irina: Is this normal? -D.O.",
           "observations": "The trader's own flagged-transactions report: ENTROPY wallet names in plain text",
           "puzzle_graph_role": "clue",
           "puzzle_graph_reveals": "entropy_wallets_known"
@@ -2561,6 +2563,8 @@ architects_fund_document = "THE ARCHITECT'S FUND - STRATEGIC ALLOCATION\n\nCUSTO
       "door_sign": "Server Room",
       "locked": true,
       "lockType": "password",
+      "passwordHint": "House convention for door passphrases: see the IT New Starter Checklist on the checkpoint noticeboard. The word comes from Dr Volkova's audit wordlist.",
+      "showHint": true,
       "requires": "hodl2025",
       "connections": {
         "south": "trading_floor",
@@ -2616,7 +2620,7 @@ architects_fund_document = "THE ARCHITECT'S FUND - STRATEGIC ALLOCATION\n\nCUSTO
             {
               "type": "give_item",
               "item_name": "Cold Storage Release Authorisations",
-              "label": "Full estate: the vault account's release authorisations",
+              "label": "Full estate: Cold Storage Release Authorisations",
               "description": "Flag 4: Vault account taken. The cold-storage release authorisations and slot index come with it"
             }
           ],
@@ -2986,6 +2990,7 @@ architects_fund_document = "THE ARCHITECT'S FUND - STRATEGIC ALLOCATION\n\nCUSTO
       "locked": true,
       "lockType": "rfid",
       "requires": "executive_badge",
+      "lockedHint": "This reader needs an executive badge. A CTO badge will not do. The spare was signed out to Dr Volkova.",
       "connections": {
         "west": "data_center",
         "north": "satoshi_office"
@@ -3215,6 +3220,17 @@ architects_fund_document = "THE ARCHITECT'S FUND - STRATEGIC ALLOCATION\n\nCUSTO
           "puzzle_graph_optional": true
         },
         {
+          "_comment": "Blind-playtest fix 1218: the executive safe code had no findable in-game source. Irina's email says the code is a year that matters to him; this desk plaque is the year (the last coin is mined). Optional, like the safe.",
+          "type": "notes",
+          "id": "supply_clock_plaque",
+          "name": "Desk Plaque: The Supply Clock",
+          "takeable": true,
+          "readable": true,
+          "text": "THE SUPPLY CLOCK\n\nTwenty-one million coins. No more, ever.\nThe last one is mined in 2140.\n\nPresented to S.N. II, founder, HashChain Exchange.\n\"The only year that matters is the one the money stops.\"",
+          "observations": "A brass desk plaque Satoshi keeps where he can see it. It names the year the last bitcoin is mined.",
+          "puzzle_graph_optional": true
+        },
+        {
           "_comment": "Pass 5 puzzle chains (D2): the print kit's payoff, optional. A hardware signing case enrolled to Satoshi's own print (Irina: 'paranoid about doors and careless about passwords'). His print is on the glass of the press clipping in the corridor, inside Kemal's hall, where his usual sight challenge applies (biometric object lock as biometric_breach's safe; print surface as the m05 mug). Position is provisional for room dressing to confirm.",
           "type": "briefcase",
           "id": "satoshi_signing_case",
@@ -3252,7 +3268,7 @@ architects_fund_document = "THE ARCHITECT'S FUND - STRATEGIC ALLOCATION\n\nCUSTO
           "lockType": "pin",
           "requires": "2140",
           "takeable": false,
-          "observations": "Four-digit executive safe. A man this pleased with himself picks a number that means something to him.",
+          "observations": "Four-digit executive safe. A man this pleased with himself picks a number that means something to him. The Architect's email to Irina calls the code a year that matters to him. Look at what he keeps on his desk.",
           "puzzle_graph_role": "container",
           "puzzle_graph_optional": true,
           "contents": [

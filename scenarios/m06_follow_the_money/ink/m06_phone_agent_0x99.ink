@@ -435,7 +435,7 @@ Then the financial database. Its flag gets you the door table from the drop-site
 === on_blockchain_discovered ===
 #speaker:agent_0x99
 I've read it. She's good.
-Ransom and exploit money goes in. TalentStack's $847,000 and six advances come out of one of their cold slots.
+Ransom and exploit money goes in, and the payouts come out of one of their cold slots.
 She loses it in the middle. Their own records close the gap.
 -> on_blockchain_choices
 

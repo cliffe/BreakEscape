@@ -531,17 +531,20 @@ Narrator: You put your SAFETYNET credentials on the desk.
     Dr. Irina Volkova: I wrote the mixer so nobody could see where money went. Not so nobody could see this. #delivery: having read it twice, shaken
 }
 
-+ [You built it believing in it. He turned it. Help us take it apart.]
++ [You believed in the privacy you built. He turned it into this. Help me take it apart.]
     ~ irina_trust += 10
     #influence_increased
+    Dr. Irina Volkova: I did believe it. Every line of that mixer was a promise to someone who needed hiding. He kept the promise and sold the hiding.
     -> recruitment_decision
-+ [You're in this to your neck. The honest way out is helping us end it.]
++ [Your name is on every override. Help us now, or answer for it later.]
     ~ irina_trust += 5
     #influence_increased
+    Dr. Irina Volkova: I know whose name is on them. You don't have to say it like a sentence. #delivery: flat, controlled
     -> recruitment_decision
-+ {satoshi_confronted and assets_decided} [Satoshi's in custody. Help us take apart what he built.]
++ {satoshi_confronted and assets_decided} [Satoshi's in custody. The only story left to tell is yours.]
     ~ irina_trust += 10
     #influence_increased
+    Dr. Irina Volkova: Then there is no one left to ask permission from. That is a strange thing to be told.
     -> recruitment_decision
 + [Dr Volkova, I'm detaining you. The police will take it from here.]
     -> detain_irina
