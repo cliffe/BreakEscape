@@ -1265,6 +1265,8 @@ async function loadRoomOnce(roomId, { speculative = false, preview = false } = {
         if (window.roomPreload?.enabled?.() && window.roomPreload.isUnpromoted?.(roomId) && window.rooms?.[roomId]) {
             window.rooms[roomId].unpromoted = true;
         }
+        // The plan grows from a room built the normal way too (it never wakes, so afterWake does not run)
+        try { window.roomWake?.afterLoad?.(roomId); } catch (e) { console.error('afterLoad preview failed:', e); }
     }
     } catch (error) {
         if (preview) {

@@ -8,6 +8,7 @@ import { createRoomDormancy } from '../../public/break_escape/js/systems/room-do
 import { createRoomPreload } from '../../public/break_escape/js/systems/room-preload.js';
 import { createRoomWake, createFirstEntry } from '../../public/break_escape/js/systems/room-wake.js';
 import { chooseAmbient } from '../../public/break_escape/js/systems/ambient-choice.js';
+import { readFileSync } from 'node:fs';
 
 for (const k of ['log', 'info', 'debug', 'warn']) console[k] = () => {};
 
@@ -365,4 +366,40 @@ test('m7: with preload off holdEntry does nothing at all, not even the safety-ne
     win.roomPreload.enabled = () => false;
     assert.equal(fe.holdEntry('x'), false);
     assert.deepEqual(woken, []);
+});
+
+// A room the player (or an NPC) loaded the normal way is awake without ever having been dormant, so
+// afterWake never ran for it and the plan stopped growing (eh_lodge: the gated foyer was refused as a
+// preview, the player then opened it normally, and the hall behind it was never previewed).
+test('afterLoad grows the preview plan from a room loaded the normal way', () => {
+    const { win, wake } = world();
+    const calls = [];
+    win.roomPreload.previewFrom = (from, opts) => { calls.push({ from, hasLoad: typeof opts.load === 'function' }); return Promise.resolve(); };
+    win.loadRoom = () => {};
+    wake.afterLoad('a');
+    assert.deepEqual(calls, [{ from: ['a'], hasLoad: true }]);
+});
+
+test('afterLoad plans nothing while preload is off or for a dormant room', () => {
+    const { win, wake } = world();
+    let n = 0;
+    win.roomPreload.previewFrom = () => { n += 1; return Promise.resolve(); };
+    win.loadRoom = () => {};
+    wake.afterLoad('b');                       // b is dormant
+    win.roomPreload.enabled = () => false;
+    wake.afterLoad('a');
+    assert.equal(n, 0);
+});
+
+// The fix lives in the call site: rooms.js must call afterLoad once a room built the normal way is
+// revealed (outside the preview branch), or the tests above pass while the plan never grows (AFTERLOAD_R6 m3).
+test('loadRoomOnce calls roomWake.afterLoad for a room built the normal way', () => {
+    const src = readFileSync(new URL('../../public/break_escape/js/core/rooms.js', import.meta.url), 'utf8');
+    const start = src.indexOf('async function loadRoomOnce(');
+    assert.ok(start >= 0, 'loadRoomOnce not found');
+    const body = src.slice(start, src.indexOf('\nasync function ', start + 1) > 0 ? src.indexOf('\nasync function ', start + 1) : undefined);
+    const call = body.indexOf('window.roomWake?.afterLoad?.(roomId)');
+    assert.ok(call > 0, 'loadRoomOnce no longer calls roomWake.afterLoad');
+    const unpromoted = body.indexOf('window.rooms[roomId].unpromoted = true');
+    assert.ok(unpromoted > 0 && call > unpromoted, 'afterLoad must run after the normal-load reveal, not inside the preview branch');
 });
