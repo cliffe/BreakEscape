@@ -135,9 +135,9 @@ test('interest: a dropped tagged item is collected and used at an accepting PC',
     assert.ok(!sys.getLog().some(e => e.npc === 'clerk' && e.item));
 });
 
-// EH lodge, Menon's clicker: a plain carried item is filed (consumeHeld) only once the target's
+// EH lodge, Menon's clicker: a plain carried item is left (consumeHeld) only once the target's
 // useSeconds dwell has run, never on arrival, and the console names the item and the target
-test('a carried item is filed after the useSeconds dwell, with a "filed" console line', () => {
+test('a carried item is left after the useSeconds dwell, with a "left ... at" console line', () => {
     const cfg = curiousCfg();
     const w = makeWorld(cfg);
     const sys = new NPCNeedsSystem(w.world, { seed: 3, manualClock: true });
@@ -163,7 +163,7 @@ test('a carried item is filed after the useSeconds dwell, with a "filed" console
     assert.ok(filedAt !== null, 'filed');
     assert.ok(filedAt - pickedAt >= 15000, `filed ${filedAt - pickedAt} ms after pick-up, before the 15 s dwell`);
     assert.deepEqual(w.calls.consumed, [{ npcId: 'finder', itemId: 'dropped_thing' }]);
-    assert.ok(lines.includes('[needs] finder filed dropped_thing into finder_pc'), `console: ${lines.join(' | ')}`);
+    assert.ok(lines.includes('[needs] finder left dropped_thing at finder_pc'), `console: ${lines.join(' | ')}`);
 });
 
 test('two NPCs using the same object deliver their own payloads; the object holds none', () => {
