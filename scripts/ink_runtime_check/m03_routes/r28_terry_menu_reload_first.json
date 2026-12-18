@@ -1,0 +1,19 @@
+{"steps":[
+{"note":"R28 (round 4, R1 M3): Terry's last-chance menus survive a PAGE reload, including at the FIRST menu (NPC-local ink variables are not saved before a first choice, so only the synced global terry_menu_pending is trusted: reload 'wipe' keeps synced globals only). The engine re-offers the menu through reopen_menu."},
+{"set":{"briefing_played":true,"victoria_card_cloned":true,"mission_phase":"act2_infiltration","clone_call_done":true,"ordered_out":false,"guard_hostile":false,"idle_quiet":false}},
+{"note":"first menu (police): the marker is set, the detection counted once"},
+{"talk":"terry","knot":"hostile_count","picks":[]},
+{"expect":{"terry_menu_pending":"confront"}},
+{"note":"reload at the FIRST menu: the same menu comes back, then an exit clears the marker"},
+{"talk":"terry","reload":"wipe","knot":"reopen_menu","picks":["leaving now"]},
+{"expect":{"terry_menu_pending":"none"}},
+{"note":"second menu (trespass), reached after a choice"},
+{"talk":"terry","knot":"hostile_confrontation","picks":["Wait, wait"]},
+{"expect":{"terry_menu_pending":"trespass"}},
+{"note":"reload at the second menu"},
+{"talk":"terry","reload":"wipe","knot":"reopen_menu","picks":["I'm going"]},
+{"expect":{"terry_menu_pending":"none"}},
+{"note":"no menu pending: the reopen is an ordinary return, not a menu"},
+{"talk":"terry","reload":"wipe","knot":"reopen_menu","picks":[]},
+{"expect":{"terry_menu_pending":"none"}}
+]}
