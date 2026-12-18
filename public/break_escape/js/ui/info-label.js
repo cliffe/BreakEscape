@@ -165,6 +165,18 @@ export function updateInfoLabel() {
         return;
     }
 
+    // A tap walk-to is pending (game.js pendingTapUse, pendingNpcTalk, pendingDoorUse): the caption
+    // names that target, or nothing, never the nearest other thing the player walks past.
+    const tapPending = pendingTapTarget();
+    if (tapPending.active) {
+        const t = tapPending.obj;
+        const isObj = !!(t && t.scenarioData && !t._isNPC && !t.doorProperties);
+        proximityText = isObj ? targetText({ kind: 'object', target: t }) : null;
+        proximityName = isObj && proximityText ? objectName(t) : null;
+        if (!hoverText) _applyCurrent();
+        return;
+    }
+
     // What E would act on: the same pick, from the one helper (interaction-reach.js pickInteractable), so the
     // label cannot name one thing while E opens another. The text is then read off that target.
     const pick = pickInteractable(player, { rooms, range: INTERACTION_RANGE, rangeSq: INTERACTION_RANGE_SQ, npcReachDistSq, lineClear: interactionLineClear });
@@ -194,6 +206,16 @@ export function updateInfoLabel() {
     proximityText = pick && !hidden ? targetText(pick) : null;
     proximityName = pick && !hidden && pick.kind === 'object' ? objectName(pick.target) : null;
     if (!hoverText) _applyCurrent();
+}
+
+/** The pending tap walk-to target, read from the hooks game.js exposes on window. */
+function pendingTapTarget() {
+    for (const hook of ['__pendingTapUse', '__pendingNpcTalk', '__pendingDoorUse']) {
+        let p = null;
+        try { p = typeof window[hook] === 'function' ? window[hook]() : null; } catch (e) { p = null; }
+        if (p) return { active: true, obj: hook === '__pendingTapUse' ? (p.obj || null) : null };
+    }
+    return { active: false, obj: null };
 }
 
 /** The line for what E would act on: an object's observations, a door's sign, an NPC's observations or name. */
@@ -271,5 +293,6 @@ function _applyText(text, name = null) {
         labelEl.classList.add('visible');
     } else {
         labelEl.classList.remove('visible');
+        labelEl.textContent = '';   // hidden is not cleared: the old line stayed in the DOM (tap-pick repro D)
     }
 }
