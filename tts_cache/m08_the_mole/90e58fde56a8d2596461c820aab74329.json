@@ -1,13 +1,13 @@
 {
-  "key": "0c8c1983c4badefc41aeab17ce4c3719",
+  "key": "90e58fde56a8d2596461c820aab74329",
   "npc": "director_netherton",
-  "text": "5386. Commit it to memory this time, Agent.",
+  "text": "The suite takes a code from my safe.",
   "voice": "Charon",
   "style": "SAFETYNET's director. Consistent British Received Pronunciation accent throughout -- do not shift to any other accent. Low, deliberate, unhurried. His own briefing was turned into a weapon; he does not raise his voice and he does not soften anything, and under the control is a cold fury that this came from inside his house.",
   "language": "en-GB",
   "model": "gemini-3.8-flash-tts",
   "scenario": "m08_the_mole",
   "source": "generate",
-  "generated": "2026-11-17",
-  "recorded_at": "2026-11-17T10:30:28Z"
+  "generated": "2026-12-18",
+  "recorded_at": "2026-12-18T13:42:08Z"
 }
