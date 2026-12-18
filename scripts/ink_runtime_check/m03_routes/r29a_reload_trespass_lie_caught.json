@@ -1,0 +1,12 @@
+{"steps":[
+{"note":"R29a (round 5, R2 M1): the trespass menu reached from lie_caught arrives with guard_hostile false. A reload there, then 'I'm going', must leave him not hostile, so the next sighting is the second_warning grace (not the police)."},
+{"set":{"briefing_played":true,"victoria_card_cloned":true,"mission_phase":"act2_infiltration","clone_call_done":true,"ordered_out":false,"guard_hostile":false,"idle_quiet":false,"grace_given":false,"lie_caught":false,"sterling_alerted":true,"terry_to_sterling":true,"guard_told_safetynet":false,"bribe_accepted":false}},
+{"talk":"terry","knot":"start","picks":[]},
+{"expect":{"terry_menu_pending":"trespass","guard_hostile":false}},
+{"note":"reload at the first trespass menu, then leave"},
+{"talk":"terry","reload":"wipe","knot":"reopen_menu","picks":["I'm going"]},
+{"expect":{"terry_menu_pending":"none","guard_hostile":false,"ordered_out":true}},
+{"note":"the next sighting: second_warning, with the acknowledgement of the threat he already made"},
+{"talk":"terry","knot":"on_sighted","picks":[]},
+{"said":["His hand stays off the radio","I said I wouldn't ask again. I'm asking once."],"notSaid":["I warned you"]}
+]}

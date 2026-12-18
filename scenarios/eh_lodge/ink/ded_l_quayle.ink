@@ -272,7 +272,7 @@ Prof. Harriet Quayle: And this was a seamen's chapel. One feels obliged to keep 
 -> quayle_show_grant
 
 === quayle_show_grant ===
-Narrator: She turned out her cuff pocket for you. #grant_fact:lodge_quayle_b
+Narrator: She turns out her cuff pocket for you. #grant_fact:lodge_quayle_b
 ~ se_intel_lodge_quayle_have_1 = true
 ~ se_intel_lodge_quayle_b = true
 Prof. Harriet Quayle: There. Nothing more to see.
@@ -391,7 +391,7 @@ Prof. Harriet Quayle: My handbag is my own affair, and the committee's at a pinc
 // PQ S8 m2: the item is held but a step is open. No hint of guilt, only what the casebook shows.
 // The slides sit in the lectern cupboard, so holding them means the cupboard step is done: the open step is the helpdesk reset.
 ~ quayle_early_told = true
-Narrator: You have the slides, but one step is still open: her password has not been reset through the helpdesk. The Quests page ticks it when it is.
+Narrator: You have the slides, but a step is still open: her password needs a helpdesk reset. The Quests page ticks it off.
 -> hub.topics
 
 === quayle_hand_over ===
@@ -399,7 +399,7 @@ Narrator: You have the slides, but one step is still open: her password has not 
     Prof. Harriet Quayle: You already brought them. They're on the lectern now. Thank you.
     -> hub.topics
 }
-Narrator: Give Harriet the slides? If she is in the circle, this helps the rite.
+Narrator: Give Harriet the slides? If she's in the circle, this helps the rite.
 + [Not yet.] -> hub.topics
 + [Give her the slides.] -> quayle_give
 
@@ -423,7 +423,7 @@ Prof. Harriet Quayle: Watch the foyer desk. Gwen sees who goes down the vestry c
 - pq_ded_l_quayle_refused == "item not held":
     Prof. Harriet Quayle: Where are the slides? Come back when you have them.
 - else:
-    Narrator: Nothing happens. Try again in a moment.
+    Narrator: That didn't go through. Try again in a moment.
 }
 -> hub.topics
 

@@ -21,6 +21,7 @@ Each entry: a short title, where it came from, the idea in two or three sentence
 ## Engine and UI
 
 - **Far tap gives up after hopping over floor items** (door-walk proof, B4, 16 Dec; S to M, diagnose first). Game 24227, scenario `test_side_door_gate`, start in `west_room`. Taps: player at (160,144); switch note `switch_window_on` at (64,192); then, from (99,178), a real tap on the gated door to `east_room` at (304,80). EasyStar returned 24 waypoints, the player hopped over `west_room_west_room_pc12_14_124_131` and `west_room_west_room_picture13_16_158_134`, then stopped at (151,142), 165 px out. The toast was "Can't reach it from here." (`game.js` ~3674); this is beyond the 96 px door retry, so nothing retried. Game 24229 crossed the same items and reached the door. A far tap that silently gives up is friction: find why the walk ends after the hop. See `tmp/handover/eh-art/work/B4/DOORWALK_PROOF.md` (Attempt 3) and `work/B4/doorwalk_proof/run3_c3sw/result.json`. Taps that land on the wrong thing are a separate problem: see mis-landed taps at zoom 1 below.
+- **Monitor-style PC desktops show no observations** (m03 live7, Danny's PC, 18 Dec; S). `createMonitorDesktopUI()` in `container-minigame.js` (~1751) draws no `headerObservations()`, unlike `createStandardUI` and `createDesktopUI` (~1593/1711). So a monitor PC's `observations` text is seen only in the world tap menu, never once the PC is open. Show it in the topbar or a status line.
 - Mis-landed taps at zoom 1: cause still open. Suspect A (stale target: NPC moved between pointerdown and the pick); D is ruled out (camera zoom is test-only; the B4c tapWorldPoint fix covers it). A is the next real tap fix for players.
 - **Credits: pause the cyber filler ticker while log credits run** (sis02 release-gate playtest, 12 Dec; S to M). The cyber theme's `logMessages` ticker (`public/break_escape/js/music/credits-theme.js:70-77`, `bond-visualiser.js:1890-1900`) interleaves generic lines such as EVIDENCE PRESERVED with the scenario's own credits, so they read as part of the report. Pause the tick while `logCredits` credits are running, or allow a per-scenario `logMessages` override. A flat section header always shows alone for about 3.5 s (450 ms fade plus 3000 ms hold), which is normal.
 
@@ -428,3 +429,27 @@ Once an NPC is struck, hostility ends only on KO or respawn; there is no timer t
 
 ## Ending test seeds need flag1..4_submitted as well (m08 proof, 17 Dec)
 Seeding `all_flags_submitted` alone does not run the ending: the ending code also reads `flag1_submitted` to `flag4_submitted`. A proof that seeds only the aggregate sees no credits. Make `all_flags_submitted` imply the four, or have new-game.rb `--set all_flags_submitted` set them too.
+
+## One swipe opens a typed locked object (eh_lodge door log, EH1, 17 Dec)
+After "Access Granted" the player taps again to open the log terminal or patch panel; with the first-tap observation, the eh_lodge door log takes three taps (4c-live3, 18 Dec). Make one swipe open the object. This needs an `unlockTarget` change for non-container items. Change the patch panel and `ops_log_terminal` together so they keep behaving the same, and add a test.
+
+## Typed objects ignore their own lock (eh_lodge door-log audit, 17 Dec)
+About 24 typed branches in `interactions.js` `handleObjectInteraction` return before the generic `locked === true` check: networkJack, wifiAp, code_device, workstation, lab-workstation, notepad, ble_scanner, bluetooth_scanner, fingerprint_kit, rfid_cloner, vm-launcher, command_board, shredder, flag-station, network-segmentation-map, scada_historian, log_filter_terminal, drug_library_terminal, backup_recovery, ncsc_brief, forensic_data_platform, emergency-button, alarm_panel and network_architecture. No scenario sets `locked: true` on one today (eh_lodge's door log did and is fixed). Cheapest step first: a validator warning when `locked: true` sits on a type that skips the generic check.
+
+## Stalled walk still reads as isWalkingTo (eh_lodge porch review, 18 Dec)
+A walk that stalls still reports `isWalkingTo`. Fix only if a playtest shows it. The serial tests match the source with a regex, and the ordering of pass and `pendingGateWalk` is untested.
+
+## Player punch knockback uses the NPC's raw centre (Dagon review, 18 Dec)
+`player-combat.js` (about lines 1243-1245) pushes from the NPC's raw centre, not its body centre, so knockback can point the wrong way on tall sprites.
+
+## Small eh_lodge dressing items (EH2, older)
+Basin tap width, foyer clutter and the fingerprint kit's look. Remaining prop overlaps from the 18 Dec spread survey: hall side table with Menon's flight case (219 px), hall display case with the tide clock (70 px), terrace item_12 with the smokers' seat (49 px). NPC-on-prop pairs (bar cash-up slip with Wrona, bar kettle with the barman, office PC, dock and chair with the secretary) are probably intended standing spots: check by eye.
+
+## Combat review leftovers (eh_lodge, 18 Dec)
+Keep-hostile respawn (`npc-hostile.js` about 284-287) leaves the `restUntil` extension from `startBeat` after `clearBeat`; negligible, since a reload follows. `npc-combat.js` about line 969: the stale-record branch in `performAttack` detaches without `endAttack`, unreachable while `npcAttacking` gates `canAttack`.
+
+## eh_lodge combat ceiling and Dim pacing (EH1, 18 Dec)
+Combat may be too easy for the "harder combat" direction: the stands' careful median is 66% HP left, minimum 52%. The next combat pass adds a ceiling (for example stands median at or under 50%) after a human playtest. The Dim fight is the longest (about 70 s, against 51 for waking and 38 for risen): look at its HP or wind-up pacing in the same pass.
+
+## Room preload follow-ups (EH1-owned, preload R6, 18 Dec)
+m1: the preview and ink prefetch is not gated by `playerLoading`. m2: per-run caps ignore earlier dormant rooms; fix before a large mission opts in to preload. m4: unpromoted rooms plan previews that return 403.

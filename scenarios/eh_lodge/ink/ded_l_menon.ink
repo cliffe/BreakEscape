@@ -252,7 +252,7 @@ Ravi Menon: It logs every door. Which is great until somebody asks me to read th
 -> menon_show_grant
 
 === menon_show_grant ===
-Narrator: He tilted the laptop toward you: the forum's admin page, a grey wall of settings.
+Narrator: He tilts the laptop toward you: the forum's admin page, a grey wall of settings.
 ~ se_intel_lodge_menon_online = true
 Ravi Menon: Members, threads, a spam filter that doesn't work. It's duller than it sounds.
 -> menon_push_close
@@ -373,7 +373,7 @@ Narrator: You hold it, but a step is still open. The casebook's Quests page show
     -> hub.topics
 }
 Ravi Menon: You got it out? Let me see.
-Narrator: Give Ravi the stick? If he is in the circle, this helps the rite.
+Narrator: Give Ravi the stick? If he's in the circle, this helps the rite.
 + [Not yet.] -> hub.topics
 + [Give him the stick.] -> menon_give
 
@@ -400,7 +400,7 @@ Ravi Menon: I've unlocked my flight case, by the desk. The rack label sheet in i
 - pq_ded_l_menon_refused == "item not held":
     Ravi Menon: Where's the stick? Come back when you've got it.
 - else:
-    Narrator: Nothing happens. Try again in a moment.
+    Narrator: That didn't go through. Try again in a moment.
 }
 -> hub.topics
 

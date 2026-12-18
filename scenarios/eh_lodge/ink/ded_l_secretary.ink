@@ -338,7 +338,7 @@ Siobhan Doyle: I've set you up on the door controller. The door log in my office
 - pq_ded_l_secretary_refused == "steps":
     Siobhan Doyle: You've not got to the bottom of it yet. The sign-in log, when you can.
 - else:
-    Narrator: Nothing happens. Try again in a moment.
+    Narrator: That didn't go through. Try again in a moment.
 }
 -> hub.topics
 

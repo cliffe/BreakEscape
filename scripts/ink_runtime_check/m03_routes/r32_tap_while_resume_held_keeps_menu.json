@@ -1,0 +1,12 @@
+{"steps":[
+{"note":"R32 (round 5b, R3 m2): after a reload at the first confront menu the resume is held (his room plus 3 s). If the player taps Terry in that window, start runs; with terry_menu_pending set it must put the police menu back, not play the hub."},
+{"set":{"briefing_played":true,"victoria_card_cloned":true,"mission_phase":"act2_infiltration","clone_call_done":true,"ordered_out":false,"guard_hostile":false,"idle_quiet":false,"grace_given":false,"lie_caught":false,"guard_told_safetynet":false,"bribe_accepted":false}},
+{"talk":"terry","knot":"hostile_count","picks":[]},
+{"expect":{"terry_menu_pending":"confront"}},
+{"said":["That's the police, then"]},
+{"note":"reload at the first menu, then the player taps him (start) instead of waiting for the resume"},
+{"set":{"guard_hostile":false}},
+{"talk":"terry","reload":"wipe","knot":"start","picks":[]},
+{"said":["That's the police, then"],"notSaid":["You again","Building's shut"]},
+{"expect":{"terry_menu_pending":"confront","guard_hostile":true}}
+]}
