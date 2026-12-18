@@ -235,7 +235,7 @@ Graham Reeves: Do you know what this hospital pays a night supervisor to hold a 
 
 Graham Reeves: Not enough to be listened to. Gary Whitlock asked all summer for a backup server, and I stood outside that boardroom while they noted it.
 
-Graham Reeves: I raised the servers too. I've been raising things since the day I arrived. I was told to mind my post.
+Graham Reeves: I've been raising things since the day I arrived. I was told to mind my post.
 
 * [Being ignored doesn't give you licence.]
     Graham Reeves: No. I didn't ask for one.
@@ -266,7 +266,7 @@ Graham Reeves: So. You've found me. What happens now is your call, agent.
 + [Quietly. You're under arrest. SAFETYNET has you.]
     -> choice_arrest
 
-+ [You go public. Your name, alongside every one of theirs.]
++ {not exposed_hospital} [You go public. Your name, alongside every one of theirs.]
     -> choice_expose
 
 + [I'm done talking. Explain it to SAFETYNET.]
@@ -381,6 +381,6 @@ Narrator: You move half a second too late. He's through the door, and by the tim
 // ===========================================
 
 === already_resolved ===
-Narrator: The post beside the comms relay is empty.
+Narrator: Reeves sits with his hands folded. He has nothing more to say to you.
 #exit_conversation
 -> DONE
