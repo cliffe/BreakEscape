@@ -1,0 +1,13 @@
+{
+  "key": "2421d9e46590f76672b8c06a52893ed2",
+  "npc": "background_agent",
+  "text": "You don't pick a locker with me sat right here.",
+  "voice": "Puck",
+  "style": "An off-duty SAFETYNET agent in his forties pretending to read while eavesdropping on everyone. Consistent Geordie (Newcastle) accent throughout -- do not shift to any other accent. Low, conspiratorial pitch; unhurried pace. Gossipy and paranoid, enjoying the drama a little too much.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m08_the_mole",
+  "source": "generate",
+  "generated": "2026-12-18",
+  "recorded_at": "2026-12-18T13:42:23Z"
+}

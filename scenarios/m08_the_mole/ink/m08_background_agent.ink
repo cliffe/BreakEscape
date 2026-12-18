@@ -45,6 +45,7 @@ Off-Duty Agent: I'm sitting where I can see the door. You should too.
 #set_global:locker_seen_picked:true
 Narrator: The magazine comes down.
 Off-Duty Agent: Oi. That's not yours.
+Off-Duty Agent: You don't pick a locker with me sat right here.
 Off-Duty Agent: Don't worry. I didn't see anything. I'll be telling everyone I didn't see anything.
 -> back
 

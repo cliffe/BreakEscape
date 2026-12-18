@@ -1,0 +1,23 @@
+{
+ "globals": {
+  "ghost_deal_accepted": true,
+  "ransom_decision_made": true,
+  "paid_ransom": true,
+  "ghost_keys_used": false
+ },
+ "steps": [
+  {
+   "note": "r54 (S2-22): deal accepted, then paid. HaX's phone offers neither deal option."
+  },
+  {
+   "talk": "phone",
+   "knot": "support_hub"
+  },
+  {
+   "notSaid": [
+    "I took Ghost's deal",
+    "I agreed to publish"
+   ]
+  }
+ ]
+}

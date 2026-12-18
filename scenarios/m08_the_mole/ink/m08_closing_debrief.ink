@@ -40,6 +40,8 @@ VAR audit_closed = false
 VAR named_before_box = false
 VAR named_by_hax = false
 VAR asked_line = false
+// Blind m08 finding 10: Nightshade's teacher's line was actually heard (set in the confrontation).
+VAR nightshade_line_heard = false
 // PASS 5 (alignment C2, n7): the tip-off goes on the record.
 VAR nightshade_tipped_off = false
 VAR locker_seen_picked = false // PASS 5 (puzzle chains C1, m6): seen picking a locker
@@ -120,7 +122,7 @@ Director Magnus Netherton: Say it, Agent. I would rather hear it than watch you 
     Director Magnus Netherton: You hit {vector_hostile and phantom_hostile:Vector and Phantom|{vector_hostile:Vector|Phantom}} on my floor. {vector_hostile and phantom_hostile:Two innocent men.|An innocent man.}
 }
 { locker_seen_picked:
-    Director Magnus Netherton: You picked a colleague's locker in front of a witness. He said he saw nothing, and told the whole floor.
+    Director Magnus Netherton: You tried to pick a colleague's locker in front of a witness. He said he saw nothing, and told the whole floor.
 }
 { offduty_agent_ko:
     Director Magnus Netherton: You put an off-duty agent on the break-room floor. He was a witness, not a suspect. He'll mend. The floor's opinion of you may not.
@@ -219,7 +221,7 @@ Director Magnus Netherton: One more for the report. My own code server let you i
     Director Magnus Netherton: Nine days ago we handed the enemy the map to every battle still coming.
     -> hub
 // PASS 5 (alignment M5, U4): a hedge, never a name. The M9 reveal stays intact.
-+ { not nightshade_ko_before_fate and not asked_line } [He said something to me down there. It sounded like HaX.]
++ { nightshade_line_heard and not nightshade_ko_before_fate and not asked_line } [He said something to me down there. It sounded like HaX.]
     ~ asked_line = true
     Narrator: He is quiet for a moment.
     Director Magnus Netherton: Then whoever taught her taught him. There are not many people left who could have done both, and I do not like any of the names.

@@ -16,8 +16,9 @@ const js = join(dirname(fileURLToPath(import.meta.url)), '../../public/break_esc
 const rd = (p) => readFileSync(join(js, p), 'utf8');
 const dir = mkdtempSync(join(tmpdir(), 'own-ink-skip-'));
 writeFileSync(join(dir, 'npc-los.mjs'), rd('systems/npc-los.js'));
+writeFileSync(join(dir, 'talk-busy.mjs'), rd('systems/talk-busy.js'));
 writeFileSync(join(dir, 'phone-chat-speaker.mjs'), rd('minigames/phone-chat/phone-chat-speaker.js'));
-writeFileSync(join(dir, 'npc-manager.mjs'), rd('systems/npc-manager.js').replace("'./npc-los.js'", "'./npc-los.mjs'")
+writeFileSync(join(dir, 'npc-manager.mjs'), rd('systems/npc-manager.js').replace("'./npc-los.js'", "'./npc-los.mjs'").replace("'./talk-busy.js'", "'./talk-busy.mjs'")
     .replace("'../minigames/phone-chat/phone-chat-speaker.js'", "'./phone-chat-speaker.mjs'"));
 globalThis.window = { gameState: { globalVariables: {} } };
 const { default: NPCManager } = await import(pathToFileURL(join(dir, 'npc-manager.mjs')).href);

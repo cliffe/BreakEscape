@@ -66,8 +66,10 @@ test('flag-2 mapping sets the global and unlocks the Ghost-log task; mappings 1 
     assert.ok(f2);
     assert.equal(f2.unlockTask, 'submit_ghost_log_flag');
     assert.deepEqual(f2.setGlobal, { lore_zds_invoice_found: true });
-    const a = maps[maps.length - 3], b = maps[maps.length - 2];
-    assert.equal(maps[maps.length - 1].eventPattern, 'global_variable_changed:zds_proposal_read');
+    // find the proposal pointer by pattern so later appends do not break this
+    const pi = maps.findIndex(m => m.eventPattern === 'global_variable_changed:zds_proposal_read');
+    assert.ok(pi >= 2, 'proposal pointer present');
+    const a = maps[pi - 2], b = maps[pi - 1];
     assert.equal(a.eventPattern, 'global_variable_changed:lore_zds_invoice_found');
     assert.equal(a.condition, 'value === true');
     assert.equal(a.completeTask, 'find_zds_invoice');
