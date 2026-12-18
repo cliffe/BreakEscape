@@ -850,7 +850,7 @@ function setWaitingPill(doc, name) {
     pill = doc.createElement('div');
     pill.id = WAIT_PILL_ID;
     pill.setAttribute('role', 'status');
-    pill.style.cssText = 'position:fixed;top:8px;left:50%;transform:translateX(-50%);z-index:100000;'
+    pill.style.cssText = 'position:fixed;top:8px;left:50%;transform:translateX(-50%);z-index:2300;'
       + 'pointer-events:none;padding:6px 10px;background:#1b2a33;color:#e8f0f4;border:2px solid #e8f0f4;'
       + "border-radius:0;font-family:'Press Start 2P','Courier New',monospace;font-size:10px;line-height:14px;"
       + 'white-space:nowrap;image-rendering:pixelated;';

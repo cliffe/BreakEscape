@@ -242,7 +242,7 @@ test('pill: shows when a call rings behind a panel, hides on panel close and on 
         w.fw.startMinigame('pin', null, {});
         lanes();
         assert.ok(pill(), 'pill behind a panel');
-        assert.match(pill().textContent, /Call waiting/);
+        assert.equal(pill().textContent, 'Call waiting: Caller One');
         assert.equal(pill().style.pointerEvents, 'none', 'display only');
         assert.equal(pill().style.borderRadius, '0');
         assert.match(pill().style.border, /2px/);
@@ -261,5 +261,63 @@ test('pill: shows when a call rings behind a panel, hides on panel close and on 
         w.fw.startMinigame('notes', null, {});
         lanes();
         assert.equal(pill(), null, 'never with no call');
+    } finally { w.restore(); }
+});
+
+test('pill: gone after the call is answered over the panel', async () => {
+    const { w, lanes } = await ringing();
+    try {
+        const doc = w.win.document;
+        w.fw.startMinigame('pin', null, {});
+        lanes();
+        assert.ok(doc.getElementById('phone-ring-waiting-pill'), 'pill behind a panel');
+        w.win.phoneRinger.answer('caller');
+        await w.advance(100);
+        lanes();
+        assert.equal(doc.getElementById('phone-ring-waiting-pill'), null, 'answered: no waiting pill');
+    } finally { w.restore(); }
+});
+
+test('pill: gone after a miss once the panel is closed', async () => {
+    const { w, lanes } = await ringing();
+    try {
+        const doc = w.win.document;
+        w.fw.startMinigame('pin', null, {});
+        lanes();
+        assert.ok(doc.getElementById('phone-ring-waiting-pill'));
+        w.fw.endMinigame(true);
+        lanes();
+        await w.advance(25000);
+        lanes();
+        assert.equal(w.banner(), null, 'the unanswered ring timed out');
+        assert.equal(doc.getElementById('phone-ring-waiting-pill'), null, 'missed: no waiting pill');
+    } finally { w.restore(); }
+});
+
+test('pill: gone after the call conversation ends', async () => {
+    const { w, lanes } = await ringing();
+    try {
+        const doc = w.win.document;
+        w.fw.startMinigame('pin', null, {});
+        lanes();
+        w.win.phoneRinger.answer('caller');
+        await w.advance(100);
+        w.win.phoneRinger.close();
+        w.fw.endMinigame(true);
+        await w.advance(300);
+        lanes();
+        assert.equal(doc.getElementById('phone-ring-waiting-pill'), null, 'conversation over: no waiting pill');
+    } finally { w.restore(); }
+});
+
+test('pill: z-index sits above minigames (1500) and below the pause (2500) and confirm (3000) overlays', async () => {
+    const { w, lanes } = await ringing();
+    try {
+        w.fw.startMinigame('pin', null, {});
+        lanes();
+        const z = Number(w.win.document.getElementById('phone-ring-waiting-pill').style.zIndex);
+        assert.ok(z > 1500, 'over the minigame layer');
+        assert.ok(z < 2500, 'under the pause menu and confirm dialogs');
+        assert.equal(z, 2300, 'the same layer as #phone-ring-layer');
     } finally { w.restore(); }
 });
