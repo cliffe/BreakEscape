@@ -105,6 +105,7 @@ const resetAll = () => {
     dropped.length = 0;
     cleared.length = 0;
     delete window.ApiClient;
+    delete window.breakEscapeConfig;
     delete window.playerIsKnockedOut;
     window.openOpsLogTerminal = (s) => { opened.push(s); return true; };
 };
@@ -112,6 +113,7 @@ const resetAll = () => {
 test('with a server to ask, an undefined answer (a swallowed refusal) does not open the log', async () => {
     resetAll();
     window.ApiClient = {};
+    window.breakEscapeConfig = { gameId: 7 };
     const t = terminal();
     unlockTarget(t, 'item', null, undefined);
     await wait(650);
@@ -131,6 +133,7 @@ test('without a server (no ApiClient) an undefined answer still opens the log', 
 test('locks disabled for testing answer undefined by design and still open the log', async () => {
     resetAll();
     window.ApiClient = {};
+    window.breakEscapeConfig = { gameId: 7 };
     const t = terminal();
     unlockTarget(t, 'item', null, undefined, { method: 'disabled' });
     await wait(650);
@@ -140,6 +143,7 @@ test('locks disabled for testing answer undefined by design and still open the l
 test('an answer with success:false does not open the log', async () => {
     resetAll();
     window.ApiClient = {};
+    window.breakEscapeConfig = { gameId: 7 };
     const t = terminal();
     unlockTarget(t, 'item', null, { success: false });
     await wait(650);
@@ -150,6 +154,7 @@ test('an answer with success:false does not open the log', async () => {
 test('with a server to ask, a real yes (success:true) opens the log', async () => {
     resetAll();
     window.ApiClient = {};
+    window.breakEscapeConfig = { gameId: 7 };
     const t = terminal();
     unlockTarget(t, 'item', null, { success: true });
     await wait(650);
@@ -197,4 +202,33 @@ test('a cancelled second step opens nothing and holds nothing', async () => {
     assert.equal(t.scenarioData.locked, true, 'still locked');
     assert.deepEqual(opened, []);
     assert.deepEqual(held, []);
+});
+
+// ── fixes from the R1 follow-up review ───────────────────────────────────────
+test('m3: ApiClient loaded but no gameId (the server was never asked) still opens the log', async () => {
+    resetAll();
+    window.ApiClient = {};
+    const t = terminal();
+    unlockTarget(t, 'item', null, undefined);
+    await wait(650);
+    assert.deepEqual(opened, [t]);
+});
+
+test('m2: a second tap inside the window already opened this log: the held toast is dropped, nothing opens twice', async () => {
+    resetAll();
+    const t = terminal();
+    unlockTarget(t, 'item', null, {});
+    window.MinigameFramework = { currentMinigame: { _sceneType: 'ops-log', params: { sprite: t } } };
+    await wait(650);
+    assert.deepEqual(opened, [], 'not opened again');
+    assert.deepEqual(dropped, ['door_log']);
+});
+
+test('m2: a different minigame in the window leaves the held toast alone', async () => {
+    resetAll();
+    const t = terminal();
+    unlockTarget(t, 'item', null, {});
+    window.MinigameFramework = { currentMinigame: { _sceneType: 'pin', params: {} } };
+    await wait(650);
+    assert.deepEqual(dropped, []);
 });

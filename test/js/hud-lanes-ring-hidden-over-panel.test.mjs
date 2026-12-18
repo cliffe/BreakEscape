@@ -113,19 +113,41 @@ test('answered while hidden: no ringing banner on close (the hold pill is not hi
     } finally { w.restore(); }
 });
 
-test('missed while hidden: no banner on close', async () => {
-    const { w, layer, lanes } = await ringing();
+test('not missed while hidden: the call is still there on close and can be answered', async () => {
+    const { w, layer, lanes, shown } = await ringing();
     try {
         w.fw.startMinigame('pin', null, {});
         lanes();
         await w.advance(60000);
         lanes();
-        assert.equal(w.banner(), null, 'the ring timed out');
+        assert.ok(w.banner(), 'the ring clock did not run out behind the panel');
         w.fw.endMinigame(true);
         await w.advance(300);
         lanes();
-        assert.equal(w.banner(), null);
+        assert.ok(shown(), 'the banner is back on close');
+        await w.advance(10000);
+        assert.ok(w.banner(), 'it rings with its time still to run');
+        assert.equal(w.win.phoneRinger.answer('caller'), true, 'it can be answered');
         assert.equal(layer.style.display, '');
+    } finally { w.restore(); }
+});
+
+test('a popup freezes the ring clock too; a decline over a panel is still final', async () => {
+    const { w, lanes, shown } = await ringing();
+    try {
+        const laptop = w.win.document.createElement('div');
+        laptop.id = 'laptop-popup';
+        laptop.style.display = 'block';
+        w.win.document.body.appendChild(laptop);
+        lanes();
+        await w.advance(60000);
+        laptop.style.display = 'none';
+        w.win.phoneRinger.onPopupClosed();
+        lanes();
+        assert.ok(shown(), 'still ringing after a long popup');
+        assert.equal(w.win.phoneRinger.decline('caller'), true);
+        await w.advance(300);
+        assert.equal(w.banner(), null, 'declined is final');
     } finally { w.restore(); }
 });
 
@@ -186,5 +208,25 @@ test('the ringer asks the lanes to place again when a panel opens, closes or a p
         const mid = n;
         w.win.phoneRinger.onPopupClosed();
         assert.ok(n > mid, 'on popup close');
+    } finally { w.restore(); }
+});
+
+test('m4: focus on the banner button moves into the panel when the layer hides', async () => {
+    const { w, layer, lanes } = await ringing();
+    try {
+        const doc = w.win.document;
+        const btn = layer.querySelector('button');
+        assert.ok(btn, 'the banner has a button');
+        w.fw.startMinigame('pin', null, {});
+        const key = doc.createElement('button');
+        key.id = 'panel-key';
+        let host = doc.querySelector('.minigame-container');
+        if (!host) { host = doc.createElement('div'); host.className = 'minigame-container'; doc.body.appendChild(host); }
+        host.appendChild(key);
+        btn.focus();
+        assert.equal(doc.activeElement, btn);
+        lanes();
+        assert.equal(layer.style.display, 'none');
+        assert.equal(doc.activeElement, key, 'focus went to the panel, not body');
     } finally { w.restore(); }
 });

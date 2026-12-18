@@ -848,7 +848,14 @@ function placeRingLayer(doc, win, lanes, measure, timerBox = null) {
   const ringing = !!call && !call.classList.contains('incoming-call-hold');
   if (ringing && panelOpenIn(doc, win)) {
     clear();
+    // Focus on the banner's button would drop to <body> when the layer hides: hand it to the panel
+    const focused = doc.activeElement;
     layer.style.display = 'none';
+    if (focused && layer.contains(focused)) {
+      const target = doc.querySelector('.minigame-container button:not(.minigame-close-button):not([disabled]), .minigame-container [tabindex="0"]')
+        || doc.querySelector('.minigame-container .minigame-close-button');
+      try { (target || focused).blur?.(); target?.focus?.(); } catch (e) { /* cosmetic */ }
+    }
     return null;
   }
   if (layer.style.display) layer.style.display = '';

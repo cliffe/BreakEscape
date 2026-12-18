@@ -2021,19 +2021,34 @@ export function unlockTarget(lockable, type, layer, serverResponse, { autoOpen =
             // to ask, or success:false) must not open the log onto that refusal. Locks disabled for
             // testing answer undefined by design. A knocked-out player cannot open a panel.
             const apiClient = window.ApiClient || window.APIClient;
-            const answeredYes = serverResponse?.success !== false && (!apiClient || !!serverResponse || method === 'disabled');
+            // Same condition as notifyServerUnlock: with no gameId the server was never asked.
+            const asked = !!apiClient && !!window.breakEscapeConfig?.gameId;
+            const answeredYes = serverResponse?.success !== false && (!asked || !!serverResponse || method === 'disabled');
             if (autoOpen && answeredYes && !window.playerIsKnockedOut?.() && !lockable.pcScreen && lockable.scenarioData.type === 'ops_log_terminal' && !lockable.scenarioData.contents) {
                 window.expectPanelWithin?.(4000);
                 setTimeout(() => {
                     // Something else took over in the meantime: leave it for the player
-                    if (window.MinigameFramework?.currentMinigame) return;
+                    const current = window.MinigameFramework?.currentMinigame;
+                    if (current) {
+                        // A second tap inside the window already opened this terminal's log: the
+                        // held "Access Granted" would only show after the open answered the tap.
+                        if (current._sceneType === 'ops-log' && current.params?.sprite === lockable) {
+                            window.dropHeldUnlockFeedback?.(lockItemId(lockable));
+                        }
+                        return;
+                    }
                     // Drop the held toast only when the log really opened; a knockout in the 500 ms
                     // window makes startMinigame refuse, and the toast then shows normally.
-                    const opened = window.openOpsLogTerminal?.(lockable);
-                    if (opened === true && window.MinigameFramework?.currentMinigame) {
-                        window.dropHeldUnlockFeedback?.(lockItemId(lockable));
-                    } else {
-                        window.clearExpectedPanel?.(); // nothing opened: release the held toast now, not after 4 s
+                    // The hold is released even if the opener throws (a scene constructor error).
+                    let opened = false;
+                    try {
+                        opened = window.openOpsLogTerminal?.(lockable);
+                    } finally {
+                        if (opened === true && window.MinigameFramework?.currentMinigame) {
+                            window.dropHeldUnlockFeedback?.(lockItemId(lockable));
+                        } else {
+                            window.clearExpectedPanel?.(); // nothing opened: release the held toast now, not after 4 s
+                        }
                     }
                 }, containerOpenDelayMs(lockable));
             }

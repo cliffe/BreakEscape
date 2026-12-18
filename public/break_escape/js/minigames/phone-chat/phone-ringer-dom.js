@@ -412,6 +412,10 @@ export function installPhoneRinger(win = window) {
             const m = openMinigame();
             return !!m && !isConversation(m) && m !== hostPhone(npcId);
         },
+        // The ringing banner is hidden by hud-lanes over any panel or popup (not the caller's own phone)
+        ringHidden(npcId) {
+            return adapter.minigameOpen(npcId) || popupOpen();
+        },
         knockedOut,
         isPaused() {
             if (win.breakEscapeSessionOverlayShowing) return true;
