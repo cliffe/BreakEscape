@@ -302,8 +302,10 @@ export function rfidReaderName(target) {
 /**
  * Why an access-list reader refused every card held, in the world's terms: no role or
  * person is named, only that the door keeps a list (by role, or by named people).
+ * An object's own `accessDeniedLine` (plain text from the scenario) replaces the wording.
  */
-export function rfidAccessDeniedLine(access, type = 'door') {
+export function rfidAccessDeniedLine(access, type = 'door', customLine = '') {
+    if (typeof customLine === 'string' && customLine.trim()) return customLine.trim();
     const what = type === 'door' ? 'door' : 'lock';
     const roles = access && Array.isArray(access.roles) && access.roles.length > 0;
     const people = access && Array.isArray(access.people) && access.people.length > 0;
@@ -1748,7 +1750,7 @@ export function handleUnlock(lockable, type, opts = {}) {
                     emitDoorUnlockFailed('uid_only');
                 } else if (outcome === 'denied') {
                     playUISound('reject');
-                    const deniedLine = rfidAccessDeniedLine(lockRequirements.access, type);
+                    const deniedLine = rfidAccessDeniedLine(lockRequirements.access, type, lockable?.scenarioData?.accessDeniedLine);
                     window.gameAlert(appendLockedHint(deniedLine, lockable), 'error', doorRefusalTitle(lockable, 'Access Denied'), lockedHintDuration(lockable, 4000, deniedLine));
                     emitDoorUnlockFailed('wrong_card');
                 } else {
