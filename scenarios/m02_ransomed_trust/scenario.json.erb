@@ -1064,7 +1064,7 @@ ops_escrow_bed4 = [
               "eventPattern": "room_entered:staff_room",
               "condition": "globalVars.cover_burned === true && !globalVars.cover_restored && !globalVars.reached_security_office && !globalVars.debrief_played && !globalVars.val_opened_office && !globalVars.staff_lanyard_obtained && !globalVars.has_countersigned_badge",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 1500, "message": "Val can expose you. Her Security Office, west end of the corridor, is the only way to the server room. Get a lanyard or vouch." }
+              "sendTimedMessage": { "delay": 1500, "message": "Val can expose you. Her Security Office, west end of the corridor, is the only way to the server room. Show her a lanyard; there's a spare one in this room. Or get Bernie at reception to vouch for you." }
             },
 <%# Gary's own spare carries a distinct id so it is a distinct object; taking it off him
     (theft, or off the floor after a KO) counts exactly as the staff-room spare does.
