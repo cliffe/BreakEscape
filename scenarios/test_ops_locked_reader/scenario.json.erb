@@ -1,0 +1,45 @@
+{
+  "scenario_brief": "Test: a log terminal locked behind an rfid reader.",
+  "endGoal": "Open the door log with the badge.",
+  "startRoom": "log_room",
+  "startPosition": { "x": 4, "y": 6 },
+  "gameClock": { "start": "Mon 08:00", "rate": 1 },
+
+  "logSources": {
+    "door_controller": {
+      "title": "Door controller",
+      "events": ["badge_swipe"]
+    }
+  },
+
+  "rooms": {
+    "log_room": {
+      "type": "room_office",
+      "door_sign": "Log room",
+      "connections": {},
+      "objects": [
+        {
+          "type": "keycard",
+          "name": "Records badge",
+          "card_id": "records_badge",
+          "rfid_protocol": "EM4100",
+          "position": { "x": 3, "y": 4 },
+          "takeable": true,
+          "observations": "A records office badge on the floor."
+        },
+        {
+          "type": "ops_log_terminal",
+          "id": "records_door_log",
+          "name": "Door log terminal",
+          "position": { "x": 6, "y": 3 },
+          "takeable": false,
+          "locked": true,
+          "lockType": "rfid",
+          "requires": "records_badge",
+          "observations": "A door log terminal with a badge reader.",
+          "minigameData": { "logSource": "door_controller" }
+        }
+      ]
+    }
+  }
+}

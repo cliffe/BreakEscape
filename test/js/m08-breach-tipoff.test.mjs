@@ -30,7 +30,7 @@ const owner = () => npcs.filter((n) => n.eventMappings.some((m) => (m.setGlobal 
 
 // The office-life delta (office_life/DELTA_PLAN.md 4.1, 4.2) appended fourteen mappings after the
 // locker-breach timer (new mappings go last, so no index shifts). "The tail" below means the list without them.
-const DELTA_TAIL = 14;
+const DELTA_TAIL = 16; // fourteen delta mappings plus the two usb_decoded texts (m08-friction)
 const tailless = (m) => m.slice(0, m.length - DELTA_TAIL);
 
 test('exactly one NPC holds the breach tip-off mapping, and the warning and the timer sit just before the locker-breach timer (the last pre-delta mapping)', { skip }, () => {

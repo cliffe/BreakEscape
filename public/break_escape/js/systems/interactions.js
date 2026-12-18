@@ -1752,7 +1752,13 @@ export function handleObjectInteraction(sprite) {
   
     // Handle Ops Log Terminal (ops log plan 5.2): the reader's id is its own scenario id, never
     // sprite.objectId (a throwaway when opened from a desktop); sourceRoute rides along
+    // A locked reader (an rfid badge reader, say) goes through the normal unlock flow first, like a
+    // locked patch panel: the server only serves its rows once the object's lock is open.
     if (sprite.scenarioData.type === 'ops_log_terminal') {
+        if (sprite.scenarioData.locked === true) {
+            handleUnlock(sprite, 'item');
+            return;
+        }
         if (window.MinigameFramework) {
             if (!window.MinigameFramework.mainGameScene)
                 window.MinigameFramework.init(window.game);

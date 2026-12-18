@@ -1,0 +1,13 @@
+{
+  "key": "73bd33b415852811a79f0622c72b6a21",
+  "npc": "narrator",
+  "text": "A court makes him answer for it in public, but whatever he has not told you yet goes into the cell with him. A leash keeps him talking, but it also keeps a man who sold two of your colleagues inside SAFETYNET.",
+  "voice": "Algenib",
+  "style": "Cinematic thriller narrator. Consistent British Received Pronunciation accent throughout -- do not shift to any other accent. Low, unhurried, careful. A building full of people who have stopped trusting each other, and one of them is guilty.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m08_the_mole",
+  "source": "generate",
+  "generated": "2026-12-17",
+  "recorded_at": "2026-12-17T21:42:35Z"
+}

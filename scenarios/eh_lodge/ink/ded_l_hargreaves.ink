@@ -398,7 +398,7 @@ Narrator: You hold out the phone. #quest:ded_l_hargreaves
     -> hargreaves_reveal
 }
 Mei Lin Hargreaves: Oh, you star! My photos, all of them. You've saved my whole thesis.
-Mei Lin Hargreaves: I've unlocked my tote, by the library desk. Look through it if you like. I owe you.
+Mei Lin Hargreaves: I've unlocked my tote, by the library desk. There's a spare key for the library cabinet in it. Take it.
 -> hub.topics
 
 === hargreaves_quest_refused ===

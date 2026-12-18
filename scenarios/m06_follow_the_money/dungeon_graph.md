@@ -9,7 +9,7 @@ Track cryptocurrency payments from previous ENTROPY operations to the Crypto Ana
 | Metric | Value |
 |---|---|
 | Story aims | 6 |
-| Total tasks | 28 (8 optional) |
+| Total tasks | 28 (9 optional) |
 | VM flag challenges | 4 |
 | Physical locks | 13 |
 | AND-gate convergences | 0 |
@@ -421,7 +421,7 @@ flowchart TD
   door_data_center -.-> aim_map_financial_network
   lock_cold_storage_console -.-> aim_map_financial_network
   the_architect_s_fund_allocation -.-> aim_map_financial_network
-  door_executive_wing -.-> aim_breach_executive_wing
+  executive_access_badge -.-> aim_breach_executive_wing
   door_satoshi_office -.-> aim_breach_executive_wing
   satoshi_office -.-> aim_resolve_the_fund
   lock_executive_safe -.-> aim_breach_executive_wing
