@@ -445,3 +445,83 @@ test('entryGrace is not applied to a guard without it (old behaviour: challenge 
     assert.deepEqual(watcher.update(2000, { force: true }), ['guard']);
     assert.equal(emitted.length, 1);
 });
+
+// ---- A reload mid-chat (resumeEvent): the chat a sighting opened is cut off by the unload ----
+function fakeStorage() {
+    const m = new Map();
+    return { getItem: k => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, String(v)), removeItem: k => m.delete(k), _m: m };
+}
+
+test('reload mid-chat: the resumeEvent is emitted once, at once, instead of a fresh sighting, and the cooldown starts from the load', () => {
+    const store = fakeStorage();
+    window.sessionStorage = store;
+    const first = setup({ resumeEvent: 'player_resumed:guard', cooldown: 20000 });
+    inView();
+    assert.deepEqual(first.watcher.update(1000, { force: true }), ['guard']);
+    assert.equal(first.emitted[0].name, 'player_spotted:guard');
+    assert.equal(store._m.size, 1, 'a marker is kept while his chat is open');
+    // reload: a new page, a new watcher, the chat never closed
+    const second = setup({ resumeEvent: 'player_resumed:guard', cooldown: 20000 });
+    inView();
+    assert.deepEqual(second.watcher.update(5000, { force: true }), ['guard']);
+    assert.equal(second.emitted.length, 1);
+    assert.equal(second.emitted[0].name, 'player_resumed:guard');
+    assert.equal(second.emitted[0].data.resumed, true);
+    assert.equal(second.emitted[0].data.npcId, 'guard');
+    // no fresh sighting follows inside the cooldown
+    assert.deepEqual(second.watcher.update(9000, { force: true }), []);
+    assert.equal(second.emitted.length, 1);
+    delete window.sessionStorage;
+});
+
+test('reload mid-chat without a resumeEvent: no event, but no fresh sighting until the cooldown has passed', () => {
+    const store = fakeStorage();
+    window.sessionStorage = store;
+    const first = setup({ cooldown: 20000 });
+    inView(); first.watcher.update(1000, { force: true });
+    const second = setup({ cooldown: 20000 });
+    inView();
+    assert.deepEqual(second.watcher.update(5000, { force: true }), []);
+    assert.deepEqual(second.watcher.update(20000, { force: true }), [], 'inside the cooldown from the load');
+    outOfView(); second.watcher.update(21000, { force: true });
+    inView();
+    assert.deepEqual(second.watcher.update(26000, { force: true }), ['guard'], 'after it: a normal sighting');
+    delete window.sessionStorage;
+});
+
+test('a chat that closed leaves no marker: the next load starts with a normal sighting', () => {
+    const store = fakeStorage();
+    window.sessionStorage = store;
+    const first = setup({ resumeEvent: 'player_resumed:guard' });
+    inView(); first.watcher.update(1000, { force: true });
+    first.watcher.noteConversationClosed('guard', 2000);
+    assert.equal(store._m.size, 0);
+    const second = setup({ resumeEvent: 'player_resumed:guard' });
+    inView();
+    assert.deepEqual(second.watcher.update(5000, { force: true }), ['guard']);
+    assert.equal(second.emitted[0].name, 'player_spotted:guard');
+    delete window.sessionStorage;
+});
+
+test('the marker is used once: a second reload with no chat open in between is a normal sighting', () => {
+    const store = fakeStorage();
+    window.sessionStorage = store;
+    const a = setup({ resumeEvent: 'player_resumed:guard', cooldown: 0 });
+    inView(); a.watcher.update(1000, { force: true });
+    const b = setup({ resumeEvent: 'player_resumed:guard', cooldown: 0 });
+    inView(); b.watcher.update(2000, { force: true });          // resumed (and re-marked: its chat is open)
+    b.watcher.noteConversationClosed('guard', 2500);            // the player closed it
+    const c = setup({ resumeEvent: 'player_resumed:guard', cooldown: 0 });
+    inView();
+    assert.deepEqual(c.watcher.update(3000, { force: true }), ['guard']);
+    assert.equal(c.emitted[0].name, 'player_spotted:guard');
+    delete window.sessionStorage;
+});
+
+test('without storage nothing breaks and nothing resumes', () => {
+    delete window.sessionStorage;
+    const { emitted, watcher } = setup({ resumeEvent: 'player_resumed:guard' });
+    inView();
+    assert.deepEqual(watcher.update(1000, { force: true }), ['guard']);
+    assert.equal(emitted[0].name, 'player_spotted:guard');
+});

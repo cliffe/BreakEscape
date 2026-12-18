@@ -34,6 +34,17 @@
  * eventMappings (a person-chat knot, setGlobal, a bark, a cutscene event).
  * Cooldown and sighting state are per session: a reload starts them fresh.
  *
+ * A reload mid-chat (resumeEvent): the chat a sighting opened is still open when the page
+ * unloads, so the choice on screen is lost and the fresh watcher would challenge again from
+ * nothing (an NPC whose ink already holds a threat then acts on it with no menu). The watcher
+ * keeps a one-line marker in sessionStorage while a chat it opened is open (removed on
+ * conversation_closed:<npcId>). On the next load, once, the NPC does not get a fresh sighting:
+ * his cooldown starts from the load, and when `resumeEvent` is set it is emitted at once (same
+ * payload, plus resumed: true), so the scenario can re-offer what was open. The marker is
+ * per game and per tab; storage that is missing or throws just means no resume.
+ *
+ *   "challengeOnSight": { "resumeEvent": "player_resumed:guard" }
+ *
  * "Near X" (optional): only challenge while the player is close to something.
  *
  *   "challengeOnSight": {
@@ -133,6 +144,7 @@ export function getSightChallengeConfig(npc) {
         requireGlobal: cfg.requireGlobal ?? null,
         skipIfGlobal: cfg.skipIfGlobal ?? null,
         entryGrace: Number.isFinite(Number(cfg.entryGrace)) && Number(cfg.entryGrace) > 0 ? Number(cfg.entryGrace) : 0,
+        resumeEvent: typeof cfg.resumeEvent === 'string' && cfg.resumeEvent ? cfg.resumeEvent : null,
         near: normaliseNear(cfg.near)
     };
 }
@@ -154,9 +166,23 @@ function skippedByGlobal(skipIfGlobal, globals) {
     return names.some(name => typeof name === 'string' && !!globals[name]);
 }
 
+const OPEN_CHAT_KEY = 'be_sight_open_chat';
+
+function openChatStorage() {
+    try {
+        return (typeof window !== 'undefined' && window.sessionStorage) || null;
+    } catch (e) { return null; }
+}
+
+function openChatKey() {
+    const gameId = typeof window !== 'undefined' ? window.breakEscapeConfig?.gameId : null;
+    return `${OPEN_CHAT_KEY}:${gameId ?? ''}`;
+}
+
 export class SightChallengeWatcher {
     constructor() {
         this._manager = null;
+        this._resume = undefined;  // undefined: marker not read yet; null or an npc id after
         this._state = new Map();   // npcId -> { inSight, firedThisSighting, lastFired }
         this._lastCheck = 0;
     }
@@ -179,12 +205,36 @@ export class SightChallengeWatcher {
      * hostile (the chat ended in a fight) is left alone, and so is one with no sighting on record.
      */
     noteConversationClosed(npcId, closedAt = Date.now()) {
+        this._clearOpenChat(npcId);
         const state = this._state.get(npcId);
         if (!state || !state.lastFired) return;
         try {
             if (window.npcHostileSystem?.isNPCHostile?.(npcId) === true) return;
         } catch (e) { /* cosmetic */ }
         if (Number.isFinite(closedAt)) state.lastFired = Math.max(state.lastFired, closedAt);
+    }
+
+    /** A chat this watcher opened is now open: keep a marker, so a reload can tell it was cut off. */
+    _markOpenChat(npcId) {
+        try { openChatStorage()?.setItem(openChatKey(), String(npcId)); } catch (e) { /* no resume */ }
+    }
+
+    /** The chat closed (or the watcher was reset): drop the marker if it is this NPC's. */
+    _clearOpenChat(npcId) {
+        try {
+            const store = openChatStorage();
+            if (store && (npcId === undefined || store.getItem(openChatKey()) === String(npcId))) store.removeItem(openChatKey());
+        } catch (e) { /* no resume */ }
+    }
+
+    /** Read the marker a previous page load left, once, and remove it. Returns an npc id or null. */
+    _takeOpenChat() {
+        try {
+            const store = openChatStorage();
+            const id = store ? store.getItem(openChatKey()) : null;
+            if (id) store.removeItem(openChatKey());
+            return id || null;
+        } catch (e) { return null; }
     }
 
     /** Listen for conversation_closed:<npcId> on the manager's dispatcher (once per dispatcher). */
@@ -202,6 +252,8 @@ export class SightChallengeWatcher {
     reset() {
         this._state.clear();
         this._lastCheck = 0;
+        this._resume = undefined;
+        this._clearOpenChat();
     }
 
     /**
@@ -236,12 +288,39 @@ export class SightChallengeWatcher {
             : { x: player.x ?? 0, y: player.y ?? 0 };
         const globals = window.gameState?.globalVariables || {};
 
+        // First look since this page loaded: was a chat this watcher opened still open at unload?
+        if (this._resume === undefined) this._resume = this._takeOpenChat();
+
         const fired = [];
         for (const npc of manager.npcs.values()) {
             const cfg = getSightChallengeConfig(npc);
             if (!cfg) continue;
             const state = this._state.get(npc.id) || { inSight: false, firedThisSighting: false, lastFired: 0 };
             this._state.set(npc.id, state);
+            // The cut-off chat: no fresh sighting for him. His cooldown starts now, and the scenario
+            // may re-offer what was open (resumeEvent). Waits out a fight, like a sighting does.
+            if (this._resume === npc.id && !inCombat && !window.endingStoodDown?.() &&
+                requiredGlobalsHold(cfg.requireGlobal, globals) && !skippedByGlobal(cfg.skipIfGlobal, globals)) {
+                this._resume = null;
+                state.lastFired = now;
+                state.firedThisSighting = true;
+                if (cfg.resumeEvent) {
+                    fired.push(npc.id);
+                    console.log(`👁️ SIGHT CHALLENGE: chat with "${npc.id}" was cut off by a reload → ${cfg.resumeEvent}`);
+                    this._markOpenChat(npc.id);
+                    (manager.eventDispatcher || window.eventDispatcher)?.emit?.(cfg.resumeEvent, {
+                        npcId: npc.id,
+                        roomId: npc.roomId,
+                        playerPosition: { x: playerPos.x, y: playerPos.y },
+                        timestamp: now,
+                        resumed: true
+                    });
+                }
+                continue;
+            }
+            if (this._resume === npc.id && (!requiredGlobalsHold(cfg.requireGlobal, globals) || skippedByGlobal(cfg.skipIfGlobal, globals))) {
+                this._resume = null;   // the sighting would not have applied: nothing to resume
+            }
             // The player's room changed (a door, a reload): the entry grace counts from here
             if (state.roomSeen !== playerRoom) {
                 state.roomSeen = playerRoom;
@@ -286,6 +365,7 @@ export class SightChallengeWatcher {
             state.firedThisSighting = true;
             state.lastFired = now;
             fired.push(npc.id);
+            this._markOpenChat(npc.id);
             console.log(`👁️ SIGHT CHALLENGE: "${npc.id}" spotted the player in "${playerRoom}" → ${cfg.event}`);
             const dispatcher = manager.eventDispatcher || window.eventDispatcher;
             const payload = {

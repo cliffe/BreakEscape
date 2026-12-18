@@ -6578,6 +6578,7 @@
                     "enabled": { "type": "boolean", "description": "Default true; false turns the challenge off" },
                     "cooldown": { "type": "number", "minimum": 0, "description": "Milliseconds before this NPC can challenge again (default 10000)" },
                     "entryGrace": { "type": "number", "minimum": 0, "description": "Milliseconds after the player enters this NPC's room during which no challenge fires, even if he is already in the cone. A sighting that holds when the grace ends still fires. Default 0 (challenge at once)." },
+                    "resumeEvent": { "type": "string", "description": "Event emitted once on the next page load when a reload cut off a chat this sighting opened (the choice on screen was lost). Replaces a fresh sighting for that NPC and starts his cooldown from the load; map it to a knot that re-offers what was open. Unset: no event, only the cooldown." },
                     "event": { "type": "string", "description": "Event name to emit (default player_spotted:<npcId>)" },
                     "rooms": { "type": "array", "items": { "type": "string" }, "description": "Only while the player is in one of these rooms (the NPC must be in the player's room as well)" },
                     "requireGlobal": {
