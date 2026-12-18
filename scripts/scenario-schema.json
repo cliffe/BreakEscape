@@ -68,6 +68,11 @@
       "items": { "x-free-data": true, "type": "object" },
       "description": "Top-level timed messages (hardening step 6a-1: declared top-level key). No reader at the top level on main (the NPC manager reads each NPC's own timedMessages)."
     },
+    "holdTimedTextsWhileTalking": {
+      "type": "boolean",
+      "default": false,
+      "description": "E1 (opt-in): a timed phone text that comes due while the player has a person-chat, phone-chat or notes minigame open waits, and is delivered in trigger order (phoneTextGapMs apart) once it closes. A text whose sendTimedMessage or timedMessages entry sets deliverWhileTalking: true is exempt. Absent: texts arrive on time whatever is open."
+    },
     "showTitleScreen": {
       "type": "boolean",
       "description": "Title-screen demo flag (hardening step 6a-1: declared top-level key). No reader on main (main.js starts the title screen unconditionally)."
@@ -6577,6 +6582,8 @@
                   "properties": {
                     "enabled": { "type": "boolean", "description": "Default true; false turns the challenge off" },
                     "cooldown": { "type": "number", "minimum": 0, "description": "Milliseconds before this NPC can challenge again (default 10000)" },
+                    "entryGrace": { "type": "number", "minimum": 0, "description": "Milliseconds after the player enters this NPC's room during which no challenge fires, even if he is already in the cone. A sighting that holds when the grace ends still fires. Default 0 (challenge at once)." },
+                    "resumeEvent": { "type": "string", "description": "Event emitted once on the next page load when a reload cut off a chat this sighting opened (the choice on screen was lost). Replaces a fresh sighting for that NPC and starts his cooldown from the load; map it to a knot that re-offers what was open. Unset: no event, only the cooldown." },
                     "event": { "type": "string", "description": "Event name to emit (default player_spotted:<npcId>)" },
                     "rooms": { "type": "array", "items": { "type": "string" }, "description": "Only while the player is in one of these rooms (the NPC must be in the player's room as well)" },
                     "requireGlobal": {
@@ -6700,7 +6707,8 @@
                 "type": "string",
                 "description": "Event pattern to wait for before sending this timed message"
               },
-              "skipIfGlobal": {"type": "string", "description": "The message is not sent when this global is truthy at delivery (npc-manager.js)."}
+              "skipIfGlobal": {"type": "string", "description": "The message is not sent when this global is truthy at delivery (npc-manager.js)."},
+              "deliverWhileTalking": {"type": "boolean", "description": "E1: with the root holdTimedTextsWhileTalking, deliver this text even while a chat is open (countdowns, fail-state warnings). Absent: the text is held until the chat closes."}
             }
           }
         },
@@ -7095,7 +7103,8 @@
             "delay": { "type": "integer" },
             "message": { "type": "string" },
             "targetKnot": { "type": "string" },
-            "skipIfGlobal": { "type": "string" }
+            "skipIfGlobal": { "type": "string" },
+            "deliverWhileTalking": { "type": "boolean", "description": "E1: with the root holdTimedTextsWhileTalking, deliver this text even while a chat is open (countdowns, fail-state warnings). Absent: the text is held until the chat closes." }
           }
         },
         "sendEmail": {

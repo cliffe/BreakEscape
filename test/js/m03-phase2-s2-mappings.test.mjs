@@ -45,7 +45,8 @@ const OLD = { agent_0x99: 67, closing_debrief: 14, terry_mott: 2, victoria_sterl
 // Slice 3 (7 Dec) appended HaX 80 (sold, Danny KO twin) and Terry 13 (fate-set show-him twin).
 // Office-life alignment (Dec 16) appended HaX 83-84 (npc_attacked:ffion_rees: receptionist_attacked and text; wh_staff_upset by day).
 // Friction pass (18 Dec) appended HaX 85 (terry_ordered_out hallway text).
-const NEW = { agent_0x99: 19, closing_debrief: 9, terry_mott: 13, victoria_sterling: 2, danny_foster: 1 };
+// Round 3 (18 Dec) appended Terry 14 (player_resumed:terry_mott -> reopen_menu after a reload with a menu open).
+const NEW = { agent_0x99: 20, closing_debrief: 9, terry_mott: 14, victoria_sterling: 2, danny_foster: 1 };
 
 test('lists grew only at the end by the planned counts', () => {
     for (const [id, n] of Object.entries(OLD)) assert.equal(npcs[id].eventMappings.length, n + NEW[id], id);
@@ -580,4 +581,13 @@ test('predeploy: Terry says she has driven off, only while he is on his feet', (
     assert.equal(fires('terry_mott', i, evt(true), {}), true);
     assert.equal(fires('terry_mott', i, evt(true), { guard_attacking: true }), false, 'not mid-chase');
     assert.equal(fires('terry_mott', i, evt(true), { guard_knocked_out: true }), false);
+});
+test('round 3: Terry resume mapping is last and matches challengeOnSight.resumeEvent; Sterling expiry shows a toast', () => {
+    const t = npcs.terry_mott;
+    const last = t.eventMappings[t.eventMappings.length - 1];
+    assert.equal(last.eventPattern, t.los.challengeOnSight.resumeEvent);
+    assert.equal(last.targetKnot, 'reopen_menu');
+    assert.equal(last.conversationMode, 'person-chat');
+    const gone = npcs.agent_0x99.eventMappings.find(m => m.eventPattern === 'global_variable_changed:sterling_gone');
+    assert.ok(gone.actions.some(a => a.type === 'hint' && a.tone === 'warning'));
 });

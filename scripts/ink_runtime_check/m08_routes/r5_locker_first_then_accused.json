@@ -2,7 +2,7 @@
 "steps": [
 { "note": "R5: the locker is opened and the stick taken before Nightshade is accused. Tipped off, but there is nothing left to tidy: no variants, the full credits, and his line says so." },
 { "talk": "briefing" },
-{ "set": { "briefing_played": true } },
+{ "set": { "briefing_played": true, "found_badge_audit": true } },
 { "talk": "netherton", "picks": ["Say it", "I'm ready"] },
 { "read": "encrypted_backup" },
 { "said": ["wrapped twice"] },
@@ -33,7 +33,7 @@
 { "enter": "server_room" },
 { "flag": 1 }, { "flag": 2 }, { "flag": 3 }, { "flag": 4 },
 { "enter": "interrogation_room" },
-{ "talk": "confront", "picks": ["Face him", "Say nothing", "Hold his gaze", "Tell me why", "flight to Montana", "What happens to you now", "No deals"] },
+{ "talk": "confront", "picks": ["Face him", "flight to Montana", "What happens to you now", "No deals"] },
 { "said": ["By then you'd been through my locker"], "notSaid": ["So I tidied"] },
 { "talk": "debrief", "picks": ["He's the crime", "Nothing more"] },
 { "credits": true },

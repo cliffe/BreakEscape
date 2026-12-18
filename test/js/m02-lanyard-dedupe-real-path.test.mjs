@@ -23,6 +23,7 @@ mkdirSync(join(dir, 'minigames'), { recursive: true });
 const dataUrl = (src) => 'data:text/javascript;base64,' + Buffer.from(src).toString('base64');
 
 writeFileSync(join(dir, 'systems', 'npc-los.js'), readFileSync(join(sys, 'npc-los.js'), 'utf8'));
+writeFileSync(join(dir, 'systems', 'talk-busy.js'), readFileSync(join(sys, 'talk-busy.js'), 'utf8'));
 writeFileSync(join(dir, 'minigames', 'phone-chat-speaker.js'), readFileSync(join(sys, '../minigames/phone-chat/phone-chat-speaker.js'), 'utf8'));
 writeFileSync(join(dir, 'systems', 'npc-manager.js'), readFileSync(join(sys, 'npc-manager.js'), 'utf8')
     .replace("'../minigames/phone-chat/phone-chat-speaker.js'", "'../minigames/phone-chat-speaker.js'"));

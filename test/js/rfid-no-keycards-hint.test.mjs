@@ -63,6 +63,13 @@ test('the hint is short, generic and gives no scenario away', () => {
     assert.doesNotMatch(NO_KEYCARDS_HINT, /Len|records|guard|door|[–—]/);
 });
 
+test('the hint says a worn badge is read in conversation, not by standing near its wearer (m03 post-fix M1)', () => {
+    // Nothing in the engine reads a badge by proximity: every clone runs through #clone_keycard
+    // in a chat. "Stand close to someone" sent a tester to hover beside Sterling with a dead Read.
+    assert.match(NO_KEYCARDS_HINT, /talk/);
+    assert.doesNotMatch(NO_KEYCARDS_HINT, /[Ss]tand/);
+});
+
 test('the hint says a card left lying about is read by tapping it with the cloner in hand', () => {
     assert.match(NO_KEYCARDS_HINT, /left out/);
     assert.match(NO_KEYCARDS_HINT, /tap/);

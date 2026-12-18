@@ -118,7 +118,7 @@ test('fix 3: post-decision scene is reachable by a text on every branch, once, w
     const group = GHOST.filter(g => g.eventPattern === 'objective_task_completed:make_ransom_decision' && g.sendTimedMessage?.targetKnot === 'post_decision_contact');
     assert.equal(group.length, 4);
     const m = group[0];
-    assert.equal(GHOST.indexOf(group[3]), GHOST.length - 2, 'appended before the ghost_deal_broken text');
+    assert.equal(GHOST.indexOf(group[3]), GHOST.length - 4, 'appended before the ghost_deal_broken text and the two S2-10 texts');
     for (const g of group) {
         assert.equal(g.onceOnly, true);
         assert.equal(holds(g, undefined, { paid_ransom: true }), false, 'paid already has its text');
@@ -148,10 +148,10 @@ test('fix 3: post-decision scene is reachable by a text on every branch, once, w
 });
 
 test('fix 4: the strike text is one onceOnly mapping on one Ghost record (no data twin)', () => {
-    const strike = GHOST.filter(g => /You read my log/.test(g.sendTimedMessage?.message || ''));
+    const strike = GHOST.filter(g => /You read my log/.test(g.sendTimedMessage?.message || '') && !/Ward 3 was next/.test(g.sendTimedMessage.message));
     assert.equal(strike.length, 1);
     assert.equal(strike[0].onceOnly, true);
-    assert.equal(JSON.stringify(SC).split('You read my log').length - 1, 1, 'the text exists once in the scenario');
+    assert.equal(JSON.stringify(SC).split('You read my log. One pump').length - 1, 1, 'the strike text exists once in the scenario (S2-10 adds two other "You read my log" texts)');
     const ghosts = [];
     (function walk(n) { if (Array.isArray(n)) n.forEach(walk); else if (n && typeof n === 'object') { if (n.id === 'ghost' && n.eventMappings) ghosts.push(n); Object.values(n).forEach(walk); } })(SC);
     assert.equal(ghosts.length, 1, 'one Ghost record');

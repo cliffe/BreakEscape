@@ -1,0 +1,40 @@
+{
+ "globals": {
+  "backdoor_fully_exploited": true,
+  "flag_proftpd_submitted": true,
+  "ransom_decision_made": true,
+  "restore_aftermath_shown": true,
+  "ghost_deal_accepted": true,
+  "ghost_keys_used": false,
+  "paid_ransom": false,
+  "ward_recovering": true
+ },
+ "steps": [
+  {
+   "note": "r43 (S2-1, S2-2, D1): deal accepted, then offline recovery. Withholding is plain: no break-my-word label, no Ghost interruption, no pharmacy alert."
+  },
+  {
+   "talk": "press",
+   "picks": [
+    "Send nothing",
+    "Confirmed. Keep it internal"
+   ]
+  },
+  {
+   "said": [
+    "Nothing sent."
+   ],
+   "notSaid": [
+    "break my word",
+    "A DEAL IS A DEAL",
+    "PHARMACY"
+   ]
+  },
+  {
+   "expect": {
+    "ghost_deal_broken": false,
+    "relay_decision_sent": true
+   }
+  }
+ ]
+}

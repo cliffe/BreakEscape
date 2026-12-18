@@ -112,9 +112,10 @@ test('knockouts are fights: opt-out set, ko not allowed, story closes, report on
     assert.deepEqual(v.allowed, ['report']);
 });
 
-test('cell globals declared, and only the two top-level triggers exist', { skip }, () => {
+test('cell globals declared, and only the three top-level triggers exist', { skip }, () => {
     for (const c of CELLS) assert.equal(sc.globalVariables[`se_intel_${c}`], false);
-    assert.deepEqual(sc.triggers.map((t) => t.id).sort(), ['t_m08_door_audit', 't_m08_named_by_director']);
+    // t_m08_personnel_print_taken is the blind-fix toast (m08-blind-fixes-r1).
+    assert.deepEqual(sc.triggers.map((t) => t.id).sort(), ['t_m08_door_audit', 't_m08_named_by_director', 't_m08_personnel_print_taken']);
 });
 
 // ---- slice 3: the ink side of the report and the close ----
