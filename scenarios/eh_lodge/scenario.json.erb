@@ -1334,9 +1334,9 @@
           "awayTiming": { "minSeconds": 20, "warnLeadSeconds": 5 },
           "needs": {
             "caffeine": {
-              "decayPerMin": 8,
+              "decayPerMin": 45,
               "urgentAt": 40,
-              "initial": 70
+              "initial": 100
             },
             "print": {
               "decayPerMin": 4,
@@ -1508,7 +1508,7 @@
           "name": "Coffee cup",
           "takeable": false,
           "position": {
-            "x": 4.6,
+            "x": 4.5,
             "y": 3.96
           },
           "observations": "A coffee cup on the AV desk.",
@@ -1610,7 +1610,7 @@
           "name": "AV laptop",
           "takeable": false,
           "position": {
-            "x": 3.56,
+            "x": 3.4,
             "y": 3.96
           },
           "observations": "The AV laptop on Menon's desk.",
@@ -1668,7 +1668,7 @@
           ],
           "requiresItemHint": "You need one of the hardware keyloggers from your kit in hand to clip behind this keyboard.",
           "requiresItemCondition": "globalVars.lodge_av_dock_owner_away && globalVars.lodge_away_ded_l_menon",
-          "requiresItemConditionHint": "Ravi is at the desk. You can't reach behind the keyboard with them sat there. Wait until they are away.",
+          "requiresItemConditionHint": "Not while Ravi's at the desk. Wait for him to step away, or give him a reason to.",
           "consumesItem": true,
           "triggerOnInteract": [
             {
