@@ -151,12 +151,13 @@ hax_voice: One card for every operation against ENTROPY. The short version.
 }
 
 // m02 St. Catherine's. Ghost walked on every branch.
+// S2: a deal said yes to but never used (keys unused) is void, so it reads as no deal.
 {
-- m02_completed and m02_exposed_hospital and m02_ghost_deal_accepted:
+- m02_completed and m02_exposed_hospital and m02_ghost_deal_accepted and m02_ghost_keys_used:
     hax_voice: St. Catherine's. You published the board's cover-up, and you made a deal with Ghost. Ghost walked.
 - m02_completed and m02_exposed_hospital:
     hax_voice: St. Catherine's. You published the board's cover-up. Ghost walked.
-- m02_completed and m02_ghost_deal_accepted:
+- m02_completed and m02_ghost_deal_accepted and m02_ghost_keys_used:
     hax_voice: St. Catherine's. You made a deal with Ghost to get the hospital back. Ghost walked.
 - m02_completed:
     hax_voice: St. Catherine's. The hospital came back, the board kept its secret, and Ghost walked.

@@ -174,6 +174,18 @@ module BreakEscape
       end
     end
 
+    # Whether the player has read a feed post's fact: the server served the post AND the player's own
+    # grantFact (the click on the post in the OSINT browser) has set the `se_intel_<fact>` global, which
+    # the sync carries at once and the state keeps across a reload. A serve alone (the NPC's own phone
+    # use) never counts, and a global with no serve behind it never counts either. Reads only; adds no
+    # state, so nothing new is synced.
+    def feed_fact_read?(fact)
+      fact = fact.to_s.delete_prefix(FEED_FACT_PREFIX)
+      return false if fact.empty?
+
+      served_feed_fact_ids.include?(fact) && global_true?("#{FEED_FACT_PREFIX}#{fact}")
+    end
+
     # The fact of each feed post the server has served, one leading "se_intel_" removed.
     def served_feed_fact_ids
       store = player_state['feedRevealed']

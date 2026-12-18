@@ -117,9 +117,9 @@ test('4. send nothing prints no closed, CLOSED or stand-down', () => {
 });
 
 // 5
-test('5. the confirm choice names the word to Ghost only when a deal was accepted; both reach do_stay_quiet', () => {
+test('5. the confirm choice names the word to Ghost only when Ghost\'s keys ran the restore (S2-1); both reach do_stay_quiet', () => {
     for (const [deal, want, other] of [[false, 'Confirmed. Keep it internal.', KEEP_WORD], [true, KEEP_WORD, 'Confirmed. Keep it internal.']]) {
-        const p = relay({ ...ROUTE.ghost, ghost_deal_accepted: deal, pending: 'quiet' }, 'decision_menu');
+        const p = relay({ ...ROUTE.ghost, ghost_deal_accepted: deal, ghost_keys_used: deal, pending: 'quiet' }, 'decision_menu');
         const mine = p.choices.filter(c => c.startsWith('Confirmed.'));
         assert.deepEqual(mine, [want], `deal=${deal}`);
         assert.ok(!p.choices.includes(other));

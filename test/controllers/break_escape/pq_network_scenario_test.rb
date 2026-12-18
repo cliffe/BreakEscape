@@ -330,7 +330,13 @@ module BreakEscape
       assert game.quest_evidence_met?('cracked', 'portaladmin')
       assert game.quest_evidence_met?('capture', 'av_dock')
       assert game.quest_evidence_met?('talked', 'met_quayle')
+      # served but unread: no tick. The read (grantFact sets the se_intel_ global) ticks it.
+      refute game.quest_evidence_met?('feed_fact', 'siobhan_build')
+      game.player_state['globalVariables'] = game.player_state['globalVariables'].merge('se_intel_siobhan_build' => true)
+      game.save!
+      game = fresh # a reload: the earned fact still ticks the step
       assert game.quest_evidence_met?('feed_fact', 'siobhan_build')
+      assert game.quest_evidence_met?('feed_fact', 'se_intel_siobhan_build')
       game.record_log_read!('forum_signins')
       assert game.quest_evidence_met?('log_read', 'forum_signins')
       refute game.quest_evidence_met?('log_read', 'door_controller')

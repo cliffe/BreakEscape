@@ -62,9 +62,10 @@ globalThis.window = { gameState: { globalVariables: {} } };
 const dataUrl = src => 'data:text/javascript;base64,' + Buffer.from(src).toString('base64');
 const dir = mkdtempSync(join(tmpdir(), 'm02-ghost-strike-'));
 writeFileSync(join(dir, 'npc-los.mjs'), readFileSync(join(sys, 'npc-los.js'), 'utf8'));
+writeFileSync(join(dir, 'talk-busy.mjs'), readFileSync(join(sys, 'talk-busy.js'), 'utf8'));
 writeFileSync(join(dir, 'phone-chat-speaker.mjs'), readFileSync(join(js, 'minigames/phone-chat/phone-chat-speaker.js'), 'utf8'));
 writeFileSync(join(dir, 'npc-manager.mjs'),
-    readFileSync(join(sys, 'npc-manager.js'), 'utf8').replace("'./npc-los.js'", "'./npc-los.mjs'")
+    readFileSync(join(sys, 'npc-manager.js'), 'utf8').replace("'./npc-los.js'", "'./npc-los.mjs'").replace("'./talk-busy.js'", "'./talk-busy.mjs'")
         .replace("'../minigames/phone-chat/phone-chat-speaker.js'", "'./phone-chat-speaker.mjs'"));
 hush();
 const { default: NPCManager } = await import(pathToFileURL(join(dir, 'npc-manager.mjs')).href);
@@ -472,7 +473,7 @@ test('timers: arm, clock, resets, revive and lights as planned; outcome flags se
     const arm = TIMERS.bed2_hijack_arm;
     assert.equal(arm.startOnGlobal, 'ghost_strike_go');
     assert.equal(arm.waitUntilIdle, true);
-    assert.equal(arm.condition, '!globalVars.ward_nurse_ko && !globalVars.patient_bed2_ko && !globalVars.ghost_clinical_cut && !globalVars.awaiting_ambush && !globalVars.mission_complete');
+    assert.equal(arm.condition, '!globalVars.ward_nurse_ko && !globalVars.patient_bed2_ko && !globalVars.ghost_clinical_cut && !globalVars.awaiting_ambush && !globalVars.mission_complete && !globalVars.paid_ransom && !globalVars.ghost_keys_used');
     assert.equal(Object.keys(arm.setGlobal).at(-1), 'bed2_pump_hijacked');
     const clock = TIMERS.bed2_pump_window;
     assert.equal(clock.showCountdown, true);
@@ -1375,7 +1376,7 @@ test('Blind-run fix: HaX points at Ward 3 five seconds after the strike and stay
     const m = NORM[HAX][HAXI];
     assert.equal(m.condition, 'value === true && !globalVars.ghost_clinical_cut');
     assert.equal(m.onceOnly, true);
-    assert.deepEqual(m.sendTimedMessage, { delay: 5000, message: "Ward 3, now. Find which pump they're on and pull it off the network." });
+    assert.deepEqual(m.sendTimedMessage, { delay: 5000, deliverWhileTalking: true, message: "Ward 3, now. Find which pump they're on and pull it off the network." });
     assert.doesNotMatch(m.sendTimedMessage.message, /register|monitor/i, 'the player works out which pump');
     // Ghost's 1 s text lands first, this 5 s one after, 4 s apart (the validator's clustering floor)
     const ghostStrike = NORM[GHOST].find(g => g.eventPattern === gv('bed2_pump_hijacked'));
@@ -1565,7 +1566,10 @@ test('135 s fix: the two old delayed 135 s mappings are retired in place and nev
     // the new mappings are appended after every other mapping of their owners
     // (the three ZDVM mappings, the invoice, the WhiteHat letter and the proposal pointer, were appended after them on HaX's list)
     const zdvm = (owner) => NORM[owner].filter(m => /lore_zds_invoice_found|whitehat_survey_found|zds_proposal_read/.test(m.eventPattern || '')).length;
-    for (const [owner, i] of [[HAX, HX.again], [RAVAL, RV.s135]]) assert.equal(i, NORM[owner].length - 1 - zdvm(owner), `${owner} new mapping is last bar the ZDVM appends`);
+    // S2-12, S2-13 and S1-t6 (three more HaX appends) come after those
+    // Story-fix appends after the ZDVM run on HaX: S2-12, S2-13, S1-t6 twin, R1-m3 twins x2 (S5-25 adds one more).
+    const s2tail = owner => (owner === HAX ? 5 : 0);
+    for (const [owner, i] of [[HAX, HX.again], [RAVAL, RV.s135]]) assert.equal(i, NORM[owner].length - 1 - zdvm(owner) - s2tail(owner), `${owner} new mapping is last bar the ZDVM appends`);
 });
 
 test('R1 M5: a player who made the decision before the arrest hears the cause on the ward (R1 m2)', () => {

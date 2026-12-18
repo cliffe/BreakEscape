@@ -2179,6 +2179,8 @@ Contacts in the player's phone. Not rendered in the world — they exist only in
 }
 ```
 
+**Holding timed texts while the player talks (opt-in).** By default a `sendTimedMessage` or `timedMessages` text arrives on time even if a chat is open, so it can land between the player's choice and the contact's reply. Set `"holdTimedTextsWhileTalking": true` at the scenario root and a text that comes due while a person-chat, phone-chat or notes minigame is open waits instead. When the chat closes, held texts are delivered in trigger order, `phoneTextGapMs` apart. A text whose `skipIfGlobal` became true during the hold is dropped. Mark a text `"deliverWhileTalking": true` (in the `sendTimedMessage` object or the `timedMessages` entry) when it must not wait: countdowns and fail-state warnings. Both keys are booleans. Demo: `scenarios/test_timed_text_hold/`.
+
 **Important phone NPC rules:**
 - Phone NPCs must **not** have `position` or `spriteSheet`
 - Phone NPCs must have `phoneId` matching a phone in `startItemsInInventory`

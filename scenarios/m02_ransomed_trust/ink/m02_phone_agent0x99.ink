@@ -18,7 +18,7 @@ VAR hint_pin_given = false
 VAR pin_hint_narrowed = false
 VAR keypad_hint_pointed = false
 VAR hint_ransom_given = false
-VAR lockpicking_guide_hint_given = false
+VAR lockpicking_guide_hint_given = false // Synced scenario global (set_global in request_lockpicking_guide); read by the timed offer's skipIfGlobal
 VAR ssh_guide_hint_given = false
 VAR privesc_guide_hint_given = false
 VAR scanning_guide_hint_given = false
@@ -80,6 +80,11 @@ VAR read_night_rota = false
 VAR reeves_known = false
 // Round 2 (BS1/CF-G): the server-room card is in hand.
 VAR keycard_held = false
+// Synced scenario global: Gary's password list has been read.
+VAR password_hints_found = false
+// Synced scenario globals: Val met or challenged (set in m02_npc_security_guard).
+VAR val_met = false
+VAR val_challenged = false
 // Round 3 (struggle M4)
 VAR attacked_guard = false
 VAR guard_knocked_out = false
@@ -161,7 +166,7 @@ Front desk first. Then Gary in IT.
 + {ransom_decision_made and not mission_complete and not (slow_path_window_open and not bed4_manually_stabilised and not patient_bed4_deceased)} [I've made the recovery decision  --  what's left?]
     -> hint_press_terminal
 
-+ {ghost_deal_accepted and ransom_decision_made and not ghost_deal_discussed} [I took Ghost's deal  --  free keys for publishing the evidence]
++ {ghost_deal_accepted and ghost_keys_used and ransom_decision_made and not ghost_deal_discussed} [I took Ghost's deal  --  free keys for publishing the evidence]
     -> ghost_deal_reaction
 
 + {restore_manifest_obtained and not ransom_decision_made and not hint_ransom_given} [Can you help me think through the ransom decision?]
@@ -205,11 +210,11 @@ Front desk first. Then Gary in IT.
 + {(lockpicking_guide_offered and not lockpicking_guide_hint_given) or (scanning_guide_offered and not scanning_guide_hint_given) or (ssh_guide_offered and not ssh_guide_hint_given) or (vulnerability_guide_offered and not vulnerability_guide_hint_given) or (scanning_exploitation_guide_offered and not scanning_exploitation_guide_hint_given) or (exploitation_guide_offered and not exploitation_guide_hint_given) or (privesc_guide_offered and not privesc_guide_hint_given) or (cyberchef_guide_offered and not cyberchef_guide_hint_given) or (infoleak_note_offered and not infoleak_note_hint_given)} [Send me a field guide.]
     -> field_guides
 
-+ {dr_kim_met and not flag_ssh_submitted and not hint_lockpick_given} [Any tips for getting into the server room?]
++ {dr_kim_met and not flag_ssh_submitted and not hint_lockpick_given and not keycard_held and not scanning_guide_offered} [Any tips for getting into the server room?]
     ~ entered_menu_in_crisis = bed2_crisis_live
     -> hint_lockpick
 
-+ {dr_kim_met and not flag_ssh_submitted and not hint_password_given} [How do I get Gary to cooperate?]
++ {dr_kim_met and not flag_ssh_submitted and not hint_password_given and (not keycard_held or not password_hints_found)} [How do I get Gary to cooperate?]
     -> hint_password
 
 + {not dr_kim_met and not hint_start_given and not cover_burned and not flag_ssh_submitted} [Where do I start?]
@@ -328,9 +333,7 @@ Get a member of staff to vouch for you, or a real hospital lanyard.
 }
 ~ insider_advice_given = true
 
-That call came from inside the building.
-
-Think what that call required: knowing you existed, that your booking was informal, and that nobody could check it.
+Think what the call that pulled your booking required: knowing you existed, that your booking was informal, and that nobody could check it.
 
 If Ghost wanted you stopped, Ghost had cleaner ways.
 This is somebody standing in the building with a telephone and a working knowledge of the procedures.
@@ -343,7 +346,10 @@ This is somebody standing in the building with a telephone and a working knowled
 
 + [So I'm looking for staff, not an intruder.]
     You're looking for somebody with standing. Someone the night staff wave through without asking.
-    They did it because you were about to reach something. Who on nights knew you were heading for the server room? Ask Val.
+    They did it because you were about to reach something. Who on nights knew you were heading for the server room?
+    {not (val_met or val_challenged):
+        Ask Val.
+    }
     -> support_hub
 
 + [Noted. I'll keep pulling.]
@@ -523,6 +529,7 @@ The exploit gets you root on the backup server. Ghost's operational log is in th
 === request_lockpicking_guide ===
 #speaker:agent_0x99
 ~ lockpicking_guide_hint_given = true
+#set_global:lockpicking_guide_hint_given:true
 #give_item:lab-workstation:m02_lockpicking_field_guide
 
 Lockpicking guide uploaded to your terminal.
@@ -929,7 +936,7 @@ That's the last decision tonight.
     I'm not going to tell you which is right.
     -> support_hub
 
-+ {ghost_deal_accepted} [I agreed to publish as part of Ghost's deal]
++ {ghost_deal_accepted and ghost_keys_used} [I agreed to publish as part of Ghost's deal]
     Then the only question is whether you honour it.
     -> support_hub
 
@@ -963,7 +970,7 @@ That's the last decision tonight.
 - tier == 1:
     {doors_asks > 1:The handover room keeps a board. Read Friday's line.|Somebody authorised that drill. Drills get written up somewhere.}
 - tier == 2:
-    {doors_asks > 1:Ghost's own log on the backup server should name the badge. Keep working the box.|A security override held those doors. Who calls themselves security tonight?}
+    {doors_asks > 1:Ghost's operational log names the badge. Get it off the backup server.|A security override held those doors. Who calls themselves security tonight?}
 - tier == 3:
     {doors_asks > 1:Both carry badge numbers. Read them and find 4471.|SC-4471. Security keeps a rota, and every post keeps a log.}
 - tier == 4:
@@ -1029,8 +1036,8 @@ That's the last decision tonight.
     Without it the incident record stays incomplete.
     -> support_hub
 }
-{not dr_kim_met:
-    Gary has the override key, and you need it.
+{not dr_kim_met and not keycard_held:
+    Gary in IT holds the only server-room keycard. Get it from him.
     -> support_hub
 }
 {dr_kim_met and not flag_ssh_submitted:
