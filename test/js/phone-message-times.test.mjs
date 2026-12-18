@@ -18,6 +18,7 @@ globalThis.window = { gameState: { globalVariables: {} } };
 const { GameClock, messageClockText } = await import(dataUrl(read('systems/game-clock.js')));
 const { default: NPCManager } = await import(dataUrl(read('systems/npc-manager.js')
     .split("'./npc-los.js'").join(`'${dataUrl(read('systems/npc-los.js'))}'`)
+    .split("'./talk-busy.js'").join(`'${dataUrl(read('systems/talk-busy.js'))}'`)
     .split("'../minigames/phone-chat/phone-chat-speaker.js'")
     .join(`'${dataUrl(read('minigames/phone-chat/phone-chat-speaker.js'))}'`)));
 

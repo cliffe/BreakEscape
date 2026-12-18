@@ -19,8 +19,10 @@ const chat = join(jsRoot, 'minigames/phone-chat');
 const dir = mkdtempSync(join(tmpdir(), 'phone-ring-harness-'));
 const copy = (from, to, fix = (s) => s) => writeFileSync(join(dir, to), fix(readFileSync(from, 'utf8')));
 copy(join(sys, 'npc-los.js'), 'npc-los.mjs');
+copy(join(sys, 'talk-busy.js'), 'talk-busy.mjs');
 copy(join(chat, 'phone-chat-speaker.js'), 'phone-chat-speaker.mjs');
 copy(join(sys, 'npc-manager.js'), 'npc-manager.mjs', (s) => s.replace("'./npc-los.js'", "'./npc-los.mjs'")
+    .replace("'./talk-busy.js'", "'./talk-busy.mjs'")
     .replace("'../minigames/phone-chat/phone-chat-speaker.js'", "'./phone-chat-speaker.mjs'"));
 copy(join(chat, 'phone-ringer.js'), 'phone-ringer.mjs');
 copy(join(chat, 'phone-ring-config.js'), 'phone-ring-config.mjs');
