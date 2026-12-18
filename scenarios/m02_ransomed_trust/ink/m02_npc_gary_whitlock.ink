@@ -103,7 +103,7 @@ VAR ghost_device_taken = false       // Synced scenario global: the player alrea
 // instead of skipping to the hub.
 
 {gary_cabinet_followup_done:
-    Gary Whitlock: You've had a go at my cabinet. It's all in there. I put it in writing. Seven times.
+    Gary Whitlock: You've had a go at my cabinet. The seven warnings are in there, in writing.
     -> first_meeting_choices
 - else:
     Narrator: Two dead terminals, a cold mug with a skin on it, and a printed stack of his own emails squared up beside the keyboard.
@@ -324,7 +324,7 @@ Gary Whitlock: Go on then. What did I cost it at?
 
 * [A hundred and fifty thousand.]
     ~ cost_checked = true
-    Gary Whitlock: That's the ransom. You read the top of the pile, not my emails.
+    Gary Whitlock: That's the ransom figure.
     -> cost_wrong
 * [Eighty-five thousand.]
     ~ cost_checked = true
@@ -336,7 +336,7 @@ Gary Whitlock: Go on then. What did I cost it at?
     -> cost_unknown
 * [Three point two million.]
     ~ cost_checked = true
-    Gary Whitlock: That's the scanner they bought instead. You read the top of the pile, not my emails.
+    Gary Whitlock: That's the scanner they bought instead of the backup.
     -> cost_wrong
 
 === cost_unknown ===

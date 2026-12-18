@@ -367,6 +367,8 @@ Bernie Nwosu: I signed you in. That's on the page. That's what I've got.
     {not reached_security_office:
         Bernie Nwosu: If it helps, the wards issue their own lanyards. Ask Sister Doyle for an agency one.
         Bernie Nwosu: I didn't say that.
+    - else:
+        Bernie Nwosu: Then you'd better find it.
     }
     ~ hub_quiet = true
     #exit_conversation

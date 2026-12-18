@@ -332,7 +332,7 @@ Get a member of staff to vouch for you, or a real hospital lanyard.
 }
 ~ insider_advice_given = true
 
-Think what the call that pulled your booking required: knowing you existed, that your booking was informal, and that nobody could check it.
+That call needed someone who knew you existed, that your booking was informal, and that nobody could check it.
 
 If Ghost wanted you stopped, Ghost had cleaner ways.
 This is somebody standing in the building with a telephone and a working knowledge of the procedures.
@@ -767,7 +767,7 @@ ENTROPY uses encoding for obfuscation and encryption for actual security. When y
 {pin_cracker_found:
     You're already carrying the answer. Clamp the cracker on, read the lights, close in.
 - else:
-    No code on file. There's a PIN cracker behind the server rack. Pick its latch and take it to the safe in Val's office.
+    No code on file. There's a PIN cracker behind the server rack. Pick the case's lock and take it to the safe in Val's office.
 }
 -> support_hub
 

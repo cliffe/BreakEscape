@@ -98,7 +98,7 @@ Through the budget meetings. Through the board saying no. Through a man in IT se
 ~ ghost_contacted_player = true
 #set_global:ghost_contacted_player:true
 That drill ran on a security override. Somebody signed for it.
-They're no use to me now.
+Whoever signed for it is no use to me now.
 {offline_keys_recovered and not ghost_keys_text_sent:
     You've already been in the ward store. Eight hours to the wards with those keys.
     I can do it in thirty minutes.
@@ -396,7 +396,7 @@ Paid. The keys are already on their way. Their monitors will be back within the 
     You said no. Then you paid.
 }
 {ghost_deal_accepted:
-    You said yes to my keys, then paid me anyway. Keep the evidence. The money says it louder.
+    You said yes to my keys, then paid me anyway. Keep your evidence. Everyone will remember the payment instead.
 }
 
 I publish the payment myself this time. By morning every board on my list will have seen it. That's the part I came for.

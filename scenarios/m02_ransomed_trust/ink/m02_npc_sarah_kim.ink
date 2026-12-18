@@ -403,7 +403,7 @@ Dr. Sarah Kim: You have my statement and his emails. If it comes to it, you have
 ~ topic_fire_drill = true
 # influence_increased
 
-Dr. Sarah Kim: Not a fire drill I approved. Drills go through Security. Ask Val Okonkwo who signed for the drill.
+Dr. Sarah Kim: Not a fire drill I approved. Drills go through Security. Ask Val Okonkwo who signed for it.
 ~ hub_quiet = true
 -> hub
 
@@ -517,7 +517,7 @@ Dr. Sarah Kim: Rung security from where? #delivery: sharply
 {access_explained:
     Dr. Sarah Kim: I signed your badge myself. Whoever rang security control, it wasn't this office.
 - else:
-    Dr. Sarah Kim: Nobody in this office rang security control.
+    Dr. Sarah Kim: Not from this office. I didn't ring them.
 }
 
 Narrator: She reaches for a phone, stops, and puts it down again.
