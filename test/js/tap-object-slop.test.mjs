@@ -24,13 +24,13 @@ test('a small object tapped 1 and 2 px outside its box is hit, snapped to its ne
     assert.ok(opaqueAt(p, one.x, one.y, alphaAt), 'the snapped point is on the art');
     const two = smallObjectSlopPoint(264, 105, [p], deps());          // exactly 2 px left
     assert.ok(two && two.object === p && opaqueAt(p, two.x, two.y, alphaAt));
-    const below = smallObjectSlopPoint(270, 116, [p], deps());        // 2 px under y 115
+    const below = smallObjectSlopPoint(270, 117, [p], deps());        // 2 px under y 115
     assert.ok(below && below.object === p);
 });
 
 test('3 px outside is not a hit', () => {
     assert.equal(smallObjectSlopPoint(263, 105, [panel()], deps()), null);
-    assert.equal(smallObjectSlopPoint(270, 117, [panel()], deps()), null);
+    assert.equal(smallObjectSlopPoint(270, 118, [panel()], deps()), null);
 });
 
 test('a large object keeps the exact test', () => {
@@ -103,4 +103,16 @@ test('a scaled small object: slop is 2 art pixels', () => {
     const s = sprite('s', 100, 100, 8, 8, { scaleX: 2, scaleY: 2 });     // displays 16x16, art 8x8
     assert.ok(smallObjectSlopPoint(96, 108, [s], deps()), '4 world px = 2 art px off');
     assert.equal(smallObjectSlopPoint(94, 108, [s], deps()), null);
+});
+
+test('art inset in its box (transparent 2 px margin, like the emergency button): 2 px off the box and a tap in the margin both hit; 3 px off does not', () => {
+    const p = panel();
+    const inset = (x, y) => (x >= 2 && x < 14 && y >= 2 && y < 14 ? 255 : 0);
+    const d = { alphaAt: inset, exactHit: () => false };
+    for (const [x, y] of [[264, 107], [268, 117], [274, 98], [266, 99], [270, 107]]) {
+        const s = smallObjectSlopPoint(x, y, [p], d);
+        assert.ok(s && s.object === p && inset(s.x - 266, s.y - 99) > 0, `tap ${x},${y} lands on the art`);
+    }
+    assert.equal(smallObjectSlopPoint(263, 107, [p], d), null);
+    assert.equal(smallObjectSlopPoint(270, 118, [p], d), null);
 });
