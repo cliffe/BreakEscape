@@ -905,6 +905,7 @@
                 "flagActionLabel": "Flag it",
                 "instructionText": "One link was followed from the front-desk login, not from a member's own mail. Select that row, press Flag it, then press CONFIRM.",
                 "flagCue": true,
+                "instructionText": "One of these links was followed from somewhere other than a member's own mail. Select that row, press Flag it, then press CONFIRM.",
                 "flagActions": [
                   {
                     "type": "set_global",
@@ -2570,8 +2571,8 @@
           "name": "Menon's slide clicker",
           "sprite": "usb_storage_swivel",
           "position": {
-            "x": 5.16,
-            "y": 3.6
+            "x": 3,
+            "y": 4.2
           },
           "takeable": true,
           "droppable": true,
@@ -3443,6 +3444,7 @@
                 "flagActionLabel": "Flag it",
                 "instructionText": "One link was followed from the front-desk login, not from a member's own mail. Select that row, press Flag it, then press CONFIRM.",
                 "flagCue": true,
+                "instructionText": "One of these links was followed from somewhere other than a member's own mail. Select that row, press Flag it, then press CONFIRM.",
                 "flagActions": [ { "type": "set_global", "key": "lodge_relay_log_done", "value": true } ]
               }
             }
@@ -4652,6 +4654,35 @@ CREDITS
             "kind": "object",
             "id": "front_desk_pc"
           },
+          "result": "ok"
+        },
+        {
+          "id": "s2",
+          "at": "20:12",
+          "event": "link_followed",
+          "where": { "kind": "object", "id": "lodge_catalogue_pc" },
+          "result": "ok"
+        },
+        {
+          "id": "s3",
+          "at": "20:17",
+          "event": "link_followed",
+          "where": { "kind": "object", "id": "lodge_portal_pc" },
+          "result": "ok"
+        },
+        {
+          "id": "s4",
+          "at": "20:23",
+          "event": "link_followed",
+          "where": { "kind": "object", "id": "lodge_av_laptop" },
+          "result": "ok"
+        },
+        {
+          "id": "s5",
+          "at": "20:28",
+          "event": "link_followed",
+          "as": "ded_l_secretary",
+          "where": { "kind": "object", "id": "lodge_siobhan_pc" },
           "result": "ok"
         }
       ]
