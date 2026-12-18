@@ -1,0 +1,22 @@
+{
+ "globals": {
+  "ghost_deal_accepted": true,
+  "ransom_decision_made": true,
+  "paid_ransom": false,
+  "ghost_keys_used": true
+ },
+ "steps": [
+  {
+   "note": "r54b (S2-22 control): keys route still shows the deal reaction option."
+  },
+  {
+   "talk": "phone",
+   "knot": "support_hub"
+  },
+  {
+   "said": [
+    "I took Ghost's deal"
+   ]
+  }
+ ]
+}

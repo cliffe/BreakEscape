@@ -12,7 +12,10 @@ import { tmpdir } from 'node:os';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = join(here, '../..');
-const PLAIN_RUBY_ENV = { ...process.env, LANG: 'C.UTF-8', RUBYOPT: (process.env.RUBYOPT || '').replace(/-r\S*bundler\/setup\S*/g, '').trim() };
+// Keep Bundler's RUBYOPT: CI installs json-schema through Bundler only, and validate_scenario.rb
+// needs it. None of these spawns pass a command-line -r, so the default-json clash that makes
+// validator-capture-log.test.mjs strip -rbundler/setup does not arise here.
+const PLAIN_RUBY_ENV = { ...process.env, LANG: 'C.UTF-8' };
 const skip = spawnSync('ruby', ['--version']).status !== 0 && 'ruby not found';
 
 function rubyJson(expr, input) {
@@ -49,9 +52,10 @@ async function importNpcManager() {
     const dir = mkdtempSync(join(tmpdir(), 'dormancy-keys-'));
     const sys = join(root, 'public/break_escape/js/systems');
     writeFileSync(join(dir, 'npc-los.mjs'), readFileSync(join(sys, 'npc-los.js'), 'utf8'));
+    writeFileSync(join(dir, 'talk-busy.mjs'), readFileSync(join(sys, 'talk-busy.js'), 'utf8'));
     writeFileSync(join(dir, 'phone-chat-speaker.mjs'), readFileSync(join(sys, '../minigames/phone-chat/phone-chat-speaker.js'), 'utf8'));
     writeFileSync(join(dir, 'npc-manager.mjs'),
-        readFileSync(join(sys, 'npc-manager.js'), 'utf8').replace("'./npc-los.js'", "'./npc-los.mjs'")
+        readFileSync(join(sys, 'npc-manager.js'), 'utf8').replace("'./npc-los.js'", "'./npc-los.mjs'").replace("'./talk-busy.js'", "'./talk-busy.mjs'")
             .replace("'../minigames/phone-chat/phone-chat-speaker.js'", "'./phone-chat-speaker.mjs'"));
     for (const k of ['log', 'info', 'debug', 'warn']) console[k] = () => {};
     globalThis.window = { gameState: { globalVariables: {} } };

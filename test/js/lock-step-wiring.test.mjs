@@ -29,7 +29,7 @@ const copy = (rel) => {
 // The import graph of the wiring module and of ApiClient.unlock, as main.js loads it
 for (const f of ['systems/lock-step-wiring.js', 'systems/lock-step.js', 'systems/npc-game-bridge.js', 'systems/mfa-client.js',
     'ui/lock-step-pane.js', 'ui/lock-step-push.js', 'api-client.js', 'config.js', 'state-sync.js',
-    'utils/lock-scope-refusal.js', 'systems/npc-manager.js', 'systems/npc-los.js', 'minigames/person-chat/person-chat-conversation.js', 'minigames/helpers/influence-message.js', 'minigames/phone-chat/phone-chat-speaker.js']) copy(f);
+    'utils/lock-scope-refusal.js', 'systems/npc-manager.js', 'systems/npc-los.js', 'systems/talk-busy.js', 'minigames/person-chat/person-chat-conversation.js', 'minigames/helpers/influence-message.js', 'minigames/phone-chat/phone-chat-speaker.js']) copy(f);
 
 const dom = new JSDOM('<!doctype html><body></body>', { pretendToBeVisual: true, url: 'http://localhost/' });
 globalThis.window = dom.window;

@@ -8,7 +8,8 @@
   },
   {
    "set": {
-    "briefing_played": true
+    "briefing_played": true,
+    "found_badge_audit": true
    }
   },
   {
@@ -183,9 +184,6 @@
    "talk": "confront",
    "picks": [
     "Face him",
-    "Say nothing",
-    "Hold his gaze",
-    "Tell me why",
     "What happens to you now",
     "No deals"
    ]
