@@ -122,7 +122,7 @@ Director Magnus Netherton: The desk's summary is on your handset if you want the
     -> brief_meltdown
 + {brief_fracture or brief_trojan_horse or brief_meltdown} [Put them side by side for me.]
     -> compare_operations
-+ {not (brief_fracture and brief_trojan_horse and brief_meltdown)} [You pick. Where do you want them?]
++ {netherton_declines < 2 and not (brief_fracture and brief_trojan_horse and brief_meltdown)} [You pick. Where do you want them?]
     -> netherton_declines
 + [I've made the call.]
     -> commit_menu
@@ -267,7 +267,9 @@ Director Magnus Netherton: Read them how you like, Agent.
 
 === netherton_declines ===
 {netherton_declines > 1:
-    Director Magnus Netherton: Still yours, Agent.
+    // Blind playtest m07 (18 Dec, m2): the refusal looped. The second ask
+    // says how to decide; the hub option is gone after it (condition below).
+    Director Magnus Netherton: I have said all I will. To decide, ask me about each operation, or have me put them side by side. Then tell me where the team goes.
     -> delegation_hub
 }
 Narrator: A pause.

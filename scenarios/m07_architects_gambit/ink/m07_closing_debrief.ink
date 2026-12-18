@@ -52,6 +52,8 @@ VAR mercer_told_diversion = false
 VAR elena_outcome = ""
 VAR elena_met = false
 VAR hollis_resolved = ""
+VAR hollis_backed_off = false // Synced scenario global: the player stepped back at the checkpoint (also set by the badge clone)
+VAR hollis_cloned = false // Synced scenario global: the player cloned his badge
 VAR park_resolved = ""
 
 // Knockout latches
@@ -313,12 +315,9 @@ Director Magnus Netherton: I will need an explanation for that in writing. Not t
 // player. It used to be heard only by the "hardened" stance.
 // Phase 4 dialogue C1 (D7-1, beat 3): the player can say the twist.
 = revision_lesson
-Director Magnus Netherton: Every figure you were briefed with came from material we captured.
-+ [He let us capture it.]
-    Director Magnus Netherton: Yes. Our threat desk did not derive one of those numbers.
-+ [Then whose numbers were they?]
-    Director Magnus Netherton: His. The Architect let us capture them. Our threat desk did not derive one.
-- -> operations_gone_dark
+// Blind playtest m07 (18 Dec, m2): the two-way reply is cut, the point stays.
+Director Magnus Netherton: Every figure you were briefed with came from material we captured. The Architect let us capture it. Our threat desk did not derive one of those numbers.
+-> operations_gone_dark
 
 
 // ================================================
@@ -377,11 +376,9 @@ Director Magnus Netherton: Every figure you were briefed with came from material
 // Phase 4 dialogue C1 (D7-1, beat 6): the line is the reply to either choice,
 // so it can't add to the last read-out's run. The closing narrator line is cut.
 = deaths
-+ [Is there more, sir?]
-    Director Magnus Netherton: Two of our people died in those operations. Names withheld until the families are told.
-+ [(Wait.)]
-    Director Magnus Netherton: And two of our people died in them. Names withheld until the families are told.
-- -> the_people
+// Blind playtest m07 (18 Dec, m2): the "Is there more?" / "(Wait.)" screen is cut.
+Director Magnus Netherton: Two of our people died in those operations. Names withheld until the families are told.
+-> the_people
 
 = between
 + {not asked_on_me} [How many of those are on me?]
@@ -466,7 +463,7 @@ Director Magnus Netherton: The site, then. Shorter list.
 - mercer_fate == "arrested":
     Director Magnus Netherton: Dr. James Mercer is in custody and talking, which is more than I expected. He read that projection and he signed it.
 - mercer_fate == "escaped":
-    Director Magnus Netherton: Dr. James Mercer left before the cordon closed. We have a name, a face and no idea which country. He will surface.
+    Director Magnus Netherton: Dr. James Mercer left before the cordon closed, because you let him walk out of that room. We have a name, a face and no idea which country. He will surface.
 // Phase 4 dialogue C1 (D7-39): hostile and left standing.
 - mercer_fate == "ko":
     Director Magnus Netherton: Dr. James Mercer came at you in that control room. By the time the police reached it, he was gone.
@@ -527,7 +524,16 @@ Director Magnus Netherton: The site, then. Shorter list.
     // and walks out through the muster door (his deal_take).
     Director Magnus Netherton: The police picked Ray Hollis up at the gate. He told you more about the vault than he has told us.
 - hollis_resolved == "evaded":
-    Director Magnus Netherton: The checkpoint guard is still at his post, and still on their payroll. We know his name. It will keep.
+    // Blind playtest m07 (18 Dec, m3): the line said the same thing whatever the
+    // player did at the desk. Now it names what they did.
+    {
+    - hollis_cloned:
+        Director Magnus Netherton: Ray Hollis is still at his post and never knew you copied his badge. He is still on their payroll. We know his name. It will keep.
+    - hollis_backed_off:
+        Director Magnus Netherton: You stepped back from Ray Hollis and he let you pass, so he is still at his post. The money he took is still in his account. We know his name. It will keep.
+    - else:
+        Director Magnus Netherton: Ray Hollis never saw you go by. He is still at his post, and still on their payroll. We know his name. It will keep.
+    }
 // PASS 3: nobody dealt with him (never spoken to, or he went for the agent and was left standing).
 - else:
     {hollis_resolved == "ko":
@@ -609,9 +615,7 @@ Agent HaX: He was measuring you tonight. You gave him a clean reading.
 Agent HaX: The calls. He had your handset tonight, and your designation.
 Agent HaX: He knew you were in Portland. He knew there was one team and three targets.
 // Phase 4 dialogue C1 (D7-1, beat 7, thin)
-+ [Nobody outside SAFETYNET knew that.]
-+ [How?]
-- Agent HaX: I've been through the tasking chain twice. There's no point where he could have learned any of that.
+Agent HaX: I've been through the tasking chain twice. There's no point where he could have learned any of that.
 Director Magnus Netherton: Then explain it.
 Agent HaX: I can't, sir. That's the report.
 Narrator: Nobody fills the pause.
@@ -622,10 +626,8 @@ Agent HaX: The variable was you. Something in that building could have shown us 
 // Phase 4 dialogue C1 (D7-1): Tomb Gamma moved to the hub (q_tomb), for a
 // player who found it. Beat 8 before "Look at me".
 = coda_close
-+ [Then he got what he came for.]
-+ [What does he do with a reading?]
-    Director Magnus Netherton: Uses it. That is next year's problem, not tonight's.
-- Director Magnus Netherton: Agent. Look at me.
+// Blind playtest m07 (18 Dec, m2): the two replies are cut, so the coda runs straight on.
+Director Magnus Netherton: Agent. Look at me.
 {countdown_expired:
     Director Magnus Netherton: Seattle lost power for a while. The rest of three states never did. Nothing either of you has said changes that.
 - else:
@@ -784,10 +786,8 @@ Director Magnus Netherton: When your leave ends, report to headquarters. I will 
 
 // Phase 4 dialogue C1 (D7-1, fixer's addition): the stance reply and the
 // handoff ran 13 lines without a choice.
-+ [Why without windows, sir?]
-+ [(Say nothing.)]
-    Agent HaX: Sir?
-- Director Magnus Netherton: Somebody told him where we were sending our agent before the order went out.
+// Blind playtest m07 (18 Dec, m2): the "Why without windows?" screen is cut.
+Director Magnus Netherton: Somebody told him where we were sending our agent before the order went out.
 Director Magnus Netherton: Until I know who, every briefing I give is a message to ENTROPY with a delay on it.
 
 Director Magnus Netherton: So we stop giving them. And we find out who has been reading.

@@ -213,6 +213,8 @@ HaX here, Agent. I've got your channel and the board.
 
 === confirm_fracture ===
 // Blind playtest m2: final once the aircraft turns, so the stakes come first, in plain words.
+// Blind playtest m07 (18 Dec, M1): same three figures in every confirm, same order, no steer.
+The board, flat. Fracture: 20 to 40 dead over a week, 187 million voter records. Trojan Horse: no projected deaths, 47 million systems backdoored. Meltdown: 80 to 140 dead this week, 4,200 hospitals.
 Fracture, Washington. That leaves Trojan Horse and Meltdown with nobody in their way, and the call goes on the record under your name. Send them?
 + [Yes. Send them.]
     -> commit_fracture
@@ -231,6 +233,8 @@ Fracture. Passed up and confirmed.
 
 === confirm_trojan_horse ===
 // Blind playtest m2: final once the aircraft turns, so the stakes come first, in plain words.
+// Blind playtest m07 (18 Dec, M1): same three figures in every confirm, same order, no steer.
+The board, flat. Fracture: 20 to 40 dead over a week, 187 million voter records. Trojan Horse: no projected deaths, 47 million systems backdoored. Meltdown: 80 to 140 dead this week, 4,200 hospitals.
 Trojan Horse, Austin. That leaves Fracture and Meltdown with nobody in their way, and the call goes on the record under your name. Send them?
 + [Yes. Send them.]
     -> commit_trojan_horse
@@ -249,6 +253,8 @@ Trojan Horse. Passed up and confirmed.
 
 === confirm_meltdown ===
 // Blind playtest m2: final once the aircraft turns, so the stakes come first, in plain words.
+// Blind playtest m07 (18 Dec, M1): same three figures in every confirm, same order, no steer.
+The board, flat. Fracture: 20 to 40 dead over a week, 187 million voter records. Trojan Horse: no projected deaths, 47 million systems backdoored. Meltdown: 80 to 140 dead this week, 4,200 hospitals.
 Meltdown, San Francisco. That leaves Fracture and Trojan Horse unopposed, and the call goes on the record under your name. Send them?
 + [Yes. Send them.]
     -> commit_meltdown
