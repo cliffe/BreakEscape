@@ -47,7 +47,7 @@ VAR siobhan_print_noted = false
 VAR lodge_vestry_print = "" // Synced scenario global (c3r1 n4)
 VAR doom_threshold_stirs = false // Synced scenario global (c3r1 J1)
 VAR lodge_desk_code_given = false // Synced scenario global: set on the desk line when the key-safe code is given (m7)
-VAR helpdesk_lodge_desk_result = "" // Synced scenario global (the browser writes it when the desk form closes: granted, refused, blocked)
+VAR lodge_reset_burned = false // Synced scenario global: set on the desk line when a password-reset call gets an answer wrong
 VAR pq_ded_l_secretary_handed = false // server-written (hand-in landed)
 VAR siobhan_ready_noted = false // the one-line acknowledgement once both steps are ticked and the hand-in is open
 VAR pq_ded_l_secretary_ready = false // Synced scenario global: both quest steps ticked and the item held (set before the chat opens)
@@ -298,20 +298,10 @@ Siobhan Doyle: All right. Just this once. #delivery: reluctant
 ->->
 
 === siobhan_reset ===
-~ helpdesk_lodge_desk_result = ""
-Siobhan Doyle: Fill in the form. I'll check their staff number and line manager, and reset it if both are right. #helpdesk_request:lodge_desk
--> siobhan_reset_verdict
-
-=== siobhan_reset_verdict ===
-{
-- helpdesk_lodge_desk_result == "granted":
-    Siobhan Doyle: Done. The new password is on the form. Tell them to change it after they sign in.
-- helpdesk_lodge_desk_result == "blocked":
-    Siobhan Doyle: Three misses. I'm locking this request. Come back when you have the details to hand.
-- helpdesk_lodge_desk_result == "refused":
-    Siobhan Doyle: That does not match our records. I can't reset it. Try again, or ask the member to come to the desk.
+{ lodge_reset_burned:
+    Siobhan Doyle: Someone rang as Professor Quayle and got her details wrong. I've noted it, and nothing gets reset now.
 - else:
-    Siobhan Doyle: Another time, then.
+    Siobhan Doyle: I can only reset it for the account holder. She'll have to ring the helpdesk line.
 }
 -> hub.topics
 

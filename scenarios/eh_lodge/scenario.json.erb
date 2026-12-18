@@ -6236,7 +6236,7 @@ CREDITS
             {
               "kind": "helpdesk_reset",
               "id": "ded_l_quayle",
-              "label": "Get her password reset"
+              "label": "Get her password reset (Siobhan's helpdesk line)"
             },
             {
               "kind": "unlocked",
@@ -7808,11 +7808,11 @@ CREDITS
   },
   "helpdesks": {
     "lodge_desk": {
-      "npc": "ded_l_secretary",
+      "npc": "ded_l_secretary_line",
       "verify": "questions",
       "questions": ["staff_no", "manager"],
       "minCorrect": 2,
-      "maxTries": 3,
+      "maxTries": 1,
       "resets": ["password"],
       "questionLabels": { "staff_no": "Staff number", "manager": "Line manager" }
     }
@@ -7828,6 +7828,7 @@ CREDITS
   "globalVariables": {
     "rite_call": 0,
     "helpdesk_lodge_desk_result": "",
+    "lodge_reset_burned": false,
     "pq_report_failed": false,
     "pq_all_revealed": false,
     "pq_finale": false,

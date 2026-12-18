@@ -39,6 +39,10 @@ VAR lodge_desk_wary = false
 // persists across dials so the cold ask stays hidden once she has read the code.
 VAR eh_called_alarm = false
 VAR code_given = false
+// The password-reset pretext (Quayle's quest). The form's result is written by the browser after
+// #helpdesk_request:lodge_desk; lodge_reset_burned is set on the first wrong answer and never clears.
+VAR helpdesk_lodge_desk_result = ""
+VAR lodge_reset_burned = false
 // PQ S8 L1 / R1 m3: refusals so far, counted from the globals themselves (no separate ink counter to drift). Refusals 1 to 3 each set one of
 // lodge_desk_wary_1 to _3, which arms that refusal's 45 s clearing timer; the fourth sets lodge_desk_wary_4, which has no timer (a room change clears it).
 VAR lodge_desk_wary_1 = false
@@ -70,6 +74,8 @@ Front desk. Call any time.
 
 === desk_hub ===
 // lint: call-knot
++ { not lodge_reset_burned && helpdesk_lodge_desk_result != "granted" && not pq_finale } [Password reset, as Professor Quayle.]
+    -> reset_claim
 + { not code_given } [Sorry, wrong number.]
     -> wrong_number
 + { lodge_alarm_firm_seen && not eh_called_alarm && not pq_finale } [This is Saltgate Security, your alarm engineer.]
@@ -93,6 +99,28 @@ Front desk. Call any time.
 Saltgate, yes. We've the contract with you. #delivery: guarded, a little tired
 What is it you need, this hour, on a Members' Night?
 -> desk_hub
+
+=== reset_claim ===
+// lint: call-knot
+// The vishing pretext: the caller is the account holder, so the desk asks the two recovery questions.
+// The form opens after this line; its result is read in reset_verdict. A wrong answer burns the route.
+~ helpdesk_lodge_desk_result = ""
+Professor Quayle? Right. I'll need two details from your record before I reset anything. Fill in the form. #helpdesk_request:lodge_desk
+-> reset_verdict
+
+=== reset_verdict ===
+// lint: call-knot
+{
+- helpdesk_lodge_desk_result == "granted":
+    Done. The new password is on the form. Change it when you sign in. Night, now. #exit_conversation
+    -> DONE
+- helpdesk_lodge_desk_result == "refused" or helpdesk_lodge_desk_result == "blocked":
+    That doesn't match our records. I won't reset anything over the phone on that. I'm noting this call. #set_global:lodge_reset_burned:true #exit_conversation
+    -> DONE
+- else:
+    No bother. Ring back when you have them to hand.
+    -> desk_hub
+}
 
 === generic_claim ===
 // lint: call-knot

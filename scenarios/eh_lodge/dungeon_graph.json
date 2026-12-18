@@ -508,7 +508,7 @@
     },
     {
       "id": "desk_lodge_desk_ded_l_quayle_password",
-      "label": "Siobhan Doyle<br/>resets password",
+      "label": "Siobhan's desk line<br/>resets password",
       "kind": "key",
       "optional": false
     }
@@ -1082,7 +1082,7 @@
       "soft": false
     },
     {
-      "from": "lodge_office",
+      "from": "lodge_quay",
       "to": "desk_lodge_desk_ded_l_quayle_password",
       "soft": false
     },
