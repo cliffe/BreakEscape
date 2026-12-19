@@ -209,7 +209,7 @@ test('readDisplay gameDisplay note: one Note Added toast element is drawn across
     // the real toast system: gameAlert is showNotification, expectPanelWithin its real hold hint
     gameAlert: (...args) => { alerts.push(args); return NT.showNotification(...args); },
     expectPanelWithin: NT.expectPanelWithin,
-    announceNoteAdded: (n) => window.gameAlert(`Added "${n}" to your notes.`, 'info', 'Note Added', 3000, { kind: 'feedback' }),
+    announceNoteAdded: (n) => window.gameAlert(`Added "${n}" to your notes.`, 'info', 'Note Added', 3000),
     gameDisplay: () => {
       const o = document.createElement('div'); o.className = 'game-confirm-overlay'; document.body.appendChild(o);
       NT.modalDialogOpened();
@@ -242,7 +242,7 @@ async function viewerRouteDrawn(obj) {
     player: { x: 0, y: 0 }, gameState: gs, addNote: realAddNote,
     gameAlert: (...args) => NT.showNotification(...args),
     expectPanelWithin: NT.expectPanelWithin,
-    announceNoteAdded: (n) => window.gameAlert(`Added "${n}" to your notes.`, 'info', 'Note Added', 3000, { kind: 'feedback' }),
+    announceNoteAdded: (n) => window.gameAlert(`Added "${n}" to your notes.`, 'info', 'Note Added', 3000),
     gameDisplay: () => {
       const o = document.createElement('div'); o.className = 'game-confirm-overlay'; document.body.appendChild(o);
       NT.modalDialogOpened();
