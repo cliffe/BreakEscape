@@ -1285,7 +1285,7 @@ That's Helena done. Once you're on the plane, the archive's closed to us.
 }
 {open_told < 2 and tran_hostile and tran_outcome == "left":
     ~ open_told = open_told + 1
-    Tran's loose in the tape room.
+    Tran's still loose, and he's after you.
 }
 // The notice isn't lost here (the debrief asks), so it is a heads-up outside the cap.
 // Playtest phase 5 m-1: notice_sent_here covers a send earlier in this same call.
