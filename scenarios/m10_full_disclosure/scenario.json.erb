@@ -2127,7 +2127,10 @@ end
             { "eventPattern": "global_variable_changed:wren_at_core", "condition": "value === true && globalVars.accused === ''", "onceOnly": true, "skipTask": "check_the_alibis" },
 <%# PX-M5: once a partial release has gone, the hall backdoor can no longer be closed for credit. The engine condition evaluator takes no || or brackets, so small and large are split. Appended last so no saved once index moves. %>
             { "eventPattern": "global_variable_changed:partial_release", "condition": "value === 'small' && !globalVars.backdoor_closed", "onceOnly": true, "skipTask": "close_the_backdoor" },
-            { "eventPattern": "global_variable_changed:partial_release", "condition": "value === 'large' && !globalVars.backdoor_closed", "onceOnly": true, "skipTask": "close_the_backdoor" }
+            { "eventPattern": "global_variable_changed:partial_release", "condition": "value === 'large' && !globalVars.backdoor_closed", "onceOnly": true, "skipTask": "close_the_backdoor" },
+<%# PX slice 1c A: a second wrong name closes the sleeper side objective without completing it. Appended last so no saved once index moves. %>
+            { "eventPattern": "global_variable_changed:sleeper_closed", "condition": "value === true", "onceOnly": true, "skipTask": "name_the_sleeper" },
+            { "eventPattern": "global_variable_changed:sleeper_closed", "condition": "value === true", "onceOnly": true, "skipTask": "check_the_alibis" }
           ]
         },
 <%# --- Nightshade (RL 2.1): the table on three branches, the van on the silent one. Each copy is its own NPC; all koImmune. door_branch(): shown = triple_agent && shown_file; unshown = triple_agent; arrested = arrested && !ko_before_fate; else silent. --- %>
@@ -4914,6 +4917,7 @@ m10_imports.keys.each { |from| import_rows << { 'from' => from, 'completed' => "
     "backdoor_closed": false,
     "accused": "",
     "officer_out": "",
+    "sleeper_closed": false,
     "wren_held": false,
     "kowalczyk_gone_ahead": false,
     "kowalczyk_ko": false,

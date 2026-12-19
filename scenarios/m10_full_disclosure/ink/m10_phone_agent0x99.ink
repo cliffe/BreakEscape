@@ -30,6 +30,7 @@ VAR hax_alibi_told = false  // scenario design R3: the alibi breakdown has been 
 VAR hax_monitor_asked = false  // educational R1 (E-m6): the flag-1 concept steer
 VAR hax_box_asked = false      // educational R1 (E-m6): the flag-4 concept steer
 VAR hax_suspect = ""
+VAR hax_last_warned = false  // PX slice 1c A: the second-name warning has been said
 
 === function hax_guide_ready() ===
 ~ return (guide1_offered and not guide1_given and not flag1_submitted) or (guide2_offered and not guide2_given and not flag2_submitted) or (guide3_offered and not guide3_given and not flag3_submitted) or (guide4_offered and not guide4_given and not flag4_submitted)
@@ -90,7 +91,7 @@ VAR hax_suspect = ""
 + {outer_lock_open and not flag4_submitted and not hax_box_asked} [His box.] -> box_topic
 // Puzzle chains P1: only once the cut has fallen to the player, so it never goes round Wendell's choice or Voltage's scene.
 + {power_room_entered and cut_by_hand and not gallery_shutter_cut and phone_voice_is_hax} [Talk me through the shutter.] -> shutter_topic
-+ {clue_door_log and clue_bench_log and whodunit_live and not wren_at_core and accused == ""} [I know who WREN is.] -> accuse
++ {clue_door_log and clue_bench_log and whodunit_live and not wren_at_core and accused == "" and not sleeper_closed} [I know who WREN is.] -> accuse
 // Alignment m12: recalls after the accusation, and gone once past the gallery stair.
 // PX-M8: Malhotra comes back only on the right name. Every accusation needs the bench log
 // already read, so the right name is the one piece of evidence still to bring.
@@ -380,7 +381,12 @@ Go on. Who?
     -> support_hub
 
 === accuse_confirm ===
-{officer_out != "" and hax_suspect != "kowalczyk": -> accuse_refused}
+// PX slice 1c A: while an officer is out, every name goes through. The warning
+// is said once, before the per-name cost, so the confirmation still gives nothing away.
+{officer_out != "" and not hax_last_warned:
+    ~ hax_last_warned = true
+    One more name, and that's the last one I act on tonight.
+}
 {
 - hax_suspect == "kowalczyk":
     Kowalczyk breaches for us. If you're wrong, we lose our doors till you can clear her.
@@ -397,34 +403,17 @@ Go on. Who?
 }
 + [Yes. Them.]
     {hax_suspect == "kowalczyk": -> accuse_right}
+    {officer_out != "": -> accuse_two}
     -> accuse_wrong
 + [Not yet.]
     Fine. It keeps.
     -> support_hub
 
-// One wrong accusation at a time (MC §5): one fixed line per officer out.
-=== accuse_refused ===
-{
-// PX-M8: Malhotra has no recall to fetch; the relay stays down till WREN is named.
-- officer_out == "malhotra":
-    Not while Malhotra's in the van. One wrong name at a time.
-- officer_out == "quintero":
-    Get Quintero back first.
-- officer_out == "arakawa":
-    Get Arakawa back first.
-- officer_out == "vector":
-    Get Vector back first.
-- else:
-    Get Phantom back first.
-}
-// Scenario design R3 m2, R4 m4: where the recall comes from (Quintero's is the bench log).
-{
-- officer_out == "quintero" and not clue_bench_log:
-    // Dialogue R5 m2: names the room and what reading it does.
-    The bench log in the workshop clears her. Once you've seen it, I can bring her back.
-- officer_out != "quintero" and officer_out != "malhotra" and clue_door_log and not clue_alibi:
-    Ask me who was where at ten past. That's how we clear them.
-}
+// Second wrong name: HaX will not pull anyone else off the line. The sleeper
+// side objective closes without completing (mapping skipTask on sleeper_closed).
+=== accuse_two ===
+~ sleeper_closed = true
+That's two. I'm not pulling anyone else off the line tonight. WREN stays unnamed.
 -> support_hub
 
 // Right. Written on the pick. wren_held when someone can hold her before the
