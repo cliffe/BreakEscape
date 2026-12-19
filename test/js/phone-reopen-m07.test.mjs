@@ -77,9 +77,12 @@ test('R4 m3: the stuck_topics menu stitch drops a hint once its flag flips', asy
 // menu seen before and after. The saved menu is the old layout's; the reopened one must be the
 // new json's same submenu with the flipped item applied.
 const CASES = {
+    // fight_tip_sent: the guard question (added after the fixture) is already answered, so the
+    // new json's stuck menu shows the same items as the old layout's. A save without it keeps
+    // its old thread (renavigated false), which is safe.
     stuck_topics: {
-        saved: { flag2_submitted: true },
-        reopen: { flag2_submitted: true, flag3_submitted: true },
+        saved: { flag2_submitted: true, fight_tip_sent: true },
+        reopen: { flag2_submitted: true, flag3_submitted: true, fight_tip_sent: true },
         before: ["I've got a username and a password. Now what?", 'Never mind.'],
         after: ["I'm in as their operator. How do I stop the cascade?", 'Never mind.'],
     },
@@ -116,7 +119,9 @@ test('R4 m2: a save taken on an old-layout submenu reopens in the new json witho
         let out;
         assert.doesNotThrow(() => {
             conv.restoreState(saved);
-            out = conv.reopenWithCurrentGlobals(syncGlobals, { homeKnot: 'start' });
+            // globals the old json never declared restore as their defaults: put the saved values back
+            for (const [k, v] of Object.entries(c.saved)) conv.engine.story.variablesState[k] = v;
+            out =conv.reopenWithCurrentGlobals(syncGlobals, { homeKnot: 'start' });
         }, `${knot}`);
         assert.ok(out && typeof out.renavigated === 'boolean', `${knot}: ${JSON.stringify(out)}`);
         // the thread must come back on the same visible submenu, not a different knot's menu
