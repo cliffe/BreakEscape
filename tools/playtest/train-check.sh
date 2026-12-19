@@ -24,9 +24,10 @@
 #          files: under the lock, the validator on each touched scenario, dialogue-lint, ink routes,
 #          the Rails and JS tests tools/playtest/scenario-tests.rb picks for the touched ids plus any
 #          test that names a changed ink file (and every test that mentions ink or a touched id when
-#          runtime code names the id: train-tier.sh --runtime-ids), the opened-state scan, and the
-#          tts checks when tts_cache files are present too. No server, smoke, shell-x,
-#          rubocop, full validator corpus, mapdrift or kit tests.
+#          runtime code names the id, train-tier.sh --runtime-ids, or the ink folder is a kit with no
+#          scenario of its own). Scenarios whose source points into a touched ink/ folder are checked
+#          too. Then the opened-state scan, and the tts checks when tts_cache files are present too.
+#          No server, smoke, shell-x, rubocop, full validator corpus, mapdrift or kit tests.
 #   scenario  scenarios/<id>/scenario.json.erb files, optionally with light or tts files: under the lock,
 #          the validator on each touched scenario, mapdrift, ink routes, the opened-state scan, and the
 #          Rails and JS tests tools/playtest/scenario-tests.rb picks for the ids (tests that name an id,
@@ -324,6 +325,14 @@ if [ "$TIER" = ink ]; then
     INK_IDS+=("${BASH_REMATCH[1]}")
   done <<< "$TIER_FILES"
   if [ "${#INK_IDS[@]}" -gt 0 ]; then
+    # A scenario whose source points into a touched scenario's ink/ folder uses that ink too (storyPath
+    # across folders, e.g. test_m03_phase2_probe -> m03_ghost_in_the_machine/ink): check it as well.
+    INK_TOUCHED=("${INK_IDS[@]}")
+    for id in "${INK_TOUCHED[@]}"; do
+      while IFS= read -r f; do
+        [[ "$f" =~ ^scenarios/([^/]+)/scenario\.json\.erb$ ]] && INK_IDS+=("${BASH_REMATCH[1]}")
+      done < <(git grep -lF "scenarios/$id/ink/" -- 'scenarios/*/scenario.json.erb' 2>/dev/null)
+    done
     mapfile -t INK_IDS < <(printf '%s\n' "${INK_IDS[@]}" | sort -u)
   else
     echo "ink-validator FAILED: no scenario id in the diff" >> "$SUM"
@@ -378,8 +387,17 @@ if [ "$TIER" = ink ]; then
   OPENED_TEST=test/models/break_escape/payload_scan_opened_state_test.rb
   t0="$(date +%s)"
   INK_BROAD=""
-  mapfile -t INK_RT_IDS < <(bash "$WT/tools/playtest/train-tier.sh" --runtime-ids ${INK_IDS[@]+"${INK_IDS[@]}"})
-  [ "${#INK_RT_IDS[@]}" -gt 0 ] && INK_BROAD="runtime ids ${INK_RT_IDS[*]}"
+  # Fail closed: if the runtime check cannot run, or a touched ink folder has no scenario of its own (a kit
+  # such as _office_kit, whose ink other scenarios load without naming it), fall back to the broad pick too.
+  if mapfile -t INK_RT_IDS < <(bash "$WT/tools/playtest/train-tier.sh" --runtime-ids ${INK_IDS[@]+"${INK_IDS[@]}"}; echo "rc=$?") && [ "${INK_RT_IDS[-1]}" = rc=0 ]; then
+    unset 'INK_RT_IDS[-1]'
+    [ "${#INK_RT_IDS[@]}" -gt 0 ] && INK_BROAD="runtime ids ${INK_RT_IDS[*]}"
+  else
+    INK_BROAD="runtime-id check failed (${INK_RT_IDS[-1]:-no output})"
+  fi
+  INK_KITS=()
+  for id in ${INK_IDS[@]+"${INK_IDS[@]}"}; do [ -f "scenarios/$id/scenario.json.erb" ] || INK_KITS+=("$id"); done
+  [ "${#INK_KITS[@]}" -gt 0 ] && INK_BROAD="${INK_BROAD:+$INK_BROAD; }no scenario of their own: ${INK_KITS[*]}"
   INK_SEL=()
   if [ "${#INK_IDS[@]}" -gt 0 ]; then
     if mapfile -t INK_SEL < <("$TC_RUBY" tools/playtest/scenario-tests.rb "${INK_IDS[@]}"; echo "rc=$?") && [ "${INK_SEL[-1]}" = rc=0 ]; then

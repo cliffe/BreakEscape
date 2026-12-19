@@ -49,7 +49,8 @@ SCENARIO_FILE='^scenarios/([^/]+)/scenario\.json\.erb$'
 # train cannot see those readers, so the id goes to full.
 FULL_ID_DIRS=(app lib config public/break_escape/js db 'test/fixtures/*.yml' test/dummy)
 
-# Exit 0 when something in FULL_ID_DIRS names <id> as a whole word (letters, digits, _ and - join names).
+# Exit 0 when something in FULL_ID_DIRS names <id> as a whole word (letters, digits, _ and - join names),
+# 1 when nothing does, 2 or more when git grep fails (callers treat that as "named": fail closed).
 id_read_at_runtime() {
   local id="$1" re
   re="(^|[^A-Za-z0-9_-])$(printf '%s' "$id" | sed 's/[][\.*^$+?(){}|]/\\&/g')([^A-Za-z0-9_-]|\$)"
@@ -57,7 +58,11 @@ id_read_at_runtime() {
 }
 
 if [ "$RT_MODE" = 1 ]; then
-  for id in ${RUNTIME_IDS[@]+"${RUNTIME_IDS[@]}"}; do if id_read_at_runtime "$id"; then echo "$id"; fi; done
+  for id in ${RUNTIME_IDS[@]+"${RUNTIME_IDS[@]}"}; do
+    id_read_at_runtime "$id"; rc=$?
+    if [ "$rc" -eq 0 ]; then echo "$id"
+    elif [ "$rc" -ne 1 ]; then echo "train-tier.sh: git grep failed (rc $rc) looking for $id" >&2; exit 3; fi
+  done
   exit 0
 fi
 
@@ -124,7 +129,9 @@ while IFS= read -r f; do
        elif [[ "$f" =~ $SCENARIO_FILE ]]; then
          kind=scenario; id="${BASH_REMATCH[1]}"
          [ -f "$f" ] || full "$f is deleted or renamed"
-         id_read_at_runtime "$id" && full "$f: runtime code, a fixture or the dummy app names $id"
+         id_read_at_runtime "$id"; rc=$?
+         [ "$rc" -eq 0 ] && full "$f: runtime code, a fixture or the dummy app names $id"
+         [ "$rc" -ne 1 ] && full "$f: could not check whether runtime code names $id (git grep rc $rc)"
          ids+=("$id")
        else full "$f needs the full check"; fi ;;
   esac
