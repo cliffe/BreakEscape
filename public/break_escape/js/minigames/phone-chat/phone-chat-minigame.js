@@ -1357,7 +1357,8 @@ export class PhoneChatMinigame extends MinigameScene {
     /**
      * Draw the thread's stored rows when a conversation opens, mark them read, and (for a speaking
      * terminal's first open) type and voice the unread opening lines. A method so a test can drive the
-     * real order: the unread snapshot comes before markAllRead.
+     * real order: the unread snapshot comes before markAllRead. A ringer call screen does not draw
+     * the history, so those rows stay unread and the badge stays.
      *
      * A first open is the preloaded opening of this knot, or a thread opened with no explicit
      * knot (the contact list) whose rows are all preloaded and still unread. An explicit knot
@@ -1390,8 +1391,9 @@ export class PhoneChatMinigame extends MinigameScene {
                 },
             });
         }
-        // Mark messages as read, and update the HUD badge now rather than on close
-        this.history.markAllRead(typing ? unreadNpc : null);
+        // Mark messages as read, and update the HUD badge now rather than on close.
+        // The call screen never drew these rows, so leave them unread (review R1 M1).
+        if (!callScreenOnly) this.history.markAllRead(typing ? unreadNpc : null);
         if (window.updatePhoneBadge && this.phoneId) window.updatePhoneBadge(this.phoneId);
     }
 

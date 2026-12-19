@@ -245,6 +245,7 @@ Kemal Aydin: Then come and move me.
     -> start.passed_choices
 }
 ~ saw_picks = true
+~ minder_challenged = true
 #set_variable:minder_challenged=true
 #speaker:narrator
 Narrator: A hand the size of a shovel closes over yours before the second pin sets.

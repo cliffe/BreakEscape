@@ -22,8 +22,8 @@ VAR found_blockchain_evidence = false
 VAR found_architects_fund = false
 VAR irina_recruited = false
 VAR irina_arrested = false
-VAR assets_seized = false
-VAR monitoring_enabled = false
+VAR assets_seized = false  // Synced scenario global: freeze sets it; arrest_finale and mission_complete read it
+VAR monitoring_enabled = false  // Synced scenario global: watch sets it; arrest_finale reads it
 VAR irina_ko = false
 VAR detain_announced = false
 VAR cover_strained = false  // Pass 5 A3: synced; the player's own actions gave the floor a reason to ring the FCA
@@ -35,7 +35,7 @@ VAR minder_walked = false // Struggling run A (S1): synced; Kemal read the casua
 VAR minder_vouched = false // Dialogue C2 (D6-63): synced; Kemal let the player in on Volkova's word
 VAR satoshi_confronted = false // Synced scenario global (scenario design R1, m3): the opening has played
 VAR executive_safe_opened = false // M7: synced; the player opened his safe
-VAR assets_decided = false  // synced global: the re-entry guard survives a reload (review M3)
+VAR assets_decided = false  // Synced scenario global: the re-entry guard survives a reload (review M3)
 VAR transfer_started = false // S4a: synced global; set at wing entry with fund and keys held (S3)
 VAR sweep_1_lost = false     // S4a: synced global; first tranche swept (S3 timer)
 VAR sweep_2_lost = false     // S4a: synced global; second tranche swept (S3 timer)
@@ -104,11 +104,13 @@ VAR pitch_heard = false  // Dialogue C1 (D6-21): the full freeze-or-watch pitch 
 
     + [You're funding ENTROPY. Every cell we've hit runs its money through this exchange.]
         ~ confrontation_started = true
+        ~ satoshi_confronted = true
         #set_variable:satoshi_confronted=true
         -> evidence_reveal
 
     + {found_architects_fund} [The Architect's Fund. $12.8 million to go out, and you costed the dead.]
         ~ confrontation_started = true
+        ~ satoshi_confronted = true
         #set_variable:satoshi_confronted=true
         ~ shown_evidence = true
         -> casualties_discussion
@@ -116,12 +118,14 @@ VAR pitch_heard = false  // Dialogue C1 (D6-21): the full freeze-or-watch pitch 
     // PASS 3 P4: the codename is on the fund's authorisation line.
     + {found_architects_fund} [Or should I call you Satoshi's Ghost? You signed the fund with it.]
         ~ confrontation_started = true
+        ~ satoshi_confronted = true
         #set_variable:satoshi_confronted=true
         ~ shown_evidence = true
         -> ghost_name
 
     + [I'm detaining you. Laundering and terrorist financing.]
         ~ confrontation_started = true
+        ~ satoshi_confronted = true
         #set_variable:satoshi_confronted=true
         -> arrest_attempt
 - not asset_choice_made:
@@ -406,6 +410,8 @@ Satoshi Nakamoto II: Watch it, and you spend a year in court while we move house
 === seize_assets ===
 #speaker:satoshi
 ~ asset_choice_made = true
+~ assets_seized = true
+~ assets_decided = true
 
 #set_variable:assets_seized=true
 #set_variable:assets_decided=true
@@ -462,6 +468,8 @@ Satoshi Nakamoto II: Wrong, but human.
 === enable_monitoring ===
 #speaker:satoshi
 ~ asset_choice_made = true
+~ monitoring_enabled = true
+~ assets_decided = true
 
 #set_variable:monitoring_enabled=true
 #set_variable:assets_decided=true
