@@ -1,0 +1,9 @@
+{ "steps": [
+ { "note": "R84 (m07 R3 m4): while Hollis is swinging (resolved ko, not yet down) HaX's hub is one line and a way out; once he is down the normal hub returns." },
+ { "set": { "hollis_resolved": "ko", "hollis_ko": false } },
+ { "talk": "phone", "knot": "hub", "picks": ["I'll check back in."] },
+ { "said": ["You're in a fight. Close this and deal with Hollis.", "I'm here. Go."] },
+ { "set": { "hollis_ko": true } },
+ { "talk": "phone", "knot": "hub", "picks": [] },
+ { "notSaid": ["You're in a fight"] }
+]}
