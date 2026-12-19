@@ -366,26 +366,26 @@ test('handler m2: a far NPC of another room does not take the tap from an in-rea
 });
 
 // ── m3: an object drawn over an NPC ──
-test('handler m3: a far object drawn over a far NPC: both far pixel hits, a step towards both (overlap plan D1 rule 3)', () => {
+test('handler m3: a far object drawn over a far NPC: one object plus only an NPC, so the object is walked to and used on arrival', () => {
     const player = { x: 150, y: 200 };
     const sarah = npc('sarah', 128, 41, { depth: 81 });
     const log_ = sprite('signin_log', 120, 50, 20, 16, { depth: 90 });
     const w = world({ player, objects: [log_], npcs: [sarah] });
     w.tap(128, 55);                              // on the log and on her figure
     assert.ok(walkedTo(w.log) && !w.log.some(l => l.startsWith('talk') || l.startsWith('use')));
-    assert.equal(w.pendingTapUse.get(), null);
-    assert.deepEqual(w.pendingOverlapWalk.get()?.obj.map(h => h.id), ['signin_log', 'sarah']);
+    assert.equal(w.pendingTapUse.get()?.obj, log_);
+    assert.equal(w.pendingOverlapWalk.get(), null);
 });
 
-test('handler m3: an object drawn under the NPC\'s figure leaves the tap to her', () => {
+test('handler m3: an object drawn under the NPC\'s figure is still one object plus only an NPC: the object is used on arrival', () => {
     const player = { x: 150, y: 200 };
     const sarah = npc('sarah', 128, 41, { depth: 81 });
     const board = sprite('board', 110, 20, 40, 40, { depth: 10 });
     const w = world({ player, objects: [board], npcs: [sarah] });
     w.tap(128, 40);
     assert.ok(walkedTo(w.log));
-    assert.equal(w.pendingTapUse.get(), null, 'a step towards both, nothing used');
-    assert.deepEqual(w.pendingOverlapWalk.get()?.obj.map(h => h.id), ['sarah', 'board']);
+    assert.equal(w.pendingTapUse.get()?.obj, board, 'the board is used on arrival');
+    assert.equal(w.pendingOverlapWalk.get(), null);
 });
 
 // ── the menu entry arms the pending use ──
@@ -989,11 +989,13 @@ test('overlap 27 and 32: seats give way; a far chair over a far PC still sits', 
     assert.ok(w.log.includes('sit:chair'), w.log.join());
 });
 
-test('overlap 28: a far NPC on her figure and a far object on its pixels: a step, no talk, no use', () => {
-    const w = world({ player: { x: 300, y: 300 }, objects: [sprite('box', 140, 50, 20, 20, { depth: 90 })], npcs: [npc('sarah', 150, 60, { depth: 80 })] });
+test('overlap 28: a far NPC on her figure and a far object on its pixels: the object is walked to and used on arrival, no talk', () => {
+    const box = sprite('box', 140, 50, 20, 20, { depth: 90 });
+    const w = world({ player: { x: 300, y: 300 }, objects: [box], npcs: [npc('sarah', 150, 60, { depth: 80 })] });
     w.tap(150, 60);
-    assert.ok(walkedTo(w.log) && !w.log.some(l => /^(talk|use|menu)/.test(l)), w.log.join());
-    assert.equal(w.pendingOverlapWalk.get()?.obj.length, 2);
+    assert.ok(walkedTo(w.log) && !w.log.some(l => /^(talk|menu)/.test(l)), w.log.join());
+    assert.equal(w.pendingTapUse.get()?.obj, box);
+    assert.equal(w.pendingOverlapWalk.get(), null);
 });
 
 test('overlap 31 (E7): hostiles never join a menu and never take the tap from an object or door under it; a far hostile on her figure with an in-reach object under the tap: the object acts', () => {

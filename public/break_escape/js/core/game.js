@@ -59,7 +59,7 @@ import { GameClock } from '../systems/game-clock.js';  // Elapsed game time (res
 import { sightChallengeWatcher } from '../systems/npc-sight-challenge.js';  // Opt-in los.challengeOnSight guards
 import { createGateWalkThrough } from '../systems/gate-walk-through.js';  // A tap that opens a gate walks him through it
 import { createPendingGateWalk } from '../systems/pending-gate-walk.js';  // A far click on an open gate, re-checked in reach
-import { tapWorldPoint, tapPickList, farUnderTap, npcYieldsToObject, npcYieldTarget, opaqueAt, opaqueNear, objectStandPoint, createPendingTapUse, pixelHits, soleHit, overlapStandPoint, overlapRetryTarget, seatsGiveWay, smallObjectSlopPoint } from '../systems/tap-pick.js';  // A tap goes to the thing under the pointer; far objects walked to, then used; overlaps ask
+import { tapWorldPoint, tapPickList, farUnderTap, npcYieldsToObject, npcYieldTarget, opaqueAt, opaqueNear, objectStandPoint, createPendingTapUse, pixelHits, soleHit, objectOverNpcs, overlapStandPoint, overlapRetryTarget, seatsGiveWay, smallObjectSlopPoint } from '../systems/tap-pick.js';  // A tap goes to the thing under the pointer; far objects walked to, then used; overlaps ask
 import { doorGates } from '../systems/door-gates.js';  // Gate doors: open for listed NPCs, hold, relock (sets window.doorGates)
 import '../systems/npc-sight-occlusion.js';  // Walls, doors and tall props block NPC sight (sets window.npcSightOcclusion)
 import { CommandBoardRecorder } from '../minigames/command-board/command-board-timeline.js';  // Board entries stamped as they happen
@@ -2769,7 +2769,11 @@ export async function create() {
                 // topmost hit, walked to and used on arrival like any far click (orchestrator
                 // decision, handover 3 item 2).
                 let noJoint = false;
-                if (menuHits.length > 1 && !menuHits.some(inReachNow)) {
+                // One far object under only NPCs (a nurse over a wall pump) is a tap on the object
+                const objOverNpcs = !menuHits.some(inReachNow) ? objectOverNpcs(menuHits, isSeatOrSwivel) : null;
+                if (objOverNpcs) {
+                    onlyHit = objOverNpcs;
+                } else if (menuHits.length > 1 && !menuHits.some(inReachNow)) {
                     const standDeps = { ...standPointDeps(window.player), inReachFrom, reachSpan: overlapReachSpan, doorRange: DOOR_INTERACTION_RANGE, occupied: standsInsideNpc, pathClear: lineClearFromFeet };
                     // Margins 12, 8, 4, 0 over walkable cells
                     const joint = overlapStandPoint(menuHits, { x: worldX, y: worldY }, window.player, standDeps);
@@ -2800,7 +2804,7 @@ export async function create() {
                     noJoint = true;
                     window.__overlapStand = { stand: joint || null, joint: false };   // read by the live proofs
                 }
-                onlyHit = noJoint ? menuHits[0] : soleHit({ allHits }, isSeatOrSwivel);   // D4, used when nothing in reach takes the tap
+                if (!objOverNpcs) onlyHit = noJoint ? menuHits[0] : soleHit({ allHits }, isSeatOrSwivel);   // D4, used when nothing in reach takes the tap
             }
             const { farObjects, farNpcs: farNpcsAll } = farUnderTap({ objectsUnderTap, npcsUnderTap }, {
                 inReach: (o) => isObjectInInteractionRange(o),

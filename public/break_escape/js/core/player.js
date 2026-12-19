@@ -1421,6 +1421,9 @@ function updatePlayerMouseMovement() {
             playerPath = [];
             playerPathIndex = 0;
             playerFollowingPath = false;
+            // The straight leg now gets the stall watch too: a moving NPC's contact waits, then
+            // replans once, instead of ending the walk with a toast
+            directWalk = { armed: true, hist: [], replanned: directWalk.replanned };
             if (window.pathfindingDebug) console.log(`✂️ LOS shortcut to final goal (${targetPoint.x.toFixed(0)},${targetPoint.y.toFixed(0)})`);
         }
     }

@@ -35,5 +35,5 @@ test('objectOverNpcs: a seat is never the object', () => {
 
 test('player.js: the LOS shortcut arms the direct-walk stall watch, so a moving NPC gets a wait and one replan', () => {
     const src = readFileSync(join(js, 'core/player.js'), 'utf8');
-    assert.match(src, /playerFollowingPath = false;\s*directWalk = \{ armed: true, hist: \[\], replanned: directWalk\.replanned \};/);
+    assert.match(src, /playerFollowingPath = false;(?:\s*\/\/[^\n]*)*\s*directWalk = \{ armed: true, hist: \[\], replanned: directWalk\.replanned \};/);
 });

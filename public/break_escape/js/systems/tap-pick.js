@@ -336,6 +336,19 @@ export function soleHit({ allHits } = {}, isSeat = () => false) {
     return Array.isArray(allHits) && allHits.length === 1 && !isSeat(allHits[0]) ? allHits[0] : null;
 }
 
+/**
+ * One object under the tap plus only NPCs (a nurse walking over a wall pump): the tap is for the
+ * object. The caller walks there and uses it on arrival, never the overlap walk that uses nothing.
+ * Null for any other mix (a door, a second object, a seat, no NPC).
+ */
+export function objectOverNpcs(menuHits, isSeat = () => false) {
+    if (!Array.isArray(menuHits) || menuHits.length < 2) return null;
+    const objs = menuHits.filter(h => h && !h._isNPC);
+    if (objs.length !== 1 || menuHits.length === objs.length) return null;
+    const o = objs[0];
+    return o.doorProperties || isSeat(o) ? null : o;
+}
+
 /** Reach margins an overlap stand point is judged with, widest first (px inside the range) */
 export const OVERLAP_MARGINS = [12, 8, 4, 0];
 // Slack above this only buys a longer walk (review R3 m5): at 12 px inside the range the 8 px
