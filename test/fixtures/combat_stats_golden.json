@@ -6878,7 +6878,9 @@
   "test_play_sound": {
    "fightDifficulty": "story",
    "hostile": {},
-   "defaultNpcs": []
+   "defaultNpcs": [
+    "klaxon_mapper"
+   ]
   },
   "test_play_stage": {
    "fightDifficulty": "story",
