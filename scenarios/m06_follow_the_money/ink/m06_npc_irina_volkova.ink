@@ -128,7 +128,7 @@ Dr. Irina Volkova: Back again. What do you need?
 
 === heard_arrest ===
 #speaker:irina_volkova
-Dr. Irina Volkova: I saw them go through to his wing.
+Dr. Irina Volkova: I saw the police go through to his wing.
 Dr. Irina Volkova: Is it true? The fund, the cells.
 + [Yes. It's all in the file.]
     ~ irina_heard_arrest = true

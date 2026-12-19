@@ -4,7 +4,7 @@
 {"room": "trading_floor"},
 {"set": {"found_blockchain_evidence": true, "found_architects_fund": true, "found_wallet_keys": true, "shown_casualties": true, "satoshi_confronted": true, "assets_decided": true, "irina_trust": 30}},
 {"talk": "irina", "picks": ["Not here. Walk me through your mixer", "I'm not from the FCA", "Satoshi's in custody"]},
-{"said": ["I saw them go through to his wing.", "Satoshi's in custody. Help us take apart what he built."]},
+{"said": ["I saw the police go through to his wing.", "Satoshi's in custody. Help us take apart what he built."]},
 {"notSaid": ["Facilities lent me a spare", "He'll be at his desk. He always is.", "Satoshi's wing. You've a badge for it."]},
 {"expect": {"irina_heard_arrest": true, "irina_recruited": true, "irina_arrested": false, "irina_fate_decided": true, "irina_exec_badge_given": false}},
 {"talk": "irina", "picks": ["Nothing. Carry on"]},

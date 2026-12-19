@@ -706,7 +706,7 @@ That's the vault account.
     Watch it and they reach the cells, and we learn who the cells are.
     #exit_conversation
     -> hub
-+ {not satoshi_confronted} [I'm going up.]
++ {not satoshi_confronted} [I'm going in.]
     He'll be expecting someone. Let it be you.
     #exit_conversation
     -> hub

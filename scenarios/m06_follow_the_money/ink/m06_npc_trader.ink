@@ -51,10 +51,20 @@ VAR daily_report_read = false // m15: set when the player reads Dani's daily rep
     Narrator: A young trader watches six price charts at once, placing the occasional order without appearing to look at it.
 
     // Dialogue C2 (D6-53): a first meeting after Irina's fate is settled.
-    // R3 m8: the police line waits until Satoshi is detained or KO'd, not the first choice.
+    // R3 m8: the police line waits until Satoshi is detained; a KO gets its own opener.
     {
-    - satoshi_detained or satoshi_ko:
+    - satoshi_detained:
         Dani Okonkwo: Police went through to Satoshi's office. That you?
+        + [Something like that.]
+            Dani Okonkwo: Right. I'll keep my head down.
+            ~ hub_quiet = true
+            -> hub
+        + [Keep your head down tonight.]
+            Dani Okonkwo: Yeah. Planning on it.
+            ~ hub_quiet = true
+            -> hub
+    - satoshi_ko:
+        Dani Okonkwo: Something kicked off in Satoshi's office. That you?
         + [Something like that.]
             Dani Okonkwo: Right. I'll keep my head down.
             ~ hub_quiet = true
