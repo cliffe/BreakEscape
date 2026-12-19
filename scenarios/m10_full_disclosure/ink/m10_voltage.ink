@@ -195,7 +195,7 @@ Voltage (Critical Mass): Breaker row. Third from the left is the shutter. Leave 
 // Dialogue R3 m1: a question, so the instruction answers it.
 // Dialogue R4 m1: checks the breaker without inviting a list.
 + [Just that one?]
-    Voltage (Critical Mass): Third from the left. Go and pull it yourself. I'll watch.
+    Voltage (Critical Mass): Just that one. Go and pull it yourself. I'll watch.
     ~ volt_quiet = true
     #exit_conversation
     -> cut_in_person

@@ -56,7 +56,7 @@ The HUD clock starts at 01:45 and moves on anchors set by `raid_clock` (`sc` gam
 
 1. Briefing (timedConversation, Netherton, `start`), the table business (Nightshade by `door_branch()`, Netherton's aside on WREN), HaX in person.
 2. Gate console VM, flag 1 at the gate terminal; Arakawa's 02:10 call; pair back.
-3. Blast door opens for 0x00 (needs flag 1) → breach call. Tunnel post (talk past, ladder, or Nightshade's route).
+3. Breach call rings when flag 1, the table and the pair are in; Netherton's "Breach. Go." unlocks the blast door. Tunnel post (talk past, ladder, or Nightshade's route).
 4. Security office: duty handset rings → Ghost's call (by m02 imports); records cupboard, fitter's locker, door log (whodunit clue 1).
 5. Workshop floor: Imran and Gary; casualty sheet, margin strip, bench terminal; bench log (clue 2) and cracker rack.
 6. Power room: the shutter cut by Voltage (captured), Voltage escaped (print, talk, fight), Wendell, or by hand with Vance / Elena / HaX on the phone.
@@ -76,7 +76,7 @@ Pronouns are from player-visible text unless noted.
 | Director Magnus Netherton ("Magnus" to Tesseract) | Raid commander | he/him | forward post; core (database) | in person | netherton |
 | Dr Adrian Tesseract, the Architect ("Adrian") | Villain | he/him | core | in person | tesseract |
 | Halina Kowalczyk 'Lantern', WREN | Breach specialist; the sleeper | she/her | forward post, core | in person | kowalczyk |
-| Marisol Quintero 'Anchor' | Lead on the ground | she/her (`quin:accuse_check` "clear her") | forward post to core | in person | quintero |
+| Marisol Quintero 'Anchor' | Lead on the ground | she/her (`quin:accuse_check` "clear her") | forward post to core | in person | quintero. Credits: MARISOL QUINTERO, 'ANCHOR' |
 | Officer Kenji Arakawa ("Kenji" to Kowalczyk) | Breach and liaison, packed the case with Kowalczyk | he/him | gate, then with the player | in person | arakawa |
 | Officer Dev Malhotra | Comms at the van end | he/him | second van | in person | malhotra |
 | Agent 0x23 'Vector' | Paper and locks (m08) | he/him | forward post, security office | in person | vector |
@@ -132,7 +132,7 @@ Starts: the release is fixed for six; the head-start result; his case. Never say
 | Ending lines (arrest, surrender, joined; none for lethal, executed, scorched) and re-talk | ending value | `tess:ending_*`, `tess:after_end` (scorched prints nothing) |
 
 ### HaX (`hax` phone, `haxp` in person before the breach, plus her lines inside `tess` and `neth`)
-Starts: trained Tesseract's student; "the rest" is held for six (haxp sets hax_rest_promised); never lies in the source. Jammed in the gallery, back after the outer lock.
+Starts: trained Tesseract's student; "the rest" is held for six (haxp sets hax_rest_promised); never lies in the source. Jammed in the gallery. "Lost you up there. I'm back." only on entering the core.
 
 | Gives away | Gate | Pointer |
 |---|---|---|
@@ -140,21 +140,21 @@ Starts: trained Tesseract's student; "the rest" is held for six (haxp sets hax_r
 | Door log: 02:10, "Malhotra's badge. Malhotra was on with me at ten past."; "A door log proves a card was there." | clue_door_log and whodunit_live | `hax:door_log` |
 | Sign-out: "Opened one fifty-two. Kowalczyk and Arakawa." | clue_bench_log and whodunit_live | `hax:signout` |
 | Alibis: Arakawa "at the gate with you"; Malhotra with her; Vector and Phantom at the table | whodunit_live; per officer present or KO | `hax:alibi` |
-| Accusation: "Go on. Who?" then the cost per name; "I'll put it to Netherton." While an officer is out, every name still goes through. Once, before the cost: "One more name, and that's the last one I act on tonight." | both clues, whodunit_live, accused empty, not wren_at_core, not sleeper_closed | `hax:accuse`, `hax:accuse_confirm` |
+| Accusation: "Go on. Who?" then the cost per name; "I'll put it to Netherton." While an officer is out, every name still goes through. On a second name, the same cost for every name: "One more name. If you're wrong, I stop working WREN tonight." | both clues, whodunit_live, accused empty, not wren_at_core, not sleeper_closed | `hax:accuse`, `hax:accuse_confirm` |
 | Two wrong names: "That's two. I'm not pulling anyone else off the line tonight. WREN stays unnamed." Sets sleeper_closed; name_the_sleeper and check_the_alibis skip, they do not complete | officer_out set, second wrong name confirmed | `hax:accuse_two`; `sc` sleeper_closed skipTask |
 | Shares: Zero Day's traced, stopped or live; "Sterling goes with whoever's winning." | share_zero_day, share_resale, head_start_killed; m03_victoria_fate recruited | `hax:whats_live` |
 | Return lines: "Confirmed. Both shares went at four." (also zero_day, ghost, nothing) | head_start_out | `hax:what_went_out` |
 | Arrival (S4 review): Tesseract says what went ("Nothing went out at four." on none); HaX does not repeat it. On a trace her one line adds "I'm on Zero Day's share."; the same line carries "...back" and "Get on his box. His clock starts when you do". `hax:what_went_out` ("Both shares went at four.") stays for the optional ask | head_start_out; share_zero_day | `tess:arrival` |
 | Backdoor: fourteen or forty-seven million | m07_team_redirected | `hax:backdoor_topic` |
 | Hatch, monitoring, box: where the kill config and the access code sit (no values) | flag states, outer_lock_open | `hax:hatch_topic`, `hax:monitor_topic`, `hax:box_topic` |
-| "Fifteen minutes to their head start." (03:45). "That console's your last chance at it." only if a share is live or traced | gallery_open, no head_start_out; last-chance line also needs share_zero_day live or traced, or share_resale live | `hax:gallery_open_call` |
-| Ghost-out text: "Ghost's out. That frees the console for Zero Day's share. Kill it before you open the outer lock." | ghost_sale stopped, head_start_out empty, share_zero_day live | `sc` conversation_closed:ghost_phone |
-| Hall-entry text: "Their head start is set for four. It actually goes the moment you open the outer lock." | flag2_submitted; hall entry, or flag 2 while already in the hall | `sc` room_entered:server_hall; flag2_submitted twin |
+| "Fifteen minutes to their head start." (03:45). "That console's the sure way at it." only if a share is live or traced. While the console is pending: "Console first. Then the stair." The stair toast waits until the console is no longer pending | gallery_open, no head_start_out; sure-way line also needs share_zero_day live or traced, or share_resale live | `hax:gallery_open_call`; `sc` gallery_open toast |
+| Ghost-out text: "Ghost has stopped selling. That frees the console for Zero Day's share. Their head start goes the moment you open the outer lock, not at four. The stair's next." Sets hax_lock_rule_told. The "one last sale" texts skip when ghost_sale is stopped | ghost_sale stopped, head_start_out empty, share_zero_day live | `sc` conversation_closed:ghost_phone |
+| Hall-entry text: "Their head start is set for four. It actually goes the moment you open the outer lock." Skipped once hax_lock_rule_told | flag2_submitted; hall entry, or flag 2 while already in the hall; not hax_lock_rule_told | `sc` room_entered:server_hall; flag2_submitted twin |
 | "Once this opens, their share goes out." Victoria on trusted_sells; Vos on the secret path only if share_resale is live; Fonoti on each card hand-over | a live or traced share (Vos: resale live) | `vic:trusted_sells`; `vos` secret path; `fon` card hand-over |
 | Tesseract credits only the console: "Nothing went out at four. You were thorough." only when head_start_killed is zero_day; otherwise "Nothing went out at four." | head_start_out none | `tess:arrival` |
 | Shutter cut: key switch, third breaker from the left, camera toggle | cut_step 0 to 2; not gallery_camera_blinded | `hax:cut_step_0`, `hax:cut_call` |
 | Nightshade at the table or in the van | door_branch() shown / unshown / arrested / silent | `neth:aside_end`, `hax:aside_end` |
-| In person: "Ask me at six."; "If we're both still standing, you'll get the rest." | not breach_open; m09_completed | `haxp:hub` |
+| In person: "Ask me at six."; "If we're both still standing, you'll get the rest."; exit "Off you go." No "I've got questions" redirect | not breach_open; m09_completed | `haxp:hub` |
 | Core: notice on his box ("Nine years he sat on it. You sent it.") | m09_completed and m09_albion_notified; else "He never sent it" | `tess:flag4_lines` |
 | Loose ends: WREN unnamed, bench log, door log, "You never read his sheet." | clue flags; not casualty_sheet_read | `tess:case` |
 | Recruiter: "I'll deal with that when this is done." / "They told me. Next." / "You told me she was fishing." | m09_recruiter_secret kept / told, confessed / denied | `tess:case_recruiter` |
@@ -173,7 +173,7 @@ Starts: the Helena three things (name, hour, WREN); his own copy of the database
 | Team: "Quintero leads on the ground. Arakawa breaches tonight."; road closed "for Arakawa" | neth_kow_gone() | `neth:briefing_team` |
 | Third thing: WREN, placed eleven years ago | not m09_completed | `neth:aside` |
 | Nightshade: tether question; Netherton reports he has said almost nothing, only "Door."; in the van he says "At the door. Not here." (about the door, so Netherton's "Still just the door." holds); split call "Quintero, take a minder" | not neth_tether_seen; split_started | `neth:tether`, `neth:split_line` |
-| Wrong accusation: each officer sent back (Arakawa and Quintero to the post, Malhotra to the van, Vector and Phantom "a pair of hands short"). A wrong name keeps Malhotra's relay down; the sleeper task stays open. Malhotra comes back only on the right name | accuse_check "I'm sure" | `quin:accuse_check` and the other officer files; `hax:accuse_wrong` "He's back when you've named the right one." |
+| Wrong accusation: each officer sent back (Arakawa and Quintero to the post, Malhotra to the van, Vector and Phantom "a pair of hands short"). A wrong name keeps Malhotra's relay down; the sleeper task stays open. Malhotra comes back only on the right name. HaX: "If you're wrong, I lose it till you name the right one." | accuse_check "I'm sure" | `quin:accuse_check` and the other officer files; `hax:accuse_wrong` "He's back when you've named the right one."; `hax:accuse_confirm` |
 | Right accusation: Kowalczyk "stays cuffed"; Quintero detains her | kowalczyk_ko; hax_quintero_free() | `hax:accuse_right` |
 | Database: costs of patching; "Send ours to the vendors, and two operations go dark." (op names by m03, m05, m06, m08, m04 state) | database_costs, database_ops | `tess:database_costs`, `tess:database_ops` |
 | After: "Not now, Agent." / "We both answer for it." | executed / scorched | `neth:neth_after` |
