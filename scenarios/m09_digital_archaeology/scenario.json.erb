@@ -1795,6 +1795,10 @@ rec_maps << call_map("global_variable_changed:cage_opened", "value === true && #
           "takeable": false,
           "revealOnGlobal": "beta_wipe_started",
           "observations": "His uplink. The lights on it are going mad.",
+          "observationVariants": [
+            { "condition": "globalVars.beta_uplink_cut", "value": "His uplink, pulled. The lead hangs loose and the lights are out." },
+            { "condition": "globalVars.beta_wiped", "value": "His uplink. Every light on it is dark. The wipe finished." }
+          ],
           "triggerOnInteract": [
             { "type": "hint", "condition": "globalVars.beta_uplink_cut", "message": "Pulled. The lead hangs loose." },
             { "type": "hint", "condition": "globalVars.beta_wiped", "message": "Dead. Nothing left on the other end." },

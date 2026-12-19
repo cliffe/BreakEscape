@@ -38,6 +38,7 @@ VAR sorensen_fate = "left"
 VAR tran_outcome = "left"
 VAR beta_uplink_cut = false
 VAR beta_wiped = false
+VAR tesseract_call_done = false
 VAR memo_stance = ""
 VAR memo_read = false   // Synced scenario global (alignment R2 n1): HaX sets it when the Albion folder is read after flag 3
 VAR kowalczyk_reply = ""
@@ -115,6 +116,8 @@ Director Magnus Netherton: Dr Adrian Tesseract. It is easier to say in a hangar 
     Director Magnus Netherton: You kept his list. Gamma's defences are ours to read.
 - beta_wiped:
     Director Magnus Netherton: He took the full list back. At Gamma we'll be guessing what he's built and where.
+- tesseract_call_done:
+    Director Magnus Netherton: He told you he was wiping Tomb Beta, and nobody went for the uplink. We'll learn what he took back at Gamma.
 - else:
     Director Magnus Netherton: We never took his box, so we never started the count.
 }
