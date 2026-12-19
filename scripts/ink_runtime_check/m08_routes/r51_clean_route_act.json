@@ -1,0 +1,12 @@
+{ "steps": [
+{ "note": "PX R2 M4 act: clean, un-looted route. Enter the server room, wait out the four minutes with nothing taken. The breach tip-off fires, HaX closes the clock, route_log_pulled latches. The tidy and the locker text follow on the next room entry." },
+{ "enter": "server_room" },
+{ "said": ["You've about four minutes before he notices"] },
+{ "expect": { "server_room_entered": true, "breach_logged": true, "nightshade_tipped_off": false, "route_log_requested": false, "route_log_pulled": false } },
+{ "wait": true },
+{ "expect": { "nightshade_tipped_off": true, "tipoff_source": "breach", "route_log_pulled": true, "route_log_requested": true, "nightshade_tidied": false } },
+{ "said": ["That's the four minutes. He'll have read your route by now."], "notSaid": ["nothing has moved yet", "pulled ATHENA's route log just now"] },
+{ "enter": "operations_floor" },
+{ "expect": { "nightshade_tidied": true } },
+{ "said": ["One of the break-room lockers was opened in the last ten minutes, and not by you."] }
+] }

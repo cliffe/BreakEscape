@@ -1,0 +1,7 @@
+{ "steps": [
+{ "note": "PX R2 m29: a held-then-KO after the confession does not send the KO text once start_debrief_cutscene is set." },
+{ "set": { "held_at_choice": true, "tomb_gamma_location_known": true, "start_debrief_cutscene": true } },
+{ "ko": "nightshade_confrontation" },
+{ "notSaid": ["You let him confess on tape, then put him down"] },
+{ "expect": { "fate_decided": false, "nightshade_ko_after_confession": false } }
+] }
