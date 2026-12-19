@@ -91,6 +91,8 @@ module BreakEscape
       @game.reload
       assert_includes @game.player_state['npcRouteRooms'], 'finance_office'
       assert_not_includes @game.player_state['unlockedRooms'], 'finance_office'
+      assert @game.room_reached_durably?('finance_office'), 'a route room counts as reached'
+      assert_not @game.room_earned?('finance_office'), 'a route room is not earned'
 
       object_action = lambda do
         post game_path('unlock'), params: { targetType: 'object', targetId: 'quay_wall_phone', method: 'unlocked' }, as: :json
@@ -107,6 +109,10 @@ module BreakEscape
       assert_response :success, response.body
       @game.reload
       assert_includes @game.player_state['unlockedRooms'], 'finance_office'
+      # PIN does not take the viaCredential branch, so the room is still listed as a route room; it
+      # is earned all the same, and the object gate and the desk both key on that.
+      assert_includes Array(@game.player_state['npcRouteRooms']), 'finance_office'
+      assert @game.room_earned?('finance_office'), 'a PIN-unlocked room is earned while still in npcRouteRooms'
 
       object_action.call
       assert_response :success, response.body
