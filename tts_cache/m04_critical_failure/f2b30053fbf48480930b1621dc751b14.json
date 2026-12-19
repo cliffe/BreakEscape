@@ -1,0 +1,13 @@
+{
+  "key": "f2b30053fbf48480930b1621dc751b14",
+  "npc": "robert_vance",
+  "text": "I've nine on the module swap in Hall 2 till six. Pull them now and OptiGrid knows we're onto them. Bring me a real reading and I'll sound it.",
+  "voice": "Orus",
+  "style": "Operations manager and OT engineer at a grid battery site, mid-fifties. Speak with a consistent North-East English (Teesside) accent throughout -- do not shift to any other accent. Firm, low-to-mid pitch; brisk, clipped pace. Conscientious and overworked; defensive at first, then alarmed and determined once he realises the threat is real.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m04_critical_failure",
+  "source": "generate",
+  "generated": "2026-12-19",
+  "recorded_at": "2026-12-19T16:39:34Z"
+}

@@ -1,0 +1,64 @@
+# frozen_string_literal: true
+
+require 'test_helper'
+
+module BreakEscape
+  # Signature tricks slice 7 (eh_lodge), on the real path: POST /clone_card with the start copier, then the door log
+  # unlocks with the copy. A client-added copier, or Siobhan not yet met, is refused and the door log stays shut.
+  class LodgeSiobhanCloneControllerTest < ActionDispatch::IntegrationTest
+    include Engine.routes.url_helpers
+
+    PATH = Engine.root.join('scenarios/eh_lodge/scenario.json.erb')
+    CARD = 'lodge_secretary_card'
+    LOG = 'lodge_door_log'
+
+    def build(inventory: nil, met: true)
+      data = JSON.parse(BreakEscape::ScenarioBinding.render(File.read(PATH)))
+      player_state = { 'currentRoom' => 'lodge_office', 'unlockedRooms' => %w[lodge_hall lodge_office],
+                       'encounteredNPCs' => met ? ['ded_l_secretary'] : [] }
+      player_state['inventory'] = inventory if inventory
+      @game = create_access_game(mission: break_escape_missions(:ceo_exfil), player: break_escape_demo_users(:test_user),
+                                 scenario: data, player_state: player_state)
+    end
+
+    def clone_badge
+      post clone_card_game_url(@game), params: { card_id: CARD, npc_id: 'ded_l_secretary' }, as: :json
+    end
+
+    def open_log
+      post unlock_game_url(@game), params: { targetType: 'object', targetId: LOG, method: 'rfid', card_ids: [CARD] }, as: :json
+    end
+
+    test 'the start copier records Siobhan\'s badge and the door log opens with the copy' do
+      build
+      clone_badge
+      assert_response :success
+      assert_equal true, response.parsed_body['recorded']
+      open_log
+      assert_response :success
+      assert_equal true, response.parsed_body['success']
+    end
+
+    test 'without the clone the badge id alone does not open the door log' do
+      build
+      open_log
+      assert_response :unprocessable_entity
+    end
+
+    test 'a client-added copier is refused and the door log stays shut' do
+      build(inventory: [{ 'type' => 'rfid_cloner', 'name' => 'Card copier', 'clientAdded' => true }])
+      clone_badge
+      assert_response :forbidden
+      open_log
+      assert_response :unprocessable_entity
+    end
+
+    test 'before Siobhan has been met the clone is refused and the door log stays shut' do
+      build(met: false)
+      clone_badge
+      assert_response :forbidden
+      open_log
+      assert_response :unprocessable_entity
+    end
+  end
+end

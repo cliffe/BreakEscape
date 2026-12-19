@@ -1,0 +1,13 @@
+{
+  "key": "e743c93ac9569196e27fad4d367414e0",
+  "npc": "closing_debrief",
+  "text": "He confessed on tape, then you put him on the floor. The police get the file and the recording.",
+  "voice": "Charon",
+  "style": "SAFETYNET's director. Consistent British Received Pronunciation accent throughout -- do not shift to any other accent. Low, deliberate, unhurried. His own briefing was turned into a weapon; he does not raise his voice and he does not soften anything, and under the control is a cold fury that this came from inside his house.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m08_the_mole",
+  "source": "generate",
+  "generated": "2026-12-19",
+  "recorded_at": "2026-12-19T16:40:28Z"
+}

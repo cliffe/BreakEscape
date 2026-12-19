@@ -331,7 +331,8 @@ I've told the Director. He'll say nothing to them. Neither will you.
 - m05_final_choice == "turn_double_agent":
     Torres' entry still reads "live". They never learned he turned.
 - m05_final_choice == "combat_lethal":
-    The entry is a closed file. No name on it.
+    // MI2 leg-4 proof: name whose entry it is (after the WREN line it read as WREN's).
+    Torres' entry is a closed file. No name on it any more.
 }
 {m07_found_tomb_gamma:
     You bagged the dossier. "Including the people." This is the people.
@@ -570,7 +571,8 @@ I don't know if saying it would have saved them. I didn't say it.
     -> said_same
 // R2 A-R2-08: only quoted once the player has heard it. The other two
 // answers always show, so the knot can't starve.
-+ {afterwards_heard or m07_architect_echo_heard or (m08_completed and not m08_nightshade_ko_before_fate)} [You said we count it after.]
+// MI2: m08 counts only when its line was actually heard (m08 exports nightshade_line_heard, PX #170).
++ {afterwards_heard or m07_architect_echo_heard or (m08_completed and m08_nightshade_line_heard)} [You said we count it after.]
     -> said_afterwards
 
 // Script edit R1 A-b: the Reading forms are one line said before the

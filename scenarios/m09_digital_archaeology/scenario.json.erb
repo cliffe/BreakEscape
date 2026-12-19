@@ -2866,7 +2866,8 @@ rec_maps << call_map("global_variable_changed:cage_opened", "value === true && #
 
 <%# Carry-over (CONTRACT §5.2; FA §3.1, §22): 47 imports (43, plus m08's
     accused_vector, accused_phantom and named_on_evidence at alignment R1 m9, plus
-    m02 ghost_keys_used at S2: a Ghost deal counts only if the keys were used) and eight
+    m02 ghost_keys_used at S2: a Ghost deal counts only if the keys were used, plus m08
+    nightshade_line_heard (MI2, PX #170): 48 in all) and eight
     `completed`, read-only, all through m09_carryover_vars.ink. The default
     branch of every import is the never-played canon. %>
   "importGlobals": [
@@ -2881,7 +2882,7 @@ rec_maps << call_map("global_variable_changed:cage_opened", "value === true && #
   ['m07_architects_gambit', 'teacher_discussed', 'false'], ['m07_architects_gambit', 'architect_echo_heard', 'false'], ['m07_architects_gambit', 'team_assignment', '""'], ['m07_architects_gambit', 'debrief_stance', '""'], ['m07_architects_gambit', 'found_tomb_gamma', 'false'],
   ['m08_the_mole', 'nightshade_triple_agent', 'false'], ['m08_the_mole', 'nightshade_arrested', 'false'], ['m08_the_mole', 'nightshade_ko_before_fate', 'false'], ['m08_the_mole', 'tomb_gamma_location_known', 'false'],
   ['m08_the_mole', 'nightshade_tidied', 'false'], ['m08_the_mole', 'debrief_stance', '""'], ['m08_the_mole', 'netherton_ko', 'false'], ['m08_the_mole', 'netherton_hostile', 'false'], ['m08_the_mole', 'hax_ko', 'false'],
-  ['m08_the_mole', 'accused_vector', 'false'], ['m08_the_mole', 'accused_phantom', 'false'], ['m08_the_mole', 'named_on_evidence', 'false']
+  ['m08_the_mole', 'accused_vector', 'false'], ['m08_the_mole', 'accused_phantom', 'false'], ['m08_the_mole', 'named_on_evidence', 'false'], ['m08_the_mole', 'nightshade_line_heard', 'false']
 ]
 completed = %w[m01_first_contact m02_ransomed_trust m03_ghost_in_the_machine m04_critical_failure m05_insider_trading m06_follow_the_money m07_architects_gambit m08_the_mole]
 rows = imports.map { |m, v, d| %Q(    { "from": "#{m}", "var": "#{v}", "default": #{d} }) } +

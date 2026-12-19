@@ -1,0 +1,61 @@
+{
+ "steps": [
+  {
+   "note": "siobhan: cancelling the copier costs nothing and the option returns, then a save lands"
+  },
+  {
+   "set": {
+    "lodge_door_log_tried": true,
+    "siobhan_night_heard": true,
+    "ded_l_secretary_influence": 10
+   }
+  },
+  {
+   "answer": {
+    "clone": "cancelled"
+   }
+  },
+  {
+   "talk": "secretary",
+   "knot": "hub",
+   "picks": [
+    "card isn't enrolled"
+   ]
+  },
+  {
+   "said": [
+    "Changed your mind"
+   ]
+  },
+  {
+   "expect": {
+    "lodge_siobhan_clone_done": false
+   }
+  },
+  {
+   "answer": {
+    "clone": "saved"
+   }
+  },
+  {
+   "talk": "secretary",
+   "knot": "hub",
+   "picks": [
+    "card isn't enrolled"
+   ]
+  },
+  {
+   "said": [
+    "copier close"
+   ]
+  },
+  {
+   "expect": {
+    "lodge_siobhan_clone_done": true
+   }
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}
