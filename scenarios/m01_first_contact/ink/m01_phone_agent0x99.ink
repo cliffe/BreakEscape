@@ -170,10 +170,10 @@ They'll be a while, so finish up in there. Call me when you want the debrief.
     -> DONE
 + {(entropy_reveal_read or (talked_to_maya and discussed_operation)) and not operation_shatter_reported} [I discovered what ENTROPY is planning - Operation Shatter]
     -> report_operation_shatter
-+ {contingency_file_read and kevin_choice == "" and not framing_evidence_briefing} [Derek's framing Kevin. What do I do?]
-    -> framing_evidence_briefing
-+ {framing_evidence_seen and not contingency_file_read and kevin_choice == "" and not framing_evidence_briefing} [These files point at Kevin. Do I trust them?]
-    -> framing_evidence_briefing
++ {contingency_file_read and kevin_choice == "" and not framing_evidence_briefing.contingency} [Derek's framing Kevin. What do I do?]
+    -> framing_evidence_briefing.contingency
++ {framing_evidence_seen and not contingency_file_read and kevin_choice == "" and not framing_evidence_briefing.planted} [These files point at Kevin. Do I trust them?]
+    -> framing_evidence_briefing.planted
 + {derek_office_locked_seen and not derek_office_entered} [Derek's office is locked, how do I get in?]
     -> event_derek_office_locked
 // Guide requests sit below the story options, so a skimming player meets the plot first.
@@ -415,6 +415,8 @@ Most people at Viral Dynamics are legitimate employees. We want ENTROPY, not col
 
 + [How do I know who's ENTROPY?]
     Evidence correlation. Look for encrypted communications, connections to known cells, suspicious behaviour.
+    -> support_hub
++ [What now?]
     {
     - player_aborted_attack or player_launched_attack:
         It's done. Call me for the debrief when you're ready.
@@ -529,16 +531,27 @@ Or there might be a spare key somewhere. Poke around the other offices.
 // ================================================
 
 === framing_evidence_briefing ===
+= planted
 #speaker:agent_0x99
 
-{contingency_file_read:
-    Warn him, or leave it for the investigators.
-    Leave it, and he's arrested the moment we move on Derek. He'd be cleared, in time.
-    If you warn him, keep it quiet. If he panics, Derek notices.
-- else:
-    Read those files carefully, {player_name}. Not just the content, the details around it.
-    Who filed what. Who signed off. Whether the headers actually match what they claim to be.
-}
+Read those files carefully, {player_name}. Not just the content, the details around it.
+Who filed what. Who signed off. Whether the headers actually match what they claim to be.
+
++ [Understood.]
+    #exit_conversation
+    -> support_hub
++ [What am I looking for exactly?]
+    Inconsistencies. Someone in the wrong role doing something outside their remit. A timestamp that doesn't add up. Authentication data the system itself has flagged.
+    + + [Understood. I'll look again.]
+        #exit_conversation
+        -> support_hub
+
+= contingency
+#speaker:agent_0x99
+
+Warn him, or leave it for the investigators.
+Leave it, and he's arrested the moment we move on Derek. He'd be cleared, in time.
+If you warn him, keep it quiet. If he panics, Derek notices.
 
 + [Understood.]
     #exit_conversation

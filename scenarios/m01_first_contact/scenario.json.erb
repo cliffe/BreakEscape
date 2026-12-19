@@ -128,8 +128,8 @@ password_hints = "Common passwords: Marketing123, Campaign2024, Viral_Dynamics_A
           { "text": "ESTIMATED CASUALTIES: 42-85. Attack not stopped in time", "style": "entry", "condition": "globalVars.player_launched_attack" },
           { "text": "" },
           { "text": "── EVIDENCE ──",                            "style": "section-header" },
-          { "text": "COMPLETE: All critical documents recovered",          "style": "entry", "condition": "globalVars.found_casualty_projections && globalVars.found_target_database && globalVars.doc_it_security_concerns && globalVars.doc_patricia_notes && globalVars.doc_infiltration_timeline && globalVars.doc_it_incident_log && globalVars.doc_maya_research && globalVars.doc_maya_tip" },
-          { "text": "SUBSTANTIAL: Main documents recovered, some office notes missed", "style": "entry", "condition": "globalVars.found_casualty_projections && globalVars.found_target_database && (!globalVars.doc_it_security_concerns || !globalVars.doc_patricia_notes || !globalVars.doc_infiltration_timeline || !globalVars.doc_it_incident_log || !globalVars.doc_maya_research || !globalVars.doc_maya_tip)" },
+          { "text": "COMPLETE: All critical documents recovered",          "style": "entry", "condition": "globalVars.found_casualty_projections && globalVars.found_target_database && globalVars.doc_it_security_concerns && globalVars.doc_patricia_notes && globalVars.doc_infiltration_timeline && globalVars.doc_it_incident_log && globalVars.doc_maya_research && globalVars.doc_maya_tip && globalVars.architect_letter_taken && globalVars.campaign_materials_taken" },
+          { "text": "SUBSTANTIAL: Main documents recovered, some office notes missed", "style": "entry", "condition": "globalVars.found_casualty_projections && globalVars.found_target_database && (!globalVars.doc_it_security_concerns || !globalVars.doc_patricia_notes || !globalVars.doc_infiltration_timeline || !globalVars.doc_it_incident_log || !globalVars.doc_maya_research || !globalVars.doc_maya_tip || !globalVars.architect_letter_taken || !globalVars.campaign_materials_taken)" },
           { "text": "SUBSTANTIAL: Casualty projections secured",           "style": "entry", "condition": "globalVars.found_casualty_projections && !globalVars.found_target_database" },
           { "text": "SUBSTANTIAL: Target database secured",                "style": "entry", "condition": "!globalVars.found_casualty_projections && globalVars.found_target_database" },
           { "text": "PARTIAL: Forensics team recovering additional files", "style": "entry", "condition": "!globalVars.found_casualty_projections && !globalVars.found_target_database" },
@@ -245,7 +245,7 @@ password_hints = "Common passwords: Marketing123, Campaign2024, Viral_Dynamics_A
           "title": "Gather investigation evidence",
           "type": "collect_items",
           "targetItems": ["notes2"],
-          "targetCount": 6,
+          "targetCount": 4,
           "currentCount": 0,
           "status": "active",
           "showProgress": true,
@@ -618,7 +618,7 @@ password_hints = "Common passwords: Marketing123, Campaign2024, Viral_Dynamics_A
             { "_comment": "A9 (c) expose: the news is out. Waits until the player can see her; lost on reload (one-off).",
               "eventPattern": "global_variable_changed:derek_confronted",
               "condition": "value === true && globalVars.final_choice === 'expose' && !globalVars.sarah_ko && globalVars.player_launched_attack !== true",
-              "onceOnly": true, "delayMs": 8000, "whenPerceivable": true,
+              "onceOnly": true, "delayMs": 8000, "whenPerceivable": true, "fireOnlyWhenLoaded": true,
               "bark": "Derek's on the news. They're saying he was behind some plan to send fake emergency alerts. Our Derek." }
           ],
           "behavior": {
@@ -1925,6 +1925,7 @@ password_hints = "Common passwords: Marketing123, Campaign2024, Viral_Dynamics_A
             "language": "en-GB"
           },
           "globalVarOnKO": "kevin_ko",
+          "taskOnKO": "meet_kevin",
           "eventMappings": [
             { "_comment": "A15 (a): one-off reaction after the launch.",
               "eventPattern": "room_entered:it_room", "onceOnly": true, "delayMs": 1500,

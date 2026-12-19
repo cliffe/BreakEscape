@@ -3,7 +3,7 @@
   {"note": "R17: the two choices that go nowhere new in play. Recruit: Derek refuses. Expose: the press line, two replies, the same hand-over. Run in turn (the second after resetting derek_confronted), both end with the same flags as an arrest."},
   {"set": {"entropy_reveal_read": true}},
   {"talk": "derek", "picks": ["I've seen the casualty projections", "You wrote those numbers yourself", "I don't need to hear this", "Work with us"]},
-  {"said": ["So I'm a double agent now? Turn on The Architect", "I will never betray ENTROPY", "Derek waits for them with his arms folded", "SAFETYNET backup arrives. Derek Lawson is taken into custody"],
+  {"said": ["So I'm a double agent now? Turn on The Architect", "I will never betray ENTROPY", "Derek waits for them with his arms folded", "Backup is on its way."],
    "notSaid": ["You think that hurts me? I WANT people to see this"]},
   {"expect": {"final_choice": "recruit", "derek_confronted": true, "derek_surrendered": false}},
   {"set": {"derek_confronted": false}},

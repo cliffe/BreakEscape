@@ -63,7 +63,7 @@ You're not an IT contractor. And you've found Operation Shatter.
     ~ confrontation_approach = "aggressive"
     ~ derek_knows_safetynet = true
     -> derek_response_safetynet
-+ {found_casualty_projections && architect_letter_taken} [I have everything. The archive. The network map. The Architect's letter. It's over, Derek. What happens next is up to you.]
++ {found_casualty_projections && architect_letter_taken} [I have everything, the Architect's letter too. It's over, Derek.]
     ~ confrontation_approach = "evidence_based"
     ~ derek_knows_safetynet = true
     -> confrontation_choice
@@ -260,7 +260,7 @@ We just accelerate the lesson. Make it unavoidable. Make it hurt enough that peo
 === derek_final_philosophy ===
 You look at me like I'm a monster.
 
-And in ten years, when no one falls for phishing because Operation Shatter taught them to verify everything, you'll understand.
+In ten years, when no one falls for phishing because Operation Shatter taught them to verify everything, you'll understand.
 
 + [You're delusional.]
     -> confrontation_choice
@@ -276,7 +276,7 @@ And in ten years, when no one falls for phishing because Operation Shatter taugh
 === confrontation_choice ===
 So. Here we are. What happens now is up to you.
 
-This is the launch device for Operation Shatter. The code's on the server. You'll never reach it in time. #delivery: calm, almost amused
+This is the launch device for Operation Shatter. It fires on schedule whether I'm here or not. #delivery: calm, almost amused
 
 But know this. Even if you stop Operation Shatter here, the idea doesn't die. There are other cells. Other believers. Other architects of the inevitable.
 
@@ -365,7 +365,7 @@ Narrator: You call in SAFETYNET backup. Derek doesn't resist. He's too confident
 #set_global:derek_confronted:true
 #give_item:launch-device
 #exit_conversation
-Narrator: Backup arrives within minutes. Derek Lawson is in custody.
+Narrator: Backup is minutes out. Derek isn't going anywhere.
 -> END
 
 // ================================================
@@ -396,7 +396,7 @@ Narrator: You call in SAFETYNET backup. Derek waits for them with his arms folde
 #set_global:derek_confronted:true
 #give_item:launch-device
 #exit_conversation
-Narrator: SAFETYNET backup arrives. Derek Lawson is taken into custody.
+Narrator: Backup is on its way.
 -> END
 
 // ================================================
@@ -449,7 +449,7 @@ Narrator: The evidence upload completes. SAFETYNET backup arrives. Derek Lawson 
 // ================================================
 
 === choice_surrender ===
-Player: I've read the archive. I have the network map.
+Player: You've read what I've got.
 {found_casualty_projections:
     Player: Your casualty projections.
 }
