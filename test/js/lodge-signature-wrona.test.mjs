@@ -276,6 +276,7 @@ test('(f) the needs validator raises nothing for the new needs.visit mapping', {
     const r = spawnSync('ruby', ['-e', script], { input: JSON.stringify(J), encoding: 'utf8', env: { ...plainRubyEnv(), LANG: 'C.UTF-8' }, maxBuffer: 1 << 28 });
     assert.equal(r.status, 0, r.stderr);
     const issues = JSON.parse(r.stdout.trim().split('\n').pop());
-    const flat = JSON.stringify(issues);
-    assert.ok(!/needs\.visit|visit/.test(flat) || !/ded_l_wrona/.test(flat), `no visit issue for Wrona: ${flat.slice(0, 400)}`);
+    const mine = issues.filter((i) => /needs\.visit|\bvisit\b/i.test(i) && /ded_l_wrona|ded_l_steward/.test(i));
+    assert.deepEqual(issues.filter((i) => /ERROR/.test(i)), [], 'no needs validator errors');
+    assert.deepEqual(mine, [], 'no visit message about Wrona or Gwen');
 });
