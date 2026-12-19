@@ -953,7 +953,7 @@ password_hints = "Common passwords: Marketing123, Campaign2024, Viral_Dynamics_A
               "onceOnly": true,
               "sendTimedMessage": {
                 "delay": 2000,
-                "message": "Derek's built a frame for Kevin: fake logs, a forged email in his name. The moment we move on Derek, it goes live. Whether Kevin hears that from you is your call."
+                "message": "Derek's built a frame for Kevin: fake logs and a forged email. The moment we move on Derek, it goes live. Your call whether Kevin hears it from you."
               }
             },
             {
@@ -1722,7 +1722,7 @@ password_hints = "Common passwords: Marketing123, Campaign2024, Viral_Dynamics_A
               "condition": "value === true && globalVars.final_choice === 'arrest'",
               "onceOnly": true, "delayMs": 600,
               "bark": "I'll see myself out. Your people can meet me at the front door.",
-              "walkOut": { "to": "reception_area" } },
+              "walkOut": { "to": "main_office_area" } },
             { "_comment": "A9 (c) recruit: he refused. He stays put, arms folded, until the player leaves the room (next mapping hides him).",
               "eventPattern": "global_variable_changed:derek_confronted",
               "condition": "value === true && globalVars.final_choice === 'recruit'",
@@ -1933,7 +1933,7 @@ password_hints = "Common passwords: Marketing123, Campaign2024, Viral_Dynamics_A
             { "_comment": "A9 (c) expose: the news is out. Waits until the player can see him; lost on reload (one-off).",
               "eventPattern": "global_variable_changed:derek_confronted",
               "condition": "value === true && globalVars.final_choice === 'expose' && !globalVars.kevin_ko && globalVars.player_launched_attack !== true",
-              "onceOnly": true, "delayMs": 8000, "whenPerceivable": true,
+              "onceOnly": true, "delayMs": 8000, "whenPerceivable": true, "fireOnlyWhenLoaded": true,
               "bark": "Derek's name is on every news site. Fake hospital alerts, casualty numbers, the lot. Was that you?" }
           ],
           "behavior": {
