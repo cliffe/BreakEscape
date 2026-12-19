@@ -28,6 +28,19 @@ export function shouldHoldNotification(type, panelOpen) {
     return !!panelOpen && HOLDABLE_TYPES.has(type);
 }
 
+// Person-chat and phone-chat (and a child screen that returns to one) keep HUD toasts
+// queued until the conversation closes. A line flush used to dump them over the open
+// chat (m02: "Note Added" for kim_statement during Sarah Kim). No extra import: this
+// module is loaded as a data: URL by many tests.
+const TALK_CHAT_SCENES = new Set(['person-chat', 'phone-chat']);
+
+export function conversationHoldsToasts(win = (typeof window !== 'undefined' ? window : {})) {
+    const m = win.MinigameFramework?.currentMinigame;
+    if (!m || m._ending) return false;
+    if (TALK_CHAT_SCENES.has(m._sceneType)) return true;
+    return TALK_CHAT_SCENES.has(m.params?.returnTo?.sceneType);
+}
+
 /**
  * Task and objective completions raised while an episode kiosk is the open minigame show at once
  * (options.overEpisode). The kiosk stays open from the brief to the debrief, so holding them until it
@@ -322,9 +335,9 @@ function releaseHeldNotifications() {
 
 /**
  * Release a held queue now: drop what is stale or aged, fold a long queue, and render the rest in order.
- * The queue is emptied. releaseHeldNotifications() does this once no panel is open; a chat calls it
- * through flushHeldNotifications() each time a line is shown, so a toast raised by that line (a
- * "Task Complete" tag on a phone call) arrives with the line instead of when the chat closes (E5).
+ * The queue is emptied. releaseHeldNotifications() does this once no panel is open. A chat still
+ * calls flushHeldNotifications() on each line; while the conversation is open that call is a no-op,
+ * so a "Note Added" or "Task Complete" waits until the chat closes and the player can read it.
  * @returns {number} how many toasts were rendered
  */
 export function flushHeldEntries(queue, render, now = Date.now()) {
@@ -341,8 +354,15 @@ export function flushHeldEntries(queue, render, now = Date.now()) {
     return list.length;
 }
 
-/** Show every held toast now, with a chat still open. The hold itself stays: later toasts are held again. */
+/**
+ * Show every held toast now. While a person-chat or phone-chat is open this does nothing:
+ * the queue stays, and releaseHeldNotifications() shows it in order once the chat has closed.
+ * The hold itself stays for later toasts either way.
+ */
 export function flushHeldNotifications() {
+    // Stay queued while a conversation or any other panel is open, and through the
+    // settle window after a close (a chat that hands straight to another chat).
+    if (anyPanelOpen() || panelExpected() || conversationHoldsToasts()) return 0;
     return flushHeldEntries(heldNotifications, renderNotification);
 }
 if (typeof window !== 'undefined') window.flushHeldNotifications = flushHeldNotifications;
@@ -488,7 +508,11 @@ export function showNotification(message, type = 'info', title = '', duration = 
     duration = actionToastDuration(duration, options);
     const overChat = showsOverChat(options);
     const panelOpen = !overChat && ((anyPanelOpen() && !showsOverEpisode(options)) || panelExpected());
-    if (shouldHoldNotification(type, panelOpen) || shouldQueueBehindHeld(type, options)) {
+    // type 'objective' (NPCGameBridge.setObjective) is not in HOLDABLE_TYPES, so it used to
+    // paint over an open chat. Hold it only while a conversation is open; elsewhere it
+    // still shows at once, as before.
+    const holdForChat = !overChat && conversationHoldsToasts() && type === 'objective';
+    if (shouldHoldNotification(type, panelOpen) || holdForChat || shouldQueueBehindHeld(type, options)) {
         // Toasts still waiting for a place go into the hold first, so they stay ahead of
         // this one: a workstation popup (CyberChef, a lab sheet) holds toasts without
         // calling holdRecentNotifications (code review R2 n1).
