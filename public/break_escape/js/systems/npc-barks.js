@@ -315,6 +315,7 @@ export default class NPCBarkSystem {
     }
 
     // OPTIMIZATION: Queue bark instead of rendering immediately
+    this._dropWhenThreadRead(payload);
     this.barkQueue.push(payload);
     this._processBarkQueue();
 
@@ -471,8 +472,9 @@ export default class NPCBarkSystem {
    * A held phone text is dropped at release if the player has read its thread since: the
    * thread already showed it, so the toast would tell them the same thing twice. Keyed to the
    * history row (the object markAllRead flips), not its text, so two identical texts sent at
-   * different times stay separate. A text with no unread row (speech has none; nor does a knot bark, or a repeat
-   * of an older text) is left alone.
+   * different times stay separate. A payload with no unread matching row (already read, already
+   * claimed by another waiting bark, or never stored) is left alone. Knot barks and speech that
+   * were written into the thread do have a row and bind the same way.
    */
   _dropWhenThreadRead(payload) {
     if (!payload || payload.continuation || !payload.npcId || payload._threadRow) return;

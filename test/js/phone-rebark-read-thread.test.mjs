@@ -32,7 +32,34 @@ globalThis.window = {};
 globalThis.document = { getElementById: () => null };
 const { NPCBarkSystem } = await import(pathToFileURL(join(dir, 'npc-barks.mjs')).href);
 
+const phoneSrc = readFileSync(join(js, 'minigames/phone-chat/phone-chat-minigame.js'), 'utf8');
+const drawMatch = phoneSrc.match(/\n    _drawOpenedHistory\(history, \{ conversationHistory, wasPreloadedFirstOpen, explicitStartKnot, callScreenOnly, conversation \}\) \{\n([\s\S]*?)\n    \}\n/);
+assert.ok(drawMatch, '_drawOpenedHistory found');
+const drawOpenedHistory = new Function('isVoicedCall', `return function (history, { conversationHistory, wasPreloadedFirstOpen, explicitStartKnot, callScreenOnly, conversation }) {\n${drawMatch[1]}\n};`)(() => false);
+
 const TEXT = 'New lead on the vault.';
+
+function drawCallScreen(rows) {
+    const history = {
+        markAllRead() {
+            for (const r of rows) {
+                if (!r.read && (r.type === 'npc' || r.type === 'call')) r.read = true;
+            }
+        },
+    };
+    const mg = {
+        params: { ringerCall: true },
+        ui: { isTerminalTheme: false, addMessages() { throw new Error('call screen must not draw history'); } },
+        conversation: {},
+        history,
+        phoneId: 'player_phone',
+        _terminalSpeaks() { return false; },
+    };
+    drawOpenedHistory.call(mg, rows, {
+        conversationHistory: rows, wasPreloadedFirstOpen: false, explicitStartKnot: null,
+        callScreenOnly: true, conversation: mg.conversation,
+    });
+}
 
 function world() {
     const rows = { hax: [], bob: [] };
@@ -125,4 +152,80 @@ test('identical texts sent at different times are tracked per message', async ()
     assert.notEqual(r1, r2);
     await w.release();
     assert.deepEqual(w.shown.map(x => x._threadRow), [r2]);
+});
+
+test('ringer call screen does not mark the thread read; a held text still barks after the call', async () => {
+    const w = world();
+    w.hold(true);
+    const row = w.arrive('hax');
+    drawCallScreen(w.rows.hax);
+    assert.equal(row.read, false, 'call screen left the held text unread');
+    await w.release();
+    assert.equal(w.shown.length, 1);
+    assert.equal(w.shown[0]._threadRow, row);
+});
+
+test('a text waiting in barkQueue is dropped after its thread is read', async () => {
+    const w = world();
+    const process = NPCBarkSystem.prototype._processBarkQueue;
+    w.bark._processBarkQueue = function () {};
+    w.bark._renderBark = async function (p) {
+        if (typeof p.stillValid === 'function' && !p.continuation) {
+            let ok = true;
+            try { ok = p.stillValid() !== false; } catch (e) { ok = true; }
+            if (!ok) return null;
+        }
+        w.shown.push(p);
+        return null;
+    };
+    Object.assign(w.bark, { activeBarkCount: 0, maxSimultaneousBarks: 5, isProcessingQueue: false, silenced: false });
+    const row = w.arrive('hax');
+    assert.equal(w.bark.barkQueue.length, 1);
+    assert.equal(w.bark.barkQueue[0]._threadRow, row);
+    assert.equal(w.shown.length, 0);
+    w.openThread('hax');
+    await process.call(w.bark);
+    assert.equal(w.shown.length, 0);
+
+    // claimed still gives each queued identical text its own row
+    const q = world();
+    q.bark._processBarkQueue = function () {};
+    const r1 = { type: 'npc', text: TEXT, read: false };
+    const r2 = { type: 'npc', text: TEXT, read: false };
+    q.rows.hax.push(r1, r2);
+    q.bark.showBark({ npcId: 'hax', message: TEXT });
+    q.bark.showBark({ npcId: 'hax', message: TEXT });
+    assert.equal(q.bark.barkQueue.length, 2);
+    assert.notEqual(q.bark.barkQueue[0]._threadRow, q.bark.barkQueue[1]._threadRow);
+});
+
+test('two held identical texts: reading the thread drops both; reading one bound row drops only that one', async () => {
+    // Both rows already in the thread, then two barks: claimed is what keeps them apart.
+    function holdTwoIdentical(w) {
+        w.hold(true);
+        const r1 = { type: 'npc', text: TEXT, read: false };
+        const r2 = { type: 'npc', text: TEXT, read: false };
+        w.rows.hax.push(r1, r2);
+        w.bark.showBark({ npcId: 'hax', message: TEXT });
+        w.bark.showBark({ npcId: 'hax', message: TEXT });
+        return [r1, r2];
+    }
+
+    const both = world();
+    holdTwoIdentical(both);
+    const bound = both.bark.deferredBarkQueue.map(p => p._threadRow);
+    assert.equal(bound.length, 2);
+    assert.notEqual(bound[0], bound[1], 'each identical text claimed its own row');
+    both.openThread('hax');
+    await both.release();
+    assert.equal(both.shown.length, 0);
+
+    const one = world();
+    holdTwoIdentical(one);
+    const [p1, p2] = one.bark.deferredBarkQueue;
+    assert.ok(p1._threadRow && p2._threadRow);
+    assert.notEqual(p1._threadRow, p2._threadRow);
+    p1._threadRow.read = true;
+    await one.release();
+    assert.deepEqual(one.shown.map(x => x._threadRow), [p2._threadRow]);
 });
