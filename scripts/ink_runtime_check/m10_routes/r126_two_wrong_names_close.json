@@ -72,7 +72,10 @@
   },
   {
    "tasks": {
-    "name_the_sleeper": "skipped"
+    "name_the_sleeper": "skipped",
+    "check_the_alibis": "skipped",
+    "read_the_door_log": "completed",
+    "read_the_bench_log": "completed"
    }
   },
   {
