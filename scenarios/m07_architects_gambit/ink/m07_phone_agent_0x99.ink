@@ -19,6 +19,7 @@ VAR mercer_deferred = false // Synced scenario global: player left Mercer at the
 VAR mercer_left = false // Synced scenario global: Mercer walked after the 90 s deferral
 VAR elena_ko = false
 VAR hollis_ko = false
+VAR hollis_fight_tips_pending = false // Synced scenario global: Hollis is hostile and the fight is still live (cleared on ops-floor entry, calm-down, or his KO)
 VAR mercer_ko = false
 VAR grid_saved = false
 VAR breakers_lost = false // Synced scenario global: the feeder clock ran out (S7); a lost run reads as lost
@@ -293,8 +294,9 @@ Meltdown. Passed up and confirmed.
 // ===========================================
 
 === hub ===
-// m4: Hollis is swinging (resolved "ko" at fight start, hollis_ko only once he is down).
-{hollis_resolved == "ko" and not hollis_ko:
+// m4 / R1 B1: lock the hub only while the fight is live. hollis_resolved stays "ko"
+// after a walk-away; hollis_fight_tips_pending is the live-fight latch.
+{hollis_fight_tips_pending and not hollis_ko:
     -> hub_fight
 }
 
@@ -382,6 +384,9 @@ Meltdown. Passed up and confirmed.
     -> hub
 
 === hub_fight ===
+{not (hollis_fight_tips_pending and not hollis_ko):
+    -> hub
+}
 You're in a fight. Close this and deal with Hollis.
 + [I'll check back in.]
     Do. I'll be here when he's down.
@@ -433,7 +438,7 @@ You're in a fight. Close this and deal with Hollis.
     Grid's held, but Mercer's feeders are still open. Get them closed, then tell me to bring you in.
 - grid_saved and debrief_requested and flag1_submitted and flag2_submitted and flag3_submitted and flag4_submitted:
     It's done. Netherton's waiting. Next door you go through, he's on the link.
-- grid_saved and flag1_submitted and flag2_submitted and flag3_submitted and flag4_submitted and mercer_fate == "" and not mercer_deferred and not mercer_left:
+- grid_saved and flag1_submitted and flag2_submitted and flag3_submitted and flag4_submitted and mercer_fate == "" and not mercer_ko and not mercer_deferred and not mercer_left:
     {breakers_lost:
         It's done, but not clean. Twelve substations went dark and they're still down. The other hundred and thirty-five are lit.
         Mercer's still at the console. Face him if you want, then tell me to bring you in.
@@ -545,6 +550,9 @@ You're in a fight. Close this and deal with Hollis.
 // PASS 5 scenario design r1 (m15): choices-only, so a reopen replays nothing.
 // "Never mind." is sticky, so the menu is never empty.
 === field_guides ===
+{hollis_fight_tips_pending and not hollis_ko:
+    -> hub_fight
+}
 + {rfid_guide_offered and not rfid_guide_hint_given} [The RFID cloning guide.]
     -> guide_rfid
 + {lockpicking_guide_offered and not lockpicking_guide_hint_given} [The lockpicking guide.]
@@ -587,6 +595,9 @@ You're in a fight. Close this and deal with Hollis.
 ~ return generator_hall_reached and not vault_entered and not vault_pin_found and not vault_hint_given
 
 === people_topics ===
+{hollis_fight_tips_pending and not hollis_ko:
+    -> hub_fight
+}
 {not submenu_from_hub:
     -> hub
 }
@@ -594,6 +605,9 @@ You're in a fight. Close this and deal with Hollis.
 -> menu
 
 = menu
+{hollis_fight_tips_pending and not hollis_ko:
+    -> hub_fight
+}
 + {(hollis_resolved != "" or hollis_ko) and not hollis_discussed} [The guard on the checkpoint, Hollis. He was dirty.]
     -> topic_hollis
 + {elena_outcome != "" and not elena_discussed} [About Elena, in the server hall.]
@@ -606,6 +620,9 @@ You're in a fight. Close this and deal with Hollis.
     -> hub
 
 === vault_finds ===
+{hollis_fight_tips_pending and not hollis_ko:
+    -> hub_fight
+}
 {not submenu_from_hub:
     -> hub
 }
@@ -613,6 +630,9 @@ You're in a fight. Close this and deal with Hollis.
 -> menu
 
 = menu
+{hollis_fight_tips_pending and not hollis_ko:
+    -> hub_fight
+}
 + {found_tomb_gamma and not tomb_discussed} [A dossier. Tomb Gamma.]
     -> topic_tomb
 + {found_mole_evidence and not mole_discussed} [An intercept. They didn't leak the operation. They leaked me.]
@@ -621,6 +641,9 @@ You're in a fight. Close this and deal with Hollis.
     -> hub
 
 === stuck_topics ===
+{hollis_fight_tips_pending and not hollis_ko:
+    -> hub_fight
+}
 {not submenu_from_hub:
     -> hub
 }
@@ -628,6 +651,9 @@ You're in a fight. Close this and deal with Hollis.
 -> menu
 
 = menu
+{hollis_fight_tips_pending and not hollis_ko:
+    -> hub_fight
+}
 // PASS 4 round 2 (playtest note 5): the Park pointer, findable again.
 // Phase 4 dialogue C2 (D7C2-9): filed under "stuck", where a player in the vault looks.
 + {park_pointer_open()} [The man in the vault won't stop. What would reach him?]
@@ -667,7 +693,7 @@ You're in a fight. Close this and deal with Hollis.
 {not (flag1_submitted and flag2_submitted and flag3_submitted and flag4_submitted):
     Not yet. Put the rest of the flags through the relay and he's on straight after.
 - else:
-    {mercer_deferred and not mercer_left and mercer_fate == "":
+    {mercer_deferred and not mercer_left and not mercer_ko and mercer_fate == "":
         Mercer's still at the console. Bring you in now and he's gone before the police reach that room.
     }
     {not generator_hall_reached or not found_mole_evidence:

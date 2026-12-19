@@ -1351,7 +1351,7 @@ scada_password = "CascadeWindow19"
               "condition": "!globalVars.fight_tip_sent",
               "onceOnly": true,
               "setGlobal": { "fight_tip_sent": true },
-              "sendTimedMessage": { "delay": 2500, "message": "Before you go near Hollis: F to punch, hold Q to block, face them squarely." }
+              "sendTimedMessage": { "delay": 2500, "message": "Before you go near Hollis: F to punch, hold Q to block, face him squarely." }
             },
 <% %w[ray_hollis thomas_park james_mercer].each do |ko_id| %>
             {
@@ -1893,8 +1893,9 @@ scada_password = "CascadeWindow19"
               "sendTimedMessage": { "delay": 2500, "message": "Plant door, south side of this hall, is a keyed lock. There's a key on the ops floor, but your picks will open it. Want the lockpicking guide?" }
             },
             {
+              "_comment": "m7: retired; Elena's close settles the redirect in the same pass, so this was the Elena-close release.",
               "eventPattern": "global_variable_changed:redirect_settled",
-              "condition": "value === true && globalVars.elena_chat_closed && !globalVars.maintenance_key_found && !globalVars.lockpicking_guide_offered",
+              "condition": "false",
               "onceOnly": true,
               "setGlobal": { "lockpicking_guide_offered": true },
               "sendTimedMessage": { "delay": 2500, "message": "Plant door, south side of this hall, is a keyed lock. There's a key on the ops floor, but your picks will open it. Want the lockpicking guide?" }
@@ -2053,19 +2054,28 @@ scada_password = "CascadeWindow19"
               "setGlobal": { "in_server_room": false }
             },
             {
-              "_comment": "m8: sheet read after the ops-floor RFID text was queued. The PIN text skips on renewal_signoff_read; this row is the reader variant.",
+              "_comment": "m8: sheet read after the ops-floor RFID text was queued, and only if the PIN text has not gone out. The PIN text skips on renewal_signoff_read; this row is the reader variant.",
               "eventPattern": "global_variable_changed:renewal_signoff_read",
-              "condition": "value === true && !globalVars.badge_obtained && globalVars.rfid_guide_offered === true",
+              "condition": "value === true && !globalVars.badge_obtained && globalVars.rfid_guide_offered === true && !globalVars.rfid_pin_text_sent",
               "onceOnly": true,
               "sendTimedMessage": { "delay": 800, "message": "Server hall door, far side of this floor, wants a server-zone badge. Hollis has one, or his badge station prints them. RFID guide?", "skipIfGlobal": "badge_obtained" }
             },
             {
               "_comment": "m3: re-entry after staff have gone. Adaeze is hidden, so HaX names the empty floor.",
               "eventPattern": "room_entered:operations_floor",
-              "condition": "globalVars.architect_contact && !globalVars.red_screen_barked && globalVars.ops_staff_gone === true && !globalVars.adaeze_ko",
+              "condition": "globalVars.architect_contact && !globalVars.red_screen_barked && globalVars.ops_staff_gone === true",
               "onceOnly": true,
               "setGlobal": { "red_screen_barked": true },
               "sendTimedMessage": { "delay": 800, "message": "Every screen on the floor is red. Nobody is at the desks." }
+            },
+            {
+              "_comment": "m8: the PIN text went out (sheet not read during the delay). delayMs re-checks the condition at fire. fireDuringMinigame so an open panel cannot let a later sheet-read send the twin.",
+              "eventPattern": "room_entered:operations_floor",
+              "condition": "!globalVars.badge_obtained && !globalVars.renewal_signoff_read && !globalVars.rfid_pin_text_sent",
+              "onceOnly": true,
+              "delayMs": 9500,
+              "fireDuringMinigame": true,
+              "setGlobal": { "rfid_pin_text_sent": true }
             }
           ],
           "itemsHeld": [
@@ -2835,6 +2845,7 @@ scada_password = "CascadeWindow19"
               "eventPattern": "global_variable_changed:architect_contact",
               "condition": "value === true && globalVars.in_server_room && !globalVars.elena_ko && globalVars.elena_outcome !== 'fled'",
               "onceOnly": true,
+              "setGlobal": { "red_screen_barked": true },
               "bark": "Every screen out there just went red.",
               "barkDelay": 1500
             }
@@ -3618,6 +3629,7 @@ scada_password = "CascadeWindow19"
     "park_left": false,
     "in_cable_vault": false,
     "in_server_room": false,
-    "hollis_fight_tips_pending": false
+    "hollis_fight_tips_pending": false,
+    "rfid_pin_text_sent": false
   }
 }

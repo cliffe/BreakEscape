@@ -1,5 +1,5 @@
 { "steps": [
- { "note": "R83 (m07 R3 m1/m2): after all four flags, Where do I stand? is unchanged once Mercer has a fate. With Mercer deferred ('Not yet') the bring-me-in answer warns he is gone before the police reach the room; with a fate it does not." },
+ { "note": "R83 (m07 R3 m1/m2): after all four flags, Where do I stand? is unchanged once Mercer has a fate. With Mercer deferred ('Not yet') the bring-me-in answer warns he is gone before the police reach the room; with a fate or a KO it does not." },
  { "set": { "grid_saved": true, "flag1_submitted": true, "flag2_submitted": true, "flag3_submitted": true, "flag4_submitted": true, "server_hall_reached": true, "inside_reached": true, "endgame_clear": true, "cascade_armed": true, "mercer_fate": "arrested" } },
  { "talk": "phone", "knot": "hub", "picks": ["Where do I stand?"] },
  { "said": ["It's done. The grid's holding. Sweep what you want, then tell me to bring you in."], "notSaid": ["Mercer's still at the console"] },
@@ -7,6 +7,11 @@
  { "talk": "phone", "knot": "bring_me_in", "picks": [] },
  { "said": ["Mercer's still at the console. Bring you in now and he's gone before the police reach that room."] },
  { "set": { "mercer_fate": "arrested" } },
+ { "talk": "phone", "knot": "bring_me_in", "picks": [] },
+ { "notSaid": ["Mercer's still at the console"] },
+ { "set": { "mercer_fate": "", "mercer_deferred": true, "mercer_ko": true } },
+ { "talk": "phone", "knot": "hub", "picks": ["Where do I stand?"] },
+ { "said": ["Sweep what you want, then tell me to bring you in."], "notSaid": ["Mercer's still at the console"] },
  { "talk": "phone", "knot": "bring_me_in", "picks": [] },
  { "notSaid": ["Mercer's still at the console"] }
 ]}

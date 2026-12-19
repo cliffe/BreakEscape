@@ -1,5 +1,5 @@
 { "steps": [
- { "note": "R82 (m07 grid lines): with the breakers held, the all-flags report is unchanged." },
+ { "note": "R82 (m07 grid lines): with the breakers held and Mercer still unmet, the all-flags report names him at the console." },
  { "set": { "grid_saved": true, "flag1_submitted": true, "flag2_submitted": true, "flag3_submitted": true, "flag4_submitted": true, "server_hall_reached": true, "inside_reached": true, "endgame_clear": true, "cascade_armed": true } },
  { "talk": "phone", "knot": "hub", "picks": ["Where do I stand?"] },
  { "said": ["It's done. The grid's holding. Mercer's still at the console. Face him if you want, then tell me to bring you in."], "notSaid": ["twelve substations"] }
