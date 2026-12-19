@@ -96,6 +96,7 @@ function makeSim(globals, fired = new Set()) {
                 if (m.conversationMode) log.push(['chat', id, m.targetKnot, m.disableClose === true]);
                 for (const a of m.actions || []) log.push(['action', a.type, a.item]);
                 if (m.sendTimedMessage) log.push(['text', id, m.sendTimedMessage.message]);
+                if (m.bark) log.push(['bark', id, m.bark]);
             });
         }
     }
@@ -191,7 +192,28 @@ test('fate walk-ins: one per value, none with torres_called_in', { skip }, () =>
     const fight = makeSim({ vault_walkin_done: true });
     fight.g.final_choice = 'combat_nonlethal';
     fight.emit('global_variable_changed:final_choice', {}, 'combat_nonlethal');
-    assert.equal(count(fight.log, 'walkIn'), 0, 'a KO choice never walks him in');
+    assert.equal(count(fight.log, 'walkIn', 'david_torres'), 0, 'a KO choice never walks him in');
+    // MI2 sirens: the narrator hears sirens after a non-lethal KO, so Security walks in once and speaks on arrival
+    assert.equal(count(fight.log, 'walkIn', 'qdc_vault_guard', 'server_room'), 1, 'Security answers the sirens');
+    fight.emit('npc_arrived:qdc_vault_guard', { owner: 'walk' });
+    assert.equal(count(fight.log, 'bark', 'qdc_vault_guard'), 1);
+    assert.equal(count(fight.log, 'walkOut'), 0, 'Security stays with Torres');
+    fight.emit('room_entered:data_center');
+    assert.equal(count(fight.log, 'setVisible', 'qdc_vault_guard', true), 1, 'reload twin');
+    assert.equal(count(fight.log, 'setVisible', 'qdc_vault_guard', false), 0);
+    const walkInMap = maps('qdc_vault_guard').find(m => m.eventPattern === 'global_variable_changed:final_choice');
+    assert.ok(walkInMap.delayMs > 0, 'arrives after the conversation closes');
+    for (const fate of ['combat_lethal', 'arrest']) {
+        const k = makeSim({ vault_walkin_done: true });
+        k.g.final_choice = fate;
+        k.emit('global_variable_changed:final_choice', {}, fate);
+        k.emit('room_entered:data_center');
+        assert.equal(count(k.log, 'setVisible', 'qdc_vault_guard', true), 0, fate);
+    }
+    const lethal = makeSim({ vault_walkin_done: true });
+    lethal.g.final_choice = 'combat_lethal';
+    lethal.emit('global_variable_changed:final_choice', {}, 'combat_lethal');
+    assert.equal(count(lethal.log, 'walkIn'), 0, 'nobody comes when you keep walking');
 });
 
 test('arrival after the turn: he takes the envelope out of the vault, posts it, walks out, hides', { skip }, () => {

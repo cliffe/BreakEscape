@@ -3422,9 +3422,15 @@ torres_journal_excerpt = "Met the Recruiter again. Debt relief plus a standing r
           "displayName": "Security",
           "npcType": "person",
           "gender": "male",
+          "voice": {
+            "name": "Orus",
+            "style": "Night-shift data-centre security guard in his fifties, from Leeds. Speak with a consistent West Yorkshire accent throughout. Firm, level and practical; a man who has taken over from someone in a crisis before.",
+            "language": "en-GB"
+          },
           "position": { "x": 5, "y": 8 },
           "spriteSheet": "male_security_guard_v2",
           "spriteTalk": "assets/characters/male_security_guard_talk.png",
+          "spriteVisemes": "assets/characters/male_security_guard_visemes.png",
           "avatar": "assets/characters/male_security_guard_v2_headshot.png",
           "spriteConfig": { "idleFrameRate": 6, "walkFrameRate": 10 },
           "behavior": { "initiallyHidden": true },
@@ -3507,6 +3513,31 @@ torres_journal_excerpt = "Met the Recruiter again. Debt relief plus a standing r
               "onceOnly": false,
               "fireOnlyWhenLoaded": true,
               "setVisible": false
+            },
+            {
+              "_comment": "MI2 sirens: after the non-lethal KO the player calls it in and the narrator hears sirens, so Security arrives to take over. The delay runs after the conversation closes.",
+              "eventPattern": "global_variable_changed:final_choice",
+              "condition": "value === 'combat_nonlethal' && globalVars.torres_called_in !== true",
+              "cooldown": 0,
+              "onceOnly": true,
+              "delayMs": 3000,
+              "walkIn": {"from": "server_room"}
+            },
+            {
+              "_comment": "MI2 sirens: the spoken beat when Security reaches the KO'd Torres. He stays with him.",
+              "eventPattern": "npc_arrived:qdc_vault_guard",
+              "condition": "globalVars.final_choice === 'combat_nonlethal' && globalVars.torres_called_in !== true",
+              "cooldown": 0,
+              "onceOnly": true,
+              "bark": "Paramedics are coming up from the car park. I've got him from here."
+            },
+            {
+              "_comment": "MI2 sirens reload twin: Security is still with Torres after a non-lethal KO.",
+              "eventPattern": "room_entered:data_center",
+              "condition": "globalVars.final_choice === 'combat_nonlethal' && globalVars.torres_called_in !== true",
+              "cooldown": 0,
+              "onceOnly": false,
+              "setVisible": true
             }
           ]
         }
