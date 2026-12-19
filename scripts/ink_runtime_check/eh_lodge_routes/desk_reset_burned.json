@@ -3,6 +3,8 @@
  {"answer": {"helpdesk": "refused"}},
  {"talk": "secretary_line", "knot": "desk_call", "picks": ["Password reset, as Professor Quayle", "That's everything"]},
  {"said": ["That doesn't match our records"]},
+ {"note": "the server (helpdesk onFailGlobal) sets lodge_reset_burned, not the ink, so the route sets it as the server would"},
+ {"set": {"lodge_reset_burned": true}},
  {"expect": {"lodge_reset_burned": true}},
  {"talk": "secretary", "picks": ["Not just now", "reset someone"]},
  {"said": ["got her details wrong"]},
