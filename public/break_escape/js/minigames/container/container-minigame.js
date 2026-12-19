@@ -1756,7 +1756,7 @@ export class ContainerMinigame extends MinigameScene {
             <div class="container-minigame desktop-mode pc-desktop">
                 ${notices ? `<div class="pc-desktop-topbar">${notices}
                 </div>` : ''}
-                ${observations ? `<div class="pc-desktop-status">${escapeHtml(displayDashes(observations))}</div>` : ''}
+                ${observations ? `<div class="pc-desktop-status pixel-scroll">${escapeHtml(displayDashes(observations))}</div>` : ''}
                 <div class="desktop-background pixel-scroll">
                     <div class="desktop-icons" id="desktop-icons">
                         <!-- Desktop icons will be populated here -->

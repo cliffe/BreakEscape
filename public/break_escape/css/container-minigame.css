@@ -1030,6 +1030,12 @@
     color: #ecf0f1;
     font-size: 16px;
     line-height: 24px;
+    /* Wrapped, up to three lines (72px of text, 8px padding, 2px border), then it scrolls; never cut off */
+    white-space: normal;
+    overflow-wrap: anywhere;
+    max-height: 82px;
+    overflow-y: auto;
+    box-sizing: border-box;
 }
 
 .pc-desktop-topbar .desktop-account-bar {
