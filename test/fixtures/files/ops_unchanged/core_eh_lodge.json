@@ -1948,7 +1948,7 @@
                 "cooldown": 250
               },
               {
-                "eventPattern": "npc_caught_at_post:ded_l_menon",
+                "eventPattern": "npc_caught_at_post_scold_retired:ded_l_menon",
                 "condition": "globalVars.pq_ded_l_menon_taken !== true",
                 "cooldown": 30000,
                 "bark": "Hey! You're hovering by my bag. Hands where I can see them."
@@ -2646,7 +2646,7 @@
                 "bark": "That's my phone. Please leave it be."
               },
               {
-                "eventPattern": "npc_caught_at_post:ded_l_oduya",
+                "eventPattern": "npc_caught_at_post_scold_retired:ded_l_oduya",
                 "cooldown": 30000,
                 "bark": "My stool, my briefcase. Step away, please."
               },
@@ -2785,7 +2785,7 @@
                 "cooldown": 250
               },
               {
-                "eventPattern": "npc_caught_at_post:ded_l_wrona",
+                "eventPattern": "npc_caught_at_post_scold_retired:ded_l_wrona",
                 "cooldown": 30000,
                 "bark": "You are standing by my bag. Pilots notice these things."
               },
@@ -2831,6 +2831,19 @@
                 "eventPattern": "npc_attacked:ded_l_wrona",
                 "onceOnly": true,
                 "bark": "You think I am one of them? Say what you mean, or say nothing."
+              },
+              {
+                "_comment": "Fresh-air trip cue (owner, 18 Dec): he says so as he leaves for the smokers' bench. Only the fresh_air need (a hunger trip stays silent on the way out). The engine emits npc_left_post once per real leave from the post. Appended last so mapping indices stay stable.",
+                "eventPattern": "npc_left_post:ded_l_wrona",
+                "condition": "data.need === \"fresh_air\"",
+                "cooldown": 0,
+                "bark": "I'm stepping out for some air."
+              },
+              {
+                "_comment": "Return cue: npc_returned_post carries no need, so a return from any trip (bench or snack) says it once. No global flag on purpose: a bark held behind an open minigame re-reads its own condition, and a self-clearing flag would drop it.",
+                "eventPattern": "npc_returned_post:ded_l_wrona",
+                "cooldown": 0,
+                "bark": "Right. Where was I?"
               }
             ]
           }
@@ -3496,7 +3509,7 @@
                 "cooldown": 250
               },
               {
-                "eventPattern": "npc_caught_at_post:ded_l_quayle",
+                "eventPattern": "npc_caught_at_post_scold_retired:ded_l_quayle",
                 "cooldown": 30000,
                 "bark": "I'll thank you to keep away from my handbag."
               },
@@ -3658,7 +3671,7 @@
                 "bark": "Um, that's my phone. Could you not?"
               },
               {
-                "eventPattern": "npc_caught_at_post:ded_l_hargreaves",
+                "eventPattern": "npc_caught_at_post_scold_retired:ded_l_hargreaves",
                 "cooldown": 30000,
                 "bark": "Um, that's my tote you're next to. Could you not?"
               },
@@ -4178,7 +4191,7 @@
             ],
             "eventMappings": [
               {
-                "eventPattern": "npc_caught_at_post:ded_l_secretary",
+                "eventPattern": "npc_caught_at_post_scold_retired:ded_l_secretary",
                 "cooldown": 30000,
                 "bark": "Excuse me. That's my desk."
               },
@@ -10629,39 +10642,39 @@
       "ded_l_secretary_caught_at": 0,
       "ded_l_secretary_menon_refused": false,
       "ded_l_secretary_oduya_refused": false,
-      "lodge_ask_quayle_menon": 311,
-      "lodge_ask_quayle_oduya": 4539,
-      "lodge_ask_quayle_wrona": 571,
-      "lodge_ask_quayle_hargreaves": 225,
-      "lodge_ask_menon_quayle": 4581,
-      "lodge_ask_menon_oduya": 1503,
-      "lodge_ask_menon_wrona": 1975,
-      "lodge_ask_menon_hargreaves": 783,
-      "lodge_ask_oduya_quayle": 5967,
-      "lodge_ask_oduya_menon": 5927,
-      "lodge_ask_oduya_wrona": 2709,
-      "lodge_ask_oduya_hargreaves": 398,
-      "lodge_ask_wrona_quayle": 1788,
-      "lodge_ask_wrona_menon": 4017,
-      "lodge_ask_wrona_oduya": 4387,
-      "lodge_ask_wrona_hargreaves": 629,
-      "lodge_ask_hargreaves_quayle": 3770,
-      "lodge_ask_hargreaves_menon": 3389,
-      "lodge_ask_hargreaves_oduya": 1449,
-      "lodge_ask_hargreaves_wrona": 3516,
-      "lodge_push_quayle_show": 7,
-      "lodge_push_quayle_gossip": 83,
-      "lodge_push_hargreaves_show": 13,
-      "lodge_push_hargreaves_gossip": 59,
-      "lodge_push_menon_show": 20,
-      "lodge_push_menon_gossip": 26,
-      "lodge_push_oduya_show": 77,
-      "lodge_push_oduya_gossip": 19,
-      "lodge_push_wrona_show": 12,
-      "lodge_push_wrona_gossip": 100,
-      "lodge_push_steward_witness": 37,
-      "lodge_push_secretary_menon": 62,
-      "lodge_push_secretary_oduya": 87,
+      "lodge_ask_quayle_menon": 3884,
+      "lodge_ask_quayle_oduya": 3320,
+      "lodge_ask_quayle_wrona": 2593,
+      "lodge_ask_quayle_hargreaves": 3133,
+      "lodge_ask_menon_quayle": 5917,
+      "lodge_ask_menon_oduya": 4350,
+      "lodge_ask_menon_wrona": 2581,
+      "lodge_ask_menon_hargreaves": 1486,
+      "lodge_ask_oduya_quayle": 1074,
+      "lodge_ask_oduya_menon": 1831,
+      "lodge_ask_oduya_wrona": 4463,
+      "lodge_ask_oduya_hargreaves": 4041,
+      "lodge_ask_wrona_quayle": 2188,
+      "lodge_ask_wrona_menon": 3972,
+      "lodge_ask_wrona_oduya": 1456,
+      "lodge_ask_wrona_hargreaves": 5405,
+      "lodge_ask_hargreaves_quayle": 1824,
+      "lodge_ask_hargreaves_menon": 5546,
+      "lodge_ask_hargreaves_oduya": 4148,
+      "lodge_ask_hargreaves_wrona": 4781,
+      "lodge_push_quayle_show": 97,
+      "lodge_push_quayle_gossip": 92,
+      "lodge_push_hargreaves_show": 100,
+      "lodge_push_hargreaves_gossip": 37,
+      "lodge_push_menon_show": 54,
+      "lodge_push_menon_gossip": 58,
+      "lodge_push_oduya_show": 63,
+      "lodge_push_oduya_gossip": 81,
+      "lodge_push_wrona_show": 41,
+      "lodge_push_wrona_gossip": 81,
+      "lodge_push_steward_witness": 46,
+      "lodge_push_secretary_menon": 100,
+      "lodge_push_secretary_oduya": 75,
       "lodge_nar_cool": false,
       "lodge_nar_cold": false,
       "lodge_nar_burned": false,
@@ -14195,6 +14208,9 @@
       },
       {
         "id": "t_lodge_catch_menon_post",
+        "where": {
+          "inMinigame": true
+        },
         "on": "npc_caught_at_post:ded_l_menon",
         "once": false,
         "condition": "globalVars.pq_ded_l_menon_taken !== true",
@@ -14213,6 +14229,9 @@
       },
       {
         "id": "t_lodge_catch_oduya_post",
+        "where": {
+          "inMinigame": true
+        },
         "on": "npc_caught_at_post:ded_l_oduya",
         "once": false,
         "_why": "MCI G (plan 4.2): loitering at the owner's post until they come back to it is a deliberate catch, priced like the pick (-20, one per 60 s, two per evening, one stage). The owner's bark stays an eventMapping.",
@@ -14232,7 +14251,10 @@
         "id": "t_lodge_catch_wrona_post",
         "on": "npc_caught_at_post:ded_l_wrona",
         "once": false,
-        "_why": "MCI G (plan 4.2): loitering at the owner's post until they come back to it is a deliberate catch, priced like the pick (-20, one per 60 s, two per evening, one stage). The owner's bark stays an eventMapping.",
+        "where": {
+          "inMinigame": true
+        },
+        "_why": "Narrowed in place (owner, 18 Dec): standing near Wrona's bag as he comes back is not a wrong act, so the proximity catch no longer costs influence. The npc_caught_at_post payload carries inMinigame (npc-needs.js _checkCaught); only a pick left open on his duffel as he returns is a pick he can see, so only that still costs -20 (the pick catch t_lodge_catch_wrona_pick fires only when a pick is started in his view). The entry stays so no list position or id moves. Menon, Oduya, Quayle, Hargreaves and Siobhan keep their full post catch.",
         "actions": [
           {
             "type": "influence",
@@ -14247,6 +14269,9 @@
       },
       {
         "id": "t_lodge_catch_quayle_post",
+        "where": {
+          "inMinigame": true
+        },
         "on": "npc_caught_at_post:ded_l_quayle",
         "once": false,
         "_why": "MCI G (plan 4.2): loitering at the owner's post until they come back to it is a deliberate catch, priced like the pick (-20, one per 60 s, two per evening, one stage). The owner's bark stays an eventMapping.",
@@ -14264,6 +14289,9 @@
       },
       {
         "id": "t_lodge_catch_hargreaves_post",
+        "where": {
+          "inMinigame": true
+        },
         "on": "npc_caught_at_post:ded_l_hargreaves",
         "once": false,
         "_why": "MCI G (plan 4.2): loitering at the owner's post until they come back to it is a deliberate catch, priced like the pick (-20, one per 60 s, two per evening, one stage). The owner's bark stays an eventMapping.",
@@ -14281,6 +14309,9 @@
       },
       {
         "id": "t_lodge_catch_secretary_post",
+        "where": {
+          "inMinigame": true
+        },
         "on": "npc_caught_at_post:ded_l_secretary",
         "once": false,
         "_why": "MCI G (plan 4.2): loitering at the owner's post until they come back to it is a deliberate catch, priced like the pick (-20, one per 60 s, two per evening, one stage). The owner's bark stays an eventMapping.",
@@ -21318,6 +21349,9 @@
               "id": "t_lodge_catch_menon_post",
               "on": "npc_caught_at_post:ded_l_menon",
               "once": false,
+              "where": {
+                "inMinigame": true
+              },
               "actions": [
                 {
                   "cap": 2,
@@ -21335,6 +21369,9 @@
               "id": "t_lodge_catch_oduya_post",
               "on": "npc_caught_at_post:ded_l_oduya",
               "once": false,
+              "where": {
+                "inMinigame": true
+              },
               "actions": [
                 {
                   "cap": 2,
@@ -21351,6 +21388,9 @@
               "id": "t_lodge_catch_wrona_post",
               "on": "npc_caught_at_post:ded_l_wrona",
               "once": false,
+              "where": {
+                "inMinigame": true
+              },
               "actions": [
                 {
                   "cap": 2,
@@ -21367,6 +21407,9 @@
               "id": "t_lodge_catch_quayle_post",
               "on": "npc_caught_at_post:ded_l_quayle",
               "once": false,
+              "where": {
+                "inMinigame": true
+              },
               "actions": [
                 {
                   "cap": 2,
@@ -21383,6 +21426,9 @@
               "id": "t_lodge_catch_hargreaves_post",
               "on": "npc_caught_at_post:ded_l_hargreaves",
               "once": false,
+              "where": {
+                "inMinigame": true
+              },
               "actions": [
                 {
                   "cap": 2,
@@ -21399,6 +21445,9 @@
               "id": "t_lodge_catch_secretary_post",
               "on": "npc_caught_at_post:ded_l_secretary",
               "once": false,
+              "where": {
+                "inMinigame": true
+              },
               "actions": [
                 {
                   "cap": 2,
@@ -22238,16 +22287,16 @@
             "ded_l_wrona_recovered": false,
             "deduction_wrong_calls": 0,
             "lodge_alarm_firm_seen": false,
-            "lodge_ask_menon_oduya": 1503,
-            "lodge_ask_menon_wrona": 1975,
-            "lodge_ask_oduya_menon": 5927,
-            "lodge_ask_oduya_wrona": 2709,
-            "lodge_ask_wrona_menon": 4017,
-            "lodge_ask_wrona_oduya": 4387,
+            "lodge_ask_menon_oduya": 4350,
+            "lodge_ask_menon_wrona": 2581,
+            "lodge_ask_oduya_menon": 1831,
+            "lodge_ask_oduya_wrona": 4463,
+            "lodge_ask_wrona_menon": 3972,
+            "lodge_ask_wrona_oduya": 1456,
             "lodge_desk_code_given": false,
-            "lodge_push_menon_show": 20,
-            "lodge_push_oduya_show": 77,
-            "lodge_push_wrona_show": 12,
+            "lodge_push_menon_show": 54,
+            "lodge_push_oduya_show": 63,
+            "lodge_push_wrona_show": 41,
             "lodge_vestry_log_done": false,
             "pq_ded_l_barman_ready": false,
             "pq_ded_l_barman_taken": false,
@@ -22272,19 +22321,19 @@
             "ded_l_quayle_recovered": false,
             "ded_l_secretary_burned": false,
             "ded_l_steward_caught_n": 0,
-            "lodge_ask_menon_quayle": 4581,
-            "lodge_ask_oduya_quayle": 5967,
-            "lodge_ask_quayle_menon": 311,
-            "lodge_ask_quayle_oduya": 4539,
-            "lodge_ask_quayle_wrona": 571,
-            "lodge_ask_wrona_quayle": 1788,
+            "lodge_ask_menon_quayle": 5917,
+            "lodge_ask_oduya_quayle": 1074,
+            "lodge_ask_quayle_menon": 3884,
+            "lodge_ask_quayle_oduya": 3320,
+            "lodge_ask_quayle_wrona": 2593,
+            "lodge_ask_wrona_quayle": 2188,
             "lodge_away_ded_l_menon": false,
             "lodge_away_ded_l_oduya": false,
             "lodge_away_ded_l_wrona": false,
             "lodge_lure_aside_shown": false,
             "lodge_pair_office_said": false,
             "lodge_proxy_log_burned": false,
-            "lodge_push_quayle_show": 7,
+            "lodge_push_quayle_show": 97,
             "lodge_siobhan_dock_set": false,
             "pq_ded_l_barman_handed": false,
             "pq_ded_l_menon_refused": "",
@@ -22321,9 +22370,9 @@
             "lodge_lure_gossip_heard": false,
             "lodge_pair_library_said": false,
             "lodge_portal_hargreaves": false,
-            "lodge_push_menon_gossip": 26,
-            "lodge_push_oduya_gossip": 19,
-            "lodge_push_wrona_gossip": 100,
+            "lodge_push_menon_gossip": 58,
+            "lodge_push_oduya_gossip": 81,
+            "lodge_push_wrona_gossip": 81,
             "pq_ded_l_barman_refused": "",
             "pq_ded_l_menon_revealed": false,
             "pq_ded_l_oduya_revealed": false,
@@ -22342,7 +22391,7 @@
             "ded_l_oduya_show_refused": false,
             "ded_l_secretary_caught_n": 0,
             "ded_l_wrona_show_refused": false,
-            "lodge_push_quayle_gossip": 83,
+            "lodge_push_quayle_gossip": 92,
             "pq_ded_l_barman_revealed": false,
             "pq_ded_l_hargreaves_seen": false,
             "pq_ded_l_quayle_revealed": false,
@@ -22373,25 +22422,25 @@
             "ded_l_quayle_cascade_heard": false,
             "ded_l_wrona_gossip_refused": false,
             "helpdesk_lodge_desk_result": "",
-            "lodge_ask_hargreaves_menon": 3389,
-            "lodge_ask_hargreaves_oduya": 1449,
-            "lodge_ask_hargreaves_wrona": 3516,
-            "lodge_ask_menon_hargreaves": 783,
-            "lodge_ask_oduya_hargreaves": 398,
-            "lodge_ask_wrona_hargreaves": 629,
+            "lodge_ask_hargreaves_menon": 5546,
+            "lodge_ask_hargreaves_oduya": 4148,
+            "lodge_ask_hargreaves_wrona": 4781,
+            "lodge_ask_menon_hargreaves": 1486,
+            "lodge_ask_oduya_hargreaves": 4041,
+            "lodge_ask_wrona_hargreaves": 5405,
             "lodge_away_ded_l_secretary": false,
-            "lodge_push_hargreaves_show": 13,
-            "lodge_push_secretary_menon": 62,
-            "lodge_push_secretary_oduya": 87,
-            "lodge_push_steward_witness": 37,
+            "lodge_push_hargreaves_show": 100,
+            "lodge_push_secretary_menon": 100,
+            "lodge_push_secretary_oduya": 75,
+            "lodge_push_steward_witness": 46,
             "pq_ded_l_hargreaves_beaten": false,
             "pq_ded_l_hargreaves_handed": false,
             "pq_ded_l_secretary_refused": "",
             "se_intel_lodge_oduya_trade": false,
             "ded_l_quayle_gossip_refused": false,
             "ded_l_steward_cascade_heard": false,
-            "lodge_ask_hargreaves_quayle": 3770,
-            "lodge_ask_quayle_hargreaves": 225,
+            "lodge_ask_hargreaves_quayle": 1824,
+            "lodge_ask_quayle_hargreaves": 3133,
             "lodge_away_ded_l_hargreaves": false,
             "lodge_lure_collector_landed": false,
             "pq_ded_l_hargreaves_refused": "",
@@ -22401,7 +22450,7 @@
             "se_intel_lodge_hargreaves_m": false,
             "se_intel_lodge_hargreaves_o": false,
             "se_intel_lodge_hargreaves_w": false,
-            "lodge_push_hargreaves_gossip": 59,
+            "lodge_push_hargreaves_gossip": 37,
             "pq_ded_l_hargreaves_revealed": false,
             "se_intel_lodge_quayle_have_3": false,
             "ded_l_hargreaves_show_refused": false,
@@ -24223,7 +24272,7 @@
                     "bark": "Hey! You're hovering by my bag. Hands where I can see them.",
                     "cooldown": 30000,
                     "condition": "globalVars.pq_ded_l_menon_taken !== true",
-                    "eventPattern": "npc_caught_at_post:ded_l_menon"
+                    "eventPattern": "npc_caught_at_post_scold_retired:ded_l_menon"
                   },
                   {
                     "bark": "Who left the AV kit out? I'll put it away before it walks.",
@@ -24782,7 +24831,7 @@
                   {
                     "bark": "My stool, my briefcase. Step away, please.",
                     "cooldown": 30000,
-                    "eventPattern": "npc_caught_at_post:ded_l_oduya"
+                    "eventPattern": "npc_caught_at_post_scold_retired:ded_l_oduya"
                   },
                   {
                     "bark": "Society things, on a bar? Never. They go back in the case.",
@@ -24915,7 +24964,7 @@
                   {
                     "bark": "You are standing by my bag. Pilots notice these things.",
                     "cooldown": 30000,
-                    "eventPattern": "npc_caught_at_post:ded_l_wrona"
+                    "eventPattern": "npc_caught_at_post_scold_retired:ded_l_wrona"
                   },
                   {
                     "bark": "Tide papers. I'll take them through.",
@@ -24957,6 +25006,17 @@
                     "bark": "You think I am one of them? Say what you mean, or say nothing.",
                     "onceOnly": true,
                     "eventPattern": "npc_attacked:ded_l_wrona"
+                  },
+                  {
+                    "bark": "I'm stepping out for some air.",
+                    "cooldown": 0,
+                    "condition": "data.need === \"fresh_air\"",
+                    "eventPattern": "npc_left_post:ded_l_wrona"
+                  },
+                  {
+                    "bark": "Right. Where was I?",
+                    "cooldown": 0,
+                    "eventPattern": "npc_returned_post:ded_l_wrona"
                   }
                 ],
                 "needsKnownRooms": {
@@ -25490,7 +25550,7 @@
                   {
                     "bark": "I'll thank you to keep away from my handbag.",
                     "cooldown": 30000,
-                    "eventPattern": "npc_caught_at_post:ded_l_quayle"
+                    "eventPattern": "npc_caught_at_post_scold_retired:ded_l_quayle"
                   },
                   {
                     "bark": "Lecture papers, lying about? Honestly. I'll take them through.",
@@ -25632,7 +25692,7 @@
                   {
                     "bark": "Um, that's my tote you're next to. Could you not?",
                     "cooldown": 30000,
-                    "eventPattern": "npc_caught_at_post:ded_l_hargreaves"
+                    "eventPattern": "npc_caught_at_post_scold_retired:ded_l_hargreaves"
                   },
                   {
                     "bark": "Oh, that's for the signing table! I'll take it through.",
@@ -26017,7 +26077,7 @@
                   {
                     "bark": "Excuse me. That's my desk.",
                     "cooldown": 30000,
-                    "eventPattern": "npc_caught_at_post:ded_l_secretary"
+                    "eventPattern": "npc_caught_at_post_scold_retired:ded_l_secretary"
                   },
                   {
                     "bark": "Lodge papers, lying about? They go on the stand by the door.",
@@ -34164,6 +34224,9 @@
               "id": "t_lodge_catch_menon_post",
               "on": "npc_caught_at_post:ded_l_menon",
               "once": false,
+              "where": {
+                "inMinigame": true
+              },
               "actions": [
                 {
                   "cap": 2,
@@ -34181,6 +34244,9 @@
               "id": "t_lodge_catch_oduya_post",
               "on": "npc_caught_at_post:ded_l_oduya",
               "once": false,
+              "where": {
+                "inMinigame": true
+              },
               "actions": [
                 {
                   "cap": 2,
@@ -34197,6 +34263,9 @@
               "id": "t_lodge_catch_wrona_post",
               "on": "npc_caught_at_post:ded_l_wrona",
               "once": false,
+              "where": {
+                "inMinigame": true
+              },
               "actions": [
                 {
                   "cap": 2,
@@ -34213,6 +34282,9 @@
               "id": "t_lodge_catch_quayle_post",
               "on": "npc_caught_at_post:ded_l_quayle",
               "once": false,
+              "where": {
+                "inMinigame": true
+              },
               "actions": [
                 {
                   "cap": 2,
@@ -34229,6 +34301,9 @@
               "id": "t_lodge_catch_hargreaves_post",
               "on": "npc_caught_at_post:ded_l_hargreaves",
               "once": false,
+              "where": {
+                "inMinigame": true
+              },
               "actions": [
                 {
                   "cap": 2,
@@ -34245,6 +34320,9 @@
               "id": "t_lodge_catch_secretary_post",
               "on": "npc_caught_at_post:ded_l_secretary",
               "once": false,
+              "where": {
+                "inMinigame": true
+              },
               "actions": [
                 {
                   "cap": 2,
@@ -35084,16 +35162,16 @@
             "ded_l_wrona_recovered": false,
             "deduction_wrong_calls": 0,
             "lodge_alarm_firm_seen": false,
-            "lodge_ask_menon_oduya": 1503,
-            "lodge_ask_menon_wrona": 1975,
-            "lodge_ask_oduya_menon": 5927,
-            "lodge_ask_oduya_wrona": 2709,
-            "lodge_ask_wrona_menon": 4017,
-            "lodge_ask_wrona_oduya": 4387,
+            "lodge_ask_menon_oduya": 4350,
+            "lodge_ask_menon_wrona": 2581,
+            "lodge_ask_oduya_menon": 1831,
+            "lodge_ask_oduya_wrona": 4463,
+            "lodge_ask_wrona_menon": 3972,
+            "lodge_ask_wrona_oduya": 1456,
             "lodge_desk_code_given": false,
-            "lodge_push_menon_show": 20,
-            "lodge_push_oduya_show": 77,
-            "lodge_push_wrona_show": 12,
+            "lodge_push_menon_show": 54,
+            "lodge_push_oduya_show": 63,
+            "lodge_push_wrona_show": 41,
             "lodge_vestry_log_done": false,
             "pq_ded_l_barman_ready": false,
             "pq_ded_l_barman_taken": false,
@@ -35118,19 +35196,19 @@
             "ded_l_quayle_recovered": false,
             "ded_l_secretary_burned": false,
             "ded_l_steward_caught_n": 0,
-            "lodge_ask_menon_quayle": 4581,
-            "lodge_ask_oduya_quayle": 5967,
-            "lodge_ask_quayle_menon": 311,
-            "lodge_ask_quayle_oduya": 4539,
-            "lodge_ask_quayle_wrona": 571,
-            "lodge_ask_wrona_quayle": 1788,
+            "lodge_ask_menon_quayle": 5917,
+            "lodge_ask_oduya_quayle": 1074,
+            "lodge_ask_quayle_menon": 3884,
+            "lodge_ask_quayle_oduya": 3320,
+            "lodge_ask_quayle_wrona": 2593,
+            "lodge_ask_wrona_quayle": 2188,
             "lodge_away_ded_l_menon": false,
             "lodge_away_ded_l_oduya": false,
             "lodge_away_ded_l_wrona": false,
             "lodge_lure_aside_shown": false,
             "lodge_pair_office_said": false,
             "lodge_proxy_log_burned": false,
-            "lodge_push_quayle_show": 7,
+            "lodge_push_quayle_show": 97,
             "lodge_siobhan_dock_set": false,
             "pq_ded_l_barman_handed": false,
             "pq_ded_l_menon_refused": "",
@@ -35167,9 +35245,9 @@
             "lodge_lure_gossip_heard": false,
             "lodge_pair_library_said": false,
             "lodge_portal_hargreaves": false,
-            "lodge_push_menon_gossip": 26,
-            "lodge_push_oduya_gossip": 19,
-            "lodge_push_wrona_gossip": 100,
+            "lodge_push_menon_gossip": 58,
+            "lodge_push_oduya_gossip": 81,
+            "lodge_push_wrona_gossip": 81,
             "pq_ded_l_barman_refused": "",
             "pq_ded_l_menon_revealed": false,
             "pq_ded_l_oduya_revealed": false,
@@ -35188,7 +35266,7 @@
             "ded_l_oduya_show_refused": false,
             "ded_l_secretary_caught_n": 0,
             "ded_l_wrona_show_refused": false,
-            "lodge_push_quayle_gossip": 83,
+            "lodge_push_quayle_gossip": 92,
             "pq_ded_l_barman_revealed": false,
             "pq_ded_l_hargreaves_seen": false,
             "pq_ded_l_quayle_revealed": false,
@@ -35219,25 +35297,25 @@
             "ded_l_quayle_cascade_heard": false,
             "ded_l_wrona_gossip_refused": false,
             "helpdesk_lodge_desk_result": "",
-            "lodge_ask_hargreaves_menon": 3389,
-            "lodge_ask_hargreaves_oduya": 1449,
-            "lodge_ask_hargreaves_wrona": 3516,
-            "lodge_ask_menon_hargreaves": 783,
-            "lodge_ask_oduya_hargreaves": 398,
-            "lodge_ask_wrona_hargreaves": 629,
+            "lodge_ask_hargreaves_menon": 5546,
+            "lodge_ask_hargreaves_oduya": 4148,
+            "lodge_ask_hargreaves_wrona": 4781,
+            "lodge_ask_menon_hargreaves": 1486,
+            "lodge_ask_oduya_hargreaves": 4041,
+            "lodge_ask_wrona_hargreaves": 5405,
             "lodge_away_ded_l_secretary": false,
-            "lodge_push_hargreaves_show": 13,
-            "lodge_push_secretary_menon": 62,
-            "lodge_push_secretary_oduya": 87,
-            "lodge_push_steward_witness": 37,
+            "lodge_push_hargreaves_show": 100,
+            "lodge_push_secretary_menon": 100,
+            "lodge_push_secretary_oduya": 75,
+            "lodge_push_steward_witness": 46,
             "pq_ded_l_hargreaves_beaten": false,
             "pq_ded_l_hargreaves_handed": false,
             "pq_ded_l_secretary_refused": "",
             "se_intel_lodge_oduya_trade": false,
             "ded_l_quayle_gossip_refused": false,
             "ded_l_steward_cascade_heard": false,
-            "lodge_ask_hargreaves_quayle": 3770,
-            "lodge_ask_quayle_hargreaves": 225,
+            "lodge_ask_hargreaves_quayle": 1824,
+            "lodge_ask_quayle_hargreaves": 3133,
             "lodge_away_ded_l_hargreaves": false,
             "lodge_lure_collector_landed": false,
             "pq_ded_l_hargreaves_refused": "",
@@ -35247,7 +35325,7 @@
             "se_intel_lodge_hargreaves_m": false,
             "se_intel_lodge_hargreaves_o": false,
             "se_intel_lodge_hargreaves_w": false,
-            "lodge_push_hargreaves_gossip": 59,
+            "lodge_push_hargreaves_gossip": 37,
             "pq_ded_l_hargreaves_revealed": false,
             "se_intel_lodge_quayle_have_3": false,
             "ded_l_hargreaves_show_refused": false,
