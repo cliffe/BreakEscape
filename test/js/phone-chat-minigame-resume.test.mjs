@@ -318,14 +318,15 @@ function keepGoingCall({ ringerCall }) {
     return { mg, events, conv, made: () => made };
 }
 
-test('Keep going on a ringer call: the choice is not taken, the call is left and the phone closes', async () => {
+test('Keep going on a ringer call: the choice is not taken and the call stays up at the same choice', async () => {
     const { mg, events, conv, made } = keepGoingCall({ ringerCall: true });
     await mg.handleChoice(0);
     assert.equal(made(), 0, 'makeChoice is never called');
     assert.equal(conv.reads(), 0, 'the story did not move');
-    assert.equal(mg.isConversationActive, false);
-    assert.equal(mg.ui.elements.choicesContainer.innerHTML, '', 'the buttons are cleared before the exit');
-    assert.ok(events.includes('exit ringer call {"closePhone":true}'));
+    assert.equal(mg.isConversationActive, true, 'the call is still in progress');
+    assert.notEqual(mg.ui.elements.choicesContainer.innerHTML, '', 'the buttons are still there');
+    assert.ok(!events.some(e => e.startsWith('exit ringer call')), 'no hang-up');
+    assert.ok(!events.some(e => e.startsWith('aside')), 'no aside on a call');
     assert.ok(!events.includes('minigame opened'), 'no form opens for a choice that was not taken');
     assert.ok(!events.some(e => e.startsWith('tag ')));
 });
