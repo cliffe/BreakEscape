@@ -2231,10 +2231,9 @@ export class PersonChatMinigame extends MinigameScene {
         // Emit event when conversation closes (for triggering timed messages or other events)
         // cleanup() can be reached from more than one teardown path; emit once per instance.
         // A chat whose start() never ran (init threw) was never seen, so mappings such as
-        // m04 Vance's conversation_closed:robert_vance must not fire.
-        // gameState.isActive covers tests that call the base start without PersonChat.start.
-        if (window.eventDispatcher && !this._conversationClosedEmitted
-            && (this._started === true || this.gameState?.isActive === true)) {
+        // m04 Vance's conversation_closed:robert_vance must not fire. complete() clears
+        // isActive before cleanup, so the flag set in start() is the one that counts.
+        if (window.eventDispatcher && !this._conversationClosedEmitted && this._started === true) {
             this._conversationClosedEmitted = true;
             const eventName = `conversation_closed:${this.npcId}`;
             window.eventDispatcher.emit(eventName, {

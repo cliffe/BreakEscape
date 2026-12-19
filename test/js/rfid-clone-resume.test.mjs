@@ -270,7 +270,7 @@ test('a person chat that never started does not emit conversation_closed', async
     const src = readFileSync(join(dirname(fileURLToPath(import.meta.url)),
         '../../public/break_escape/js/minigames/person-chat/person-chat-minigame.js'), 'utf8');
     assert.match(src, /this\._started = true/);
-    assert.match(src, /this\._started === true \|\| this\.gameState\?\.isActive === true/);
+    assert.match(src, /!this\._conversationClosedEmitted && this\._started === true/);
     const m04 = readFileSync(join(dirname(fileURLToPath(import.meta.url)),
         '../../scenarios/m04_critical_failure/scenario.json.erb'), 'utf8');
     assert.match(m04, /"eventPattern": "conversation_closed:robert_vance"/);
