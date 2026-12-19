@@ -69,7 +69,10 @@ function callInstance(w) {
     eng.loadStory(readFileSync(join(here, 'fixtures/ending_check_choice.json'), 'utf8'));
     let r = eng.continue();
     while (r.canContinue) r = eng.continue();
+    const attrs = {};
     const container = {
+        attrs, style: {}, classList: { add() {}, remove() {} },
+        setAttribute(k, v) { attrs[k] = v; }, removeAttribute(k) { delete attrs[k]; },
         innerHTML: '<button class="choice-button">Walk me through it.</button>',
         querySelectorAll: () => [{ dataset: { text: 'Walk me through it.' }, textContent: 'Walk me through it.' }],
     };
@@ -83,6 +86,8 @@ function callInstance(w) {
         complete(ok) { w.fw.endMinigame(ok); },
         handleChoice: lift('handleChoice'),
         _askEndingBeforeChoice: lift('_askEndingBeforeChoice', { choiceAsksEnding: H.choiceAsksEnding, confirmEndingBeforeChoice: H.confirmEndingBeforeChoice }),
+        _dimChoicesWhileAsking: lift('_dimChoicesWhileAsking'),
+        _forcedCallHasOnlyEndingChoices: lift('_forcedCallHasOnlyEndingChoices', { phoneCloseLocked: (p) => p?.disableClose === true, choiceAsksEnding: H.choiceAsksEnding }),
         _exitRingerCall: lift('_exitRingerCall'),
         _completeRingerCallWithBeat: lift('_completeRingerCallWithBeat', { CALL_ENDED_BEAT_MS: 900, CALL_LAST_LINE_HOLD_MS: 1500, TERMINAL_CALL_END_READ_MS: 2600 }),
         // The 1.5 s last-line hold has its own tests (phone-call-closeout); here the close itself is the point.
@@ -110,19 +115,22 @@ test('outgoing call from the hub thread, Keep going: phone closed, no reopen, on
         const pending = call.handleChoice(0);
         await tick();
         assert.ok(document.getElementById(E.ENDING_CHECK_ID), 'the ending question is up over the call');
+        const box = call.ui.elements.choicesContainer;
+        assert.equal(box.attrs['aria-disabled'], 'true', 'A38: the call buttons are inert while the question is up');
+        assert.equal(box.style.pointerEvents, 'none');
         clickButton('ending-check-keep');
         await pending;
         await w.advance(200);
 
-        assert.equal(call._noReopen, true);
-        assert.equal(call._endedByCall, true);
+        assert.equal(box.attrs['aria-disabled'], undefined, 'A38: the buttons are live again after Keep going');
+        assert.notEqual(box.style.pointerEvents, 'none');
+        assert.equal(call._noReopen, undefined, 'the call was not hung up');
         assert.equal(log.made, 0, 'the choice was not taken');
-        assert.equal(log.saved, 1, 'the story state was saved once');
-        assert.equal(log.reset, 1, 'the ringer-call reset ran once');
-        assert.equal(w.fw.currentMinigame, null, 'the phone is closed');
-        assert.equal(w.calls.started.length, startedBefore, 'no phone-chat started after the call: the hub did not reopen');
-        assert.equal(w.ringer.callActive(), false);
-        assert.deepEqual(closedEvents(w), [], 'the displaced thread owes no second conversation_closed (the call itself emits it)');
+        assert.equal(log.reset, 0,'no ringer-call reset: the call carries on');
+        assert.equal(w.fw.currentMinigame, call, 'the call is still the open minigame');
+        assert.equal(w.calls.started.length, startedBefore, 'no new phone-chat started');
+        assert.equal(w.ringer.callActive(), true, 'the call is still in progress');
+        assert.deepEqual(closedEvents(w), [], 'nothing closed');
         assert.equal(document.getElementById(E.ENDING_CHECK_ID), null, 'the overlay is gone');
     } finally { w.restore(); }
 });
@@ -184,11 +192,10 @@ test('incoming call over the hub thread, Keep going: phone closed, the hub threa
         await pending;
         await w.advance(200);
 
-        assert.equal(call._noReopen, true);
+        assert.equal(call._noReopen, undefined, 'the call was not hung up');
         assert.equal(log.made, 0, 'the choice was not taken');
-        assert.equal(w.fw.currentMinigame, null, 'the phone is closed');
-        assert.equal(w.calls.started.length, startedBefore, 'the hub thread was not reopened');
-        assert.equal(w.ringer.callActive(), false);
-        assert.deepEqual(closedEvents(w), ['conversation_closed:agent_0x99'], 'the dropped hub thread owes its close, once');
+        assert.equal(w.fw.currentMinigame, call, 'the call is still the open minigame');
+        assert.equal(w.calls.started.length, startedBefore, 'nothing new opened');
+        assert.equal(w.ringer.callActive(), true, 'the call is still in progress');
     } finally { w.restore(); }
 });
