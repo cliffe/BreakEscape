@@ -526,7 +526,7 @@ agent_0x99: Ghost wasn't wrong about the problem. I said so then. Wrong about th
 
 === case_close ===
 ~ case_heard = true
-Dr Adrian Tesseract: Three things. Answer them properly and I'll tell you so.
+Dr Adrian Tesseract: I'll ask you three things. Answer them properly and I'll tell you so.
 -> core_router
 
 // ===========================================
@@ -545,6 +545,7 @@ Dr Adrian Tesseract: Three things. Answer them properly and I'll tell you so.
 - else:
     Dr Adrian Tesseract: You've heard the number. You think it's obscene. It's the cheapest it will ever be.
 }
+Dr Adrian Tesseract: First. Is the price worth paying?
 ~ tess_menu = true
 -> exch_1_menu
 
@@ -680,6 +681,7 @@ Dr Adrian Tesseract: That's about me. I asked about a price.
 }
 Dr Adrian Tesseract: Infusion pumps. A hundred and forty hospitals. Your service has known for three years and calls it an asset.
 Dr Adrian Tesseract: Nobody fixes anything until it hurts everyone at once.
+Dr Adrian Tesseract: Second. What else works?
 ~ tess_menu = true
 -> exch_2_menu
 
@@ -703,9 +705,9 @@ Dr Adrian Tesseract: Nobody fixes anything until it hurts everyone at once.
     Dr Adrian Tesseract: No. I didn't send it.
     -> bridge_in
 // slot 2: evidence decoy (the price again)
-+ [The pump flaw's on your own schedule. You'll hand it to everyone at six.]
++ [At six every criminal on earth gets the pump flaw. You're arming them.]
     ~ exchange_2 = "miss"
-    Dr Adrian Tesseract: I will. That's the price again. I asked whether anything else works.
+    Dr Adrian Tesseract: I am. That's the price again. I asked whether anything else works.
     -> bridge_in
 // slot 3: earlier missions, full disclosure > St. Catherine's > plain decoy
 + { full } [I told Albion's public the truth. They audited every site. Nobody died for it.]
@@ -771,10 +773,11 @@ Dr Adrian Tesseract: I taught rooms of twenty, once. Let it hurt afterwards, not
 { m07_architect_echo_heard:
     agent_0x99: You heard him say that on your handset.
 }
-Dr Adrian Tesseract: Somebody has to be the during. Better me.
+Dr Adrian Tesseract: Somebody has to go first. Better me.
 { m09_hax_confession_answer == "should_have_told":
     agent_0x99: My agent told me I should have told them about you. They were right.
 }
+Dr Adrian Tesseract: Last. Who does the hurting, if not me?
 ~ tess_menu = true
 -> exch_3_menu
 
@@ -792,10 +795,10 @@ Dr Adrian Tesseract: Somebody has to be the during. Better me.
 ~ temp slot2 = speaker or taught
 ~ temp slot4 = tapes or helena
 // slot 1: evidence decoy (the price again)
-+ [Your schedule sends the pumps out first. That's a target list with reasons.]
++ [Hundreds die at six. That makes you a murderer.]
     ~ exchange_3 = "miss"
     -> ko_sting ->
-    Dr Adrian Tesseract: You've told me the cost. I asked who does the hurting.
+    Dr Adrian Tesseract: Call me what you like. I asked who does the hurting.
     -> exch_3_done
 // slot 2: HaX, by her answer in Helena > plain decoy
 + { speaker } [HaX. You're on speaker.]
