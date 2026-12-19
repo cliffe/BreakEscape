@@ -76,7 +76,7 @@ const base = () => ({
 function makeSim(globals, fired = new Set()) {
     const log = [];
     const g = { ...base(), ...globals };
-    const lists = [['david_torres', torres()], ['agent_0x99_handler', hax()], ['recruiter', recruiter()]];
+    const lists = [['david_torres', torres()], ['agent_0x99_handler', hax()], ['recruiter', recruiter()], ['qdc_vault_guard', maps('qdc_vault_guard')]];
     function emit(event, data = {}, value) {
         for (const [id, list] of lists) {
             list.forEach((m, i) => {
@@ -209,17 +209,21 @@ test('arrival after the turn: he takes the envelope out of the vault, posts it, 
     assert.equal(setters.length, 1);
 });
 
-test('arrival after exposure walks out; after arrest he stays until the next room hides him', { skip }, () => {
+test('arrival after exposure walks out; after arrest Security arrives and Torres walks out', { skip }, () => {
     const pub = makeSim({ final_choice: 'public_exposure', vault_walkin_done: true });
     pub.emit('npc_arrived:david_torres', { owner: 'walk' });
     assert.equal(count(pub.log, 'walkOut'), 1);
     assert.equal(count(pub.log, 'action'), 0);
     const arrest = makeSim({ final_choice: 'arrest', vault_walkin_done: true });
     arrest.emit('npc_arrived:david_torres', { owner: 'walk' });
-    assert.equal(count(arrest.log, 'walkOut'), 0);
-    assert.equal(count(arrest.log, 'setVisible'), 0);
-    arrest.emit('room_entered');
+    assert.equal(count(arrest.log, 'walkOut', 'david_torres'), 0, 'Torres waits for Security');
+    assert.equal(count(arrest.log, 'walkIn', 'qdc_vault_guard'), 1);
+    arrest.emit('npc_arrived:qdc_vault_guard', { owner: 'walk' });
+    assert.equal(count(arrest.log, 'walkOut', 'david_torres', 'server_room'), 1);
+    arrest.emit('npc_left:david_torres');
     assert.equal(count(arrest.log, 'setVisible', 'david_torres', false), 1);
+    arrest.emit('room_entered');
+    assert.equal(count(arrest.log, 'setVisible', 'david_torres', false), 2);
 });
 
 test('hide twin: fires for non-combat fates only, and on a reload into the vault', { skip }, () => {
@@ -297,19 +301,55 @@ test('recruiter deal: the envelope leaves the room and the bag, then "Collected"
     assert.equal(count(quiet.log, 'text'), 0, 'no deal, no text');
 });
 
+test('recruiter deal in the vault keeps the envelope until the player leaves', { skip }, () => {
+    const s = makeSim({ in_vault: true });
+    s.g.recruiter_deal_accepted = true;
+    s.emit('global_variable_changed:recruiter_deal_accepted', {}, true);
+    assert.equal(count(s.log, 'action'), 0, 'still in the vault');
+    s.emit('room_entered:server_room');
+    assert.deepEqual(s.log.filter(l => l[0] === 'action'), [['action', 'remove_world_item', 'talentstack_envelope'], ['action', 'remove_item', 'talentstack_envelope']]);
+});
+
 test('declarations: envelope is droppable (remove_world_item), S2 globals are declared once, no m04_disclosure', { skip }, () => {
     const env = Object.values(scenario.rooms).flatMap(r => r.objects || []).find(o => o.id === 'talentstack_envelope');
     assert.equal(env.droppable, true);
-    for (const k of ['in_vault', 'vault_walkin_done', 'vault_chat_started', 'vault_held', 'recruiter_sold_him', 'envelope_posted', 'upload_drive_pulled']) {
+    for (const k of ['in_vault', 'vault_walkin_done', 'vault_chat_started', 'vault_held', 'recruiter_sold_him', 'envelope_posted', 'upload_drive_pulled', 'halloran_escort_done']) {
         assert.equal(scenario.globalVariables[k], false, k);
     }
     assert.ok(!('m04_disclosure' in scenario.globalVariables));
 });
 
 test('no S2 mapping reads a global nothing declares', { skip }, () => {
-    for (const m of [...torres(), ...hax(), ...recruiter()]) {
+    for (const m of [...torres(), ...hax(), ...recruiter(), ...maps('qdc_vault_guard'), ...maps('qdc_corridor_guard'), ...maps('dr_halloran')]) {
         for (const k of globalsIn(m.condition)) assert.ok(k in scenario.globalVariables, `${k} (${m.eventPattern})`);
     }
+});
+
+test('called-in hides Torres on the same beat and walks Security in', { skip }, () => {
+    const hide = torres()[2];
+    assert.equal(hide.eventPattern, 'global_variable_changed:torres_called_in');
+    assert.ok(fires(hide, { globalVars: { torres_called_in: true }, value: true }));
+    const s = makeSim({ vault_walkin_done: true, in_vault: true });
+    s.g.torres_called_in = true;
+    s.emit('global_variable_changed:torres_called_in', {}, true);
+    assert.equal(count(s.log, 'setVisible', 'david_torres', false), 1);
+    assert.equal(count(s.log, 'walkIn', 'qdc_vault_guard'), 1);
+});
+
+test('Halloran escort: accused walks her out of the lab, then back in; corridor guard walks reception to the office', { skip }, () => {
+    const halloran = maps('dr_halloran');
+    const out = halloran.find(m => m.walkOut);
+    assert.equal(out.eventPattern, 'global_variable_changed:halloran_accused');
+    assert.equal(out.walkOut.to, 'open_office_area');
+    const back = halloran.find(m => m.eventPattern === 'npc_left:dr_halloran' && m.walkIn);
+    assert.equal(back.walkIn.from, 'open_office_area');
+    const guard = maps('qdc_corridor_guard');
+    assert.equal(guard[0].walkIn.from, 'reception_lobby');
+    assert.equal(guard[1].walkOut.to, 'open_office_area');
+    assert.equal(npc('qdc_vault_guard').spriteSheet, 'male_security_guard_v2');
+    assert.equal(npc('qdc_corridor_guard').spriteSheet, 'male_security_guard_v2');
+    assert.equal(npc('qdc_vault_guard').behavior.initiallyHidden, true);
+    assert.equal(npc('qdc_corridor_guard').behavior.initiallyHidden, true);
 });
 
 test('reload mid-walk: a visible Torres still fires the arrival, so the forced chat chain starts (arriveIfPresent on mappings 3 and 4 only)', { skip }, async () => {
