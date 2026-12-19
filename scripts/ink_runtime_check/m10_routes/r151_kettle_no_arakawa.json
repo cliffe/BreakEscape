@@ -1,0 +1,33 @@
+{
+ "steps": [
+  {
+   "note": "PX-m16 fallback: Arakawa is knocked out, so nobody stands the kettle guard down; he gets the plain talk-past."
+  },
+  {
+   "set": {
+    "arakawa_ko": true
+   }
+  },
+  {
+   "talk": "guard",
+   "knot": "kettle",
+   "picks": [
+    "I'm early"
+   ]
+  },
+  {
+   "said": [
+    "Coffee's on."
+   ],
+   "notSaid": [
+    "Arakawa leans in at the blast door",
+    "You're not my relief"
+   ]
+  },
+  {
+   "expect": {
+    "kettle_guard_met": true
+   }
+  }
+ ]
+}

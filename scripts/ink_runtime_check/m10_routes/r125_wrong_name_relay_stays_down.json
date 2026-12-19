@@ -22,7 +22,7 @@
   },
   {
    "said": [
-    "Malhotra runs my relay. If you're wrong, I lose it till you can clear him.",
+    "Malhotra runs my relay. If you're wrong, I lose it till you name the right one.",
     "That's my relay gone. When the gallery opens, you'll lose me halfway through.",
     "He's back when you've named the right one."
    ],
@@ -72,10 +72,11 @@
   },
   {
    "said": [
-    "One more name, and that's the last one I act on tonight.",
+    "One more name. If you're wrong, I stop working WREN tonight.",
     "Kowalczyk. I'll put it to Netherton."
    ],
    "notSaid": [
+    "One more name, and that's the last one I act on tonight.",
     "That's two. I'm not pulling anyone else off the line tonight."
    ]
   },

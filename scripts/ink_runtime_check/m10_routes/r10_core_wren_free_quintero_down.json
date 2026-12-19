@@ -65,7 +65,7 @@
    ],
    "notSaid": [
     "You get to her first. She doesn't fight you for it.",
-    "Your hand finds the disarm."
+    "The purge key is untouched."
    ]
   },
   {
@@ -85,7 +85,7 @@
     "She's still standing, Agent."
    ],
    "notSaid": [
-    "Your hand finds the disarm."
+    "The purge key is untouched."
    ]
   },
   {
@@ -99,7 +99,7 @@
   },
   {
    "said": [
-    "Kowalczyk goes down hard by the service door and stays down. Your hand finds the disarm.",
+    "Kowalczyk goes down hard by the service door and stays down. The purge key is untouched.",
     "I sent her mum flowers.",
     "Then we do it the slow way. In court."
    ]

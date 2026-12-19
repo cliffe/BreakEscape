@@ -1,0 +1,29 @@
+{
+ "steps": [
+  {
+   "note": "PX-m16: tether route, Arakawa at the blast door. The kettle guard challenges and Arakawa stands him down."
+  },
+  {
+   "talk": "guard",
+   "knot": "kettle",
+   "picks": [
+    "Keep it that way"
+   ]
+  },
+  {
+   "said": [
+    "You're not my relief. Post's closed.",
+    "Arakawa leans in at the blast door behind you",
+    "I didn't see anybody."
+   ],
+   "notSaid": [
+    "Coffee's on."
+   ]
+  },
+  {
+   "expect": {
+    "kettle_guard_met": true
+   }
+  }
+ ]
+}

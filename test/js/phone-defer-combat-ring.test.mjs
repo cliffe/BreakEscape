@@ -69,6 +69,49 @@ test('voiced call met in a fight: no banner, saved as a pending call, one toast;
     } finally { w.restore(); }
 });
 
+test('the held-ring toast goes stale once the call rings, not before', async () => {
+    const w = worldWith([phoneNpc]);
+    try {
+        const opts = [];
+        w.win.showNotification = (...a) => { w.toasts.push(a[0]); opts.push(a[4]); };
+        register(w, 'caller', [mapping({ voiced: true })]);
+        w.dispatcher.emit('room_entered', {});
+        await w.advance(2000);
+        const i = w.toasts.findIndex((t) => /is calling/.test(t));
+        assert.ok(i >= 0, 'toast raised');
+        const staleIf = opts[i]?.staleIf;
+        assert.equal(typeof staleIf, 'function', 'carries staleIf');
+        assert.equal(staleIf(), false, 'still waiting out the fight: a held copy would show');
+        w.fight.on = false;
+        await w.advance(2000);
+        assert.ok(ringBanner(w), 'rings');
+        assert.equal(staleIf(), true, 'it rang: a held copy is dropped, not replayed');
+    } finally { w.restore(); }
+});
+
+test('two callers with one display name: the held-ring toast stays until neither call is queued', async () => {
+    const twinA = { id: 'twin_a', displayName: 'Agent 0x99', npcType: 'phone' };
+    const twinB = { id: 'twin_b', displayName: 'Agent 0x99', npcType: 'phone' };
+    const w = worldWith([twinA, twinB]);
+    try {
+        const opts = [];
+        w.win.showNotification = (...a) => { w.toasts.push(a[0]); opts.push(a[4]); };
+        register(w, 'twin_a', [mapping({ voiced: true })]);
+        register(w, 'twin_b', [mapping({ voiced: true })]);
+        w.dispatcher.emit('room_entered', {});
+        await w.advance(2000);
+        const i = w.toasts.findIndex((t) => /is calling/.test(t));
+        assert.ok(i >= 0, 'toast raised');
+        const staleIf = opts[i]?.staleIf;
+        assert.equal(staleIf(), false, 'both wait out the fight');
+        w.fight.on = false;
+        await w.advance(2000);
+        assert.ok(ringBanner(w), 'the first rings');
+        assert.equal(w.win.phoneRinger.queueLength(), 1, 'the other still waits');
+        assert.equal(staleIf(), false, 'one of the two is still queued: a held copy would show');
+    } finally { w.restore(); }
+});
+
 test('voiced call met with no fight rings straight away', async () => {
     const w = worldWith([phoneNpc], { fighting: false });
     try {
