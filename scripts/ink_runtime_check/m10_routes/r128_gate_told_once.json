@@ -1,0 +1,68 @@
+{
+ "steps": [
+  {
+   "note": "PX-M1: Netherton's first gate line stays; HaX sends one text with the console fact; Netherton's hub and HaX's in-person greeting say something new; HaX's in-person console line is gone."
+  },
+  {
+   "talk": "netherton",
+   "picks": [
+    "Go on",
+    "You knew him well",
+    "Has he costed it",
+    "It's a trap",
+    "She's right",
+    "What do you need from me first"
+   ]
+  },
+  {
+   "said": [
+    "The gate terminal. Their monitoring, before anything moves."
+   ]
+  },
+  {
+   "talk": "netherton",
+   "picks": [
+    "Do we know who",
+    "Bring him up"
+   ]
+  },
+  {
+   "said": [
+    "Gate's yours. Field console first, it's slow to boot, then the terminal."
+   ],
+   "notSaid": [
+    "Start the gate console on your way past.",
+    "The gate terminal's yours. Get me their monitoring.",
+    "Field console by the gate first. Start it, then the terminal."
+   ]
+  },
+  {
+   "talk": "netherton",
+   "picks": [
+    "Back to it"
+   ]
+  },
+  {
+   "said": [
+    "Questions, Agent? Then the gate."
+   ],
+   "notSaid": [
+    "The gate terminal. Their monitoring, then we move."
+   ]
+  },
+  {
+   "talk": "hax",
+   "picks": [
+    "I'll get going"
+   ]
+  },
+  {
+   "said": [
+    "Go on. I'll be in your ear."
+   ],
+   "notSaid": [
+    "Gate terminal. Then we wait on Netherton."
+   ]
+  }
+ ]
+}

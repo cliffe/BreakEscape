@@ -1,0 +1,73 @@
+{
+ "steps": [
+  {
+   "note": "PX-M7: HaX asks who was out of sight at ten past and the player names people. Wrong names get the fact that places them; the task waits for the player's right answer, which survives a page reload."
+  },
+  {
+   "set": {
+    "clue_door_log": true,
+    "door_log_given": true,
+    "whodunit_live": true,
+    "whodunit_open": true,
+    "vector_on_team": true
+   }
+  },
+  {
+   "talk": "phone",
+   "picks": [
+    "Who was where",
+    "Malhotra.",
+    "Arakawa.",
+    "Vector.",
+    "Let me think about it"
+   ]
+  },
+  {
+   "said": [
+    "Ten past two. Who was somewhere nobody could see them?",
+    "No. He was talking to me at ten past. Someone had a copy of his badge.",
+    "No. You had him at the gate, on the phone to his daughter.",
+    "No. Netherton had Vector at the table.",
+    "Think fast. It's a short night."
+   ],
+   "notSaid": [
+    "Netherton had Phantom",
+    "Both forks come out by the service door.",
+    "So who wasn't where somebody could see them"
+   ]
+  },
+  {
+   "expect": {
+    "clue_alibi": false
+   }
+  },
+  {
+   "tasks": {
+    "check_the_alibis": "open"
+   }
+  },
+  {
+   "talk": "phone",
+   "reload": "page",
+   "picks": [
+    "Who was where",
+    "Quintero."
+   ]
+  },
+  {
+   "said": [
+    "Yes. Kowalczyk and Quintero were in the tunnel, out of sight. Both forks come out by the service door."
+   ]
+  },
+  {
+   "expect": {
+    "clue_alibi": true
+   }
+  },
+  {
+   "tasks": {
+    "check_the_alibis": "completed"
+   }
+  }
+ ]
+}

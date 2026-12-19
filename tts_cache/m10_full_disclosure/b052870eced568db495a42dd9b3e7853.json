@@ -1,0 +1,13 @@
+{
+  "key": "b052870eced568db495a42dd9b3e7853",
+  "npc": "vos",
+  "text": "Their share went out when that opened.",
+  "voice": "Schedar",
+  "style": "Zero Day's broker, fifties, from Rotterdam. Consistent Dutch-accented English throughout -- do not shift to any other accent. Flat, courteous, unhurried; everything is a delivery date.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m10_full_disclosure",
+  "source": "generate",
+  "generated": "2026-12-19",
+  "recorded_at": "2026-12-19T02:44:44Z"
+}

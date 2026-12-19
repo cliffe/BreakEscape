@@ -5,7 +5,7 @@
  },
  "steps": [
   {
-   "note": "Briefing already done, Nightshade shown the file in m09 (a triple agent): the aside ends with HaX saying he has brought his payment, then the gate console line. 'Do we know who' gets the bench answer."
+   "note": "Briefing already done, Nightshade shown the file in m09 (a triple agent): the aside ends with HaX saying he has brought his payment. 'Do we know who' gets the bench answer."
   },
   {
    "set": {
@@ -21,11 +21,9 @@
   {
    "said": [
     "if I bench the whole team to find out, WREN knows we know.",
-    "Nightshade's at the table. He's brought something to trade, and he asked for you.",
-    "Start the gate console on your way past."
+    "Nightshade's at the table. He's brought something to trade, and he asked for you."
    ],
    "notSaid": [
-    
     "in cuffs",
     "Nightshade's in the van."
    ]

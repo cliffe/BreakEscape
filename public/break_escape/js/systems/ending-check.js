@@ -10,6 +10,10 @@
  *     the phone, so the player is back in the room; the call resets to its home knot and the hub's
  *     sticky choice rings it again. An overlay that vanishes unanswered counts as "Keep going".
  *     This is the placement for a debrief that is the conversation itself.
+ *     `#ending_check:early` inside the brackets asks the same question at the story's own
+ *     last-chance beat, some way before the ending (m10's "I'll wait"). "End the mission now"
+ *     records the open objectives as agreed (so later triggers do not ask about them) but does
+ *     NOT commit the ending: a fight still to come in the scene keeps its hostiles.
  *   - the ink tag `# ending_check` after the brackets (chat-helpers.js), put first in the
  *     choice that starts the debrief. "Keep going" skips the rest of that line's tags, so a
  *     `# set_global:start_debrief_cutscene:true` after it never runs and the debrief does not
@@ -73,10 +77,15 @@ const CA_RELEASED_GLOBAL = '__ca_episode_ended';     // the player chose to end 
 
 const win = () => (typeof window !== 'undefined' ? window : null);
 
-/** The sentence above the list: "You have done what the mission needs. 2 optional objectives are still open:". */
-export function introText(count) {
+/**
+ * The sentence above the list: "You have done what the mission needs. 2 optional objectives are still open:".
+ * An early ask (commit: false, put before the final choice) has not ended anything yet, so it says the
+ * mission is about to end instead.
+ */
+export function introText(count, early = false) {
     const noun = count === 1 ? '1 optional objective is still open' : `${count} optional objectives are still open`;
-    return `You have done what the mission needs. ${noun}:`;
+    const lead = early ? 'The mission is about to end.' : 'You have done what the mission needs.';
+    return `${lead} ${noun}:`;
 }
 
 /** How many open optional objectives the warning lists before folding the rest behind a toggle. */
@@ -348,10 +357,13 @@ export function nudgeEndingCheck() {
  *
  * @param {Object} [opts]
  * @param {string} [opts.reason]  where the ending came from ('tag' | 'credits' | 'aim'), for logs
+ * @param {boolean} [opts.commit]  false for an early ask (`#ending_check:early`): "End the
+ *   mission now" records the agreement but leaves the ending uncommitted
  * @param {Object} [deps]  test seams: { manager, config }
  */
 export function confirmEnding(opts = {}, deps = {}) {
-    if (!endingNeedsAnswer(deps)) { commitEnding(opts.reason || 'ending'); return Promise.resolve(true); }
+    const commits = opts.commit !== false;
+    if (!endingNeedsAnswer(deps)) { if (commits) commitEnding(opts.reason || 'ending'); return Promise.resolve(true); }
     const open = openOptionalObjectives(deps.manager);
     if (showing) return showing;
     if (typeof document === 'undefined') return Promise.resolve(true);
@@ -369,11 +381,11 @@ export function confirmEnding(opts = {}, deps = {}) {
             if (endNow) {
                 confirmTasks(open.map((o) => o.taskId));
                 writeHeldRecord(null);
-                commitEnding(opts.reason || 'end-now');
+                if (commits) commitEnding(opts.reason || 'end-now');
             }
             console.log(`[ending-check] ${opts.reason || 'ending'}: ${endNow ? 'end now' : 'keep going'} (${open.length} open)`);
             resolve(endNow);
-        });
+        }, null, !commits);
     });
     return showing;
 }
@@ -826,7 +838,7 @@ export function heldEndingLabel() {
     return held?.reason === CA_REASON ? CA_END_LABEL : PANEL_BUTTON_LABEL;
 }
 
-function openModal(open, done, copy = null) {
+function openModal(open, done, copy = null, early = false) {
     const doc = document;
     const overlay = doc.createElement('div');
     overlay.id = ENDING_CHECK_ID;
@@ -864,7 +876,7 @@ function openModal(open, done, copy = null) {
     const intro = doc.createElement('p');
     intro.className = 'ending-check-intro game-confirm-message';
     // A CA body may hold several paragraphs (send-off, a pending closing beat, the standing line).
-    const paras = copy ? String(copy.body).split(/\n\n/) : [introText(open.length)];
+    const paras = copy ? String(copy.body).split(/\n\n/) : [introText(open.length, early)];
     intro.textContent = displayDashes(paras[0]);
     if (paras[0] || !copy?.single) content.appendChild(intro);   // a single-button screen may have no body at all
     for (const more of paras.slice(1)) {
