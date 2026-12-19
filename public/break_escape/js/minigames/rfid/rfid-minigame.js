@@ -763,15 +763,17 @@ export class RFIDMinigame extends MinigameScene {
         if (window.MinigameFramework && window.MinigameFramework.currentMinigame !== this) {
             return super.complete(success, this.gameResult);
         }
-        // Check if we need to return to conversation
-        if (window.pendingConversationReturn && window.returnToConversationAfterRFID) {
+        // Check if we need to return to conversation. Fall back to this module's
+        // own return if index.js has not assigned the window copy yet.
+        const resumeChat = window.returnToConversationAfterRFID || returnToConversationAfterRFID;
+        if (window.pendingConversationReturn && resumeChat) {
             console.log('Returning to conversation after RFID minigame');
             // Handing back to the chat: the framework keeps the pending return, and the NPC
             // stays in chat until the restart (R3 m3)
             this._returnsToChat = true;
             window.pendingConversationReturn.returning = true;
             setTimeout(() => {
-                window.returnToConversationAfterRFID();
+                resumeChat();
             }, 100);
         }
 
@@ -835,6 +837,99 @@ export function startRFIDMinigame(lockable, type, params) {
 export function returnToConversationAfterRFID() {
     console.log('Returning to conversation after RFID minigame');
 
+    // Helpers stay inside this function: npc-chat-resume and clone-keycard-after-line
+    // lift the function out of the source and run it on its own.
+    function chatIsRunning(state) {
+        const cur = window.MinigameFramework && window.MinigameFramework.currentMinigame;
+        if (!cur || cur._ending) return false;
+        if (cur._sceneType !== state.type) return false;
+        if (cur.gameState && cur.gameState.isActive === false) return false;
+        const id = cur.npcId || (cur.params && cur.params.npcId);
+        return !state.npcId || !id || id === state.npcId;
+    }
+    function npcIsKnockedOut(npcId) {
+        if (!npcId) return false;
+        try {
+            if (window.npcHostileSystem && typeof window.npcHostileSystem.isNPCKO === 'function'
+                && window.npcHostileSystem.isNPCKO(npcId) === true) return true;
+        } catch (e) { /* combat state unavailable */ }
+        const npc = window.npcManager && typeof window.npcManager.getNPC === 'function'
+            ? window.npcManager.getNPC(npcId) : null;
+        const koVar = npc && npc.globalVarOnKO;
+        return !!(koVar && window.gameState && window.gameState.globalVariables
+            && window.gameState.globalVariables[koVar] === true);
+    }
+    function playerIsKnockedOut() {
+        try { return typeof window.playerIsKnockedOut === 'function' && window.playerIsKnockedOut() === true; }
+        catch (e) { return false; }
+    }
+    function returnWasSuperseded(state) {
+        if (window.pendingConversationReturn !== state) return true;
+        const cur = window.MinigameFramework && window.MinigameFramework.currentMinigame;
+        if (!cur || cur._ending) return false;
+        return cur._sceneType !== state.type;
+    }
+    function tearDownHalfOpenChat(state) {
+        const fw = window.MinigameFramework;
+        const cur = fw && fw.currentMinigame;
+        if (!cur) return;
+        const isChat = cur._sceneType === state.type
+            || cur._sceneType === 'person-chat' || cur._sceneType === 'phone-chat';
+        if (!isChat) return;
+        try {
+            if (typeof fw.endMinigame === 'function') fw.endMinigame(false, null);
+        } catch (e) { /* a half-built chat may throw in cleanup */ }
+        if (fw.currentMinigame === cur) fw.currentMinigame = null;
+    }
+    function abandonReturn(state, reason) {
+        if (window.pendingConversationReturn === state) window.pendingConversationReturn = null;
+        console.warn('Could not resume the chat with', state.npcId, 'after the card reader:', reason);
+    }
+    function resumeCloneChat(state, isRetry) {
+        if (window.pendingConversationReturn !== state) return;
+        if (chatIsRunning(state)) {
+            window.pendingConversationReturn = null;
+            return;
+        }
+        if (returnWasSuperseded(state)) {
+            if (window.pendingConversationReturn === state) window.pendingConversationReturn = null;
+            return;
+        }
+        if (playerIsKnockedOut() || npcIsKnockedOut(state.npcId)) {
+            tearDownHalfOpenChat(state);
+            abandonReturn(state, playerIsKnockedOut() ? 'the player is knocked out' : 'the NPC is knocked out');
+            return;
+        }
+
+        let thrown = null;
+        try {
+            if (state.type === 'person-chat' || state.type === 'phone-chat') {
+                window.MinigameFramework.startMinigame(state.type, null, {
+                    npcId: state.npcId,
+                    fromTag: true  // Flag to indicate resuming from tag action
+                });
+            }
+        } catch (err) {
+            thrown = err;
+        }
+
+        // Clear pending only once the chat is actually running
+        if (chatIsRunning(state)) {
+            if (window.pendingConversationReturn === state) window.pendingConversationReturn = null;
+            return;
+        }
+
+        tearDownHalfOpenChat(state);
+
+        const noRetry = isRetry || returnWasSuperseded(state)
+            || playerIsKnockedOut() || npcIsKnockedOut(state.npcId);
+        if (!noRetry) {
+            setTimeout(() => resumeCloneChat(state, true), 250);
+            return;
+        }
+        abandonReturn(state, thrown || 'the chat did not start');
+    }
+
     // Check if there's a pending conversation return
     if (window.pendingConversationReturn) {
         const conversationState = window.pendingConversationReturn;
@@ -850,18 +945,7 @@ export function returnToConversationAfterRFID() {
             conversationState.resuming = true;
             // Small delay to ensure RFID minigame is fully closed
             setTimeout(() => {
-                try {
-                    if (conversationState.type === 'person-chat' || conversationState.type === 'phone-chat') {
-                        window.MinigameFramework.startMinigame(conversationState.type, null, {
-                            npcId: conversationState.npcId,
-                            fromTag: true  // Flag to indicate resuming from tag action
-                        });
-                    }
-                } catch (err) {
-                    console.warn('Could not resume the chat with', conversationState.npcId, 'after the card reader:', err);
-                } finally {
-                    if (window.pendingConversationReturn === conversationState) window.pendingConversationReturn = null;
-                }
+                resumeCloneChat(conversationState, false);
             }, 50);
         }
     } else {

@@ -221,7 +221,11 @@ test('R3 m3: the card reader return keeps the chat counted until it restarts', a
     const started = [];
     const win = Object.create(globalThis);
     win.pendingConversationReturn = { npcId: 'tom', type: 'person-chat', returning: true };
-    win.MinigameFramework = { currentMinigame: null, startMinigame: (n, _x, o) => started.push([n, o.npcId]) };
+    win.MinigameFramework = { currentMinigame: null, startMinigame(n, _x, o) {
+        started.push([n, o.npcId]);
+        this.currentMinigame = { _sceneType: n, _ending: false, npcId: o.npcId, params: o, gameState: { isActive: true } };
+        return this.currentMinigame;
+    } };
     f(win, { log() {}, warn() {}, error() {} })();
     withWindow({ MinigameFramework: { currentMinigame: null }, pendingConversationReturn: win.pendingConversationReturn }, () => {
         assert.equal(createEngineWorld().inChatWith('tom'), true, 'the 50 ms gap is covered');

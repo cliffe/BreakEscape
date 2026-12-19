@@ -203,8 +203,29 @@ export const MinigameFramework = {
         try { window.hudLanesRelayout?.(); } catch (e) { /* the lanes re-place on their own frame */ }
         // The panel the toasts were waiting for is here: it holds them from now on
         window.clearExpectedPanel?.();
-        this.currentMinigame.init();
-        this.currentMinigame.start();
+        try {
+            this.currentMinigame.init();
+            this.currentMinigame.start();
+        } catch (err) {
+            // A throw in init/start used to leave the half-built scene as currentMinigame,
+            // so the panel never ran and nothing would close it (clone resume, 19 Dec).
+            const failed = this.currentMinigame;
+            try { failed.cleanup(); } catch (e) { console.error('cleanup after a failed minigame start threw', e); }
+            const failedContainer = failed.container;
+            if (failedContainer && !failedContainer.hasAttribute?.('data-external')) {
+                try { failedContainer.remove(); } catch (e) { /* already gone */ }
+            }
+            if (this.currentMinigame === failed) this.currentMinigame = null;
+            if (!this.currentMinigame) {
+                this._removeFocusTrap();
+                this._updateBarkLayer();
+            }
+            if (notedOpener) {
+                this._focusOpener = null;
+                this._focusOpenerKeyboard = false;
+            }
+            throw err;
+        }
         // The ringer re-checks after this swap has finished (phone calls plan 2.9)
         try { window.phoneRinger?.onMinigameStarted?.(sceneType, params); } catch (e) { console.error('phoneRinger start hook failed', e); }
         
