@@ -27,7 +27,7 @@ test('(a) ink: the option needs the door log tried, the hook heard and no closer
     assert.ok(line, 'the option line');
     for (const c of ['lodge_door_log_tried', 'not lodge_door_log_done', 'lodge_card_copier_held', 'siobhan_night_heard', 'not lodge_siobhan_clone_done', 'not siobhan_clone_shown', 'not ded_l_secretary_cold', 'not siobhan_went_cold', 'not pq_ded_l_secretary_handed']) assert.ok(line.includes(c), c);
     assert.ok(/=== siobhan_talk_night ===[\s\S]*~ siobhan_night_heard = true/.test(s), 'the hook sets an NPC-local flag');
-    assert.ok(/My badge stays on its lanyard all night\. It is what opens the door log in the office\./.test(s), 'the hook line names what the badge opens');
+    assert.ok(/My badge stays on its lanyard all night\. It's what opens the door log in the office\./.test(s), 'the hook line names what the badge opens');
     assert.ok(!/The office reader wants it/.test(s), 'the hook does not say the badge opens the office door');
     assert.ok(/#clone_keycard:lodge_secretary_card/.test(s));
     assert.ok(/I'd rather keep that on me\. #set_global:siobhan_trick_done:true #set_global:lodge_siobhan_clone_done:true/.test(s));
@@ -54,7 +54,7 @@ test('(a) a saved copy charges a granted push; a cancelled one resets the hub fl
 test('(a) every ink line the slice adds is at most 30 words', () => {
     const s = ink('ded_l_secretary.ink');
     const knots = [...s.matchAll(/^=== (siobhan_trick\w*) ===\n([\s\S]*?)(?=^===|^\/\/ What a push)/gm)].map((m) => m[2]).join('\n');
-    const lines = [...knots.matchAll(/^(?:Siobhan Doyle|Narrator): (.*?)(?: #.*)?$/gm)].map((m) => m[1]).concat(['My badge stays on its lanyard all night. It is what opens the door log in the office.']);
+    const lines = [...knots.matchAll(/^(?:Siobhan Doyle|Narrator): (.*?)(?: #.*)?$/gm)].map((m) => m[1]).concat(['My badge stays on its lanyard all night. It\'s what opens the door log in the office.']);
     assert.ok(lines.length >= 6, String(lines.length));
     for (const l of lines) assert.ok(l.split(/\s+/).length <= 30, l);
     const h = ink('ded_l_handler.ink');
