@@ -4,7 +4,7 @@
 # Lists the tests a scenario-only train must run (TO1 item 4, the scenario tier of train-tier.sh).
 #
 #   ruby tools/playtest/scenario-tests.rb [--why] ID [ID ...]
-#   ruby tools/playtest/scenario-tests.rb --pins     (exit 1 when a REVIEWED pin or a STOP fact no longer holds)
+#   ruby tools/playtest/scenario-tests.rb --pins     (exit 1 when a REVIEWED pin or a STOP fact no longer holds, or a test loads a helper by folder and a shared file name)
 #
 # Run from the repo root. Prints one test file per line (*_test.rb and test/js/*.test.mjs), sorted; with
 # --why each line is "<reason>\t<file>". Exit 2 on a usage error.
@@ -81,7 +81,50 @@ if pins
   bad.each_key { |f| puts "REVIEWED pin stale: #{f}" }
   stale_stops = STOP.reject { |f, ok| File.file?(f) && ok.call }
   stale_stops.each_key { |f| puts "STOP fact no longer holds: #{f}" }
-  exit(bad.empty? && stale_stops.empty? ? 0 : 1)
+  # Folder loads the pick cannot follow (TO1 R2, widened in R1 of #160): a file in the folders the pick
+  # searches (test, helper or tool) that names a folder holding two or more code files, by its path or its
+  # last name ('scripts', 'kit_x'), and one of those files only by a name other files share
+  # (join(dir, 'index.js'), `${dir}/index`), reaches it through no key, so a helper there that names a
+  # changed id would not bring it in. Name the file by its full path instead. Code elsewhere (the engine) is
+  # the runtime-id rule's.
+  files = `git ls-files -z`.split("\0")
+  abort 'scenario-tests: git ls-files failed' unless $?.success?
+  searched = files.select { |f| f.match?(CODE_EXT) && SEARCH.any? { |d| f.start_with?("#{d}/") } }
+  in_dir = Hash.new { |h, k| h[k] = [] }
+  searched.each { |f| in_dir[File.dirname(f)] << File.basename(f) }
+  base_n = files.reject { |f| f.start_with?('tmp/') }.map { |f| File.basename(f) }.tally
+  db_n = in_dir.keys.map { |d| File.basename(d) }.tally
+  q = %q(['"`])
+  gaps = []
+  searched.each do |t|
+    next if SELF.include?(t) || t.match?(SELF_TEST) || t.start_with?('test/dummy/') || !File.file?(t)
+
+    txt = File.read(t, encoding: 'UTF-8', invalid: :replace)
+    in_dir.each do |d, bases|
+      next if bases.size < 2 || d == '.'
+      next unless txt.include?(d) || txt.match?(/#{q}#{Regexp.escape(File.basename(d))}#{q}/)
+
+      db = File.basename(d)
+      next if db_n[db] == 1 && db.length >= 8 && db.match?(/[_-]/) && txt.include?("#{db}/")
+
+      bases.each do |b|
+        st = File.basename(b, '.*')
+        next unless base_n[b] > 1 && "#{d}/#{b}" != t
+        next if txt.include?("#{d}/#{b}") || txt.include?("#{db}/#{b}") || txt.include?("#{db}/#{st}")
+
+        # Another folder's file of the same name, named by its path, is not a load from this folder.
+        # Only paths with a folder, and only whole paths: a bare root name (server.py) would wipe the real load.
+        rest = files.select { |f| File.basename(f) == b && !['.', d].include?(File.dirname(f)) }
+                    .reduce(txt) do |acc, f|
+                      [f, f.sub(/\.[^.\/]+\z/, '')].reduce(acc) { |a, x| a.gsub(/(?<![\w.\/-])#{Regexp.escape(x)}(?![\w-])/, '') }
+                    end
+        names = [b, st].uniq.map { |n| Regexp.escape(n) }.join('|')
+        gaps << "#{t} -> #{d}/#{b}" if rest.match?(/[\/'"`](?:#{names})#{q}/)
+      end
+    end
+  end
+  gaps.each { |g| puts "folder load the pick cannot follow: #{g}" }
+  exit(bad.empty? && stale_stops.empty? && gaps.empty? ? 0 : 1)
 end
 
 tracked = `git ls-files -z`.split("\0")
@@ -95,6 +138,8 @@ CHANGED = name_re.call(ids)
 base_count = Hash.new(0)
 stem_count = Hash.new(0)
 tracked.each do |f|
+  next if f.start_with?('tmp/') # handover copies of tools would make every name they copy look shared
+
   b = File.basename(f)
   base_count[b] += 1
   stem_count[File.basename(b, '.*')] += 1
@@ -160,10 +205,17 @@ keys_of = lambda do |h|
   k = [h, h.sub(/\.[^.\/]+\z/, '')]
   k << b if base_count[b] == 1
   k << s if stem_count[s] == 1 && s.length >= 8 && s.match?(/[_-]/)
+  db = File.basename(d)
+  distinct_dir = dir_base_count[db] == 1 && db.length >= 8 && db.match?(/[_-]/)
   if d != '.' && dir_code[d] == 1
     k << d
-    db = File.basename(d)
-    k << db if dir_base_count[db] == 1 && db.length >= 8 && db.match?(/[_-]/)
+    k << db if distinct_dir
+  end
+  # Loads by the last folder and the name (require_relative 'validate_social/doom', or the interpolated
+  # "validate_social/#{area}", which a distinctive folder name with its slash covers) (TO1, #160 R1).
+  if d != '.'
+    k << "#{db}/#{b}" << "#{db}/#{s}"
+    k << "#{db}/" if distinct_dir
   end
   k.uniq
 end
