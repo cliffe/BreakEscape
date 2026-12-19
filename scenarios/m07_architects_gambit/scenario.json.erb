@@ -1258,6 +1258,7 @@ scada_password = "CascadeWindow19"
               "eventPattern": "room_entered:cable_vault",
               "condition": "!globalVars.casualty_projection_found && !globalVars.park_ko && globalVars.park_resolved === 'evaded'",
               "onceOnly": true,
+              "setGlobal": { "park_hint_given": true },
               "sendTimedMessage": { "delay": 4000, "message": "He was briefed on a building, not a body count. Mercer's projection is in the control room. Carry it back down with you. He won't wait a third time." }
             },
             {
@@ -1292,15 +1293,16 @@ scada_password = "CascadeWindow19"
                 these texts are true. Same wording as m05; split for the 30-word cap. %>
             {
               "eventPattern": "npc_hostile_state_changed",
-              "condition": "data.npcId === 'ray_hollis' && data.isHostile === true && data.restored !== true",
+              "condition": "data.npcId === 'ray_hollis' && data.isHostile === true && data.restored !== true && !globalVars.fight_tip_sent",
               "onceOnly": true,
+              "setGlobal": { "fight_tip_sent": true },
               "sendTimedMessage": { "delay": 1000, "message": "He's coming for you. Face him and hit him: F to punch, keep pressing for a harder one. Hold Q to block." }
             },
             {
               "eventPattern": "npc_hostile_state_changed",
               "condition": "data.npcId === 'ray_hollis' && data.isHostile === true && data.restored !== true",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 5500, "message": "He's slower than you, and he won't leave the checkpoint. If it's going badly, walk out of his reach before you read anything else." }
+              "sendTimedMessage": { "delay": 5500, "message": "Hollis first: he's slower than you, and he won't leave the checkpoint. Walk out of reach if it goes badly." }
             },
             {
               "eventPattern": "npc_hostile_state_changed",
@@ -1343,12 +1345,15 @@ scada_password = "CascadeWindow19"
 <% end %>
             <%# Blind run A fixes (M1): the controls before the first possible fight.
                 Hollis is in the start room, so this goes out as the briefing closes
-                (it never replays: skipIfGlobal briefing_played). The in-fight texts
-                above then add what this one doesn't say. %>
+                (it never replays: skipIfGlobal briefing_played). fight_tip_sent
+                keeps the later fight-start text and HaX's stuck choice from
+                sending the same controls again. %>
             {
               "eventPattern": "conversation_closed:opening_briefing_cutscene",
+              "condition": "!globalVars.fight_tip_sent",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 2500, "message": "The checkpoint guard is bought. If anyone swings at you: F to punch, hold Q to block, face them squarely." }
+              "setGlobal": { "fight_tip_sent": true },
+              "sendTimedMessage": { "delay": 2500, "message": "If anyone swings at you: F to punch, hold Q to block, face them squarely." }
             },
 <% %w[ray_hollis thomas_park james_mercer].each do |ko_id| %>
             {
@@ -1406,7 +1411,7 @@ scada_password = "CascadeWindow19"
             {
               "_comment": "RFID guide. PASS 2 playtest D7: was door_unlock_attempt, which fires only on a failed attempt and so arrived after a badge-holder's door was already open. Now on entering the ops floor (the reader is on its east wall), skipped if the player already has a badge.",
               "eventPattern": "room_entered:operations_floor",
-              "condition": "!globalVars.badge_obtained",
+              "condition": "!globalVars.badge_obtained && !globalVars.renewal_signoff_read",
               "onceOnly": true,
               "setGlobal": { "rfid_guide_offered": true },
               "sendTimedMessage": { "delay": 9500, "message": "Server hall door, far side of this floor, wants a server-zone badge. Hollis has one. His badge station prints them; PIN's the audit date, on a sheet here. RFID guide?" }
@@ -1463,8 +1468,9 @@ scada_password = "CascadeWindow19"
             {
               "_comment": "PASS 4 (design review fix 1): after the Architect hangs up, HaX says the debrief waits on the player and the plant is still open. Only when all four flags are in; otherwise the nag above has already told them what's missing.",
               "eventPattern": "global_variable_changed:architect_signoff_done",
-              "condition": "value === true && globalVars.flag1_submitted === true && globalVars.flag2_submitted === true && globalVars.flag3_submitted === true && globalVars.flag4_submitted === true && !globalVars.debrief_requested && !globalVars.found_mole_evidence && globalVars.endgame_clear === true && !globalVars.breakers_lost && globalVars.mercer_fate !== ''",
+              "condition": "value === true && globalVars.flag1_submitted === true && globalVars.flag2_submitted === true && globalVars.flag3_submitted === true && globalVars.flag4_submitted === true && !globalVars.debrief_requested && !globalVars.found_mole_evidence && globalVars.endgame_clear === true && !globalVars.breakers_lost && globalVars.mercer_fate !== '' && !globalVars.plant_nudge_sent",
               "onceOnly": true,
+              "setGlobal": { "plant_nudge_sent": true },
               "sendTimedMessage": { "delay": 2500, "message": "Grid's held. Netherton wants you. The plant's south of the server hall if you want anything bagged. In nine minutes he comes on the link either way." }
             },
             {
@@ -1741,7 +1747,7 @@ scada_password = "CascadeWindow19"
               "eventPattern": "global_variable_changed:breakers_warned",
               "condition": "value === true && !globalVars.mercer_sabotage_reversed && !globalVars.breakers_lost",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 500, "message": "Breakers are nearly gone. Get to the reclose panel on the wall by the mimic board in the SCADA room." }
+              "sendTimedMessage": { "delay": 500, "message": "Root first. The feeders are a bonus if you have the seconds." }
             },
             {
               "_comment": "Abort confirmation, feeders kept (appended last; replaces the retired grid_saved row above). Same text as before. Disjoint from the next row on breakers_lost.",
@@ -1784,8 +1790,9 @@ scada_password = "CascadeWindow19"
             {
               "_comment": "Sign-off nudge to the debrief, feeders lost, no intercept yet.",
               "eventPattern": "global_variable_changed:architect_signoff_done",
-              "condition": "value === true && globalVars.flag1_submitted === true && globalVars.flag2_submitted === true && globalVars.flag3_submitted === true && globalVars.flag4_submitted === true && !globalVars.debrief_requested && !globalVars.found_mole_evidence && globalVars.endgame_clear === true && globalVars.breakers_lost === true && globalVars.mercer_fate !== ''",
+              "condition": "value === true && globalVars.flag1_submitted === true && globalVars.flag2_submitted === true && globalVars.flag3_submitted === true && globalVars.flag4_submitted === true && !globalVars.debrief_requested && !globalVars.found_mole_evidence && globalVars.endgame_clear === true && globalVars.breakers_lost === true && globalVars.mercer_fate !== '' && !globalVars.plant_nudge_sent",
               "onceOnly": true,
+              "setGlobal": { "plant_nudge_sent": true },
               "sendTimedMessage": { "delay": 2500, "message": "Twelve substations are still down. Netherton wants you. The plant's south of the server hall if you want anything bagged. In nine minutes he comes on the link." }
             },
             {
@@ -1963,6 +1970,14 @@ scada_password = "CascadeWindow19"
               "setGlobal": { "mercer_left_told": true },
               "skipTask": "confront_mercer",
               "sendTimedMessage": { "delay": 800, "message": "Mercer's off the console. Police are on the gate." }
+            },
+            {
+              "_comment": "m15: sheet already read, so do not repeat the PIN. Twin of the ops-floor RFID row, appended last.",
+              "eventPattern": "room_entered:operations_floor",
+              "condition": "!globalVars.badge_obtained && globalVars.renewal_signoff_read === true && !globalVars.rfid_guide_offered",
+              "onceOnly": true,
+              "setGlobal": { "rfid_guide_offered": true },
+              "sendTimedMessage": { "delay": 9500, "message": "Server hall door, far side of this floor, wants a server-zone badge. Hollis has one. His badge station prints them. RFID guide?" }
             }
           ],
           "itemsHeld": [
@@ -2599,8 +2614,8 @@ scada_password = "CascadeWindow19"
           "name": "Shift Handover Sheet",
           "takeable": true,
           "readable": true,
-          "observations": "A handover sheet in the supervisor's tray, under the plant key's fob. One line of it is about coffee.",
-          "text": "NIGHT SHIFT HANDOVER -- OPS FLOOR\n\n- Rebalancing still showing DISABLED BY OPERATOR. Not us. Raised with Facilities, no answer.\n- Remote session on breaker control from a source we don't recognise. Raised with Security (Hollis). He says it's the OptiGrid contractor. Again.\n- Pulled the badge station print history for the 16 JUN renewal on the OptiGrid contractor (J. MERCER, log 218). Printed on the security desk login: RHOLLIS. Raised with Facilities. Still nothing.\n- Contractor badge station locked itself after the June audit. New PIN is <%= badge_pin %>, same as the audit date. Hollis has it too, so don't bother asking him.\n- Coffee machine: still broken. Still not my job.\n\n-- D. Halvorsen, shift supervisor",
+          "observations": "A handover sheet in the supervisor's tray, under the plant key's fob.",
+          "text": "NIGHT SHIFT HANDOVER -- OPS FLOOR\n\n- Rebalancing still showing DISABLED BY OPERATOR. Not us. Raised with Facilities, no answer.\n- Remote session on breaker control from a source we don't recognise. Raised with Security (Hollis). He says it's the OptiGrid contractor. Again.\n- Pulled the badge station print history for the 16 JUN renewal on the OptiGrid contractor (J. MERCER, log 218). Printed on the security desk login: RHOLLIS. Raised with Facilities. Still nothing.\n- Contractor badge station locked itself after the June audit. New PIN is <%= badge_pin %>, same as the audit date.\n- Coffee machine: still broken. Still not my job.\n\n-- D. Halvorsen, shift supervisor",
           "onPickup": { "setVariable": { "renewal_signoff_read": true } },
           "puzzle_graph_role": "clue",
           "puzzle_graph_reveals": "badge_station_pin",
@@ -3218,7 +3233,7 @@ scada_password = "CascadeWindow19"
             {
               "_comment": "PASS 5 alignment r1 (M5): m04's Static pattern. He speaks first on every entry while he is still working: the first visit plays entry, a return after backing off plays back_at_it. Not onceOnly for that reason. Never once he has walked out, turned on the player or been knocked out.",
               "eventPattern": "room_entered:cable_vault",
-              "condition": "!globalVars.park_ko && globalVars.park_resolved !== 'talked' && globalVars.park_resolved !== 'ko'",
+              "condition": "!globalVars.park_ko && globalVars.park_resolved !== 'talked' && globalVars.park_resolved !== 'ko' && !globalVars.park_left",
               "conversationMode": "person-chat",
               "targetKnot": "start"
             },
@@ -3230,6 +3245,25 @@ scada_password = "CascadeWindow19"
             {
               "eventPattern": "room_entered:cable_vault",
               "condition": "globalVars.park_resolved === 'talked'",
+              "setVisible": false
+            },
+            {
+              "_comment": "m24: after the cut, Let him go does not set park_resolved. Hide him once that chat closes.",
+              "eventPattern": "conversation_closed:thomas_park",
+              "condition": "globalVars.backup_cut && !globalVars.park_ko",
+              "setVisible": false,
+              "setGlobal": { "park_left": true }
+            },
+            {
+              "_comment": "m24 reload twin: hide Park on vault re-entry once he has left.",
+              "eventPattern": "room_entered:cable_vault",
+              "condition": "globalVars.park_left === true",
+              "setVisible": false
+            },
+            {
+              "eventPattern": "game_loaded",
+              "condition": "globalVars.park_left === true",
+              "fireOnlyWhenLoaded": true,
               "setVisible": false
             }
           ],
@@ -3457,6 +3491,10 @@ scada_password = "CascadeWindow19"
     "backup_cut_told": false,
     "mercer_deferred": false,
     "mercer_left": false,
-    "mercer_left_told": false
+    "mercer_left_told": false,
+    "fight_tip_sent": false,
+    "plant_nudge_sent": false,
+    "park_hint_given": false,
+    "park_left": false
   }
 }

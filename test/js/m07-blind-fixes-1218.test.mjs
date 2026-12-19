@@ -58,7 +58,9 @@ test('Server Hall: trace_the_intrusion opens on flag 1, not on entry, and flag 1
   assert.equal(flag1.onceOnly, true);
   assert.ok(evalCond(flag1.condition, {}));
   const last = hax().eventMappings[hax().eventMappings.length - 1];
-  assert.equal(last.eventPattern, 'global_variable_changed:mercer_left');
+  assert.equal(last.eventPattern, 'room_entered:operations_floor');
+  assert.match(last.sendTimedMessage.message, /RFID guide/);
+  assert.doesNotMatch(last.sendTimedMessage.message, /PIN's the audit date/);
 });
 
 test('Server Hall: the first task names the Field Console and the SAFETYNET Relay', { skip }, () => {

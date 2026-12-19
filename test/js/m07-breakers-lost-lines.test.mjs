@@ -35,7 +35,7 @@ test('HaX abort rows: the old row is retired by condition and the new rows are a
   const maps = hax().eventMappings;
   const retired = grid().find((m) => m.condition === 'false');
   assert.ok(retired);
-  const last = maps[maps.length - 33];
+  const last = maps[maps.length - 34];
   assert.equal(last.eventPattern, 'global_variable_changed:grid_saved');
   assert.ok(maps.indexOf(last) > maps.indexOf(retired));
 });

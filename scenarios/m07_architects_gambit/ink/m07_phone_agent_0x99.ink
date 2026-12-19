@@ -85,7 +85,9 @@ VAR tomb_discussed = false
 VAR mole_discussed = false
 VAR teacher_discussed = false
 VAR m06_architect_identity_found = false // Imported (read-only) from m06 architect_identity_found: the player opened Satoshi's safe and read his guess at the Architect (CARRY_OVER_PLAN.md)
+// Synced scenario global (m26): the vault return-visit text also sets it.
 VAR park_hint_given = false
+VAR fight_tip_sent = false // Synced scenario global (m1): fight controls have already gone out
 VAR deduce_wrong_count = 0
 VAR vm1_hint_given = false
 VAR vm2_hint_given = false
@@ -552,7 +554,7 @@ Meltdown. Passed up and confirmed.
 ~ return (found_tomb_gamma and not tomb_discussed) or (found_mole_evidence and not mole_discussed)
 
 === function stuck_news() ===
-~ return vault_hint_open() or (vm_terminal_used and not flag1_submitted and not vm1_hint_given) or (flag1_submitted and not flag2_submitted and not vm2_hint_given) or (flag2_submitted and not flag3_submitted and not vm3_hint_given) or (flag3_submitted and not flag4_submitted and not vm4_hint_given) or guide_waiting() or park_pointer_open()
+~ return vault_hint_open() or (vm_terminal_used and not flag1_submitted and not vm1_hint_given) or (flag1_submitted and not flag2_submitted and not vm2_hint_given) or (flag2_submitted and not flag3_submitted and not vm3_hint_given) or (flag3_submitted and not flag4_submitted and not vm4_hint_given) or guide_waiting() or park_pointer_open() or not fight_tip_sent
 
 === function vault_hint_open() ===
 ~ return generator_hall_reached and not vault_entered and not vault_pin_found and not vault_hint_given
@@ -618,6 +620,10 @@ Meltdown. Passed up and confirmed.
 // PASS 5 scenario design r1 (m15): the guides' own sub-menu
 + {guide_waiting()} [Send me a field guide.]
     -> field_guides
++ {not fight_tip_sent} [The guard. What if he swings?]
+    ~ fight_tip_sent = true
+    If anyone swings at you: F to punch, hold Q to block, face them squarely.
+    -> hub
 + [Never mind.]
     -> hub
 
