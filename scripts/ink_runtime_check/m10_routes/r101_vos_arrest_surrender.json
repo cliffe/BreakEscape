@@ -1,7 +1,7 @@
 {
  "steps": [
   {
-   "note": "S6 V2: arrest Vos at the lock before it opens. With Fonoti already stood down there is no backup, so Vos surrenders. The arrest withdraws Zero Day's order (V2b: share_zero_day stopped while head_start_out is still empty), seizes his code card and names the guard."
+   "note": "S6 V2: arrest Vos at the lock before it opens. With Fonoti already stood down there is no backup, so Vos surrenders. The arrest withdraws Zero Day's order (V2b: share_zero_day stopped while head_start_out is still empty), has him throw down his code card as he is taken (U2) and names the guard."
   },
   {
    "set": {
@@ -20,6 +20,7 @@
     "He looks to the lock. Nobody comes.",
     "Take me. You still won't get my buyers.",
     "He sets the briefcase down and holds out his wrists.",
+    "He throws his code card down on the grating. You pick it up.",
     "Visitor's Code Card"
    ],
    "notSaid": [

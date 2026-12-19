@@ -89,6 +89,16 @@
    "notSaid": [
     "I know who WREN is"
    ]
+  },
+  {
+   "talk": "kowalczyk",
+   "picks": []
+  },
+  {
+   "notSaid": [
+    "[choice] Before you go. You're WREN.",
+    "[choice] You're WREN."
+   ]
   }
  ]
 }

@@ -1,0 +1,52 @@
+{
+ "steps": [
+  {
+   "note": "U1/U2: Vos refused (the label names the cost), then the player arrests him while Fonoti is stood down. The card comes as he is taken. The arrest stops Zero Day's share (erb mapping, no head start out), so no lock warning is said here."
+  },
+  {
+   "set": {
+    "lock_guard_stood_down": true
+   }
+  },
+  {
+   "talk": "vos",
+   "picks": [
+    "No card from him"
+   ]
+  },
+  {
+   "said": [
+    "Then find another way through."
+   ]
+  },
+  {
+   "expect": {
+    "vos_outcome": "refused"
+   }
+  },
+  {
+   "talk": "vos",
+   "picks": [
+    "under arrest, Mr Vos"
+   ]
+  },
+  {
+   "said": [
+    "Arrest. On whose warrant?",
+    "He throws his code card down on the grating. You pick it up.",
+    "He sets the briefcase down and holds out his wrists.",
+    "Visitor's Code Card"
+   ],
+   "notSaid": [
+    "Open it, and my delivery comes now"
+   ]
+  },
+  {
+   "expect": {
+    "vos_outcome": "arrested_here",
+    "lock_guard_known": true,
+    "share_zero_day": "stopped"
+   }
+  }
+ ]
+}

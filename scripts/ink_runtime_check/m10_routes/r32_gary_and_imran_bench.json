@@ -14,6 +14,7 @@
    "said": [
     "I asked you not to be the fifth person to treat him as an overhead.",
     "They sacked IT after the inquiry and kept the board.",
+    "A week later a man rang offering a bench and cash in hand.",
     "I took it. The rent doesn't care whose side you're on.",
     "I've not shipped a thing. Call it a work-to-rule.",
     "A man on their bench who ships nothing is worth something to us."
@@ -38,9 +39,9 @@
    "said": [
     "We told the board, in writing. Nobody read it.",
     "Casualties. His own sums, in thousands.",
-    "Let him go and the phone goes with him.",
-    "named people, and the bench log has the names",
-    "I'm sending her home. Don't stop me."
+    "His phone has his supplier's number on it. Let him go and it goes with him.",
+    "I'm sending her home.",
+    "Not everything off this bench goes to their supplier. Some goes to named people, and the bench log has the names."
    ],
    "notSaid": [
     "You weren't supposed to be here, Gary."
@@ -48,7 +49,8 @@
   },
   {
    "expect": {
-    "imran_outcome": "talked_round"
+    "imran_outcome": "talked_round",
+    "imran_sheet_explained": true
    }
   }
  ]

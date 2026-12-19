@@ -35,7 +35,7 @@ test('the lockpick catch opens duty_caught, not duty', () => {
 });
 
 test('first catch: the photo choice warns, it does not turn him', () => {
-    const s = open('duty_caught');
+    const s = open('duty_caught', { wanted_photo_read: true });
     let r = run(s);
     assert.match(r.text, /face on the wall/);
     assert.ok(!hostile(r));
@@ -55,7 +55,7 @@ test('the other opener warns too', () => {
 });
 
 test('Back off ends the chat without hostility and arms the repeat', () => {
-    const s = open('duty_caught');
+    const s = open('duty_caught', { wanted_photo_read: true });
     run(s);
     pick(s, 'Read what it says under the photo.');
     const r = pick(s, '(Back off.)');
@@ -65,7 +65,7 @@ test('Back off ends the chat without hostility and arms the repeat', () => {
 });
 
 test('Pick it anyway turns him, after the warning', () => {
-    const s = open('duty_caught');
+    const s = open('duty_caught', { wanted_photo_read: true });
     run(s);
     pick(s, 'Read what it says under the photo.');
     const r = pick(s, '(Pick it anyway.) (Fight him.)');

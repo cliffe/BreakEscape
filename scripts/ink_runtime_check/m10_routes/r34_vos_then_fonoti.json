@@ -17,17 +17,19 @@
     "and so do my buyers.",
     "Fonoti is watching you from the lock.",
     "His name is Fonoti, the big one at the lock end.",
+    "Open that and my delivery comes now instead of at four.",
     "Visitor's Code Card",
     "Goodbye."
    ],
    "notSaid": [
-    "Evening. Nobody comes up the stair this late."
+    "Morning. Nobody comes up the stair at this hour."
    ]
   },
   {
    "expect": {
     "vos_outcome": "bought",
-    "lock_guard_known": true
+    "lock_guard_known": true,
+    "lock_warning_said": true
    }
   },
   {
@@ -39,13 +41,14 @@
   },
   {
    "said": [
-    "Nobody comes up the stair this late. They told me somebody would tonight.",
+    "Nobody comes up the stair at this hour. They told me somebody would tonight.",
     "The Dutch guy. Figures.",
     "I'm off shift, far as I'm concerned. Go on through.",
     "Mind the grating by the stair. It's loose."
    ],
    "notSaid": [
-    "I do delivery dates."
+    "I do delivery dates.",
+    "One more thing. They told me that when this lock opens, something gets sent out."
    ]
   },
   {

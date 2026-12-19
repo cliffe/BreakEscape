@@ -18,6 +18,9 @@
   },
   {
    "said": [
+    "The door is open."
+   ],
+   "notSaid": [
     "Their share went out when that opened."
    ]
   }
