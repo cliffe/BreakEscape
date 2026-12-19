@@ -307,6 +307,7 @@ export default class NPCBarkSystem {
     const queueHolds = !payload.continuation && (this.isDrainingDeferred || this.deferredBarkQueue.length > 0);
     if (this._shouldDefer(payload) || queueHolds) {
       console.log('💬 conversation/minigame open — deferring bark:', payload.text || payload.message);
+      this._dropWhenThreadRead(payload);
       this.deferredBarkQueue.push(payload);
       if (!this._shouldDefer()) this.drainDeferredBarks();
       else this._watchDialogHold();
@@ -464,6 +465,39 @@ export default class NPCBarkSystem {
       console.debug('[barks] folded into the open thread, no toast:', text);
       return true;
     } catch (e) { return false; }
+  }
+
+  /**
+   * A held phone text is dropped at release if the player has read its thread since: the
+   * thread already showed it, so the toast would tell them the same thing twice. Keyed to the
+   * history row (the object markAllRead flips), not its text, so two identical texts sent at
+   * different times stay separate. A text with no unread row (speech has none; nor does a knot bark, or a repeat
+   * of an older text) is left alone.
+   */
+  _dropWhenThreadRead(payload) {
+    if (!payload || payload.continuation || !payload.npcId || payload._threadRow) return;
+    const manager = this.npcManager || (typeof window !== 'undefined' ? window.npcManager : null);
+    const rows = manager?.conversationHistory?.get?.(payload.npcId);
+    if (!Array.isArray(rows)) return;
+    const raw = String(payload.text || payload.message || '');
+    const contact = manager.getNPC?.(payload.npcId) || { id: payload.npcId, displayName: payload.npcName };
+    let stripped = raw;
+    try { stripped = phoneBarkText(raw, contact); } catch (e) { /* keep raw */ }
+    const keys = [raw, stripped].map(threadTextKey).filter(Boolean);
+    if (keys.length === 0) return;
+    const claimed = new Set([...this.deferredBarkQueue, ...this.barkQueue].map(p => p && p._threadRow));
+    let row = null;
+    for (let i = rows.length - 1; i >= 0; i--) {
+      const r = rows[i];
+      if (r && r.type === 'npc' && !r.read && !claimed.has(r) && keys.includes(threadTextKey(r.text))) { row = r; break; }
+    }
+    if (!row) return;
+    payload._threadRow = row;
+    const inner = payload.stillValid;
+    payload.stillValid = (...a) => {
+      if (row.read === true) { this._settleReaction(payload, 'in thread'); return false; }
+      return typeof inner === 'function' ? inner(...a) : true;
+    };
   }
 
   /** Mark every unread npc/call row of a contact's saved thread read (as markAllRead does). */

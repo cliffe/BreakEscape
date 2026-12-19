@@ -1,0 +1,77 @@
+{
+  "scenario_brief": "TEST: Phone text re-bark\n\nHaX texts you a few seconds in, then again later. Dana texts in between. Open and close the phone around the texts to check that a text you have already read in its thread never pops up again as a toast.",
+  "endGoal": "Read the texts.",
+  "startRoom": "test_room",
+
+  "globalVariables": {},
+
+  "objectives": [
+    {
+      "aimId": "read_texts",
+      "title": "Read the Texts",
+      "description": "Check your phone.",
+      "status": "active",
+      "order": 0,
+      "tasks": [
+        { "taskId": "open_phone", "title": "Open your phone", "type": "custom", "status": "active" }
+      ]
+    }
+  ],
+
+  "startItemsInInventory": [
+    {
+      "type": "phone",
+      "name": "Your Phone",
+      "takeable": true,
+      "phoneId": "player_phone",
+      "npcIds": ["agent_0x99", "dana_reyes"],
+      "observations": "Your phone."
+    }
+  ],
+
+  "rooms": {
+    "test_room": {
+      "type": "room_office",
+      "door_sign": "Test Room",
+      "connections": {},
+      "npcs": [
+        {
+          "id": "agent_0x99",
+          "displayName": "Agent HaX",
+          "npcType": "phone",
+          "storyPath": "scenarios/test_phone_rebark/ink/hax_hub.json",
+          "avatar": "assets/characters/agent_hax_headshot.png",
+          "phoneId": "player_phone",
+          "currentKnot": "hub",
+          "timedMessages": [
+            { "message": "HaX: the relay is up. Read it when you can.", "delay": 4000 },
+            { "message": "HaX: second check. The window is still open.", "delay": 14000 }
+          ]
+        },
+        {
+          "id": "dana_reyes",
+          "displayName": "Dana Reyes",
+          "npcType": "phone",
+          "storyPath": "scenarios/test_phone_rebark/ink/bob_hub.json",
+          "avatar": "assets/characters/agent_hax_headshot.png",
+          "phoneId": "player_phone",
+          "currentKnot": "hub",
+          "timedMessages": [
+            { "message": "Dana: lunch is on me today.", "delay": 9000 }
+          ]
+        }
+      ],
+      "objects": [
+        {
+          "type": "notes",
+          "name": "Instructions",
+          "position": { "x": 2, "y": 2 },
+          "takeable": false,
+          "readable": true,
+          "text": "TEST: HaX texts at about 4 s and 14 s, Dana at about 9 s. A text you read in its thread must not toast again when the phone closes.",
+          "observations": "Test instructions."
+        }
+      ]
+    }
+  }
+}

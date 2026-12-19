@@ -1,0 +1,9 @@
+{
+  "display_name": "Test: Phone Text Re-bark",
+  "description": "Engine trial: a phone text the player has already read in its thread must not bark again when the phone closes. Texts they have not seen still bark.",
+  "difficulty_level": 1,
+  "collection": "test_scenarios",
+  "estimated_duration_minutes": 2,
+  "test_type": "phone_rebark",
+  "test_objective": "HaX texts at about 4 s and 14 s, Dana at about 9 s. Open HaX's thread before a text arrives and close it: no toast. Leave the phone closed: toast. Open Dana's thread while HaX's text arrives: toast for HaX after closing, unless HaX's thread is opened first."
+}
