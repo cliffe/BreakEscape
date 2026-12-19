@@ -1,0 +1,13 @@
+{
+  "key": "be3e3f05f1203a6ec86ae93f09b52766",
+  "npc": "narrator",
+  "text": "She's breathing hard, one hand on her ribs, and the other nowhere near the radio.",
+  "voice": "Algenib",
+  "style": "Cinematic noir detective voice over narrator.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m04_critical_failure",
+  "source": "generate",
+  "generated": "2026-12-18",
+  "recorded_at": "2026-12-18T14:31:12Z"
+}

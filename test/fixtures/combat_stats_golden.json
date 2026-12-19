@@ -1896,7 +1896,7 @@
      "aggroDistance": 96,
      "chaseRange": 400,
      "pauseToAttack": true,
-     "leash": false,
+     "leash": true,
      "chaseAcrossRooms": false,
      "startHostile": false,
      "influenceThreshold": -50,
@@ -1923,7 +1923,7 @@
      "aggroDistance": 96,
      "chaseRange": 400,
      "pauseToAttack": true,
-     "leash": false,
+     "leash": true,
      "chaseAcrossRooms": false,
      "startHostile": true,
      "influenceThreshold": -50,
@@ -4448,10 +4448,10 @@
    "fightDifficulty": "story",
    "hostile": {},
    "defaultNpcs": [
+    "agent_0x99",
+    "agent_0x99",
     "dr_chen",
     "dr_chen",
-    "haxolottle",
-    "haxolottle",
     "netherton",
     "netherton"
    ]
@@ -5781,6 +5781,41 @@
     "t_hall_wrona"
    ]
   },
+  "test_ending_check_early": {
+   "fightDifficulty": "standard",
+   "hostile": {
+    "early_guard": {
+     "chaseSpeed": 1,
+     "fleeSpeed": 180,
+     "aggroDistance": 160,
+     "chaseRange": 400,
+     "pauseToAttack": true,
+     "leash": false,
+     "chaseAcrossRooms": false,
+     "startHostile": true,
+     "influenceThreshold": -50,
+     "fightStyle": null,
+     "maxHP": 100,
+     "currentHP": 100,
+     "startHP": null,
+     "attackDamage": 1,
+     "attackRange": 32,
+     "attackCooldown": 2000,
+     "attackDamageResolved": 1,
+     "bystander": false,
+     "poise": 25,
+     "staggerMs": 700,
+     "guardReactivity": 0.5,
+     "guardBreakAt": 30,
+     "restMs": 750,
+     "openAfterSwingMs": 700,
+     "glanceFloor": null
+    }
+   },
+   "defaultNpcs": [
+    "closer"
+   ]
+  },
   "test_event_cascade": {
    "fightDifficulty": "story",
    "hostile": {},
@@ -6795,6 +6830,14 @@
     "timed_caller"
    ]
   },
+  "test_phone_form_resume": {
+   "fightDifficulty": "story",
+   "hostile": {},
+   "defaultNpcs": [
+    "desk_line",
+    "sam"
+   ]
+  },
   "test_phone_line_tags": {
    "fightDifficulty": "story",
    "hostile": {},
@@ -7335,6 +7378,13 @@
     "test_rf_mender"
    ]
   },
+  "test_ring_blocks_screens": {
+   "fightDifficulty": "story",
+   "hostile": {},
+   "defaultNpcs": [
+    "caller"
+   ]
+  },
   "test_room_preload": {
    "fightDifficulty": "standard",
    "hostile": {
@@ -7744,6 +7794,14 @@
     "tp_kwame",
     "tp_oduya",
     "tp_wrona"
+   ]
+  },
+  "test_timed_text_hold": {
+   "fightDifficulty": "story",
+   "hostile": {},
+   "defaultNpcs": [
+    "agent_0x99",
+    "dana"
    ]
   },
   "test_timer_system": {

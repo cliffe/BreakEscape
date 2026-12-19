@@ -257,7 +257,7 @@ test('wiring: lines redrawn on a reopen are not voiced; close stops and teardown
     // Only _showStoryLine voices; the history redraw (addMessages) does not go through it
     assert.match(mgSrc, /const speaks = line\.type === 'npc' && \(isVoicedCall\(this\.params\)[\s\S]{0,1400}this\.history\.addMessage\(line\.type, line\.text, \{ read: true \}\);[\s\S]{0,1200}await this\._speakCallLine\(line, raw, \{ delivery \}\);\n\s+\}\n\s+return true;/);
     assert.match(mgSrc, /closeConversation\(\) \{[\s\S]{0,200}this\._flushPendingMessages\(\);\n\s+this\._callVoice\?\.stop\(\);/);
-    assert.match(mgSrc, /cleanup\(\) \{[\s\S]{0,400}this\._callVoice\?\.destroy\(\);\n\s+this\._callVoice = null;/);
+    assert.match(mgSrc, /cleanup\(\) \{[\s\S]{0,900}this\._callVoice\?\.destroy\(\);\n\s+this\._callVoice = null;/);
     assert.equal((mgSrc.match(/_speakCallLine\(/g) || []).length, 5, 'one definition, the two typeout calls (beside the typeout in a terminal, after it elsewhere), the preloaded opening and the terminal first-open line');
     // The one redraw that is voiced: a voiced contact's first call, whose opening the phone preloaded
     assert.match(mgSrc, /if \(onlyPreloaded && npc\.voiced === true && isVoicedCall\(this\.params\) && !this\._pretext\?\.resuming\) \{\n\s+this\._speakPreloadedOpening\(conversationHistory\);/);
@@ -364,7 +364,8 @@ function makeDispatcher() {
 test('npc-manager passes voiced from a mapping and a timedConversation to phone-chat',
     { skip: plumbed ? false : 'npc-manager.js voiced plumbing not applied yet (see FINALE_ENGINE_VOICED_CALLS.md)' }, async () => {
     writeFileSync(join(dir, 'npc-los.mjs'), read('systems/npc-los.js'));
-    writeFileSync(join(dir, 'npc-manager.mjs'), nmSrc.replace("'./npc-los.js'", "'./npc-los.mjs'")
+    writeFileSync(join(dir, 'talk-busy.mjs'), read('systems/talk-busy.js'));
+    writeFileSync(join(dir, 'npc-manager.mjs'), nmSrc.replace("'./npc-los.js'", "'./npc-los.mjs'").replace("'./talk-busy.js'", "'./talk-busy.mjs'")
         .replace("'../minigames/phone-chat/phone-chat-speaker.js'", "'./phone-chat-speaker.mjs'"));
     globalThis.window = { gameState: { globalVariables: {} } };
     const quiet = console.log;
@@ -409,7 +410,8 @@ test('npc-manager passes voiced from a mapping and a timedConversation to phone-
 // at its knot and _showStoryLine shows and speaks the first line. An unvoiced one still is.
 test('a delivered timed voiced call is not preloaded and its first line is requested', async () => {
     writeFileSync(join(dir, 'npc-los.mjs'), read('systems/npc-los.js'));
-    writeFileSync(join(dir, 'npc-manager.mjs'), nmSrc.replace("'./npc-los.js'", "'./npc-los.mjs'")
+    writeFileSync(join(dir, 'talk-busy.mjs'), read('systems/talk-busy.js'));
+    writeFileSync(join(dir, 'npc-manager.mjs'), nmSrc.replace("'./npc-los.js'", "'./npc-los.mjs'").replace("'./talk-busy.js'", "'./talk-busy.mjs'")
         .replace("'../minigames/phone-chat/phone-chat-speaker.js'", "'./phone-chat-speaker.mjs'"));
     globalThis.window = { gameState: { globalVariables: {} } };
     globalThis.inkjs = createRequire(import.meta.url)(join(here, '../../public/break_escape/assets/vendor/ink.js'));

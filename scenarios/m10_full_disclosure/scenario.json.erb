@@ -672,7 +672,7 @@ in_this_operation = lambda do |ending|
     cl.('Kept the county road shut all night. Nobody asked who for.')
   ])
   people << person.('GHOST', [
-    cl.('Kept the deal. Sold nothing. Clean exit.', 'globalVars.m02_ghost_deal_accepted === true && globalVars.m02_exposed_hospital === true'),
+    cl.('Kept the deal. Sold nothing. Clean exit.', 'globalVars.m02_ghost_deal_accepted === true && globalVars.m02_ghost_keys_used === true && globalVars.m02_exposed_hospital === true'),
     cl.('Opened the stair lock from the duty desk. His hand is in the log.', "globalVars.ghost_second === 'opened'"),
     cl.('Offered the stair lock. Was told to keep it.', "globalVars.ghost_second === 'declined'"),
     cl.('Gave something, unasked. Left the network.', 'globalVars.m02_ghost_deal_refused === true'),
@@ -759,19 +759,21 @@ in_this_operation = lambda do |ending|
     cl.("Withdrew Zero Day's order. Stood aside.", "globalVars.vos_outcome === 'stood_aside'"),
     cl.('Knocked out on the walkway. Named.', "globalVars.vos_outcome === 'ko'", w),
     # Alignment R7-m3: a stopped share cancelled his delivery (his own line); one row per save, first match.
-    cl.('Named. His delivery was cancelled. He caught his flight.', "globalVars.vos_outcome === 'refused' && globalVars.share_zero_day === 'stopped' && globalVars.ending === 'joined'"),
-    cl.('Named. His delivery was cancelled. He caught his flight.', "globalVars.vos_outcome === 'avoided' && globalVars.share_zero_day === 'stopped' && globalVars.ending === 'joined'"),
-    cl.('Named. Arrested on the walkway, waiting for a flight.', "globalVars.vos_outcome === 'refused' && globalVars.share_zero_day === 'stopped' && globalVars.ending !== 'joined'"),
-    cl.('Named. Arrested on the walkway, waiting for a flight.', "globalVars.vos_outcome === 'avoided' && globalVars.share_zero_day === 'stopped' && globalVars.ending !== 'joined'"),
+    # Blind m10 r1 m3 (18 Dec): the player never named him on these routes (no arrest, no deal), so the line says "Not named by you". Bought has its own line.
+    cl.('Walked free with the card he sold you. His name stayed off the report.', "globalVars.vos_outcome === 'bought'"),
+    cl.('Not named by you. His delivery was cancelled. He caught his flight.', "globalVars.vos_outcome === 'refused' && globalVars.share_zero_day === 'stopped' && globalVars.ending === 'joined'"),
+    cl.('Not named by you. His delivery was cancelled. He caught his flight.', "globalVars.vos_outcome === 'avoided' && globalVars.share_zero_day === 'stopped' && globalVars.ending === 'joined'"),
+    cl.('Not named by you. Picked up on the walkway in the sweep, waiting for a flight.', "globalVars.vos_outcome === 'refused' && globalVars.share_zero_day === 'stopped' && globalVars.ending !== 'joined'"),
+    cl.('Not named by you. Picked up on the walkway in the sweep, waiting for a flight.', "globalVars.vos_outcome === 'avoided' && globalVars.share_zero_day === 'stopped' && globalVars.ending !== 'joined'"),
     # Dialogue R1 m4: a share killed at the console cancelled his delivery too; otherwise it came at four.
-    cl.('Named. His delivery was cancelled. He caught his flight.', "globalVars.vos_outcome === 'refused' && globalVars.head_start_killed === 'zero_day' && globalVars.ending === 'joined'"),
-    cl.('Named. His delivery was cancelled. He caught his flight.', "globalVars.vos_outcome === 'avoided' && globalVars.head_start_killed === 'zero_day' && globalVars.ending === 'joined'"),
-    cl.('Named. Arrested on the walkway, waiting for a flight.', "globalVars.vos_outcome === 'refused' && globalVars.head_start_killed === 'zero_day'"),
-    cl.('Named. Arrested on the walkway, waiting for a flight.', "globalVars.vos_outcome === 'avoided' && globalVars.head_start_killed === 'zero_day'"),
-    cl.('Named. His delivery came at four.', "globalVars.vos_outcome === 'refused' && globalVars.ending === 'joined'"),
-    cl.('Named. His delivery came at four.', "globalVars.vos_outcome === 'avoided' && globalVars.ending === 'joined'"),
-    cl.('Named. Arrested on the walkway after his delivery came.', "globalVars.vos_outcome === 'refused'"),
-    cl.('Named. Arrested on the walkway after his delivery came.', "globalVars.vos_outcome === 'avoided'")
+    cl.('Not named by you. His delivery was cancelled. He caught his flight.', "globalVars.vos_outcome === 'refused' && globalVars.head_start_killed === 'zero_day' && globalVars.ending === 'joined'"),
+    cl.('Not named by you. His delivery was cancelled. He caught his flight.', "globalVars.vos_outcome === 'avoided' && globalVars.head_start_killed === 'zero_day' && globalVars.ending === 'joined'"),
+    cl.('Not named by you. Picked up on the walkway in the sweep, waiting for a flight.', "globalVars.vos_outcome === 'refused' && globalVars.head_start_killed === 'zero_day'"),
+    cl.('Not named by you. Picked up on the walkway in the sweep, waiting for a flight.', "globalVars.vos_outcome === 'avoided' && globalVars.head_start_killed === 'zero_day'"),
+    cl.('Not named by you. His delivery came at four.', "globalVars.vos_outcome === 'refused' && globalVars.ending === 'joined'"),
+    cl.('Not named by you. His delivery came at four.', "globalVars.vos_outcome === 'avoided' && globalVars.ending === 'joined'"),
+    cl.('Not named by you. Picked up on the walkway in the sweep after his delivery came.', "globalVars.vos_outcome === 'refused'"),
+    cl.('Not named by you. Picked up on the walkway in the sweep after his delivery came.', "globalVars.vos_outcome === 'avoided'")
   ])
   people << person.('SIONE FONOTI', [
     cl.('Put on the floor on the walkway.', 'globalVars.fonoti_ko === true', w),
@@ -1791,8 +1793,8 @@ end
             { "eventPattern": "object_interacted", "condition": "data.objectType === 'vm-launcher' && data.roomId === 'forward_post' && !globalVars.gate_console_used", "setGlobal": { "gate_console_used": true, "guide1_offered": true } },
             <%# Walkthrough R1 M-1: flag 1 submitted with the VM already open elsewhere counts as the console's use, so the split (and the breach) can't stall. %>
             { "eventPattern": "global_variable_changed:flag1_submitted", "condition": "value === true && !globalVars.gate_console_used", "setGlobal": { "gate_console_used": true } },
-            <%# Playtest A m-6: a pointer to the gate console for a player who skimmed the briefing (new HaX texts; texts file to add as T-58a/b). %>
-            { "eventPattern": "global_variable_changed:door_scene_done", "condition": "value === true && !globalVars.gate_console_used && !globalVars.hax_jammed", "onceOnly": true, "sendTimedMessage": { "delay": 8000, "message": "Field console by the gate first. Start it, then the terminal.", "skipIfGlobal": "gate_console_used" } },
+            <%# PX-M1: T-58a retired in place so no saved once index moves. The one gate text is T-11. %>
+            { "eventPattern": "global_variable_changed:door_scene_done", "condition": "false", "onceOnly": true, "sendTimedMessage": { "delay": 8000, "message": "Field console by the gate first. Start it, then the terminal.", "skipIfGlobal": "gate_console_used" } },
             { "eventPattern": "object_interacted", "condition": "data.objectName === 'Gate Terminal' && data.roomId === 'forward_post' && !globalVars.gate_console_used && !globalVars.flag1_submitted && !globalVars.hax_jammed", "onceOnly": true, "sendTimedMessage": { "delay": 1500, "message": "Not the terminal yet. The field console beside it.", "skipIfGlobal": "gate_console_used" } },
             { "eventPattern": "game_loaded", "condition": "globalVars.flag1_submitted === true && !globalVars.gate_console_used", "setGlobal": { "gate_console_used": true } },
             { "eventPattern": "object_interacted", "condition": "data.objectType === 'vm-launcher' && data.roomId === 'server_hall' && !globalVars.guide2_offered", "setGlobal": { "guide2_offered": true } },
@@ -1938,7 +1940,7 @@ end
             { "eventPattern": "global_variable_changed:flag2_submitted", "condition": "value === true && globalVars.backdoor_channel_live === true", "onceOnly": true, "unlockTask": "close_the_backdoor" },
             { "eventPattern": "game_loaded", "condition": "globalVars.flag2_submitted === true && globalVars.backdoor_channel_live === true && !globalVars.backdoor_closed", "unlockTask": "close_the_backdoor" },
             { "eventPattern": "global_variable_changed:backdoor_closed", "condition": "value === true", "onceOnly": true, "completeTask": "close_the_backdoor" },
-            { "eventPattern": "global_variable_changed:flag2_submitted", "condition": "value === true && !globalVars.hax_jammed", "onceOnly": true, "sendTimedMessage": { "delay": 2500, "message": "Their head start is set for four. It actually goes the moment you open the outer lock." } },
+            { "eventPattern": "global_variable_changed:flag2_submitted", "condition": "false", "onceOnly": true, "sendTimedMessage": { "delay": 2500, "message": "Their head start is set for four. It actually goes the moment you open the outer lock." } },
             { "eventPattern": "global_variable_changed:flag2_submitted", "condition": "value === true && !globalVars.hax_jammed", "onceOnly": true, "sendTimedMessage": { "delay": 7500, "message": "Infusion pumps, a hospital group. Dispatch software, a whole county. A water utility's controllers.", "skipIfGlobal": "hax_jammed" } },
             { "eventPattern": "global_variable_changed:flag2_submitted", "condition": "value === true && !globalVars.hax_jammed", "onceOnly": true, "sendTimedMessage": { "delay": 12500, "message": "That's enough of that. You've got the rest on screen.", "skipIfGlobal": "hax_jammed" } },
             <%# Playtest B-03: hall_team_present is re-derived on every entry. HaX registers at boot, so this runs before the hall's raid copies set it true. %>
@@ -2030,10 +2032,11 @@ end
             { "eventPattern": "global_variable_changed:clue_door_log", "condition": "value === true && globalVars.clue_alibi === true", "onceOnly": true, "completeTask": "check_the_alibis" },
             { "eventPattern": "global_variable_changed:clue_bench_log", "condition": "value === true", "onceOnly": true, "completeTask": "read_the_bench_log" },
             { "eventPattern": "global_variable_changed:accused", "condition": "value !== ''", "onceOnly": true, "completeTask": "name_the_sleeper" },
-            { "eventPattern": "global_variable_changed:officer_out", "condition": "value !== ''", "onceOnly": true, "completeTask": "name_the_sleeper" },
-            { "eventPattern": "global_variable_changed:wren_at_core", "condition": "value === true && globalVars.accused === ''", "onceOnly": true, "completeTask": "name_the_sleeper" },
+            <%# PX-M8: a wrong name does not settle the sleeper task. officer_out is only ever set by a wrong accusation, and accused only by the right one, so this mapping no longer fires; kept in place so no saved once index moves. The core still closes it for a player who named nobody. %>
+            { "eventPattern": "global_variable_changed:officer_out", "condition": "value !== '' && globalVars.accused !== ''", "onceOnly": true, "completeTask": "name_the_sleeper" },
+            { "eventPattern": "global_variable_changed:wren_at_core", "condition": "value === true && globalVars.accused === '' && !globalVars.wrong_accusation", "onceOnly": true, "completeTask": "name_the_sleeper" },
 <%# --- HaX's texts (texts/BARKS_AND_TEXTS.md; ids in the messages' order) --- %>
-            { "eventPattern": "global_variable_changed:door_scene_done", "condition": "value === true && !globalVars.flag1_submitted && !globalVars.hax_jammed", "onceOnly": true, "sendTimedMessage": { "delay": 3000, "message": "The gate terminal's yours. Get me their monitoring. If you're stuck, open this chat and pick from my list." } },
+            { "eventPattern": "global_variable_changed:door_scene_done", "condition": "value === true && !globalVars.flag1_submitted && !globalVars.hax_jammed", "onceOnly": true, "sendTimedMessage": { "delay": 3000, "message": "Gate's yours. Field console first, it's slow to boot, then the terminal." } },
             <%# Teaching R2-m2: what the foothold bought, said when flag 1 goes in; the inner-door payoff still lands at the breach a room later. Kept to visibility, not door control. %>
             { "eventPattern": "global_variable_changed:flag1_submitted", "condition": "value === true && !globalVars.hax_jammed", "onceOnly": true, "sendTimedMessage": { "delay": 1500, "message": "I'm in their monitoring. Their cameras and doors report here, and their desk sees only what I let it now." } },
             { "eventPattern": "global_variable_changed:flag1_submitted", "condition": "value === true && !globalVars.hax_jammed", "onceOnly": true, "sendTimedMessage": { "delay": 6000, "message": "Whoever's in the power room runs your lights." } },
@@ -2067,11 +2070,12 @@ end
             <%# Puzzle chains P5: the rack seen is the evidence Kowalczyk's fourth card needs; a pointer if the bench log is read first. %>
             { "eventPattern": "object_interacted", "condition": "data.objectName === 'Cracker Rack' && data.roomId === 'workshop_floor' && !globalVars.cracker_rack_seen", "cooldown": 0, "setGlobal": { "cracker_rack_seen": true } },
             { "eventPattern": "global_variable_changed:clue_bench_log", "condition": "value === true && !globalVars.cracker_rack_seen && globalVars.whodunit_live === true && globalVars.accused === '' && !globalVars.hax_jammed", "onceOnly": true, "sendTimedMessage": { "delay": 10000, "message": "Have a look at that rack in the corner bay.", "skipIfGlobal": "cracker_rack_seen" } },
-            { "eventPattern": "global_variable_changed:clue_bench_log", "condition": "value === true && globalVars.clue_door_log === true && globalVars.clue_alibi === true && globalVars.whodunit_live === true && globalVars.accused === '' && !globalVars.hax_jammed", "onceOnly": true, "sendTimedMessage": { "delay": 6000, "message": "All three point the same way. Your call, and you don't have to make it.", "skipIfGlobal": "hax_jammed" } },
+            <%# PX-M8: none of the three "All three point" texts after a wrong name, where it reads as HaX confirming it. %>
+            { "eventPattern": "global_variable_changed:clue_bench_log", "condition": "value === true && globalVars.clue_door_log === true && globalVars.clue_alibi === true && globalVars.whodunit_live === true && globalVars.accused === '' && !globalVars.wrong_accusation && !globalVars.hax_jammed", "onceOnly": true, "sendTimedMessage": { "delay": 6000, "message": "All three point the same way. Your call, and you don't have to make it.", "skipIfGlobal": "hax_jammed" } },
             <%# Teaching R2-n6: the unattended badge is where the clone began. Spaced after T-35 (1.5 s), T-36a (6 s) and T-62 (10 s). %>
             { "eventPattern": "global_variable_changed:clue_bench_log", "condition": "value === true && globalVars.whodunit_live === true && !globalVars.hax_jammed", "onceOnly": true, "sendTimedMessage": { "delay": 14000, "message": "Malhotra's badge sat on the van step for ten minutes. That's all a cloner needs.", "skipIfGlobal": "hax_jammed" } },
-            { "eventPattern": "global_variable_changed:clue_alibi", "condition": "value === true && globalVars.clue_door_log === true && globalVars.clue_bench_log === true && globalVars.whodunit_live === true && globalVars.accused === '' && !globalVars.hax_jammed", "onceOnly": true, "sendTimedMessage": { "delay": 6000, "message": "All three point the same way. Your call, and you don't have to make it.", "skipIfGlobal": "hax_jammed" } },
-            { "eventPattern": "global_variable_changed:clue_door_log", "condition": "value === true && globalVars.clue_alibi === true && globalVars.clue_bench_log === true && globalVars.whodunit_live === true && globalVars.accused === '' && !globalVars.hax_jammed", "onceOnly": true, "sendTimedMessage": { "delay": 12000, "message": "All three point the same way. Your call, and you don't have to make it.", "skipIfGlobal": "hax_jammed" } },
+            { "eventPattern": "global_variable_changed:clue_alibi", "condition": "value === true && globalVars.clue_door_log === true && globalVars.clue_bench_log === true && globalVars.whodunit_live === true && globalVars.accused === '' && !globalVars.wrong_accusation && !globalVars.hax_jammed", "onceOnly": true, "sendTimedMessage": { "delay": 6000, "message": "All three point the same way. Your call, and you don't have to make it.", "skipIfGlobal": "hax_jammed" } },
+            { "eventPattern": "global_variable_changed:clue_door_log", "condition": "value === true && globalVars.clue_alibi === true && globalVars.clue_bench_log === true && globalVars.whodunit_live === true && globalVars.accused === '' && !globalVars.wrong_accusation && !globalVars.hax_jammed", "onceOnly": true, "sendTimedMessage": { "delay": 12000, "message": "All three point the same way. Your call, and you don't have to make it.", "skipIfGlobal": "hax_jammed" } },
             <%# The override keeps the board quiet (S6 1.10): onPickup sets override_held; this is the net if a #give_item skips onPickup. %>
             { "eventPattern": "item_picked_up:key", "condition": "data.itemId === 'alarm_override' && !globalVars.override_held", "setGlobal": { "override_held": true } },
 <%# Office life (office_life/PLAN.md 2.6): any attack on the support staff, or a team member knocked out, stops the tea. Appended last so no saved once index moves. %>
@@ -2116,7 +2120,25 @@ end
             { "eventPattern": "npc_hostile_state_changed", "cooldown": 0, "condition": "data.npcId === 'sofia_marchetti' && data.isHostile === false && data.reset === true", "setGlobal": { "fp_sofia_struck": false } },
 <%# m10 call friction: Ghost-handset text, moved from the retired object_interacted pair above. Delivered once Ghost's call has closed, so it never lands inside HaX's stair call. Appended last so no saved once index moves. %>
             { "eventPattern": "conversation_closed:ghost_phone", "condition": "globalVars.ghost_call_done === true && !globalVars.m02_ghost_deal_accepted && !globalVars.m02_ghost_deal_refused && !globalVars.hax_jammed", "onceOnly": true, "sendTimedMessage": { "delay": 500, "message": "That was Ghost on the handset, after one last sale before they leave. The stair's next.", "skipIfGlobal": "hax_jammed" } },
-            { "eventPattern": "conversation_closed:ghost_phone", "condition": "globalVars.ghost_call_done === true && globalVars.m02_ghost_deal_accepted === true && !globalVars.m02_exposed_hospital && !globalVars.hax_jammed", "onceOnly": true, "sendTimedMessage": { "delay": 500, "message": "That was Ghost on the handset, after one last sale before they leave. The stair's next.", "skipIfGlobal": "hax_jammed" } }
+            { "eventPattern": "conversation_closed:ghost_phone", "condition": "globalVars.ghost_call_done === true && globalVars.m02_ghost_deal_accepted === true && !globalVars.m02_exposed_hospital && !globalVars.hax_jammed", "onceOnly": true, "sendTimedMessage": { "delay": 500, "message": "That was Ghost on the handset, after one last sale before they leave. The stair's next.", "skipIfGlobal": "hax_jammed" } },
+<%# Blind 1218 F4: closing the Kowalczyk choice with X left the player in the room with no pointer. HaX says so, plainly, once the chat is shut with the choice still open. A fight started (wren_fight_live), a finished fight or a Quintero take (wren_at_core) are all excluded. Appended last so no saved once index moves. %>
+            { "eventPattern": "conversation_closed:tesseract", "condition": "globalVars.wren_entering === true && !globalVars.wren_at_core && !globalVars.wren_fight_live && !globalVars.wren_down && !globalVars.wren_fight_lost && !globalVars.release_fired", "cooldown": 20000, "sendTimedMessage": { "delay": 1500, "message": "Kowalczyk's at the key, and you haven't answered. Talk to Tesseract again. You have to deal with her.", "skipIfGlobal": "wren_at_core" } },
+<%# Blind 1218 F2c: name_the_sleeper closed when WREN walked in unnamed. The ink says so; this skips the optional alibi check, which can no longer matter. Appended last. %>
+            { "eventPattern": "global_variable_changed:wren_at_core", "condition": "value === true && globalVars.accused === ''", "onceOnly": true, "skipTask": "check_the_alibis" },
+<%# PX-M5: once a partial release has gone, the hall backdoor can no longer be closed for credit. The engine condition evaluator takes no || or brackets, so small and large are split. Appended last so no saved once index moves. %>
+            { "eventPattern": "global_variable_changed:partial_release", "condition": "value === 'small' && !globalVars.backdoor_closed", "onceOnly": true, "skipTask": "close_the_backdoor" },
+            { "eventPattern": "global_variable_changed:partial_release", "condition": "value === 'large' && !globalVars.backdoor_closed", "onceOnly": true, "skipTask": "close_the_backdoor" },
+<%# PX slice 1c A: a second wrong name closes the sleeper side objective without completing it. Appended last so no saved once index moves. %>
+            { "eventPattern": "global_variable_changed:sleeper_closed", "condition": "value === true", "onceOnly": true, "skipTask": "name_the_sleeper" },
+            { "eventPattern": "global_variable_changed:sleeper_closed", "condition": "value === true", "onceOnly": true, "skipTask": "check_the_alibis" },
+<%# PX-M4 (a): Ghost stopping sale frees the console for Zero Day's share. Delay clears the existing Ghost-handset text. Appended last. %>
+            { "eventPattern": "conversation_closed:ghost_phone", "condition": "globalVars.ghost_sale === 'stopped' && globalVars.head_start_out === '' && globalVars.share_zero_day === 'live' && !globalVars.hax_jammed", "onceOnly": true, "sendTimedMessage": { "delay": 8000, "message": "Ghost's out. That frees the console for Zero Day's share. Kill it before you open the outer lock.", "skipIfGlobal": "hax_jammed" } },
+<%# PX-M4 (a): the outer-lock warning now lands on hall entry (flag 2's copy above is retired in place). Twin on flag 2 if the player is already in the hall. Appended last. %>
+            { "eventPattern": "room_entered:server_hall", "condition": "globalVars.flag2_submitted === true && !globalVars.hax_jammed", "onceOnly": true, "sendTimedMessage": { "delay": 4500, "message": "Their head start is set for four. It actually goes the moment you open the outer lock.", "skipIfGlobal": "hax_jammed" } },
+            { "eventPattern": "global_variable_changed:flag2_submitted", "condition": "value === true && globalVars.server_hall_entered === true && !globalVars.hax_jammed", "onceOnly": true, "sendTimedMessage": { "delay": 4500, "message": "Their head start is set for four. It actually goes the moment you open the outer lock.", "skipIfGlobal": "hax_jammed" } },
+<%# Slice 1 proof B: the two-strike close also settles the sleeper aim's log tasks, so the aim closes instead of sitting open with nothing to do. skipTask ignores a task already done. Appended last. %>
+            { "eventPattern": "global_variable_changed:sleeper_closed", "condition": "value === true", "onceOnly": true, "skipTask": "read_the_door_log" },
+            { "eventPattern": "global_variable_changed:sleeper_closed", "condition": "value === true", "onceOnly": true, "skipTask": "read_the_bench_log" }
           ]
         },
 <%# --- Nightshade (RL 2.1): the table on three branches, the van on the silent one. Each copy is its own NPC; all koImmune. door_branch(): shown = triple_agent && shown_file; unshown = triple_agent; arrested = arrested && !ko_before_fate; else silent. --- %>
@@ -2368,15 +2390,16 @@ end
           "behavior": { "initiallyHidden": true, "hostile": { "chaseSpeed": 120, "attackDamage": 8, "pauseToAttack": true } },
           "eventMappings": [
             <%= after_end_json.('forward_post') %>
-            { "eventPattern": "conversation_closed:director_netherton", "condition": "globalVars.split_started === true && globalVars.flag1_submitted === true && !globalVars.arakawa_call_done && !globalVars.arakawa_call_queued && !globalVars.arakawa_ko && !globalVars.closing_done", "setVisible": true, "conversationMode": "person-chat", "targetKnot": "gate", "delayMs": 1500 },
+            { "eventPattern": "conversation_closed:director_netherton", "condition": "globalVars.split_started === true && globalVars.flag1_submitted === true && !globalVars.arakawa_call_done && !globalVars.arakawa_call_queued && !globalVars.arakawa_ko && !globalVars.closing_done", "setVisible": true, "conversationMode": "person-chat", "targetKnot": "gate", "delayMs": 20000 },
             { "eventPattern": "game_loaded", "condition": "globalVars.split_started === true && globalVars.flag1_submitted === true && !globalVars.arakawa_call_done && !globalVars.arakawa_ko && !globalVars.closing_done", "setVisible": true, "conversationMode": "person-chat", "targetKnot": "gate", "delayMs": 1500 },
             { "eventPattern": "door_unlock_attempt", "condition": "data.connectedRoom === 'blast_tunnel' && globalVars.split_started === true && globalVars.flag1_submitted === true && !globalVars.arakawa_call_done && !globalVars.arakawa_call_queued && !globalVars.arakawa_ko && !globalVars.closing_done", "setVisible": true, "conversationMode": "person-chat", "targetKnot": "gate", "delayMs": 1500, "cooldown": 0 },
             { "eventPattern": "game_loaded", "condition": "globalVars.arakawa_call_done === true && !globalVars.breach_open && !globalVars.arakawa_ko && !globalVars.closing_done", "setVisible": true },
             { "eventPattern": "global_variable_changed:breach_open", "condition": "value === true", "setVisible": false },
             { "eventPattern": "game_loaded", "condition": "globalVars.breach_open === true", "setVisible": false },
             { "eventPattern": "conversation_closed:arakawa_gate", "condition": "globalVars.arakawa_call_done === true", "targetKnot": "start" },
+<%# Blind 1218 F8: both arms of the call now wait 20 s (was 4 s and 1.5 s), so the player can walk between Netherton's send-off and Arakawa's phone call. The door-attempt arm stays at 1.5 s: a player at the blast door gets it at once. %>
 <%# Blind m10 m2: his call used to open straight after Netherton's send-off, two cutscenes back to back. It now waits for flag 1 (the player is at the gate terminal, where he stands). Appended last so no saved once index moves. R1 m3: it sets arakawa_call_queued, which the Netherton send-off and blast-door arms test, so a door try or a second Netherton talk inside the 4 s cannot queue a second chat (the reload arm does not test it: a reload empties the queue). %>
-            { "eventPattern": "global_variable_changed:flag1_submitted", "condition": "value === true && globalVars.split_started === true && !globalVars.arakawa_call_done && !globalVars.arakawa_ko && !globalVars.closing_done", "setGlobal": { "arakawa_call_queued": true }, "setVisible": true, "conversationMode": "person-chat", "targetKnot": "gate", "delayMs": 4000, "onceOnly": true }
+            { "eventPattern": "global_variable_changed:flag1_submitted", "condition": "value === true && globalVars.split_started === true && !globalVars.arakawa_call_done && !globalVars.arakawa_ko && !globalVars.closing_done", "setGlobal": { "arakawa_call_queued": true }, "setVisible": true, "conversationMode": "person-chat", "targetKnot": "gate", "delayMs": 20000, "onceOnly": true }
           ],
           "observations": "Arakawa by the gate, phone to his ear, turned away from the table."
         },
@@ -4442,7 +4465,7 @@ not_tethered = '!globalVars.nightshade_tethered'
           "puzzle_graph_reveals": "the_outer_lock_digits"
         },
         {
-          "_comment": "B53 (owner, 15 Dec): the outer-lock code note moved here from the server hall (one note-found code per route, C05). Same id and PIN as before. Lies at the monitor post with a reason: the fitter left the job sheet after servicing the keypad.",
+          "_comment": "B53 (owner, 15 Dec): the job sheet moved here from the server hall. Blind m10 round 1 (18 Dec, M1): it no longer carries the PIN, because a code in plain view made Vos's deal pointless. It says the code was changed after the job and where the new one lives (the guard's card). The easy route is Vos's card (cost: his name stays off your report); the others (plate, rota, Ghost, Sterling, a fight) cost work or risk.",
           "type": "notes",
           "id": "lock_maintenance_slip",
           "name": "Keypad Job Sheet",
@@ -4450,9 +4473,8 @@ not_tethered = '!globalVars.nightshade_tethered'
           "readable": true,
           "position": { "x": 2.5, "y": 3.5 },
           "observations": "A fitter's job sheet, left on the floor by the monitor post after the keypad was serviced.",
-          "text": "TOMB GAMMA. GALLERY OUTER LOCK, SERVICE JOB SHEET.\nKeypad serviced. Sheet left at the monitor post.\nCode: <%= outer_lock_pin %>.\nRetire the code after tonight's release.",
+          "text": "TOMB GAMMA. GALLERY OUTER LOCK, SERVICE JOB SHEET.\nKeypad serviced. Sheet left at the monitor post.\nThe old code is retired. The lock was set to tonight's shift code after this job, and that code is on the gallery night-shift card the lock guard carries.\nNothing on this sheet will open the door.",
           "puzzle_graph_role": "clue",
-          "puzzle_graph_unlocks": "core",
           "puzzle_graph_optional": true
         },
         {
@@ -4674,6 +4696,7 @@ not_tethered = '!globalVars.nightshade_tethered'
           "addToNotes": true,
           "position": "as-type:m10_wall_screen",
           "observations": "His box's file index, readable once you're on the core host.",
+          "onRead": { "setVariable": { "core_files_read": true } },
           "text": "",
           "textVariants": [
             { "condition": "globalVars.flag4_submitted === true && globalVars.m09_albion_notified === true", "value": <%= j.(txt[:core_files].('2017. Drafted. Sent from Helena, day 12. Not by me.')) %> },
@@ -4828,6 +4851,7 @@ m10_imports.keys.each { |from| import_rows << { 'from' => from, 'completed' => "
     "clue_bench_log": false,
     "casualty_sheet_read": false,
     "margin_note_read": false,
+    "core_files_read": false,
     "phone_voice_is_hax": false,
     "cut_by_hand": false,
     "mercer_fighting": false,
@@ -4901,6 +4925,7 @@ m10_imports.keys.each { |from| import_rows << { 'from' => from, 'completed' => "
     "backdoor_closed": false,
     "accused": "",
     "officer_out": "",
+    "sleeper_closed": false,
     "wren_held": false,
     "kowalczyk_gone_ahead": false,
     "kowalczyk_ko": false,

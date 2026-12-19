@@ -1,0 +1,8 @@
+{
+ "globals": { "cover_restored": true, "bernie_vouched": false },
+ "steps": [
+  { "note": "r55 (S5-2): Val's server-room catch on a cleared route without Bernie does not credit Bernie." },
+  { "talk": "val", "knot": "on_server_room_access" },
+  { "said": ["You're cleared on my log"], "notSaid": ["Bernie's word's on the log"] }
+ ]
+}

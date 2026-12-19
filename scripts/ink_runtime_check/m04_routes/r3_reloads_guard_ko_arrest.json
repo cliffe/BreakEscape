@@ -13,7 +13,7 @@
 {"set":{"flag_network_scan_submitted":true,"flag_ftp_intel_submitted":true,"flag_distcc_exploit_submitted":true,"flag_privesc_submitted":true,"all_flags_in":true,"evidence_maintenance_logs_found":true,"attack_mechanism_known":true,"plant_room_entered":true}},
 {"talk":"static","picks":[]},
 {"note":"Page reload mid-standoff: the room_entered challenge replays (its onceOnly is saved only when the chat closes)."},
-{"talk":"static","reload":"page","picks":["Out of my way"]},
+{"talk":"static","reload":"page","picks":["Press him"]},
 {"expect":{"static_engaged":true}},
 {"set":{"operative_static_defeated":true}},
 {"talk":"voltage","picks":["It's over","take that laptop"]},

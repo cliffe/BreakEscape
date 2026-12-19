@@ -35,6 +35,8 @@ EXTERNAL player_name()
 
 VAR gary_influence = 0
 VAR gary_defensive = false
+VAR gary_accused = false            // local: the accusation was pushed; the hub option retires
+VAR gary_cabinet_followup_done = false // local: the cabinet catch has played; gates the opener and the cabinet offer (visit counts are lost on reload)
 VAR gary_trusts_player = false
 VAR gave_keycard = false
 VAR gave_lanyard = false
@@ -100,8 +102,9 @@ VAR ghost_device_taken = false       // Synced scenario global: the player alrea
 // before the opening, so an Esc and a reload at these choices bring the opening back
 // instead of skipping to the hub.
 
-{on_cabinet_picked:
-    Gary Whitlock: Now you've had a go at my cabinet. Who are you, then?
+{gary_cabinet_followup_done:
+    Gary Whitlock: You've had a go at my cabinet. The seven warnings are in there, in writing.
+    -> first_meeting_choices
 - else:
     Narrator: Two dead terminals, a cold mug with a skin on it, and a printed stack of his own emails squared up beside the keyboard.
 }
@@ -112,6 +115,7 @@ Gary Whitlock: If you're the police, I've told your mate everything twice.
 
 Gary Whitlock: And if you're the board, I've put it all in writing. Seven times.
 
+- (first_meeting_choices)
 * [Seven times. I know.]
     ~ met_gary = true
     ~ gary_influence += 15
@@ -312,8 +316,6 @@ Narrator: {password_hints_found: He glances at the bare patch by the monitor whe
 
 Gary Whitlock: My login on the backup box. The vendor said never change it. It's one of the three on that list. Don't make me read them out.
 
-Gary Whitlock: It's on my list. That list is four years long.
-
 -> offer_cabinet
 
 === cost_check ===
@@ -322,6 +324,7 @@ Gary Whitlock: Go on then. What did I cost it at?
 
 * [A hundred and fifty thousand.]
     ~ cost_checked = true
+    Gary Whitlock: That's the ransom figure.
     -> cost_wrong
 * [Eighty-five thousand.]
     ~ cost_checked = true
@@ -333,6 +336,7 @@ Gary Whitlock: Go on then. What did I cost it at?
     -> cost_unknown
 * [Three point two million.]
     ~ cost_checked = true
+    Gary Whitlock: That's the scanner they bought instead of the backup.
     -> cost_wrong
 
 === cost_unknown ===
@@ -344,7 +348,6 @@ Gary Whitlock: Better than making one up.
 ~ gary_influence = 20
 ~ cost_failed = true
 # influence_decreased
-Gary Whitlock: That's the ransom. Or the scanner. Either way, you read the top of the pile.
 -> keycard_conditional
 
 === keycard_conditional ===
@@ -416,7 +419,7 @@ Gary Whitlock: Where'd you get that.
     -> email_reaction
 
 === email_reaction ===
-Gary Whitlock: Know what I've been doing tonight, between restores? Printing those. All seven.
+Gary Whitlock: Know what I did in the summer, when nobody answered? Printed those. All seven.
 
 #unlock_task:learn_about_scapegoating
 Gary Whitlock: I've been working out how long it takes a hospital board to decide it was one man's fault. About a day and a half.
@@ -471,6 +474,10 @@ Gary Whitlock: The backup box login's on that list. The vendor said never change
 
 // Set before any line of the offer is shown: closing the chat on "take the lot" must keep it.
 ~ gary_cabinet_permission = true
+{gary_cabinet_followup_done:
+    ~ hub_quiet = true
+    -> hub
+}
 
 Gary Whitlock: One more thing. Filing cabinet, behind you.
 
@@ -535,7 +542,7 @@ Gary Whitlock: If you can get into it, take the lot. Better your hands than the 
 + {(cover_burned or gave_keycard) and not cover_restored and not gave_lanyard and not staff_lanyard_obtained and (not lanyard_refused or gary_influence >= 15)} [Someone's pulled my booking with security. I need something that holds up.]
     -> the_lanyard
 
-+ {insider_evidence_partial and gave_keycard and not insider_identified} [Someone inside helped them in. Was that you?]
++ {insider_evidence_partial and gave_keycard and not insider_identified and not gary_accused} [Someone inside helped them in. Was that you?]
     -> accuse_gary
 
 + {not gave_keycard} [I should get on.]
@@ -882,7 +889,10 @@ Gary Whitlock: That's my filing cabinet.
     ~ gary_influence -= 10
     # influence_decreased
     Gary Whitlock: I'll watch, if it's all the same to you. Still my cabinet.
-- #exit_conversation
+-
+~ gary_cabinet_followup_done = true
+Narrator: The drawer's still locked. Pick it again; he won't stop you.
+#exit_conversation
 -> DONE
 
 // ===========================================
@@ -910,6 +920,7 @@ Gary Whitlock: Have a think about that. Go on. I'll wait.
 
 === accuse_gary_push ===
 ~ gary_defensive = true
+~ gary_accused = true
 
 Gary Whitlock: Grievance.
 
@@ -919,7 +930,6 @@ Gary Whitlock: That's the ending, then. Them, and now you as well.
 
 Gary Whitlock: Get out.
 
-#hostile:gary_whitlock
 #set_global:accused_wrong_suspect:true
 #exit_conversation
 -> DONE
@@ -981,7 +991,7 @@ Gary Whitlock: Get out.
     ~ gary_said_decision = true
     ~ hub_quiet = true
     {ward_recovering:
-        Gary Whitlock: My offline keys checking their own drive, host by host. Wish I'd thought of that.
+        Gary Whitlock: My offline keys are checking the attackers' own drive, one server at a time. Nobody paid a penny.
     - else:
         Gary Whitlock: They're restoring with my offline keys and nobody was paid. First time anyone's been glad I kept them.
     }

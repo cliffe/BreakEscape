@@ -80,8 +80,6 @@ Ernesto Bautista: You with IT? Somebody ought to be.
     Ernesto Bautista: Security had a call out for some visitor. Stood down now.
     {ernesto_told_security:
         Ernesto Bautista: Your lot sorted it, I expect. Paying you nights after all.
-    - else:
-        Ernesto Bautista: Fuss over nothing, like I said.
     }
     ~ hub_quiet = true
     -> hub

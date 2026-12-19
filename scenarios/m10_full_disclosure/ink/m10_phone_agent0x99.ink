@@ -30,6 +30,7 @@ VAR hax_alibi_told = false  // scenario design R3: the alibi breakdown has been 
 VAR hax_monitor_asked = false  // educational R1 (E-m6): the flag-1 concept steer
 VAR hax_box_asked = false      // educational R1 (E-m6): the flag-4 concept steer
 VAR hax_suspect = ""
+VAR hax_last_warned = false  // PX slice 1c A: the second-name warning has been said
 
 === function hax_guide_ready() ===
 ~ return (guide1_offered and not guide1_given and not flag1_submitted) or (guide2_offered and not guide2_given and not flag2_submitted) or (guide3_offered and not guide3_given and not flag3_submitted) or (guide4_offered and not guide4_given and not flag4_submitted)
@@ -79,6 +80,8 @@ VAR hax_suspect = ""
 + {flag4_submitted and not flag4_heard and not hax_console_asked} [The console.] -> console_fact
 + {flag4_submitted and not flag4_heard and not hax_vault_asked} [The vault line.] -> vault_line
 + {outer_lock_open and not hax_jammed and not what_went_out_given and not core_greeted} [What went out?] -> what_went_out
+// Fix round 4: after the player refuses Vos, the way through the outer lock, in plain words. Retires when the lock opens.
++ {vos_outcome == "refused" and not outer_lock_open and not hax_jammed} [How do I get through the outer lock now?] -> outer_lock_way
 + {flag2_submitted and not hax_jammed and not outer_lock_open} [What's still live?] -> whats_live
 // Stage 8 (ruling 3, m-1): while "[What's still live?]" shows, it carries the
 // backdoor too, so the hub stays at ten on the busiest save.
@@ -88,9 +91,11 @@ VAR hax_suspect = ""
 + {outer_lock_open and not flag4_submitted and not hax_box_asked} [His box.] -> box_topic
 // Puzzle chains P1: only once the cut has fallen to the player, so it never goes round Wendell's choice or Voltage's scene.
 + {power_room_entered and cut_by_hand and not gallery_shutter_cut and phone_voice_is_hax} [Talk me through the shutter.] -> shutter_topic
-+ {clue_door_log and clue_bench_log and whodunit_live and not wren_at_core and accused == ""} [I know who WREN is.] -> accuse
++ {clue_door_log and clue_bench_log and whodunit_live and not wren_at_core and accused == "" and not sleeper_closed} [I know who WREN is.] -> accuse
 // Alignment m12: recalls after the accusation, and gone once past the gallery stair.
-+ {officer_out == "malhotra" and clue_alibi and not gallery_open} [Bring Malhotra back.] -> recall_malhotra
+// PX-M8: Malhotra comes back only on the right name. Every accusation needs the bench log
+// already read, so the right name is the one piece of evidence still to bring.
++ {officer_out == "malhotra" and sleeper_caught and not gallery_open} [Bring Malhotra back.] -> recall_malhotra
 + {officer_out == "quintero" and clue_bench_log and not gallery_open} [Bring Quintero back.] -> recall_quintero
 + {officer_out == "arakawa" and clue_alibi and not gallery_open} [Bring Arakawa back.] -> recall_arakawa
 + {officer_out == "vector" and clue_alibi and not gallery_open} [Bring Vector back.] -> recall_vector
@@ -242,6 +247,15 @@ He wants one of ours to join him. He's watched every job you've done since your 
     Because he's read everything you've ever signed. Most of it twice.
     -> support_hub
 
+=== outer_lock_way ===
+Dust the keypad faceplate for prints: worn keys give you the digits, not the order.
+{m03_victoria_fate == "recruited" and (victoria_gallery == "" or victoria_gallery == "refused"):
+    Or take Fonoti's card, or ask Sterling in the gallery to open it.
+- else:
+    Or take Fonoti's code card.
+}
+-> support_hub
+
 === the_hour ===
 ~ hax_hour_asked = true
 Six o'clock UTC, city by city. Hospitals first, in his own order.
@@ -284,39 +298,48 @@ The shutter has to be dead before you reach him.
     That's how I read it. A door log proves a card was there. Not who held it.
     -> support_hub
 
-// Clue 2. What the player saw, what HaX had, what Netherton had. The arakawa_ko
-// form holds whether he went down before his call or after it.
+// Clue 2 (PX-M7): HaX asks, the player names. A wrong name gets the one fact
+// that places that person, and only once the player has named them. clue_alibi
+// (and so the task) is written on the right answer, never on entry. The
+// arakawa_ko form holds whether he went down before his call or after it.
+// Same name order as accuse_who, so the order gives nothing away.
 === alibi ===
-~ clue_alibi = true
-~ hax_alibi_told = true
-{
-- arakawa_ko:
-    Arakawa was at the gate with you at ten past, upright or not.
-- else:
-    You had Arakawa at the gate, on the phone to his daughter.
-}
-{
-- vector_on_team and phantom_on_team:
-    I had Malhotra. Netherton had Vector and Phantom at the table.
-- vector_on_team:
-    I had Malhotra. Netherton had Vector at the table.
-- phantom_on_team:
-    I had Malhotra. Netherton had Phantom at the table.
-- else:
-    I had Malhotra, on the line.
-}
-// Scenario design R3 n2: Nightshade's hint, where it belongs.
-{ns_borrow_hint:
-    // Dialogue R4 n7.
-    Nightshade said they always borrow a badge. Malhotra's was borrowed at ten past two.
-}
-So who wasn't where somebody could see them at ten past?
-+ [Quintero and Kowalczyk. They were in the tunnel.]
-    Both forks come out by the service door. Either of them could have.
-    -> support_hub
+Ten past two. Who was somewhere nobody could see them?
+-> alibi_pick
+
+=== alibi_pick ===
++ [Malhotra.]
+    No. He was talking to me at ten past. Someone had a copy of his badge.
+    // Scenario design R3 n2, Dialogue R4 n7: Nightshade's hint, where it belongs.
+    {ns_borrow_hint:
+        Nightshade said they always borrow a badge. That's the one they borrowed.
+    }
+    -> alibi_pick
++ [Arakawa.]
+    {
+    - arakawa_ko:
+        No. He was at the gate with you at ten past, upright or not.
+    - else:
+        No. You had him at the gate, on the phone to his daughter.
+    }
+    -> alibi_pick
++ [Kowalczyk.] -> alibi_right
++ [Quintero.] -> alibi_right
++ {vector_on_team} [Vector.]
+    No. Netherton had Vector at the table.
+    -> alibi_pick
++ {phantom_on_team} [Phantom.]
+    No. Netherton had Phantom at the table.
+    -> alibi_pick
 + [Let me think about it.]
     Think fast. It's a short night.
     -> support_hub
+
+=== alibi_right ===
+~ clue_alibi = true
+~ hax_alibi_told = true
+Yes. Kowalczyk and Quintero were in the tunnel, out of sight. Both forks come out by the service door.
+-> support_hub
 
 // Clue 3's second half, read off the sheet on the table (S4-14).
 === signout ===
@@ -358,7 +381,12 @@ Go on. Who?
     -> support_hub
 
 === accuse_confirm ===
-{officer_out != "" and hax_suspect != "kowalczyk": -> accuse_refused}
+// PX slice 1c A: while an officer is out, every name goes through. The warning
+// is said once, before the per-name cost, so the confirmation still gives nothing away.
+{officer_out != "" and not hax_last_warned:
+    ~ hax_last_warned = true
+    One more name, and that's the last one I act on tonight.
+}
 {
 - hax_suspect == "kowalczyk":
     Kowalczyk breaches for us. If you're wrong, we lose our doors till you can clear her.
@@ -375,33 +403,17 @@ Go on. Who?
 }
 + [Yes. Them.]
     {hax_suspect == "kowalczyk": -> accuse_right}
+    {officer_out != "": -> accuse_two}
     -> accuse_wrong
 + [Not yet.]
     Fine. It keeps.
     -> support_hub
 
-// One wrong accusation at a time (MC §5): one fixed line per officer out.
-=== accuse_refused ===
-{
-- officer_out == "malhotra":
-    Get Malhotra back first.
-- officer_out == "quintero":
-    Get Quintero back first.
-- officer_out == "arakawa":
-    Get Arakawa back first.
-- officer_out == "vector":
-    Get Vector back first.
-- else:
-    Get Phantom back first.
-}
-// Scenario design R3 m2, R4 m4: where the recall comes from (Quintero's is the bench log).
-{
-- officer_out == "quintero" and not clue_bench_log:
-    // Dialogue R5 m2: names the room and what reading it does.
-    The bench log in the workshop clears her. Once you've seen it, I can bring her back.
-- officer_out != "quintero" and clue_door_log and not clue_alibi:
-    Ask me who was where at ten past. That's how we clear them.
-}
+// Second wrong name: HaX will not pull anyone else off the line. The sleeper
+// side objective closes without completing (mapping skipTask on sleeper_closed).
+=== accuse_two ===
+~ sleeper_closed = true
+That's two. I'm not pulling anyone else off the line tonight. WREN stays unnamed.
 -> support_hub
 
 // Right. Written on the pick. wren_held when someone can hold her before the
@@ -434,7 +446,7 @@ I'll put it to Netherton.
 - hax_suspect == "malhotra":
     Director Magnus Netherton: Officer Malhotra. Headset off, and sit in the van, please.
     Officer Dev Malhotra: Fourteen years. Check the log again.
-    That's my relay gone. I'll do what I can without it.
+    That's my relay gone. When the gallery opens, you'll lose me halfway through.
 - hax_suspect == "quintero":
     Director Magnus Netherton: Agent Quintero, come back up to the post. Now, please.
     Agent 0x2D 'Anchor': I took the drain. I didn't pack the case. Read the sign-out.
@@ -459,6 +471,9 @@ I'll put it to Netherton.
 - hax_suspect == "quintero" and not clue_bench_log:
     // Dialogue R5 m2: names the room and what reading it does.
     The bench log in the workshop clears her. Once you've seen it, I can bring her back.
+// PX-M8: Malhotra clears only on the right name.
+- hax_suspect == "malhotra":
+    He's back when you've named the right one.
 - hax_suspect != "quintero" and clue_door_log and not clue_alibi:
     Ask me who was where at ten past. That's how we clear them.
 }
@@ -687,7 +702,7 @@ The line into our vault is open from there. We left it open.
     ~ head_start_killed = "ghost"
     Done. Five buyers just paid for nothing.
     -> console_menu
-+ {head_start_killed == "" and share_zero_day == "live"} [Let it run. Trace who gets it.]
++ {head_start_killed == "" and share_zero_day == "live"} [Let it run. Trace who gets it. (Zero Day's buyers get it.)]
     ~ head_start_killed = "trace"
     Following it. It goes at four, and we watch who catches it.
     -> console_menu
@@ -762,7 +777,10 @@ Stair's open. Workshop floor's below you.
 === gallery_open_call ===
 // lint: call-knot
 {head_start_killed == "" and head_start_out == "":
-    Fifteen minutes to their head start. That console's your last chance at it.
+    Fifteen minutes to their head start.
+    {share_zero_day == "live" or share_zero_day == "traced" or share_resale == "live":
+        That console's your last chance at it.
+    }
 }
 {m03_victoria_fate == "recruited":
     Sterling goes with whoever's winning. Show her the order, and she'll know we read Zero Day's mail.

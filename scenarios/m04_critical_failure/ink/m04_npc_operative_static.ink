@@ -44,7 +44,7 @@ Narrator: He steps out from behind the plant-room door frame, putting himself sq
 }
 
 {cell_alert_1 and not operative_relay_defeated:
-    Narrator: Boots on the tile behind you. Relay, and she isn't slowing down.
+    Narrator: Boots in the hall behind you. Relay is coming, and the plant-room door will shut her out before she gets here.
 }
 
 Narrator: Voltage does not look up from the screen.
@@ -66,16 +66,25 @@ ENTROPY Operative 'Static': He doesn't need long. I just need you to be slow.
 * [(Stall him.) What's he running on that laptop?]
     ENTROPY Operative 'Static': The last test. It goes at eight, whether you're here or not.
     Narrator: He says it flatly. Not a boast, a timetable.
-    ENTROPY Operative 'Static': Now. Are you leaving, or am I moving you?
-    -> static_standoff
-
-+ [(Shove past.) Out of my way. (Fight him.)]
-    -> static_refuses
+    -> static_standoff_after_stall
 
 // Pass 5 A3: the quiet way past. He doesn't move far, and a fight with Voltage
 // brings him in (#hostile:operative_static in Voltage's ink).
 + {not cell_alert_1} [(Talk past him.) I'm not here for you. I'm here to talk to him.]
     -> static_steps_aside
+
+// After a stall the choices come back without Stall and Press. Fighting is one
+// way on; backing off is the other, so the menu never collapses to one outcome.
+=== static_standoff_after_stall ===
+ENTROPY Operative 'Static': Now. Are you leaving, or am I moving you?
++ [(Fight him.) Then move me.]
+    -> static_refuses
++ {not cell_alert_1} [(Talk past him.) I'm not here for you. I'm here to talk to him.]
+    -> static_steps_aside
++ {cell_alert_1} [(Back off.) Not yet.]
+    Narrator: You give ground. He doesn't follow, and he doesn't take his eyes off you.
+    #exit_conversation
+    -> static_standoff_after_stall
 
 === static_steps_aside ===
 #set_global:static_stood_aside:true
@@ -104,7 +113,7 @@ ENTROPY Operative 'Static': Talk, then. From there.
 ENTROPY Operative 'Static': Not past me.
 
 // F1: a beat before the first blow, so the turn is seen coming.
-Narrator: He drops his weight onto his back foot and raises his guard. {cell_alert_1 and not operative_relay_defeated:Behind you, Relay's footsteps stop. Two of them, then.|One of him, and the door behind you.}
+Narrator: He drops his weight onto his back foot and raises his guard. {cell_alert_1 and not operative_relay_defeated:Behind you, Relay's footsteps stop outside the door. Two of them, then.|One of him, and the door behind you.}
 
 #hostile
 #exit_conversation

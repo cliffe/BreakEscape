@@ -119,6 +119,7 @@ VAR hint_voltage_given = false
 VAR hint_race_given = false
 VAR hint_crew_given = false
 VAR operative_down_given = false
+VAR extract_offered = false   // local: the call-in was offered once (survives reload; visit counts do not)
 
 // External variables (set by game)
 EXTERNAL player_name()
@@ -589,7 +590,7 @@ Not from here. The site's evacuation alarm is on Vance's desk.
 === extract_offer_text ===
 // lint: call-knot
 #speaker:agent_0x99
-{ extract_choices > 0:
+{ extract_offered:
     Forensics are almost on-site. Last chance.
 - else:
     Past the gate it's forensics' site, not ours. Anything you want, take it now.
@@ -604,6 +605,7 @@ Not from here. The site's evacuation alarm is on Vance's desk.
 
 === extract_choices ===
 // lint: call-knot
+~ extract_offered = true
 + [Bring me in.]
     Loading dock. The van with no livery.
     // Post-rework playtest F9: the sweep ticks only when the bench log and the go-bag
@@ -846,7 +848,7 @@ Then the engineering workshop, off the same hall. That's how they got onto the S
 === first_call_end ===
 #speaker:agent_0x99
 
-I'll ring once you've got a real reading.
+I'll ring once you've got a real reading. {vance_met:The first is on your objectives list now.|The first goes on your objectives list once you've met Vance.}
 
 #exit_conversation
 -> support_hub

@@ -50,8 +50,9 @@ assert.ok(RAVAL_NPC, 'Raval found');
 const sys = join(root, 'public/break_escape/js/systems');
 const tmp = mkdtempSync(join(tmpdir(), 'm02-r3-'));
 writeFileSync(join(tmp, 'npc-los.mjs'), readFileSync(join(sys, 'npc-los.js'), 'utf8'));
+writeFileSync(join(tmp, 'talk-busy.mjs'), readFileSync(join(sys, 'talk-busy.js'), 'utf8'));
 writeFileSync(join(tmp, 'phone-chat-speaker.mjs'), readFileSync(join(sys, '../minigames/phone-chat/phone-chat-speaker.js'), 'utf8'));
-writeFileSync(join(tmp, 'npc-manager.mjs'), readFileSync(join(sys, 'npc-manager.js'), 'utf8').replace("'./npc-los.js'", "'./npc-los.mjs'").replace("'../minigames/phone-chat/phone-chat-speaker.js'", "'./phone-chat-speaker.mjs'"));
+writeFileSync(join(tmp, 'npc-manager.mjs'), readFileSync(join(sys, 'npc-manager.js'), 'utf8').replace("'./npc-los.js'", "'./npc-los.mjs'").replace("'./talk-busy.js'", "'./talk-busy.mjs'").replace("'../minigames/phone-chat/phone-chat-speaker.js'", "'./phone-chat-speaker.mjs'"));
 globalThis.window = { gameState: { globalVariables: {} } };
 const { default: NPCManager } = await import(pathToFileURL(join(tmp, 'npc-manager.mjs')).href);
 const mgr = new NPCManager(null, null);
@@ -84,7 +85,7 @@ test('R3-M1: two catch-ups are appended (indexes 7 and 8), repeatable, write not
 });
 test('R3-M1: ward loaded at the decision: she runs on the alarm, then the bagging keeps her there', () => {
     const G = { patient_bed4_state: 'distressed' };
-    assert.equal(would(RUN, G, { value: 'distressed' }), true);
+    assert.equal(would(RUN, G, { value: 'distressed' }), false, 'S5-39: the alarm run is retired (Raval index 0), only the bagging keeps her there');
     const bagged = { patient_bed4_state: 'attended', bed4_manually_stabilised: true };
     assert.equal(would(BAG, bagged, { value: true }), true);
 });

@@ -25,7 +25,7 @@ Speakers: `agent_0x99` (HaX, phone), `lock_guard` (Sione Fonoti), `monitor_guard
 
 | # | Speaker | Text | Trigger (stage 9) | Notes |
 |---|---|---|---|---|
-| T-11 | `agent_0x99` | The gate terminal's yours. Get me their monitoring. | `global_variable_changed:door_scene_done` with `value === true && !globalVars.flag1_submitted` | `delayMs: 3000`. **Fixed** (OT §3). The aside's last two lines (ink, `aside_end`) already point at the table and the gate console |
+| T-11 | `agent_0x99` | Gate's yours. Field console first, it's slow to boot, then the terminal. | `global_variable_changed:door_scene_done` with `value === true && !globalVars.flag1_submitted && !globalVars.hax_jammed` | `delayMs: 3000`. PX-M1: the only gate pointer; HaX's in-person console line in `aside_end` is cut |
 | T-12 | `agent_0x99` | Whoever's in the power room runs your lights. | `global_variable_changed:flag1_submitted` with `value === true` | `delayMs: 2500`. **Fixed** (OT §5, said unprompted at flag 1; the hub topic repeats it) |
 | T-13 | `agent_0x99` | The office keeps a door log. Their desk will read it now. | `global_variable_changed:flag1_submitted` with `value === true && globalVars.whodunit_live` | `delayMs: 7500`. **Fixed** (OT §3) |
 | T-14a | `agent_0x99` | Ten past two, the core's service door opened to one of our badges. | `global_variable_changed:clue_door_log` with `value === true && globalVars.whodunit_live && !globalVars.door_log_given` | The same mapping also `setGlobal door_log_given: true` (OT §16, B2-01; m10 R1 W-12). Wording from the hub topic `door_log` |
@@ -44,7 +44,7 @@ Speakers: `agent_0x99` (HaX, phone), `lock_guard` (Sione Fonoti), `monitor_guard
 | T-20b | `agent_0x99` | Stood down for the budget. Your freeze kept him home tonight. | first read of `duty_board` with `globalVars.m07_hollis_resolved === 'evaded' && globalVars.m06_assets_seized` | **Fixed** (CONTRACT 10-14; S6-09) |
 | T-21 | `agent_0x99` | Finance want to know about five hundred pounds and a security guard in Cardiff. I've never been so pleased to fill in a form. | `global_variable_changed:arakawa_call_done` with `value === true && globalVars.m03_guard_bribed && !globalVars.breach_open` | `delayMs: 4000`: the lull while the pair walk back. 24 words. FA row 38 (rulings 14, 15; m10 R1 m-13: the import is kept). **Fixed** (SE §3.1) |
 | T-22 | `agent_0x99` | Sheriff's asking who the road's closed for. Netherton's told him to wait. | `room_entered` with `globalVars.officer_out === 'arakawa'` | the first room entry after Arakawa is sent back (CONTRACT 10-11; reworded at stage 8 so it is HaX's own text, reporting Netherton) |
-| T-58a | `agent_0x99` | Field console by the gate first. Start it, then the terminal. | `global_variable_changed:door_scene_done` with `value === true && !globalVars.gate_console_used` | `delayMs: 8000`. Skipped once the field console has been used. Stage 9 (builder) |
+| T-58a | `agent_0x99` | Field console by the gate first. Start it, then the terminal. | `global_variable_changed:door_scene_done` with `value === true && !globalVars.gate_console_used` | **Retired** (PX-M1): condition `false`, kept in place so no once index moves; T-11 carries the console fact |
 | T-58b | `agent_0x99` | Not the terminal yet. The field console beside it. | first use of the Gate Terminal with `!globalVars.gate_console_used` | skipped once the field console has been used. Stage 9 (builder) |
 
 ## 3. Act 2: the workshop, the power room and the server hall
@@ -119,7 +119,7 @@ Cut (alignment R3-m3/m4): rows T-47 to T-57 are deleted from the ERB. The closin
 
 | # | Speaker | Text | Trigger | Notes |
 |---|---|---|---|---|
-| T-58a | `agent_0x99` | Field console by the gate first. Start it, then the terminal. | `global_variable_changed:door_scene_done` with `!gate_console_used` | 8 s; skip on `gate_console_used` (playtest A m-6) |
+| T-58a | `agent_0x99` | Field console by the gate first. Start it, then the terminal. | `global_variable_changed:door_scene_done` with `!gate_console_used` | Retired (PX-M1); see T-11 |
 | T-58b | `agent_0x99` | Not the terminal yet. The field console beside it. | first look at the Gate Terminal with `!gate_console_used && !flag1_submitted` | 1.5 s; skip on `gate_console_used` |
 | T-59 | `agent_0x99` | Her cracker came off his bench. I wouldn't trust it at his door. The worn keys and the rota will get you in. | `global_variable_changed:sleeper_caught` once the workshop is entered, or `room_entered:workshop_floor` when the sleeper was caught earlier; `!outer_lock_open`; once (`cracker_text_sent`) | 6 s; skip on `outer_lock_open` (educational R1 E-m7; scenario design R2 m1) |
 | T-60 | `agent_0x99` | m02 played: Upper and lower case, digits, no spaces. You've seen that shape before. Cold: Upper and lower case, digits, no spaces. That's encoded, not encrypted. Your kit can read it. | `global_variable_changed:casualty_sheet_read` with `!margin_note_read`, split on `m02_completed` | 30 s; skip on `margin_note_read` (educational R1 E-m5; dialogue R2 m5) |

@@ -235,7 +235,7 @@ Graham Reeves: Do you know what this hospital pays a night supervisor to hold a 
 
 Graham Reeves: Not enough to be listened to. Gary Whitlock asked all summer for a backup server, and I stood outside that boardroom while they noted it.
 
-Graham Reeves: I raised the servers too. I've been raising things since the day I arrived. I was told to mind my post.
+Graham Reeves: I've been raising things since the day I arrived. I was told to mind my post.
 
 * [Being ignored doesn't give you licence.]
     Graham Reeves: No. I didn't ask for one.
@@ -266,7 +266,7 @@ Graham Reeves: So. You've found me. What happens now is your call, agent.
 + [Quietly. You're under arrest. SAFETYNET has you.]
     -> choice_arrest
 
-+ [You go public. Your name, alongside every one of theirs.]
++ {not exposed_hospital} [You go public. Your name, alongside every one of theirs.]
     -> choice_expose
 
 + [I'm done talking. Explain it to SAFETYNET.]
@@ -333,11 +333,13 @@ Narrator: He steps back from the relay.
 
 Graham Reeves: Then we're past talking.
 
+// G5d: nothing before this teaches the open window, and mashing punch loses fast. One plain line (BE0, 18 Dec).
+Narrator: He moves like a man who's been trained. Block his swing, then hit him while he's open.
+
 #hostile:night_security_supervisor
 #set_global:reeves_stance:hostile
 #set_global:insider_confronted:true
 #set_global:insider_hostile:true
-#set_global:insider_asset_arrested:true
 #exit_conversation
 -> DONE
 
@@ -382,6 +384,6 @@ Narrator: You move half a second too late. He's through the door, and by the tim
 // ===========================================
 
 === already_resolved ===
-Narrator: The post beside the comms relay is empty.
+Narrator: Reeves sits with his hands folded. He has nothing more to say to you.
 #exit_conversation
 -> DONE

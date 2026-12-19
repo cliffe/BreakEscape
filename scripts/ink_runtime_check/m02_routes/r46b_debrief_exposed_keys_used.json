@@ -1,0 +1,24 @@
+{
+ "globals": {
+  "ransom_decision_made": true,
+  "ghost_deal_accepted": true,
+  "ghost_keys_used": true
+ },
+ "steps": [
+  {
+   "note": "r46b (S2-5 control): exposed with the keys used keeps the old line."
+  },
+  {
+   "talk": "debrief",
+   "knot": "hospital_exposed_path"
+  },
+  {
+   "said": [
+    "public example"
+   ],
+   "notSaid": [
+    "The deal never ran"
+   ]
+  }
+ ]
+}

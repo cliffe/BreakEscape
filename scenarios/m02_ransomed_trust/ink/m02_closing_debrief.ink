@@ -20,6 +20,7 @@ VAR kim_guilt_revealed = false
 VAR ghost_deal_accepted = false
 VAR ghost_deal_refused = false
 VAR ghost_keys_used = false
+VAR ghost_deal_broken = false
 VAR advised_board_pay = false
 VAR advised_board_refuse = false
 VAR advised_board_time = false // Synced: told Kim "buy me time, I'll change the options"
@@ -37,6 +38,7 @@ VAR insider_asset_exposed = false
 VAR accused_wrong_suspect = false
 VAR night_security_supervisor_ko = false
 VAR insider_ambushed = false
+VAR insider_hostile = false
 
 // The cover-burn thread
 VAR cover_burned = false
@@ -169,9 +171,6 @@ Narrator: SAFETYNET headquarters. Two weeks after St. Catherine's.
     - else:
         Agent HaX: Ghost turned Bed 2's noradrenaline down from outside the building. You cut their lead in IT, and Sister Doyle found the pump.
     }
-    {ghost_keys_used:
-        Agent HaX: Taking their keys let them back into the servers anyway.
-    }
 }
 {bed2_arrested and not bed2_saved_at_bed and not bed2_found_by_doyle:
     Agent HaX: Ghost turned Bed 2's noradrenaline down from outside the building. Her heart stopped before anyone found it.
@@ -184,11 +183,7 @@ Narrator: SAFETYNET headquarters. Two weeks after St. Catherine's.
     }
 }
 {ghost_clinical_cut and bed2_pump_hijacked and not bed2_found_by_doyle and (bed2_saved_at_bed or not bed2_arrested):
-    {ghost_keys_used:
-        Agent HaX: Their lead in the IT cabinet came out that night, but taking their keys let them back into the servers anyway.
-    - else:
-        Agent HaX: Their lead in the IT cabinet came out that night.
-    }
+    Agent HaX: Their lead in the IT cabinet came out that night.
 }
 
 // The stance choice: sets player_cold / player_shaken, paid off in the final reflection.
@@ -220,7 +215,10 @@ Narrator: SAFETYNET headquarters. Two weeks after St. Catherine's.
 === ransom_paid_outcomes ===
 #speaker:agent_0x99
 
-{dr_kim_met:
+{
+- advised_board_refuse:
+    Agent HaX: You told Dr Kim not to pay, then paid from the console. Monitoring was back inside the hour.
+- dr_kim_met:
     Agent HaX: Dr Kim paid, on your word. Monitoring was back inside the hour.
 - else:
     Agent HaX: Dr Kim paid on your call from the console. Monitoring was back inside the hour.
@@ -243,20 +241,18 @@ Agent HaX: Forty-six didn't. I'm not going to dress either of those numbers up f
 
 Agent HaX: Ghost's keys. The wards were back inside the hour, and St. Catherine's didn't pay a penny for it.
 
-Agent HaX: One patient in Bay B died in the night, and she was critical before any of this started. No route lost fewer.
+Agent HaX: One patient in Bay B died in the night, and she was critical before any of this started.
 
 Agent HaX: Ghost is still in that network. The trust's incident team has found three ways back in so far, and they don't think that's all of them.
 
 + [One death. Nothing on the table did better.]
-    Agent HaX: Nothing did. And every host Ghost decrypted is still a host Ghost can reach.
+    Agent HaX: Nothing did.
 + [So I let Ghost back in.]
     Agent HaX: You traded that for the hour. Be ready to defend it, because you'll be asked.
 - -> entropy_funding_discussion
 
 === combined_recovery_outcomes ===
 #speaker:agent_0x99
-
-Agent HaX: You ran the combined restore. Ghost's key drive and the offline keys from the safe, together.
 
 Agent HaX: Four hours. Systems back well inside the window. Two died, both of them critical long before ENTROPY got anywhere near that building.
 
@@ -291,7 +287,7 @@ Agent HaX: Two in Bay B were critical before any of this started, and one Renal 
     {patient_bed4_ko:
         Agent HaX: Mr Pryce in Bed 4 was one of them. You'd struck him earlier, so when his circuit alarmed he couldn't call out. That one is on you.
     - else:
-        Agent HaX: Mr Pryce in Bed 4 was one of them. His ventilator alarmed with nothing to carry it to the desk, and nobody got to the bag in time.
+        Agent HaX: Mr Pryce in Bed 4 died. His ventilator alarmed, but the alarm never reached the desk, and nobody got to the bag in time.
     }
 }
 {bed2_fate_settled():
@@ -337,8 +333,18 @@ Agent HaX: The review will make a lot of the fact that two of them were already 
 
 * [Ghost escaped. We failed.]
     Agent HaX: We disrupted them, and we learned how they work. I'll take that.
+    -> insider_status
 * [What about ENTROPY's structure?]
-- -> insider_status
+    -> q_entropy_structure
+
+=== q_entropy_structure ===
+#speaker:agent_0x99
+
+Agent HaX: ENTROPY works in cells, each with its own leader. Ghost runs Ransomware Incorporated.
+
+Agent HaX: The cell leaders answer to The Architect. That's as far up as we can see.
+
+-> insider_status
 
 // ===========================================
 // INSIDE ASSET OUTCOME -- at most three lines
@@ -347,11 +353,11 @@ Agent HaX: The review will make a lot of the fact that two of them were already 
 === insider_status ===
 #speaker:agent_0x99
 
-{insider_asset_arrested:
-    -> insider_rolled_up
-}
 {night_security_supervisor_ko:
     -> insider_neutralised_ko
+}
+{insider_asset_arrested:
+    -> insider_rolled_up
 }
 {insider_asset_escaped or insider_ambushed:
     -> insider_escaped
@@ -368,10 +374,13 @@ Agent HaX: The review will make a lot of the fact that two of them were already 
 #speaker:agent_0x99
 #set_global:reeves_fate:arrested
 
-Agent HaX: Graham Reeves, badge SC-4471, Ghost's inside contact. He authorised the fire drill that put the device on the network.
+Agent HaX: Graham Reeves, badge SC-4471, Ghost's inside contact. He requested the fire drill that put the device on the network.
 
 {reeves_stance == "quiet":
     Agent HaX: You took him quietly. No scene in the boardroom, and he held his wrists out before you asked.
+}
+{reeves_stance == "handover":
+    Agent HaX: You handed him straight to us. No press, no board, just our people at the boardroom door.
 }
 
 {insider_asset_exposed:
@@ -384,21 +393,24 @@ Agent HaX: Graham Reeves, badge SC-4471, Ghost's inside contact. He authorised t
 
 Agent HaX: We've had his access logs and handler contacts for two weeks. One arrest, and a thread into the whole cell.
 
--> debrief_hub
+-> hospital_status
 
 === insider_neutralised_ko ===
 #speaker:agent_0x99
 #set_global:reeves_fate:ko
 
+{reeves_stance == "hostile":
+    Agent HaX: He chose to fight rather than come quietly.
+}
 {insider_identified:
-    Agent HaX: And you put down the inside asset yourself. Graham Reeves, badge SC-4471.
-    Agent HaX: No interrogation, so the thread's thinner than an arrest would've given us. But he's off the board and contained.
+    Agent HaX: And you knocked out the inside asset yourself. Graham Reeves, badge SC-4471.
+    Agent HaX: We have him in custody. With no interrogation on the night, we'll learn less than an arrest would have given us.
 - else:
-    Agent HaX: One more thing. The night security supervisor you put down in the boardroom. We ran him afterwards. Graham Reeves, badge SC-4471. He authorised the fire drill that planted ENTROPY's device.
+    Agent HaX: One more thing. The night supervisor you knocked out was Graham Reeves. He requested the fire drill that planted ENTROPY's device.
     Agent HaX: You had the right man. You just never knew what you were holding. We recovered what we could from his post logs, but he wasn't talking.
 }
 
--> debrief_hub
+-> hospital_status
 
 === insider_flagged ===
 #speaker:agent_0x99
@@ -408,12 +420,20 @@ Agent HaX: You identified Ghost's inside asset, Graham Reeves, night security su
 
 Agent HaX: SAFETYNET moved on your identification and picked Reeves up before he could disappear. His access logs and handler contacts are ours now. A thread into the cell.
 
--> debrief_hub
+-> hospital_status
 
 === insider_escaped ===
 #speaker:agent_0x99
 #set_global:reeves_fate:escaped
 #set_global:insider_asset_escaped:true
+
+// S2-16: a lost fight. He was named and confronted, so none of the
+// "you never saw him" lines below apply.
+{insider_hostile and not insider_ambushed:
+    Agent HaX: You named Graham Reeves to his face, and he chose to fight.
+    Agent HaX: He put you on the floor and walked out while you were down. We're still looking for him.
+    -> hospital_status
+}
 
 // Round 1 (B4): only claim Ghost said it if the player heard it.
 {ghost_affiliate_heard:
@@ -422,13 +442,7 @@ Agent HaX: SAFETYNET moved on your identification and picked Reeves up before he
     Agent HaX: There's one more thing you should know. There was an affiliate inside the building. Graham Reeves, the night security supervisor.
 }
 
-{insider_ambushed:
-    {exposed_hospital:
-        Agent HaX: He was standing at that relay the whole time. When you sent it, he told you who he was and walked out.
-    - else:
-        Agent HaX: He was standing at that relay the whole time. When you sent nothing, he told you who he was and walked out.
-    }
-- else:
+{not insider_ambushed:
     Agent HaX: He was standing at that relay the whole time. His post was empty by the time anybody thought to look.
 }
 {accused_wrong_suspect:
@@ -437,7 +451,7 @@ Agent HaX: SAFETYNET moved on your identification and picked Reeves up before he
 
 Agent HaX: He vanished the same way Ghost did. If we'd read the signs earlier, we'd have had him.
 
--> debrief_hub
+-> hospital_status
 
 === insider_missed_wrong ===
 #speaker:agent_0x99
@@ -449,7 +463,7 @@ Agent HaX: The real asset was Graham Reeves, on the boardroom post. Badge SC-447
 
 Agent HaX: It happens. The evidence pointed where they wanted it to point. But it's a lead we'll be chasing cold now.
 
--> debrief_hub
+-> hospital_status
 
 === insider_unnoticed ===
 #speaker:agent_0x99
@@ -461,7 +475,7 @@ Agent HaX: We never identified them. Still on staff, still trusted, still inside
 
 Agent HaX: Next time we go into one of these, we look harder for the person holding the door.
 
--> debrief_hub
+-> hospital_status
 
 // ===========================================
 // DEBRIEF HUB -- optional depth. Every answer comes back here; "That's enough" moves on.
@@ -476,15 +490,16 @@ Agent HaX: Next time we go into one of these, we look harder for the person hold
 #speaker:agent_0x99
 
 - (options)
-{options == 1:
+// S7 (G3h, BE0): "What else?" once only; after that the choices come straight back.
+{options:
+- 1:
     Agent HaX: That's the operation. Anything you want to ask before we finish?
-- else:
+- 2:
     Agent HaX: What else?
 }
 
-* [What happened to St. Catherine's?]
-    -> hospital_status
-* {hospital_status == 0} [What happened to Dr. Kim and Gary?]
+// S8 (G4e, BE0): St. Catherine's outcome and Ghost's deal now play unprompted before the hub.
+* {not kim_gary_told()} [What happened to Dr. Kim and Gary?]
     -> kim_gary_by_path
 * {staff_helped()} [What about the staff who stood up for me?]
     -> staff_thanks
@@ -528,7 +543,7 @@ Agent HaX: He's not wrong. He usually isn't. #delivery: quietly
 
 Agent HaX: One sentence on an internal telephone, and it nearly cost you the operation. No exploit, no weapon.
 
-Agent HaX: He made one call and nobody in that building could vouch for you.
+Agent HaX: He made one call, and you spent the rest of the night earning people's trust back.
 
 {insider_method_confirmed:
     Agent HaX: And ENTROPY's own handling notes had it written down. "Do not obstruct physically. Remove their standing." They knew exactly what they had in Reeves.
@@ -626,10 +641,16 @@ Agent HaX: We don't have a name. We have a philosophy, a signature, and now two 
 -> debrief_hub
 
 // ===========================================
-// HOSPITAL STATUS
+// HOSPITAL STATUS -- unprompted after the inside-asset outcome (S8): the evidence choice
+// and Ghost's deal are route consequences, so a player who asks nothing still hears them.
 // ===========================================
 
 === hospital_status ===
+// One forward choice keeps the pace (no more than five HaX lines between choices); it always leads on.
++ [What happened to St. Catherine's?]
+    -> hospital_by_path
+
+=== hospital_by_path ===
 {exposed_hospital:
     -> hospital_exposed_path
 - else:
@@ -645,8 +666,14 @@ Agent HaX: "Hospital Ignored IT Warnings for Six Months Before Ransomware Attack
 
 Agent HaX: Forty-three trusts had the incident record that morning. Six found the same backup unit and pulled it off their networks the same day.
 
-{ghost_deal_accepted:
+{ghost_deal_accepted and ghost_keys_used:
     Agent HaX: Ghost got what they wanted: the public example.
+}
+{ghost_deal_accepted and not ghost_keys_used and not paid_ransom:
+    Agent HaX: You took Ghost's offer, then recovered another way. The deal never ran, and Ghost got nothing from you.
+}
+{ghost_deal_accepted and paid_ransom:
+    Agent HaX: You took Ghost's offer, then paid them anyway. Ghost got the money and the example.
 }
 {ghost_deal_refused:
     Agent HaX: Ghost offered you the keys to publish this. You refused, then published it anyway. The story ran on your terms, not theirs.
@@ -656,7 +683,7 @@ Agent HaX: Forty-three trusts had the incident record that morning. Six found th
     -> exposure_reflection
 * {not kim_gary_told()} [What happened to Dr. Kim and Gary?]
     -> npc_outcomes_exposed
-* {kim_gary_told()} [Nothing more on that.]
+* [Nothing more on that.]
     -> debrief_hub
 
 === exposure_reflection ===
@@ -682,8 +709,14 @@ Agent HaX: The backup appliance is being replaced. Eighty-five thousand, approve
 
 Agent HaX: Reputation intact. Public unaware.
 
-{ghost_deal_accepted:
-    Agent HaX: Ghost considers the deal broken. They'll remember that.
+{ghost_deal_broken:
+    Agent HaX: You broke the deal, and Ghost answered at once. The pharmacy system went dark again. That was the price.
+}
+{ghost_deal_accepted and not ghost_keys_used and not paid_ransom:
+    Agent HaX: You took Ghost's offer, then never used the keys. No deal ran, so there was nothing to break.
+}
+{ghost_deal_accepted and paid_ransom:
+    Agent HaX: You took Ghost's offer, then paid them anyway. Ghost got the money.
 }
 {ghost_deal_refused:
     Agent HaX: Ghost offered you the keys if you published this. You said no and kept it internal. Ghost didn't get their example.
@@ -693,7 +726,7 @@ Agent HaX: Reputation intact. Public unaware.
     -> quiet_resolution_reflection
 * {not kim_gary_told()} [What happened to Dr. Kim and Gary?]
     -> npc_outcomes_quiet
-* {kim_gary_told()} [Nothing more on that.]
+* [Nothing more on that.]
     -> debrief_hub
 
 === quiet_resolution_reflection ===
@@ -737,7 +770,7 @@ Agent HaX: Dr. Kim resigned under pressure. Gave evidence to a select committee.
     Agent HaX: He asked us to pass something on: "Tell the agent who documented my warnings. They gave me my career back."
 - else:
     Agent HaX: Gary Whitlock was fired within 48 hours of the attack. Scapegoated.
-    Agent HaX: But when the story broke, his emails were in it. Seven warnings, ignored. The backlash forced St. Catherine's to rehire him. He's Director of Cyber Security now.
+    Agent HaX: But when the story broke, his emails were in it. Seven warnings, ignored. Now the trust wants him back as Director of Cyber Security.
     Agent HaX: He survived it. But he asked me: "Does the agency know what happened to me here?"
     Agent HaX: I told him yes. We know.
 }
@@ -750,16 +783,16 @@ Agent HaX: Dr. Kim resigned under pressure. Gave evidence to a select committee.
 Agent HaX: Dr. Kim kept her position. Private reprimand, no public consequences.
 
 {kim_guilt_revealed:
-    Agent HaX: She told me she'll never ignore an IT warning again. I believe her. Guilt is a better teacher than public shame, sometimes.
+    Agent HaX: She told the internal review she'll never ignore an IT warning again. I believe her. Guilt is a better teacher than public shame, sometimes.
 }
 
 {gary_protected:
-    Agent HaX: Gary Whitlock you protected. Your documentation went into the internal review, and he's Director of Cyber Security now, with full budget authority.
+    Agent HaX: Gary Whitlock you protected. Your documentation went into the internal review, and they've offered him Director of Cyber Security, with full budget authority.
     Agent HaX: He sent a message. "Thank whoever documented the warnings. Saved my career."
 - else:
     Agent HaX: Gary Whitlock was fired quietly. No public scapegoat narrative, but the career's gone.
     Agent HaX: Blacklisted in healthcare IT. He did everything right. Warned them. Documented the risk. Seven times.
-    Agent HaX: Last I heard, he's working help desk at a further education college. £26,000 a year.
+    Agent HaX: Last I heard, he's applied for help desk work at a further education college. Twenty-six thousand a year.
     Agent HaX: That's the injustice Ghost was counting on. They picked a board that would do exactly this. #delivery: after a pause
 }
 
@@ -865,7 +898,7 @@ Agent HaX: Dr. Kim kept her position. Private reprimand, no public consequences.
 }
 
 {advised_board_refuse and paid_ransom:
-    Agent HaX: Dr. Kim held the board off on your word that you'd have the keys in time. Someone wrote the cheque anyway, and she spent trust she couldn't spare.
+    Agent HaX: Dr Kim spent trust she couldn't spare, and the board knows it.
 }
 {advised_board_pay and not paid_ransom:
     Agent HaX: You told Kim to pay, then found a way that didn't need paying. She went into that boardroom arguing for a cheque nobody had to write.

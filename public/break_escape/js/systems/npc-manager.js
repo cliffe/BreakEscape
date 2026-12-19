@@ -2,6 +2,7 @@
 // OPTIMIZED: InkEngine caching, event listener cleanup, debug logging
 // default export NPCManager
 import { isInLineOfSight, drawLOSCone, clearLOSCone, getNPCFacingDirection, losVisualSuppressed, losVisualOutOfRoom, losCatchSpent } from './npc-los.js';
+import { playerIsTalking } from './talk-busy.js';
 import { classifyPhoneLine, phoneStepLines } from '../minigames/phone-chat/phone-chat-speaker.js';
 
 // The InkEngine class, once imported: with it and the story cached, a knot bark builds the
@@ -464,7 +465,8 @@ export default class NPCManager {
           delay: msg.delay,
           phoneId: entry.phoneId,
           waitForEvent: msg.waitForEvent || null,
-          skipIfGlobal: msg.skipIfGlobal || null
+          skipIfGlobal: msg.skipIfGlobal || null,
+          deliverWhileTalking: msg.deliverWhileTalking === true
         });
       });
       console.log(`[NPCManager] Scheduled ${entry.timedMessages.length} timed messages for ${realId}`);
@@ -2519,7 +2521,8 @@ export default class NPCManager {
         triggerTime: (Date.now() - this.gameStartTime) + (msgConfig.delay || 0),
         phoneId: npc.phoneId,
         targetKnot: msgConfig.targetKnot || null,
-        skipIfGlobal: msgConfig.skipIfGlobal || null   // checked at delivery, not at the event
+        skipIfGlobal: msgConfig.skipIfGlobal || null,   // checked at delivery, not at the event
+        deliverWhileTalking: msgConfig.deliverWhileTalking === true
       });
       console.log(`📨 Scheduled timed message for ${npcId}: "${msgConfig.message}" (delay: ${msgConfig.delay}ms, targetKnot: ${msgConfig.targetKnot || 'default'})`);
     }
@@ -3210,7 +3213,7 @@ export default class NPCManager {
   // waitForEvent: Optional event name to wait for before delivering message (e.g., 'conversation_closed:briefing_cutscene')
   //               When set, the delay is applied AFTER the event fires, not from game start
   scheduleTimedMessage(opts) {
-    const { id, npcId, text, triggerTime, delay, phoneId, targetKnot, waitForEvent, skipIfGlobal } = opts;
+    const { id, npcId, text, triggerTime, delay, phoneId, targetKnot, waitForEvent, skipIfGlobal, deliverWhileTalking } = opts;
 
     if (!npcId || !text) {
       console.error('[NPCManager] scheduleTimedMessage requires npcId and text');
@@ -3232,6 +3235,7 @@ export default class NPCManager {
       delivered: false,
       waitForEvent: waitForEvent || null,
       skipIfGlobal: skipIfGlobal || null,
+      deliverWhileTalking: deliverWhileTalking === true,   // E1: exempt from holdTimedTextsWhileTalking
       triggerTime: waitForEvent ? null : actualDelay // Only set triggerTime if not waiting for event
     };
 
@@ -3402,18 +3406,23 @@ export default class NPCManager {
    * not skipped by its guard global. introduceScenario (helpers.js) waits on this
    * so the Mission Brief popup doesn't end the briefing: the briefing sets its
    * guard global when it starts, so a displaced briefing never comes back.
+   * A timed ring call is not an opening cutscene: unanswered it waits under the brief
+   * (data-blocks-ring); once answered it counts through callActive().
    */
   hasPendingOpeningConversation(withinMs = 10000) {
     const globals = window.gameState?.globalVariables || {};
     // A timedConversation delivered but queued behind another scene is still to come
     if (this._scriptedCallQueue.some(c => c.opening)) return true;
-    // A timed ring call still queued, ringing or held (row 30)
-    if (window.phoneRinger?.hasOpeningOffer?.()) return true;
+    // A timed ring call that is queued, ringing or held does NOT hold the brief: the brief carries
+    // data-blocks-ring, so the ring waits under it and keeps its full window after it closes.
     // An answered call is `connected` and not yet a minigame during the open delay:
-    // hasOpeningOffer leaves it out, and the brief would open in that gap (A2b R1 M1)
+    // the brief would open in that gap (A2b R1 M1)
     if (window.phoneRinger?.callActive?.()) return true;
+    const ringsOnPhone = (c) => !!c.ring && typeof window.phoneRinger?.offer === 'function'
+      && this.getNPC(c.npcId)?.npcType === 'phone' && c.videoCall !== true;
     return this.timedConversations.some(c =>
       !c.delivered &&
+      !ringsOnPhone(c) &&
       (c.delay || 0) <= withinMs &&
       (!c.waitForEvent || c.waitForEvent === 'game_loaded') &&
       !(c.skipIfGlobal && globals[c.skipIfGlobal]));
@@ -3453,8 +3462,13 @@ export default class NPCManager {
     // Texts due together are paced (E6): in trigger order, at most one per phoneTextGapMs, so
     // a burst reads as a sequence. A text dropped by skipIfGlobal takes no slot.
     const gap = this._phoneTextGapMs();
+    // E1: with scenario.holdTimedTextsWhileTalking, a due text waits while the player is in a chat or the
+    // notes (not delivered, not marked, no pacing slot; it stays in timedMessages and the export) unless it
+    // carries deliverWhileTalking. On close the next tick releases the queue in trigger order.
+    const holding = window.gameScenario?.holdTimedTextsWhileTalking === true && playerIsTalking();
     const due = this.timedMessages
       .filter(m => m.triggerTime !== null && !m.delivered && elapsed >= m.triggerTime)
+      .filter(m => !(holding && !m.deliverWhileTalking))
       .sort((a, b) => a.triggerTime - b.triggerTime);
     for (const message of due) {
       const dropped = message.skipIfGlobal && this._skipGlobalSet(message.skipIfGlobal);
@@ -3674,7 +3688,8 @@ export default class NPCManager {
         remainingMs: Math.max(0, Math.round(m.triggerTime - elapsed)),
         phoneId: m.phoneId,
         targetKnot: m.targetKnot || null,
-        skipIfGlobal: m.skipIfGlobal || null
+        skipIfGlobal: m.skipIfGlobal || null,
+        ...(m.deliverWhileTalking ? { deliverWhileTalking: true } : {})
       });
     }
     // Restored NPC-level state not yet claimed by a registration still counts
@@ -3725,6 +3740,7 @@ export default class NPCManager {
         delivered: false,
         waitForEvent: null,
         skipIfGlobal: p.skipIfGlobal || null,
+        deliverWhileTalking: p.deliverWhileTalking === true,
         triggerTime
       });
       queued++;

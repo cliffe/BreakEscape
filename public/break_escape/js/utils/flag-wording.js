@@ -100,10 +100,14 @@ export function flagHistoryHtml(submitted, recognised, esc) {
             </li>
         `);
     for (const r of known) {
+        // The note says where the key goes (m02: "opens the ENTROPY lockbox"). Shown on the row,
+        // not only as a hover title: touch players cannot hover (G2d friction, 18 Dec).
+        const note = String(r.note || '').trim();
         rows.push(`
-            <li class="flag-history-item flag-recognised" title="${esc(r.note || '')}">
+            <li class="flag-history-item flag-recognised" title="${esc(note)}">
                 <span class="flag-value">${esc(r.flag)}</span>
-                <span class="flag-check flag-recognised-tag">Valid key, use elsewhere</span>
+                <span class="flag-check flag-recognised-tag">Valid key, use elsewhere</span>${note ? `
+                <span class="flag-recognised-note">${esc(note)}</span>` : ''}
             </li>
         `);
     }

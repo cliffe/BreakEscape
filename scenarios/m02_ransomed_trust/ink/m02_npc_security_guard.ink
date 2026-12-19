@@ -493,7 +493,7 @@ Val Okonkwo: WHOA. Whoa whoa whoa. Away from the door.
 
 Val Okonkwo: What in God's name have you got in your hands?
 
-* [Reception key's not working on this one. I'm improvising.]
+* [This door's jammed and I'm out of time. I'm improvising.]
     ~ influence -= 5
     # influence_decreased
     Val Okonkwo: Improvising.
@@ -710,6 +710,7 @@ Val Okonkwo: I've raised it twice. Twice I've been told it's "crisis protocol" b
     Val Okonkwo: Panel said fire, and the north doors released on their own. I never touched them. Somebody rang down and said facilities had it in hand.
     #set_global:insider_evidence_partial:true
     Val Okonkwo: Six weeks that's itched at me. Two men walking the wrong way through a fire.
+    Val Okonkwo: Same again tonight from half two. Same override, and it wasn't mine. The screens went in the middle of it.
     -> reeves_questions
 
 + {not val_notebook_given and not notebook_mentioned} [You've got all this written down?]
@@ -847,14 +848,14 @@ Val Okonkwo: Six weeks I've been writing down a man nobody'll let me question. Y
     ~ hub_quiet = true
     -> hub
 
-* {asked_about_drill} [You opened those doors yourself. You told me.]
+* {asked_about_drill} [You were on shift when those doors opened.]
     -> accuse_val_push
 
 * {not asked_about_drill} [You had the keys and the shift. Who else?]
     -> accuse_val_push
 
 === accuse_val_push ===
-Val Okonkwo: I opened them because the panel said fire. That's the job.
+Val Okonkwo: The panel said fire and the doors let go. I didn't touch them. That's in my notebook.
 Val Okonkwo: Put that in your report. Then find somebody else to talk to.
 #set_global:accused_wrong_suspect:true
 #set_global:val_accused:true
@@ -869,9 +870,15 @@ Val Okonkwo: Put that in your report. Then find somebody else to talk to.
 === on_server_room_access ===
 ~ warned_player = true
 // Bernie vouched, but the player picked her door rather than ask her to open it.
-{cover_restored:
+{cover_restored and bernie_vouched:
     Narrator: Footsteps behind you. Val has followed you in through her own office.
     Val Okonkwo: Bernie's word's on the log, so I'll not make a fuss. Still. That was my door.
+    #exit_conversation
+    -> DONE
+}
+{cover_restored and not bernie_vouched:
+    Narrator: Footsteps behind you. Val has followed you in through her own office.
+    Val Okonkwo: You're cleared on my log, so I'll not make a fuss. Still. That was my door.
     #exit_conversation
     -> DONE
 }
@@ -880,7 +887,7 @@ Narrator: Footsteps behind you. Val has followed you in through her own office, 
 
 Val Okonkwo: Hang on. Server room's authorised IT personnel only. Badges or no badges, that's the rule.
 
-* [I've got Gary Whitlock's card and Gary Whitlock's blessing. Ring him if you want.]
+* [I've got the server room card. Ring IT if you want.]
     Val Okonkwo: ...I would, but nobody in IT's picking up tonight.
     Val Okonkwo: Go on. I'm logging it with your description and the time.
     #exit_conversation

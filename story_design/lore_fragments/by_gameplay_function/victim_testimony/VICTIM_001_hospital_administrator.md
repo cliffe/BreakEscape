@@ -16,7 +16,7 @@
 ║    Case: Riverside Medical Center Attack (2024)       ║
 ╚═══════════════════════════════════════════════════════╝
 
-INTERVIEWER: Agent 0x99 "HAXOLOTTLE"
+INTERVIEWER: Agent 0x99 "HaX"
 SUBJECT: Dr. Patricia Nguyen, Hospital Administrator
 DATE: March 15, 2024
 LOCATION: Riverside Medical Center, Administrative Office
@@ -297,7 +297,6 @@ This is what failure costs.
 - ENTROPY_HISTORY_001: Pattern of infrastructure attacks
 - FINANCIAL_003: Bitcoin ransom payment tracking
 - EVIDENCE_019: Ransomware code analysis
-- CHAR_AGENT99_001: Agent 0x99's emotional response to victims
 
 **Related Missions:**
 - "Hospital Defense" - Prevent similar attacks

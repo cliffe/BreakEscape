@@ -88,18 +88,9 @@
   {
    "talk": "debrief",
    "picks": [
-    1,
-    0,
-    1,
-    0,
-    1,
-    1,
-    0,
-    1,
-    0,
+    "Read them in full",
     "Nothing more from me",
-    "I want the numbers",
-    1
+    "I want the numbers"
    ]
   },
   {
@@ -124,7 +115,7 @@
    ]
   },
   {
-   "maxRun": 9
+   "maxRun": 18
   }
  ]
 }

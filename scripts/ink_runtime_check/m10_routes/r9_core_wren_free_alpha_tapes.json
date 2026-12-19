@@ -21,22 +21,17 @@
     "flag1_submitted": true,
     "flag2_submitted": true,
     "flag3_submitted": true,
-    "flag4_submitted": true
+    "flag4_submitted": true,
+    "core_files_read": true
    }
   },
   {
    "talk": "tesseract",
    "knot": "start",
    "picks": [
-    "Understood",
     "Go on, then",
-    "You'd kill",
-    "You've had all night",
-    "I know what they cost",
     "Someone corrected your sheet",
-    "Go on.",
     "Only a shock",
-    "And the last one",
     "Better you",
     "Stop it"
    ]

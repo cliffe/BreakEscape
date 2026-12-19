@@ -103,6 +103,7 @@ VAR minder_walked = false        // Synced scenario global (struggling run A, S1
 VAR resolve_aim_open = false     // Synced scenario global (puzzle chains m5): the player has been in Satoshi's office
 VAR signing_record_found = false // Synced scenario global (puzzle chains D2): the signing case is open
 VAR server_room_entered = false   // Synced scenario global (regression M4): the server room door is open
+VAR extract_offered = false   // local: the call-in was offered once (survives reload; visit counts do not)
 
 // ================================================
 // START
@@ -435,7 +436,7 @@ Then the financial database. Its flag gets you the door table from the drop-site
 === on_blockchain_discovered ===
 #speaker:agent_0x99
 I've read it. She's good.
-Ransom and exploit money goes in. TalentStack's $847,000 and six advances come out of one of their cold slots.
+Ransom and exploit money goes in, and the payouts come out of one of their cold slots.
 She loses it in the middle. Their own records close the gap.
 -> on_blockchain_choices
 
@@ -705,7 +706,7 @@ He's down. Extraction's on its way for him.
 === extract_call ===
 // lint: call-knot
 #speaker:agent_0x99
-{ extract_choices > 0:
+{ extract_offered:
     Police are close now.
 - else:
     The rest of the police are twenty minutes out. Whatever you leave in there is their evidence.
@@ -721,6 +722,7 @@ He's down. Extraction's on its way for him.
 
 === extract_choices ===
 // lint: call-knot
+~ extract_offered = true
 + [Bring me in. #ending_check]
     // One click: the ending question (if optionals are open) is asked on this choice, so
     // "Keep going" leaves the call-in task open and nothing is said. Blind m12.

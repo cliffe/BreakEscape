@@ -26,7 +26,7 @@ A courier carried the Architect's typed order ("Burn Helena before the Publicati
 | 2 Jun 2016 | Sun River lease to Big Sky Holdings (20 years) | `sc` lease_file "June 2, 2016"†; `closing:spine` "in 2016" |
 | 14 Mar 2017 | Tesseract's Albion memo: notify the vendor in thirty days; board marks it RETAIN | `sc` albion_folder†; `closing:stance` "In 2017" |
 | 2019 (seven years ago) | Tesseract leaves SAFETYNET; his staff credential is never revoked | `hax:identity_scene` "until seven years ago" |
-| Oct (m05) | The Recruiter's October deal with the player (if made); Torres gives the address | `rec:spring` "in October"; `torres` "back in October"† |
+| Oct (m05) | The Recruiter's October deal with the player (if made); Torres gives the address. m05's badge log runs Wed 16 Sep to Tue 6 Oct, and m05's own clock comment places the mission in October 2026, so Torres's "back in October" holds | `rec:spring` "in October"; `torres` "back in October"; m05 `scenario.json.erb` door log and gameClock comment |
 | Mon to Wed, this week | Guard's log: shredder on its day-shift retention run | `sc` incident_book "MON. SHREDDER, DAY SHIFT" |
 | Thu and Fri, this week | Guard's log: shredder "RUNNING AT NIGHT. MRS. S SAYS SCHEDULED. NOTED." (Fri "SAME"); Old Coyote: "It never ran at night before last night." | `sc` incident_book; `coyote` |
 | day 10 | WREN's ledger entry updated in Sorensen's hand: "Assigned TF Null, Montana operation" | `hax:ledger_read` "Updated on day ten" |
@@ -45,7 +45,7 @@ The game clock shows UTC (the Citadel's clock). The scenario comment is the only
 | 10:00 day 12 | Debrief in the hangar (clock anchor on `start_debrief`) | `sc` gameClock anchor "10:00" |
 | 04:00 day 13 | The cells get the Publication | `hax:hour_read` "Oh-four-hundred, UTC" |
 | 03:00 day 13 | The police make the arrests (named route), an hour before the cells get it. Nobody moves earlier, so WREN does not hear | `closing:hub` "arrests at oh-three-hundred, an hour before his cells get it" |
-| 06:00 day 13 | The Publication goes out city by city | `hax:hour_read` "oh-six-hundred"; `closing:the_hour` "Twenty hours, and he chose the hour"; credits card "06:00 UTC, day 13" |
+| 06:00 day 13 | The Publication goes out city by city | `hax:hour_read` "oh-six-hundred"; `closing:the_hour` "That leaves us twenty hours."; credits card "06:00 UTC, day 13" |
 | before Monday | Every leaver's account checked | `closing:spine` "before Monday" |
 
 ### Order of play and triggers
@@ -54,7 +54,7 @@ The game clock shows UTC (the Citadel's clock). The scenario comment is the only
 2. Loading dock. HaX's `dock` call. Old Coyote challenges on sight in the open stacks; his dock-office key opens the front desk. Noor at the front desk (card given if warned in m05, otherwise cloned). Jesse Tran wiping Series LI at the Legacy Interviews Wipe Console in the server closet (a different thing from Tesseract's wipe; the console says so once the race has started).
 3. Reading room: field laptop, flag 1 at the drop terminal sets `flag1_submitted`; HaX's `flag1_read` call (Series R, bay ten, the coded salvage line). HaX opens the restricted stacks.
 4. Sorensen at the hatch (`hatch_talked`): the bin choice (`cage_bin`) and the stacks card clone. Or Victoria's maintenance code (m03 recruited). Cage: Sorensen at the feed; her stamp's print opens the plan cabinet (Nightshade's file, `nightshade_file_held`), which brings her `start` knot.
-5. Flag 2 (`flag2_submitted`): HaX's `ledger_read` (WREN). The Recruiter rings (`rec_maps`, header), offers WREN's name for her deck; HaX's `deck_resume` or the recruiter file's blocks set `recruiter_offer`, `deck_pulled`, `deck_choice_made`. HaX opens Sorensen's office.
+5. Flag 2 (`flag2_submitted`): HaX's `ledger_read` (WREN; the H&L file number is held until the Recruiter's call ends without a sale). The Recruiter rings (`rec_maps`, header), offers WREN's name for her deck; HaX's `deck_resume` or the recruiter file's blocks set `recruiter_offer`, `deck_pulled`, `deck_choice_made`. After a no-sale, `afterwards` gives the file number. HaX opens Sorensen's office.
 6. Office: floor safe (cracker), The Reading, master schedule, tape room card; the lease file (`deed_found`).
 7. Tape room: Shelf Marks chart (key to the salvage line; the keypad hint points at the Notepad entry "Catalogue: salvage cage"); the Alpha Tape Deck Controller (in Sorensen's office) if the Alpha tapes were pulled. Salvage cage: Tomb Beta. Flag 3 then hand match gives the identity scene (voiced, forced). Flag 4 gives the hour read (text), then Tesseract's call (voiced).
 7b. The wipe race (beat 3.7). After the call HaX says the closet ("east of the open stacks"); the player taps [Understood.] (`beta_wipe_started`; the tap also sets `tesseract_call_closed`) and the 120 s timer `beta_wipe` starts at that tap, not at the ring or when the call connects. The uplink lead appears in the server closet. The count runs through chats, room changes and a knock-out (a KO respawns the player in the loading dock; the count keeps running behind the KO screen). A patrol guard and Tran (hostile if he was refused) are on the route. Old Coyote stops challenging on sight once `beta_wipe_started` is set (`sc` Old Coyote `challengeOnSight` `skipIfGlobal`; it never resets). Pull the lead before nought: `beta_uplink_cut`, the timer stops, the defences list goes in the Notepad. Miss: `beta_wiped`, a "gone dark" hint, the rack goes dark, the mirror printout reads LINK LOST.
@@ -78,7 +78,7 @@ Pronouns: "text" = in player-visible text; "style" = voice style or comments onl
 | Noor Haddad ("Miss Haddad") | Records clerk, 34, Dearborn | she (text) | front desk | in person | Despina† |
 | Cody Old Coyote | Night guard, 24, Apsaalooke | he (text) | open stacks, patrol | in person | Rasalgethi† |
 | Jesse Tran ("J.T.") | IT contractor, Social Fabric's courier | he (text) | server closet | in person | Puck† |
-| Lyle Dillard | Statewide Security guard, m01_maya_ko route only | he | open stacks (walks in) | one line, then hostile | Algieba† |
+| Lyle Dillard | Statewide Security guard; m09's open-stacks guard on every route (his radio line still keys on `m01_maya_ko`) | he | open stacks (walks in) | one line, then hostile | Algieba† |
 | Dr Adrian Tesseract (the Architect, "A.") | ENTROPY's planner; ex-SAFETYNET chief strategist | he (text) | unseen | documents; HaX's report of his call; Alpha tape (`alpha`, voice fx radio) | Sadaltager† |
 | Agent 0x47 'Nightshade' | Triple agent (m08 branch) | he (text) | unseen | phone | Enceladus† |
 | David Torres | Turned placement (m05 branch) | he (text) | unseen | phone | Schedar† |
@@ -103,7 +103,7 @@ Unseen, named: Callum Fraser (0x19) and Ana Lúcia Ferreira (0x6B), the last two
 ### Director Netherton
 - Briefing: the order (start) and the suspect without the name, in `the_suspect` ("I will not say the name in this room until we can prove it."). How the courier was caught is opt-in background in the questions hub.
 - Identity scene (on the call from the aircraft): names "Dr Adrian Tesseract", "our chief strategist until seven years ago", then "HaX." (hand-over cue: "HaX. Tell the agent what you know.", phone ink line 477; the briefing has no hand-over cue).
-- Debrief: knows every outcome the player caused, including the race ("You kept his list" on a cut; "He took the full list back" on a miss; the vendor notice is with SAFETYNET, unsent, either way); "Twenty hours, and he chose the hour"; WREN by `sleeper_named`/`sleeper_shortlist`; Sun River by `deed_found`/m08 coordinate/else.
+- Debrief: knows every outcome the player caused, including the race ("You kept his list" on a cut; "He took the full list back" on a miss; the vendor notice is with SAFETYNET, unsent, either way); "That leaves us twenty hours."; WREN by `sleeper_named`/`sleeper_shortlist`; Sun River by `deed_found`/m08 coordinate/else.
 
 ### The Recruiter
 - Knows the player's kit and that HaX listens (`rec` "with a card cloner, a safe cracker and a handler listening"); knows the October deal on the m05 branch. Sees only that a tape was pulled, not which ("I can't see which tape you pull").
@@ -119,7 +119,7 @@ Unseen, named: Callum Fraser (0x19) and Ana Lúcia Ferreira (0x6B), the last two
 ### Cody Old Coyote, Jesse Tran, Lyle Dillard
 - Old Coyote believes the cover given until told; told sends him to his truck. He stops challenging on sight once the wipe race has started.
 - Tran stops the wipe only if shown the letters (`cage_bin == "letters"`); otherwise "Only force will."†
-- Dillard: one line, on the m01_maya_ko route.
+- Dillard: m09's open-stacks guard. One line on every route; the Statewide radio send still keys on `m01_maya_ko`.
 
 ### Dr Adrian Tesseract
 - Knows the player is coming and knows their name; wrote the Reading about the player and HaX ("Their handler will cover for them. She was taught to."†). Speaks once, on HaX's phone line after flag 4, heard by the player; he cannot be answered. He starts the wipe of Tomb Beta and says the full list of his defences goes with it. Never speaks to the player any other way.
@@ -168,7 +168,7 @@ Credits and closing card are in `sc` (music block, `debrief_closed` row). Debrie
 | | double_crossed | named, her file pulled; she warns Kowalczyk | `closing:kowalczyk` "walked off the apron"; credits |
 | | named | her file pulled after a no | `closing:hub` "arrests at oh-three-hundred" |
 | | refused | Alpha tapes pulled | credits "You kept his tapes" (needs `deck_pulled` alpha_tapes); `alpha` |
-| | unset (offer never taken) | nothing bought, nothing pulled | credits "Kept her name, and her price." |
+| | unset (offer never taken) | unreachable: the Recruiter's call is forced after the ledger read, and a hang-up still sets `named` or `refused` | credits "Kept her name, and her price." (dead arm) |
 | Wipe race | cut (`beta_uplink_cut`) | uplink pulled in the server closet before nought; full defences list in the Notepad; rack keeps running; Gamma's defences readable | `closing:the_hour` "You kept his list"; credits "you pulled his uplink"; DR ADRIAN TESSERACT "Lost his box" |
 | | miss (`beta_wiped`) | count reaches nought; list gone; rack dark, printout LINK LOST; no item | `closing:the_hour` "He took the full list back"; closing card "Tomb Beta: wiped on his word."; credits "wiped. His full list went with it"; exported as `beta_wiped` (m10 sees `m09_beta_wiped`) |
 | | neither (call ended before the tap) | no race, no line | `closing:the_hour` says nothing; credits "Rang HaX." |
@@ -227,7 +227,7 @@ Credits and closing card are in `sc` (music block, `debrief_closed` row). Debrie
 4. **RESOLVED.** The guard's log now runs Mon to Wed on the day-shift retention run and only Thu and Fri at night ("RUNNING AT NIGHT. MRS. S SAYS SCHEDULED."); Old Coyote: "It never ran at night before last night." Original note: `brief:start` "Last night a courier ... carried this"; `sc` scenario_brief "Tonight the archive's director is feeding a shredder"; but `sc` incident_book "MON. SHREDDER RUNNING ... FRI. SAME." and "five nights running", and Old Coyote "It hasn't jammed once all week"†. Either the log is earlier routine shredding (then say so, e.g. other series) or shorten it to one night.
 5. **RESOLVED.** Every Recruiter block and HaX's `deck_resume` now say "Sorensen's card for the tape room will be in there." Original note: `rec:yes_block`/`tape_choice` and `hax:deck_resume`: "She fired it from Sorensen's office. I'm on the door." then "Her card for the tape room will be in that office." "She" is the Recruiter, so "her card" reads as the Recruiter's. Suggest "Sorensen's card for the tape room is in that office."
 6. **Arrests at the hour the Publication goes out (resolved, S5-2).** Arrests moved to 03:00 day 13, an hour before the cells get it at 04:00 (`closing:hub`: "an hour before his cells get it. Nobody moves before then. WREN would hear."). The credits card keeps "06:00 UTC, day 13" for the Publication itself.
-7. **"Twenty hours" (checked; holds).** `closing:the_hour` "Oh-six-hundred, day thirteen. Twenty hours, and he chose the hour." holds against the UTC clock anchor (10:00 day 12). Digest D's "about 48 hours" is wrong. The derivation lives only in a `sc` comment; no player-visible line says the debrief is day 12.
+7. **"Twenty hours" (checked; holds).** `closing:the_hour` "Oh-six-hundred, day thirteen. That leaves us twenty hours." holds against the UTC clock anchor (10:00 day 12). Digest D's "about 48 hours" is wrong. The derivation lives only in a `sc` comment; no player-visible line says the debrief is day 12.
 8. **"Four" (looks so).** WREN is "one of the four you met at the briefing" and "One of four. Two, if that firm's boxes say so." Same set (the four officers; the placing sheet names Kowalczyk and Quintero). No fix needed.
 9. **RESOLVED as plot.** `hax:ledger_read` now says "Updated on day ten, in Sorensen's hand. 'Assigned TF Null, Montana operation.'" then "Day ten. Before we'd read the order. Someone knew we'd come." The briefing only suspects; the debrief does not repeat it. Original note: WREN's day-ten entry predates the day-11 briefing. Looks so if ENTROPY knew of the Tomb Gamma operation earlier (the Recruiter: "until your Architect took them for Montana"); not checked at source. Check `hax:ledger_read` and the header ledger text, and say who told ENTROPY.
 10. **Sorensen's years (looks so).** Clerk twenty years (1986 to 2006) and "Eleven years of other people's paper"† at the archive. Consistent; the gap 2006 to 2015 is never mentioned.

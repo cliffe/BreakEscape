@@ -115,7 +115,7 @@ technically sophisticated.
 ```
 AGENT FIELD LOG: Operation Coffee Shop
 
-Agent: 0x99 "HAXOLOTTLE"
+Agent: 0x99 "HaX"
 Mission: Prevent ENTROPY data breach at TechCorp
 
 Stopped them from exfiltrating customer database,
@@ -249,7 +249,7 @@ We need to think bigger to catch them.
 ```
 CASE FILE: Connected Operations
 
-Agent 0x99 "HAXOLOTTLE"
+Agent 0x99 "HaX"
 Analysis Date: [Current]
 
 I've been reviewing past operations and found a pattern:
@@ -488,7 +488,7 @@ TRUST NO ONE.
 ```
 OPERATION ANALYSIS: THE FULL PATTERN
 
-Agent 0x99 "HAXOLOTTLE"
+Agent 0x99 "HaX"
 Final Report
 
 I've connected all the fragments. Every operation,

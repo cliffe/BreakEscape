@@ -1486,6 +1486,10 @@ module ValidateNpcNeeds
       if leashed
         excluded = targets.map { |t| [t, use_rule(json, npc, t, home_room, npcs)] }.select { |_, why| why }
         if excluded.length == targets.length
+          # The phone still meets social_media when every place is excluded (npc-needs.js
+          # _socialCandidate falls back to it), so only an NPC with "phone": false is stuck
+          next if name == 'social_media' && npc['phone'] != false
+
           why = excluded.map { |t, w| "'#{t.id}' (#{w})" }.join(', ')
           issues << "❌ ERROR: #{where} need '#{name}' is impossible under its room leash: every object that satisfies it is excluded: #{why}."
           next

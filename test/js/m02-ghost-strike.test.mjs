@@ -62,9 +62,10 @@ globalThis.window = { gameState: { globalVariables: {} } };
 const dataUrl = src => 'data:text/javascript;base64,' + Buffer.from(src).toString('base64');
 const dir = mkdtempSync(join(tmpdir(), 'm02-ghost-strike-'));
 writeFileSync(join(dir, 'npc-los.mjs'), readFileSync(join(sys, 'npc-los.js'), 'utf8'));
+writeFileSync(join(dir, 'talk-busy.mjs'), readFileSync(join(sys, 'talk-busy.js'), 'utf8'));
 writeFileSync(join(dir, 'phone-chat-speaker.mjs'), readFileSync(join(js, 'minigames/phone-chat/phone-chat-speaker.js'), 'utf8'));
 writeFileSync(join(dir, 'npc-manager.mjs'),
-    readFileSync(join(sys, 'npc-manager.js'), 'utf8').replace("'./npc-los.js'", "'./npc-los.mjs'")
+    readFileSync(join(sys, 'npc-manager.js'), 'utf8').replace("'./npc-los.js'", "'./npc-los.mjs'").replace("'./talk-busy.js'", "'./talk-busy.mjs'")
         .replace("'../minigames/phone-chat/phone-chat-speaker.js'", "'./phone-chat-speaker.mjs'"));
 hush();
 const { default: NPCManager } = await import(pathToFileURL(join(dir, 'npc-manager.mjs')).href);
@@ -472,7 +473,7 @@ test('timers: arm, clock, resets, revive and lights as planned; outcome flags se
     const arm = TIMERS.bed2_hijack_arm;
     assert.equal(arm.startOnGlobal, 'ghost_strike_go');
     assert.equal(arm.waitUntilIdle, true);
-    assert.equal(arm.condition, '!globalVars.ward_nurse_ko && !globalVars.patient_bed2_ko && !globalVars.ghost_clinical_cut && !globalVars.awaiting_ambush && !globalVars.mission_complete');
+    assert.equal(arm.condition, '!globalVars.ward_nurse_ko && !globalVars.patient_bed2_ko && !globalVars.ghost_clinical_cut && !globalVars.awaiting_ambush && !globalVars.mission_complete && !globalVars.paid_ransom && !globalVars.ghost_keys_used');
     assert.equal(Object.keys(arm.setGlobal).at(-1), 'bed2_pump_hijacked');
     const clock = TIMERS.bed2_pump_window;
     assert.equal(clock.showCountdown, true);
@@ -630,7 +631,7 @@ test("confirm block (S8): on in the crisis and the arrest window, off at the rev
     assert.equal(consoleView(w.G).block, null, 'no block before the strike');
     w.strike();
     assert.equal(w.G.bed2_crisis_live, true);
-    assert.equal(consoleView(w.G).block.message, 'Ward 3 first. The restore can wait until the ward is safe.');
+    assert.equal(consoleView(w.G).block.message, 'Restore is on hold until Ward 3 is safe. The pump is on Ward 3, Bed 2.');
     assert.deepEqual(consoleView(w.G).headerLines.map(l => l.text).slice(1), ['WARD 3: A PUMP IS UNDER REMOTE CONTROL. Restore waits until it is safe.']);
     assert.deepEqual(consoleCallsHold(w.G), [false, false], 'no console call in the crisis');
     w.advance(180000);
@@ -1375,7 +1376,7 @@ test('Blind-run fix: HaX points at Ward 3 five seconds after the strike and stay
     const m = NORM[HAX][HAXI];
     assert.equal(m.condition, 'value === true && !globalVars.ghost_clinical_cut');
     assert.equal(m.onceOnly, true);
-    assert.deepEqual(m.sendTimedMessage, { delay: 5000, message: "Ward 3, now. Find which pump they're on and pull it off the network." });
+    assert.deepEqual(m.sendTimedMessage, { delay: 5000, deliverWhileTalking: true, message: "Ward 3, now. Find which pump they're on and pull it off the network." });
     assert.doesNotMatch(m.sendTimedMessage.message, /register|monitor/i, 'the player works out which pump');
     // Ghost's 1 s text lands first, this 5 s one after, 4 s apart (the validator's clustering floor)
     const ghostStrike = NORM[GHOST].find(g => g.eventPattern === gv('bed2_pump_hijacked'));
@@ -1464,11 +1465,12 @@ const byText = (owner, re, pattern) => {
     return i;
 };
 const HX = {
-    ninety: byText(HAX, /^Ninety seconds on Bed 2/),
+    ninety: byText(HAX, /^Ninety seconds on Bed 2/, 'global_variable_changed:bed2_90_reached'),
+    ninetyOld: byText(HAX, /^Ninety seconds on Bed 2/, 'global_variable_changed:bed2_pump_hijacked'),
     arrestOff: byText(HAX, /^Ward 3 radioed\. Bed 2 has arrested/),
     again: byText(HAX, /^Ward's radioed\. Her pressure/, 'global_variable_changed:bed2_135_reached'),
     againOld: byText(HAX, /^Ward's radioed\. Her pressure/, 'global_variable_changed:bed2_pump_hijacked'),
-    pumpByPump: byText(HAX, /^Ward's radioed\. Doyle's going pump by pump/),
+    pumpByPump: byText(HAX, /^Doyle's checking pumps by hand\. She won't reach Bed 2 for a while\./),
     decidedOn: byText(HAX, /^Ghost had cut her blood-pressure drug to a tenth\.$/),
     bayBoff: byText(HAX, /^Ward 3 just rang\. Bay B's lost the first of the two/),
     diedOff: byText(HAX, /^Ward 3 just rang\. Mrs Hargreaves has died/)
@@ -1509,6 +1511,26 @@ test('R1 M5: ignored strike with the player off the ward: 90 s text, 135 s text,
     assert.equal(w.G.bed2_back, true);
     assert.ok(w.said(HAX, H.back), 'the revive text, off the ward');
     assert.ok(!w.said(HAX, H.backOn));
+});
+
+test('G3e fix: the 90 s text comes from timer bed2_90_reached; the old delayMs mapping never fires', () => {
+    const t = TIMERS.bed2_90_reached;
+    assert.equal(t.delayMs, 90000);
+    assert.equal(t.startOnGlobal, 'bed2_pump_hijacked');
+    assert.equal(t.cancelOnGlobal, 'bed2_pump_reset');
+    assert.deepEqual(t.setGlobal, { bed2_90_reached: true });
+    assert.equal(DEFAULTS.bed2_90_reached, false);
+    for (const ward of [false, true]) {
+        const w = makeWorld({ timed: true }); if (ward) w.onWard(); w.strike();
+        w.advance(100000);
+        assert.ok(w.said(HAX, HX.ninety), 'the 90 s text, on or off the ward');
+        assert.ok(!w.said(HAX, HX.ninetyOld), 'the retired mapping stays silent');
+    }
+    const w = makeWorld({ timed: true }); w.strike();
+    w.advance(20000);
+    assert.ok(w.cut17());
+    w.advance(80000);
+    assert.ok(!w.said(HAX, HX.ninety), 'a port 17 cut drops the 90 s text');
 });
 
 test('R1 M5: on the ward the 135 s escalation is Raval\'s bark, not the HaX text', () => {
@@ -1565,7 +1587,10 @@ test('135 s fix: the two old delayed 135 s mappings are retired in place and nev
     // the new mappings are appended after every other mapping of their owners
     // (the three ZDVM mappings, the invoice, the WhiteHat letter and the proposal pointer, were appended after them on HaX's list)
     const zdvm = (owner) => NORM[owner].filter(m => /lore_zds_invoice_found|whitehat_survey_found|zds_proposal_read/.test(m.eventPattern || '')).length;
-    for (const [owner, i] of [[HAX, HX.again], [RAVAL, RV.s135]]) assert.equal(i, NORM[owner].length - 1 - zdvm(owner), `${owner} new mapping is last bar the ZDVM appends`);
+    // S2-12, S2-13 and S1-t6 (three more HaX appends) come after those
+    // Story-fix appends after the ZDVM run on HaX: S2-12, S2-13, S1-t6 twin, R1-m3 twins x2 plus the S5-25 flag-3 twin (index 141), then the G3e 90 s timer twin, then the S7 Boardroom keypad nudge, then the S10 offline-keys pickup.
+    const s2tail = owner => (owner === HAX ? 9 : 0);
+    for (const [owner, i] of [[HAX, HX.again], [RAVAL, RV.s135]]) assert.equal(i, NORM[owner].length - 1 - zdvm(owner) - s2tail(owner), `${owner} new mapping is last bar the ZDVM appends`);
 });
 
 test('R1 M5: a player who made the decision before the arrest hears the cause on the ward (R1 m2)', () => {
@@ -1609,7 +1634,8 @@ test('R1 M5: port 17 pulled in front of Gary: his bark plays, with the 30 s HaX 
     w.advance(10000);
     assert.ok(w.cut17());
     assert.ok(w.said(GARY, byText(GARY, /Who put that in my cabinet/)));
-    assert.equal(w.G.gary_said_port17, true);
+    assert.equal(w.G.gary_barked_port17, true);
+    assert.ok(!w.G.gary_said_port17, 'S5-6: only the hub line sets gary_said_port17');
     assert.ok(!w.said(HAX, HX.pumpByPump));
     w.advance(30000);
     assert.ok(w.said(HAX, HX.pumpByPump), 'the 30 s beat');
@@ -1697,7 +1723,7 @@ test('R2 m3: Ghost\'s two reworded decision texts are pinned with their conditio
     };
     pin('You\'ve used my keys. Now send what you promised.',
         [{ ghost_keys_used: true, paid_ransom: false }], [{ ghost_keys_used: false }, { ghost_keys_used: true, paid_ransom: true }]);
-    pin('Mrs Hargreaves had arrested before you chose. Eight hours is too long for her.',
+    pin('Mrs Hargreaves had gone into cardiac arrest before you chose. You still took the long restore.',
         [{ bed2_arrested: true, ghost_keys_used: false, ward_recovering: false, paid_ransom: false }],
         [{ bed2_arrested: false }, { bed2_arrested: true, ward_recovering: true }, { bed2_arrested: true, ghost_keys_used: true }]);
 });
