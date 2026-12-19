@@ -92,6 +92,24 @@ test('a self-closing text-thread call holds the phone open for 1.5 s, then close
     } finally { tick.restore(); }
 });
 
+test('a self-closing call with a call screen (handset look) also holds 1.5 s; a player hang-up keeps the 900 ms beat', () => {
+    const tick = clock();
+    try {
+        const { i, state } = textCall();
+        i.ui = { showCallEnded: () => true };
+        i._completeRingerCallWithBeat(true);
+        tick(1400);
+        assert.deepEqual(state.completed, [], 'open at 1.4 s');
+        tick(200);
+        assert.deepEqual(state.completed, [true], 'closed by 1.6 s');
+        const b = textCall();
+        b.i.ui = { showCallEnded: () => true };
+        b.i._completeRingerCallWithBeat(false);
+        tick(1000);
+        assert.deepEqual(b.state.completed, [true], 'player hang-up: 900 ms beat as before');
+    } finally { tick.restore(); }
+});
+
 test('a click on the panel closes the held call early', () => {
     const tick = clock();
     try {

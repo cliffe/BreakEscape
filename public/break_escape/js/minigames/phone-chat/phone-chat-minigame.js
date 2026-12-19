@@ -2531,6 +2531,11 @@ export class PhoneChatMinigame extends MinigameScene {
         if (this.ui.showCallEnded?.()) {
             // Call screen (handset look): the "Call ended m:ss" beat, then close.
             this._callVoice?.stop();
+            if (selfClose) {
+                // The call closed itself: the same 1.5 s floor as the other looks (click/key closes early).
+                this._holdCallOpenThenClose(Math.max(CALL_ENDED_BEAT_MS, CALL_LAST_LINE_HOLD_MS));
+                return;
+            }
             setTimeout(() => { if (this.gameState?.isActive) this.complete(true); }, CALL_ENDED_BEAT_MS);
             return;
         }
