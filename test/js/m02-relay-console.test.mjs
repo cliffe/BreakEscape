@@ -148,6 +148,7 @@ test('5b. each confirm prints its full warning once; a re-run on the same confir
         const again = []; while (p.s.canContinue) { const t = p.s.Continue().trim(); if (t) again.push(t); }
         assert.ok(again.some(l => l.startsWith(head)), `${head}: header kept on a re-run`);
         assert.ok(!again.some(l => body.test(l)), `${head}: warning not reprinted`);
+        assert.ok(again.some(l => l.startsWith(head) && /cannot be (recalled|reloaded)/.test(l)), `${head}: header keeps what cannot be undone`);
         assert.ok(p.s.currentChoices.some(c => c.text.startsWith('Confirmed.')), 'confirm still offered');
         // Not yet, then the same choice again: a fresh confirm prints the warning again.
         p.s.ChooseChoiceIndex(p.s.currentChoices.findIndex(c => c.text.startsWith('Not yet.')));
