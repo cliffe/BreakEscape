@@ -1,0 +1,34 @@
+{
+ "steps": [
+  {
+   "note": "menon: a small-talk topic heard before a reload is not offered again (ink locals kept, visit counts cleared)"
+  },
+  {
+   "talk": "menon",
+   "knot": "hub",
+   "picks": [
+    "lecture going"
+   ]
+  },
+  {
+   "said": []
+  },
+  {
+   "talk": "menon",
+   "knot": "hub",
+   "reload": true,
+   "picks": []
+  },
+  {
+   "notSaid": [
+    "[choice] How's the lecture going"
+   ],
+   "said": [
+    "[choice] You run the Society's website?"
+   ]
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}
