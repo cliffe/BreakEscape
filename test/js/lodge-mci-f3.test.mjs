@@ -303,6 +303,12 @@ test('routes: no NPC cell route for Kwame, Gwen or Siobhan, and Wrona only on W;
             assert.deepEqual(x.closedBy, ['ded_l_wrona_cold', 'wrona_trick_done'], `${x.cell}: the harbour trick closes when Cold or after a failed try`);
             continue;
         }
+        // Oduya's buyer pretext (signature slice 6) is her one NPC route, on her O cell; it closes on Cold or a failed try
+        if (x.id === 'ded_l_oduya') {
+            assert.equal(x.cell, 'lodge_oduya_o', 'Oduya has a route only on her O cell');
+            assert.deepEqual(x.closedBy, ['ded_l_oduya_cold', 'oduya_trick_done'], `${x.cell}: the buyer pretext closes when Cold or after a failed try`);
+            continue;
+        }
         assert.ok(!['ded_l_secretary', 'ded_l_barman', 'ded_l_steward'].includes(x.id), `${x.cell}: no cell route for ${x.id}`);
         // Menon's route is the batteries favour (signature slice 2), not a show-me: it closes on Cold or Burned.
         // Quayle and Hargreaves have a show-me route (B cell) and a signature-trick route (W cell); each also closes once the other is taken
