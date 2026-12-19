@@ -12,6 +12,7 @@
 // ===========================================
 
 VAR confrontation_started = false
+VAR satoshi_spoken = false // Synced scenario global: the opener has played once (PX R3 m9)
 VAR shown_evidence = false
 VAR asset_choice_made = false
 VAR found_wallet_keys = false
@@ -60,9 +61,15 @@ VAR pitch_heard = false  // Dialogue C1 (D6-21): the full freeze-or-watch pitch 
     // Engine robustness audit (m01-m08): confrontation_started and satoshi_confronted are
     // set in each opening choice. These choices belong to start, so an Esc and a reopen
     // re-run start; set up front, they skipped the confrontation for "Back again."
+    // PX R3 m9: a close before the first choice must not replay the opener.
+    ~ temp opener_heard = satoshi_spoken
     // Review M2: complete at the top so an early close can't strand the task.
     #complete_task:confront_satoshi
     #set_variable:satoshi_spoken=true
+    {opener_heard:
+        Satoshi Nakamoto II: Back again.
+        -> opening_choices
+    }
 
     #speaker:narrator
     Narrator: A man in his early forties leans on the front of an executive desk. The Bitcoin whitepaper hangs framed behind him, level with his own head.
@@ -101,7 +108,17 @@ VAR pitch_heard = false  // Dialogue C1 (D6-21): the full freeze-or-watch pitch 
     - minder_challenged:
         Satoshi Nakamoto II: Kemal turned you away, I hear. And yet here you are.
     }
+    -> opening_choices
+- not asset_choice_made:
+    { not hub_quiet:
+        Satoshi Nakamoto II: Back again.
+    }
+    -> choice_presentation
+- else:
+    -> aftermath
+}
 
+= opening_choices
     + [You're funding ENTROPY. Every cell we've hit runs its money through this exchange.]
         ~ confrontation_started = true
         ~ satoshi_confronted = true
@@ -128,14 +145,6 @@ VAR pitch_heard = false  // Dialogue C1 (D6-21): the full freeze-or-watch pitch 
         ~ satoshi_confronted = true
         #set_variable:satoshi_confronted=true
         -> arrest_attempt
-- not asset_choice_made:
-    { not hub_quiet:
-        Satoshi Nakamoto II: Back again.
-    }
-    -> choice_presentation
-- else:
-    -> aftermath
-}
 
 === ghost_name ===
 #speaker:narrator

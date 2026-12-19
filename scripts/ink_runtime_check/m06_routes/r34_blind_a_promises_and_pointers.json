@@ -16,7 +16,7 @@
 {"said":["Reader says no. Message me if you want the why."]},
 {"set":{"entered_data_center":true,"read_settlement_log":true,"found_architects_fund":true}},
 {"event":"door_unlock_failed:executive_wing","data":{"reason":"no_card","connectedRoom":"executive_wing"}},
-{"said":["Reader says no. The spare executive badge was signed out to Volkova. If you can't get it from her, ask me for a copy."]},
+{"said":["Reader says no. The spare executive badge was signed out to Volkova. Ask her for it."]},
 {"talk":"irina","picks":["Satoshi's wing","something you need to see","Never mind where","You built it believing"]},
 {"expect":{"irina_exec_badge_given":true}},
 {"event":"door_unlock_failed:executive_wing","data":{"reason":"wrong_card","connectedRoom":"executive_wing"}},

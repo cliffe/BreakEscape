@@ -481,7 +481,7 @@ Try the other way first.
 === function h_safe ===
 ~ return found_architects_fund && not architect_identity_found && not executive_safe_opened
 === function h_money ===
-~ return not blockchain_hint_given && not found_blockchain_evidence
+~ return not blockchain_hint_given && not found_blockchain_evidence && not found_architects_fund
 === function h_pass ===
 ~ return not password_hint_given && not flag1_submitted
 === function h_volk ===
