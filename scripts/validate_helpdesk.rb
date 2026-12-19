@@ -432,6 +432,9 @@ def helpdesk_desk_warnings(json_data, desks, accounts, scenario_dir, warn)
     if desk['onFailGlobal'] && (desk['verify'] == 'none' || desk['maxTries'].to_i < 3)
       warn.call("helpdesk '#{id}' has an onFailGlobal and #{desk['verify'] == 'none' ? 'verify none, so only an unknown name or an account the desk cannot reset can burn it' : "maxTries #{desk['maxTries']}"}: tries count per username, a wrong or mistyped username counts like a wrong answer, and any one name using up maxTries burns the desk for everyone. Allow at least 3 tries, or make sure the player can find the usernames.")
     end
+    if desk['lastTryWarning'] && desk['maxTries'].is_a?(Integer) && desk['maxTries'] < 2
+      warn.call("helpdesk '#{id}' has a lastTryWarning but maxTries #{desk['maxTries']}: the warning shows when one try is left after a wrong answer, so with fewer than 2 tries it can never show.")
+    end
     next unless desk['verify'] == 'questions'
 
     texts ||= helpdesk_readable_text(json_data, scenario_dir)

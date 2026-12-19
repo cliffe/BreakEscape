@@ -2,6 +2,7 @@
 
 require 'test_helper'
 require 'minitest/mock'
+require 'tmpdir'
 require_relative '../../support/keyring_login_scenario'
 require_relative '../../support/helpdesk_answer_shapes'
 
@@ -125,6 +126,20 @@ module BreakEscape
       assert burned?
     end
 
+    test 'another name asking after the lapse does not sweep away a lifetime desk\'s spent count (the keep rule)' do
+      @game.request_helpdesk!('it_desk', 'sokafor', 'password', WRONG, nil)
+      travel_to T0 + (HelpdeskModel::DESK_STOP_SECONDS * 2)
+      other = @game.request_helpdesk!('it_desk', 'quayle', 'password', WRONG, nil)
+      assert_equal 1, other[:body][:triesLeft]
+      counts = @game.send(:helpdesk_tries_view).select { |k, _| k.start_with?('it_desk|') }.transform_values { |e| e['n'].to_i }
+      assert_equal 2, counts.size, 'both names are still on the table'
+      assert_equal [1, 1], counts.values, "the first name's count is intact"
+      # and it is still live: its next wrong answer is the last one
+      last = @game.request_helpdesk!('it_desk', 'sokafor', 'password', WRONG, nil)
+      assert_equal 0, last[:body][:triesLeft]
+      assert burned?
+    end
+
     test 'a desk without onFailGlobal still lifts its count after the lapse' do
       game = build(with_field: false)
       assert_equal 1, ask(WRONG, game: game)[:body][:triesLeft]
@@ -174,6 +189,22 @@ module BreakEscape
       barks = []
       TtsLineExtractor.new('x', data, tts_service: nil).each_bark_line { |id, text, path| barks << [id, text, path] }
       assert_includes barks, ['ria', LINE, 'helpdesk.lastTryWarning']
+    end
+
+    test 'the TTS endpoint accepts the desk line for a desk NPC that has its own story' do
+      game = build(warning: LINE)
+      data = game.scenario_data
+      npc = data['rooms']['lobby']['npcs'].find { |n| n['id'] == 'ria' }
+      Dir.mktmpdir do |dir|
+        path = File.join(dir, 'ria.json')
+        File.write(path, { 'inkVersion' => 21, 'root' => [['^Ria Desk: Helpdesk, Ria speaking.', "\n", 'done'], 'done', nil] }.to_json)
+        npc.merge!('voice' => { 'name' => 'Kore', 'style' => 'dry' }, 'storyPath' => path)
+        resolver = TtsLineResolver.new(scenario_name: nil, scenario_data: data, compile: false, story_file: ->(p) { p })
+        assert_equal LINE, resolver.resolve('ria', npc, LINE).line, 'a desk NPC with a story still voices the desk line'
+        result = resolver.resolve('ria', npc, 'Anything else at all.')
+        assert_nil result.line
+        assert_equal :forbidden, result.status
+      end
     end
 
     # --- hostile input ---------------------------------------------------------------------

@@ -405,3 +405,15 @@ test('error: lastTryWarning needs an onFailGlobal, plain text, 200 characters at
         assertHas(errors(issues(sc)), 'lastTryWarning');
     }
 });
+
+test('warning: a lastTryWarning on a desk with maxTries 1 can never show; none from 2 up', { skip }, () => {
+    const line = "One more wrong answer and I'll have to flag this account.";
+    let sc = burnBase();
+    desk(sc).lastTryWarning = line;
+    desk(sc).maxTries = 1;
+    assertHas(warnings(issues(sc)), "helpdesk 'it_desk' has a lastTryWarning but maxTries 1");
+    sc = burnBase();
+    desk(sc).lastTryWarning = line;
+    desk(sc).maxTries = 3;
+    assert.ok(!has(warnings(issues(sc)), 'can never show'));
+});
