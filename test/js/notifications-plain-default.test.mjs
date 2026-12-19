@@ -8,7 +8,8 @@
 // Run with: bin/test-js test/js/notifications-plain-default.test.mjs
 import test from 'node:test';
 import { reapAfterTests } from './helpers/leftover-timers.mjs';
-reapAfterTests();
+// The modal-dialog poll (notifications.js:198) is still running when the file ends: the last test leaves a modal dialog open.
+reapAfterTests({ allowIntervals: ['notifications.js:armModalPoll'] });
 import assert from 'node:assert/strict';
 import { readFileSync, writeFileSync, mkdtempSync } from 'node:fs';
 import { fileURLToPath, pathToFileURL } from 'node:url';

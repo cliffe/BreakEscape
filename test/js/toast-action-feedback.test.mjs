@@ -6,7 +6,8 @@
 // Run with: bin/test-js test/js/toast-action-feedback.test.mjs
 import test from 'node:test';
 import { reapAfterTests } from './helpers/leftover-timers.mjs';
-reapAfterTests();
+// The held-toast release poll (notifications.js:559) is still running when the file ends: toasts are still held by the last test.
+reapAfterTests({ allowIntervals: ['notifications.js:showNotification'] });
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath, pathToFileURL } from 'node:url';
