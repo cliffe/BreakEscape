@@ -3,7 +3,7 @@ require 'test_helper'
 module BreakEscape
   # Quayle's password reset is a vishing call: the player rings Siobhan's desk line, claims to be Professor
   # Quayle and answers the two recovery questions (the facts are in the lodge minutes). The reset lands in
-  # accountResets, which ticks the quest step; the first wrong answer stops the desk for that account.
+  # accountResets, which ticks the quest step; the third wrong answer stops the desk for that account (the second one carries the last-try warning).
   # Recovery answers are read from the scenario here and never written into this file.
   class LodgeQuayleVishTest < ActionDispatch::IntegrationTest
     include Engine.routes.url_helpers
@@ -46,7 +46,8 @@ module BreakEscape
     test 'the lodge desk is served by the desk phone line, not the in-person Siobhan' do
       desk = scenario_data['helpdesks']['lodge_desk']
       assert_equal LINE, desk['npc']
-      assert_equal 1, desk['maxTries']
+      assert_equal 3, desk['maxTries']
+      assert_equal "Last chance. Get it wrong again and I'll flag this account.", desk['lastTryWarning']
       assert_equal %w[staff_no manager], desk['questions']
     end
 
@@ -67,12 +68,25 @@ module BreakEscape
       assert_equal true, fresh.deduction_quest_steps(QUAYLE).first
     end
 
-    test 'a wrong answer burns the route: refused with no tries left, then the desk serves nobody' do
+    test 'the third wrong answer burns the route, the second carries the last-try warning, then the desk serves nobody' do
       game = build_game
-      call_desk(game, right_answers.merge('manager' => 'Nobody At All'))
+      wrong = right_answers.merge('manager' => 'Nobody At All')
+      call_desk(game, wrong)
+      assert_response :unprocessable_entity
+      assert_equal 2, response.parsed_body['triesLeft']
+      assert_nil response.parsed_body['warning']
+      refute Game.find(game.id).player_state.dig('globalVariables', 'lodge_reset_burned')
+      call_desk(game, wrong)
+      assert_response :unprocessable_entity
+      assert_equal 'refused', response.parsed_body['reason']
+      assert_equal 1, response.parsed_body['triesLeft']
+      assert_equal "Last chance. Get it wrong again and I'll flag this account.", response.parsed_body['warning']
+      refute Game.find(game.id).player_state.dig('globalVariables', 'lodge_reset_burned')
+      call_desk(game, wrong)
       assert_response :unprocessable_entity
       assert_equal 'refused', response.parsed_body['reason']
       assert_equal 0, response.parsed_body['triesLeft']
+      assert_nil response.parsed_body['warning']
       assert_equal true, Game.find(game.id).player_state.dig('globalVariables', 'lodge_reset_burned')
       call_desk(game, right_answers)
       assert_response :unprocessable_entity
