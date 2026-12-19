@@ -90,6 +90,15 @@
 #                              release_host and core_host; its vm_object is "attack_vm")
 #                          Read the prefix from the scenario's own "flags" object; the
 #                          script prints the known ids when one is unknown.
+#                          Every lockType "flag" object that takes the same flag is also
+#                          opened (player_state unlockedObjects, as the server does when the
+#                          flag is submitted at that object), whether or not a station matched:
+#                          m01 shatter_server:flag_1 matches the rewardless entropy_launch_device,
+#                          and entropy_encrypted_archive opens with it. Its completesTask is
+#                          completed too. The head-start notes name each object opened.
+#   --unlock-object OBJECT_ID  open a named flag-locked object the same way, with no flag
+#                          submitted (no scoring, no station rewards). Repeatable. Unknown
+#                          ids abort and list the flag-locked objects.
 #   --seed-full-cloner     (test_access_networks only) put an rfid_cloner item holding 50
 #                          made-up EM4100 cards (about 9.5 KB, under the 64 KB cap) into this
 #                          game's inventory, the shape an old save written by update_saved_cards
@@ -118,6 +127,7 @@ end
 require_relative 'lib/reward_keys'
 require_relative 'lib/flag_needs'
 require_relative 'lib/capture_seed'
+require_relative 'lib/flag_lock'
 
 imports_opt = 'none'
 seed_full_cloner = false
@@ -130,9 +140,11 @@ give_opts = []
 complete_opts = []
 flag_opts = []
 capture_opts = []
+unlock_object_opts = []
 head_start = { '--start-room' => ->(v) { start_room_opt = v }, '--unlock' => ->(v) { unlock_opts << v }, '--carry-npc' => ->(v) { carry_opts << v },
                '--set' => ->(v) { set_opts << v }, '--give' => ->(v) { give_opts << v },
-               '--complete-task' => ->(v) { complete_opts << v }, '--submit-flag' => ->(v) { flag_opts << v }, '--capture' => ->(v) { capture_opts << v } }
+               '--complete-task' => ->(v) { complete_opts << v }, '--submit-flag' => ->(v) { flag_opts << v }, '--capture' => ->(v) { capture_opts << v },
+               '--unlock-object' => ->(v) { unlock_object_opts << v } }
 rest = []
 args = ARGV.dup
 until args.empty?
@@ -152,7 +164,7 @@ until args.empty?
 end
 ARGV.replace(rest)
 ARGV.reject! { |a| a.start_with?('--imports=') && (imports_opt = a.split('=', 2)[1]) }
-arg = ARGV[0] or abort 'usage: new-game.rb <mission_name_or_id> [flag_hints.xml] [--imports=none|latest|<file.json>] [--start-room R] [--carry-npc NPC_ID] [--unlock R] [--set k=v] [--give ITEM_ID] [--complete-task TASK_ID] [--submit-flag FLAG_ID]  (--help for details)'
+arg = ARGV[0] or abort 'usage: new-game.rb <mission_name_or_id> [flag_hints.xml] [--imports=none|latest|<file.json>] [--start-room R] [--carry-npc NPC_ID] [--unlock R] [--set k=v] [--give ITEM_ID] [--complete-task TASK_ID] [--submit-flag FLAG_ID] [--unlock-object OBJECT_ID]  (--help for details)'
 xml_path = ARGV[1]
 
 mission = if arg =~ /\A\d+\z/
@@ -525,9 +537,26 @@ if complete_opts.any? || flag_opts.any?
       g.save!
     end
     outcome = ids.any? ? g.process_flag_task_completions!(ids) : { completed_tasks: [], updated_tasks: [] }
+    # Flag-locked objects taking this flag: the server opens them when the flag is submitted at
+    # them, and the station match above never reaches them (m01: entropy_launch_device has no
+    # rewards and shadows entropy_encrypted_archive).
+    opened = FlagLock.objects_for(sd, value, resolve).map { |o| FlagLock.open!(g, o) }
+    head_start_notes << "submit-flag #{fid} unlocked flag-lock object(s): #{opened.join('; ')}" if opened.any?
     head_start_notes << "submit-flag #{fid} -> station=#{station && (station['id'] || station['name'])} flagIds=#{ids.first(2).join('|')} rewards=[#{applied.join('; ')}] tasks_completed=#{outcome[:completed_tasks].inspect} tasks_updated=#{outcome[:updated_tasks].inspect}"
   end
   g.save!
+end
+
+# --unlock-object: open a named flag-locked object (no flag needed) the way a flag submission does.
+if unlock_object_opts.any?
+  g.reload
+  sd = g.scenario_data
+  unlock_object_opts.each do |oid|
+    obj = FlagLock.find(sd, oid)
+    abort "--unlock-object: no object '#{oid}'. Flag-locked objects:\n  " +
+          FlagLock.all_objects(sd).select { |o| o['lockType'] == 'flag' }.map { |o| o['id'] }.compact.join("\n  ") unless obj
+    head_start_notes << "unlock-object #{FlagLock.open!(g, obj)}"
+  end
 end
 
 # --capture: after every other edit, so a capture's proof facts are not overwritten.
