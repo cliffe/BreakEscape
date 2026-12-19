@@ -24,8 +24,8 @@ class ValidateInkSetTagsTest < ActiveSupport::TestCase
   end
 
   test 'set_global with = or extra parts is an error' do
-    assert_match(/not a variable name/, issues('#set_global:flag=true').first)
-    assert_match(/3 parts/, issues('#set_global:a:b:c').first)
+    assert_match(/no ':value' part/, issues('#set_global:flag=true').first)
+    assert_match(/more than one ':'/, issues('#set_global:a:b:c').first)
     assert_match(/empty value/, issues('#set_global:a:').first)
     assert_match(/no name or value/, issues('#set_global').first)
   end

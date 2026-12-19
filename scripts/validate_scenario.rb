@@ -1669,7 +1669,7 @@ def check_ink_set_tags(ink_lines, source_ink_path)
         elsif kind == 'set_global'
           parts = param.split(':', -1)
           if parts.size != 2
-            "splits into #{parts.size} parts on ':' (want name:value)"
+            parts.size == 1 ? "has no ':value' part" : "has more than one ':'; set_global takes name:value"
           elsif !parts[0].strip.match?(INK_SET_TAG_NAME)
             "names '#{parts[0].strip}', which is not a variable name"
           elsif parts[1].strip.empty?
