@@ -4,7 +4,7 @@
 # Lists the tests a scenario-only train must run (TO1 item 4, the scenario tier of train-tier.sh).
 #
 #   ruby tools/playtest/scenario-tests.rb [--why] ID [ID ...]
-#   ruby tools/playtest/scenario-tests.rb --pins     (exit 1 when a REVIEWED pin or a STOP fact no longer holds)
+#   ruby tools/playtest/scenario-tests.rb --pins     (exit 1 when a REVIEWED pin or a STOP fact no longer holds, or a test loads a helper by folder and a shared file name)
 #
 # Run from the repo root. Prints one test file per line (*_test.rb and test/js/*.test.mjs), sorted; with
 # --why each line is "<reason>\t<file>". Exit 2 on a usage error.
@@ -81,7 +81,32 @@ if pins
   bad.each_key { |f| puts "REVIEWED pin stale: #{f}" }
   stale_stops = STOP.reject { |f, ok| File.file?(f) && ok.call }
   stale_stops.each_key { |f| puts "STOP fact no longer holds: #{f}" }
-  exit(bad.empty? && stale_stops.empty? ? 0 : 1)
+  # Folder loads the pick cannot follow (TO1 R2): a test that names a folder holding two or more code files
+  # and one of them only by a name other files share (join(dir, 'index.js')) reaches it through no key, so a
+  # helper there that names a changed id would not bring the test in. Name the file by its full path instead.
+  files = `git ls-files -z`.split("\0")
+  abort 'scenario-tests: git ls-files failed' unless $?.success?
+  in_dir = Hash.new { |h, k| h[k] = [] }
+  # Only the folders the pick searches for helpers: code elsewhere (the engine) is the runtime-id rule's.
+  files.each { |f| in_dir[File.dirname(f)] << File.basename(f) if f.match?(CODE_EXT) && SEARCH.any? { |d| f.start_with?("#{d}/") } }
+  base_n = files.map { |f| File.basename(f) }.tally
+  gaps = []
+  files.each do |t|
+    next unless (t.end_with?('_test.rb') || t.end_with?('.test.mjs')) && File.file?(t)
+
+    txt = File.read(t, encoding: 'UTF-8', invalid: :replace)
+    in_dir.each do |d, bases|
+      next if bases.size < 2 || d == '.' || !txt.include?(d)
+
+      bases.each do |b|
+        next unless base_n[b] > 1 && txt.match?(/['"`]#{Regexp.escape(b)}['"`]/) && !txt.include?("#{d}/#{b}")
+
+        gaps << "#{t} -> #{d}/#{b}"
+      end
+    end
+  end
+  gaps.each { |g| puts "folder load the pick cannot follow: #{g}" }
+  exit(bad.empty? && stale_stops.empty? && gaps.empty? ? 0 : 1)
 end
 
 tracked = `git ls-files -z`.split("\0")

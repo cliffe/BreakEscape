@@ -52,8 +52,9 @@
 #   4. the scenario validator over every scenarios/*/scenario.json.erb (v_<scenario>.txt)
 #   4b. tools/check_mapping_index_drift.rb main: eventMappings inserted or removed before existing ones
 #      (shifts once-only keys) is RED; skipped with the corpus (mapdrift.txt; MAPDRIFT_BASE overrides main)
-#   4c. tools/run-ink-routes.sh: every scripts/ink_runtime_check/m*_routes/*.json with its route.js;
-#      any failing route is RED; skipped with the corpus (ink_routes.txt)
+#   4c. tools/run-ink-routes.sh: every scripts/ink_runtime_check/*_routes/*.json with its route.js;
+#      any failing route is RED; skipped with the corpus (ink_routes.txt). The ink and scenario tiers
+#      run only the routes that name a touched id or ink file (run-ink-routes.sh --only)
 # Steps 4, 4b and 4c need neither the server nor the test database (plain ruby and node on the worktree
 # files, no network), so they run as one background chain (4, then 4b, then 4c) beside the JS step 2, and
 # their results are reported in the same order and with the same lines as before. The validator's ink
@@ -370,9 +371,25 @@ if [ "$TIER" = ink ]; then
   report_validator_errors
   echo "dialogue-lint and validator ERROR counts $(since "$t0")" >> "$SUM"
 
-  # c. ink routes (all of them; cheap)
+  # c. ink routes: those whose route file or route.js names a touched id or ink file (TO1). All of them
+  #    when an ink folder has no scenario of its own (a kit other scenarios load without naming it),
+  #    and when no id was found. run-ink-routes.sh runs a route that names no mission in any case.
   t0="$(date +%s)"
-  tools/run-ink-routes.sh "$WT" > "$OUT/ink_routes.txt" 2>&1
+  ROUTE_KEYS=(); ROUTE_ALL=""
+  for id in ${INK_IDS[@]+"${INK_IDS[@]}"}; do
+    if [ -f "scenarios/$id/scenario.json.erb" ]; then ROUTE_KEYS+=("$id"); else ROUTE_ALL="no scenario of its own: $id"; fi
+  done
+  while IFS= read -r f; do
+    [[ "$f" =~ ^scenarios/[^/]+/ink/([^/]+)\.(ink|json)$ ]] && ROUTE_KEYS+=("${BASH_REMATCH[1]}.json" "${BASH_REMATCH[1]}.ink")
+  done <<< "$TIER_FILES"
+  [ "${#INK_IDS[@]}" -eq 0 ] && ROUTE_ALL="no scenario id"
+  if [ -n "$ROUTE_ALL" ]; then
+    echo "ink-routes: all routes ($ROUTE_ALL)" >> "$SUM"
+    tools/run-ink-routes.sh "$WT" > "$OUT/ink_routes.txt" 2>&1
+  else
+    echo "ink-routes: routes naming ${INK_IDS[*]} or a changed ink file" >> "$SUM"
+    tools/run-ink-routes.sh "$WT" --only "${ROUTE_KEYS[@]}" > "$OUT/ink_routes.txt" 2>&1
+  fi
   rc=$?
   echo "$(grep -E '^ink-routes exit ' "$OUT/ink_routes.txt" | tail -1 || true) $(since "$t0")" >> "$SUM"
   grep -E '^  failing: ' "$OUT/ink_routes.txt" >> "$SUM" || true
@@ -509,10 +526,21 @@ if [ "$TIER" = scenario ]; then
     else echo "video-js: no test/js/video-*.test.mjs $(since "$t0")" >> "$SUM"; fi
   fi
 
-  # Ink routes in the background beside the validator and the Rails tests: route.js files read their own
-  # scenario.json.erb, so all of them run (they are node processes, light on memory).
+  # Ink routes in the background beside the validator and the Rails tests (node processes, light on
+  # memory). A route.js reads the scenario.json.erb of the mission its route names, so only the routes that
+  # name a touched id (or a changed ink file) run (TO1); a route that names no mission runs in any case.
   SC_ROUTES_T0=$(date +%s)
-  ( tools/run-ink-routes.sh "$WT" > "$OUT/ink_routes.txt" 2>&1; echo $? > "$OUT/ink_routes.rc" ) &
+  SC_ROUTE_ARGS=()
+  if [ "${#SC_IDS[@]}" -gt 0 ]; then
+    SC_ROUTE_ARGS=(--only "${SC_IDS[@]}")
+    while IFS= read -r f; do
+      [[ "$f" =~ ^scenarios/[^/]+/ink/([^/]+)\.(ink|json)$ ]] && SC_ROUTE_ARGS+=("${BASH_REMATCH[1]}.json" "${BASH_REMATCH[1]}.ink")
+    done <<< "$TIER_FILES"
+    echo "ink-routes: routes naming ${SC_IDS[*]}" >> "$SUM"
+  else
+    echo "ink-routes: all routes (no scenario id)" >> "$SUM"
+  fi
+  ( tools/run-ink-routes.sh "$WT" ${SC_ROUTE_ARGS[@]+"${SC_ROUTE_ARGS[@]}"} > "$OUT/ink_routes.txt" 2>&1; echo $? > "$OUT/ink_routes.rc" ) &
   SC_ROUTES_PID=$!
 
   # a. validator on each touched scenario (--no-graph so dungeon_graph.* stay put)

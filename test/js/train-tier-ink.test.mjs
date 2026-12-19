@@ -44,7 +44,7 @@ before(() => {
     put('scripts/validate_scenario.rb', 'puts "validated #{ARGV[0]}"\n');
     put('scripts/validate_realism_skin.rb', '# validate(data, scenarios_dir: nil)\n');
     put('tools/check_mapping_index_drift.rb', 'puts "mapdrift: 0 drifted"\n');
-    put('tools/run-ink-routes.sh', '#!/usr/bin/env bash\necho "ink-routes exit 0: 0 routes, 0 failed"\n', 0o755);
+    put('tools/run-ink-routes.sh', '#!/usr/bin/env bash\necho "ink-routes exit 0: 0 routes, 0 failed (args: ${*:2})"\n', 0o755);
     put('bin/rails', '#!/usr/bin/env bash\nshift\nprintf "%s\\n" "$@" >> "$RAILS_LOG"\n' +
         'echo "$# runs, $# assertions, 0 failures, 0 errors, 0 skips"\n', 0o755);
     put('test/models/break_escape/payload_scan_opened_state_test.rb', "# Dir.glob('scenarios/*/scenario.json.erb')\n");
@@ -107,6 +107,7 @@ function train(branch, edit) {
 
 test('an ink train runs the tests that can read that ink, not every test that mentions ink', () => {
     const { r, sum, rails } = train('train/ink-pick', () => put('scenarios/alpha_one/ink/alpha_one_hub.ink', '== start ==\nHello again.\n-> END\n'));
+    assert.match(sum, /^ink-routes exit 0: .*\(args: --only alpha_one borrower alpha_one_hub\.json alpha_one_hub\.ink\) /m);
     assert.equal(r.status, 0, sum + r.stderr);
     assert.match(sum, /^tier ink: /m);
     // borrower joins the ids (its source loads alpha_one's ink); alpha-routes comes in through its route folder.
@@ -139,6 +140,8 @@ test('a broken test that names only the ink file turns the ink train RED', () =>
 
 test('ink in a kit folder with no scenario of its own takes the broad pick and is RED', () => {
     const { r, sum } = train('train/ink-kit', () => put('scenarios/_kit/ink/kit_bark.ink', '== bark ==\nHmm.\n-> END\n'));
+    assert.match(sum, /^ink-routes: all routes \(no scenario of its own: _kit\)$/m);
+    assert.match(sum, /^ink-routes exit 0: .*\(args: \) /m);
     assert.equal(r.status, 1, sum);
     assert.match(sum, /^ink-tests for _kit: .*broad pick: no scenario of their own: _kit /m);
     assert.match(sum, /RED: .*ink-validator fails 1/);
