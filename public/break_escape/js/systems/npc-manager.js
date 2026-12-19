@@ -168,7 +168,7 @@ export default class NPCManager {
   // sendTimedMessage.waitUntilIdle: a text held this long past its due time is delivered anyway (maxWaitMs overrides)
   static DEFAULT_WAIT_IDLE_MAX_MS = 120000;
   /** maxWaitMs as stored: a positive whole number of ms, else null (the default cap applies). */
-  static normaliseMaxWaitMs(x) { return Number(x) > 0 ? Math.round(Number(x)) : null; }
+  static normaliseMaxWaitMs(x) { const n = Math.round(Number(x)); return n > 0 ? n : null; }
   // Room preload (plan 15): how _holdForDormancy sorts an eventMapping's keys while its NPC's room sleeps. The S4
   // validator reads the same lists, so the two cannot drift.
   //  agency: what the player could see or hear; held until wake.
