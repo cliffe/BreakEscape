@@ -480,7 +480,11 @@ One last thing. You won't find me, and there are a hundred and forty-six hospita
 === ghost_disconnects ===
 #speaker:ghost
 
-Go and see to your ward.
+{paid_ransom:
+    That's all from me.
+- else:
+    Go and see to your ward.
+}
 
 > CHANNEL TERMINATED
 
@@ -599,6 +603,8 @@ Someone on the staff here is on my side, and they know who you are.
 // ===========================================
 
 === on_recovery_console ===
+Narrator: The recovery console rings. Ghost is calling.
+
 #speaker:ghost
 ~ ghost_offer_started = true
 

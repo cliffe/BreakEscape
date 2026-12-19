@@ -58,7 +58,8 @@ module BreakEscape
         # debrief, HaX in Netherton's): spoken_line finds it under the speaker.
         # Barks (eventMappings / timedMessages) and chatter sit beside a story.
         line = spoken_line(npc_id, text) || own_story_line(npc_id, npc, story.to_s, text) ||
-               ScenarioBarkValidator.canonical(npc, text) || shared_chatter_line(npc, text)
+               ScenarioBarkValidator.canonical(npc, text) || shared_chatter_line(npc, text) ||
+               ScenarioBarkValidator.canonical_helpdesk_warning(@scenario_data, npc_id, text)
         return found(line) if line
 
         refuse(:forbidden, 'Text not found in NPC story or barks', "Text validation failed for NPC #{npc_id}", text)
@@ -66,7 +67,7 @@ module BreakEscape
         # Scenario-only NPC with no story of its own: its barks, shared chatter,
         # or lines it speaks in another NPC's story (a director in a briefing).
         line = ScenarioBarkValidator.canonical(npc, text) || shared_chatter_line(npc, text) ||
-               spoken_line(npc_id, text)
+               spoken_line(npc_id, text) || ScenarioBarkValidator.canonical_helpdesk_warning(@scenario_data, npc_id, text)
         return found(line) if line
 
         refuse(:forbidden, 'Text not found in NPC barks or scenario stories', "Bark text validation failed for NPC #{npc_id}", text)

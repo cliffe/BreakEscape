@@ -1,0 +1,18 @@
+{
+  "scenario_brief": "Drift fixture: two helpdesks, one with an onFailGlobal, so the validator's server-owned names are compared with Game's for the helpdesk burn family.",
+  "startRoom": "lobby",
+  "globalVariables": { "it_desk_burned": false, "plain_note": false },
+  "helpdesks": {
+    "it_desk": { "npc": "ria", "verify": "questions", "questions": ["staff_no"], "maxTries": 3, "resets": ["password"], "onFailGlobal": "it_desk_burned" },
+    "hr_desk": { "npc": "hal", "verify": "none", "resets": ["password"] }
+  },
+  "rooms": {
+    "lobby": {
+      "type": "room_office", "locked": false, "connections": {}, "objects": [],
+      "npcs": [
+        { "id": "ria", "displayName": "Ria Desk", "npcType": "person", "position": { "x": 6, "y": 2 } },
+        { "id": "hal", "displayName": "Hal Desk", "npcType": "person", "position": { "x": 8, "y": 2 } }
+      ]
+    }
+  }
+}

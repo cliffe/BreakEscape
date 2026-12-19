@@ -10,6 +10,6 @@
   { "said": ["SENDING...", "[SENT] Board email", "[SENT] Zero Day Syndicate invoice", "[SENT] The attackers' own statement", "[SENT] Inside man named", "Trust network: delivered to 43", "Press list: delivered to 14"],
     "notSaid": ["INCOMING", "Bundle cleared"] },
   { "expect": { "exposed_hospital": true } },
-  { "maxRun": 9 }
+  { "maxRun": 10 }
  ]
 }

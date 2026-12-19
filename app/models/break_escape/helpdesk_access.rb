@@ -78,13 +78,16 @@ module BreakEscape
       return helpdesk_refusal(:unprocessable_entity, 'unavailable') unless helpdesk_npc_serving?(npc_id)
       return helpdesk_refusal(:unprocessable_entity, 'unavailable') unless helpdesk_pc_open?(pc_id)
       return helpdesk_refusal(:unprocessable_entity, 'unavailable') unless desk['resets'].include?(what.to_s)
+      # A burned desk (its tries were used up on a wrong answer) never serves again; judged from the
+      # server's own globals, so nothing the client sends can reopen it
+      return helpdesk_refusal(:unprocessable_entity, 'unavailable') if helpdesk_burned?(desk)
 
       what = what.to_s
       typed = AccessIdentities.normalise_username(HelpdeskModel.clean_username(username.to_s))
       key = HelpdeskModel.tries_key(desk_id, typed)
       now = mfa_now
       stamp_untimed_helpdesk_tries!(now)
-      lift_spent_helpdesk_try!(key, now)
+      lift_spent_helpdesk_try!(key, now, desk)
       entry = helpdesk_tries_view[key]
       if entry.is_a?(Hash) && entry['stoppedAt'].is_a?(Integer)
         retry_in = entry['stoppedAt'] + HelpdeskModel::DESK_STOP_SECONDS - now
@@ -178,10 +181,19 @@ module BreakEscape
     end
 
     # An entry is spent when its stop, or else its last refusal, is a full stop length old: a spent
-    # entry is deleted (count back to 0), stopped or not. A live entry is never dropped.
-    def lift_spent_helpdesk_try!(key, now)
+    # entry is deleted (count back to 0), stopped or not. A live entry is never dropped. A desk with
+    # an onFailGlobal never lapses: its counts are a lifetime budget per username, so waiting five
+    # minutes cannot dodge the burn (the desk burns for good at maxTries, so no stop outlives it).
+    def lift_spent_helpdesk_try!(key, now, desk = nil)
       entry = helpdesk_tries_view[key]
+      return if desk && desk['onFailGlobal'].is_a?(String)
+
       helpdesk_tries.delete(key) if helpdesk_try_spent?(entry, now)
+    end
+
+    # Ids of the desks whose counts never lapse (the ones naming an onFailGlobal)
+    def lifetime_helpdesk_ids
+      HelpdeskModel.desks(scenario_data).select { |_id, d| d['onFailGlobal'].is_a?(String) }.keys
     end
 
     def helpdesk_try_last(entry)
@@ -240,9 +252,25 @@ module BreakEscape
       entry['at'] = now
       left = [desk['maxTries'] - entry['n'], 0].max
       entry['stoppedAt'] = now if left.zero?
+      burned = left.zero? ? burn_helpdesk!(desk) : {}
       log_helpdesk_request(desk_id, typed, what, 'refused')
       save!
-      { status: :unprocessable_entity, body: { reason: 'refused', triesLeft: left } }
+      body = { reason: 'refused', triesLeft: left }
+      body[:globals] = burned unless burned.empty? # the same change the server recorded, so the browser mirrors it
+      # One try left on a desk that can burn: the desk's own line, if the scenario wrote one
+      body[:warning] = desk['lastTryWarning'] if left == 1 && desk['lastTryWarning'].is_a?(String)
+      { status: :unprocessable_entity, body: body }
+    end
+
+    # Sets the desk's onFailGlobal true in the server's copy and records it for the answer (the
+    # tailgate-sync delta rule: only this change is sent). { name => true }, or {} for a desk with none.
+    def burn_helpdesk!(desk)
+      name = desk['onFailGlobal']
+      return {} unless name.is_a?(String)
+
+      (player_state['globalVariables'] ||= {})[name] = true
+      record_server_global_writes([name])
+      { name => true }
     end
 
     # Each desk's table holds at most TRIES_CAP names, accounts and others alike, so a refusal never
@@ -251,10 +279,13 @@ module BreakEscape
     # the seconds until the soonest entry of this desk is spent: a new name is then answered as
     # stopped, account or not.
     def make_room_for_helpdesk_try!(tries, desk_id, now)
-      tries.delete_if { |_k, e| helpdesk_try_spent?(e, now) }
+      keep = lifetime_helpdesk_ids.map { |id| "#{id}|" }
+      tries.delete_if { |k, e| keep.none? { |p| k.start_with?(p) } && helpdesk_try_spent?(e, now) }
       prefix = "#{desk_id}|"
       mine = tries.select { |k, e| k.start_with?(prefix) && e.is_a?(Hash) }
       return nil if mine.size < HelpdeskModel::TRIES_CAP
+      # a lifetime desk's counts never lapse, so a full table has no soonest-spent entry to wait for
+      return HelpdeskModel::DESK_STOP_SECONDS if keep.include?(prefix)
 
       mine.values.map { |e| (helpdesk_try_last(e) || now) + HelpdeskModel::DESK_STOP_SECONDS - now }.min
     end
@@ -365,6 +396,45 @@ module BreakEscape
     def seed_reset_mail_globals!(data)
       found = self.class.reset_mail_global_names_in(data)
       player_state['serverResetMailGlobals'] = found unless found.empty?
+    end
+
+    # Every desk's `onFailGlobal`: set true by the server when a wrong answer uses up the desk's tries,
+    # and never writable by a client sync. Memoised into player_state at creation like the reset-mail
+    # list (sync_state's narrow load has no scenario_data); only a scenario with such a desk stores it,
+    # the list is bounded by authorship and server-written only, so it never grows or rides a sync.
+    def server_helpdesk_burn_global_names
+      names = player_state.is_a?(Hash) ? player_state['serverHelpdeskBurnGlobals'] : nil
+      return names.grep(String) if names.is_a?(Array)
+      return [] unless has_attribute?(:scenario_data) && scenario_data.is_a?(Hash) && player_state.is_a?(Hash)
+
+      found = HelpdeskModel.on_fail_global_names(scenario_data)
+      player_state['serverHelpdeskBurnGlobals'] = found unless found.empty?
+      found
+    end
+
+    # Writes the memo once for a game stored without it (called from ensure_current_format!), under
+    # the row lock, only when a desk names an onFailGlobal.
+    def memoise_helpdesk_burn_globals!
+      return unless has_attribute?(:scenario_data) && scenario_data.is_a?(Hash) && player_state.is_a?(Hash)
+      return if player_state['serverHelpdeskBurnGlobals'].is_a?(Array)
+      return if HelpdeskModel.on_fail_global_names(scenario_data).empty?
+
+      with_lock do
+        reload
+        seed_helpdesk_burn_globals!(scenario_data) unless player_state['serverHelpdeskBurnGlobals'].is_a?(Array)
+        save!
+      end
+    end
+
+    def seed_helpdesk_burn_globals!(data)
+      found = HelpdeskModel.on_fail_global_names(data)
+      player_state['serverHelpdeskBurnGlobals'] = found unless found.empty?
+    end
+
+    # Whether this desk is burned: its onFailGlobal is true in the server's own copy of the globals
+    def helpdesk_burned?(desk)
+      name = desk['onFailGlobal']
+      name.is_a?(String) && player_state.dig('globalVariables', name) == true
     end
 
     class_methods do
