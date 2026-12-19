@@ -236,6 +236,8 @@ function runtimeCall(fn, type) {
  *   hint           { message, title?, display? }: shows an informational alert to the player, for a time set by its length;
  *                    display "panel" opens the examine panel instead (a repeat click adds "already in your case file")
  *   lighting_dip   { level?, ms? }   — one slow brownout dip of the room lights
+ *   play_sound     { sound, volume?, times?, gapMs?, inRooms? } — plays a preloaded sound (systems/sound-manager.js)
+ *                    through window.soundManager; cosmetic, nothing saved or synced
  *   Deduction board (plan 5.4; the runtime, window.deductionRuntime, does the work):
  *   verdict        { suspect, value?, kind? }  verdict_close {}
  *   open_rite      { trigger? }  — opens the rite screen (personal quests). trigger: tide (default) | all_revealed | seal | last_bell | wrong_ko | auto; only the `rite` doom threshold of a quests case may hold a tide one, the others sit in a `quests` case's eventMappings (DB22)
@@ -309,6 +311,100 @@ function clueToastOptions(factId) {
         return icon ? { icon } : {};
     } catch (e) { return {}; }
 }
+const playSoundWarned = new Set();
+const playSoundChains = new Map(); // key -> { cancel() }
+let playSoundManagerSeen;
+let playSoundResetHooked = false;
+
+function warnPlaySoundOnce(key, msg) {
+    if (playSoundWarned.has(key)) return;
+    playSoundWarned.add(key);
+    console.warn(`[applyActions] play_sound: ${msg}`);
+}
+
+function cancelPlaySoundChain(key) {
+    const chain = playSoundChains.get(key);
+    if (!chain) return;
+    playSoundChains.delete(key);
+    try { chain.cancel(); } catch (e) { /* timer already gone with the scene */ }
+}
+
+function resetPlaySoundSession() {
+    playSoundWarned.clear();
+    for (const key of [...playSoundChains.keys()]) cancelPlaySoundChain(key);
+}
+
+function ensurePlaySoundResetHook() {
+    if (playSoundResetHooked) return;
+    const d = typeof window !== 'undefined' ? window.eventDispatcher : null;
+    if (!d || typeof d.on !== 'function') return;
+    // emit() walks the live listener array, so a hook added while game_loaded is being
+    // emitted runs in that same emit and would cancel the chain that is starting now.
+    // Ignore calls in the turn the hook was added.
+    let armed = false;
+    d.on('game_loaded', () => { if (armed) resetPlaySoundSession(); });
+    Promise.resolve().then(() => { armed = true; });
+    playSoundResetHooked = true;
+}
+
+function playSoundInRooms(action) {
+    return !Array.isArray(action.inRooms) || action.inRooms.includes(window.currentPlayerRoom);
+}
+
+// Scene clock when SoundManager has one (dies with the scene); setTimeout otherwise.
+function schedulePlaySound(delayMs, fn) {
+    const clock = window.soundManager?.scene?.time;
+    if (clock && typeof clock.delayedCall === 'function') {
+        const ev = clock.delayedCall(delayMs, fn);
+        return () => { if (ev && typeof ev.remove === 'function') ev.remove(false); };
+    }
+    const id = setTimeout(fn, delayMs);
+    return () => clearTimeout(id);
+}
+
+// play_sound (see the case in applyActions). Never throws; values are clamped.
+function playSoundAction(action) {
+    ensurePlaySoundResetHook();
+    const clamp = (v, lo, hi, dflt) => {
+        const n = typeof v === 'number' ? v : Number(v);
+        return Number.isFinite(n) ? Math.min(hi, Math.max(lo, n)) : dflt;
+    };
+    const key = action.sound;
+    const sm0 = window.soundManager;
+    if (sm0 !== playSoundManagerSeen) {
+        resetPlaySoundSession();
+        playSoundManagerSeen = sm0;
+    }
+    if (typeof key !== 'string' || !key) { warnPlaySoundOnce('(none)', 'no sound key'); return; }
+    if (!sm0 || typeof sm0.play !== 'function') { warnPlaySoundOnce('(manager)', 'no sound manager'); return; }
+    const obj = sm0.sounds && sm0.sounds[key];
+    if (!obj) { warnPlaySoundOnce(key, `unknown sound '${key}'`); return; }
+    if (!playSoundInRooms(action)) return;
+    const volume = clamp(action.volume, 0, 1, 0.8);
+    const times = Math.round(clamp(action.times, 1, 5, 1));
+    const gapMs = clamp(action.gapMs, 0, 5000, 300);
+    const lengthMs = (Number(obj.duration) > 0 ? Number(obj.duration) : 0) * 1000;
+    cancelPlaySoundChain(key);
+    const chain = { cancel() {} };
+    playSoundChains.set(key, chain);
+    let played = 0;
+    const next = () => {
+        if (playSoundChains.get(key) !== chain) return;
+        if (!playSoundInRooms(action)) { playSoundChains.delete(key); return; }
+        const sm = window.soundManager;
+        if (!sm || typeof sm.play !== 'function') { playSoundChains.delete(key); return; }
+        try { sm.play(key, { volume }); } catch (e) {
+            console.warn('[applyActions] play_sound failed:', e);
+            playSoundChains.delete(key);
+            return;
+        }
+        played++;
+        if (played < times) chain.cancel = schedulePlaySound(lengthMs + gapMs, next);
+        else playSoundChains.delete(key);
+    };
+    next();
+}
+
 /** True when the clue popup (ui/clue-popup.js, a case that opts in with `cluePopup: true`) shows this clue, so no "Noted" toast does. */
 function popupCovers(factId) {
     try { return window.deductionRuntime?.cluePopupCovers?.(factId) === true; } catch (e) { return false; }
@@ -740,6 +836,21 @@ export function applyActions(actions, options = {}) {
             // Does nothing without lighting or under prefers-reduced-motion.
             case 'lighting_dip': {
                 window.lightingSystem?.dip?.({ level: action.level, ms: action.ms });
+                break;
+            }
+
+            // Play a sound SoundManager can play (an alarm klaxon, a siren) through the sound manager, so the
+            // master and SFX volume and mute apply. Cosmetic: no state, nothing synced, nothing replayed on reload.
+            // action: { type: 'play_sound', sound, volume (0-1, default 0.8), times (1-5, default 1),
+            //           gapMs (0-5000, default 300, the wait after each play ends), inRooms? (room ids) }
+            // Unknown key, no sound manager or the player outside inRooms: nothing plays, one warning per key.
+            // Repeats re-check inRooms; a new play of the same key cancels the chain already running.
+            case 'play_sound': {
+                try {
+                    playSoundAction(action);
+                } catch (e) {
+                    console.warn('[applyActions] play_sound failed:', e);
+                }
                 break;
             }
 

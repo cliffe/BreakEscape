@@ -831,7 +831,7 @@ No. I'm sorry. That window's shut.
 
 // Phase 4 dialogue C1 (D7-5): no longer offered after the abort, so the
 // grid_saved branch here is gone.
-{not revision_before_commit: You found the numbers were wrong. That goes in the report. }Now finish the part that's still yours.
+Now finish the part that's still yours.
 
 -> hub
 
@@ -886,9 +886,7 @@ If it missed him, I want to know what else it missed.
 {team_redirected or team_assignment == "trojan_horse":
     If she told you what's on the Austin manifest, the team's already where it should be.
 - else:
-    {redirect_window_closed:
-        If she told you what's on the Austin manifest, it goes in the report. The window's shut.
-    - else:
+    {not redirect_window_closed:
         If she told you what's on the Austin manifest, that's grounds to move the team.
         {found_coordination_traffic: The schedule the relay recovered says the same, if you'd rather not rest it on one frightened engineer.}
     }
@@ -903,9 +901,7 @@ And the Austin row says nine days, not ninety. The brief was cooked.
 {team_redirected or team_assignment == "trojan_horse":
     The team's in Austin. That's where this says they should be.
 - else:
-    {redirect_window_closed:
-        The window's shut. It goes in the report.
-    - else:
+    {not redirect_window_closed:
         {team_assigned:
             While the window's open, it's enough to move the team on.
         - else:

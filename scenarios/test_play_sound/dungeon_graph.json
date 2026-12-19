@@ -1,0 +1,25 @@
+{
+  "scenario": "test_play_sound",
+  "start_room": "plant",
+  "nodes": [
+    {
+      "id": "plant",
+      "label": "Plant room",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "hall",
+      "label": "Hall",
+      "kind": "room",
+      "optional": false
+    }
+  ],
+  "edges": [
+    {
+      "from": "plant",
+      "to": "hall",
+      "soft": false
+    }
+  ]
+}

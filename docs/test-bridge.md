@@ -511,6 +511,10 @@ same in both skins. Address network-view controls by selector, label or `network
 
 **Choosing a skin for a run.** `tools/playtest/session-start.sh` opens the view in Panels unless told otherwise: with no `--net-skin` it adds `net_skin=gui` to the game URL (unless the URL already has a `net_skin=` value). `--net-skin gui|cli` adds that value instead, and `--net-skin default` adds nothing, so the run follows the stored pick and then the scenario's `networkView.defaultSkin`. A view with no switch stays Panels. The server never sees it. `tools/playtest/network-skin-parity.mjs` (new) is a runner that plays one sequence in three fresh games of `test_ops_skin` (one in Panels, one in the Terminal, one pressing the switch after every step) with `network.run`, and fails if the requests, the normalised answers or the saved game records differ. It needs a keyless server.
 
+## NPC pin (`window.__test.pinNpc`)
+
+Test mode only. `pinNpc(id, x, y)` holds an NPC's body at a world point (feet / body centre) so a routine or roam cannot move her. The covered-tap proof uses it to keep the ward nurse over the bed 2 pump dock. `unpinNpc(id)` releases one pin; `unpinNpc()` releases every pin. `npcPin(id)` reads the live pin or null. JSON in and out. This is a documented exception to the real-input rule, like `moveTo`: it places the NPC, it does not complete a game action.
+
 ## NPC room opens (`window.__test.doors`)
 
 Test mode only. When an NPC opens a closed room (`needsKnownRooms`, `NPC_NEEDS_SYSTEM.md` 5.11), `openRoomForNpc` in `doors.js` sends the unlock handshake, loads the room, then opens the door. The `doors` namespace holds that open at the point just after the handshake: the server has granted the room, the client has loaded it, and the door is still shut. A script uses it to reload, or to click the door, in that state. JSON in and out; the map `window._npcOpenHolds` exists only after `holdNpcOpen`, and `doors.js` imports nothing from the bridge.

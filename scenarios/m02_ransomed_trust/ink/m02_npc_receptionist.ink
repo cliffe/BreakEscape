@@ -29,6 +29,7 @@ VAR observed_stranger = false
 VAR asked_about_reeves_hours = false
 VAR gave_key = false
 VAR was_honest = false
+VAR bernie_opening_stage = 0 // NPC-local, saved: 1 after the first pick, 2 after the route pick, 3 after the log pick. Guards the opening += and was_honest so a reload before offer_key cannot pay twice or swap a dishonest answer for an honest one.
 VAR reeves_told_all = false
 // Pass 4 dialogue: a re-talk re-navigates to hub, so the hub carries the return
 // greeting and the cover-burn phone call. hub_quiet skips it once after a reply or
@@ -84,16 +85,25 @@ Bernie Nwosu: If it's the computers, I know. If it's your appointment, it's canc
 Bernie Nwosu: If it's the vending machine, that's been broken since March. And if you're press, there's a car park you can stand in.
 
 * [I'm the security consultant Dr. Kim called in. It's about the ransomware.]
-    ~ bernie_influence += 1
-    # influence_increased
+    {bernie_opening_stage < 1:
+        ~ bernie_influence += 1
+        # influence_increased
+        ~ bernie_opening_stage = 1
+    }
     -> route_consultant
 
 * [I need Dr. Kim. Where is she?]
+    {bernie_opening_stage < 1:
+        ~ bernie_opening_stage = 1
+    }
     -> route_demand
 
 * [You've been on this desk since it started, haven't you?]
-    ~ bernie_influence += 2
-    # influence_increased
+    {bernie_opening_stage < 1:
+        ~ bernie_influence += 2
+        # influence_increased
+        ~ bernie_opening_stage = 1
+    }
     -> route_human
 
 // ===========================================
@@ -112,23 +122,32 @@ Bernie Nwosu: Ward 3's monitoring is down. The nurses are watching those patient
 Bernie Nwosu: So. Security consultant. Convince me.
 
 * [Dr Kim asked for an emergency security consultant just after three. Check your log.]
-    ~ was_honest = true
-    ~ bernie_influence += 2
-    # influence_increased
+    {bernie_opening_stage < 2:
+        ~ was_honest = true
+        ~ bernie_influence += 2
+        # influence_increased
+        ~ bernie_opening_stage = 2
+    }
     Bernie Nwosu: Oh, I will.
     -> the_struck_entry
 
 * [I don't need to convince you. Just point me at IT.]
-    ~ bernie_influence -= 1
-    # influence_decreased
+    {bernie_opening_stage < 2:
+        ~ bernie_influence -= 1
+        # influence_decreased
+        ~ bernie_opening_stage = 2
+    }
     Bernie Nwosu: Everyone who's ever nicked something from this hospital walked in talking like that.
     -> the_struck_entry
 
 * [I can't. Ring her extension and ask her yourself.]
-    ~ was_honest = true
     Narrator: She dials four digits and waits. Somewhere up on the admin corridor, a phone rings out.
-    ~ bernie_influence += 3
-    # influence_increased
+    {bernie_opening_stage < 2:
+        ~ was_honest = true
+        ~ bernie_influence += 3
+        # influence_increased
+        ~ bernie_opening_stage = 2
+    }
     Bernie Nwosu: Not answering. She hasn't answered since three.
     Bernie Nwosu: But you told me to ring, which is more than the journalists did.
     -> the_struck_entry
@@ -145,15 +164,21 @@ Bernie Nwosu: People upstairs on generators, and I've no way of checking who any
 Bernie Nwosu: So "I need Dr. Kim" isn't a sentence. It's the start of one.
 
 * [Emergency security consultant. She called me in just after three.]
-    ~ was_honest = true
-    ~ bernie_influence += 2
-    # influence_increased
+    {bernie_opening_stage < 2:
+        ~ was_honest = true
+        ~ bernie_influence += 2
+        # influence_increased
+        ~ bernie_opening_stage = 2
+    }
     Bernie Nwosu: Right. That I can work with.
     -> the_struck_entry
 
 * [Every minute you spend on this, those generators are burning.]
-    ~ bernie_influence -= 2
-    # influence_decreased
+    {bernie_opening_stage < 2:
+        ~ bernie_influence -= 2
+        # influence_decreased
+        ~ bernie_opening_stage = 2
+    }
     Bernie Nwosu: I've counted every one of those minutes tonight. Don't you dare use them on me. #delivery: very evenly
     Narrator: She holds your eye a second too long, then reaches for the paper log anyway.
     -> the_struck_entry
@@ -172,15 +197,21 @@ Bernie Nwosu: Never had the building just... stop knowing who anybody was.
 Bernie Nwosu: Anyway. You're not a patient and you're not press. What are you?
 
 * [Security consultant. Dr. Kim called me in.]
-    ~ was_honest = true
-    ~ bernie_influence += 2
-    # influence_increased
+    {bernie_opening_stage < 2:
+        ~ was_honest = true
+        ~ bernie_influence += 2
+        # influence_increased
+        ~ bernie_opening_stage = 2
+    }
     Bernie Nwosu: Did she, now. Let's have a look.
     -> the_struck_entry
 
 * [I'm the person who's going to get your screens back.]
-    ~ bernie_influence += 1
-    # influence_increased
+    {bernie_opening_stage < 2:
+        ~ bernie_influence += 1
+        # influence_increased
+        ~ bernie_opening_stage = 2
+    }
     Bernie Nwosu: You and four others tonight. Go on, then.
     -> the_struck_entry
 
@@ -200,18 +231,27 @@ Bernie Nwosu: That's my log. And that's somebody else's crossing-out.
 Bernie Nwosu: Nobody amends this book but me. That's the whole point of the book.
 
 * [Who's been behind this desk tonight?]
+    {bernie_opening_stage < 3:
+        ~ bernie_opening_stage = 3
+    }
     Bernie Nwosu: Me. Only me. I've not been to the loo since two.
     Bernie Nwosu: Except when I walked the police out to the car park. Five minutes, maybe.
     Bernie Nwosu: ...Five minutes.
     -> offer_key
 
 * [Does it matter? You know I'm expected.]
+    {bernie_opening_stage < 3:
+        ~ bernie_opening_stage = 3
+    }
     Bernie Nwosu: It matters to me. Somebody's been at my book.
     -> offer_key
 
 * [Leave it exactly as it is. Don't tidy it up.]
-    ~ bernie_influence += 2
-    # influence_increased
+    {bernie_opening_stage < 3:
+        ~ bernie_influence += 2
+        # influence_increased
+        ~ bernie_opening_stage = 3
+    }
     Bernie Nwosu: You want me to preserve it.
     Bernie Nwosu: You're not really a consultant, are you.
     Narrator: She lets the question sit, then visibly decides not to ask it again.

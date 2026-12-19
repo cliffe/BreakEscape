@@ -1554,7 +1554,7 @@ jump_server_ip = vm_ip_for.call('bms_jump_server', '192.168.100.10')
             { "eventPattern": "global_variable_changed:guard_hostile", "condition": "value === true", "onceOnly": true, "setGlobal": { "aes_staff_off": true } },
             { "eventPattern": "global_variable_changed:robert_vance_ko", "condition": "value === true", "onceOnly": true, "setGlobal": { "aes_staff_off": true } },
             { "eventPattern": "global_variable_changed:security_guard_ko", "condition": "value === true", "onceOnly": true, "setGlobal": { "aes_staff_off": true } },
-            { "eventPattern": "global_variable_changed:crew_warned", "condition": "value === true", "onceOnly": true, "setGlobal": { "aes_staff_off": true, "aes_staff_evacuated": true } },
+            { "eventPattern": "global_variable_changed:crew_warned", "condition": "value === true", "onceOnly": true, "setGlobal": { "aes_staff_off": true, "aes_staff_evacuated": true }, "actions": [ { "type": "play_sound", "sound": "klaxon", "times": 2 } ] },
             { "eventPattern": "global_variable_changed:racks_vented", "condition": "value === true", "onceOnly": true, "setGlobal": { "aes_staff_off": true, "aes_staff_evacuated": true } },
             <%# Blind m04: Static is a live threat all the way to the button once he turns hostile, and the one-off fight text above is spent on an earlier fight. Appended last so no saved onceOnly index moves. %>
             { "eventPattern": "npc_hostile_state_changed", "condition": "data.npcId === 'operative_static' && data.isHostile === true && data.restored !== true && globalVars.plant_door_warned !== true", "onceOnly": true, "sendTimedMessage": { "delay": 1500, "message": "Static's turned on you, and he'll chase you to the button. Put him down first: F or E punches, hold Q to block.", "skipIfGlobal": "operative_static_defeated" } },
@@ -3365,6 +3365,7 @@ jump_server_ip = vm_ip_for.call('bms_jump_server', '192.168.100.10')
           "pulse": true
         },
         { "type": "lighting_dip", "level": 0.35, "ms": 2400 },
+        { "type": "play_sound", "sound": "klaxon", "times": 2 },
         {
           "type": "hint",
           "title": "HE REACHED THE LAPTOP",
@@ -3462,6 +3463,7 @@ jump_server_ip = vm_ip_for.call('bms_jump_server', '192.168.100.10')
           "pulse": true
         },
         { "type": "lighting_dip", "level": 0.35, "ms": 2400 },
+        { "type": "play_sound", "sound": "klaxon", "times": 2 },
         {
           "type": "hint",
           "title": "THERMAL RUNAWAY: BANK B",
@@ -3496,6 +3498,7 @@ jump_server_ip = vm_ip_for.call('bms_jump_server', '192.168.100.10')
           "pulse": true
         },
         { "type": "lighting_dip", "level": 0.35, "ms": 2400 },
+        { "type": "play_sound", "sound": "klaxon", "times": 2 },
         {
           "type": "hint",
           "title": "THERMAL RUNAWAY: BANK B",
