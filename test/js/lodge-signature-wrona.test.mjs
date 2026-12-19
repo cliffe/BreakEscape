@@ -217,7 +217,7 @@ const ink = (f) => readFileSync(join(inkDir, f), 'utf8');
 test('(e) ink: the trick is gated on the board, the hook and its own closers; the ink never writes the intel global', () => {
     const w = ink('ded_l_wrona.ink');
     const line = w.split('\n').find((l) => l.startsWith('+') && l.endsWith('-> wrona_trick'));
-    for (const c of ['lodge_harbour_name_seen', 'wrona_talk_job', 'not se_intel_lodge_wrona_w', 'not wrona_trick_done', 'not wrona_trick_won', 'not ded_l_wrona_cold', 'not wrona_went_cold', 'not wrona_done()']) assert.ok(line.includes(c), c);
+    for (const c of ['lodge_harbour_name_seen', 'wrona_job_heard', 'not se_intel_lodge_wrona_w', 'not wrona_trick_done', 'not wrona_trick_won', 'not ded_l_wrona_cold', 'not wrona_went_cold', 'not wrona_done()']) assert.ok(line.includes(c), c);
     assert.ok(!/^\s*~\s*se_intel_lodge_wrona_w\b/m.test(w), 'the grant tag sets se_intel_lodge_wrona_w, never a pre-write');
     assert.ok(/#grant_fact:lodge_wrona_w/.test(w) && /#set_global:lodge_wrona_trick_failed:true/.test(w) && /#set_global:wrona_trick_done:true/.test(w));
     assert.ok(/The harbour office checks my tide log every season\. I would not cross them\./.test(w), 'the hook line');
@@ -263,7 +263,7 @@ test('(e) data: new mappings are last, the bark mapping is bark-only, the route,
     const w = J.social.intelFacts.lodge_wrona_w.deduction.routes;
     const r = w.find((x) => x.via === 'npc');
     assert.ok(r && r.id === 'ded_l_wrona' && /^Talk: /.test(r.place) && r.room, 'the talk route');
-    assert.deepEqual(r.closedBy, ['ded_l_wrona_cold', 'wrona_trick_done']);
+    assert.deepEqual(r.closedBy, ['ded_l_wrona_cold', 'wrona_trick_done', 'pq_ded_l_wrona_revealed', 'pq_ded_l_wrona_wronged']);
     assert.ok(w.length >= 2 && w.some((x) => x.via !== 'npc'), 'the tablet route stays');
     for (const k of ['lodge_harbour_name_seen', 'wrona_trick_done', 'wrona_trick_won', 'lodge_wrona_trick_failed', 'lodge_gwen_warned_harbour']) assert.equal(J.globalVariables[k], false, k);
     assert.ok(J.globalVariables.lodge_push_wrona_trick >= 1 && J.globalVariables.lodge_push_wrona_trick <= 100);

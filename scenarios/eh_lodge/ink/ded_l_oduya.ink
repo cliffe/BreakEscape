@@ -68,6 +68,7 @@ VAR oduya_cold_noted = false
 VAR oduya_cascade_noted = false
 VAR oduya_thaw_noted = false
 VAR oduya_thaw_caught_n = 0 // Catches already counted when the thaw was noted (the bag line needs a newer one)
+VAR oduya_trade_heard = false // NPC-local, saved with her variables: the hook line was heard (a reload keeps it, a knot read count would not)
 VAR oduya_went_cold = false // This conversation only: a push just took them to Cold, before the global has synced back
 VAR se_intel_lodge_oduya_online = false // Synced scenario global
 VAR se_intel_lodge_hargreaves_have_1 = false // Synced scenario global
@@ -222,13 +223,14 @@ Delphine Oduya: While you're here, a favour? Someone's posting sale notices in m
 + {not se_intel_lodge_oduya_online and not ded_l_oduya_cold and not oduya_went_cold and not ded_l_oduya_show_refused} [Do you sell through the forum?] -> oduya_show
 + {not oduya_ask_shut and not se_intel_lodge_hs_oduya_hargreaves_codex and not ded_l_oduya_cold and not oduya_went_cold and not ded_l_oduya_gossip_refused} [Who here handles rare books, or posts on the forum?] -> oduya_gossip
 + {ded_l_oduya_questions > 0 and not oduya_ask_shut and not ded_l_oduya_cold and not oduya_went_cold and not pq_finale and oduya_ask_open()} [What do you make of the other members?] -> oduya_ask_about
-+ {(se_intel_lodge_oduya_trade or se_intel_lodge_oduya_online) and oduya_talk_trade and not se_intel_lodge_oduya_o and not oduya_trick_done and not oduya_trick_won and not ded_l_oduya_cold and not oduya_went_cold and not oduya_done()} [I collect sea charts. Is there a name I can message you under?] -> oduya_trick
++ {(se_intel_lodge_oduya_trade or se_intel_lodge_oduya_online) and oduya_trade_heard and not se_intel_lodge_oduya_o and not oduya_trick_done and not oduya_trick_won and not ded_l_oduya_cold and not oduya_went_cold and not oduya_done()} [I collect sea charts. Is there a name I can message you under?] -> oduya_trick
 + {not oduya_bag} [What's in the briefcase?] -> oduya_bag
 + {pq_ded_l_oduya_ready and pq_ded_l_oduya_taken and not pq_ded_l_oduya_handed and not oduya_done()} [I traced those notices.] -> oduya_hand_over
 + {pq_ded_l_oduya_early and pq_ded_l_oduya_taken and not pq_ded_l_oduya_handed and not oduya_done()} [I traced those notices.] -> oduya_early
 + [I'll leave you to your drink.] -> oduya_leave
 
 === oduya_talk_trade ===
+~ oduya_trade_heard = true
 ~ ded_l_oduya_questions += 1
 { not ded_l_oduya_cold and not oduya_went_cold:
     ~ se_influence(5, "talk")
@@ -311,9 +313,9 @@ Narrator: She opens the forum on her phone and shows you her profile. #grant_fac
 
 === oduya_trick_price ===
 { lodge_lure_collector_landed:
-    Delphine Oduya: A buyer wrote to my private address tonight. I'm being careful who I answer. #delivery: wary
+    Delphine Oduya: After tonight's letter, I'm careful who I answer. #delivery: wary
 - else:
-    Delphine Oduya: I don't hand my name to people I've only just met. #delivery: wary
+    Delphine Oduya: I don't give my private address to people I've only just met. #delivery: wary
 }
 + [Not yet.] -> hub.topics
 + [Try anyway.] -> oduya_trick_push
@@ -328,7 +330,7 @@ Narrator: She opens the forum on her phone and shows you her profile. #grant_fac
 ~ oduya_trick_done = true
 ~ temp before = ded_l_oduya_influence
 ~ se_influence(-20, "push_failed")
-Delphine Oduya: Collectors write to the shop first. Who gave you my name? #set_global:oduya_trick_done:true #delivery: firm, upset
+Delphine Oduya: Strangers write to the shop, like everyone else. Who sent you to me? #set_global:oduya_trick_done:true #delivery: firm, upset
 -> oduya_stage_after(before - 20) ->
 -> hub.topics
 
