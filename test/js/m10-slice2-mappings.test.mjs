@@ -52,10 +52,17 @@ test('door-log text lands on security_office entry, and the gallery jam fallback
     assert.match(jam, /room_entered:gallery/);
     assert.match(jam, /!globalVars\.hax_stair_told/);
     assert.match(ERB, /"hax_stair_told": false/);
+    const callFirst = maps.find((l) => /Take the call first/.test(l));
+    assert.ok(callFirst);
+    assert.match(callFirst, /door_unlock_attempt/);
+    assert.match(callFirst, /!globalVars\.breach_go_said/);
+    const purge = maps.find((l) => /The purge is off\. He can't seal the room now/.test(l));
+    assert.ok(purge);
+    assert.match(purge, /global_variable_changed:purge_disarmed/);
     const last = maps[maps.length - 1];
-    assert.match(last, /door_unlock_attempt/);
-    assert.match(last, /Take the call first/);
-    assert.match(last, /!globalVars\.breach_go_said/);
+    assert.match(last, /npc_ko:voltage_power/);
+    assert.match(last, /Voltage goes down against his own switchgear/);
+    assert.match(last, /"onceOnly": true/);
 });
 
 test('M16: a sold traced share burns the trace; a sold live share texts that nobody followed it', () => {
