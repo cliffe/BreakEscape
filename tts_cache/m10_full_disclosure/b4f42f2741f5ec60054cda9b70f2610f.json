@@ -1,0 +1,13 @@
+{
+  "key": "b4f42f2741f5ec60054cda9b70f2610f",
+  "npc": "reinforcement_a",
+  "text": "Ms Sterling sent us. You don't leave this floor.",
+  "voice": "Sadachbia",
+  "style": "Hired night security in a converted Montana bunker. Consistent General American accent throughout -- do not shift to any other accent. Bored, wary, paid not to ask questions.",
+  "language": "en-US",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m10_full_disclosure",
+  "source": "generate",
+  "generated": "2026-12-19",
+  "recorded_at": "2026-12-19T04:08:04Z"
+}

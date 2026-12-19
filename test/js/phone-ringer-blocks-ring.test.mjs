@@ -69,15 +69,49 @@ test('a marked screen that is display:none (itself or an ancestor) does not paus
     }
 });
 
-test('the old title match is gone: an open notes minigame titled Mission Brief with no marker does not pause', async () => {
+test('the old title match is gone: a "Mission Brief" title in the DOM with no open panel and no marker does not pause', async () => {
+    // T1042 opened a notes minigame here; friction (2ec91c1a81) freezes an unforced ring behind any
+    // open panel, so this case uses no panel at all: only the title string on the page.
+    const w = makeWorld({ npcs: [npc] });
+    try {
+        put(w, '<div class="notes-title">Mission Brief</div><div class="minigame-container"><h2>Mission Brief</h2></div>');
+        assert.equal(w.fw.currentMinigame, null, 'no panel is open');
+        startRing(w);
+        await w.advance(RING_WINDOW + 2000);
+        assert.equal(w.ringer.stateOf('caller'), null, 'the ring window ran down');
+        assert.equal(missed(w), 1, 'the title string no longer pauses');
+    } finally { w.restore(); }
+});
+
+test('friction: an open notes panel freezes an unforced ring; closing it lets the window run down', async () => {
     const w = makeWorld({ npcs: [npc] });
     try {
         startRing(w);
         await w.advance(300);
-        w.fw.currentMinigame = { _sceneType: 'notes', _ending: false, params: { title: 'Mission Brief' } };
-        await w.advance(RING_WINDOW + 2000);
+        w.fw.currentMinigame = { _sceneType: 'notes', _ending: false, params: { title: 'Notes' } };
+        await w.advance(30000);                       // longer than the whole window
+        assert.equal(w.ringer.stateOf('caller'), 'ringing', 'still ringing after 30 s behind the notes panel');
+        assert.equal(missed(w), 0, 'not swallowed');
         w.fw.currentMinigame = null;
-        assert.equal(missed(w), 1, 'the ring window ran down: the title string no longer pauses');
+        await w.advance(RING_WINDOW - 1500);
+        assert.equal(w.ringer.stateOf('caller'), 'ringing', 'the time behind the panel was not counted: the player still has the window');
+        assert.equal(missed(w), 0);
+        await w.advance(3000);
+        assert.equal(w.ringer.stateOf('caller'), null, 'not left frozen after the panel closes');
+        assert.equal(missed(w), 1);
+    } finally { w.restore(); }
+});
+
+test('friction: a forced ring still runs down behind an open notes panel', async () => {
+    const w = makeWorld({ npcs: [npc] });
+    try {
+        w.nm._handleEventMapping('caller', 'door_unlock_attempt', { ...ringConfig, disableClose: true }, {});
+        await w.advance(300);
+        w.fw.currentMinigame = { _sceneType: 'notes', _ending: false, params: { title: 'Notes' } };
+        await w.advance(6500);                        // AUTO_ANSWER_MS is 6 s
+        assert.equal(w.ringer.stateOf('caller'), 'held', 'the forced call answered itself behind the panel: its clock ran');
+        assert.equal(missed(w), 0, 'a forced call is never missed');
+        w.fw.currentMinigame = null;
     } finally { w.restore(); }
 });
 

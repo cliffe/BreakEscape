@@ -7,7 +7,7 @@
 {"talk":"guard","picks":["Financial Conduct Authority","Dr Volkova"]},
 {"room":"trading_floor"},
 {"talk":"phone","picks":["Remind me where we are","Any tips on their passwords","Got it","I'm good for now"]},
-{"said":["There's an IT checklist on the checkpoint noticeboard","The IT checklist on the checkpoint noticeboard has the rule"]},
+{"said":["Volkova's office is west off the trading floor","The IT checklist on the checkpoint noticeboard has the rule"]},
 {"set":{"server_passphrase_known":true}},
 {"talk":"phone","picks":["Remind me where we are","I'm good for now"]},
 {"notSaid":["There's an IT checklist on the checkpoint noticeboard"]},

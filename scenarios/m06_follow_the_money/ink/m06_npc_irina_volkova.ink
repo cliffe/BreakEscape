@@ -73,6 +73,7 @@ VAR read_irina_notes = false       // onPickup of her research notes (P10)
 VAR architect_identity_found = false // file taken from the safe (PASS 4 fix 3)
 VAR executive_safe_opened = false // safe opened, file may still be inside
 VAR read_settlement_log = false      // settlement log picked up (round 2, M3)
+VAR traced_fund_slot = false         // settlement tracer solved (M6: show-the-trace route)
 VAR flag2_submitted = false          // story pass: the drop-site paid out the Ledger Hold Log
 VAR irina_ledger_leverage = false    // story pass: synced; she was turned with her own holds (debrief)
 VAR exchange_infiltrated = false // Synced scenario global: set by HaX when her first chat closes (M1)
@@ -262,15 +263,7 @@ Dr. Irina Volkova: So what does the FCA want to see? Our customer checks are com
 + [That's all for now.]
     #speaker:irina_volkova
     { not found_architects_fund:
-        { read_settlement_log:
-            Dr. Irina Volkova: You have the log. Check a slot against it at the custody console, and come back when you know.
-        - else:
-            { irina_trust >= 0:
-                Dr. Irina Volkova: The settlement log is in the data centre. Start there, then come back.
-            - else:
-                Dr. Irina Volkova: Fine. The settlement log is in the data centre. Start there.
-            }
-        }
+        Dr. Irina Volkova: I'll be here. The traders know where to find me.
     - else:
         {irina_trust >= 30:
             Dr. Irina Volkova: Find me if you need anything else.
@@ -384,7 +377,7 @@ Dr. Irina Volkova: Satoshi is paranoid about doors and careless about passwords.
     #give_item:keycard:m06_cto_badge
     Dr. Irina Volkova: Bring it back. And don't tell facilities I handed it over. They'll write a memo about it. #delivery: handing it over, wry
 
-    Dr. Irina Volkova: West door. Try not to judge the whiteboard.
+    Dr. Irina Volkova: West door.
     -> hub
 - else:
     // Round 2 (R2-m2): her own suspicion comes first, at any trust. (Trust 25
@@ -454,9 +447,9 @@ Narrator: She keeps talking.
         Dr. Irina Volkova: You're not from the FCA. ...No. Don't tell me yet. #delivery: quietly
     }
 }
+Dr. Irina Volkova: His wing is through the east door of the data centre. He'll be at his desk. He always is.
 #give_item:keycard:executive_access_badge
 Dr. Irina Volkova: I put the readers in on his floor. Facilities lent me a spare to do it and never asked for it back. Here.
-Dr. Irina Volkova: His wing's up the back stairs, through the east door of the data centre. He'll be at his desk. He always is.
 {irina_fate_decided:
     -> after_choice
 }
@@ -572,24 +565,34 @@ Narrator: You put your SAFETYNET credentials on the desk.
             Dr. Irina Volkova: I won't turn on Satoshi because a stranger put a badge on my desk.
         }
 
-        Dr. Irina Volkova: Financial privacy is a right. If people abuse it, that is on them.
+        {not shown_architects_fund:
+            Dr. Irina Volkova: Financial privacy is a right. If people abuse it, that is on them.
+        }
     }
-    {not shown_casualties:
-        Dr. Irina Volkova: Being pleasant isn't proof of what my mixer moved. Show me where the money went, and who sent it.
-    }
-    {shown_casualties and not shown_architects_fund:
+    {shown_architects_fund and not shown_casualties:
         Dr. Irina Volkova: The fund page proves he signed it. Show me it came through my mixer.
     }
+    {shown_casualties and not shown_architects_fund:
+        Dr. Irina Volkova: You've shown me the mixer. Show me who signed for the money.
+    }
+    {not shown_casualties and not shown_architects_fund:
+        Dr. Irina Volkova: Being pleasant isn't proof of what my mixer moved. Show me where the money went, and who sent it.
+    }
 
-    + [Then you're complicit. You're detained until the police arrive.]
-        ~ recruitment_refused = true
-        -> detain_irina
     // PASS 3 P10: what she wrote in her own office is leverage.
     + {read_irina_notes} [You wrote "What have I become?" I read it in your office.]
         -> notes_leverage
     // Story pass (2026-11-11): flag 2's Ledger Hold Log is leverage too.
     + {flag2_submitted} [You held all three ENTROPY deposits yourself. Then you let them go on his word.]
         -> ledger_leverage
+    // M6: a tracer-only player can show the three ENTROPY deposits through her mixer.
+    // The settlement log never names ENTROPY, so that route gets its own line.
+    + {found_blockchain_evidence and not shown_casualties} [These three ENTROPY deposits went through your mixer.]
+        -> show_trace_to_irina
+    + {not found_blockchain_evidence and traced_fund_slot and not shown_casualties} [I matched three deposits through your mixer.]
+        -> show_trace_to_irina
+    + {not found_blockchain_evidence and not traced_fund_slot and read_settlement_log and not shown_casualties} [Your settlement log shows the flagged deposits, and your override.]
+        -> show_trace_to_irina
     // Review minor 1: a real alternative. Giving her time can turn her.
     // Scenario design R2 (n2): once she's had time, the player can still back
     // out, so "I need an answer" never leaves detention as the only choice.
@@ -610,7 +613,34 @@ Narrator: You put your SAFETYNET credentials on the desk.
         ~ hub_quiet = true
         #exit_conversation
         -> hub
+    + [Then you're complicit. You're detained until the police arrive.]
+        ~ recruitment_refused = true
+        -> detain_irina
 }
+
+=== show_trace_to_irina ===
+#speaker:narrator
+~ shown_casualties = true
+#set_variable:shown_casualties=true
+{found_blockchain_evidence:
+    Narrator: You show her Priya's write-up: three ENTROPY deposits in, and out through her mixer.
+- else:
+    {traced_fund_slot:
+        Narrator: You show her the tracer: three deposits matched through her mixer.
+    - else:
+        Narrator: You show her the settlement log: mixer credits, and her override on the flagged deposits.
+    }
+}
+#speaker:irina_volkova
+{found_blockchain_evidence or traced_fund_slot:
+    Dr. Irina Volkova: Those three went through my mixer. I flagged them, and then I let them go.
+- else:
+    Dr. Irina Volkova: Those flagged deposits went through my mixer. I signed the override, and then I let them go.
+}
+~ irina_trust += 15
+#influence_increased
+~ moral_conflict_revealed = true
+-> recruitment_decision
 
 === notes_leverage ===
 #speaker:irina_volkova
@@ -734,6 +764,9 @@ Dr. Irina Volkova: Yes. Every deposit I cleared ended up there.
     ~ exec_badge_turn = -1
 - else:
     {
+    // m11: when nothing is left to hand over or check, one close line, not "Ask, then."
+    - irina_recruited and not (found_architects_fund and not irina_exec_badge_given) and not (not found_architects_fund and read_settlement_log and not slot_checked_visit) and not (not found_password_lists and not wordlist_handed) and not (not irina_badge_obtained and not irina_badge_cloned and not badge_handed):
+        Dr. Irina Volkova: That's all I have for now.
     - irina_recruited and assets_decided:
         Dr. Irina Volkova: {&What else do you need?|Ask, then.}
     - irina_recruited:
@@ -741,7 +774,7 @@ Dr. Irina Volkova: Yes. Every deposit I cleared ended up there.
     - assets_decided:
         Dr. Irina Volkova: They'll want me at the station too. Quickly.
     - else:
-        Narrator: She sits very still at her desk and doesn't look up. The police are on their way up for her, and she knows it.
+        Narrator: She sits very still at her desk and doesn't look up. The police are on their way for her, and she knows it.
     }
 }
 + {found_architects_fund and not irina_exec_badge_given and TURNS() > exec_badge_turn} [Satoshi's wing. You've a badge for it.]
@@ -775,9 +808,9 @@ Dr. Irina Volkova: Yes. Every deposit I cleared ended up there.
     - irina_recruited and assets_decided:
         Dr. Irina Volkova: Then go. I'll be here when they want me.
     - irina_recruited and sweep_1_lost:
-        Dr. Irina Volkova: Then be careful up there. He's moved the money once already tonight.
+        Dr. Irina Volkova: Then be careful in the executive wing. He's moved the money once already tonight.
     - irina_recruited:
-        Dr. Irina Volkova: Then be careful up there.
+        Dr. Irina Volkova: Then be careful in the executive wing.
     - else:
         Narrator: She doesn't answer.
     }

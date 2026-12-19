@@ -1,0 +1,53 @@
+{
+ "steps": [
+  {
+   "note": "PX-M3c: What's still live no longer prints the backdoor count. The backdoor is its own hub topic."
+  },
+  {
+   "set": {
+    "briefing_played": true,
+    "door_scene_done": true,
+    "flag1_submitted": true,
+    "flag2_submitted": true,
+    "backdoor_channel_live": true,
+    "backdoor_closed": false,
+    "share_zero_day": "live"
+   }
+  },
+  {
+   "talk": "phone",
+   "picks": [
+    "What's still live",
+    "That's all"
+   ]
+  },
+  {
+   "notSaid": [
+    "Forty-seven million",
+    "Fourteen million",
+    "backdoor channel"
+   ]
+  },
+  {
+   "talk": "phone",
+   "picks": []
+  },
+  {
+   "said": [
+    "The backdoor."
+   ]
+  },
+  {
+   "talk": "phone",
+   "picks": [
+    "The backdoor",
+    "That's all"
+   ]
+  },
+  {
+   "said": [
+    "backdoor channel"
+   ]
+  }
+ ]
+}

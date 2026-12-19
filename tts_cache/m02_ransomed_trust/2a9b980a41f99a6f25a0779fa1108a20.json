@@ -1,0 +1,13 @@
+{
+  "key": "2a9b980a41f99a6f25a0779fa1108a20",
+  "npc": "narrator",
+  "text": "The recovery console rings. Ghost is calling.",
+  "voice": "Algenib",
+  "style": "Cinematic, tense clinical thriller narrator. Measured and grave -- a hospital in crisis.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m02_ransomed_trust",
+  "source": "generate",
+  "generated": "2026-12-19",
+  "recorded_at": "2026-12-19T03:57:42Z"
+}

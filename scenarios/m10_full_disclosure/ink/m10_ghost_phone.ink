@@ -165,21 +165,15 @@ I'm not selling. A clean exit, for once.
     -> ghost_after
 }
 You turned me down at St. Catherine's, so this isn't a deal. I want nothing from you.
-I'm not in the bunker. I'm logged in to their duty desk from outside, and I control the lock on the Gallery Stair.
-Pieter Vos is in the gallery to collect Zero Day's early copy of the database at four.
-Zero Day sold me St. Catherine's, and they'll sell every hospital hole in that copy to anyone who pays.
-I took down one hospital. I won't help them sell the rest.
-{ghost_gift == "card":
+{
+- ghost_gift == "card":
     I can open the stair now. You already have Fonoti's name.
+- ghost_gift == "code":
+    I can open the stair now.
 - else:
     I can open the stair now, and tell you which guard carries the card for the outer lock.
 }
 The stair lock records whose login opens it. Mine would be the first trace of me anyone has.
-{ghost_gift == "card":
-    Or I log off, and HaX opens the stair from her end.
-- else:
-    Or I log off, HaX opens the stair from her end, and you get no name from me.
-}
 -> ghost_hold_menu
 
 === ghost_hold_menu ===
@@ -187,15 +181,23 @@ The stair lock records whose login opens it. Mine would be the first trace of me
     ~ ghost_second = "opened"
     ~ ghost_second_done = true
     ~ lock_guard_known = true
-    {ghost_gift == "card":
+    {
+    - ghost_gift == "card":
         Done. The stair's open, and Fonoti still has the card.
+    - ghost_gift == "code":
+        Done. The stair's open.
     - else:
         Done. The stair's open. Fonoti, the guard at the outer lock, carries the code card.
     }
+    I'm not in the bunker. I'm logged in to their duty desk from outside, and I control the lock on the Gallery Stair.
+    Pieter Vos is in the gallery to collect Zero Day's early copy of the database at four.
+    Zero Day sold me St. Catherine's, and they'll sell every hospital hole in that copy to anyone who pays.
     -> ghost_close_got
-+ [No. HaX can open it without you.]
++ [No. HaX can open it without you{ghost_gift != "card" and ghost_gift != "code": , and I'll go without the name}.]
     ~ ghost_second = "declined"
     ~ ghost_second_done = true
+    I'm not in the bunker. I'm logged in to their duty desk from outside, and I control the lock on the Gallery Stair.
+    Pieter Vos is in the gallery to collect Zero Day's early copy of the database at four.
     Your call. I'm logging off, and the stair is HaX's to open.
     -> ghost_close_und
 

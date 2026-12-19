@@ -356,7 +356,8 @@ test('m1: the incoming-call banner keeps clear of the moved timer (terminal phon
   layer.id = 'phone-ring-layer';
   layer._r = [550, 12, 850, 92];
   const call = r.doc.createElement('div');
-  call.className = 'incoming-call';
+  // A ringing banner now steps aside over a panel; the hold pill is the call strip still placed there
+  call.className = 'incoming-call incoming-call-hold';
   call._r = [550, 12, 850, 92];
   layer.appendChild(call);
   r.doc.body.appendChild(layer);
