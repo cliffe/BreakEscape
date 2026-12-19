@@ -102,7 +102,7 @@ test('escalation fires once on the first server_room entry and moves the clock b
     assert.equal(m.sendTimedMessage.message, "Started early, still finishes on their schedule. Half eight.");
     assert.ok(m.sendTimedMessage.message.split(/\s+/).length <= 25);
     assert.ok(!m.condition, 'tests nothing it sets');
-    assert.ok(i >= hax.length - 11, 'appended near the tail (S3, the S6 exposure ring and the five office-life struck mappings come later)');
+    assert.ok(i >= hax.length - 16, 'appended near the tail (S3, the S6 exposure ring, five office-life struck mappings and five slice B1 mappings come later)');
     const anchors = scenario.gameClock.anchors;
     assert.equal(anchors.length, 6);
     const last = anchors[anchors.length - 1];
