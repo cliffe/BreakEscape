@@ -540,7 +540,7 @@ Agent HaX: The phone logs show four minutes from a TalentStack number, once Torr
 {recruiter_deal_offered:
     Agent HaX: The Recruiter takes her orders from the Architect. That's the first link we've had between them.
 - else:
-    Agent HaX: Her number turned up in Torres's phone. She takes her orders from the Architect.
+    Agent HaX: The Recruiter's number was in Torres's phone. Her calls route back to the Architect's people. That's our first link.
 }
 
 Agent HaX: Somebody pays the Architect, too. Next, we follow the money.

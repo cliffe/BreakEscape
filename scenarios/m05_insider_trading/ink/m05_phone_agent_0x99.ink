@@ -200,7 +200,7 @@ I hope it was worth it.
 === exposure_call_choices ===
 // lint: call-knot
 + [The programme needed to be seen.]
-    It will be. So will you. Patricia's phone won't stop once it runs.
+    It will be. So will you. Patricia's phone won't stop once the story runs.
     #exit_conversation
     -> DONE
 + [I know what it cost.]
@@ -574,7 +574,7 @@ Ruth. Why?
 === hax_halloran_why ===
 {halloran_accused or torres_identified: -> support_hub}
 #speaker:agent_0x99
-+ [Her spare is on the server hallway at night. It's in the badge log.]
++ {found_door_log} [Her spare is on the server hallway at night. It's in the badge log.]
     Ruth. Her spare, on the server hallway in the small hours.
     And why would Ruth sell?
     -> hax_halloran_motive
@@ -588,9 +588,13 @@ Ruth. Why?
     Ben is on that log one evening, on his own badge. That isn't Ruth.
     #exit_conversation
     -> support_hub
-+ [The spare never left her desk. Owen's night log must be wrong.]
++ [Her spare was swiped on the 23rd. She's the one carrying it.]
     ~ torres_reason_guessed = true
-    The log is the log. Come back when you're sure.
+    Her spare. Not her hand on it. Who else could carry it?
+    #exit_conversation
+    -> support_hub
++ {not found_door_log} [I can't prove the timing yet. Owen prints the door log.]
+    Get Owen's door log first. Then ring me.
     #exit_conversation
     -> support_hub
 
@@ -603,8 +607,11 @@ Ruth. Why?
     -> hax_halloran_suspend
 + [The spare is hers. She wants the night log left unread.]
     -> hax_halloran_suspend
-+ [The Home Office contract ends, and she wants the work to go with her.]
-    -> hax_halloran_suspend
++ [She signed off the vetting files. She'd know who to sell.]
+    ~ torres_reason_guessed = true
+    She signs everyone's. That's her job, not a reason.
+    #exit_conversation
+    -> support_hub
 
 === hax_halloran_suspend ===
 {halloran_accused or torres_identified: -> support_hub}
@@ -641,24 +648,24 @@ If she's the wrong name, the right one has just watched Security move. Be sure a
 // ends the call.
 === hax_case_why ===
 {torres_identified: -> support_hub}
-+ [TalentStack offered him a post after the contract ends.]
++ {recruiter_contacted_player} [The Recruiter rang you tonight. She'd have rung him the same way.]
     ~ torres_reason_guessed = true
-    An offer isn't a sale. I asked why him.
+    Maybe. That's how she works, not why he said yes.
     #exit_conversation
     -> support_hub
-+ [He's been passed over for the lead role twice.]
++ [The CEO stood your investigation down. Someone senior is covering for him.]
     ~ torres_reason_guessed = true
-    That's a grievance, not a motive I can write down.
+    That's why nobody caught him. I asked why he did it.
     #exit_conversation
     -> support_hub
-+ [Money. His wife's treatment isn't covered, and he's borrowed against the house.]
++ {found_medical_bills} [Money. His wife's treatment isn't covered, and he's borrowed against the house.]
     {hax_proof_given:
         Money, and you've shown me how. That's both.
         -> hax_named
     }
     Money. And the proof it's leaving?
     -> hax_case_proof
-+ [His own journal. He knows what it costs, and he's doing it anyway.]
++ {found_torres_journal} [His own journal. He knows what it costs, and he's doing it anyway.]
     {hax_proof_given:
         In his own hand, and you've shown me how. That's both.
         -> hax_named
@@ -765,16 +772,20 @@ The data centre door just logged his print. He's at the upload terminal.
     Read it again. His badge never touches the server hallway. Hers does.
     #exit_conversation
     -> support_hub
-+ [Ben Ashworth came in on Thursday evening, on his own badge.]
++ [Ben's badge is in the log on the 24th. He's the one going in at night.]
     ~ torres_reason_guessed = true
-    Once, on his own badge, and not on the nights that matter. That isn't David.
+    Once, at eight, on his own card. That's not the pattern.
     #exit_conversation
     -> support_hub
-+ [His badge comes in the front door six minutes before her spare. Every night.]
++ {found_door_log} [His badge comes in the front door six minutes before her spare. Every night.]
     -> hax_log_reason_right
-+ [Halloran puts him in her lab after hours, and the spare is the lab's.]
++ {halloran_questioned} [Halloran puts him in her lab after hours, and the spare is the lab's.]
     Her word, about her own badge. Enough to look, not to act.
     -> hax_partial_retry
++ {not found_door_log} [I can't prove the timing yet. Owen prints the door log.]
+    Get Owen's door log first. Then ring me.
+    #exit_conversation
+    -> support_hub
 
 === hax_log_reason_right ===
 #speaker:agent_0x99

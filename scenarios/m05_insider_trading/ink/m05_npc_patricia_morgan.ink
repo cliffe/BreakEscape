@@ -74,7 +74,8 @@ VAR door_log_reasoned = false // Synced scenario global: the player has read the
 VAR it_notice_read = false
 VAR door_log_reasoned_first = false // Synced scenario global (pass 5 R3-1): the front-door reason given in a reason menu, before the naming; set only in the *log_reason_right knots. The early-naming reward reads this, not door_log_reasoned
 VAR owen_refused_password = false // Synced scenario global (pass 5 puzzle R1, P6): Owen has been asked for the server-room password and wanted a reason; set by Owen. Patricia's sign-off waits for it
-VAR recruiter_threat_made = false // Synced scenario global: the Recruiter threatened to ring the CEO; t9 later line
+VAR recruiter_contacted_player = false
+VAR recruiter_threat_made =false // Synced scenario global: the Recruiter threatened to ring the CEO; t9 later line
 VAR torres_reason_guessed = false // Synced scenario global (pass 5 R2 B2): a wrong reason or a wrong name was tried; also set by HaX and Patricia's phone/in person. Excludes the early-naming reward
 VAR final_choice = "" // Synced scenario global: Torres' fate; set by m05_torres_confrontation and HaX's post-KO call. Read for her reaction (D5-8)
 
@@ -220,7 +221,7 @@ Patricia Morgan: When you think you have a name, bring me the why and the proof.
         Patricia Morgan: I've told the police to stand down. Your call.
     }
     {recruiter_threat_made:
-        Patricia Morgan: Told the CEO you're mine.
+        Patricia Morgan: I've told the CEO you work for me tonight.
     }
 - halloran_accused and not torres_identified and not accused_prompt_said:
     ~ accused_prompt_said = true
@@ -506,7 +507,7 @@ Patricia Morgan: Ruth. Why?
 === halloran_why ===
 {halloran_accused or torres_identified: -> hub}
 #speaker:patricia_morgan
-+ [Her spare is on the server hallway at night. It's in the badge log.]
++ {found_door_log} [Her spare is on the server hallway at night. It's in the badge log.]
     Patricia Morgan: Ruth. Her spare, on the server hallway in the small hours.
     Patricia Morgan: And why would Ruth sell?
     -> halloran_motive
@@ -520,11 +521,16 @@ Patricia Morgan: Ruth. Why?
     #influence_decreased
     Patricia Morgan: Ben is on that log one evening, on his own badge. That isn't Ruth.
     -> reason_wrong
-+ [The spare never left her desk. Owen's night log must be wrong.]
++ [Her spare was swiped on the 23rd. She's the one carrying it.]
     ~ patricia_influence -= 1
     #influence_decreased
-    Patricia Morgan: The log is the log. Come back when you're sure.
+    Patricia Morgan: Her spare. Not her hand on it. Who else could carry it?
     -> reason_wrong
++ {not found_door_log} [I can't prove the timing yet. Owen prints the door log.]
+    Patricia Morgan: Then get it from him and come back. I'm not naming anyone on a hunch.
+    ~ hub_quiet = true
+    #exit_conversation
+    -> hub
 
 === halloran_motive ===
 {halloran_accused or torres_identified: -> hub}
@@ -535,8 +541,11 @@ Patricia Morgan: Ruth. Why?
     -> accuse_halloran_suspend
 + [The spare is hers. She wants the night log left unread.]
     -> accuse_halloran_suspend
-+ [The Home Office contract ends, and she wants the work to go with her.]
-    -> accuse_halloran_suspend
++ [She signed off the vetting files. She'd know who to sell.]
+    ~ patricia_influence -= 1
+    #influence_decreased
+    Patricia Morgan: She signs everyone's. That's her job, not a reason.
+    -> reason_wrong
 
 === accuse_halloran_suspend ===
 {halloran_accused or torres_identified: -> hub}
@@ -592,16 +601,21 @@ Patricia Morgan: If you're wrong, that's her career. And whoever it really is ha
     #influence_decreased
     Patricia Morgan: Read it again. His badge never touches the server hallway. Hers does.
     -> reason_wrong
-+ [Ben Ashworth came in on Thursday evening, on his own badge.]
++ [Ben's badge is in the log on the 24th. He's the one going in at night.]
     ~ patricia_influence -= 1
     #influence_decreased
-    Patricia Morgan: Once, on his own badge, and not on the nights that matter. That isn't David.
+    Patricia Morgan: Once, at eight, on his own card. That's not the pattern.
     -> reason_wrong
-+ [His badge comes in the front door six minutes before her spare. Every night.]
++ {found_door_log} [His badge comes in the front door six minutes before her spare. Every night.]
     -> log_reason_right
-+ [Halloran puts him in her lab after hours, and the spare is the lab's.]
++ {halloran_questioned} [Halloran puts him in her lab after hours, and the spare is the lab's.]
     Patricia Morgan: Her word, about her own badge. It's enough to look, not to act.
     -> partial_retry
++ {not found_door_log} [I can't prove the timing yet. Owen prints the door log.]
+    Patricia Morgan: Then get it from him and come back. I'm not naming anyone on a hunch.
+    ~ hub_quiet = true
+    #exit_conversation
+    -> hub
 
 // The influence change and its tag sit above each wrong reply (D5-6).
 === reason_wrong ===
@@ -675,24 +689,24 @@ Patricia Morgan: I sign that log off every Monday. I never once read the front d
 // a wrong one costs her trust and ends the conversation, as in torres_why.
 === case_why ===
 {torres_identified: -> hub}
-+ [TalentStack offered him a post after the contract ends.]
++ {recruiter_contacted_player} [The Recruiter rang you tonight. She'd have rung him the same way.]
     ~ patricia_influence -= 1
     #influence_decreased
-    Patricia Morgan: An offer isn't a sale. I asked why him.
+    Patricia Morgan: Maybe. That's how she works, not why he said yes.
     -> reason_wrong
-+ [He's been passed over for the lead role twice.]
++ [The CEO stood your investigation down. Someone senior is covering for him.]
     ~ patricia_influence -= 1
     #influence_decreased
-    Patricia Morgan: That's a grievance, not a motive I can write down.
+    Patricia Morgan: That's why nobody caught him. I asked why he did it.
     -> reason_wrong
-+ [Money. His wife's treatment isn't covered, and he's borrowed against the house.]
++ {found_medical_bills} [Money. His wife's treatment isn't covered, and he's borrowed against the house.]
     {proof_given:
         Patricia Morgan: Money. And you've shown me how. That's both.
         -> significant_reaction
     }
     Patricia Morgan: Money. All right. And the proof it's leaving?
     -> case_proof
-+ [His own journal. He knows what it costs, and he's doing it anyway.]
++ {found_torres_journal} [His own journal. He knows what it costs, and he's doing it anyway.]
     {proof_given:
         Patricia Morgan: In his own hand. And you've shown me how. That's both.
         -> significant_reaction

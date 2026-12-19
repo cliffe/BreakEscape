@@ -405,9 +405,8 @@ Owen Gallagher: Board bought it because you can't write a thumb on a sticky note
 #speaker:owen_gallagher
 ~ lockbox_code_given = true
 Owen Gallagher: It's the same as my badge number. Don't make me say it.
-+ [It's on the swipe log, isn't it?]
-    Owen Gallagher: Yes. Every swipe log I print. Don't make me change that login first.
-    -> hub
+Owen Gallagher: Every swipe's on the log I print. Ask me before anyone changes that login.
+-> hub
 
 // PASS 4 (whodunnit). The give tag sits on the first line; the local flag
 // hides the ask until the pickup's onRead syncs found_door_log.
@@ -443,7 +442,7 @@ Narrator: He prints the log and hands it over. It goes into your notes as the Af
     {halloran_accused:
         Owen Gallagher: Patricia had me pull Ruth's badge. Now she wants you in David's office. What's going on?
         #speaker:narrator
-        Narrator: Better you don't know yet.
+        Narrator: You tell him he's better off not knowing yet.
         #speaker:owen_gallagher
     - else:
         Owen Gallagher: Yeah, Patricia messaged. On her authority, she said.

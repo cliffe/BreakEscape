@@ -349,8 +349,7 @@ David Torres: Not too far gone? You don't know how far.
 
 + [Go back to your desk. Feed them our data. Lead us to the rest.]
     -> torres_deal_offered
-+ [Stay in the building. We'll talk terms after you stop the upload.]
-    David Torres: After. Fine. Stop it first.
++ [You go back to your desk and feed them our data. Elena's trial gets paid.]
     -> torres_deal_offered
 
 === torres_deal_offered ===
@@ -364,13 +363,9 @@ Narrator: You make the offer: the trial paid for, and somewhere quiet for the fa
     Narrator: You tell him the Recruiter rang you tonight, and that she is recruiting other people as well.
     David Torres: She told me I was the only one.
 }
-{recruiter_contacted_player and recruiter_deal_offered and not found_pipeline_list:
-    Narrator: You tell him the Recruiter rang you tonight, and that she is recruiting other people as well.
-    David Torres: She told me I was the only one.
-}
-{recruiter_contacted_player and not recruiter_deal_offered and not found_pipeline_list:
+{recruiter_contacted_player and not found_pipeline_list:
     Narrator: You tell him the Recruiter rang you tonight.
-    David Torres: She told me I was the only one.
+    David Torres: She rang you? Then she's already replacing me.
 }
 
 + [I need everything. How she contacts you, how you're paid, who else you've met.]
@@ -391,7 +386,6 @@ David Torres: Charges. And you'd pay for Elena?
     ~ elena_treatment_funded = true
     -> arrest_cooperation
 + [Charges, yes. I can't promise Elena.]
-    David Torres: Then I've nothing else to say.
     -> arrest_no_cooperation
 
 === torres_accepts_turn ===
@@ -453,7 +447,7 @@ David Torres: So what are you?
 === arrest_family_question ===
 #speaker:david_torres
 
-David Torres: If I'm in a cell, the other patients on that trial wait with her.
+David Torres: If I'm in a cell, nobody finds that money. Not for her.
 
 David Torres: She dies. Sofia and Miguel watch it happen.
 

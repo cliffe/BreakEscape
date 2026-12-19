@@ -1807,10 +1807,11 @@ torres_journal_excerpt = "Met the Recruiter again. Debt relief plus a standing r
             { "_comment": "R2 m7: once the Recruiter has called and the turn is done, the recruiter task is answered.", "eventPattern": "global_variable_changed:final_choice", "condition": "value === 'turn_double_agent' && globalVars.recruiter_contacted_player === true", "onceOnly": true, "completeTask": "find_entropy_pamphlet" },
             { "_comment": "R2 m7 reload twin: turn already done after she rang.", "eventPattern": "game_loaded", "condition": "globalVars.final_choice === 'turn_double_agent' && globalVars.recruiter_contacted_player === true", "completeTask": "find_entropy_pamphlet" },
             { "_comment": "R2 m48: flag 1 twin when the portal login card is already held.", "eventPattern": "global_variable_changed:flag1_submitted", "condition": "value === true && globalVars.portal_login_found === true", "onceOnly": true, "sendTimedMessage": { "delay": 1500, "message": "That's the login you've got. Use it." } },
-            { "_comment": "R2 m47: flag 3 twin once Torres is already named.", "eventPattern": "global_variable_changed:flag3_submitted", "condition": "value === true && globalVars.named_before_portal === true", "onceOnly": true, "sendTimedMessage": { "delay": 1500, "message": "It's his badge. The authorisation sits where only root can read." } },
-            { "_comment": "R2 m47: sudo pointer as a second short text after the named twin.", "eventPattern": "global_variable_changed:flag3_submitted", "condition": "value === true && globalVars.named_before_portal === true", "onceOnly": true, "sendTimedMessage": { "delay": 4500, "message": "Sudo guide's yours." } },
+            { "_comment": "R2 m47: flag 3 twin once Torres is already named.", "eventPattern": "global_variable_changed:flag3_submitted", "condition": "value === true && globalVars.named_before_portal === true", "onceOnly": true, "sendTimedMessage": { "delay": 1500, "message": "Staged on the spare he's been using. Sudo guide's yours. The authorisation sits where only root can read." } },
+            { "_comment": "R2 m47: retired in R1 review fixes (merged into the flag 3 named twin above; index kept).", "eventPattern": "global_variable_changed:flag3_submitted", "condition": "value === true && value !== true", "onceOnly": true, "sendTimedMessage": { "delay": 4500, "message": "Sudo guide's yours." } },
             { "_comment": "R2 m30: track whether the player is in Patricia's office, so the escort waits until they leave.", "eventPattern": "room_entered:patricia_office", "condition": "globalVars.in_patricia_office !== true", "cooldown": 0, "onceOnly": false, "setGlobal": { "in_patricia_office": true } },
-            { "_comment": "R2 m30: leaving her office for reception.", "eventPattern": "room_entered:reception_lobby", "condition": "globalVars.in_patricia_office === true", "cooldown": 0, "onceOnly": false, "setGlobal": { "in_patricia_office": false } }
+            { "_comment": "R2 m30: leaving her office for reception.", "eventPattern": "room_entered:reception_lobby", "condition": "globalVars.in_patricia_office === true", "cooldown": 0, "onceOnly": false, "setGlobal": { "in_patricia_office": false } },
+            { "_comment": "R2 m30 (R1 review m-5): a reload can spawn the player outside her office with the flag still set, which would hold the escort.", "eventPattern": "game_loaded", "condition": "globalVars.in_patricia_office === true", "cooldown": 0, "onceOnly": false, "setGlobal": { "in_patricia_office": false } }
           ]
         },
         {
@@ -1985,7 +1986,7 @@ torres_journal_excerpt = "Met the Recruiter again. Debt relief plus a standing r
             {
               "_comment": "R2 t8: after the fate, she rings once the player leaves the data centre.",
               "eventPattern": "room_entered:server_room",
-              "condition": "globalVars.final_choice !== '' && globalVars.recruiter_deal_decided !== true && globalVars.recruiter_line_dead !== true && globalVars.mission_complete !== true",
+              "condition": "globalVars.final_choice !== '' && globalVars.recruiter_deal_decided !== true && globalVars.recruiter_line_dead !== true && globalVars.recruiter_contacted_player !== true && globalVars.mission_complete !== true",
               "onceOnly": true,
               "delayMs": 4000,
               "conversationMode": "phone-chat",
@@ -2233,7 +2234,7 @@ torres_journal_excerpt = "Met the Recruiter again. Debt relief plus a standing r
             {
               "_comment": "R2 m30: start the corridor walk once the player leaves Patricia's office.",
               "eventPattern": "room_entered:reception_lobby",
-              "condition": "globalVars.halloran_accused === true && globalVars.halloran_ko !== true && globalVars.halloran_escort_done !== true",
+              "condition": "globalVars.halloran_accused === true && globalVars.halloran_ko !== true && globalVars.halloran_escort_done !== true && globalVars.halloran_escort_started !== true",
               "cooldown": 0,
               "onceOnly": true,
               "walkIn": { "from": "reception_lobby" },
@@ -2943,7 +2944,7 @@ torres_journal_excerpt = "Met the Recruiter again. Debt relief plus a standing r
             {
               "_comment": "R2 m30: start her walk once the player leaves Patricia's office.",
               "eventPattern": "room_entered:reception_lobby",
-              "condition": "globalVars.halloran_accused === true && globalVars.halloran_ko !== true && globalVars.halloran_escort_done !== true",
+              "condition": "globalVars.halloran_accused === true && globalVars.halloran_ko !== true && globalVars.halloran_escort_done !== true && globalVars.halloran_escort_started !== true",
               "cooldown": 0,
               "onceOnly": true,
               "walkOut": { "to": "open_office_area" },
