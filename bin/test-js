@@ -92,6 +92,14 @@ tmp=$(node -p 'require("os").tmpdir()' 2>/dev/null || echo /tmp)
 export tmp
 # The validator compiles ink in parallel; with -j 8 test files spawning it, keep each to 2 compiles.
 export BE_VALIDATOR_INK_JOBS="${BE_VALIDATOR_INK_JOBS:-2}"
+# Every `ruby` the tests start loads tools/ruby-iseq-cache.rb, which keeps compiled Ruby keyed by each
+# file's contents, so the ~3,100 validator runs stop re-parsing the validator (about a third less CPU
+# for the validator tests). The cache sits under the OS temp dir: fresh for each train-check run
+# (TMPDIR is its own temp dir), per user otherwise. BE_ISEQ_CACHE=0 turns it off.
+if [ "${BE_ISEQ_CACHE:-1}" != 0 ] && [ -f tools/ruby-iseq-cache.rb ] && [[ "$PWD" != *" "* ]]; then
+  export BE_ISEQ_CACHE_DIR="${BE_ISEQ_CACHE_DIR:-$tmp/be-iseq-cache-$(id -u)}"
+  export RUBYOPT="${RUBYOPT:+$RUBYOPT }-r$PWD/tools/ruby-iseq-cache.rb"
+fi
 
 run_one() {
   ulimit -c 0 2>/dev/null
