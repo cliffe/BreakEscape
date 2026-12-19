@@ -41,7 +41,7 @@
     },
     "payoff:t_lodge_pq_wrona_w@lodge_wrona_w": {
       "hands": 1,
-      "note": "signature slice 5: the tablet route and Wrona's harbour-office talk route give the same fact on purpose (two independent routes to the W cell; the talk route is the cheaper one, as with Quayle and Hargreaves)."
+      "note": "signature slice 5: the tablet and Wrona's harbour-office talk route give only the W cell, so the audit counts the talk route as its only casebook payoff and the tablet as a duplicate. The tablet keeps its own quest payoff the audit does not model: the tide-table hand-in lights the harbour lamp and opens the sea door. Quayle and Hargreaves have no such entry because their device routes give a second cell."
     }
   }
 }
