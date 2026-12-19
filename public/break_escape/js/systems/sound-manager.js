@@ -137,6 +137,8 @@ class SoundManager {
         this.scene.load.audio('coffee_machine', 'sounds/coffee_machine.mp3');
         // CC0, derived from desk_phone_ring (guitarguy1985 "ring.wav", Freesound 53447) with an ffmpeg low-pass
         this.scene.load.audio('distant_phone', 'sounds/distant_phone.mp3');
+        // PixelLab sound effect, 3 s: the alarm klaxon (scenario play_sound action)
+        this.scene.load.audio('klaxon', 'sounds/klaxon.mp3');
     }
 
     /**
@@ -180,7 +182,9 @@ class SoundManager {
             // Ambient room sounds
             'server_room_ventilation',
             // Room tone (slice 20): beds, the typing loop and the one-shots
-            'office_ambient', 'kitchen_tone', 'typing_loop', 'copier_run', 'kettle_boil', 'coffee_machine', 'distant_phone'
+            'office_ambient', 'kitchen_tone', 'typing_loop', 'copier_run', 'kettle_boil', 'coffee_machine', 'distant_phone',
+            // Alarm klaxon (play_sound action)
+            'klaxon'
         ];
 
         for (const soundName of soundNames) {
