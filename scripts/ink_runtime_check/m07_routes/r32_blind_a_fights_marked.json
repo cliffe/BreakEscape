@@ -39,7 +39,7 @@
   { "ko": "thomas_park" },
   { "enter": "scada_control" },
   { "talk": "mercer", "picks": ["Say nothing", "Doctor, this ends here", "Away from the console"] },
-  { "said": ["[choice] Away from the console, or I put you on the floor. (Fight him.)", "comes towards you anyway. This is going to be a fight.", "Mercer's coming at you."] },
+  { "said": ["[choice] Away from the console, or I put you on the floor. (Fight him.)", "comes at you anyway.", "Mercer's coming at you."] },
   { "flag": 1 },
   { "flag": 2 },
   { "flag": 3 },
