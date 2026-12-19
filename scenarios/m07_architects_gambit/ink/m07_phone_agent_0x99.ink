@@ -150,7 +150,14 @@ The team's logged for {team_assignment == "fracture": Fracture, Washington|{team
     Checkpoint, ops floor, then the server hall behind a badge reader.
     North of the server hall, the control room, on a password. The engineer in the server hall knows it, and ENTROPY's own traffic leaks it.
     South, the plant: keyed door, then a keypad down to the cable vault.
-    One checkpoint guard is bought. Assume every reader logs you.
+    {
+    - hollis_ko:
+        Hollis is down. Assume every reader still logs you.
+    - hollis_resolved != "":
+        The checkpoint is behind you. Assume every reader still logs you.
+    - else:
+        One checkpoint guard is bought. Assume every reader logs you.
+    }
     // PASS 5 design r2 (browser N2): back to the hub, so a reopened thread
     // lands on "Where do I stand?" and not on this sub-menu.
     -> hub
@@ -298,7 +305,7 @@ Meltdown. Passed up and confirmed.
     -> commit_team
 
 // --- The redirect window: open (never when the team is already there) ---
-+ {projection_revised and team_assigned and team_assignment != "trojan_horse" and not team_redirected and not redirect_window_closed and (redirect_call_done or redirect_call_missed)} [Those numbers were understated. I want the team moved to Trojan Horse.]
++ {projection_revised and team_assigned and team_assignment != "trojan_horse" and not team_redirected and not redirect_window_closed and not grid_saved and not flag4_submitted and (redirect_call_done or redirect_call_missed)} [Those numbers were understated. I want the team moved to Trojan Horse.]
     -> redirect_open
 
 // --- The redirect window: closed, refused out loud ---
@@ -455,7 +462,7 @@ Meltdown. Passed up and confirmed.
     -> password_line ->
 - not flag3_submitted:
     Log in on their host as their operator. That account holds the next flag. Submit it and the clock starts.
-    {projection_revised and team_assigned and team_assignment != "trojan_horse" and not team_redirected and not redirect_window_closed and (redirect_call_done or redirect_call_missed):
+    {projection_revised and team_assigned and team_assignment != "trojan_horse" and not team_redirected and not redirect_window_closed and not grid_saved and not flag4_submitted and (redirect_call_done or redirect_call_missed):
         If you mean to move the team, do it before that flag's in.
     }
 - not flag4_submitted:
@@ -628,7 +635,11 @@ Meltdown. Passed up and confirmed.
     Not yet. Put the rest of the flags through the relay and he's on straight after.
 - else:
     {not generator_hall_reached or not found_mole_evidence:
-        All four flags are in. The plant's still got things worth bagging, south of the server hall. Once he's on, the night's over.
+        {grid_saved:
+            All four flags are in. Once he's on, the night's over.
+        - else:
+            All four flags are in. The plant's still got things worth bagging, south of the server hall. Once he's on, the night's over.
+        }
     }
 }
 -> bring_choices
@@ -637,7 +648,7 @@ Meltdown. Passed up and confirmed.
 // lint: call-knot
 + {flag1_submitted and flag2_submitted and flag3_submitted and flag4_submitted} [Put him through. That ends tonight. #ending_check]
     ~ debrief_requested = true
-    Putting you through. He's waiting.
+    {&Putting you through. He's waiting.|On the line. He's ready.|Putting you through now.}
     #exit_conversation
     -> DONE
 + {not (flag1_submitted and flag2_submitted and flag3_submitted and flag4_submitted)} [Understood. Bring me in once it's through.]
@@ -819,13 +830,17 @@ No. I'm sorry. That window's shut.
 ~ moral_discussed = true
 Yeah. I've been sitting with that since you made the call.
 
-Whichever way you turned it, two went unanswered. One team, three fires. ENTROPY built that arithmetic on purpose.
+{hurt_line_said:
+    One team, three fires. ENTROPY built that arithmetic on purpose.
+- else:
+    Whichever way you turned it, two went unanswered. One team, three fires. ENTROPY built that arithmetic on purpose.
+}
 
 -> moral_soundingboard_choices
 
 === moral_soundingboard_choices ===
 + [How do you carry that?]
-    Badly, if you're any good. Nobody comes out of triage clean.
+    Badly, if you're any good. Every option tonight cost someone.
     You're in the one place a person on the ground could reach. Hold onto that.
     -> hub
 
@@ -941,7 +956,7 @@ He had your deployment before the order went out. Somebody handed ENTROPY you, b
 I'll tell Netherton myself. Not on this line.
 
 {grid_saved and not countdown_expired:
-    You still saved eight point four million people.
+    The grid still held. Don't let this take that off you.
 }
 {grid_saved and countdown_expired:
     // Phase 4 dialogue C1 (D7-38): Seattle went dark.
@@ -982,7 +997,7 @@ Submit its flag and the relay hands you the capture. The control room password's
 You've got a name from the share and a password from the listener. That's one login, and that account holds the next flag.
 
 But open the control room door first. The moment you put that login flag through the relay, assume they see you and start the clock.
-{projection_revised and team_assigned and team_assignment != "trojan_horse" and not team_redirected and not redirect_window_closed and (redirect_call_done or redirect_call_missed):
+{projection_revised and team_assigned and team_assignment != "trojan_horse" and not team_redirected and not redirect_window_closed and not grid_saved and not flag4_submitted and (redirect_call_done or redirect_call_missed):
     And if you mean to move the team, do it before that flag's in.
 }
 -> hub
@@ -1040,7 +1055,11 @@ RFID cloning guide's in your kit.
 
 The reader trusts the card and never asks who's holding it.
 
-Hollis's badge works, and so does a copy: stand close while he talks and the cloner reads it. Or the badge station behind his desk.
+{badge_obtained:
+    You've got his badge. The reader won't ask who's holding it.
+- else:
+    Hollis's badge works, and so does a copy: stand close while he talks and the cloner reads it. Or the badge station behind his desk.
+}
 
 Quiet and quick. Go.
 -> hub
@@ -1081,7 +1100,7 @@ Then scan every port, not just the usual ones, and connect to anything that answ
 === guide_ssh ===
 ~ ssh_guide_hint_given = true
 #give_item:lab-workstation:m07_ssh_field_guide
-SSH guide's in your kit. The worked example's the hospital job. Skip the Hydra half; you already have the pair.
+SSH guide's in your kit. The worked example's the hospital job. Skip the brute-force half; you already have the name and the password.
 
 One login: the name from the share, the password from the listener. Look through what that account holds.
 

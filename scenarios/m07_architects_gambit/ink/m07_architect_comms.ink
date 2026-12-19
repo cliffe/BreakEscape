@@ -117,7 +117,7 @@ Four fires tonight, and only one of you. I set them so you'd have to choose. #de
 // S3-I1: the theme line is no longer said in the T-30 close; the first guarded close later says it once.
 There is a decision in front of you tonight. Make it however you like. I only want to see it made.
 
-You are in my building now, Agent. Look up.
+You are in my building now, Agent. Every screen on that floor is mine.
 
 Narrator: The line drops. The log shows one call: no number, no name.
 
@@ -226,7 +226,7 @@ Narrator: Dead air, then the ordinary hiss of the line.
 - team_redirected:
     You moved them. I had wondered whether you would.
 - redirect_window_closed:
-    Forty minutes. Your team is committed now, wherever you left it.
+    The window's shut. Your team is committed now, wherever you left it.
 // Phase 4 dialogue C1 (D7-20): a direct Trojan player has heard "no bodies in
 // the brief" twice already. (M7): the dropped T-10 bark carried "ten minutes";
 // the open-window branches now speak it (one clip), since the window is still open on them.
@@ -239,7 +239,6 @@ Narrator: Dead air, then the ordinary hiss of the line.
     You've found the discrepancy. Good. Now watch how long it takes you to act on it.
 - else:
     Ten minutes before your team is too committed to move.
-    The beauty of entropy is that it doesn't require me to win. It only requires you to wait.
 }
 {t20_folded and not team_redirected and team_assignment != "trojan_horse":
     {team_assignment == "fracture":
@@ -295,9 +294,10 @@ Narrator: The call ends mid-syllable.
 {team_redirected or redirect_window_closed or redirect_call_done:
     -> redirect_gone
 }
-You found the correction. Then you know Austin was the real target, and your team is in {team_assignment == "fracture": Washington|San Francisco}. #delivery: calm, unhurried, as though discussing the weather
+You found the real Austin numbers. Then you know Austin was the real target, and your team is in {team_assignment == "fracture": Washington|San Francisco}. #delivery: calm, unhurried, as though discussing the weather
 
 Move them, and {team_assignment == "fracture": Washington|San Francisco} goes ahead without you. Stay, and Austin does. Tell HaX. #delivery: soft, a little pleased, then silence
+Agent HaX: I'm here. Say it and I'll move them.
 -> redirect_live_choices
 
 // Choices-only, so a re-navigation replays none of the text above.
@@ -384,9 +384,9 @@ You are late. The window is shut. #delivery: flat, final
 === t5_close ===
 // lint: call-knot
 {team_assignment == "":
-    You'll have to name all three, eventually, to somebody with a tablet.
+    You'll have to name all three, eventually, to your director, by morning.
 - else:
-    Do you believe in yours enough to name them? You will have to, eventually, to somebody with a tablet.
+    Do you believe in yours enough to name them? You will have to, eventually, to your director, by morning.
 }
 {not architect_echo_heard:
     ~ architect_echo_heard = true
@@ -435,7 +435,7 @@ But the grid was never the point.
     They do. And I have written every one of them down.
     -> t1_close
 + [Then what is it about?]
-    You'll work it out. Probably tonight.
+    Everyone who chose tonight. I'm keeping the list.
     -> t1_close
 
 === t1_close ===
@@ -470,36 +470,22 @@ But the grid was never the point.
 }
 
 {not abort_at_console:
-    That was your host, not anyone at the console. I watched it go from here.
+    I watched it go from here.
 }
 
 {countdown_expired:
-    You saved the rest of it. I'm not being sarcastic.
+    You saved the rest of it.
 - else:
     {breakers_lost:
         You stopped the sequence. Twelve substations are still dark, and you can't take that back.
-        The other hundred and thirty-five are lit because of you. I'm not being sarcastic.
+        The other hundred and thirty-five are lit because of you.
     - else:
-        You saved eight point four million people. I'm not being sarcastic.
+        You saved eight point four million people.
     }
 }
 
-// PASS 2 review minor 11: each branch names the two left unanswered.
-{team_assignment == "fracture":
-    I'll have the figures from Austin and San Francisco by morning.
-- else:
-    {team_assignment == "trojan_horse":
-        {team_redirected:
-            And you moved them. Not everyone does.
-        }
-        I'll have the figures from Washington and San Francisco by morning.
-    - else:
-        {team_assignment == "meltdown":
-            I'll have the figures from Washington and Austin by morning.
-        - else:
-            I'll have the figures from all three by morning.
-        }
-    }
+{team_redirected:
+    And you moved them. Not everyone does.
 }
 
 -> sign_off_choices
@@ -516,6 +502,20 @@ But the grid was never the point.
 
 === signoff_close ===
 // lint: call-knot
+// PASS 2 review minor 11: each branch names the two left unanswered.
+{team_assignment == "fracture":
+    I'll have the figures from Austin and San Francisco by morning.
+- else:
+    {team_assignment == "trojan_horse":
+        I'll have the figures from Washington and San Francisco by morning.
+    - else:
+        {team_assignment == "meltdown":
+            I'll have the figures from Washington and Austin by morning.
+        - else:
+            I'll have the figures from all three by morning.
+        }
+    }
+}
 You'll have the figures too. Then we'll both know the same thing about you.
 
 Narrator: The line goes quiet. The log shows the calls now: no number against any of them.
@@ -618,7 +618,7 @@ Narrator: The line goes quiet.
 // phone's label, not his, so it is dropped.
 voice: You let it ring. Sensible. Don't look for the trace.
 voice: There is a decision in front of you tonight. Make it however you like. I only want to see it made.
-voice: You are in my building now, Agent. Look up.
+voice: You are in my building now, Agent. Every screen on that floor is mine.
 -> DONE
 
 === taunt_t20_vm ===
@@ -688,9 +688,9 @@ voice: Park, you can start.
 voice: The man in your control room would give you his figure and defend it to your face.
 // M6: "the other two" is wrong when the player covered nothing; branch as t5_close does.
 {team_assignment == "":
-    voice: You covered nothing tonight. You'll name all three eventually, to somebody with a tablet.
+    voice: You covered nothing tonight. You'll name all three eventually, to your director, by morning.
 - else:
-    voice: Whatever you covered tonight, you'll name the other two eventually, to somebody with a tablet.
+    voice: Whatever you covered tonight, you'll name the other two eventually, to your director, by morning.
 }
 -> DONE
 
@@ -711,7 +711,7 @@ voice: The man in your control room would give you his figure and defend it to y
     voice: Closer than I expected. Not close enough to be comfortable.
     voice: But the grid was never the point.
 }
-voice: You'll work it out. Probably tonight.
+voice: Everyone who chose tonight. I'm keeping the list.
 // M6: "them" had no referent in the message; name it, as the live call does.
 voice: Eight point four million people. I have written every one of them down.
 -> DONE
