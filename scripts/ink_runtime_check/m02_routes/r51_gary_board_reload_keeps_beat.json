@@ -1,0 +1,18 @@
+{
+ "globals": {
+  "board_coverup_email_found": true,
+  "gave_keycard": true,
+  "cover_restored": true
+ },
+ "steps": [
+  { "note": "r51: a reload inside tell_him_about_board, before a choice, still offers the beat. First pass then completes it once." },
+  { "talk": "gary", "knot": "hub", "picks": ["There's something in the boardroom"] },
+  { "expect": { "gary_protected": false }, "said": ["They've written the ending", "[choice] The record will say otherwise"] },
+  { "talk": "gary", "reload": "page", "knot": "hub" },
+  { "expect": { "gary_protected": false }, "said": ["[choice] There's something in the boardroom you need to see."] },
+  { "talk": "gary", "knot": "hub", "picks": ["There's something in the boardroom", "The record will say otherwise"] },
+  { "expect": { "gary_protected": true, "gary_influence": 20 }, "said": ["You'd do that"] },
+  { "talk": "gary", "reload": "page", "knot": "hub" },
+  { "expect": { "gary_protected": true, "gary_influence": 20 }, "notSaid": ["[choice] There's something in the boardroom you need to see."] }
+ ]
+}

@@ -1,0 +1,14 @@
+{
+ "globals": {
+  "offline_keys_recovered": true
+ },
+ "steps": [
+  { "note": "r54: Doyle's offline-keys beat plays once. After it is heard, a page reload does not offer it or the first-time greeting again." },
+  { "talk": "doyle", "knot": "hub" },
+  { "said": ["Tell me you've something", "[choice] I've got the offline keys"] },
+  { "talk": "doyle", "knot": "hub", "picks": ["I've got the offline keys", "The offline keys. I can bring your monitoring back"] },
+  { "said": ["Go and do the rest of it"] },
+  { "talk": "doyle", "reload": "page", "knot": "hub" },
+  { "notSaid": ["Tell me you've something", "[choice] I've got the offline keys"] }
+ ]
+}
