@@ -381,7 +381,7 @@ If you're wrong, that's her career. And whoever it really is has just watched Se
     Read it again. His badge never touches the server hallway. Hers does.
     #exit_conversation
     -> DONE
-+ [Ben's badge is in the log on the 24th. He's the one going in at night.]
++ [Ben's badge is in the log on the 24th. He's the one going in.]
     ~ torres_reason_guessed = true
     Once, at eight, on his own card. That's not the pattern.
     #exit_conversation

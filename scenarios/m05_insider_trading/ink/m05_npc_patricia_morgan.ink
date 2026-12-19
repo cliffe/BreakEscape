@@ -601,7 +601,7 @@ Patricia Morgan: If you're wrong, that's her career. And whoever it really is ha
     #influence_decreased
     Patricia Morgan: Read it again. His badge never touches the server hallway. Hers does.
     -> reason_wrong
-+ [Ben's badge is in the log on the 24th. He's the one going in at night.]
++ [Ben's badge is in the log on the 24th. He's the one going in.]
     ~ patricia_influence -= 1
     #influence_decreased
     Patricia Morgan: Once, at eight, on his own card. That's not the pattern.

@@ -772,7 +772,7 @@ The data centre door just logged his print. He's at the upload terminal.
     Read it again. His badge never touches the server hallway. Hers does.
     #exit_conversation
     -> support_hub
-+ [Ben's badge is in the log on the 24th. He's the one going in at night.]
++ [Ben's badge is in the log on the 24th. He's the one going in.]
     ~ torres_reason_guessed = true
     Once, at eight, on his own card. That's not the pattern.
     #exit_conversation
