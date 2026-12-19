@@ -5,5 +5,5 @@
 { "set": { "mole_identified": true } },
 { "set": { "all_flags_submitted": true } },
 { "drainTexts": true },
-{ "said": ["Suite code's in his safe"], "notSaid": ["Ask me if you need the way in"] }
+{ "said": ["Suite code's in the Director's safe"], "notSaid": ["Ask me if you need the way in"] }
 ] }

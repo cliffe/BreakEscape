@@ -30,7 +30,7 @@
 {"said": ["Take it to him"]},
 {"set": {"deduction_outcome_agent_vector": "wrong_guilty", "deduction_wrong_calls": 1}},
 {"talk": "netherton", "reload": "page", "picks": ["I can name the leak"]},
-{"said": ["Who was still inside when it did?", "Once more like that"]},
+{"said": ["Read it again", "Once more like that"]},
 {"expect": {"audit_misread": true, "audit_warned": true, "audit_closed": false, "mole_identified": false, "deduction_wrong_calls": 1, "deduction_closed": false}}
 ]
 }

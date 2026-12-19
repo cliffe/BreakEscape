@@ -6,7 +6,7 @@
 { "talk": "netherton", "picks": ["Say it", "I'm ready"] },
 { "ko": "director_netherton" },
 { "expect": { "netherton_ko": true, "mole_identified": false } },
-{ "said": ["His keycard's on the floor beside him", "Get the door audit from the archives first, then read it to me"] },
+{ "said": ["His keycard's on the floor beside him", "With the Director down, I'm who you bring the name to"] },
 { "talk": "phone", "picks": ["What does the Director need", "Nothing right now"] },
 { "said": ["Read the door log, not the faces"], "notSaid": ["I can name the leak"] },
 { "ko": "agent_vector" },

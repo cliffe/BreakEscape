@@ -23,7 +23,7 @@
 { "notSaid": ["Back so soon", "[choice] I think it's you, Nightshade"] },
 { "set": { "found_badge_audit": true } },
 { "talk": "nightshade", "picks": ["I think it's you, Nightshade", "We're done"] },
-{ "said": ["Back so soon", "you still can't hold me", "I've a plan to finish"] },
+{ "said": ["Back so soon", "you still can't hold me", "Mind the door"] },
 { "talk": "nightshade", "picks": ["We're done"] },
 { "said": ["Still here, as promised"], "notSaid": ["[choice] I think it's you, Nightshade"] },
 { "talk": "vector", "picks": ["I think it's you, Vector", "That's all"] },

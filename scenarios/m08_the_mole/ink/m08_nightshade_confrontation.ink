@@ -120,7 +120,7 @@ Agent 0x47 'Nightshade': The handle they stripped off the Portland intercept was
     // Design C2 (N3): punched and left standing.
     Agent 0x47 'Nightshade': You hit me in my own lab and walked away. I've been deciding ever since whether that was nerves or a message.
 }
-// PASS 4 (fix 10): its own block, so it plays alongside the door-log line.
+// PASS 4 (fix 10): its own block, so it plays alongside the KO or hostile line above.
 // The accusation is only on offer before he is named, so this is always early.
 // PASS 5 (M3): a tip-off now has a cost. If the locker was still untouched he
 // cleared it (nightshade_tidied); if the player had been in first, there was
@@ -150,7 +150,7 @@ Agent 0x47 'Nightshade': The handle they stripped off the Portland intercept was
     Agent 0x47 'Nightshade': ATHENA logs every door. You went into the server room, and I read the entry within minutes. So I emptied my go-bag and wiped the file off the stick.
 - nightshade_tidied and tipoff_source == "watch":
     // R2 slice 2 (m25): a duty officer put down on the ops floor.
-    Agent 0x47 'Nightshade': You put a duty officer on the ops floor. The watch log goes to all planning staff, and I'm one. So I emptied my go-bag and wiped the stick.
+    Agent 0x47 'Nightshade': You knocked a duty officer down on the ops floor. The watch log goes to all planning staff, and I'm one. So I emptied my go-bag and wiped the stick.
 - nightshade_tidied and tipoff_source == "director":
     Agent 0x47 'Nightshade': The Director went asking questions on my floor. I can count. So I emptied my go-bag and wiped the file off the stick.
 - nightshade_tidied:
@@ -197,7 +197,7 @@ Agent 0x47 'Nightshade': I stopped hiding what I am. God help me, it felt like h
 + { not asked_taught } [Netherton told me to learn mole-catching from you.]
     ~ asked_taught = true
     Agent 0x47 'Nightshade': He did. Every word I taught you was true. I just never said where I'd learned it.
-    Agent 0x47 'Nightshade': I'm glad it was my own lesson that caught me. Vanity, I know. It's the last one I've got.
+    Agent 0x47 'Nightshade': I'm glad it was my own lesson that caught me. I know how that sounds. It's the last lesson I've got.
     -> hub
 + { go_bag_lining_known and not nightshade_tidied and not asked_bag } [You had a flight to Montana the morning after Portland. Why are you still here?]
     ~ asked_bag = true
@@ -268,7 +268,7 @@ Narrator: The disposition screen is waiting, and so is Nightshade. Once it is en
     -> lock_in ->
     ~ triple_agent_first_payment = true
     Agent 0x47 'Nightshade': You've grown a ruthless streak since I taught you. I approve, which should frighten you more than it does.
-    Agent 0x47 'Nightshade': Here's a down payment, then. Tomb Gamma's defences were chosen out of our own threat database, and I know which entries.
+    Agent 0x47 'Nightshade': First payment, then. Tomb Gamma's defences came out of our own threat database. I'll tell you which entries when you're at its door.
     Agent 0x47 'Nightshade': I'll be your ghost inside their machine, for exactly as long as it suits me. Never forget I told you that part. #set_global:triple_agent_first_payment:true
     -> aftermath
 + { not tomb_gamma_location_known } [Wait. There are things I haven't asked him yet.]

@@ -159,13 +159,15 @@ Agent 0x88 'Phantom': And yes, I put myself there too. Charmed?
     Agent 0x88 'Phantom': Go on. Finish it. I'll tell the Director you were right to look too.
 - accused_phantom and mole_identified:
     Agent 0x88 'Phantom': So the door audit got there in the end. You still owe me an apology, but it can wait until he's in a room.
+- accused_phantom and left_before:
+    Agent 0x88 'Phantom': You know where I am. Check my morning.
 - accused_phantom:
     Agent 0x88 'Phantom': Pull the manifest. Then come and apologise, or come and cuff me. Not both.
 // Phase 4 dialogue C1 (D8-15): never accused, and the naming is done.
 - mole_identified:
     Agent 0x88 'Phantom': Not my collar, then. Tell the Director I was right to look.
 - left_before:
-    Agent 0x88 'Phantom': You know where I am. Check the morning.
+    Agent 0x88 'Phantom': You know where I am. Check my morning.
 - else:
     Agent 0x88 'Phantom': Go and check my morning. When it backs me, tell the Director I was right to look.
 }

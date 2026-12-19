@@ -127,10 +127,10 @@ Agent 0x47 'Nightshade': I'll be here when you come back. I've nowhere else to b
 
 === leave ===
 {
-- accused_nightshade:
-    Agent 0x47 'Nightshade': Go on, then. I've a plan to finish.
 - left_before:
     Agent 0x47 'Nightshade': Mind the door. I'm not going anywhere.
+- accused_nightshade:
+    Agent 0x47 'Nightshade': Go on, then. I've work to finish.
 - else:
     Agent 0x47 'Nightshade': Come back when you can prove something. I'll be right here. I always am.
 }

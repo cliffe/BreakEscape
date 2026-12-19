@@ -891,13 +891,13 @@ CREDITS
       "Root. Cryptography Lab terminal 03, opened 10:38, closed 11:25 UTC, and the root file says the night was about taking our threat database. The Director read the door audit against it himself. It's Nightshade. I trained with him."],
      ["globalVars.named_on_evidence !== true && globalVars.mole_identified !== true && globalVars.netherton_ko === true && globalVars.found_badge_audit !== true",
       { "found_access_logs" => true, "database_theft_understood" => true }, nil,
-      "Root. Cryptography Lab terminal 03, opened 10:38, closed 11:25 UTC, and no name on it. The root file says the night was about taking our threat database. The Director's down, and a login isn't a person. Read me the door audit when you have it."],
+      "Root. Cryptography Lab terminal 03, opened 10:38, closed 11:25 UTC, and no name on it. The root file says the night was about taking our threat database. The Director's down, and a login isn't a person. Get the door audit from the archives and read it to me."],
      ["globalVars.named_on_evidence !== true && globalVars.mole_identified !== true && globalVars.netherton_ko === true && globalVars.found_badge_audit === true",
       { "found_access_logs" => true, "database_theft_understood" => true }, nil,
       "Root. Cryptography Lab terminal 03, opened 10:38, closed 11:25 UTC, and no name on it. The root file says the night was about taking our threat database. The Director's down, so read me the door audit instead. Call me when you've got it."],
      ["globalVars.named_on_evidence !== true && globalVars.mole_identified !== true && globalVars.netherton_hostile === true && globalVars.netherton_ko !== true && globalVars.found_badge_audit !== true",
       { "found_access_logs" => true, "database_theft_understood" => true }, nil,
-      "Root. Cryptography Lab terminal 03, opened 10:38, closed 11:25 UTC, and no name on it. The root file says the night was about taking our threat database. The Director won't hear it from you now. Read me the door audit when you have it."],
+      "Root. Cryptography Lab terminal 03, opened 10:38, closed 11:25 UTC, and no name on it. The root file says the night was about taking our threat database. The Director won't hear it from you now. Get the door audit from the archives and read it to me."],
      ["globalVars.named_on_evidence !== true && globalVars.mole_identified !== true && globalVars.netherton_hostile === true && globalVars.netherton_ko !== true && globalVars.found_badge_audit === true",
       { "found_access_logs" => true, "database_theft_understood" => true }, nil,
       "Root. Cryptography Lab terminal 03, opened 10:38, closed 11:25 UTC, and no name on it. The root file says the night was about taking our threat database. The Director won't hear it from you now, so read me the door audit instead. Call me when you've got it."],
@@ -919,7 +919,7 @@ CREDITS
               "eventPattern": "global_variable_changed:netherton_ko",
               "condition": "value === true && globalVars.mole_identified !== true && globalVars.found_badge_audit !== true",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 4500, "message": "With the Director down, I'm who you bring the name to. Get the door audit from the archives first, then read it to me." }
+              "sendTimedMessage": { "delay": 4500, "message": "With the Director down, I'm who you bring the name to." }
             },
             {
               "eventPattern": "global_variable_changed:netherton_ko",
@@ -1256,7 +1256,7 @@ CREDITS
               "eventPattern": "conversation_closed:director_netherton",
               "condition": "globalVars.brief_taken === true && globalVars.vector_seen !== true && globalVars.phantom_seen !== true && globalVars.nightshade_seen !== true",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 2000, "message": "Vector's on the operations floor and Nightshade's in the Crypto Lab. See all three before you try the server room." }
+              "sendTimedMessage": { "delay": 2000, "message": "Vector's on the operations floor and Nightshade's in the Crypto Lab. Speak to them before you try the server room." }
             },
 <%# PASS 5 (alignment C2, J4): the go-bag reads as any agent's holdall until
     he is named. Once he is named, a player who read it earlier hears what was
@@ -1508,11 +1508,11 @@ CREDITS
               "eventPattern": "global_variable_changed:all_flags_submitted",
               "condition": "value === true && globalVars.mole_identified === true && globalVars.netherton_ko === true && globalVars.suite_code_found !== true",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 7500, "message": "Suite code's in his safe." } },
+              "sendTimedMessage": { "delay": 7500, "message": "Suite code's in the Director's safe." } },
             { "eventPattern": "global_variable_changed:mole_identified",
               "condition": "value === true && globalVars.all_flags_submitted === true && globalVars.netherton_ko === true && globalVars.suite_code_found !== true",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 11500, "message": "Suite code's in his safe." } }
+              "sendTimedMessage": { "delay": 11500, "message": "Suite code's in the Director's safe." } }
           ],
           "itemsHeld": [
             { "type": "lab-workstation", "id": "m08_recon_field_guide", "name": "SAFETYNET Field Guide: Reconnaissance and Network Mapping", "takeable": true, "labUrl": "https://cliffe.github.io/HacktivityLabSheets/labs/safetynet/reconnaissance-and-network-mapping/" },

@@ -7,5 +7,5 @@
 { "talk": "phantom", "picks": ["We'll talk"] },
 { "said": ["Go and check my morning"] },
 { "talk": "phantom", "picks": ["We'll talk"] },
-{ "said": ["You know where I am. Check the morning."], "notSaid": ["Go and check my morning"] }
+{ "said": ["You know where I am. Check my morning."], "notSaid": ["Go and check my morning"] }
 ] }

@@ -33,7 +33,7 @@
 { "expect": { "named_on_evidence": true, "mole_identified": true, "named_before_box": true, "audit_misread": true, "deduction_wrong_calls": 1, "audit_closed": false, "deduction_outcome_agent_vector": "wrong_guilty", "deduction_closed": true, "deduction_outcome_agent_nightshade": "right_guilty" } },
 { "tasks": { "name_the_mole": "completed" } },
 { "aims": { "work_the_suspects": "completed" } },
-{ "said": ["Who was still inside when it did?", "Once more like that and I take this off you", "Get root on the box and bring me its logs", "The code is 5386"] },
+{ "said": ["Read it again", "Once more like that and I take this off you", "Get root on the box and bring me its logs", "The code is 5386"] },
 { "music": "global_variable_changed:mole_identified", "value": true, "expect": "threat" },
 { "enter": "server_room" },
 { "tasks": { "breach_server_room": "completed" } },

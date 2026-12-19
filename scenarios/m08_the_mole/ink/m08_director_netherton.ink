@@ -397,7 +397,7 @@ Director Magnus Netherton: Then give me the name.
 { deduction_wrong_calls == 1:
 { audit_reply:
 - 3: Director Magnus Netherton: Phantom was in the air when that plan opened. Check every row against the minute it opened.
-- 5: Director Magnus Netherton: Vector was out of that lab six minutes before the plan opened. Who was still inside when it did?
+- 5: Director Magnus Netherton: Vector's row ends before the plan was opened. Read it again.
 }
 }
 // PASS 5 (alignment C2, J5): the second wrong name is never a surprise.
