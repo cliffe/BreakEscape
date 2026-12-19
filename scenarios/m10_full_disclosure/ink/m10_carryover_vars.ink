@@ -343,6 +343,7 @@ VAR wren_down = false
 VAR wren_fight_lost = false
 VAR tess_reaching = false
 VAR reach_late = false
+VAR purge_disarmed = false // U19: HaX has the purge off (scenario timer purge_disarm, 5 s after tess_reaching)
 VAR ghost_second_done = false
 VAR ghost_second = ""
 

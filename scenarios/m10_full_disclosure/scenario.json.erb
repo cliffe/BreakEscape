@@ -1695,8 +1695,8 @@ end
             { "eventPattern": "global_variable_changed:gate_console_used", "condition": "value === true && globalVars.door_scene_done === true && !globalVars.split_started", "conversationMode": "person-chat", "targetKnot": "split_line", "delayMs": 1500 },
             { "eventPattern": "game_loaded", "condition": "globalVars.door_scene_done === true && globalVars.gate_console_used === true && !globalVars.split_started", "conversationMode": "person-chat", "targetKnot": "split_line", "delayMs": 2000 },
             { "eventPattern": "door_unlock_attempt", "condition": "data.connectedRoom === 'blast_tunnel' && globalVars.door_scene_done === true && globalVars.gate_console_used === true && !globalVars.split_started", "conversationMode": "person-chat", "targetKnot": "split_line", "delayMs": 1500, "cooldown": 0 },
-            <%# After the split line, a click starts at his router again, never at split_line (targetKnot alone only moves currentKnot). %>
-            { "eventPattern": "conversation_closed:director_netherton", "condition": "globalVars.split_started === true", "targetKnot": "start" }
+            <%# R2-m1: retired in place (knot bark of the hub opener after every close); no saved once index moves. A later click replays split_line, which now diverts to the hub when split_started. %>
+            { "eventPattern": "conversation_closed:director_netherton", "condition": "false", "targetKnot": "start" }
           ],
           "observations": "Director Netherton at the folding table, coat buttoned to the throat, reading the map as if it might change."
         },
@@ -2168,7 +2168,9 @@ end
             { "eventPattern": "game_loaded", "condition": "globalVars.door_scene_done === true && globalVars.flag1_submitted === true && globalVars.pair_back === true && !globalVars.breach_call_done && !globalVars.hax_jammed", "conversationMode": "phone-chat", "targetKnot": "breach_call", "voiced": true, "ring": { "onMissed": "callback", "callbackWhen": "!globalVars.hax_jammed && !globalVars.breach_call_done", "ringWhile": "!globalVars.hax_jammed && !globalVars.breach_call_done" }, "delayMs": 3000 },
             { "eventPattern": "game_loaded", "condition": "globalVars.breach_go_said === true && !globalVars.breach_open", "unlockDoor": "blast_tunnel", "delayMs": 1500 },
             { "eventPattern": "global_variable_changed:breach_open", "condition": "value === true && !globalVars.hax_jammed", "onceOnly": true, "sendTimedMessage": { "delay": 500, "message": "The blast door's unlocked. Go on through." } },
-            { "eventPattern": "door_unlock_attempt", "condition": "data.connectedRoom === 'blast_tunnel' && globalVars.door_scene_done === true && globalVars.flag1_submitted === true && globalVars.pair_back === true && !globalVars.breach_go_said", "bark": "Take the call first." }
+            { "eventPattern": "door_unlock_attempt", "condition": "data.connectedRoom === 'blast_tunnel' && globalVars.door_scene_done === true && globalVars.flag1_submitted === true && globalVars.pair_back === true && !globalVars.breach_go_said", "bark": "Take the call first." },
+<%# U19: HaX says when the purge is off, so the player knows holding fire is now safe. Appended last so no saved once index moves. %>
+            { "eventPattern": "global_variable_changed:purge_disarmed", "condition": "value === true && globalVars.ending === ''", "onceOnly": true, "sendTimedMessage": { "delay": 300, "message": "The purge is off. He can't seal the room now." } }
           ]
         },
 <%# --- Nightshade (RL 2.1): the table on three branches, the van on the silent one. Each copy is its own NPC; all koImmune. door_branch(): shown = triple_agent && shown_file; unshown = triple_agent; arrested = arrested && !ko_before_fate; else silent. --- %>
@@ -5013,6 +5015,7 @@ m10_imports.keys.each { |from| import_rows << { 'from' => from, 'completed' => "
     "wren_fight_lost": false,
     "tess_reaching": false,
     "reach_late": false,
+    "purge_disarmed": false,
     "ghost_second_done": false,
     "ghost_second": "",
 <%# --- THE CLOSE'S FIVE STRINGS (S6 §3.1) --- %>
@@ -5058,6 +5061,16 @@ m10_imports.keys.each { |from| import_rows << { 'from' => from, 'completed' => "
       "condition": "globalVars.ending === ''",
       "setGlobal": { "reach_late": true },
       "actions": [ { "type": "lighting_dip", "level": 0.2, "ms": 3000 } ]
+    },
+    {
+      "id": "purge_disarm",
+      "label": "PURGE OFF",
+      "showCountdown": false,
+      "startOnGlobal": "tess_reaching",
+      "delayMs": 5000,
+      "cancelOnGlobal": "ending",
+      "condition": "globalVars.ending === ''",
+      "setGlobal": { "purge_disarmed": true }
     }
   ]
 }
