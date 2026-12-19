@@ -25,7 +25,7 @@
 "About that flag"
 ]
 },
-{ "said": ["(9 options)", "Whoever's been using that spare at night is your insider.", "[choice] I need to talk about Torres.", "[choice] I'm going in. Soft or hard?"], "notSaid": ["[choice] Someone here has been talking to a recruiter"] },
+{ "said": ["(9 options)", "Halloran signs that spare out.", "[choice] I need to talk about Torres.", "[choice] I'm going in. Soft or hard?"], "notSaid": ["[choice] Someone here has been talking to a recruiter"] },
 {
 "talk": "phone",
 "picks": [

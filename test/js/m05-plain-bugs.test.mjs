@@ -54,8 +54,8 @@ test('A2-M4: the debrief reads the same synced global HaX sets', () => {
 test('PA-M1: no naming line says his badge went through the hallway', () => {
     for (const f of ['m05_npc_patricia_morgan', 'm05_phone_agent_0x99', 'm05_phone_patricia']) {
         assert.doesNotMatch(src(f), /His badge just went through the hallway/, f);
-        // S6: HaX now says the same line as Patricia (the spare through the hallway, the vault's print, heading for the vault).
-        const line = /The spare's just gone through the hallway, and the vault's logged his print\. He's heading for the vault/;
+        // S6 / m10: HaX, Patricia and her phone now name the data centre door and the upload terminal.
+        const line = /The data centre door just logged his print\. He's at the upload terminal/;
         assert.match(src(f), line, f);
         assert.match(load(f), line, f + ' (compiled)');
         assert.doesNotMatch(load(f), /His badge just went through/, f + ' (compiled)');
