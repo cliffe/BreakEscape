@@ -71,6 +71,7 @@ VAR it_notice_read = false
 VAR door_log_reasoned_first = false // Synced scenario global (pass 5 R3-1): the front-door reason given in a reason menu, before the naming; set only in the *log_reason_right knots. The early-naming reward reads this, not door_log_reasoned
 VAR owen_refused_password = false // Synced scenario global (pass 5 puzzle R1, P6): Owen has been asked for the server-room password and wanted a reason; set by Owen. Patricia's sign-off waits for it
 VAR torres_reason_guessed = false // Synced scenario global (pass 5 R2 B2): a wrong reason or a wrong name was tried; also set by HaX and Patricia's phone/in person. Excludes the early-naming reward
+VAR recruiter_threat_made = false // Synced scenario global: the Recruiter threatened to ring the CEO; t9 later line
 
 === function ashworth_lead()
 ~ return found_ashworth_notice or found_ashworth_vetting
@@ -167,10 +168,15 @@ VAR torres_reason_guessed = false // Synced scenario global (pass 5 R2 B2): a wr
             I've heard there's a body in the vault. Don't ring me again tonight.
         - final_choice == "public_exposure":
             You let him walk. I'll look after the building.
+            Police are on their way for David.
         - final_choice == "turn_double_agent":
             He's gone home. I'll look after the building.
+            I've told the police to stand down. Your call.
         - else:
             It's done, then. I'll look after the building.
+        }
+        {recruiter_threat_made:
+            Told the CEO you're mine.
         }
     }
     #exit_conversation

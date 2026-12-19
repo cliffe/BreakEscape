@@ -376,6 +376,7 @@ Narrator: You make the offer: the trial paid for, and somewhere quiet for the fa
 + [I need everything. How she contacts you, how you're paid, who else you've met.]
     -> torres_accepts_turn
 + [Start with how she reaches you. The rest can wait until the drive is out.]
+    David Torres: She rings. The rest can wait. Pull the drive first.
     -> torres_accepts_turn
 
 // The player holds the envelope and keeps it: he cannot post it, so he is no use to her and no use as a double agent.
@@ -386,10 +387,12 @@ David Torres: Then I can't post it. She'll know by morning, and I'm no use to yo
 
 David Torres: Charges. And you'd pay for Elena?
 
-Narrator: Yes. Both.
-
-~ elena_treatment_funded = true
--> arrest_cooperation
++ [Yes. Both.]
+    ~ elena_treatment_funded = true
+    -> arrest_cooperation
++ [Charges, yes. I can't promise Elena.]
+    David Torres: Then I've nothing else to say.
+    -> arrest_no_cooperation
 
 === torres_accepts_turn ===
 #speaker:david_torres

@@ -405,8 +405,9 @@ Owen Gallagher: Board bought it because you can't write a thumb on a sticky note
 #speaker:owen_gallagher
 ~ lockbox_code_given = true
 Owen Gallagher: It's the same as my badge number. Don't make me say it.
-Owen Gallagher: It's on every swipe log I print. It's on my to-do list, right under changing that portal login.
--> hub
++ [It's on the swipe log, isn't it?]
+    Owen Gallagher: Yes. Every swipe log I print. Don't make me change that login first.
+    -> hub
 
 // PASS 4 (whodunnit). The give tag sits on the first line; the local flag
 // hides the ask until the pickup's onRead syncs found_door_log.

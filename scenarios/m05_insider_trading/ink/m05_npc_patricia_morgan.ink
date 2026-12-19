@@ -74,6 +74,7 @@ VAR door_log_reasoned = false // Synced scenario global: the player has read the
 VAR it_notice_read = false
 VAR door_log_reasoned_first = false // Synced scenario global (pass 5 R3-1): the front-door reason given in a reason menu, before the naming; set only in the *log_reason_right knots. The early-naming reward reads this, not door_log_reasoned
 VAR owen_refused_password = false // Synced scenario global (pass 5 puzzle R1, P6): Owen has been asked for the server-room password and wanted a reason; set by Owen. Patricia's sign-off waits for it
+VAR recruiter_threat_made = false // Synced scenario global: the Recruiter threatened to ring the CEO; t9 later line
 VAR torres_reason_guessed = false // Synced scenario global (pass 5 R2 B2): a wrong reason or a wrong name was tried; also set by HaX and Patricia's phone/in person. Excludes the early-naming reward
 VAR final_choice = "" // Synced scenario global: Torres' fate; set by m05_torres_confrontation and HaX's post-KO call. Read for her reaction (D5-8)
 
@@ -211,10 +212,15 @@ Patricia Morgan: When you think you have a name, bring me the why and the proof.
         Patricia Morgan: The police are with him now. I gave them the side door. Nobody in this building needs to watch.
     - final_choice == "public_exposure":
         Patricia Morgan: You let him walk out of my building. I hope you know what you've started.
+        Patricia Morgan: Police are on their way for David.
     - final_choice == "combat_lethal":
         Patricia Morgan: Torres hasn't come up from the data centre. I'll go down myself once the CEO's off my phone.
     - else:
         Patricia Morgan: I'm told he's gone home. I'm told nothing else, and I'm not asking.
+        Patricia Morgan: I've told the police to stand down. Your call.
+    }
+    {recruiter_threat_made:
+        Patricia Morgan: Told the CEO you're mine.
     }
 - halloran_accused and not torres_identified and not accused_prompt_said:
     ~ accused_prompt_said = true

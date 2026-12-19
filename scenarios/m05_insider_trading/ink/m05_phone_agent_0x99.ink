@@ -978,8 +978,8 @@ What are you doing with him?
 // Struggling run A (D1): Torres is hostile and the player backs off. Security
 // (or, with Patricia down, the night desk and the police) takes him; the
 // breaker stops the upload at 99. The cost: nobody talked to him, so no deal
-// and no turn; the debrief and the credits say so. torres_called_in hides him
-// (scenario mappings) and #remove_npc takes his sprite and health bar off the scene for good. Re-checks the fate first, so a reopen replays nothing.
+// and no turn; the debrief and the credits say so. The vault guard walks in
+// and takes Torres out; he stays visible until that walk-in. Re-checks the fate first, so a reopen replays nothing.
 === call_in_security ===
 {final_choice != "": -> support_hub}
 #speaker:agent_0x99
