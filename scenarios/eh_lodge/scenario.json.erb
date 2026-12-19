@@ -1407,7 +1407,7 @@
               "cooldown": 250
             },
             {
-              "eventPattern": "npc_caught_at_post:ded_l_menon",
+              <%# retired 18 Dec: proximity scold, keeps mapping index %>"eventPattern": "npc_caught_at_post_scold_retired:ded_l_menon",
               "condition": "globalVars.pq_ded_l_menon_taken !== true",
               "cooldown": 30000,
               "bark": "Hey! You're hovering by my bag. Hands where I can see them."
@@ -2028,7 +2028,7 @@
               "bark": "That's my phone. Please leave it be."
             },
             {
-              "eventPattern": "npc_caught_at_post:ded_l_oduya",
+              <%# retired 18 Dec: proximity scold, keeps mapping index %>"eventPattern": "npc_caught_at_post_scold_retired:ded_l_oduya",
               "cooldown": 30000,
               "bark": "My stool, my briefcase. Step away, please."
             },
@@ -2152,7 +2152,7 @@
               "cooldown": 250
             },
             {
-              "eventPattern": "npc_caught_at_post:ded_l_wrona",
+              <%# retired 18 Dec: proximity scold, keeps mapping index %>"eventPattern": "npc_caught_at_post_scold_retired:ded_l_wrona",
               "cooldown": 30000,
               "bark": "You are standing by my bag. Pilots notice these things."
             },
@@ -2198,6 +2198,19 @@
               "eventPattern": "npc_attacked:ded_l_wrona",
               "onceOnly": true,
               "bark": "You think I am one of them? Say what you mean, or say nothing."
+            },
+            {
+              "_comment": "Fresh-air trip cue (owner, 18 Dec): he says so as he leaves for the smokers' bench. Only the fresh_air need (a hunger trip stays silent on the way out). The engine emits npc_left_post once per real leave from the post. Appended last so mapping indices stay stable.",
+              "eventPattern": "npc_left_post:ded_l_wrona",
+              "condition": "data.need === \"fresh_air\"",
+              "cooldown": 0,
+              "bark": "I'm stepping out for some air."
+            },
+            {
+              "_comment": "Return cue: npc_returned_post carries no need, so a return from any trip (bench or snack) says it once. No global flag on purpose: a bark held behind an open minigame re-reads its own condition, and a self-clearing flag would drop it.",
+              "eventPattern": "npc_returned_post:ded_l_wrona",
+              "cooldown": 0,
+              "bark": "Right. Where was I?"
             }
           ]
         }
@@ -2761,7 +2774,7 @@
               "cooldown": 250
             },
             {
-              "eventPattern": "npc_caught_at_post:ded_l_quayle",
+              <%# retired 18 Dec: proximity scold, keeps mapping index %>"eventPattern": "npc_caught_at_post_scold_retired:ded_l_quayle",
               "cooldown": 30000,
               "bark": "I'll thank you to keep away from my handbag."
             },
@@ -2896,7 +2909,7 @@
               "bark": "Um, that's my phone. Could you not?"
             },
             {
-              "eventPattern": "npc_caught_at_post:ded_l_hargreaves",
+              <%# retired 18 Dec: proximity scold, keeps mapping index %>"eventPattern": "npc_caught_at_post_scold_retired:ded_l_hargreaves",
               "cooldown": 30000,
               "bark": "Um, that's my tote you're next to. Could you not?"
             },
@@ -3368,7 +3381,7 @@
           ],
           "eventMappings": [
             {
-              "eventPattern": "npc_caught_at_post:ded_l_secretary",
+              <%# retired 18 Dec: proximity scold, keeps mapping index %>"eventPattern": "npc_caught_at_post_scold_retired:ded_l_secretary",
               "cooldown": 30000,
               "bark": "Excuse me. That's my desk."
             },
@@ -9835,33 +9848,34 @@ CREDITS
       "actions": [ { "type": "influence", "npc": "ded_l_hargreaves", "delta": -20, "reason": "caught", "window": 60, "cap": 2, "oneStage": true } ]
     },
     {
-      "id": "t_lodge_catch_menon_post", "on": "npc_caught_at_post:ded_l_menon", "once": false,
+      "id": "t_lodge_catch_menon_post", "where": { "inMinigame": true },"on": "npc_caught_at_post:ded_l_menon", "once": false,
       "condition": "globalVars.pq_ded_l_menon_taken !== true",
       "_why": "MCI G (plan 4.2): loitering at the owner's post until they come back to it is a deliberate catch, priced like the pick (-20, one per 60 s, two per evening, one stage). The owner's bark stays an eventMapping.",
       "actions": [ { "type": "influence", "npc": "ded_l_menon", "delta": -20, "reason": "caught", "window": 60, "cap": 2, "oneStage": true } ]
     },
     {
-      "id": "t_lodge_catch_oduya_post", "on": "npc_caught_at_post:ded_l_oduya", "once": false,
+      "id": "t_lodge_catch_oduya_post", "where": { "inMinigame": true },"on": "npc_caught_at_post:ded_l_oduya", "once": false,
       "_why": "MCI G (plan 4.2): loitering at the owner's post until they come back to it is a deliberate catch, priced like the pick (-20, one per 60 s, two per evening, one stage). The owner's bark stays an eventMapping.",
       "actions": [ { "type": "influence", "npc": "ded_l_oduya", "delta": -20, "reason": "caught", "window": 60, "cap": 2, "oneStage": true } ]
     },
     {
       "id": "t_lodge_catch_wrona_post", "on": "npc_caught_at_post:ded_l_wrona", "once": false,
-      "_why": "MCI G (plan 4.2): loitering at the owner's post until they come back to it is a deliberate catch, priced like the pick (-20, one per 60 s, two per evening, one stage). The owner's bark stays an eventMapping.",
+      "where": { "inMinigame": true },
+      "_why": "Narrowed in place (owner, 18 Dec): standing near Wrona's bag as he comes back is not a wrong act, so the proximity catch no longer costs influence. The npc_caught_at_post payload carries inMinigame (npc-needs.js _checkCaught); only a pick left open on his duffel as he returns is a pick he can see, so only that still costs -20 (the pick catch t_lodge_catch_wrona_pick fires only when a pick is started in his view). The entry stays so no list position or id moves. Menon, Oduya, Quayle, Hargreaves and Siobhan keep their full post catch.",
       "actions": [ { "type": "influence", "npc": "ded_l_wrona", "delta": -20, "reason": "caught", "window": 60, "cap": 2, "oneStage": true } ]
     },
     {
-      "id": "t_lodge_catch_quayle_post", "on": "npc_caught_at_post:ded_l_quayle", "once": false,
+      "id": "t_lodge_catch_quayle_post", "where": { "inMinigame": true },"on": "npc_caught_at_post:ded_l_quayle", "once": false,
       "_why": "MCI G (plan 4.2): loitering at the owner's post until they come back to it is a deliberate catch, priced like the pick (-20, one per 60 s, two per evening, one stage). The owner's bark stays an eventMapping.",
       "actions": [ { "type": "influence", "npc": "ded_l_quayle", "delta": -20, "reason": "caught", "window": 60, "cap": 2, "oneStage": true } ]
     },
     {
-      "id": "t_lodge_catch_hargreaves_post", "on": "npc_caught_at_post:ded_l_hargreaves", "once": false,
+      "id": "t_lodge_catch_hargreaves_post", "where": { "inMinigame": true },"on": "npc_caught_at_post:ded_l_hargreaves", "once": false,
       "_why": "MCI G (plan 4.2): loitering at the owner's post until they come back to it is a deliberate catch, priced like the pick (-20, one per 60 s, two per evening, one stage). The owner's bark stays an eventMapping.",
       "actions": [ { "type": "influence", "npc": "ded_l_hargreaves", "delta": -20, "reason": "caught", "window": 60, "cap": 2, "oneStage": true } ]
     },
     {
-      "id": "t_lodge_catch_secretary_post", "on": "npc_caught_at_post:ded_l_secretary", "once": false,
+      "id": "t_lodge_catch_secretary_post", "where": { "inMinigame": true },"on": "npc_caught_at_post:ded_l_secretary", "once": false,
       "_why": "MCI G (plan 4.2): loitering at the owner's post until they come back to it is a deliberate catch, priced like the pick (-20, one per 60 s, two per evening, one stage). The owner's bark stays an eventMapping.",
       "actions": [ { "type": "influence", "npc": "ded_l_secretary", "delta": -20, "reason": "caught", "window": 60, "cap": 2, "oneStage": true } ]
     },

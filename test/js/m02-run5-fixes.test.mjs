@@ -109,7 +109,8 @@ test('ransom paid: Ghost and HaX each add one short plain text, on their lists',
     assert.match(dealPaid.sendTimedMessage.message, /said yes to my keys, then paid me anyway/);
     assert.equal(dealPaid.sendTimedMessage.delay, g.sendTimedMessage.delay);
     assert.equal(dealPaid.sendTimedMessage.targetKnot, g.sendTimedMessage.targetKnot);
-    assert.equal(ghost.eventMappings.at(-1), dealPaid, 'deal-then-paid mapping appended last');
+    assert.ok(ghost.eventMappings.includes(dealPaid), 'deal-then-paid mapping stays on the Ghost list');
+    assert.match(ghost.eventMappings.at(-1).sendTimedMessage.message, /Saying yes isn't using them/);
     assert.match(h.sendTimedMessage.message, /no trail back to Ghost/);
 });
 
@@ -117,4 +118,19 @@ test('console: the ransom confirm note states the sum and that it is not recover
     const find = n => (n && typeof n === 'object') ? (n.id === 'hospital_recovery_console' ? n : Object.values(n).map(find).find(Boolean)) : null;
     const src = find(SC.rooms).minigameData.backupRecoverySources.find(x => x.id === 'ransom_payment');
     assert.match(src.confirmNote, /£150,000, not recoverable/);
+});
+
+test('S11 R1: a paid skip of the safe tasks closes the aim without a trophy; one strike text per deal state', () => {
+    assert.equal(SC.closedToastOnSkip, true);
+    const aim = SC.objectives.find(a => a.aimId === 'recover_offline_keys');
+    for (const t of aim.tasks) assert.equal(t.skippedLabel, 'not needed', t.taskId);
+    const find = (n, out = []) => { if (Array.isArray(n)) n.forEach(x => find(x, out)); else if (n && typeof n === 'object') { if (n.id === 'ghost' && n.eventMappings) out.push(n); Object.values(n).forEach(x => find(x, out)); } return out; };
+    const ghost = find(SC.rooms)[0];
+    const strikes = ghost.eventMappings.filter(m => m.eventPattern === 'global_variable_changed:bed2_pump_hijacked' && m.sendTimedMessage);
+    const plain = strikes.find(m => /You read my log\. One pump/.test(m.sendTimedMessage.message));
+    const twin = strikes.find(m => /Saying yes isn't using them/.test(m.sendTimedMessage.message));
+    // the engine evaluator joins terms with && only: no || or brackets
+    for (const m of [plain, twin]) assert.doesNotMatch(m.condition, /\|\||[()]/);
+    assert.match(plain.condition, /!globalVars\.ghost_deal_accepted$/);
+    assert.match(twin.condition, /globalVars\.ghost_deal_accepted === true$/);
 });
