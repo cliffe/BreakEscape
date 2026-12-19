@@ -69,6 +69,26 @@ test('voiced call met in a fight: no banner, saved as a pending call, one toast;
     } finally { w.restore(); }
 });
 
+test('the held-ring toast goes stale once the call rings, not before', async () => {
+    const w = worldWith([phoneNpc]);
+    try {
+        const opts = [];
+        w.win.showNotification = (...a) => { w.toasts.push(a[0]); opts.push(a[4]); };
+        register(w, 'caller', [mapping({ voiced: true })]);
+        w.dispatcher.emit('room_entered', {});
+        await w.advance(2000);
+        const i = w.toasts.findIndex((t) => /is calling/.test(t));
+        assert.ok(i >= 0, 'toast raised');
+        const staleIf = opts[i]?.staleIf;
+        assert.equal(typeof staleIf, 'function', 'carries staleIf');
+        assert.equal(staleIf(), false, 'still waiting out the fight: a held copy would show');
+        w.fight.on = false;
+        await w.advance(2000);
+        assert.ok(ringBanner(w), 'rings');
+        assert.equal(staleIf(), true, 'it rang: a held copy is dropped, not replayed');
+    } finally { w.restore(); }
+});
+
 test('voiced call met with no fight rings straight away', async () => {
     const w = worldWith([phoneNpc], { fighting: false });
     try {

@@ -409,7 +409,11 @@ export function installPhoneRinger(win = window) {
         heldRingToasted.set(npcId, t);
         try {
             const name = nm()?.getNPC?.(npcId)?.displayName || npcId;
-            win.showNotification?.(`${name} is calling. It rings when the fight is over.`, 'info', 'Incoming', 4000);
+            // Stale once this contact's call is no longer waiting in the queue (it rang, was answered or
+            // went): a toast held behind a panel is then dropped, not replayed after the call (notifications.js
+            // staleIf). Read lazily: `ringer` is set up below.
+            const staleIf = () => ringer.stateOf(npcId) !== 'queued';
+            win.showNotification?.(`${name} is calling. It rings when the fight is over.`, 'info', 'Incoming', 4000, { staleIf });
         } catch (e) { /* cosmetic */ }
     }
 

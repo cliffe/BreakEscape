@@ -1398,12 +1398,20 @@ export default class NPCManager {
   /**
    * "Name is calling", "Name sent a message" or "Name wants to talk to you", once per held
    * contact. kind: 'call' | 'message' | 'talk'.
+   * The toast goes stale (notifications.js staleIf) once no conversation from this contact of this
+   * kind is waiting out the fight any more: it has opened, or was dropped. A toast held behind a
+   * panel (the held chat itself, opened by the pump) is then dropped unseen instead of replayed
+   * after the chat, promising a conversation that has already happened. Only this contact's own
+   * held conversations count, so an unrelated chat opening and closing leaves it alone. The check
+   * covers every held one of the same contact and kind, because the hold shows one toast for
+   * identical text (isQueuedDuplicate).
    */
   _toastHeld(npcId, kind) {
     const name = this.getNPC(npcId)?.displayName || npcId;
     const what = kind === 'call' ? 'is calling'
       : kind === 'message' ? 'sent a message' : 'wants to talk to you';
-    try { window.showNotification?.(`${name} ${what}. It opens when the fight is over.`, 'info', 'Incoming', 4000); } catch (e) { /* cosmetic */ }
+    const staleIf = () => !this._scriptedCallQueue.some(q => q.combatHeld && q.npcId === npcId && q.heldToastKind === kind);
+    try { window.showNotification?.(`${name} ${what}. It opens when the fight is over.`, 'info', 'Incoming', 4000, { staleIf }); } catch (e) { /* cosmetic */ }
   }
 
   /**
@@ -1442,7 +1450,8 @@ export default class NPCManager {
     if (opts.front) this._scriptedCallQueue.unshift(conv); else this._scriptedCallQueue.push(conv);
     let voiced = false;
     try { voiced = conv.sceneType === 'phone-chat' && conv.params?.()?.voiced === true; } catch (e) { /* cosmetic */ }
-    this._toastHeld(conv.npcId, voiced ? 'call' : (conv.sceneType === 'phone-chat' ? 'message' : 'talk'));
+    conv.heldToastKind = voiced ? 'call' : (conv.sceneType === 'phone-chat' ? 'message' : 'talk');
+    this._toastHeld(conv.npcId, conv.heldToastKind);
     this.saveHeldConversations();
     this._pumpScriptedCallQueue();
   }
@@ -1619,6 +1628,7 @@ export default class NPCManager {
       if (framework && !this._scriptedCallBusy() && framework.currentMinigame &&
           head.interrupt && !head.dropIfBusy && !window.playerIsKnockedOut?.()) {
         this._scriptedCallQueue.splice(at, 1);
+        head.combatHeld = false;   // no longer waiting: its "Incoming" toast goes stale (_toastHeld)
         this.saveHeldConversations();
         this._interruptAndOpen(head, 'the open minigame (queued call)');
         return;
@@ -1629,6 +1639,7 @@ export default class NPCManager {
         return;
       }
       const conv = this._scriptedCallQueue.splice(at, 1)[0];
+      conv.combatHeld = false;   // no longer waiting: its "Incoming" toast goes stale (_toastHeld)
       this.saveHeldConversations();
       this._scriptedCall = { npcId: conv.npcId, minigame: null };
       this._openScriptedConversation(conv);
