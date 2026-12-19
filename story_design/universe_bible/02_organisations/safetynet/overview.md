@@ -54,7 +54,7 @@ Funding is compartmentalised. Field agents are told what their operation may spe
 
 What agents can observe is that the equipment budget never seems to be the constraint. Kit arrives, aircraft are chartered, front companies are capitalised and quietly wound up. Whatever is behind that machinery, it does not surface in a briefing.
 
-Asking is not forbidden. Agents ask constantly. The answers are a running joke in the station houses, ranging from "an old family trust" to "we sell the axolotl merchandise", and the joke works precisely because nobody has ever established which answer is the least true.
+Asking is not forbidden. Agents ask constantly. The answers are a running joke in the station houses, ranging from "an old family trust" to "we sell the novelty mugs", and the joke works precisely because nobody has ever established which answer is the least true.
 
 The one place the money becomes visible is procurement, which pays for a chartered flight without comment and then queries an expense report filed three days late.
 

@@ -79,7 +79,7 @@ Break Escape is primarily a serious cyber security educational game with moments
 > **Director Netherton:** "Per Section 7, Paragraph 23 of the Field Operations Handbook, you're authorized to conduct offensive operations under the guise of security consultation, which is technically accurate since you are consulting on their security by breaking it."
 
 ✓ **Good (Character Quirk):**
-> **Agent 0x99:** "Remember, Agent—patience is a virtue, but backdoors are better. Also, did you know axolotls can regenerate their limbs? That's resilience. Be like an axolotl."
+> **Agent 0x99:** "Remember, Agent—patience is a virtue, but backdoors are better. Also, the guard changes at six. Plan around it."
 
 ✗ **Bad (Undercutting Tension):**
 > You're trying to decrypt the critical file containing evidence of ENTROPY's attack plan when suddenly a pop-up appears: "LOL nice try! Click here for a cookie!"
@@ -116,16 +116,16 @@ Break Escape is primarily a serious cyber security educational game with moments
 
 Each recurring character must maintain consistent personality, speech patterns, and quirks.
 
-### Agent 0x99 "Haxolottle"
+### Agent 0x99 "HaX"
 
 **Personality:** Supportive, knowledgeable, slightly eccentric, mentor figure
 **Age/Experience:** Veteran field operative
-**Quirk:** Obsessed with axolotls, uses them in metaphors
+**Quirk:** Dry, practical analogies
 
 **Speech Patterns:**
 - Supportive and encouraging
 - Provides context and hints
-- Occasional axolotl references (not every sentence)
+- Occasional dry aside (not every sentence)
 - Mix of professional and casual
 - "Agent" (formal address to player)
 
@@ -137,10 +137,10 @@ Each recurring character must maintain consistent personality, speech patterns, 
 > "Excellent work on that decryption, Agent. The key derivation was tricky—most rookies would have missed the context clue in the personnel file. You're adapting well."
 
 ✓ **Good (With Quirk):**
-> "Think of this like an axolotl regenerating a limb. ENTROPY thinks they've cut off our access, but you'll find another way in. Multiple paths, always."
+> "ENTROPY thinks they've cut off our access, but you'll find another way in. Multiple paths, always."
 
 ✗ **Bad (Over-using Quirk):**
-> "Hello Agent Axolotl! Ready to regenerate your axolotl skills? The axolotl server room has axolotl security. Be an axolotl!"
+> "Hello Agent! Ready for a metaphor? The server room is like a lock, which is like a door, which is like a metaphor. Be a metaphor!"
 
 ✗ **Bad (Wrong Voice):**
 > "Yo yo yo Agent Zero! That encryption thingy was mad hard but you totally pwned it! High five! 🙌"
@@ -623,7 +623,7 @@ Humor comes from realistic situations pushed slightly.
 ✓ **Good (Grounded):**
 - "OptiGrid Solutions" (real industry term, ironic purpose)
 - Section 7, Paragraph 23 (bureaucratic contradiction)
-- Agent 0x99's axolotl metaphors (character quirk)
+- Agent 0x99's dry analogies (character quirk)
 
 ✗ **Bad (Too Absurd):**
 - "EvilCorp TotallyNotBadGuys Inc."
@@ -864,7 +864,7 @@ merits formal commendation.' Your work was exemplary, Agent."
 ```
 [During tense confrontation with ENTROPY agent who has hostages]
 ENTROPY AGENT: "One more step and—"
-Agent 0x99: "Hey did you know axolotls can regenerate their limbs?
+Agent 0x99: "Hey did you know the guard rota changes on Fridays?
 That's crazy right? Anyway where were we?"
 ```
 

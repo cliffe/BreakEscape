@@ -1,0 +1,10 @@
+{"steps":[
+{"note": "M10: Danny left, the car saw him walk out. Walked-past escape also gets the car line. Fail-first."},
+{"set": {"victoria_fate": "arrested", "victoria_choice_made": true, "danny_fate": "left", "danny_named_sites": false, "danny_ko": false, "usb_seen": false, "sterling_gone": false}},
+{"talk": "debrief", "reload": true, "picks": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]},
+{"said": ["Our car saw him walk out at ten past eleven", "Then nothing"]},
+{"set": {"victoria_fate": "escaped", "sterling_gone": false, "danny_fate": "", "bag_seen": false}},
+{"talk": "debrief", "reload": true, "picks": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]},
+{"said": ["Our car watched her go"], "notSaid": ["left before you got to her"]},
+{"maxRun": 9}
+]}

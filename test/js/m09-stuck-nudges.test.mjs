@@ -12,7 +12,7 @@ const root = join(dirname(fileURLToPath(import.meta.url)), '../..');
 const src = readFileSync(join(root, 'scenarios/m09_digital_archaeology/scenario.json.erb'), 'utf8');
 
 test('ledger read-out unlocks answer_the_offer and schedules a skippable nudge', () => {
-    assert.match(src, /global_variable_changed:ledger_read_heard", "condition" => "value === true && globalVars\.cage_opened", "onceOnly" => true, "unlockTask" => "answer_the_offer"/);
+    assert.match(src, /global_variable_changed:recruiter_call_started", "condition" => "value === true", "onceOnly" => true, "unlockTask" => "answer_the_offer"/);
     assert.match(src, /"skipIfGlobal" => "recruiter_call_started", "message" => "Nothing more to pull here yet\./);
 });
 

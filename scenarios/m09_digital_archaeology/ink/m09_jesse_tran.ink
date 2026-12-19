@@ -15,6 +15,7 @@
 VAR cage_bin = ""
 VAR tran_outcome = "left"
 VAR tran_alerted = false
+VAR tran_hostile = false
 
 // Ink-local.
 VAR tran_met = false
@@ -61,8 +62,10 @@ Jesse Tran: Paper. You people break into buildings at night for paper.
     Jesse Tran: Fine. I kill the wipe, I walk out that door, and nobody hears from me but one number.
     -> deal
 // Blind leg 2 f1: no letters in hand means no talk route, so say what is left.
-+ {not tran_asked_stop and not (cage_bin == "letters" and tran_outcome == "left")} [Stop the wipe. Now.]
++ {not tran_asked_stop and not (cage_bin == "letters" and tran_outcome == "left")} [Grab his arm. Stop the wipe.]
     ~ tran_asked_stop = true
+    ~ tran_hostile = true
+    #set_global:tran_hostile:true
     Jesse Tran: The console's locked to my session. Nobody stops it but me, and I'm not stopping.
     Narrator: He shoves the chair back and comes round the desk.
     #hostile:jesse_tran
@@ -81,6 +84,8 @@ Jesse Tran: Paper. You people break into buildings at night for paper.
     #exit_conversation
     -> back
 + [No deal.]
+    ~ tran_hostile = true
+    #set_global:tran_hostile:true
     Jesse Tran: Then we do this the hard way.
     Narrator: He stands and rolls his shoulders.
     #hostile:jesse_tran

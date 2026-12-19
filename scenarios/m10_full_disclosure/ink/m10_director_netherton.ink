@@ -276,8 +276,8 @@ Director Magnus Netherton: Kowalczyk has gone where he is. You will meet her the
 agent_0x99: If she's in that room, she means it. Get past her. Don't argue with her.
 -> aside_end
 
-// HaX's pointer to the door scene by branch (SE §3.5; OT §3), and the gate
-// console. aside_done goes on the last line.
+// HaX's pointer to the door scene by branch (SE §3.5; OT §3).
+// aside_done goes on the last line.
 === aside_end ===
 ~ temp neth_branch = door_branch()
 {
@@ -289,10 +289,8 @@ agent_0x99: If she's in that room, she means it. Get past her. Don't argue with 
     agent_0x99: They've brought Nightshade up in cuffs. He asked for you.
 }
 ~ aside_done = true
-// R38: flag 1's reason, said once to every player. Their cameras watch the gate until we own their monitoring.
-agent_0x99: Start the gate console on your way past. Their cameras and doors watch this gate until we're inside their monitoring. It's slow to boot.
-// Scenario design R2 m4: on the silent branch Netherton asks his question now. R3 n1: HaX's van line
-// comes after the console line, so his "He…" follows a line about Nightshade.
+// PX-M1: the console fact is HaX's one text after the door scene, not an in-person line here.
+// Scenario design R2 m4: on the silent branch Netherton asks his question now.
 { neth_branch == "silent":
     agent_0x99: Nightshade's in the van.
     -> tether
@@ -375,7 +373,7 @@ agent_0x99: Start the gate console on your way past. Their cameras and doors wat
 - door_scene_done and flag1_submitted:
     Director Magnus Netherton: We go when the pair are back from the tunnel.
 - door_scene_done:
-    Director Magnus Netherton: The gate terminal. Their monitoring, then we move.
+    Director Magnus Netherton: Questions, Agent? Then the gate.
 - else:
     Director Magnus Netherton: The table first. Then the gate.
 }

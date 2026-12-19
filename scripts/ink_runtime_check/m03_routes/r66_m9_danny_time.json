@@ -1,0 +1,7 @@
+{"steps":[
+{"note": "M9: protected Danny debrief matches the 23:03 car text, not midnight/two. Fail-first on pre-change ink."},
+{"set": {"victoria_fate": "arrested", "victoria_choice_made": true, "danny_fate": "protected", "danny_named_sites": false, "danny_ko": false, "usb_seen": false}},
+{"talk": "debrief", "reload": true, "picks": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]},
+{"said": ["He rang us from his desk", "our car had him before midnight"], "notSaid": ["just after midnight", "collected him at two"]},
+{"maxRun": 9}
+]}

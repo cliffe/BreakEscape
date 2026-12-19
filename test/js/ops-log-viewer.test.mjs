@@ -30,6 +30,7 @@ class FakeEl {
     set innerHTML(v) { this.innerHTMLSets.push(v); this.children = []; this._text = ''; }
     setAttribute(k, v) { this.attrs[k] = String(v); }
     getAttribute(k) { return this.attrs[k] ?? null; }
+    removeAttribute(k) { delete this.attrs[k]; }
     focus() { globalThis.__focused = this; }
     appendChild(c) { c.parent = this; this.children.push(c); return c; }
     addEventListener(n, cb) { (this.listeners[n] ||= []).push(cb); }
@@ -762,6 +763,40 @@ test('flag: a right pick marks that row, runs flagActions then completionActions
     bodyRows(m)[1].click();
     assert.equal(flagNote(m).textContent, 'FLAGGED');
     assert.deepEqual([set.length, done.length], [1, 1], 'nothing runs twice');
+    unhook();
+});
+
+test('flag: route-info hides once the log is flagged, whichever row is selected', async () => {
+    hooks();
+    const wrap = (m) => root(m).querySelector('[data-ops-log="viewer"]');
+    const info = (m) => root(m).querySelector('[data-ops-log="route-info"]');
+    const m = await openFlaggable();
+    info(m).textContent = 'Nothing here you don\'t already have.';
+    assert.equal(wrap(m).getAttribute('data-flag-done'), null, 'before a flag the line stays as it was');
+    pick(m, 1); // s2, the flagged row stays selected
+    assert.equal(flagNote(m).attrs['data-state'], 'done');
+    assert.equal(wrap(m).getAttribute('data-flag-done'), '', 'the done note is on screen, so the line is hidden');
+    assert.equal(info(m).textContent, 'Nothing here you don\'t already have.', 'the binder still owns the text');
+    bodyRows(m)[0].click();
+    assert.equal(flagNote(m), null);
+    assert.equal(wrap(m).getAttribute('data-flag-done'), '', 'another row selected: still hidden, so the table does not move');
+    bodyRows(m)[1].click();
+    assert.equal(wrap(m).getAttribute('data-flag-done'), '', 'the flagged row again: hidden');
+    unhook();
+});
+
+test('flag: a log with no flag target leaves route-info unchanged', async () => {
+    hooks();
+    clearOpsLogCache();
+    const m = await open({ answers: [answer(rowsWithAnomaly())] });
+    await settle();
+    const wrap = root(m).querySelector('[data-ops-log="viewer"]');
+    const info = root(m).querySelector('[data-ops-log="route-info"]');
+    info.textContent = 'The vestry reader log.';
+    assert.equal(wrap.getAttribute('data-flag-done'), null);
+    bodyRows(m)[1].click();
+    assert.equal(wrap.getAttribute('data-flag-done'), null, 'selecting a row does not hide the line');
+    assert.equal(info.textContent, 'The vestry reader log.');
     unhook();
 });
 

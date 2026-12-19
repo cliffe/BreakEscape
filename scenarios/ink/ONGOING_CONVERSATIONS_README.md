@@ -1,8 +1,8 @@
-# Haxolottle Ongoing Conversations System
+# HaX Ongoing Conversations System
 
 ## Overview
 
-This system provides a progressive, drip-fed friendship development between the player (Agent 0x00) and their handler (Agent 0x99 "Haxolottle") across multiple missions. Conversations deepen naturally over time while respecting SAFETYNET's identity protection protocols.
+This system provides a progressive, drip-fed friendship development between the player (Agent 0x00) and their handler (Agent 0x99 "HaX") across multiple missions. Conversations deepen naturally over time while respecting SAFETYNET's identity protection protocols.
 
 ## Design Philosophy
 
@@ -17,7 +17,7 @@ This system provides a progressive, drip-fed friendship development between the 
 ### What Makes This Different
 
 Unlike the general lore exploration hub, these conversations:
-- Are specifically with Haxolottle (not generic NPC system)
+- Are specifically with HaX (not generic NPC system)
 - Build a single ongoing relationship over time
 - Track emotional progression (friendship_level 0-100)
 - Unlock based on mission count, not just influence
@@ -26,12 +26,12 @@ Unlike the general lore exploration hub, these conversations:
 
 ## Files
 
-### `haxolottle_ongoing_conversations.ink`
+### `hax_ongoing_conversations.ink`
 **Missions 1-10 (Phases 1-2)**
 
 **Phase 1 Topics (Missions 1-5):**
 - General hobbies and interests
-- The axolotl obsession deep dive
+- The Operation Regenerate deep dive
 - Music taste and preferences
 - Coffee/tea preferences
 - Stress management strategies
@@ -44,7 +44,7 @@ Unlike the general lore exploration hub, these conversations:
 - Favorite past operations
 - Difficult day/personal struggle moment
 
-### `haxolottle_ongoing_conversations_advanced.ink`
+### `hax_ongoing_conversations_advanced.ink`
 **Missions 11+ (Phases 3-4)**
 
 **Phase 3 Topics (Missions 11-15):**
@@ -130,7 +130,7 @@ Each topic:
 **Supportive Choices** (+10 to +20 friendship):
 - Express understanding
 - Offer comfort
-- Affirm Haxolottle's feelings
+- Affirm HaX's feelings
 
 **Sharing Choices** (+15 to +35 friendship):
 - Reveal player's similar experiences
@@ -177,7 +177,7 @@ Per Regulation 847 and Protocol 180, agents may discuss:
 The conversations themselves explore this constraint:
 
 ```ink
-Haxolottle: I don't need to know your real name to know you're
+Agent HaX: I don't need to know your real name to know you're
 a good person who cares about doing this work right.
 ```
 
@@ -192,8 +192,8 @@ The **limitation becomes part of the depth**, not just a restriction.
 === mission_safe_moment ===
 You've reached a secure location. Your phone buzzes with a message.
 
-+ [Check message from Haxolottle]
-    -> start_haxolottle_conversation
++ [Check message from HaX]
+    -> start_agent_0x99_conversation
 + [Focus on mission]
     -> continue_mission
 ```
@@ -201,12 +201,12 @@ You've reached a secure location. Your phone buzzes with a message.
 **Option 2: Post-Mission Debrief**
 ```ink
 === mission_complete_debrief ===
-#speaker:agent_haxolottle
-Haxolottle: Good work today. Before we close out... got a minute to talk?
+#speaker:agent_agent_0x99
+Agent HaX: Good work today. Before we close out... got a minute to talk?
 Not about the mission—just... talk?
 
 + [Sure, let's talk]
-    -> start_haxolottle_conversation
+    -> start_agent_0x99_conversation
 + [Maybe next time]
     -> end_debrief
 ```
@@ -214,12 +214,12 @@ Not about the mission—just... talk?
 **Option 3: Pre-Mission Ritual**
 ```ink
 === mission_briefing_complete ===
-#speaker:agent_haxolottle
-Haxolottle: Briefing done. You've got 15 minutes before deployment.
+#speaker:agent_agent_0x99
+Agent HaX: Briefing done. You've got 15 minutes before deployment.
 Want to chat and decompress before the operation?
 
 + [Let's talk for a bit]
-    -> start_haxolottle_conversation
+    -> start_agent_0x99_conversation
 + [I'll use the time to prepare]
     -> mission_prep
 ```
@@ -228,13 +228,13 @@ Want to chat and decompress before the operation?
 
 ```ink
 // For missions 1-10
--> start  // in haxolottle_ongoing_conversations.ink
+-> start  // in hax_ongoing_conversations.ink
 
 // For missions 11-15
--> phase_3_hub  // in haxolottle_ongoing_conversations_advanced.ink
+-> phase_3_hub  // in hax_ongoing_conversations_advanced.ink
 
 // For missions 16+
--> phase_4_hub  // in haxolottle_ongoing_conversations_advanced.ink
+-> phase_4_hub  // in hax_ongoing_conversations_advanced.ink
 ```
 
 ### Recommended Frequency
@@ -254,7 +254,7 @@ Want to chat and decompress before the operation?
 **Goal**: Build basic friendship and comfort
 
 Key moments:
-- Discovering the axolotl obsession
+- Learning about Operation Regenerate
 - Finding shared interests
 - First vulnerable admission (stress management)
 
@@ -264,7 +264,7 @@ Key moments:
 **Goal**: Establish genuine trust
 
 Key moments:
-- Haxolottle shares haunting decision
+- HaX shares haunting decision
 - Discussion of gray areas in work
 - Acknowledging weird habits together
 
@@ -295,13 +295,13 @@ Key moments:
 **Requirement**: `friendship_level >= 70`, Phase 3+
 **Trigger**: `-> hax_personal_loss`
 
-Haxolottle shares story of losing someone important when choosing SAFETYNET. Major vulnerability moment.
+HaX shares story of losing someone important when choosing SAFETYNET. Major vulnerability moment.
 
 ### The Secret Hobby Reveal
 **Requirement**: `friendship_level >= 85`, Phase 4
 **Trigger**: `-> hax_secret_hobby`
 
-Haxolottle reveals they write poetry to process the work. Can share a poem if player wants.
+HaX reveals they write poetry to process the work. Can share a poem if player wants.
 
 ### The Name Temptation
 **Requirement**: `friendship_level >= 75`, Phase 4
@@ -313,7 +313,7 @@ Explicit discussion of wanting to share real names but choosing not to for safet
 **Requirement**: `friendship_level >= 80`, Phase 4
 **Trigger**: `-> friendship_acknowledgment`
 
-Haxolottle explicitly states player is one of their closest friends. Can reach friendship_level 90-100.
+HaX explicitly states player is one of their closest friends. Can reach friendship_level 90-100.
 
 ## Variable Reference
 
@@ -331,7 +331,7 @@ VAR player_shared_personal = 0      // Player openness
 ### Phase 1 Topics (Missions 1-5)
 ```ink
 VAR talked_hobbies_general = false
-VAR talked_axolotl_obsession = false
+VAR talked_operation_regenerate = false
 VAR talked_music_taste = false
 VAR talked_coffee_preferences = false
 VAR talked_stress_management = false
@@ -373,11 +373,11 @@ VAR hax_shared_secret_hobby = false // Poetry writing revealed
 
 ## Character Voice Guidelines
 
-### Haxolottle's Voice
+### HaX's Voice
 
 **Early Conversations (Phases 1-2):**
 - Professional but warm
-- Occasional axolotl metaphors (not every conversation)
+- Occasional dry asides (not every conversation)
 - Supportive mentor energy
 - Some humor, mostly light
 
@@ -388,7 +388,7 @@ VAR hax_shared_secret_hobby = false // Poetry writing revealed
 - Still warm but with more weight
 
 **Key Phrases:**
-- "Like an axolotl regenerating..." (adaptation metaphor)
+- "Setbacks happen. We adapt and rebuild." (adaptation line)
 - "Protocol 47-Alpha says... but..."
 - "You're a good person, Agent {player_name}"
 - "That means more than you know"
@@ -410,13 +410,13 @@ Players should have options to:
 
 ```ink
 === new_topic_name ===
-#speaker:agent_haxolottle
+#speaker:agent_agent_0x99
 ~ talked_new_topic_name = true
 ~ friendship_level += [5-15 for basic, 15-30 for deep]
 ~ conversations_had += 1
 ~ [vulnerable_moments += 1 if appropriate]
 
-[Haxolottle's opening about the topic]
+[HaX's opening about the topic]
 
 [Content - 3-6 exchanges]
 
@@ -439,7 +439,7 @@ Players should have options to:
     -> new_topic_response_3
 
 === new_topic_response_1 ===
-[Haxolottle's response to supportive choice]
+[HaX's response to supportive choice]
 ~ friendship_level += [additional points]
 -> [return to hub]
 
@@ -451,7 +451,7 @@ Players should have options to:
 - [ ] Does it respect Protocol 47-Alpha? (No identifying info)
 - [ ] Does it advance friendship naturally?
 - [ ] Does it offer meaningful player choices?
-- [ ] Does Haxolottle's voice stay consistent?
+- [ ] Does HaX's voice stay consistent?
 - [ ] Does it grant appropriate friendship points?
 - [ ] Does it mark the topic as discussed?
 - [ ] Does it return to hub properly?
@@ -495,11 +495,11 @@ player_shared_personal
 === safe_house_moment ===
 You've secured the location. Time to catch your breath.
 
-Your phone buzzes—message from Haxolottle.
+Your phone buzzes—message from HaX.
 
 + [Read message]
-    #speaker:agent_haxolottle
-    Haxolottle: You've got some breathing room. Want to chat while you wait?
+    #speaker:agent_agent_0x99
+    Agent HaX: You've got some breathing room. Want to chat while you wait?
     ++ [Sure]
         {missions_together <= 5:
             -> phase_1_hub  // Early missions
@@ -511,25 +511,25 @@ Your phone buzzes—message from Haxolottle.
             -> phase_4_hub  // Deep friendship
         }
     ++ [Maybe later]
-        Haxolottle: No problem. Focus on the mission.
+        Agent HaX: No problem. Focus on the mission.
         -> continue_mission
 ```
 
 ### Example 2: Post-Mission Check-In
 ```ink
 === mission_debrief_personal ===
-#speaker:agent_haxolottle
+#speaker:agent_agent_0x99
 
 {missions_together == 6:
-    Haxolottle: Six missions together now. That's... that's starting to feel like a real partnership.
-    Haxolottle: Not just professional—we're building something here, aren't we?
+    Agent HaX: Six missions together now. That's... that's starting to feel like a real partnership.
+    Agent HaX: Not just professional—we're building something here, aren't we?
     -> phase_2_hub
 - missions_together == 11:
-    Haxolottle: Over ten missions. I don't know your real name, Agent {player_name}, but I know you. Really know you.
-    Haxolottle: Want to talk about that?
+    Agent HaX: Over ten missions. I don't know your real name, Agent {player_name}, but I know you. Really know you.
+    Agent HaX: Want to talk about that?
     -> phase_3_hub
 - else:
-    Haxolottle: Good work today. Need to talk about anything?
+    Agent HaX: Good work today. Need to talk about anything?
     -> [appropriate hub based on mission count]
 }
 ```
@@ -539,24 +539,24 @@ Your phone buzzes—message from Haxolottle.
 === player_phone_menu ===
 You have a moment of downtime.
 
-+ [Call Haxolottle]
++ [Call HaX]
     {friendship_level >= 30:
-        -> call_haxolottle_friendly
+        -> call_agent_0x99_friendly
     - else:
-        -> call_haxolottle_professional
+        -> call_agent_0x99_professional
     }
 + [Continue mission]
     -> next_objective
 
-=== call_haxolottle_friendly ===
-#speaker:agent_haxolottle
-Haxolottle: Hey! Not an emergency call, which is good. What's up?
+=== call_agent_0x99_friendly ===
+#speaker:agent_agent_0x99
+Agent HaX: Hey! Not an emergency call, which is good. What's up?
 
 + [Just wanted to talk]
-    Haxolottle: I'm glad you called. I could use a break from monitoring feeds anyway.
+    Agent HaX: I'm glad you called. I could use a break from monitoring feeds anyway.
     -> [appropriate conversation hub]
 + [Actually, never mind]
-    Haxolottle: No worries. I'm here if you need me.
+    Agent HaX: No worries. I'm here if you need me.
     -> player_phone_menu
 ```
 
@@ -565,7 +565,7 @@ Haxolottle: Hey! Not an emergency call, which is good. What's up?
 ### How This Affects the Overall Story
 
 **Early Game:**
-- Establishes Haxolottle as more than just mission support
+- Establishes HaX as more than just mission support
 - Creates emotional investment in handler-agent relationship
 - Provides relief from mission tension
 
@@ -585,7 +585,7 @@ Haxolottle: Hey! Not an emergency call, which is good. What's up?
 2. **Player Agency**: Players choose how much to engage
 3. **Mutual Vulnerability**: Both characters share and grow
 4. **Constrained Intimacy**: Limitations create unique emotional texture
-5. **Recognition**: Haxolottle remembers and references past conversations
+5. **Recognition**: HaX remembers and references past conversations
 
 ## Future Expansion Ideas
 
@@ -593,7 +593,7 @@ Haxolottle: Hey! Not an emergency call, which is good. What's up?
 
 **Crisis Moments**:
 - Conversations triggered when player fails missions
-- Haxolottle helping player process mistakes
+- HaX helping player process mistakes
 - Rebuilding confidence together
 
 **Special Events**:
@@ -602,7 +602,7 @@ Haxolottle: Hey! Not an emergency call, which is good. What's up?
 - Milestone mission celebrations (50th, 100th)
 
 **Other Agents**:
-- Haxolottle mentions their other agents (without details)
+- HaX mentions their other agents (without details)
 - Player can ask about handler life juggling multiple agents
 - Discussions of different agent personalities
 
@@ -614,7 +614,7 @@ Haxolottle: Hey! Not an emergency call, which is good. What's up?
 ### Integration with Other Systems
 
 **Mission Performance Callbacks**:
-- Haxolottle references player's approach styles
+- HaX references player's approach styles
 - Discusses specific mission moments
 - Acknowledges player's growth
 
@@ -626,7 +626,7 @@ Haxolottle: Hey! Not an emergency call, which is good. What's up?
 **Multiple Handlers**:
 - If player ever changes handlers, reference this friendship
 - Grief/adjustment to new handler
-- Staying in touch with Haxolottle in new role
+- Staying in touch with HaX in new role
 
 ## Technical Notes
 
@@ -652,9 +652,9 @@ Haxolottle: Hey! Not an emergency call, which is good. What's up?
 
 **Don't:**
 - Rush to Phase 4 content too quickly
-- Make Haxolottle reveal identifying information
+- Make HaX reveal identifying information
 - Force vulnerability—let players choose
-- Repeat the axolotl metaphor every conversation
+- Repeat the same joke every conversation
 - Make friendship_level increase too easily
 - Forget to mark topics as discussed
 - Break character voice in later phases
@@ -672,7 +672,7 @@ Haxolottle: Hey! Not an emergency call, which is good. What's up?
 ## Credits & References
 
 **Based On:**
-- Character profile: Agent 0x99 "Haxolottle" (story_design/universe_bible/04_characters/safetynet/)
+- Character profile: Agent 0x99 "HaX" (story_design/universe_bible/04_characters/safetynet/)
 - Character profile: Agent 0x00 (story_design/universe_bible/04_characters/safetynet/)
 - Rules of Engagement: Protocol 47-Alpha (story_design/universe_bible/02_organisations/safetynet/rules_of_engagement.md)
 - Ink Scripting Guide (story_design/story_dev_prompts/07_ink_scripting.md)

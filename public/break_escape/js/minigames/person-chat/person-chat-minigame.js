@@ -17,7 +17,7 @@ import PersonChatUI from './person-chat-ui.js';
 import PhoneChatConversation from '../phone-chat/phone-chat-conversation.js'; // Reuse phone-chat conversation logic
 import InkEngine from '../../systems/ink/ink-engine.js';
 import { attachPretext } from './person-chat-pretext.js';
-import { processGameActionTags, pushSetGlobalsToStory, isVerdictTag, pushDeductionGlobalsToStory, determineSpeaker as determineSpeakerFromTags, choiceAsksEnding, confirmEndingBeforeChoice } from '../helpers/chat-helpers.js';
+import { processGameActionTags, pushSetGlobalsToStory, isVerdictTag, pushDeductionGlobalsToStory, determineSpeaker as determineSpeakerFromTags, choiceAsksEnding, choiceAsksEndingEarly, confirmEndingBeforeChoice } from '../helpers/chat-helpers.js';
 import { splitReplyTags, partitionSlowTags, tagAction } from './person-chat-pending-reply.js';
 import npcConversationStateManager from '../../systems/npc-conversation-state.js';
 import TTSManager from '../../systems/tts-manager.js';
@@ -1184,7 +1184,8 @@ export class PersonChatMinigame extends MinigameScene {
         if (!window.endingCheck?.needsAnswer?.()) {
             // Nothing to ask: the choice goes ahead, so the ending is committed (hostiles stand
             // down) before ink moves. The tag is choice-only, so processGameActionTags never sees it.
-            window.endingCheck?.commitIfNoQuestion?.('choice');
+            // An early ask (#ending_check:early) is not the ending: nothing is committed.
+            if (!choiceAsksEndingEarly(asked?.tags)) window.endingCheck?.commitIfNoQuestion?.('choice');
             return false;
         }
         this._endingAsking = true;

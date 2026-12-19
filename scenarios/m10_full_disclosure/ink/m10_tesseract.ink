@@ -117,8 +117,13 @@ Narrator: She goes out through the lock without looking back at him.
     Dr Adrian Tesseract: Zero Day has it. You didn't stop that one.
 - head_start_out == "ghost":
     Dr Adrian Tesseract: Someone's buyers have it. Not Zero Day's.
-- else:
+// PX-M4 (c): credit only what the player did. "Thorough" only when the console killed Zero Day's share.
+- head_start_killed == "zero_day":
     Dr Adrian Tesseract: Nothing went out at four. You were thorough.
+- victoria_gallery == "walked":
+    Dr Adrian Tesseract: Victoria called off Zero Day's buy. Clever, letting her go.
+- else:
+    Dr Adrian Tesseract: Nothing went out at four.
 }
 Narrator: He turns a small key beside the cover. The readout above it changes to ARMED.
 Dr Adrian Tesseract: That's Seattle, my first city. The moment you start on my terminal, its count begins.
@@ -251,11 +256,9 @@ agent_0x99: Our vault's line is open from here, so whatever you decide reaches o
 - not tess_warned:
     ~ tess_warned = true
     Dr Adrian Tesseract: All four. Good. Now it's my turn. Once I begin, I finish tonight, in this room. If there's something you'd like to see to first, go. I'll wait.
-    // Scenario design R2 M1: the costliest loose end first (the backdoor), then WREN (or the door log that names her), then the sheet.
+    // Scenario design R2 M1: one loose end, WREN (or the log that names her). PX-M9: the backdoor is said once,
+    // with its cost, at his console (console knot); the ending warning on "Go on" lists it here too.
     {
-    - backdoor_channel_live and not backdoor_closed:
-        ~ tess_loose = "backdoor"
-        agent_0x99: His backdoor's still open. The console in the hall closes it.
     - whodunit_live and not wren_held and not kowalczyk_ko and not wren_at_core and accused == "" and clue_door_log and clue_bench_log:
         ~ tess_loose = "wren"
         agent_0x99: We still haven't named WREN.
@@ -268,8 +271,11 @@ agent_0x99: Our vault's line is open from here, so whatever you decide reaches o
     }
     // m10 call friction: one pointer, with its cost. The casualty sheet is optional and its stakes sit in the debrief, so it is no loose end; the second pointer on "Not yet" is gone (tess_loose2_said stays declared, unused).
 }
-+ [Go on, then.]
-+ [Step away from the console first.]
+// PX-M5: the one ending warning, here at his "I'll wait", on the two choices that start his case.
+// Early: "End the mission now" records the open objectives as agreed but commits nothing, so a
+// WREN fight still to come keeps its hostile; the later #ending_check choices find nothing to ask.
++ [Go on, then. #ending_check:early]
++ [Step away from the console first. #ending_check:early]
     Dr Adrian Tesseract: No. But I'll keep my hand where you can see it.
 + [Not yet. I want to finish something.]
     // Dialogue R2 m1 / scenario design R2 n1: not "I'll keep." twice; reuses his arrival line.
@@ -895,24 +901,24 @@ Dr Adrian Tesseract: Nobody elected the people who hoard, either. I asked who do
 {
 - join_step >= 3:
     Dr Adrian Tesseract: The key's where you left it.
-    -> last_chance ->
+    -> last_chance(false) ->
     ~ tess_menu = true
     -> join_2_menu
 - join_step == 2:
     Dr Adrian Tesseract: The key's where you left it.
-    -> last_chance ->
+    -> last_chance(false) ->
     ~ tess_menu = true
     -> join_2_menu
 - join_step == 1:
     Dr Adrian Tesseract: You were asking how it works.
-    -> last_chance ->
+    -> last_chance(false) ->
     ~ tess_menu = true
     -> join_1_menu
 }
 // I19: a reopen gets one word, not the argument again.
 { tess_console_said:
     Dr Adrian Tesseract: Well?
-    -> last_chance ->
+    -> last_chance(false) ->
     ~ tess_menu = true
     -> console_menu
 }
@@ -920,18 +926,34 @@ Dr Adrian Tesseract: Nobody elected the people who hoard, either. I asked who do
 Narrator: His hand is still beside the key.
 Dr Adrian Tesseract: That's my argument. The key is yours to use or not.
 // I7 (PA A48 a): the cost of "Stop it" is said before the menu, once.
+// PX-M9: the one backdoor line in this beat, with its cost and its fix.
+~ temp bd_said = false
 { backdoor_channel_live and not backdoor_closed and partial_release != "published":
-    agent_0x99: His backdoor's still open. If you stop him now, its queue goes out.
+    ~ bd_said = true
+    agent_0x99: If you stop him now, his backdoor's queue goes out. The hall console still closes it.
 }
--> last_chance ->
+-> last_chance(bd_said) ->
 ~ tess_menu = true
 -> console_menu
 
 // Blind 1218 F2a: one plain line before "Stop it.", naming what is open. Silent when nothing is.
-=== last_chance ===
-{ whodunit_live and not wren_held and not kowalczyk_ko and not wren_at_core and accused == "" and officer_out == "" or backdoor_channel_live and not backdoor_closed and partial_release != "published":
+// PX-M9: the "Still open" recap names only what HaX has not just said (the backdoor line above,
+// or WREN at his "I'll wait").
+=== last_chance(bd_said) ===
+~ temp bd = backdoor_channel_live and not backdoor_closed and partial_release != "published"
+~ temp wr = whodunit_live and not wren_held and not kowalczyk_ko and not wren_at_core and accused == "" and officer_out == ""
+~ temp bd_new = bd and not bd_said
+~ temp wr_new = wr and tess_loose != "wren"
+{ bd or wr:
     agent_0x99: This is your last chance to see to anything else. Once you stop it, he's done and so is the clock.
-    -> loose_ends(false) ->
+    {
+    - bd_new and wr_new:
+        agent_0x99: Still open: his backdoor in the hall, and WREN, who is still unnamed.
+    - bd_new:
+        agent_0x99: Still open: his backdoor in the hall. The console there closes it.
+    - wr_new:
+        agent_0x99: Still open: WREN is still unnamed.
+    }
 }
 ->->
 

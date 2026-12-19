@@ -1,0 +1,13 @@
+{
+  "key": "dc63802f7729041534757242a51d7000",
+  "npc": "agent_nightshade",
+  "text": "Afternoon. Whatever they've built, I'll take it apart from here. You just get me close to it.",
+  "voice": "Enceladus",
+  "style": "SAFETYNET's technical analyst. Consistent British Received Pronunciation accent throughout -- do not shift to any other accent. Calm, precise, technically fluent; a colleague you trust.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m03_ghost_in_the_machine",
+  "source": "generate",
+  "generated": "2026-12-19",
+  "recorded_at": "2026-12-19T00:13:23Z"
+}

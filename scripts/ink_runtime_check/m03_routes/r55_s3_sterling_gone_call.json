@@ -19,8 +19,8 @@
 {"said": ["He takes his coat off the chair and leaves."]},
 {"note": "HaX: the escaped call-in sets the fate before the choice"},
 {"set": {"victoria_fate": "", "victoria_choice_made": false, "night_confrontation_ready": true, "sterling_gone": true}},
-{"talk": "phone", "knot": "extract_call", "picks": ["Bring me in", "On my way"]},
-{"said": ["She won't get far. We've got enough to charge her."], "notSaid": ["Leave her to us."]},
+{"talk": "phone", "knot": "extract_call", "picks": ["On my way"]},
+{"said": ["She's in the wind. We've got enough to charge her."], "notSaid": ["Leave her to us."]},
 {"expect": {"victoria_fate": "escaped", "victoria_choice_made": true}},
 {"maxRun": 9}
 ]}

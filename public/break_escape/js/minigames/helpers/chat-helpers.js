@@ -18,6 +18,18 @@ export function choiceAsksEnding(tags) {
 }
 
 /**
+ * Whether the choice's ending check is the early kind, `#ending_check:early`: asked at a
+ * story's last-chance beat before the ending itself, so it never commits the ending (hostiles
+ * in a fight still to come keep fighting). "End the mission now" only records the agreement.
+ */
+export function choiceAsksEndingEarly(tags) {
+    return Array.isArray(tags) && tags.some((t) => {
+        const [name, param] = String(t ?? '').split(':').map((s) => s.trim().toLowerCase());
+        return name === 'ending_check' && param === 'early';
+    });
+}
+
+/**
  * The end-of-mission check for a choice, asked before the choice is taken (person chat and
  * phone chat handleChoice). A choice tagged inside its brackets,
  * `+ [Walk me through it. #ending_check]`, asks when optional objectives are open: "End the
@@ -30,6 +42,7 @@ export function choiceAsksEnding(tags) {
  */
 export async function confirmEndingBeforeChoice(tags, checker = (typeof window !== 'undefined' ? window.endingCheck : null)) {
     if (!choiceAsksEnding(tags) || typeof checker?.confirm !== 'function') return true;
+    const early = choiceAsksEndingEarly(tags);
     // The question is already up for another trigger (the credits, a mapped global): its
     // answer is not this choice's, so take nothing; the player clicks the choice again
     if (typeof checker.isAsking === 'function' && checker.isAsking()) {
@@ -39,11 +52,12 @@ export async function confirmEndingBeforeChoice(tags, checker = (typeof window !
     if (typeof checker.needsAnswer === 'function' && !checker.needsAnswer()) {
         // Nothing to ask: the choice that starts the debrief goes ahead, so the ending is committed.
         // Phone chat reaches this; person chat commits the same way itself (commitIfNoQuestion in
-        // _askEndingBeforeChoice) because it skips this call when nothing is open.
-        checker.commit?.('choice');
+        // _askEndingBeforeChoice) because it skips this call when nothing is open. An early ask
+        // is not the ending, so it commits nothing.
+        if (!early) checker.commit?.('choice');
         return true;
     }
-    return !!(await checker.confirm({ reason: 'choice' }));
+    return !!(await checker.confirm(early ? { reason: 'choice-early', commit: false } : { reason: 'choice' }));
 }
 
 /**
