@@ -59,7 +59,8 @@
     "research published"
    ],
    "notSaid": [
-    "TalentStack sat with her"
+    "TalentStack approached her",
+    "Zurich"
    ]
   },
   {
@@ -78,7 +79,11 @@
   },
   {
    "said": [
-    "TalentStack sat with her in Zurich"
+    "TalentStack approached her at a conference in Switzerland last September."
+   ],
+   "notSaid": [
+    "Zurich",
+    "Her vetting file says a recruiter approached her"
    ]
   }
  ]
