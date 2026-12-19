@@ -20,6 +20,7 @@
     "take_off":          { "required": [], "optional": ["itemId"] },
     "tint_objects":      { "required": ["roomId", "textureKey"], "optional": ["color", "pulse"] },
     "lighting_dip":      { "required": [], "optional": ["level", "ms"] },
+    "play_sound":        { "required": ["sound"], "optional": ["volume", "times", "gapMs", "inRooms"] },
     "confirm_action":    { "required": ["text"], "optional": ["onConfirm", "confirmLabel", "cancelLabel", "closeX"] },
     "show_end_screen":   { "required": [], "optional": ["title", "outcome", "body", "buttonText"] },
     "hint":              { "required": ["message"], "optional": ["title", "display", "tone"] },

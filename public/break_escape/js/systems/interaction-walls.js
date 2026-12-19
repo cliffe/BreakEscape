@@ -368,9 +368,11 @@ export function findClearStandPoint(target, player, pfm, range, opts = {}) {
             if (seen.has(key)) continue;
             seen.add(key);
             if (reachOf(c) > maxReach) continue;
-            if (opts.accept && !opts.accept(c)) continue;   // a caller's own test (the retry wants a clear straight line from the feet)
+            if (opts.accept && !opts.accept(c)) continue;   // a caller's own test (the retry wants a reachable stand from the feet)
             if (!wallClearFrom({ x: c.x, y: c.y, half: feet.half }, target, { room, occ: opts.occ })) continue;
-            const walk = Math.hypot(c.x - feet.x, c.y - feet.y);
+            // Path length when the caller has it (a covered retry round an NPC); otherwise the straight line
+            const walk = typeof opts.walkOf === 'function' ? opts.walkOf(c) : Math.hypot(c.x - feet.x, c.y - feet.y);
+            if (!Number.isFinite(walk)) continue;
             if (walk < bestWalk) { best = { x: c.x, y: c.y }; bestWalk = walk; }
         }
     }

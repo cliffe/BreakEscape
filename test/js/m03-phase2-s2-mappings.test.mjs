@@ -50,7 +50,8 @@ const OLD = { agent_0x99: 67, closing_debrief: 14, terry_mott: 2, victoria_sterl
 // PX round 3 (18 Dec) appended HaX 94-95 (M10 walked-past and Danny-left car texts) and HaX 96-97 (M11 guard-KO radio texts).
 // PX round 4 (18 Dec) appended HaX 98 (M15 collection text) and Sterling 4-5 (M15 hide after collection).
 // PX round 5 (18 Dec) appended Danny 4 (m5 protected hide) and HaX 99 (m23 police-call text).
-const NEW = { agent_0x99: 33, closing_debrief: 9, terry_mott: 14, victoria_sterling: 4, danny_foster: 4 };
+// R2 m1 (19 Dec) appended HaX 100-101 (roster and usb twins of the distcc-last Danny-settled text; mapping conditions have no ||).
+const NEW = { agent_0x99: 35, closing_debrief: 9, terry_mott: 14, victoria_sterling: 4, danny_foster: 4 };
 
 test('lists grew only at the end by the planned counts', () => {
     for (const [id, n] of Object.entries(OLD)) assert.equal(npcs[id].eventMappings.length, n + NEW[id], id);
@@ -162,10 +163,22 @@ test('HaX revelation_heard texts: no one is sent to an empty conference room', (
         const m = M('agent_0x99', i);
         assert.equal(m.eventPattern, 'global_variable_changed:revelation_heard');
         assert.doesNotMatch(m.sendTimedMessage.message, /Sterling's still in the conference room/);
-        const g = { night_confrontation_ready: true, danny_fate: i === 41 ? '' : 'left' };
+        const g = { night_confrontation_ready: true, danny_fate: i === 41 ? '' : 'left', draft_seen: i === 42 };
         assert.equal(fires('agent_0x99', i, evt(true), g), true);
         assert.equal(fires('agent_0x99', i, evt(true), { ...g, sterling_gone: true }), false);
+        assert.equal(fires('agent_0x99', i, evt(true), { ...g, sterling_clock_armed: true }), false);
     }
+    assert.equal(fires('agent_0x99', 42, evt(true), { night_confrontation_ready: true, danny_fate: 'left' }), false, 'office unread: the call already pointed at her office');
+    const last = npcs.agent_0x99.eventMappings.length;
+    for (const i of [last - 2, last - 1]) {
+        assert.equal(M('agent_0x99', i).eventPattern, 'global_variable_changed:revelation_heard');
+        assert.match(M('agent_0x99', i).sendTimedMessage.message, /She's your last move/);
+    }
+    const settled = { night_confrontation_ready: true, danny_fate: 'left' };
+    assert.equal(fires('agent_0x99', last - 2, evt(true), { ...settled, roster_seen: true }), true);
+    assert.equal(fires('agent_0x99', last - 2, evt(true), { ...settled, roster_seen: true, draft_seen: true }), false);
+    assert.equal(fires('agent_0x99', last - 1, evt(true), { ...settled, usb_seen: true }), true);
+    assert.equal(fires('agent_0x99', last - 1, evt(true), { ...settled, usb_seen: true, roster_seen: true }), false);
 });
 
 // ---- closing_debrief
