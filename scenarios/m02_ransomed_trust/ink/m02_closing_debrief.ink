@@ -225,6 +225,9 @@ Narrator: SAFETYNET headquarters. Two weeks after St. Catherine's.
 }
 
 Agent HaX: One patient in Bay B died in the night. She was critical before any of this started, and the coroner will say so.
+{patient_bed4_deceased:
+    Agent HaX: Mr Pryce in Bed 4 died when his ventilator failed.
+}
 
 Agent HaX: Forty-six didn't. I'm not going to dress either of those numbers up for you.
 
@@ -242,6 +245,9 @@ Agent HaX: Forty-six didn't. I'm not going to dress either of those numbers up f
 Agent HaX: Ghost's keys. The wards were back inside the hour, and St. Catherine's didn't pay a penny for it.
 
 Agent HaX: One patient in Bay B died in the night, and she was critical before any of this started.
+{patient_bed4_deceased:
+    Agent HaX: Mr Pryce in Bed 4 died when his ventilator failed.
+}
 
 Agent HaX: Ghost is still in that network. The trust's incident team has found three ways back in so far, and they don't think that's all of them.
 
@@ -255,6 +261,9 @@ Agent HaX: Ghost is still in that network. The trust's incident team has found t
 #speaker:agent_0x99
 
 Agent HaX: Four hours. Systems back well inside the window. Two died, both of them critical long before ENTROPY got anywhere near that building.
+{patient_bed4_deceased:
+    Agent HaX: Mr Pryce in Bed 4 died when his ventilator failed.
+}
 
 Agent HaX: And you paid ENTROPY nothing. That's the closest thing to a clean result this night had.
 
@@ -284,10 +293,12 @@ Agent HaX: Two in Bay B were critical before any of this started, and one Renal 
         Agent HaX: It would have been four. You bagged Mr Pryce by hand until a nurse took over, and he's alive because you were standing there.
     }
 - else:
-    {patient_bed4_ko:
-        Agent HaX: Mr Pryce in Bed 4 was one of them. You'd struck him earlier, so when his circuit alarmed he couldn't call out. That one is on you.
-    - else:
-        Agent HaX: Mr Pryce in Bed 4 was one of them. His ventilator alarmed with nothing to carry it to the desk, and nobody got to the bag in time.
+    {patient_bed4_deceased:
+        {patient_bed4_ko:
+            Agent HaX: Mr Pryce in Bed 4 was one of them. You'd struck him earlier, so when his circuit alarmed he couldn't call out. That one is on you.
+        - else:
+            Agent HaX: Mr Pryce in Bed 4 died. His ventilator alarmed with nothing to carry it to the desk, and nobody got to the bag in time.
+        }
     }
 }
 {bed2_fate_settled():
@@ -333,8 +344,18 @@ Agent HaX: The review will make a lot of the fact that two of them were already 
 
 * [Ghost escaped. We failed.]
     Agent HaX: We disrupted them, and we learned how they work. I'll take that.
+    -> insider_status
 * [What about ENTROPY's structure?]
-- -> insider_status
+    -> q_entropy_structure
+
+=== q_entropy_structure ===
+#speaker:agent_0x99
+
+Agent HaX: ENTROPY works in cells. Ghost's is Ransomware Incorporated.
+
+Agent HaX: Above the cell leaders is The Architect's tier. We still have no name for them.
+
+-> insider_status
 
 // ===========================================
 // INSIDE ASSET OUTCOME -- at most three lines
