@@ -1651,6 +1651,50 @@ INK_LABEL_WORDS = %w[
 # Used only for a soft suggestion — the call is a judgement one.
 INK_ACTION_EMOTE_HINTS = /\b(walks?|walking|crosses|steps?|moves?|leaves?|returns?|fetch|fetches|comes? back|goes? (?:over|off)|wanders?|paces?|strides?)\b/i.freeze
 
+# A #set_global or #set_variable tag the chat tag handler (chat-helpers.js) cannot parse sets the
+# wrong name, or nothing, and fails silently. The handler's forms are #set_global:name:value and
+# #set_variable:name=value (or bare #set_variable:name, which sets true). m01's phone guide tags
+# used #set_variable:name:true, so the handler set a global literally named "name:true".
+INK_SET_TAG_NAME = /\A[A-Za-z_][A-Za-z0-9_]*\z/.freeze
+
+def check_ink_set_tags(ink_lines, source_ink_path)
+  issues = []
+  ink_lines.each_with_index do |line, i|
+    code = line.sub(%r{//.*}, '')
+    code.scan(/#\s*(set_global|set_variable)\b(:?)([^#\n]*)/) do |kind, colon, raw|
+      param = raw.strip
+      why =
+        if colon.empty? || param.empty?
+          'has no name or value'
+        elsif kind == 'set_global'
+          parts = param.split(':', -1)
+          if parts.size != 2
+            "splits into #{parts.size} parts on ':' (want name:value)"
+          elsif !parts[0].strip.match?(INK_SET_TAG_NAME)
+            "names '#{parts[0].strip}', which is not a variable name"
+          elsif parts[1].strip.empty?
+            'has an empty value'
+          end
+        elsif param.include?(':')
+          'uses a colon; set_variable takes name=value'
+        else
+          name, value = param.split('=', 2)
+          if !name.strip.match?(INK_SET_TAG_NAME)
+            "names '#{name.strip}', which is not a variable name"
+          elsif param.include?('=') && value.strip.empty?
+            'has an empty value'
+          end
+        end
+      next unless why
+
+      form = kind == 'set_global' ? '#set_global:name:value' : '#set_variable:name=value'
+      issues << "❌ ERROR: '#{source_ink_path}' line #{i + 1}: '##{kind}#{colon}#{raw.strip}' #{why}. " \
+                "The tag handler sets nothing useful from it; write #{form}."
+    end
+  end
+  issues
+end
+
 def check_ink_dialogue_hazards(ink_lines, source_ink_path, valid_speakers)
   issues = []
   unresolved = Hash.new { |h, k| h[k] = [] }
@@ -2107,6 +2151,7 @@ def check_ink_files(json_data, base_dir, scenario_dir = nil)
 
         # Speaker-prefix resolution + ink character hazards.
         issues.concat(check_ink_dialogue_hazards(ink_lines, source_ink_path, valid_speakers))
+        issues.concat(check_ink_set_tags(ink_lines, source_ink_path))
         issues.concat(realism_skin_ink_wording(ink_lines, source_ink_path)) if realism_skin_uses_services?(json_data)
       rescue => e
         # Non-fatal — file was already compiled successfully above
