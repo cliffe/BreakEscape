@@ -12,7 +12,7 @@
 <% ask_values = ask_names.product(ask_names).reject { |a, s| a == s }.to_h { |a, s| ["lodge_ask_#{a}_#{s}", Kernel.rand(6000)] } %>
 <%# Push rolls (MCI plan 4.3): one roll per (suspect, priced request), 1..100, rendered once per game so a reload cannot reroll. F1 holds Quayle and
     Hargreaves, F2 adds Menon and Oduya; F3 adds Wrona, Gwen (the witness) and Siobhan, the rest of the thirteen. Kernel#rand as above. %>
-<% push_reqs = { "quayle" => %w[show gossip trick], "hargreaves" => %w[show gossip trick], "menon" => %w[show gossip], "oduya" => %w[show gossip], "wrona" => %w[show gossip], "steward" => %w[witness], "secretary" => %w[menon oduya] } %>
+<% push_reqs = { "quayle" => %w[show gossip trick], "hargreaves" => %w[show gossip trick], "menon" => %w[show gossip], "oduya" => %w[show gossip], "wrona" => %w[show gossip trick], "steward" => %w[witness], "secretary" => %w[menon oduya] } %>
 <% push_values = push_reqs.flat_map { |n, rs| rs.map { |r| ["lodge_push_#{n}_#{r}", Kernel.rand(100) + 1] } }.to_h %>
 <%# The brass tide board mirrors the HUD to the tenth (LODGE_FIX_PLAN P1; doom.display scale 0.05, decimals 1): one variant per run of levels that read alike, first match wins. Lowest reachable level 14. %>
 <%
@@ -1028,13 +1028,14 @@
           "observations": "The lodge notice board.",
           "triggerOnInteract": [
             {"type": "set_global", "key": "lodge_alarm_firm_seen", "value": true},
-            {"type": "hint", "title": "Notice board", "display": "panel", "message": "ALARM SERVICE: Saltgate Security Systems, 24-hour line."}
+            {"type": "set_global", "key": "lodge_harbour_name_seen", "value": true},
+            {"type": "hint", "title": "Notice board", "display": "panel", "message": "ALARM SERVICE: Saltgate Security Systems, 24-hour line.\nHarbour office: tide notices to Morwenna Treloar, harbourmaster."}
           ],
           "sprite": "notice_board1",
           "readable": true,
           "readDisplay": "gameDisplay",
           "addToNotes": false,
-          "text": "ALARM SERVICE: Saltgate Security Systems, 24-hour line."
+          "text": "ALARM SERVICE: Saltgate Security Systems, 24-hour line.\nHarbour office: tide notices to Morwenna Treloar, harbourmaster."
         },
         {
           "type": "notes",
@@ -2211,6 +2212,21 @@
               "eventPattern": "npc_returned_post:ded_l_wrona",
               "cooldown": 0,
               "bark": "Right. Where was I?"
+            },
+            {
+              "_comment": "slice 5: a failed harbour-office pretext sends him to Gwen. Appended last so mapping indices stay stable. needs.visit queues one walk (kind visit) beside her.",
+              "eventPattern": "global_variable_changed:lodge_wrona_trick_failed",
+              "condition": "data.value === true",
+              "onceOnly": true,
+              "needs": { "visit": { "npcId": "ded_l_steward", "useSeconds": 4 } }
+            },
+            {
+              "_comment": "slice 5: the warning, said when he reaches her. A bark only (a mapping mixing bark with needs is a room_preload_mixed_mapping error). data.kind keeps an open_room trip from firing it.",
+              "eventPattern": "npc_visit_done:ded_l_wrona",
+              "condition": "data.kind === 'visit' && globalVars.lodge_wrona_trick_failed === true",
+              "onceOnly": true,
+              "cooldown": 0,
+              "bark": "Gwen, someone's going round saying they're from the harbour office."
             }
           ]
         }
@@ -4955,7 +4971,7 @@ CREDITS
           { "id": "cold", "at": -40, "icon": "refuses", "effects": [ { "type": "setGlobal", "global": "ded_l_wrona_cold", "value": true, "clearOnRearm": true } ] },
           { "id": "burned", "at": -60, "icon": "hostile", "effects": [ { "type": "setGlobal", "global": "ded_l_wrona_burned", "value": true }, { "type": "cascade" } ] }
         ],
-        "syncedVars": ["ded_l_wrona_influence", "ded_l_wrona_cold", "ded_l_wrona_burned", "ded_l_wrona_recovered", "ded_l_wrona_cascade_heard", "ded_l_wrona_lure", "ded_l_wrona_caught_n", "ded_l_wrona_caught_at", "ded_l_wrona_show_refused", "ded_l_wrona_gossip_refused", "ded_l_wrona_wary"]
+        "syncedVars": ["ded_l_wrona_influence", "ded_l_wrona_cold", "ded_l_wrona_burned", "ded_l_wrona_recovered", "ded_l_wrona_cascade_heard", "ded_l_wrona_lure", "ded_l_wrona_caught_n", "ded_l_wrona_caught_at", "ded_l_wrona_show_refused", "ded_l_wrona_gossip_refused", "ded_l_wrona_wary", "wrona_trick_done", "wrona_trick_won"]
       },
       "ded_l_hargreaves": {
         "_why": "Slice E (mistakes cost information): one influence number, four stages (plan 4.1); ink and route data arrive in F1-F3",
@@ -5280,6 +5296,17 @@ CREDITS
               "id": "t_lodge_pq_wrona_w",
               "place": "the location history on Wrona's tablet",
               "room": "lodge_bar"
+            },
+            {
+              "via": "npc",
+              "id": "ded_l_wrona",
+              "place": "Talk: Tomasz Wrona",
+              "room": "lodge_bar",
+              "_why": "a second way to this cell by talk: a name found on the foyer notice board opens one hub option, a failed try closes it, and the tablet route stays open",
+              "closedBy": [
+                "ded_l_wrona_cold",
+                "wrona_trick_done"
+              ]
             }
           ]
         }
@@ -8172,6 +8199,11 @@ CREDITS
     "ded_l_wrona_caught_at": 0,
     "ded_l_wrona_show_refused": false,
     "ded_l_wrona_gossip_refused": false,
+    "lodge_harbour_name_seen": false,
+    "wrona_trick_done": false,
+    "wrona_trick_won": false,
+    "lodge_wrona_trick_failed": false,
+    "lodge_gwen_warned_harbour": false,
     "ded_l_hargreaves_influence": 0,
     "ded_l_hargreaves_latched": "",
     "ded_l_hargreaves_cold": false,
@@ -8473,6 +8505,16 @@ CREDITS
     }
   ],
   "triggers": [
+    {
+      "id": "t_lodge_wrona_warns_gwen",
+      "_why": "slice 5: after a failed harbour-office pretext Tomasz walks to Gwen and warns her: -10 with Gwen, one stage at most, once, and nothing if she is already Cold or Burned. The kind check keeps an open_room trip out.",
+      "on": "npc_visit_done:ded_l_wrona",
+      "where": { "kind": "visit" },
+      "condition": "globalVars.lodge_wrona_trick_failed === true && globalVars.ded_l_steward_cold !== true && globalVars.ded_l_steward_burned !== true",
+      "actions": [
+        { "type": "influence", "npc": "ded_l_steward", "delta": -10, "reason": "warned", "once": "lodge_gwen_warned_harbour", "oneStage": true }
+      ]
+    },
     {
       "id": "t_pq_rite_call",
       "_why": "PQ 7a: the handler's Report in (all unmasked) and Go below bump rite_call; not once, so Go below after the X reopens the rite.",
