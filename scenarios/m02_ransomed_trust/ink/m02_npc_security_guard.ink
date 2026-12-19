@@ -32,6 +32,7 @@ VAR warned_player = false
 VAR caught_lockpicking = false
 VAR lockpick_confrontations = 0
 VAR talked_about_reeves = false
+VAR val_reeves_vindicated_heard = false // NPC-local, saved: the vindicated beat paid once (visit counts and spent * choices are lost on reload)
 VAR asked_about_drill = false
 VAR val_notebook_given = false   // her notebook is offered once she trusts you (influence 10+, or she cleared you after the burn), and handed over once
 VAR notebook_mentioned = false   // local, saved: she has said she keeps a notebook (the mention is heard once)
@@ -622,7 +623,7 @@ Val Okonkwo: I'm going to ask you once more, properly, and then I'm going to sto
     ~ hub_quiet = true
     -> hub
 
-+ {talked_about_reeves and insider_identified} [Graham Reeves is the attackers' man inside. You were right.]
++ {talked_about_reeves and insider_identified and not val_reeves_vindicated_heard} [Graham Reeves is the attackers' man inside. You were right.]
     -> reeves_vindicated
 
 + {cover_restored and not val_reported_back and (backdoor_fully_exploited or insider_identified)} [I said I'd tell you what I found.]
@@ -798,6 +799,7 @@ Val Okonkwo: I'll not be dramatic. But when they ask afterwards who knew, and th
 
 * [It'll be in the record. Your name, your dates, who told you to drop it.]
     ~ influence += 15
+    ~ val_reeves_vindicated_heard = true
     # influence_increased
     Val Okonkwo: Then that'll do me.
     {not insider_asset_arrested and not insider_asset_escaped and not night_security_supervisor_ko:
@@ -809,6 +811,7 @@ Val Okonkwo: I'll not be dramatic. But when they ask afterwards who knew, and th
 
 + {not insider_asset_arrested and not insider_asset_escaped and not night_security_supervisor_ko} [Stay out of the boardroom until SAFETYNET arrive. He's not what he looks like.]
     ~ influence += 8
+    ~ val_reeves_vindicated_heard = true
     # influence_increased
     Val Okonkwo: I know exactly what he looks like.
     Val Okonkwo: But I'll hold this corridor. Go on.
