@@ -74,7 +74,8 @@ test('leaflet task: the pair adds the text only when both are read; the leaflet 
     const all = hax.eventMappings.filter(m => m.completeTask === 'find_entropy_pamphlet');
     // W walkthrough finding 3: a third, bare mapping ticks the task on the leaflet alone.
     // Slice B2 m7 appends a fourth bare tick on found_pipeline_list.
-    assert.equal(all.length, 4);
+    // R2 m7 appends two flag twins (titleWhenGlobal recruiter task), so six in all.
+    assert.equal(all.length, 6);
     const bare = all.find(m => !m.sendTimedMessage && m.eventPattern === 'global_variable_changed:found_pamphlet');
     assert.equal(bare.eventPattern, 'global_variable_changed:found_pamphlet');
     const envelope = all.find(m => m.eventPattern === 'global_variable_changed:found_pipeline_list');
@@ -101,7 +102,7 @@ test('leaflet task: the pair adds the text only when both are read; the leaflet 
         assert.equal(m.sendTimedMessage.message, 'Same hand as his journal. He said yes months ago.');
     }
     assert.equal(scenario.globalVariables.pamphlet_journal_matched, false);
-    assert.equal(hax.eventMappings.at(-39).eventPattern, 'global_variable_changed:found_torres_journal', 'exposure ring, five office-life struck mappings, bare leaflet tick, five slice B1 mappings, 24 slice B2 mappings, then two MI2 backstops come later');
+    assert.equal(hax.eventMappings.at(-46).eventPattern, 'global_variable_changed:found_torres_journal', 'exposure ring, five office-life struck mappings, bare leaflet tick, five slice B1 mappings, 24 slice B2 mappings, two MI2 backstops, then the seven R2 mappings come later');
 });
 
 test('upload documents use role wording and no person', { skip }, () => {

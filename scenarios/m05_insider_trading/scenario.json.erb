@@ -3577,14 +3577,6 @@ torres_journal_excerpt = "Met the Recruiter again. Debt relief plus a standing r
               "setVisible": false
             },
             {
-              "_comment": "R2 M10: vault re-entry after a called-in, before collection, walks Security in so he and Torres share the room.",
-              "eventPattern": "room_entered:data_center",
-              "condition": "globalVars.torres_called_in === true && globalVars.torres_collected !== true",
-              "cooldown": 0,
-              "onceOnly": false,
-              "walkIn": { "from": "server_room" }
-            },
-            {
               "_comment": "MI2 sirens: after the non-lethal KO the player calls it in and the narrator hears sirens, so Security arrives to take over. The delay counts from the choice and waits for the conversation to close; 7 s keeps his line clear of HaX's 'Upload's dead' text (leg 6: 3 s landed 0.1 s after it).",
               "eventPattern": "global_variable_changed:final_choice",
               "condition": "value === 'combat_nonlethal' && globalVars.torres_called_in !== true",
@@ -3608,6 +3600,14 @@ torres_journal_excerpt = "Met the Recruiter again. Debt relief plus a standing r
               "cooldown": 0,
               "onceOnly": false,
               "setVisible": true
+            },
+            {
+              "_comment": "R2 M10: vault re-entry after a called-in, before collection, walks Security in so he and Torres share the room.",
+              "eventPattern": "room_entered:data_center",
+              "condition": "globalVars.torres_called_in === true && globalVars.torres_collected !== true",
+              "cooldown": 0,
+              "onceOnly": false,
+              "walkIn": { "from": "server_room" }
             }
           ]
         }
