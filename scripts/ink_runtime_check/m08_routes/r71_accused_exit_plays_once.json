@@ -1,0 +1,10 @@
+{ "steps": [
+{ "note": "PX R2 slice 2 R1 fix (t3): Phantom's accused exit plays once, then the short second-visit line; Nightshade's first accused exit is his own line." },
+{ "set": { "briefing_played": true, "found_badge_audit": true } },
+{ "talk": "phantom", "picks": ["I think it's you, Phantom", "We'll talk"] },
+{ "said": ["Pull the manifest"] },
+{ "talk": "phantom", "picks": ["We'll talk"] },
+{ "said": ["You know where I am. Check my morning."], "notSaid": ["Pull the manifest"] },
+{ "talk": "nightshade", "picks": ["I think it's you, Nightshade", "We're done"] },
+{ "said": ["Go on, then. I've work to finish."] }
+] }
