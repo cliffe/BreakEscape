@@ -358,7 +358,7 @@ hax_maps << text_map("objective_task_completed:open_the_safe", "!globalVars.slee
   hax_maps << text_map("global_variable_changed:office_entered", "value === true && globalVars.recruiter_offer === '#{offer}'",
                        "Sale. WREN. To Agent 0x00. Consideration, one deck. Booked.", delay: 20000, set: { "invoice_booked" => true })
   # R2 m6: "She's booked you" retired (the invoice is the payoff). Slot kept so later mapping indexes hold.
-  hax_maps << { "_comment" => "retired (R2 m6): keeps the mapping index", "eventPattern" => "global_variable_changed:office_entered", "condition" => "false", "setGlobal" => { "invoice_booked" => false } }
+  hax_maps << { "_comment" => "Retired (R2 m6): keeps the mapping index, inert.", "eventPattern" => "global_variable_changed:office_entered", "condition" => "data.retired_2026_12_19 === true", "onceOnly" => true }
 end
 hax_maps << { "eventPattern" => "room_entered:tape_room", "onceOnly" => true, "setGlobal" => { "tape_room_entered" => true } }
 # Scenario design R3 m2: the salvage cage's server, named at the tape room door (A3-42).
@@ -498,7 +498,7 @@ hax_maps << text_map("global_variable_changed:reading_finished", "value === true
                      "He bet on Derek's file. He was right. Don't let it bother you.")
 # Full-route playtest #13: the optional cross-reference gets a pointer when it unlocks.
 # R2 m18: retired here (slot kept for mapping indexes); the pointer now lands after the call, if no name was bought (appended last).
-hax_maps << { "_comment" => "retired (R2 m18): see the deck_choice_made mapping appended last", "eventPattern" => "global_variable_changed:ledger_read_heard", "condition" => "false", "setGlobal" => { "ledger_texted" => false } }
+hax_maps << { "_comment" => "Retired (R2 m18): see the deck_choice_made mapping appended last. Keeps the mapping index, inert.", "eventPattern" => "global_variable_changed:ledger_read_heard", "condition" => "data.retired_2026_12_19 === true", "onceOnly" => true }
 hax_maps << text_map("global_variable_changed:case_file_read", "value === true && globalVars.m06_monitoring_enabled",
                      "Your tags, from HashChain. Someone's paying rent on a building in Montana that isn't this one.")
 # Blind playtest 2026-11-18: the shredding optional looked unwinnable. Asking gets nothing; the
@@ -591,7 +591,7 @@ hax_maps << call_map("room_entered", "globalVars.tesseract_call_done && !globalV
 hax_maps << call_map("conversation_closed:agent_0x99", "globalVars.tesseract_call_done && !globalVars.tesseract_call_closed && !globalVars.beta_wipe_started", "tesseract_understood", voiced: false, delay: 800)
 # PX round 2, appended last (mapping indexes).
 hax_maps << { "eventPattern" => "item_unlocked", "condition" => "data.itemId === 'plan_cabinet'", "onceOnly" => true, "setGlobal" => { "plan_cabinet_opened" => true } }
-hax_maps << { "eventPattern" => "global_variable_changed:legacy_clock_run", "condition" => "value === true && globalVars.sorensen_fate !== 'talked' && globalVars.sorensen_fate !== 'ko'", "onceOnly" => true, "skipTask" => "stop_the_shredding" }
+hax_maps << { "_comment" => "Retired (R2 M14 fix): the skip on legacy_clock_run showed stop_the_shredding as skipped while the talk-down lever was still open. Keeps the mapping index, inert.", "eventPattern" => "global_variable_changed:legacy_clock_run", "condition" => "data.retired_2026_12_19 === true", "onceOnly" => true }
 # Afterwards bark names the bin and tape that went (OC1/M2). Conditions use && only.
 hax_maps << read_text("global_variable_changed:deck_choice_made", "value === true && !globalVars.afterwards_heard && globalVars.cage_bin === 'letters' && globalVars.deck_pulled === 'none'", "afterwards", "The Recruiter's deck is wiping. Open my thread.", "afterwards_texted", skip: "afterwards_heard", delay: 2500, once: true)
 hax_maps << read_text("game_loaded", "globalVars.deck_choice_made && !globalVars.afterwards_texted && !globalVars.afterwards_heard && globalVars.cage_bin === 'letters' && globalVars.deck_pulled === 'none'", "afterwards", "The Recruiter's deck is wiping. Open my thread.", "afterwards_texted", skip: "afterwards_heard", msg_delay: 15000)
@@ -631,9 +631,9 @@ hax_maps << text_map("npc_ko:old_coyote",
                      "Dillard saw that. He's not moving yet. Don't give him a reason.",
                      msg_delay: 5000)
 # R2 m12 + m18, appended last (mapping indexes).
-# m12: one HaX line when the player walks out on Tran still wiping, tied to Peg's order.
-hax_maps << text_map("room_exited", "data.roomId === 'server_closet' && globalVars.tran_outcome === 'left'",
-                     "Tran's still wiping those interviews, on Peg's order. We lose reels every minute.", msg_delay: 3000)
+# m12: one HaX line when the player walks out on Tran still wiping, tied to Sorensen's order (not during the Tomb Beta race).
+hax_maps << text_map("room_exited", "data.roomId === 'server_closet' && globalVars.tran_outcome === 'left' && !globalVars.beta_wipe_started",
+                     "Tran's still wiping the interview reels, on Sorensen's order. We lose more every minute.", msg_delay: 3000)
 # m18: the Harwick & Lowe pointer waits for the Recruiter's call to end with no name bought.
 hax_maps << text_map("global_variable_changed:deck_choice_made", "value === true && !globalVars.sleeper_shortlist && !globalVars.sleeper_named",
                      "Harwick & Lowe's boxes are in the open stacks, by their bay label. The lid takes a file number.", delay: 12000, once: false)

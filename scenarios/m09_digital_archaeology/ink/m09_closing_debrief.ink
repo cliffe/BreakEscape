@@ -292,21 +292,19 @@ Director Magnus Netherton: Then I sign, and that is the night closed. Anything e
     // Warned back in October (m05's badge log runs 16 Sep to 6 Oct): she knew what she was on before tonight.
     Director Magnus Netherton: Miss Haddad went home at the end of her shift. She knew what list she was on before you arrived.
 - noor_met:
-    Director Magnus Netherton: Miss Haddad went home and rang her father. She is still on a list. She does not know how close.
+    Director Magnus Netherton: Miss Haddad went home and rang her father. She is still on the Recruiter's list, and she does not know it.
 // Playtest R1 C-m-6: a player who never met her hears who she is.
 - else:
     Director Magnus Netherton: There was a clerk on the front desk, Noor Haddad. You never met her. She is on one of the Recruiter's lists.
 }
-{ old_coyote_ko:
+// R2 m-2: one Coyote line a route. KO wins over told; a KO with cover given merges into one line.
+{
+- old_coyote_ko and old_coyote_cover_given:
+    Director Magnus Netherton: You put the night guard down. I asked you not to. He starts his lineman's course a week late.
+- old_coyote_ko:
     Director Magnus Netherton: You put the night guard down. I asked you not to.
-}
-{ old_coyote_told or (old_coyote_ko and old_coyote_cover_given):
-    // "He" names the guard: either line can follow any other. KO wins over told.
-    { old_coyote_ko:
-        Director Magnus Netherton: Your night guard wants to climb power lines for a living. He will. Not this week.
-    - else:
-        Director Magnus Netherton: Your night guard sat in his truck until it was over, as you told him. He went to his lineman's course this morning.
-    }
+- old_coyote_told:
+    Director Magnus Netherton: Your night guard sat in his truck until it was over, as you told him. He went to his lineman's course this morning.
 }
 {
 - tran_outcome == "talked":

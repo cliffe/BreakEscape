@@ -505,13 +505,15 @@ Director Magnus Netherton: HaX. Tell the agent what you know.
     -> opening_named
 + [Different hands.]
     ~ hand_said_different_here = true
-    Look at the loop on the g. Then look again.
-    -> identity_hand
+    // R2 m-1: a wrong pick ends the call and hands the comparison to the thread (hub hand_ask),
+    // so [Same hand.] never wins by elimination. identity_resume reopens this question.
+    Check the sevens again before you say that. Tell me in our thread.
+    #exit_conversation
+    -> DONE
 + [I can't tell.]
-    // R2 m38: no free match; back to the comparison, as the hub does.
-    Start with the sevens.
-    Look at the loop on the g. Then look again.
-    -> identity_hand
+    Then go and look. Sevens and the g. Tell me in our thread.
+    #exit_conversation
+    -> DONE
 
 = opening_named
 Tomb Beta's owner. It's one of ours. A SAFETYNET staff credential.
