@@ -867,7 +867,9 @@ export function returnToConversationAfterRFID() {
         if (window.pendingConversationReturn !== state) return true;
         const cur = window.MinigameFramework && window.MinigameFramework.currentMinigame;
         if (!cur || cur._ending) return false;
-        return cur._sceneType !== state.type;
+        // The reader we are returning from is not a takeover
+        if (cur._sceneType === 'rfid' || cur._sceneType === state.type) return false;
+        return true;
     }
     function tearDownHalfOpenChat(state) {
         const fw = window.MinigameFramework;
