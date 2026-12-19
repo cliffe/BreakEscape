@@ -1185,7 +1185,7 @@ jump_server_ip = vm_ip_for.call('bms_jump_server', '192.168.100.10')
               "onceOnly": true,
               "completeTask": "investigate_compromised_services",
               "setGlobal": { "erlang_guide_offered": true },
-              "sendTimedMessage": { "delay": 2000, "message": "The job card names the high port. Guide on request. The FTP backdoor is already root: the /root override is a flag too.", "skipIfGlobal": "flag_erlang_rce_submitted" }
+              "sendTimedMessage": { "delay": 2000, "message": "The job card names their Erlang SSH port. Guide on request. The FTP backdoor is already root: the /root override is a flag too.", "skipIfGlobal": "flag_erlang_rce_submitted" }
             },
             <%# 2026-11-20 redesign: the file-drop (FTP) stage already gives an
                 unauthenticated root shell, so there is no escalation step and no sudo
