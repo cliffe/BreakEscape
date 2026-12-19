@@ -118,7 +118,15 @@ export function clearExpectedPanel() {
 export function expectContainerAfterUnlock(lockable, type) {
     if (type === 'door' || lockable?.doorProperties) return false;
     const contents = lockable?.scenarioData ? lockable.scenarioData.contents : lockable?.contents;
-    if (!contents) return false;
+    if (!contents) {
+        // A locked log terminal has no contents but opens its log after the unlock (unlockTarget),
+        // unless it sits on a PC desktop. Hold the toast for that panel too.
+        if (lockable?.scenarioData?.type === 'ops_log_terminal' && !lockable.pcScreen) {
+            expectPanelWithin(1500);
+            return true;
+        }
+        return false;
+    }
     expectPanelWithin(1500);
     return true;
 }

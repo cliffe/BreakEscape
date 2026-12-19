@@ -6,7 +6,7 @@ INCLUDE m10_carryover_vars.ink
 // routes on globals only (a person-chat restarts after a reload). Every menu
 // writes its global on the pick, before any reply line.
 // Second speakers in this file: Agent HaX, Director Magnus Netherton (group B's
-// voices) and Agent 0x5E 'Lantern' (Kowalczyk). No phone call at the core.
+// voices) and Halina Kowalczyk 'Lantern' (Kowalczyk). No phone call at the core.
 // Knots exch_1..exch_3 are the contract's exchange_1..exchange_3: ink won't let
 // a knot share a name with a global (group A report).
 // ===========================================
@@ -78,7 +78,7 @@ VAR tess_console_said = false // I19: the console argument is said once, a reope
 === double_cross_open ===
 Narrator: Kowalczyk is standing by the service door, empty-handed. Tesseract hasn't left his chair.
 Dr Adrian Tesseract: ...it proves nothing. It has to be one of theirs.
-Agent 0x5E 'Lantern': Adrian.
+Halina Kowalczyk 'Lantern': Adrian.
 agent_0x99: ...Quintero. Core. Now.
 {
 - quintero_ko or officer_out == "quintero" or (nightshade_tethered and m09_sleeper_named):
@@ -100,9 +100,9 @@ Narrator: Nobody comes. Kowalczyk looks at you, and waits.
     -> double_cross_out
 
 === double_cross_out ===
-Agent 0x5E 'Lantern': She told me you'd break it. The Recruiter. She was right about you.
+Halina Kowalczyk 'Lantern': She told me you'd break it. The Recruiter. She was right about you.
 { m09_kowalczyk_reply == "warm":
-    Agent 0x5E 'Lantern': You thanked me for the cracker. I nearly stayed for that.
+    Halina Kowalczyk 'Lantern': You thanked me for the cracker. I nearly stayed for that.
 }
 Narrator: She goes out through the lock without looking back at him.
 -> core_router
@@ -507,10 +507,10 @@ agent_0x99: Ghost wasn't wrong about the problem. I said so then. Wrong about th
     Dr Adrian Tesseract: You heard the receipt in Helena, Ninety-nine. Your agent never explained it, did they.
     agent_0x99: I'll deal with that when this is done.
 - m09_recruiter_secret == "told" or m09_recruiter_secret == "confessed":
-    Dr Adrian Tesseract: Forty-seven names, Ninety-nine. Your agent...
+    Dr Adrian Tesseract: The Recruiter's list, Ninety-nine. Your agent...
     agent_0x99: They told me. Next.
 - m09_recruiter_secret == "denied":
-    Dr Adrian Tesseract: You heard the receipt in Helena, Ninety-nine. Forty-seven names, and your agent kept every one of them from you.
+    Dr Adrian Tesseract: You heard the receipt in Helena, Ninety-nine. The Recruiter's list, and your agent kept every name on it from you.
     agent_0x99: Agent, you told me the Recruiter was fishing.
 }
 {
@@ -526,7 +526,7 @@ agent_0x99: Ghost wasn't wrong about the problem. I said so then. Wrong about th
 
 === case_close ===
 ~ case_heard = true
-Dr Adrian Tesseract: Three things. Answer them properly and I'll tell you so.
+Dr Adrian Tesseract: I'll ask you three things. Answer them properly and I'll tell you so.
 -> core_router
 
 // ===========================================
@@ -545,6 +545,7 @@ Dr Adrian Tesseract: Three things. Answer them properly and I'll tell you so.
 - else:
     Dr Adrian Tesseract: You've heard the number. You think it's obscene. It's the cheapest it will ever be.
 }
+Dr Adrian Tesseract: Is the price worth paying?
 ~ tess_menu = true
 -> exch_1_menu
 
@@ -680,6 +681,7 @@ Dr Adrian Tesseract: That's about me. I asked about a price.
 }
 Dr Adrian Tesseract: Infusion pumps. A hundred and forty hospitals. Your service has known for three years and calls it an asset.
 Dr Adrian Tesseract: Nobody fixes anything until it hurts everyone at once.
+Dr Adrian Tesseract: Second. What else works?
 ~ tess_menu = true
 -> exch_2_menu
 
@@ -703,9 +705,9 @@ Dr Adrian Tesseract: Nobody fixes anything until it hurts everyone at once.
     Dr Adrian Tesseract: No. I didn't send it.
     -> bridge_in
 // slot 2: evidence decoy (the price again)
-+ [The pump flaw's on your own schedule. You'll hand it to everyone at six.]
++ [At six every criminal on earth gets the pump flaw. You're arming them.]
     ~ exchange_2 = "miss"
-    Dr Adrian Tesseract: I will. That's the price again. I asked whether anything else works.
+    Dr Adrian Tesseract: I am. That's the price again. I asked whether anything else works.
     -> bridge_in
 // slot 3: earlier missions, full disclosure > St. Catherine's > plain decoy
 + { full } [I told Albion's public the truth. They audited every site. Nobody died for it.]
@@ -771,10 +773,11 @@ Dr Adrian Tesseract: I taught rooms of twenty, once. Let it hurt afterwards, not
 { m07_architect_echo_heard:
     agent_0x99: You heard him say that on your handset.
 }
-Dr Adrian Tesseract: Somebody has to be the during. Better me.
+Dr Adrian Tesseract: Somebody has to make it hurt. Better me.
 { m09_hax_confession_answer == "should_have_told":
     agent_0x99: My agent told me I should have told them about you. They were right.
 }
+Dr Adrian Tesseract: Last. Who does the hurting, if not me?
 ~ tess_menu = true
 -> exch_3_menu
 
@@ -792,10 +795,10 @@ Dr Adrian Tesseract: Somebody has to be the during. Better me.
 ~ temp slot2 = speaker or taught
 ~ temp slot4 = tapes or helena
 // slot 1: evidence decoy (the price again)
-+ [Your schedule sends the pumps out first. That's a target list with reasons.]
++ [Hundreds die at six. That makes you a murderer.]
     ~ exchange_3 = "miss"
     -> ko_sting ->
-    Dr Adrian Tesseract: You've told me the cost. I asked who does the hurting.
+    Dr Adrian Tesseract: Call me what you like. I asked who does the hurting.
     -> exch_3_done
 // slot 2: HaX, by her answer in Helena > plain decoy
 + { speaker } [HaX. You're on speaker.]
@@ -1026,7 +1029,7 @@ Dr Adrian Tesseract: That's my argument. The key is yours to use or not.
         ~ quintero_enters_core = true
         ~ quintero_wounded = true
         Narrator: When you come round, Quintero has Kowalczyk face down by the service door, and she's holding her own shoulder. The readout has stopped.
-        Agent 0x2D 'Anchor': Shoulder. Leave it.
+        Marisol Quintero 'Anchor': Shoulder. Leave it.
         // F5: what the knock-out cost, said plainly.
         agent_0x99: You went down, 0x00. Quintero finished it for you, and it cost her that shoulder.
     }
@@ -1156,7 +1159,7 @@ Narrator: The key console asks once. Publish the database to everyone, now?
 ~ wren_entering = true
 Narrator: The service door opens. Kowalczyk comes through it fast and goes for the key.
 Dr Adrian Tesseract: Not you, Halina. When they find out what you are, it proves nothing. It has to be one of theirs.
-Agent 0x5E 'Lantern': Adrian.
+Halina Kowalczyk 'Lantern': Adrian.
 { sleeper_caught and not wren_held:
     Dr Adrian Tesseract: You found her. Too late to stop her walking in.
 }
@@ -1191,7 +1194,7 @@ Agent 0x5E 'Lantern': Adrian.
     ~ quintero_wounded = true
     ~ wren_at_core = true
     Narrator: Quintero comes in from the lock at the shout. They go down hard against the console, and Quintero gets up holding her shoulder, with Kowalczyk pinned.
-    Agent 0x2D 'Anchor': Shoulder. Leave it.
+    Marisol Quintero 'Anchor': Shoulder. Leave it.
     -> wren_react ->
     -> stop_lands
 

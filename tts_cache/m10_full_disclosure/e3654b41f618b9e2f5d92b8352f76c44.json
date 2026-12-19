@@ -1,0 +1,21 @@
+{
+  "key": "e3654b41f618b9e2f5d92b8352f76c44",
+  "npc": "ghost_phone",
+  "text": "I can open the stair now.",
+  "voice": "Iapetus",
+  "style": "ENTROPY field operative. Deliberately unplaceable -- an educated English base with every regional marker sanded off, the way someone sounds when they have consciously trained their own accent out. Unhurried, precise, never raises the pitch. Speaks as though reading a conclusion they reached months ago and have no further doubts about.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m10_full_disclosure",
+  "source": "generate",
+  "generated": "2026-12-19",
+  "recorded_at": "2026-12-19T04:07:56Z",
+  "voice_fx": {
+    "preset": "entropy-comms",
+    "recipe": "entropy-comms-b-2026-11-24",
+    "clean": "clean/e3654b41f618b9e2f5d92b8352f76c44.mp3",
+    "clean_md5": "c3bcdfda9c86e31d2217ab83a3de8db6",
+    "baked_md5": "83624dbcf6051873f1303acb7ac5ca40",
+    "baked": "2026-12-19"
+  }
+}

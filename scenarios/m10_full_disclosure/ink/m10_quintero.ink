@@ -1,7 +1,7 @@
 INCLUDE m10_carryover_vars.ink
 VAR end_quiet = false   // end_rest: skip the line once after an exit
 // ================================================
-// Mission 10: Full Disclosure - Marisol Quintero (Agent 0x2D 'Anchor')
+// Mission 10: Full Disclosure - Marisol Quintero (Marisol Quintero 'Anchor')
 // Group B, stage 7b. Contract §1.4. Copies and their currentKnot:
 // quintero_post -> post, quintero_so -> so, quintero_ws -> ws,
 // quintero_pr -> pr, quintero_hall -> hall, quintero_lock -> lock,
@@ -48,17 +48,17 @@ VAR quin_secret_asked = false
 - quin_quiet:
     ~ quin_quiet = false
 - pair_back:
-    Agent 0x2D 'Anchor': Back. The drain's as bad as it sounds.
+    Marisol Quintero 'Anchor': Back. The drain's as bad as it sounds.
 - else:
-    Agent 0x2D 'Anchor': Fence plan. Two ways in, and he's left one of them open. I don't like that.
+    Marisol Quintero 'Anchor': Fence plan. Two ways in, and he's left one of them open. I don't like that.
 }
 + {pair_back and not quin_where_asked} [Where did you go?]
     ~ quin_where_asked = true
-    Agent 0x2D 'Anchor': We split at the fork. I took the drain. It comes up by the service door anyway.
+    Marisol Quintero 'Anchor': We split at the fork. I took the drain. It comes up by the service door anyway.
     ~ quin_quiet = true
     -> post
 + [See you at the door.]
-    Agent 0x2D 'Anchor': I'll be behind you. Keep it that way.
+    Marisol Quintero 'Anchor': I'll be behind you. Keep it that way.
     ~ quin_quiet = true
     #exit_conversation
     -> post
@@ -70,32 +70,32 @@ VAR quin_secret_asked = false
 {ending != "": -> end_rest}
 {
 - breach_announced:
-    Agent 0x2D 'Anchor': I don't like doors that know your name.
+    Marisol Quintero 'Anchor': I don't like doors that know your name.
 - not whodunit_live:
-    Agent 0x2D 'Anchor': Good likeness. Somebody down here wants you alive, and I don't like that either.
+    Marisol Quintero 'Anchor': Good likeness. Somebody down here wants you alive, and I don't like that either.
 - kowalczyk_gone_ahead:
-    Agent 0x2D 'Anchor': Service side. Of course she did.
+    Marisol Quintero 'Anchor': Service side. Of course she did.
 - else:
-    Agent 0x2D 'Anchor': Quiet door. I like it better that way.
+    Marisol Quintero 'Anchor': Quiet door. I like it better that way.
 }
 ~ quin_quiet = true
 -> menu
 
 === ws ===
 {ending != "": -> end_rest}
-Agent 0x2D 'Anchor': Keep your hands off the benches. Half of it's live.
+Marisol Quintero 'Anchor': Keep your hands off the benches. Half of it's live.
 ~ quin_quiet = true
 -> menu
 
 === pr ===
 {ending != "": -> end_rest}
-Agent 0x2D 'Anchor': Smells like a substation. Do what you came for.
+Marisol Quintero 'Anchor': Smells like a substation. Do what you came for.
 ~ quin_quiet = true
 -> menu
 
 === hall ===
 {ending != "": -> end_rest}
-Agent 0x2D 'Anchor': I've got the near end. Go do your work.
+Marisol Quintero 'Anchor': I've got the near end. Go do your work.
 ~ quin_quiet = true
 -> menu
 
@@ -105,12 +105,12 @@ Agent 0x2D 'Anchor': I've got the near end. Go do your work.
 - quin_quiet:
     ~ quin_quiet = false
 - else:
-    Agent 0x2D 'Anchor': I'm here. What is it?
+    Marisol Quintero 'Anchor': I'm here. What is it?
 }
 + {quin_can_accuse()} [You're WREN.]
     -> accuse_check
 + [Keep moving.]
-    Agent 0x2D 'Anchor': Moving.
+    Marisol Quintero 'Anchor': Moving.
     ~ quin_quiet = true
     #exit_conversation
     -> menu
@@ -126,13 +126,13 @@ agent_0x99: If that's wrong, Quintero's off the raid till you can clear her. Sur
 + [I'm sure.]
     ~ officer_out = "quintero"
     ~ wrong_accusation = true
-    Agent 0x2D 'Anchor': I took the drain. I didn't pack the case. Read the sign-out.
+    Marisol Quintero 'Anchor': I took the drain. I didn't pack the case. Read the sign-out.
     Director Magnus Netherton: Agent Quintero, come back up to the post. Now, please.
     ~ quin_quiet = true
     #exit_conversation
     -> sent_back
 + [Forget I said it.]
-    Agent 0x2D 'Anchor': Already have.
+    Marisol Quintero 'Anchor': Already have.
     ~ quin_quiet = true
     -> menu
 
@@ -142,10 +142,10 @@ agent_0x99: If that's wrong, Quintero's off the raid till you can clear her. Sur
 - quin_quiet:
     ~ quin_quiet = false
 - else:
-    Agent 0x2D 'Anchor': I'm going. Read the sign-out.
+    Marisol Quintero 'Anchor': I'm going. Read the sign-out.
 }
 + [Go on.]
-    Agent 0x2D 'Anchor': Going.
+    Marisol Quintero 'Anchor': Going.
     ~ quin_quiet = true
     #exit_conversation
     -> sent_back
@@ -164,26 +164,26 @@ agent_0x99: If that's wrong, Quintero's off the raid till you can clear her. Sur
     ~ quin_lock_said = true
     {
     - quintero_stance == "quintero":
-        Agent 0x2D 'Anchor': You said I was right. Now we're both in.
+        Marisol Quintero 'Anchor': You said I was right. Now we're both in.
     - quintero_stance == "netherton":
-        Agent 0x2D 'Anchor': You picked the clock. Fair. It's still Tesseract's door, and he's holding it open for us.
+        Marisol Quintero 'Anchor': You picked the clock. Fair. It's still Tesseract's door, and he's holding it open for us.
     }
     {door_branch() == "arrested" and nightshade_deal == "refused":
-        Agent 0x2D 'Anchor': You turned him down twice. I'd have taken the deal. I'm glad you didn't.
+        Marisol Quintero 'Anchor': You turned him down twice. I'd have taken the deal. I'm glad you didn't.
     }
-    Agent 0x2D 'Anchor': He wants you on your own. I'll be on this side of the door.
+    Marisol Quintero 'Anchor': He wants you on your own. I'll be on this side of the door.
 - else:
-    Agent 0x2D 'Anchor': Go on. I've got this side.
+    Marisol Quintero 'Anchor': Go on. I've got this side.
 }
 + {quintero_stance == "" and not quin_secret_asked} [Why twice the people?]
     ~ quin_secret_asked = true
-    Agent 0x2D 'Anchor': At Portland, I asked the Council for a second team. They said no.
-    Agent 0x2D 'Anchor': Two of ours died at the sites nobody covered. Fraser and Ferreira.
-    Agent 0x2D 'Anchor': So. Twice the people.
+    Marisol Quintero 'Anchor': At Portland, I asked the Council for a second team. They said no.
+    Marisol Quintero 'Anchor': Two of ours died at the sites nobody covered. Fraser and Ferreira.
+    Marisol Quintero 'Anchor': So. Twice the people.
     ~ quin_quiet = true
     -> lock
 + [Hold the door.]
-    Agent 0x2D 'Anchor': Holding it.
+    Marisol Quintero 'Anchor': Holding it.
     ~ quin_quiet = true
     #exit_conversation
     -> lock
@@ -196,12 +196,12 @@ agent_0x99: If that's wrong, Quintero's off the raid till you can clear her. Sur
 - quin_quiet:
     ~ quin_quiet = false
 - quintero_wounded:
-    Agent 0x2D 'Anchor': One arm's plenty for a door. You've got work.
+    Marisol Quintero 'Anchor': One arm's plenty for a door. You've got work.
 - else:
-    Agent 0x2D 'Anchor': Door's mine. You've got work.
+    Marisol Quintero 'Anchor': Door's mine. You've got work.
 }
 + [Thanks.]
-    Agent 0x2D 'Anchor': Don't. Finish it.
+    Marisol Quintero 'Anchor': Don't. Finish it.
     ~ quin_quiet = true
     #exit_conversation
     -> core
@@ -217,9 +217,9 @@ agent_0x99: If that's wrong, Quintero's off the raid till you can clear her. Sur
 - ending == "executed":
     Narrator: Quintero won't look at you.
 - ending == "scorched":
-    Agent 0x2D 'Anchor': Out. Follow the torches.
+    Marisol Quintero 'Anchor': Out. Follow the torches.
 - else:
-    Agent 0x2D 'Anchor': It's done. Get some air.
+    Marisol Quintero 'Anchor': It's done. Get some air.
 }
 + [(Leave it.)]
     ~ end_quiet = true

@@ -431,7 +431,7 @@ Once an NPC is struck, hostility ends only on KO or respawn; there is no timer t
 ## Ending test seeds need flag1..4_submitted as well (m08 proof, 17 Dec)
 Seeding `all_flags_submitted` alone does not run the ending: the ending code also reads `flag1_submitted` to `flag4_submitted`. A proof that seeds only the aggregate sees no credits. Make `all_flags_submitted` imply the four, or have new-game.rb `--set all_flags_submitted` set them too.
 
-## One swipe opens a typed locked object (eh_lodge door log, EH1, 17 Dec)
+## ~~One swipe opens a typed locked object (eh_lodge door log, EH1, 17 Dec)~~ DONE 19 Dec (eh/lodge-friction, 9c47892504 + c638080071): a granted swipe on a locked ops-log terminal opens the log at once (only on a real yes, not while knocked out; held toast dropped when the log opens). The patch panel was not changed: EH1's one-swipe R1 found no other locked typed object in scenarios/ that needs it. Original entry:
 After "Access Granted" the player taps again to open the log terminal or patch panel; with the first-tap observation, the eh_lodge door log takes three taps (4c-live3, 18 Dec). Make one swipe open the object. This needs an `unlockTarget` change for non-container items. Change the patch panel and `ops_log_terminal` together so they keep behaving the same, and add a test.
 
 ## Typed objects ignore their own lock (eh_lodge door-log audit, 17 Dec)

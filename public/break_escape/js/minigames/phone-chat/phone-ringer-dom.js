@@ -419,6 +419,10 @@ export function installPhoneRinger(win = window) {
             const m = openMinigame();
             return !!m && !isConversation(m) && m !== hostPhone(npcId);
         },
+        // The ringing banner is hidden by hud-lanes over any panel or popup (not the caller's own phone)
+        ringHidden(npcId) {
+            return adapter.minigameOpen(npcId) || popupOpen();
+        },
         knockedOut,
         isPaused() {
             if (win.breakEscapeSessionOverlayShowing) return true;
@@ -694,6 +698,11 @@ export function installPhoneRinger(win = window) {
         return cb;
     }
 
+    /** Ask the HUD lanes to place again (they hide the ringing banner while a panel is open). */
+    function relayoutLanes() {
+        try { win.hudLanesRelayout?.(); } catch (e) { /* cosmetic */ }
+    }
+
     const phoneRinger = {
         ...ringer,
         /** An offer as npc-manager builds it: `ring` (true or an object) is normalised here. */
@@ -752,8 +761,14 @@ export function installPhoneRinger(win = window) {
                 { callback: pick.kind === 'callback', dial: { when: pick.kind === 'callback' ? null : pick.entry.when } });
             return result === 'dialling';
         },
+        /** A minigame opened: the HUD lanes hide a ringing banner while it is open. */
+        onMinigameStarted(...args) {
+            relayoutLanes();
+            return ringer.onMinigameStarted(...args);
+        },
         /** minigame-manager's end hook: report a ringer call's end, then re-check (row 25, 32). */
         onMinigameEnded(ending) {
+            relayoutLanes();   // the ringing banner is hidden while a panel is open: show it again if still ringing
             const rc = ending?.params?.ringerCall;
             if (rc && rc.id) {
                 ringer.callEnded(ending.params.npcId, {
@@ -768,6 +783,7 @@ export function installPhoneRinger(win = window) {
         },
         /** The workstation popups' close hook; the ringer's own close for row 11 is not a player close. */
         onPopupClosed() {
+            relayoutLanes();
             // Keeps a refused open's retry wait: without the guard the put-aside's deferred nudge zeroes
             // retryAt and a second open follows at once (test/js/phone-ring-aside.test.mjs, A2c R2 m3).
             if (settingAside) return;

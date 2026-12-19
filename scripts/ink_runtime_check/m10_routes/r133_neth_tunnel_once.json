@@ -1,0 +1,47 @@
+{
+ "steps": [
+  {
+   "note": "PX-M3a: Netherton's tunnel bark plays on the first hub visit after flag 1, not on the next re-talk."
+  },
+  {
+   "talk": "netherton",
+   "picks": [
+    "Go on",
+    "You knew him well",
+    "Has he costed it",
+    "It's a trap",
+    "She's right",
+    "What do you need from me first",
+    "Do we know who",
+    "Bring him up"
+   ]
+  },
+  {
+   "set": {
+    "flag1_submitted": true
+   }
+  },
+  {
+   "talk": "netherton",
+   "picks": [
+    "Back to it"
+   ]
+  },
+  {
+   "said": [
+    "back from the tunnel"
+   ]
+  },
+  {
+   "talk": "netherton",
+   "picks": [
+    "Back to it"
+   ]
+  },
+  {
+   "notSaid": [
+    "back from the tunnel"
+   ]
+  }
+ ]
+}
