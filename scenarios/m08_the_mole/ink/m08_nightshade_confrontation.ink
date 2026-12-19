@@ -168,7 +168,7 @@ Agent 0x47 'Nightshade': The handle they stripped off the Portland intercept was
 // PASS 4 (fix 1): the thumbprint lifted off the USB stick.
 { nightshade_print_lifted:
     { nightshade_tidied:
-        Agent 0x47 'Nightshade': And you printed the stick. I wiped the file and forgot my own thumb. Fifteen years, and I forgot my thumb.
+        Agent 0x47 'Nightshade': And you printed the stick. Fifteen years, and I forgot my own thumb.
     - else:
         Agent 0x47 'Nightshade': And you printed the stick. Of course you did. I'd have told you nobody planted it, if you'd asked.
     }

@@ -83,13 +83,13 @@ VAR phantom_hostile = false
     {
     - nightshade_line_heard and (hax_ko or hax_hostile):
         Agent HaX: I heard the room. He used my line.
-        Agent HaX: We still need to talk about the break room.
+        Agent HaX: We still need to talk about what you did in the break room.
     - nightshade_line_heard:
         Agent HaX: I heard the room, 0x00. He used my line, afterwards, not during.
         Agent HaX: Someone taught us both.
     - hax_ko or hax_hostile:
         Agent HaX: I heard the room.
-        Agent HaX: We still need to talk about the break room.
+        Agent HaX: We still need to talk about what you did in the break room.
     - else:
         Agent HaX: I heard the room, 0x00. Get some sleep after this.
     }
@@ -162,7 +162,7 @@ Director Magnus Netherton: Say it, Agent. I would rather hear it than watch you 
 }
 // PX fix 1 (M8): HaX struck or knocked down.
 { hax_ko or hax_hostile:
-    Director Magnus Netherton: You struck your own handler. She'll work with you. I wouldn't count on more than that.
+    Director Magnus Netherton: You struck your own handler. She will still work with you. I would not count on more than that.
 }
 // Phase 4 dialogue C1 (D8-18): a player beat after the charge sheet, so the
 // conduct lines and the case don't run on as one speech.
