@@ -1025,7 +1025,7 @@ ops_escrow_bed4 = [
               "eventPattern": "global_variable_changed:ransom_decision_made",
               "condition": "value === true && globalVars.insider_badge_id_found === true && !globalVars.insider_identified && !globalVars.inspected_asset_post && !globalVars.read_night_rota",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 30000, "skipIfGlobal": "insider_identified", "message": "Before the comms relay: whoever carries SC-4471 is still in the building. Read the boardroom post log and name them first." }
+              "sendTimedMessage": { "delay": 30000, "skipIfGlobal": "insider_identified", "message": "Before the comms relay: SC-4471 is still in the building. The boardroom is west of the handover room. Read the post log there and name them." }
             },
             {
               "_comment": "Round 2 confirmation (F4): the post log's already read, so don't send the player back to it. The night-rota-only case is the twin appended last on this list (S9).",
@@ -1640,7 +1640,7 @@ ops_escrow_bed4 = [
               "eventPattern": "global_variable_changed:ransom_decision_made",
               "condition": "value === true && globalVars.insider_badge_id_found === true && !globalVars.insider_identified && globalVars.read_night_rota === true && !globalVars.inspected_asset_post",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 30000, "skipIfGlobal": "insider_identified", "message": "Before the comms relay: whoever carries SC-4471 is still in the building. The rota shows who stands that post. Name them first." }
+              "sendTimedMessage": { "delay": 30000, "skipIfGlobal": "insider_identified", "message": "Before the comms relay: SC-4471 is still in the building. The rota names who stands the boardroom post. Name them." }
             },
             {
               "_comment": "Blind-run fix: the strike fired with Ghost's text only, and a blind tester had no direction. HaX points at Ward 3 without naming the Device Register or the monitor. Appended last (indexed). Ghost's text lands 1 s after the strike, this 4 s after.",
@@ -1902,6 +1902,32 @@ ops_escrow_bed4 = [
               "condition": "data.itemId === 'offline_backup_encryption_keys'",
               "onceOnly": true,
               "setGlobal": { "offline_keys_recovered": true }
+            },
+            {
+              "_comment": "S11: paying makes the emergency-store safe unused. Skip those tasks; a later open can still complete them. unmask_identify stays: naming the insider still matters. Appended last (indexed).",
+              "eventPattern": "global_variable_changed:paid_ransom",
+              "condition": "value === true",
+              "onceOnly": true,
+              "skipTask": ["locate_safe", "gather_pin_clues", "crack_safe_pin"]
+            },
+            {
+              "_comment": "S11 reload twin of the paid-route safe skip. Appended last (indexed).",
+              "eventPattern": "game_loaded",
+              "condition": "globalVars.paid_ransom === true",
+              "skipTask": ["locate_safe", "gather_pin_clues", "crack_safe_pin"]
+            },
+            {
+              "_comment": "S11: Kim's statement clears Gary. Close the blame task if the ink tag was missed. Appended last (indexed).",
+              "eventPattern": "global_variable_changed:kim_statement_given",
+              "condition": "value === true",
+              "onceOnly": true,
+              "completeTask": "learn_about_scapegoating"
+            },
+            {
+              "_comment": "S11 reload twin of the Kim-statement blame close. Appended last (indexed).",
+              "eventPattern": "game_loaded",
+              "condition": "globalVars.kim_statement_given === true",
+              "completeTask": "learn_about_scapegoating"
             }
           ]
         },
@@ -2003,7 +2029,7 @@ ops_escrow_bed4 = [
     player who has not been there. The three reaction texts stay last on this list. %>
             {
               "eventPattern": "global_variable_changed:bed2_pump_hijacked",
-              "condition": "value === true",
+              "condition": "value === true && !globalVars.ghost_deal_accepted",
               "onceOnly": true,
               "sendTimedMessage": { "delay": 1000, "deliverWhileTalking": true, "message": "You read my log. One pump on Ward 3 is mine now. So are the lights. Three minutes." }
             },
@@ -2145,6 +2171,13 @@ ops_escrow_bed4 = [
               "condition": "value === true && globalVars.ghost_deal_accepted === true",
               "onceOnly": true,
               "sendTimedMessage": { "delay": 12000, "targetKnot": "post_decision_contact", "message": "£150,000 received. You said yes to my keys, then paid me anyway. Keep your evidence. Everyone will remember the payment instead." }
+            },
+            {
+              "_comment": "S11: accepting the deal does not spare Ward 3 until the keys are used or the ransom is paid (STORY_FACTS S2-9). Twin of the strike text, which now skips this case. Appended last (indexed).",
+              "eventPattern": "global_variable_changed:bed2_pump_hijacked",
+              "condition": "value === true && globalVars.ghost_deal_accepted === true",
+              "onceOnly": true,
+              "sendTimedMessage": { "delay": 1000, "deliverWhileTalking": true, "message": "You said yes to my keys. You have not used them. Ward 3 is still mine. Three minutes." }
             }
           ]
         },

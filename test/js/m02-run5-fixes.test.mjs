@@ -109,7 +109,8 @@ test('ransom paid: Ghost and HaX each add one short plain text, on their lists',
     assert.match(dealPaid.sendTimedMessage.message, /said yes to my keys, then paid me anyway/);
     assert.equal(dealPaid.sendTimedMessage.delay, g.sendTimedMessage.delay);
     assert.equal(dealPaid.sendTimedMessage.targetKnot, g.sendTimedMessage.targetKnot);
-    assert.equal(ghost.eventMappings.at(-1), dealPaid, 'deal-then-paid mapping appended last');
+    assert.ok(ghost.eventMappings.includes(dealPaid), 'deal-then-paid mapping stays on the Ghost list');
+    assert.match(ghost.eventMappings.at(-1).sendTimedMessage.message, /You have not used them/);
     assert.match(h.sendTimedMessage.message, /no trail back to Ghost/);
 });
 
