@@ -7,10 +7,10 @@
 "talk": "briefing",
 "picks": ["What are my orders", "The trigger first"]
 },
-{"said": ["Press it and the banks isolate. Grid control will release the load once Nightshade has his reading and the site is secure.", "Get me a real reading off that floor"]},
+{"said": ["Press it and the banks isolate. Grid control will release the load once Nightshade has his reading, you've shown how they got in, and the site is secure.", "Get me a real reading off that floor"]},
 {"set": {"briefing_played": true}},
 {"talk": "phone", "picks": ["at the gate"]},
-{ "said": ["Once you're past him, find Vance."], "notSaid": ["dial thermometer"] },
+{ "said": ["Go on, then. Text me once you're past him."], "notSaid": ["dial thermometer"] },
 {"talk": "guard", "picks": ["regulator", "keep that in mind"]},
 {"said": ["Go on through, my lover."], "notSaid": ["Still need you at the desk"]},
 {"expect": {"guard_admitted": true}},

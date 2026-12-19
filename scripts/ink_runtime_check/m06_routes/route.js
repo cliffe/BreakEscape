@@ -43,7 +43,7 @@
 //   Irina's first close with irina_suspicious -> cover_strained, then exchange_infiltrated (A3)
 //   ko of a staff member          -> cover_strained (A3); ko of Irina -> irina_fate_decided
 //   ko of Satoshi                 -> satoshi_confronted (the phone opens on_satoshi_ko: talk it)
-//   both decisions + four flags   -> ready_to_extract (A1; the first trigger to see it)
+//   money settled + four flags    -> ready_to_extract (A1; Irina's fate optional; the first trigger to see it)
 //   room entry after detaining Irina -> irina_taken (A4), not on the trading floor
 //   start_debrief_cutscene        -> the debrief opens (talk "debrief" next)
 const path = require('path'); const fs = require('fs');
@@ -148,11 +148,11 @@ function setG(k, v, why) { if (IMPORTED.has(k)) { out(`   [FAIL: write to import
 let debriefOpened = false;
 function engine() {
   if (G.guard_caught && !G.cover_strained) { setG('cover_strained', true, 'caught at the checkpoint lock'); out("      [HaX text: The guard saw your picks. He'll ring the FCA to check on you...]"); }
-  const allIn = G.assets_decided && G.irina_fate_decided && G.flag1_submitted && G.flag2_submitted && G.flag3_submitted && G.flag4_submitted;
+  const allIn = G.assets_decided && G.flag1_submitted && G.flag2_submitted && G.flag3_submitted && G.flag4_submitted;
   if (allIn && !G.ready_to_extract && !G.debrief_played) {
-    setG('ready_to_extract', true, 'both calls made, all four flags in');
-    out(G.architect_identity_found ? '      [HaX text: both calls made ... call me and I\'ll bring you in.]'
-                                   : '      [HaX text: both calls made ... His safe\'s still shut, if that matters to you.]');
+    setG('ready_to_extract', true, 'money settled, all four flags in');
+    out(G.architect_identity_found ? '      [HaX text: money settled ... call me and I\'ll bring you in.]'
+                                   : '      [HaX text: money settled ... His safe\'s still shut, if that matters to you.]');
   }
   if (G.start_debrief_cutscene && !G.debrief_played && !debriefOpened) { debriefOpened = true; out('      [engine: start_debrief_cutscene -> the debrief opens]'); }
 }

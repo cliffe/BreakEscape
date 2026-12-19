@@ -1,0 +1,13 @@
+{
+  "key": "3134d31edf8b311831d50818c015c6f4",
+  "npc": "agent_nightshade",
+  "text": "This money trail leaks. Follow enough hops and the mixers start showing who gets paid.",
+  "voice": "Enceladus",
+  "style": "SAFETYNET's technical analyst. Consistent British Received Pronunciation accent throughout -- do not shift to any other accent. Calm, precise, technically fluent; a colleague you trust.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m06_follow_the_money",
+  "source": "generate",
+  "generated": "2026-12-19",
+  "recorded_at": "2026-12-19T11:11:38Z"
+}

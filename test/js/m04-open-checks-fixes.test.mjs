@@ -135,11 +135,12 @@ test('P4c-2: cipher_walked is set only by telling him about the night crew', () 
     s.variablesState.cipher_walked = false;
     s.ChoosePathString('cipher_doubt');
     while (s.canContinue) s.Continue();
-    const pick = s.currentChoices.find((c) => /Ask him yourself/.test(c.text));
+    const pick = s.currentChoices.find((c) => /Ask Voltage yourself/.test(c.text));
     s.ChooseChoiceIndex(pick.index);
     while (s.canContinue) s.Continue();
     assert.equal(s.variablesState.cipher_walked, false, 'telling him to ask Vance is not telling him about the crew');
     const t = new Story(ink('m04_npc_operative_cipher'));
+    t.variablesState.crew_hint_texted = true;
     t.ChoosePathString('cipher_doubt');
     while (t.canContinue) t.Continue();
     t.ChooseChoiceIndex(t.currentChoices.find((c) => /night crew/.test(c.text)).index);

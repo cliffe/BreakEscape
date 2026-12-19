@@ -40,8 +40,8 @@ const wait = (ms) => new Promise(r => setTimeout(r, ms));
 
 test('m06 M1: the knockout hit takes the phone hit notice down', async () => {
     const { el, parent } = toastStub();
-    interrupt.closeMinigameOnDamage(5, { framework: phone(), notify: () => el, hp: 1, maxHP: 100 });
-    assert.equal(parent.removed.length, 0, 'an ordinary hit leaves the notice up');
+    interrupt.closeMinigameOnDamage(5, { framework: phone(), notify: () => el, hp: 40, maxHP: 100 });
+    assert.equal(parent.removed.length, 0, 'an ordinary hit (above 30% HP) leaves the notice up');
     interrupt.closeMinigameOnDamage(5, { framework: phone(), notify: () => null, ko: true });
     assert.equal(el.classes.has('show'), false, 'slides out at once');
     await wait(350);
