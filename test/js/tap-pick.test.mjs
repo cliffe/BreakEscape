@@ -452,6 +452,7 @@ test('game.js: busy covers a knocked-out or frozen player; a short stop says so 
     const cut = src.slice(src.indexOf('const pendingTapUse = createPendingTapUse({'));
     assert.match(cut, /busy: \(\) => tapWalkBusy\(\)/);
     assert.match(cut, /function tapWalkBusy\(\) \{[^]*?window\.playerHealth\?\.isKO\?\.\(\)[^]*?window\.player\?\.disableMovement;\n\}/);
+    assert.match(cut, /onBlocked: \(obj\) => tapWalkBlocked\(obj, \{ coveredRetry: true \}\)/);
     assert.match(cut, /onStoppedShort: \(obj\) => tapWalkStoppedShort\(obj, \{ coveredRetry: true \}\)/);
     assert.match(cut, /function tapWalkStoppedShort\(obj, opts\) \{\n    if \(opts\?\.coveredRetry && retryCoveredFarTap\(obj\)\) return;\n    window\.gameAlert\?\.\(npcBesidePlayer\(\) \? "Someone's in the way\." : "Can't reach it from here\."/);
 });

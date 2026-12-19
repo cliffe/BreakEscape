@@ -1115,13 +1115,19 @@ const bridge = {
 
     /** Release a pin set by pinNpc. unpinNpc() with no id releases every pin. */
     unpinNpc(id) {
+        const restore = (npcId) => {
+            // cancelMove (every pin tick) switches the authored patrol off; hand it back
+            window.npcBehaviorManager?.resumePatrol?.(npcId);
+        };
         if (id) {
             const had = npcPins.delete(id);
+            if (had) restore(id);
             return { ok: true, id, released: had };
         }
-        const n = npcPins.size;
+        const ids = [...npcPins.keys()];
         npcPins.clear();
-        return { ok: true, released: n };
+        for (const npcId of ids) restore(npcId);
+        return { ok: true, released: ids.length };
     },
 
     /** The live pin for an NPC, or null. */

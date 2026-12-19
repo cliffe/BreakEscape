@@ -27,6 +27,7 @@ test('cov1 geometry: dock centre sits in the nurse frame, and objectOverNpcs sti
 
 test('game.js: pendingTapUse stopped-short retries a covered target; doors and the hand-over still toast', () => {
     const tap = game.slice(game.indexOf('const pendingTapUse = createPendingTapUse({'));
+    assert.match(tap, /onBlocked: \(obj\) => tapWalkBlocked\(obj, \{ coveredRetry: true \}\)/);
     assert.match(tap, /onStoppedShort: \(obj\) => tapWalkStoppedShort\(obj, \{ coveredRetry: true \}\)/);
     const handover = game.slice(game.indexOf('const pendingHandoverWalk = createPendingTapUse({'));
     assert.match(handover.slice(0, handover.indexOf('});')), /onStoppedShort: \(\) => tapWalkStoppedShort\(\)/);
@@ -80,10 +81,12 @@ test('bridge: pinNpc holds the body at the given feet and unpinNpc releases it',
             updateFromGameObject() {}
         }
     };
+    const resumed = [];
     const win = {
         rooms: { hospital_ward: { npcSprites: [sprite] } },
         npcBehaviorManager: {
             cancelMove() {},
+            resumePatrol(id) { resumed.push(id); return true; },
             getBehavior: (id) => (id === 'roaming_ward_nurse' ? { sprite } : null),
             update() {}
         }
@@ -117,6 +120,12 @@ test('bridge: pinNpc holds the body at the given feet and unpinNpc releases it',
     const released = bridge.unpinNpc('roaming_ward_nurse');
     assert.equal(released.released, true);
     assert.equal(bridge.npcPin('roaming_ward_nurse'), null);
+    assert.deepEqual(resumed, ['roaming_ward_nurse'], 'unpin hands the authored patrol back');
+    const again = bridge.pinNpc('roaming_ward_nurse', 254, 132);
+    assert.equal(again.ok, true);
+    const all = bridge.unpinNpc();
+    assert.equal(all.released, 1);
+    assert.deepEqual(resumed, ['roaming_ward_nurse', 'roaming_ward_nurse']);
 });
 
 test('bridge source: pinNpc and unpinNpc sit on window.__test', () => {

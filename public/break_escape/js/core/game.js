@@ -3506,7 +3506,7 @@ const pendingTapUse = createPendingTapUse({
     isMoving: () => playerIsMoving,
     use: (obj) => useFarTapArrival(obj),
     feet: () => (window.player ? playerFeet(window.player) : null),
-    onBlocked: () => tapWalkBlocked(),
+    onBlocked: (obj) => tapWalkBlocked(obj, { coveredRetry: true }),
     onStoppedShort: (obj) => tapWalkStoppedShort(obj, { coveredRetry: true }),
     busy: () => tapWalkBusy()
 });
@@ -3764,7 +3764,10 @@ if (typeof window !== 'undefined') {
 }
 
 // The walk was blocked: say so, not drop the use silently (code review R2 m4)
-function tapWalkBlocked() {
+// A covering NPC's body can hold the player mid-walk (onBlocked). Same one retry as a
+// covered stop short: retryCoveredFarTap refuses a spent retry, so this cannot loop.
+function tapWalkBlocked(obj, opts) {
+    if (opts?.coveredRetry && retryCoveredFarTap(obj)) return;
     window.gameAlert?.(npcBesidePlayer() ? "Someone's in the way." : "Something's in the way.", 'info', '', 2500, { low: true });
 }
 
