@@ -1,0 +1,9 @@
+{"steps":[
+{"note": "m45 P3: office searched (USB seen), Danny settled. Call closes on decode the drive. Drive hint stays off because the call already named the drive."},
+{"set": {"briefing_played": true, "clone_call_done": true, "mission_phase": "act2_infiltration", "flag_distcc_submitted": true, "night_confrontation_ready": true, "danny_fate": "protected", "draft_seen": false, "roster_seen": false, "usb_seen": true, "sterling_clock_armed": false, "sterling_gone": false, "exec_wing_night": true, "hint_confrontation_given": false}},
+{"talk": "phone", "knot": "m2_revelation_call", "picks": ["Direct chain", "I'll get everything"]},
+{"said": ["Decode the drive and tell me"], "notSaid": ["The deal needs the drive", "Her office is next", "I'll send you the next name", "Get to the conference room", "She's leaving. Move now.", "once the paper trail is in"]},
+{"talk": "phone", "reload": true, "picks": []},
+{"notSaid": ["How do I play Sterling?", "The deal needs the drive"]},
+{"maxRun": 9}
+]}

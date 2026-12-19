@@ -1778,6 +1778,13 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
               "condition": "value === true && globalVars.night_confrontation_ready === true && globalVars.victoria_ko !== true && globalVars.danny_fate !== '' && globalVars.sterling_gone !== true && globalVars.sterling_clock_armed !== true && globalVars.draft_seen !== true && globalVars.roster_seen !== true && globalVars.usb_seen === true",
               "onceOnly": true,
               "sendTimedMessage": { "delay": 2000, "message": "Everything's off their network. She's your last move." }
+            },
+            {
+              "_comment": "m45: distcc last, Danny still open at the revelation call, so the call did not name the office. After his chat closes, if the office aim is unlocked and the paper trail is still unread, that is the one next step. Clock-armed and gone skip. Appended last.",
+              "eventPattern": "conversation_closed:danny_foster",
+              "condition": "globalVars.revelation_heard === true && globalVars.danny_fate !== '' && globalVars.exec_wing_night === true && globalVars.draft_seen !== true && globalVars.roster_seen !== true && globalVars.usb_seen !== true && globalVars.sterling_clock_armed !== true && globalVars.sterling_gone !== true && globalVars.victoria_ko !== true && globalVars.debrief_played !== true",
+              "onceOnly": true,
+              "sendTimedMessage": { "delay": 2000, "message": "Her office is next. The paper trail's in there." }
             }
           ]
         },

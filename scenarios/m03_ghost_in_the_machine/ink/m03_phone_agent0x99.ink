@@ -43,6 +43,8 @@ VAR directive_guessed = false
 // M12b/OC4: set when CyberChef output contains the decoded directive.
 VAR directive_read = false
 VAR exec_wing_entered = false
+// m45: Search Sterling's Office unlocks when this is true (night wing entry, or the night turn after a day office visit).
+VAR exec_wing_night = false
 // Round 2 (P1-25..P1-28, P1-37): premises and retire conditions for the hints.
 VAR clone_read_dropped = false
 VAR sterling_on_call_seen = false
@@ -151,7 +153,9 @@ VAR said_guard_unseen = false
     -> on_exploit_catalog_found
 + {pc_call_done and not pc_call_heard} [I'm on Sterling's machine. What am I looking for?]
     -> on_victoria_computer_accessed
-+ {night_confrontation_ready and victoria_fate == "" and not sterling_gone and not hint_confrontation_given} [How do I play Sterling?]
+// m45: hold the drive hint until Danny is settled and the office paper trail has been read,
+// and skip it once the drive is already in hand (the revelation call names the drive then).
++ {night_confrontation_ready and victoria_fate == "" and not sterling_gone and not hint_confrontation_given and danny_fate != "" and (draft_seen or roster_seen) and not usb_seen and not lore_directive_found} [How do I play Sterling?]
     -> hint_confrontation
 + {(usb_seen or lore_directive_found) and not directive_decoded} [About the drive from her desk.]
     -> directive_ask
@@ -568,7 +572,11 @@ I'm sending the ledger to Command tonight. Sable's approval is signed with one l
 // lint: call-knot
 #speaker:agent_0x99
 { not (usb_seen or lore_directive_found):
-    The logs point at a Phase 2. We get ahead of it once the paper trail is in.
+    { sterling_clock_armed:
+        The logs point at a Phase 2.
+    - else:
+        The logs point at a Phase 2. We get ahead of it once the paper trail is in.
+    }
 - else:
     { directive_decoded:
         And it lines up with the directive you read me. Phase 2 has a supplier, and now a ledger.
@@ -599,8 +607,12 @@ I'm sending the ledger to Command tonight. Sable's approval is signed with one l
     - sterling_gone:
         Finish up. Sterling's gone, so take what evidence you can before you leave.
     - sterling_clock_armed:
-        Get to the conference room. Her car's waiting.
-    - not (draft_seen or roster_seen or usb_seen):
+        // m45: the car text already names the conference room, in either order. Add urgency, not the place.
+        She's leaving. Move now.
+    - danny_fate == "":
+        // m45: Danny is still open, so the timed text is the one next step. Name no place here.
+        I'll send you the next name.
+    - not (draft_seen or roster_seen or usb_seen) and exec_wing_night:
         Her office is next. The paper trail's in there.
 }
 #exit_conversation

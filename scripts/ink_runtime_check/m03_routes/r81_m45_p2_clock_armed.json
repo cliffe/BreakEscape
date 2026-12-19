@@ -1,0 +1,9 @@
+{"steps":[
+{"note": "m45 P2: clock armed. Call does not restate the conference room and does not say the paper trail is still to come. Drive hint stays off in this beat."},
+{"set": {"briefing_played": true, "clone_call_done": true, "mission_phase": "act2_infiltration", "flag_distcc_submitted": true, "night_confrontation_ready": true, "danny_fate": "", "draft_seen": false, "roster_seen": false, "usb_seen": false, "sterling_clock_armed": true, "sterling_gone": false, "hint_confrontation_given": false}},
+{"talk": "phone", "knot": "m2_revelation_call", "picks": ["Direct chain", "I'll get everything"]},
+{"said": ["The logs point at a Phase 2.", "She's leaving. Move now."], "notSaid": ["once the paper trail is in", "Get to the conference room", "Her car's waiting", "Her office is next", "I'll send you the next name", "The deal needs the drive"]},
+{"talk": "phone", "reload": true, "picks": []},
+{"notSaid": ["How do I play Sterling?", "The deal needs the drive"]},
+{"maxRun": 9}
+]}

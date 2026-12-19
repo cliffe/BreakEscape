@@ -1,0 +1,12 @@
+{"steps":[
+{"note": "m45 P1: office unread, Danny open, clock not armed. Call closes on the next-name line. Drive hint stays off. Office line only after Danny is settled and the office aim is unlocked."},
+{"set": {"briefing_played": true, "clone_call_done": true, "mission_phase": "act2_infiltration", "flag_distcc_submitted": true, "night_confrontation_ready": true, "danny_fate": "", "draft_seen": false, "roster_seen": false, "usb_seen": false, "sterling_clock_armed": false, "sterling_gone": false, "exec_wing_night": false, "hint_confrontation_given": false}},
+{"talk": "phone", "knot": "m2_revelation_call", "picks": ["Direct chain", "I'll get everything"]},
+{"said": ["The logs point at a Phase 2. We get ahead of it once the paper trail is in.", "I'll send you the next name"], "notSaid": ["Her office is next", "The paper trail's in there", "Get to the conference room", "She's leaving. Move now.", "The deal needs the drive"]},
+{"talk": "phone", "reload": true, "picks": []},
+{"notSaid": ["How do I play Sterling?", "The deal needs the drive"]},
+{"set": {"danny_fate": "protected", "exec_wing_night": true, "revelation_heard": true}},
+{"talk": "phone", "reload": true, "knot": "m2_revelation_end", "picks": []},
+{"said": ["Her office is next", "The paper trail's in there"], "notSaid": ["I'll send you the next name", "Get to the conference room"]},
+{"maxRun": 9}
+]}
