@@ -18,7 +18,7 @@ put('scripts/ink_runtime_check/a_routes/route.js', "const MISSION = 'scenarios/'
 put('scripts/ink_runtime_check/a_routes/r1.json', '{ "mission": "alpha_one" }\n');
 put('scripts/ink_runtime_check/a_routes/r2.json', '{ "mission": "beta_two", "fail": true }\n');
 put('scripts/ink_runtime_check/b_routes/route.js', "// plays scenarios/gamma_three\n" + ROUTE);
-put('scripts/ink_runtime_check/b_routes/r1.json', '{ "steps": ["gamma_hub.json"] }\n');
+put('scripts/ink_runtime_check/b_routes/r1.json', '{ "steps": ["gamma_hub"] }\n');
 put('scripts/ink_runtime_check/c_routes/route.js', ROUTE);
 put('scripts/ink_runtime_check/c_routes/r1.json', '{ "steps": [] }\n');
 
@@ -38,9 +38,9 @@ test('--only runs the routes that name a key, plus any route that names no missi
     assert.match(r.stdout, /^ink-routes exit 0: 2 routes, 0 failed \(2 skipped\)$/m);
 });
 
-test('a key in route.js picks every route in that folder; an ink file name picks too', () => {
+test('a key in route.js picks every route in that folder; an ink file stem picks too', () => {
     assert.match(run('--only', 'gamma_three').stdout, /^ink-routes exit 0: 2 routes, 0 failed \(2 skipped\)$/m);
-    assert.match(run('--only', 'gamma_hub.json').stdout, /^ink-routes exit 0: 2 routes, 0 failed \(2 skipped\)$/m);
+    assert.match(run('--only', 'gamma_hub').stdout, /^ink-routes exit 0: 2 routes, 0 failed \(2 skipped\)$/m);
 });
 
 test('a broken route for a picked id is still RED', () => {

@@ -5,7 +5,7 @@
 # and the failing route names after it. Exit 0 when none failed, else 1.
 #   tools/run-ink-routes.sh [repo-root] [--only KEY...]
 # With --only (TO1), a route runs when its .json or its folder's route.js contains one of the KEYs
-# (fixed strings: scenario ids, ink file names), and also when neither names a mission at all
+# (fixed strings: scenario ids, ink file stems), and also when neither names a mission at all
 # ("mission" or scenarios/<x>), so a route whose target cannot be told from its text is never skipped.
 # The summary line then ends "(N skipped)". An empty KEY list is refused (exit 2): pass no --only to run all.
 set -uo pipefail
@@ -21,9 +21,10 @@ ROOT="$(cd "$ROOT_ARG" && pwd)" || exit 2
 cd "$ROOT" || exit 2
 GREP_KEYS=()
 for k in "${KEYS[@]+"${KEYS[@]}"}"; do GREP_KEYS+=(-e "$k"); done
-wanted() { # $1 route.js, $2 route json: 0 = run it
-  cat "$1" "$2" | grep -qF "${GREP_KEYS[@]}" && return 0
-  cat "$1" "$2" | grep -qE '"mission"|scenarios/[A-Za-z0-9_]' && return 1
+wanted() { # $1 route.js, $2 route json: 0 = run it. grep reads the files itself: a pipe from cat could
+  # die of SIGPIPE when grep -q stops early, and under pipefail that would read as "no key" (TO1 R1).
+  grep -qF "${GREP_KEYS[@]}" -- "$1" "$2" && return 0
+  grep -qE '"mission"|scenarios/[A-Za-z0-9_]' -- "$1" "$2" && return 1
   return 0
 }
 total=0; failed=0; skipped=0; names=()

@@ -107,7 +107,7 @@ function train(branch, edit) {
 
 test('an ink train runs the tests that can read that ink, not every test that mentions ink', () => {
     const { r, sum, rails } = train('train/ink-pick', () => put('scenarios/alpha_one/ink/alpha_one_hub.ink', '== start ==\nHello again.\n-> END\n'));
-    assert.match(sum, /^ink-routes exit 0: .*\(args: --only alpha_one borrower alpha_one_hub\.json alpha_one_hub\.ink\) /m);
+    assert.match(sum, /^ink-routes exit 0: .*\(args: --only alpha_one borrower alpha_one_hub\) /m);
     assert.equal(r.status, 0, sum + r.stderr);
     assert.match(sum, /^tier ink: /m);
     // borrower joins the ids (its source loads alpha_one's ink); alpha-routes comes in through its route folder.

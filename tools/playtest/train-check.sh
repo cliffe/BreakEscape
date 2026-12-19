@@ -380,14 +380,14 @@ if [ "$TIER" = ink ]; then
     if [ -f "scenarios/$id/scenario.json.erb" ]; then ROUTE_KEYS+=("$id"); else ROUTE_ALL="no scenario of its own: $id"; fi
   done
   while IFS= read -r f; do
-    [[ "$f" =~ ^scenarios/[^/]+/ink/([^/]+)\.(ink|json)$ ]] && ROUTE_KEYS+=("${BASH_REMATCH[1]}.json" "${BASH_REMATCH[1]}.ink")
+    [[ "$f" =~ ^scenarios/[^/]+/ink/([^/]+)\.(ink|json)$ ]] && ROUTE_KEYS+=("${BASH_REMATCH[1]}")
   done <<< "$TIER_FILES"
   [ "${#INK_IDS[@]}" -eq 0 ] && ROUTE_ALL="no scenario id"
   if [ -n "$ROUTE_ALL" ]; then
     echo "ink-routes: all routes ($ROUTE_ALL)" >> "$SUM"
     tools/run-ink-routes.sh "$WT" > "$OUT/ink_routes.txt" 2>&1
   else
-    echo "ink-routes: routes naming ${INK_IDS[*]} or a changed ink file" >> "$SUM"
+    echo "ink-routes: routes naming ${INK_IDS[*]} or a changed ink file's stem (route.js FILES maps name stems)" >> "$SUM"
     tools/run-ink-routes.sh "$WT" --only "${ROUTE_KEYS[@]}" > "$OUT/ink_routes.txt" 2>&1
   fi
   rc=$?
@@ -534,7 +534,7 @@ if [ "$TIER" = scenario ]; then
   if [ "${#SC_IDS[@]}" -gt 0 ]; then
     SC_ROUTE_ARGS=(--only "${SC_IDS[@]}")
     while IFS= read -r f; do
-      [[ "$f" =~ ^scenarios/[^/]+/ink/([^/]+)\.(ink|json)$ ]] && SC_ROUTE_ARGS+=("${BASH_REMATCH[1]}.json" "${BASH_REMATCH[1]}.ink")
+      [[ "$f" =~ ^scenarios/[^/]+/ink/([^/]+)\.(ink|json)$ ]] && SC_ROUTE_ARGS+=("${BASH_REMATCH[1]}")
     done <<< "$TIER_FILES"
     echo "ink-routes: routes naming ${SC_IDS[*]}" >> "$SUM"
   else
