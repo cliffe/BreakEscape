@@ -60,12 +60,8 @@ VAR guard_asked_name = false
     Checkpoint Guard: Regulator. Yeah, they said there'd be one. Who are you here to see?
     -> start.name
 + [IT. I've been asked to look at the servers.]
-    Checkpoint Guard: Tech support come in through the back with a ticket number. You're not on my list.
-    #exit_conversation
-    -> start.question
-+ [A consultant. Blockchain audit.]
-    Checkpoint Guard: Consultants come with a sponsor and a pass. You've got neither. Not on my list.
-    #exit_conversation
+    Checkpoint Guard: Tech support come in through the back with a ticket number.
+    Checkpoint Guard: No pass, no floor. Who sent you?
     -> start.question
 + [Just looking around. I'll come back.]
     Checkpoint Guard: You do that.
@@ -76,13 +72,8 @@ VAR guard_asked_name = false
 + [Dr Volkova. The CTO.]
     -> waved_through
 + [The CEO.]
-    Checkpoint Guard: Nobody sees the CEO. A regulator would know that. Not on my list.
-    #exit_conversation
-    -> start.question
-+ [Whoever runs compliance.]
-    Checkpoint Guard: That's not a name. I don't let people through to job titles.
-    #exit_conversation
-    -> start.question
+    Checkpoint Guard: CEO's not taking meetings. Who's your appointment with?
+    -> start.name
 
 = waved_choices
 + [Thanks. I'll head through.]
