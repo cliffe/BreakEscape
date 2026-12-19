@@ -101,6 +101,7 @@ test('the real popup: Keep going resolves false, End the mission now true and sa
     assert.equal(window.gameState.globalVariables.__ending_confirmed, undefined, 'Keep going saves nothing');
     p = H.confirmEndingBeforeChoice(['ending_check']);
     await tick();
+    assert.match(document.querySelector('.ending-check-intro').textContent, /^You have done what the mission needs\./, 'a plain ask keeps the done wording');
     clickButton('ending-check-end');
     assert.equal(await p, true);
     assert.deepEqual(window.gameState.globalVariables.__ending_confirmed, ['opt_a', 'opt_b']);
@@ -115,6 +116,9 @@ test('#ending_check:early: End now records agreement and leaves __ending_committ
     const p = H.confirmEndingBeforeChoice(['ending_check:early']);
     await tick();
     assert.ok(document.getElementById(E.ENDING_CHECK_ID), 'the popup is up');
+    // Nothing has ended yet, so the intro must not claim the mission is done (m10 proof A)
+    assert.equal(document.querySelector('.ending-check-intro').textContent,
+        'The mission is about to end. 2 optional objectives are still open:');
     clickButton('ending-check-end');
     assert.equal(await p, true);
     assert.deepEqual(window.gameState.globalVariables.__ending_confirmed, ['opt_a', 'opt_b']);
