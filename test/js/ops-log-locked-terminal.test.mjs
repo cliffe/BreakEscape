@@ -18,12 +18,20 @@ function branch() {
     return rest.slice(0, rest.indexOf('\n    }\n')) + '\n    }\n';
 }
 
+// The branch calls the shared opener (also used by unlock-system.js after a swipe): slice the real function
+function openerSource() {
+    const start = src.search(/export function openOpsLogTerminal\(sprite\) \{/);
+    assert.ok(start > 0, 'openOpsLogTerminal exists');
+    const rest = src.slice(start);
+    return rest.slice(0, rest.indexOf('\n}\n') + 3).replace('export ', '');
+}
+
 function run(scenarioData) {
     const started = [], unlocked = [];
     const sprite = { scenarioData, objectId: 'lodge_door_log' };
     const win = { MinigameFramework: { mainGameScene: {}, startMinigame: (...a) => started.push(a) } };
     const fn = new Function('sprite', 'window', 'handleUnlock', 'routeInfoOf', 'routeInfoBinderOf',
-        `${branch()} return 'fell through';`);
+        `${openerSource()}\n${branch()} return 'fell through';`);
     const r = fn(sprite, win, (...a) => unlocked.push(a), () => undefined, () => undefined);
     return { started, unlocked, r, sprite };
 }

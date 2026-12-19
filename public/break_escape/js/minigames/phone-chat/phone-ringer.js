@@ -308,7 +308,11 @@ export function createPhoneRinger({ adapter, clock } = {}) {
         lastAdvance = t;
         if (dt <= 0 || dt > MAX_ADVANCE_MS || isPaused()) return;
         if (active) {
-            if (active.state === 'ringing') active.ringMs += dt;
+            // An unforced call does not run out while its banner is hidden behind a panel or popup
+            // (hud-lanes placeRingLayer): it comes back on close with the time it had left.
+            if (active.state === 'ringing') {
+                if (active.disableClose || !call('ringHidden', active.npcId)) active.ringMs += dt;
+            }
             else if (active.state === 'held' && (pillShowing(active) || connectingInPhone(active))) active.holdMs += dt;
         }
         // Sweep item 9: a queued head (or a ringing offer requeued behind the tutorial step) accrues its

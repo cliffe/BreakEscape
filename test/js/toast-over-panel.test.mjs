@@ -140,7 +140,8 @@ test('the block keeps clear of a ringing banner', () => {
   r.add('<button class="minigame-close-button">x</button>', [330, 30, 360, 60], mg);
   r.add('<button class="row">r</button>', [20, 650, 370, 840], mg);
   const layer = r.add('<div id="phone-ring-layer"></div>', [16, 84, 374, 178]);
-  r.add('<div class="incoming-call"></div>', [16, 84, 374, 178], layer);
+  // A ringing banner now steps aside over a panel; the hold pill is the call strip still placed there
+  r.add('<div class="incoming-call incoming-call-hold"></div>', [16, 84, 374, 178], layer);
   r.toast('warning', 100);
   applyLanes(r.doc, r.win);
   const ring = r.win.__hudLanes.ringSpot;

@@ -546,6 +546,18 @@ test('rfidAccessDeniedLine: a people list says so; roles and mixed lists say sta
     }
 });
 
+test('rfidAccessDeniedLine: an object accessDeniedLine replaces the wording; none keeps today\'s text', () => {
+    const own = "This card isn't enrolled. The reader wants a staff badge.";
+    assert.equal(rfidAccessDeniedLine({ people: ['imran'] }, 'object', own), own);
+    assert.equal(rfidAccessDeniedLine({ roles: ['it'] }, 'door', `  ${own} `), own);
+    for (const blank of [undefined, '', '   ', null, 7]) {
+        assert.equal(rfidAccessDeniedLine({ people: ['imran'] }, 'door', blank),
+            "None of your cards is on this door's list. It opens for named people only.");
+        assert.equal(rfidAccessDeniedLine({ roles: ['it'] }, 'object', blank),
+            'None of your cards is cleared for this lock. It opens only for staff with the right access.');
+    }
+});
+
 test('the copier at a reader is told which reader it is', async () => {
     reset({ items: [cloner([{ card_id: 'VISITOR-07', name: 'Visitor card 07' }])] });
     handleUnlock(door({ requires: ['VISITOR-07'], door_sign: 'Visitor room' }), 'door');
