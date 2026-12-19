@@ -1,0 +1,14 @@
+{"steps":[
+{"note": "M13: clone option hides once cloner_explained; confrontation option reworded; status once per state. Fail-first."},
+{"set": {"briefing_played": true, "cloner_explained": true, "victoria_card_cloned": false, "clone_call_done": false, "hint_rfid_given": false, "greeted": true}},
+{"talk": "phone", "picks": []},
+{"said": ["Where do I stand?"], "notSaid": ["How do I clone these keycards?"]},
+{"set": {"night_confrontation_ready": true, "victoria_fate": "", "sterling_gone": false, "hint_confrontation_given": false, "clone_call_done": true, "cloner_explained": true}},
+{"talk": "phone", "reload": true, "picks": []},
+{"said": ["How do I play Sterling?"], "notSaid": ["Sterling's still in the conference room. How do I play this?"]},
+{"talk": "phone", "reload": true, "knot": "report_progress", "picks": ["Thanks"]},
+{"said": ["Sterling's in the conference room"]},
+{"talk": "phone", "reload": true, "knot": "report_progress", "picks": ["Thanks"]},
+{"notSaid": ["Sterling's in the conference room", "hasn't been searched yet", "hasn't clocked you yet"]},
+{"maxRun": 9}
+]}

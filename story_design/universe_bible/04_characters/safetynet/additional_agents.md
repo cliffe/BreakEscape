@@ -76,7 +76,7 @@ Former investigative journalist who exposed major corporate corruption through s
 
 **With Netherton**: Complicated—he values results but concerned about her methods and emotional toll
 
-**With Haxolottle**: Appreciates Hax's straightforward honesty, finds it refreshing after constant deception
+**With HaX**: Appreciates Hax's straightforward honesty, finds it refreshing after constant deception
 
 **With Dr. Chen**: Envies Chen's technical focus, less morally ambiguous than social engineering
 
@@ -191,7 +191,7 @@ Former military combat engineer with specialty in explosive ordnance disposal. T
 
 **With Netherton**: Mutual military background creates understanding and respect
 
-**With Haxolottle**: Appreciates Hax's adaptability philosophy from different angle
+**With HaX**: Appreciates Hax's adaptability philosophy from different angle
 
 **With Dr. Chen**: Complementary skills—Chen's software to his hardware
 
@@ -301,7 +301,7 @@ Former military combat engineer with specialty in explosive ordnance disposal. T
 
 **With Other Agents**: Most distrustful, some openly hostile, must prove worth repeatedly
 
-**With Haxolottle**: Hax surprisingly accepting, sees potential for redemption
+**With HaX**: Hax surprisingly accepting, sees potential for redemption
 
 ### Character Arc Potential
 

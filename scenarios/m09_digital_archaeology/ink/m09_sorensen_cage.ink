@@ -15,6 +15,8 @@ INCLUDE m09_carryover_vars.ink
 VAR sorensen_fate = "left"
 VAR nightshade_file_held = false
 VAR ledger_read_heard = false
+VAR hatch_asked_wren = false
+VAR legacy_clock_run = false
 
 // Ink-local.
 VAR cage_met = false
@@ -72,14 +74,23 @@ Margaret Sorensen: Paper was the only thing that could ever have hurt them. So t
     // Puzzle chains R8 m1: the fate rides the first line of the reply, so an Esc or a
     // reload on the narrator line can't leave talked_down set and the fate unset.
     #set_global:sorensen_fate:talked
-    Narrator: She reads the label on the file in your hand, and puts the sheaf back in the box.
+    {legacy_clock_run:
+        Narrator: She reads the label on the file in your hand. The shredder has already taken the legacy box.
+    - else:
+        Narrator: She reads the label on the file in your hand, and puts the sheaf back in the box.
+    }
     Margaret Sorensen: The plan cabinet's. The Architect's own papers. I asked about them in the margin, and nobody answered. So only mine burn.
-    Margaret Sorensen: Then I'll keep what's left. Give me a pencil. I'll write down what I've destroyed, accurately.
+    Margaret Sorensen: The rest of the night can wait. I will not burn what he left.
+    {legacy_clock_run:
+        Margaret Sorensen: The Architect's papers stay. Give me a pencil. I'll write down what I've destroyed, accurately.
+    - else:
+        Margaret Sorensen: Give me a pencil. I'll write down what I've destroyed, accurately.
+    }
     // Stage 8 M-03 (ruling 2): the room's ambient shredder keeps sounding, so
     // the line stops the feeding, not the noise.
     Narrator: She takes her hand off the feed. The shredder runs on, empty.
     -> back
-+ {ledger_read_heard and sorensen_fate == "left" and not talked_down and not cage_asked_wren} [Who's WREN?]
++ {ledger_read_heard and sorensen_fate == "left" and not talked_down and not cage_asked_wren and not hatch_asked_wren} [Who's WREN?]
     ~ cage_asked_wren = true
     Margaret Sorensen: I keep records. I don't read them aloud.
     -> back

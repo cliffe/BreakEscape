@@ -17,6 +17,9 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 const script = path.join(here, '../../tools/video/capture/login.mjs');
 const PW = 'S3cretPw-xyz';
 const TOKEN = 'Tok3nAbC123';
+const LOGIN_TIMEOUT_MS = 180000;
+// Four login.mjs runs, each allowed LOGIN_TIMEOUT_MS, plus the stub server and mail delay.
+const TEST_TIMEOUT_MS = 800000;
 
 test('parseArgs defaults and values', () => {
   const a = parseArgs(['--email', 'a@b.c']);
@@ -34,7 +37,7 @@ test('parseArgs rejects missing email, unknown flags and a password argument', (
   assert.throws(() => parseArgs(['--email', 'a', '--password', PW]), /PLAYTEST_PASSWORD/);
 });
 
-test('sign in, reuse, and sign in again after the session expires; password never printed', async (t) => {
+test('sign in, reuse, and sign in again after the session expires; password never printed', { timeout: TEST_TIMEOUT_MS }, async (t) => {
   const sessions = new Set();
   const mail = fs.mkdtempSync(path.join(os.tmpdir(), 'vl-mail-'));
   let issued = null;
@@ -67,19 +70,24 @@ test('sign in, reuse, and sign in again after the session expires; password neve
   const run = async (pw) => {   // async: the stub server shares this event loop
     try {
       return JSON.parse((await execFileP('node', [script, '--email', 'u@x.test', '--base-url', base, '--out', out, '--mail-dir', mail],
-        { env: { ...process.env, PLAYTEST_PASSWORD: pw }, encoding: 'utf8' })).stdout);
-    } catch (e) { return { failed: true, out: String(e.stdout), err: String(e.stderr) }; }
+        { env: { ...process.env, PLAYTEST_PASSWORD: pw }, encoding: 'utf8', timeout: LOGIN_TIMEOUT_MS, killSignal: 'SIGKILL' })).stdout);
+    } catch (e) {
+      const err = String(e.stderr || '');
+      const stdout = String(e.stdout || '');
+      return { failed: true, timedOut: e.killed === true || e.signal === 'SIGKILL', out: stdout, err, message: String(e.message || e) };
+    }
   };
+  const explain = (r) => `login.mjs failed: ${r.message || ''} stdout=${r.out || ''} stderr=${r.err || ''}`;
   const r1 = await run(PW);
-  assert.equal(r1.ok, true); assert.equal(r1.signed_in_again, false);
+  assert.equal(r1.ok, true, explain(r1)); assert.equal(r1.signed_in_again, false);
   assert.equal(fs.statSync(out).mode & 0o777, 0o600);
   assert.ok(!JSON.stringify(r1).includes(PW) && !JSON.stringify(r1).includes(TOKEN));
   assert.ok(!fs.readFileSync(out, 'utf8').includes(TOKEN));
   const r2 = await run(PW);
-  assert.equal(r2.ok, true); assert.equal(r2.signed_in_again, false);
+  assert.equal(r2.ok, true, explain(r2)); assert.equal(r2.signed_in_again, false);
   sessions.clear();                       // session timed out
   const r3 = await run(PW);
-  assert.equal(r3.ok, true); assert.equal(r3.signed_in_again, true);
+  assert.equal(r3.ok, true, explain(r3)); assert.equal(r3.signed_in_again, true);
   sessions.clear();
   const bad = await run('wrong');
   assert.ok(bad.failed || bad.ok === false);

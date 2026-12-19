@@ -182,7 +182,7 @@ Distribution: [Who has access]
 REPORT ID: SN-INT-2025-0847
 DATE: 2025-10-28
 CLASSIFICATION: CONFIDENTIAL
-PREPARED BY: Agent 0x99 "HAXOLOTTLE"
+PREPARED BY: Agent 0x99 "HaX"
 REVIEWED BY: Director Netherton
 
 SUBJECT: ENTROPY Dead Drop Server Analysis
@@ -272,7 +272,7 @@ encryption status, etc.]
 ```
 [AGENT FIELD LOG]
 
-Agent: 0x99 "HAXOLOTTLE"
+Agent: 0x99 "HaX"
 Date: 2025-10-23, 2:47 AM
 Location: Surveillance van, Vanguard Financial Services
 Mission: Operation Glass House
@@ -1073,8 +1073,8 @@ Anyway. Enough philosophy. I've been staring at
 encryption patterns for six hours and I'm starting
 to see thermodynamic equations in my coffee.
 
-Time for a break. And maybe some axolotl videos.
-They're very calming.
+Time for a break. And maybe a walk.
+The coffee is not calming.
 
 - 0x99
 ```
@@ -1084,7 +1084,7 @@ They're very calming.
 - Personal philosophy mixed with analysis
 - References other characters naturally
 - Humor breaks tension
-- Signature axolotl reference
+- Signature dry aside
 - Shows personality through writing
 - Provides character depth
 

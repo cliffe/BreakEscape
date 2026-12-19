@@ -1,0 +1,13 @@
+{
+  "key": "573c565afdfc99a6cca8d45fcad3d861",
+  "npc": "narrator",
+  "text": "The chair is empty.",
+  "voice": "Algenib",
+  "style": "Cinematic noir detective voice over narrator.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m03_ghost_in_the_machine",
+  "source": "generate",
+  "generated": "2026-12-19",
+  "recorded_at": "2026-12-19T00:16:53Z"
+}

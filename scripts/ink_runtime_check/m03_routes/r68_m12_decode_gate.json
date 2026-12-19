@@ -1,0 +1,13 @@
+{"steps":[
+{"note": "M12: guessed decode uses the HQ line. Answers stay hidden until directive_read. Fail-first."},
+{"set": {"usb_seen": true, "directive_decoded": true, "directive_guessed": true, "victoria_fate": "arrested", "victoria_choice_made": true, "danny_fate": "", "danny_ko": false}},
+{"talk": "debrief", "reload": true, "picks": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]},
+{"said": ["Our people decoded the Architect's directive"], "notSaid": ["checked your decode"]},
+{"set": {"directive_decoded": false, "directive_guessed": false, "directive_read": false, "usb_seen": true, "briefing_played": true, "clone_call_done": true}},
+{"talk": "phone", "knot": "directive_answer_choices", "picks": []},
+{"said": ["I haven't got it to read yet"], "notSaid": ["within weeks", "next year", "on hold"]},
+{"set": {"directive_read": true}},
+{"talk": "phone", "reload": true, "knot": "directive_answer_choices", "picks": []},
+{"said": ["within weeks", "next year"]},
+{"maxRun": 9}
+]}
