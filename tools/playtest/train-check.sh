@@ -227,11 +227,18 @@ run_js_files() {
 # ink tier's touched-scenario validators. Known validator ERRORs are reported; unknown ones fail.
 report_validator_errors() {
   local dl ke ue
-  dl=$(cat "$OUT"/v_*.txt | grep -cE '^ +ERROR ')
+  local -a vfiles=("$OUT"/v_*.txt)
+  if [ ! -e "${vfiles[0]}" ]; then
+    echo "dialogue-lint ERROR lines: 0" >> "$SUM"
+    echo "validator ERROR lines: known 0, unknown 0" >> "$SUM"
+    RED+=("validator produced no output")
+    return
+  fi
+  dl=$(cat "${vfiles[@]}" | grep -cE '^ +ERROR ')
   echo "dialogue-lint ERROR lines: $dl" >> "$SUM"
   [ "$dl" -ne 0 ] && RED+=("dialogue-lint ERROR lines $dl")
-  ke=$(cat "$OUT"/v_*.txt | grep '❌ ERROR' | grep -c '(known:')
-  ue=$(cat "$OUT"/v_*.txt | grep '❌ ERROR' | grep -vc '(known:')
+  ke=$(cat "${vfiles[@]}" | grep '❌ ERROR' | grep -c '(known:')
+  ue=$(cat "${vfiles[@]}" | grep '❌ ERROR' | grep -vc '(known:')
   echo "validator ERROR lines: known $ke, unknown $ue" >> "$SUM"
   [ "$ue" -ne 0 ] && RED+=("unknown validator ERROR lines $ue")
 }
@@ -263,7 +270,17 @@ fi
 if [ "$TIER" = ink ]; then
   INK_T0=$SECONDS
   INK_PAT='\bink\b|\.ink|/ink/|ink_'
-  mapfile -t INK_IDS < <(printf '%s\n' "$TIER_FILES" | sed -n 's|^scenarios/\([^/]*\)/ink/[^/]*\.\(ink\|json\)$|\1|p' | sort -u)
+  INK_IDS=()
+  while IFS= read -r f; do
+    [[ "$f" =~ ^scenarios/([^/]+)/ink/[^/]+\.(ink|json)$ ]] || continue
+    INK_IDS+=("${BASH_REMATCH[1]}")
+  done <<< "$TIER_FILES"
+  if [ "${#INK_IDS[@]}" -gt 0 ]; then
+    mapfile -t INK_IDS < <(printf '%s\n' "${INK_IDS[@]}" | sort -u)
+  else
+    echo "ink-validator FAILED: no scenario id in the diff" >> "$SUM"
+    RED+=("ink-validator: no scenario id")
+  fi
 
   if grep -q '^tools/video/' <<< "$TIER_FILES"; then
     mapfile -t VIDEO_JS < <(ls test/js/video-*.test.mjs 2>/dev/null)
