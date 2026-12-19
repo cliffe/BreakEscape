@@ -36,6 +36,8 @@ function noop() {}
 `;
 const src = readFileSync(join(chat, 'phone-chat-minigame.js'), 'utf8').replace(/^import [\s\S]*?;\s*$/gm, '');
 globalThis.document = {
+    body: { tagName: 'BODY' },
+    documentElement: { tagName: 'HTML' },
     addEventListener(t, fn) { (docListeners[t] ||= new Set()).add(fn); },
     removeEventListener(t, fn) { docListeners[t]?.delete(fn); },
 };
@@ -221,6 +223,19 @@ test('a key typed in an input, or outside the phone, is not swallowed and does n
         }
         assert.equal(press('Enter'), true, 'a key on the phone still closes');
     } finally { tick.restore(); }
+});
+
+test('Enter with no element focused (target is body) closes the hold early', () => {
+    for (const target of [document.body, document.documentElement]) {
+        const tick = clock();
+        try {
+            const { i, state } = textCall();
+            i._completeRingerCallWithBeat(true);
+            tick(100);
+            assert.equal(press('Enter', { target }), true, 'consumed');
+            assert.deepEqual(state.completed, [true], 'closed early');
+        } finally { tick.restore(); }
+    }
 });
 
 test('cleanup() on its own leaves no timer or listener behind, in the hold or the clip wait', () => {

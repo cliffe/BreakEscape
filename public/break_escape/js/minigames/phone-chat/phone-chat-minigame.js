@@ -2584,7 +2584,9 @@ export class PhoneChatMinigame extends MinigameScene {
             if (!(e.key === 'Enter' || e.key === ' ' || e.key === 'Escape')) return;
             // Only keys meant for this phone: not typing elsewhere, not another window's keys
             const t = e.target;
-            if (!t || !this.container?.contains?.(t)) return;
+            // No element focused (the usual case in play) puts the key on body/html, which counts as ours
+            const noFocus = t === document.body || t === document.documentElement;
+            if (!t || !(noFocus || this.container?.contains?.(t))) return;
             if (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/i.test(t.tagName || '')) return;
             e.preventDefault?.();
             e.stopPropagation?.();
