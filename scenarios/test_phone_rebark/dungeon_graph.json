@@ -1,0 +1,10 @@
+{
+  "scenario": "test_phone_rebark",
+  "start_room": "test_room",
+  "nodes": [
+
+  ],
+  "edges": [
+
+  ]
+}

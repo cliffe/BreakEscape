@@ -132,6 +132,16 @@ module BreakEscape
       assert_not plain.key?('skin')
     end
 
+    # Debrief hold (m08 "Not yet"): the client reads it to keep the board from launching on idle.
+    test 'the public view carries holdDebriefUntil when set and omits it when absent' do
+      s = case_scenario
+      s['social']['deduction']['holdDebriefUntil'] = ['fate_decided']
+      view = create(s).then { |g| g.send(:deduction_public_view, g.deduction_config) }
+      assert_equal ['fate_decided'], view['holdDebriefUntil']
+      plain = create(case_scenario).then { |g| g.send(:deduction_public_view, g.deduction_config) }
+      assert_not plain.key?('holdDebriefUntil')
+    end
+
     test 'icon, short and the new nudge value ride along in the public view, and the sources stay withheld' do
       s = case_scenario
       d = s['social']['deduction']
