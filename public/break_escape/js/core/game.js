@@ -2657,6 +2657,7 @@ export async function create() {
         pendingDoorUse.clear();  // ...and a far tap on a door
         pendingCoverRepick = null;   // ...and the arrival re-pick when an NPC covered that object
         clearOverlapWalk();   // ...and a far tap on an overlap (overlap plan D2)
+        coveredTapRetried = false;   // a new tap may retry a covered far target once
         window.__overlapStand = null; window.__overlapRetried = null;   // the live proofs read these per click
         window.__npcTalkVia = null; window.__npcTalkRetried = null;
         // Check if a minigame is currently running - if so, don't process main game clicks
@@ -3506,7 +3507,7 @@ const pendingTapUse = createPendingTapUse({
     use: (obj) => useFarTapArrival(obj),
     feet: () => (window.player ? playerFeet(window.player) : null),
     onBlocked: () => tapWalkBlocked(),
-    onStoppedShort: () => tapWalkStoppedShort(),
+    onStoppedShort: (obj) => tapWalkStoppedShort(obj, { coveredRetry: true }),
     busy: () => tapWalkBusy()
 });
 // The overlap hand-over's walk to one object (overlapStoppedShort): nothing is used on arrival, but a walk
@@ -3768,8 +3769,107 @@ function tapWalkBlocked() {
 }
 
 // The walk ended out of reach: say so, not drop the use silently (code review R3 m1)
-function tapWalkStoppedShort() {
+// A far tap whose target an NPC covers (m02 bed 2 pump dock under a ward nurse) retries once:
+// #122's joint stand when one exists, else the nearest reachable stand in use range, then uses
+// on arrival. A locked room, a wall, a hostile in the room, or no reachable stand keeps the toast.
+let coveredTapRetried = false;
+function tapWalkStoppedShort(obj, opts) {
+    if (opts?.coveredRetry && retryCoveredFarTap(obj)) return;
     window.gameAlert?.(npcBesidePlayer() ? "Someone's in the way." : "Can't reach it from here.", 'info', '', 2500, { low: true });
+}
+
+function spriteWorldBounds(s) {
+    if (!s) return null;
+    try {
+        const b = s.getBounds?.();
+        if (b && Number.isFinite(b.left) && Number.isFinite(b.top)) return b;
+    } catch (e) { /* graphics fallbacks have no bounds */ }
+    if (Number.isFinite(s.x) && Number.isFinite(s.y) && Number.isFinite(s.width) && Number.isFinite(s.height)) {
+        const originX = s.originX ?? 0;
+        const originY = s.originY ?? 0;
+        const left = s.x - originX * s.width;
+        const boundTop = s.y - originY * s.height;
+        return { left, top: boundTop, right: left + s.width, bottom: boundTop + s.height };
+    }
+    return null;
+}
+
+function rectsOverlap(a, b) {
+    return !!(a && b && a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top);
+}
+
+// Body rect when the sprite has one; otherwise the frame (the handler harness has no bodies)
+function npcCoverRect(n) {
+    const b = n?.body;
+    if (b && b.enable !== false && Number.isFinite(b.left) && Number.isFinite(b.right)) {
+        return { left: b.left, top: b.top, right: b.right, bottom: b.bottom };
+    }
+    return spriteWorldBounds(n);
+}
+
+// The NPC's body or frame overlaps the object, or her body holds the object's stand point.
+// A wall fixture's body sits on the floor in front of it, so the frame cover is the live case.
+function npcCoversFarTap(n, obj, stand) {
+    if (!n || n.visible === false || n.active === false || isGone(n)) return false;
+    if (n.npcId && window.npcHostileSystem?.isNPCKO?.(n.npcId)) return false;
+    if (n.npcId && window.npcHostileSystem?.isNPCHostile?.(n.npcId)) return false;
+    const feet = window.player ? playerFeet(window.player) : null;
+    if (feet && !sameRoomFrom(feet, n)) return false;
+    const body = npcCoverRect(n);
+    const frame = spriteWorldBounds(n);
+    const ob = spriteWorldBounds(obj);
+    if (rectsOverlap(body, ob) || rectsOverlap(frame, ob)) return true;
+    if (stand && body && stand.x >= body.left && stand.x <= body.right && stand.y >= body.top && stand.y <= body.bottom) return true;
+    return false;
+}
+
+function nearestObjectStandClearOfNpcs(obj, player) {
+    const pfm = window.pathfindingManager;
+    if (pfm?.findNearestWalkableWorldCell) {
+        const clear = findClearStandPoint(obj, player, pfm, INTERACTION_RANGE, {
+            reachOf: (c) => (inReachFrom(c, obj, 4) ? 0 : Infinity),
+            accept: (c) => !standsInsideNpc(c) && lineClearFromFeet(c)
+        });
+        if (clear) return clear;
+    }
+    const stand = objectStandPoint(obj, player, standPointDeps(player));
+    if (stand && !standsInsideNpc(stand) && wallClearFrom(stand, obj) && sameRoomFrom(stand, obj)) return stand;
+    return null;
+}
+
+function retryCoveredFarTap(obj) {
+    if (coveredTapRetried || !obj || obj.doorProperties || obj._isNPC) return false;
+    if (roomHasActiveHostile()) return false;
+    const player = window.player;
+    if (!player) return false;
+    const feet = playerFeet(player);
+    if (!feet || !sameRoomFrom(feet, obj)) return false;
+    if (!wallClearFrom(feet, obj)) return false;
+    const stand = objectStandPoint(obj, player, standPointDeps(player));
+    const covers = allNpcSprites().filter((n) => npcCoversFarTap(n, obj, stand));
+    if (!covers.length) return false;
+    const hits = [obj, ...covers];
+    const click = pendingCoverRepick ? { x: pendingCoverRepick.x, y: pendingCoverRepick.y } : { x: obj.x, y: obj.y };
+    const jointDeps = {
+        ...standPointDeps(player),
+        inReachFrom,
+        reachSpan: overlapReachSpan,
+        doorRange: DOOR_INTERACTION_RANGE,
+        occupied: standsInsideNpc,
+        pathClear: lineClearFromFeet
+    };
+    let target = overlapStandPoint(hits, click, player, jointDeps);
+    let joint = !!target;
+    if (!target || feetWithin(target, ARRIVAL_THRESHOLD) || standsInsideNpc(target)) {
+        target = nearestObjectStandClearOfNpcs(obj, player);
+        joint = false;
+    }
+    if (!target || feetWithin(target, ARRIVAL_THRESHOLD)) return false;
+    coveredTapRetried = true;
+    window.__overlapStand = { stand: target, joint };
+    movePlayerToPoint(target.x, target.y, { avoidNpcs: true });
+    pendingTapUse.arm(obj, Date.now());
+    return true;
 }
 
 // The same two toasts for a walk to a person: she is named, not "it", and she is not the one in the way
