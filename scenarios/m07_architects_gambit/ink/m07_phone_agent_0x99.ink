@@ -557,7 +557,11 @@ Meltdown. Passed up and confirmed.
 ~ return (found_tomb_gamma and not tomb_discussed) or (found_mole_evidence and not mole_discussed)
 
 === function stuck_news() ===
-~ return vault_hint_open() or (vm_terminal_used and not flag1_submitted and not vm1_hint_given) or (flag1_submitted and not flag2_submitted and not vm2_hint_given) or (flag2_submitted and not flag3_submitted and not vm3_hint_given) or (flag3_submitted and not flag4_submitted and not vm4_hint_given) or guide_waiting() or park_pointer_open() or not fight_tip_sent
+~ return vault_hint_open() or (vm_terminal_used and not flag1_submitted and not vm1_hint_given) or (flag1_submitted and not flag2_submitted and not vm2_hint_given) or (flag2_submitted and not flag3_submitted and not vm3_hint_given) or (flag3_submitted and not flag4_submitted and not vm4_hint_given) or guide_waiting() or park_pointer_open() or fight_tip_open()
+
+// The guard question only while Hollis is still unresolved: once he is dealt with it answers nothing
+=== function fight_tip_open() ===
+~ return not fight_tip_sent and hollis_resolved == ""
 
 === function vault_hint_open() ===
 ~ return generator_hall_reached and not vault_entered and not vault_pin_found and not vault_hint_given
@@ -623,7 +627,7 @@ Meltdown. Passed up and confirmed.
 // PASS 5 scenario design r1 (m15): the guides' own sub-menu
 + {guide_waiting()} [Send me a field guide.]
     -> field_guides
-+ {not fight_tip_sent} [The guard. What if he swings?]
++ {fight_tip_open()} [The guard. What if he swings?]
     ~ fight_tip_sent = true
     If anyone swings at you: F to punch, hold Q to block, face them squarely.
     -> hub
