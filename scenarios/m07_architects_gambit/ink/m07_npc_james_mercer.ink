@@ -38,6 +38,7 @@ VAR mercer_stance = ""
 VAR mercer_fate = "" // Synced scenario global (a Restart clears "ko": scenario.json.erb)
 VAR mercer_ko = false // Synced scenario global: set on knockout, not when the fight starts
 VAR mercer_told_diversion = false
+VAR mercer_deferred = false // m13: player left him at the console with "Not yet"
 
 // Local bookkeeping
 VAR stance_taken = false
@@ -338,6 +339,8 @@ Dr. James Mercer: So. Your decision, not mine.
 + {not topics_left()} [Not yet. (Leave him for now.)]
     Dr. James Mercer: {grid_saved:Take your time. There's nothing left for either of us to hurry for.|Take your time. I'm not going anywhere until the sequence does.}
     ~ hub_quiet = true
+    ~ mercer_deferred = true
+    #set_global:mercer_deferred:true
     #exit_conversation
     -> hub
 

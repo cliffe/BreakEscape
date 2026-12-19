@@ -35,7 +35,7 @@ test('HaX abort rows: the old row is retired by condition and the new rows are a
   const maps = hax().eventMappings;
   const retired = grid().find((m) => m.condition === 'false');
   assert.ok(retired);
-  const last = maps[maps.length - 9];
+  const last = maps[maps.length - 33];
   assert.equal(last.eventPattern, 'global_variable_changed:grid_saved');
   assert.ok(maps.indexOf(last) > maps.indexOf(retired));
 });
@@ -135,7 +135,7 @@ test('HaX texts that said the grid held: with the feeders lost a lost variant fi
   const msgs = (pattern, g) => hax().eventMappings
     .filter((m) => m.eventPattern === pattern && m.sendTimedMessage && evalCond(m.condition, g))
     .map((m) => m.sendTimedMessage.message);
-  const all = { flag1_submitted: true, flag2_submitted: true, flag3_submitted: true, flag4_submitted: true, endgame_clear: true, grid_saved: true };
+  const all = { flag1_submitted: true, flag2_submitted: true, flag3_submitted: true, flag4_submitted: true, endgame_clear: true, grid_saved: true, mercer_fate: 'arrested' };
   // Mercer knocked out after the abort.
   assert.deepEqual(msgs('npc_ko:james_mercer', { grid_saved: true, breakers_lost: true }), ["Mercer's on the floor. Twelve substations are still dark, but the other hundred and thirty-five are lit. The police can carry him down."]);
   assert.match(msgs('npc_ko:james_mercer', { grid_saved: true, breakers_lost: false }).join(), /The grid held without him/);

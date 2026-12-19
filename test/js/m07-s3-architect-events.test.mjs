@@ -77,8 +77,11 @@ test('server and generator rooms hold a red emergency variant from T-20 until th
 test('Okafor and Pritchard bark on architect_contact, appended last', { skip }, () => {
   for (const id of ['adaeze_okafor', 'gwen_pritchard']) {
     const m = npcsOf(scenario).find((n) => n.id === id).eventMappings;
+    const contact = m.find((x) => x.eventPattern === 'global_variable_changed:architect_contact' && x.bark);
+    assert.ok(contact && contact.bark.length > 5);
+    assert.ok(contact.condition.includes('in_operations_floor'));
     const last = m[m.length - 1];
-    assert.equal(last.eventPattern, 'global_variable_changed:architect_contact');
+    assert.equal(last.eventPattern, 'room_entered:operations_floor');
     assert.ok(last.bark && last.bark.length > 5);
   }
 });
