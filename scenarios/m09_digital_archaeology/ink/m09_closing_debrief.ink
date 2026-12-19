@@ -300,9 +300,9 @@ Director Magnus Netherton: Then I sign, and that is the night closed. Anything e
 // R2 m-2: one Coyote line a route. KO wins over told; a KO with cover given merges into one line.
 {
 - old_coyote_ko and old_coyote_cover_given:
-    Director Magnus Netherton: You put the night guard down. I asked you not to. He starts his lineman's course a week late.
+    Director Magnus Netherton: You put the night guard down. He starts his lineman's course a week late.
 - old_coyote_ko:
-    Director Magnus Netherton: You put the night guard down. I asked you not to.
+    Director Magnus Netherton: You put the night guard down. That was not the job.
 - old_coyote_told:
     Director Magnus Netherton: Your night guard sat in his truck until it was over, as you told him. He went to his lineman's course this morning.
 }
