@@ -53,3 +53,28 @@ export function playerIsTalking() {
   }
   return false;
 }
+
+/**
+ * Is the player busy in the wider sense `sendTimedMessage.waitUntilIdle` uses? True when they are
+ * talking (playerIsTalking), or ANY minigame is open and not closing (CyberChef, a lock, a terminal:
+ * opened from an object, not only the chat screens), or the VM context is up, or a modal / game
+ * confirm / rite screen is open. This is ScenarioTimerDispatcher._playerBusy() plus "any minigame".
+ * The recovery console ('backup-recovery') is NOT exempt here: it is a minigame, so it holds a
+ * waitUntilIdle text (the cap releases it). Opt-in per message; unflagged texts never call this.
+ * @returns {boolean}
+ */
+export function playerIsBusy() {
+  if (playerIsTalking()) return true;
+  try {
+    if (typeof window === 'undefined') return false;
+    if (window.isVmContextActive?.()) return true;
+    if ((window.openModalCount?.() || 0) > 0 || window.gameConfirmOpen?.()) return true;
+    if (typeof document !== 'undefined' && document.querySelector?.('.rite-overlay')) return true;
+    const cur = window.MinigameFramework?.currentMinigame;
+    // A minigame that is mid-close still reports as current; it no longer counts.
+    if (cur && !cur._ending) return true;
+  } catch (error) {
+    console.warn(`talk-busy idle check failed: ${error.message}`);
+  }
+  return false;
+}

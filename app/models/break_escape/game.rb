@@ -7662,7 +7662,10 @@ module BreakEscape
           'remainingMs' => msg['remainingMs'].to_i.clamp(0, MAX_TIMED_MESSAGE_DELAY_MS),
           'phoneId' => msg['phoneId'].is_a?(String) ? msg['phoneId'][0, 100] : nil,
           'targetKnot' => msg['targetKnot'].is_a?(String) ? msg['targetKnot'][0, 200] : nil,
-          'skipIfGlobal' => msg['skipIfGlobal'].is_a?(String) ? msg['skipIfGlobal'][0, 200] : nil
+          'skipIfGlobal' => msg['skipIfGlobal'].is_a?(String) ? msg['skipIfGlobal'][0, 200] : nil,
+          # sendTimedMessage.waitUntilIdle / maxWaitMs: kept so a reload does not turn a held text into an on-time one
+          'waitUntilIdle' => (true if msg['waitUntilIdle'] == true),
+          'maxWaitMs' => (msg['maxWaitMs'].to_i.clamp(1, MAX_TIMED_MESSAGE_DELAY_MS) if msg['waitUntilIdle'] == true && msg['maxWaitMs'].is_a?(Numeric))
         }.compact
       end
 

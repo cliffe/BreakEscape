@@ -1,0 +1,86 @@
+{
+  "scenario_brief": "TEST: Timed text waitUntilIdle\n\nRead the Start button once. Then open the Safe and leave its PIN screen open. About 5 seconds after Start an unflagged text from Agent HaX arrives mid-puzzle as usual. About 10 seconds after Start a second text, marked waitUntilIdle, comes due: it must not appear while the PIN screen is open, and arrives within a couple of seconds of closing it (or at the latest 20 seconds after it was due, the maxWaitMs cap).",
+  "endGoal": "Read HaX's texts.",
+  "startRoom": "test_room",
+
+  "globalVariables": {},
+
+  "objectives": [
+    {
+      "aimId": "read_texts",
+      "title": "Read the Texts",
+      "description": "Press Start, open the safe, then read HaX's texts on the phone.",
+      "status": "active",
+      "order": 0,
+      "tasks": [
+        { "taskId": "open_phone", "title": "Open the phone", "type": "custom", "status": "active" }
+      ]
+    }
+  ],
+
+  "startItemsInInventory": [
+    {
+      "type": "phone",
+      "name": "Your Phone",
+      "takeable": true,
+      "phoneId": "player_phone",
+      "npcIds": ["agent_0x99"],
+      "observations": "Your phone."
+    }
+  ],
+
+  "rooms": {
+    "test_room": {
+      "type": "room_office",
+      "door_sign": "Test Room",
+      "connections": {},
+      "npcs": [
+        {
+          "id": "agent_0x99",
+          "displayName": "Agent HaX",
+          "npcType": "phone",
+          "storyPath": "scenarios/test_timed_text_wait_idle/ink/hax.json",
+          "avatar": "assets/characters/agent_hax_headshot.png",
+          "phoneId": "player_phone",
+          "currentKnot": "hub",
+          "eventMappings": [
+            {
+              "eventPattern": "object_interacted",
+              "condition": "data.objectName === 'Start'",
+              "onceOnly": true,
+              "sendTimedMessage": { "delay": 5000, "message": "Unflagged text: this arrives on time, even mid-minigame." }
+            },
+            {
+              "eventPattern": "object_interacted",
+              "condition": "data.objectName === 'Start'",
+              "onceOnly": true,
+              "sendTimedMessage": { "delay": 10000, "message": "Idle text: this waits until the minigame closes.", "waitUntilIdle": true, "maxWaitMs": 20000 }
+            }
+          ]
+        }
+      ],
+      "objects": [
+        {
+          "type": "notes",
+          "name": "Start",
+          "position": { "x": 2, "y": 2 },
+          "takeable": false,
+          "readable": true,
+          "text": "TEST: the clock starts now. Open the Safe and leave its PIN screen up past 10 seconds. The unflagged text shows mid-puzzle at 5 seconds; the idle text does not. Close the PIN screen: the idle text arrives within about 2 seconds (cap: 30 seconds after Start).",
+          "observations": "Press to start the test."
+        },
+        {
+          "type": "safe",
+          "id": "test_safe",
+          "name": "Safe",
+          "position": { "x": 6, "y": 3 },
+          "takeable": false,
+          "locked": true,
+          "lockType": "pin",
+          "requires": "4321",
+          "observations": "A small safe. The PIN screen is the open minigame for this test."
+        }
+      ]
+    }
+  }
+}
