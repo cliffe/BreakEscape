@@ -7130,6 +7130,12 @@
             },
             {
               "type": "object",
+              "required": ["visit"],
+              "properties": { "visit": { "type": "object", "description": "Signature tricks slice 4: send this NPC to a person or an object (kind visit): exactly one of npcId and objectId, stay useSeconds (1 to 60, default 8), walk home. Starts when the current job ends; dropped as npc_visit_dropped after 120 s if it cannot start (room_forbidden, unreachable, no_target, no_object). The validator checks the shape and the target.", "properties": { "npcId": { "type": "string", "minLength": 1 }, "objectId": { "type": "string", "minLength": 1 }, "useSeconds": { "type": "number", "minimum": 1, "maximum": 60 }, "_comment": { "type": "string" } }, "additionalProperties": false } },
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
               "required": ["set"],
               "properties": { "set": { "type": "object", "additionalProperties": { "type": "number", "minimum": 0, "maximum": 100 } } },
               "additionalProperties": false
