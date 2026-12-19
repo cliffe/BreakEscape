@@ -146,12 +146,25 @@ text.each do |f, t|
   end
 end
 
+# A folder that holds one code file stands for it: tests run scripts/ink_runtime_check/ca04_routes/route.js as
+# join(dir, 'route.js') with dir = '.../ca04_routes', and route.js is too common a name to be a key (TO1 R1).
+dir_code = Hash.new(0)
+dir_base_count = Hash.new(0)
+tracked.each { |f| dir_code[File.dirname(f)] += 1 if code_file.call(f) }
+dir_code.each_key { |d| dir_base_count[File.basename(d)] += 1 }
+
 keys_of = lambda do |h|
   b = File.basename(h)
   s = File.basename(b, '.*')
+  d = File.dirname(h)
   k = [h, h.sub(/\.[^.\/]+\z/, '')]
   k << b if base_count[b] == 1
   k << s if stem_count[s] == 1 && s.length >= 8 && s.match?(/[_-]/)
+  if d != '.' && dir_code[d] == 1
+    k << d
+    db = File.basename(d)
+    k << db if dir_base_count[db] == 1 && db.length >= 8 && db.match?(/[_-]/)
+  end
   k.uniq
 end
 
