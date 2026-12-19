@@ -90,7 +90,13 @@ Agent HaX: There you are. Sit down before you fall down.
     Agent HaX: First thing I checked: the guard never once saw you. That's a rare night's work.
 }
 { guard_told_safetynet and guard_knocked_out:
-    Agent HaX: You showed the guard your credentials, he agreed to help, and then you put him on the floor. He'll be telling that story for years.
+    // C5 (19 Dec): a guard who took it to Sterling did not "agree to help", and the
+    // told-guard line below would say the reveal again. One line carries both here.
+    { terry_to_sterling and sterling_alerted:
+        Agent HaX: You showed the guard your credentials, he walked straight to Sterling with them, and then you put him on the floor.
+    - else:
+        Agent HaX: You showed the guard your credentials, he agreed to help, and then you put him on the floor. He'll be telling that story for years.
+    }
 }
 { guard_detection_count == 0 and guard_knocked_out and not guard_told_safetynet:
     Agent HaX: The guard never logged you. Mind you, he spent most of the night unconscious, so I'm not calling it stealth.
@@ -129,7 +135,9 @@ Agent HaX: There you are. Sit down before you fall down.
 // told player he never reached gets no line (R2). Never keyed on guard_lie_believed
 // alone: the alert reset clears it, and the notebook lie never sets it.
 { guard_told_safetynet and terry_to_sterling and sterling_alerted:
-    Agent HaX: You told Sterling's own guard who you work for, and he walked straight to her with it.
+    { not guard_knocked_out:
+        Agent HaX: You told Sterling's own guard who you work for, and he walked straight to her with it.
+    }
     Agent HaX: That's what put her car out front.
 }
 { terry_to_sterling and not guard_told_safetynet and not guard_bribed:

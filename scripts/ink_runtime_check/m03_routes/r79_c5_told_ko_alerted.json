@@ -1,0 +1,14 @@
+{"steps":[
+{"note": "C5: told the guard SAFETYNET, he reached Sterling, then the player knocked him out. One line carries the reveal and the walk, and the guard is not said to help. Fail-first on e763a9ef52."},
+{"set": {"guard_told_safetynet": true, "guard_knocked_out": true, "terry_to_sterling": true, "sterling_alerted": true, "guard_bribed": false, "guard_lie_believed": false, "sterling_gone": true, "victoria_fate": "escaped", "victoria_choice_made": true, "danny_fate": "", "danny_ko": false, "bag_seen": false, "usb_seen": false}},
+{"talk": "debrief", "reload": true, "picks": [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]},
+{"said": ["walked straight to Sterling with them", "car out front"], "notSaid": ["agreed to help", "who you work for"]},
+{"note": "told and knocked out, but he never reached her: the old line stands"},
+{"set": {"terry_to_sterling": false, "sterling_alerted": false, "sterling_gone": false, "debrief_played": false}},
+{"talk": "debrief", "reload": true, "picks": [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]},
+{"said": ["agreed to help"], "notSaid": ["walked straight to", "car out front"]},
+{"note": "told, not knocked out, he reached her: the told-guard line stands"},
+{"set": {"guard_knocked_out": false, "terry_to_sterling": true, "sterling_alerted": true, "debrief_played": false}},
+{"talk": "debrief", "reload": true, "picks": [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]},
+{"said": ["who you work for", "car out front"], "notSaid": ["agreed to help", "with them, and then"]}
+]}
