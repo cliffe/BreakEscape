@@ -42,7 +42,7 @@ Wendell Briggs: You with the data company? Nobody told me there'd be a visit.
     ~ wend_asked = true
     Wendell Briggs: Data company out of Denver. They need clean power and no questions. I'm good at both.
     -> wendell_menu
-+ [Those servers publish a way into every hospital. They'll cut the gallery shutter.]
++ [Those servers publish a way into every hospital. Cut the gallery shutter.]
     ~ wendell_outcome = "told"
     ~ server_hall_warned = true
     // Alignment R9-m5: he makes the cut only on a live shutter, and then no phone voice is credited with it.
@@ -69,7 +69,7 @@ Wendell Briggs: There. Key's turned, breaker's down. That shutter won't move aga
 -> wendell_dale
 
 === wendell_dale ===
-Wendell Briggs: Dale's on the next shift. I'm calling him. He's got grandkids. I'll ring the hall and send them home too.
+Wendell Briggs: Dale's on the next shift. I'm calling him. He's got grandkids. I'll call the hall and send them home too.
 ~ wend_quiet = true
 #exit_conversation
 -> wendell_rest

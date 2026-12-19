@@ -564,7 +564,7 @@ Agent 0x88 'Phantom': Noted. It's going on the list.
 - else:
     {
     - head_start_killed == "":
-        Zero Day's is live. Either the release console stops it, or whoever's waiting in the gallery.
+        Zero Day's is live. Either the release console stops it, or whoever's waiting in the gallery can.
     - else:
         Zero Day's is live. The console's spent, so only whoever's waiting in the gallery can stop it.
     }
@@ -856,7 +856,7 @@ Netherton sweeps the whole place at six. Whoever you leave standing up there, he
 }
 {
 - voltage_outcome == "ko":
-    Good. Then it's us. The isolator's on the wall by the old board.
+    Then it's us. The isolator's on the wall by the old board.
 - else:
     Then we cut it ourselves. The isolator's on the wall by the old board.
 }

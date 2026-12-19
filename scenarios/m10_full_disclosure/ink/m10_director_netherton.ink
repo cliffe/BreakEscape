@@ -375,7 +375,7 @@ agent_0x99: If she's in that room, she means it. Get past her. Don't argue with 
     ~ neth_tunnel_said = true
     Director Magnus Netherton: We go when the pair are back from the tunnel.
 - door_scene_done and flag1_submitted:
-    ~ neth_quiet = false
+    Director Magnus Netherton: Questions, Agent?
 - door_scene_done:
     Director Magnus Netherton: Questions, Agent? Then the gate.
 - else:
@@ -384,7 +384,7 @@ agent_0x99: If she's in that room, she means it. Get past her. Don't argue with 
 - (topics)
 + {not neth_sign_asked} [What will you sign for tonight?]
     ~ neth_sign_asked = true
-    Director Magnus Netherton: My job. The Council approved this raid on my word. If it fails, they will want a name, and it will be mine.
+    Director Magnus Netherton: I will sign for my job. The Council approved this raid on my word. If it fails, they will want a name, and it will be mine.
     -> hub.topics
 + {not neth_plans_asked} [Are Helena's plans any good?]
     ~ neth_plans_asked = true

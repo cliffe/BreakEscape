@@ -507,10 +507,10 @@ agent_0x99: Ghost wasn't wrong about the problem. I said so then. Wrong about th
     Dr Adrian Tesseract: You heard the receipt in Helena, Ninety-nine. Your agent never explained it, did they.
     agent_0x99: I'll deal with that when this is done.
 - m09_recruiter_secret == "told" or m09_recruiter_secret == "confessed":
-    Dr Adrian Tesseract: The list, Ninety-nine. Your agent...
+    Dr Adrian Tesseract: The Recruiter's list, Ninety-nine. Your agent...
     agent_0x99: They told me. Next.
 - m09_recruiter_secret == "denied":
-    Dr Adrian Tesseract: You heard the receipt in Helena, Ninety-nine. The list, and your agent kept every one of them from you.
+    Dr Adrian Tesseract: You heard the receipt in Helena, Ninety-nine. The Recruiter's list, and your agent kept every name on it from you.
     agent_0x99: Agent, you told me the Recruiter was fishing.
 }
 {
@@ -545,7 +545,7 @@ Dr Adrian Tesseract: I'll ask you three things. Answer them properly and I'll te
 - else:
     Dr Adrian Tesseract: You've heard the number. You think it's obscene. It's the cheapest it will ever be.
 }
-Dr Adrian Tesseract: First. Is the price worth paying?
+Dr Adrian Tesseract: Is the price worth paying?
 ~ tess_menu = true
 -> exch_1_menu
 
@@ -773,7 +773,7 @@ Dr Adrian Tesseract: I taught rooms of twenty, once. Let it hurt afterwards, not
 { m07_architect_echo_heard:
     agent_0x99: You heard him say that on your handset.
 }
-Dr Adrian Tesseract: Somebody has to go first. Better me.
+Dr Adrian Tesseract: Somebody has to make it hurt. Better me.
 { m09_hax_confession_answer == "should_have_told":
     agent_0x99: My agent told me I should have told them about you. They were right.
 }
