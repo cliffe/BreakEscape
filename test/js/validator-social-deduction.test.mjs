@@ -2565,3 +2565,26 @@ test('DL12: verdicts.closeBeat "story" exempts a global_variable_changed trigger
   // every other DL12 check is unchanged by the key: the clean fixture with "story" differs only by the warning
   assert.deepEqual(r[9].filter((s) => !s.includes('no close is a story close')), lintAll([{ json: B() }])[0]);
 });
+
+test('DL54: holdDebriefUntil names must be declared globals (or global_*); a name nothing sets warns; the shape is checked', { skip }, () => {
+  const hold = (v) => mut((j) => { ded(j).holdDebriefUntil = v; });
+  const r = lintAll([
+    { json: hold(['b_fate_undeclared']) },                                                    // 0 undeclared: error
+    { json: hold('deduction_closed') },                                                       // 1 declared and set: quiet
+    { json: mut((j) => { j.globalVariables.b_hold_unused = false; ded(j).holdDebriefUntil = ['b_hold_unused']; }) }, // 2 never set: warning
+    { json: hold(['global_b_fate']) },                                                        // 3 global_*: no error
+    { json: hold([]) },                                                                       // 4 empty list
+    { json: hold(5) },                                                                        // 5 not a name
+    { json: B() },                                                                            // 6 absent
+  ]);
+  const dl54 = (iss) => iss.filter((s) => rule(s) === 54);
+  assert.ok(dl54(r[0]).some((s) => s.includes("'b_fate_undeclared' is not declared") && s.includes('ERROR')), r[0].join('\n'));
+  assert.deepEqual(dl54(r[1]), [], 'a declared global the case sets');
+  assert.ok(dl54(r[2]).some((s) => s.includes("'b_hold_unused' is never set") && !s.includes('ERROR')), r[2].join('\n'));
+  assert.ok(!dl54(r[3]).some((s) => s.includes('not declared')), 'global_* names sync without a declaration');
+  assert.ok(dl54(r[4]).some((s) => s.includes('non-empty list')));
+  assert.ok(dl54(r[5]).some((s) => s.includes('non-empty list')));
+  assert.deepEqual(dl54(r[6]), []);
+  // the key changes nothing else
+  assert.deepEqual(r[1], lintAll([{ json: B() }])[0]);
+});

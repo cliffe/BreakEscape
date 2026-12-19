@@ -1008,11 +1008,12 @@ export function installDeductionRuntime({
     const isDeductionBoard = (m) => !!m && m.mode === 'deduction' && typeof m.showView === 'function';
     const currentMinigame = () => window.MinigameFramework?.currentMinigame || null;
     function busy() { return playerBusy({ minigame: currentMinigame() }); }
-    // The scenario's debrief hold (`holdDebriefWhile`: a global name or a list of them). While any of them is true the
-    // story has put the decision off (m08 "Not yet"), so the board does not launch by itself; the request waits in
-    // heldView and goes ahead once every hold global is false again. A board the player opens is not affected.
-    const holdGlobals = [].concat(deduction.holdDebriefWhile ?? []).filter((g) => typeof g === 'string' && g);
-    const debriefHeld = () => holdGlobals.some((g) => readG(g) === true);
+    // The scenario's debrief hold (`holdDebriefUntil`: a global name or a list of them). Until every one of them is
+    // true the story has not settled the last decision (m08: the fate, put off by "Not yet" or "Back"), so the board
+    // does not launch by itself; the request waits in heldView and goes ahead once all of them are true, whichever
+    // route set them (ink choice or event mapping). A board the player opens is not affected.
+    const holdGlobals = [].concat(deduction.holdDebriefUntil ?? []).filter((g) => typeof g === 'string' && g);
+    const debriefHeld = () => holdGlobals.some((g) => readG(g) !== true);
     let heldView = null;
     /** A held launch goes ahead once the hold has lifted (a hold global's change event, or the case poll). */
     function releaseHeldDebrief() {
@@ -1021,14 +1022,17 @@ export function installDeductionRuntime({
         heldView = null;
         if (closedNotFinished()) openDebrief({ view });
     }
-    /** Resolves 'idle' after idleMs of continuous idle, 'concluded', 'held' or 'gone'. */
-    function idleWait() {
+    /**
+     * Resolves 'idle' after idleMs of continuous idle, 'concluded' or 'gone'. With `hold` (the debrief launch only)
+     * it also resolves 'held' once the debrief hold is on; other callers (the rite) never see 'held'.
+     */
+    function idleWait({ hold = false } = {}) {
         return new Promise((resolve) => {
             let idleFor = 0;
             const tick = () => {
                 if (!installed) { resolve('gone'); return; }
                 if (closedNotFinished() && missionConcluded()) { resolve('concluded'); return; }
-                if (debriefHeld()) { resolve('held'); return; }
+                if (hold && debriefHeld()) { resolve('held'); return; }
                 idleFor = busy() ? 0 : idleFor + pollMs;
                 if (idleFor >= idleMs) { resolve('idle'); return; }
                 setTimeout(tick, pollMs);
@@ -1066,14 +1070,16 @@ export function installDeductionRuntime({
         if (closedNotFinished() && missionConcluded()) { onConcluded(); return false; }
         const current = currentMinigame();
         if (isDeductionBoard(current)) { current.showView(view); return true; }
-        // The story holds the debrief: keep the request for when the hold lifts, launch nothing now
-        if (debriefHeld()) { heldView = view; return false; }
+        // The story holds the debrief: keep the request for when the hold lifts, launch nothing now. launchView takes
+        // it too, so a launch already waiting parks this (newer) view and not the one it was started with.
+        if (debriefHeld()) { heldView = view; launchView = view; return false; }
+        heldView = null; // a newer request supersedes a parked one
         launchView = view;
         if (launching) return false;
         launching = true;
         waiting = true;
         (async () => {
-            const why = await idleWait();
+            const why = await idleWait({ hold: true });
             waiting = false;
             if (why === 'concluded') { launching = false; onConcluded(); return; }
             if (why === 'held') { heldView = launchView; launching = false; return; }
@@ -2030,7 +2036,7 @@ export function installDeductionRuntime({
         declineRetry,
         finishDebrief,
         openDebrief,
-        /** True while a `holdDebriefWhile` global is true: the debrief does not launch by itself. */
+        /** True until every `holdDebriefUntil` global is true: the debrief does not launch by itself. */
         debriefHeld: () => debriefHeld(),
         /** True while the hold keeps a debrief launch waiting. */
         debriefWaitingOnHold: () => heldView !== null,
