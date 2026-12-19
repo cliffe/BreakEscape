@@ -264,7 +264,13 @@ Agent HaX: We've got the evidence and the name either way. The Architect loses a
 // The bag line needs bag_seen: the player read the bag, so it is not news.
 Agent HaX: Sterling's in the wind.
 { sterling_gone:
-    Agent HaX: She left before you got to her. Our car watched her go.
+    // C4 (19 Dec): after "That's what put her car out front" a second car line read as
+    // the same departure told twice, with two different cars. Alerted players get the short line.
+    { sterling_alerted:
+        Agent HaX: She left before you got to her.
+    - else:
+        Agent HaX: She left before you got to her. Our car watched her go.
+    }
     Agent HaX: No warrant, orders to stay covert. That's the cost: no interview, no arrest, no deal.
 - else:
     Agent HaX: Our car watched her go. No warrant, and orders to stay covert.
