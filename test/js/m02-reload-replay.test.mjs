@@ -117,7 +117,8 @@ test('Bernie opening: first pass scores, a reload after the first pick does not 
     assert.equal(s.variablesState.bernie_influence, 1);
     assert.equal(s.variablesState.bernie_opening_stage, 1);
     s = reload(BERNIE, s, ['bernie_influence', 'bernie_opening_stage', 'was_honest', 'gave_key']);
-    run(s);
+    const again = run(s);
+    assert.ok(!/dying biro/.test(again.text), 'R3 n5: the introduction does not replay after a reload');
     pick(s, "I'm the security consultant");
     pick(s, 'Check your log');
     pick(s, "Who's been behind this desk tonight");
@@ -135,9 +136,10 @@ test('Bernie opening: a reload cannot swap a dishonest route answer for an hones
     assert.equal(s.variablesState.was_honest, false);
     const before = s.variablesState.bernie_influence;
     s = reload(BERNIE, s, ['bernie_influence', 'bernie_opening_stage', 'was_honest', 'gave_key']);
-    run(s);
-    pick(s, "I'm the security consultant");
-    pick(s, 'Check your log');
+    const resumed = run(s);
+    // R3 n5: a reload after the route pick resumes at the log, not at the introduction
+    assert.ok(!/dying biro/.test(resumed.text), 'no replay of the introduction');
+    assert.ok(resumed.choices.some((c) => c.includes("Who's been behind this desk tonight")), JSON.stringify(resumed.choices));
     assert.equal(s.variablesState.was_honest, false);
     assert.equal(s.variablesState.bernie_influence, before);
 });

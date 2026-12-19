@@ -1628,7 +1628,7 @@ test('R1 M4: Mrs Hargreaves\'s "there\'s me screen" bark is silent after an arre
     assert.equal(play(true), false, 'after an arrest she is asleep');
 });
 
-test('R1 M5: port 17 pulled in front of Gary: his bark plays, with the 30 s HaX text and the find at 60 s', () => {
+test('R1 M5: port 17 pulled in front of Gary: his bark plays, with the find at 60 s (the 30 s HaX text is retired, R3 m26)', () => {
     const w = makeWorld({ timed: true }); w.loadNpc(GARY);
     w.strike();
     w.advance(10000);
@@ -1638,7 +1638,7 @@ test('R1 M5: port 17 pulled in front of Gary: his bark plays, with the 30 s HaX 
     assert.ok(!w.G.gary_said_port17, 'S5-6: only the hub line sets gary_said_port17');
     assert.ok(!w.said(HAX, HX.pumpByPump));
     w.advance(30000);
-    assert.ok(w.said(HAX, HX.pumpByPump), 'the 30 s beat');
+    assert.ok(!w.said(HAX, HX.pumpByPump), 'R3 m26: the 30 s beat is retired in place');
     w.advance(30000);
     assert.equal(w.G.bed2_found_by_doyle, true, 'found at 60 s');
     // not when Gary is knocked out, and not when the cut is not during the crisis
