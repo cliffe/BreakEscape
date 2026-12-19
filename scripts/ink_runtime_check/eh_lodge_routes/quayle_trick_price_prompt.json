@@ -1,0 +1,41 @@
+{
+ "steps": [
+  {
+   "note": "quayle: below the price she asks for more, and Not yet leaves everything as it was"
+  },
+  {
+   "set": {
+    "lodge_quayle_book_seen": true,
+    "ded_l_quayle_influence": 5
+   }
+  },
+  {
+   "talk": "quayle",
+   "knot": "hub",
+   "picks": [
+    "chair",
+    "I read your book",
+    "Not yet"
+   ]
+  },
+  {
+   "said": [
+    "read the cover"
+   ]
+  },
+  {
+   "noFacts": [
+    "lodge_quayle_w"
+   ]
+  },
+  {
+   "expect": {
+    "quayle_trick_done": false,
+    "se_intel_lodge_quayle_w": false
+   }
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

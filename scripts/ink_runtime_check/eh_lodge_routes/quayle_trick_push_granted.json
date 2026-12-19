@@ -1,0 +1,42 @@
+{
+ "steps": [
+  {
+   "note": "quayle: Try anyway with a winning roll grants the cell at a cost"
+  },
+  {
+   "set": {
+    "lodge_quayle_book_seen": true,
+    "ded_l_quayle_influence": 5,
+    "lodge_push_quayle_trick": 1
+   }
+  },
+  {
+   "talk": "quayle",
+   "knot": "hub",
+   "picks": [
+    "chair",
+    "I read your book",
+    "Try anyway"
+   ]
+  },
+  {
+   "said": [
+    "photos from her signing"
+   ]
+  },
+  {
+   "facts": [
+    "lodge_quayle_w"
+   ]
+  },
+  {
+   "expect": {
+    "se_intel_lodge_quayle_w": true,
+    "quayle_trick_done": false
+   }
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

@@ -1,0 +1,42 @@
+{
+ "steps": [
+  {
+   "note": "quayle: Try anyway with a losing roll closes the trick for good and shows the cost"
+  },
+  {
+   "set": {
+    "lodge_quayle_book_seen": true,
+    "ded_l_quayle_influence": 5,
+    "lodge_push_quayle_trick": 100
+   }
+  },
+  {
+   "talk": "quayle",
+   "knot": "hub",
+   "picks": [
+    "chair",
+    "I read your book",
+    "Try anyway"
+   ]
+  },
+  {
+   "said": [
+    "Flattery is cheap"
+   ]
+  },
+  {
+   "noFacts": [
+    "lodge_quayle_w"
+   ]
+  },
+  {
+   "expect": {
+    "quayle_trick_done": true,
+    "se_intel_lodge_quayle_w": false
+   }
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}
