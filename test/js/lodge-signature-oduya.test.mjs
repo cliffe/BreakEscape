@@ -32,7 +32,7 @@ test('(a) ink: the option is gated on the setup, the hook and its own closers; t
     assert.ok(/My best sales are private\. A collector gets in touch and I deal with them direct\./.test(o), 'the hook line');
     assert.ok(/Always glad to hear from a collector\./.test(o));
     assert.ok(/I deal with people I know, not strangers at the bar\. Who sent you to me\?/.test(o));
-    assert.ok(/I don't give my private address to people I've only just met\./.test(o));
+    assert.ok(/I don't give my private details to people I've only just met\./.test(o));
     assert.ok(/After tonight's letter, I'm careful who I answer\./.test(o));
     assert.ok(/=== oduya_talk_trade ===\n~ oduya_trade_heard = true/.test(o), 'the hook sets an NPC-local flag, so a reload keeps the option');
     assert.ok(/oduya_trick_done or ded_l_oduya_cascade_heard/.test(o), 'a failed trick is not a catch');

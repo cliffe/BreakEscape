@@ -319,7 +319,7 @@ Narrator: She opens the forum on her phone and shows you her profile. #grant_fac
 { lodge_lure_collector_landed:
     Delphine Oduya: After tonight's letter, I'm careful who I answer. #delivery: wary
 - else:
-    Delphine Oduya: I don't give my private address to people I've only just met. #delivery: wary
+    Delphine Oduya: I don't give my private details to people I've only just met. #delivery: wary
 }
 + [Not yet.] -> hub.topics
 + [Try anyway.] -> oduya_trick_push
