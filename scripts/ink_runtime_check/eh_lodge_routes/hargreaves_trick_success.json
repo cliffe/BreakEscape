@@ -1,0 +1,41 @@
+{
+ "steps": [
+  {
+   "note": "hargreaves: the setup is found and she is warm enough, so the trick grants the W cell and she says so"
+  },
+  {
+   "set": {
+    "lodge_hargreaves_pretext_ok": true,
+    "ded_l_hargreaves_influence": 10
+   }
+  },
+  {
+   "talk": "hargreaves",
+   "knot": "hub",
+   "picks": [
+    "studying",
+    "same restricted volume"
+   ]
+  },
+  {
+   "said": [
+    "photographed everything",
+    "pages back through her notebook",
+    "Half the restricted shelf"
+   ]
+  },
+  {
+   "facts": [
+    "lodge_hargreaves_w"
+   ]
+  },
+  {
+   "expect": {
+    "hargreaves_trick_done": false
+   }
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

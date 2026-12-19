@@ -1,0 +1,32 @@
+{
+ "steps": [
+  {
+   "note": "quayle: without the setup the option is not offered, even after the hook line"
+  },
+  {
+   "set": {
+    "ded_l_quayle_influence": 10
+   }
+  },
+  {
+   "talk": "quayle",
+   "knot": "hub",
+   "picks": [
+    "chair"
+   ]
+  },
+  {
+   "notSaid": [
+    "I read your book"
+   ]
+  },
+  {
+   "noFacts": [
+    "lodge_quayle_w"
+   ]
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}
