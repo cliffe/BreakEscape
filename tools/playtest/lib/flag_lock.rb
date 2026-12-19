@@ -10,9 +10,10 @@ module FlagLock
 
   # Room objects with lockType "flag" whose requires resolves to `value` (case-insensitive).
   # `resolve` turns a "vm:flag_N" reference into its value, as new-game.rb's lambda does.
+  # Only "vm:flag_N" references count: the server never opens a flag lock with a literal requires.
   def objects_for(scenario_data, value, resolve)
     all_objects(scenario_data).select do |o|
-      o['lockType'] == 'flag' && o['requires'] && resolve.call(o['requires']).to_s.casecmp?(value.to_s)
+      o['lockType'] == 'flag' && o['requires'].to_s.include?(':') && resolve.call(o['requires']).to_s.casecmp?(value.to_s)
     end
   end
 
