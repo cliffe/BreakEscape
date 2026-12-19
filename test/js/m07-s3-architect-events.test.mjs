@@ -37,9 +37,10 @@ test('appended Architect mappings sit last, in order: T-20 contact, then T-10 pa
   const a = p.lastIndexOf('global_variable_changed:architect_t20_played');
   const b = p.lastIndexOf('global_variable_changed:architect_t10_played');
   // S4 appended the redirect-call ring on projection_revised, S5 the same ring on team_assigned; both come after T-10.
-  assert.deepEqual(p.slice(-2), ['global_variable_changed:projection_revised', 'global_variable_changed:team_assigned'], 'redirect call rings are the last two');
-  assert.equal(b, p.length - 3, 'T-10 world event sits just before the redirect rings');
-  assert.equal(a, p.length - 4, 'T-20 contact mapping sits just before T-10');
+  assert.equal(p[p.length - 1], 'room_entered:generator_room', 'B-3 T-30 vault-exit twin sits last');
+  assert.deepEqual(p.slice(-3, -1), ['global_variable_changed:projection_revised', 'global_variable_changed:team_assigned'], 'redirect call rings sit just before the vault-exit twin');
+  assert.equal(b, p.length - 4, 'T-10 world event sits just before the redirect rings');
+  assert.equal(a, p.length - 5, 'T-20 contact mapping sits just before T-10');
   assert.equal(architect().eventMappings[b].setGlobal.park_cut_started, true);
   assert.equal(architect().eventMappings[a].setGlobal.architect_contact, true);
 });
@@ -77,8 +78,11 @@ test('server and generator rooms hold a red emergency variant from T-20 until th
 test('Okafor and Pritchard bark on architect_contact, appended last', { skip }, () => {
   for (const id of ['adaeze_okafor', 'gwen_pritchard']) {
     const m = npcsOf(scenario).find((n) => n.id === id).eventMappings;
+    const contact = m.find((x) => x.eventPattern === 'global_variable_changed:architect_contact' && x.bark);
+    assert.ok(contact && contact.bark.length > 5);
+    assert.ok(contact.condition.includes('in_operations_floor'));
     const last = m[m.length - 1];
-    assert.equal(last.eventPattern, 'global_variable_changed:architect_contact');
+    assert.equal(last.eventPattern, 'room_entered:operations_floor');
     assert.ok(last.bark && last.bark.length > 5);
   }
 });
