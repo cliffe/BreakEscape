@@ -847,9 +847,12 @@ He's wiping it. The uplink is in the server closet, east of the open stacks.
 // pending, under the same conditions as its mapping. The voiced scenes' guard comes
 // first: while one is pending the hub shows its choices as before.
 {
-- not hax_scene_pending() and flag1_submitted and not flag1_read_heard:
+// px B5: each read-out guard also checks its _done flag. flag1_read and ledger_read
+// divert straight back here when _done is set, so _done without _heard (a seed, or
+// a sync that lands out of order) would loop forever and freeze the page.
+- not hax_scene_pending() and flag1_submitted and not flag1_read_heard and not flag1_read_done:
     -> flag1_read
-- not hax_scene_pending() and flag2_submitted and not ledger_read_heard and not ledger_read_here:
+- not hax_scene_pending() and flag2_submitted and not ledger_read_heard and not ledger_read_here and not ledger_read_done:
     -> ledger_read
 - not hax_scene_pending() and deck_choice_made and not afterwards_heard and not afterwards_here:
     -> afterwards
