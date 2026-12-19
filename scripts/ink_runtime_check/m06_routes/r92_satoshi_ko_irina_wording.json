@@ -1,0 +1,10 @@
+{"steps":[
+{"note": "P6 KO wording: Satoshi is down in his office. Irina's appeal and refusal say he is out cold, not in custody."},
+{"set": {"briefing_played": true, "exchange_infiltrated": true}},
+{"room": "trading_floor"},
+{"set": {"found_blockchain_evidence": true, "found_architects_fund": true, "shown_architects_fund": true, "shown_casualties": true, "satoshi_confronted": true, "satoshi_ko": true, "assets_decided": true, "irina_trust": 10}},
+{"talk": "irina", "picks": ["Not here. Walk me through your mixer", "I'm not from the FCA", "He's out cold in his office"]},
+{"said": ["He's out cold in his office. Help us take apart what he built.", "He's out cold in his office. Extraction's coming for him"]},
+{"notSaid": ["in custody", "They've taken him", "The police have him"]},
+{"maxRun": 9}
+]}
