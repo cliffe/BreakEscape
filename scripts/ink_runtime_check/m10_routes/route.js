@@ -290,6 +290,7 @@ for (const step of route.steps) {
         if (tg === 'hostile' || tg.startsWith('hostile:')) { out(`      [engine: ${tg.includes(':') ? tg.split(':')[1] : NPC_OF[name]} hostile]`); emit('npc_hostile_state_changed', { isHostile: true }); }
         if (tg.startsWith('complete_task:')) { const id = tg.split(':')[1]; TASKS[id] = 'completed'; out(`      [task: ${id}]`); }
         if (tg.startsWith('unlock_task:')) { const id = tg.split(':')[1]; if (TASKS[id] === 'locked') TASKS[id] = 'unlocked'; out(`      [task unlocked: ${id}]`); }
+        if (tg.startsWith('unlock_door:')) { const room = tg.split(':')[1]; out(`      [unlock_door ${room}]`); emit('door_unlocked', { data: { connectedRoom: room } }); emit('door_unlocked_by_npc', { data: { roomId: room, connectedRoom: room } }); }
         if (tg.startsWith('give_item:')) { const id = tg.split(':')[2]; receive(id, true); syncIn(s); }
         if (tg.startsWith('clone_keycard:')) { out('      [RFID minigame: card saved]'); emit('card_cloned', { data: { cardName: 'Director Netherton Keycard' } }); syncIn(s); }
       }

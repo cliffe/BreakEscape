@@ -1,0 +1,29 @@
+{
+ "imports": {
+  "m03_victoria_fate": "recruited"
+ },
+ "steps": [
+  {
+   "note": "M16: recruited Victoria, share live. Trusting her sells the raid. After close the share is released and the trace was never on."
+  },
+  {
+   "talk": "victoria",
+   "picks": [
+    "Open it. I'm trusting you."
+   ]
+  },
+  {
+   "said": [
+    "Their share went out when that opened.",
+    "Sterling sold us on her way out. Zero Day know we're at the lock, and their copy went out with nobody following it."
+   ]
+  },
+  {
+   "expect": {
+    "victoria_sold": true,
+    "share_zero_day": "released",
+    "trace_burnt": false
+   }
+  }
+ ]
+}

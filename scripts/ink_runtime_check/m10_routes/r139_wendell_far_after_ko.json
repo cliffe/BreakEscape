@@ -1,0 +1,27 @@
+{
+ "imports": {
+  "m04_voltage_escaped": true
+ },
+ "steps": [
+  {
+   "note": "M11: Wendell at the far panel after Voltage is cuffed. He no longer pretends not to know."
+  },
+  {
+   "set": {
+    "voltage_outcome": "ko"
+   }
+  },
+  {
+   "talk": "wendell",
+   "picks": []
+  },
+  {
+   "said": [
+    "Take him wherever you're taking him."
+   ],
+   "notSaid": [
+    "Whatever he's doing over there, I don't want to know."
+   ]
+  }
+ ]
+}

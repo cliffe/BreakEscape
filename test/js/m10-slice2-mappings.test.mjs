@@ -42,14 +42,43 @@ test('hall sheet nudge is retired in place; exit mapping is appended last', () =
     assert.match(exit, /!globalVars\.casualty_sheet_read/);
 });
 
-test('door-log text lands on security_office entry, and the gallery jam fallback is last', () => {
+test('door-log text lands on security_office entry, and the gallery jam fallback stays before the M16 sale mappings', () => {
     const maps = npcMappings('agent_0x99');
     const desk = maps.find((l) => /That desk keeps a door log/.test(l));
     assert.ok(desk);
     assert.match(desk, /room_entered:security_office/);
-    const last = maps[maps.length - 1];
-    assert.match(last, /room_entered:gallery/);
-    assert.match(last, /!globalVars\.hax_stair_told/);
-    assert.match(last, /The gallery jams my signal\. One room on your own/);
+    const jam = maps.find((l) => /The gallery jams my signal\. One room on your own/.test(l));
+    assert.ok(jam);
+    assert.match(jam, /room_entered:gallery/);
+    assert.match(jam, /!globalVars\.hax_stair_told/);
     assert.match(ERB, /"hax_stair_told": false/);
+    const last = maps[maps.length - 1];
+    assert.match(last, /conversation_closed:victoria_gallery/);
+    assert.match(last, /their copy went out with nobody following it/);
+});
+
+test('M16: a sold traced share burns the trace; a sold live share texts that nobody followed it', () => {
+    const maps = npcMappings('agent_0x99');
+    const burn = maps.find((l) => /share_zero_day": "released", "trace_burnt": true/.test(l));
+    const tracedText = maps.find((l) => /they've dropped the route we were tracing/.test(l));
+    const liveText = maps.find((l) => /their copy went out with nobody following it/.test(l));
+    assert.ok(burn);
+    assert.match(burn, /victoria_sold === true && globalVars\.share_zero_day === 'traced'/);
+    assert.ok(tracedText);
+    assert.match(tracedText, /trace_burnt/);
+    assert.match(tracedText, /!globalVars\.hax_jammed/);
+    assert.ok(liveText);
+    assert.match(liveText, /share_zero_day === 'released' && !globalVars\.trace_burnt && !globalVars\.hax_jammed/);
+    assert.match(ERB, /"trace_burnt": false/);
+});
+
+test('M11: power_room lighting variant parses, and the camera bark stays on his_hands', () => {
+    assert.match(ERB, /"variants": \[\{"condition": "globalVars\.gallery_shutter_cut === true"/);
+    assert.match(ERB, /"flicker": \{"dips": 2, "dipMs": \[120, 200\], "gapMs": \[4000, 9000\], "depth": 0\.5\}/);
+    const maps = npcMappings('monitor_guard');
+    const cam = maps.find((l) => /Camera had you on the stair/.test(l));
+    assert.ok(cam);
+    assert.match(cam, /voltage_outcome === 'his_hands'/);
+    assert.match(cam, /!globalVars\.gallery_camera_blinded/);
+    assert.match(cam, /!globalVars\.closing_done/);
 });
