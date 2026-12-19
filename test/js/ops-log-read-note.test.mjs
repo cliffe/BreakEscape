@@ -69,13 +69,14 @@ test('a rejected POST is tried again on the next open and never throws', async (
 
 test('helpdesk-client mirrors a granted body\'s globals and a body without them sets none', () => {
     const src = read('systems/helpdesk-client.js');
-    const block = /if \(body && body\.globals[\s\S]*?\n        \}\n/.exec(src);
+    // The block now runs for a granted or a refused answer: `if ((result === 'granted' || ...) && body && body.globals ...`.
+    const block = /if \(\(result === 'granted'[^\n]*body\.globals[\s\S]*?\n    \}\n/.exec(src);
     assert.ok(block, 'the mirror block exists in the granted branch');
-    const run = new Function('body', 'setGlobal', 'console', block[0]);
+    const run = new Function('result', 'body', 'setGlobal', 'console', block[0]);
     const set = [];
-    run({ granted: true, globals: { acct_hquayle_mail: true } }, (n, v) => set.push([n, v]), console);
+    run('granted', { granted: true, globals: { acct_hquayle_mail: true } }, (n, v) => set.push([n, v]), console);
     assert.deepEqual(set, [['acct_hquayle_mail', true]]);
     set.length = 0;
-    run({ granted: true }, (n, v) => set.push([n, v]), console);
+    run('granted', { granted: true }, (n, v) => set.push([n, v]), console);
     assert.deepEqual(set, []);
 });

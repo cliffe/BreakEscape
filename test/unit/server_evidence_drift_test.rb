@@ -109,6 +109,7 @@ module BreakEscape
       assert(all.any? { |d| BreakEscape::WearableModel.worn_globals(d).any? }, 'a wearable scenario')
       assert(all.any? { |d| Array(d['importGlobals']).any? }, 'an importGlobals scenario')
       assert(all.any? { |d| Game.lure_global_names_in(d).any? }, 'a serverJudge lure scenario')
+      assert(all.any? { |d| BreakEscape::HelpdeskModel.on_fail_global_names(d).any? }, 'a helpdesk onFailGlobal scenario')
     end
 
     test 'the validator lure names equal Game.lure_global_names_in, and the lure global is server-owned' do
@@ -117,6 +118,17 @@ module BreakEscape
       assert_equal Game.lure_global_names_in(data), validator_lure_global_names(data)
       assert_includes scenario_server_owned_globals(data), 'lure_landed'
       refute_includes scenario_server_owned_globals(data), 'plain_note'
+    end
+
+    test 'a helpdesk onFailGlobal is server-owned on both sides, and a desk without one adds nothing' do
+      data = load_scenario(ROOT.join('test/fixtures/server_evidence/helpdesk_on_fail_scenario.json').to_s)
+      assert_equal ['it_desk_burned'], BreakEscape::HelpdeskModel.on_fail_global_names(data)
+      owned = scenario_server_owned_globals(data)
+      assert_includes owned, 'it_desk_burned'
+      refute_includes owned, 'plain_note'
+      game = real_game(data)
+      assert_includes game.client_unwritable_global_names.map(&:to_s), 'it_desk_burned'
+      assert_equal game.client_unwritable_global_names.map(&:to_s).to_set, owned
     end
   end
 end
