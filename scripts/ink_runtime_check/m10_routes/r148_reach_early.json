@@ -62,19 +62,21 @@
   },
   {
    "said": [
-    "You stand down too soon. The key turns. The lights drop to emergency red, and the blast doors start to close.",
+    "You stand down too soon. He turns the key, and the blast doors start to close.",
     "I've got the doors. Hold on.",
     "They've stopped. He's done.",
+    "He takes his hand off the key and holds out his wrists.",
     "His hand goes under the console to a second key.",
     "You have ten seconds.",
-    "I'm in the room's purge. Give me five seconds before you stand down."
+    "I'm in the room's purge. Keep your gun on him. Don't stand down till I say it's off."
    ],
    "notSaid": [
     "You fire.",
     "I'll sign under you.",
     "Feed's dead",
-    "Purge is dead. Hold. He's done.",
-    "Then he holds out his wrists."
+    "That's it. He's done.",
+    "Then he holds out his wrists.",
+    "The lights drop to emergency red"
    ]
   },
   {
