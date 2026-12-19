@@ -347,7 +347,7 @@ David Torres: Not too far gone? You don't know how far.
     David Torres: Home how? They'll still come for me.
 }
 
-Narrator: You tell him to go back to his desk, feed them your data and lead you to the rest.
+Narrator: You tell him to go back to his desk, keep feeding the Recruiter what you give him, and lead you to the rest of her people.
 
 -> torres_deal_offered
 
@@ -425,7 +425,7 @@ David Torres: Thank you. I didn't think anyone would give me a way out.
 === arrest_path ===
 #speaker:david_torres
 
-David Torres: So that's it. Police, a cell, a record.
+David Torres: So that's it. A cell and a record.
 
 {patricia_ko:
     David Torres: You're not police. Police would have come through that door shouting.

@@ -417,7 +417,13 @@ Agent HaX: Anything you pull off their research server goes in the drop-site ter
 // the variable observer. The old #set_global tags with {braces} were
 // redundant and relied on dynamic tags.
 #complete_task:receive_mission_briefing
-Agent HaX: Patricia Morgan's expecting you. Go.
+// N7 (R4): the cover-story topic is opt-in; if it was skipped this is the first
+// time her role is named. Each branch is a fixed line.
+{cover_story:
+    Agent HaX: Patricia Morgan's expecting you. Go.
+- else:
+    Agent HaX: Your contact, Patricia Morgan, is expecting you. Go.
+}
 // Blind run B (finding 10): end on #exit_conversation (m06's briefing) so the
 // cutscene closes, not on "(Conversation ended - press ESC to close)".
 #exit_conversation
