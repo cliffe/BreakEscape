@@ -59,14 +59,14 @@
 "picks": [
 "It was David. I'm sorry",
 "Someone picked him",
-"It's out of my hands now"
+"He's dead. I'm sorry"
 ]
 },
-{ "said": ["I signed his overtime every week", "It was never in yours. I signed his overtime."], "notSaid": ["[choice] That depends on whether he helps us", "[choice] He'll face justice", "I've rung David twice"] },
+{ "said": ["I signed his overtime every week", "Then there's nothing left to decide. I signed his overtime."], "notSaid": ["[choice] That depends on whether he helps us", "[choice] He'll face justice", "[choice] It's out of my hands now", "I've rung David twice"] },
 {
 "talk": "lisa",
 "picks": [
-"It's David. I'm sorry",
+"David sold the keys. I'm sorry",
 "It's done. I'm sorry"
 ]
 },
