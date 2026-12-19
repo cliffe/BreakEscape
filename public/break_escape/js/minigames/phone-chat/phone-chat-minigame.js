@@ -790,6 +790,12 @@ export class PhoneChatMinigame extends MinigameScene {
             }, { force: forcePretextRebake, homeKnot: String(npc.homeKnot || 'start').split('.')[0] });
 
             this._showRestoredThread(npc, npcId, conversationHistory, reopen);
+            // A call back from the Notepad or the Casebook: show the line it was on again (a subtitle
+            // only, nothing is spoken), so the player sees what they were answering
+            if (this.params?.fromTag === true && this.params?.ringerCall && !reopen.renavigated) {
+                const last = conversationHistory[conversationHistory.length - 1];
+                if (last && last.type === 'npc' && last.text) this.ui.addMessage('npc', last.text, true, last);
+            }
 
             // Process any game action tags that were collected during preload but deferred
             // until the player actually opens the conversation (e.g. complete_task, set_global)

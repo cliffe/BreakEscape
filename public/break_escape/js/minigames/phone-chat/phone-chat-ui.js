@@ -296,8 +296,11 @@ export default class PhoneChatUI {
         this.stopCallTimer();
         const el = this.elements?.callTimer;
         if (!el) return;
-        const started = Date.now();
-        el.textContent = formatCallDuration(0);
+        // A call held under the Notepad or the Casebook reopens this screen: the running time goes on
+        // from when the call connected, not from zero
+        const rc = this.params?.ringerCall;
+        const started = (rc && typeof rc === 'object') ? (rc.uiStartedAt ||= Date.now()) : Date.now();
+        el.textContent = formatCallDuration(Date.now() - started);
         this._callTimer = setInterval(() => {
             if (!this.elements?.callTimer) return this.stopCallTimer();
             this.elements.callTimer.textContent = formatCallDuration(Date.now() - started);
