@@ -4,7 +4,7 @@
  },
  "steps": [
   {
-   "note": "HaX 'Where are we?' ladder at the two Ghost stairs. First call done, workshop not entered: the workshop stair rung shows. Then flags 2 and 3 and the cut done with Ghost's second call still pending: the Gallery Stair rung shows, not the stale hatch rung. After the second call (gallery_open) the stair rung says up the stair."
+   "note": "HaX 'Where are we?' ladder at the two Ghost stairs. First call done, workshop not entered: the workshop stair rung shows. Then flags 2 and 3 and the cut done with Ghost's second call still pending: the Gallery Stair rung shows, not the stale hatch rung. After the second call (gallery_open) with a live share still pending, Where are we is the console-first rung."
   },
   {
    "set": {
@@ -73,10 +73,11 @@
   },
   {
    "said": [
-    "Up the stair. The lock's at the end."
+    "The release console in the hall first. Then up the stair."
    ],
    "notSaid": [
-    "Ghost holds the Gallery Stair lock."
+    "Ghost holds the Gallery Stair lock.",
+    "Up the stair. The lock's at the end."
    ]
   }
  ]

@@ -276,7 +276,7 @@ test('a change that is undone before the thread is at rest leaves nothing pendin
 
 test('M2 topic knot (m06): a menu inside a topic knot is re-read in place, never pulled out to the hub', async () => {
     const t = setup({ path: 'on_network_choices', globals: { ready_to_extract: false, satoshi_confronted: false } });
-    assert.deepEqual(choiceTexts(t.story), ["What about the wallet?", "I'm going up."]);
+    assert.deepEqual(choiceTexts(t.story), ["What about the wallet?", "I'm going in."]);
     writeLive('ready_to_extract', true);
     await sleep(15);
     assert.deepEqual(t.drawn, [], 'ready_to_extract is not read by this menu: left alone');
@@ -373,7 +373,7 @@ test('m2: "Keep going" stays hidden across a redraw, by choice text', async () =
     writeLive('satoshi_confronted', true);
     await sleep(15);
     assert.equal(t.drawn.length, 1);
-    assert.deepEqual(t.btnList.map((b) => b.hidden), [false, false], 'the hidden "I\'m going up." is not in the new set');
+    assert.deepEqual(t.btnList.map((b) => b.hidden), [false, false], 'the hidden "I\'m going in." is not in the new set');
     const t2 = setup();
     t2.btnList[0].hidden = true;       // a hidden choice that is still in the new set
     const hiddenText = t2.btnList[0].dataset.text;

@@ -3,7 +3,7 @@
 {"set": {"briefing_played": true, "guard_resolved": true, "exchange_infiltrated": true, "cover_strained": true, "console_tripped": true}},
 {"room": "executive_wing"},
 {"talk": "minder", "knot": "on_sighted", "picks": []},
-{"said": ["The console alarm got here first.", "You tripped the floor. We are past talking."], "notSaid": ["The FCA does not come up here.", "Mr Nakamoto isn't taking visitors tonight."]},
+{"said": ["The console alarm got here first.", "You tripped the floor. We are past talking."], "notSaid": ["The FCA does not come back here.", "Mr Nakamoto isn't taking visitors tonight."]},
 {"note": "S4b: spoken to directly (start knot), the alarm still turns him hostile first."},
 {"set": {"minder_passed": false, "minder_hostile": false, "minder_met": false, "minder_challenged": false}},
 {"talk": "minder", "reload": "wipe", "picks": []},

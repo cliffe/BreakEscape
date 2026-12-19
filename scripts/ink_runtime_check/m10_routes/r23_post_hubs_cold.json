@@ -7,7 +7,6 @@
    "talk": "hax",
    "picks": [
     "You knew him well",
-    "I've got questions",
     "I'll get going"
    ]
   },
@@ -16,10 +15,12 @@
     "The table's waiting. So is he.",
     "He trained me. When he left, there was a conversation I've never told anyone about.",
     "Ask me at six. I'll tell you then.",
-    "Ask me on the phone. I'll hear you just as well underground.",
-    "Go on. I'm right here."
+    "Off you go."
    ],
    "notSaid": [
+    "I've got questions",
+    "Ask me on the phone. I'll hear you just as well underground.",
+    "Go on. I'm right here.",
     "You said there was more. In Helena.",
     "I did. It isn't over yet."
    ]
@@ -56,7 +57,7 @@
   {
    "said": [
     "Case is packed. Don't ask me where half of it goes.",
-    "The sheriff closed it. He didn't ask why."
+    "Deputies at both ends, a flatbed across the bottom. Nothing gets up or down that road but us."
    ],
    "notSaid": [
     "steps up beside you at the gate and dials"

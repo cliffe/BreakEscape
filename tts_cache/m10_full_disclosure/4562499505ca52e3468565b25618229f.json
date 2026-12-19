@@ -1,0 +1,13 @@
+{
+  "key": "4562499505ca52e3468565b25618229f",
+  "npc": "arakawa_post",
+  "text": "Same as we had in Helena.",
+  "voice": "Achird",
+  "style": "US liaison, forty-one, Japanese-American, Sacramento then Billings. Consistent Northern California American accent throughout -- do not shift to any other accent. Soft, slow, kind; a father with his mind half on a phone call home.",
+  "language": "en-US",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m10_full_disclosure",
+  "source": "generate",
+  "generated": "2026-12-19",
+  "recorded_at": "2026-12-19T20:41:26Z"
+}

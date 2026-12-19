@@ -1,0 +1,13 @@
+{
+  "key": "2bf5e9abdf638a159132e5b615a70cff",
+  "npc": "director_netherton",
+  "text": "Quintero, take Arakawa. The service tunnel.",
+  "voice": "Charon",
+  "style": "Cinematic thriller. Consistent British Received Pronunciation accent throughout -- do not shift to any other accent. Low, deliberate, unhurried. SAFETYNET's director, running a raid from a folding table in the Montana cold; he does not raise his voice and he does not soften anything, and under the control this one is personal.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m10_full_disclosure",
+  "source": "generate",
+  "generated": "2026-12-19",
+  "recorded_at": "2026-12-19T20:40:41Z"
+}
