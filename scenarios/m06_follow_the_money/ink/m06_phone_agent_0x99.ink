@@ -479,7 +479,7 @@ Try the other way first.
 === function h_reader ===
 ~ return exec_reader_refused && not found_architects_fund && (irina_badge_obtained or irina_badge_cloned) && not irina_exec_badge_given && not exec_reader_asked && not h_exec_relay()
 === function h_case ===
-~ return signing_case_tried && not signing_record_found && not satoshi_ko
+~ return signing_case_tried && not signing_record_found
 === function h_cto ===
 ~ return (irina_ko or irina_taken or irina_struck) && not irina_badge_obtained && not irina_badge_cloned && has_keycard
 === function h_word ===
