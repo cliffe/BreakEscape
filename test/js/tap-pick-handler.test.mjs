@@ -86,7 +86,7 @@ function handlerSource() {
 const HELPERS = ['findObjectsAtPosition',
     'gatherInteractablesNearClick', 'useObjectInReach', 'tapAlphaAt', 'walkToObjectThenUse',
     'findNPCsAtPosition', 'findNPCAtPosition', 'findDoorAtPosition', 'allNpcSprites', 'npcBesidePlayer',
-    'standPointDeps', 'isSeatOrSwivel', 'npcIsSeated', 'coveringNpcStillInReach', 'useFarTapArrival', 'openCoverArrivalMenu', 'hitStackKey', 'playerAtFeet', 'inReachFrom', 'inReachNow',
+    'standPointDeps', 'isSeatOrSwivel', 'npcIsSeated', 'coveringNpcStillInReach', 'useFarTapArrival', 'openCoverArrivalMenu', 'arrivalPointer', 'hitStackKey', 'playerAtFeet', 'inReachFrom', 'inReachNow',
     'feetWithin', 'standsInsideNpc', 'stillThere', 'roomHasActiveHostile', 'walkToDoor', 'showTapMenu', 'tapWalkBlocked',
     'tapWalkStoppedShort', 'npcWalkBlocked', 'npcWalkStoppedShort', 'tapWalkBusy', 'menuEntryState', 'overlapRetryNext', 'clearOverlapWalk', 'walkTowardNpc', 'npcLineStand', 'npcStandAllSides', 'npcWalkingOut', 'npcRetryNext', 'playerFootD', 'npcReachCentre', 'overlapStoppedShort', 'overlapReachSpan', 'lineClearFromFeet', 'tappedScreenBox'];
 const STUBS = ['window', 'document', 'Phaser', 'player', 'playerIsMoving', 'pendingGateWalk', 'doorGates',
