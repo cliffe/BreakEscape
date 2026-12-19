@@ -32,20 +32,23 @@
 },
 {
 "expect": {
-"vance_is_ally": true
+"vance_is_ally": true,
+"crew_discussed": true
 }
+},
+{
+"said": [
+"I've eight in Hall 2 till six. You've got the reading."
+]
 },
 {
 "talk": "vance",
 "picks": [
-"Is anyone working in the halls",
-"Sound it"
+"Sound the evacuation"
 ]
 },
 {
 "said": [
-"Eight. The module-swap crew",
-"OptiGrid wanted the halls clear",
 "Gareth's on the radio. Eight of them, out through Hall 1."
 ]
 },

@@ -2241,6 +2241,8 @@
     "director_netherton",
     "opening_briefing",
     "patricia_phone",
+    "qdc_corridor_guard",
+    "qdc_vault_guard",
     "recruiter",
     "torres_seen"
    ]
@@ -5814,6 +5816,13 @@
    },
    "defaultNpcs": [
     "closer"
+   ]
+  },
+  "test_ending_warning": {
+   "fightDifficulty": "story",
+   "hostile": {},
+   "defaultNpcs": [
+    "hax"
    ]
   },
   "test_event_cascade": {

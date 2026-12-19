@@ -2070,8 +2070,7 @@ export class ContainerMinigame extends MinigameScene {
             contentsGrid.appendChild(slot);
         });
         if (this.shareFolder) evenShareLabels(contentsGrid);
-        else fitContentLabels(contentsGrid);
-        // A share opened by a key: its first item, else the grid (an empty share), has the focus
+        else fitContentLabels(contentsGrid);        // A share opened by a key: its first item, else the grid (an empty share), has the focus
         if (takeEntryFocus) {
             const first = contentsGrid.querySelector('.container-content-slot');
             if (first) first.focus?.({ preventScroll: true });
@@ -3024,8 +3023,7 @@ export class ContainerMinigame extends MinigameScene {
             if (this.contents.length === 0) {
                 const contentsGrid = document.getElementById('container-contents-grid');
                 if (contentsGrid) {
-                    contentsGrid.innerHTML = '<p class="empty-contents">This container is empty.</p>';
-                }
+                    contentsGrid.innerHTML = '<p class="empty-contents">This container is empty.</p>';                }
             }
         } else {
             if (window.playUISound) window.playUISound('reject');

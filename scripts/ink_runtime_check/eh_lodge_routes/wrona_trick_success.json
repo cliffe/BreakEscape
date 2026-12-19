@@ -1,0 +1,43 @@
+{
+ "steps": [
+  {
+   "note": "wrona: the name is found and he is warm enough, so the trick grants the W cell; the ink never sets the intel global itself"
+  },
+  {
+   "set": {
+    "lodge_harbour_name_seen": true,
+    "ded_l_wrona_influence": 10
+   }
+  },
+  {
+   "talk": "wrona",
+   "knot": "hub",
+   "picks": [
+    "pilot actually",
+    "check your log"
+   ]
+  },
+  {
+   "said": [
+    "If the office wants it",
+    "opens his tide log",
+    "harbour office checks my tide log"
+   ]
+  },
+  {
+   "facts": [
+    "lodge_wrona_w"
+   ]
+  },
+  {
+   "expect": {
+    "wrona_trick_done": false,
+    "lodge_wrona_trick_failed": false,
+    "se_intel_lodge_wrona_w": false
+   }
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

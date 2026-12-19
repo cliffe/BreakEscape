@@ -1,0 +1,41 @@
+{
+ "steps": [
+  {
+   "note": "hargreaves: below the price she asks for more, and Not yet leaves everything as it was"
+  },
+  {
+   "set": {
+    "lodge_hargreaves_pretext_ok": true,
+    "ded_l_hargreaves_influence": 5
+   }
+  },
+  {
+   "talk": "hargreaves",
+   "knot": "hub",
+   "picks": [
+    "studying",
+    "same restricted volume",
+    "Not yet"
+   ]
+  },
+  {
+   "said": [
+    "don't know you yet"
+   ]
+  },
+  {
+   "noFacts": [
+    "lodge_hargreaves_w"
+   ]
+  },
+  {
+   "expect": {
+    "hargreaves_trick_done": false,
+    "se_intel_lodge_hargreaves_w": false
+   }
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

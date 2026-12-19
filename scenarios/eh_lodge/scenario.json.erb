@@ -12,7 +12,7 @@
 <% ask_values = ask_names.product(ask_names).reject { |a, s| a == s }.to_h { |a, s| ["lodge_ask_#{a}_#{s}", Kernel.rand(6000)] } %>
 <%# Push rolls (MCI plan 4.3): one roll per (suspect, priced request), 1..100, rendered once per game so a reload cannot reroll. F1 holds Quayle and
     Hargreaves, F2 adds Menon and Oduya; F3 adds Wrona, Gwen (the witness) and Siobhan, the rest of the thirteen. Kernel#rand as above. %>
-<% push_reqs = { "quayle" => %w[show gossip], "hargreaves" => %w[show gossip], "menon" => %w[show gossip], "oduya" => %w[show gossip], "wrona" => %w[show gossip], "steward" => %w[witness], "secretary" => %w[menon oduya] } %>
+<% push_reqs = { "quayle" => %w[show gossip trick], "hargreaves" => %w[show gossip trick], "menon" => %w[show gossip], "oduya" => %w[show gossip], "wrona" => %w[show gossip trick], "steward" => %w[witness], "secretary" => %w[menon oduya] } %>
 <% push_values = push_reqs.flat_map { |n, rs| rs.map { |r| ["lodge_push_#{n}_#{r}", Kernel.rand(100) + 1] } }.to_h %>
 <%# The brass tide board mirrors the HUD to the tenth (LODGE_FIX_PLAN P1; doom.display scale 0.05, decimals 1): one variant per run of levels that read alike, first match wins. Lowest reachable level 14. %>
 <%
@@ -905,7 +905,7 @@
                 "flagActionLabel": "Flag it",
                 "flagCue": true,
                 "instructionText": "Members open these links on the lodge's shared PCs and laptops, without signing in. Select the row that does not fit, press Flag it, then press CONFIRM.",
-                "flaggedNote": "Saved as a lead. Oduya posts to Tidings from the bar PC. Stay near her, then read Tidings on the catalogue PC.",
+                "flaggedNote": "Saved as a lead. Oduya posts to Tidings from the Taproom PC. Stay near her, then read Tidings on the catalogue PC.",
                 "flagActions": [
                   {
                     "type": "set_global",
@@ -1028,13 +1028,14 @@
           "observations": "The lodge notice board.",
           "triggerOnInteract": [
             {"type": "set_global", "key": "lodge_alarm_firm_seen", "value": true},
-            {"type": "hint", "title": "Notice board", "display": "panel", "message": "ALARM SERVICE: Saltgate Security Systems, 24-hour line."}
+            {"type": "set_global", "key": "lodge_harbour_name_seen", "value": true},
+            {"type": "hint", "title": "Notice board", "display": "panel", "message": "ALARM SERVICE: Saltgate Security Systems, 24-hour line.\nHarbour office: tide notices to Morwenna Treloar, harbourmaster."}
           ],
           "sprite": "notice_board1",
           "readable": true,
           "readDisplay": "gameDisplay",
           "addToNotes": false,
-          "text": "ALARM SERVICE: Saltgate Security Systems, 24-hour line."
+          "text": "ALARM SERVICE: Saltgate Security Systems, 24-hour line.\nHarbour office: tide notices to Morwenna Treloar, harbourmaster."
         },
         {
           "type": "notes",
@@ -1425,7 +1426,7 @@
             {
               "eventPattern": "npc_picked_up:lodge_lv_menon_3",
               "cooldown": 0,
-              "bark": "Who left the AV kit out? I'll put it away before it walks."
+              "bark": "My batteries! Thanks, whoever put them down."
             },
             {
               "eventPattern": "npc_used:lodge_raffle_drum",
@@ -2211,6 +2212,21 @@
               "eventPattern": "npc_returned_post:ded_l_wrona",
               "cooldown": 0,
               "bark": "Right. Where was I?"
+            },
+            {
+              "_comment": "slice 5: a failed harbour-office pretext sends him to Gwen. Appended last so mapping indices stay stable. needs.visit queues one walk (kind visit) beside her.",
+              "eventPattern": "global_variable_changed:lodge_wrona_trick_failed",
+              "condition": "data.value === true",
+              "onceOnly": true,
+              "needs": { "visit": { "npcId": "ded_l_steward", "useSeconds": 4 } }
+            },
+            {
+              "_comment": "slice 5: the warning, said when he reaches her. A bark only (a mapping mixing bark with needs is a room_preload_mixed_mapping error). data.kind keeps an open_room trip from firing it.",
+              "eventPattern": "npc_visit_done:ded_l_wrona",
+              "condition": "data.kind === 'visit' && globalVars.lodge_wrona_trick_failed === true",
+              "onceOnly": true,
+              "cooldown": 0,
+              "bark": "Gwen, someone's going round saying they're from the harbour office."
             }
           ]
         }
@@ -2820,6 +2836,14 @@
               "eventPattern": "npc_attacked:ded_l_quayle",
               "onceOnly": true,
               "bark": "You think I'm one of them? Eleven years I've kept this Society afloat."
+            },
+            {
+              "_comment": "slice 3: a failed book-praise trick; the chair says so across the library (text only, no voice)",
+              "eventPattern": "global_variable_changed:quayle_trick_done",
+              "condition": "value === true",
+              "onceOnly": true,
+              "cooldown": 0,
+              "bark": "Some people praise a book they haven't read."
             }
           ]
         },
@@ -3039,6 +3063,36 @@
           "position": { "x": 6.2, "y": 2.9 },
           "text": "FORUM DIRECTORY, moderator lookup, printed at the catalogue PC.\n\nSign-in record, T. Wrona: see the record.",
           "observations": "A second printout in the catalogue PC's tray."
+        },
+        {
+          "type": "notes",
+          "id": "lodge_loan_register",
+          "_why": "setup for the Hargreaves pretext: a plain list, the same in every deal, with no clue in it; reading it sets the global that opens her hub option",
+          "name": "Loan register",
+          "takeable": false,
+          "readable": true,
+          "addToNotes": false,
+          "position": { "x": 4.6, "y": 6.0 },
+          "observations": "The restricted shelf's loan register, left open on the reading table.",
+          "triggerOnInteract": [
+            {"type": "set_global", "key": "lodge_hargreaves_pretext_ok", "value": true}
+          ],
+          "text": "RESTRICTED SHELF: VOLUMES OUT ON LOAN\n\nHarbour Ledgers, 1840 to 1862: out\nAnnotated Plates of the Wreck Charts: out\nParish Burial Registers, vol. 2: out\n\nMembers only. Return to the reading table."
+        },
+        {
+          "type": "notes",
+          "id": "lodge_society_shelf",
+          "_why": "setup for the Quayle praise: a shelf card that names her book, title only; reading it sets the global that opens her hub option",
+          "name": "Society shelf card",
+          "takeable": false,
+          "readable": true,
+          "addToNotes": false,
+          "position": { "x": 7.6, "y": 2.7 },
+          "observations": "A card on the shelf of Society publications.",
+          "triggerOnInteract": [
+            {"type": "set_global", "key": "lodge_quayle_book_seen", "value": true}
+          ],
+          "text": "SOCIETY PUBLICATIONS\n\nProceedings of the Tidemark Chapter, 1998 to date.\nThe Drowned Parishes of the Tidemark Coast, by H. Quayle.\nA Short History of the Seamen's Chapel."
         },
         {
           "type": "osint-workstation",
@@ -3465,7 +3519,7 @@
                 "flagActionLabel": "Flag it",
                 "flagCue": true,
                 "instructionText": "Members open these links on the lodge's shared PCs and laptops, without signing in. Select the row that does not fit, press Flag it, then press CONFIRM.",
-                "flaggedNote": "Saved as a lead. Oduya posts to Tidings from the bar PC. Stay near her, then read Tidings on the catalogue PC.",
+                "flaggedNote": "Saved as a lead. Oduya posts to Tidings from the Taproom PC. Stay near her, then read Tidings on the catalogue PC.",
                 "flagActions": [ { "type": "set_global", "key": "lodge_relay_log_done", "value": true } ]
               }
             }
@@ -4884,7 +4938,7 @@ CREDITS
           { "id": "cold", "at": -40, "icon": "refuses", "effects": [ { "type": "setGlobal", "global": "ded_l_quayle_cold", "value": true, "clearOnRearm": true } ] },
           { "id": "burned", "at": -60, "icon": "hostile", "effects": [ { "type": "setGlobal", "global": "ded_l_quayle_burned", "value": true }, { "type": "cascade" } ] }
         ],
-        "syncedVars": ["ded_l_quayle_influence", "ded_l_quayle_cold", "ded_l_quayle_burned", "ded_l_quayle_recovered", "ded_l_quayle_cascade_heard", "ded_l_quayle_lure", "ded_l_quayle_caught_n", "ded_l_quayle_caught_at", "ded_l_quayle_show_refused", "ded_l_quayle_gossip_refused", "ded_l_quayle_wary"]
+        "syncedVars": ["ded_l_quayle_influence", "ded_l_quayle_cold", "ded_l_quayle_burned", "ded_l_quayle_recovered", "ded_l_quayle_cascade_heard", "ded_l_quayle_lure", "ded_l_quayle_caught_n", "ded_l_quayle_caught_at", "ded_l_quayle_show_refused", "ded_l_quayle_gossip_refused", "ded_l_quayle_wary", "quayle_trick_done", "quayle_trick_won", "quayle_show_won"]
       },
       "ded_l_menon": {
         "_why": "Slice E (mistakes cost information): one influence number, four stages (plan 4.1); ink and route data arrive in F1-F3",
@@ -4917,7 +4971,7 @@ CREDITS
           { "id": "cold", "at": -40, "icon": "refuses", "effects": [ { "type": "setGlobal", "global": "ded_l_wrona_cold", "value": true, "clearOnRearm": true } ] },
           { "id": "burned", "at": -60, "icon": "hostile", "effects": [ { "type": "setGlobal", "global": "ded_l_wrona_burned", "value": true }, { "type": "cascade" } ] }
         ],
-        "syncedVars": ["ded_l_wrona_influence", "ded_l_wrona_cold", "ded_l_wrona_burned", "ded_l_wrona_recovered", "ded_l_wrona_cascade_heard", "ded_l_wrona_lure", "ded_l_wrona_caught_n", "ded_l_wrona_caught_at", "ded_l_wrona_show_refused", "ded_l_wrona_gossip_refused", "ded_l_wrona_wary"]
+        "syncedVars": ["ded_l_wrona_influence", "ded_l_wrona_cold", "ded_l_wrona_burned", "ded_l_wrona_recovered", "ded_l_wrona_cascade_heard", "ded_l_wrona_lure", "ded_l_wrona_caught_n", "ded_l_wrona_caught_at", "ded_l_wrona_show_refused", "ded_l_wrona_gossip_refused", "ded_l_wrona_wary", "wrona_trick_done", "wrona_trick_won"]
       },
       "ded_l_hargreaves": {
         "_why": "Slice E (mistakes cost information): one influence number, four stages (plan 4.1); ink and route data arrive in F1-F3",
@@ -4928,7 +4982,7 @@ CREDITS
           { "id": "cold", "at": -40, "icon": "refuses", "effects": [ { "type": "setGlobal", "global": "ded_l_hargreaves_cold", "value": true, "clearOnRearm": true } ] },
           { "id": "burned", "at": -60, "icon": "hostile", "effects": [ { "type": "setGlobal", "global": "ded_l_hargreaves_burned", "value": true }, { "type": "cascade" } ] }
         ],
-        "syncedVars": ["ded_l_hargreaves_influence", "ded_l_hargreaves_cold", "ded_l_hargreaves_burned", "ded_l_hargreaves_recovered", "ded_l_hargreaves_cascade_heard", "ded_l_hargreaves_lure", "ded_l_hargreaves_caught_n", "ded_l_hargreaves_caught_at", "ded_l_hargreaves_show_refused", "ded_l_hargreaves_gossip_refused", "ded_l_hargreaves_wary"]
+        "syncedVars": ["ded_l_hargreaves_influence", "ded_l_hargreaves_cold", "ded_l_hargreaves_burned", "ded_l_hargreaves_recovered", "ded_l_hargreaves_cascade_heard", "ded_l_hargreaves_lure", "ded_l_hargreaves_caught_n", "ded_l_hargreaves_caught_at", "ded_l_hargreaves_show_refused", "ded_l_hargreaves_gossip_refused", "ded_l_hargreaves_wary", "hargreaves_trick_done", "hargreaves_trick_won", "hargreaves_show_won"]
       },
       "ded_l_steward": {
         "_why": "Slice E (mistakes cost information): one influence number, four stages (plan 4.1); ink and route data arrive in F1-F3",
@@ -4968,6 +5022,17 @@ CREDITS
               "id": "t_lodge_pq_quayle_w",
               "place": "the calendar on Prof. Quayle's laptop, in the lectern cupboard",
               "room": "lodge_library"
+            },
+            {
+              "via": "npc",
+              "id": "ded_l_quayle",
+              "_why": "a second way to this cell by talk: a fact found in the library opens one hub option, a failed try closes it, and the existing route stays open",
+              "closedBy": [
+                "ded_l_quayle_cold",
+                "quayle_trick_done",
+                "quayle_show_won",
+                "ded_l_quayle_show_refused"
+              ]
             }
           ]
         }
@@ -5017,7 +5082,9 @@ CREDITS
               "_why": "a 'show me' of something true and visible (n7); what a member says about themselves never grants, what they show you does",
               "closedBy": [
                 "ded_l_quayle_cold",
-                "ded_l_quayle_show_refused"
+                "ded_l_quayle_show_refused",
+                "quayle_trick_done",
+                "quayle_trick_won"
               ]
             },
             {
@@ -5103,6 +5170,17 @@ CREDITS
               "id": "t_lodge_pq_menon_b",
               "place": "the ring of keys in Menon's laptop bag",
               "room": "lodge_hall"
+            },
+            {
+              "via": "npc",
+              "id": "ded_l_menon",
+              "_why": "Quid pro quo (signature slice 2): returning his batteries while he is Friendly earns a look inside his laptop bag on his next greeting. Cold or Burned closes it, the same as his other help.",
+              "place": "Talk: Ravi Menon",
+              "room": "lodge_hall",
+              "closedBy": [
+                "ded_l_menon_cold",
+                "ded_l_menon_burned"
+              ]
             }
           ]
         }
@@ -5218,6 +5296,17 @@ CREDITS
               "id": "t_lodge_pq_wrona_w",
               "place": "the location history on Wrona's tablet",
               "room": "lodge_bar"
+            },
+            {
+              "via": "npc",
+              "id": "ded_l_wrona",
+              "place": "Talk: Tomasz Wrona",
+              "room": "lodge_bar",
+              "_why": "a second way to this cell by talk: a name found on the foyer notice board opens one hub option, a failed try closes it, and the tablet route stays open",
+              "closedBy": [
+                "ded_l_wrona_cold",
+                "wrona_trick_done"
+              ]
             }
           ]
         }
@@ -5303,6 +5392,17 @@ CREDITS
               "id": "t_lodge_pq_hargreaves_w",
               "place": "the first photo on Hargreaves's phone",
               "room": "lodge_library"
+            },
+            {
+              "via": "npc",
+              "id": "ded_l_hargreaves",
+              "_why": "a second way to this cell by talk: a fact found in the library opens one hub option, a failed try closes it, and the existing route stays open",
+              "closedBy": [
+                "ded_l_hargreaves_cold",
+                "hargreaves_trick_done",
+                "hargreaves_show_won",
+                "ded_l_hargreaves_show_refused"
+              ]
             }
           ]
         }
@@ -5352,7 +5452,9 @@ CREDITS
               "_why": "a 'show me' of something true and visible (n7); what a member says about themselves never grants, what they show you does",
               "closedBy": [
                 "ded_l_hargreaves_cold",
-                "ded_l_hargreaves_show_refused"
+                "ded_l_hargreaves_show_refused",
+                "hargreaves_trick_done",
+                "hargreaves_trick_won"
               ]
             },
             {
@@ -8058,11 +8160,17 @@ CREDITS
     "ded_l_quayle_caught_at": 0,
     "ded_l_quayle_show_refused": false,
     "ded_l_quayle_gossip_refused": false,
+    "lodge_quayle_book_seen": false,
+    "quayle_trick_done": false,
+    "quayle_trick_won": false,
+    "quayle_show_won": false,
     "ded_l_menon_influence": 0,
     "ded_l_menon_latched": "",
     "ded_l_menon_cold": false,
     "ded_l_menon_burned": false,
     "ded_l_menon_recovered": false,
+    "lodge_menon_qpq": false,
+    "menon_qpq_seen": false,
     "ded_l_menon_cascade_heard": false,
     "ded_l_menon_lure": "",
     "ded_l_menon_caught_n": 0,
@@ -8091,6 +8199,11 @@ CREDITS
     "ded_l_wrona_caught_at": 0,
     "ded_l_wrona_show_refused": false,
     "ded_l_wrona_gossip_refused": false,
+    "lodge_harbour_name_seen": false,
+    "wrona_trick_done": false,
+    "wrona_trick_won": false,
+    "lodge_wrona_trick_failed": false,
+    "lodge_gwen_warned_harbour": false,
     "ded_l_hargreaves_influence": 0,
     "ded_l_hargreaves_latched": "",
     "ded_l_hargreaves_cold": false,
@@ -8102,6 +8215,10 @@ CREDITS
     "ded_l_hargreaves_caught_at": 0,
     "ded_l_hargreaves_show_refused": false,
     "ded_l_hargreaves_gossip_refused": false,
+    "lodge_hargreaves_pretext_ok": false,
+    "hargreaves_trick_done": false,
+    "hargreaves_trick_won": false,
+    "hargreaves_show_won": false,
     "ded_l_steward_influence": 0,
     "ded_l_steward_latched": "",
     "ded_l_steward_cold": false,
@@ -8388,6 +8505,16 @@ CREDITS
     }
   ],
   "triggers": [
+    {
+      "id": "t_lodge_wrona_warns_gwen",
+      "_why": "slice 5: after a failed harbour-office pretext Tomasz walks to Gwen and warns her: -10 with Gwen, one stage at most, once, and nothing if she is already Cold or Burned. The kind check keeps an open_room trip out.",
+      "on": "npc_visit_done:ded_l_wrona",
+      "where": { "kind": "visit" },
+      "condition": "globalVars.lodge_wrona_trick_failed === true && globalVars.ded_l_steward_cold !== true && globalVars.ded_l_steward_burned !== true",
+      "actions": [
+        { "type": "influence", "npc": "ded_l_steward", "delta": -10, "reason": "warned", "once": "lodge_gwen_warned_harbour", "oneStage": true }
+      ]
+    },
     {
       "id": "t_pq_rite_call",
       "_why": "PQ 7a: the handler's Report in (all unmasked) and Go below bump rite_call; not once, so Go below after the X reopens the rite.",
@@ -8723,6 +8850,12 @@ CREDITS
       "_why": "MCI F2 (plan 4.5): this owner's item put on the floor by the player lures them, but only while they are Cool or Cold, not burned, not already thawed. The global holds the dropped item's id, so only the pick-up of that item thaws; the starting stock and a Friendly owner's pick-up change nothing.",
       "condition": "globalVars.ded_l_menon_influence <= -20 && globalVars.ded_l_menon_burned !== true && globalVars.ded_l_menon_recovered !== true",
       "actions": [ { "type": "set_global", "key": "ded_l_menon_lure", "value": "lodge_lv_menon_3" } ]
+    },
+    {
+      "id": "t_lodge_qpq_menon", "on": "npc_picked_up:lodge_lv_menon_3", "where": { "npcId": "ded_l_menon" },
+      "_why": "Quid pro quo (signature slice 2): his batteries returned while he is Friendly set the favour flag. Listed BEFORE both item-3 thaw triggers: handlers for one event run in list order, and the Cool thaw clears ded_l_menon_wary, so a thawing pickup must be tested here first. The condition refuses Cool, Cold and Burned. test/js/lodge-menon-qpq-order.test.mjs checks the order and runs both pickups through the real dispatcher.",
+      "condition": "globalVars.ded_l_menon_wary !== true && globalVars.ded_l_menon_cold !== true && globalVars.ded_l_menon_burned !== true",
+      "actions": [ { "type": "set_global", "key": "lodge_menon_qpq", "value": true } ]
     },
     {
       "id": "t_lodge_thaw_menon_3_cool", "on": "npc_picked_up:lodge_lv_menon_3", "where": { "npcId": "ded_l_menon" }, "once": false,

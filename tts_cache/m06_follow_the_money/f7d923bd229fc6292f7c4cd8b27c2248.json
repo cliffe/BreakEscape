@@ -1,0 +1,13 @@
+{
+  "key": "f7d923bd229fc6292f7c4cd8b27c2248",
+  "npc": "checkpoint_guard",
+  "text": "CEO's not taking meetings. Who's your appointment with?",
+  "voice": "Alnilam",
+  "style": "Contract security guard in his forties on a long shift. Speak with a consistent South London accent throughout — do not shift to any other accent. Low, flat pitch; slow, procedural pace. Unimpressed; goes by his list and nothing else.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m06_follow_the_money",
+  "source": "generate",
+  "generated": "2026-12-19",
+  "recorded_at": "2026-12-19T11:12:24Z"
+}

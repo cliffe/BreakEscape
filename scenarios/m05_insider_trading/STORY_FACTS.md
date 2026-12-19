@@ -58,8 +58,8 @@ The phone clock starts "Wed 16:30" and runs at 2.5x real time (`sc` gameClock). 
 5. Naming. Patricia (or her phone, or HaX) takes a name and a reason, then the case (motive and proof). A wrong name or reason costs the call (`torres_reason_guessed`); naming Halloran suspends her (`halloran_accused`). A name plus the front-door reason gives `torres_suspected`; the full case gives `torres_identified`, `patricia_authorised_office`. Patricia's gate names what is missing: on the motive reason ("Money. He's hiding how much he owes.") without proof she says "That's why he might, but it isn't proof. A badge number isn't a name. Tie it to him or bring me the upload schedule." (with the manifest read and the door-log pattern not yet reasoned; with other cases she asks to see it leave the data centre's upload terminal; with proof but no motive she asks for why). She accepts motive plus exfil proof, where exfil proof is `found_upload_schedule`, or (`found_manifest` or `flag3_submitted`) with `door_log_reasoned`. The transfer log (`found_transfer_log`) ticks `find_upload_schedule` but does not count as proof; the separate Upload Schedule note does.
 6. Torres's office (Owen's spare on Patricia's say-so): journal and medical bills in the briefcase; the mug carries his print for the vault.
 7. Server room: research portal VM, four flags; the IT lockbox holds the portal login (code: see scenario). Flag 4 is the Architect's sign-off; HaX rings (`architect_approval_confirmed`).
-8. After the naming, the Recruiter rings (7.5 s after a conversation closes).
-9. Data centre (the key vault, Torres's print): transfer log, upload schedule, manifest, TalentStack envelope. Torres: turn, arrest, fight, or public exposure. Each stops the upload.
+8. After the print lift, the Recruiter rings the early threat. The deal call rings on `final_choice`, not after the naming.
+9. Data centre (the key vault, Torres's print): transfer log, upload schedule, manifest, TalentStack envelope. Torres: turn, arrest, fight, or public exposure. Each stops the upload. On a turn, Torres posts the envelope as David's cover (`envelope_posted`).
 10. Sweep, then HaX's extract call (all four flags and a fate) completes the call-in task on opening. The hub choice "I'm done here. Call me." places the call; one "Bring me in" choice in it carries the single ending warning (`#ending_check`) and sets `mission_complete`; debrief; credits. There is no confirm step.
 
 ## 3. Cast
@@ -102,9 +102,9 @@ Cover = what the character believes the player is.
 - Gives the vetting files (Torres, Halloran, Ashworth) once the player has the door log, has questioned Halloran, or suspects Torres.
 - Refuses a name on motive alone, and says what is missing: "That's why he might, but it isn't proof. A badge number isn't a name. Tie it to him or bring me the upload schedule." Accepts a name with motive and exfil proof (`found_upload_schedule`, or manifest/flag 3 with `door_log_reasoned`); the front-door reason alone clears the proof half in one click.
 - Learns the front-door reason only from the player ("His badge comes in the front door six minutes before her spare"); "I sign that log off every Monday. I never once read the front door."
-- Ben: "Skint and on the overnight rota. That's a lead, not a case."; cleared on the log.
-- After the naming: "The vault's just logged his print. He's at the upload terminal." (fix/m05-plain-bugs 78dde228a4; the old "badge went through the hallway" line contradicted the case)
-- Fate reactions in her hub (arrest: "I gave them the side door"; lethal: "Torres hasn't come up from the data centre"†).
+- Ben: "Skint and on evening runs. That's a lead, not a case."; cleared on the log.
+- After the naming: "The vault's just logged his print. He's at the upload terminal." Current truth after m10 (the old "badge went through the hallway" line contradicted the case).
+- Fate reactions in her hub (called-in arrest: "Security walked him out. I handed him to the police."; other arrest: "I gave them the side door"; lethal: "Torres hasn't come up from the data centre"†).
 
 ### Owen Gallagher
 - Holds the spare cards, the server-room password ("temporary ... for a year"), the reader logs. Needs a reason ("A badge where it shouldn't be, at an hour nobody told me about").
@@ -126,7 +126,7 @@ Cover = what the character believes the player is.
 - Knows the Recruiter told him he was "the only one"; learns otherwise if she rang the player.
 
 ### The Recruiter
-- Knows the target, the name Operation Schrödinger, the failover window ("forty-to-seventy-minute ... across twelve regions"), forty-seven names in her pipeline. Rings after the naming; offers the envelope's list for silence. Never caught in any ending.
+- Knows the target, the name Operation Schrödinger, the failover window ("forty-to-seventy-minute ... across twelve regions"), forty-seven names in her pipeline. Early threat rings on the print lift; the deal call rings on `final_choice`. Offers the envelope's list for silence. Never caught in any ending. On a turn, Torres posts the envelope as cover.
 
 ### Ambient staff (Thandiwe, Niamh, Bernadette)
 - Know nothing of the operation. Exchanges hint at the tin and odd hours.
@@ -181,7 +181,7 @@ Every route stops the upload (credits "OPERATION SCHRÖDINGER: STOPPED"; "CIVILI
 `halloran_accused`: title "MISSION COMPLETE: AT A COST"; "ROTATION WINDOW LOST: the East of England re-keyed a month early"; "WRONG ACCUSATION: Dr Ruth Halloran suspended, then cleared".
 
 ### The Recruiter
-Refused (list recovered or not), unanswered, taken, taken then confessed, never pitched: one credit line each (`sc` THE RECRUITER block). Denying it at the debrief costs handler trust 25.
+Refused (list recovered or not), unanswered, taken, taken then confessed, never pitched: one credit line each (`sc` THE RECRUITER block). OC6: a confession after a taken deal records that the list went to her courier and the player told SAFETYNET after; it stays on the record. On a turn, Torres posts the envelope as cover (`envelope_posted`); credits say so. The unread-under-keyboard line shows only while the envelope is still there. Denying it at the debrief costs handler trust 25.
 
 ### Staff harmed
 KO of Patricia, Owen, Lisa, Halloran or an ambient: one credit line each; handler trust falls (`closing:start`).
@@ -214,7 +214,7 @@ Imported from m04: voltage_captured, voltage_escaped (as `m04_voltage_*`, read b
 
 ## 9. Open inconsistencies
 
-Counts: 5 confirmed, 14 refuted, 4 unclear.
+Counts: 5 confirmed, 14 refuted, 3 unclear, 1 aligned (item 9).
 
 1. **Ben's Thursday vs the Wednesday job night. REFUTED.** `pat:ashworth_money` / `pphone` "Ben's on that log one night, Thursday the 24th" vs `brief:deployment` "Wednesday afternoon". The 24th is a past night on the log (Thu 24 Sep); the job night is later and undated (Wed 7 Oct inferred). Optional: date the job night once, if ever needed.
 2. **23:47: the spare or Torres? REFUTED.** `owen` "a crypto badge in the server hallway at 23:47", `hax:report_progress` "a cryptography badge at 23:47", `closing:the_night` "near midnight" vs `sc` door_log_text: 23:41 Torres at the front door, 23:47 the spare (registered to Halloran) on the hallway. The incident log files the spare as a "Cryptography badge"; Owen then reads it as Halloran's. Consistent.
@@ -224,7 +224,7 @@ Counts: 5 confirmed, 14 refuted, 4 unclear.
 6. **Readiness review "in three weeks" vs "passed" the next morning. CONFIRMED.** `pat:ask_company_politics` "The Home Office readiness review is in three weeks." vs `closing:mission_outcome_assessment` "QDC's readiness review passed." at Thursday 09:00. Suggest: "QDC's readiness review will pass." or "is still on."
 7. **Patricia's three weeks vs the incident log. UNCLEAR.** `pat:briefing_details` "Transfer volumes ... Three weeks to rule out legitimate remote work. Then I was told to stop looking." vs `sc` security_incident_log "[1 week ago] Research share: unusual transfer volumes, 02:00-04:00" (the earliest entry is "2 weeks ago"). The log is headed "RECENT", so earlier work may predate it. Suggest: make the first transfer entry "4 weeks ago", or reword "three weeks".
 8. **Ticker vs the public-exposure ending. CONFIRMED.** `sc` creditsOverlay ticker "INSIDER THREAT INITIATIVE: STILL RECRUITING" (comment: "True in every ending") vs `closing:public_exposure_consequence` "The Initiative is finished in this country, for now." Suggest: reword the debrief line ("set back years in this country") or make the ticker conditional.
-9. **Ben's nights vs his log. UNCLEAR.** `pat:ask_suspects` "Ben does overnight test runs", "Money trouble and the overnight rota"; `sc` Ben's notice "Overnight runs pay double"; HaX "on nights" vs `owen` "the odd evening test run", `hal` "Ben, for his test runs", and the log: one evening entry (20:05) in three weeks. The log records only 19:00-07:00 entries, so a runner who arrives before seven would not show. Suggest: one word, "evening runs" or "late runs", across Patricia and HaX.
+9. **Ben's nights vs his log. ALIGNED on evenings (slice A ink, slice B1 erb).** Patricia, HaX and the Ashworth vetting file now say evening runs. Ben's notice asks Ruth for "more evenings". The log still has one evening entry (20:05) in three weeks. The log records only 19:00-07:00 entries, so a runner who arrives before seven would not show.
 10. **"Two in the morning" on the spare vs 23:47. REFUTED.** `pat:accuse_halloran` "Her spare, on the server hallway at two in the morning." Three of the four spare swipes fall 01:52-02:05; the first is 23:47. Loose but true of the pattern.
 11. **Key vault vs data centre door. REFUTED.** `owen` "Past the server room is the key vault. Fingerprint reader." vs `pat` "The data centre door reads his fingerprint." One room: `sc` header "data_center biometric the key vault".
 12. **Where Torres lies on the lethal route. REFUTED.** `owen` "David's badge went into the vault an hour ago. It's not come out."† vs `pat` "Torres hasn't come up from the data centre."†: same room (item 11).

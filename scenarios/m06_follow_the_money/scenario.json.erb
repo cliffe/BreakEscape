@@ -20,9 +20,9 @@
 #     holds the data centre PIN (the VM work now opens the physical path)
 #   → blockchain lab evidence (any time) → data centre → Architect's Fund
 #   → back to Irina for the spare executive badge (pass 3, P9)
-#   → Satoshi → asset decision + Irina's fate
-#   → (pass 5) sweep, then "Bring me in" on HaX's phone: offered only once both
-#     decisions and all four flags are in (the concludeRequires gate), so the
+#   → Satoshi → asset decision (Irina's fate is optional)
+#   → (pass 5) sweep, then "Bring me in" on HaX's phone: offered once the
+#     money is settled and all four flags are in (the concludeRequires gate), so the
 #     safe in the CEO's office stays reachable → debrief
 #
 # PASS 5 ALIGNMENT: Satoshi's minder (Kemal Aydin) holds the executive wing
@@ -240,7 +240,7 @@ architects_fund_document = "THE ARCHITECT'S FUND - STRATEGIC ALLOCATION\n\nCUSTO
           { "text": "ENTROPY FINANCIAL NETWORK: PARTIALLY MAPPED",                 "style": "entry",   "condition": "!globalVars.financial_network_mapped" },
           { "text": "" },
           { "text": "── ASSETS ──",                                                "style": "section-header" },
-          { "text": "FROZEN: $12.8M moved into a SAFETYNET wallet. The balances never reach the cells.", "style": "entry", "condition": "globalVars.assets_seized && !globalVars.sweep_1_lost" },
+          { "text": "FROZEN: $12.8M moved into a SAFETYNET wallet. What was frozen never reaches the cells.", "style": "entry", "condition": "globalVars.assets_seized && !globalVars.sweep_1_lost" },
           { "text": "FROZEN: $9.6M moved into a SAFETYNET wallet.", "style": "entry", "condition": "globalVars.assets_seized && globalVars.sweep_1_lost && !globalVars.sweep_2_lost" },
           { "text": "FROZEN: $6.4M moved into a SAFETYNET wallet.", "style": "entry", "condition": "globalVars.assets_seized && globalVars.sweep_2_lost && !globalVars.sweep_3_lost" },
           { "text": "FROZEN: $3.2M moved into a SAFETYNET wallet.", "style": "entry", "condition": "globalVars.assets_seized && globalVars.sweep_3_lost" },
@@ -642,7 +642,8 @@ architects_fund_document = "THE ARCHITECT'S FUND - STRATEGIC ALLOCATION\n\nCUSTO
           "taskId": "decide_irina_fate",
           "title": "Decide what happens to Dr. Irina Volkova",
           "type": "manual",
-          "status": "active"
+          "status": "active",
+          "optional": true
         },
         <%# Pass 5 A1 (m04 call_in_after_sweep pattern): the last decision or flag no
             longer opens the debrief. HaX's mappings set ready_to_extract and unlock
@@ -653,7 +654,7 @@ architects_fund_document = "THE ARCHITECT'S FUND - STRATEGIC ALLOCATION\n\nCUSTO
         {
           "taskId": "call_in_after_sweep",
           "title": "Look round if you want, then call HaX to bring you in",
-          "description": "Both calls are made and the backend is done. Anything you haven't read stays behind when you leave. When you're ready, call HaX.",
+          "description": "The money is settled and the backend is done. Anything you haven't read stays behind when you leave. When you're ready, call HaX.",
           "type": "custom",
           "status": "locked",
           "optional": true,
@@ -1286,7 +1287,7 @@ architects_fund_document = "THE ARCHITECT'S FUND - STRATEGIC ALLOCATION\n\nCUSTO
               "eventPattern": "room_entered:trading_floor",
               "onceOnly": true,
               "setGlobal": { "rfid_guide_offered": true, "guard_resolved": true },
-              "sendTimedMessage": { "delay": 3000, "message": "You're on the floor. Two doors here are on RFID, and your cloner reads a badge from across a desk. Ask if you want the guide." }
+              "sendTimedMessage": { "delay": 3000, "message": "You're on the floor. One door here is on RFID, and your cloner reads a badge from across a desk. Ask if you want the guide." }
             },
             {
               "_comment": "PASS 3 P8: leaving for the lobby ends the guard's grace after a catch, so the cover works again on the next approach. cooldown 0: the 5000 ms default (npc-manager.js:518) would skip a quick re-entry.",
@@ -1801,15 +1802,16 @@ architects_fund_document = "THE ARCHITECT'S FUND - STRATEGIC ALLOCATION\n\nCUSTO
             },
 <% end %>
 <%# A1 (m04 sweep-then-call-in). These triggers used to open the debrief; now the
-    first one to see both decisions and all four flags sets ready_to_extract,
-    unlocks the call-in task and texts the player. ready_to_extract is the
-    synchronous latch (setGlobal runs before the next listener evaluates), so a
-    person-chat close, which emits both conversation_closed and
-    minigame_completed, sends one text. PX R1 M4: the ready text no longer
-    names the safe; the first extract call still does. %>
-<% ready = "globalVars.assets_decided === true && globalVars.irina_fate_decided === true && globalVars.flag1_submitted === true && globalVars.flag2_submitted === true && globalVars.flag3_submitted === true && globalVars.flag4_submitted === true && globalVars.ready_to_extract !== true && globalVars.debrief_played !== true" %>
+    first one to see the money settled and all four flags sets ready_to_extract,
+    unlocks the call-in task and texts the player. Irina's fate is optional: HaX
+    still nudges if she is undecided, and the ending warning lists that task.
+    ready_to_extract is the synchronous latch (setGlobal runs before the next
+    listener evaluates), so a person-chat close, which emits both
+    conversation_closed and minigame_completed, sends one text. PX R1 M4: the
+    ready text no longer names the safe; the first extract call still does. %>
+<% ready = "globalVars.assets_decided === true && globalVars.flag1_submitted === true && globalVars.flag2_submitted === true && globalVars.flag3_submitted === true && globalVars.flag4_submitted === true && globalVars.ready_to_extract !== true && globalVars.debrief_played !== true" %>
 <% triggers = %w[conversation_closed:satoshi_nakamoto conversation_closed:irina_volkova minigame_completed minigame_failed] + %w[reception_lobby security_checkpoint trading_floor server_room data_center blockchain_lab irina_office executive_wing satoshi_office].map { |r| "room_entered:#{r}" } %>
-<% variants = [["globalVars.architect_identity_found === true", "That's both calls made, and the backend's done. Look round if you want, then call me and I'll bring you in."], ["globalVars.architect_identity_found !== true && globalVars.executive_safe_opened !== true", "That's both calls made, and the backend's done. Look round if you want, then call me and I'll bring you in."]] %>
+<% variants = [["globalVars.architect_identity_found === true", "The money's settled, and the backend's done. Look round if you want, then call me and I'll bring you in."], ["globalVars.architect_identity_found !== true && globalVars.executive_safe_opened !== true", "The money's settled, and the backend's done. Look round if you want, then call me and I'll bring you in."]] %>
 <% pairs = triggers.product(variants) %>
 <% pairs.each_with_index do |(pat, (vcond, msg)), i| %>
             {
@@ -1837,7 +1839,7 @@ architects_fund_document = "THE ARCHITECT'S FUND - STRATEGIC ALLOCATION\n\nCUSTO
               "condition": "<%= ready %> && globalVars.architect_identity_found !== true && globalVars.executive_safe_opened === true",
               "setGlobal": { "ready_to_extract": true },
               "unlockTask": "call_in_after_sweep",
-              "sendTimedMessage": { "delay": 13500, "message": "Both calls made, backend's done. Look round, then call me and I'll bring you in." },
+              "sendTimedMessage": { "delay": 13500, "message": "Money's settled, backend's done. Look round, then call me and I'll bring you in." },
               "onceOnly": true
             }<%= pat == triggers.last ? "" : "," %>
 <% end %>
@@ -2051,7 +2053,7 @@ architects_fund_document = "THE ARCHITECT'S FUND - STRATEGIC ALLOCATION\n\nCUSTO
           },
           <%# Pass 5 A1 (m04 call-in): the debrief opens when the phone hub's "Bring me
               in" (extract_go) sets start_debrief_cutscene. It can only be asked for
-              once both decisions and all four flags are in (ready_to_extract, set by
+              once the money is settled and all four flags are in (ready_to_extract, set by
               HaX's mappings), so the concludeRequires gate still holds.
               debrief_played (set on the debrief's first line) stops a replay.
               Art fix 2026-10-17: m06_hq_night.png is hq1.png with the windows at night

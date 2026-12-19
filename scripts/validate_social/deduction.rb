@@ -2214,7 +2214,7 @@ module ValidateSocial
       issues
     end
 
-    # A route's `closedBy` as a list of global names: a string, or a list of up to two (any one true closes it)
+    # A route's `closedBy` as a list of global names: a string, or a list of up to four (any one true closes it)
     def self.closed_by_list(route)
       cb = route['closedBy']
       return [cb] if text?(cb)

@@ -1,0 +1,31 @@
+{
+ "steps": [
+  {
+   "note": "wrona: the name is known but the hook topic is not yet heard, so the option is not offered"
+  },
+  {
+   "set": {
+    "lodge_harbour_name_seen": true,
+    "ded_l_wrona_influence": 10
+   }
+  },
+  {
+   "talk": "wrona",
+   "knot": "hub",
+   "picks": []
+  },
+  {
+   "notSaid": [
+    "check your log"
+   ]
+  },
+  {
+   "noFacts": [
+    "lodge_wrona_w"
+   ]
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

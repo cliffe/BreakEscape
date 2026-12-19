@@ -1,0 +1,13 @@
+{
+  "key": "6cd19fb2e162d5475225e10a298b47b2",
+  "npc": "narrator",
+  "text": "He watches it land. He smiles.",
+  "voice": "Algenib",
+  "style": "Cinematic noir detective voice over narrator.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m06_follow_the_money",
+  "source": "generate",
+  "generated": "2026-12-19",
+  "recorded_at": "2026-12-19T11:14:04Z"
+}

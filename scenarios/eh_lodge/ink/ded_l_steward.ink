@@ -41,6 +41,8 @@ VAR gwen_burned_noted = false
 VAR gwen_cold_noted = false
 VAR gwen_cascade_noted = false
 VAR gwen_thaw_noted = false
+VAR lodge_gwen_warned_harbour = false // Synced scenario global (Tomasz has warned her about a false harbour-office name; set by the scenario trigger)
+VAR gwen_harbour_noted = false
 VAR gwen_went_cold = false // This conversation only: a push just took her to Cold, before the global has synced back
 VAR has_key = false
 VAR gwen_keys_given = false
@@ -78,7 +80,7 @@ Gwen Pryce: Evening, love! Welcome to Members' Night. Coats go through the hatch
 Gwen Pryce: Kwame's fridge is full tonight, if you're peckish.
 Gwen Pryce: And I keep everyone's lost property. Folk come for their own things.
 Gwen Pryce: Oh, and, love. The office mailed me about a new card system for the hatch, and I can't make sense of it. Would you read it on the desk machine? #set_global:pq_ded_l_steward_taken:true
-{ ded_l_steward_cascade_heard and not gwen_cascade_noted and not ded_l_steward_burned: -> hub }
+{ ((ded_l_steward_cascade_heard and not gwen_cascade_noted) or (lodge_gwen_warned_harbour and not gwen_harbour_noted)) and not ded_l_steward_burned: -> hub }
 -> hub.topics
 
 === hub ===
@@ -113,6 +115,14 @@ Gwen Pryce: Oh, and, love. The office mailed me about a new card system for the 
     - else:
         Gwen Pryce: Siobhan told me about you. I'll keep this quick. #delivery: guarded
     }
+- lodge_gwen_warned_harbour and not gwen_harbour_noted:
+    ~ gwen_harbour_noted = true
+    // Tomasz's warning, not the player's pushing, may have cooled her: do not let the generic cool narrator claim otherwise later.
+    { ded_l_steward_wary or ded_l_steward_influence <= -20:
+        ~ gwen_cool_noted = true
+        ~ lodge_nar_cool = true
+    }
+    Gwen Pryce: Tomasz says someone's posing as the harbour office. I'll be watching the door. #delivery: wary
 - ded_l_steward_cold:
     { not gwen_cold_noted:
         ~ gwen_cold_noted = true

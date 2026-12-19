@@ -160,7 +160,7 @@ Lisa Park: He's been borrowing to cover it, I think. He's lost weight. Looks lik
 + {david_confirmed and not topic_elena} [Is David all right? At home, I mean?]
     -> ask_elena
 
-+ {torres_identified and not told_about_torres} [It's David. I'm sorry.]
++ {torres_identified and not told_about_torres} [David sold the keys. I'm sorry.]
     -> told_torres
 
 + [That's all, thanks.]
@@ -252,7 +252,11 @@ Lisa Park: No. David wouldn't...
 
 Lisa Park: But Elena. The money. Oh, God.
 
-Lisa Park: What happens to Sofia and Miguel? If he goes to prison and Elena's...
+{final_choice == "combat_lethal":
+    Lisa Park: What happens to Sofia and Miguel? If he's dead and Elena's...
+- else:
+    Lisa Park: What happens to Sofia and Miguel? If he goes to prison and Elena's...
+}
 
 + [That's not my concern tonight.]
     ~ lisa_influence -= 10

@@ -167,7 +167,7 @@ VAR cut_ko_told = false   // M11: the KO narration has shown
     Get under the release service. The hatch in the sealed section. The duty sheet from the east racks has the login.
 - server_hall_entered:
     // Handoff B7: flag 2's find, by its station. Teaching R2-n9: the staging copy sits on the monitoring host already held, behind its own sign-in; one box, separate stores.
-    The console takes the staging copy. It sits on their monitoring host, behind its own sign-in. The card's on the desk beside it.
+    The console takes the staging copy. It sits on their monitoring host, behind its own sign-in. The card's tucked under the console's edge.
 - gallery_shutter_cut:
     Server hall's through there.
 // Dialogue R1 m15, puzzle chains P1: in the power room, the job is the shutter, and who does it.

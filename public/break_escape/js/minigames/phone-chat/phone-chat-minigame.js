@@ -286,6 +286,20 @@ export class PhoneChatMinigame extends MinigameScene {
             });
         }
         
+        // A ringer call can look at the Notepad or the Casebook and come back to the same choice
+        if (this.params.ringerCall) {
+            const { callNotesButton, callCasebookButton } = this.ui.elements;
+            // The buttons follow the call's state (phone-chat-ui syncPanelButtons): live only while it rests on its choices
+            this.ui.panelState = () => this._panelState();
+            this.ui.casebookHeld = () => !!this._heldCasebook();
+            this.ui.syncPanelButtons();
+            if (callNotesButton) this.addEventListener(callNotesButton, 'click', (e) => { e.stopPropagation(); this._openPanelOverCall('notes'); });
+            if (callCasebookButton) this.addEventListener(callCasebookButton, 'click', (e) => { e.stopPropagation(); this._openPanelOverCall('casebook'); });
+        } else {
+            this.ui.elements.callNotesButton?.remove();
+            this.ui.elements.callCasebookButton?.remove();
+        }
+
         // A ringer call: the × is End call (row 25), never complete(false) / minigame_failed
         if (this.params.ringerCall && !phoneCloseLocked(this.params)) {
             const closeBtn = this.container?.querySelector('#minigame-close');
@@ -442,8 +456,11 @@ export class PhoneChatMinigame extends MinigameScene {
         super.start();
         this._dropBaseEscOnRingerCall?.();
 
-        // Preload intro messages for NPCs without history
-        await this.preloadIntroMessages();
+        // Preload intro messages for NPCs without history. A ringer call already
+        // names its contact, so it skips the whole-phone preload and opens at once.
+        if (!(this.params?.ringerCall && this.currentNPCId)) {
+            await this.preloadIntroMessages();
+        }
 
         // Closed while the intros were preloading (open and close in quick succession),
         // or ended by another minigame opening over it (no complete(), so isActive was
@@ -547,6 +564,7 @@ export class PhoneChatMinigame extends MinigameScene {
 
     async openConversation(npcId) {
         this._resetSkip();   // a skip pressed in the last thread must not carry into this one
+        this._ringerFirstLineShown = false;
         // The phone was closed before this ran (a deferred reopen, e.g. back from notes)
         if (!this.gameState.isActive) return;
         const npc = this.npcManager.getNPC(npcId);
@@ -630,8 +648,9 @@ export class PhoneChatMinigame extends MinigameScene {
         // A ringer call's screen shows only what the caller says in the call: its subtitles
         // take "the line before" from the thread, which would be the contact's preloaded
         // opening ("Queue One here.") or an old text, never spoken on this call. The history
-        // stays in the thread; the terminal look draws a thread, so it keeps it (A2b proof).
-        const callScreenOnly = !!safeParams.ringerCall && safeParams.theme !== 'terminal';
+        // stays in the thread. The terminal look used to keep drawing it (A2b); a live call
+        // then opened on old voicemail rows and looked empty until the new lines typed.
+        const callScreenOnly = !!safeParams.ringerCall;
         if (history.length > 0) {
             this._drawOpenedHistory(history, { conversationHistory, wasPreloadedFirstOpen, explicitStartKnot, callScreenOnly, conversation });
         }
@@ -779,6 +798,11 @@ export class PhoneChatMinigame extends MinigameScene {
             }, { force: forcePretextRebake, homeKnot: String(npc.homeKnot || 'start').split('.')[0] });
 
             this._showRestoredThread(npc, npcId, conversationHistory, reopen);
+            // A call back from the Notepad or the Casebook: show the line it was on again (a subtitle
+            // only, nothing is spoken), so the player sees what they were answering
+            // (only on a panel return, and only on the call screen: a form return, or the terminal look
+            // that draws the thread from history, would show the line twice)
+            this._replayLastLineAfterPanel(conversationHistory, reopen);
 
             // Process any game action tags that were collected during preload but deferred
             // until the player actually opens the conversation (e.g. complete_task, set_global)
@@ -1068,7 +1092,13 @@ export class PhoneChatMinigame extends MinigameScene {
         for (let i = 0; i < accumulatedMessages.length; i++) {
             const message = accumulatedMessages[i];
             if (!message.trim()) { this._runLineTags(filed[i], npcId, conversation); continue; }
-            if (!(await this._showStoryLine(message, this._scaledPause(TYPING_DELAY_MS), deliveries?.[i] || null))) {
+            // A ringer call's first spoken line starts at once, so the caller is on
+            // screen within about a second of the chat opening.
+            const typingWait = (this.params?.ringerCall && !this._ringerFirstLineShown)
+                ? 0
+                : this._scaledPause(TYPING_DELAY_MS);
+            if (this.params?.ringerCall) this._ringerFirstLineShown = true;
+            if (!(await this._showStoryLine(message, typingWait, deliveries?.[i] || null))) {
                 this._applyLineTags(laterTags(i), npcId, conversation);   // closed: the unshown lines' tags still run
                 this._resetSkip(batch);
                 return;
@@ -1827,11 +1857,45 @@ export class PhoneChatMinigame extends MinigameScene {
         if (!choiceAsksEnding(askedTags)) return true;
         const asking = this.conversation;
         this._endingAsking = true;
+        this._dimChoicesWhileAsking(true);
         let endNow = true;
         try { endNow = await confirmEndingBeforeChoice(askedTags); }
-        finally { this._endingAsking = false; }
+        finally { this._endingAsking = false; this._dimChoicesWhileAsking(false); }
         if (this.conversation !== asking || !this.isConversationActive) return false;
         return endNow ? true : 'kept';
+    }
+
+    /**
+     * While the ending warning is up, the call's choice buttons underneath are dimmed and inert
+     * (aria-disabled, pointer-events none, class ending-asking), and restored the moment the
+     * question is answered, whichever way.
+     */
+    _dimChoicesWhileAsking(on) {
+        const box = this.ui?.elements?.choicesContainer;
+        if (!box) return;
+        if (on) {
+            box.setAttribute('aria-disabled', 'true');
+            box.classList.add('ending-asking');
+            box.style.pointerEvents = 'none';
+            box.style.opacity = '0.4';
+        } else {
+            box.removeAttribute('aria-disabled');
+            box.classList.remove('ending-asking');
+            box.style.pointerEvents = '';
+            box.style.opacity = '';
+        }
+    }
+
+    /**
+     * True for a forced call (close locked) on which every visible choice asks the ending question:
+     * after "Keep going" there is nothing else to pick and no way out but the hang-up.
+     */
+    _forcedCallHasOnlyEndingChoices() {
+        if (!phoneCloseLocked(this.params)) return false;
+        const buttons = Array.from(this.ui?.elements?.choicesContainer?.querySelectorAll?.('.choice-button') || []);
+        const choices = this.conversation?.engine?.story?.currentChoices || [];
+        const visible = buttons.map((b, i) => (b.hidden ? null : i)).filter((i) => i !== null);
+        return visible.length > 0 && visible.every((i) => choiceAsksEnding(choices[i]?.tags));
     }
 
     /**
@@ -1867,6 +1931,27 @@ export class PhoneChatMinigame extends MinigameScene {
         }
     }
 
+    /** True while a chosen reply's lines are still arriving (handleChoice is running). */
+    isReplyInFlight() { return !!this._handlingChoice; }
+
+    /**
+     * Run `cb` once the reply being shown has finished its last line (at once when none is in
+     * flight). A timed text for this thread waits here instead of splicing between the reply's
+     * lines (A34).
+     */
+    afterReply(cb) {
+        if (typeof cb !== 'function') return;
+        if (!this._handlingChoice) { try { cb(); } catch (e) { console.debug('[phone-chat] afterReply hook failed:', e); } return; }
+        (this._afterReplyCbs ||= []).push(cb);
+    }
+
+    _runAfterReply() {
+        const cbs = this._afterReplyCbs;
+        if (!cbs || cbs.length === 0) return;
+        this._afterReplyCbs = [];
+        for (const cb of cbs) { try { cb(); } catch (e) { console.debug('[phone-chat] afterReply hook failed:', e); } }
+    }
+
     /**
      * A click or key on a choice. One choice at a time: handleChoice's awaits (opening fast-forward,
      * ending question) leave the buttons live, and a second click or key repeat must not take a
@@ -1881,6 +1966,8 @@ export class PhoneChatMinigame extends MinigameScene {
         this._handlingChoice = true;
         try { await this.handleChoice(choiceIndex); } finally {
             this._handlingChoice = false;
+            this.ui?.syncPanelButtons?.();
+            this._runAfterReply();
             if (this._choiceRefreshPending) {          // a change landed mid-choice: now, not at the next retry
                 if (this._choiceWatchTimer) { clearTimeout(this._choiceWatchTimer); this._choiceWatchTimer = null; }
                 this._queueChoiceRefresh?.(0);
@@ -1931,18 +2018,13 @@ export class PhoneChatMinigame extends MinigameScene {
         if (this._askEndingBeforeChoice) {
             const taken = await this._askEndingBeforeChoice(choiceIndex);
             if (taken === 'kept') {
-                // "Keep going" on a call hangs up AND closes the phone, so the player is back in the room
-                // and can walk at once (the ringer would otherwise reopen the hub thread, which blocks
-                // movement). The tag form (_endingKeptGoing) differs: it keeps the call up. The call resets
-                // to its home knot, so the hub's sticky choice rings it again next time. The choice is not taken.
-                if (this.params?.ringerCall) {
-                    // Clear the buttons first: a click in the read beat must not take the hub's first choice
-                    if (this.ui.elements.choicesContainer) this.ui.elements.choicesContainer.innerHTML = '';
-                    this.isConversationActive = false;
-                    this._exitRingerCall({ closePhone: true });
-                } else {
-                    this._setEndingChoicesAside(choiceIndex);
-                }
+                // "Keep going" on a call keeps the call: the player is back at the same choice, the call
+                // still in progress and the buttons live (nothing is taken, so ink has not moved). A text
+                // thread sets the asked choice aside so the same question is not put again at once.
+                if (!this.params?.ringerCall) this._setEndingChoicesAside(choiceIndex);
+                // A forced call (X locked) whose only visible choices are ending choices would trap the
+                // player: nothing else to pick, no way to close. Only then does "Keep going" hang up.
+                else if (this._forcedCallHasOnlyEndingChoices()) this._exitRingerCall({ closePhone: true });
                 return;
             }
             if (!taken) return;
@@ -2419,6 +2501,96 @@ export class PhoneChatMinigame extends MinigameScene {
     }
 
     /**
+     * The Casebook the player holds, or null (the HUD button's own test, which sits under a call).
+     */
+    _heldCasebook() {
+        const items = window.inventory?.items;
+        return (Array.isArray(items) && items.find(el => el?.scenarioData?.type === 'case-file'
+            && el.scenarioData.minigameData?.mode === 'deduction')) || null;
+    }
+
+    /**
+     * A call back from the Notepad or the Casebook shows the line it was on again, as a subtitle only
+     * (nothing is spoken). Only on a panel return (params.panelReturn, spent here so a later form
+     * return does not repeat it) and only on the call screen: a terminal-look call draws the thread
+     * from history, so the line is already there.
+     */
+    _replayLastLineAfterPanel(conversationHistory, reopen) {
+        const panel = this.params?.panelReturn === true;
+        if (this.params) this.params.panelReturn = false;
+        if (!panel || !this.params?.ringerCall || !this.ui?.isCallMode || reopen?.renavigated) return false;
+        const last = conversationHistory[conversationHistory.length - 1];
+        if (!(last && last.type === 'npc' && last.text)) return false;
+        this.ui.addMessage('npc', last.text, true, last);
+        return true;
+    }
+
+    /**
+     * Whether the Notepad and Casebook may open now: 'ready' when the call rests on its choices, 'busy'
+     * while lines are still to show, a pick or the ending question is in progress, 'off' while dialling,
+     * ringing out, in the post-story window or on the "Call ended" beat (and on a held or ended phone).
+     */
+    _panelState() {
+        if (!this.params?.ringerCall || this.params.suspended === true || this._ending || !this.conversation) return 'off';
+        if (this._dialTimer || this._ringback || this._callEndedPending || this._callFinished
+            || this._endedByCall || this._noAnswer) return 'off';
+        if (this._pendingNpcMessages?.length || this._handlingChoice || this._endingAsking) return 'busy';
+        return 'ready';
+    }
+
+    /**
+     * Look at the Notepad or the Casebook in the middle of a ringer call. The call is held the way a
+     * form holds it (suspended, story saved on the pending choices, the ringer keeps the call), and
+     * the panel's own X or Esc brings the same call back at the same choice (returnTo.onOwnClose).
+     * A forced close of the panel (a hit, a knock-out) releases the call as a forced form close does.
+     * Returns true when the panel opened.
+     */
+    _openPanelOverCall(kind) {
+        const fw = window.MinigameFramework;
+        if (!this.params?.ringerCall || this.params.suspended === true || !this._sceneType) return false;
+        if (fw?.currentMinigame !== this || this._ending) return false;
+        // Only when the call rests on its choices: no unshown NPC lines (the panel would drop them), no
+        // pick in progress, no ending question, and not dialling, ringing out or ended (a reopened
+        // phone would dial again or replay the story)
+        if (this._panelState() !== 'ready') return false;
+        const cv = this.ui?.elements?.conversationView;
+        if (cv && !cv.classList.contains('call-has-choices')) return false;
+        const held = kind === 'casebook' ? this._heldCasebook() : null;
+        if (kind === 'casebook' && !held) return false;
+        const returnTo = {
+            sceneType: this._sceneType,
+            onOwnClose: true,
+            params: {
+                startKnot: undefined, resume: undefined, resumeKnot: undefined, fromTag: true,
+                panelReturn: true,   // only this return replays the last line as a subtitle (not a form return)
+                dial: undefined,     // an outgoing call already connected: the reopened phone must not dial (and connect) again
+                npcId: this.params.npcId || this.currentNPCId
+            }
+        };
+        this.saveStoryState();
+        this.params.suspended = true;
+        const conversation = this.conversation;
+        if (!('_baseOnComplete' in this.params)) this.params._baseOnComplete = this.params.onComplete;
+        const base = this.params._baseOnComplete;
+        this.params.onComplete = (success, result) => {
+            if (result && result.viaChild === true) this._releaseAfterFormClose(conversation);
+            return typeof base === 'function' ? base(success, result) : undefined;
+        };
+        try {
+            if (kind === 'casebook') {
+                window.startIntelBoardMinigame?.(held, { returnTo });
+            } else {
+                window.startNotesMinigame?.({ scenarioData: { type: 'notepad', name: 'Notepad' } }, '', '', window.notepadStartIndex?.() ?? 0, false, false, { returnTo });
+            }
+        } catch (e) { console.error('📱 panel over call failed to open', e); }
+        if (!fw.currentMinigame || fw.currentMinigame === this) {
+            this.params.suspended = false;   // nothing opened: the call stays as it was
+            return false;
+        }
+        return true;
+    }
+
+    /**
      * The hold tone while a look-up is open (window.__beHoldTone). phone-dial is loaded on demand,
      * so no static import joins this file; `on` false stops any tone, whoever started it.
      */
@@ -2447,7 +2619,7 @@ export class PhoneChatMinigame extends MinigameScene {
         const ringer = !!this.params?.ringerCall;
         if (!phoneCloseLocked(this.params) && !ringer) return;
         // Set now, so a hit in the two seconds before the timer fires is not read as a miss
-        if (ringer) this._callFinished = true;
+        if (ringer) { this._callFinished = true; this.ui?.syncPanelButtons?.(); }
         whenSessionOverlayClosed().then(() => setTimeout(() => {
             if (!this.gameState.isActive) return;
             if (ringer) {
@@ -3213,7 +3385,14 @@ export class PhoneChatMinigame extends MinigameScene {
         // Ended without complete() (another minigame opened over this one): a start()
         // or deferred reopen still awaiting must see the phone as closed
         this.gameState.isActive = false;
-        
+
+        // Texts that were waiting for a reply to finish (afterReply) go on the normal bark path now:
+        // a reply that never reaches handleChoice's end (a fetch that hangs) would otherwise lose them.
+        // The framework has set _ending, so the thread no longer counts as open and each hook falls
+        // back to showBark. A hook already run by the choice's finally is gone from the list.
+        this._handlingChoice = false;
+        this._runAfterReply();
+
         // Call parent cleanup
         super.cleanup();
     }

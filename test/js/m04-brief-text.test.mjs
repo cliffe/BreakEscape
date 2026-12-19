@@ -16,7 +16,7 @@ const raw = readFileSync(join(root, 'scenarios/m04_critical_failure/ink/m04_open
 const NEW_LINES = [
     "Someone inside has already let them in, and I can't say who. Keep your cover tight until you know.",
     "Voltage has his hand on the trigger, and the shutdown only holds once he's dealt with. I want him breathing. He knows things.",
-    'Grid control will release the load once Nightshade has his reading and the site is secure.',
+    "Grid control will release the load once Nightshade has his reading, you've shown how they got in, and the site is secure.",
 ];
 const GONE = [
     "physics doesn't lie", 'Voltage alive, if you can', 'Take Voltage if you can', 'Find Vance first',
@@ -75,7 +75,7 @@ test('the orders hold the new Vance and reading lines on every path', () => {
         const t = play(prefer);
         assert.equal(count(t, 'Find Robert Vance. He runs the site and knows its systems, but he doesn\'t know about ENTROPY. Read him before you tell him anything.'), 1);
         assert.equal(count(t, 'Then get Nightshade his reading in Hall 1.'), 1);
-        assert.equal(count(t, 'Grid control will release the load once Nightshade has his reading and the site is secure.'), 1);
+        assert.equal(count(t, "Grid control will release the load once Nightshade has his reading, you've shown how they got in, and the site is secure."), 1);
         assert.equal(count(t, "Voltage has his hand on the trigger, and the shutdown only holds once he's dealt with. I want him breathing. He knows things."), 1);
     }
 });

@@ -144,7 +144,7 @@ Agent HaX: Then prove how they took the control network. Their jump server's in 
 
 Agent HaX: The plant room has a hardwired Emergency Shutdown button, the ESD. No network path, so it's the one control they couldn't take.
 
-Agent HaX: Press it and the banks isolate. Grid control will release the load once Nightshade has his reading and the site is secure.
+Agent HaX: Press it and the banks isolate. Grid control will release the load once Nightshade has his reading, you've shown how they got in, and the site is secure.
 
 // F5 (post-rework playtest): said plainly. The shutdown only holds once Voltage is dealt with.
 // Friction trim R1 (M1): the line is also the order, so the stance choice answers something said.
