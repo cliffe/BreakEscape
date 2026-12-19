@@ -31,7 +31,7 @@ function run(path, vars = {}) {
 
 const THANKS = 'Director Magnus Netherton: You thanked her for her cracker. Good. Go on thanking her.';
 const TOLD = "Director Magnus Netherton: Your night guard sat in his truck until it was over, as you told him. He went to his lineman's course this morning.";
-const KO = 'Director Magnus Netherton: Your night guard wants to climb power lines for a living. He will. Not this week.';
+const KO = 'Director Magnus Netherton: You put the night guard down. I asked you not to. He starts his lineman\'s course a week late.';
 const LETTERS = "Director Magnus Netherton: Teresa Villanueva left Butte before midnight with two of Arakawa's people. The letters did that.";
 const DEREK = "Director Magnus Netherton: Mr Lawson's file is with Analysis. The letters went in the feed. Without the letters we have no date and nothing to put in front of her.";
 const COPY = "Director Magnus Netherton: Nightshade's copy went in the feed. The original is still with Analysis.";
