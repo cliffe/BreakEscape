@@ -316,13 +316,13 @@ Mei Lin Hargreaves: Okay. Fine. Since you really want to. #delivery: reluctant
 -> hargreaves_trick_grant
 
 === hargreaves_trick_grant ===
-Mei Lin Hargreaves: You're after it too? Then you'll want these. I photographed everything I could. #delivery: eager
+Mei Lin Hargreaves: You're after it too? Then you'll want my notes. I wrote down every plate I looked at, and when. #delivery: eager
 Narrator: She pages back through her notebook. Each entry has a time and a place. #grant_fact:lodge_hargreaves_w #set_global:hargreaves_trick_won:true
 ~ hargreaves_trick_won = true
 -> hargreaves_push_close
 
 === hargreaves_trick_price ===
-Mei Lin Hargreaves: Plenty of people say they want that book. I don't know you yet. #delivery: wary
+Mei Lin Hargreaves: Everyone who borrows that book says it matters to them. I've only just met you. #delivery: wary
 + [Not yet.] -> hub.topics
 + [Try anyway.] -> hargreaves_trick_push
 

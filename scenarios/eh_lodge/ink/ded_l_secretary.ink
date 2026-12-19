@@ -191,7 +191,7 @@ Siobhan Doyle: Would you? Thank you. The forum's sign-in log will say where it's
 + {not se_intel_lodge_hs_siobhan_menon_deepone and not ded_l_secretary_cold and not siobhan_went_cold and not ded_l_secretary_menon_refused} [Who moderates the forum?] -> siobhan_menon
 + {not se_intel_lodge_hs_siobhan_oduya_deepone and not ded_l_secretary_cold and not siobhan_went_cold and not ded_l_secretary_oduya_refused} [Does anyone share the forum login?] -> siobhan_oduya
 + {not pq_ded_l_secretary_taken} [About that forum login you mentioned.] -> siobhan_accept
-+ {lodge_door_log_tried and not lodge_door_log_done and lodge_card_copier_held and siobhan_night_heard and not lodge_siobhan_clone_done and not siobhan_clone_shown and not ded_l_secretary_cold and not siobhan_went_cold and not pq_ded_l_secretary_handed} [The office reader says my card isn't enrolled. Is yours the same kind?] -> siobhan_trick
++ {lodge_door_log_tried and not lodge_door_log_done and lodge_card_copier_held and siobhan_night_heard and not lodge_siobhan_clone_done and not siobhan_clone_shown and not ded_l_secretary_cold and not siobhan_went_cold and not pq_ded_l_secretary_handed} [The office reader says my card isn't enrolled. Could I borrow yours for a second?] -> siobhan_trick
 + [Can you reset someone's password?] -> siobhan_reset
 + [Where is the door controller?] -> siobhan_doorctl
 + {pq_ded_l_secretary_ready and not pq_ded_l_secretary_handed} [I found where the forum login is being used.] -> siobhan_hand_over
@@ -204,7 +204,7 @@ Siobhan Doyle: Would you? Thank you. The forum's sign-in log will say where it's
 }
 Siobhan Doyle: Forty members, one door system, and a volunteer who installed it himself.
 Siobhan Doyle: I've a confiscated notebook with Gwen and a forum password nobody will change. It's a normal Members' Night.
-Siobhan Doyle: My badge stays on its lanyard all night. It is what opens the door log in the office.
+Siobhan Doyle: My badge stays on its lanyard all night. It's what opens the door log in the office.
 -> hub.topics
 
 === siobhan_menon ===
@@ -290,7 +290,7 @@ Siobhan Doyle: All right. Just this once. #delivery: reluctant
 -> siobhan_trick_grant
 
 === siobhan_trick_price ===
-Siobhan Doyle: I don't lend my badge to people I've only just met.
+Siobhan Doyle: I don't lend my badge to people I've only just met. #delivery: wary
 + [Not yet.] -> hub.topics
 + [Try anyway.] -> siobhan_trick_push
 
@@ -312,7 +312,7 @@ Siobhan Doyle: All right. Just this once. #delivery: reluctant
 
 === siobhan_trick_grant ===
 ~ siobhan_clone_shown = true
-Siobhan Doyle: Same reader, same cards. Here, have a look.
+Siobhan Doyle: Same reader, same cards. Be quick. #delivery: reluctant
 Narrator: She holds the badge out on its lanyard. You bring the copier close. #clone_keycard:lodge_secretary_card
 Narrator: She lets the badge drop back on its lanyard.
 -> siobhan_trick_after
@@ -327,7 +327,7 @@ Narrator: She lets the badge drop back on its lanyard.
 }
 ~ siobhan_clone_shown = false
 ~ lodge_siobhan_push_owed = false
-Siobhan Doyle: Changed your mind? Ask again if you like.
+Siobhan Doyle: Changed your mind? Ask again if you like. #delivery: dry
 -> hub.topics
 
 === siobhan_trick_charge ===
