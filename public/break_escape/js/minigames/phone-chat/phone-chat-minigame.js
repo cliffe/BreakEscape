@@ -47,6 +47,8 @@ export function lookupFromTags(tags) {
 
 /** How long a ringer call's screen holds on "Call ended m:ss" before it closes (plan 2.5). */
 const CALL_ENDED_BEAT_MS = 900;
+// A call that ends itself keeps the phone open this long so the last line can be read (F1).
+const CALL_LAST_LINE_HOLD_MS = 1500;
 /** Sweep item 10: while a terminal-look call's last clip is still playing, poll this often, up to the cap. */
 const TERMINAL_CLIP_POLL_MS = 200;
 const TERMINAL_CLIP_WAIT_CAP_MS = 8000;
@@ -2529,7 +2531,14 @@ export class PhoneChatMinigame extends MinigameScene {
         if (this.ui.showCallEnded?.()) {
             // Call screen (handset look): the "Call ended m:ss" beat, then close.
             this._callVoice?.stop();
-            setTimeout(() => { if (this.gameState?.isActive) this.complete(true); }, CALL_ENDED_BEAT_MS);
+            if (selfClose) {
+                // The call closed itself: the same 1.5 s floor as the other looks (click/key closes early).
+                this._holdCallOpenThenClose(Math.max(CALL_ENDED_BEAT_MS, CALL_LAST_LINE_HOLD_MS));
+                return;
+            }
+            // Player hang-up: the 0.9 s beat. Tracked, so cleanup clears it, and a second End closes at once.
+            const finish = this._armCallCloseNow({ click: false });
+            this._callHoldTimer = setTimeout(finish, CALL_ENDED_BEAT_MS);
             return;
         }
         if (selfClose && this.params?.theme === 'terminal') {
@@ -2537,6 +2546,7 @@ export class PhoneChatMinigame extends MinigameScene {
             // #exit_conversation ran, so the last line of every Architect call showed for under 50 ms
             // (M6 R1 M2). Hold a read beat before closing; where the last clip is still playing, let it
             // finish first (the read beat then covers the unvoiced narration after it).
+            this._armCallCloseNow({ click: false });   // End / back / Esc close at once, even while the clip plays
             const closeAfterBeat = () => {
                 this._callVoice?.stop();
                 this._terminalReadTimer = setTimeout(() => {
@@ -2547,9 +2557,79 @@ export class PhoneChatMinigame extends MinigameScene {
             else closeAfterBeat();
             return;
         }
-        // No call screen and no terminal look: close at once, as before.
+        // No call screen and no terminal look. A call that closed itself ("Hang up." or END) holds the
+        // last line on screen for CALL_LAST_LINE_HOLD_MS (a click or Enter/Space/Escape closes early);
+        // a player hang-up (selfClose false) closes at once, as before.
+        if (selfClose) {
+            const hold = () => this._holdCallOpenThenClose(CALL_LAST_LINE_HOLD_MS);
+            if (this._callVoice?.tts?.isPlaying?.()) {
+                this._armCallCloseNow({ click: true });   // a click, X, back or Esc closes at once during the clip wait
+                this._waitForCallClipThen(hold);
+            }
+            else hold();
+            return;
+        }
         this._callVoice?.stop();
         this.complete(true);
+    }
+
+    /**
+     * Keep the phone open for `holdMs` so the NPC's last line can be read, then close. A click on the
+     * phone panel or Enter/Space/Escape closes at once. The X button is separate and unchanged.
+     * Stopping the clip on close is safe: `_callVoice.stop()` is a no-op when nothing plays.
+     */
+    _holdCallOpenThenClose(holdMs) {
+        const finish = this._armCallCloseNow({ click: true });
+        this._callHoldTimer = setTimeout(finish, holdMs);
+        const onKey = (e) => {
+            if (!e || e.repeat) return;   // a held key must not close it early (as for Esc)
+            if (!(e.key === 'Enter' || e.key === ' ' || e.key === 'Escape')) return;
+            // Only keys meant for this phone: not typing elsewhere, not another window's keys
+            const t = e.target;
+            // No element focused (the usual case in play) puts the key on body/html, which counts as ours
+            const noFocus = t === document.body || t === document.documentElement;
+            if (!t || !(noFocus || this.container?.contains?.(t))) return;
+            if (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/i.test(t.tagName || '')) return;
+            e.preventDefault?.();
+            e.stopPropagation?.();
+            finish();
+        };
+        document.addEventListener('keydown', onKey, true);
+        const off = this._callHoldOff;
+        this._callHoldOff = () => {
+            off?.();
+            document.removeEventListener('keydown', onKey, true);
+        };
+    }
+
+    /**
+     * Arm "close the phone now" for a self-closing call: End / back arrow / Esc (closeConversation) call
+     * `_callCloseNow` while the call waits for its last clip or sits in the hold. With `click`, a click on
+     * the phone panel does the same. Returns the closure, which is safe to call twice.
+     */
+    _armCallCloseNow({ click = false } = {}) {
+        this._clearCallHold();
+        const finish = () => {
+            this._clearCallHold();
+            this._callVoice?.stop();
+            if (this.gameState?.isActive) this.complete(true);
+        };
+        this._callCloseNow = finish;
+        const target = this.container;
+        if (click) {
+            const onClick = (e) => { e?.stopPropagation?.(); finish(); };
+            target?.addEventListener?.('click', onClick, true);
+            this._callHoldOff = () => target?.removeEventListener?.('click', onClick, true);
+        }
+        return finish;
+    }
+
+    _clearCallHold() {
+        if (this._callHoldTimer) { clearTimeout(this._callHoldTimer); this._callHoldTimer = null; }
+        if (this._terminalClipTimer) { clearTimeout(this._terminalClipTimer); this._terminalClipTimer = null; }
+        if (this._terminalReadTimer) { clearTimeout(this._terminalReadTimer); this._terminalReadTimer = null; }
+        if (this._callHoldOff) { this._callHoldOff(); this._callHoldOff = null; }
+        this._callCloseNow = null;
     }
 
     /** Sweep item 10: run `fn` once the call's last clip has finished (or the wait cap is hit). */
@@ -2885,7 +2965,12 @@ export class PhoneChatMinigame extends MinigameScene {
         this._flushPendingMessages();
         this._callVoice?.stop();   // a voiced call's line stops with the thread
         this.ui?.cancelOpening?.();   // Back mid-opening: the typeout stops here, the cut-off line is not heard
-        if (this._callEndedPending) return;   // a second End or Esc during the "Call ended" beat
+        if (this._callEndedPending) {
+            // A second End or Esc during the "Call ended" beat closes it at once: a self-closing call's
+            // clip wait or hold, and the handset's hang-up beat (the player can always end a call).
+            this._callCloseNow?.();
+            return;
+        }
         this._stopDial?.();        // End while dialling hangs up before anyone answers
         const ringer = !!this.params?.ringerCall;
         if (ringer) this._resetAfterRingerCall();   // while the story is loaded, before it is cleared
@@ -3085,6 +3170,7 @@ export class PhoneChatMinigame extends MinigameScene {
      */
     cleanup() {
         console.log('🧹 PhoneChatMinigame cleaning up');
+        this._clearCallHold?.();
 
         // A conversation still open at teardown counts as closed (closeConversation()
         // clears currentNPCId/conversation, so this can't double-emit)
