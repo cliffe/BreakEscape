@@ -242,14 +242,14 @@ Branch from `door_branch()`: shown, unshown, arrested, silent (silent has no sce
 | Who | Gives away | Gate | Pointer |
 |---|---|---|---|
 | Voltage | Cuffed in the van: "Somebody thinks I'll need my hands tonight." | m04_voltage_captured and not breach_open | `volt:van` |
-| Voltage | Offers the cut: "You checked my sums. Now check this."; "Let me do it." | captured, first visit | `volt:captured` |
+| Voltage | Offers the cut: narrator "The van team has walked Voltage down in cuffs."; "Albion's agent. Your people brought me out of a cell for some wiring."; "Let me do it." | captured, first visit | `volt:captured` |
 | Voltage | By hand: "GALLERY SHUTTER on the label"; key a quarter turn; third from the left; camera toggle | cut_step 0 to 2 | `volt:cut_p0`, `volt:cut_p1`, `volt:cut_p2` |
 | Voltage | Escaped: "My print."; "This one's wrong by a thousand."; "I found it in March. I said nothing." | m04_voltage_print_on_bypass and voltage_print_lifted; casualty_sheet_read | `volt:escaped_menu` |
 | Voltage | Fight: "Then be quick about it."; after: "You've got me. You haven't got him." | voltage_outcome fought | `volt:fight`, `volt:escaped_rest` |
 | Static | "Voltage. Company."; "Not past me."; "Talk to him. From there." One line each, no globals | m04_static_left and not m04_static_left_alone | `volt:escaped`, `volt:fight`, `stat:power` |
 | Wendell | Believes the servers belong to "Data company out of Denver"; learns the truth from the player; cuts the shutter ("Well. It'll be the gallery shutter, then.") | not m04_voltage_escaped; not gallery_shutter_cut | `wen:wendell_menu` |
 | Wendell | "Dale's on the next shift. I'm calling him." / "Dale's staying home." | after the cut; wendell_outcome told | `wen:wendell_dale`, `wen:wendell_rest` |
-| Wendell | "Whatever he's doing over there, I don't want to know." | m04_voltage_escaped | `wen:far` |
+| Wendell | "Whatever he's doing over there, I don't want to know."; after a KO, "Take him wherever you're taking him." Bark: "He wired half this board. I won't miss him." | m04_voltage_escaped; voltage_outcome ko | `wen:far`; `sc` wendell_far |
 
 ### Gary (`gary`), Imran (`imran`), Farah
 | Who | Gives away | Gate | Pointer |
@@ -282,7 +282,7 @@ Branch from `door_branch()`: shown, unshown, arrested, silent (silent has no sce
 ### Victoria (`vic`, `vicl`), Vos (`vos`), Fonoti (`fon`)
 | Who | Gives away | Gate | Pointer |
 |---|---|---|---|
-| Victoria | Recruited: Zero Day sent her to collect at four; she can open the lock for you or for them; hedges when confronted; sells the raid if trusted while the share is live | m03_victoria_fate recruited; share_zero_day | `vic:recruited`, `vic:recruited_menu`, `vic:trusted_sells` |
+| Victoria | Recruited: Zero Day sent her to collect at four; she can open the lock for you or for them; hedges when confronted; sells the raid if trusted while the share is live. A sale of a traced share burns the trace (`trace_burnt`); HaX texts that Zero Day dropped the route | m03_victoria_fate recruited; share_zero_day | `vic:recruited`, `vic:recruited_menu`, `vic:trusted_sells`; `sc` HaX mappings |
 | Victoria | Escaped: "St. Catherine's was a proof of concept."; names Fonoti, "He carries the code card." on "Go." | start else; not outer_lock_open | `vic:escaped`, `vic:escaped_menu` |
 | Victoria | Escaped and seen on the call: pistol on the walkway, talk down or fight | m03_victoria_fate escaped and m03_sterling_on_call_seen | `vic:threat` |
 | Victoria (phone) | Arrested: one call; Vos resells Zero Day's early access and skims; "A reduced charge, and you get the rest of my book." | m03_victoria_fate arrested; victoria_line_done | `vicl:victoria_call`, `vicl:secret` |
