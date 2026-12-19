@@ -449,6 +449,20 @@
     text-align: center;
 }
 
+/* One line under the heading: how to take an item (VT323, a pixel font; no radius or border) */
+.container-contents-hint {
+    font-family: 'VT323', monospace;
+    font-size: 20px;
+    line-height: 20px;
+    margin: -8px 0 0;
+    color: #c8d0e0;
+    text-align: center;
+}
+
+.container-contents-hint[hidden] {
+    display: none;
+}
+
 .container-contents-grid {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
