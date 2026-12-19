@@ -80,6 +80,7 @@ function setup() {
     m.npcs.set('clerk', { id: 'clerk', displayName: 'Clerk' });
     framework.currentMinigame = null;
     opened.length = 0;
+    appended.length = 0;   // the stub never removes a painted toast: start each test with none on screen
     fighting = false;
     window.MinigameFramework = framework;
     window.playerInCombat = () => fighting;
@@ -130,15 +131,16 @@ test('control: the held conversation never opened, so the toast still replays af
 test('another NPC\'s chat opening and closing leaves a pending invite alone', async () => {
     const m = setup();
     fighting = true;
-    framework.currentMinigame = { _sceneType: 'person-chat', params: {} };
-    m._queueScriptedConversation(talk('suspect'));          // A: held, toast held behind the open panel
-    closeChat();
-    // B: an exempt conversation (its own knock-out scene) opens through the same queue mid-fight
+    m._queueScriptedConversation(talk('suspect'));          // A: held by the fight, toast shown
+    // B: an exempt conversation (its own knock-out scene) opens through the same queue mid-fight,
+    // inside the glimpse window, so it pulls A's toast back behind it
     m._queueScriptedConversation(talk('clerk', { combatExempt: true }));
+    await wait(80);   // the pump takes it ahead of the held one
     assert.deepEqual(opened.map((o) => o.npcId), ['clerk']);
     const mark = appended.length;
+    assert.equal(T.conversationHoldsToasts(), true);
     closeChat();
-    await wait(450);
+    await wait(1400);   // B came through _queueScriptedConversation, which expects a panel for 1 s (expectPanelWithin)
     assert.equal(incoming(shownSince(mark), 'Suspect').length, 1, 'A\'s invite still shows after B\'s talk');
     assert.equal(m._scriptedCallQueue.length, 1, 'A is still waiting');
 });
