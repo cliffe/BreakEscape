@@ -3515,12 +3515,12 @@ torres_journal_excerpt = "Met the Recruiter again. Debt relief plus a standing r
               "setVisible": false
             },
             {
-              "_comment": "MI2 sirens: after the non-lethal KO the player calls it in and the narrator hears sirens, so Security arrives to take over. The delay runs after the conversation closes.",
+              "_comment": "MI2 sirens: after the non-lethal KO the player calls it in and the narrator hears sirens, so Security arrives to take over. The delay counts from the choice and waits for the conversation to close; 7 s keeps his line clear of HaX's 'Upload's dead' text (leg 6: 3 s landed 0.1 s after it).",
               "eventPattern": "global_variable_changed:final_choice",
               "condition": "value === 'combat_nonlethal' && globalVars.torres_called_in !== true",
               "cooldown": 0,
               "onceOnly": true,
-              "delayMs": 3000,
+              "delayMs": 7000,
               "walkIn": {"from": "server_room"}
             },
             {
