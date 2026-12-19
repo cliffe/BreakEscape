@@ -1,7 +1,7 @@
-// E5: toasts are held while a chat is open, and released at the end of it. A "Task Complete" raised
-// by a line of a phone call therefore showed only when the call closed (m09 HaX "Same hand.": about
-// 190 s late). The hold stays, but flushHeldEntries() lets a chat release what is held each time a
-// line is shown, so the toast arrives with its line. The np1 ordered queue is not touched here.
+// E5: phone-chat holds toasts while the call is open, then flushHeldNotifications() releases
+// them each time a line is shown, so a "Task Complete" arrives with its line (m09 HaX
+// "Same hand."). Person-chat keeps the same hold, but the line flush is a no-op: toasts
+// wait until the conversation closes (m02 Sarah Kim). The np1 ordered queue is not touched here.
 // Run with: node --test test/js/held-toast-flush-on-line.test.mjs
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -68,13 +68,17 @@ test('the chat code asks for a flush through window.flushHeldNotifications, and 
     assert.equal(typeof mod.flushHeldNotifications, 'function');
 });
 
-test('person-chat flushes the hold as each block is shown and when a line\'s tags settle; phone-chat flushes per line', () => {
+test('person-chat still calls flush (a no-op while it is open); phone-chat flushes per line', () => {
     const person = readFileSync(join(js, 'minigames/person-chat/person-chat-minigame.js'), 'utf8');
     const body = person.slice(person.indexOf('async displayDialogueBlocksSequentially('));
     assert.match(body.slice(0, 800), /if \(blockIndex < blocks\.length\) window\.flushHeldNotifications\?\.\(\)/);
     assert.match(person, /Promise\.resolve\(run\)\.then\(\(\) => \{ if \(!this\._cleanedUp\) window\.flushHeldNotifications/);
+    assert.match(person, /Person-chat holds a toast a line's tag raised until the chat closes/);
     const phone = readFileSync(join(js, 'minigames/phone-chat/phone-chat-minigame.js'), 'utf8');
     assert.ok(phone.split('window.flushHeldNotifications?.()').length - 1 >= 3, '_runLineTags flushes before, after and once the tags settle');
+    assert.match(phone, /so "Task Complete" arrives with the line/);
+    assert.match(notifSrc, /if \(conversationHoldsToasts\(\)\) return 0/);
+    assert.doesNotMatch(notifSrc, /if \(anyPanelOpen\(\) \|\| panelExpected\(\) \|\| conversationHoldsToasts\(\)\) return 0/);
 });
 
 // Live m09 (run 5): the line's Task Complete reached the screen with the flush, but two other toasts

@@ -512,11 +512,23 @@ export class BackupRecoveryMinigame extends MinigameScene {
             // Locked out by an unmet prerequisite — show why rather than silently ignoring.
             this.selectedSourceId = sourceId;
             this.updateUI();
+            this.revealPanel();
             return;
         }
 
         this.selectedSourceId = sourceId;
         this.updateUI();
+        this.revealPanel();
+    }
+
+    // On a short window the panel that says what the picked route costs sits below the tiles,
+    // under the sticky confirm row. Bring it into view on a pick; its scroll-margin-bottom
+    // keeps it clear of that row. Does nothing when it is already in view.
+    revealPanel() {
+        const panel = this.gameContainer?.querySelector?.('.backup-recovery-panel');
+        if (panel && typeof panel.scrollIntoView === 'function') {
+            panel.scrollIntoView({ block: 'nearest' });
+        }
     }
 
     now() {
