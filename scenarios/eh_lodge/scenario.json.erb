@@ -12,7 +12,7 @@
 <% ask_values = ask_names.product(ask_names).reject { |a, s| a == s }.to_h { |a, s| ["lodge_ask_#{a}_#{s}", Kernel.rand(6000)] } %>
 <%# Push rolls (MCI plan 4.3): one roll per (suspect, priced request), 1..100, rendered once per game so a reload cannot reroll. F1 holds Quayle and
     Hargreaves, F2 adds Menon and Oduya; F3 adds Wrona, Gwen (the witness) and Siobhan, the rest of the thirteen. Kernel#rand as above. %>
-<% push_reqs = { "quayle" => %w[show gossip], "hargreaves" => %w[show gossip], "menon" => %w[show gossip], "oduya" => %w[show gossip], "wrona" => %w[show gossip], "steward" => %w[witness], "secretary" => %w[menon oduya] } %>
+<% push_reqs = { "quayle" => %w[show gossip], "hargreaves" => %w[show gossip trick], "menon" => %w[show gossip], "oduya" => %w[show gossip], "wrona" => %w[show gossip], "steward" => %w[witness], "secretary" => %w[menon oduya] } %>
 <% push_values = push_reqs.flat_map { |n, rs| rs.map { |r| ["lodge_push_#{n}_#{r}", Kernel.rand(100) + 1] } }.to_h %>
 <%# The brass tide board mirrors the HUD to the tenth (LODGE_FIX_PLAN P1; doom.display scale 0.05, decimals 1): one variant per run of levels that read alike, first match wins. Lowest reachable level 14. %>
 <%
@@ -3041,6 +3041,21 @@
           "observations": "A second printout in the catalogue PC's tray."
         },
         {
+          "type": "notes",
+          "id": "lodge_loan_register",
+          "_why": "setup for the Hargreaves pretext: a plain list, the same in every deal, with no clue in it; reading it sets the global that opens her hub option",
+          "name": "Loan register",
+          "takeable": false,
+          "readable": true,
+          "addToNotes": false,
+          "position": { "x": 4.1, "y": 2.7 },
+          "observations": "The restricted shelf's loan register, left open on the library side.",
+          "triggerOnInteract": [
+            {"type": "set_global", "key": "lodge_hargreaves_pretext_ok", "value": true}
+          ],
+          "text": "RESTRICTED SHELF: VOLUMES OUT ON LOAN\n\nHarbour Ledgers, 1840 to 1862: out\nAnnotated Plates of the Wreck Charts: out\nParish Burial Registers, vol. 2: out\n\nMembers only. Return to the library desk."
+        },
+        {
           "type": "osint-workstation",
           "id": "lodge_catalogue_pc",
           "name": "Catalogue PC",
@@ -4928,7 +4943,7 @@ CREDITS
           { "id": "cold", "at": -40, "icon": "refuses", "effects": [ { "type": "setGlobal", "global": "ded_l_hargreaves_cold", "value": true, "clearOnRearm": true } ] },
           { "id": "burned", "at": -60, "icon": "hostile", "effects": [ { "type": "setGlobal", "global": "ded_l_hargreaves_burned", "value": true }, { "type": "cascade" } ] }
         ],
-        "syncedVars": ["ded_l_hargreaves_influence", "ded_l_hargreaves_cold", "ded_l_hargreaves_burned", "ded_l_hargreaves_recovered", "ded_l_hargreaves_cascade_heard", "ded_l_hargreaves_lure", "ded_l_hargreaves_caught_n", "ded_l_hargreaves_caught_at", "ded_l_hargreaves_show_refused", "ded_l_hargreaves_gossip_refused", "ded_l_hargreaves_wary"]
+        "syncedVars": ["ded_l_hargreaves_influence", "ded_l_hargreaves_cold", "ded_l_hargreaves_burned", "ded_l_hargreaves_recovered", "ded_l_hargreaves_cascade_heard", "ded_l_hargreaves_lure", "ded_l_hargreaves_caught_n", "ded_l_hargreaves_caught_at", "ded_l_hargreaves_show_refused", "ded_l_hargreaves_gossip_refused", "ded_l_hargreaves_wary", "hargreaves_trick_done"]
       },
       "ded_l_steward": {
         "_why": "Slice E (mistakes cost information): one influence number, four stages (plan 4.1); ink and route data arrive in F1-F3",
@@ -5303,6 +5318,15 @@ CREDITS
               "id": "t_lodge_pq_hargreaves_w",
               "place": "the first photo on Hargreaves's phone",
               "room": "lodge_library"
+            },
+            {
+              "via": "npc",
+              "id": "ded_l_hargreaves",
+              "_why": "a second way to this cell by talk: a fact found in the library opens one hub option, a failed try closes it, and the existing route stays open",
+              "closedBy": [
+                "ded_l_hargreaves_cold",
+                "hargreaves_trick_done"
+              ]
             }
           ]
         }
@@ -8102,6 +8126,8 @@ CREDITS
     "ded_l_hargreaves_caught_at": 0,
     "ded_l_hargreaves_show_refused": false,
     "ded_l_hargreaves_gossip_refused": false,
+    "lodge_hargreaves_pretext_ok": false,
+    "hargreaves_trick_done": false,
     "ded_l_steward_influence": 0,
     "ded_l_steward_latched": "",
     "ded_l_steward_cold": false,

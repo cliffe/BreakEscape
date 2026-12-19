@@ -1,0 +1,42 @@
+{
+ "steps": [
+  {
+   "note": "hargreaves: Try anyway with a winning roll grants the cell at a cost"
+  },
+  {
+   "set": {
+    "lodge_hargreaves_pretext_ok": true,
+    "ded_l_hargreaves_influence": 5,
+    "lodge_push_hargreaves_trick": 1
+   }
+  },
+  {
+   "talk": "hargreaves",
+   "knot": "hub",
+   "picks": [
+    "studying",
+    "same restricted volume",
+    "Try anyway"
+   ]
+  },
+  {
+   "said": [
+    "scrolls back through her photos"
+   ]
+  },
+  {
+   "facts": [
+    "lodge_hargreaves_w"
+   ]
+  },
+  {
+   "expect": {
+    "se_intel_lodge_hargreaves_w": true,
+    "hargreaves_trick_done": false
+   }
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}
