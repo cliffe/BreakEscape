@@ -161,7 +161,7 @@ agent_0x99: He says the door will open for 0x00, and we needn't hurry.
 
 // C1 (MC §4), a stance written on the pick.
 === briefing_objection ===
-Agent 0x2D 'Anchor': For the record, I'd go in at noon tomorrow with twice the people. You don't walk through a door a man's kept for you.
+Marisol Quintero 'Anchor': For the record, I'd go in at noon tomorrow with twice the people. You don't walk through a door a man's kept for you.
 // "Twice now" is her objection to Helena in m09 (arc §3 beat 4), so it needs m09.
 {
 - m09_completed:
@@ -171,10 +171,10 @@ Agent 0x2D 'Anchor': For the record, I'd go in at noon tomorrow with twice the p
 }
 + [She's right. And we're going anyway.]
     ~ quintero_stance = "quintero"
-    Agent 0x2D 'Anchor': Thank you. I'll hold you to the second half.
+    Marisol Quintero 'Anchor': Thank you. I'll hold you to the second half.
 + [The record says six. We go.]
     ~ quintero_stance = "netherton"
-    Agent 0x2D 'Anchor': Your clock, then.
+    Marisol Quintero 'Anchor': Your clock, then.
 + [(Say nothing.)]
     ~ quintero_stance = ""
     Narrator: Quintero looks at you a moment, then back at the map.
@@ -203,9 +203,9 @@ Agent 0x2D 'Anchor': For the record, I'd go in at noon tomorrow with twice the p
     Narrator: Kowalczyk hands you a PIN cracker in a matte casing. No stores label.
     {
     - m08_completed:
-        Agent 0x5E 'Lantern': This one's mine. Never been through stores, never been near him.
+        Halina Kowalczyk 'Lantern': This one's mine. Never been through stores, never been near him.
     - else:
-        Agent 0x5E 'Lantern': This one's mine. Never been through stores.
+        Halina Kowalczyk 'Lantern': This one's mine. Never been through stores.
     }
 }
 {
@@ -261,7 +261,7 @@ Director Magnus Netherton: Whoever it is wants the same room you do. Find them b
 Narrator: Netherton and HaX walk you to the van end. Kowalczyk sits in the back of the second van, cuffed.
 Director Magnus Netherton: She was the one the ledger meant. If there is a second, it does not show one. Watch anyway.
 Narrator: At the van window, Kowalczyk turns her head.
-Agent 0x5E 'Lantern': When did you know?
+Halina Kowalczyk 'Lantern': When did you know?
 + [In Helena. The Recruiter sold me your name.]
     ~ kowalczyk_answer = "bench"
 + [Before Helena. I had a feeling about you.]

@@ -6,7 +6,7 @@ INCLUDE m10_carryover_vars.ink
 // routes on globals only (a person-chat restarts after a reload). Every menu
 // writes its global on the pick, before any reply line.
 // Second speakers in this file: Agent HaX, Director Magnus Netherton (group B's
-// voices) and Agent 0x5E 'Lantern' (Kowalczyk). No phone call at the core.
+// voices) and Halina Kowalczyk 'Lantern' (Kowalczyk). No phone call at the core.
 // Knots exch_1..exch_3 are the contract's exchange_1..exchange_3: ink won't let
 // a knot share a name with a global (group A report).
 // ===========================================
@@ -78,7 +78,7 @@ VAR tess_console_said = false // I19: the console argument is said once, a reope
 === double_cross_open ===
 Narrator: Kowalczyk is standing by the service door, empty-handed. Tesseract hasn't left his chair.
 Dr Adrian Tesseract: ...it proves nothing. It has to be one of theirs.
-Agent 0x5E 'Lantern': Adrian.
+Halina Kowalczyk 'Lantern': Adrian.
 agent_0x99: ...Quintero. Core. Now.
 {
 - quintero_ko or officer_out == "quintero" or (nightshade_tethered and m09_sleeper_named):
@@ -100,9 +100,9 @@ Narrator: Nobody comes. Kowalczyk looks at you, and waits.
     -> double_cross_out
 
 === double_cross_out ===
-Agent 0x5E 'Lantern': She told me you'd break it. The Recruiter. She was right about you.
+Halina Kowalczyk 'Lantern': She told me you'd break it. The Recruiter. She was right about you.
 { m09_kowalczyk_reply == "warm":
-    Agent 0x5E 'Lantern': You thanked me for the cracker. I nearly stayed for that.
+    Halina Kowalczyk 'Lantern': You thanked me for the cracker. I nearly stayed for that.
 }
 Narrator: She goes out through the lock without looking back at him.
 -> core_router
@@ -1029,7 +1029,7 @@ Dr Adrian Tesseract: That's my argument. The key is yours to use or not.
         ~ quintero_enters_core = true
         ~ quintero_wounded = true
         Narrator: When you come round, Quintero has Kowalczyk face down by the service door, and she's holding her own shoulder. The readout has stopped.
-        Agent 0x2D 'Anchor': Shoulder. Leave it.
+        Marisol Quintero 'Anchor': Shoulder. Leave it.
         // F5: what the knock-out cost, said plainly.
         agent_0x99: You went down, 0x00. Quintero finished it for you, and it cost her that shoulder.
     }
@@ -1159,7 +1159,7 @@ Narrator: The key console asks once. Publish the database to everyone, now?
 ~ wren_entering = true
 Narrator: The service door opens. Kowalczyk comes through it fast and goes for the key.
 Dr Adrian Tesseract: Not you, Halina. When they find out what you are, it proves nothing. It has to be one of theirs.
-Agent 0x5E 'Lantern': Adrian.
+Halina Kowalczyk 'Lantern': Adrian.
 { sleeper_caught and not wren_held:
     Dr Adrian Tesseract: You found her. Too late to stop her walking in.
 }
@@ -1194,7 +1194,7 @@ Agent 0x5E 'Lantern': Adrian.
     ~ quintero_wounded = true
     ~ wren_at_core = true
     Narrator: Quintero comes in from the lock at the shout. They go down hard against the console, and Quintero gets up holding her shoulder, with Kowalczyk pinned.
-    Agent 0x2D 'Anchor': Shoulder. Leave it.
+    Marisol Quintero 'Anchor': Shoulder. Leave it.
     -> wren_react ->
     -> stop_lands
 

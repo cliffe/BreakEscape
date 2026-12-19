@@ -437,7 +437,7 @@ Kowalczyk. I'll put it to Netherton.
 - hax_quintero_free():
     ~ wren_held = true
     Director Magnus Netherton: Agent Quintero. The service side. Detain Agent Kowalczyk, quietly.
-    Agent 0x2D 'Anchor': Copy. Going.
+    Marisol Quintero 'Anchor': Copy. Going.
 - else:
     Director Magnus Netherton: I have nobody to send. Quintero is off the raid.
     Then she's heading for the core. You'll meet her there.
@@ -457,7 +457,7 @@ I'll put it to Netherton.
     That's my relay gone. When the gallery opens, you'll lose me halfway through.
 - hax_suspect == "quintero":
     Director Magnus Netherton: Agent Quintero, come back up to the post. Now, please.
-    Agent 0x2D 'Anchor': I took the drain. I didn't pack the case. Read the sign-out.
+    Marisol Quintero 'Anchor': I took the drain. I didn't pack the case. Read the sign-out.
 - hax_suspect == "arakawa":
     Director Magnus Netherton: Officer Arakawa, back to the post. The county will have to manage without you.
     Officer Kenji Arakawa: You were standing right next to me. Think.
@@ -499,7 +499,7 @@ Officer Dev Malhotra: Back on. Relay's up.
 ~ officer_out = ""
 ~ quintero_recalled = true
 Director Magnus Netherton: Agent Quintero, you are cleared. Go back down.
-Agent 0x2D 'Anchor': Next time, read the bench log first.
+Marisol Quintero 'Anchor': Next time, read the bench log first.
 -> support_hub
 
 === recall_arakawa ===

@@ -75,8 +75,8 @@ Pronouns are from player-visible text unless noted.
 | Agent HaX (Tesseract calls her "Ninety-nine") | Handler, Tesseract's former student | she/her (`six:fortyseven_kept` "Tell her properly"; `mal:post` "Ask her.") | forward post in person, then phone; in the core scenes | phone, in person | hax_phone, hax_briefing, hax_debrief |
 | Director Magnus Netherton ("Magnus" to Tesseract) | Raid commander | he/him | forward post; core (database) | in person | netherton |
 | Dr Adrian Tesseract, the Architect ("Adrian") | Villain | he/him | core | in person | tesseract |
-| Agent 0x5E 'Lantern', Halina Kowalczyk, WREN | Breach specialist; the sleeper | she/her | forward post, core | in person | kowalczyk |
-| Agent 0x2D 'Anchor', Marisol Quintero | Lead on the ground | she/her (`quin:accuse_check` "clear her") | forward post to core | in person | quintero |
+| Halina Kowalczyk 'Lantern', WREN | Breach specialist; the sleeper | she/her | forward post, core | in person | kowalczyk |
+| Marisol Quintero 'Anchor' | Lead on the ground | she/her (`quin:accuse_check` "clear her") | forward post to core | in person | quintero |
 | Officer Kenji Arakawa ("Kenji" to Kowalczyk) | Breach and liaison, packed the case with Kowalczyk | he/him | gate, then with the player | in person | arakawa |
 | Officer Dev Malhotra | Comms at the van end | he/him | second van | in person | malhotra |
 | Agent 0x23 'Vector' | Paper and locks (m08) | he/him | forward post, security office | in person | vector |
