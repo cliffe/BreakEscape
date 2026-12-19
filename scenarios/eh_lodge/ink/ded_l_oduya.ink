@@ -45,6 +45,11 @@ VAR oduya_push_owed = false
 VAR oduya_push_new = 0
 VAR lodge_push_oduya_show = 0 // Synced scenario global (push roll 1..100, rendered once per game)
 VAR lodge_push_oduya_gossip = 0 // Synced scenario global
+VAR lodge_push_oduya_trick = 0 // Synced scenario global (push roll for the buyer pretext)
+VAR oduya_trick_done = false // Synced scenario global (a failed pretext closes it; a reload cannot reroll)
+VAR oduya_trick_won = false // Synced scenario global (the pretext worked)
+VAR se_intel_lodge_oduya_trade = false // Synced scenario global (the collectors mail on the guest terminal; one of the two setup facts for the pretext)
+VAR se_intel_lodge_oduya_o = false // Synced scenario global (the O cell: her forum profile, a second route beside the trace printout; the grant tag sets it, never this ink)
 VAR lodge_nar_cool = false // Synced scenario global (narrator once-flags: each shown once per evening, whoever triggers it)
 VAR lodge_nar_catch = false // Synced scenario global
 VAR lodge_nar_cold = false // Synced scenario global
@@ -63,6 +68,7 @@ VAR oduya_cold_noted = false
 VAR oduya_cascade_noted = false
 VAR oduya_thaw_noted = false
 VAR oduya_thaw_caught_n = 0 // Catches already counted when the thaw was noted (the bag line needs a newer one)
+VAR oduya_trade_heard = false // NPC-local, saved with her variables: the hook line was heard (a reload keeps it, a knot read count would not)
 VAR oduya_went_cold = false // This conversation only: a push just took them to Cold, before the global has synced back
 VAR se_intel_lodge_oduya_online = false // Synced scenario global
 VAR se_intel_lodge_hargreaves_have_1 = false // Synced scenario global
@@ -217,18 +223,21 @@ Delphine Oduya: While you're here, a favour? Someone's posting sale notices in m
 + {not se_intel_lodge_oduya_online and not ded_l_oduya_cold and not oduya_went_cold and not ded_l_oduya_show_refused} [Do you sell through the forum?] -> oduya_show
 + {not oduya_ask_shut and not se_intel_lodge_hs_oduya_hargreaves_codex and not ded_l_oduya_cold and not oduya_went_cold and not ded_l_oduya_gossip_refused} [Who here handles rare books, or posts on the forum?] -> oduya_gossip
 + {ded_l_oduya_questions > 0 and not oduya_ask_shut and not ded_l_oduya_cold and not oduya_went_cold and not pq_finale and oduya_ask_open()} [What do you make of the other members?] -> oduya_ask_about
++ {(se_intel_lodge_oduya_trade or se_intel_lodge_oduya_online) and oduya_trade_heard and not se_intel_lodge_oduya_o and not oduya_trick_done and not oduya_trick_won and not ded_l_oduya_cold and not oduya_went_cold and not pq_ded_l_oduya_revealed and not pq_ded_l_oduya_beaten and not pq_ded_l_oduya_wronged} [I collect sea charts. Is there a name I can message you under?] -> oduya_trick
 + {not oduya_bag} [What's in the briefcase?] -> oduya_bag
 + {pq_ded_l_oduya_ready and pq_ded_l_oduya_taken and not pq_ded_l_oduya_handed and not oduya_done()} [I traced those notices.] -> oduya_hand_over
 + {pq_ded_l_oduya_early and pq_ded_l_oduya_taken and not pq_ded_l_oduya_handed and not oduya_done()} [I traced those notices.] -> oduya_early
 + [I'll leave you to your drink.] -> oduya_leave
 
 === oduya_talk_trade ===
+~ oduya_trade_heard = true
 ~ ded_l_oduya_questions += 1
 { not ded_l_oduya_cold and not oduya_went_cold:
     ~ se_influence(5, "talk")
 }
 Delphine Oduya: Slow, then sudden. Nobody wants a sea chart for ten years, then three people want the same one by Tuesday.
 Delphine Oduya: Twenty years of Oduya Books this summer. I had a cake. The cake was better than the year.
+Delphine Oduya: My best sales are private. A collector gets in touch and I deal with them direct.
 -> hub.topics
 
 === oduya_talk_lecture ===
@@ -288,6 +297,50 @@ Delphine Oduya: Oh, very well. Don't make a habit of it. #delivery: reluctant
 === oduya_show_refused ===
 Delphine Oduya: No. Our business is finished. #delivery: cold
 -> hub.topics
+
+=== oduya_trick ===
+{ oduya_done(): -> hub }
+// Priced like show-me: +10 influence, +15 once a fake buyer has written to her tonight (she is warier). Below it is a push (Not yet / Try anyway).
+{ lodge_lure_collector_landed and ded_l_oduya_influence < 15: -> oduya_trick_price }
+{ not lodge_lure_collector_landed and ded_l_oduya_influence < 10: -> oduya_trick_price }
+-> oduya_trick_grant
+
+=== oduya_trick_grant ===
+Delphine Oduya: Always glad to hear from a collector. #delivery: warm, a little brisk
+Narrator: She opens the forum on her phone and shows you her profile. #grant_fact:lodge_oduya_o #set_global:oduya_trick_won:true
+~ oduya_trick_won = true
+-> oduya_push_close
+
+=== oduya_trick_price ===
+{ lodge_lure_collector_landed:
+    Delphine Oduya: After tonight's letter, I'm careful who I answer. #delivery: wary
+- else:
+    Delphine Oduya: I don't give my private address to people I've only just met. #delivery: wary
+}
++ [Not yet.] -> hub.topics
++ [Try anyway.] -> oduya_trick_push
+
+=== oduya_trick_push ===
+// The roll was rendered once at game creation; the gap between influence and the price (10, or 15 after the lure) sets the odds.
+{ lodge_lure_collector_landed:
+    { lodge_push_oduya_trick <= push_odds(15 - ded_l_oduya_influence): -> oduya_trick_push_ok }
+- else:
+    { lodge_push_oduya_trick <= push_odds(10 - ded_l_oduya_influence): -> oduya_trick_push_ok }
+}
+~ oduya_trick_done = true
+~ temp before = ded_l_oduya_influence
+~ se_influence(-20, "push_failed")
+Delphine Oduya: I deal with people I know, not strangers at the bar. Who sent you to me? #set_global:oduya_trick_done:true #delivery: firm, upset
+-> oduya_stage_after(before - 20) ->
+-> hub.topics
+
+=== oduya_trick_push_ok ===
+~ temp before = ded_l_oduya_influence
+~ se_influence(-10, "push_granted")
+~ oduya_push_new = before - 10
+~ oduya_push_owed = true
+Delphine Oduya: Hm. Very well. #delivery: reluctant
+-> oduya_trick_grant
 
 === oduya_gossip ===
 // Hearsay H9 (true, but pointed) and H10 (a lie: she is the one who posts as DeepOne). Priced at +10 influence, shown from the first line.
@@ -708,7 +761,7 @@ Narrator: No more gossip from this one tonight. Word that you were asking will g
 
 // True when the Cool state can only have come from a catch: a counted catch, no failed push, no cascade (T805 rules, MCI G).
 === function oduya_catch_only()
-~ return ded_l_oduya_caught_n > oduya_thaw_caught_n and not (ded_l_oduya_show_refused or ded_l_oduya_gossip_refused or ded_l_oduya_cascade_heard)
+~ return ded_l_oduya_caught_n > oduya_thaw_caught_n and not (ded_l_oduya_show_refused or ded_l_oduya_gossip_refused or oduya_trick_done or ded_l_oduya_cascade_heard)
 
 === function oduya_done() ===
 // A public act has happened: the quest hand-in revealed her, or she was accused (beaten/wronged).

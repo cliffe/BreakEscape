@@ -1,0 +1,41 @@
+{
+ "steps": [
+  {
+   "note": "oduya: below the price of 10 she asks for more, and Not yet leaves everything as it was"
+  },
+  {
+   "set": {
+    "se_intel_lodge_oduya_trade": true,
+    "ded_l_oduya_influence": 5
+   }
+  },
+  {
+   "talk": "oduya",
+   "knot": "hub",
+   "picks": [
+    "book trade",
+    "name I can message",
+    "Not yet"
+   ]
+  },
+  {
+   "said": [
+    "only just met"
+   ]
+  },
+  {
+   "noFacts": [
+    "lodge_oduya_o"
+   ]
+  },
+  {
+   "expect": {
+    "oduya_trick_done": false,
+    "oduya_trick_won": false
+   }
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}
