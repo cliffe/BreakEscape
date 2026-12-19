@@ -286,7 +286,7 @@ Narrator: SAFETYNET headquarters, Thursday, nine o'clock. HaX has your report up
         Agent HaX: Dr Halloran is off work. Her division lost its two most senior people in one night.
     }
 }
-{friendly_kos() > 0 and (thandiwe_ko or niamh_ko or bernadette_ko):
+{(thandiwe_ko or niamh_ko or bernadette_ko):
     Agent HaX: Office staff went down as well. They weren't in this.
 }
 
@@ -537,7 +537,11 @@ Agent HaX: The phone logs show four minutes from a TalentStack number, once Torr
 // being paid by someone." The Architect's authorisation was read out in HaX's
 // topic_architect call, so the debrief does not repeat it.
 // S6: new fact, said once here (kept from the cells beat).
-Agent HaX: The Recruiter takes her orders from the Architect. That's the first link we've had between them.
+{recruiter_deal_offered:
+    Agent HaX: The Recruiter takes her orders from the Architect. That's the first link we've had between them.
+- else:
+    Agent HaX: Her number turned up in Torres's phone. She takes her orders from the Architect.
+}
 
 Agent HaX: Somebody pays the Architect, too. Next, we follow the money.
 

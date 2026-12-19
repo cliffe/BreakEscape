@@ -164,7 +164,7 @@ VAR torres_reason_guessed = false // Synced scenario global (pass 5 R2 B2): a wr
     {final_choice != "":
         {
         - final_choice == "combat_lethal":
-            I've heard there's a body in the vault. Stay off the CEO's phone.
+            I've heard there's a body in the vault. Don't ring me again tonight.
         - final_choice == "public_exposure":
             You let him walk. I'll look after the building.
         - final_choice == "turn_double_agent":
@@ -284,18 +284,23 @@ Ruth. Why?
 {patricia_ko: -> no_answer}
 {halloran_accused or torres_identified: -> hub}
 #speaker:patricia_morgan
-+ {found_door_log} [Her spare is on the server hallway at night. It's in the badge log.]
++ [Her spare is on the server hallway at night. It's in the badge log.]
     Ruth. Her spare, on the server hallway in the small hours.
     And why would Ruth sell?
     -> phone_halloran_motive
-+ [She runs the team. She'd know how.]
++ [Her own badge came in after seven on the nights the spare was used.]
     ~ torres_reason_guessed = true
-    So would half the lab. Ring back when you have more than a job title.
+    Her own badge never comes in after seven. Read the log again.
     #exit_conversation
     -> DONE
-+ [She's been fighting the CEO over the research.]
++ [Ben Ashworth's badge is on the server hallway those same nights.]
     ~ torres_reason_guessed = true
-    That's an argument, not evidence. Ring back when you're sure.
+    Ben is on that log one evening, on his own badge. That isn't Ruth.
+    #exit_conversation
+    -> DONE
++ [The spare never left her desk. Owen's night log must be wrong.]
+    ~ torres_reason_guessed = true
+    The log is the log. Ring back when you're sure.
     #exit_conversation
     -> DONE
 
@@ -309,6 +314,8 @@ Ruth. Why?
 + [TalentStack sat with her in Zurich last September.]
     -> phone_halloran_suspend
 + [The spare is hers. She wants the night log left unread.]
+    -> phone_halloran_suspend
++ [The Home Office contract ends, and she wants the work to go with her.]
     -> phone_halloran_suspend
 
 === phone_halloran_suspend ===
@@ -355,37 +362,21 @@ If you're wrong, that's her career. And whoever it really is has just watched Se
 + {why_retry} [That's all I have for now.]
     -> hub
 
-+ {found_door_log} [His badge is on the server hallway those nights.]
++ [His badge is on the server hallway those nights.]
     ~ torres_reason_guessed = true
     Read it again. His badge never touches the server hallway. Hers does.
     #exit_conversation
     -> DONE
-+ {torres_strain_heard} [His wife's ill, and he's been staying late.]
++ [Ben Ashworth came in on Thursday evening, on his own badge.]
     ~ torres_reason_guessed = true
-    Half this building has someone ill at home. That's not evidence.
+    Once, on his own badge, and not on the nights that matter. That isn't David.
     #exit_conversation
     -> DONE
-+ {halloran_questioned} [Halloran puts him in her lab after hours, and the spare is the lab's.]
++ [His badge comes in the front door six minutes before her spare. Every night.]
+    -> phone_log_reason_right
++ [Halloran puts him in her lab after hours, and the spare is the lab's.]
     Her word, about her own badge. It's enough to look, not to act.
     -> phone_partial_retry
-+ {found_door_log} [His badge comes in the front door six minutes before her spare. Every night.]
-    -> phone_log_reason_right
-+ {found_medical_bills or found_vetting_file} [He's borrowed against the house.]
-    {
-    - (found_manifest or flag3_submitted) and not door_log_reasoned:
-        That's why he might, but it isn't proof. A badge number isn't a name. Tie it to him or bring me the upload schedule.
-    - else:
-        That's why he might, but it isn't proof he did. Show me it leaving the building, through the data centre's upload terminal.
-    }
-    -> phone_partial_retry
-+ {has_exfil()} [The staging manifest is his work, and the spare opens on his nights.]
-    That's how, but I need why. I'd look in his office and his file.
-    -> phone_partial_retry
-+ [He runs the upload window. Nobody else can push the last package.]
-    ~ torres_reason_guessed = true
-    So would seven other people. That's not evidence either.
-    #exit_conversation
-    -> DONE
 
 === phone_log_reason_right ===
 // lint: call-knot
@@ -448,24 +439,24 @@ I sign that log off every Monday. I never once read the front door.
 // lint: call-knot
 {patricia_ko: -> no_answer}
 {torres_identified: -> hub}
-+ [He's the cryptography lead. He'd know how.]
++ [TalentStack offered him a post after the contract ends.]
     ~ torres_reason_guessed = true
-    That's how anyone on that team could. I asked why him.
+    An offer isn't a sale. I asked why him.
     #exit_conversation
     -> DONE
-+ {found_medical_bills or found_vetting_file} [Money. His wife's treatment isn't covered, and he's borrowed against the house.]
++ [He's been passed over for the lead role twice.]
+    ~ torres_reason_guessed = true
+    That's a grievance, not a motive I can write down.
+    #exit_conversation
+    -> DONE
++ [Money. His wife's treatment isn't covered, and he's borrowed against the house.]
     {proof_given:
         Money. And you've shown me how. That's both.
         -> phone_significant_findings
     }
     Money. All right. And the proof it's leaving?
     -> phone_case_proof
-+ {heard_tin_story} [Lisa says he looks like he hasn't slept.]
-    ~ torres_reason_guessed = true
-    So has half this building. That's a mood, not a motive.
-    #exit_conversation
-    -> DONE
-+ {found_torres_journal} [His own journal. He knows what it costs, and he's doing it anyway.]
++ [His own journal. He knows what it costs, and he's doing it anyway.]
     {proof_given:
         In his own hand. And you've shown me how. That's both.
         -> phone_significant_findings
@@ -498,7 +489,7 @@ I sign that log off every Monday. I never once read the front door.
 #speaker:patricia_morgan
 ...Damn. His kids drew on the tablecloth at our Christmas party.
 {halloran_accused:
-    And I'll have Ruth's access back on tonight. You can do your own apologising.
+    And I'll have Ruth's access back tonight. You can do your own apologising.
 }
 #complete_task:identify_torres
 ~ torres_identified = true
