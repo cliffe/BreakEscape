@@ -346,12 +346,20 @@ module ValidateNpcNeeds
   # slots until a reload or a recycle).
 
   # Signature tricks slice 4: a mapping's `needs.visit` sends the NPC to a person or an object
-  # ({ npcId | objectId, useSeconds? }). Exactly one target, which exists; useSeconds 1 to 60. A
-  # warning when the target's room is outside the visitor's leash, because the visit would be dropped
-  # (room_forbidden) after 120 s.
+  # ({ npcId | objectId, useSeconds? }). Exactly one target, which exists; useSeconds 1 to 60. The
+  # visitor needs a needs or interests block, or control() queues nothing. A phone NPC has no
+  # sprite, so a visit to one drops as no_target. A warning when every room the target may stand
+  # in (declared room plus needsRooms) is outside the visitor's leash, because the visit would be
+  # dropped (room_forbidden) after 120 s; a partial overlap is warned too.
   def self.check_visit_commands(json, npcs, objs, issues)
     npc_rooms = Hash.new { |h, k| h[k] = [] }
-    npcs.each { |room_id, n| npc_rooms[n['id']] << room_id if n['id'].is_a?(String) }
+    npc_by_id = {}
+    npcs.each do |room_id, n|
+      next unless n['id'].is_a?(String)
+
+      npc_rooms[n['id']] << room_id
+      npc_by_id[n['id']] = n
+    end
     npcs.each do |npc_room, npc|
       Array(npc['eventMappings']).each do |m|
         next unless m.is_a?(Hash) && m['needs'].is_a?(Hash) && m['needs'].key?('visit')
@@ -361,6 +369,9 @@ module ValidateNpcNeeds
         unless spec.is_a?(Hash)
           issues << "❌ ERROR: #{where} must be { npcId } or { objectId }, with an optional useSeconds."
           next
+        end
+        unless npc['needs'].is_a?(Hash) || npc['interests'].is_a?(Hash)
+          issues << "❌ ERROR: #{where} is on an NPC with neither a needs nor an interests block; the visit queues nothing."
         end
         has_npc = spec.key?('npcId')
         has_obj = spec.key?('objectId')
@@ -379,9 +390,20 @@ module ValidateNpcNeeds
             issues << "❌ ERROR: #{where} npcId '#{target}' is not an NPC in this scenario."
             next
           end
-          rules = npc_rooms[target].map { |r| leash_rule(json, npc, r, home_room) }
-          if rules.all?
-            issues << "⚠️ WARNING: #{where} '#{target}' is only in rooms this NPC may not enter (#{rules.first}); the visit is dropped as room_forbidden."
+          target_npc = npc_by_id[target]
+          if target_npc && target_npc['npcType'] == 'phone'
+            issues << "❌ ERROR: #{where} npcId '#{target}' is a phone NPC; the visit drops as no_target."
+          end
+          rooms = npc_rooms[target].dup
+          rooms.concat(Array(target_npc['needsRooms'])) if target_npc && target_npc['needsRooms'].is_a?(Array)
+          rooms = rooms.compact.uniq
+          ruled = rooms.map { |r| [r, leash_rule(json, npc, r, home_room)] }
+          forbidden = ruled.select { |_, rule| rule }
+          if forbidden.any? && forbidden.length == ruled.length
+            issues << "⚠️ WARNING: #{where} '#{target}' is only in rooms this NPC may not enter (#{forbidden.first[1]}); the visit is dropped as room_forbidden."
+          elsif forbidden.any?
+            names = forbidden.map(&:first).join(', ')
+            issues << "⚠️ WARNING: #{where} '#{target}' may stand in rooms this NPC may not enter (#{names}); dropped if they are in #{names} at the time."
           end
         else
           objects = objs.select { |o| o.id == target }

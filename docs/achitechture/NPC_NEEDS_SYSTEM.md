@@ -278,15 +278,21 @@ stays (default 8). The kind is always `visit`, so a mapping cannot queue `check`
 `open_room` visits. A running job is never interrupted: the walk starts when the current use ends.
 Events: `npc_visit_done:<npcId>` with `{ npcId, kind: 'visit', at, data }` when the stay ends (a
 mapping or a scenario trigger can use it, for example `where: { "kind": "visit" }`), then the NPC walks
-home; `npc_visit_dropped:<npcId>` with a `reason` when the visit cannot start within 120 s. The drop
+home; `npc_visit_dropped:<npcId>` with a `reason` when the visit cannot start within 120 s of the NPC
+being free. The drop clock starts on the first attempt, so time frozen in a chat or spent in a use
+does not count. The drop
 rule: a target in a room the NPC may not enter (`needsRooms`, `needsAvoidRooms`, a `needsPrivateTo`
 room; its home room is always allowed), a missing or unreachable target, or any other block, drops the
 visit cleanly (`room_forbidden`, `no_object`, `no_target`, `unreachable`, else `timeout`); nothing
-waits on it. A malformed command (both targets, neither, a non-string id, `useSeconds` outside 1 to 60)
-returns false and queues nothing. Queued visits are not saved: a reload during the walk drops it, and
-a `onceOnly` mapping that already fired does not queue it again. The validator
-(`scripts/validate_npc_needs.rb`) errors on a bad shape or a missing target and warns when the target
-is outside the visitor's rooms.
+waits on it. An `npcId` target's room must already be built whenever the mapping can fire (on every
+route to the visitor, or the start room); otherwise the visit waits as `no_target` and drops after
+120 s of the NPC being free; after a resume this can lose the visit. A malformed command (both
+targets, neither, a non-string id, `useSeconds` outside 1 to 60) returns false and queues nothing.
+Queued visits are not saved: a reload during the walk drops it, and a `onceOnly` mapping that already
+fired does not queue it again. The validator (`scripts/validate_npc_needs.rb`) errors on a bad shape,
+a missing target, a visitor with neither a `needs` nor an `interests` block, or a phone-NPC target,
+and warns when every room the target may stand in (declared room plus `needsRooms`) is outside the
+visitor's rooms, or when only some of those rooms are.
 
 ### 3.5 Scenario field
 
