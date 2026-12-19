@@ -149,7 +149,7 @@
   {
    "said": [
     "set server_hall_reached=true",
-    "aim unlocked: reach_the_control_room,trace_the_intrusion"
+    "aim unlocked: reach_the_control_room"
    ]
   },
   {

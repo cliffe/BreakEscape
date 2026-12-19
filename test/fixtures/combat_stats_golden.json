@@ -1896,7 +1896,7 @@
      "aggroDistance": 96,
      "chaseRange": 400,
      "pauseToAttack": true,
-     "leash": false,
+     "leash": true,
      "chaseAcrossRooms": false,
      "startHostile": false,
      "influenceThreshold": -50,
@@ -1923,7 +1923,7 @@
      "aggroDistance": 96,
      "chaseRange": 400,
      "pauseToAttack": true,
-     "leash": false,
+     "leash": true,
      "chaseAcrossRooms": false,
      "startHostile": true,
      "influenceThreshold": -50,
@@ -6795,6 +6795,14 @@
     "timed_caller"
    ]
   },
+  "test_phone_form_resume": {
+   "fightDifficulty": "story",
+   "hostile": {},
+   "defaultNpcs": [
+    "desk_line",
+    "sam"
+   ]
+  },
   "test_phone_line_tags": {
    "fightDifficulty": "story",
    "hostile": {},
@@ -7333,6 +7341,13 @@
     "test_rf_desk_line",
     "test_rf_handler",
     "test_rf_mender"
+   ]
+  },
+  "test_ring_blocks_screens": {
+   "fightDifficulty": "story",
+   "hostile": {},
+   "defaultNpcs": [
+    "caller"
    ]
   },
   "test_room_preload": {

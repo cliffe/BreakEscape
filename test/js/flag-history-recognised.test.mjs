@@ -25,6 +25,13 @@ test('a recognised key flag shows in the list, not as a tick', () => {
     assert.doesNotMatch(html, /DONE/);
 });
 
+test('the note shows on the row itself, not only on hover; no note, no note line', () => {
+    const withNote = flagHistoryHtml([], [{ flag: 'flag{k}', note: 'It opens the lockbox in the rack.' }], esc);
+    assert.match(withNote, /<span class="flag-recognised-note">It opens the lockbox in the rack\.<\/span>/);
+    const noNote = flagHistoryHtml([], [{ flag: 'flag{k}', note: '' }], esc);
+    assert.doesNotMatch(noNote, /flag-recognised-note/);
+});
+
 test('consumed flags keep the tick and come first; a flag in both lists shows once', () => {
     const html = flagHistoryHtml(['flag{a}'], [{ flag: 'flag{k}', note: '' }, { flag: 'flag{a}', note: '' }], esc);
     assert.equal((html.match(/<li /g) || []).length, 2);

@@ -1,0 +1,13 @@
+{
+  "key": "6c81f0f0cba81f18923733235cb8b3c5",
+  "npc": "ward_nurse",
+  "text": "We lost one in Bay B. I couldn't get there. Her family's in there with her.",
+  "voice": "Kore",
+  "style": "Ward sister, twenty years on the wards. Consistent Belfast / Northern Irish accent throughout. Exhausted, dry, absolutely unsentimental about everything except her patients. Quiet controlled urgency, never raises her voice.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m02_ransomed_trust",
+  "source": "generate",
+  "generated": "2026-12-18",
+  "recorded_at": "2026-12-18T17:23:42Z"
+}

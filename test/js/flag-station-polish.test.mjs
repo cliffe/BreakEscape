@@ -50,9 +50,11 @@ test('m3: launch-abort and lock modes share the FLAG header look, on-grid sizes,
     assert.doesNotMatch(lock, /—/);
 });
 
-test('m1: reward icons are text tags, not emoji', () => {
+test('m1: reward icons are text tags, not emoji; a received item shows its picture (S8)', () => {
     assert.doesNotMatch(js, /[\u{1F300}-\u{1FAFF}\u2600-\u27BF]/u);
-    assert.match(js, /give_item: '\[ITEM\]'/);
+    assert.match(js, /unlock_door: '\[DOOR\]'/);
+    assert.doesNotMatch(js, /give_item: '\[ITEM\]'/);
+    assert.match(js, /class="reward-item-img"/);
 });
 
 test('n2: short screens trim the description margin', () => {

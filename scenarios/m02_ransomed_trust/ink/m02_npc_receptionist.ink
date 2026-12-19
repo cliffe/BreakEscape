@@ -52,6 +52,7 @@ VAR ward_recovering = false // Synced scenario global
 VAR paid_ransom = false // Synced scenario global
 VAR ghost_keys_used = false // Synced scenario global
 VAR bernie_said_decision = false
+VAR reached_security_office = false // Synced scenario global: the player has been through Val's office; Doyle's lanyard no longer helps
 
 // ===========================================
 // ENTRY
@@ -363,8 +364,12 @@ Bernie Nwosu: I signed you in. That's on the page. That's what I've got.
 * [That's fair. I'll find another way.]
     ~ bernie_influence += 1
     # influence_increased
-    Bernie Nwosu: If it helps, the wards issue their own lanyards. Sister Doyle's got a drawer full for the agency staff.
-    Bernie Nwosu: I didn't say that.
+    {not reached_security_office:
+        Bernie Nwosu: If it helps, the wards issue their own lanyards. Ask Sister Doyle for an agency one.
+        Bernie Nwosu: I didn't say that.
+    - else:
+        Bernie Nwosu: Then you'd better find it.
+    }
     ~ hub_quiet = true
     #exit_conversation
     -> hub

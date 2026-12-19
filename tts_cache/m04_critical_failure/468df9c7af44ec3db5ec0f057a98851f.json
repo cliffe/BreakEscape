@@ -1,0 +1,13 @@
+{
+  "key": "468df9c7af44ec3db5ec0f057a98851f",
+  "npc": "narrator",
+  "text": "You give ground. He doesn't follow, and he doesn't take his eyes off you.",
+  "voice": "Algenib",
+  "style": "Cinematic noir detective voice over narrator.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m04_critical_failure",
+  "source": "generate",
+  "generated": "2026-12-18",
+  "recorded_at": "2026-12-18T14:31:50Z"
+}

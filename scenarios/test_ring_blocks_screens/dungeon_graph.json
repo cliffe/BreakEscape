@@ -1,0 +1,10 @@
+{
+  "scenario": "test_ring_blocks_screens",
+  "start_room": "front_office",
+  "nodes": [
+
+  ],
+  "edges": [
+
+  ]
+}

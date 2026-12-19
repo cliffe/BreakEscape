@@ -110,7 +110,9 @@ class MappingIndexDriftTest < Minitest::Test
   def with_sibling_repo
     Dir.mktmpdir do |repo|
       sh = ->(*cmd) { Open3.capture2e(*cmd, chdir: repo).tap { |o, s| assert s.success?, o } }
-      sh.call('git', 'init', '-q', '-b', 'main')
+      # git init -b needs git 2.28+; init + symbolic-ref also works on 2.25 (merge-bot VM).
+      sh.call('git', 'init', '-q')
+      sh.call('git', 'symbolic-ref', 'HEAD', 'refs/heads/main')
       sh.call('git', 'config', 'user.email', 't@example.com')
       sh.call('git', 'config', 'user.name', 't')
       dir = File.join(repo, 'scenarios', 'm99_x')

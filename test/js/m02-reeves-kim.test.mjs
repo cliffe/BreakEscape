@@ -84,13 +84,15 @@ test('Kim hub: the vote advice is hidden once the ransom decision is made', () =
     assert.ok(noReach.labels().some((t) => t.includes('Anything odd on nights')), 'other hub choices stay');
 });
 
-test('Kim fire_drill: one line, keeps the evidence flag, accusing her stays reachable', () => {
+test('Kim fire_drill: one line, no evidence flag (S5-32), accusing her stays reachable', () => {
     const r = open(kimSrc, 'fire_drill', {});
-    assert.match(r.out.text, /Not one I approved\. Drills go through Security\. Ask Val Okonkwo who signed for it\./);
-    assert.ok(r.out.tags.includes('set_global:insider_evidence_partial:true'), JSON.stringify(r.out.tags));
-    assert.equal(r.s.variablesState['insider_evidence_partial'], true);
+    assert.match(r.out.text, /Not a fire drill I approved\. Drills go through Security\. Ask Val Okonkwo who signed for it\./);
+    assert.ok(!r.out.tags.includes('set_global:insider_evidence_partial:true'), 'S5-32: no longer sets the evidence flag');
+    assert.notEqual(r.s.variablesState['insider_evidence_partial'], true);
     assert.ok(r.labels().length > 0, 'returns to the hub');
-    assert.ok(r.labels().some((t) => t.includes('You deferred the servers. Was it you?')), 'accuse choice reachable from the hub');
+    // S5-32: the choice needs other evidence now; fire_drill alone no longer unlocks it
+    assert.ok(!r.labels().some((t) => t.includes('You deferred the servers. Was it you?')), 'accuse choice stays hidden on this evidence alone');
+    assert.ok(open(kimSrc, 'fire_drill', { insider_evidence_partial: true }).labels().some((t) => t.includes('You deferred the servers. Was it you?')), 'accuse choice reachable with other evidence');
     assert.ok(!r.labels().some((t) => t.includes('Anything odd on nights')), 'taken choice leaves the menu');
     assert.ok(!r.out.text.includes('Half past two'));
     const all = JSON.stringify(JSON.parse(kimSrc));

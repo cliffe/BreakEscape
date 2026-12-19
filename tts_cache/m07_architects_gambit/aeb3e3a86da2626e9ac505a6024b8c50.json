@@ -1,0 +1,13 @@
+{
+  "key": "aeb3e3a86da2626e9ac505a6024b8c50",
+  "npc": "closing_debrief",
+  "text": "Their backup server gave away an operator's name, read out the password, and let that account make itself root. You used all three.",
+  "voice": "Charon",
+  "style": "SAFETYNET director reading a night that has already happened. Consistent British Received Pronunciation accent throughout -- do not shift to any other accent. Low, deliberate, unhurried even under a countdown. He does not raise his voice and he does not soften anything.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m07_architects_gambit",
+  "source": "generate",
+  "generated": "2026-12-18",
+  "recorded_at": "2026-12-18T15:22:50Z"
+}

@@ -1,0 +1,13 @@
+{
+  "key": "9ee805874a80d47ca16c0a0196036270",
+  "npc": "operative_relay",
+  "text": "No. But you're here, and that's enough. Last chance to be somewhere else.",
+  "voice": "Pulcherrima",
+  "style": "ENTROPY operative, late thirties. Speak with a consistent Scottish (Edinburgh) accent throughout -- do not shift to any other accent. Cool, mid-range pitch; measured, unhurried pace. Confident and almost friendly; she costed this and came anyway, and nothing about it frightens her.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m04_critical_failure",
+  "source": "generate",
+  "generated": "2026-12-18",
+  "recorded_at": "2026-12-18T14:31:20Z"
+}
