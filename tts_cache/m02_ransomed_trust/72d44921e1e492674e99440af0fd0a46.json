@@ -1,0 +1,21 @@
+{
+  "key": "72d44921e1e492674e99440af0fd0a46",
+  "npc": "ghost",
+  "text": "Whoever signed for it is no use to me now.",
+  "voice": "Iapetus",
+  "style": "ENTROPY field operative. Deliberately unplaceable -- an educated English base with every regional marker sanded off, the way someone sounds when they have consciously trained their own accent out. Unhurried, precise, never raises the pitch. Speaks as though reading a conclusion they reached months ago and have no further doubts about.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m02_ransomed_trust",
+  "source": "generate",
+  "generated": "2026-12-18",
+  "recorded_at": "2026-12-18T17:20:50Z",
+  "voice_fx": {
+    "preset": "entropy-comms",
+    "recipe": "entropy-comms-b-2026-11-24",
+    "clean": "clean/72d44921e1e492674e99440af0fd0a46.mp3",
+    "clean_md5": "7754110aed266514b0a6dde1d9f3695b",
+    "baked_md5": "6f84f0887d88273269c86d93de1ab285",
+    "baked": "2026-12-18"
+  }
+}

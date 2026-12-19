@@ -44,9 +44,9 @@ module BreakEscape
     end
 
     test "a mid-thread line, in a knot reached after a choice, resolves as voiced" do
-      result = resolve('Forty feet. That\'s a very precise number for someone who\'s telling me numbers are the problem.')
+      result = resolve('She was on that machine last night as well. And the night before. Nobody sent for you then.')
       assert_nil result.error
-      assert_match(/\AForty feet\./, result.line)
+      assert_match(/\AShe was on that machine last night/, result.line)
       result = resolve('Less than five per cent of what they found for the scanner.')
       assert_nil result.error
       assert_match(/\ALess than five per cent/, result.line)

@@ -91,11 +91,12 @@ test('Ghost: no stage directions left in spoken lines, delivery tags kept, wordi
 
 test('Ghost flag barks: reworded, dropped once the scene was heard, VARs set by the knots', () => {
     const p = mappingWith("You're in my backup server.");
-    assert.match(p, /Answer me\./);
+    assert.doesNotMatch(p, /Answer me\./, 'S5-22: the demand is cut');
     assert.match(p, /"skipIfGlobal": "ghost_proftpd_scene_seen"/);
     assert.doesNotMatch(p, /ghost_contacted_player/, 'proftpd bark no longer waits for first contact (M1)');
     const b = mappingWith('Your field kit dropped for a second');
-    assert.match(b, /That was me\. Answer me\./);
+    assert.match(b, /That was me\./);
+    assert.doesNotMatch(b, /Answer me\./, 'S5-22: the demand is cut');
     assert.match(b, /"skipIfGlobal": "ghost_backup_scene_seen"/);
     assert.doesNotMatch(b, /ghost_contacted_player/, 'database bark no longer waits for first contact (M1)');
     // in place: the count of eventMappings on the Ghost list is unchanged (no new mapping), and the bark is not in the other submit mappings
