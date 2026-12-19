@@ -129,6 +129,11 @@ Ravi Menon: While you're here, a hand? My slides are on a stick in my laptop bag
 }
 ~ menon_went_cold = false
 ~ menon_push_owed = false
+// Signature slice 2: the favour's thanks. A multi-line block, so the validator reads its gate (DL8 opening walk):
+// the grant is not an opening cell. Cold, Burned and done close it, the same as the casebook route.
+{ lodge_menon_qpq and not menon_qpq_seen and not ded_l_menon_cold and not ded_l_menon_burned and not menon_done():
+    -> menon_qpq_thanks
+}
 {
 - menon_done():
     {
@@ -164,8 +169,6 @@ Ravi Menon: While you're here, a hand? My slides are on a stick in my laptop bag
         }
     }
     Ravi Menon: I've said what I'm going to say tonight. Sorry. #delivery: quiet, closed
-- lodge_menon_qpq and not menon_qpq_seen:
-    -> menon_qpq_thanks
 - ded_l_menon_recovered and not menon_thaw_noted:
     ~ menon_thaw_noted = true
     ~ menon_thaw_caught_n = ded_l_menon_caught_n
