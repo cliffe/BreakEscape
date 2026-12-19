@@ -25,9 +25,10 @@ test('(a) ink: the option needs the door log tried, the hook heard and no closer
     const s = ink('ded_l_secretary.ink');
     const line = s.split('\n').find((l) => l.startsWith('+') && l.endsWith('-> siobhan_trick'));
     assert.ok(line, 'the option line');
-    for (const c of ['lodge_door_log_tried', 'siobhan_night_heard', 'not lodge_siobhan_clone_done', 'not siobhan_clone_shown', 'not ded_l_secretary_cold', 'not siobhan_went_cold', 'not pq_ded_l_secretary_handed']) assert.ok(line.includes(c), c);
+    for (const c of ['lodge_door_log_tried', 'not lodge_door_log_done', 'lodge_card_copier_held', 'siobhan_night_heard', 'not lodge_siobhan_clone_done', 'not siobhan_clone_shown', 'not ded_l_secretary_cold', 'not siobhan_went_cold', 'not pq_ded_l_secretary_handed']) assert.ok(line.includes(c), c);
     assert.ok(/=== siobhan_talk_night ===[\s\S]*~ siobhan_night_heard = true/.test(s), 'the hook sets an NPC-local flag');
-    assert.ok(/My badge stays on its lanyard all night\./.test(s), 'the hook line');
+    assert.ok(/My badge stays on its lanyard all night\. It is what opens the door log in the office\./.test(s), 'the hook line names what the badge opens');
+    assert.ok(!/The office reader wants it/.test(s), 'the hook does not say the badge opens the office door');
     assert.ok(/#clone_keycard:lodge_secretary_card/.test(s));
     assert.ok(/I'd rather keep that on me\. #set_global:siobhan_trick_done:true #set_global:lodge_siobhan_clone_done:true/.test(s));
     assert.ok(/She clips the badge inside her cardigan\./.test(s), 'the failure is seen');
@@ -40,16 +41,19 @@ test('(a) a saved copy charges a granted push; a cancelled one resets the hub fl
     const s = ink('ded_l_secretary.ink');
     assert.ok(/=== hub ===\n~ siobhan_clone_shown = false/.test(s), 'reset at hub entry');
     const after = s.match(/=== siobhan_trick_after ===\n([\s\S]*?)(?=^===|^\/\/ What a push)/m)[1];
-    assert.ok(/lodge_siobhan_clone_done:[\s\S]*se_influence\(-10, "push_granted"\)[\s\S]*-> siobhan_push_close/.test(after));
-    assert.ok(/~ siobhan_clone_shown = false\n~ siobhan_trick_pushed = false/.test(after));
+    assert.ok(/lodge_siobhan_clone_done:[\s\S]*lodge_siobhan_push_owed:[\s\S]*-> siobhan_trick_charge ->[\s\S]*-> siobhan_push_close/.test(after));
+    assert.ok(/~ siobhan_clone_shown = false\n~ lodge_siobhan_push_owed = false/.test(after));
     const push = s.match(/=== siobhan_trick_push_ok ===\n([\s\S]*?)(?=^===)/m)[1];
     assert.ok(!/se_influence/.test(push), 'the cost waits for a saved copy');
+    assert.ok(/=== hub ===[\s\S]*?lodge_siobhan_push_owed and lodge_siobhan_clone_done:\n\s+-> siobhan_trick_charge ->/.test(s), 'a reload in the resume gap charges at the next hub entry');
+    assert.ok(/=== siobhan_trick_charge ===[\s\S]*?se_influence\(-10, "push_granted"\)/.test(s));
+    assert.ok(!/She goes back to her screen/.test(s), 'no throwaway line before a cancelled copy speaks');
 });
 
 test('(a) every ink line the slice adds is at most 30 words', () => {
     const s = ink('ded_l_secretary.ink');
     const knots = [...s.matchAll(/^=== (siobhan_trick\w*) ===\n([\s\S]*?)(?=^===|^\/\/ What a push)/gm)].map((m) => m[2]).join('\n');
-    const lines = [...knots.matchAll(/^(?:Siobhan Doyle|Narrator): (.*?)(?: #.*)?$/gm)].map((m) => m[1]).concat(['My badge stays on its lanyard all night. The office reader wants it every time I go in.']);
+    const lines = [...knots.matchAll(/^(?:Siobhan Doyle|Narrator): (.*?)(?: #.*)?$/gm)].map((m) => m[1]).concat(['My badge stays on its lanyard all night. It is what opens the door log in the office.']);
     assert.ok(lines.length >= 6, String(lines.length));
     for (const l of lines) assert.ok(l.split(/\s+/).length <= 30, l);
     const h = ink('ded_l_handler.ink');
@@ -62,17 +66,18 @@ test('(b) rendered scenario: the start cloner, globals, synced vars, roll and tr
     const items = J.startItemsInInventory;
     const c = items.find((i) => i.type === 'rfid_cloner');
     assert.ok(c && c.takeable && Array.isArray(c.saved_cards) && c.saved_cards.length === 0);
-    for (const k of ['lodge_door_log_tried', 'lodge_siobhan_clone_done', 'siobhan_trick_done']) assert.equal(J.globalVariables[k], false, k);
+    for (const k of ['lodge_door_log_tried', 'lodge_siobhan_clone_done', 'siobhan_trick_done', 'lodge_siobhan_push_owed', 'lodge_door_log_done']) assert.equal(J.globalVariables[k], false, k);
+    assert.equal(J.globalVariables.lodge_card_copier_held, true, 'the start kit holds the copier');
     const r = J.globalVariables.lodge_push_secretary_trick;
     assert.ok(Number.isInteger(r) && r >= 1 && r <= 100);
     const sec = Object.values(J.rooms).flatMap((x) => x.npcs || []).find((n) => n.id === 'ded_l_secretary');
     const sv = J.social.characters.ded_l_secretary.syncedVars;
-    assert.ok(sv.includes('lodge_siobhan_clone_done') && sv.includes('siobhan_trick_done'));
+    for (const k of ['lodge_siobhan_clone_done', 'siobhan_trick_done', 'lodge_siobhan_push_owed', 'lodge_card_copier_held', 'lodge_door_log_done']) assert.ok(sv.includes(k), k);
     assert.equal(sec.rfidCard.card_id, 'lodge_secretary_card');
     const ids = J.triggers.map((t) => t.id);
     const a = J.triggers.find((t) => t.id === 't_lodge_doorlog_tried');
     const b = J.triggers.find((t) => t.id === 't_lodge_siobhan_cloned');
-    assert.ok(a && b && ids.indexOf(a.id) < ids.length && a.once && b.once);
+    assert.ok(a && b && ids.filter((i) => i === a.id).length === 1 && ids.filter((i) => i === b.id).length === 1 && a.once && b.once);
     assert.deepEqual(a.actions, [{ type: 'set_global', key: 'lodge_door_log_tried', value: true }]);
     assert.deepEqual(b.actions, [{ type: 'set_global', key: 'lodge_siobhan_clone_done', value: true }]);
 });
@@ -103,5 +108,5 @@ test('(c) [check] the door log tap fires the trigger and no other office object 
 });
 
 test('(d) the route fixtures exist', () => {
-    for (const n of ['success', 'failure', 'cancel_retry', 'cold_closed', 'option_gated', 'option_needs_hook', 'price_prompt', 'push_granted', 'push_granted_cancelled', 'option_gone_after_success', 'hook_sets_flag']) assert.ok(existsSync(join(routesDir, `siobhan_trick_${n}.json`)), n);
+    for (const n of ['success', 'failure', 'cancel_retry', 'cold_closed', 'option_gated', 'option_needs_hook', 'price_prompt', 'push_granted', 'push_granted_cancelled', 'option_gone_after_success', 'hook_sets_flag', 'option_gone_after_log', 'option_needs_copier', 'push_reload_gap']) assert.ok(existsSync(join(routesDir, `siobhan_trick_${n}.json`)), n);
 });

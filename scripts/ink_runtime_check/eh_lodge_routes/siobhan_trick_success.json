@@ -25,17 +25,19 @@
   {
    "said": [
     "copier close",
-    "goes back to her screen"
+    "drops back on its lanyard"
    ]
   },
   {
    "expect": {
     "lodge_siobhan_clone_done": true,
-    "siobhan_trick_done": false
+    "siobhan_trick_done": false,
+    "ded_l_secretary_influence": 10
    }
   },
   {
    "maxRun": 9
   }
- ]
+ ],
+ "influence": true
 }

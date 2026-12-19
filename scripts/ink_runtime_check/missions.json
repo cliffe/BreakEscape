@@ -4052,6 +4052,8 @@
       "lodge_door_log_done": false,
       "lodge_door_log_tried": false,
       "lodge_siobhan_clone_done": false,
+      "lodge_siobhan_push_owed": false,
+      "lodge_card_copier_held": true,
       "siobhan_trick_done": false,
       "lodge_vestry_log_done": false,
       "lodge_av_dock_set": false,

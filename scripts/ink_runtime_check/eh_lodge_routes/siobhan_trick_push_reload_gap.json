@@ -1,0 +1,43 @@
+{
+ "influence": true,
+ "steps": [
+  {
+   "note": "siobhan: a granted push whose chat is reloaded after the save still pays the -10, once"
+  },
+  {
+   "set": {
+    "lodge_door_log_tried": true,
+    "siobhan_night_heard": true,
+    "ded_l_secretary_influence": 0,
+    "lodge_push_secretary_trick": 1,
+    "lodge_siobhan_push_owed": true,
+    "lodge_siobhan_clone_done": true
+   }
+  },
+  {
+   "talk": "secretary",
+   "knot": "hub",
+   "picks": [],
+   "reload": "wipe"
+  },
+  {
+   "expect": {
+    "ded_l_secretary_influence": -10,
+    "lodge_siobhan_push_owed": false
+   }
+  },
+  {
+   "talk": "secretary",
+   "knot": "hub",
+   "picks": []
+  },
+  {
+   "expect": {
+    "ded_l_secretary_influence": -10
+   }
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

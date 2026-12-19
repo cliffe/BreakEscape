@@ -31,7 +31,9 @@
   },
   {
    "expect": {
-    "lodge_siobhan_clone_done": false
+    "lodge_siobhan_clone_done": false,
+    "ded_l_secretary_influence": 0,
+    "lodge_siobhan_push_owed": false
    }
   },
   {
@@ -42,5 +44,6 @@
   {
    "maxRun": 9
   }
- ]
+ ],
+ "influence": true
 }

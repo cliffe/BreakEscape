@@ -3,6 +3,8 @@
 // answers the personal-quest finale waits for.
 // usage: node scripts/ink_runtime_check/eh_lodge_routes/route.js scripts/ink_runtime_check/eh_lodge_routes/<name>.json
 //
+// Route-file flag "influence": true binds se_influence (adds the delta to <npc>_influence), for fixtures that assert a cost.
+//
 // The scenario is rendered (ruby, BreakEscape::ScenarioBinding) for its globalVariables. eventMappings are not run.
 //
 // Route file: { "globals": {...}, "steps": [ step, ... ] } where a step is one of
@@ -51,7 +53,13 @@ function setGlobal(k, v) {
   if (IMPORTED.has(k)) { out(`   [FAIL: write to imported read-only global ${k}=${JSON.stringify(v)}]`); fail(); return; }
   G[k] = v;
 }
-function load(f) { const s = new inkjs.Story(fs.readFileSync(path.join(DIR, f + '.json'), 'utf8').replace(/^﻿/, '')); s.allowExternalFunctionFallbacks = true; try { s.BindExternalFunction('player_name', () => 'Agent'); } catch (e) {} return s; }
+function load(f) {
+  const s = new inkjs.Story(fs.readFileSync(path.join(DIR, f + '.json'), 'utf8').replace(/^﻿/, '')); s.allowExternalFunctionFallbacks = true; try { s.BindExternalFunction('player_name', () => 'Agent'); } catch (e) {}
+  // Opt-in ("influence": true in the route file): se_influence adds its delta to the NPC's influence number, so a fixture can
+  // read what a push cost. Off by default (the fallback is a no-op), so older fixtures read the same.
+  if (route.influence) { const v = f.replace(/_line$/, '') + '_influence'; try { s.BindExternalFunction('se_influence', (delta, reason) => { if (s.variablesState.GlobalVariableExistsWithName(v)) { s.variablesState[v] = s.variablesState[v] + delta; out(`      [se_influence ${delta} ${reason}]`); } return 0; }); } catch (e) {} }
+  return s;
+}
 function syncIn(s) { for (const k of Object.keys(G)) { if (s.variablesState.GlobalVariableExistsWithName(k)) s.variablesState[k] = G[k]; } }
 function syncOut(s) {
   for (const k of Object.keys(G)) {
