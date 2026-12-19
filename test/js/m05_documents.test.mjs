@@ -78,7 +78,7 @@ test('leaflet task: the pair adds the text only when both are read; the leaflet 
     assert.equal(bare.eventPattern, 'global_variable_changed:found_pamphlet');
     assert.equal(bare.onceOnly, true);
     assert.equal(fires(bare, { globalVars: { found_pamphlet: true }, value: true }), true);
-    assert.equal(hax.eventMappings.at(-1), bare);
+    assert.ok(hax.eventMappings.includes(bare), 'bare leaflet tick still present after later appends');
     const ms = all.filter(m => m.sendTimedMessage);
     assert.equal(ms.length, 2);
     const byPat = Object.fromEntries(ms.map(m => [m.eventPattern, m]));
@@ -97,7 +97,7 @@ test('leaflet task: the pair adds the text only when both are read; the leaflet 
         assert.equal(m.sendTimedMessage.message, 'Same hand as his journal. He said yes months ago.');
     }
     assert.equal(scenario.globalVariables.pamphlet_journal_matched, false);
-    assert.equal(hax.eventMappings.at(-8).eventPattern, 'global_variable_changed:found_torres_journal', 'only the exposure ring, the five office-life struck mappings and the bare leaflet tick come later');
+    assert.equal(hax.eventMappings.at(-13).eventPattern, 'global_variable_changed:found_torres_journal', 'exposure ring, five office-life struck mappings, bare leaflet tick, then five slice B1 mappings come later');
 });
 
 test('upload documents use role wording and no person', { skip }, () => {

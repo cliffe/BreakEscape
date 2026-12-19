@@ -235,7 +235,7 @@ torres_journal_excerpt = "Met the Recruiter again. Debt relief plus a standing r
           { "text": "── THE CASE ──",                                      "style": "section-header" },
           { "text": "NAMED ON THE EVIDENCE: before the portal's manifest was in", "style": "entry", "_comment": "Pass 5 R2 B1/B2/m1, R3-1: the reward needs the badge-log reasoning given in a reason menu before the naming (not the post-naming disclosure click), no guessed reason and no accusation, not only the timing.", "condition": "globalVars.named_before_portal && globalVars.door_log_reasoned_first && !globalVars.torres_reason_guessed && !globalVars.halloran_accused && !globalVars.door_log_hinted" },
           { "text": "MOTIVE, MEANS AND AUTHORISATION: all on file",       "style": "entry", "condition": "(globalVars.found_medical_bills || globalVars.found_torres_journal || globalVars.found_vetting_file) && globalVars.found_pamphlet" },
-          { "text": "RECRUITMENT PIPELINE: TalentStack link not documented", "style": "entry", "condition": "!globalVars.found_pamphlet && !globalVars.found_pipeline_list" },
+          { "text": "RECRUITMENT: TalentStack link not found", "style": "entry", "condition": "!globalVars.found_pamphlet && !globalVars.found_pipeline_list" },
           { "text": "BORROWED BADGE: Halloran's spare traced back to Torres", "style": "entry", "condition": "globalVars.door_log_reasoned && !globalVars.halloran_accused" },
           { "text": "WRONG ACCUSATION: Dr Ruth Halloran suspended, then cleared", "style": "warning", "condition": "globalVars.halloran_accused" },
           { "text": "FALSE START: a wrong name or reason before the right one", "style": "warning", "_comment": "Struggling run A (D3): wrong names and reasons now cost Patricia's trust and the call; this is the record of it.", "condition": "globalVars.torres_reason_guessed && !globalVars.halloran_accused" },
@@ -273,17 +273,17 @@ torres_journal_excerpt = "Met the Recruiter again. Debt relief plus a standing r
           { "text": "OFFER REFUSED, but the TalentStack list was never recovered", "style": "entry", "condition": "globalVars.recruiter_deal_decided && !globalVars.recruiter_deal_accepted && !globalVars.found_pipeline_list" },
           { "text": "OFFER LEFT UNANSWERED: she rang off without a yes", "style": "entry", "condition": "globalVars.recruiter_deal_offered && !globalVars.recruiter_deal_decided" },
           { "text": "OFFER TAKEN: forty-seven names left in her pipeline", "style": "warning", "condition": "globalVars.recruiter_deal_accepted && !globalVars.recruiter_deal_confessed" },
-          { "text": "OFFER TAKEN, THEN CONFESSED: the list went in late",  "style": "warning", "condition": "globalVars.recruiter_deal_accepted && globalVars.recruiter_deal_confessed" },
+          { "text": "OFFER TAKEN, THEN CONFESSED: the list went to her courier; you told us after",  "style": "warning", "condition": "globalVars.recruiter_deal_accepted && globalVars.recruiter_deal_confessed" },
           { "text": "SHE NEVER MADE HER PITCH: the TalentStack list went to SAFETYNET", "style": "entry", "_comment": "Pass 5 A2: no longer worded as the player's miss. With the sweep the envelope can always be read before the call-in.", "condition": "!globalVars.recruiter_deal_offered && globalVars.found_pipeline_list && !globalVars.recruiter_threat_made" },
           { "text": "SHE WARNED YOU OFF, THEN WENT QUIET: the TalentStack list went to SAFETYNET", "style": "entry", "_comment": "S6: the early threat was made but the post-fate call never came. The NO RECORD fallback already excludes this case.", "condition": "!globalVars.recruiter_deal_offered && globalVars.found_pipeline_list && globalVars.recruiter_threat_made" },
-          { "text": "TALENTSTACK LIST: left unread under the terminal keyboard", "style": "warning", "_comment": "Pass 5 A2: shows only when the player called in without reading the envelope that HaX's call-in named.", "condition": "!globalVars.recruiter_deal_offered && !globalVars.found_pipeline_list" },
-          { "text": "NO RECORD of the recruiter's offer", "style": "entry", "_comment": "Release audit: fallback so this section never prints a bare heading; true only when no line above holds.", "condition": "!(globalVars.recruiter_deal_decided && !globalVars.recruiter_deal_accepted && globalVars.found_pipeline_list) && !(globalVars.recruiter_deal_decided && !globalVars.recruiter_deal_accepted && !globalVars.found_pipeline_list) && !(globalVars.recruiter_deal_offered && !globalVars.recruiter_deal_decided) && !(globalVars.recruiter_deal_accepted && !globalVars.recruiter_deal_confessed) && !(globalVars.recruiter_deal_accepted && globalVars.recruiter_deal_confessed) && !(!globalVars.recruiter_deal_offered && globalVars.found_pipeline_list) && !(!globalVars.recruiter_deal_offered && !globalVars.found_pipeline_list)" },
+          { "text": "TALENTSTACK LIST: left unread under the terminal keyboard", "style": "warning", "_comment": "Pass 5 A2: shows only when the player called in without reading the envelope that HaX's call-in named. Slice B1 M3: only while the envelope is still there.", "condition": "!globalVars.recruiter_deal_offered && !globalVars.found_pipeline_list && !globalVars.envelope_posted && !globalVars.recruiter_deal_accepted && !globalVars.envelope_taken" },
+          { "text": "TALENTSTACK LIST: posted to the Recruiter as David's cover", "style": "entry", "_comment": "Slice B1 M3: on a turn Torres posts the envelope as the price of his cover.", "condition": "globalVars.envelope_posted" },
+          { "text": "NO RECORD of the recruiter's offer", "style": "entry", "_comment": "Release audit: fallback so this section never prints a bare heading; true only when no line above holds.", "condition": "!(globalVars.recruiter_deal_decided && !globalVars.recruiter_deal_accepted && globalVars.found_pipeline_list) && !(globalVars.recruiter_deal_decided && !globalVars.recruiter_deal_accepted && !globalVars.found_pipeline_list) && !(globalVars.recruiter_deal_offered && !globalVars.recruiter_deal_decided) && !(globalVars.recruiter_deal_accepted && !globalVars.recruiter_deal_confessed) && !(globalVars.recruiter_deal_accepted && globalVars.recruiter_deal_confessed) && !(!globalVars.recruiter_deal_offered && globalVars.found_pipeline_list) && !(!globalVars.recruiter_deal_offered && !globalVars.found_pipeline_list && !globalVars.envelope_posted && !globalVars.recruiter_deal_accepted && !globalVars.envelope_taken) && !(globalVars.envelope_posted)" },
           { "text": "" },
           { "text": "── QUANTUM DYNAMICS ──",                              "style": "section-header" },
           { "text": "CEO'S STAND-DOWN: on file with the Home Office review", "style": "entry", "condition": "globalVars.found_stand_down_email" },
-          { "text": "WHO STOPPED THE INTERVIEW: never asked",            "style": "warning", "condition": "!globalVars.found_stand_down_email && globalVars.found_vetting_file" },
-          { "text": "WHO TOLD SECURITY TO STOP: never asked",            "style": "warning", "condition": "!globalVars.found_stand_down_email && !globalVars.found_vetting_file" },
-          { "text": "No further findings on file", "style": "entry", "_comment": "Release audit: fallback so this section never prints a bare heading; true only when no line above holds.", "condition": "!(globalVars.found_stand_down_email) && !(!globalVars.found_stand_down_email && globalVars.found_vetting_file) && !(!globalVars.found_stand_down_email && !globalVars.found_vetting_file)" },
+          { "text": "CEO'S STAND-DOWN: email not recovered",            "style": "warning", "condition": "!globalVars.found_stand_down_email && globalVars.found_vetting_file" },
+          { "text": "No further findings on file", "style": "entry", "_comment": "Release audit: fallback so this section never prints a bare heading. Slice B1 m15: also covers a route that never saw the vetting file.", "condition": "!globalVars.found_stand_down_email && !globalVars.found_vetting_file" },
           { "text": "" },
           { "text": "── QUANTUM DYNAMICS STAFF ──",                        "style": "section-header" },
           { "text": "Nobody on staff hurt",                                "style": "entry", "_comment": "Engine regression 2026-10-16 (E4): not after a fight with Torres (torres_fought), KO or not.", "condition": "!globalVars.qdc_staff_struck && !globalVars.patricia_ko && !globalVars.owen_ko && !globalVars.lisa_ko && !globalVars.halloran_ko && !globalVars.thandiwe_ko && !globalVars.niamh_ko && !globalVars.bernadette_ko && !globalVars.torres_fought && globalVars.final_choice !== 'combat_lethal' && globalVars.final_choice !== 'combat_nonlethal'" },
@@ -571,6 +571,14 @@ torres_journal_excerpt = "Met the Recruiter again. Debt relief plus a standing r
           "_comment": "Blind run (finding 1): was collect_items on upload_schedule alone. The server hard-checks collect_items against the inventory, so a mapping cannot tick it from the terminal's transfer_queue.log, which states the same 20:30 window. Custom, ticked by found_upload_schedule (the schedule, read or taken) or found_transfer_log (the log).",
           "type": "custom",
           "status": "active"
+        },
+        {
+          "taskId": "read_talentstack_envelope",
+          "title": "Read the envelope under the terminal keyboard",
+          "_comment": "Slice B1 M3: optional, so the ending warning lists it only while it is still open. Custom: completeTask on found_pipeline_list, or when the envelope leaves unread (envelope_posted, recruiter_deal_accepted). Pickup alone does not tick it: the bag copy can still be read.",
+          "type": "custom",
+          "status": "active",
+          "optional": true
         }
       ]
     },
@@ -873,7 +881,8 @@ torres_journal_excerpt = "Met the Recruiter again. Debt relief plus a standing r
     "recruiter_threat_made": false,
     "envelope_taken": false,
     "envelope_posted": false,
-    "upload_drive_pulled": false
+    "upload_drive_pulled": false,
+    "patricia_office_entered": false
   },
 
   "endGoal": "Identify the insider with both halves of the case (motive and proof of exfiltration), stop the final upload, and decide David Torres' fate: turn him, hand him to the police, expose the programme, or fight.",
@@ -1124,7 +1133,7 @@ torres_journal_excerpt = "Met the Recruiter again. Debt relief plus a standing r
               "eventPattern": "conversation_closed:opening_briefing",
               "onceOnly": true,
               "completeTask": "receive_mission_briefing",
-              "sendTimedMessage": { "delay": 3000, "message": "You're in. Start with Patricia Morgan: her office is off reception, on the east side." }
+              "sendTimedMessage": { "delay": 3000, "message": "You're in. Start with Patricia Morgan: her office is off reception, on the east side.", "skipIfGlobal": "patricia_office_entered" }
             },
 <% [["!== true", "Nobody's walking in while we're still guessing. Take Patricia a name, with the motive and how the data's leaving."], ["=== true", "Nobody's walking in while we're still guessing. Call me with a name, the motive and how the data's leaving."]].each do |ko, txt| %>
             {
@@ -1374,11 +1383,11 @@ torres_journal_excerpt = "Met the Recruiter again. Debt relief plus a standing r
               "completeTask": "establish_motive"
             },
             {
-              "_comment": "PASS 4 (whodunnit): a wrong accusation gets a nudge, so a stuck player can recover.",
+              "_comment": "PASS 4 (whodunnit): a wrong accusation gets a nudge, so a stuck player can recover. Slice B1 m26: the speed-up lands even if Torres is named inside 15 s; the hint half is a later mapping with skipIfGlobal.",
               "eventPattern": "global_variable_changed:halloran_accused",
               "condition": "value === true",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 15000, "message": "Halloran's suspended on your word, and the research share started pushing faster. Someone saw Security move. Where was she on the twenty-third? Whose badge came in the front door first?", "skipIfGlobal": "torres_identified" }
+              "sendTimedMessage": { "delay": 2000, "message": "The research share just started pushing faster. Someone saw Security move." }
             },
 <% [%w[case_motive case_exfil], %w[case_exfil case_motive]].each do |me, other| %>
 <% [["!== true", "Patricia will act on that. Call her."], ["=== true", "Patricia's out of it, so call me and give me the name."]].each do |ko, tail| %>
@@ -1441,7 +1450,7 @@ torres_journal_excerpt = "Met the Recruiter again. Debt relief plus a standing r
               "condition": "data.connectedRoom === 'server_room'",
               "onceOnly": true,
               "setGlobal": { "server_door_seen": true },
-              "sendTimedMessage": { "delay": 1500, "message": "Password lock. IT sets these; the notice by the door says who." }
+              "sendTimedMessage": { "delay": 1500, "message": "Password lock. IT sets these; the notice by the door says who.", "skipIfGlobal": "server_password_obtained" }
             },
             {
               "_comment": "Playtest round: split on torres_print_collected, so the pointer never arrives after the print text.",
@@ -1685,7 +1694,7 @@ torres_journal_excerpt = "Met the Recruiter again. Debt relief plus a standing r
               "eventPattern": "room_entered:server_room",
               "onceOnly": true,
               "setGlobal": { "escalation_fired": true },
-              "sendTimedMessage": { "delay": 4000, "message": "Owen's traffic says the upload's started early. Assume the last piece goes before half eight." }
+              "sendTimedMessage": { "delay": 4000, "message": "Started early, still finishes on their schedule. Half eight." }
             },
             {
               "_comment": "Story rework S1 (envelope): the envelope is a note-type item, so its pickup arrives as item_picked_up:notes with data.itemId (inventory.js, npc-game-bridge.js). Nothing else sets envelope_taken; the torres and recruiter ink read it.",
@@ -1731,7 +1740,12 @@ torres_journal_excerpt = "Met the Recruiter again. Debt relief plus a standing r
             { "eventPattern": "global_variable_changed:qdc_staff_struck", "condition": "value === true", "onceOnly": true,
               "sendTimedMessage": { "delay": 2500, "message": "Leave QDC's staff alone. They've done nothing to you. Walk out of the room and they'll stop swinging." } },
 <%# W walkthrough finding 3: reading the leaflet ticks the task on its own; the pair above still adds the 'same hand' text when the journal is also read. Appended last (index rule). %>
-            { "eventPattern": "global_variable_changed:found_pamphlet", "condition": "value === true", "onceOnly": true, "completeTask": "find_entropy_pamphlet" }
+            { "eventPattern": "global_variable_changed:found_pamphlet", "condition": "value === true", "onceOnly": true, "completeTask": "find_entropy_pamphlet" },
+            { "_comment": "Slice B1 m4: skip the post-briefing Patricia pointer once the player is already in her office. skipIfGlobal re-checks at delivery.", "eventPattern": "room_entered:patricia_office", "onceOnly": true, "setGlobal": { "patricia_office_entered": true } },
+            { "_comment": "Slice B1 M3: reading the envelope ticks the optional task.", "eventPattern": "global_variable_changed:found_pipeline_list", "condition": "value === true", "onceOnly": true, "completeTask": "read_talentstack_envelope" },
+            { "_comment": "Slice B1 M3: the envelope left unread on a turn, so the optional task must not stay on the ending warning.", "eventPattern": "global_variable_changed:envelope_posted", "condition": "value === true", "onceOnly": true, "completeTask": "read_talentstack_envelope" },
+            { "_comment": "Slice B1 M3: the courier took the envelope, so the optional read is moot.", "eventPattern": "global_variable_changed:recruiter_deal_accepted", "condition": "value === true", "onceOnly": true, "completeTask": "read_talentstack_envelope" },
+            { "_comment": "Slice B1 m26: the hint half of the accusation nudge. skipIfGlobal drops it if Torres is named inside the delay.", "eventPattern": "global_variable_changed:halloran_accused", "condition": "value === true", "onceOnly": true, "sendTimedMessage": { "delay": 15000, "message": "Where was she on the twenty-third? Whose badge came in the front door first?", "skipIfGlobal": "torres_identified" } }
           ]
         },
         {
@@ -1789,14 +1803,14 @@ torres_journal_excerpt = "Met the Recruiter again. Debt relief plus a standing r
               "eventPattern": "phone_call_declined:recruiter",
               "condition": "globalVars.final_choice === ''",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 7500, "message": "TalentStack. Nice print. QDC's chief executive would love to see it. We'll speak again tonight. - R." }
+              "sendTimedMessage": { "delay": 7500, "message": "TalentStack. Nice print. If QDC's chief executive heard about it, your evening would get shorter. - R." }
             },
             {
               "_comment": "M5: rung out -> same follow-up. !data.reload so a reload-induced miss (which still leaves the callback) doesn't re-send it.",
               "eventPattern": "phone_call_missed:recruiter",
               "condition": "!data.reload && globalVars.final_choice === ''",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 7500, "message": "TalentStack. Nice print. QDC's chief executive would love to see it. We'll speak again tonight. - R." }
+              "sendTimedMessage": { "delay": 7500, "message": "TalentStack. Nice print. If QDC's chief executive heard about it, your evening would get shorter. - R." }
             }
 ,
             {
@@ -1844,16 +1858,16 @@ torres_journal_excerpt = "Met the Recruiter again. Debt relief plus a standing r
               "callLabel": "TalentStack Executive Recruiting"
             },
             {
-              "_comment": "Story rework S1: post-fate copy of the declined follow-up keeps the old wording (the early copy above carries the early text).",
+              "_comment": "Story rework S1: post-fate copy of the declined follow-up keeps the old wording (the early copy above carries the early text). Slice B1 m31: not on public_exposure; that twin is appended last.",
               "eventPattern": "phone_call_declined:recruiter",
-              "condition": "globalVars.final_choice !== ''",
+              "condition": "globalVars.final_choice !== '' && globalVars.final_choice !== 'public_exposure'",
               "onceOnly": true,
               "sendTimedMessage": { "delay": 7500, "message": "TalentStack Executive Recruiting. We should talk before you do anything you can't take back. - R." }
             },
             {
-              "_comment": "Story rework S1: post-fate copy of the missed follow-up keeps the old wording.",
+              "_comment": "Story rework S1: post-fate copy of the missed follow-up keeps the old wording. Slice B1 m31: not on public_exposure; that twin is appended last.",
               "eventPattern": "phone_call_missed:recruiter",
-              "condition": "!data.reload && globalVars.final_choice !== ''",
+              "condition": "!data.reload && globalVars.final_choice !== '' && globalVars.final_choice !== 'public_exposure'",
               "onceOnly": true,
               "sendTimedMessage": { "delay": 7500, "message": "TalentStack Executive Recruiting. We should talk before you do anything you can't take back. - R." }
             },
@@ -1872,6 +1886,20 @@ torres_journal_excerpt = "Met the Recruiter again. Debt relief plus a standing r
               "cooldown": 0,
               "onceOnly": true,
               "sendTimedMessage": {"delay": 2000, "message": "Collected. A pleasure, agent. - R."}
+            },
+            {
+              "_comment": "Slice B1 m31: exposure twin of the post-fate declined follow-up. Appended last (index rule).",
+              "eventPattern": "phone_call_declined:recruiter",
+              "condition": "globalVars.final_choice === 'public_exposure'",
+              "onceOnly": true,
+              "sendTimedMessage": { "delay": 7500, "message": "Going public. Brave. I'll remember the face that did it. - R." }
+            },
+            {
+              "_comment": "Slice B1 m31: exposure twin of the post-fate missed follow-up. !data.reload as the other missed copies.",
+              "eventPattern": "phone_call_missed:recruiter",
+              "condition": "!data.reload && globalVars.final_choice === 'public_exposure'",
+              "onceOnly": true,
+              "sendTimedMessage": { "delay": 7500, "message": "Going public. Brave. I'll remember the face that did it. - R." }
             }
           ]
         },
@@ -1901,9 +1929,9 @@ torres_journal_excerpt = "Met the Recruiter again. Debt relief plus a standing r
               "sendTimedMessage": { "delay": 2500, "message": "Patricia. This is my mobile. Ring me rather than coming back past reception." }
             },
             {
-              "_comment": "Story rework S1 (Patricia, one text per fate; no || in conditions, so one mapping per value). The arrest text and the called-in text exclude each other on torres_called_in.",
+              "_comment": "Story rework S1 (Patricia, one text per fate; no || in conditions, so one mapping per value). The arrest text and the called-in text exclude each other on torres_called_in. Slice B1 M4: silent arrest only; the talking twin is appended last.",
               "eventPattern": "global_variable_changed:final_choice",
-              "condition": "value === 'arrest' && globalVars.torres_called_in !== true && globalVars.patricia_ko !== true",
+              "condition": "value === 'arrest' && globalVars.torres_called_in !== true && globalVars.patricia_ko !== true && globalVars.elena_treatment_funded !== true",
               "onceOnly": true,
               "sendTimedMessage": { "delay": 6000, "message": "Security have him. He didn't say a word. Thank you." }
             },
@@ -1917,13 +1945,34 @@ torres_journal_excerpt = "Met the Recruiter again. Debt relief plus a standing r
               "eventPattern": "global_variable_changed:final_choice",
               "condition": "value === 'public_exposure' && globalVars.patricia_ko !== true",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 6000, "message": "It's out. By morning every desk here will know." }
+              "sendTimedMessage": { "delay": 6000, "message": "It'll be out by the end of the week. Every desk here will know." }
             },
             {
               "eventPattern": "global_variable_changed:final_choice",
               "condition": "value === 'arrest' && globalVars.torres_called_in === true && globalVars.patricia_ko !== true",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 6000, "message": "Security have him. Go and see HaX." }
+              "sendTimedMessage": { "delay": 6000, "message": "Security have him. Ring your people." }
+            },
+            {
+              "_comment": "Slice B1 M4: arrest with talks. elena_treatment_funded is set on that path; arrest_cooperation is an ink knot, not a global. Appended last (index rule).",
+              "eventPattern": "global_variable_changed:final_choice",
+              "condition": "value === 'arrest' && globalVars.torres_called_in !== true && globalVars.patricia_ko !== true && globalVars.elena_treatment_funded === true",
+              "onceOnly": true,
+              "sendTimedMessage": { "delay": 6000, "message": "Security have him. He's still talking. Thank you." }
+            },
+            {
+              "_comment": "Slice B1 m12: after a turn, if she made the print threat, Patricia reports the CEO call. Deal route already pays the threat off.",
+              "eventPattern": "global_variable_changed:final_choice",
+              "condition": "value === 'turn_double_agent' && globalVars.patricia_ko !== true && globalVars.recruiter_threat_made === true",
+              "onceOnly": true,
+              "sendTimedMessage": { "delay": 12000, "message": "The CEO's office just took a call about you." }
+            },
+            {
+              "_comment": "Slice B1 m12: same beat on public exposure.",
+              "eventPattern": "global_variable_changed:final_choice",
+              "condition": "value === 'public_exposure' && globalVars.patricia_ko !== true && globalVars.recruiter_threat_made === true",
+              "onceOnly": true,
+              "sendTimedMessage": { "delay": 12000, "message": "The CEO's office just took a call about you." }
             }
           ]
         },
@@ -2808,13 +2857,13 @@ torres_journal_excerpt = "Met the Recruiter again. Debt relief plus a standing r
               "onRead": { "setVariable": { "found_halloran_vetting": true } }
             },
             {
-              "_comment": "D136 a (2026-11-18): the third folder, Ben Ashworth the junior engineer. It points at him (money, the overnight rota, his own server-hallway badge) and is cleared by the badge log: one evening swipe, 20:11, badge 4419, against 23:47 and 02:00-04:00 on the spare 4471. Handed over with the other two, so the KO drop carries it too. The id and name differ from every other item (item lookup matches id OR name).",
+              "_comment": "D136 a (2026-11-18): the third folder, Ben Ashworth the junior engineer. It points at him (money, the evening rota, his own server-hallway badge) and is cleared by the badge log: one evening swipe, 20:11, badge 4419, against 23:47 and 02:00-04:00 on the spare 4471. Handed over with the other two, so the KO drop carries it too. The id and name differ from every other item (item lookup matches id OR name).",
               "type": "notes",
               "id": "ashworth_vetting_file",
               "name": "Vetting Aftercare File: B. Ashworth",
               "takeable": true,
               "readable": true,
-              "text": "QDC PERSONNEL SECURITY - VETTING AFTERCARE (RESTRICTED)\n\nSubject: Ben Ashworth, Junior Engineer\nClearance: Developed Vetting\n\nChange of circumstances: DECLARED\n\nQuarterly credit check: overdraft at its limit, two payday loans, rent two months behind. Asked twice for a pay review; declined both times.\nAccess: overnight test-run rota (Cryptography), own badge #4419. No contact reports.\n\nAction: welfare conversation suggested. Not yet held.\n\n- P. Morgan",
+              "text": "QDC PERSONNEL SECURITY - VETTING AFTERCARE (RESTRICTED)\n\nSubject: Ben Ashworth, Junior Engineer\nClearance: Developed Vetting\n\nChange of circumstances: DECLARED\n\nQuarterly credit check: overdraft at its limit, two payday loans, rent two months behind. Asked twice for a pay review; declined both times.\nAccess: evening test-run rota (Cryptography), own badge #4419. No contact reports.\n\nAction: welfare conversation suggested. Not yet held.\n\n- P. Morgan",
               "observations": "Patricia's vetting file on Ben Ashworth",
               "onRead": { "setVariable": { "found_ashworth_vetting": true } }
             },
