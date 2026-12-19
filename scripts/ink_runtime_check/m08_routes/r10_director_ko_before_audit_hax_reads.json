@@ -15,7 +15,7 @@
 { "read": "password_sticky_note" },
 { "enter": "security_archives" },
 { "read": "badge_audit_printout" },
-{ "said": ["That's the door audit. With the Director on his floor, you read it to me: the door against the minute"] },
+{ "said": ["That's the door audit. With the Director out cold, you read it to me: the door against the minute"] },
 { "note": "Alignment C3 (K2): door but no clock. No reading yet; the ladder asks for the clock, and the stale audit-off-me reply is absent (K5)." },
 { "talk": "phone", "picks": ["What does the Director need", "Nothing right now"] },
 { "said": ["You've got the door. Now the clock"], "notSaid": ["I can name the leak", "taken the audit off me"] },
