@@ -1,0 +1,13 @@
+{
+  "key": "ce2f608f7b11760bc6a80a88a92aa523",
+  "npc": "imran",
+  "text": "I'm going. Phone and all. Not everything off this bench goes to their supplier. Some goes to named people, and the bench log has the names.",
+  "voice": "Puck",
+  "style": "Hospital IT technician turned bench hand, twenty-six, British-Pakistani. Consistent Birmingham accent throughout -- do not shift to any other accent. Quick and bitter; clever, sacked, and sure the other side is no worse.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m10_full_disclosure",
+  "source": "generate",
+  "generated": "2026-12-19",
+  "recorded_at": "2026-12-19T20:44:03Z"
+}

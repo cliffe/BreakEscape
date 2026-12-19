@@ -1,0 +1,10 @@
+{"steps":[
+{"note": "R1 t1 / m7: three tracer matches, slot unsolved, settlement log read. The mixer proof is the match line; the log proof stays hidden."},
+{"set": {"briefing_played": true, "guard_resolved": true}},
+{"room": "trading_floor"},
+{"talk": "irina", "picks": ["Thanks for making the time", "That's all for now"]},
+{"set": {"found_architects_fund": true, "traced_fund_slot": false, "read_settlement_log": true, "tracer_matched_ransom": true, "tracer_matched_zeroday": true, "tracer_matched_social": true}},
+{"talk": "irina", "picks": ["I'm not from the FCA", "You're in this to your neck"]},
+{"said": ["I matched three deposits through your mixer."], "notSaid": ["Your settlement log shows"]},
+{"maxRun": 9}
+]}

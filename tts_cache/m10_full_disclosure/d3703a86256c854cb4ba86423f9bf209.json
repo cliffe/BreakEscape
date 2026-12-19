@@ -1,0 +1,13 @@
+{
+  "key": "d3703a86256c854cb4ba86423f9bf209",
+  "npc": "narrator",
+  "text": "You take too long. The key turns. The lights drop to emergency red, and the blast doors start to close.",
+  "voice": "Algenib",
+  "style": "Cinematic thriller narrator. Consistent British Received Pronunciation accent throughout -- do not shift to any other accent. Low, unhurried, grave. A Cold War bunker under Montana, and a man at a console who has been expecting you.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m10_full_disclosure",
+  "source": "generate",
+  "generated": "2026-12-19",
+  "recorded_at": "2026-12-19T20:46:21Z"
+}

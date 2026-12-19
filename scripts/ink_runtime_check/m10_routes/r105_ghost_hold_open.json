@@ -21,11 +21,11 @@
   },
   {
    "said": [
-    "You turned me down at St. Catherine's, so this isn't a deal.",
+    "Last time you said no, so this isn't a deal.",
     "tell you which guard carries the card for the outer lock",
     "The stair lock records whose login opens it.",
     "Fonoti, the guard at the outer lock, carries the code card.",
-    "I'm logged in to their duty desk from outside, and I control the lock on the Gallery Stair.",
+    "I'm logged in to their duty desk from outside.",
     "Pieter Vos is in the gallery to collect Zero Day's early copy of the database at four."
    ],
    "notSaid": [
@@ -51,7 +51,7 @@
    "knot": "ghost_hold",
    "picks": [],
    "notSaid": [
-    "You turned me down at St. Catherine's"
+    "Last time you said no"
    ]
   },
   {

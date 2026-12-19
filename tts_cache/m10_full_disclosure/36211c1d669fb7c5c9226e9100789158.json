@@ -1,0 +1,13 @@
+{
+  "key": "36211c1d669fb7c5c9226e9100789158",
+  "npc": "imran",
+  "text": "I wrote to the board before the inquiry. Nobody answered. You'd have taken this job too.",
+  "voice": "Puck",
+  "style": "Hospital IT technician turned bench hand, twenty-six, British-Pakistani. Consistent Birmingham accent throughout -- do not shift to any other accent. Quick and bitter; clever, sacked, and sure the other side is no worse.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m10_full_disclosure",
+  "source": "generate",
+  "generated": "2026-12-19",
+  "recorded_at": "2026-12-19T20:43:39Z"
+}

@@ -1,0 +1,13 @@
+{
+  "key": "c5570bdd0fdc20e318f67352b6700626",
+  "npc": "elena_phone",
+  "text": "Just that one. Go pull it.",
+  "voice": "Leda",
+  "style": "A grid engineer in her early thirties who helped build an outage believing nobody would be hurt, and turned. Consistent Californian American accent with Mexican-American Spanish inflection throughout -- do not shift to any other accent. Mid-range pitch. Tonight she is on the line from custody: the technical sentences come out steady and fast, the ones about herself do not.",
+  "language": "en-US",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m10_full_disclosure",
+  "source": "generate",
+  "generated": "2026-12-19",
+  "recorded_at": "2026-12-19T20:41:58Z"
+}

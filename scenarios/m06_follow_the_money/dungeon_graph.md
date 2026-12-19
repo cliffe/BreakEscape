@@ -21,7 +21,7 @@ Track cryptocurrency payments from previous ENTROPY operations to the Crypto Ana
 
 5 hops through story aims — minimum mandatory sequence to reach mission completion:
 
-**Establish Cover → Work The Floor → Crack The Backend → Map The Money → Reach The Top Floor → Settle The Account**
+**Establish Cover → Work The Floor → Crack The Backend → Map The Money → Reach The Executive Wing → Settle The Account**
 
 ## How to Read These Diagrams
 
@@ -77,8 +77,8 @@ flowchart TD
   data_center("Data Centre")
   door_irina_office["Dr. I. Volkova, CTO<br/>RFID lock"]
   irina_office("Dr. I. Volkova, CTO")
-  door_executive_wing["Executive Lift and Stairs<br/>RFID lock"]
-  executive_wing("Executive Lift and Stairs")
+  door_executive_wing["Executive Wing<br/>RFID lock"]
+  executive_wing("Executive Wing")
   door_satoshi_office["CEO<br/>Key lock"]
   satoshi_office("CEO")
   reception_lobby("HashChain Exchange")
@@ -235,7 +235,7 @@ flowchart TD
   aim_access_backend_systems{{"Work The Floor"}}
   aim_crack_passwords{{"Crack The Backend"}}
   aim_map_financial_network{{"Map The Money"}}
-  aim_breach_executive_wing{{"Reach The Top Floor"}}
+  aim_breach_executive_wing{{"Reach The Executive Wing"}}
   aim_resolve_the_fund{{"Settle The Account"}}
 
   aim_establish_cover -.-> aim_access_backend_systems
@@ -280,8 +280,8 @@ flowchart TD
   data_center("Data Centre")
   door_irina_office["Dr. I. Volkova, CTO<br/>RFID lock"]
   irina_office("Dr. I. Volkova, CTO")
-  door_executive_wing["Executive Lift and Stairs<br/>RFID lock"]
-  executive_wing("Executive Lift and Stairs")
+  door_executive_wing["Executive Wing<br/>RFID lock"]
+  executive_wing("Executive Wing")
   door_satoshi_office["CEO<br/>Key lock"]
   satoshi_office("CEO")
   reception_lobby("HashChain Exchange")
@@ -335,7 +335,7 @@ flowchart TD
   aim_access_backend_systems{{"Work The Floor"}}
   aim_crack_passwords{{"Crack The Backend"}}
   aim_map_financial_network{{"Map The Money"}}
-  aim_breach_executive_wing{{"Reach The Top Floor"}}
+  aim_breach_executive_wing{{"Reach The Executive Wing"}}
   aim_resolve_the_fund{{"Settle The Account"}}
 
   door_trading_floor --> trading_floor
@@ -475,7 +475,7 @@ flowchart TD
   data_center["Data Centre<br/>(locked)"]
   blockchain_lab("Blockchain Analysis")
   irina_office["Dr. I. Volkova, CTO<br/>(locked)"]
-  executive_wing["Executive Lift and Stairs<br/>(locked)"]
+  executive_wing["Executive Wing<br/>(locked)"]
   satoshi_office["CEO<br/>(locked)"]
 
   reception_lobby --> security_checkpoint
@@ -524,7 +524,7 @@ flowchart TD
   data_center["Data Centre<br/>(locked)"]
   blockchain_lab("Blockchain Analysis")
   irina_office["Dr. I. Volkova, CTO<br/>(locked)"]
-  executive_wing["Executive Lift and Stairs<br/>(locked)"]
+  executive_wing["Executive Wing<br/>(locked)"]
   satoshi_office["CEO<br/>(locked)"]
   rc_hashchain_brochure_1{"HashChain Exchange Brochure"}
   rc_npc_agent_hax_2("Agent HaX")

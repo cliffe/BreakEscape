@@ -34,7 +34,7 @@ VAR console_tripped = false     // S4b: synced scenario global; the custody cons
 
 // Ink-local
 VAR minder_met = false
-VAR sighted_open = false   // R2-m4: the scene opened on his "The FCA does not come up here."
+VAR sighted_open = false   // R2-m4: the scene opened on his "The FCA does not come back here."
 VAR saw_picks = false      // R2-M3: he caught the picks; the FCA line no longer works (survives a page reload with the other variables; only visit counts reset)
 VAR fund_greeting_said = false // S4b: the "visitors tonight, badge on the door log" opener plays once with the fund found
 
@@ -144,7 +144,7 @@ VAR fund_greeting_said = false // S4b: the "visitors tonight, badge on the door 
     { found_architects_fund:
         Kemal Aydin: Mr Nakamoto isn't taking visitors tonight. Your badge is on the door log.
     - else:
-        Kemal Aydin: The FCA does not come up here.
+        Kemal Aydin: The FCA does not come back here.
     }
 - else:
     { found_architects_fund and not fund_greeting_said:

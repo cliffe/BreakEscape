@@ -1,0 +1,22 @@
+{
+  "key": "92914ab19adbbee80a27fa9d561b0d05",
+  "npc": "ghost_phone",
+  "text": "I've done a hospital once. I didn't like who I was after.",
+  "delivery": "quietly, to nobody in particular",
+  "voice": "Iapetus",
+  "style": "ENTROPY field operative. Deliberately unplaceable -- an educated English base with every regional marker sanded off, the way someone sounds when they have consciously trained their own accent out. Unhurried, precise, never raises the pitch. Speaks as though reading a conclusion they reached months ago and have no further doubts about.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m10_full_disclosure",
+  "source": "generate",
+  "generated": "2026-12-19",
+  "recorded_at": "2026-12-19T20:41:39Z",
+  "voice_fx": {
+    "preset": "entropy-comms",
+    "recipe": "entropy-comms-b-2026-11-24",
+    "clean": "clean/92914ab19adbbee80a27fa9d561b0d05.mp3",
+    "clean_md5": "cd0e629cacb40e6d3b37e66699a79adc",
+    "baked_md5": "dcb7715ab791cec0f88f08e047b13888",
+    "baked": "2026-12-19"
+  }
+}

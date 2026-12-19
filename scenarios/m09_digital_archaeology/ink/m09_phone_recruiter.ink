@@ -204,7 +204,7 @@ Agent HaX: She's watching the deck. Pull her file and we get half her people. Sh
         -> DONE
 
 = no_block
-Agent HaX: The Recruiter can see a tape come off, not which one. I can pull one before it wipes. Which?
+Agent HaX: I can pull one before it wipes. Which?
 -> tape_choice
 
 // After a hang-up: no Recruiter line. HaX's asides stand in for narration.

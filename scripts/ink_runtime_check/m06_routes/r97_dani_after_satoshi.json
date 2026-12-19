@@ -1,0 +1,10 @@
+{"steps":[
+{"note": "R1 t1 / m8: Dani's first meeting after Satoshi is detained plays the police line. A fresh first meeting with only satoshi_confronted does not."},
+{"set": {"briefing_played": true, "satoshi_detained": true, "satoshi_confronted": true}},
+{"talk": "trader", "picks": ["Something like that"]},
+{"said": ["Police went through to Satoshi's office. That you?"], "notSaid": ["Mostly?", "Something kicked off in Satoshi's office"]},
+{"set": {"satoshi_detained": false, "satoshi_ko": false, "satoshi_confronted": true, "trader_spoken": false}},
+{"talk": "trader", "reload": "wipe", "picks": ["standard audit"]},
+{"said": ["You're the regulator, yeah? FCA?", "Mostly?"], "notSaid": ["Police went through to Satoshi's office", "Something kicked off in Satoshi's office"]},
+{"maxRun": 9}
+]}

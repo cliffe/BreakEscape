@@ -1,0 +1,13 @@
+{
+  "key": "bc26c9d31ae0ae39d318e3ea50c59227",
+  "npc": "tunnel_guard",
+  "text": "Hey. You're not my relief. Post's closed.",
+  "voice": "Sadachbia",
+  "style": "Hired night security in a converted Montana bunker. Consistent General American accent throughout -- do not shift to any other accent. Bored, wary, paid not to ask questions.",
+  "language": "en-US",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m10_full_disclosure",
+  "source": "generate",
+  "generated": "2026-12-19",
+  "recorded_at": "2026-12-19T20:43:11Z"
+}
