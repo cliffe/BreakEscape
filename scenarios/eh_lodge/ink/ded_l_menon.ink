@@ -244,7 +244,7 @@ Ravi Menon: The speaker thinks it's a sign. I think it's the adaptor.
 Ravi Menon: You found my batteries? You've saved the next talk.
 Narrator: He unzips his laptop bag for the radio mic. You see what's inside. #grant_fact:lodge_menon_b
 ~ menon_qpq_seen = true
-~ se_intel_lodge_menon_b = true
+// No se_intel_lodge_menon_b write here: the tag's claim must see the cell still unset, or the casebook never fills it (live proof S2).
 -> hub.topics
 
 === menon_talk_site ===
