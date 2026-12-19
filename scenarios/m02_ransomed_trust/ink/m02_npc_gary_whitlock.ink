@@ -36,6 +36,7 @@ EXTERNAL player_name()
 VAR gary_influence = 0
 VAR gary_defensive = false
 VAR gary_accused = false            // local: the accusation was pushed; the hub option retires
+VAR gary_accuse_soft_heard = false  // NPC-local, saved: the soft apology paid +5 once (the + choice is not spent across a reload)
 VAR gary_cabinet_followup_done = false // local: the cabinet catch has played; gates the opener and the cabinet offer (visit counts are lost on reload)
 VAR gary_trusts_player = false
 VAR gave_keycard = false
@@ -542,7 +543,7 @@ Gary Whitlock: If you can get into it, take the lot. Better your hands than the 
 + {(cover_burned or gave_keycard) and not cover_restored and not gave_lanyard and not staff_lanyard_obtained and (not lanyard_refused or gary_influence >= 15)} [Someone's pulled my booking with security. I need something that holds up.]
     -> the_lanyard
 
-+ {insider_evidence_partial and gave_keycard and not insider_identified and not gary_accused} [Someone inside helped them in. Was that you?]
++ {insider_evidence_partial and gave_keycard and not insider_identified and not gary_accused and not gary_accuse_soft_heard} [Someone inside helped them in. Was that you?]
     -> accuse_gary
 
 + {not gave_keycard} [I should get on.]
@@ -710,8 +711,6 @@ Gary Whitlock: Her name. Her signature. Seven emails and one honest page.
 -> hub
 
 === tell_him_about_board ===
-~ gary_protected_locally = true
-
 Gary Whitlock: Go on.
 
 Narrator: You describe the email. Board chair to Legal: call it an implementation failure, draw up termination papers and a non-disparagement agreement.
@@ -723,6 +722,7 @@ Gary Whitlock: Non-disparagement.
 Gary Whitlock: They've written the ending before the generators have even run out. And I'm the bloke who let it happen.
 
 * [The record will say otherwise. I'll make sure of it.]
+    ~ gary_protected_locally = true
     ~ gary_influence += 20
     # influence_increased
     #complete_task:learn_about_scapegoating
@@ -733,6 +733,7 @@ Gary Whitlock: They've written the ending before the generators have even run ou
     -> hub
 
 * [You should get a solicitor before you say another word to anyone here.]
+    ~ gary_protected_locally = true
     ~ gary_influence += 8
     # influence_increased
     Gary Whitlock: Can't afford one. We can't afford much of anything here.
@@ -740,6 +741,7 @@ Gary Whitlock: They've written the ending before the generators have even run ou
     -> hub
 
 * [Then finish the job first. Argue about it afterwards.]
+    ~ gary_protected_locally = true
     ~ gary_influence -= 5
     # influence_decreased
     Gary Whitlock: Course. Wards first. There's always something first.
@@ -908,6 +910,7 @@ Gary Whitlock: Have a think about that. Go on. I'll wait.
 
 + [You're right. It doesn't add up. I'm sorry.]
     ~ gary_influence += 5
+    ~ gary_accuse_soft_heard = true
     # influence_increased
     Gary Whitlock: No, it doesn't.
     Gary Whitlock: Ask Val on security. She's had somebody in her notebook for weeks, and nobody upstairs wants to hear it.
