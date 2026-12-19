@@ -561,7 +561,9 @@ Director Magnus Netherton: I know. I kept it to one page.
 -> season ->
 {
 - wren_at_core and not sleeper_caught and not six_k:
-    agent_0x99: Kowalczyk walked into his room to press the key herself. None of us named her first.
+    agent_0x99: Command matched her to the cloner paperwork after the fact. You never named her, so Kowalczyk walked into his room to press the key herself, and we found her out only once she had.
+- sleeper_caught and not six_k:
+    agent_0x99: You named her before she reached the key. That was you, not Command.
 - kowalczyk_ko and not sleeper_caught:
     agent_0x99: Kowalczyk's awake in the second van. She hasn't asked who put her there.
 }

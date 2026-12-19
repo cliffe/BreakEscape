@@ -1,0 +1,21 @@
+{
+  "key": "62482c506d72572c0a97244405c60641",
+  "npc": "ghost_phone",
+  "text": "You said yes to my keys and never used them. So we owe each other nothing.",
+  "voice": "Iapetus",
+  "style": "ENTROPY field operative. Deliberately unplaceable -- an educated English base with every regional marker sanded off, the way someone sounds when they have consciously trained their own accent out. Unhurried, precise, never raises the pitch. Speaks as though reading a conclusion they reached months ago and have no further doubts about.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m10_full_disclosure",
+  "source": "generate",
+  "generated": "2026-12-18",
+  "recorded_at": "2026-12-18T15:22:22Z",
+  "voice_fx": {
+    "preset": "entropy-comms",
+    "recipe": "entropy-comms-b-2026-11-24",
+    "clean": "clean/62482c506d72572c0a97244405c60641.mp3",
+    "clean_md5": "d2d5906fb86e91eb429211fdd4bfd9be",
+    "baked_md5": "c80c05ad2a260e1ba559a8eaf9b7d450",
+    "baked": "2026-12-18"
+  }
+}

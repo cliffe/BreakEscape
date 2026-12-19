@@ -846,7 +846,7 @@ Then the engineering workshop, off the same hall. That's how they got onto the S
 === first_call_end ===
 #speaker:agent_0x99
 
-I'll ring once you've got a real reading.
+I'll ring once you've got a real reading. {vance_met:The first is on your objectives list now.|The first goes on your objectives list once you've met Vance.}
 
 #exit_conversation
 -> support_hub

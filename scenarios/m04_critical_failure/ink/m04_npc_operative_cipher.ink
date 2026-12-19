@@ -25,6 +25,7 @@ VAR cell_alerted = false
 // Pass 5 decision 1: if Vance has sounded the evacuation, the crew is already
 // out, so the "go and look" line changes. Read only.
 VAR crew_warned = false
+VAR crew_hurt = false                    // global; Dee taken, so eight in Hall 2 not nine
 
 === start ===
 {cipher_walked: -> cipher_gone}
@@ -106,8 +107,8 @@ Narrator: He says it too fast.
     Narrator: His eyes go to the Hall 2 door, and stay there.
     -> cipher_walks
 
-* {crew_warned} [Hear that klaxon? Nine people just walked out of Hall 2.]
-    ENTROPY Operative 'Cipher': ...Nine?
+* {crew_warned} [Hear that klaxon? {crew_hurt:Eight|Nine} people just walked out of Hall 2.]
+    ENTROPY Operative 'Cipher': ...{crew_hurt:Eight|Nine}?
     Narrator: His eyes go to the Hall 2 door, and stay there.
     -> cipher_walks
 
