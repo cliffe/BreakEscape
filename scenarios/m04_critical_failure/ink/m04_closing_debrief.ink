@@ -716,7 +716,7 @@ The methods are a separate conversation. You put a facility manager on the floor
 {voltage_captured:
     Voltage will keep.
 - else:
-    Voltage is out there, and whoever paid him.
+    Voltage is out there, and so is whoever paid him.
 }
 
 // C2 (D6-4): not after nine of Vance's crew died, and "operatives", so "crew"

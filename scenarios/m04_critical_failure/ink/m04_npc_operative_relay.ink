@@ -182,7 +182,7 @@ ENTROPY Operative 'Relay': That was my card. Run, then.
 
 === relay_clone_close ===
 ~ clone_rushed = true
-Narrator: You step inside her reach as the radio goes back on her belt, the cloner already reading.
+Narrator: You step inside her reach while she's still talking, the cloner already reading.
 #clone_keycard:server_room_keycard
 Narrator: She shoves you off.
 -> relay_clone_debrief

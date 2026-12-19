@@ -681,9 +681,17 @@ Come back to the ops desk when you need me.
 // there is a real reading. crew_discussed retires the "anyone working" ask.
 ~ crew_discussed = true
 {crew_hurt:
-    Robert Vance: I've eight on the module swap in Hall 2 till six. Pull them now and OptiGrid knows we're onto them. Bring me a real reading and I'll sound it.
+    {anomaly_detected:
+        Robert Vance: I've eight in Hall 2 till six. You've got the reading. Say the word and I'll sound it.
+    - else:
+        Robert Vance: I've eight on the module swap in Hall 2 till six. Pull them now and OptiGrid knows we're onto them. Bring me a real reading and I'll sound it.
+    }
 - else:
-    Robert Vance: I've nine on the module swap in Hall 2 till six. Pull them now and OptiGrid knows we're onto them. Bring me a real reading and I'll sound it.
+    {anomaly_detected:
+        Robert Vance: I've nine in Hall 2 till six. You've got the reading. Say the word and I'll sound it.
+    - else:
+        Robert Vance: I've nine on the module swap in Hall 2 till six. Pull them now and OptiGrid knows we're onto them. Bring me a real reading and I'll sound it.
+    }
 }
 
 // M4: meeting done once he has committed, before the clone choices. Not at

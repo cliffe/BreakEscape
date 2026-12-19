@@ -57,7 +57,7 @@ test('extract_call goes ahead when the external is false (even with stale engage
 });
 
 test("Relay's hunter line shows only for relay_hunter in the room", () => {
-    const RELAY = "Relay's still loose in the halls. Our people will collect her once the site's safe.";
+    const RELAY = "Not with Relay still hunting you. Lose her or put her down, then call.";
     const hunter = lines(story('extract_call', { relay_hunting: true }, (w) => w === '' || w === 'relay_hunter'));
     assert.ok(hunter.includes(RELAY), hunter);
     const other = lines(story('extract_call', { relay_hunting: true, static_engaged: true }, (w) => w === ''));
@@ -78,12 +78,12 @@ test('Voltage line only while his fight is on', () => {
 test('relay_done counts a clone only while she is not hunting', () => {
     const run = (v) => lines(story('report_progress', { guard_admitted: true, vance_met: true, vance_provided_keycard: true, anomaly_detected: true, ...v }, () => false));
     const cloned = run({ relay_card_cloned: true });
-    assert.ok(cloned.includes("One of their four is down"), cloned);
+    assert.ok(cloned.includes("One of their four is out"), cloned);
     assert.ok(cloned.includes("Relay's handled"), cloned);
     const hunting = run({ relay_card_cloned: true, relay_hunting: true });
     assert.ok(!hunting.includes('of 4'), hunting);
     const ko = run({ operative_relay_defeated: true, relay_hunting: true });
-    assert.ok(ko.includes("One of their four is down"), ko);
+    assert.ok(ko.includes("One of their four is out"), ko);
 });
 
 test('the progress read plays once per state, then "Nothing new on that."', () => {

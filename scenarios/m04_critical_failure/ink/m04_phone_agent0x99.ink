@@ -81,6 +81,7 @@ VAR voltage_neutralised = false
 VAR esd_authorized = false
 VAR crew_warned = false
 VAR racks_vented = false
+VAR hydrogen_alarm = false
 VAR attack_prevented = false
 VAR mission_complete = false           // Synced scenario global: set by extract_go (A4 call-in); opens the debrief
 VAR lore_architect_directive_found = false
@@ -199,7 +200,7 @@ EXTERNAL hostile_in_player_room(who)
 + {plant_reader_seen and not relay_card_cloned and not operative_relay_defeated and not server_room_reached and not hint_relay_given} [Relay's got the workshop card. How do I get it?]
     -> hint_relay
 
-+ {operatives_defeated >= 1 and not voltage_priority_discussed and not operative_down_given} [Their people are going down.]
++ {operatives_defeated >= 1 and not voltage_priority_discussed and not operative_down_given} [I've put one of their people down.]
     -> operative_down_advice
 
 + {(vance_met or robert_vance_ko or checkpoint_passed) and not anomaly_detected and not hint_dial_given} [How do I prove the screens are lying?]
@@ -321,7 +322,9 @@ Sent. Paste it in, hit Magic, and it'll tell you what it is.
     }
 }
 
-Keep an eye on the hydrogen panels. If one goes red, get out.
+{hydrogen_alarm:
+    Keep an eye on the hydrogen panels. If one goes red, get out.
+}
 
 -> support_hub
 
@@ -342,7 +345,7 @@ Don't try to walk past him.
 #speaker:agent_0x99
 ~ hint_clone_given = true
 {vance_is_ally:
-    Vance will let you copy his. Ask him again.
+    Vance will let you copy his card. Ask him.
 - else:
     Vance's door card is old prox. Stand close while he talks and the cloner reads it off his lanyard.
     {not vance_card_cloned:
@@ -567,7 +570,7 @@ Not from here. The site's evacuation alarm is on Vance's desk.
 #speaker:agent_0x99
 {
 - relay_hunting and not operative_relay_defeated and hostile_in_player_room("relay_hunter"):
-    Relay's still loose in the halls. Our people will collect her once the site's safe.
+    Not with Relay still hunting you. Lose her or put her down, then call.
 - relay_engaged and not operative_relay_defeated:
     Not with Relay still on you. Lose her or put her down, then call.
 - cipher_engaged and not operative_cipher_defeated:
@@ -614,7 +617,7 @@ Not from here. The site's evacuation alarm is on Vance's desk.
 // lint: call-knot
 ~ extract_offered = true
 + [Bring me in.]
-    Van's at the loading dock. I'll see you at HQ.
+    Van with no livery, loading dock. I'll see you at HQ.
     // Post-rework playtest F9: the sweep ticks only when the bench log and the go-bag
     // are both done. Leaving without them leaves it open (the offer text above names them).
     {lore_architect_directive_found and lore_safehouse_address_found:
@@ -776,7 +779,7 @@ Agent, status check. Are you inside the facility?
 {vance_is_ally:
     ~ handler_confidence += 15
 
-    Good. Lean on Vance when you need to. He runs the site.
+    Good. Lean on Vance when you need to. He can sound the alarm, and the plant reader takes his print.
 - else:
     How's he taking the cover? Buying it, or watching you?
 
@@ -1156,10 +1159,10 @@ Last stretch. Anyone still standing with him goes down first.
 - not guard_admitted and not security_guard_ko and not checkpoint_passed:
     You're not in yet. Regulator badge at the gate. A routine audit that came early.
 - not vance_met and not robert_vance_ko and not vance_provided_keycard and not level1_card_held and not plant_reader_seen and not vance_is_ally and not vance_card_cloned:
-    Find Robert Vance, in the operations office. He runs the site.
+    Find Robert Vance, in the operations office. He can sound the alarm, and the plant reader takes his print.
 - not vance_provided_keycard and not level1_card_held and not plant_reader_seen:
     {vance_is_ally:
-        Vance will let you copy his. Ask him again.
+        Vance will let you copy his card. Ask him.
     - else:
         You need Vance's door card. It's old prox: the cloner copies it while he talks.
         {not vance_card_cloned:
@@ -1213,11 +1216,11 @@ Last stretch. Anyone still standing with him goes down first.
     - down_count() >= 4:
         All four. {done_phrases()}.
     - down_count() == 3:
-        Three of their four are down: {done_phrases()}. Still about: {remaining_names()}.
+        Three of their four are out: {done_phrases()}. Still about: {remaining_names()}.
     - down_count() == 2:
-        Two of their four are down: {done_phrases()}. Still about: {remaining_names()}.
+        Two of their four are out: {done_phrases()}. Still about: {remaining_names()}.
     - else:
-        One of their four is down: {done_phrases()}. Still about: {remaining_names()}.
+        One of their four is out: {done_phrases()}. Still about: {remaining_names()}.
     }
 }
 // Struggling run A (F8): straight back to the hub (as the hint knots do), not a

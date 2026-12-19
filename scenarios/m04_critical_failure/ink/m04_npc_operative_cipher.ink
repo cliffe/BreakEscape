@@ -109,7 +109,7 @@ Narrator: He says it too fast.
     Narrator: His eyes go to the Hall 2 door, and stay there.
     -> cipher_walks
 
-* {not crew_warned and not crew_hint_texted and not crew_discussed} [Look at that dial again. You're standing on it too.]
+* {not crew_warned and not crew_hint_texted and not crew_discussed} [Hall 2 is cooking, and you're on this site too.]
     ENTROPY Operative 'Cipher': ...You're guessing.
     Narrator: His eyes go to the Hall 2 door, and stay there.
     -> cipher_walks
