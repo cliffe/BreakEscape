@@ -1,0 +1,13 @@
+{
+  "key": "f5328159513532488ed66b1975f541d2",
+  "npc": "narrator",
+  "text": "She sits very still at her desk and doesn't look up. The police are on their way for her, and she knows it.",
+  "voice": "Algenib",
+  "style": "Cinematic noir detective voice over narrator.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m06_follow_the_money",
+  "source": "generate",
+  "generated": "2026-12-19",
+  "recorded_at": "2026-12-19T11:13:17Z"
+}
