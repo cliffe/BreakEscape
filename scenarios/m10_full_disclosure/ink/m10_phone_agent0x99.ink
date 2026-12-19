@@ -38,6 +38,9 @@ VAR hax_last_warned = false  // PX slice 1c A: the second-name warning has been 
 === function hax_quintero_free() ===
 ~ return not quintero_ko and officer_out != "quintero"
 
+=== function hax_console_pending() ===
+~ return head_start_killed == "" and head_start_out == "" and (share_zero_day == "live" or share_resale == "live")
+
 // ---------------- home and hub (text) ----------------
 
 === start ===
@@ -83,9 +86,9 @@ VAR hax_last_warned = false  // PX slice 1c A: the second-name warning has been 
 // Fix round 4: after the player refuses Vos, the way through the outer lock, in plain words. Retires when the lock opens.
 + {vos_outcome == "refused" and not outer_lock_open and not hax_jammed} [How do I get through the outer lock now?] -> outer_lock_way
 + {flag2_submitted and not hax_jammed and not outer_lock_open} [What's still live?] -> whats_live
-// Stage 8 (ruling 3, m-1): while "[What's still live?]" shows, it carries the
-// backdoor too, so the hub stays at ten on the busiest save.
-+ {flag2_submitted and outer_lock_open and backdoor_channel_live and not backdoor_closed and not hax_backdoor_asked} [The backdoor.] -> backdoor_topic
+// PX-M3c: "[What's still live?]" no longer diverts into the backdoor, so the
+// hub offers "[The backdoor.]" from flag 2, not only after the outer lock.
++ {flag2_submitted and backdoor_channel_live and not backdoor_closed and not hax_backdoor_asked} [The backdoor.] -> backdoor_topic
 + {flag2_submitted and not flag3_submitted and not hax_hatch_asked} [The hatch?] -> hatch_topic
 // Educational R1 (E-m6): concept steers for flags 1 and 4 (wording checked against the VM plan by the VM agent).
 + {outer_lock_open and not flag4_submitted and not hax_box_asked} [His box.] -> box_topic
@@ -138,6 +141,10 @@ VAR hax_last_warned = false  // PX slice 1c A: the second-name warning has been 
     The core. His box first. The access code's beside his terminal.
 - gallery_open:
     Up the stair. The lock's at the end.
+    {not hax_stair_told:
+        ~ hax_stair_told = true
+        The gallery jams my signal, so for one room you're on your own.
+    }
 // Stair rung (m10-stair): flags 2 and 3 and the cut are in, but after an m02 refusal Ghost holds the Gallery Stair lock until their second call is done; without this rung the hatch rung below goes stale.
 - flag3_submitted and gallery_shutter_cut and not gallery_open and m02_ghost_deal_refused and not ghost_second_done:
     Ghost holds the Gallery Stair lock. Hear them out.
@@ -547,9 +554,9 @@ Agent 0x88 'Phantom': Noted. It's going on the list.
 - else:
     {
     - head_start_killed == "":
-        Zero Day's is live. The console, or whoever's in the gallery.
+        Zero Day's is live. Either the release console stops it, or whoever's waiting in the gallery.
     - else:
-        Zero Day's is live. The console's spent, so it's whoever's in the gallery.
+        Zero Day's is live. The console's spent, so only whoever's waiting in the gallery can stop it.
     }
     {share_resale == "live" and head_start_killed == "":
         The resale's live as well. Only the console stops that one.
@@ -557,9 +564,6 @@ Agent 0x88 'Phantom': Noted. It's going on the list.
 }
 {m03_victoria_fate == "recruited":
     Sterling goes with whoever's winning.
-}
-{backdoor_channel_live and not backdoor_closed and not hax_backdoor_asked:
-    -> backdoor_topic
 }
 -> support_hub
 
@@ -697,14 +701,17 @@ The line into our vault is open from there. We left it open.
 + {head_start_killed == "" and share_zero_day == "live"} [Kill Zero Day's.]
     ~ head_start_killed = "zero_day"
     Done. Zero Day's share is dead. Nobody follows it now.
+    -> stair_told ->
     -> console_menu
 + {head_start_killed == "" and (ghost_sale == "bait" or ghost_sale == "selling") and share_resale == "live"} [Kill the resale.]
     ~ head_start_killed = "ghost"
     Done. Five buyers just paid for nothing.
+    -> stair_told ->
     -> console_menu
 + {head_start_killed == "" and share_zero_day == "live"} [Let it run. Trace who gets it. (Zero Day's buyers get it.)]
     ~ head_start_killed = "trace"
     Following it. It goes at four, and we watch who catches it.
+    -> stair_told ->
     -> console_menu
 + {backdoor_channel_live and not backdoor_closed} [Close the backdoor.] -> console_backdoor
 + [Leave it for now.]
@@ -713,8 +720,17 @@ The line into our vault is open from there. We left it open.
     - else:
         Fine.
     }
+    -> stair_told ->
     #exit_conversation
     -> DONE
+
+=== stair_told ===
+{gallery_open and not hax_stair_told and not outer_lock_open:
+    ~ hax_stair_told = true
+    Stair, walkway, lock at the far end.
+    The gallery jams my signal, so for one room you're on your own.
+}
+->->
 
 // C10: one action, free, with a confirmation and a HaX line.
 === console_backdoor ===
@@ -793,7 +809,13 @@ Stair's open. Workshop floor's below you.
     Sterling's still on the line. She has something on Vos.
 }
 Netherton sweeps the whole place at six. Whoever you leave standing up there, he collects.
-Stair, walkway, lock at the far end. The gallery jams my signal, so for one room you're on your own.
+{
+- hax_console_pending():
+    Console first. I'll give you the way up after.
+- else:
+    ~ hax_stair_told = true
+    Stair, walkway, lock at the far end. The gallery jams my signal, so for one room you're on your own.
+}
 -> hax_close_und
 
 // The by-hand cut (CONTRACT §1.6), HaX's voice. Her own guarded resume knot:

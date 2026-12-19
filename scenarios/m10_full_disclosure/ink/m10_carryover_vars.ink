@@ -247,6 +247,7 @@ VAR voltage_print_lifted = false
 VAR keypad_dusted = false
 VAR backdoor_channel_live = false
 VAR hax_jammed = false
+VAR hax_stair_told = false  // PX-M3: synced global; HaX has given the gallery jam warning
 VAR at_keypad = false
 VAR lock_guard_challenged = false
 VAR lock_guard_known = false

@@ -61,9 +61,13 @@ test('gallery_open_call is at most five NPC lines on every branch', () => {
         s.ChoosePathString('gallery_open_call');
         const lines = [];
         while (s.canContinue) { const t = s.Continue().trim(); if (t) lines.push(t); }
-        // Head-start, last-chance (when a share is live), Sterling and sweep are one thought each; the jam line is last.
+        // Head-start, last-chance (when a share is live), Sterling and sweep are one thought each; the jam line is last unless the console is still pending.
         assert.ok(lines.length <= 5, `${JSON.stringify(st)}: ${lines.length} lines`);
-        if (!st.officer_out) assert.ok(lines.some((l) => /The gallery jams my signal, so for one room you're on your own/.test(l)));
+        if (!st.officer_out) {
+            const pending = !st.head_start_killed;
+            if (pending) assert.ok(lines.some((l) => /Console first/.test(l)), `${JSON.stringify(st)}: console first`);
+            else assert.ok(lines.some((l) => /The gallery jams my signal, so for one room you're on your own/.test(l)));
+        }
         assert.ok(!lines.some((l) => /I'll be at the door/.test(l)));
     }
 });
