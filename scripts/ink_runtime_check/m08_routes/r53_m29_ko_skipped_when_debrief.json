@@ -1,7 +1,10 @@
 { "steps": [
-{ "note": "PX R2 m29: a held-then-KO after the confession does not send the KO text once start_debrief_cutscene is set." },
-{ "set": { "held_at_choice": true, "tomb_gamma_location_known": true, "start_debrief_cutscene": true } },
+{ "note": "PX R2 m29/t2: the real race. A held-then-KO text is queued while the board is open; start_debrief_cutscene is set before drain; skipIfGlobal drops the text on release." },
+{ "holdTexts": true },
+{ "set": { "held_at_choice": true, "tomb_gamma_location_known": true } },
 { "ko": "nightshade_confrontation" },
-{ "notSaid": ["You let him confess on tape, then put him down"] },
-{ "expect": { "fate_decided": false, "nightshade_ko_after_confession": false } }
+{ "expect": { "fate_decided": true, "nightshade_ko_after_confession": true } },
+{ "set": { "start_debrief_cutscene": true } },
+{ "drainTexts": true },
+{ "notSaid": ["You let him confess on tape, then put him down"] }
 ] }

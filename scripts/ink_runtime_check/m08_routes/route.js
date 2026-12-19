@@ -25,6 +25,8 @@
 //   {"said": [...]} / {"notSaid": [...]}     substrings of lines, choices, texts and barks since the last check
 //   {"wait": true}                           fire every pending delayed mapping, in due-time order
 //   {"wait": 45000}                          advance the route clock by that many ms and fire mappings due by then
+//   {"holdTexts": true}                      queue sendTimedMessage instead of delivering (board still open)
+//   {"drainTexts": true}                     deliver held texts; skipIfGlobal is re-checked now (drain after the board)
 //   {"backstops": {"expect": ["re-emit"|"hear"|"office-card"]}}  room-entry mappings that would fire
 // "reload": true restarts the story keeping every ink variable. "reload": "page" is a browser reload:
 // the story restarts with the synced scenario globals and every ink-local variable restored (the
@@ -145,6 +147,12 @@ function setGlobal(k, v, always) {
   if (k === 'named_by_director' && v === true && old !== true && !G.deduction_closed) { G.deduction_outcome_agent_nightshade = G.deduction_outcome_agent_nightshade || 'right_guilty'; G.deduction_closed = true; out('      [trigger: Director named Nightshade, board closed]'); }
   if (old !== v || always) emit(`global_variable_changed:${k}`, { value: v, data: { name: k, value: v } });
 }
+let holdTexts = false;
+const HELD_TEXTS = [];
+function deliverText(npcId, t) {
+  if (t.skipIfGlobal && G[t.skipIfGlobal]) out(`      [text from ${npcId} skipped: ${t.skipIfGlobal}]`);
+  else out(`   [text ${npcId} +${t.delay}ms] ${t.message}`);
+}
 function act(npcId, m) {
   if (m.setGlobal) for (const [k, v] of Object.entries(m.setGlobal)) { out(`      [mapping ${npcId}: set ${k}=${JSON.stringify(v)}]`); setGlobal(k, v, true); }
   if (m.completeTask) { if (TASKS[m.completeTask] !== 'completed') out(`      [task: ${m.completeTask}]`); TASKS[m.completeTask] = 'completed'; }
@@ -153,8 +161,10 @@ function act(npcId, m) {
   if (m.setVisible) out(`      [${npcId} shown]`);
   if (m.sendTimedMessage) {
     const t = m.sendTimedMessage;
-    if (t.skipIfGlobal && G[t.skipIfGlobal]) out(`      [text from ${npcId} skipped: ${t.skipIfGlobal}]`);
-    else out(`   [text ${npcId} +${t.delay}ms] ${t.message}`);
+    // Engine: skipIfGlobal is checked at delivery, not at the event (npc-manager.js). A text held
+    // behind the case board is dropped on drain if start_debrief_cutscene is set by then.
+    if (holdTexts) { HELD_TEXTS.push({ npcId, t }); out(`      [text from ${npcId} held]`); }
+    else deliverText(npcId, t);
   }
   if (m.bark) out(`   [bark ${npcId}] ${m.bark}`);
   if (m.conversationMode) out(`   [opens ${npcId} @${m.targetKnot || 'start'} (${m.conversationMode})]`);
@@ -215,6 +225,13 @@ for (const step of route.steps) {
     }
     const ok = String(shown).toLowerCase().includes(String(step.has).toLowerCase()); if (!ok) fail();
     out(`   [${ok ? 'PASS' : 'FAIL'}] ${it.name} ${field} shows "${step.has}"${ok ? '' : ` (shows: ${String(shown).slice(0, 80)})`}`);
+    continue;
+  }
+  if (step.holdTexts) { holdTexts = true; out('   {holdTexts: sendTimedMessage queued until drain}'); continue; }
+  if (step.drainTexts) {
+    holdTexts = false;
+    out('   {drainTexts: held texts released; skipIfGlobal checked now}');
+    for (const h of HELD_TEXTS.splice(0)) deliverText(h.npcId, h.t);
     continue;
   }
   if (step.wait) {

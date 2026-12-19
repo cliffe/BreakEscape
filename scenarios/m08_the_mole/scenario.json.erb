@@ -779,15 +779,16 @@ CREDITS
               "onceOnly": true,
               "setGlobal": { "go_bag_read_named": true, "go_bag_lining_known": true }
             },
-<%# PX R2 M4 tell: the mole read the player's route log from the lab. ATHENA
+<%# PX R2 M4 tell: the mole read the player's route log. ATHENA
     logs everyone by name and tells the player, once, on the next lobby entry
-    before the naming. She names the terminal, not the man. Appended last. %>
-            { "_comment": "PX R2 M4 tell: ATHENA reports that the player's server-room entry was read from terminal 03.",
+    before the naming, the clock-out, or a tip-off. She names the account
+    class, not the man or the terminal. Appended last. %>
+            { "_comment": "PX R2 M4 tell: ATHENA reports that the player's server-room entry was read on a planning-access account.",
               "eventPattern": "room_entered:main_lobby",
-              "condition": "globalVars.route_log_requested === true && globalVars.mole_identified !== true && globalVars.athena_ko !== true && globalVars.athena_hostile !== true",
+              "condition": "globalVars.route_log_requested === true && globalVars.mole_identified !== true && globalVars.athena_ko !== true && globalVars.athena_hostile !== true && globalVars.route_log_pulled !== true && globalVars.nightshade_tipped_off !== true",
               "onceOnly": true,
               "delayMs": 2000,
-              "bark": "Agent, a courtesy notice. Your server-room entry has been viewed, from Cryptography Lab terminal 03." }
+              "bark": "Agent, a courtesy notice. Your server-room entry has just been read, on a planning-access account." }
           ],
           "observations": "The reception console is lit and awake. ATHENA greets everyone by name now, and logs everyone by name too."
         },
@@ -1138,7 +1139,7 @@ CREDITS
               "onceOnly": true,
               "setGlobal": { "nightshade_arrested": true, "fate_decided": true, "nightshade_ko_before_fate": true },
               "completeTask": "decide_the_fate",
-              "sendTimedMessage": { "delay": 2000, "message": "You put him down before he'd say his piece. So, no deal: he goes to the police with the case file. We've no coordinates for Tomb Gamma." }
+              "sendTimedMessage": { "delay": 2000, "message": "You put him down before he'd say his piece. So, no deal: he goes to the police with the case file. We've no coordinates for Tomb Gamma.", "skipIfGlobal": "start_debrief_cutscene" }
             },
             {
               "_comment": "The badge-printer route, the earned early way in (PASS 4: the Director's card waits for the three interviews). The m03 cloning callback moved to the clone mapping below.",
@@ -1220,7 +1221,7 @@ CREDITS
               "onceOnly": true,
               "_comment": "Locker-pick breach: same rule as the server-room breach (M8-1). A warning now, the tip-off after a window (a mapping at the end of this list). Was an instant tip-off. PX R2 m1: only when the server-room clock is not already running; the same-clock text is a mapping at the end of this list.",
               "setGlobal": { "locker_breach_logged": true },
-              "sendTimedMessage": { "delay": 2500, "message": "The off-duty agent saw you at the lockers, and it will be round the floor. If the mole hears, he'll start clearing up. You've about four minutes before he notices." }
+              "sendTimedMessage": { "delay": 2500, "message": "The off-duty agent saw you at the lockers, and it will be round the floor. You've about four minutes before he acts on it." }
             },
 <%# Puzzle chains C2 (N2): knocking the witness out skipped the catch for
     free (the gate ignores a KO'd watcher). A colleague out cold in the break
@@ -1333,7 +1334,7 @@ CREDITS
               "condition": "value === true && globalVars.mole_identified !== true && globalVars.nightshade_tipped_off !== true && globalVars.found_architect_comms_local !== true && globalVars.found_go_bag !== true && globalVars.found_deep_state_manual !== true && globalVars.nightshade_ko !== true",
               "onceOnly": true,
               "setGlobal": { "breach_logged": true },
-              "sendTimedMessage": { "delay": 7000, "message": "ATHENA logged your route in here, and half this building reads her logs. If the mole sees it, he'll start clearing up. You've about four minutes before he notices." }
+              "sendTimedMessage": { "delay": 7000, "message": "ATHENA logged your route, and half this building reads her logs. If the mole sees it, he'll start clearing up. You've about four minutes before he acts on it." }
             },
             {
               "_comment": "M8-1: four minutes after the logged breach he knows, unless the player got to his things first.",
@@ -1472,11 +1473,12 @@ CREDITS
     the tidy and its locker text follow on the next room entry. The looted path
     keeps the M4 text above. (3) m1: a locker pick while the server-room clock
     still runs is the same clock. Appended last (index rule). %>
-            { "_comment": "PX R2 M4 tell: 45 s after the logged breach he reads the route log. Latch only; ATHENA and Nightshade bark on it.",
+            { "_comment": "PX R2 M4 tell: 45 s after the logged breach he reads the route log. Latch only; ATHENA and Nightshade bark on it. fireDuringMinigame: the latch is a global write, so a Kali console at 45 s must not hold it.",
               "eventPattern": "global_variable_changed:breach_logged",
               "condition": "value === true && globalVars.mole_identified !== true && globalVars.nightshade_ko !== true && globalVars.fate_decided !== true",
               "delayMs": 45000,
               "onceOnly": true,
+              "fireDuringMinigame": true,
               "setGlobal": { "route_log_requested": true } },
             { "_comment": "PX R2 M4 act: the four minutes ran out on a clean, un-looted route. The tidy follows on the next room entry.",
               "eventPattern": "global_variable_changed:tipoff_source",
