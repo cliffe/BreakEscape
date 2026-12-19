@@ -75,7 +75,7 @@ VAR player_rang = false
 
 That print you just lifted. Off David's mug, in a locked office, with no warrant.
 
-QDC's chief executive would love to hear about a consultant who fakes staff prints.
+If QDC's chief executive heard about a consultant faking staff prints, your evening would get shorter.
 
 -> early_threat_choices
 
@@ -85,7 +85,7 @@ QDC's chief executive would love to hear about a consultant who fakes staff prin
 {final_choice != "": -> first_call}
 * [Who is this?]
     ~ recruiter_threat_made = true
-    TalentStack. We'll speak again tonight.
+    TalentStack. Finish your evening.
     #exit_conversation
     -> DONE
 
@@ -145,18 +145,29 @@ QDC's chief executive would love to hear about a consultant who fakes staff prin
 // lint: call-knot
 #speaker:recruiter
 
-David's posting me something tonight. Thank you for that. We won't need to talk again.
+David's sending me something tonight. Good. Whoever you are, you've had a long evening. Go home.
 
-~ recruiter_line_dead = true
-#exit_conversation
--> DONE
+-> envelope_in_post_choices
+
+=== envelope_in_post_choices ===
+// lint: call-knot
++ [Who is this?]
+    TalentStack. Go home.
+    ~ recruiter_line_dead = true
+    #exit_conversation
+    -> DONE
++ [I'm going.]
+    Do.
+    ~ recruiter_line_dead = true
+    #exit_conversation
+    -> DONE
 
 === speak_again ===
 // lint: call-knot
 // Before the fate: she has said what she wanted. Her real call comes after Torres's fate is set.
 #speaker:recruiter
 
-We'll speak again tonight.
+Not yet. I'll ring when it's done.
 
 #exit_conversation
 -> DONE
@@ -271,12 +282,13 @@ We keep it. We integrate it. Operation Schrödinger, if your file needs a name.
     Here's why I actually called. What you did with Torres doesn't much interest me. He's already spent.
 }
 
-That envelope is mine. Leave it where it is, and my courier collects it tonight.
+The envelope under the keyboard in the vault. The names inside are mine.
+Leave it where it is, and my courier collects it tonight.
 
 // m5: the found_pipeline_list alternative is a whole-line branch now (3.6, no inline alternatives in
 // voiced lines); the old "In return, nothing points at you" line is folded in.
 {found_pipeline_list:
-    You've opened it. Pity. Hand it over, and the print goes no further.
+    You've opened it. Pity. Leave it on the desk, and the print goes no further.
 - else:
     Leave it out of your report, let my courier have it, and nothing in this operation points at you.
 }
@@ -507,7 +519,7 @@ Think it over. Quickly.
 // By-hand resting stub. The ring-back choices are gone: ringing her back is the green Call button
 // (the `call` entry, knot return_contact, when !recruiter_line_dead; it rings out once the line is dead).
 #speaker:narrator
-+ [Leave it.]
++ [(Close.)]
     #exit_conversation
     -> idle
 

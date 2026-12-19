@@ -1,0 +1,38 @@
+{
+ "steps": [
+  {
+   "note": "oduya: with the lure landed and 15 influence the trick grants straight away, no prompt"
+  },
+  {
+   "set": {
+    "se_intel_lodge_oduya_trade": true,
+    "ded_l_oduya_influence": 15,
+    "lodge_lure_collector_landed": true
+   }
+  },
+  {
+   "talk": "oduya",
+   "knot": "hub",
+   "picks": [
+    "book trade",
+    "name I can message"
+   ]
+  },
+  {
+   "said": [
+    "Always glad to hear from a collector"
+   ],
+   "notSaid": [
+    "Try anyway"
+   ]
+  },
+  {
+   "facts": [
+    "lodge_oduya_o"
+   ]
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

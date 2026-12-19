@@ -235,11 +235,11 @@ torres_journal_excerpt = "Met the Recruiter again. Debt relief plus a standing r
           { "text": "── THE CASE ──",                                      "style": "section-header" },
           { "text": "NAMED ON THE EVIDENCE: before the portal's manifest was in", "style": "entry", "_comment": "Pass 5 R2 B1/B2/m1, R3-1: the reward needs the badge-log reasoning given in a reason menu before the naming (not the post-naming disclosure click), no guessed reason and no accusation, not only the timing.", "condition": "globalVars.named_before_portal && globalVars.door_log_reasoned_first && !globalVars.torres_reason_guessed && !globalVars.halloran_accused && !globalVars.door_log_hinted" },
           { "text": "MOTIVE, MEANS AND AUTHORISATION: all on file",       "style": "entry", "condition": "(globalVars.found_medical_bills || globalVars.found_torres_journal || globalVars.found_vetting_file) && globalVars.found_pamphlet" },
-          { "text": "RECRUITMENT PIPELINE: TalentStack link not documented", "style": "entry", "condition": "!globalVars.found_pamphlet && !globalVars.found_pipeline_list" },
+          { "text": "RECRUITMENT: TalentStack link not found", "style": "entry", "_comment": "R2 m15: hide once the Recruiter has named TalentStack, even if the leaflet and list were never read.", "condition": "!globalVars.found_pamphlet && !globalVars.found_pipeline_list && !globalVars.recruiter_contacted_player && !globalVars.recruiter_deal_offered && !globalVars.recruiter_threat_made" },
           { "text": "BORROWED BADGE: Halloran's spare traced back to Torres", "style": "entry", "condition": "globalVars.door_log_reasoned && !globalVars.halloran_accused" },
           { "text": "WRONG ACCUSATION: Dr Ruth Halloran suspended, then cleared", "style": "warning", "condition": "globalVars.halloran_accused" },
           { "text": "FALSE START: a wrong name or reason before the right one", "style": "warning", "_comment": "Struggling run A (D3): wrong names and reasons now cost Patricia's trust and the call; this is the record of it.", "condition": "globalVars.torres_reason_guessed && !globalVars.halloran_accused" },
-          { "text": "INSIDER NAMED: David Torres, though not every piece of evidence was recovered", "style": "entry", "_comment": "PASS 4 newcheck: catch-all so THE CASE never prints empty (found_pamphlet false with the pipeline list found matched no other line). Pass 5 m6: the always-true flag4_submitted term dropped (the debrief needs all four flags).", "condition": "!((globalVars.found_medical_bills || globalVars.found_torres_journal || globalVars.found_vetting_file) && globalVars.found_pamphlet) && !(!globalVars.found_pamphlet && !globalVars.found_pipeline_list) && !(globalVars.door_log_reasoned && !globalVars.halloran_accused) && !(globalVars.halloran_accused) && !(globalVars.named_before_portal && globalVars.door_log_reasoned_first && !globalVars.torres_reason_guessed && !globalVars.door_log_hinted)" },
+          { "text": "INSIDER NAMED: David Torres, though not every piece of evidence was recovered", "style": "entry", "_comment": "PASS 4 newcheck: catch-all so THE CASE never prints empty (found_pamphlet false with the pipeline list found matched no other line). Pass 5 m6: the always-true flag4_submitted term dropped (the debrief needs all four flags). R2 m15: also covers a Recruiter-named TalentStack route that hid the old recruitment line.", "condition": "!((globalVars.found_medical_bills || globalVars.found_torres_journal || globalVars.found_vetting_file) && globalVars.found_pamphlet) && !(!globalVars.found_pamphlet && !globalVars.found_pipeline_list && !globalVars.recruiter_contacted_player && !globalVars.recruiter_deal_offered && !globalVars.recruiter_threat_made) && !(globalVars.door_log_reasoned && !globalVars.halloran_accused) && !(globalVars.halloran_accused) && !(globalVars.named_before_portal && globalVars.door_log_reasoned_first && !globalVars.torres_reason_guessed && !globalVars.door_log_hinted)" },
           { "text": "" },
           { "text": "── DAVID TORRES ──",                                  "style": "section-header" },
           { "text": "TURNED: working for SAFETYNET inside ENTROPY's network", "style": "entry", "condition": "globalVars.final_choice === 'turn_double_agent'" },
@@ -259,8 +259,8 @@ torres_journal_excerpt = "Met the Recruiter again. Debt relief plus a standing r
           { "text": "No update on her treatment", "style": "entry", "_comment": "Release audit: fallback so this section never prints a bare heading; true only when no line above holds.", "condition": "!(globalVars.elena_treatment_funded) && !(!globalVars.elena_treatment_funded && globalVars.final_choice !== 'combat_lethal') && !(globalVars.final_choice === 'combat_lethal')" },
           { "text": "" },
           { "text": "── SOFIA (11) AND MIGUEL (8) TORRES ──",                "style": "section-header" },
-          { "text": "Father home, family intact; forty-seven names gone to R.", "style": "entry", "_comment": "S6: the turn trade posts the envelope to the Recruiter.", "condition": "globalVars.final_choice === 'turn_double_agent' && globalVars.envelope_posted && globalVars.found_pipeline_list" },
-          { "text": "Father home, family intact; the names gone to R.",     "style": "entry", "condition": "globalVars.final_choice === 'turn_double_agent' && globalVars.envelope_posted && !globalVars.found_pipeline_list" },
+          { "text": "Father home, family intact; forty-seven names went to the Recruiter.", "style": "entry", "_comment": "S6: the turn trade posts the envelope to the Recruiter. R2 m15: plain wording.", "condition": "globalVars.final_choice === 'turn_double_agent' && globalVars.envelope_posted && globalVars.found_pipeline_list" },
+          { "text": "Father home, family intact; the names went to the Recruiter.",     "style": "entry", "_comment": "R2 m15: plain wording.", "condition": "globalVars.final_choice === 'turn_double_agent' && globalVars.envelope_posted && !globalVars.found_pipeline_list" },
           { "text": "Father home, family intact",                          "style": "entry", "condition": "globalVars.final_choice === 'turn_double_agent' && !globalVars.envelope_posted" },
           { "text": "Father facing trial, mother in treatment",            "style": "entry", "condition": "globalVars.final_choice === 'arrest' && globalVars.elena_treatment_funded" },
           { "text": "Father facing trial, mother untreated",               "style": "entry", "condition": "(globalVars.final_choice === 'arrest' && !globalVars.elena_treatment_funded) || globalVars.final_choice === 'combat_nonlethal'" },
@@ -273,17 +273,16 @@ torres_journal_excerpt = "Met the Recruiter again. Debt relief plus a standing r
           { "text": "OFFER REFUSED, but the TalentStack list was never recovered", "style": "entry", "condition": "globalVars.recruiter_deal_decided && !globalVars.recruiter_deal_accepted && !globalVars.found_pipeline_list" },
           { "text": "OFFER LEFT UNANSWERED: she rang off without a yes", "style": "entry", "condition": "globalVars.recruiter_deal_offered && !globalVars.recruiter_deal_decided" },
           { "text": "OFFER TAKEN: forty-seven names left in her pipeline", "style": "warning", "condition": "globalVars.recruiter_deal_accepted && !globalVars.recruiter_deal_confessed" },
-          { "text": "OFFER TAKEN, THEN CONFESSED: the list went in late",  "style": "warning", "condition": "globalVars.recruiter_deal_accepted && globalVars.recruiter_deal_confessed" },
+          { "text": "OFFER TAKEN, THEN CONFESSED: the list went to her courier; you told us after",  "style": "warning", "condition": "globalVars.recruiter_deal_accepted && globalVars.recruiter_deal_confessed" },
           { "text": "SHE NEVER MADE HER PITCH: the TalentStack list went to SAFETYNET", "style": "entry", "_comment": "Pass 5 A2: no longer worded as the player's miss. With the sweep the envelope can always be read before the call-in.", "condition": "!globalVars.recruiter_deal_offered && globalVars.found_pipeline_list && !globalVars.recruiter_threat_made" },
           { "text": "SHE WARNED YOU OFF, THEN WENT QUIET: the TalentStack list went to SAFETYNET", "style": "entry", "_comment": "S6: the early threat was made but the post-fate call never came. The NO RECORD fallback already excludes this case.", "condition": "!globalVars.recruiter_deal_offered && globalVars.found_pipeline_list && globalVars.recruiter_threat_made" },
-          { "text": "TALENTSTACK LIST: left unread under the terminal keyboard", "style": "warning", "_comment": "Pass 5 A2: shows only when the player called in without reading the envelope that HaX's call-in named.", "condition": "!globalVars.recruiter_deal_offered && !globalVars.found_pipeline_list" },
-          { "text": "NO RECORD of the recruiter's offer", "style": "entry", "_comment": "Release audit: fallback so this section never prints a bare heading; true only when no line above holds.", "condition": "!(globalVars.recruiter_deal_decided && !globalVars.recruiter_deal_accepted && globalVars.found_pipeline_list) && !(globalVars.recruiter_deal_decided && !globalVars.recruiter_deal_accepted && !globalVars.found_pipeline_list) && !(globalVars.recruiter_deal_offered && !globalVars.recruiter_deal_decided) && !(globalVars.recruiter_deal_accepted && !globalVars.recruiter_deal_confessed) && !(globalVars.recruiter_deal_accepted && globalVars.recruiter_deal_confessed) && !(!globalVars.recruiter_deal_offered && globalVars.found_pipeline_list) && !(!globalVars.recruiter_deal_offered && !globalVars.found_pipeline_list)" },
+          { "text": "TALENTSTACK LIST: left unread under the terminal keyboard", "style": "warning", "_comment": "Pass 5 A2: shows only when the player called in without reading the envelope that HaX's call-in named. Slice B1 M3: only while the envelope is still there.", "condition": "!globalVars.recruiter_deal_offered && !globalVars.found_pipeline_list && !globalVars.envelope_posted && !globalVars.recruiter_deal_accepted && !globalVars.envelope_taken" },
+          { "text": "TALENTSTACK LIST: posted to the Recruiter as David's cover", "style": "entry", "_comment": "Slice B1 M3: on a turn Torres posts the envelope as the price of his cover.", "condition": "globalVars.envelope_posted" },
+          { "text": "NO RECORD of the recruiter's offer", "style": "entry", "_comment": "Release audit: fallback so this section never prints a bare heading; true only when no line above holds.", "condition": "!(globalVars.recruiter_deal_decided && !globalVars.recruiter_deal_accepted && globalVars.found_pipeline_list) && !(globalVars.recruiter_deal_decided && !globalVars.recruiter_deal_accepted && !globalVars.found_pipeline_list) && !(globalVars.recruiter_deal_offered && !globalVars.recruiter_deal_decided) && !(globalVars.recruiter_deal_accepted && !globalVars.recruiter_deal_confessed) && !(globalVars.recruiter_deal_accepted && globalVars.recruiter_deal_confessed) && !(!globalVars.recruiter_deal_offered && globalVars.found_pipeline_list) && !(!globalVars.recruiter_deal_offered && !globalVars.found_pipeline_list && !globalVars.envelope_posted && !globalVars.recruiter_deal_accepted && !globalVars.envelope_taken) && !(globalVars.envelope_posted)" },
           { "text": "" },
           { "text": "── QUANTUM DYNAMICS ──",                              "style": "section-header" },
           { "text": "CEO'S STAND-DOWN: on file with the Home Office review", "style": "entry", "condition": "globalVars.found_stand_down_email" },
-          { "text": "WHO STOPPED THE INTERVIEW: never asked",            "style": "warning", "condition": "!globalVars.found_stand_down_email && globalVars.found_vetting_file" },
-          { "text": "WHO TOLD SECURITY TO STOP: never asked",            "style": "warning", "condition": "!globalVars.found_stand_down_email && !globalVars.found_vetting_file" },
-          { "text": "No further findings on file", "style": "entry", "_comment": "Release audit: fallback so this section never prints a bare heading; true only when no line above holds.", "condition": "!(globalVars.found_stand_down_email) && !(!globalVars.found_stand_down_email && globalVars.found_vetting_file) && !(!globalVars.found_stand_down_email && !globalVars.found_vetting_file)" },
+          { "text": "No further findings on file", "style": "entry", "_comment": "Release audit: fallback so this section never prints a bare heading. R2 m15: hide 'email not recovered' on routes that never opened that thread.", "condition": "!globalVars.found_stand_down_email" },
           { "text": "" },
           { "text": "── QUANTUM DYNAMICS STAFF ──",                        "style": "section-header" },
           { "text": "Nobody on staff hurt",                                "style": "entry", "_comment": "Engine regression 2026-10-16 (E4): not after a fight with Torres (torres_fought), KO or not.", "condition": "!globalVars.qdc_staff_struck && !globalVars.patricia_ko && !globalVars.owen_ko && !globalVars.lisa_ko && !globalVars.halloran_ko && !globalVars.thandiwe_ko && !globalVars.niamh_ko && !globalVars.bernadette_ko && !globalVars.torres_fought && globalVars.final_choice !== 'combat_lethal' && globalVars.final_choice !== 'combat_nonlethal'" },
@@ -373,6 +372,7 @@ torres_journal_excerpt = "Met the Recruiter again. Debt relief plus a standing r
         {
           "taskId": "talk_to_dr_halloran",
           "title": "Interview Dr Halloran (Chief Scientist)",
+          "titleWhenGlobal": { "halloran_accused": "Apologise to Dr Halloran" },
           "type": "npc_conversation",
           "targetNPC": "dr_halloran",
           "status": "active",
@@ -440,11 +440,11 @@ torres_journal_excerpt = "Met the Recruiter again. Debt relief plus a standing r
       "description": "Build the personal side of the case",
       "status": "locked",
       "order": 2,
-      <%# PASS 4 (whodunnit): opens when the evidence first points at Torres, not
-          when aim 2 completes, so the to-do list never names him early. The
-          torres_suspected mapping on agent_0x99_handler calls unlockAim; the
-          server derives the same condition on load (game.rb:1174). %>
-      "unlockCondition": { "globalVariable": "torres_suspected", "equals": true },
+      <%# PASS 4 (whodunnit): titles name nobody. Slice B2 m6: opens on the first
+          lead (door log or vetting file) or when suspicion lands, so the aim is
+          on screen before the motive task can tick. gather_evidence_ready is the
+          latch; torres_suspected still unlocks it. %>
+      "unlockCondition": { "globalVariable": "gather_evidence_ready", "equals": true },
       <%# Struggling run A (D2): the task titles name nobody, not even "his". Only
           evidence that names Torres sets torres_suspected (bills, journal, manifest,
           upload schedule, flag 3, a reasoned partial naming), but flag 3 is VM
@@ -487,11 +487,9 @@ torres_journal_excerpt = "Met the Recruiter again. Debt relief plus a standing r
         },
         {
           "taskId": "find_medical_bills",
+          "_comment": "Slice B2 m7: custom, ticked when the briefcase opens (item_unlocked) or the bills are picked up or read. collect_items stayed 0/1 after the case was opened but the bills left inside.",
           "title": "Get into the suspect's briefcase: the debts behind the motive",
-          "type": "collect_items",
-          "targetCount": 1,
-          "showProgress": true,
-          "targetItemIds": ["medical_bills"],
+          "type": "custom",
           "status": "active",
           "optional": true
         }
@@ -503,7 +501,10 @@ torres_journal_excerpt = "Met the Recruiter again. Debt relief plus a standing r
       "description": "Get into the server room and prove what is leaving the building",
       "status": "locked",
       "order": 3,
-      "unlockCondition": { "aimCompleted": "investigate_employees" },
+      <%# Slice B2 m6: opens on the server hallway or server room, so the upload-time
+          task is on screen before the vault confrontation. investigate_employees
+          can still finish later; unlockAim is idempotent. %>
+      "unlockCondition": { "globalVariable": "exploit_infrastructure_ready", "equals": true },
       "tasks": [
         {
           "taskId": "access_server_room",
@@ -571,6 +572,14 @@ torres_journal_excerpt = "Met the Recruiter again. Debt relief plus a standing r
           "_comment": "Blind run (finding 1): was collect_items on upload_schedule alone. The server hard-checks collect_items against the inventory, so a mapping cannot tick it from the terminal's transfer_queue.log, which states the same 20:30 window. Custom, ticked by found_upload_schedule (the schedule, read or taken) or found_transfer_log (the log).",
           "type": "custom",
           "status": "active"
+        },
+        {
+          "taskId": "read_talentstack_envelope",
+          "title": "Read the envelope under the terminal keyboard",
+          "_comment": "Slice B1 M3: optional, so the ending warning lists it only while it is still open. Custom: completeTask on found_pipeline_list, or when the envelope leaves unread (envelope_posted, recruiter_deal_accepted). Pickup alone does not tick it: the bag copy can still be read.",
+          "type": "custom",
+          "status": "active",
+          "optional": true
         }
       ]
     },
@@ -621,7 +630,8 @@ torres_journal_excerpt = "Met the Recruiter again. Debt relief plus a standing r
             Optional, as in m03 and m04, so a missed unlock can never hold the aim. %>
         {
           "taskId": "call_in_after_sweep",
-          "title": "Sweep the vault, then call HaX to bring you in",
+          "title": "Sweep the vault",
+          "_comment": "R2 m42: the call completes this as it opens, including after Keep going, so the title is the sweep rather than the bring-in.",
           "description": "The upload is dead. Anything you haven't read is still in the key vault. When you're ready to leave, call HaX.",
           "type": "custom",
           "status": "locked",
@@ -633,6 +643,26 @@ torres_journal_excerpt = "Met the Recruiter again. Debt relief plus a standing r
           "type": "custom",
           "status": "active"
         }
+      ]
+    },
+    {
+      "aimId": "hold_the_line",
+      "_comment": "M9: one visible task. The other eight stay locked, optional, endingCheck false, still scored, so a wrong accusation still drops the same task share. Clean fate completes all nine (completeTask unhides the eight as completed). Accusation skips only the visible task.",
+      "title": "Keep the Case Clean",
+      "description": "Close the case without harming an innocent",
+      "status": "locked",
+      "order": 5,
+      "unlockCondition": { "globalVariable": "fate_decided", "equals": true },
+      "tasks": [
+        { "taskId": "no_wrong_suspension", "title": "Close the case without harming an innocent", "type": "custom", "status": "active" },
+        { "taskId": "halloran_left_in_post", "title": "Leave Dr Halloran in post", "type": "custom", "status": "locked", "optional": true, "endingCheck": false },
+        { "taskId": "accusation_held_to_evidence", "title": "Hold the accusation to the evidence", "type": "custom", "status": "locked", "optional": true, "endingCheck": false },
+        { "taskId": "wrong_name_not_acted_on", "title": "Keep Security off a wrong name", "type": "custom", "status": "locked", "optional": true, "endingCheck": false },
+        { "taskId": "halloran_access_kept", "title": "Leave Dr Halloran's access in place", "type": "custom", "status": "locked", "optional": true, "endingCheck": false },
+        { "taskId": "security_not_sent_on_halloran", "title": "Keep Security from walking Dr Halloran back", "type": "custom", "status": "locked", "optional": true, "endingCheck": false },
+        { "taskId": "rotation_windows_kept", "title": "Keep the rotation windows in the building", "type": "custom", "status": "locked", "optional": true, "endingCheck": false },
+        { "taskId": "east_region_window_kept", "title": "Keep the East of England window from going", "type": "custom", "status": "locked", "optional": true, "endingCheck": false },
+        { "taskId": "upload_stopped_before_window_loss", "title": "Stop the upload before a region is lost", "type": "custom", "status": "locked", "optional": true, "endingCheck": false }
       ]
     }
   ],
@@ -873,7 +903,18 @@ torres_journal_excerpt = "Met the Recruiter again. Debt relief plus a standing r
     "recruiter_threat_made": false,
     "envelope_taken": false,
     "envelope_posted": false,
-    "upload_drive_pulled": false
+    "upload_drive_pulled": false,
+    "patricia_office_entered": false,
+    "gather_evidence_ready": false,
+    "exploit_infrastructure_ready": false,
+    "torres_briefcase_opened": false,
+    "fate_decided": false,
+    "halloran_escort_done": false,
+    "torres_collected": false,
+    "in_patricia_office": false,
+    "halloran_escort_started": false,
+    "guard_escort_started": false,
+    "halloran_walked_out": false
   },
 
   "endGoal": "Identify the insider with both halves of the case (motive and proof of exfiltration), stop the final upload, and decide David Torres' fate: turn him, hand him to the police, expose the programme, or fight.",
@@ -1124,7 +1165,7 @@ torres_journal_excerpt = "Met the Recruiter again. Debt relief plus a standing r
               "eventPattern": "conversation_closed:opening_briefing",
               "onceOnly": true,
               "completeTask": "receive_mission_briefing",
-              "sendTimedMessage": { "delay": 3000, "message": "You're in. Start with Patricia Morgan: her office is off reception, on the east side." }
+              "sendTimedMessage": { "delay": 3000, "message": "You're in. Start with Patricia Morgan: her office is off reception, on the east side.", "skipIfGlobal": "patricia_office_entered" }
             },
 <% [["!== true", "Nobody's walking in while we're still guessing. Take Patricia a name, with the motive and how the data's leaving."], ["=== true", "Nobody's walking in while we're still guessing. Call me with a name, the motive and how the data's leaving."]].each do |ko, txt| %>
             {
@@ -1208,7 +1249,7 @@ torres_journal_excerpt = "Met the Recruiter again. Debt relief plus a standing r
               "onceOnly": true,
               "completeTask": "access_bludit_vm",
               "_comment": "Puzzle R1 (P3): no counts in the flag texts, and every flag ticks 'Get into the research portal' (completeTask returns early on a done task, objectives-manager.js:546), since the drop-site takes flags in any order.",
-              "sendTimedMessage": { "delay": 1500, "message": "Recon flag in. A handover note on a web server, of all places. It says where the portal login lives. Go and get it." }
+              "sendTimedMessage": { "delay": 1500, "message": "Recon flag in. A handover note on a web server, of all places. It says where the portal login lives. Go and get it.", "skipIfGlobal": "portal_login_found" }
             },
             {
               "eventPattern": "global_variable_changed:flag2_submitted",
@@ -1223,7 +1264,7 @@ torres_journal_excerpt = "Met the Recruiter again. Debt relief plus a standing r
               "onceOnly": true,
               "setGlobal": { "privesc_guide_offered": true },
               "completeTask": "access_bludit_vm",
-              "sendTimedMessage": { "delay": 1500, "message": "Manifest flag verified. Staged by badge 4471, no name on it. Find who's been using that spare at night. The authorisation sits where only root can read. Sudo guide's yours." }
+              "sendTimedMessage": { "delay": 1500, "message": "Manifest flag verified. Staged by badge 4471, no name on it. Find who's been using that spare at night. The authorisation sits where only root can read. Sudo guide's yours.", "skipIfGlobal": "named_before_portal" }
             },
             {
               "_comment": "M5: root flag in. HaX rings (untilAnswered: this one can't wait) to read the Architect's authorisation out loud in topic_architect. With the fate already set the debrief follows at once, so this is gated on final_choice === ''. Side effects fire at ring time (architect_approval_confirmed). Declined -> a callback row plus the text below.",
@@ -1284,7 +1325,8 @@ torres_journal_excerpt = "Met the Recruiter again. Debt relief plus a standing r
             {
               "eventPattern": "room_entered:server_room",
               "onceOnly": true,
-              "setGlobal": { "server_room_entered": true }
+              "setGlobal": { "server_room_entered": true, "exploit_infrastructure_ready": true },
+              "unlockAim": "exploit_infrastructure"
             },
             {
               "_comment": "Pass 5 regression M4: lets the vault texts skip once the vault is open.",
@@ -1347,10 +1389,11 @@ torres_journal_excerpt = "Met the Recruiter again. Debt relief plus a standing r
             },
 <% end %>
             {
-              "_comment": "PASS 4 (whodunnit): the first evidence that points at Torres opens 'Find Out Why' (its unlockCondition is this global). Set by the bills/journal and exfil latches above and by ink (a reasoned partial naming). Round 3: not by the vetting file or Halloran's answer.",
+              "_comment": "PASS 4 (whodunnit): suspicion still opens 'Find Out Why'. Slice B2 m6: also latches gather_evidence_ready, which is the reload gate. Earlier leads set the same latch.",
               "eventPattern": "global_variable_changed:torres_suspected",
               "condition": "value === true",
               "onceOnly": true,
+              "setGlobal": { "gather_evidence_ready": true },
               "unlockAim": "gather_evidence"
             },
             {
@@ -1374,11 +1417,11 @@ torres_journal_excerpt = "Met the Recruiter again. Debt relief plus a standing r
               "completeTask": "establish_motive"
             },
             {
-              "_comment": "PASS 4 (whodunnit): a wrong accusation gets a nudge, so a stuck player can recover.",
+              "_comment": "PASS 4 (whodunnit): a wrong accusation gets a nudge, so a stuck player can recover. Slice B1 m26: the speed-up lands even if Torres is named inside 15 s; the hint half is a later mapping with skipIfGlobal.",
               "eventPattern": "global_variable_changed:halloran_accused",
               "condition": "value === true",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 15000, "message": "Halloran's suspended on your word, and the research share started pushing faster. Someone saw Security move. Where was she on the twenty-third? Whose badge came in the front door first?", "skipIfGlobal": "torres_identified" }
+              "sendTimedMessage": { "delay": 2000, "message": "The research share just started pushing faster. Someone saw Security move." }
             },
 <% [%w[case_motive case_exfil], %w[case_exfil case_motive]].each do |me, other| %>
 <% [["!== true", "Patricia will act on that. Call her."], ["=== true", "Patricia's out of it, so call me and give me the name."]].each do |ko, tail| %>
@@ -1441,7 +1484,7 @@ torres_journal_excerpt = "Met the Recruiter again. Debt relief plus a standing r
               "condition": "data.connectedRoom === 'server_room'",
               "onceOnly": true,
               "setGlobal": { "server_door_seen": true },
-              "sendTimedMessage": { "delay": 1500, "message": "Password lock. IT sets these; the notice by the door says who." }
+              "sendTimedMessage": { "delay": 1500, "message": "Password lock. IT sets these; the notice by the door says who.", "skipIfGlobal": "server_password_obtained" }
             },
             {
               "_comment": "Playtest round: split on torres_print_collected, so the pointer never arrives after the print text.",
@@ -1669,13 +1712,13 @@ torres_journal_excerpt = "Met the Recruiter again. Debt relief plus a standing r
             {
               "_comment": "Blind run (finding 1): the upload terminal's transfer_queue.log states the 20:30 window, so reading it ticks the Find-the-upload-time task (the printed Upload Schedule does the same through found_upload_schedule). found_upload_schedule is left alone: that global also gates the 'he is the operator' evidence lines, and the log names only dtorres.",
               "eventPattern": "global_variable_changed:found_transfer_log",
-              "condition": "value === true",
+              "condition": "value === true && globalVars.upload_drive_pulled !== true",
               "onceOnly": true,
               "completeTask": "find_upload_schedule"
             },
             {
               "eventPattern": "global_variable_changed:found_upload_schedule",
-              "condition": "value === true",
+              "condition": "value === true && globalVars.upload_drive_pulled !== true",
               "onceOnly": true,
               "completeTask": "find_upload_schedule"
             },
@@ -1685,7 +1728,7 @@ torres_journal_excerpt = "Met the Recruiter again. Debt relief plus a standing r
               "eventPattern": "room_entered:server_room",
               "onceOnly": true,
               "setGlobal": { "escalation_fired": true },
-              "sendTimedMessage": { "delay": 4000, "message": "Owen's traffic says the upload's started early. Assume the last piece goes before half eight." }
+              "sendTimedMessage": { "delay": 4000, "message": "He's started the upload early. Half eight and it's done." }
             },
             {
               "_comment": "Story rework S1 (envelope): the envelope is a note-type item, so its pickup arrives as item_picked_up:notes with data.itemId (inventory.js, npc-game-bridge.js). Nothing else sets envelope_taken; the torres and recruiter ink read it.",
@@ -1731,7 +1774,46 @@ torres_journal_excerpt = "Met the Recruiter again. Debt relief plus a standing r
             { "eventPattern": "global_variable_changed:qdc_staff_struck", "condition": "value === true", "onceOnly": true,
               "sendTimedMessage": { "delay": 2500, "message": "Leave QDC's staff alone. They've done nothing to you. Walk out of the room and they'll stop swinging." } },
 <%# W walkthrough finding 3: reading the leaflet ticks the task on its own; the pair above still adds the 'same hand' text when the journal is also read. Appended last (index rule). %>
-            { "eventPattern": "global_variable_changed:found_pamphlet", "condition": "value === true", "onceOnly": true, "completeTask": "find_entropy_pamphlet" }
+            { "eventPattern": "global_variable_changed:found_pamphlet", "condition": "value === true", "onceOnly": true, "completeTask": "find_entropy_pamphlet" },
+            { "_comment": "Slice B1 m4: skip the post-briefing Patricia pointer once the player is already in her office. skipIfGlobal re-checks at delivery.", "eventPattern": "room_entered:patricia_office", "onceOnly": true, "setGlobal": { "patricia_office_entered": true } },
+            { "_comment": "Slice B1 M3: reading the envelope ticks the optional task.", "eventPattern": "global_variable_changed:found_pipeline_list", "condition": "value === true", "onceOnly": true, "completeTask": "read_talentstack_envelope" },
+            { "_comment": "Slice B1 M3: the envelope left unread on a turn, so the optional task must not stay on the ending warning. R2 m38: skip, because the player never read it.", "eventPattern": "global_variable_changed:envelope_posted", "condition": "value === true", "onceOnly": true, "skipTask": "read_talentstack_envelope" },
+            { "_comment": "Slice B1 M3: the courier took the envelope, so the optional read is moot.", "eventPattern": "global_variable_changed:recruiter_deal_accepted", "condition": "value === true", "onceOnly": true, "completeTask": "read_talentstack_envelope" },
+            { "_comment": "Slice B1 m26: the hint half of the accusation nudge. skipIfGlobal drops it if Torres is named inside the delay.", "eventPattern": "global_variable_changed:halloran_accused", "condition": "value === true", "onceOnly": true, "sendTimedMessage": { "delay": 15000, "message": "Where was she on the twenty-third? Whose badge came in the front door first?", "skipIfGlobal": "torres_identified" } },
+            { "_comment": "Slice B2 m6: door log is an early lead, so Find Out Why is on screen before the motive can tick.", "eventPattern": "global_variable_changed:found_door_log", "condition": "value === true", "onceOnly": true, "setGlobal": { "gather_evidence_ready": true }, "unlockAim": "gather_evidence" },
+            { "_comment": "Slice B2 m6: vetting files are a motive lead; same early unlock.", "eventPattern": "global_variable_changed:found_vetting_file", "condition": "value === true", "onceOnly": true, "setGlobal": { "gather_evidence_ready": true }, "unlockAim": "gather_evidence" },
+            { "_comment": "Slice B2 m6 reload twin: door log already read.", "eventPattern": "game_loaded", "condition": "globalVars.found_door_log === true", "setGlobal": { "gather_evidence_ready": true }, "unlockAim": "gather_evidence" },
+            { "_comment": "Slice B2 m6 reload twin: vetting file already in.", "eventPattern": "game_loaded", "condition": "globalVars.found_vetting_file === true", "setGlobal": { "gather_evidence_ready": true }, "unlockAim": "gather_evidence" },
+            { "_comment": "Slice B2 m6 reload twin: suspicion already set.", "eventPattern": "game_loaded", "condition": "globalVars.torres_suspected === true", "setGlobal": { "gather_evidence_ready": true }, "unlockAim": "gather_evidence" },
+            { "_comment": "Slice B2 m6: server hallway opens Prove the Exfiltration before the vault.", "eventPattern": "room_entered:server_hallway", "onceOnly": true, "setGlobal": { "exploit_infrastructure_ready": true }, "unlockAim": "exploit_infrastructure" },
+            { "_comment": "Slice B2 m6 reload twin: server room already entered.", "eventPattern": "game_loaded", "condition": "globalVars.server_room_entered === true", "setGlobal": { "exploit_infrastructure_ready": true }, "unlockAim": "exploit_infrastructure" },
+            { "_comment": "Slice B2 m6 reload twin: exploit aim already latched.", "eventPattern": "game_loaded", "condition": "globalVars.exploit_infrastructure_ready === true", "unlockAim": "exploit_infrastructure" },
+            { "_comment": "Slice B2 m6: once the upload is stopped, finding when it ran is moot if still open.", "eventPattern": "global_variable_changed:upload_drive_pulled", "condition": "value === true", "onceOnly": true, "skipTask": "find_upload_schedule" },
+            { "_comment": "Slice B2 m6 reload twin of the moot upload-time skip.", "eventPattern": "game_loaded", "condition": "globalVars.upload_drive_pulled === true", "skipTask": "find_upload_schedule" },
+            { "_comment": "Slice B2 m7: opening the briefcase ticks the debts task even if the bills stay inside.", "eventPattern": "item_unlocked", "condition": "data.itemId === 'torres_briefcase'", "onceOnly": true, "setGlobal": { "torres_briefcase_opened": true }, "completeTask": "find_medical_bills" },
+            { "_comment": "Slice B2 m7: picking the bills up also ticks the task.", "eventPattern": "item_picked_up:notes", "condition": "data.itemId === 'medical_bills'", "onceOnly": true, "completeTask": "find_medical_bills" },
+            { "_comment": "Slice B2 m7: reading the bills ticks the task.", "eventPattern": "global_variable_changed:found_medical_bills", "condition": "value === true", "onceOnly": true, "completeTask": "find_medical_bills" },
+            { "_comment": "Slice B2 m7 reload twin: briefcase already opened.", "eventPattern": "game_loaded", "condition": "globalVars.torres_briefcase_opened === true", "completeTask": "find_medical_bills" },
+            { "_comment": "Slice B2 m7 reload twin: bills already read.", "eventPattern": "game_loaded", "condition": "globalVars.found_medical_bills === true", "completeTask": "find_medical_bills" },
+            { "_comment": "Slice B2 m7: reading the envelope answers who has been recruiting.", "eventPattern": "global_variable_changed:found_pipeline_list", "condition": "value === true", "onceOnly": true, "completeTask": "find_entropy_pamphlet" },
+            { "_comment": "M9: wrong accusation skips only the visible clean-case task. The eight hidden score tasks stay locked so they never show as skipped.", "eventPattern": "global_variable_changed:halloran_accused", "condition": "value === true", "onceOnly": true, "skipTask": "no_wrong_suspension" },
+            { "_comment": "M9: rotation-window skip retired (index kept). Those tasks stay locked and unscored-as-done on a wrong accusation.", "eventPattern": "global_variable_changed:halloran_accused", "condition": "value === true && value !== true", "onceOnly": true, "skipTask": ["rotation_windows_kept", "east_region_window_kept", "upload_stopped_before_window_loss"] },
+            { "_comment": "M9 reload twin: accusation skips only the visible task.", "eventPattern": "game_loaded", "condition": "globalVars.halloran_accused === true", "skipTask": "no_wrong_suspension" },
+            { "_comment": "M9: rotation-window reload skip retired (index kept).", "eventPattern": "game_loaded", "condition": "globalVars.halloran_accused === true && globalVars.halloran_accused !== true", "skipTask": ["rotation_windows_kept", "east_region_window_kept", "upload_stopped_before_window_loss"] },
+            { "_comment": "Slice B2 m34: fate decided opens the clean-case aim.", "eventPattern": "global_variable_changed:final_choice", "condition": "value !== ''", "onceOnly": true, "setGlobal": { "fate_decided": true }, "unlockAim": "hold_the_line" },
+            { "_comment": "Slice B2 m34: clean fate ticks the nine hold-the-line tasks. toast false so the vault is not nine flashes.", "eventPattern": "global_variable_changed:final_choice", "condition": "value !== '' && globalVars.halloran_accused !== true", "onceOnly": true, "toast": false, "completeTask": ["no_wrong_suspension", "halloran_left_in_post", "accusation_held_to_evidence", "wrong_name_not_acted_on", "halloran_access_kept", "security_not_sent_on_halloran", "rotation_windows_kept", "east_region_window_kept", "upload_stopped_before_window_loss"] },
+            { "_comment": "Slice B2 m34 reload twin: fate already decided.", "eventPattern": "game_loaded", "condition": "globalVars.final_choice !== ''", "setGlobal": { "fate_decided": true }, "unlockAim": "hold_the_line" },
+            { "_comment": "Slice B2 m34 reload twin: clean fate still needs the ticks.", "eventPattern": "game_loaded", "condition": "globalVars.final_choice !== '' && globalVars.halloran_accused !== true", "toast": false, "completeTask": ["no_wrong_suspension", "halloran_left_in_post", "accusation_held_to_evidence", "wrong_name_not_acted_on", "halloran_access_kept", "security_not_sent_on_halloran", "rotation_windows_kept", "east_region_window_kept", "upload_stopped_before_window_loss"] },
+            { "_comment": "MI2 proof leg 2: naming Torres also closes 'Put a name to it', so the task never stays open after an arrest if the suspicion beat was missed.", "eventPattern": "global_variable_changed:torres_identified", "condition": "value === true", "onceOnly": true, "completeTask": "name_a_suspect" },
+            { "_comment": "MI2 proof leg 2 reload twin: Torres already named.", "eventPattern": "game_loaded", "condition": "globalVars.torres_identified === true", "completeTask": "name_a_suspect" },
+            { "_comment": "R2 m7: once the Recruiter has called and the turn is done, the recruiter task is answered.", "eventPattern": "global_variable_changed:final_choice", "condition": "value === 'turn_double_agent' && globalVars.recruiter_contacted_player === true", "onceOnly": true, "completeTask": "find_entropy_pamphlet" },
+            { "_comment": "R2 m7 reload twin: turn already done after she rang.", "eventPattern": "game_loaded", "condition": "globalVars.final_choice === 'turn_double_agent' && globalVars.recruiter_contacted_player === true", "completeTask": "find_entropy_pamphlet" },
+            { "_comment": "R2 m48: flag 1 twin when the portal login card is already held.", "eventPattern": "global_variable_changed:flag1_submitted", "condition": "value === true && globalVars.portal_login_found === true", "onceOnly": true, "sendTimedMessage": { "delay": 1500, "message": "That's the login you've got. Use it." } },
+            { "_comment": "R2 m47: flag 3 twin once Torres is already named.", "eventPattern": "global_variable_changed:flag3_submitted", "condition": "value === true && globalVars.named_before_portal === true", "onceOnly": true, "sendTimedMessage": { "delay": 1500, "message": "Staged on the spare he's been using. Sudo guide's yours. The authorisation sits where only root can read." } },
+            { "_comment": "R2 m47: retired in R1 review fixes (merged into the flag 3 named twin above; index kept).", "eventPattern": "global_variable_changed:flag3_submitted", "condition": "value === true && value !== true", "onceOnly": true, "sendTimedMessage": { "delay": 4500, "message": "Sudo guide's yours." } },
+            { "_comment": "R2 m30: track whether the player is in Patricia's office, so the escort waits until they leave.", "eventPattern": "room_entered:patricia_office", "condition": "globalVars.in_patricia_office !== true", "cooldown": 0, "onceOnly": false, "setGlobal": { "in_patricia_office": true } },
+            { "_comment": "R2 m30: leaving her office for reception.", "eventPattern": "room_entered:reception_lobby", "condition": "globalVars.in_patricia_office === true", "cooldown": 0, "onceOnly": false, "setGlobal": { "in_patricia_office": false } },
+            { "_comment": "R2 m30 (R1 review m-5): a reload can spawn the player outside her office with the flag still set, which would hold the escort.", "eventPattern": "game_loaded", "condition": "globalVars.in_patricia_office === true", "cooldown": 0, "onceOnly": false, "setGlobal": { "in_patricia_office": false } }
           ]
         },
         {
@@ -1789,14 +1871,14 @@ torres_journal_excerpt = "Met the Recruiter again. Debt relief plus a standing r
               "eventPattern": "phone_call_declined:recruiter",
               "condition": "globalVars.final_choice === ''",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 7500, "message": "TalentStack. Nice print. QDC's chief executive would love to see it. We'll speak again tonight. - R." }
+              "sendTimedMessage": { "delay": 7500, "message": "TalentStack. Nice print. If QDC's chief executive heard about it, your evening would get shorter. - R." }
             },
             {
               "_comment": "M5: rung out -> same follow-up. !data.reload so a reload-induced miss (which still leaves the callback) doesn't re-send it.",
               "eventPattern": "phone_call_missed:recruiter",
               "condition": "!data.reload && globalVars.final_choice === ''",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 7500, "message": "TalentStack. Nice print. QDC's chief executive would love to see it. We'll speak again tonight. - R." }
+              "sendTimedMessage": { "delay": 7500, "message": "TalentStack. Nice print. If QDC's chief executive heard about it, your evening would get shorter. - R." }
             }
 ,
             {
@@ -1822,9 +1904,9 @@ torres_journal_excerpt = "Met the Recruiter again. Debt relief plus a standing r
               "callLabel": "TalentStack Executive Recruiting"
             },
             {
-              "_comment": "Story rework S1 (recruiter contact 2): after Torres's fate she rings for the envelope (first_call). Replaces the retired naming rings.",
+              "_comment": "Story rework S1 (recruiter contact 2): after Torres's fate she rings for the envelope (first_call). Replaces the retired naming rings. R2 t8: not while the player is still in the vault; the leave twin is appended last.",
               "eventPattern": "global_variable_changed:final_choice",
-              "condition": "value !== '' && globalVars.mission_complete !== true",
+              "condition": "value !== '' && globalVars.mission_complete !== true && globalVars.in_vault !== true",
               "onceOnly": true,
               "delayMs": 14000,
               "conversationMode": "phone-chat",
@@ -1833,9 +1915,9 @@ torres_journal_excerpt = "Met the Recruiter again. Debt relief plus a standing r
               "callLabel": "TalentStack Executive Recruiting"
             },
             {
-              "_comment": "Story rework S1: game_loaded twin of the post-fate ring; stops once the deal is decided or her line is dead.",
+              "_comment": "Story rework S1: game_loaded twin of the post-fate ring; stops once the deal is decided or her line is dead. R2 t8: not while still in the vault.",
               "eventPattern": "game_loaded",
-              "condition": "globalVars.final_choice !== '' && globalVars.recruiter_deal_decided !== true && globalVars.recruiter_line_dead !== true && globalVars.mission_complete !== true",
+              "condition": "globalVars.final_choice !== '' && globalVars.recruiter_deal_decided !== true && globalVars.recruiter_line_dead !== true && globalVars.mission_complete !== true && globalVars.in_vault !== true",
               "onceOnly": true,
               "delayMs": 8000,
               "conversationMode": "phone-chat",
@@ -1844,23 +1926,23 @@ torres_journal_excerpt = "Met the Recruiter again. Debt relief plus a standing r
               "callLabel": "TalentStack Executive Recruiting"
             },
             {
-              "_comment": "Story rework S1: post-fate copy of the declined follow-up keeps the old wording (the early copy above carries the early text).",
+              "_comment": "Story rework S1: post-fate copy of the declined follow-up keeps the old wording (the early copy above carries the early text). Slice B1 m31: not on public_exposure; that twin is appended last.",
               "eventPattern": "phone_call_declined:recruiter",
-              "condition": "globalVars.final_choice !== ''",
+              "condition": "globalVars.final_choice !== '' && globalVars.final_choice !== 'public_exposure'",
               "onceOnly": true,
               "sendTimedMessage": { "delay": 7500, "message": "TalentStack Executive Recruiting. We should talk before you do anything you can't take back. - R." }
             },
             {
-              "_comment": "Story rework S1: post-fate copy of the missed follow-up keeps the old wording.",
+              "_comment": "Story rework S1: post-fate copy of the missed follow-up keeps the old wording. Slice B1 m31: not on public_exposure; that twin is appended last.",
               "eventPattern": "phone_call_missed:recruiter",
-              "condition": "!data.reload && globalVars.final_choice !== ''",
+              "condition": "!data.reload && globalVars.final_choice !== '' && globalVars.final_choice !== 'public_exposure'",
               "onceOnly": true,
               "sendTimedMessage": { "delay": 7500, "message": "TalentStack Executive Recruiting. We should talk before you do anything you can't take back. - R." }
             },
             {
-              "_comment": "Story rework S2 (16): the deal. She takes the envelope: it leaves the room and the bag (remove_world_item first). The bag copy must go because its onRead sets found_pipeline_list. There is no untakeable action.",
+              "_comment": "Story rework S2 (16): the deal. She takes the envelope: it leaves the room and the bag (remove_world_item first). The bag copy must go because its onRead sets found_pipeline_list. There is no untakeable action. Slice B3 m20: not while the player is still in the vault; the leave twin is appended last.",
               "eventPattern": "global_variable_changed:recruiter_deal_accepted",
-              "condition": "value === true",
+              "condition": "value === true && globalVars.in_vault !== true",
               "cooldown": 0,
               "onceOnly": true,
               "actions": [{"type": "remove_world_item", "item": "talentstack_envelope", "roomId": "data_center"}, {"type": "remove_item", "item": "talentstack_envelope"}]
@@ -1872,6 +1954,47 @@ torres_journal_excerpt = "Met the Recruiter again. Debt relief plus a standing r
               "cooldown": 0,
               "onceOnly": true,
               "sendTimedMessage": {"delay": 2000, "message": "Collected. A pleasure, agent. - R."}
+            },
+            {
+              "_comment": "Slice B1 m31: exposure twin of the post-fate declined follow-up. Appended last (index rule).",
+              "eventPattern": "phone_call_declined:recruiter",
+              "condition": "globalVars.final_choice === 'public_exposure'",
+              "onceOnly": true,
+              "sendTimedMessage": { "delay": 7500, "message": "Going public. Brave. I'll remember the face that did it. - R." }
+            },
+            {
+              "_comment": "Slice B1 m31: exposure twin of the post-fate missed follow-up. !data.reload as the other missed copies.",
+              "eventPattern": "phone_call_missed:recruiter",
+              "condition": "!data.reload && globalVars.final_choice === 'public_exposure'",
+              "onceOnly": true,
+              "sendTimedMessage": { "delay": 7500, "message": "Going public. Brave. I'll remember the face that did it. - R." }
+            },
+            {
+              "_comment": "Slice B3 m20: deal taken in the vault. The envelope stays until the player leaves for the server room. Appended last (index rule).",
+              "eventPattern": "room_entered:server_room",
+              "condition": "globalVars.recruiter_deal_accepted === true",
+              "cooldown": 0,
+              "onceOnly": true,
+              "actions": [{"type": "remove_world_item", "item": "talentstack_envelope", "roomId": "data_center"}, {"type": "remove_item", "item": "talentstack_envelope"}]
+            },
+            {
+              "_comment": "Slice B3 m20: reload outside the vault after the deal still clears the envelope.",
+              "eventPattern": "game_loaded",
+              "condition": "globalVars.recruiter_deal_accepted === true && globalVars.in_vault !== true",
+              "cooldown": 0,
+              "onceOnly": true,
+              "actions": [{"type": "remove_world_item", "item": "talentstack_envelope", "roomId": "data_center"}, {"type": "remove_item", "item": "talentstack_envelope"}]
+            },
+            {
+              "_comment": "R2 t8: after the fate, she rings once the player leaves the data centre.",
+              "eventPattern": "room_entered:server_room",
+              "condition": "globalVars.final_choice !== '' && globalVars.recruiter_deal_decided !== true && globalVars.recruiter_line_dead !== true && globalVars.recruiter_contacted_player !== true && globalVars.mission_complete !== true",
+              "onceOnly": true,
+              "delayMs": 4000,
+              "conversationMode": "phone-chat",
+              "targetKnot": "first_call",
+              "ring": { "onMissed": "callback" },
+              "callLabel": "TalentStack Executive Recruiting"
             }
           ]
         },
@@ -1901,29 +2024,50 @@ torres_journal_excerpt = "Met the Recruiter again. Debt relief plus a standing r
               "sendTimedMessage": { "delay": 2500, "message": "Patricia. This is my mobile. Ring me rather than coming back past reception." }
             },
             {
-              "_comment": "Story rework S1 (Patricia, one text per fate; no || in conditions, so one mapping per value). The arrest text and the called-in text exclude each other on torres_called_in.",
+              "_comment": "Story rework S1 (Patricia, one text per fate; no || in conditions, so one mapping per value). The arrest text and the called-in text exclude each other on torres_called_in. Slice B1 M4: silent arrest only; the talking twin is appended last. Slice B3 m20: delay waits for the guard walk-in and Torres walk-out.",
               "eventPattern": "global_variable_changed:final_choice",
-              "condition": "value === 'arrest' && globalVars.torres_called_in !== true && globalVars.patricia_ko !== true",
+              "condition": "value === 'arrest' && globalVars.torres_called_in !== true && globalVars.patricia_ko !== true && globalVars.elena_treatment_funded !== true",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 6000, "message": "Security have him. He didn't say a word. Thank you." }
+              "sendTimedMessage": { "delay": 18000, "message": "Security have him. He didn't say a word. Thank you." }
             },
             {
               "eventPattern": "global_variable_changed:final_choice",
               "condition": "value === 'turn_double_agent' && globalVars.patricia_ko !== true",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 6000, "message": "He's walked out the front. I'm trusting you on this." }
+              "sendTimedMessage": { "delay": 6000, "message": "I've told the police to stand down. Your call." }
             },
             {
               "eventPattern": "global_variable_changed:final_choice",
               "condition": "value === 'public_exposure' && globalVars.patricia_ko !== true",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 6000, "message": "It's out. By morning every desk here will know." }
+              "sendTimedMessage": { "delay": 6000, "message": "Police are on their way for David." }
             },
             {
               "eventPattern": "global_variable_changed:final_choice",
               "condition": "value === 'arrest' && globalVars.torres_called_in === true && globalVars.patricia_ko !== true",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 6000, "message": "Security have him. Go and see HaX." }
+              "sendTimedMessage": { "delay": 18000, "message": "Security have him. Ring your people." }
+            },
+            {
+              "_comment": "Slice B1 M4: arrest with talks. elena_treatment_funded is set on that path; arrest_cooperation is an ink knot, not a global. Appended last (index rule). Slice B3 m20: delay waits for the guard walk-in and Torres walk-out.",
+              "eventPattern": "global_variable_changed:final_choice",
+              "condition": "value === 'arrest' && globalVars.torres_called_in !== true && globalVars.patricia_ko !== true && globalVars.elena_treatment_funded === true",
+              "onceOnly": true,
+              "sendTimedMessage": { "delay": 18000, "message": "Security have him. He's still talking. Thank you." }
+            },
+            {
+              "_comment": "Slice B1 m12: after a turn, if she made the print threat, Patricia reports the CEO call. Deal route already pays the threat off.",
+              "eventPattern": "global_variable_changed:final_choice",
+              "condition": "value === 'turn_double_agent' && globalVars.patricia_ko !== true && globalVars.recruiter_threat_made === true",
+              "onceOnly": true,
+              "sendTimedMessage": { "delay": 12000, "message": "The CEO's office just took a call about you." }
+            },
+            {
+              "_comment": "Slice B1 m12: same beat on public exposure.",
+              "eventPattern": "global_variable_changed:final_choice",
+              "condition": "value === 'public_exposure' && globalVars.patricia_ko !== true && globalVars.recruiter_threat_made === true",
+              "onceOnly": true,
+              "sendTimedMessage": { "delay": 12000, "message": "The CEO's office just took a call about you." }
             }
           ]
         },
@@ -1997,7 +2141,7 @@ torres_journal_excerpt = "Met the Recruiter again. Debt relief plus a standing r
       },
       "npcs": [
         {
-          "_comment": "Story rework S1 (act 1 sighting): a face only, no ink. First entry to the corridor: a tired man in glasses walks in from the open office, says 'Evening.' and goes through the hallway door (locked, so the walk fades, which reads as badging in). torres_sighted is set when he has left (npc_left), never by the mapping that tests it. The twin re-hides him after a reload.",
+          "_comment": "Story rework S1 (act 1 sighting): a face only, no ink. First entry to the corridor: a tired man in glasses walks in from the open office, says 'Afternoon.' and goes through the hallway door (locked, so the walk fades, which reads as badging in). torres_sighted is set when he has left (npc_left), never by the mapping that tests it. The twin re-hides him after a reload.",
           "id": "torres_seen",
           "displayName": "Man in glasses",
           "npcType": "person",
@@ -2022,7 +2166,7 @@ torres_journal_excerpt = "Met the Recruiter again. Debt relief plus a standing r
             {
               "eventPattern": "npc_arrived:torres_seen",
               "onceOnly": true,
-              "bark": "Evening.",
+              "bark": "Afternoon.",
               "walkOut": { "to": "server_hallway" }
             },
             {
@@ -2035,6 +2179,68 @@ torres_journal_excerpt = "Met the Recruiter again. Debt relief plus a standing r
               "condition": "globalVars.torres_sighted === true",
               "onceOnly": false,
               "setVisible": false
+            }
+          ]
+        },
+        {
+          "_comment": "Slice B3 m30: Security walks the corridor toward the offices and the lab after Halloran is accused. Hidden otherwise. Same sprite as the vault guard. Halloran herself cannot path this room: research_lab is not connected to main_corridor.",
+          "id": "qdc_corridor_guard",
+          "displayName": "Security",
+          "npcType": "person",
+          "gender": "male",
+          "position": { "x": 5, "y": 3 },
+          "spriteSheet": "male_security_guard_v2",
+          "spriteTalk": "assets/characters/male_security_guard_talk.png",
+          "avatar": "assets/characters/male_security_guard_v2_headshot.png",
+          "spriteConfig": { "idleFrameRate": 6, "walkFrameRate": 10 },
+          "behavior": { "initiallyHidden": true },
+          "eventMappings": [
+            {
+              "_comment": "Accused: Security comes up from reception toward the open office and the lab. R2 m30: wait until the player is out of Patricia's office.",
+              "eventPattern": "global_variable_changed:halloran_accused",
+              "condition": "value === true && globalVars.halloran_ko !== true && globalVars.in_patricia_office !== true",
+              "cooldown": 0,
+              "onceOnly": true,
+              "walkIn": { "from": "reception_lobby" },
+              "setGlobal": { "guard_escort_started": true, "halloran_escort_started": true }
+            },
+            {
+              "eventPattern": "npc_arrived:qdc_corridor_guard",
+              "condition": "globalVars.halloran_accused === true",
+              "cooldown": 0,
+              "onceOnly": true,
+              "walkOut": { "to": "open_office_area" }
+            },
+            {
+              "eventPattern": "npc_left:qdc_corridor_guard",
+              "cooldown": 0,
+              "onceOnly": false,
+              "setVisible": false
+            },
+            {
+              "_comment": "Reload twin: hide the corridor guard after the accusation.",
+              "eventPattern": "room_entered:main_corridor",
+              "condition": "globalVars.halloran_accused === true",
+              "cooldown": 0,
+              "onceOnly": false,
+              "setVisible": false
+            },
+            {
+              "eventPattern": "game_loaded",
+              "condition": "globalVars.halloran_accused === true",
+              "cooldown": 0,
+              "onceOnly": false,
+              "fireOnlyWhenLoaded": true,
+              "setVisible": false
+            },
+            {
+              "_comment": "R2 m30: start the corridor walk once the player leaves Patricia's office.",
+              "eventPattern": "room_entered:reception_lobby",
+              "condition": "globalVars.halloran_accused === true && globalVars.halloran_ko !== true && globalVars.halloran_escort_done !== true && globalVars.guard_escort_started !== true",
+              "cooldown": 0,
+              "onceOnly": true,
+              "walkIn": { "from": "reception_lobby" },
+              "setGlobal": { "guard_escort_started": true, "halloran_escort_started": true }
             }
           ]
         }
@@ -2697,7 +2903,56 @@ torres_journal_excerpt = "Met the Recruiter again. Debt relief plus a standing r
           "taskOnKO": "talk_to_dr_halloran",
           "behavior": { "hostile": { "leash": true, "calmAfterLeashMs": 8000 } },
           "eventMappings": [
-            { "_comment": "E7: calm bark after a hit (see lisa_park). His only mapping, so index 0.", "eventPattern": "npc_calmed:dr_halloran", "onceOnly": false, "cooldown": 0, "bark": "That was uncalled for. I have work to get back to." }
+            { "_comment": "E7: calm bark after a hit (see lisa_park). His only mapping, so index 0.", "eventPattern": "npc_calmed:dr_halloran", "onceOnly": false, "cooldown": 0, "bark": "That was uncalled for. I have work to get back to." },
+            {
+              "_comment": "Slice B3 m30: Security takes her toward the open office. research_lab only connects east, so she cannot walk the main corridor. R2 m30: wait until the player is out of Patricia's office.",
+              "eventPattern": "global_variable_changed:halloran_accused",
+              "condition": "value === true && globalVars.halloran_ko !== true && globalVars.in_patricia_office !== true",
+              "cooldown": 0,
+              "onceOnly": true,
+              "walkOut": { "to": "open_office_area" },
+              "setGlobal": { "halloran_walked_out": true, "halloran_escort_started": true }
+            },
+            {
+              "_comment": "Slice B3 m30: Security walks her back into the lab.",
+              "eventPattern": "npc_left:dr_halloran",
+              "condition": "globalVars.halloran_accused === true && globalVars.halloran_escort_done !== true && globalVars.halloran_ko !== true",
+              "cooldown": 0,
+              "onceOnly": true,
+              "walkIn": { "from": "open_office_area" }
+            },
+            {
+              "eventPattern": "npc_arrived:dr_halloran",
+              "condition": "globalVars.halloran_accused === true && globalVars.halloran_escort_done !== true",
+              "cooldown": 0,
+              "onceOnly": true,
+              "setGlobal": { "halloran_escort_done": true }
+            },
+            {
+              "_comment": "Reload twin: she stays in the lab after the accusation. R2 m30: only after the escort has started.",
+              "eventPattern": "game_loaded",
+              "condition": "globalVars.halloran_accused === true && globalVars.halloran_ko !== true && globalVars.halloran_escort_started === true",
+              "cooldown": 0,
+              "onceOnly": false,
+              "fireOnlyWhenLoaded": true,
+              "walkIn": { "from": "open_office_area", "arriveIfPresent": true }
+            },
+            {
+              "eventPattern": "room_entered:research_lab",
+              "condition": "globalVars.halloran_accused === true && globalVars.halloran_ko !== true && globalVars.halloran_escort_started === true",
+              "cooldown": 0,
+              "onceOnly": false,
+              "walkIn": { "from": "open_office_area", "arriveIfPresent": true }
+            },
+            {
+              "_comment": "R2 m30: start her walk once the player leaves Patricia's office.",
+              "eventPattern": "room_entered:reception_lobby",
+              "condition": "globalVars.halloran_accused === true && globalVars.halloran_ko !== true && globalVars.halloran_escort_done !== true && globalVars.halloran_walked_out !== true",
+              "cooldown": 0,
+              "onceOnly": true,
+              "walkOut": { "to": "open_office_area" },
+              "setGlobal": { "halloran_walked_out": true, "halloran_escort_started": true }
+            }
           ]
         }
       ],
@@ -2808,13 +3063,13 @@ torres_journal_excerpt = "Met the Recruiter again. Debt relief plus a standing r
               "onRead": { "setVariable": { "found_halloran_vetting": true } }
             },
             {
-              "_comment": "D136 a (2026-11-18): the third folder, Ben Ashworth the junior engineer. It points at him (money, the overnight rota, his own server-hallway badge) and is cleared by the badge log: one evening swipe, 20:11, badge 4419, against 23:47 and 02:00-04:00 on the spare 4471. Handed over with the other two, so the KO drop carries it too. The id and name differ from every other item (item lookup matches id OR name).",
+              "_comment": "D136 a (2026-11-18): the third folder, Ben Ashworth the junior engineer. It points at him (money, the evening rota, his own server-hallway badge) and is cleared by the badge log: one evening swipe, 20:11, badge 4419, against 23:47 and 02:00-04:00 on the spare 4471. Handed over with the other two, so the KO drop carries it too. The id and name differ from every other item (item lookup matches id OR name).",
               "type": "notes",
               "id": "ashworth_vetting_file",
               "name": "Vetting Aftercare File: B. Ashworth",
               "takeable": true,
               "readable": true,
-              "text": "QDC PERSONNEL SECURITY - VETTING AFTERCARE (RESTRICTED)\n\nSubject: Ben Ashworth, Junior Engineer\nClearance: Developed Vetting\n\nChange of circumstances: DECLARED\n\nQuarterly credit check: overdraft at its limit, two payday loans, rent two months behind. Asked twice for a pay review; declined both times.\nAccess: overnight test-run rota (Cryptography), own badge #4419. No contact reports.\n\nAction: welfare conversation suggested. Not yet held.\n\n- P. Morgan",
+              "text": "QDC PERSONNEL SECURITY - VETTING AFTERCARE (RESTRICTED)\n\nSubject: Ben Ashworth, Junior Engineer\nClearance: Developed Vetting\n\nChange of circumstances: DECLARED\n\nQuarterly credit check: overdraft at its limit, two payday loans, rent two months behind. Asked twice for a pay review; declined both times.\nAccess: evening test-run rota (Cryptography), own badge #4419. No contact reports.\n\nAction: welfare conversation suggested. Not yet held.\n\n- P. Morgan",
               "observations": "Patricia's vetting file on Ben Ashworth",
               "onRead": { "setVariable": { "found_ashworth_vetting": true } }
             },
@@ -2982,19 +3237,17 @@ torres_journal_excerpt = "Met the Recruiter again. Debt relief plus a standing r
               "onceOnly": false,
               "setVisible": true
             },
-            <%# Struggling run A (D1): the way back from a fight the player can't or won't
-                finish. HaX's "Send Security" sets torres_called_in; Security walks him
-                out, so he is hidden (a hidden NPC's behaviour, chase and attacks
-                included, is skipped: npc-behavior.js update) and re-hidden after a
-                reload (m06 minder_walked pattern). %>
+            <%# M10: retired (never-true, index kept). Torres stays visible on the
+                called-in beat so he and the vault guard can share the room; the
+                guard's arrival walks him out. Reload hide waits for torres_collected. %>
             {
               "eventPattern": "global_variable_changed:torres_called_in",
-              "condition": "value === true",
+              "condition": "value === true && value !== true",
               "setVisible": false
             },
             {
               "eventPattern": "room_entered:data_center",
-              "condition": "globalVars.torres_called_in === true",
+              "condition": "globalVars.torres_called_in === true && globalVars.torres_called_in !== true",
               "onceOnly": false,
               "setVisible": false
             },
@@ -3162,28 +3415,203 @@ torres_journal_excerpt = "Met the Recruiter again. Debt relief plus a standing r
               "walkOut": {"to": "server_room"}
             },
             {
-              "_comment": "Story rework S2 (14): after any walk-out he is hidden. walkOut and setVisible cannot share one mapping.",
+              "_comment": "Story rework S2 (14): after any walk-out he is hidden. walkOut and setVisible cannot share one mapping. M10: arrest and called-in also latch torres_collected so a later room entry can hide him.",
               "eventPattern": "npc_left:david_torres",
               "condition": "globalVars.final_choice !== ''",
               "cooldown": 0,
               "onceOnly": false,
-              "setVisible": false
+              "setVisible": false,
+              "setGlobal": {"torres_collected": true}
             },
             {
-              "_comment": "Story rework S2 (15): hide twin for the seated arrest route, the called-in route and reloads: any room entered after a non-combat fate hides him.",
+              "_comment": "M10: hide twin for turn and exposure only. Arrest and called-in keep Torres visible until the guard walks him out.",
               "eventPattern": "room_entered",
-              "condition": "globalVars.final_choice !== '' && globalVars.final_choice !== 'combat_nonlethal' && globalVars.final_choice !== 'combat_lethal'",
+              "condition": "globalVars.final_choice !== '' && globalVars.final_choice !== 'combat_nonlethal' && globalVars.final_choice !== 'combat_lethal' && globalVars.final_choice !== 'arrest'",
               "cooldown": 0,
               "onceOnly": false,
               "setVisible": false
             },
             {
-              "_comment": "Story rework S2 (15 twin): the same on entering the vault.",
+              "_comment": "M10 twin: the same on entering the vault.",
               "eventPattern": "room_entered:data_center",
-              "condition": "globalVars.final_choice !== '' && globalVars.final_choice !== 'combat_nonlethal' && globalVars.final_choice !== 'combat_lethal'",
+              "condition": "globalVars.final_choice !== '' && globalVars.final_choice !== 'combat_nonlethal' && globalVars.final_choice !== 'combat_lethal' && globalVars.final_choice !== 'arrest'",
               "cooldown": 0,
               "onceOnly": false,
               "setVisible": false
+            },
+            {
+              "_comment": "Slice B3 m20: arrest. After Security arrives, Torres walks out. Appended last (index rule).",
+              "eventPattern": "npc_arrived:qdc_vault_guard",
+              "condition": "globalVars.final_choice === 'arrest' && globalVars.torres_called_in !== true",
+              "cooldown": 0,
+              "onceOnly": false,
+              "walkOut": {"to": "server_room"}
+            },
+            {
+              "_comment": "Slice B3 m20 H3: called-in. Guard arrival walks a still-visible Torres out; a hidden Torres is a walkOut no-op.",
+              "eventPattern": "npc_arrived:qdc_vault_guard",
+              "condition": "globalVars.torres_called_in === true",
+              "cooldown": 0,
+              "onceOnly": false,
+              "walkOut": {"to": "server_room"}
+            },
+            {
+              "_comment": "M10: after Security has walked him out, a later room change hides him on the arrest and called-in routes.",
+              "eventPattern": "room_entered",
+              "condition": "globalVars.final_choice === 'arrest' && globalVars.torres_collected === true",
+              "cooldown": 0,
+              "onceOnly": false,
+              "setVisible": false
+            },
+            {
+              "_comment": "M10 twin: the same on entering the vault.",
+              "eventPattern": "room_entered:data_center",
+              "condition": "globalVars.final_choice === 'arrest' && globalVars.torres_collected === true",
+              "cooldown": 0,
+              "onceOnly": false,
+              "setVisible": false
+            },
+            {
+              "_comment": "M10 reload twin: hide him after a collected arrest or called-in.",
+              "eventPattern": "game_loaded",
+              "condition": "globalVars.final_choice === 'arrest' && globalVars.torres_collected === true",
+              "cooldown": 0,
+              "onceOnly": false,
+              "fireOnlyWhenLoaded": true,
+              "setVisible": false
+            }
+          ]
+        },
+        {
+          "_comment": "Slice B3 m20: Security collects Torres after an arrest or a called-in fight. Hidden until the walk-in. Same sprite as the corridor escort. No ink.",
+          "id": "qdc_vault_guard",
+          "displayName": "Security",
+          "npcType": "person",
+          "gender": "male",
+          "voice": {
+            "name": "Orus",
+            "style": "Night-shift data-centre security guard in his fifties, from Leeds. Speak with a consistent West Yorkshire accent throughout. Firm, level and practical; a man who has taken over from someone in a crisis before.",
+            "language": "en-GB"
+          },
+          "position": { "x": 5, "y": 8 },
+          "spriteSheet": "male_security_guard_v2",
+          "spriteTalk": "assets/characters/male_security_guard_talk.png",
+          "spriteVisemes": "assets/characters/male_security_guard_visemes.png",
+          "avatar": "assets/characters/male_security_guard_v2_headshot.png",
+          "spriteConfig": { "idleFrameRate": 6, "walkFrameRate": 10 },
+          "behavior": { "initiallyHidden": true },
+          "eventMappings": [
+            {
+              "_comment": "Arrest: wait until Torres has walked in and sat, then Security enters from the server room.",
+              "eventPattern": "npc_arrived:david_torres",
+              "condition": "globalVars.final_choice === 'arrest' && globalVars.torres_called_in !== true",
+              "cooldown": 0,
+              "onceOnly": true,
+              "walkIn": {"from": "server_room"}
+            },
+            {
+              "_comment": "Called-in H3: Security walks in as Torres is collected. One mapping per trigger (no ||).",
+              "eventPattern": "global_variable_changed:torres_called_in",
+              "condition": "value === true",
+              "cooldown": 0,
+              "onceOnly": true,
+              "walkIn": {"from": "server_room"}
+            },
+            {
+              "_comment": "Arrest: after Torres has left, Security walks back out.",
+              "eventPattern": "npc_left:david_torres",
+              "condition": "globalVars.final_choice === 'arrest' && globalVars.torres_called_in !== true",
+              "cooldown": 0,
+              "onceOnly": true,
+              "walkOut": {"to": "server_room"}
+            },
+            {
+              "_comment": "Called-in: Torres may already be hidden, so Security leaves after arriving.",
+              "eventPattern": "npc_arrived:qdc_vault_guard",
+              "condition": "globalVars.torres_called_in === true",
+              "cooldown": 0,
+              "onceOnly": true,
+              "delayMs": 4000,
+              "walkOut": {"to": "server_room"}
+            },
+            {
+              "_comment": "Called-in twin: if Torres was visible and walks out, Security leaves with him.",
+              "eventPattern": "npc_left:david_torres",
+              "condition": "globalVars.torres_called_in === true",
+              "cooldown": 0,
+              "onceOnly": true,
+              "walkOut": {"to": "server_room"}
+            },
+            {
+              "eventPattern": "npc_left:qdc_vault_guard",
+              "cooldown": 0,
+              "onceOnly": false,
+              "setVisible": false
+            },
+            {
+              "_comment": "Reload twin: hide Security after an arrest, once Torres has been collected. R2 M10: vault re-entry before collection must still show the guard.",
+              "eventPattern": "room_entered:data_center",
+              "condition": "globalVars.final_choice === 'arrest' && globalVars.torres_collected === true",
+              "cooldown": 0,
+              "onceOnly": false,
+              "setVisible": false
+            },
+            {
+              "_comment": "Reload twin: hide Security after a called-in, once Torres has been collected.",
+              "eventPattern": "room_entered:data_center",
+              "condition": "globalVars.torres_called_in === true && globalVars.torres_collected === true",
+              "cooldown": 0,
+              "onceOnly": false,
+              "setVisible": false
+            },
+            {
+              "eventPattern": "game_loaded",
+              "condition": "globalVars.final_choice === 'arrest' && globalVars.torres_collected === true",
+              "cooldown": 0,
+              "onceOnly": false,
+              "fireOnlyWhenLoaded": true,
+              "setVisible": false
+            },
+            {
+              "eventPattern": "game_loaded",
+              "condition": "globalVars.torres_called_in === true && globalVars.torres_collected === true",
+              "cooldown": 0,
+              "onceOnly": false,
+              "fireOnlyWhenLoaded": true,
+              "setVisible": false
+            },
+            {
+              "_comment": "MI2 sirens: after the non-lethal KO the player calls it in and the narrator hears sirens, so Security arrives to take over. The delay counts from the choice and waits for the conversation to close; 7 s keeps his line clear of HaX's 'Upload's dead' text (leg 6: 3 s landed 0.1 s after it).",
+              "eventPattern": "global_variable_changed:final_choice",
+              "condition": "value === 'combat_nonlethal' && globalVars.torres_called_in !== true",
+              "cooldown": 0,
+              "onceOnly": true,
+              "delayMs": 7000,
+              "walkIn": {"from": "server_room"}
+            },
+            {
+              "_comment": "MI2 sirens: the spoken beat when Security reaches the KO'd Torres. He stays with him.",
+              "eventPattern": "npc_arrived:qdc_vault_guard",
+              "condition": "globalVars.final_choice === 'combat_nonlethal' && globalVars.torres_called_in !== true",
+              "cooldown": 0,
+              "onceOnly": true,
+              "bark": "Paramedics are coming up from the car park. I've got him from here."
+            },
+            {
+              "_comment": "MI2 sirens reload twin: Security is still with Torres after a non-lethal KO.",
+              "eventPattern": "room_entered:data_center",
+              "condition": "globalVars.final_choice === 'combat_nonlethal' && globalVars.torres_called_in !== true",
+              "cooldown": 0,
+              "onceOnly": false,
+              "setVisible": true
+            },
+            {
+              "_comment": "R2 M10: vault re-entry after a called-in, before collection, walks Security in so he and Torres share the room.",
+              "eventPattern": "room_entered:data_center",
+              "condition": "globalVars.torres_called_in === true && globalVars.torres_collected !== true",
+              "cooldown": 0,
+              "onceOnly": false,
+              "walkIn": { "from": "server_room" }
             }
           ]
         }

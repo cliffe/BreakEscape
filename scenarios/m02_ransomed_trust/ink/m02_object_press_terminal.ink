@@ -30,6 +30,7 @@ VAR ransom_decision_made = false
 VAR mission_complete = false
 VAR exposed_hospital = false
 VAR relay_decision_sent = false // Synced scenario global: the send or the no-send has run; the close (and the ending) is still to come
+VAR relay_pointer_moot = false // Synced scenario global: HaX's timed relay pointer is no longer needed
 VAR ghost_deal_broken = false // Synced scenario global: set when the player keeps the bundle in after taking Ghost's deal
 
 // Phase 6 (low-risk): the base package below is always transmitted (the debrief's
@@ -88,6 +89,9 @@ VAR menu_quiet = false
 // decision_menu now; `pending` says which confirm is on screen ("", "upload", "quiet"), is part of
 // the saved state, and decision_menu prints the matching warning on every pass.
 VAR pending = ""
+// Which confirm's full warning has been printed (m28): a reopen or a re-run on the same confirm
+// shows only its header line, so the warning is never printed twice. Cleared when a confirm opens.
+VAR warned = ""
 
 === start ===
 #speaker:computer
@@ -122,10 +126,11 @@ Loaded from the security consultant's evidence, ready to send as one bundle:
 - FY2024 Budget Report (backup appliance replacement deferred, MRI approved)
 - Gary Whitlock's seven warnings, May to November
 - Incident record: how the attackers got in and how the wards are being recovered
+{lore_zds_invoice_found or lore_ghosts_manifesto_found or insider_asset_exposed:Also loaded: {lore_zds_invoice_found:The Zero Day Syndicate invoice. }{lore_ghosts_manifesto_found:The attackers' statement of intent. }{insider_asset_exposed:The inside man named, Graham Reeves, badge SC-4471.}}
 
 One send, to the whole incident list: 43 other trusts and 14 press contacts. Each gets the whole bundle. A send cannot be recalled.
 
-#set_global:relay_opened:true
+#set_global:relay_pointer_moot:true
 -> decision_menu
 
 // What the restore choice cost, read at the top of decision_menu: on the first open, and again on
@@ -298,13 +303,20 @@ This screen does not refresh while it is open. Step away from the relay, wait a 
 {not restore_aftermath_shown:
     -> relay_locked_aftermath
 }
-// The warning goes first, then the status, so a reopen on a confirm screen replays the warning
-// the player already read and adds only a status line that has changed.
+// The warning goes first, then the status. The full warning prints once per confirm; a reopen or
+// a re-run on the same confirm shows its header and the one fact that cannot be undone (kept in case
+// the earlier thread is not on screen after a reload), plus any status line that has changed (m28).
 {
-- pending == "upload":
+- pending == "upload" and warned != "upload":
+    ~ warned = "upload"
     -> confirm_upload ->
-- pending == "quiet":
+- pending == "upload":
+    CONFIRM SEND? A send cannot be recalled. #speaker:computer
+- pending == "quiet" and warned != "quiet":
+    ~ warned = "quiet"
     -> confirm_stay_quiet ->
+- pending == "quiet":
+    CONFIRM: SEND NOTHING? The bundle is cleared and cannot be reloaded. #speaker:computer
 }
 {menu_quiet:
     ~ menu_quiet = false
@@ -314,11 +326,13 @@ This screen does not refresh while it is open. Step away from the relay, wait a 
 
 + {pending == ""} [Send it. The trusts and the press get everything.]
     ~ pending = "upload"
+    ~ warned = ""
     ~ menu_quiet = true
     -> decision_menu
 
 + {pending == ""} [Send nothing. It stays inside the hospital.]
     ~ pending = "quiet"
+    ~ warned = ""
     ~ menu_quiet = true
     -> decision_menu
 
@@ -332,11 +346,11 @@ This screen does not refresh while it is open. Step away from the relay, wait a 
     ~ pending = ""
     -> do_upload
 
-+ {pending == "quiet" and not ghost_deal_accepted} [Confirmed. Keep it internal.]
++ {pending == "quiet" and not ghost_keys_used} [Confirmed. Keep it internal.]
     ~ pending = ""
     -> do_stay_quiet
 
-+ {pending == "quiet" and ghost_deal_accepted} [Confirmed. Keep it internal, and break my word to Ghost.]
++ {pending == "quiet" and ghost_keys_used} [Confirmed. Keep it internal, and break my word to Ghost.]
     ~ pending = ""
     -> do_stay_quiet
 
@@ -407,18 +421,15 @@ The bundle is cleared from this relay and cannot be reloaded.
 
 Nothing sent.
 
-Trust network: no incident statement, no cause given. 43 trusts carry on as they were.
-
-Press list: nothing.
-
-Bundle cleared from this relay.
-
-{ghost_deal_accepted:
+{ghost_keys_used:
     > RELAY SESSION INTERRUPTED
     > A DEAL IS A DEAL. -- GHOST
     > SESSION RESTORED
+    > ALERT: PHARMACY DISPENSING SERVER RE-ENCRYPTED
+    > Pharmacy is back on paper.
     ~ ghost_deal_broken = true
     #set_global:ghost_deal_broken:true
+    #set_global:ghost_pharmacy_relocked:true
 }
 
 #complete_task:decide_hospital_exposure
@@ -431,7 +442,11 @@ Bundle cleared from this relay.
 // The send or the no-send has run. Nothing prints here, so a reopen shows only what changed;
 // the one choice is the close, and its ending check lets the player keep going instead.
 === sent_awaiting_close ===
-+ [Close the relay. #ending_check]
++ {insider_identified or insider_confronted or night_security_supervisor_ko} [Close the relay. #ending_check]
+    -> close_decision
+// Walk-out route: no ending question here. The ambush runs first, and the debrief's ending check
+// asks after the last scene. This condition must match close_decision's exactly.
++ {not (insider_identified or insider_confronted or night_security_supervisor_ko)} [Close the relay.]
     -> close_decision
 // "Keep going" on the ending check leaves this thread open, so there is a way out that does not
 // end the mission: step away, finish the optional objectives, and come back to close.

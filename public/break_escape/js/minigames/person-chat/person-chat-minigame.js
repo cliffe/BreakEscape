@@ -17,7 +17,7 @@ import PersonChatUI from './person-chat-ui.js';
 import PhoneChatConversation from '../phone-chat/phone-chat-conversation.js'; // Reuse phone-chat conversation logic
 import InkEngine from '../../systems/ink/ink-engine.js';
 import { attachPretext } from './person-chat-pretext.js';
-import { processGameActionTags, pushSetGlobalsToStory, isVerdictTag, pushDeductionGlobalsToStory, determineSpeaker as determineSpeakerFromTags, choiceAsksEnding, confirmEndingBeforeChoice } from '../helpers/chat-helpers.js';
+import { processGameActionTags, pushSetGlobalsToStory, isVerdictTag, pushDeductionGlobalsToStory, determineSpeaker as determineSpeakerFromTags, choiceAsksEnding, choiceAsksEndingEarly, confirmEndingBeforeChoice } from '../helpers/chat-helpers.js';
 import { splitReplyTags, partitionSlowTags, tagAction } from './person-chat-pending-reply.js';
 import npcConversationStateManager from '../../systems/npc-conversation-state.js';
 import TTSManager from '../../systems/tts-manager.js';
@@ -512,6 +512,7 @@ export class PersonChatMinigame extends MinigameScene {
      */
     start() {
         super.start();
+        this._started = true;
         
         console.log('🎭 PersonChatMinigame started');
         
@@ -1184,7 +1185,8 @@ export class PersonChatMinigame extends MinigameScene {
         if (!window.endingCheck?.needsAnswer?.()) {
             // Nothing to ask: the choice goes ahead, so the ending is committed (hostiles stand
             // down) before ink moves. The tag is choice-only, so processGameActionTags never sees it.
-            window.endingCheck?.commitIfNoQuestion?.('choice');
+            // An early ask (#ending_check:early) is not the ending: nothing is committed.
+            if (!choiceAsksEndingEarly(asked?.tags)) window.endingCheck?.commitIfNoQuestion?.('choice');
             return false;
         }
         this._endingAsking = true;
@@ -1506,7 +1508,7 @@ export class PersonChatMinigame extends MinigameScene {
                     result._stateTagsApplied ? splitReplyTags(result.tags).presentation : result.tags);
                 if (fast.length > 0) {
                     const run = processGameActionTags(fast, this.ui, this._tagOptions());
-                    // E5: a tag that asks the server first (complete_task) raises its toast after the line is up
+                    // Person-chat holds toasts until close; this flush is a no-op while the chat is open
                     Promise.resolve(run).then(() => { if (!this._cleanedUp) window.flushHeldNotifications?.(); }, () => {});
                     // A #verdict's answer must be in the story before the next line is read (the call beat)
                     if (fast.some(isVerdictTag)) this._verdictWait = Promise.resolve(run).catch(() => {}).then(() => pushDeductionGlobalsToStory(this.inkEngine?.story));
@@ -1737,8 +1739,8 @@ export class PersonChatMinigame extends MinigameScene {
         if (this._cleanedUp) return;
         // The result whose lines are on screen; cleanup() looks one step past it
         this._displayInFlight = blockIndex >= blocks.length ? null : originalResult;
-        // E5: a toast the chat is holding (a "Task Complete" a line's tag raised) comes out with the
-        // line that follows it, not when the chat closes. The hold itself stays for everything else.
+        // Person-chat holds a toast a line's tag raised until the chat closes, so the player
+        // can read it once the portrait is gone. This flush is a no-op while the chat is open.
         if (blockIndex < blocks.length) window.flushHeldNotifications?.();
         if (blockIndex >= blocks.length) {
             // If a jumpToKnot was deferred while dialogue was in progress, execute it now.
@@ -1820,6 +1822,7 @@ export class PersonChatMinigame extends MinigameScene {
                         const prevNpcId = window.currentConversationNPCId;
                         window.currentConversationNPCId = this.npcId;
                         await processGameActionTags(nextLine.tags, this.ui, this._tagOptions());
+                        pushSetGlobalsToStory(nextLine.tags, this.inkEngine?.story);
                         window.currentConversationNPCId = prevNpcId;
                     }
                     if (this.inkEngine && this.inkEngine.story) {
@@ -1836,6 +1839,7 @@ export class PersonChatMinigame extends MinigameScene {
                     // displayAccumulatedDialogue never sees them, so run them first.
                     if (nextLine.tags && nextLine.tags.length > 0) {
                         await processGameActionTags(nextLine.tags, this.ui, this._tagOptions());
+                        pushSetGlobalsToStory(nextLine.tags, this.inkEngine?.story);
                     }
                     // A #clone_keycard / #trigger_minigame written after the knot's last line:
                     // every line has been shown, so open it now; the chat reopens at these choices
@@ -1850,6 +1854,7 @@ export class PersonChatMinigame extends MinigameScene {
                 } else if (nextLine.hasEnded) {
                     if (nextLine.tags && nextLine.tags.length > 0) {
                         await processGameActionTags(nextLine.tags, this.ui, this._tagOptions());
+                        pushSetGlobalsToStory(nextLine.tags, this.inkEngine?.story);
                     }
                     // Story ended - save state and show message
                     if (this.inkEngine && this.inkEngine.story) {
@@ -2000,6 +2005,7 @@ export class PersonChatMinigame extends MinigameScene {
             if (result.tags && result.tags.length > 0) {
                 console.log('🏷️ Processing tags from story:', result.tags);
                 processGameActionTags(result.tags, this.ui, this._tagOptions());
+                pushSetGlobalsToStory(result.tags, this.inkEngine?.story);
             }
             
             // Determine who is speaking based on tags
@@ -2227,8 +2233,11 @@ export class PersonChatMinigame extends MinigameScene {
         }
 
         // Emit event when conversation closes (for triggering timed messages or other events)
-        // cleanup() can be reached from more than one teardown path; emit once per instance
-        if (window.eventDispatcher && !this._conversationClosedEmitted) {
+        // cleanup() can be reached from more than one teardown path; emit once per instance.
+        // A chat whose start() never ran (init threw) was never seen, so mappings such as
+        // m04 Vance's conversation_closed:robert_vance must not fire. complete() clears
+        // isActive before cleanup, so the flag set in start() is the one that counts.
+        if (window.eventDispatcher && !this._conversationClosedEmitted && this._started === true) {
             this._conversationClosedEmitted = true;
             const eventName = `conversation_closed:${this.npcId}`;
             window.eventDispatcher.emit(eventName, {

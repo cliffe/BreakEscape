@@ -1,0 +1,25 @@
+{
+ "steps": [
+  {
+   "note": "gwen: after Tomasz has warned her she says so once, on her next greeting"
+  },
+  {
+   "set": {
+    "lodge_gwen_warned_harbour": true
+   }
+  },
+  {
+   "talk": "steward",
+   "knot": "hub",
+   "picks": []
+  },
+  {
+   "said": [
+    "posing as the harbour office"
+   ]
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

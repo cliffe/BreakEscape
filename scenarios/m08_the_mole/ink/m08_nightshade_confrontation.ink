@@ -41,8 +41,12 @@ VAR asked_cracker = false
 // Ending convention: set when the player steps out at the disposition choice to
 // finish up first; a reopen then lands back on the choice, not the whole scene.
 VAR held_at_choice = false
+VAR choice_seen = false
+// Blind m08 finding 10: set where he says the teacher's line (synced scenario global).
+VAR nightshade_line_heard = false
 // PASS 5 (M3, m6): a tipped-off mole tidied his locker; the triple agent's first payment.
 VAR nightshade_tidied = false
+VAR found_deep_state_manual = false // Synced scenario global: the torn page 7 (PX fix 1, M3)
 VAR triple_agent_first_payment = false
 // Puzzle chains C2 (N1, N2): why he tidied, when no accusation did it.
 VAR locker_seen_picked = false // Synced scenario global: seen picking a locker
@@ -96,21 +100,19 @@ Narrator: Root, and the access log. Cryptography Lab terminal 03, the plan open 
 }
 Narrator: Pinned beside it, the door audit. One row ringed in red: 0x47, in at 10:15, out at 11:43.
 Narrator: Nightshade lets you finish. He has read it already.
-+ [(Turn back to him.)] -> opening
+-> opening
 
 === opening ===
 Agent 0x47 'Nightshade': You found it. Forty-seven minutes on the Portland plan, two days before you deployed. The planning login, my terminal, my mail.
 Agent 0x47 'Nightshade': The handle they stripped off the Portland intercept was mine. I could have scrubbed it years ago.
-+ [(Say nothing.)]
-- { accused_nightshade:
+// Blind m08 finding 12: the one-option beats "(Say nothing.)" and "(Hold his gaze.)" are gone; the scene runs on.
+{ accused_nightshade:
     Agent 0x47 'Nightshade': You're wondering why I didn't. Because you'd already decided. I watched you do it, across my desk in the lab.
     Agent 0x47 'Nightshade': Some part of me wanted it to be you who closed the loop. My student. You never did trust the quiet.
 - else:
     Agent 0x47 'Nightshade': You're wondering why I didn't. Some part of me wanted to be caught by someone who'd understand. I misjudged that, I think.
     Agent 0x47 'Nightshade': You look at me like a stranger. Fair enough.
 }
-+ [(Hold his gaze.)]
--
 // PASS 3 (impl review M2): after his answer to "Why didn't you?", so the
 // question keeps its meaning.
 {
@@ -134,44 +136,50 @@ Agent 0x47 'Nightshade': The handle they stripped off the Portland intercept was
 // KO). The empty case is a game saved before the source was recorded.
 {
 - nightshade_tidied and tipoff_source == "accused_nightshade":
-    Agent 0x47 'Nightshade': You said it to my face before you could prove it. So I tidied the bag and the stick. Not well enough, it seems.
+    Agent 0x47 'Nightshade': You said it to my face before you could prove it. So I emptied my go-bag and wiped the file off the stick.
 - nightshade_tidied and (tipoff_source == "accused_vector" or tipoff_source == "accused_phantom"):
     // Alignment C3 (browser R3): both innocents accused.
-    Agent 0x47 'Nightshade': You put it on {accused_vector and accused_phantom:Vector and Phantom both|{accused_vector:Vector|Phantom}} in front of the floor. Walls are thin here. So I tidied. Not well enough, it seems.
+    Agent 0x47 'Nightshade': You put it on {accused_vector and accused_phantom:Vector and Phantom both|{accused_vector:Vector|Phantom}} in front of the floor. Walls are thin here. So I emptied my go-bag and wiped the file off the stick.
 // Puzzle chains C2 (N1, N2): the off-duty agent's catch and his KO.
 - nightshade_tidied and tipoff_source == "locker":
-    Agent 0x47 'Nightshade': Somebody saw you at the lockers in the break room. On this floor that reaches me before the kettle boils. So I tidied. Not well enough, it seems.
+    Agent 0x47 'Nightshade': Somebody saw you at the lockers in the break room. On this floor that reaches me before the kettle boils.
+    Agent 0x47 'Nightshade': So I emptied my go-bag and wiped the file off the stick.
 - nightshade_tidied and tipoff_source == "offduty":
-    Agent 0x47 'Nightshade': You left a man out cold in the break room. That was round the building before he woke. So I tidied. Not well enough, it seems.
+    Agent 0x47 'Nightshade': You left a man out cold in the break room. That was round the building before he woke. So I emptied my go-bag and wiped the file off the stick.
 // Design C1 (m6): the analyst's and ATHENA's KOs.
 - nightshade_tidied and tipoff_source == "analyst":
-    Agent 0x47 'Nightshade': You knocked a junior analyst out at her desk, in front of the whole floor. So I tidied. Not well enough, it seems.
+    Agent 0x47 'Nightshade': You knocked a junior analyst out at her desk, in front of the whole floor. So I emptied my go-bag and wiped the file off the stick.
 - nightshade_tidied and tipoff_source == "athena":
-    Agent 0x47 'Nightshade': You put ATHENA's avatar on the floor, and ATHENA logs to everyone with planning access. Including me. So I tidied. Not well enough, it seems.
+    Agent 0x47 'Nightshade': You put ATHENA's avatar on the floor, and ATHENA logs to everyone with planning access. Including me. So I emptied my go-bag and wiped the file off the stick.
 - nightshade_tidied and tipoff_source == "breach":
-    Agent 0x47 'Nightshade': ATHENA logs every door. You went into the server room, and I read the entry within minutes. So I tidied. Not well enough.
+    Agent 0x47 'Nightshade': ATHENA logs every door. You went into the server room, and I read the entry within minutes. So I emptied my go-bag and wiped the file off the stick.
 - nightshade_tidied and tipoff_source == "director":
-    Agent 0x47 'Nightshade': The Director went asking questions on my floor. I can count. So I tidied. Not well enough, it seems.
+    Agent 0x47 'Nightshade': The Director went asking questions on my floor. I can count. So I emptied my go-bag and wiped the file off the stick.
 - nightshade_tidied:
-    Agent 0x47 'Nightshade': Word reached me before you did. So I tidied. Not well enough, it seems.
+    Agent 0x47 'Nightshade': Word reached me before you did. So I emptied my go-bag and wiped the file off the stick.
 - accused_nightshade:
     Agent 0x47 'Nightshade': You said it to my face before you could prove it. By then you'd been through my locker, so there was nothing left to tidy.
+}
+// PX fix 1 (M3): "Not well enough" only when the player holds something that
+// survived the tidy: the print on the stick, or the torn page he missed.
+{ nightshade_tidied and (nightshade_print_lifted or found_deep_state_manual):
+    Agent 0x47 'Nightshade': Not well enough, it seems.
 }
 // PASS 4 (fix 1): the thumbprint lifted off the USB stick.
 { nightshade_print_lifted:
     { nightshade_tidied:
-        Agent 0x47 'Nightshade': And you printed the stick. I wiped the file and forgot my own thumb. Fifteen years, and I forgot my thumb.
+        Agent 0x47 'Nightshade': And you printed the stick. Fifteen years, and I forgot my own thumb.
     - else:
         Agent 0x47 'Nightshade': And you printed the stick. Of course you did. I'd have told you nobody planted it, if you'd asked.
     }
 }
 -> the_case
 
-// Script edit round (S1, approved): one line for the player before the candle.
+// Blind m08 round 2: the one-option pick "It's over, Nightshade. Tell me why." is gone;
+// his candle line follows his speech directly.
 === the_case ===
-+ [It's over, Nightshade. Tell me why.]
-    Agent 0x47 'Nightshade': Order is a candle in a hurricane, and I stopped shielding the flame. God help me, it felt like honesty.
-    -> hub
+Agent 0x47 'Nightshade': Order is a candle in a hurricane, and I stopped shielding the flame. God help me, it felt like honesty.
+-> hub
 
 === hub ===
 // Playtest round: the database reveal and the Architect come last among the topics.
@@ -219,10 +227,18 @@ Agent 0x47 'Nightshade': The handle they stripped off the Portland intercept was
     Agent 0x47 'Nightshade': An old Cold War bunker in Montana. The database went there, and so did the man who put me here fifteen years ago.
     ~ tomb_gamma_location_known = true
     -> hub
-+ { asked_architect } [Enough. It's time to decide what happens to you.] -> the_choice
-+ { not asked_architect } [Enough talk. What happens to you now.] -> the_choice
+// Blind m08 finding 9: back from the hub, the short re-entry line, not the full warning again.
++ { asked_architect } [Enough. It's time to decide what happens to you.] -> choice_entry
++ { not asked_architect } [Enough talk. What happens to you now.] -> choice_entry
+
+=== choice_entry ===
+{ choice_seen: -> the_choice.again | -> the_choice }
 
 === the_choice ===
+// Blind m08 round 2: a reopen re-enters the knot of the saved choices (this one, as the options
+// stitch lives inside it), so the guard sits here: once seen, every way in gives the short line.
+{ choice_seen: -> again }
+~ choice_seen = true
 // m08 blind part 2: held_at_choice is cleared by the two real choices below, not here.
 // The engine reads on past the exit tag of "Not yet" and runs this knot's top, which
 // cleared the flag before the save, so the next visit fell through to the hub.
@@ -315,7 +331,7 @@ Agent 0x47 'Nightshade': Tomb Gamma is only a name in your file now. You'll have
     Narrator: You type the entry. The Director's countersignature appears before you've looked away.
 }
 // PASS 4 (dialogue): the teacher's line from m07, unexplained.
-Agent 0x47 'Nightshade': And 0x00. Let it hurt afterwards, not during.
+Agent 0x47 'Nightshade': And 0x00. Let it hurt afterwards, not during. #set_global:nightshade_line_heard:true
 ~ after_quiet = true
 #exit_conversation
 -> after_choice

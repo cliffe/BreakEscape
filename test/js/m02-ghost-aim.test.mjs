@@ -68,13 +68,15 @@ test('4: the fifteen timed texts are short, current and on the aim', () => {
     const npcs = findAll(SC.rooms, n => n.id === 'ghost' && n.eventMappings);
     assert.ok(npcs.length >= 1, 'found the Ghost NPC');
     const texts = npcs[0].eventMappings.filter(m => m.sendTimedMessage).map(m => m.sendTimedMessage.message);
-    assert.equal(texts.length, 15);
+    assert.equal(texts.length, 19); // 15 plus the two S2-10 flag-4 texts, the S10 deal-then-paid text and the S11 deal-accepted strike text
     for (const t of texts) {
         assert.ok(wc(t) <= 25, t);
         assert.doesNotMatch(t, /physical keys|Clever|Nobody will follow|Interesting choice|reach the bedside too|whatever your manual restore/);
     }
     assert.ok(texts.includes('You found the offline keys. Eight hours to the wards with those. Thirty minutes if they pay me.'));
     assert.ok(texts.some(t => t.endsWith('and the one after.')));
+    assert.ok(texts.some(t => /said yes to my keys, then paid me anyway/.test(t)));
+    assert.ok(texts.some(t => /You said yes to my keys\. Saying yes isn't using them\. One pump on Ward 3/.test(t)));
 });
 
 test('5: G-89 branches on bed2_pump_hijacked', () => {
@@ -205,5 +207,5 @@ test('16: A58 Ghost names the way-back-in price before the keys choice', () => {
     assert.ok(o.text.includes('The keys are mine, so I keep a way back into your network.'), o.text);
     assert.ok(wc('The keys are mine, so I keep a way back into your network. I\'d rather you heard that from me.') <= 25);
     assert.ok(o.choices.some(c => c.includes('I accept')));
-    assert.ok(o.text.indexOf('way back into your network') > o.text.indexOf('nobody on their wards dies waiting'));
+    assert.ok(o.text.indexOf('way back into your network') > o.text.indexOf("That's the price."));
 });

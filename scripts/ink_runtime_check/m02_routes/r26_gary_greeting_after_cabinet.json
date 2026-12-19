@@ -2,7 +2,7 @@
  "globals": {},
  "steps": [
   {
-   "note": "r26: Gary's first meeting after the player picked his cabinet first (PX fix R1 m9). The same story keeps the visit count of on_cabinet_picked, so he opens on the cabinet instead of the narration, and the opening choices still set met_gary."
+   "note": "r26: Gary's first meeting after the player picked his cabinet first (PX fix R1 m9). The local VAR gary_cabinet_followup_done (set in on_cabinet_picked, kept across reloads) makes him open on the cabinet instead of the narration, and skip the head-office lines, and the opening choices still set met_gary."
   },
   {
    "talk": "gary",
@@ -20,11 +20,12 @@
   },
   {
    "said": [
-    "Now you've had a go at my cabinet. Who are you, then?",
-    "If you're head office"
+    "You've had a go at my cabinet. The seven warnings are in there, in writing."
    ],
    "notSaid": [
-    "Two dead terminals"
+    "Two dead terminals",
+    "If you're head office",
+    "Who are you, then?"
    ]
   },
   {
@@ -37,7 +38,7 @@
   {
    "notSaid": [
     "If you're head office",
-    "Now you've had a go"
+    "You've had a go at my cabinet"
    ]
   },
   {
@@ -63,7 +64,7 @@
     "grey box over there"
    ],
    "notSaid": [
-    "Now you've had a go"
+    "You've had a go at my cabinet"
    ]
   },
   {

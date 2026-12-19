@@ -1,0 +1,13 @@
+{
+"globals": { "recruiter_offer": "double_crossed", "hax_confession_answer": "should_have_told", "cage_bin": "letters", "beta_uplink_cut": true },
+"steps": [
+{ "note": "R69 M8/M9/OC4: minute line names the way back; reopening skips the hour and crate replay." },
+{ "talk": "debrief", "picks": ["No. Not about any of it", "Hold it", "Give me a minute"] },
+{ "said": ["Take your minute. Tell HaX when you are ready to be brought in"],
+  "notSaid": ["The pen will keep. Come back when you are ready"] },
+{ "talk": "debrief", "reload": true, "picks": ["Montana", "Sign it", "Just sign"] },
+{ "said": ["Ready, 0x00"],
+  "notSaid": ["It is easier to say in a hangar than it was on the plane", "A crate sits at the foot of the ramp", "Kowalczyk took a phone call when we landed", "Oh-six-hundred, day thirteen"] },
+{ "expect": { "report_done": true } }
+]
+}

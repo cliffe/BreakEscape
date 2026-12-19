@@ -327,11 +327,57 @@ export function closeMinigameOnDamage(amount, deps = {}) {
 
   // A forced call (disableClose) has no Esc, so it closes like any other minigame;
   // a re-ring mapping brings it back at the unanswered choice (finale F14)
+  // A hit that leaves the player at or below PHONE_CLOSE_HP_FRACTION of max HP closes the phone
+  // like any other minigame (complete(false), the same path as the forced call above), so the
+  // player can see the world and fight or run. A call survives: the phone's close keeps its
+  // state, as an Esc does. Above that line the phone stays open with the in-frame signal.
   if (current._sceneType === 'phone-chat' && current.params?.cutscene !== true &&
-      current.params?.disableClose !== true && deps.ko !== true) {
+      current.params?.disableClose !== true && deps.ko !== true && !phoneHitIsLow(deps)) {
+    signalPhoneHit(current, deps);
     notifyPhoneHit(notify, deps);
     return false;
   }
+
+  // The fingerprint reader stays open under a hit too (m04 fix round 3): it is a two-step job
+  // (pick a lift, wait for the scan) and a chaser lands a hit about every second, so closing it
+  // on each hit made a locked reader an unwinnable door while Relay hunted the player (game 25873,
+  // KO from 100 HP). Only an attack already in flight can land while the reader is open (it stays open,
+  // with an HP notice). No new attack starts while it is open: it is not in ATTACKABLE_SCENES, so
+  // minigameBlocksAttacks() holds attacks off (npc-attack-guard.js). Esc steps away, and a knockout closes it.
+  if (current._sceneType === 'fingerprint-reader' && deps.ko !== true) {
+    notifyReaderHit(notify, deps);
+    return false;
+  }
+
+  // The Notepad or Casebook opened over a call that a hit would not close (not forced): a hit that
+  // lands on the panel (an attack already winding up when it opened) closes the panel as the player's
+  // own close, so the call comes back and shows the notice, as it would have with no panel open.
+  // A knock-out, a forced call (released with the panel) or a low-HP hit (the phone closes so the
+  // player can fight or run, as with no panel open) takes the normal route below.
+  const panelBack = current.params?.returnTo;
+  const panelCall = panelBack?.onOwnClose === true ? panelBack._parentParams : null;
+  const panelOverCall = !!(panelCall && panelCall.ringerCall && current._sceneType !== 'phone-chat');
+  {
+    const call = panelCall;
+    if (panelOverCall && call.cutscene !== true && call.disableClose !== true &&
+        deps.ko !== true && !phoneHitIsLow(deps) && typeof current.complete === 'function') {
+      try {
+        current.closedByPlayer = true;
+        current.complete(false);
+      } catch (err) {
+        console.error('Failed to close the panel over a call on player damage:', err);
+        try { framework.forceCloseMinigame(); } catch (e) { /* nothing more to do */ }
+      }
+      notifyPhoneHit(notify, deps);
+      return false;
+    }
+  }
+
+  // The phone closing because HP is low says so, with the HP left (the plain notice would not)
+  // (also with the Notepad or Casebook open over a call: the call goes with the panel)
+  const phoneClosedLow = (current._sceneType === 'phone-chat' || panelOverCall) &&
+    deps.ko !== true && phoneHitIsLow(deps);
+  if (phoneClosedLow) dismissPhoneHitNotice();
 
   // Mark before closing: the failure callbacks run inside complete(false).
   lastDamageCloseAt = typeof deps.now === 'number' ? deps.now : Date.now();
@@ -350,7 +396,15 @@ export function closeMinigameOnDamage(amount, deps = {}) {
 
   try {
     if (typeof notify === 'function') {
-      notify('You were attacked!', 'warning', '', 3000);
+      if (phoneClosedLow) {
+        const health = deps.playerHealth ?? (typeof window !== 'undefined' ? window.playerHealth : null);
+        const hp = deps.hp ?? health?.getHP?.();
+        const maxHP = deps.maxHP ?? health?.getMaxHP?.();
+        const left = Number.isFinite(hp) && Number.isFinite(maxHP) ? ` HP ${hp}/${maxHP}.` : '';
+        notify(`You're badly hurt!${left} The phone closed so you can fight or run.`, 'warning', '', 5000);
+      } else {
+        notify('You were attacked!', 'warning', '', 3000);
+      }
     }
   } catch (err) {
     console.warn('Damage notice failed:', err);
@@ -383,7 +437,68 @@ export function dismissPhoneHitNotice() {
   return true;
 }
 
+/** A hit that leaves HP at or below this share of max HP closes the phone (when it is open). */
+export const PHONE_CLOSE_HP_FRACTION = 0.3;
+
+function phoneHitIsLow(deps) {
+  const health = deps.playerHealth ?? (typeof window !== 'undefined' ? window.playerHealth : null);
+  let hp = deps.hp;
+  let maxHP = deps.maxHP;
+  try {
+    if (hp === undefined) hp = health?.getHP?.();
+    if (maxHP === undefined) maxHP = health?.getMaxHP?.();
+  } catch (err) { return false; }
+  if (!Number.isFinite(hp) || !Number.isFinite(maxHP) || maxHP <= 0) return false;
+  return hp <= maxHP * PHONE_CLOSE_HP_FRACTION;
+}
+
+/** How long the in-frame hit signal lasts (ms). */
+export const PHONE_HIT_SIGNAL_MS = 450;
+
+/**
+ * The in-frame signal for a hit while the phone is open: the phone frame shakes and a red
+ * edge flashes around the screen, on top of the toast. Square 8px red edge, stepped motion
+ * (pixel-art UI: no radius, no smooth easing). A hit never stacks the signals: the last
+ * flash is replaced. Does nothing without a DOM (tests, node).
+ * @returns {boolean} true if a signal was shown
+ */
+export function signalPhoneHit(minigame, deps = {}) {
+  try {
+    const host = minigame?.container;
+    const doc = deps.document ?? (typeof document !== 'undefined' ? document : null);
+    if (!host || !doc || typeof host.appendChild !== 'function') return false;
+    host.querySelector?.('.phone-hit-flash')?.remove?.();
+    const flash = doc.createElement('div');
+    flash.className = 'phone-hit-flash';
+    flash.setAttribute?.('aria-hidden', 'true');
+    flash.style.cssText = 'position:fixed;inset:0;pointer-events:none;z-index:10000;box-sizing:border-box;'
+      + 'border:8px solid #e0201c;box-shadow:inset 0 0 0 8px rgba(224,32,28,0.45);border-radius:0;';
+    host.appendChild(flash);
+    const ms = PHONE_HIT_SIGNAL_MS;
+    flash.animate?.([{ opacity: 1 }, { opacity: 1, offset: 0.5 }, { opacity: 0 }], { duration: ms, easing: 'steps(6, end)', fill: 'forwards' });
+    setTimeout?.(() => { try { flash.remove?.(); } catch (e) { /* gone */ } }, ms + 50);
+    const frame = minigame.gameContainer || host.querySelector?.('.minigame-game-container') || null;
+    if (frame?.animate) {
+      frame.animate([
+        { transform: 'translate(0, 0)' }, { transform: 'translate(-8px, 2px)' }, { transform: 'translate(8px, -2px)' },
+        { transform: 'translate(-6px, -2px)' }, { transform: 'translate(6px, 2px)' }, { transform: 'translate(0, 0)' }
+      ], { duration: ms, easing: 'steps(1, end)' });
+    }
+    return true;
+  } catch (err) {
+    return false;
+  }
+}
+
 function notifyPhoneHit(notify, deps) {
+  notifyHeldHit(notify, deps, 'Close the phone (Esc) to fight back.');
+}
+
+function notifyReaderHit(notify, deps) {
+  notifyHeldHit(notify, deps, 'Keep going, or step away (Esc) to fight back.');
+}
+
+function notifyHeldHit(notify, deps, advice) {
   const health = deps.playerHealth ?? (typeof window !== 'undefined' ? window.playerHealth : null);
   const hp = deps.hp ?? health?.getHP?.();
   const maxHP = deps.maxHP ?? health?.getMaxHP?.();
@@ -394,7 +509,7 @@ function notifyPhoneHit(notify, deps) {
   lastPhoneToast = null;
   try {
     if (typeof notify === 'function') {
-      const el = notify(`You're being hit!${left} Close the phone (Esc) to fight back.`, 'warning', '', PHONE_HIT_NOTICE_MS);
+      const el = notify(`You're being hit!${left} ${advice}`, 'warning', '', PHONE_HIT_NOTICE_MS);
       lastPhoneToast = el && typeof el === 'object' ? el : null;
     }
   } catch (err) {

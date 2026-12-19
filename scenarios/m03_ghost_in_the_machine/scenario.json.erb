@@ -191,8 +191,8 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
           { "text": "ST. CATHERINE'S LINK: PROVEN, ProFTPD exploit traced to GHOST", "style": "entry" },
           { "text": "ZERO DAY CATALOGUE: IN SAFETYNET HANDS, vendors warned, buyers on notice, Phase 2 stock flagged", "style": "entry", "condition": "(globalVars.catalogue_seen === true || globalVars.lore_catalogue_found === true) && globalVars.victoria_fate !== 'recruited'" },
           { "text": "ZERO DAY CATALOGUE: IN SAFETYNET HANDS, folded into routine advisories over the coming months", "style": "entry", "condition": "(globalVars.catalogue_seen === true || globalVars.lore_catalogue_found === true) && globalVars.victoria_fate === 'recruited'" },
-          { "text": "ZERO DAY CATALOGUE: NOT RECOVERED, the sales ledger and the reserved stock are still in the safe", "style": "warning", "condition": "globalVars.catalogue_seen !== true && globalVars.lore_catalogue_found !== true && globalVars.victoria_fate !== 'arrested'" },
-          { "text": "ZERO DAY CATALOGUE: SEIZED WITH THE MARKETPLACE, but its sales ledger isn't in our hands", "style": "warning", "condition": "globalVars.catalogue_seen !== true && globalVars.lore_catalogue_found !== true && globalVars.victoria_fate === 'arrested'" },
+          { "text": "ZERO DAY CATALOGUE: NOT RECOVERED, the catalogue's buyer list and the reserved stock are still in the safe", "style": "warning", "condition": "globalVars.catalogue_seen !== true && globalVars.lore_catalogue_found !== true && globalVars.victoria_fate !== 'arrested'" },
+          { "text": "ZERO DAY CATALOGUE: SEIZED WITH THE MARKETPLACE, but its buyer list isn't in our hands", "style": "warning", "condition": "globalVars.catalogue_seen !== true && globalVars.lore_catalogue_found !== true && globalVars.victoria_fate === 'arrested'" },
           { "text": "PHASE 2 DIRECTIVE: DECODED BY THE AGENT. Grid and hospitals, this winter", "style": "entry", "condition": "globalVars.directive_decoded === true && globalVars.directive_guessed !== true" },
           { "text": "PHASE 2 DIRECTIVE: RECOVERED BY THE AGENT, decoded at HQ", "style": "entry", "condition": "(globalVars.directive_decoded !== true || globalVars.directive_guessed === true) && (globalVars.usb_seen === true || globalVars.lore_directive_found === true)" },
           { "text": "PHASE 2 DIRECTIVE: FOUND IN STERLING'S DESK BY THE SEARCH TEAM", "style": "entry", "condition": "globalVars.directive_decoded !== true && globalVars.usb_seen !== true && globalVars.lore_directive_found !== true" },
@@ -397,7 +397,8 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
           "description": "Crack the password on Sterling's executive office computer",
           "type": "unlock_object",
           "targetObject": "victoria_computer",
-          "status": "active"
+          "status": "active",
+          "optional": true
         },
         {
           "taskId": "decode_client_roster",
@@ -434,7 +435,8 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
           "description": "Open the locked filing cabinet in Sterling's office and read what's inside",
           "type": "unlock_object",
           "targetObject": "exec_filing_cabinet",
-          "status": "active"
+          "status": "active",
+          "optional": true
         },
         {
           "taskId": "lore_fragment_2",
@@ -442,7 +444,8 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
           "description": "Open the wall safe in the server room and read what's kept in it",
           "type": "unlock_object",
           "targetObject": "wall_safe_server",
-          "status": "active"
+          "status": "active",
+          "optional": true
         },
         {
           "taskId": "decode_whiteboard",
@@ -457,7 +460,8 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
           "title": "Search Sterling's desk",
           "description": "Go through the drawers of Sterling's desk and read what she hid there",
           "type": "custom",
-          "status": "active"
+          "status": "active",
+          "optional": true
         },
         {
           "_comment": "P1-32: the decode beat gets a tick. Hidden until the drive has been read (the usb_seen mapping unlocks it); completed when directive_decoded is set by the phone decode check. Optional: the search team decodes it otherwise.",
@@ -500,12 +504,12 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
       "status": "locked",
       "order": 5,
       "missionConclusion": true,
-      <%# P1-7: "Settle Accounts" stays hidden until all four flags are in. A
-          globalVariable gate is story-gated, so settling Danny (an optional task
-          in the office aim) can't reveal this aim early via engine 657f6158. night_confrontation_ready
-          is set by the flag mappings when the fourth flag lands; those mappings also
-          unlockAim this aim so it opens live. %>
-      "unlockCondition": { "globalVariable": "night_confrontation_ready", "equals": true },
+      <%# P1-7 / M1: "Settle Accounts" stays hidden until the revelation call has
+          ended and all four flags are in. A globalVariable gate is story-gated, so
+          settling Danny (an optional task in the office aim) can't reveal this aim
+          early via engine 657f6158. moral_choices_ready is set only when both
+          revelation_heard and night_confrontation_ready are true. %>
+      "unlockCondition": { "globalVariable": "moral_choices_ready", "equals": true },
       <%# Ending gate: the mandatory flag nodes from the dungeon graph -- the
           technical work this mission is not allowed to skip. Story tasks are
           not listed: they cost score if unfinished, they never withhold the
@@ -1275,11 +1279,11 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
               "eventPattern": "objective_task_completed:submit_distcc_flag",
               "setGlobal": { "flag_distcc_submitted": true },
               "unlockTask": "find_operational_logs",
-              "sendTimedMessage": { "delay": 4000, "message": "Got the distcc logs. Call me when you're done at the drop-site." },
+              "sendTimedMessage": { "delay": 4000, "message": "Got the distcc logs. Ring me, it's bad." },
               "onceOnly": true
             },
             {
-              "_comment": "Phone calls M7: if the player has not rung her within two minutes of the distcc flag, she rings (voiced, not forced). If the player rings first, the ring is dropped (plan row 31); the hold rule means it never cuts into the drop-site. A pending delayMs is lost on reload, so the game_loaded twin below re-arms it. revelation_ring_offered is set at offer time, so a decline followed by a reload does not ring again (the Call back stays), while a reload before the offer still re-arms.",
+              "_comment": "Phone calls M7: if the player has not rung her within about 20 seconds of the distcc flag, she rings (voiced, not forced). If the player rings first, the ring is dropped (plan row 31); the hold rule means it never cuts into the drop-site. A pending delayMs is lost on reload, so the game_loaded twin below re-arms it. revelation_ring_offered is set at offer time, so a decline followed by a reload does not ring again (the Call back stays), while a reload before the offer still re-arms.",
               "eventPattern": "global_variable_changed:flag_distcc_submitted",
               "condition": "value === true && !globalVars.revelation_heard && !globalVars.revelation_ring_offered",
               "conversationMode": "phone-chat",
@@ -1287,7 +1291,7 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
               "voiced": true,
               "ring": { "onMissed": "callback" },
               "setGlobal": { "revelation_ring_offered": true },
-              "delayMs": 120000
+              "delayMs": 20000
             },
             {
               "_comment": "Phone calls M7: game_loaded twin of the ring above (a reload loses the pending delay).",
@@ -1298,7 +1302,7 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
               "voiced": true,
               "ring": { "onMissed": "callback" },
               "setGlobal": { "revelation_ring_offered": true },
-              "delayMs": 120000,
+              "delayMs": 20000,
               "cooldown": 0
             },
             <%# The confrontation opens only when all four flags are in, because the
@@ -1310,42 +1314,38 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
               "eventPattern": "global_variable_changed:flag_scan_submitted",
               "condition": "value === true && globalVars.flag_ftp_submitted === true && globalVars.flag_http_submitted === true && globalVars.flag_distcc_submitted === true && globalVars.night_confrontation_ready !== true",
               "onceOnly": true,
-              "setGlobal": { "night_confrontation_ready": true },
-              "unlockAim": "moral_choices"
+              "setGlobal": { "night_confrontation_ready": true }
             },
             {
               "eventPattern": "global_variable_changed:flag_ftp_submitted",
               "condition": "value === true && globalVars.flag_scan_submitted === true && globalVars.flag_http_submitted === true && globalVars.flag_distcc_submitted === true && globalVars.night_confrontation_ready !== true",
               "onceOnly": true,
-              "setGlobal": { "night_confrontation_ready": true },
-              "unlockAim": "moral_choices"
+              "setGlobal": { "night_confrontation_ready": true }
             },
             {
               "eventPattern": "global_variable_changed:flag_http_submitted",
               "condition": "value === true && globalVars.flag_scan_submitted === true && globalVars.flag_ftp_submitted === true && globalVars.flag_distcc_submitted === true && globalVars.night_confrontation_ready !== true",
               "onceOnly": true,
-              "setGlobal": { "night_confrontation_ready": true },
-              "unlockAim": "moral_choices"
+              "setGlobal": { "night_confrontation_ready": true }
             },
             {
               "eventPattern": "global_variable_changed:flag_distcc_submitted",
               "condition": "value === true && globalVars.flag_scan_submitted === true && globalVars.flag_ftp_submitted === true && globalVars.flag_http_submitted === true && globalVars.night_confrontation_ready !== true",
               "onceOnly": true,
-              "setGlobal": { "night_confrontation_ready": true },
-              "unlockAim": "moral_choices"
+              "setGlobal": { "night_confrontation_ready": true }
             },
             {
               "_comment": "Pass 4 round 2: only once the distcc revelation call has played to its end (revelation_heard, set by a tag on its last knot). If distcc is the last flag, the revelation_heard mapping below sends this instead, after the call. P1-7: danny_fate variants -- the Danny prompt only when his fate is still open.",
               "eventPattern": "global_variable_changed:night_confrontation_ready",
               "condition": "value === true && globalVars.victoria_ko !== true && globalVars.revelation_heard === true && globalVars.danny_fate === ''",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 4000, "message": "Network's done. Sterling's still in the conference room. Want a say in Danny Foster's fate? Go to his office in the executive wing first." }
+              "sendTimedMessage": { "delay": 4000, "message": "Network's done. Danny Foster drew survey ZD-S-214. He's in the south office tonight. See him before Sterling." }
             },
             {
               "eventPattern": "global_variable_changed:night_confrontation_ready",
               "condition": "value === true && globalVars.victoria_ko !== true && globalVars.revelation_heard === true && globalVars.danny_fate !== ''",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 4000, "message": "Everything's off their network. Sterling's still in the conference room. She's your last move." }
+              "sendTimedMessage": { "delay": 4000, "message": "Everything's off their network. She's your last move." }
             },
             <%# Victoria KO. Keyed on npc_ko:<id>. In pass 2 globalVarOnKO did not emit a
                 change event, so handlers on global_variable_changed:victoria_ko never
@@ -1389,38 +1389,38 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
               "eventPattern": "global_variable_changed:night_confrontation_ready",
               "condition": "value === true && globalVars.victoria_ko === true && globalVars.victoria_choice_made !== true && globalVars.revelation_heard === true && globalVars.danny_fate === ''",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 6000, "message": "Everything's off their network, and Sterling's still out cold. Want a say in Danny's fate? His office first. Then call me to come in." }
+              "sendTimedMessage": { "delay": 6000, "message": "Sterling's not going anywhere. Danny Foster drew survey ZD-S-214. He's in the south office. See him, then call me." }
             },
             {
               "eventPattern": "global_variable_changed:night_confrontation_ready",
               "condition": "value === true && globalVars.victoria_ko === true && globalVars.victoria_choice_made !== true && globalVars.revelation_heard === true && globalVars.danny_fate !== ''",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 6000, "message": "Everything's off their network, and Sterling's still out cold. Finish your sweep, then call me and I'll bring you in." }
+              "sendTimedMessage": { "delay": 6000, "message": "Everything's off their network, and Sterling's not going anywhere. Finish your sweep, then call me and I'll bring you in." }
             },
             {
               "_comment": "Pass 4 round 2: distcc was the last flag, so night_confrontation_ready was set while the revelation call was still playing. Send the all-flags message once the call has ended. P1-7: danny_fate variants here too; keep each pair in step with the night_confrontation_ready copies above.",
               "eventPattern": "global_variable_changed:revelation_heard",
-              "condition": "value === true && globalVars.night_confrontation_ready === true && globalVars.victoria_ko !== true && globalVars.danny_fate === '' && globalVars.sterling_gone !== true",
+              "condition": "value === true && globalVars.night_confrontation_ready === true && globalVars.victoria_ko !== true && globalVars.danny_fate === '' && globalVars.sterling_gone !== true && globalVars.sterling_clock_armed !== true",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 2000, "message": "Network's done. Sterling's still in the conference room. Want a say in Danny Foster's fate? Go to his office in the executive wing first." }
+              "sendTimedMessage": { "delay": 2000, "message": "Danny Foster drew survey ZD-S-214. He's in the south office tonight." }
             },
             {
               "eventPattern": "global_variable_changed:revelation_heard",
-              "condition": "value === true && globalVars.night_confrontation_ready === true && globalVars.victoria_ko !== true && globalVars.danny_fate !== '' && globalVars.sterling_gone !== true",
+              "condition": "value === true && globalVars.night_confrontation_ready === true && globalVars.victoria_ko !== true && globalVars.danny_fate !== '' && globalVars.sterling_gone !== true && globalVars.sterling_clock_armed !== true && globalVars.draft_seen === true",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 2000, "message": "Everything's off their network. Sterling's still in the conference room. She's your last move." }
+              "sendTimedMessage": { "delay": 2000, "message": "Everything's off their network. She's your last move." }
             },
             {
               "eventPattern": "global_variable_changed:revelation_heard",
               "condition": "value === true && globalVars.night_confrontation_ready === true && globalVars.victoria_ko === true && globalVars.victoria_choice_made !== true && globalVars.danny_fate === ''",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 2000, "message": "Everything's off their network, and Sterling's still out cold. Want a say in Danny's fate? His office first. Then call me to come in." }
+              "sendTimedMessage": { "delay": 2000, "message": "Sterling's not going anywhere. Danny Foster drew survey ZD-S-214. He's in the south office. See him, then call me." }
             },
             {
               "eventPattern": "global_variable_changed:revelation_heard",
               "condition": "value === true && globalVars.night_confrontation_ready === true && globalVars.victoria_ko === true && globalVars.victoria_choice_made !== true && globalVars.danny_fate !== ''",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 2000, "message": "Everything's off their network, and Sterling's still out cold. Finish your sweep, then call me and I'll bring you in." }
+              "sendTimedMessage": { "delay": 2000, "message": "Everything's off their network, and Sterling's not going anywhere. Finish your sweep, then call me and I'll bring you in." }
             },
             {
               "eventPattern": "npc_ko:danny_foster",
@@ -1535,10 +1535,11 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
               }
             },
             {
-              "_comment": "Phase 2 slice 2 (m03 story rework, 7 Dec): B2.2: Sterling alerted after the four flags.",
+              "_comment": "Phase 2 slice 2 (m03 story rework, 7 Dec): B2.2: Sterling alerted after the four flags. M8: skip if the night confrontation has already opened; Sterling's own car line carries it.",
               "eventPattern": "global_variable_changed:sterling_alerted",
-              "condition": "value === true && globalVars.night_confrontation_ready === true && globalVars.victoria_fate === ''",
+              "condition": "value === true && globalVars.night_confrontation_ready === true && globalVars.victoria_fate === '' && globalVars.victoria_night_started !== true",
               "onceOnly": true,
+              "setGlobal": { "car_warning_sent": true },
               "sendTimedMessage": {
                 "delay": 1500,
                 "message": "A car's pulled up at the front, engine running. She's about to leave. You've got eight minutes. Get to the conference room."
@@ -1666,11 +1667,164 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
               "sendTimedMessage": { "delay": 1200, "message": "Good, you're clear of him. He's given you one more chance." }
             },
             {
-              "_comment": "Round 2 (blind m03 leg 2, m3), appended last: the fourth flag landed after Sterling was already alerted, so her clock starts now (arm 2). Arm 1 (alert after the flags) is announced by the car text above, which now names the eight minutes; the two are disjoint on who came last. Delay 7 s clears the distcc flag text (4 s). Phone text, not voiced.",
+              "_comment": "Round 2 (blind m03 leg 2, m3), appended last: the fourth flag landed after Sterling was already alerted, so her clock starts now (arm 2). Arm 1 (alert after the flags) is announced by the car text above, which now names the eight minutes; the two are disjoint on who came last. Delay 7 s clears the distcc flag text (4 s). Phone text, not voiced. M8: skip if the night confrontation has already opened.",
               "eventPattern": "global_variable_changed:night_confrontation_ready",
-              "condition": "value === true && globalVars.sterling_alerted === true && globalVars.victoria_fate === '' && globalVars.debrief_played !== true",
+              "condition": "value === true && globalVars.sterling_alerted === true && globalVars.victoria_fate === '' && globalVars.debrief_played !== true && globalVars.victoria_night_started !== true",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 7000, "message": "That's all four. And her car's out front with the engine running, and she's leaving in eight minutes. Get to the conference room." }
+              "setGlobal": { "car_warning_sent": true },
+              "sendTimedMessage": { "delay": 11000, "message": "That's all four. And her car's out front with the engine running, and she's leaving in eight minutes. Get to the conference room." }
+            },
+            {
+              "_comment": "M2: first night entry to Sterling's office names the paper trail. The revelation call no longer lists cabinet, roster or drive. Appended last.",
+              "eventPattern": "room_entered:executive_office",
+              "condition": "globalVars.clone_call_done === true && globalVars.debrief_played !== true",
+              "onceOnly": true,
+              "sendTimedMessage": { "delay": 1500, "message": "Cabinet, the wall safe, and the drive in her desk. That's the paper trail." }
+            },
+            {
+              "_comment": "M5: after Danny is exposed, the sale is still live. Delay clears the existing exposed text. Appended last.",
+              "eventPattern": "global_variable_changed:danny_fate",
+              "condition": "value === 'exposed' && globalVars.danny_named_sites !== true && globalVars.next_site_sold !== true && globalVars.debrief_played !== true",
+              "onceOnly": true,
+              "sendTimedMessage": { "delay": 6500, "message": "He's not giving us the list tonight. That sale's still live." }
+            },
+            {
+              "_comment": "M5: same when Danny is left to decide.",
+              "eventPattern": "global_variable_changed:danny_fate",
+              "condition": "value === 'left' && globalVars.danny_named_sites !== true && globalVars.next_site_sold !== true && globalVars.debrief_played !== true",
+              "onceOnly": true,
+              "sendTimedMessage": { "delay": 6500, "message": "He's not giving us the list tonight. That sale's still live." }
+            },
+            {
+              "_comment": "M8: if the clock is armed and the player has just settled Danny, send the eight-minute car text unless the confrontation has already opened. Mapping grammar cannot read the current room. Appended last.",
+              "eventPattern": "global_variable_changed:danny_fate",
+              "condition": "value !== '' && globalVars.sterling_clock_armed === true && globalVars.victoria_fate === '' && globalVars.victoria_night_started !== true && globalVars.car_warning_sent !== true && globalVars.debrief_played !== true",
+              "onceOnly": true,
+              "sendTimedMessage": { "delay": 11000, "message": "A car's pulled up at the front, engine running. She's about to leave. You've got eight minutes. Get to the conference room." }
+            },
+            {
+              "_comment": "M8: mark the car warning sent after the Danny-fate text, so a later wing entry does not repeat it.",
+              "eventPattern": "global_variable_changed:danny_fate",
+              "condition": "value !== '' && globalVars.sterling_clock_armed === true && globalVars.victoria_fate === '' && globalVars.victoria_night_started !== true && globalVars.debrief_played !== true",
+              "onceOnly": true,
+              "setGlobal": { "car_warning_sent": true }
+            },
+            {
+              "_comment": "M8: same text when the player enters the executive wing with the clock armed and the warning still unsent.",
+              "eventPattern": "room_entered:executive_wing_hallway",
+              "condition": "globalVars.sterling_clock_armed === true && globalVars.victoria_fate === '' && globalVars.victoria_night_started !== true && globalVars.car_warning_sent !== true && globalVars.debrief_played !== true",
+              "onceOnly": true,
+              "sendTimedMessage": { "delay": 5500, "message": "A car's pulled up at the front, engine running. She's about to leave. You've got eight minutes. Get to the conference room." }
+            },
+            {
+              "_comment": "M8: mark the car warning sent after the wing-entry text.",
+              "eventPattern": "room_entered:executive_wing_hallway",
+              "condition": "globalVars.sterling_clock_armed === true && globalVars.victoria_fate === '' && globalVars.victoria_night_started !== true && globalVars.debrief_played !== true",
+              "onceOnly": true,
+              "setGlobal": { "car_warning_sent": true }
+            },
+            {
+              "_comment": "M10: walked-past escape. The car reports what it saw. Appended last.",
+              "eventPattern": "global_variable_changed:victoria_fate",
+              "condition": "value === 'escaped' && globalVars.sterling_gone !== true && globalVars.debrief_played !== true",
+              "onceOnly": true,
+              "sendTimedMessage": { "delay": 2000, "message": "Car's got her. Out the front and into a black saloon. We lost it on the A470." }
+            },
+            {
+              "_comment": "M10: the car sees Danny leave only after his walk-out, when the chat closes. Not on danny_fate left, which used to fire while he was still in the office.",
+              "eventPattern": "conversation_closed:danny_foster",
+              "condition": "globalVars.danny_fate === 'left' && globalVars.debrief_played !== true",
+              "onceOnly": true,
+              "sendTimedMessage": { "delay": 12000, "message": "Car saw Danny walk out the front. Then nothing." }
+            },
+            {
+              "_comment": "M11/OC3: guard KO after Terry set off to Sterling. She notices the radio silence, and the alert can arm her clock. OC1: the text itself is sent by victoria_sterling_phone. Appended last.",
+              "eventPattern": "global_variable_changed:guard_knocked_out",
+              "condition": "value === true && globalVars.terry_to_sterling === true && globalVars.victoria_fate === '' && globalVars.debrief_played !== true",
+              "onceOnly": true,
+              "setGlobal": { "sterling_alerted": true }
+            },
+            {
+              "_comment": "M11/OC3: same reaction when Terry was told SAFETYNET and then knocked out, if he had not already set off. Disjoint from the mapping above on terry_to_sterling. OC1: the text itself is sent by victoria_sterling_phone.",
+              "eventPattern": "global_variable_changed:guard_knocked_out",
+              "condition": "value === true && globalVars.guard_told_safetynet === true && globalVars.terry_to_sterling !== true && globalVars.victoria_fate === '' && globalVars.debrief_played !== true",
+              "onceOnly": true,
+              "setGlobal": { "sterling_alerted": true }
+            },
+            {
+              "_comment": "M15/OC5: day-KO Sterling is collected at closing. Ink sets sterling_collected during the night scene. Appended last.",
+              "eventPattern": "global_variable_changed:sterling_collected",
+              "condition": "value === true && globalVars.debrief_played !== true",
+              "onceOnly": true,
+              "sendTimedMessage": { "delay": 2500, "message": "We collected Sterling from the conference room. She's in a guarded bed." }
+            },
+            {
+              "_comment": "m23/OC8: after Terry's police threat the player leaves, and HaX covers the call. Ink sets guard_police_called on that leave. Appended last. Phone text, not voiced.",
+              "eventPattern": "global_variable_changed:guard_police_called",
+              "condition": "value === true && globalVars.debrief_played !== true",
+              "onceOnly": true,
+              "sendTimedMessage": { "delay": 2500, "message": "Security called it in. We've handled it." }
+            },
+            {
+              "_comment": "R2 m1: roster twin of the distcc-last Danny-settled text. Mapping conditions have no ||, so office-read is split. Disjoint with the draft_seen row on draft_seen.",
+              "eventPattern": "global_variable_changed:revelation_heard",
+              "condition": "value === true && globalVars.night_confrontation_ready === true && globalVars.victoria_ko !== true && globalVars.danny_fate !== '' && globalVars.sterling_gone !== true && globalVars.sterling_clock_armed !== true && globalVars.draft_seen !== true && globalVars.roster_seen === true",
+              "onceOnly": true,
+              "sendTimedMessage": { "delay": 2000, "message": "Everything's off their network. She's your last move." }
+            },
+            {
+              "_comment": "R2 m1: usb twin of the distcc-last Danny-settled text. Disjoint with the draft_seen and roster_seen rows.",
+              "eventPattern": "global_variable_changed:revelation_heard",
+              "condition": "value === true && globalVars.night_confrontation_ready === true && globalVars.victoria_ko !== true && globalVars.danny_fate !== '' && globalVars.sterling_gone !== true && globalVars.sterling_clock_armed !== true && globalVars.draft_seen !== true && globalVars.roster_seen !== true && globalVars.usb_seen === true",
+              "onceOnly": true,
+              "sendTimedMessage": { "delay": 2000, "message": "Everything's off their network. She's your last move." }
+            },
+            {
+              "_comment": "m45: distcc last, Danny still open at the revelation call, so the call did not name the office. After his chat closes, if the office aim is unlocked and the paper trail is still unread, that is the one next step. Clock-armed and gone skip. Latch office_pointer_sent so the KO twin cannot send the same text. setGlobal with sendTimedMessage matches HaX mapping at the HTTP flag (flag_http_submitted + Price list text). Appended last.",
+              "eventPattern": "conversation_closed:danny_foster",
+              "condition": "globalVars.revelation_heard === true && globalVars.danny_fate !== '' && globalVars.exec_wing_night === true && globalVars.draft_seen !== true && globalVars.roster_seen !== true && globalVars.usb_seen !== true && globalVars.sterling_clock_armed !== true && globalVars.sterling_gone !== true && globalVars.victoria_ko !== true && globalVars.debrief_played !== true && globalVars.office_pointer_sent !== true",
+              "onceOnly": true,
+              "setGlobal": { "office_pointer_sent": true },
+              "sendTimedMessage": { "delay": 2000, "message": "Her office is next. The paper trail's in there." }
+            },
+            {
+              "_comment": "m45: Danny knocked out may never close a chat, so the office pointer also fires on npc_ko:danny_foster. Same conditions as the chat-close mapping, minus the danny_fate check. Latch keeps the two from both sending. Appended last.",
+              "eventPattern": "npc_ko:danny_foster",
+              "condition": "globalVars.revelation_heard === true && globalVars.exec_wing_night === true && globalVars.draft_seen !== true && globalVars.roster_seen !== true && globalVars.usb_seen !== true && globalVars.sterling_clock_armed !== true && globalVars.sterling_gone !== true && globalVars.victoria_ko !== true && globalVars.debrief_played !== true && globalVars.office_pointer_sent !== true",
+              "onceOnly": true,
+              "setGlobal": { "office_pointer_sent": true },
+              "sendTimedMessage": { "delay": 2000, "message": "Her office is next. The paper trail's in there." }
+            }
+          ]
+        },
+        {
+          "_comment": "OC1 (m32): Sterling texts the player herself. Separate phone id from the in-person NPC, as m05 patricia_phone and m04 robert_vance_phone. Not in npcIds, so she appears as a new contact when the first text lands (m09 recruiter). sendTimedMessage has no sender field: the mapping's owner is the sender.",
+          "id": "victoria_sterling_phone",
+          "displayName": "Victoria Sterling",
+          "npcType": "phone",
+          "phoneId": "player_phone",
+          "storyPath": "scenarios/m03_ghost_in_the_machine/ink/m03_phone_victoria_sterling.json",
+          "avatar": "assets/characters/victoria_sterling_headshot.png",
+          "currentKnot": "start",
+          "voice": {
+            "name": "Despina",
+            "style": "CEO and former conference speaker, late forties. Speak with a consistent British Received Pronunciation accent throughout -- do not shift to any other accent. Smooth, low-to-mid pitch; unhurried, polished pace. Cool, precise and amused; never raises her voice, because she has never needed to.",
+            "language": "en-GB"
+          },
+          "eventMappings": [
+            {
+              "_comment": "OC1: guard KO after Terry set off. Same conditions as HaX's sterling_alerted mapping. Appended last.",
+              "eventPattern": "global_variable_changed:guard_knocked_out",
+              "condition": "value === true && globalVars.terry_to_sterling === true && globalVars.victoria_fate === '' && globalVars.debrief_played !== true",
+              "onceOnly": true,
+              "sendTimedMessage": { "delay": 2500, "message": "Terry's stopped answering his radio. I assume that's you." }
+            },
+            {
+              "_comment": "OC1: same text when Terry was told SAFETYNET and then knocked out, if he had not already set off.",
+              "eventPattern": "global_variable_changed:guard_knocked_out",
+              "condition": "value === true && globalVars.guard_told_safetynet === true && globalVars.terry_to_sterling !== true && globalVars.victoria_fate === '' && globalVars.debrief_played !== true",
+              "onceOnly": true,
+              "sendTimedMessage": { "delay": 2500, "message": "Terry's stopped answering his radio. I assume that's you." }
             }
           ]
         },
@@ -1921,12 +2075,28 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
               "setGlobal": { "victoria_choice_made": true }
             }<% end %>,
             {
-              "_comment": "A10 (6 Dec): a player who goes from the server room straight to Sterling never enters the executive wing at night, so the office aim (which holds Danny's task) never opened and the ending warning could not list him. Opens it when the confrontation becomes ready. Appended last on the start-room night_transition NPC: Sterling's own list would not load in reception, and the closing_debrief NPC already listens to this event.",
+              "_comment": "M1: Settle Accounts opens only after the revelation call and the fourth flag, not on the flag alone. A10 no longer opens the office aim here: that aim waits for night wing entry (closing_debrief P1-30) or the day-cleared night-turn mapping (P1-39). This mapping is the last-flag order when the call has already ended.",
               "eventPattern": "global_variable_changed:night_confrontation_ready",
-              "condition": "value === true && globalVars.debrief_played !== true",
+              "condition": "value === true && globalVars.revelation_heard === true && globalVars.debrief_played !== true",
               "onceOnly": true,
-              "setGlobal": { "exec_wing_night": true },
-              "unlockAim": "search_executive_office"
+              "setGlobal": { "moral_choices_ready": true },
+              "unlockAim": "moral_choices"
+            },
+            {
+              "_comment": "M1: the other order, revelation call ends after the fourth flag.",
+              "eventPattern": "global_variable_changed:revelation_heard",
+              "condition": "value === true && globalVars.night_confrontation_ready === true && globalVars.debrief_played !== true",
+              "onceOnly": true,
+              "setGlobal": { "moral_choices_ready": true },
+              "unlockAim": "moral_choices"
+            },
+            {
+              "_comment": "M1: reload catch-up if both flags landed but moral_choices_ready was not saved.",
+              "eventPattern": "game_loaded",
+              "condition": "globalVars.revelation_heard === true && globalVars.night_confrontation_ready === true && globalVars.moral_choices_ready !== true && globalVars.debrief_played !== true",
+              "onceOnly": true,
+              "setGlobal": { "moral_choices_ready": true },
+              "unlockAim": "moral_choices"
             }
           ]
         }
@@ -2055,6 +2225,18 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
               "_comment": "Phase 2 slice 2 (m03 story rework, 7 Dec): B2.4 catch-up and reload: sterling_gone with her room not loaded when it fired. P3-25's hide above does not cover this (her fate stays '' until the HaX call-in). Not onceOnly; setVisible is idempotent.",
               "eventPattern": "room_entered:conference_room_01",
               "condition": "globalVars.sterling_gone === true",
+              "setVisible": false
+            },
+            {
+              "_comment": "M15: a day-KO Sterling is collected at closing, so she is gone at night. Appended last. Night KO leaves sterling_collected false, so the body stays.",
+              "eventPattern": "global_variable_changed:sterling_collected",
+              "condition": "value === true",
+              "setVisible": false
+            },
+            {
+              "_comment": "M15 reload twin: a reload in her room after collection keeps her gone. Not onceOnly; setVisible is idempotent.",
+              "eventPattern": "room_entered:conference_room_01",
+              "condition": "globalVars.sterling_collected === true",
               "setVisible": false
             }
           ],
@@ -2208,7 +2390,8 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
           "takeable": true,
           "decodeWatch": [
             { "contains": "NIGHT TEAM: CATALOGUE STAYS IN THE WALL SAFE", "setVariable": "whiteboard_decoded" },
-            { "contains": "ZERO DAY: ACTIVE CLIENT ROSTER", "setVariable": "roster_decoded" }
+            { "contains": "ZERO DAY: ACTIVE CLIENT ROSTER", "setVariable": "roster_decoded" },
+            { "contains": "PHASE 2 -- INFRASTRUCTURE", "setVariable": "directive_read" }
           ],
           "puzzle_graph_role": "tool",
           "puzzle_graph_note": "Decoding tool — take it, then paste the whiteboard, Sterling's draft, the client roster and the desk drive to reveal the intel",
@@ -2564,7 +2747,7 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
           "takeable": false,
           "readable": true,
           "observations": "An overnight bag on the floor under the desk, zipped shut.",
-          "text": "An overnight bag, packed and zipped. Inside: a change of clothes and a rail timetable, Friday circled.",
+          "text": "Inside: a change of clothes and a rail timetable, Friday circled.",
           "_comment": "Phase 2 slice 4: bag_seen is read by the debrief's victoria_escaped (the Friday bag line plays only for a player who read this).",
           "onRead": { "setVariable": { "bag_seen": true } }
         },
@@ -2740,7 +2923,7 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
             {
               "_comment": "Night-only scene (he is 'sitting in the dark'). Out at client sites in the afternoon; appears when the player enters his office after mission_phase flips. Not onceOnly: setVisible is idempotent, and re-firing re-reveals him after a reload (an initiallyHidden NPC is re-hidden on room load, npc-sprites.js:222). His office has no pickable lock, so a hidden Danny can't trip a lockpick LoS interrupt.",
               "eventPattern": "room_entered:danny_office",
-              "condition": "globalVars.mission_phase === 'act2_infiltration' && globalVars.danny_fate !== 'protected'",
+              "condition": "globalVars.mission_phase === 'act2_infiltration' && globalVars.danny_fate !== 'protected' && globalVars.danny_fate !== 'left'",
               "setVisible": true
             },
             {
@@ -2751,6 +2934,27 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
               "walkOut": {
                 "to": "executive_wing_hallway"
               }
+            },
+            {
+              "_comment": "M10 risk (round 4): left Danny walks out when the chat closes, so the car text is not sent while he is still in the office. Appended last.",
+              "eventPattern": "conversation_closed:danny_foster",
+              "condition": "globalVars.danny_fate === 'left'",
+              "onceOnly": true,
+              "walkOut": {
+                "to": "executive_wing_hallway"
+              }
+            },
+            {
+              "_comment": "M10 reload twin: a reload in his office after he left keeps him gone. Mapping 0 no longer re-shows him. Not onceOnly; setVisible is idempotent.",
+              "eventPattern": "room_entered:danny_office",
+              "condition": "globalVars.danny_fate === 'left'",
+              "setVisible": false
+            },
+            {
+              "_comment": "m5: protected Danny stays gone after he walks out, so needs or routines cannot pull him back into the office. Appended last. Not onceOnly; setVisible is idempotent.",
+              "eventPattern": "room_entered:danny_office",
+              "condition": "globalVars.danny_fate === 'protected'",
+              "setVisible": false
             }
           ],
           "observations": "Danny Foster, a WhiteHat consultant. He looks like a man who hasn't slept properly in weeks."
@@ -2873,6 +3077,7 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
     "pc_call_done": false,
     "guard_waved_on": false,
     "terry_ordered_out": false,
+    "guard_police_called": false,
     "terry_menu_pending": "none",
     "guard_lie_believed": false,
     "roster_seen": false,
@@ -2885,6 +3090,8 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
     "called_it_murder": false,
     "directive_decoded": false,
     "revelation_heard": false,
+    "paper_trail_promised": false,
+    "moral_choices_ready": false,
     "revelation_ring_offered": false,
     "exec_wing_entered": false,
     "cyberchef_guide_offered": false,
@@ -2902,6 +3109,7 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
     "cloner_explained": false,
     "staff_badge_task_shown": false,
     "directive_guessed": false,
+    "directive_read": false,
     "vm_flag1_reward": false,
     "vm_flag2_reward": false,
     "vm_flag3_reward": false,
@@ -2931,6 +3139,10 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
     "sterling_time_short": false,
     "next_site_sold": false,
     "sites_phoned": false,
-    "bag_seen": false
+    "bag_seen": false,
+    "victoria_night_started": false,
+    "car_warning_sent": false,
+    "office_pointer_sent": false,
+    "sterling_collected": false
   }
 }

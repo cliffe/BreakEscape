@@ -1,0 +1,40 @@
+{
+ "steps": [
+  {
+   "note": "U19 / R1 M1: enter reach_purge_off with tess_reaching and purge_disarmed; HaX says Your call, then Hold fire sets fire_held."
+  },
+  {
+   "set": {
+    "tess_reaching": true,
+    "purge_disarmed": true
+   }
+  },
+  {
+   "talk": "tesseract",
+   "knot": "reach_purge_off",
+   "picks": [
+    "Hold fire"
+   ]
+  },
+  {
+   "said": [
+    "Purge is off. He can't seal the room now. Your call.",
+    "That's it. He's done.",
+    "Then he holds out his wrists."
+   ],
+   "notSaid": [
+    "You fire.",
+    "You stand down too soon.",
+    "Ten seconds, Agent. Decide."
+   ]
+  },
+  {
+   "expect": {
+    "ending": "arrest",
+    "fire_held": true,
+    "tess_reaching": true,
+    "purge_disarmed": true
+   }
+  }
+ ]
+}

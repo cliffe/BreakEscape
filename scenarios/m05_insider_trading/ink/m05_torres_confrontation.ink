@@ -37,6 +37,8 @@ VAR found_vetting_file = false
 VAR found_pipeline_list = false
 VAR flag4_submitted = false
 VAR recruiter_contacted_player = false
+VAR recruiter_deal_offered = false
+VAR upload_hold_asked = false // Local (m43): the hold-on question was asked once this scene
 VAR patricia_ko = false
 VAR halloran_accused = false
 VAR named_before_portal = false // Synced scenario global: Torres named before flag 3 (D1; set by HaX's torres_identified mapping)
@@ -51,6 +53,7 @@ VAR recruiter_sold_him = false // set by the vault walk-in mappings: the Recruit
 VAR envelope_taken = false // the player holds the TalentStack envelope (set on pickup); read only
 VAR vault_chat_started = false // set on the first line of `start`; the reload twins read it
 VAR upload_drive_pulled = false // set by the pull choice, or by the post-KO walk-through
+VAR turn_arg = "" // local (m13): which turn argument the player used, so Torres's next line follows it
 
 // PASS 5 (D1, D2): how far the upload has got depends on the night. Named
 // early, before the research server confirmed it: a lower bar and more time.
@@ -125,9 +128,10 @@ Narrator: You can hear him breathing. The only way out is past him.
     David Torres: She texted me ten minutes ago. 'You've been sold.' I didn't know what she meant until I saw you.
 }
 
-{owen_knows_cover:
+{
+- owen_knows_cover and not halloran_accused:
     David Torres: Owen told half the floor what you are. I heard it at the coffee machine.
-- else:
+- not owen_knows_cover:
     David Torres: "Security consultant." You're not an auditor.
 }
 
@@ -136,11 +140,11 @@ Narrator: You can hear him breathing. The only way out is past him.
 // R3-1: the front-door reason given before the naming, not the late click.
 // R3-3: "You're early", so it doesn't echo "half an hour" below.
 {named_before_portal and door_log_reasoned_first and not torres_reason_guessed and not halloran_accused and not door_log_hinted:
-    David Torres: You're early. I thought I had until the server gave me up.
+    David Torres: You're early. I thought I had until someone read the badge log.
 }
 
 {halloran_accused:
-    David Torres: You had Ruth suspended. I watched Security walk her back to the lab, and I brought the upload forward. One region's schedule went an hour ago.
+    David Torres: You had Ruth suspended. I watched Security walk her back to the lab, and I brought the upload forward. One region's schedule has already gone.
 }
 
 + [It's over, David. Come out where I can see you.]
@@ -253,7 +257,7 @@ David Torres: Three months ago I was trying to save my wife.
     #speaker:narrator
     Narrator: The transfer bar ticks to 89 per cent.
 - else:
-    David Torres: Now I'm sixteen minutes from getting people killed.
+    David Torres: At this rate it's done in sixteen minutes.
     #speaker:narrator
     Narrator: The transfer bar ticks to 95 per cent.
 }
@@ -281,7 +285,7 @@ David Torres: Three months ago I was trying to save my wife.
     #complete_task:confront_torres
     -> turn_double_agent_path
 
-+ {envelope_taken} [Keep the envelope. Then he can't go back to her.]
++ {envelope_taken} [Keep the envelope. You'll face charges, and we pay for Elena.]
     #complete_task:confront_torres
     -> turn_envelope_kept
 
@@ -316,14 +320,17 @@ David Torres: Not too far gone? You don't know how far.
 // PASS 5 R2 m9: the journal no longer ends on "What have I become?", which
 // m06's Irina notes also use; the turn argument quotes the line that's left.
 + {found_torres_journal} [You wrote you don't recognise yourself. People who've gone all the way don't.]
+    ~ turn_arg = "journal"
     #speaker:david_torres
     David Torres: You did read it. I've read it back every night for a month.
     -> turn_come_back
 + {flag4_submitted} [The Architect signed off on forty-five deaths. What's your life worth to them?]
+    ~ turn_arg = "architect"
     #speaker:david_torres
     David Torres: Less. I've known that since I saw the projection. I just never let myself finish the sum.
     -> turn_come_back
 + [Three months, not three years. Elena needs you at home, not in a cell.]
+    ~ turn_arg = "elena"
     #speaker:david_torres
     David Torres: Elena. She thinks the money's a bonus. She thinks I'm a good man having a hard year.
     -> turn_come_back
@@ -331,7 +338,14 @@ David Torres: Not too far gone? You don't know how far.
 === turn_come_back ===
 #speaker:david_torres
 
-David Torres: Come back how?
+{
+- turn_arg == "journal":
+    David Torres: Then what do you want me to do?
+- turn_arg == "architect":
+    David Torres: Nothing. So what do you want from me?
+- else:
+    David Torres: Home how? They'll still come for me.
+}
 
 + [Go back to your desk. Feed them our data. Lead us to the rest.]
     -> torres_deal_offered
@@ -343,12 +357,19 @@ David Torres: And Elena?
 
 Narrator: You make the offer: the trial paid for, and somewhere quiet for the family if it ever gets dangerous.
 
-{recruiter_contacted_player:
-    Narrator: You tell him the Recruiter rang you tonight, and that he isn't her only one.
+{recruiter_contacted_player and found_pipeline_list:
+    Narrator: You tell him the Recruiter rang you tonight, and that she is recruiting other people as well.
     David Torres: She told me I was the only one.
+}
+{recruiter_contacted_player and not found_pipeline_list:
+    Narrator: You tell him the Recruiter rang you tonight.
+    David Torres: She rang you? Then she's already replacing me.
 }
 
 + [I need everything. How she contacts you, how you're paid, who else you've met.]
+    -> torres_accepts_turn
++ [Start with how she reaches you. The rest can wait until the drive is out.]
+    David Torres: She rings. The rest can wait. Pull the drive first.
     -> torres_accepts_turn
 
 // The player holds the envelope and keeps it: he cannot post it, so he is no use to her and no use as a double agent.
@@ -357,8 +378,13 @@ Narrator: You make the offer: the trial paid for, and somewhere quiet for the fa
 
 David Torres: Then I can't post it. She'll know by morning, and I'm no use to you.
 
-~ elena_treatment_funded = true
--> arrest_cooperation
+David Torres: Charges. And you'd pay for Elena?
+
++ [Yes. Both.]
+    ~ elena_treatment_funded = true
+    -> arrest_cooperation
++ [Charges, yes. I can't promise Elena.]
+    -> arrest_no_cooperation
 
 === torres_accepts_turn ===
 #speaker:david_torres
@@ -366,9 +392,9 @@ David Torres: Then I can't post it. She'll know by morning, and I'm no use to yo
 // S5: the cost of the turn. He still has to post her envelope tonight or she knows. The scenario takes
 // the envelope (room or bag) when he arrives; the ink only describes it.
 {found_pipeline_list:
-    David Torres: If I don't post that envelope tonight, she knows. If I do, forty-seven people get the call I got.
+    David Torres: If I don't post the list she left under the terminal keyboard tonight, she knows. If I do, forty-seven people get the call I got.
 - else:
-    David Torres: If I don't post that envelope tonight, she knows. If I do, others get the call I got.
+    David Torres: If I don't post the list she left under the terminal keyboard tonight, she knows. If I do, others get the call I got.
 }
 
 David Torres: If anyone traces tonight back to me, I'm dead.
@@ -398,7 +424,7 @@ David Torres: Thank you. I didn't think anyone would give me a way out.
 === arrest_path ===
 #speaker:david_torres
 
-David Torres: Then Elena's treatment stops on Monday. You know that.
+David Torres: Then Elena's treatment never starts. You know that.
 
 {patricia_ko:
     David Torres: You're not police. Police would have come through that door shouting.
@@ -419,7 +445,7 @@ David Torres: So what are you?
 === arrest_family_question ===
 #speaker:david_torres
 
-David Torres: If I'm in a cell, nobody pays for the trial.
+David Torres: If I'm in a cell, nobody finds that money. Not for her.
 
 David Torres: She dies. Sofia and Miguel watch it happen.
 
@@ -539,9 +565,9 @@ Narrator: Torres went down hard against the rack. He isn't getting up.
 === post_ko_call_it_in ===
 #speaker:narrator
 {patricia_ko:
-    Narrator: Then you roll him onto his side, press your jacket to the cut, and call HaX. An ambulance and the police arrive together, and nobody asks who rang. He comes round in hospital, under guard. #set_global:vault_held:false
+    Narrator: Then you roll him onto his side, press your jacket to the cut, and call HaX. Sirens in the car park. #set_global:vault_held:false
 - else:
-    Narrator: Then you roll him onto his side, press your jacket to the cut, and call Patricia. She brings the police and an ambulance. He comes round in hospital, under guard. #set_global:vault_held:false
+    Narrator: Then you roll him onto his side, press your jacket to the cut, and call Patricia. Sirens in the car park. #set_global:vault_held:false
 }
 
 ~ after_quiet = true
@@ -639,6 +665,10 @@ David Torres: I did this to save them. And you're going to wreck them anyway.
 + [Pull the drive.]
     Narrator: You pull the USB drive out of the port. The transfer window stalls, then throws an error. The last of it stays in the building. #set_global:upload_drive_pulled:true
     -> upload_stopped
++ {not upload_hold_asked} [Hold on. Is the last of it still in the building?]
+    ~ upload_hold_asked = true
+    Narrator: Most of it's gone. The last batch is on that drive.
+    -> stop_upload
 
 === upload_stopped ===
 #speaker:narrator

@@ -1,0 +1,28 @@
+{
+ "imports": {
+  "m04_voltage_captured": true
+ },
+ "steps": [
+  {
+   "note": "M11: captured Voltage first meeting after the breach. Arrival narration and an opener that fits custody, not a sums beat."
+  },
+  {
+   "set": {
+    "breach_open": true
+   }
+  },
+  {
+   "talk": "voltage",
+   "picks": []
+  },
+  {
+   "said": [
+    "The van team has walked Voltage down",
+    "Your people brought me out of a cell"
+   ],
+   "notSaid": [
+    "checked my sums"
+   ]
+  }
+ ]
+}

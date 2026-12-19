@@ -1,0 +1,43 @@
+{
+ "steps": [
+  {
+   "note": "wrona: Try anyway with a winning roll grants the W cell at a cost of 10 influence"
+  },
+  {
+   "set": {
+    "lodge_harbour_name_seen": true,
+    "ded_l_wrona_influence": 5,
+    "lodge_push_wrona_trick": 1
+   }
+  },
+  {
+   "talk": "wrona",
+   "knot": "hub",
+   "picks": [
+    "pilot actually",
+    "check your log",
+    "Try anyway"
+   ]
+  },
+  {
+   "said": [
+    "Very well",
+    "opens his tide log"
+   ]
+  },
+  {
+   "facts": [
+    "lodge_wrona_w"
+   ]
+  },
+  {
+   "expect": {
+    "wrona_trick_done": false,
+    "lodge_wrona_trick_failed": false
+   }
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

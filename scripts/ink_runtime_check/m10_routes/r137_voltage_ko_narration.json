@@ -1,0 +1,39 @@
+{
+ "imports": {
+  "m04_voltage_escaped": true
+ },
+ "steps": [
+  {
+   "note": "M11: Voltage KO with Static absent. The KO narration is a room hint (the route driver does not print hint actions). The HaX cut call opens with the KO opener. HaX does not say Voltage is down, and the call no longer prints the Narrator line."
+  },
+  {
+   "set": {
+    "phone_voice_is_hax": true
+   }
+  },
+  {
+   "ko": "voltage_power"
+  },
+  {
+   "expect": {
+    "voltage_outcome": "ko",
+    "cut_by_hand": true,
+    "power_fight_over": true
+   }
+  },
+  {
+   "talk": "phone",
+   "knot": "cut_call",
+   "picks": []
+  },
+  {
+   "said": [
+    "Then it's us."
+   ],
+   "notSaid": [
+    "Voltage goes down against his own switchgear",
+    "Voltage is down"
+   ]
+  }
+ ]
+}

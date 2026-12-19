@@ -29,17 +29,17 @@ const NEW = [
   'Goes out on its own in 72 hours unless the wallet is moved first.',
   'goes out in 72 hours on a pre-signed release',
   'SUBJECT: Phase 3 Funding',
-  'He set the code to a year that matters to him. Tell him I know.',
-  "Irina's research notes, with a note to herself at the bottom",
+  'Tell him I know what he keeps in his safe, and what he set it to.',
+  "Irina's research notes, with a scribble at the bottom",
   'frozen tonight or left to pay out under watch',
-  'Whatever she thinks of you, she might want out.',
   'look at whose name is on the holds',
   'the spare executive badge',
-  'Executive Lift and Stairs',
   'The FCA line is dead now.',
 ];
 const OLD = ['tomorrow night', 'Cold Storage Recovery Keys', 'The financial database account also drives the door controllers', 'Signed: 4 Aug', '4 August', 'Phase 2 Funding', 'watched for weeks', 'Carried since Albion',
-  'set to the year the last bitcoin is mined', "Satoshi's spare badge", 'then released them', 'in the last three lines'];
+  'set to the year the last bitcoin is mined', "Satoshi's spare badge", 'then released them', 'in the last three lines',
+  'Whatever she thinks of you, she might want out.', 'He set the code to a year that matters to him. Tell him I know.',
+  "Irina's research notes, with a note to herself at the bottom"];
 
 test('the new documents text is present', { skip }, () => {
   for (const t of NEW) assert.ok(rendered.includes(t), 'missing: ' + t);
@@ -72,6 +72,10 @@ test('HaX minder mappings: old one stops once the fund is found, new one appende
   assert.equal(fresh.onceOnly, true);
   // Later slices append after it (S3 sweep wiring); it must still come after the mapping it complements.
   assert.ok(maps.indexOf(fresh) > maps.indexOf(old), 'appended after the old mapping');
-  // 20 before the office-life delta, which appended twelve more (DELTA_PLAN 4.1).
-  assert.ok(maps.indexOf(fresh) >= maps.length - 32, 'still in the appended tail');
+  // Later slices keep appending after it; it must stay after the mapping it complements.
+  assert.ok(maps.indexOf(fresh) >= maps.length - 80, 'still in the appended tail');
+});
+
+test('executive wing door sign names the wing, not a lift', { skip }, () => {
+  assert.equal(sc.rooms.executive_wing.door_sign, 'Executive Wing');
 });

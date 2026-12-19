@@ -14,14 +14,14 @@ This directory contains Ink dialogue scripts for the Break Escape universe, focu
 - Character establishment moment
 
 **Key Features**:
-- Introduces Director Netherton and Agent 0x99 "Haxolottle"
+- Introduces Director Netherton and Agent 0x99 "HaX"
 - Establishes SAFETYNET HQ atmosphere
 - Player makes meaningful choices affecting relationships
 - Sets up future character dynamics
 
 **Variables Set**:
 - `netherton_respect` (0-100) - Director's assessment of the agent
-- `haxolottle_trust` (0-100) - Handler's confidence in the agent
+- `agent_0x99_trust` (0-100) - Handler's confidence in the agent
 - `player_attitude` - Character approach style (eager, cautious, confident, analytical)
 - `specialization_interest` - Career direction hints (cyber, physical, hybrid)
 - `knows_cyber_division` - Lore flag
@@ -31,14 +31,14 @@ This directory contains Ink dialogue scripts for the Break Escape universe, focu
 **Narrative Structure**:
 1. **Summons to HQ** - Player receives mysterious call to Director's office
 2. **Director Netherton Briefing** - Formal introduction to CYBER-PHYSICAL division
-3. **Handler Introduction** - Meeting Agent 0x99 "Haxolottle"
+3. **Handler Introduction** - Meeting Agent 0x99 "HaX"
 4. **Philosophy Questions** - Player expresses operational approach
 5. **Orientation Setup** - Transition to ongoing work
 
 **Character Moments**:
 - Director Netherton's stern but caring demeanor
-- Haxolottle's warm, mentor personality and axolotl metaphors
-- Tension between Netherton's formality and Haxolottle's casualness
+- HaX's warm, mentor personality and dry humour
+- Tension between Netherton's formality and HaX's casualness
 - Player agency through multiple choice branches
 
 **Integration Notes**:
@@ -67,7 +67,7 @@ This directory contains Ink dialogue scripts for the Break Escape universe, focu
 - Mission-agnostic design for reusability
 
 **Influence Variables**:
-- `handler_influence` (0-100) - Relationship with handler (Haxolottle)
+- `handler_influence` (0-100) - Relationship with handler (HaX)
 - `tech_influence` (0-100) - Relationship with technical support (Dr. Chen)
 - `director_influence` (0-100) - Relationship with command (Netherton)
 - `fellow_agent_influence` (0-100) - Relationship with peer agents
@@ -89,13 +89,13 @@ This directory contains Ink dialogue scripts for the Break Escape universe, focu
 - **CYBER-PHYSICAL** - Specialized work integrating digital and physical security
 
 #### Deep Lore (Unlocks with High Influence)
-- **Handler Backstory** (30+ influence) - Haxolottle's past and Operation Regenerate
+- **Handler Backstory** (30+ influence) - HaX's past and Operation Regenerate
 - **Berlin Crisis** (50+ influence) - Director Netherton's difficult decision
 - **Moral Complexity** - Legal authority, oversight, ethical considerations
 - **Cutting-Edge Research** (30+ tech influence) - Experimental capabilities
 
 **Entry Points**:
-- `start_handler_lore` - Conversation with handler (Haxolottle)
+- `start_handler_lore` - Conversation with handler (HaX)
 - `start_tech_support_lore` - Conversation with tech support (Dr. Chen)
 - `start_director_lore` - Conversation with director (Netherton)
 
@@ -114,16 +114,16 @@ You reach a safe moment. Your phone buzzes.
 ```ink
 // Phone conversation trigger
 === phone_ring ===
-#speaker:agent_haxolottle
-Haxolottle: Got a moment? Want to discuss anything?
+#speaker:agent_agent_0x99
+Agent HaX: Got a moment? Want to discuss anything?
 -> lore_hub_handler
 ```
 
 **Character-Specific Styles**:
 
-**Handler (Haxolottle)**:
+**Handler (HaX)**:
 - Warm, supportive, mentoring tone
-- Axolotl metaphors about adaptation and regeneration
+- Dry asides about adaptation and recovery
 - Shares field experience and practical wisdom
 - Most comprehensive lore coverage
 - Balance of professional and personal
@@ -182,9 +182,9 @@ Each character maintains distinct voice:
 - Rare approval is meaningful
 - Protective through procedural language
 
-**Agent Haxolottle**:
+**Agent HaX**:
 - Casual but professional
-- Axolotl metaphors (not overused)
+- Dry asides (not overused)
 - Supportive and warm
 - Field experience perspective
 
@@ -217,7 +217,7 @@ Information designed to:
 ### Relationship Variables
 ```ink
 VAR netherton_respect = 50          // Director's assessment
-VAR haxolottle_trust = 50           // Handler's confidence
+VAR agent_0x99_trust = 50           // Handler's confidence
 VAR handler_influence = 0           // Cumulative handler relationship
 VAR tech_influence = 0              // Cumulative tech support relationship
 VAR director_influence = 0          // Cumulative director relationship
@@ -245,7 +245,7 @@ VAR discussed_moral_complexity = false
 ### Deep Lore Unlocks
 ```ink
 VAR knows_berlin_crisis = false         // Director's difficult past
-VAR knows_handler_backstory = false     // Haxolottle's history
+VAR knows_handler_backstory = false     // HaX's history
 VAR knows_entropy_masterminds = false   // High-level ENTROPY intel
 VAR knows_0x42_legend = false          // Mysterious agent stories
 ```
@@ -287,7 +287,7 @@ VAR knows_0x42_legend = false          // Mysterious agent stories
 
 **Character Voice Checklist**:
 - [ ] Netherton uses formal language and handbook references
-- [ ] Haxolottle includes supportive mentoring and occasional axolotl metaphor
+- [ ] HaX includes supportive mentoring and an occasional dry aside
 - [ ] Dr. Chen speaks rapidly and technically
 - [ ] Dialogue reflects character's background and expertise
 - [ ] Influence gains match conversation depth

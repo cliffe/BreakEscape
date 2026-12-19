@@ -99,7 +99,7 @@ Agent HaX: Someone on the inside is stealing the keys.
 ~ knows_full_stakes = true
 Agent HaX: They're the keys to the 999 dispatch network. If the last of them gets out, thirty to forty-five people die in the first wave.
 
-Agent HaX: Owen Gallagher in IT holds the spare cards, so he's your first lead. Find the insider, and bring me a name with proof.
+Agent HaX: Find the insider and bring me a name with proof. Patricia Morgan's expecting you. Owen Gallagher in IT holds the spare cards.
 
 -> briefing_hub
 
@@ -123,7 +123,7 @@ Agent HaX: Owen Gallagher in IT holds the spare cards, so he's your first lead. 
 === damage_assessment ===
 #speaker:agent_0x99
 
-Agent HaX: Project Heisenberg. Quantum-safe key material for the national emergency dispatch network. The system that routes nine-nine-nine calls.
+Agent HaX: Project Heisenberg. Quantum-safe key material for the national emergency dispatch network.
 
 Agent HaX: Seventy-three per cent of the package is already staged to go. The rest goes out within four hours unless we stop it.
 
@@ -167,9 +167,6 @@ Agent HaX: No foreign buyer. ENTROPY's Insider Threat Initiative is taking it an
 Agent HaX: Hold the keys during a rotation window and you can force the network onto a degraded routing path.
 
 Agent HaX: Every ambulance, fire and police call through it runs six to eleven minutes slower.
-
-// Briefing trim: the toll itself is said in the essentials; this is where it comes from.
-Agent HaX: That's how early modelling gets to thirty to forty-five deaths in the first rollout wave.
 
 Agent HaX: Cardiac arrests, strokes, structure fires, the calls where minutes decide it.
 

@@ -59,6 +59,7 @@ module ValidateNpcNeeds
     check_lock_habits(json, npcs, objs, issues, screen_habits)
     check_off_when(json, npcs, objs, issues)
     check_print_habits(json, npcs, objs, issues)
+    check_visit_commands(json, npcs, objs, issues)
     check_magnets(json, npcs, objs, issues)
     check_phones(json, npcs, objs, issues)
     check_room_tone(json, objs, issues)
@@ -343,6 +344,79 @@ module ValidateNpcNeeds
   # habit with nothing that prints for it does nothing; a producer in a room the owner may not
   # reach is never fetched from. Per producer, slots against printing NPCs (forgotten prints hold
   # slots until a reload or a recycle).
+
+  # Signature tricks slice 4: a mapping's `needs.visit` sends the NPC to a person or an object
+  # ({ npcId | objectId, useSeconds? }). Exactly one target, which exists; useSeconds 1 to 60. The
+  # visitor needs a needs or interests block, or control() queues nothing. A phone NPC has no
+  # sprite, so a visit to one drops as no_target. A warning when every room the target may stand
+  # in (declared room plus needsRooms) is outside the visitor's leash, because the visit would be
+  # dropped (room_forbidden) after 120 s; a partial overlap is warned too.
+  def self.check_visit_commands(json, npcs, objs, issues)
+    npc_rooms = Hash.new { |h, k| h[k] = [] }
+    npc_by_id = {}
+    npcs.each do |room_id, n|
+      next unless n['id'].is_a?(String)
+
+      npc_rooms[n['id']] << room_id
+      npc_by_id[n['id']] = n
+    end
+    npcs.each do |npc_room, npc|
+      Array(npc['eventMappings']).each do |m|
+        next unless m.is_a?(Hash) && m['needs'].is_a?(Hash) && m['needs'].key?('visit')
+
+        where = "NPC '#{npc['id']}' mapping '#{m['eventPattern']}' needs.visit"
+        spec = m['needs']['visit']
+        unless spec.is_a?(Hash)
+          issues << "❌ ERROR: #{where} must be { npcId } or { objectId }, with an optional useSeconds."
+          next
+        end
+        unless npc['needs'].is_a?(Hash) || npc['interests'].is_a?(Hash)
+          issues << "❌ ERROR: #{where} is on an NPC with neither a needs nor an interests block; the visit queues nothing."
+        end
+        has_npc = spec.key?('npcId')
+        has_obj = spec.key?('objectId')
+        target = has_npc ? spec['npcId'] : spec['objectId']
+        unless has_npc != has_obj && target.is_a?(String) && !target.empty?
+          issues << "❌ ERROR: #{where} must name exactly one of npcId and objectId, as a string."
+          next
+        end
+        if spec.key?('useSeconds') && !(spec['useSeconds'].is_a?(Numeric) && spec['useSeconds'] >= 1 && spec['useSeconds'] <= 60)
+          issues << "❌ ERROR: #{where} useSeconds must be a number from 1 to 60."
+        end
+        home_obj = objs.find { |o| o.id == npc['needsHome'] }
+        home_room = home_obj&.room || npc_room
+        if has_npc
+          unless npc_rooms.key?(target)
+            issues << "❌ ERROR: #{where} npcId '#{target}' is not an NPC in this scenario."
+            next
+          end
+          target_npc = npc_by_id[target]
+          if target_npc && target_npc['npcType'] == 'phone'
+            issues << "❌ ERROR: #{where} npcId '#{target}' is a phone NPC; the visit drops as no_target."
+          end
+          rooms = npc_rooms[target].dup
+          rooms.concat(Array(target_npc['needsRooms'])) if target_npc && target_npc['needsRooms'].is_a?(Array)
+          rooms = rooms.compact.uniq
+          ruled = rooms.map { |r| [r, leash_rule(json, npc, r, home_room)] }
+          forbidden = ruled.select { |_, rule| rule }
+          if forbidden.any? && forbidden.length == ruled.length
+            issues << "⚠️ WARNING: #{where} '#{target}' is only in rooms this NPC may not enter (#{forbidden.first[1]}); the visit is dropped as room_forbidden."
+          elsif forbidden.any?
+            names = forbidden.map(&:first).join(', ')
+            issues << "⚠️ WARNING: #{where} '#{target}' may stand in rooms this NPC may not enter (#{names}); dropped if they are in #{names} at the time."
+          end
+        else
+          objects = objs.select { |o| o.id == target }
+          if objects.empty?
+            issues << "❌ ERROR: #{where} objectId '#{target}' is not an object id in this scenario."
+            next
+          end
+          rule = leash_rule(json, npc, objects.first.room, home_room)
+          issues << "⚠️ WARNING: #{where} '#{target}' is in room '#{objects.first.room}', which is #{rule} for this NPC; the visit is dropped as room_forbidden." if rule
+        end
+      end
+    end
+  end
 
   def self.fetch_range_ok?(v)
     v.is_a?(Array) && v.length == 2 && v.all? { |x| x.is_a?(Numeric) && x >= 0 && x <= 3600 } && v[0] <= v[1]
@@ -1486,6 +1560,10 @@ module ValidateNpcNeeds
       if leashed
         excluded = targets.map { |t| [t, use_rule(json, npc, t, home_room, npcs)] }.select { |_, why| why }
         if excluded.length == targets.length
+          # The phone still meets social_media when every place is excluded (npc-needs.js
+          # _socialCandidate falls back to it), so only an NPC with "phone": false is stuck
+          next if name == 'social_media' && npc['phone'] != false
+
           why = excluded.map { |t, w| "'#{t.id}' (#{w})" }.join(', ')
           issues << "❌ ERROR: #{where} need '#{name}' is impossible under its room leash: every object that satisfies it is excluded: #{why}."
           next

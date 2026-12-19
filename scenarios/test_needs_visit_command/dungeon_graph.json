@@ -1,0 +1,36 @@
+{
+  "scenario": "test_needs_visit_command",
+  "start_room": "visit_hall",
+  "nodes": [
+    {
+      "id": "visit_hall",
+      "label": "HALL",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "visit_annex",
+      "label": "ANNEX",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "visit_vault",
+      "label": "VAULT",
+      "kind": "room",
+      "optional": false
+    }
+  ],
+  "edges": [
+    {
+      "from": "visit_hall",
+      "to": "visit_annex",
+      "soft": false
+    },
+    {
+      "from": "visit_annex",
+      "to": "visit_vault",
+      "soft": false
+    }
+  ]
+}

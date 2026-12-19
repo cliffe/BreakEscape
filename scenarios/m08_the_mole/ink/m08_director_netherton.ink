@@ -66,6 +66,7 @@ VAR nightshade_tipped_off = false // Synced scenario global: two wrong names bef
 // HaX's ladder), and the relay line after the whole chain is in.
 VAR audit_warned = false // Synced scenario global: he has warned the player once
 VAR all_flags_submitted = false // Synced scenario global
+VAR server_room_entered = false // Synced scenario global (m08 PX fix 1, M2): the clone sign-off is skipped once the card has been used
 // Design C1 (D1): a lab-door witness punched and left standing won't talk, so
 // can't confirm his row. Synced scenario globals.
 VAR vector_hostile = false
@@ -163,7 +164,7 @@ Director Magnus Netherton: I have run field operations for five years. I have ne
 + { (found_badge_audit or found_access_logs) and not mole_identified and not audit_closed and not audit_ready() } [About the door audit, sir.] -> audit_case
 // Slice 3 fix 3: a reload or a closed chat while the minute question was open must not lose the
 // reading. The player's own line re-asks it; he speaks nothing new and no verdict tag fires again.
-+ { named_on_evidence and not heard_reading } [About when the plan was opened, sir.] -> audit_right.when
++ { named_on_evidence and not heard_reading } [About when the plan was opened, sir.] -> audit_right.again
 + { named_on_evidence and not suite_code_found } [The suite code again, sir?] -> repeat_code
 + [I'm ready. Let me work.] -> done
 
@@ -238,17 +239,27 @@ Narrator: He does not look down.
 
 // Round 2 (playtest): the sign-off went past unseen because the exit tag
 // closed the chat on the same beat. A closing choice now holds it on screen.
-// A reopen here replays the two lines, which is harmless.
+// m08 PX fix 1 (M2): the card reader does hand back to this chat (rfid-minigame.js
+// returnToConversationAfterRFID), but a player who closed it part-way through
+// the old three-line sign-off came back later to the leftover lines mid-knot,
+// "The suite takes a code from my safe" before any naming among them. Now the
+// sign-off is one line before its choice, and clone_signed_off is set before
+// that line, so a close at any point reopens on the hub (person-chat
+// re-navigates to this knot at the choice, and the guard sends it on). The
+// break-room pointer is that one line, the first thing heard on the return.
+// A player who closed the chat before the return and has since used the card
+// in the server room has moved on: no stale sign-off then.
 === clone_debrief ===
 { not netherton_card_taken:
     Narrator: The cloner did not get a clean read. He has not moved.
     -> back
 }
 { clone_signed_off: -> hub }
-Director Magnus Netherton: The server room is east of the operations floor. The archives take a passphrase, and the suite takes a code from my safe.
-Director Magnus Netherton: Whatever you are carrying, Agent, I did not see it.
 ~ clone_signed_off = true
+{ server_room_entered: -> hub }
+Director Magnus Netherton: The server room is east of the operations floor. The archives take a passphrase, and staff write things down in the break room, which you reach through the Cryptography Lab.
 + [Understood, Director.]
+    Director Magnus Netherton: Whatever you are carrying, Agent, I did not see it.
     Director Magnus Netherton: Go.
     #exit_conversation
     -> back
@@ -434,10 +445,19 @@ Director Magnus Netherton: Then give me the name.
 #complete_task:name_the_mole
 #set_global:named_on_evidence:true
 #set_global:mole_identified:true
-Director Magnus Netherton: When was the plan opened? #verdict_close
+Director Magnus Netherton: When was the plan opened? HaX's timeline in the break room has it. #verdict_close
+-> when
+
+// Blind m08 m4 (L2): asked again from the hub after a "Let me check my notes."
+= again
+Director Magnus Netherton: When was the plan opened? HaX's timeline in the break room has it.
 -> when
 
 = when
++ [Let me check my notes.]
+    Director Magnus Netherton: Do. I will be here.
+    #exit_conversation
+    -> back
 + [10:15 UTC.]
     Director Magnus Netherton: That's a door moving, not a file opening.
     -> when
@@ -469,13 +489,13 @@ Director Magnus Netherton: I sealed a warning about him a year ago and told myse
     { suite_code_found:
         Director Magnus Netherton: The chain is in. He goes down to the suite now.
     - else:
-        Director Magnus Netherton: The chain is in. He goes down to the suite now. The code is {suite_code}.
+        Director Magnus Netherton: The chain is in. He goes down to the suite now. The code is {suite_code}. #give_item:notes:interrogation_suite_code_note
     }
 - else:
     { suite_code_found:
         Director Magnus Netherton: When the whole chain is through the relay, he goes down to the suite.
     - else:
-        Director Magnus Netherton: When the whole chain is through the relay, he goes down to the suite. The code is {suite_code}.
+        Director Magnus Netherton: When the whole chain is through the relay, he goes down to the suite. The code is {suite_code}. #give_item:notes:interrogation_suite_code_note
     }
 }
 { not suite_code_found and not found_nightshade_profile:
@@ -487,7 +507,7 @@ Director Magnus Netherton: I sealed a warning about him a year ago and told myse
 -> back
 
 === repeat_code ===
-Director Magnus Netherton: {suite_code}. Commit it to memory this time, Agent.
+Director Magnus Netherton: {suite_code}. It is in your notes now, Agent. #give_item:notes:interrogation_suite_code_note
 -> back
 
 === done ===

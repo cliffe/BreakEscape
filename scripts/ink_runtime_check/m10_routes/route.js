@@ -20,7 +20,8 @@
 //   {"event": "name", "data": {...}}         raise any other event
 //   {"expect": {"global": value, ...}}       assert globals
 //   {"maxRun": 9}                            assert the longest run without a choice so far is <= 9
-//   {"tasks": {"task_id": "completed"|"unlocked"|"open"}}  assert task state as the mappings left it
+//   {"maxChoices": 5}                        the choice list the last talk stopped at has <= 5 entries
+//   {"tasks": {"task_id": "completed"|"unlocked"|"open"|"skipped"}}  assert task state as the mappings left it
 //   {"music": "trigger", "expect": "playlist"}  which playlist the music events pick now ("expect": null: none fires)
 //   {"credits": true}                        print the credits lines whose conditions hold now
 //   {"said": [...]} / {"notSaid": [...]}     substrings of lines, choices and texts since the last check
@@ -83,6 +84,7 @@ Object.assign(G, route.globals || {});
 const stories = {};
 const stats = { lines: 0, choices: 0, maxRun: 0, run: 0, runs: [], fails: 0 };
 let heard = [];
+let lastStory = null;
 function out(t) { console.log(t); heard.push(t); }
 function fail() { stats.fails++; }
 
@@ -132,6 +134,7 @@ function setGlobal(k, v, always) {
 function act(npcId, m) {
   if (m.setGlobal) for (const [k, v] of Object.entries(m.setGlobal)) { out(`      [mapping ${npcId}: set ${k}=${JSON.stringify(v)}]`); setGlobal(k, v, true); }
   if (m.completeTask) { if (TASKS[m.completeTask] !== 'completed') out(`      [task: ${m.completeTask}]`); TASKS[m.completeTask] = 'completed'; }
+  if (m.skipTask) { if (TASKS[m.skipTask] !== 'completed' && TASKS[m.skipTask] !== 'skipped') { TASKS[m.skipTask] = 'skipped'; out(`      [task skipped: ${m.skipTask}]`); } }
   if (m.unlockTask) { if (TASKS[m.unlockTask] === 'locked') { TASKS[m.unlockTask] = 'unlocked'; out(`      [task unlocked: ${m.unlockTask}]`); } }
   if (m.unlockAim) out(`      [aim unlocked: ${m.unlockAim}]`);
   if (m.setVisible) out(`      [${npcId} shown]`);
@@ -222,6 +225,7 @@ for (const step of route.steps) {
   }
   // Phase 4 dialogue C1 (D5-1): {"maxRun": 9} asserts the longest run without a choice so far.
   if (step.maxRun !== undefined) { const ok = stats.maxRun <= step.maxRun; if (!ok) fail(); console.log(`   [${ok ? 'PASS' : 'FAIL'}] longest run ${stats.maxRun} (${stats.maxAt}) <= ${step.maxRun}`); continue; }
+  if (step.maxChoices !== undefined) { const n = lastStory ? lastStory.currentChoices.length : 0; const ok = n <= step.maxChoices; if (!ok) fail(); out(`   [${ok ? 'PASS' : 'FAIL'}] ${n} choices on screen <= ${step.maxChoices}`); continue; }
   // m08: {"aims": {"aim_id": "completed"|"open"}}: an aim is complete when every required task is (objectives-manager);
   // {"unlocked": ["aim_id"]} checks an aim's unlockCondition (aimCompleted / aimsCompleted) holds now.
   if (step.aims || step.unlocked) {
@@ -277,6 +281,7 @@ for (const step of route.steps) {
     out(step.reload === 'wipe' ? '   (after a wipe: synced globals only, ink locals lost)' : '   (after a reload: variables kept, visit counts and position reset)');
   } else if (!s) { s = load(f); stories[name] = s; syncIn(s); s.ChoosePathString(step.knot || 'start'); }
   else { syncIn(s); const k = step.knot || (s.currentChoices.length ? knotOfChoices(s) : 'start'); if (k) s.ChoosePathString(k); }
+  lastStory = s;
   const picks = (step.picks || []).slice(); let exited = false, pendingCall = null; stats.run = 0;
   while (true) {
     while (s.canContinue) {
@@ -289,6 +294,7 @@ for (const step of route.steps) {
         if (tg === 'hostile' || tg.startsWith('hostile:')) { out(`      [engine: ${tg.includes(':') ? tg.split(':')[1] : NPC_OF[name]} hostile]`); emit('npc_hostile_state_changed', { isHostile: true }); }
         if (tg.startsWith('complete_task:')) { const id = tg.split(':')[1]; TASKS[id] = 'completed'; out(`      [task: ${id}]`); }
         if (tg.startsWith('unlock_task:')) { const id = tg.split(':')[1]; if (TASKS[id] === 'locked') TASKS[id] = 'unlocked'; out(`      [task unlocked: ${id}]`); }
+        if (tg.startsWith('unlock_door:')) { const room = tg.split(':')[1]; out(`      [unlock_door ${room}]`); emit('door_unlocked', { data: { connectedRoom: room } }); emit('door_unlocked_by_npc', { data: { roomId: room, connectedRoom: room } }); }
         if (tg.startsWith('give_item:')) { const id = tg.split(':')[2]; receive(id, true); syncIn(s); }
         if (tg.startsWith('clone_keycard:')) { out('      [RFID minigame: card saved]'); emit('card_cloned', { data: { cardName: 'Director Netherton Keycard' } }); syncIn(s); }
       }

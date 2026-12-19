@@ -1,0 +1,74 @@
+{
+ "imports": {
+  "m02_ghost_deal_refused": true
+ },
+ "steps": [
+  {
+   "note": "PX-G1: Ghost's second call speaks three lines, then the choice. Vos is named after the pick, on both gift arms."
+  },
+  {
+   "set": {
+    "ghost_call_done": true
+   }
+  },
+  {
+   "talk": "ghost",
+   "knot": "ghost_hold",
+   "picks": []
+  },
+  {
+   "said": [
+    "Last time you said no",
+    "I can open the stair now",
+    "The stair lock records whose login opens it."
+   ],
+   "notSaid": [
+    "Pieter Vos",
+    "I'm not in the bunker"
+   ]
+  },
+  {
+   "talk": "ghost",
+   "picks": [
+    "Open it. I'll take your help.",
+    "Got it."
+   ]
+  },
+  {
+   "said": [
+    "Pieter Vos is in the gallery"
+   ]
+  },
+  {
+   "set": {
+    "ghost_second_done": false,
+    "ghost_second": "",
+    "lock_guard_known": false,
+    "ghost_gift": "card"
+   }
+  },
+  {
+   "talk": "ghost",
+   "knot": "ghost_hold",
+   "picks": [],
+   "reload": "wipe"
+  },
+  {
+   "notSaid": [
+    "Pieter Vos"
+   ]
+  },
+  {
+   "talk": "ghost",
+   "picks": [
+    "Open it. I'll take your help.",
+    "Got it."
+   ]
+  },
+  {
+   "said": [
+    "Pieter Vos is in the gallery"
+   ]
+  }
+ ]
+}

@@ -1,0 +1,13 @@
+{
+  "key": "cfef7bc991b4a90cc3f23fdc15481b00",
+  "npc": "narrator",
+  "text": "He drops his weight onto his back foot and raises his guard. He's alone, and the door's behind you.",
+  "voice": "Algenib",
+  "style": "Cinematic noir detective voice over narrator.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m04_critical_failure",
+  "source": "generate",
+  "generated": "2026-12-19",
+  "recorded_at": "2026-12-19T16:40:24Z"
+}

@@ -286,8 +286,25 @@ module ValidateSocial
       return [] unless obj.is_a?(Hash)
 
       issues = locked_hint_on(obj, path)
+      issues.concat(access_denied_line_on(obj, path))
       Array(obj['contents']).each_with_index { |c, i| issues.concat(locked_hint_objects(c, "#{path}/contents[#{i}]")) }
       issues
+    end
+
+    # accessDeniedLine: optional per-object refusal line for an access-list reader
+    # (unlock-system.js rfidAccessDeniedLine). UI text, not voiced: plain text, under 200 chars.
+    def self.access_denied_line_on(obj, path)
+      return [] unless obj.key?('accessDeniedLine')
+
+      line = obj['accessDeniedLine']
+      if !line.is_a?(String) || line.strip.empty?
+        return ["❌ ERROR: SOCIAL: #{path} accessDeniedLine must be a non-empty string (got #{type_name(line)}); " \
+                "the engine drops anything else and shows its default refusal"]
+      end
+      return ["❌ ERROR: SOCIAL: #{path} accessDeniedLine is #{line.length} chars; keep it under 200"] if line.length >= 200
+      return ["❌ ERROR: SOCIAL: #{path} accessDeniedLine must be plain text (no markup characters)"] if line.match?(/[<>`*\[\]]/)
+
+      []
     end
 
     # fallback: a door definition reads locked/lockType from the connected room when it has none.

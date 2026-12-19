@@ -9,7 +9,7 @@ Track cryptocurrency payments from previous ENTROPY operations to the Crypto Ana
 | Metric | Value |
 |---|---|
 | Story aims | 6 |
-| Total tasks | 28 (9 optional) |
+| Total tasks | 28 (12 optional) |
 | VM flag challenges | 4 |
 | Physical locks | 13 |
 | AND-gate convergences | 0 |
@@ -21,7 +21,7 @@ Track cryptocurrency payments from previous ENTROPY operations to the Crypto Ana
 
 5 hops through story aims — minimum mandatory sequence to reach mission completion:
 
-**Establish Cover → Work The Floor → Crack The Backend → Map The Money → Reach The Top Floor → Settle The Account**
+**Establish Cover → Work The Floor → Crack The Backend → Map The Money → Reach The Executive Wing → Settle The Account**
 
 ## How to Read These Diagrams
 
@@ -77,8 +77,8 @@ flowchart TD
   data_center("Data Centre")
   door_irina_office["Dr. I. Volkova, CTO<br/>RFID lock"]
   irina_office("Dr. I. Volkova, CTO")
-  door_executive_wing["Executive Lift and Stairs<br/>RFID lock"]
-  executive_wing("Executive Lift and Stairs")
+  door_executive_wing["Executive Wing<br/>RFID lock"]
+  executive_wing("Executive Wing")
   door_satoshi_office["CEO<br/>Key lock"]
   satoshi_office("CEO")
   reception_lobby("HashChain Exchange")
@@ -235,7 +235,7 @@ flowchart TD
   aim_access_backend_systems{{"Work The Floor"}}
   aim_crack_passwords{{"Crack The Backend"}}
   aim_map_financial_network{{"Map The Money"}}
-  aim_breach_executive_wing{{"Reach The Top Floor"}}
+  aim_breach_executive_wing{{"Reach The Executive Wing"}}
   aim_resolve_the_fund{{"Settle The Account"}}
 
   aim_establish_cover -.-> aim_access_backend_systems
@@ -280,8 +280,8 @@ flowchart TD
   data_center("Data Centre")
   door_irina_office["Dr. I. Volkova, CTO<br/>RFID lock"]
   irina_office("Dr. I. Volkova, CTO")
-  door_executive_wing["Executive Lift and Stairs<br/>RFID lock"]
-  executive_wing("Executive Lift and Stairs")
+  door_executive_wing["Executive Wing<br/>RFID lock"]
+  executive_wing("Executive Wing")
   door_satoshi_office["CEO<br/>Key lock"]
   satoshi_office("CEO")
   reception_lobby("HashChain Exchange")
@@ -335,7 +335,7 @@ flowchart TD
   aim_access_backend_systems{{"Work The Floor"}}
   aim_crack_passwords{{"Crack The Backend"}}
   aim_map_financial_network{{"Map The Money"}}
-  aim_breach_executive_wing{{"Reach The Top Floor"}}
+  aim_breach_executive_wing{{"Reach The Executive Wing"}}
   aim_resolve_the_fund{{"Settle The Account"}}
 
   door_trading_floor --> trading_floor
@@ -475,7 +475,7 @@ flowchart TD
   data_center["Data Centre<br/>(locked)"]
   blockchain_lab("Blockchain Analysis")
   irina_office["Dr. I. Volkova, CTO<br/>(locked)"]
-  executive_wing["Executive Lift and Stairs<br/>(locked)"]
+  executive_wing["Executive Wing<br/>(locked)"]
   satoshi_office["CEO<br/>(locked)"]
 
   reception_lobby --> security_checkpoint
@@ -524,7 +524,7 @@ flowchart TD
   data_center["Data Centre<br/>(locked)"]
   blockchain_lab("Blockchain Analysis")
   irina_office["Dr. I. Volkova, CTO<br/>(locked)"]
-  executive_wing["Executive Lift and Stairs<br/>(locked)"]
+  executive_wing["Executive Wing<br/>(locked)"]
   satoshi_office["CEO<br/>(locked)"]
   rc_hashchain_brochure_1{"HashChain Exchange Brochure"}
   rc_npc_agent_hax_2("Agent HaX")
@@ -588,11 +588,12 @@ flowchart TD
   rc_npc_kemal_aydin_60("Kemal Aydin")
   rc_ceo_office_key_61{"CEO's Office Key"}
   rc_crypto_anarchist_manifesto_62{"Crypto Anarchist Manifesto"}
-  rc_satoshi_signing_case_63[["Signing Case"]]
-  rc_release_signing_record_64{"Release Signing Record"}
-  rc_executive_safe_65[["Executive Safe"]]
-  rc_architect_identity_file_66{"The Architect's Identity File"}
-  rc_npc_satoshi_nakamoto_ii_67("Satoshi Nakamoto II")
+  rc_supply_clock_plaque_63{"Desk Plaque: The Supply Clock"}
+  rc_satoshi_signing_case_64[["Signing Case"]]
+  rc_release_signing_record_65{"Release Signing Record"}
+  rc_executive_safe_66[["Executive Safe"]]
+  rc_architect_identity_file_67{"The Architect's Identity File"}
+  rc_npc_satoshi_nakamoto_ii_68("Satoshi Nakamoto II")
 
   reception_lobby --> security_checkpoint
   security_checkpoint --> trading_floor
@@ -664,16 +665,17 @@ flowchart TD
   executive_wing --> rc_npc_kemal_aydin_60
   rc_npc_kemal_aydin_60 --> rc_ceo_office_key_61
   satoshi_office --> rc_crypto_anarchist_manifesto_62
-  satoshi_office --> rc_satoshi_signing_case_63
-  rc_satoshi_signing_case_63 --> rc_release_signing_record_64
-  satoshi_office --> rc_executive_safe_65
-  rc_executive_safe_65 --> rc_architect_identity_file_66
-  satoshi_office --> rc_npc_satoshi_nakamoto_ii_67
+  satoshi_office --> rc_supply_clock_plaque_63
+  satoshi_office --> rc_satoshi_signing_case_64
+  rc_satoshi_signing_case_64 --> rc_release_signing_record_65
+  satoshi_office --> rc_executive_safe_66
+  rc_executive_safe_66 --> rc_architect_identity_file_67
+  satoshi_office --> rc_npc_satoshi_nakamoto_ii_68
 
   class reception_lobby,security_checkpoint,blockchain_lab room
   class trading_floor,server_room,data_center,irina_office,executive_wing,satoshi_office lock
-  class rc_hashchain_brochure_1,rc_m06_cracking_field_guide_6,rc_m06_druid_field_guide_7,rc_m06_privesc_field_guide_8,rc_m06_recon_field_guide_9,rc_m06_rfid_field_guide_10,rc_m06_lockpicking_field_guide_11,rc_relayed_password_dictionary_12,rc_relayed_cto_badge_13,rc_relayed_executive_badge_14,rc_it_onboarding_checklist_16,rc_trading_workstation_18,rc_lerato_desk_19,rc_floor_pc_decor_1_20,rc_floor_pc_decor_2_21,rc_floor_pc_decor_3_22,rc_floor_pc_decor_4_23,rc_floor_pc_decor_5_24,rc_floor_pc_decor_6_25,rc_floor_coffee_26,rc_floor_copier_27,rc_floor_fridge_28,rc_tomasz_laptop_29,rc_lerato_phone_30,rc_floor_spare_phone_31,rc_daily_trading_report_32,rc_tomasz_handover_sheet_33,rc_m06_cto_badge_35,rc_m06_password_dictionary_36,rc_executive_access_badge_37,rc_vm_launcher_hackme_41,rc_flag_station_financial_42,rc_server_rack_labels_43,rc_settlement_log_45,rc_mixer_config_46,rc_custody_index_47,rc_architects_fund_doc_49,rc_wallet_recovery_keys_50,rc_blockchain_workstation_51,rc_blockchain_evidence_52,rc_mixing_analysis_53,rc_pizza_54,rc_irina_workstation_56,rc_irina_research_notes_57,rc_architect_email_58,rc_executive_wing_plaque_59,rc_ceo_office_key_61,rc_crypto_anarchist_manifesto_62,rc_release_signing_record_64,rc_architect_identity_file_66 item
-  class rc_npc_agent_hax_2,rc_npc_director_magnus_netherton_3,rc_npc_agent_0x47_nightshade_4,rc_npc_agent_hax_5,rc_npc_agent_hax_15,rc_npc_checkpoint_guard_17,rc_npc_dr_irina_volkova_34,rc_npc_dani_okonkwo_38,rc_npc_lerato_dlamini_39,rc_npc_tomasz_wisniewski_40,rc_npc_priya_raghavan_55,rc_npc_kemal_aydin_60,rc_npc_satoshi_nakamoto_ii_67 npc
-  class rc_transaction_server_44,rc_cold_storage_console_48,rc_satoshi_signing_case_63,rc_executive_safe_65 container
+  class rc_hashchain_brochure_1,rc_m06_cracking_field_guide_6,rc_m06_druid_field_guide_7,rc_m06_privesc_field_guide_8,rc_m06_recon_field_guide_9,rc_m06_rfid_field_guide_10,rc_m06_lockpicking_field_guide_11,rc_relayed_password_dictionary_12,rc_relayed_cto_badge_13,rc_relayed_executive_badge_14,rc_it_onboarding_checklist_16,rc_trading_workstation_18,rc_lerato_desk_19,rc_floor_pc_decor_1_20,rc_floor_pc_decor_2_21,rc_floor_pc_decor_3_22,rc_floor_pc_decor_4_23,rc_floor_pc_decor_5_24,rc_floor_pc_decor_6_25,rc_floor_coffee_26,rc_floor_copier_27,rc_floor_fridge_28,rc_tomasz_laptop_29,rc_lerato_phone_30,rc_floor_spare_phone_31,rc_daily_trading_report_32,rc_tomasz_handover_sheet_33,rc_m06_cto_badge_35,rc_m06_password_dictionary_36,rc_executive_access_badge_37,rc_vm_launcher_hackme_41,rc_flag_station_financial_42,rc_server_rack_labels_43,rc_settlement_log_45,rc_mixer_config_46,rc_custody_index_47,rc_architects_fund_doc_49,rc_wallet_recovery_keys_50,rc_blockchain_workstation_51,rc_blockchain_evidence_52,rc_mixing_analysis_53,rc_pizza_54,rc_irina_workstation_56,rc_irina_research_notes_57,rc_architect_email_58,rc_executive_wing_plaque_59,rc_ceo_office_key_61,rc_crypto_anarchist_manifesto_62,rc_supply_clock_plaque_63,rc_release_signing_record_65,rc_architect_identity_file_67 item
+  class rc_npc_agent_hax_2,rc_npc_director_magnus_netherton_3,rc_npc_agent_0x47_nightshade_4,rc_npc_agent_hax_5,rc_npc_agent_hax_15,rc_npc_checkpoint_guard_17,rc_npc_dr_irina_volkova_34,rc_npc_dani_okonkwo_38,rc_npc_lerato_dlamini_39,rc_npc_tomasz_wisniewski_40,rc_npc_priya_raghavan_55,rc_npc_kemal_aydin_60,rc_npc_satoshi_nakamoto_ii_68 npc
+  class rc_transaction_server_44,rc_cold_storage_console_48,rc_satoshi_signing_case_64,rc_executive_safe_66 container
   class node_start start
 ```

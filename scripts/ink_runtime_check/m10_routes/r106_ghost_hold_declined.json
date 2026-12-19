@@ -4,7 +4,7 @@
  },
  "steps": [
   {
-   "note": "Ghost's second call (S5 G4t), option B: No, HaX can open it. Done flag and string are written, no guard tip, and the call does not repeat."
+   "note": "Ghost's second call (S5 G4t), option B: No, HaX can open it. Done flag and string are written, no guard tip, Vos is named after the pick, and the hospital beat is not repeated on the decline arm."
   },
   {
    "set": {
@@ -15,18 +15,19 @@
    "talk": "ghost",
    "knot": "ghost_hold",
    "picks": [
-    "No. HaX can open it without you.",
+    "No. HaX can open it",
     "Understood"
    ]
   },
   {
    "said": [
-    "I control the lock on the Gallery Stair.",
-    "Or I log off, HaX opens the stair from her end, and you get no name from me.",
+    "I'm logged in to their duty desk from outside.",
+    "Pieter Vos is in the gallery to collect Zero Day's early copy of the database at four.",
     "Your call. I'm logging off, and the stair is HaX's to open."
    ],
    "notSaid": [
-    "carries the code card."
+    "carries the code card.",
+    "every hospital hole"
    ]
   },
   {
@@ -44,7 +45,7 @@
    "knot": "ghost_hold",
    "picks": [],
    "notSaid": [
-    "You turned me down at St. Catherine's"
+    "Last time you said no"
    ]
   },
   {

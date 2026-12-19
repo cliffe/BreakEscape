@@ -1,0 +1,13 @@
+{
+  "key": "82b0e1f008e6e8469e5c54002ba3ce92",
+  "npc": "graham_whitfield",
+  "text": "Early finish. I'll not argue.",
+  "voice": "Umbriel",
+  "style": "Finance training lead in his early sixties, Halifax accent, dry and unhurried.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m01_first_contact",
+  "source": "generate",
+  "generated": "2026-12-19",
+  "recorded_at": "2026-12-19T11:00:01Z"
+}

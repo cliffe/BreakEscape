@@ -118,7 +118,7 @@ test('fix 3: post-decision scene is reachable by a text on every branch, once, w
     const group = GHOST.filter(g => g.eventPattern === 'objective_task_completed:make_ransom_decision' && g.sendTimedMessage?.targetKnot === 'post_decision_contact');
     assert.equal(group.length, 4);
     const m = group[0];
-    assert.equal(GHOST.indexOf(group[3]), GHOST.length - 2, 'appended before the ghost_deal_broken text');
+    assert.equal(GHOST.indexOf(group[3]), GHOST.length - 6, 'appended before the ghost_deal_broken text, the two S2-10 texts, the deal-then-paid text and the S11 deal-accepted strike text');
     for (const g of group) {
         assert.equal(g.onceOnly, true);
         assert.equal(holds(g, undefined, { paid_ransom: true }), false, 'paid already has its text');
@@ -133,9 +133,16 @@ test('fix 3: post-decision scene is reachable by a text on every branch, once, w
     assert.equal(fires({ paid_ransom: false, bed2_arrested: true }), 1, 'arrest known');
     assert.equal(fires({ paid_ransom: true }), 0);
     // the paid text carries the same knot instead of a second message
-    const paid = GHOST.find(g => g.eventPattern === 'global_variable_changed:paid_ransom' && g.sendTimedMessage);
+    const paidMaps = GHOST.filter(g => g.eventPattern === 'global_variable_changed:paid_ransom' && g.sendTimedMessage);
+    assert.equal(paidMaps.length, 2, 'plain paid text, plus the deal-then-paid twin');
+    const paid = paidMaps[0];
     assert.equal(paid.sendTimedMessage.targetKnot, 'post_decision_contact');
-    assert.equal(GHOST.filter(g => g.sendTimedMessage?.targetKnot === 'post_decision_contact').length, 6);
+    assert.equal(holds(paid, true, { ghost_deal_accepted: false }), true);
+    assert.equal(holds(paid, true, { ghost_deal_accepted: true }), false, 'accepted then paid uses the twin');
+    assert.equal(holds(paidMaps[1], true, { ghost_deal_accepted: true }), true);
+    assert.equal(paidMaps[1].sendTimedMessage.targetKnot, 'post_decision_contact');
+    assert.equal(paidMaps[1].sendTimedMessage.delay, paid.sendTimedMessage.delay);
+    assert.equal(GHOST.filter(g => g.sendTimedMessage?.targetKnot === 'post_decision_contact').length, 7);
     // the text comes after any other Ghost text on that decision (paid: 12 s)
     assert.ok(m.sendTimedMessage.delay > paid.sendTimedMessage.delay);
     // the knot branches
@@ -148,10 +155,12 @@ test('fix 3: post-decision scene is reachable by a text on every branch, once, w
 });
 
 test('fix 4: the strike text is one onceOnly mapping on one Ghost record (no data twin)', () => {
-    const strike = GHOST.filter(g => /You read my log/.test(g.sendTimedMessage?.message || ''));
+    const strike = GHOST.filter(g => /You read my log/.test(g.sendTimedMessage?.message || '') && !/Ward 3 was next/.test(g.sendTimedMessage.message));
     assert.equal(strike.length, 1);
+    const dealStrike = GHOST.filter(g => /You said yes to my keys\. Saying yes isn.t using them/.test(g.sendTimedMessage?.message || ''));
+    assert.equal(dealStrike.length, 1);
     assert.equal(strike[0].onceOnly, true);
-    assert.equal(JSON.stringify(SC).split('You read my log').length - 1, 1, 'the text exists once in the scenario');
+    assert.equal(JSON.stringify(SC).split('You read my log. One pump').length - 1, 1, 'the strike text exists once in the scenario (S2-10 adds two other "You read my log" texts)');
     const ghosts = [];
     (function walk(n) { if (Array.isArray(n)) n.forEach(walk); else if (n && typeof n === 'object') { if (n.id === 'ghost' && n.eventMappings) ghosts.push(n); Object.values(n).forEach(walk); } })(SC);
     assert.equal(ghosts.length, 1, 'one Ghost record');

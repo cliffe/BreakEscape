@@ -48,7 +48,7 @@ function takeEnding(s, re, ending, { checked = true } = {}) {
     return out;
 }
 
-const SEATED = { exchange_1: 'miss', exchange_2: 'miss', exchange_3: 'miss' };
+const SEATED = { exchange_1: 'miss', exchange_2: 'miss', exchange_3: 'miss', purge_disarmed: true };
 const STANDING = { exchange_1: 'rebuttal', exchange_2: 'record', exchange_3: 'miss' };
 
 test('every ending value has a closing scene opened by conversation_closed:tesseract', () => {
@@ -71,6 +71,16 @@ test('seated (the reported path): "You\'re under arrest." then Hold fire ends in
     const out = takeEnding(s, /^Hold fire\.$/, 'arrest', { checked: false });
     assert.equal(s.variablesState.fire_held, true);
     assert.ok(out.lines.some((l) => /holds out his wrists/.test(l)));
+});
+
+test('seated: Hold fire before the purge is off ends in arrest without fire_held', () => {
+    const s = at('his_end', { exchange_1: 'miss', exchange_2: 'miss', exchange_3: 'miss' });
+    drain(s);
+    take(s, /^You're under arrest\.$/);
+    drain(s);
+    const out = takeEnding(s, /^Hold fire\.$/, 'arrest', { checked: false });
+    assert.equal(s.variablesState.fire_held, false);
+    assert.ok(out.lines.some((l) => /stand down too soon/.test(l)));
 });
 
 test('seated: "You\'re under arrest." then Fire ends lethal', () => {

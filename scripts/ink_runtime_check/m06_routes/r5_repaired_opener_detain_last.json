@@ -18,7 +18,7 @@
 {"room": "satoshi_office"},
 {"talk": "satoshi", "picks": ["Satoshi's Ghost", "You worked out how many", "You're a criminal", "Why are you telling me", "I'll take the martyr", "Whatever hadn't gone out", "No. Your ideology"]},
 {"said": ["Your paperwork was good", "Kemal walked out, didn't he?", "either choice serves our purpose"]},
-{"expect": {"assets_seized": true, "irina_fate_decided": false, "ready_to_extract": false}},
+{"expect": {"assets_seized": true, "irina_fate_decided": false, "ready_to_extract": true}},
 {"room": "executive_wing"},
 {"room": "trading_floor"},
 {"talk": "irina", "picks": ["I'm not from the FCA", "I'm detaining you"]},

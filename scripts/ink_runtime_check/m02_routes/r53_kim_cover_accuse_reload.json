@@ -1,0 +1,17 @@
+{
+ "globals": {
+  "cover_burned": true,
+  "insider_evidence_partial": true
+ },
+ "steps": [
+  { "note": "r53: Kim cover_reaction and the soft accusation retire after they are heard, including across a page reload." },
+  { "talk": "kim", "knot": "hub" },
+  { "said": ["[choice] Someone's rung security and told them I was never booked.", "[choice] Someone in here helped the attackers in"] },
+  { "talk": "kim", "knot": "hub", "picks": ["Someone's rung security", "Then they know what's on that backup server"] },
+  { "said": ["Rung security from where?"] },
+  { "talk": "kim", "knot": "hub", "picks": ["Someone in here helped the attackers in", "You're right. That doesn't add up"] },
+  { "said": ["I made a catastrophic decision on Tuesday"] },
+  { "talk": "kim", "reload": "page", "knot": "hub" },
+  { "notSaid": ["[choice] Someone's rung security and told them I was never booked.", "[choice] Someone in here helped the attackers in"] }
+ ]
+}

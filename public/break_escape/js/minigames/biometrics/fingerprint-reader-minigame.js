@@ -356,6 +356,8 @@ export class FingerprintReaderMinigame extends MinigameScene {
     cleanup() {
         this._timers.forEach(clearTimeout);
         this._timers = [];
+        // The "You're being hit!" notice (player-damage-interrupt.js) goes with the reader
+        try { window.dismissPhoneHitNotice?.(); } catch (e) { /* cosmetic */ }
         super.cleanup();
     }
 }

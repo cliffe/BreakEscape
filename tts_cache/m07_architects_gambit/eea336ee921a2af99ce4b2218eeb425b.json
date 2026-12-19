@@ -1,0 +1,13 @@
+{
+  "key": "eea336ee921a2af99ce4b2218eeb425b",
+  "npc": "closing_debrief",
+  "text": "Analysis says the Trojan Horse projection was wrong, and two copies of their schedule were in that building tonight. Nobody read them.",
+  "voice": "Charon",
+  "style": "SAFETYNET director reading a night that has already happened. Consistent British Received Pronunciation accent throughout -- do not shift to any other accent. Low, deliberate, unhurried even under a countdown. He does not raise his voice and he does not soften anything.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m07_architects_gambit",
+  "source": "generate",
+  "generated": "2026-12-18",
+  "recorded_at": "2026-12-18T15:23:02Z"
+}

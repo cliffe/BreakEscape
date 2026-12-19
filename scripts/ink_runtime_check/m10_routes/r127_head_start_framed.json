@@ -1,0 +1,99 @@
+{
+ "imports": {
+  "m03_victoria_fate": "recruited"
+ },
+ "steps": [
+  {
+   "note": "PX-M4 (a): Ghost stopping sale frees the console for Zero Day's share and tells the outer-lock rule; hall entry then skips that warning; the sure-way line is gated on a live share; whoever opens the lock warns while a share is live."
+  },
+  {
+   "set": {
+    "ghost_call_done": true,
+    "ghost_sale": "stopped",
+    "share_zero_day": "live",
+    "head_start_out": ""
+   }
+  },
+  {
+   "event": "conversation_closed:ghost_phone"
+  },
+  {
+   "said": [
+    "Ghost has stopped selling. That frees the console for Zero Day's share. Their head start goes the moment you open the outer lock, not at four. The stair's next."
+   ]
+  },
+  {
+   "set": {
+    "flag2_submitted": true
+   }
+  },
+  {
+   "notSaid": [
+    "Their head start is set for four. It actually goes the moment you open the outer lock."
+   ]
+  },
+  {
+   "enter": "server_hall"
+  },
+  {
+   "notSaid": [
+    "Their head start is set for four. It actually goes the moment you open the outer lock."
+   ]
+  },
+  {
+   "set": {
+    "gallery_open": true,
+    "head_start_killed": "",
+    "share_zero_day": "stopped"
+   }
+  },
+  {
+   "talk": "phone",
+   "knot": "gallery_open_call",
+   "picks": []
+  },
+  {
+   "said": [
+    "Fifteen minutes to their head start."
+   ],
+   "notSaid": [
+    "That console's the sure way to stop it."
+   ]
+  },
+  {
+   "set": {
+    "share_zero_day": "live",
+    "victoria_gallery": ""
+   }
+  },
+  {
+   "talk": "victoria",
+   "picks": [
+    "Open it"
+   ]
+  },
+  {
+   "said": [
+    "Their share went out when that opened."
+   ]
+  },
+  {
+   "set": {
+    "outer_lock_open": false,
+    "gallery_rota_read": true,
+    "share_zero_day": "live"
+   }
+  },
+  {
+   "talk": "fonoti",
+   "picks": [
+    "The rota says you carry the card"
+   ]
+  },
+  {
+   "said": [
+    "They told me that when this lock opens, something gets sent out."
+   ]
+  }
+ ]
+}

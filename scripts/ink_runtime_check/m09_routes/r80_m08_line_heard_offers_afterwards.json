@@ -1,0 +1,9 @@
+{
+"imports": { "m08_completed": true, "m08_nightshade_line_heard": true },
+"steps": [
+{ "note": "R80 (MI2, PX m08 #170): a player who heard HaX's 'we count it after' in m08 can quote it back. m08 exports nightshade_line_heard; completing m08 alone no longer counts." },
+{ "talk": "phone", "knot": "identity_scene", "picks": ["Same hand", "You said we count it after", "Understood"] },
+{ "said": ["[choice] You said we count it after", "That's mine. You don't get to use it on me"] },
+{ "expect": { "hax_confession_answer": "afterwards", "identity_scene_done": true } }
+]
+}

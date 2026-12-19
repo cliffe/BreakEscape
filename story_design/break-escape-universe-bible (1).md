@@ -826,7 +826,7 @@ These scenarios teach about:
 - **CyBOK Specialisations**: Areas of developed expertise
 - **Agent Handle**: Player's chosen codename
 
-#### **Agent 0x99 "Haxolottle"** — The Helpful Contact
+#### **Agent 0x99 "HaX"** — The Helpful Contact
 - **Real Name**: [Classified]
 - **Role**: Senior Field Operative & Player Handler
 - **Personality**: Supportive, knowledgeable, slightly eccentric
@@ -835,7 +835,7 @@ These scenarios teach about:
 - **Background**: Veteran agent with extensive field experience
 - **Function**: Provides hints, guidance, and mission support
 - **Communication**: Appears in cutscenes and provides text-based assistance
-- **Quirk**: Obsessed with axolotls, references them in metaphors about regeneration and adaptability
+- **Quirk**: Dry, practical analogies; adapts when a plan fails
 
 #### **Director Magnus "Mag" Netherton** — SAFETYNET Director
 - **Role**: SAFETYNET Operations Director
@@ -4357,9 +4357,9 @@ Details about recurring characters:
 - Character development
 
 **Example LORE Fragment:**
-> **AGENT PROFILE: 0x99 "HAXOLOTTLE"**
+> **AGENT PROFILE: 0x99 "HaX"**
 > 
-> "Real name classified. Recruited 2015 after independently discovering and reporting ENTROPY front company. Specialises in cryptographic analysis and social engineering. Known for elaborate metaphors involving axolotls. According to Director Netherton: 'Brilliant agent. Terrible at filing expense reports.'"
+> "Real name classified. Recruited 2015 after independently discovering and reporting ENTROPY front company. Specialises in cryptographic analysis and social engineering. Known for dry, practical analogies. According to Director Netherton: 'Brilliant agent. Terrible at filing expense reports.'"
 
 ---
 

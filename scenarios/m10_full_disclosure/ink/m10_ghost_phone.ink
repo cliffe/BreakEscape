@@ -28,7 +28,9 @@ VAR ghost_l_owned = false    // broken branch: the player has owned the broken d
     -> ghost_after
 }
 {
-- (m02_ghost_deal_accepted and m02_exposed_hospital) or m02_ghost_deal_refused:
+// A deal is live only if Ghost's keys ran the restore (m02_ghost_keys_used). Accepted and then
+// paid, offline or combined is a void deal: Ghost is selling, and there is nothing to break.
+- (m02_ghost_deal_accepted and m02_ghost_keys_used and m02_exposed_hospital) or m02_ghost_deal_refused:
     ~ ghost_sale = "stopped"
 - else:
     ~ ghost_sale = "selling"
@@ -38,7 +40,7 @@ VAR ghost_l_owned = false    // broken branch: the player has owned the broken d
     ~ ghost_watch_on_route = true
 }
 {
-- m02_ghost_deal_accepted and m02_exposed_hospital:
+- m02_ghost_deal_accepted and m02_ghost_keys_used and m02_exposed_hospital:
     -> kept
 - m02_ghost_deal_refused:
     -> refused
@@ -100,9 +102,12 @@ You turned me down. Why?
 // ---------------------------------------------------------------
 === selling ===
 {
-- m02_ghost_deal_accepted:
+- m02_ghost_deal_accepted and m02_ghost_keys_used:
     We said we'd be watching. We were.
     You took my keys, and the papers never left that conference room.
+- m02_ghost_deal_accepted:
+    // Void deal: said yes, never ran Ghost's keys. No deal to keep or break.
+    You said yes to my keys and never used them. So we owe each other nothing.
 - m02_completed:
     // Regression fix pass n-1: m02's offer went unanswered; this is his first ring tonight.
     You left my last offer on the table. Don't leave this one.
@@ -115,13 +120,13 @@ agent_0x99: If Ghost sells, the release console can kill that share. It can only
 -> selling_menu
 
 === selling_menu ===
-+ {m02_ghost_deal_accepted and not ghost_l_owned} [I didn't keep it. I'm asking anyway.]
++ {m02_ghost_deal_accepted and m02_ghost_keys_used and not ghost_l_owned} [I didn't keep it. I'm asking anyway.]
     ~ ghost_l_owned = true
     No. You didn't. That's the first honest thing anyone's said on this line.
     Go on, then. Ask.
     -> selling_menu
 + [You want your last job to be a hospital's worst day?]
-    {m02_ghost_deal_accepted and not ghost_l_owned:
+    {m02_ghost_deal_accepted and m02_ghost_keys_used and not ghost_l_owned:
         -> hook_refused
     }
     -> hook_lands
@@ -140,6 +145,7 @@ Not from you. You don't get to ask me about hospitals.
 === hook_lands ===
 ~ ghost_sale = "stopped"
 ~ ghost_call_done = true
+I've done a hospital once. I didn't like who I was after. #delivery: quietly, to nobody in particular
 No. I'd rather not leave on that. #delivery: a pause after the no
 I'm not selling. A clean exit, for once.
 -> ghost_close_und
@@ -159,22 +165,16 @@ I'm not selling. A clean exit, for once.
 {ghost_second_done:
     -> ghost_after
 }
-You turned me down at St. Catherine's, so this isn't a deal. I want nothing from you.
-I'm not in the bunker. I'm logged in to their duty desk from outside, and I control the lock on the Gallery Stair.
-Pieter Vos is in the gallery to collect Zero Day's early copy of the database at four.
-Zero Day sold me St. Catherine's, and they'll sell every hospital hole in that copy to anyone who pays.
-I took down one hospital. I won't help them sell the rest.
-{ghost_gift == "card":
+Last time you said no, so this isn't a deal. I want nothing from you.
+{
+- ghost_gift == "card":
     I can open the stair now. You already have Fonoti's name.
+- ghost_gift == "code":
+    I can open the stair now.
 - else:
     I can open the stair now, and tell you which guard carries the card for the outer lock.
 }
 The stair lock records whose login opens it. Mine would be the first trace of me anyone has.
-{ghost_gift == "card":
-    Or I log off, and HaX opens the stair from her end.
-- else:
-    Or I log off, HaX opens the stair from her end, and you get no name from me.
-}
 -> ghost_hold_menu
 
 === ghost_hold_menu ===
@@ -182,15 +182,23 @@ The stair lock records whose login opens it. Mine would be the first trace of me
     ~ ghost_second = "opened"
     ~ ghost_second_done = true
     ~ lock_guard_known = true
-    {ghost_gift == "card":
+    {
+    - ghost_gift == "card":
         Done. The stair's open, and Fonoti still has the card.
+    - ghost_gift == "code":
+        Done. The stair's open.
     - else:
         Done. The stair's open. Fonoti, the guard at the outer lock, carries the code card.
     }
+    I'm not in the bunker. I'm logged in to their duty desk from outside.
+    Pieter Vos is in the gallery to collect Zero Day's early copy of the database at four.
+    Zero Day sold me St. Catherine's, and they'll sell every hospital hole in that copy to anyone who pays.
     -> ghost_close_got
-+ [No. HaX can open it without you.]
++ [No. HaX can open it without you{ghost_gift != "card" and ghost_gift != "code": , and I'll go without the name}.]
     ~ ghost_second = "declined"
     ~ ghost_second_done = true
+    I'm not in the bunker. I'm logged in to their duty desk from outside.
+    Pieter Vos is in the gallery to collect Zero Day's early copy of the database at four.
     Your call. I'm logging off, and the stair is HaX's to open.
     -> ghost_close_und
 

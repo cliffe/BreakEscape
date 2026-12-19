@@ -14,10 +14,10 @@ puts BreakEscape::ScenarioBinding.render(File.read(${JSON.stringify(join(root, '
 const skip = r.status !== 0 && 'scenario did not render here';
 const sc = skip ? null : JSON.parse(r.stdout);
 
-test("shredding task title says asking won't work", { skip }, () => {
+test("shredding task title names the shredding, not a failed ask", { skip }, () => {
     const task = sc.objectives.flatMap(a => a.tasks).find(t => t.taskId === 'stop_the_shredding');
     assert.equal(task.optional, true);
-    assert.match(task.title, /asking won't work/);
+    assert.equal(task.title, "Stop Sorensen's shredding");
 });
 
 test('ending check lists the shredding task while it is active, not while locked', { skip }, () => {
@@ -31,5 +31,33 @@ test('ending check lists the shredding task while it is active, not while locked
 
 test('HaX nudges once the cabinet is open and the file is not yet held', { skip }, () => {
     const all = JSON.stringify(sc);
-    assert.match(all, /She won't stop for asking\. Find something in that cabinet/);
+    assert.match(all, /Asking won't do it\. Show her something/);
+});
+
+// R2 M-1: taking Nightshade's file sets legacy_clock_run while the talk-down lever is still open,
+// so nothing may skip the task. It stays open until talked or ko.
+const hax = () => { const out = []; (function walk(o) { if (Array.isArray(o)) o.forEach(walk); else if (o && typeof o === 'object') { if (o.id === 'agent_0x99' && Array.isArray(o.eventMappings)) out.push(...o.eventMappings); Object.values(o).forEach(walk); } })(sc); return out; };
+
+test('no mapping skips stop_the_shredding', { skip }, () => {
+    const maps = hax();
+    assert.ok(maps.length > 100, 'found the HaX mappings');
+    assert.deepEqual(maps.filter(m => m.skipTask === 'stop_the_shredding'), []);
+});
+
+test('retired stubs are inert: no setGlobal, retired_ condition, index kept', { skip }, () => {
+    const maps = hax();
+    const stubs = maps.filter(m => /^Retired \(R2 /.test(m._comment || ''));
+    assert.equal(stubs.length, 4, 'two m6, one m18, one M14');
+    for (const m of stubs) {
+        assert.match(m.condition, /retired_/);
+        assert.equal(m.setGlobal, undefined);
+        assert.equal(m.skipTask, undefined);
+    }
+});
+
+test('the closet text names Sorensen and holds off during the Tomb Beta race', { skip }, () => {
+    const m = hax().find(x => x.eventPattern === 'room_exited' && /Sorensen's order/.test(JSON.stringify(x)));
+    assert.ok(m, 'found');
+    assert.match(m.condition, /!globalVars\.beta_wipe_started/);
+    assert.doesNotMatch(JSON.stringify(m), /Peg/);
 });

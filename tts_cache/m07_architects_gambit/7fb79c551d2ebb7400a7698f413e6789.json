@@ -1,0 +1,13 @@
+{
+  "key": "7fb79c551d2ebb7400a7698f413e6789",
+  "npc": "closing_debrief",
+  "text": "You had no way to know the payload would wake in nine days, not ninety. I would like it noted that you chose Austin anyway.",
+  "voice": "Charon",
+  "style": "SAFETYNET director reading a night that has already happened. Consistent British Received Pronunciation accent throughout -- do not shift to any other accent. Low, deliberate, unhurried even under a countdown. He does not raise his voice and he does not soften anything.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m07_architects_gambit",
+  "source": "generate",
+  "generated": "2026-12-18",
+  "recorded_at": "2026-12-18T15:22:05Z"
+}

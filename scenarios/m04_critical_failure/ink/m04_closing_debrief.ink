@@ -139,7 +139,7 @@ Agent, report.
     // F8 (post-rework playtest): the Bank B advisory toast says it was venting hydrogen,
     // so "before a single cell vented" contradicted it. Say what happened.
     {hydrogen_alarm:
-        Clean. Bank B was venting gas, but you aborted the runaway before a single cell caught. Banks isolated.
+        Clean. Bank B was leaking hydrogen, but you aborted the runaway before a single cell caught. Banks isolated.
     - else:
         Clean. Runaway aborted before a single cell vented. Banks isolated.
     }
@@ -194,7 +194,7 @@ Agent, report.
     {
     - crew_lost:
         // C2 (D6-1): a recap now; the nine were named at the top.
-        Agent HaX: {crew_hurt:Eight|Nine} in Hall 2, and two more on the feed in the six minutes before the grid caught up.
+        Agent HaX: {crew_hurt:Eight|Nine} in Hall 2, and deaths on the feed in the six minutes before the grid caught up.
         // Phase 4 dialogue C1 (D5-3, user decision): the alarm that wasn't sounded,
         // stated once and left. crew_lost means it never went.
         {
@@ -209,11 +209,11 @@ Agent, report.
         Agent HaX: You stopped the rest of it. Hold on to that when the names come out tomorrow.
     - vented_by_alarm_clock:
         // Round 2 (review M1d): the alarm's own clock vented the bank.
-        Agent HaX: Your alarm started his clock. Bank B and two on the feed are what it cost.
+        Agent HaX: Your alarm started his clock. Bank B and the dropped feed are what it cost.
         Agent HaX: {crew_hurt:Eight|Nine} people in Hall 2 are what it bought. Hall 2 was empty when it went.
     - else:
         Agent HaX: Hall 2 was empty when it went. Vance's alarm had the night crew out through the fire doors.
-        Agent HaX: Two on the feed in the six minutes before the grid caught up. It could have been forty.
+        Agent HaX: Deaths on the feed in the six minutes before the grid caught up. It could have been forty.
     }
 - else:
     // Thirteen on site: the nine night crew, Vance, the gate guard and the two office staff off the rota.
@@ -362,11 +362,6 @@ Keep the OptiGrid print kit. Forensics can have the case it came in.
 #speaker:agent_0x99
 
 Agent HaX: Before you write it up: nearly everything that let them in let you in too.
-{vance_card_cloned:
-    Agent HaX: Vance's door card copied from across his own desk. Old prox hands its number to anything that asks.
-- else:
-    Agent HaX: Their door cards are old prox. They hand their number to anything that asks. You could have had Vance's from across his desk.
-}
 Agent HaX: The HV door took one finger, and that finger was on a panel he touched every two hours. A print names you. It can't prove you're the one standing there.
 Agent HaX: And the control room believed its own sensors. The honest ones weren't on the bus: a dial on a wall, and a gas monitor off their network.
 
@@ -380,14 +375,14 @@ Agent HaX: And the control room believed its own sensors. The honest ones weren'
 // the brief's level (no commands, ports or exploit detail). Check against SecGen
 // by the user.
 // F7: two paragraphs, not four.
-Agent HaX: The remote-access service ran commands before it asked who was calling. The FTP service handed their plan to anyone who looked. Both come off the network.
+Agent HaX: The FTP service handed their plan to anyone who looked, and the remote-access service comes off the network with it.
 Agent HaX: And whatever has to stay up stops running as root, so one slip doesn't hand over the whole machine.
 Agent HaX: On site: encrypted cards, a second factor on the HV door, and a gauge in every hall that somebody reads.
 // VM weave fix R36 (m04): one beat naming the player's own access arc, at the
 // brief's level (no commands). Conclude requires all four flags, so this always
 // has the VM work behind it. VM e2e G2: the FTP stage gives root and both
 // documents; the foothold is a separate way back in (no escalation stage).
-Agent HaX: You used their own mistakes against them. Root through the file service got you the charge-ceiling override, and the backdoor they left for themselves got you back in.
+Agent HaX: You used their own mistakes against them. Root through the file service got you the charge-ceiling override, and their unpatched remote-access daemon got you back in.
 
 * {vance_spoken or vance_is_ally} [It goes in the report. Vance will want every line.]
     -> debrief_architect_revelation
@@ -721,7 +716,7 @@ The methods are a separate conversation. You put a facility manager on the floor
 {voltage_captured:
     Voltage will keep.
 - else:
-    Voltage is out there, and the man who paid him.
+    Voltage is out there, and so is whoever paid him.
 }
 
 // C2 (D6-4): not after nine of Vance's crew died, and "operatives", so "crew"

@@ -1,0 +1,21 @@
+{
+  "key": "ead8f66b39ceb1344df9369d72df37a1",
+  "npc": "ghost",
+  "text": "That's all from me.",
+  "voice": "Iapetus",
+  "style": "ENTROPY field operative. Deliberately unplaceable -- an educated English base with every regional marker sanded off, the way someone sounds when they have consciously trained their own accent out. Unhurried, precise, never raises the pitch. Speaks as though reading a conclusion they reached months ago and have no further doubts about.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m02_ransomed_trust",
+  "source": "generate",
+  "generated": "2026-12-19",
+  "recorded_at": "2026-12-19T03:57:37Z",
+  "voice_fx": {
+    "preset": "entropy-comms",
+    "recipe": "entropy-comms-b-2026-11-24",
+    "clean": "clean/ead8f66b39ceb1344df9369d72df37a1.mp3",
+    "clean_md5": "7cea5ccc387f0cad27dd196fb1c2d0ff",
+    "baked_md5": "06fc52f8f3e4890c6827219f98caef9c",
+    "baked": "2026-12-19"
+  }
+}

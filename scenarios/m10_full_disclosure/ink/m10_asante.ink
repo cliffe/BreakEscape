@@ -47,7 +47,7 @@ Dr Abena Asante: You're the one off the office wall. Don't touch my console and 
 + {not asan_shown} [Show me the schedule.]
     ~ asante_outcome = "talked"
     ~ asan_shown = true
-    Dr Abena Asante: You'll read it anyway. There. First entries by city, and what goes in each.
+    Dr Abena Asante: You'll read it anyway. Seattle goes first. Hospital systems before anything else.
     Dr Abena Asante: I don't hide my work. It's meant to be read.
     -> hall_menu
 + {casualty_sheet_read and not asante_confirmed_sheet} [A.A. in the margin of his casualty sheet. That's you.]
@@ -66,7 +66,7 @@ Dr Abena Asante: You're the one off the office wall. Don't touch my console and 
 {asan_quiet:
     ~ asan_quiet = false
 - else:
-    Dr Abena Asante: Your lot had the generator man ring round. My shift's gone home. I've nothing to say to you.
+    Dr Abena Asante: Wendell rang round. My shift's gone home, and I've nothing to say to you.
 }
 // Blind playtest m10 part 2: the corrected model she left on the bench terminal earns one answer, even after Wendell's call.
 + {margin_note_read and not asante_confirmed_sheet} [You left your corrected figures on the bench terminal.]

@@ -1,0 +1,13 @@
+{
+  "key": "23d76070621b080754ae885f17761eba",
+  "npc": "owen_gallagher",
+  "text": "Yeah, Patricia messaged. On her authority, she said.",
+  "voice": "Puck",
+  "style": "Systems administrator in his late twenties. Speak with a consistent Manchester accent throughout — do not shift to any other accent. Mid-range pitch; quick, energetic pace. Friendly and a bit frazzled, sardonic about the state of the network, relieved someone competent has turned up.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m05_insider_trading",
+  "source": "generate",
+  "generated": "2026-12-19",
+  "recorded_at": "2026-12-19T14:58:30Z"
+}

@@ -1,0 +1,40 @@
+{
+ "imports": {
+  "m02_completed": true,
+  "m02_ghost_deal_accepted": true,
+  "m02_ghost_keys_used": false
+ },
+ "steps": [
+  {
+   "note": "Fix round 5: accepted Ghost's deal in m02 but never ran his keys (paid, offline or combined) is a void deal. Ghost is selling, says so, and the player is not offered 'I didn't keep it.' The hospital appeal lands (no betrayal)."
+  },
+  {
+   "talk": "ghost",
+   "knot": "ghost_call",
+   "picks": [
+    "You want your last job",
+    "Understood"
+   ]
+  },
+  {
+   "said": [
+    "You said yes to my keys and never used them. So we owe each other nothing.",
+    "Five buyers want it, and one will use it on hospitals.",
+    "I've done a hospital once. I didn't like who I was after.",
+    "No. I'd rather not leave on that.",
+    "I'm not selling. A clean exit, for once."
+   ],
+   "notSaid": [
+    "I didn't keep it.",
+    "We said we'd be watching.",
+    "Not from you. You don't get to ask me about hospitals."
+   ]
+  },
+  {
+   "expect": {
+    "ghost_call_done": true,
+    "ghost_sale": "stopped"
+   }
+  }
+ ]
+}

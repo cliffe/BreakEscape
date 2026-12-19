@@ -18,6 +18,18 @@ export function choiceAsksEnding(tags) {
 }
 
 /**
+ * Whether the choice's ending check is the early kind, `#ending_check:early`: asked at a
+ * story's last-chance beat before the ending itself, so it never commits the ending (hostiles
+ * in a fight still to come keep fighting). "End the mission now" only records the agreement.
+ */
+export function choiceAsksEndingEarly(tags) {
+    return Array.isArray(tags) && tags.some((t) => {
+        const [name, param] = String(t ?? '').split(':').map((s) => s.trim().toLowerCase());
+        return name === 'ending_check' && param === 'early';
+    });
+}
+
+/**
  * The end-of-mission check for a choice, asked before the choice is taken (person chat and
  * phone chat handleChoice). A choice tagged inside its brackets,
  * `+ [Walk me through it. #ending_check]`, asks when optional objectives are open: "End the
@@ -30,6 +42,7 @@ export function choiceAsksEnding(tags) {
  */
 export async function confirmEndingBeforeChoice(tags, checker = (typeof window !== 'undefined' ? window.endingCheck : null)) {
     if (!choiceAsksEnding(tags) || typeof checker?.confirm !== 'function') return true;
+    const early = choiceAsksEndingEarly(tags);
     // The question is already up for another trigger (the credits, a mapped global): its
     // answer is not this choice's, so take nothing; the player clicks the choice again
     if (typeof checker.isAsking === 'function' && checker.isAsking()) {
@@ -39,11 +52,12 @@ export async function confirmEndingBeforeChoice(tags, checker = (typeof window !
     if (typeof checker.needsAnswer === 'function' && !checker.needsAnswer()) {
         // Nothing to ask: the choice that starts the debrief goes ahead, so the ending is committed.
         // Phone chat reaches this; person chat commits the same way itself (commitIfNoQuestion in
-        // _askEndingBeforeChoice) because it skips this call when nothing is open.
-        checker.commit?.('choice');
+        // _askEndingBeforeChoice) because it skips this call when nothing is open. An early ask
+        // is not the ending, so it commits nothing.
+        if (!early) checker.commit?.('choice');
         return true;
     }
-    return !!(await checker.confirm({ reason: 'choice' }));
+    return !!(await checker.confirm(early ? { reason: 'choice-early', commit: false } : { reason: 'choice' }));
 }
 
 /**
@@ -965,11 +979,14 @@ function applySocialInfluenceTag(action, param, result, options = {}) {
 }
 
 /**
- * Copy the globals a line's #set_global tags just wrote into the story being read.
+ * Copy the globals a line's #set_global / #set_variable tags just wrote into the story being read.
  * The tag broadcasts only to stories in npcManager.inkEngineCache, and a chat reads its own
  * InkEngine (phone and person chat both), so without this the open story keeps its old copy
  * until the next talk and a choice gated on the global stays offered (F16). Only the names
- * the tags set, and only declared globals.
+ * the tags set, and only declared globals. #set_variable:name=value: the name is the text
+ * before '='. Read-only imports are skipped (the tag handler refused the write). A conditional
+ * or choice worked out in the same continue() as the tag still sees the old value: use a
+ * `~` assign there.
  */
 export function pushSetGlobalsToStory(tags, story) {
     const vars = story?.variablesState;
@@ -979,10 +996,18 @@ export function pushSetGlobalsToStory(tags, story) {
     for (const tag of tags) {
         const text = String(tag).trim();
         const i = text.indexOf(':');
-        if (i < 0 || text.slice(0, i).trim().toLowerCase() !== 'set_global') continue;
-        const name = text.slice(i + 1).split(':')[0].trim();
+        if (i < 0) continue;
+        const action = text.slice(0, i).trim().toLowerCase();
+        const param = text.slice(i + 1);
+        let name;
+        if (action === 'set_global') name = param.split(':')[0].trim();
+        else if (action === 'set_variable') {
+            const eq = param.indexOf('=');
+            name = (eq === -1 ? param : param.slice(0, eq)).trim();
+        } else continue;
         if (!name || !(name in globals)) continue;
         if (manager?.isGlobalVariable && !manager.isGlobalVariable(name)) continue;
+        if (manager?.isReadOnlyGlobal?.(name)) continue;
         if (!vars.GlobalVariableExistsWithName(name)) continue;
         // Quiet write, as the cache broadcast does: the observer would only echo it back
         const observer = vars.variableChangedEvent;

@@ -2,7 +2,10 @@ INCLUDE m10_carryover_vars.ink
 // m10 Full Disclosure: Robert Vance on the phone, the by-hand cut (group C).
 // Phone NPC vance_phone. Home knot `start` is gated and silent. The voiced call
 // is `cut_call` (targetKnot; resume: true; OT §4.9, CONTRACT §1.6 and §4).
-// No prefix for the contact, no narrator, no printed variables.
+// No prefix for the contact, no printed variables. M11: the KO cut call opens
+// with one unvoiced Narrator line.
+
+VAR cut_ko_told = false   // M11: the KO narration has shown
 // A "wait" choice exits to the step's own menu, so a resume lands on it.
 
 === start ===
@@ -31,6 +34,10 @@ INCLUDE m10_carryover_vars.ink
 // Alignment R10-m2: a reopened step re-runs this knot, so a shutter cut meanwhile ends the call.
 {gallery_shutter_cut:
     -> cut_call
+}
+{voltage_outcome == "ko" and not cut_ko_told:
+    ~ cut_ko_told = true
+    Narrator: Voltage goes down against his own switchgear. You cuff him to the rail.
 }
 Vance. They've told me what you're stood in. Old kit, so we do it by the book.
 Grey cabinet by the door. Key switch and a breaker row, GALLERY SHUTTER on the label.
@@ -77,7 +84,7 @@ Breaker row. The shutter's third from the left, the big one. Don't touch the oth
 // Dialogue R3 m1: a question, so the instruction answers it.
 // Dialogue R4 m1: checks the breaker without inviting a list.
 + [Just that one?]
-    Third from the left, the big one. Go and pull it. Nothing else.
+    Just that one. Pull it and leave the rest alone.
     -> cut_2_go
 = cut_2_go
 + [On it.]

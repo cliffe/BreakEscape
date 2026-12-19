@@ -23,6 +23,7 @@ VAR spoke_about_patients = false
 VAR spoke_about_manual = false
 VAR spoke_about_timeline = false
 VAR gave_lanyard = false
+VAR reached_security_office = false // Synced scenario global: the player has been through Val's office; the lanyard no longer helps
 // Pass 4 dialogue: a re-talk re-navigates to hub, so the hub carries the return
 // greeting (and the burned-cover beat). hub_quiet skips it once after a reply or a goodbye.
 VAR hub_quiet = false
@@ -51,6 +52,7 @@ VAR ward_recovering = false // Synced scenario global: a route has restored the 
 VAR bed2_failing = false // Synced scenario global: PX part B M11
 VAR bed2_found_by_doyle = false // Synced scenario global: the ward found Bed 2's pump by hand after the port 17 pull
 VAR doyle_said_found = false
+VAR doyle_good_news_heard = false // NPC-local, saved: the offline-keys beat was heard (the hub option had no retire VAR)
 
 // ===========================================
 // ENTRY
@@ -269,7 +271,7 @@ Sister Doyle: Two of us, manual obs every fifteen minutes, and a biro.
     {cover_burned and not cover_restored and not gave_lanyard and not burned_entry:
         -> burned_entry
     }
-    Sister Doyle: {offline_keys_recovered and not good_news and not ransom_decision_made and not patient_bed2_deceased: Tell me you've something.|{&Still here, then.|What is it?|Quick, then.}}
+    Sister Doyle: {offline_keys_recovered and not doyle_good_news_heard and not ransom_decision_made and not patient_bed2_deceased: Tell me you've something.|{&Still here, then.|What is it?|Quick, then.}}
 }
 + {not spoke_about_manual and not ward_recovering and not patient_bed2_deceased} [How are you managing without the systems?]
     -> manual_work
@@ -280,10 +282,10 @@ Sister Doyle: Two of us, manual obs every fifteen minutes, and a biro.
 + {doyle_met_late and not showed_empathy} [What worries you most now?]
     -> the_fear
 
-+ {cover_burned and not cover_restored and not gave_lanyard} [Security think I was never booked in. I need a way back up that corridor.]
++ {cover_burned and not cover_restored and not gave_lanyard and not reached_security_office} [Security think I was never booked in. I need a way back up that corridor.]
     -> the_lanyard
 
-+ {offline_keys_recovered and not ransom_decision_made and not patient_bed2_deceased} [I've got the offline keys. There's a way to restore without paying.]
++ {offline_keys_recovered and not ransom_decision_made and not patient_bed2_deceased and not doyle_good_news_heard} [I've got the offline keys. There's a way to restore without paying.]
     -> good_news
 
 + [I'll let you work.]
@@ -419,6 +421,7 @@ Sister Doyle: Gary's in there. He'd rather be sacked for helping than for nothin
 // ===========================================
 
 === good_news ===
+~ doyle_good_news_heard = true
 Narrator: She stops.
 
 Sister Doyle: Say that again.
@@ -438,7 +441,7 @@ Sister Doyle: Say that again.
 // ===========================================
 
 === returning ===
-{offline_keys_recovered and not ransom_decision_made and not patient_bed2_deceased:
+{offline_keys_recovered and not ransom_decision_made and not patient_bed2_deceased and not doyle_good_news_heard:
     Sister Doyle: Tell me you've something.
 - else:
     Sister Doyle: Still here, then.

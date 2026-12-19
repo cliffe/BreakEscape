@@ -814,6 +814,9 @@ export function measureMinigame(doc, win, cursor = null) {
       if (texts.length) texts[texts.length - 1].newest = true;
     }
     mg.querySelectorAll(MINIGAME_CONTROLS.join(', ')).forEach(add);
+    // The terminal skip hint is pointer-events: none, so it is not a control; toasts and phone
+    // texts must still keep off it (m07 proof G: a toast sat on "Space, Enter or click to skip").
+    mg.querySelectorAll('#phone-skip-hint, .phone-skip-hint').forEach((el) => { if (!el.hidden) add(el); });
     mg.querySelectorAll('*').forEach((el) => { if (!seen.has(el) && pointerCursor(el, cursor)) add(el); });
     for (const c of mg.querySelectorAll('canvas')) {
       if (c.classList.contains('person-chat-portrait')) continue;
@@ -836,10 +839,94 @@ export function measureMinigame(doc, win, cursor = null) {
   return { titles, texts, xs, controls, canvases, frame };
 }
 
+const WAIT_PILL_ID = 'phone-ring-waiting-pill';
+
+/**
+ * A small steady "Call waiting" pill (display only: it takes no taps) over an open panel while the
+ * ringing banner is hidden, so the player can see a call is waiting. 2px border, pixel font, no radius,
+ * no animation. Removed by placeRingLayer as soon as the banner shows again or the call ends.
+ */
+function setWaitingPill(doc, name) {
+  let pill = doc.getElementById(WAIT_PILL_ID);
+  if (name === null) { pill?.remove(); return; }
+  if (!pill) {
+    pill = doc.createElement('div');
+    pill.id = WAIT_PILL_ID;
+    pill.setAttribute('role', 'status');
+    // A flat status label, not a button: dim border and text, default cursor, no hover or pressed look
+    pill.style.cssText = 'position:fixed;top:8px;left:50%;transform:translateX(-50%);z-index:2300;'
+      + 'pointer-events:none;cursor:default;user-select:none;padding:4px 8px;background:#1b2a33;color:#aebcc4;'
+      + 'border:2px solid #5d727d;'
+      + "border-radius:0;font-family:'Press Start 2P','Courier New',monospace;font-size:8px;line-height:12px;"
+      + 'white-space:nowrap;image-rendering:pixelated;';
+    doc.body.appendChild(pill);
+  }
+  const text = name ? `Call waiting: ${name}` : 'Call waiting';
+  if (pill.textContent !== text) pill.textContent = text;
+  placeWaitingPill(doc, pill);
+}
+
+/** Gap kept between the pill and the open panel's edge (screen px). */
+export const WAIT_PILL_GAP = 6;
+
+/**
+ * Keep the pill clear of the open panel: above its top edge when there is room, else below its bottom
+ * edge, else the top of the screen. Never touching the panel's top edge (gap WAIT_PILL_GAP).
+ */
+function placeWaitingPill(doc, pill) {
+  const view = doc.defaultView;
+  const vh = view?.innerHeight || 0;
+  const vw = view?.innerWidth || 0;
+  // The minigame container is a full-screen backdrop; the paper or window is a child inside it
+  const covers = (r) => !!r && r.width >= vw * 0.9 && r.height >= vh * 0.9;
+  let frame = null;
+  for (const mg of doc.querySelectorAll('.minigame-container')) {
+    const box = shownRect(mg);
+    if (!box) continue;
+    frame = box;
+    if (covers(box)) {
+      const inner = shownRect(mg.querySelector('.notes-minigame-notepad'))
+        || shownRect(mg.querySelector('.minigame-game-container > *'));
+      if (inner && !covers(inner)) frame = inner;
+    }
+    break;
+  }
+  if (!frame || !vh || covers(frame)) return;
+  const ph = pill.getBoundingClientRect().height || 28;
+  let top = 8;
+  if (frame.top - WAIT_PILL_GAP - ph >= 0) top = frame.top - WAIT_PILL_GAP - ph;
+  else if (frame.bottom + WAIT_PILL_GAP + ph <= vh) top = frame.bottom + WAIT_PILL_GAP;
+  const want = `${Math.round(top)}px`;
+  if (pill.style.top !== want) pill.style.top = want;
+}
+
 function placeRingLayer(doc, win, lanes, measure, timerBox = null) {
   const layer = doc.getElementById('phone-ring-layer');
-  if (!layer) return null;
+  if (!layer) { setWaitingPill(doc, null); return null; }
   const clear = () => { for (const k of ['top', 'left', 'transform']) if (layer.style[k]) layer.style[k] = ''; };
+  // A ringing banner (not the hold or waiting pill) steps aside while any panel or minigame is open.
+  // The ringer owns the call: the ringtone and the nudges run on, and the next pass after the panel
+  // closes shows the banner again only if the ringer still has it in the layer (an answered,
+  // declined or missed call took it out of the layer, so nothing comes back).
+  // A minigame that yields to a call (the launch device) keeps the banner: Answer closes it for the
+  // call, so the banner stays up and tappable, placed over it as over any minigame.
+  const call = layer.querySelector('.incoming-call');
+  const ringing = !!call && !call.classList.contains('incoming-call-hold');
+  if (ringing && panelOpenIn(doc, win) && !yieldingMinigameOnly(doc, win)) {
+    clear();
+    // Focus on the banner's button would drop to <body> when the layer hides: hand it to the panel
+    const focused = doc.activeElement;
+    layer.style.display = 'none';
+    setWaitingPill(doc, (call.querySelector('.incoming-call-name')?.textContent || '').trim());
+    if (focused && layer.contains(focused)) {
+      const target = doc.querySelector('.minigame-container button:not(.minigame-close-button):not([disabled]), .minigame-container [tabindex="0"]')
+        || doc.querySelector('.minigame-container .minigame-close-button');
+      try { (target || focused).blur?.(); target?.focus?.(); } catch (e) { /* cosmetic */ }
+    }
+    return null;
+  }
+  if (layer.style.display) layer.style.display = '';
+  setWaitingPill(doc, null);
   // Only a banner over a minigame needs placing; the tutorial step panel has its own spot (CSS)
   if (!shownRect(layer.querySelector('.incoming-call')) || layer.classList.contains('under-tutorial')) { clear(); return null; }
   const mg = measure();
@@ -896,6 +983,20 @@ function panelOpenIn(doc, win) {
   const m = win.MinigameFramework?.currentMinigame;
   if (m && !m._ending) return true;
   return POPUP_ROOTS.some((sel) => {
+    const el = doc.querySelector(sel);
+    return !!el && !!el.style && el.style.display !== '' && el.style.display !== 'none';
+  });
+}
+
+/**
+ * The open panel is a minigame that yields to a call (`yieldsToCall` true, as phone-ringer-dom.js
+ * reads it: never a conversation) and no workstation popup is up. The ringing banner shows over it.
+ */
+function yieldingMinigameOnly(doc, win) {
+  const m = win.MinigameFramework?.currentMinigame;
+  if (!m || m._ending || m.yieldsToCall !== true) return false;
+  if (m._sceneType === 'person-chat' || m._sceneType === 'phone-chat') return false;
+  return !POPUP_ROOTS.some((sel) => {
     const el = doc.querySelector(sel);
     return !!el && !!el.style && el.style.display !== '' && el.style.display !== 'none';
   });
@@ -1441,6 +1542,11 @@ export function startHudLanes(doc = document, win = window) {
     // The incoming-call banner comes and goes inside its layer (item 5d)
     const ring = doc.getElementById('phone-ring-layer');
     if (ring && !attached.has(ring)) { attached.add(ring); mo.observe(ring, { childList: true, attributes: true, attributeFilter: ['class'] }); }
+    // A workstation popup opening or closing (display toggled) hides or returns a ringing banner
+    for (const sel of POPUP_ROOTS) {
+      const pop = doc.querySelector(sel);
+      if (pop && !attached.has(pop)) { attached.add(pop); mo.observe(pop, { attributes: true, attributeFilter: ['style'] }); }
+    }
   };
   mo = new win.MutationObserver((records) => {
     // The measuring hosts come and go on body; that must not queue another pass (review R1 M1)

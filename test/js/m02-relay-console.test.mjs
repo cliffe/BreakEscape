@@ -117,9 +117,9 @@ test('4. send nothing prints no closed, CLOSED or stand-down', () => {
 });
 
 // 5
-test('5. the confirm choice names the word to Ghost only when a deal was accepted; both reach do_stay_quiet', () => {
+test('5. the confirm choice names the word to Ghost only when Ghost\'s keys ran the restore (S2-1); both reach do_stay_quiet', () => {
     for (const [deal, want, other] of [[false, 'Confirmed. Keep it internal.', KEEP_WORD], [true, KEEP_WORD, 'Confirmed. Keep it internal.']]) {
-        const p = relay({ ...ROUTE.ghost, ghost_deal_accepted: deal, pending: 'quiet' }, 'decision_menu');
+        const p = relay({ ...ROUTE.ghost, ghost_deal_accepted: deal, ghost_keys_used: deal, pending: 'quiet' }, 'decision_menu');
         const mine = p.choices.filter(c => c.startsWith('Confirmed.'));
         assert.deepEqual(mine, [want], `deal=${deal}`);
         assert.ok(!p.choices.includes(other));
@@ -130,6 +130,35 @@ test('5. the confirm choice names the word to Ghost only when a deal was accepte
     }
     const both = relay({ ...ROUTE.ghost, ghost_deal_accepted: true, ghost_keys_used: true }, 'do_stay_quiet');
     assert.doesNotMatch(both.text, /INCOMING/);
+});
+
+// 5b (R3 m28)
+test('5b. each confirm prints its full warning once; a re-run on the same confirm shows only the header', () => {
+    for (const [choice, head, body] of [
+        ['Send nothing. It stays inside the hospital.', 'CONFIRM: SEND NOTHING?', /stay inside the hospital/],
+        ['Send it. The trusts and the press get everything.', 'CONFIRM SEND?', /43 other trusts/],
+    ]) {
+        const p = relay(ROUTE.combined, 'decision_menu');
+        p.s.ChooseChoiceIndex(p.choices.indexOf(choice));
+        const first = []; while (p.s.canContinue) first.push(p.s.Continue().trim());
+        assert.ok(first.some(l => l.startsWith(head)), head);
+        assert.ok(first.some(l => body.test(l)), `${head}: full warning on the first pass`);
+        // A reopen, or the phone re-running decision_menu after a global changed.
+        p.s.ChoosePathString('decision_menu');
+        const again = []; while (p.s.canContinue) { const t = p.s.Continue().trim(); if (t) again.push(t); }
+        assert.ok(again.some(l => l.startsWith(head)), `${head}: header kept on a re-run`);
+        assert.ok(!again.some(l => body.test(l)), `${head}: warning not reprinted`);
+        assert.ok(again.some(l => l.startsWith(head) && /cannot be (recalled|reloaded)/.test(l)), `${head}: header keeps what cannot be undone`);
+        assert.ok(p.s.currentChoices.some(c => c.text.startsWith('Confirmed.')), 'confirm still offered');
+        // Not yet, then the same choice again: a fresh confirm prints the warning again.
+        p.s.ChooseChoiceIndex(p.s.currentChoices.findIndex(c => c.text.startsWith('Not yet.')));
+        while (p.s.canContinue) p.s.Continue();
+        p.s.ChoosePathString('decision_menu');
+        while (p.s.canContinue) p.s.Continue();
+        p.s.ChooseChoiceIndex(p.s.currentChoices.findIndex(c => c.text === choice));
+        const fresh = []; while (p.s.canContinue) fresh.push(p.s.Continue().trim());
+        assert.ok(fresh.some(l => body.test(l)), `${head}: warning again on a fresh confirm`);
+    }
 });
 
 // 6
@@ -196,7 +225,7 @@ test('9. Doyle\'s two timer barks, her two catch-ups and HaX\'s two twins: text,
     assert.ok(words(bark) <= 30);
     for (const m of timerBarks) assert.equal(m.bark, bark, 'one string, one clip');
     // PX part B 5: the catch-ups now say what she sees on the ward, one string for both routes
-    for (const m of catchUps) assert.equal(m.bark, "They've drawn the curtains in Bay B. Her family's in there with her.");
+    for (const m of catchUps) assert.equal(m.bark, "We lost one in Bay B. I couldn't get there. Her family's in there with her.");
     for (const m of twins) { assert.ok(words(m.sendTimedMessage.message) <= 25, m.sendTimedMessage.message); assert.doesNotMatch(m.sendTimedMessage.message, /rang/); }
     for (const m of [...timerBarks, ...catchUps, ...twins]) assert.equal(m.onceOnly, true);
     for (const m of twins) assert.equal(m.setGlobal.bay_b_death_told, true);

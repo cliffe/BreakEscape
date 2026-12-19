@@ -46,13 +46,11 @@
   {
    "talk": "tesseract",
    "knot": "start",
-   "picks": [
-    "Understood"
-   ]
+   "picks": []
   },
   {
    "said": [
-    "The count in the corner of your screen starts."
+    "Seattle's counting: eight minutes"
    ]
   },
   {

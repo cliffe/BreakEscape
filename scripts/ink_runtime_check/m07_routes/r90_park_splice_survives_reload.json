@@ -1,0 +1,62 @@
+{
+ "globals": {
+  "briefing_played": true,
+  "team_assigned": true,
+  "team_assignment": "fracture",
+  "hurt_line_said": true
+ },
+ "steps": [
+  {
+   "note": "R90 (visit-count gates): Park hears about the splice, the page reloads, then the projection talks him down. His parting line still knows he was told (splice_asked is an ink variable; the splice visit count resets on reload)."
+  },
+  {
+   "enter": "generator_room"
+  },
+  {
+   "enter": "cable_vault"
+  },
+  {
+   "set": {
+    "splice_found": true,
+    "casualty_projection_found": true
+   }
+  },
+  {
+   "talk": "park",
+   "picks": [
+    "The north trunk's spliced"
+   ]
+  },
+  {
+   "said": [
+    "That's not mine. I cut wires."
+   ]
+  },
+  {
+   "talk": "park",
+   "knot": "start",
+   "reload": "page",
+   "picks": [
+    "Read this.",
+    "The building's empty."
+   ]
+  },
+  {
+   "said": [
+    "I'm just not doing this one."
+   ],
+   "notSaid": [
+    "The north trunk run's tapped. Months ago.",
+    "That tap on the north run. Find who put it in."
+   ]
+  },
+  {
+   "expect": {
+    "park_resolved": "talked"
+   }
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

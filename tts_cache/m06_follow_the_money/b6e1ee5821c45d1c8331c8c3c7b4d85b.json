@@ -1,0 +1,13 @@
+{
+  "key": "b6e1ee5821c45d1c8331c8c3c7b4d85b",
+  "npc": "narrator",
+  "text": "You show her Priya's write-up: three ENTROPY deposits in, and out through her mixer.",
+  "voice": "Algenib",
+  "style": "Cinematic noir detective voice over narrator.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m06_follow_the_money",
+  "source": "generate",
+  "generated": "2026-12-19",
+  "recorded_at": "2026-12-19T11:12:52Z"
+}

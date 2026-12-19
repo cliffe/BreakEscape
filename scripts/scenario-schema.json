@@ -353,7 +353,10 @@
           "questions": { "type": "array", "items": { "type": "string", "minLength": 1 }, "uniqueItems": true, "description": "questions rule: the creds.recovery ids that count. Each needs a questionLabels entry." },
           "minCorrect": { "type": "integer", "minimum": 1, "description": "questions rule: how many answers must be right. Default all of them; at most the number of questions." },
           "maxTries": { "type": "integer", "minimum": 1, "maximum": 9, "description": "Refusals for one username before the desk stops serving it for five minutes. Default 3." },
+          "onFailGlobal": { "type": "string", "minLength": 1, "description": "Optional. A declared boolean global (initial false) the server sets true when a wrong answer uses up maxTries. Server-owned: a client sync cannot clear it. A burned desk refuses every later request." },
+          "lastTryWarning": { "type": "string", "minLength": 1, "maxLength": 200, "description": "Optional, and only on a desk with onFailGlobal (a validator error otherwise). Plain text the desk NPC says when a wrong answer leaves exactly one try. No default: absent means no warning." },
           "resets": { "type": "array", "items": { "type": "string", "enum": ["password", "mfa"] }, "uniqueItems": true, "description": "What the desk will do: password (issue the account's creds.resetPassword) and mfa (move the account's second step to the player's own phone)." },
+          "phoneLine": { "type": "string", "minLength": 1, "x-ref": "npc", "description": "Optional. A phone-type room NPC (a phone line) that reaches this desk. The desk is then served without meeting its person once the player could ring that line: a starting phone or a room phone on the line's phoneId lists it (npcIds, if any, name it) and the server has served that room. Without it the desk needs its person met in person." },
           "questionLabels": { "type": "object", "x-id-map": true, "additionalProperties": { "type": "string", "minLength": 1, "maxLength": 40 }, "description": "Question id to the form's field label, 40 characters at most. Sent to the browser." },
           "_comment": { "type": "string" }
         },
@@ -1777,7 +1780,7 @@
         "revealsOutcome": {"type": "boolean", "description": "doom_add: the author accepts that this rise's timing gives away a hidden outcome (turns DB10's error into a warning). The server and browser ignore it."},
         "type": {
           "type": "string",
-          "enum": ["set_global", "emit_event", "complete_task", "unlock_task", "unlock_aim", "confirm_action", "unlock_object", "unlock_door", "give_item", "tint_objects", "show_end_screen", "lighting_dip", "grant_fact", "add_capture", "set_costume", "clear_costume", "hint", "wear", "take_off", "grant_foothold", "remove_item", "remove_world_item", "revoke_card", "grant_facts", "verdict", "verdict_close", "deduction_tamper", "fail_mission", "reveal_hostiles", "lose_ally", "quest_reveal", "influence", "open_wifi_panel", "lock_screen", "doom_add", "start_patrol", "resume_patrol", "open_rite"]
+          "enum": ["set_global", "emit_event", "complete_task", "unlock_task", "unlock_aim", "confirm_action", "unlock_object", "unlock_door", "give_item", "tint_objects", "show_end_screen", "lighting_dip", "play_sound", "grant_fact", "add_capture", "set_costume", "clear_costume", "hint", "wear", "take_off", "grant_foothold", "remove_item", "remove_world_item", "revoke_card", "grant_facts", "verdict", "verdict_close", "deduction_tamper", "fail_mission", "reveal_hostiles", "lose_ally", "quest_reveal", "influence", "open_wifi_panel", "lock_screen", "doom_add", "start_patrol", "resume_patrol", "open_rite"]
         },
         "pc": { "type": "string", "description": "grant_foothold (slice 9.3b I): the sign-in PC whose own network the implant foothold reaches. Never the sign-in PC's own actions (it sits on a separate prop or a timer)." },
         "needsDropped": { "type": "string", "description": "grant_foothold dropped shape: the item id the player must have dropped (an NPC then uses it). One of needsDropped or needsSession, never both." },
@@ -1843,6 +1846,11 @@
         "outcome": { "type": "string" },
         "level": { "type": "number", "minimum": 0.2, "maximum": 1, "description": "lighting_dip: how far the lights sag (0.5 = half)" },
         "ms": { "type": "number", "minimum": 800, "maximum": 4000, "description": "lighting_dip: length of the dip" },
+        "sound": { "type": "string", "minLength": 1, "description": "play_sound: a sound key in SoundManager's soundNames list (systems/sound-manager.js), e.g. klaxon." },
+        "volume": { "type": "number", "description": "play_sound: 0 to 1 (default 0.8); out of range is clamped, and the validator warns." },
+        "times": { "type": "number", "description": "play_sound: how many plays, 1 to 5 (default 1)." },
+        "gapMs": { "type": "number", "description": "play_sound: ms to wait after each play ends, 0 to 5000 (default 300)." },
+        "inRooms": { "type": "array", "items": { "type": "string", "x-ref": "room" }, "description": "play_sound: play only while the player stands in one of these rooms." },
         "taskId": {"type": "string", "description": "complete_task: the task to complete (apply-actions.js)."},
         "capture": {"type": "object", "x-id-map": false, "description": "add_capture: the capture to record (apply-actions.js)."},
         "costume": {"type": "string", "description": "set_costume: the costume id (apply-actions.js; falls back to id, then value)."},
@@ -2016,7 +2024,7 @@
               "via": {"type": "string", "enum": ["npc", "object", "trigger", "timer", "osint", "mail", "ops", "favour"]},
               "id": {"type": "string"},
               "place": {"type": "string"},
-              "closedBy": {"oneOf": [{"type": "string"}, {"type": "array", "items": {"type": "string"}, "minItems": 1, "maxItems": 2}]},
+              "closedBy": {"oneOf": [{"type": "string"}, {"type": "array", "items": {"type": "string"}, "minItems": 1, "maxItems": 4}]},
               "room": {"type": "string", "x-ref": "room"}
             },
             "patternProperties": {"^_": {}},
@@ -2388,6 +2396,13 @@
           "additionalProperties": false
         },
         "allowEarly": {"type": "array", "items": {"type": "string"}},
+        "holdDebriefUntil": {
+          "description": "Globals that must all be true before the debrief launches by itself: until then, once the case is closed, the case-file board does not pop up (the player can still open it). The waiting launch goes ahead once every one of them is true, whichever route set it. Each must be a declared scenario global (or global_*), since only those sync from ink. Use when the story's last decision can be put off (m08: fate_decided, set by the lock-in and the knockout).",
+          "oneOf": [
+            {"type": "string", "minLength": 1},
+            {"type": "array", "items": {"type": "string", "minLength": 1}, "minItems": 1}
+          ]
+        },
         "debrief": {
           "type": "object",
           "properties": {
@@ -7022,7 +7037,7 @@
         "actions": {
           "type": "array",
           "description": "E4: apply-actions.js actions (hint, take_off, remove_item, remove_world_item, start_patrol, resume_patrol, ...) run once per firing, after the mapping's own condition, onceOnly and cooldown. Each may carry its own `condition`. The validator checks each action's keys against scripts/action_key_table.json.",
-          "items": {"type": "object", "required": ["type"], "properties": {"type": {"type": "string"}, "condition": {"type": "string"}, "message": {"type": "string", "description": "hint: the toast text"}, "title": {"type": "string", "description": "hint: the toast heading"}, "tone": {"type": "string", "enum": ["warning", "error"], "description": "hint: the toast tone (without it, the usual info tone)"}, "itemId": {"type": "string", "description": "wear / take_off: the item id"}, "costume": {"type": "string", "description": "set_costume: the disguises key (id and value are accepted aliases)"}, "roomId": {"type": "string", "description": "remove_world_item: one room to remove it from"}, "roomIds": {"type": "array", "items": {"type": "string"}, "description": "remove_world_item: several rooms"}, "npc": {"type": "string", "description": "start_patrol / resume_patrol: the NPC id"}, "npcs": {"type": "array", "items": {"type": "string"}, "description": "reveal_hostiles: the NPC ids shown as hostile (apply-actions.js reads action.npcs)"}, "speed": {"type": "number", "description": "start_patrol / resume_patrol: optional walking speed"}, "key": {"type": "string", "description": "set_global: the global to write"}, "value": {"x-free-data": true, "description": "set_global: the value to write"}, "item": {"x-free-data": true, "description": "give_item: the item object to add; remove_item / remove_world_item: an item id (remove_item also takes an array of ids) to remove"}, "default": {"type": "boolean", "description": "ca20 E2: on an object's `actions` menu entry (not a mapping action), true makes the entry run the object's normal interaction (for a takeable, the take) instead of its own do/actions list."}}, "additionalProperties": true}
+          "items": {"type": "object", "required": ["type"], "properties": {"type": {"type": "string"}, "condition": {"type": "string"}, "message": {"type": "string", "description": "hint: the toast text"}, "title": {"type": "string", "description": "hint: the toast heading"}, "tone": {"type": "string", "enum": ["warning", "error"], "description": "hint: the toast tone (without it, the usual info tone)"}, "itemId": {"type": "string", "description": "wear / take_off: the item id"}, "costume": {"type": "string", "description": "set_costume: the disguises key (id and value are accepted aliases)"}, "roomId": {"type": "string", "description": "remove_world_item: one room to remove it from"}, "roomIds": {"type": "array", "items": {"type": "string"}, "description": "remove_world_item: several rooms"}, "npc": {"type": "string", "description": "start_patrol / resume_patrol: the NPC id"}, "npcs": {"type": "array", "items": {"type": "string"}, "description": "reveal_hostiles: the NPC ids shown as hostile (apply-actions.js reads action.npcs)"}, "speed": {"type": "number", "description": "start_patrol / resume_patrol: optional walking speed"}, "key": {"type": "string", "description": "set_global: the global to write"}, "value": {"x-free-data": true, "description": "set_global: the value to write"}, "item": {"x-free-data": true, "description": "give_item: the item object to add; remove_item / remove_world_item: an item id (remove_item also takes an array of ids) to remove"}, "sound": {"type": "string", "minLength": 1, "description": "play_sound: a sound key in SoundManager's soundNames list (systems/sound-manager.js), e.g. klaxon."}, "volume": {"type": "number", "description": "play_sound: 0 to 1 (default 0.8); out of range is clamped, and the validator warns."}, "times": {"type": "number", "description": "play_sound: how many plays, 1 to 5 (default 1)."}, "gapMs": {"type": "number", "description": "play_sound: ms to wait after each play ends, 0 to 5000 (default 300)."}, "inRooms": {"type": "array", "items": {"type": "string"}, "description": "play_sound: play only while the player stands in one of these rooms."}, "default": {"type": "boolean", "description": "ca20 E2: on an object's `actions` menu entry (not a mapping action), true makes the entry run the object's normal interaction (for a takeable, the take) instead of its own do/actions list."}}, "additionalProperties": true}
         },
         "patrolOverride": {
           "type": "object",
@@ -7126,6 +7141,12 @@
               "type": "object",
               "required": ["print"],
               "properties": { "print": { "oneOf": [ { "type": "string", "minLength": 1 }, { "type": "array", "minItems": 1, "items": { "type": "string", "minLength": 1 } }, { "type": "object", "required": ["producer"], "properties": { "producer": { "oneOf": [ { "type": "string", "minLength": 1 }, { "type": "array", "minItems": 1, "items": { "type": "string", "minLength": 1 } } ], "description": "A producer id or (slice 22) a list in preference order, as onUse revealOutput" }, "fetchAfterSeconds": { "type": "array", "items": { "type": "number", "minimum": 0, "maximum": 3600 }, "minItems": 2, "maxItems": 2 }, "forget": { "type": "boolean" }, "_comment": { "type": "string" } }, "additionalProperties": false } ] } },
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "required": ["visit"],
+              "properties": { "visit": { "type": "object", "description": "Signature tricks slice 4: send this NPC to a person or an object (kind visit): exactly one of npcId and objectId, stay useSeconds (1 to 60, default 8), walk home. Starts when the current job ends; dropped as npc_visit_dropped after 120 s if it cannot start (room_forbidden, unreachable, no_target, no_object). The validator checks the shape and the target.", "properties": { "npcId": { "type": "string", "minLength": 1 }, "objectId": { "type": "string", "minLength": 1 }, "useSeconds": { "type": "number", "minimum": 1, "maximum": 60 }, "_comment": { "type": "string" } }, "additionalProperties": false } },
               "additionalProperties": false
             },
             {
@@ -7452,6 +7473,7 @@
         },
         "lockedHint": { "type": "string", "minLength": 1, "description": "Opt-in: appended to the Requires key and wrong-key alerts of a locked key lock, to say where the key comes from (utils/locked-hint.js). Linted by scripts/validate_social/options.rb" },
         "wrongPinHint": { "type": "string", "minLength": 1, "description": "Opt-in: PIN keypad only; shown on its own line under each \"Incorrect PIN\" message (not the final lockout), to say where the code can be found. Absent means no extra line." },
+        "accessDeniedLine": { "type": "string", "minLength": 1, "maxLength": 199, "description": "Opt-in: an RFID access-list reader's refusal line when none of the player's cards is on its list, in place of the engine's default (unlock-system.js rfidAccessDeniedLine). Plain text, UI only, not voiced. Linted by scripts/validate_social/options.rb" },
         "card_id": { "type": "string" },
         "difficulty": {
           "type": "string",

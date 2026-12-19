@@ -81,9 +81,9 @@ The levity comes from **character quirks**, **bureaucratic absurdity**, and **se
 
 **Memorable personalities with catchphrases and eccentricities:**
 
-**Agent 0x99 "Haxolottle":**
-- Obsessed with axolotls, works them into every metaphor
-- *"Remember Agent, like an axolotl regenerating a limb, we adapt and rebuild after setbacks."*
+**Agent 0x99 "HaX":**
+- Dry, patient, never at a loss for a practical analogy
+- *"Setbacks happen, Agent. We adapt and rebuild."*
 - Supportive but slightly eccentric veteran agent
 
 **Director Magnus Netherton:**
@@ -135,7 +135,7 @@ The levity comes from **character quirks**, **bureaucratic absurdity**, and **se
 - **CryptoSecure Recovery** (they encrypt, you pay to recover)
 
 **Character Names:**
-- **Agent Haxolottle** (Hack + Axolotl)
+- **Agent HaX** (hacker, with a capital X)
 - **The Liquidator** (liquidates your assets)
 - **Null Cipher** (the encryption that isn't)
 - **0day** (zero-day vulnerabilities)
@@ -222,7 +222,7 @@ The levity comes from **character quirks**, **bureaucratic absurdity**, and **se
 **Tone: Professional with Occasional Quirks**
 - Handler provides clear, serious objectives
 - Technical details are accurate
-- Occasional personality shine through (Haxolottle's metaphors)
+- Occasional personality shine through (HaX's dry asides)
 - Stakes are clearly established
 - One possible handbook reference from Director
 
@@ -352,11 +352,11 @@ Different scenario types can lean into different tonal balances:
 - Still advances plot
 
 **Example:**
-> **Haxolottle**: "Remember, Agent, like the axolotl who can regrow its brain, sometimes you need to approach problems from a completely regenerated perspective."
+> **HaX**: "Remember, Agent, sometimes you need to come at the problem from a completely different angle."
 >
 > **Agent 0x00**: "Did you just tell me to use my brain?"
 >
-> **Haxolottle**: "I told you to regrow it. There's a difference. Now go hack that mainframe—metaphorically speaking, of course."
+> **HaX**: "I told you to use a different one. There's a difference. Now go hack that mainframe—metaphorically speaking, of course."
 
 ### ENTROPY Villain Dialogue
 **Characteristics:**

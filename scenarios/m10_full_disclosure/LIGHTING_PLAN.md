@@ -9,7 +9,7 @@ Kind of game: SAFETYNET spy thriller, the Season 1 finale. One night: the raid o
 - **Night throughout.** The clock objects read "NOW 01:45" at the start and 06:00 at the close (`scenario.json.erb`, `clock_forward_post`); the briefing is at the forward post at night (stage 5 `room_layout.md` §2.1, "Mood. Night, cold, wind on the fence. The vans' interior lights the only warm thing ... the gate end is the gate, its terminal and one sodium lamp"). The 06:00 scene is a cutscene with its own background, not a lit room, so there is no day variant.
 - **Each room's own line** (stage 5 §2.2–2.8, "Mood"): the tunnel "Long, damp, caged bulbs; sound carries"; the security office "Fluorescent, low, a wall of monitors"; the workshop "Benches, solder fumes, racks of half-built crackers"; the power room "The oldest room: Bakelite switches, needle dials, a battery room behind mesh"; the server hall "The old command room ... the plotting board along the back wall, racks where the map tables were"; the gallery "A walkway over the core's roof; steel underfoot; slit windows down into it ... silence"; the core "Plain concrete ... The quietest room in the game".
 - **Scenario ambient `#b8bfce`**, the night-shift tone m02 set and m09 used. Rooms with their own character set their own lit ambient, all at or above the readability floor (about `#a8b0c0`).
-- **One state change worth showing:** the gallery shutter cut in the power room (`gallery_shutter_cut`). The isolator's status lamp follows it. The gate hut's window is dark on `m06_assets_seized` (its sprite already swaps on that global). No power cut or alarm in the story, so no room-wide variants.
+- **One state change worth showing:** the gallery shutter cut in the power room (`gallery_shutter_cut`). The isolator's status lamp follows it. After the cut the load board drops a feed and the panels stutter (M11-2d). The gate hut's window is dark on `m06_assets_seized` (its sprite already swaps on that global).
 
 ## 2. Room modes
 
@@ -26,7 +26,7 @@ People who stand in each room by default (the lookup's `[people]`): the forward 
 | gallery | on, `panels: false` | `#a8aebc` | — | A walkway lit by two caged bulbs and the cold light coming up through the slit windows from the core |
 | core | on, `panels: false` | `#b0b2b8` cold grey | — | Bare concrete under two caged bulbs; the key console and the host terminal's screens. The quietest room |
 
-No `dark` rooms and no flicker (the engine's flicker is a ceiling panel, and the one candidate, the tunnel, has none; the player also spends time there with the guard). No NPC torches: the only dim room with a patrol is lit before the player sees it.
+No `dark` rooms. Flicker is off until the shutter is cut; then the power room uses a clamped panel stutter (M11-2d). No NPC torches: the only dim room with a patrol is lit before the player sees it.
 
 ## 3. Light sources
 
@@ -51,7 +51,8 @@ No `EMITTERS` change. m10's own props glow through per-room `emitters`. The engi
 | security, workshop, power, hall | `fire_alarm_point` | intensity 0 | As m03–m09: a lone red pulse reads as a clue |
 | workshop | `office-misc-lamp` | `#ffcf8a`, r 50, 0.7, `above` | The bench lamp |
 | workshop | `m10_cracker_rack` | `#6dffb0`, r 20, 0.3, `leds` 0.5 | Half-built crackers with status lights |
-| power | `m10_load_board` | `#ffb347`, r 30, 0.45, `leds` 0.3, `ledColor` `#ffb347` | The load board's lamps |
+| power | `m10_load_board` | `#ffb347`, r 30, 0.45, `leds` 0.3, `ledColor` `#ffb347`; after `gallery_shutter_cut`, `#ff5040`, r 30, 0.3, `leds` 0.1 | The load board's lamps; a dropped feed once the shutter is cut |
+| power | room variant | `gallery_shutter_cut`: flicker dips 2, dipMs 120–200, gapMs 4000–9000, depth 0.5 | The panels stutter after the cut. Values sit inside the photosensitivity clamp. Live render is out of this slice. |
 | power | `m10_bypass_panel` | `#7dffa0`, r 8, 0.45, `above` | The refit box's green lamp |
 | power | `m10_key_isolator` | variants: `gallery_shutter_cut` → `#ff5040`; else `#7dffa0`; r 8, 0.45, `above` | The isolator's status lamp, by the same global the cut sets |
 | power | `aes_battery_rack`, `pnw_batteries` | `#7dffa8`, r 26, 0.3, `leds` 0.5 | The battery room's LEDs behind the mesh |

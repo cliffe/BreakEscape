@@ -71,7 +71,8 @@ test('the two globals are declared false', () => {
 });
 
 test('HaX: the last six mappings are the 4.1 entries, in order', () => {
-    const six = hax.slice(-6);
+    const i = hax.findIndex((m) => m.eventPattern === 'npc_attacked:noor_haddad');
+    const six = hax.slice(i, i + 6);
     assert.deepEqual(six.map((m) => m.eventPattern), [
         'npc_attacked:noor_haddad', 'npc_attacked:old_coyote',
         'global_variable_changed:noor_struck', 'global_variable_changed:old_coyote_struck',
@@ -89,7 +90,8 @@ test('HaX: the last six mappings are the 4.1 entries, in order', () => {
 });
 
 test('setters fire only while their global is not already true', () => {
-    const [n, c] = hax.slice(-6, -4);
+    const i = hax.findIndex((m) => m.eventPattern === 'npc_attacked:noor_haddad');
+    const [n, c] = hax.slice(i, i + 2);
     assert.equal(holds(n.condition, { globalVars: { noor_struck: false } }), true);
     assert.equal(holds(n.condition, { globalVars: { noor_struck: true } }), false);
     assert.equal(holds(c.condition, { globalVars: { old_coyote_struck: false } }), true);
@@ -97,7 +99,8 @@ test('setters fire only while their global is not already true', () => {
 });
 
 test('one text whoever is hit first; a false write sends none', () => {
-    const [, , tn, tc] = hax.slice(-6);
+    const i = hax.findIndex((m) => m.eventPattern === 'npc_attacked:noor_haddad');
+    const [, , tn, tc] = hax.slice(i, i + 6);
     assert.equal(holds(tn.condition, { value: true, globalVars: { noor_struck: true, old_coyote_struck: false } }), true);
     assert.equal(holds(tn.condition, { value: true, globalVars: { noor_struck: true, old_coyote_struck: true } }), false);
     assert.equal(holds(tn.condition, { value: false, globalVars: { noor_struck: false, old_coyote_struck: false } }), false);
@@ -107,7 +110,8 @@ test('one text whoever is hit first; a false write sends none', () => {
 });
 
 test('reset rows clear their own global only, for a calm reset of that NPC', () => {
-    const [, , , , rn, rc] = hax.slice(-6);
+    const i = hax.findIndex((m) => m.eventPattern === 'npc_attacked:noor_haddad');
+    const [, , , , rn, rc] = hax.slice(i, i + 6);
     const d = (npcId, isHostile, reset) => ({ data: { npcId, isHostile, reset } });
     assert.equal(holds(rn.condition, d('noor_haddad', false, true)), true);
     assert.equal(holds(rn.condition, d('old_coyote', false, true)), false);

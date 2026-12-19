@@ -1,0 +1,13 @@
+{
+  "key": "3cbe4e3052c188f8b46c392588399dde",
+  "npc": "narrator",
+  "text": "You tell him the Recruiter rang you tonight, and that she is recruiting other people as well.",
+  "voice": "Algenib",
+  "style": "Cinematic noir detective voice over narrator.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m05_insider_trading",
+  "source": "generate",
+  "generated": "2026-12-19",
+  "recorded_at": "2026-12-19T14:59:49Z"
+}

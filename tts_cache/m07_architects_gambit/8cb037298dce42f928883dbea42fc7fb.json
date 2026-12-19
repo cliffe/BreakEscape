@@ -1,0 +1,13 @@
+{
+  "key": "8cb037298dce42f928883dbea42fc7fb",
+  "npc": "closing_debrief",
+  "text": "The team went to Austin on your amended tasking, forty minutes late, and stopped the run at roughly thirty per cent. Fourteen million systems took the backdoor first.",
+  "voice": "Charon",
+  "style": "SAFETYNET director reading a night that has already happened. Consistent British Received Pronunciation accent throughout -- do not shift to any other accent. Low, deliberate, unhurried even under a countdown. He does not raise his voice and he does not soften anything.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m07_architects_gambit",
+  "source": "generate",
+  "generated": "2026-12-18",
+  "recorded_at": "2026-12-18T15:22:10Z"
+}

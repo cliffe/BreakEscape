@@ -1,0 +1,13 @@
+{
+  "key": "b00e6039964592887bbb52b47eb1f7ab",
+  "npc": "recruiter",
+  "text": "I give you the name tonight. In return, you let the tape deck in Sorensen's office wipe.",
+  "voice": "Gacrux",
+  "style": "ENTROPY's recruiter, a former intelligence-agency talent spotter in her fifties, calling from somewhere comfortable. Speak with a consistent educated American (Washington DC, Mid-Atlantic) accent throughout — do not shift to any other accent. Low, warm pitch; slow, patient pace, never raised. Charming and empathetic on the surface, utterly ruthless underneath; talks about people as placements.",
+  "language": "en-US",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m09_digital_archaeology",
+  "source": "generate",
+  "generated": "2026-12-18",
+  "recorded_at": "2026-12-18T23:53:40Z"
+}

@@ -34,7 +34,7 @@ VAR console_tripped = false     // S4b: synced scenario global; the custody cons
 
 // Ink-local
 VAR minder_met = false
-VAR sighted_open = false   // R2-m4: the scene opened on his "The FCA does not come up here."
+VAR sighted_open = false   // R2-m4: the scene opened on his "The FCA does not come back here."
 VAR saw_picks = false      // R2-M3: he caught the picks; the FCA line no longer works (survives a page reload with the other variables; only visit counts reset)
 VAR fund_greeting_said = false // S4b: the "visitors tonight, badge on the door log" opener plays once with the fund found
 
@@ -65,7 +65,7 @@ VAR fund_greeting_said = false // S4b: the "visitors tonight, badge on the door 
     { found_architects_fund:
         Kemal Aydin: Mr Nakamoto isn't taking visitors tonight. Your badge is on the door log.
     - else:
-        Kemal Aydin: Moin. This floor is closed. Who let you up?
+        Kemal Aydin: Moin. This floor is closed. Who let you through?
     }
 - else:
     // S4b: the badge opener plays once even if they met him before the fund.
@@ -144,7 +144,7 @@ VAR fund_greeting_said = false // S4b: the "visitors tonight, badge on the door 
     { found_architects_fund:
         Kemal Aydin: Mr Nakamoto isn't taking visitors tonight. Your badge is on the door log.
     - else:
-        Kemal Aydin: The FCA does not come up here.
+        Kemal Aydin: The FCA does not come back here.
     }
 - else:
     { found_architects_fund and not fund_greeting_said:
@@ -217,9 +217,9 @@ Narrator: You hold the allocation up where he can read it. He reads the per-cell
 Kemal Aydin: Three hundred and fifty to six hundred.
 Kemal Aydin: Thirty years I stood between people and their money. Never between them and a grave.
 #unlock_door:satoshi_office
+Kemal Aydin: The door is open. I am going home. Do not look for me tonight.
 ~ minder_walked = true
 #set_variable:minder_walked=true
-Kemal Aydin: The door is open. I am going home. Do not look for me tonight.
 #exit_conversation
 -> start.challenge
 
@@ -245,6 +245,7 @@ Kemal Aydin: Then come and move me.
     -> start.passed_choices
 }
 ~ saw_picks = true
+~ minder_challenged = true
 #set_variable:minder_challenged=true
 #speaker:narrator
 Narrator: A hand the size of a shovel closes over yours before the second pin sets.

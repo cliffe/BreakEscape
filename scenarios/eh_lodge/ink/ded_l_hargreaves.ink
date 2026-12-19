@@ -36,6 +36,9 @@ VAR doom_threshold_stirs = false // Synced scenario global: the tide has crossed
 VAR hargreaves_tide_noted = false
 VAR lodge_lure_forum_landed = false // Synced scenario global (P5: the lure's landing, read for one line only)
 VAR ded_l_hargreaves_questions = 0
+VAR hargreaves_thesis_heard = false // NPC-local, saved with their variables: this small-talk topic was heard (a reload keeps it, a knot read count would not)
+VAR hargreaves_joining_heard = false // NPC-local, saved with their variables: this small-talk topic was heard (a reload keeps it, a knot read count would not)
+VAR hargreaves_lodge_heard = false // NPC-local, saved with their variables: this small-talk topic was heard (a reload keeps it, a knot read count would not)
 VAR ded_l_hargreaves_wary = false
 VAR ded_l_hargreaves_influence = 0 // Synced scenario global (MCI: the one influence number; se_influence moves it)
 VAR ded_l_hargreaves_caught_n = 0 // Synced scenario global (counted catches, 0..2: the catch-only greeting needs one)
@@ -49,6 +52,12 @@ VAR hargreaves_push_owed = false
 VAR hargreaves_push_new = 0
 VAR lodge_push_hargreaves_show = 0 // Synced scenario global (push roll 1..100, rendered once per game)
 VAR lodge_push_hargreaves_gossip = 0 // Synced scenario global
+VAR lodge_push_hargreaves_trick = 0 // Synced scenario global (push roll for the loan-register pretext)
+VAR lodge_hargreaves_pretext_ok = false // Synced scenario global (the loan register has been read)
+VAR hargreaves_trick_done = false // Synced scenario global (a failed pretext closes it; a reload cannot reroll)
+VAR hargreaves_trick_won = false // Synced scenario global (the pretext worked; show-me no longer appears and its route closes)
+VAR hargreaves_show_won = false // Synced scenario global (show-me worked; the pretext no longer appears and its route closes)
+VAR se_intel_lodge_hargreaves_w = false // Synced scenario global (the W cell: her notebook, a second route beside the phone)
 VAR lodge_nar_cool = false // Synced scenario global (narrator once-flags: each shown once per evening, whoever triggers it)
 VAR lodge_nar_catch = false // Synced scenario global
 VAR lodge_nar_cold = false // Synced scenario global
@@ -220,27 +229,31 @@ Mei Lin Hargreaves: I always use a date that matters to me for the PIN, and I ca
 -> topics
 
 = topics
-+ {not hargreaves_talk_thesis} [What are you studying?] -> hargreaves_talk_thesis
-+ {not hargreaves_talk_joining} [Why did you join the Society?] -> hargreaves_talk_joining
-+ {not hargreaves_talk_lodge} [What do you make of the lodge?] -> hargreaves_talk_lodge
-+ {not se_intel_lodge_hargreaves_have_1 and not ded_l_hargreaves_cold and not hargreaves_went_cold and not ded_l_hargreaves_show_refused} [What have you got in that folder?] -> hargreaves_show
++ {not hargreaves_thesis_heard} [What are you studying?] -> hargreaves_talk_thesis
++ {not hargreaves_joining_heard} [Why did you join the Society?] -> hargreaves_talk_joining
++ {not hargreaves_lodge_heard} [What do you make of the lodge?] -> hargreaves_talk_lodge
++ {not se_intel_lodge_hargreaves_have_1 and not ded_l_hargreaves_cold and not hargreaves_went_cold and not ded_l_hargreaves_show_refused and not hargreaves_trick_done and not hargreaves_trick_won} [What have you got in that folder?] -> hargreaves_show
 + {not hargreaves_ask_shut and not se_intel_lodge_hs_hargreaves_menon_deepone and not ded_l_hargreaves_cold and not hargreaves_went_cold and not ded_l_hargreaves_gossip_refused} [Who runs the forum?] -> hargreaves_gossip
 + {ded_l_hargreaves_questions > 0 and not hargreaves_ask_shut and not ded_l_hargreaves_cold and not hargreaves_went_cold and hargreaves_ask_open()} [What do you make of the other members?] -> hargreaves_ask_about
++ {lodge_hargreaves_pretext_ok and hargreaves_thesis_heard and not se_intel_lodge_hargreaves_w and not hargreaves_trick_done and not hargreaves_trick_won and not hargreaves_show_won and not ded_l_hargreaves_show_refused and not ded_l_hargreaves_cold and not hargreaves_went_cold and not hargreaves_done()} [I'm after the same restricted volume. Did you photograph the plates?] -> hargreaves_trick
 + {not hargreaves_bag} [What's in the tote?] -> hargreaves_bag
 + {pq_ded_l_hargreaves_ready and not pq_ded_l_hargreaves_handed and not hargreaves_done()} [I've found your phone.] -> hargreaves_hand_over
 + {pq_ded_l_hargreaves_early and not pq_ded_l_hargreaves_handed and not hargreaves_done()} [I've found your phone.] -> hargreaves_early
 + [I'll let you get back to it.] -> hargreaves_leave
 
 === hargreaves_talk_thesis ===
+~ hargreaves_thesis_heard = true
 ~ ded_l_hargreaves_questions += 1
 { not ded_l_hargreaves_cold and not hargreaves_went_cold:
     ~ se_influence(5, "talk")
 }
 Mei Lin Hargreaves: Coastal folklore! Drowned bells, sea brides, things that knock on harbour doors at night. Three years of it.
 Mei Lin Hargreaves: My supervisor says I'm too enthusiastic. I say she's not enthusiastic enough.
+Mei Lin Hargreaves: Half the restricted shelf is out on loan. Whoever has the volume I want is sitting on it.
 -> hub.topics
 
 === hargreaves_talk_joining ===
+~ hargreaves_joining_heard = true
 ~ ded_l_hargreaves_questions += 1
 { not ded_l_hargreaves_cold and not hargreaves_went_cold:
     ~ se_influence(5, "talk")
@@ -250,6 +263,7 @@ Mei Lin Hargreaves: Also my cat sits on my keyboard at home, so I come here to t
 -> hub.topics
 
 === hargreaves_talk_lodge ===
+~ hargreaves_lodge_heard = true
 ~ ded_l_hargreaves_questions += 1
 { not ded_l_hargreaves_cold and not hargreaves_went_cold:
     ~ se_influence(5, "talk")
@@ -265,8 +279,9 @@ Mei Lin Hargreaves: I took a photo. Then I ran. Very scholarly of me. #delivery:
 -> hargreaves_show_grant
 
 === hargreaves_show_grant ===
-Narrator: She tips out her folder and lets you look through it. #grant_fact:lodge_hargreaves_b
+Narrator: She tips out her folder and lets you look through it. #grant_fact:lodge_hargreaves_b #set_global:hargreaves_show_won:true
 ~ se_intel_lodge_hargreaves_have_1 = true
+~ hargreaves_show_won = true
 ~ se_intel_lodge_hargreaves_b = true
 Mei Lin Hargreaves: That's the lot.
 -> hargreaves_push_close
@@ -293,6 +308,42 @@ Mei Lin Hargreaves: No, sorry. Please don't ask me again. #set_global:ded_l_harg
 ~ hargreaves_push_owed = true
 Mei Lin Hargreaves: Okay. Fine. Since you really want to. #delivery: reluctant
 -> hargreaves_show_grant
+
+=== hargreaves_trick ===
+{ hargreaves_done(): -> hub }
+// Below +10 influence it is a push (Not yet / Try anyway).
+{ ded_l_hargreaves_influence < 10: -> hargreaves_trick_price }
+-> hargreaves_trick_grant
+
+=== hargreaves_trick_grant ===
+Mei Lin Hargreaves: You're after it too? Then you'll want my notes. I wrote down every plate I looked at, and when. #delivery: eager
+Narrator: She pages back through her notebook. Each entry has a time and a place. #grant_fact:lodge_hargreaves_w #set_global:hargreaves_trick_won:true
+~ hargreaves_trick_won = true
+-> hargreaves_push_close
+
+=== hargreaves_trick_price ===
+Mei Lin Hargreaves: Everyone who borrows that book says it matters to them. I've only just met you. #delivery: wary
++ [Not yet.] -> hub.topics
++ [Try anyway.] -> hargreaves_trick_push
+
+=== hargreaves_trick_push ===
+// The roll was rendered once at game creation; the gap between influence and the +10 price sets the odds.
+{ lodge_push_hargreaves_trick <= push_odds(10 - ded_l_hargreaves_influence): -> hargreaves_trick_push_ok }
+~ hargreaves_trick_done = true
+~ temp before = ded_l_hargreaves_influence
+~ se_influence(-20, "push_failed")
+Mei Lin Hargreaves: My notes stay with me. Find your own plates. #set_global:hargreaves_trick_done:true #delivery: firm, upset
+Narrator: She closes her notebook and puts it in her tote.
+-> hargreaves_stage_after(before - 20) ->
+-> hub.topics
+
+=== hargreaves_trick_push_ok ===
+~ temp before = ded_l_hargreaves_influence
+~ se_influence(-10, "push_granted")
+~ hargreaves_push_new = before - 10
+~ hargreaves_push_owed = true
+Mei Lin Hargreaves: Okay. Fine. Since you really want to. #delivery: reluctant
+-> hargreaves_trick_grant
 
 === hargreaves_gossip ===
 // Hearsay H12 (true) and H13 (an honest mistake). Priced at +10 influence, shown from the first line.
@@ -715,7 +766,7 @@ Narrator: No more gossip from this one tonight. Word that you were asking will g
 
 // True when the Cool state can only have come from a catch: a counted catch, no failed push, no cascade (T805 rules, MCI G).
 === function hargreaves_catch_only()
-~ return ded_l_hargreaves_caught_n > hargreaves_thaw_caught_n and not (ded_l_hargreaves_show_refused or ded_l_hargreaves_gossip_refused or ded_l_hargreaves_cascade_heard)
+~ return ded_l_hargreaves_caught_n > hargreaves_thaw_caught_n and not (ded_l_hargreaves_show_refused or ded_l_hargreaves_gossip_refused or hargreaves_trick_done or ded_l_hargreaves_cascade_heard)
 
 === function hargreaves_done() ===
 // A public act has happened: the quest hand-in revealed them, or they were accused (beaten/wronged).

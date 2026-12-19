@@ -1,0 +1,13 @@
+{
+  "key": "c6db9de130a5506f705b6a7225926c5e",
+  "npc": "narrator",
+  "text": "Reeves sits with his hands folded. He has nothing more to say to you.",
+  "voice": "Algenib",
+  "style": "Cinematic, tense clinical thriller narrator. Measured and grave -- a hospital in crisis.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m02_ransomed_trust",
+  "source": "generate",
+  "generated": "2026-12-18",
+  "recorded_at": "2026-12-18T17:23:25Z"
+}

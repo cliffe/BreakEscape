@@ -1,0 +1,13 @@
+{
+  "key": "babc7b7ef963141ff4496b9ff224d495",
+  "npc": "satoshi_nakamoto",
+  "text": "And Irina, I hear. Police on the floor. Whatever she said to you at the end, she built all of this with me.",
+  "voice": "Umbriel",
+  "style": "Charismatic ideologue and exchange founder in his early forties, entirely unrepentant. Speak with a consistent American West Coast (San Francisco) accent throughout — do not shift to any other accent. Warm, mid-low pitch; calm, unhurried pace. Faintly amused, as if the conversation is going exactly the way he expected.",
+  "language": "en-US",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m06_follow_the_money",
+  "source": "generate",
+  "generated": "2026-12-19",
+  "recorded_at": "2026-12-19T11:14:20Z"
+}

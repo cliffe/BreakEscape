@@ -1,0 +1,37 @@
+{
+ "imports": {
+  "m03_victoria_fate": "recruited"
+ },
+ "steps": [
+  {
+   "note": "M16: at six, a trusted sale counts as a dark op when the database was disclosed. Sterling's line went dead."
+  },
+  {
+   "set": {
+    "outer_lock_open": true,
+    "database_outcome": "disclosed",
+    "console_choice": "stopped",
+    "ending": "arrest",
+    "victoria_gallery": "trusted",
+    "victoria_sold": true
+   }
+  },
+  {
+   "talk": "six",
+   "picks": [
+    "Go to Quintero",
+    "Go to Imran",
+    "Go to Wendell",
+    "That's everyone",
+    "Put the phone",
+    "What did it cost",
+    "And the database"
+   ]
+  },
+  {
+   "said": [
+    "Sterling's line went dead."
+   ]
+  }
+ ]
+}

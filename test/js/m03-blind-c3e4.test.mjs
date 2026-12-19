@@ -50,16 +50,22 @@ test('HaX revelation call: after Sterling has gone it does not tell the player t
     const gone = run(PHONE, 'm2_revelation_end', { sterling_gone: true }).lines.join(' | ');
     assert.match(gone, /Sterling's gone/);
     assert.doesNotMatch(gone, /she signed that invoice/);
-    const here = run(PHONE, 'm2_revelation_end', { sterling_gone: false }).lines.join(' | ');
-    assert.match(here, /Finish up, then Sterling\. And be careful\. Reasonable as she sounds, she signed that invoice\./);
+    const dannyOpen = run(PHONE, 'm2_revelation_end', { sterling_gone: false, danny_fate: '' }).lines.join(' | ');
+    assert.match(dannyOpen, /I'll send you the next name\./);
+    assert.doesNotMatch(dannyOpen, /Her office is next/);
+    const officeNext = run(PHONE, 'm2_revelation_end', { sterling_gone: false, danny_fate: 'protected', exec_wing_night: true }).lines.join(' | ');
+    assert.match(officeNext, /Her office is next\. The paper trail's in there\./);
+    const clock = run(PHONE, 'm2_revelation_end', { sterling_gone: false, sterling_clock_armed: true }).lines.join(' | ');
+    assert.match(clock, /She's leaving\. Move now\./);
+    assert.doesNotMatch(clock, /Get to the conference room/);
 });
 
 test('extract call: no side door, and "On my way" ends the call after the escaped line without completing the faced task', () => {
-    const r = run(PHONE, 'extract_call', { sterling_gone: true, night_confrontation_ready: true }, [/Bring me in/, /On my way/]);
+    const r = run(PHONE, 'extract_call', { sterling_gone: true, night_confrontation_ready: true }, [/On my way/]);
     const text = r.lines.join(' | ');
     assert.doesNotMatch(text, /[Ss]ide door|lobby/);
-    assert.match(text, /The team's outside\. Say the word and I'll bring you in\./);
-    assert.match(text, /She won't get far\./);
+    assert.match(text, /Walk out when you're ready\. The team's outside\./);
+    assert.match(text, /She's in the wind\./);
     assert.ok(r.tags.includes('complete_task:call_in_after_sweep'));
     assert.ok(r.tags.includes('set_global:victoria_choice_made:true'));
     assert.ok(r.tags.includes('set_global:victoria_fate:escaped'));
@@ -68,9 +74,9 @@ test('extract call: no side door, and "On my way" ends the call after the escape
 });
 
 test('extract call (escaped route): also tags the skip of the Face Sterling task, the backstop for a failed or lost skip POST', () => {
-    const r = run(PHONE, 'extract_call', { sterling_gone: true, night_confrontation_ready: true }, [/Bring me in/, /On my way/]);
+    const r = run(PHONE, 'extract_call', { sterling_gone: true, night_confrontation_ready: true }, [/On my way/]);
     assert.ok(r.tags.includes('skip_task:victoria_choice_made'));
-    const calm = run(PHONE, 'extract_call', { sterling_gone: false, night_confrontation_ready: true }, [/Bring me in/, /On my way/]);
+    const calm = run(PHONE, 'extract_call', { sterling_gone: false, night_confrontation_ready: true }, [/On my way/]);
     assert.ok(!calm.tags.includes('skip_task:victoria_choice_made'), 'a player who faces her never has the task skipped');
 });
 

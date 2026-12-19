@@ -9,12 +9,13 @@
   {
    "talk": "victoria",
    "picks": [
-    "Open it"
+    "Open it. I'm trusting you."
    ]
   },
   {
    "said": [
     "There's your door. I'm sorry. Zero Day still pays, and you don't.",
+    "Their share went out when that opened.",
     "I'll see myself down the stair. Don't follow me."
    ],
    "notSaid": [
@@ -26,18 +27,6 @@
     "victoria_gallery": "trusted",
     "victoria_sold": true
    }
-  },
-  {
-   "talk": "victoria",
-   "picks": []
-  },
-  {
-   "said": [
-    "I told you not to follow me."
-   ],
-   "notSaid": [
-    "Go on. It's open, and I'm still on your side."
-   ]
   },
   {
    "set": {

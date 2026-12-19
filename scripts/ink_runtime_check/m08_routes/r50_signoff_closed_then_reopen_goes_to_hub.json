@@ -12,9 +12,9 @@
 { "talk": "phone", "picks": ["How do I get into the server room", "Nothing right now"] },
 { "said": ["stand beside him while you talk"] },
 { "talk": "netherton", "picks": ["Step up beside him"] },
-{ "said": ["I am not handing my card to anyone tonight", "Whatever you are carrying"] },
+{ "said": ["I am not handing my card to anyone tonight", "The server room is east of the operations floor"], "notSaid": ["Whatever you are carrying"] },
 { "expect": { "netherton_card_cloned": true, "netherton_card_taken": true } },
 { "talk": "netherton", "picks": ["I'm ready"] },
-{ "notSaid": ["Whatever you are carrying"] }
+{ "notSaid": ["Whatever you are carrying", "The server room is east of the operations floor"] }
 ]
 }

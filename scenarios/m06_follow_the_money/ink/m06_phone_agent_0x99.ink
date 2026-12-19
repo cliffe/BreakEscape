@@ -51,6 +51,8 @@ VAR server_passphrase_known = false
 VAR irina_badge_obtained = false
 VAR irina_badge_cloned = false
 VAR irina_exec_badge_given = false
+VAR exec_reader_refused = false  // Synced scenario global (R2 M2): the wing reader has refused the player
+VAR exec_reader_asked = false    // ink-local: HaX has answered the reader question once this thread
 VAR cracking_guide_offered = false
 VAR privesc_guide_offered = false
 VAR recon_guide_offered = false
@@ -68,7 +70,7 @@ VAR flag4_submitted = false
 VAR blockchain_debrief_available = false
 VAR fund_debrief_available = false
 VAR found_wallet_keys = false
-VAR assets_decided = false
+VAR assets_decided = false  // Synced scenario global: freeze or watch sets it; the hub recap reads it
 VAR transfer_started = false     // Synced scenario global (m06 S3): Satoshi's sweep is running
 VAR sweep_1_lost = false         // Synced scenario global (m06 S3): first $3.2 million has gone
 VAR sweep_2_lost = false         // Synced scenario global (m06 S3)
@@ -90,7 +92,7 @@ VAR cover_strained = false        // A3: the floor has a reason to ring the FCA
 VAR guard_ko = false              // Dialogue C1 (D6-33): synced; the first call knows the guard went down
 VAR irina_taken = false           // A4: a detained Irina has been collected
 VAR irina_struck = false          // Synced scenario global (office-life delta 4.3): the player hit Irina; a Restart clears it
-VAR ready_to_extract = false      // A1: both decisions and all four flags in (HaX's mappings)
+VAR ready_to_extract = false      // A1: money settled and all four flags in (HaX's mappings); Irina's fate is optional
 VAR start_debrief_cutscene = false // Synced scenario global (A1): set by extract_go; opens the debrief
 VAR lockpick_guide_offered = false
 VAR lockpick_guide_hint_given = false
@@ -103,6 +105,10 @@ VAR minder_walked = false        // Synced scenario global (struggling run A, S1
 VAR resolve_aim_open = false     // Synced scenario global (puzzle chains m5): the player has been in Satoshi's office
 VAR signing_record_found = false // Synced scenario global (puzzle chains D2): the signing case is open
 VAR server_room_entered = false   // Synced scenario global (regression M4): the server room door is open
+VAR extract_offered = false   // local: the call-in was offered once (survives reload; visit counts do not)
+VAR exchange_infiltrated = false // Synced scenario global: Irina's first conversation closed
+VAR irina_guidance_asked = false // local: "How do I play Volkova?" already taken
+VAR safe_help_level = 0          // local: U-15 safe nudge ladder
 
 // ================================================
 // START
@@ -161,76 +167,78 @@ Everything after that is joining up the cells' money.
 === hub ===
 // Ordered by relevance (m01 support_hub pattern): topics that arrive later in
 // the mission come first, spent topics retire, fixed choices sit last.
+// PX R1 m21: at most four live topics, plus recap and the exit.
 
-// Pass 5 A1: the call-in (m04 extract_offer). Offered once both decisions and
-// all four flags are in, so the debrief can never open with the backend unfinished.
+// Pass 5 A1: the call-in (m04 extract_offer). Offered once the money is settled
+// and all four flags are in, so the debrief can never open with the backend unfinished.
+// Irina's fate stays optional: HaX still nudges if she is undecided.
 // Fix (15 Dec): the ring-back call (extract_call) only earns its tap when it has an
 // open item to name, i.e. the safe. With the safe resolved the only thing it still
 // carried was extract_call's police clock, so this choice keeps a one-line clock in
 // its reply and carries the ending check straight through, skipping the extra tap.
-+ {ready_to_extract and not start_debrief_cutscene and not architect_identity_found} [I'm done here. Bring me in.]
++ {h_bring() and not architect_identity_found} [I'm done here. Bring me in.]
     #place_call:extract_call
     -> DONE
-+ {ready_to_extract and not start_debrief_cutscene and architect_identity_found} [I'm done here. Bring me in. #ending_check]
++ {h_bring() and architect_identity_found} [I'm done here. Bring me in. #ending_check]
     The rest of the police are twenty minutes out, so whatever you leave is their evidence. Round the back; they'll flash the headlights twice.
     #complete_task:call_in_after_sweep
     -> extract_go
 
 // Urgent: the decision Satoshi's KO left open (review B2/M4 safety net).
-+ {satoshi_ko and not assets_decided} [About the fund. I'm ready to decide.]
++ {h_ko() and n1() < 4} [About the fund. I'm ready to decide.]
     -> on_satoshi_ko
 
 // Story beats, latest first, each retired once the story has moved past it
-+ {flag4_submitted and not reacted_network} [The whole estate is mapped. Where does that leave us?]
++ {h_net() and n2() < 4} [The whole estate is mapped. Where does that leave us?]
     ~ reacted_network = true
     -> on_network_complete
-+ {fund_debrief_available and not reacted_fund} [I've found The Architect's Fund.]
++ {h_fund() and n3() < 4} [I've found The Architect's Fund.]
     #place_call:on_architects_fund_discovered
     -> DONE
-+ {(irina_ko or irina_taken or irina_struck) and found_architects_fund and not irina_exec_badge_given and has_keycard} [I need the executive badge she signed out.]
++ {h_exec_relay() and n4() < 4} [I need the executive badge she signed out.]
     -> relay_exec_badge
 
 // PASS 4 fix 1: sticky, graded nudges for the custody-console puzzle.
-+ {(entered_data_center or read_settlement_log) and not found_architects_fund} [Which cold slot is the fund?]
++ {h_slot() and n5() < 4} [Which cold slot is the fund?]
     -> fund_hint
-+ {blockchain_debrief_available and not reacted_blockchain and not found_architects_fund} [Talk me through Priya's write-up.]
++ {h_priya() and n6() < 4} [Talk me through Priya's write-up.]
     ~ reacted_blockchain = true
     -> on_blockchain_discovered
-+ {flag1_submitted and not reacted_first_server and not flag3_submitted} [First server is cracked. What now?]
++ {h_flag1() and n7() < 4} [First server is cracked. What now?]
     ~ reacted_first_server = true
     -> on_first_server_cracked
 // Puzzle chains R2 (m-R2-4): only while the server room door is still shut.
-+ {found_password_lists and not reacted_password_lists and not flag1_submitted and not server_room_entered} [I've got Volkova's wordlist. What do I do with it?]
++ {h_lists() and n8() < 4} [I've got Volkova's wordlist. What do I do with it?]
     ~ reacted_password_lists = true
     -> on_password_lists_found
 
 // Blind m11: the executive reader refuses the CTO clone; the answer must not depend on the toast.
-+ {(irina_badge_obtained or irina_badge_cloned) and not irina_exec_badge_given} [The executive wing reader won't take my badge.]
++ {h_reader()} [The executive wing reader won't take my badge.]
     -> exec_reader_help
 
 // PASS 3 P9: relayed copies, on request, only for what isn't picked up yet.
-+ {(irina_ko or irina_taken or irina_struck) and not irina_badge_obtained and not irina_badge_cloned and has_keycard} [I need her office badge.]
++ {h_cto() and n10() < 4} [I need her office badge.]
     -> relay_cto_badge
-+ {(irina_ko or irina_taken or irina_struck) and not found_password_lists and has_text_file} [Send me Volkova's wordlist.]
++ {h_word() and n11() < 4} [Send me Volkova's wordlist.]
     -> relay_wordlist
 
 // Field guides (Pass 5 minor): one choice, offered while any guide the player
 // has met is still unsent; the menu lists only those.
-+ {(druid_guide_offered and not druid_guide_hint_given) or (privesc_guide_offered and not privesc_guide_hint_given) or (cracking_guide_offered and not cracking_guide_hint_given) or (recon_guide_offered and not recon_guide_hint_given) or (rfid_guide_offered and not rfid_guide_hint_given) or (lockpick_guide_offered and not lockpick_guide_hint_given)} [Send me a field guide.]
++ {h_guide() and n12() < 4} [Send me a field guide.]
     -> guide_menu
 
-// Early-game topics, retired once the player is past them
-+ {not blockchain_hint_given and not found_blockchain_evidence} [Where do I start on the money trail?]
-    -> blockchain_help
-+ {not password_hint_given and not flag1_submitted} [Any tips on their passwords?]
-    -> password_help
-// Pass 5 minor: stays on offer until her part is settled.
-+ {not irina_ko and not irina_fate_decided and not irina_struck} [How do I play Volkova?]
-    -> irina_guidance
-
 // m06 S5: opt-in pointer for the optional safe; says where to look, never the number.
-+ {found_architects_fund and not architect_identity_found and not executive_safe_opened} [Where do I look for the safe?]
++ {h_safe() and n13() < 4} [Where do I look for the safe?]
     -> safe_help
+
+// Early-game topics, retired once the player is past them. Hidden once asked.
++ {h_money() and n14() < 4} [Where do I start on the money trail?]
+    -> blockchain_help
++ {h_pass() and n15() < 4} [Any tips on their passwords?]
+    -> password_help
+// Pass 5 minor: stays on offer until her part is settled. PX R1 m21: hide once asked.
++ {h_volk() and n16() < 4} [How do I play Volkova?]
+    -> irina_guidance
 
 // Fixed choices, always last. PASS 3 playtest (engine E9): phone history is
 // memory-only, so HaX's timed texts are gone after a reload. The recap
@@ -278,6 +286,7 @@ Look for the ransomware wallet and TalentStack's. Both run through HashChain.
     -> hub
 
 === irina_guidance ===
+~ irina_guidance_asked = true
 She wrote the privacy code for "financial freedom". Now it washes ransom money.
 Our profile says that keeps her up at night. Not enough to quit.
 -> irina_guidance_choices
@@ -300,121 +309,279 @@ Try the other way first.
 
 === recap ===
 #speaker:agent_0x99
-{cover_strained and not assets_decided:
-    Someone here has a reason to ring the FCA about you now. Don't hang about.
+// PX R1 M3: one unmet step in story order, plus a done-so-far count. No full list.
+{not guard_resolved:
+    Nothing done so far.
+}
+{guard_resolved and not recap_met_irina():
+    One step done so far.
+}
+{recap_met_irina() and not server_room_entered and not flag1_submitted:
+    Two steps done so far.
+}
+{(server_room_entered or flag1_submitted) and not flag3_submitted:
+    Three steps done so far.
+}
+{flag3_submitted and not found_architects_fund:
+    Four steps done so far.
+}
+{found_architects_fund and not satoshi_confronted and not satoshi_ko:
+    Five steps done so far.
+}
+{(satoshi_confronted or satoshi_ko) and not assets_decided:
+    Six steps done so far.
+}
+{assets_decided and not irina_fate_decided and not ready_to_extract:
+    Seven steps done so far.
+}
+{assets_decided and irina_fate_decided and not ready_to_extract:
+    Eight steps done so far.
+}
+{assets_decided and not irina_fate_decided and ready_to_extract:
+    That's the lot. Call me when you want bringing in. Volkova is still yours to decide.
+}
+{ready_to_extract and irina_fate_decided:
+    That's the lot. Call me when you want bringing in.
 }
 {not guard_resolved:
     You're FCA, on a routine visit. You want Dr Irina Volkova, the CTO, on the trading floor.
     There's a guard on the checkpoint. You've an appointment, so act like it.
-}
-{guard_resolved and not irina_badge_obtained and not irina_badge_cloned and not irina_ko and not irina_fate_decided:
-    Volkova's office is west off the trading floor, on RFID. Your cloner reads her badge from across a desk.
-}
-// Struggling run A (S4): point at the checklist early, for a player who skipped it.
-{not server_passphrase_known and not server_room_entered and not found_password_lists:
-    There's an IT checklist on the checkpoint noticeboard. It has their house rule for door passphrases.
-}
-{not found_password_lists and not server_room_entered:
-    {irina_ko or irina_struck:
-        Volkova kept a wordlist of what people here pick. Ask and I'll send a copy.
-    - else:
-        Volkova keeps a wordlist of what people here actually pick. Get it from her.
-    }
-}
-{(found_password_lists or server_passphrase_known) and not server_room_entered and not flag1_submitted:
-    The server room door takes a crypto term and a year. The checklist at the checkpoint gives the year.
-    The term is whatever tops Volkova's list.
-}
-{guard_resolved and not found_blockchain_evidence:
-    Priya Raghavan's write-up, in the lab east off the trading floor. It follows the money into the mixer. Take it.
-}
-{recon_guide_offered and not flag1_submitted:
-    The backend has a data-analytics service listening that shouldn't be. That's your way in. Map first.
-}
-{flag1_submitted and not flag2_submitted:
-    You've one account. Try that password everywhere before anything clever.
-}
-{flag2_submitted and not flag3_submitted:
-    Next, the financial database. Get that flag in and the drop-site sends the door table.
-}
-{flag3_submitted and not found_architects_fund:
-    {not entered_data_center:
-        The data centre's through the north door of the server room. The code's in the door controller export the drop-site sent.
-    }
-    The fund is one of the slots on the data centre's custody console.
-    // Scenario design R1 (m10): HaX's first-strike text is lost on a reload.
-    {console_warned and not console_tripped:
-        That console's logged one wrong slot already. Another and somebody's phone goes.
-    }
-    {irina_recruited:
-        Volkova says it isn't 6120, and nothing inside her six-hour hold is his. She'll check a slot for you.
-    }
-}
-{flag3_submitted and not flag4_submitted:
-    Get the vault account before you go upstairs. It's the last box on the backend, and it holds the release authorisations for the cold wallets.
-}
-{found_architects_fund and not irina_exec_badge_given:
-    {irina_ko or irina_taken or irina_struck:
-        {
-        - irina_ko:
-        The spare executive badge was signed out to Volkova. Check where she went down, or ask me for a copy.
-    - irina_taken:
-        The spare executive badge was signed out to Volkova, and the police have her now. Ask me for a copy.
-    - else:
-        The spare executive badge was signed out to Volkova. She won't talk to you now. Ask me for a copy.
-    }
-    - else:
-        Volkova has the spare executive badge. She's on the trading floor. The wing is east of the data centre.
-    }
-}
-{found_architects_fund and irina_exec_badge_given and not satoshi_confronted:
-    You've the badge. Back stairs, east door of the data centre.
-    // Round 2 (R2-m10, R2-M3): only while the minder still stands in the way.
-    // Puzzle chains m5: and not once the player has been through his door.
-    // m06 S5: once the fund is found Kemal stands at the door, so the slip is closed.
-    {not minder_passed and not minder_ko and not minder_fighting and not minder_walked and not resolve_aim_open:
-        He keeps a minder on that corridor, and he has the key to Satoshi's door.
-        Tonight he's standing at it, and the FCA line won't open it.
-        {irina_recruited and not irina_ko:
-            Volkova's word will get you past him.
+- else:
+    {not recap_met_irina():
+        Volkova's office is west off the trading floor, on RFID.
+        {not rfid_guide_offered:
+            Your cloner reads her badge from across a desk.
         }
-        Or show him the casualty line on the fund, or fight him.
-    }
-}
-{irina_recruited and not architect_identity_found:
-    Volkova told you what his safe code means. Put it next to Priya's margin.
-}
-{satoshi_confronted and not irina_recruited and not architect_identity_found:
-    His safe is optional. Priya's margin notes, the clipping in his corridor and Volkova's email all point at it.
-}
-{satoshi_confronted and found_architects_fund and not assets_decided:
-    {transfer_started:
-        He's sweeping it while you stand there. Freeze what's left, or leave it running and watch it.
     - else:
-        The wallet's still yours to decide. Freeze it, or leave it running and watch it.
+        {not server_room_entered and not flag1_submitted and not flag3_submitted and not found_architects_fund:
+            {not found_password_lists:
+                {irina_ko or irina_struck:
+                    Volkova kept a wordlist of what people here pick. Ask and I'll send a copy.
+                - else:
+                    Volkova keeps a wordlist of what people here actually pick. Get it from her.
+                }
+            - else:
+                {not server_passphrase_known:
+                    There's an IT checklist on the checkpoint noticeboard. It has their house rule for door passphrases.
+                - else:
+                    The server room door takes a crypto term and a year. The checklist at the checkpoint gives the year.
+                    The term is whatever tops Volkova's list.
+                }
+            }
+        - else:
+            {not flag3_submitted and not found_architects_fund:
+                {recon_guide_offered and not flag1_submitted:
+                    The backend has a data-analytics service listening that shouldn't be. That's your way in. Map first.
+                - else:
+                    {flag1_submitted and not flag2_submitted:
+                        You've one account. Try that password everywhere before anything clever.
+                    - else:
+                        {flag2_submitted and not flag3_submitted:
+                            Next, the financial database. Get that flag in and the drop-site sends the door table.
+                        - else:
+                            Get onto the backend. The first account is the way in.
+                        }
+                    }
+                }
+            - else:
+                {not found_architects_fund:
+                    {not entered_data_center:
+                        The data centre's through the north door of the server room. The code's in the door controller export the drop-site sent.
+                    - else:
+                        The fund is one of the slots on the data centre's custody console.
+                    }
+                    {console_warned and not console_tripped:
+                        That console's logged one wrong slot already. Another and somebody's phone goes.
+                    }
+                - else:
+                    {not flag4_submitted:
+                        Get the vault account before you go into the executive wing.
+                    - else:
+                    {not satoshi_confronted and not satoshi_ko:
+                        {not irina_exec_badge_given:
+                            {irina_ko or irina_taken or irina_struck:
+                                {
+                                - irina_ko:
+                                    The spare executive badge was signed out to Volkova. Check where she went down, or ask me for a copy.
+                                - irina_taken:
+                                    The spare executive badge was signed out to Volkova, and the police have her now. Ask me for a copy.
+                                - else:
+                                    The spare executive badge was signed out to Volkova. She won't talk to you now. Ask me for a copy.
+                                }
+                            - else:
+                                Volkova has the spare executive badge. She's on the trading floor. The wing is east of the data centre.
+                            }
+                        - else:
+                            You've the badge. East door of the data centre.
+                            {not minder_passed and not minder_ko and not minder_fighting and not minder_walked and not resolve_aim_open:
+                                He keeps a minder on that corridor, and he has the key to Satoshi's door.
+                                Tonight he's standing at it, and the FCA line won't open it.
+                                {irina_recruited and not irina_ko:
+                                    Volkova's word will get you past him.
+                                }
+                                Or show him the casualty line on the fund, or fight him.
+                            }
+                        }
+                    - else:
+                        {not assets_decided:
+                            {transfer_started:
+                                He's sweeping it while you stand there. Freeze what's left, or leave it running and watch it.
+                            - else:
+                                The wallet's still yours to decide. Freeze it, or leave it running and watch it.
+                            }
+                        - else:
+                            {not irina_fate_decided:
+                                The money's settled. Volkova isn't. That's your call.
+                            - else:
+                                {not (flag1_submitted and flag2_submitted and flag3_submitted and flag4_submitted):
+                                    Before I pull you out, finish the backend. I want all four flags at the drop-site.
+                                - else:
+                                    That's everything. Look round if you want, then tell me to bring you in.
+                                }
+                            }
+                        }
+                    }
+                    }
+                }
+            }
+        }
     }
-}
-// Puzzle chains D2: the print kit's beat, once the player has seen the case.
-{resolve_aim_open and not signing_record_found:
-    His desk has a signing case on a thumb reader.
-    Lift his print with the fingerprint kit from something he handles outside the office.
-}
-{asset_decision_deferred and not found_architects_fund:
-    You can't decide about a wallet you haven't found. It's on the custody console.
-}
-{asset_decision_deferred and found_architects_fund and not found_wallet_keys:
-    The release authorisations are on the vault account on the backend. That's the last flag.
-}
-{assets_decided and not irina_fate_decided:
-    The money's settled. Volkova isn't. That's your call.
-}
-{assets_decided and irina_fate_decided and not (flag1_submitted and flag2_submitted and flag3_submitted and flag4_submitted):
-    Before I pull you out, finish the backend. I want all four flags at the drop-site.
-}
-{assets_decided and irina_fate_decided and flag1_submitted and flag2_submitted and flag3_submitted and flag4_submitted:
-    That's everything. Look round if you want, then tell me to bring you in.
 }
 -> hub
+
+=== function recap_met_irina ===
+~ return exchange_infiltrated or irina_ko or irina_fate_decided or found_password_lists or irina_badge_obtained or irina_badge_cloned or server_room_entered or flag1_submitted or found_architects_fund
+
+=== function h_bring ===
+~ return ready_to_extract && not start_debrief_cutscene
+=== function h_ko ===
+~ return satoshi_ko && not assets_decided
+=== function h_net ===
+~ return flag4_submitted && not reacted_network
+=== function h_fund ===
+~ return fund_debrief_available && not reacted_fund
+=== function h_exec_relay ===
+~ return (irina_ko or irina_taken or irina_struck) && found_architects_fund && not irina_exec_badge_given && has_keycard
+=== function h_slot ===
+~ return (entered_data_center or read_settlement_log) && not found_architects_fund
+=== function h_priya ===
+~ return blockchain_debrief_available && not reacted_blockchain && not found_architects_fund
+=== function h_flag1 ===
+~ return flag1_submitted && not reacted_first_server && not flag3_submitted
+=== function h_lists ===
+~ return found_password_lists && not reacted_password_lists && not flag1_submitted && not server_room_entered
+=== function h_reader ===
+~ return exec_reader_refused && not found_architects_fund && (irina_badge_obtained or irina_badge_cloned) && not irina_exec_badge_given && not exec_reader_asked && not h_exec_relay()
+=== function h_cto ===
+~ return (irina_ko or irina_taken or irina_struck) && not irina_badge_obtained && not irina_badge_cloned && has_keycard
+=== function h_word ===
+~ return (irina_ko or irina_taken or irina_struck) && not found_password_lists && has_text_file
+=== function h_guide ===
+~ return (druid_guide_offered && not druid_guide_hint_given) or (privesc_guide_offered && not privesc_guide_hint_given) or (cracking_guide_offered && not cracking_guide_hint_given) or (recon_guide_offered && not recon_guide_hint_given) or (rfid_guide_offered && not rfid_guide_hint_given) or (lockpick_guide_offered && not lockpick_guide_hint_given)
+=== function h_safe ===
+~ return found_architects_fund && not architect_identity_found && not executive_safe_opened
+=== function h_money ===
+~ return not blockchain_hint_given && not found_blockchain_evidence && not found_architects_fund
+=== function h_pass ===
+~ return not password_hint_given && not flag1_submitted
+=== function h_volk ===
+~ return not irina_guidance_asked && not irina_ko && not irina_fate_decided && not irina_struck
+=== function n1 ===
+~ temp n = 0
+{h_bring():
+    ~ n = 1
+}
+~ return n
+=== function n2 ===
+~ temp n = n1()
+{h_ko():
+    ~ n += 1
+}
+~ return n
+=== function n3 ===
+~ temp n = n2()
+{h_net():
+    ~ n += 1
+}
+~ return n
+=== function n4 ===
+~ temp n = n3()
+{h_fund():
+    ~ n += 1
+}
+~ return n
+=== function n5 ===
+~ temp n = n4()
+{h_exec_relay():
+    ~ n += 1
+}
+~ return n
+=== function n6 ===
+~ temp n = n5()
+{h_slot():
+    ~ n += 1
+}
+~ return n
+=== function n7 ===
+~ temp n = n6()
+{h_priya():
+    ~ n += 1
+}
+~ return n
+=== function n8 ===
+~ temp n = n7()
+{h_flag1():
+    ~ n += 1
+}
+~ return n
+=== function n9 ===
+~ temp n = n8()
+{h_lists():
+    ~ n += 1
+}
+~ return n
+=== function n10 ===
+~ temp n = n9()
+{h_reader():
+    ~ n += 1
+}
+~ return n
+=== function n11 ===
+~ temp n = n10()
+{h_cto():
+    ~ n += 1
+}
+~ return n
+=== function n12 ===
+~ temp n = n11()
+{h_word():
+    ~ n += 1
+}
+~ return n
+=== function n13 ===
+~ temp n = n12()
+{h_guide():
+    ~ n += 1
+}
+~ return n
+=== function n14 ===
+~ temp n = n13()
+{h_safe():
+    ~ n += 1
+}
+~ return n
+=== function n15 ===
+~ temp n = n14()
+{h_money():
+    ~ n += 1
+}
+~ return n
+=== function n16 ===
+~ temp n = n15()
+{h_pass():
+    ~ n += 1
+}
+~ return n
 
 // ================================================
 // STORY BEATS
@@ -428,20 +595,23 @@ Put it next to the house convention and the server room opens.
 
 === on_first_server_cracked ===
 #speaker:agent_0x99
-Someone will have reused it. Try it on the other accounts first.
-Then the financial database. Its flag gets you the door table from the drop-site.
+The financial database is next. Its flag gets you the door table from the drop-site.
 -> hub
 
 === on_blockchain_discovered ===
 #speaker:agent_0x99
 I've read it. She's good.
-Ransom and exploit money goes in. TalentStack's $847,000 and six advances come out of one of their cold slots.
+Ransom and exploit money goes in, and the payouts come out of one of their cold slots.
 She loses it in the middle. Their own records close the gap.
 -> on_blockchain_choices
 
 === on_blockchain_choices ===
 + [Which slot?]
-    The settlement log in the data centre says which.
+    {entered_data_center:
+        The log's on the transaction server behind you.
+    - else:
+        The settlement log in the data centre says which.
+    }
     If she's right, that slot is the account every cell draws on.
     -> hub
 + [So every cell banks here.]
@@ -457,7 +627,7 @@ I've got it in front of me.
 {not assets_decided:
     $12.8 million still in the wallet, pending for six cells. The advances have already gone.
 }
-Look who signed it. Satoshi's Ghost. The Crypto Anarchists' leader, and the man in the corner office upstairs.
+Look who signed it. Satoshi's Ghost. The Crypto Anarchists' leader, and the man in the corner office in the executive wing.
 Not Ghost Protocol, the other name on that page. They're one of the cells being paid.
 -> on_fund_choices
 
@@ -518,8 +688,8 @@ Watching still works if we detain him. The payout's pre-signed. We keep it quiet
 #speaker:agent_0x99
 // Pass 5 puzzle chains (m3): flag 4 can land in any order, so each line
 // checks whether its step is still ahead.
-That's the vault account, and the release authorisations are in your kit.
-{not satoshi_confronted and not irina_exec_badge_given:
+That's the vault account.
+{not satoshi_confronted and not irina_exec_badge_given and not found_architects_fund:
     Satoshi's wing is on an executive badge. The spare's signed out to Volkova.
 }
 {not irina_fate_decided:
@@ -536,7 +706,7 @@ That's the vault account, and the release authorisations are in your kit.
     Watch it and they reach the cells, and we learn who the cells are.
     #exit_conversation
     -> hub
-+ {not satoshi_confronted} [I'm going up.]
++ {not satoshi_confronted} [I'm going in.]
     He'll be expecting someone. Let it be you.
     #exit_conversation
     -> hub
@@ -575,11 +745,18 @@ That's the vault account, and the release authorisations are in your kit.
 
 === safe_help ===
 #speaker:agent_0x99
-Three things: the email on Volkova's desk, Priya's margin notes, and the press clipping in his corridor.
+~ safe_help_level += 1
+{safe_help_level:
+- 1:
+    He picked something he sees every day.
+- else:
+    Three things: the email on Volkova's desk, Priya's margin notes, and the press clipping in his corridor.
+}
 -> hub
 
 === exec_reader_help ===
 #speaker:agent_0x99
+~ exec_reader_asked = true
 That reader wants the spare executive badge, not the CTO one.
 {irina_ko or irina_taken or irina_struck:
     {
@@ -598,6 +775,9 @@ That reader wants the spare executive badge, not the CTO one.
     - else:
         Ops signed it out to Volkova. Find the fund first, then you've a reason to ask her for it.
     }
+}
+{resolve_aim_open and not signing_record_found:
+    His signing case wants his thumb. The press clipping in his corridor is a surface he touches.
 }
 -> relay_done
 
@@ -625,7 +805,7 @@ Rebuilt from the reader logs. Sent. Her office is west off the trading floor.
     -> relay_done
 }
 #give_item:keycard:relayed_executive_badge
-Rebuilt from the reader logs. Sent. Back stairs, east door of the data centre.
+Rebuilt from the reader logs. Sent. East door of the data centre.
 -> relay_done
 
 === relay_done ===
@@ -645,12 +825,14 @@ He's down. Extraction's on its way for him.
 }
 {found_architects_fund:
     {
-    - sweep_3_lost:
-        Which leaves the wallet to you. $3.2 million still pending. What do we do with it?
-    - sweep_2_lost:
-        Which leaves the wallet to you. $6.4 million still pending. What do we do with it?
-    - sweep_1_lost:
-        Which leaves the wallet to you. $9.6 million still pending. What do we do with it?
+    - transfer_started and sweep_3_lost:
+        Which leaves the wallet to you. $3.2 million left, and falling. What do we do with it?
+    - transfer_started and sweep_2_lost:
+        Which leaves the wallet to you. $6.4 million left, and falling. What do we do with it?
+    - transfer_started and sweep_1_lost:
+        Which leaves the wallet to you. $9.6 million left, and falling. What do we do with it?
+    - transfer_started:
+        Which leaves the wallet to you. $12.8 million left, and falling. What do we do with it?
     - else:
         Which leaves the wallet to you. $12.8 million still pending. What do we do with it?
     }
@@ -661,6 +843,7 @@ He's down. Extraction's on its way for him.
 
 === satoshi_ko_choice ===
 + {found_architects_fund and found_wallet_keys} [Freeze it. Move it into our wallet before anyone notices he's gone quiet.]
+    ~ assets_decided = true
     #set_variable:assets_seized=true
     #set_variable:assets_decided=true
     #complete_task:decide_asset_strategy
@@ -677,6 +860,7 @@ He's down. Extraction's on its way for him.
     #exit_conversation
     -> hub
 + {found_architects_fund} [Leave it running. I want every cell that reaches for it on a list.]
+    ~ assets_decided = true
     #set_variable:monitoring_enabled=true
     #set_variable:assets_decided=true
     #complete_task:decide_asset_strategy
@@ -705,12 +889,12 @@ He's down. Extraction's on its way for him.
 === extract_call ===
 // lint: call-knot
 #speaker:agent_0x99
-{ extract_choices > 0:
+{ extract_offered:
     Police are close now.
 - else:
     The rest of the police are twenty minutes out. Whatever you leave in there is their evidence.
 }
-{not architect_identity_found:
+{not extract_offered and not architect_identity_found:
     {executive_safe_opened:
         You opened his safe and left the file in it, for one.
     - else:
@@ -721,6 +905,7 @@ He's down. Extraction's on its way for him.
 
 === extract_choices ===
 // lint: call-knot
+~ extract_offered = true
 + [Bring me in. #ending_check]
     // One click: the ending question (if optionals are open) is asked on this choice, so
     // "Keep going" leaves the call-in task open and nothing is said. Blind m12.

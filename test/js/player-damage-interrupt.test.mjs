@@ -12,6 +12,7 @@ const src = join(here, '../../public/break_escape/js/systems/player-damage-inter
 const dir = mkdtempSync(join(tmpdir(), 'player-damage-interrupt-'));
 writeFileSync(join(dir, 'interrupt.mjs'), readFileSync(src, 'utf8'));
 const { closeMinigameOnDamage } = await import(pathToFileURL(join(dir, 'interrupt.mjs')).href);
+globalThis.__interrupt = await import(pathToFileURL(join(dir, 'interrupt.mjs')).href);
 
 // A framework whose endMinigame mirrors the real one: complete(false) -> endMinigame
 function makeFramework(withMinigame = true) {
@@ -137,6 +138,81 @@ test('a hit leaves the phone open, with an HP notice that every hit refreshes', 
     assert.equal(column.children.length, 1);
 });
 
+// BE0 19 Dec: the toast alone was easy to miss while the phone was open, so a hit also shakes the
+// phone frame and flashes a red edge; and a hit that leaves HP at or below 30% closes the phone.
+function fakeDoc() {
+    const made = [];
+    const el = () => {
+        const e = { style: {}, className: '', children: [], animations: [], attrs: {} };
+        e.setAttribute = (k, v) => { e.attrs[k] = v; };
+        e.remove = () => { e.removed = true; if (e.parent) e.parent.children.splice(e.parent.children.indexOf(e), 1); };
+        e.animate = (frames, opts) => { e.animations.push({ frames, opts }); };
+        e.appendChild = (c) => { c.parent = e; e.children.push(c); };
+        e.querySelector = (sel) => e.children.find(c => sel === '.' + c.className) || null;
+        return e;
+    };
+    return { createElement: () => { const e = el(); made.push(e); return e; }, made, el };
+}
+
+test('a hit with the phone open shakes the frame and flashes a red edge, on top of the toast', () => {
+    const doc = fakeDoc();
+    const fw = makeFramework();
+    const frame = doc.el();
+    const container = doc.el();
+    fw.currentMinigame._sceneType = 'phone-chat';
+    fw.currentMinigame.params = {};
+    fw.currentMinigame.container = container;
+    fw.currentMinigame.gameContainer = frame;
+    const notes = [];
+    const realDoc = globalThis.document;
+    globalThis.document = doc;
+    try {
+        assert.equal(closeMinigameOnDamage(4, { framework: fw, notify: (...a) => { notes.push(a); return null; }, hp: 70, maxHP: 100 }), false);
+        assert.ok(fw.currentMinigame, 'still open above 30%');
+        assert.equal(notes.length, 1, 'toast still shown');
+        const flash = container.children.find(c => c.className === 'phone-hit-flash');
+        assert.ok(flash, 'red edge element added inside the phone window');
+        assert.match(flash.style.cssText, /border:\s*8px solid #e0201c/);
+        assert.match(flash.style.cssText, /border-radius:\s*0/, 'square edge, no radius');
+        assert.match(flash.style.cssText, /pointer-events:none/, 'never eats a click');
+        assert.equal(flash.animations.length, 1);
+        assert.equal(frame.animations.length, 1, 'frame shake');
+        assert.ok(frame.animations[0].frames.some(f => /translate\(-?[1-9]/.test(f.transform)), 'it moves');
+        // A second hit replaces the flash rather than stacking
+        closeMinigameOnDamage(4, { framework: fw, notify: () => null, hp: 66, maxHP: 100 });
+        assert.equal(container.children.filter(c => c.className === 'phone-hit-flash' && !c.removed).length, 1);
+    } finally { globalThis.document = realDoc; }
+});
+
+test('a hit that leaves the player at or below 30% HP closes the phone, saying why', () => {
+    const { PHONE_CLOSE_HP_FRACTION } = globalThis.__interrupt;
+    assert.equal(PHONE_CLOSE_HP_FRACTION, 0.3);
+    for (const [hp, closes] of [[31, false], [30, true], [12, true], [1, true]]) {
+        const fw = makeFramework();
+        fw.currentMinigame._sceneType = 'phone-chat';
+        fw.currentMinigame.params = {};
+        const notes = [];
+        const got = closeMinigameOnDamage(5, { framework: fw, notify: (...a) => { notes.push(a); return null; }, hp, maxHP: 100 });
+        assert.equal(got, closes, `hp ${hp}`);
+        assert.deepEqual(fw.ended, closes ? [false] : [], `hp ${hp} closed through complete(false)`);
+        if (closes) {
+            assert.match(notes[0][0], new RegExp(`badly hurt.*HP ${hp}/100.*phone closed`), 'the toast says why');
+        } else {
+            assert.match(notes[0][0], /Close the phone \(Esc\)/);
+        }
+    }
+    // Scales with max HP: 3 of 10 is 30%
+    const fw = makeFramework();
+    fw.currentMinigame._sceneType = 'phone-chat';
+    fw.currentMinigame.params = {};
+    assert.equal(closeMinigameOnDamage(1, { framework: fw, notify: () => null, hp: 3, maxHP: 10 }), true);
+    // Unknown HP never closes the phone by guess
+    const fw2 = makeFramework();
+    fw2.currentMinigame._sceneType = 'phone-chat';
+    fw2.currentMinigame.params = {};
+    assert.equal(closeMinigameOnDamage(1, { framework: fw2, notify: () => null, playerHealth: null }), false);
+});
+
 test('a knockout or a phone cutscene still closes the phone', () => {
     const fw = makeFramework();
     fw.currentMinigame._sceneType = 'phone-chat';
@@ -148,6 +224,51 @@ test('a knockout or a phone cutscene still closes the phone', () => {
     fw2.currentMinigame._sceneType = 'phone-chat';
     fw2.currentMinigame.params = { cutscene: true };
     assert.equal(closeMinigameOnDamage(10, { framework: fw2, notify: () => {} }), true);
+});
+
+// m04 fix round 3 (game 25873): a locked reader under a hunter's hits closed on every hit (a hit about
+// each second, a pick plus an 800 ms scan to do), so the player was KO'd at the door from 100 HP.
+// What happens now: an attack already in flight can land while the reader is open and it stays open
+// (HP notice); no new attack starts while it is open (minigameBlocksAttacks, npc-attack-guard.test.mjs);
+// a knockout closes it.
+test('a hit leaves the fingerprint reader open, with an HP notice; a knockout still closes it', () => {
+    const fw = makeFramework();
+    fw.currentMinigame._sceneType = 'fingerprint-reader';
+    const notes = [];
+    assert.equal(closeMinigameOnDamage(5, { framework: fw, notify: (...a) => notes.push(a), hp: 85, maxHP: 100 }), false);
+    assert.ok(fw.currentMinigame, 'still open');
+    assert.deepEqual(fw.ended, []);
+    assert.equal(notes.length, 1);
+    assert.match(notes[0][0], /You're being hit! HP 85\/100\. Keep going, or step away \(Esc\) to fight back\./);
+    assert.equal(notes[0][1], 'warning');
+    // Other minigames still close on a hit (a lockpick, a keypad)
+    const fw2 = makeFramework();
+    fw2.currentMinigame._sceneType = 'lockpicking';
+    assert.equal(closeMinigameOnDamage(5, { framework: fw2, notify: () => {} }), true);
+    // The knockout hit closes the reader
+    assert.equal(closeMinigameOnDamage(5, { framework: fw, notify: () => {}, ko: true }), true);
+    assert.deepEqual(fw.ended, [false]);
+    assert.equal(fw.currentMinigame, null, 'closed by the knockout');
+});
+
+test('a hit on the open reader is not a damage close: minigameClosedByDamage stays false', async () => {
+    const { minigameClosedByDamage } = await import(pathToFileURL(join(dir, 'interrupt.mjs')).href);
+    const fw = makeFramework();
+    fw.currentMinigame._sceneType = 'fingerprint-reader';
+    const now = Date.now() + 10 * 60 * 1000; // well clear of any earlier test's close
+    assert.equal(closeMinigameOnDamage(5, { framework: fw, notify: () => {}, now }), false);
+    assert.equal(minigameClosedByDamage(1500, now + 1), false);
+});
+
+test('a reader that takes no hit raises no notice: dismissPhoneHitNotice finds nothing to take down', async () => {
+    const { dismissPhoneHitNotice } = await import(pathToFileURL(join(dir, 'interrupt.mjs')).href);
+    dismissPhoneHitNotice(); // clear any notice an earlier test left
+    const fw = makeFramework();
+    fw.currentMinigame._sceneType = 'fingerprint-reader';
+    const notes = [];
+    assert.equal(closeMinigameOnDamage(0, { framework: fw, notify: (...a) => notes.push(a) }), false);
+    assert.equal(notes.length, 0);
+    assert.equal(dismissPhoneHitNotice(), false);
 });
 
 test('player-health tells the interrupt when a hit is a knockout', () => {

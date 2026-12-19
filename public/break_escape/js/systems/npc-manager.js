@@ -1398,12 +1398,23 @@ export default class NPCManager {
   /**
    * "Name is calling", "Name sent a message" or "Name wants to talk to you", once per held
    * contact. kind: 'call' | 'message' | 'talk'.
+   * The toast goes stale (notifications.js staleIf) once no conversation from this contact of this
+   * kind is waiting out the fight any more: it has opened, or was dropped. A toast held behind a
+   * panel (the held chat itself, opened by the pump) is then dropped unseen instead of replayed
+   * after the chat, promising a conversation that has already happened. Only held conversations
+   * that would raise this same toast count, so an unrelated chat opening and closing leaves it
+   * alone. They are matched by the name shown and the kind, not the NPC id: the hold keeps one
+   * toast for identical text (isQueuedDuplicate), which two held conversations from one contact,
+   * or two contacts with one display name (m08's two agent_0x99 records), share. It stays until
+   * none of them is held.
    */
   _toastHeld(npcId, kind) {
-    const name = this.getNPC(npcId)?.displayName || npcId;
+    const shownName = (id) => this.getNPC(id)?.displayName || id;
+    const name = shownName(npcId);
     const what = kind === 'call' ? 'is calling'
       : kind === 'message' ? 'sent a message' : 'wants to talk to you';
-    try { window.showNotification?.(`${name} ${what}. It opens when the fight is over.`, 'info', 'Incoming', 4000); } catch (e) { /* cosmetic */ }
+    const staleIf = () => !this._scriptedCallQueue.some(q => q.combatHeld && q.heldToastKind === kind && shownName(q.npcId) === name);
+    try { window.showNotification?.(`${name} ${what}. It opens when the fight is over.`, 'info', 'Incoming', 4000, { staleIf }); } catch (e) { /* cosmetic */ }
   }
 
   /**
@@ -1442,7 +1453,8 @@ export default class NPCManager {
     if (opts.front) this._scriptedCallQueue.unshift(conv); else this._scriptedCallQueue.push(conv);
     let voiced = false;
     try { voiced = conv.sceneType === 'phone-chat' && conv.params?.()?.voiced === true; } catch (e) { /* cosmetic */ }
-    this._toastHeld(conv.npcId, voiced ? 'call' : (conv.sceneType === 'phone-chat' ? 'message' : 'talk'));
+    conv.heldToastKind = voiced ? 'call' : (conv.sceneType === 'phone-chat' ? 'message' : 'talk');
+    this._toastHeld(conv.npcId, conv.heldToastKind);
     this.saveHeldConversations();
     this._pumpScriptedCallQueue();
   }
@@ -1619,6 +1631,7 @@ export default class NPCManager {
       if (framework && !this._scriptedCallBusy() && framework.currentMinigame &&
           head.interrupt && !head.dropIfBusy && !window.playerIsKnockedOut?.()) {
         this._scriptedCallQueue.splice(at, 1);
+        head.combatHeld = false;   // left the hold: a copy re-queued later is not saved or deduped as fight-held
         this.saveHeldConversations();
         this._interruptAndOpen(head, 'the open minigame (queued call)');
         return;
@@ -1629,6 +1642,7 @@ export default class NPCManager {
         return;
       }
       const conv = this._scriptedCallQueue.splice(at, 1)[0];
+      conv.combatHeld = false;   // left the hold: a copy re-queued later is not saved or deduped as fight-held
       this.saveHeldConversations();
       this._scriptedCall = { npcId: conv.npcId, minigame: null };
       this._openScriptedConversation(conv);
@@ -3406,18 +3420,23 @@ export default class NPCManager {
    * not skipped by its guard global. introduceScenario (helpers.js) waits on this
    * so the Mission Brief popup doesn't end the briefing: the briefing sets its
    * guard global when it starts, so a displaced briefing never comes back.
+   * A timed ring call is not an opening cutscene: unanswered it waits under the brief
+   * (data-blocks-ring); once answered it counts through callActive().
    */
   hasPendingOpeningConversation(withinMs = 10000) {
     const globals = window.gameState?.globalVariables || {};
     // A timedConversation delivered but queued behind another scene is still to come
     if (this._scriptedCallQueue.some(c => c.opening)) return true;
-    // A timed ring call still queued, ringing or held (row 30)
-    if (window.phoneRinger?.hasOpeningOffer?.()) return true;
+    // A timed ring call that is queued, ringing or held does NOT hold the brief: the brief carries
+    // data-blocks-ring, so the ring waits under it and keeps its full window after it closes.
     // An answered call is `connected` and not yet a minigame during the open delay:
-    // hasOpeningOffer leaves it out, and the brief would open in that gap (A2b R1 M1)
+    // the brief would open in that gap (A2b R1 M1)
     if (window.phoneRinger?.callActive?.()) return true;
+    const ringsOnPhone = (c) => !!c.ring && typeof window.phoneRinger?.offer === 'function'
+      && this.getNPC(c.npcId)?.npcType === 'phone' && c.videoCall !== true;
     return this.timedConversations.some(c =>
       !c.delivered &&
+      !ringsOnPhone(c) &&
       (c.delay || 0) <= withinMs &&
       (!c.waitForEvent || c.waitForEvent === 'game_loaded') &&
       !(c.skipIfGlobal && globals[c.skipIfGlobal]));

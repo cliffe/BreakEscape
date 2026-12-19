@@ -2,9 +2,11 @@ INCLUDE m10_carryover_vars.ink
 // m10 Full Disclosure: Elena Rodriguez on the phone, the by-hand cut (group C).
 // US English. Phone NPC elena_phone. Home knot `start` is gated and silent.
 // The voiced call is `cut_call` (targetKnot; resume: true; OT §4.9, CONTRACT §1.6, §4).
-// No prefix for the contact, no narrator, no printed variables.
+// No prefix for the contact, no printed variables. M11: the KO cut call opens
+// with one unvoiced Narrator line.
 
 VAR elena_decided_said = false   // FA row 90: said on the first ring only
+VAR cut_ko_told = false   // M11: the KO narration has shown
 
 === start ===
 + [(Put the phone away.)]
@@ -33,10 +35,14 @@ VAR elena_decided_said = false   // FA row 90: said on the first ring only
 {gallery_shutter_cut:
     -> cut_call
 }
+{voltage_outcome == "ko" and not cut_ko_told:
+    ~ cut_ko_told = true
+    Narrator: Voltage goes down against his own switchgear. You cuff him to the rail.
+}
 It's Elena Rodriguez. They patched me into your feed. I've worked on switchgear older than this. Not much of it.
 {not elena_decided_said:
     ~ elena_decided_said = true
-    Your director decided what to do with me. This is it.
+    Your director's deal is simple. I help you tonight, and that goes in my file.
 }
 There's a grey cabinet by the door. A key switch and a breaker row, labelled GALLERY SHUTTER.
 -> cut_0_menu
@@ -82,7 +88,7 @@ Breaker row. The shutter's third from the left. Leave the rest alone, they feed 
 // Dialogue R3 m1: a question, so the instruction answers it.
 // Dialogue R4 m1: checks the breaker without inviting a list.
 + [Just that one?]
-    Third from the left. Go pull it.
+    Just that one. Go pull it.
     -> cut_2_go
 = cut_2_go
 + [On it.]
