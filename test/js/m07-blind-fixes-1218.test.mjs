@@ -57,10 +57,15 @@ test('Server Hall: trace_the_intrusion opens on flag 1, not on entry, and flag 1
   assert.deepEqual(flag1.unlockAim, ['trace_the_intrusion']);
   assert.equal(flag1.onceOnly, true);
   assert.ok(evalCond(flag1.condition, {}));
-  const last = hax().eventMappings[hax().eventMappings.length - 1];
-  assert.equal(last.eventPattern, 'room_entered:operations_floor');
-  assert.match(last.sendTimedMessage.message, /RFID guide/);
-  assert.doesNotMatch(last.sendTimedMessage.message, /PIN's the audit date/);
+  const maps = hax().eventMappings;
+  const rfidRows = maps.filter((m) => m.eventPattern === 'room_entered:operations_floor' && m.sendTimedMessage && /RFID guide/.test(m.sendTimedMessage.message));
+  const rfid = rfidRows[rfidRows.length - 1];
+  assert.ok(rfid, 'RFID ops-floor row is still present');
+  assert.doesNotMatch(rfid.sendTimedMessage.message, /PIN's the audit date/);
+  // C-2 and B-3 appended seven rows after the RFID ops-floor text; the last is the vault-exit occupancy clear.
+  const last = maps[maps.length - 1];
+  assert.equal(last.eventPattern, 'room_entered');
+  assert.equal(last.setGlobal.in_cable_vault, false);
 });
 
 test('Server Hall: the first task names the Field Console and the SAFETYNET Relay', { skip }, () => {
