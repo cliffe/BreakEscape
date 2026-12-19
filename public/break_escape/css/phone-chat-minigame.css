@@ -1123,7 +1123,7 @@
     .phone-call-mode #conversation-view .call-status-bar {
         box-sizing: border-box;
         height: 36px;
-        padding: 0 52px 0 10px;
+        padding: 0 var(--call-bar-room, 52px) 0 10px;   /* room for End call, plus Notepad and Casebook (set below) */
         gap: 8px;
         white-space: nowrap;
         border-bottom: none;
@@ -2294,6 +2294,12 @@
 .phone-call-mode .call-panel-button img { width: 24px; height: 24px; image-rendering: pixelated; pointer-events: none; }
 .phone-call-mode .call-panel-button:hover { background: rgba(0, 0, 0, 0.25); }
 .phone-call-mode .call-panel-button:focus-visible { outline: 3px solid #fff; outline-offset: 1px; }
-/* Where the end-call button sits in the status bar (the 820px call block above), the status bar leaves
-   room for these too. No media block of its own: the call tests allow only the existing ones. */
-.phone-call-mode #conversation-view:has(.call-panel-button) .call-status-bar { padding-right: 140px; }
+.phone-call-mode .call-panel-button:disabled { opacity: 0.35; cursor: default; }
+/* Taller than 820px: End call stays centred and the row grows to its left (right-anchored), so End call
+   never moves when the Casebook button appears. Up to 820px tall the 820px call block above takes End
+   call and these buttons to the status bar's right edge (its own padding wins over this one). */
+.phone-call-mode .call-controls { justify-content: flex-end; padding-right: calc(50% - 30px); }
+/* Room the status bar leaves on its right for the buttons (read by the 820px block's padding). Plain
+   classes the call screen sets, so nothing here needs :has. 52px is End call alone. */
+.phone-call-mode #conversation-view.call-panel-buttons { --call-bar-room: 96px; }
+.phone-call-mode #conversation-view.call-panel-casebook { --call-bar-room: 140px; }

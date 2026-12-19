@@ -344,6 +344,27 @@ export function closeMinigameOnDamage(amount, deps = {}) {
     return false;
   }
 
+  // The Notepad or Casebook opened over a call that a hit would not close (not forced): a hit that
+  // lands on the panel (an attack already winding up when it opened) closes the panel as the player's
+  // own close, so the call comes back and shows the notice, as it would have with no panel open.
+  // A knock-out, or a forced call (released with the panel), takes the normal route below.
+  {
+    const back = current.params?.returnTo;
+    const call = back?.onOwnClose === true ? back._parentParams : null;
+    if (call && call.ringerCall && call.cutscene !== true && call.disableClose !== true &&
+        current._sceneType !== 'phone-chat' && deps.ko !== true && typeof current.complete === 'function') {
+      try {
+        current.closedByPlayer = true;
+        current.complete(false);
+      } catch (err) {
+        console.error('Failed to close the panel over a call on player damage:', err);
+        try { framework.forceCloseMinigame(); } catch (e) { /* nothing more to do */ }
+      }
+      notifyPhoneHit(notify, deps);
+      return false;
+    }
+  }
+
   // Mark before closing: the failure callbacks run inside complete(false).
   lastDamageCloseAt = typeof deps.now === 'number' ? deps.now : Date.now();
 

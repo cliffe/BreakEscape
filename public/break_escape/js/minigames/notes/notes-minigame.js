@@ -978,6 +978,10 @@ export function startNotesMinigame(item, noteContent, observationText, navigateT
                 window.pendingTextFileReturn = null;
             };
 
+            // A call that opened this panel owns the return (the framework's returnTo): the older
+            // container, phone and text-file returns must not open over the call it just reopened
+            if (params.returnTo) return;
+
             // Check if we need to return to a container after notes minigame. A file read
             // from a container comes back first (below), and its own X then spends the
             // container's return (R4 m1). A note to take (itemToTake) is always handled here.

@@ -291,7 +291,29 @@ export default class PhoneChatUI {
         messages?.setAttribute('title', `${skipHintText()} the line`);
     }
 
-    /** Start the call's running time from zero. */
+    /**
+     * The Notepad and Casebook buttons on the call bar. The phone supplies `panelState()` ('ready' when
+     * the call rests on its choices, 'busy' while lines or a pick are in flight, 'off' while dialling,
+     * ringing out or ended) and `casebookHeld()`. Busy disables them; off hides them. The classes on the
+     * conversation view tell the CSS how much room the status bar must leave (no :has needed).
+     * End call is the last button in the row and never moves.
+     */
+    syncPanelButtons() {
+        const { callNotesButton: notes, callCasebookButton: book, conversationView: view } = this.elements || {};
+        if (!notes && !book) return;
+        const bar = typeof document !== 'undefined' ? document.getElementById('call-status-bar') : null;
+        const barOff = !!bar && (bar.classList.contains('call-ended') || bar.classList.contains('call-dialling'));
+        let state = typeof this.panelState === 'function' ? this.panelState() : 'ready';
+        if (barOff) state = 'off';
+        if (state === 'ready' && view && !view.classList.contains('call-has-choices')) state = 'busy';
+        const showBook = state !== 'off' && !!(typeof this.casebookHeld === 'function' && this.casebookHeld());
+        if (notes) { notes.hidden = state === 'off'; notes.disabled = state !== 'ready'; }
+        if (book) { book.hidden = !showBook; book.disabled = state !== 'ready'; }
+        view?.classList.toggle('call-panel-buttons', state !== 'off');
+        view?.classList.toggle('call-panel-casebook', showBook);
+    }
+
+    /** Start the call's running time, or carry it on when this is a reopened call (from the time it connected, not zero). */
     startCallTimer() {
         this.stopCallTimer();
         const el = this.elements?.callTimer;
@@ -326,6 +348,7 @@ export default class PhoneChatUI {
         if (label) label.textContent = 'CALL ENDED';   // upper case, as the ON CALL bar it replaces (the dot goes with the text)
         timer.textContent = shown;
         bar.classList.add('call-ended');
+        this.syncPanelButtons();
         this.elements.choicesContainer && (this.elements.choicesContainer.innerHTML = '');
         // no replies left, so no "more choices" cue either
         this.elements.choicesMoreCue?.classList.remove('visible');
@@ -345,6 +368,7 @@ export default class PhoneChatUI {
         const caption = this.container.querySelector('#call-caption');
         bar.classList.toggle('call-ended', mode === 'noanswer');
         bar.classList.toggle('call-dialling', mode === 'calling');
+        this.syncPanelButtons();
         if (mode === 'oncall') {
             if (label) label.innerHTML = '<span class="call-status-dot" aria-hidden="true"></span>ON CALL';
             return;
@@ -1705,8 +1729,8 @@ export default class PhoneChatUI {
             this.clearChoices();
             return;
         }
-        if (this.isCallMode) this.elements.conversationView?.classList.add('call-has-choices');
-        
+        if (this.isCallMode) { this.elements.conversationView?.classList.add('call-has-choices'); this.syncPanelButtons(); }
+
         const box = this.elements.choicesContainer;
         // Honour the hand-off only while focus has not gone anywhere else since the pick
         const active = typeof document !== 'undefined' ? document.activeElement : null;
@@ -1776,7 +1800,7 @@ export default class PhoneChatUI {
         }
         this.elements.choicesContainer.innerHTML = '';
         this.elements.choicesMoreCue?.classList.remove('visible');
-        if (this.isCallMode) this.elements.conversationView?.classList.remove('call-has-choices');
+        if (this.isCallMode) { this.elements.conversationView?.classList.remove('call-has-choices'); this.syncPanelButtons(); }
         this.syncSkipHint();
     }
     

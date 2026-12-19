@@ -71,11 +71,11 @@ export const CALL_SPEAKING_HTML = `
 
 export const CALL_CONTROLS_HTML = `
     <div class="call-controls" id="call-controls">
-        <button type="button" class="call-panel-button" id="call-notes-button" aria-label="Open Notepad" title="Notepad">
-            <img src="/break_escape/assets/icons/notes.png" alt="" width="16" height="16">
-        </button>
-        <button type="button" class="call-panel-button" id="call-casebook-button" aria-label="Open Casebook" title="Casebook" hidden>
+        <button type="button" class="call-panel-button" id="call-casebook-button" aria-label="Casebook" title="Casebook" hidden disabled>
             <img src="/break_escape/assets/objects/casebook.png" alt="" width="16" height="16">
+        </button>
+        <button type="button" class="call-panel-button" id="call-notes-button" aria-label="Notepad" title="Notepad" disabled>
+            <img src="/break_escape/assets/icons/notes.png" alt="" width="16" height="16">
         </button>
         <button type="button" class="call-end-button" id="call-end-button" aria-label="End call" title="End call">
             <img class="call-end-icon" src="/break_escape/assets/icons/call-end.png" alt="" width="32" height="32">
