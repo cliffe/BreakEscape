@@ -22,10 +22,10 @@ if [ "$n" -lt ${openPolls} ]; then echo "OPEN "; else echo "${finalLine}"; fi
     return { dir, gh, polls: () => Number(readFileSync(counter, 'utf8')) };
 }
 
-function run(args, gh, cwd) {
+function run(args, gh, cwd, extraEnv = {}) {
     return spawnSync('bash', [SCRIPT, ...args], {
         cwd, encoding: 'utf8', timeout: 20000,
-        env: { ...process.env, WAIT_PR_GH: gh, GIT_CEILING_DIRECTORIES: cwd },
+        env: { ...process.env, WAIT_PR_GH: gh, WAIT_PR_MIN_INTERVAL: '0', GIT_CEILING_DIRECTORIES: cwd, ...extraEnv },
     });
 }
 
@@ -71,4 +71,24 @@ test('rejects bad arguments with exit 2', () => {
         assert.equal(run(args, f.gh, f.dir).status, 2, JSON.stringify(args));
     }
     assert.equal(f.polls(), 0);
+});
+
+test('gives up with exit 3 when gh fails 15 times in a row', () => {
+    const f = fakeGh('MERGED abc', 0);
+    const broken = join(f.dir, 'broken');
+    writeFileSync(broken, '#!/usr/bin/env bash\necho "gh: not logged in" >&2; exit 4\n');
+    chmodSync(broken, 0o755);
+    const r = run(['5', '--interval', '0'], broken, f.dir);
+    assert.equal(r.status, 3);
+    assert.match(r.stdout, /gh failed 15 checks in a row, giving up: gh: not logged in/);
+    assert.match(r.stderr, /gh failed 5 times in a row/);
+});
+
+test('raises a tiny interval to the 10 s floor', () => {
+    const f = fakeGh('MERGED abc', 1000);
+    const t0 = Date.now();
+    const r = run(['5', '--interval', '0', '--timeout', '1'], f.gh, f.dir, { WAIT_PR_MIN_INTERVAL: '2' });
+    assert.equal(r.status, 124);
+    assert.equal(f.polls(), 2);
+    assert.ok(Date.now() - t0 >= 1900);
 });
