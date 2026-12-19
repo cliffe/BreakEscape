@@ -11,7 +11,7 @@ Read the Start button once. Then open the Safe and leave its PIN screen open. Ab
 | Metric | Value |
 |---|---|
 | Story aims | 1 |
-| Total tasks | 1 (0 optional) |
+| Total tasks | 0 (0 optional) |
 | VM flag challenges | 0 |
 | Physical locks | 1 |
 | AND-gate convergences | 0 |

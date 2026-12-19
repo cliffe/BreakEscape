@@ -167,6 +167,8 @@ export default class NPCManager {
   static DELAYED_MAPPING_RETRY_MS = 500;
   // sendTimedMessage.waitUntilIdle: a text held this long past its due time is delivered anyway (maxWaitMs overrides)
   static DEFAULT_WAIT_IDLE_MAX_MS = 120000;
+  /** maxWaitMs as stored: a positive whole number of ms, else null (the default cap applies). */
+  static normaliseMaxWaitMs(x) { return Number(x) > 0 ? Math.round(Number(x)) : null; }
   // Room preload (plan 15): how _holdForDormancy sorts an eventMapping's keys while its NPC's room sleeps. The S4
   // validator reads the same lists, so the two cannot drift.
   //  agency: what the player could see or hear; held until wake.
@@ -2540,7 +2542,7 @@ export default class NPCManager {
         skipIfGlobal: msgConfig.skipIfGlobal || null,   // checked at delivery, not at the event
         deliverWhileTalking: msgConfig.deliverWhileTalking === true,
         waitUntilIdle: msgConfig.waitUntilIdle === true,
-        maxWaitMs: msgConfig.maxWaitMs
+        maxWaitMs: NPCManager.normaliseMaxWaitMs(msgConfig.maxWaitMs)
       });
       console.log(`📨 Scheduled timed message for ${npcId}: "${msgConfig.message}" (delay: ${msgConfig.delay}ms, targetKnot: ${msgConfig.targetKnot || 'default'})`);
     }
@@ -3255,7 +3257,7 @@ export default class NPCManager {
       skipIfGlobal: skipIfGlobal || null,
       deliverWhileTalking: deliverWhileTalking === true,   // E1: exempt from holdTimedTextsWhileTalking
       waitUntilIdle: waitUntilIdle === true,               // held while the player is busy (any minigame, chat, VM, modal)
-      maxWaitMs: Number(maxWaitMs) > 0 ? Math.round(Number(maxWaitMs)) : null,   // null: DEFAULT_WAIT_IDLE_MAX_MS
+      maxWaitMs: NPCManager.normaliseMaxWaitMs(maxWaitMs),   // null: DEFAULT_WAIT_IDLE_MAX_MS
       triggerTime: waitForEvent ? null : actualDelay // Only set triggerTime if not waiting for event
     };
 
@@ -3521,7 +3523,9 @@ export default class NPCManager {
 
   /**
    * Is a due text held by its own `waitUntilIdle`? Unflagged texts never are. The cap counts from the
-   * due time (triggerTime), so a reload restores it with the countdown; at the cap the text is released
+   * due time (triggerTime). After a reload the cap restarts from the new due time, because remainingMs is
+   * the last synced snapshot; that is harmless, since a reload leaves the player idle (the Resume overlay
+   * is up and the held text arrives soon after they are idle again). At the cap the text is released
    * even if the player is still busy. The cap does not override holdTimedTextsWhileTalking: that filter
    * runs first, so with that scenario flag on, a chat still holds the text until it closes.
    * @param {Object} m
@@ -3531,7 +3535,7 @@ export default class NPCManager {
    */
   _heldForIdle(m, elapsed, busy) {
     if (!m.waitUntilIdle) return false;
-    const cap = Number(m.maxWaitMs) > 0 ? Number(m.maxWaitMs) : NPCManager.DEFAULT_WAIT_IDLE_MAX_MS;
+    const cap = NPCManager.normaliseMaxWaitMs(m.maxWaitMs) ?? NPCManager.DEFAULT_WAIT_IDLE_MAX_MS;
     if (elapsed - m.triggerTime >= cap) return false;
     return busy();
   }
@@ -3786,7 +3790,7 @@ export default class NPCManager {
         skipIfGlobal: p.skipIfGlobal || null,
         deliverWhileTalking: p.deliverWhileTalking === true,
         waitUntilIdle: p.waitUntilIdle === true,
-        maxWaitMs: Number(p.maxWaitMs) > 0 ? Math.round(Number(p.maxWaitMs)) : null,
+        maxWaitMs: NPCManager.normaliseMaxWaitMs(p.maxWaitMs),
         triggerTime
       });
       queued++;

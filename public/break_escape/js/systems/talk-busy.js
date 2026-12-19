@@ -60,7 +60,11 @@ export function playerIsTalking() {
  * opened from an object, not only the chat screens), or the VM context is up, or a modal / game
  * confirm / rite screen is open. This is ScenarioTimerDispatcher._playerBusy() plus "any minigame".
  * The recovery console ('backup-recovery') is NOT exempt here: it is a minigame, so it holds a
- * waitUntilIdle text (the cap releases it). Opt-in per message; unflagged texts never call this.
+ * waitUntilIdle text (the cap releases it). An idle phone-chat (contact list, or a thread at rest)
+ * does not hold it; only an exchange in progress does (playerIsTalking). A hidden tab or a window
+ * blurred to a VM console counts as busy, through the VM check. Held texts can arrive after a later
+ * unflagged one (order can invert), so flag whole sequences. Opt-in per message; unflagged texts
+ * never call this.
  * @returns {boolean}
  */
 export function playerIsBusy() {
@@ -72,7 +76,9 @@ export function playerIsBusy() {
     if (typeof document !== 'undefined' && document.querySelector?.('.rite-overlay')) return true;
     const cur = window.MinigameFramework?.currentMinigame;
     // A minigame that is mid-close still reports as current; it no longer counts.
-    if (cur && !cur._ending) return true;
+    // An idle phone (contact list, a thread at rest) is not busy: playerIsTalking() already caught an
+    // exchange in progress. Every other minigame, the recovery console included, counts.
+    if (cur && !cur._ending && cur._sceneType !== 'phone-chat') return true;
   } catch (error) {
     console.warn(`talk-busy idle check failed: ${error.message}`);
   }

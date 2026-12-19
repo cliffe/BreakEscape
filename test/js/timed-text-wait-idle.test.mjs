@@ -1,8 +1,8 @@
-// sendTimedMessage.waitUntilIdle: a flagged text waits while any minigame (or chat, VM, modal) is open.
-// npc-manager.js _checkTimedMessages: with scenario.holdTimedTextsWhileTalking set, a due text waits
-// (undelivered, no pacing slot, still in the timed-message export) while a person-chat, phone-chat or
-// notes minigame is open, then is released in trigger order at the phoneTextGapMs pace.
-// Run with: bin/test-js test/js/timed-text-hold.test.mjs
+// sendTimedMessage.waitUntilIdle (npc-manager.js _checkTimedMessages / _heldForIdle, talk-busy.js playerIsBusy):
+// a flagged text is held while the player is busy (any minigame, a chat exchange, VM, modal, confirm, rite
+// screen), released on the first idle check or at the maxWaitMs cap (default 120 s); unflagged texts and an
+// unset flag behave as before. An idle phone-chat (contacts, a thread at rest) does not hold it.
+// Run with: node test/js/timed-text-wait-idle.test.mjs
 import './helpers/phaser-alive-fs.mjs';
 import { readFileSync, writeFileSync, mkdtempSync, existsSync } from 'node:fs';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -52,6 +52,7 @@ function world({ talkHold = false } = {}) {
   window.gameScenario = talkHold ? { holdTimedTextsWhileTalking: true } : {};
   window.gameState.globalVariables = {};
   delete window.isVmContextActive; delete window.openModalCount; delete window.gameConfirmOpen;
+  globalThis.document.querySelector = () => null;
   const start = clock.t;
   const shown = [];
   const barkSystem = { showBark: (p) => { shown.push({ text: p.message, at: clock.t - start }); }, answersInView: () => false };
@@ -185,4 +186,73 @@ test('export and restore keep waitUntilIdle and maxWaitMs, and export adds no ke
   assert.deepEqual(texts(b.shown), ['Plain text']);
   b.run(10);   // due at 30 s, cap 7 s: released at 37 s though still busy
   assert.deepEqual(texts(b.shown), ['Plain text', 'Idle text']);
+});
+
+// Flagged and unflagged texts due together while `setup` leaves the player busy; both on time once idle.
+function heldCase(setup, release) {
+  const { mgr, shown, run } = world();
+  setup();
+  fire(mgr, 'f1', { message: 'Flagged', delay: 1000, waitUntilIdle: true });
+  fire(mgr, 'f2', { message: 'Plain', delay: 1000 });
+  run(12);
+  assert.deepEqual(texts(shown), ['Plain'], 'plain on time, flagged held');
+  release();
+  run(6);
+  assert.deepEqual(texts(shown), ['Plain', 'Flagged']);
+}
+
+test('gameConfirmOpen holds a flagged text only', () => {
+  let open = true;
+  heldCase(() => { window.gameConfirmOpen = () => open; }, () => { open = false; });
+});
+
+test('a .rite-overlay element holds a flagged text only', () => {
+  let present = true;
+  heldCase(() => { document.querySelector = (q) => (q === '.rite-overlay' && present ? {} : null); },
+    () => { present = false; });
+});
+
+test('a child minigame returning to a person-chat holds a flagged text only', () => {
+  heldCase(() => { setMinigame('lookup', { params: { returnTo: { sceneType: 'person-chat' } } }); },
+    () => { setMinigame(null); });
+});
+
+test('with holdTimedTextsWhileTalking on, a CyberChef holds a flagged text and not a plain one', () => {
+  const { mgr, shown, run } = world({ talkHold: true });
+  setMinigame('cyberchef');
+  fire(mgr, 'f1', { message: 'Flagged', delay: 1000, waitUntilIdle: true });
+  fire(mgr, 'f2', { message: 'Plain', delay: 1000 });
+  run(12);
+  assert.deepEqual(texts(shown), ['Plain']);
+  setMinigame(null);
+  run(6);
+  assert.deepEqual(texts(shown), ['Plain', 'Flagged']);
+});
+
+test('an idle phone-chat (contact list) does not hold a flagged text', () => {
+  const { mgr, shown, run } = world();
+  setMinigame('phone-chat', { ui: { getCurrentView: () => 'contacts' } });
+  fire(mgr, 'p1', { message: 'Flagged', delay: 2000, waitUntilIdle: true });
+  run(3);
+  assert.deepEqual(texts(shown), ['Flagged']);
+  assert.ok(shown[0].at <= 4000, `on time, got ${shown[0].at}`);
+});
+
+test('a phone-chat with an exchange running holds a flagged text', () => {
+  const { mgr, shown, run } = world();
+  const phone = setMinigame('phone-chat', { ui: { getCurrentView: () => 'conversation' }, _handlingChoice: true });
+  fire(mgr, 'p1', { message: 'Flagged', delay: 1000, waitUntilIdle: true });
+  run(10);
+  assert.equal(shown.length, 0);
+  phone._handlingChoice = false;
+  run(2);
+  assert.deepEqual(texts(shown), ['Flagged']);
+});
+
+test('a string maxWaitMs from a mapping is stored and exported as a number', () => {
+  const { mgr } = world();
+  setMinigame('cyberchef');
+  fire(mgr, 'n1', { message: 'Str cap', delay: 30000, waitUntilIdle: true, maxWaitMs: '5000' });
+  assert.equal(mgr.timedMessages[0].maxWaitMs, 5000);
+  assert.strictEqual(mgr.exportTimedMessages().pending[0].maxWaitMs, 5000);
 });
