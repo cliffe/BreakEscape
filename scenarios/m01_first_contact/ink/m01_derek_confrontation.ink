@@ -449,7 +449,7 @@ Narrator: The evidence upload completes. SAFETYNET backup arrives. Derek Lawson 
 // ================================================
 
 === choice_surrender ===
-Player: You've read what I've got.
+Player: You know what I've got.
 {found_casualty_projections:
     Player: Your casualty projections.
 }
