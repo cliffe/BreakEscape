@@ -100,6 +100,26 @@ export function installPhoneRinger(win = window) {
         if (!m.gameState?.isActive) return null;
         return (m.phoneId || 'player_phone') === callerPhoneId(npcId) ? m : null;
     };
+    /**
+     * Host phone open on a different contact, with a choice menu showing or a line still typing.
+     * The call still rings inside the phone; opening waits (phone-ringer.js PHONE_MENU_HOLD_MS).
+     * Once the player has picked a reply during the hold, wait only while that reply is typing:
+     * a new menu after the reply does not keep the call held.
+     */
+    const phoneMenuHold = (npcId) => {
+        const phone = hostPhone(npcId);
+        if (!phone) return false;
+        const thread = phone.currentNPCId;
+        if (!thread || thread === npcId) return false;
+        try {
+            if (phone.incomingCallHoldChose?.() === true) {
+                if (typeof phone.incomingCallReplyBusy === 'function') {
+                    return phone.incomingCallReplyBusy() === true;
+                }
+            }
+            return phone.incomingCallShouldWait?.() === true;
+        } catch (e) { return false; }
+    };
 
     // ---- banner and pill ---------------------------------------------------------
     let ownedCallId = null;
@@ -230,6 +250,7 @@ export function installPhoneRinger(win = window) {
             withheld: !!view.withheld,
             forced: !!view.forced,
             connecting: !!view.connecting,
+            menuHold: !!view.menuHold,
             onAnswer: () => win.phoneRinger?.answer(view.npcId),
             onDecline: () => win.phoneRinger?.decline(view.npcId),
             // A3 R1 m3: an answered call that has not opened yet can still be hung up from hold
@@ -420,6 +441,7 @@ export function installPhoneRinger(win = window) {
             return !(info && info.second) && queuedBeats();
         },
         phoneHost: (npcId) => !!hostPhone(npcId),
+        phoneMenuHold,
         answering() { try { win.playerPoses?.phoneLead?.(); } catch (e) { /* cosmetic */ } },
         conversationOpen() {
             return isConversation(openMinigame()) || sceneActive();

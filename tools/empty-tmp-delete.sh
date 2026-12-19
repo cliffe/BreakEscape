@@ -10,22 +10,30 @@
 # Safety: the target is fixed (no path argument), must be a real directory
 # (not a symlink) inside this repository, and must be git-ignored. Symlinks
 # inside it are removed, never followed, and other filesystems are not entered.
+# The repository is the main checkout (first entry of git worktree list), so
+# the script works from a worktree and on any machine.
 set -u
-R=/home/cliffe/Files/Projects/Code/BreakEscape/BreakEscape
+TOOLS_DIR=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)
+R=$(git -C "$TOOLS_DIR" worktree list --porcelain 2>/dev/null | sed -n '1s/^worktree //p')
+if [ -z "$R" ] || [ ! -d "$R" ]; then
+  echo "Cannot find the git checkout from $TOOLS_DIR" >&2
+  exit 1
+fi
+R=$(cd "$R" && pwd -P) || exit 1
 T="$R/tmp/delete"
 APPLY=0; MIN=60
 while [ $# -gt 0 ]; do
   case "$1" in
     --apply) APPLY=1;;
     --min-age-minutes) shift; MIN="${1:-}";;
-    -h|--help) sed -n '2,13p' "$0"; exit 0;;
+    -h|--help) sed -n '2,15p' "$0"; exit 0;;
     *) echo "Unknown option: $1" >&2; exit 2;;
   esac
   shift
 done
 case "$MIN" in ''|*[!0-9]*) echo "--min-age-minutes needs a whole number" >&2; exit 2;; esac
 
-[ -d "$R/.git" ] || { echo "Not a repository: $R" >&2; exit 1; }
+[ -e "$R/.git" ] || { echo "Not a repository: $R" >&2; exit 1; }
 [ -L "$R/tmp" ] && { echo "Refusing: $R/tmp is a symlink" >&2; exit 1; }
 [ -L "$T" ] && { echo "Refusing: $T is a symlink" >&2; exit 1; }
 [ -d "$T" ] || { echo "Nothing to do: $T does not exist"; exit 0; }
