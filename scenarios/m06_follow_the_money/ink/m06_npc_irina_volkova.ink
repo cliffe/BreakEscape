@@ -717,6 +717,7 @@ Dr. Irina Volkova: And thank you for treating this as a choice.
 + [Satoshi's wing. You've a badge for it.]
     -> exec_badge_handover
 + [I'll hold you to it.]
+    Dr. Irina Volkova: Then come back when you need it.
     ~ hub_quiet = true
     #exit_conversation
     -> after_choice
@@ -796,7 +797,7 @@ Dr. Irina Volkova: Yes. Every deposit I cleared ended up there.
 - else:
     {
     // m11: when nothing is left to hand over or check, one close line, not "Ask, then."
-    - irina_recruited and not (found_architects_fund and not irina_exec_badge_given) and not (not found_architects_fund and read_settlement_log and not slot_checked_visit) and not (not found_password_lists and not wordlist_handed) and not (not irina_badge_obtained and not irina_badge_cloned and not badge_handed):
+    - irina_recruited and not (found_architects_fund and not irina_exec_badge_given and not satoshi_confronted and not satoshi_ko) and not (not found_architects_fund and read_settlement_log and not slot_checked_visit) and not (not found_password_lists and not wordlist_handed) and not (not irina_badge_obtained and not irina_badge_cloned and not badge_handed):
         Dr. Irina Volkova: That's all I have for now.
     - irina_recruited and assets_decided:
         Dr. Irina Volkova: {&What else do you need?|Ask, then.}
