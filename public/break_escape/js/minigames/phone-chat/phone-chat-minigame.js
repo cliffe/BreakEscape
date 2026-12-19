@@ -1827,11 +1827,33 @@ export class PhoneChatMinigame extends MinigameScene {
         if (!choiceAsksEnding(askedTags)) return true;
         const asking = this.conversation;
         this._endingAsking = true;
+        this._dimChoicesWhileAsking(true);
         let endNow = true;
         try { endNow = await confirmEndingBeforeChoice(askedTags); }
-        finally { this._endingAsking = false; }
+        finally { this._endingAsking = false; this._dimChoicesWhileAsking(false); }
         if (this.conversation !== asking || !this.isConversationActive) return false;
         return endNow ? true : 'kept';
+    }
+
+    /**
+     * While the ending warning is up, the call's choice buttons underneath are dimmed and inert
+     * (aria-disabled, pointer-events none, class ending-asking), and restored the moment the
+     * question is answered, whichever way.
+     */
+    _dimChoicesWhileAsking(on) {
+        const box = this.ui?.elements?.choicesContainer;
+        if (!box) return;
+        if (on) {
+            box.setAttribute('aria-disabled', 'true');
+            box.classList.add('ending-asking');
+            box.style.pointerEvents = 'none';
+            box.style.opacity = '0.4';
+        } else {
+            box.removeAttribute('aria-disabled');
+            box.classList.remove('ending-asking');
+            box.style.pointerEvents = '';
+            box.style.opacity = '';
+        }
     }
 
     /**
@@ -1931,18 +1953,10 @@ export class PhoneChatMinigame extends MinigameScene {
         if (this._askEndingBeforeChoice) {
             const taken = await this._askEndingBeforeChoice(choiceIndex);
             if (taken === 'kept') {
-                // "Keep going" on a call hangs up AND closes the phone, so the player is back in the room
-                // and can walk at once (the ringer would otherwise reopen the hub thread, which blocks
-                // movement). The tag form (_endingKeptGoing) differs: it keeps the call up. The call resets
-                // to its home knot, so the hub's sticky choice rings it again next time. The choice is not taken.
-                if (this.params?.ringerCall) {
-                    // Clear the buttons first: a click in the read beat must not take the hub's first choice
-                    if (this.ui.elements.choicesContainer) this.ui.elements.choicesContainer.innerHTML = '';
-                    this.isConversationActive = false;
-                    this._exitRingerCall({ closePhone: true });
-                } else {
-                    this._setEndingChoicesAside(choiceIndex);
-                }
+                // "Keep going" on a call keeps the call: the player is back at the same choice, the call
+                // still in progress and the buttons live (nothing is taken, so ink has not moved). A text
+                // thread sets the asked choice aside so the same question is not put again at once.
+                if (!this.params?.ringerCall) this._setEndingChoicesAside(choiceIndex);
                 return;
             }
             if (!taken) return;

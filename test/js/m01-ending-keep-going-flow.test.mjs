@@ -114,15 +114,13 @@ test('outgoing call from the hub thread, Keep going: phone closed, no reopen, on
         await pending;
         await w.advance(200);
 
-        assert.equal(call._noReopen, true);
-        assert.equal(call._endedByCall, true);
+        assert.equal(call._noReopen, undefined, 'the call was not hung up');
         assert.equal(log.made, 0, 'the choice was not taken');
-        assert.equal(log.saved, 1, 'the story state was saved once');
-        assert.equal(log.reset, 1, 'the ringer-call reset ran once');
-        assert.equal(w.fw.currentMinigame, null, 'the phone is closed');
-        assert.equal(w.calls.started.length, startedBefore, 'no phone-chat started after the call: the hub did not reopen');
-        assert.equal(w.ringer.callActive(), false);
-        assert.deepEqual(closedEvents(w), [], 'the displaced thread owes no second conversation_closed (the call itself emits it)');
+        assert.equal(log.reset, 0, 'no ringer-call reset: the call carries on');
+        assert.equal(w.fw.currentMinigame, call, 'the call is still the open minigame');
+        assert.equal(w.calls.started.length, startedBefore, 'no new phone-chat started');
+        assert.equal(w.ringer.callActive(), true, 'the call is still in progress');
+        assert.deepEqual(closedEvents(w), [], 'nothing closed');
         assert.equal(document.getElementById(E.ENDING_CHECK_ID), null, 'the overlay is gone');
     } finally { w.restore(); }
 });
@@ -184,11 +182,10 @@ test('incoming call over the hub thread, Keep going: phone closed, the hub threa
         await pending;
         await w.advance(200);
 
-        assert.equal(call._noReopen, true);
+        assert.equal(call._noReopen, undefined, 'the call was not hung up');
         assert.equal(log.made, 0, 'the choice was not taken');
-        assert.equal(w.fw.currentMinigame, null, 'the phone is closed');
-        assert.equal(w.calls.started.length, startedBefore, 'the hub thread was not reopened');
-        assert.equal(w.ringer.callActive(), false);
-        assert.deepEqual(closedEvents(w), ['conversation_closed:agent_0x99'], 'the dropped hub thread owes its close, once');
+        assert.equal(w.fw.currentMinigame, call, 'the call is still the open minigame');
+        assert.equal(w.calls.started.length, startedBefore, 'nothing new opened');
+        assert.equal(w.ringer.callActive(), true, 'the call is still in progress');
     } finally { w.restore(); }
 });

@@ -97,23 +97,25 @@ function choiceCtx({ taken, ringerCall = { id: 'c1' } }) {
     };
     return { self, calls, container };
 }
-test('handleChoice, ringer call, Keep going: hangs up with the phone closing, clears the buttons, takes nothing', async () => {
+test('handleChoice, ringer call, Keep going: the call stays up at the same choice, buttons live, nothing taken', async () => {
     const handle = liftHandleChoice();
     const { self, calls, container } = choiceCtx({ taken: 'kept' });
     await handle.call(self, 0);
-    assert.deepEqual(calls.exit, [{ closePhone: true }], 'one hang-up that closes the phone');
+    assert.equal(calls.exit.length, 0, 'no hang-up');
     assert.equal(calls.make, 0, 'the ink choice is not consumed');
     assert.equal(calls.sent, 0, 'no sent bubble');
-    assert.equal(container.innerHTML, '', 'stale buttons cleared before the read beat');
-    assert.equal(self.isConversationActive, false);
+    assert.notEqual(container.innerHTML, '', 'the call buttons are still there');
+    assert.equal(calls.aside, undefined, 'the asked choice is not set aside on a call');
+    assert.equal(self.isConversationActive, true, 'the call is still in progress');
 });
-test('handleChoice, ringer call, a second Keep going on a fresh call behaves the same', async () => {
+test('handleChoice, ringer call, a second Keep going leaves the same live call', async () => {
     const handle = liftHandleChoice();
+    const { self, calls } = choiceCtx({ taken: 'kept' });
     for (let n = 0; n < 2; n++) {
-        const { self, calls } = choiceCtx({ taken: 'kept' });
         await handle.call(self, 0);
-        assert.equal(calls.exit.length, 1);
+        assert.equal(calls.exit.length, 0);
         assert.equal(calls.make, 0);
+        assert.equal(self.isConversationActive, true);
     }
 });
 test('handleChoice, text thread (no ringerCall), Keep going: stays open with the choices', async () => {
@@ -172,6 +174,6 @@ test('keep going on a lone choice leaves it showing', () => {
     assert.equal(b[0].hidden, false);
 });
 test('handleChoice sets the choice aside for a text thread only, and ignores a hidden button', () => {
-    assert.match(src, /this\._exitRingerCall\(\{ closePhone: true \}\);\s*\} else \{\s*this\._setEndingChoicesAside\(choiceIndex\);/);
+    assert.match(src, /if \(!this\.params\?\.ringerCall\) this\._setEndingChoicesAside\(choiceIndex\);/);
     assert.match(src, /if \(!choiceButton \|\| choiceButton\.hidden\) \{/);
 });
