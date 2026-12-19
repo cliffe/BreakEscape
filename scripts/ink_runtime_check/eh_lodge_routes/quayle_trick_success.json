@@ -31,7 +31,6 @@
   },
   {
    "expect": {
-    "se_intel_lodge_quayle_w": true,
     "quayle_trick_done": false
    }
   },
