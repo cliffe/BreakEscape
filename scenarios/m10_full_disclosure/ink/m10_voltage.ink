@@ -220,7 +220,7 @@ Voltage (Critical Mass): Breaker row. Third from the left is the shutter. Leave 
     -> escaped_menu
 }
 {volt_e_seen:
-    Voltage (Critical Mass): {&You came back. Nothing you say next will be new.|Still here. So's the shutter.}
+    Voltage (Critical Mass): {&You came back. I've told you all I know. Go.|Still here. So's the shutter.}
     -> escaped_menu
 }
 ~ volt_e_seen = true

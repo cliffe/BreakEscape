@@ -42,7 +42,7 @@ VAR cut_ko_told = false   // M11: the KO narration has shown
 It's Elena Rodriguez. They patched me into your feed. I've worked on switchgear older than this. Not much of it.
 {not elena_decided_said:
     ~ elena_decided_said = true
-    Your director decided what to do with me. This is it.
+    Your director's deal is simple. I help you tonight, and that goes in my file.
 }
 There's a grey cabinet by the door. A key switch and a breaker row, labelled GALLERY SHUTTER.
 -> cut_0_menu

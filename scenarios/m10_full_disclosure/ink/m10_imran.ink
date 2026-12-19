@@ -29,7 +29,7 @@ VAR imran_costs = false   // HaX's cost line has been said
 {
 - m02_completed and m02_gary_protected:
     Imran Siddiqui: You weren't supposed to be here, Gary.
-    Gary Whitlock: I trained him. He read my emails.
+    Gary Whitlock: He read my emails. All of them.
     Imran Siddiqui: Gary landed on his feet. The rest of us got a reference and a box.
 - m02_completed and m02_exposed_hospital:
     Imran Siddiqui: Gary landed on his feet. The rest of us got a reference and a box.
@@ -37,7 +37,7 @@ VAR imran_costs = false   // HaX's cost line has been said
     // Dialogue R1 m8: he has just said the board line at Gary's side.
     Imran Siddiqui: Gary's down, so it's me you're asking.
 - m02_completed:
-    Imran Siddiqui: They sacked the whole team and kept the board. You'd have taken this job too.
+    Imran Siddiqui: I wrote to the board before the inquiry. Nobody answered. You'd have taken this job too.
 - else:
     Imran Siddiqui: We told the board, in writing. Nobody read it. You'd have taken this job too.
 }
@@ -53,6 +53,7 @@ Imran Siddiqui: Read what's pinned over my bench. Then tell me which side's wors
     -> imran_margin
 
 = imran_margin
+~ imran_sheet_explained = true
 Imran Siddiqui: There's something else written in the margin, on a strip. Not plain English. Somebody here didn't like his sums either.
 ~ imran_heard = true
 -> imran_decide
@@ -73,7 +74,7 @@ Imran Siddiqui: There's something else written in the margin, on a strip. Not pl
     -> imran_menu
 }
 ~ imran_costs = true
-agent_0x99: Let him go and the phone goes with him. Keep him, and we get his supplier.
+agent_0x99: His phone has his supplier's number on it. Let him go and it goes with him.
 -> imran_menu
 
 === imran_menu ===
@@ -84,12 +85,11 @@ agent_0x99: Let him go and the phone goes with him. Keep him, and we get his sup
 + [Go home. Keep your phone.]
     ~ imran_outcome = "talked_round"
     #unlock_door:power_room
-    Imran Siddiqui: Power room's open. Not everything off this bench goes to their supplier. Some goes to named people, and the bench log has the names.
-    Imran Siddiqui: A friend of mine's on the gallery shift. I'm sending her home. Don't stop me.
+    Imran Siddiqui: Power room's open.
+    Imran Siddiqui: A friend of mine's on the gallery shift. I'm sending her home.
     {m02_completed and m02_gary_protected:
         Gary Whitlock: Good. That's how I'd want it done.
     }
-    ~ imran_quiet = true
     #exit_conversation
     -> imran_rest
 + [I'm taking you in.]
@@ -115,9 +115,9 @@ agent_0x99: Let him go and the phone goes with him. Keep him, and we get his sup
     Imran Siddiqui: Card's on my belt. Take your copy.
 }
 Imran Siddiqui: Phone, statement, whatever you want. I'm not running in these shoes.
-agent_0x99: Got it. A crate signed for at the service door on Tuesday. Raid-issue badge.
+agent_0x99: Got his phone. A crate came in at the service door on Tuesday, signed for with one of our raid badges.
 {m02_completed and m02_gary_protected:
-    Gary Whitlock: I'd hoped you'd ask him first. Never mind. #delivery: the last two words flatly
+    Gary Whitlock: I'd hoped you'd let him go. Never mind. #delivery: the last two words flatly
 }
 ~ imran_quiet = true
 #exit_conversation
@@ -132,7 +132,7 @@ agent_0x99: Got it. A crate signed for at the service door on Tuesday. Raid-issu
 - else:
     {
     - imran_outcome == "talked_round":
-        Imran Siddiqui: I'm going. Phone and all. Don't look at me like that.
+        Imran Siddiqui: I'm going. Phone and all. Not everything off this bench goes to their supplier. Some goes to named people, and the bench log has the names.
     - imran_outcome == "taken_in":
         Imran Siddiqui: I've given you everything. Sit me somewhere warm.
     - else:
@@ -164,7 +164,7 @@ agent_0x99: Got it. A crate signed for at the service door on Tuesday. Raid-issu
     - else:
         {not imran_board_said:
             ~ imran_board_said = true
-            Imran Siddiqui: They sacked the whole team and kept the board. You'd have taken this job too.
+            Imran Siddiqui: I wrote to the board before the inquiry. Nobody answered. You'd have taken this job too.
         }
         Imran Siddiqui: Ask Gary. I go where he goes.
     }

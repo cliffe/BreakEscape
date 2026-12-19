@@ -77,6 +77,7 @@ Four digits. The rota inside names the man with the card.
 // Refused: the parley, and Ghost's question back. The answer picks the gift.
 === refused ===
 I hoped it would be you leading the raid. I said so at the time, and here you are.
+I can see their duty desk from here.
 You turned me down. Why?
 + [I don't buy from people who hold hospitals.]
     ~ ghost_answer = "hospitals"
@@ -145,6 +146,7 @@ Not from you. You don't get to ask me about hospitals.
 === hook_lands ===
 ~ ghost_sale = "stopped"
 ~ ghost_call_done = true
+I've done a hospital once. I didn't like who I was after. #delivery: quietly, to nobody in particular
 No. I'd rather not leave on that. #delivery: a pause after the no
 I'm not selling. A clean exit, for once.
 -> ghost_close_und
@@ -164,7 +166,7 @@ I'm not selling. A clean exit, for once.
 {ghost_second_done:
     -> ghost_after
 }
-You turned me down at St. Catherine's, so this isn't a deal. I want nothing from you.
+Last time you said no, so this isn't a deal. I want nothing from you.
 {
 - ghost_gift == "card":
     I can open the stair now. You already have Fonoti's name.
@@ -189,14 +191,14 @@ The stair lock records whose login opens it. Mine would be the first trace of me
     - else:
         Done. The stair's open. Fonoti, the guard at the outer lock, carries the code card.
     }
-    I'm not in the bunker. I'm logged in to their duty desk from outside, and I control the lock on the Gallery Stair.
+    I'm not in the bunker. I'm logged in to their duty desk from outside.
     Pieter Vos is in the gallery to collect Zero Day's early copy of the database at four.
     Zero Day sold me St. Catherine's, and they'll sell every hospital hole in that copy to anyone who pays.
     -> ghost_close_got
 + [No. HaX can open it without you{ghost_gift != "card" and ghost_gift != "code": , and I'll go without the name}.]
     ~ ghost_second = "declined"
     ~ ghost_second_done = true
-    I'm not in the bunker. I'm logged in to their duty desk from outside, and I control the lock on the Gallery Stair.
+    I'm not in the bunker. I'm logged in to their duty desk from outside.
     Pieter Vos is in the gallery to collect Zero Day's early copy of the database at four.
     Your call. I'm logging off, and the stair is HaX's to open.
     -> ghost_close_und
