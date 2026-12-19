@@ -3,7 +3,7 @@
 "steps": [
 { "note": "R84 m-1: [Different hands.] in the identity call ends the call with a call-me-back line. No free match, no loop." },
 { "talk": "phone", "knot": "identity_resume", "picks": ["Different hands"] },
-{ "said": ["Did you hold his file to my notebook", "Check the sevens again, then call me back."],
+{ "said": ["Did you hold his file to my notebook", "Check the sevens again, then message me."],
   "notSaid": ["Those are my notes", "Tomb Beta's owner. It's one of ours", "Look at the loop on the g"] },
 { "expect": { "hand_matched": false, "identity_name_said": false, "identity_scene_done": false } }
 ]

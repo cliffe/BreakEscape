@@ -505,13 +505,13 @@ Director Magnus Netherton: HaX. Tell the agent what you know.
     -> opening_named
 + [Different hands.]
     ~ hand_said_different_here = true
-    // R2 m-1: a wrong pick ends the call; opening the thread runs identity_resume, which
+    // R2 m-1: a wrong pick ends the call; "message me" points at the thread, and opening the thread runs identity_resume, which
     // asks again. Elimination stays possible but costs a hang-up and a second look.
-    Check the sevens again, then call me back.
+    Check the sevens again, then message me.
     #exit_conversation
     -> DONE
 + [I can't tell.]
-    Then go and look. Sevens and the g. Call me back when you're sure.
+    Then go and look. Sevens and the g. Message me when you're sure.
     #exit_conversation
     -> DONE
 
