@@ -89,12 +89,12 @@
             {
               "text": "COMPLETE: All critical documents recovered",
               "style": "entry",
-              "condition": "globalVars.found_casualty_projections && globalVars.found_target_database && globalVars.doc_it_security_concerns && globalVars.doc_patricia_notes && globalVars.doc_infiltration_timeline && globalVars.doc_it_incident_log && globalVars.doc_maya_research && globalVars.doc_maya_tip"
+              "condition": "globalVars.found_casualty_projections && globalVars.found_target_database && globalVars.doc_it_security_concerns && globalVars.doc_patricia_notes && globalVars.doc_infiltration_timeline && globalVars.doc_it_incident_log && globalVars.doc_maya_research && globalVars.doc_maya_tip && globalVars.architect_letter_taken && globalVars.campaign_materials_taken"
             },
             {
-              "text": "SUBSTANTIAL: Main documents recovered, some office notes missed",
+              "text": "SUBSTANTIAL: Main documents recovered, some evidence missed",
               "style": "entry",
-              "condition": "globalVars.found_casualty_projections && globalVars.found_target_database && (!globalVars.doc_it_security_concerns || !globalVars.doc_patricia_notes || !globalVars.doc_infiltration_timeline || !globalVars.doc_it_incident_log || !globalVars.doc_maya_research || !globalVars.doc_maya_tip)"
+              "condition": "globalVars.found_casualty_projections && globalVars.found_target_database && (!globalVars.doc_it_security_concerns || !globalVars.doc_patricia_notes || !globalVars.doc_infiltration_timeline || !globalVars.doc_it_incident_log || !globalVars.doc_maya_research || !globalVars.doc_maya_tip || !globalVars.architect_letter_taken || !globalVars.campaign_materials_taken)"
             },
             {
               "text": "SUBSTANTIAL: Casualty projections secured",
@@ -174,9 +174,14 @@
               "condition": "!globalVars.kevin_ko && globalVars.kevin_choice === 'ignore'"
             },
             {
+              "text": "KEVIN PARK: Not briefed",
+              "style": "entry",
+              "condition": "!globalVars.kevin_ko && !globalVars.kevin_choice && !globalVars.contingency_file_read"
+            },
+            {
               "text": "KEVIN PARK: Status unknown",
               "style": "entry",
-              "condition": "!globalVars.kevin_ko && !globalVars.kevin_choice"
+              "condition": "!globalVars.kevin_ko && !globalVars.kevin_choice && globalVars.contingency_file_read"
             },
             {
               "text": "FATIMA BEGUM: Bystander knocked out, no ENTROPY connection",
@@ -255,12 +260,12 @@
             {
               "text": "COMPLETE: All critical documents recovered",
               "style": "entry",
-              "condition": "globalVars.found_casualty_projections && globalVars.found_target_database && globalVars.doc_it_security_concerns && globalVars.doc_patricia_notes && globalVars.doc_infiltration_timeline && globalVars.doc_it_incident_log && globalVars.doc_maya_research && globalVars.doc_maya_tip"
+              "condition": "globalVars.found_casualty_projections && globalVars.found_target_database && globalVars.doc_it_security_concerns && globalVars.doc_patricia_notes && globalVars.doc_infiltration_timeline && globalVars.doc_it_incident_log && globalVars.doc_maya_research && globalVars.doc_maya_tip && globalVars.architect_letter_taken && globalVars.campaign_materials_taken"
             },
             {
-              "text": "SUBSTANTIAL: Main documents recovered, some office notes missed",
+              "text": "SUBSTANTIAL: Main documents recovered, some evidence missed",
               "style": "entry",
-              "condition": "globalVars.found_casualty_projections && globalVars.found_target_database && (!globalVars.doc_it_security_concerns || !globalVars.doc_patricia_notes || !globalVars.doc_infiltration_timeline || !globalVars.doc_it_incident_log || !globalVars.doc_maya_research || !globalVars.doc_maya_tip)"
+              "condition": "globalVars.found_casualty_projections && globalVars.found_target_database && (!globalVars.doc_it_security_concerns || !globalVars.doc_patricia_notes || !globalVars.doc_infiltration_timeline || !globalVars.doc_it_incident_log || !globalVars.doc_maya_research || !globalVars.doc_maya_tip || !globalVars.architect_letter_taken || !globalVars.campaign_materials_taken)"
             },
             {
               "text": "SUBSTANTIAL: Casualty projections secured",
@@ -340,9 +345,14 @@
               "condition": "!globalVars.kevin_ko && globalVars.kevin_choice === 'ignore'"
             },
             {
+              "text": "KEVIN PARK: Not briefed",
+              "style": "entry",
+              "condition": "!globalVars.kevin_ko && !globalVars.kevin_choice && !globalVars.contingency_file_read"
+            },
+            {
               "text": "KEVIN PARK: Status unknown",
               "style": "entry",
-              "condition": "!globalVars.kevin_ko && !globalVars.kevin_choice"
+              "condition": "!globalVars.kevin_ko && !globalVars.kevin_choice && globalVars.contingency_file_read"
             },
             {
               "text": "FATIMA BEGUM: Bystander knocked out, no ENTROPY connection",
@@ -790,7 +800,7 @@
           {
             "type": "npc_conversation",
             "title": "Talk to the informant",
-            "status": "active",
+            "status": "locked",
             "taskId": "talk_to_maya",
             "optional": true,
             "targetNPC": "maya_chen"
@@ -801,7 +811,7 @@
             "status": "active",
             "taskId": "collect_investigation_docs",
             "optional": true,
-            "targetCount": 6,
+            "targetCount": 4,
             "targetItems": [
               "notes2"
             ],
@@ -811,7 +821,7 @@
           {
             "type": "unlock_room",
             "title": "Find access to Derek's office",
-            "status": "active",
+            "status": "locked",
             "taskId": "find_derek_access",
             "targetRoom": "derek_office"
           }
@@ -879,6 +889,7 @@
             "title": "Secure Derek's operational documents",
             "status": "locked",
             "taskId": "collect_operational_evidence",
+            "optional": true,
             "targetCount": 3,
             "targetItems": [
               "notes4"
@@ -1151,8 +1162,10 @@
       "doc_maya_tip": false,
       "final_choice": "",
       "has_lockpick": false,
+      "kevin_advice": "",
       "kevin_choice": "",
       "kevin_warned": false,
+      "m01_derek_ko": false,
       "maya_settled": false,
       "kevin_accused": false,
       "m01_tour_sent": false,
@@ -1170,6 +1183,8 @@
       "derek_surrendered": false,
       "doc_maya_research": false,
       "heard_ex_biscuits": false,
+      "m01_floor_cleared": false,
+      "m01_main_key_held": false,
       "m01_staff_alarmed": false,
       "ready_for_debrief": false,
       "decoded_whiteboard": false,
@@ -1178,6 +1193,7 @@
       "ssh_flag_submitted": false,
       "all_flags_submitted": false,
       "audit_wrong_answers": 0,
+      "derek_ko_unprovoked": false,
       "discussed_operation": false,
       "doc_it_incident_log": false,
       "entropy_reveal_read": false,
@@ -1195,6 +1211,7 @@
       "derek_office_entered": false,
       "derek_showed_remorse": false,
       "field_guide_received": false,
+      "kevin_evidence_shown": false,
       "linux_flag_submitted": false,
       "objectives_completed": 0,
       "audit_correct_answers": 0,
@@ -1206,6 +1223,7 @@
       "framing_evidence_seen": false,
       "launch_code_submitted": false,
       "player_aborted_attack": false,
+      "architect_letter_taken": false,
       "confrontation_approach": "",
       "entropy_archive_opened": false,
       "player_launched_attack": false,
@@ -1214,6 +1232,7 @@
       "whiteboard_cipher_seen": false,
       "cyberchef_guide_offered": false,
       "maya_identity_protected": true,
+      "campaign_materials_taken": false,
       "derek_office_locked_seen": false,
       "doc_it_security_concerns": false,
       "priv_esc_guide_requested": false,
