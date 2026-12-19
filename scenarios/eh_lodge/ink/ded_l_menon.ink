@@ -231,16 +231,19 @@ Ravi Menon: While you're here, a hand? My slides are on a stick in my laptop bag
 { not ded_l_menon_cold and not menon_went_cold:
     ~ se_influence(5, "talk")
 }
-Ravi Menon: The radio mic's dead again and I'm out of batteries. If I leave the desk, the next talk has no sound.
+{ not lodge_menon_qpq:
+    Ravi Menon: The radio mic's dead and I'm out of batteries. Maybe someone handed some in at the bar.
+}
 Ravi Menon: Forty slides of coral. I've seen them all twice, because slide nine keeps freezing on a very judgemental fish.
 Ravi Menon: The speaker thinks it's a sign. I think it's the adaptor.
 -> hub.topics
 
 === menon_qpq_thanks ===
 // Signature slice 2 (quid pro quo): his batteries came back while he was Friendly. One greeting, one grant.
-~ menon_qpq_seen = true
+// The seen flag is set after the grant line: a reload between the two lines must not lose the grant.
 Ravi Menon: You found my batteries? You've saved the next talk.
-Narrator: He unzips his laptop bag to swap them in. You see what's inside. #grant_fact:lodge_menon_b
+Narrator: He unzips his laptop bag for the radio mic. You see what's inside. #grant_fact:lodge_menon_b
+~ menon_qpq_seen = true
 ~ se_intel_lodge_menon_b = true
 -> hub.topics
 

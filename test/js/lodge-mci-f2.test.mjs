@@ -258,9 +258,10 @@ test('thaw triggers exist for both suspects (lure and thaw, cool and cold) and t
     }
 });
 
-// PQ 7e: the dealt case keeps NPC routes on two bag cells only (Quayle and Hargreaves show-me). Menon's and Oduya's show-me and
+// PQ 7e: the dealt case keeps show-me NPC routes on two bag cells (Quayle and Hargreaves). Menon's and Oduya's show-me and
 // gossip routes are gone from the data; the old online cells (lodge_<s>_online) are the dealt O cells, reached by objects.
-test('the show-me routes close when the NPC is Cold or has refused; Menon and Oduya have no NPC cell route left', () => {
+// Signature slice 2 gave Menon one NPC route (the batteries favour, on his B cell). Oduya has none.
+test('the show-me routes close when the NPC is Cold or has refused; Oduya has no NPC cell route and Menon only the batteries-favour one', () => {
     const J = JSON.parse(spawnSync('/usr/bin/ruby', ['-rerb', '-e', 'srand(1); puts ERB.new(STDIN.read).result(binding)'], { input: sc, encoding: 'utf8', env: plainRubyEnv(), maxBuffer: 1 << 28 }).stdout);
     const facts = J.social.intelFacts;
     const npcRoutes = (who) => Object.entries(facts).flatMap(([id, f]) => ((f.deduction && f.deduction.routes) || []).filter((r) => r.via === 'npc' && r.id === `ded_l_${who}`).map((r) => ({ id, ...r })));
