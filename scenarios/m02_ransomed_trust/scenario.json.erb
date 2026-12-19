@@ -2054,9 +2054,9 @@ ops_escrow_bed4 = [
               "sendTimedMessage": { "delay": 6000, "message": "Bed 2 is alive. That one was a warning." }
             },
             {
-              "_comment": "Run 5: Ghost acknowledges the ransom in their own register, so the cost shows in the world right after the choice. Appended last (indexed).",
+              "_comment": "Run 5: Ghost acknowledges the ransom in their own register, so the cost shows in the world right after the choice. Appended last (indexed). S10 G1e: skipped when the player accepted the deal and then paid; that case has its own text at the end of this list.",
               "eventPattern": "global_variable_changed:paid_ransom",
-              "condition": "value === true",
+              "condition": "value === true && globalVars.ghost_deal_accepted !== true",
               "onceOnly": true,
               "sendTimedMessage": { "delay": 12000, "targetKnot": "post_decision_contact", "message": "£150,000 received. Thank you. It pays for the next hospital's wards to go dark, and the one after." }
             },
@@ -2138,6 +2138,13 @@ ops_escrow_bed4 = [
               "condition": "value === true && globalVars.ghost_keys_used === true",
               "onceOnly": true,
               "sendTimedMessage": { "delay": 2000, "message": "You read my log. Ward 3 was next. You took my keys, so Ward 3 is safe from me." }
+            },
+            {
+              "_comment": "S10 G1e: the player accepted Ghost's deal, then paid. Same delay and knot as the plain paid text. Appended last: eventMappings are indexed.",
+              "eventPattern": "global_variable_changed:paid_ransom",
+              "condition": "value === true && globalVars.ghost_deal_accepted === true",
+              "onceOnly": true,
+              "sendTimedMessage": { "delay": 12000, "targetKnot": "post_decision_contact", "message": "£150,000 received. You said yes to my keys, then paid me anyway. Keep your evidence. Everyone will remember the payment instead." }
             }
           ]
         },

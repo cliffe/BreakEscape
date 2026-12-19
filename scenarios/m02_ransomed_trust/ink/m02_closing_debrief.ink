@@ -216,7 +216,7 @@ Narrator: SAFETYNET headquarters. Two weeks after St. Catherine's.
 #speaker:agent_0x99
 
 {
-- dr_kim_met and advised_board_refuse:
+- advised_board_refuse:
     Agent HaX: You told Dr Kim not to pay, then paid from the console. Monitoring was back inside the hour.
 - dr_kim_met:
     Agent HaX: Dr Kim paid, on your word. Monitoring was back inside the hour.
@@ -680,8 +680,11 @@ Agent HaX: Forty-three trusts had the incident record that morning. Six found th
 {ghost_deal_accepted and ghost_keys_used:
     Agent HaX: Ghost got what they wanted: the public example.
 }
-{ghost_deal_accepted and not ghost_keys_used:
+{ghost_deal_accepted and not ghost_keys_used and not paid_ransom:
     Agent HaX: You took Ghost's offer, then recovered another way. The deal never ran, and Ghost got nothing from you.
+}
+{ghost_deal_accepted and paid_ransom:
+    Agent HaX: You took Ghost's offer, then paid them anyway. Ghost got the money and the example.
 }
 {ghost_deal_refused:
     Agent HaX: Ghost offered you the keys to publish this. You refused, then published it anyway. The story ran on your terms, not theirs.
@@ -720,8 +723,11 @@ Agent HaX: Reputation intact. Public unaware.
 {ghost_deal_broken:
     Agent HaX: You broke the deal, and Ghost answered at once. The pharmacy system went dark again. That was the price.
 }
-{ghost_deal_accepted and not ghost_keys_used:
+{ghost_deal_accepted and not ghost_keys_used and not paid_ransom:
     Agent HaX: You took Ghost's offer, then never used the keys. No deal ran, so there was nothing to break.
+}
+{ghost_deal_accepted and paid_ransom:
+    Agent HaX: You took Ghost's offer, then paid them anyway. Ghost got the money.
 }
 {ghost_deal_refused:
     Agent HaX: Ghost offered you the keys if you published this. You said no and kept it internal. Ghost didn't get their example.
