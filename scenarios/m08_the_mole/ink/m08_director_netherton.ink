@@ -66,6 +66,7 @@ VAR nightshade_tipped_off = false // Synced scenario global: two wrong names bef
 // HaX's ladder), and the relay line after the whole chain is in.
 VAR audit_warned = false // Synced scenario global: he has warned the player once
 VAR all_flags_submitted = false // Synced scenario global
+VAR server_room_entered = false // Synced scenario global (m08 PX fix 1, M2): the clone sign-off is skipped once the card has been used
 // Design C1 (D1): a lab-door witness punched and left standing won't talk, so
 // can't confirm his row. Synced scenario globals.
 VAR vector_hostile = false
@@ -238,18 +239,27 @@ Narrator: He does not look down.
 
 // Round 2 (playtest): the sign-off went past unseen because the exit tag
 // closed the chat on the same beat. A closing choice now holds it on screen.
-// A reopen here replays the two lines, which is harmless.
+// m08 PX fix 1 (M2): the card reader does hand back to this chat (rfid-minigame.js
+// returnToConversationAfterRFID), but a player who closed it part-way through
+// the old three-line sign-off came back later to the leftover lines mid-knot,
+// "The suite takes a code from my safe" before any naming among them. Now the
+// sign-off is one line before its choice, and clone_signed_off is set before
+// that line, so a close at any point reopens on the hub (person-chat
+// re-navigates to this knot at the choice, and the guard sends it on). The
+// break-room pointer is that one line, the first thing heard on the return.
+// A player who closed the chat before the return and has since used the card
+// in the server room has moved on: no stale sign-off then.
 === clone_debrief ===
 { not netherton_card_taken:
     Narrator: The cloner did not get a clean read. He has not moved.
     -> back
 }
 { clone_signed_off: -> hub }
-Director Magnus Netherton: The server room is east of the operations floor. The archives take a passphrase, and staff write things down in the break room, which you reach through the Cryptography Lab.
-Director Magnus Netherton: The suite takes a code from my safe.
-Director Magnus Netherton: Whatever you are carrying, Agent, I did not see it.
 ~ clone_signed_off = true
+{ server_room_entered: -> hub }
+Director Magnus Netherton: The server room is east of the operations floor. The archives take a passphrase, and staff write things down in the break room, which you reach through the Cryptography Lab.
 + [Understood, Director.]
+    Director Magnus Netherton: Whatever you are carrying, Agent, I did not see it.
     Director Magnus Netherton: Go.
     #exit_conversation
     -> back
