@@ -46,8 +46,38 @@ function makeAsk(confirmResult) {
 }
 function ctx() {
     const conversation = { engine: { story: { currentChoices: [{ tags: ['ending_check'] }] } } };
-    return { conversation, isConversationActive: true, _endingAsking: false };
+    const dims = [];
+    return { conversation, isConversationActive: true, _endingAsking: false, dims, _dimChoicesWhileAsking(on) { dims.push(on); } };
 }
+test('A38: the choices are dimmed while the question is up and restored after, on every answer', async () => {
+    for (const answer of [true, false]) {
+        const c = ctx();
+        await makeAsk(answer).call(c, 0);
+        assert.deepEqual(c.dims, [true, false], `dim then restore (confirm ${answer})`);
+    }
+    const c = ctx();
+    const throws = new Function('choiceAsksEnding', 'confirmEndingBeforeChoice',
+        `return async function (${ask[1]}) {\n${ask[2]}\n};`)(() => true, async () => { throw new Error('x'); });
+    await throws.call(c, 0).catch(() => {});
+    assert.equal(c.dims[c.dims.length - 1], false, 'restored even if the question throws');
+});
+const dim = src.match(/\n    _dimChoicesWhileAsking\(([^)]*)\) \{\n([\s\S]*?)\n    \}\n/);
+test('A38: _dimChoicesWhileAsking sets and clears aria-disabled, pointer-events and opacity', () => {
+    assert.ok(dim, '_dimChoicesWhileAsking found');
+    const fn = new Function(`return function (${dim[1]}) {\n${dim[2]}\n};`)();
+    const attrs = {};
+    const el = {
+        style: {}, classList: { toggle() {}, add() {}, remove() {} },
+        setAttribute(k, v) { attrs[k] = v; }, removeAttribute(k) { delete attrs[k]; },
+    };
+    const self = { ui: { elements: { choicesContainer: el } } };
+    fn.call(self, true);
+    assert.equal(attrs['aria-disabled'], 'true');
+    assert.equal(el.style.pointerEvents, 'none');
+    fn.call(self, false);
+    assert.equal(attrs['aria-disabled'], undefined);
+    assert.notEqual(el.style.pointerEvents, 'none');
+});
 globalThis.window = {};
 test('in-brackets check: End takes the choice (true)', async () => {
     assert.equal(await makeAsk(true).call(ctx(), 0), true);
