@@ -40,6 +40,11 @@ VAR kevin_ko = false              // Did player KO Kevin?
 VAR sarah_ko = false              // Did player KO Sarah?
 VAR maya_ko = false               // Did player KO Maya?
 VAR framing_evidence_seen = false  // Was Kevin confronted with planted evidence?
+VAR kevin_evidence_shown = false   // A44: Kevin showed the player the inconsistencies (set in m01_npc_kevin.ink)
+VAR kevin_advice = ""              // A7: calm or document, the advice given when warning Kevin
+VAR architect_letter_taken = false // A8: The Architect's Letter taken from Derek's safe
+VAR campaign_materials_taken = false // A8: Campaign Materials taken
+VAR derek_ko_unprovoked = false    // A10: Derek knocked out without the fight choice
 
 // Security Audit Assessment
 VAR security_audit_completed = false    // Did player complete the security audit?
@@ -70,17 +75,17 @@ VAR audit_wrong_answers = 0             // Number of incorrect assessments
 
 #speaker:agent_0x99
 
-Agent HaX: Agent. I'm going to assume Derek triggered a failsafe before you reached him.
+Agent HaX: You had the device in your hands, Agent. The logs show the launch code came from it. #delivery: very quiet, controlled, cold
 
-Agent HaX: Because the alternative, that you had the launch device in your hands, and chose not to abort, I'm not prepared to consider that yet.
+Agent HaX: Tell me why.
 
-+ [The attack went through. It was me.]
++ [It was me. I didn't abort.]
     -> launch_confession
-+ [...]
++ [Say nothing.]
     -> launch_assumed_derek
 
 === launch_assumed_derek ===
-Agent HaX: Right. Derek. Of course.
+Agent HaX: Nothing. Then the report says what the logs say.
 
 Agent HaX: Forty-seven hospitals received simultaneous closure alerts. Switchboards drowned in spoof traffic. Eleven thousand bogus emergency calls in the first hour.
 
@@ -162,7 +167,11 @@ Agent HaX: Let's review what you recovered.
 
 Agent HaX: But first, the way you got there matters. You got onto their operative's account, escalated to the infrastructure account running Operation Shatter, and pulled its keys.
 
-Agent HaX: That's the chain that stopped this.
+{player_launched_attack:
+    Agent HaX: That chain is what will convict him.
+- else:
+    Agent HaX: That's the chain that stopped this.
+}
 
 {found_casualty_projections && found_target_database:
     -> evidence_complete
@@ -178,7 +187,7 @@ Agent HaX: That's the chain that stopped this.
 }
 
 === function all_notes_found() ===
-~ return doc_it_security_concerns and doc_patricia_notes and doc_infiltration_timeline and doc_it_incident_log and doc_maya_research and doc_maya_tip
+~ return doc_it_security_concerns and doc_patricia_notes and doc_infiltration_timeline and doc_it_incident_log and doc_maya_research and doc_maya_tip and architect_letter_taken and campaign_materials_taken
 
 === evidence_complete ===
 { all_notes_found():
@@ -187,7 +196,7 @@ Agent HaX: That's the chain that stopped this.
     Agent HaX: You got the two that matter. The casualty projections and the target demographics database.
 }
 
-Agent HaX: This is exactly what prosecutors need. Derek's signature on the death calculations. The Architect's approval. The targeting methodology.
+Agent HaX: This is exactly what prosecutors need. Derek's death calculations, with The Architect's approval at the bottom. The targeting methodology.
 
 { all_notes_found():
     Agent HaX: Thorough work. You didn't rush past the evidence.
@@ -223,7 +232,11 @@ Agent HaX: Our forensics team is recovering the rest from their systems.
 === evidence_minimal ===
 Agent HaX: The core Operation Shatter documentation is still being recovered by our forensics team.
 
-Agent HaX: The operation is stopped, but we're relying on digital forensics for the prosecution evidence.
+{player_launched_attack:
+    Agent HaX: We're relying on digital forensics for the prosecution evidence.
+- else:
+    Agent HaX: The operation is stopped, but we're relying on digital forensics for the prosecution evidence.
+}
 
 Agent HaX: Next time, prioritise document recovery. Physical evidence is harder to deny in court.
 
@@ -234,6 +247,9 @@ Agent HaX: Next time, prioritise document recovery. Physical evidence is harder 
 // ================================================
 
 === npc_interactions ===
+{sarah_ko:
+    Agent HaX: Sarah on reception has filed a complaint about a contractor who punched her. Your cover at Viral Dynamics is gone with it.
+}
 // Both informants removed
 {kevin_ko && maya_ko:
     -> both_removed
@@ -367,7 +383,9 @@ Agent HaX: She wasn't ENTROPY. She was trying to help. I'm logging it as an oper
     -> kevin_frame_discussion
 
 === maya_removed_alone ===
-Agent HaX: You ran this mostly solo.
+{not talked_to_maya:
+    Agent HaX: You ran this mostly solo.
+}
 
 Agent HaX: Maya Chen was removed during the operation.
 
@@ -455,8 +473,15 @@ Agent HaX: I saw in your report that you warned Kevin about the frame-up.
 Agent HaX: That was risky. If he'd panicked, if Derek had noticed...
 
 + [He deserved to know]
-    Agent HaX: He did. And now he's lawyered up, documented everything. When the prosecutors came for him, he was ready.
-    Agent HaX: His career is intact. His life isn't ruined. Because you took five minutes to be decent.
+    {
+    - kevin_advice == "calm":
+        Agent HaX: He did. He kept his head down, and when investigators found Derek's fake logs, Kevin walked them through every forgery. Career intact.
+    - kevin_advice == "document":
+        Agent HaX: He did. He wrote everything down that afternoon. When the forged logs surfaced, his timeline was already with a lawyer.
+    - else:
+        Agent HaX: He did. When the forged logs surfaced, he was ready for them.
+    }
+    Agent HaX: His life isn't ruined. Because you took five minutes to be decent.
     -> kevin_outcome_positive
 + [I couldn't just let Derek destroy him]
     Agent HaX: You're right. Kevin didn't ask to be part of this. He helped you because he's a good person.
@@ -504,7 +529,11 @@ Agent HaX: He's cleared now. But he's traumatised. His neighbours saw him taken 
     Agent HaX: Just... remember that. Next time you're weighing priorities.
     -> security_audit_review
 + [The mission had to come first]
-    Agent HaX: Did it? You still stopped Operation Shatter. You still caught Derek.
+    {player_launched_attack:
+        Agent HaX: Did it? You still caught Derek.
+    - else:
+        Agent HaX: Did it? You still stopped Operation Shatter. You still caught Derek.
+    }
     Agent HaX: Would five minutes to warn Kevin have changed that?
     Agent HaX: I'm not judging. Field decisions are hard. But consequences are real.
     Agent HaX: Kevin's kids watched him get arrested. That happened because of a choice you made.
@@ -524,7 +553,7 @@ Agent HaX: The anomaly report showed his workstation running a simultaneous sess
 
 Agent HaX: Any competent investigator will see that in the first hour. Kevin pointed all of this out to you directly.
 
-{framing_evidence_seen:
+{kevin_evidence_shown:
     Agent HaX: He showed you the inconsistencies. In real time. And you still called it in.
     Agent HaX: That's your call to make. You had the authority. But I want you to sit with that.
 }
@@ -551,8 +580,8 @@ Agent HaX: And you built a case on evidence Derek manufactured specifically to d
 // ================================================
 
 === security_audit_review ===
-{kevin_gear_all and not kevin_ko:
-    Agent HaX: You took the lockpicks and the keycard in one go. That keycard has Kevin's name on its log.
+{kevin_gear_all and not kevin_ko and kevin_choice != "warn" and kevin_choice != "evidence":
+    Agent HaX: You took the lockpicks and the keycard in one go. Every door you badged through is logged under Kevin's name. If this ends up in court, he's the one explaining it.
 }
 {security_audit_completed:
     -> audit_feedback
@@ -632,6 +661,9 @@ Agent HaX: Now, about Derek Lawson...
     Agent HaX: You put the evidence in front of him before anything else. That order matters in court.
 }
 
+{derek_ko_unprovoked:
+    -> consequence_ko
+}
 {final_choice == "fight":
     -> consequence_fight
 }
@@ -647,8 +679,8 @@ Agent HaX: Now, about Derek Lawson...
 {final_choice == "surrender":
     -> consequence_surrender
 }
-// Default if variable not set properly
--> consequence_arrest
+// final_choice unset: Derek was knocked out without the confrontation (A10)
+-> consequence_ko
 
 // ================================================
 // CONSEQUENCE: FIGHT (Hostile Engagement)
@@ -660,16 +692,19 @@ Agent HaX: You took Derek down physically. Aggressive approach.
 Agent HaX: Walk me through your tactical reasoning.
 
 + [He was planning mass murder. I ended the threat.]
-    Agent HaX: Direct and effective. Derek's in custody, Operation Shatter is stopped.
+    {player_launched_attack:
+        Agent HaX: Direct. Derek's in custody.
+    - else:
+        Agent HaX: Direct and effective. Derek's in custody, Operation Shatter is stopped.
+    }
     -> fight_outcome
 + [He calculated those deaths so coldly. I reacted.]
     Agent HaX: I saw the footage. The way he talked about those casualties like statistics...
     Agent HaX: Understandable reaction.
     -> fight_outcome
 + [He reached for something. Threat assessment.]
-    Agent HaX: Field decisions happen fast. I saw the footage: he did move toward his desk.
-    Agent HaX: You neutralised a potential threat. Textbook response.
-    -> fight_outcome_justified
+    Agent HaX: The footage shows him standing still, Agent. Don't write that in your report. #delivery: flat and cold, a warning
+    -> fight_outcome
 
 === fight_outcome ===
 Agent HaX: Derek's in custody. Mission accomplished.
@@ -682,7 +717,9 @@ Agent HaX: His defence team is spinning the excessive force angle. You have fiel
     Agent HaX: Forensics is building the evidence case. The physical confrontation adds complexity to prosecution, but he's not walking free.
 }
 
-Agent HaX: Different approach than a quiet arrest, but the result's the same.
+{not player_launched_attack:
+    Agent HaX: Different approach than a quiet arrest, but the result's the same.
+}
 
 + [Mission complete. That's what matters.]
     {player_launched_attack:
@@ -695,26 +732,20 @@ Agent HaX: Different approach than a quiet arrest, but the result's the same.
     Agent HaX: None deserved. Derek's done. ENTROPY lost this round.
     -> phase_3_discussion
 
-=== fight_outcome_justified ===
-Agent HaX: Derek's in custody. You neutralised a potentially armed hostile.
-
-Agent HaX: Turned out he was reaching for a phone, not a weapon. But split-second decisions don't have hindsight.
-
-Agent HaX: Response was controlled. Minimal injury.
-
-{found_casualty_projections:
-    Agent HaX: The evidence backs up the arrest: his casualty projections with his signature.
+=== consequence_ko ===
+{entropy_reveal_read:
+    Agent HaX: You knocked Derek out before you'd put a word of the evidence to him. #delivery: dry, unimpressed
 - else:
-    Agent HaX: Forensics is pulling evidence from his systems. Prosecution case is solid.
+    Agent HaX: You knocked Derek out before you'd even opened his archive. #delivery: dry, unimpressed
+    Agent HaX: He turned out to be the right man. That was luck, not tradecraft.
 }
+Agent HaX: His lawyers will open with the assault. Your evidence has to carry the rest.
 
-Agent HaX: His lawyers will file complaints, but review board will clear it. Standard hostile engagement protocol.
-
-+ [Threat assessment was correct.]
-    Agent HaX: Agreed. You made the right call in the moment.
++ [He was the threat. I dealt with it.]
+    Agent HaX: You dealt with him. Next time, get him talking first. Unconscious men don't confess.
     -> phase_3_discussion
-+ [I'd make the same call again.]
-    Agent HaX: That's what field agents do. Assess, act, neutralise.
++ [I didn't want to give him the chance to run.]
+    Agent HaX: He wasn't going anywhere. Backup was minutes out. Next time, talk first.
     -> phase_3_discussion
 
 // ================================================
@@ -724,7 +755,7 @@ Agent HaX: His lawyers will file complaints, but review board will clear it. Sta
 === consequence_arrest ===
 Agent HaX: You chose arrest. Legal prosecution through proper channels.
 
-Agent HaX: He's not cooperating. Fanatics rarely do. But we have the evidence. His signature on the casualty projections.
+Agent HaX: He's not cooperating. Fanatics rarely do.
 
 {player_launched_attack:
     Agent HaX: He'll spend decades in prison explaining why the people who died were acceptable losses for his ideology.
@@ -753,7 +784,7 @@ Agent HaX: He's not cooperating. Fanatics rarely do. But we have the evidence. H
 === consequence_recruit ===
 Agent HaX: You offered him a chance to cooperate. Turn informant.
 
-Agent HaX: I heard his answer. "I will never betray ENTROPY."
+Agent HaX: His answer's in your report.
 
 Agent HaX: Fanatics don't turn, Agent. They'd rather go to prison as martyrs.
 
@@ -798,13 +829,13 @@ Agent HaX: Director Netherton is... not happy. We don't usually expose methods.
 
 Agent HaX: But ENTROPY's tactics are now public knowledge. People know to verify. To question.
 
-Agent HaX: In a twisted way, you taught the lesson Derek wanted, just without the deaths.
-
-{maya_identity_protected:
-    Agent HaX: At least Maya's identity stayed protected through all this.
+{player_launched_attack:
+    Agent HaX: And the launch went through on top of it. Derek got the lesson he wanted, deaths included.
 - else:
-    Agent HaX: Maya's identity came out in the disclosure. She's being handled as a public whistleblower now.
+    Agent HaX: In a twisted way, you taught the lesson Derek wanted, just without the deaths.
 }
+
+Agent HaX: Maya's name was in the disclosure. That's on this choice.
 
 -> phase_3_discussion
 
@@ -815,9 +846,13 @@ Agent HaX: In a twisted way, you taught the lesson Derek wanted, just without th
 === consequence_surrender ===
 Agent HaX: He surrendered. Voluntarily.
 
-Agent HaX: You showed him the archive. The Architect's letter. The full picture. And he just... stopped.
+{architect_letter_taken:
+    Agent HaX: You laid out the archive and The Architect's letter, and he put the device down.
+- else:
+    Agent HaX: You laid out the archive and the network map, and he put the device down.
+}
 
-+ [He said the evidence was too complete to fight]
++ [He said the launch was worthless once it could be traced to him.]
     Agent HaX: Fanatics don't surrender. That's what makes this unusual.
     Agent HaX: Either the evidence genuinely broke something in him, or he's calculating. Weighing martyrdom against cooperation.
     -> surrender_outcome_debrief
@@ -827,10 +862,14 @@ Agent HaX: You showed him the archive. The Architect's letter. The full picture.
     -> surrender_outcome_debrief
 
 === surrender_outcome_debrief ===
-Agent HaX: Forensics is going through Derek's files now. The Architect's letter alone is worth months of ENTROPY intelligence.
+{architect_letter_taken:
+    Agent HaX: Forensics is going through Derek's files now. The Architect's letter alone is worth months of ENTROPY intelligence.
+- else:
+    Agent HaX: Forensics is going through Derek's files now. His safe is next.
+}
 
 {found_casualty_projections:
-    Agent HaX: His casualty projections (signed, dated, with The Architect's approval), that's what convicts him. The surrender doesn't help him legally.
+    Agent HaX: His casualty projections are what convict him. The surrender doesn't help him legally.
 - else:
     Agent HaX: We're building the prosecution from his files. The surrender doesn't help him legally.
 }
@@ -842,7 +881,11 @@ Agent HaX: That was either the cleanest possible resolution, or he's playing a l
     -> phase_3_discussion
 + [I hope he's not playing us.]
     Agent HaX: If he is, he just handed us everything we needed to prosecute him. Not the smartest long game.
-    Agent HaX: We'll find out. Either way, he's in custody. Operation Shatter is stopped.
+    {player_launched_attack:
+        Agent HaX: We'll find out. Either way, he's in custody.
+    - else:
+        Agent HaX: We'll find out. Either way, he's in custody. Operation Shatter is stopped.
+    }
     -> phase_3_discussion
 
 // ================================================
@@ -879,7 +922,7 @@ Agent HaX: And if Social Fabric was willing to do this... what are the other cel
 === architect_mystery ===
 Agent HaX: We don't know. ENTROPY's leader, strategist, philosopher.
 
-Agent HaX: Derek quoted The Architect. Believed every word. Got approval to kill between 42 and 85 people.
+Agent HaX: The Architect signed off on the deaths, and Derek believed every word.
 
 Agent HaX: Whoever they are, they've built an organisation of fanatics.
 

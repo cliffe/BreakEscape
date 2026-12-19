@@ -16,6 +16,7 @@ VAR derek_confronted = false // Synced scenario global: the confrontation with D
 VAR player_name = "Agent 0x00"
 VAR evidence_collected = false
 VAR found_casualty_projections = false
+VAR architect_letter_taken = false // Synced scenario global (A8): true once the player takes The Architect's Letter from Derek's safe
 
 // Entropy archive access — true once player reads ENTROPY Network Architecture
 VAR entropy_reveal_read = false
@@ -44,7 +45,7 @@ VAR sudo_flag_submitted = false
 // confront_derek is NOT completed here: opening the confrontation is not the confrontation.
 // Each outcome sets derek_confronted, and the scenario's mapping on that global completes the task.
 
-Working late on the security audit?
+Still auditing? You've been busy.
 
 I've been watching you, you know. The lockpicking. The server access. The files you've been copying.
 
@@ -62,7 +63,11 @@ You're not an IT contractor. And you've found Operation Shatter.
     ~ confrontation_approach = "aggressive"
     ~ derek_knows_safetynet = true
     -> derek_response_safetynet
-+ {found_casualty_projections} [I have everything. The archive. The network map. The Architect's letter. It's over, Derek. What happens next is up to you.]
++ {found_casualty_projections && architect_letter_taken} [I have everything. The archive. The network map. The Architect's letter. It's over, Derek. What happens next is up to you.]
+    ~ confrontation_approach = "evidence_based"
+    ~ derek_knows_safetynet = true
+    -> confrontation_choice
++ {found_casualty_projections && not architect_letter_taken} [I have the archive and the network map. It's over, Derek. What happens next is up to you.]
     ~ confrontation_approach = "evidence_based"
     ~ derek_knows_safetynet = true
     -> confrontation_choice
@@ -111,6 +116,7 @@ I'm kind of busy. Maybe check back later?
 We're not planning an attack. We're planning an education.
 
 + [You're planning to kill people.]
+    Yes.
     -> derek_admits_casualties
 + [You're insane.]
     -> derek_calm_response
@@ -134,8 +140,10 @@ Ah. The casualty projections.
 I was wondering if you'd find those. They're the most honest part of the whole operation.
 
 + [You calculated how many people would die.]
+    Yes.
     -> derek_admits_casualties
-+ [42 to 85 people. Those are your numbers.]
++ [You wrote those numbers yourself.]
+    Yes.
     -> derek_admits_casualties
 
 // ================================================
@@ -156,7 +164,7 @@ Good. Then you understand what's coming.
 // ================================================
 
 === derek_admits_casualties ===
-Yes. Between 42 and 85 people will die in the first 24 hours.
+Between 42 and 85 people will die in the first 24 hours.
 
 We've segmented the population: demographic cohorts where tailored lies land hardest, multiplied by everyone else caught when the system buckles.
 
@@ -199,11 +207,7 @@ We're going to prove, conclusively, undeniably, that digital trust is a lie. Tha
     -> confrontation_choice
 
 === evil_monologue_part2 ===
-"Innocent." That's an interesting word.
-
-The cohorts we're profiling? Vulnerable demographics: statistical slices where coordinated misinformation moves fastest and verification breaks down first. High leverage. Predictable panic.
-
-And they're not some narrow fringe case. They trust hospital alerts without verification. They forward emergency broadcasts without checking the source.
+The people we picked believe any alert that looks official. They forward before they read.
 
 They're not innocent. They're negligent. They've outsourced their critical thinking to systems that can be manipulated.
 
@@ -211,8 +215,8 @@ We're teaching them, all of them, that trust is dangerous. Verify everything. Qu
 
 + [Some of them WILL die. That's murder.]
     -> evil_monologue_part3
-+ [You're rationalising mass murder.]
-    -> evil_monologue_part3
++ [Who signed off on this? The Architect?]
+    -> architect_reference
 + [Enough. I've heard enough.]
     -> confrontation_choice
 + [You don't get to finish that sentence.]
@@ -223,7 +227,7 @@ We're teaching them, all of them, that trust is dangerous. Verify everything. Qu
 // ================================================
 
 === evil_monologue_part3 ===
-Forty-two to eighty-five deaths. Let's call it sixty. #delivery: cold, quiet and controlled, low and slow, no shouting, quietly menacing
+Call it sixty. #delivery: cold, quiet and controlled, low and slow, no shouting, quietly menacing
 
 Do you know how many people die every year because they trusted the wrong email? Clicked the wrong link? Gave credentials to the wrong person? #delivery: cold, quiet and controlled, low and slow, no shouting, quietly menacing
 
@@ -256,15 +260,7 @@ We just accelerate the lesson. Make it unavoidable. Make it hurt enough that peo
 === derek_final_philosophy ===
 You look at me like I'm a monster.
 
-But I'm the only honest person in this industry. Every security researcher KNOWS trust is broken. They just profit from pretending it can be fixed.
-
-I'm the one willing to actually fix it. To burn the comfortable lies so something real can grow from the ashes.
-
-Those sixty people? Their deaths will save millions.
-
 And in ten years, when no one falls for phishing because Operation Shatter taught them to verify everything, you'll understand.
-
-I'm not a villain. I'm a prophet.
 
 + [You're delusional.]
     -> confrontation_choice
@@ -280,7 +276,7 @@ I'm not a villain. I'm a prophet.
 === confrontation_choice ===
 So. Here we are. What happens now is up to you.
 
-I have here a launch device to remotely activate Operation Shatter. One confirmation code is all it takes. And I have it memorised.
+This is the launch device for Operation Shatter. The code's on the server. You'll never reach it in time. #delivery: calm, almost amused
 
 But know this. Even if you stop Operation Shatter here, the idea doesn't die. There are other cells. Other believers. Other architects of the inevitable.
 
@@ -340,6 +336,7 @@ I'm a martyr now. ENTROPY will remember this. The Architect will remember.
 Narrator: SAFETYNET backup arrives and restrains Derek Lawson.
 
 ~ derek_confronted = true
+#remove_npc
 #exit_conversation
 
 -> END
@@ -349,7 +346,7 @@ Narrator: SAFETYNET backup arrives and restrains Derek Lawson.
 // ================================================
 
 === choice_arrest ===
-Player: You're done, Derek. Operation Shatter dies today. And you're going to spend the rest of your life in prison.
+Player: Operation Shatter dies today. And you're going to spend the rest of your life in prison.
 
 Prison. How quaint.
 
@@ -377,11 +374,11 @@ Narrator: Backup arrives within minutes. Derek Lawson is in custody.
 // ================================================
 
 === choice_recruit ===
-Player: You said there are other cells. Other architects of chaos.
+Player: You said there are other cells.
 
 Player: Help us stop them. Turn informant. Give us ENTROPY from the inside.
 
-Become a double agent? Betray The Architect?
+So I'm a double agent now? Turn on The Architect?
 
 Derek Lawson: You think I'd sell out the only people who understand the truth? For what? Reduced sentence? #delivery: with a scornful laugh
 
@@ -390,6 +387,8 @@ No. I'm not like you, willing to compromise principles for convenience.
 Arrest me. Expose me. I don't care. But I will never betray ENTROPY.
 
 Player: Then you leave me no choice.
+
+Narrator: You call in SAFETYNET backup. Derek waits for them with his arms folded.
 
 -> recruit_outcome
 
@@ -418,12 +417,14 @@ Public disclosure means the philosophy spreads. People will read those casualty 
 Fear is the first step to wisdom. You're doing my work for me.
 
 + [Then the world will also see you in handcuffs.]
+    Good. Martyrs need photographs.
     -> expose_execute
 + [At least they'll know to watch for people like you.]
+    They'll watch. They still won't see us coming.
     -> expose_execute
 
 === expose_execute ===
-Player: Maybe. But they'll also see that SAFETYNET stopped you. That we found you before you killed anyone.
+Player: They'll also see that SAFETYNET stopped you. That we found you before you killed anyone.
 
 Player: And every time someone reads about Operation Shatter, they'll remember that we caught you. That your "inevitable entropy" wasn't so inevitable after all.
 
@@ -439,6 +440,7 @@ Narrator: You begin compiling the evidence for public release while calling in b
 #speaker:narrator
 #set_global:derek_confronted:true
 #give_item:launch-device
+#set_global:maya_identity_protected:false
 #remove_npc
 #exit_conversation
 Narrator: The evidence upload completes. SAFETYNET backup arrives. Derek Lawson is in custody.
@@ -449,11 +451,22 @@ Narrator: The evidence upload completes. SAFETYNET backup arrives. Derek Lawson 
 // ================================================
 
 === choice_surrender ===
-Derek Lawson: You have the archive. The Architect's letter. The network map. #delivery: after a pause, the fight going out of him
+Player: I've read the archive. I have the network map.
+{found_casualty_projections:
+    Player: Your casualty projections.
+}
+{architect_letter_taken:
+    Player: The Architect's letter, from your own safe.
+}
+{found_casualty_projections && architect_letter_taken:
+    Derek Lawson: ...You really do have everything. #delivery: after a pause, quietly, the fight going out of him
+- else:
+    Derek Lawson: ...That's enough. #delivery: after a pause, quietly, the fight going out of him
+}
 
-Derek Lawson: ...You really do have everything. #delivery: quietly
+Derek Lawson: Shatter only teaches anything if the alerts look like the system failing on its own. #delivery: flat, thinking it through
 
-Then you don't need a fight to end this.
+Derek Lawson: With that in your hands, every alert gets traced back to me. It stops being a lesson. It's just a crime.
 
 Narrator: Derek sets down the launch device.
 
