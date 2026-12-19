@@ -472,3 +472,31 @@ Game 26309, proof tmp/handover/missions/proofs/m10_s2_proofA/RESULT.md ("Check 2
 
 ## Mapping actions for sound and screen shake (MI2, m04 story M6, 19 Dec)
 m04's lost race (Bank B venting) should feel like a disaster in the room: the owner's call was red light, a klaxon and a Voltage line. The light and the line are built; a klaxon and a shake are not, because eventMappings have no `play_sound` or `screen_shake` action (window.screenEffects.shake exists only inside the engine). Fix (consider): add both actions to apply-actions.js with tests, then put them on m04's `vented_by_trigger` and racks_vent mappings. Other missions' alarms would use them too.
+
+## KO respawn goes back through the title screen (MS2, MI1, 18 Dec)
+After a knockout, Respawn sometimes routes the player through the title screen instead of waking them near the fight (seen in MS2's S8 proofs and in MI1's lost-WREN-fight run, where Quintero's lose line was also hidden). The respawn itself lands in the right place afterwards, but the detour breaks the moment and repeats the opening.
+Fix (consider): trace which path the Respawn button takes after resetHostilesForRespawn and keep it inside the running scene; add a live proof that KOs, respawns and checks no title-screen frame is shown and the NPC's lose line plays.
+
+## m01: Derek's launch device should count down in the fight (PX m01 findings A5 (c), 19 Dec)
+On the fight path Derek turns hostile but never reaches for the launch device, so the stakes he talks about never show. Option (c) from `tmp/handover/story-grading/m01_FINDINGS.md`: on `derek_fight_triggered`, the device starts a visible countdown (texted or on the scenario timer) that stops when Derek is knocked out. Options (a) and (b) went into the m01 fix batch; (c) needs engine support and tests first.
+Fix (consider): reuse the scenario timer with a start event and a stop-on-KO hook; unit tests for start, stop on KO and expiry, a test scenario, and a live proof of both outcomes. Watch the timer and phone overlap noted above.
+
+## npc-manager parseLiteral does not unescape `\'` in conditions (EH2, MS2, 19 Dec)
+A condition string containing an escaped quote (`\'`) keeps the backslash after parsing, so a comparison against text with an apostrophe never matches. Low impact today; both sessions worked around it.
+Fix (consider): unescape `\'` and `\"` in parseLiteral, with a unit test for each and a grep of scenarios for conditions that relied on the old behaviour.
+
+## Ending warning: minors left after #140 (EH1, Sonnet R2, 19 Dec)
+The ending-warning PR landed with review minors open (EH1 R1 m1 to m3, Sonnet R2 m2 to m6). The notes are in the EH art stream's `work/ending/` folder. A related branch, `eh/ending-keep-ring`, is parked as a reference only: #140 already closes the "Keep going drops a ringing call" bug it was started for, so it can go with `git branch -d` once nobody needs it.
+Fix (consider): one small follow-up PR that takes the minors still valid on main.
+
+## Notepad and Casebook over a call: leftovers from #144 (EH2, 19 Dec)
+#144 lets the Notepad and Casebook open over a call. R2 minor m3: `panelReturn` is only spent on the branch that restores the call, so a later panel close can replay it. The Casebook path and the forced-call release still need a live proof once #144 is on main.
+Fix (consider): clear `panelReturn` on every close path with a test per path; run the Casebook and forced-call proof after landing.
+
+## Terminal-look calls have no Notepad or Casebook button (MI1, 19 Dec)
+Calls shown in the terminal look (`isPhoneCallMode` false, as in m07's ringer call) do not get the Notepad and Casebook buttons that phone-look calls have, so a player who needs a code or a note mid-call has to hang up.
+Fix (consider): give the terminal call frame the same two buttons, placed by the same obstacle test; test both looks.
+
+## Call banner covers an open phone thread (MS2, 19 Dec)
+When a call rings while the player is reading a phone thread, the incoming-call banner sits over the top messages of that thread. The ring-layer placement keeps clear of minigame titles and controls but not of the thread's newest lines.
+Fix (consider): add the open thread's message area to the ring layer's obstacles in `js/ui/hud-lanes.js`, or dock the banner under the phone header while a thread is open.
