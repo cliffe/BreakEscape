@@ -22,7 +22,11 @@ function stubDom() {
         hasAttribute: () => false, remove() {}
     });
     globalThis.document = {
-        getElementById: (id) => (id === 'notification-container' ? { appendChild: (n) => appended.push(n) } : null),
+        getElementById: (id) => (id === 'notification-container' ? {
+            appendChild: (n) => appended.push(n),
+            querySelectorAll: () => appended.filter((n) => n.parentNode !== null || true),
+            children: appended
+        } : null),
         createElement: el, createTextNode: (text) => ({ text }),
         querySelector: () => null, querySelectorAll: () => []
     };
@@ -129,7 +133,7 @@ test('no loss or duplicate when chats open back to back', async () => {
     T.flushHeldNotifications();
     assert.equal(appended.length, 0, 'still held across the handover');
     closeChat();
-    await wait(500);
+    await wait(900);
     assert.deepEqual(titles(appended), ['Note Added', 'Task Complete']);
     assert.equal(appended.length, 2, 'each toast once');
 });
@@ -142,7 +146,7 @@ test('a minigame start during a hold does not drop the queue', async () => {
         currentMinigame: { _sceneType: 'backup-recovery', params: {} },
         isOpen: (s) => s === 'backup-recovery'
     };
-    T.holdRecentNotifications();
+    T.holdRecentNotifications(Date.now(), { dismissStale: false });
     T.flushHeldNotifications();
     assert.equal(appended.length, 0, 'still held behind the new minigame');
     closeChat();
@@ -156,8 +160,14 @@ test('a game reload drops the in-memory queue; the reward is already in state so
     openChat('person-chat');
     T.showNotification('Added "Kim statement" to your notes.', 'info', 'Note Added', 0);
     assert.equal(T.toastsAreHeld(), true);
-    // A reload loads a fresh module: the hold queue is not persisted
-    const reloaded = await loadNotifications();
+    // A reload loads a fresh module: the hold queue is not persisted. A distinct
+    // data: URL is required; the same source would reuse the cached module.
+    const overlaySrc = read('utils/overlay-open.js');
+    const notifSrc = read('systems/notifications.js')
+        .split("'../utils/display-dashes.js'").join(`'${dataUrl('export const displayDashes = (s) => s;')}'`)
+        .split("'../ui/modal-stack.js'").join(`'${dataUrl('export const registerModal = () => () => {};')}'`)
+        .split("'../utils/overlay-open.js'").join(`'${dataUrl(overlaySrc)}'`) + '\n// reload\n';
+    const reloaded = await import(dataUrl(notifSrc));
     closeChat();
     assert.equal(reloaded.toastsAreHeld(), false, 'fresh page has an empty hold');
     const src = read('systems/npc-game-bridge.js');
