@@ -1,11 +1,11 @@
 {
 "steps": [
-{"note": "R97 (PX R2 m12, t5): Cipher's 'Hall 2 is venting' choice is offered only after the hydrogen alarm or a vent. Before it, the choice is absent."},
+{"note": "R97 (PX R2 m12, t5): Cipher's 'Bank B's alarm is going' choice is offered only after the hydrogen alarm or a vent. Before it, the choice is absent."},
 {"set": {"briefing_played": true, "guard_admitted": true, "vance_met": true, "vance_provided_keycard": true, "vance_card_cloned": true, "anomaly_detected": true}},
 {"talk": "cipher", "picks": []},
-{"notSaid": ["Hall 2 is venting"]},
+{"notSaid": ["Bank B's alarm is going"]},
 {"set": {"hydrogen_alarm": true}},
 {"talk": "cipher", "reload": true, "picks": []},
-{"said": ["Hall 2 is venting"]}
+{"said": ["Bank B's alarm is going"]}
 ]
 }

@@ -38,6 +38,8 @@ VAR kim_statement_given = false   // protect_gary and board_coverup both hand it
 VAR hub_quiet = false
 VAR kim_cold = false   // local: the player pushed the accusation; she answers business only
 VAR kim_intro_done = false   // local: set in first_meeting; saved variables survive a reload, visit counts do not (G4)
+VAR kim_cover_heard = false  // NPC-local, saved: cover_reaction was heard (the hub used the knot visit count)
+VAR kim_accuse_soft_heard = false // NPC-local, saved: the soft apology was heard; the push branch still uses kim_cold
 
 // Synced from globalVars by engine at call-open
 VAR insider_evidence_partial = false
@@ -249,10 +251,10 @@ Dr. Sarah Kim: The server room I can't help with at all. Its reader is isolated 
     ~ hub_quiet = true
     -> hub
 
-+ {insider_evidence_partial and not insider_identified and not accuse_kim and not kim_cold} [Someone in here helped the attackers in. You deferred the servers. Was it you?]
++ {insider_evidence_partial and not insider_identified and not kim_accuse_soft_heard and not kim_cold} [Someone in here helped the attackers in. You deferred the servers. Was it you?]
     -> accuse_kim
 
-+ {cover_burned and not cover_restored and not cover_reaction} [Someone's rung security and told them I was never booked.]
++ {cover_burned and not cover_restored and not kim_cover_heard} [Someone's rung security and told them I was never booked.]
     -> cover_reaction
 
 + {board_coverup_email_found and not player_warned_kim} [Your board chair has already written to Legal about Gary. Did you know?]
@@ -516,6 +518,7 @@ Dr. Sarah Kim: Careful. I'll say it on that call as though I thought of it mysel
 // ===========================================
 
 === cover_reaction ===
+~ kim_cover_heard = true
 Dr. Sarah Kim: Rung security from where? #delivery: sharply
 
 {access_explained:
@@ -555,6 +558,7 @@ Dr. Sarah Kim: Somebody in this building understood that before you did, and bef
 Dr. Sarah Kim: If I were working with these people, I'd be the least competent traitor in the history of the profession.
 
 + [You're right. That doesn't add up. I'm sorry.]
+    ~ kim_accuse_soft_heard = true
     # influence_decreased
     Dr. Sarah Kim: I made a catastrophic decision on Tuesday. Inviting them in wasn't part of it.
     Dr. Sarah Kim: Now stop spending time we don't have, and go and find who did.

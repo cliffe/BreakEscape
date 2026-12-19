@@ -1,0 +1,7 @@
+{
+ "steps": [
+  { "note": "r52b: Bernie's first pass is unchanged: consultant + honest log + preserve the book, then the key and the vouch." },
+  { "talk": "bernie", "picks": ["I'm the security consultant Dr. Kim called in", "Check your log", "Leave it exactly as it is"] },
+  { "expect": { "bernie_influence": 7, "bernie_gave_key": true, "bernie_trusts_player": true }, "said": ["That's my log", "You want me to preserve it", "You told me the truth"] }
+ ]
+}

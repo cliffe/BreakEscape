@@ -461,7 +461,7 @@ Narrator: You get up and go to the board, close to Victoria.
         Victoria Sterling: The training lab. Have a look.
     }
 }
-Narrator: The cloner in your pocket starts reading her badge. Custom keys, so Darkside comes after, about thirty seconds. Stay close and keep her talking.
+Narrator: The cloner in your pocket starts reading her badge.
 ~ rfid_clone_started = true
 -> clone_rfid_distraction
 
@@ -610,14 +610,14 @@ Narrator: Against your leg, the cloner is still working. A few seconds more.
 
 === clone_complete ===
 #speaker:victoria_sterling
-Narrator: The cloner buzzes once against your leg. Card read. Now run Darkside on it.
+Narrator: The cloner buzzes once against your leg.
 // Pass 3c (m04 Vance pattern): the tag sits on a throwaway line, because starting
 // the RFID minigame ends this chat. victoria_card_cloned and clone_rfid_card are set
 // by the card_cloned mapping on Save, never here, so closing the flipper early
 // leaves the card unsaved and the hub offers the read again (clone_recapture).
 { not victoria_card_cloned:
     // OC6 (owner: take recs 19 Dec): one Sterling line so the Darkside wait beside her is not silent.
-    Victoria Sterling: Check your phone if you need to. I want a minute with this diagram anyway.
+    Victoria Sterling: Give me a minute with this diagram.
     ~ rfid_clone_complete = true
     #clone_keycard:victoria_keycard_clone
     Narrator: You step back from the whiteboard, easing the distance open again.

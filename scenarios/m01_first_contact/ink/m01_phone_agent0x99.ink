@@ -330,7 +330,7 @@ For the one where the letters look scrambled but word lengths are right, that co
 
 === request_lockpicking_guide ===
 ~ lockpicking_guide_hint_given = true
-#set_variable:lockpicking_guide_requested:true
+#set_variable:lockpicking_guide_requested=true
 #give_item:lab-workstation:safetynet_field_guide_lockpicking
 
 I've uploaded the lockpicking field guide to your secure terminal.
@@ -350,7 +350,7 @@ Covers pin tumbler mechanics, tension control, and how to read pin feedback. Lig
 
 === request_field_guide ===
 ~ field_guide_hint_given = true
-#set_variable:field_guide_requested:true
+#set_variable:field_guide_requested=true
 #give_item:lab-workstation:safetynet_field_guide_ssh_basics
 
 I'm uploading the SSH and Linux basics manual to your secure terminal right now.
@@ -372,7 +372,7 @@ The manual is in your inventory. Reference it whenever you need it.
 
 === request_priv_esc_guide ===
 ~ priv_esc_guide_hint_given = true
-#set_variable:priv_esc_guide_requested:true
+#set_variable:priv_esc_guide_requested=true
 #give_item:lab-workstation:safetynet_field_guide_priv_escalation
 
 I've uploaded the privilege escalation guide to your secure terminal.
@@ -390,7 +390,7 @@ Read it when you hit the wall on the remote system.
 
 === request_cyberchef_guide ===
 ~ cyberchef_guide_hint_given = true
-#set_variable:cyberchef_guide_requested:true
+#set_variable:cyberchef_guide_requested=true
 #give_item:lab-workstation:safetynet_field_guide_encoding_decoding_cyberchef
 
 I'm uploading the CyberChef decoding guide now.

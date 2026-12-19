@@ -307,6 +307,7 @@ export default class NPCBarkSystem {
     const queueHolds = !payload.continuation && (this.isDrainingDeferred || this.deferredBarkQueue.length > 0);
     if (this._shouldDefer(payload) || queueHolds) {
       console.log('💬 conversation/minigame open — deferring bark:', payload.text || payload.message);
+      this._dropWhenThreadRead(payload);
       this.deferredBarkQueue.push(payload);
       if (!this._shouldDefer()) this.drainDeferredBarks();
       else this._watchDialogHold();
@@ -314,6 +315,7 @@ export default class NPCBarkSystem {
     }
 
     // OPTIMIZATION: Queue bark instead of rendering immediately
+    this._dropWhenThreadRead(payload);
     this.barkQueue.push(payload);
     this._processBarkQueue();
 
@@ -466,10 +468,47 @@ export default class NPCBarkSystem {
     } catch (e) { return false; }
   }
 
+  /**
+   * A held phone text is dropped at release if the player has read its thread since: the
+   * thread already showed it, so the toast would tell them the same thing twice. Keyed to the
+   * history row (the object markAllRead flips), not its text, so two identical texts sent at
+   * different times stay separate. A payload with no unread matching row (already read, already
+   * claimed by another waiting bark, or never stored) is left alone. Knot barks and speech that
+   * were written into the thread do have a row and bind the same way.
+   */
+  _dropWhenThreadRead(payload) {
+    if (!payload || payload.continuation || !payload.npcId || payload._threadRow) return;
+    const manager = this.npcManager || (typeof window !== 'undefined' ? window.npcManager : null);
+    const rows = manager?.conversationHistory?.get?.(payload.npcId);
+    if (!Array.isArray(rows)) return;
+    const raw = String(payload.text || payload.message || '');
+    const contact = manager.getNPC?.(payload.npcId) || { id: payload.npcId, displayName: payload.npcName };
+    let stripped = raw;
+    try { stripped = phoneBarkText(raw, contact); } catch (e) { /* keep raw */ }
+    const keys = [raw, stripped].map(threadTextKey).filter(Boolean);
+    if (keys.length === 0) return;
+    const claimed = new Set([...this.deferredBarkQueue, ...this.barkQueue].map(p => p && p._threadRow));
+    let row = null;
+    for (let i = rows.length - 1; i >= 0; i--) {
+      const r = rows[i];
+      if (r && r.type === 'npc' && !r.read && !claimed.has(r) && keys.includes(threadTextKey(r.text))) { row = r; break; }
+    }
+    if (!row) return;
+    payload._threadRow = row;
+    const inner = payload.stillValid;
+    payload.stillValid = (...a) => {
+      if (row.read === true) { this._settleReaction(payload, 'in thread'); return false; }
+      return typeof inner === 'function' ? inner(...a) : true;
+    };
+  }
+
   /** Mark every unread npc/call row of a contact's saved thread read (as markAllRead does). */
   _markThreadRead(npcId) {
     // main.js builds this system with no manager (as _isSpeech notes): use the global one
     const manager = this.npcManager || (typeof window !== 'undefined' ? window.npcManager : null);
+    // A ringer call screen for this contact draws no history: its texts stay unread (R2 n1)
+    const open = (typeof window !== 'undefined') ? window.MinigameFramework?.currentMinigame : null;
+    if (open?._sceneType === 'phone-chat' && open.currentNPCId === npcId && open.params?.ringerCall) return;
     const rows = manager?.conversationHistory?.get?.(npcId) || [];
     for (const r of rows) {
       if (r && !r.read && (r.type === 'npc' || r.type === 'call')) r.read = true;
