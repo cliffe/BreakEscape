@@ -1,0 +1,56 @@
+{
+ "steps": [
+  {
+   "note": "oduya: after a won push the option is gone in the same chat, even though the intel global has not landed yet"
+  },
+  {
+   "set": {
+    "se_intel_lodge_oduya_trade": true,
+    "ded_l_oduya_influence": 5,
+    "lodge_push_oduya_trick": 1
+   }
+  },
+  {
+   "talk": "oduya",
+   "knot": "hub",
+   "picks": [
+    "book trade",
+    "name I can message"
+   ]
+  },
+  {
+   "said": [
+    "Try anyway"
+   ]
+  },
+  {
+   "talk": "oduya",
+   "picks": [
+    "Try anyway"
+   ]
+  },
+  {
+   "facts": [
+    "lodge_oduya_o"
+   ]
+  },
+  {
+   "said": [
+    "Very well",
+    "opens the forum on her phone"
+   ],
+   "notSaid": [
+    "[choice] I collect sea charts"
+   ]
+  },
+  {
+   "expect": {
+    "oduya_trick_won": true,
+    "oduya_trick_done": false
+   }
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

@@ -1,0 +1,31 @@
+{
+ "steps": [
+  {
+   "note": "oduya: the collectors mail is known but the hook topic is not yet heard, so the option is not offered"
+  },
+  {
+   "set": {
+    "se_intel_lodge_oduya_trade": true,
+    "ded_l_oduya_influence": 10
+   }
+  },
+  {
+   "talk": "oduya",
+   "knot": "hub",
+   "picks": []
+  },
+  {
+   "notSaid": [
+    "name I can message"
+   ]
+  },
+  {
+   "noFacts": [
+    "lodge_oduya_o"
+   ]
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}
