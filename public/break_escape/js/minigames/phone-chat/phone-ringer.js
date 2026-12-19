@@ -337,7 +337,16 @@ export function createPhoneRinger({ adapter, clock } = {}) {
                 if (active.disableClose || !call('ringHidden', active.npcId)) active.ringMs += dt;
             }
             else if (active.state === 'held' && (pillShowing(active) || connectingInPhone(active))) active.holdMs += dt;
-            if (active.menuHolding) active.menuHoldMs += dt;
+            // Menu-hold budget: only while the call is actually waiting on the menu.
+            // Combat, a knock-out or pause (cannotOpenNow) must not spend it.
+            if (active.menuHolding) {
+                const menuWait = active.state === 'held' || (active.state === 'connected' && !active.opened);
+                if (!menuWait || cannotOpenNow(active.state === 'connected', active.npcId)) {
+                    active.menuHolding = false;
+                } else {
+                    active.menuHoldMs += dt;
+                }
+            }
         }
         // Sweep item 9: a queued head (or a ringing offer requeued behind the tutorial step) accrues its
         // tutorial-hold time while runOnce says it is holding. Only one offer holds at a time.
@@ -493,6 +502,8 @@ export function createPhoneRinger({ adapter, clock } = {}) {
     function requeueHead(o, saveAs) {
         o.state = 'queued';
         o.saveAs = saveAs || null;
+        o.menuHoldMs = 0;
+        o.menuHolding = false;
         active = null;
         queue.unshift(o);
         save(o);
@@ -653,7 +664,15 @@ export function createPhoneRinger({ adapter, clock } = {}) {
             o.answerSeconds = Math.floor((auto ? Math.min(total, AUTO_ANSWER_MS) : total) / 1000);
         }
         ringtone(false);
-        if (cannotOpenNow(false, o.npcId) || phoneMenuHold(o)) {
+        if (cannotOpenNow(false, o.npcId)) {
+            // Combat, KO or pause wins: drop a stale menu-hold flag so the 20 s cap does not run.
+            o.menuHolding = false;
+            o.state = 'held';
+            save(o);
+            render();
+            return;
+        }
+        if (phoneMenuHold(o)) {
             // Row 12: held. The ring has stopped for good. A host phone mid-choice on another
             // contact holds the same way: the in-phone panel stays, the thread is not displaced.
             o.state = 'held';
@@ -720,7 +739,12 @@ export function createPhoneRinger({ adapter, clock } = {}) {
         // term and the ringer's own `closed`: the call is answered, so it is connected
         // (opening included, 2.2) and a beat or the ending waits for it. It does hold
         // while paused (m8).
-        if (cannotOpenNow(true, o.npcId) || phoneMenuHold(o)) {
+        if (cannotOpenNow(true, o.npcId)) {
+            o.menuHolding = false;
+            if (closed) giveUp(o); else backToHeld(o);
+            return;
+        }
+        if (phoneMenuHold(o)) {
             if (closed) giveUp(o); else backToHeld(o);
             return;
         }
@@ -926,7 +950,9 @@ export function createPhoneRinger({ adapter, clock } = {}) {
             // Row 18: the hold limit, only while the pill shows (advance() counts only then).
             if (!o.disableClose && o.holdMs >= HOLD_MAX_MS) { miss(o, 'rang_off'); again = true; return; }
             // Rows 13 to 16: open once nothing blocks it; row 19 and the second check follow.
-            if (!cannotOpenNow(false, o.npcId) && !phoneMenuHold(o) && now() >= o.retryAt) { beginOpen(o); }
+            if (cannotOpenNow(false, o.npcId)) {
+                o.menuHolding = false;
+            } else if (!phoneMenuHold(o) && now() >= o.retryAt) { beginOpen(o); }
         }
         // Row 8: the head of the queue starts ringing.
         if (!active && queue.length > 0) {

@@ -11,6 +11,8 @@ import { makeWorld, jsRoot } from './phone-ring-harness.mjs';
 const AUTO_ANSWER_MS = 6000;
 const PHONE_MENU_HOLD_MS = 20000;
 const SCRIPTED_CALL_START_MS = 500;
+const HIT_QUIET_MS = 4000;
+const HELD_STRIP = /is on the line\. Pick a reply, or wait, and the call opens\./;
 const ringerSrc = readFileSync(join(jsRoot, 'minigames/phone-chat/phone-ringer.js'), 'utf8');
 const minigameSrc = readFileSync(join(jsRoot, 'minigames/phone-chat/phone-chat-minigame.js'), 'utf8');
 const cssSrc = readFileSync(join(jsRoot, '../css/phone-ring.css'), 'utf8');
@@ -28,6 +30,28 @@ const hasHiddenChoicesBelow = noop, numberedChoiceText = noop, createBottomPin =
 `;
 const { default: PhoneChatUI } = await import(
     'data:text/javascript;base64,' + Buffer.from(uiStubs + uiSrc.replace(/^import [\s\S]*?;\s*$/gm, '')).toString('base64')
+);
+
+const mgHeader = `
+class MinigameScene { constructor(c, p) { this.container = c; this.params = p; } addEventListener() {} cleanup() {} }
+class PhoneChatUI {} class PhoneChatHistory {} class InkEngine {} class PhoneCallVoice {} class TTSManager {}
+class PhoneChatConversation { static stepKnot() { return null; } static async waitForPreload() {} static isPreloadedOpening() { return false; } }
+const attachPretext = async () => null, processGameActionTags = noop, choiceAsksEnding = () => false,
+  confirmEndingBeforeChoice = async () => true, partitionSlowTags = () => ({}), classifyPhoneLine = () => ({}),
+  displayPhoneLine = () => ({}), phoneStepLines = () => [], choiceIndexFromKey = () => -1,
+  whenSessionOverlayClosed = () => Promise.resolve(), isVoicedCall = () => false,
+  phoneLineVoice = noop, outcomeLineVoice = noop, stepDeliveries = () => [], voicedCallKnots = () => new Set(),
+  callStartKnots = () => new Set(), callHomeKnot = () => 'start', deliveryFromTags = () => null, resolvePhoneApp = () => ({}),
+  npcDmFields = () => ({}), profileLaunch = () => ({}), phoneCloseLocked = () => false, phoneEscapeAction = () => 'close',
+  FORCED_CALL_END_CLOSE_MS = 0, TERMINAL_CALL_END_READ_MS = 0, placeCallFromTags = noop, startRingback = noop,
+  DIAL_MS = 0, RING_OUT_MS = 0, NO_ANSWER_BEAT_MS = 0, openModalCount = () => 0, displayDashes = (s) => s,
+  escapeHtml = (s) => s, threadSpeaks = () => false, savedCallPositionFinished = () => false,
+  pushSetGlobalsToStory = noop, isVerdictTag = () => false, pushDeductionGlobalsToStory = noop,
+  menuShouldLapse = () => false, KEEP_OPEN_TAG = 'keep_open', isKeepOpenTag = () => false;
+function noop() {}
+`;
+const { PhoneChatMinigame } = await import(
+    'data:text/javascript;base64,' + Buffer.from(mgHeader + minigameSrc.replace(/^import [\s\S]*?;\s*$/gm, '')).toString('base64')
 );
 
 const caller = { id: 'caller', displayName: 'Caller One' };
@@ -237,7 +261,7 @@ test('while ringing the in-phone panel stays full; once held it collapses to a s
         assert.equal(w.ringer.stateOf('caller'), 'held');
         const strip = phone.host.querySelector('.phone-incoming-call');
         assert.ok(strip.classList.contains('phone-incoming-call-held'), 'collapsed strip');
-        assert.match(strip.textContent, /is on the line\. Pick a reply and the call opens\./);
+        assert.match(strip.textContent, HELD_STRIP);
         assert.equal(strip.querySelector('.phone-incoming-call-answer'), null);
         assert.equal(strip.querySelector('.phone-incoming-call-decline'), null, 'forced held: no Hang up');
         const cs = w.win.getComputedStyle(strip);
@@ -253,18 +277,38 @@ test('while ringing the in-phone panel stays full; once held it collapses to a s
     } finally { w.restore(); }
 });
 
+function rect(left, top, width, height) {
+    return { left, top, width, height, right: left + width, bottom: top + height, x: left, y: top };
+}
+function boxesOverlap(a, b) {
+    return a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
+}
+/** jsdom has no layout and no elementFromPoint: size the strip from its computed box. */
+function stripBoxFromStyle(strip, win, phoneW, phoneH) {
+    const cs = win.getComputedStyle(strip);
+    const top = parseFloat(strip.style.top || cs.top) || 0;
+    const coversPhone = cs.inset === '0' || cs.inset === '0px' || cs.bottom === '0px';
+    if (coversPhone) return rect(0, 0, phoneW, phoneH);
+    const h = (cs.height && cs.height !== 'auto' && parseFloat(cs.height)) || 48;
+    return rect(0, top, phoneW, h);
+}
+
 test('a HaX choice click goes through while held, then the call opens at the next pause', async () => {
     const w = makeWorld({ npcs: [caller, other] });
     try {
         const phone = openPhone(w, { ui: true });
-        let picked = 0;
-        phone.choice.addEventListener('click', () => { picked++; phone.wait = false; });
+        phone.choice.addEventListener('click', () => { phone.wait = false; });
         await ring(w, { disableClose: true });
         await w.advance(AUTO_ANSWER_MS + 200);
         assert.equal(w.ringer.stateOf('caller'), 'held');
-        assert.ok(phone.host.querySelector('.phone-incoming-call-held'));
+        const strip = phone.host.querySelector('.phone-incoming-call-held');
+        assert.ok(strip);
+        const phoneW = 300, phoneH = 500;
+        const choicesBox = rect(0, 420, phoneW, 80);
+        const stripBox = stripBoxFromStyle(strip, w.win, phoneW, phoneH);
+        assert.equal(boxesOverlap(stripBox, choicesBox), false,
+            `held strip ${JSON.stringify(stripBox)} must not cover choices ${JSON.stringify(choicesBox)}`);
         phone.choice.click();
-        assert.equal(picked, 1, 'choice click reached the button');
         await w.advance(SCRIPTED_CALL_START_MS + 400);
         const call = w.fw.currentMinigame;
         assert.ok(call?.params?.ringerCall, 'the call opened after the pause');
@@ -382,4 +426,132 @@ test('a non-held answered call still shows the full Connecting panel', async () 
         assert.match(panel.textContent, /Connecting/);
         assert.equal(phone.ui.incomingCallCoversThread(), true);
     } finally { w.restore(); }
+});
+
+function realMinigamePhone(w, stub) {
+    const inst = Object.create(PhoneChatMinigame.prototype);
+    inst._menuHoldChose = false;
+    inst._handlingChoice = false;
+    inst.ui = {
+        incomingCallCollapsed: () => stub.panel?.menuHold === true,
+        showIncomingCall: (view) => {
+            stub.panel = view;
+            stub.shown.push(view);
+            stub.ui?.showIncomingCall?.(view);
+        },
+        hideIncomingCall: () => {
+            stub.panel = null;
+            stub.ui?.hideIncomingCall?.();
+        },
+    };
+    inst.handleChoice = async () => {};
+    stub.showIncomingCall = (view) => inst.showIncomingCall(view);
+    stub.hideIncomingCall = () => inst.hideIncomingCall();
+    stub.incomingCallHoldChose = () => inst.incomingCallHoldChose();
+    stub._real = inst;
+    w.win.phoneRinger.registerPhone(stub);
+    return inst;
+}
+
+test('choosing while held sets the minigame flag; hang up then a new ring is held again', async () => {
+    const w = makeWorld({ npcs: [caller, other] });
+    try {
+        const phone = openPhone(w, { ui: true });
+        const inst = realMinigamePhone(w, phone);
+        await ring(w, { once: false });
+        phone.panel.onAnswer();
+        await w.advance(200);
+        assert.equal(w.ringer.stateOf('caller'), 'held');
+        assert.equal(phone.panel.menuHold, true);
+        await inst._chooseOnce(0);
+        assert.equal(inst.incomingCallHoldChose(), true, 'collapsed strip: choice sets the flag');
+        phone.panel.onHangUp();
+        await w.advance(200);
+        assert.equal(inst.incomingCallHoldChose(), false, 'hang up clears the flag');
+        assert.equal(w.ringer.stateOf('caller'), null);
+        await ring(w, { once: false, knot: 'ring_again' });
+        phone.panel.onAnswer();
+        await w.advance(200);
+        assert.equal(w.ringer.stateOf('caller'), 'held', 'second call held: flag did not survive hang up');
+        assert.equal(w.fw.currentMinigame, phone);
+        assert.equal(!!w.fw.currentMinigame?.params?.ringerCall, false);
+    } finally { w.restore(); }
+});
+
+test('a re-ring after the hold cap gets a fresh 20 s menu hold', async () => {
+    const w = makeWorld({ npcs: [caller, other] });
+    try {
+        let phone = openPhone(w);
+        await ring(w, { disableClose: true });
+        await w.advance(AUTO_ANSWER_MS + 200);
+        assert.equal(w.ringer.stateOf('caller'), 'held');
+        await w.advance(PHONE_MENU_HOLD_MS + SCRIPTED_CALL_START_MS + 500);
+        assert.ok(w.fw.currentMinigame?.params?.ringerCall, 'opened after the first cap');
+        phone.gameState.isActive = false;
+        w.win.lastPlayerHitAt = () => w.win.performance.now();
+        w.fw.endMinigame(false);
+        await w.advance(100);
+        assert.equal(w.ringer.stateOf('caller'), 'queued', 'row 26: forced call requeued after a hit');
+        phone = openPhone(w);
+        await w.advance(HIT_QUIET_MS + 200);
+        assert.equal(w.ringer.stateOf('caller'), 'ringing');
+        await w.advance(AUTO_ANSWER_MS + 200);
+        assert.equal(w.ringer.stateOf('caller'), 'held', 're-ring held: menu-hold budget was reset');
+        assert.equal(phone.panel?.menuHold, true);
+        assert.equal(!!w.fw.currentMinigame?.params?.ringerCall, false);
+        await w.advance(PHONE_MENU_HOLD_MS - 1000);
+        assert.equal(w.ringer.stateOf('caller'), 'held', 'fresh cap still running');
+    } finally { w.restore(); }
+});
+
+test('the 20 s menu-hold budget pauses while a knock-out blocks opening', async () => {
+    const w = makeWorld({ npcs: [caller, other] });
+    try {
+        const phone = openPhone(w);
+        await ring(w, { disableClose: true });
+        await w.advance(AUTO_ANSWER_MS + 200);
+        assert.equal(w.ringer.stateOf('caller'), 'held');
+        await w.advance(3000);
+        assert.equal(w.ringer.stateOf('caller'), 'held');
+        w.win.playerIsKnockedOut = () => true;
+        await w.advance(PHONE_MENU_HOLD_MS + 1000);
+        assert.equal(w.ringer.stateOf('caller'), 'held', 'still held while knocked out');
+        w.win.playerIsKnockedOut = () => false;
+        await w.advance(200);
+        assert.equal(w.ringer.stateOf('caller'), 'held', 'budget did not run during the knock-out');
+        assert.equal(!!w.fw.currentMinigame?.params?.ringerCall, false);
+        assert.equal(phone.wait, true);
+        await w.advance(PHONE_MENU_HOLD_MS);
+        const call = w.fw.currentMinigame;
+        assert.ok(call?.params?.ringerCall, 'opens after the remaining menu-hold time');
+    } finally { w.restore(); }
+});
+
+test('the real _chooseOnce path sets incomingCallHoldChose only while the strip is collapsed', async () => {
+    const inst = Object.create(PhoneChatMinigame.prototype);
+    inst._menuHoldChose = false;
+    inst._handlingChoice = false;
+    inst.handleChoice = async () => {};
+    inst.ui = { incomingCallCollapsed: () => true };
+    await inst._chooseOnce(0);
+    assert.equal(inst.incomingCallHoldChose(), true);
+
+    const idle = Object.create(PhoneChatMinigame.prototype);
+    idle._menuHoldChose = false;
+    idle._handlingChoice = false;
+    idle.handleChoice = async () => {};
+    idle.ui = { incomingCallCollapsed: () => false };
+    await idle._chooseOnce(0);
+    assert.equal(idle.incomingCallHoldChose(), false);
+
+    inst.ui.hideIncomingCall = () => {};
+    inst.hideIncomingCall();
+    assert.equal(inst.incomingCallHoldChose(), false, 'hideIncomingCall clears the flag');
+
+    inst._menuHoldChose = true;
+    inst.ui.showIncomingCall = () => {};
+    inst.showIncomingCall({ menuHold: true });
+    assert.equal(inst.incomingCallHoldChose(), true, 're-showing the same held strip keeps the flag');
+    inst.showIncomingCall({ menuHold: false });
+    assert.equal(inst.incomingCallHoldChose(), false, 'a full panel starts the next call unchosen');
 });

@@ -352,8 +352,16 @@ export class PhoneChatMinigame extends MinigameScene {
     }
 
     /** An incoming call rings inside the phone (row 10): see PhoneChatUI.showIncomingCall. */
-    showIncomingCall(view) { this.ui?.showIncomingCall?.(view); }
-    hideIncomingCall() { this.ui?.hideIncomingCall?.(); }
+    showIncomingCall(view) {
+        // A full (non-held) panel is a new ring or Connecting: the next hold starts unchosen.
+        if (!view?.menuHold) this._menuHoldChose = false;
+        this.ui?.showIncomingCall?.(view);
+    }
+    hideIncomingCall() {
+        // Hang up, decline, or the panel coming down: a later call must not inherit the choice.
+        this._menuHoldChose = false;
+        this.ui?.hideIncomingCall?.();
+    }
 
     /**
      * True while a choice menu is showing or a line is still typing (or a choice is in flight).
