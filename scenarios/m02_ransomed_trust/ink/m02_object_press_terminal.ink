@@ -304,18 +304,19 @@ This screen does not refresh while it is open. Step away from the relay, wait a 
     -> relay_locked_aftermath
 }
 // The warning goes first, then the status. The full warning prints once per confirm; a reopen or
-// a re-run on the same confirm shows only its header, plus any status line that has changed (m28).
+// a re-run on the same confirm shows its header and the one fact that cannot be undone (kept in case
+// the earlier thread is not on screen after a reload), plus any status line that has changed (m28).
 {
 - pending == "upload" and warned != "upload":
     ~ warned = "upload"
     -> confirm_upload ->
 - pending == "upload":
-    CONFIRM SEND?
+    CONFIRM SEND? A send cannot be recalled. #speaker:computer
 - pending == "quiet" and warned != "quiet":
     ~ warned = "quiet"
     -> confirm_stay_quiet ->
 - pending == "quiet":
-    CONFIRM: SEND NOTHING?
+    CONFIRM: SEND NOTHING? The bundle is cleared and cannot be reloaded. #speaker:computer
 }
 {menu_quiet:
     ~ menu_quiet = false

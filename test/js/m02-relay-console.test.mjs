@@ -136,17 +136,17 @@ test('5. the confirm choice names the word to Ghost only when Ghost\'s keys ran 
 test('5b. each confirm prints its full warning once; a re-run on the same confirm shows only the header', () => {
     for (const [choice, head, body] of [
         ['Send nothing. It stays inside the hospital.', 'CONFIRM: SEND NOTHING?', /stay inside the hospital/],
-        ['Send it. The trusts and the press get everything.', 'CONFIRM SEND?', /cannot be recalled/],
+        ['Send it. The trusts and the press get everything.', 'CONFIRM SEND?', /43 other trusts/],
     ]) {
         const p = relay(ROUTE.combined, 'decision_menu');
         p.s.ChooseChoiceIndex(p.choices.indexOf(choice));
         const first = []; while (p.s.canContinue) first.push(p.s.Continue().trim());
-        assert.ok(first.includes(head), head);
+        assert.ok(first.some(l => l.startsWith(head)), head);
         assert.ok(first.some(l => body.test(l)), `${head}: full warning on the first pass`);
         // A reopen, or the phone re-running decision_menu after a global changed.
         p.s.ChoosePathString('decision_menu');
         const again = []; while (p.s.canContinue) { const t = p.s.Continue().trim(); if (t) again.push(t); }
-        assert.ok(again.includes(head), `${head}: header kept on a re-run`);
+        assert.ok(again.some(l => l.startsWith(head)), `${head}: header kept on a re-run`);
         assert.ok(!again.some(l => body.test(l)), `${head}: warning not reprinted`);
         assert.ok(p.s.currentChoices.some(c => c.text.startsWith('Confirmed.')), 'confirm still offered');
         // Not yet, then the same choice again: a fresh confirm prints the warning again.
