@@ -1,0 +1,54 @@
+{
+ "steps": [
+  {
+   "note": "PX-M6: Tesseract asks each of the three questions aloud. The stacked 'during' aphorism is gone. Decoys are the new buttons."
+  },
+  {
+   "set": {
+    "outer_lock_open": true,
+    "casualty_sheet_read": true,
+    "whodunit_live": false
+   }
+  },
+  {
+   "talk": "tesseract",
+   "picks": [
+    "Go to his terminal"
+   ]
+  },
+  {
+   "set": {
+    "flag1_submitted": true,
+    "flag2_submitted": true,
+    "flag3_submitted": true,
+    "flag4_submitted": true
+   }
+  },
+  {
+   "talk": "tesseract",
+   "knot": "start",
+   "picks": [
+    "Go on, then",
+    "Your schedule puts the hospitals",
+    "At six every criminal",
+    "Hundreds die at six",
+    "Stop it",
+    "Put him through",
+    "And if we keep them",
+    "And if ours go",
+    "Or I burn both copies"
+   ]
+  },
+  {
+   "said": [
+    "I'll ask you three things",
+    "Is the price worth paying?",
+    "What else works?",
+    "Who does the hurting, if not me?"
+   ],
+   "notSaid": [
+    "Somebody has to be the during"
+   ]
+  }
+ ]
+}

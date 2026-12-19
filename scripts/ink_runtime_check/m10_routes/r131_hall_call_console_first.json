@@ -1,0 +1,43 @@
+{
+ "steps": [
+  {
+   "note": "PX-M3b: gallery_open_call holds the stair until the console is used or declined. Leave it for now then gives the stair and the jam warning."
+  },
+  {
+   "set": {
+    "flag2_submitted": true,
+    "flag3_submitted": true,
+    "gallery_shutter_cut": true,
+    "gallery_open": true,
+    "share_zero_day": "live",
+    "head_start_killed": "",
+    "head_start_out": ""
+   }
+  },
+  {
+   "talk": "phone",
+   "knot": "gallery_open_call",
+   "picks": []
+  },
+  {
+   "said": [
+    "Console first"
+   ],
+   "notSaid": [
+    "Stair, walkway"
+   ]
+  },
+  {
+   "talk": "phone",
+   "knot": "console",
+   "picks": [
+    "Leave it for now"
+   ]
+  },
+  {
+   "said": [
+    "Stair, walkway"
+   ]
+  }
+ ]
+}

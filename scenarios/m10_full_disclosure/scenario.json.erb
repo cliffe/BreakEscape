@@ -1941,13 +1941,13 @@ end
             { "eventPattern": "game_loaded", "condition": "globalVars.flag2_submitted === true && globalVars.backdoor_channel_live === true && !globalVars.backdoor_closed", "unlockTask": "close_the_backdoor" },
             { "eventPattern": "global_variable_changed:backdoor_closed", "condition": "value === true", "onceOnly": true, "completeTask": "close_the_backdoor" },
             { "eventPattern": "global_variable_changed:flag2_submitted", "condition": "false", "onceOnly": true, "sendTimedMessage": { "delay": 2500, "message": "Their head start is set for four. It actually goes the moment you open the outer lock." } },
-            { "eventPattern": "global_variable_changed:flag2_submitted", "condition": "value === true && !globalVars.hax_jammed", "onceOnly": true, "sendTimedMessage": { "delay": 7500, "message": "Infusion pumps, a hospital group. Dispatch software, a whole county. A water utility's controllers.", "skipIfGlobal": "hax_jammed" } },
-            { "eventPattern": "global_variable_changed:flag2_submitted", "condition": "value === true && !globalVars.hax_jammed", "onceOnly": true, "sendTimedMessage": { "delay": 12500, "message": "That's enough of that. You've got the rest on screen.", "skipIfGlobal": "hax_jammed" } },
+            { "eventPattern": "global_variable_changed:flag2_submitted", "condition": "value === true && !globalVars.hax_jammed", "onceOnly": true, "sendTimedMessage": { "delay": 7500, "message": "That's what's in the first share: infusion pumps at a hospital group, dispatch software for a whole county, a water utility's controllers.", "skipIfGlobal": "hax_jammed" } },
+            { "eventPattern": "global_variable_changed:flag2_submitted", "condition": "false", "onceOnly": true, "sendTimedMessage": { "delay": 12500, "message": "That's enough of that. You've got the rest on screen.", "skipIfGlobal": "hax_jammed" } },
             <%# Playtest B-03: hall_team_present is re-derived on every entry. HaX registers at boot, so this runs before the hall's raid copies set it true. %>
             { "eventPattern": "room_entered:server_hall", "cooldown": 0, "setGlobal": { "hall_team_present": false } },
             { "eventPattern": "room_exited", "condition": "data.roomId === 'server_hall'", "cooldown": 0, "setGlobal": { "hall_team_present": false } },
             { "eventPattern": "room_entered:server_hall", "condition": "!globalVars.hax_jammed", "onceOnly": true, "sendTimedMessage": { "delay": 2000, "message": "That console takes what you pull from the staging copy." } },
-            { "eventPattern": "room_entered:server_hall", "condition": "!globalVars.casualty_sheet_read && !globalVars.hax_jammed", "onceOnly": true, "sendTimedMessage": { "delay": 7000, "message": "You walked past his sheet. It's worth the minute.", "skipIfGlobal": "casualty_sheet_read" } },
+            { "eventPattern": "room_entered:server_hall", "condition": "false", "onceOnly": true, "sendTimedMessage": { "delay": 7000, "message": "You walked past his sheet. It's worth the minute.", "skipIfGlobal": "casualty_sheet_read" } },
             { "eventPattern": "room_entered:server_hall", "condition": "globalVars.m07_completed === true && globalVars.m07_mercer_fate === 'arrested' && !globalVars.m07_mercer_ko && !globalVars.hax_jammed", "onceOnly": true, "sendTimedMessage": { "delay": 12000, "message": "Mercer drew us this room from memory. He got it right." } },
             { "eventPattern": "npc_ko:asante", "setGlobal": { "asante_outcome": "ko" } },
             { "eventPattern": "object_interacted", "condition": "data.objectName === 'Uplink Printer' && data.roomId === 'server_hall' && globalVars.m09_cage_bin === 'letters' && globalVars.m09_tran_outcome !== 'talked' && !globalVars.hax_jammed", "onceOnly": true, "sendTimedMessage": { "delay": 1500, "message": "Tran's handler is on that rota. He's in the Helena letters." } },
@@ -2039,8 +2039,8 @@ end
             { "eventPattern": "global_variable_changed:door_scene_done", "condition": "value === true && !globalVars.flag1_submitted && !globalVars.hax_jammed", "onceOnly": true, "sendTimedMessage": { "delay": 3000, "message": "Gate's yours. Field console first, it's slow to boot, then the terminal." } },
             <%# Teaching R2-m2: what the foothold bought, said when flag 1 goes in; the inner-door payoff still lands at the breach a room later. Kept to visibility, not door control. %>
             { "eventPattern": "global_variable_changed:flag1_submitted", "condition": "value === true && !globalVars.hax_jammed", "onceOnly": true, "sendTimedMessage": { "delay": 1500, "message": "I'm in their monitoring. Their cameras and doors report here, and their desk sees only what I let it now." } },
-            { "eventPattern": "global_variable_changed:flag1_submitted", "condition": "value === true && !globalVars.hax_jammed", "onceOnly": true, "sendTimedMessage": { "delay": 6000, "message": "Whoever's in the power room runs your lights." } },
-            { "eventPattern": "global_variable_changed:flag1_submitted", "condition": "value === true && globalVars.whodunit_live === true && !globalVars.hax_jammed", "onceOnly": true, "sendTimedMessage": { "delay": 10500, "message": "The office keeps a door log. Their desk will read it now." } },
+            { "eventPattern": "global_variable_changed:flag1_submitted", "condition": "false", "onceOnly": true, "sendTimedMessage": { "delay": 6000, "message": "Whoever's in the power room runs your lights." } },
+            { "eventPattern": "global_variable_changed:flag1_submitted", "condition": "false", "onceOnly": true, "sendTimedMessage": { "delay": 10500, "message": "The office keeps a door log. Their desk will read it now." } },
             <%# T-14: HaX volunteers the log's read, and the same mapping sets door_log_given (stage 7 B2-01; CONTRACT 1.4 door_log). %>
             { "eventPattern": "global_variable_changed:clue_door_log", "condition": "value === true && globalVars.whodunit_live === true && !globalVars.door_log_given && !globalVars.hax_jammed", "onceOnly": true, "setGlobal": { "door_log_given": true }, "sendTimedMessage": { "delay": 1500, "message": "Ten past two, the core's service door opened to one of our badges." } },
             { "eventPattern": "global_variable_changed:clue_door_log", "condition": "value === true && globalVars.whodunit_live === true && !globalVars.hax_jammed", "onceOnly": true, "sendTimedMessage": { "delay": 6500, "message": "The log says Malhotra's badge. Malhotra was on with me at ten past." } },
@@ -2138,7 +2138,17 @@ end
             { "eventPattern": "global_variable_changed:flag2_submitted", "condition": "value === true && globalVars.server_hall_entered === true && !globalVars.hax_jammed", "onceOnly": true, "sendTimedMessage": { "delay": 4500, "message": "Their head start is set for four. It actually goes the moment you open the outer lock.", "skipIfGlobal": "hax_jammed" } },
 <%# Slice 1 proof B: the two-strike close also settles the sleeper aim's log tasks, so the aim closes instead of sitting open with nothing to do. skipTask ignores a task already done. Appended last. %>
             { "eventPattern": "global_variable_changed:sleeper_closed", "condition": "value === true", "onceOnly": true, "skipTask": "read_the_door_log" },
-            { "eventPattern": "global_variable_changed:sleeper_closed", "condition": "value === true", "onceOnly": true, "skipTask": "read_the_bench_log" }
+            { "eventPattern": "global_variable_changed:sleeper_closed", "condition": "value === true", "onceOnly": true, "skipTask": "read_the_bench_log" },
+<%# PX-M3a: the door-log text waits until the player is at the office desk. Appended last so no saved once index moves. %>
+            { "eventPattern": "room_entered:security_office", "condition": "globalVars.flag1_submitted === true && globalVars.whodunit_live === true && !globalVars.clue_door_log && !globalVars.hax_jammed", "onceOnly": true, "sendTimedMessage": { "delay": 6000, "message": "That desk keeps a door log for the core level. The log will open for you now.", "skipIfGlobal": "clue_door_log" } },
+<%# PX-M3b: the sheet nudge waits until the player leaves the hall. Appended last so no saved once index moves. %>
+            { "eventPattern": "room_exited", "condition": "data.roomId === 'server_hall' && !globalVars.casualty_sheet_read && !globalVars.hax_jammed", "onceOnly": true, "sendTimedMessage": { "delay": 1500, "message": "You walked past his sheet on the workshop floor. It's worth the minute.", "skipIfGlobal": "casualty_sheet_read" } },
+<%# PX-M3b fallback: gallery is the stair room (no gallery_stair id). Jam warning if HaX never said it. Appended last. %>
+            { "eventPattern": "room_entered:gallery", "condition": "!globalVars.hax_stair_told", "onceOnly": true, "setGlobal": { "hax_stair_told": true }, "sendTimedMessage": { "delay": 1500, "message": "The gallery jams my signal. One room on your own." } },
+<%# M16: a sale burns a traced share; HaX names the cost once the jam is off. Appended last. %>
+            { "eventPattern": "conversation_closed:victoria_gallery", "condition": "globalVars.victoria_sold === true && globalVars.share_zero_day === 'traced'", "onceOnly": true, "setGlobal": { "share_zero_day": "released", "trace_burnt": true } },
+            { "eventPattern": "global_variable_changed:trace_burnt", "condition": "value === true && !globalVars.hax_jammed", "onceOnly": true, "sendTimedMessage": { "delay": 2500, "message": "Sterling sold us on her way out. Zero Day know we're at the lock, and they've dropped the route we were tracing." } },
+            { "eventPattern": "conversation_closed:victoria_gallery", "condition": "globalVars.victoria_sold === true && globalVars.share_zero_day === 'released' && !globalVars.trace_burnt && !globalVars.hax_jammed", "onceOnly": true, "sendTimedMessage": { "delay": 2500, "message": "Sterling sold us on her way out. Zero Day know we're at the lock, and their copy went out with nobody following it." } }
           ]
         },
 <%# --- Nightshade (RL 2.1): the table on three branches, the van on the silent one. Each copy is its own NPC; all koImmune. door_branch(): shown = triple_agent && shown_file; unshown = triple_agent; arrested = arrested && !ko_before_fate; else silent. --- %>
@@ -2284,7 +2294,7 @@ end
 <%# --- The raid team at the forward post (RL 2.1, 2.9). Table copies are koImmune (S6-26); field copies are knockable. --- %>
         {
           "id": "kowalczyk_post",
-          "displayName": "Agent 0x5E 'Lantern'",
+          "displayName": "Halina Kowalczyk 'Lantern'",
           "npcType": "person",
           "position": { "x": 10, "y": 5 },
           "spriteSheet": "halina_kowalczyk",
@@ -2309,7 +2319,7 @@ end
         },
         {
           "id": "kowalczyk_van",
-          "displayName": "Agent 0x5E 'Lantern'",
+          "displayName": "Halina Kowalczyk 'Lantern'",
           "npcType": "person",
           <%# Dressing R3: was (2, 4); off van one's bonnet, at its side. %>
           "position": { "x": 2.2, "y": 4.6 },
@@ -2330,7 +2340,7 @@ end
         },
         {
           "id": "quintero_post",
-          "displayName": "Agent 0x2D 'Anchor'",
+          "displayName": "Marisol Quintero 'Anchor'",
           "npcType": "person",
           "position": { "x": 12, "y": 5 },
           "spriteSheet": "marisol_quintero",
@@ -2988,8 +2998,8 @@ end
 # Kowalczyk's when she is named or goes ahead (after the conversation closes:
 # delayMs waits for any open minigame). Field copies are knockable.
 raid = {
-  'kowalczyk' => { name: "Agent 0x5E 'Lantern'", sprite: 'halina_kowalczyk', ink: 'm10_kowalczyk.json', voice: :kowalczyk },
-  'quintero'  => { name: "Agent 0x2D 'Anchor'",  sprite: 'marisol_quintero',       ink: 'm10_quintero.json',  voice: :quintero },
+  'kowalczyk' => { name: "Halina Kowalczyk 'Lantern'", sprite: 'halina_kowalczyk', ink: 'm10_kowalczyk.json', voice: :kowalczyk },
+  'quintero'  => { name: "Marisol Quintero 'Anchor'",  sprite: 'marisol_quintero',       ink: 'm10_quintero.json',  voice: :quintero },
   'arakawa'   => { name: 'Officer Kenji Arakawa', sprite: 'kenji_arakawa',         ink: 'm10_arakawa.json',   voice: :arakawa }
 }
 raid_guard = lambda do |p|
@@ -3665,7 +3675,7 @@ not_tethered = '!globalVars.nightshade_tethered'
     "power_room": {
       "type": "room_m10_power",
       "chatBackground": [{"x": [0.5, 1], "image": "assets/backgrounds/rooms/m10_power_room_blended.png"}, {"x": [0, 0.5], "image": "assets/backgrounds/rooms/m10_power_room_left_blended.png"}],
-      "lighting": {"mode": "motion", "ambient": "#b0b4bc", "darkAmbient": "#141a24", "emitters": {"m10_caged_lamp": {"intensity": 0}, "m10_load_board": {"color": "#ffb347", "radius": 30, "intensity": 0.45, "leds": 0.3, "ledColor": "#ffb347"}, "m10_bypass_panel": {"color": "#7dffa0", "radius": 8, "intensity": 0.45, "above": true}, "m10_key_isolator": [{"condition": "globalVars.gallery_shutter_cut === true", "color": "#7dffa0", "radius": 8, "intensity": 0.45, "above": true}, {"color": "#ffb040", "radius": 8, "intensity": 0.45, "above": true}], "aes_battery_rack": {"color": "#7dffa8", "radius": 26, "intensity": 0.3, "leds": 0.5, "ledColor": "#7dffa8"}, "pnw_batteries": {"color": "#7dffa8", "radius": 26, "intensity": 0.3, "leds": 0.5, "ledColor": "#7dffa8"}}},
+      "lighting": {"mode": "motion", "ambient": "#b0b4bc", "darkAmbient": "#141a24", "emitters": {"m10_caged_lamp": {"intensity": 0}, "m10_load_board": {"color": "#ffb347", "radius": 30, "intensity": 0.45, "leds": 0.3, "ledColor": "#ffb347"}, "m10_bypass_panel": {"color": "#7dffa0", "radius": 8, "intensity": 0.45, "above": true}, "m10_key_isolator": [{"condition": "globalVars.gallery_shutter_cut === true", "color": "#7dffa0", "radius": 8, "intensity": 0.45, "above": true}, {"color": "#ffb040", "radius": 8, "intensity": 0.45, "above": true}], "aes_battery_rack": {"color": "#7dffa8", "radius": 26, "intensity": 0.3, "leds": 0.5, "ledColor": "#7dffa8"}, "pnw_batteries": {"color": "#7dffa8", "radius": 26, "intensity": 0.3, "leds": 0.5, "ledColor": "#7dffa8"}}, "variants": [{"condition": "globalVars.gallery_shutter_cut === true", "flicker": {"dips": 2, "dipMs": [120, 200], "gapMs": [4000, 9000], "depth": 0.5}, "emitters": {"m10_load_board": {"color": "#ff5040", "radius": 30, "intensity": 0.3, "leds": 0.1, "ledColor": "#ff5040"}}}]},
       "door_sign": "Power Room",
       "locked": true,
       "lockType": "rfid",
@@ -3712,7 +3722,8 @@ not_tethered = '!globalVars.nightshade_tethered'
           "eventMappings": [
             <%= after_end_json.('power_room') %>
             { "eventPattern": "room_entered:power_room", "condition": "globalVars.m04_voltage_escaped === true && !globalVars.m04_static_left && !globalVars.closing_done", "setVisible": true },
-            { "eventPattern": "room_entered:power_room", "condition": "globalVars.m04_voltage_escaped === true && globalVars.m04_static_left_alone === true && !globalVars.closing_done", "setVisible": true }
+            { "eventPattern": "room_entered:power_room", "condition": "globalVars.m04_voltage_escaped === true && globalVars.m04_static_left_alone === true && !globalVars.closing_done", "setVisible": true },
+            { "eventPattern": "global_variable_changed:power_fight_over", "condition": "value === true && globalVars.voltage_outcome === 'ko' && !globalVars.closing_done", "onceOnly": true, "bark": "He wired half this board. I won't miss him." }
           ],
           "observations": "Wendell at the far panel, keeping very still and very busy."
         },
@@ -4277,7 +4288,8 @@ not_tethered = '!globalVars.nightshade_tethered'
             <%= after_end_json.('gallery') %>
             { "eventPattern": "room_entered:gallery", "condition": "globalVars.gallery_camera_blinded === true", "onceOnly": true, "bark": "Camera's dead again. I'll go and look." },
             { "eventPattern": "room_entered:gallery", "condition": "globalVars.gallery_camera_blinded === true", "walkOut": { "to": "server_hall" }, "delayMs": 1500 },
-            { "eventPattern": "room_entered:gallery", "condition": "globalVars.imran_outcome === 'talked_round' && !globalVars.gallery_camera_blinded", "onceOnly": true, "delayMs": 4000, "bark": "Where's Farah? She was on till six." }
+            { "eventPattern": "room_entered:gallery", "condition": "globalVars.imran_outcome === 'talked_round' && !globalVars.gallery_camera_blinded", "onceOnly": true, "delayMs": 4000, "bark": "Where's Farah? She was on till six." },
+            { "eventPattern": "room_entered:gallery", "condition": "globalVars.voltage_outcome === 'his_hands' && !globalVars.gallery_camera_blinded && !globalVars.closing_done", "onceOnly": true, "delayMs": 1500, "bark": "Camera had you on the stair. I'm watching you." }
           ],
           "observations": "The monitor post's guard, B. Haugen by the rota, with one eye on a small screen."
         },
@@ -4301,11 +4313,12 @@ not_tethered = '!globalVars.nightshade_tethered'
           ],
           "observations": "The floor post's guard, Farah Qureshi, near the end of a long shift."
         },
-<% [['reinforcement_a', 3, 'male_security_guard', :guard_m], ['reinforcement_b', 4, 'hashchain_guard', :guard_m]].each do |rid, x, sprite, vkey| %>
+<%# Proof A 19 Dec: hostile NPCs cannot be talked to, so the arrival lines are barks, one per man, once each. %>
+<% [['reinforcement_a', 3, 'male_hacker_hood_down', :guard_m, "Ms Sterling sent us. You don't leave this floor.", 2000], ['reinforcement_b', 4, 'hashchain_guard', :guard_m, 'Down on the grating, now!', 4500]].each do |rid, x, sprite, vkey, arrival_bark, bark_delay| %>
         {
           "_comment": "Reinforcements (RL 2.7; stage 8 M-1): Victoria sold the raid on a live or traced share. Hostile from the moment they appear; never with Nightshade at the lock (a narrator bark instead).",
           "id": "<%= rid %>",
-          "displayName": "Guard",
+          "displayName": "Victoria's man",
           "npcType": "person",
           "position": { "x": <%= x %>, "y": 3 },
           "spriteSheet": "<%= sprite %>",
@@ -4319,14 +4332,15 @@ not_tethered = '!globalVars.nightshade_tethered'
           "eventMappings": [
             <%= after_end_json.('gallery') %>
             { "eventPattern": "conversation_closed:victoria_gallery", "condition": "globalVars.victoria_gallery === 'trusted' && globalVars.share_zero_day !== 'stopped' && !globalVars.nightshade_taken_in && !globalVars.closing_done", "setVisible": true, "delayMs": 1500 },
-            { "eventPattern": "room_entered:gallery", "condition": "globalVars.victoria_gallery === 'trusted' && globalVars.share_zero_day !== 'stopped' && !globalVars.nightshade_taken_in && !globalVars.closing_done", "setVisible": true }
+            { "eventPattern": "room_entered:gallery", "condition": "globalVars.victoria_gallery === 'trusted' && globalVars.share_zero_day !== 'stopped' && !globalVars.nightshade_taken_in && !globalVars.closing_done", "setVisible": true },
+            { "eventPattern": "conversation_closed:victoria_gallery", "condition": "globalVars.victoria_gallery === 'trusted' && globalVars.share_zero_day !== 'stopped' && !globalVars.nightshade_taken_in && !globalVars.closing_done", "onceOnly": true, "bark": <%= arrival_bark.to_json %>, "barkDelay": <%= bark_delay %> }
           ],
-          "observations": "Boots on the grating, and a man who has been told to stop you."
+          "observations": "One of Victoria's hired men, sent to stop you."
         },
 <% end %>
         {
           "id": "quintero_lock",
-          "displayName": "Agent 0x2D 'Anchor'",
+          "displayName": "Marisol Quintero 'Anchor'",
           "npcType": "person",
           <%# Dressing R2: was (7, 5), feet on the bottom wall row (the gallery floor is rows 2-4); 4.5 stands on the walkway. %>
           "position": { "x": 7, "y": 4.5 },
@@ -4552,7 +4566,7 @@ not_tethered = '!globalVars.nightshade_tethered'
         },
         {
           "id": "kowalczyk_core_waiting",
-          "displayName": "Agent 0x5E 'Lantern'",
+          "displayName": "Halina Kowalczyk 'Lantern'",
           "npcType": "person",
           "position": { "x": 8, "y": 5 },
           "spriteSheet": "halina_kowalczyk",
@@ -4573,7 +4587,7 @@ not_tethered = '!globalVars.nightshade_tethered'
         },
         {
           "id": "kowalczyk_core",
-          "displayName": "Agent 0x5E 'Lantern'",
+          "displayName": "Halina Kowalczyk 'Lantern'",
           "npcType": "person",
           "position": { "x": 8, "y": 6 },
           "spriteSheet": "halina_kowalczyk",
@@ -4599,7 +4613,7 @@ not_tethered = '!globalVars.nightshade_tethered'
         },
         {
           "id": "quintero_core",
-          "displayName": "Agent 0x2D 'Anchor'",
+          "displayName": "Marisol Quintero 'Anchor'",
           "npcType": "person",
           "position": { "x": 5, "y": 7 },
           "spriteSheet": "marisol_quintero",
@@ -4872,6 +4886,7 @@ m10_imports.keys.each { |from| import_rows << { 'from' => from, 'completed' => "
     "keypad_dusted": false,
     "backdoor_channel_live": false,
     "hax_jammed": false,
+    "hax_stair_told": false,
     "at_keypad": false,
     "lock_guard_challenged": false,
     "lock_guard_known": false,
@@ -4918,6 +4933,7 @@ m10_imports.keys.each { |from| import_rows << { 'from' => from, 'completed' => "
     "vos_secret_used": false,
     "victoria_gallery": "",
     "victoria_sold": false,
+    "trace_burnt": false,
     "vos_outcome": "",
     "head_start_killed": "",
     "share_zero_day": "live",
