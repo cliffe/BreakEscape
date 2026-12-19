@@ -1,7 +1,7 @@
 {
-  "key": "11458edd783a085c2a78b462d20b1c4d",
+  "key": "4c6b873e80c81a91ac92dc776dd4a02f",
   "npc": "david_torres",
-  "text": "Then Elena's treatment never starts. You know that.",
+  "text": "So that's it. Police, a cell, a record.",
   "voice": "Schedar",
   "style": "Senior engineer in his late forties, born in Madrid and twenty years in England. Speak with a consistent light Castilian Spanish accent in fluent British English throughout — do not shift to any other accent. Low, soft pitch; slow, worn pace. Exhausted and grieving, past the point of lying; quietly desperate rather than angry.",
   "language": "en-GB",
@@ -9,5 +9,5 @@
   "scenario": "m05_insider_trading",
   "source": "generate",
   "generated": "2026-12-19",
-  "recorded_at": "2026-12-19T15:00:07Z"
+  "recorded_at": "2026-12-19T22:28:38Z"
 }

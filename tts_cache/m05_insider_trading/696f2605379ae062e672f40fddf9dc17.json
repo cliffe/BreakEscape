@@ -1,0 +1,13 @@
+{
+  "key": "696f2605379ae062e672f40fddf9dc17",
+  "npc": "narrator",
+  "text": "You tell him to go back to his desk, feed them your data and lead you to the rest.",
+  "voice": "Algenib",
+  "style": "Cinematic noir detective voice over narrator.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m05_insider_trading",
+  "source": "generate",
+  "generated": "2026-12-19",
+  "recorded_at": "2026-12-19T22:28:33Z"
+}
