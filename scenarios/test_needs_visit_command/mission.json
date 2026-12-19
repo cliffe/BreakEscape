@@ -1,0 +1,9 @@
+{
+  "display_name": "Test: Needs visit command",
+  "description": "Test of the needs.visit eventMapping command (signature tricks slice 4): reading a note sends one NPC to another, who says a line on arrival; a second note sends her to a room her needsRooms forbid and the visit is dropped. Nothing to solve.",
+  "difficulty_level": 1,
+  "collection": "test_scenarios",
+  "estimated_duration_minutes": 4,
+  "test_type": "npc_needs",
+  "test_objective": "Prove a mapping's needs.visit queues a visit that walks beside the target, fires npc_visit_done once with kind visit, and that a visit to a forbidden room is dropped cleanly with npc_visit_dropped and no hang"
+}

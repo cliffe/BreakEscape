@@ -6433,6 +6433,15 @@
     "tom"
    ]
   },
+  "test_needs_visit_command": {
+   "fightDifficulty": "story",
+   "hostile": {},
+   "defaultNpcs": [
+    "orla",
+    "sol",
+    "vera"
+   ]
+  },
   "test_notes_counter": {
    "fightDifficulty": "story",
    "hostile": {},
