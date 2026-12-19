@@ -217,7 +217,7 @@ const ink = (f) => readFileSync(join(inkDir, f), 'utf8');
 test('(e) ink: the trick is gated on the board, the hook and its own closers; the ink never writes the intel global', () => {
     const w = ink('ded_l_wrona.ink');
     const line = w.split('\n').find((l) => l.startsWith('+') && l.endsWith('-> wrona_trick'));
-    for (const c of ['lodge_harbour_name_seen', 'wrona_job_heard', 'not se_intel_lodge_wrona_w', 'not wrona_trick_done', 'not wrona_trick_won', 'not ded_l_wrona_cold', 'not wrona_went_cold', 'not wrona_done()']) assert.ok(line.includes(c), c);
+    for (const c of ['lodge_harbour_name_seen', 'wrona_job_heard', 'not se_intel_lodge_wrona_w', 'not wrona_trick_done', 'not wrona_trick_won', 'not ded_l_wrona_cold', 'not wrona_went_cold', 'not pq_ded_l_wrona_revealed', 'not pq_ded_l_wrona_beaten', 'not pq_ded_l_wrona_wronged']) assert.ok(line.includes(c), c);
     assert.ok(!/^\s*~\s*se_intel_lodge_wrona_w\b/m.test(w), 'the grant tag sets se_intel_lodge_wrona_w, never a pre-write');
     assert.ok(/#grant_fact:lodge_wrona_w/.test(w) && /#set_global:lodge_wrona_trick_failed:true/.test(w) && /#set_global:wrona_trick_done:true/.test(w));
     assert.ok(/The harbour office checks my tide log every season\. I would not cross them\./.test(w), 'the hook line');
