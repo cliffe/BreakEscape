@@ -40,7 +40,7 @@ VAR lodge_desk_wary = false
 VAR eh_called_alarm = false
 VAR code_given = false
 // The password-reset pretext (Quayle's quest). The form's result is written by the browser after
-// #helpdesk_request:lodge_desk; lodge_reset_burned is set on the first wrong answer and never clears.
+// #helpdesk_request:lodge_desk; the server sets lodge_reset_burned (helpdesk onFailGlobal) on the first wrong answer and it never clears.
 VAR helpdesk_lodge_desk_result = ""
 VAR lodge_reset_burned = false
 // PQ S8 L1 / R1 m3: refusals so far, counted from the globals themselves (no separate ink counter to drift). Refusals 1 to 3 each set one of
@@ -116,7 +116,7 @@ Professor Quayle? Right. I'll need two details from your record before I reset a
     Done. Here's the temporary password. Change it when you sign in. Night, now. #exit_conversation
     -> DONE
 - helpdesk_lodge_desk_result == "refused" or helpdesk_lodge_desk_result == "blocked":
-    That doesn't match our records. I'm not resetting anything, and I'm noting this call. #set_global:lodge_reset_burned:true #exit_conversation
+    That doesn't match our records. I'm not resetting anything, and I'm noting this call. #exit_conversation
     -> DONE
 - helpdesk_lodge_desk_result == "unavailable" or helpdesk_lodge_desk_result == "error":
     The system's playing up. Ring back in a minute.
