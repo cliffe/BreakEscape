@@ -99,9 +99,7 @@ Agent HaX: Someone on the inside is stealing the keys.
 ~ knows_full_stakes = true
 Agent HaX: They're the keys to the 999 dispatch network. If the last of them gets out, thirty to forty-five people die in the first wave.
 
-Agent HaX: Owen Gallagher in IT holds the spare cards. Find the insider, and bring me a name with proof.
-
-Agent HaX: Patricia Morgan's expecting you. She'll point you at IT.
+Agent HaX: Owen Gallagher in IT holds the spare cards. Find the insider, and bring me a name with proof. Patricia Morgan's expecting you. She'll point you at IT.
 
 -> briefing_hub
 
