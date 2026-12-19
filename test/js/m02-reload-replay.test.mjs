@@ -145,13 +145,14 @@ test('Bernie opening: a reload cannot swap a dishonest route answer for an hones
     assert.equal(s.variablesState.bernie_influence, before);
 });
 
-test('Bernie opening: a reload after the log pick resumes at the key and gives it once', () => {
+test('Bernie opening: a reload after the log pick resumes at the key (defensive worst case, gave_key lost)', () => {
     const SAVED = ['bernie_influence', 'bernie_opening_stage', 'was_honest', 'gave_key'];
     let s = open(BERNIE);
     run(s);
     pick(s, "I'm the security consultant");
     pick(s, 'Check your log');
-    // stage 3 saved, key not yet given: the reload that the stage-3 branch exists for
+    // Defensive worst case: offer_key sets gave_key on its first line, so a save holding stage 3
+    // without gave_key is near-unreachable. The resume run must still give the key exactly once.
     let first = pick(s, "Who's been behind this desk tonight");
     assert.equal(s.variablesState.bernie_opening_stage, 3);
     assert.equal(first.tags.filter(t => t === 'give_item:key:it_override_key').length, 1);
@@ -160,7 +161,7 @@ test('Bernie opening: a reload after the log pick resumes at the key and gives i
     const all = r.text.join('\n');
     assert.ok(all.includes('She writes you into the log'), all);
     assert.ok(!/dying biro/.test(all), 'no replay of the introduction');
-    assert.equal(r.tags.filter(t => t === 'give_item:key:it_override_key').length, 1, 'the key is given once on resume');
+    assert.equal(r.tags.filter(t => t === 'give_item:key:it_override_key').length, 1, 'the resume run gives the key once');
     assert.equal(s.variablesState.gave_key, true);
     // a later reload with gave_key saved does not give it again
     s = reload(BERNIE, s, SAVED);
