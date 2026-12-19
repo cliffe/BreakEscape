@@ -19,3 +19,4 @@ Brief: tmp/handover/to1/BRIEF.md. Earlier notes: HANDOVER_2.md. Worktree: /data/
 
 ## R2 result (Sonnet, on 5c948b7f52)
 No high or medium issue was found, so no follow-up PR is needed. To do in the routes PR: add a guard for low finding 1. A folder holding two or more code files gets no folder key, so a test that loads one of them through `join(dir, 'index.js')` could be skipped. Add a `--pins`-style check that fails when that happens. Finding 2 (folders holding only data files get no key) is the design. BE0 has been told.
+- Review briefs (asked by BE0, 2026-12-19): reviewers read other commits with `git show` or `git worktree add --detach <scratch path>`, and never check out in the author's worktree. A checkout in a live worktree can lose uncommitted work.
