@@ -4557,7 +4557,28 @@ module ValidateSocial
         elsif text.match?(/[[:cntrl:]<>{}]/)
           issues << err("#{at}: closedText must be plain text: no markup, braces or control characters")
         end
-      end
+      end + dl55_gate(d, quests)
+    end
+
+    # DL55 (vish R1 m3), a warning: closedBy on a countsToGate quest can take the seal out of reach. The server sets
+    # pq_seal once `gate` innocent countsToGate members have handed in, and a closed quest can never be handed in. When
+    # fewer than `gate` countsToGate quests have no closedBy, closing the others can leave the seal unreachable.
+    def self.dl55_gate(d, quests)
+      gate = d.ded['gate']
+      return [] unless gate.is_a?(Integer) && gate.positive?
+
+      counting = quests.select { |_id, q| q.is_a?(Hash) && q['countsToGate'] == true }
+      closable = counting.select { |_id, q| q.key?('closedBy') }.keys
+      return [] if closable.empty?
+
+      sure = counting.size - closable.size
+      return [] if sure >= gate
+
+      [warn_("DL55: quests #{closable.map { |id| "'#{id}'" }.join(', ')} count to the gate and can be closed by closedBy, " \
+             "leaving #{sure} countsToGate quest(s) that cannot close, fewer than gate #{gate}. The seal (pq_seal) needs " \
+             "#{gate} innocent countsToGate hand-ins, and a closed quest is never handed in, so one burned route could " \
+             'put the seal out of reach. Add countsToGate quests without closedBy (a cultist hand-in never counts, so ' \
+             'leave room for them too), lower gate, or make sure nothing needs the seal.')]
     end
 
     # DL54: `holdDebriefUntil` names the globals that must all be true before the debrief launches by itself. The engine
