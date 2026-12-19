@@ -132,11 +132,11 @@ Starts: the release is fixed for six; the head-start result; his case. Never say
 | Ending lines (arrest, surrender, joined; none for lethal, executed, scorched) and re-talk | ending value | `tess:ending_*`, `tess:after_end` (scorched prints nothing) |
 
 ### HaX (`hax` phone, `haxp` in person before the breach, plus her lines inside `tess` and `neth`)
-Starts: trained Tesseract's student; "the rest" is held for six (haxp sets hax_rest_promised); never lies in the source. Jammed in the gallery. "Lost you up there. I'm back." only on entering the core.
+Starts: trained Tesseract's student; "the rest" is held for six (haxp sets hax_rest_promised); never lies in the source. Jammed in the gallery. The return is Tesseract's arrival scene (`tess:arrival`); the old "Lost you up there. I'm back." text is retired.
 
 | Gives away | Gate | Pointer |
 |---|---|---|
-| Phone hub: at most five choices. "Where are we?" and "That's all." stay. Briefing questions retire at flag 1. Sleeper asks come one at a time (door log, then sign-out, then ten past). | `hax:support_hub` | `hax:support_hub` |
+| Phone hub: at most five choices. "Where are we?" and "That's all." stay. Briefing questions retire at flag 1. Sleeper asks come one at a time (door log, then sign-out, then ten past). Share topics wait while the sleeper chain is unfinished and no officer is out; one wrong name frees them. Recalls wait while the by-hand shutter cut is still open. | `hax:support_hub` | `hax:support_hub` |
 | Door log: 02:10, "Malhotra's badge. Malhotra was on with me at ten past."; "A door log proves a card was there." | clue_door_log and whodunit_live | `hax:door_log` |
 | Sign-out: "Opened one fifty-two. Kowalczyk and Arakawa." | clue_bench_log and whodunit_live | `hax:signout` |
 | Alibis: Arakawa "at the gate with you"; Malhotra with her; Vector and Phantom at the table | whodunit_live; per officer present or KO | `hax:alibi` |
@@ -147,7 +147,7 @@ Starts: trained Tesseract's student; "the rest" is held for six (haxp sets hax_r
 | Arrival (S4 review): Tesseract says what went ("Nothing went out at four." on none); HaX does not repeat it. On a trace her one line adds "I'm on Zero Day's share."; the same line carries "...back" and "Get on his box. His clock starts when you do". `hax:what_went_out` ("Both shares went at four.") stays for the optional ask | head_start_out; share_zero_day | `tess:arrival` |
 | Backdoor: fourteen or forty-seven million | m07_team_redirected | `hax:backdoor_topic` |
 | Hatch, monitoring, box: where the kill config and the access code sit (no values) | flag states, outer_lock_open | `hax:hatch_topic`, `hax:monitor_topic`, `hax:box_topic` |
-| "Fifteen minutes to their head start." (03:45). "That console's the sure way at it." only if a share is live or traced. While the console is pending: "Console first. Then the stair." The stair toast waits until the console is no longer pending | gallery_open, no head_start_out; sure-way line also needs share_zero_day live or traced, or share_resale live | `hax:gallery_open_call`; `sc` gallery_open toast |
+| "Fifteen minutes to their head start." (03:45). "That console's the sure way to stop it." only if a share is live or traced. While the console is pending: "Console first. Then the stair." The stair toast waits until the console is no longer pending. Sweep: "At six, Netherton's sweep picks up anyone in the gallery you haven't dealt with." | gallery_open, no head_start_out; sure-way line also needs share_zero_day live or traced, or share_resale live | `hax:gallery_open_call`; `sc` gallery_open toast |
 | Ghost-out text: "Ghost has stopped selling. That frees the console for Zero Day's share. Their head start goes the moment you open the outer lock, not at four. The stair's next." Sets hax_lock_rule_told. The "one last sale" texts skip when ghost_sale is stopped | ghost_sale stopped, head_start_out empty, share_zero_day live | `sc` conversation_closed:ghost_phone |
 | Hall-entry text: "Their head start is set for four. It actually goes the moment you open the outer lock." Skipped once hax_lock_rule_told | flag2_submitted; hall entry, or flag 2 while already in the hall; not hax_lock_rule_told | `sc` room_entered:server_hall; flag2_submitted twin |
 | "Once this opens, their share goes out." Victoria on trusted_sells; Vos on the secret path only if share_resale is live; Fonoti on each card hand-over | a live or traced share (Vos: resale live) | `vic:trusted_sells`; `vos` secret path; `fon` card hand-over |

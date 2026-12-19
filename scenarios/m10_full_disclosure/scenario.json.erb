@@ -1770,7 +1770,8 @@ end
             { "eventPattern": "room_entered:<%= room %>", "cooldown": 0, "condition": "globalVars.hax_jammed === true", "setGlobal": { "hax_jammed": false } },
 <% end %>
 <% end %>
-            { "eventPattern": "room_entered:core", "condition": "globalVars.core_entered === true && !globalVars.hax_jammed", "onceOnly": true, "sendTimedMessage": { "delay": 1500, "message": "Lost you up there. I'm back." } },
+            <%# R2-m7 / M1: retired in place (the core return is tess:arrival); no saved once index moves. %>
+            { "eventPattern": "global_variable_changed:hax_jammed", "condition": "false", "onceOnly": true, "sendTimedMessage": { "delay": 1500, "message": "Lost you up there. I'm back." } },
 <%# --- The clock's story steps (OT 6), each forward-only --------------------- %>
             <%# Impl R1 minor 12: 02:00 on the second of door_scene_done and gate_console_used (OT 6 L348), so it shows before the split line; split_started stays as a backstop. 02:10 waits for Arakawa standing (OT L349). %>
             { "eventPattern": "global_variable_changed:door_scene_done", "condition": "value === true && globalVars.gate_console_used === true && globalVars.raid_clock < 't0200'", "setGlobal": { "raid_clock": "t0200" } },
@@ -1887,7 +1888,6 @@ end
             <%# Alignment R8-m3: a stand-down stands (as Wendell's told); the cut is by hand only while the shutter is live. %>
             { "eventPattern": "npc_ko:voltage_power", "condition": "globalVars.voltage_outcome !== 'stood_down_print' && globalVars.voltage_outcome !== 'talked_down'", "setGlobal": { "voltage_outcome": "ko" } },
             { "eventPattern": "npc_ko:voltage_power", "condition": "!globalVars.gallery_shutter_cut && !globalVars.cut_by_hand", "setGlobal": { "cut_by_hand": true } },
-            { "eventPattern": "npc_ko:voltage_power", "condition": "globalVars.voltage_outcome !== 'stood_down_print' && globalVars.voltage_outcome !== 'talked_down'", "onceOnly": true, "actions": [ { "type": "hint", "title": "Power room", "message": "Voltage goes down against his own switchgear. You cuff him to the rail." } ] },
             <%# Targeted check R2 M-A: power_fight_on holds every cut call from the moment the fight starts (the fight knot's voltage_outcome, either fighter turning hostile) until power_fight_over or a Restart's reset. The setGlobal above no longer re-emits an unchanged cut_by_hand. %>
             { "eventPattern": "global_variable_changed:voltage_outcome", "condition": "value === 'fought'", "setGlobal": { "power_fight_on": true } },
             { "eventPattern": "npc_hostile_state_changed", "condition": "data.npcId === 'voltage_power' && data.isHostile === true", "setGlobal": { "power_fight_on": true } },
@@ -2169,8 +2169,10 @@ end
             { "eventPattern": "game_loaded", "condition": "globalVars.breach_go_said === true && !globalVars.breach_open", "unlockDoor": "blast_tunnel", "delayMs": 1500 },
             { "eventPattern": "global_variable_changed:breach_open", "condition": "value === true && !globalVars.hax_jammed", "onceOnly": true, "sendTimedMessage": { "delay": 500, "message": "The blast door's unlocked. Go on through." } },
             { "eventPattern": "door_unlock_attempt", "condition": "data.connectedRoom === 'blast_tunnel' && globalVars.door_scene_done === true && globalVars.flag1_submitted === true && globalVars.pair_back === true && !globalVars.breach_go_said", "bark": "Take the call first." },
-<%# U19: HaX says when the purge is off, so the player knows holding fire is now safe. Appended last so no saved once index moves. %>
-            { "eventPattern": "global_variable_changed:purge_disarmed", "condition": "value === true && globalVars.ending === ''", "onceOnly": true, "sendTimedMessage": { "delay": 300, "message": "The purge is off. He can't seal the room now." } }
+            <%# U19: HaX says when the purge is off, so the player knows holding fire is now safe. Appended last so no saved once index moves. %>
+            { "eventPattern": "global_variable_changed:purge_disarmed", "condition": "value === true && globalVars.ending === ''", "onceOnly": true, "sendTimedMessage": { "delay": 300, "message": "The purge is off. He can't seal the room now." } },
+            <%# R2-m9: Voltage KO hint, moved from mid-list to the end so no saved once index moves. %>
+            { "eventPattern": "npc_ko:voltage_power", "condition": "globalVars.voltage_outcome !== 'stood_down_print' && globalVars.voltage_outcome !== 'talked_down'", "onceOnly": true, "actions": [ { "type": "hint", "title": "Power room", "message": "Voltage goes down against his own switchgear. You cuff him to the rail." } ] }
           ]
         },
 <%# --- Nightshade (RL 2.1): the table on three branches, the van on the silent one. Each copy is its own NPC; all koImmune. door_branch(): shown = triple_agent && shown_file; unshown = triple_agent; arrested = arrested && !ko_before_fate; else silent. --- %>

@@ -10,7 +10,7 @@ INCLUDE m10_carryover_vars.ink
 // #exit_conversation then -> DONE: a phone thread whose story has ended
 // restarts at start on the next open (m09 CONTRACT §455), and no call knot
 // diverts into start, support_hub or a hub topic. No printed variable in any
-// call knot. M11: the KO cut call opens with one unvoiced Narrator line.
+// call knot. M11: the KO cut call's unvoiced Narrator line was removed.
 // HaX's own lines take no prefix (phone-self-prefix). Netherton, Malhotra,
 // Nightshade and the raid team speak on the net with their prefixes.
 // ================================================
@@ -32,7 +32,7 @@ VAR hax_monitor_asked = false  // educational R1 (E-m6): the flag-1 concept stee
 VAR hax_box_asked = false      // educational R1 (E-m6): the flag-4 concept steer
 VAR hax_suspect = ""
 VAR hax_last_warned = false  // PX slice 1c A: the second-name warning has been said
-VAR cut_ko_told = false   // M11: the KO narration has shown
+VAR cut_ko_told = false   // M11: the KO narrator line was removed; kept for saved games
 VAR hax_open_said = false  // PX-m8: "Line stays open." once per thread
 
 === function hax_guide_ready() ===
@@ -44,9 +44,9 @@ VAR hax_open_said = false  // PX-m8: "Line stays open." once per thread
 === function hax_console_pending() ===
 ~ return head_start_killed == "" and head_start_out == "" and (share_zero_day == "live" or share_resale == "live")
 
-// Hub gate: while the sleeper chain is unfinished, share topics wait so the hub stays at five.
+// Hub gate: while the sleeper chain is unfinished and no officer is out, share topics wait so the hub stays at five. One wrong name sets officer_out and frees them.
 === function hax_sleeper_busy() ===
-~ return (whodunit_live and not sleeper_closed and ((clue_door_log and not hax_alibi_told) or (clue_bench_log and not signout_read) or (clue_door_log and clue_bench_log and not wren_at_core and accused == "")))
+~ return (whodunit_live and not sleeper_closed and ((clue_door_log and not hax_alibi_told) or (clue_bench_log and not signout_read) or (clue_door_log and clue_bench_log and not wren_at_core and accused == "" and officer_out == "")))
 
 // ---------------- home and hub (text) ----------------
 
@@ -107,11 +107,11 @@ VAR hax_open_said = false  // PX-m8: "Line stays open." once per thread
 // PX-M8: Malhotra comes back only on the right name. Every accusation needs the bench log
 // already read, so the right name is the one piece of evidence still to bring.
 // R2-m14: hatch stays while an officer is out; recalls wait until the hatch ask is done so the hub stays at five.
-+ {officer_out == "malhotra" and sleeper_caught and not gallery_open and (flag3_submitted or hax_hatch_asked or not flag2_submitted) and (signout_read or not clue_bench_log)} [Bring Malhotra back.] -> recall_malhotra
-+ {officer_out == "quintero" and clue_bench_log and not gallery_open and (flag3_submitted or hax_hatch_asked or not flag2_submitted) and signout_read} [Bring Quintero back.] -> recall_quintero
-+ {officer_out == "arakawa" and clue_alibi and not gallery_open and (flag3_submitted or hax_hatch_asked or not flag2_submitted) and signout_read} [Bring Arakawa back.] -> recall_arakawa
-+ {officer_out == "vector" and clue_alibi and not gallery_open and (flag3_submitted or hax_hatch_asked or not flag2_submitted) and signout_read} [Bring Vector back.] -> recall_vector
-+ {officer_out == "phantom" and clue_alibi and not gallery_open and (flag3_submitted or hax_hatch_asked or not flag2_submitted) and signout_read} [Bring Phantom back.] -> recall_phantom
++ {officer_out == "malhotra" and sleeper_caught and not gallery_open and (flag3_submitted or hax_hatch_asked or not flag2_submitted) and (signout_read or not clue_bench_log) and not (power_room_entered and cut_by_hand and not gallery_shutter_cut)} [Bring Malhotra back.] -> recall_malhotra
++ {officer_out == "quintero" and clue_bench_log and not gallery_open and (flag3_submitted or hax_hatch_asked or not flag2_submitted) and signout_read and not (power_room_entered and cut_by_hand and not gallery_shutter_cut)} [Bring Quintero back.] -> recall_quintero
++ {officer_out == "arakawa" and clue_alibi and not gallery_open and (flag3_submitted or hax_hatch_asked or not flag2_submitted) and signout_read and not (power_room_entered and cut_by_hand and not gallery_shutter_cut)} [Bring Arakawa back.] -> recall_arakawa
++ {officer_out == "vector" and clue_alibi and not gallery_open and (flag3_submitted or hax_hatch_asked or not flag2_submitted) and signout_read and not (power_room_entered and cut_by_hand and not gallery_shutter_cut)} [Bring Vector back.] -> recall_vector
++ {officer_out == "phantom" and clue_alibi and not gallery_open and (flag3_submitted or hax_hatch_asked or not flag2_submitted) and signout_read and not (power_room_entered and cut_by_hand and not gallery_shutter_cut)} [Bring Phantom back.] -> recall_phantom
 // Hub gate: sleeper topics one at a time, door log then sign-out then ten past (r52 order).
 + {clue_bench_log and whodunit_live and not signout_read and (not clue_door_log or door_log_given or hax_alibi_told)} [Who signed for the case?] -> signout
 // Scenario design R3 ruling: the breakdown shows on m09 shortlist saves too (the shortlist sets clue_alibi at the aside).
@@ -770,7 +770,7 @@ Director Magnus Netherton: Breach. Go.
 - override_held:
     It's read your badge. Your key kept it off their board. He knows. They don't.
 - else:
-    His door read your badge. Their desk didn't see it, but he did.
+    His door read your badge. Their desk logged it.
 }
 -> hax_close_way
 
@@ -808,7 +808,7 @@ Stair's open. Workshop floor's below you.
 {head_start_killed == "" and head_start_out == "":
     Fifteen minutes to their head start.
     {share_zero_day == "live" or share_zero_day == "traced" or share_resale == "live":
-        That console's the sure way at it.
+        That console's the sure way to stop it.
     }
 }
 {m03_victoria_fate == "recruited":
@@ -821,7 +821,7 @@ Stair's open. Workshop floor's below you.
 {m03_victoria_fate == "arrested" and not victoria_line_done:
     Sterling's still on the line. She has something on Vos.
 }
-At six Netherton's sweep picks up anyone in the gallery you haven't dealt with.
+At six, Netherton's sweep picks up anyone in the gallery you haven't dealt with.
 {
 - hax_console_pending():
     Console first. Then the stair.
@@ -852,9 +852,6 @@ At six Netherton's sweep picks up anyone in the gallery you haven't dealt with.
 // Alignment R10-m2: a reopened step re-runs this knot, so a shutter cut meanwhile ends the call.
 {gallery_shutter_cut:
     -> cut_call
-}
-{voltage_outcome == "ko" and not cut_ko_told:
-    ~ cut_ko_told = true
 }
 {
 - voltage_outcome == "ko":
