@@ -1406,7 +1406,7 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
             },
             {
               "eventPattern": "global_variable_changed:revelation_heard",
-              "condition": "value === true && globalVars.night_confrontation_ready === true && globalVars.victoria_ko !== true && globalVars.danny_fate !== '' && globalVars.sterling_gone !== true && globalVars.sterling_clock_armed !== true && globalVars.draft_seen === true",
+              "condition": "value === true && globalVars.night_confrontation_ready === true && globalVars.victoria_ko !== true && globalVars.danny_fate !== '' && globalVars.sterling_gone !== true && globalVars.sterling_clock_armed !== true && globalVars.draft_seen === true && globalVars.usb_seen !== true",
               "onceOnly": true,
               "sendTimedMessage": { "delay": 2000, "message": "Everything's off their network. She's your last move." }
             },
@@ -1768,14 +1768,14 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
             {
               "_comment": "R2 m1: roster twin of the distcc-last Danny-settled text. Mapping conditions have no ||, so office-read is split. Disjoint with the draft_seen row on draft_seen.",
               "eventPattern": "global_variable_changed:revelation_heard",
-              "condition": "value === true && globalVars.night_confrontation_ready === true && globalVars.victoria_ko !== true && globalVars.danny_fate !== '' && globalVars.sterling_gone !== true && globalVars.sterling_clock_armed !== true && globalVars.draft_seen !== true && globalVars.roster_seen === true",
+              "condition": "value === true && globalVars.night_confrontation_ready === true && globalVars.victoria_ko !== true && globalVars.danny_fate !== '' && globalVars.sterling_gone !== true && globalVars.sterling_clock_armed !== true && globalVars.draft_seen !== true && globalVars.roster_seen === true && globalVars.usb_seen !== true",
               "onceOnly": true,
               "sendTimedMessage": { "delay": 2000, "message": "Everything's off their network. She's your last move." }
             },
             {
-              "_comment": "R2 m1: usb twin of the distcc-last Danny-settled text. Disjoint with the draft_seen and roster_seen rows.",
+              "_comment": "R2 m1: usb twin of the distcc-last Danny-settled text. R1 t1: draft and roster rows need usb_seen unset, so this row fires on a decoded drive whatever else was read.",
               "eventPattern": "global_variable_changed:revelation_heard",
-              "condition": "value === true && globalVars.night_confrontation_ready === true && globalVars.victoria_ko !== true && globalVars.danny_fate !== '' && globalVars.sterling_gone !== true && globalVars.sterling_clock_armed !== true && globalVars.draft_seen !== true && globalVars.roster_seen !== true && globalVars.usb_seen === true && globalVars.directive_decoded === true",
+              "condition": "value === true && globalVars.night_confrontation_ready === true && globalVars.victoria_ko !== true && globalVars.danny_fate !== '' && globalVars.sterling_gone !== true && globalVars.sterling_clock_armed !== true && globalVars.usb_seen === true && globalVars.directive_decoded === true",
               "onceOnly": true,
               "sendTimedMessage": { "delay": 2000, "message": "Everything's off their network. She's your last move." }
             },
@@ -1794,6 +1794,20 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
               "onceOnly": true,
               "setGlobal": { "office_pointer_sent": true },
               "sendTimedMessage": { "delay": 2000, "message": "Her office is next. The paper trail's in there." }
+            },
+            {
+              "_comment": "R1 t2 (m03 m46): distcc last, Danny settled, drive read but not decoded. The call says decode and the usb text is held; this latch records the hold so the decode can send the one pointer. Appended last.",
+              "eventPattern": "global_variable_changed:revelation_heard",
+              "condition": "value === true && globalVars.night_confrontation_ready === true && globalVars.victoria_ko !== true && globalVars.danny_fate !== '' && globalVars.sterling_gone !== true && globalVars.sterling_clock_armed !== true && globalVars.usb_seen === true && globalVars.directive_decoded !== true",
+              "onceOnly": true,
+              "setGlobal": { "last_move_held": true }
+            },
+            {
+              "_comment": "R1 t2: after the held decode, the pointer to Sterling. The latch stops a repeat on the not-distcc-last route, where the not-distcc-last text already sent it. Appended last.",
+              "eventPattern": "global_variable_changed:directive_decoded",
+              "condition": "value === true && globalVars.last_move_held === true && globalVars.victoria_ko !== true && globalVars.victoria_fate === '' && globalVars.sterling_gone !== true && globalVars.sterling_clock_armed !== true && globalVars.debrief_played !== true",
+              "onceOnly": true,
+              "sendTimedMessage": { "delay": 2500, "message": "Everything's off their network. She's your last move." }
             }
           ]
         },
@@ -3143,6 +3157,7 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
     "victoria_night_started": false,
     "car_warning_sent": false,
     "office_pointer_sent": false,
+    "last_move_held": false,
     "sterling_collected": false
   }
 }
