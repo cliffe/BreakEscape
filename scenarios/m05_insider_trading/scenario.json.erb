@@ -647,22 +647,22 @@ torres_journal_excerpt = "Met the Recruiter again. Debt relief plus a standing r
     },
     {
       "aimId": "hold_the_line",
-      "_comment": "Slice B2 m34 OC8: required score tasks, not on the conclusion aim. Unlock at the fate so the trap is not labelled early. Clean fate completes them; halloran_accused skips them (task share lost, aim still closes). Six accusation tasks and three rotation-window tasks, sized so the drop is at least 10 and 5.",
+      "_comment": "M9: one visible task. The other eight stay locked, optional, endingCheck false, still scored, so a wrong accusation still drops the same task share. Clean fate completes all nine (completeTask unhides the eight as completed). Accusation skips only the visible task.",
       "title": "Keep the Case Clean",
-      "description": "Close without a wrong suspension, and without losing a rotation window",
+      "description": "Close the case without harming an innocent",
       "status": "locked",
       "order": 5,
       "unlockCondition": { "globalVariable": "fate_decided", "equals": true },
       "tasks": [
-        { "taskId": "no_wrong_suspension", "title": "Leave the wrong name unsuspended", "type": "custom", "status": "active" },
-        { "taskId": "halloran_left_in_post", "title": "Leave Dr Halloran in post", "type": "custom", "status": "active" },
-        { "taskId": "accusation_held_to_evidence", "title": "Hold the accusation to the evidence", "type": "custom", "status": "active" },
-        { "taskId": "wrong_name_not_acted_on", "title": "Keep Security off a wrong name", "type": "custom", "status": "active" },
-        { "taskId": "halloran_access_kept", "title": "Leave Dr Halloran's access in place", "type": "custom", "status": "active" },
-        { "taskId": "security_not_sent_on_halloran", "title": "Keep Security from walking Dr Halloran back", "type": "custom", "status": "active" },
-        { "taskId": "rotation_windows_kept", "title": "Keep the rotation windows in the building", "type": "custom", "status": "active" },
-        { "taskId": "east_region_window_kept", "title": "Keep the East of England window from going", "type": "custom", "status": "active" },
-        { "taskId": "upload_stopped_before_window_loss", "title": "Stop the upload before a region is lost", "type": "custom", "status": "active" }
+        { "taskId": "no_wrong_suspension", "title": "Close the case without harming an innocent", "type": "custom", "status": "active" },
+        { "taskId": "halloran_left_in_post", "title": "Leave Dr Halloran in post", "type": "custom", "status": "locked", "optional": true, "endingCheck": false },
+        { "taskId": "accusation_held_to_evidence", "title": "Hold the accusation to the evidence", "type": "custom", "status": "locked", "optional": true, "endingCheck": false },
+        { "taskId": "wrong_name_not_acted_on", "title": "Keep Security off a wrong name", "type": "custom", "status": "locked", "optional": true, "endingCheck": false },
+        { "taskId": "halloran_access_kept", "title": "Leave Dr Halloran's access in place", "type": "custom", "status": "locked", "optional": true, "endingCheck": false },
+        { "taskId": "security_not_sent_on_halloran", "title": "Keep Security from walking Dr Halloran back", "type": "custom", "status": "locked", "optional": true, "endingCheck": false },
+        { "taskId": "rotation_windows_kept", "title": "Keep the rotation windows in the building", "type": "custom", "status": "locked", "optional": true, "endingCheck": false },
+        { "taskId": "east_region_window_kept", "title": "Keep the East of England window from going", "type": "custom", "status": "locked", "optional": true, "endingCheck": false },
+        { "taskId": "upload_stopped_before_window_loss", "title": "Stop the upload before a region is lost", "type": "custom", "status": "locked", "optional": true, "endingCheck": false }
       ]
     }
   ],
@@ -909,7 +909,8 @@ torres_journal_excerpt = "Met the Recruiter again. Debt relief plus a standing r
     "exploit_infrastructure_ready": false,
     "torres_briefcase_opened": false,
     "fate_decided": false,
-    "halloran_escort_done": false
+    "halloran_escort_done": false,
+    "torres_collected": false
   },
 
   "endGoal": "Identify the insider with both halves of the case (motive and proof of exfiltration), stop the final upload, and decide David Torres' fate: turn him, hand him to the police, expose the programme, or fight.",
@@ -1791,10 +1792,10 @@ torres_journal_excerpt = "Met the Recruiter again. Debt relief plus a standing r
             { "_comment": "Slice B2 m7 reload twin: briefcase already opened.", "eventPattern": "game_loaded", "condition": "globalVars.torres_briefcase_opened === true", "completeTask": "find_medical_bills" },
             { "_comment": "Slice B2 m7 reload twin: bills already read.", "eventPattern": "game_loaded", "condition": "globalVars.found_medical_bills === true", "completeTask": "find_medical_bills" },
             { "_comment": "Slice B2 m7: reading the envelope answers who has been recruiting.", "eventPattern": "global_variable_changed:found_pipeline_list", "condition": "value === true", "onceOnly": true, "completeTask": "find_entropy_pamphlet" },
-            { "_comment": "Slice B2 m34: wrong accusation. Six required tasks, at least 10 points of task share.", "eventPattern": "global_variable_changed:halloran_accused", "condition": "value === true", "onceOnly": true, "skipTask": ["no_wrong_suspension", "halloran_left_in_post", "accusation_held_to_evidence", "wrong_name_not_acted_on", "halloran_access_kept", "security_not_sent_on_halloran"] },
-            { "_comment": "Slice B2 m34: lost rotation window on the same accusation. Three required tasks, at least 5 points.", "eventPattern": "global_variable_changed:halloran_accused", "condition": "value === true", "onceOnly": true, "skipTask": ["rotation_windows_kept", "east_region_window_kept", "upload_stopped_before_window_loss"] },
-            { "_comment": "Slice B2 m34 reload twin: accusation skips.", "eventPattern": "game_loaded", "condition": "globalVars.halloran_accused === true", "skipTask": ["no_wrong_suspension", "halloran_left_in_post", "accusation_held_to_evidence", "wrong_name_not_acted_on", "halloran_access_kept", "security_not_sent_on_halloran"] },
-            { "_comment": "Slice B2 m34 reload twin: rotation-window skips.", "eventPattern": "game_loaded", "condition": "globalVars.halloran_accused === true", "skipTask": ["rotation_windows_kept", "east_region_window_kept", "upload_stopped_before_window_loss"] },
+            { "_comment": "M9: wrong accusation skips only the visible clean-case task. The eight hidden score tasks stay locked so they never show as skipped.", "eventPattern": "global_variable_changed:halloran_accused", "condition": "value === true", "onceOnly": true, "skipTask": "no_wrong_suspension" },
+            { "_comment": "M9: rotation-window skip retired (index kept). Those tasks stay locked and unscored-as-done on a wrong accusation.", "eventPattern": "global_variable_changed:halloran_accused", "condition": "value === true && value !== true", "onceOnly": true, "skipTask": ["rotation_windows_kept", "east_region_window_kept", "upload_stopped_before_window_loss"] },
+            { "_comment": "M9 reload twin: accusation skips only the visible task.", "eventPattern": "game_loaded", "condition": "globalVars.halloran_accused === true", "skipTask": "no_wrong_suspension" },
+            { "_comment": "M9: rotation-window reload skip retired (index kept).", "eventPattern": "game_loaded", "condition": "globalVars.halloran_accused === true && globalVars.halloran_accused !== true", "skipTask": ["rotation_windows_kept", "east_region_window_kept", "upload_stopped_before_window_loss"] },
             { "_comment": "Slice B2 m34: fate decided opens the clean-case aim.", "eventPattern": "global_variable_changed:final_choice", "condition": "value !== ''", "onceOnly": true, "setGlobal": { "fate_decided": true }, "unlockAim": "hold_the_line" },
             { "_comment": "Slice B2 m34: clean fate ticks the nine hold-the-line tasks. toast false so the vault is not nine flashes.", "eventPattern": "global_variable_changed:final_choice", "condition": "value !== '' && globalVars.halloran_accused !== true", "onceOnly": true, "toast": false, "completeTask": ["no_wrong_suspension", "halloran_left_in_post", "accusation_held_to_evidence", "wrong_name_not_acted_on", "halloran_access_kept", "security_not_sent_on_halloran", "rotation_windows_kept", "east_region_window_kept", "upload_stopped_before_window_loss"] },
             { "_comment": "Slice B2 m34 reload twin: fate already decided.", "eventPattern": "game_loaded", "condition": "globalVars.final_choice !== ''", "setGlobal": { "fate_decided": true }, "unlockAim": "hold_the_line" },
@@ -3193,21 +3194,17 @@ torres_journal_excerpt = "Met the Recruiter again. Debt relief plus a standing r
               "onceOnly": false,
               "setVisible": true
             },
-            <%# Struggling run A (D1): the way back from a fight the player can't or won't
-                finish. HaX's "Send Security" sets torres_called_in; Security walks him
-                out, so he is hidden (a hidden NPC's behaviour, chase and attacks
-                included, is skipped: npc-behavior.js update) and re-hidden after a
-                reload (m06 minder_walked pattern). Slice B3 m20: hide stays on this
-                beat so a hostile chase stops at once and r40 still sees him hidden;
-                the vault guard walks in on the same global. %>
+            <%# M10: retired (never-true, index kept). Torres stays visible on the
+                called-in beat so he and the vault guard can share the room; the
+                guard's arrival walks him out. Reload hide waits for torres_collected. %>
             {
               "eventPattern": "global_variable_changed:torres_called_in",
-              "condition": "value === true",
+              "condition": "value === true && value !== true",
               "setVisible": false
             },
             {
               "eventPattern": "room_entered:data_center",
-              "condition": "globalVars.torres_called_in === true",
+              "condition": "globalVars.torres_called_in === true && globalVars.torres_called_in !== true",
               "onceOnly": false,
               "setVisible": false
             },
@@ -3375,25 +3372,26 @@ torres_journal_excerpt = "Met the Recruiter again. Debt relief plus a standing r
               "walkOut": {"to": "server_room"}
             },
             {
-              "_comment": "Story rework S2 (14): after any walk-out he is hidden. walkOut and setVisible cannot share one mapping.",
+              "_comment": "Story rework S2 (14): after any walk-out he is hidden. walkOut and setVisible cannot share one mapping. M10: arrest and called-in also latch torres_collected so a later room entry can hide him.",
               "eventPattern": "npc_left:david_torres",
               "condition": "globalVars.final_choice !== ''",
               "cooldown": 0,
               "onceOnly": false,
-              "setVisible": false
+              "setVisible": false,
+              "setGlobal": {"torres_collected": true}
             },
             {
-              "_comment": "Story rework S2 (15): hide twin for the seated arrest route, the called-in route and reloads: any room entered after a non-combat fate hides him.",
+              "_comment": "M10: hide twin for turn and exposure only. Arrest and called-in keep Torres visible until the guard walks him out.",
               "eventPattern": "room_entered",
-              "condition": "globalVars.final_choice !== '' && globalVars.final_choice !== 'combat_nonlethal' && globalVars.final_choice !== 'combat_lethal'",
+              "condition": "globalVars.final_choice !== '' && globalVars.final_choice !== 'combat_nonlethal' && globalVars.final_choice !== 'combat_lethal' && globalVars.final_choice !== 'arrest'",
               "cooldown": 0,
               "onceOnly": false,
               "setVisible": false
             },
             {
-              "_comment": "Story rework S2 (15 twin): the same on entering the vault.",
+              "_comment": "M10 twin: the same on entering the vault.",
               "eventPattern": "room_entered:data_center",
-              "condition": "globalVars.final_choice !== '' && globalVars.final_choice !== 'combat_nonlethal' && globalVars.final_choice !== 'combat_lethal'",
+              "condition": "globalVars.final_choice !== '' && globalVars.final_choice !== 'combat_nonlethal' && globalVars.final_choice !== 'combat_lethal' && globalVars.final_choice !== 'arrest'",
               "cooldown": 0,
               "onceOnly": false,
               "setVisible": false
@@ -3413,6 +3411,31 @@ torres_journal_excerpt = "Met the Recruiter again. Debt relief plus a standing r
               "cooldown": 0,
               "onceOnly": false,
               "walkOut": {"to": "server_room"}
+            },
+            {
+              "_comment": "M10: after Security has walked him out, a later room change hides him on the arrest and called-in routes.",
+              "eventPattern": "room_entered",
+              "condition": "globalVars.final_choice === 'arrest' && globalVars.torres_collected === true",
+              "cooldown": 0,
+              "onceOnly": false,
+              "setVisible": false
+            },
+            {
+              "_comment": "M10 twin: the same on entering the vault.",
+              "eventPattern": "room_entered:data_center",
+              "condition": "globalVars.final_choice === 'arrest' && globalVars.torres_collected === true",
+              "cooldown": 0,
+              "onceOnly": false,
+              "setVisible": false
+            },
+            {
+              "_comment": "M10 reload twin: hide him after a collected arrest or called-in.",
+              "eventPattern": "game_loaded",
+              "condition": "globalVars.final_choice === 'arrest' && globalVars.torres_collected === true",
+              "cooldown": 0,
+              "onceOnly": false,
+              "fireOnlyWhenLoaded": true,
+              "setVisible": false
             }
           ]
         },
