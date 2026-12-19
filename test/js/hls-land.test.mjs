@@ -59,8 +59,12 @@ function makeOrigin() {
     const bare = join(root, 'origin.git');
     const clone = join(root, 'clone');
     mkdirSync(bare);
-    git(root, ['init', '--bare', '-b', 'main', bare]);
+    // init -b needs git 2.28+, and cloning an empty repo only follows its HEAD from 2.31; the bot VM has
+    // 2.25, so point both HEADs at main by hand.
+    git(root, ['init', '--bare', bare]);
+    git(bare, ['symbolic-ref', 'HEAD', 'refs/heads/main']);
     git(root, ['clone', bare, clone]);
+    git(clone, ['symbolic-ref', 'HEAD', 'refs/heads/main']);
     git(clone, ['config', 'user.name', 'hls-test']);
     git(clone, ['config', 'user.email', 'hls-test@example.test']);
     write(clone, SHEET, SHEET_BODY);
