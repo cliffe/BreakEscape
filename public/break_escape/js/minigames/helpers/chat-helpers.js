@@ -984,7 +984,9 @@ function applySocialInfluenceTag(action, param, result, options = {}) {
  * InkEngine (phone and person chat both), so without this the open story keeps its old copy
  * until the next talk and a choice gated on the global stays offered (F16). Only the names
  * the tags set, and only declared globals. #set_variable:name=value: the name is the text
- * before '='. Read-only imports are refused upstream, so they never land in gameState.
+ * before '='. Read-only imports are skipped (the tag handler refused the write). A conditional
+ * or choice worked out in the same continue() as the tag still sees the old value: use a
+ * `~` assign there.
  */
 export function pushSetGlobalsToStory(tags, story) {
     const vars = story?.variablesState;
@@ -1005,6 +1007,7 @@ export function pushSetGlobalsToStory(tags, story) {
         } else continue;
         if (!name || !(name in globals)) continue;
         if (manager?.isGlobalVariable && !manager.isGlobalVariable(name)) continue;
+        if (manager?.isReadOnlyGlobal?.(name)) continue;
         if (!vars.GlobalVariableExistsWithName(name)) continue;
         // Quiet write, as the cache broadcast does: the observer would only echo it back
         const observer = vars.variableChangedEvent;
