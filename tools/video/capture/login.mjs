@@ -61,7 +61,7 @@ function withTimeout(promise, ms, label) {
   ]).finally(() => clearTimeout(timer));
 }
 
-// Playwright 1.64 Browser has no process(); kill Chromium children of this Node process.
+// Playwright 1.64 Browser has no process(); find this Node process's descendants (killPids keeps only Chromium).
 function descendantPids(rootPid = process.pid) {
   const byParent = new Map();
   let names = [];
@@ -87,8 +87,11 @@ function descendantPids(rootPid = process.pid) {
   return out;
 }
 
+// Only Chromium processes, so an importer's other children (a recorder, say) are left alone.
+const isChromium = (pid) => { try { return /chrom|headless/i.test(fs.readFileSync(`/proc/${pid}/comm`, 'utf8')); } catch (_) { return false; } };
+
 function killPids(pids) {
-  for (const pid of pids) {
+  for (const pid of pids.filter(isChromium)) {
     try { process.kill(pid, 'SIGKILL'); } catch (_) {}
   }
 }
