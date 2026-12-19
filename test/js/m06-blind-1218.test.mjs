@@ -168,6 +168,25 @@ test('Dani: the suspicions chat adds the summer holds and keeps the task tag', (
   assert.ok(tags.some((t) => /complete_task:question_the_trader/.test(t)));
 });
 
+test('debrief: left-Satoshi route hears the Architect has other exchanges', () => {
+  const s = story('m06_closing_debrief.json');
+  s.variablesState.satoshi_detained = false;
+  s.variablesState.satoshi_ko = false;
+  s.ChoosePathString('satoshi_left_aftermath');
+  const out = runTo(s);
+  assert.match(out, /The Architect has other exchanges/);
+  assert.doesNotMatch(out, /Architect keeps spares/);
+});
+
+test('debrief: arrest route does not repeat the left-route Architect line', () => {
+  const s = story('m06_closing_debrief.json');
+  s.variablesState.satoshi_detained = true;
+  s.variablesState.satoshi_ko = false;
+  s.ChoosePathString('satoshi_aftermath');
+  const out = runTo(s);
+  assert.doesNotMatch(out, /The Architect has other exchanges/);
+});
+
 test('HaX no longer repeats the dollar figures after reading the note', () => {
   const s = story('m06_phone_agent_0x99.json');
   s.ChoosePathString('on_blockchain_discovered');

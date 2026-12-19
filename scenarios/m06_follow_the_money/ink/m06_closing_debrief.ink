@@ -415,6 +415,7 @@ Agent HaX: The Crypto Anarchists have lost their best cryptographer. Replacing h
 === satoshi_left_aftermath ===
 Agent HaX: You left "Satoshi Nakamoto the Second" in his office. Nobody put a hand on him.
 Agent HaX: The police have his name. When they take him is their call now, and he knows we've been in.
+Agent HaX: The Architect has other exchanges. Closing this one doesn't finish him.
 + [Could he run?]
     Agent HaX: With his wallets frozen or watched, and his face known to every desk on that floor? He can try.
     -> exchange_aftermath
