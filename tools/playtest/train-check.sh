@@ -22,6 +22,9 @@
 #          every Rails and JS test that mentions ink or a touched scenario id, the opened-state
 #          scan, and the tts checks when tts_cache files are present too. No server, smoke, shell-x,
 #          rubocop, full validator corpus, mapdrift or kit tests.
+#   docs   the same plus a doc that tests name but nothing reads (the NAMED_DOCS list in train-tier.sh):
+#          under the lock, every *_test.rb and test/js file that names the doc
+#          (by its file name), plus the tts tests when tts_cache/ changed
 #   full   anything else: everything below. TRAIN_CHECK_TIER=full forces it.
 # The summary's "tier" line says which ran and why. A light, tts or ink GREEN lands like a full one.
 #
@@ -138,7 +141,7 @@ case "${TRAIN_CHECK_TIER:-auto}" in
   auto)
     TIER_LINE="$(printf '%s\n' "$TIER_FILES" | (cd "$WT" && bash "$WT/tools/playtest/train-tier.sh"))" || TIER_LINE="full tier script failed"
     TIER="${TIER_LINE%% *}"; TIER_WHY="${TIER_LINE#* }"
-    case "$TIER" in light|tts|ink|full) ;; *) TIER=full; TIER_WHY="unreadable tier line: $TIER_LINE" ;; esac ;;
+    case "$TIER" in light|tts|docs|ink|full) ;; *) TIER=full; TIER_WHY="unreadable tier line: $TIER_LINE" ;; esac ;;
   *) echo "TRAIN_CHECK_TIER must be auto or full" >&2; exit 2 ;;
 esac
 # A light train uses no test database, so it neither waits for nor holds the shared lock.
@@ -258,13 +261,13 @@ report_validator_errors() {
   [ "$ue" -ne 0 ] && RED+=("unknown validator ERROR lines $ue")
 }
 
-# ---- light and tts tiers: only the checks those files can affect ----
-if [ "$TIER" = light ] || [ "$TIER" = tts ]; then
+# ---- light, tts and docs tiers: only the checks those files can affect ----
+if [ "$TIER" = light ] || [ "$TIER" = tts ] || [ "$TIER" = docs ]; then
   if grep -q '^tools/video/' <<< "$TIER_FILES"; then
     mapfile -t VIDEO_JS < <(ls test/js/video-*.test.mjs 2>/dev/null)
     if [ "${#VIDEO_JS[@]}" -gt 0 ]; then run_js_files video-js "${VIDEO_JS[@]}"; else echo "video-js: no test/js/video-*.test.mjs" >> "$SUM"; fi
   fi
-  if [ "$TIER" = tts ]; then
+  if [ "$TIER" = tts ] || { [ "$TIER" = docs ] && grep -q '^tts_cache/' <<< "$TIER_FILES"; }; then
     # Every test that names tts_cache, found afresh each run so a new one joins without an edit here.
     mapfile -t TTS_RB < <(grep -rlF tts_cache test --include='*_test.rb' | sort)
     mapfile -t TTS_JS < <(grep -rlF tts_cache test/js --include='*.test.mjs' | sort)
@@ -277,6 +280,26 @@ if [ "$TIER" = light ] || [ "$TIER" = tts ]; then
       echo "tts-rails FAILED: no test names tts_cache" >> "$SUM"; RED+=("tts-rails: no tests found")
     fi
     [ "${#TTS_JS[@]}" -gt 0 ] && run_js_files tts-js "${TTS_JS[@]}"
+  fi
+  if [ "$TIER" = docs ]; then
+    # The tests that name each doc, found afresh each run; train-tier.sh has checked nothing else names it.
+    read -ra NAMED <<< "${TIER_WHY##*named docs: }"
+    DOC_RB=(); DOC_JS=()
+    for d in "${NAMED[@]}"; do
+      b="$(basename "$d")"
+      mapfile -t -O "${#DOC_RB[@]}" DOC_RB < <(git grep -lF -e "$b" -- 'test/**/*_test.rb' 'test/*_test.rb')
+      mapfile -t -O "${#DOC_JS[@]}" DOC_JS < <(git grep -lF -e "$b" -- 'test/js/*.test.mjs')
+    done
+    mapfile -t DOC_RB < <(printf '%s\n' "${DOC_RB[@]}" | sed '/^$/d' | sort -u)
+    mapfile -t DOC_JS < <(printf '%s\n' "${DOC_JS[@]}" | sed '/^$/d' | sort -u)
+    echo "docs-tests for ${NAMED[*]}: ${#DOC_RB[@]} Rails, ${#DOC_JS[@]} JS" >> "$SUM"
+    if [ "${#DOC_RB[@]}" -gt 0 ]; then
+      t0="$(date +%s)"
+      RBENV_VERSION=2.7.8 bin/rails test "${DOC_RB[@]}" > "$OUT/docs_rails.txt" 2>&1; rc=$?
+      echo "docs-rails exit $rc (${#DOC_RB[@]} files): $(grep -E '^[0-9]+ runs, ' "$OUT/docs_rails.txt" | tail -1) $(since "$t0")" >> "$SUM"
+      [ "$rc" -ne 0 ] && RED+=("docs-rails exit $rc")
+    fi
+    [ "${#DOC_JS[@]}" -gt 0 ] && run_js_files docs-js "${DOC_JS[@]}"
   fi
   finish
 fi
@@ -300,13 +323,13 @@ if [ "$TIER" = ink ]; then
 
   if grep -q '^tools/video/' <<< "$TIER_FILES"; then
     mapfile -t VIDEO_JS < <(ls test/js/video-*.test.mjs 2>/dev/null)
-    t0=$SECONDS
-    if [ "${#VIDEO_JS[@]}" -gt 0 ]; then run_js_files video-js "${VIDEO_JS[@]}"; echo "video-js ($((SECONDS - t0))s)" >> "$SUM"
-    else echo "video-js: no test/js/video-*.test.mjs ($((SECONDS - t0))s)" >> "$SUM"; fi
+    t0="$(date +%s)"
+    if [ "${#VIDEO_JS[@]}" -gt 0 ]; then run_js_files video-js "${VIDEO_JS[@]}"; echo "video-js $(since "$t0")" >> "$SUM"
+    else echo "video-js: no test/js/video-*.test.mjs $(since "$t0")" >> "$SUM"; fi
   fi
 
   # a. validator on each touched scenario (compiles its ink; --no-graph so dungeon_graph.* stay put)
-  t0=$SECONDS
+  t0="$(date +%s)"
   : > "$OUT/ink_validator_fails.txt"
   ink_val_n=0
   for id in "${INK_IDS[@]}"; do
@@ -320,20 +343,20 @@ if [ "$TIER" = ink ]; then
     LANG=C.UTF-8 "$TC_RUBY" scripts/validate_scenario.rb "$f" --no-graph > "$OUT/v_$id.txt" 2>&1 || echo "FAIL $f" >> "$OUT/ink_validator_fails.txt"
   done
   cf=0; [ -s "$OUT/ink_validator_fails.txt" ] && cf=$(wc -l < "$OUT/ink_validator_fails.txt")
-  echo "ink-validator fails $cf of $ink_val_n ($((SECONDS - t0))s)" >> "$SUM"
+  echo "ink-validator fails $cf of $ink_val_n $(since "$t0")" >> "$SUM"
   [ -s "$OUT/ink_validator_fails.txt" ] && sort "$OUT/ink_validator_fails.txt" >> "$SUM"
   [ "$cf" -ne 0 ] && RED+=("ink-validator fails $cf")
 
   # b. dialogue-lint and validator ERROR lines, counted as the full tier counts them
-  t0=$SECONDS
+  t0="$(date +%s)"
   report_validator_errors
-  echo "dialogue-lint and validator ERROR counts ($((SECONDS - t0))s)" >> "$SUM"
+  echo "dialogue-lint and validator ERROR counts $(since "$t0")" >> "$SUM"
 
   # c. ink routes (all of them; cheap)
-  t0=$SECONDS
+  t0="$(date +%s)"
   tools/run-ink-routes.sh "$WT" > "$OUT/ink_routes.txt" 2>&1
   rc=$?
-  echo "$(grep -E '^ink-routes exit ' "$OUT/ink_routes.txt" | tail -1 || true) ($((SECONDS - t0))s)" >> "$SUM"
+  echo "$(grep -E '^ink-routes exit ' "$OUT/ink_routes.txt" | tail -1 || true) $(since "$t0")" >> "$SUM"
   grep -E '^  failing: ' "$OUT/ink_routes.txt" >> "$SUM" || true
   [ "$rc" -ne 0 ] && RED+=("ink-routes exit $rc (see ink_routes.txt)")
 
@@ -350,66 +373,66 @@ if [ "$TIER" = ink ]; then
   }
 
   # d. Rails tests
-  t0=$SECONDS
+  t0="$(date +%s)"
   if [ "${TRAIN_CHECK_SKIP_RAILS:-0}" = 1 ]; then
-    echo "ink-rails SKIPPED ($((SECONDS - t0))s)" >> "$SUM"; SKIPPED+=(ink-rails)
+    echo "ink-rails SKIPPED $(since "$t0")" >> "$SUM"; SKIPPED+=(ink-rails)
   else
     mapfile -t INK_RB < <(collect_ink_tests rb | sed '/^$/d' | sort -u)
     if [ "${#INK_RB[@]}" -gt 0 ]; then
       RBENV_VERSION=2.7.8 bin/rails test "${INK_RB[@]}" > "$OUT/ink_rails.txt" 2>&1; rc=$?
-      echo "ink-rails exit $rc (${#INK_RB[@]} files): $(grep -E '^[0-9]+ runs, ' "$OUT/ink_rails.txt" | tail -1) ($((SECONDS - t0))s)" >> "$SUM"
+      echo "ink-rails exit $rc (${#INK_RB[@]} files): $(grep -E '^[0-9]+ runs, ' "$OUT/ink_rails.txt" | tail -1) $(since "$t0")" >> "$SUM"
       [ "$rc" -ne 0 ] && RED+=("ink-rails exit $rc")
     else
-      echo "ink-rails FAILED: no test mentions ink or a touched scenario ($((SECONDS - t0))s)" >> "$SUM"
+      echo "ink-rails FAILED: no test mentions ink or a touched scenario $(since "$t0")" >> "$SUM"
       RED+=("ink-rails: no tests found")
     fi
   fi
 
   # e. JS tests
-  t0=$SECONDS
+  t0="$(date +%s)"
   if [ "${TRAIN_CHECK_SKIP_JS:-0}" = 1 ]; then
-    echo "ink-js SKIPPED ($((SECONDS - t0))s)" >> "$SUM"; SKIPPED+=(ink-js)
+    echo "ink-js SKIPPED $(since "$t0")" >> "$SUM"; SKIPPED+=(ink-js)
   else
     mapfile -t INK_JS < <(collect_ink_tests js | sed '/^$/d' | sort -u)
     if [ "${#INK_JS[@]}" -gt 0 ]; then
       run_js_files ink-js "${INK_JS[@]}"
-      echo "ink-js ${#INK_JS[@]} files ($((SECONDS - t0))s)" >> "$SUM"
+      echo "ink-js ${#INK_JS[@]} files $(since "$t0")" >> "$SUM"
     else
-      echo "ink-js FAILED: no test mentions ink or a touched scenario ($((SECONDS - t0))s)" >> "$SUM"
+      echo "ink-js FAILED: no test mentions ink or a touched scenario $(since "$t0")" >> "$SUM"
       RED+=("ink-js: no tests found")
     fi
   fi
 
   # f. opened-state scan: IntegrationTest, no live server
-  t0=$SECONDS
+  t0="$(date +%s)"
   OPENED_TEST=test/models/break_escape/payload_scan_opened_state_test.rb
   if [ "${TRAIN_CHECK_SKIP_RAILS:-0}" = 1 ]; then
-    echo "opened-scan SKIPPED (rails skipped) ($((SECONDS - t0))s)" >> "$SUM"
+    echo "opened-scan SKIPPED (rails skipped) $(since "$t0")" >> "$SUM"
   elif [ -f "$OPENED_TEST" ]; then
     RUN_OPENED_SCAN=1 RBENV_VERSION=2.7.8 bin/rails test "$OPENED_TEST" > "$OUT/opened_scan.txt" 2>&1; rc=$?
-    echo "opened-scan exit $rc: $(grep -E '^[0-9]+ runs, ' "$OUT/opened_scan.txt" | tail -1) ($((SECONDS - t0))s)" >> "$SUM"
+    echo "opened-scan exit $rc: $(grep -E '^[0-9]+ runs, ' "$OUT/opened_scan.txt" | tail -1) $(since "$t0")" >> "$SUM"
     [ "$rc" -ne 0 ] && RED+=("opened-scan exit $rc")
     grep -qE ', [1-9][0-9]* skips' "$OUT/opened_scan.txt" && RED+=("opened-scan skipped tests")
   else
-    echo "opened-scan FAILED: $OPENED_TEST is missing ($((SECONDS - t0))s)" >> "$SUM"
+    echo "opened-scan FAILED: $OPENED_TEST is missing $(since "$t0")" >> "$SUM"
     RED+=("opened-scan test file missing")
   fi
 
   if grep -q '^tts_cache/' <<< "$TIER_FILES"; then
-    t0=$SECONDS
+    t0="$(date +%s)"
     mapfile -t TTS_RB < <(grep -rlF tts_cache test --include='*_test.rb' | sort)
     mapfile -t TTS_JS < <(grep -rlF tts_cache test/js --include='*.test.mjs' | sort)
     if [ "${#TTS_RB[@]}" -gt 0 ]; then
       RBENV_VERSION=2.7.8 bin/rails test "${TTS_RB[@]}" > "$OUT/tts_rails.txt" 2>&1; rc=$?
-      echo "tts-rails exit $rc (${#TTS_RB[@]} files): $(grep -E '^[0-9]+ runs, ' "$OUT/tts_rails.txt" | tail -1) ($((SECONDS - t0))s)" >> "$SUM"
+      echo "tts-rails exit $rc (${#TTS_RB[@]} files): $(grep -E '^[0-9]+ runs, ' "$OUT/tts_rails.txt" | tail -1) $(since "$t0")" >> "$SUM"
       [ "$rc" -ne 0 ] && RED+=("tts-rails exit $rc")
     else
-      echo "tts-rails FAILED: no test names tts_cache ($((SECONDS - t0))s)" >> "$SUM"; RED+=("tts-rails: no tests found")
+      echo "tts-rails FAILED: no test names tts_cache $(since "$t0")" >> "$SUM"; RED+=("tts-rails: no tests found")
     fi
     if [ "${#TTS_JS[@]}" -gt 0 ]; then
-      t0=$SECONDS
+      t0="$(date +%s)"
       run_js_files tts-js "${TTS_JS[@]}"
-      echo "tts-js ($((SECONDS - t0))s)" >> "$SUM"
+      echo "tts-js $(since "$t0")" >> "$SUM"
     fi
   fi
 
