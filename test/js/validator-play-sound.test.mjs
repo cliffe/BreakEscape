@@ -30,19 +30,24 @@ const check = (actions) => ruby('check_action_keys(input)', {
 });
 const errors = (l) => l.filter((s) => /ERROR/.test(s));
 const warns = (l) => l.filter((s) => /WARNING/.test(s));
+const soundNamesFromSrc = (src) => {
+  const block = src.match(/const soundNames = \[([\s\S]*?)\];/);
+  assert.ok(block, 'sound-manager.js has a soundNames array');
+  return [...block[1].matchAll(/'([^']+)'/g)].map((m) => m[1]);
+};
 
-test('the validator reads the same sound keys sound-manager.js preloads', { skip }, () => {
+test('the validator reads the same sound keys SoundManager can play', { skip }, () => {
   const src = readFileSync(join(root, 'public/break_escape/js/systems/sound-manager.js'), 'utf8');
-  const keys = [...src.matchAll(/load\.audio\(\s*'([^']+)'/g)].map((m) => m[1]);
+  const keys = soundNamesFromSrc(src);
   const fromRuby = ruby('preloaded_sound_keys', {});
-  assert.deepEqual(fromRuby, [...new Set(keys)]);
+  assert.deepEqual([...fromRuby].sort(), [...new Set(keys)].sort());
   assert.ok(fromRuby.includes('klaxon'));
 });
 
-test('klaxon is both preloaded and added to the manager sound list', () => {
+test('klaxon is both loaded and in the manager sound list', () => {
   const src = readFileSync(join(root, 'public/break_escape/js/systems/sound-manager.js'), 'utf8');
   assert.match(src, /load\.audio\('klaxon', 'sounds\/klaxon\.mp3'\)/);
-  assert.match(src, /'klaxon'\s*\n\s*\];/);
+  assert.ok(soundNamesFromSrc(src).includes('klaxon'));
 });
 
 test('a well-formed play_sound passes', { skip }, () => {
@@ -55,8 +60,19 @@ test('a well-formed play_sound passes', { skip }, () => {
 test('a missing sound is an error; an unknown key is an error', { skip }, () => {
   const out = check([{ type: 'play_sound' }, { type: 'play_sound', sound: 'airhorn' }]);
   assert.match(out.join('\n'), /actions\[0\]' \(play_sound\) is missing required key 'sound'/);
-  assert.match(out.join('\n'), /actions\[1\]' \(play_sound\) names sound 'airhorn', which SoundManager does not preload/);
+  assert.match(out.join('\n'), /actions\[1\]' \(play_sound\) names sound 'airhorn', which SoundManager cannot play/);
   assert.equal(errors(out).length, 2);
+});
+
+test('a loaded-but-not-playable key is an error', { skip }, () => {
+  const src = readFileSync(join(root, 'public/break_escape/js/systems/sound-manager.js'), 'utf8');
+  const loaded = [...src.matchAll(/load\.audio\(\s*'([^']+)'/g)].map((m) => m[1]);
+  const playable = new Set(soundNamesFromSrc(src));
+  const loadedOnly = loaded.find((k) => !playable.has(k));
+  assert.ok(loadedOnly, 'sound-manager.js still loads at least one key that is not in soundNames');
+  const out = check([{ type: 'play_sound', sound: loadedOnly }]);
+  assert.match(out.join('\n'), new RegExp(`names sound '${loadedOnly}', which SoundManager cannot play`));
+  assert.equal(errors(out).length, 1);
 });
 
 test('out-of-range volume, times and gapMs warn; a non-number is an error', { skip }, () => {

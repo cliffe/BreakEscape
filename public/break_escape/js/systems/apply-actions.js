@@ -312,34 +312,90 @@ function clueToastOptions(factId) {
     } catch (e) { return {}; }
 }
 const playSoundWarned = new Set();
+const playSoundChains = new Map(); // key -> { cancel() }
+let playSoundManagerSeen;
+let playSoundResetHooked = false;
+
 function warnPlaySoundOnce(key, msg) {
     if (playSoundWarned.has(key)) return;
     playSoundWarned.add(key);
     console.warn(`[applyActions] play_sound: ${msg}`);
 }
 
+function cancelPlaySoundChain(key) {
+    const chain = playSoundChains.get(key);
+    if (!chain) return;
+    playSoundChains.delete(key);
+    try { chain.cancel(); } catch (e) { /* timer already gone with the scene */ }
+}
+
+function resetPlaySoundSession() {
+    playSoundWarned.clear();
+    for (const key of [...playSoundChains.keys()]) cancelPlaySoundChain(key);
+}
+
+function ensurePlaySoundResetHook() {
+    if (playSoundResetHooked) return;
+    const d = typeof window !== 'undefined' ? window.eventDispatcher : null;
+    if (!d || typeof d.on !== 'function') return;
+    d.on('game_loaded', resetPlaySoundSession);
+    playSoundResetHooked = true;
+}
+
+function playSoundInRooms(action) {
+    return !Array.isArray(action.inRooms) || action.inRooms.includes(window.currentPlayerRoom);
+}
+
+// Scene clock when SoundManager has one (dies with the scene); setTimeout otherwise.
+function schedulePlaySound(delayMs, fn) {
+    const clock = window.soundManager?.scene?.time;
+    if (clock && typeof clock.delayedCall === 'function') {
+        const ev = clock.delayedCall(delayMs, fn);
+        return () => { if (ev && typeof ev.remove === 'function') ev.remove(false); };
+    }
+    const id = setTimeout(fn, delayMs);
+    return () => clearTimeout(id);
+}
+
 // play_sound (see the case in applyActions). Never throws; values are clamped.
 function playSoundAction(action) {
+    ensurePlaySoundResetHook();
     const clamp = (v, lo, hi, dflt) => {
         const n = typeof v === 'number' ? v : Number(v);
         return Number.isFinite(n) ? Math.min(hi, Math.max(lo, n)) : dflt;
     };
     const key = action.sound;
-    const sm = window.soundManager;
+    const sm0 = window.soundManager;
+    if (sm0 !== playSoundManagerSeen) {
+        resetPlaySoundSession();
+        playSoundManagerSeen = sm0;
+    }
     if (typeof key !== 'string' || !key) { warnPlaySoundOnce('(none)', 'no sound key'); return; }
-    if (!sm || typeof sm.play !== 'function') { warnPlaySoundOnce('(manager)', 'no sound manager'); return; }
-    if (Array.isArray(action.inRooms) && !action.inRooms.includes(window.currentPlayerRoom)) return;
-    const obj = sm.sounds && sm.sounds[key];
+    if (!sm0 || typeof sm0.play !== 'function') { warnPlaySoundOnce('(manager)', 'no sound manager'); return; }
+    const obj = sm0.sounds && sm0.sounds[key];
     if (!obj) { warnPlaySoundOnce(key, `unknown sound '${key}'`); return; }
+    if (!playSoundInRooms(action)) return;
     const volume = clamp(action.volume, 0, 1, 0.8);
     const times = Math.round(clamp(action.times, 1, 5, 1));
     const gapMs = clamp(action.gapMs, 0, 5000, 300);
     const lengthMs = (Number(obj.duration) > 0 ? Number(obj.duration) : 0) * 1000;
+    cancelPlaySoundChain(key);
+    const chain = { cancel() {} };
+    playSoundChains.set(key, chain);
     let played = 0;
     const next = () => {
-        try { sm.play(key, { volume }); } catch (e) { console.warn('[applyActions] play_sound failed:', e); return; }
+        if (playSoundChains.get(key) !== chain) return;
+        if (!playSoundInRooms(action)) { playSoundChains.delete(key); return; }
+        const sm = window.soundManager;
+        if (!sm || typeof sm.play !== 'function') { playSoundChains.delete(key); return; }
+        try { sm.play(key, { volume }); } catch (e) {
+            console.warn('[applyActions] play_sound failed:', e);
+            playSoundChains.delete(key);
+            return;
+        }
         played++;
-        if (played < times) setTimeout(next, lengthMs + gapMs);
+        if (played < times) chain.cancel = schedulePlaySound(lengthMs + gapMs, next);
+        else playSoundChains.delete(key);
     };
     next();
 }
@@ -778,11 +834,12 @@ export function applyActions(actions, options = {}) {
                 break;
             }
 
-            // Play a preloaded sound (an alarm klaxon, a siren) through the sound manager, so the master
-            // and SFX volume and mute apply. Cosmetic: no state, nothing synced, nothing replayed on reload.
+            // Play a sound SoundManager can play (an alarm klaxon, a siren) through the sound manager, so the
+            // master and SFX volume and mute apply. Cosmetic: no state, nothing synced, nothing replayed on reload.
             // action: { type: 'play_sound', sound, volume (0-1, default 0.8), times (1-5, default 1),
             //           gapMs (0-5000, default 300, the wait after each play ends), inRooms? (room ids) }
             // Unknown key, no sound manager or the player outside inRooms: nothing plays, one warning per key.
+            // Repeats re-check inRooms; a new play of the same key cancels the chain already running.
             case 'play_sound': {
                 try {
                     playSoundAction(action);

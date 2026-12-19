@@ -4,7 +4,7 @@
 
 TEST: play_sound action
 
-Two rooms. Press the button in the plant room (start): the klaxon sounds twice, with a short gap. Walk north into the hall and press its button: it plays the klaxon only while you stand in the plant room (inRooms), so you hear nothing. Press the hall's second button for the same klaxon with no room limit. Turn the game's sound off in settings and the klaxon stays silent.
+Two rooms. Press the button in the plant room (start): the klaxon sounds twice, with a short gap. Walk north into the hall and press its button: it plays the klaxon only while you stand in the plant room (inRooms), so you hear nothing. Press the hall's second button for the same klaxon with no room limit. Press the plant room's mapping button: it sets a global, and an eventMapping plays the klaxon (the path m04 will use). Turn the game's sound off in settings and the klaxon stays silent.
 
 ## Scenario Statistics
 
@@ -202,15 +202,20 @@ flowchart TD
   plant("Plant room")
   hall("Hall")
   rc_plant_klaxon_button_1{"Alarm button (plant room)"}
-  rc_hall_silent_button_2{"Alarm button (plant room only)"}
-  rc_hall_klaxon_button_3{"Alarm button (anywhere)"}
+  rc_plant_mapping_button_2{"Alarm button (event mapping)"}
+  rc_npc_plant_operator_3("Plant operator")
+  rc_hall_silent_button_4{"Alarm button (plant room only)"}
+  rc_hall_klaxon_button_5{"Alarm button (anywhere)"}
 
   plant --> hall
   plant --> rc_plant_klaxon_button_1
-  hall --> rc_hall_silent_button_2
-  hall --> rc_hall_klaxon_button_3
+  plant --> rc_plant_mapping_button_2
+  plant --> rc_npc_plant_operator_3
+  hall --> rc_hall_silent_button_4
+  hall --> rc_hall_klaxon_button_5
 
   class plant,hall room
-  class rc_plant_klaxon_button_1,rc_hall_silent_button_2,rc_hall_klaxon_button_3 item
+  class rc_plant_klaxon_button_1,rc_plant_mapping_button_2,rc_hall_silent_button_4,rc_hall_klaxon_button_5 item
+  class rc_npc_plant_operator_3 npc
   class node_start start
 ```

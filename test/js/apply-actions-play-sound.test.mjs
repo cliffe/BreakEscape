@@ -30,12 +30,37 @@ const quiet = (fn) => {
     console.warn = console.log = () => {};
     try { return fn(); } finally { console.warn = w; console.log = l; }
 };
-const setup = ({ room = 'plant', manager = true } = {}) => {
+const makeSceneClock = () => {
+    let now = 0;
+    const jobs = [];
+    return {
+        scene: {
+            time: {
+                delayedCall(ms, fn) {
+                    const job = { at: now + ms, fn, dead: false, remove() { this.dead = true; } };
+                    jobs.push(job);
+                    return job;
+                }
+            }
+        },
+        tick(ms) {
+            now += ms;
+            const due = jobs.filter((j) => !j.dead && j.at <= now).sort((a, b) => a.at - b.at);
+            for (const j of due) {
+                if (j.dead) continue;
+                j.dead = true;
+                j.fn();
+            }
+        }
+    };
+};
+const setup = ({ room = 'plant', manager = true, scene = null } = {}) => {
     calls = [];
     window.currentPlayerRoom = room;
     window.soundManager = manager ? {
         sounds: { klaxon: { duration: 3 } },
-        play: (key, opts) => calls.push([key, opts])
+        play: (key, opts) => calls.push([key, opts]),
+        ...(scene ? { scene } : {})
     } : undefined;
 };
 const run = (action) => quiet(() => applyActions([action]));
@@ -88,6 +113,53 @@ test('inRooms: plays only while the player is in a listed room', () => {
     window.currentPlayerRoom = 'plant';
     run({ type: 'play_sound', sound: 'klaxon', inRooms: ['plant', 'hall_2'] });
     assert.equal(calls.length, 1);
+});
+
+test('inRooms: a later play stops when the player has left', () => {
+    setup({ room: 'plant' });
+    mock.timers.enable({ apis: ['setTimeout'] });
+    try {
+        run({ type: 'play_sound', sound: 'klaxon', times: 3, gapMs: 300, inRooms: ['plant'] });
+        assert.equal(calls.length, 1);
+        window.currentPlayerRoom = 'hall';
+        mock.timers.tick(3300);
+        assert.equal(calls.length, 1, 'left the plant room, so the chain stops');
+        mock.timers.tick(60000);
+        assert.equal(calls.length, 1);
+    } finally { mock.timers.reset(); }
+});
+
+test('a re-trigger cancels the running chain for that key', () => {
+    setup();
+    mock.timers.enable({ apis: ['setTimeout'] });
+    try {
+        run({ type: 'play_sound', sound: 'klaxon', times: 2, gapMs: 300 });
+        run({ type: 'play_sound', sound: 'klaxon', times: 2, gapMs: 300 });
+        assert.equal(calls.length, 2, 'each trigger plays at once');
+        mock.timers.tick(3300);
+        assert.equal(calls.length, 3, 'only the latest chain still has a follow-up');
+        mock.timers.tick(60000);
+        assert.equal(calls.length, 3);
+    } finally { mock.timers.reset(); }
+});
+
+test('repeats use the scene clock when SoundManager has one', () => {
+    const clock = makeSceneClock();
+    setup({ scene: clock.scene });
+    mock.timers.enable({ apis: ['setTimeout'] });
+    try {
+        run({ type: 'play_sound', sound: 'klaxon', times: 2, gapMs: 500, volume: 0.4 });
+        assert.equal(calls.length, 1);
+        mock.timers.tick(60000);
+        assert.equal(calls.length, 1, 'setTimeout is not the clock when the scene has delayedCall');
+        clock.tick(3499);
+        assert.equal(calls.length, 1);
+        clock.tick(1);
+        assert.equal(calls.length, 2);
+        assert.deepEqual(calls[1], ['klaxon', { volume: 0.4 }]);
+        clock.tick(60000);
+        assert.equal(calls.length, 2);
+    } finally { mock.timers.reset(); }
 });
 
 test('an unknown key plays nothing and does not throw', () => {

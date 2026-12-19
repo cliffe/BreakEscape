@@ -3845,12 +3845,19 @@ end
 # `condition` and keys starting with `_` are allowed on every action.
 ACTION_LIST_KEY_NAMES = %w[actions triggerOnInteract onConfirm onProceed onDecline onWear onRemove].freeze
 
-# Sound keys SoundManager preloads (systems/sound-manager.js `scene.load.audio('key', ...)`), read
-# from the source so the validator holds no second copy. nil when the file is not there.
+# Sound keys SoundManager can play (systems/sound-manager.js `soundNames`, which become `sm.sounds`),
+# read from the source so the validator holds no second copy. A key that is only `load.audio`'d
+# (today `desk_phone_ring`) is not in that list. nil when the file is not there.
 SOUND_MANAGER_JS = File.expand_path('../public/break_escape/js/systems/sound-manager.js', __dir__)
 def preloaded_sound_keys
-  return nil unless File.exist?(SOUND_MANAGER_JS)
-  File.read(SOUND_MANAGER_JS).scan(/load\.audio\(\s*'([^']+)'/).flatten.uniq
+  return @preloaded_sound_keys if defined?(@preloaded_sound_keys)
+  unless File.exist?(SOUND_MANAGER_JS)
+    @preloaded_sound_keys = nil
+    return nil
+  end
+  src = File.read(SOUND_MANAGER_JS)
+  block = src[/const soundNames = \[([\s\S]*?)\];/, 1]
+  @preloaded_sound_keys = block ? block.scan(/'([^']+)'/).flatten.uniq : []
 end
 PLAY_SOUND_RANGES = { 'volume' => [0, 1], 'times' => [1, 5], 'gapMs' => [0, 5000] }.freeze
 
@@ -3933,7 +3940,7 @@ def check_action_keys(json_data)
           if !a['sound'].is_a?(String) || a['sound'].empty?
             issues << "#{sev}: '#{ap}' (play_sound) 'sound' must be a non-empty string."
           elsif keys && !keys.include?(a['sound'])
-            issues << "#{sev}: '#{ap}' (play_sound) names sound '#{a['sound']}', which SoundManager does not preload. Keys: #{keys.join(', ')}."
+            issues << "#{sev}: '#{ap}' (play_sound) names sound '#{a['sound']}', which SoundManager cannot play. Keys: #{keys.join(', ')}."
           end
         end
         PLAY_SOUND_RANGES.each do |k, (lo, hi)|
