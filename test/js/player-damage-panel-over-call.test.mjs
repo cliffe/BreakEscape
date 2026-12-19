@@ -1,6 +1,6 @@
 // A hit while the Notepad or Casebook is open over a call (player-damage-interrupt.js): over a
-// non-forced call it counts as the player's own close (the call comes back); a knock-out, or a hit
-// over a forced call, takes the normal route (the panel closes as a failure and the call is released).
+// non-forced call it counts as the player's own close (the call comes back); a knock-out, a low-HP hit
+// or a hit over a forced call takes the normal route (the panel closes as a failure and the call is released).
 // Run with: node test/js/player-damage-panel-over-call.test.mjs
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -40,6 +40,22 @@ test('a knock-out over a non-forced call releases it (normal close, not an own c
     const fw = over({ ringerCall: { id: 'c' } });
     closeMinigameOnDamage(100, { framework: fw, notify: () => {}, ko: true });
     assert.deepEqual(fw.closes, [{ success: false, own: false }]);
+});
+
+test('a low-HP hit over a non-forced call releases it, with the low-HP notice (the call does not come back)', () => {
+    const fw = over({ ringerCall: { id: 'c' } });
+    const notes = [];
+    const r = closeMinigameOnDamage(10, { framework: fw, notify: (...a) => notes.push(a), hp: 20, maxHP: 100 });
+    assert.equal(r, true);
+    assert.deepEqual(fw.closes, [{ success: false, own: false }]);
+    assert.equal(notes.length, 1);
+    assert.match(notes[0][0], /badly hurt!.*HP 20\/100.*phone closed/);
+});
+
+test('a hit above the low-HP line over a non-forced call is still the player\'s own close', () => {
+    const fw = over({ ringerCall: { id: 'c' } });
+    closeMinigameOnDamage(10, { framework: fw, notify: () => {}, hp: 60, maxHP: 100 });
+    assert.deepEqual(fw.closes, [{ success: false, own: true }]);
 });
 
 test('a hit over a forced call releases it (normal close)', () => {
