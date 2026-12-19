@@ -97,6 +97,18 @@ export function plainTitle(title) {
     return t ? t.charAt(0).toUpperCase() + t.slice(1) : String(title || '');
 }
 
+/** The words the objectives panel shows: titleWhenGlobal wins while that global is truthy. */
+export function listedTaskTitle(task) {
+    const fallback = String(task?.title || task?.taskId || '');
+    const map = task && task.titleWhenGlobal;
+    if (!map || typeof map !== 'object') return fallback;
+    const globals = win()?.gameState?.globalVariables || {};
+    for (const [name, title] of Object.entries(map)) {
+        if (globals[name] && typeof title === 'string' && title) return title;
+    }
+    return fallback;
+}
+
 /** The fold toggle's label: "+19 more" closed, "Show fewer" open. */
 export function moreLabel(count, expanded) {
     return expanded ? 'Show fewer' : `+${count} more`;
@@ -115,7 +127,7 @@ export function openOptionalObjectives(manager = win()?.objectivesManager) {
         if (!aim || (aim.status !== 'active' && aim.status !== 'completed')) continue;
         for (const task of aim.tasks || []) {
             if (task && task.endingCheck !== false && (task.optional === true || aim.optional === true) && task.status === 'active') {
-                open.push({ taskId: task.taskId, title: String(task.title || task.taskId) });
+                open.push({ taskId: task.taskId, title: listedTaskTitle(task) });
             }
         }
     }
@@ -158,7 +170,7 @@ export function blockingRequired(deps = {}) {
         if (task?.status === 'completed') continue;
         const aim = task ? aims.find((a) => a && (a.tasks || []).includes(task)) : null;
         if (task && task.status === 'active' && aim?.status === 'active') {
-            open.push({ taskId: id, title: String(task.title || id) });
+            open.push({ taskId: id, title: listedTaskTitle(task) });
         } else {
             hidden += 1;
         }

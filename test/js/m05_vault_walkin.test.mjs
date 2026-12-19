@@ -249,7 +249,8 @@ test('arrival after exposure walks out; after arrest Security arrives and Torres
 });
 
 test('hide twin: fires for non-combat fates only, and on a reload into the vault', { skip }, () => {
-    for (const fate of ['turn_double_agent', 'arrest', 'public_exposure', 'called_in']) {
+    // R2 M10: an arrest keeps Torres in the room until Security has collected him (torres_collected).
+    for (const fate of ['turn_double_agent', 'public_exposure', 'called_in']) {
         const s = makeSim({ final_choice: fate });
         s.emit('room_entered');
         assert.equal(count(s.log, 'setVisible', 'david_torres', false), 1, fate);
@@ -257,6 +258,14 @@ test('hide twin: fires for non-combat fates only, and on a reload into the vault
         r.emit('room_entered:data_center');
         assert.equal(count(r.log, 'setVisible', 'david_torres', false), 1, fate + ' reload');
     }
+    const held = makeSim({ final_choice: 'arrest' });
+    held.emit('room_entered');
+    held.emit('room_entered:data_center');
+    assert.equal(count(held.log, 'setVisible', 'david_torres', false), 0, 'arrest before collection: Torres stays');
+    const collected = makeSim({ final_choice: 'arrest', torres_collected: true });
+    collected.emit('room_entered');
+    collected.emit('room_entered:data_center');
+    assert.equal(count(collected.log, 'setVisible', 'david_torres', false), 2, 'arrest after collection: hidden');
     for (const fate of ['combat_nonlethal', 'combat_lethal', '']) {
         const s = makeSim({ final_choice: fate });
         s.emit('room_entered');
@@ -347,14 +356,15 @@ test('no S2 mapping reads a global nothing declares', { skip }, () => {
     }
 });
 
-test('called-in hides Torres on the same beat and walks Security in', { skip }, () => {
+test('called-in no longer hides Torres on the call; Security walks in and Torres stays until collected', { skip }, () => {
+    // R2: the retired mapping (index kept) can never fire.
     const hide = torres()[2];
     assert.equal(hide.eventPattern, 'global_variable_changed:torres_called_in');
-    assert.ok(fires(hide, { globalVars: { torres_called_in: true }, value: true }));
+    assert.ok(!fires(hide, { globalVars: { torres_called_in: true }, value: true }));
     const s = makeSim({ vault_walkin_done: true, in_vault: true });
     s.g.torres_called_in = true;
     s.emit('global_variable_changed:torres_called_in', {}, true);
-    assert.equal(count(s.log, 'setVisible', 'david_torres', false), 1);
+    assert.equal(count(s.log, 'setVisible', 'david_torres', false), 0);
     assert.equal(count(s.log, 'walkIn', 'qdc_vault_guard'), 1);
 });
 

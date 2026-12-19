@@ -167,7 +167,7 @@ David's sending me something tonight. Good. Whoever you are, you've had a long e
 // Before the fate: she has said what she wanted. Her real call comes after Torres's fate is set.
 #speaker:recruiter
 
-Not yet. Finish your evening.
+Not yet. I'll ring when it's done.
 
 #exit_conversation
 -> DONE

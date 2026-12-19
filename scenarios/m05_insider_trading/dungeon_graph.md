@@ -9,7 +9,7 @@ Infiltrate Quantum Dynamics Corporation to identify and stop an insider threat. 
 | Metric | Value |
 |---|---|
 | Story aims | 6 |
-| Total tasks | 40 (9 optional) |
+| Total tasks | 40 (17 optional) |
 | VM flag challenges | 4 |
 | Physical locks | 8 |
 | AND-gate convergences | 1 |
