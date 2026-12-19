@@ -234,7 +234,7 @@ test('a ring mapping persists its trigger when offered (once-only), and a droppe
 
 test('wiring: the minigame-manager start and end hooks, popup hooks, the bark hold and the notification sound', () => {
     const mm = read('minigames/framework/minigame-manager.js');
-    assert.match(mm, /this\.currentMinigame\.start\(\);\s*\n[^\n]*\n\s*try \{ window\.phoneRinger\?\.onMinigameStarted\?\.\(sceneType, params\)/);
+    assert.match(mm, /throw err;\s*\}\s*\n[^\n]*\n\s*try \{ window\.phoneRinger\?\.onMinigameStarted/);
     assert.match(mm, /\} finally \{[\s\S]{0,400}ending\._suspendedForChild !== true[\s\S]{0,120}window\.phoneRinger\?\.onMinigameEnded\?\.\(ending\)/);
     assert.match(read('utils/crypto-workstation.js'), /closeLaptop\(\)[\s\S]*phoneRinger\?\.onPopupClosed\?\.\(\)/);
     assert.match(read('utils/lab-workstation.js'), /closeLabWorkstation\(\)[\s\S]*phoneRinger\?\.onPopupClosed\?\.\(\)/);

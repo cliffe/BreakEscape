@@ -1,0 +1,26 @@
+{
+ "steps": [
+  {
+   "note": "siobhan: the option is absent until the door log has been tried"
+  },
+  {
+   "set": {
+    "siobhan_night_heard": true,
+    "ded_l_secretary_influence": 10
+   }
+  },
+  {
+   "talk": "secretary",
+   "knot": "hub",
+   "picks": []
+  },
+  {
+   "notSaid": [
+    "[choice] The office reader says"
+   ]
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}
