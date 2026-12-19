@@ -3192,13 +3192,15 @@ torres_journal_excerpt = "Met the Recruiter again. Debt relief plus a standing r
               "setVisible": true
             },
             <%# Struggling run A (D1): the way back from a fight the player can't or won't
-                finish. HaX's "Send Security" sets torres_called_in. Slice B3 m20: this
-                mapping no longer hides him at once (index kept, never-true condition).
-                The vault guard walks in, then Torres walks out. Reload still re-hides
-                him on vault entry (next mapping). %>
+                finish. HaX's "Send Security" sets torres_called_in; Security walks him
+                out, so he is hidden (a hidden NPC's behaviour, chase and attacks
+                included, is skipped: npc-behavior.js update) and re-hidden after a
+                reload (m06 minder_walked pattern). Slice B3 m20: hide stays on this
+                beat so a hostile chase stops at once and r40 still sees him hidden;
+                the vault guard walks in on the same global. %>
             {
               "eventPattern": "global_variable_changed:torres_called_in",
-              "condition": "value === true && globalVars.torres_called_in !== true",
+              "condition": "value === true",
               "setVisible": false
             },
             {

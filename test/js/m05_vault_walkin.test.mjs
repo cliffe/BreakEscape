@@ -325,14 +325,14 @@ test('no S2 mapping reads a global nothing declares', { skip }, () => {
     }
 });
 
-test('called-in no longer hides Torres on the same beat; Security walks in first', { skip }, () => {
+test('called-in hides Torres on the same beat and walks Security in', { skip }, () => {
     const hide = torres()[2];
     assert.equal(hide.eventPattern, 'global_variable_changed:torres_called_in');
-    assert.ok(!fires(hide, { globalVars: { torres_called_in: true }, value: true }));
+    assert.ok(fires(hide, { globalVars: { torres_called_in: true }, value: true }));
     const s = makeSim({ vault_walkin_done: true, in_vault: true });
     s.g.torres_called_in = true;
     s.emit('global_variable_changed:torres_called_in', {}, true);
-    assert.equal(count(s.log, 'setVisible', 'david_torres', false), 0);
+    assert.equal(count(s.log, 'setVisible', 'david_torres', false), 1);
     assert.equal(count(s.log, 'walkIn', 'qdc_vault_guard'), 1);
 });
 
