@@ -176,6 +176,31 @@ module BreakEscape
       assert open.reload.player_state.dig('deduction', 'quests').include?(ROSS)
     end
 
+    # R1 m1: a closedBy global is sticky-true. A sync that clears it is ignored, so the hand-in is still refused; a sync
+    # may still set it.
+    test 'a sync cannot clear a true closedBy global, so the hand-in stays refused' do
+      mutate = lambda do |deduction, s|
+        deduction['quests'][ROSS]['closedBy'] = 'pq_ross_gone'
+        deduction['quests'][ROSS]['closedText'] = 'Ross has gone home.'
+        s['globalVariables']['pq_ross_gone'] = false
+      end
+      items = [ITEM.call('pq_ross_key'), ITEM.call('pq_stick')]
+      game = game_for(ready: [READY[ROSS]], extra: { 'inventory' => items, 'globalVariables' => { 'pq_ross_gone' => false } }, mutate: mutate)
+
+      put sync_state_game_url(game), params: { globalVariables: { 'pq_ross_gone' => true } }, as: :json
+      assert_response :success
+      assert_equal true, globals(game)['pq_ross_gone'], 'a sync may set it'
+
+      put sync_state_game_url(game), params: { globalVariables: { 'pq_ross_gone' => false } }, as: :json
+      assert_response :success
+      assert_equal true, globals(game)['pq_ross_gone'], 'a sync cannot clear it'
+
+      body = quest(game, ROSS)
+      assert_response :unprocessable_entity
+      assert_equal 'quest closed', body['error']
+      assert_nil game.reload.player_state.dig('deduction', 'quests')
+    end
+
     test 'refusals: no case, no quest, not offered, steps, item, closed' do
       game = game_for
       assert_equal 'no quest', quest(game, 'nobody')['error']

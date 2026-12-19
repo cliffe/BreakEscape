@@ -157,6 +157,14 @@ module BreakEscape
       globals.is_a?(Hash) && globals[name] == true
     end
 
+    # The quests' `closedBy` global names ([] without quests). Sticky-true in merge_global_variables!: once the server
+    # holds one as true, a client sync cannot clear it, so a story-closed quest stays closed (R1 m1).
+    def deduction_quest_closed_by_names
+      return [] unless deduction_quests_case?
+
+      deduction_quests.values.filter_map { |q| q['closedBy'] if q.is_a?(Hash) && q['closedBy'].is_a?(String) && !q['closedBy'].empty? }.uniq
+    end
+
     def deduction_quest_refusal(error)
       { status: :unprocessable_entity, body: { error: error, case: deduction_client_case } }
     end

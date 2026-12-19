@@ -1242,6 +1242,7 @@ module BreakEscape
       read_only = client_unwritable_global_names
       # P10-S2: mission_failed is sticky once the server has written it (player_state only: sync row)
       mission_failed_sticky = player_state.dig('deduction', 'missionFailed') == true || doom_mission_failed?
+      quest_closed_by = deduction_quest_closed_by_names
       variables.each do |key, value|
         next if mission_failed_sticky && key.to_s == 'mission_failed'
         if key.to_s == REVOKED_CARDS_GLOBAL
@@ -1263,6 +1264,9 @@ module BreakEscape
            globals[key.to_s] == true && value != true
           next
         end
+        # A personal quest's closedBy global is sticky-true the same way (vish R1 m1): once the server holds it as true,
+        # a sync cannot clear it and then hand the quest in. A sync may still set it.
+        next if quest_closed_by.include?(key.to_s) && globals[key.to_s] == true && value != true
         if read_only.include?(key.to_s)
           # The first sync after a load resends every global, imports included
           # and unchanged; only a changed value is worth a warning. A fresh game has no
