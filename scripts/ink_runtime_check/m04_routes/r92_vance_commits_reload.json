@@ -1,0 +1,9 @@
+{"steps":[
+{"note": "Visit-count gates 1218: Vance's commit-choice re-entry line reads a saved VAR (vance_commits_seen), so a reload on those choices keeps it. The old gate read the knot visit count, which a reload resets to 0."},
+{"set": {"briefing_played": true, "vance_provided_keycard": true}},
+{"talk": "vance", "picks": ["Just doing the job", "maintenance work", "access logs", "something you need to know", "deserve the truth", "Deadly serious", "need your help"]},
+{"said": ["Come back to the ops desk when you need me"], "notSaid": ["Right. What else?"]},
+{"talk": "vance", "reload": true, "knot": "vance_commits_choices", "picks": ["I'm going"]},
+{"said": ["Right. What else?", "Go. I'll be on the desk."]},
+{"maxRun": 9}
+]}

@@ -1,0 +1,9 @@
+{"steps":[
+{"note": "Visit-count gates 1218: the call-in's second-time line reads a saved VAR (extract_offered), so a reload between calls keeps it. The old gate read extract_choices' visit count, which a reload resets to 0."},
+{"set": {"briefing_played": true, "night_confrontation_ready": true, "sterling_gone": true, "victoria_choice_made": false}},
+{"talk": "phone", "knot": "extract_call", "picks": ["Not yet"]},
+{"said": ["Good. Walk out when you're ready. The team's outside."], "notSaid": ["Still in there."]},
+{"talk": "phone", "reload": true, "knot": "extract_call", "picks": ["Not yet"]},
+{"said": ["Still in there. That search team's getting restless."], "notSaid": ["Good. Walk out when you're ready."]},
+{"maxRun": 9}
+]}
