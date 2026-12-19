@@ -199,7 +199,7 @@ Netherton: Ghost Protocol targets a critical infrastructure backdoor. ENTROPY ha
 
 Netherton: Your objective: Infiltrate their command node, identify the attack vector, and disable their access without alerting them to SAFETYNET's awareness.
 
-Netherton: Dr. Chen has prepared specialized equipment. Haxolottle will provide handler support during infiltration.
+Netherton: Dr. Chen has prepared specialized equipment. HaX will provide handler support during infiltration.
 
 Netherton: Questions?
 
@@ -210,7 +210,7 @@ Netherton: Questions?
 
 + [Ask about tactical considerations]
     Netherton: The facility has physical security and digital monitoring. You'll need to bypass both simultaneously.
-    Netherton: Haxolottle has mapped their patrol patterns. Dr. Chen's camouflage system should mask your digital presence. But you'll need sound fieldcraft.
+    Netherton: HaX has mapped their patrol patterns. Dr. Chen's camouflage system should mask your digital presence. But you'll need sound fieldcraft.
     -> mission_ghost_briefing
 
 + [Ask about extraction plan]
@@ -220,7 +220,7 @@ Netherton: Questions?
 
 + [I'm ready to proceed]
     Narrator: Netherton hands you the mission packet.
-    Netherton: Excellent. Review the details. Brief with Dr. Chen for equipment. Haxolottle will coordinate deployment. #delivery: crisp, businesslike
+    Netherton: Excellent. Review the details. Brief with Dr. Chen for equipment. HaX will coordinate deployment. #delivery: crisp, businesslike
     Netherton: Agent, execute this cleanly. We're counting on you. #delivery: direct, holding your gaze
     #mission_briefing_complete
     -> mission_hub
@@ -239,7 +239,7 @@ Netherton: I'm tracking your progress. What do you need? #delivery: measured, mo
 + [Request emergency extraction]
     Netherton: Situation? #delivery: immediately alert
     // This would handle emergency extraction logic
-    Netherton: Extraction authorized. Get to waypoint Charlie. Haxolottle is coordinating pickup.
+    Netherton: Extraction authorized. Get to waypoint Charlie. HaX is coordinating pickup.
     #emergency_extraction_authorized
     -> mission_hub
 
@@ -301,7 +301,7 @@ Netherton: You want operational advice. On what specific matter? #delivery: cons
 + [How to improve mission planning]
     Netherton: Read after-action reports from successful operations. Study what worked. Identify patterns.
     Netherton: Anticipate failure modes. For each plan, ask: What could go wrong? How would I adapt?
-    Netherton: The axolotl principle—Haxolottle's term. Plan for regeneration when the original approach fails.
+    Netherton: Plan for the original approach to fail, and have the next one ready.
     ~ npc_netherton_influence += 5
 #influence_gained:5
     -> mission_hub
