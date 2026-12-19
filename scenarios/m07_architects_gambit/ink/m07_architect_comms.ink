@@ -267,8 +267,10 @@ Stop this, and something else fails. Someone else dies. You simply won't be in t
 // lint: call-knot
 {redirect_window_closed or team_assignment == "trojan_horse":
     Your team's committed now. That choice is made.
-- projection_revised and not team_redirected:
-    You can still move your team. I'd hurry, but that's your business.
+- else:
+    {projection_revised and not team_redirected:
+        You can still move your team. I'd hurry, but that's your business.
+    }
 }
 
 {not architect_echo_heard:
@@ -666,8 +668,10 @@ voice: Stop this, and something else fails. Someone else dies. You simply won't 
 // still redirect that they can't.
 {redirect_window_closed or team_assignment == "trojan_horse":
     voice: Your team's committed now. That choice is made.
-- projection_revised and not team_redirected:
-    voice: You can still move your team. I'd hurry, but that's your business.
+- else:
+    {projection_revised and not team_redirected:
+        voice: You can still move your team. I'd hurry, but that's your business.
+    }
 }
 voice: Park, you can start.
 -> DONE
