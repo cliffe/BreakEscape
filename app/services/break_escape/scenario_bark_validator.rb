@@ -162,6 +162,22 @@ module BreakEscape
       !canonical_shared(scenario, text).nil?
     end
 
+    # The `lastTryWarning` lines of the helpdesks run by one NPC (a desk with an onFailGlobal).
+    # The desk NPC says the line from the helpdesk form, not from ink, so it is a bark the NPC may voice.
+    # @return [Array<String>]
+    def self.helpdesk_warning_texts(scenario, npc_id)
+      return [] unless scenario.is_a?(Hash) && npc_id.is_a?(String)
+
+      HelpdeskModel.desks(scenario).values.filter_map do |desk|
+        desk['lastTryWarning'] if desk['npc'] == npc_id && desk['lastTryWarning'].is_a?(String)
+      end
+    end
+
+    # The helpdesk warning line text asks for, as the scenario has it, or nil.
+    def self.canonical_helpdesk_warning(scenario, npc_id, text)
+      first_match(helpdesk_warning_texts(scenario, npc_id), text)
+    end
+
     # The scenario chatter line text asks for, as the scenario has it, or nil.
     def self.canonical_shared(scenario, text)
       return nil unless scenario.is_a?(Hash)

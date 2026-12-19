@@ -121,6 +121,7 @@ module BreakEscape
       return true if ScenarioBarkValidator.validate_shared(@scenario_data, text)
       each_hash(@scenario_data) do |h|
         return true if h["voice"].is_a?(Hash) && ScenarioBarkValidator.validate(h, text)
+        return true if h["voice"].is_a?(Hash) && ScenarioBarkValidator.canonical_helpdesk_warning(@scenario_data, h["id"], text)
         return true if h["voice"].is_a?(String) && TtsService.normalize_text(h["voice"]) == norm
       end
       false

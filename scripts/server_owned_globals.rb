@@ -6,6 +6,7 @@
 # its own (test/unit/server_evidence_drift_test.rb compares it with the Game union).
 require 'set'
 require_relative '../lib/break_escape/wearable_model'
+require_relative '../lib/break_escape/helpdesk_model'
 require_relative 'validate_social/deduction'
 
 # The name an import is known by in this mission (Game CarryOver.import_name).
@@ -61,6 +62,7 @@ def scenario_server_owned_globals(json_data)
   names += validator_doom_global_names(json_data)
   names += validator_lure_global_names(json_data)
   names += validator_reset_mail_global_names(json_data)
+  names += BreakEscape::HelpdeskModel.on_fail_global_names(json_data) # HelpdeskAccess#server_helpdesk_burn_global_names
   names += GATED_SERVER_OWNED_GLOBALS
   names.map(&:to_s).to_set
 end
