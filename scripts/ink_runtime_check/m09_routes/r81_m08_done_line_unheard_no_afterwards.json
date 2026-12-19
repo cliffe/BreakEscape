@@ -1,0 +1,8 @@
+{
+"imports": { "m08_completed": true },
+"steps": [
+{ "note": "R81 (MI2, PX m08 #170): m08 completed without HaX's line being heard (e.g. Nightshade knocked out before she said it). The Afterwards answer is not offered; the other two answers still are." },
+{ "talk": "phone", "knot": "identity_scene", "picks": ["I can't tell"] },
+{ "notSaid": ["You said we count it after"] }
+]
+}
