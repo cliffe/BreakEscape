@@ -1021,6 +1021,17 @@
     border-bottom: 2px solid #3a3a3a;
 }
 
+/* The PC's observations as a slim status line under the top strip (monitor desktops only) */
+.pc-desktop-status {
+    flex: 0 0 auto;
+    padding: 4px 8px;
+    background: #1c1c1c;
+    border-bottom: 2px solid #3a3a3a;
+    color: #ecf0f1;
+    font-size: 16px;
+    line-height: 24px;
+}
+
 .pc-desktop-topbar .desktop-account-bar {
     margin: 0;
     flex: 1 1 auto;
