@@ -78,6 +78,9 @@ function setup() {
     const m = new NPCManager({ on() {}, off() {}, emit() {} }, null);
     m.npcs.set('suspect', { id: 'suspect', displayName: 'Suspect' });
     m.npcs.set('clerk', { id: 'clerk', displayName: 'Clerk' });
+    // Two records under one display name (m08 has two agent_0x99 records)
+    m.npcs.set('agent_a', { id: 'agent_a', displayName: 'Agent 0x99' });
+    m.npcs.set('agent_b', { id: 'agent_b', displayName: 'Agent 0x99' });
     framework.currentMinigame = null;
     opened.length = 0;
     appended.length = 0;   // the stub never removes a painted toast: start each test with none on screen
@@ -160,6 +163,52 @@ test('the held conversation is dropped at open (recheck false): its held toast g
     closeChat();
     await wait(450);
     assert.equal(incoming(shownSince(mark), 'Suspect').length, 0, 'no invite for a talk that will not come');
+});
+
+// The first held one opens (pulling the shared toast behind its chat), and the fight flares up
+// again so the second keeps waiting. Returns the mark taken before that chat closes.
+async function openFirstOfTwo(m, first, second) {
+    fighting = true;
+    m._queueScriptedConversation(first);
+    m._queueScriptedConversation(second);
+    assert.equal(m._scriptedCallQueue.length, 2, 'both held');
+    fighting = false;
+    await wait(80);
+    fighting = true;
+    assert.deepEqual(opened.map((o) => o.npcId), [first.npcId], 'only the first opened');
+    assert.equal(T.conversationHoldsToasts(), true);
+    return appended.length;
+}
+
+async function openSecond(m, npcId) {
+    fighting = false;
+    await wait(80);
+    assert.equal(opened.at(-1)?.npcId, npcId, 'the second opened');
+    assert.equal(m._scriptedCallQueue.length, 0);
+    const mark = appended.length;
+    closeChat();
+    await wait(450);
+    return mark;
+}
+
+test('two held conversations from one contact share one toast: one opening leaves it, both opening drops it', async () => {
+    const m = setup();
+    const mark = await openFirstOfTwo(m, talk('suspect', { label: 'a1' }), talk('suspect', { label: 'a2' }));
+    closeChat();
+    await wait(450);
+    assert.equal(incoming(shownSince(mark), 'Suspect').length, 1, 'a2 still waits: the invite shows');
+    const mark2 = await openSecond(m, 'suspect');
+    assert.equal(incoming(shownSince(mark2), 'Suspect').length, 0, 'both have opened: nothing replays');
+});
+
+test('two contacts with one display name share one toast: it stays until neither is held', async () => {
+    const m = setup();
+    const mark = await openFirstOfTwo(m, talk('agent_a'), talk('agent_b'));
+    closeChat();
+    await wait(450);
+    assert.equal(incoming(shownSince(mark), 'Agent 0x99').length, 1, 'agent_b still waits: the invite shows');
+    const mark2 = await openSecond(m, 'agent_b');
+    assert.equal(incoming(shownSince(mark2), 'Agent 0x99').length, 0, 'both have opened: nothing replays');
 });
 
 test('a toast without staleIf is held and replayed as before', async () => {
