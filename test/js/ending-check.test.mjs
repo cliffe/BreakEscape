@@ -86,6 +86,21 @@ test('openOptionalObjectives lists visible, open, optional tasks only', () => {
     assert.deepEqual(E.openOptionalObjectives(window.objectivesManager), []);
 });
 
+test('openOptionalObjectives honours titleWhenGlobal so the warning matches the panel', () => {
+    window.objectivesManager = manager([
+        aim('main', [task('talk_to_dr_halloran', 'Interview Dr Halloran (Chief Scientist)', {
+            optional: true,
+            titleWhenGlobal: { halloran_accused: 'Apologise to Dr Halloran' }
+        })])
+    ]);
+    window.gameState.globalVariables = {};
+    assert.deepEqual(E.openOptionalObjectives(window.objectivesManager).map((o) => o.title),
+        ['Interview Dr Halloran (Chief Scientist)']);
+    window.gameState.globalVariables = { halloran_accused: true };
+    assert.deepEqual(E.openOptionalObjectives(window.objectivesManager).map((o) => o.title),
+        ['Apologise to Dr Halloran']);
+});
+
 test('the warning is off with endingCheck false or on a replayed ending', async () => {
     assert.equal(E.endingCheckEnabled({}), true);
     assert.equal(E.endingCheckEnabled({ endingCheck: false }), false);
