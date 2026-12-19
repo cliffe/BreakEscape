@@ -397,7 +397,7 @@ Comprehensive reference for terminology, abbreviations, and designations used in
 
 **Agent 0x00** - Player character (Agent Zero, Agent Null)
 **Agent 0x42** - Legendary veteran (mysterious, rarely seen)
-**Agent 0x99 "Haxolottle"** - Senior operative, player handler
+**Agent 0x99 "HaX"** - Senior operative, player handler
 **Director Magnus "Mag" Netherton** - Operations Director
 **Dr. Lyra "Loop" Chen** - Chief Technical Analyst
 
@@ -425,7 +425,7 @@ Comprehensive reference for terminology, abbreviations, and designations used in
 **SAFETYNET Agents**
 - Hexadecimal designations (0x00, 0x99, 0x42)
 - May have code names or nicknames
-- Example: Agent 0x99 "Haxolottle"
+- Example: Agent 0x99 "HaX"
 
 **ENTROPY Operatives**
 - Tech-themed or ironic code names
