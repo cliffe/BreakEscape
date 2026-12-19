@@ -1456,6 +1456,8 @@ export function createPhoneRinger({ adapter, clock } = {}) {
         isClosed: () => closed,
         isSuspended: () => suspended,
         queueLength: () => queue.length,
+        /** True while an offer from npcId waits in the queue (not ringing, held or connected yet). */
+        hasQueued: (npcId) => queue.some((o) => o.npcId === npcId),
         /** The current offer (ringing, held or connected), for the adapter and tests. */
         current: () => (active ? { ...active, openTimer: undefined } : null),
     };

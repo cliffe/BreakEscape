@@ -19,7 +19,7 @@
 {"set": {"flag4_submitted": true, "found_wallet_keys": true}},
 {"talk": "phone", "picks": ["The whole estate is mapped", "I'm good for now"]},
 {"said": ["That's the vault account."]},
-{"notSaid": ["The spare's signed out to Volkova", "Volkova's yours to decide", "I'm going up", "What about the wallet"]},
+{"notSaid": ["The spare's signed out to Volkova", "Volkova's yours to decide", "I'm going in", "What about the wallet"]},
 {"note": "Dust the clipping (Satoshi's print), open the case, take the record."},
 {"set": {"signing_record_found": true}},
 {"talk": "phone", "picks": ["Bring me in", "Bring me in", "On my way"]},

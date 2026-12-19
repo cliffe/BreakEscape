@@ -27,7 +27,8 @@
     "flag1_submitted": true,
     "flag2_submitted": true,
     "flag3_submitted": true,
-    "flag4_submitted": true
+    "flag4_submitted": true,
+    "purge_disarmed": true
    }
   },
   {
@@ -62,7 +63,7 @@
   },
   {
    "said": [
-    "Purge is dead. Hold. He's done.",
+    "That's it. He's done.",
     "Then he holds out his wrists.",
     "His hand goes under the console to a second key.",
     "You have ten seconds."

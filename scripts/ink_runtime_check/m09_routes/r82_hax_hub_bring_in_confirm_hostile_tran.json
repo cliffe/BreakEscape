@@ -1,0 +1,9 @@
+{
+"globals": { "dock_heard": true, "tesseract_call_done": true, "tesseract_call_closed": true, "beta_uplink_cut": true, "identity_scene_done": true, "albion_notified": false, "tran_outcome": "left", "tran_hostile": true },
+"steps": [
+{ "note": "R82 M16: the hub's Bring me in plays the confirm first (hostile Tran named, Not yet returns to the hub); the confirm's own button starts the debrief." },
+{ "talk": "phone", "knot": "support_hub", "picks": ["Bring me in", "Not yet", "Bring me in", "Bring me in"] },
+{ "said": ["That's Helena done. Once you're on the plane", "Tran's still loose, and he's after you", "Finish what's still open in the building, then bring me in", "Bringing you in. Netherton's in the hangar"] },
+{ "expect": { "start_debrief": true } }
+]
+}

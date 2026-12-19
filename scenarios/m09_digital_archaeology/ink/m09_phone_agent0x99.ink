@@ -505,13 +505,15 @@ Director Magnus Netherton: HaX. Tell the agent what you know.
     -> opening_named
 + [Different hands.]
     ~ hand_said_different_here = true
-    Look at the loop on the g. Then look again.
-    -> identity_hand
+    // R2 m-1: a wrong pick ends the call; "message me" points at the thread, and opening the thread runs identity_resume, which
+    // asks again. Elimination stays possible but costs a hang-up and a second look.
+    Check the sevens again, then message me.
+    #exit_conversation
+    -> DONE
 + [I can't tell.]
-    I put it beside the margins in my old course notebook. Same hand.
-    #complete_task:match_the_hand
-    #set_global:hand_matched:true
-    -> opening_named
+    Then go and look. Sevens and the g. Message me when you're sure.
+    #exit_conversation
+    -> DONE
 
 = opening_named
 Tomb Beta's owner. It's one of ours. A SAFETYNET staff credential.
@@ -865,14 +867,9 @@ He's wiping it. The uplink is in the server closet, east of the open stacks.
 // 1. Bring me in. Scenario design R1 M1: a confirm step first (the user's rule:
 // warn before the debrief and let the player finish up). Up to two open threads.
 // S4-11: hidden while the wipe count runs (started, and neither cut nor wiped yet).
-+ {tesseract_call_done and not report_done and not (beta_wipe_started and not beta_uplink_cut and not beta_wiped)} [Bring me in. #ending_check]
-    {not start_debrief:
-        ~ debrief_notice_before = albion_notified
-    }
-    #set_global:start_debrief:true
-    Bringing you in. Netherton's in the hangar.
-    #exit_conversation
-    -> DONE
++ {tesseract_call_done and not report_done and not (beta_wipe_started and not beta_uplink_cut and not beta_wiped)} [Bring me in.]
+    // R2 M16: the confirm plays first (open threads, "Not yet"); its own button carries #ending_check.
+    -> bring_in_confirm
 // 2. The notice, from any room (stage 4 P8). Stage 8 M-01: one hub row;
 // the send and the hold are its answers (notice_ask).
 + {identity_scene_done and not albion_notified and not notice_sent_here} [His notice.]

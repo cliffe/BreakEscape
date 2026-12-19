@@ -1,0 +1,21 @@
+{
+  "key": "58a072776de03afb449ef679324d484f",
+  "npc": "ghost_phone",
+  "text": "Last time you said no, so this isn't a deal. I want nothing from you.",
+  "voice": "Iapetus",
+  "style": "ENTROPY field operative. Deliberately unplaceable -- an educated English base with every regional marker sanded off, the way someone sounds when they have consciously trained their own accent out. Unhurried, precise, never raises the pitch. Speaks as though reading a conclusion they reached months ago and have no further doubts about.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m10_full_disclosure",
+  "source": "generate",
+  "generated": "2026-12-19",
+  "recorded_at": "2026-12-19T20:41:43Z",
+  "voice_fx": {
+    "preset": "entropy-comms",
+    "recipe": "entropy-comms-b-2026-11-24",
+    "clean": "clean/58a072776de03afb449ef679324d484f.mp3",
+    "clean_md5": "d7802022151f0e24a170c86c3a5af783",
+    "baked_md5": "ee3b4904f178dc3ba2fdcf08c2e97f57",
+    "baked": "2026-12-19"
+  }
+}

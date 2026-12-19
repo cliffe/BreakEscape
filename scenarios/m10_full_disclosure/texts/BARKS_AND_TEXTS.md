@@ -63,7 +63,7 @@ Speakers: `agent_0x99` (HaX, phone), `lock_guard` (Sione Fonoti), `monitor_guard
 | T-29 | `agent_0x99` | That console takes what you pull from the staging copy. | `room_entered:server_hall` | `delayMs: 2000`. **Fixed** (OT §3) |
 | T-30 | `agent_0x99` | You walked past his sheet. It's worth the minute. | `room_entered:server_hall` with `!globalVars.casualty_sheet_read` | `delayMs: 7000`. **Fixed** (OT §3) |
 | T-31 | `agent_0x99` | Mercer drew us this room from memory. He got it right. | `room_entered:server_hall` with `globalVars.m07_completed && globalVars.m07_mercer_fate === 'arrested' && !globalVars.m07_mercer_ko` | `delayMs: 12000`. FA row 88; Netherton's briefing line sets it up (`briefing_team`). New |
-| T-32 | `agent_0x99` | Lost you up there. I'm back. | `global_variable_changed:hax_jammed` with `value === false && !globalVars.outer_lock_open` | **Fixed** (OT §5) |
+| T-32 | `agent_0x99` | Lost you up there. I'm back. | retired in place (`condition` false) on `global_variable_changed:hax_jammed`; the core return is `tess:arrival` | R2-m7 / M1 |
 | T-33a | `agent_0x99` | It's set for four. It goes when the outer lock opens. | `global_variable_changed:flag2_submitted` with `value === true` | `delayMs: 2500`. **Fixed** (OT §6) |
 | T-33b | `agent_0x99` | Infusion pumps, a hospital group. Dispatch software, a whole county. A water utility's controllers. | as T-33a | `delayMs: 7500`. **Fixed** (SE §3.1, the schedule's three entries) |
 | T-33c | `agent_0x99` | That's enough of that. You've got the rest on screen. | as T-33a | `delayMs: 12500`. **Fixed** (SE §3.1) |

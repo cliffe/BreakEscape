@@ -1,0 +1,47 @@
+{
+ "imports": {
+  "m06_assets_seized": true
+ },
+ "steps": [
+  {
+   "note": "HaX hub: while the player holds the shutter cut by hand, The fence. is hidden (hub stays at five). Control: shown once the shutter is cut."
+  },
+  {
+   "set": {
+    "briefing_played": true,
+    "door_scene_done": true,
+    "flag1_submitted": true,
+    "power_room_entered": true,
+    "cut_by_hand": true,
+    "gallery_shutter_cut": false,
+    "hax_power_asked": true
+   }
+  },
+  {
+   "talk": "phone",
+   "picks": []
+  },
+  {
+   "maxChoices": 5
+  },
+  {
+   "notSaid": [
+    "The fence."
+   ]
+  },
+  {
+   "set": {
+    "gallery_shutter_cut": true
+   }
+  },
+  {
+   "talk": "phone",
+   "picks": []
+  },
+  {
+   "said": [
+    "The fence."
+   ]
+  }
+ ]
+}

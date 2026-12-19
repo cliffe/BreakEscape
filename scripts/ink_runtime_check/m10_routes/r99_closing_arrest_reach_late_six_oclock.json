@@ -9,7 +9,8 @@
     "database_outcome": "secured",
     "console_choice": "stopped",
     "ending": "arrest",
-    "reach_late": true
+    "reach_late": true,
+    "tess_reaching": true
    }
   },
   {
