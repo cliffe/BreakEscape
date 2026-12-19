@@ -94,7 +94,7 @@ if pins
   searched.each { |f| in_dir[File.dirname(f)] << File.basename(f) }
   base_n = files.reject { |f| f.start_with?('tmp/') }.map { |f| File.basename(f) }.tally
   db_n = in_dir.keys.map { |d| File.basename(d) }.tally
-  q = %q{['"`]}
+  q = %q(['"`])
   gaps = []
   searched.each do |t|
     next if SELF.include?(t) || t.match?(SELF_TEST) || t.start_with?('test/dummy/') || !File.file?(t)
