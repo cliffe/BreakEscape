@@ -34,7 +34,7 @@ test('a max-height 700px block shrinks tile min-height and leaves the 24px slot 
 
 test('block makes the confirm row sticky at the bottom', () => {
     assert.ok(/position:\s*sticky/.test(rule), 'position sticky');
-    assert.ok(/bottom:\s*0/.test(rule), 'bottom 0');
+    assert.ok(/bottom:\s*calc\(-1 \* var\(--br-pad\)\)/.test(rule), 'bottom sits on the shell edge (cancels the padding)');
 });
 
 test('sticky row has the surface behind it and a 2px top border', () => {

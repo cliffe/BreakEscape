@@ -428,7 +428,10 @@
 
     .backup-recovery-actions {
         position: sticky;
-        bottom: 0;
+        /* Chrome measures a sticky bottom from inside the shell's padding: at 0 the stuck row
+           floated --br-pad above the edge (content showed under it) and at the end of the scroll
+           it rode up over the last item by --br-pad less the gap (ENGP2, 19 Dec) */
+        bottom: calc(-1 * var(--br-pad));
         z-index: 1;
         margin: 0 calc(-1 * var(--br-pad)) calc(-1 * var(--br-pad));
         padding: var(--br-pad);
