@@ -1221,7 +1221,7 @@ CREDITS
               "onceOnly": true,
               "_comment": "Locker-pick breach: same rule as the server-room breach (M8-1). A warning now, the tip-off after a window (a mapping at the end of this list). Was an instant tip-off. PX R2 m1: only when the server-room clock is not already running; the same-clock text is a mapping at the end of this list.",
               "setGlobal": { "locker_breach_logged": true },
-              "sendTimedMessage": { "delay": 2500, "message": "The off-duty agent saw you at the lockers, and it will be round the floor. You've about four minutes before he acts on it." }
+              "sendTimedMessage": { "delay": 2500, "message": "The off-duty agent saw you at the lockers, and it will be round the floor. If the mole hears it, he'll start clearing up. You've about four minutes before he acts on it." }
             },
 <%# Puzzle chains C2 (N2): knocking the witness out skipped the catch for
     free (the gate ignores a KO'd watcher). A colleague out cold in the break
@@ -1331,7 +1331,7 @@ CREDITS
             {
               "_comment": "M8-1: the server-room breach is logged. The warning comes on entry.",
               "eventPattern": "global_variable_changed:server_room_entered",
-              "condition": "value === true && globalVars.mole_identified !== true && globalVars.nightshade_tipped_off !== true && globalVars.found_architect_comms_local !== true && globalVars.found_go_bag !== true && globalVars.found_deep_state_manual !== true && globalVars.nightshade_ko !== true",
+              "condition": "value === true && globalVars.mole_identified !== true && globalVars.nightshade_tipped_off !== true && globalVars.locker_breach_logged !== true && globalVars.found_architect_comms_local !== true && globalVars.found_go_bag !== true && globalVars.found_deep_state_manual !== true && globalVars.nightshade_ko !== true",
               "onceOnly": true,
               "setGlobal": { "breach_logged": true },
               "sendTimedMessage": { "delay": 7000, "message": "ATHENA logged your route, and half this building reads her logs. If the mole sees it, he'll start clearing up. You've about four minutes before he acts on it." }
@@ -1491,7 +1491,12 @@ CREDITS
               "condition": "value === true && globalVars.mole_identified !== true && globalVars.nightshade_tipped_off !== true && globalVars.breach_logged === true && globalVars.route_log_pulled !== true",
               "onceOnly": true,
               "setGlobal": { "locker_breach_logged": true },
-              "sendTimedMessage": { "delay": 2500, "message": "The off-duty agent saw you at the lockers, and it will be round the floor. Same clock, it hasn't reset." } }
+              "sendTimedMessage": { "delay": 2500, "message": "The off-duty agent saw you at the lockers, and it will be round the floor. Same clock, it hasn't reset." } },
+            { "_comment": "PX R3 m1: server room entered while the locker clock runs. Same clock: no latch, no second four minutes.",
+              "eventPattern": "global_variable_changed:server_room_entered",
+              "condition": "value === true && globalVars.locker_breach_logged === true && globalVars.mole_identified !== true && globalVars.nightshade_tipped_off !== true && globalVars.nightshade_ko !== true",
+              "onceOnly": true,
+              "sendTimedMessage": { "delay": 7000, "message": "ATHENA logged your route too. Same clock, it hasn't reset." } }
           ],
           "itemsHeld": [
             { "type": "lab-workstation", "id": "m08_recon_field_guide", "name": "SAFETYNET Field Guide: Reconnaissance and Network Mapping", "takeable": true, "labUrl": "https://cliffe.github.io/HacktivityLabSheets/labs/safetynet/reconnaissance-and-network-mapping/" },
