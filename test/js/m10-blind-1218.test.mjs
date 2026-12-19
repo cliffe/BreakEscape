@@ -95,12 +95,16 @@ test('F2a: the console says "last chance" and names what is open, before the men
     const open = run('console', { backdoor_channel_live: true, backdoor_closed: false, whodunit_live: false });
     const joined = open.lines.join('\n');
     assert.match(joined, /last chance/);
-    assert.match(joined, /Still open: his backdoor/);
+    assert.match(joined, /If you stop him now, his backdoor's queue goes out/);
+    assert.doesNotMatch(joined, /Still open: his backdoor/);
     assert.ok(open.choices.some((c) => /Stop it\./.test(c)));
     const none = run('console', { backdoor_channel_live: false, whodunit_live: false });
     assert.doesNotMatch(none.lines.join('\n'), /last chance|Still open/);
     const both = run('console', { backdoor_channel_live: true, whodunit_live: true, accused: '', officer_out: '' });
-    assert.match(both.lines.join('\n'), /backdoor in the hall, and WREN, who is still unnamed/);
+    const bothJoined = both.lines.join('\n');
+    assert.match(bothJoined, /If you stop him now, his backdoor's queue goes out/);
+    assert.match(bothJoined, /Still open: WREN is still unnamed/);
+    assert.doesNotMatch(bothJoined, /backdoor in the hall, and WREN/);
 });
 
 // Continues through choices. Used for the join-menu resume, where one view has several menus.
@@ -172,14 +176,16 @@ test('F2b: both "Not yet" replies name the open optional work, or say nothing is
 test('F2c: when WREN walks in unnamed, HaX says the naming task is closed, and the alibi check is skipped', () => {
     assert.match(TESS_INK, /Too late to name her ourselves, so that closes it\./);
     const hax = npcMappings('agent_0x99');
-    const skip = hax[hax.length - 1];
+    const skip = hax.find((l) => /global_variable_changed:wren_at_core/.test(l) && /"skipTask": "check_the_alibis"/.test(l));
+    assert.ok(skip, 'alibi-check skip mapping present');
     assert.match(skip, /global_variable_changed:wren_at_core/);
     assert.match(skip, /"skipTask": "check_the_alibis"/);
 });
 
 test('F4: closing the Kowalczyk choice with X gets a HaX pointer to Tesseract (appended last)', () => {
     const hax = npcMappings('agent_0x99');
-    const m = hax[hax.length - 2];
+    const m = hax.find((l) => /conversation_closed:tesseract/.test(l) && /wren_entering === true/.test(l));
+    assert.ok(m, 'Kowalczyk pointer mapping present');
     assert.match(m, /conversation_closed:tesseract/);
     assert.match(m, /wren_entering === true/);
     assert.match(m, /!globalVars\.wren_fight_live/);

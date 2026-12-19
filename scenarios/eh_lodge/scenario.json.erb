@@ -893,7 +893,7 @@
               "name": "Mail relay panel",
               "sprite": "lodge_log_terminal1",
               "takeable": false,
-              "observations": "A panel on the mail relay. It logs who followed each link the relay sent, and from where.",
+              "observations": "Inside, the mail relay panel shows what was sent in her name. It logs who followed each link the relay sent, and from where.",
               "routeFacts": [
                 "lodge_oduya_m"
               ],
@@ -903,8 +903,9 @@
                   "rowId": "s1"
                 },
                 "flagActionLabel": "Flag it",
-                "instructionText": "One link was followed from the front-desk login, not from a member's own mail. Select that row, press Flag it, then press CONFIRM.",
                 "flagCue": true,
+                "instructionText": "Members open these links on the lodge's shared PCs and laptops, without signing in. Select the row that does not fit, press Flag it, then press CONFIRM.",
+                "flaggedNote": "Saved as a lead. Oduya posts to Tidings from the bar PC. Stay near her, then read Tidings on the catalogue PC.",
                 "flagActions": [
                   {
                     "type": "set_global",
@@ -1336,7 +1337,7 @@
             "caffeine": {
               "decayPerMin": 8,
               "urgentAt": 40,
-              "initial": 70
+              "initial": 51
             },
             "print": {
               "decayPerMin": 4,
@@ -1508,7 +1509,7 @@
           "name": "Coffee cup",
           "takeable": false,
           "position": {
-            "x": 4.6,
+            "x": 4.5,
             "y": 3.96
           },
           "observations": "A coffee cup on the AV desk.",
@@ -1610,7 +1611,7 @@
           "name": "AV laptop",
           "takeable": false,
           "position": {
-            "x": 3.56,
+            "x": 3.4,
             "y": 3.96
           },
           "observations": "The AV laptop on Menon's desk.",
@@ -1668,7 +1669,7 @@
           ],
           "requiresItemHint": "You need one of the hardware keyloggers from your kit in hand to clip behind this keyboard.",
           "requiresItemCondition": "globalVars.lodge_av_dock_owner_away && globalVars.lodge_away_ded_l_menon",
-          "requiresItemConditionHint": "Ravi is at the desk. You can't reach behind the keyboard with them sat there. Wait until they are away.",
+          "requiresItemConditionHint": "Not while Ravi's at the desk. Wait for him to step away, or give him a reason to.",
           "consumesItem": true,
           "triggerOnInteract": [
             {
@@ -1969,9 +1970,9 @@
               "initial": 60
             },
             "social_media": {
-              "decayPerMin": 5,
+              "decayPerMin": 6,
               "urgentAt": 40,
-              "initial": 60
+              "initial": 52
             },
             "hunger": {
               "decayPerMin": 2,
@@ -1979,6 +1980,7 @@
               "initial": 70
             }
           },
+          "socialUse": { "restores": 18, "useSeconds": 20 },
           "needsRooms": [
             "lodge_bar",
             "lodge_terrace",
@@ -2201,6 +2203,18 @@
         }
       ],
       "objects": [
+        {
+          "type": "pc",
+          "id": "lodge_bar_pc",
+          "name": "Taproom PC",
+          "takeable": false,
+          "position": { "x": 4.53, "y": 3.55, "elevation": 20 },
+          "observations": "An old PC at the end of the counter, the guests' feed page still open on it.",
+          "private": true,
+          "owner": ["ded_l_oduya"],
+          "affordance": { "satisfies": ["social_media"], "restores": 18, "useSeconds": 20, "useFrom": { "dx": 0, "dy": 1.5 } },
+          "minigameData": {}
+        },
         {
           "type": "safe", "id": "lodge_till", "name": "Bar till", "sprite": "lodge_gb_pedestal1", "position": { "x": 4.8, "y": 2.4 },
           "takeable": false, "locked": true, "lockType": "pin", "requires": "2580", "maxAttempts": 3,
@@ -2557,13 +2571,13 @@
           "name": "Menon's slide clicker",
           "sprite": "usb_storage_swivel",
           "position": {
-            "x": 5.16,
-            "y": 3.6
+            "x": 3,
+            "y": 4.2
           },
           "takeable": true,
           "droppable": true,
           "needsTag": "lodge_av_kit",
-          "observations": "The speaker's slide clicker. It belongs in the AV cupboard by the front door, and Ravi Menon will put it away before it walks. Once it is in, it stays in. Put it down well inside his room, near him, never in a doorway."
+          "observations": "The speaker's slide clicker. It belongs in the AV cupboard by the front door. Ravi Menon puts stray kit away the moment he sees it, and once it's in, it stays in."
         },
         {
           "type": "clipboard",
@@ -3025,7 +3039,7 @@
           "observations": "The library's catalogue terminal. Members post their special dates on Tidings here, and it reaches the forum. Two printouts sit in the tray.",
           "routeFacts": ["lodge_oduya_date", "lodge_hargreaves_date"],
           "private": true,
-          "owner": ["ded_l_hargreaves"],
+          "owner": ["ded_l_oduya", "ded_l_hargreaves", "ded_l_menon"],
           "affordance": { "satisfies": ["social_media"], "restores": 18, "useSeconds": 20, "useFrom": { "dx": 0, "dy": 1.5 } },
           "routeKeepsText": true,
           "minigameData": {}
@@ -3436,8 +3450,9 @@
                 "logSource": "oduya_mail_relay",
                 "anomaly": { "rowId": "s1" },
                 "flagActionLabel": "Flag it",
-                "instructionText": "One link was followed from the front-desk login, not from a member's own mail. Select that row, press Flag it, then press CONFIRM.",
                 "flagCue": true,
+                "instructionText": "Members open these links on the lodge's shared PCs and laptops, without signing in. Select the row that does not fit, press Flag it, then press CONFIRM.",
+                "flaggedNote": "Saved as a lead. Oduya posts to Tidings from the bar PC. Stay near her, then read Tidings on the catalogue PC.",
                 "flagActions": [ { "type": "set_global", "key": "lodge_relay_log_done", "value": true } ]
               }
             }
@@ -4648,6 +4663,34 @@ CREDITS
             "kind": "object",
             "id": "front_desk_pc"
           },
+          "result": "ok"
+        },
+        {
+          "id": "s2",
+          "at": "20:12",
+          "event": "link_followed",
+          "where": { "kind": "object", "id": "lodge_catalogue_pc" },
+          "result": "ok"
+        },
+        {
+          "id": "s3",
+          "at": "20:17",
+          "event": "link_followed",
+          "where": { "kind": "object", "id": "lodge_portal_pc" },
+          "result": "ok"
+        },
+        {
+          "id": "s4",
+          "at": "20:23",
+          "event": "link_followed",
+          "where": { "kind": "object", "id": "lodge_av_laptop" },
+          "result": "ok"
+        },
+        {
+          "id": "s5",
+          "at": "20:28",
+          "event": "link_followed",
+          "where": { "kind": "object", "id": "lodge_catalogue_pc" },
           "result": "ok"
         }
       ]
@@ -6319,7 +6362,7 @@ CREDITS
             {
               "kind": "capture",
               "id": "lodge_dock_menon",
-              "label": "Capture the laptop dock's traffic"
+              "label": "Plant it on the AV dock while Ravi is away from the desk."
             },
             {
               "kind": "unlocked",

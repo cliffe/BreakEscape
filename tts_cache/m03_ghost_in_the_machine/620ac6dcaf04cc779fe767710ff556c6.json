@@ -1,0 +1,13 @@
+{
+  "key": "620ac6dcaf04cc779fe767710ff556c6",
+  "npc": "danny_foster",
+  "text": "And then I saw the news, and I knew what I'd handed her.",
+  "voice": "Iapetus",
+  "style": "Security consultant in his late thirties, exhausted and frightened. Speak with a consistent East Midlands (Nottingham) accent throughout -- do not shift to any other accent. Mid-range pitch that tightens and rises under stress; quiet, quick pace. Quick to explain himself, close to tears without ever quite getting there.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m03_ghost_in_the_machine",
+  "source": "generate",
+  "generated": "2026-12-19",
+  "recorded_at": "2026-12-19T00:16:39Z"
+}

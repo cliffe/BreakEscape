@@ -20,7 +20,7 @@
 //   {"event": "name", "data": {...}}         raise any other event
 //   {"expect": {"global": value, ...}}       assert globals
 //   {"maxRun": 9}                            assert the longest run without a choice so far is <= 9
-//   {"tasks": {"task_id": "completed"|"unlocked"|"open"}}  assert task state as the mappings left it
+//   {"tasks": {"task_id": "completed"|"unlocked"|"open"|"skipped"}}  assert task state as the mappings left it
 //   {"music": "trigger", "expect": "playlist"}  which playlist the music events pick now ("expect": null: none fires)
 //   {"credits": true}                        print the credits lines whose conditions hold now
 //   {"said": [...]} / {"notSaid": [...]}     substrings of lines, choices and texts since the last check
@@ -132,6 +132,7 @@ function setGlobal(k, v, always) {
 function act(npcId, m) {
   if (m.setGlobal) for (const [k, v] of Object.entries(m.setGlobal)) { out(`      [mapping ${npcId}: set ${k}=${JSON.stringify(v)}]`); setGlobal(k, v, true); }
   if (m.completeTask) { if (TASKS[m.completeTask] !== 'completed') out(`      [task: ${m.completeTask}]`); TASKS[m.completeTask] = 'completed'; }
+  if (m.skipTask) { if (TASKS[m.skipTask] !== 'completed' && TASKS[m.skipTask] !== 'skipped') { TASKS[m.skipTask] = 'skipped'; out(`      [task skipped: ${m.skipTask}]`); } }
   if (m.unlockTask) { if (TASKS[m.unlockTask] === 'locked') { TASKS[m.unlockTask] = 'unlocked'; out(`      [task unlocked: ${m.unlockTask}]`); } }
   if (m.unlockAim) out(`      [aim unlocked: ${m.unlockAim}]`);
   if (m.setVisible) out(`      [${npcId} shown]`);

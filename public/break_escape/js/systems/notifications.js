@@ -23,9 +23,24 @@ const ICON_ART_PX = 48;
 const CLUE_ICON_PX = ICON_ART_PX * 2; // clue toast icon at 2x; body.hud-compact shows it at 1x (css/notifications.css)
 const heldNotifications = [];
 let holdTimer = null;
+// True when a toast was queued while a person-chat or phone-chat was open, so the
+// close release can let a Complete skip the waiting line (m2). Other panels leave it false.
+let heldDuringChat = false;
 
 export function shouldHoldNotification(type, panelOpen) {
     return !!panelOpen && HOLDABLE_TYPES.has(type);
+}
+
+// Person-chat (and a child screen that returns to one) keep HUD toasts queued until
+// the conversation closes. A line flush used to dump them over the open chat (m02:
+// "Note Added" for kim_statement during Sarah Kim). Phone-chat keeps the E5 per-line
+// flush: a "Task Complete" shows with the line that earns it (m09 F10). No extra
+// import: this module is loaded as a data: URL by many tests.
+export function conversationHoldsToasts(win = (typeof window !== 'undefined' ? window : {})) {
+    const m = win.MinigameFramework?.currentMinigame;
+    if (!m || m._ending) return false;
+    if (m._sceneType === 'person-chat') return true;
+    return m.params?.returnTo?.sceneType === 'person-chat';
 }
 
 /**
@@ -324,15 +339,23 @@ function releaseHeldNotifications() {
     if (anyPanelOpen() || panelExpected()) return;
     clearInterval(holdTimer);
     holdTimer = null;
+    // A chat close uses the same Complete-skips-the-line path as a phone line flush.
+    // Other panels keep the waiting line, so four Task Completes still come out two at a time.
+    if (heldDuringChat) {
+        heldDuringChat = false;
+        flushHeldEntries(heldNotifications, renderNotification);
+        return;
+    }
     dropAgedFeedback(heldNotifications);
     collapseHeldNotifications(heldNotifications.splice(0)).forEach((args) => renderNotification(...args));
 }
 
 /**
  * Release a held queue now: drop what is stale or aged, fold a long queue, and render the rest in order.
- * The queue is emptied. releaseHeldNotifications() does this once no panel is open; a chat calls it
- * through flushHeldNotifications() each time a line is shown, so a toast raised by that line (a
- * "Task Complete" tag on a phone call) arrives with the line instead of when the chat closes (E5).
+ * The queue is emptied. releaseHeldNotifications() does this once no panel is open; a phone-chat
+ * calls it through flushHeldNotifications() each time a line is shown, so a toast raised by that
+ * line (a "Task Complete" tag on a phone call) arrives with the line instead of when the chat
+ * closes (E5).
  * @returns {number} how many toasts were rendered
  */
 export function flushHeldEntries(queue, render, now = Date.now()) {
@@ -349,17 +372,34 @@ export function flushHeldEntries(queue, render, now = Date.now()) {
     return list.length;
 }
 
-/** Show every held toast now, with a chat still open. The hold itself stays: later toasts are held again. */
+/**
+ * Show every held toast now. While a person-chat is open this does nothing: the queue
+ * stays, and releaseHeldNotifications() shows it in order once the chat has closed.
+ * Phone-chat still flushes per line (E5), even though the call is an open panel.
+ * The hold itself stays for later toasts either way.
+ */
 export function flushHeldNotifications() {
-    return flushHeldEntries(heldNotifications, renderNotification);
+    // Person-chat holds until close. Phone-chat is a panel too, but its line flush
+    // must still run, so the guard is the person-chat check alone.
+    if (conversationHoldsToasts()) return 0;
+    const n = flushHeldEntries(heldNotifications, renderNotification);
+    heldDuringChat = false;
+    return n;
 }
 if (typeof window !== 'undefined') window.flushHeldNotifications = flushHeldNotifications;
 
 // heldAt: toasts moved back from the waiting line or pulled back by a panel get a fresh clock, so
 // their 15 s restarts (harmless)
+function chatPanelOpen(win = (typeof window !== 'undefined' ? window : {})) {
+    if (conversationHoldsToasts(win)) return true;
+    const m = win.MinigameFramework?.currentMinigame;
+    return !!(m && !m._ending && m._sceneType === 'phone-chat');
+}
+
 function pushHeld(entry, heldAt = Date.now()) {
     entry.heldAt = heldAt;
     heldNotifications.push(entry);
+    if (chatPanelOpen()) heldDuringChat = true;
 }
 
 // A toast raised just before a minigame opens (the task that completes on an unlock,
@@ -496,7 +536,12 @@ export function showNotification(message, type = 'info', title = '', duration = 
     duration = actionToastDuration(duration, options);
     const overChat = showsOverChat(options);
     const panelOpen = !overChat && ((anyPanelOpen() && !showsOverEpisode(options)) || panelExpected());
-    if (shouldHoldNotification(type, panelOpen) || shouldQueueBehindHeld(type, options)) {
+    // type 'objective' (NPCGameBridge.setObjective) is not in HOLDABLE_TYPES, so it used to
+    // paint over an open person-chat. Hold it only while a person-chat is open; elsewhere
+    // it still shows at once, as before. Phone-chat keeps E5: the line flush shows held
+    // info and success, and an objective toast is not held.
+    const holdForChat = !overChat && conversationHoldsToasts() && type === 'objective';
+    if (shouldHoldNotification(type, panelOpen) || holdForChat || shouldQueueBehindHeld(type, options)) {
         // Toasts still waiting for a place go into the hold first, so they stay ahead of
         // this one: a workstation popup (CyberChef, a lab sheet) holds toasts without
         // calling holdRecentNotifications (code review R2 n1).

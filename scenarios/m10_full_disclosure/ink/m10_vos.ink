@@ -62,9 +62,14 @@ Narrator: Fonoti is watching you from the lock.
 + {vos_secret_known} [Your second buyer. The one you skim from.]
     ~ vos_secret_used = true
     ~ vos_outcome = "stood_aside"
+    // Read the share before the door opens: opening it sets a live share to "released" at once (proof C, 19 Dec).
+    ~ temp resale_going = share_resale == "live"
     // Alignment R12-m3: the unlock rides the reply's first line.
     #unlock_door:core
     Pieter Vos: Who told you that. No. Don't. The door is open. #delivery: after a pause, rattled
+    {resale_going:
+        Pieter Vos: Their share went out when that opened.
+    }
     Pieter Vos: The order goes with me, and so do I. I'm leaving.
     // Regression fix pass n-4: the trace's cost, said at the pick.
     {head_start_killed == "trace":

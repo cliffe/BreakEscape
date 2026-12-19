@@ -1,0 +1,13 @@
+{
+  "key": "7bc152d3131049437fe93ad92da2539c",
+  "npc": "narrator",
+  "text": "The conference room is empty. They collected her.",
+  "voice": "Algenib",
+  "style": "Cinematic noir detective voice over narrator.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m03_ghost_in_the_machine",
+  "source": "generate",
+  "generated": "2026-12-19",
+  "recorded_at": "2026-12-19T00:16:23Z"
+}

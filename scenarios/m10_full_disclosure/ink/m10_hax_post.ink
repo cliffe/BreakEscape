@@ -26,7 +26,7 @@ VAR hpost_end_quiet = false   // post_after / post_dead only, so an in-raid exit
 - breach_open:
     Agent HaX: From here I'm on your phone. Message me.
 - door_scene_done:
-    Agent HaX: Gate terminal. Then we wait on Netherton.
+    Agent HaX: Go on. I'll be in your ear.
 - else:
     Agent HaX: The table's waiting. So is he.
 }

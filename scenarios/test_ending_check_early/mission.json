@@ -1,0 +1,8 @@
+{
+  "display_name": "Test: early ending check",
+  "description": "Engine trial for #ending_check:early: the question is asked at the last-chance beat, commits nothing (a hostile stays hostile), and the later plain ending choice goes to credits without asking again.",
+  "difficulty_level": 1,
+  "collection": "testing",
+  "test_type": "ending_check_early",
+  "test_objective": "Early ask shows the question; Keep going leaves ink where it was; End now carries on the chat with no commit and the hostile still hostile; the later #ending_check choice skips the question and credits roll"
+}

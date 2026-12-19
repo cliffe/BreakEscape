@@ -13,6 +13,8 @@
 
 // Ink-owned state
 VAR voltage_confronted = false           // Has the confrontation played?
+VAR confrontation_choice_seen = false    // local: the standoff narration has played once (survives reload; visit counts do not)
+VAR voltage_number_stated = false        // local: he stated the casualty figure (survives reload; visit counts do not)
 // Pass 5: skip the standoff re-entry lines once, right after a goodbye (m03 hub_quiet).
 VAR voltage_quiet = false
 // Phase 4 dialogue C1 (D5-32): now a synced global, set with #set_global; the
@@ -242,6 +244,7 @@ Voltage: We didn't make it fragile. We just stopped pretending it wasn't.
 
 === voltage_states_the_number ===
 #speaker:voltage
+~ voltage_number_stated = true
 
 #set_global:blackout_named:true
 Narrator: He answers without hesitating, and without looking away.
@@ -298,13 +301,14 @@ Voltage: I run this site. Blackout signs for Critical Mass. Above him it stops b
 
 // Phase 4 dialogue C1 (D5-6): the narration plays on the first visit only, and
 // claims the dilemma only when the button is on offer.
-{confrontation_choice == 1:
+{not confrontation_choice_seen:
     {attack_mechanism_known and anomaly_detected:
         Narrator: The laptop's open on the bench, the trigger armed on screen. Behind him, on the wall, is the red mushroom head of the hardwired shutdown. Fighting him starts a clock on that laptop.
     - else:
         Narrator: The laptop's open on the bench, the trigger armed on screen. Behind him, on the wall, is the red mushroom head of the hardwired shutdown.
     }
 }
+~ confrontation_choice_seen = true
 
 // Pass 5 A1: before grid control will take the shed, the button does nothing,
 // so he says so, and the button stance isn't offered.
@@ -530,7 +534,7 @@ Narrator: The dock door bangs open onto the loading bay and the cold, and he's g
 * [Nothing you want to tell me?]
     // Phase 4 dialogue C2 (D6-10): only if he stated it on this route. The visit
     // count is lost on a reload, and the fallback is still true then.
-    {voltage_states_the_number:
+    {voltage_number_stated:
         Voltage: I told you the number. The only true thing anyone said in here tonight.
     - else:
         Voltage: Read the casualty model on that bench. It's the only honest document in the building.
