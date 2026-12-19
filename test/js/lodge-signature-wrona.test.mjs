@@ -224,9 +224,9 @@ test('(e) ink: the trick is gated on the board, the hook and its own closers; th
     assert.ok(/wrona_trick_done or ded_l_wrona_cascade_heard/.test(w), 'a failed trick is not a catch');
     const g = ink('ded_l_steward.ink');
     assert.ok(/lodge_gwen_warned_harbour and not gwen_harbour_noted:[\s\S]*?Tomasz says someone's posing as the harbour office\. I'll be watching the door\./.test(g));
-    assert.ok(g.indexOf('lodge_gwen_warned_harbour and not gwen_harbour_noted') < g.indexOf('- else:\n    Gwen Pryce: {&Hello again'), 'before the else');
+    assert.ok(g.indexOf('- lodge_gwen_warned_harbour and not gwen_harbour_noted:') < g.indexOf('- else:\n    Gwen Pryce: {&Hello again'), 'before the else');
     // M1: it must show whatever her stance, so it sits above the Cold and wary branches (below Burned and the cascade)
-    const hi = g.indexOf('lodge_gwen_warned_harbour and not gwen_harbour_noted');
+    const hi = g.indexOf('- lodge_gwen_warned_harbour and not gwen_harbour_noted:');
     assert.ok(hi < g.indexOf('- ded_l_steward_cold:'), 'above Cold');
     assert.ok(hi < g.indexOf('- ded_l_steward_wary and ded_l_steward_influence < -10:'), 'above wary');
     assert.ok(hi > g.indexOf('- ded_l_steward_cascade_heard and not gwen_cascade_noted:'), 'below the cascade');
