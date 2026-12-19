@@ -334,8 +334,8 @@ test('"Conversation ended" toast: skipped on a ringer call, shown on a plain thr
     assert.equal((s.match(/showNotification\('Conversation ended'/g) || []).length, 1, 'only the helper raises it');
 });
 
-test('a ringer call screen does not draw the thread history; a text thread and a terminal-look call do', async () => {
-    for (const [ringer, theme, expected] of [[true, undefined, 0], [false, undefined, 1], [true, 'terminal', 1]]) {
+test('a ringer call screen does not draw the thread history; a text thread does', async () => {
+    for (const [ringer, theme, expected] of [[true, undefined, 0], [false, undefined, 1], [true, 'terminal', 0]]) {
         const { inst } = make({ ringer });
         if (theme) inst.params.theme = theme;
         const drawn = [];

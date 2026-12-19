@@ -1,0 +1,13 @@
+{
+  "key": "af45e492cd0ee3f13e4de4a8f2b586b8",
+  "npc": "derek_lawson",
+  "text": "So I'm a double agent now? Turn on The Architect?",
+  "voice": "Algieba",
+  "style": "Confident, slightly menacing corporate executive in his late forties. Speak with a consistent British Received Pronunciation accent throughout — do not shift to any other accent. Use a deep, authoritative voice at a measured pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m01_first_contact",
+  "source": "generate",
+  "generated": "2026-12-19",
+  "recorded_at": "2026-12-19T10:58:46Z"
+}

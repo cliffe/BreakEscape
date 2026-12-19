@@ -1,0 +1,13 @@
+{
+  "key": "c7b92d9a428ef61cb46eed83a1858fc4",
+  "npc": "narrator",
+  "text": "Backup is on its way.",
+  "voice": "Algenib",
+  "style": "Cinematic noir detective voice over narrator.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m01_first_contact",
+  "source": "generate",
+  "generated": "2026-12-19",
+  "recorded_at": "2026-12-19T10:58:53Z"
+}

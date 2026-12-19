@@ -1,0 +1,13 @@
+{
+  "key": "750785dd335921c1a3db9585b8f9ee1e",
+  "npc": "fatima_begum",
+  "text": "Derek's sending us home. Says the auditors want the floor to themselves.",
+  "voice": "Vindemiatrix",
+  "style": "Recruitment lead in her thirties, British Bangladeshi, Yorkshire accent. Brisk, friendly, a little rushed.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m01_first_contact",
+  "source": "generate",
+  "generated": "2026-12-19",
+  "recorded_at": "2026-12-19T10:59:57Z"
+}

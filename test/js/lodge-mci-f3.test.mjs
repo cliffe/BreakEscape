@@ -63,11 +63,11 @@ function playBound(r, knot, vars = {}, choose = null) {
 }
 const infl = (r, n, extra = {}) => ({ [`ded_l_${r.g}_influence`]: n, ...extra });
 
-test('rolls: the 13 rolls are rendered once at creation, one per request, and each ink reads its own', () => {
+test('rolls: the 13 show/gossip/witness rolls and the two trick rolls are rendered once at creation, one per request, and each ink reads its own', () => {
     assert.match(sc, /push_reqs = \{[^}]*"wrona" => %w\[show gossip\][^}]*"steward" => %w\[witness\][^}]*"secretary" => %w\[menon oduya\]/);
     assert.match(sc, /push_values = push_reqs\.flat_map[^\n]*Kernel\.rand\(100\) \+ 1/);
     const m = sc.match(/push_reqs = (\{[^\n]*\}) %>/)[1];
-    assert.equal([...m.matchAll(/%w\[([^\]]*)\]/g)].reduce((n, x) => n + x[1].split(' ').length, 0), 13, 'thirteen rolls in all');
+    assert.equal([...m.matchAll(/%w\[([^\]]*)\]/g)].reduce((n, x) => n + x[1].split(' ').length, 0), 15, 'thirteen rolls in all, plus the two signature-trick rolls');
     for (const r of REQ) assert.ok(src(r.s).includes(r.roll), `${r.roll}: ink reads the roll`);
 });
 
@@ -299,8 +299,14 @@ test('routes: no NPC cell route for Wrona, Kwame, Gwen or Siobhan; the remaining
     for (const x of npcRoutes) {
         assert.ok(!['ded_l_wrona', 'ded_l_secretary', 'ded_l_barman', 'ded_l_steward'].includes(x.id), `${x.cell}: no cell route for ${x.id}`);
         // Menon's route is the batteries favour (signature slice 2), not a show-me: it closes on Cold or Burned.
-        const want = x.id === 'ded_l_menon' ? [`${x.id}_cold`, `${x.id}_burned`] : [`${x.id}_cold`, `${x.id}_show_refused`];
-        assert.deepEqual(x.closedBy, want, `${x.cell}: the route closes when Cold or refused`);
+        // Quayle and Hargreaves have a show-me route (B cell) and a signature-trick route (W cell); each also closes once the other is taken
+        if (x.id === 'ded_l_menon') {
+            assert.deepEqual(x.closedBy, [`${x.id}_cold`, `${x.id}_burned`], `${x.cell}: the batteries favour closes when Cold or Burned`);
+            continue;
+        }
+        const who = x.id.replace('ded_l_', '');
+        const closes = [[`${x.id}_cold`, `${x.id}_show_refused`, `${who}_trick_done`, `${who}_trick_won`], [`${x.id}_cold`, `${who}_trick_done`, `${who}_show_won`, `${x.id}_show_refused`]];
+        assert.ok(closes.some((c) => JSON.stringify(c) === JSON.stringify(x.closedBy)), `${x.cell}: the route closes when Cold, refused, or the other option was taken`);
     }
 });
 

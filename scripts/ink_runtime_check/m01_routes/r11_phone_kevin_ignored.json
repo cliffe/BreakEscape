@@ -1,10 +1,14 @@
 {
  "steps": [
-  {"note": "R11: the contingency file is found and the player weighs the four options, backing out of three before choosing to leave Kevin to it. kevin_choice ignore, kevin_protected false."},
+  {"note": "R11: the contingency file is found. HaX briefs warn-or-leave; the player does not warn Kevin. kevin_choice stays empty until the debrief infers ignore; kevin_protected stays false."},
   {"set": {"contingency_file_read": true}},
-  {"talk": "phone", "knot": "event_contingency_found", "picks": ["That's monstrous", "Confront Kevin", "Maybe there's another option", "Warn Kevin directly", "Maybe there's a safer option", "Leave evidence clearing Kevin", "Maybe there's another option", "Focus on the mission", "The mission has to come first", "Acknowledged"]},
-  {"said": ["his kids watch him taken away in handcuffs", "present Derek's manufactured evidence to Kevin", "Direct warning. Risky", "Anonymous help. Leave the frame-up files", "...You're sure about that?", "Just know that choice has consequences", "And for you, when you think about it later"],
-   "notSaid": ["Understood. Find Kevin, tell him what's coming", "Kevin walks away clean without ever knowing"]},
+  {"talk": "phone", "picks": ["Derek's framing Kevin", "Understood"]},
+  {"said": ["Derek's built a frame for Kevin", "[choice] Derek's framing Kevin. What do I do?", "Warn him, or leave it for the investigators", "Leave it, and he's arrested the moment we move on Derek", "If you warn him, keep it quiet"],
+   "notSaid": ["Understood. Find Kevin, tell him what's coming", "Kevin walks away clean without ever knowing", "[choice] These files point at Kevin"]},
+  {"expect": {"kevin_choice": "", "kevin_protected": false}},
+  {"talk": "debrief", "picks": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]},
+  {"said": ["Kevin Park was arrested this morning"],
+   "notSaid": ["you warned Kevin about the frame-up", "His life isn't ruined"]},
   {"expect": {"kevin_choice": "ignore", "kevin_protected": false}}
  ]
 }

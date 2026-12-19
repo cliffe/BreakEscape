@@ -56,6 +56,7 @@ VAR torres_print_collected = false
 VAR torres_suspected = false // Synced scenario global: enough on Torres to search his office; also set by Patricia (m05_phone_patricia, m05_npc_patricia_morgan) and the case_motive/case_exfil mappings
 VAR found_door_log = false
 VAR heard_tin_story = false // Synced scenario global (round 2, 2026-10-17): Lisa told the tin story without a name; set by m05_npc_lisa_park
+VAR torres_strain_heard = false // Synced scenario global (S4, new): the player has heard David is under strain at home
 VAR found_ashworth_notice = false // Synced scenario global (D136 a): Ben Ashworth's final-demand notice has been read
 VAR ashworth_named = false // Synced scenario global (D136 a): Ben Ashworth was named to HaX or Patricia, with or without the log; also set by Patricia (m05_npc_patricia_morgan, m05_phone_patricia)
 VAR found_ashworth_vetting = false // Synced scenario global (D136 a): Ben Ashworth's vetting folder is in the notes
@@ -93,6 +94,10 @@ VAR torres_hostile = false // Synced scenario global (struggling run A, D1): Tor
 VAR torres_called_in = false // Synced scenario global (struggling run A, D1): the player backed off and HaX sent Security; set here only. Hides Torres; read by the debrief and credits
 VAR torres_reason_guessed = false // Synced scenario global (pass 5 R2 B2): a wrong reason or a wrong name was tried; also set by Patricia (m05_npc_patricia_morgan, m05_phone_patricia). Excludes the early-naming reward
 VAR why_retry = false // Local: a partial answer was given in this reason menu, so the player may leave it
+VAR envelope_posted = false // Synced scenario global: Torres posted the TalentStack envelope on the turn route
+VAR recruiter_deal_accepted = false // Synced scenario global: the player took the Recruiter's envelope deal
+VAR upload_drive_pulled = false // Synced scenario global: the upload drive has been pulled; set by m05_torres_confrontation
+VAR hax_lethal_pushed = false // Local (OC3): HaX has already asked once for an ambulance on the lethal path
 
 // Field-guide exposure flags. Each _offered is set by an eventMapping when
 // the player meets the thing the guide is about; each _hint_given is set
@@ -187,7 +192,7 @@ VAR confrontation_advice_given = false
 #speaker:agent_0x99
 ~ exposure_call_heard = true
 
-You've just burned your cover on national news. I hope he was worth it.
+Going public burns your cover. I hope it was worth it.
 
 -> exposure_call_choices
 
@@ -489,7 +494,7 @@ Whatever she offered, she's very good at making a bad trade sound reasonable. It
     ~ flag1_discussed = true
     ~ flag2_discussed = true
     ~ flag3_discussed = true
-    Whoever's been using that spare at night is your insider. For root, see what that account can run.
+    For root, see what that account can run.
 - flag2_submitted and not flag2_discussed:
     ~ flag1_discussed = true
     ~ flag2_discussed = true
@@ -541,7 +546,7 @@ Go on. Who?
         Ben's on that log one evening, at eight. Patricia's transfers run two till four in the morning.
         Don't guess at me. Come back when you're sure.
     - else:
-        Short of money and on nights. That's a lead, not a case. Check his times on the badge log, then come back.
+        Short of money and on evening runs. That's a lead, not a case. Check his times on the badge log, then come back.
     }
     #exit_conversation
     -> support_hub
@@ -561,7 +566,42 @@ Go on. Who?
     #exit_conversation
     -> support_hub
 }
-Her spare, on the server hallway at night. All right. I'll have QDC's night desk suspend her access.
+Ruth. Why?
+-> hax_halloran_why
+
+// OC5 / H1: same reason menu as Patricia, then a motive step. The trap still springs.
+=== hax_halloran_why ===
+{halloran_accused or torres_identified: -> support_hub}
+#speaker:agent_0x99
++ {found_door_log} [Her spare is on the server hallway at night. It's in the badge log.]
+    Ruth. Her spare, on the server hallway in the small hours.
+    And why would Ruth sell?
+    -> hax_halloran_motive
++ [She runs the team. She'd know how.]
+    ~ torres_reason_guessed = true
+    So would half the lab. Come back when you have more than a job title.
+    #exit_conversation
+    -> support_hub
++ [She's been fighting the CEO over the research.]
+    ~ torres_reason_guessed = true
+    That's an argument, not evidence. Come back when you're sure.
+    #exit_conversation
+    -> support_hub
+
+=== hax_halloran_motive ===
+{halloran_accused or torres_identified: -> support_hub}
+#speaker:agent_0x99
++ [She wants the research published, and the CEO blocked her.]
+    -> hax_halloran_suspend
++ [TalentStack sat with her in Zurich last September.]
+    -> hax_halloran_suspend
++ [The spare is hers. She wants the night log left unread.]
+    -> hax_halloran_suspend
+
+=== hax_halloran_suspend ===
+{halloran_accused or torres_identified: -> support_hub}
+#speaker:agent_0x99
+All right. I'll have QDC's night desk suspend her access.
 ~ halloran_accused = true
 If she's the wrong name, the right one has just watched Security move. Be sure about the next one.
 #exit_conversation
@@ -605,7 +645,7 @@ If she's the wrong name, the right one has just watched Security move. Be sure a
     }
     Money. And the proof it's leaving?
     -> hax_case_proof
-+ [He's been distracted for months.]
++ {heard_tin_story} [Lisa says he looks like he hasn't slept.]
     ~ torres_reason_guessed = true
     That's a mood, not a motive.
     #exit_conversation
@@ -620,7 +660,7 @@ If she's the wrong name, the right one has just watched Security move. Be sure a
 
 === hax_case_proof ===
 {torres_identified: -> support_hub}
-+ {found_door_log} [His own badge is on the server hallway those nights.]
++ {found_door_log} [His badge is on the server hallway those nights.]
     ~ torres_reason_guessed = true
     Read it again. His badge never touches the server hallway. Hers does.
     #exit_conversation
@@ -645,7 +685,7 @@ That's enough for me. I'm flagging him now.
 #complete_task:identify_torres
 ~ torres_identified = true
 ~ patricia_authorised_office = true
-The spare's just gone through the hallway, and the vault's logged his print. He's heading for the vault.
+The data centre door just logged his print. He's at the upload terminal.
 {not owen_ko and not office_card_obtained:
     Owen's been told you can have the spare for his office.
 }
@@ -712,12 +752,12 @@ The spare's just gone through the hallway, and the vault's logged his print. He'
 + {why_retry} [That's all I have for now.]
     -> support_hub
 
-+ {found_door_log} [His own badge is on the server hallway those nights.]
++ {found_door_log} [His badge is on the server hallway those nights.]
     ~ torres_reason_guessed = true
     Read it again. His badge never touches the server hallway. Hers does.
     #exit_conversation
     -> support_hub
-+ [He's been under strain. His wife's ill.]
++ {torres_strain_heard} [His wife's ill, and he's been staying late.]
     ~ torres_reason_guessed = true
     Half that building has someone ill at home. That's not evidence.
     #exit_conversation
@@ -727,13 +767,13 @@ The spare's just gone through the hallway, and the vault's logged his print. He'
     -> hax_partial_retry
 + {found_door_log} [His badge comes in the front door six minutes before her spare. Every night.]
     -> hax_log_reason_right
-+ {has_motive()} [Money. He's hiding how much he owes.]
++ {found_medical_bills or found_vetting_file} [He's borrowed against the house.]
     You've got why. I need proof it's leaving the building: the server room, the portal, the data centre.
     -> hax_partial_retry
-+ {has_exfil()} [The staging traces back to him.]
++ {has_exfil()} [The staging manifest is his work, and the spare opens on his nights.]
     You can see it leaving, and it's his. Now find me why.
     -> hax_partial_retry
-+ [He's the cryptography lead. He'd know how.]
++ [He runs the upload window. Nobody else can push the last package.]
     ~ torres_reason_guessed = true
     So would seven others. Not evidence.
     #exit_conversation
@@ -888,13 +928,41 @@ That's enough to look in Torres' office. Owen can't hand you the spare, so I've 
 {final_choice != "":
     -> support_hub
 }
-Torres is still on the floor, barely moving. The upload's stopped.
+{upload_drive_pulled:
+    Torres is still on the floor, barely moving. The upload's stopped.
+- else:
+    Torres is still on the floor, barely moving. Pull the drive first.
+}
 What are you doing with him?
 -> post_ko_safety_net_choices
 
 === post_ko_safety_net_choices ===
 {final_choice != "": -> support_hub}
 + [I'm staying with him. Get an ambulance down here.]
+    ~ torres_arrested = true
+    #complete_task:make_critical_choice
+    ~ final_choice = "combat_nonlethal"
+    {patricia_ko:
+        Calling it now. The police will come with the ambulance, and nobody will ask who rang. Keep his airway clear.
+    - else:
+        Calling it now. Patricia will ring the police. Keep his airway clear.
+    }
+    -> post_ko_safety_net_sweep
++ [I'm leaving him. He's not my problem.]
+    -> post_ko_lethal_push
+
+=== post_ko_lethal_push ===
+{final_choice != "": -> support_hub}
+#speaker:agent_0x99
+{not hax_lethal_pushed:
+    ~ hax_lethal_pushed = true
+    He's bleeding out. Get an ambulance, or leave him.
+}
+-> post_ko_lethal_push_choices
+
+=== post_ko_lethal_push_choices ===
+{final_choice != "": -> support_hub}
++ [Get an ambulance down here.]
     ~ torres_arrested = true
     #complete_task:make_critical_choice
     ~ final_choice = "combat_nonlethal"
@@ -930,11 +998,11 @@ What are you doing with him?
 - else:
     Calling Patricia. Two guards are on their way, and someone's on the data-centre breaker. Stay out of his reach.
 }
-// S6: with Torres still on his feet the guards arrive in the corridor before the breaker goes.
-{not torres_ko:
-    Building security are on their way up. He'll hear them on the stairs.
+{halloran_accused:
+    ...Power's off down there. The bar hit ninety-nine per cent first. They're walking him out.
+- else:
+    ...Power's off down there. The upload was nearly done. They're walking him out.
 }
-...Power's off down there. The upload got to ninety-nine per cent first. They're walking him out.
 He won't talk to anyone tonight, least of all us. Whatever deal there was, it went with him.
 -> post_ko_safety_net_sweep
 
@@ -1118,7 +1186,7 @@ Ask me what you want to ask.
 // (it is optional, so the ending check must not list it as open), and "Bring me in"
 // carries #ending_check itself, so the player is asked once, not twice.
 #complete_task:call_in_after_sweep
-{not found_pipeline_list:
+{not found_pipeline_list and not envelope_posted and not recruiter_deal_accepted:
     There's an envelope under the terminal keyboard nobody's opened.
 }
 {not found_upload_schedule:
@@ -1136,10 +1204,14 @@ Ask me what you want to ask.
 // lint: call-knot
 + [Bring me in. #ending_check]
     -> extract_go
++ [Keep going.]
+    Fine. Ring me when you're done.
+    #exit_conversation
+    -> DONE
 + [Not yet. I'm still looking.]
     // R2 (m5): left to die, he is still on the floor beside the desk.
     {final_choice == "combat_lethal":
-        Your call. He hasn't got long.
+        He's still on that floor. Ring me when you're done.
     - else:
         Then look. The vault's yours till someone notices.
     }
@@ -1213,6 +1285,17 @@ Thursday, nine o'clock. My office.
     }
 - not server_room_entered:
     You've got the password. The server room is north of the server hallway.
+// m17: once a later flag is in, do not send the player back to the lockbox.
+- all_flags_in():
+    All four flags are in. What's left is the name.
+- (flag2_submitted or flag3_submitted or flag4_submitted) and not flag1_submitted:
+    Flag 1 is still out. Map the subnet and find the handover note.
+- (flag2_submitted or flag3_submitted or flag4_submitted) and not flag2_submitted:
+    You've got the admin login. The portal's upload flaw needs you logged in, and you are.
+- (flag2_submitted or flag3_submitted or flag4_submitted) and not flag3_submitted:
+    You're on the box. Find out whose files are on it.
+- flag2_submitted or flag3_submitted or flag4_submitted:
+    Root's the last door. Start with what that account is allowed to run.
 - not flag1_submitted and not portal_login_found:
     You're on the research subnet. Map it, then find what IT left lying about on the portal.
 // VM integration (2026-11-10): the handover note points to the server

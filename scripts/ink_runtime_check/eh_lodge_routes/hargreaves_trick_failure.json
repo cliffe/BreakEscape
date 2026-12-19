@@ -1,0 +1,43 @@
+{
+ "steps": [
+  {
+   "note": "hargreaves: Try anyway with a losing roll closes the trick for good and shows the cost"
+  },
+  {
+   "set": {
+    "lodge_hargreaves_pretext_ok": true,
+    "ded_l_hargreaves_influence": 5,
+    "lodge_push_hargreaves_trick": 100
+   }
+  },
+  {
+   "talk": "hargreaves",
+   "knot": "hub",
+   "picks": [
+    "studying",
+    "same restricted volume",
+    "Try anyway"
+   ]
+  },
+  {
+   "said": [
+    "Find your own plates",
+    "closes her notebook"
+   ]
+  },
+  {
+   "noFacts": [
+    "lodge_hargreaves_w"
+   ]
+  },
+  {
+   "expect": {
+    "hargreaves_trick_done": true,
+    "se_intel_lodge_hargreaves_w": false
+   }
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

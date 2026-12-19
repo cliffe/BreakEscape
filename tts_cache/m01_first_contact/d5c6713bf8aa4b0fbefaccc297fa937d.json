@@ -1,0 +1,13 @@
+{
+  "key": "d5c6713bf8aa4b0fbefaccc297fa937d",
+  "npc": "kevin_park",
+  "text": "Derek's name is on every news site. Fake hospital alerts, casualty numbers, the lot. Was that you?",
+  "voice": "Charon",
+  "style": "Enthusiastic, nerdy tech professional. Speak with a consistent Australian accent throughout — do not shift to any other accent. Use a slightly higher-pitched, energetic voice. Slightly anxious and overworked.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m01_first_contact",
+  "source": "generate",
+  "generated": "2026-12-19",
+  "recorded_at": "2026-12-19T11:00:17Z"
+}
