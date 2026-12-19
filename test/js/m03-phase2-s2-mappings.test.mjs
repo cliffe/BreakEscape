@@ -204,6 +204,8 @@ test('t2: a held last-move text follows the decode, once', () => {
     assert.equal(fires('agent_0x99', hold, evt(true), settled), true);
     assert.equal(fires('agent_0x99', hold, evt(true), { ...settled, directive_decoded: true }), false);
     assert.equal(fires('agent_0x99', hold, evt(true), { ...settled, sterling_clock_armed: true }), false);
+    assert.equal(fires('agent_0x99', hold, evt(true), { ...settled, sterling_gone: true }), false);
+    assert.equal(fires('agent_0x99', hold, evt(true), { ...settled, night_confrontation_ready: false }), false, 'not-distcc-last: no latch');
     assert.equal(fires('agent_0x99', hold, evt(true), { ...settled, danny_fate: '' }), false);
     assert.equal(fires('agent_0x99', send, evt(true), { last_move_held: true, victoria_fate: '' }), true);
     assert.equal(fires('agent_0x99', send, evt(true), { victoria_fate: '' }), false, 'no hold, no text');
