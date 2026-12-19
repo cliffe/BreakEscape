@@ -136,10 +136,6 @@ Pieter Vos: Arrest. On whose warrant?
 {not outer_lock_open:
     #give_item:notes:vos_code_card
     Narrator: He throws his code card down on the grating. You pick it up.
-    {(share_zero_day == "live" or share_zero_day == "traced") and not lock_warning_said:
-        ~ lock_warning_said = true
-        Pieter Vos: Open it, and my delivery comes now instead of at four. That one is on you.
-    }
 }
 Narrator: He sets the briefcase down and holds out his wrists.
 ~ vos_l_quiet = true

@@ -119,7 +119,7 @@ VAR hax_open_said = false  // PX-m8: "Line stays open." once per thread
 + {clue_door_log and whodunit_live and not hax_alibi_told and not door_log_given} [The door log.] -> door_log
 + {flag1_submitted and not flag2_submitted and not power_room_entered and not hax_power_asked} [The power room?] -> power_room_topic
 + {door_scene_done and not flag1_submitted and not hax_monitor_asked} [Their monitoring. Where do I start?] -> monitor_topic
-+ {flag1_submitted and m06_assets_seized and not workshop_entered and not hax_fence_asked and (hax_power_asked or power_room_entered)} [The fence.] -> fence
++ {flag1_submitted and m06_assets_seized and not workshop_entered and not hax_fence_asked and (hax_power_asked or power_room_entered) and not (power_room_entered and cut_by_hand and not gallery_shutter_cut)} [The fence.] -> fence
 + {briefing_played and not flag1_submitted and not breach_open and not hax_why_asked} [Why does he want me?] -> why_me
 + {briefing_played and not flag1_submitted and not breach_open and not hax_hour_asked and (not door_scene_done or hax_why_asked)} [The hour.] -> the_hour
 + {briefing_played and not flag1_submitted and not breach_open and not hax_headstart_asked and (not door_scene_done or hax_hour_asked)} [The head start.] -> the_head_start

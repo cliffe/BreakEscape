@@ -8,6 +8,7 @@ VAR imran_quiet = false   // skip the re-entry line once after an exit
 VAR imran_board_said = false // dialogue R1 m8: the board line was said in follows_gary
 VAR imran_heard = false   // he has listened (the argument is made)
 VAR imran_costs = false   // HaX's cost line has been said
+VAR imran_names_said = false // R2-m6: the bench-log line has been said once on a reopen
 
 === start ===
 -> workshop
@@ -90,6 +91,7 @@ agent_0x99: His phone has his supplier's number on it. Let him go and it goes wi
     {m02_completed and m02_gary_protected:
         Gary Whitlock: Good. That's how I'd want it done.
     }
+    ~ imran_quiet = true
     #exit_conversation
     -> imran_rest
 + [I'm taking you in.]
@@ -132,7 +134,12 @@ agent_0x99: Got his phone. A crate came in at the service door on Tuesday, signe
 - else:
     {
     - imran_outcome == "talked_round":
-        Imran Siddiqui: I'm going. Phone and all. Not everything off this bench goes to their supplier. Some goes to named people, and the bench log has the names.
+        {not imran_names_said:
+            ~ imran_names_said = true
+            Imran Siddiqui: I'm going. Phone and all. Not everything off this bench goes to their supplier. Some goes to named people, and the bench log has the names.
+        - else:
+            Imran Siddiqui: I'm going. Phone and all. Don't look at me like that.
+        }
     - imran_outcome == "taken_in":
         Imran Siddiqui: I've given you everything. Sit me somewhere warm.
     - else:

@@ -772,7 +772,7 @@ Dr Adrian Tesseract: I taught rooms of twenty, once. Let it hurt afterwards, not
 { m07_architect_echo_heard:
     agent_0x99: You heard him say that on your handset.
 }
-Dr Adrian Tesseract: This time someone has to make it hurt. Better me than you.
+Dr Adrian Tesseract: This time it hurts. Better me than you.
 { m09_hax_confession_answer == "should_have_told":
     agent_0x99: My agent told me I should have told them about you. They were right.
 }

@@ -71,7 +71,7 @@ Victoria Sterling: I can open that lock for you. I can also open it for them. No
     ~ vic_quiet = true
     #exit_conversation
     -> gallery_rest
-+ [Open it. I'm trusting you.{share_zero_day != "stopped": (Zero Day's share is still live.)}]
++ [Open it. I'm trusting you.{share_zero_day == "live" or share_zero_day == "traced": (Zero Day's share is still live.)}]
     ~ victoria_gallery = "trusted"
     {share_zero_day != "stopped":
         -> trusted_sells
