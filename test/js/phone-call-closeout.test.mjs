@@ -271,6 +271,56 @@ test('a player hang-up (selfClose false) still closes at once, with no hold', ()
     } finally { tick.restore(); }
 });
 
+test('terminal look: End while the last clip plays closes at once; a click does not close it', () => {
+    const tick = clock();
+    try {
+        const { i, state } = textCall({ playing: true });
+        i.params.theme = 'terminal';
+        i._completeRingerCallWithBeat(true);
+        tick(300);
+        assert.deepEqual(state.completed, [], 'waiting for the clip');
+        assert.equal(state.panel.click, undefined, 'a click is not armed in the terminal look');
+        i.closeConversation();
+        assert.deepEqual(state.completed, [true], 'closed at once');
+        assert.equal(tick.pending(), 0, 'no timer left pending');
+        tick(HOLD * 3 + 3000);
+        assert.deepEqual(state.completed, [true], 'nothing closes it a second time');
+    } finally { tick.restore(); }
+});
+
+test('terminal look: End during the read beat closes at once; a click does not close it', () => {
+    const tick = clock();
+    try {
+        const { i, state } = textCall();
+        i.params.theme = 'terminal';
+        i._completeRingerCallWithBeat(true);
+        tick(100);
+        assert.deepEqual(state.completed, [], 'in the read beat');
+        assert.equal(state.panel.click, undefined, 'a click is not armed in the terminal look');
+        i.closeConversation();
+        assert.deepEqual(state.completed, [true], 'closed at once');
+        assert.equal(tick.pending(), 0, 'read-beat timer cleared');
+        tick(HOLD * 3 + 3000);
+        assert.deepEqual(state.completed, [true], 'nothing closes it a second time');
+    } finally { tick.restore(); }
+});
+
+test('handset player hang-up: a second End during the 0.9 s beat closes at once', () => {
+    const tick = clock();
+    try {
+        const { i, state } = textCall();
+        i.ui = { showCallEnded: () => true };
+        i._completeRingerCallWithBeat(false);
+        tick(200);
+        assert.deepEqual(state.completed, [], 'in the beat');
+        i.closeConversation();
+        assert.deepEqual(state.completed, [true], 'second End closed at once');
+        assert.equal(tick.pending(), 0, 'beat timer cleared');
+        tick(HOLD * 2);
+        assert.deepEqual(state.completed, [true], 'the beat timer does not close it again');
+    } finally { tick.restore(); }
+});
+
 test('with a clip still playing the 1.5 s floor still holds after it ends, and closing stops the clip without error', () => {
     const tick = clock();
     try {

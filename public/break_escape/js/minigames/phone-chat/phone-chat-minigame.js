@@ -2536,7 +2536,9 @@ export class PhoneChatMinigame extends MinigameScene {
                 this._holdCallOpenThenClose(Math.max(CALL_ENDED_BEAT_MS, CALL_LAST_LINE_HOLD_MS));
                 return;
             }
-            setTimeout(() => { if (this.gameState?.isActive) this.complete(true); }, CALL_ENDED_BEAT_MS);
+            // Player hang-up: the 0.9 s beat. Tracked, so cleanup clears it, and a second End closes at once.
+            const finish = this._armCallCloseNow({ click: false });
+            this._callHoldTimer = setTimeout(finish, CALL_ENDED_BEAT_MS);
             return;
         }
         if (selfClose && this.params?.theme === 'terminal') {
