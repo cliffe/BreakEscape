@@ -32,6 +32,8 @@ VAR pq_ded_l_oduya_beaten = false
 VAR pq_ded_l_oduya_wronged = false
 VAR lodge_lure_collector_landed = false // Synced scenario global (P5: the lure's landing, read for one line only)
 VAR ded_l_oduya_questions = 0
+VAR oduya_lecture_heard = false // NPC-local, saved with their variables: this small-talk topic was heard (a reload keeps it, a knot read count would not)
+VAR oduya_society_heard = false // NPC-local, saved with their variables: this small-talk topic was heard (a reload keeps it, a knot read count would not)
 VAR ded_l_oduya_wary = false
 VAR ded_l_oduya_influence = 0 // Synced scenario global (MCI: the one influence number; se_influence moves it)
 VAR ded_l_oduya_caught_n = 0 // Synced scenario global (counted catches, 0..2: the catch-only greeting needs one)
@@ -217,9 +219,9 @@ Delphine Oduya: While you're here, a favour? Someone's posting sale notices in m
 -> topics
 
 = topics
-+ {not oduya_talk_trade} [How's the book trade?] -> oduya_talk_trade
-+ {not oduya_talk_lecture} [Did you catch the lecture?] -> oduya_talk_lecture
-+ {not oduya_talk_society} [What brings a dealer to a learned society?] -> oduya_talk_society
++ {not oduya_trade_heard} [How's the book trade?] -> oduya_talk_trade
++ {not oduya_lecture_heard} [Did you catch the lecture?] -> oduya_talk_lecture
++ {not oduya_society_heard} [What brings a dealer to a learned society?] -> oduya_talk_society
 + {not se_intel_lodge_oduya_online and not ded_l_oduya_cold and not oduya_went_cold and not ded_l_oduya_show_refused} [Do you sell through the forum?] -> oduya_show
 + {not oduya_ask_shut and not se_intel_lodge_hs_oduya_hargreaves_codex and not ded_l_oduya_cold and not oduya_went_cold and not ded_l_oduya_gossip_refused} [Who here handles rare books, or posts on the forum?] -> oduya_gossip
 + {ded_l_oduya_questions > 0 and not oduya_ask_shut and not ded_l_oduya_cold and not oduya_went_cold and not pq_finale and oduya_ask_open()} [What do you make of the other members?] -> oduya_ask_about
@@ -241,6 +243,7 @@ Delphine Oduya: My best sales are private. A collector gets in touch and I deal 
 -> hub.topics
 
 === oduya_talk_lecture ===
+~ oduya_lecture_heard = true
 ~ ded_l_oduya_questions += 1
 { not ded_l_oduya_cold and not oduya_went_cold:
     ~ se_influence(5, "talk")
@@ -250,6 +253,7 @@ Delphine Oduya: I've had practice. I've sat through a great many lectures I paid
 -> hub.topics
 
 === oduya_talk_society ===
+~ oduya_society_heard = true
 ~ ded_l_oduya_questions += 1
 { not ded_l_oduya_cold and not oduya_went_cold:
     ~ se_influence(5, "talk")
