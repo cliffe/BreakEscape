@@ -601,6 +601,8 @@ Narrator: The cloner buzzes once against your leg. Card read. Now run Darkside o
 // by the card_cloned mapping on Save, never here, so closing the flipper early
 // leaves the card unsaved and the hub offers the read again (clone_recapture).
 { not victoria_card_cloned:
+    // OC6 (owner: take recs 19 Dec): one Sterling line so the Darkside wait beside her is not silent.
+    Victoria Sterling: Check your phone if you need to. I want a minute with this slide anyway.
     ~ rfid_clone_complete = true
     #clone_keycard:victoria_keycard_clone
     Narrator: You step back from the whiteboard, easing the distance open again.
