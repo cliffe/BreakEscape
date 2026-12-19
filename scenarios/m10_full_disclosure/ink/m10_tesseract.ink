@@ -127,7 +127,7 @@ Narrator: She goes out through the lock without looking back at him.
 }
 Narrator: He turns a small key beside the cover. The readout above it changes to ARMED.
 Dr Adrian Tesseract: That's Seattle, my first city. When you've finished on my terminal, its count begins.
-Dr Adrian Tesseract: The rest go at six, whatever we say. Or all of it now, if someone presses this. I'd rather it was you.
+Dr Adrian Tesseract: The rest go at six, whatever we say. Or all of it now, if someone presses this. I'd rather it was you. #delivery: cold, low and unhurried, quiet menace, every word a threat, no warmth
 ~ release_armed = true
 // FA row 72; alignment A6 moved it here from his case: the freeze.
 { m06_assets_seized:
