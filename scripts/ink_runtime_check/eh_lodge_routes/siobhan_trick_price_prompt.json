@@ -1,0 +1,37 @@
+{
+ "steps": [
+  {
+   "note": "siobhan: below the price she asks for more, Not yet backs out for free"
+  },
+  {
+   "set": {
+    "lodge_door_log_tried": true,
+    "siobhan_night_heard": true,
+    "ded_l_secretary_influence": 0
+   }
+  },
+  {
+   "talk": "secretary",
+   "knot": "hub",
+   "picks": [
+    "card isn't enrolled",
+    "Not yet"
+   ]
+  },
+  {
+   "said": [
+    "don't lend my badge",
+    "Try anyway"
+   ]
+  },
+  {
+   "expect": {
+    "lodge_siobhan_clone_done": false,
+    "siobhan_trick_done": false
+   }
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

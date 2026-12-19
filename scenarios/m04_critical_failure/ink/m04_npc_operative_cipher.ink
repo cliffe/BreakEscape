@@ -25,6 +25,8 @@ VAR cell_alerted = false
 // Pass 5 decision 1: if Vance has sounded the evacuation, the crew is already
 // out, so the "go and look" line changes. Read only.
 VAR crew_warned = false
+VAR hydrogen_alarm = false              // global; Hall 2's hydrogen panel has gone amber
+VAR racks_vented = false                // global; Bank B has vented
 VAR crew_hurt = false                    // global; Dee taken, so eight in Hall 2 not nine
 VAR crew_hint_texted = false             // global; HaX has named the night crew
 VAR crew_discussed = false               // global; Vance has named the night crew
@@ -53,7 +55,7 @@ ENTROPY Operative 'Cipher': Hey. Hey! This bay's locked off for maintenance. Who
     ENTROPY Operative 'Cipher': You're fast.
     -> cipher_standoff
 
-* [Hall 2 is venting. You want to be on a radio right now?]
+* {hydrogen_alarm or racks_vented} [Hall 2 is venting. You want to be on a radio right now?]
     ~ radio_interrupted = true
     Narrator: It lands. His eyes go to the hydrogen panel over your shoulder, and the handset stops moving.
     ENTROPY Operative 'Cipher': Verdomme. That panel's amber. That panel is not supposed to be amber.

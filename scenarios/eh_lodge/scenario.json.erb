@@ -12,7 +12,7 @@
 <% ask_values = ask_names.product(ask_names).reject { |a, s| a == s }.to_h { |a, s| ["lodge_ask_#{a}_#{s}", Kernel.rand(6000)] } %>
 <%# Push rolls (MCI plan 4.3): one roll per (suspect, priced request), 1..100, rendered once per game so a reload cannot reroll. F1 holds Quayle and
     Hargreaves, F2 adds Menon and Oduya; F3 adds Wrona, Gwen (the witness) and Siobhan, the rest of the thirteen. Kernel#rand as above. %>
-<% push_reqs = { "quayle" => %w[show gossip trick], "hargreaves" => %w[show gossip trick], "menon" => %w[show gossip], "oduya" => %w[show gossip trick], "wrona" => %w[show gossip trick], "steward" => %w[witness], "secretary" => %w[menon oduya] } %>
+<% push_reqs = { "quayle" => %w[show gossip trick], "hargreaves" => %w[show gossip trick], "menon" => %w[show gossip], "oduya" => %w[show gossip trick], "wrona" => %w[show gossip trick], "steward" => %w[witness], "secretary" => %w[menon oduya trick] } %>
 <% push_values = push_reqs.flat_map { |n, rs| rs.map { |r| ["lodge_push_#{n}_#{r}", Kernel.rand(100) + 1] } }.to_h %>
 <%# The brass tide board mirrors the HUD to the tenth (LODGE_FIX_PLAN P1; doom.display scale 0.05, decimals 1): one variant per run of levels that read alike, first match wins. Lowest reachable level 14. %>
 <%
@@ -174,6 +174,14 @@
         "lectern_laptop"
       ],
       "observations": "A slim set of picks, tucked into your cuff."
+    },
+    {
+      "type": "rfid_cloner",
+      "id": "card_copier",
+      "name": "Card copier",
+      "takeable": true,
+      "saved_cards": [],
+      "observations": "A palm-sized card reader with a save button. It copies a badge held close to it."
     },
     {
       "type": "fingerprint_kit",
@@ -5004,7 +5012,7 @@ CREDITS
           { "id": "cold", "at": -40, "icon": "refuses", "effects": [ { "type": "setGlobal", "global": "ded_l_secretary_cold", "value": true, "clearOnRearm": true } ] },
           { "id": "burned", "at": -60, "icon": "hostile", "effects": [ { "type": "setGlobal", "global": "ded_l_secretary_burned", "value": true }, { "type": "cascade" } ] }
         ],
-        "syncedVars": ["ded_l_secretary_influence", "ded_l_secretary_cold", "ded_l_secretary_burned", "ded_l_secretary_recovered", "ded_l_secretary_cascade_heard", "ded_l_secretary_lure", "ded_l_secretary_caught_n", "ded_l_secretary_caught_at", "ded_l_secretary_menon_refused", "ded_l_secretary_oduya_refused", "ded_l_secretary_wary"]
+        "syncedVars": ["ded_l_secretary_influence", "ded_l_secretary_cold", "ded_l_secretary_burned", "ded_l_secretary_recovered", "ded_l_secretary_cascade_heard", "ded_l_secretary_lure", "ded_l_secretary_caught_n", "ded_l_secretary_caught_at", "ded_l_secretary_menon_refused", "ded_l_secretary_oduya_refused", "ded_l_secretary_wary", "lodge_siobhan_clone_done", "lodge_siobhan_push_owed", "lodge_card_copier_held", "lodge_door_log_done", "siobhan_trick_done"]
       }
     },
     "intelFacts": {
@@ -8321,6 +8329,11 @@ CREDITS
     "ded_l_wrona_named": false,
     "ded_l_hargreaves_named": false,
     "lodge_door_log_done": false,
+    "lodge_door_log_tried": false,
+    "lodge_siobhan_clone_done": false,
+     "lodge_siobhan_push_owed": false,
+     "lodge_card_copier_held": true,
+    "siobhan_trick_done": false,
     "lodge_forum_log_done": false,
     "lodge_vestry_log_done": false,
     "lodge_av_dock_set": false,
@@ -9941,6 +9954,22 @@ CREDITS
           "value": true
         }
       ]
+    },
+    {
+      "id": "t_lodge_doorlog_tried",
+      "on": "object_interacted",
+      "where": { "objectType": "ops_log_terminal", "roomId": "lodge_office" },
+      "once": true,
+      "_why": "Slice 7: tapping the locked office door log (any attempt) makes the badge-clone question available.",
+      "actions": [ { "type": "set_global", "key": "lodge_door_log_tried", "value": true } ]
+    },
+    {
+      "id": "t_lodge_siobhan_cloned",
+      "on": "card_cloned",
+      "where": { "cardId": "lodge_secretary_card" },
+      "once": true,
+      "_why": "Slice 7: the RFID minigame saved a copy of Siobhan's badge. Her chat reads this when it resumes.",
+      "actions": [ { "type": "set_global", "key": "lodge_siobhan_clone_done", "value": true } ]
     },
     {
       "id": "t_lodge_taught_phone_oduya",
