@@ -1,0 +1,10 @@
+{"steps":[
+ {"note":"Menon quid pro quo: once a public act has closed him (the quest hand-in revealed him), the thanks and the grant stay closed"},
+ {"talk":"menon","picks":["I'll let you get on"]},
+ {"set":{"lodge_menon_qpq":true,"pq_ded_l_menon_revealed":true}},
+ {"talk":"menon","picks":[]},
+ {"said":["Nothing more for you here"],"notSaid":["saved the next talk","unzips his laptop bag"]},
+ {"noFacts":["lodge_menon_b"]},
+ {"expect":{"menon_qpq_seen":false}},
+ {"maxRun":9}
+]}

@@ -68,12 +68,12 @@ const ROWS = {
     'S3-25': ['dumped by the loading-dock door', 'A grab-bag stashed by the loading-dock door: the cell\'s extraction kit.'],
     'S3-26': ['Get a Level 2 workshop card from Relay', "Get Relay's Level 2 card"],
     'S3-29': ['Keep the trigger holder away from his laptop', 'Stop the trigger holder. Then press the shutdown'],
-    'S3-36': ['She walks the inverter room.', 'She walks Hall 2.'],
-    'S3-37': ["You're on the OT network.", "Terminal's on the OT network: scan the BMS jump server."],
-    'S3-38': ['OptiGrid case by the bench', 'Open their OptiGrid case too.'],
+    'S3-36': ['She walks the inverter room.', 'She walks Hall 2.', 2], // Hall 1 entry and the dial-read twin
+    'S3-37': ["You're on the OT network.", "That terminal's on their OT network."],
+    'S3-38': ['OptiGrid case by the bench', 'Their tool case is on the bench.'],
     'S3-39': ['shoved against the end of the bench', 'at the end of the bench. Padlocked.'],
     'S3-40': ['keep pressing for harder', 'fight: press F to punch harder. Hold Q to block.', 4], // ERB loop: one copy per hostile NPC
-    'S3-41': ["Lift Vance's print now, from the duty round panel in Battery Hall 1.", "It's how they beat the plant reader.", 2], // second copy is the attack_mechanism_known variant
+    'S3-41': ["Lift Vance's print now, from the duty round panel in Battery Hall 1.", "That's the kit. Vance's print is on the Hall 1 duty panel.", 2], // second copy is the attack_mechanism_known variant
     'S3-42': ['Q for fists, then E or click', 'Put him down first: F or E punches, hold Q to block.'],
     'S3-43': ["inducting anyone tonight", "Nobody's inducting anyone this morning, are they?"],
     'S3-45': ['\u0000never', 'Second half of the fee on completion.'],

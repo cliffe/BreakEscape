@@ -211,7 +211,7 @@ test('phone chat: asks before showing the player line or calling makeChoice', as
         `return async function (choiceIndex) {\n${pm[1]}\n};`)(H.choiceAsksEnding, H.confirmEndingBeforeChoice);
     fresh();
     window.objectivesManager = manager(['opt_a']);
-    const phone = { isConversationActive: true, conversation: { engine: { story: { currentChoices: [{ tags: ['ending_check'] }, { tags: [] }] } } } };
+    const phone = { isConversationActive: true, _dimChoicesWhileAsking() {}, conversation: { engine: { story: { currentChoices: [{ tags: ['ending_check'] }, { tags: [] }] } } } };
     assert.equal(await gate.call(phone, 1), true, 'untagged: taken');
     let p = gate.call(phone, 0);
     await tick();

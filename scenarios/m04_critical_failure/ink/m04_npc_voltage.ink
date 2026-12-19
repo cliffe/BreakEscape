@@ -44,6 +44,7 @@ VAR voltage_print_on_bypass = false
 // operatives_defeated counter only ever counted Cipher and Relay.
 VAR operative_cipher_defeated = false
 VAR operative_relay_defeated = false
+VAR cipher_walked = false                // global; Cipher left after the crew talk
 // Pass 5 A1: the button stance is offered only once grid control can take the
 // shed (the same two conditions as the ESD's permissive, less Voltage himself).
 VAR attack_mechanism_known = false
@@ -130,7 +131,11 @@ EXTERNAL player_name()
 - down >= 3:
     Three of my people down. Thorough.
 - down == 2:
-    Two of my people down.
+    {cipher_walked:
+        Two of my people down, and Cipher's stopped answering.
+    - else:
+        Two of my people down.
+    }
 - down == 1:
     You got past my people.
 - else:
@@ -291,9 +296,9 @@ Voltage: I run this site. Blackout signs for Critical Mass. Above him it stops b
 // sticky stance options, each setting ONE outcome variable and diverging, with
 // #hostile handing the fight to the engine rather than narrating it.
 //
-// Every branch MUST fire #complete_task:confront_voltage. The task is on the
-// critical path to the mission-conclusion aim, so an unresolved branch would
-// strand the ending.
+// Arrest, button and after-trigger branches fire #complete_task:confront_voltage.
+// The fight branch leaves the task for the npc_ko:voltage mapping (slice B).
+// The task is on the critical path to the mission-conclusion aim.
 // ===========================================
 
 === confrontation_choice ===
@@ -302,11 +307,7 @@ Voltage: I run this site. Blackout signs for Critical Mass. Above him it stops b
 // Phase 4 dialogue C1 (D5-6): the narration plays on the first visit only, and
 // claims the dilemma only when the button is on offer.
 {not confrontation_choice_seen:
-    {attack_mechanism_known and anomaly_detected:
-        Narrator: The laptop's open on the bench, the trigger armed on screen. Behind him, on the wall, is the red mushroom head of the hardwired shutdown. Fighting him starts a clock on that laptop.
-    - else:
-        Narrator: The laptop's open on the bench, the trigger armed on screen. Behind him, on the wall, is the red mushroom head of the hardwired shutdown.
-    }
+    Narrator: The laptop's open on the bench, the trigger armed on screen. Behind him, on the wall, is the red mushroom head of the hardwired shutdown. Fighting him starts a clock on that laptop.
 }
 ~ confrontation_choice_seen = true
 
@@ -315,7 +316,7 @@ Voltage: I run this site. Blackout signs for Critical Mass. Above him it stops b
 {attack_mechanism_known and anomaly_detected:
     Voltage: So. The button, or me.
 - else:
-    Voltage: The button? Press it. Grid control will not take the load off on what you have got.
+    Voltage: The button? Go on. Grid control won't drop the load on your say-so.
 }
 
 // PASS 3 P11a/P11b: with Static up, a fight is a race he can win, so "both" is
@@ -323,7 +324,7 @@ Voltage: I run this site. Blackout signs for Critical Mass. Above him it stops b
 // Round 2 (browser O1): "both" only parses when the button is on offer.
 {
 - operative_static_defeated:
-    Voltage: Static's down. So it's you, me, and one keystroke.
+    Voltage: So it's you, me, and one keystroke.
 - attack_mechanism_known and anomaly_detected:
     Voltage: Fight me and the keystroke lands before you get to your button. I'd decide quickly.
 - else:
@@ -335,7 +336,7 @@ Voltage: I run this site. Blackout signs for Critical Mass. Above him it stops b
 === confrontation_stances ===
 #speaker:voltage
 
-+ [I'm taking you down. Now.] #color:red
++ [I'm taking you down. Now. (He'll go for the laptop.)] #color:red
     -> choice_fight
 
 // m04 S8-09: once-only, only when the player has read the layout. He answers; the stances stay.
@@ -368,7 +369,6 @@ Voltage: I run this site. Blackout signs for Critical Mass. Above him it stops b
 #speaker:voltage
 ~ voltage_confronted = true
 
-#complete_task:confront_voltage
 Voltage: Then you'll have to be faster than one keystroke.
 // Pass 5 A3: Static is no longer only a man you talk to. If he's still up when
 // the fight starts, he comes in with it.

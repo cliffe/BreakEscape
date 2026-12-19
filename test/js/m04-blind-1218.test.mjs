@@ -81,8 +81,11 @@ test('3 the hydrogen and vent timers wait for a quiet spell and the HaX text ann
 
 test('4 the Duty Round Panel says where the kit is', () => {
     const panel = findAll(SC.rooms, n => n.name === 'Duty Round Panel')[0];
-    assert.ok(/tool case in the workshop/.test(panel.observations));
-    assert.ok(/optional/.test(panel.observations));
+    assert.ok(/smudged with prints/.test(panel.observations));
+    const seen = (panel.observationVariants || []).find(v => /plant_reader_seen/.test(v.condition || ''));
+    assert.ok(seen, 'kit and plant-room sentences wait for plant_reader_seen');
+    assert.ok(/tool case in the workshop/.test(seen.value));
+    assert.ok(/optional/.test(seen.value));
 });
 
 test('5 the two unclear tasks name where to go', () => {
@@ -92,8 +95,10 @@ test('5 the two unclear tasks name where to go', () => {
     assert.match(byId.locate_compromised_systems, /south of Battery Hall 1/);
 });
 
-test('6 the first call ends by saying the steps are on the objectives list; the task names the place', () => {
-    assert.match(ink('m04_phone_agent0x99.ink'), /objectives list/);
+test('6 the first call ends on the Hall 1 reading; the task names the place', () => {
+    const src = ink('m04_phone_agent0x99.ink');
+    assert.match(src, /First, prove the screens are lying\. Something in Battery Hall 1 that isn't on their feed\./);
+    assert.ok(!/objectives list/.test(src), 'M5/m1 cut the objectives-list closer');
     const t = findAll(SC.objectives || SC.aims || SC, n => n.taskId === 'identify_scada_anomalies')[0];
     assert.match(t.title, /Battery Hall 1/);
 });

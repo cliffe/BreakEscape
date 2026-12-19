@@ -1,4 +1,4 @@
-// train-tier.sh sorts a train's changed files into light, tts or full, and train-check.sh's light path
+// train-tier.sh sorts a train's changed files into light, tts, ink or full, and train-check.sh's light path
 // runs without the lock, server or suites. Runs both real scripts against a throwaway git repo.
 import test, { before, after } from 'node:test';
 import assert from 'node:assert/strict';
@@ -105,6 +105,25 @@ test('an allowlisted doc a test names by exact path is still full', () => {
     put(repo, 'test/unit/story_facts_reader_test.rb', "File.read('scenarios/m02_ransomed_trust/STORY_FACTS.md')\n");
     git(repo, 'add', '-A'); git(repo, 'commit', '-q', '-m', 'story facts reader');
     assert.match(tier('scenarios/m02_ransomed_trust/STORY_FACTS.md'), /^full scenarios\/m02_ransomed_trust\/STORY_FACTS\.md is named/);
+});
+
+test('ink-only, ink with light files, and ink with tts_cache are ink', () => {
+    assert.match(tier('scenarios/m02_ransomed_trust/ink/m02_opening_briefing.ink'), /^ink 1 files: 1 ink, 0 voice audio, 0 video tool, 0 handover, 0 markdown$/);
+    assert.match(tier('scenarios/m02_ransomed_trust/ink/m02_opening_briefing.json'), /^ink 1 files: 1 ink,/);
+    assert.match(tier('scenarios/m02_ransomed_trust/ink/m02_opening_briefing.ink', 'docs/notes.md'), /^ink 2 files: 1 ink, 0 voice audio, 0 video tool, 0 handover, 1 markdown$/);
+    assert.match(tier('scenarios/m02_ransomed_trust/ink/m02_opening_briefing.ink', 'tts_cache/m02/a.mp3'), /^ink 2 files: 1 ink, 1 voice audio, 0 video tool, 0 handover, 0 markdown$/);
+});
+
+test('ink with a scenario .erb, a nested ink path, or an .ink outside ink/ is full', () => {
+    assert.match(tier('scenarios/m02_ransomed_trust/ink/m02_opening_briefing.ink', 'scenarios/m02_ransomed_trust/scenario.json.erb'), /^full scenarios\/m02_ransomed_trust\/scenario\.json\.erb (is deleted or renamed|.*names m02_ransomed_trust)$|^full scenario source and ink in one train$/);
+    assert.match(tier('scenarios/x/ink/sub/a.ink'), /^full scenarios\/x\/ink\/sub\/a\.ink needs the full check$/);
+    assert.match(tier('scenarios/x/a.ink'), /^full scenarios\/x\/a\.ink needs the full check$/);
+});
+
+test('an ink file named by a test still sorts as ink', () => {
+    put(repo, 'test/unit/ink_reader_test.rb', "File.read('scenarios/m02_ransomed_trust/ink/named_by_test.ink')\n");
+    git(repo, 'add', '-A'); git(repo, 'commit', '-q', '-m', 'ink reader');
+    assert.match(tier('scenarios/m02_ransomed_trust/ink/named_by_test.ink'), /^ink /);
 });
 
 test('an early full verdict reads all input, so a long list under pipefail does not fail', () => {

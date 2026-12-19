@@ -43,7 +43,7 @@
 "taking you down"
 ]
 },
-{ "said": ["The button? Press it.", "Static's two steps away", "Static comes off the wall"], "notSaid": ["Go for the button", "the keystroke lands before you get to your button"] },
+{ "said": ["The button? Go on.", "Static's two steps away", "Static comes off the wall"], "notSaid": ["Go for the button", "the keystroke lands before you get to your button"] },
 {
 "expect": {
 "voltage_fight_started": true,
