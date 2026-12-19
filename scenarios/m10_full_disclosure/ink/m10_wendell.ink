@@ -95,8 +95,11 @@ Wendell Briggs: Dale's on the next shift. I'm calling him. He's got grandkids.
 // Escaped Voltage, no Static: nervous at the far panel.
 // ---------------------------------------------------------------
 === far ===
-{wend_quiet:
+{
+- wend_quiet:
     ~ wend_quiet = false
+- voltage_outcome == "ko":
+    Wendell Briggs: I just keep the lights on. Take him wherever you're taking him.
 - else:
     Wendell Briggs: I just keep the lights on. Whatever he's doing over there, I don't want to know.
 }

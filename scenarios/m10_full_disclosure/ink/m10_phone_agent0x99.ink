@@ -9,8 +9,8 @@ INCLUDE m10_carryover_vars.ink
 // tripwire_call, ladder_call, stair_call, gallery_open_call, cut_call. Each ends
 // #exit_conversation then -> DONE: a phone thread whose story has ended
 // restarts at start on the next open (m09 CONTRACT §455), and no call knot
-// diverts into start, support_hub or a hub topic. No narrator, no printed
-// variable, in any call knot.
+// diverts into start, support_hub or a hub topic. No printed variable in any
+// call knot. M11: the KO cut call opens with one unvoiced Narrator line.
 // HaX's own lines take no prefix (phone-self-prefix). Netherton, Malhotra,
 // Nightshade and the raid team speak on the net with their prefixes.
 // ================================================
@@ -31,6 +31,7 @@ VAR hax_monitor_asked = false  // educational R1 (E-m6): the flag-1 concept stee
 VAR hax_box_asked = false      // educational R1 (E-m6): the flag-4 concept steer
 VAR hax_suspect = ""
 VAR hax_last_warned = false  // PX slice 1c A: the second-name warning has been said
+VAR cut_ko_told = false   // M11: the KO narration has shown
 
 === function hax_guide_ready() ===
 ~ return (guide1_offered and not guide1_given and not flag1_submitted) or (guide2_offered and not guide2_given and not flag2_submitted) or (guide3_offered and not guide3_given and not flag3_submitted) or (guide4_offered and not guide4_given and not flag4_submitted)
@@ -840,7 +841,16 @@ Netherton sweeps the whole place at six. Whoever you leave standing up there, he
 {gallery_shutter_cut:
     -> cut_call
 }
-It's falling to us, then. The isolator's on the wall by the old board.
+{voltage_outcome == "ko" and not cut_ko_told:
+    ~ cut_ko_told = true
+    Narrator: Voltage goes down against his own switchgear. You cuff him to the rail.
+}
+{
+- voltage_outcome == "ko":
+    Good. Then it's us. The isolator's on the wall by the old board.
+- else:
+    Then we cut it ourselves. The isolator's on the wall by the old board.
+}
 A key switch and a breaker row, labelled GALLERY SHUTTER.
 + [I'm at it.]
     ~ cut_step = 1
