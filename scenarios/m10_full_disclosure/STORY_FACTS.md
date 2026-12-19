@@ -297,6 +297,7 @@ Branch from `door_branch()`: shown, unshown, arrested, silent (silent has no sce
 |---|---|---|---|
 | Ghost | Kept: "Nothing of mine is for sale tonight."; question "Did the board ever thank you?"; the west-wall cupboard code (code: see scenario) | m02_ghost_deal_accepted and m02_exposed_hospital | `ghost:kept`, `ghost:kept_code` |
 | Ghost | Refused: "I hoped it would be you leading the raid."; gives the outer lock code or names Fonoti by the answer | m02_ghost_deal_refused | `ghost:refused` |
+| Ghost | Second call: on the code gift, offers the stair only (no guard name); on the card gift, stair and "You already have Fonoti's name."; otherwise stair and the guard's name | ghost_gift code / card / empty | `ghost:ghost_hold` |
 | Ghost | Selling: "Five buyers want it, and one will use it on hospitals."; "my leaving fee"; HaX: "the release console can kill that share" | else | `ghost:selling` |
 | Ghost | Hook lands (ghost_sale stopped, item 16: "I'm not selling. A clean exit, for once.") / bait ("It goes at four.") | player pick | `ghost:hook_lands`, `ghost:selling_menu` |
 | Vance | Cut by hand: "Old kit, so we do it by the book."; third from the left; camera "on the gallery" | cut_step 0 to 2 | `vance:cut_0`, `vance:cut_2` |
