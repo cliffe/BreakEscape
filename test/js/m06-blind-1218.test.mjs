@@ -173,6 +173,8 @@ test('debrief: left-Satoshi route hears the Architect has other exchanges', () =
   s.variablesState.satoshi_detained = false;
   s.variablesState.satoshi_ko = false;
   s.ChoosePathString('satoshi_left_aftermath');
+  runTo(s);
+  s.ChooseChoiceIndex(0);
   const out = runTo(s);
   assert.match(out, /The Architect has other exchanges/);
   assert.doesNotMatch(out, /Architect keeps spares/);
