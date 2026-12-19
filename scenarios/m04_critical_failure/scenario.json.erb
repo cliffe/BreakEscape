@@ -925,8 +925,10 @@ jump_server_ip = vm_ip_for.call('bms_jump_server', '192.168.100.10')
             },
             {
               "eventPattern": "room_entered:battery_hall_1",
+              "condition": "globalVars.anomaly_detected === true && globalVars.level2_hint_texted !== true",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 2500, "message": "The workshop wants a Level 2 card. Vance hasn't got one. Relay has, and it's old prox, like his. She walks Hall 2." }
+              "setGlobal": { "level2_hint_texted": true },
+              "sendTimedMessage": { "delay": 9000, "message": "The workshop wants a Level 2 card. Vance hasn't got one. Relay has, and it's old prox, like his. She walks Hall 2." }
             },
             <%# PASS 4 fix 1, round 2 (re-review M2): the mission's turn is a short
                 phone conversation, the same way Relay's KO opens one. HaX quotes
@@ -971,7 +973,7 @@ jump_server_ip = vm_ip_for.call('bms_jump_server', '192.168.100.10')
               "condition": "value === true && globalVars.crew_hint_texted !== true && globalVars.crew_warned !== true && globalVars.robert_vance_ko !== true && globalVars.racks_vented !== true && globalVars.attack_prevented !== true",
               "onceOnly": true,
               "setGlobal": { "crew_hint_texted": true },
-              "sendTimedMessage": { "delay": 30000, "skipIfGlobal": "crew_warned", "message": "Vance's night crew are behind the Hall 2 inverter wall. If those racks go, so do they. Only Vance can sound the evacuation, from the ops-desk klaxon." }
+              "sendTimedMessage": { "delay": 4000, "skipIfGlobal": "crew_warned", "message": "Vance's night crew are behind the Hall 2 inverter wall. If those racks go, so do they. Only Vance can sound the evacuation, from the ops-desk klaxon." }
             },
             {
               "eventPattern": "global_variable_changed:clock_started",
@@ -1037,13 +1039,13 @@ jump_server_ip = vm_ip_for.call('bms_jump_server', '192.168.100.10')
               "eventPattern": "item_picked_up:fingerprint_kit",
               "condition": "globalVars.attack_mechanism_known !== true",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 1500, "message": "The crew's own fingerprint kit. It's how they beat the plant reader.", "skipIfGlobal": "vance_print_lifted" }
+              "sendTimedMessage": { "delay": 1500, "message": "That's the kit. Vance's print is on the Hall 1 duty panel.", "skipIfGlobal": "vance_print_lifted" }
             },
             {
               "eventPattern": "item_picked_up:fingerprint_kit",
               "condition": "globalVars.attack_mechanism_known === true",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 1500, "message": "The crew's own fingerprint kit. It's how they beat the plant reader. Vance's print is on the Hall 1 duty panel. Hurry.", "skipIfGlobal": "vance_print_lifted" }
+              "sendTimedMessage": { "delay": 1500, "message": "That's the kit. Vance's print is on the Hall 1 duty panel. Hurry.", "skipIfGlobal": "vance_print_lifted" }
             },
             <%# PASS 4 fix 6 (quiet route): Relay's Level 2 card is old prox too, so
                 the m03 cloner can copy it while she talks. Clone rule: the task and
@@ -1082,7 +1084,7 @@ jump_server_ip = vm_ip_for.call('bms_jump_server', '192.168.100.10')
               "eventPattern": "global_variable_changed:hydrogen_alarm",
               "condition": "value === true && globalVars.crew_warned === true",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 5000, "message": "Bank B's venting. Hall 2 is empty, thanks to Vance's alarm. Now get to that button.", "skipIfGlobal": "attack_prevented" }
+              "sendTimedMessage": { "delay": 5000, "message": "Bank B's leaking hydrogen. Hall 2 is empty, thanks to Vance's alarm. Now get to that button.", "skipIfGlobal": "attack_prevented" }
             },
             <%# Pass 5 decision 1: the night crew can be warned. Vance sounds the
                 evacuation (his hub or his phone, #set_global:crew_warned).
@@ -1169,13 +1171,14 @@ jump_server_ip = vm_ip_for.call('bms_jump_server', '192.168.100.10')
               "eventPattern": "room_entered:engineering_workshop",
               "onceOnly": true,
               "setGlobal": { "recon_guide_offered": true, "vuln_guide_offered": true, "server_room_reached": true, "lockpicking_guide_offered": true },
-              "sendTimedMessage": { "delay": 3000, "message": "Terminal's on the OT network: scan the BMS jump server. Four flags: status page, FTP drop, root override, their way back in. Open their OptiGrid case too. Guides on request." }
+              "sendTimedMessage": { "delay": 3000, "message": "That terminal's on their OT network. The jump server has four things to prove, and each one goes in the drop-site terminal." }
             },
             <%# Round 2 (re-review m7): the 87-word workshop text split in two. The
                 guides offer and the tool-case pointer (fix 2a) follow it. %>
             {
               "eventPattern": "room_entered:engineering_workshop",
-              "onceOnly": true
+              "onceOnly": true,
+              "sendTimedMessage": { "delay": 8000, "message": "Their tool case is on the bench. Ask me for a guide if you want one." }
             },
             {
               "eventPattern": "objective_task_completed:submit_ftp_intel_flag",
@@ -1311,8 +1314,7 @@ jump_server_ip = vm_ip_for.call('bms_jump_server', '192.168.100.10')
             {
               "eventPattern": "npc_hostile_state_changed",
               "condition": "data.npcId === 'voltage' && data.isHostile === true && globalVars.racks_vented !== true",
-              "onceOnly": true,
-              "sendTimedMessage": { "delay": 1500, "message": "Fight's on. Don't let him reach that bench.", "skipIfGlobal": "voltage_neutralised" }
+              "onceOnly": true
             },
             <%# Fix pass 2026-10-17 (the lead's Restart ruling): a Restart that calms an
                 operative (engine reset event, reset: true) undoes that fight, so the
@@ -1382,13 +1384,10 @@ jump_server_ip = vm_ip_for.call('bms_jump_server', '192.168.100.10')
               "eventPattern": "npc_ko:voltage",
               "condition": "globalVars.voltage_escaped !== true",
               "onceOnly": true,
-              "setGlobal": { "voltage_neutralised": true, "voltage_captured": true, "voltage_ko": true },
-              <%# Gate minor 1: a KO'd NPC is never talkable (interactions.js skips knocked-out
-                  NPCs; m07 answers Park's KO with a HaX text, m05 opens a scripted chat).
-                  Voltage has no post-KO talk knot, so HaX says what his state means. One
-                  text (it lands after the ESD-live text when that arms at 1.2 s) that
-                  sends the player to "Where do I stand?" for the next step. %>
-              "sendTimedMessage": { "delay": 6000, "message": "Voltage is down and he isn't answering anyone tonight. Leave him on the floor. Police will take him out of the plant room. Ask me where you stand.", "skipIfGlobal": "esd_authorized" }
+              "completeTask": "confront_voltage",
+              "setGlobal": { "voltage_neutralised": true, "voltage_captured": true, "voltage_ko": true }
+              <%# Gate minor 1 / m17 / m18 / t4: the KO texts are appended last, so this
+                  mapping still sets state when a text is skipped. %>
             },
             {
               "eventPattern": "global_variable_changed:voltage_captured",
@@ -1561,14 +1560,14 @@ jump_server_ip = vm_ip_for.call('bms_jump_server', '192.168.100.10')
             { "_comment": "S9 recheck (review M2): clears the synced relay_card_sent latch on the next room change, once the give has landed (pickup sets relay_card_received) or failed (the re-ask returns). Appended last (index rule).", "eventPattern": "room_entered", "condition": "globalVars.relay_card_sent === true && globalVars.relay_card_received !== true", "setGlobal": { "relay_card_sent": false } },
             <%# Blind m04 leg 2 (F3), appended last (index rule). A KO in the endgame respawns the player at the entrance with the HUD clock gone (it fired). The KO event marks it; the first room_entered after the respawn reload is the start room, so HaX restates the stakes there. %>
             { "_comment": "m04 leg 2 F3: remember a KO taken after Bank B vented and before the shutdown.", "eventPattern": "player_ko", "condition": "globalVars.racks_vented === true && globalVars.attack_prevented !== true", "setGlobal": { "ko_in_endgame": true } },
-            { "_comment": "m04 leg 2 F3: after that respawn, say plainly what is still burning and where the button is.", "eventPattern": "room_entered:main_entrance", "condition": "globalVars.ko_in_endgame === true && globalVars.racks_vented === true && globalVars.attack_prevented !== true", "onceOnly": true, "sendTimedMessage": { "delay": 1500, "message": "Bank B is burning and the shutdown button is still in the plant room. Get back there and press it.", "skipIfGlobal": "attack_prevented" } },
+            { "_comment": "m04 leg 2 F3 / m13: after that respawn, say plainly where Voltage and the button are. The walk-back twin is appended last and skips this KO case.", "eventPattern": "room_entered:main_entrance", "condition": "globalVars.ko_in_endgame === true && globalVars.racks_vented === true && globalVars.voltage_neutralised !== true && globalVars.attack_prevented !== true", "onceOnly": true, "sendTimedMessage": { "delay": 1500, "message": "You're back at the gate. Voltage is still in the plant room, through Hall 2. A and C are still ours.", "skipIfGlobal": "attack_prevented" } },
             <%# m04 story rework S1 (siege wiring), appended last (index rule). Alert: four
                 mappings set only cell_alert_1 and none reads it. (c) is on the bay Relay. %>
             { "_comment": "m04 S1-02 (a): an operative radioed out.", "eventPattern": "global_variable_changed:cell_alerted", "condition": "value === true", "onceOnly": true, "setGlobal": { "cell_alert_1": true } },
             { "_comment": "m04 S1-02 (b): Relay's ink says she warned the team.", "eventPattern": "global_variable_changed:relay_alerted_team", "condition": "value === true", "onceOnly": true, "setGlobal": { "cell_alert_1": true } },
             { "_comment": "m04 S1-02 (d): Vance passed the lie to OptiGrid.", "eventPattern": "global_variable_changed:vance_lied_escort", "condition": "value === true", "onceOnly": true, "setGlobal": { "cell_alert_1": true }, "sendTimedMessage": { "delay": 3000, "message": "Vance has passed you to OptiGrid. Their cameras have you in Hall 1." } },
-            { "_comment": "m04 S1-03: Voltage kills the hall lights when the attack is mapped. Alerted text.", "eventPattern": "global_variable_changed:attack_mechanism_known", "condition": "value === true && globalVars.voltage_neutralised !== true && globalVars.cell_alert_1 === true && globalVars.operative_relay_defeated !== true", "onceOnly": true, "setGlobal": { "blackout_on": true }, "sendTimedMessage": { "delay": 10000, "message": "Lights are gone, Voltage has the trigger, Relay's hunting you. The clock: Bank B's hydrogen alarm. At zero it sounds, six minutes on it vents. It waits while you talk.", "skipIfGlobal": "attack_prevented" } },
-            { "_comment": "m04 S1-03: not alerted text.", "eventPattern": "global_variable_changed:attack_mechanism_known", "condition": "value === true && globalVars.voltage_neutralised !== true && globalVars.cell_alert_1 !== true", "onceOnly": true, "setGlobal": { "blackout_on": true }, "sendTimedMessage": { "delay": 10000, "message": "Lights are gone, Voltage has the trigger, nobody's hunting you. The clock: Bank B's hydrogen alarm. At zero it sounds, six minutes on it vents. It waits while you talk.", "skipIfGlobal": "attack_prevented" } },
+            { "_comment": "m04 S1-03: Voltage kills the hall lights when the attack is mapped. Alerted text.", "eventPattern": "global_variable_changed:attack_mechanism_known", "condition": "value === true && globalVars.voltage_neutralised !== true && globalVars.cell_alert_1 === true && globalVars.operative_relay_defeated !== true && globalVars.racks_vented !== true", "onceOnly": true, "setGlobal": { "blackout_on": true }, "sendTimedMessage": { "delay": 10000, "message": "Lights are gone, Voltage has the trigger, Relay's hunting you. The clock: Bank B's hydrogen alarm. At zero it sounds, six minutes on it vents. It waits while you talk.", "skipIfGlobal": "attack_prevented" } },
+            { "_comment": "m04 S1-03: not alerted text.", "eventPattern": "global_variable_changed:attack_mechanism_known", "condition": "value === true && globalVars.voltage_neutralised !== true && globalVars.cell_alert_1 !== true && globalVars.racks_vented !== true", "onceOnly": true, "setGlobal": { "blackout_on": true }, "sendTimedMessage": { "delay": 10000, "message": "Lights are gone, Voltage has the trigger, nobody's hunting you. The clock: Bank B's hydrogen alarm. At zero it sounds, six minutes on it vents. It waits while you talk.", "skipIfGlobal": "attack_prevented" } },
             { "_comment": "m04 S1-04: the hunt flag (the bay Relay mapping hides her and reveals the hunter).", "eventPattern": "global_variable_changed:attack_mechanism_known", "condition": "value === true && globalVars.cell_alert_1 === true && globalVars.voltage_neutralised !== true && globalVars.operative_relay_defeated !== true", "onceOnly": true, "setGlobal": { "relay_hunting": true } },
             { "_comment": "m04 S1-13: the dock shutter opens through the server when Voltage is dealt with (F19 form, as m09).", "eventPattern": "global_variable_changed:voltage_neutralised", "condition": "value === true", "onceOnly": true, "unlockDoor": "loading_dock" },
             { "_comment": "m04 S1-13: in-session retry if the player reaches the shutter first.", "eventPattern": "door_unlock_attempt", "condition": "data.connectedRoom === 'loading_dock' && globalVars.voltage_neutralised === true", "unlockDoor": "loading_dock", "cooldown": 0 },
@@ -1576,10 +1575,10 @@ jump_server_ip = vm_ip_for.call('bms_jump_server', '192.168.100.10')
             { "_comment": "m04 S1-15: crew lost, nobody hurt (nine).", "eventPattern": "global_variable_changed:crew_lost", "condition": "value === true && globalVars.crew_hurt !== true", "onceOnly": true, "sendTimedMessage": { "delay": 4000, "message": "Bank B's gone. Nine of Vance's crew were behind that wall. The feed dropped for six minutes before the grid caught it." } },
             { "_comment": "m04 S2-05c: Dee swap, HaX text (not voiced, 19 words).", "eventPattern": "global_variable_changed:crew_hurt", "condition": "value === true", "onceOnly": true, "sendTimedMessage": { "delay": 2000, "message": "Gareth's on the ops line. One of his crew, Dee, went to find the lights and didn't come back." } },
             { "_comment": "m04 S3-46: how the player can sound the alarm (not voiced, 21 words); follows the crew hint text.", "eventPattern": "global_variable_changed:crew_hint_texted", "condition": "value === true && globalVars.crew_warned !== true && globalVars.robert_vance_ko !== true && globalVars.racks_vented !== true && globalVars.attack_prevented !== true", "onceOnly": true },
-            { "_comment": "m04 S7-24: alerted, but Relay is already down: the blackout text without the hunt (not voiced, 20 words).", "eventPattern": "global_variable_changed:attack_mechanism_known", "condition": "value === true && globalVars.voltage_neutralised !== true && globalVars.cell_alert_1 === true && globalVars.operative_relay_defeated === true", "onceOnly": true, "setGlobal": { "blackout_on": true }, "sendTimedMessage": { "delay": 10000, "message": "Lights are gone, Voltage has the trigger, Relay's down. The clock: Bank B's hydrogen alarm. At zero it sounds, six minutes on it vents. It waits while you talk.", "skipIfGlobal": "attack_prevented" } },
-            { "_comment": "Post-rework playtest F1: warn before the plant door opens onto a two-on-one. Appended last (index rule). Static is always inside; Relay is only a threat while she is up and the cell is alerted. Not voiced (phone text).", "eventPattern": "door_unlocked", "condition": "data.connectedRoom === 'plant_room' && globalVars.operative_static_defeated !== true && globalVars.cell_alert_1 === true && globalVars.operative_relay_defeated !== true", "onceOnly": true, "setGlobal": { "plant_door_warned": true }, "sendTimedMessage": { "delay": 1200, "message": "Static's inside, and Relay is still hunting you. Hold Q to block. Don't go in hurt: there's a first aid kit in the workshop." } },
-            { "_comment": "Post-rework playtest F1: the same warning for the unalerted case. Static only. Appended last (index rule).", "eventPattern": "door_unlocked", "condition": "data.connectedRoom === 'plant_room' && globalVars.operative_static_defeated !== true && globalVars.cell_alert_1 !== true", "onceOnly": true, "setGlobal": { "plant_door_warned": true }, "sendTimedMessage": { "delay": 1200, "message": "Static's inside with Voltage, and he'll follow you to the button if he turns. Hold Q to block. There's a first aid kit in the workshop." } },
-            { "_comment": "Post-rework playtest F1: alerted, but Relay is already down. Static only. Appended last (index rule). No parentheses in conditions.", "eventPattern": "door_unlocked", "condition": "data.connectedRoom === 'plant_room' && globalVars.operative_static_defeated !== true && globalVars.cell_alert_1 === true && globalVars.operative_relay_defeated === true", "onceOnly": true, "setGlobal": { "plant_door_warned": true }, "sendTimedMessage": { "delay": 1200, "message": "Static's inside with Voltage, and he'll follow you to the button if he turns. Hold Q to block. There's a first aid kit in the workshop." } },
+            { "_comment": "m04 S7-24: alerted, but Relay is already down: the blackout text without the hunt (not voiced, 20 words).", "eventPattern": "global_variable_changed:attack_mechanism_known", "condition": "value === true && globalVars.voltage_neutralised !== true && globalVars.cell_alert_1 === true && globalVars.operative_relay_defeated === true && globalVars.racks_vented !== true", "onceOnly": true, "setGlobal": { "blackout_on": true }, "sendTimedMessage": { "delay": 10000, "message": "Lights are gone, Voltage has the trigger, Relay's down. The clock: Bank B's hydrogen alarm. At zero it sounds, six minutes on it vents. It waits while you talk.", "skipIfGlobal": "attack_prevented" } },
+            { "_comment": "Post-rework playtest F1: warn before the plant door opens onto a two-on-one. Appended last (index rule). Static is always inside; Relay is only a threat while she is up and the cell is alerted. Not voiced (phone text).", "eventPattern": "door_unlocked", "condition": "data.connectedRoom === 'plant_room' && globalVars.operative_static_defeated !== true && globalVars.cell_alert_1 === true && globalVars.operative_relay_defeated !== true", "onceOnly": true, "setGlobal": { "plant_door_warned": true }, "sendTimedMessage": { "delay": 1200, "message": "Static's in there with Voltage, and Relay is still hunting you. Hold Q to block." } },
+            { "_comment": "Post-rework playtest F1: the same warning for the unalerted case. Static only. Appended last (index rule).", "eventPattern": "door_unlocked", "condition": "data.connectedRoom === 'plant_room' && globalVars.operative_static_defeated !== true && globalVars.cell_alert_1 !== true", "onceOnly": true, "setGlobal": { "plant_door_warned": true }, "sendTimedMessage": { "delay": 1200, "message": "Static's in there with Voltage. Fight him and he'll chase you to the button. Hold Q to block." } },
+            { "_comment": "Post-rework playtest F1: alerted, but Relay is already down. Static only. Appended last (index rule). No parentheses in conditions.", "eventPattern": "door_unlocked", "condition": "data.connectedRoom === 'plant_room' && globalVars.operative_static_defeated !== true && globalVars.cell_alert_1 === true && globalVars.operative_relay_defeated === true", "onceOnly": true, "setGlobal": { "plant_door_warned": true }, "sendTimedMessage": { "delay": 1200, "message": "Static's in there with Voltage. Fight him and he'll chase you to the button. Hold Q to block." } },
             <%# m04 office delta 4.1 to 4.3, appended last (index rule). A hit short of a KO on the off-rota pair, on Vance, and a punch on the koImmune night crew each set one global and send one HaX text (phone texts, not voiced). %>
             { "_comment": "m04 office delta 4.1: a hit on the off-rota pair, short of a KO, is recorded.", "eventPattern": "npc_attacked:ibrahim_diallo", "onceOnly": true, "setGlobal": { "office_staff_attacked": true } },
             { "_comment": "m04 office delta 4.1", "eventPattern": "npc_attacked:joanne_pell", "onceOnly": true, "setGlobal": { "office_staff_attacked": true } },
@@ -1589,7 +1588,13 @@ jump_server_ip = vm_ip_for.call('bms_jump_server', '192.168.100.10')
             { "_comment": "m04 office delta 4.3", "eventPattern": "npc_shrugged_off:dee_bay", "onceOnly": true, "setGlobal": { "night_crew_struck": true } },
             { "_comment": "m04 office delta 4.3", "eventPattern": "npc_shrugged_off:sam_whitlock", "onceOnly": true, "setGlobal": { "night_crew_struck": true } },
             { "_comment": "m04 office delta 4.3", "eventPattern": "npc_shrugged_off:dee_tied", "onceOnly": true, "setGlobal": { "night_crew_struck": true } },
-            { "_comment": "m04 office delta 4.3: one text.", "eventPattern": "global_variable_changed:night_crew_struck", "condition": "value === true", "onceOnly": true, "sendTimedMessage": { "delay": 2500, "message": "Those are site workers, not ENTROPY. Keep your hands off them." } }
+            { "_comment": "m04 office delta 4.3: one text.", "eventPattern": "global_variable_changed:night_crew_struck", "condition": "value === true", "onceOnly": true, "sendTimedMessage": { "delay": 2500, "message": "Those are site workers, not ENTROPY. Keep your hands off them." } },
+            { "_comment": "m04 story M5: Level 2 pointer after the dial, if Hall 1 was entered first. Appended last (index rule).", "eventPattern": "global_variable_changed:anomaly_detected", "condition": "value === true && globalVars.level2_hint_texted !== true", "onceOnly": true, "setGlobal": { "level2_hint_texted": true }, "sendTimedMessage": { "delay": 9000, "message": "The workshop wants a Level 2 card. Vance hasn't got one. Relay has, and it's old prox, like his. She walks Hall 2." } },
+            { "_comment": "m04 story M8: mapping after Bank B is already gone. Appended last (index rule).", "eventPattern": "global_variable_changed:attack_mechanism_known", "condition": "value === true && globalVars.voltage_neutralised !== true && globalVars.racks_vented === true", "onceOnly": true, "setGlobal": { "blackout_on": true }, "sendTimedMessage": { "delay": 10000, "message": "Mapped. Too late for Bank B. Voltage is still at the bench, and the ESD still saves A and C.", "skipIfGlobal": "attack_prevented" } },
+            { "_comment": "m04 story m13: walk back to the gate after Bank B, Voltage still up, not the KO respawn. Appended last (index rule).", "eventPattern": "room_entered:main_entrance", "condition": "globalVars.racks_vented === true && globalVars.voltage_neutralised !== true && globalVars.ko_in_endgame !== true && globalVars.attack_prevented !== true", "onceOnly": true, "sendTimedMessage": { "delay": 1500, "message": "You're back at the gate. Voltage is still in the plant room, through Hall 2. A and C are still ours.", "skipIfGlobal": "attack_prevented" } },
+            { "_comment": "m04 story m17/t4: Voltage KO text when the player did not promise him alive. Appended last (index rule).", "eventPattern": "npc_ko:voltage", "condition": "globalVars.voltage_escaped !== true && globalVars.promised_voltage_alive !== true", "onceOnly": true, "sendTimedMessage": { "delay": 6000, "message": "Voltage is down. Leave him on the floor. Our people will collect him once the site's safe. Ring me for the next step.", "skipIfGlobal": "esd_authorized" } },
+            { "_comment": "m04 story m18: Voltage KO text when the player promised him alive. Appended last (index rule).", "eventPattern": "npc_ko:voltage", "condition": "globalVars.voltage_escaped !== true && globalVars.promised_voltage_alive === true", "onceOnly": true, "sendTimedMessage": { "delay": 6000, "message": "Voltage is down, and breathing. That's what I asked for. Leave him on the floor. Our people will collect him once the site's safe.", "skipIfGlobal": "esd_authorized" } },
+            { "_comment": "m04 story M6: once-only narrator hint on next Hall 2 entry after crew_lost. Appended last (index rule).", "eventPattern": "room_entered:battery_hall_2", "condition": "globalVars.crew_lost === true", "onceOnly": true, "actions": [ { "type": "hint", "title": "Hall 2", "message": "The inverter wall is black. Nobody answers." } ] }
           ]
         },
         {
@@ -1924,7 +1929,7 @@ jump_server_ip = vm_ip_for.call('bms_jump_server', '192.168.100.10')
           "takeable": true,
           "readable": true,
           "text": "MEMORANDUM\n\nFROM: Regional Infrastructure Budget Office\nTO: All Storage Sites\nRE: Budget Reductions\n\nAll sites must reduce operational budgets by 12%. Priority: keep export availability up. Deferrable: OT security upgrades, contractor oversight.\n\nVance's handwritten note: 'How am I supposed to keep the OT network safe with these cuts?'",
-          "observations": "Budget memo explaining the security gaps ENTROPY exploited"
+          "observations": "A budget cut memo. Vance has written in the margin that he cannot keep the OT network safe on this."
         },
 <%# Office life (PLAN.md 2.7, 3): the ops-office kettle. ops_kettle_off starts true and opens when the guard admits the player (7b2d86a8c7), or once Vance is met and his card is in hand. %>
         {
@@ -2141,7 +2146,7 @@ jump_server_ip = vm_ip_for.call('bms_jump_server', '192.168.100.10')
           "takeable": true,
           "readable": true,
           "text": "ENGINEERING WORKSHOP ACCESS LOG\n\nRecent Access:\nJan 9, 23:47 - OptiGrid Tech #1 (Badge: OG-4472)\nJan 9, 23:52 - OptiGrid Tech #2 (Badge: OG-4473)\nJan 10, 00:03 - OptiGrid Tech #3 (Badge: OG-4474)\n\nDuration: 3 hours 17 minutes\nPurpose: 'Network infrastructure maintenance'\n\nVance's note: 'No one told me about this work order.'",
-          "observations": "Access logs showing the ENTROPY operatives had 3+ hours on the OT network",
+          "observations": "Three OptiGrid badges in the workshop for over three hours on the ninth. Vance's note: no work order.",
           "onPickup": { "setVariable": { "evidence_access_logs_found": true } }
         },
         {
@@ -2234,7 +2239,7 @@ jump_server_ip = vm_ip_for.call('bms_jump_server', '192.168.100.10')
           "takeable": true,
           "readable": true,
           "text": "SECURITY CAMERA SYSTEM LOG\n\nANOMALY DETECTED:\n\nJan 9, 23:45 - Jan 10, 03:00\nCameras 7, 8, 12, 15: RECORDING GAPS\nAffected areas: Workshop corridor, Battery Hall 2 access\n\nStatus: 'system glitch' reported to maintenance",
-          "observations": "Evidence of camera tampering during the ENTROPY infiltration",
+          "observations": "Cameras 7, 8, 12 and 15 were not recording from 23:45 to 03:00. The log calls it a system glitch.",
           "onPickup": { "setVariable": { "evidence_camera_tampering_found": true } }
         },
         {
@@ -2430,7 +2435,7 @@ jump_server_ip = vm_ip_for.call('bms_jump_server', '192.168.100.10')
               "takeable": true,
               "readable": true,
               "text": "CRITICAL MASS - OPERATION STATUS\n\nPhase 2: COMPLETE\n- Rack Bank B: PRIMARY overcharge vector armed\n- Rack Banks A & C: REDUNDANCY backups armed\n- BMS / SCADA access: CONFIRMED\n\nVoltage coordinating with Social Fabric for simultaneous regional strikes.\n\nMy assignment: hold Battery Hall 1. Nobody reaches the workshop.",
-              "observations": "Intelligence revealing the multi-bank overcharge infrastructure"
+              "observations": "Bank B is the primary overcharge, with A and C as backups. Cipher is to hold Hall 1."
             }
           ]
         }
@@ -2530,7 +2535,10 @@ jump_server_ip = vm_ip_for.call('bms_jump_server', '192.168.100.10')
           "fingerprintOwner": "Robert Vance",
           "fingerprintCandidates": ["Security Guard", "Cipher", "Relay"],
           "fingerprintDifficulty": "easy",
-          "observations": "A small wall terminal by the rack rows where the duty engineer logs each round. The keypad is smudged with prints. With a fingerprint kit, choose \"Dust for prints\" to lift one. The only kit on site is in the OptiGrid tool case in the workshop (the case is locked). Lifting this print is optional: it is one way into the plant room.",
+          "observations": "A small wall terminal by the rack rows where the duty engineer logs each round. The keypad is smudged with prints.",
+          "observationVariants": [
+            { "condition": "globalVars.plant_reader_seen === true", "value": "A small wall terminal by the rack rows where the duty engineer logs each round. The keypad is smudged with prints. With a fingerprint kit, choose \"Dust for prints\" to lift one. The only kit on site is in the OptiGrid tool case in the workshop (the case is locked). Lifting this print is optional: it is one way into the plant room." }
+          ],
           "puzzle_graph_role": "clue",
           "puzzle_graph_reveals": "robert_vance_fingerprint",
           "puzzle_graph_unlocks": "plant_room"
@@ -2702,7 +2710,7 @@ jump_server_ip = vm_ip_for.call('bms_jump_server', '192.168.100.10')
               "takeable": true,
               "readable": true,
               "text": "OPTIGRID SOLUTIONS - REGIONAL OPERATIONS LOG\n\nFacilities Accessed (Phase 2):\n- Albion Energy Storage (THIS FACILITY) - STATUS: READY\n- Cascade Valley Power Station - STATUS: COMPROMISED\n- Metro Transit Control Centre - STATUS: IN PROGRESS\n\nCoordination: Critical Mass (infrastructure) + Social Fabric (public chaos)\n\nThe Architect approves Phase 3 advancement upon successful execution.",
-              "observations": "Intelligence revealing coordinated regional infrastructure attacks"
+              "observations": "Albion is marked ready. Cascade Valley is compromised. Metro Transit is in progress."
             }
           ]
         },
@@ -2835,7 +2843,7 @@ jump_server_ip = vm_ip_for.call('bms_jump_server', '192.168.100.10')
           "spriteConfig": { "idleFrameRate": 6, "walkFrameRate": 10 },
           "koImmune": true,
           "eventMappings": [
-            { "_comment": "m04 S2-02: one line when the player comes in (voiced, 3 words).", "eventPattern": "room_entered:battery_hall_2", "condition": "globalVars.crew_warned !== true && globalVars.crew_hurt !== true && globalVars.racks_vented !== true", "onceOnly": true, "barkDelay": 4500, "bark": "Mind the cables." },
+            { "_comment": "m04 S2-02: one line when the player comes in (voiced, 3 words). m6: cooldown 60 s as well as onceOnly.", "eventPattern": "room_entered:battery_hall_2", "condition": "globalVars.crew_warned !== true && globalVars.crew_hurt !== true && globalVars.racks_vented !== true", "onceOnly": true, "cooldown": 60000, "barkDelay": 4500, "bark": "Mind the cables." },
             { "_comment": "m04 S2-05a: the Dee swap, hide half. Runs on the player's next room change that is not Hall 2 or the SCADA room, so she never vanishes on screen. The only setGlobal of crew_hurt in the scenario. Conditions are the global grammar, no parentheses.", "eventPattern": "room_entered", "condition": "data.roomId !== 'battery_hall_2' && data.roomId !== 'scada_control_room' && globalVars.dee_window_over === true && globalVars.relay_hunting === true && globalVars.crew_warned !== true && globalVars.crew_hurt !== true && globalVars.operative_relay_defeated !== true && globalVars.voltage_neutralised !== true", "onceOnly": true, "setVisible": false, "setGlobal": { "crew_hurt": true } },
             { "_comment": "m04 S2-06c: crew warned, she walks out with the rest (after the swap she is already gone from here; dee_tied stays).", "eventPattern": "global_variable_changed:crew_warned", "condition": "value === true", "onceOnly": true, "walkOut": { "to": "battery_hall_1" } },
             { "_comment": "m04 S2-07c: unwarned vent, only if she was not taken (dee_tied is left alone).", "eventPattern": "global_variable_changed:racks_vented", "condition": "value === true && globalVars.crew_warned !== true && globalVars.crew_hurt !== true", "onceOnly": true, "setVisible": false },
@@ -2855,8 +2863,8 @@ jump_server_ip = vm_ip_for.call('bms_jump_server', '192.168.100.10')
           "spriteConfig": { "idleFrameRate": 6, "walkFrameRate": 10 },
           "koImmune": true,
           "eventMappings": [
-            { "_comment": "m04 S2-04: two barks when the player comes in (voiced, 8 and 5 words).", "eventPattern": "room_entered:battery_hall_2", "condition": "globalVars.crew_warned !== true && globalVars.racks_vented !== true", "onceOnly": true, "barkDelay": 2500, "bark": "Foreman says the hall's been sour all night." },
-            { "_comment": "m04 S2-04", "eventPattern": "room_entered:battery_hall_2", "condition": "globalVars.crew_warned !== true && globalVars.racks_vented !== true", "onceOnly": true, "barkDelay": 7000, "bark": "Not my job to ask." },
+            { "_comment": "m04 S2-04: two barks when the player comes in (voiced, 8 and 5 words). m6: cooldown 60 s as well as onceOnly.", "eventPattern": "room_entered:battery_hall_2", "condition": "globalVars.crew_warned !== true && globalVars.racks_vented !== true", "onceOnly": true, "cooldown": 60000, "barkDelay": 2500, "bark": "Foreman says the hall's been sour all night." },
+            { "_comment": "m04 S2-04. m6: cooldown 60 s as well as onceOnly.", "eventPattern": "room_entered:battery_hall_2", "condition": "globalVars.crew_warned !== true && globalVars.racks_vented !== true", "onceOnly": true, "cooldown": 60000, "barkDelay": 7000, "bark": "Not my job to ask." },
             { "_comment": "m04 S2-06b: crew warned, he walks out with the rest.", "eventPattern": "global_variable_changed:crew_warned", "condition": "value === true", "onceOnly": true, "walkOut": { "to": "battery_hall_1" } },
             { "_comment": "m04 S2-07b: unwarned vent.", "eventPattern": "global_variable_changed:racks_vented", "condition": "value === true && globalVars.crew_warned !== true", "onceOnly": true, "setVisible": false },
             { "_comment": "m04 S2 catch-up: the crew_warned mapping above only exists once this room has loaded; a warn before that is read here.", "eventPattern": "room_entered:battery_hall_2", "condition": "globalVars.crew_warned === true", "setVisible": false },
@@ -3010,7 +3018,8 @@ jump_server_ip = vm_ip_for.call('bms_jump_server', '192.168.100.10')
               "eventPattern": "room_entered:plant_room",
               "condition": "globalVars.voltage_escaped === true",
               "setVisible": false
-            }
+            },
+            { "_comment": "m04 story M6: Voltage at the bench when the trigger race is lost. Appended last (index rule).", "eventPattern": "global_variable_changed:vented_by_trigger", "condition": "value === true && globalVars.voltage_escaped !== true", "onceOnly": true, "bark": "That's B. Press your button now if you like." }
           ]
         },
         {
@@ -3327,6 +3336,7 @@ jump_server_ip = vm_ip_for.call('bms_jump_server', '192.168.100.10')
           "color": 16729122,
           "pulse": true
         },
+        { "type": "lighting_dip", "level": 0.35, "ms": 2400 },
         {
           "type": "hint",
           "title": "HE REACHED THE LAPTOP",
@@ -3356,7 +3366,7 @@ jump_server_ip = vm_ip_for.call('bms_jump_server', '192.168.100.10')
         {
           "type": "hint",
           "title": "H\u2082 ADVISORY: RACK BANK B",
-          "message": "The hydrogen alarm in Battery Hall 2 has gone. Bank B is venting hydrogen, the stage before fire. The hardwired ESD pushbutton is in the plant room."
+          "message": "The hydrogen alarm in Battery Hall 2 has gone. Bank B is leaking hydrogen, the stage before fire. The hardwired ESD pushbutton is in the plant room."
         }
       ]
     },
@@ -3382,7 +3392,7 @@ jump_server_ip = vm_ip_for.call('bms_jump_server', '192.168.100.10')
         {
           "type": "hint",
           "title": "H\u2082 ADVISORY: RACK BANK B",
-          "message": "The hydrogen alarm in Battery Hall 2 has gone. Bank B is venting hydrogen, the stage before fire. The hardwired ESD pushbutton is in the plant room."
+          "message": "The hydrogen alarm in Battery Hall 2 has gone. Bank B is leaking hydrogen, the stage before fire. The hardwired ESD pushbutton is in the plant room."
         }
       ]
     },
@@ -3410,6 +3420,14 @@ jump_server_ip = vm_ip_for.call('bms_jump_server', '192.168.100.10')
       "showCountdown": true,
       "actions": [
         {
+          "type": "tint_objects",
+          "roomId": "battery_hall_2",
+          "textureKey": "batrack",
+          "color": 16729122,
+          "pulse": true
+        },
+        { "type": "lighting_dip", "level": 0.35, "ms": 2400 },
+        {
           "type": "hint",
           "title": "THERMAL RUNAWAY: BANK B",
           "message": "Bank B has gone. The hall is burning and the feed has dropped. It is not over. Banks A and C are still holding, and the shutdown will still save them. Get to the button."
@@ -3428,6 +3446,14 @@ jump_server_ip = vm_ip_for.call('bms_jump_server', '192.168.100.10')
       "setGlobal": { "racks_vented": true, "casualties_occurred": true, "vented_by_alarm_clock": true, "urgency_stage": 4 },
       "showCountdown": true,
       "actions": [
+        {
+          "type": "tint_objects",
+          "roomId": "battery_hall_2",
+          "textureKey": "batrack",
+          "color": 16729122,
+          "pulse": true
+        },
+        { "type": "lighting_dip", "level": 0.35, "ms": 2400 },
         {
           "type": "hint",
           "title": "THERMAL RUNAWAY: BANK B",
@@ -3611,6 +3637,7 @@ jump_server_ip = vm_ip_for.call('bms_jump_server', '192.168.100.10')
 
     <%# Struggling run A (F4): HaX's night-crew text has been sent (either trigger). %>
     "crew_hint_texted": false,
+    "level2_hint_texted": false,
 
     <%# Phase 8 final check (F1): Relay turned hostile (the other operatives already
         have cipher_engaged / static_engaged / guard_hostile / voltage_fight_started). %>
