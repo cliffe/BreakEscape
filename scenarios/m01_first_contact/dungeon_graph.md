@@ -9,7 +9,7 @@ Infiltrate Viral Dynamics Media to investigate suspected ENTROPY operations. Gat
 | Metric | Value |
 |---|---|
 | Story aims | 10 |
-| Total tasks | 29 (4 optional) |
+| Total tasks | 29 (5 optional) |
 | VM flag challenges | 4 |
 | Physical locks | 13 |
 | AND-gate convergences | 3 |
@@ -605,28 +605,29 @@ flowchart TD
   rc_obj63_63{"Out of Office Note"}
   rc_obj64_64{"IT Incident Log"}
   rc_obj65_65{"Disinformation Research"}
-  rc_obj66_66{"SAFETYNET Contact"}
-  rc_npc_maya_chen_67("Maya Chen")
-  rc_derek_computer_68[["Derek's Computer"]]
-  rc_obj69_69{"IT Security Anomaly Report"}
-  rc_obj70_70{"Recovered Email - K.Park"}
-  rc_obj71_71{"Personal Notes - Safe"}
-  rc_contingency_files_72{"CONTINGENCY - IT Audit Response"}
-  rc_obj73_73{"Encoded Note (1)"}
-  rc_obj74_74{"Encoded Note (2)"}
-  rc_derek_personal_safe_75[["Derek's Personal Safe"]]
-  rc_obj76_76{"The Architect's Letter"}
-  rc_derek_cabinet_77[["Derek's Filing Cabinet"]]
-  rc_obj78_78{"Operation Shatter Casualty Projections"}
-  rc_obj79_79{"Social Fabric Manifesto"}
-  rc_obj80_80{"Campaign Materials"}
-  rc_obj81_81{"Derek's Calendar"}
-  rc_vm_launcher_intro_linux_82{"IT Audit Station (Kali)"}
-  rc_flag_station_dropsite_83{"SAFETYNET Drop-Site Terminal"}
-  rc_entropy_encrypted_archive_84[["ENTROPY Encrypted Archive"]]
-  rc_obj85_85{"Operation Shatter: Architect's Authorisation"}
-  rc_obj86_86{"ENTROPY Network Architecture"}
-  rc_obj87_87{"Operation Shatter Target Database"}
+  rc_maya_pc_66[["Maya's Monitor"]]
+  rc_obj67_67{"Unsent draft"}
+  rc_npc_maya_chen_68("Maya Chen")
+  rc_derek_computer_69[["Derek's Computer"]]
+  rc_obj70_70{"IT Security Anomaly Report"}
+  rc_obj71_71{"Recovered Email - K.Park"}
+  rc_obj72_72{"Personal Notes - Safe"}
+  rc_contingency_files_73{"CONTINGENCY - IT Audit Response"}
+  rc_obj74_74{"Encoded Note (1)"}
+  rc_obj75_75{"Encoded Note (2)"}
+  rc_derek_personal_safe_76[["Derek's Personal Safe"]]
+  rc_obj77_77{"The Architect's Letter"}
+  rc_derek_cabinet_78[["Derek's Filing Cabinet"]]
+  rc_obj79_79{"Operation Shatter Casualty Projections"}
+  rc_obj80_80{"Social Fabric Manifesto"}
+  rc_obj81_81{"Campaign Materials"}
+  rc_obj82_82{"Derek's Calendar"}
+  rc_vm_launcher_intro_linux_83{"IT Audit Station (Kali)"}
+  rc_flag_station_dropsite_84{"SAFETYNET Drop-Site Terminal"}
+  rc_entropy_encrypted_archive_85[["ENTROPY Encrypted Archive"]]
+  rc_obj86_86{"Operation Shatter: Architect's Authorisation"}
+  rc_obj87_87{"ENTROPY Network Architecture"}
+  rc_obj88_88{"Operation Shatter Target Database"}
 
   reception_area --> main_office_area
   main_office_area --> hallway_west
@@ -706,33 +707,34 @@ flowchart TD
   kevin_office --> rc_obj63_63
   kevin_office --> rc_obj64_64
   maya_office --> rc_obj65_65
-  maya_office --> rc_obj66_66
-  maya_office --> rc_npc_maya_chen_67
-  derek_office --> rc_derek_computer_68
-  rc_derek_computer_68 --> rc_obj69_69
-  rc_derek_computer_68 --> rc_obj70_70
-  rc_derek_computer_68 --> rc_obj71_71
-  rc_derek_computer_68 --> rc_contingency_files_72
-  derek_office --> rc_obj73_73
+  maya_office --> rc_maya_pc_66
+  rc_maya_pc_66 --> rc_obj67_67
+  maya_office --> rc_npc_maya_chen_68
+  derek_office --> rc_derek_computer_69
+  rc_derek_computer_69 --> rc_obj70_70
+  rc_derek_computer_69 --> rc_obj71_71
+  rc_derek_computer_69 --> rc_obj72_72
+  rc_derek_computer_69 --> rc_contingency_files_73
   derek_office --> rc_obj74_74
-  derek_office --> rc_derek_personal_safe_75
-  rc_derek_personal_safe_75 --> rc_obj76_76
-  derek_office --> rc_derek_cabinet_77
-  rc_derek_cabinet_77 --> rc_obj78_78
-  rc_derek_cabinet_77 --> rc_obj79_79
-  rc_derek_cabinet_77 --> rc_obj80_80
-  derek_office --> rc_obj81_81
-  server_room --> rc_vm_launcher_intro_linux_82
-  server_room --> rc_flag_station_dropsite_83
-  server_room --> rc_entropy_encrypted_archive_84
-  rc_entropy_encrypted_archive_84 --> rc_obj85_85
-  rc_entropy_encrypted_archive_84 --> rc_obj86_86
-  rc_entropy_encrypted_archive_84 --> rc_obj87_87
+  derek_office --> rc_obj75_75
+  derek_office --> rc_derek_personal_safe_76
+  rc_derek_personal_safe_76 --> rc_obj77_77
+  derek_office --> rc_derek_cabinet_78
+  rc_derek_cabinet_78 --> rc_obj79_79
+  rc_derek_cabinet_78 --> rc_obj80_80
+  rc_derek_cabinet_78 --> rc_obj81_81
+  derek_office --> rc_obj82_82
+  server_room --> rc_vm_launcher_intro_linux_83
+  server_room --> rc_flag_station_dropsite_84
+  server_room --> rc_entropy_encrypted_archive_85
+  rc_entropy_encrypted_archive_85 --> rc_obj86_86
+  rc_entropy_encrypted_archive_85 --> rc_obj87_87
+  rc_entropy_encrypted_archive_85 --> rc_obj88_88
 
   class reception_area,storage_closet,break_room,conference_room,hallway_west,hallway_east,manager_office,kevin_office,maya_office room
   class main_office_area,it_room,derek_office,server_room lock
-  class rc_reception_desk_phone_1,rc_obj2_2,rc_obj3_3,rc_obj6_6,rc_obj7_7,rc_safetynet_field_guide_ssh_basics_9,rc_safetynet_field_guide_priv_escalation_10,rc_safetynet_field_guide_encoding_decoding_cyberchef_11,rc_safetynet_field_guide_lockpicking_12,rc_office_cooler_14,rc_graham_pc_15,rc_fatima_pc_16,rc_obj18_18,rc_obj19_19,rc_obj20_20,rc_obj21_21,rc_obj22_22,rc_obj23_23,rc_obj24_24,rc_obj26_26,rc_obj30_30,rc_obj31_31,rc_obj32_32,rc_obj33_33,rc_obj34_34,rc_obj36_36,rc_obj37_37,rc_obj38_38,rc_entropy_launch_device_40,rc_obj41_41,rc_obj43_43,rc_obj44_44,rc_obj46_46,rc_obj47_47,rc_obj49_49,rc_obj50_50,rc_obj51_51,rc_obj53_53,rc_obj54_54,rc_cyberchef_workstation_55,rc_obj56_56,rc_obj57_57,rc_patricia_desk_phone_58,rc_obj59_59,rc_obj61_61,rc_obj62_62,rc_obj63_63,rc_obj64_64,rc_obj65_65,rc_obj66_66,rc_obj69_69,rc_obj70_70,rc_obj71_71,rc_contingency_files_72,rc_obj73_73,rc_obj74_74,rc_obj76_76,rc_obj78_78,rc_obj79_79,rc_obj80_80,rc_obj81_81,rc_vm_launcher_intro_linux_82,rc_flag_station_dropsite_83,rc_obj85_85,rc_obj86_86,rc_obj87_87 item
-  class rc_npc_agent_hax_4,rc_npc_sarah_o_brien_5,rc_npc_agent_hax_8,rc_npc_agent_hax_13,rc_npc_fatima_begum_27,rc_npc_graham_whitfield_28,rc_npc_derek_lawson_39,rc_npc_kevin_park_48,rc_npc_maya_chen_67 npc
-  class rc_obj17_17,rc_obj25_25,rc_derek_storage_safe_29,rc_obj35_35,rc_obj42_42,rc_obj45_45,rc_patricia_briefcase_52,rc_obj60_60,rc_derek_computer_68,rc_derek_personal_safe_75,rc_derek_cabinet_77,rc_entropy_encrypted_archive_84 container
+  class rc_reception_desk_phone_1,rc_obj2_2,rc_obj3_3,rc_obj6_6,rc_obj7_7,rc_safetynet_field_guide_ssh_basics_9,rc_safetynet_field_guide_priv_escalation_10,rc_safetynet_field_guide_encoding_decoding_cyberchef_11,rc_safetynet_field_guide_lockpicking_12,rc_office_cooler_14,rc_graham_pc_15,rc_fatima_pc_16,rc_obj18_18,rc_obj19_19,rc_obj20_20,rc_obj21_21,rc_obj22_22,rc_obj23_23,rc_obj24_24,rc_obj26_26,rc_obj30_30,rc_obj31_31,rc_obj32_32,rc_obj33_33,rc_obj34_34,rc_obj36_36,rc_obj37_37,rc_obj38_38,rc_entropy_launch_device_40,rc_obj41_41,rc_obj43_43,rc_obj44_44,rc_obj46_46,rc_obj47_47,rc_obj49_49,rc_obj50_50,rc_obj51_51,rc_obj53_53,rc_obj54_54,rc_cyberchef_workstation_55,rc_obj56_56,rc_obj57_57,rc_patricia_desk_phone_58,rc_obj59_59,rc_obj61_61,rc_obj62_62,rc_obj63_63,rc_obj64_64,rc_obj65_65,rc_obj67_67,rc_obj70_70,rc_obj71_71,rc_obj72_72,rc_contingency_files_73,rc_obj74_74,rc_obj75_75,rc_obj77_77,rc_obj79_79,rc_obj80_80,rc_obj81_81,rc_obj82_82,rc_vm_launcher_intro_linux_83,rc_flag_station_dropsite_84,rc_obj86_86,rc_obj87_87,rc_obj88_88 item
+  class rc_npc_agent_hax_4,rc_npc_sarah_o_brien_5,rc_npc_agent_hax_8,rc_npc_agent_hax_13,rc_npc_fatima_begum_27,rc_npc_graham_whitfield_28,rc_npc_derek_lawson_39,rc_npc_kevin_park_48,rc_npc_maya_chen_68 npc
+  class rc_obj17_17,rc_obj25_25,rc_derek_storage_safe_29,rc_obj35_35,rc_obj42_42,rc_obj45_45,rc_patricia_briefcase_52,rc_obj60_60,rc_maya_pc_66,rc_derek_computer_69,rc_derek_personal_safe_76,rc_derek_cabinet_78,rc_entropy_encrypted_archive_85 container
   class node_start start
 ```
