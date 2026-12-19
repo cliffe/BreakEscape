@@ -292,10 +292,11 @@ test('F5: the pause is one boolean in player.js (no count), so it is the return 
     // all in one synchronous call, so no keydown can arrive between them
     const mgr = read('minigames/framework/minigame-manager.js');
     const end = mgr.slice(mgr.indexOf('    endMinigame(success, result) {'));
-    const iResume = end.indexOf('window.resumeKeyboardInput()');
+    const iResume = end.indexOf('this._restoreAfterClose(ending)');
     const iComplete = end.indexOf('ending.params.onComplete(success, result)');
     const iReturn = end.indexOf('this._startReturnTo(');
     assert.ok(iResume > 0 && iResume < iComplete && iComplete < iReturn);
+    assert.match(mgr, /_restoreAfterClose\(ending\) \{[\s\S]*?window\.resumeKeyboardInput\(\)/);
 });
 
 // ── 0.10: the overlay helper ──

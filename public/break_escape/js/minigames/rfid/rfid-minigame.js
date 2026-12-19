@@ -868,7 +868,13 @@ export function returnToConversationAfterRFID() {
         const cur = window.MinigameFramework && window.MinigameFramework.currentMinigame;
         if (!cur || cur._ending) return false;
         // The reader we are returning from is not a takeover
-        if (cur._sceneType === 'rfid' || cur._sceneType === state.type) return false;
+        if (cur._sceneType === 'rfid') return false;
+        if (cur._sceneType === state.type) {
+            const id = cur.npcId || cur.currentNPCId || (cur.params && cur.params.npcId);
+            // A chat with a different NPC that opened in the gap is not ours
+            if (state.npcId && id && id !== state.npcId) return true;
+            return false;
+        }
         return true;
     }
     function tearDownHalfOpenChat(state) {
@@ -878,6 +884,8 @@ export function returnToConversationAfterRFID() {
         const isChat = cur._sceneType === state.type
             || cur._sceneType === 'person-chat' || cur._sceneType === 'phone-chat';
         if (!isChat) return;
+        const id = cur.npcId || cur.currentNPCId || (cur.params && cur.params.npcId);
+        if (state.npcId && id && id !== state.npcId) return;
         try {
             if (typeof fw.endMinigame === 'function') fw.endMinigame(false, null);
         } catch (e) { /* a half-built chat may throw in cleanup */ }

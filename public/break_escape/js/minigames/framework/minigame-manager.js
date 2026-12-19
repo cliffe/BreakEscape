@@ -182,12 +182,9 @@ export const MinigameFramework = {
         try {
             this.currentMinigame = new MinigameClass(container, params);
         } catch (err) {
-            // Nothing opened, so nothing will close and hand focus back: drop the opener this call
-            // noted (a chained start keeps the first one, which the running chain still owns)
-            if (notedOpener) {
-                this._focusOpener = null;
-                this._focusOpenerKeyboard = false;
-            }
+            // Constructor threw: input is already locked and the auto-created panel is in the
+            // DOM, but nothing will close. Restore the world the same way a close would.
+            this._abandonFailedStart(null, { container, notedOpener, params, sceneType });
             throw err;
         }
         this.currentMinigame._sceneType = sceneType;
@@ -209,21 +206,7 @@ export const MinigameFramework = {
         } catch (err) {
             // A throw in init/start used to leave the half-built scene as currentMinigame,
             // so the panel never ran and nothing would close it (clone resume, 19 Dec).
-            const failed = this.currentMinigame;
-            try { failed.cleanup(); } catch (e) { console.error('cleanup after a failed minigame start threw', e); }
-            const failedContainer = failed.container;
-            if (failedContainer && !failedContainer.hasAttribute?.('data-external')) {
-                try { failedContainer.remove(); } catch (e) { /* already gone */ }
-            }
-            if (this.currentMinigame === failed) this.currentMinigame = null;
-            if (!this.currentMinigame) {
-                this._removeFocusTrap();
-                this._updateBarkLayer();
-            }
-            if (notedOpener) {
-                this._focusOpener = null;
-                this._focusOpenerKeyboard = false;
-            }
+            this._abandonFailedStart(this.currentMinigame, { container, notedOpener, params, sceneType });
             throw err;
         }
         // The ringer re-checks after this swap has finished (phone calls plan 2.9)
@@ -512,10 +495,6 @@ export const MinigameFramework = {
             }
             ending._ending = true;
             this._dropStrandedChatReturn(ending);
-            try { window.playerPoses?.onMinigameEnd?.(ending); } catch (e) { /* cosmetic */ }
-            // Held toasts wait a moment: a panel reopened a tick after this one closes would
-            // otherwise pull them back and show them twice (notifications.js PANEL_SETTLE_MS)
-            window.settleAfterPanelClose?.();
             console.log('Cleaning up current minigame');
             // The end hook runs from the finally below, so a throwing cleanup or onComplete
             // cannot skip it (phone calls plan 2.9, review R2 M2).
@@ -529,32 +508,8 @@ export const MinigameFramework = {
                 console.log('Removing minigame container');
                 container.remove();
             }
-            
-            // Resume keyboard input for game controls
-            if (window.resumeKeyboardInput) {
-                window.resumeKeyboardInput();
-                console.log('Resumed keyboard input after minigame ended');
-            } else {
-                // Fallback to dynamic import if not available on window
-                import('../../../js/core/player.js').then(module => {
-                    if (module.resumeKeyboardInput) {
-                        module.resumeKeyboardInput();
-                        console.log('Resumed keyboard input after minigame ended (via import)');
-                    }
-                });
-            }
-            
-            // Re-enable main game input if we have a main game scene and we disabled it
-            if (this.mainGameScene && this.mainGameScene.input && this.gameInputDisabled) {
-                this.mainGameScene.input.mouse.enabled = true;
-                this.mainGameScene.input.keyboard.enabled = true;
-                this.gameInputDisabled = false;
-                console.log('Re-enabled main game input');
-            }
-            // A minigame that cancels touch events can leave the main game's touch pointers
-            // held down (Phaser drops a cancelled touchend), and then the world ignores every
-            // later touch (slice 7 R4 B1): let go of any still held
-            this.releaseHeldTouchPointers();
+
+            this._restoreAfterClose(ending);
 
             // Call completion callback
             // onComplete may start another minigame (cloner save -> return to the
@@ -694,6 +649,82 @@ export const MinigameFramework = {
         const m = this.currentMinigame;
         if (m && !m._ending && m.params?.suspended === true) {
             m.params.suspended = false;
+        }
+    },
+
+    /**
+     * Put the world back after a minigame closes or fails to start: phone pose, held
+     * toasts, keyboard, main-scene input, held touch pointers. Shared by endMinigame
+     * and the startMinigame catch so a throw cannot leave the player boxed in.
+     * Input is left locked when another minigame is already current (a mapping that
+     * opened during cleanup).
+     */
+    _restoreAfterClose(ending) {
+        try { window.playerPoses?.onMinigameEnd?.(ending); } catch (e) { /* cosmetic */ }
+        // Held toasts wait a moment: a panel reopened a tick after this one closes would
+        // otherwise pull them back and show them twice (notifications.js PANEL_SETTLE_MS)
+        window.settleAfterPanelClose?.();
+        const otherOpen = this.currentMinigame && this.currentMinigame !== ending && !this.currentMinigame._ending;
+        if (!otherOpen) {
+            if (window.resumeKeyboardInput) {
+                window.resumeKeyboardInput();
+                console.log('Resumed keyboard input after minigame ended');
+            } else {
+                import('../../../js/core/player.js').then(module => {
+                    if (module.resumeKeyboardInput) {
+                        module.resumeKeyboardInput();
+                        console.log('Resumed keyboard input after minigame ended (via import)');
+                    }
+                });
+            }
+        }
+        if (!otherOpen && this.mainGameScene && this.mainGameScene.input && this.gameInputDisabled) {
+            this.mainGameScene.input.mouse.enabled = true;
+            this.mainGameScene.input.keyboard.enabled = true;
+            this.gameInputDisabled = false;
+            console.log('Re-enabled main game input');
+        }
+        // A minigame that cancels touch events can leave the main game's touch pointers
+        // held down (Phaser drops a cancelled touchend), and then the world ignores every
+        // later touch (slice 7 R4 B1): let go of any still held
+        if (!otherOpen) this.releaseHeldTouchPointers();
+    },
+
+    /**
+     * Tear down a minigame whose constructor, init or start threw, then restore the
+     * world. A clone reader that never opened hands back to the chat, as a cancel would.
+     */
+    _abandonFailedStart(failed, { container, notedOpener, params, sceneType }) {
+        if (failed) {
+            failed._ending = true;
+            try { failed.cleanup(); } catch (e) { console.error('cleanup after a failed minigame start threw', e); }
+            const failedContainer = failed.container || container;
+            if (failedContainer && !failedContainer.hasAttribute?.('data-external')) {
+                try { failedContainer.remove(); } catch (e) { /* already gone */ }
+            }
+            if (this.currentMinigame === failed) this.currentMinigame = null;
+        } else if (container && !container.hasAttribute?.('data-external')) {
+            try { container.remove(); } catch (e) { /* already gone */ }
+        }
+        this._restoreAfterClose(failed);
+        if (!this.currentMinigame) {
+            this._removeFocusTrap();
+            this._updateBarkLayer();
+            try { window.hudLanesRelayout?.(); } catch (e) { /* the lanes re-place on their own frame */ }
+        }
+        if (notedOpener && !this.currentMinigame) {
+            this._focusOpener = null;
+            this._focusOpenerKeyboard = false;
+        }
+        if (params?.returnTo?._parentParams) {
+            this._releaseParent(params.returnTo, false, { aborted: true, startFailed: true });
+        }
+        if (sceneType === 'rfid' && params?.mode === 'clone' && typeof window !== 'undefined'
+            && window.pendingConversationReturn) {
+            if (failed) failed._returnsToChat = true;
+            window.pendingConversationReturn.returning = true;
+            const resume = window.returnToConversationAfterRFID;
+            if (typeof resume === 'function') setTimeout(() => resume(), 100);
         }
     },
 
