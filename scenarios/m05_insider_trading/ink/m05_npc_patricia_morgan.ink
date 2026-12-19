@@ -699,7 +699,7 @@ Patricia Morgan: I sign that log off every Monday. I never once read the front d
     #influence_decreased
     Patricia Morgan: That's why nobody caught him. I asked why he did it.
     -> reason_wrong
-+ {found_medical_bills} [Money. His wife's treatment isn't covered, and he's borrowed against the house.]
++ {found_medical_bills or found_vetting_file} [Money. His wife's treatment isn't covered, and he's borrowed against the house.]
     {proof_given:
         Patricia Morgan: Money. And you've shown me how. That's both.
         -> significant_reaction

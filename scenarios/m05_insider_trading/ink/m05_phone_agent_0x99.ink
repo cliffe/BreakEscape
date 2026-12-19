@@ -658,7 +658,7 @@ If she's the wrong name, the right one has just watched Security move. Be sure a
     That's why nobody caught him. I asked why he did it.
     #exit_conversation
     -> support_hub
-+ {found_medical_bills} [Money. His wife's treatment isn't covered, and he's borrowed against the house.]
++ {found_medical_bills or found_vetting_file} [Money. His wife's treatment isn't covered, and he's borrowed against the house.]
     {hax_proof_given:
         Money, and you've shown me how. That's both.
         -> hax_named
