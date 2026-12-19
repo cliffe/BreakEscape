@@ -12,7 +12,7 @@ const here = dirname(fileURLToPath(import.meta.url));
 const tools = join(here, '..', '..', 'tools', 'playtest');
 // The nested trains below must sort themselves: a TRAIN_CHECK_TIER exported for the outer train
 // (TRAIN_CHECK_TIER=full train-check.sh ...) would otherwise force them to full.
-const { TRAIN_CHECK_TIER: _outerTier, ...cleanEnv } = process.env;
+const { TRAIN_CHECK_TIER: _outerTier, TRAIN_CHECK_SKIP_RAILS: _sr, TRAIN_CHECK_SKIP_JS: _sj, TRAIN_CHECK_SKIP_CORPUS: _sc, ...cleanEnv } = process.env;
 let root, repo, wt;
 
 function git(cwd, ...args) {
