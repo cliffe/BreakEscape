@@ -1,0 +1,16 @@
+{
+"imports": { "m01_maya_ko": true },
+"steps": [
+{ "note": "OC13: Dillard is in the stacks. Old Coyote is knocked out. HaX texts that Dillard saw it, once." },
+{ "ko": "old_coyote" },
+{ "said": ["I asked you not to."], "notSaid": ["Dillard saw that"] },
+{ "set": { "old_coyote_ko": false, "tran_alerted": true } },
+{ "ko": "old_coyote" },
+{ "said": ["Dillard saw that. He's not moving yet. Don't give him a reason."] },
+{ "ko": "old_coyote" },
+{ "notSaid": ["Dillard saw that"] },
+{ "set": { "archive_guard_ko": true, "old_coyote_ko": false } },
+{ "ko": "old_coyote" },
+{ "notSaid": ["Dillard saw that"] }
+]
+}

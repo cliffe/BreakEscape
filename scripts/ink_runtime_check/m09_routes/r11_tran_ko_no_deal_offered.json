@@ -3,7 +3,7 @@
 { "note": "R11: Tran knocked out in a fight records ko. Had the letters been saved, the deal choice would only show for a Tran who is still at his keyboard; here it stays hidden because he is no longer at his keyboard. The wipe task closes when flag 1 lands, in either order." },
 { "ko": "jesse_tran" },
 { "expect": { "tran_outcome": "ko" } },
-{ "tasks": { "stop_the_tape_wipe": "open" } },
+{ "tasks": { "stop_the_tape_wipe": "unlocked" } },
 { "flag": 1 },
 { "tasks": { "stop_the_tape_wipe": "completed" } },
 { "set": { "cage_bin": "derek_file" } },

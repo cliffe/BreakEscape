@@ -1,0 +1,13 @@
+{
+  "key": "23fab5eb9c272b2ec32b03079ebf0c9d",
+  "npc": "closing_debrief",
+  "text": "Kowalczyk knows we know. She will be where he is. So will we.",
+  "voice": "Charon",
+  "style": "SAFETYNET's director. Consistent British Received Pronunciation accent throughout -- do not shift to any other accent. Low, deliberate, unhurried. Tonight he can finally prove what he has suspected for months, and he will not say the name until he can; under the control is grief for two agents he sent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m09_digital_archaeology",
+  "source": "generate",
+  "generated": "2026-12-18",
+  "recorded_at": "2026-12-18T23:55:01Z"
+}

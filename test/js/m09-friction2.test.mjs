@@ -82,5 +82,5 @@ test('afterwards ends in the hub so the safe topic shows on the first reopen', (
 test('HaX texts around the cage, cabinet and file pickup are at least 5 s apart', () => {
     assert.match(erb, /"That cabinet takes a print\. She stamps everything\.", delay: 2000, msg_delay: 8000\)/);
     assert.match(erb, /"She can change a PIN tomorrow\.[^"]*", delay: 2000, msg_delay: 8000\)/);
-    assert.match(erb, /"She won't stop for asking\. Find something in that cabinet she never put on her list, and show her\.",\s*delay: 16000\)/);
+    assert.match(erb, /"Asking won't do it\. Show her something\.", delay: 16000\)/);
 });

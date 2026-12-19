@@ -92,15 +92,24 @@ test('ink: ghost_offer_made is set only once the terms are spoken', () => {
 });
 
 test('ransom paid: Ghost and HaX each add one short plain text, on their lists', () => {
-    const g = ghost.eventMappings.find(m => m.eventPattern === 'global_variable_changed:paid_ransom');
+    const paidMaps = ghost.eventMappings.filter(m => m.eventPattern === 'global_variable_changed:paid_ransom');
+    const g = paidMaps[0];
+    const dealPaid = paidMaps[1];
     const h = hax.eventMappings.find(m => m.eventPattern === 'global_variable_changed:paid_ransom' && m.sendTimedMessage);
-    assert.ok(g && h);
-    for (const m of [g, h]) {
+    assert.ok(g && dealPaid && h);
+    assert.equal(paidMaps.length, 2);
+    for (const m of [g, dealPaid, h]) {
         assert.ok(m.onceOnly);
         assert.ok(words(m.sendTimedMessage.message) <= 25, m.sendTimedMessage.message);
     }
+    assert.match(g.condition, /ghost_deal_accepted !== true/);
     assert.match(g.sendTimedMessage.message, /£150,000/);
     assert.match(g.sendTimedMessage.message, /next hospital/);
+    assert.match(dealPaid.condition, /ghost_deal_accepted === true/);
+    assert.match(dealPaid.sendTimedMessage.message, /said yes to my keys, then paid me anyway/);
+    assert.equal(dealPaid.sendTimedMessage.delay, g.sendTimedMessage.delay);
+    assert.equal(dealPaid.sendTimedMessage.targetKnot, g.sendTimedMessage.targetKnot);
+    assert.equal(ghost.eventMappings.at(-1), dealPaid, 'deal-then-paid mapping appended last');
     assert.match(h.sendTimedMessage.message, /no trail back to Ghost/);
 });
 

@@ -7,7 +7,7 @@
  },
  "steps": [
   {
-   "note": "r46 (S2-5): exposed, deal accepted but another route ran."
+   "note": "r46 (S2-5, S10 G1e): exposed, deal accepted, then paid. Ghost got the money and the example."
   },
   {
    "talk": "debrief",
@@ -15,10 +15,11 @@
   },
   {
    "said": [
-    "The deal never ran"
+    "Ghost got the money and the example"
    ],
    "notSaid": [
-    "public example"
+    "The deal never ran",
+    "Ghost got nothing from you"
    ]
   }
  ]

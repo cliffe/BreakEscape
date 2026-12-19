@@ -57,6 +57,10 @@ VAR threat_heard = false // set once he has said "I won't be asking" / "I'm not 
 // (los.challengeOnSight resumeEvent) and reopen_menu puts the same menu back, instead of on_sighted
 // turning him hostile.
 VAR terry_menu_pending = "none" // Synced scenario global
+// m9: after he waves the player on, the next talk is "Still here?", not "You again."
+VAR just_waved_on = false
+// m21: the Sterling excuse already said she keeps odd hours.
+VAR odd_hours_said = false
 
 // Root divert. When a conversation has ended (-> DONE), the engine restores only
 // its variables on the next talk and continues from the root (npc-conversation-
@@ -134,8 +138,13 @@ VAR terry_menu_pending = "none" // Synced scenario global
         ~ fight_was_reset = false
         Terry Mott: Back on your feet, then. One wrong move and I'm on the radio.
     - else:
-        // D3-20: varied re-entry.
-        Terry Mott: {&You again.|Still here, then.|You're making my night very long.}
+        { just_waved_on:
+            ~ just_waved_on = false
+            Terry Mott: Still here?
+        - else:
+            // D3-20: varied re-entry.
+            Terry Mott: {&You again.|Still here, then.|You're making my night very long.}
+        }
     }
     ~ hub_quiet = true
     -> hub
@@ -349,6 +358,7 @@ Terry Mott: Next time, I ring it in. #delivery: cold and final, flat and low, no
             #set_global:terry_to_sterling:true
             #set_global:guard_waved_on:true
             Terry Mott: Notebook, files. I'll ask her myself.
+            ~ just_waved_on = true
             ~ idle_quiet = true
             #exit_conversation
             -> guard_idle
@@ -360,7 +370,7 @@ Terry Mott: Next time, I ring it in. #delivery: cold and final, flat and low, no
     - ffion_night_story == "sterling":
         ~ guard_influence = guard_influence + 10
         # influence_increased
-        Terry Mott: Ffion said the same. Still nobody told me.
+        Terry Mott: Ffion said she was expecting you. Still nobody told me.
     - day_greeted:
         // D4-3: calls back his afternoon "she'd have told me. She hasn't."
         ~ guard_influence = guard_influence + 5
@@ -369,6 +379,7 @@ Terry Mott: Next time, I ring it in. #delivery: cold and final, flat and low, no
     - else:
         ~ guard_influence = guard_influence + 10
         # influence_increased
+        ~ odd_hours_said = true
         Terry Mott: Ms. Sterling told me nothing about it. Still, she keeps odd hours. Alright.
     }
     -> excuse_victoria
@@ -436,7 +447,11 @@ Terry Mott: You got ID? Key card?
 { victoria_fate == "" and not sterling_gone:
     #set_global:terry_to_sterling:true
 }
-Terry Mott: She does ring down at odd hours. Which files?
+{ odd_hours_said:
+    Terry Mott: Which files?
+- else:
+    Terry Mott: She does ring down at odd hours. Which files?
+}
 * [Training programme enrolment forms. From her office.]
     ~ guard_influence = guard_influence + 10
     # influence_increased
@@ -452,6 +467,7 @@ Terry Mott: She does ring down at odd hours. Which files?
         Narrator: He tries her phone. It rings out.
         Terry Mott: Not answering. Get your files and be quick about it.
     }
+    ~ just_waved_on = true
     ~ idle_quiet = true
     #exit_conversation
     -> guard_idle
@@ -468,6 +484,7 @@ Terry Mott: She does ring down at odd hours. Which files?
         Narrator: He tries her phone. It rings out.
         Terry Mott: Not answering. Get your files and be quick about it.
     }
+    ~ just_waved_on = true
     ~ idle_quiet = true
     #exit_conversation
     -> guard_idle
@@ -546,6 +563,7 @@ Terry Mott: ...Five hundred?
 Terry Mott: You finish whatever you're doing and you're gone. I never saw you.
 Terry Mott: And if anyone asks, I was on the other side of the building doing rounds.
 ~ bribe_accepted = true
+~ just_waved_on = true
 #set_global:guard_bribed:true
 ~ guard_influence = guard_influence + 30
 # influence_increased
@@ -576,6 +594,7 @@ Terry Mott: SAFETYNET. Never heard of you. Is that meant to make me feel better?
     ~ guard_influence = guard_influence + 20
     # influence_increased
     Terry Mott: Not even her. Right. I'm going to regret this.
+    Terry Mott: She signs my wages, mind.
     -> safetynet_cooperation
 * [Help me, you help the people this is aimed at. Hinder me, you're obstructing.]
     ~ guard_influence = guard_influence + 25
@@ -592,6 +611,7 @@ Terry Mott: What do you need from me?
     ~ guard_influence = guard_influence + 10
     # influence_increased
     Terry Mott: Done. I'll be on the other side of the building if anyone asks.
+    ~ just_waved_on = true
     ~ idle_quiet = true
     #exit_conversation
     -> guard_idle
@@ -609,6 +629,7 @@ Terry Mott: What do you need from me?
     -> coop_hub
 + [That's all. Carry on with your patrol.]
     Terry Mott: Right you are. I never saw you. I'm good at that, as it goes.
+    ~ just_waved_on = true
     ~ idle_quiet = true
     #exit_conversation
     -> guard_idle
@@ -645,6 +666,7 @@ Terry Mott: What do you need from me?
     { not guard_suspicious:
         Terry Mott: Mind how you go.
     }
+    ~ just_waved_on = true
     ~ idle_quiet = true
     #exit_conversation
     -> guard_idle
@@ -805,6 +827,7 @@ Narrator: The guard reaches for his radio.
     -> trespass_warning
 * [Okay, okay. I'm leaving now.]
     Terry Mott: Then go. Slowly. Back the way you came. #delivery: tight and wary, low and clipped, the radio still in his hand Every word clearly enunciated, his South London accent and age kept.
+    #set_global:guard_police_called:true
     ~ terry_menu_pending = "none"
     #set_global:terry_menu_pending:none
     Narrator: He steps aside, torch on you, and waits for you to go. #set_global:terry_ordered_out:true

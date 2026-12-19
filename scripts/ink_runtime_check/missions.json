@@ -457,7 +457,8 @@
       "vm_flag3_reward": false,
       "danny_ko": false,
       "named_target_selection": false,
-      "ffion_night_story": ""
+      "ffion_night_story": "",
+      "guard_police_called": false
     },
     "npcs": [
       {
