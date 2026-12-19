@@ -1,6 +1,7 @@
-// Hold HUD toasts while a person-chat or phone-chat is open, then show them in order
-// when it closes. A line flush must not dump "Note Added" over the open chat (m02
-// Sarah Kim, #give_item:notes:kim_statement).
+// Hold HUD toasts while a person-chat is open, then show them in order when it closes.
+// A line flush must not dump "Note Added" over the open person-chat (m02 Sarah Kim,
+// #give_item:notes:kim_statement). Phone-chat keeps the E5 per-line flush: a Task
+// Complete shows with the line that earns it (m09 F10).
 // Run with: bin/test-js test/js/chat-toast-hold.test.mjs
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -64,7 +65,7 @@ test.afterEach(async () => {
     await wait(450);
 });
 
-test('queued while talking: note, item, task and objective toasts stay off the open chat', () => {
+test('queued while talking: note, item, task and objective toasts stay off the open person-chat', () => {
     const appended = stubDom();
     openChat('person-chat');
     assert.equal(T.showNotification('Added "Kim statement" to your notes.', 'info', 'Note Added', 0), null);
@@ -72,7 +73,7 @@ test('queued while talking: note, item, task and objective toasts stay off the o
     assert.equal(T.showNotification('✓ Meet Dr Kim', 'success', 'Task Complete', 0), null);
     assert.equal(T.showNotification('New Objective: Access IT', 'objective', '', 0), null);
     T.flushHeldNotifications();
-    assert.equal(appended.length, 0, 'line flush does not paint over the chat');
+    assert.equal(appended.length, 0, 'line flush does not paint over the person-chat');
     assert.equal(T.conversationHoldsToasts(), true);
 });
 
@@ -96,14 +97,29 @@ test('nothing held when not talking', () => {
     assert.equal(T.conversationHoldsToasts(), false);
 });
 
-test('phone-chat holds the same way; a warning still shows at once', () => {
+test('phone-chat per-line flush shows a held Task Complete while the call is still open', () => {
     const appended = stubDom();
     openChat('phone-chat');
-    assert.equal(T.showNotification('New Note: Brief', 'info', '', 0), null);
+    assert.equal(T.conversationHoldsToasts(), false, 'phone-chat does not hold until close');
+    assert.equal(T.showNotification('✓ Match the hand', 'success', 'Task Complete', 0), null);
     T.showNotification('Could not take the note.', 'error', 'Item Not Received', 0);
-    T.flushHeldNotifications();
-    assert.equal(appended.length, 1);
+    assert.equal(appended.length, 1, 'the error shows at once; the completion is held');
     assert.equal(appended[0]._toast.type, 'error');
+    T.flushHeldNotifications();
+    assert.equal(appended.length, 2, 'the line flush paints the Task Complete');
+    assert.equal(appended[1]._toast.title, 'Task Complete');
+});
+
+test('person-chat holds a Task Complete through a line flush, then shows it on close', async () => {
+    const appended = stubDom();
+    openChat('person-chat');
+    assert.equal(T.showNotification('✓ Meet Dr Kim', 'success', 'Task Complete', 0), null);
+    T.flushHeldNotifications();
+    assert.equal(appended.length, 0, 'flush is a no-op while person-chat is open');
+    closeChat();
+    await wait(450);
+    assert.equal(appended.length, 1, 'the toast is shown once the chat has closed');
+    assert.equal(appended[0]._toast.title, 'Task Complete');
 });
 
 test('chat UI toasts and overChat feedback are left alone', () => {
@@ -120,22 +136,31 @@ test('chat UI toasts and overChat feedback are left alone', () => {
     assert.equal(appended.length, 1);
 });
 
-test('no loss or duplicate when chats open back to back', async () => {
+test('no loss or duplicate when person-chats open back to back', async () => {
     const appended = stubDom();
     openChat('person-chat');
     T.showNotification('first', 'info', 'Note Added', 0);
     T.showNotification('second', 'success', 'Task Complete', 0);
-    // Close then open the next chat inside the settle window, as a handover does
+    // Close then open the next person-chat at once, as a handover does
     closeChat();
-    T.settleAfterPanelClose();
+    openChat('person-chat');
     T.flushHeldNotifications();
-    openChat('phone-chat');
-    T.flushHeldNotifications();
-    assert.equal(appended.length, 0, 'still held across the handover');
+    assert.equal(appended.length, 0, 'still held while the next person-chat is open');
     closeChat();
-    await wait(900);
+    await wait(450);
     assert.deepEqual(titles(appended), ['Note Added', 'Task Complete']);
     assert.equal(appended.length, 2, 'each toast once');
+});
+
+test('person-chat close then a phone-chat line flush shows the held toasts', () => {
+    const appended = stubDom();
+    openChat('person-chat');
+    T.showNotification('first', 'info', 'Note Added', 0);
+    T.showNotification('second', 'success', 'Task Complete', 0);
+    closeChat();
+    openChat('phone-chat');
+    T.flushHeldNotifications();
+    assert.deepEqual(titles(appended), ['Note Added', 'Task Complete']);
 });
 
 test('a minigame start during a hold does not drop the queue', async () => {
@@ -147,7 +172,6 @@ test('a minigame start during a hold does not drop the queue', async () => {
         isOpen: (s) => s === 'backup-recovery'
     };
     T.holdRecentNotifications(Date.now(), { dismissStale: false });
-    T.flushHeldNotifications();
     assert.equal(appended.length, 0, 'still held behind the new minigame');
     closeChat();
     await wait(450);
@@ -174,11 +198,63 @@ test('a game reload drops the in-memory queue; the reward is already in state so
     assert.match(src, /_receiveNote\(item\)/, 'give_item notes land in the notepad before the toast');
 });
 
-test('objective type is held only while a conversation is open', () => {
+test('objective type is held only while a person-chat is open', () => {
     const appended = stubDom();
     closeChat();
     window.MinigameFramework = { currentMinigame: { _sceneType: 'pin' }, isOpen: () => true };
     const shown = T.showNotification('New Objective: elsewhere', 'objective', '', 0);
     assert.ok(shown, 'no conversation: objective toast still shows over another minigame');
     assert.equal(appended.length, 1);
+    stubDom();
+    openChat('phone-chat');
+    const phoneShown = T.showNotification('New Objective: on a call', 'objective', '', 0);
+    assert.ok(phoneShown, 'phone-chat: objective toast still shows at once');
+});
+
+test('person-chat close lets a Complete toast skip the waiting line', async () => {
+    const appended = stubDom();
+    openChat('person-chat');
+    T.showNotification('Mission updated', 'info', 'Mission Updated', 5000);
+    T.showNotification('Objective updated', 'info', 'Objective Updated', 5000);
+    T.showNotification('✓ Meet Dr Kim', 'success', 'Task Complete', 5000);
+    closeChat();
+    await wait(450);
+    const complete = appended.find((n) => n._toast?.title === 'Task Complete');
+    assert.ok(complete, 'Task Complete is shown on close');
+    assert.equal(complete._toast.immediate, true, 'Complete skips the waiting line, as flushHeldEntries does');
+});
+
+test('Note Added held through a 20 s person-chat is still shown on close', async () => {
+    const appended = stubDom();
+    const start = Date.now();
+    const realNow = Date.now;
+    Date.now = () => start;
+    try {
+        openChat('person-chat');
+        assert.equal(T.showNotification('Added "Memo" to your notes.', 'info', 'Note Added', 3000), null);
+        Date.now = () => start + 20000;
+        closeChat();
+        await wait(450);
+        assert.equal(appended.length, 1, 'Note Added is a reward, not aged-out feedback');
+        assert.equal(appended[0]._toast.title, 'Note Added');
+    } finally {
+        Date.now = realNow;
+    }
+});
+
+test('other feedback held 20 s is still dropped on close', async () => {
+    const appended = stubDom();
+    const start = Date.now();
+    const realNow = Date.now;
+    Date.now = () => start;
+    try {
+        openChat('person-chat');
+        assert.equal(T.showNotification('PIN accepted', 'success', 'PIN Accepted', 4000, { kind: 'feedback' }), null);
+        Date.now = () => start + 20000;
+        closeChat();
+        await wait(450);
+        assert.equal(appended.length, 0, 'PIN Accepted keeps kind:feedback and ages out');
+    } finally {
+        Date.now = realNow;
+    }
 });
