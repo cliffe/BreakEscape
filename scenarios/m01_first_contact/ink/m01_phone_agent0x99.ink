@@ -418,12 +418,14 @@ Most people at Viral Dynamics are legitimate employees. We want ENTROPY, not col
     -> support_hub
 + [What now?]
     {
-    - player_aborted_attack or player_launched_attack:
+    - (player_aborted_attack or player_launched_attack) and operation_shatter_reported:
         It's done. Call me for the debrief when you're ready.
+    - player_aborted_attack or player_launched_attack:
+        It's done. Report Operation Shatter first.
     - derek_confronted:
         Derek's dealt with. Use the launch device to abort Shatter.
     - entropy_reveal_read:
-        You've got the proof. Derek's in the break room.
+        You've got the proof. Confront Derek.
     - else:
         Derek's our primary suspect, but gather proof before confronting.
     }
@@ -556,11 +558,6 @@ If you warn him, keep it quiet. If he panics, Derek notices.
 + [Understood.]
     #exit_conversation
     -> support_hub
-+ [What am I looking for exactly?]
-    Inconsistencies. Someone in the wrong role doing something outside their remit. A timestamp that doesn't add up. Authentication data the system itself has flagged.
-    + + [Understood. I'll look again.]
-        #exit_conversation
-        -> support_hub
 
 // ================================================
 // CLOSING DEBRIEF - Mission Complete

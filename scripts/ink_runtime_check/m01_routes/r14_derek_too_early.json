@@ -7,7 +7,7 @@
   {"expect": {"derek_confronted": false}},
   {"set": {"entropy_reveal_read": true}},
   {"talk": "derek", "reload": true, "picks": ["I've seen the casualty projections", "You wrote those numbers yourself", "I don't need to hear this"]},
-  {"said": ["You're not an IT contractor. And you've found Operation Shatter", "Between 42 and 85 people will die in the first 24 hours", "I calculated every one of them", "This is the launch device for Operation Shatter"],
+  {"said": ["You're not an IT contractor. And you've found Operation Shatter", "Between 42 and 85 people will die in the first 24 hours", "I calculated every one of them", "This is the launch device. It fires on schedule unless someone stops it"],
    "notSaid": ["I'm kind of busy. Maybe check back later"]},
   {"set": {"derek_confronted": true}},
   {"talk": "derek", "reload": true},

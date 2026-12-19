@@ -475,7 +475,7 @@ Agent HaX: That was risky. If he'd panicked, if Derek had noticed...
 + [He deserved to know]
     {
     - kevin_advice == "calm":
-        Agent HaX: He did. He kept his head down, and when investigators found Derek's fake logs, Kevin walked them through every forgery. Career intact.
+        Agent HaX: He did. He kept his head down, and when investigators found Derek's fake logs, Kevin walked them through every forgery. His career is intact.
     - kevin_advice == "document":
         Agent HaX: He did. He wrote everything down that afternoon. When the forged logs surfaced, his timeline was already with a lawyer.
     - else:
@@ -738,7 +738,7 @@ Agent HaX: His defence team is spinning the excessive force angle. You have fiel
     Agent HaX: You knocked Derek out before you'd put a word of the evidence to him. #delivery: dry, unimpressed
 - else:
     Agent HaX: You knocked Derek out before you'd even opened his archive. #delivery: dry, unimpressed
-    Agent HaX: He turned out to be the right man. That was luck, not tradecraft.
+    Agent HaX: He turned out to be the right man. That was luck.
 }
 Agent HaX: His lawyers will open with the assault. Your evidence has to carry the rest.
 
@@ -836,7 +836,7 @@ Agent HaX: But ENTROPY's tactics are now public knowledge. People know to verify
     Agent HaX: In a twisted way, you taught the lesson Derek wanted, just without the deaths.
 }
 
-Agent HaX: Maya's name was in the disclosure. That's on this choice.
+Agent HaX: Maya's name was in the disclosure. That's on you.
 
 -> phase_3_discussion
 
@@ -853,7 +853,7 @@ Agent HaX: He surrendered. Voluntarily.
     Agent HaX: You laid out the archive and the network map, and he put the device down.
 }
 
-+ [He said the launch was worthless once it could be traced to him.]
++ [He said it stops being a lesson once it traces back to him.]
     Agent HaX: Fanatics don't surrender. That's what makes this unusual.
     Agent HaX: Either the evidence genuinely broke something in him, or he's calculating. Weighing martyrdom against cooperation.
     -> surrender_outcome_debrief

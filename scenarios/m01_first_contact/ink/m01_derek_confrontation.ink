@@ -276,7 +276,7 @@ In ten years, when no one falls for phishing because Operation Shatter taught th
 === confrontation_choice ===
 So. Here we are. What happens now is up to you.
 
-This is the launch device for Operation Shatter. It fires on schedule whether I'm here or not. #delivery: calm, almost amused
+This is the launch device. It fires on schedule unless someone stops it. #delivery: calm, almost amused
 
 But know this. Even if you stop Operation Shatter here, the idea doesn't die. There are other cells. Other believers. Other architects of the inevitable.
 

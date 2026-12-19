@@ -619,7 +619,7 @@ password_hints = "Common passwords: Marketing123, Campaign2024, Viral_Dynamics_A
               "eventPattern": "global_variable_changed:derek_confronted",
               "condition": "value === true && globalVars.final_choice === 'expose' && !globalVars.sarah_ko && globalVars.player_launched_attack !== true",
               "onceOnly": true, "delayMs": 8000, "whenPerceivable": true, "fireOnlyWhenLoaded": true,
-              "bark": "Derek's on the news. They're saying he was behind some plan to send fake emergency alerts. Our Derek." }
+              "bark": "Derek's on the news. Our Derek." }
           ],
           "behavior": {
             "hostile": {
@@ -934,7 +934,7 @@ password_hints = "Common passwords: Marketing123, Campaign2024, Viral_Dynamics_A
               "completeTask": "open_derek_storage_safe",
               "sendTimedMessage": {
                 "delay": 1500,
-                "message": "Derek's private safe. He wasn't just hiding things here: he was running the operation out of this building."
+                "message": "Derek's private safe. He was running the operation out of this building."
               }
             },
             {
@@ -1289,7 +1289,8 @@ password_hints = "Common passwords: Marketing123, Campaign2024, Viral_Dynamics_A
               "sendTimedMessage": { "delay": 3500, "message": "You've put SAFETYNET's methods on the front page. Netherton wants a word when this is over." } },
             { "_comment": "A29: the informant and Derek's-office tasks open once Kevin is met.",
               "eventPattern": "objective_task_completed:meet_kevin", "onceOnly": true,
-              "unlockTask": ["talk_to_maya", "find_derek_access"] },
+              "unlockTask": ["talk_to_maya", "find_derek_access"],
+              "setGlobal": { "m01_kevin_met": true } },
             { "_comment": "A29: Maya already talked to before Kevin: complete her task once it is open.",
               "eventPattern": "objective_task_completed:meet_kevin", "condition": "globalVars.talked_to_maya === true", "onceOnly": true, "delayMs": 800,
               "completeTask": "talk_to_maya" },
@@ -1308,7 +1309,7 @@ password_hints = "Common passwords: Marketing123, Campaign2024, Viral_Dynamics_A
             { "_comment": "A9 (c) surrender: says what he gave up, after the 1000 ms 'Derek is contained' text.",
               "eventPattern": "global_variable_changed:derek_surrendered",
               "condition": "value === true", "onceOnly": true,
-              "sendTimedMessage": { "delay": 3500, "message": "Backup has Derek. He gave them his laptop and phone passwords before they asked. Nobody's made it that easy for us before." } }
+              "sendTimedMessage": { "delay": 3500, "message": "Backup has Derek. He came quietly." } }
           ]
         },
         {
@@ -1930,7 +1931,7 @@ password_hints = "Common passwords: Marketing123, Campaign2024, Viral_Dynamics_A
             { "_comment": "A15 (a): one-off reaction after the launch.",
               "eventPattern": "room_entered:it_room", "onceOnly": true, "delayMs": 1500,
               "condition": "globalVars.player_launched_attack === true && !globalVars.kevin_ko",
-              "bark": "Every phone in the building just went off. Fake hospital closures. Who sends that?" },
+              "bark": "Every phone in the building just went off. Who sends that?" },
             { "_comment": "A9 (c) expose: the news is out. Waits until the player can see him; lost on reload (one-off).",
               "eventPattern": "global_variable_changed:derek_confronted",
               "condition": "value === true && globalVars.final_choice === 'expose' && !globalVars.kevin_ko && globalVars.player_launched_attack !== true",
@@ -2680,6 +2681,7 @@ password_hints = "Common passwords: Marketing123, Campaign2024, Viral_Dynamics_A
     "kevin_advice": "",
     "kevin_evidence_shown": false,
     "campaign_materials_taken": false,
+    "m01_kevin_met": false,
     "m01_debrief_offered": false,
     "ready_for_debrief": false,
 

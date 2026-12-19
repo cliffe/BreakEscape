@@ -15,6 +15,10 @@ VAR maya_settled = false
 
 // Global variable synced from scenario: set once the launch device is aborted or fired
 VAR ready_for_debrief = false
+// A29: talk_to_maya stays locked until Kevin is met (including a KO). Catch-up mapping
+// completes it later if Maya was already talked to.
+VAR talked_to_kevin = false
+VAR m01_kevin_met = false
 
 // ================================================
 // START: FIRST MEETING
@@ -22,7 +26,9 @@ VAR ready_for_debrief = false
 
 === start ===
 #set_variable:talked_to_maya=true
-#complete_task:talk_to_maya
+{talked_to_kevin or m01_kevin_met:
+    #complete_task:talk_to_maya
+}
 {not met_maya:
     Maya Chen: Oh! You startled me. You're the... IT contractor, right? The security auditor?
     -> first_meeting
