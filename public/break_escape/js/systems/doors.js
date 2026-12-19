@@ -223,7 +223,9 @@ export function buildDoorStyleParts(roomId) {
                 const depths = window.DoorStyles.slopedDoorDepths(d.y);
                 // The cut first: it is the part that can fail, and it leaves nothing behind when it does
                 cutKey = buildWallCut(d).key;
-                square = gameRef.add.image(d.x, d.y, side.square);
+                // The square's texture is the resolved style's (eh_lodge_light_sd2 has a light one); sd2's when it has none
+                const squareKey = window.DoorStyles.doorParts(d.style, 'side')?.square || side.square;
+                square = gameRef.add.image(d.x, d.y, squareKey);
                 square.setOrigin(0.5, 0.75);
                 square.setDepth(depths.square);
                 applyDoorTint(square, d.tint);
