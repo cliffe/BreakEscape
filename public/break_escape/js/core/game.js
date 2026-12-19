@@ -3829,14 +3829,23 @@ function npcCoversFarTap(n, obj, stand) {
 function nearestObjectStandClearOfNpcs(obj, player) {
     const pfm = window.pathfindingManager;
     if (pfm?.findNearestWalkableWorldCell) {
-        const clear = findClearStandPoint(obj, player, pfm, INTERACTION_RANGE, {
-            reachOf: (c) => (inReachFrom(c, obj, 4) ? 0 : Infinity),
-            accept: (c) => !standsInsideNpc(c) && lineClearFromFeet(c)
-        });
-        if (clear) return clear;
+        coveredPathCache = new Map();
+        try {
+            const clear = findClearStandPoint(obj, player, pfm, INTERACTION_RANGE, {
+                reachOf: (c) => (inReachFrom(c, obj, 4) ? 0 : Infinity),
+                // A straight line, or a real walk round whoever is covering the object (m02 cov1:
+                // the nurse's body blocked every line from where the far tap stopped)
+                accept: (c) => !standsInsideNpc(c) && (lineClearFromFeet(c) || pathExistsFromFeet(c)),
+                walkOf: pathWalkFromFeet
+            });
+            if (clear) return clear;
+        } finally {
+            coveredPathCache = null;
+        }
     }
     const stand = objectStandPoint(obj, player, standPointDeps(player));
-    if (stand && !standsInsideNpc(stand) && wallClearFrom(stand, obj) && sameRoomFrom(stand, obj)) return stand;
+    if (stand && !standsInsideNpc(stand) && wallClearFrom(stand, obj) && sameRoomFrom(stand, obj)
+        && (lineClearFromFeet(stand) || pathExistsFromFeet(stand))) return stand;
     return null;
 }
 
@@ -3866,6 +3875,8 @@ function retryCoveredFarTap(obj) {
         reachSpan: overlapReachSpan,
         doorRange: DOOR_INTERACTION_RANGE,
         occupied: standsInsideNpc,
+        // Straight line only: overlapStandPoint already falls back to a no-line cell when
+        // none has a clear line, so a blocked joint stand is not the cov1 no-stand case
         pathClear: lineClearFromFeet
     };
     let target = overlapStandPoint(hits, click, player, jointDeps);
@@ -4097,6 +4108,53 @@ function lineClearFromFeet(p) {
     const f = window.player ? playerFeet(window.player) : null;
     if (!pfm?.hasPlayerLineOfSight || !f || !p) return true;
     try { return !!pfm.hasPlayerLineOfSight(f.x, f.y, p.x, p.y, null, { avoidNpcs: true }); } catch (e) { return true; }
+}
+
+// Cache of findWorldPath answers for one covered-retry stand search (cleared after it)
+let coveredPathCache = null;
+
+// Grid path from the feet to p, routing round NPCs as the player's walk does
+// (player.js movePlayerToPoint: findWorldPath(..., true)). The world pathfinder is
+// EasyStar in async mode (npc-pathfinding.js rebuildWorldGrid never calls enableSync),
+// so this turns sync on for the one call, as seating.js and npc-needs.js do.
+function worldPathFromFeet(p) {
+    const pfm = window.pathfindingManager;
+    const f = window.player ? playerFeet(window.player) : null;
+    if (!pfm?.findWorldPath || !f || !p) return null;
+    const key = `${Math.round(f.x)},${Math.round(f.y)}>${Math.round(p.x)},${Math.round(p.y)}`;
+    if (coveredPathCache?.has(key)) return coveredPathCache.get(key);
+    const pf = pfm.worldPathfinder;
+    const canSync = !!(pf && pf.enableSync && pf.disableSync);
+    let path = null, called = false;
+    if (canSync) pf.enableSync();
+    try {
+        pfm.findWorldPath(f.x, f.y, p.x, p.y, (wp) => { called = true; path = wp; }, true);
+    } catch (e) {
+        path = null;
+        called = true;
+    } finally {
+        if (canSync) pf.disableSync();
+    }
+    // No callback: the search is still async, so this is not an answer
+    const found = (called && path?.length) ? path : null;
+    coveredPathCache?.set(key, found);
+    return found;
+}
+
+function pathExistsFromFeet(p) {
+    return !!worldPathFromFeet(p);
+}
+
+// Straight-line length when the line is clear (the walk goes direct); otherwise the path length
+function pathWalkFromFeet(c) {
+    const f = window.player ? playerFeet(window.player) : null;
+    if (!f || !c) return Infinity;
+    if (lineClearFromFeet(c)) return Math.hypot(c.x - f.x, c.y - f.y);
+    const path = worldPathFromFeet(c);
+    if (!path) return Infinity;
+    let d = 0, prev = f;
+    for (const w of path) { d += Math.hypot(w.x - prev.x, w.y - prev.y); prev = w; }
+    return d;
 }
 
 // The player's body at feet point p would overlap an NPC's body (the walk could not end there)
