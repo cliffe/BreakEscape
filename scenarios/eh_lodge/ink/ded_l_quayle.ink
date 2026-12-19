@@ -319,7 +319,6 @@ Prof. Harriet Quayle: Oh, very well. Since you insist. #delivery: grudging
 === quayle_trick_grant ===
 Prof. Harriet Quayle: Someone has read it. Sit down. #delivery: warm, surprised
 Narrator: She tells you where she has been tonight, and when, one place after another. #grant_fact:lodge_quayle_w #set_global:quayle_trick_won:true
-~ se_intel_lodge_quayle_w = true
 ~ quayle_trick_won = true
 -> quayle_push_close
 

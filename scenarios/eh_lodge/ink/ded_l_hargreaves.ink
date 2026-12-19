@@ -312,7 +312,6 @@ Mei Lin Hargreaves: Okay. Fine. Since you really want to. #delivery: reluctant
 === hargreaves_trick_grant ===
 Mei Lin Hargreaves: You're after it too? Then you'll want these. I photographed everything I could. #delivery: eager
 Narrator: She pages back through her notebook. Each entry has a time and a place. #grant_fact:lodge_hargreaves_w #set_global:hargreaves_trick_won:true
-~ se_intel_lodge_hargreaves_w = true
 ~ hargreaves_trick_won = true
 -> hargreaves_push_close
 
