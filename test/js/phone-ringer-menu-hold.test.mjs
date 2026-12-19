@@ -234,7 +234,7 @@ test('while ringing the in-phone panel stays full; once held it collapses to a s
         const cs = w.win.getComputedStyle(strip);
         assert.equal(cs.pointerEvents, 'none');
         assert.equal(cs.zIndex, '50');
-        assert.equal(cs.borderRadius, '0px');
+        assert.ok(cs.borderRadius === '0' || cs.borderRadius === '0px', `no radius, got ${cs.borderRadius}`);
         assert.match(cssSrc, /\.phone-incoming-call\.phone-incoming-call-held \{[^}]*pointer-events:\s*none;/);
         assert.match(cssSrc, /\.phone-incoming-call\.phone-incoming-call-held \{[^}]*z-index:\s*50;/);
         assert.match(cssSrc, /\.phone-incoming-call\.phone-incoming-call-held \{[^}]*border:\s*2px solid/);
