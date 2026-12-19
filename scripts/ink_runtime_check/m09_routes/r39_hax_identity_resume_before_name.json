@@ -2,7 +2,7 @@
 "globals": { "identity_scene_started": true },
 "steps": [
 { "note": "R39: the call dropped before the name was said. The re-ring plays the opening again, hand line included, with no Still here, and carries on to the buttons." },
-{ "talk": "phone", "knot": "identity_resume", "picks": ["I can't tell", "I'd have done the same", "Understood"] },
+{ "talk": "phone", "knot": "identity_resume", "picks": ["Same hand", "I'd have done the same", "Understood"] },
 { "said": ["Did you hold his file to my notebook", "Same hand", "Tomb Beta's owner. It's one of ours", "Dr Adrian Tesseract", "Don't be kind about it"],
   "notSaid": ["Still here. Netherton too"] },
 { "expect": { "identity_name_said": true, "hand_matched": true, "identity_scene_done": true } }
