@@ -472,6 +472,9 @@ How bad are we talking?
 
 They're mass murderers with spreadsheets.
 
+// Reported after the device was used: the briefing below would order a stop that is already over.
+{player_aborted_attack or player_launched_attack: -> shatter_reported_after_device}
+
 {player_name}, listen carefully. Your mission just changed priority.
 
 -> updated_objectives
@@ -503,6 +506,18 @@ Good work discovering this. Now we know what we're dealing with.
 
 Message me if you need support. We're on the clock now.
 
+#exit_conversation
+-> support_hub
+
+=== shatter_reported_after_device ===
+~ operation_shatter_reported = true
+#complete_task:inform_safetynet_operation_shatter
+{player_aborted_attack and not player_launched_attack:
+    And you stopped it before a single alert went out. This goes straight to the top.
+- else:
+    And those alerts went out. Everything you've just told me goes into the response.
+}
+Call me when you're ready for the debrief.
 #exit_conversation
 -> support_hub
 
