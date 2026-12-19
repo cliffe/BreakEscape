@@ -286,6 +286,17 @@ export class PhoneChatMinigame extends MinigameScene {
             });
         }
         
+        // A ringer call can look at the Notepad or the Casebook and come back to the same choice
+        if (this.params.ringerCall) {
+            const { callNotesButton, callCasebookButton } = this.ui.elements;
+            if (callCasebookButton && this._heldCasebook()) callCasebookButton.hidden = false;
+            if (callNotesButton) this.addEventListener(callNotesButton, 'click', (e) => { e.stopPropagation(); this._openPanelOverCall('notes'); });
+            if (callCasebookButton) this.addEventListener(callCasebookButton, 'click', (e) => { e.stopPropagation(); this._openPanelOverCall('casebook'); });
+        } else {
+            this.ui.elements.callNotesButton?.remove();
+            this.ui.elements.callCasebookButton?.remove();
+        }
+
         // A ringer call: the × is End call (row 25), never complete(false) / minigame_failed
         if (this.params.ringerCall && !phoneCloseLocked(this.params)) {
             const closeBtn = this.container?.querySelector('#minigame-close');
@@ -2413,6 +2424,60 @@ export class PhoneChatMinigame extends MinigameScene {
             this.params.suspended = false;   // nothing opened: the call stays as it was
             // The read stopped at the tag: pick it up again rather than leave the call with no choices
             if (this.conversation?.engine?.story?.canContinue) { this.continueStory(); return true; }
+            return false;
+        }
+        return true;
+    }
+
+    /**
+     * The Casebook the player holds, or null (the HUD button's own test, which sits under a call).
+     */
+    _heldCasebook() {
+        const items = window.inventory?.items;
+        return (Array.isArray(items) && items.find(el => el?.scenarioData?.type === 'case-file'
+            && el.scenarioData.minigameData?.mode === 'deduction')) || null;
+    }
+
+    /**
+     * Look at the Notepad or the Casebook in the middle of a ringer call. The call is held the way a
+     * form holds it (suspended, story saved on the pending choices, the ringer keeps the call), and
+     * the panel's own X or Esc brings the same call back at the same choice (returnTo.onOwnClose).
+     * A forced close of the panel (a hit, a knock-out) releases the call as a forced form close does.
+     * Returns true when the panel opened.
+     */
+    _openPanelOverCall(kind) {
+        const fw = window.MinigameFramework;
+        if (!this.params?.ringerCall || this.params.suspended === true || !this._sceneType) return false;
+        if (fw?.currentMinigame !== this || this._ending) return false;
+        const held = kind === 'casebook' ? this._heldCasebook() : null;
+        if (kind === 'casebook' && !held) return false;
+        const returnTo = {
+            sceneType: this._sceneType,
+            onOwnClose: true,
+            params: {
+                startKnot: undefined, resume: undefined, resumeKnot: undefined, fromTag: true,
+                npcId: this.params.npcId || this.currentNPCId
+            }
+        };
+        this._pendingNpcMessages = [];
+        this.saveStoryState();
+        this.params.suspended = true;
+        const conversation = this.conversation;
+        if (!('_baseOnComplete' in this.params)) this.params._baseOnComplete = this.params.onComplete;
+        const base = this.params._baseOnComplete;
+        this.params.onComplete = (success, result) => {
+            if (result && result.viaChild === true) this._releaseAfterFormClose(conversation);
+            return typeof base === 'function' ? base(success, result) : undefined;
+        };
+        try {
+            if (kind === 'casebook') {
+                window.startIntelBoardMinigame?.(held, { returnTo });
+            } else {
+                window.startNotesMinigame?.({ scenarioData: { type: 'notepad', name: 'Notepad' } }, '', '', window.notepadStartIndex?.() ?? 0, false, false, { returnTo });
+            }
+        } catch (e) { console.error('📱 panel over call failed to open', e); }
+        if (!fw.currentMinigame || fw.currentMinigame === this) {
+            this.params.suspended = false;   // nothing opened: the call stays as it was
             return false;
         }
         return true;

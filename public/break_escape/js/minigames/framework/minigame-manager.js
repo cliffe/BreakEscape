@@ -555,7 +555,11 @@ export const MinigameFramework = {
             // Return-to (S12): reopen the parent after onComplete, on a normal exit
             // only, and only if onComplete did not already open something
             if (!suspendedForChild && ending.params?.returnTo) {
-                const reopened = this._startReturnTo(ending.params.returnTo, success, result);
+                // A panel opened over a call (returnTo.onOwnClose) comes back on the player's own X / Esc,
+                // which is a failure close; a hit or a knock-out is not the player's own and releases
+                const ownClose = ending.params.returnTo.onOwnClose === true
+                    && ending.closedByPlayer === true && !(result && result.aborted === true && result.viaChild);
+                const reopened = this._startReturnTo(ending.params.returnTo, success || ownClose, result);
                 if (!reopened && !this.currentMinigame) {
                     this._releaseParent(ending.params.returnTo, success, result);
                 }

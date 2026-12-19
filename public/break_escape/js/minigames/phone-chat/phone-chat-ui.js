@@ -224,7 +224,9 @@ export default class PhoneChatUI {
             choicesContainer: document.getElementById('choices-container'),
             choicesMoreCue: document.getElementById('choices-more-cue'),
             callTimer: document.getElementById('call-timer'),
-            callEndButton: document.getElementById('call-end-button')
+            callEndButton: document.getElementById('call-end-button'),
+            callNotesButton: document.getElementById('call-notes-button'),
+            callCasebookButton: document.getElementById('call-casebook-button')
         };
 
         // The cue sits below the list, not over it (m08 R4: it covered the fourth choice)

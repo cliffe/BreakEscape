@@ -2275,3 +2275,27 @@
     clip: rect(0 0 0 0);
     white-space: nowrap;
 }
+
+/* A call lets the player look at the Notepad or the Casebook and come back (the HUD buttons sit under
+   the call overlay). Small square buttons beside End call. */
+.phone-call-mode .call-controls { gap: 12px; align-items: center; }
+.phone-call-mode .call-panel-button {
+    box-sizing: border-box;
+    width: 40px;
+    height: 40px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(0, 0, 0, 0.12);
+    border: 2px solid #000;
+    cursor: pointer;
+}
+.phone-call-mode .call-panel-button[hidden] { display: none; }
+.phone-call-mode .call-panel-button img { width: 24px; height: 24px; image-rendering: pixelated; pointer-events: none; }
+.phone-call-mode .call-panel-button:hover { background: rgba(0, 0, 0, 0.25); }
+.phone-call-mode .call-panel-button:focus-visible { outline: 3px solid #fff; outline-offset: 1px; }
+@media screen and (max-height: 820px) {
+    .phone-call-mode #conversation-view .call-controls { gap: 6px; }
+    .phone-call-mode #conversation-view .call-panel-button { width: 36px; height: 36px; }
+    .phone-call-mode #conversation-view .call-status-bar { padding-right: 140px; }
+}

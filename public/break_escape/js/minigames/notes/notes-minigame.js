@@ -951,6 +951,7 @@ export function startNotesMinigame(item, noteContent, observationText, navigateT
         hideNavigation: hideNavigation, // Whether to hide navigation buttons
         missionBrief: options?.missionBrief === true, // the game-start brief keeps Continue (A05)
         requiresKeyboardInput: true, // Notes minigame has editable observations and search
+        returnTo: options?.returnTo,   // a call that opened the panel comes back on its X
         onComplete: (success, result) => {
             if (success && result && result.addedToInventory) {
                 console.log('NOTES SUCCESS - Added to inventory', result);
