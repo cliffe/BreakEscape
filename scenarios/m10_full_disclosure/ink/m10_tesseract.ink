@@ -126,7 +126,7 @@ Narrator: She goes out through the lock without looking back at him.
     Dr Adrian Tesseract: Nothing went out at four.
 }
 Narrator: He turns a small key beside the cover. The readout above it changes to ARMED.
-Dr Adrian Tesseract: That's Seattle, my first city. The moment you start on my terminal, its count begins.
+Dr Adrian Tesseract: That's Seattle, my first city. The moment you start on my terminal, its count begins. #delivery: polite only as a threat; no warmth, no amusement; every word measured and final
 Dr Adrian Tesseract: The rest go at six, whatever we say. Or all of it now, if someone presses this. I'd rather it was you. #delivery: cold, low and unhurried, quiet menace, every word a threat, no warmth
 ~ release_armed = true
 // FA row 72; alignment A6 moved it here from his case: the freeze.
@@ -168,7 +168,7 @@ Dr Adrian Tesseract: Agent 0x99. You've done well with this one.
     { head_start_out == "none":
         Dr Adrian Tesseract: Good. I never liked paying them.
     - else:
-        Dr Adrian Tesseract: Two hours for people who'll waste it. They were always scenery.
+        Dr Adrian Tesseract: Two hours for people who'll waste it. They were always scenery. #delivery: polite only as a threat; no warmth, no amusement; every word measured and final
     }
     ~ tess_menu = true
     -> arrival_menu_2
@@ -255,7 +255,7 @@ agent_0x99: Our vault's line is open from here, so whatever you decide reaches o
 {
 - not tess_warned:
     ~ tess_warned = true
-    Dr Adrian Tesseract: All four. Good. Now it's my turn. Once I begin, I finish tonight, in this room. If there's something you'd like to see to first, go. I'll wait.
+    Dr Adrian Tesseract: All four. Good. Now it's my turn. Once I begin, I finish tonight, in this room. If there's something you'd like to see to first, go. I'll wait. #delivery: polite only as a threat; no warmth, no amusement; every word measured and final
     // Scenario design R2 M1: one loose end, WREN (or the log that names her). PX-M9: the backdoor is said once,
     // with its cost, at his console (console knot); the ending warning on "Go on" lists it here too.
     {
@@ -291,7 +291,7 @@ agent_0x99: Our vault's line is open from here, so whatever you decide reaches o
 -
 Dr Adrian Tesseract: Your service spent decades hoarding the world's weak points. At six, I give them back. #delivery: calm and reasonable, almost generous
 // Pace (blind 1218 round 3): the pitch is three lines with no stops ("You'd kill..." and "And then what?" are gone); the why-question stops are gone from case_why too.
-Dr Adrian Tesseract: If you press this, it goes out everywhere at once. Hospitals, dispatch, water go first. I won't pretend otherwise.
+Dr Adrian Tesseract: If you press this, it goes out everywhere at once. Hospitals, dispatch, water go first. I won't pretend otherwise. #delivery: polite only as a threat; no warmth, no amusement; every word measured and final
 Dr Adrian Tesseract: Then every vendor on earth patches at once. Your service sits on weaknesses nobody else is told about, and every year of that costs more than this does. I counted.
 ~ tess_pitch_said = true
 { m02_completed and not tess_lesson_said:
@@ -311,7 +311,7 @@ Dr Adrian Tesseract: Then every vendor on earth patches at once. Your service si
     -> core_router
 }
 // Pace (blind 1218 round 3): no choice here any more (both buttons led to the same answer); one line says why he needs the player.
-Dr Adrian Tesseract: It has to be one of you. I won't press it myself. If you do, SAFETYNET admits it hoards weaknesses. If you won't, I stand trial and say it there.
+Dr Adrian Tesseract: It has to be one of you. I won't press it myself. If you do, SAFETYNET admits it hoards weaknesses. If you won't, I stand trial and say it there. #delivery: polite only as a threat; no warmth, no amusement; every word measured and final
 { m01_player_launched_attack:
     Dr Adrian Tesseract: You pressed it once, on your first day. You know what it costs, and you know you could.
 }
@@ -319,7 +319,7 @@ Dr Adrian Tesseract: It has to be one of you. I won't press it myself. If you do
 ~ tess_case_step = 1
 // The m07 callback stays for a player who met the Architect; the cold start loses "I've watched you since your first day".
 { m07_completed:
-    Dr Adrian Tesseract: I told you once I prefer to watch. I've watched you since your first day.
+    Dr Adrian Tesseract: I told you once I prefer to watch. I've watched you since your first day. #delivery: polite only as a threat; no warmth, no amusement; every word measured and final
 }
 -> case_records
 
@@ -410,7 +410,7 @@ Dr Adrian Tesseract: It has to be one of you. I won't press it myself. If you do
 - m01_final_choice == "expose":
     Dr Adrian Tesseract: You put Derek in the papers. The papers did my recruiting for a month.
 - m01_final_choice == "surrender":
-    Dr Adrian Tesseract: Derek gave himself up because I told him to. You were meant to wonder why.
+    Dr Adrian Tesseract: Derek gave himself up because I told him to. You were meant to wonder why. #delivery: polite only as a threat; no warmth, no amusement; every word measured and final
 - m01_final_choice == "arrest":
     Dr Adrian Tesseract: You handed Derek over. He kept his promise to me and said nothing.
 - else:
@@ -646,7 +646,7 @@ Dr Adrian Tesseract: That's about me. I asked about a price.
     Dr Adrian Tesseract: Bed four at St. Catherine's. I have him as one. You were in the building.
 // Alignment A3: m05, by Torres's fate. Stings, decides nothing.
 - m05_final_choice == "combat_lethal":
-    Dr Adrian Tesseract: David Torres lay by his server rack for forty minutes. Twenty would have saved him. I have him as one, too.
+    Dr Adrian Tesseract: David Torres lay by his server rack for forty minutes. Twenty would have saved him. I have him as one, too. #delivery: polite only as a threat; no warmth, no amusement; every word measured and final
 - m05_final_choice == "turn_double_agent":
     Dr Adrian Tesseract: Torres sends me nothing now. I assume he sends it to you.
 // R3-m7: on a funded arrest the credits say her treatment goes on.
