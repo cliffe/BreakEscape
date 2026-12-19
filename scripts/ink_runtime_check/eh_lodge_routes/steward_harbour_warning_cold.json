@@ -1,0 +1,45 @@
+{
+ "steps": [
+  {
+   "note": "gwen: the harbour warning also shows when she is already Cold, ahead of the cold line"
+  },
+  {
+   "set": {
+    "ded_l_steward_cold": true,
+    "ded_l_steward_wary": true,
+    "ded_l_steward_influence": -40,
+    "lodge_gwen_warned_harbour": true
+   }
+  },
+  {
+   "talk": "steward",
+   "knot": "hub",
+   "picks": []
+  },
+  {
+   "said": [
+    "posing as the harbour office"
+   ],
+   "notSaid": [
+    "pushed too hard",
+    "You again"
+   ]
+  },
+  {
+   "talk": "steward",
+   "knot": "hub",
+   "picks": []
+  },
+  {
+   "said": [
+    "said all I'm going to"
+   ],
+   "notSaid": [
+    "posing as the harbour office"
+   ]
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

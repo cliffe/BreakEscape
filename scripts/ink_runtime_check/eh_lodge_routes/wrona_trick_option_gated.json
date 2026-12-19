@@ -1,0 +1,32 @@
+{
+ "steps": [
+  {
+   "note": "wrona: without the name from the notice board the option is not offered, even after the hook line"
+  },
+  {
+   "set": {
+    "ded_l_wrona_influence": 10
+   }
+  },
+  {
+   "talk": "wrona",
+   "knot": "hub",
+   "picks": [
+    "pilot actually"
+   ]
+  },
+  {
+   "notSaid": [
+    "check your log"
+   ]
+  },
+  {
+   "noFacts": [
+    "lodge_wrona_w"
+   ]
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

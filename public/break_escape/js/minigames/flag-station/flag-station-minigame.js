@@ -25,6 +25,8 @@ export class FlagStationMinigame extends MinigameScene {
     // Neutral outcome lines for a device whose scenario gives none (abortedText, launchedText)
     static DEFAULT_ABORTED_TEXT = 'Abort confirmed. The operation will not go ahead.';
     static DEFAULT_LAUNCHED_TEXT = 'Launch confirmed. The operation is under way.';
+    // How long the outcome stays on screen after ABORT or LAUNCH before the device closes
+    static CHOICE_CLOSE_MS = 2500;
 
     constructor(container, params) {
         super(container, params);
@@ -503,6 +505,56 @@ export class FlagStationMinigame extends MinigameScene {
         this.attachEventHandlers();
 
         this.restoreLaunchState();
+        // Reopened after a call (callReopenState): put back a half-typed code
+        if (!this.choiceMade && typeof this.params._pendingInput === 'string' && this.params._pendingInput) {
+            const input = this.gameContainer.querySelector('#flag-input');
+            if (input) input.value = this.params._pendingInput;
+        }
+    }
+
+    /**
+     * Opt-in for phone-ringer-dom.js: the launch device closes when a call is answered and
+     * reopens after it. Not while a code is being checked or the confirm dialog is up (the call
+     * is held as before), not once the choice is made (the outcome keeps its full time on screen
+     * and the device closes itself), and never in lock mode (its lockable callbacks would be lost).
+     */
+    get yieldsToCall() {
+        return this.mode === 'launch-abort' && !this.isSubmitting && !this.choicePending
+            && !this.choiceMade && !this._ending;
+    }
+
+    /** What reopens after the call: the same params plus any half-typed code. Null once the
+     *  choice is made: the device was about to close itself (closeAfterChoice). */
+    callReopenState() {
+        if (this.choiceMade) return null;
+        const params = { ...this.params };
+        delete params._pendingInput;
+        const typed = this.gameContainer?.querySelector?.('#flag-input')?.value;
+        if (typeof typed === 'string' && typed) params._pendingInput = typed;
+        return { params };
+    }
+
+    /** After the choice, keep the outcome on screen long enough to read, then close the device,
+     *  unless something else has replaced it by then. Cleared in cleanup. */
+    closeAfterChoice() {
+        if (this._choiceCloseTimer) clearTimeout(this._choiceCloseTimer);
+        this._choiceCloseTimer = setTimeout(() => {
+            this._choiceCloseTimer = null;
+            if (this._ending || window.MinigameFramework?.currentMinigame !== this) return;
+            this.complete(true);
+        }, FlagStationMinigame.CHOICE_CLOSE_MS);
+    }
+
+    cleanup() {
+        if (this._choiceCloseTimer) {
+            clearTimeout(this._choiceCloseTimer);
+            this._choiceCloseTimer = null;
+        }
+        if (this._armedChoiceTimer) {
+            clearTimeout(this._armedChoiceTimer);
+            this._armedChoiceTimer = null;
+        }
+        super.cleanup();
     }
 
     /** Globals the player's current state holds (empty when the game state is not up). */
@@ -746,6 +798,7 @@ export class FlagStationMinigame extends MinigameScene {
             this.choiceMade = true;
             this.applyChoiceConfig(config);
             this.showFinalState(outcome);
+            this.closeAfterChoice();
         };
         if (typeof window.gameConfirm !== 'function') {
             // No game dialog available (tests, odd embeds): fall back to the native one.
@@ -995,7 +1048,11 @@ export class FlagStationMinigame extends MinigameScene {
 
                 // In launch-abort mode, show ABORT/LAUNCH buttons after successful validation
                 if (this.mode === 'launch-abort' && !this.choiceMade) {
-                    setTimeout(() => this.showLaunchAbortChoice(), 800);
+                    if (this._armedChoiceTimer) clearTimeout(this._armedChoiceTimer);
+                    this._armedChoiceTimer = setTimeout(() => {
+                        this._armedChoiceTimer = null;
+                        this.showLaunchAbortChoice();
+                    }, 800);
                 }
 
 

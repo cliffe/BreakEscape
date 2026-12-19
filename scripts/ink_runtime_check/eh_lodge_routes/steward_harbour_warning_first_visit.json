@@ -1,0 +1,26 @@
+{
+ "steps": [
+  {
+   "note": "gwen: when Tomasz's warning lands before the player has met her, the harbour line shows on the very first visit, after her welcome"
+  },
+  {
+   "set": {
+    "lodge_gwen_warned_harbour": true
+   }
+  },
+  {
+   "talk": "steward",
+   "knot": "start",
+   "picks": []
+  },
+  {
+   "said": [
+    "Welcome to Members' Night",
+    "posing as the harbour office"
+   ]
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}
