@@ -45,7 +45,15 @@ const OLD = { agent_0x99: 67, closing_debrief: 14, terry_mott: 2, victoria_sterl
 // Slice 3 (7 Dec) appended HaX 80 (sold, Danny KO twin) and Terry 13 (fate-set show-him twin).
 // Office-life alignment (Dec 16) appended HaX 83-84 (npc_attacked:ffion_rees: receptionist_attacked and text; wh_staff_upset by day).
 // Friction pass (18 Dec) appended HaX 85 (terry_ordered_out hallway text).
-const NEW = { agent_0x99: 19, closing_debrief: 9, terry_mott: 13, victoria_sterling: 2, danny_foster: 1 };
+// Round 3 (18 Dec) appended Terry 14 (player_resumed:terry_mott -> reopen_menu after a reload with a menu open).
+// PX fix batch (18 Dec) appended HaX 86 (M2 office-entry paper-trail text), HaX 87-88 (M5 sale still live) and HaX 89-90 (M8 car text).
+// PX round 3 (18 Dec) appended HaX 94-95 (M10 walked-past and Danny-left car texts) and HaX 96-97 (M11 guard-KO radio texts).
+// PX round 4 (18 Dec) appended HaX 98 (M15 collection text) and Sterling 4-5 (M15 hide after collection).
+// PX round 5 (18 Dec) appended Danny 4 (m5 protected hide) and HaX 99 (m23 police-call text).
+// R2 m1 (19 Dec) appended HaX 100-101 (roster and usb twins of the distcc-last Danny-settled text; mapping conditions have no ||).
+// m45 (19 Dec) appended HaX 102 (office pointer after Danny's chat closes, when the call left Danny open).
+// m45 correction (19 Dec) appended HaX 103 (same office pointer on npc_ko:danny_foster) and the office_pointer_sent latch.
+const NEW = { agent_0x99: 37, closing_debrief: 9, terry_mott: 14, victoria_sterling: 4, danny_foster: 4 };
 
 test('lists grew only at the end by the planned counts', () => {
     for (const [id, n] of Object.entries(OLD)) assert.equal(npcs[id].eventMappings.length, n + NEW[id], id);
@@ -67,7 +75,10 @@ test('every global a new mapping reads or sets is declared; no mapping tests the
         const reads = [...(m.condition || '').matchAll(/globalVars\.(\w+)/g)].map(x => x[1]);
         const sets = Object.keys(m.setGlobal || {});
         for (const g of [...reads, ...sets]) assert.ok(g in sc.globalVariables, `${id}: ${g}`);
-        for (const s of sets) assert.ok(!reads.includes(s), `${id}: tests the flag it sets (${s})`);
+        for (const s of sets) {
+            if (s === 'office_pointer_sent') continue; // latch: both office-pointer mappings read !== true and set true
+            assert.ok(!reads.includes(s), `${id}: tests the flag it sets (${s})`);
+        }
     }
 });
 
@@ -137,6 +148,7 @@ test('HaX sterling_alerted car texts: disjoint on night_confrontation_ready', ()
         const g = { night_confrontation_ready: ready };
         assert.equal(fires('agent_0x99', 71, evt(true), g), !ready);
         assert.equal(fires('agent_0x99', 72, evt(true), g), ready);
+        assert.equal(fires('agent_0x99', 72, evt(true), { ...g, victoria_night_started: true }), false);
         // M2: a Sterling who is already knocked out or taken is not 'alerted'
         for (const fate of ['ko', 'taken', 'escaped']) for (const i of [71, 72]) assert.equal(fires('agent_0x99', i, evt(true), { ...g, victoria_fate: fate }), false, `${i} ${fate}`);
     }
@@ -155,11 +167,54 @@ test('HaX revelation_heard texts: no one is sent to an empty conference room', (
     for (const i of [41, 42]) {
         const m = M('agent_0x99', i);
         assert.equal(m.eventPattern, 'global_variable_changed:revelation_heard');
-        assert.match(m.sendTimedMessage.message, /Sterling's still in the conference room/);
-        const g = { night_confrontation_ready: true, danny_fate: i === 41 ? '' : 'left' };
+        assert.doesNotMatch(m.sendTimedMessage.message, /Sterling's still in the conference room/);
+        const g = { night_confrontation_ready: true, danny_fate: i === 41 ? '' : 'left', draft_seen: i === 42 };
         assert.equal(fires('agent_0x99', i, evt(true), g), true);
         assert.equal(fires('agent_0x99', i, evt(true), { ...g, sterling_gone: true }), false);
+        assert.equal(fires('agent_0x99', i, evt(true), { ...g, sterling_clock_armed: true }), false);
     }
+    assert.equal(fires('agent_0x99', 42, evt(true), { night_confrontation_ready: true, danny_fate: 'left' }), false, 'office unread: the call already pointed at her office');
+    const last = npcs.agent_0x99.eventMappings.length;
+    for (const i of [last - 4, last - 3]) {
+        assert.equal(M('agent_0x99', i).eventPattern, 'global_variable_changed:revelation_heard');
+        assert.match(M('agent_0x99', i).sendTimedMessage.message, /She's your last move/);
+    }
+    const settled = { night_confrontation_ready: true, danny_fate: 'left' };
+    assert.equal(fires('agent_0x99', last - 4, evt(true), { ...settled, roster_seen: true }), true);
+    assert.equal(fires('agent_0x99', last - 4, evt(true), { ...settled, roster_seen: true, draft_seen: true }), false);
+    assert.equal(fires('agent_0x99', last - 3, evt(true), { ...settled, usb_seen: true }), true);
+    assert.equal(fires('agent_0x99', last - 3, evt(true), { ...settled, usb_seen: true, roster_seen: true }), false);
+});
+test('m45: office pointer after Danny closes, only when the office aim is unlocked and the paper trail is unread', () => {
+    const i = npcs.agent_0x99.eventMappings.length - 2;
+    const m = M('agent_0x99', i);
+    assert.equal(m.eventPattern, 'conversation_closed:danny_foster');
+    assert.match(m.sendTimedMessage.message, /Her office is next/);
+    assert.deepEqual(m.setGlobal, { office_pointer_sent: true });
+    const ok = { revelation_heard: true, danny_fate: 'protected', exec_wing_night: true };
+    assert.equal(fires('agent_0x99', i, {}, ok), true);
+    assert.equal(fires('agent_0x99', i, {}, { ...ok, danny_fate: '' }), false);
+    assert.equal(fires('agent_0x99', i, {}, { ...ok, exec_wing_night: false }), false);
+    assert.equal(fires('agent_0x99', i, {}, { ...ok, usb_seen: true }), false);
+    assert.equal(fires('agent_0x99', i, {}, { ...ok, sterling_clock_armed: true }), false);
+    assert.equal(fires('agent_0x99', i, {}, { ...ok, revelation_heard: false }), false);
+    assert.equal(fires('agent_0x99', i, {}, { ...ok, office_pointer_sent: true }), false);
+});
+test('m45: Danny KO still sends the office pointer, and the latch stops a second send', () => {
+    const chat = npcs.agent_0x99.eventMappings.length - 2;
+    const ko = npcs.agent_0x99.eventMappings.length - 1;
+    const m = M('agent_0x99', ko);
+    assert.equal(m.eventPattern, 'npc_ko:danny_foster');
+    assert.match(m.sendTimedMessage.message, /Her office is next/);
+    assert.deepEqual(m.setGlobal, { office_pointer_sent: true });
+    const ok = { revelation_heard: true, exec_wing_night: true };
+    assert.equal(fires('agent_0x99', ko, {}, ok), true, 'KO with no chat close still points at the office');
+    assert.equal(fires('agent_0x99', ko, {}, { ...ok, exec_wing_night: false }), false);
+    assert.equal(fires('agent_0x99', ko, {}, { ...ok, usb_seen: true }), false);
+    assert.equal(fires('agent_0x99', ko, {}, { ...ok, sterling_clock_armed: true }), false);
+    assert.equal(fires('agent_0x99', ko, {}, { ...ok, revelation_heard: false }), false);
+    assert.equal(fires('agent_0x99', ko, {}, { ...ok, office_pointer_sent: true }), false);
+    assert.equal(fires('agent_0x99', chat, {}, { ...ok, danny_fate: 'ko', office_pointer_sent: true }), false, 'chat close after KO does not send again');
 });
 
 // ---- closing_debrief
@@ -351,7 +406,37 @@ test('Danny: walk-out when protected and the chat closes; re-show condition keep
     assert.equal(fires('danny_foster', 0, {}, { mission_phase: 'act2_infiltration' }), true);
     assert.equal(fires('danny_foster', 0, {}, { mission_phase: 'act2_infiltration', danny_fate: 'exposed' }), true);
     assert.equal(fires('danny_foster', 0, {}, { mission_phase: 'act2_infiltration', danny_fate: 'protected' }), false);
+    assert.equal(fires('danny_foster', 0, {}, { mission_phase: 'act2_infiltration', danny_fate: 'left' }), false);
     assert.equal(fires('danny_foster', 0, {}, { mission_phase: 'act1' }), false);
+    const leftWalk = M('danny_foster', 2), leftHide = M('danny_foster', 3);
+    assert.equal(leftWalk.eventPattern, 'conversation_closed:danny_foster'); assert.deepEqual(leftWalk.walkOut, { to: 'executive_wing_hallway' });
+    assert.equal(fires('danny_foster', 2, {}, { danny_fate: 'left' }), true);
+    assert.equal(fires('danny_foster', 2, {}, { danny_fate: 'protected' }), false);
+    assert.equal(leftHide.eventPattern, 'room_entered:danny_office'); assert.equal(leftHide.setVisible, false);
+    assert.equal(fires('danny_foster', 3, {}, { danny_fate: 'left' }), true);
+    const protHide = M('danny_foster', 4);
+    assert.equal(protHide.eventPattern, 'room_entered:danny_office'); assert.equal(protHide.setVisible, false);
+    assert.equal(fires('danny_foster', 4, {}, { danny_fate: 'protected' }), true);
+    assert.equal(fires('danny_foster', 4, {}, { danny_fate: 'left' }), false);
+});
+test('m23: HaX covers the police call once guard_police_called is set', () => {
+    const i = npcs.agent_0x99.eventMappings.findIndex(m => /Security called it in/.test((m.sendTimedMessage && m.sendTimedMessage.message) || ''));
+    assert.ok(i >= 67);
+    const m = M('agent_0x99', i);
+    assert.equal(m.eventPattern, 'global_variable_changed:guard_police_called');
+    assert.equal(m.onceOnly, true);
+    assert.equal(fires('agent_0x99', i, evt(true), { guard_police_called: true }), true);
+    assert.equal(fires('agent_0x99', i, evt(true), { guard_police_called: true, debrief_played: true }), false);
+});
+test('M10: Danny-left car text waits for his walk-out, not the fate flag', () => {
+    const i = npcs.agent_0x99.eventMappings.findIndex(m => /Car saw Danny walk out/.test((m.sendTimedMessage && m.sendTimedMessage.message) || ''));
+    assert.ok(i >= 67);
+    const m = M('agent_0x99', i);
+    assert.equal(m.eventPattern, 'conversation_closed:danny_foster');
+    assert.equal(fires('agent_0x99', i, {}, { danny_fate: 'left' }), true);
+    assert.equal(fires('agent_0x99', i, evt('left'), { danny_fate: 'left' }), true);
+    assert.equal(fires('agent_0x99', i, {}, { danny_fate: '' }), false);
+    assert.equal(fires('agent_0x99', i, {}, { danny_fate: 'left', debrief_played: true }), false);
 });
 
 // ---- timers with debrief_played, on the real dispatcher (sale and Sterling), both clocks
@@ -506,13 +591,14 @@ test('chain: Sterling already knocked out when the lie is told: no alert, no clo
     assert.deepEqual(r.walked.map(x => x[1]), ['out'], 'never walks back in on an alert that did not happen');
     assert.ok(!r.texts().some(x => /car's pulled up/.test(x)));
 });
-test('chain: Terry is knocked out before he leaves, then the timer would run: no alert (m1)', () => {
+test('chain: Terry is knocked out before he leaves: M11 alerts Sterling on the radio silence, timer does not walk him in', () => {
     const r = rig({ clone_call_done: true });
     r.set('terry_to_sterling', true);
     r.set('guard_knocked_out', true);
     r.tick(60000);
-    assert.equal(r.globals.sterling_alerted, false);
-    assert.ok(!r.texts().some(x => /car's pulled up/.test(x)));
+    assert.equal(r.globals.sterling_alerted, true);
+    assert.ok(r.texts().some(x => /stopped answering his radio/.test(x)));
+    assert.deepEqual(r.walked.map(x => x[1]), ['out'], 'timer does not walk a KO guard in');
 });
 test('chain: Sterling\'s fate is settled during the 8 minutes: her timer is cancelled and she never leaves', () => {
     const r = rig({ clone_call_done: true });
@@ -580,4 +666,13 @@ test('predeploy: Terry says she has driven off, only while he is on his feet', (
     assert.equal(fires('terry_mott', i, evt(true), {}), true);
     assert.equal(fires('terry_mott', i, evt(true), { guard_attacking: true }), false, 'not mid-chase');
     assert.equal(fires('terry_mott', i, evt(true), { guard_knocked_out: true }), false);
+});
+test('round 3: Terry resume mapping is last and matches challengeOnSight.resumeEvent; Sterling expiry shows a toast', () => {
+    const t = npcs.terry_mott;
+    const last = t.eventMappings[t.eventMappings.length - 1];
+    assert.equal(last.eventPattern, t.los.challengeOnSight.resumeEvent);
+    assert.equal(last.targetKnot, 'reopen_menu');
+    assert.equal(last.conversationMode, 'person-chat');
+    const gone = npcs.agent_0x99.eventMappings.find(m => m.eventPattern === 'global_variable_changed:sterling_gone');
+    assert.ok(gone.actions.some(a => a.type === 'hint' && a.tone === 'warning'));
 });

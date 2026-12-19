@@ -12,7 +12,7 @@
 
 **Item:** Encrypted communication between CELL_ALPHA_07 members
 **Evidence Number:** SN-2025-447-A
-**Collected By:** Agent 0x99 "HAXOLOTTLE"
+**Collected By:** Agent 0x99 "HaX"
 **Date Collected:** October 24, 2025, 03:14 UTC
 **Location:** Dead drop server DS-441 (Joe's Pizza POS system)
 **Chain of Custody:** Maintained (see附录 A)

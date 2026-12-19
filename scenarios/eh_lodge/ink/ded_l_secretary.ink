@@ -19,6 +19,15 @@ VAR ded_l_secretary_cascade_heard = false // Synced scenario global
 VAR ded_l_secretary_menon_refused = false // Synced scenario global (a failed push closes that request for the evening)
 VAR ded_l_secretary_oduya_refused = false // Synced scenario global
 VAR siobhan_push_owed = false
+VAR lodge_push_secretary_trick = 0 // Synced scenario global (push roll for the badge clone)
+VAR lodge_door_log_done = false // Synced scenario global (the door log has been opened, by either route)
+VAR lodge_card_copier_held = false // Synced scenario global (true from the start kit; an older game without it never offers the copy)
+VAR lodge_siobhan_push_owed = false // Synced scenario global (a granted push whose -10 is charged once the copy is saved; survives a reload)
+VAR lodge_door_log_tried = false // Synced scenario global (a trigger sets it when the player taps the office door log)
+VAR lodge_siobhan_clone_done = false // Synced scenario global (the copy was saved, or the try failed)
+VAR siobhan_trick_done = false // Synced scenario global (a failed badge try; not a catch)
+VAR siobhan_night_heard = false // NPC-local, saved: the badge hook line was heard
+VAR siobhan_clone_shown = false // NPC-local: reset at hub entry, set once the copier was offered
 VAR siobhan_push_new = 0
 VAR lodge_push_secretary_menon = 0 // Synced scenario global (push roll 1..100, rendered once per game)
 VAR lodge_push_secretary_oduya = 0 // Synced scenario global
@@ -90,6 +99,15 @@ Siobhan Doyle: Would you? Thank you. The forum's sign-in log will say where it's
 -> hub.topics
 
 === hub ===
+~ siobhan_clone_shown = false
+{ lodge_siobhan_push_owed:
+    { lodge_siobhan_clone_done:
+        -> siobhan_trick_charge ->
+    - else:
+        // A reload before the copy was saved: no copy, no charge, and no stale debt for a later clone.
+        ~ lodge_siobhan_push_owed = false
+    }
+}
 { pq_ded_l_secretary_ready and not pq_ded_l_secretary_handed and not siobhan_ready_noted:
     ~ siobhan_ready_noted = true
     Siobhan Doyle: You've found where that login is being used. Tell me when you're ready.
@@ -169,21 +187,24 @@ Siobhan Doyle: Would you? Thank you. The forum's sign-in log will say where it's
 -> topics
 
 = topics
-+ {not siobhan_talk_night} [Busy night for the office?] -> siobhan_talk_night
++ {not siobhan_night_heard} [Busy night for the office?] -> siobhan_talk_night
 + {not se_intel_lodge_hs_siobhan_menon_deepone and not ded_l_secretary_cold and not siobhan_went_cold and not ded_l_secretary_menon_refused} [Who moderates the forum?] -> siobhan_menon
 + {not se_intel_lodge_hs_siobhan_oduya_deepone and not ded_l_secretary_cold and not siobhan_went_cold and not ded_l_secretary_oduya_refused} [Does anyone share the forum login?] -> siobhan_oduya
 + {not pq_ded_l_secretary_taken} [About that forum login you mentioned.] -> siobhan_accept
++ {lodge_door_log_tried and not lodge_door_log_done and lodge_card_copier_held and siobhan_night_heard and not lodge_siobhan_clone_done and not siobhan_clone_shown and not ded_l_secretary_cold and not siobhan_went_cold and not pq_ded_l_secretary_handed} [The office reader says my card isn't enrolled. Could I borrow yours for a second?] -> siobhan_trick
 + [Can you reset someone's password?] -> siobhan_reset
 + [Where is the door controller?] -> siobhan_doorctl
 + {pq_ded_l_secretary_ready and not pq_ded_l_secretary_handed} [I found where the forum login is being used.] -> siobhan_hand_over
 + [I'll let you get back to it.] -> siobhan_leave
 
 === siobhan_talk_night ===
+~ siobhan_night_heard = true
 { not ded_l_secretary_cold and not siobhan_went_cold:
     ~ se_influence(5, "talk")
 }
 Siobhan Doyle: Forty members, one door system, and a volunteer who installed it himself.
 Siobhan Doyle: I've a confiscated notebook with Gwen and a forum password nobody will change. It's a normal Members' Night.
+Siobhan Doyle: My badge stays on its lanyard all night. It's what opens the door log in the office.
 -> hub.topics
 
 === siobhan_menon ===
@@ -261,6 +282,63 @@ Siobhan Doyle: No. That's the end of it. #set_global:ded_l_secretary_oduya_refus
 ~ siobhan_push_owed = true
 Siobhan Doyle: All right. Just this once. #delivery: reluctant
 -> siobhan_oduya_grant
+
+=== siobhan_trick ===
+// Signature trick: copy her badge with the card copier. Priced at +5 influence; below it is a push (Not yet / Try anyway).
+~ lodge_siobhan_push_owed = false
+{ ded_l_secretary_influence < 5: -> siobhan_trick_price }
+-> siobhan_trick_grant
+
+=== siobhan_trick_price ===
+Siobhan Doyle: I don't lend my badge to people I've only just met. #delivery: wary
++ [Not yet.] -> hub.topics
++ [Try anyway.] -> siobhan_trick_push
+
+=== siobhan_trick_push ===
+{ lodge_push_secretary_trick <= push_odds(5 - ded_l_secretary_influence): -> siobhan_trick_push_ok }
+~ siobhan_trick_done = true
+~ lodge_siobhan_clone_done = true
+~ temp before = ded_l_secretary_influence
+~ se_influence(-20, "push_failed")
+Siobhan Doyle: I'd rather keep that on me. #set_global:siobhan_trick_done:true #set_global:lodge_siobhan_clone_done:true #delivery: firm, upset
+Narrator: She clips the badge inside her cardigan.
+-> siobhan_stage_after(before - 20) ->
+-> hub.topics
+
+=== siobhan_trick_push_ok ===
+~ lodge_siobhan_push_owed = true
+Siobhan Doyle: All right. Just this once. #delivery: reluctant
+-> siobhan_trick_grant
+
+=== siobhan_trick_grant ===
+~ siobhan_clone_shown = true
+Siobhan Doyle: Same reader, same cards. Be quick. #delivery: reluctant
+Narrator: She holds the badge out on its lanyard. You bring the copier close. #clone_keycard:lodge_secretary_card
+Narrator: She lets the badge drop back on its lanyard.
+-> siobhan_trick_after
+
+=== siobhan_trick_after ===
+// The card_cloned trigger sets lodge_siobhan_clone_done before the chat resumes. A cancelled read leaves it false.
+{ lodge_siobhan_clone_done:
+    { lodge_siobhan_push_owed:
+        -> siobhan_trick_charge ->
+    }
+    -> siobhan_push_close
+}
+~ siobhan_clone_shown = false
+~ lodge_siobhan_push_owed = false
+Siobhan Doyle: Changed your mind? Ask again if you like. #delivery: dry
+-> hub.topics
+
+=== siobhan_trick_charge ===
+// The -10 for a granted push, charged once and only for a saved copy. The owed flag is a synced global, so a reload
+// between the save and the chat resuming cannot skip it (the hub charges it on the next entry).
+~ lodge_siobhan_push_owed = false
+~ temp before = ded_l_secretary_influence
+~ se_influence(-10, "push_granted")
+~ siobhan_push_new = before - 10
+~ siobhan_push_owed = true
+->->
 
 // What a push changed: one narrator beat per stage, once per evening. `new` is the influence it left, worked out
 // from the value held before se_influence ran (MCI F1 B1).
@@ -346,4 +424,4 @@ Siobhan Doyle: Close the door on your way out. The reader logs it either way. #e
 
 // True when the Cool state can only have come from a catch: a counted catch, no failed push, no cascade (T805 rules, MCI G).
 === function secretary_catch_only()
-~ return ded_l_secretary_caught_n > siobhan_thaw_caught_n and not (ded_l_secretary_menon_refused or ded_l_secretary_oduya_refused or ded_l_secretary_cascade_heard)
+~ return ded_l_secretary_caught_n > siobhan_thaw_caught_n and not (ded_l_secretary_menon_refused or ded_l_secretary_oduya_refused or siobhan_trick_done or ded_l_secretary_cascade_heard)

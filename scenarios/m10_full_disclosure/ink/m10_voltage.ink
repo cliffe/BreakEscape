@@ -60,7 +60,8 @@ VAR volt_missed = false     // escaped: a miss ended the talk
     -> captured_menu
 }
 ~ volt_c_seen = true
-Voltage (Critical Mass): You checked my sums. Now check this.
+Narrator: The van team has walked Voltage down in cuffs. He's already reading the switchgear.
+Voltage (Critical Mass): Albion's agent. Your people brought me out of a cell for some wiring.
 Voltage (Critical Mass): A new feed cable-tied onto a board from 1962. It'll hold. Just.
 Voltage (Critical Mass): Let me do it. It's quicker. Or do it yourself, and I'll tell you which one's the gallery camera.
 -> captured_menu
@@ -194,7 +195,7 @@ Voltage (Critical Mass): Breaker row. Third from the left is the shutter. Leave 
 // Dialogue R3 m1: a question, so the instruction answers it.
 // Dialogue R4 m1: checks the breaker without inviting a list.
 + [Just that one?]
-    Voltage (Critical Mass): Third from the left. Go and pull it yourself. I'll watch.
+    Voltage (Critical Mass): Just that one. Go and pull it yourself. I'll watch.
     ~ volt_quiet = true
     #exit_conversation
     -> cut_in_person
@@ -219,7 +220,7 @@ Voltage (Critical Mass): Breaker row. Third from the left is the shutter. Leave 
     -> escaped_menu
 }
 {volt_e_seen:
-    Voltage (Critical Mass): {&You came back. Nothing you say next will be new.|Still here. So's the shutter.}
+    Voltage (Critical Mass): {&You came back. I've told you all I know. Go.|Still here. So's the shutter.}
     -> escaped_menu
 }
 ~ volt_e_seen = true

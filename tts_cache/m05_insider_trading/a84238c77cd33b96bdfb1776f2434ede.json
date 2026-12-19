@@ -1,0 +1,13 @@
+{
+  "key": "a84238c77cd33b96bdfb1776f2434ede",
+  "npc": "narrator",
+  "text": "Then you roll him onto his side, press your jacket to the cut, and call Patricia. Sirens in the car park.",
+  "voice": "Algenib",
+  "style": "Cinematic noir detective voice over narrator.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m05_insider_trading",
+  "source": "generate",
+  "generated": "2026-12-19",
+  "recorded_at": "2026-12-19T15:00:16Z"
+}

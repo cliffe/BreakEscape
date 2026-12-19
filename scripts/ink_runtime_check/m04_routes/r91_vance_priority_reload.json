@@ -1,0 +1,9 @@
+{"steps":[
+{"note": "Visit-count gates 1218: Vance's second 'What should I be doing?' line reads a saved VAR (vance_priority_asked), so a reload between asks keeps it. The old gate read the knot visit count, which a reload resets to 0."},
+{"set": {"briefing_played": true, "vance_met": true, "vance_spoken": true, "vance_is_ally": true, "vance_provided_keycard": true}},
+{"talk": "vance", "picks": ["What should I be doing"]},
+{"said": ["My screens all read the same feed"], "notSaid": ["Nothing's changed at my end"]},
+{"talk": "vance", "reload": true, "picks": ["What should I be doing"]},
+{"said": ["Nothing's changed at my end", "My screens all read the same feed"]},
+{"maxRun": 9}
+]}

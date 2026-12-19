@@ -1,7 +1,7 @@
 {
  "steps": [
   {
-   "note": "HaX's line: Quintero is named wrongly and sent back; naming Arakawa while she is out is refused ('Get Quintero back first'); 'Bring Quintero back' recalls her. Arakawa is then named wrongly and recalled the same way."
+   "note": "HaX's line: Quintero is named wrongly and sent back; after the sign-out is read, 'Bring Quintero back' recalls her. Arakawa is then named wrongly and recalled the same way."
   },
   {
    "set": {
@@ -9,7 +9,8 @@
     "clue_bench_log": true,
     "whodunit_live": true,
     "door_log_given": true,
-    "clue_alibi": true
+    "clue_alibi": true,
+    "signout_read": true
    }
   },
   {
@@ -18,8 +19,6 @@
     "I know who WREN is",
     "Quintero",
     "Yes. Them.",
-    "I know who WREN is",
-    "Arakawa",
     "Bring Quintero back"
    ]
   },
@@ -28,7 +27,6 @@
     "Quintero leads on the ground. If you're wrong, nobody's at your back at the end.",
     "Agent Quintero, come back up to the post. Now, please.",
     "I took the drain. I didn't pack the case. Read the sign-out.",
-    "Get Quintero back first.",
     "Agent Quintero, you are cleared. Go back down.",
     "Next time, read the bench log first."
    ],
@@ -61,7 +59,7 @@
     "You heard me on the phone to my daughter. And you still thought it was me?"
    ],
    "notSaid": [
-    "Get Arakawa back first."
+    "That's two. I'm not pulling anyone else off the line tonight."
    ]
   },
   {

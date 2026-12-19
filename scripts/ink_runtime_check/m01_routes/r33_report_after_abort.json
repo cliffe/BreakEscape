@@ -1,0 +1,13 @@
+{
+ "steps": [
+  {"note": "R33: Operation Shatter reported only after the abort. HaX takes the report as after-action: no 'new priority objective' to stop an attack that is already dead; the task still unlocks and completes, and the debrief choice appears."},
+  {"set": {"entropy_reveal_read": true, "player_aborted_attack": true}},
+  {"talk": "phone", "picks": ["I discovered what ENTROPY is planning", "They're planning mass casualties", "Their own projections"]},
+  {"said": ["Shatter. That's the name in Maya's tip", "mass murderers with spreadsheets", "stopped it before a single alert went out", "Call me when you're ready for the debrief"],
+   "notSaid": ["changed priority", "Stop Operation Shatter before deployment", "those alerts went out"]},
+  {"expect": {"operation_shatter_reported": true}},
+  {"tasks": {"inform_safetynet_operation_shatter": "completed"}},
+  {"talk": "phone", "reload": true, "picks": ["Operation Shatter resolved, I'm ready for debrief"]},
+  {"said": ["[choice] Operation Shatter resolved, I'm ready for debrief"], "notSaid": ["[choice] I discovered what ENTROPY is planning"]}
+ ]
+}

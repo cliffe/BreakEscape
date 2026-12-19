@@ -29,7 +29,7 @@
     "Fill me in",
     "Who has access",
     "without tipping",
-    "Where should I start"
+    "find my own way"
    ]
   },
   {
@@ -249,10 +249,9 @@
   {
    "said": [
     "Calling Patricia. Two guards",
-    "ninety-nine per cent first",
+    "The upload was nearly done",
     "Whatever deal there was",
-    "Sweep the vault before you go",
-    "[david_torres hidden]"
+    "Sweep the vault before you go"
    ]
   },
   {
@@ -268,9 +267,7 @@
    "enter": "data_center"
   },
   {
-   "said": [
-    "[david_torres hidden]"
-   ],
+   "note": "R2 M10: after Send Security Torres stays visible until the vault guard walks him out (not simulated here) and is hidden only after torres_collected.",
    "notSaid": [
     "[david_torres shown]"
    ]

@@ -198,6 +198,7 @@ VAR hall_b_warnings = 0            // as hall_a_warnings, for hall_guard_b (one 
 VAR hall_b_engaged = false         // hall_guard_b has turned hostile; stops the repeat challenge
 VAR duty_warnings = 0              // times the player has backed off the duty guard at the fitter's locker; a second catch turns him
 VAR breach_call_done = false       // set by HaX's breach_call, so a call held back by the tunnel fight rings only once
+VAR breach_go_said = false         // PX-m6: Netherton's "Breach. Go." has played; the blast door may open
 VAR hax_rest_promised = false      // dialogue R1 m14: HaX promised the rest at six (hax_post), so 06:00 and the hearing offer the question
 VAR plans_read = false
 VAR payment_read = false
@@ -238,6 +239,7 @@ VAR tess_loose2_said = false  // and the next one, said once on the next talk
 VAR clue_bench_log = false
 VAR casualty_sheet_read = false
 VAR margin_note_read = false
+VAR core_files_read = false   // blind m10 r1 m2: set when the core host file index is read; gates the notice argument
 VAR phone_voice_is_hax = false
 VAR cut_by_hand = false
 VAR cut_step = 0
@@ -246,8 +248,12 @@ VAR voltage_print_lifted = false
 VAR keypad_dusted = false
 VAR backdoor_channel_live = false
 VAR hax_jammed = false
+VAR hax_stair_told = false  // PX-M3: synced global; HaX has given the gallery jam warning
 VAR at_keypad = false
 VAR lock_guard_challenged = false
+VAR lock_warning_said = false  // PX-M4r: someone at the lock has said that opening it sends the share; said once
+VAR kettle_guard_met = false   // PX-m16: the tether-route tunnel guard has challenged (gates his room_entered mapping)
+VAR wanted_photo_read = false  // PX-m19: the photo note in the security office has been read
 VAR lock_guard_known = false
 VAR gallery_rota_read = false
 VAR core_greeted = false
@@ -280,6 +286,7 @@ VAR ghost_sale = ""
 VAR ghost_gift = ""
 VAR ghost_answer = ""
 VAR imran_outcome = ""
+VAR imran_sheet_explained = false  // R2-m6: Imran has explained his bench sheet (read by HaX's "Imran's sheet" nudge in scenario.json.erb)
 VAR gary_outcome = ""
 VAR voltage_outcome = ""
 VAR wendell_outcome = ""
@@ -293,6 +300,7 @@ VAR victoria_line_done = false
 VAR vos_secret_used = false
 VAR victoria_gallery = ""
 VAR victoria_sold = false
+VAR trace_burnt = false
 VAR vos_outcome = ""   // "stood_aside" / "bought" / "refused" / "ko" / "avoided" / "arrested_here" (S6)
 VAR head_start_killed = ""
 VAR share_zero_day = "live"
@@ -300,6 +308,7 @@ VAR share_resale = "none"
 VAR backdoor_closed = false
 VAR accused = ""
 VAR officer_out = ""
+VAR sleeper_closed = false  // PX slice 1c A: two wrong names; sleeper aim closed, not completed
 VAR wren_held = false
 VAR kowalczyk_gone_ahead = false
 VAR kowalczyk_ko = false
@@ -338,6 +347,7 @@ VAR wren_down = false
 VAR wren_fight_lost = false
 VAR tess_reaching = false
 VAR reach_late = false
+VAR purge_disarmed = false // U19: HaX has the purge off (scenario timer purge_disarm, 5 s after tess_reaching)
 VAR ghost_second_done = false
 VAR ghost_second = ""
 
@@ -513,9 +523,10 @@ VAR close_zero_day = ""
     ~ close_human = "none"
 }
 
-// close_zero_day: Vos named when he held the gallery and wasn't bought.
+// close_zero_day: Vos named when he held the gallery and the player took him on
+// (arrest or knock-out). Blind m10 r1 m3: a player who never dealt with him did not name him.
 {
-- (m03_victoria_fate == "arrested" or m03_victoria_fate == "ko" or m03_victoria_fate == "") and vos_outcome != "bought":
+- (m03_victoria_fate == "arrested" or m03_victoria_fate == "ko" or m03_victoria_fate == "") and (vos_outcome == "arrested_here" or vos_outcome == "ko"):
     ~ close_zero_day = "vos_named"
 - else:
     ~ close_zero_day = "trading"

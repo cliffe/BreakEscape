@@ -330,6 +330,58 @@
     cursor: not-allowed;
 }
 
+/* 1280x600: the console window is at most the viewport, and two rows of 150px tiles plus
+   24px/32px slot lines push the confirm below the fold. Shrink those two measures; keep
+   GNF at 16px or above, 2px borders, no radius. Sticky confirm (below) covers leftover
+   scenario text. Other minigames do not use these class names. */
+@media (max-height: 700px) {
+    .backup-recovery-shell {
+        padding: 10px;
+        gap: 8px;
+    }
+
+    .backup-recovery-header {
+        padding: 8px;
+    }
+
+    /* Slot lines keep their 32px line box (24px GNF; se-live-fixes-css); only the gap shrinks */
+    .backup-recovery-slot {
+        gap: 8px;
+    }
+
+    .backup-recovery-tiles {
+        gap: 8px;
+    }
+
+    .backup-recovery-tile {
+        min-height: 96px;
+        padding: 8px;
+        gap: 6px;
+    }
+
+    .backup-recovery-status-badge,
+    .backup-recovery-eta {
+        line-height: 24px;
+    }
+
+    .backup-recovery-panel {
+        padding: 8px;
+        gap: 6px;
+    }
+
+    .backup-recovery-panel-banner,
+    .backup-recovery-panel-bullets li,
+    .backup-recovery-header-line,
+    .backup-recovery-notice,
+    .backup-recovery-confirm-note {
+        line-height: 24px;
+    }
+
+    .backup-recovery-confirm-btn {
+        padding: 8px 12px;
+    }
+}
+
 @media (max-width: 860px) {
     .backup-recovery-shell {
         padding: 12px;
@@ -357,20 +409,29 @@
     }
 }
 
-/* Narrow or short window (where the tiles stack, and the framework's short-window query): the
-   confirm row sticks to the bottom of the console so it is visible on open. It stays in the grid
-   flow, so at the end of the scroll it sits after the last item and covers nothing. One custom
-   property sets the shell padding and the row's negative margins, so they cannot drift apart
-   (the base padding is 16px, so a short but wide window needs the padding set here too). */
-@media (max-width: 860px), (max-height: 500px) {
+/* Narrow window (tiles stack) or any height up to 1080px (1280x600 and 1400x1000 both scrolled
+   the confirm out of view in live runs): the confirm row sticks to the bottom of the console so
+   it is visible on open. It stays in the grid flow, so at the end of the scroll it sits after the
+   last item and covers nothing. One custom property sets the shell padding and the row's negative
+   margins, so they cannot drift apart (the base padding is 16px, so a short but wide window needs
+   the padding set here too). The panel's scroll margin keeps it clear of the row when a pick
+   scrolls it into view (revealPanel). */
+@media (max-width: 860px), (max-height: 1080px) {
     .backup-recovery-shell {
         --br-pad: 12px;
         padding: var(--br-pad);
     }
 
+    .backup-recovery-panel {
+        scroll-margin-bottom: 80px;
+    }
+
     .backup-recovery-actions {
         position: sticky;
-        bottom: 0;
+        /* Chrome measures a sticky bottom from inside the shell's padding: at 0 the stuck row
+           floated --br-pad above the edge (content showed under it) and at the end of the scroll
+           it rode up over the last item by --br-pad less the gap (ENGP2, 19 Dec) */
+        bottom: calc(-1 * var(--br-pad));
         z-index: 1;
         margin: 0 calc(-1 * var(--br-pad)) calc(-1 * var(--br-pad));
         padding: var(--br-pad);

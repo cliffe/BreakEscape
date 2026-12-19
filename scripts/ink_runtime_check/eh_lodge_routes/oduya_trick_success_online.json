@@ -1,0 +1,40 @@
+{
+ "steps": [
+  {
+   "note": "oduya: the forum show-me fact opens the option and the trick grants the O cell"
+  },
+  {
+   "set": {
+    "se_intel_lodge_oduya_online": true,
+    "ded_l_oduya_influence": 10
+   }
+  },
+  {
+   "talk": "oduya",
+   "knot": "hub",
+   "picks": [
+    "book trade",
+    "name I can message"
+   ]
+  },
+  {
+   "said": [
+    "Always glad to hear from a collector"
+   ]
+  },
+  {
+   "facts": [
+    "lodge_oduya_o"
+   ]
+  },
+  {
+   "expect": {
+    "oduya_trick_won": true,
+    "se_intel_lodge_oduya_o": false
+   }
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

@@ -1,0 +1,9 @@
+{
+  "display_name": "Test: play_sound action",
+  "description": "Test of the play_sound scenario action. Two rooms and four red buttons. The plant room button sounds the klaxon twice; the hall's plant-only button stays silent while you stand in the hall; the hall's other button plays once at half volume; the plant mapping button sets a global so an eventMapping plays the klaxon. Nothing to solve.",
+  "difficulty_level": 1,
+  "collection": "test_scenarios",
+  "estimated_duration_minutes": 3,
+  "test_type": "play_sound",
+  "test_objective": "Prove a scenario action plays a preloaded sound through the sound manager, repeats it with a gap, respects inRooms, and can fire from an eventMapping"
+}

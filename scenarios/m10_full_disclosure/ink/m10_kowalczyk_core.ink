@@ -18,16 +18,16 @@ VAR kowc_quiet = false
 }
 
 === waiting ===
-Agent 0x5E 'Lantern': He's the one you came down for. Go on.
+Halina Kowalczyk 'Lantern': He's the one you came down for. Go on.
 ~ kowc_quiet = true
 #exit_conversation
 -> rest
 
 === through ===
 { wren_down or wren_fight_lost:
-    Agent 0x5E 'Lantern': Don't. You don't know what I was offered.
+    Halina Kowalczyk 'Lantern': Don't. You don't know what I was offered.
 - else:
-    Agent 0x5E 'Lantern': Not here. Not in front of him.
+    Halina Kowalczyk 'Lantern': Not here. Not in front of him.
 }
 ~ kowc_quiet = true
 #exit_conversation

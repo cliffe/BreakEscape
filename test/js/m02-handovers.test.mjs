@@ -266,9 +266,10 @@ test('old save: lanyard keys absent (not false) still clear Val through the lega
 
 const dir = mkdtempSync(join(tmpdir(), 'm02-handovers-'));
 writeFileSync(join(dir, 'npc-los.mjs'), readFileSync(join(sys, 'npc-los.js'), 'utf8'));
+writeFileSync(join(dir, 'talk-busy.mjs'), readFileSync(join(sys, 'talk-busy.js'), 'utf8'));
 writeFileSync(join(dir, 'phone-chat-speaker.mjs'), readFileSync(join(js, 'minigames/phone-chat/phone-chat-speaker.js'), 'utf8'));
 writeFileSync(join(dir, 'npc-manager.mjs'),
-    readFileSync(join(sys, 'npc-manager.js'), 'utf8').replace("'./npc-los.js'", "'./npc-los.mjs'")
+    readFileSync(join(sys, 'npc-manager.js'), 'utf8').replace("'./npc-los.js'", "'./npc-los.mjs'").replace("'./talk-busy.js'", "'./talk-busy.mjs'")
         .replace("'../minigames/phone-chat/phone-chat-speaker.js'", "'./phone-chat-speaker.mjs'"));
 
 function renderedScenario() {
@@ -305,7 +306,7 @@ test('save from before the build: the once-only HaX mappings stay spent, the app
     m.restoreTriggeredEvents(save);
     // data that satisfies the appended mappings' conditions (item id for the badge pickup, value for the global change,
     // the keypad safe and its room for the first-look aim unlock)
-    const EVENT = { itemId: 'kim_countersigned_badge', value: true, objectType: 'safe', roomId: 'emergency_equipment_storage' };
+    const EVENT = { itemId: 'kim_countersigned_badge', value: true, objectType: 'safe', roomId: 'emergency_equipment_storage', connectedRoom: 'conference_room' };
     const norm = m._normalizeEventMappings(hax.eventMappings);
     // Globals: empty, except the ones a mapping's condition reads as positive terms
     // (`globalVars.x` or `globalVars.x === true`), set true for that mapping alone. The rule is
@@ -316,8 +317,11 @@ test('save from before the build: the once-only HaX mappings stay spent, the app
         .map(mm => mm[2]);
     const wouldFire = i => {
         window.gameState.globalVariables = Object.fromEntries(positiveTerms(norm[i].condition).map(k => [k, true]));
+        // S10 appended a text_file pickup whose condition names the offline keys, not Kim's badge.
+        const itemMatch = String(norm[i].condition || '').match(/data\.itemId === '([^']+)'/);
+        const event = itemMatch ? { ...EVENT, itemId: itemMatch[1] } : EVENT;
         try {
-            return m._mappingWouldFire(before.npc, norm[i].eventPattern, m._buildMappingConfig(norm[i], i), EVENT).fire;
+            return m._mappingWouldFire(before.npc, norm[i].eventPattern, m._buildMappingConfig(norm[i], i), event).fire;
         } finally { window.gameState.globalVariables = {}; }
     };
     const old = before.mappings.map((b, i) => ({ b, i, pattern: norm[i].eventPattern, fires: wouldFire(i) }));
@@ -472,13 +476,13 @@ test('HaX hint_wall_safe: with the cracker it says the answer is already in hand
     const s = open(JSONS.hax, { locals: { pin_cracker_found: true }, path: 'hint_wall_safe' });
     const r = run(s);
     assert.ok(r.text.some(l => /You're already carrying the answer/.test(l)));
-    assert.ok(!r.text.some(l => /nobody to ask\. There's a sealed case behind the server rack/.test(l)));
+    assert.ok(!r.text.some(l => /No code on file\. There's a PIN cracker behind the server rack\. Pick the case's lock/.test(l)));
 });
 
 test('HaX hint_wall_safe: without the cracker it points at the sealed case', () => {
     const s = open(JSONS.hax, { locals: { pin_cracker_found: false }, path: 'hint_wall_safe' });
     const r = run(s);
-    assert.ok(r.text.some(l => /nobody to ask\. There's a sealed case behind the server rack/.test(l)));
+    assert.ok(r.text.some(l => /No code on file\. There's a PIN cracker behind the server rack\. Pick the case's lock/.test(l)));
     assert.ok(!r.text.some(l => /You're already carrying the answer/.test(l)));
 });
 

@@ -1,0 +1,104 @@
+{
+ "steps": [
+  {
+   "note": "PX slice 1c A: while an officer is out, a second name is not refused. HaX warns once that it is the last name she will act on. A second wrong name closes the sleeper side objective without completing it. The first-wrong and right-name paths stay as they were."
+  },
+  {
+   "set": {
+    "clue_door_log": true,
+    "clue_bench_log": true,
+    "whodunit_live": true,
+    "whodunit_open": true,
+    "door_log_given": true
+   }
+  },
+  {
+   "talk": "phone",
+   "picks": [
+    "I know who WREN is",
+    "Malhotra",
+    "Yes. Them."
+   ]
+  },
+  {
+   "said": [
+    "Malhotra runs my relay. If you're wrong, I lose it till you name the right one.",
+    "That's my relay gone. When the gallery opens, you'll lose me halfway through.",
+    "He's back when you've named the right one."
+   ],
+   "notSaid": [
+    "One more name, and that's the last one I act on tonight.",
+    "That's two. I'm not pulling anyone else off the line tonight."
+   ]
+  },
+  {
+   "expect": {
+    "officer_out": "malhotra",
+    "wrong_accusation": true,
+    "accused": ""
+   }
+  },
+  {
+   "tasks": {
+    "name_the_sleeper": "open"
+   }
+  },
+  {
+   "talk": "phone",
+   "picks": [
+    "I know who WREN is",
+    "Arakawa",
+    "Yes. Them."
+   ]
+  },
+  {
+   "said": [
+    "One more name. If you're wrong, I stop working WREN tonight.",
+    "That's two. I'm not pulling anyone else off the line tonight. WREN stays unnamed."
+   ],
+   "notSaid": [
+    "Arakawa holds the county for us. If you're wrong, the sheriff starts asking questions.",
+    "One more name, and that's the last one I act on tonight.",
+    "Not while Malhotra's in the van. One wrong name at a time.",
+    "Officer Arakawa, back to the post."
+   ]
+  },
+  {
+   "expect": {
+    "officer_out": "malhotra",
+    "accused": "",
+    "sleeper_caught": false,
+    "sleeper_closed": true
+   }
+  },
+  {
+   "tasks": {
+    "name_the_sleeper": "skipped",
+    "check_the_alibis": "skipped",
+    "read_the_door_log": "completed",
+    "read_the_bench_log": "completed"
+   }
+  },
+  {
+   "talk": "phone",
+   "picks": [
+    "That's all"
+   ]
+  },
+  {
+   "notSaid": [
+    "I know who WREN is"
+   ]
+  },
+  {
+   "talk": "kowalczyk",
+   "picks": []
+  },
+  {
+   "notSaid": [
+    "[choice] Before you go. You're WREN.",
+    "[choice] You're WREN."
+   ]
+  }
+ ]
+}

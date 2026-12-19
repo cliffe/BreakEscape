@@ -1,0 +1,14 @@
+{"steps":[
+{"note": "B3 P11: Satoshi left in his office. The debrief carries the m08 setup once. Satoshi's arrest-route spare-exchanges line never plays."},
+{"set": {"briefing_played": true, "guard_resolved": true, "exchange_infiltrated": true, "irina_recruited": true, "irina_fate_decided": true}},
+{"room": "trading_floor"},
+{"set": {"found_blockchain_evidence": true, "flag1_submitted": true, "flag2_submitted": true, "flag3_submitted": true, "flag4_submitted": true, "found_wallet_keys": true, "found_architects_fund": true, "satoshi_confronted": true, "assets_decided": true, "monitoring_enabled": true}},
+{"room": "satoshi_office"},
+{"expect": {"ready_to_extract": true, "satoshi_detained": false, "satoshi_ko": false}},
+{"talk": "phone", "picks": ["Bring me in", "Bring me in", "On my way"]},
+{"expect": {"start_debrief_cutscene": true}},
+{"talk": "debrief", "picks": ["Start with the fund", "How does anyone", "Was it the right call", "Could he run", "Skip it", "The office badges", "They trade", "Their CTO", "What's next"]},
+{"said": ["You left \"Satoshi Nakamoto the Second\" in his office", "The Architect has other exchanges"]},
+{"notSaid": ["The Architect keeps spares", "You can watch one exchange", "He'll be making speeches"]},
+{"maxRun": 9}
+]}

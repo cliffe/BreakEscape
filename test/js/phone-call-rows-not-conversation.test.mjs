@@ -17,8 +17,9 @@ const js = join(here, '../../public/break_escape/js');
 const dir = mkdtempSync(join(tmpdir(), 'phone-rows-not-conv-'));
 const copy = (src, name, fix = s => s) => writeFileSync(join(dir, name), fix(readFileSync(join(js, src), 'utf8')));
 copy('systems/npc-los.js', 'npc-los.mjs');
+copy('systems/talk-busy.js', 'talk-busy.mjs');
 copy('minigames/phone-chat/phone-chat-speaker.js', 'phone-chat-speaker.mjs');
-copy('systems/npc-manager.js', 'npc-manager.mjs', s => s.replace("'./npc-los.js'", "'./npc-los.mjs'")
+copy('systems/npc-manager.js', 'npc-manager.mjs', s => s.replace("'./npc-los.js'", "'./npc-los.mjs'").replace("'./talk-busy.js'", "'./talk-busy.mjs'")
     .replace("'../minigames/phone-chat/phone-chat-speaker.js'", "'./phone-chat-speaker.mjs'"));
 copy('systems/ink/ink-engine.js', 'ink-engine.mjs');
 copy('minigames/phone-chat/phone-chat-conversation.js', 'phone-chat-conversation.mjs',
@@ -98,7 +99,7 @@ async function openWith(history) {
         npcManager: { getNPC: () => npc }, inkEngine: {},
         ui: { showConversation() {}, addMessages() {}, showNotification() {} },
         _drawOpenedHistory(h) { mg.ui.addMessages(h, {}); mg.history.markAllRead(); },
-        _refreshCallButton() {}, _runOpeningTags() {}, _beginSocialRun() {}, _showRestoredThread() {}, saveStoryState() {},
+        _refreshCallButton() {}, _runOpeningTags() {}, _beginSocialRun() {}, _showRestoredThread() {}, _replayLastLineAfterPanel() {}, saveStoryState() {},
         continueStory() { seen.continued += 1; },
     };
     mg.openConversation = lifted({

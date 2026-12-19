@@ -286,7 +286,12 @@ export default class NPCBarkSystem {
     // A phone text for the contact whose conversation is open on the player's phone: the
     // thread takes it (drawn live, marked read) and no toast follows, now or after the phone
     // closes (A11). Another contact, the list view and a closed phone all keep the bark.
-    if (this._foldIntoOpenThread(payload)) { this._settleReaction(payload, 'in thread'); return null; }
+    // A fold deferred behind a reply settles its reaction when it lands (or falls back): settling
+    // here would make the fallback showBark a no-op for a payload that carries a reaction token.
+    if (this._foldIntoOpenThread(payload)) {
+      if (!payload._foldDeferred) this._settleReaction(payload, 'in thread');
+      return null;
+    }
 
     // HOLD POLICY (code in bark-release-policy.js; README_scenario_design.md "Bark notifications").
     // While a person-chat or another full-screen minigame is open, hold the bark (it covered
@@ -302,6 +307,7 @@ export default class NPCBarkSystem {
     const queueHolds = !payload.continuation && (this.isDrainingDeferred || this.deferredBarkQueue.length > 0);
     if (this._shouldDefer(payload) || queueHolds) {
       console.log('💬 conversation/minigame open — deferring bark:', payload.text || payload.message);
+      this._dropWhenThreadRead(payload);
       this.deferredBarkQueue.push(payload);
       if (!this._shouldDefer()) this.drainDeferredBarks();
       else this._watchDialogHold();
@@ -309,6 +315,7 @@ export default class NPCBarkSystem {
     }
 
     // OPTIMIZATION: Queue bark instead of rendering immediately
+    this._dropWhenThreadRead(payload);
     this.barkQueue.push(payload);
     this._processBarkQueue();
 
@@ -411,6 +418,22 @@ export default class NPCBarkSystem {
     try {
       const m = window.MinigameFramework?.currentMinigame;
       if (m?.ui?.isCallMode || window.phoneRinger?.callActive?.() || dialogLayerOpen() || workstationPopupOpen()) return false;
+      // A reply's lines are still arriving: the text waits for the last one (A34), then goes in
+      // (or, if the phone has moved on by then, takes the normal path). A bark that went stale
+      // meanwhile is dropped (A4) on the fallback path only (showBark checks stillValid when it
+      // renders). A text that folds in is already in the thread's history, so it is drawn and
+      // marked read whatever its condition says now: dropping the live draw would leave an
+      // unread row nobody was shown.
+      if (typeof m?.isReplyInFlight === 'function' && m.isReplyInFlight() && typeof m.afterReply === 'function' && !payload._replyWaited) {
+        payload._replyWaited = true;
+        payload._foldDeferred = true;
+        m.afterReply(() => {
+          payload._foldDeferred = false;
+          if (this._foldIntoOpenThread(payload)) { this._settleReaction(payload, 'in thread'); return; }
+          this.showBark(payload);
+        });
+        return true;
+      }
       const raw = String(payload.text || payload.message || '');
       const contact = (this.npcManager || window.npcManager)?.getNPC?.(payload.npcId) || { id: payload.npcId, displayName: payload.npcName };
       let text = raw;
@@ -445,10 +468,47 @@ export default class NPCBarkSystem {
     } catch (e) { return false; }
   }
 
+  /**
+   * A held phone text is dropped at release if the player has read its thread since: the
+   * thread already showed it, so the toast would tell them the same thing twice. Keyed to the
+   * history row (the object markAllRead flips), not its text, so two identical texts sent at
+   * different times stay separate. A payload with no unread matching row (already read, already
+   * claimed by another waiting bark, or never stored) is left alone. Knot barks and speech that
+   * were written into the thread do have a row and bind the same way.
+   */
+  _dropWhenThreadRead(payload) {
+    if (!payload || payload.continuation || !payload.npcId || payload._threadRow) return;
+    const manager = this.npcManager || (typeof window !== 'undefined' ? window.npcManager : null);
+    const rows = manager?.conversationHistory?.get?.(payload.npcId);
+    if (!Array.isArray(rows)) return;
+    const raw = String(payload.text || payload.message || '');
+    const contact = manager.getNPC?.(payload.npcId) || { id: payload.npcId, displayName: payload.npcName };
+    let stripped = raw;
+    try { stripped = phoneBarkText(raw, contact); } catch (e) { /* keep raw */ }
+    const keys = [raw, stripped].map(threadTextKey).filter(Boolean);
+    if (keys.length === 0) return;
+    const claimed = new Set([...this.deferredBarkQueue, ...this.barkQueue].map(p => p && p._threadRow));
+    let row = null;
+    for (let i = rows.length - 1; i >= 0; i--) {
+      const r = rows[i];
+      if (r && r.type === 'npc' && !r.read && !claimed.has(r) && keys.includes(threadTextKey(r.text))) { row = r; break; }
+    }
+    if (!row) return;
+    payload._threadRow = row;
+    const inner = payload.stillValid;
+    payload.stillValid = (...a) => {
+      if (row.read === true) { this._settleReaction(payload, 'in thread'); return false; }
+      return typeof inner === 'function' ? inner(...a) : true;
+    };
+  }
+
   /** Mark every unread npc/call row of a contact's saved thread read (as markAllRead does). */
   _markThreadRead(npcId) {
     // main.js builds this system with no manager (as _isSpeech notes): use the global one
     const manager = this.npcManager || (typeof window !== 'undefined' ? window.npcManager : null);
+    // A ringer call screen for this contact draws no history: its texts stay unread (R2 n1)
+    const open = (typeof window !== 'undefined') ? window.MinigameFramework?.currentMinigame : null;
+    if (open?._sceneType === 'phone-chat' && open.currentNPCId === npcId && open.params?.ringerCall) return;
     const rows = manager?.conversationHistory?.get?.(npcId) || [];
     for (const r of rows) {
       if (r && !r.read && (r.type === 'npc' || r.type === 'call')) r.read = true;
@@ -653,6 +713,17 @@ export default class NPCBarkSystem {
   async _renderBark(payload = {}) {
     if (this.silenced) { this._settleReaction(payload, 'silenced'); return null; }
     if (payload.dueReaction?.settled) { this._reactionPayloads?.delete(payload); return null; }   // expired while queued or held
+    // A bark that waited in the queue is checked again as it reaches the front: its condition (or
+    // the global that gated it) may have changed meanwhile (A4). A throw keeps the bark.
+    if (typeof payload.stillValid === 'function' && !payload.continuation) {
+      let ok = true;
+      try { ok = payload.stillValid() !== false; } catch (e) { ok = true; }
+      if (!ok) {
+        console.debug('[barks] dropped at render, no longer valid:', payload.text || payload.message);
+        this._settleReaction(payload, 'stale');
+        return null;
+      }
+    }
     const { npcId, npcName, avatar } = payload;
     // The popup and its voice carry only the NPC's own words: no "You: …" line (U3) and no
     // "Name:" prefix naming the NPC, which the popup already shows and TTS would read out

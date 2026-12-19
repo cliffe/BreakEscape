@@ -21,8 +21,9 @@ const copy = (src, name, fix = s => s) => writeFileSync(join(dir, name), fix(rea
 const speakerImport = s => s.replace("'./phone-chat-speaker.js'", "'./phone-chat-speaker.mjs'")
     .replace("'../minigames/phone-chat/phone-chat-speaker.js'", "'./phone-chat-speaker.mjs'");
 copy('systems/npc-los.js', 'npc-los.mjs');
+copy('systems/talk-busy.js', 'talk-busy.mjs');
 copy('minigames/phone-chat/phone-chat-speaker.js', 'phone-chat-speaker.mjs');
-copy('systems/npc-manager.js', 'npc-manager.mjs', s => speakerImport(s.replace("'./npc-los.js'", "'./npc-los.mjs'")));
+copy('systems/npc-manager.js', 'npc-manager.mjs', s => speakerImport(s.replace("'./npc-los.js'", "'./npc-los.mjs'").replace("'./talk-busy.js'", "'./talk-busy.mjs'")));
 copy('systems/ink/ink-engine.js', 'ink-engine.mjs');
 copy('minigames/phone-chat/phone-chat-conversation.js', 'phone-chat-conversation.mjs', speakerImport);
 
@@ -191,7 +192,8 @@ test('a reopen that re-runs the knot returns its new player line as the player\'
 
 test('the phone minigame types every story line through the speaker check, with no NPC typing for player lines', () => {
     const src = readFileSync(join(js, 'minigames/phone-chat/phone-chat-minigame.js'), 'utf8');
-    assert.equal((src.match(/this\._showStoryLine\(message, this\._scaledPause\(TYPING_DELAY_MS\), (?:deliveries\?\.\[i\]|accumulatedDeliveries\[i\]) \|\| null\)/g) || []).length, 2,
+    // The continue path passes typingWait (0 for a ringer call's first line, else the typing pause)
+    assert.equal((src.match(/this\._showStoryLine\(message, (?:this\._scaledPause\(TYPING_DELAY_MS\)|typingWait), (?:deliveries\?\.\[i\]|accumulatedDeliveries\[i\]) \|\| null\)/g) || []).length, 2,
         'both the continue and the choice paths');
     assert.equal((src.match(/phoneStepLines\(/g) || []).length, 3, 'every place story text is collected');
     assert.doesNotMatch(src, /addMessage\('npc', message/, 'no story line is added as the NPC\'s unchecked');

@@ -21,10 +21,19 @@
  *                        { second: true } at the check after the 500 ms open delay: that check
  *                        must ignore the queued-scripted-beat term, because the call is already
  *                        answered and a beat queued during the delay waits behind it (2.1 P4).
+ *                        `playerAnswer: true` while an Answer given over a yielding minigame is
+ *                        still owed (pressed, or a forced call's auto-answer): only then may a
+ *                        minigame that yields to a call be closed for it. An Answer given while
+ *                        no minigame yielded never carries it.
  *     conversationOpen() a conversation minigame is open or the scripted-scene term is true
  *     minigameOpen()     a non-conversation minigame is open
+ *     minigameYields(npcId)  the open minigame is one that yields to a call right now
+ *                        (yieldsToCall). Missing: false.
+ *     minigameHoldsCall(npcId)  the open minigame holds an answered call (banner: Answer
+ *                        puts them on hold). Missing: fall back to minigameOpen.
  *     knockedOut()       the player is knocked out
- *     isPaused()         the session overlay, pause menu, Mission Brief or a hidden tab
+ *     isPaused()         the session overlay, pause menu, a hidden tab or a visible
+ *                        [data-blocks-ring] screen (the title screen, the Mission Brief)
  *     lastHitAt()        clock time of the last hit on the player, or null
  *     outgoingActive()   an outgoing call is dialling or connected (A5)
  *     callMinigameOpen() the connected call's minigame is the open minigame and not ending
@@ -34,6 +43,12 @@
  *                        it. ringBlocked(npcId), openBlocked({ npcId, second? }) and
  *                        minigameOpen(npcId) then treat that phone as no obstacle. Any other
  *                        open phone-chat (a desk phone, a DM app) is a minigame (row 12).
+ *     phoneMenuHold(npcId) true when that host phone is on a different contact and a choice
+ *                        menu is showing or a line is still typing: an answered call waits
+ *                        (PHONE_MENU_HOLD_MS of unpaused time at most) instead of taking over.
+     *                        Once the player picks a reply, the wait ends when that reply finishes
+     *                        typing, even if a new menu then appears. The in-phone panel then
+     *                        collapses to a strip (view.menuHold) so the choices stay clickable.
  *   Effects
  *     openCall(offer, info)  start the call's phone-chat; returns falsy when it did not open.
  *                            info = { ringerCall: {id, direction, callback}, resume,
@@ -95,6 +110,8 @@ export const HIT_QUIET_MS = 4000;
 export const HOLD_MAX_MS = 90000;
 /** Sweep item 9: the longest a queued or ringing offer is held by an active tutorial step, in unpaused time. */
 export const TUTORIAL_HOLD_MS = 20000;
+/** Longest an answered call waits while the player's phone is mid-choice or still typing on another contact, in unpaused time. */
+export const PHONE_MENU_HOLD_MS = 20000;
 export const DIAL_MS = 2500;
 export const RING_OUT_MS = 6000;
 export const SCRIPTED_CALL_START_MS = 500;
@@ -166,12 +183,15 @@ export function createPhoneRinger({ adapter, clock } = {}) {
     };
 
     /** The world's half of "a call may not open now" (2.2): the adapter and the hit quiet time. */
-    function worldOpenBlocked(second, npcId) {
+    function worldOpenBlocked(second, npcId, playerAnswer) {
         // `npcId` (A3): which contact is calling, so the adapter can tell the player's own phone
         // (the call opens over it, row 10) from a desk phone or a DM app (a minigame, row 12).
+        // `playerAnswer`: an Answer given over a yielding minigame is still owed (o.answerOwed), so
+        // that minigame may close for it. Any other held call waits for the minigame to close.
         const info = {};
         if (second) info.second = true;
         if (npcId) info.npcId = npcId;
+        if (playerAnswer) info.playerAnswer = true;
         return !!call('openBlocked', Object.keys(info).length ? info : undefined) || hitWithin(HIT_QUIET_MS);
     }
 
@@ -181,8 +201,8 @@ export function createPhoneRinger({ adapter, clock } = {}) {
     }
 
     /** The check the ringer itself uses before it opens: also holds while paused (the pause menu is no minigame). */
-    function cannotOpenNow(second, npcId) {
-        return suspended || isPaused() || worldOpenBlocked(second, npcId);
+    function cannotOpenNow(second, npcId, playerAnswer) {
+        return suspended || isPaused() || worldOpenBlocked(second, npcId, playerAnswer);
     }
 
     /** Everything that stops an offer starting to ring (2.2). */
@@ -212,6 +232,20 @@ export function createPhoneRinger({ adapter, clock } = {}) {
         return true;
     }
 
+    /**
+     * The host phone is on another contact and mid-choice or still typing. Hold an answered
+     * call for at most PHONE_MENU_HOLD_MS of unpaused time, then open even if the menu is still up.
+     * After the player picks a reply, the adapter drops the hold once that reply has typed, even
+     * if a new menu is showing. The call still rings (in-phone panel); this only delays opening.
+     */
+    function phoneMenuHold(o) {
+        if (!o) return false;
+        if (o.menuHoldMs >= PHONE_MENU_HOLD_MS) { o.menuHolding = false; return false; }
+        if (call('phoneMenuHold', o.npcId) !== true) { o.menuHolding = false; return false; }
+        o.menuHolding = true;
+        return true;
+    }
+
     function pillShowing(o) {
         return !!o && o.state === 'held' && !!call('minigameOpen', o.npcId)
             && !call('conversationOpen') && !call('knockedOut');
@@ -221,6 +255,7 @@ export function createPhoneRinger({ adapter, clock } = {}) {
      * A3 R1 m3, m4: an answered call on the player's own phone that has not opened yet (held, or
      * connected and waiting out SCRIPTED_CALL_START_MS). The phone is still the open minigame, so
      * the panel stays up in a "Connecting" state rather than leaving a live phone with no call on it.
+     * While a menu hold is (or was) in force, view.menuHold asks the phone to collapse that panel.
      */
     function connectingInPhone(o) {
         return !!o && (o.state === 'held' || (o.state === 'connected' && !o.opened))
@@ -307,8 +342,22 @@ export function createPhoneRinger({ adapter, clock } = {}) {
         lastAdvance = t;
         if (dt <= 0 || dt > MAX_ADVANCE_MS || isPaused()) return;
         if (active) {
-            if (active.state === 'ringing') active.ringMs += dt;
+            // An unforced call does not run out while its banner is hidden behind a panel or popup
+            // (hud-lanes placeRingLayer): it comes back on close with the time it had left.
+            if (active.state === 'ringing') {
+                if (active.disableClose || !call('ringHidden', active.npcId)) active.ringMs += dt;
+            }
             else if (active.state === 'held' && (pillShowing(active) || connectingInPhone(active))) active.holdMs += dt;
+            // Menu-hold budget: only while the call is actually waiting on the menu.
+            // Combat, a knock-out or pause (cannotOpenNow) must not spend it.
+            if (active.menuHolding) {
+                const menuWait = active.state === 'held' || (active.state === 'connected' && !active.opened);
+                if (!menuWait || cannotOpenNow(active.state === 'connected', active.npcId)) {
+                    active.menuHolding = false;
+                } else {
+                    active.menuHoldMs += dt;
+                }
+            }
         }
         // Sweep item 9: a queued head (or a ringing offer requeued behind the tutorial step) accrues its
         // tutorial-hold time while runOnce says it is holding. Only one offer holds at a time.
@@ -364,15 +413,26 @@ export function createPhoneRinger({ adapter, clock } = {}) {
         const o = active;
         let want = null;
         if (o && o.state === 'ringing') {
-            const over = !!call('minigameOpen', o.npcId);
+            // Banner text follows whether Answer holds the call. A minigame that yields to the
+            // call is still "open" for the pill and ringHidden; the banner stays plain.
+            // Missing minigameHoldsCall falls back to minigameOpen (older adapters).
+            const over = typeof a.minigameHoldsCall === 'function'
+                ? !!call('minigameHoldsCall', o.npcId)
+                : !!call('minigameOpen', o.npcId);
             // A3: the call rings inside the player's own phone when it is open (row 10)
             const inPhone = !!call('phoneHost', o.npcId);
             want = { kind: 'banner', key: `b:${o.npcId}:${o.knot}:${over}:${inPhone}`, v: view(o, { overMinigame: over, inPhone }) };
         } else if (connectingInPhone(o)) {
-            want = { kind: 'banner', key: `c:${o.npcId}:${o.knot}:${o.state}`,
-                v: view(o, { overMinigame: false, inPhone: true, connecting: true, canHangUp: o.state === 'held' && !o.disableClose }) };
+            // Menu hold: keep the strip up from Answer until the call opens (menuHoldMs stays
+            // after the menu clears, so the Connecting panel does not cover the thread again).
+            const menuHold = !!(o.menuHolding || o.menuHoldMs);
+            want = { kind: 'banner', key: `c:${o.npcId}:${o.knot}:${o.state}:${menuHold ? 1 : 0}`,
+                v: view(o, { overMinigame: false, inPhone: true, connecting: true, menuHold,
+                    canHangUp: o.state === 'held' && !o.disableClose }) };
         } else if (o && pillShowing(o)) {
-            want = { kind: 'pill', key: `p:${o.npcId}:${o.knot}`, v: view(o, { canHangUp: !o.disableClose }) };
+            // R3 m2: an owed Answer opens by itself once the hit quiet or pause ends; the pill says so
+            const owed = !!o.answerOwed;
+            want = { kind: 'pill', key: `p:${o.npcId}:${o.knot}:${owed}`, v: view(o, { canHangUp: !o.disableClose, owed }) };
         } else if (!o && waitingBehindBlock()) {
             // A ring sent back behind a conversation, a fight or a knock-out (rows 23, 24) is still owed:
             // the same pill look says so, with no buttons, until it rings again or goes.
@@ -460,6 +520,8 @@ export function createPhoneRinger({ adapter, clock } = {}) {
     function requeueHead(o, saveAs) {
         o.state = 'queued';
         o.saveAs = saveAs || null;
+        o.menuHoldMs = 0;
+        o.menuHolding = false;
         active = null;
         queue.unshift(o);
         save(o);
@@ -470,6 +532,7 @@ export function createPhoneRinger({ adapter, clock } = {}) {
         if (active === o) active = null;
         queue = queue.filter((x) => x !== o);
         if (o.openTimer) { c.clearTimeout(o.openTimer); o.openTimer = null; }
+        o.answerOwed = false;     // R2 M1: ended, declined or missed
         syncSave(o.npcId);
     }
 
@@ -620,8 +683,24 @@ export function createPhoneRinger({ adapter, clock } = {}) {
             o.answerSeconds = Math.floor((auto ? Math.min(total, AUTO_ANSWER_MS) : total) / 1000);
         }
         ringtone(false);
-        if (cannotOpenNow(false, o.npcId)) {
-            // Row 12: held. The ring has stopped for good.
+        // R2 M1/m1: an Answer given while a minigame yields to the call (a press, or a forced
+        // call's auto-answer) is owed until the call opens, the minigame closes, or the offer
+        // ends. It survives a hold for hit quiet or pause, so the call opens over the yielding
+        // minigame once that block lifts. An Answer given while nothing yielded (a code being
+        // checked, a confirm dialog up) is a plain hold until the minigame closes.
+        o.answerOwed = !!call('minigameYields', o.npcId);
+        if (cannotOpenNow(false, o.npcId, o.answerOwed)) {
+            // Row 12: held. The ring has stopped for good. Combat, KO or pause wins: drop a
+            // stale menu-hold flag so the 20 s cap does not run.
+            o.menuHolding = false;
+            o.state = 'held';
+            save(o);
+            render();
+            return;
+        }
+        if (phoneMenuHold(o)) {
+            // Row 12: held. The ring has stopped for good. A host phone mid-choice on another
+            // contact holds the same way: the in-phone panel stays, the thread is not displaced.
             o.state = 'held';
             save(o);
             render();
@@ -642,6 +721,7 @@ export function createPhoneRinger({ adapter, clock } = {}) {
     function beginOpen(o) {
         o.state = 'connected';
         o.opened = false;
+        // o.answerOwed (set by answerOffer) is carried to the second check in finishOpen
         save(o);
         render();
         o.openTimer = c.setTimeout(() => finishOpen(o), SCRIPTED_CALL_START_MS);
@@ -686,10 +766,19 @@ export function createPhoneRinger({ adapter, clock } = {}) {
         // term and the ringer's own `closed`: the call is answered, so it is connected
         // (opening included, 2.2) and a beat or the ending waits for it. It does hold
         // while paused (m8).
-        if (cannotOpenNow(true, o.npcId)) {
+        if (cannotOpenNow(true, o.npcId, o.answerOwed)) {
+            o.menuHolding = false;
+            // A hit or a pause in the wait keeps the owed Answer. The minigame no longer yielding
+            // (the player pressed Submit during the wait) turns it into a plain hold.
+            if (call('minigameOpen', o.npcId) && !call('minigameYields', o.npcId)) o.answerOwed = false;
             if (closed) giveUp(o); else backToHeld(o);
             return;
         }
+        if (phoneMenuHold(o)) {
+            if (closed) giveUp(o); else backToHeld(o);
+            return;
+        }
+        o.answerOwed = false;
         const d = call('putAside', o.npcId);
         if (d) {
             // A second descriptor (a forced call re-ringing into a phone the player opened again, row 26):
@@ -886,13 +975,22 @@ export function createPhoneRinger({ adapter, clock } = {}) {
                 while (o.ringMs >= o.nextNudge) o.nextNudge += UNTIL_ANSWERED_NUDGE_MS;
                 call('vibrate');
             }
+        } else if (o && o.state === 'connected') {
+            // R3 m1: the minigame an owed Answer was given over closed during the open wait; a
+            // minigame opened again before finishOpen is a new one and holds the call as usual.
+            if (o.answerOwed && !call('minigameOpen', o.npcId)) o.answerOwed = false;
         } else if (o && o.state === 'held') {
             // ringWhile is never re-checked once answered or on hold (the player has picked up): a held
             // call is not dropped, only missed on the hold limit or opened.
             // Row 18: the hold limit, only while the pill shows (advance() counts only then).
             if (!o.disableClose && o.holdMs >= HOLD_MAX_MS) { miss(o, 'rang_off'); again = true; return; }
-            // Rows 13 to 16: open once nothing blocks it; row 19 and the second check follow.
-            if (!cannotOpenNow(false, o.npcId) && now() >= o.retryAt) { beginOpen(o); }
+            // R2 M1: an owed Answer ends when the minigame it was given over closes.
+            if (o.answerOwed && !call('minigameOpen', o.npcId)) o.answerOwed = false;
+            // Rows 13 to 16: open once nothing blocks it; row 19 and the second check follow. An
+            // owed Answer lets it open over a yielding minigame (only while it yields).
+            if (cannotOpenNow(false, o.npcId, o.answerOwed)) {
+                o.menuHolding = false;
+            } else if (!phoneMenuHold(o) && now() >= o.retryAt) { beginOpen(o); }
         }
         // Row 8: the head of the queue starts ringing.
         if (!active && queue.length > 0) {
@@ -955,6 +1053,8 @@ export function createPhoneRinger({ adapter, clock } = {}) {
             tutHoldMs: 0,
             tutStep: undefined,
             tutHolding: false,
+            menuHoldMs: 0,
+            menuHolding: false,
             started: false,
             rering: false,
             resumeCall: false,
@@ -1356,6 +1456,8 @@ export function createPhoneRinger({ adapter, clock } = {}) {
         isClosed: () => closed,
         isSuspended: () => suspended,
         queueLength: () => queue.length,
+        /** True while an offer from npcId waits in the queue (not ringing, held or connected yet). */
+        hasQueued: (npcId) => queue.some((o) => o.npcId === npcId),
         /** The current offer (ringing, held or connected), for the adapter and tests. */
         current: () => (active ? { ...active, openTimer: undefined } : null),
     };

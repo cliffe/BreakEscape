@@ -22,22 +22,17 @@
     "flag1_submitted": true,
     "flag2_submitted": true,
     "flag3_submitted": true,
-    "flag4_submitted": true
+    "flag4_submitted": true,
+    "core_files_read": true
    }
   },
   {
    "talk": "tesseract",
    "knot": "start",
    "picks": [
-    "Understood",
     "Go on, then",
-    "You'd kill",
-    "You've had all night",
-    "I know what they cost",
     "Someone corrected your sheet",
-    "Go on.",
     "Only a shock",
-    "And the last one",
     "Better you",
     "Stop it"
    ]
@@ -62,7 +57,7 @@
   },
   {
    "said": [
-    "[choice] I've got her. (You fight her.)"
+    "[choice] I've got her. (You fight her. She hits hard, and you could be knocked down.)"
    ]
   },
   {
@@ -80,7 +75,7 @@
    ],
    "notSaid": [
     "You get to her first. She doesn't fight you for it.",
-    "Your hand finds the disarm."
+    "The purge key is untouched."
    ]
   },
   {
@@ -100,7 +95,7 @@
     "She's still standing, Agent."
    ],
    "notSaid": [
-    "Your hand finds the disarm."
+    "The purge key is untouched."
    ]
   },
   {
@@ -114,7 +109,7 @@
   },
   {
    "said": [
-    "Kowalczyk goes down hard by the service door and stays down. Your hand finds the disarm.",
+    "Kowalczyk goes down hard by the service door and stays down. The purge key is untouched.",
     "I sent her mum flowers.",
     "Then we do it the slow way. In court."
    ]

@@ -108,7 +108,7 @@ Gary Whitlock: Seven warnings, nobody listened. You're listening now?
 
 === tech_2 ===
 ~ gary_t_stage = 2
-Gary Whitlock: They sacked IT after the inquiry and kept the board. A week later a man rang with a bench and a fleece.
+Gary Whitlock: They sacked IT after the inquiry and kept the board. A week later a man rang offering a bench and cash in hand.
 + [And you took it.]
     Gary Whitlock: I took it. The rent doesn't care whose side you're on.
     -> tech_3
@@ -176,7 +176,7 @@ agent_0x99: A man on their bench who ships nothing is worth something to us.
         ~ imran_outcome = "taken_in"
     }
     #clone_keycard:tg_power_room_card
-    Gary Whitlock: Then write it down. Three weeks, and not one unit out of that door.
+    Gary Whitlock: Then write it down. I'll sign whatever you put in front of me.
     ~ gary_quiet = true
     #exit_conversation
     -> tech_rest

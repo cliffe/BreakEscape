@@ -1,7 +1,7 @@
 {
  "steps": [
   {
-   "note": "Wendell Briggs at the power room, default (Voltage not escaped): he thinks the servers are a data company's. Telling him the truth cuts the gallery shutter and he calls Dale."
+   "note": "Wendell Briggs at the power room, default (Voltage not escaped): he thinks the servers are a data company's. Telling him the truth and naming the gallery shutter cuts it, and he calls Dale and the hall."
   },
   {
    "talk": "wendell",
@@ -16,7 +16,8 @@
     "Data company out of Denver. They need clean power and no questions.",
     "Well. It'll be the gallery shutter, then.",
     "That shutter won't move again tonight.",
-    "Dale's on the next shift. I'm calling him. He's got grandkids."
+    "Dale's on the next shift. I'm calling him. He's got grandkids.",
+    "I'll call the hall and send them home too."
    ],
    "notSaid": [
     "Still here? Panel's not going anywhere."

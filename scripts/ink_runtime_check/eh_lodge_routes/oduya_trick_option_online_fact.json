@@ -1,0 +1,33 @@
+{
+ "steps": [
+  {
+   "note": "oduya: her own forum show-me alone opens the option too"
+  },
+  {
+   "set": {
+    "se_intel_lodge_oduya_online": true,
+    "ded_l_oduya_influence": 10
+   }
+  },
+  {
+   "talk": "oduya",
+   "knot": "hub",
+   "picks": [
+    "book trade"
+   ]
+  },
+  {
+   "said": [
+    "name I can message"
+   ]
+  },
+  {
+   "noFacts": [
+    "lodge_oduya_o"
+   ]
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

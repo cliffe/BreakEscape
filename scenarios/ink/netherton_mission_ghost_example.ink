@@ -59,8 +59,8 @@ Netherton: If activated, this backdoor grants ENTROPY control over power distrib
     -> ghost_briefing
 
 * [Ask about extraction plan]
-    Netherton: Extraction follows standard protocols. Complete objective, egress quietly using planned route. Haxolottle will coordinate transportation.
-    Netherton: If compromised: Protocol 7 authorizes emergency extraction. Three prepared waypoints. Haxolottle has the coordinates.
+    Netherton: Extraction follows standard protocols. Complete objective, egress quietly using planned route. HaX will coordinate transportation.
+    Netherton: If compromised: Protocol 7 authorizes emergency extraction. Three prepared waypoints. HaX has the coordinates.
     Netherton: *firm look* I would prefer you complete this operation quietly. Burned operations create cascading problems. But your safety takes priority over operational security.
     {npc_netherton_respect >= 70:
         Netherton: *rare vulnerability* I'd rather you come back safe with a failed mission than not come back at all.
@@ -71,7 +71,7 @@ Netherton: If activated, this backdoor grants ENTROPY control over power distrib
 * {ghost_player_asked_about_stakes and ghost_player_requested_tactical_advice} [I'm ready to proceed. Assign the mission.]
     Netherton: *slight nod of approval*
     Netherton: Mission assigned. *hands over classified mission packet*
-    Netherton: Review operational details thoroughly. Brief with Dr. Chen for equipment familiarization. Coordinate timing with Haxolottle.
+    Netherton: Review operational details thoroughly. Brief with Dr. Chen for equipment familiarization. Coordinate timing with HaX.
     Netherton: Agent {player_name}—*direct eye contact*—you're one of our most capable operators. That's why you're receiving this assignment.
     {npc_netherton_respect >= 80:
         Netherton: *almost warm* I have confidence in your abilities. Execute this mission with the excellence you've consistently demonstrated.
@@ -113,7 +113,7 @@ Netherton: Agent {player_name}, I have your location. What do you need?
 
     ** [Explain that security patterns changed]
         Netherton: *considers* Security adaptation is expected. If original route is compromised, alternate approach is reasonable.
-        Netherton: Granted. Use tactical judgment. Haxolottle will adjust monitoring based on new route.
+        Netherton: Granted. Use tactical judgment. HaX will adjust monitoring based on new route.
         ~ npc_netherton_respect += 5
         #deviation_approved
         -> ghost_tactical_support
@@ -141,7 +141,7 @@ Netherton: Agent {player_name}, I have your location. What do you need?
     Netherton: *immediately alert* Situation report. Are you compromised?
 
     ** [Yes, position is compromised]
-        Netherton: *rapid coordination* Extraction authorized. Proceed to waypoint Charlie immediately. Haxolottle is scrambling pickup.
+        Netherton: *rapid coordination* Extraction authorized. Proceed to waypoint Charlie immediately. HaX is scrambling pickup.
         Netherton: Evade pursuit. Maintain comms if possible. We're getting you out.
         #emergency_extraction_authorized
         -> END
@@ -166,7 +166,7 @@ Netherton: Agent {player_name}, I have your location. What do you need?
 * [Request real-time intel update]
     Netherton: *checks multiple feeds*
     Netherton: Current intel: [describes security status, ENTROPY activity, facility operations]
-    Netherton: Haxolottle reports: [provides handler assessment]
+    Netherton: HaX reports: [provides handler assessment]
     Netherton: Recommended action: [tactical suggestion]
     Netherton: Questions?
     -> ghost_tactical_support
@@ -175,7 +175,7 @@ Netherton: Agent {player_name}, I have your location. What do you need?
     Netherton: *verification* Confirm: ENTROPY backdoor has been neutralized? Evidence captured?
 
     ** [Confirm objective complete]
-        Netherton: Excellent. Begin exfiltration using planned route. Haxolottle will guide egress.
+        Netherton: Excellent. Begin exfiltration using planned route. HaX will guide egress.
         {npc_netherton_respect >= 80:
             Netherton: *rare approval* Outstanding work, Agent. Textbook execution.
         - npc_netherton_respect >= 60:

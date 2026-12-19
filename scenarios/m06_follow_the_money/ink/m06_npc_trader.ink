@@ -33,6 +33,9 @@ VAR player_name = "Agent 0x00"
 VAR irina_arrested = false
 VAR irina_taken = false
 VAR irina_ko = false
+VAR satoshi_detained = false // synced: police have him; post-arrest opener (R3 m8)
+VAR satoshi_ko = false       // synced: knocked out in his office
+VAR daily_report_read = false // m15: set when the player reads Dani's daily report
 
 // ===========================================
 // INITIAL MEETING
@@ -48,7 +51,28 @@ VAR irina_ko = false
     Narrator: A young trader watches six price charts at once, placing the occasional order without appearing to look at it.
 
     // Dialogue C2 (D6-53): a first meeting after Irina's fate is settled.
+    // R3 m8: the police line waits until Satoshi is detained; a KO gets its own opener.
     {
+    - satoshi_detained:
+        Dani Okonkwo: Police went through to Satoshi's office. That you?
+        + [Something like that.]
+            Dani Okonkwo: Right. I'll keep my head down.
+            ~ hub_quiet = true
+            -> hub
+        + [Keep your head down tonight.]
+            Dani Okonkwo: Yeah. Planning on it.
+            ~ hub_quiet = true
+            -> hub
+    - satoshi_ko:
+        Dani Okonkwo: Something kicked off in Satoshi's office. That you?
+        + [Something like that.]
+            Dani Okonkwo: Right. I'll keep my head down.
+            ~ hub_quiet = true
+            -> hub
+        + [Keep your head down tonight.]
+            Dani Okonkwo: Yeah. Planning on it.
+            ~ hub_quiet = true
+            -> hub
     - irina_arrested or irina_ko:
         {
         - irina_ko:
@@ -59,23 +83,29 @@ VAR irina_ko = false
             ~ irina_news = 1
         }
         Dani Okonkwo: You're the regulator? Is this about Irina? I don't know anything. Honestly. #delivery: nervous, a hitch before the denial
+        + [It's a standard audit. Nothing to worry about, if everything's compliant.]
+            Dani Okonkwo: Course. Yeah. Shout if you need me.
+            ~ hub_quiet = true
+            -> hub
+        + [What does this place actually do?]
+            -> operations_overview
     - else:
         Dani Okonkwo: You're the regulator, yeah? FCA?
 
         Dani Okonkwo: Don't worry, we're legit. Mostly.
+
+        + [Mostly? That's an interesting qualifier.]
+            Dani Okonkwo: Joking. It's all above board. Irina makes sure. Ignore me.
+            -> hub
+
+        + [It's a standard audit. Nothing to worry about, if everything's compliant.]
+            Dani Okonkwo: Course. Yeah. Shout if you need me.
+            ~ hub_quiet = true
+            -> hub
+
+        + [What does this place actually do?]
+            -> operations_overview
     }
-
-    + {not irina_arrested and not irina_ko} [Mostly? That's an interesting qualifier.]
-        Dani Okonkwo: Joking. It's all above board. Irina makes sure. Ignore me.
-        -> hub
-
-    + [It's a standard audit. Nothing to worry about, if everything's compliant.]
-        Dani Okonkwo: Course. Yeah. Shout if you need me.
-        ~ hub_quiet = true
-        -> hub
-
-    + [What does this place actually do?]
-        -> operations_overview
 - else:
     // Dialogue C1 (D6-5): news about Irina comes first (the hub prints it).
     {(irina_ko and irina_news < 3) or (irina_taken and not irina_ko and irina_news < 2) or (irina_arrested and not irina_taken and not irina_ko and irina_news < 1):
@@ -137,7 +167,7 @@ Dani Okonkwo: Fast, cheap, loads of volume. It's a tough market, to be fair.
 + {seen_laundering and not trader_flagged} [You've noticed something, though.]
     -> trader_suspicions
 
-+ {seen_monero_talk and not seen_mixing} [How does the mixing work?]
++ {seen_monero_talk and not seen_mixing and not topic_volume} [How does the mixing work?]
     -> mixing_explanation
 
 + {seen_focus and not seen_ideology} [Sounds more like a religion than a business plan.]
@@ -173,8 +203,6 @@ Dani Okonkwo: Fast, cheap, loads of volume. It's a tough market, to be fair.
 Dani Okonkwo: Eight, nine hundred million a day, dollar equivalent. Irina's kit holds up.
 
 Dani Okonkwo: Monero's most of it, and it's gone mad lately. Three, four times normal.
-
-Dani Okonkwo: Big wallets go Bitcoin to Monero, round the houses, back to Bitcoin. Textbook mixing. Legal and that. But... yeah.
 
 -> hub
 
@@ -219,7 +247,7 @@ Dani Okonkwo: Privacy traders pay top fees. We do all right.
 
 Dani Okonkwo: So does cash. You going to shut every bank because some people launder?
 
-Dani Okonkwo: We follow the law. We file reports. After that it's their business. That's what I'm told.
+Dani Okonkwo: We follow the law. After that it's their business. That's what I'm told.
 
 -> hub
 
@@ -255,11 +283,15 @@ Dani Okonkwo: Irina and Satoshi do compliance.
 // The tag sits on the line that carries the substance (the wallets), so the task
 // counts as soon as it is heard, however the chat is closed afterwards.
 
-Dani Okonkwo: Between us? Some of it's weird. Big round sums going in late at night. Same wallets, like clockwork. #delivery: lowering his voice
+Dani Okonkwo: Between us? Some of it's weird. The same few wallets, like clockwork, always after dark. #delivery: lowering his voice
 
-Dani Okonkwo: I put the wallet names in the daily report. It's on the desk. A few have got "ENTROPY" right there in the address. #complete_task:question_the_trader
+{daily_report_read:
+    Dani Okonkwo: You've seen my daily report, then. Those names are real. #complete_task:question_the_trader
+- else:
+    Dani Okonkwo: I put the wallet names in the daily report. It's on the desk. A few have got "ENTROPY" right there in the address. #complete_task:question_the_trader
+}
 
-Dani Okonkwo: Flagged it to Irina. She said she's on it.
+Dani Okonkwo: I put holds on the big ones over the summer. They came back released inside a day, every time, on Irina's override. So I stopped putting holds on them.
 
 Dani Okonkwo: Honestly? I just want to keep my job and not think about it too hard.
 

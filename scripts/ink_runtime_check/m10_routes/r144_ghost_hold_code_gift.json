@@ -1,0 +1,51 @@
+{
+ "imports": {
+  "m02_ghost_deal_refused": true
+ },
+ "steps": [
+  {
+   "note": "PX-M14: after the hospitals answer (ghost_gift code) Ghost's second call offers the stair only. No guard-name clause, and Open does not name Fonoti."
+  },
+  {
+   "set": {
+    "ghost_call_done": true,
+    "ghost_gift": "code"
+   }
+  },
+  {
+   "talk": "ghost",
+   "knot": "ghost_hold",
+   "picks": [
+    "Open it. I'll take your help.",
+    "Got it."
+   ]
+  },
+  {
+   "said": [
+    "Last time you said no, so this isn't a deal.",
+    "I can open the stair now.",
+    "The stair lock records whose login opens it.",
+    "Done. The stair's open.",
+    "I'm logged in to their duty desk from outside.",
+    "Pieter Vos is in the gallery to collect Zero Day's early copy of the database at four."
+   ],
+   "notSaid": [
+    "tell you which guard carries the card for the outer lock",
+    "Fonoti, the guard at the outer lock, carries the code card.",
+    "You already have Fonoti's name.",
+    "and I'll go without the name",
+    "Your call. I'm logging off"
+   ]
+  },
+  {
+   "expect": {
+    "ghost_second": "opened",
+    "ghost_second_done": true,
+    "ghost_gift": "code"
+   }
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

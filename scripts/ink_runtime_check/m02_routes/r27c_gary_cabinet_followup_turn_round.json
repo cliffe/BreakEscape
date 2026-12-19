@@ -1,0 +1,35 @@
+{
+ "globals": {},
+ "steps": [
+  {
+   "note": "r27c (S1 fix r1 m1): reply 3. The catch flag is a local VAR, so the route checks it by behaviour: after a page reload (locals kept) Gary opens on the cabinet line. Ordering (flag above the narrator line) is checked in the ink source by the grep gate."
+  },
+  {
+   "talk": "gary",
+   "knot": "on_cabinet_picked",
+   "picks": [
+    "Turn round"
+   ]
+  },
+  {
+   "talk": "gary",
+   "knot": "start",
+   "reload": "page",
+   "picks": [
+    "Seven times"
+   ]
+  },
+  {
+   "said": [
+    "You've had a go at my cabinet. The seven warnings are in there, in writing."
+   ],
+   "notSaid": [
+    "Two dead terminals",
+    "Filing cabinet, behind you"
+   ]
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

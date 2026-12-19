@@ -1,0 +1,13 @@
+{
+  "key": "ecc3ebec3d2b2a69e967e1c0ae40d939",
+  "npc": "narrator",
+  "text": "The cloner buzzes once against your leg.",
+  "voice": "Algenib",
+  "style": "Cinematic noir detective voice over narrator.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m03_ghost_in_the_machine",
+  "source": "generate",
+  "generated": "2026-12-19",
+  "recorded_at": "2026-12-19T21:33:47Z"
+}

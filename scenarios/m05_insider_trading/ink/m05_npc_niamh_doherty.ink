@@ -39,6 +39,9 @@ VAR qdc_staff_upset = false // Synced scenario global (office-life delta 6.2): t
 + [Who should I talk to around here?]
     Niamh Doherty: Lisa's the one who knows everyone.
     -> goodbye
++ {gossip_said} [Who in IT?]
+    Niamh Doherty: Owen Gallagher. He watches the logs.
+    -> goodbye
 + [Go on, I'll let you work.]
     -> goodbye
 

@@ -1,0 +1,13 @@
+{
+  "key": "b84a3381eb4670e409b3e39d59f88342",
+  "npc": "narrator",
+  "text": "Back at the board. The cloner finds her badge again and starts a fresh read.",
+  "voice": "Algenib",
+  "style": "Cinematic noir detective voice over narrator.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m03_ghost_in_the_machine",
+  "source": "generate",
+  "generated": "2026-12-18",
+  "recorded_at": "2026-12-18T10:11:49Z"
+}

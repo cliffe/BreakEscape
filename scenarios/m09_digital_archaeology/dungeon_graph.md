@@ -9,19 +9,19 @@ Helena, Montana, after hours. Last night a courier carried the Architect's order
 | Metric | Value |
 |---|---|
 | Story aims | 6 |
-| Total tasks | 27 (5 optional) |
+| Total tasks | 28 (6 optional) |
 | VM flag challenges | 4 |
 | Physical locks | 11 |
 | AND-gate convergences | 1 |
 | Rooms | 11 |
 | Puzzle graph nodes / edges | 67 / 75 |
-| Story graph nodes / edges | 6 / 5 |
+| Story graph nodes / edges | 9 / 7 |
 
 ## Critical Path
 
-4 hops through story aims — minimum mandatory sequence to reach mission completion:
+3 hops through story aims — minimum mandatory sequence to reach mission completion:
 
-**Get In And Reach The Catalogue Server → Read The Initiative's Ledger → Search The Director's Office → Take Tomb Beta's Server → Report To Netherton**
+**Get In And Reach The Catalogue Server → Read The Initiative's Ledger → Search The Director's Office → Take Tomb Beta's Server**
 
 ## How to Read These Diagrams
 
@@ -254,15 +254,21 @@ flowchart TD
   aim_search_the_office{{"Search The Director's Office"}}
   aim_take_tomb_beta{{"Take Tomb Beta's Server"}}
   aim_report_in{{"Report To Netherton"}}
+  story_talk_to_director_magnus_netherton>"Talk to Director Magnus Netherton"]
+  story_enter_a_room>"Enter a room"]
+  story_room_exited>"room exited"]
 
   aim_get_in -.-> aim_restricted_series
   aim_get_in -.-> aim_read_the_ledger
   aim_read_the_ledger -.-> aim_search_the_office
   aim_search_the_office -.-> aim_take_tomb_beta
-  aim_take_tomb_beta -.-> aim_report_in
+  story_talk_to_director_magnus_netherton -.->|unlockAim| aim_report_in
+  story_enter_a_room -.->|unlockAim| aim_report_in
+  story_room_exited -.->|unlockAim| aim_report_in
 
-  class aim_get_in,aim_read_the_ledger,aim_search_the_office,aim_take_tomb_beta,aim_report_in critical
-  class aim_restricted_series aim
+  class aim_get_in,aim_read_the_ledger,aim_search_the_office,aim_take_tomb_beta critical
+  class aim_restricted_series,aim_report_in aim
+  class story_talk_to_director_magnus_netherton,story_enter_a_room,story_room_exited action
 ```
 
 ## Story + Puzzle (Integrated)
@@ -363,6 +369,9 @@ flowchart TD
   aim_search_the_office{{"Search The Director's Office"}}
   aim_take_tomb_beta{{"Take Tomb Beta's Server"}}
   aim_report_in{{"Report To Netherton"}}
+  story_talk_to_director_magnus_netherton>"Talk to Director Magnus Netherton"]
+  story_enter_a_room>"Enter a room"]
+  story_room_exited>"room exited"]
 
   door_front_desk --> front_desk
   door_staff_passage --> staff_passage
@@ -443,7 +452,9 @@ flowchart TD
   aim_get_in -.-> aim_read_the_ledger
   aim_read_the_ledger -.-> aim_search_the_office
   aim_search_the_office -.-> aim_take_tomb_beta
-  aim_take_tomb_beta -.-> aim_report_in
+  story_talk_to_director_magnus_netherton -.->|unlockAim| aim_report_in
+  story_enter_a_room -.->|unlockAim| aim_report_in
+  story_room_exited -.->|unlockAim| aim_report_in
   vmfl_submit_catalogue_flag -.-> aim_get_in
   door_restricted_stacks -.-> aim_restricted_series
   vmfl_submit_ledger_flag -.-> aim_read_the_ledger
@@ -461,8 +472,9 @@ flowchart TD
   class field_laptop,field_kit_link,vmch_submit_catalogue_flag,vmch_submit_ledger_flag,vmch_submit_owner_flag,vmch_submit_control_flag vm
   class andgate1 gate
   class vmfl_submit_catalogue_flag,vmfl_submit_ledger_flag,vmfl_submit_owner_flag,vmfl_submit_control_flag flag
-  class aim_get_in,aim_read_the_ledger,aim_search_the_office,aim_take_tomb_beta,aim_report_in critical
-  class aim_restricted_series aim
+  class aim_get_in,aim_read_the_ledger,aim_search_the_office,aim_take_tomb_beta critical
+  class aim_restricted_series,aim_report_in aim
+  class story_talk_to_director_magnus_netherton,story_enter_a_room,story_room_exited action
 
   classDef optional stroke-dasharray:5 2
   class placement_record_hl2015_0477,harwick_lowe_dead_files,key_ring_dock_office,rent_ledger,crate_stencilled_beta optional

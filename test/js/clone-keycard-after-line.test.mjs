@@ -69,7 +69,11 @@ function harness({ cloner = true, scene = 'person-chat' } = {}) {
     const choicesShown = [];
     const saved = [];
     const reopened = [];
-    const fw = { currentMinigame: null, startMinigame: (type, _a, params) => reopened.push({ type, params }) };
+    const fw = { currentMinigame: null, startMinigame(type, _a, params) {
+        reopened.push({ type, params });
+        this.currentMinigame = { _sceneType: type, _ending: false, npcId: params.npcId, params, gameState: { isActive: true } };
+        return this.currentMinigame;
+    } };
     Object.assign(window, {
         MinigameFramework: fw,
         currentConversationNPCId: 'len',

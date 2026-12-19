@@ -80,18 +80,19 @@ const ROUTES = {
         atRisk: esc_("At risk -- Bay B: 2 critical since before the attack. Every host's key is checked against the offline keys before it decrypts: four more hours on paper, longer than either is expected to last. Expected deaths: 2."),
         note: "Four more hours on paper obs. Bay B's two patients are not expected to last that long. Expected deaths: 2.", arrestBullet: 'Ward 3 (Sister Doyle): Bed 2 should hold for four hours.' },
     offline_keys_only: { status: 'WARDS BACK ~14:30 · 8 HOURS MORE ON PAPER',
-        atRisk: esc_('At risk -- Bay B: 2 critical. Renal: 12 on dialysis with paper obs. Bed 4: ventilator, needs someone bagging him by hand. Expected deaths: 3 to 5.'),
-        arrestAtRisk: 'At risk -- Bay B: 2 critical. Renal: 12 on dialysis with paper obs. Bed 4: ventilator, needs someone bagging him by hand. Expected deaths: 4 to 5.',
-        note: 'Eight more hours on paper obs across 47 patients. Expect deaths in Bay B and Renal. Bed 4 needs someone on the bag. Expected deaths: 3 to 5.',
+        atRisk: esc_('At risk -- Bay B: 2 critical. Renal: 12 on dialysis with paper obs. Bed 4: ventilator, no alarm relay, will fail unwatched. Expected deaths: 3 to 5.'),
+        arrestAtRisk: 'At risk -- Bay B: 2 critical. Renal: 12 on dialysis with paper obs. Bed 4: ventilator, no alarm relay, will fail unwatched. Expected deaths: 4 to 5.',
+        note: "Eight more hours on paper obs across 47 patients. Expect deaths in Bay B and Renal. Bed 4's ventilator has no alarm relay and will fail unwatched. Expected deaths: 3 to 5.",
         arrestBullet: "Ward 3 (Sister Doyle): Bed 2 won't last eight hours on paper.",
-        arrestNote: "Eight more hours on paper obs across 47 patients. Expect deaths in Bay B and Renal. Bed 4 needs someone on the bag, and Bed 2 won't last eight hours on paper. Expected deaths: 4 to 5." }
+        arrestNote: "Eight more hours on paper obs across 47 patients. Expect deaths in Bay B and Renal. Bed 4's ventilator has no alarm relay and will fail unwatched, and Bed 2 won't last eight hours on paper. Expected deaths: 4 to 5." }
 };
 
 test('console: each route leads with wards-back time and hours on paper, then who is at risk; no stale risk bullets', () => {
     const v = consoleView({});
     for (const [id, r] of Object.entries(ROUTES)) {
         const s = src_(v, id);
-        assert.equal(s.status, r.status, `${id} status`);
+        // S5-53: with no keys offered the Ghost card shows the neutral status; the wards-back status sits in whenAvailable
+        assert.equal(s.status, id === 'ghost_keys' ? 'NO KEYS OFFERED' : r.status, `${id} status`);
         assert.match(s.bullets[0], r.atRisk, `${id} leads with the at-risk bullet`);
         assert.equal(s.confirmNote, r.note, `${id} confirm note`);
         assert.equal(s.variantIndex, -1, `${id} shows its base text with no arrest`);
@@ -184,7 +185,7 @@ test('console: the Ward 3 strings come from the ERB table, match the plan, and a
         strike_header: 'WARD 3: A PUMP IS UNDER REMOTE CONTROL. Restore waits until it is safe.',
         arrest_header: 'WARD 3: A PATIENT HAS ARRESTED. Restore waits until the team has finished.',
         save_header: 'WARD 3 BED 2: pump reset, patient stable.',
-        confirm_block: 'Ward 3 first. The restore can wait until the ward is safe.',
+        confirm_block: 'Restore is on hold until Ward 3 is safe. The pump is on Ward 3, Bed 2.',
         changed: 'Ward 3 has changed. Read the routes again, then confirm.'
     };
     assert.deepEqual(table, plan);
@@ -261,5 +262,9 @@ test("HaX: one route text per decision mapping at 20 s, after Kim's 18 s texts; 
     const hold = SC.timers.find(t => t.id === 'restore_aftermath')?.delayMs;
     assert.ok(hold > 0, 'the relay hold timer exists');
     assert.ok(pointer[0].sendTimedMessage.delay > hold, "pointer lands after the relay's 60 s hold");
-    assert.equal(pointer[0].sendTimedMessage.skipIfGlobal, 'relay_opened'); // PX fix M13: silent once the relay has been opened, not closed
+    assert.equal(pointer[0].sendTimedMessage.skipIfGlobal, 'relay_pointer_moot'); // S5-52: silent once the relay is opened or the pointer was answered in the phone/press ink
+    const phoneInk = readFileSync(join(root, 'scenarios/m02_ransomed_trust/ink/m02_phone_agent0x99.ink'), 'utf8');
+    const pressInk = readFileSync(join(root, 'scenarios/m02_ransomed_trust/ink/m02_object_press_terminal.ink'), 'utf8');
+    assert.match(phoneInk, /#set_global:relay_pointer_moot:true/);
+    assert.match(pressInk, /#set_global:relay_pointer_moot:true/);
 });

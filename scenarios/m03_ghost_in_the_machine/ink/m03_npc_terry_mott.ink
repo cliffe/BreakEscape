@@ -43,6 +43,24 @@ VAR victoria_fate = "" // Synced scenario global
 VAR guard_told_safetynet = false // Synced scenario global
 VAR sterling_gone = false // Synced scenario global (t3: a lie after she has left must not send him walking)
 VAR lie_caught = false
+// Round 2 (blind m03 leg 2, m1/m2): the first return after he ordered the player out is
+// a plain last warning, not the police; and the way past him is said once, as narration.
+VAR grace_given = false
+VAR next_step_said = false
+VAR threat_heard = false // set once he has said "I won't be asking" / "I'm not talking"; second_warning owns the break
+// Round 3/4 (blind m03 leg 3, M1; R1 M3): which of his two last-chance menus is on screen
+// ("confront" = the police one, "trespass" = run past / attack), "none" when none. It is a synced
+// scenario GLOBAL, written with #set_global on the line before the menu (a delta, one short string,
+// never re-sent whole) so it reaches the server at once: NPC-local ink variables are only saved
+// after a choice, so a reload at the FIRST menu would lose a local one. Every exit from a menu sets
+// it back to "none". A reload cuts the menu off; the engine then emits player_resumed:terry_mott
+// (los.challengeOnSight resumeEvent) and reopen_menu puts the same menu back, instead of on_sighted
+// turning him hostile.
+VAR terry_menu_pending = "none" // Synced scenario global
+// m9: after he waves the player on, the next talk is "Still here?", not "You again."
+VAR just_waved_on = false
+// m21: the Sterling excuse already said she keeps odd hours.
+VAR odd_hours_said = false
 
 // Root divert. When a conversation has ended (-> DONE), the engine restores only
 // its variables on the next talk and continues from the root (npc-conversation-
@@ -52,6 +70,11 @@ VAR lie_caught = false
 
 === start ===
 #speaker:npc
+// Round 5b: a tap on him while a last-chance menu is still pending (a reload cut it off and the
+// resume is waiting) puts that menu back. Every menu exit clears the marker, so this cannot loop.
+{ terry_menu_pending != "none":
+    -> reopen_menu
+}
 { terry_fight_reset:
     -> fight_reset
 }
@@ -115,8 +138,13 @@ VAR lie_caught = false
         ~ fight_was_reset = false
         Terry Mott: Back on your feet, then. One wrong move and I'm on the radio.
     - else:
-        // D3-20: varied re-entry.
-        Terry Mott: {&You again.|Still here, then.|You're making my night very long.}
+        { just_waved_on:
+            ~ just_waved_on = false
+            Terry Mott: Still here?
+        - else:
+            // D3-20: varied re-entry.
+            Terry Mott: {&You again.|Still here, then.|You're making my night very long.}
+        }
     }
     ~ hub_quiet = true
     -> hub
@@ -129,6 +157,10 @@ VAR lie_caught = false
 // and a player he already threatened with the police.
 === on_sighted ===
 #speaker:npc
+// Round 5: a real sighting is never a resume. A last-chance menu closed with Esc or X leaves its marker
+// set, so it is cleared here (hostile_count sets it again straight after, where it applies).
+~ terry_menu_pending = "none"
+#set_global:terry_menu_pending:none
 { terry_fight_reset:
     -> fight_reset
 }
@@ -143,11 +175,83 @@ VAR lie_caught = false
     #exit_conversation
     -> guard_idle
 }
+{ ordered_out and not grace_given:
+    ~ grace_given = true
+    -> second_warning
+}
 { ordered_out:
     #display:guard-hostile
     Narrator: The torch finds you again.
     Terry Mott: I told you to leave. You didn't. #delivery: frustrated and hard, his anger rising; the last two words bitten off, sharp and aggressive Every word clearly enunciated, his South London accent and age kept.
     -> hostile_count
+}
+-> start
+
+// Round 2 (blind m03 leg 2, m1/m2): the first time he finds a player he ordered out, he
+// says plainly what stands between them and the wing, and the player can still talk.
+// The police threat is the second return. The same three outs as suspicious_path.
+=== second_warning ===
+#speaker:npc
+#display:guard-suspicious
+Narrator: The torch finds you again. His hand stays off the radio. This time.
+{ threat_heard:
+    Terry Mott: I said I wouldn't ask again. I'm asking once. #delivery: tight and controlled, low and flat, a tired man holding his temper; the last words slow and clipped Every word clearly enunciated, his South London accent and age kept.
+- else:
+    Terry Mott: Back again. #delivery: tight and controlled, low and flat, a tired man holding his temper Every word clearly enunciated, his South London accent and age kept.
+}
+Terry Mott: Nobody gets through this wing tonight unless I've a reason to let them, or a reason not to look. #delivery: tight and controlled, low and flat, measured and quiet, a last warning Every word clearly enunciated, his South London accent and age kept.
+Terry Mott: Next time, I ring it in. #delivery: cold and final, flat and low, no shouting, each word measured Every word clearly enunciated, his South London accent and age kept.
+* [Alright. I'm going.]
+    Terry Mott: Good. Out you go. #delivery: curt and grudging, low and clipped, relieved but not showing it Every word clearly enunciated, his South London accent and age kept.
+    -> next_step_note ->
+    ~ idle_quiet = true
+    #exit_conversation
+    -> guard_idle
+* {not bribe_offered} [(Offer him something.) Maybe we can work something out.]
+    -> offer_bribe
+* {not guard_told_safetynet} [I'm with SAFETYNET. This is an active ENTROPY investigation.]
+    -> safetynet_reveal
+
+// What the player is up against, said once after he has turned them away: the way into
+// Sterling's office is locked, he walks past it, and only his eyes or his attitude
+// change that. No method named beyond that. A tunnel, so each leave exit can use it.
+=== next_step_note ===
+{ not next_step_said:
+    ~ next_step_said = true
+    Narrator: Sterling's office is the locked door on the north wall, and it's on his round. To get in, he has to be looking the other way, or on your side.
+}
+->->
+
+// Round 3 (M1): the engine says a reload cut off his chat (resumeEvent). If one of his last-chance
+// menus was on screen it comes back as it was; otherwise this is an ordinary return. Choice-free.
+=== reopen_menu ===
+#speaker:npc
+// Round 4: terry_menu_pending is a global, so it survives a reload at the first menu. His locals do
+// not (not saved before the first choice). The confront menu always follows hostile_count, so
+// guard_hostile and the detection count are set again here (the count to at least 1, never added
+// twice, because the debrief reads it). The trespass menu is different: see the note on that branch.
+{ mission_phase != "act2_infiltration":
+    ~ terry_menu_pending = "none"
+    #set_global:terry_menu_pending:none
+    -> start
+}
+{ terry_menu_pending == "confront":
+    ~ guard_hostile = true
+    { guard_detection_count < 1:
+        ~ guard_detection_count = 1
+    }
+    -> hostile_confrontation
+}
+{ terry_menu_pending == "trespass":
+    // Round 5: guard_hostile is not set here. Three entries (lie_caught, Ring Ms. Sterling, the favour)
+    // reach this menu with it false, and "I'm going" must then still lead to second_warning. Those that
+    // arrive hostile (hostile_confrontation, bribe_response_low) had it saved with the chat.
+    // Round 5b: the lie_caught entry is the one that set lie_caught just before its menu, unsaved, so it
+    // is set again here (the other two entries cannot have reached the menu without it already true).
+    { sterling_alerted and terry_to_sterling and not guard_hostile:
+        ~ lie_caught = true
+    }
+    -> trespass_warning
 }
 -> start
 
@@ -221,6 +325,8 @@ VAR lie_caught = false
     Terry Mott: Then you've taken the scenic route. Through the executive wing.
     // D5-18: the player said they're leaving, so it ends here.
     Terry Mott: Back the way you came. And if I see you in here again, I won't be asking.
+    ~ threat_heard = true
+    -> next_step_note ->
     ~ ordered_out = true
     ~ idle_quiet = true
     #exit_conversation
@@ -254,6 +360,7 @@ VAR lie_caught = false
             #set_global:terry_to_sterling:true
             #set_global:guard_waved_on:true
             Terry Mott: Notebook, files. I'll ask her myself.
+            ~ just_waved_on = true
             ~ idle_quiet = true
             #exit_conversation
             -> guard_idle
@@ -265,7 +372,7 @@ VAR lie_caught = false
     - ffion_night_story == "sterling":
         ~ guard_influence = guard_influence + 10
         # influence_increased
-        Terry Mott: Ffion said the same. Still nobody told me.
+        Terry Mott: Ffion said she was expecting you. Still nobody told me.
     - day_greeted:
         // D4-3: calls back his afternoon "she'd have told me. She hasn't."
         ~ guard_influence = guard_influence + 5
@@ -274,6 +381,7 @@ VAR lie_caught = false
     - else:
         ~ guard_influence = guard_influence + 10
         # influence_increased
+        ~ odd_hours_said = true
         Terry Mott: Ms. Sterling told me nothing about it. Still, she keeps odd hours. Alright.
     }
     -> excuse_victoria
@@ -341,7 +449,11 @@ Terry Mott: You got ID? Key card?
 { victoria_fate == "" and not sterling_gone:
     #set_global:terry_to_sterling:true
 }
-Terry Mott: She does ring down at odd hours. Which files?
+{ odd_hours_said:
+    Terry Mott: Which files?
+- else:
+    Terry Mott: She does ring down at odd hours. Which files?
+}
 * [Training programme enrolment forms. From her office.]
     ~ guard_influence = guard_influence + 10
     # influence_increased
@@ -357,6 +469,7 @@ Terry Mott: She does ring down at odd hours. Which files?
         Narrator: He tries her phone. It rings out.
         Terry Mott: Not answering. Get your files and be quick about it.
     }
+    ~ just_waved_on = true
     ~ idle_quiet = true
     #exit_conversation
     -> guard_idle
@@ -373,6 +486,7 @@ Terry Mott: She does ring down at odd hours. Which files?
         Narrator: He tries her phone. It rings out.
         Terry Mott: Not answering. Get your files and be quick about it.
     }
+    ~ just_waved_on = true
     ~ idle_quiet = true
     #exit_conversation
     -> guard_idle
@@ -451,6 +565,7 @@ Terry Mott: ...Five hundred?
 Terry Mott: You finish whatever you're doing and you're gone. I never saw you.
 Terry Mott: And if anyone asks, I was on the other side of the building doing rounds.
 ~ bribe_accepted = true
+~ just_waved_on = true
 #set_global:guard_bribed:true
 ~ guard_influence = guard_influence + 30
 # influence_increased
@@ -481,6 +596,7 @@ Terry Mott: SAFETYNET. Never heard of you. Is that meant to make me feel better?
     ~ guard_influence = guard_influence + 20
     # influence_increased
     Terry Mott: Not even her. Right. I'm going to regret this.
+    Terry Mott: She signs my wages, mind.
     -> safetynet_cooperation
 * [Help me, you help the people this is aimed at. Hinder me, you're obstructing.]
     ~ guard_influence = guard_influence + 25
@@ -497,6 +613,7 @@ Terry Mott: What do you need from me?
     ~ guard_influence = guard_influence + 10
     # influence_increased
     Terry Mott: Done. I'll be on the other side of the building if anyone asks.
+    ~ just_waved_on = true
     ~ idle_quiet = true
     #exit_conversation
     -> guard_idle
@@ -514,6 +631,7 @@ Terry Mott: What do you need from me?
     -> coop_hub
 + [That's all. Carry on with your patrol.]
     Terry Mott: Right you are. I never saw you. I'm good at that, as it goes.
+    ~ just_waved_on = true
     ~ idle_quiet = true
     #exit_conversation
     -> guard_idle
@@ -550,6 +668,7 @@ Terry Mott: What do you need from me?
     { not guard_suspicious:
         Terry Mott: Mind how you go.
     }
+    ~ just_waved_on = true
     ~ idle_quiet = true
     #exit_conversation
     -> guard_idle
@@ -647,15 +766,23 @@ Terry Mott: Ms. Sterling? She's the boss. Signs my wages, never learnt my name. 
 #set_global:guard_waved_on:false
 #set_global:guard_lie_believed:false
 #display:guard-hostile
+~ terry_menu_pending = "trespass"
+#set_global:terry_menu_pending:trespass
 Terry Mott: I'm giving you one chance. Leave now, or I'm calling the police. #delivery: frustrated and aggressive, firm and raised, a hard ultimatum with real menace behind it Every word clearly enunciated, his South London accent and age kept.
 * [Alright, I'm going.]
     Terry Mott: Good. Off you go. I see you in here again, I'm not talking. #delivery: curt and still angry, grudging on Good, then a hard warning with clipped, aggressive edges Every word clearly enunciated, his South London accent and age kept.
     Narrator: He steps aside, torch on you, and waits for you to go. #set_global:terry_ordered_out:true
+    ~ threat_heard = true
+    ~ terry_menu_pending = "none"
+    #set_global:terry_menu_pending:none
+    -> next_step_note ->
     ~ ordered_out = true
     ~ idle_quiet = true
     #exit_conversation
     -> guard_idle
 * [Try to run past the guard]
+    ~ terry_menu_pending = "none"
+    #set_global:terry_menu_pending:none
     Terry Mott: HEY! STOP! #delivery: a sudden full-throated shout, loud and harsh, startled and furious, each word barked Every word clearly enunciated, his South London accent and age kept.
     { not sterling_alerted and victoria_fate == "" and not sterling_gone:
         Terry Mott: Ms. Sterling, it's Terry. Someone's in the exec wing. #delivery: urgent and breathless into his phone, low and hurried, speaking while he moves Every word clearly enunciated, his South London accent and age kept.
@@ -666,6 +793,8 @@ Terry Mott: I'm giving you one chance. Leave now, or I'm calling the police. #de
     #exit_conversation
     -> guard_idle
 * [Attack the guard]
+    ~ terry_menu_pending = "none"
+    #set_global:terry_menu_pending:none
     #hostile:terry_mott
     ~ idle_quiet = true
     #exit_conversation
@@ -684,9 +813,13 @@ Terry Mott: I'm giving you one chance. Leave now, or I'm calling the police. #de
 === hostile_confrontation ===
 #speaker:npc
 #display:guard-hostile
+~ terry_menu_pending = "confront"
+#set_global:terry_menu_pending:confront
 Terry Mott: Right. That's the police, then. Stay where you are. #delivery: frustrated and aggressive, hard and raised, clipped; he means to be obeyed Every word clearly enunciated, his South London accent and age kept.
 Narrator: The guard reaches for his radio.
 * [Tackle the guard before he can call]
+    ~ terry_menu_pending = "none"
+    #set_global:terry_menu_pending:none
     #hostile:terry_mott
     ~ idle_quiet = true
     #exit_conversation
@@ -696,12 +829,18 @@ Narrator: The guard reaches for his radio.
     -> trespass_warning
 * [Okay, okay. I'm leaving now.]
     Terry Mott: Then go. Slowly. Back the way you came. #delivery: tight and wary, low and clipped, the radio still in his hand Every word clearly enunciated, his South London accent and age kept.
+    #set_global:guard_police_called:true
+    ~ terry_menu_pending = "none"
+    #set_global:terry_menu_pending:none
     Narrator: He steps aside, torch on you, and waits for you to go. #set_global:terry_ordered_out:true
+    -> next_step_note ->
     ~ ordered_out = true
     ~ idle_quiet = true
     #exit_conversation
     -> guard_idle
 * [Run]
+    ~ terry_menu_pending = "none"
+    #set_global:terry_menu_pending:none
     Terry Mott: Oi! Get back here! #delivery: a loud angry shout, harsh and raised, bellowed as he gives chase Every word clearly enunciated, his South London accent and age kept.
     { not sterling_alerted and victoria_fate == "" and not sterling_gone:
         Terry Mott: Ms. Sterling, it's Terry. Someone's in the exec wing. #delivery: urgent and breathless into his phone, low and hurried, speaking while he moves Every word clearly enunciated, his South London accent and age kept.

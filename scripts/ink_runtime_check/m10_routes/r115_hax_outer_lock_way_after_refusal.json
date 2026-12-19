@@ -1,0 +1,29 @@
+{
+ "steps": [
+  {
+   "note": "Fix round 4: after refusing Vos with the outer lock still shut, the HaX hub offers the way through in plain words (face plate first, no digits or order). Opt-in, and the hub's exit still works."
+  },
+  {
+   "set": {
+    "briefing_played": true,
+    "door_scene_done": true,
+    "flag1_submitted": true,
+    "vos_outcome": "refused"
+   }
+  },
+  {
+   "talk": "phone",
+   "picks": [
+    "get through the outer lock",
+    "That's all"
+   ]
+  },
+  {
+   "said": [
+    "Dust the keypad faceplate for prints",
+    "worn keys give you the digits, not the order",
+    "Or take Fonoti's code card."
+   ]
+  }
+ ]
+}

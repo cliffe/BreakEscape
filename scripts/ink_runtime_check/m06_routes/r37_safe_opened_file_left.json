@@ -30,6 +30,7 @@
     "minder_challenged": true,
     "satoshi_spoken": true,
     "satoshi_confronted": true,
+    "satoshi_detained": true,
     "satoshi_stance": "wondered",
     "executive_safe_opened": true
    }
@@ -63,7 +64,7 @@
     "That's the whole chain, from outside to the release authorisations",
     "The FCA wants to know who was using its name tonight",
     "Three for three",
-    "You opened Satoshi's safe and left the file in it",
+    "You left the file in his safe",
     "If they do, we won't get much warning."
    ],
    "notSaid": [

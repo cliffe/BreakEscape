@@ -74,7 +74,7 @@ test('torres_seen: the sighting plays once and a twin hides him afterwards', { s
     assert.deepEqual(walkIn.walkIn, { from: 'open_office_area' });
     assert.ok(scenario.rooms.open_office_area, 'the walk-in source is a real room');
     assert.equal(arrived.eventPattern, 'npc_arrived:torres_seen');
-    assert.equal(arrived.bark, 'Evening.');
+    assert.equal(arrived.bark, 'Afternoon.');
     assert.deepEqual(arrived.walkOut, { to: 'server_hallway' });
     assert.ok(scenario.rooms.server_hallway, 'the walk-out target is a real room');
     assert.equal(left.eventPattern, 'npc_left:torres_seen');
@@ -99,10 +99,10 @@ test('escalation fires once on the first server_room entry and moves the clock b
     assert.equal(m.onceOnly, true);
     assert.deepEqual(m.setGlobal, { escalation_fired: true });
     assert.equal(m.sendTimedMessage.delay, 4000);
-    assert.equal(m.sendTimedMessage.message, "Owen's traffic says the upload's started early. Assume the last piece goes before half eight.");
+    assert.equal(m.sendTimedMessage.message, "He's started the upload early. Half eight and it's done.");
     assert.ok(m.sendTimedMessage.message.split(/\s+/).length <= 25);
     assert.ok(!m.condition, 'tests nothing it sets');
-    assert.ok(i >= hax.length - 11, 'appended near the tail (S3, the S6 exposure ring and the five office-life struck mappings come later)');
+    assert.ok(i >= hax.length - 50, 'appended near the tail (S3, the S6 exposure ring, five office-life struck mappings, five slice B1 mappings, 24 slice B2 mappings, two MI2 backstops and the R2 twins come later)');
     const anchors = scenario.gameClock.anchors;
     assert.equal(anchors.length, 6);
     const last = anchors[anchors.length - 1];
@@ -140,18 +140,24 @@ test('the print lift rings the Recruiter early; a game_loaded twin covers a relo
 test('missed or declined early ring sends the early text; post-fate copies keep the old text', { skip }, () => {
     const rec = maps('recruiter');
     const texts = rec.filter(m => /^phone_call_(declined|missed):recruiter$/.test(m.eventPattern));
-    assert.equal(texts.length, 4);
+    assert.equal(texts.length, 6);
     const early = texts.filter(m => /final_choice === ''/.test(m.condition || ''));
     const post = texts.filter(m => /final_choice !== ''/.test(m.condition || ''));
+    const exposure = texts.filter(m => /final_choice === 'public_exposure'/.test(m.condition || ''));
     assert.equal(early.length, 2);
     assert.equal(post.length, 2);
+    assert.equal(exposure.length, 2);
     for (const m of early) {
-        assert.equal(m.sendTimedMessage.message, "TalentStack. Nice print. QDC's chief executive would love to see it. We'll speak again tonight. - R.");
+        assert.equal(m.sendTimedMessage.message, "TalentStack. Nice print. If QDC's chief executive heard about it, your evening would get shorter. - R.");
         assert.ok(m.sendTimedMessage.message.split(/\s+/).length <= 25);
     }
     for (const m of post) assert.match(m.sendTimedMessage.message, /We should talk before you do anything you can't take back/);
+    for (const m of exposure) {
+        assert.equal(m.sendTimedMessage.message, "Going public. Brave. I'll remember the face that did it. - R.");
+        assert.ok(m.sendTimedMessage.message.split(/\s+/).length <= 25);
+    }
     // a given fate state fires exactly one declined copy
-    for (const fc of ['', 'arrest']) {
+    for (const fc of ['', 'arrest', 'public_exposure']) {
         const ctx = { globalVars: { final_choice: fc }, data: {} };
         assert.equal(texts.filter(m => m.eventPattern.includes('declined') && fires(m, ctx)).length, 1);
     }
@@ -187,20 +193,23 @@ test('post-fate ring: once on final_choice, a twin for a reload, one Patricia te
     assert.ok(!fires(twin, { globalVars: { final_choice: 'arrest', recruiter_deal_decided: true } }));
 
     const pat = maps('patricia_phone').filter(m => m.eventPattern === 'global_variable_changed:final_choice');
-    assert.equal(pat.length, 4);
+    assert.equal(pat.length, 7);
     const expect = {
         'arrest:false': 'Security have him. He didn\'t say a word. Thank you.',
-        'turn_double_agent:false': "He's walked out the front. I'm trusting you on this.",
-        'public_exposure:false': "It's out. By morning every desk here will know.",
-        'arrest:true': 'Security have him. Go and see HaX.',
+        'turn_double_agent:false': "I've told the police to stand down. Your call.",
+        'public_exposure:false': "Police are on their way for David.",
+        'arrest:true': 'Security have him. Ring your people.',
     };
     for (const [k, text] of Object.entries(expect)) {
         const [fc, called] = k.split(':');
-        const hits = pat.filter(m => fires(m, { value: fc, globalVars: { torres_called_in: called === 'true', patricia_ko: false } }));
+        const hits = pat.filter(m => fires(m, { value: fc, globalVars: { torres_called_in: called === 'true', patricia_ko: false, elena_treatment_funded: false, recruiter_threat_made: false } }));
         assert.equal(hits.length, 1, k + ' fires exactly one text');
         assert.equal(hits[0].sendTimedMessage.message, text);
         assert.equal(hits[0].onceOnly, true);
     }
+    const talking = pat.filter(m => fires(m, { value: 'arrest', globalVars: { torres_called_in: false, patricia_ko: false, elena_treatment_funded: true } }));
+    assert.equal(talking.length, 1, 'arrest with talks fires the still-talking twin');
+    assert.equal(talking[0].sendTimedMessage.message, "Security have him. He's still talking. Thank you.");
     for (const fc of ['combat_lethal', 'combat_nonlethal']) {
         assert.equal(pat.filter(m => fires(m, { value: fc, globalVars: { torres_called_in: false, patricia_ko: false } })).length, 0, fc + ' sends none');
     }
@@ -266,7 +275,7 @@ test('no em dashes or clock times in the new player-facing texts', { skip }, () 
     const rec = maps('recruiter');
     const pat = maps('patricia_phone');
     const msgs = [...hax, ...rec, ...pat].map(m => m.sendTimedMessage?.message).filter(Boolean)
-        .filter(t => /Owen's traffic|TalentStack\. Nice|Security have him|walked out the front|It's out\./.test(t));
+        .filter(t => /started the upload early|TalentStack\. Nice|Security have him|told the police to stand down|Police are on their way|Going public|CEO's office/.test(t));
     assert.ok(msgs.length >= 7);
     for (const t of msgs) assert.doesNotMatch(t, /[–—]/);
 });

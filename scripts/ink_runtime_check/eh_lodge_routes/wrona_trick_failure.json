@@ -1,0 +1,59 @@
+{
+ "steps": [
+  {
+   "note": "wrona: Try anyway with a losing roll closes the trick for good, shows the cost and raises the warning flag; the chat then closes on his exit so the walk to Gwen starts as the player reads it"
+  },
+  {
+   "set": {
+    "lodge_harbour_name_seen": true,
+    "ded_l_wrona_influence": 5,
+    "lodge_push_wrona_trick": 100
+   }
+  },
+  {
+   "talk": "wrona",
+   "knot": "hub",
+   "picks": [
+    "pilot actually",
+    "check your log"
+   ]
+  },
+  {
+   "said": [
+    "Not yet",
+    "Try anyway"
+   ]
+  },
+  {
+   "talk": "wrona",
+   "picks": [
+    "Try anyway"
+   ]
+  },
+  {
+   "said": [
+    "signs everything herself",
+    "goes to find Gwen"
+   ],
+   "notSaid": [
+    "[choice] I'll let you get back to your drink",
+    "[choice] What's in the duffel"
+   ]
+  },
+  {
+   "noFacts": [
+    "lodge_wrona_w"
+   ]
+  },
+  {
+   "expect": {
+    "wrona_trick_done": true,
+    "lodge_wrona_trick_failed": true,
+    "se_intel_lodge_wrona_w": false
+   }
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

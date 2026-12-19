@@ -38,9 +38,9 @@ test('crew_hurt turns every count word to Eight, otherwise Nine', () => {
     for (const opener of ['debrief_attack_stopped', 'debrief_voltage_status']) {
         const h = play(hurt, opener).all, u = play(unhurt, opener).all;
         assert.match(h, /Eight of them\./);
-        assert.match(h, /Eight in Hall 2, and two more on the feed in the six minutes/);
+        assert.match(h, /Eight in Hall 2, and deaths on the feed in the six minutes/);
         assert.match(u, /Nine of them\./);
-        assert.match(u, /Nine in Hall 2, and two more on the feed in the six minutes/);
+        assert.match(u, /Nine in Hall 2, and deaths on the feed in the six minutes/);
         assert.ok(!/\bnine\b/i.test(h), `${opener}: a Nine survives with crew_hurt`);
         assert.ok(!/\beight\b/i.test(u), `${opener}: an Eight shows without crew_hurt`);
     }
@@ -107,7 +107,7 @@ test('cuffs versus stretcher', () => {
 
 test('the mission_complete close, and the reworded lines', () => {
     assert.ok(play({ voltage_captured: true }, 'mission_complete').lines.includes('Voltage will keep.'));
-    assert.ok(play({}, 'mission_complete').lines.includes('Voltage is out there, and the man who paid him.'));
+    assert.ok(play({}, 'mission_complete').lines.includes('Voltage is out there, and so is whoever paid him.'));
     const all = play({ voltage_captured: true, lore_cross_cell_coordination_found: true, voltage_print_on_bypass: true, vented_by_trigger: true, racks_vented: true }, 'debrief_voltage_status').all;
     assert.match(all, /with the panic already written\./);
     assert.match(all, /That'll hold when the police charge him\./);

@@ -53,7 +53,7 @@ test('timers block: six timers, shape, fresh setGlobal key each, no repeat', () 
 });
 
 test('every new condition uses && only (no ||, no brackets)', () => {
-  const conds = [...timers.map((x) => x.condition), ...maps.slice(-29, -12).map((m) => m.condition), ...kemal.eventMappings.slice(-2).map((m) => m.condition)].filter(Boolean);
+  const conds = [...timers.map((x) => x.condition), ...maps.slice(-31, -14).map((m) => m.condition), ...kemal.eventMappings.slice(-2).map((m) => m.condition)].filter(Boolean);
   assert.ok(conds.length >= 20);
   for (const c of conds) assert.ok(!/\|\||[()]/.test(c), c);
 });
@@ -73,8 +73,14 @@ test('HaX mappings: the S1-11 mapping is still the old tail; sweep mappings foll
     // Office-life delta (DELTA_PLAN 4.1): twelve appended mappings.
     'npc_attacked:trader_npc', 'npc_attacked:lerato_dlamini', 'npc_attacked:tomasz_wisniewski', 'npc_attacked:blockchain_analyst', 'npc_attacked:irina_volkova',
     'global_variable_changed:staff_struck', 'global_variable_changed:irina_struck', 'global_variable_changed:irina_struck', 'global_variable_changed:irina_struck',
-    'global_variable_changed:assets_decided', 'npc_hostile_state_changed', 'npc_hostile_state_changed']);
-  const delta = tail.slice(18);
+    'global_variable_changed:assets_decided', 'npc_hostile_state_changed', 'npc_hostile_state_changed',
+    // PX R1 slice A: appended last (index rule).
+    'room_entered:data_center', 'room_entered:satoshi_office',
+    // PX R1 m15: daily report read setter, appended last.
+    'item_picked_up:notes',
+    // R2 M2: wing-reader refused latch, appended last.
+    'door_unlock_failed:executive_wing']);
+  const delta = tail.slice(18, 30);
   assert.equal(delta.length, 12);
   for (const m of delta) assert.ok(!/\|\|/.test(m.condition || ''), m.condition);
   assert.deepEqual(delta[11].setGlobal, { floor_staff_upset: false });
@@ -114,7 +120,7 @@ test('Kemal: page mapping and wing-entry twin, same override, neither sets a glo
 test('exports and credits', () => {
   for (const k of ['transfer_stopped', 'sweep_1_lost', 'sweep_2_lost', 'sweep_3_lost', 'assets_seized', 'monitoring_enabled', 'architect_identity_found']) assert.ok(sc.exportGlobals.includes(k), k);
   const credits = JSON.stringify(sc);
-  for (const s of ['FROZEN: $12.8M', 'FROZEN: $9.6M', 'FROZEN: $6.4M', 'FROZEN: $3.2M', 'SWEPT BEFORE YOU REACHED HIM: $3.2M', 'SWEPT BEFORE YOU REACHED HIM: $6.4M', 'SWEPT BEFORE YOU REACHED HIM: $9.6M',
+  for (const s of ['FROZEN: $12.8M', 'FROZEN: $9.6M', 'FROZEN: $6.4M', 'FROZEN: $3.2M', 'SWEPT WHILE YOU WERE IN HIS OFFICE: $3.2M', 'SWEPT WHILE YOU WERE IN HIS OFFICE: $6.4M', 'SWEPT WHILE YOU WERE IN HIS OFFICE: $9.6M', 'SWEPT BEFORE YOU REACHED HIM: $3.2M', 'SWEPT BEFORE YOU REACHED HIM: $6.4M', 'SWEPT BEFORE YOU REACHED HIM: $9.6M',
     'ONE TRANCHE LANDED UNDER TAGS. We can follow it.', 'TWO TRANCHES LANDED UNDER TAGS. We can follow every one.', 'THREE TRANCHES LANDED UNDER TAGS. We can follow every one.', 'Every wallet it reached is tagged.', 'Every wallet it reached since is tagged.']) assert.ok(credits.includes(s), s);
   assert.ok(!credits.includes('Every recipient wallet now tagged'));
 });

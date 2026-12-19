@@ -139,7 +139,7 @@ test('applyLanes places a ringing banner clear of every measured control and rec
   const r = rig();
   pinScene(r);
   const layer = r.add('<div id="phone-ring-layer"></div>', [278, 12, 638, 104]);
-  r.add('<div class="incoming-call"></div>', [278, 12, 638, 104], layer);
+  r.add('<div class="incoming-call incoming-call-hold"></div>', [278, 12, 638, 104], layer);
   r.win.Element.prototype.getBoundingClientRect = ((orig) => function () {
     if (this.id === 'phone-ring-layer') return { left: 278, top: 12, right: 638, bottom: 104, width: 360, height: 92 };
     return orig.call(this);
@@ -159,7 +159,7 @@ test('R2 m2: a control added inside the open minigame while the banner rings mov
   const r = rig();
   pinScene(r);
   const layer = r.add('<div id="phone-ring-layer"></div>', [278, 12, 638, 104]);
-  r.add('<div class="incoming-call"></div>', [278, 12, 638, 104], layer);
+  r.add('<div class="incoming-call incoming-call-hold"></div>', [278, 12, 638, 104], layer);
   const orig = r.win.Element.prototype.getBoundingClientRect;
   r.win.Element.prototype.getBoundingClientRect = function () {
     if (this.id === 'phone-ring-layer') return { left: 278, top: 12, right: 638, bottom: 104, width: 360, height: 92 };

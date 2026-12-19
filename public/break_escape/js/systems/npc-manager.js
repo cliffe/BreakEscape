@@ -2,6 +2,7 @@
 // OPTIMIZED: InkEngine caching, event listener cleanup, debug logging
 // default export NPCManager
 import { isInLineOfSight, drawLOSCone, clearLOSCone, getNPCFacingDirection, losVisualSuppressed, losVisualOutOfRoom, losCatchSpent } from './npc-los.js';
+import { playerIsTalking } from './talk-busy.js';
 import { classifyPhoneLine, phoneStepLines } from '../minigames/phone-chat/phone-chat-speaker.js';
 
 // The InkEngine class, once imported: with it and the story cached, a knot bark builds the
@@ -464,7 +465,8 @@ export default class NPCManager {
           delay: msg.delay,
           phoneId: entry.phoneId,
           waitForEvent: msg.waitForEvent || null,
-          skipIfGlobal: msg.skipIfGlobal || null
+          skipIfGlobal: msg.skipIfGlobal || null,
+          deliverWhileTalking: msg.deliverWhileTalking === true
         });
       });
       console.log(`[NPCManager] Scheduled ${entry.timedMessages.length} timed messages for ${realId}`);
@@ -1396,12 +1398,23 @@ export default class NPCManager {
   /**
    * "Name is calling", "Name sent a message" or "Name wants to talk to you", once per held
    * contact. kind: 'call' | 'message' | 'talk'.
+   * The toast goes stale (notifications.js staleIf) once no conversation from this contact of this
+   * kind is waiting out the fight any more: it has opened, or was dropped. A toast held behind a
+   * panel (the held chat itself, opened by the pump) is then dropped unseen instead of replayed
+   * after the chat, promising a conversation that has already happened. Only held conversations
+   * that would raise this same toast count, so an unrelated chat opening and closing leaves it
+   * alone. They are matched by the name shown and the kind, not the NPC id: the hold keeps one
+   * toast for identical text (isQueuedDuplicate), which two held conversations from one contact,
+   * or two contacts with one display name (m08's two agent_0x99 records), share. It stays until
+   * none of them is held.
    */
   _toastHeld(npcId, kind) {
-    const name = this.getNPC(npcId)?.displayName || npcId;
+    const shownName = (id) => this.getNPC(id)?.displayName || id;
+    const name = shownName(npcId);
     const what = kind === 'call' ? 'is calling'
       : kind === 'message' ? 'sent a message' : 'wants to talk to you';
-    try { window.showNotification?.(`${name} ${what}. It opens when the fight is over.`, 'info', 'Incoming', 4000); } catch (e) { /* cosmetic */ }
+    const staleIf = () => !this._scriptedCallQueue.some(q => q.combatHeld && q.heldToastKind === kind && shownName(q.npcId) === name);
+    try { window.showNotification?.(`${name} ${what}. It opens when the fight is over.`, 'info', 'Incoming', 4000, { staleIf }); } catch (e) { /* cosmetic */ }
   }
 
   /**
@@ -1440,7 +1453,8 @@ export default class NPCManager {
     if (opts.front) this._scriptedCallQueue.unshift(conv); else this._scriptedCallQueue.push(conv);
     let voiced = false;
     try { voiced = conv.sceneType === 'phone-chat' && conv.params?.()?.voiced === true; } catch (e) { /* cosmetic */ }
-    this._toastHeld(conv.npcId, voiced ? 'call' : (conv.sceneType === 'phone-chat' ? 'message' : 'talk'));
+    conv.heldToastKind = voiced ? 'call' : (conv.sceneType === 'phone-chat' ? 'message' : 'talk');
+    this._toastHeld(conv.npcId, conv.heldToastKind);
     this.saveHeldConversations();
     this._pumpScriptedCallQueue();
   }
@@ -1617,6 +1631,7 @@ export default class NPCManager {
       if (framework && !this._scriptedCallBusy() && framework.currentMinigame &&
           head.interrupt && !head.dropIfBusy && !window.playerIsKnockedOut?.()) {
         this._scriptedCallQueue.splice(at, 1);
+        head.combatHeld = false;   // left the hold: a copy re-queued later is not saved or deduped as fight-held
         this.saveHeldConversations();
         this._interruptAndOpen(head, 'the open minigame (queued call)');
         return;
@@ -1627,6 +1642,7 @@ export default class NPCManager {
         return;
       }
       const conv = this._scriptedCallQueue.splice(at, 1)[0];
+      conv.combatHeld = false;   // left the hold: a copy re-queued later is not saved or deduped as fight-held
       this.saveHeldConversations();
       this._scriptedCall = { npcId: conv.npcId, minigame: null };
       this._openScriptedConversation(conv);
@@ -2519,7 +2535,8 @@ export default class NPCManager {
         triggerTime: (Date.now() - this.gameStartTime) + (msgConfig.delay || 0),
         phoneId: npc.phoneId,
         targetKnot: msgConfig.targetKnot || null,
-        skipIfGlobal: msgConfig.skipIfGlobal || null   // checked at delivery, not at the event
+        skipIfGlobal: msgConfig.skipIfGlobal || null,   // checked at delivery, not at the event
+        deliverWhileTalking: msgConfig.deliverWhileTalking === true
       });
       console.log(`📨 Scheduled timed message for ${npcId}: "${msgConfig.message}" (delay: ${msgConfig.delay}ms, targetKnot: ${msgConfig.targetKnot || 'default'})`);
     }
@@ -3210,7 +3227,7 @@ export default class NPCManager {
   // waitForEvent: Optional event name to wait for before delivering message (e.g., 'conversation_closed:briefing_cutscene')
   //               When set, the delay is applied AFTER the event fires, not from game start
   scheduleTimedMessage(opts) {
-    const { id, npcId, text, triggerTime, delay, phoneId, targetKnot, waitForEvent, skipIfGlobal } = opts;
+    const { id, npcId, text, triggerTime, delay, phoneId, targetKnot, waitForEvent, skipIfGlobal, deliverWhileTalking } = opts;
 
     if (!npcId || !text) {
       console.error('[NPCManager] scheduleTimedMessage requires npcId and text');
@@ -3232,6 +3249,7 @@ export default class NPCManager {
       delivered: false,
       waitForEvent: waitForEvent || null,
       skipIfGlobal: skipIfGlobal || null,
+      deliverWhileTalking: deliverWhileTalking === true,   // E1: exempt from holdTimedTextsWhileTalking
       triggerTime: waitForEvent ? null : actualDelay // Only set triggerTime if not waiting for event
     };
 
@@ -3402,18 +3420,23 @@ export default class NPCManager {
    * not skipped by its guard global. introduceScenario (helpers.js) waits on this
    * so the Mission Brief popup doesn't end the briefing: the briefing sets its
    * guard global when it starts, so a displaced briefing never comes back.
+   * A timed ring call is not an opening cutscene: unanswered it waits under the brief
+   * (data-blocks-ring); once answered it counts through callActive().
    */
   hasPendingOpeningConversation(withinMs = 10000) {
     const globals = window.gameState?.globalVariables || {};
     // A timedConversation delivered but queued behind another scene is still to come
     if (this._scriptedCallQueue.some(c => c.opening)) return true;
-    // A timed ring call still queued, ringing or held (row 30)
-    if (window.phoneRinger?.hasOpeningOffer?.()) return true;
+    // A timed ring call that is queued, ringing or held does NOT hold the brief: the brief carries
+    // data-blocks-ring, so the ring waits under it and keeps its full window after it closes.
     // An answered call is `connected` and not yet a minigame during the open delay:
-    // hasOpeningOffer leaves it out, and the brief would open in that gap (A2b R1 M1)
+    // the brief would open in that gap (A2b R1 M1)
     if (window.phoneRinger?.callActive?.()) return true;
+    const ringsOnPhone = (c) => !!c.ring && typeof window.phoneRinger?.offer === 'function'
+      && this.getNPC(c.npcId)?.npcType === 'phone' && c.videoCall !== true;
     return this.timedConversations.some(c =>
       !c.delivered &&
+      !ringsOnPhone(c) &&
       (c.delay || 0) <= withinMs &&
       (!c.waitForEvent || c.waitForEvent === 'game_loaded') &&
       !(c.skipIfGlobal && globals[c.skipIfGlobal]));
@@ -3453,8 +3476,13 @@ export default class NPCManager {
     // Texts due together are paced (E6): in trigger order, at most one per phoneTextGapMs, so
     // a burst reads as a sequence. A text dropped by skipIfGlobal takes no slot.
     const gap = this._phoneTextGapMs();
+    // E1: with scenario.holdTimedTextsWhileTalking, a due text waits while the player is in a chat or the
+    // notes (not delivered, not marked, no pacing slot; it stays in timedMessages and the export) unless it
+    // carries deliverWhileTalking. On close the next tick releases the queue in trigger order.
+    const holding = window.gameScenario?.holdTimedTextsWhileTalking === true && playerIsTalking();
     const due = this.timedMessages
       .filter(m => m.triggerTime !== null && !m.delivered && elapsed >= m.triggerTime)
+      .filter(m => !(holding && !m.deliverWhileTalking))
       .sort((a, b) => a.triggerTime - b.triggerTime);
     for (const message of due) {
       const dropped = message.skipIfGlobal && this._skipGlobalSet(message.skipIfGlobal);
@@ -3674,7 +3702,8 @@ export default class NPCManager {
         remainingMs: Math.max(0, Math.round(m.triggerTime - elapsed)),
         phoneId: m.phoneId,
         targetKnot: m.targetKnot || null,
-        skipIfGlobal: m.skipIfGlobal || null
+        skipIfGlobal: m.skipIfGlobal || null,
+        ...(m.deliverWhileTalking ? { deliverWhileTalking: true } : {})
       });
     }
     // Restored NPC-level state not yet claimed by a registration still counts
@@ -3725,6 +3754,7 @@ export default class NPCManager {
         delivered: false,
         waitForEvent: null,
         skipIfGlobal: p.skipIfGlobal || null,
+        deliverWhileTalking: p.deliverWhileTalking === true,
         triggerTime
       });
       queued++;

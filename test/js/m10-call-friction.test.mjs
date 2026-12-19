@@ -46,10 +46,13 @@ test('the Ghost handset text is retired in place and re-sent on conversation_clo
     for (const l of old) assert.match(l, /"condition": "false"/);
     const moved = maps.map((l, i) => [l, i]).filter(([l]) => /conversation_closed:ghost_phone/.test(l) && /That was Ghost on the handset, after one last sale/.test(l));
     assert.equal(moved.length, 2);
-    for (const [, i] of moved) assert.ok(i > maps.findIndex((l) => /npc_attacked:sofia_marchetti/.test(l)), 'after the office-life appends');
+    for (const [l, i] of moved) {
+        assert.ok(i > maps.findIndex((x) => /npc_attacked:sofia_marchetti/.test(x)), 'after the office-life appends');
+        assert.match(l, /globalVars\.ghost_sale !== 'stopped'/);
+    }
 });
 
-test('gallery_open_call is at most four NPC lines on every branch', () => {
+test('gallery_open_call is at most five NPC lines on every branch', () => {
     const json = read('ink/m10_phone_agent0x99.json');
     const states = [
         {}, { m03_victoria_fate: 'recruited' }, { m03_victoria_fate: 'arrested', victoria_line_done: false },
@@ -61,9 +64,13 @@ test('gallery_open_call is at most four NPC lines on every branch', () => {
         s.ChoosePathString('gallery_open_call');
         const lines = [];
         while (s.canContinue) { const t = s.Continue().trim(); if (t) lines.push(t); }
-        // The head-start, Sterling and sweep lines are one thought each; the merged jam line is the last before the close.
-        assert.ok(lines.length <= 4, `${JSON.stringify(st)}: ${lines.length} lines`);
-        if (!st.officer_out) assert.ok(lines.some((l) => /The gallery jams my signal, so for one room you're on your own/.test(l)));
+        // Head-start, sure-way (when a share is live), Sterling and sweep are one thought each; the jam line is last unless the console is still pending.
+        assert.ok(lines.length <= 5, `${JSON.stringify(st)}: ${lines.length} lines`);
+        if (!st.officer_out) {
+            const pending = !st.head_start_killed;
+            if (pending) assert.ok(lines.some((l) => /Console first/.test(l)), `${JSON.stringify(st)}: console first`);
+            else assert.ok(lines.some((l) => /The gallery jams my signal, so for one room you're on your own/.test(l)));
+        }
         assert.ok(!lines.some((l) => /I'll be at the door/.test(l)));
     }
 });
@@ -72,5 +79,5 @@ test('Tesseract database: the burn-both label is honest and Netherton names it b
     const ink = read('ink/m10_tesseract.ink');
     assert.ok(!/There's a third way/.test(ink));
     assert.ok(!/I know the one you mean/.test(ink));
-    assert.match(ink, /\+ \[Or I burn both copies\.\]\s*\n[^\n]*\n\s*Director Magnus Netherton: That's wiping both, his and ours\./);
+    assert.match(ink, /\+ \[Or I burn both copies\.\]\s*\n[^\n]*\n\s*agent_0x99: If both copies die, this room purges itself\./);
 });

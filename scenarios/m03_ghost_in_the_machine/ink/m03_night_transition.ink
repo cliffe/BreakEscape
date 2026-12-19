@@ -4,6 +4,8 @@
 // saved (or she is knocked out). Synced globals only; no EXTERNAL getters.
 VAR receptionist_ko = false
 VAR victoria_ko = false
+// M15: set when a day KO of Sterling is collected at closing. Synced scenario global.
+VAR sterling_collected = false
 // Seeded from the scenario global of the same name (set when Ffion's badge was cloned).
 VAR reception_badge_cloned = false
 // Pass 5 (P1-21): quiet flag so a reopen of this one-shot scene lands on a
@@ -16,8 +18,10 @@ VAR scene_quiet = false
 #speaker:narrator
 // Friction round 2: one sentence a line (the old scene took about ten Skip clicks).
 { victoria_ko:
-    // Pass 5 (R1-2): she is unconscious, so say so.
-    Narrator: Sterling is out cold on the conference room floor, and nobody will find her before the building shuts.
+    // M15: a day KO is collected at closing, so she is not still on the floor at night.
+    Narrator: SAFETYNET collected her from the conference room before the building shut.
+    ~ sterling_collected = true
+    #set_global:sterling_collected:true
 - else:
     Narrator: Sterling's card is saved in the cloner, and you walk out with the last of the visitors.
 }

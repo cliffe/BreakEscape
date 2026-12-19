@@ -129,7 +129,7 @@ test('phone chat: a stale asking flag is dropped; a click under an open question
     const gate = new Function('choiceAsksEnding', 'confirmEndingBeforeChoice', 'window',
         `return async function (choiceIndex) {\n${pm[1]}\n};`)(H.choiceAsksEnding, H.confirmEndingBeforeChoice, window);
     fresh();
-    const phone = { isConversationActive: true, _endingAsking: true, conversation: { engine: { story: { currentChoices: [{ tags: ['ending_check'] }] } } } };
+    const phone = { isConversationActive: true, _endingAsking: true, _dimChoicesWhileAsking() {}, conversation: { engine: { story: { currentChoices: [{ tags: ['ending_check'] }] } } } };
     const p = gate.call(phone, 0);
     await tick();
     assert.ok(overlay(), 'the stale flag did not stop the question');
@@ -199,7 +199,7 @@ const phoneAsk = new Function('choiceAsksEnding', 'confirmEndingBeforeChoice', '
 const phoneGuard = new Function('window', `return function () {\n if (this._endingAsking) {\n${gm[1]}\n }\n};`)(window);
 function phone() {
     const conversation = { engine: { story: { currentChoices: [{ tags: ['ending_check'] }] } } };
-    return { _endingAsking: false, conversation, isConversationActive: true, _askEndingBeforeChoice: phoneAsk, cleanupGuard: phoneGuard };
+    return { _endingAsking: false, conversation, isConversationActive: true, _askEndingBeforeChoice: phoneAsk, cleanupGuard: phoneGuard, _dimChoicesWhileAsking() {} };
 }
 
 test('phone chat: closing the phone under its own ending question removes it and holds no ending', async () => {

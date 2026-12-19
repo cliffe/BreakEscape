@@ -1,0 +1,13 @@
+{
+ "steps": [
+  {"note": "R32: A29. After Kevin is met, talking to Maya completes talk_to_maya from her ink. The unlock mapping also records m01_kevin_met so a KO of Kevin still opens the same path."},
+  {"talk": "kevin", "picks": ["Happy to help", "Who do you think it is", "I'll look into it", "I'll take all of it", "I'll keep investigating"]},
+  {"expect": {"talked_to_kevin": true}},
+  {"tasks": {"meet_kevin": "completed", "talk_to_maya": "locked"}},
+  {"event": "objective_task_completed:meet_kevin"},
+  {"expect": {"m01_kevin_met": true}},
+  {"talk": "maya", "picks": ["You seem nervous"]},
+  {"expect": {"talked_to_maya": true}},
+  {"tasks": {"talk_to_maya": "completed"}}
+ ]
+}

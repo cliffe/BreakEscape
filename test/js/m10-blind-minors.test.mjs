@@ -34,17 +34,23 @@ function choicesAt(json, knot, setup = () => {}) {
 
 test('m1: HaX says the blast door is unlocked, as a late appended mapping on her list (append-only)', () => {
     const maps = npcMappings('agent_0x99');
-    // The blast-door mapping and the decode-task mapping (item_unlocked model_terminal) are late appends;
-    // later appends (W8 release batch, the V2b vos_outcome withdrawal) sit after them, so match by content.
+    // PX-m6 retired the original blast-door text in place; the live send is the later breach_open append.
     const decodeIdx = maps.findIndex((l) => /item_unlocked/.test(l) && /decode_the_margin/.test(l));
     assert.ok(decodeIdx >= 0, 'decode-task mapping present');
-    const breachIdx = maps.findIndex((l) => /global_variable_changed:breach_open/.test(l) && /The blast door's unlocked/.test(l));
-    assert.ok(breachIdx >= 0 && breachIdx < decodeIdx, 'blast-door mapping sits just before the decode mapping');
-    const last = maps[breachIdx];
-    assert.match(last, /"onceOnly": true/);
-    assert.match(last, /The blast door's unlocked\. Go on through\./);
-    assert.match(last, /!globalVars\.hax_jammed/);
-    assert.doesNotMatch(last, /setGlobal/);
+    const retiredIdx = maps.findIndex((l) => /global_variable_changed:breach_open/.test(l) && /The blast door's unlocked/.test(l) && /"condition": "false"/.test(l));
+    assert.ok(retiredIdx >= 0 && retiredIdx < decodeIdx, 'retired blast-door mapping stays just before the decode mapping');
+    const retired = maps[retiredIdx];
+    assert.match(retired, /"onceOnly": true/);
+    assert.match(retired, /The blast door's unlocked\. Go on through\./);
+    assert.match(retired, /"delay": 2500/);
+    const liveIdx = maps.findIndex((l) => /global_variable_changed:breach_open/.test(l) && /The blast door's unlocked/.test(l) && !/"condition": "false"/.test(l));
+    assert.ok(liveIdx > decodeIdx, 'live blast-door text is the appended breach_open send');
+    const live = maps[liveIdx];
+    assert.match(live, /"onceOnly": true/);
+    assert.match(live, /The blast door's unlocked\. Go on through\./);
+    assert.match(live, /!globalVars\.hax_jammed/);
+    assert.match(live, /"delay": 500/);
+    assert.doesNotMatch(live, /setGlobal/);
 });
 
 test('m2: Arakawa\'s call no longer chains straight off the Netherton send-off', () => {
@@ -54,7 +60,7 @@ test('m2: Arakawa\'s call no longer chains straight off the Netherton send-off',
     for (const l of callers.slice(0, 3)) assert.match(l, /globalVars\.flag1_submitted === true/, l.slice(0, 90));
     const last = maps[maps.length - 1];
     assert.match(last, /global_variable_changed:flag1_submitted/);
-    assert.match(last, /"delayMs": 4000/);
+    assert.match(last, /"delayMs": 20000/); // Blind 1218 F8: was 4000
     assert.match(last, /"onceOnly": true/, 'the Arakawa call rings once (validator warning count)');
     assert.match(last, /"targetKnot": "gate"/);
     // it sets only arakawa_call_queued (never tested by itself): pinned in the m3 queue test below
@@ -102,14 +108,16 @@ test('L2-1: the engine carries wrongPinHint from the room to the door pad and th
     assert.match(game, /dustHint requiresSample wrongPinHint\]/);
 });
 
-test('m2: breach_call rings inside the shortest tunnel crossing, after HaX\'s door text and before the tripwire call', () => {
-    const line = ERB.split('\n').find((l) => /"targetKnot": "breach_call"/.test(l) && /global_variable_changed:breach_open/.test(l));
-    assert.ok(line);
-    const call = Number(/"delayMs": (\d+)/.exec(line)[1]);
-    const text = Number(/"sendTimedMessage": \{ "delay": (\d+)/.exec(ERB.split('\n').find((l) => /The blast door's unlocked/.test(l)))[1]);
-    assert.ok(call > text, `call ${call} after the door text ${text}`);
-    // Shortest crossing: open the door, ~280 px at 150 px/s (about 2 s), try the inner door, then tripwire_call 1.5 s later: about 4 s.
-    assert.ok(call <= 4000, `call ${call} ms is inside the 4 s the fastest tripwire call needs`);
+test('m2: breach_call rings when the last breach half lands, delay 1500; the door text waits for breach_open', () => {
+    const retired = ERB.split('\n').find((l) => /"targetKnot": "breach_call"/.test(l) && /global_variable_changed:breach_open/.test(l));
+    assert.ok(retired);
+    assert.match(retired, /"condition": "false"/);
+    const live = ERB.split('\n').find((l) => /"targetKnot": "breach_call"/.test(l) && /global_variable_changed:flag1_submitted/.test(l) && /pair_back/.test(l) && !/"condition": "false"/.test(l));
+    assert.ok(live, 'live breach_call rings on the last breach half');
+    assert.match(live, /"delayMs": 1500/);
+    const textLine = ERB.split('\n').find((l) => /global_variable_changed:breach_open/.test(l) && /The blast door's unlocked/.test(l) && !/"condition": "false"/.test(l));
+    assert.ok(textLine, 'live door text is on breach_open');
+    assert.match(textLine, /"delay": 500/);
 });
 
 test('m3: the Arakawa call queues once: the flag-1 arm sets arakawa_call_queued, the send-off and blast-door arms test it, the arm itself does not', () => {
@@ -262,8 +270,9 @@ test('tesseract: the loose-end line states its cost once, per missing log, and n
 });
 
 test('scenario: HaX first text names the hub; both PIN locks have a readable code in the world', () => {
-    assert.match(ERB, /Get me their monitoring\. If you're stuck, open this chat and pick from my list\./);
-    for (const [id, pin] of [['keypad_reset_slip', 'cupboard_pin'], ['lock_maintenance_slip', 'outer_lock_pin']]) {
+    assert.match(ERB, /Gate's yours\. Field console first, it's slow to boot, then the terminal\./);
+    // Blind 1218 F1: the gallery job sheet no longer carries the outer-lock code (it points at the guard's card).
+    for (const [id, pin] of [['keypad_reset_slip', 'cupboard_pin']]) {
         const m = ERB.match(new RegExp(`"id": "${id}"[\\s\\S]{0,700}?"text": "[^"]*<%= ${pin} %>`));
         assert.ok(m, `${id} carries ${pin}`);
         assert.match(ERB.slice(ERB.indexOf(`"id": "${id}"`), ERB.indexOf(`"id": "${id}"`) + 400), /"takeable": true,\s*"readable": true/);

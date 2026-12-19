@@ -1,0 +1,13 @@
+{
+  "key": "bdc8b868b6aff14849ee22ca0e29d159",
+  "npc": "arakawa_post",
+  "text": "Deputies at both ends, a flatbed across the bottom. Nothing gets up or down that road but us.",
+  "voice": "Achird",
+  "style": "US liaison, forty-one, Japanese-American, Sacramento then Billings. Consistent Northern California American accent throughout -- do not shift to any other accent. Soft, slow, kind; a father with his mind half on a phone call home.",
+  "language": "en-US",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m10_full_disclosure",
+  "source": "generate",
+  "generated": "2026-12-19",
+  "recorded_at": "2026-12-19T20:41:22Z"
+}

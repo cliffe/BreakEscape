@@ -85,7 +85,8 @@ test('debrief: every route stays brisk on the short path (<= 30 HaX lines, <= 5 
         ghost_keys: { ghost_keys_used: true, ghost_deal_accepted: true, ward_recovering: true },
     };
     for (const [k, g] of Object.entries(routes)) for (const extra of [{}, rich]) {
-        const r = playDebrief({ ...g, ...extra }, { prefer: ['Tell me what it cost', "That's all I wanted to ask", "Let's take them down"] });
+        // S8: the St. Catherine's block is unprompted; "Nothing more on that." is its short path.
+        const r = playDebrief({ ...g, ...extra }, { prefer: ['Tell me what it cost', 'Nothing more on that', "That's all I wanted to ask", "Let's take them down"] });
         assert.ok(r.hax <= 30, `${k}: ${r.hax} HaX lines`);
         assert.ok(r.maxRun <= 5, `${k}: run of ${r.maxRun}`);
         assert.ok(/Get some rest, Agent\./.test(r.text), `${k} reaches the close`);

@@ -2,7 +2,7 @@
 "steps": [
 { "note": "R7: Phantom accused early: he withholds his lead until the apology, and the accusation tips the mole off like any other (J2). The Director is knocked down after flag 4, with the door audit already in hand and nobody named: HaX no longer names him. The player reads the audit to her on the phone (J3: hax_read), one wrong minute and one wrong man first. The debrief and credits say the name went to HaX." },
 { "talk": "briefing" },
-{ "set": { "briefing_played": true } },
+{ "set": { "briefing_played": true, "found_badge_audit": true } },
 { "talk": "netherton", "picks": ["Say it", "I'm ready"] },
 { "talk": "phantom", "picks": ["I think it's you", "We'll talk"] },
 { "said": ["An empty morning on a roster", "You've said it to someone's face"] },
@@ -46,7 +46,7 @@
 { "read": "nightshade_personnel_record" },
 { "read": "interrogation_suite_code" },
 { "enter": "interrogation_room" },
-{ "talk": "confront", "picks": ["Face him", "Say nothing", "Hold his gaze", "Tell me why", "What happens to you now", "No deals"] },
+{ "talk": "confront", "picks": ["Face him", "What happens to you now", "No deals"] },
 { "said": ["You put it on Phantom in front of the floor"] },
 { "talk": "debrief", "picks": ["He's the crime", "It was the job", "Nothing more"] },
 { "said": ["Someone taught us both", "My jaw is fine", "You read the door audit to HaX while I was on my office floor", "You accused Phantom to his face", "He knew we were coming"] },

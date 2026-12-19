@@ -36,6 +36,8 @@ VAR flag2_submitted = false
 VAR flag3_submitted = false
 VAR flag4_submitted = false
 VAR stacks_entered = false
+VAR stacks_card_cloned = false
+VAR office_entered = false
 VAR hatch_talked = false
 VAR cage_opened = false
 VAR nightshade_file_held = false
@@ -127,7 +129,12 @@ VAR confession_heard = false
 // #set_global reaches this story only after ink has built the next choice
 // list, so without these the answered topic shows once more.
 VAR notice_sent_here = false
+VAR notice_topic_opened = false
+VAR notice_held_here = false
+VAR notice_held = false
+VAR tran_hostile = false
 VAR nightshade_sent_here = false
+VAR bring_in_said = false
 VAR hand_answered_here = false
 VAR hand_said_different_here = false
 
@@ -249,8 +256,10 @@ Once you're in, use the laptop in the reading room and get me into their catalog
 // Walkthrough R1 m-01: the salvage line is given on the first line, so a
 // player who closes the call at its first choice still holds it.
 #give_item:notes:catalogue_salvage_line
-Series R is the restricted series. R-114 to R-161, bay ten, behind the cage mesh in the restricted stacks.
-Sorensen's in there with them. The boxes on the clerk's trolleys are the ones on this list.
+{not stacks_entered:
+    Series R is the restricted series. R-114 to R-161, bay ten, behind the cage mesh in the restricted stacks.
+    Sorensen's in there with them. The boxes on the clerk's trolleys are the ones on this list.
+}
 The catalogue keeps something else live. Their ledger.
 -> ask
 
@@ -270,7 +279,9 @@ The catalogue keeps something else live. Their ledger.
 + {stacks_entered} [Go on.]
     ~ flag1_to_hub = true
 -
-Her card's on a reel at her hip. You've done this before.
+{not stacks_card_cloned:
+    Her card's on a reel at her hip. You've done this before.
+}
 I've picked out one line that doesn't fit: the salvage cage, in the archive's own code.
 // Scenario design R3 m2: name Act 3's target where the line is handed over.
 // VM e2e M3: the SecGen index file has no such entry; the line is the game's own, so HaX says she picked it out.
@@ -301,7 +312,7 @@ The ledger's live. Twenty-three placements, forty-seven candidates.
 And a legacy section, older than any list we've ever had off them.
 One legacy entry, codename WREN. Updated on day ten, in Sorensen's hand. "Assigned TF Null, Montana operation."
 Day ten. Before we'd read the order. Someone knew we'd come.
-The entry's source is a search firm, Harwick and Lowe. File number HL2015-0477. Write that down; the screen won't keep it.
+The entry's source is a search firm, Harwick and Lowe.
 -> ask
 
 = ask
@@ -320,7 +331,8 @@ I've told the Director. He'll say nothing to them. Neither will you.
 - m05_final_choice == "turn_double_agent":
     Torres' entry still reads "live". They never learned he turned.
 - m05_final_choice == "combat_lethal":
-    ...
+    // MI2 leg-4 proof: name whose entry it is (after the WREN line it read as WREN's).
+    Torres' entry is a closed file. No name on it any more.
 }
 {m07_found_tomb_gamma:
     You bagged the dossier. "Including the people." This is the people.
@@ -376,10 +388,21 @@ I've told the Director. He'll say nothing to them. Neither will you.
 {recruiter_secret == "told":
     Back in October I'd have kept that between us. Not tonight.
 }
-We count what we lost after the job. Not now.
+{recruiter_offer == "double_crossed":
+    Kowalczyk's warned. The handler in Baltimore is ours.
+}
+{legacy_clock_run and not legacy_files_saved:
+    And the legacy box went in the shredder.
+}
+{not sleeper_named:
+    File number HL2015-0477. Write that down. The screen won't keep it.
+}
+The rest of the count waits until after the job.
 // On the last line, so a player who closes early still gets hub topic 7.
 #set_global:afterwards_heard:true
-Sorensen's office is through the west door of the restricted stacks.
+{not office_entered:
+    Sorensen's office is through the west door of the restricted stacks.
+}
 // Friction batch 2: this ends in the hub, not a close, so the topics (the floor safe
 // above all) show on the first reopen instead of the second. X closes the thread.
 + [Understood.]
@@ -416,7 +439,7 @@ She's watching the deck. Pull her file and we get half her people. She warns the
     -> office
 
 = no_block
-The Recruiter can see a tape come off, not which one. I can pull one before it wipes. Which?
+I can pull one before it wipes. Which?
 + [Her file.]
     #set_global:recruiter_offer:named
     #set_global:deck_pulled:her_file
@@ -462,13 +485,37 @@ Sorensen's card for the tape room will be in there.
 #set_global:identity_scene_started:true
 #unlock_task:hear_the_name
 {not hand_matched:
+    Did you hold his file to my notebook? What did you see?
+    -> identity_hand
+}
+Tomb Beta's owner. It's one of ours. A SAFETYNET staff credential.
+Issued before he left us. Never revoked. The name on it is...
+#set_global:identity_name_said:true
+Director Magnus Netherton: I said we would not name him until we could prove it. We can. Dr Adrian Tesseract.
+Director Magnus Netherton: He was our chief strategist until seven years ago. He trained half my field officers.
+Director Magnus Netherton: HaX. Tell the agent what you know.
+-> confession
+
+= identity_hand
++ [Same hand.]
+    ~ hand_answered_here = true
     #complete_task:match_the_hand
     #set_global:hand_matched:true
-    The writing on Nightshade's file. I put it beside the margins in my old course notebook. Same hand.
-    {hand_said_different_here:
-        You said different. Look at the g again.
-    }
-}
+    Those are my notes. That's his pen.
+    -> opening_named
++ [Different hands.]
+    ~ hand_said_different_here = true
+    // R2 m-1: a wrong pick ends the call; "message me" points at the thread, and opening the thread runs identity_resume, which
+    // asks again. Elimination stays possible but costs a hang-up and a second look.
+    Check the sevens again, then message me.
+    #exit_conversation
+    -> DONE
++ [I can't tell.]
+    Then go and look. Sevens and the g. Message me when you're sure.
+    #exit_conversation
+    -> DONE
+
+= opening_named
 Tomb Beta's owner. It's one of ours. A SAFETYNET staff credential.
 Issued before he left us. Never revoked. The name on it is...
 #set_global:identity_name_said:true
@@ -526,7 +573,8 @@ I don't know if saying it would have saved them. I didn't say it.
     -> said_same
 // R2 A-R2-08: only quoted once the player has heard it. The other two
 // answers always show, so the knot can't starve.
-+ {afterwards_heard or m07_architect_echo_heard or (m08_completed and not m08_nightshade_ko_before_fate)} [You said we count it after.]
+// MI2: m08 counts only when its line was actually heard (m08 exports nightshade_line_heard, PX #170).
++ {afterwards_heard or m07_architect_echo_heard or (m08_completed and m08_nightshade_line_heard)} [You said we count it after.]
     -> said_afterwards
 
 // Script edit R1 A-b: the Reading forms are one line said before the
@@ -641,6 +689,10 @@ Officially it's Netherton's call. If you send it, don't clear it with me first.
     #exit_conversation
     -> DONE
 - not identity_name_said:
+    {not hand_matched:
+        Did you hold his file to my notebook? What did you see?
+        -> identity_scene.identity_hand
+    }
     -> identity_scene.opening
 - not confession_heard:
     Still here. Netherton too.
@@ -664,17 +716,9 @@ Officially it's Netherton's call. If you send it, don't clear it with me first.
 #set_global:hour_read_started:true
 #unlock_task:hear_the_mirror_job
 That job on his box still copies to Tomb Gamma. It's the Publication.
-He's giving it away. At oh-six-hundred it starts going out, city by city.
-// Playtest R1 C-m-5: the question is hers, in the same bubble.
-// VM e2e M2: the mirror-job file on the box holds no release key or estimate; they are his own papers (the drop printer), so HaX no longer says "on here".
-He can release it everywhere in the same minute, by hand. He means to use it.
-He'll call it full disclosure.
-// NP1 m11: the three single-answer screens (Isn't it / who first / how many) are one run
-// of HaX's lines now; the only choice left is the realisation one below. Every fact kept.
-// The D-02 line, split at its sentence breaks for the 25-word cap.
-// Educational R1 E-M1/E-m1: "usually" and "to everyone" restored; coordinated ends with the public.
-It isn't. Full disclosure is one researcher publishing one flaw, in full, to everyone. Usually because the vendor stopped answering.
-His notice was the coordinated kind: vendor first, time to fix it, then the public. This is every weapon we hold, handed out at once.
+He's giving it away. It's scheduled city by city from oh-six-hundred. He can also send it everywhere in one minute, by hand.
+// OC8: one disclosure line; the definitions go to the lab sheet.
+He'll call it disclosure. Disclosure is one flaw, told to the vendor first. This is every weapon we hold, handed out at once.
 The cells get it first. Oh-four-hundred, UTC. Two hours ahead of everyone else.
 // VM e2e M1: the box holds a list of his defences grouped by sector, with the flaws we logged and never reported. No addresses or doors.
 And a list of his defences at Tomb Gamma is on here, sector by sector.
@@ -707,7 +751,7 @@ His own estimate, in his papers: one thousand one hundred to two thousand six hu
 + [Sorensen's schedule ticks every cage but his.]
     ~ hr_schedule_taken = true
     #set_global:hour_read_done:true
-    No. It hasn't. He shredded everyone but himself.
+    It doesn't tick his. He shredded everyone but himself.
     -> read_close
 + [Read me the defences.]
     ~ hr_defences_taken = true
@@ -720,7 +764,7 @@ His own estimate, in his papers: one thousand one hundred to two thousand six hu
 = read_close
 + {hr_choice_offered and not hr_schedule_taken} [Sorensen's schedule ticks every cage but his.]
     ~ hr_schedule_taken = true
-    No. It hasn't. He shredded everyone but himself.
+    It doesn't tick his. He shredded everyone but himself.
     -> read_close
 + {hr_choice_offered and not hr_defences_taken} [Read me the defences.]
     ~ hr_defences_taken = true
@@ -739,7 +783,7 @@ His own estimate, in his papers: one thousand one hundred to two thousand six hu
     #exit_conversation
     -> DONE
 - hour_read_choice_reached:
-    Still here. Before this goes to Netherton, anything to add?
+    Still here. Anything to add?
     -> hour_read.realisation_choice
 - else:
     -> hour_read.body
@@ -777,6 +821,19 @@ It's in the server closet, east of the open stacks. Go.
     #exit_conversation
     -> DONE
 
+// M13: the call was heard through, but Understood was not tapped.
+=== tesseract_understood ===
+{tesseract_call_closed or beta_wipe_started:
+    #exit_conversation
+    -> DONE
+}
+He's wiping it. The uplink is in the server closet, east of the open stacks.
++ [Understood.]
+    #set_global:tesseract_call_closed:true
+    #set_global:beta_wipe_started:true
+    #exit_conversation
+    -> DONE
+
 // ================================================
 // SUPPORT HUB (unvoiced; newest topics first; S4 §7.1)
 // ================================================
@@ -794,9 +851,12 @@ It's in the server closet, east of the open stacks. Go.
 // pending, under the same conditions as its mapping. The voiced scenes' guard comes
 // first: while one is pending the hub shows its choices as before.
 {
-- not hax_scene_pending() and flag1_submitted and not flag1_read_heard:
+// px B5: each read-out guard also checks its _done flag. flag1_read and ledger_read
+// divert straight back here when _done is set, so _done without _heard (a seed, or
+// a sync that lands out of order) would loop forever and freeze the page.
+- not hax_scene_pending() and flag1_submitted and not flag1_read_heard and not flag1_read_done:
     -> flag1_read
-- not hax_scene_pending() and flag2_submitted and not ledger_read_heard and not ledger_read_here:
+- not hax_scene_pending() and flag2_submitted and not ledger_read_heard and not ledger_read_here and not ledger_read_done:
     -> ledger_read
 - not hax_scene_pending() and deck_choice_made and not afterwards_heard and not afterwards_here:
     -> afterwards
@@ -808,6 +868,7 @@ It's in the server closet, east of the open stacks. Go.
 // warn before the debrief and let the player finish up). Up to two open threads.
 // S4-11: hidden while the wipe count runs (started, and neither cut nor wiped yet).
 + {tesseract_call_done and not report_done and not (beta_wipe_started and not beta_uplink_cut and not beta_wiped)} [Bring me in.]
+    // R2 M16: the confirm plays first (open threads, "Not yet"); its own button carries #ending_check.
     -> bring_in_confirm
 // 2. The notice, from any room (stage 4 P8). Stage 8 M-01: one hub row;
 // the send and the hold are its answers (notice_ask).
@@ -816,12 +877,18 @@ It's in the server closet, east of the open stacks. Go.
     // Dialogue R2 n5: the cue line last, above the buttons.
     // Scenario design R4 m1: "inquiry" only on the routes that had one (as the albion stitch).
     {
+    - notice_topic_opened:
+        Say the word.
     - m04_disclosure_choice == "full" or m04_crew_lost:
         Albion's inquiry was about what happened. This is about the hole itself, and who else has it.
+        Still with us, unsent. Say the word.
     - m04_disclosure_choice != "":
         Albion's report was about what happened. This is about the hole itself, and who else has it.
+        Still with us, unsent. Say the word.
+    - else:
+        Still with us, unsent. Say the word.
     }
-    Still with us, unsent. Say the word.
+    ~ notice_topic_opened = true
     -> notice_ask
 // 3. The name (SE §4.4), once.
 + {identity_scene_done and not name_topic_given} [About the name.]
@@ -915,7 +982,7 @@ It's in the server closet, east of the open stacks. Go.
 // 9. WREN and the cross-reference nudge. Stage 8 M-01: retires on the deck
 // choice; topic 1 and the debrief carry the unread boxes after that.
 + {ledger_read_heard and not sleeper_named and not sleeper_shortlist and not deck_choice_made} [WREN.]
-    Harwick and Lowe's boxes are in the open stacks. You've got the number.
+    Harwick and Lowe's boxes are in the open stacks.
     {m05_torres_turned:
         Torres is still on their books. He may know how that firm filed its people.
     }
@@ -1023,12 +1090,18 @@ It's in the server closet, east of the open stacks. Go.
     Vendor's acknowledged. They're saying ninety days for a fix. Getting it onto four hundred sites will take a year.
     Analysis is pulling the watch. It's dark by morning.
     -> support_hub
-+ [Not yet.]
++ [Hold it for now.]
     // Review R1 m5: answered, so the optional task closes; "His notice." still sends it later.
     #complete_task:send_the_notice
-    Then the hole stays open while we wait.
-    // Educational R1 E-m2: the equities call, named as a real practice.
-    Every service that finds a hole makes this call: keep it to use, or tell the vendor. We kept this one nine years.
+    #set_global:notice_held:true
+    {notice_held_here:
+        Still holding.
+    - else:
+        ~ notice_held_here = true
+        Then the hole stays open while we wait.
+        // Educational R1 E-m2: the equities call, named as a real practice.
+        Every service that finds a hole makes this call: keep it to use, or tell the vendor.
+    }
     -> support_hub
 
 === reading_ask ===
@@ -1182,8 +1255,18 @@ Sent. He'll read it tonight.
 // ================================================
 === bring_in_confirm ===
 ~ temp open_told = 0
+{bring_in_said:
+    Ready?
+    -> bring_in_buttons
+}
+~ bring_in_said = true
 That's Helena done. Once you're on the plane, the archive's closed to us.
 // Scenario design R2 m1: the threads that close for good first, at most two.
+// MI2 leg-3 proof: a hostile Tran is the live danger, so he comes first and is never cut by the cap.
+{tran_hostile and tran_outcome == "left":
+    ~ open_told = open_told + 1
+    Tran's still loose, and he's after you.
+}
 {m08_nightshade_triple_agent and nightshade_file_held and not nightshade_file_decided:
     ~ open_told = open_told + 1
     You haven't said what we do with Nightshade's file.
@@ -1200,15 +1283,18 @@ That's Helena done. Once you're on the plane, the archive's closed to us.
     ~ open_told = open_told + 1
     Her lease file's still in her office. It's the bunker's address.
 }
-{open_told < 2 and tran_outcome == "left":
+{open_told < 2 and tran_outcome == "left" and not tran_hostile:
     ~ open_told = open_told + 1
     Tran's still at his tapes. Arakawa's people can collect him.
 }
 // The notice isn't lost here (the debrief asks), so it is a heads-up outside the cap.
 // Playtest phase 5 m-1: notice_sent_here covers a send earlier in this same call.
-{not albion_notified and not notice_sent_here:
+{not albion_notified and not notice_sent_here and not notice_topic_opened:
     The notice is with us, unsent. Netherton will ask.
 }
+-> bring_in_buttons
+
+= bring_in_buttons
 + [Bring me in. #ending_check]
     // Copied once, never again, so a replayed debrief reads a stable value.
     {not start_debrief:
@@ -1224,7 +1310,7 @@ That's Helena done. Once you're on the plane, the archive's closed to us.
     #exit_conversation
     -> DONE
 + [Not yet. I want to finish something.]
-    Go on. I'll be here.
+    Finish what's still open in the building, then bring me in.
     -> support_hub
 
 // ================================================
@@ -1236,24 +1322,24 @@ That's Helena done. Once you're on the plane, the archive's closed to us.
 // given would show again. ~ on a synced VAR writes the global at once.
 + {catalogue_guide_offered and not catalogue_guide_hint_given} [The catalogue server.]
     ~ catalogue_guide_hint_given = true
-    #give_item:lab-workstation:m09_catalogue_field_guide
     On your workstation. Start with the index.
+    #give_item:lab-workstation:m09_catalogue_field_guide
     -> guides_menu
 + {ledger_guide_offered and not ledger_guide_hint_given} [The ledger.]
     ~ ledger_guide_hint_given = true
-    #give_item:lab-workstation:m09_ledger_field_guide
     On your workstation. Same server, further in.
+    #give_item:lab-workstation:m09_ledger_field_guide
     -> guides_menu
 + {tomb_beta_guide_offered and not tomb_beta_guide_hint_given} [Tomb Beta's server.]
     ~ tomb_beta_guide_hint_given = true
     // VM hint, flag 3: checked against the VM plan. Points at the guide only, no method, no commands.
-    #give_item:lab-workstation:m09_tomb_beta_field_guide
     On your workstation. Read the part about old services nobody shut down.
+    #give_item:lab-workstation:m09_tomb_beta_field_guide
     -> guides_menu
 + {archive_code_guide_offered and not archive_code_guide_hint_given} [The archive's code.]
     ~ archive_code_guide_hint_given = true
-    #give_item:lab-workstation:m09_archive_code_guide
     On your workstation. One worked example, then it's yours.
+    #give_item:lab-workstation:m09_archive_code_guide
     -> guides_menu
 + [Never mind.]
     -> support_hub

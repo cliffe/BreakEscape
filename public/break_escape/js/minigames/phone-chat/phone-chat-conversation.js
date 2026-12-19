@@ -212,7 +212,7 @@ export default class PhoneChatConversation {
                 return window.gameState?.npcLocation || 'lab';
             } else if (this.npcId === 'director_netherton' || npc?.id === 'director_netherton') {
                 return window.gameState?.npcLocation || 'office';
-            } else if (this.npcId === 'haxolottle' || npc?.id === 'haxolottle') {
+            } else if (this.npcId === 'agent_0x99' || npc?.id === 'agent_0x99') {
                 return window.gameState?.npcLocation || 'handler_station';
             }
             return window.gameState?.npcLocation || 'safehouse';

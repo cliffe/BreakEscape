@@ -20,10 +20,11 @@ const inkjs = createRequire(import.meta.url)(join(root, 'public/break_escape/ass
 const inkDir = join(root, 'scenarios/m03_ghost_in_the_machine/ink');
 const dir = mkdtempSync(join(tmpdir(), 'm03-r1-'));
 writeFileSync(join(dir, 'npc-los.mjs'), readFileSync(join(sys, 'npc-los.js'), 'utf8'));
+writeFileSync(join(dir, 'talk-busy.mjs'), readFileSync(join(sys, 'talk-busy.js'), 'utf8'));
 writeFileSync(join(dir, 'phone-chat-speaker.mjs'),
     readFileSync(join(sys, '../minigames/phone-chat/phone-chat-speaker.js'), 'utf8'));
 writeFileSync(join(dir, 'npc-manager.mjs'),
-    readFileSync(join(sys, 'npc-manager.js'), 'utf8').replace("'./npc-los.js'", "'./npc-los.mjs'")
+    readFileSync(join(sys, 'npc-manager.js'), 'utf8').replace("'./npc-los.js'", "'./npc-los.mjs'").replace("'./talk-busy.js'", "'./talk-busy.mjs'")
         .replace("'../minigames/phone-chat/phone-chat-speaker.js'", "'./phone-chat-speaker.mjs'"));
 
 globalThis.window = { gameState: { globalVariables: {} } };
@@ -142,10 +143,10 @@ const PINNED = {
         "objective_task_completed:submit_distcc_flag |  | flag_distcc_submitted | msg",
         "global_variable_changed:flag_distcc_submitted | m2_revelation_call | revelation_ring_offered | -",
         "game_loaded | m2_revelation_call | revelation_ring_offered | -",
-        "global_variable_changed:flag_scan_submitted |  | night_confrontation_ready | aim",
-        "global_variable_changed:flag_ftp_submitted |  | night_confrontation_ready | aim",
-        "global_variable_changed:flag_http_submitted |  | night_confrontation_ready | aim",
-        "global_variable_changed:flag_distcc_submitted |  | night_confrontation_ready | aim",
+        "global_variable_changed:flag_scan_submitted |  | night_confrontation_ready | -",
+        "global_variable_changed:flag_ftp_submitted |  | night_confrontation_ready | -",
+        "global_variable_changed:flag_http_submitted |  | night_confrontation_ready | -",
+        "global_variable_changed:flag_distcc_submitted |  | night_confrontation_ready | -",
         "global_variable_changed:night_confrontation_ready |  |  | msg",
         "global_variable_changed:night_confrontation_ready |  |  | msg",
         "npc_ko:victoria_sterling |  | victoria_ko+victoria_fate | -",
@@ -214,7 +215,7 @@ const PINNED = {
         "room_entered:executive_office |  | victoria_choice_made | -",
         "room_entered:danny_office |  | victoria_choice_made | -",
         "room_entered:danny_office |  | victoria_choice_made | -",
-        "global_variable_changed:night_confrontation_ready |  | exec_wing_night | aim",
+        "global_variable_changed:night_confrontation_ready |  | moral_choices_ready | aim",
     ],
     victoria_sterling: [
         "global_variable_changed:victoria_choice_made |  |  | vis",
@@ -235,19 +236,26 @@ test('append order: every m03 mapping list starts with its pinned run', () => {
     }
 });
 
-// ---- A10: the office aim opens when the confrontation becomes ready, once.
-test('A10: night_confrontation_ready opens the wing flag even if the wing was never entered', async () => {
+// ---- M1: Settle Accounts opens only after the revelation call and the fourth flag.
+test('M1: night_confrontation_ready opens Settle Accounts only after the revelation call', async () => {
+    const t = setup('night_transition', { revelation_heard: true });
+    await t.emit('global_variable_changed:night_confrontation_ready', { name: 'night_confrontation_ready', value: true });
+    assert.equal(t.g().moral_choices_ready, true);
+    assert.notEqual(t.g().exec_wing_night, true);
+});
+test('M1: last flag alone does not open Settle Accounts or the office aim', async () => {
     const t = setup('night_transition', {});
     await t.emit('global_variable_changed:night_confrontation_ready', { name: 'night_confrontation_ready', value: true });
-    assert.equal(t.g().exec_wing_night, true);
-});
-test('A10: not after the debrief, and not on a false value', async () => {
-    const t = setup('night_transition', { debrief_played: true });
-    await t.emit('global_variable_changed:night_confrontation_ready', { name: 'night_confrontation_ready', value: true });
+    assert.notEqual(t.g().moral_choices_ready, true);
     assert.notEqual(t.g().exec_wing_night, true);
-    const u = setup('night_transition', {});
+});
+test('M1: not after the debrief, and not on a false value', async () => {
+    const t = setup('night_transition', { debrief_played: true, revelation_heard: true });
+    await t.emit('global_variable_changed:night_confrontation_ready', { name: 'night_confrontation_ready', value: true });
+    assert.notEqual(t.g().moral_choices_ready, true);
+    const u = setup('night_transition', { revelation_heard: true });
     await u.emit('global_variable_changed:night_confrontation_ready', { name: 'night_confrontation_ready', value: false });
-    assert.notEqual(u.g().exec_wing_night, true);
+    assert.notEqual(u.g().moral_choices_ready, true);
 });
 
 // ---- A18: day knock-out hides her at night; a night knock-out does not.
@@ -282,7 +290,7 @@ test('A18: the new global is declared and the new mapping is last on her list', 
 
 // ---- A12: the paper-trail nudge comes before or after the flags report by approach, never both.
 const REPORT = { clone_call_done: true, night_confrontation_ready: false };
-const NUDGE = "Sterling's office is still unread";
+const NUDGE = "Sterling's office hasn't been searched yet";
 const NOTHING = 'Nothing in from their network yet';
 test('A12: cautious hears the paper nudge first, once', () => {
     const t = run('m03_phone_agent0x99.json', { ...REPORT, player_approach: 'cautious' }, 'report_progress').text;
@@ -303,10 +311,12 @@ test('A13: the KO line says the card came off, and does not say she is wearing i
     const t = run('m03_phone_agent0x99.json', {}, 'on_victoria_ko_card').text;
     assert.ok(t.includes('Her card came off when she went down. Pick it up.'));
     assert.ok(!/wearing|clone it while/.test(t));
-    assert.ok(t.includes('There\'s a spare in your kit'));
+    assert.ok(!t.includes('There\'s a spare in your kit'));
 });
 test('R3 m1: the directive labels test the timing only the decoded text gives', () => {
-    const s = run('m03_phone_agent0x99.json', {}, 'directive_answer_choices');
+    const hidden = run('m03_phone_agent0x99.json', {}, 'directive_answer_choices');
+    assert.equal(hidden.choices.filter(c => !/read yet/.test(c)).length, 0, 'answers stay hidden until a CyberChef read');
+    const s = run('m03_phone_agent0x99.json', { directive_read: true }, 'directive_answer_choices');
     const labels = s.choices.filter(c => !/read yet/.test(c));
     assert.equal(labels.length, 3);
     assert.equal(labels.filter(c => /within weeks/.test(c)).length, 1, 'exactly one label says within weeks');
@@ -314,6 +324,7 @@ test('R3 m1: the directive labels test the timing only the decoded text gives', 
     // the right label sets directive_decoded, the others set the guess flag
     const pick = (needle) => {
         const st = story('m03_phone_agent0x99.json');
+        st.variablesState.directive_read = true;
         st.ChoosePathString('directive_answer_choices');
         while (st.canContinue) st.Continue();
         st.ChooseChoiceIndex(st.currentChoices.findIndex(c => c.text.includes(needle)));
@@ -455,7 +466,7 @@ test('R3 m3: closed before the ring, then tried the reader: the not-ringing vari
 test('M5: the recruit line does not leak Danny\'s statement and follows the new label', () => {
     const t = run('m03_npc_victoria.json', { danny_fate: 'protected', usb_seen: true }, 'confrontation_recruit').text;
     assert.ok(!/statement|sealed/.test(t));
-    assert.ok(t.includes("You know about Phase 2, so you have the what."));
+    assert.ok(t.includes("You've read the directive, so you know it's weeks. I know which week, and where."));
 });
 
 // ---- M8: the night task does not name Danny; the induction sheet carries the job id.

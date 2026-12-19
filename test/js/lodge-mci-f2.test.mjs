@@ -62,10 +62,10 @@ function playBound(s, knot, vars = {}, choose = null) {
 }
 
 test('parity: Menon and Oduya share the knot structure and mechanic lines with Quayle and Hargreaves, apart from names', () => {
-    const knots = (s) => [...src(s).matchAll(/^=== (?:function )?(\w+)/gm)].map((m) => m[1].replace(s, 'X')).filter((k) => /show|gossip|push|stage|odds|hub|start/.test(k) && !/show_refused/.test(k)).sort();
+    const knots = (s) => [...src(s).matchAll(/^=== (?:function )?(\w+)/gm)].map((m) => m[1].replace(s, 'X')).filter((k) => /show|gossip|push|stage|odds|hub|start/.test(k) && !/show_refused|trick/.test(k)).sort();
     const ref = knots('quayle').filter((k) => !/lead|ask_|says/.test(k));
     for (const s of [...DONE, 'hargreaves']) assert.deepEqual(knots(s).filter((k) => !/lead|ask_|says/.test(k)), ref, s);
-    const norm = (id) => src(id).split(/\r?\n/).filter((l) => /se_influence\(|push_odds|lodge_nar_|lodge_push_/.test(l)).map((l) => l.replace(new RegExp(id, 'g'), 'X').trim()).filter((l) => !/^VAR /.test(l));
+    const norm = (id) => src(id).replace(/^=== \w+_trick\w* ===\n[\s\S]*?(?=^===)/gm, '').split(/\r?\n/).filter((l) => /se_influence\(|push_odds|lodge_nar_|lodge_push_/.test(l)).map((l) => l.replace(new RegExp(id, 'g'), 'X').trim()).filter((l) => !/^VAR /.test(l) && !/_trick/.test(l));
     for (const s of DONE) assert.deepEqual(norm(s), norm('quayle'), s);
     for (const s of DONE) {
         const t = src(s);
@@ -75,7 +75,7 @@ test('parity: Menon and Oduya share the knot structure and mechanic lines with Q
 });
 
 test('rolls are rendered once at creation, one per request, for all four push suspects', () => {
-    assert.match(sc, /push_reqs = \{[^}]*"menon" => %w\[show gossip\][^}]*"oduya" => %w\[show gossip\]/);
+    assert.match(sc, /push_reqs = \{[^}]*"menon" => %w\[show gossip\][^}]*"oduya" => %w\[show gossip trick\]/);
     assert.match(sc, /push_values = push_reqs\.flat_map[^\n]*Kernel\.rand\(100\) \+ 1/);
     for (const s of DONE) for (const k of ['show', 'gossip']) assert.ok(src(s).includes(`lodge_push_${s}_${k}`), `${s} ${k}: ink reads the roll`);
 });
@@ -214,7 +214,8 @@ test('a push owed from an interrupted grant is cleared at the top of hub, so no 
 test('cascade: a first meeting after the friend burned you plays the intro, then the cascade greeting, once', () => {
     const NAME = { menon: 'Delphine', oduya: 'Ravi' };
     for (const s of DONE) {
-        const r = play(s, 'start', { [`ded_l_${s}_cascade_heard`]: true });
+        // Oduya's first meeting stops at her plain accept choice ("Yes, I'll trace them for you."); Menon asks nothing
+        const r = play(s, 'start', { [`ded_l_${s}_cascade_heard`]: true }, s === 'oduya' ? "Yes, I'll trace" : null);
         assert.ok(new RegExp(`${NAME[s]} told me about you`).test(r.text), `${s}: ${r.text}`);
         assert.ok(r.text.indexOf('told me about you') > r.text.search(/Hi! Ravi|Good evening|Delphine Oduya:/), `${s}: intro first`);
         assert.equal(r.v(`${s}_cascade_noted`), true, s);
@@ -257,26 +258,42 @@ test('thaw triggers exist for both suspects (lure and thaw, cool and cold) and t
     }
 });
 
-// PQ 7e: the dealt case keeps NPC routes on two bag cells only (Quayle and Hargreaves show-me). Menon's and Oduya's show-me and
+// PQ 7e: the dealt case keeps show-me NPC routes on two bag cells (Quayle and Hargreaves). Menon's and Oduya's show-me and
 // gossip routes are gone from the data; the old online cells (lodge_<s>_online) are the dealt O cells, reached by objects.
-test('the show-me routes close when the NPC is Cold or has refused; Menon and Oduya have no NPC cell route left', () => {
+// Signature slice 2 gave Menon one NPC route (the batteries favour, on his B cell). Signature slice 6 gave Oduya one (the buyer pretext, on her O cell).
+test('the show-me routes close when the NPC is Cold or has refused; Oduya only the buyer-pretext one and Menon only the batteries-favour one', () => {
     const J = JSON.parse(spawnSync('/usr/bin/ruby', ['-rerb', '-e', 'srand(1); puts ERB.new(STDIN.read).result(binding)'], { input: sc, encoding: 'utf8', env: plainRubyEnv(), maxBuffer: 1 << 28 }).stdout);
     const facts = J.social.intelFacts;
-    const npcRoutes = (who) => Object.entries(facts).flatMap(([id, f]) => ((f.deduction && f.deduction.routes) || []).filter((r) => r.via === 'npc' && r.id === `ded_l_${who}`).map((r) => ({ id, ...r })));
-    for (const s of DONE) assert.deepEqual(npcRoutes(s), [], `${s}: no NPC route on any cell`);
+    const npcRoutes = (who) => Object.entries(facts).flatMap(([id, f]) => ((f.deduction && f.deduction.routes) || []).filter((r) => r.via === 'npc' && r.id === `ded_l_${who}`).map((r) => ({ cell: id, ...r })));
+    // Oduya has one, on her O cell (signature slice 6, the buyer pretext): closed by Cold or a failed try, and it stays open past a won one. Menon has one, added by signature slice 2 (the batteries favour): the B cell only, closed by Cold or Burned.
+    const od = npcRoutes('oduya');
+    assert.equal(od.length, 1, 'oduya: exactly one NPC route');
+    assert.equal(od[0].cell, 'lodge_oduya_o', 'oduya: on the O cell');
+    assert.deepEqual(od[0].closedBy, ['ded_l_oduya_cold', 'oduya_trick_done', 'pq_ded_l_oduya_revealed', 'pq_ded_l_oduya_wronged'], 'oduya: closedBy');
+    const menon = npcRoutes('menon');
+    assert.equal(menon.length, 1, 'menon: exactly one NPC route');
+    assert.ok((facts.lodge_menon_b.deduction.routes || []).some((r) => r.via === 'npc' && r.id === 'ded_l_menon'), 'menon: on the B cell');
+    assert.deepEqual(menon[0].closedBy, ['ded_l_menon_cold', 'ded_l_menon_burned'], 'menon: closedBy');
     for (const s of ['quayle', 'hargreaves']) {
         const rs = npcRoutes(s);
-        assert.equal(rs.length, 1, `${s}: one show-me route (the bag cell)`);
-        assert.deepEqual(rs[0].closedBy, [`ded_l_${s}_cold`, `ded_l_${s}_show_refused`], `${s}: closedBy`);
+        assert.equal(rs.length, 2, `${s}: the show-me route (the bag cell) and the signature-trick route (the W cell)`);
+        const show = rs.find((x) => x.cell === `lodge_${s}_b`), trick = rs.find((x) => x.cell === `lodge_${s}_w`);
+        assert.ok(show && trick, `${s}: the show-me route is on the B cell and the trick route on the W cell`);
+        // each route also closes once the other option has been taken (success or failure), so the two are exclusive
+        assert.deepEqual(show.closedBy, [`ded_l_${s}_cold`, `ded_l_${s}_show_refused`, `${s}_trick_done`, `${s}_trick_won`], `${s}: show-me closedBy`);
+        assert.deepEqual(trick.closedBy, [`ded_l_${s}_cold`, `${s}_trick_done`, `${s}_show_won`, `ded_l_${s}_show_refused`], `${s}: trick closedBy`);
     }
     for (const id of ['lodge_wrona_have_2', 'lodge_hargreaves_have_1']) assert.equal(facts[id], undefined, `${id} is gone`);
 });
 
-test('F1 pair: Oduya has no show-me route on a cell now; her hearsay cards are dealt on her O and M cells', () => {
+test('F1 pair: Oduya has no show-me route on a cell; her hearsay cards are dealt on her O and M cells', () => {
     const J = JSON.parse(spawnSync('/usr/bin/ruby', ['-rerb', '-e', 'srand(1); puts ERB.new(STDIN.read).result(binding)'], { input: sc, encoding: 'utf8', env: plainRubyEnv(), maxBuffer: 1 << 28 }).stdout);
     const cards = J.social.deduction.roleSets.hearsay.filter((c) => c.dealFrom.subject === 'ded_l_oduya');
     assert.deepEqual(cards.map((c) => c.dealFrom.slot).sort(), ['M', 'O']);
-    assert.ok(!J.social.intelFacts.lodge_oduya_o.deduction.routes.some((r) => r.via === 'npc'), 'the O cell is reached by an object, not by asking');
+    // The O cell is reached by the trace printout (a trigger) and, since signature slice 6, by the buyer pretext; never by show-me.
+    const oRoutes = J.social.intelFacts.lodge_oduya_o.deduction.routes;
+    assert.ok(oRoutes.some((r) => r.via === 'trigger' && r.id === 't_lodge_pq_oduya_o'), 'the trace printout route stays');
+    assert.equal(oRoutes.filter((r) => r.via === 'npc').length, 1, 'one talk route: the buyer pretext');
 });
 
 // ---- MCI F2 minors: lure, Cold thaw, T805 wary ownership, the phone tap ------------------------------------

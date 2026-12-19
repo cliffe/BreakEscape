@@ -205,7 +205,7 @@ Ray Hollis: What do you want.
 #complete_task:clear_the_checkpoint
 Narrator: He unclips the badge and holds it out at arm's length.
 
-Ray Hollis: Six months I've been waiting for somebody to come and ask. I'm glad someone finally asked.
+Ray Hollis: Six months I've been waiting for somebody to come and ask.
 
 Ray Hollis: Badge station behind me prints contractor stock. You'd have got in either way. I know that.
 

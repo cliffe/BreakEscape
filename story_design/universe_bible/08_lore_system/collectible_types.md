@@ -22,7 +22,7 @@ LORE fragments come in various formats, each suited to different types of inform
 REPORT ID: SN-INT-2025-0847
 DATE: 2025-10-15
 CLASSIFICATION: CONFIDENTIAL
-PREPARED BY: Agent 0x99 "HAXOLOTTLE"
+PREPARED BY: Agent 0x99 "HaX"
 REVIEWED BY: Director Netherton
 
 SUBJECT: ENTROPY Cell Communication Methods
@@ -544,7 +544,7 @@ CHEN:   "What are you— Sarah, run! Hit the—"
 **Format:**
 ```
 [AGENT FIELD RECORDING]
-Agent: 0x99 "HAXOLOTTLE"
+Agent: 0x99 "HaX"
 Date: October 23, 2025
 Location: Vanguard Financial Services
 Mission: ENTROPY Cell Investigation
@@ -712,7 +712,7 @@ The evidence I've collected is in this drive:
 - ENTROPY communication intercepts
 
 I've also contacted SAFETYNET. Agent codename
-"HAXOLOTTLE" should arrive soon. If I'm gone,
+"HaX" should arrive soon. If I'm gone,
 please give this to them.
 
 My family doesn't know anything. Please protect them.

@@ -17,6 +17,7 @@
   {
    "said": [
     "I hoped it would be you leading the raid.",
+    "You turned me down. Why?",
     "The one at the lock end is Fonoti.",
     "He'll want to be off shift, so tell him that and he'll hand it over.",
     "Don't thank me. I'm doing it for the hospitals, not for you."
@@ -46,17 +47,18 @@
   },
   {
    "said": [
-    "You turned me down at St. Catherine's, so this isn't a deal. I want nothing from you.",
+    "Last time you said no, so this isn't a deal. I want nothing from you.",
     "I'm not in the bunker.",
     "Zero Day sold me St. Catherine's, and they'll sell every hospital hole",
     "I can open the stair now. You already have Fonoti's name.",
     "Mine would be the first trace of me anyone has.",
-    "Or I log off, and HaX opens the stair from her end.",
+    "Pieter Vos is in the gallery to collect Zero Day's early copy of the database at four.",
     "Done. The stair's open, and Fonoti still has the card."
    ],
    "notSaid": [
     "tell you which guard carries the card",
     "you get no name from me",
+    "Or I log off, and HaX opens the stair from her end.",
     "in the log",
     "door"
    ]
@@ -79,7 +81,7 @@
   },
   {
    "notSaid": [
-    "You turned me down at St. Catherine's"
+    "Last time you said no"
    ]
   }
  ]

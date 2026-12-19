@@ -5,6 +5,13 @@
     { "scenario": "m01_first_contact", "npc": "agent_0x99", "index": 1, "from": "npc_ko:sarah_martinez", "to": "npc_ko:sarah_obrien" },
     { "scenario": "ca12_visitor_tailgater", "npc": "kit_thandiwe_moyo", "index": 0, "from": "global_variable_changed:kit_ca12_out", "to": "global_variable_changed:kit_ca12_scene_go" },
     { "scenario": "ca12_visitor_tailgater", "npc": "kit_thandiwe_moyo", "index": 6, "from": "global_variable_changed:kit_ca12_out", "to": "global_variable_changed:kit_ca12_scene_go" },
-    { "scenario": "m06_follow_the_money", "npc": "lerato_dlamini", "index": 0, "from": "npc_use_started:floor_coffee", "to": "npc_left_post:tomasz_wisniewski" }
+    { "scenario": "m06_follow_the_money", "npc": "lerato_dlamini", "index": 0, "from": "npc_use_started:floor_coffee", "to": "npc_left_post:tomasz_wisniewski" },
+    { "scenario": "m06_follow_the_money", "npc": "satoshi_minder", "index": 3, "from": "global_variable_changed:minder_walked", "to": "conversation_closed:satoshi_minder" },
+    { "scenario": "eh_lodge", "npc": "ded_l_menon", "index": 1, "from": "npc_caught_at_post:ded_l_menon", "to": "npc_caught_at_post_scold_retired:ded_l_menon" },
+    { "scenario": "eh_lodge", "npc": "ded_l_oduya", "index": 2, "from": "npc_caught_at_post:ded_l_oduya", "to": "npc_caught_at_post_scold_retired:ded_l_oduya" },
+    { "scenario": "eh_lodge", "npc": "ded_l_wrona", "index": 1, "from": "npc_caught_at_post:ded_l_wrona", "to": "npc_caught_at_post_scold_retired:ded_l_wrona" },
+    { "scenario": "eh_lodge", "npc": "ded_l_quayle", "index": 1, "from": "npc_caught_at_post:ded_l_quayle", "to": "npc_caught_at_post_scold_retired:ded_l_quayle" },
+    { "scenario": "eh_lodge", "npc": "ded_l_hargreaves", "index": 2, "from": "npc_caught_at_post:ded_l_hargreaves", "to": "npc_caught_at_post_scold_retired:ded_l_hargreaves" },
+    { "scenario": "eh_lodge", "npc": "ded_l_secretary", "index": 0, "from": "npc_caught_at_post:ded_l_secretary", "to": "npc_caught_at_post_scold_retired:ded_l_secretary" }
   ]
 }

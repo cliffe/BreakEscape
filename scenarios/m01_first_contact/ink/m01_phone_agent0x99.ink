@@ -145,9 +145,9 @@ So, quiet, deniable. Message me the moment you're stuck and I'll walk you throug
 #speaker:agent_0x99
 #set_global:m01_abort_call_done:true
 
-Stay put. I'm sending a team to collect Derek and the servers.
+Stay put. I'm sending a team to secure the servers.
 
-They'll be a while, so finish up in there. Call me when you want the debrief.
+They'll be a while, so finish up in there.
 
 + [Understood. I'll be here.]
     Good. Well done.
@@ -162,13 +162,18 @@ They'll be a while, so finish up in there. Call me when you want the debrief.
 #speaker:agent_0x99
 
 // The debrief waits for the report: the player has to tell SAFETYNET what ENTROPY planned first.
-+ {entropy_reveal_read and operation_shatter_reported and (player_aborted_attack or player_launched_attack)} [Operation Shatter resolved, I'm ready for debrief]
++ {entropy_reveal_read and operation_shatter_reported and player_aborted_attack and not player_launched_attack} [Operation Shatter resolved, I'm ready for debrief]
+    #place_call:closing_debrief
+    -> DONE
++ {entropy_reveal_read and operation_shatter_reported and player_launched_attack} [It went through. I'm ready to report.]
     #place_call:closing_debrief
     -> DONE
 + {(entropy_reveal_read or (talked_to_maya and discussed_operation)) and not operation_shatter_reported} [I discovered what ENTROPY is planning - Operation Shatter]
     -> report_operation_shatter
-+ {framing_evidence_seen and kevin_choice == ""} [Those files on Kevin's PC, what should I do with this?]
-    -> framing_evidence_briefing
++ {contingency_file_read and kevin_choice == "" and not framing_evidence_briefing.contingency} [Derek's framing Kevin. What do I do?]
+    -> framing_evidence_briefing.contingency
++ {framing_evidence_seen and not contingency_file_read and kevin_choice == "" and not framing_evidence_briefing.planted} [These files point at Kevin. Do I trust them?]
+    -> framing_evidence_briefing.planted
 + {derek_office_locked_seen and not derek_office_entered} [Derek's office is locked, how do I get in?]
     -> event_derek_office_locked
 // Guide requests sit below the story options, so a skimming player meets the plot first.
@@ -176,7 +181,7 @@ They'll be a while, so finish up in there. Call me when you want the debrief.
     -> request_lockpicking_guide
 + {field_guide_offered and not field_guide_hint_given} [I'd like that ops manual]
     -> request_field_guide
-+ {priv_esc_guide_offered and not priv_esc_guide_hint_given} [I need the privilege escalation guide]
++ {priv_esc_guide_offered and not priv_esc_guide_hint_given and not sudo_flag_submitted} [I need the privilege escalation guide]
     -> request_priv_esc_guide
 + {derek_office_entered and not derek_cabinet_opened and not cabinet_hint_given} [Derek's filing cabinet has a keypad. Any ideas?]
     -> cabinet_help
@@ -195,8 +200,8 @@ They'll be a while, so finish up in there. Call me when you want the debrief.
 + [Got any general advice?]
     -> general_advice
 + [I'm good for now]
-    #exit_conversation
     Copy that. I'm a message away.
+    #exit_conversation
     -> support_hub
 
 // ================================================
@@ -325,7 +330,7 @@ For the one where the letters look scrambled but word lengths are right, that co
 
 === request_lockpicking_guide ===
 ~ lockpicking_guide_hint_given = true
-#set_variable:lockpicking_guide_requested:true
+#set_variable:lockpicking_guide_requested=true
 #give_item:lab-workstation:safetynet_field_guide_lockpicking
 
 I've uploaded the lockpicking field guide to your secure terminal.
@@ -345,7 +350,7 @@ Covers pin tumbler mechanics, tension control, and how to read pin feedback. Lig
 
 === request_field_guide ===
 ~ field_guide_hint_given = true
-#set_variable:field_guide_requested:true
+#set_variable:field_guide_requested=true
 #give_item:lab-workstation:safetynet_field_guide_ssh_basics
 
 I'm uploading the SSH and Linux basics manual to your secure terminal right now.
@@ -367,7 +372,7 @@ The manual is in your inventory. Reference it whenever you need it.
 
 === request_priv_esc_guide ===
 ~ priv_esc_guide_hint_given = true
-#set_variable:priv_esc_guide_requested:true
+#set_variable:priv_esc_guide_requested=true
 #give_item:lab-workstation:safetynet_field_guide_priv_escalation
 
 I've uploaded the privilege escalation guide to your secure terminal.
@@ -385,7 +390,7 @@ Read it when you hit the wall on the remote system.
 
 === request_cyberchef_guide ===
 ~ cyberchef_guide_hint_given = true
-#set_variable:cyberchef_guide_requested:true
+#set_variable:cyberchef_guide_requested=true
 #give_item:lab-workstation:safetynet_field_guide_encoding_decoding_cyberchef
 
 I'm uploading the CyberChef decoding guide now.
@@ -410,7 +415,20 @@ Most people at Viral Dynamics are legitimate employees. We want ENTROPY, not col
 
 + [How do I know who's ENTROPY?]
     Evidence correlation. Look for encrypted communications, connections to known cells, suspicious behaviour.
-    Derek's our primary suspect, but gather proof before confronting.
+    -> support_hub
++ [What now?]
+    {
+    - (player_aborted_attack or player_launched_attack) and operation_shatter_reported:
+        It's done. Call me for the debrief when you're ready.
+    - player_aborted_attack or player_launched_attack:
+        It's done. Report Operation Shatter first.
+    - derek_confronted:
+        Derek's dealt with. Use the launch device to abort Shatter.
+    - entropy_reveal_read:
+        You've got the proof. Confront Derek.
+    - else:
+        Derek's our primary suspect, but gather proof before confronting.
+    }
     -> support_hub
 + [What about Maya?]
     Protect her. She's the informant who brought this to us. Don't expose her unless absolutely necessary.
@@ -426,7 +444,7 @@ Most people at Viral Dynamics are legitimate employees. We want ENTROPY, not col
 === report_operation_shatter ===
 #unlock_task:inform_safetynet_operation_shatter
 
-...Say that again.
+Shatter. That's the name in Maya's tip. We didn't know what it meant.
 
 + [Operation Shatter - coordinated disinformation attack]
     -> shatter_details_1
@@ -434,11 +452,9 @@ Most people at Viral Dynamics are legitimate employees. We want ENTROPY, not col
     -> shatter_casualties
 
 === shatter_details_1 ===
-Operation Shatter. Christ.
+Tell me. What exactly are they planning?
 
-What exactly are they planning?
-
-+ [Fake crisis messages. Two million profiles. Hospital closures, bank failures, infrastructure attacks.]
++ [Fake emergency alerts to millions of profiled people. Hospital closures, bank failures.]
     -> shatter_casualties
 
 === shatter_casualties ===
@@ -455,6 +471,9 @@ How bad are we talking?
 ...Forty-two to eighty-five people. Calculated. Deliberate.
 
 They're mass murderers with spreadsheets.
+
+// Reported after the device was used: the briefing below would order a stop that is already over.
+{player_aborted_attack or player_launched_attack: -> shatter_reported_after_device}
 
 {player_name}, listen carefully. Your mission just changed priority.
 
@@ -490,6 +509,18 @@ Message me if you need support. We're on the clock now.
 #exit_conversation
 -> support_hub
 
+=== shatter_reported_after_device ===
+~ operation_shatter_reported = true
+#complete_task:inform_safetynet_operation_shatter
+{player_aborted_attack and not player_launched_attack:
+    And you stopped it before a single alert went out. This goes straight to the top.
+- else:
+    And those alerts went out. Everything you've just told me goes into the response.
+}
+Call me when you're ready for the debrief.
+#exit_conversation
+-> support_hub
+
 // ================================================
 // EVENT: DEREK OFFICE DOOR ATTEMPT (LOCKED)
 // ================================================
@@ -513,129 +544,17 @@ Or there might be a spare key somewhere. Poke around the other offices.
         -> support_hub
 
 // ================================================
-// EVENT: LOCKPICK ACQUIRED
-// ================================================
-
-=== event_lockpick_acquired ===
-#speaker:agent_0x99
-
-{kevin_ko:
-    Got the lockpick kit. Direct approach: Kevin wasn't going to hand them over like that.
-- else:
-    I see Kevin gave you lockpicks. Smart social engineering.
-}
-
-Practice on low-risk targets first. Storage closet, unlocked areas.
-
-Remember, you're testing security, officially.
-
-+ [Will do]
-    #exit_conversation
-    -> support_hub
-+ [Any lockpicking tips?]
-    -> lockpick_help
-
-// ================================================
-// EVENT: SERVER ROOM ENTERED
-// ================================================
-
-=== event_server_room_entered ===
-#speaker:agent_0x99
-
-You're in the server room. Good work getting access.
-
-Look for the compromised systems. VM access will give you deeper intelligence.
-
-+ [What am I looking for?]
-    Evidence of ENTROPY's infrastructure. Backdoors, encrypted communications, anything linking Derek to other cells.
-    + + [Got it. On it.]
-        #exit_conversation
-        -> support_hub
-+ [On it]
-    #exit_conversation
-    -> support_hub
-
-// ================================================
-// EVENT: FIRST FLAG SUBMITTED
-// ================================================
-
-=== event_first_flag ===
-#speaker:agent_0x99
-
-First flag submitted. Nice work, {player_name}.
-
-Each flag unlocks intelligence. Keep correlating VM findings with physical evidence.
-
-+ [What should I focus on next?]
-    Continue the VM challenges, but don't forget physical investigation. Derek's office, filing cabinets, computer access.
-    Hybrid approach: digital and physical evidence together.
-    + + [Got it. Hybrid approach.]
-        #exit_conversation
-        -> support_hub
-+ [Thanks]
-    #exit_conversation
-    -> support_hub
-
-// ================================================
-// EVENT: DEREK'S OFFICE ACCESSED
-// ================================================
-
-=== event_derek_office_entered ===
-#speaker:agent_0x99
-
-You're in Derek's office. Good.
-
-Look for communications, project documents, anything linking him to ENTROPY.
-
-Whiteboard messages, computer files, filing cabinets. Be thorough.
-
-+ [What if Derek catches me?]
-    Your cover is solid. You're doing a security audit: accessing offices is expected.
-    But don't tip your hand too early. Gather evidence before confronting.
-    + + [Understood. Evidence first.]
-        #exit_conversation
-        -> support_hub
-+ [On it]
-    #exit_conversation
-    -> support_hub
-
-// ================================================
-// EVENT: ALL FLAGS SUBMITTED
-// ================================================
-
-=== event_all_flags_submitted ===
-#speaker:agent_0x99
-
-All VM flags submitted. Excellent work.
-
-Intelligence confirms Derek Lawson as primary operative, coordinating with Zero Day Syndicate.
-
-Now correlate with physical evidence. Then we can move to confrontation.
-
-+ [What's the confrontation plan?]
-    That's your call. Direct, silent extraction, or something creative.
-    I trust your judgment. You've proven capable.
-    + + [Got it. My call.]
-        #exit_conversation
-        -> support_hub
-+ [Roger that]
-    #exit_conversation
-    -> support_hub
-
-// ================================================
-// FRAMING EVIDENCE BRIEFING (player asks about the files on Kevin's PC)
+// FRAMING EVIDENCE BRIEFING (player asks about Derek's frame-up of Kevin)
 // ================================================
 
 === framing_evidence_briefing ===
+= planted
 #speaker:agent_0x99
 
 Read those files carefully, {player_name}. Not just the content, the details around it.
-
 Who filed what. Who signed off. Whether the headers actually match what they claim to be.
 
-Forensic markers are easy to overlook, and hard to fake perfectly.
-
-+ [I'll take another look.]
++ [Understood.]
     #exit_conversation
     -> support_hub
 + [What am I looking for exactly?]
@@ -644,365 +563,16 @@ Forensic markers are easy to overlook, and hard to fake perfectly.
         #exit_conversation
         -> support_hub
 
-// ================================================
-// EVENT: CONTINGENCY FILES FOUND - MORAL CHOICE
-// ================================================
-
-=== event_contingency_found ===
+= contingency
 #speaker:agent_0x99
 
-{player_name}, I just saw what you pulled from Derek's computer.
+Warn him, or leave it for the investigators.
+Leave it, and he's arrested the moment we move on Derek. He'd be cleared, in time.
+If you warn him, keep it quiet. If he panics, Derek notices.
 
-He's planning to frame Kevin Park for the entire breach. Fake logs, forged emails, the works.
-
-Kevin (the IT guy who gave you access, who trusted you) is going to take the fall for ENTROPY.
-
-+ [That's monstrous]
-    -> contingency_reaction
-+ [What can I do about it?]
-    -> contingency_options
-
-=== contingency_reaction ===
-It gets worse. Derek's contingency activates automatically when systems are seized.
-
-If we don't do something, Kevin gets arrested. His kids watch him taken away in handcuffs.
-
-Eventually he'd be cleared, but... that's not something you just walk off.
-
--> contingency_options
-
-=== contingency_options ===
-You have options here. None of them are perfect.
-
-What do you want to do?
-
-+ [Confront Kevin with Derek's planted evidence]
-    -> confront_kevin_choice
-+ [Warn Kevin directly - tell him what's coming]
-    -> warn_kevin_choice
-+ [Leave evidence clearing Kevin for investigators]
-    -> plant_evidence_choice
-+ [Focus on the mission - Kevin's not my responsibility]
-    -> ignore_kevin_choice
-
-// ================================================
-// CHOICE: CONFRONT KEVIN WITH PLANTED EVIDENCE
-// ================================================
-
-=== confront_kevin_choice ===
-So, present Derek's manufactured evidence to Kevin and see how he responds.
-
-If he's innocent, he'll know exactly what he's looking at. The anomaly report, the forged email: a good IT manager will spot the inconsistencies immediately.
-
-Just remember: we already know it's a setup. Whatever Kevin says, you decide what to believe.
-
-And if you decide to act on the false evidence anyway, that authority is yours. I won't stop you.
-
-#set_variable:framing_evidence_seen=true
-
-+ [Let's see what he says for himself]
-    Find Kevin. Show him what Derek planted. Then make the call.
-    + + [Understood.]
-        #exit_conversation
-        -> support_hub
-+ [Maybe there's another option...]
-    -> contingency_options
-
-// ================================================
-// CHOICE: WARN KEVIN
-// ================================================
-
-=== warn_kevin_choice ===
-Direct warning. Risky: if Kevin panics or acts differently, Derek might notice.
-
-But if it works, Kevin has time to lawyer up, document everything. He's protected.
-
-+ [I'll take that risk. He deserves to know.]
-    #set_variable:kevin_choice=warn
-    #set_variable:kevin_protected=true
-    Understood. Find Kevin, tell him what's coming. Just... be careful how much you reveal.
-    The more he knows about SAFETYNET, the more complicated this gets.
-    + + [Got it. I'll be careful.]
-        #exit_conversation
-        -> support_hub
-+ [Maybe there's a safer option...]
-    -> contingency_options
-
-// ================================================
-// CHOICE: PLANT EVIDENCE
-// ================================================
-
-=== plant_evidence_choice ===
-Anonymous help. Leave the frame-up files where our follow-up team will find them.
-
-Kevin never knows he was in danger. Investigators see Derek's setup immediately.
-
-Clean. Professional. Takes time, but lower risk.
-
-+ [That's the smarter play. Do it that way.]
-    #set_variable:kevin_choice=evidence
-    #set_variable:kevin_protected=true
-    Copy the contingency files to a visible location. Investigators will find them during evidence collection.
-    Kevin walks away clean without ever knowing. That's the professional approach.
-    + + [Got it. It's done.]
-        #exit_conversation
-        -> support_hub
-+ [Maybe there's another option...]
-    -> contingency_options
-
-// ================================================
-// CHOICE: IGNORE
-// ================================================
-
-=== ignore_kevin_choice ===
-...You're sure about that?
-
-Kevin helped you. If you ignore this, he gets arrested. His family watches.
-
-He'll be cleared eventually, but that's trauma that doesn't heal.
-
-+ [The mission has to come first. I can't save everyone.]
-    #set_variable:kevin_choice=ignore
-    #set_variable:kevin_protected=false
-    ...Understood. That's your call to make.
-    Just know that choice has consequences. For Kevin. For his family.
-    And for you, when you think about it later.
-    + + [Acknowledged.]
-        #exit_conversation
-        -> support_hub
-+ [Wait. Let me reconsider.]
-    -> contingency_options
-
-// ================================================
-// EVENT: ACT 2 COMPLETE (READY FOR CONFRONTATION)
-// ================================================
-
-=== event_act2_complete ===
-#speaker:agent_0x99
-
-You've identified the operatives and gathered the evidence.
-
-Time to decide: How do you want to resolve this?
-
-Confrontation, silent extraction, or public exposure. Each has consequences.
-
-+ [I need to think about this]
-    Take your time.
-    + + [Got it.]
-        #exit_conversation
-        -> support_hub
-+ [I'm ready to proceed]
-    Good luck, {player_name}. You've got this.
-    + + [Let's do this.]
-        #exit_conversation
-        -> support_hub
-
-// ================================================
-// EVENT: SARAH MARTINEZ ATTACKED / KO'D
-// ================================================
-
-=== event_sarah_attacked ===
-#speaker:agent_0x99
-
-Unorthodox approach to reception, {player_name}.
-
-Sarah's a civilian: nothing operational about her. Her items will be on the floor when she goes down. The visitor badge and the main office key.
-
-You've got the authority. Keep moving.
-
-+ [Understood]
++ [Understood.]
     #exit_conversation
     -> support_hub
-+ [Needed the key. No time to explain.]
-    Fair enough. Get it done.
-    + + [On it.]
-        #exit_conversation
-        -> support_hub
-
-=== event_sarah_ko ===
-#speaker:agent_0x99
-
-Check-in resolved. Sarah's key and badge are on the floor. Pick them up and proceed.
-
-For the record: Sarah O'Brien has no connection to ENTROPY. She's the receptionist.
-
-Collateral noted. Keep the mission moving.
-
-+ [Got it. Moving on.]
-    #exit_conversation
-    -> support_hub
-+ [Wasn't ideal, but necessary.]
-    I know. Field decisions rarely are. Go.
-    + + [Moving on.]
-        #exit_conversation
-        -> support_hub
-
-// ================================================
-// EVENT: MAYA CHEN ATTACKED / KO'D
-// ================================================
-
-=== event_maya_attacked ===
-#speaker:agent_0x99
-
-{player_name}, that's the informant.
-
-Maya Chen is the one who contacted SAFETYNET. She's the reason we even know about Operation Shatter.
-
-You have the authority to make field calls. Just be aware of what you're losing.
-
-+ [She's in my way right now.]
-    Noted. Your call. Whatever she knew about Shatter's inner workings goes with her if she goes down.
-    + + [Copy that.]
-        #exit_conversation
-        -> support_hub
-+ [I know. Had to be done.]
-    Then do it and keep moving. But understand what that costs us.
-    + + [Understood. Moving.]
-        #exit_conversation
-        -> support_hub
-
-=== event_maya_ko ===
-#speaker:agent_0x99
-
-We may never know what Maya had to tell us.
-
-Whatever she'd gathered on Operation Shatter's inner workings (the names, the connections, the parts we don't have yet), that intelligence is gone.
-
-Maya Chen was our contact, {player_name}. Not ENTROPY. She came to us because she trusted SAFETYNET.
-
-You had the authority. The mission can still succeed. But we lost something today.
-
-+ [The mission comes first.]
-    It does. And it succeeded. Just... carry that one.
-    + + [I will.]
-        #exit_conversation
-        -> support_hub
-+ [I know. I'm sorry.]
-    Honest answer. Focus on what's ahead: stop Operation Shatter. That's what Maya wanted.
-    + + [For Maya.]
-        #exit_conversation
-        -> support_hub
-
-// ================================================
-// EVENT: FRIENDLY NPC ATTACKED (Kevin attacked by player)
-// ================================================
-
-=== event_kevin_attacked ===
-#speaker:agent_0x99
-
-That's one way to get the lockpick, {player_name}.
-
-You've got full operational authority. Do whatever it takes to complete the mission. Just try to minimise collateral where you can.
-
-Kevin's items should drop when he goes down. Keep moving.
-
-+ [Understood]
-    #exit_conversation
-    -> support_hub
-+ [He's not ENTROPY. Just in the way.]
-    Correct. Kevin's clean. Innocent bystander in the wrong place. Happens in the field.
-    Get what you need and keep pushing.
-    + + [Copy that. Pushing.]
-        #exit_conversation
-        -> support_hub
-
-// ================================================
-// EVENT: FRIENDLY NPC KO'D (Kevin knocked out)
-// ================================================
-
-=== event_kevin_ko ===
-#speaker:agent_0x99
-
-Kevin's down. His items are on the floor. Pick them up and continue.
-
-For the record: nothing in Kevin's files connects him to ENTROPY. He was just the IT guy trying to do his job.
-
-You had the authority to make that call. The debrief will note it, but this isn't a reprimand.
-
-+ [Mission comes first]
-    That's the job. Keep going.
-    + + [Copy that.]
-        #exit_conversation
-        -> support_hub
-+ [I know. It wasn't ideal.]
-    No. But field decisions rarely are. You've got the lockpick and keycard now. Use them.
-    + + [Got it. Moving.]
-        #exit_conversation
-        -> support_hub
-
-// ================================================
-// EVENT: MAIN OFFICE FIRST ENTERED
-// ================================================
-
-=== event_main_office_entered ===
-#speaker:agent_0x99
-
-You're in. Get a feel for the place.
-
-IT room is east. That's Kevin's territory. Break room is west. Start broad before you go deep.
-
-Desks, filing cabinets, notice boards. People leave more behind than they realise.
-
-+ [Understood. Starting broad.]
-    #exit_conversation
-    -> support_hub
-+ [Any priority targets?]
-    Kevin in the IT room can set you up with tools. But don't rush: context comes from exploration.
-    + + [Got it. Starting broad.]
-        #exit_conversation
-        -> support_hub
-
-// ================================================
-// EVENT: KEVIN ACCUSED (kevin_accused set to true)
-// ================================================
-
-=== event_kevin_accused ===
-#speaker:agent_0x99
-
-Hold on, {player_name}.
-
-Those logs pointing at Kevin were filed by Derek, a Marketing Manager submitting IT security reports and bypassing the IT Manager. That's not normal.
-
-Check Derek's office before you do anything you can't take back. I think you'll find the full picture there.
-
-+ [You think Kevin's being set up?]
-    I think Derek's been planning for someone to take the fall. Kevin's the obvious choice.
-    But don't take my word for it. Find Derek's files. Then decide.
-    + + [Understood. Checking Derek's files.]
-        #exit_conversation
-        -> support_hub
-+ [I'll investigate further before acting]
-    Good call. Evidence first.
-    + + [Evidence first. Got it.]
-        #exit_conversation
-        -> support_hub
-
-// ================================================
-// EVENT: ENTROPY NETWORK REVEAL READ
-// ================================================
-
-=== event_entropy_reveal_read ===
-#speaker:agent_0x99
-
-That's the full picture, {player_name}.
-
-The Architect is real. ENTROPY is a network: nodes that don't know each other, each running independent operations.
-
-Derek is one node. Stopping Operation Shatter buys time. But The Architect is still out there.
-
-Whatever you choose to do with Derek, choose carefully. The way this ends sets a precedent.
-
-+ [Who is The Architect?]
-    We don't know. Not yet. That's the next mission.
-    For now, you have Derek. Make it count.
-    + + [I'll make it count.]
-        #exit_conversation
-        -> support_hub
-+ [Understood. Time to finish this.]
-    You've done the hard work. Go end it.
-    + + [Going.]
-        #exit_conversation
-        -> support_hub
 
 // ================================================
 // CLOSING DEBRIEF - Mission Complete
@@ -1015,14 +585,14 @@ Whatever you choose to do with Derek, choose carefully. The way this ends sets a
 
 {
     - player_launched_attack:
-        It went through. Not on an open line. Come back to HQ.
+        I saw. Stay on the line, we'll do the debrief now.
     - else:
-        Shatter's dead in the water. Pack up and come in. We'll do it properly at HQ.
+        Shatter's dead in the water. Stay on the line, let's do the debrief now.
 }
 
-+ [On my way. #ending_check]
++ [Go ahead. #ending_check]
     #set_global:start_debrief_cutscene:true
-    Walk out the way you came in. As far as Viral Dynamics knows, you were never here.
+    Right. From the top.
     #exit_conversation
     -> END
 // "Keep going" on the choice above hangs up the call (the phone must not stay open over the
@@ -1032,6 +602,3 @@ Whatever you choose to do with Derek, choose carefully. The way this ends sets a
     Good. Off you go.
     #exit_conversation
     -> END
-
-#exit_conversation
--> END

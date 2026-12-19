@@ -53,7 +53,7 @@ export class TitleScreenMinigame extends MinigameScene {
         // Opt-in painted backdrop (mission.json "title_art"); missions without it are unchanged.
         const artUrl = titleScreenArt(window.breakEscapeConfig);
         this.container.innerHTML = `
-            <div class="title-screen-container${artUrl ? ' has-art' : ''}">
+            <div class="title-screen-container${artUrl ? ' has-art' : ''}" data-blocks-ring>
                 ${artUrl ? `<div class="title-screen-art" style="background-image: url('${artUrl}');"></div>` : ''}
                 <img src="/break_escape/assets/logos/hacktivity-logo.svg" alt="Hacktivity Logo" class="title-screen-logo">
                 <div class="title-screen-title" style="visibility: hidden;">
@@ -95,7 +95,7 @@ export class TitleScreenMinigame extends MinigameScene {
     // as the SAFETYNET screen, but no logo zoom, typed text, CRT overlay or green.
     _initCa() {
         ensureCaCss();
-        this.container.innerHTML = '<div class="title-screen-container ca-title"></div>';
+        this.container.innerHTML = '<div class="title-screen-container ca-title" data-blocks-ring></div>';
         this.container.style.cssText = `
             width: 100%;
             height: 100%;

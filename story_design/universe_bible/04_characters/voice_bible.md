@@ -26,9 +26,9 @@ Two rules from the pass-3 audit:
 
 The full voice settings for each recurring character are listed in their entry, copied from the scenario files.
 
-## Agent HaX (Agent 0x99, "Haxolottle")
+## Agent HaX (Agent 0x99)
 
-**Who she is.** The player's handler: a former field agent, about fifteen years in SAFETYNET, late thirties to early forties, who runs the player from an ops room by phone and meets them in person for briefings and debriefs. Speaker prefix `Agent HaX`. Ids: `agent_0x99` / `agent_0x99_handler` (phone), plus a briefing and a debrief NPC in most missions. Canon: `safetynet/agent_0x99_haxolottle.md`. The game uses "she" (m02 debrief stage direction; m04–m08 voice styles); the canon file avoids pronouns, and this bible adopts "she".
+**Who she is.** The player's handler: a former field agent, about fifteen years in SAFETYNET, late thirties to early forties, who runs the player from an ops room by phone and meets them in person for briefings and debriefs. Speaker prefix `Agent HaX`. Ids: `agent_0x99` / `agent_0x99_handler` (phone), plus a briefing and a debrief NPC in most missions. Canon: `safetynet/agent_0x99_hax.md`. The game uses "she" (m02 debrief stage direction; m04–m08 voice styles); the canon file avoids pronouns, and this bible adopts "she".
 
 **How she talks.**
 
@@ -38,8 +38,8 @@ The full voice settings for each recurring character are listed in their entry, 
 - **Register:** professional and warm, without saying she's warm. She shows care by what she does (sends the guide, notices the cost), not by telling the player she cares.
 - **Verbal habits:** uses the player's name or "Agent" at the top of a serious line ("{player_name}, listen carefully."). Clipped acknowledgements before the content ("Copy.", "Right."). Says "Christ." or "God." once in a mission at most, when something is genuinely bad. Ends calls fast: "Copy that. Call anytime."
 - **Humour:** dry understatement, usually one line, usually after the danger has passed. "Well. That's one way to end a job interview." (m03). "We just... made sure we got the contract." (m01).
-- **The axolotl.** The canon file gives her a habit of axolotl metaphors and catchphrases. The game has never used them in a spoken line. m01 signs some timed texts with a lizard emoji. This bible adopts the game: no spoken axolotl metaphors, no catchphrases from the canon file; the emoji is optional on good-news texts and is never used on bad news or in a spoken line.
-- **She never says:** "Great job!", "Excellent work" on its own, "Let's do this", "Trust your training", "Like an axolotl...", corporate objective-speak ("Your cooperation will be valuable", "Identify compromised systems, enumerate services"), exclamation marks, a moral summing up the scene. She never lectures the player on ethics; she states the cost and lets it sit.
+- **No motif.** She has no signature animal or emoji, and the game uses none of the canon file's catchphrases. Her timed texts carry no sign-off emoji. The old axolotl and lizard-emoji idea was dropped in December 2026.
+- **She never says:** "Great job!", "Excellent work" on its own, "Let's do this", "Trust your training", corporate objective-speak ("Your cooperation will be valuable", "Identify compromised systems, enumerate services"), exclamation marks, a moral summing up the scene. She never lectures the player on ethics; she states the cost and lets it sit.
 
 **Under pressure.** She gets shorter and drier, never louder. The worse it is, the fewer words: "...Say that again." / "Operation Shatter. Christ." (m01). When the news is about her own people (m07, m08) the dryness slips. She admits it in a line and gets back to work: "Don't say anything kind, I'll come apart." (m08). In a debrief after a bad outcome she uses silence: "..." / "I see." (m01).
 
@@ -345,8 +345,7 @@ What this bible adopts is in each entry. Items marked **decide** need the user, 
 
 | Character | Where | What differs | Adopted |
 |---|---|---|---|
-| HaX | canon file vs m01–m08 | Canon gives her axolotl metaphors and catchphrases ("patience is a virtue, but backdoors are better"); no spoken line in the game uses them. | Game voice. No spoken axolotl lines. |
-| HaX | m01 vs m02–m08 | m01 signs 25 timed texts with a lizard emoji; no later mission does. | Optional, good-news texts only. |
+| HaX | m01 vs m02–m08 | m01 signs 25 timed texts with a lizard emoji; no later mission does. | Drop the emoji (owner, 19 Dec 2026); m01 text removal is queued in the m01 fix batch. |
 | HaX | canon vs game | Canon avoids pronouns; the game says "she". | She. |
 | HaX | m04, m06 phone | m04's phone ink is mostly unprefixed objective-speak ("Perfect. Use it to scan the SCADA network topology.", "Vance's cooperation will be valuable"); m06 has similar flat lines ("Irina is brilliant but conflicted."). | Rewrite to m01/m02 voice in pass 4. |
 | HaX | m01 → m08 | Median line length 13 words (m01) → 18 (m02) → 23 (m07) → 29 (m08). | Bring back towards m01. Long lines only for m08's personal scenes. |

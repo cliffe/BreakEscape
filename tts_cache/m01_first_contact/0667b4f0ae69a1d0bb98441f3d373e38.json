@@ -1,0 +1,14 @@
+{
+  "key": "0667b4f0ae69a1d0bb98441f3d373e38",
+  "npc": "derek_lawson",
+  "text": "Shatter only teaches anything if the alerts look like the system failing on its own.",
+  "delivery": "flat, thinking it through",
+  "voice": "Algieba",
+  "style": "Confident, slightly menacing corporate executive in his late forties. Speak with a consistent British Received Pronunciation accent throughout — do not shift to any other accent. Use a deep, authoritative voice at a measured pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m01_first_contact",
+  "source": "generate",
+  "generated": "2026-12-19",
+  "recorded_at": "2026-12-19T10:59:11Z"
+}

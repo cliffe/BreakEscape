@@ -1,0 +1,13 @@
+{
+  "key": "09183a66886506d47d1c2940d4f294ae",
+  "npc": "closing_debrief",
+  "text": "I will note the refusal. I will also note that you did the sum anyway, tonight, because somebody had to. You will live between those two. Most of us do.",
+  "voice": "Charon",
+  "style": "SAFETYNET director reading a night that has already happened. Consistent British Received Pronunciation accent throughout -- do not shift to any other accent. Low, deliberate, unhurried even under a countdown. He does not raise his voice and he does not soften anything.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m07_architects_gambit",
+  "source": "generate",
+  "generated": "2026-12-18",
+  "recorded_at": "2026-12-18T15:25:36Z"
+}

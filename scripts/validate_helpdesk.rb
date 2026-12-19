@@ -41,6 +41,7 @@ def check_helpdesk(json_data, repo_root = nil, scenario_dir = nil)
   helpdesk_recovery_errors(json_data, desks, accounts, err)
   helpdesk_password_errors(json_data, desks, accounts, repo_root, scenario_dir, err)
   helpdesk_reference_errors(json_data, desks, repo_root, scenario_dir, err)
+  helpdesk_burn_write_errors(json_data, desks, repo_root, err)
   helpdesk_lock_for_good(json_data, desks, accounts, err, warn) unless desks.empty?
   helpdesk_desk_warnings(json_data, desks, accounts, scenario_dir, warn)
   helpdesk_info(json_data, desks, accounts, hm, info)
@@ -83,6 +84,14 @@ def helpdesk_desk_errors(json_data, desks, accounts, err)
     else
       served[npc] << id
     end
+    if desk.key?('phoneLine')
+      line = mfa_room_npcs(json_data).map(&:first).find { |n| n['id'] == desk['phoneLine'] }
+      if !(line && line['npcType'] == 'phone')
+        err.call("#{at}: phoneLine #{desk['phoneLine'].inspect} is not a phone-type room NPC.")
+      elsif hm.phone_line_sources(json_data, desk['phoneLine']).empty?
+        err.call("#{at}: phoneLine #{desk['phoneLine'].inspect} is listed by no phone (a starting phone or a room phone on the line's phoneId whose npcIds, if any, name it), so no player could ring it.")
+      end
+    end
     verify = desk['verify']
     unless hm::VERIFY.include?(verify)
       err.call("#{at}: verify #{verify.inspect} is not one of #{hm::VERIFY.join(', ')}.")
@@ -99,12 +108,68 @@ def helpdesk_desk_errors(json_data, desks, accounts, err)
       err.call("#{at}: maxTries must be a whole number from 1 to 9.")
     end
     helpdesk_question_errors(at, desk, err)
+    helpdesk_on_fail_global_errors(json_data, at, desk, err)
+    helpdesk_last_try_warning_errors(at, desk, err)
     if resets.is_a?(Array) && resets.include?('password') && accounts.none? { |n| helpdesk_reset_password(n) }
       err.call("#{at}: resets names password, but no account has a creds.resetPassword.")
     end
   end
   served.each do |npc, ids|
     err.call("NPC '#{npc}' serves #{ids.size} desks (#{ids.join(', ')}): one NPC serves at most one desk.") if ids.size > 1
+  end
+end
+
+# The server writes an onFailGlobal; an ink `~ var =`, #set_global / #set_variable tag or a scenario
+# set_global action that writes it changes only the browser's copy, which the server then drops: the
+# browser would show a burned (or reopened) desk the server does not agree with. Uses the carry-over
+# write scan (scripts/validate_scenario.rb) for the ink and the scenario JSON.
+def helpdesk_burn_write_errors(json_data, desks, repo_root, err)
+  names = desks.values.filter_map { |d| d['onFailGlobal'] if d.is_a?(Hash) && d['onFailGlobal'].is_a?(String) && !d['onFailGlobal'].empty? }.uniq
+  return if names.empty? || !respond_to?(:carry_over_json_writes, true)
+
+  writes = carry_over_json_writes(json_data)
+  if repo_root
+    ink = carry_over_ink_writes(carry_over_ink_files(json_data, repo_root), repo_root)
+    ink.each { |name, where| writes[name].concat(where) }
+  end
+  names.each do |name|
+    writes[name].map(&:first).uniq.each do |where|
+      err.call("onFailGlobal '#{name}' is written at #{where}. The server owns it (a client write is dropped), so the browser would disagree with the server; remove the write and react to the global's change instead.")
+    end
+  end
+end
+
+# onFailGlobal (set by the server when the desk's tries are used up) must name a declared boolean
+# global whose initial value is false
+def helpdesk_on_fail_global_errors(json_data, at, desk, err)
+  return unless desk.key?('onFailGlobal')
+
+  name = desk['onFailGlobal']
+  globals = json_data['globalVariables']
+  if !name.is_a?(String) || name.empty?
+    err.call("#{at}: onFailGlobal must be the name of a declared global.")
+  elsif !globals.is_a?(Hash) || !globals.key?(name)
+    err.call("#{at}: onFailGlobal '#{name}' is not declared in globalVariables.")
+  elsif globals[name] != false
+    err.call("#{at}: onFailGlobal '#{name}' must be a boolean global with initial value false.")
+  end
+end
+
+# lastTryWarning is the desk NPC's line when one try is left. Plain text, 200 characters at most,
+# and only for a desk that can burn (an onFailGlobal): with none there is nothing to warn about.
+def helpdesk_last_try_warning_errors(at, desk, err)
+  return unless desk.key?('lastTryWarning')
+
+  text = desk['lastTryWarning']
+  max = BreakEscape::HelpdeskModel::WARNING_MAX
+  if !desk['onFailGlobal'].is_a?(String) || desk['onFailGlobal'].empty?
+    err.call("#{at}: lastTryWarning needs an onFailGlobal; a desk that cannot burn has nothing to warn about.")
+  elsif !text.is_a?(String) || text.strip.empty?
+    err.call("#{at}: lastTryWarning must be a non-empty string.")
+  elsif text.length > max
+    err.call("#{at}: lastTryWarning is #{text.length} characters; keep it to #{max}.")
+  elsif text.match?(/[[:cntrl:]<>]/)
+    err.call("#{at}: lastTryWarning must be plain text: no markup or control characters.")
   end
 end
 
@@ -355,6 +420,11 @@ def helpdesk_desk_warnings(json_data, desks, accounts, scenario_dir, warn)
   mfa_accounts = pcs.flat_map { |e| e[:accounts] }
   phones = nil
   texts = nil
+  built.group_by { |_id, desk| desk['onFailGlobal'] }.each do |name, group|
+    next if name.nil? || group.size < 2
+
+    warn.call("helpdesks #{group.map(&:first).join(', ')} share onFailGlobal '#{name}': burning any one of them closes all of them.")
+  end
   built.each do |id, desk|
     covered = accounts.select { |n| desk['resets'].any? { |what| hm.covers?(desk, n, what) } }
     warn.call("helpdesk '#{id}' grants to anyone who asks (verify none): every account it covers can be reset by any caller.") if desk['verify'] == 'none'
@@ -366,6 +436,12 @@ def helpdesk_desk_warnings(json_data, desks, accounts, scenario_dir, warn)
       covered.reject { |n| phones.include?(n['id']) }.each do |npc|
         warn.call("helpdesk '#{id}' uses a callback, but the player can never hold #{mfa_name(npc)}'s phone (no phone item of theirs they can come to hold): nobody can take that callback.")
       end
+    end
+    if desk['onFailGlobal'] && (desk['verify'] == 'none' || desk['maxTries'].to_i < 3)
+      warn.call("helpdesk '#{id}' has an onFailGlobal and #{desk['verify'] == 'none' ? 'verify none, so only an unknown name or an account the desk cannot reset can burn it' : "maxTries #{desk['maxTries']}"}: tries count per username, a wrong or mistyped username counts like a wrong answer, and any one name using up maxTries burns the desk for everyone. Allow at least 3 tries, or make sure the player can find the usernames.")
+    end
+    if desk['lastTryWarning'] && desk['maxTries'].is_a?(Integer) && desk['maxTries'] < 2
+      warn.call("helpdesk '#{id}' has a lastTryWarning but maxTries #{desk['maxTries']}: the warning shows when one try is left after a wrong answer, so with fewer than 2 tries it can never show.")
     end
     next unless desk['verify'] == 'questions'
 

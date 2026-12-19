@@ -383,12 +383,14 @@ scada_password = "CascadeWindow19"
 
     Aim chain: commit_the_team -> reach_the_control_network; then, on the
     first server-hall entry, reach_the_control_room -> take_the_attack_host ->
-    end_the_sequence and trace_the_intrusion (side branch). PASS 5 scenario
-    design r1 (m1): the control-room and plant aims are story-gated on
-    server_hall_reached (HaX's room_entered:server_room mapping sets it and
+    end_the_sequence. trace_the_intrusion (side branch) opens later, when
+    flag 1 is submitted (unlockCondition flag1_submitted; HaX's
+    global_variable_changed:flag1_submitted mapping calls unlockAim). PASS 5
+    scenario design r1 (m1): the control-room and plant aims are story-gated
+    on server_hall_reached (HaX's room_entered:server_room mapping sets it and
     calls unlockAim), so the ops floor announces one aim, not three, and each
     branch is announced where its door is. Neither aim has a task that can
-    complete before the server hall; an early one would be recorded and shown
+    complete before it opens; an early one would be recorded and shown
     on unlock (revealAimForTask). Every task in it is optional again
     (post-engine follow-ups, 2026-10-16: engine 7.5c completes an all-optional
     aim only when every task is settled), and no other aim and no
@@ -470,7 +472,7 @@ scada_password = "CascadeWindow19"
             could never be met. Now the station-qualified display form. %>
         {
           "taskId": "recover_coordination_traffic",
-          "title": "Mount the attack host's open NFS export and submit its flag at the relay",
+          "title": "At the Field Console, mount the attack host's open NFS export, then submit its flag at the SAFETYNET Relay",
           "type": "submit_flags",
           "targetFlags": ["flag_station_safetynet_relay:scada_attack_host-flag1"],
           "targetCount": 1,
@@ -495,16 +497,17 @@ scada_password = "CascadeWindow19"
         used to unlock on reach_the_control_network (flags 1 and 2), but their
         tasks could complete earlier (Elena's password, for one), which
         auto-revealed them out of order. Both are parallel goals once inside.
-        PASS 5 scenario design r1 (m1): they open on the first server-hall
-        entry (server_hall_reached), not on commit_the_team, so they no longer
-        land on the ops floor two rooms early. %>
+        PASS 5 scenario design r1 (m1): reach_the_control_room opens on the
+        first server-hall entry (server_hall_reached), not on commit_the_team.
+        Blind fix 1218: this aim (trace_the_intrusion) now opens on
+        flag1_submitted instead, so the panel stays short in the server hall. %>
     {
       "aimId": "trace_the_intrusion",
       "title": "Trace How They Got In (Optional)",
       "description": "The control stack did not reach the breakers by wishing. Something physical was put in this building months ago. Follow it down through the plant, before the abort or after it. Once you call HaX for the debrief, the building belongs to the police.",
       "status": "locked",
-      "order": 2,
-      "unlockCondition": { "globalVariable": "server_hall_reached" },
+      "order": 3,
+      "unlockCondition": { "globalVariable": "flag1_submitted" },
       "tasks": [
         <%# U5: optional again (post-engine follow-ups, 2026-10-16). Engine 7.5c
             completes an all-optional aim only when every task is settled, so the
@@ -527,7 +530,7 @@ scada_password = "CascadeWindow19"
         },
         {
           "taskId": "neutralise_park",
-          "title": "Deal with whoever is working the trunk runs",
+          "title": "Stop the contractor cutting cables in the cable vault",
           "type": "npc_conversation",
           "targetNPC": "thomas_park",
           "status": "active",
@@ -542,7 +545,7 @@ scada_password = "CascadeWindow19"
         },
         {
           "taskId": "recover_mole_evidence",
-          "title": "Bring back whatever they printed and left behind down there",
+          "title": "Recover the papers left in the cable vault",
           "type": "collect_items",
           "targetItemIds": ["mole_intercept_evidence", "tomb_gamma_dossier"],
           "targetCount": 2,
@@ -558,23 +561,23 @@ scada_password = "CascadeWindow19"
       "title": "Get Into The Control Room",
       "description": "The master console for 147 substations is behind a password nobody left lying about, and there is someone already sitting at it.",
       "status": "locked",
-      "order": 3,
+      "order": 2,
       "unlockCondition": { "globalVariable": "server_hall_reached" },
       "tasks": [
+        {
+          "taskId": "confront_mercer",
+          "title": "Confront Mercer in the control room",
+          "type": "npc_conversation",
+          "targetNPC": "james_mercer",
+          "status": "active",
+          "optional": true
+        },
         {
           "taskId": "reach_scada_control",
           "title": "Get through the SCADA control room door",
           "type": "enter_room",
           "targetRoom": "scada_control",
           "status": "active"
-        },
-        {
-          "taskId": "confront_mercer",
-          "title": "Face the man at the master console",
-          "type": "npc_conversation",
-          "targetNPC": "james_mercer",
-          "status": "active",
-          "optional": true
         }
       ]
     },
@@ -665,7 +668,7 @@ scada_password = "CascadeWindow19"
     {
       "_comment": "S6-W5: appears when Mercer starts opening breakers. Optional: it never gates the ending. Reveals on mercer_sabotage_started.",
       "aimId": "reclose_the_feeders",
-      "title": "Reclose The Feeders",
+      "title": "Reclose The Feeders (Optional)",
       "description": "Mercer is opening breakers from the SCADA room. The reclose panel is on the wall by the mimic board.",
       "status": "locked",
       "order": 6,
@@ -1019,10 +1022,10 @@ scada_password = "CascadeWindow19"
             {
               "_comment": "PASS 3 (P5): Elena's verdict, sent once (verdict_sent latch; the hub's deduce_right sets it too). Keyed on her chat closing, never mid-scene, and repeats none of her lines. PASS 5 r1: no longer requires the decode unread, because the decode no longer sets projection_revised.",
               "eventPattern": "conversation_closed:elena_rodriguez",
-              "condition": "globalVars.projection_revised === true && !globalVars.verdict_sent && !globalVars.team_redirected && globalVars.team_assignment !== 'trojan_horse' && !globalVars.redirect_window_closed && globalVars.team_assigned === true",
+              "condition": "globalVars.projection_revised === true && !globalVars.verdict_sent && !globalVars.team_redirected && globalVars.team_assignment !== 'trojan_horse' && !globalVars.redirect_window_closed && globalVars.team_assigned === true && !globalVars.redirect_call_rung",
               "onceOnly": true,
               "setGlobal": { "verdict_sent": true, "verdict_from_elena": true },
-              "sendTimedMessage": { "delay": 1500, "message": "One frightened engineer, but it fits. Their share will have it in writing. If the team's in the wrong place, tell me before you log in on their host." }
+              "sendTimedMessage": { "delay": 1500, "message": "One frightened engineer, but it fits. Their share will have it in writing." }
             },
             {
               "_comment": "PASS 5 alignment r2 (m8): the team isn't committed yet, so there is no wrong place for it to be in.",
@@ -1065,14 +1068,14 @@ scada_password = "CascadeWindow19"
               "condition": "value === true && globalVars.scada_password_found === true",
               "onceOnly": true,
               "setGlobal": { "ssh_guide_offered": true },
-              "sendTimedMessage": { "delay": 1500, "message": "Their listener gives out the operator's password in clear: it's Elena's door code, so she told the truth. Capture's in your inventory. Name and password: want the SSH guide?" }
+              "sendTimedMessage": { "delay": 1500, "message": "Their listener gives out the operator's password in clear: it's Elena's door code, so she told the truth. Capture's in your inventory, name and password. SSH guide?" }
             },
             {
               "eventPattern": "global_variable_changed:flag2_submitted",
               "condition": "value === true && !globalVars.scada_password_found",
               "onceOnly": true,
               "setGlobal": { "scada_password_found": true, "ssh_guide_offered": true },
-              "sendTimedMessage": { "delay": 1500, "message": "Their listener gives out the operator's password in clear, and the same string opens the control room door. Capture's in your inventory. Name and password: want the SSH guide?" }
+              "sendTimedMessage": { "delay": 1500, "message": "Their listener gives out the operator's password in clear, and the same string opens the control room door. Capture's in your inventory, name and password. SSH guide?" }
             },
             {
               "_comment": "VM integration 2026-11-10 (one secret): the door code Elena gives is also the operator's login on the attack host. A player who has her code and the operator's name (flag 1) before the listener gets a nudge to try it, plus the window warning that the flag-2 row below would otherwise carry. Two rows (either order), latched on reuse_hint_sent.",
@@ -1093,25 +1096,23 @@ scada_password = "CascadeWindow19"
             {
               "_comment": "R5 (VM weave): once the operator password is in hand, submitting the login flag is what closes the redirect window. Fire a can't-miss warning the instant flag 2 lands while the window is still open, for every player (not only one who already revised the projection and assigned a team), so nobody loses the chance to move the team without warning. R4: the trigger is the flag going through the relay, not the act of logging in on the host.",
               "eventPattern": "global_variable_changed:flag2_submitted",
-              "condition": "value === true && !globalVars.redirect_window_closed && !globalVars.team_redirected",
+              "condition": "value === true && !globalVars.redirect_window_closed && !globalVars.team_redirected && !globalVars.grid_saved && !globalVars.reuse_hint_sent",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 6000, "message": "When you submit the operator login flag at the relay, they see you and the window to move the team shuts for good. If you're moving them, now's the time." }
+              "sendTimedMessage": { "delay": 6000, "message": "When you submit the operator login flag at the relay, they see you and the window to move the team shuts for good." }
             },
             {
               "_comment": "PASS 5 alignment r1 (M3): the debrief tells a player who found the correction with the window open from one who found it after it shut. Set when the correction lands with the window open and the team on something other than Trojan Horse...",
               "eventPattern": "global_variable_changed:projection_revised",
               "condition": "value === true && globalVars.team_assigned === true && !globalVars.redirect_window_closed && globalVars.team_assignment !== 'trojan_horse'",
               "onceOnly": true,
-              "setGlobal": { "revision_found_open": true },
-              "sendTimedMessage": { "delay": 2500, "message": "The team can still be moved. The timer on your screen is the window, and it shuts early when you submit the operator login flag." }
+              "setGlobal": { "revision_found_open": true }
             },
             {
               "_comment": "...or when a player who already had the correction commits the team somewhere else (the window is open from the commit).",
               "eventPattern": "global_variable_changed:team_assigned",
               "condition": "value === true && globalVars.projection_revised === true && !globalVars.redirect_window_closed && globalVars.team_assignment !== 'trojan_horse'",
               "onceOnly": true,
-              "setGlobal": { "revision_found_open": true },
-              "sendTimedMessage": { "delay": 7000, "message": "The team can still be moved. The timer on your screen is the window, and it shuts early when you submit the operator login flag." }
+              "setGlobal": { "revision_found_open": true }
             },
             {
               "_comment": "PASS 5 alignment r2 (m1, m2): the correction was in hand before the team was committed, wherever it went and whether or not the window was open. The debrief stops telling an informed Trojan Horse commit that it had no way to know, and an informed commit elsewhere after a login that it found the correction late.",
@@ -1156,7 +1157,7 @@ scada_password = "CascadeWindow19"
             {
               "_comment": "Flag 3 (operator login) arms the cascade and closes the redirect window from the progress side, so the window shuts for a fast player and a slow one alike. cascade_armed starts the visible fifteen-minute clock (lesson 29).",
               "eventPattern": "global_variable_changed:flag3_submitted",
-              "condition": "value === true && !globalVars.grid_saved && globalVars.team_assigned === true",
+              "condition": "value === true && !globalVars.grid_saved && !globalVars.flag4_submitted && globalVars.team_assigned === true",
               "onceOnly": true,
               "setGlobal": { "redirect_window_closed": true, "cascade_armed": true },
               "sendTimedMessage": { "delay": 1500, "message": "They saw you. Sequence armed: fifteen minutes. The window to move the team just shut. A user shell can't kill it. Get root. Privesc guide's yours if you want it." }
@@ -1172,7 +1173,7 @@ scada_password = "CascadeWindow19"
             {
               "_comment": "PASS 3 (r3-m6): the same for a player who never committed the team. They still can (HaX's hub), so don't say it's committed.",
               "eventPattern": "global_variable_changed:flag3_submitted",
-              "condition": "value === true && !globalVars.grid_saved && !globalVars.team_assigned",
+              "condition": "value === true && !globalVars.grid_saved && !globalVars.flag4_submitted && !globalVars.team_assigned",
               "onceOnly": true,
               "setGlobal": { "redirect_window_closed": true, "cascade_armed": true },
               "sendTimedMessage": { "delay": 1500, "message": "They saw you. Sequence armed: fifteen minutes. The team's still over Denver waiting on your call. Get root. Privesc guide's yours if you want it." }
@@ -1181,7 +1182,7 @@ scada_password = "CascadeWindow19"
               "_comment": "PASS 2: flag 4's reward is now unlock_object on the console (one submission point per flag, lesson 6), so flag4_submitted is set here from the task.",
               "eventPattern": "objective_task_completed:terminate_cascade_scripts",
               "onceOnly": true,
-              "setGlobal": { "flag4_submitted": true },
+              "setGlobal": { "flag4_submitted": true, "redirect_window_closed": true },
               "sendTimedMessage": { "delay": 1500, "message": "Root. Their job's dead, they're locked out, and the abort went through with it. The console in the control room will show the confirmation." }
             },
             <%# PASS 5 scenario design r1 (D3): the console is flag-locked with no
@@ -1229,7 +1230,7 @@ scada_password = "CascadeWindow19"
               "eventPattern": "room_entered:server_room",
               "onceOnly": true,
               "setGlobal": { "server_hall_reached": true },
-              "unlockAim": ["reach_the_control_room", "trace_the_intrusion"]
+              "unlockAim": ["reach_the_control_room"]
             },
             {
               "_comment": "PASS 3 (P6): gates HaX's 'where do I get the vault code' hub option.",
@@ -1255,6 +1256,7 @@ scada_password = "CascadeWindow19"
               "eventPattern": "room_entered:cable_vault",
               "condition": "!globalVars.casualty_projection_found && !globalVars.park_ko && globalVars.park_resolved === 'evaded'",
               "onceOnly": true,
+              "setGlobal": { "park_hint_given": true },
               "sendTimedMessage": { "delay": 4000, "message": "He was briefed on a building, not a body count. Mercer's projection is in the control room. Carry it back down with you. He won't wait a third time." }
             },
             {
@@ -1288,16 +1290,17 @@ scada_password = "CascadeWindow19"
                 Hollis, Park and Mercer are leashed, so the "won't follow you" promises in
                 these texts are true. Same wording as m05; split for the 30-word cap. %>
             {
+              "_comment": "C-2 retired 2026-12-19: Hollis fight tips no longer fire on the hostile event. Held until the fight is over or the player leaves the checkpoint. Kept so later eventMappings keep their index.",
               "eventPattern": "npc_hostile_state_changed",
-              "condition": "data.npcId === 'ray_hollis' && data.isHostile === true && data.restored !== true",
+              "condition": "false",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 1000, "message": "He's coming for you. Face him and hit him: F to punch, keep pressing for a harder one. Hold Q to block." }
+              "setGlobal": { "fight_tip_sent": true }
             },
             {
+              "_comment": "C-2 retired 2026-12-19: see the mapping above. The live Hollis tips are appended last on this NPC.",
               "eventPattern": "npc_hostile_state_changed",
-              "condition": "data.npcId === 'ray_hollis' && data.isHostile === true && data.restored !== true",
-              "onceOnly": true,
-              "sendTimedMessage": { "delay": 5500, "message": "He's slower than you, and he won't leave the checkpoint. If it's going badly, walk out of his reach before you read anything else." }
+              "condition": "false",
+              "onceOnly": true
             },
             {
               "eventPattern": "npc_hostile_state_changed",
@@ -1340,12 +1343,15 @@ scada_password = "CascadeWindow19"
 <% end %>
             <%# Blind run A fixes (M1): the controls before the first possible fight.
                 Hollis is in the start room, so this goes out as the briefing closes
-                (it never replays: skipIfGlobal briefing_played). The in-fight texts
-                above then add what this one doesn't say. %>
+                (it never replays: skipIfGlobal briefing_played). fight_tip_sent
+                keeps the later fight-start text and HaX's stuck choice from
+                sending the same controls again. %>
             {
               "eventPattern": "conversation_closed:opening_briefing_cutscene",
+              "condition": "!globalVars.fight_tip_sent",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 2500, "message": "The checkpoint guard is bought. If anyone swings at you: F to punch, hold Q to block, face them squarely." }
+              "setGlobal": { "fight_tip_sent": true },
+              "sendTimedMessage": { "delay": 2500, "message": "If anyone swings at you: F to punch, hold Q to block, face them squarely." }
             },
 <% %w[ray_hollis thomas_park james_mercer].each do |ko_id| %>
             {
@@ -1403,15 +1409,15 @@ scada_password = "CascadeWindow19"
             {
               "_comment": "RFID guide. PASS 2 playtest D7: was door_unlock_attempt, which fires only on a failed attempt and so arrived after a badge-holder's door was already open. Now on entering the ops floor (the reader is on its east wall), skipped if the player already has a badge.",
               "eventPattern": "room_entered:operations_floor",
-              "condition": "!globalVars.badge_obtained",
+              "condition": "!globalVars.badge_obtained && !globalVars.renewal_signoff_read",
               "onceOnly": true,
               "setGlobal": { "rfid_guide_offered": true },
               "sendTimedMessage": { "delay": 9500, "message": "Server hall door, far side of this floor, wants a server-zone badge. Hollis has one. His badge station prints them; PIN's the audit date, on a sheet here. RFID guide?" }
             },
             {
-              "_comment": "Lockpicking guide. PASS 2 playtest D7: now on entering the server hall (the keyed plant door is on its south wall), skipped if the player already has the key.",
+              "_comment": "RETIRED (condition false; M3). The plant-door text piled onto Elena's turn. Replacement rows are appended last: after Elena's chat closes and the redirect is settled, or on entering the control room.",
               "eventPattern": "room_entered:server_room",
-              "condition": "!globalVars.maintenance_key_found",
+              "condition": "false",
               "onceOnly": true,
               "setGlobal": { "lockpicking_guide_offered": true },
               "sendTimedMessage": { "delay": 9000, "message": "Plant door, south side of this hall, is a keyed lock. There's a key on the ops floor, but your picks will open it. Want the lockpicking guide?" }
@@ -1441,7 +1447,7 @@ scada_password = "CascadeWindow19"
               "condition": "value === true && !globalVars.flag<%= n %>_submitted && !globalVars.flags_nag_sent && !globalVars.breakers_lost",
               "onceOnly": true,
               "setGlobal": { "flags_nag_sent": true },
-              "sendTimedMessage": { "delay": 6000, "message": "Grid's held. Some of what you took off that host hasn't gone through the relay yet. Submit the rest, then call me and I'll put you through." }
+              "sendTimedMessage": { "delay": 6000, "message": "The abort's in. Some of what you took off that host hasn't gone through the relay yet. Submit the rest, then call me and I'll put you through." }
             },
 <% end %>
             {
@@ -1449,25 +1455,26 @@ scada_password = "CascadeWindow19"
               "eventPattern": "global_variable_changed:grid_saved",
               "condition": "false",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 900, "message": "Abort accepted. The sequence is cancelled and the breakers are holding. You stopped it." }
+              "sendTimedMessage": { "delay": 900, "message": "Abort accepted. The sequence is cancelled and the transformers are holding. You stopped it." }
             },
             {
               "eventPattern": "global_variable_changed:grid_saved",
               "condition": "value === true && globalVars.countdown_expired === true && !globalVars.breakers_lost",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 900, "message": "Abort accepted. Steps two to four are cancelled and the breakers are holding. Seattle's on manual, but the rest of the grid is safe." }
+              "sendTimedMessage": { "delay": 900, "message": "Abort accepted. Steps two to four are cancelled and the transformers are holding. Seattle is dark, but the rest of the grid is safe." }
             },
             {
               "_comment": "PASS 4 (design review fix 1): after the Architect hangs up, HaX says the debrief waits on the player and the plant is still open. Only when all four flags are in; otherwise the nag above has already told them what's missing.",
               "eventPattern": "global_variable_changed:architect_signoff_done",
-              "condition": "value === true && globalVars.flag1_submitted === true && globalVars.flag2_submitted === true && globalVars.flag3_submitted === true && globalVars.flag4_submitted === true && !globalVars.debrief_requested && !globalVars.found_mole_evidence && globalVars.endgame_clear === true && !globalVars.breakers_lost",
+              "condition": "value === true && globalVars.flag1_submitted === true && globalVars.flag2_submitted === true && globalVars.flag3_submitted === true && globalVars.flag4_submitted === true && !globalVars.debrief_requested && !globalVars.found_mole_evidence && globalVars.endgame_clear === true && !globalVars.breakers_lost && globalVars.mercer_fate !== '' && !globalVars.plant_nudge_sent",
               "onceOnly": true,
+              "setGlobal": { "plant_nudge_sent": true },
               "sendTimedMessage": { "delay": 2500, "message": "Grid's held. Netherton wants you. The plant's south of the server hall if you want anything bagged. In nine minutes he comes on the link either way." }
             },
             {
               "_comment": "PASS 4 round 2 (re-review F6): the same for a player who already has the intercept; disjoint on found_mole_evidence.",
               "eventPattern": "global_variable_changed:architect_signoff_done",
-              "condition": "value === true && globalVars.flag1_submitted === true && globalVars.flag2_submitted === true && globalVars.flag3_submitted === true && globalVars.flag4_submitted === true && !globalVars.debrief_requested && globalVars.found_mole_evidence === true && globalVars.endgame_clear === true && !globalVars.breakers_lost",
+              "condition": "value === true && globalVars.flag1_submitted === true && globalVars.flag2_submitted === true && globalVars.flag3_submitted === true && globalVars.flag4_submitted === true && !globalVars.debrief_requested && globalVars.found_mole_evidence === true && globalVars.endgame_clear === true && !globalVars.breakers_lost && globalVars.mercer_fate !== ''",
               "onceOnly": true,
               "sendTimedMessage": { "delay": 2500, "message": "Grid's held. Netherton wants you on the link. In nine minutes he comes on the link either way." }
             },
@@ -1549,11 +1556,10 @@ scada_password = "CascadeWindow19"
               "sendTimedMessage": { "delay": 4000, "message": "That was the Architect again. The server hall and generator hall just went to emergency lighting. He is moving on the plant." }
             },
             {
-              "_comment": "S3-W9: the T-10 world event. The text mirrors the genset panel fault, so a player who stays in the wing reads it twice at most.",
+              "_comment": "S3-W9 retired 2026-12-19: the old T-10 generator-hall text named a second place for the same event as the Park vault text. Kept so later eventMappings keep their index.",
               "eventPattern": "global_variable_changed:park_cut_started",
-              "condition": "value === true && !globalVars.grid_saved",
-              "onceOnly": true,
-              "sendTimedMessage": { "delay": 3000, "message": "The generator hall control run just tripped. Someone is cutting backup power. Get down there." }
+              "condition": "false",
+              "onceOnly": true
             },
             {
               "_comment": "S4-I5 A: HaX confirms the move after the Architect's redirect call. Plain text, no ink braces.",
@@ -1594,14 +1600,14 @@ scada_password = "CascadeWindow19"
               "eventPattern": "global_variable_changed:mercer_sabotage_started",
               "condition": "value === true",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 2000, "message": "Mercer is opening breakers. You have two minutes to close them at the feeder panel in the SCADA room. If the panel won't take it, step away and try again." }
+              "sendTimedMessage": { "delay": 2000, "message": "Mercer's opening breakers. Close them at the feeder panel in the SCADA room within two minutes, or twelve substations go dark for two hours. The abort still goes through." }
             },
             {
               "_comment": "S6-W8 B: the clock ran out.",
               "eventPattern": "global_variable_changed:breakers_lost",
               "condition": "value === true",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 2000, "message": "Twelve substations south of the city are dark. About two hours, until crews reclose them by hand. It could have been worse." }
+              "sendTimedMessage": { "delay": 2000, "message": "Twelve substations south of the city are dark. About two hours, until crews reclose them by hand. The abort still goes through." }
             },
             {
               "_comment": "S6-W8 C: reclosed in time.",
@@ -1622,7 +1628,7 @@ scada_password = "CascadeWindow19"
               "eventPattern": "global_variable_changed:architect_signoff_done",
               "condition": "value === true && globalVars.mercer_sabotage_started && !globalVars.mercer_sabotage_reversed && !globalVars.breakers_lost",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 2500, "message": "Grid's held. The feeder panel in the SCADA room still needs closing." }
+              "sendTimedMessage": { "delay": 2500, "message": "The abort's in. The feeders Mercer opened are still open, so close them at the feeder panel in the SCADA room." }
             },
             {
               "_comment": "S7-W1: endgame_clear (grid held with no sabotage started).",
@@ -1738,14 +1744,14 @@ scada_password = "CascadeWindow19"
               "eventPattern": "global_variable_changed:breakers_warned",
               "condition": "value === true && !globalVars.mercer_sabotage_reversed && !globalVars.breakers_lost",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 500, "message": "Breakers are nearly gone. Get to the reclose panel on the wall by the mimic board in the SCADA room." }
+              "sendTimedMessage": { "delay": 500, "message": "Root first. The feeders are a bonus if you have the seconds." }
             },
             {
               "_comment": "Abort confirmation, feeders kept (appended last; replaces the retired grid_saved row above). Same text as before. Disjoint from the next row on breakers_lost.",
               "eventPattern": "global_variable_changed:grid_saved",
               "condition": "value === true && !globalVars.countdown_expired && !globalVars.breakers_lost",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 900, "message": "Abort accepted. The sequence is cancelled and the breakers are holding. You stopped it." }
+              "sendTimedMessage": { "delay": 900, "message": "Abort accepted. The sequence is cancelled and the transformers are holding. You stopped it." }
             },
             {
               "_comment": "Abort confirmation, feeders lost (appended last): twelve substations are dark, so do not say the breakers are holding.",
@@ -1776,21 +1782,263 @@ scada_password = "CascadeWindow19"
               "eventPattern": "global_variable_changed:grid_saved",
               "condition": "value === true && globalVars.countdown_expired === true && globalVars.breakers_lost === true",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 900, "message": "Abort accepted. Steps two to four are cancelled. Seattle's on manual and twelve substations on Mercer's feeders are dark. The rest of the grid is lit." }
+              "sendTimedMessage": { "delay": 900, "message": "Abort accepted. Steps two to four are cancelled. Seattle is dark, and so are twelve substations on Mercer's feeders. The rest of the grid is lit." }
             },
             {
               "_comment": "Sign-off nudge to the debrief, feeders lost, no intercept yet.",
               "eventPattern": "global_variable_changed:architect_signoff_done",
-              "condition": "value === true && globalVars.flag1_submitted === true && globalVars.flag2_submitted === true && globalVars.flag3_submitted === true && globalVars.flag4_submitted === true && !globalVars.debrief_requested && !globalVars.found_mole_evidence && globalVars.endgame_clear === true && globalVars.breakers_lost === true",
+              "condition": "value === true && globalVars.flag1_submitted === true && globalVars.flag2_submitted === true && globalVars.flag3_submitted === true && globalVars.flag4_submitted === true && !globalVars.debrief_requested && !globalVars.found_mole_evidence && globalVars.endgame_clear === true && globalVars.breakers_lost === true && globalVars.mercer_fate !== '' && !globalVars.plant_nudge_sent",
               "onceOnly": true,
+              "setGlobal": { "plant_nudge_sent": true },
               "sendTimedMessage": { "delay": 2500, "message": "Twelve substations are still down. Netherton wants you. The plant's south of the server hall if you want anything bagged. In nine minutes he comes on the link." }
             },
             {
               "_comment": "Sign-off nudge to the debrief, feeders lost, intercept already found.",
               "eventPattern": "global_variable_changed:architect_signoff_done",
-              "condition": "value === true && globalVars.flag1_submitted === true && globalVars.flag2_submitted === true && globalVars.flag3_submitted === true && globalVars.flag4_submitted === true && !globalVars.debrief_requested && globalVars.found_mole_evidence === true && globalVars.endgame_clear === true && globalVars.breakers_lost === true",
+              "condition": "value === true && globalVars.flag1_submitted === true && globalVars.flag2_submitted === true && globalVars.flag3_submitted === true && globalVars.flag4_submitted === true && !globalVars.debrief_requested && globalVars.found_mole_evidence === true && globalVars.endgame_clear === true && globalVars.breakers_lost === true && globalVars.mercer_fate !== ''",
               "onceOnly": true,
               "sendTimedMessage": { "delay": 2500, "message": "Twelve substations are still down. Netherton wants you on the link. In nine minutes he comes on the link either way." }
+            },
+            {
+              "_comment": "Blind m07 minor m2 (2026-12-18): the optional trace aim no longer opens on server-hall entry, where it put about ten tasks on the panel beside the one main step. It opens when flag 1 goes through the relay, once the player has the first step done. Appended LAST (server keys mappings by index). The server re-derives the unlock from the saved flag1_submitted global on reload.",
+              "eventPattern": "global_variable_changed:flag1_submitted",
+              "condition": "value === true",
+              "onceOnly": true,
+              "unlockAim": ["trace_the_intrusion"]
+            },
+            {
+              "_comment": "M5/m13 occupancy: HaX tracks whether the player is on the ops floor or in the control room.",
+              "eventPattern": "room_entered:operations_floor",
+              "cooldown": 0,
+              "setGlobal": { "in_operations_floor": true }
+            },
+            {
+              "eventPattern": "room_entered",
+              "condition": "data.roomId !== 'operations_floor'",
+              "cooldown": 0,
+              "setGlobal": { "in_operations_floor": false }
+            },
+            {
+              "eventPattern": "room_entered:scada_control",
+              "cooldown": 0,
+              "setGlobal": { "in_scada_control": true }
+            },
+            {
+              "eventPattern": "room_entered",
+              "condition": "data.roomId !== 'scada_control'",
+              "cooldown": 0,
+              "setGlobal": { "in_scada_control": false }
+            },
+            {
+              "_comment": "M3: Elena's chat has closed. The plant-door offer waits on this latch.",
+              "eventPattern": "conversation_closed:elena_rodriguez",
+              "onceOnly": true,
+              "setGlobal": { "elena_chat_closed": true }
+            },
+            {
+              "_comment": "M3: redirect settled because the correction was never found.",
+              "eventPattern": "conversation_closed:elena_rodriguez",
+              "condition": "!globalVars.projection_revised && !globalVars.redirect_settled",
+              "onceOnly": true,
+              "setGlobal": { "redirect_settled": true }
+            },
+            {
+              "eventPattern": "conversation_closed:elena_rodriguez",
+              "condition": "globalVars.team_assignment === 'trojan_horse' && !globalVars.redirect_settled",
+              "onceOnly": true,
+              "setGlobal": { "redirect_settled": true }
+            },
+            {
+              "eventPattern": "conversation_closed:elena_rodriguez",
+              "condition": "globalVars.redirect_window_closed === true && !globalVars.redirect_settled",
+              "onceOnly": true,
+              "setGlobal": { "redirect_settled": true }
+            },
+            {
+              "eventPattern": "global_variable_changed:redirect_call_done",
+              "condition": "value === true && !globalVars.redirect_settled",
+              "onceOnly": true,
+              "setGlobal": { "redirect_settled": true }
+            },
+            {
+              "eventPattern": "global_variable_changed:redirect_call_missed",
+              "condition": "value === true && !globalVars.redirect_settled",
+              "onceOnly": true,
+              "setGlobal": { "redirect_settled": true }
+            },
+            {
+              "eventPattern": "global_variable_changed:redirect_window_closed",
+              "condition": "value === true && !globalVars.redirect_settled",
+              "onceOnly": true,
+              "setGlobal": { "redirect_settled": true }
+            },
+            {
+              "eventPattern": "global_variable_changed:team_redirected",
+              "condition": "value === true && !globalVars.redirect_settled",
+              "onceOnly": true,
+              "setGlobal": { "redirect_settled": true }
+            },
+            {
+              "eventPattern": "global_variable_changed:redirect_declined",
+              "condition": "value === true && !globalVars.redirect_settled",
+              "onceOnly": true,
+              "setGlobal": { "redirect_settled": true }
+            },
+            {
+              "_comment": "M3: plant-door offer after Elena's chat and a settled redirect.",
+              "eventPattern": "conversation_closed:elena_rodriguez",
+              "condition": "globalVars.redirect_settled && !globalVars.maintenance_key_found && !globalVars.lockpicking_guide_offered",
+              "onceOnly": true,
+              "setGlobal": { "lockpicking_guide_offered": true },
+              "sendTimedMessage": { "delay": 2500, "message": "Plant door, south side of this hall, is a keyed lock. There's a key on the ops floor, but your picks will open it. Want the lockpicking guide?" }
+            },
+            {
+              "eventPattern": "global_variable_changed:redirect_settled",
+              "condition": "value === true && globalVars.elena_chat_closed && !globalVars.maintenance_key_found && !globalVars.lockpicking_guide_offered",
+              "onceOnly": true,
+              "setGlobal": { "lockpicking_guide_offered": true },
+              "sendTimedMessage": { "delay": 2500, "message": "Plant door, south side of this hall, is a keyed lock. There's a key on the ops floor, but your picks will open it. Want the lockpicking guide?" }
+            },
+            {
+              "_comment": "M3: entering the control room is the other release for the plant-door offer.",
+              "eventPattern": "room_entered:scada_control",
+              "condition": "!globalVars.maintenance_key_found && !globalVars.lockpicking_guide_offered",
+              "onceOnly": true,
+              "setGlobal": { "lockpicking_guide_offered": true },
+              "sendTimedMessage": { "delay": 2500, "message": "Plant door, south side of this hall, is a keyed lock. There's a key on the ops floor, but your picks will open it. Want the lockpicking guide?" }
+            },
+            {
+              "_comment": "M4: Mercer still unmet after sign-off, feeders held, no intercept.",
+              "eventPattern": "global_variable_changed:architect_signoff_done",
+              "condition": "value === true && globalVars.flag1_submitted === true && globalVars.flag2_submitted === true && globalVars.flag3_submitted === true && globalVars.flag4_submitted === true && !globalVars.debrief_requested && !globalVars.found_mole_evidence && globalVars.endgame_clear === true && !globalVars.breakers_lost && globalVars.mercer_fate === '' && !globalVars.mercer_ko",
+              "onceOnly": true,
+              "sendTimedMessage": { "delay": 2500, "message": "Grid's held. Mercer's still at the console, north of the server hall. Netherton comes on in nine minutes either way." }
+            },
+            {
+              "_comment": "M4: Mercer still unmet after sign-off, feeders held, intercept found.",
+              "eventPattern": "global_variable_changed:architect_signoff_done",
+              "condition": "value === true && globalVars.flag1_submitted === true && globalVars.flag2_submitted === true && globalVars.flag3_submitted === true && globalVars.flag4_submitted === true && !globalVars.debrief_requested && globalVars.found_mole_evidence === true && globalVars.endgame_clear === true && !globalVars.breakers_lost && globalVars.mercer_fate === '' && !globalVars.mercer_ko",
+              "onceOnly": true,
+              "sendTimedMessage": { "delay": 2500, "message": "Grid's held. Mercer's still at the console, north of the server hall. Netherton comes on in nine minutes either way." }
+            },
+            {
+              "_comment": "M4: Mercer still unmet after sign-off, feeders lost, no intercept.",
+              "eventPattern": "global_variable_changed:architect_signoff_done",
+              "condition": "value === true && globalVars.flag1_submitted === true && globalVars.flag2_submitted === true && globalVars.flag3_submitted === true && globalVars.flag4_submitted === true && !globalVars.debrief_requested && !globalVars.found_mole_evidence && globalVars.endgame_clear === true && globalVars.breakers_lost === true && globalVars.mercer_fate === '' && !globalVars.mercer_ko",
+              "onceOnly": true,
+              "sendTimedMessage": { "delay": 2500, "message": "Twelve substations are still down. Mercer's still at the console, north of the server hall. Netherton comes on in nine minutes." }
+            },
+            {
+              "_comment": "M4: Mercer still unmet after sign-off, feeders lost, intercept found.",
+              "eventPattern": "global_variable_changed:architect_signoff_done",
+              "condition": "value === true && globalVars.flag1_submitted === true && globalVars.flag2_submitted === true && globalVars.flag3_submitted === true && globalVars.flag4_submitted === true && !globalVars.debrief_requested && globalVars.found_mole_evidence === true && globalVars.endgame_clear === true && globalVars.breakers_lost === true && globalVars.mercer_fate === '' && !globalVars.mercer_ko",
+              "onceOnly": true,
+              "sendTimedMessage": { "delay": 2500, "message": "Twelve substations are still down. Mercer's still at the console, north of the server hall. Netherton comes on in nine minutes." }
+            },
+            {
+              "_comment": "M7: after T-10, if the vault is still unvisited, name Park and where he is.",
+              "eventPattern": "global_variable_changed:park_cut_started",
+              "condition": "value === true && !globalVars.vault_entered && !globalVars.park_cut_hint_sent",
+              "onceOnly": true,
+              "setGlobal": { "park_cut_hint_sent": true },
+              "sendTimedMessage": { "delay": 2500, "message": "Park. Plant contractor on the June visitor log. He's in the cable vault, south of the server hall." }
+            },
+            {
+              "_comment": "M7: the backup drop is felt even if the player never went south.",
+              "eventPattern": "global_variable_changed:backup_cut",
+              "condition": "value === true && !globalVars.backup_cut_told",
+              "onceOnly": true,
+              "setGlobal": { "backup_cut_told": true },
+              "sendTimedMessage": { "delay": 2000, "message": "The plant's backup just dropped. Someone in the vault cut the transfer switch's control run. The grid's still ours to hold." }
+            },
+            {
+              "_comment": "M7 reload twin for the backup-drop text.",
+              "eventPattern": "room_entered",
+              "condition": "globalVars.backup_cut && !globalVars.backup_cut_told && !globalVars.grid_saved",
+              "onceOnly": true,
+              "setGlobal": { "backup_cut_told": true },
+              "sendTimedMessage": { "delay": 1500, "message": "The plant's backup just dropped. Someone in the vault cut the transfer switch's control run. The grid's still ours to hold." }
+            },
+            {
+              "_comment": "m13: HaX reports Mercer gone once the leave latch lands.",
+              "eventPattern": "global_variable_changed:mercer_left",
+              "condition": "value === true && !globalVars.mercer_left_told",
+              "onceOnly": true,
+              "setGlobal": { "mercer_left_told": true },
+              "skipTask": "confront_mercer",
+              "sendTimedMessage": { "delay": 800, "message": "Mercer's off the console. Police are on the gate." }
+            },
+            {
+              "_comment": "m15: sheet already read, so do not repeat the PIN. Twin of the ops-floor RFID row, appended last.",
+              "eventPattern": "room_entered:operations_floor",
+              "condition": "!globalVars.badge_obtained && globalVars.renewal_signoff_read === true && !globalVars.rfid_guide_offered",
+              "onceOnly": true,
+              "setGlobal": { "rfid_guide_offered": true },
+              "sendTimedMessage": { "delay": 9500, "message": "Server hall door, far side of this floor, wants a server-zone badge. Hollis has one. His badge station prints them. RFID guide?" }
+            },
+            {
+              "_comment": "C-2: Hollis has turned. Hold the fight tips until the fight is over or the player leaves the checkpoint.",
+              "eventPattern": "npc_hostile_state_changed",
+              "condition": "data.npcId === 'ray_hollis' && data.isHostile === true && data.restored !== true",
+              "onceOnly": true,
+              "setGlobal": { "hollis_fight_tips_pending": true }
+            },
+            {
+              "_comment": "C-2: player left Hollis's room with him still up. Now the held tips can land.",
+              "eventPattern": "room_entered:operations_floor",
+              "condition": "globalVars.hollis_fight_tips_pending === true && !globalVars.hollis_ko && !globalVars.fight_tip_sent",
+              "onceOnly": true,
+              "setGlobal": { "fight_tip_sent": true },
+              "sendTimedMessage": { "delay": 5000, "message": "He's coming for you. Face him and hit him: F to punch, keep pressing for a harder one. Hold Q to block." }
+            },
+            {
+              "_comment": "C-2: Hollis-specific tip, held until the player is out of the checkpoint and Hollis is still up.",
+              "eventPattern": "room_entered:operations_floor",
+              "condition": "globalVars.hollis_fight_tips_pending === true && !globalVars.hollis_ko",
+              "onceOnly": true,
+              "setGlobal": { "hollis_fight_tips_pending": false },
+              "sendTimedMessage": { "delay": 9500, "message": "Hollis first: he's slower than you, and he won't leave the checkpoint. Walk out of reach if it goes badly." }
+            },
+            {
+              "_comment": "C-2: Hollis calmed without a KO. Deliver the held tip now the fight is over.",
+              "eventPattern": "npc_hostile_state_changed",
+              "condition": "data.npcId === 'ray_hollis' && data.isHostile === false && globalVars.hollis_fight_tips_pending === true && !globalVars.hollis_ko",
+              "onceOnly": true,
+              "setGlobal": { "hollis_fight_tips_pending": false },
+              "sendTimedMessage": { "delay": 1500, "message": "Hollis first: he's slower than you, and he won't leave the checkpoint. Walk out of reach if it goes badly." }
+            },
+            {
+              "_comment": "C-2: Hollis is down. Drop the held fight tips; the KO text already names the badge.",
+              "eventPattern": "npc_ko:ray_hollis",
+              "condition": "globalVars.hollis_fight_tips_pending === true",
+              "onceOnly": true,
+              "setGlobal": { "hollis_fight_tips_pending": false }
+            },
+            {
+              "_comment": "B-3: track vault occupancy so the Architect T-30 call can wait until the player leaves.",
+              "eventPattern": "room_entered:cable_vault",
+              "cooldown": 0,
+              "setGlobal": { "in_cable_vault": true }
+            },
+            {
+              "eventPattern": "room_entered",
+              "condition": "data.roomId !== 'cable_vault'",
+              "cooldown": 0,
+              "setGlobal": { "in_cable_vault": false }
+            },
+            {
+              "_comment": "m16: the move-the-team nudge after the flag-2 window warning, only once the projection is revised.",
+              "eventPattern": "global_variable_changed:flag2_submitted",
+              "condition": "value === true && globalVars.team_assigned === true && globalVars.team_assignment !== 'trojan_horse' && globalVars.projection_revised === true && !globalVars.redirect_window_closed && !globalVars.team_redirected && !globalVars.grid_saved && !globalVars.reuse_hint_sent",
+              "onceOnly": true,
+              "sendTimedMessage": { "delay": 10000, "message": "If you're moving them, now's the time." }
+            },
+            {
+              "_comment": "m3: the call has rung, so sc:1025 does not latch the verdict. Latch it here with no text, so a later Elena close after the window shuts does not send a stale verdict, and the share confirmation can still fire after a redirect.",
+              "eventPattern": "conversation_closed:elena_rodriguez",
+              "condition": "globalVars.redirect_call_rung === true && globalVars.projection_revised === true && !globalVars.verdict_sent",
+              "onceOnly": true,
+              "setGlobal": { "verdict_sent": true, "verdict_from_elena": true }
             }
           ],
           "itemsHeld": [
@@ -1986,10 +2234,10 @@ scada_password = "CascadeWindow19"
             {
               "_comment": "T-30 equivalent: first contact once the player is inside. A withheld voiced call (No caller ID, his terminal look), not an auto-opened one, so the ringer waits for any open conversation or terminal before it rings (lesson 20). Declined or missed, it leaves taunt_t30_vm. PASS 5 scenario design r1 (m4): skipped when T-20 has already played, because T-20 was then the first contact and this call would ring on dead air.",
               "eventPattern": "room_entered:operations_floor",
-              "condition": "!globalVars.architect_t20_played && !globalVars.grid_saved",
+              "condition": "!globalVars.architect_t20_played && !globalVars.grid_saved && !globalVars.in_cable_vault && !globalVars.architect_contact",
               "onceOnly": true,
               "setGlobal": { "architect_contact": true },
-              "delayMs": 5000,
+              "delayMs": 8000,
               "conversationMode": "phone-chat",
               "targetKnot": "taunt_t30",
               "ring": { "withheld": true, "onMissed": "voicemail", "voicemailKnot": "taunt_t30_vm" }
@@ -2119,6 +2367,17 @@ scada_password = "CascadeWindow19"
               "targetKnot": "redirect_live",
               "ring": { "withheld": true },
               "disableClose": true
+            },
+            {
+              "_comment": "B-3: T-30 waits while the player is in the cable vault, so it does not stack on Park. Ring on the way back up if first contact has not landed.",
+              "eventPattern": "room_entered:generator_room",
+              "condition": "globalVars.vault_entered === true && !globalVars.architect_contact && !globalVars.grid_saved && !globalVars.architect_t20_played",
+              "onceOnly": true,
+              "setGlobal": { "architect_contact": true },
+              "delayMs": 500,
+              "conversationMode": "phone-chat",
+              "targetKnot": "taunt_t30",
+              "ring": { "withheld": true, "onMissed": "voicemail", "voicemailKnot": "taunt_t30_vm" }
             }
           ]
         },
@@ -2317,7 +2576,8 @@ scada_password = "CascadeWindow19"
             { "eventPattern": "room_entered:scada_control", "condition": "globalVars.adaeze_ko !== true", "onceOnly": true, "setGlobal": { "ops_staff_gone": true }, "setVisible": false },
             { "eventPattern": "room_entered:operations_floor", "condition": "globalVars.ops_staff_gone === true && globalVars.adaeze_ko !== true", "onceOnly": true, "setVisible": false },
             { "eventPattern": "door_opened", "condition": "data.connectedRoom === 'operations_floor' && globalVars.ops_staff_gone === true && globalVars.adaeze_ko !== true", "onceOnly": true, "setVisible": false },
-            { "_comment": "S3-I9: the ops floor goes red when the Architect makes first contact. Appended mappings elsewhere are not needed: this NPC registers when the room loads, and contact is set on entry.", "eventPattern": "global_variable_changed:architect_contact", "condition": "value === true && !globalVars.ops_staff_gone && !globalVars.adaeze_ko", "onceOnly": true, "bark": "Every screen just went red.", "barkDelay": 1500 }
+            { "_comment": "S3-I9: the ops floor goes red when the Architect makes first contact. M5: only while the player is still on this floor.", "eventPattern": "global_variable_changed:architect_contact", "condition": "value === true && !globalVars.ops_staff_gone && !globalVars.adaeze_ko && globalVars.in_operations_floor", "onceOnly": true, "setGlobal": { "red_screen_barked": true }, "bark": "Every screen just went red.", "barkDelay": 1500 },
+            { "_comment": "M5: if contact landed after the player left, bark on the next ops-floor entry.", "eventPattern": "room_entered:operations_floor", "condition": "globalVars.architect_contact && !globalVars.red_screen_barked && !globalVars.ops_staff_gone && !globalVars.adaeze_ko", "onceOnly": true, "setGlobal": { "red_screen_barked": true }, "bark": "Every screen just went red.", "barkDelay": 800 }
           ]
         },
         {
@@ -2352,7 +2612,8 @@ scada_password = "CascadeWindow19"
             { "eventPattern": "room_entered:scada_control", "condition": "globalVars.gwen_ko !== true", "onceOnly": true, "setGlobal": { "ops_staff_gone": true }, "setVisible": false },
             { "eventPattern": "room_entered:operations_floor", "condition": "globalVars.ops_staff_gone === true && globalVars.gwen_ko !== true", "onceOnly": true, "setVisible": false },
             { "eventPattern": "door_opened", "condition": "data.connectedRoom === 'operations_floor' && globalVars.ops_staff_gone === true && globalVars.gwen_ko !== true", "onceOnly": true, "setVisible": false },
-            { "_comment": "S3-I9: Pritchard reacts to the Architect contact, as Okafor does.", "eventPattern": "global_variable_changed:architect_contact", "condition": "value === true && !globalVars.ops_staff_gone && !globalVars.gwen_ko", "onceOnly": true, "bark": "That isn't ours. Nobody touch anything.", "barkDelay": 4500 }
+            { "_comment": "S3-I9: Pritchard reacts to the Architect contact, as Okafor does. M5: only while the player is still on this floor.", "eventPattern": "global_variable_changed:architect_contact", "condition": "value === true && !globalVars.ops_staff_gone && !globalVars.gwen_ko && globalVars.in_operations_floor", "onceOnly": true, "setGlobal": { "pritchard_red_barked": true }, "bark": "That isn't ours. Nobody touch anything.", "barkDelay": 4500 },
+            { "_comment": "M5: Pritchard's reply if contact landed after the player left.", "eventPattern": "room_entered:operations_floor", "condition": "globalVars.architect_contact && !globalVars.pritchard_red_barked && !globalVars.ops_staff_gone && !globalVars.gwen_ko", "onceOnly": true, "setGlobal": { "pritchard_red_barked": true }, "bark": "That isn't ours. Nobody touch anything.", "barkDelay": 2800 }
           ]
         }
       ],
@@ -2388,7 +2649,8 @@ scada_password = "CascadeWindow19"
           "readable": true,
           "observations": "The wall-sized situation board the whole floor works from. Every panel on it is amber.",
           "observationVariants": [
-            { "condition": "globalVars.countdown_expired && !globalVars.grid_saved", "value": "The wall-sized situation board the whole floor works from. One panel, top left, has gone red. The rest are still amber." }
+            { "condition": "globalVars.countdown_expired && !globalVars.grid_saved", "value": "The wall-sized situation board the whole floor works from. One panel, top left, has gone red. The rest are still amber." },
+            { "condition": "globalVars.architect_contact && !globalVars.grid_saved", "value": "The wall-sized situation board the whole floor works from. Every panel on it has gone red. A remote session is driving breaker control." }
           ],
           "observationDisplay": "gameDisplay",
           "text": "PACIFIC NORTHWEST REGIONAL GRID CONTROL -- LIVE STATUS\n\nSERVED POPULATION\n8,412,000 (WA / OR / N.CAL)\n\nSUBSTATIONS UNDER CONTROL\n147\n\nAUTOMATED REBALANCING\nDISABLED BY OPERATOR (unauthorised)\n\nBREAKER CONTROL\nREMOTE SESSION ACTIVE -- SOURCE NOT RECOGNISED\n\nSITE BACKUP GENERATION\nONLINE, 72 HOUR RATING\n\nSCHEDULED SEQUENCE -- PENDING\n01 SEATTLE METRO\nopen critical breakers\n\n02 PORTLAND\nabsorb shed load\n\n03 OREGON\nsafety shutdown, sequential\n\n04 NORTHERN CAL\nload imbalance trip\n\nOUTSIDE TEMPERATURE: 28 F",
@@ -2396,6 +2658,10 @@ scada_password = "CascadeWindow19"
             {
               "condition": "globalVars.countdown_expired && !globalVars.grid_saved",
               "value": "PACIFIC NORTHWEST REGIONAL GRID CONTROL -- LIVE STATUS\n\nSERVED POPULATION\n8,412,000 (WA / OR / N.CAL)\n\nSUBSTATIONS UNDER CONTROL\n124 / 147 (23 TRIPPED)\n\nAUTOMATED REBALANCING\nDISABLED BY OPERATOR (unauthorised)\n\nBREAKER CONTROL\nREMOTE SESSION ACTIVE -- SOURCE NOT RECOGNISED\n\nSITE BACKUP GENERATION\nONLINE, 72 HOUR RATING\n\nSCHEDULED SEQUENCE -- RUNNING\n01 SEATTLE METRO\nopen critical breakers\nEXECUTED\n\n02 PORTLAND\nabsorb shed load\nPENDING\n\n03 OREGON\nsafety shutdown, sequential\nPENDING\n\n04 NORTHERN CAL\nload imbalance trip\nPENDING\n\nOUTSIDE TEMPERATURE: 28 F"
+            },
+            {
+              "condition": "globalVars.architect_contact && !globalVars.grid_saved",
+              "value": "PACIFIC NORTHWEST REGIONAL GRID CONTROL -- LIVE STATUS\n\nSERVED POPULATION\n8,412,000 (WA / OR / N.CAL)\n\nSUBSTATIONS UNDER CONTROL\n147\n\nAUTOMATED REBALANCING\nDISABLED BY OPERATOR (unauthorised)\n\nBREAKER CONTROL\nREMOTE SESSION ACTIVE -- SOURCE NOT RECOGNISED\nDISPLAY STATE: ALERT\n\nSITE BACKUP GENERATION\nONLINE, 72 HOUR RATING\n\nSCHEDULED SEQUENCE -- PENDING\n01 SEATTLE METRO\nopen critical breakers\n\n02 PORTLAND\nabsorb shed load\n\n03 OREGON\nsafety shutdown, sequential\n\n04 NORTHERN CAL\nload imbalance trip\n\nOUTSIDE TEMPERATURE: 28 F"
             }
           ]
         },
@@ -2420,8 +2686,8 @@ scada_password = "CascadeWindow19"
           "name": "Shift Handover Sheet",
           "takeable": true,
           "readable": true,
-          "observations": "A handover sheet in the supervisor's tray, under the plant key's fob. One line of it is about coffee.",
-          "text": "NIGHT SHIFT HANDOVER -- OPS FLOOR\n\n- Rebalancing still showing DISABLED BY OPERATOR. Not us. Raised with Facilities, no answer.\n- Remote session on breaker control from a source we don't recognise. Raised with Security (Hollis). He says it's the OptiGrid contractor. Again.\n- Pulled the badge station print history for the 16 JUN renewal on the OptiGrid contractor (J. MERCER, log 218). Printed on the security desk login: RHOLLIS. Raised with Facilities. Still nothing.\n- Contractor badge station locked itself after the June audit. New PIN is <%= badge_pin %>, same as the audit date. Hollis has it too, so don't bother asking him.\n- Coffee machine: still broken. Still not my job.\n\n-- D. Halvorsen, shift supervisor",
+          "observations": "A handover sheet in the supervisor's tray, under the plant key's fob.",
+          "text": "NIGHT SHIFT HANDOVER -- OPS FLOOR\n\n- Rebalancing still showing DISABLED BY OPERATOR. Not us. Raised with Facilities, no answer.\n- Remote session on breaker control from a source we don't recognise. Raised with Security (Hollis). He says it's the OptiGrid contractor. Again.\n- Pulled the badge station print history for the 16 JUN renewal on the OptiGrid contractor (J. MERCER, log 218). Printed on the security desk login: RHOLLIS. Raised with Facilities. Still nothing.\n- Contractor badge station locked itself after the June audit. New PIN is <%= badge_pin %>, same as the audit date.\n- Coffee machine: still broken. Still not my job.\n\n-- D. Halvorsen, shift supervisor",
           "onPickup": { "setVariable": { "renewal_signoff_read": true } },
           "puzzle_graph_role": "clue",
           "puzzle_graph_reveals": "badge_station_pin",
@@ -2440,6 +2706,9 @@ scada_password = "CascadeWindow19"
           "position": "as-type:pnw_console_pos",
           "takeable": false,
           "observations": "An operator position, chair pushed back, a paper cup of water still full. The screen is still logged in to the read-only grid view.",
+          "observationVariants": [
+            { "condition": "globalVars.architect_contact && !globalVars.grid_saved", "value": "An operator position, chair pushed back, a paper cup of water still full. The read-only grid view has gone red. A remote session still holds breaker control." }
+          ],
           "readable": true,
           "readDisplay": "gameDisplay",
           "addToNotes": false,
@@ -2682,6 +2951,9 @@ scada_password = "CascadeWindow19"
       "lighting": {
         "ambient": "#aaa4b6",
         "panels": false,
+        "variants": [
+          { "condition": "globalVars.backup_cut && !globalVars.grid_saved", "flicker": true }
+        ],
         "emitters": {
           "cascade_countdown_display": [
             { "condition": "globalVars.grid_saved", "color": "#ff3b30", "radius": 44, "intensity": 0.35, "effect": null, "offsetY": 12, "above": true },
@@ -2746,6 +3018,32 @@ scada_password = "CascadeWindow19"
               "setVisible": false
             }<%= i < mercer_hides.size - 1 ? ',' : '' %>
 <% end %>
+            ,
+            {
+              "_comment": "m13: 90 s after leaving the control room following Not yet, Mercer is gone. Condition is re-checked at fire, so a return within 90 s keeps him.",
+              "eventPattern": "room_exited",
+              "condition": "data.roomId === 'scada_control' && globalVars.mercer_deferred && globalVars.grid_saved && !globalVars.in_scada_control && globalVars.mercer_fate === '' && !globalVars.mercer_ko && !globalVars.mercer_left",
+              "delayMs": 90000,
+              "setVisible": false,
+              "setGlobal": { "mercer_left": true }
+            },
+            {
+              "_comment": "m13 reload twin: hide Mercer on re-entry once he has left.",
+              "eventPattern": "room_entered:scada_control",
+              "condition": "globalVars.mercer_left === true",
+              "setVisible": false
+            },
+            {
+              "eventPattern": "game_loaded",
+              "condition": "globalVars.mercer_left === true",
+              "setVisible": false
+            },
+            {
+              "_comment": "B-1: after the feeders are reclosed, a reopen must not resume sabotage_running_rest. Person-chat opens on currentKnot.",
+              "eventPattern": "global_variable_changed:mercer_sabotage_reversed",
+              "condition": "value === true",
+              "targetKnot": "start"
+            }
           ]
         }
       ],
@@ -2778,6 +3076,10 @@ scada_password = "CascadeWindow19"
                 {
                   "condition": "globalVars.breakers_lost && !globalVars.countdown_expired",
                   "value": "PACIFIC NORTHWEST REGIONAL GRID CONTROL\nAUTOMATED SEQUENCE -- ABORT ACCEPTED\n\nSCHEDULED STEPS NOT YET EXECUTED\nCANCELLED\n\nBREAKER STATE\n135 OF 147 SUBSTATIONS HOLDING\n12 SUBSTATIONS OPEN (FEEDERS NOT RECLOSED)\nDARK ABOUT 2 HOURS, CREWS RECLOSING BY HAND\n\nOriginating host no longer reachable on the control VLAN.\nAbort authorised from the relay."
+                },
+                {
+                  "condition": "globalVars.mercer_sabotage_started && !globalVars.mercer_sabotage_reversed && !globalVars.breakers_lost && !globalVars.countdown_expired",
+                  "value": "PACIFIC NORTHWEST REGIONAL GRID CONTROL\nAUTOMATED SEQUENCE -- ABORT ACCEPTED\n\nSCHEDULED STEPS NOT YET EXECUTED\nCANCELLED\n\nBREAKER STATE\nTRANSFORMERS HOLDING\nFEEDERS OPENED BY MERCER: NOT RECLOSED\n\nOriginating host no longer reachable on the control VLAN.\nAbort authorised from the relay."
                 }
               ]
             }
@@ -2798,6 +3100,13 @@ scada_password = "CascadeWindow19"
           "takeable": false,
           "readable": true,
           "observations": "The countdown display, four feet wide. The sequence is loaded and waiting for its start signal.",
+          "observationVariants": [
+            { "condition": "globalVars.breakers_lost", "value": "The countdown display, four feet wide. Twelve substations south of the city are dark, and crews are reclosing by hand." },
+            { "condition": "globalVars.mercer_sabotage_started && !globalVars.mercer_sabotage_reversed", "value": "The countdown display, four feet wide. The feeders are opening. The reclose panel is on the wall by the mimic board." },
+            { "condition": "globalVars.grid_saved", "value": "The countdown display, four feet wide. The sequence has stopped. Nobody has thought to switch it off." },
+            { "condition": "globalVars.countdown_expired", "value": "The countdown display, four feet wide. Step one has run. Seattle is dark. The rest of the sequence is waiting on the abort." },
+            { "condition": "globalVars.cascade_armed", "value": "The countdown display, four feet wide. The sequence is counting down." }
+          ],
           "text": "AUTOMATED SEQUENCE -- LOADED\nAWAITING START SIGNAL FROM HOST\n\nThe sequence is local. Once the host starts it, it does not phone home, it cannot be paused from outside this building, and it does not care whether anyone is watching it.",
           "textVariants": [
             { "condition": "globalVars.breakers_lost", "value": "FEEDERS OPEN. 12 SUBSTATIONS SOUTH OF THE CITY DARK. CREWS RECLOSING BY HAND. ABOUT 2 HOURS." },
@@ -3009,7 +3318,7 @@ scada_password = "CascadeWindow19"
             {
               "_comment": "PASS 5 alignment r1 (M5): m04's Static pattern. He speaks first on every entry while he is still working: the first visit plays entry, a return after backing off plays back_at_it. Not onceOnly for that reason. Never once he has walked out, turned on the player or been knocked out.",
               "eventPattern": "room_entered:cable_vault",
-              "condition": "!globalVars.park_ko && globalVars.park_resolved !== 'talked' && globalVars.park_resolved !== 'ko'",
+              "condition": "!globalVars.park_ko && globalVars.park_resolved !== 'talked' && globalVars.park_resolved !== 'ko' && !globalVars.park_left",
               "conversationMode": "person-chat",
               "targetKnot": "start"
             },
@@ -3021,6 +3330,25 @@ scada_password = "CascadeWindow19"
             {
               "eventPattern": "room_entered:cable_vault",
               "condition": "globalVars.park_resolved === 'talked'",
+              "setVisible": false
+            },
+            {
+              "_comment": "m24: after the cut, Let him go does not set park_resolved. Hide him once that chat closes.",
+              "eventPattern": "conversation_closed:thomas_park",
+              "condition": "globalVars.backup_cut && !globalVars.park_ko",
+              "setVisible": false,
+              "setGlobal": { "park_left": true }
+            },
+            {
+              "_comment": "m24 reload twin: hide Park on vault re-entry once he has left.",
+              "eventPattern": "room_entered:cable_vault",
+              "condition": "globalVars.park_left === true",
+              "setVisible": false
+            },
+            {
+              "eventPattern": "game_loaded",
+              "condition": "globalVars.park_left === true",
+              "fireOnlyWhenLoaded": true,
               "setVisible": false
             }
           ],
@@ -3235,6 +3563,25 @@ scada_password = "CascadeWindow19"
     "adaeze_ko": false,
     "gwen_ko": false,
     "heard_ex_last_two": false,
-    "heard_ex_going_now": false
+    "heard_ex_going_now": false,
+
+<%# --- Story-fix slice 2b latches ---------------------------------------- %>
+    "in_operations_floor": false,
+    "in_scada_control": false,
+    "elena_chat_closed": false,
+    "redirect_settled": false,
+    "red_screen_barked": false,
+    "pritchard_red_barked": false,
+    "park_cut_hint_sent": false,
+    "backup_cut_told": false,
+    "mercer_deferred": false,
+    "mercer_left": false,
+    "mercer_left_told": false,
+    "fight_tip_sent": false,
+    "plant_nudge_sent": false,
+    "park_hint_given": false,
+    "park_left": false,
+    "in_cable_vault": false,
+    "hollis_fight_tips_pending": false
   }
 }

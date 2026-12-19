@@ -25,7 +25,8 @@ copy('minigames/phone-chat/phone-call-voice.js', 'phone-call-voice.mjs', s => s.
     .replace("'../person-chat/dialogue-pacing.js'", "'./dialogue-pacing.mjs'"));
 copy('systems/tts-delivery.js', 'tts-delivery.mjs');
 copy('systems/npc-los.js', 'npc-los.mjs');
-copy('systems/npc-manager.js', 'npc-manager.mjs', s => s.replace("'./npc-los.js'", "'./npc-los.mjs'")
+copy('systems/talk-busy.js', 'talk-busy.mjs');
+copy('systems/npc-manager.js', 'npc-manager.mjs', s => s.replace("'./npc-los.js'", "'./npc-los.mjs'").replace("'./talk-busy.js'", "'./talk-busy.mjs'")
     .replace("'../minigames/phone-chat/phone-chat-speaker.js'", "'./phone-chat-speaker.mjs'"));
 copy('systems/ink/ink-engine.js', 'ink-engine.mjs');
 copy('minigames/phone-chat/phone-chat-conversation.js', 'phone-chat-conversation.mjs',
@@ -212,6 +213,7 @@ test('a reopened voiced call hands each fresh line\'s note to the line it types 
         ui: { showNotification() {}, addChoices() {} },
         async _showStoryLine(raw, delay, delivery) { shown.push({ raw, delivery }); return true; },
         _endingKeptGoing: async () => false, _tagOptions: () => ({}), _releaseForcedCall() {}, _finishPretextCall: () => false,
+        _returnLaunchWaiting: () => false, _openReturnLaunch: () => false, _dropReturnLaunch: () => false,
         saveStoryState() {},
         // E5: _presentOutput hands a line's own tags to these after the line; a reopened call carries none here
         _runLineTags() {}, _applyLineTags() {}

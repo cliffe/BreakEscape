@@ -1,0 +1,132 @@
+{
+  "scenario_brief": "Test scenario for the needs.visit eventMapping command. Read the note on the hall desk and Vera walks to Orla in the annex, stays a few seconds, says a line and walks home. Read the second note and Vera is told to visit Sol in the vault, which her needsRooms forbid: the visit is dropped after 120 seconds and nothing hangs.",
+  "endGoal": "Watch Vera walk to Orla and back, and see the vault visit dropped. Nothing to solve.",
+  "startRoom": "visit_hall",
+  "startPosition": { "x": 4, "y": 5 },
+  "npcNeedsSeed": "visit_command",
+  "npcWindupMs": 0,
+  "globalVariables": {
+    "visit_go": false,
+    "visit_go_far": false,
+    "visit_done": false
+  },
+  "objectives": [
+    {
+      "aimId": "watch_the_visit",
+      "title": "Watch the visit",
+      "description": "Read the note on the desk and watch Vera walk to Orla.",
+      "status": "active",
+      "order": 0,
+      "tasks": [
+        { "taskId": "see_the_visit", "title": "See Vera walk to Orla and say her line", "type": "custom", "status": "active" }
+      ]
+    }
+  ],
+  "triggers": [
+    {
+      "id": "visit_done_trigger",
+      "on": "npc_visit_done:vera",
+      "where": { "kind": "visit" },
+      "actions": [
+        { "type": "set_global", "key": "visit_done", "value": true }
+      ]
+    }
+  ],
+  "rooms": {
+    "visit_hall": {
+      "type": "room_office",
+      "door_sign": "HALL",
+      "connections": { "east": "visit_annex" },
+      "objects": [
+        {
+          "type": "pc",
+          "id": "vera_desk",
+          "name": "Vera's desk",
+          "takeable": false,
+          "locked": false,
+          "position": { "x": 7, "y": 3 },
+          "observations": "Vera's desk PC.",
+          "affordance": { "satisfies": "work", "restores": 60, "useSeconds": 5 }
+        },
+        {
+          "type": "notes",
+          "id": "visit_note",
+          "name": "Note: tell Orla",
+          "takeable": false,
+          "readable": true,
+          "position": { "x": 2, "y": 3 },
+          "observations": "A note on the hall desk.",
+          "text": "Vera: go and tell Orla the report is late.",
+          "onRead": { "setVariable": { "visit_go": true } }
+        },
+        {
+          "type": "notes",
+          "id": "visit_note_far",
+          "name": "Note: tell Sol",
+          "takeable": false,
+          "readable": true,
+          "position": { "x": 2, "y": 6 },
+          "observations": "A second note on the hall desk.",
+          "text": "Vera: go and tell Sol the report is late.",
+          "onRead": { "setVariable": { "visit_go_far": true } }
+        }
+      ],
+      "npcs": [
+        {
+          "id": "vera",
+          "displayName": "Vera",
+          "npcType": "person",
+          "position": { "x": 6, "y": 5 },
+          "spriteSheet": "female_office_worker",
+          "storyPath": "scenarios/test_needs_visit_command/ink/visitor.json",
+          "currentKnot": "start",
+          "needsHome": "vera_desk",
+          "needsSpeed": 90,
+          "needsRooms": ["visit_hall", "visit_annex"],
+          "needs": { "work": { "decayPerMin": 0.1, "urgentAt": 20, "initial": 100 } },
+          "eventMappings": [
+            { "eventPattern": "global_variable_changed:visit_go", "onceOnly": true, "needs": { "visit": { "npcId": "orla", "useSeconds": 4 } } },
+            { "eventPattern": "global_variable_changed:visit_go_far", "onceOnly": true, "needs": { "visit": { "npcId": "sol", "useSeconds": 4 } } },
+            { "eventPattern": "npc_visit_done:vera", "onceOnly": true, "bark": "Orla, the report is late. Sorry to barge in.", "completeTask": "see_the_visit" }
+          ]
+        }
+      ]
+    },
+    "visit_annex": {
+      "type": "room_office",
+      "door_sign": "ANNEX",
+      "connections": { "west": "visit_hall", "east": "visit_vault" },
+      "objects": [],
+      "npcs": [
+        {
+          "id": "orla",
+          "displayName": "Orla",
+          "npcType": "person",
+          "position": { "x": 5, "y": 4 },
+          "spriteSheet": "male_office_worker_v2",
+          "spriteTalk": "assets/characters/male_office_worker_talk.png",
+          "storyPath": "scenarios/test_needs_visit_command/ink/visitor.json",
+          "currentKnot": "start"
+        }
+      ]
+    },
+    "visit_vault": {
+      "type": "room_office",
+      "door_sign": "VAULT",
+      "connections": { "west": "visit_annex" },
+      "objects": [],
+      "npcs": [
+        {
+          "id": "sol",
+          "displayName": "Sol",
+          "npcType": "person",
+          "position": { "x": 5, "y": 4 },
+          "spriteSheet": "male_office_worker_v2",
+          "spriteTalk": "assets/characters/male_office_worker_talk.png",
+          "storyPath": "scenarios/test_needs_visit_command/ink/visitor.json",
+          "currentKnot": "start"
+        }
+      ]
+    }
+  }
+}

@@ -562,30 +562,44 @@ export class RFIDMinigame extends MinigameScene {
             this.ui.showSuccess(result.message);
 
             // Tell the server, so the copy carries its owner's identity at access lists
-            this.recordCloneOnServer(cardData);
+            const record = this.recordCloneOnServer(cardData);
 
-            // Emit event
-            if (window.eventDispatcher) {
-                window.eventDispatcher.emit('card_cloned', {
-                    cardName: cardData.name,
-                    cardHex: cardData.rfid_hex,
-                    cardId: cardData.card_id || window.lockRef?.(cardData),
-                    cardOwner: (this.cloneSource && this.cloneSource.npc_id) || cardData.owner,
-                    timestamp: Date.now()
-                });
-            }
+            const finish = () => {
+                // Emit event
+                if (window.eventDispatcher) {
+                    window.eventDispatcher.emit('card_cloned', {
+                        cardName: cardData.name,
+                        cardHex: cardData.rfid_hex,
+                        cardId: cardData.card_id || window.lockRef?.(cardData),
+                        cardOwner: (this.cloneSource && this.cloneSource.npc_id) || cardData.owner,
+                        timestamp: Date.now()
+                    });
+                }
 
-            this.gameResult = {
-                success: true,
-                cardSaved: true,
-                cardData: cardData
+                this.gameResult = {
+                    success: true,
+                    cardSaved: true,
+                    cardData: cardData
+                };
+
+                setTimeout(() => {
+                    this.complete(true);
+                    // Back in the world (or the chat) nothing else shows the copy worked (shot 18)
+                    window.gameAlert?.(savedCardConfirmation(cardData), 'success', 'Card copied', 4000, { immediate: true, overChat: true });
+                }, 1500);
             };
 
-            setTimeout(() => {
-                this.complete(true);
-                // Back in the world (or the chat) nothing else shows the copy worked (shot 18)
-                window.gameAlert?.(savedCardConfirmation(cardData), 'success', 'Card copied', 4000, { immediate: true, overChat: true });
-            }, 1500);
+            if (record && this.cloneSource && this.cloneSource.npc_id) {
+                // A chat clone: the story reads card_cloned to mark the copy as made, so wait for the
+                // server's answer. A refusal (403) is treated as a cancelled read; a slow answer does not hold the reader.
+                const wait = Promise.race([record, new Promise(resolve => setTimeout(resolve, 4000))]);
+                wait.then(() => {
+                    if (this._cloneRefused) this.refuseClone(cardData);
+                    else finish();
+                });
+            } else {
+                finish();
+            }
         } else {
             this.ui.showError(result.message);
 
@@ -593,6 +607,18 @@ export class RFIDMinigame extends MinigameScene {
                 this.ui.showCardDataScreen(cardData);
             }, 1500);
         }
+    }
+
+    /**
+     * The server refused to record a chat clone (403): the copy would open nothing, so the copier does not keep it,
+     * no card_cloned is emitted and the chat treats the read as cancelled.
+     * @param {Object} cardData - The card that was saved locally
+     */
+    refuseClone(cardData) {
+        this.dataManager.removeSavedCard?.(cardData && cardData.card_id);
+        this.ui.showError("The copier couldn't keep that card. Try again.");
+        this.gameResult = { success: false, cardSaved: false };
+        setTimeout(() => this.complete(false), 1500);
     }
 
     /**
@@ -626,6 +652,7 @@ export class RFIDMinigame extends MinigameScene {
         // The display card the server stores for the list (SYNC_DELTAS_PLAN P1): identity
         // comes from the server's definition, only rfid_data is read from this.
         const savedCard = this.dataManager?.savedCardForServer?.(cardData) || null;
+        this._cloneRefused = false;
         const record = Promise.resolve()
             .then(() => apiClient.cloneCard(body, cardId, savedCard))
             .then(answer => {
@@ -633,6 +660,8 @@ export class RFIDMinigame extends MinigameScene {
                 return answer;
             })
             .catch(error => {
+                // 403: the server answered no (not a dropped connection)
+                this._cloneRefused = !!(error && error.status === 403);
                 console.warn('💾 Could not record card copy on server:', error && error.message);
                 return null;
             });
@@ -763,15 +792,17 @@ export class RFIDMinigame extends MinigameScene {
         if (window.MinigameFramework && window.MinigameFramework.currentMinigame !== this) {
             return super.complete(success, this.gameResult);
         }
-        // Check if we need to return to conversation
-        if (window.pendingConversationReturn && window.returnToConversationAfterRFID) {
+        // Check if we need to return to conversation. Fall back to this module's
+        // own return if index.js has not assigned the window copy yet.
+        const resumeChat = window.returnToConversationAfterRFID || returnToConversationAfterRFID;
+        if (window.pendingConversationReturn && resumeChat) {
             console.log('Returning to conversation after RFID minigame');
             // Handing back to the chat: the framework keeps the pending return, and the NPC
             // stays in chat until the restart (R3 m3)
             this._returnsToChat = true;
             window.pendingConversationReturn.returning = true;
             setTimeout(() => {
-                window.returnToConversationAfterRFID();
+                resumeChat();
             }, 100);
         }
 
@@ -835,6 +866,109 @@ export function startRFIDMinigame(lockable, type, params) {
 export function returnToConversationAfterRFID() {
     console.log('Returning to conversation after RFID minigame');
 
+    // Helpers stay inside this function: npc-chat-resume and clone-keycard-after-line
+    // lift the function out of the source and run it on its own.
+    function chatIsRunning(state) {
+        const cur = window.MinigameFramework && window.MinigameFramework.currentMinigame;
+        if (!cur || cur._ending) return false;
+        if (cur._sceneType !== state.type) return false;
+        if (cur.gameState && cur.gameState.isActive === false) return false;
+        const id = cur.npcId || (cur.params && cur.params.npcId);
+        return !state.npcId || !id || id === state.npcId;
+    }
+    function npcIsKnockedOut(npcId) {
+        if (!npcId) return false;
+        try {
+            if (window.npcHostileSystem && typeof window.npcHostileSystem.isNPCKO === 'function'
+                && window.npcHostileSystem.isNPCKO(npcId) === true) return true;
+        } catch (e) { /* combat state unavailable */ }
+        const npc = window.npcManager && typeof window.npcManager.getNPC === 'function'
+            ? window.npcManager.getNPC(npcId) : null;
+        const koVar = npc && npc.globalVarOnKO;
+        return !!(koVar && window.gameState && window.gameState.globalVariables
+            && window.gameState.globalVariables[koVar] === true);
+    }
+    function playerIsKnockedOut() {
+        try { return typeof window.playerIsKnockedOut === 'function' && window.playerIsKnockedOut() === true; }
+        catch (e) { return false; }
+    }
+    function returnWasSuperseded(state) {
+        if (window.pendingConversationReturn !== state) return true;
+        const cur = window.MinigameFramework && window.MinigameFramework.currentMinigame;
+        if (!cur || cur._ending) return false;
+        // The reader we are returning from is not a takeover
+        if (cur._sceneType === 'rfid') return false;
+        if (cur._sceneType === state.type) {
+            const id = cur.npcId || cur.currentNPCId || (cur.params && cur.params.npcId);
+            // A chat with a different NPC that opened in the gap is not ours
+            if (state.npcId && id && id !== state.npcId) return true;
+            return false;
+        }
+        return true;
+    }
+    function tearDownHalfOpenChat(state) {
+        const fw = window.MinigameFramework;
+        const cur = fw && fw.currentMinigame;
+        if (!cur) return;
+        const isChat = cur._sceneType === state.type
+            || cur._sceneType === 'person-chat' || cur._sceneType === 'phone-chat';
+        if (!isChat) return;
+        const id = cur.npcId || cur.currentNPCId || (cur.params && cur.params.npcId);
+        if (state.npcId && id && id !== state.npcId) return;
+        try {
+            if (typeof fw.endMinigame === 'function') fw.endMinigame(false, null);
+        } catch (e) { /* a half-built chat may throw in cleanup */ }
+        if (fw.currentMinigame === cur) fw.currentMinigame = null;
+    }
+    function abandonReturn(state, reason) {
+        if (window.pendingConversationReturn === state) window.pendingConversationReturn = null;
+        console.warn('Could not resume the chat with', state.npcId, 'after the card reader:', reason);
+    }
+    function resumeCloneChat(state, isRetry) {
+        if (window.pendingConversationReturn !== state) return;
+        if (chatIsRunning(state)) {
+            window.pendingConversationReturn = null;
+            return;
+        }
+        if (returnWasSuperseded(state)) {
+            if (window.pendingConversationReturn === state) window.pendingConversationReturn = null;
+            return;
+        }
+        if (playerIsKnockedOut() || npcIsKnockedOut(state.npcId)) {
+            tearDownHalfOpenChat(state);
+            abandonReturn(state, playerIsKnockedOut() ? 'the player is knocked out' : 'the NPC is knocked out');
+            return;
+        }
+
+        let thrown = null;
+        try {
+            if (state.type === 'person-chat' || state.type === 'phone-chat') {
+                window.MinigameFramework.startMinigame(state.type, null, {
+                    npcId: state.npcId,
+                    fromTag: true  // Flag to indicate resuming from tag action
+                });
+            }
+        } catch (err) {
+            thrown = err;
+        }
+
+        // Clear pending only once the chat is actually running
+        if (chatIsRunning(state)) {
+            if (window.pendingConversationReturn === state) window.pendingConversationReturn = null;
+            return;
+        }
+
+        tearDownHalfOpenChat(state);
+
+        const noRetry = isRetry || returnWasSuperseded(state)
+            || playerIsKnockedOut() || npcIsKnockedOut(state.npcId);
+        if (!noRetry) {
+            setTimeout(() => resumeCloneChat(state, true), 250);
+            return;
+        }
+        abandonReturn(state, thrown || 'the chat did not start');
+    }
+
     // Check if there's a pending conversation return
     if (window.pendingConversationReturn) {
         const conversationState = window.pendingConversationReturn;
@@ -850,18 +984,7 @@ export function returnToConversationAfterRFID() {
             conversationState.resuming = true;
             // Small delay to ensure RFID minigame is fully closed
             setTimeout(() => {
-                try {
-                    if (conversationState.type === 'person-chat' || conversationState.type === 'phone-chat') {
-                        window.MinigameFramework.startMinigame(conversationState.type, null, {
-                            npcId: conversationState.npcId,
-                            fromTag: true  // Flag to indicate resuming from tag action
-                        });
-                    }
-                } catch (err) {
-                    console.warn('Could not resume the chat with', conversationState.npcId, 'after the card reader:', err);
-                } finally {
-                    if (window.pendingConversationReturn === conversationState) window.pendingConversationReturn = null;
-                }
+                resumeCloneChat(conversationState, false);
             }, 50);
         }
     } else {

@@ -31,6 +31,12 @@ module BreakEscape
       end
     end
 
+    # Every desk's `onFailGlobal` name, sorted and unique: the globals a burned desk sets. These are
+    # server-owned (a client sync cannot write them). [] when no desk names one.
+    def on_fail_global_names(scenario)
+      desks(scenario).values.filter_map { |desk| desk['onFailGlobal'] }.uniq.sort
+    end
+
     # [desk_id, desk] for the first desk served by this NPC, else nil
     def desk_for_npc(scenario, npc_id)
       return nil unless npc_id.is_a?(String) && !npc_id.empty?
@@ -135,6 +141,30 @@ module BreakEscape
       !questions.empty? && questions.all? { |qid| !normalise_answer(recovery[qid]).empty? }
     end
 
+    # Where a phone that lists `line` sits: nil for a starting-inventory phone, else its room id.
+    # Mirrors the client's contact list (phone-chat-ui.js listContacts, npc-manager.js
+    # getNPCsByPhone): the line NPC must be on the phone's phoneId, and the phone's npcIds, when it
+    # has any, must name it. Only top-level starting items and room objects (not containers).
+    # Empty when `line` is not a phone-type room NPC with a phoneId, or no phone lists it.
+    def phone_line_sources(scenario, line)
+      return [] unless scenario.is_a?(Hash) && scenario['rooms'].is_a?(Hash) && line.is_a?(String) && !line.empty?
+
+      npcs = scenario['rooms'].values.flat_map { |room| room.is_a?(Hash) ? Array(room['npcs']).grep(Hash) : [] }
+      npc = npcs.find { |n| n['id'] == line }
+      phone_id = npc && npc['npcType'] == 'phone' ? npc['phoneId'] : nil
+      return [] unless phone_id.is_a?(String) && !phone_id.empty?
+
+      lists = lambda do |obj|
+        obj.is_a?(Hash) && obj['type'] == 'phone' && obj['phoneId'] == phone_id &&
+          (Array(obj['npcIds']).empty? || Array(obj['npcIds']).include?(line))
+      end
+      sources = Array(scenario['startItemsInInventory']).any?(&lists) ? [nil] : []
+      scenario['rooms'].each do |room_id, room|
+        sources << room_id if room.is_a?(Hash) && Array(room['objects']).any?(&lists)
+      end
+      sources
+    end
+
     def build_desk(desk)
       verify = VERIFY.include?(desk['verify']) ? desk['verify'] : 'questions'
       questions = desk['questions'].is_a?(Array) ? desk['questions'].select { |q| q.is_a?(String) && !q.empty? }.uniq : []
@@ -150,9 +180,26 @@ module BreakEscape
         'minCorrect' => min,
         'maxTries' => tries,
         'resets' => resets,
-        'questionLabels' => desk['questionLabels'].is_a?(Hash) ? desk['questionLabels'] : {}
+        'phoneLine' => desk['phoneLine'].is_a?(String) && !desk['phoneLine'].empty? ? desk['phoneLine'] : nil,
+        'questionLabels' => desk['questionLabels'].is_a?(Hash) ? desk['questionLabels'] : {},
+        'onFailGlobal' => desk['onFailGlobal'].is_a?(String) && !desk['onFailGlobal'].empty? ? desk['onFailGlobal'] : nil,
+        'lastTryWarning' => warning_text(desk)
       }
     end
     private_class_method :build_desk
+
+    WARNING_MAX = 200
+
+    # The desk NPC's line for the last try. Plain text only, control characters dropped, 200
+    # characters at most; nil unless the desk has an onFailGlobal (the line has nothing to warn
+    # about otherwise) and the text is non-empty.
+    def warning_text(desk)
+      return nil unless desk['onFailGlobal'].is_a?(String) && !desk['onFailGlobal'].empty?
+      return nil unless desk['lastTryWarning'].is_a?(String)
+
+      text = desk['lastTryWarning'].scrub('').gsub(/[[:cntrl:]]/, ' ').strip[0, WARNING_MAX]
+      text.empty? ? nil : text
+    end
+    private_class_method :warning_text
   end
 end

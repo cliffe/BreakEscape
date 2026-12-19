@@ -1,0 +1,26 @@
+{
+ "globals": {
+  "ransom_decision_made": true,
+  "ghost_deal_accepted": true,
+  "ghost_keys_used": false,
+  "paid_ransom": true
+ },
+ "steps": [
+  {
+   "note": "r46 (S2-5, S10 G1e): exposed, deal accepted, then paid. Ghost got the money and the example."
+  },
+  {
+   "talk": "debrief",
+   "knot": "hospital_exposed_path"
+  },
+  {
+   "said": [
+    "Ghost got the money and the example"
+   ],
+   "notSaid": [
+    "The deal never ran",
+    "Ghost got nothing from you"
+   ]
+  }
+ ]
+}

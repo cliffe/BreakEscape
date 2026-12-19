@@ -1,0 +1,28 @@
+{
+ "steps": [
+  {
+   "note": "PX-M4 (a): Vos opens the outer lock on the secret path; while a share is still live he warns that it goes out."
+  },
+  {
+   "set": {
+    "vos_secret_known": true,
+    "share_zero_day": "live",
+    "share_resale": "live"
+   }
+  },
+  {
+   "talk": "vos",
+   "picks": [
+    "Your second buyer"
+   ]
+  },
+  {
+   "said": [
+    "The door is open."
+   ],
+   "notSaid": [
+    "Their share went out when that opened."
+   ]
+  }
+ ]
+}

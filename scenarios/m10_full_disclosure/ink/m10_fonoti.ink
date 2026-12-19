@@ -21,33 +21,52 @@ VAR fon_shift_used = false  // "Shift change" has been tried at the challenge
 - else:
     {
     // Dialogue R1 m5: no card to hand over once the lock is open.
-    - outer_lock_open:
+    - outer_lock_open and fon_card_given:
         Sione Fonoti: Door's open, so I guess my shift's done. Go on through.
+    // PX-m22 (OC5): opened without his card, he is suspicious.
+    - outer_lock_open:
+        Sione Fonoti: My card's still on my belt, and that door's open. Somebody's going to ask me how.
     - fon_card_given:
         Sione Fonoti: I'm off shift, far as I'm concerned. Go on through.
     - else:
-        Sione Fonoti: Evening. Nobody comes up the stair this late. They told me somebody would tonight. Not why.
+        Sione Fonoti: Evening. Nobody comes up the stair at this hour. They told me somebody would tonight. Not why.
     }
 }
 + {not fon_card_given and not outer_lock_open and gallery_rota_read} [The rota says you carry the card.]
     ~ fon_card_given = true
     #give_item:notes:gallery_code_card
     Sione Fonoti: It does, huh. Okay. It's only a card. Here. #delivery: slowly after the first sentence, giving in
+    {(share_zero_day == "live" or share_zero_day == "traced" or share_resale == "live") and not lock_warning_said:
+        ~ lock_warning_said = true
+        Sione Fonoti: One more thing. They told me that when this lock opens, something gets sent out. I don't know what.
+    }
     -> talk
 + {not fon_card_given and not outer_lock_open and ghost_gift == "card"} [Ghost says you'll want to be off shift.]
     ~ fon_card_given = true
     #give_item:notes:gallery_code_card
     Sione Fonoti: I don't know any Ghost. But I'd like to be off shift. Take it.
+    {(share_zero_day == "live" or share_zero_day == "traced" or share_resale == "live") and not lock_warning_said:
+        ~ lock_warning_said = true
+        Sione Fonoti: One more thing. They told me that when this lock opens, something gets sent out. I don't know what.
+    }
     -> talk
 + {not fon_card_given and not outer_lock_open and victoria_gallery == "walked"} [Sterling sent me.]
     ~ fon_card_given = true
     #give_item:notes:gallery_code_card
     Sione Fonoti: The lady in the good coat. She walked right past me. Here, then.
+    {(share_zero_day == "live" or share_zero_day == "traced" or share_resale == "live") and not lock_warning_said:
+        ~ lock_warning_said = true
+        Sione Fonoti: One more thing. They told me that when this lock opens, something gets sent out. I don't know what.
+    }
     -> talk
 + {not fon_card_given and not outer_lock_open and vos_outcome == "bought"} [Vos sold you out.]
     ~ fon_card_given = true
     ~ lock_guard_stood_down = true  // puzzle chains P6
     Sione Fonoti: The Dutch guy. Figures. You've got his card, so you don't need mine. I'll stand over here.
+    {(share_zero_day == "live" or share_zero_day == "traced" or share_resale == "live") and not lock_warning_said:
+        ~ lock_warning_said = true
+        Sione Fonoti: One more thing. They told me that when this lock opens, something gets sent out. I don't know what.
+    }
     -> talk
 + {fon_card_given or outer_lock_open} [Thanks.]
     Sione Fonoti: Sure. Mind the grating by the stair. It's loose.
@@ -78,6 +97,10 @@ VAR fon_shift_used = false  // "Shift change" has been tried at the challenge
     -> talk
 }
 Sione Fonoti: Hey. That's the core door. Who said you could open it?
+{(share_zero_day == "live" or share_zero_day == "traced" or share_resale == "live") and not lock_warning_said:
+    ~ lock_warning_said = true
+    Sione Fonoti: They told me that when it opens, something gets sent out.
+}
 + [Shift change. Orders from upstairs.]
     ~ fon_shift_used = true
     Sione Fonoti: Nobody tells me anything. Okay. Go on. #delivery: slowly after the first sentence, giving in

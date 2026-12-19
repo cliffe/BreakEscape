@@ -255,6 +255,12 @@
       "optional": false
     },
     {
+      "id": "grant_lodge_q_trace",
+      "label": "Printout of the trace<br/>(granted)",
+      "kind": "item",
+      "optional": false
+    },
+    {
       "id": "card_lodge_secretary_card",
       "label": "Staff card<br/>(Siobhan Doyle)",
       "kind": "key",
@@ -753,6 +759,12 @@
       "from": "lodge_office",
       "to": "lock_lodge_door_log",
       "soft": false
+    },
+    {
+      "from": "lodge_quay",
+      "to": "grant_lodge_q_trace",
+      "soft": true,
+      "label": "se_intel_oduya_trace"
     },
     {
       "from": "lodge_office",

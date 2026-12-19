@@ -13,6 +13,8 @@
 
 // Ink-owned state
 VAR voltage_confronted = false           // Has the confrontation played?
+VAR confrontation_choice_seen = false    // local: the standoff narration has played once (survives reload; visit counts do not)
+VAR voltage_number_stated = false        // local: he stated the casualty figure (survives reload; visit counts do not)
 // Pass 5: skip the standoff re-entry lines once, right after a goodbye (m03 hub_quiet).
 VAR voltage_quiet = false
 // Phase 4 dialogue C1 (D5-32): now a synced global, set with #set_global; the
@@ -42,6 +44,7 @@ VAR voltage_print_on_bypass = false
 // operatives_defeated counter only ever counted Cipher and Relay.
 VAR operative_cipher_defeated = false
 VAR operative_relay_defeated = false
+VAR cipher_walked = false                // global; Cipher left after the crew talk
 // Pass 5 A1: the button stance is offered only once grid control can take the
 // shed (the same two conditions as the ESD's permissive, less Voltage himself).
 VAR attack_mechanism_known = false
@@ -128,15 +131,27 @@ EXTERNAL player_name()
 - down >= 3:
     Three of my people down. Thorough.
 - down == 2:
-    Two of my people down.
+    {cipher_walked:
+        Two of my people down, and Cipher's stopped answering.
+    - else:
+        Two of my people down.
+    }
 - down == 1:
-    You got past my people.
+    {cipher_walked:
+        You got past my people. Cipher's stopped answering.
+    - else:
+        You got past my people.
+    }
 - else:
     // Phase 4 dialogue C1 (D5-1): Static's challenge always plays first.
     {static_stood_aside:
         And Static let you walk up to my bench. He'll explain that later.
     - else:
-        You got past my people.
+        {cipher_walked:
+            You got past my people. Cipher's stopped answering.
+        - else:
+            You got past my people.
+        }
     }
 }
 
@@ -242,11 +257,12 @@ Voltage: We didn't make it fragile. We just stopped pretending it wasn't.
 
 === voltage_states_the_number ===
 #speaker:voltage
+~ voltage_number_stated = true
 
 #set_global:blackout_named:true
 Narrator: He answers without hesitating, and without looking away.
 
-Voltage: Eleven on site tonight. Nine on the night crew in Hall 2, the duty engineer, and the man on the gate.
+Voltage: Eleven on site tonight. Nine on the night crew{crew_hurt:, eight of them in Hall 2|, all in Hall 2}, the duty engineer, and the man on the gate.
 
 Voltage: On the feed, best case, forty-odd. Oxygen concentrators, the dialysis unit at Saint Aldate's, home ventilators. That's the number Blackout signed, and I countersigned.
 
@@ -288,9 +304,9 @@ Voltage: I run this site. Blackout signs for Critical Mass. Above him it stops b
 // sticky stance options, each setting ONE outcome variable and diverging, with
 // #hostile handing the fight to the engine rather than narrating it.
 //
-// Every branch MUST fire #complete_task:confront_voltage. The task is on the
-// critical path to the mission-conclusion aim, so an unresolved branch would
-// strand the ending.
+// Arrest, button and after-trigger branches fire #complete_task:confront_voltage.
+// The fight branch leaves the task for the npc_ko:voltage mapping (slice B).
+// The task is on the critical path to the mission-conclusion aim.
 // ===========================================
 
 === confrontation_choice ===
@@ -298,20 +314,17 @@ Voltage: I run this site. Blackout signs for Critical Mass. Above him it stops b
 
 // Phase 4 dialogue C1 (D5-6): the narration plays on the first visit only, and
 // claims the dilemma only when the button is on offer.
-{confrontation_choice == 1:
-    {attack_mechanism_known and anomaly_detected:
-        Narrator: The laptop's open on the bench, the trigger armed on screen. Behind him, on the wall, is the red mushroom head of the hardwired shutdown. Fighting him starts a clock on that laptop.
-    - else:
-        Narrator: The laptop's open on the bench, the trigger armed on screen. Behind him, on the wall, is the red mushroom head of the hardwired shutdown.
-    }
+{not confrontation_choice_seen:
+    Narrator: The laptop's open on the bench, the trigger armed on screen. Behind him, on the wall, is the red mushroom head of the hardwired shutdown. Fighting him starts a clock on that laptop.
 }
+~ confrontation_choice_seen = true
 
 // Pass 5 A1: before grid control will take the shed, the button does nothing,
 // so he says so, and the button stance isn't offered.
 {attack_mechanism_known and anomaly_detected:
     Voltage: So. The button, or me.
 - else:
-    Voltage: The button? Press it. Grid control will not take the load off on what you have got.
+    Voltage: The button? Go on. Grid control won't drop the load on your say-so.
 }
 
 // PASS 3 P11a/P11b: with Static up, a fight is a race he can win, so "both" is
@@ -319,7 +332,7 @@ Voltage: I run this site. Blackout signs for Critical Mass. Above him it stops b
 // Round 2 (browser O1): "both" only parses when the button is on offer.
 {
 - operative_static_defeated:
-    Voltage: Static's down. So it's you, me, and one keystroke.
+    Voltage: So it's you, me, and one keystroke.
 - attack_mechanism_known and anomaly_detected:
     Voltage: Fight me and the keystroke lands before you get to your button. I'd decide quickly.
 - else:
@@ -331,7 +344,7 @@ Voltage: I run this site. Blackout signs for Critical Mass. Above him it stops b
 === confrontation_stances ===
 #speaker:voltage
 
-+ [I'm taking you down. Now.] #color:red
++ [I'm taking you down. Now. (He'll go for the laptop.)] #color:red
     -> choice_fight
 
 // m04 S8-09: once-only, only when the player has read the layout. He answers; the stances stay.
@@ -364,7 +377,6 @@ Voltage: I run this site. Blackout signs for Critical Mass. Above him it stops b
 #speaker:voltage
 ~ voltage_confronted = true
 
-#complete_task:confront_voltage
 Voltage: Then you'll have to be faster than one keystroke.
 // Pass 5 A3: Static is no longer only a man you talk to. If he's still up when
 // the fight starts, he comes in with it.
@@ -487,6 +499,9 @@ Narrator: The dock door bangs open onto the loading bay and the cold, and he's g
 }
 
 + [Take him down.] #color:red
+    {vented_by_trigger:
+        Voltage: Then finish it.
+    }
     #hostile
     #exit_conversation
     -> voltage_after_trigger
@@ -530,7 +545,7 @@ Narrator: The dock door bangs open onto the loading bay and the cold, and he's g
 * [Nothing you want to tell me?]
     // Phase 4 dialogue C2 (D6-10): only if he stated it on this route. The visit
     // count is lost on a reload, and the fallback is still true then.
-    {voltage_states_the_number:
+    {voltage_number_stated:
         Voltage: I told you the number. The only true thing anyone said in here tonight.
     - else:
         Voltage: Read the casualty model on that bench. It's the only honest document in the building.

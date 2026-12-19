@@ -111,12 +111,6 @@
       "optional": false
     },
     {
-      "id": "maintenance_log_backup",
-      "label": "Maintenance Log (Backup)",
-      "kind": "item",
-      "optional": true
-    },
-    {
       "id": "break_room",
       "label": "Break Room",
       "kind": "room",
@@ -390,16 +384,6 @@
       "from": "my_passwords",
       "to": "lock_vm_launcher_intro_linux",
       "soft": false
-    },
-    {
-      "from": "storage_closet",
-      "to": "maintenance_log_backup",
-      "soft": true
-    },
-    {
-      "from": "maintenance_log_backup",
-      "to": "door_it_room",
-      "soft": true
     },
     {
       "from": "break_room",

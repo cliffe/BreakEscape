@@ -117,7 +117,7 @@ const HAS = [
     ["S56 other way", "H", "Then the other way. There's a sealed case behind the rack in the server room. Not hospital kit, no key for it anywhere."],
     ["S56 try it", "H", "Then try it."],
     ["S56 hub choice (gate)", "H", "+ {flag_database_submitted and not offline_keys_recovered and not ransom_decision_made} [I need the offline backup keys]"],
-    ["S57", "H", "No code on file and nobody to ask. There's a sealed case behind the server rack that isn't hospital kit. Pick its latch."],
+    ["S57", "H", "No code on file. There's a PIN cracker behind the server rack. Pick the case's lock and take it to the safe in Val's office."],
     ["S58 choice", "H", "[How many flags am I after?]"],
     ["S58 flags", "H", "Four flags on that box. One is in its public files, no login needed. Gary's login gets the next."],
     ["S58 flags 2", "H", "The last two are Ghost's own logs, and only root can read them."],
@@ -137,7 +137,7 @@ const HAS = [
     ["S61 doors", "H", "They can see which doors you've opened, and they want you to know it."],
     ["S61 pressure", "H", "Mostly that's pressure. Don't assume it's all they can do."],
     ["D1 reply", "H", "They say so. What Ghost wants is this hospital made an example, so the next one pays the day the note lands."],
-    ["D1 board", "H", "Ghost's right about the board. Ghost also costed the dead first."],
+    ["D1 board", "H", "Ghost's own papers projected deaths before the operation started, and they went ahead anyway."],
     ["D1 choice", "H", "[What do we do about ENTROPY's cells?]"],
     ["D2", "H", "A clean release shipped days later, in 2010. Their backup appliance was built from the poisoned one, and the vendor won't patch it. Your target."],
     ["S62 gate (HaX)", "H", "{cover_burned and not insider_advice_given and not insider_identified} [Who pulls"],
@@ -222,9 +222,10 @@ test('HaX: keypad hint is two tiers, pointer first, plain second (S67)', () => {
     assert.ok(a >= 0 && b > a, 'keypad block sits before the cracker line');
     const block = advice.slice(a, b);
     // The pointer plays first in a game (the else arm, which also sets the flag); the plain line is the
-    // `{keypad_hint_pointed:` arm, so it only plays once the pointer has been given.
+    // `{keypad_hint_pointed or keypad_nudge_sent:` arm, so it only plays once the pointer has been given,
+    // by HaX's hub or by the S7 Boardroom keypad text (keypad_nudge_sent, a synced scenario global).
     const bl = block.split('\n').map(l => l.trim());
-    const arm = bl.indexOf('{keypad_hint_pointed:');
+    const arm = bl.indexOf('{keypad_hint_pointed or keypad_nudge_sent:');
     const els = bl.indexOf('- else:');
     const plain = bl.indexOf("Kim's desk diary has the keypad code.");
     const pointer = bl.indexOf("The boardroom's on a keypad. Somebody senior will have written the code down.");
@@ -297,7 +298,7 @@ test('Gary: ~ gary_leaving = true at all seven exits, each followed by #exit_con
 
 test('Gary and Hodan: every VAR is a scenario global or a known local', () => {
     const LOCAL = {
-        GW: ['gave_lanyard', 'lanyard_refused', 'topic_warnings', 'topic_vulnerability', 'topic_family', 'topic_passwords', 'showed_him_the_email', 'met_gary', 'gary_protected_locally', 'gary_waiting_primed', 'hub_quiet', 'radio_burn_heard', 'cost_checked', 'cost_failed', 'gary_said_decision', 'gary_leaving', 'gary_box_said'],
+        GW: ['gave_lanyard', 'lanyard_refused', 'topic_warnings', 'topic_vulnerability', 'topic_family', 'topic_passwords', 'showed_him_the_email', 'met_gary', 'gary_protected_locally', 'gary_waiting_primed', 'hub_quiet', 'radio_burn_heard', 'cost_checked', 'cost_failed', 'gary_said_decision', 'gary_leaving', 'gary_box_said', 'gary_cabinet_followup_done', 'gary_accused', 'gary_accuse_soft_heard'],
         HW: ['hub_quiet', 'met_player', 'hodan_quiet_seeker'],
     };
     for (const f of ['GW', 'HW']) {

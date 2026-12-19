@@ -21,10 +21,11 @@ const here = dirname(fileURLToPath(import.meta.url));
 const sys = join(here, '../../public/break_escape/js/systems');
 const dir = mkdtempSync(join(tmpdir(), 'phone-call-queue-test-'));
 writeFileSync(join(dir, 'npc-los.mjs'), readFileSync(join(sys, 'npc-los.js'), 'utf8'));
+writeFileSync(join(dir, 'talk-busy.mjs'), readFileSync(join(sys, 'talk-busy.js'), 'utf8'));
 writeFileSync(join(dir, 'phone-chat-speaker.mjs'),
     readFileSync(join(sys, '../minigames/phone-chat/phone-chat-speaker.js'), 'utf8'));
 writeFileSync(join(dir, 'npc-manager.mjs'),
-    readFileSync(join(sys, 'npc-manager.js'), 'utf8').replace("'./npc-los.js'", "'./npc-los.mjs'")
+    readFileSync(join(sys, 'npc-manager.js'), 'utf8').replace("'./npc-los.js'", "'./npc-los.mjs'").replace("'./talk-busy.js'", "'./talk-busy.mjs'")
         .replace("'../minigames/phone-chat/phone-chat-speaker.js'", "'./phone-chat-speaker.mjs'"));
 
 globalThis.window = { gameState: { globalVariables: {} } };
@@ -235,7 +236,7 @@ test('phone-chat ended by another opening over it during the intro preload: star
                 opened.push(id);
                 this.ui.elements.contactListView.style.display = 'none';
             },
-            _flushPendingMessages() {}, _emitConversationClosed() {}, _endSocialRun() {}, _resetRingerCallOnTeardown() {}
+            _flushPendingMessages() {}, _emitConversationClosed() {}, _endSocialRun() {}, _resetRingerCallOnTeardown() {}, _runAfterReply() {}
         };
         mg.start = method('start', true);
         mg.cleanup = method('cleanup', false);

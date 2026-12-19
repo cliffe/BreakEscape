@@ -1,0 +1,13 @@
+{
+  "key": "156f82efae2b73bb4b34b67bd48acd64",
+  "npc": "narrator",
+  "text": "The cloner didn't keep the read. You'll need to get close to her badge again.",
+  "voice": "Algenib",
+  "style": "Cinematic noir detective voice over narrator.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m03_ghost_in_the_machine",
+  "source": "generate",
+  "generated": "2026-12-18",
+  "recorded_at": "2026-12-18T10:11:53Z"
+}

@@ -842,12 +842,14 @@ const closedCase = (extra = {}) => ({ closed: true, disclosed: true, retry: 'non
 const revealOf = (fx) => ({ suspects: {}, notes: [], favours: {}, closingLine: 'Done.', facts: fx.cells });
 
 /** A closed, disclosed, unfinished case of a fixture, as a reload gives it. */
-function finishSetup(name, { stub = {}, win = {}, opts = {}, bootstrap = {}, kase = {} } = {}) {
+function finishSetup(name, { stub = {}, win = {}, opts = {}, bootstrap = {}, kase = {}, deduction = {}, globals = {} } = {}) {
     const fx = FX[name];
     const c = closedCase(kase);
     const launches = [];
     const t = setup({
         fixture: fx,
+        deduction,
+        globals,
         bootstrap: { deductionCase: c, deductionReveal: revealOf(fx), ...bootstrap },
         stub: { case: c, reveal: revealOf(fx), effects: { close: [{ type: 'set_global', key: `${name.toLowerCase()}_closed_effect`, value: true }] }, ...stub },
         win: { player: { disableMovement: false }, ...win },
@@ -1066,6 +1068,223 @@ test('game_loaded with a closed, unfinished case opens the debrief (retry panel 
     t.dispatcher.emit('game_loaded', {});
     await wait(80);
     assert.deepEqual(t.launches.map((a) => a[2]), [{ view: 'retry' }]);
+    t.rt.uninstall();
+});
+
+// m08: the case closes (earlyCollapse) during the confrontation chat and the close's showView asks for the debrief.
+// The board must not launch by itself until the fate is decided (`fate_decided`, set by the lock-in or the knockout),
+// so "Not yet" and "Back" leave the player free, and the commit (any route) still brings the debrief.
+const HOLD = { holdDebriefUntil: ['fate_decided'] };
+const decide = (t) => {
+    t.g.fate_decided = true;
+    t.dispatcher.emit('global_variable_changed:fate_decided', { name: 'fate_decided', value: true, oldValue: false });
+};
+
+test('holdDebriefUntil, the real close path: closeJob -> showView(debrief) behind an open chat parks the view; nothing pops after the chat; the commit launches it once', async () => {
+    const reveal = { suspects: {}, notes: [], favours: {}, closingLine: 'Done.', facts: FIX.cells };
+    const fw = { currentMinigame: { mode: 'person-chat' } };
+    const launches = [];
+    const o = setup({ deduction: HOLD, stub: { reveal }, win: { MinigameFramework: fw }, opts: { ...FAST, loadRegistry: async () => ({ startRegisteredMinigame: (...a) => launches.push(a) }) } });
+    await o.rt.close({ source: 'ink' }); // the confrontation names the mole: the case closes inside the chat
+    assert.equal(o.rt.case.closed, true);
+    assert.equal(o.rt.debriefWaitingOnHold(), true, 'the close path parked the debrief');
+    o.g.fate_decided = false; // "Not yet" (or "Back"): the fate stays open
+    fw.currentMinigame = null; // the chat closes
+    await wait(150);
+    assert.equal(launches.length, 0, 'no board while the fate is open');
+    assert.equal(o.rt.openDebrief(), false, 'a fresh request while held launches nothing');
+    await wait(60);
+    assert.equal(launches.length, 0);
+    decide(o); // the lock-in (or the knockout mapping)
+    await wait(80);
+    assert.deepEqual(launches.map((a) => a[2]), [{ view: 'debrief' }], 'one launch once the fate is decided');
+    assert.equal(o.rt.debriefWaitingOnHold(), false);
+    await wait(60);
+    assert.equal(launches.length, 1, 'the poll does not launch it again');
+    o.rt.uninstall();
+});
+
+test('holdDebriefUntil: a launch already waiting on idle parks when the hold comes back on', async () => {
+    const fw = { currentMinigame: { mode: 'person-chat' } };
+    const t = finishSetup('B', { win: { MinigameFramework: fw }, deduction: HOLD, globals: { fate_decided: true } });
+    assert.equal(t.rt.openDebrief(), true, 'queued behind the open chat');
+    await wait(20);
+    t.g.fate_decided = false;
+    fw.currentMinigame = null;
+    await wait(120);
+    assert.equal(t.launches.length, 0);
+    assert.equal(t.rt.debriefWaitingOnHold(), true);
+    decide(t);
+    await wait(80);
+    assert.deepEqual(t.launches.map((a) => a[2]), [{ view: 'debrief' }]);
+    t.rt.uninstall();
+});
+
+test('holdDebriefUntil: the hold before the request keeps it waiting; the poll releases it when the change event is missed', async () => {
+    const t = finishSetup('B', { deduction: { holdDebriefUntil: 'fate_decided' } });
+    assert.equal(t.rt.debriefHeld(), true, 'an unset global holds');
+    assert.equal(t.rt.openDebrief(), false);
+    await wait(80);
+    assert.equal(t.launches.length, 0);
+    t.g.fate_decided = true; // no event: the case poll picks it up
+    await wait(100);
+    assert.equal(t.launches.length, 1);
+    t.rt.uninstall();
+});
+
+test('holdDebriefUntil with two names: held until every one is true', async () => {
+    const t = finishSetup('B', { deduction: { holdDebriefUntil: ['fate_decided', 'other_done'] }, globals: { fate_decided: true } });
+    t.rt.openDebrief();
+    await wait(80);
+    assert.equal(t.launches.length, 0);
+    t.g.other_done = true;
+    t.dispatcher.emit('global_variable_changed:other_done', { name: 'other_done', value: true });
+    await wait(80);
+    assert.equal(t.launches.length, 1);
+    t.rt.uninstall();
+});
+
+test('holdDebriefUntil: a reload while held (game_loaded on a closed, unfinished case) opens nothing until the fate is decided', async () => {
+    const t = finishSetup('B', { deduction: HOLD, globals: { fate_decided: false } });
+    t.dispatcher.emit('game_loaded', {});
+    await wait(120);
+    assert.equal(t.launches.length, 0, 'no board on the reload');
+    decide(t);
+    await wait(80);
+    assert.deepEqual(t.launches.map((a) => a[2]), [{ view: 'debrief' }]);
+    t.rt.uninstall();
+});
+
+test('holdDebriefUntil: the hold landing during the registry import stops the launch; the commit launches it', async () => {
+    let gate;
+    const ready = new Promise((r) => { gate = r; });
+    const launches = [];
+    const t = finishSetup('B', { deduction: HOLD, globals: { fate_decided: true }, opts: { loadRegistry: async () => { await ready; return { startRegisteredMinigame: (...a) => launches.push(a) }; } } });
+    t.rt.openDebrief();
+    await wait(60); // idle passed: the launch now waits on the import
+    t.g.fate_decided = false;
+    gate();
+    await wait(30);
+    assert.equal(launches.length, 0, 'the import resolved into a hold');
+    assert.equal(t.rt.debriefWaitingOnHold(), true);
+    decide(t);
+    await wait(80);
+    assert.deepEqual(launches.map((a) => a[2]), [{ view: 'debrief' }]);
+    t.rt.uninstall();
+});
+
+test('holdDebriefUntil: a newer request wins over an older one when both end up parked', async () => {
+    const fw = { currentMinigame: { mode: 'person-chat' } };
+    const t = finishSetup('B', { win: { MinigameFramework: fw }, deduction: HOLD, globals: { fate_decided: true } });
+    t.rt.openDebrief({ view: 'retry' }); // waits behind the chat
+    await wait(20);
+    t.g.fate_decided = false;
+    t.rt.openDebrief({ view: 'debrief' }); // newer, parked at once
+    fw.currentMinigame = null;
+    await wait(100); // the older launch's wait resolves 'held'
+    decide(t);
+    await wait(80);
+    assert.deepEqual(t.launches.map((a) => a[2]), [{ view: 'debrief' }], 'the newer view, once');
+    t.rt.uninstall();
+});
+
+test('holdDebriefUntil: a request made after the hold lifted supersedes a parked one the poll has not released yet', async () => {
+    const t = finishSetup('B', { deduction: HOLD });
+    t.rt.openDebrief({ view: 'retry' }); // parked
+    t.g.fate_decided = true; // no event yet
+    t.rt.openDebrief({ view: 'debrief' }); // not held now: launches, and clears the parked one
+    assert.equal(t.rt.debriefWaitingOnHold(), false);
+    await wait(120);
+    assert.deepEqual(t.launches.map((a) => a[2]), [{ view: 'debrief' }]);
+    t.rt.uninstall();
+});
+
+test('holdDebriefUntil: a mission concluding while held still runs Finish; a later release launches nothing', async () => {
+    let over = false;
+    const t = finishSetup('D', { deduction: HOLD, win: { BondVisualiser: { isOpen: () => false, isMissionOver: () => over } } });
+    t.rt.openDebrief();
+    await wait(40);
+    assert.equal(t.rt.debriefWaitingOnHold(), true);
+    over = true;
+    t.dispatcher.emit('mission_concluded', {});
+    await wait(60);
+    assert.equal(t.log.filter((l) => l.route === 'finish').length, 1, 'Finish ran despite the hold');
+    assert.equal(t.rt.case.finished, true);
+    decide(t);
+    await wait(80);
+    assert.equal(t.launches.length, 0, 'a finished case never relaunches');
+    t.rt.uninstall();
+});
+
+test('holdDebriefUntil: an open board still shows the debrief while held (the player asked for it)', async () => {
+    const views = [];
+    const t = finishSetup('B', { win: { MinigameFramework: { currentMinigame: { mode: 'deduction', showView: (v) => views.push(v) } } }, deduction: HOLD });
+    assert.equal(t.rt.openDebrief(), true);
+    assert.deepEqual(views, ['debrief']);
+    t.rt.uninstall();
+});
+
+test('holdDebriefUntil absent: an unset global of the same name changes nothing (other scenarios launch as before)', async () => {
+    const t = finishSetup('B', { globals: { fate_decided: false } });
+    assert.equal(t.rt.debriefHeld(), false);
+    t.rt.openDebrief();
+    await wait(80);
+    assert.equal(t.launches.length, 1);
+    t.rt.uninstall();
+});
+
+// m08 live2: after the lock-in or the KO two delayed mappings stay pending for tens of seconds. Only a debrief that
+// was parked by the hold and then released skips them; every other launch keeps the full idle wait.
+const pendingDelayed = () => { const inner = new Map([['k', 1]]); return { inner, npcManager: { _delayedMappings: new Map([['npc', inner]]) } }; };
+
+test('released skip, other launches unchanged: a debrief with no hold waits while a delayed mapping is pending', async () => {
+    const d = pendingDelayed();
+    const t = finishSetup('B', { win: { npcManager: d.npcManager } });
+    t.rt.openDebrief();
+    await wait(120);
+    assert.equal(t.launches.length, 0, 'a pending delayed mapping still counts as busy');
+    d.inner.clear();
+    await wait(80);
+    assert.equal(t.launches.length, 1);
+    t.rt.uninstall();
+});
+
+test('released skip: a hold already met when the request comes (a reload with the fate decided) is not a release and keeps the full wait', async () => {
+    const d = pendingDelayed();
+    const t = finishSetup('B', { deduction: HOLD, globals: { fate_decided: true }, win: { npcManager: d.npcManager } });
+    t.dispatcher.emit('game_loaded', {});
+    await wait(120);
+    assert.equal(t.launches.length, 0, 'nothing was parked, so the delayed mapping counts');
+    d.inner.clear();
+    await wait(80);
+    assert.equal(t.launches.length, 1);
+    t.rt.uninstall();
+});
+
+test('released skip: a debrief released from the hold launches while a delayed mapping is pending, not while a minigame is open', async () => {
+    const d = pendingDelayed();
+    const fw = { currentMinigame: { mode: 'person-chat' } };
+    const t = finishSetup('B', { deduction: HOLD, win: { MinigameFramework: fw, npcManager: d.npcManager } });
+    t.rt.openDebrief();
+    assert.equal(t.rt.debriefWaitingOnHold(), true, 'parked');
+    decide(t); // the lock-in, inside the chat
+    await wait(80);
+    assert.equal(t.launches.length, 0, 'the chat is still open');
+    fw.currentMinigame = null;
+    await wait(80);
+    assert.deepEqual(t.launches.map((a) => a[2]), [{ view: 'debrief' }], 'launched with the delayed mapping still pending');
+    assert.equal(d.inner.size, 1);
+    t.rt.uninstall();
+});
+
+test('released skip: a release by the case poll (no change event) also skips the pending delayed mapping', async () => {
+    const d = pendingDelayed();
+    const t = finishSetup('B', { deduction: HOLD, win: { npcManager: d.npcManager } });
+    t.rt.openDebrief();
+    await wait(40);
+    t.g.fate_decided = true; // no event
+    await wait(120);
+    assert.equal(t.launches.length, 1);
     t.rt.uninstall();
 });
 

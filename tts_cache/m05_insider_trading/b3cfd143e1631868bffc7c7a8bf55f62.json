@@ -1,0 +1,13 @@
+{
+  "key": "b3cfd143e1631868bffc7c7a8bf55f62",
+  "npc": "owen_gallagher",
+  "text": "Patricia had me pull Ruth's badge. Now she wants you in David's office. What's going on?",
+  "voice": "Puck",
+  "style": "Systems administrator in his late twenties. Speak with a consistent Manchester accent throughout — do not shift to any other accent. Mid-range pitch; quick, energetic pace. Friendly and a bit frazzled, sardonic about the state of the network, relieved someone competent has turned up.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m05_insider_trading",
+  "source": "generate",
+  "generated": "2026-12-19",
+  "recorded_at": "2026-12-19T14:58:26Z"
+}

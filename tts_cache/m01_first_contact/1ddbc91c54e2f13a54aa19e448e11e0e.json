@@ -1,0 +1,13 @@
+{
+  "key": "1ddbc91c54e2f13a54aa19e448e11e0e",
+  "npc": "maya_chen",
+  "text": "Derek. He's not really marketing.",
+  "voice": "Leda",
+  "style": "Content analyst in her late twenties. Speak with a consistent Chinese-American (California) accent throughout — do not shift to any other accent. Soft, mid-to-high pitch; quiet, hesitant pace. Nervous and concerned.",
+  "language": "en-US",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m01_first_contact",
+  "source": "generate",
+  "generated": "2026-12-19",
+  "recorded_at": "2026-12-19T10:59:46Z"
+}

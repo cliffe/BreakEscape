@@ -1,0 +1,8 @@
+{
+"globals": { "ledger_read_heard": true, "hatch_asked_wren": true },
+"steps": [
+{ "note": "R75 m27: Who's WREN asked at the hatch is not offered again in the cage." },
+{ "talk": "cage", "picks": ["I'm done here"] },
+{ "notSaid": ["[choice] Who's WREN"] }
+]
+}

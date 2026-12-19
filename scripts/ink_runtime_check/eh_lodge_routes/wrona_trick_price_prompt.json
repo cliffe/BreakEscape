@@ -1,0 +1,41 @@
+{
+ "steps": [
+  {
+   "note": "wrona: below the price he asks for more, and Not yet leaves everything as it was"
+  },
+  {
+   "set": {
+    "lodge_harbour_name_seen": true,
+    "ded_l_wrona_influence": 5
+   }
+  },
+  {
+   "talk": "wrona",
+   "knot": "hub",
+   "picks": [
+    "pilot actually",
+    "check your log",
+    "Not yet"
+   ]
+  },
+  {
+   "said": [
+    "I do not know you yet"
+   ]
+  },
+  {
+   "noFacts": [
+    "lodge_wrona_w"
+   ]
+  },
+  {
+   "expect": {
+    "wrona_trick_done": false,
+    "lodge_wrona_trick_failed": false
+   }
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

@@ -39,9 +39,9 @@ VAR hall_b_quiet = false
     -> passed
 }
 Guard: Hold it. Post's closed till the shift changes.
-+ [I'm the one they're expecting. The door said my name.]
++ [They're expecting 0x00. That's me.]
     ~ grd_tunnel_ok = true
-    Guard: Huh. It did say a name. Go on, then. Fast.
+    Guard: That's the name the door read out. Go on, then. Fast.
     ~ grd_quiet = true
     #exit_conversation
     -> passed
@@ -57,6 +57,11 @@ Guard: Hold it. Post's closed till the shift changes.
 {grd_kettle_ok:
     -> passed
 }
+~ kettle_guard_met = true
+// PX-m16 (OC4): he challenges, and the team stands him down.
+{not arakawa_ko and officer_out != "arakawa":
+    -> kettle_stand_down
+}
 Guard: Coffee's on. If you're my relief, you're early.
 + [I'm early. Drink your coffee.]
     ~ grd_kettle_ok = true
@@ -71,6 +76,16 @@ Guard: Coffee's on. If you're my relief, you're early.
     #exit_conversation
     -> fight
 
+=== kettle_stand_down ===
+~ grd_kettle_ok = true
+Guard: Hey. You're not my relief. Post's closed.
+Narrator: Arakawa leans in at the blast door behind you, weapon low, and points the guard back to his chair.
+Guard: Okay. Okay. I'm drinking my coffee. I didn't see anybody.
++ [Keep it that way.]
+    ~ grd_quiet = true
+    #exit_conversation
+    -> passed
+
 // ---------------------------------------------------------------
 // The security office.
 // ---------------------------------------------------------------
@@ -83,7 +98,7 @@ Guard: Coffee's on. If you're my relief, you're early.
     -> duty_after
 }
 Guard: You're the face on the wall.
-+ [Read what it says under the photo.]
++ {wanted_photo_read} [Read what it says under the photo.]
     Guard: I read it. It doesn't say let you past.
     -> duty_warn
 + [You don't want to do this.]
@@ -339,7 +354,8 @@ Guard: Who are you? This walkway's closed till six.
 === reinforcement ===
 #hostile:reinforcement_a
 #hostile:reinforcement_b
-Guard: Alarm's up. Down on the grating, now!
+Victoria's man: Ms Sterling sent us. You don't leave this floor.
+Victoria's man: Down on the grating, now!
 + [(Stand your ground.) (Fight them.)]
     ~ grd_quiet = true
     #exit_conversation

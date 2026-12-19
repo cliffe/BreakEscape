@@ -188,6 +188,15 @@
     font-size: 20px;
 }
 
+/* S8: a received item's picture at native size, as in the inventory tray */
+.reward-item-img {
+    max-width: 48px;
+    max-height: 48px;
+    flex: none;
+    image-rendering: pixelated;
+    image-rendering: crisp-edges;
+}
+
 .no-flags-yet {
     color: #666;
     font-style: italic;
@@ -211,6 +220,15 @@
 .flag-recognised-tag {
     color: #0088ff;
     font-size: 20px;
+}
+/* The note says where the key goes; on the row, not only as a hover title */
+.flag-history-item.flag-recognised { flex-wrap: wrap; }
+.flag-recognised-note {
+    flex-basis: 100%;
+    min-width: 0;
+    overflow-wrap: anywhere;
+    color: #aaa;
+    font-size: 16px;
 }
 
 /* Short landscape screens: compact header and spacing so the input and the result

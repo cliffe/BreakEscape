@@ -1,0 +1,27 @@
+{
+ "globals": {
+  "insider_identified": true,
+  "insider_confronted": true,
+  "reeves_stance": "quiet",
+  "insider_asset_arrested": true,
+  "night_security_supervisor_ko": true
+ },
+ "steps": [
+  {
+   "note": "r48b (S2-14): a quiet arrest, then a knock-out. KO is checked first; the stance line is for hostile only."
+  },
+  {
+   "talk": "debrief",
+   "knot": "insider_status"
+  },
+  {
+   "said": [
+    "you knocked out the inside asset yourself"
+   ],
+   "notSaid": [
+    "He chose to fight rather than come quietly",
+    "held his wrists out"
+   ]
+  }
+ ]
+}

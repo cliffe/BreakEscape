@@ -1,0 +1,9 @@
+{"steps":[
+{"note": "Visit-count gates 1218: Voltage's standoff narration reads a saved VAR (confrontation_choice_seen), so a reload after backing off does not replay it. The old gate read the knot visit count, which a reload resets to 0."},
+{"set": {"briefing_played": true, "vance_met": true, "anomaly_detected": true, "attack_mechanism_known": true, "plant_room_entered": true, "operative_static_defeated": true}},
+{"talk": "voltage", "picks": ["It's over", "take that laptop", "Back off"]},
+{"said": ["The laptop's open on the bench", "Fighting him starts a clock on that laptop", "Then get out of my plant room"]},
+{"talk": "voltage", "reload": true, "picks": ["Then let's finish this", "Back off"]},
+{"said": ["You came back", "So. The button, or me"], "notSaid": ["The laptop's open on the bench"]},
+{"maxRun": 9}
+]}

@@ -149,7 +149,7 @@
   {
    "said": [
     "set server_hall_reached=true",
-    "aim unlocked: reach_the_control_room,trace_the_intrusion"
+    "aim unlocked: reach_the_control_room"
    ]
   },
   {
@@ -192,8 +192,10 @@
    "said": [
     "Get onto their host from the Kali box",
     "[choice] The recon and network mapping guide.",
-    "[choice] The lockpicking guide.",
     "NFS and netcat guide's in your inventory now."
+   ],
+   "notSaid": [
+    "[choice] The lockpicking guide."
    ]
   },
   {
@@ -261,6 +263,25 @@
   },
   {
    "enter": "scada_control"
+  },
+  {
+   "said": [
+    "Plant door, south side of this hall, is a keyed lock."
+   ]
+  },
+  {
+   "talk": "phone",
+   "knot": "hub",
+   "picks": [
+    "I'm stuck on something.",
+    "Send me a field guide.",
+    "Never mind."
+   ]
+  },
+  {
+   "said": [
+    "[choice] The lockpicking guide."
+   ]
   },
   {
    "set": {

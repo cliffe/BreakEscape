@@ -63,6 +63,8 @@ VAR final_choice = "" // Synced scenario global: Torres' fate; set by m05_torres
 VAR server_room_entered = false // Synced scenario global: the player has been in the server room
 VAR portal_login_found = false // Synced scenario global (2026-11-10): the portal login card in the on-call lockbox has been read
 VAR owen_refused_password = false // Synced scenario global (pass 5 puzzle R1, P6): Owen has been asked for the server-room password and wanted a reason; set by Owen. Patricia's sign-off waits for it
+VAR halloran_accused = false // Synced scenario global: Halloran named and suspended
+VAR reason_heard = false // local (m2): he has already asked for a reason he can write in the log
 
 
 // ===========================================
@@ -94,6 +96,7 @@ Owen Gallagher: Finally. Someone to fix our mess who isn't me.
 + [I'll need your help with access. Logs, badges, that kind of thing.]
     ~ first_meeting = false
     ~ asked_access = true
+    ~ reason_heard = true
     ~ owen_influence += 5
     #influence_increased
     Owen Gallagher: Sure. I hold the spares for most of the doors here. Give me a reason I can write in the log and they're yours.
@@ -169,6 +172,7 @@ Owen Gallagher: I thought it was remote work at first. It's too tidy for that. S
 
 + {not asked_access} [I'll need your help with access. Logs, badges, that kind of thing.]
     ~ asked_access = true
+    ~ reason_heard = true
     Owen Gallagher: Sure. I hold the spares for most of the doors here. Give me a reason I can write in the log and they're yours.
     -> hub
 
@@ -201,7 +205,7 @@ Owen Gallagher: I thought it was remote work at first. It's too tidy for that. S
 // nobody, once.
 + {not torres_suspected and not office_card_obtained and not office_rule_heard} [Do you keep spare cards for the offices?]
     ~ office_rule_heard = true
-    Owen Gallagher: I hold the spares. Most need a reason in my log; the offices need Patricia.
+    Owen Gallagher: Most need a reason in my log. The offices need Patricia.
     Owen Gallagher: Tell Patricia who you think it is, and why. If she buys it, she messages me and the card's yours.
     -> hub
 
@@ -319,7 +323,8 @@ Narrator: He keeps scrolling.
 + {server_badge_obtained and not owen_clone_decided} [Someone in this building is selling QDC's keys. I'm here to find them.]
     ~ owen_knows_cover = true
     ~ owen_clone_decided = true
-    Owen Gallagher: ...Then I didn't see that. If it's one of mine, I want to know before she does.
+    Owen Gallagher: ...Then I didn't see that. If it's one of mine, I want to know before Patricia does.
+    Owen Gallagher: I'll keep it shut. People talk, though.
     -> hub
 + {not server_badge_obtained} [Leave it for now.]
     -> hub
@@ -337,11 +342,15 @@ Narrator: He keeps scrolling.
 // to hand it over -- the "what counts as a reason?" explanation and the walk-away.
 #speaker:owen_gallagher
 Owen Gallagher: After-hours server access gets logged with IT. That's me.
-{patricia_authorised_office and not patricia_authorised_server:
+{
+- reason_heard:
+    Owen Gallagher: Well?
+- patricia_authorised_office and not patricia_authorised_server:
     Owen Gallagher: Patricia signed off David's office, not the server room. Get her to put her name to that too, or give me a reason I can write in the log.
 - else:
     Owen Gallagher: Give me a reason I can write in the log. Or get Patricia to put her name to it.
 }
+~ reason_heard = true
 -> password_reason
 
 // Blind run B (finding 4): the first visit had no usable reply and no pointer.
@@ -396,7 +405,7 @@ Owen Gallagher: Board bought it because you can't write a thumb on a sticky note
 #speaker:owen_gallagher
 ~ lockbox_code_given = true
 Owen Gallagher: It's the same as my badge number. Don't make me say it.
-Owen Gallagher: I know. It's on every swipe log I print. It's on my to-do list, right under changing that portal login.
+Owen Gallagher: The code's on the log I print. Ask me before it changes.
 -> hub
 
 // PASS 4 (whodunnit). The give tag sits on the first line; the local flag
@@ -430,7 +439,14 @@ Narrator: He prints the log and hands it over. It goes into your notes as the Af
 {patricia_authorised_office:
     ~ card_handed = true
     #give_item:keycard:torres_office_keycard
-    Owen Gallagher: Yeah, Patricia messaged. On her authority, she said. Twice.
+    {halloran_accused:
+        Owen Gallagher: Patricia had me pull Ruth's badge. Now she wants you in David's office. What's going on?
+        #speaker:narrator
+        Narrator: You tell him he's better off not knowing yet.
+        #speaker:owen_gallagher
+    - else:
+        Owen Gallagher: Yeah, Patricia messaged. On her authority, she said.
+    }
     Owen Gallagher: IT's spare. I hope you don't find anything.
     -> hub
 }

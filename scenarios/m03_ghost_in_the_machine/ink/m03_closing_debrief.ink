@@ -60,6 +60,7 @@ VAR sterling_alerted = false // Synced scenario global: Terry reached Sterling, 
 VAR sterling_gone = false // Synced scenario global: Sterling left by the clock before any confrontation
 VAR next_site_sold = false // Synced scenario global: the next hospital's sale clock ran out
 VAR bag_seen = false // Synced scenario global: the player read Sterling's packed bag
+VAR paper_trail_promised = false // Synced scenario global: player said "I'll get everything" on the revelation call
 
 // Root divert. When a conversation has ended (-> DONE), the engine restores only
 // its variables on the next talk and continues from the root (npc-conversation-
@@ -88,7 +89,16 @@ Agent HaX: There you are. Sit down before you fall down.
     #complete_task:zero_detection
     Agent HaX: First thing I checked: the guard never once saw you. That's a rare night's work.
 }
-{ guard_detection_count == 0 and guard_knocked_out:
+{ guard_told_safetynet and guard_knocked_out:
+    // C5 (19 Dec): a guard who took it to Sterling did not "agree to help", and the
+    // told-guard line below would say the reveal again. One line carries both here.
+    { terry_to_sterling and sterling_alerted:
+        Agent HaX: You showed the guard your credentials, he walked straight to Sterling with them, and then you put him on the floor.
+    - else:
+        Agent HaX: You showed the guard your credentials, he agreed to help, and then you put him on the floor. He'll be telling that story for years.
+    }
+}
+{ guard_detection_count == 0 and guard_knocked_out and not guard_told_safetynet:
     Agent HaX: The guard never logged you. Mind you, he spent most of the night unconscious, so I'm not calling it stealth.
 }
 { guard_detection_count == 0 and not guard_knocked_out and (guard_told_safetynet or guard_bribed):
@@ -104,7 +114,7 @@ Agent HaX: There you are. Sit down before you fall down.
 }
 // Round 2: only for players who went into his corridor and still kept clear of him.
 { guard_detection_count == 0 and guard_challenged and not guard_knocked_out and not guard_told_safetynet and not guard_bribed:
-    Agent HaX: The guard stopped you once. He never caught you at a lock, but he'll remember your face.
+    Agent HaX: The guard stopped you. He never caught you at a lock, but he'll remember your face.
 }
 { guard_detection_count == 0 and exec_wing_entered and not exec_office_entered and not guard_knocked_out and not guard_told_safetynet and not guard_bribed and not guard_challenged:
     Agent HaX: The guard never saw you. Then again, you never gave him the chance.
@@ -125,7 +135,9 @@ Agent HaX: There you are. Sit down before you fall down.
 // told player he never reached gets no line (R2). Never keyed on guard_lie_believed
 // alone: the alert reset clears it, and the notebook lie never sets it.
 { guard_told_safetynet and terry_to_sterling and sterling_alerted:
-    Agent HaX: You told Sterling's own guard who you work for, and he walked straight to her with it.
+    { not guard_knocked_out:
+        Agent HaX: You told Sterling's own guard who you work for, and he walked straight to her with it.
+    }
     Agent HaX: That's what put her car out front.
 }
 { terry_to_sterling and not guard_told_safetynet and not guard_bribed:
@@ -216,7 +228,7 @@ Agent HaX: Whether she stays turned is anyone's guess.
 Agent HaX: In custody. Conspiracy, computer misuse, and they want St. Catherine's on the charge sheet.
 Agent HaX: Her lawyers are already calling it "market-driven research". It won't hold.
 { named_target_selection:
-    Agent HaX: Not with "target selection, ten thousand" on her own invoice. And you got her to call it consultancy on an open line.
+    Agent HaX: Not with "target selection, ten thousand" on her own invoice. And she called it consultancy to a SAFETYNET agent's face.
 }
 // D2-21: one owner per stance. "Pricing proves intent" stays with the phone call.
 // D3-15: no repeat of the line HaX has just said.
@@ -249,8 +261,8 @@ Agent HaX: We've got the evidence and the name either way. The Architect loses a
 * [She priced in how fast hospitals pay. She'd earned the file.]
     Agent HaX: Hard to argue. She'll wake up to a charge sheet.
     -> phase_2_discussion
-* [Unconscious, she tells us nothing. We kept the case, lost the network.]
-    Agent HaX: A trade, and you made it.
+* [Can we still charge her while she's out?]
+    Agent HaX: Yes. The case doesn't need her talking.
     -> phase_2_discussion
 
 === victoria_escaped ===
@@ -260,20 +272,28 @@ Agent HaX: We've got the evidence and the name either way. The Architect loses a
 // The bag line needs bag_seen: the player read the bag, so it is not news.
 Agent HaX: Sterling's in the wind.
 { sterling_gone:
-    Agent HaX: She left before you got to her. Our car watched her go.
-    Agent HaX: That's the cost. No interview, no arrest, and no deal.
+    // C4 (19 Dec): after "That's what put her car out front" a second car line read as
+    // the same departure told twice, with two different cars. Alerted players get the short line.
+    { sterling_alerted:
+        Agent HaX: She left before you got to her.
+    - else:
+        Agent HaX: She left before you got to her. Our car watched her go.
+    }
+    Agent HaX: No warrant, orders to stay covert. That's the cost: no interview, no arrest, no deal.
+- else:
+    Agent HaX: Our car watched her go. No warrant, and orders to stay covert.
 }
 { bag_seen:
     Agent HaX: That bag under her desk was packed for Friday. She went early.
 }
-Agent HaX: We've got the case, and Sable's name is on the sale. What we don't have is her.
+Agent HaX: We've got the case, and Sable's name is on the sale.
 * [She can run. The proof stays here.]
     ~ handler_trust = handler_trust + 5
     # influence_increased
     Agent HaX: A cold read, and a defensible one. She'll surface. We'll be holding the file when she does.
     -> phase_2_discussion
 * {sterling_gone} [I was too slow getting to her.]
-    Agent HaX: You were, and it cost us. Nobody gets to question her now.
+    Agent HaX: You were. Next we watch the hospitals on her list.
     -> phase_2_discussion
 * {not sterling_gone} [She goes dark, rebuilds, comes back as someone else. The cost of letting her walk.]
     Agent HaX: It is. But she walks knowing we can prove all of it. That changes how she moves.
@@ -285,10 +305,12 @@ Agent HaX: We've got the case, and Sable's name is on the sale. What we don't ha
 // Architect revelation menu are cut. A6's phone line has already given the gist to every
 // player who found the drive; the decode is the puzzle's payoff. ND-15: one line for decoders.
 { usb_seen or lore_directive_found:
-    { directive_decoded and not directive_guessed:
+    {
+    - directive_decoded and not directive_guessed:
         Agent HaX: You've read the Architect's directive. Command has been working from your copy since first thing.
     - else:
-        Agent HaX: Our people read the Architect's directive off your drive. Command has been working from it since first thing.
+        // M12a: a guessed decode is not the player's decode. HQ read the drive, as the credits say.
+        Agent HaX: Our people decoded the Architect's directive from the drive you found. Command has been working from it since first thing.
     }
 - else:
     // Pass 5 (R1-3): neutral, so it reads true for a player who never saw the drive.
@@ -316,9 +338,9 @@ Agent HaX: We've got the case, and Sable's name is on the sale. What we don't ha
     }
 - danny_named_sites and next_site_sold:
     { victoria_fate == "recruited":
-        Agent HaX: Danny's nine hospitals get patched over the next month, as routine. The one that sold goes first, quietly.
+        Agent HaX: Danny's nine hospitals get patched over the next month, as routine. Whichever one sold goes first, quietly.
     - else:
-        Agent HaX: Danny's nine hospitals were rung after the sale. The one that sold is patched, and the buyer paid for a hole that's already shut.
+        Agent HaX: Danny's nine hospitals were rung after the sale. Whichever one sold is patched, and the buyer paid for a hole that's already shut.
     }
 - next_site_sold and (danny_ko or danny_fate == "ko"):
     { danny_scene_opened:
@@ -332,6 +354,10 @@ Agent HaX: We've got the case, and Sable's name is on the sale. What we don't ha
     - else:
         Agent HaX: One hospital on Danny Foster's survey was sold last night, and we don't know which. We're checking them one at a time.
     }
+- danny_fate == "exposed":
+    Agent HaX: The sale was still open when we pulled you out. Zero Day's gone quiet since. We're treating it as sold.
+- danny_fate == "left":
+    Agent HaX: The sale was still open when we pulled you out. Zero Day's gone quiet since. We're treating it as sold.
 - else:
     { danny_scene_opened:
         Agent HaX: Somewhere on Danny's survey is the next hospital, still on St. Catherine's build. We're checking them one at a time.
@@ -351,7 +377,7 @@ Agent HaX: We've got the case, and Sable's name is on the sale. What we don't ha
 { danny_fate == "protected":
     // D2-7 / weakest line #16: what he did, not a verdict on him. Pays off the photo.
     // D3-14: he rang in, so "came in by himself" and the credit stay true.
-    Agent HaX: Danny took your offer. He rang us just after midnight, and our people collected him at two.
+    Agent HaX: Danny took your offer. He rang us from his desk, and our car had him before midnight.
     Agent HaX: He brought a box file and the photo off his desk, and he hasn't stopped talking since.
     { player_approach == "diplomatic":
         Agent HaX: You gave him a way out. He noticed.
@@ -373,6 +399,9 @@ Agent HaX: We've got the case, and Sable's name is on the sale. What we don't ha
     { victoria_fate == "escaped":
         Agent HaX: He thought she'd answer for it. He asked me this morning if she still would. I said "not yet".
     }
+    { victoria_fate == "ko":
+        Agent HaX: He asked if she was going to wake up in a cell. I told him that's the plan.
+    }
     -> danny_reply_protected
 }
 { danny_fate == "exposed":
@@ -382,6 +411,7 @@ Agent HaX: We've got the case, and Sable's name is on the sale. What we don't ha
         Agent HaX: You held him to it. I won't argue.
     }
     Agent HaX: He'll likely serve time. The deception's real and he's cooperating, so less than he fears.
+    Agent HaX: He'll talk, through a solicitor, in his own time.
     { defended_danny:
         Agent HaX: His solicitor's heard the part of the comms log where you told Sterling what drawing that survey had cost him. She'll use it. It won't change the charge.
     }
@@ -396,6 +426,7 @@ Agent HaX: We've got the case, and Sable's name is on the sale. What we don't ha
 }
 { danny_fate == "left":
     Agent HaX: Danny.
+    Agent HaX: Our car saw him walk out at ten past eleven. Then nothing.
     Agent HaX: He hasn't called. His phone's been off since last night and he's not at home.
     { player_approach == "cautious":
         Agent HaX: You let him choose. He chose to switch his phone off.
@@ -483,7 +514,10 @@ Agent HaX: We've got the case, and Sable's name is on the sale. What we don't ha
 
 === danny_reply_ko ===
 #speaker:agent_0x99
-* {danny_fate == "ko" or danny_ko} [It was the only way to keep him safe.]
+* {danny_fate == "protected" and danny_ko} [He'd already taken the offer. I still hit him.]
+    Agent HaX: He had. Write that down as it happened.
+    -> final_assessment
+* {(danny_fate == "ko" or danny_ko) and danny_fate != "protected"} [It was the only way to keep him safe.]
     Agent HaX: It's one way. Write down why, before you forget.
     -> final_assessment
 * {danny_fate == "ko" or danny_ko} [I lost my temper.]
@@ -542,6 +576,9 @@ Agent HaX: {reception_badge_cloned or victoria_card_cloned or draft_seen or rost
         Agent HaX: The exploit catalogue was in the wall safe, and you didn't open it.
     }
     Agent HaX: Enough to charge and enough to warn. Not everything.
+    { paper_trail_promised:
+        Agent HaX: You said you'd get everything. You got the part that convicts her.
+    }
 }
 // A4 fix pass (S3): the briefing approach, named back in the player's own words.
 // One line for each value mission_approach writes: "I'll be thorough" = cautious,
@@ -567,7 +604,7 @@ Agent HaX: {reception_badge_cloned or victoria_card_cloned or draft_seen or rost
     - victoria_fate == "arrested":
         Agent HaX: You said you'd stay flexible and read the situation. You read it, and it said handcuffs. Fair.
     - victoria_fate == "escaped" and sterling_gone:
-        Agent HaX: You said you'd stay flexible and read the situation. Sterling's clock ran out before you reached her.
+        Agent HaX: You said you'd stay flexible and read the situation. She ran, and ENTROPY will hear she got clear.
     - victoria_fate == "escaped":
         Agent HaX: You said you'd stay flexible and read the situation. You read it as letting her walk. I'd have read it differently.
     - else:
@@ -587,7 +624,11 @@ Agent HaX: {reception_badge_cloned or victoria_card_cloned or draft_seen or rost
 // Pass 5 (R1-3): no praise for a clean job when bystanders were knocked out.
 { handler_trust >= 50 and (receptionist_ko or guard_knocked_out or danny_ko or danny_fate == "ko" or zainab_ko or yusuf_ko or wh_staff_attacked or wh_staff_witnessed or receptionist_attacked):
     // D5-16: no "we'll need you soon" tails; the closing line says what's next.
-    Agent HaX: It got done. Not cleanly. Some people who never signed up for this will remember yesterday.
+    { danny_scene_opened or danny_fate != "":
+        Agent HaX: Terry Mott will remember it. So will Danny Foster.
+    - else:
+        Agent HaX: Terry Mott will remember it.
+    }
 - else:
     // Pass 5 round 2: "saw the people in it" only for a player who met Danny.
     { handler_trust >= 60 and danny_fate != "":
@@ -627,7 +668,7 @@ Agent HaX: {reception_badge_cloned or victoria_card_cloned or draft_seen or rost
 
 === closing ===
 #speaker:agent_0x99
-Agent HaX: Next, we find where ENTROPY turns up. Go home and get some sleep.
+Agent HaX: Go home and get some sleep.
 // The conclusion aim's last task completes HERE, so bond_visualiser and the
 // credits come after the debrief, not over it.
 #complete_task:hear_debrief

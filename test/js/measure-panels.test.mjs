@@ -213,3 +213,16 @@ test('other minigames give no thread text', () => {
   assert.deepEqual(measureMinigame(r.doc, r.win).texts, []);
   r.win.close();
 });
+
+test('a visible terminal skip hint is a control toasts must keep off; a hidden one is not', () => {
+  const r = rig();
+  const mg = r.add('<div class="minigame-container"></div>', [200, 80, 1080, 630]);
+  const frame = r.add('<div class="minigame-game-container"></div>', [200, 80, 1080, 630], mg);
+  const hint = r.add('<div id="phone-skip-hint" class="phone-skip-hint">Space, Enter or click to skip</div>', [860, 590, 1060, 618], frame);
+  const shown = measureMinigame(r.doc, r.win);
+  assert.ok(find(shown.controls, [860, 590, 1060, 618]), 'visible skip hint is measured');
+  hint.hidden = true;
+  const hidden = measureMinigame(r.doc, r.win);
+  assert.equal(find(hidden.controls, [860, 590, 1060, 618]), undefined, 'hidden skip hint is ignored');
+  r.win.close();
+});

@@ -1,0 +1,701 @@
+#!/usr/bin/env bash
+# Pre-PR checks for a Break Escape branch. One command replaces the gates authors
+# used to run by hand before `gh pr create` (rubocop on touched Ruby, ink routes,
+# the scenario validator, mapping-index drift, dungeon graphs, combat golden,
+# grepping tests for edited ids, Co-authored-by / Generated-with trailers).
+#
+#   tools/pre-pr.sh              run the checks the branch needs
+#   tools/pre-pr.sh --list       print the plan and exit 0; change nothing
+#   tools/pre-pr.sh --quick      static checks only (skip node and Rails test runs)
+#   tools/pre-pr.sh --apply      same as the default (accepted for callers that
+#                                treat a dry run as the default of other scripts)
+#   tools/pre-pr.sh --base REF   compare against REF (default origin/main)
+#
+# Changed files are those that differ from the merge-base of HEAD and the base,
+# plus uncommitted and untracked files. train-tier.sh classifies the list; this
+# script then runs only the checks those files need:
+#
+#   every branch     fail if any commit in base..HEAD has a Co-authored-by or
+#                    "Generated with" trailer (lists the shas)
+#   ink or scenario  tools/run-ink-routes.sh (--only the changed scenario ids when
+#                    every change is under scenarios/, else the whole set),
+#                    scripts/validate_scenario.rb --no-graph
+#                    on each changed scenario, tools/check_mapping_index_drift.rb
+#   scenario source  regenerate dungeon_graph.{json,md,html} and compare with
+#                    HEAD; fail if they differ or were never committed; fail if
+#                    another scenario's graphs changed. Working-tree graphs are
+#                    restored afterwards so the check does not dirty the tree
+#   scenario text    grep test/js, test/ and Rails goldens for changed object/NPC
+#                    ids and edited line text; hits print as "check these tests"
+#                    (warning, not a failure)
+#   Ruby             bin/rubocop on the changed .rb files
+#   JS engine        node tests that import the changed modules (or the tests
+#                    tools/playtest/scenario-tests.rb picks, when the tier is
+#                    scenario). Warn when a newly imported file is missing from
+#                    a test harness copy list
+#   eventMappings    covered by the mapping-index drift tool (new rows must be
+#                    appended last)
+#   combat golden    node tools/combat-stats-dump.mjs --check when a scenario,
+#                    combat JS or the golden itself changed
+#
+# --quick still runs the static gates (validator, routes, drift, graphs, rubocop,
+# golden, trailer scan, test greps) and skips node/Rails test execution.
+#
+# Prints a pass/fail/warn/skip table. Exit 0 when nothing failed, 1 when a check
+# failed or the run was refused, 2 on a usage error.
+#
+# Env:
+#   PRE_PR_BASE          default base ref (overridden by --base)
+#   BUNDLE_PATH          gems for bin/rubocop and Rails; default is
+#                        <main checkout>/vendor/bundle, with the main checkout
+#                        taken from `git rev-parse --git-common-dir`
+#   RUBY                 ruby binary (default: /usr/bin/ruby3.2 if present, else ruby)
+#   HLS_DIR              unused here; sibling HacktivityLabSheets is not required
+#
+# Works the same on the workstation and the Dev VM: no hard-coded home paths.
+# Never runs db:* tasks, never writes a game row, never opens SecGen files.
+# gh, if present and unauthenticated, is unused: this script does not talk to GitHub.
+set -uo pipefail
+
+usage() {
+  echo "usage: tools/pre-pr.sh [--quick] [--list] [--apply] [--base REF]" >&2
+  exit 2
+}
+
+QUICK=0
+LIST=0
+BASE_REF="${PRE_PR_BASE:-origin/main}"
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --quick) QUICK=1; shift ;;
+    --list) LIST=1; shift ;;
+    --apply) shift ;;
+    --base) BASE_REF="${2:-}"; [ -n "$BASE_REF" ] || usage; shift 2 ;;
+    -h|--help) usage ;;
+    *) usage ;;
+  esac
+done
+
+ROOT="$(git rev-parse --show-toplevel 2>/dev/null)" || { echo "not a git repository" >&2; exit 2; }
+cd "$ROOT" || exit 2
+
+# Main checkout: parent of git's common dir (relative ".git" in the main tree,
+# absolute or relative in a worktree). Used only to find vendor/bundle.
+main_checkout() {
+  local common abs
+  common="$(git rev-parse --git-common-dir 2>/dev/null)" || common=""
+  case "$common" in
+    "") ;;
+    /*) ;;
+    *) common="$ROOT/$common" ;;
+  esac
+  abs=""
+  if [ -n "$common" ]; then abs="$(cd "$common" 2>/dev/null && pwd)" || abs=""; fi
+  if [ -z "$abs" ] || [ ! -d "$abs" ]; then
+    echo ""
+    return 1
+  fi
+  dirname "$abs"
+}
+
+if [ -z "${BUNDLE_PATH:-}" ] && [ ! -f "$ROOT/.bundle/config" ]; then
+  MAIN="$(main_checkout)" || MAIN=""
+  if [ -n "$MAIN" ] && [ -d "$MAIN/vendor/bundle" ]; then
+    export BUNDLE_PATH="$MAIN/vendor/bundle"
+  fi
+fi
+
+if [ -n "${RUBY:-}" ]; then
+  PRE_RUBY="$RUBY"
+elif [ -x /usr/bin/ruby3.2 ]; then
+  PRE_RUBY=/usr/bin/ruby3.2
+else
+  PRE_RUBY=ruby
+fi
+
+if ! git rev-parse --verify "$BASE_REF" >/dev/null 2>&1; then
+  if [ "$BASE_REF" = origin/main ] && git rev-parse --verify main >/dev/null 2>&1; then
+    echo "warning: origin/main missing; using main" >&2
+    BASE_REF=main
+  else
+    echo "cannot resolve base ref $BASE_REF" >&2
+    exit 2
+  fi
+fi
+
+MERGE_BASE="$(git merge-base "$BASE_REF" HEAD 2>/dev/null)" || {
+  echo "no merge-base between $BASE_REF and HEAD" >&2
+  exit 2
+}
+
+WORKDIR=""
+cleanup() {
+  # Restore any dungeon graphs the check regenerated, then park the work dir
+  # under tmp/delete (gitignored) rather than rm.
+  if [ -n "${GRAPH_RESTORE:-}" ] && [ -d "$GRAPH_RESTORE" ]; then
+    local f rel
+    while IFS= read -r f; do
+      [ -n "$f" ] || continue
+      rel="${f#"$GRAPH_RESTORE"/}"
+      mkdir -p "$(dirname "$ROOT/$rel")"
+      cat "$f" > "$ROOT/$rel"
+    done < <(find "$GRAPH_RESTORE" -type f 2>/dev/null)
+  fi
+  if [ -n "$WORKDIR" ] && [ -d "$WORKDIR" ]; then
+    mkdir -p "$ROOT/tmp/delete"
+    mv "$WORKDIR" "$ROOT/tmp/delete/pre-pr-$(date +%s)-$$" 2>/dev/null || true
+  fi
+}
+trap cleanup EXIT
+
+mkdir -p "$ROOT/tmp"
+WORKDIR="$(mktemp -d "$ROOT/tmp/pre-pr.XXXXXX")" || { echo "cannot create work dir" >&2; exit 2; }
+GRAPH_RESTORE=""
+
+# ---- changed files: merge-base to working tree, plus untracked ----
+mapfile -t CHANGED < <(
+  {
+    git diff --name-only "$MERGE_BASE"
+    git ls-files --others --exclude-standard
+  } | sed '/^$/d' | sort -u
+)
+
+if [ "${#CHANGED[@]}" -eq 0 ]; then
+  echo "no changed files against $BASE_REF ($MERGE_BASE)"
+fi
+
+TIER_LINE=""
+if [ -f "$ROOT/tools/playtest/train-tier.sh" ]; then
+  TIER_LINE="$(printf '%s\n' "${CHANGED[@]+"${CHANGED[@]}"}" | bash "$ROOT/tools/playtest/train-tier.sh")" || TIER_LINE="full train-tier.sh failed"
+else
+  TIER_LINE="full train-tier.sh missing"
+fi
+TIER="${TIER_LINE%% *}"
+TIER_WHY="${TIER_LINE#* }"
+
+# ---- classify ----
+INK_IDS=()
+SCENARIO_IDS=()
+RUBY_FILES=()
+JS_ENGINE=()
+JS_TESTS_CHANGED=()
+GRAPH_GENERATOR_CHANGED=0
+GOLDEN_NEEDED=0
+OTHER_GRAPHS=()
+
+is_scenario_src() { [[ "$1" =~ ^scenarios/([^/]+)/scenario\.json\.erb$ ]]; }
+is_ink() { [[ "$1" =~ ^scenarios/([^/]+)/ink/ ]]; }
+is_graph() { [[ "$1" =~ ^scenarios/([^/]+)/dungeon_graph\.(json|md|html)$ ]]; }
+
+for f in "${CHANGED[@]+"${CHANGED[@]}"}"; do
+  [ -n "$f" ] || continue
+  if is_ink "$f"; then INK_IDS+=("${BASH_REMATCH[1]}"); fi
+  if is_scenario_src "$f"; then SCENARIO_IDS+=("${BASH_REMATCH[1]}"); fi
+  if [[ "$f" =~ \.rb$ ]] || [[ "$f" == bin/rubocop ]] || [[ "$f" == *.rake ]]; then
+    [ -f "$f" ] && RUBY_FILES+=("$f")
+  fi
+  if [[ "$f" =~ ^public/break_escape/js/ ]]; then JS_ENGINE+=("$f"); fi
+  if [[ "$f" =~ ^test/js/.*\.test\.mjs$ ]]; then JS_TESTS_CHANGED+=("$f"); fi
+  if [[ "$f" == scripts/generate_dungeon_graph.rb ]] || [[ "$f" == scripts/validate_scenario.rb ]]; then
+    GRAPH_GENERATOR_CHANGED=1
+  fi
+  if is_scenario_src "$f" || [[ "$f" == test/fixtures/combat_stats_golden.json ]] \
+     || [[ "$f" == tools/combat-stats-dump.mjs ]] \
+     || [[ "$f" =~ ^public/break_escape/js/(systems/hostile|systems/npc-hostile|config/combat) ]]; then
+    GOLDEN_NEEDED=1
+  fi
+done
+
+if [ "${#INK_IDS[@]}" -gt 0 ]; then
+  mapfile -t INK_IDS < <(printf '%s\n' "${INK_IDS[@]}" | sort -u)
+fi
+if [ "${#SCENARIO_IDS[@]}" -gt 0 ]; then
+  mapfile -t SCENARIO_IDS < <(printf '%s\n' "${SCENARIO_IDS[@]}" | sort -u)
+fi
+if [ "${#RUBY_FILES[@]}" -gt 0 ]; then
+  mapfile -t RUBY_FILES < <(printf '%s\n' "${RUBY_FILES[@]}" | sort -u)
+fi
+if [ "${#JS_ENGINE[@]}" -gt 0 ]; then
+  mapfile -t JS_ENGINE < <(printf '%s\n' "${JS_ENGINE[@]}" | sort -u)
+fi
+
+# Graphs that changed for a scenario whose source did not.
+for f in "${CHANGED[@]+"${CHANGED[@]}"}"; do
+  is_graph "$f" || continue
+  gid="${BASH_REMATCH[1]}"
+  keep=0
+  for id in "${SCENARIO_IDS[@]+"${SCENARIO_IDS[@]}"}"; do
+    [ "$id" = "$gid" ] && keep=1 && break
+  done
+  [ "$keep" = 1 ] && continue
+  [ "$GRAPH_GENERATOR_CHANGED" = 1 ] && continue
+  OTHER_GRAPHS+=("$f")
+done
+
+NEED_INK=0
+NEED_VALIDATOR=0
+NEED_DRIFT=0
+NEED_GRAPH=0
+NEED_TEXT_GREP=0
+[ "${#INK_IDS[@]}" -gt 0 ] && NEED_INK=1 && NEED_VALIDATOR=1
+[ "${#SCENARIO_IDS[@]}" -gt 0 ] && NEED_INK=1 && NEED_VALIDATOR=1 && NEED_DRIFT=1 && NEED_GRAPH=1 && NEED_TEXT_GREP=1
+[ "${#INK_IDS[@]}" -gt 0 ] && NEED_TEXT_GREP=1
+
+# Combined ids for validator / grep
+ALL_SCENARIO_IDS=()
+if [ "${#INK_IDS[@]}" -gt 0 ] || [ "${#SCENARIO_IDS[@]}" -gt 0 ]; then
+  mapfile -t ALL_SCENARIO_IDS < <(printf '%s\n' "${INK_IDS[@]+"${INK_IDS[@]}"}" "${SCENARIO_IDS[@]+"${SCENARIO_IDS[@]}"}" | sed '/^$/d' | sort -u)
+fi
+
+# ---- plan ----
+PLAN=()
+PLAN+=("trailers")
+[ "$NEED_INK" = 1 ] && PLAN+=("ink-routes")
+[ "$NEED_VALIDATOR" = 1 ] && PLAN+=("validator ${ALL_SCENARIO_IDS[*]}")
+[ "$NEED_DRIFT" = 1 ] && PLAN+=("mapping-drift")
+[ "$NEED_GRAPH" = 1 ] && PLAN+=("dungeon-graph ${SCENARIO_IDS[*]}")
+[ "${#OTHER_GRAPHS[@]}" -gt 0 ] && PLAN+=("foreign-graphs")
+[ "$NEED_TEXT_GREP" = 1 ] && PLAN+=("test-grep")
+[ "${#RUBY_FILES[@]}" -gt 0 ] && PLAN+=("rubocop ${RUBY_FILES[*]}")
+[ "$GOLDEN_NEEDED" = 1 ] && PLAN+=("combat-golden")
+if [ "$QUICK" != 1 ]; then
+  if [ "${#JS_ENGINE[@]}" -gt 0 ] || [ "${#JS_TESTS_CHANGED[@]}" -gt 0 ] || [ "$NEED_INK" = 1 ] || [ "$TIER" = scenario ] || [ "$TIER" = ink ]; then
+    PLAN+=("js-tests")
+  fi
+  if [ "${#RUBY_FILES[@]}" -gt 0 ] || [ "$TIER" = scenario ] || [ "$TIER" = ink ]; then
+    PLAN+=("rails-tests")
+  fi
+fi
+[ "${#JS_ENGINE[@]}" -gt 0 ] && PLAN+=("copy-lists")
+
+print_plan() {
+  echo "base $BASE_REF"
+  echo "merge-base $MERGE_BASE"
+  echo "tier $TIER_LINE"
+  echo "changed ${#CHANGED[@]}"
+  local p
+  for p in "${PLAN[@]}"; do echo "plan $p"; done
+  echo "BUNDLE_PATH=${BUNDLE_PATH:-(unset)}"
+}
+
+if [ "$LIST" = 1 ]; then
+  print_plan
+  exit 0
+fi
+
+print_plan
+echo
+
+# ---- results table ----
+declare -A RESULT
+declare -A DETAIL
+FAILED=0
+WARNED=0
+
+record() {
+  local name="$1" status="$2" detail="${3:-}"
+  RESULT["$name"]="$status"
+  DETAIL["$name"]="$detail"
+  [ "$status" = FAIL ] && FAILED=1
+  [ "$status" = WARN ] && WARNED=1
+}
+
+# ---- trailers ----
+TRAILER_SHAS=()
+while IFS= read -r sha; do
+  [ -n "$sha" ] || continue
+  body="$(git log -1 --format=%B "$sha")"
+  if printf '%s\n' "$body" | grep -qiE '^(Co-authored-by:|Generated with)'; then
+    TRAILER_SHAS+=("$sha")
+  fi
+done < <(git rev-list "$MERGE_BASE"..HEAD)
+if [ "${#TRAILER_SHAS[@]}" -gt 0 ]; then
+  record trailers FAIL "shas: ${TRAILER_SHAS[*]}"
+  echo "FAIL trailers: Co-authored-by or Generated with on ${TRAILER_SHAS[*]}"
+else
+  record trailers PASS "no Co-authored-by or Generated with"
+fi
+
+# ---- foreign graphs ----
+if [ "${#OTHER_GRAPHS[@]}" -gt 0 ]; then
+  record foreign-graphs FAIL "${OTHER_GRAPHS[*]}"
+  echo "FAIL foreign-graphs: other scenarios' graphs changed: ${OTHER_GRAPHS[*]}"
+elif printf '%s\n' "${PLAN[@]}" | grep -qx 'foreign-graphs'; then
+  record foreign-graphs PASS
+fi
+
+# ---- ink routes ----
+if [ "$NEED_INK" = 1 ]; then
+  if [ -x "$ROOT/tools/run-ink-routes.sh" ] || [ -f "$ROOT/tools/run-ink-routes.sh" ]; then
+    # Scope to the changed scenarios with --only when every changed file sits under scenarios/; a change
+    # anywhere else (route files, the ink runtime, the helper itself) may touch any route, so run them all.
+    INK_ONLY=()
+    if [ "${#ALL_SCENARIO_IDS[@]}" -gt 0 ] && ! printf '%s\n' "${CHANGED[@]}" | grep -qv '^scenarios/'; then
+      INK_ONLY=(--only "${ALL_SCENARIO_IDS[@]}")
+    fi
+    bash "$ROOT/tools/run-ink-routes.sh" "$ROOT" "${INK_ONLY[@]+"${INK_ONLY[@]}"}" > "$WORKDIR/ink_routes.txt" 2>&1
+    rc=$?
+    tail="$(grep -E '^ink-routes exit ' "$WORKDIR/ink_routes.txt" | tail -1 || true)"
+    if [ "$rc" -eq 0 ]; then
+      record ink-routes PASS "$tail"
+    else
+      record ink-routes FAIL "$tail"
+      echo "FAIL ink-routes: $tail"
+      grep -E '^  failing: |^=== FAIL' "$WORKDIR/ink_routes.txt" || true
+    fi
+  else
+    record ink-routes FAIL "tools/run-ink-routes.sh missing"
+  fi
+fi
+
+# ---- validator ----
+if [ "$NEED_VALIDATOR" = 1 ]; then
+  vfail=0
+  vdetail=""
+  for id in "${ALL_SCENARIO_IDS[@]}"; do
+    f="scenarios/$id/scenario.json.erb"
+    if [ ! -f "$f" ]; then
+      vfail=$((vfail + 1))
+      vdetail="$vdetail missing:$f"
+      echo "FAIL validator: missing $f"
+      continue
+    fi
+    if [ ! -f "$ROOT/scripts/validate_scenario.rb" ]; then
+      vfail=$((vfail + 1))
+      vdetail="$vdetail no-validator"
+      continue
+    fi
+    LANG=C.UTF-8 "$PRE_RUBY" "$ROOT/scripts/validate_scenario.rb" "$f" --no-graph > "$WORKDIR/v_$id.txt" 2>&1
+    rc=$?
+    unknown="$(grep '❌ ERROR' "$WORKDIR/v_$id.txt" | grep -vc '(known:' || true)"
+    if [ "$rc" -ne 0 ] || [ "${unknown:-0}" -ne 0 ]; then
+      vfail=$((vfail + 1))
+      vdetail="$vdetail $id:exit$rc"
+      echo "FAIL validator $id (exit $rc, unknown ERROR lines ${unknown:-0})"
+      grep -E '❌ ERROR|ERROR ' "$WORKDIR/v_$id.txt" | head -20 || true
+    fi
+  done
+  if [ "$vfail" -eq 0 ]; then
+    record validator PASS "${#ALL_SCENARIO_IDS[@]} scenario(s)"
+  else
+    record validator FAIL "$vfail failed$vdetail"
+  fi
+fi
+
+# ---- mapping drift ----
+if [ "$NEED_DRIFT" = 1 ]; then
+  if [ -f "$ROOT/tools/check_mapping_index_drift.rb" ]; then
+    LANG=C.UTF-8 "$PRE_RUBY" "$ROOT/tools/check_mapping_index_drift.rb" "$BASE_REF" > "$WORKDIR/mapdrift.txt" 2>&1
+    rc=$?
+    last="$(tail -1 "$WORKDIR/mapdrift.txt" 2>/dev/null || true)"
+    if [ "$rc" -eq 0 ]; then
+      record mapping-drift PASS "$last"
+    else
+      record mapping-drift FAIL "$last"
+      echo "FAIL mapping-drift: $last"
+      cat "$WORKDIR/mapdrift.txt"
+    fi
+  else
+    record mapping-drift FAIL "tools/check_mapping_index_drift.rb missing"
+  fi
+fi
+
+# ---- dungeon graphs: regenerate, compare with HEAD, restore ----
+if [ "$NEED_GRAPH" = 1 ]; then
+  GRAPH_RESTORE="$WORKDIR/graph-restore"
+  mkdir -p "$GRAPH_RESTORE"
+  gfail=0
+  gdetail=""
+  for id in "${SCENARIO_IDS[@]}"; do
+    src="scenarios/$id/scenario.json.erb"
+    [ -f "$src" ] || { gfail=$((gfail + 1)); gdetail="$gdetail missing:$id"; continue; }
+    for ext in json md html; do
+      gf="scenarios/$id/dungeon_graph.$ext"
+      if [ -f "$gf" ]; then
+        mkdir -p "$GRAPH_RESTORE/scenarios/$id"
+        cat "$gf" > "$GRAPH_RESTORE/$gf"
+      fi
+    done
+    if [ ! -f "$ROOT/scripts/generate_dungeon_graph.rb" ]; then
+      gfail=$((gfail + 1))
+      gdetail="$gdetail no-generator"
+      echo "FAIL dungeon-graph: scripts/generate_dungeon_graph.rb missing"
+      continue
+    fi
+    LANG=C.UTF-8 "$PRE_RUBY" "$ROOT/scripts/generate_dungeon_graph.rb" "$src" > "$WORKDIR/graph_$id.txt" 2>&1
+    rc=$?
+    if [ "$rc" -ne 0 ]; then
+      gfail=$((gfail + 1))
+      gdetail="$gdetail $id:generate-exit$rc"
+      echo "FAIL dungeon-graph $id: generator exit $rc"
+      continue
+    fi
+    for ext in json md html; do
+      gf="scenarios/$id/dungeon_graph.$ext"
+      if [ ! -f "$gf" ]; then
+        gfail=$((gfail + 1))
+        gdetail="$gdetail $id:missing-$ext"
+        echo "FAIL dungeon-graph $id: $gf was not written"
+        continue
+      fi
+      if ! git cat-file -e "HEAD:$gf" 2>/dev/null; then
+        gfail=$((gfail + 1))
+        gdetail="$gdetail $id:$ext-uncommitted"
+        echo "FAIL dungeon-graph $id: $gf is not committed"
+        continue
+      fi
+      head_sum="$(git show "HEAD:$gf" | git hash-object --stdin)"
+      now_sum="$(git hash-object "$gf")"
+      if [ "$head_sum" != "$now_sum" ]; then
+        gfail=$((gfail + 1))
+        gdetail="$gdetail $id:$ext-stale"
+        echo "FAIL dungeon-graph $id: $gf does not match a fresh generate; regenerate and commit"
+      fi
+    done
+  done
+  if [ "$gfail" -eq 0 ]; then
+    record dungeon-graph PASS "${SCENARIO_IDS[*]}"
+  else
+    record dungeon-graph FAIL "$gdetail"
+  fi
+fi
+
+# ---- scenario text grep (warning) ----
+if [ "$NEED_TEXT_GREP" = 1 ]; then
+  hits_file="$WORKDIR/grep_hits.txt"
+  : > "$hits_file"
+  ids_file="$WORKDIR/changed_ids.txt"
+  : > "$ids_file"
+  texts_file="$WORKDIR/changed_texts.txt"
+  : > "$texts_file"
+  for id in "${ALL_SCENARIO_IDS[@]}"; do
+    git diff "$MERGE_BASE" -- "scenarios/$id" >> "$WORKDIR/scen.diff" 2>/dev/null || true
+  done
+  if [ -f "$WORKDIR/scen.diff" ]; then
+    grep -E '^[+-].*"id":[[:space:]]*"' "$WORKDIR/scen.diff" \
+      | sed -n 's/.*"id":[[:space:]]*"\([^"]*\)".*/\1/p' | sort -u >> "$ids_file" || true
+    grep -E '^[+-].*"npcId":[[:space:]]*"' "$WORKDIR/scen.diff" \
+      | sed -n 's/.*"npcId":[[:space:]]*"\([^"]*\)".*/\1/p' | sort -u >> "$ids_file" || true
+    # Edited spoken / display lines: added strings of 12+ characters.
+    grep -E '^\+' "$WORKDIR/scen.diff" | grep -vE '^\+\+\+' \
+      | sed -n 's/.*"\([^"]\{12,\}\)"/\1/p' | sort -u | head -40 >> "$texts_file" || true
+  fi
+  while IFS= read -r needle; do
+    [ -n "$needle" ] || continue
+    [ "${#needle}" -lt 3 ] && continue
+    git grep -lF -e "$needle" -- 'test/js' 'test' ':!test/dummy' ':!test/fixtures/files' 2>/dev/null \
+      | sed "s|^|id $needle: |" >> "$hits_file" || true
+  done < <(sort -u "$ids_file")
+  while IFS= read -r needle; do
+    [ -n "$needle" ] || continue
+    git grep -lF -e "$needle" -- 'test/js' 'test/**/*golden*' 'test/fixtures' 'test/support' 2>/dev/null \
+      | sed "s|^|text: |" >> "$hits_file" || true
+  done < "$texts_file"
+  if [ -s "$hits_file" ]; then
+    record test-grep WARN "check these tests"
+    echo "WARN test-grep: check these tests"
+    sort -u "$hits_file"
+  else
+    record test-grep PASS "no test or golden hits"
+  fi
+fi
+
+# ---- rubocop ----
+if [ "${#RUBY_FILES[@]}" -gt 0 ]; then
+  if [ -x "$ROOT/bin/rubocop" ] || [ -f "$ROOT/bin/rubocop" ]; then
+    if [ -z "${BUNDLE_PATH:-}" ] && [ ! -f "$ROOT/.bundle/config" ] && [ ! -d "$ROOT/vendor/bundle" ]; then
+      record rubocop FAIL "BUNDLE_PATH unset and no vendor/bundle (worktree needs the main tree's gems)"
+      echo "FAIL rubocop: set BUNDLE_PATH to the main checkout's vendor/bundle"
+    else
+      (cd "$ROOT" && bin/rubocop --format simple "${RUBY_FILES[@]}") > "$WORKDIR/rubocop.txt" 2>&1
+      rc=$?
+      last="$(grep -E 'files? inspected' "$WORKDIR/rubocop.txt" | tail -1 || true)"
+      if [ "$rc" -eq 0 ]; then
+        record rubocop PASS "$last"
+      else
+        record rubocop FAIL "$last"
+        echo "FAIL rubocop"
+        cat "$WORKDIR/rubocop.txt"
+      fi
+    fi
+  else
+    record rubocop FAIL "bin/rubocop missing"
+  fi
+fi
+
+# ---- combat golden ----
+if [ "$GOLDEN_NEEDED" = 1 ]; then
+  if [ -f "$ROOT/tools/combat-stats-dump.mjs" ] && [ -f "$ROOT/test/fixtures/combat_stats_golden.json" ]; then
+    node "$ROOT/tools/combat-stats-dump.mjs" --check > "$WORKDIR/golden.txt" 2>&1
+    rc=$?
+    if [ "$rc" -eq 0 ]; then
+      record combat-golden PASS "$(tail -1 "$WORKDIR/golden.txt")"
+    else
+      record combat-golden FAIL "$(tail -1 "$WORKDIR/golden.txt")"
+      echo "FAIL combat-golden: golden differs; update test/fixtures/combat_stats_golden.json in this PR if the change is intended"
+    fi
+  else
+    record combat-golden SKIP "dump tool or golden missing"
+  fi
+fi
+
+# ---- copy lists (warning) ----
+if [ "${#JS_ENGINE[@]}" -gt 0 ]; then
+  copy_warn=0
+  : > "$WORKDIR/copy_warn.txt"
+  for eng in "${JS_ENGINE[@]}"; do
+    [ -f "$eng" ] || continue
+    base="$(basename "$eng")"
+    # Newly added static imports in this branch.
+    mapfile -t NEW_IMPORTS < <(
+      git diff "$MERGE_BASE" -- "$eng" | grep -E '^\+.*import .* from ' \
+        | sed -n "s/.*from ['\"]\\([^'\"]*\\)['\"].*/\\1/p" | sed '/^$/d' | sort -u
+    )
+    [ "${#NEW_IMPORTS[@]}" -gt 0 ] || continue
+    # Tests that copy this engine file into a harness.
+    mapfile -t COPY_TESTS < <(git grep -lF -e "$base" -- 'test/js/*.test.mjs' 'test/js/**/*.mjs' 2>/dev/null | sort -u)
+    for t in "${COPY_TESTS[@]+"${COPY_TESTS[@]}"}"; do
+      [ -f "$t" ] || continue
+      grep -qE 'copyFileSync|writeFileSync' "$t" || continue
+      for imp in "${NEW_IMPORTS[@]}"; do
+        ibase="$(basename "$imp")"
+        if ! grep -qF "$ibase" "$t"; then
+          echo "$t copies $base but does not list newly imported $ibase" >> "$WORKDIR/copy_warn.txt"
+          copy_warn=1
+        fi
+      done
+    done
+  done
+  if [ "$copy_warn" = 1 ]; then
+    record copy-lists WARN "new static import missing from a harness copy list"
+    echo "WARN copy-lists:"
+    cat "$WORKDIR/copy_warn.txt"
+  else
+    record copy-lists PASS
+  fi
+fi
+
+# ---- pick JS tests ----
+pick_js_tests() {
+  local t id eng base
+  {
+    if [ "$TIER" = scenario ] && [ -f "$ROOT/tools/playtest/scenario-tests.rb" ] && [ "${#SCENARIO_IDS[@]}" -gt 0 ]; then
+      "$PRE_RUBY" "$ROOT/tools/playtest/scenario-tests.rb" "${SCENARIO_IDS[@]}" 2>/dev/null | grep -E '\.test\.mjs$'
+    fi
+    if [ "$TIER" = ink ] || [ "$NEED_INK" = 1 ]; then
+      git grep -lE '\bink\b|\.ink|/ink/|ink_' -- 'test/js/*.test.mjs' 2>/dev/null
+      for id in "${ALL_SCENARIO_IDS[@]+"${ALL_SCENARIO_IDS[@]}"}"; do
+        git grep -lF -e "$id" -- 'test/js/*.test.mjs' 2>/dev/null
+      done
+    fi
+    for eng in "${JS_ENGINE[@]+"${JS_ENGINE[@]}"}"; do
+      base="$(basename "$eng")"
+      git grep -lF -e "$base" -- 'test/js/*.test.mjs' 2>/dev/null
+      git grep -lF -e "${eng#public/break_escape/js/}" -- 'test/js/*.test.mjs' 2>/dev/null
+    done
+    for t in "${JS_TESTS_CHANGED[@]+"${JS_TESTS_CHANGED[@]}"}"; do
+      echo "$t"
+    done
+  } | sed '/^$/d' | sort -u
+}
+
+pick_rails_tests() {
+  local id rf base
+  {
+    if [ "$TIER" = scenario ] && [ -f "$ROOT/tools/playtest/scenario-tests.rb" ] && [ "${#SCENARIO_IDS[@]}" -gt 0 ]; then
+      "$PRE_RUBY" "$ROOT/tools/playtest/scenario-tests.rb" "${SCENARIO_IDS[@]}" 2>/dev/null | grep -E '_test\.rb$'
+    fi
+    if [ "$TIER" = ink ] || [ "$NEED_INK" = 1 ]; then
+      git grep -lE '\bink\b|\.ink|/ink/|ink_' -- 'test/**/*_test.rb' 'test/*_test.rb' 2>/dev/null
+      for id in "${ALL_SCENARIO_IDS[@]+"${ALL_SCENARIO_IDS[@]}"}"; do
+        git grep -lF -e "$id" -- 'test/**/*_test.rb' 'test/*_test.rb' 2>/dev/null
+      done
+    fi
+    for rf in "${RUBY_FILES[@]+"${RUBY_FILES[@]}"}"; do
+      base="$(basename "$rf" .rb)"
+      git grep -lF -e "$base" -- 'test/**/*_test.rb' 'test/*_test.rb' 2>/dev/null
+    done
+  } | sed '/^$/d' | grep -v '^test/dummy/' | sort -u
+}
+
+# ---- JS tests ----
+if [ "$QUICK" = 1 ]; then
+  if printf '%s\n' "${PLAN[@]}" | grep -q '^js-tests\|^rails-tests'; then
+    :
+  fi
+  record js-tests SKIP "--quick"
+  record rails-tests SKIP "--quick"
+else
+  mapfile -t JS_PICK < <(pick_js_tests)
+  if [ "${#JS_PICK[@]}" -eq 0 ]; then
+    if [ "${#JS_ENGINE[@]}" -gt 0 ] || [ "${#JS_TESTS_CHANGED[@]}" -gt 0 ] || [ "$NEED_INK" = 1 ]; then
+      record js-tests WARN "no matching test/js files"
+    else
+      record js-tests SKIP "not needed"
+    fi
+  elif [ -x "$ROOT/bin/test-js" ] || [ -f "$ROOT/bin/test-js" ]; then
+    (cd "$ROOT" && bin/test-js "${JS_PICK[@]}") > "$WORKDIR/js.txt" 2>&1
+    rc=$?
+    last="$(grep -E '^Files: ' "$WORKDIR/js.txt" | tail -1 || true)"
+    if [ "$rc" -eq 0 ]; then
+      record js-tests PASS "${#JS_PICK[@]} files $last"
+    else
+      record js-tests FAIL "${#JS_PICK[@]} files $last"
+      echo "FAIL js-tests"
+      grep -E '^Failed: |FAIL' "$WORKDIR/js.txt" | head -20 || true
+    fi
+  else
+    # Fall back to node on each file (bin/test-js absent in a stub repo).
+    jsfail=0
+    for t in "${JS_PICK[@]}"; do
+      node "$t" > "$WORKDIR/js_one.txt" 2>&1 || jsfail=$((jsfail + 1))
+    done
+    if [ "$jsfail" -eq 0 ]; then
+      record js-tests PASS "${#JS_PICK[@]} files"
+    else
+      record js-tests FAIL "$jsfail of ${#JS_PICK[@]} files"
+    fi
+  fi
+
+  mapfile -t RB_PICK < <(pick_rails_tests)
+  if [ "${#RB_PICK[@]}" -eq 0 ]; then
+    if [ "${#RUBY_FILES[@]}" -gt 0 ]; then
+      record rails-tests WARN "no matching Rails tests"
+    else
+      record rails-tests SKIP "not needed"
+    fi
+  elif [ -z "${BUNDLE_PATH:-}" ] && [ ! -f "$ROOT/.bundle/config" ] && [ ! -d "$ROOT/vendor/bundle" ]; then
+    record rails-tests FAIL "BUNDLE_PATH unset and no vendor/bundle"
+  else
+    (cd "$ROOT" && RBENV_VERSION="${RBENV_VERSION:-2.7.8}" bin/rails test "${RB_PICK[@]}") > "$WORKDIR/rails.txt" 2>&1
+    rc=$?
+    last="$(grep -E '^[0-9]+ runs, ' "$WORKDIR/rails.txt" | tail -1 || true)"
+    if [ "$rc" -eq 0 ]; then
+      record rails-tests PASS "${#RB_PICK[@]} files $last"
+    else
+      record rails-tests FAIL "${#RB_PICK[@]} files $last"
+      echo "FAIL rails-tests"
+      tail -30 "$WORKDIR/rails.txt"
+    fi
+  fi
+fi
+
+# ---- table ----
+echo
+echo "check            result  detail"
+echo "---------------  ------  ------"
+for name in trailers foreign-graphs ink-routes validator mapping-drift dungeon-graph test-grep rubocop combat-golden copy-lists js-tests rails-tests; do
+  [ -n "${RESULT[$name]:-}" ] || continue
+  printf '%-15s  %-6s  %s\n' "$name" "${RESULT[$name]}" "${DETAIL[$name]}"
+done
+
+if [ "$FAILED" = 1 ]; then
+  echo "PRE-PR FAIL"
+  exit 1
+fi
+if [ "$WARNED" = 1 ]; then
+  echo "PRE-PR PASS (warnings)"
+  exit 0
+fi
+echo "PRE-PR PASS"
+exit 0
