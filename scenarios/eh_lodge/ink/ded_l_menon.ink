@@ -68,6 +68,9 @@ VAR se_intel_lodge_menon_online = false // Synced scenario global
 VAR se_intel_lodge_wrona_have_2 = false // Synced scenario global
 VAR se_intel_lodge_wrona_m = false // Synced scenario global
 VAR menon_met = false
+VAR lodge_menon_qpq = false // Synced scenario global (signature slice 2: his batteries came back while he was Friendly; a trigger sets it)
+VAR menon_qpq_seen = false // Synced scenario global (the thanks greeting has been given)
+VAR se_intel_lodge_menon_b = false // Synced scenario global
 VAR menon_lure_heard = false
 VAR menon_caught = false
 // Ask-about (ASK_ABOUT_PLAN): ask the others about each other; a success gives one lead tip.
@@ -116,6 +119,7 @@ Ravi Menon: Hi! Ravi. I do the website, the projector, and anything with a plug.
 Ravi Menon: While you're here, a hand? My slides are on a stick in my laptop bag. The bag's locked, and so is the laptop. Could you get it out? #set_global:pq_ded_l_menon_taken:true
 { ded_l_menon_cascade_heard and not menon_cascade_noted and not ded_l_menon_burned: -> hub }
 { ded_l_menon_heard and not menon_heard_noted: -> hub }
+{ lodge_menon_qpq and not menon_qpq_seen: -> hub }
 -> hub.topics
 
 === hub ===
@@ -160,6 +164,8 @@ Ravi Menon: While you're here, a hand? My slides are on a stick in my laptop bag
         }
     }
     Ravi Menon: I've said what I'm going to say tonight. Sorry. #delivery: quiet, closed
+- lodge_menon_qpq and not menon_qpq_seen:
+    -> menon_qpq_thanks
 - ded_l_menon_recovered and not menon_thaw_noted:
     ~ menon_thaw_noted = true
     ~ menon_thaw_caught_n = ded_l_menon_caught_n
@@ -222,8 +228,17 @@ Ravi Menon: While you're here, a hand? My slides are on a stick in my laptop bag
 { not ded_l_menon_cold and not menon_went_cold:
     ~ se_influence(5, "talk")
 }
+Ravi Menon: The radio mic's dead again and I'm out of batteries. If I leave the desk, the next talk has no sound.
 Ravi Menon: Forty slides of coral. I've seen them all twice, because slide nine keeps freezing on a very judgemental fish.
 Ravi Menon: The speaker thinks it's a sign. I think it's the adaptor.
+-> hub.topics
+
+=== menon_qpq_thanks ===
+// Signature slice 2 (quid pro quo): his batteries came back while he was Friendly. One greeting, one grant.
+~ menon_qpq_seen = true
+Ravi Menon: You found my batteries? You've saved the next talk.
+Narrator: He unzips his laptop bag to swap them in. You see what's inside. #grant_fact:lodge_menon_b
+~ se_intel_lodge_menon_b = true
 -> hub.topics
 
 === menon_talk_site ===

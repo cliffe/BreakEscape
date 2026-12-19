@@ -1,0 +1,17 @@
+{"steps":[
+ {"note":"Menon quid pro quo: before the batteries come back there is no thanks and no grant, and the hook is a plain line in his lecture talk"},
+ {"talk":"menon","picks":["How's the lecture going","I'll let you get on"]},
+ {"said":["radio mic","out of batteries"],"notSaid":["saved the next talk"]},
+ {"noFacts":["lodge_menon_b"]},
+ {"note":"the trigger sets the flag (a Friendly pickup); the next greeting thanks him once and grants the B cell"},
+ {"set":{"lodge_menon_qpq":true}},
+ {"talk":"menon","picks":["I'll let you get on"]},
+ {"said":["saved the next talk","unzips his laptop bag"]},
+ {"facts":["lodge_menon_b"]},
+ {"expect":{"menon_qpq_seen":true,"se_intel_lodge_menon_b":true}},
+ {"note":"a later greeting does not repeat it"},
+ {"talk":"menon","picks":["I'll let you get on"]},
+ {"notSaid":["saved the next talk","unzips his laptop bag"]},
+ {"noFacts":["lodge_menon_b"]},
+ {"maxRun":9}
+]}
