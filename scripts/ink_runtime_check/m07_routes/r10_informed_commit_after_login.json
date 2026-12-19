@@ -113,12 +113,12 @@
   },
   {
    "said": [
-    "You had it before you made the call, and sent the team elsewhere.",
-    "You had it before you sent them anywhere."
+    "You had it before you made the call, and sent the team elsewhere."
    ],
    "notSaid": [
     "after the window had closed",
     "You found it after the window shut",
+    "You had it before you sent them anywhere.",
     "You knew, and the team stayed"
    ]
   },
