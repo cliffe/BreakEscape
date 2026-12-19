@@ -1,0 +1,34 @@
+{
+ "steps": [
+  {
+   "note": "oduya: once the O cell is held by the trace printout the option never shows"
+  },
+  {
+   "set": {
+    "se_intel_lodge_oduya_trade": true,
+    "se_intel_lodge_oduya_o": true,
+    "ded_l_oduya_influence": 20
+   }
+  },
+  {
+   "talk": "oduya",
+   "knot": "hub",
+   "picks": [
+    "book trade"
+   ]
+  },
+  {
+   "notSaid": [
+    "name I can message"
+   ]
+  },
+  {
+   "noFacts": [
+    "lodge_oduya_o"
+   ]
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}
