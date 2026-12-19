@@ -159,3 +159,125 @@ test('a fresh run of the knot (a new call) still resets the result as the ink sa
     await callToForm();                              // asserts the knot's own reset reached gameState
     assert.ok(events.some(e => e.from === 'ink' && e.name === RESULT && e.value === ''));
 });
+
+// ---- R1 M1/M2/M3 and the home-knot fallback: test/js/fixtures/phone_form_return_variants.ink ----
+const variantsJson = JSON.parse(readFileSync(join(here, 'fixtures/phone_form_return_variants.json'), 'utf8').replace(/^\uFEFF/, ''));
+
+async function newVariantConv() {
+    const conv = new PhoneChatConversation('variants', { getNPC: () => null }, new InkEngine('variants'));
+    await conv.loadStory(variantsJson);
+    observe(conv.engine.story);
+    conv.fired = [];
+    conv.processTags = t => { conv.fired.push(...t); };   // record what the reopen would act on
+    return conv;
+}
+
+/** Run `knot` to its choices, as the player did before the phone was suspended or closed */
+async function variantTo(knot) {
+    const conv = await newVariantConv();
+    syncGlobals(conv.engine.story);
+    conv.goToKnot(knot);
+    let r;
+    do { r = conv.continue(); } while (!r.choices?.length && !r.hasEnded);
+    return conv.saveState();
+}
+
+async function variantReopen(saved, opts) {
+    const conv = await newVariantConv();
+    assert.equal(conv.restoreState(saved), true);
+    observe(conv.engine.story);
+    const out = conv.reopenWithCurrentGlobals(syncGlobals, opts);
+    return { conv, out };
+}
+
+const DEFAULTS = { [RESULT]: '', other_flag: false, silent_flag: false, door_locked: true, hf_mark: '' };
+
+test('M1: a second reopen after the form return keeps the result when the re-run shows something new', async () => {
+    setGlobals(DEFAULTS);
+    const saved = await variantTo('status_claim');
+    engineWrite(RESULT, 'refused');
+    const first = await variantReopen(saved);         // the form's return
+    assert.equal(globals()[RESULT], 'refused');
+    const savedAgain = first.conv.saveState();        // hang up before picking
+    engineWrite('other_flag', true);                  // "Status {other_flag}." now prints something new
+    events = [];
+    const { conv, out } = await variantReopen(savedAgain);
+    assert.equal(out.renavigated, true);
+    assert.ok(out.messages.includes('Status true.'), `messages: ${JSON.stringify(out.messages)}`);
+    assert.equal(globals()[RESULT], 'refused');
+    assert.equal(conv.engine.story.variablesState[RESULT], 'refused');
+    assert.ok(!events.some(e => e.from === 'ink' && e.name === RESULT), `no stale ink write: ${JSON.stringify(events)}`);
+    assert.equal(verdict(conv), "That doesn't match our records.");
+});
+
+test('M1: the re-run does not fire #helpdesk_request again (the form would open a second time)', async () => {
+    setGlobals(DEFAULTS);
+    const saved = await variantTo('status_claim');
+    engineWrite(RESULT, 'refused');
+    engineWrite('other_flag', true);                  // both moved in one reopen: fresh > 0 at once
+    const { conv, out } = await variantReopen(saved);
+    assert.equal(globals()[RESULT], 'refused');
+    assert.ok(out.messages.includes('Status true.'));
+    assert.ok(!conv.fired.some(t => /^helpdesk_request/.test(String(t).trim())), `fired: ${JSON.stringify(conv.fired)}`);
+});
+
+test('M2: a silent write that depends on a moved global still reaches the game (fresh 0)', async () => {
+    setGlobals(DEFAULTS);
+    const saved = await variantTo('silent_claim');
+    engineWrite('other_flag', true);
+    const { conv, out } = await variantReopen(saved);
+    assert.equal(out.renavigated, true);
+    assert.equal(globals().silent_flag, true, 'the derived write reached gameState as on main');
+    assert.equal(conv.engine.story.variablesState.silent_flag, true);
+    assert.equal(globals()[RESULT], '');
+});
+
+test('M2 with the form result: the derived write goes through and the result is kept', async () => {
+    setGlobals(DEFAULTS);
+    const saved = await variantTo('silent_claim');
+    engineWrite(RESULT, 'granted');
+    engineWrite('other_flag', true);
+    const { conv } = await variantReopen(saved);
+    assert.equal(globals().silent_flag, true);
+    assert.equal(globals()[RESULT], 'granted');
+    assert.equal(verdict(conv), 'Reset done. Check your mail.');
+});
+
+test('M3: a genuine write back to the saved value is not taken for a replay', async () => {
+    setGlobals(DEFAULTS);
+    const saved = await variantTo('door_desk');      // saved with door_locked true, no relock line
+    engineWrite('door_locked', false);               // the player unlocked it while the thread was closed
+    const { conv, out } = await variantReopen(saved);
+    assert.equal(out.renavigated, true);
+    assert.ok(out.messages.some(m => /lock it again/.test(m)), `messages: ${JSON.stringify(out.messages)}`);
+    assert.equal(globals().door_locked, true, 'the relock reached gameState');
+    assert.equal(conv.engine.story.variablesState.door_locked, true);
+});
+
+test('force with nothing moved (fresh 0): a reopen after the form return keeps the result', async () => {
+    setGlobals(DEFAULTS);
+    const saved = await variantTo('silent_claim');
+    engineWrite(RESULT, 'refused');
+    const first = await variantReopen(saved);
+    const savedAgain = first.conv.saveState();
+    events = [];
+    const { conv, out } = await variantReopen(savedAgain, { force: true });
+    assert.equal(out.renavigated, true);
+    assert.equal(out.messages.length, 0);
+    assert.equal(globals()[RESULT], 'refused');
+    assert.ok(!events.some(e => e.from === 'ink' && e.name === RESULT), `no stale ink write: ${JSON.stringify(events)}`);
+    assert.equal(verdict(conv), "That doesn't match our records.");
+});
+
+test('home-knot fallback: the home knot runs as a fresh open and its write goes through as on main', async () => {
+    setGlobals(DEFAULTS);
+    const saved = await variantTo('hf_home');
+    assert.equal(globals().hf_mark, 'home');
+    engineWrite('hf_mark', 'engine');
+    engineWrite('other_flag', true);
+    const { out } = await variantReopen(saved, { homeKnot: 'hf_home' });
+    assert.equal(out.renavigated, true);
+    assert.equal(out.knot, 'hf_home');
+    assert.ok(out.messages.includes('The flag is up now.'), `messages: ${JSON.stringify(out.messages)}`);
+    assert.equal(globals().hf_mark, 'home');
+});
