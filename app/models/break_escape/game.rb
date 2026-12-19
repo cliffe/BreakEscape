@@ -3101,6 +3101,7 @@ module BreakEscape
         memoise_lure_globals!
         memoise_reset_mail_globals!
         memoise_helpdesk_burn_globals!
+        memoise_quest_closed_by_globals!
         return
       end
 
@@ -3116,6 +3117,7 @@ module BreakEscape
         seed_lure_globals!(scenario_data) # L2: an upgrade may have added or renamed a lure target
         seed_reset_mail_globals!(scenario_data)
         seed_helpdesk_burn_globals!(scenario_data)
+        seed_quest_closed_by_globals!(scenario_data)
         save!
       end
     end
@@ -9714,6 +9716,7 @@ module BreakEscape
         seed_lure_globals!(scenario_data) # LJ-B: the landed globals of serverJudge lures, only when there are any
         seed_reset_mail_globals!(scenario_data) # personal quests slice 2: the reset-opened mailbox globals, only when there are any
         seed_helpdesk_burn_globals!(scenario_data) # a desk's onFailGlobal, only when a desk names one
+        seed_quest_closed_by_globals!(scenario_data) # a personal quest's closedBy (sticky-true on sync), only when one names it
       end
     end
 

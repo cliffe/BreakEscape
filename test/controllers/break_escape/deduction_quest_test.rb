@@ -186,6 +186,8 @@ module BreakEscape
       end
       items = [ITEM.call('pq_ross_key'), ITEM.call('pq_stick')]
       game = game_for(ready: [READY[ROSS]], extra: { 'inventory' => items, 'globalVariables' => { 'pq_ross_gone' => false } }, mutate: mutate)
+      # sync_state loads the row without scenario_data, so the names ride a creation-time memo
+      assert_equal ['pq_ross_gone'], game.reload.player_state['serverQuestClosedByGlobals']
 
       put sync_state_game_url(game), params: { globalVariables: { 'pq_ross_gone' => true } }, as: :json
       assert_response :success
@@ -199,6 +201,21 @@ module BreakEscape
       assert_response :unprocessable_entity
       assert_equal 'quest closed', body['error']
       assert_nil game.reload.player_state.dig('deduction', 'quests')
+      assert_equal ['pq_ross_gone'], game.player_state['serverQuestClosedByGlobals'], 'the memo neither grows nor rides the sync'
+    end
+
+    test 'a game stored without the closedBy memo gets it on load, and a case without closedBy stores none' do
+      mutate = lambda do |deduction, s|
+        deduction['quests'][ROSS]['closedBy'] = 'pq_ross_gone'
+        deduction['quests'][ROSS]['closedText'] = 'Ross has gone home.'
+        s['globalVariables']['pq_ross_gone'] = false
+      end
+      game = game_for(mutate: mutate)
+      game.player_state.delete('serverQuestClosedByGlobals')
+      game.save!
+      game.reload.ensure_current_format!
+      assert_equal ['pq_ross_gone'], game.reload.player_state['serverQuestClosedByGlobals']
+      assert_not game_for.reload.player_state.key?('serverQuestClosedByGlobals')
     end
 
     test 'refusals: no case, no quest, not offered, steps, item, closed' do
