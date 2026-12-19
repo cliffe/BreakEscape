@@ -1,0 +1,13 @@
+{
+  "key": "6e57931050eb629bfcfe97249cfb8952",
+  "npc": "lock_guard",
+  "text": "My card's still on my belt, and that door's open. Somebody's going to ask me how.",
+  "voice": "Rasalgethi",
+  "style": "Night-shift guard, thirty-four, Samoan-American from West Valley City, Utah. Consistent Utah American accent throughout -- do not shift to any other accent. Deep, slow, polite; big enough that he never needs to raise his voice.",
+  "language": "en-US",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m10_full_disclosure",
+  "source": "generate",
+  "generated": "2026-12-19",
+  "recorded_at": "2026-12-19T20:44:37Z"
+}

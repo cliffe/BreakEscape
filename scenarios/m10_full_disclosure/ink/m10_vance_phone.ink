@@ -84,7 +84,7 @@ Breaker row. The shutter's third from the left, the big one. Don't touch the oth
 // Dialogue R3 m1: a question, so the instruction answers it.
 // Dialogue R4 m1: checks the breaker without inviting a list.
 + [Just that one?]
-    Third from the left, the big one. Go and pull it. Nothing else.
+    Just that one. Pull it and leave the rest alone.
     -> cut_2_go
 = cut_2_go
 + [On it.]

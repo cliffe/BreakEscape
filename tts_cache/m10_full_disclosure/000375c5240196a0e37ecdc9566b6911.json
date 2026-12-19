@@ -1,0 +1,13 @@
+{
+  "key": "000375c5240196a0e37ecdc9566b6911",
+  "npc": "lock_guard",
+  "text": "One more thing. They told me that when this lock opens, something gets sent out. I don't know what.",
+  "voice": "Rasalgethi",
+  "style": "Night-shift guard, thirty-four, Samoan-American from West Valley City, Utah. Consistent Utah American accent throughout -- do not shift to any other accent. Deep, slow, polite; big enough that he never needs to raise his voice.",
+  "language": "en-US",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m10_full_disclosure",
+  "source": "generate",
+  "generated": "2026-12-19",
+  "recorded_at": "2026-12-19T20:44:46Z"
+}
