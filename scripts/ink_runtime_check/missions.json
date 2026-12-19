@@ -620,6 +620,7 @@
       "promised_voltage_alive": false,
       "asked_the_number": false,
       "crew_hint_texted": false,
+      "crew_discussed": false,
       "relay_engaged": false
     },
     "npcs": [

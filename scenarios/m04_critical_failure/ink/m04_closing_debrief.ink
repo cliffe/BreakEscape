@@ -139,7 +139,7 @@ Agent, report.
     // F8 (post-rework playtest): the Bank B advisory toast says it was venting hydrogen,
     // so "before a single cell vented" contradicted it. Say what happened.
     {hydrogen_alarm:
-        Clean. Bank B was venting gas, but you aborted the runaway before a single cell caught. Banks isolated.
+        Clean. Bank B was leaking hydrogen, but you aborted the runaway before a single cell caught. Banks isolated.
     - else:
         Clean. Runaway aborted before a single cell vented. Banks isolated.
     }
@@ -382,7 +382,7 @@ Agent HaX: On site: encrypted cards, a second factor on the HV door, and a gauge
 // brief's level (no commands). Conclude requires all four flags, so this always
 // has the VM work behind it. VM e2e G2: the FTP stage gives root and both
 // documents; the foothold is a separate way back in (no escalation stage).
-Agent HaX: You used their own mistakes against them. Root through the file service got you the charge-ceiling override, and the backdoor they left for themselves got you back in.
+Agent HaX: You used their own mistakes against them. Root through the file service got you the charge-ceiling override, and their unpatched remote-access daemon got you back in.
 
 * {vance_spoken or vance_is_ally} [It goes in the report. Vance will want every line.]
     -> debrief_architect_revelation
@@ -716,7 +716,7 @@ The methods are a separate conversation. You put a facility manager on the floor
 {voltage_captured:
     Voltage will keep.
 - else:
-    Voltage is out there, and the man who paid him.
+    Voltage is out there, and so is whoever paid him.
 }
 
 // C2 (D6-4): not after nine of Vance's crew died, and "operatives", so "crew"

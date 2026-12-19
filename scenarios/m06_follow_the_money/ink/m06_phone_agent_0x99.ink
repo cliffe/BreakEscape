@@ -90,7 +90,7 @@ VAR cover_strained = false        // A3: the floor has a reason to ring the FCA
 VAR guard_ko = false              // Dialogue C1 (D6-33): synced; the first call knows the guard went down
 VAR irina_taken = false           // A4: a detained Irina has been collected
 VAR irina_struck = false          // Synced scenario global (office-life delta 4.3): the player hit Irina; a Restart clears it
-VAR ready_to_extract = false      // A1: both decisions and all four flags in (HaX's mappings)
+VAR ready_to_extract = false      // A1: money settled and all four flags in (HaX's mappings); Irina's fate is optional
 VAR start_debrief_cutscene = false // Synced scenario global (A1): set by extract_go; opens the debrief
 VAR lockpick_guide_offered = false
 VAR lockpick_guide_hint_given = false
@@ -167,8 +167,9 @@ Everything after that is joining up the cells' money.
 // the mission come first, spent topics retire, fixed choices sit last.
 // PX R1 m21: at most four live topics, plus recap and the exit.
 
-// Pass 5 A1: the call-in (m04 extract_offer). Offered once both decisions and
-// all four flags are in, so the debrief can never open with the backend unfinished.
+// Pass 5 A1: the call-in (m04 extract_offer). Offered once the money is settled
+// and all four flags are in, so the debrief can never open with the backend unfinished.
+// Irina's fate stays optional: HaX still nudges if she is undecided.
 // Fix (15 Dec): the ring-back call (extract_call) only earns its tap when it has an
 // open item to name, i.e. the safe. With the safe resolved the only thing it still
 // carried was extract_call's police clock, so this choice keeps a one-line clock in
@@ -328,13 +329,16 @@ Try the other way first.
 {(satoshi_confronted or satoshi_ko) and not assets_decided:
     Six steps done so far.
 }
-{assets_decided and not irina_fate_decided:
+{assets_decided and not irina_fate_decided and not ready_to_extract:
     Seven steps done so far.
 }
 {assets_decided and irina_fate_decided and not ready_to_extract:
     Eight steps done so far.
 }
-{ready_to_extract:
+{assets_decided and not irina_fate_decided and ready_to_extract:
+    That's the lot. Call me when you want bringing in. Volkova is still yours to decide.
+}
+{ready_to_extract and irina_fate_decided:
     That's the lot. Call me when you want bringing in.
 }
 {not guard_resolved:

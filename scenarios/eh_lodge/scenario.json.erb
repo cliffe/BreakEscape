@@ -1425,7 +1425,7 @@
             {
               "eventPattern": "npc_picked_up:lodge_lv_menon_3",
               "cooldown": 0,
-              "bark": "Who left the AV kit out? I'll put it away before it walks."
+              "bark": "My batteries! Thanks, whoever put them down."
             },
             {
               "eventPattern": "npc_used:lodge_raffle_drum",
@@ -5154,6 +5154,17 @@ CREDITS
               "id": "t_lodge_pq_menon_b",
               "place": "the ring of keys in Menon's laptop bag",
               "room": "lodge_hall"
+            },
+            {
+              "via": "npc",
+              "id": "ded_l_menon",
+              "_why": "Quid pro quo (signature slice 2): returning his batteries while he is Friendly earns a look inside his laptop bag on his next greeting. Cold or Burned closes it, the same as his other help.",
+              "place": "Talk: Ravi Menon",
+              "room": "lodge_hall",
+              "closedBy": [
+                "ded_l_menon_cold",
+                "ded_l_menon_burned"
+              ]
             }
           ]
         }
@@ -8131,6 +8142,8 @@ CREDITS
     "ded_l_menon_cold": false,
     "ded_l_menon_burned": false,
     "ded_l_menon_recovered": false,
+    "lodge_menon_qpq": false,
+    "menon_qpq_seen": false,
     "ded_l_menon_cascade_heard": false,
     "ded_l_menon_lure": "",
     "ded_l_menon_caught_n": 0,
@@ -8795,6 +8808,12 @@ CREDITS
       "_why": "MCI F2 (plan 4.5): this owner's item put on the floor by the player lures them, but only while they are Cool or Cold, not burned, not already thawed. The global holds the dropped item's id, so only the pick-up of that item thaws; the starting stock and a Friendly owner's pick-up change nothing.",
       "condition": "globalVars.ded_l_menon_influence <= -20 && globalVars.ded_l_menon_burned !== true && globalVars.ded_l_menon_recovered !== true",
       "actions": [ { "type": "set_global", "key": "ded_l_menon_lure", "value": "lodge_lv_menon_3" } ]
+    },
+    {
+      "id": "t_lodge_qpq_menon", "on": "npc_picked_up:lodge_lv_menon_3", "where": { "npcId": "ded_l_menon" },
+      "_why": "Quid pro quo (signature slice 2): his batteries returned while he is Friendly set the favour flag. Listed BEFORE both item-3 thaw triggers: handlers for one event run in list order, and the Cool thaw clears ded_l_menon_wary, so a thawing pickup must be tested here first. The condition refuses Cool, Cold and Burned. test/js/lodge-menon-qpq-order.test.mjs checks the order and runs both pickups through the real dispatcher.",
+      "condition": "globalVars.ded_l_menon_wary !== true && globalVars.ded_l_menon_cold !== true && globalVars.ded_l_menon_burned !== true",
+      "actions": [ { "type": "set_global", "key": "lodge_menon_qpq", "value": true } ]
     },
     {
       "id": "t_lodge_thaw_menon_3_cool", "on": "npc_picked_up:lodge_lv_menon_3", "where": { "npcId": "ded_l_menon" }, "once": false,

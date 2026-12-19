@@ -107,7 +107,7 @@ test('cuffs versus stretcher', () => {
 
 test('the mission_complete close, and the reworded lines', () => {
     assert.ok(play({ voltage_captured: true }, 'mission_complete').lines.includes('Voltage will keep.'));
-    assert.ok(play({}, 'mission_complete').lines.includes('Voltage is out there, and the man who paid him.'));
+    assert.ok(play({}, 'mission_complete').lines.includes('Voltage is out there, and so is whoever paid him.'));
     const all = play({ voltage_captured: true, lore_cross_cell_coordination_found: true, voltage_print_on_bypass: true, vented_by_trigger: true, racks_vented: true }, 'debrief_voltage_status').all;
     assert.match(all, /with the panic already written\./);
     assert.match(all, /That'll hold when the police charge him\./);

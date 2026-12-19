@@ -1,0 +1,9 @@
+{
+  "display_name": "Test: Ending Warning",
+  "description": "Engine trial: the end-of-mission question counts open REQUIRED objectives. Required open: the warning lists them and offers only Keep going, which returns to the live HaX call. Only optional open: End the mission now still works. Nothing open: no question. Timed texts: a gated text is dropped once its global is set, and one due mid-reply lands after the reply.",
+  "difficulty_level": 1,
+  "collection": "test_scenarios",
+  "estimated_duration_minutes": 3,
+  "test_type": "ending_warning",
+  "test_objective": "Ring HaX and pick the wrap-up choice with required work open: warning lists the open required tasks, no End button, call choices dimmed, Keep going returns to the same live call. With only the optional task open the warning offers End the mission now and the mission concludes. With nothing open no warning shows."
+}

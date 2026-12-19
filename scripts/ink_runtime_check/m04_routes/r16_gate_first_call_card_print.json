@@ -17,7 +17,7 @@
 {
 "said": [
 "Not yet. I'm at the gate.",
-"Then the badge"
+"Go on, then"
 ],
 "notSaid": [
 "Met Robert Vance",
@@ -46,7 +46,7 @@
 {
 "talk": "phone",
 "picks": [
-"put one of their people down",
+"I've put one of their people down",
 "Nothing right now"
 ]
 },

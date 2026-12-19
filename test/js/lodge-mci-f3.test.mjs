@@ -298,7 +298,12 @@ test('routes: no NPC cell route for Wrona, Kwame, Gwen or Siobhan; the remaining
     const npcRoutes = Object.entries(facts).flatMap(([id, f]) => ((f.deduction && f.deduction.routes) || []).filter((x) => x.via === 'npc').map((x) => ({ cell: id, ...x })));
     for (const x of npcRoutes) {
         assert.ok(!['ded_l_wrona', 'ded_l_secretary', 'ded_l_barman', 'ded_l_steward'].includes(x.id), `${x.cell}: no cell route for ${x.id}`);
+        // Menon's route is the batteries favour (signature slice 2), not a show-me: it closes on Cold or Burned.
         // Quayle and Hargreaves have a show-me route (B cell) and a signature-trick route (W cell); each also closes once the other is taken
+        if (x.id === 'ded_l_menon') {
+            assert.deepEqual(x.closedBy, [`${x.id}_cold`, `${x.id}_burned`], `${x.cell}: the batteries favour closes when Cold or Burned`);
+            continue;
+        }
         const who = x.id.replace('ded_l_', '');
         const closes = [[`${x.id}_cold`, `${x.id}_show_refused`, `${who}_trick_done`, `${who}_trick_won`], [`${x.id}_cold`, `${who}_trick_done`, `${who}_show_won`, `${x.id}_show_refused`]];
         assert.ok(closes.some((c) => JSON.stringify(c) === JSON.stringify(x.closedBy)), `${x.cell}: the route closes when Cold, refused, or the other option was taken`);
