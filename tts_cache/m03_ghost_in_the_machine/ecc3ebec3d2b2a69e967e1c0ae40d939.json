@@ -1,13 +1,13 @@
 {
-  "key": "9e9ba36aa7511299e3d06bc57f4c67cf",
+  "key": "ecc3ebec3d2b2a69e967e1c0ae40d939",
   "npc": "narrator",
-  "text": "The cloner buzzes once against your leg. Card read. Now run Darkside on it.",
+  "text": "The cloner buzzes once against your leg.",
   "voice": "Algenib",
   "style": "Cinematic noir detective voice over narrator.",
   "language": "en-GB",
   "model": "gemini-3.8-flash-tts",
   "scenario": "m03_ghost_in_the_machine",
   "source": "generate",
-  "generated": "2026-10-13",
-  "recorded_at": "2026-10-13T01:20:35Z"
+  "generated": "2026-12-19",
+  "recorded_at": "2026-12-19T21:33:47Z"
 }
