@@ -246,7 +246,7 @@ Voltage: We didn't make it fragile. We just stopped pretending it wasn't.
 #set_global:blackout_named:true
 Narrator: He answers without hesitating, and without looking away.
 
-Voltage: Eleven on site tonight. Nine on the night crew in Hall 2, the duty engineer, and the man on the gate.
+Voltage: Eleven on site tonight. Nine on the night crew{crew_hurt:, eight of them in Hall 2|, all in Hall 2}, the duty engineer, and the man on the gate.
 
 Voltage: On the feed, best case, forty-odd. Oxygen concentrators, the dialysis unit at Saint Aldate's, home ventilators. That's the number Blackout signed, and I countersigned.
 
