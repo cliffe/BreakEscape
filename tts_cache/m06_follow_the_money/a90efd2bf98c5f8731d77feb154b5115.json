@@ -1,0 +1,13 @@
+{
+  "key": "a90efd2bf98c5f8731d77feb154b5115",
+  "npc": "narrator",
+  "text": "You tell him he's coming with you. The police are on their way.",
+  "voice": "Algenib",
+  "style": "Cinematic noir detective voice over narrator.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m06_follow_the_money",
+  "source": "generate",
+  "generated": "2026-12-19",
+  "recorded_at": "2026-12-19T11:14:16Z"
+}
