@@ -1,0 +1,8 @@
+{"steps":[
+{"note": "Visit-count gates 1218: the guard's repeat sight challenge reads a saved VAR (on_sighted_seen), so a reload between challenges keeps the short line. The old gate read the knot visit count, which a reload resets to 0."},
+{"talk": "guard", "knot": "on_sighted", "picks": []},
+{"said": ["The guard looks up from the desk", "Bit early for visitors"], "notSaid": ["Still need you at the desk first"]},
+{"talk": "guard", "reload": true, "knot": "on_sighted", "picks": ["regulator", "Where do I find Mr Vance"]},
+{"said": ["Still need you at the desk first, my lover", "Regulator, is it.", "Go on through"], "notSaid": ["The guard looks up from the desk"]},
+{"maxRun": 9}
+]}
