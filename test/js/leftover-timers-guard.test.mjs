@@ -51,7 +51,7 @@ test('a production setInterval left pending fails the file and names its site', 
 test('a production setInterval from a data: URL module counts as production too', () => {
     const src = 'export function dataLoop() { return setInterval(() => {}, 70); }';
     const url = 'data:text/javascript;base64,' + Buffer.from(src).toString('base64');
-    const f = fixture('data-leak', `reapAfterTests();\nimport(${JSON.stringify(url)}).then((m) => m.dataLoop());`);
+    const f = fixture('data-leak', `reapAfterTests();\n(await import(${JSON.stringify(url)})).dataLoop();`);
     const r = run(f);
     assert.notEqual(r.rc, 0);
     assert.match(r.out, /data::(Module\.)?dataLoop:\d+ every 70ms/);
@@ -80,6 +80,16 @@ test('a timer the test file starts itself is not reaped: it still holds the proc
     const r = run(fixture('own', 'reapAfterTests();\nsetTimeout(() => {}, 1500);'));
     assert.equal(r.rc, 0, r.out);
     assert.ok(r.ms >= 1500, `the child ended in ${r.ms} ms, before its own 1.5 s timer`);
+});
+
+test('an interval started from node_modules (jsdom infrastructure) is cleared and reported but never fails', () => {
+    const vdir = join(dir, 'node_modules', 'vendorlib');
+    mkdirSync(vdir, { recursive: true });
+    writeFileSync(join(vdir, 'index.mjs'), 'export function vendorLoop() { return setInterval(() => {}, 90); }\n');
+    const f = fixture('vendor', `reapAfterTests();\n(await import(${JSON.stringify(pathToFileURL(join(vdir, "index.mjs")).href)})).vendorLoop();`);
+    const r = run(f, { LEFTOVER_TIMERS: 'report' });
+    assert.equal(r.rc, 0, r.out);
+    assert.match(r.out, /leftover-timers: cleared setInterval index\.mjs:(Module\.)?vendorLoop:\d+ delay=90ms/);
 });
 
 test('LEFTOVER_TIMERS=report prints kind, site and delay of each cleared timer', () => {
