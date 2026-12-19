@@ -54,7 +54,7 @@ test('(a) a saved copy charges a granted push; a cancelled one resets the hub fl
 test('(a) every ink line the slice adds is at most 30 words', () => {
     const s = ink('ded_l_secretary.ink');
     const knots = [...s.matchAll(/^=== (siobhan_trick\w*) ===\n([\s\S]*?)(?=^===|^\/\/ What a push)/gm)].map((m) => m[2]).join('\n');
-    const lines = [...knots.matchAll(/^(?:Siobhan Doyle|Narrator): (.*?)(?: #.*)?$/gm)].map((m) => m[1]).concat(['My badge stays on its lanyard all night. It's what opens the door log in the office.']);
+    const lines = [...knots.matchAll(/^(?:Siobhan Doyle|Narrator): (.*?)(?: #.*)?$/gm)].map((m) => m[1]).concat(['My badge stays on its lanyard all night. It\'s what opens the door log in the office.']);
     assert.ok(lines.length >= 6, String(lines.length));
     for (const l of lines) assert.ok(l.split(/\s+/).length <= 30, l);
     const h = ink('ded_l_handler.ink');
