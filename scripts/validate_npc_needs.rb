@@ -59,6 +59,7 @@ module ValidateNpcNeeds
     check_lock_habits(json, npcs, objs, issues, screen_habits)
     check_off_when(json, npcs, objs, issues)
     check_print_habits(json, npcs, objs, issues)
+    check_visit_commands(json, npcs, objs, issues)
     check_magnets(json, npcs, objs, issues)
     check_phones(json, npcs, objs, issues)
     check_room_tone(json, objs, issues)
@@ -343,6 +344,57 @@ module ValidateNpcNeeds
   # habit with nothing that prints for it does nothing; a producer in a room the owner may not
   # reach is never fetched from. Per producer, slots against printing NPCs (forgotten prints hold
   # slots until a reload or a recycle).
+
+  # Signature tricks slice 4: a mapping's `needs.visit` sends the NPC to a person or an object
+  # ({ npcId | objectId, useSeconds? }). Exactly one target, which exists; useSeconds 1 to 60. A
+  # warning when the target's room is outside the visitor's leash, because the visit would be dropped
+  # (room_forbidden) after 120 s.
+  def self.check_visit_commands(json, npcs, objs, issues)
+    npc_rooms = Hash.new { |h, k| h[k] = [] }
+    npcs.each { |room_id, n| npc_rooms[n['id']] << room_id if n['id'].is_a?(String) }
+    npcs.each do |npc_room, npc|
+      Array(npc['eventMappings']).each do |m|
+        next unless m.is_a?(Hash) && m['needs'].is_a?(Hash) && m['needs'].key?('visit')
+
+        where = "NPC '#{npc['id']}' mapping '#{m['eventPattern']}' needs.visit"
+        spec = m['needs']['visit']
+        unless spec.is_a?(Hash)
+          issues << "❌ ERROR: #{where} must be { npcId } or { objectId }, with an optional useSeconds."
+          next
+        end
+        has_npc = spec.key?('npcId')
+        has_obj = spec.key?('objectId')
+        target = has_npc ? spec['npcId'] : spec['objectId']
+        unless has_npc != has_obj && target.is_a?(String) && !target.empty?
+          issues << "❌ ERROR: #{where} must name exactly one of npcId and objectId, as a string."
+          next
+        end
+        if spec.key?('useSeconds') && !(spec['useSeconds'].is_a?(Numeric) && spec['useSeconds'] >= 1 && spec['useSeconds'] <= 60)
+          issues << "❌ ERROR: #{where} useSeconds must be a number from 1 to 60."
+        end
+        home_obj = objs.find { |o| o.id == npc['needsHome'] }
+        home_room = home_obj&.room || npc_room
+        if has_npc
+          unless npc_rooms.key?(target)
+            issues << "❌ ERROR: #{where} npcId '#{target}' is not an NPC in this scenario."
+            next
+          end
+          rules = npc_rooms[target].map { |r| leash_rule(json, npc, r, home_room) }
+          if rules.all?
+            issues << "⚠️ WARNING: #{where} '#{target}' is only in rooms this NPC may not enter (#{rules.first}); the visit is dropped as room_forbidden."
+          end
+        else
+          objects = objs.select { |o| o.id == target }
+          if objects.empty?
+            issues << "❌ ERROR: #{where} objectId '#{target}' is not an object id in this scenario."
+            next
+          end
+          rule = leash_rule(json, npc, objects.first.room, home_room)
+          issues << "⚠️ WARNING: #{where} '#{target}' is in room '#{objects.first.room}', which is #{rule} for this NPC; the visit is dropped as room_forbidden." if rule
+        end
+      end
+    end
+  end
 
   def self.fetch_range_ok?(v)
     v.is_a?(Array) && v.length == 2 && v.all? { |x| x.is_a?(Numeric) && x >= 0 && x <= 3600 } && v[0] <= v[1]
