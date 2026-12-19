@@ -1,0 +1,260 @@
+// tools/post-land.sh against a throwaway git repo: dry run changes nothing,
+// --apply fast-forwards main and removes a landed branch, and each refusal
+// (dirty overlap, keeper files, protected names, unlanded work) is covered.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {
+  mkdtempSync, mkdirSync, writeFileSync, copyFileSync, chmodSync, existsSync,
+  realpathSync, readFileSync,
+} from 'node:fs';
+import { spawnSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+import { dirname, join } from 'node:path';
+import { tmpdir } from 'node:os';
+
+const here = dirname(fileURLToPath(import.meta.url));
+const tools = join(here, '..', '..', 'tools');
+
+function sh(cmd, args, opts = {}) {
+  const r = spawnSync(cmd, args, { encoding: 'utf8', ...opts });
+  if (opts.check !== false && r.status !== 0) {
+    throw new Error(`${cmd} ${args.join(' ')} -> ${r.status}\n${r.stdout}\n${r.stderr}`);
+  }
+  return r;
+}
+const git = (cwd, ...a) => sh('git', ['-C', cwd, ...a]).stdout.trim();
+
+function stubGh(dir, { auth = true, merged = [] } = {}) {
+  const gh = join(dir, 'gh');
+  const mergedFile = join(dir, 'merged-heads');
+  writeFileSync(mergedFile, merged.join('\n') + (merged.length ? '\n' : ''));
+  writeFileSync(gh, `#!/usr/bin/env bash
+if [ "$1" = auth ]; then
+  ${auth ? 'exit 0' : 'echo "not logged in" >&2; exit 1'}
+fi
+if [ "$1" = pr ] && [ "$2" = list ]; then
+  cat "${mergedFile}"
+  exit 0
+fi
+echo "unexpected gh $*" >&2
+exit 1
+`);
+  chmodSync(gh, 0o755);
+  return gh;
+}
+
+function build({ merged = ['feat'], ghAuth = true } = {}) {
+  const T = realpathSync(mkdtempSync(join(tmpdir(), 'post-land-test-')));
+  const origin = join(T, 'origin.git');
+  const repo = join(T, 'repo');
+  mkdirSync(join(repo, 'tools'), { recursive: true });
+  for (const f of ['clean-lib.sh', 'wt-clean.sh', 'empty-tmp-delete.sh', 'post-land.sh']) {
+    copyFileSync(join(tools, f), join(repo, 'tools', f));
+    chmodSync(join(repo, 'tools', f), 0o755);
+  }
+  const env = {
+    ...process.env,
+    GIT_AUTHOR_NAME: 't', GIT_AUTHOR_EMAIL: 't@t',
+    GIT_COMMITTER_NAME: 't', GIT_COMMITTER_EMAIL: 't@t',
+    HOME: join(T, 'home'),
+    XDG_CONFIG_HOME: join(T, 'xdg'),
+    TMPDIR: T,
+  };
+  mkdirSync(env.HOME);
+  for (const k of Object.keys(env)) if (k.startsWith('CLEAN_')) delete env[k];
+  env.CLEAN_CONF = join(T, 'clean.conf');
+  writeFileSync(env.CLEAN_CONF, [
+    `CLEAN_WORKTREE_GLOBS="${repo}/.claude/worktrees/*"`,
+    'CLEAN_KEEP=""',
+    'CLEAN_WT_MIN_AGE_HOURS=1',
+    '',
+  ].join('\n'));
+  env.POST_LAND_GH = stubGh(T, { auth: ghAuth, merged });
+  env.POST_LAND_REPO = 'example/BreakEscape';
+
+  sh('git', ['init', '-q', '--bare', origin]);
+  sh('git', ['init', '-q', repo]);
+  git(repo, 'symbolic-ref', 'HEAD', 'refs/heads/main');
+  writeFileSync(join(repo, 'README'), 'r\n');
+  writeFileSync(join(repo, 'shared.txt'), 'base\n');
+  writeFileSync(join(repo, '.gitignore'), '/tmp/*\n!/tmp/.keep\nnode_modules/\n');
+  mkdirSync(join(repo, 'tmp'));
+  writeFileSync(join(repo, 'tmp', '.keep'), '');
+  git(repo, 'add', 'README', 'shared.txt', '.gitignore', 'tmp/.keep');
+  git(repo, 'commit', '-q', '-m', 'init');
+  git(repo, 'remote', 'add', 'origin', origin);
+  git(repo, 'push', '-q', '-u', 'origin', 'main');
+
+  git(repo, 'checkout', '-q', '-b', 'feat');
+  writeFileSync(join(repo, 'feat.txt'), 'f\n');
+  git(repo, 'add', 'feat.txt');
+  git(repo, 'commit', '-q', '-m', 'feat');
+  git(repo, 'push', '-q', '-u', 'origin', 'feat');
+  git(repo, 'checkout', '-q', 'main');
+
+  const lander = join(T, 'lander');
+  sh('git', ['clone', '-q', origin, lander]);
+  git(lander, 'checkout', '-q', 'main');
+  git(lander, 'merge', '-q', '--no-ff', 'origin/feat', '-m', 'land feat');
+  git(lander, 'push', '-q', 'origin', 'main');
+
+  mkdirSync(join(repo, '.claude', 'worktrees'), { recursive: true });
+  const wt = join(repo, '.claude', 'worktrees', 'feat');
+  git(repo, 'worktree', 'add', '-q', wt, 'feat');
+
+  return { T, origin, repo, wt, env, lander };
+}
+
+function run(t, args, extraEnv = {}) {
+  return sh(join(t.repo, 'tools', 'post-land.sh'), args, {
+    env: { ...t.env, ...extraEnv },
+    cwd: t.repo,
+    check: false,
+  });
+}
+
+function branches(repo) {
+  return git(repo, 'for-each-ref', '--format=%(refname:short)', 'refs/heads').split('\n').filter(Boolean);
+}
+function remoteHas(repo, name) {
+  const r = sh('git', ['-C', repo, 'rev-parse', '-q', '--verify', `refs/remotes/origin/${name}`], { check: false });
+  return r.status === 0;
+}
+
+test('usage errors exit 2', () => {
+  const t = build();
+  assert.equal(run(t, ['--bogus']).status, 2);
+  assert.equal(run(t, ['--only']).status, 2);
+});
+
+test('dry run prints actions and changes nothing', () => {
+  const t = build();
+  const before = git(t.repo, 'rev-parse', 'HEAD');
+  const r = run(t, []);
+  assert.equal(r.status, 0, r.stdout + r.stderr);
+  assert.match(r.stdout, /DRY RUN/);
+  assert.match(r.stdout, /WOULD fast-forward main tree/);
+  assert.match(r.stdout, /WOULD remove worktree/);
+  assert.match(r.stdout, /WOULD delete local branch feat/);
+  assert.match(r.stdout, /WOULD delete remote branch feat/);
+  assert.match(r.stdout, /disk:/);
+  assert.equal(git(t.repo, 'rev-parse', 'HEAD'), before);
+  assert.ok(existsSync(t.wt));
+  assert.ok(branches(t.repo).includes('feat'));
+  git(t.repo, 'fetch', '-q', 'origin');
+  assert.ok(remoteHas(t.repo, 'feat'));
+});
+
+test('happy path --apply fast-forwards, removes worktree and landed branches', () => {
+  const t = build();
+  const r = run(t, ['--apply']);
+  assert.equal(r.status, 0, r.stdout + r.stderr);
+  git(t.repo, 'fetch', '-q', 'origin');
+  assert.equal(git(t.repo, 'rev-parse', 'HEAD'), git(t.repo, 'rev-parse', 'origin/main'));
+  assert.equal(existsSync(t.wt), false);
+  assert.equal(branches(t.repo).includes('feat'), false);
+  git(t.repo, 'fetch', '-q', '--prune', 'origin');
+  assert.equal(remoteHas(t.repo, 'feat'), false);
+  assert.match(r.stdout, /REMOVED worktree/);
+  assert.match(r.stdout, /REMOVED local branch feat/);
+  assert.match(r.stdout, /REMOVED remote branch feat/);
+});
+
+test('skips fast-forward when main has tracked changes to files origin/main updates', () => {
+  const t = build();
+  writeFileSync(join(t.repo, 'shared.txt'), 'local edit\n');
+  // origin/main must change shared.txt for an overlap
+  writeFileSync(join(t.lander, 'shared.txt'), 'from origin\n');
+  git(t.lander, 'add', 'shared.txt');
+  git(t.lander, 'commit', '-q', '-m', 'origin shared');
+  git(t.lander, 'push', '-q', 'origin', 'main');
+  const before = git(t.repo, 'rev-parse', 'HEAD');
+  const r = run(t, ['--apply', '--only', 'feat']);
+  assert.match(r.stdout + r.stderr, /skip fast-forward/);
+  assert.equal(git(t.repo, 'rev-parse', 'HEAD'), before);
+  assert.equal(readFileSync(join(t.repo, 'shared.txt'), 'utf8'), 'local edit\n');
+});
+
+test('skips fast-forward when the main tree is not on main', () => {
+  const t = build();
+  git(t.repo, 'checkout', '-q', '-b', 'side');
+  const r = run(t, ['--apply', '--only', 'feat']);
+  assert.match(r.stdout + r.stderr, /not main/);
+  assert.equal(git(t.repo, 'symbolic-ref', '--short', 'HEAD'), 'side');
+});
+
+test('refuses to remove a worktree that holds files worth keeping', () => {
+  const t = build();
+  writeFileSync(join(t.wt, 'proof-script.sh'), 'echo proof\n');
+  const r = run(t, ['--apply', '--only', 'feat']);
+  assert.equal(r.status, 1, r.stdout + r.stderr);
+  assert.match(r.stdout, /files worth keeping/);
+  assert.match(r.stdout, /proof-script\.sh/);
+  assert.ok(existsSync(t.wt));
+  assert.ok(branches(t.repo).includes('feat'));
+});
+
+test('refuses to remove a worktree with a fresh tmp/in-use marker', () => {
+  const t = build();
+  mkdirSync(join(t.wt, 'tmp'), { recursive: true });
+  writeFileSync(join(t.wt, 'tmp', 'in-use'), 'session\n');
+  const r = run(t, ['--apply', '--only', 'feat']);
+  assert.equal(r.status, 1, r.stdout + r.stderr);
+  assert.match(r.stdout, /in-use marker/);
+  assert.ok(existsSync(t.wt));
+  assert.ok(branches(t.repo).includes('feat'));
+});
+
+test('does not delete an unlanded branch', () => {
+  const t = build({ merged: [] });
+  git(t.repo, 'checkout', '-q', '-b', 'wip');
+  writeFileSync(join(t.repo, 'wip.txt'), 'w\n');
+  git(t.repo, 'add', 'wip.txt');
+  git(t.repo, 'commit', '-q', '-m', 'wip');
+  git(t.repo, 'checkout', '-q', 'main');
+  const r = run(t, ['--apply', '--only', 'wip']);
+  assert.equal(r.status, 0, r.stdout + r.stderr);
+  assert.match(r.stdout, /SKIP  wip \(not landed\)/);
+  assert.ok(branches(t.repo).includes('wip'));
+});
+
+test('--only leaves other landed branches alone', () => {
+  const t = build({ merged: ['feat', 'other'] });
+  git(t.repo, 'branch', 'other', 'feat');
+  git(t.repo, 'push', '-q', 'origin', 'other');
+  const r = run(t, ['--apply', '--only', 'feat']);
+  assert.equal(r.status, 0, r.stdout + r.stderr);
+  assert.equal(branches(t.repo).includes('feat'), false);
+  assert.ok(branches(t.repo).includes('other'));
+});
+
+test('skips protected and bot/train branches', () => {
+  const t = build({ merged: ['bot/merge', 'train/1'] });
+  git(t.repo, 'branch', 'bot/merge', 'feat');
+  git(t.repo, 'branch', 'train/1', 'feat');
+  git(t.repo, 'branch', 'production-current', 'feat');
+  const r = run(t, ['--apply']);
+  assert.equal(r.status, 0, r.stdout + r.stderr);
+  const local = branches(t.repo);
+  assert.ok(local.includes('bot/merge'));
+  assert.ok(local.includes('train/1'));
+  assert.ok(local.includes('production-current'));
+  assert.ok(local.includes('main'));
+});
+
+test('gh unauthenticated still deletes branches whose tip is on origin/main', () => {
+  const t = build({ ghAuth: false, merged: [] });
+  const r = run(t, ['--apply', '--only', 'feat']);
+  assert.match(r.stdout + r.stderr, /gh is not authenticated/);
+  assert.equal(r.status, 0, r.stdout + r.stderr);
+  assert.equal(branches(t.repo).includes('feat'), false);
+});
+
+test('empty-tmp-delete resolves the throwaway main tree, not a hard-coded path', () => {
+  const t = build();
+  mkdirSync(join(t.repo, 'tmp', 'delete'), { recursive: true });
+  writeFileSync(join(t.repo, 'tmp', 'delete', 'parked'), 'x');
+  const r = run(t, []);
+  assert.match(r.stdout, new RegExp(t.repo.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')));
+  assert.doesNotMatch(r.stdout, /\/home\/cliffe\/Files\/Projects\/Code\/BreakEscape\/BreakEscape\/tmp\/delete/);
+});
