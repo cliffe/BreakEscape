@@ -1,0 +1,13 @@
+{
+  "key": "03400676972afaa139abbcf1b700fd1a",
+  "npc": "agent_vector",
+  "text": "You again. Have you checked the logs yet?",
+  "voice": "Iapetus",
+  "style": "A brilliant, socially anxious cryptographer in his early thirties being questioned about treason. Consistent educated Scottish (Glasgow) accent throughout -- do not shift to any other accent. Mid-to-high pitch; fast, over-explains, corrects your terminology. Terrified of being misunderstood -- which reads as guilt to anyone not listening properly.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m08_the_mole",
+  "source": "generate",
+  "generated": "2026-12-19",
+  "recorded_at": "2026-12-19T22:22:38Z"
+}
