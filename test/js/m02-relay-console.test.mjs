@@ -132,6 +132,34 @@ test('5. the confirm choice names the word to Ghost only when Ghost\'s keys ran 
     assert.doesNotMatch(both.text, /INCOMING/);
 });
 
+// 5b (R3 m28)
+test('5b. each confirm prints its full warning once; a re-run on the same confirm shows only the header', () => {
+    for (const [choice, head, body] of [
+        ['Send nothing. It stays inside the hospital.', 'CONFIRM: SEND NOTHING?', /stay inside the hospital/],
+        ['Send it. The trusts and the press get everything.', 'CONFIRM SEND?', /cannot be recalled/],
+    ]) {
+        const p = relay(ROUTE.combined, 'decision_menu');
+        p.s.ChooseChoiceIndex(p.choices.indexOf(choice));
+        const first = []; while (p.s.canContinue) first.push(p.s.Continue().trim());
+        assert.ok(first.includes(head), head);
+        assert.ok(first.some(l => body.test(l)), `${head}: full warning on the first pass`);
+        // A reopen, or the phone re-running decision_menu after a global changed.
+        p.s.ChoosePathString('decision_menu');
+        const again = []; while (p.s.canContinue) { const t = p.s.Continue().trim(); if (t) again.push(t); }
+        assert.ok(again.includes(head), `${head}: header kept on a re-run`);
+        assert.ok(!again.some(l => body.test(l)), `${head}: warning not reprinted`);
+        assert.ok(p.s.currentChoices.some(c => c.text.startsWith('Confirmed.')), 'confirm still offered');
+        // Not yet, then the same choice again: a fresh confirm prints the warning again.
+        p.s.ChooseChoiceIndex(p.s.currentChoices.findIndex(c => c.text.startsWith('Not yet.')));
+        while (p.s.canContinue) p.s.Continue();
+        p.s.ChoosePathString('decision_menu');
+        while (p.s.canContinue) p.s.Continue();
+        p.s.ChooseChoiceIndex(p.s.currentChoices.findIndex(c => c.text === choice));
+        const fresh = []; while (p.s.canContinue) fresh.push(p.s.Continue().trim());
+        assert.ok(fresh.some(l => body.test(l)), `${head}: warning again on a fresh confirm`);
+    }
+});
+
 // 6
 test('6. the three HaX pointers say the relay is the last thing, in 25 words or fewer, on the right triggers', () => {
     const ms = HAX.eventMappings.filter(m => /last thing you do here/.test(m.sendTimedMessage?.message || ''));
