@@ -17,6 +17,9 @@
 #          suite; test/js/video-*.test.mjs when tools/video/ changed; then the HEAD and tree checks
 #   tts    the same plus voice audio (tts_cache/): under the lock, every *_test.rb and test/js file
 #          that names tts_cache
+#   docs   the same plus a doc that tests name but nothing reads (the NAMED_DOCS list in train-tier.sh):
+#          under the lock, every *_test.rb and test/js file that names the doc
+#          (by its file name), plus the tts tests when tts_cache/ changed
 #   full   anything else: everything below. TRAIN_CHECK_TIER=full forces it.
 # The summary's "tier" line says which ran and why. A light or tts GREEN lands like a full one.
 #
@@ -132,7 +135,7 @@ case "${TRAIN_CHECK_TIER:-auto}" in
   auto)
     TIER_LINE="$(printf '%s\n' "$TIER_FILES" | (cd "$WT" && bash "$WT/tools/playtest/train-tier.sh"))" || TIER_LINE="full tier script failed"
     TIER="${TIER_LINE%% *}"; TIER_WHY="${TIER_LINE#* }"
-    case "$TIER" in light|tts|full) ;; *) TIER=full; TIER_WHY="unreadable tier line: $TIER_LINE" ;; esac ;;
+    case "$TIER" in light|tts|docs|full) ;; *) TIER=full; TIER_WHY="unreadable tier line: $TIER_LINE" ;; esac ;;
   *) echo "TRAIN_CHECK_TIER must be auto or full" >&2; exit 2 ;;
 esac
 # A light train uses no test database, so it neither waits for nor holds the shared lock.
@@ -238,7 +241,7 @@ if [ "$TIER" != full ]; then
     mapfile -t VIDEO_JS < <(ls test/js/video-*.test.mjs 2>/dev/null)
     if [ "${#VIDEO_JS[@]}" -gt 0 ]; then run_js_files video-js "${VIDEO_JS[@]}"; else echo "video-js: no test/js/video-*.test.mjs" >> "$SUM"; fi
   fi
-  if [ "$TIER" = tts ]; then
+  if [ "$TIER" = tts ] || { [ "$TIER" = docs ] && grep -q '^tts_cache/' <<< "$TIER_FILES"; }; then
     # Every test that names tts_cache, found afresh each run so a new one joins without an edit here.
     mapfile -t TTS_RB < <(grep -rlF tts_cache test --include='*_test.rb' | sort)
     mapfile -t TTS_JS < <(grep -rlF tts_cache test/js --include='*.test.mjs' | sort)
@@ -251,6 +254,26 @@ if [ "$TIER" != full ]; then
       echo "tts-rails FAILED: no test names tts_cache" >> "$SUM"; RED+=("tts-rails: no tests found")
     fi
     [ "${#TTS_JS[@]}" -gt 0 ] && run_js_files tts-js "${TTS_JS[@]}"
+  fi
+  if [ "$TIER" = docs ]; then
+    # The tests that name each doc, found afresh each run; train-tier.sh has checked nothing else names it.
+    read -ra NAMED <<< "${TIER_WHY##*named docs: }"
+    DOC_RB=(); DOC_JS=()
+    for d in "${NAMED[@]}"; do
+      b="$(basename "$d")"
+      mapfile -t -O "${#DOC_RB[@]}" DOC_RB < <(git grep -lF -e "$b" -- 'test/**/*_test.rb' 'test/*_test.rb')
+      mapfile -t -O "${#DOC_JS[@]}" DOC_JS < <(git grep -lF -e "$b" -- 'test/js/*.test.mjs')
+    done
+    mapfile -t DOC_RB < <(printf '%s\n' "${DOC_RB[@]}" | sed '/^$/d' | sort -u)
+    mapfile -t DOC_JS < <(printf '%s\n' "${DOC_JS[@]}" | sed '/^$/d' | sort -u)
+    echo "docs-tests for ${NAMED[*]}: ${#DOC_RB[@]} Rails, ${#DOC_JS[@]} JS" >> "$SUM"
+    if [ "${#DOC_RB[@]}" -gt 0 ]; then
+      t0="$(date +%s)"
+      RBENV_VERSION=2.7.8 bin/rails test "${DOC_RB[@]}" > "$OUT/docs_rails.txt" 2>&1; rc=$?
+      echo "docs-rails exit $rc (${#DOC_RB[@]} files): $(grep -E '^[0-9]+ runs, ' "$OUT/docs_rails.txt" | tail -1) $(since "$t0")" >> "$SUM"
+      [ "$rc" -ne 0 ] && RED+=("docs-rails exit $rc")
+    fi
+    [ "${#DOC_JS[@]}" -gt 0 ] && run_js_files docs-js "${DOC_JS[@]}"
   fi
   finish
 fi
