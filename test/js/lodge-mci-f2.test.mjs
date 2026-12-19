@@ -264,7 +264,12 @@ test('the show-me routes close when the NPC is Cold or has refused; Menon and Od
     const J = JSON.parse(spawnSync('/usr/bin/ruby', ['-rerb', '-e', 'srand(1); puts ERB.new(STDIN.read).result(binding)'], { input: sc, encoding: 'utf8', env: plainRubyEnv(), maxBuffer: 1 << 28 }).stdout);
     const facts = J.social.intelFacts;
     const npcRoutes = (who) => Object.entries(facts).flatMap(([id, f]) => ((f.deduction && f.deduction.routes) || []).filter((r) => r.via === 'npc' && r.id === `ded_l_${who}`).map((r) => ({ id, ...r })));
-    for (const s of DONE) assert.deepEqual(npcRoutes(s), [], `${s}: no NPC route on any cell`);
+    // Oduya has none. Menon has one, added by signature slice 2 (the batteries favour): the B cell only, closed by Cold or Burned.
+    assert.deepEqual(npcRoutes('oduya'), [], 'oduya: no NPC route on any cell');
+    const menon = npcRoutes('menon');
+    assert.equal(menon.length, 1, 'menon: exactly one NPC route');
+    assert.ok((facts.lodge_menon_b.deduction.routes || []).some((r) => r.via === 'npc' && r.id === 'ded_l_menon'), 'menon: on the B cell');
+    assert.deepEqual(menon[0].closedBy, ['ded_l_menon_cold', 'ded_l_menon_burned'], 'menon: closedBy');
     for (const s of ['quayle', 'hargreaves']) {
         const rs = npcRoutes(s);
         assert.equal(rs.length, 1, `${s}: one show-me route (the bag cell)`);
