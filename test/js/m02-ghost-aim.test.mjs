@@ -68,7 +68,7 @@ test('4: the fifteen timed texts are short, current and on the aim', () => {
     const npcs = findAll(SC.rooms, n => n.id === 'ghost' && n.eventMappings);
     assert.ok(npcs.length >= 1, 'found the Ghost NPC');
     const texts = npcs[0].eventMappings.filter(m => m.sendTimedMessage).map(m => m.sendTimedMessage.message);
-    assert.equal(texts.length, 18); // 15 plus the two S2-10 flag-4 texts plus the S10 deal-then-paid text
+    assert.equal(texts.length, 19); // 15 plus the two S2-10 flag-4 texts, the S10 deal-then-paid text and the S11 deal-accepted strike text
     for (const t of texts) {
         assert.ok(wc(t) <= 25, t);
         assert.doesNotMatch(t, /physical keys|Clever|Nobody will follow|Interesting choice|reach the bedside too|whatever your manual restore/);
@@ -76,6 +76,7 @@ test('4: the fifteen timed texts are short, current and on the aim', () => {
     assert.ok(texts.includes('You found the offline keys. Eight hours to the wards with those. Thirty minutes if they pay me.'));
     assert.ok(texts.some(t => t.endsWith('and the one after.')));
     assert.ok(texts.some(t => /said yes to my keys, then paid me anyway/.test(t)));
+    assert.ok(texts.some(t => /You said yes to my keys\. You have not used them\./.test(t)));
 });
 
 test('5: G-89 branches on bed2_pump_hijacked', () => {
