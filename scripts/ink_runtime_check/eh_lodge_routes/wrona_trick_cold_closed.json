@@ -1,0 +1,32 @@
+{
+ "steps": [
+  {
+   "note": "wrona: Cold closes the option"
+  },
+  {
+   "set": {
+    "lodge_harbour_name_seen": true,
+    "ded_l_wrona_influence": -45,
+    "ded_l_wrona_cold": true
+   }
+  },
+  {
+   "talk": "wrona",
+   "knot": "hub",
+   "picks": []
+  },
+  {
+   "notSaid": [
+    "check your log"
+   ]
+  },
+  {
+   "noFacts": [
+    "lodge_wrona_w"
+   ]
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

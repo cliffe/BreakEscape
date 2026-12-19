@@ -1,0 +1,44 @@
+{
+ "steps": [
+  {
+   "note": "wrona: Try anyway with a losing roll closes the trick for good, shows the cost and raises the warning flag"
+  },
+  {
+   "set": {
+    "lodge_harbour_name_seen": true,
+    "ded_l_wrona_influence": 5,
+    "lodge_push_wrona_trick": 100
+   }
+  },
+  {
+   "talk": "wrona",
+   "knot": "hub",
+   "picks": [
+    "pilot actually",
+    "check your log",
+    "Try anyway"
+   ]
+  },
+  {
+   "said": [
+    "signs everything herself",
+    "goes to find Gwen"
+   ]
+  },
+  {
+   "noFacts": [
+    "lodge_wrona_w"
+   ]
+  },
+  {
+   "expect": {
+    "wrona_trick_done": true,
+    "lodge_wrona_trick_failed": true,
+    "se_intel_lodge_wrona_w": false
+   }
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

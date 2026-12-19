@@ -41,6 +41,8 @@ VAR gwen_burned_noted = false
 VAR gwen_cold_noted = false
 VAR gwen_cascade_noted = false
 VAR gwen_thaw_noted = false
+VAR lodge_gwen_warned_harbour = false // Synced scenario global (Tomasz has warned her about a false harbour-office name; set by the scenario trigger)
+VAR gwen_harbour_noted = false
 VAR gwen_went_cold = false // This conversation only: a push just took her to Cold, before the global has synced back
 VAR has_key = false
 VAR gwen_keys_given = false
@@ -141,6 +143,9 @@ Gwen Pryce: Oh, and, love. The office mailed me about a new card system for the 
     - else:
         Gwen Pryce: Oh. You again. Will this be quick, love? #delivery: wary, polite
     }
+- lodge_gwen_warned_harbour and not gwen_harbour_noted:
+    ~ gwen_harbour_noted = true
+    Gwen Pryce: Tomasz says someone's posing as the harbour office. I'll be watching the door. #delivery: wary
 - eh_circle_warned:
     Gwen Pryce: Folk are on edge tonight, love. Somebody's been saying things. #delivery: worried, lowered voice
     { not gwen_keys_given:
