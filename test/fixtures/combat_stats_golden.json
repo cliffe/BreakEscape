@@ -6871,6 +6871,14 @@
     "agent_0x99"
    ]
   },
+  "test_phone_rebark": {
+   "fightDifficulty": "story",
+   "hostile": {},
+   "defaultNpcs": [
+    "agent_0x99",
+    "dana_reyes"
+   ]
+  },
   "test_pin_dust": {
    "fightDifficulty": "story",
    "hostile": {},

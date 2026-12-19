@@ -159,6 +159,7 @@ VAR odd_hours_said = false
 #speaker:npc
 // Round 5: a real sighting is never a resume. A last-chance menu closed with Esc or X leaves its marker
 // set, so it is cleared here (hostile_count sets it again straight after, where it applies).
+~ terry_menu_pending = "none"
 #set_global:terry_menu_pending:none
 { terry_fight_reset:
     -> fight_reset
@@ -230,6 +231,7 @@ Terry Mott: Next time, I ring it in. #delivery: cold and final, flat and low, no
 // guard_hostile and the detection count are set again here (the count to at least 1, never added
 // twice, because the debrief reads it). The trespass menu is different: see the note on that branch.
 { mission_phase != "act2_infiltration":
+    ~ terry_menu_pending = "none"
     #set_global:terry_menu_pending:none
     -> start
 }

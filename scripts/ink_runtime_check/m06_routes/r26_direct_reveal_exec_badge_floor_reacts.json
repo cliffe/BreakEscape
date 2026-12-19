@@ -29,6 +29,6 @@
 { "said": ["Back again.", "Freeze or watch. I'm still waiting.", "Watch it, and you spend a year in court while we move house."], "notSaid": ["Let's talk about my money."] },
 {"set": {"found_wallet_keys": true, "flag4_submitted": true}},
 {"talk": "satoshi", "picks": ["I'm freezing it", "Whatever hadn't gone out", "Sometimes"], "reload": "page"},
-{ "said": ["You found the vault authorisations. So, which is it?", "He watches it land. He smiles.", "No court, no hearing.", "And the frozen wallet will be on every forum by morning.", "Hold on to that. It's how I started.", "The Architect keeps spares."], "notSaid": ["Let's talk about my money."] },
+{ "said": ["You found the vault authorisations. So, which is it?", "He watches it land. He smiles.", "No court, no hearing.", "And the frozen wallet will be on every forum by morning.", "Hold on to that. It's how I started.", "You closed one exchange. The Architect keeps spares."], "notSaid": ["Let's talk about my money.", "You can watch one exchange"] },
 {"maxRun": 9}
 ]}

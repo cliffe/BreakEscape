@@ -240,7 +240,6 @@ Director Magnus Netherton: Their backup server gave away an operator's name, rea
         // Phase 4 dialogue C1 (D7-7): "The team not moving is a separate
         // sentence" cut; dark_trojan's "You knew" says it on the casualty figure.
     - team_assignment == "":
-        Director Magnus Netherton: The team was never committed, on that or on anything else.
     // PASS 5 alignment r2 (m2): held before the commit, then sent elsewhere
     // after a login had already shut the window.
     - revision_before_commit:
@@ -369,20 +368,10 @@ Director Magnus Netherton: Operation Meltdown. Ransomware in four thousand two h
 
 = trojan_tail
 // PASS 5 alignment r1 (M3): "You knew" only when the team could still have moved.
-{
-// PASS 5 puzzle chains r1 (C1)
-- revision_found_open and revision_before_commit and not redirect_declined:
-    Agent HaX: You knew before you sent them, and you sent them somewhere else. That's the sentence I'm writing.
-- revision_found_open:
+// revision_payoff already covers before-commit, uncommitted, declined and found-late.
+{ revision_found_open and not revision_before_commit and not redirect_declined:
     Agent HaX: You knew, and the team stayed where it was.
     Agent HaX: I'm not saying it to punish you. Somebody has to write it down, and it's going to be me.
-- projection_revised and team_assignment == "":
-    Agent HaX: You found it, and the team still went nowhere.
-// PASS 5 alignment r2 (m2, A2)
-- revision_before_commit:
-    Agent HaX: You had it before you sent them anywhere. That goes in the report too.
-- projection_revised:
-    Agent HaX: You found it after the window shut. I'm writing that down too, in those words.
 }
 ->->
 
