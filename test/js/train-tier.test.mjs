@@ -38,6 +38,8 @@ before(() => {
     git(repo, 'init', '-q');
     git(repo, 'symbolic-ref', 'HEAD', 'refs/heads/main');
     for (const s of ['train-tier.sh', 'train-check.sh']) put(repo, `tools/playtest/${s}`, readFileSync(join(tools, s), 'utf8'));
+    // mentioned() skips this file in the real repo; copy it so the throwaway repo matches that.
+    put(repo, 'test/js/train-tier.test.mjs', readFileSync(join(here, 'train-tier.test.mjs'), 'utf8'));
     put(repo, 'test/unit/reads_doc_test.rb', "File.read('docs/read_by_test.md')\nFile.join(ROOT, 'docs', 'deep', 'UNIQUE_PLAN.md')\n# see SKILL.md\n");
     for (const f of ['docs/notes.md', 'docs/read_by_test.md', 'docs/deep/UNIQUE_PLAN.md', 'docs/a/SKILL.md', 'docs/b/SKILL.md']) put(repo, f);
     git(repo, 'add', '-A');
@@ -76,6 +78,33 @@ test('code, markdown in code folders and an empty list are full', () => {
     assert.match(tier('scenarios/m01/README.md'), /^full scenarios\/m01\/README\.md is markdown in a code folder$/);
     assert.match(tier('public/break_escape/js/notes.md'), /^full .* code folder$/);
     assert.match(tier(), /^full no changed files/);
+});
+
+test('allowlisted per-scenario prose docs are light', () => {
+    assert.match(tier('scenarios/m02_ransomed_trust/STORY_FACTS.md'), /^light 1 files: 0 video tool, 0 handover, 1 markdown$/);
+    assert.match(tier('scenarios/m02_ransomed_trust/STORY_FACTS.md', 'scenarios/sis02_energy/information_pack.md'), /^light 2 files: 0 video tool, 0 handover, 2 markdown$/);
+});
+
+test('a non-allowlisted scenarios/*.md stays full', () => {
+    assert.match(tier('scenarios/m01/README.md'), /^full scenarios\/m01\/README\.md is markdown in a code folder$/);
+    assert.match(tier('scenarios/m02_ransomed_trust/dungeon_graph.md'), /^full scenarios\/m02_ransomed_trust\/dungeon_graph\.md is markdown in a code folder$/);
+    assert.match(tier('scenarios/m02_ransomed_trust/LIGHTING_PLAN.md'), /^full scenarios\/m02_ransomed_trust\/LIGHTING_PLAN\.md is markdown in a code folder$/);
+    assert.match(tier('scenarios/m09_digital_archaeology/CONTRACT.md'), /^full scenarios\/m09_digital_archaeology\/CONTRACT\.md is markdown in a code folder$/);
+    assert.match(tier('scenarios/m02_ransomed_trust/office_life/STORY_FACTS.md'), /^full scenarios\/m02_ransomed_trust\/office_life\/STORY_FACTS\.md is markdown in a code folder$/);
+});
+
+test('an allowlisted doc together with a code file stays full', () => {
+    assert.match(tier('scenarios/m02_ransomed_trust/STORY_FACTS.md', 'app/models/game.rb'), /^full app\/models\/game\.rb needs the full check$/);
+});
+
+test('an allowlisted doc together with tts_cache audio gives tts', () => {
+    assert.match(tier('tts_cache/m01/a.mp3', 'scenarios/m02_ransomed_trust/STORY_FACTS.md'), /^tts 2 files: 1 voice audio, 0 video tool, 0 handover, 1 markdown$/);
+});
+
+test('an allowlisted doc a test names by exact path is still full', () => {
+    put(repo, 'test/unit/story_facts_reader_test.rb', "File.read('scenarios/m02_ransomed_trust/STORY_FACTS.md')\n");
+    git(repo, 'add', '-A'); git(repo, 'commit', '-q', '-m', 'story facts reader');
+    assert.match(tier('scenarios/m02_ransomed_trust/STORY_FACTS.md'), /^full scenarios\/m02_ransomed_trust\/STORY_FACTS\.md is named/);
 });
 
 test('an early full verdict reads all input, so a long list under pipefail does not fail', () => {

@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Sorts a train's changed files into a check tier for train-check.sh. Reads one repo-relative path per
 # line on stdin (git diff --name-only main...HEAD), run from the repo root, and prints one line:
-#   light <why>   every file is prose, a video tool or a handover file: markdown outside the code folders,
-#                 tools/video/, or tmp/handover/
+#   light <why>   every file is prose, a video tool or a handover file: markdown outside the code folders
+#                 (or an allowlisted per-scenario prose doc), tools/video/, or tmp/handover/
 #   tts <why>     every file is light or voice audio (tts_cache/), and at least one is audio
 #   full <why>    anything else, an empty list, or a file whose path or name a test mentions
 # A file counts as light or tts only when no test, script or tool names it (its path or its file name),
@@ -15,17 +15,32 @@ set -uo pipefail
 CODE_DIRS='^(scenarios|test|public|app|lib|config|bin|db|scripts|tools/playtest)/'
 # Where a mention makes a file count as read by tests.
 MENTION_DIRS=(test scripts tools/playtest bin)
+# Per-scenario prose beside scenario.json.erb. Nothing in test/, scripts/, tools/, bin/, app/, lib/
+# or public/ reads these names (globs and folder walks included). mentioned() still applies, so an
+# exact-path mention (m04 STORY_FACTS.md) still sends that file to full. dungeon_graph.md,
+# LIGHTING_PLAN.md, CONTRACT.md and README.md stay off this list: code reads or generates them.
+# Deeper paths (scenarios/<id>/ink/, office_life/, planning/) stay full.
+SCENARIO_PROSE_MD='^(STORY_FACTS|ROOM_DRESSING|POV_BACKGROUNDS|DECISIONS_PENDING|DIALOGUE_REVIEW|DIALOGUE_EDIT_NOTES|PUZZLE_CHAINS_PLAN|ALIGNMENT_PLAN|DESIGN_REVIEW|DESIGN_REREVIEW_1|IMPROVEMENT_LOOP_LOG|CYBOK_MAPPING|VM_INTEGRATION|VOICING_PREP|PASS4_PLAYTEST|PASS2_IMPROVEMENTS|PLAYTEST|TESTING_WALKTHROUGH|SOLUTION_GUIDE|information_pack|labsheet|TODO)\.md$'
+
+# scenarios/<one folder>/<allowlisted name>: prose, not "markdown in a code folder".
+scenario_prose_doc() {
+  local f="$1" base
+  [[ "$f" =~ ^scenarios/[^/]+/[^/]+$ ]] || return 1
+  base="${f##*/}"
+  [[ "$base" =~ $SCENARIO_PROSE_MD ]]
+}
 
 mentioned() {
   local path="$1" base
   base="$(basename "$path")"
   # Tracked files only (git grep): a test reads only what is committed, and test/dummy/log is huge.
-  git grep -qF -e "$path" -- "${MENTION_DIRS[@]}" 2>/dev/null && return 0
+  # The tier script and its test name allowlisted paths in order to classify them; that is not a read.
+  git grep -qF -e "$path" -- "${MENTION_DIRS[@]}" ':!tools/playtest/train-tier.sh' ':!test/js/train-tier.test.mjs' 2>/dev/null && return 0
   # The bare file name too (a test may join folder pieces), unless several tracked files share it
   # (SKILL.md, INDEX.md, README.md): a mention of a shared name does not single this file out.
   local same
   same="$(git ls-files | grep -cE "(^|/)$(printf '%s' "$base" | sed 's/[][\.*^$]/\\&/g')$")"
-  if [ "${same:-0}" -le 1 ] && git grep -qF -e "$base" -- "${MENTION_DIRS[@]}" 2>/dev/null; then return 0; fi
+  if [ "${same:-0}" -le 1 ] && git grep -qF -e "$base" -- "${MENTION_DIRS[@]}" ':!tools/playtest/train-tier.sh' ':!test/js/train-tier.test.mjs' 2>/dev/null; then return 0; fi
   return 1
 }
 
@@ -43,7 +58,9 @@ while IFS= read -r f; do
     # Session handover notes, review-page sources and proof evidence: written by agents and proof scripts,
     # read by no test or code (a test or script naming the exact file still sends it to full, below).
     tmp/handover/*) kind=handover ;;
-    *.md) if [[ "$f" =~ $CODE_DIRS ]]; then full "$f is markdown in a code folder"; fi; kind=md ;;
+    *.md) if scenario_prose_doc "$f"; then kind=md
+          elif [[ "$f" =~ $CODE_DIRS ]]; then full "$f is markdown in a code folder"; fi
+          kind=md ;;
     *) full "$f needs the full check" ;;
   esac
   if [ "$kind" != video ] && mentioned "$f"; then full "$f is named by a test or script"; fi
