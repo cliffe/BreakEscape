@@ -1,0 +1,9 @@
+{"steps":[
+{"note":"R94 (R2 M1): after the player freezes the fund, Satoshi says the frozen-wallet line, not the watch line."},
+{"set":{"briefing_played":true,"guard_resolved":true,"found_architects_fund":true,"found_wallet_keys":true,"flag1_submitted":true,"flag2_submitted":true,"flag3_submitted":true,"flag4_submitted":true,"irina_recruited":true,"irina_fate_decided":true,"irina_exec_badge_given":true,"minder_passed":true,"door_open_satoshi_office":true}},
+{"room":"satoshi_office"},
+{"talk":"satoshi","picks":["Satoshi's Ghost","You worked out how many","Privacy has honest uses","I'm freezing it","Whatever hadn't gone out","Sometimes"]},
+{"said":["And the frozen wallet will be on every forum by morning.","You closed one exchange. The Architect keeps spares."]},
+{"notSaid":["You can watch one exchange"]},
+{"expect":{"assets_seized":true,"assets_decided":true}}
+]}

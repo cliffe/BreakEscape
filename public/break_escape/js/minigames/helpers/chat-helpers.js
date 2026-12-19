@@ -979,11 +979,14 @@ function applySocialInfluenceTag(action, param, result, options = {}) {
 }
 
 /**
- * Copy the globals a line's #set_global tags just wrote into the story being read.
+ * Copy the globals a line's #set_global / #set_variable tags just wrote into the story being read.
  * The tag broadcasts only to stories in npcManager.inkEngineCache, and a chat reads its own
  * InkEngine (phone and person chat both), so without this the open story keeps its old copy
  * until the next talk and a choice gated on the global stays offered (F16). Only the names
- * the tags set, and only declared globals.
+ * the tags set, and only declared globals. #set_variable:name=value: the name is the text
+ * before '='. Read-only imports are skipped (the tag handler refused the write). A conditional
+ * or choice worked out in the same continue() as the tag still sees the old value: use a
+ * `~` assign there.
  */
 export function pushSetGlobalsToStory(tags, story) {
     const vars = story?.variablesState;
@@ -993,10 +996,18 @@ export function pushSetGlobalsToStory(tags, story) {
     for (const tag of tags) {
         const text = String(tag).trim();
         const i = text.indexOf(':');
-        if (i < 0 || text.slice(0, i).trim().toLowerCase() !== 'set_global') continue;
-        const name = text.slice(i + 1).split(':')[0].trim();
+        if (i < 0) continue;
+        const action = text.slice(0, i).trim().toLowerCase();
+        const param = text.slice(i + 1);
+        let name;
+        if (action === 'set_global') name = param.split(':')[0].trim();
+        else if (action === 'set_variable') {
+            const eq = param.indexOf('=');
+            name = (eq === -1 ? param : param.slice(0, eq)).trim();
+        } else continue;
         if (!name || !(name in globals)) continue;
         if (manager?.isGlobalVariable && !manager.isGlobalVariable(name)) continue;
+        if (manager?.isReadOnlyGlobal?.(name)) continue;
         if (!vars.GlobalVariableExistsWithName(name)) continue;
         // Quiet write, as the cache broadcast does: the observer would only echo it back
         const observer = vars.variableChangedEvent;

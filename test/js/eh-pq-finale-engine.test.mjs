@@ -86,12 +86,12 @@ test('the open_rite action calls openRite with the resolved trigger and skips an
 });
 
 // ---- the runtime ---------------------------------------------------------------------------------------------------
-function setup({ globals = {}, goBelow = { ok: true, trigger: 'tide', effects: [], credits: [] }, reportAnswer = { ok: true }, finale = false, quests = true, fighting = null, riteDelay = 0, refetchMs, riteFailAfter = 0 } = {}) {
+function setup({ globals = {}, goBelow = { ok: true, trigger: 'tide', effects: [], credits: [] }, reportAnswer = { ok: true }, finale = false, quests = true, fighting = null, riteDelay = 0, refetchMs, riteFailAfter = 0, dedExtra = {} } = {}) {
     globalThis.__rite = { opens: [], handles: [] };
     const order = [];
     const g = { ...globals };
     const scenario = {
-        social: { deduction: { suspects: ['ded_x'], slots: [{ id: 'access', label: 'Access' }], profiles: [], clues: {}, tiers: [{ at: 0, label: 'Quiet' }], ...(quests ? { quests: { a: { ask: 'x' } } } : {}) } },
+        social: { deduction: { suspects: ['ded_x'], slots: [{ id: 'access', label: 'Access' }], profiles: [], clues: {}, tiers: [{ at: 0, label: 'Quiet' }], ...(quests ? { quests: { a: { ask: 'x' } } } : {}), ...dedExtra } },
         deductionCase: { ...(finale ? { finale: true } : {}), ...(fighting ? { fighting } : {}) }
     };
     const dispatcher = new Dispatcher();
@@ -172,6 +172,13 @@ test('whenRiteMayOpen waits for a reveal chat hold, then goes ahead', async () =
     held = 0;
     await wait(120);
     assert.equal(res, true);
+});
+
+test('whenRiteMayOpen ignores the debrief hold (holdDebriefUntil only holds the debrief launch)', async () => {
+    const t = setup({ dedExtra: { holdDebriefUntil: ['fate_decided'] } });
+    await load(t);
+    assert.equal(t.rt.debriefHeld(), true, 'the hold is on');
+    assert.equal(await t.rt.whenRiteMayOpen(), true, 'the rite still opens');
 });
 
 test('whenRiteMayOpen at the cap: a no-X trigger opens late, an X trigger gives up while a hold stands', async () => {

@@ -1822,6 +1822,7 @@ export class PersonChatMinigame extends MinigameScene {
                         const prevNpcId = window.currentConversationNPCId;
                         window.currentConversationNPCId = this.npcId;
                         await processGameActionTags(nextLine.tags, this.ui, this._tagOptions());
+                        pushSetGlobalsToStory(nextLine.tags, this.inkEngine?.story);
                         window.currentConversationNPCId = prevNpcId;
                     }
                     if (this.inkEngine && this.inkEngine.story) {
@@ -1838,6 +1839,7 @@ export class PersonChatMinigame extends MinigameScene {
                     // displayAccumulatedDialogue never sees them, so run them first.
                     if (nextLine.tags && nextLine.tags.length > 0) {
                         await processGameActionTags(nextLine.tags, this.ui, this._tagOptions());
+                        pushSetGlobalsToStory(nextLine.tags, this.inkEngine?.story);
                     }
                     // A #clone_keycard / #trigger_minigame written after the knot's last line:
                     // every line has been shown, so open it now; the chat reopens at these choices
@@ -1852,6 +1854,7 @@ export class PersonChatMinigame extends MinigameScene {
                 } else if (nextLine.hasEnded) {
                     if (nextLine.tags && nextLine.tags.length > 0) {
                         await processGameActionTags(nextLine.tags, this.ui, this._tagOptions());
+                        pushSetGlobalsToStory(nextLine.tags, this.inkEngine?.story);
                     }
                     // Story ended - save state and show message
                     if (this.inkEngine && this.inkEngine.story) {
@@ -2002,6 +2005,7 @@ export class PersonChatMinigame extends MinigameScene {
             if (result.tags && result.tags.length > 0) {
                 console.log('🏷️ Processing tags from story:', result.tags);
                 processGameActionTags(result.tags, this.ui, this._tagOptions());
+                pushSetGlobalsToStory(result.tags, this.inkEngine?.story);
             }
             
             // Determine who is speaking based on tags
