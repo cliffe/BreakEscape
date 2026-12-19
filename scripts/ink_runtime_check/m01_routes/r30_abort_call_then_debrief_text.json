@@ -6,7 +6,8 @@
   {"notSaid": ["Call me when you're ready for the debrief"]},
   {"talk": "phone", "knot": "after_abort", "picks": ["Understood. I'll be here."]},
   {"expect": {"m01_abort_call_done": true}},
-  {"said": ["Stay put", "Call me when you want the debrief", "Call me when you're ready for the debrief"]},
+  {"said": ["Stay put", "secure the servers", "Call me when you're ready for the debrief"]},
+  {"notSaid": ["collect Derek", "Call me when you want the debrief"]},
   {"event": "conversation_closed:agent_0x99", "data": {}},
   {"notSaid": ["Call me when you're ready for the debrief"]}
  ]

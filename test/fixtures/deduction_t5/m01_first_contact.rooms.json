@@ -2133,7 +2133,7 @@
                   "eventPattern": "attack_aborted",
                   "sendTimedMessage": {
                     "delay": 2000,
-                    "message": "Abort confirmed. Operation Shatter is dead. Both codes secured. Call me when you're ready to debrief."
+                    "message": "Abort confirmed. Operation Shatter is dead. Both codes secured."
                   }
                 },
                 {

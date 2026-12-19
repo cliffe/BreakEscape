@@ -145,9 +145,9 @@ So, quiet, deniable. Message me the moment you're stuck and I'll walk you throug
 #speaker:agent_0x99
 #set_global:m01_abort_call_done:true
 
-Stay put. I'm sending a team to collect Derek and the servers.
+Stay put. I'm sending a team to secure the servers.
 
-They'll be a while, so finish up in there. Call me when you want the debrief.
+They'll be a while, so finish up in there.
 
 + [Understood. I'll be here.]
     Good. Well done.
