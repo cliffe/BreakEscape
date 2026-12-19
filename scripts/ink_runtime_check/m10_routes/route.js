@@ -20,6 +20,7 @@
 //   {"event": "name", "data": {...}}         raise any other event
 //   {"expect": {"global": value, ...}}       assert globals
 //   {"maxRun": 9}                            assert the longest run without a choice so far is <= 9
+//   {"maxChoices": 5}                        the choice list the last talk stopped at has <= 5 entries
 //   {"tasks": {"task_id": "completed"|"unlocked"|"open"|"skipped"}}  assert task state as the mappings left it
 //   {"music": "trigger", "expect": "playlist"}  which playlist the music events pick now ("expect": null: none fires)
 //   {"credits": true}                        print the credits lines whose conditions hold now
@@ -83,6 +84,7 @@ Object.assign(G, route.globals || {});
 const stories = {};
 const stats = { lines: 0, choices: 0, maxRun: 0, run: 0, runs: [], fails: 0 };
 let heard = [];
+let lastStory = null;
 function out(t) { console.log(t); heard.push(t); }
 function fail() { stats.fails++; }
 
@@ -223,6 +225,7 @@ for (const step of route.steps) {
   }
   // Phase 4 dialogue C1 (D5-1): {"maxRun": 9} asserts the longest run without a choice so far.
   if (step.maxRun !== undefined) { const ok = stats.maxRun <= step.maxRun; if (!ok) fail(); console.log(`   [${ok ? 'PASS' : 'FAIL'}] longest run ${stats.maxRun} (${stats.maxAt}) <= ${step.maxRun}`); continue; }
+  if (step.maxChoices !== undefined) { const n = lastStory ? lastStory.currentChoices.length : 0; const ok = n <= step.maxChoices; if (!ok) fail(); out(`   [${ok ? 'PASS' : 'FAIL'}] ${n} choices on screen <= ${step.maxChoices}`); continue; }
   // m08: {"aims": {"aim_id": "completed"|"open"}}: an aim is complete when every required task is (objectives-manager);
   // {"unlocked": ["aim_id"]} checks an aim's unlockCondition (aimCompleted / aimsCompleted) holds now.
   if (step.aims || step.unlocked) {
@@ -278,6 +281,7 @@ for (const step of route.steps) {
     out(step.reload === 'wipe' ? '   (after a wipe: synced globals only, ink locals lost)' : '   (after a reload: variables kept, visit counts and position reset)');
   } else if (!s) { s = load(f); stories[name] = s; syncIn(s); s.ChoosePathString(step.knot || 'start'); }
   else { syncIn(s); const k = step.knot || (s.currentChoices.length ? knotOfChoices(s) : 'start'); if (k) s.ChoosePathString(k); }
+  lastStory = s;
   const picks = (step.picks || []).slice(); let exited = false, pendingCall = null; stats.run = 0;
   while (true) {
     while (s.canContinue) {

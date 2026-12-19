@@ -26,6 +26,7 @@ VAR hax_backdoor_asked = false
 VAR hax_console_asked = false
 VAR hax_vault_asked = false
 VAR hax_hatch_asked = false
+VAR hax_live_asked = false  // hub gate: What's still live retires after the first ask
 VAR hax_alibi_told = false  // scenario design R3: the alibi breakdown has been given (independent of clue_alibi)
 VAR hax_monitor_asked = false  // educational R1 (E-m6): the flag-1 concept steer
 VAR hax_box_asked = false      // educational R1 (E-m6): the flag-4 concept steer
@@ -41,6 +42,10 @@ VAR cut_ko_told = false   // M11: the KO narration has shown
 
 === function hax_console_pending() ===
 ~ return head_start_killed == "" and head_start_out == "" and (share_zero_day == "live" or share_resale == "live")
+
+// Hub gate: while the sleeper chain is unfinished, share topics wait so the hub stays at five.
+=== function hax_sleeper_busy() ===
+~ return officer_out != "" or (whodunit_live and not sleeper_closed and ((clue_door_log and not hax_alibi_told) or (clue_bench_log and not signout_read) or (clue_door_log and clue_bench_log and not wren_at_core and accused == "")))
 
 // ---------------- home and hub (text) ----------------
 
@@ -79,18 +84,20 @@ VAR cut_ko_told = false   // M11: the KO narration has shown
 
 // Scenario design R1 n2: the console and vault topics retire once flag4_lines has said both in the scene.
 // OT §5. Choices only (phone resting knot). Newest topics first; each retires
-// on its own guard or when its aim is done; the three sticky choices last.
+// on its own guard or when its aim is done. Where are we? and That's all. stay.
+// Hub gate: at most five choices on screen.
 === support_hub ===
 + {flag4_submitted and not flag4_heard and not hax_console_asked} [The console.] -> console_fact
 + {flag4_submitted and not flag4_heard and not hax_vault_asked} [The vault line.] -> vault_line
 + {outer_lock_open and not hax_jammed and not what_went_out_given and not core_greeted} [What went out?] -> what_went_out
 // Fix round 4: after the player refuses Vos, the way through the outer lock, in plain words. Retires when the lock opens.
 + {vos_outcome == "refused" and not outer_lock_open and not hax_jammed} [How do I get through the outer lock now?] -> outer_lock_way
-+ {flag2_submitted and not hax_jammed and not outer_lock_open} [What's still live?] -> whats_live
++ {flag2_submitted and not hax_jammed and not outer_lock_open and not hax_live_asked and not hax_sleeper_busy()} [What's still live?] -> whats_live
 // PX-M3c: "[What's still live?]" no longer diverts into the backdoor, so the
 // hub offers "[The backdoor.]" from flag 2, not only after the outer lock.
-+ {flag2_submitted and backdoor_channel_live and not backdoor_closed and not hax_backdoor_asked} [The backdoor.] -> backdoor_topic
-+ {flag2_submitted and not flag3_submitted and not hax_hatch_asked} [The hatch?] -> hatch_topic
+// Hub gate: the backdoor waits until What's still live has been asked.
++ {flag2_submitted and backdoor_channel_live and not backdoor_closed and not hax_backdoor_asked and hax_live_asked and not hax_sleeper_busy()} [The backdoor.] -> backdoor_topic
++ {flag2_submitted and not flag3_submitted and not hax_hatch_asked and officer_out == ""} [The hatch?] -> hatch_topic
 // Educational R1 (E-m6): concept steers for flags 1 and 4 (wording checked against the VM plan by the VM agent).
 + {outer_lock_open and not flag4_submitted and not hax_box_asked} [His box.] -> box_topic
 // Puzzle chains P1: only once the cut has fallen to the player, so it never goes round Wendell's choice or Voltage's scene.
@@ -104,17 +111,18 @@ VAR cut_ko_told = false   // M11: the KO narration has shown
 + {officer_out == "arakawa" and clue_alibi and not gallery_open} [Bring Arakawa back.] -> recall_arakawa
 + {officer_out == "vector" and clue_alibi and not gallery_open} [Bring Vector back.] -> recall_vector
 + {officer_out == "phantom" and clue_alibi and not gallery_open} [Bring Phantom back.] -> recall_phantom
-+ {clue_bench_log and whodunit_live and not signout_read} [Who signed for the case?] -> signout
+// Hub gate: sleeper topics one at a time, door log then sign-out then ten past (r52 order).
++ {clue_bench_log and whodunit_live and not signout_read and (not clue_door_log or door_log_given or hax_alibi_told)} [Who signed for the case?] -> signout
 // Scenario design R3 ruling: the breakdown shows on m09 shortlist saves too (the shortlist sets clue_alibi at the aside).
-+ {clue_door_log and door_log_given and whodunit_live and not hax_alibi_told} [Who was where at ten past?] -> alibi
++ {clue_door_log and door_log_given and whodunit_live and not hax_alibi_told and (not clue_bench_log or signout_read)} [Who was where at ten past?] -> alibi
 + {clue_door_log and whodunit_live and not hax_alibi_told and not door_log_given} [The door log.] -> door_log
-+ {flag1_submitted and not power_room_entered and not hax_power_asked} [The power room?] -> power_room_topic
++ {flag1_submitted and not flag2_submitted and not power_room_entered and not hax_power_asked} [The power room?] -> power_room_topic
 + {door_scene_done and not flag1_submitted and not hax_monitor_asked} [Their monitoring. Where do I start?] -> monitor_topic
-+ {flag1_submitted and m06_assets_seized and not workshop_entered and not hax_fence_asked} [The fence.] -> fence
-+ {briefing_played and not breach_open and not hax_why_asked} [Why does he want me?] -> why_me
-+ {briefing_played and not breach_open and not hax_hour_asked} [The hour.] -> the_hour
-+ {briefing_played and not breach_open and not hax_headstart_asked} [The head start.] -> the_head_start
-+ {briefing_played and not flag2_submitted and not hax_how_asked} [How are you?] -> how_are_you
++ {flag1_submitted and m06_assets_seized and not workshop_entered and not hax_fence_asked and (hax_power_asked or power_room_entered)} [The fence.] -> fence
++ {briefing_played and not flag1_submitted and not breach_open and not hax_why_asked} [Why does he want me?] -> why_me
++ {briefing_played and not flag1_submitted and not breach_open and not hax_hour_asked and (not door_scene_done or hax_why_asked)} [The hour.] -> the_hour
++ {briefing_played and not flag1_submitted and not breach_open and not hax_headstart_asked and (not door_scene_done or hax_hour_asked)} [The head start.] -> the_head_start
++ {briefing_played and not flag1_submitted and not hax_how_asked and hax_why_asked and hax_hour_asked and hax_headstart_asked} [How are you?] -> how_are_you
 + [Where are we?] -> where_are_we
 + {hax_guide_ready()} [Field guide.] -> field_guide
 + [That's all.]
@@ -244,7 +252,7 @@ VAR cut_ko_told = false   // M11: the KO narration has shown
 }
 -> support_hub
 
-// The briefing's three questions (arc §3 beat 8; OT §5). They retire at the breach.
+// The briefing's three questions (arc §3 beat 8; OT §5). They retire at flag 1.
 === why_me ===
 ~ hax_why_asked = true
 He wants one of ours to join him. He's watched every job you've done since your first day, and he thinks you'll say yes.
@@ -528,6 +536,7 @@ Agent 0x88 'Phantom': Noted. It's going on the list.
 // SE §3.1 "[What's still live?]": both shares by state, and what can still
 // stop each. head_start_killed tells a spent console from an unused one.
 === whats_live ===
+~ hax_live_asked = true
 {
 - release_fired:
     Seattle's out. Nothing else has gone.

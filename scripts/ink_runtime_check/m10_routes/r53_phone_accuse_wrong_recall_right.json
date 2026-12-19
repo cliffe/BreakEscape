@@ -42,6 +42,13 @@
   {
    "talk": "phone",
    "picks": [
+    "Who signed for the case",
+    "That's all"
+   ]
+  },
+  {
+   "talk": "phone",
+   "picks": [
     "Who was where",
     "Let me think about it"
    ]
