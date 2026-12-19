@@ -192,7 +192,7 @@ VAR confrontation_advice_given = false
 #speaker:agent_0x99
 ~ exposure_call_heard = true
 
-Going public burns your cover. Patricia's phone will not stop. I hope it was worth it.
+Going public burns your cover. Patricia's phone won't stop. I hope it was worth it.
 
 -> exposure_call_choices
 
