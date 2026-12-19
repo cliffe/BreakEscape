@@ -1,0 +1,42 @@
+{
+ "steps": [
+  {
+   "note": "oduya: with the lure landed the roll is judged against the higher price, so 10 influence and a middling roll can fail"
+  },
+  {
+   "set": {
+    "se_intel_lodge_oduya_trade": true,
+    "ded_l_oduya_influence": 10,
+    "lodge_lure_collector_landed": true,
+    "lodge_push_oduya_trick": 90
+   }
+  },
+  {
+   "talk": "oduya",
+   "knot": "hub",
+   "picks": [
+    "book trade",
+    "name I can message",
+    "Try anyway"
+   ]
+  },
+  {
+   "said": [
+    "Collectors write to the shop first"
+   ]
+  },
+  {
+   "noFacts": [
+    "lodge_oduya_o"
+   ]
+  },
+  {
+   "expect": {
+    "oduya_trick_done": true
+   }
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

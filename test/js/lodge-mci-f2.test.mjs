@@ -75,7 +75,7 @@ test('parity: Menon and Oduya share the knot structure and mechanic lines with Q
 });
 
 test('rolls are rendered once at creation, one per request, for all four push suspects', () => {
-    assert.match(sc, /push_reqs = \{[^}]*"menon" => %w\[show gossip\][^}]*"oduya" => %w\[show gossip\]/);
+    assert.match(sc, /push_reqs = \{[^}]*"menon" => %w\[show gossip\][^}]*"oduya" => %w\[show gossip trick\]/);
     assert.match(sc, /push_values = push_reqs\.flat_map[^\n]*Kernel\.rand\(100\) \+ 1/);
     for (const s of DONE) for (const k of ['show', 'gossip']) assert.ok(src(s).includes(`lodge_push_${s}_${k}`), `${s} ${k}: ink reads the roll`);
 });
@@ -260,13 +260,16 @@ test('thaw triggers exist for both suspects (lure and thaw, cool and cold) and t
 
 // PQ 7e: the dealt case keeps show-me NPC routes on two bag cells (Quayle and Hargreaves). Menon's and Oduya's show-me and
 // gossip routes are gone from the data; the old online cells (lodge_<s>_online) are the dealt O cells, reached by objects.
-// Signature slice 2 gave Menon one NPC route (the batteries favour, on his B cell). Oduya has none.
-test('the show-me routes close when the NPC is Cold or has refused; Oduya has no NPC cell route and Menon only the batteries-favour one', () => {
+// Signature slice 2 gave Menon one NPC route (the batteries favour, on his B cell). Signature slice 6 gave Oduya one (the buyer pretext, on her O cell).
+test('the show-me routes close when the NPC is Cold or has refused; Oduya only the buyer-pretext one and Menon only the batteries-favour one', () => {
     const J = JSON.parse(spawnSync('/usr/bin/ruby', ['-rerb', '-e', 'srand(1); puts ERB.new(STDIN.read).result(binding)'], { input: sc, encoding: 'utf8', env: plainRubyEnv(), maxBuffer: 1 << 28 }).stdout);
     const facts = J.social.intelFacts;
     const npcRoutes = (who) => Object.entries(facts).flatMap(([id, f]) => ((f.deduction && f.deduction.routes) || []).filter((r) => r.via === 'npc' && r.id === `ded_l_${who}`).map((r) => ({ cell: id, ...r })));
-    // Oduya has none. Menon has one, added by signature slice 2 (the batteries favour): the B cell only, closed by Cold or Burned.
-    assert.deepEqual(npcRoutes('oduya'), [], 'oduya: no NPC route on any cell');
+    // Oduya has one, on her O cell (signature slice 6, the buyer pretext): closed by Cold or a failed try, and it stays open past a won one. Menon has one, added by signature slice 2 (the batteries favour): the B cell only, closed by Cold or Burned.
+    const od = npcRoutes('oduya');
+    assert.equal(od.length, 1, 'oduya: exactly one NPC route');
+    assert.equal(od[0].cell, 'lodge_oduya_o', 'oduya: on the O cell');
+    assert.deepEqual(od[0].closedBy, ['ded_l_oduya_cold', 'oduya_trick_done'], 'oduya: closedBy');
     const menon = npcRoutes('menon');
     assert.equal(menon.length, 1, 'menon: exactly one NPC route');
     assert.ok((facts.lodge_menon_b.deduction.routes || []).some((r) => r.via === 'npc' && r.id === 'ded_l_menon'), 'menon: on the B cell');
@@ -283,11 +286,14 @@ test('the show-me routes close when the NPC is Cold or has refused; Oduya has no
     for (const id of ['lodge_wrona_have_2', 'lodge_hargreaves_have_1']) assert.equal(facts[id], undefined, `${id} is gone`);
 });
 
-test('F1 pair: Oduya has no show-me route on a cell now; her hearsay cards are dealt on her O and M cells', () => {
+test('F1 pair: Oduya has no show-me route on a cell; her hearsay cards are dealt on her O and M cells', () => {
     const J = JSON.parse(spawnSync('/usr/bin/ruby', ['-rerb', '-e', 'srand(1); puts ERB.new(STDIN.read).result(binding)'], { input: sc, encoding: 'utf8', env: plainRubyEnv(), maxBuffer: 1 << 28 }).stdout);
     const cards = J.social.deduction.roleSets.hearsay.filter((c) => c.dealFrom.subject === 'ded_l_oduya');
     assert.deepEqual(cards.map((c) => c.dealFrom.slot).sort(), ['M', 'O']);
-    assert.ok(!J.social.intelFacts.lodge_oduya_o.deduction.routes.some((r) => r.via === 'npc'), 'the O cell is reached by an object, not by asking');
+    // The O cell is reached by the trace printout (a trigger) and, since signature slice 6, by the buyer pretext; never by show-me.
+    const oRoutes = J.social.intelFacts.lodge_oduya_o.deduction.routes;
+    assert.ok(oRoutes.some((r) => r.via === 'trigger' && r.id === 't_lodge_pq_oduya_o'), 'the trace printout route stays');
+    assert.equal(oRoutes.filter((r) => r.via === 'npc').length, 1, 'one talk route: the buyer pretext');
 });
 
 // ---- MCI F2 minors: lure, Cold thaw, T805 wary ownership, the phone tap ------------------------------------

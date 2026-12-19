@@ -12,7 +12,7 @@
 <% ask_values = ask_names.product(ask_names).reject { |a, s| a == s }.to_h { |a, s| ["lodge_ask_#{a}_#{s}", Kernel.rand(6000)] } %>
 <%# Push rolls (MCI plan 4.3): one roll per (suspect, priced request), 1..100, rendered once per game so a reload cannot reroll. F1 holds Quayle and
     Hargreaves, F2 adds Menon and Oduya; F3 adds Wrona, Gwen (the witness) and Siobhan, the rest of the thirteen. Kernel#rand as above. %>
-<% push_reqs = { "quayle" => %w[show gossip trick], "hargreaves" => %w[show gossip trick], "menon" => %w[show gossip], "oduya" => %w[show gossip], "wrona" => %w[show gossip trick], "steward" => %w[witness], "secretary" => %w[menon oduya] } %>
+<% push_reqs = { "quayle" => %w[show gossip trick], "hargreaves" => %w[show gossip trick], "menon" => %w[show gossip], "oduya" => %w[show gossip trick], "wrona" => %w[show gossip trick], "steward" => %w[witness], "secretary" => %w[menon oduya] } %>
 <% push_values = push_reqs.flat_map { |n, rs| rs.map { |r| ["lodge_push_#{n}_#{r}", Kernel.rand(100) + 1] } }.to_h %>
 <%# The brass tide board mirrors the HUD to the tenth (LODGE_FIX_PLAN P1; doom.display scale 0.05, decimals 1): one variant per run of levels that read alike, first match wins. Lowest reachable level 14. %>
 <%
@@ -4960,7 +4960,7 @@ CREDITS
           { "id": "cold", "at": -40, "icon": "refuses", "effects": [ { "type": "setGlobal", "global": "ded_l_oduya_cold", "value": true, "clearOnRearm": true } ] },
           { "id": "burned", "at": -60, "icon": "hostile", "effects": [ { "type": "setGlobal", "global": "ded_l_oduya_burned", "value": true }, { "type": "cascade" } ] }
         ],
-        "syncedVars": ["ded_l_oduya_influence", "ded_l_oduya_cold", "ded_l_oduya_burned", "ded_l_oduya_recovered", "ded_l_oduya_cascade_heard", "ded_l_oduya_lure", "ded_l_oduya_caught_n", "ded_l_oduya_caught_at", "ded_l_oduya_show_refused", "ded_l_oduya_gossip_refused", "ded_l_oduya_wary"]
+        "syncedVars": ["ded_l_oduya_influence", "ded_l_oduya_cold", "ded_l_oduya_burned", "ded_l_oduya_recovered", "ded_l_oduya_cascade_heard", "ded_l_oduya_lure", "ded_l_oduya_caught_n", "ded_l_oduya_caught_at", "ded_l_oduya_show_refused", "ded_l_oduya_gossip_refused", "ded_l_oduya_wary", "oduya_trick_done", "oduya_trick_won"]
       },
       "ded_l_wrona": {
         "_why": "Slice E (mistakes cost information): one influence number, four stages (plan 4.1); ink and route data arrive in F1-F3",
@@ -5248,6 +5248,17 @@ CREDITS
               "id": "t_lodge_pq_oduya_o",
               "place": "the sale-notice trace printout, on the end of the bar",
               "room": "lodge_bar"
+            },
+            {
+              "via": "npc",
+              "id": "ded_l_oduya",
+              "place": "Talk: Delphine Oduya",
+              "room": "lodge_bar",
+              "_why": "a second way to this cell by talk: the collectors mail or her own forum show-me opens one hub option, a failed try closes it, and the trace printout route stays open",
+              "closedBy": [
+                "ded_l_oduya_cold",
+                "oduya_trick_done"
+              ]
             }
           ]
         }
@@ -8188,6 +8199,8 @@ CREDITS
     "ded_l_oduya_caught_at": 0,
     "ded_l_oduya_show_refused": false,
     "ded_l_oduya_gossip_refused": false,
+    "oduya_trick_done": false,
+    "oduya_trick_won": false,
     "ded_l_wrona_influence": 0,
     "ded_l_wrona_latched": "",
     "ded_l_wrona_cold": false,

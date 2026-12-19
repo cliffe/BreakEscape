@@ -1,0 +1,43 @@
+{
+ "steps": [
+  {
+   "note": "oduya: after the collector lure landed the price is 15, so 10 influence now meets the prompt, with her warier line"
+  },
+  {
+   "set": {
+    "se_intel_lodge_oduya_trade": true,
+    "ded_l_oduya_influence": 10,
+    "lodge_lure_collector_landed": true
+   }
+  },
+  {
+   "talk": "oduya",
+   "knot": "hub",
+   "picks": [
+    "book trade",
+    "name I can message",
+    "Not yet"
+   ]
+  },
+  {
+   "said": [
+    "wrote to my private address",
+    "being careful who I answer"
+   ]
+  },
+  {
+   "noFacts": [
+    "lodge_oduya_o"
+   ]
+  },
+  {
+   "expect": {
+    "oduya_trick_done": false,
+    "oduya_trick_won": false
+   }
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

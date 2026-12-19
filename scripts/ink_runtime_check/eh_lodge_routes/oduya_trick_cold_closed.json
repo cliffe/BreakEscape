@@ -1,0 +1,32 @@
+{
+ "steps": [
+  {
+   "note": "oduya: Cold closes the option"
+  },
+  {
+   "set": {
+    "se_intel_lodge_oduya_trade": true,
+    "ded_l_oduya_influence": -45,
+    "ded_l_oduya_cold": true
+   }
+  },
+  {
+   "talk": "oduya",
+   "knot": "hub",
+   "picks": []
+  },
+  {
+   "notSaid": [
+    "name I can message"
+   ]
+  },
+  {
+   "noFacts": [
+    "lodge_oduya_o"
+   ]
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

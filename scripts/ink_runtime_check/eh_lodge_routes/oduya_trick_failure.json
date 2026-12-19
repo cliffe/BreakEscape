@@ -1,0 +1,55 @@
+{
+ "steps": [
+  {
+   "note": "oduya: Try anyway with a losing roll closes the trick for good and shows the cost; the cell is not granted"
+  },
+  {
+   "set": {
+    "se_intel_lodge_oduya_trade": true,
+    "ded_l_oduya_influence": 5,
+    "lodge_push_oduya_trick": 100
+   }
+  },
+  {
+   "talk": "oduya",
+   "knot": "hub",
+   "picks": [
+    "book trade",
+    "name I can message"
+   ]
+  },
+  {
+   "said": [
+    "Not yet",
+    "Try anyway"
+   ]
+  },
+  {
+   "talk": "oduya",
+   "picks": [
+    "Try anyway"
+   ]
+  },
+  {
+   "said": [
+    "Collectors write to the shop first",
+    "Who gave you my name"
+   ]
+  },
+  {
+   "noFacts": [
+    "lodge_oduya_o"
+   ]
+  },
+  {
+   "expect": {
+    "oduya_trick_done": true,
+    "oduya_trick_won": false,
+    "se_intel_lodge_oduya_o": false
+   }
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

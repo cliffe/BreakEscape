@@ -1,0 +1,32 @@
+{
+ "steps": [
+  {
+   "note": "oduya: with neither the collectors mail nor her forum show-me known, the option is not offered even after the hook line"
+  },
+  {
+   "set": {
+    "ded_l_oduya_influence": 10
+   }
+  },
+  {
+   "talk": "oduya",
+   "knot": "hub",
+   "picks": [
+    "book trade"
+   ]
+  },
+  {
+   "notSaid": [
+    "name I can message"
+   ]
+  },
+  {
+   "noFacts": [
+    "lodge_oduya_o"
+   ]
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}
