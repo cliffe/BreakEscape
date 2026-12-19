@@ -268,6 +268,7 @@ The vestry reader wants a print. Your kit lifts one from a glass or a cup. Someb
 
 === tool_office_text ===
 The office takes a staff card, and there's a spare in the key safe. Siobhan set its code.
+The card copier in your kit reads a staff badge held close for a few seconds.
 People do tell callers things. Contractors leave their names on everything. Try the notice board.
 -> kit_after
 

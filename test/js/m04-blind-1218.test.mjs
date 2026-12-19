@@ -82,8 +82,8 @@ test('3 the hydrogen and vent timers wait for a quiet spell and the HaX text ann
 test('4 the Duty Round Panel says where the kit is', () => {
     const panel = findAll(SC.rooms, n => n.name === 'Duty Round Panel')[0];
     assert.ok(/smudged with prints/.test(panel.observations));
-    const seen = (panel.observationVariants || []).find(v => /plant_reader_seen/.test(v.condition || ''));
-    assert.ok(seen, 'kit and plant-room sentences wait for plant_reader_seen');
+    const seen = (panel.observationVariants || []).find(v => /plant_reader_tried/.test(v.condition || ''));
+    assert.ok(seen, 'kit and plant-room sentences wait for plant_reader_tried');
     assert.ok(/tool case in the workshop/.test(seen.value));
     assert.ok(/optional/.test(seen.value));
 });

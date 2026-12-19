@@ -331,7 +331,8 @@ I've told the Director. He'll say nothing to them. Neither will you.
 - m05_final_choice == "turn_double_agent":
     Torres' entry still reads "live". They never learned he turned.
 - m05_final_choice == "combat_lethal":
-    The entry is a closed file. No name on it.
+    // MI2 leg-4 proof: name whose entry it is (after the WREN line it read as WREN's).
+    Torres' entry is a closed file. No name on it any more.
 }
 {m07_found_tomb_gamma:
     You bagged the dossier. "Including the people." This is the people.

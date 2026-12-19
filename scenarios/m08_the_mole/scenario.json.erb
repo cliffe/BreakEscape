@@ -1404,19 +1404,21 @@ CREDITS
 <%# PX fix 1 (M5): a KO in the suite after the confession. held_at_choice is
     now a scenario global, so these see "Not yet". The first mapping for this
     event (above) keeps the before-he-spoke case; each of these needs
-    !fate_decided, so only the first that matches fires. Appended last. %>
+    !fate_decided, so only the first that matches fires. Appended last.
+    Both held routes clear held_at_choice, so a debrief hold keyed on it
+    (social.deduction.holdDebriefWhile, EH2) releases after the KO. %>
             { "_comment": "PX M5: knocked down after Not yet, coordinates given.",
               "eventPattern": "npc_ko:nightshade_confrontation",
               "condition": "!globalVars.fate_decided && globalVars.held_at_choice === true && globalVars.tomb_gamma_location_known === true",
               "onceOnly": true,
-              "setGlobal": { "nightshade_arrested": true, "fate_decided": true, "nightshade_ko_after_confession": true },
+              "setGlobal": { "nightshade_arrested": true, "fate_decided": true, "nightshade_ko_after_confession": true, "held_at_choice": false },
               "completeTask": "decide_the_fate",
               "sendTimedMessage": { "delay": 2000, "message": "You let him confess on tape, then put him down. No deal now: the police get him, the file and the recording." } },
             { "_comment": "PX M5: knocked down after Not yet, no coordinates.",
               "eventPattern": "npc_ko:nightshade_confrontation",
               "condition": "!globalVars.fate_decided && globalVars.held_at_choice === true && globalVars.tomb_gamma_location_known !== true",
               "onceOnly": true,
-              "setGlobal": { "nightshade_arrested": true, "fate_decided": true, "nightshade_ko_after_confession": true },
+              "setGlobal": { "nightshade_arrested": true, "fate_decided": true, "nightshade_ko_after_confession": true, "held_at_choice": false },
               "completeTask": "decide_the_fate",
               "sendTimedMessage": { "delay": 2000, "message": "You let him confess on tape, then put him down. No deal now, and no coordinates: the police get him, the file and the recording." } },
             { "_comment": "PX M5: knocked down before the choice (a reload mid-scene) after he gave the coordinates. He talked, so this is the after-confession outcome, not a silent KO.",

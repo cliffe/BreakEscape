@@ -1,0 +1,13 @@
+{
+  "key": "f0da65579608f133a8dee3bf2dd1ec6d",
+  "npc": "narrator",
+  "text": "You step inside her reach while she's still talking, the cloner already reading.",
+  "voice": "Algenib",
+  "style": "Cinematic noir detective voice over narrator.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m04_critical_failure",
+  "source": "generate",
+  "generated": "2026-12-19",
+  "recorded_at": "2026-12-19T16:39:49Z"
+}

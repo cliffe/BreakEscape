@@ -239,7 +239,7 @@ Staff records, OptiGrid's job logs, anything off this desk.
 // PASS 3 P2: no card is handed over. A regulator is escorted, not carded, so
 // the player copies Vance's prox card with the m03 cloner (by design).
 {not vance_provided_keycard:
-    A regulator gets escorted, not carded. When the shift settles I'll walk you round myself.
+    A regulator gets escorted, not carded.
 }
 
 The workshop's on the contractors' cards. I can't clear it for you. The plant room's high-voltage, authorised persons only.
