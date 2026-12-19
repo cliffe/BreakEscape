@@ -5686,7 +5686,7 @@
       "graphHtmlHash": "553e8d6e9a95ae701db369f276b57f813ab40d6c1663780d75e549efafe50c05"
     },
     "m02_ransomed_trust": {
-      "sourceHash": "9c93c55ad86f93f544c105dc7eade05d593cf757e807303e89435e4baea72592",
+      "sourceHash": "985db007b4a67f324e0b87f542bc78aea10f8ce0019ed1bec5c5ceaada051c82",
       "validatorExit": 1,
       "validator": [
         "Validating scenario: <scenarios>/m02_ransomed_trust/scenario.json.erb",
@@ -5718,10 +5718,8 @@
         "1. 💡 SUGGESTION: 'scenarios/m02_ransomed_trust/ink/m02_object_press_terminal.ink' lines 477, 479: 'Status:' looks like a speaker prefix but matches no NPC. If it is a label (e.g. 'Command: nmap ...') this is fine and renders as written; if it is meant to be dialogue, use the NPC's exact displayName.",
         "",
         "DIALOGUE LINT (scripts/ink_runtime_check/dialoguelint.mjs; advisory, does not affect the result)",
-        "⚠️ WARNING: 2 dialogue lint finding(s)",
-        "  Totals by rule: you-after-choice=1 text-len=1",
-        "  text-len (1):",
-        "    ERROR <scenarios>/m02_ransomed_trust/scenario.json.erb:1067  40 words (cap 30)  | Val can expose you. Her Security Office, west end of the cor...",
+        "⚠️ WARNING: 1 dialogue lint finding(s)",
+        "  Totals by rule: you-after-choice=1",
         "  you-after-choice (1):",
         "    CHECK <scenarios>/m02_ransomed_trust/ink/m02_phone_ghost.ink:117  choice looks non-verbal; allowed  | ...",
         "",
