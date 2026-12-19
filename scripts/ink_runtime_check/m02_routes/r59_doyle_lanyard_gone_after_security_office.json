@@ -1,0 +1,11 @@
+{
+ "globals": { "cover_burned": true, "cover_restored": false },
+ "steps": [
+  { "note": "r59 (S5-41): once the player has been through Val's office, Doyle no longer offers the lanyard." },
+  { "talk": "doyle", "knot": "hub" },
+  { "said": ["I need a way back up that corridor."] },
+  { "set": { "reached_security_office": true } },
+  { "talk": "doyle", "knot": "hub" },
+  { "notSaid": ["I need a way back up that corridor."] }
+ ]
+}

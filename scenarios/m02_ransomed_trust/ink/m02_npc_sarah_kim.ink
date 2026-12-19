@@ -31,11 +31,13 @@ VAR kim_said_decision = false
 VAR player_warned_kim = false
 VAR access_explained = false
 VAR advised_on_vote = false
+VAR advised_board_refuse = false // Synced scenario global: the player told Kim to refuse the ransom (set by tag in the vote knot)
 VAR kim_statement_given = false   // protect_gary and board_coverup both hand it over; only once
 // Pass 4 dialogue: a re-talk re-navigates to hub, so the hub carries the return greeting.
 // hub_quiet skips it once after a reply or a goodbye.
 VAR hub_quiet = false
 VAR kim_cold = false   // local: the player pushed the accusation; she answers business only
+VAR kim_intro_done = false   // local: set in first_meeting; saved variables survive a reload, visit counts do not (G4)
 
 // Synced from globalVars by engine at call-open
 VAR insider_evidence_partial = false
@@ -61,9 +63,9 @@ VAR found_boardroom_code = false
 // ===========================================
 
 === start ===
-// Round 1 (B11): a player who took "Where's Gary now?" never passes access_problem,
+// Round 1 (B11): a player who took "Tell me about Gary." never passes access_problem,
 // so a re-talk must not replay the first meeting.
-{access_explained or first_meeting:
+{access_explained or first_meeting or kim_intro_done:
     -> returning
 }
 -> first_meeting
@@ -72,12 +74,15 @@ VAR found_boardroom_code = false
 // Round 1 (B11): near the top (README rule), so every route through the meeting counts.
 #complete_task:meet_dr_kim
 #unlock_aim:access_it_systems
+~ kim_intro_done = true
 Narrator: Dr. Sarah Kim stands at the window with a mobile in each hand. She's been on the phone since three, and good tailoring can't hide it.
 
 {
 - ransom_decision_made and not kim_said_decision:
     ~ kim_said_decision = true
     {
+    - paid_ransom and advised_board_refuse:
+        Dr. Sarah Kim: It's paid. I held that room off on your word. I'll still tell the board it was my decision.
     - paid_ransom:
         Dr. Sarah Kim: It's paid. I'll tell the board it was my decision.
     - ghost_keys_used:
@@ -85,6 +90,9 @@ Narrator: Dr. Sarah Kim stands at the window with a mobile in each hand. She's b
     - else:
         Dr. Sarah Kim: The wards are coming back and nobody was paid. I can say that in the room.
     }
+    // S5-34: the pre-decision briefing no longer applies; the hub offers what is still open.
+    ~ hub_quiet = true
+    -> hub
 - not ransom_decision_made:
     Dr. Sarah Kim: You're the consultant. Good. The board call's at eight, and they want to pay.
 }
@@ -129,7 +137,7 @@ Dr. Sarah Kim: What I understood was the figure next to it. Eighty-five thousand
     Dr. Sarah Kim: You know the answer, or you wouldn't ask.
     -> the_deferral
 
-* [Understood. Where's Gary now?]
+* [Understood. Tell me about Gary.]
     ~ topic_gary = true
     -> discuss_gary
 
@@ -208,6 +216,10 @@ Dr. Sarah Kim: The server room I can't help with at all. Its reader is isolated 
 
 === hub ===
 {
+- not hub_quiet and ransom_decision_made and paid_ransom and advised_board_refuse and not kim_said_decision:
+    ~ kim_said_decision = true
+    Dr. Sarah Kim: It's paid. I held that room off on your word. I'll still tell the board it was my decision.
+    ~ hub_quiet = true
 - not hub_quiet and ransom_decision_made and paid_ransom and not kim_said_decision:
     ~ kim_said_decision = true
     Dr. Sarah Kim: It's paid. I'll tell the board it was my decision.
@@ -224,7 +236,7 @@ Dr. Sarah Kim: The server room I can't help with at all. Its reader is isolated 
 {hub_quiet:
     ~ hub_quiet = false
 - else:
-    Dr. Sarah Kim: {cover_burned and not cover_restored and not cover_reaction: I've heard. Security control rang the switchboard about you.|{offline_keys_recovered and not kim_has_escrow_keys and not ransom_decision_made: Tell me you have something I can take into that room.|{kim_cold: Ask what you need and go.|{&Progress?|Yes?|What do you need?}}}}
+    Dr. Sarah Kim: {offline_keys_recovered and not kim_has_escrow_keys and not ransom_decision_made: Tell me you have something I can take into that room.|{kim_cold: Ask what you need and go.|{&Progress?|Yes?|What do you need?}}}
 }
 // Newest topics first (m01 support_hub pattern); spent topics retire; the fixed
 // choices (boardroom code, goodbye) sit last.
@@ -233,8 +245,6 @@ Dr. Sarah Kim: The server room I can't help with at all. Its reader is isolated 
     Dr. Sarah Kim: Graham Reeves. He has stood outside my boardroom every night since the summer.
     {insider_confronted:
         Dr. Sarah Kim: Then I'll tell the board myself, before they hear it from anyone else.
-    - else:
-        Dr. Sarah Kim: I'll have someone watch that door. Nobody goes near him until you've dealt with him.
     }
     ~ hub_quiet = true
     -> hub
@@ -320,7 +330,6 @@ Dr. Sarah Kim: And the worst of it is, he'll believe it was my idea.
 + [Then go and tell him. It costs you nothing.]
     # influence_increased
     {ransom_decision_made:
-        Dr. Sarah Kim: Now the restore's running, I will.
         Dr. Sarah Kim: I'll ring him now. He should hear it from me before the paperwork reaches him.
     - else:
         Dr. Sarah Kim: When the wards are back.
@@ -394,11 +403,9 @@ Dr. Sarah Kim: You have my statement and his emails. If it comes to it, you have
 
 === fire_drill ===
 ~ topic_fire_drill = true
-~ insider_evidence_partial = true
 # influence_increased
-#set_global:insider_evidence_partial:true
 
-Dr. Sarah Kim: Not one I approved. Drills go through Security. Ask Val Okonkwo who signed for it.
+Dr. Sarah Kim: Not a fire drill I approved. Drills go through Security. Ask Val Okonkwo who signed for it.
 ~ hub_quiet = true
 -> hub
 
@@ -509,7 +516,11 @@ Dr. Sarah Kim: Careful. I'll say it on that call as though I thought of it mysel
 === cover_reaction ===
 Dr. Sarah Kim: Rung security from where? #delivery: sharply
 
-Dr. Sarah Kim: I signed your badge myself. Whoever rang security control, it wasn't this office.
+{access_explained:
+    Dr. Sarah Kim: I signed your badge myself. Whoever rang security control, it wasn't this office.
+- else:
+    Dr. Sarah Kim: Not from this office. I didn't ring them.
+}
 
 Narrator: She reaches for a phone, stops, and puts it down again.
 
@@ -533,7 +544,11 @@ Dr. Sarah Kim: Somebody in this building understood that before you did, and bef
 // ===========================================
 
 === accuse_kim ===
-Dr. Sarah Kim: I called you in after three. I signed your badge. #delivery: very still
+{access_explained:
+    Dr. Sarah Kim: I called you in after three. I signed your badge. #delivery: very still
+- else:
+    Dr. Sarah Kim: I called you in after three. #delivery: very still
+}
 
 Dr. Sarah Kim: If I were working with these people, I'd be the least competent traitor in the history of the profession.
 
@@ -566,11 +581,6 @@ Dr. Sarah Kim: We're finished. From now on you get what the job needs from me, a
 === returning ===
 {ransom_decision_made and not kim_said_decision:
     ~ hub_quiet = false
-    -> hub
-}
-{cover_burned and not cover_restored:
-    Dr. Sarah Kim: I've heard. Security control rang the switchboard about you.
-    ~ hub_quiet = true
     -> hub
 }
 {offline_keys_recovered and not kim_has_escrow_keys and not ransom_decision_made:

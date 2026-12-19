@@ -1,0 +1,21 @@
+{
+  "key": "47f596ef97f895d6ab5769b8888c307a",
+  "npc": "ghost",
+  "text": "You said yes to my keys and used your own. There's no deal, and I owe you nothing.",
+  "voice": "Iapetus",
+  "style": "ENTROPY field operative. Deliberately unplaceable -- an educated English base with every regional marker sanded off, the way someone sounds when they have consciously trained their own accent out. Unhurried, precise, never raises the pitch. Speaks as though reading a conclusion they reached months ago and have no further doubts about.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m02_ransomed_trust",
+  "source": "generate",
+  "generated": "2026-12-18",
+  "recorded_at": "2026-12-18T17:21:06Z",
+  "voice_fx": {
+    "preset": "entropy-comms",
+    "recipe": "entropy-comms-b-2026-11-24",
+    "clean": "clean/47f596ef97f895d6ab5769b8888c307a.mp3",
+    "clean_md5": "aa667616f79445284fce5c9eedd2bdfa",
+    "baked_md5": "9e400b804474a42a892a8a0f353447f3",
+    "baked": "2026-12-18"
+  }
+}

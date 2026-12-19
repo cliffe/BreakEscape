@@ -103,7 +103,7 @@ VAR ghost_device_taken = false       // Synced scenario global: the player alrea
 // instead of skipping to the hub.
 
 {gary_cabinet_followup_done:
-    Gary Whitlock: You've had a go at my cabinet. It's all in there. I put it in writing. Seven times.
+    Gary Whitlock: You've had a go at my cabinet. The seven warnings are in there, in writing.
     -> first_meeting_choices
 - else:
     Narrator: Two dead terminals, a cold mug with a skin on it, and a printed stack of his own emails squared up beside the keyboard.
@@ -316,8 +316,6 @@ Narrator: {password_hints_found: He glances at the bare patch by the monitor whe
 
 Gary Whitlock: My login on the backup box. The vendor said never change it. It's one of the three on that list. Don't make me read them out.
 
-Gary Whitlock: It's on my list. That list is four years long.
-
 -> offer_cabinet
 
 === cost_check ===
@@ -326,7 +324,7 @@ Gary Whitlock: Go on then. What did I cost it at?
 
 * [A hundred and fifty thousand.]
     ~ cost_checked = true
-    Gary Whitlock: That's the ransom. You read the top of the pile, not my emails.
+    Gary Whitlock: That's the ransom figure.
     -> cost_wrong
 * [Eighty-five thousand.]
     ~ cost_checked = true
@@ -338,7 +336,7 @@ Gary Whitlock: Go on then. What did I cost it at?
     -> cost_unknown
 * [Three point two million.]
     ~ cost_checked = true
-    Gary Whitlock: That's the scanner they bought instead. You read the top of the pile, not my emails.
+    Gary Whitlock: That's the scanner they bought instead of the backup.
     -> cost_wrong
 
 === cost_unknown ===
@@ -421,7 +419,7 @@ Gary Whitlock: Where'd you get that.
     -> email_reaction
 
 === email_reaction ===
-Gary Whitlock: Know what I've been doing tonight, between restores? Printing those. All seven.
+Gary Whitlock: Know what I did in the summer, when nobody answered? Printed those. All seven.
 
 #unlock_task:learn_about_scapegoating
 Gary Whitlock: I've been working out how long it takes a hospital board to decide it was one man's fault. About a day and a half.
@@ -993,7 +991,7 @@ Gary Whitlock: Get out.
     ~ gary_said_decision = true
     ~ hub_quiet = true
     {ward_recovering:
-        Gary Whitlock: My offline keys checking their own drive, host by host. Wish I'd thought of that.
+        Gary Whitlock: My offline keys are checking the attackers' own drive, one server at a time. Nobody paid a penny.
     - else:
         Gary Whitlock: They're restoring with my offline keys and nobody was paid. First time anyone's been glad I kept them.
     }
