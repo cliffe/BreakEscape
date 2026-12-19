@@ -2,7 +2,8 @@ require 'test_helper'
 require_relative '../support/ops_golden'
 
 # Capture keeps an existing golden when a fresh render only redrew per-render random values
-# and the replayed answers and state still match. Replay itself still compares those values.
+# and the replayed answers and state still match. A field is a draw only when two fresh
+# renders disagree. Replay itself still compares those values.
 module BreakEscape
   class OpsGoldenStableCaptureTest < ActiveSupport::TestCase
     DEFAULTS = {}.freeze
@@ -33,20 +34,37 @@ module BreakEscape
       }
     end
 
-    test 'reuse copies stored render rolls and generated tokens onto a fresh case' do
+    test 'a random draw is kept stable from the stored golden' do
       stored = fixture
       fresh = fixture(roll: 99, pin: '9876', password: 'Zyxw9876')
+      redraw = fixture(roll: 42, pin: '1111', password: 'Qwer1111')
       fresh.delete('expected')
-      OpsGolden.reuse_stored_render_values(fresh, stored)
+      redraw.delete('expected')
+      OpsGolden.reuse_stored_render_values(fresh, stored, redraw)
       assert_equal stored['scenario'], fresh['scenario']
       assert_equal stored['steps'], fresh['steps']
+    end
+
+    test 'a deliberate fixed-value edit is picked up' do
+      stored = fixture
+      fresh = fixture(roll: 99, pin: '5678', password: 'FixedPw1')
+      redraw = fixture(roll: 42, pin: '5678', password: 'FixedPw1')
+      fresh.delete('expected')
+      redraw.delete('expected')
+      OpsGolden.reuse_stored_render_values(fresh, stored, redraw)
+      assert_equal '5678', fresh['scenario']['rooms']['server_room']['requires']
+      assert_equal 'FixedPw1', fresh['scenario']['networks']['office_lan']['wifi']['psk']
+      assert_equal 'FixedPw1', fresh['steps'].first['params']['key']
+      assert_equal 99, fresh['scenario']['globalVariables']['lodge_ask_quayle_menon']
     end
 
     test 'reuse leaves a real scenario edit as rendered' do
       stored = fixture
       fresh = fixture(roll: 99, room: 'finance')
+      redraw = fixture(roll: 42, room: 'finance')
       fresh.delete('expected')
-      OpsGolden.reuse_stored_render_values(fresh, stored)
+      redraw.delete('expected')
+      OpsGolden.reuse_stored_render_values(fresh, stored, redraw)
       assert_equal 'finance', fresh['scenario']['startRoom']
       assert_equal 99, fresh['scenario']['globalVariables']['lodge_ask_quayle_menon']
     end

@@ -30,9 +30,13 @@
 # Capture is stable on an unchanged scenario: some templates draw per-render values
 # (lodge_ask_* / lodge_push_* rolls, ScenarioBinding PINs and passwords). Replay uses the
 # stored fixture, so those draws are compared there, but a fresh render redraws them and
-# would rewrite the golden. reuse_stored_render_values copies the stored draws onto the
-# fresh case; keep_existing_capture? then keeps the existing file when the replayed
-# answers and state still match and the script is otherwise unchanged.
+# would rewrite the golden. Capture renders each case twice; a field is a draw only when
+# those two fresh renders disagree. reuse_stored_render_values copies the stored value
+# onto those draw fields. A field that matches in both fresh renders but differs from
+# the stored golden is an authored change and keeps the fresh value. If two draws happen
+# to land on the same value, a third render is taken so that field still counts as a draw.
+# keep_existing_capture? then keeps the existing file when the replayed answers and state
+# still match and the script is otherwise unchanged.
 require 'json'
 
 module OpsGolden
@@ -55,19 +59,17 @@ module OpsGolden
   end
 
   SCRIPT_KEYS = %w[name clock description scenario playerState steps].freeze
-  RENDER_ROLL_KEY = /\A(?:lodge_ask_|lodge_push_)/
-  GENERATED_TOKEN = /\A(?:[A-Za-z0-9]{8}|\d{4})\z/
 
-  # Copy per-render random values from +stored+ onto +fresh+ so a recapture of an
-  # unchanged scenario plays the same script the golden already holds. Mutates +fresh+.
-  # If the live scenario has changed beyond those draws, +fresh+ is left as rendered.
-  def reuse_stored_render_values(fresh, stored)
-    return fresh unless stored.is_a?(Hash) && fresh.is_a?(Hash)
+  # Copy stored values onto +fresh+ only where +fresh+ and +redraw+ disagree, so a
+  # recapture of an unchanged scenario plays the same script the golden already holds.
+  # Mutates +fresh+. Fields that match in both fresh renders keep the fresh value, even
+  # when they differ from +stored+. If the live scenario has changed beyond those draws,
+  # +fresh+ is left as rendered.
+  def reuse_stored_render_values(fresh, stored, redraw)
+    return fresh unless stored.is_a?(Hash) && fresh.is_a?(Hash) && redraw.is_a?(Hash)
 
     original = Marshal.load(Marshal.dump(fresh))
-    copy_render_rolls!(fresh['scenario'], stored['scenario'])
-    mapping = generated_token_mapping(stored['scenario'], fresh['scenario'])
-    apply_token_mapping!(fresh, mapping) if mapping
+    copy_draw_values!(fresh, redraw, stored)
     return fresh if script_equal?(fresh, stored)
 
     fresh.replace(original)
@@ -87,74 +89,79 @@ module OpsGolden
     SCRIPT_KEYS.all? { |key| left[key] == right[key] }
   end
 
-  def copy_render_rolls!(fresh, stored)
+  # Walk +fresh+ against a second fresh render. Where they disagree, take the stored
+  # value at that path. Recurse through hashes and arrays of the same shape.
+  def copy_draw_values!(fresh, redraw, stored)
     case fresh
     when Hash
-      return unless stored.is_a?(Hash)
+      return unless redraw.is_a?(Hash) && stored.is_a?(Hash)
 
-      fresh.each do |key, value|
-        if RENDER_ROLL_KEY.match?(key.to_s) && stored.key?(key)
-          fresh[key] = stored[key]
-        else
-          copy_render_rolls!(value, stored[key])
+      fresh.each_key do |key|
+        next unless redraw.key?(key) && stored.key?(key)
+
+        if draw_container?(fresh[key], redraw[key])
+          copy_draw_values!(fresh[key], redraw[key], stored[key])
+        elsif fresh[key] != redraw[key]
+          fresh[key] = deep_copy(stored[key])
         end
       end
     when Array
-      return unless stored.is_a?(Array)
+      return unless redraw.is_a?(Array) && stored.is_a?(Array)
+      return unless fresh.size == redraw.size && fresh.size == stored.size
 
-      fresh.each_index { |i| copy_render_rolls!(fresh[i], stored[i]) }
+      fresh.each_index do |i|
+        if draw_container?(fresh[i], redraw[i])
+          copy_draw_values!(fresh[i], redraw[i], stored[i])
+        elsif fresh[i] != redraw[i]
+          fresh[i] = deep_copy(stored[i])
+        end
+      end
     end
   end
 
-  # fresh generated token => stored token, or nil if the trees are not the same shape.
-  def generated_token_mapping(stored, fresh, mapping = {})
-    if stored.is_a?(Hash) && fresh.is_a?(Hash)
-      return nil unless stored.keys.sort == fresh.keys.sort
-
-      stored.each_key do |key|
-        return nil unless generated_token_mapping(stored[key], fresh[key], mapping)
-      end
-      mapping
-    elsif stored.is_a?(Array) && fresh.is_a?(Array)
-      return nil unless stored.size == fresh.size
-
-      stored.each_index do |i|
-        return nil unless generated_token_mapping(stored[i], fresh[i], mapping)
-      end
-      mapping
-    elsif stored.is_a?(String) && fresh.is_a?(String)
-      if stored != fresh && generated_token?(stored) && generated_token?(fresh)
-        return nil if mapping.key?(fresh) && mapping[fresh] != stored
-
-        mapping[fresh] = stored
-      end
-      mapping
-    elsif stored == fresh
-      mapping
-    else
-      stored.is_a?(String) || fresh.is_a?(String) ? mapping : nil
-    end
+  def draw_container?(left, right)
+    (left.is_a?(Hash) && right.is_a?(Hash)) || (left.is_a?(Array) && right.is_a?(Array))
   end
 
-  def generated_token?(value)
-    value.is_a?(String) && GENERATED_TOKEN.match?(value)
+  def deep_copy(value)
+    Marshal.load(Marshal.dump(value))
   end
 
-  def apply_token_mapping!(value, mapping)
-    return value if mapping.nil? || mapping.empty?
+  # A stand-in second render that disagrees with +first+ wherever any later render does.
+  # Used when two draws collide: a third render shows the field still varies.
+  def redraw_with_any_disagreement(first, *others)
+    return deep_copy(first) if others.empty?
 
-    case value
+    merged = deep_copy(others.first)
+    others.drop(1).each { |other| merge_disagreement!(merged, first, other) }
+    merged
+  end
+
+  def merge_disagreement!(merged, first, other)
+    case first
     when Hash
-      value.each { |key, child| value[key] = apply_token_mapping!(child, mapping) }
-      value
-    when Array
-      value.map! { |child| apply_token_mapping!(child, mapping) }
-    when String
-      mapping.keys.sort_by { |token| -token.length }.reduce(value) do |text, token|
-        text.gsub(token, mapping[token])
+      return unless merged.is_a?(Hash) && other.is_a?(Hash)
+
+      first.each_key do |key|
+        next unless merged.key?(key) && other.key?(key)
+
+        if draw_container?(first[key], other[key]) && draw_container?(first[key], merged[key])
+          merge_disagreement!(merged[key], first[key], other[key])
+        elsif first[key] == merged[key] && first[key] != other[key]
+          merged[key] = deep_copy(other[key])
+        end
       end
-    else
-      value
+    when Array
+      return unless merged.is_a?(Array) && other.is_a?(Array)
+      return unless first.size == merged.size && first.size == other.size
+
+      first.each_index do |i|
+        if draw_container?(first[i], other[i]) && draw_container?(first[i], merged[i])
+          merge_disagreement!(merged[i], first[i], other[i])
+        elsif first[i] == merged[i] && first[i] != other[i]
+          merged[i] = deep_copy(other[i])
+        end
+      end
     end
   end
 

@@ -18,8 +18,9 @@
 #      runs. Never recapture to make a diff pass; a diff means behaviour changed.
 # Normalisations are in OpsGolden: empty ACCESS_STATE_DEFAULTS keys absent from the fixture are
 # ignored, and the clock is frozen at the fixture's "clock". Recapture of an unchanged scenario
-# keeps the existing JSON: per-render random values are reused from the stored fixture, and the
-# file is rewritten only when the replayed answers or state, or the script, have changed.
+# keeps the existing JSON: each case is rendered twice, only fields that differ between those
+# renders take the stored value, and the file is rewritten only when the replayed answers or
+# state, or the script, have changed. A third render is used only when two draws collide.
 namespace :ops do
   namespace :unchanged do
     desc 'Capture the ops_unchanged golden fixtures from the code as it stands (test environment, test lock)'
