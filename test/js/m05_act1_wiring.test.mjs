@@ -275,7 +275,7 @@ test('no em dashes or clock times in the new player-facing texts', { skip }, () 
     const rec = maps('recruiter');
     const pat = maps('patricia_phone');
     const msgs = [...hax, ...rec, ...pat].map(m => m.sendTimedMessage?.message).filter(Boolean)
-        .filter(t => /upload started early|TalentStack\. Nice|Security have him|walked out the front|It'll be out|Going public|CEO's office/.test(t));
+        .filter(t => /started the upload early|TalentStack\. Nice|Security have him|told the police to stand down|Police are on their way|Going public|CEO's office/.test(t));
     assert.ok(msgs.length >= 7);
     for (const t of msgs) assert.doesNotMatch(t, /[–—]/);
 });
