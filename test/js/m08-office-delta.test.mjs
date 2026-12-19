@@ -51,8 +51,8 @@ test('the five bystander latches are declared false', { skip }, () => {
 });
 
 const hax = () => npc('agent_0x99').eventMappings;
-// The USB-decode texts (m08-friction) and the two blind-fix texts sit after the delta block, so the delta tail ends four before the last.
-const tail = () => hax().slice(-18, -4);
+// The USB-decode texts (m08-friction), the two blind-fix texts and the five PX fix 1 texts sit after the delta block, so the delta tail ends nine before the last.
+const tail = () => hax().slice(-23, -9);
 
 test('HaX last fourteen mappings: ten latches, two watch texts, two setters, in order', { skip }, () => {
     const t = tail();
@@ -92,7 +92,7 @@ test('HaX last fourteen mappings: ten latches, two watch texts, two setters, in 
 test('the new mappings are HaX last entries, after the locker-breach mapping', { skip }, () => {
     const m = hax();
     const lockerIdx = m.findIndex((x) => x.eventPattern === 'global_variable_changed:locker_breach_logged');
-    assert.equal(lockerIdx, m.length - 19);
+    assert.equal(lockerIdx, m.length - 24);
 });
 
 const credits = () => all((o) => typeof o.text === 'string' && typeof o.condition === 'string' && /_hostile/.test(o.condition)).map(({ o }) => o);

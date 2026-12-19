@@ -43,7 +43,7 @@ test('the CyberChef station is takeable and watches for the decoded drop sender'
 
 test('HaX answers a decode once, with the next step, in the two mappings before the two blind-fix texts', { skip }, () => {
     const hax = npcs.find((n) => n.id === 'agent_0x99');
-    const last = hax.eventMappings.slice(-4, -2);
+    const last = hax.eventMappings.slice(-9, -7);
     for (const m of last) {
         assert.equal(m.eventPattern, 'global_variable_changed:usb_decoded');
         assert.equal(m.onceOnly, true);

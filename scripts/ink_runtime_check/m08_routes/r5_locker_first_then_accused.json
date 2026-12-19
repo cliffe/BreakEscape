@@ -34,7 +34,7 @@
 { "flag": 1 }, { "flag": 2 }, { "flag": 3 }, { "flag": 4 },
 { "enter": "interrogation_room" },
 { "talk": "confront", "picks": ["Face him", "flight to Montana", "What happens to you now", "No deals"] },
-{ "said": ["By then you'd been through my locker"], "notSaid": ["So I tidied"] },
+{ "said": ["By then you'd been through my locker"], "notSaid": ["So I emptied the bag"] },
 { "talk": "debrief", "picks": ["He's the crime", "Nothing more"] },
 { "credits": true },
 { "said": ["GO-BAG: Packed nine days ago"], "notSaid": ["Emptied the night"] }

@@ -46,7 +46,7 @@
 { "look": "deep_state_manual", "has": "ENTROPY -- INSIDER THREAT INITIATIVE", "lacks": "No letterhead" },
 { "look": "deep_state_manual", "has": "One torn page" },
 { "talk": "confront", "picks": ["Face him", "What happens to you now", "No deals"] },
-{ "said": ["So I tidied the bag and the stick", "I wiped the file and forgot my own thumb"], "notSaid": ["flight to Montana the morning after"] },
+{ "said": ["So I emptied the bag and wiped the stick", "Not well enough, it seems.", "I wiped the file and forgot my own thumb"], "notSaid": ["flight to Montana the morning after"] },
 { "talk": "debrief", "picks": ["He's the crime", "Nothing more"] },
 { "credits": true },
 { "said": ["GO-BAG: Emptied the night you tipped him off", "Wiped after you tipped him off. His thumbprint survived it."], "notSaid": ["Packed nine days ago", "Nobody planted the mail"] },
