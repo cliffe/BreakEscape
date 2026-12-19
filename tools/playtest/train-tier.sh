@@ -145,6 +145,8 @@ while IFS= read -r f; do
          kind=ruby
          # Ruby goes alone: a light file before it has already been counted.
          [ $((n - 1)) -eq $((rb_app + rb_config)) ] || full "$f needs the full check"
+         # A ruby path gone from HEAD (deleted, or a rename's old side) may still be required elsewhere.
+         [ -f "$f" ] || full "$f is deleted or renamed"
        elif [[ "$f" =~ $INK_FILE ]]; then kind=ink
        elif [[ "$f" =~ $SCENARIO_FILE ]]; then
          kind=scenario; id="${BASH_REMATCH[1]}"

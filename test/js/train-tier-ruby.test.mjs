@@ -48,6 +48,7 @@ function branch(name, edit) {
     edit();
     commit(name);
 }
+const SHA = '0123456789abcdef0123456789abcdef01234567';
 const now = () => Math.floor(Date.now() / 1000);
 let gateN = 0;
 function gateFile(body) {
@@ -124,12 +125,12 @@ before(async () => {
 after(() => { rmSync(root, { recursive: true, force: true }); });
 
 test('app/ and config/ Ruby alone is the ruby tier; any other file, a view, config/break_escape or yml is full', () => {
-    assert.equal(tier('app/models/x.rb'), 'ruby 1 files: 1 app, 0 config');
+    assert.equal(tier('app/models/break_escape/game.rb'), 'ruby 1 files: 1 app, 0 config');
     assert.equal(tier('app/models/break_escape/game.rb', 'config/routes.rb', 'config/initializers/break_escape.rb'), 'ruby 3 files: 1 app, 2 config');
-    assert.equal(tier('app/models/x.rb', 'docs/notes.md'), 'full ruby source with other files in one train');
-    assert.match(tier('docs/notes.md', 'app/models/x.rb'), /^full /);
-    assert.match(tier('app/models/x.rb', 'public/break_escape/js/main.js'), /^full public\/break_escape\/js\/main\.js needs the full check$/);
-    assert.match(tier('app/models/x.rb', 'tts_cache/a/b.mp3'), /^full /);
+    assert.equal(tier('app/models/break_escape/game.rb', 'docs/notes.md'), 'full ruby source with other files in one train');
+    assert.match(tier('docs/notes.md', 'app/models/break_escape/game.rb'), /^full /);
+    assert.match(tier('app/models/break_escape/game.rb', 'public/break_escape/js/main.js'), /^full public\/break_escape\/js\/main\.js needs the full check$/);
+    assert.match(tier('app/models/break_escape/game.rb', 'tts_cache/a/b.mp3'), /^full /);
     assert.match(tier('app/views/break_escape/games/show.html.erb'), /^full .* needs the full check$/);
     assert.match(tier('app/views/x.rb'), /^full app\/views\/x\.rb needs the full check$/);
     assert.match(tier('app/assets/x.rb'), /^full /);
@@ -138,11 +139,14 @@ test('app/ and config/ Ruby alone is the ruby tier; any other file, a view, conf
     assert.match(tier('config/break_escape/realism.yml'), /^full /);
     assert.match(tier('config/locales/en.yml'), /^full config\/locales\/en\.yml needs the full check$/);
     assert.match(tier('lib/break_escape.rb'), /^full /);
+    // M1: an app/ or config/ Ruby path gone from HEAD (deleted, or a rename's old side) is full.
+    assert.equal(tier('app/models/break_escape/gone.rb'), 'full app/models/break_escape/gone.rb is deleted or renamed');
+    assert.equal(tier('config/initializers/gone.rb'), 'full config/initializers/gone.rb is deleted or renamed');
     assert.match(tier('app/models/x.js'), /^full /);
 });
 
 test('a ruby file first in a long list still reads all input under pipefail', () => {
-    const list = ['app/models/x.rb', ...Array.from({ length: 3500 }, (_, i) => `docs/zz_example_${i}.md`)].join('\n');
+    const list = ['app/models/break_escape/game.rb', ...Array.from({ length: 3500 }, (_, i) => `docs/zz_example_${i}.md`)].join('\n');
     const r = spawnSync('bash', ['-c', 'set -o pipefail; printf "%s\\n" "$LIST" | bash tools/playtest/train-tier.sh'],
         { cwd: repo, encoding: 'utf8', env: { ...cleanEnv, LIST: list } });
     assert.equal(r.status, 0, r.stderr);
@@ -183,32 +187,40 @@ test('the lib and engine facts: an app/ path in lib/ or the engine JS fails the 
 
 test('the gate: green and fresh allows the ruby tier; stale, red, missing, unreadable or unset runs full', () => {
     branch('train/ruby-gate', () => put('app/models/break_escape/game.rb', GAME + '# edited\n'));
-    let out = printTier({ TRAIN_TIER_GATE: gateFile(`green abc123 ${now() - 60} B57\n`) });
+    let out = printTier({ TRAIN_TIER_GATE: gateFile(`green ${SHA} ${now() - 60} B57\n`) });
     assert.match(out, /^tier ruby: 1 files: 1 app, 0 config; js-tests: 3$/m);
-    assert.match(out, /^gate: green \(green abc123 run B57, \d+s old\)$/m);
+    assert.match(out, /^gate: green \(green 0123456789 run B57, \d+s old\)$/m);
     // A run id of any form, and no trailing newline.
-    assert.match(printTier({ TRAIN_TIER_GATE: gateFile(`green abc123 ${now()} M3`) }), /^tier ruby: /m);
+    assert.match(printTier({ TRAIN_TIER_GATE: gateFile(`green ${SHA} ${now()} M3`) }), /^tier ruby: /m);
     const full = (extra, why) => {
         const o = printTier(extra);
         assert.match(o, /^tier full: gate \w+, was ruby 1 files: 1 app, 0 config$/m, o);
         assert.match(o, new RegExp(`^gate: ${why}.*the ruby tier needs a fresh green gate, so this train runs full$`, 'm'), o);
     };
-    full({ TRAIN_TIER_GATE: gateFile(`green abc123 ${now() - 93700} B50\n`) }, 'stale \\(green abc123 run B50, \\d+s old, over 93600s\\)');
-    full({ TRAIN_TIER_GATE: gateFile(`green abc123 ${now() - 100} B50\n`), TRAIN_TIER_GATE_MAX_AGE: '50' }, 'stale ');
-    full({ TRAIN_TIER_GATE: gateFile(`red abc123 ${now() - 60} B56\n`) }, 'red \\(red abc123 run B56');
+    full({ TRAIN_TIER_GATE: gateFile(`green ${SHA} ${now() - 93700} B50\n`) }, 'stale \\(green 0123456789 run B50, \\d+s old, over 93600s\\)');
+    full({ TRAIN_TIER_GATE: gateFile(`green ${SHA} ${now() - 100} B50\n`), TRAIN_TIER_GATE_MAX_AGE: '50' }, 'stale ');
+    full({ TRAIN_TIER_GATE: gateFile(`red ${SHA} ${now() - 60} B56\n`) }, 'red \\(red 0123456789 run B56');
     full({ TRAIN_TIER_GATE: join(root, 'no-such-gate') }, 'missing ');
     full({}, 'unset \\(TRAIN_TIER_GATE is not set\\)');
     full({ TRAIN_TIER_GATE: '' }, 'unset ');
-    full({ TRAIN_TIER_GATE: gateFile(`green abc123 ${now()}\n`) }, 'unreadable \\(the gate line has 3 fields, not 4\\)');
-    full({ TRAIN_TIER_GATE: gateFile(`green abc123 ${now()} B1 extra\n`) }, 'unreadable \\(the gate line has 5 fields');
-    full({ TRAIN_TIER_GATE: gateFile(`GREEN abc123 ${now()} B1\n`) }, 'unreadable \\(the gate status is neither green nor red\\)');
-    full({ TRAIN_TIER_GATE: gateFile('green abc123 yesterday B1\n') }, 'unreadable \\(the gate epoch is not a number\\)');
-    full({ TRAIN_TIER_GATE: gateFile(`green abc123 ${now()} B1\ngreen abc123 ${now()} B2\n`) }, 'unreadable \\(the gate file is not one line\\)');
+    full({ TRAIN_TIER_GATE: gateFile(`green ${SHA} ${now()}\n`) }, 'unreadable \\(the gate line has 3 fields, not 4\\)');
+    full({ TRAIN_TIER_GATE: gateFile(`green ${SHA} ${now()} B1 extra\n`) }, 'unreadable \\(the gate line has 5 fields');
+    full({ TRAIN_TIER_GATE: gateFile(`GREEN ${SHA} ${now()} B1\n`) }, 'unreadable \\(the gate status is neither green nor red\\)');
+    full({ TRAIN_TIER_GATE: gateFile(`green ${SHA} yesterday B1\n`) }, 'unreadable \\(the gate epoch is not a number\\)');
+    full({ TRAIN_TIER_GATE: gateFile(`green ${SHA} ${now()} B1\ngreen ${SHA} ${now()} B2\n`) }, 'unreadable \\(the gate file is not exactly one line\\)');
     full({ TRAIN_TIER_GATE: gateFile('') }, 'unreadable ');
-    full({ TRAIN_TIER_GATE: gateFile(`green abc123 ${now() + 86400} B1\n`) }, 'unreadable \\(the gate epoch is in the future');
-    full({ TRAIN_TIER_GATE: gateFile(`green abc123 ${now()} B1\n`), TRAIN_TIER_GATE_MAX_AGE: '1d' }, 'unreadable ');
+    // L2: the tested sha is 40 lower-case hex; CRLF and blank lines before or after the line are unreadable.
+    full({ TRAIN_TIER_GATE: gateFile(`green abc123 ${now()} B1\n`) }, "unreadable \\(the gate's tested sha is not 40 hex characters\\)");
+    full({ TRAIN_TIER_GATE: gateFile(`green ${SHA.toUpperCase()} ${now()} B1\n`) }, "unreadable \\(the gate's tested sha is not 40 hex");
+    full({ TRAIN_TIER_GATE: gateFile(`green ${SHA}0 ${now()} B1\n`) }, "unreadable \\(the gate's tested sha is not 40 hex");
+    full({ TRAIN_TIER_GATE: gateFile(`green ${SHA} ${now()} B1\r\n`) }, 'unreadable \\(the gate file has a carriage return \\(CRLF\\)\\)');
+    full({ TRAIN_TIER_GATE: gateFile(`green ${SHA} ${now()} B1\n\n`) }, 'unreadable \\(the gate file is not exactly one line\\)');
+    full({ TRAIN_TIER_GATE: gateFile(`green ${SHA} ${now()} B1\n\n\n`) }, 'unreadable \\(the gate file is not exactly one line\\)');
+    full({ TRAIN_TIER_GATE: gateFile(`\ngreen ${SHA} ${now()} B1\n`) }, 'unreadable \\(the gate file is not exactly one line\\)');
+    full({ TRAIN_TIER_GATE: gateFile(`green ${SHA} ${now() + 86400} B1\n`) }, 'unreadable \\(the gate epoch is in the future');
+    full({ TRAIN_TIER_GATE: gateFile(`green ${SHA} ${now()} B1\n`), TRAIN_TIER_GATE_MAX_AGE: '1d' }, 'unreadable ');
     // TRAIN_CHECK_TIER=full still wins, and the gate line is still written.
-    out = printTier({ TRAIN_CHECK_TIER: 'full', TRAIN_TIER_GATE: gateFile(`green abc123 ${now()} B57\n`) });
+    out = printTier({ TRAIN_CHECK_TIER: 'full', TRAIN_TIER_GATE: gateFile(`green ${SHA} ${now()} B57\n`) });
     assert.match(out, /^tier full: TRAIN_CHECK_TIER=full$/m);
     assert.match(out, /^gate: green /m);
 });
@@ -221,26 +233,26 @@ test('the gate: red sends the ink, scenario and tts tiers to full; unset, stale 
     ];
     for (const [name, edit, t] of cases) {
         branch(name, edit);
-        const red = printTier({ TRAIN_TIER_GATE: gateFile(`red abc123 ${now() - 60} B56\n`) });
+        const red = printTier({ TRAIN_TIER_GATE: gateFile(`red ${SHA} ${now() - 60} B56\n`) });
         assert.match(red, new RegExp(`^tier full: gate red, was ${t} `, 'm'), red);
         assert.match(red, new RegExp(`^gate: red \\(.*\\); main's last full check failed, so this ${t} train runs full$`, 'm'));
         for (const extra of [{}, { TRAIN_TIER_GATE: join(root, 'no-such-gate') },
-            { TRAIN_TIER_GATE: gateFile(`red abc123 ${now() - 99999} B40\n`) },
-            { TRAIN_TIER_GATE: gateFile('red abc123\n') },
-            { TRAIN_TIER_GATE: gateFile(`green abc123 ${now()} B57\n`) }]) {
+            { TRAIN_TIER_GATE: gateFile(`red ${SHA} ${now() - 99999} B40\n`) },
+            { TRAIN_TIER_GATE: gateFile(`red ${SHA}\n`) },
+            { TRAIN_TIER_GATE: gateFile(`green ${SHA} ${now()} B57\n`) }]) {
             const o = printTier(extra);
             assert.match(o, new RegExp(`^tier ${t}: `, 'm'), o);
         }
     }
     // A light train is not gated.
     branch('train/light-gate', () => put('docs/notes.md', '# notes\n'));
-    assert.match(printTier({ TRAIN_TIER_GATE: gateFile(`red abc123 ${now()} B56\n`) }), /^tier light: /m);
+    assert.match(printTier({ TRAIN_TIER_GATE: gateFile(`red ${SHA} ${now()} B56\n`) }), /^tier light: /m);
     git(repo, 'checkout', '-q', 'main');
 });
 
 test('train-check.sh: a ruby train runs Rails, rubocop, server, smoke and kit tests plus only the picked JS', () => {
     branch('train/ruby-ok', () => put('app/models/break_escape/game.rb', GAME + '# edited\n'));
-    const { r, sum, rails } = train('ruby-ok', { TRAIN_TIER_GATE: gateFile(`green abc123 ${now() - 60} B57\n`) });
+    const { r, sum, rails } = train('ruby-ok', { TRAIN_TIER_GATE: gateFile(`green ${SHA} ${now() - 60} B57\n`) });
     assert.equal(r.status, 0, sum + r.stderr);
     assert.match(sum, /^tier ruby: 1 files: 1 app, 0 config; js-tests: 3$/m);
     assert.match(sum, /^gate: green /m);
@@ -248,6 +260,8 @@ test('train-check.sh: a ruby train runs Rails, rubocop, server, smoke and kit te
     assert.match(sum, /^rails exit 0: 3 runs, /m);
     assert.match(sum, /^opened-scan exit 0: /m);
     assert.match(sum, /^js exit 0: Files: 3 passed, 0 failed, 3 total/m);
+    // L1: the ruby JS step runs with the full step's env, so bin/test-js writes js_timings.tsv.
+    assert.ok(existsSync(join(root, 'out-ruby_ok', 'js_timings.tsv')), 'js_timings.tsv written');
     assert.match(sum, /^shell-x not needed: ruby tier, no UI file in the train$/m);
     assert.match(sum, /^rubocop exit 0: /m);
     assert.match(sum, /^smoke exit 0: TRAIN-SMOKE 3 games ok/m);
@@ -262,7 +276,7 @@ test('train-check.sh: a ruby train runs Rails, rubocop, server, smoke and kit te
 
 test('train-check.sh: a model break that a picked JS test catches turns a ruby train RED', () => {
     branch('train/ruby-red-js', () => put('app/models/break_escape/game.rb', GAME.replace('class Game', 'class Gaem')));
-    const { r, sum } = train('ruby-red-js', { TRAIN_TIER_GATE: gateFile(`green abc123 ${now() - 60} B57\n`) });
+    const { r, sum } = train('ruby-red-js', { TRAIN_TIER_GATE: gateFile(`green ${SHA} ${now() - 60} B57\n`) });
     assert.equal(r.status, 1, sum);
     assert.match(sum, /^tier ruby: /m);
     assert.match(sum, /^Failed: reads-game\.test\.mjs$/m);
@@ -271,9 +285,50 @@ test('train-check.sh: a model break that a picked JS test catches turns a ruby t
 
 test('train-check.sh: a config break that a Rails test catches turns a ruby train RED', () => {
     branch('train/ruby-red-rails', () => put('config/initializers/break_escape.rb', '# FAIL_ME\n'));
-    const { r, sum } = train('ruby-red-rails', { TRAIN_TIER_GATE: gateFile(`green abc123 ${now() - 60} B57\n`) });
+    const { r, sum } = train('ruby-red-rails', { TRAIN_TIER_GATE: gateFile(`green ${SHA} ${now() - 60} B57\n`) });
     assert.equal(r.status, 1, sum);
     assert.match(sum, /^tier ruby: 1 files: 0 app, 1 config; js-tests: \d+$/m);
     assert.match(sum, /RED: .*rails exit 1/);
+    git(repo, 'checkout', '-q', 'main');
+});
+
+test('M1: a lib/ file moved into app/ by git mv is full, not ruby (train-check.sh lists both sides of a rename)', () => {
+    branch('train/lib-to-app', () => git(repo, 'mv', 'lib/break_escape.rb', 'app/models/break_escape/loader.rb'));
+    const out = printTier({ TRAIN_TIER_GATE: gateFile(`green ${SHA} ${now() - 60} B57\n`) });
+    assert.match(out, /^tier full: lib\/break_escape\.rb /m, out);
+    git(repo, 'checkout', '-q', 'main');
+});
+
+test('M1: a deleted app/ Ruby file is full', () => {
+    branch('train/app-delete', () => git(repo, 'rm', '-q', 'app/controllers/break_escape/games_controller.rb'));
+    const out = printTier({ TRAIN_TIER_GATE: gateFile(`green ${SHA} ${now() - 60} B57\n`) });
+    assert.match(out, /^tier full: app\/controllers\/break_escape\/games_controller\.rb is deleted or renamed$/m, out);
+    git(repo, 'checkout', '-q', 'main');
+});
+
+// A ruby that runs everything as usual except the --ruby pick, which it fails (exit 3) or answers with nothing.
+function pickStub(name, body) {
+    const p = join(stubs, name);
+    writeFileSync(p, `#!/usr/bin/env bash\nfor a in "$@"; do if [ "$a" = --ruby ]; then ${body}; fi; done\nexec ruby "$@"\n`);
+    chmodSync(p, 0o755);
+    return p;
+}
+
+test('M2: a failed or empty --ruby pick runs the train full (the summary says why)', () => {
+    branch('train/ruby-pick-fails', () => put('app/models/break_escape/game.rb', GAME + '# edited again\n'));
+    const gate = () => gateFile(`green ${SHA} ${now() - 60} B57\n`);
+    for (const [name, body, why] of [
+        ['ruby-pick-exit3', 'echo "pick broke" >&2; exit 3', /^tier full: the ruby tier's JS pick failed \(exit 3, ruby_tests\.err: pick broke\), was ruby 1 files: 1 app, 0 config$/m],
+        ['ruby-pick-empty', 'exit 0', /^tier full: the ruby tier's JS pick failed \(it picked no JS test\), was ruby 1 files: 1 app, 0 config$/m],
+    ]) {
+        const RUBY = pickStub(name, body);
+        assert.match(printTier({ TRAIN_TIER_GATE: gate(), RUBY }), why);
+        // End to end: the train runs the whole JS suite, not an empty pick, and never says "js-tests:".
+        const { sum } = train(name, { TRAIN_TIER_GATE: gate(), RUBY });
+        assert.match(sum, why, sum);
+        assert.doesNotMatch(sum, /js-tests:|picked no JS test$/m);
+        assert.match(sum, /^js exit \d+: Files: \d+ passed/m, sum);
+        assert.doesNotMatch(sum, /^js exit 0: Files: 0 passed/m, sum);
+    }
     git(repo, 'checkout', '-q', 'main');
 });
