@@ -27,9 +27,9 @@ VAR m05_elena_treatment_funded = false // Imported (read-only) from m05 elena_tr
 #complete_task:receive_briefing
 Narrator: A SAFETYNET briefing room. Netherton drops a financial dossier on the table. Nightshade already has the transaction graph open.
 
-Director Magnus Netherton: Agent 0x00. Every cell we have hit is being paid by someone. Tonight we chase the money. HaX.
+Director Magnus Netherton: Agent 0x00. Every cell we have hit is being paid by someone. Tonight we chase the money. Over to you, HaX.
 
-Agent 0x47 'Nightshade': Money's just another protocol, and this one leaks. Follow enough hops and the mixers stop hiding people and start revealing them.
+Agent 0x47 'Nightshade': This money trail leaks. Follow enough hops and the mixers start showing who gets paid.
 
 Agent HaX: Two payments we've traced so far. One came in, one went out, and both went through the same exchange.
 

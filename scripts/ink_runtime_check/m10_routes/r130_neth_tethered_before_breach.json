@@ -1,0 +1,52 @@
+{
+ "steps": [
+  {
+   "note": "PX-M2 / PX-m17: silent tether, Nightshade still at the post before the breach. After the breach the older 'went up with Arakawa' line returns."
+  },
+  {
+   "talk": "netherton",
+   "picks": [
+    "Go on",
+    "You knew him well",
+    "Has he costed it",
+    "It's a trap",
+    "She's right",
+    "What do you need from me first",
+    "Do we know who",
+    "Bring him up"
+   ]
+  },
+  {
+   "talk": "netherton",
+   "picks": [
+    "What about Nightshade",
+    "Back to it"
+   ]
+  },
+  {
+   "said": [
+    "Still only"
+   ],
+   "notSaid": [
+    "He went up with Arakawa"
+   ]
+  },
+  {
+   "set": {
+    "breach_open": true
+   }
+  },
+  {
+   "talk": "netherton",
+   "picks": [
+    "What about Nightshade",
+    "Back to it"
+   ]
+  },
+  {
+   "said": [
+    "He went up with Arakawa"
+   ]
+  }
+ ]
+}

@@ -4,7 +4,7 @@
  },
  "steps": [
   {
-   "note": "Ghost's second call (S5 G4t), option A: Open it. The player refused Ghost in m02 and finished the first call. Ghost says why they help, what they control, what opening costs them, and both trades before the pick; the pick writes the done flag, the string and the guard tip."
+   "note": "Ghost's second call (S5 G4t), option A: Open it. Three lines, then the pick. Vos and the hospital beat follow the pick. The first call never said Ghost is outside the bunker, so that line stays after the choice."
   },
   {
    "set": {
@@ -22,18 +22,18 @@
   {
    "said": [
     "You turned me down at St. Catherine's, so this isn't a deal.",
-    "I'm logged in to their duty desk from outside, and I control the lock on the Gallery Stair.",
-    "Pieter Vos is in the gallery to collect Zero Day's early copy of the database at four.",
-    "I took down one hospital. I won't help them sell the rest.",
     "tell you which guard carries the card for the outer lock",
     "The stair lock records whose login opens it.",
-    "and you get no name from me.",
-    "Fonoti, the guard at the outer lock, carries the code card."
+    "Fonoti, the guard at the outer lock, carries the code card.",
+    "I'm logged in to their duty desk from outside, and I control the lock on the Gallery Stair.",
+    "Pieter Vos is in the gallery to collect Zero Day's early copy of the database at four."
    ],
    "notSaid": [
     "Your call. I'm logging off",
     "in the log",
-    "You already have Fonoti's name."
+    "You already have Fonoti's name.",
+    "I took down one hospital. I won't help them sell the rest.",
+    "and you get no name from me."
    ]
   },
   {

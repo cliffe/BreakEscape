@@ -46,13 +46,14 @@ test('HaX\'s last four mappings are the delta rows, in order', { skip }, () => {
   const maps = npc('agent_0x99').eventMappings;
   // m07 code hints appended three door-hint rows after the delta rows, then the breaker warning row and two abort-text rows (breakers lost or kept).
   // Seven breakers-lost variants of grid-held lines follow the two abort rows.
-  const [set, textE, textO, clear] = maps.slice(-18, -14);
-  assert.equal(maps[maps.length - 9].eventPattern, 'global_variable_changed:grid_saved');
-  assert.equal(maps[maps.length - 10].eventPattern, 'global_variable_changed:grid_saved');
-  assert.equal(maps[maps.length - 11].eventPattern, 'global_variable_changed:breakers_warned');
-  assert.equal(maps[maps.length - 12].eventPattern, 'door_unlock_attempt');
-  assert.equal(maps[maps.length - 13].eventPattern, 'door_unlock_attempt');
-  assert.equal(maps[maps.length - 14].eventPattern, 'door_unlock_attempt');
+  // C-2 and B-3 (2026-12-19) appended seven rows after that tail: five held Hollis fight-tip rows, then two vault-occupancy rows.
+  const [set, textE, textO, clear] = maps.slice(-50, -46);
+  assert.equal(maps[maps.length - 41].eventPattern, 'global_variable_changed:grid_saved');
+  assert.equal(maps[maps.length - 42].eventPattern, 'global_variable_changed:grid_saved');
+  assert.equal(maps[maps.length - 43].eventPattern, 'global_variable_changed:breakers_warned');
+  assert.equal(maps[maps.length - 44].eventPattern, 'door_unlock_attempt');
+  assert.equal(maps[maps.length - 45].eventPattern, 'door_unlock_attempt');
+  assert.equal(maps[maps.length - 46].eventPattern, 'door_unlock_attempt');
   assert.equal(set.eventPattern, 'npc_attacked:elena_rodriguez');
   assert.equal(set.condition, 'globalVars.elena_struck !== true');
   assert.equal(set.cooldown, 0);

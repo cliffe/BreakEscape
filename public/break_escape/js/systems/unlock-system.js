@@ -302,8 +302,10 @@ export function rfidReaderName(target) {
 /**
  * Why an access-list reader refused every card held, in the world's terms: no role or
  * person is named, only that the door keeps a list (by role, or by named people).
+ * An object's own `accessDeniedLine` (plain text from the scenario) replaces the wording.
  */
-export function rfidAccessDeniedLine(access, type = 'door') {
+export function rfidAccessDeniedLine(access, type = 'door', customLine = '') {
+    if (typeof customLine === 'string' && customLine.trim()) return customLine.trim();
     const what = type === 'door' ? 'door' : 'lock';
     const roles = access && Array.isArray(access.roles) && access.roles.length > 0;
     const people = access && Array.isArray(access.people) && access.people.length > 0;
@@ -1748,7 +1750,7 @@ export function handleUnlock(lockable, type, opts = {}) {
                     emitDoorUnlockFailed('uid_only');
                 } else if (outcome === 'denied') {
                     playUISound('reject');
-                    const deniedLine = rfidAccessDeniedLine(lockRequirements.access, type);
+                    const deniedLine = rfidAccessDeniedLine(lockRequirements.access, type, lockable?.scenarioData?.accessDeniedLine);
                     window.gameAlert(appendLockedHint(deniedLine, lockable), 'error', doorRefusalTitle(lockable, 'Access Denied'), lockedHintDuration(lockable, 4000, deniedLine));
                     emitDoorUnlockFailed('wrong_card');
                 } else {
@@ -1769,7 +1771,7 @@ export function handleUnlock(lockable, type, opts = {}) {
                     if (serverResponse?.secondStepCancelled || (lockHasSecondStep(lockable) && !serverResponse?.success)) return;
                     playRfidUnlockSound();
                     unlockTarget(lockable, type, lockable.layer, serverResponse);
-                    window.gameAlert(`Door opened with ${cardName}`, 'success', 'Access Granted', 3000, { kind: 'feedback', immediate: true, itemId: lockItemId(lockable) });
+                    window.gameAlert(`${lockable.scenarioData?.type === 'ops_log_terminal' ? 'Terminal' : 'Door'} opened with ${cardName}`, 'success', 'Access Granted', 3000, { kind: 'feedback', immediate: true, itemId: lockItemId(lockable) });
                 }).catch(error => {
                     console.error('RFID unlock failed:', error);
                     window.gameAlert('Access denied', 'error', doorRefusalTitle(lockable, 'Error'), lockedHintDuration(lockable, 3000, 'Access denied'));
@@ -2014,6 +2016,44 @@ export function unlockTarget(lockable, type, layer, serverResponse, { autoOpen =
         // Handle item unlocking
         if (lockable.scenarioData) {
             lockable.scenarioData.locked = false;
+            // A locked log terminal (a badge reader's log panel) has no contents to open as a container:
+            // once unlocked it opens its log, so the swipe and the open are one tap. A late yes
+            // (autoOpen false) or a terminal on a PC desktop is left for the player to open.
+            // Only on a real yes: a refusal the swipe path swallowed (undefined answer with a server
+            // to ask, or success:false) must not open the log onto that refusal. Locks disabled for
+            // testing answer undefined by design. A knocked-out player cannot open a panel.
+            const apiClient = window.ApiClient || window.APIClient;
+            // Same condition as notifyServerUnlock: with no gameId the server was never asked.
+            const asked = !!apiClient && !!window.breakEscapeConfig?.gameId;
+            const answeredYes = serverResponse?.success !== false && (!asked || !!serverResponse || method === 'disabled');
+            if (autoOpen && answeredYes && !window.playerIsKnockedOut?.() && !lockable.pcScreen && lockable.scenarioData.type === 'ops_log_terminal' && !lockable.scenarioData.contents) {
+                window.expectPanelWithin?.(4000);
+                setTimeout(() => {
+                    // Something else took over in the meantime: leave it for the player
+                    const current = window.MinigameFramework?.currentMinigame;
+                    if (current) {
+                        // A second tap inside the window already opened this terminal's log: the
+                        // held "Access Granted" would only show after the open answered the tap.
+                        if (current._sceneType === 'ops-log' && current.params?.sprite === lockable) {
+                            window.dropHeldUnlockFeedback?.(lockItemId(lockable));
+                        }
+                        return;
+                    }
+                    // Drop the held toast only when the log really opened; a knockout in the 500 ms
+                    // window makes startMinigame refuse, and the toast then shows normally.
+                    // The hold is released even if the opener throws (a scene constructor error).
+                    let opened = false;
+                    try {
+                        opened = window.openOpsLogTerminal?.(lockable);
+                    } finally {
+                        if (opened === true && window.MinigameFramework?.currentMinigame) {
+                            window.dropHeldUnlockFeedback?.(lockItemId(lockable));
+                        } else {
+                            window.clearExpectedPanel?.(); // nothing opened: release the held toast now, not after 4 s
+                        }
+                    }
+                }, containerOpenDelayMs(lockable));
+            }
             // Set new state for containers with contents
             if (lockable.scenarioData.contents) {
                 lockable.scenarioData.isUnlockedButNotCollected = true;

@@ -34,6 +34,7 @@ VAR minder_challenged = false // Round 2 (R2-m7): synced; the minder turned the 
 VAR minder_walked = false // Struggling run A (S1): synced; Kemal read the casualty line and walked out
 VAR minder_vouched = false // Dialogue C2 (D6-63): synced; Kemal let the player in on Volkova's word
 VAR satoshi_confronted = false // Synced scenario global (scenario design R1, m3): the opening has played
+VAR executive_safe_opened = false // M7: synced; the player opened his safe
 VAR assets_decided = false  // synced global: the re-entry guard survives a reload (review M3)
 VAR transfer_started = false // S4a: synced global; set at wing entry with fund and keys held (S3)
 VAR sweep_1_lost = false     // S4a: synced global; first tranche swept (S3 timer)
@@ -76,6 +77,15 @@ VAR pitch_heard = false  // Dialogue C1 (D6-21): the full freeze-or-watch pitch 
     - else:
         Satoshi Nakamoto II: Your paperwork was good. I had you checked anyway. Old habit.
     }
+    {
+    - cover_strained:
+        Satoshi Nakamoto II: SAFETYNET, right? So you've worked out what this place is for.
+    - else:
+        Satoshi Nakamoto II: The check came back clean. It doesn't matter. You came for the money.
+    }
+    {executive_safe_opened:
+        Satoshi Nakamoto II: You've been in my safe. Find what you wanted?
+    }
     // Round 2: the same precedence as the credits and the debrief.
     {
     - minder_ko:
@@ -90,13 +100,6 @@ VAR pitch_heard = false  // Dialogue C1 (D6-21): the full freeze-or-watch pitch 
         Satoshi Nakamoto II: Kemal let you in, so you must have been convincing.
     - minder_challenged:
         Satoshi Nakamoto II: Kemal turned you away, I hear. And yet here you are.
-    }
-
-    {
-    - cover_strained:
-        Satoshi Nakamoto II: SAFETYNET, right? So you've worked out what this place is for.
-    - else:
-        Satoshi Nakamoto II: It came back clean. It doesn't matter. You came for the money.
     }
 
     + [You're funding ENTROPY. Every cell we've hit runs its money through this exchange.]
@@ -242,7 +245,12 @@ Satoshi Nakamoto II: Maybe. You wouldn't be the first to tell me. #delivery: amu
     Satoshi Nakamoto II: Irina understood that too. That's why she betrayed us, isn't it?
     -> irina_betrayal_reaction
 - irina_arrested or irina_ko:
-    Satoshi Nakamoto II: Kemal's on the radio. He tells me things.
+    {
+    - not minder_ko and not minder_walked and not minder_hostile:
+        Satoshi Nakamoto II: Kemal's on the radio. He tells me things.
+    - else:
+        Satoshi Nakamoto II: Nobody's answering at the wing door. I can count.
+    }
     Satoshi Nakamoto II: Irina thought so too. Look where it got her.
     -> choice_presentation
 - else:
@@ -373,7 +381,7 @@ Satoshi Nakamoto II: Because either choice serves our purpose.
 
 Satoshi Nakamoto II: Freeze it, and I'm a martyr. Recruitment doubles.
 
-Satoshi Nakamoto II: Watch it, and you spend a month on paperwork while we move house.
+Satoshi Nakamoto II: Watch it, and you spend a year in court while we move house.
 
 + {found_architects_fund and found_wallet_keys} [I'll take the martyr. I'm freezing it.]
     -> seize_assets
@@ -411,7 +419,7 @@ Satoshi Nakamoto II: Watch it, and you spend a month on paperwork while we move 
     }
 }
 
-Narrator: He watches it land, and smiles as if he'd sent it himself.
+Narrator: He watches it land. He smiles.
 {
 - sweep_3_lost:
     Satoshi Nakamoto II: Three point two million, gone on one agent's say-so. No court, no hearing.
@@ -459,7 +467,12 @@ Satoshi Nakamoto II: Wrong, but human.
 #set_variable:assets_decided=true
 #complete_task:decide_asset_strategy
 
-Satoshi Nakamoto II: You'll let it run. I didn't expect that from SAFETYNET.
+{
+- minder_vouched:
+    Satoshi Nakamoto II: Irina doesn't vouch for regulators. SAFETYNET, then.
+- else:
+    Satoshi Nakamoto II: You'll let it run. I didn't expect that from whoever you really work for.
+}
 
 + [We'll take apart the whole network that way.]
     -> long_term_strategy_response
@@ -546,7 +559,7 @@ Satoshi Nakamoto II: No. I don't think I will.
 // PASS 3 playtest: he is always detained after the decision (PASS3 D5: no
 // escape). Say so when the player hasn't already announced it.
 {not detain_announced:
-    Narrator: You tell him he's coming with you. The police are on their way up.
+    Narrator: You tell him he's coming with you. The police are on their way.
 }
 Narrator: He stands and holds out his wrists.
 
@@ -568,7 +581,7 @@ Satoshi Nakamoto II: They'll convict me. They'll want an example.
 }
 
 {irina_arrested and not irina_ko:
-    Satoshi Nakamoto II: And Irina in handcuffs as well. Whatever she said to you at the end, she built all of this with me.
+    Satoshi Nakamoto II: And Irina, I hear. Police on the floor. Whatever she said to you at the end, she built all of this with me.
 }
 // Round 2: detained, then knocked down (the credits' "carried out" line).
 {irina_arrested and irina_ko:
@@ -631,7 +644,11 @@ Satoshi Nakamoto II: Sure. Nobody at your agency gets paid to wonder.
 
 Satoshi Nakamoto II: Call your police, then. I'll wait.
 
-Satoshi Nakamoto II: You closed one exchange. The Architect keeps spares.
+{assets_seized:
+    Satoshi Nakamoto II: You closed one exchange. The Architect keeps spares.
+- else:
+    Satoshi Nakamoto II: You can watch one exchange. The Architect keeps spares.
+}
 
 ~ hub_quiet = true
 

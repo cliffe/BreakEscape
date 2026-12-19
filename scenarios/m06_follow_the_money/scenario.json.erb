@@ -50,7 +50,7 @@ require 'json'
 # ----------------------------------------------------------------------------
 
 # Password hint lives OUTSIDE the server room it opens (checkpoint noticeboard)
-password_hint_note = "HASHCHAIN IT: NEW STARTER CHECKLIST\n(Rev. January 2025)\n\nStep 4: Door controller passphrases\n\nEvery restricted-area controller uses the house convention:\n  <crypto term, lowercase> + <four-digit year of this revision>\n\n(The \"year of this revision\" is the year in the Rev. line at the top. The\nconvention was set that year and nobody has rolled it forward.)\n\nThe server room controller was last rotated when this checklist\nwas written, and still follows the convention. The term is whichever one Dr. Volkova's\naudit finds staff pick most. It is the obvious one. It is always the\nobvious one, because nobody wants to be locked out at 3am.\n\n(IT has been asked four times to stop doing this. IT has declined.)\n\nStep 5: If you are locked out, do NOT call the CTO. She has opinions."
+password_hint_note = "HASHCHAIN IT: NEW STARTER CHECKLIST\n(Rev. January 2025)\n\nStep 4: Door controller passphrases\n\nEvery restricted-area controller uses the house convention:\n  <crypto term, lowercase> + <four-digit year of this revision>\n\n(The \"year of this revision\" is the year in the Rev. line at the top. The\nconvention was set that year and nobody has rolled it forward.)\n\nThe server room controller was last rotated when this checklist\nwas written, and still follows the convention. The term is whichever one Dr. Volkova's\naudit finds staff pick most.\n\n(IT has been asked four times to stop doing this. IT has declined.)\n\nStep 5: If you are locked out, do NOT call the CTO. She has opinions."
 
 # PASS 4 fix 1: the follow-the-money puzzle. Priya's write-up has what went
 # INTO the mixer (amount + time); the transaction server has what came OUT
@@ -249,9 +249,12 @@ architects_fund_document = "THE ARCHITECT'S FUND - STRATEGIC ALLOCATION\n\nCUSTO
           { "text": "ONE TRANCHE LANDED UNDER TAGS. We can follow it.", "style": "entry", "condition": "globalVars.monitoring_enabled && globalVars.watch_tranche_1 && !globalVars.watch_tranche_2" },
           { "text": "TWO TRANCHES LANDED UNDER TAGS. We can follow every one.", "style": "entry", "condition": "globalVars.monitoring_enabled && globalVars.watch_tranche_2 && !globalVars.watch_tranche_3" },
           { "text": "THREE TRANCHES LANDED UNDER TAGS. We can follow every one.", "style": "entry", "condition": "globalVars.monitoring_enabled && globalVars.watch_tranche_3" },
-          { "text": "SWEPT BEFORE YOU REACHED HIM: $3.2M", "style": "entry", "condition": "globalVars.assets_decided && globalVars.sweep_1_lost && !globalVars.sweep_2_lost" },
-          { "text": "SWEPT BEFORE YOU REACHED HIM: $6.4M", "style": "entry", "condition": "globalVars.assets_decided && globalVars.sweep_2_lost && !globalVars.sweep_3_lost" },
-          { "text": "SWEPT BEFORE YOU REACHED HIM: $9.6M", "style": "entry", "condition": "globalVars.assets_decided && globalVars.sweep_3_lost" },
+          { "text": "SWEPT WHILE YOU WERE IN HIS OFFICE: $3.2M", "style": "entry", "condition": "globalVars.assets_decided && globalVars.sweep_1_lost && !globalVars.sweep_2_lost && globalVars.satoshi_office_entered" },
+          { "text": "SWEPT WHILE YOU WERE IN HIS OFFICE: $6.4M", "style": "entry", "condition": "globalVars.assets_decided && globalVars.sweep_2_lost && !globalVars.sweep_3_lost && globalVars.satoshi_office_entered" },
+          { "text": "SWEPT WHILE YOU WERE IN HIS OFFICE: $9.6M", "style": "entry", "condition": "globalVars.assets_decided && globalVars.sweep_3_lost && globalVars.satoshi_office_entered" },
+          { "text": "SWEPT BEFORE YOU REACHED HIM: $3.2M", "style": "entry", "condition": "globalVars.assets_decided && globalVars.sweep_1_lost && !globalVars.sweep_2_lost && !globalVars.satoshi_office_entered" },
+          { "text": "SWEPT BEFORE YOU REACHED HIM: $6.4M", "style": "entry", "condition": "globalVars.assets_decided && globalVars.sweep_2_lost && !globalVars.sweep_3_lost && !globalVars.satoshi_office_entered" },
+          { "text": "SWEPT BEFORE YOU REACHED HIM: $9.6M", "style": "entry", "condition": "globalVars.assets_decided && globalVars.sweep_3_lost && !globalVars.satoshi_office_entered" },
           { "text": "THE RELEASE: signed on Satoshi's own thumb, off the glass of his press clipping", "style": "entry", "condition": "globalVars.signing_record_found" },
           { "text": "THE FUND: no decision on record", "style": "entry", "_comment": "Release audit: fallback so this section never prints a bare heading; true only when no line above holds.", "condition": "!(globalVars.assets_seized) && !(globalVars.monitoring_enabled) && !(globalVars.signing_record_found)" },
           { "text": "" },
@@ -268,6 +271,7 @@ architects_fund_document = "THE ARCHITECT'S FUND - STRATEGIC ALLOCATION\n\nCUSTO
           { "text": "DR. IRINA VOLKOVA: Detained, collected by the police with the laundering evidence", "style": "entry", "condition": "globalVars.irina_arrested && !globalVars.irina_ko" },
           { "text": "DR. IRINA VOLKOVA: Detained, then knocked down; carried out by the police", "style": "entry", "condition": "globalVars.irina_arrested && globalVars.irina_ko" },
           { "text": "DR. IRINA VOLKOVA: Knocked down on the trading floor before her part was settled", "style": "entry", "condition": "globalVars.irina_ko && !globalVars.irina_recruited && !globalVars.irina_arrested" },
+          { "text": "DR. IRINA VOLKOVA: Left at her desk, undecided", "style": "entry", "condition": "globalVars.exchange_infiltrated && !globalVars.irina_recruited && !globalVars.irina_arrested && !globalVars.irina_ko" },
           <%# Office-life delta (DELTA_PLAN 4.2): a hit that did not knock her down. Prints beside her fate line; the fate line is what she settled, this is what the player did. %>
           { "text": "DR. IRINA VOLKOVA: Hit, though not knocked down", "style": "entry", "condition": "globalVars.irina_struck && !globalVars.irina_ko" },
           { "text": "'SATOSHI NAKAMOTO II': Detained, handed to the police",       "style": "entry",   "condition": "globalVars.satoshi_detained && !globalVars.satoshi_ko" },
@@ -387,7 +391,8 @@ architects_fund_document = "THE ARCHITECT'S FUND - STRATEGIC ALLOCATION\n\nCUSTO
           "title": "Look round the blockchain analysis lab",
           "type": "enter_room",
           "targetRoom": "blockchain_lab",
-          "status": "active"
+          "status": "active",
+          "optional": true
         },
         {
           "taskId": "find_transaction_records",
@@ -398,6 +403,7 @@ architects_fund_document = "THE ARCHITECT'S FUND - STRATEGIC ALLOCATION\n\nCUSTO
           "currentCount": 0,
           "showProgress": true,
           "status": "active",
+          "optional": true,
           "puzzle_graph_unlocks": "financial_network_mapped"
         },
         {
@@ -763,6 +769,7 @@ architects_fund_document = "THE ARCHITECT'S FUND - STRATEGIC ALLOCATION\n\nCUSTO
   },
 
   "globalVariables": {
+    "satoshi_office_entered": false,
     "player_name": "Agent 0x00",
 
     "briefing_played": false,
@@ -898,7 +905,8 @@ architects_fund_document = "THE ARCHITECT'S FUND - STRATEGIC ALLOCATION\n\nCUSTO
     "watch_tranche_2": false,
     "watch_tranche_3": false,
     "transfer_stopped": false,
-    "irina_heard_arrest": false
+    "irina_heard_arrest": false,
+    "daily_report_read": false
   },
 
   <%# m06 S3: the fund sweep. Three quarters of the fund leave on a clock once the player is in the executive wing holding the fund and the vault keys; the decision cancels it. After a watch decision the tranches not yet swept land on a 45 s chain. Each timer sets its own fresh key (a timer whose keys already hold counts as fired). && only. %>
@@ -964,6 +972,8 @@ architects_fund_document = "THE ARCHITECT'S FUND - STRATEGIC ALLOCATION\n\nCUSTO
       "showCountdown": false
     }
   ],
+
+  "holdTimedTextsWhileTalking": true,
 
   "endGoal": "Map ENTROPY's financial network, recover The Architect's Fund allocation, confront the exchange's leadership, and settle two questions: whether $12.8M is frozen tonight or left to pay out under watch, and whether Dr. Irina Volkova is turned or detained and handed over.",
 
@@ -1141,7 +1151,7 @@ architects_fund_document = "THE ARCHITECT'S FUND - STRATEGIC ALLOCATION\n\nCUSTO
               "giveRequires": { "npcMet": "irina_volkova" },
               "name": "Password Dictionary List (relayed copy)",
               "takeable": true,
-              "text": "HASHCHAIN INTERNAL: CREDENTIAL AUDIT WORDLIST\n(copy pulled from Dr. Volkova's workstation by SAFETYNET)\n\nhodl\nbitcoin\nethereum\nsatoshi\nblockchain\nledger\nmonero\nmoonshot\nprivatekey\ncoldstorage\n\n(Most-picked first.)\n\nDoor passphrases: a word above plus a suffix (2023 / 2024 / 2025 / 123 / !). The IT New Starter Checklist on the checkpoint noticeboard says which suffix the doors use.\nService accounts on the backend: the bare words above, no suffix.",
+              "text": "HASHCHAIN INTERNAL: CREDENTIAL AUDIT WORDLIST\n(copy pulled from Dr. Volkova's workstation by SAFETYNET)\n\nhodl\nbitcoin\nethereum\nsatoshi\nblockchain\nledger\nmonero\nmoonshot\nprivatekey\ncoldstorage\n\n(Most-picked first.)\n\nDoor passphrases: a word above plus a suffix (2023 / 2024 / 2025 / 123 / !).\nService accounts on the backend: the bare words above, no suffix.",
               "observations": "Volkova's audit wordlist, pulled off her workstation by SAFETYNET"
             },
             {
@@ -1191,13 +1201,12 @@ architects_fund_document = "THE ARCHITECT'S FUND - STRATEGIC ALLOCATION\n\nCUSTO
               "eventPattern": "conversation_closed:irina_volkova",
               "condition": "globalVars.exchange_infiltrated !== true && globalVars.irina_ko !== true",
               "onceOnly": true,
-              "setGlobal": { "exchange_infiltrated": true },
-              "sendTimedMessage": { "delay": 4000, "message": "Volkova built the mixer and hates what it's used for. Whatever she thinks of you, she might want out. Work that." }
+              "setGlobal": { "exchange_infiltrated": true }
             },
             {
-              "_comment": "PASS 4 fix 13 (round 2: its own short text, after the Irina text): point at the lab.",
+              "_comment": "PASS 4 fix 13 (round 2: its own short text, after the Irina text): point at the lab. PX R1 M2: retired; the HUD and HaX hub still name the lab when asked.",
               "eventPattern": "conversation_closed:irina_volkova",
-              "condition": "globalVars.found_blockchain_evidence !== true && globalVars.irina_ko !== true",
+              "condition": "globalVars.found_blockchain_evidence !== true && globalVars.found_blockchain_evidence === true",
               "onceOnly": true,
               "sendTimedMessage": { "delay": 9000, "message": "Their analysts sit east of the floor. If anyone has drawn the money, it's them." }
             },
@@ -1264,7 +1273,7 @@ architects_fund_document = "THE ARCHITECT'S FUND - STRATEGIC ALLOCATION\n\nCUSTO
               "condition": "data.itemId === 'm06_password_dictionary' && globalVars.found_password_lists !== true",
               "onceOnly": true,
               "setGlobal": { "found_password_lists": true },
-              "sendTimedMessage": { "delay": 1500, "message": "Good. Her list is the words people here pick for their doors. Put it next to anything that gives the house convention.", "skipIfGlobal": "server_room_entered" }
+              "sendTimedMessage": { "delay": 1500, "message": "Good. Her list is the words people here pick for their doors.", "skipIfGlobal": "server_room_entered" }
             },
             {
               "eventPattern": "item_picked_up:text_file",
@@ -1325,7 +1334,7 @@ architects_fund_document = "THE ARCHITECT'S FUND - STRATEGIC ALLOCATION\n\nCUSTO
               "eventPattern": "objective_task_completed:submit_flag1",
               "onceOnly": true,
               "setGlobal": { "flag1_submitted": true, "privesc_guide_offered": true },
-              "sendTimedMessage": { "delay": 1200, "message": "First account's yours, one of the weak staff passwords Volkova flagged on the floor. People reuse them here, so it opens more than one door. Admin rights? I've a guide.", "skipIfGlobal": "flag2_submitted" }
+              "sendTimedMessage": { "delay": 1200, "message": "First account's yours, one of the weak staff passwords Volkova flagged on the floor. Admin rights? I've a guide.", "skipIfGlobal": "flag2_submitted" }
             },
             {
               "eventPattern": "objective_task_completed:submit_flag2",
@@ -1338,7 +1347,7 @@ architects_fund_document = "THE ARCHITECT'S FUND - STRATEGIC ALLOCATION\n\nCUSTO
               "eventPattern": "objective_task_completed:submit_flag3",
               "onceOnly": true,
               "setGlobal": { "flag3_submitted": true },
-              "sendTimedMessage": { "delay": 1500, "message": "Data centre's through the north door; the code's in the door export. The last backend box is the vault account, with the cold wallets' release authorisations. Get it before upstairs." }
+              "sendTimedMessage": { "delay": 1500, "message": "Data centre: north door, code in the door export. Last backend box is the vault account, with the release authorisations. Get it before the executive wing." }
             },
             {
               "_comment": "PASS 2: flag 4 pays out the cold-storage release authorisations from the vault account (flag-station give_item; the signing keys stay off the host, as the VM's custody procedure says). The flag name found_wallet_keys is kept as an id. found_wallet_keys is set here, not by an onRead on a gifted item, so it is deterministic. Freezing the fund needs it.",
@@ -1355,9 +1364,9 @@ architects_fund_document = "THE ARCHITECT'S FUND - STRATEGIC ALLOCATION\n\nCUSTO
               "sendTimedMessage": { "delay": 1500, "message": "Priya's got the money as far as the mixer, with amounts and times. The settlement log on the other side is in their data centre. Keep her write-up." }
             },
             {
-              "_comment": "PASS 4 fix 1: first time in the data centre, before the fund is found, HaX frames the console puzzle. The hub's 'Which slot is the fund?' gives graded nudges; the recap repeats this after a reload.",
+              "_comment": "PASS 4 fix 1: first time in the data centre, before the fund is found, HaX frames the console puzzle. The hub's 'Which slot is the fund?' gives graded nudges; the recap repeats this after a reload. PX R1 m1: with Priya's write-up in hand.",
               "eventPattern": "room_entered:data_center",
-              "condition": "globalVars.found_architects_fund !== true && globalVars.irina_recruited !== true",
+              "condition": "globalVars.found_architects_fund !== true && globalVars.irina_recruited !== true && globalVars.found_blockchain_evidence === true",
               "onceOnly": true,
               "setGlobal": { "entered_data_center": true },
               "sendTimedMessage": { "delay": 2000, "message": "That console opens one cold slot's file by number. One number per try, and it logs each. The transaction server has the other half of Priya's write-up." }
@@ -1382,7 +1391,7 @@ architects_fund_document = "THE ARCHITECT'S FUND - STRATEGIC ALLOCATION\n\nCUSTO
               "eventPattern": "room_entered:executive_wing",
               "condition": "globalVars.found_architects_fund !== true",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 3500, "message": "You're upstairs without his wallet. You can't freeze or watch a slot you haven't found. It's on the custody console." }
+              "sendTimedMessage": { "delay": 3500, "message": "You're in the executive wing without his wallet. You can't freeze or watch a slot you haven't found. It's on the custody console." }
             },
             {
               "_comment": "PASS 4 round 2 (M3): reading the settlement log lets a turned Irina check a slot the player names.",
@@ -1506,7 +1515,7 @@ architects_fund_document = "THE ARCHITECT'S FUND - STRATEGIC ALLOCATION\n\nCUSTO
               "targetKnot": "on_satoshi_ko"
             },
             {
-              "_comment": "PASS 2 (lesson 27): decide_irina_fate sits in the conclusion aim, and completing it early auto-revealed that aim on the trading floor. Irina's ink now only sets irina_fate_decided; the task completes once the aim is open.",
+              "_comment": "PASS 2 (lesson 27) delayed this task so completing it would not reveal the locked conclusion aim. PX R1 m14: the HUD must tick when her fate is set, so the mappings below complete on irina_fate_decided. toast stays false.",
               "eventPattern": "objective_task_completed:access_satoshi_office",
               "onceOnly": true,
               "setGlobal": { "resolve_aim_open": true }
@@ -1515,13 +1524,16 @@ architects_fund_document = "THE ARCHITECT'S FUND - STRATEGIC ALLOCATION\n\nCUSTO
               "eventPattern": "objective_task_completed:access_satoshi_office",
               "condition": "globalVars.irina_fate_decided === true",
               "onceOnly": true,
-              "completeTask": "decide_irina_fate"
+              "completeTask": "decide_irina_fate",
+              "toast": false
             },
             {
+              "_comment": "PX R1 m14: tick when her fate is set, but only once the conclusion aim is open. Completing a task in a locked aim reveals it (lesson 27). If fate is set first, the access_satoshi_office mapping above completes the task.",
               "eventPattern": "global_variable_changed:irina_fate_decided",
               "condition": "value === true && globalVars.resolve_aim_open === true",
               "onceOnly": true,
-              "completeTask": "decide_irina_fate"
+              "completeTask": "decide_irina_fate",
+              "toast": false
             },
             {
               "eventPattern": "global_variable_changed:assets_decided",
@@ -1754,7 +1766,7 @@ architects_fund_document = "THE ARCHITECT'S FUND - STRATEGIC ALLOCATION\n\nCUSTO
               "eventPattern": "global_variable_changed:irina_arrested",
               "condition": "value === true",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 2500, "message": "Police are on their way up for her. Leave her where she is; they'll have her out before you're back on the floor.", "skipIfGlobal": "irina_ko" }
+              "sendTimedMessage": { "delay": 2500, "message": "Police are on their way for her. Leave her where she is; they'll have her out before you're back on the floor.", "skipIfGlobal": "irina_ko" }
             },
             {
               "eventPattern": "global_variable_changed:assets_seized",
@@ -1793,10 +1805,11 @@ architects_fund_document = "THE ARCHITECT'S FUND - STRATEGIC ALLOCATION\n\nCUSTO
     unlocks the call-in task and texts the player. ready_to_extract is the
     synchronous latch (setGlobal runs before the next listener evaluates), so a
     person-chat close, which emits both conversation_closed and
-    minigame_completed, sends one text. The safe gets its own clause. %>
+    minigame_completed, sends one text. PX R1 M4: the ready text no longer
+    names the safe; the first extract call still does. %>
 <% ready = "globalVars.assets_decided === true && globalVars.irina_fate_decided === true && globalVars.flag1_submitted === true && globalVars.flag2_submitted === true && globalVars.flag3_submitted === true && globalVars.flag4_submitted === true && globalVars.ready_to_extract !== true && globalVars.debrief_played !== true" %>
 <% triggers = %w[conversation_closed:satoshi_nakamoto conversation_closed:irina_volkova minigame_completed minigame_failed] + %w[reception_lobby security_checkpoint trading_floor server_room data_center blockchain_lab irina_office executive_wing satoshi_office].map { |r| "room_entered:#{r}" } %>
-<% variants = [["globalVars.architect_identity_found === true", "That's both calls made, and the backend's done. Look round if you want, then call me and I'll bring you in."], ["globalVars.architect_identity_found !== true && globalVars.executive_safe_opened !== true", "That's both calls made, and the backend's done. Look round if you want, then call me and I'll bring you in. His safe's still shut, if that matters to you."]] %>
+<% variants = [["globalVars.architect_identity_found === true", "That's both calls made, and the backend's done. Look round if you want, then call me and I'll bring you in."], ["globalVars.architect_identity_found !== true && globalVars.executive_safe_opened !== true", "That's both calls made, and the backend's done. Look round if you want, then call me and I'll bring you in."]] %>
 <% pairs = triggers.product(variants) %>
 <% pairs.each_with_index do |(pat, (vcond, msg)), i| %>
             {
@@ -1824,7 +1837,7 @@ architects_fund_document = "THE ARCHITECT'S FUND - STRATEGIC ALLOCATION\n\nCUSTO
               "condition": "<%= ready %> && globalVars.architect_identity_found !== true && globalVars.executive_safe_opened === true",
               "setGlobal": { "ready_to_extract": true },
               "unlockTask": "call_in_after_sweep",
-              "sendTimedMessage": { "delay": 13500, "message": "Both calls made, backend's done. Look round, then call me and I'll bring you in. You opened his safe and left the file in it, if that matters to you." },
+              "sendTimedMessage": { "delay": 13500, "message": "Both calls made, backend's done. Look round, then call me and I'll bring you in." },
               "onceOnly": true
             }<%= pat == triggers.last ? "" : "," %>
 <% end %>
@@ -1860,13 +1873,13 @@ architects_fund_document = "THE ARCHITECT'S FUND - STRATEGIC ALLOCATION\n\nCUSTO
               "eventPattern": "global_variable_changed:transfer_started",
               "condition": "value === true && globalVars.assets_decided !== true",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 6000, "message": "Your badge just showed on his door log. He's sweeping the fund into fresh wallets, a quarter at a time. Get to him." }
+              "sendTimedMessage": { "delay": 800, "message": "He's sweeping the fund into fresh wallets, a quarter at a time. Get to him." }
             },
             {
               "eventPattern": "global_variable_changed:sweep_1_lost",
               "condition": "value === true && globalVars.assets_decided !== true",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 2500, "message": "First quarter's gone. $3.2 million into wallets we can't see." }
+              "sendTimedMessage": { "delay": 2500, "message": "A quarter of the balance, $3.2 million, into wallets we can't see." }
             },
             {
               "eventPattern": "global_variable_changed:sweep_2_lost",
@@ -1908,7 +1921,7 @@ architects_fund_document = "THE ARCHITECT'S FUND - STRATEGIC ALLOCATION\n\nCUSTO
               "eventPattern": "global_variable_changed:assets_seized",
               "condition": "value === true && globalVars.sweep_1_lost === true && globalVars.sweep_2_lost !== true",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 3000, "message": "Transfer's confirmed. We caught $9.6M. The first $3.2M is gone. ENTROPY will notice by morning." }
+              "sendTimedMessage": { "delay": 3000, "message": "We caught $9.6M. The quarter he swept is gone, on top of the advances." }
             },
             {
               "eventPattern": "global_variable_changed:assets_seized",
@@ -1989,7 +2002,28 @@ architects_fund_document = "THE ARCHITECT'S FUND - STRATEGIC ALLOCATION\n\nCUSTO
               "setGlobal": { "trader_struck": false, "lerato_struck": false, "tomasz_struck": false, "analyst_struck": false, "irina_struck": false } },
             { "_comment": "Office-life delta 4.1: the floor goes back to normal after a Restart unless one of the four is still down.",
               "eventPattern": "npc_hostile_state_changed", "cooldown": 0, "condition": "data.isHostile === false && data.reset === true && !globalVars.floor_staff_ko",
-              "setGlobal": { "floor_staff_upset": false } }
+              "setGlobal": { "floor_staff_upset": false } },
+            {
+              "_comment": "PX R1 m1: data-centre framing when the player has no write-up. Appended last (index rule). Sets entered_data_center, which the write-up mapping also sets.",
+              "eventPattern": "room_entered:data_center",
+              "condition": "globalVars.found_architects_fund !== true && globalVars.irina_recruited !== true && globalVars.found_blockchain_evidence !== true",
+              "onceOnly": true,
+              "setGlobal": { "entered_data_center": true },
+              "sendTimedMessage": { "delay": 2000, "message": "The transaction server shows what went into the mixer and what came out. Match the ENTROPY deposits to it." }
+            },
+            {
+              "_comment": "PX R1 m5: latch that the player reached Satoshi's office, so the credits can say the sweep happened there.",
+              "eventPattern": "room_entered:satoshi_office",
+              "onceOnly": true,
+              "setGlobal": { "satoshi_office_entered": true }
+            },
+            {
+              "_comment": "PX R1 m15: Dani's daily report is notes, so reading it takes it and emits item_picked_up:notes (m06 settlement-log pattern). Appended last (index rule).",
+              "eventPattern": "item_picked_up:notes",
+              "condition": "data.itemId === 'daily_trading_report'",
+              "onceOnly": true,
+              "setGlobal": { "daily_report_read": true }
+            }
           ]
         },
         {
@@ -2137,7 +2171,7 @@ architects_fund_document = "THE ARCHITECT'S FUND - STRATEGIC ALLOCATION\n\nCUSTO
           "takeable": true,
           "readable": true,
           "text": <%= password_hint_note.to_json %>,
-          "observations": "Left pinned to the checkpoint noticeboard. Step 4 explains the house convention for every restricted-door passphrase in the building. It gives the year. Dr Volkova's audit wordlist gives the word.",
+          "observations": "Left pinned to the checkpoint noticeboard. Step 4 explains the house convention for every restricted-door passphrase in the building.",
           "puzzle_graph_role": "clue",
           "puzzle_graph_reveals": "server_room_passphrase",
           "puzzle_graph_unlocks": "server_room",
@@ -2245,7 +2279,7 @@ architects_fund_document = "THE ARCHITECT'S FUND - STRATEGIC ALLOCATION\n\nCUSTO
               "id": "m06_password_dictionary",
               "name": "Password Dictionary List",
               "takeable": true,
-              "text": "HASHCHAIN INTERNAL: CREDENTIAL AUDIT WORDLIST\n\nCompiled by Dr. I. Volkova for internal password strength testing.\n\nhodl\nbitcoin\nethereum\nsatoshi\nblockchain\nledger\nmonero\nmoonshot\nprivatekey\ncoldstorage\n\n(Most-picked first.)\n\nDoor passphrases: a word above plus a suffix (2023 / 2024 / 2025 / 123 / !). The IT New Starter Checklist on the checkpoint noticeboard says which suffix the doors use.\nService accounts on the backend: the bare words above, no suffix.\n\nNote: 61% of staff accounts fell to this list in the last audit.\nManagement's response was to stop running the audit.",
+              "text": "HASHCHAIN INTERNAL: CREDENTIAL AUDIT WORDLIST\n\nCompiled by Dr. I. Volkova for internal password strength testing.\n\nhodl\nbitcoin\nethereum\nsatoshi\nblockchain\nledger\nmonero\nmoonshot\nprivatekey\ncoldstorage\n\n(Most-picked first.)\n\nDoor passphrases: a word above plus a suffix (2023 / 2024 / 2025 / 123 / !).\nService accounts on the backend: the bare words above, no suffix.\n\nNote: 61% of staff accounts fell to this list in the last audit.\nManagement's response was to stop running the audit.",
               "observations": "Irina's own audit wordlist: the words staff here pick, with the years they bolt on for door passphrases. The backend service accounts use the bare words. Short enough to type out by hand.",
               "puzzle_graph_role": "tool",
               "puzzle_graph_unlocks": "server_room"
@@ -2951,8 +2985,8 @@ architects_fund_document = "THE ARCHITECT'S FUND - STRATEGIC ALLOCATION\n\nCUSTO
           "name": "Cryptography Research Notes",
           "takeable": true,
           "readable": true,
-          "text": "DR. IRINA VOLKOVA - RESEARCH NOTES\n\nCurrent Projects:\n- Post-quantum cryptography for cryptocurrency\n- Zero-knowledge proof systems\n- Homomorphic encryption for private transactions\n\nPublications: 37 papers in top-tier cryptography journals\nCitations: 2,847\n\nNote to self: the exchange's 'privacy features' are being used to launder money. I built these systems for financial freedom, not for this. But Satoshi pays too well to walk away.\n\nWhat have I become?",
-          "observations": "Irina's research notes, with a note to herself at the bottom",
+          "text": "37 papers. 2,847 citations.\n\nThe mixer works. The holds I typed. Released on his say-so.\nI built this for people who wanted out of the banks.\n\nWhat have I become?",
+          "observations": "Irina's research notes, with a scribble at the bottom",
           "puzzle_graph_role": "clue",
           "puzzle_graph_reveals": "irina_moral_conflict",
           "onPickup": { "setVariable": { "read_irina_notes": true } }
@@ -2963,7 +2997,7 @@ architects_fund_document = "THE ARCHITECT'S FUND - STRATEGIC ALLOCATION\n\nCUSTO
           "name": "Email: From The Architect",
           "takeable": true,
           "readable": true,
-          "text": "FROM: architect@entropy.onion\nTO: irina.volkova@hashchain.exchange\nSUBJECT: Phase 3 Funding\n\nDr. Volkova,\n\nYour cryptocurrency infrastructure has proven invaluable to our coordination efforts. The mixing services and privacy protocols you designed enable operational security across every cell.\n\nPhase 3 approaches. Funding distribution in 72 hours.\n\nYour compensation: $500,000 USD (BTC) upon completion.\n\nContinue the excellent work.\n\n- The Architect\n\nP.S. Your CEO keeps a file on me in his safe. He set the code to a year that matters to him. Tell him I know.",
+          "text": "FROM: architect@entropy.onion\nTO: irina.volkova@hashchain.exchange\nSUBJECT: Phase 3 Funding\n\nDr. Volkova,\n\nYour cryptocurrency infrastructure has proven invaluable to our coordination efforts. The mixing services and privacy protocols you designed enable operational security across every cell.\n\nPhase 3 approaches. Funding distribution in 72 hours.\n\nYour compensation: $500,000 USD (BTC) upon completion.\n\nContinue the excellent work.\n\n- The Architect\n\nP.S. Tell him I know what he keeps in his safe, and what he set it to.",
           "observations": "Irina is in direct contact with The Architect. The postscript is about the CEO's safe.",
           "puzzle_graph_role": "clue",
           "puzzle_graph_reveals": "executive_safe_pin",
@@ -3198,6 +3232,36 @@ architects_fund_document = "THE ARCHITECT'S FUND - STRATEGIC ALLOCATION\n\nCUSTO
           "taskOnKO": "confront_satoshi",
           "puzzle_graph_actions": [
             { "id": "satoshi_confrontation", "label": "Confront Satoshi's Ghost", "unlocks_aim": "resolve_the_fund" }
+          ],
+          "los": {
+            "enabled": true,
+            "range": 180,
+            "angle": 140,
+            "visualize": false,
+            "challengeOnSight": {
+              "cooldown": 20000,
+              "rooms": ["satoshi_office"],
+              "skipIfGlobal": ["satoshi_confronted", "satoshi_ko"]
+            }
+          },
+          "eventMappings": [
+            {
+              "_comment": "PX R1 M7: Satoshi starts the confrontation the first time he sees the player in his office.",
+              "eventPattern": "player_spotted:satoshi_nakamoto",
+              "condition": "globalVars.satoshi_ko !== true && globalVars.satoshi_confronted !== true",
+              "onceOnly": true,
+              "cooldown": 0,
+              "conversationMode": "person-chat",
+              "targetKnot": "start",
+              "navigateToPlayer": true
+            },
+            {
+              "_comment": "PX R1 M7: one bark when the player touches his safe. Bark text lives on the NPC mapping.",
+              "eventPattern": "object_interacted",
+              "condition": "data.objectType === 'safe' && globalVars.satoshi_ko !== true",
+              "onceOnly": true,
+              "bark": "That's mine. Put it down."
+            }
           ]
           <%# PASS 2 review B1: was initiallyHidden with setVisible mappings on
               found_architects_fund / room_entered:executive_wing. NPC mappings only
@@ -3215,7 +3279,7 @@ architects_fund_document = "THE ARCHITECT'S FUND - STRATEGIC ALLOCATION\n\nCUSTO
           "name": "Crypto Anarchist Manifesto",
           "takeable": true,
           "readable": true,
-          "text": "THE CRYPTO ANARCHIST MANIFESTO\n\nGovernments cannot control what they cannot see.\nCryptography enables true financial freedom.\nPrivacy is a fundamental human right.\nCentralised finance is slavery.\nDecentralised systems bring liberation.\n\nHashChain Exchange exists to accelerate the collapse of state monetary control.\n\nEvery transaction we enable undermines government power.\nEvery privacy coin we support creates freedom.\n\nENTROPY understands: chaos is the path to liberty.\nThe Architect coordinates the acceleration.\n\nWe are Crypto Anarchists. We will not be stopped.\n\n- Satoshi Nakamoto II (obviously not the real Satoshi)",
+          "text": "THE CRYPTO ANARCHIST MANIFESTO\n\nGovernments cannot control what they cannot see.\nCryptography enables true financial freedom.\nPrivacy is a fundamental human right.\nCentralised finance is slavery.\nDecentralised systems bring liberation.\n\nHashChain Exchange exists to accelerate the collapse of state monetary control.\n\nEvery transaction we enable undermines government power.\nEvery privacy coin we support creates freedom.\n\nENTROPY understands: chaos is the path to liberty.\nThe Architect coordinates the acceleration.\n\nWe are Crypto Anarchists. We will not be stopped.\n\n- Satoshi Nakamoto II",
           "observations": "The Crypto Anarchists' creed, signed by the man who wrote it",
           "puzzle_graph_optional": true
         },
@@ -3268,7 +3332,7 @@ architects_fund_document = "THE ARCHITECT'S FUND - STRATEGIC ALLOCATION\n\nCUSTO
           "lockType": "pin",
           "requires": "2140",
           "takeable": false,
-          "observations": "Four-digit executive safe. A man this pleased with himself picks a number that means something to him. The Architect's email to Irina calls the code a year that matters to him. Look at what he keeps on his desk.",
+          "observations": "Four-digit executive safe. A man this pleased with himself picks a number that means something to him.",
           "puzzle_graph_role": "container",
           "puzzle_graph_optional": true,
           "contents": [

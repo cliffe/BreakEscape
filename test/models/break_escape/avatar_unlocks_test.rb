@@ -294,7 +294,7 @@ module BreakEscape
       expected = {
         'female_office_worker_v2' => %w[m01], 'female_scientist_v2' => %w[m01],
         'female_security_guard_v2' => %w[m02 m10], 'male_spy_v2' => %w[m10],
-        'male_hacker_hood_down_v2' => %w[m03], 'male_security_guard_v2' => %w[m10], 'female_blowse_v2' => %w[m10]
+        'male_hacker_hood_down_v2' => %w[m03 m10], 'male_security_guard_v2' => %w[m10], 'female_blowse_v2' => %w[m10]
       }
       found = Hash.new { |h, k| h[k] = [] }
       SPY_MISSIONS.each do |name|
