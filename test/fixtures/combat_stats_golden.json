@@ -7838,6 +7838,13 @@
     "dana"
    ]
   },
+  "test_timed_text_wait_idle": {
+   "fightDifficulty": "story",
+   "hostile": {},
+   "defaultNpcs": [
+    "agent_0x99"
+   ]
+  },
   "test_timer_system": {
    "fightDifficulty": "story",
    "hostile": {},
