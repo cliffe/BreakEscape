@@ -2395,6 +2395,13 @@
           "additionalProperties": false
         },
         "allowEarly": {"type": "array", "items": {"type": "string"}},
+        "holdDebriefUntil": {
+          "description": "Globals that must all be true before the debrief launches by itself: until then, once the case is closed, the case-file board does not pop up (the player can still open it). The waiting launch goes ahead once every one of them is true, whichever route set it. Each must be a declared scenario global (or global_*), since only those sync from ink. Use when the story's last decision can be put off (m08: fate_decided, set by the lock-in and the knockout).",
+          "oneOf": [
+            {"type": "string", "minLength": 1},
+            {"type": "array", "items": {"type": "string", "minLength": 1}, "minItems": 1}
+          ]
+        },
         "debrief": {
           "type": "object",
           "properties": {
