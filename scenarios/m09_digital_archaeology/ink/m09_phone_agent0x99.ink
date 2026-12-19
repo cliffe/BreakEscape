@@ -865,14 +865,9 @@ He's wiping it. The uplink is in the server closet, east of the open stacks.
 // 1. Bring me in. Scenario design R1 M1: a confirm step first (the user's rule:
 // warn before the debrief and let the player finish up). Up to two open threads.
 // S4-11: hidden while the wipe count runs (started, and neither cut nor wiped yet).
-+ {tesseract_call_done and not report_done and not (beta_wipe_started and not beta_uplink_cut and not beta_wiped)} [Bring me in. #ending_check]
-    {not start_debrief:
-        ~ debrief_notice_before = albion_notified
-    }
-    #set_global:start_debrief:true
-    Bringing you in. Netherton's in the hangar.
-    #exit_conversation
-    -> DONE
++ {tesseract_call_done and not report_done and not (beta_wipe_started and not beta_uplink_cut and not beta_wiped)} [Bring me in.]
+    // R2 M16: the confirm plays first (open threads, "Not yet"); its own button carries #ending_check.
+    -> bring_in_confirm
 // 2. The notice, from any room (stage 4 P8). Stage 8 M-01: one hub row;
 // the send and the hold are its answers (notice_ask).
 + {identity_scene_done and not albion_notified and not notice_sent_here} [His notice.]
