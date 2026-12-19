@@ -5686,7 +5686,7 @@
       "graphHtmlHash": "553e8d6e9a95ae701db369f276b57f813ab40d6c1663780d75e549efafe50c05"
     },
     "m02_ransomed_trust": {
-      "sourceHash": "985db007b4a67f324e0b87f542bc78aea10f8ce0019ed1bec5c5ceaada051c82",
+      "sourceHash": "29f152c53023869194b0b3670907b0cc96d07220f9e1f938a4d7065bf22e63bc",
       "validatorExit": 1,
       "validator": [
         "Validating scenario: <scenarios>/m02_ransomed_trust/scenario.json.erb",
