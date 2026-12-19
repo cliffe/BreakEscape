@@ -23,6 +23,8 @@
  *                        answered and a beat queued during the delay waits behind it (2.1 P4).
  *     conversationOpen() a conversation minigame is open or the scripted-scene term is true
  *     minigameOpen()     a non-conversation minigame is open
+ *     minigameHoldsCall(npcId)  the open minigame holds an answered call (banner: Answer
+ *                        puts them on hold). Missing: fall back to minigameOpen.
  *     knockedOut()       the player is knocked out
  *     isPaused()         the session overlay, pause menu, a hidden tab or a visible
  *                        [data-blocks-ring] screen (the title screen, the Mission Brief)
@@ -369,7 +371,12 @@ export function createPhoneRinger({ adapter, clock } = {}) {
         const o = active;
         let want = null;
         if (o && o.state === 'ringing') {
-            const over = !!call('minigameOpen', o.npcId);
+            // Banner text follows whether Answer holds the call. A minigame that yields to the
+            // call is still "open" for the pill and ringHidden; the banner stays plain.
+            // Missing minigameHoldsCall falls back to minigameOpen (older adapters).
+            const over = typeof a.minigameHoldsCall === 'function'
+                ? !!call('minigameHoldsCall', o.npcId)
+                : !!call('minigameOpen', o.npcId);
             // A3: the call rings inside the player's own phone when it is open (row 10)
             const inPhone = !!call('phoneHost', o.npcId);
             want = { kind: 'banner', key: `b:${o.npcId}:${o.knot}:${over}:${inPhone}`, v: view(o, { overMinigame: over, inPhone }) };

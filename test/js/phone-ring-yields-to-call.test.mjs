@@ -94,3 +94,22 @@ test('yieldsToCall false at the moment of Answer (a code being checked): held as
         assert.equal(w.fw.currentMinigame, device);
     } finally { w.restore(); }
 });
+
+const bannerStatus = (w) => w.win.document.querySelector('#phone-ring-layer .incoming-call-status')?.textContent;
+
+test('opted in: the banner over the device is plain "Incoming call" (Answer opens the call)', async () => {
+    const { w } = await ringOverDevice({ yields: true });
+    try {
+        assert.equal(w.ringer.stateOf('caller'), 'ringing');
+        assert.equal(bannerStatus(w), 'Incoming call');
+        assert.doesNotMatch(w.banner().textContent, /puts them on hold/);
+    } finally { w.restore(); }
+});
+
+test('not opted in: the banner over the minigame keeps the hold clause', async () => {
+    const { w } = await ringOverDevice({ yields: false });
+    try {
+        assert.equal(w.ringer.stateOf('caller'), 'ringing');
+        assert.equal(bannerStatus(w), 'Incoming call · Answer puts them on hold until you close this');
+    } finally { w.restore(); }
+});
