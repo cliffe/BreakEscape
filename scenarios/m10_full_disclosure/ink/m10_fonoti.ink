@@ -33,21 +33,33 @@ VAR fon_shift_used = false  // "Shift change" has been tried at the challenge
     ~ fon_card_given = true
     #give_item:notes:gallery_code_card
     Sione Fonoti: It does, huh. Okay. It's only a card. Here. #delivery: slowly after the first sentence, giving in
+    {share_zero_day == "live" or share_zero_day == "traced" or share_resale == "live":
+        Sione Fonoti: When that lock opens, their share goes out.
+    }
     -> talk
 + {not fon_card_given and not outer_lock_open and ghost_gift == "card"} [Ghost says you'll want to be off shift.]
     ~ fon_card_given = true
     #give_item:notes:gallery_code_card
     Sione Fonoti: I don't know any Ghost. But I'd like to be off shift. Take it.
+    {share_zero_day == "live" or share_zero_day == "traced" or share_resale == "live":
+        Sione Fonoti: When that lock opens, their share goes out.
+    }
     -> talk
 + {not fon_card_given and not outer_lock_open and victoria_gallery == "walked"} [Sterling sent me.]
     ~ fon_card_given = true
     #give_item:notes:gallery_code_card
     Sione Fonoti: The lady in the good coat. She walked right past me. Here, then.
+    {share_zero_day == "live" or share_zero_day == "traced" or share_resale == "live":
+        Sione Fonoti: When that lock opens, their share goes out.
+    }
     -> talk
 + {not fon_card_given and not outer_lock_open and vos_outcome == "bought"} [Vos sold you out.]
     ~ fon_card_given = true
     ~ lock_guard_stood_down = true  // puzzle chains P6
     Sione Fonoti: The Dutch guy. Figures. You've got his card, so you don't need mine. I'll stand over here.
+    {share_zero_day == "live" or share_zero_day == "traced" or share_resale == "live":
+        Sione Fonoti: When that lock opens, their share goes out.
+    }
     -> talk
 + {fon_card_given or outer_lock_open} [Thanks.]
     Sione Fonoti: Sure. Mind the grating by the stair. It's loose.

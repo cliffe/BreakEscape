@@ -368,7 +368,7 @@ Officer Kenji Arakawa: I've asked Helena PD to keep their cars off that side of 
 // Topic: what the cracker is for.
 === cracker_topic ===
 hax_voice: That saves an hour on every keypad tonight.
-Agent 0x5E 'Lantern': That's the idea. Bring it back.
+Agent 0x5E 'Lantern': That's the idea. We are short of time tonight.
 -> questions
 
 === the_team ===

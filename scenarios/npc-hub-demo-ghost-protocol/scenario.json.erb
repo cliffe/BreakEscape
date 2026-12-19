@@ -1,6 +1,6 @@
 {
   "scenario_brief": "SAFETYNET Headquarters - Ghost in the Machine Mission Demo",
-  "description": "Demonstration of the three-tier NPC hub architecture with context-aware conversations. Features Director Netherton, Dr. Chen, and Agent 0x99 (Haxolottle) with personal relationship building mixed with mission-specific content.",
+  "description": "Demonstration of the three-tier NPC hub architecture with context-aware conversations. Features Director Netherton, Dr. Chen, and Agent 0x99 (HaX) with personal relationship building mixed with mission-specific content.",
 
   "globalVariables": {
     "total_missions_completed": 3,
@@ -18,7 +18,7 @@
       "name": "Mission Briefing Notes",
       "takeable": true,
       "readable": true,
-      "text": "OPERATION: Ghost in the Machine\nTARGET: Midwest Regional Power Coordination Center\nOBJECTIVE: Neutralize ENTROPY backdoor in power grid control systems\nSTATUS: Planning Phase\n\nNext Steps:\n- Brief with Director Netherton\n- Equipment prep with Dr. Chen\n- Handler coordination with Haxolottle",
+      "text": "OPERATION: Ghost in the Machine\nTARGET: Midwest Regional Power Coordination Center\nOBJECTIVE: Neutralize ENTROPY backdoor in power grid control systems\nSTATUS: Planning Phase\n\nNext Steps:\n- Brief with Director Netherton\n- Equipment prep with Dr. Chen\n- Handler coordination with HaX",
       "observations": "Your mission briefing for Operation Ghost in the Machine"
     }
   ],
@@ -38,7 +38,7 @@
     "hq_briefing_room": {
       "type": "room_office",
       "name": "SAFETYNET Briefing Room",
-      "description": "A secure briefing room with tactical displays showing global ENTROPY activity. Director Netherton, Dr. Chen, and Haxolottle are all present for the Ghost Protocol mission briefing.",
+      "description": "A secure briefing room with tactical displays showing global ENTROPY activity. Director Netherton, Dr. Chen, and HaX are all present for the Ghost Protocol mission briefing.",
       "connections": {
         "north": "netherton_office",
         "east": "chen_lab",
@@ -168,8 +168,8 @@
           ]
         },
         {
-          "id": "haxolottle",
-          "displayName": "Agent 0x99 (Haxolottle)",
+          "id": "agent_0x99",
+          "displayName": "Agent HaX",
           "npcType": "person",
           "position": { "x": 7, "y": 3 },
           "spriteSheet": "hacker",
@@ -178,8 +178,8 @@
             "idleFrameStart": 20,
             "idleFrameEnd": 23
           },
-          "storyPath": "scenarios/ink/haxolottle_hub.json",
-          "currentKnot": "haxolottle_conversation_entry",
+          "storyPath": "scenarios/ink/hax_hub.json",
+          "currentKnot": "agent_0x99_conversation_entry",
           "externalVariables": {
             "player_name": "Agent 0x00",
             "current_mission_id": "ghost_in_machine",
@@ -188,35 +188,35 @@
             "operational_stress_level": "moderate"
           },
           "persistentVariables": {
-            "npc_haxolottle_friendship_level": 35,
-            "npc_haxolottle_conversations_had": 4,
-            "npc_haxolottle_trust_moments": 2,
-            "npc_haxolottle_humor_shared": 3,
-            "npc_haxolottle_vulnerable_moments": 1,
-            "npc_haxolottle_player_shared_personal": 2,
-            "npc_haxolottle_talked_hobbies_general": true,
-            "npc_haxolottle_talked_axolotl_obsession": true,
-            "npc_haxolottle_talked_music_taste": true,
-            "npc_haxolottle_talked_coffee_preferences": false,
-            "npc_haxolottle_talked_stress_management": false,
-            "npc_haxolottle_talked_philosophy_change": false,
-            "npc_haxolottle_talked_handler_life": false,
-            "npc_haxolottle_talked_field_nostalgia": false,
-            "npc_haxolottle_talked_weird_habits": false,
-            "npc_haxolottle_talked_favorite_operations": false,
-            "npc_haxolottle_talked_fears_anxieties": false,
-            "npc_haxolottle_talked_what_if_different": false,
-            "npc_haxolottle_talked_meaning_work": false,
-            "npc_haxolottle_talked_friendship_boundaries": false,
-            "npc_haxolottle_talked_future_dreams": false,
-            "npc_haxolottle_talked_identity_burden": false,
-            "npc_haxolottle_talked_loneliness_secrecy": false,
-            "npc_haxolottle_talked_real_name_temptation": false,
-            "npc_haxolottle_talked_after_safetynet": false,
-            "npc_haxolottle_talked_genuine_friendship": false,
-            "npc_haxolottle_shared_loss": false,
-            "npc_haxolottle_shared_doubt": false,
-            "npc_haxolottle_shared_secret_hobby": false
+            "npc_agent_0x99_friendship_level": 35,
+            "npc_agent_0x99_conversations_had": 4,
+            "npc_agent_0x99_trust_moments": 2,
+            "npc_agent_0x99_humor_shared": 3,
+            "npc_agent_0x99_vulnerable_moments": 1,
+            "npc_agent_0x99_player_shared_personal": 2,
+            "npc_agent_0x99_talked_hobbies_general": true,
+            "npc_agent_0x99_talked_operation_regenerate": true,
+            "npc_agent_0x99_talked_music_taste": true,
+            "npc_agent_0x99_talked_coffee_preferences": false,
+            "npc_agent_0x99_talked_stress_management": false,
+            "npc_agent_0x99_talked_philosophy_change": false,
+            "npc_agent_0x99_talked_handler_life": false,
+            "npc_agent_0x99_talked_field_nostalgia": false,
+            "npc_agent_0x99_talked_weird_habits": false,
+            "npc_agent_0x99_talked_favorite_operations": false,
+            "npc_agent_0x99_talked_fears_anxieties": false,
+            "npc_agent_0x99_talked_what_if_different": false,
+            "npc_agent_0x99_talked_meaning_work": false,
+            "npc_agent_0x99_talked_friendship_boundaries": false,
+            "npc_agent_0x99_talked_future_dreams": false,
+            "npc_agent_0x99_talked_identity_burden": false,
+            "npc_agent_0x99_talked_loneliness_secrecy": false,
+            "npc_agent_0x99_talked_real_name_temptation": false,
+            "npc_agent_0x99_talked_after_safetynet": false,
+            "npc_agent_0x99_talked_genuine_friendship": false,
+            "npc_agent_0x99_shared_loss": false,
+            "npc_agent_0x99_shared_doubt": false,
+            "npc_agent_0x99_shared_secret_hobby": false
           },
           "itemsHeld": [
             {
@@ -224,8 +224,8 @@
               "name": "Handler Support Plan",
               "takeable": true,
               "readable": true,
-              "text": "HANDLER SUPPORT PLAN: GHOST IN THE MACHINE\n\nPre-Infiltration:\n- Security feed access (85% confidence)\n- Patrol pattern analysis\n\nActive Operation:\n- Real-time guidance\n- Route adjustments\n- Emergency extraction ready\n\nRemember: Adapt and regenerate.\n- Haxolottle (0x99)",
-              "observations": "Handler support plan from Haxolottle"
+              "text": "HANDLER SUPPORT PLAN: GHOST IN THE MACHINE\n\nPre-Infiltration:\n- Security feed access (85% confidence)\n- Patrol pattern analysis\n\nActive Operation:\n- Real-time guidance\n- Route adjustments\n- Emergency extraction ready\n\nRemember: Adapt and rebuild.\n- HaX (0x99)",
+              "observations": "Handler support plan from HaX"
             }
           ]
         }
@@ -385,7 +385,7 @@
     "handler_station": {
       "type": "room_office",
       "name": "Handler Operations Station",
-      "description": "A sophisticated command center with multiple monitors showing security feeds, network traffic, and ENTROPY activity. Haxolottle sits at the central station, surrounded by tactical displays and communication systems. An axolotl mug sits prominently on the desk.",
+      "description": "A sophisticated command center with multiple monitors showing security feeds, network traffic, and ENTROPY activity. HaX sits at the central station, surrounded by tactical displays and communication systems. A chipped mug sits prominently on the desk.",
       "connections": {
         "east": "hq_briefing_room"
       },
@@ -394,13 +394,13 @@
           "type": "workstation",
           "name": "Multi-Feed Monitoring System",
           "takeable": false,
-          "observations": "Haxolottle's handler station showing real-time feeds from multiple operations. One display is dedicated to Ghost Protocol planning."
+          "observations": "HaX's handler station showing real-time feeds from multiple operations. One display is dedicated to Ghost Protocol planning."
         }
       ],
       "npcs": [
         {
-          "id": "haxolottle",
-          "displayName": "Agent 0x99 (Haxolottle)",
+          "id": "agent_0x99",
+          "displayName": "Agent HaX",
           "npcType": "person",
           "position": { "x": 4, "y": 5 },
           "spriteSheet": "hacker",
@@ -409,8 +409,8 @@
             "idleFrameStart": 20,
             "idleFrameEnd": 23
           },
-          "storyPath": "scenarios/ink/haxolottle_hub.json",
-          "currentKnot": "haxolottle_conversation_entry",
+          "storyPath": "scenarios/ink/hax_hub.json",
+          "currentKnot": "agent_0x99_conversation_entry",
           "externalVariables": {
             "player_name": "Agent 0x00",
             "current_mission_id": "ghost_in_machine",
@@ -419,35 +419,35 @@
             "operational_stress_level": "moderate"
           },
           "persistentVariables": {
-            "npc_haxolottle_friendship_level": 35,
-            "npc_haxolottle_conversations_had": 4,
-            "npc_haxolottle_trust_moments": 2,
-            "npc_haxolottle_humor_shared": 3,
-            "npc_haxolottle_vulnerable_moments": 1,
-            "npc_haxolottle_player_shared_personal": 2,
-            "npc_haxolottle_talked_hobbies_general": true,
-            "npc_haxolottle_talked_axolotl_obsession": true,
-            "npc_haxolottle_talked_music_taste": true,
-            "npc_haxolottle_talked_coffee_preferences": false,
-            "npc_haxolottle_talked_stress_management": false,
-            "npc_haxolottle_talked_philosophy_change": false,
-            "npc_haxolottle_talked_handler_life": false,
-            "npc_haxolottle_talked_field_nostalgia": false,
-            "npc_haxolottle_talked_weird_habits": false,
-            "npc_haxolottle_talked_favorite_operations": false,
-            "npc_haxolottle_talked_fears_anxieties": false,
-            "npc_haxolottle_talked_what_if_different": false,
-            "npc_haxolottle_talked_meaning_work": false,
-            "npc_haxolottle_talked_friendship_boundaries": false,
-            "npc_haxolottle_talked_future_dreams": false,
-            "npc_haxolottle_talked_identity_burden": false,
-            "npc_haxolottle_talked_loneliness_secrecy": false,
-            "npc_haxolottle_talked_real_name_temptation": false,
-            "npc_haxolottle_talked_after_safetynet": false,
-            "npc_haxolottle_talked_genuine_friendship": false,
-            "npc_haxolottle_shared_loss": false,
-            "npc_haxolottle_shared_doubt": false,
-            "npc_haxolottle_shared_secret_hobby": false
+            "npc_agent_0x99_friendship_level": 35,
+            "npc_agent_0x99_conversations_had": 4,
+            "npc_agent_0x99_trust_moments": 2,
+            "npc_agent_0x99_humor_shared": 3,
+            "npc_agent_0x99_vulnerable_moments": 1,
+            "npc_agent_0x99_player_shared_personal": 2,
+            "npc_agent_0x99_talked_hobbies_general": true,
+            "npc_agent_0x99_talked_operation_regenerate": true,
+            "npc_agent_0x99_talked_music_taste": true,
+            "npc_agent_0x99_talked_coffee_preferences": false,
+            "npc_agent_0x99_talked_stress_management": false,
+            "npc_agent_0x99_talked_philosophy_change": false,
+            "npc_agent_0x99_talked_handler_life": false,
+            "npc_agent_0x99_talked_field_nostalgia": false,
+            "npc_agent_0x99_talked_weird_habits": false,
+            "npc_agent_0x99_talked_favorite_operations": false,
+            "npc_agent_0x99_talked_fears_anxieties": false,
+            "npc_agent_0x99_talked_what_if_different": false,
+            "npc_agent_0x99_talked_meaning_work": false,
+            "npc_agent_0x99_talked_friendship_boundaries": false,
+            "npc_agent_0x99_talked_future_dreams": false,
+            "npc_agent_0x99_talked_identity_burden": false,
+            "npc_agent_0x99_talked_loneliness_secrecy": false,
+            "npc_agent_0x99_talked_real_name_temptation": false,
+            "npc_agent_0x99_talked_after_safetynet": false,
+            "npc_agent_0x99_talked_genuine_friendship": false,
+            "npc_agent_0x99_shared_loss": false,
+            "npc_agent_0x99_shared_doubt": false,
+            "npc_agent_0x99_shared_secret_hobby": false
           },
           "itemsHeld": [
             {
@@ -455,15 +455,15 @@
               "name": "Handler Support Plan - Ghost Protocol",
               "takeable": true,
               "readable": true,
-              "text": "HANDLER SUPPORT PLAN: GHOST IN THE MACHINE\n\nPre-Infiltration:\n- Security feed access (85% confidence)\n- Patrol pattern analysis (12 guards, 4 hour rotation)\n- Network monitoring setup\n\nActive Operation:\n- Real-time guidance on guard positions\n- Route adjustment recommendations\n- Emergency extraction (3 waypoints prepared)\n\nCommunication:\n- Primary: Quantum-encrypted comms\n- Backup: Standard encrypted channel\n- Emergency: Dead drop protocol\n\nContingencies:\n- Compromise scenario: Immediate extraction\n- Comms failure: Pre-planned exfil route Alpha\n- Equipment failure: Contact Dr. Chen on secondary channel\n\nRemember: Adapt and regenerate.\n- Haxolottle (0x99)",
-              "observations": "Detailed handler support plan prepared by Haxolottle"
+              "text": "HANDLER SUPPORT PLAN: GHOST IN THE MACHINE\n\nPre-Infiltration:\n- Security feed access (85% confidence)\n- Patrol pattern analysis (12 guards, 4 hour rotation)\n- Network monitoring setup\n\nActive Operation:\n- Real-time guidance on guard positions\n- Route adjustment recommendations\n- Emergency extraction (3 waypoints prepared)\n\nCommunication:\n- Primary: Quantum-encrypted comms\n- Backup: Standard encrypted channel\n- Emergency: Dead drop protocol\n\nContingencies:\n- Compromise scenario: Immediate extraction\n- Comms failure: Pre-planned exfil route Alpha\n- Equipment failure: Contact Dr. Chen on secondary channel\n\nRemember: Adapt and rebuild.\n- HaX (0x99)",
+              "observations": "Detailed handler support plan prepared by HaX"
             },
             {
               "type": "notes",
-              "name": "Personal Note from Haxolottle",
+              "name": "Personal Note from HaX",
               "takeable": true,
               "readable": true,
-              "text": "Hey Agent 0x00,\n\nI know Ghost Protocol is high-stakes. Just wanted to say - I've got your back out there. Been doing handler work for eight years, and I've run ops way more chaotic than this.\n\nYou're good at what you do. Trust your training. Trust the equipment. Trust me to keep you informed.\n\nAnd remember the axolotl principle: if the plan fails, regenerate a new approach. Flexibility over rigidity.\n\nStay safe. Come back in one piece.\n\n- 0x99\n\nP.S. After the mission, we should grab tea and talk about something that isn't work for once. You mentioned liking [redacted per Protocol 47-Alpha] - we could discuss that.",
+              "text": "Hey Agent 0x00,\n\nI know Ghost Protocol is high-stakes. Just wanted to say - I've got your back out there. Been doing handler work for eight years, and I've run ops way more chaotic than this.\n\nYou're good at what you do. Trust your training. Trust the equipment. Trust me to keep you informed.\n\nAnd remember: if the plan fails, build a new approach. Flexibility over rigidity.\n\nStay safe. Come back in one piece.\n\n- 0x99\n\nP.S. After the mission, we should grab tea and talk about something that isn't work for once. You mentioned liking [redacted per Protocol 47-Alpha] - we could discuss that.",
               "observations": "A surprisingly personal note from your handler"
             }
           ]

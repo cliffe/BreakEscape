@@ -1,0 +1,9 @@
+{"steps":[
+{"note": "M2: revelation call ends on one office pointer, not Sterling. Fail-first on pre-change ink."},
+{"talk": "phone", "knot": "m2_revelation_end", "picks": []},
+{"said": ["Her office is next", "The paper trail's in there"], "notSaid": ["Finish up, then Sterling", "she signed that invoice"]},
+{"set": {"sterling_gone": true}},
+{"talk": "phone", "reload": true, "knot": "m2_revelation_end", "picks": []},
+{"said": ["Sterling's gone"], "notSaid": ["Her office is next", "Finish up, then Sterling"]},
+{"maxRun": 9}
+]}

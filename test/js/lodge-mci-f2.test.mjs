@@ -214,7 +214,8 @@ test('a push owed from an interrupted grant is cleared at the top of hub, so no 
 test('cascade: a first meeting after the friend burned you plays the intro, then the cascade greeting, once', () => {
     const NAME = { menon: 'Delphine', oduya: 'Ravi' };
     for (const s of DONE) {
-        const r = play(s, 'start', { [`ded_l_${s}_cascade_heard`]: true });
+        // Oduya's first meeting stops at her plain accept choice ("Yes, I'll trace them for you."); Menon asks nothing
+        const r = play(s, 'start', { [`ded_l_${s}_cascade_heard`]: true }, s === 'oduya' ? "Yes, I'll trace" : null);
         assert.ok(new RegExp(`${NAME[s]} told me about you`).test(r.text), `${s}: ${r.text}`);
         assert.ok(r.text.indexOf('told me about you') > r.text.search(/Hi! Ravi|Good evening|Delphine Oduya:/), `${s}: intro first`);
         assert.equal(r.v(`${s}_cascade_noted`), true, s);

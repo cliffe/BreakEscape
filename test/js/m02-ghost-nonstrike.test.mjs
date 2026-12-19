@@ -62,6 +62,9 @@ test('Ghost: refused then paid says so; plain pay does not', () => {
     const plain = open('ransom_paid_response', { ghost_deal_refused: false, paid_ransom: true });
     assert.doesNotMatch(plain.text, /You said no/);
     assert.match(plain.text, /^Paid\./m);
+    const dealPaid = open('ransom_paid_response', { ghost_deal_accepted: true, paid_ransom: true });
+    assert.doesNotMatch(dealPaid.text, /You said yes to my keys, then paid me anyway/);
+    assert.match(dealPaid.text, /^Paid\./m);
 });
 
 test('Ghost refused response: names Mrs Hargreaves only when her death is settled', () => {

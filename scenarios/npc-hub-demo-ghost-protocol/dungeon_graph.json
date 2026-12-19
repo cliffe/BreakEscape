@@ -1,0 +1,47 @@
+{
+  "scenario": "npc-hub-demo-ghost-protocol",
+  "start_room": "hq_briefing_room",
+  "nodes": [
+    {
+      "id": "hq_briefing_room",
+      "label": "Hq Briefing Room",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "netherton_office",
+      "label": "Netherton Office",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "chen_lab",
+      "label": "Chen Lab",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "handler_station",
+      "label": "Handler Station",
+      "kind": "room",
+      "optional": false
+    }
+  ],
+  "edges": [
+    {
+      "from": "hq_briefing_room",
+      "to": "netherton_office",
+      "soft": false
+    },
+    {
+      "from": "hq_briefing_room",
+      "to": "chen_lab",
+      "soft": false
+    },
+    {
+      "from": "hq_briefing_room",
+      "to": "handler_station",
+      "soft": false
+    }
+  ]
+}

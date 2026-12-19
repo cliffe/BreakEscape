@@ -1,0 +1,9 @@
+{
+"globals": { "notice_held": true, "hax_confession_answer": "afterwards" },
+"steps": [
+{ "note": "R77 m21: if the player held the notice in Helena, Netherton asks whether they still hold it before the buttons." },
+{ "talk": "debrief", "picks": ["It was in my pocket", "No. Not about any of it"] },
+{ "said": ["You held it in Helena. Do you still?", "It is your find. You decide"],
+  "notSaid": ["You sent it without asking me"] }
+]
+}

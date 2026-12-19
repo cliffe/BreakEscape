@@ -103,6 +103,8 @@ end
 rooms = scenario['rooms'] || {}
 
 def room_label(room_id, room)
+  room = {} unless room.is_a?(Hash)
+  return 'A room' if room_id.nil? || room_id.to_s.empty?
   room['door_sign'] || room_id.tr('_', ' ').split.map(&:capitalize).join(' ')
 end
 
@@ -1612,7 +1614,8 @@ resolve_pattern = lambda do |pattern, condition, npc, depth, seen|
       aims.concat(a); roots.concat(r)
     end
   when 'room_entered'
-    roots << "Enter #{room_label(arg, rooms[arg] || {})}"
+    # Bare room_entered (any room, also on load) has no room id; room_label(nil) used to crash.
+    roots << (arg && !arg.empty? ? "Enter #{room_label(arg, rooms[arg] || {})}" : 'Enter a room')
   when '', nil
     nil
   else

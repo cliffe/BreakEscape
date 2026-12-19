@@ -1,0 +1,20 @@
+{"steps":[
+{"note": "m26: I'll get everything sets paper_trail_promised; incomplete paper trail debrief names the promise. Reload keeps the callback. No promise, no callback."},
+{"set": {"briefing_played": true, "clone_call_done": true, "mission_phase": "act2_infiltration", "flag_distcc_submitted": true, "usb_seen": true}},
+{"talk": "phone", "knot": "m2_revelation_call", "picks": ["Direct chain", "I'll get everything"]},
+{"expect": {"paper_trail_promised": true, "revelation_heard": true}},
+{"set": {"victoria_fate": "arrested", "victoria_choice_made": true, "danny_fate": "left", "danny_scene_opened": true, "night_confrontation_ready": true, "lore_history_found": false, "catalogue_seen": false, "lore_catalogue_found": false}},
+{"talk": "debrief", "picks": ["People died", "He'll come in", "Nothing else"]},
+{"said": ["You left some of the paper behind", "Enough to charge and enough to warn. Not everything.", "You said you'd get everything. You got the part that convicts her."]},
+{"talk": "debrief", "reload": true, "picks": ["People died", "He'll come in", "Nothing else"]},
+{"said": ["You said you'd get everything. You got the part that convicts her."]},
+{"note": "No promise: callback stays off"},
+{"set": {"paper_trail_promised": false, "debrief_played": false, "revelation_heard": true}},
+{"talk": "debrief", "reload": "wipe", "picks": ["People died", "He'll come in", "Nothing else"]},
+{"said": ["Enough to charge and enough to warn. Not everything."], "notSaid": ["You said you'd get everything"]},
+{"note": "Whole paper trail: callback stays off even if promised"},
+{"set": {"paper_trail_promised": true, "debrief_played": false, "lore_history_found": true, "catalogue_seen": true, "lore_directive_found": true}},
+{"talk": "debrief", "reload": "wipe", "picks": ["People died", "He'll come in", "Nothing else"]},
+{"said": ["you brought the whole paper trail out"], "notSaid": ["You said you'd get everything"]},
+{"maxRun": 9}
+]}

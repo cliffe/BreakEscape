@@ -400,7 +400,7 @@ Recommended Reading: Understanding Cryptography by Paar & Pelzl
 ```
 FIELD REPORT: Network Infiltration Analysis
 
-Agent 0x99 "HAXOLOTTLE"
+Agent 0x99 "HaX"
 
 Analyzed how ENTROPY compromised Vanguard Financial's
 network security. Educational breakdown:
@@ -563,13 +563,13 @@ catastrophe prevented.
 
 **Example Fragment:**
 ```
-AGENT PROFILE: 0x99 "HAXOLOTTLE"
+AGENT PROFILE: 0x99 "HaX"
 
 [PLAYER'S PRIMARY CONTACT AGENT]
 
 Real Name: [CLASSIFIED]
 Code Designation: 0x99
-Callsign: "HAXOLOTTLE"
+Callsign: "HaX"
 Specialty: Cryptographic Analysis, Social Engineering
 Status: Active - Senior Field Agent
 
@@ -595,7 +595,7 @@ NOTABLE OPERATIONS:
 
 PERSONALITY NOTES:
 Known for:
-- Elaborate metaphors involving axolotls
+- Dry, practical metaphors
 - Informal communication style
 - Exceptional intuition
 - Terrible at filing expense reports (per Director
@@ -604,8 +604,8 @@ Known for:
 
 QUOTE: "Security isn't about making systems
 unbreakable—it's about making them harder to break
-than the attacker's patience allows. Also, axolotls
-are very patient."
+than the attacker's patience allows. Also, I
+am very patient."
 
 CURRENT ASSIGNMENT:
 Lead investigator on Phase 3 threat assessment.

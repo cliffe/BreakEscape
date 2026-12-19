@@ -17,7 +17,7 @@ import PersonChatUI from './person-chat-ui.js';
 import PhoneChatConversation from '../phone-chat/phone-chat-conversation.js'; // Reuse phone-chat conversation logic
 import InkEngine from '../../systems/ink/ink-engine.js';
 import { attachPretext } from './person-chat-pretext.js';
-import { processGameActionTags, pushSetGlobalsToStory, isVerdictTag, pushDeductionGlobalsToStory, determineSpeaker as determineSpeakerFromTags, choiceAsksEnding, confirmEndingBeforeChoice } from '../helpers/chat-helpers.js';
+import { processGameActionTags, pushSetGlobalsToStory, isVerdictTag, pushDeductionGlobalsToStory, determineSpeaker as determineSpeakerFromTags, choiceAsksEnding, choiceAsksEndingEarly, confirmEndingBeforeChoice } from '../helpers/chat-helpers.js';
 import { splitReplyTags, partitionSlowTags, tagAction } from './person-chat-pending-reply.js';
 import npcConversationStateManager from '../../systems/npc-conversation-state.js';
 import TTSManager from '../../systems/tts-manager.js';
@@ -1184,7 +1184,8 @@ export class PersonChatMinigame extends MinigameScene {
         if (!window.endingCheck?.needsAnswer?.()) {
             // Nothing to ask: the choice goes ahead, so the ending is committed (hostiles stand
             // down) before ink moves. The tag is choice-only, so processGameActionTags never sees it.
-            window.endingCheck?.commitIfNoQuestion?.('choice');
+            // An early ask (#ending_check:early) is not the ending: nothing is committed.
+            if (!choiceAsksEndingEarly(asked?.tags)) window.endingCheck?.commitIfNoQuestion?.('choice');
             return false;
         }
         this._endingAsking = true;
@@ -1506,7 +1507,7 @@ export class PersonChatMinigame extends MinigameScene {
                     result._stateTagsApplied ? splitReplyTags(result.tags).presentation : result.tags);
                 if (fast.length > 0) {
                     const run = processGameActionTags(fast, this.ui, this._tagOptions());
-                    // E5: a tag that asks the server first (complete_task) raises its toast after the line is up
+                    // Person-chat holds toasts until close; this flush is a no-op while the chat is open
                     Promise.resolve(run).then(() => { if (!this._cleanedUp) window.flushHeldNotifications?.(); }, () => {});
                     // A #verdict's answer must be in the story before the next line is read (the call beat)
                     if (fast.some(isVerdictTag)) this._verdictWait = Promise.resolve(run).catch(() => {}).then(() => pushDeductionGlobalsToStory(this.inkEngine?.story));
@@ -1737,8 +1738,8 @@ export class PersonChatMinigame extends MinigameScene {
         if (this._cleanedUp) return;
         // The result whose lines are on screen; cleanup() looks one step past it
         this._displayInFlight = blockIndex >= blocks.length ? null : originalResult;
-        // E5: a toast the chat is holding (a "Task Complete" a line's tag raised) comes out with the
-        // line that follows it, not when the chat closes. The hold itself stays for everything else.
+        // Person-chat holds a toast a line's tag raised until the chat closes, so the player
+        // can read it once the portrait is gone. This flush is a no-op while the chat is open.
         if (blockIndex < blocks.length) window.flushHeldNotifications?.();
         if (blockIndex >= blocks.length) {
             // If a jumpToKnot was deferred while dialogue was in progress, execute it now.

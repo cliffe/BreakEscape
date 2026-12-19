@@ -112,7 +112,7 @@ console_ward3 = {
   strike_header: "WARD 3: A PUMP IS UNDER REMOTE CONTROL. Restore waits until it is safe.",
   arrest_header: "WARD 3: A PATIENT HAS ARRESTED. Restore waits until the team has finished.",
   save_header:   "WARD 3 BED 2: pump reset, patient stable.",
-  confirm_block: "Ward 3 first. The restore can wait until the ward is safe.",
+  confirm_block: "Restore is on hold until Ward 3 is safe. The pump is on Ward 3, Bed 2.",
   changed:       "Ward 3 has changed. Read the routes again, then confirm."
 }
 
@@ -1895,6 +1895,13 @@ ops_escrow_bed4 = [
               "onceOnly": true,
               "setGlobal": { "keypad_nudge_sent": true },
               "sendTimedMessage": { "delay": 1500, "message": "The boardroom's on a keypad. Somebody senior will have the code written down. Ask me if you're stuck." }
+            },
+            {
+              "_comment": "S10: taking the offline keys as a tray item sets the restore global. Appended last (indexed).",
+              "eventPattern": "item_picked_up:text_file",
+              "condition": "data.itemId === 'offline_backup_encryption_keys'",
+              "onceOnly": true,
+              "setGlobal": { "offline_keys_recovered": true }
             }
           ]
         },
@@ -2047,9 +2054,9 @@ ops_escrow_bed4 = [
               "sendTimedMessage": { "delay": 6000, "message": "Bed 2 is alive. That one was a warning." }
             },
             {
-              "_comment": "Run 5: Ghost acknowledges the ransom in their own register, so the cost shows in the world right after the choice. Appended last (indexed).",
+              "_comment": "Run 5: Ghost acknowledges the ransom in their own register, so the cost shows in the world right after the choice. Appended last (indexed). S10 G1e: skipped when the player accepted the deal and then paid; that case has its own text at the end of this list.",
               "eventPattern": "global_variable_changed:paid_ransom",
-              "condition": "value === true",
+              "condition": "value === true && globalVars.ghost_deal_accepted !== true",
               "onceOnly": true,
               "sendTimedMessage": { "delay": 12000, "targetKnot": "post_decision_contact", "message": "£150,000 received. Thank you. It pays for the next hospital's wards to go dark, and the one after." }
             },
@@ -2116,7 +2123,7 @@ ops_escrow_bed4 = [
               "eventPattern": "global_variable_changed:ghost_deal_broken",
               "condition": "value === true && globalVars.ghost_keys_used === true",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 2000, "targetKnot": "post_decision_contact", "message": "You gave me your word and broke it. Your pharmacy is mine again. Paper till someone pays." }
+              "sendTimedMessage": { "delay": 2000, "deliverWhileTalking": true, "targetKnot": "post_decision_contact", "message": "You gave me your word and broke it. Your pharmacy is mine again. Paper till someone pays." }
             },
             {
               "_comment": "S2-10 (24): Ghost spares Ward 3 because the player paid. Appended (indexed).",
@@ -2131,6 +2138,13 @@ ops_escrow_bed4 = [
               "condition": "value === true && globalVars.ghost_keys_used === true",
               "onceOnly": true,
               "sendTimedMessage": { "delay": 2000, "message": "You read my log. Ward 3 was next. You took my keys, so Ward 3 is safe from me." }
+            },
+            {
+              "_comment": "S10 G1e: the player accepted Ghost's deal, then paid. Same delay and knot as the plain paid text. Appended last: eventMappings are indexed.",
+              "eventPattern": "global_variable_changed:paid_ransom",
+              "condition": "value === true && globalVars.ghost_deal_accepted === true",
+              "onceOnly": true,
+              "sendTimedMessage": { "delay": 12000, "targetKnot": "post_decision_contact", "message": "£150,000 received. You said yes to my keys, then paid me anyway. Keep your evidence. Everyone will remember the payment instead." }
             }
           ]
         },
@@ -4118,12 +4132,12 @@ ops_escrow_bed4 = [
           "lockType": "pin",
           "requires": "1987",
           "observations": "4-digit electronic safe -- requires PIN code",
-          "emptyText": "Empty. The offline keys you took are in your notepad.",
+          "emptyText": "Empty. You took the offline keys; they're in your inventory.",
           "puzzle_graph_role": "lock",
           "puzzle_graph_aim": "recover_offline_keys",
           "contents": [
             {
-              "type": "notes",
+              "type": "text_file",
               "name": "Offline Keys",
               "id": "offline_backup_encryption_keys",
               "takeable": true,
@@ -4435,7 +4449,7 @@ ops_escrow_bed4 = [
             {
               "_comment": "PX fix M1: Reeves opens the cover conversation the first time the player enters the boardroom holding the badge number, unless the ambush, the send or the strike is under way.",
               "eventPattern": "room_entered:conference_room",
-              "condition": "globalVars.insider_badge_id_found === true && !globalVars.insider_identified && !globalVars.insider_confronted && !globalVars.awaiting_ambush && !globalVars.mission_complete && !globalVars.relay_decision_sent && !globalVars.bed2_crisis_live && !globalVars.night_security_supervisor_ko",
+              "condition": "globalVars.insider_badge_id_found === true && globalVars.inspected_asset_post === true && !globalVars.insider_identified && !globalVars.insider_confronted && !globalVars.awaiting_ambush && !globalVars.mission_complete && !globalVars.relay_decision_sent && !globalVars.bed2_crisis_live && !globalVars.night_security_supervisor_ko",
               "onceOnly": true,
               "conversationMode": "person-chat",
               "targetKnot": "start"
