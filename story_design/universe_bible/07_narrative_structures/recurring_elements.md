@@ -11,11 +11,10 @@ Recurring elements create continuity across Break Escape's episodic structure, r
 
 #### Major Recurring NPCs
 
-**Agent 0x99 "HAXOLOTTLE"** - Primary Handler
+**Agent 0x99 "HaX"** - Primary Handler
 - **Appears**: Most mission briefings and debriefs
 - **Personality**: Quirky, brilliant, loves elaborate metaphors
 - **Evolution**: Becomes more serious as threats escalate
-- **Catchphrase**: "Like an axolotl regenerating lost limbs..."
 - **Player Relationship**: Friendly mentor figure, occasional comic relief
 - **Continuity**: References previous missions, evolving expertise
 - **Secret**: [Hidden depth revealed in late-game missions]
@@ -84,20 +83,6 @@ Recurring elements create continuity across Break Escape's episodic structure, r
 ---
 
 ### 2. Running Gags and Humor
-
-#### Agent 0x99's Axolotl Metaphors
-**Recurrence**: Every briefing and debrief
-
-**Examples**:
-- "Like an axolotl regenerating a limb, we adapt and overcome."
-- "ENTROPY is like pollution in an axolotl's habitat - we must filter it out."
-- "This situation is murky as axolotl breeding waters."
-- *[Player finally asks]* "Why always axolotls?"
-- 0x99: "They're perfect organisms. Regeneration, neoteny, scientific importance... also, they're adorable."
-
-**Payoff**: Late-game mission reveals 0x99 has pet axolotl tanks in office
-
----
 
 #### "TotallyLegit" Company Names
 **Recurrence**: ENTROPY fronts with obviously suspicious names
@@ -409,12 +394,11 @@ Scenarios reference player's past missions:
 **Good**: Joke evolves, variations, payoff
 
 **Example**:
-- Mission 1: 0x99 makes one axolotl metaphor
-- Mission 3: Two axolotl metaphors
+- Mission 1: Netherton cites one handbook section
+- Mission 3: He cites two, and they contradict
 - Mission 6: Player starts anticipating them
-- Mission 9: Player asks "Why always axolotls?"
-- Mission 15: Visit 0x99's office, see axolotl tanks
-- Mission 20: 0x99 names axolotl after player (payoff)
+- Mission 9: Player cites a section back at him
+- Mission 15: The contradicting section turns out to matter (payoff)
 
 ---
 
@@ -509,6 +493,6 @@ When designing recurring element:
 
 Recurring elements transform Break Escape from isolated puzzles into a persistent universe with history, consequences, and personality. By carefully balancing recognition with evolution, obvious callbacks with hidden easter eggs, and accessibility with reward for attention, designers create a world that feels alive and responsive to player actions.
 
-The best recurring elements feel inevitable in retrospect - of course Agent 0x99 loves axolotls, of course ENTROPY uses terrible company names, of course Tesseract keeps getting targeted. They're not just callbacks; they're the DNA of the universe.
+The best recurring elements feel inevitable in retrospect - of course Netherton has a handbook section for it, of course ENTROPY uses terrible company names, of course Tesseract keeps getting targeted. They're not just callbacks; they're the DNA of the universe.
 
 Every recurring element should answer: **"Does this make the world feel more real, more connected, and more rewarding to explore?"**

@@ -43,11 +43,11 @@
 - **Growth:** Develops CyBOK expertise across missions
 - **Handle:** Player-chosen codename
 
-### Agent 0x99 "Haxolottle"
+### Agent 0x99 "HaX"
 - **Role:** Senior operative, player handler
 - **Personality:** Supportive, knowledgeable, eccentric
 - **Catchphrase:** "Patience is a virtue, but backdoors are better."
-- **Quirk:** Obsessed with axolotls
+- **Quirk:** Dry, practical analogies
 
 ### Director Magnus "Mag" Netherton
 - **Role:** SAFETYNET Operations Director

@@ -1,0 +1,13 @@
+{
+  "key": "2b9f6af3b60941fde8b3b06586b16534",
+  "npc": "closing_debrief",
+  "text": "Mr Lawson's file is with Analysis. The letters went in the feed. Without the letters we have no date and nothing to put in front of her.",
+  "voice": "Charon",
+  "style": "SAFETYNET's director. Consistent British Received Pronunciation accent throughout -- do not shift to any other accent. Low, deliberate, unhurried. Tonight he can finally prove what he has suspected for months, and he will not say the name until he can; under the control is grief for two agents he sent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m09_digital_archaeology",
+  "source": "generate",
+  "generated": "2026-12-18",
+  "recorded_at": "2026-12-18T23:54:26Z"
+}

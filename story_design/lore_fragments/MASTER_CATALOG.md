@@ -6,25 +6,25 @@ This catalog tracks all LORE fragments, their interconnections, and discovery re
 
 ## Overview Statistics
 
-**Total Fragments Created:** 10 (Seed collection - expand as needed)
+**Total Fragments Created:** 9 (Seed collection - expand as needed)
 
 **By Category:**
 - ENTROPY Intelligence: 5 fragments
 - The Architect: 2 fragments
-- Character Backgrounds: 3 fragments
+- Character Backgrounds: 2 fragments
 - Location History: 1 fragment
 
 **By Artifact Type:**
 - Encrypted Communications: 3
 - Intelligence Reports: 4
-- Text Notes: 2
+- Text Notes: 1
 - Personal Emails: 1
 - Voice Messages: 1
 - Corporate Documents: 1
 
 **By Rarity:**
 - Common: 2
-- Uncommon: 4
+- Uncommon: 3
 - Rare: 3
 - Legendary: 1
 
@@ -180,21 +180,6 @@ This catalog tracks all LORE fragments, their interconnections, and discovery re
   - **META NOTE:** He survived! Injured but recovered, now SAFETYNET consultant
   - Daughter Sophie pursuing cybersecurity degree inspired by father's example
 
-**CHAR_AGENT99_001 - Axolotl Philosophy**
-- **Type:** Personal Journal (Text Note)
-- **Rarity:** Uncommon
-- **Discovery:** Any time
-- **Location:** `character_backgrounds/text_notes/`
-- **Summary:** Agent 0x99's late-night personal journal entry using axolotl regeneration as metaphor for countering ENTROPY's entropy philosophy
-- **Key Revelations:**
-  - Agent 0x99's personality: quirky, thoughtful, dedicated, optimistic
-  - Axolotl metaphor: regeneration vs. entropy, resilience vs. inevitability
-  - Philosophical counter to Architect: adaptive systems vs. closed systems
-  - SAFETYNET culture: informal, caring, dedicated (coffee mugs, expense reports)
-  - References to colleagues: Director Netherton, Agent 0x42, Sophie
-  - Phase 3 July 15 date mentioned
-  - Core message: Resilience beats ideology, caring is strength
-
 ---
 
 ### Location History
@@ -319,20 +304,16 @@ These fragments develop SAFETYNET as organization with personality:
 │    (Organization Culture Development)           │
 └─────────────────────────────────────────────────┘
         │
-        ├────► AGENT99_001: Quirky optimist, axolotl metaphors,
-        │      regeneration philosophy, expense report avoider
-        │
         ├────► AGENT_0x42: Cryptographic genius, Operation Keystone hero,
         │      "Trust but verify," practical, doesn't get metaphors
-        │      (mentioned in TECH_001, AGENT99_001, HISTORY_001)
+        │      (mentioned in TECH_001, HISTORY_001)
         │
         ├────► DIRECTOR NETHERTON: Coffee mug collector, works 80hrs/week,
         │      personal stake (sister's identity theft), tough but caring
-        │      (mentioned in PERSONNEL_001, AGENT99_001, multiple reports)
+        │      (mentioned in PERSONNEL_001, multiple reports)
         │
-        └────► SOPHIE: Agent 0x99's friend, tolerates axolotl obsession,
-               practical perspective
-               (mentioned in AGENT99_001)
+        └────► SOPHIE: Marcus Chen's daughter, practical perspective
+               (mentioned in CHAR_MARCUS_001)
 ```
 
 **Cultural Themes:**
@@ -342,7 +323,6 @@ These fragments develop SAFETYNET as organization with personality:
 - Coffee and overwork normalized
 - Expense reports perpetually late
 - Genuine care for people protected
-- Axolotls as unofficial mascot
 
 ---
 
@@ -360,10 +340,6 @@ HISTORY_001 ──────► Phase 1 (Data): 2020-2023 - COMPLETE
 OPS_001 ──────────► "Phase 3 timeline unchanged"
  (Early-Mid)        "Transition to infrastructure targeting on schedule"
                     Data categorization for social engineering
-
-AGENT99_001 ──────► "Phase 3 is coming. July 15."
-  (Any time)        Reflects on coordinated infrastructure attacks
-                    Regeneration vs. entropy philosophy
 
 STRATEGIC_001 ────► COMPLETE TIMELINE:
   (Late Game)       T-180 (Jan 15): Directive
@@ -415,7 +391,6 @@ STRATEGIC_001 ────► COMPLETE TIMELINE:
 - ENTROPY_OPS_001 (Glass House - shows cell operations)
 - PERSONNEL_001 (Cascade - humanizes ENTROPY operatives)
 - CHAR_MARCUS_001 (Final message - creates investment)
-- CHAR_AGENT99_001 (Axolotl philosophy - SAFETYNET culture)
 - PHIL_001 (Architect manifesto - ideological depth)
 - HISTORY_001 (ENTROPY founding - complete picture)
 
@@ -532,7 +507,6 @@ When creating new fragments:
 - Learning from failures
 - Community of defenders
 - "Trust but verify"
-- Axolotls (Agent 0x99's signature)
 
 ### Player Experience Themes
 - Moral complexity (no pure evil)
@@ -570,7 +544,7 @@ When creating new fragments:
 
 ### Agent 0x99
 - Informal but professional
-- Elaborate metaphors (especially axolotls)
+- Dry, practical metaphors
 - Self-aware humor
 - Optimistic despite darkness
 - Caring and dedicated
@@ -703,7 +677,7 @@ When creating new fragments:
 - Organization founding story
 
 **Character Backgrounds:**
-- Sophie Chen (Agent 0x99's friend)
+- Sophie Chen (Marcus Chen's daughter)
 - Director Netherton's sister (identity theft victim)
 - More ENTROPY operatives (humanize adversaries)
 - Civilian victims and allies
@@ -732,8 +706,6 @@ When creating new fragments:
 **"Operation Keystone"** - Legendary SAFETYNET success from multiple perspectives
 
 **"Phase 3 Countdown"** - Weekly fragments as July 15 approaches
-
-**"Axolotl Files"** - Agent 0x99's complete personal journal
 
 **"Thermite Tools"** - Technical docs for all Architect-created tools
 

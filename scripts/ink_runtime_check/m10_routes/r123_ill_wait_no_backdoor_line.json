@@ -1,0 +1,46 @@
+{
+ "steps": [
+  {
+   "note": "PX-M9: Tesseract's I'll wait beat does not say the old backdoor pointer; that cost is said at the console."
+  },
+  {
+   "set": {
+    "outer_lock_open": true,
+    "casualty_sheet_read": true,
+    "backdoor_channel_live": true,
+    "backdoor_closed": false,
+    "whodunit_live": false
+   }
+  },
+  {
+   "talk": "tesseract",
+   "picks": [
+    "Go to his terminal"
+   ]
+  },
+  {
+   "set": {
+    "flag1_submitted": true,
+    "flag2_submitted": true,
+    "flag3_submitted": true,
+    "flag4_submitted": true,
+    "flag4_heard": true,
+    "core_greeted": true,
+    "core_files_read": true
+   }
+  },
+  {
+   "talk": "tesseract",
+   "knot": "start",
+   "picks": []
+  },
+  {
+   "said": [
+    "If there's something you'd like to see to first, go. I'll wait."
+   ],
+   "notSaid": [
+    "His backdoor's still open. The console in the hall closes it."
+   ]
+  }
+ ]
+}

@@ -139,13 +139,18 @@ Starts: trained Tesseract's student; "the rest" is held for six (haxp sets hax_r
 | Door log: 02:10, "Malhotra's badge. Malhotra was on with me at ten past."; "A door log proves a card was there." | clue_door_log and whodunit_live | `hax:door_log` |
 | Sign-out: "Opened one fifty-two. Kowalczyk and Arakawa." | clue_bench_log and whodunit_live | `hax:signout` |
 | Alibis: Arakawa "at the gate with you"; Malhotra with her; Vector and Phantom at the table | whodunit_live; per officer present or KO | `hax:alibi` |
-| Accusation: "Go on. Who?" then the cost per name; "I'll put it to Netherton." | both clues, whodunit_live, accused empty, not wren_at_core | `hax:accuse`, `hax:accuse_confirm` |
+| Accusation: "Go on. Who?" then the cost per name; "I'll put it to Netherton." While an officer is out, every name still goes through. Once, before the cost: "One more name, and that's the last one I act on tonight." | both clues, whodunit_live, accused empty, not wren_at_core, not sleeper_closed | `hax:accuse`, `hax:accuse_confirm` |
+| Two wrong names: "That's two. I'm not pulling anyone else off the line tonight. WREN stays unnamed." Sets sleeper_closed; name_the_sleeper and check_the_alibis skip, they do not complete | officer_out set, second wrong name confirmed | `hax:accuse_two`; `sc` sleeper_closed skipTask |
 | Shares: Zero Day's traced, stopped or live; "Sterling goes with whoever's winning." | share_zero_day, share_resale, head_start_killed; m03_victoria_fate recruited | `hax:whats_live` |
 | Return lines: "Confirmed. Both shares went at four." (also zero_day, ghost, nothing) | head_start_out | `hax:what_went_out` |
 | Arrival (S4 review): Tesseract says what went ("Nothing went out at four." on none); HaX does not repeat it. On a trace her one line adds "I'm on Zero Day's share."; the same line carries "...back" and "Get on his box. His clock starts when you do". `hax:what_went_out` ("Both shares went at four.") stays for the optional ask | head_start_out; share_zero_day | `tess:arrival` |
 | Backdoor: fourteen or forty-seven million | m07_team_redirected | `hax:backdoor_topic` |
 | Hatch, monitoring, box: where the kill config and the access code sit (no values) | flag states, outer_lock_open | `hax:hatch_topic`, `hax:monitor_topic`, `hax:box_topic` |
-| "Fifteen minutes to their head start." (03:45) | gallery_open, no head_start_out | `hax:gallery_open_call` |
+| "Fifteen minutes to their head start." (03:45). "That console's your last chance at it." only if a share is live or traced | gallery_open, no head_start_out; last-chance line also needs share_zero_day live or traced, or share_resale live | `hax:gallery_open_call` |
+| Ghost-out text: "Ghost's out. That frees the console for Zero Day's share. Kill it before you open the outer lock." | ghost_sale stopped, head_start_out empty, share_zero_day live | `sc` conversation_closed:ghost_phone |
+| Hall-entry text: "Their head start is set for four. It actually goes the moment you open the outer lock." | flag2_submitted; hall entry, or flag 2 while already in the hall | `sc` room_entered:server_hall; flag2_submitted twin |
+| "Once this opens, their share goes out." Victoria on trusted_sells; Vos on the secret path only if share_resale is live; Fonoti on each card hand-over | a live or traced share (Vos: resale live) | `vic:trusted_sells`; `vos` secret path; `fon` card hand-over |
+| Tesseract credits only the console: "Nothing went out at four. You were thorough." only when head_start_killed is zero_day; otherwise "Nothing went out at four." | head_start_out none | `tess:arrival` |
 | Shutter cut: key switch, third breaker from the left, camera toggle | cut_step 0 to 2; not gallery_camera_blinded | `hax:cut_step_0`, `hax:cut_call` |
 | Nightshade at the table or in the van | door_branch() shown / unshown / arrested / silent | `neth:aside_end`, `hax:aside_end` |
 | In person: "Ask me at six."; "If we're both still standing, you'll get the rest." | not breach_open; m09_completed | `haxp:hub` |
@@ -167,7 +172,7 @@ Starts: the Helena three things (name, hour, WREN); his own copy of the database
 | Team: "Quintero leads on the ground. Arakawa breaches tonight."; road closed "for Arakawa" | neth_kow_gone() | `neth:briefing_team` |
 | Third thing: WREN, placed eleven years ago | not m09_completed | `neth:aside` |
 | Nightshade: tether question; Netherton reports he has said almost nothing, only "Door."; in the van he says "At the door. Not here." (about the door, so Netherton's "Still just the door." holds); split call "Quintero, take a minder" | not neth_tether_seen; split_started | `neth:tether`, `neth:split_line` |
-| Wrong accusation: each officer sent back (Arakawa and Quintero to the post, Malhotra to the van, Vector and Phantom "a pair of hands short") | accuse_check "I'm sure" | `quin:accuse_check` and the other officer files |
+| Wrong accusation: each officer sent back (Arakawa and Quintero to the post, Malhotra to the van, Vector and Phantom "a pair of hands short"). A wrong name keeps Malhotra's relay down; the sleeper task stays open. Malhotra comes back only on the right name | accuse_check "I'm sure" | `quin:accuse_check` and the other officer files; `hax:accuse_wrong` "He's back when you've named the right one." |
 | Right accusation: Kowalczyk "stays cuffed"; Quintero detains her | kowalczyk_ko; hax_quintero_free() | `hax:accuse_right` |
 | Database: costs of patching; "Send ours to the vendors, and two operations go dark." (op names by m03, m05, m06, m08, m04 state) | database_costs, database_ops | `tess:database_costs`, `tess:database_ops` |
 | After: "Not now, Agent." / "We both answer for it." | executed / scorched | `neth:neth_after` |
@@ -358,7 +363,7 @@ Organisations: SAFETYNET, the Council, ENTROPY, Zero Day, Critical Mass, Social 
 
 ### Head start (`head_start_out`, set when the outer lock opens, `sc` about line 1974): both, zero_day, ghost, none. Driven by share_zero_day (live, traced, stopped) and share_resale (live, stopped). `six:numbers_core` and `tess:arrival` read it.
 
-### Whodunit: right (Kowalczyk; sleeper_caught, wren_held) or wrong (officer_out = suspect, wrong_accusation). If WREN is never named she walks into the core herself (`tess:wren_beat`, wren_at_core).
+### Whodunit: right (Kowalczyk; sleeper_caught, wren_held) or wrong (officer_out = suspect, wrong_accusation). A wrong name keeps Malhotra's relay down and leaves name_the_sleeper open. While an officer is out, every name goes through; a second wrong name sets sleeper_closed and skips the sleeper tasks without completing them. If WREN is never named she walks into the core herself (`tess:wren_beat`, wren_at_core).
 
 ## 7. Choices and consequences
 
@@ -370,7 +375,7 @@ Organisations: SAFETYNET, the Council, ENTROPY, Zero Day, Critical Mass, Social 
 | Shutter cut | voltage_outcome, wendell_outcome, cut_by_hand, gallery_camera_blinded | `six:walk_voltage`, `six:walk_wendell` |
 | Release console | head_start_killed (zero_day, ghost, trace), share_* | head_start_out, `tess:arrival`, Vos, Victoria |
 | Gallery | victoria_gallery, vos_outcome, lock_guard_known | Fonoti, reinforcements, `six:dark_ops` |
-| Accusation | accused, officer_out, wren_held, *_recalled | `tess:wren_beat`, `six:the_rest` |
+| Accusation | accused, officer_out, wren_held, *_recalled, sleeper_closed | `tess:wren_beat`, `six:the_rest` |
 | Core | console_choice, database_outcome, ending, kowalczyk_answer | closing scenes, exports |
 
 ## 8. Story-state globals
@@ -391,7 +396,7 @@ Yard-staff globals (office-life delta): `fp_staff_upset` (set by a hit on Darren
 8. HaX's "the rest" told twice? The arc says it repeats in six_oclock and the hearing. six_oclock sends scorched to scorched_close (no rest) and the hearing tells it; arrest/surrender/lethal hear it at six. One telling per run. Looks only.
 9. "I liked you. I'd still have pressed it." Checked: prints once per run. `six:walk_kowalczyk` prints it only on the taken route with an answer already given (`neth:aside_taken` and `kow:van` set the answer without the line); `six:kow_question` prints it only when no answer exists; `kow:arrest` (line accusation) prints it and then six takes the `else` branch (reply only). Digest E wrong; no fix.
 10. Arakawa header says the face-to-face accusation is offered "after clue 1" (`arak` header comment); `arak_can_accuse()` needs clue_door_log and clue_bench_log. Real, comment only: fix the comment.
-11. Wrong accusations: every officer's copies hide on `officer_out` (`sc` per-officer mappings, Vector's security-office copy included); only Netherton's line differs (Arakawa and Quintero "back to the post", Malhotra "sit in the van", Vector and Phantom "a pair of hands short"). Digest E partly wrong (Vector does leave). By design; no fix. New: `kow_can_accuse()` lacks the `officer_out == ""` clause the other five have, so WREN can still be named after a wrong call while the other officers cannot be. Looks deliberate (the case stays winnable); confirm with a one-line comment.
+11. Wrong accusations: every officer's copies hide on `officer_out` (`sc` per-officer mappings, Vector's security-office copy included); only Netherton's line differs (Arakawa and Quintero "back to the post", Malhotra "sit in the van", Vector and Phantom "a pair of hands short"). Digest E partly wrong (Vector does leave). By design; no fix. While an officer is out, every name still goes through (slice 1c A). A second wrong name closes the sleeper aim.
 12. Victoria's lock offer twice: not real. `vic:recruited` prints the offer on a first meeting before the lock opens and a different "could have opened that lock" line on a first meeting after it; exclusive on outer_lock_open. Digest E wrong; no fix.
 13. Camera "on the walkway" (`volt:escaped_menu`, `elena`) vs "on the gallery" (`vance`): the walkway is the gallery walkway (`grd` "This walkway's closed till six"; `hax` "Up the stair, along the walkway"). Looks only. Optional: Vance "on the walkway" for one word everywhere.
 14. Gary: HaX's "fifth person" matches m02 (`m02_phone_agent0x99.ink` "Don't be the fifth person tonight"); "Seven warnings" matches m02 (seven, 17 May to 8 Nov). Imran "sacked the whole team" and Gary "sacked IT" agree (Gary's team was IT). No fix.

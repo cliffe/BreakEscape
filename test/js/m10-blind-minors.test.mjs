@@ -262,7 +262,7 @@ test('tesseract: the loose-end line states its cost once, per missing log, and n
 });
 
 test('scenario: HaX first text names the hub; both PIN locks have a readable code in the world', () => {
-    assert.match(ERB, /Get me their monitoring\. If you're stuck, open this chat and pick from my list\./);
+    assert.match(ERB, /Gate's yours\. Field console first, it's slow to boot, then the terminal\./);
     // Blind 1218 F1: the gallery job sheet no longer carries the outer-lock code (it points at the guard's card).
     for (const [id, pin] of [['keypad_reset_slip', 'cupboard_pin']]) {
         const m = ERB.match(new RegExp(`"id": "${id}"[\\s\\S]{0,700}?"text": "[^"]*<%= ${pin} %>`));

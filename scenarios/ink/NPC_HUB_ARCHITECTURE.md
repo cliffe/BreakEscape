@@ -26,9 +26,9 @@ story_design/ink/
 ├── dr_chen_ongoing_conversations.ink     # Personal friendship (all missions)
 ├── chen_mission_ghost_equipment.ink      # Mission equipment support
 │
-├── haxolottle_hub.ink                    # Central hub for Haxolottle
-├── haxolottle_ongoing_conversations.ink  # Personal friendship (all missions)
-└── haxolottle_mission_ghost_handler.ink  # Mission handler support
+├── hax_hub.ink                    # Central hub for HaX
+├── hax_ongoing_conversations.ink  # Personal friendship (all missions)
+└── hax_mission_ghost_handler.ink  # Mission handler support
 ```
 
 ## How It Works
@@ -42,7 +42,7 @@ Hub files are the **main entry point** when the player talks to an NPC. They:
   - `current_mission_id` - What mission is active
   - `mission_phase` - Planning, active, debriefing, or downtime
   - `npc_location` - Where the conversation happens
-  - `operational_stress_level` - How urgent the situation is (for Haxolottle)
+  - `operational_stress_level` - How urgent the situation is (for HaX)
   - `equipment_status` - Equipment condition (for Dr. Chen)
 
 **Example from `netherton_hub.ink`:**
@@ -102,7 +102,7 @@ These files contain content for **specific missions only**:
 - Mission briefings
 - Tactical support during operations
 - Technical equipment discussions (Dr. Chen)
-- Handler coordination (Haxolottle)
+- Handler coordination (HaX)
 - Mission debriefs
 
 **Example: `netherton_mission_ghost_example.ink`**
@@ -236,7 +236,7 @@ Returns to hub → player can then do personal chat or exit
 - Field support: Focused, concerned, solution-oriented
 - Downtime: Friend mode, personal conversations
 
-### Haxolottle (Handler - Calm Under Pressure)
+### HaX (Handler - Calm Under Pressure)
 
 **Context Variables:**
 - `npc_location`: "handler_station", "briefing_room", "comms_active", "safehouse"
@@ -479,7 +479,7 @@ Every relationship variable change now includes a corresponding tag for visual p
 ~ npc_netherton_influence -= 3
 #influence_lost:3
 
-~ npc_haxolottle_influence += 10
+~ npc_agent_0x99_influence += 10
 #influence_gained:10
 ```
 
@@ -545,7 +545,7 @@ For complete tag documentation, see **INK_BEST_PRACTICES.md**.
    - Track current mission ID
    - Track mission phase (planning → active → debriefing → downtime)
    - Track NPC location
-   - Track operational stress level (for Haxolottle)
+   - Track operational stress level (for HaX)
    - Track equipment status (for Dr. Chen)
 
 ### Example Engine Call
@@ -572,7 +572,7 @@ conversationEngine.startConversation({
 
 1. **Cross-NPC References**
    - Netherton mentioning Chen's equipment: "Dr. Chen has prepared specialized gear."
-   - Chen asking about field experience: "How did the mission with Haxolottle go?"
+   - Chen asking about field experience: "How did the mission with HaX go?"
 
 2. **Dynamic Context Variables**
    - `time_of_day`: "morning", "afternoon", "evening", "late_night"
@@ -581,7 +581,7 @@ conversationEngine.startConversation({
 
 3. **Relationship Cross-Talk**
    - High rapport with Chen unlocks technical topics with Netherton
-   - Trust with Haxolottle affects handler briefings
+   - Trust with HaX affects handler briefings
 
 4. **Mood/Emotion System**
    - NPC mood based on recent events

@@ -1,0 +1,59 @@
+{
+ "steps": [
+  {
+   "note": "PX-M9: the first console pass says the backdoor cost line once, and does not recap Still open: his backdoor."
+  },
+  {
+   "set": {
+    "outer_lock_open": true,
+    "casualty_sheet_read": true,
+    "backdoor_channel_live": true,
+    "backdoor_closed": false,
+    "whodunit_live": false
+   }
+  },
+  {
+   "talk": "tesseract",
+   "picks": [
+    "Go to his terminal"
+   ]
+  },
+  {
+   "set": {
+    "flag1_submitted": true,
+    "flag2_submitted": true,
+    "flag3_submitted": true,
+    "flag4_submitted": true,
+    "core_files_read": true
+   }
+  },
+  {
+   "talk": "tesseract",
+   "knot": "start",
+   "picks": [
+    "Go on, then",
+    "Someone corrected your sheet",
+    "Only a shock",
+    "Better you",
+    "Stop it"
+   ]
+  },
+  {
+   "said": [
+    "If you stop him now, his backdoor's queue goes out."
+   ],
+   "notSaid": [
+    "Still open: his backdoor"
+   ]
+  },
+  {
+   "talk": "tesseract",
+   "picks": []
+  },
+  {
+   "notSaid": [
+    "If you stop him now, his backdoor's queue goes out."
+   ]
+  }
+ ]
+}
