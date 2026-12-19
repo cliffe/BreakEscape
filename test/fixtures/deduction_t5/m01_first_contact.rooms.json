@@ -635,7 +635,7 @@
               },
               "eventMappings": [
                 {
-                  "bark": "Every phone in the building just went off. Fake hospital closures. Who sends that?",
+                  "bark": "Every phone in the building just went off. Who sends that?",
                   "delayMs": 1500,
                   "onceOnly": true,
                   "condition": "globalVars.player_launched_attack === true && !globalVars.kevin_ko",
@@ -1660,7 +1660,7 @@
                   "eventPattern": "room_entered:reception_area"
                 },
                 {
-                  "bark": "Derek's on the news. They're saying he was behind some plan to send fake emergency alerts. Our Derek.",
+                  "bark": "Derek's on the news. Our Derek.",
                   "delayMs": 8000,
                   "onceOnly": true,
                   "condition": "value === true && globalVars.final_choice === 'expose' && !globalVars.sarah_ko && globalVars.player_launched_attack !== true",
@@ -1983,7 +1983,7 @@
                   "eventPattern": "global_variable_changed:derek_storage_safe_opened",
                   "sendTimedMessage": {
                     "delay": 1500,
-                    "message": "Derek's private safe. He wasn't just hiding things here: he was running the operation out of this building."
+                    "message": "Derek's private safe. He was running the operation out of this building."
                   }
                 },
                 {
@@ -2399,6 +2399,9 @@
                 },
                 {
                   "onceOnly": true,
+                  "setGlobal": {
+                    "m01_kevin_met": true
+                  },
                   "unlockTask": [
                     "talk_to_maya",
                     "find_derek_access"
@@ -2451,7 +2454,7 @@
                   "eventPattern": "global_variable_changed:derek_surrendered",
                   "sendTimedMessage": {
                     "delay": 3500,
-                    "message": "Backup has Derek. He gave them his laptop and phone passwords before they asked. Nobody's made it that easy for us before."
+                    "message": "Backup has Derek. He came quietly."
                   }
                 }
               ],
