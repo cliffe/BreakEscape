@@ -4,14 +4,18 @@
 #   light <why>   every file is prose, a video tool or a handover file: markdown outside the code folders
 #                 (or an allowlisted per-scenario prose doc), tools/video/, or tmp/handover/
 #   tts <why>     every file is light or voice audio (tts_cache/), and at least one is audio
-#   ink <why>     at least one ink source or compiled JSON (scenarios/<id>/ink/<file>.ink|.json), and
-#                 every other file is light, tts or ink. A test naming an ink path does not send it
-#                 to full: the ink tier runs the tests that read ink.
 #   docs <why>    every file is light or voice audio, and at least one is a NAMED_DOCS doc that a test names
 #                 but nothing reads; the line ends "named docs: <path> ...". train-check.sh runs the
 #                 tests that name those docs (and the tts tests when there is audio)
-#   full <why>    anything else, an empty list, a non-ink file whose path or name a test mentions,
-#                 or ink together with a named doc
+#   ink <why>     at least one ink source or compiled JSON (scenarios/<id>/ink/<file>.ink|.json), and
+#                 every other file is light, tts or ink. A test naming an ink path does not send it
+#                 to full: the ink tier runs the tests that read ink.
+#   scenario <why> at least one scenarios/<id>/scenario.json.erb, and every other file is light or tts. The
+#                 line ends "ids: <id> ...". train-check.sh validates those scenarios, runs mapdrift and the
+#                 tests tools/playtest/scenario-tests.rb picks for the ids. An id that runtime code, a test
+#                 fixture or the dummy app names goes to full, as does a deleted scenario, and a scenario
+#                 with ink or a named doc in the same train.
+#   full <why>    anything else, an empty list, or a non-ink, non-scenario file whose path or name a test mentions
 # A file counts as light or tts only when no test, script or tool names it (its path or its file name),
 # so a doc a test reads (the realism index, README_scenario_design.md) sends the train to the full check.
 # Exit 0 whatever the tier; exit 2 on a usage error.
@@ -31,6 +35,20 @@ SCENARIO_PROSE_MD='^(STORY_FACTS|ROOM_DRESSING|POV_BACKGROUNDS|DECISIONS_PENDING
 # One scenario folder, the ink folder, one file: source or compiled JSON. Nothing deeper, and not
 # an .ink sitting beside scenario.json.erb.
 INK_FILE='^scenarios/[^/]+/ink/[^/]+\.(ink|json)$'
+# A scenario's source, and nothing else in its folder (dungeon_graph.*, mission.json, maps stay full).
+SCENARIO_FILE='^scenarios/([^/]+)/scenario\.json\.erb$'
+# Where a scenario id makes the scenario tier unsafe: runtime code reads that scenario by name (the server,
+# the engine and the smoke games run it), Rails fixtures (test/fixtures/*.yml) make games of it, or the dummy
+# app names it. Fixture JSON under test/fixtures is data a test loads: scenario-tests.rb picks that test. A scenario
+# train cannot see those readers, so the id goes to full.
+FULL_ID_DIRS=(app lib config public/break_escape/js db 'test/fixtures/*.yml' test/dummy)
+
+# Exit 0 when something in FULL_ID_DIRS names <id> as a whole word (letters, digits, _ and - join names).
+id_read_at_runtime() {
+  local id="$1" re
+  re="(^|[^A-Za-z0-9_-])$(printf '%s' "$id" | sed 's/[][\.*^$+?(){}|]/\\&/g')([^A-Za-z0-9_-]|\$)"
+  git grep -qE -e "$re" -- "${FULL_ID_DIRS[@]}" 2>/dev/null
+}
 
 # scenarios/<one folder>/<allowlisted name>: prose, not "markdown in a code folder".
 scenario_prose_doc() {
@@ -78,7 +96,7 @@ mentioned() {
 # (train-check.sh's printf under pipefail) dies of SIGPIPE and the tier is reported as failed.
 full() { echo "full $1"; cat >/dev/null; exit 0; }
 
-n=0; audio=0; video=0; handover=0; ink=0; named=()
+n=0; audio=0; video=0; handover=0; ink=0; scen=0; named=(); ids=()
 while IFS= read -r f; do
   [ -n "$f" ] || continue
   n=$((n + 1))
@@ -92,21 +110,37 @@ while IFS= read -r f; do
           elif [[ "$f" =~ $CODE_DIRS ]]; then full "$f is markdown in a code folder"; fi
           kind=md ;;
     *) if [[ "$f" =~ $INK_FILE ]]; then kind=ink
+       elif [[ "$f" =~ $SCENARIO_FILE ]]; then
+         kind=scenario; id="${BASH_REMATCH[1]}"
+         [ -f "$f" ] || full "$f is deleted or renamed"
+         id_read_at_runtime "$id" && full "$f: runtime code, a fixture or the dummy app names $id"
+         ids+=("$id")
        else full "$f needs the full check"; fi ;;
   esac
   # Tests name ink paths by design; the ink tier runs those tests. Every other kind still goes to
-  # full when a test or script names it, except a NAMED_DOCS doc (video tools stay exempt, as before).
-  if [ "$kind" != video ] && [ "$kind" != ink ] && mentioned "$f"; then
+  # full when a test or script names it (video tools stay exempt, as before), unless it is a
+  # NAMED_DOCS doc whose mentions match its pin.
+  # Scenario sources too: the scenario tier picks the tests that name the id or the path.
+  if [ "$kind" != video ] && [ "$kind" != ink ] && [ "$kind" != scenario ] && mentioned "$f"; then
     if [ "$kind" = md ] && named_doc_ok "$f"; then named+=("$f")
     else full "$f is named by a test or script"; fi
   fi
   [ "$kind" = video ] && video=$((video + 1))
   [ "$kind" = handover ] && handover=$((handover + 1))
   [ "$kind" = ink ] && ink=$((ink + 1))
+  [ "$kind" = scenario ] && scen=$((scen + 1))
 done
 
 if [ "$n" -eq 0 ]; then echo "full no changed files against the base"; exit 0; fi
+# Ink and a named doc in one train: rare, and neither tier runs the other's tests, so check it all.
 if [ "$ink" -gt 0 ] && [ "${#named[@]}" -gt 0 ]; then echo "full ink together with named docs: ${named[*]}"; exit 0; fi
+# A scenario with ink or a named doc: each tier runs only its own tests, so check it all.
+if [ "$scen" -gt 0 ] && [ "$ink" -gt 0 ]; then echo "full scenario source and ink in one train"; exit 0; fi
+if [ "$scen" -gt 0 ] && [ "${#named[@]}" -gt 0 ]; then echo "full scenario source and a named doc (${named[*]}) in one train"; exit 0; fi
+if [ "$scen" -gt 0 ]; then
+  echo "scenario $n files: $scen scenario, $audio voice audio, $video video tool, $handover handover, $((n - scen - audio - video - handover)) markdown; ids: $(printf '%s\n' "${ids[@]}" | sort -u | tr '\n' ' ' | sed 's/ $//')"
+  exit 0
+fi
 if [ "$ink" -gt 0 ]; then echo "ink $n files: $ink ink, $audio voice audio, $video video tool, $handover handover, $((n - ink - audio - video - handover)) markdown"; exit 0; fi
 if [ "${#named[@]}" -gt 0 ]; then
   echo "docs $n files: $audio voice audio, $video video tool, $handover handover, $((n - audio - video - handover)) markdown; named docs: ${named[*]}"
