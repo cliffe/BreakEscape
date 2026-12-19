@@ -515,10 +515,12 @@ export class FlagStationMinigame extends MinigameScene {
     /**
      * Opt-in for phone-ringer-dom.js: the launch device closes when a call is answered and
      * reopens after it. Not while a code is being checked or the confirm dialog is up (the call
-     * is held as before), and never in lock mode (its lockable callbacks would be lost).
+     * is held as before), not once the choice is made (the outcome keeps its full time on screen
+     * and the device closes itself), and never in lock mode (its lockable callbacks would be lost).
      */
     get yieldsToCall() {
-        return this.mode === 'launch-abort' && !this.isSubmitting && !this.choicePending && !this._ending;
+        return this.mode === 'launch-abort' && !this.isSubmitting && !this.choicePending
+            && !this.choiceMade && !this._ending;
     }
 
     /** What reopens after the call: the same params plus any half-typed code. Null once the
@@ -547,6 +549,10 @@ export class FlagStationMinigame extends MinigameScene {
         if (this._choiceCloseTimer) {
             clearTimeout(this._choiceCloseTimer);
             this._choiceCloseTimer = null;
+        }
+        if (this._armedChoiceTimer) {
+            clearTimeout(this._armedChoiceTimer);
+            this._armedChoiceTimer = null;
         }
         super.cleanup();
     }
@@ -1042,7 +1048,11 @@ export class FlagStationMinigame extends MinigameScene {
 
                 // In launch-abort mode, show ABORT/LAUNCH buttons after successful validation
                 if (this.mode === 'launch-abort' && !this.choiceMade) {
-                    setTimeout(() => this.showLaunchAbortChoice(), 800);
+                    if (this._armedChoiceTimer) clearTimeout(this._armedChoiceTimer);
+                    this._armedChoiceTimer = setTimeout(() => {
+                        this._armedChoiceTimer = null;
+                        this.showLaunchAbortChoice();
+                    }, 800);
                 }
 
 

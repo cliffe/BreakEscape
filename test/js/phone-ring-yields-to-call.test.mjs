@@ -84,12 +84,86 @@ test('not opted in: the call is held and the minigame stays open (row 12 unchang
     } finally { w.restore(); }
 });
 
-test('yieldsToCall false at the moment of Answer (a code being checked): held as before', async () => {
-    const { w, device } = await ringOverDevice({ yields: false });
+test('yielded when the ring started, not at the moment of Answer (a code being checked): held as before', async () => {
+    const { w, device } = await ringOverDevice({ yields: true });
     try {
+        assert.equal(w.ringer.stateOf('caller'), 'ringing');
         device.yieldsToCall = false;
         w.click('.incoming-call-answer');
         await w.advance(700);
+        assert.equal(w.ringer.stateOf('caller'), 'held');
+        assert.equal(w.fw.currentMinigame, device);
+        assert.ok(!w.calls.ended.includes(device));
+    } finally { w.restore(); }
+});
+
+test('stops yielding between Answer and the second check (500 ms): back on hold, device untouched', async () => {
+    const { w, device } = await ringOverDevice({ yields: true });
+    try {
+        w.click('.incoming-call-answer');
+        await w.advance(100);
+        assert.equal(w.ringer.stateOf('caller'), 'connected');
+        device.yieldsToCall = false;        // the player pressed Submit during the wait
+        await w.advance(600);
+        assert.equal(w.ringer.stateOf('caller'), 'held');
+        assert.equal(w.fw.currentMinigame, device);
+        assert.ok(!w.calls.ended.includes(device));
+        // M1: it yields again; the held call still waits for the device to close
+        device.yieldsToCall = true;
+        await w.advance(3000);
+        assert.equal(w.ringer.stateOf('caller'), 'held');
+        assert.equal(w.fw.currentMinigame, device);
+    } finally { w.restore(); }
+});
+
+test('M1: a call held while the device did not yield does not open by itself once it yields', async () => {
+    const { w, device } = await ringOverDevice({ yields: false });
+    try {
+        w.click('.incoming-call-answer');
+        await w.advance(700);
+        assert.equal(w.ringer.stateOf('caller'), 'held');
+        device.yieldsToCall = true;         // the check finished / the confirm closed
+        await w.advance(5000);
+        assert.equal(w.ringer.stateOf('caller'), 'held', 'still on hold');
+        assert.equal(w.fw.currentMinigame, device, 'the device is not yanked away');
+        assert.ok(!w.calls.ended.includes(device));
+        // closing the device lets the call open, as before
+        w.fw.endMinigame(true);
+        await w.advance(1000);
+        assert.equal(w.fw.currentMinigame?._sceneType, 'phone-chat', 'the call opens once the device is closed');
+        endCall(w);
+        await w.advance(1000);
+        assert.equal(w.calls.started.filter((s) => s.type === 'flag-station').length, 1, 'a closed device is not reopened');
+    } finally { w.restore(); }
+});
+
+test('M1: a call held before the device opened (answered elsewhere) waits for it to close', async () => {
+    const w = makeWorld({ npcs: [npc] });
+    try {
+        const pin = w.fw.startMinigame('pin', null, {});
+        w.nm._handleEventMapping('caller', 'room_entered', ringConfig(), {});
+        await w.advance(300);
+        w.click('.incoming-call-answer');
+        await w.advance(700);
+        assert.equal(w.ringer.stateOf('caller'), 'held');
+        w.fw.endMinigame(true);
+        assert.ok(w.calls.ended.includes(pin));
+        // the player opens the device before the held call's next tick
+        const device = w.fw.startMinigame('flag-station', null, { ...DEVICE_PARAMS });
+        device.yieldsToCall = true;
+        await w.advance(3000);
+        assert.equal(w.fw.currentMinigame, device, 'the device stays up');
+        assert.equal(w.ringer.stateOf('caller'), 'held');
+    } finally { w.restore(); }
+});
+
+test('a forced call auto-answering over a yielding device is held (only a pressed Answer yields)', async () => {
+    const w = makeWorld({ npcs: [npc] });
+    try {
+        const device = w.fw.startMinigame('flag-station', null, { ...DEVICE_PARAMS });
+        device.yieldsToCall = true;
+        w.nm._handleEventMapping('caller', 'room_entered', { ...ringConfig(), disableClose: true }, {});
+        await w.advance(8000);
         assert.equal(w.ringer.stateOf('caller'), 'held');
         assert.equal(w.fw.currentMinigame, device);
     } finally { w.restore(); }

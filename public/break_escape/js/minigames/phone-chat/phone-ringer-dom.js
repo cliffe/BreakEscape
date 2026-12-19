@@ -409,10 +409,11 @@ export function installPhoneRinger(win = window) {
         tutorialPromptOpen,
         tutorialStep,
         // A popup does not block opening either: row 11 puts it aside; the caller's own phone is
-        // closed for the call (row 10)
+        // closed for the call (row 10). A minigame that yields to a call is put aside only for
+        // an Answer the player pressed over it (info.playerAnswer); a held call waits for it to close.
         openBlocked(info) {
             const open = openMinigame();
-            if (open && open !== hostPhone(info?.npcId) && !yieldsToCall(open)) return true;
+            if (open && open !== hostPhone(info?.npcId) && !(info?.playerAnswer && yieldsToCall(open))) return true;
             if (sceneActive() || knockedOut()) return true;
             return !(info && info.second) && queuedBeats();
         },
@@ -429,9 +430,12 @@ export function installPhoneRinger(win = window) {
         minigameHoldsCall(npcId) {
             return adapter.minigameOpen(npcId) && !yieldsToCall(openMinigame());
         },
-        // The ringing banner is hidden by hud-lanes over any panel or popup (not the caller's own phone)
+        // The ringing banner is hidden by hud-lanes over any panel or popup (not the caller's own
+        // phone, and not a minigame that yields to a call: the banner shows over it, so the ring
+        // times out as usual)
         ringHidden(npcId) {
-            return adapter.minigameOpen(npcId) || popupOpen();
+            if (popupOpen()) return true;
+            return adapter.minigameOpen(npcId) && !yieldsToCall(openMinigame());
         },
         knockedOut,
         isPaused() {

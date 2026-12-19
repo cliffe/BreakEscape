@@ -149,6 +149,9 @@ test('2: yieldsToCall only in launch-abort mode, not mid-submit or mid-confirm',
     s.choicePending = true;
     assert.equal(s.yieldsToCall, false, 'the confirm dialog holds the call');
     s.choicePending = false;
+    s.choiceMade = true;
+    assert.equal(s.yieldsToCall, false, 'm1: no yield once the choice is made');
+    s.choiceMade = false;
     s._ending = true;
     assert.equal(s.yieldsToCall, false);
     for (const mode of ['standard', 'lock']) {

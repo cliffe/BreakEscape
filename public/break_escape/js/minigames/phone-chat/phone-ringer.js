@@ -21,6 +21,9 @@
  *                        { second: true } at the check after the 500 ms open delay: that check
  *                        must ignore the queued-scripted-beat term, because the call is already
  *                        answered and a beat queued during the delay waits behind it (2.1 P4).
+ *                        `playerAnswer: true` when the player pressed Answer just now (both
+ *                        checks of that open): only then may a minigame that yields to a call
+ *                        be closed for it. A held call opening later never carries it.
  *     conversationOpen() a conversation minigame is open or the scripted-scene term is true
  *     minigameOpen()     a non-conversation minigame is open
  *     minigameHoldsCall(npcId)  the open minigame holds an answered call (banner: Answer
@@ -169,12 +172,15 @@ export function createPhoneRinger({ adapter, clock } = {}) {
     };
 
     /** The world's half of "a call may not open now" (2.2): the adapter and the hit quiet time. */
-    function worldOpenBlocked(second, npcId) {
+    function worldOpenBlocked(second, npcId, playerAnswer) {
         // `npcId` (A3): which contact is calling, so the adapter can tell the player's own phone
         // (the call opens over it, row 10) from a desk phone or a DM app (a minigame, row 12).
+        // `playerAnswer`: the player pressed Answer just now, so a minigame that yields to a call
+        // may close for it. A held call never sets it: it waits for the minigame to close.
         const info = {};
         if (second) info.second = true;
         if (npcId) info.npcId = npcId;
+        if (playerAnswer) info.playerAnswer = true;
         return !!call('openBlocked', Object.keys(info).length ? info : undefined) || hitWithin(HIT_QUIET_MS);
     }
 
@@ -184,8 +190,8 @@ export function createPhoneRinger({ adapter, clock } = {}) {
     }
 
     /** The check the ringer itself uses before it opens: also holds while paused (the pause menu is no minigame). */
-    function cannotOpenNow(second, npcId) {
-        return suspended || isPaused() || worldOpenBlocked(second, npcId);
+    function cannotOpenNow(second, npcId, playerAnswer) {
+        return suspended || isPaused() || worldOpenBlocked(second, npcId, playerAnswer);
     }
 
     /** Everything that stops an offer starting to ring (2.2). */
@@ -632,14 +638,17 @@ export function createPhoneRinger({ adapter, clock } = {}) {
             o.answerSeconds = Math.floor((auto ? Math.min(total, AUTO_ANSWER_MS) : total) / 1000);
         }
         ringtone(false);
-        if (cannotOpenNow(false, o.npcId)) {
+        // Only the player's own press may close a minigame that yields to a call; a forced
+        // call's auto-answer is held by it as before.
+        const playerAnswer = !auto;
+        if (cannotOpenNow(false, o.npcId, playerAnswer)) {
             // Row 12: held. The ring has stopped for good.
             o.state = 'held';
             save(o);
             render();
             return;
         }
-        beginOpen(o);
+        beginOpen(o, playerAnswer);
     }
 
     function answer(npcId) {
@@ -651,9 +660,11 @@ export function createPhoneRinger({ adapter, clock } = {}) {
     }
 
     /** Rows 9 and 13: connected, opening after SCRIPTED_CALL_START_MS. */
-    function beginOpen(o) {
+    function beginOpen(o, playerAnswer = false) {
         o.state = 'connected';
         o.opened = false;
+        // Carried to the second check in finishOpen; a held call that opens later never has it
+        o.playerAnswer = !!playerAnswer;
         save(o);
         render();
         o.openTimer = c.setTimeout(() => finishOpen(o), SCRIPTED_CALL_START_MS);
@@ -698,10 +709,12 @@ export function createPhoneRinger({ adapter, clock } = {}) {
         // term and the ringer's own `closed`: the call is answered, so it is connected
         // (opening included, 2.2) and a beat or the ending waits for it. It does hold
         // while paused (m8).
-        if (cannotOpenNow(true, o.npcId)) {
+        if (cannotOpenNow(true, o.npcId, o.playerAnswer)) {
+            o.playerAnswer = false;
             if (closed) giveUp(o); else backToHeld(o);
             return;
         }
+        o.playerAnswer = false;
         const d = call('putAside', o.npcId);
         if (d) {
             // A second descriptor (a forced call re-ringing into a phone the player opened again, row 26):
