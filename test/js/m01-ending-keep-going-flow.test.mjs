@@ -87,6 +87,7 @@ function callInstance(w) {
         handleChoice: lift('handleChoice'),
         _askEndingBeforeChoice: lift('_askEndingBeforeChoice', { choiceAsksEnding: H.choiceAsksEnding, confirmEndingBeforeChoice: H.confirmEndingBeforeChoice }),
         _dimChoicesWhileAsking: lift('_dimChoicesWhileAsking'),
+        _forcedCallHasOnlyEndingChoices: lift('_forcedCallHasOnlyEndingChoices', { phoneCloseLocked: (p) => p?.disableClose === true, choiceAsksEnding: H.choiceAsksEnding }),
         _exitRingerCall: lift('_exitRingerCall'),
         _completeRingerCallWithBeat: lift('_completeRingerCallWithBeat', { CALL_ENDED_BEAT_MS: 900, CALL_LAST_LINE_HOLD_MS: 1500, TERMINAL_CALL_END_READ_MS: 2600 }),
         // The 1.5 s last-line hold has its own tests (phone-call-closeout); here the close itself is the point.

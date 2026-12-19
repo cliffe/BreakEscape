@@ -124,6 +124,7 @@ function choiceCtx({ taken, ringerCall = { id: 'c1' } }) {
         _askEndingBeforeChoice: async () => { calls.ask++; return taken; },
         _exitRingerCall(opts) { calls.exit.push(opts); },
         _setEndingChoicesAside(i) { calls.aside = i; },
+        _forcedCallHasOnlyEndingChoices: () => false,
     };
     return { self, calls, container };
 }
@@ -203,7 +204,47 @@ test('keep going on a lone choice leaves it showing', () => {
     setAside.call({ ui: { elements: { choicesContainer } } }, 0);
     assert.equal(b[0].hidden, false);
 });
-test('handleChoice sets the choice aside for a text thread only, and ignores a hidden button', () => {
-    assert.match(src, /if \(!this\.params\?\.ringerCall\) this\._setEndingChoicesAside\(choiceIndex\);/);
-    assert.match(src, /if \(!choiceButton \|\| choiceButton\.hidden\) \{/);
+test('handleChoice ignores a hidden button: nothing is asked, nothing taken', async () => {
+    const handle = liftHandleChoice();
+    const { self, calls } = choiceCtx({ taken: 'kept', ringerCall: null });
+    self.ui.elements.choicesContainer.querySelectorAll = () => [{ hidden: true, dataset: { text: 'x' }, textContent: 'x' }];
+    await handle.call(self, 0);
+    assert.equal(calls.ask, 0, 'the question is not put for a hidden choice');
+    assert.equal(calls.make, 0);
+    assert.equal(calls.aside, undefined);
+});
+
+// m7: a forced call (close locked) whose only visible choices are ending choices would trap the player
+test('handleChoice, forced ringer call with only ending choices left, Keep going: hangs up instead of trapping', async () => {
+    const handle = liftHandleChoice();
+    const { self, calls } = choiceCtx({ taken: 'kept' });
+    self._forcedCallHasOnlyEndingChoices = () => true;
+    await handle.call(self, 0);
+    assert.deepEqual(calls.exit, [{ closePhone: true }], 'the old hang-up is the way out');
+    assert.equal(calls.make, 0, 'the ending choice is still not taken');
+});
+test('handleChoice, forced ringer call with another choice visible, Keep going: the call stays live', async () => {
+    const handle = liftHandleChoice();
+    const { self, calls } = choiceCtx({ taken: 'kept' });
+    self._forcedCallHasOnlyEndingChoices = () => false;
+    await handle.call(self, 0);
+    assert.equal(calls.exit.length, 0);
+    assert.equal(self.isConversationActive, true);
+});
+const trapFn = src.match(/\n    _forcedCallHasOnlyEndingChoices\(([^)]*)\) \{\n([\s\S]*?)\n    \}\n/);
+test('_forcedCallHasOnlyEndingChoices: true only when close is locked and every visible choice is an ending choice', () => {
+    assert.ok(trapFn, '_forcedCallHasOnlyEndingChoices found');
+    const fn = new Function('phoneCloseLocked', 'choiceAsksEnding',
+        `return function (${trapFn[1]}) {\n${trapFn[2]}\n};`)(
+        (p) => p?.disableClose === true, (tags) => (tags || []).includes('ending_check'));
+    const build = ({ locked, hidden = [], tags }) => ({
+        params: { disableClose: locked },
+        ui: { elements: { choicesContainer: { querySelectorAll: () => tags.map((_, i) => ({ hidden: hidden.includes(i) })) } } },
+        conversation: { engine: { story: { currentChoices: tags.map((t) => ({ tags: t })) } } },
+    });
+    const E = ['ending_check'];
+    assert.equal(fn.call(build({ locked: true, tags: [E] })), true, 'a lone ending choice on a forced call');
+    assert.equal(fn.call(build({ locked: true, tags: [E, []] })), false, 'another choice is visible');
+    assert.equal(fn.call(build({ locked: true, tags: [E, []], hidden: [1] })), true, 'the other choice is hidden');
+    assert.equal(fn.call(build({ locked: false, tags: [E] })), false, 'X works on an unlocked call');
 });

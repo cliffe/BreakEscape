@@ -147,7 +147,9 @@ export function blockingRequired(deps = {}) {
     const aims = Array.isArray(manager?.aims) ? manager.aims : [];
     const conclusion = aims.find((a) => a && a.missionConclusion);
     const ids = conclusion?.concludeRequires?.tasksCompleted;
-    if (!Array.isArray(ids) || ids.length === 0 || conclusion.status === 'completed') return none;
+    if (!Array.isArray(ids) || ids.length === 0) return none;
+    // The aim's own status is not looked at: its tasks can finish before the required ones, and the
+    // server (unmet_conclude_requirements) checks every listed task regardless.
     const open = [];
     let hidden = 0;
     for (const id of ids) {
@@ -443,7 +445,9 @@ export function confirmEnding(opts = {}, deps = {}) {
  */
 export function holdEnding(proceed, { reason = 'ending', persist = null } = {}, deps = {}) {
     if (typeof proceed !== 'function') return false;
-    if (!held) held = { proceed, reason };
+    // taskId: the task that runs the ending (an aim hold); it is itself listed in tasksCompleted
+    // sometimes, so the required check must leave it out (endHeldEnding, the watcher).
+    if (!held) held = { proceed, reason, taskId: persist?.taskId ?? null };
     if (persist) writeHeldRecord(persist);
     watchObjectives(deps.manager);
     win()?.objectivesManager?.notifyListeners?.();
@@ -475,7 +479,7 @@ export function restoreHeldEnding(deps = {}) {
         console.warn(`[ending-check] could not restore a held ${record.reason} ending (no rebuilder or no action)`);
         return false;   // leave the record in place; a later load may be able to rebuild it
     }
-    held = { proceed, reason: record.reason };
+    held = { proceed, reason: record.reason, taskId: record.taskId ?? null };
     heldRecord = record;
     console.log(`[ending-check] restored a held ${record.reason} ending after reload`);
     watchObjectives(deps.manager);
@@ -491,7 +495,7 @@ export function restoreHeldEnding(deps = {}) {
 export function endHeldEnding() {
     if (!held) return false;
     // Required work still open: the server would refuse the ending, so it stays held (no debrief to refuse)
-    if (!isCaReason(held.reason) && blockingRequired().blocked) {
+    if (!isCaReason(held.reason) && blockingRequired({ exceptTaskId: held.taskId }).blocked) {
         try { win()?.gameAlert?.('The mission is not done yet. Finish the required objectives first.', 'info', 'Not yet', 5000); } catch (e) { /* a toast fault must never break the hold */ }
         return false;
     }
@@ -518,7 +522,7 @@ function watchObjectives(manager = win()?.objectivesManager) {
     watching = true;
     manager.addListener(() => {
         if (held && !isCaReason(held.reason) && openOptionalObjectives(manager).length === 0
-            && !blockingRequired({ manager }).blocked) endHeldEnding();
+            && !blockingRequired({ manager, exceptTaskId: held.taskId }).blocked) endHeldEnding();
     });
 }
 

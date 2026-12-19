@@ -107,7 +107,7 @@ function harness({ flushOpens = true } = {}) {
     mg._presentOutput = method('_presentOutput', deps, true);
     mg.handleChoice = method('handleChoice', deps, true);
     mg.cleanup = method('cleanup', deps, false, (s) => s.replace('super.cleanup();', ''));
-    for (const n of ['_flushPendingMessages', '_endSocialRun']) mg[n] = () => {};
+    for (const n of ['_flushPendingMessages', '_endSocialRun', '_runAfterReply', '_forcedCallHasOnlyEndingChoices']) mg[n] = () => {};
     mg.gameState = { isActive: true };
     return { mg, events, win, queue: () => { pending = true; } };
 }

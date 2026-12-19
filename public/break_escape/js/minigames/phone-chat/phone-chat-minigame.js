@@ -1857,6 +1857,18 @@ export class PhoneChatMinigame extends MinigameScene {
     }
 
     /**
+     * True for a forced call (close locked) on which every visible choice asks the ending question:
+     * after "Keep going" there is nothing else to pick and no way out but the hang-up.
+     */
+    _forcedCallHasOnlyEndingChoices() {
+        if (!phoneCloseLocked(this.params)) return false;
+        const buttons = Array.from(this.ui?.elements?.choicesContainer?.querySelectorAll?.('.choice-button') || []);
+        const choices = this.conversation?.engine?.story?.currentChoices || [];
+        const visible = buttons.map((b, i) => (b.hidden ? null : i)).filter((i) => i !== null);
+        return visible.every((i) => choiceAsksEnding(choices[i]?.tags));
+    }
+
+    /**
      * "Keep going" on a text thread: the player has just said the mission is not over, so the
      * question's own choice (Bring me in) steps aside and the conversation carries on with the
      * others (Not yet), instead of showing the same ending question again. Hidden, not removed, so
@@ -1979,6 +1991,9 @@ export class PhoneChatMinigame extends MinigameScene {
                 // still in progress and the buttons live (nothing is taken, so ink has not moved). A text
                 // thread sets the asked choice aside so the same question is not put again at once.
                 if (!this.params?.ringerCall) this._setEndingChoicesAside(choiceIndex);
+                // A forced call (X locked) whose only visible choices are ending choices would trap the
+                // player: nothing else to pick, no way to close. Only then does "Keep going" hang up.
+                else if (this._forcedCallHasOnlyEndingChoices()) this._exitRingerCall({ closePhone: true });
                 return;
             }
             if (!taken) return;
@@ -3249,7 +3264,14 @@ export class PhoneChatMinigame extends MinigameScene {
         // Ended without complete() (another minigame opened over this one): a start()
         // or deferred reopen still awaiting must see the phone as closed
         this.gameState.isActive = false;
-        
+
+        // Texts that were waiting for a reply to finish (afterReply) go on the normal bark path now:
+        // a reply that never reaches handleChoice's end (a fetch that hangs) would otherwise lose them.
+        // The framework has set _ending, so the thread no longer counts as open and each hook falls
+        // back to showBark. A hook already run by the choice's finally is gone from the list.
+        this._handlingChoice = false;
+        this._runAfterReply();
+
         // Call parent cleanup
         super.cleanup();
     }

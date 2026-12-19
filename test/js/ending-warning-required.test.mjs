@@ -73,10 +73,28 @@ test('blockingRequired: a required task not yet revealed still blocks, with no t
     assert.equal(r.hidden, 1);
 });
 
-test('blockingRequired: no conclusion aim, a completed one, or a Cyber Aware episode never blocks', () => {
+test('blockingRequired: no conclusion aim, or a Cyber Aware episode, never blocks', () => {
     fresh({ aims: [{ status: 'active', tasks: [task('req_a', 'A')] }], taskIndex: {} });
     assert.equal(E.blockingRequired().blocked, false);
-    fresh(mgr([task('req_a', 'A')], { aimStatus: 'completed' }));
+    fresh(mgr([task('req_a', 'A')]));
+    window.breakEscapeConfig = { missionTitleStyle: 'ca' };
+    assert.equal(E.blockingRequired().blocked, false);
+});
+
+test('blockingRequired: a completed conclusion aim still blocks while a listed task is open (the server checks every task)', async () => {
+    // The aim's own tasks finished first (wrap_up before the required checks): status 'completed'
+    fresh(mgr([task('req_a', 'Log the desk check'), task('req_b', 'B', 'completed')], { aimStatus: 'completed' }));
+    const r = E.blockingRequired();
+    assert.equal(r.blocked, true);
+    assert.deepEqual(r.open.map((o) => o.title), ['Log the desk check']);
+    assert.equal(E.endingNeedsAnswer(), true);
+    const p = E.confirmEnding({ reason: 'test' });
+    await tick();
+    assert.equal(document.getElementById('ending-check-end'), null, 'End is not offered');
+    clickButton('ending-check-keep');
+    assert.equal(await p, false);
+    // and once every listed task is done it stops blocking
+    fresh(mgr([task('req_a', 'A', 'completed'), task('req_b', 'B', 'completed')], { aimStatus: 'completed' }));
     assert.equal(E.blockingRequired().blocked, false);
 });
 
@@ -131,4 +149,41 @@ test('a held ending refuses to end while a required objective is open, and keeps
     window.objectivesManager = mgr([task('req_a', 'A', 'completed'), task('req_b', 'B', 'completed')]);
     await E.endHeldEnding();
     assert.equal(ran, 1, 'with nothing open the held ending runs');
+});
+
+test('a held aim ending whose own task is listed in tasksCompleted can still run (exceptTaskId)', async () => {
+    // req_b is the concluding task: it cannot complete until the hold runs, so it must not block the hold
+    fresh(mgr([task('req_a', 'A', 'completed'), task('req_b', 'Crack the safe')]));
+    let ran = 0;
+    E.holdEnding(() => { ran++; }, { reason: 'aim', persist: { reason: 'aim', taskId: 'req_b' } });
+    assert.equal(await E.endHeldEnding(), true);
+    assert.equal(ran, 1, 'the held ending ran');
+    // without the task id (no aim task) the same state still refuses
+    fresh(mgr([task('req_a', 'A', 'completed'), task('req_b', 'Crack the safe')]));
+    ran = 0;
+    E.holdEnding(() => { ran++; }, { reason: 'test' });
+    assert.equal(await E.endHeldEnding(), false);
+    assert.equal(ran, 0);
+});
+
+test('the objective watcher ends a held aim ending when only its own task is open', async () => {
+    const m = mgr([task('req_a', 'A', 'completed'), task('req_b', 'Crack the safe')]);
+    let listener = null;
+    m.addListener = (fn) => { listener = fn; };
+    fresh(m);
+    let ran = 0;
+    E.holdEnding(() => { ran++; }, { reason: 'aim', persist: { reason: 'aim', taskId: 'req_b' } }, { manager: m });
+    assert.ok(listener, 'the watcher is registered');
+    listener();
+    assert.equal(ran, 1, 'the watcher ran the hold, not a toast loop');
+});
+
+test('a restored held aim ending keeps its task id', async () => {
+    fresh(mgr([task('req_a', 'A', 'completed'), task('req_b', 'Crack the safe')]));
+    window.gameState.globalVariables.__ending_held = { reason: 'aim', taskId: 'req_b' };
+    let ran = 0;
+    E.registerHoldRebuilder('aim', () => () => { ran++; });
+    assert.equal(E.restoreHeldEnding(), true);
+    assert.equal(await E.endHeldEnding(), true);
+    assert.equal(ran, 1);
 });

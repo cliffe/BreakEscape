@@ -20,6 +20,12 @@ HaX here. Log what you have done, or ring me when you want to wrap up.
     # complete_task:opt_extra
     Logged. A nice extra.
     -> hub
+* [File the wrap-up report early.]
+    // R1 M1 route: the conclusion aim's own task finishes before the required ones, so the aim reads
+    // 'completed' while the required checks are still open. The ending warning must still block.
+    # complete_task:wrap_up
+    Filed. The report is in, whatever else is open.
+    -> hub
 * [Send HaX the vault intel.]
     # set_global:intel_sent:true
     Got it. That is the vault covered.

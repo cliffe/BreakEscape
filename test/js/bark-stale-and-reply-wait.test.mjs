@@ -93,15 +93,60 @@ test('A34: no reply in flight: the text is drawn at once, as before', () => {
     assert.deepEqual(t.added, [['npc', 'Timed text']]);
 });
 
-test('A34/A4: a text that went stale during the reply is dropped after it, never drawn', () => {
+test('m2: a text that went stale during the reply is still drawn and marked read (its history row exists)', () => {
     const t = phone({ replying: true });
     const bark = system();
+    const read = [];
+    bark._markThreadRead = (id) => read.push(id);
     let valid = true;
     bark._foldIntoOpenThread({ npcId: 'hax', message: 'Timed text', stillValid: () => valid });
     valid = false;
     t.m._handlingChoice = false;
     t.m._runAfterReply();
+    assert.deepEqual(t.added, [['npc', 'Timed text']], 'drawn, not left as an unread row nobody was shown');
+    assert.deepEqual(read, ['hax'], 'and marked read');
+});
+
+test('m2: a stale text whose thread closed during the reply is dropped by the normal path (no toast)', async () => {
+    const t = phone({ replying: true });
+    const bark = system();
+    let valid = true;
+    const payload = { npcId: 'hax', message: 'Timed text', stillValid: () => valid, playSound: false };
+    bark._foldIntoOpenThread(payload);
+    valid = false;
+    window.MinigameFramework = { isOpen: () => false };
+    t.m._handlingChoice = false;
+    t.m._runAfterReply();
+    bark.container = null;   // a render that got past the stale check would throw on the missing container
+    assert.equal(await bark._renderBark(bark.barkQueue[0] || bark.deferredBarkQueue[0]), null, 'dropped as stale at render');
+});
+
+test('m3: a deferred text carrying a reaction token still shows as a toast when the phone closed during the reply', () => {
+    const t = phone({ replying: true });
+    const bark = system();
+    const settled = [];
+    const token = { settled: false, claim() {}, settle(why) { settled.push(why); this.settled = true; } };
+    const payload = { npcId: 'hax', message: 'Timed text', dueReaction: token };
+    assert.equal(bark.showBark(payload), null);
+    assert.deepEqual(settled, [], 'not settled as "in thread" while the fold is only deferred');
     assert.deepEqual(t.added, []);
+    window.MinigameFramework = { isOpen: () => false };
+    t.m._handlingChoice = false;
+    t.m._runAfterReply();
+    assert.equal(bark.barkQueue.length + bark.deferredBarkQueue.length, 1, 'the fallback reached the bark queue, not a settled no-op');
+    assert.deepEqual(settled, [], 'the reaction stays open until the toast is heard');
+});
+
+test('m3: a deferred text with a reaction token that folds in settles it as in thread', () => {
+    const t = phone({ replying: true });
+    const bark = system();
+    const settled = [];
+    const token = { settled: false, claim() {}, settle(why) { settled.push(why); this.settled = true; } };
+    bark.showBark({ npcId: 'hax', message: 'Timed text', dueReaction: token });
+    t.m._handlingChoice = false;
+    t.m._runAfterReply();
+    assert.deepEqual(t.added, [['npc', 'Timed text']]);
+    assert.deepEqual(settled, ['in thread']);
 });
 
 test('A34: if the phone closed during the reply, the text takes the normal bark path', () => {
@@ -131,6 +176,46 @@ test('afterReply runs a hook at once when no reply is in flight, and each hook o
     assert.equal(n, 3);
 });
 
-test('the choice handler runs the hooks after the reply', () => {
-    assert.match(src, /finally \{\n\s+this\._handlingChoice = false;\n\s+this\._runAfterReply\(\);/);
+// The real _chooseOnce body (it owns the finally that runs the hooks)
+const chooseM = src.match(/\n    async _chooseOnce\(([^)]*)\) \{\n([\s\S]*?)\n    \}\n\n    \/\*\*\n     \* Handle player choice selection/);
+assert.ok(chooseM, '_chooseOnce found');
+const chooseOnce = new Function(`return async function (${chooseM[1]}) {\n${chooseM[2]}\n};`)();
+
+test('the choice handler runs the queued hooks once the reply ends, also when it throws', async () => {
+    for (const fails of [false, true]) {
+        const ran = [];
+        const m = { _handlingChoice: false, afterReply, _runAfterReply: runAfterReply, _choiceRefreshPending: false,
+            async handleChoice() {
+                m.afterReply(() => ran.push('hook'));
+                assert.deepEqual(ran, [], 'held while the reply is in flight');
+                if (fails) throw new Error('reply failed');
+            } };
+        await chooseOnce.call(m, 0).catch(() => {});
+        assert.deepEqual(ran, ['hook'], `the hook ran after the reply (${fails ? 'failed' : 'finished'})`);
+        assert.equal(m._handlingChoice, false);
+    }
+});
+
+// m4: the minigame torn down mid-reply (handleChoice never reaches its finally): the queued texts go
+// on the normal bark path instead of being lost. The real cleanup body, run on a stub.
+const cleanM = src.match(/\n    cleanup\(\) \{\n([\s\S]*?)\n    \}\n\}\n/);
+assert.ok(cleanM, 'cleanup found');
+const cleanup = new Function(`return function () {\n${cleanM[1].replace('super.cleanup();', '')}\n};`)();
+
+test('m4: cleanup mid-reply hands queued texts to the normal bark path, once', () => {
+    window.dismissPhoneHitNotice = () => {};
+    const t = phone({ replying: true });
+    const bark = system();
+    window.npcBarks = bark;
+    bark._foldIntoOpenThread({ npcId: 'hax', message: 'Timed text' });
+    assert.deepEqual(t.added, []);
+    // the framework marks the minigame ending before it calls cleanup, so the thread is no longer open
+    t.m._ending = true;
+    t.m.params = {}; t.m.gameState = {}; t.m.ui.cleanup = () => {};
+    for (const k of ['_clearCallHold', '_flushPendingMessages', '_resetRingerCallOnTeardown', '_emitConversationClosed', '_stopDial', '_unwatchChoiceGlobals', '_endSocialRun']) t.m[k] = () => {};
+    cleanup.call(t.m);
+    assert.equal(bark.barkQueue.length + bark.deferredBarkQueue.length, 1, 'queued as a toast, not lost');
+    assert.deepEqual(t.added, [], 'not drawn on the torn-down thread');
+    t.m._runAfterReply();   // a late finally finds nothing left: no duplicate
+    assert.equal(bark.barkQueue.length + bark.deferredBarkQueue.length, 1, 'not duplicated');
 });
