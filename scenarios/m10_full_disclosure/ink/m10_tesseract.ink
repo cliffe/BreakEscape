@@ -117,8 +117,13 @@ Narrator: She goes out through the lock without looking back at him.
     Dr Adrian Tesseract: Zero Day has it. You didn't stop that one.
 - head_start_out == "ghost":
     Dr Adrian Tesseract: Someone's buyers have it. Not Zero Day's.
-- else:
+// PX-M4 (c): credit only what the player did. "Thorough" only when the console killed Zero Day's share.
+- head_start_killed == "zero_day":
     Dr Adrian Tesseract: Nothing went out at four. You were thorough.
+- victoria_gallery == "walked":
+    Dr Adrian Tesseract: Victoria called off Zero Day's buy. Clever, letting her go.
+- else:
+    Dr Adrian Tesseract: Nothing went out at four.
 }
 Narrator: He turns a small key beside the cover. The readout above it changes to ARMED.
 Dr Adrian Tesseract: That's Seattle, my first city. The moment you start on my terminal, its count begins.

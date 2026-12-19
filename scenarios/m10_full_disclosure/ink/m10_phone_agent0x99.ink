@@ -713,7 +713,7 @@ The line into our vault is open from there. We left it open.
     ~ head_start_killed = "ghost"
     Done. Five buyers just paid for nothing.
     -> console_menu
-+ {head_start_killed == "" and share_zero_day == "live"} [Let it run. Trace who gets it.]
++ {head_start_killed == "" and share_zero_day == "live"} [Let it run. Trace who gets it. (Zero Day's buyers get it.)]
     ~ head_start_killed = "trace"
     Following it. It goes at four, and we watch who catches it.
     -> console_menu

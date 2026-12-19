@@ -128,8 +128,9 @@ Victoria Sterling: You. St. Catherine's was a proof of concept. This is the rest
     Victoria Sterling: Zero Day's share is dead already, so all I can sell you is a name. Which of them carries the code card.
     Victoria Sterling: Or cuff me to that rail, and find the card yourself.
 - else:
-    Victoria Sterling: I walk out. Zero Day's order goes away, and I tell you which of them has the code card.
-    Victoria Sterling: Or cuff me to that rail, and find the card yourself.
+    // PX-M4 (b): what her walking out does to the head start, said when the choice is made.
+    Victoria Sterling: I walk out, and I call Zero Day off their buy at four. Their share dies with the order.
+    Victoria Sterling: I'll tell you who has the code card, too. Or cuff me to that rail and find it yourself.
 }
 -> escaped_menu
 
