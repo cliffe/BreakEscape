@@ -1,0 +1,118 @@
+{
+ "steps": [
+  {
+   "note": "R91 (FIX1 R1 M1): Elena first, flag 1, Elena close, then flag 3 before flag 2. The reuse hint carries the window warning once; the flag-2 warning does not repeat it."
+  },
+  {
+   "talk": "briefing",
+   "picks": [
+    "Understood. Talk to me"
+   ]
+  },
+  {
+   "talk": "phone",
+   "picks": []
+  },
+  {
+   "enter": "operations_floor"
+  },
+  {
+   "read": "shift_handover_sheet"
+  },
+  {
+   "pickup": "printed_contractor_badge"
+  },
+  {
+   "enter": "server_room"
+  },
+  {
+   "talk": "elena",
+   "picks": [
+    "You're Elena Rodriguez",
+    "What were you told this was",
+    "Why does an engineer",
+    "The other three operations",
+    "Why Austin",
+    "Assume I don't know",
+    "I need to keep moving"
+   ]
+  },
+  {
+   "expect": {
+    "projection_revised": true,
+    "scada_password_found": false
+   }
+  },
+  {
+   "talk": "phone",
+   "picks": [
+    "ready to make the call",
+    "Fracture",
+    "Yes. Send them"
+   ]
+  },
+  {
+   "expect": {
+    "team_assigned": true
+   }
+  },
+  {
+   "event": "object_interacted",
+   "data": {
+    "objectType": "vm-launcher"
+   }
+  },
+  {
+   "flag": 1
+  },
+  {
+   "expect": {
+    "flag1_submitted": true,
+    "reuse_hint_sent": false
+   }
+  },
+  {
+   "talk": "elena",
+   "picks": [
+    "Help me stop it",
+    "Then do it for the reason you wrote page forty"
+   ]
+  },
+  {
+   "expect": {
+    "scada_password_found": true,
+    "reuse_hint_sent": true
+   }
+  },
+  {
+   "said": [
+    "When you submit that login flag, the team window shuts."
+   ],
+   "notSaid": [
+    "When you submit the operator login flag at the relay"
+   ]
+  },
+  {
+   "enter": "scada_control"
+  },
+  {
+   "flag": 3
+  },
+  {
+   "expect": {
+    "flag3_submitted": true,
+    "redirect_window_closed": true
+   }
+  },
+  {
+   "flag": 2
+  },
+  {
+   "notSaid": [
+    "When you submit that login flag, the team window shuts.",
+    "When you submit the operator login flag at the relay",
+    "now's the time"
+   ]
+  }
+ ]
+}

@@ -1091,12 +1091,12 @@ scada_password = "CascadeWindow19"
               "condition": "globalVars.scada_password_found === true && globalVars.flag1_submitted === true && !globalVars.flag2_submitted && !globalVars.flag3_submitted && !globalVars.reuse_hint_sent",
               "onceOnly": true,
               "setGlobal": { "reuse_hint_sent": true },
-              "sendTimedMessage": { "delay": 6000, "message": "You've got the operator's name. Elena says he reuses passwords, so try her door code as his login." }
+              "sendTimedMessage": { "delay": 6000, "message": "You've got the operator's name. Elena says he reuses passwords, so try her door code as his login. When you submit that login flag, the team window shuts." }
             },
             {
               "_comment": "R5 (VM weave): once the operator password is in hand, submitting the login flag is what closes the redirect window. Fire a can't-miss warning the instant flag 2 lands while the window is still open, for every player (not only one who already revised the projection and assigned a team), so nobody loses the chance to move the team without warning. R4: the trigger is the flag going through the relay, not the act of logging in on the host.",
               "eventPattern": "global_variable_changed:flag2_submitted",
-              "condition": "value === true && !globalVars.redirect_window_closed && !globalVars.team_redirected && !globalVars.grid_saved",
+              "condition": "value === true && !globalVars.redirect_window_closed && !globalVars.team_redirected && !globalVars.grid_saved && !globalVars.reuse_hint_sent",
               "onceOnly": true,
               "sendTimedMessage": { "delay": 6000, "message": "When you submit the operator login flag at the relay, they see you and the window to move the team shuts for good." }
             },
@@ -2029,9 +2029,16 @@ scada_password = "CascadeWindow19"
             {
               "_comment": "m16: the move-the-team nudge after the flag-2 window warning, only once the projection is revised.",
               "eventPattern": "global_variable_changed:flag2_submitted",
-              "condition": "value === true && !globalVars.redirect_window_closed && !globalVars.team_redirected && !globalVars.grid_saved && globalVars.projection_revised === true",
+              "condition": "value === true && globalVars.team_assigned === true && globalVars.team_assignment !== 'trojan_horse' && globalVars.projection_revised === true && !globalVars.redirect_window_closed && !globalVars.team_redirected && !globalVars.grid_saved && !globalVars.reuse_hint_sent",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 6000, "message": "If you're moving them, now's the time." }
+              "sendTimedMessage": { "delay": 10000, "message": "If you're moving them, now's the time." }
+            },
+            {
+              "_comment": "m3: the call has rung, so sc:1025 does not latch the verdict. Latch it here with no text, so a later Elena close after the window shuts does not send a stale verdict, and the share confirmation can still fire after a redirect.",
+              "eventPattern": "conversation_closed:elena_rodriguez",
+              "condition": "globalVars.redirect_call_rung === true && globalVars.projection_revised === true && !globalVars.verdict_sent",
+              "onceOnly": true,
+              "setGlobal": { "verdict_sent": true, "verdict_from_elena": true }
             }
           ],
           "itemsHeld": [

@@ -18,8 +18,8 @@ test('room_entered:server_room sits before the four office-delta rows at the tai
   const maps = npcsOf(scenario).find((n) => n.id === 'agent_0x99').eventMappings;
   // The office-life delta (office_life/DELTA_PLAN.md 4.1) appended four rows after it, then three code-hints door rows, the breaker warning, the two abort-text rows and seven breakers-lost variants of grid-held lines.
   // C-2 and B-3 (2026-12-19) appended seven more rows after that tail.
-  // m16 appended the flag-2 "now's the time" row last.
-  const last = maps[maps.length - 52];
+  // m16 appended the flag-2 "now's the time" row; m3 appended the text-free verdict latch last.
+  const last = maps[maps.length - 53];
   assert.equal(last.eventPattern, 'room_entered:server_room');
   assert.equal(last.onceOnly, true);
   assert.deepEqual(last.setGlobal, { ko_servers_passed: true });

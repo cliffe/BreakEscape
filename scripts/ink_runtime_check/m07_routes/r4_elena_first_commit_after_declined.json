@@ -123,6 +123,11 @@
    "flag": 1
   },
   {
+   "said": [
+    "When you submit that login flag, the team window shuts."
+   ]
+  },
+  {
    "read": "coordination_extract"
   },
   {
@@ -146,7 +151,9 @@
   },
   {
    "said": [
-    "it's Elena's door code, so she told the truth",
+    "it's Elena's door code, so she told the truth"
+   ],
+   "notSaid": [
     "When you submit the operator login flag at the relay, they see you and the window to move the team shuts for good.",
     "If you're moving them, now's the time."
    ]
