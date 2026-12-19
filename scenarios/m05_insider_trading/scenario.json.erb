@@ -373,6 +373,7 @@ torres_journal_excerpt = "Met the Recruiter again. Debt relief plus a standing r
         {
           "taskId": "talk_to_dr_halloran",
           "title": "Interview Dr Halloran (Chief Scientist)",
+          "titleWhenGlobal": { "halloran_accused": "Apologise to Dr Halloran" },
           "type": "npc_conversation",
           "targetNPC": "dr_halloran",
           "status": "active",
@@ -440,11 +441,11 @@ torres_journal_excerpt = "Met the Recruiter again. Debt relief plus a standing r
       "description": "Build the personal side of the case",
       "status": "locked",
       "order": 2,
-      <%# PASS 4 (whodunnit): opens when the evidence first points at Torres, not
-          when aim 2 completes, so the to-do list never names him early. The
-          torres_suspected mapping on agent_0x99_handler calls unlockAim; the
-          server derives the same condition on load (game.rb:1174). %>
-      "unlockCondition": { "globalVariable": "torres_suspected", "equals": true },
+      <%# PASS 4 (whodunnit): titles name nobody. Slice B2 m6: opens on the first
+          lead (door log or vetting file) or when suspicion lands, so the aim is
+          on screen before the motive task can tick. gather_evidence_ready is the
+          latch; torres_suspected still unlocks it. %>
+      "unlockCondition": { "globalVariable": "gather_evidence_ready", "equals": true },
       <%# Struggling run A (D2): the task titles name nobody, not even "his". Only
           evidence that names Torres sets torres_suspected (bills, journal, manifest,
           upload schedule, flag 3, a reasoned partial naming), but flag 3 is VM
@@ -487,11 +488,9 @@ torres_journal_excerpt = "Met the Recruiter again. Debt relief plus a standing r
         },
         {
           "taskId": "find_medical_bills",
+          "_comment": "Slice B2 m7: custom, ticked when the briefcase opens (item_unlocked) or the bills are picked up or read. collect_items stayed 0/1 after the case was opened but the bills left inside.",
           "title": "Get into the suspect's briefcase: the debts behind the motive",
-          "type": "collect_items",
-          "targetCount": 1,
-          "showProgress": true,
-          "targetItemIds": ["medical_bills"],
+          "type": "custom",
           "status": "active",
           "optional": true
         }
@@ -503,7 +502,10 @@ torres_journal_excerpt = "Met the Recruiter again. Debt relief plus a standing r
       "description": "Get into the server room and prove what is leaving the building",
       "status": "locked",
       "order": 3,
-      "unlockCondition": { "aimCompleted": "investigate_employees" },
+      <%# Slice B2 m6: opens on the server hallway or server room, so the upload-time
+          task is on screen before the vault confrontation. investigate_employees
+          can still finish later; unlockAim is idempotent. %>
+      "unlockCondition": { "globalVariable": "exploit_infrastructure_ready", "equals": true },
       "tasks": [
         {
           "taskId": "access_server_room",
@@ -641,6 +643,26 @@ torres_journal_excerpt = "Met the Recruiter again. Debt relief plus a standing r
           "type": "custom",
           "status": "active"
         }
+      ]
+    },
+    {
+      "aimId": "hold_the_line",
+      "_comment": "Slice B2 m34 OC8: required score tasks, not on the conclusion aim. Unlock at the fate so the trap is not labelled early. Clean fate completes them; halloran_accused skips them (task share lost, aim still closes). Six accusation tasks and three rotation-window tasks, sized so the drop is at least 10 and 5.",
+      "title": "Keep the Case Clean",
+      "description": "Close without a wrong suspension, and without losing a rotation window",
+      "status": "locked",
+      "order": 5,
+      "unlockCondition": { "globalVariable": "fate_decided", "equals": true },
+      "tasks": [
+        { "taskId": "no_wrong_suspension", "title": "Leave the wrong name unsuspended", "type": "custom", "status": "active" },
+        { "taskId": "halloran_left_in_post", "title": "Leave Dr Halloran in post", "type": "custom", "status": "active" },
+        { "taskId": "accusation_held_to_evidence", "title": "Hold the accusation to the evidence", "type": "custom", "status": "active" },
+        { "taskId": "wrong_name_not_acted_on", "title": "Keep Security off a wrong name", "type": "custom", "status": "active" },
+        { "taskId": "halloran_access_kept", "title": "Leave Dr Halloran's access in place", "type": "custom", "status": "active" },
+        { "taskId": "security_not_sent_on_halloran", "title": "Keep Security from walking Dr Halloran back", "type": "custom", "status": "active" },
+        { "taskId": "rotation_windows_kept", "title": "Keep the rotation windows in the building", "type": "custom", "status": "active" },
+        { "taskId": "east_region_window_kept", "title": "Keep the East of England window from going", "type": "custom", "status": "active" },
+        { "taskId": "upload_stopped_before_window_loss", "title": "Stop the upload before a region is lost", "type": "custom", "status": "active" }
       ]
     }
   ],
@@ -882,7 +904,11 @@ torres_journal_excerpt = "Met the Recruiter again. Debt relief plus a standing r
     "envelope_taken": false,
     "envelope_posted": false,
     "upload_drive_pulled": false,
-    "patricia_office_entered": false
+    "patricia_office_entered": false,
+    "gather_evidence_ready": false,
+    "exploit_infrastructure_ready": false,
+    "torres_briefcase_opened": false,
+    "fate_decided": false
   },
 
   "endGoal": "Identify the insider with both halves of the case (motive and proof of exfiltration), stop the final upload, and decide David Torres' fate: turn him, hand him to the police, expose the programme, or fight.",
@@ -1293,7 +1319,8 @@ torres_journal_excerpt = "Met the Recruiter again. Debt relief plus a standing r
             {
               "eventPattern": "room_entered:server_room",
               "onceOnly": true,
-              "setGlobal": { "server_room_entered": true }
+              "setGlobal": { "server_room_entered": true, "exploit_infrastructure_ready": true },
+              "unlockAim": "exploit_infrastructure"
             },
             {
               "_comment": "Pass 5 regression M4: lets the vault texts skip once the vault is open.",
@@ -1356,10 +1383,11 @@ torres_journal_excerpt = "Met the Recruiter again. Debt relief plus a standing r
             },
 <% end %>
             {
-              "_comment": "PASS 4 (whodunnit): the first evidence that points at Torres opens 'Find Out Why' (its unlockCondition is this global). Set by the bills/journal and exfil latches above and by ink (a reasoned partial naming). Round 3: not by the vetting file or Halloran's answer.",
+              "_comment": "PASS 4 (whodunnit): suspicion still opens 'Find Out Why'. Slice B2 m6: also latches gather_evidence_ready, which is the reload gate. Earlier leads set the same latch.",
               "eventPattern": "global_variable_changed:torres_suspected",
               "condition": "value === true",
               "onceOnly": true,
+              "setGlobal": { "gather_evidence_ready": true },
               "unlockAim": "gather_evidence"
             },
             {
@@ -1745,7 +1773,31 @@ torres_journal_excerpt = "Met the Recruiter again. Debt relief plus a standing r
             { "_comment": "Slice B1 M3: reading the envelope ticks the optional task.", "eventPattern": "global_variable_changed:found_pipeline_list", "condition": "value === true", "onceOnly": true, "completeTask": "read_talentstack_envelope" },
             { "_comment": "Slice B1 M3: the envelope left unread on a turn, so the optional task must not stay on the ending warning.", "eventPattern": "global_variable_changed:envelope_posted", "condition": "value === true", "onceOnly": true, "completeTask": "read_talentstack_envelope" },
             { "_comment": "Slice B1 M3: the courier took the envelope, so the optional read is moot.", "eventPattern": "global_variable_changed:recruiter_deal_accepted", "condition": "value === true", "onceOnly": true, "completeTask": "read_talentstack_envelope" },
-            { "_comment": "Slice B1 m26: the hint half of the accusation nudge. skipIfGlobal drops it if Torres is named inside the delay.", "eventPattern": "global_variable_changed:halloran_accused", "condition": "value === true", "onceOnly": true, "sendTimedMessage": { "delay": 15000, "message": "Where was she on the twenty-third? Whose badge came in the front door first?", "skipIfGlobal": "torres_identified" } }
+            { "_comment": "Slice B1 m26: the hint half of the accusation nudge. skipIfGlobal drops it if Torres is named inside the delay.", "eventPattern": "global_variable_changed:halloran_accused", "condition": "value === true", "onceOnly": true, "sendTimedMessage": { "delay": 15000, "message": "Where was she on the twenty-third? Whose badge came in the front door first?", "skipIfGlobal": "torres_identified" } },
+            { "_comment": "Slice B2 m6: door log is an early lead, so Find Out Why is on screen before the motive can tick.", "eventPattern": "global_variable_changed:found_door_log", "condition": "value === true", "onceOnly": true, "setGlobal": { "gather_evidence_ready": true }, "unlockAim": "gather_evidence" },
+            { "_comment": "Slice B2 m6: vetting files are a motive lead; same early unlock.", "eventPattern": "global_variable_changed:found_vetting_file", "condition": "value === true", "onceOnly": true, "setGlobal": { "gather_evidence_ready": true }, "unlockAim": "gather_evidence" },
+            { "_comment": "Slice B2 m6 reload twin: door log already read.", "eventPattern": "game_loaded", "condition": "globalVars.found_door_log === true", "setGlobal": { "gather_evidence_ready": true }, "unlockAim": "gather_evidence" },
+            { "_comment": "Slice B2 m6 reload twin: vetting file already in.", "eventPattern": "game_loaded", "condition": "globalVars.found_vetting_file === true", "setGlobal": { "gather_evidence_ready": true }, "unlockAim": "gather_evidence" },
+            { "_comment": "Slice B2 m6 reload twin: suspicion already set.", "eventPattern": "game_loaded", "condition": "globalVars.torres_suspected === true", "setGlobal": { "gather_evidence_ready": true }, "unlockAim": "gather_evidence" },
+            { "_comment": "Slice B2 m6: server hallway opens Prove the Exfiltration before the vault.", "eventPattern": "room_entered:server_hallway", "onceOnly": true, "setGlobal": { "exploit_infrastructure_ready": true }, "unlockAim": "exploit_infrastructure" },
+            { "_comment": "Slice B2 m6 reload twin: server room already entered.", "eventPattern": "game_loaded", "condition": "globalVars.server_room_entered === true", "setGlobal": { "exploit_infrastructure_ready": true }, "unlockAim": "exploit_infrastructure" },
+            { "_comment": "Slice B2 m6 reload twin: exploit aim already latched.", "eventPattern": "game_loaded", "condition": "globalVars.exploit_infrastructure_ready === true", "unlockAim": "exploit_infrastructure" },
+            { "_comment": "Slice B2 m6: once the upload is stopped, finding when it ran is moot if still open.", "eventPattern": "global_variable_changed:upload_drive_pulled", "condition": "value === true", "onceOnly": true, "skipTask": "find_upload_schedule" },
+            { "_comment": "Slice B2 m6 reload twin of the moot upload-time skip.", "eventPattern": "game_loaded", "condition": "globalVars.upload_drive_pulled === true", "skipTask": "find_upload_schedule" },
+            { "_comment": "Slice B2 m7: opening the briefcase ticks the debts task even if the bills stay inside.", "eventPattern": "item_unlocked", "condition": "data.itemId === 'torres_briefcase'", "onceOnly": true, "setGlobal": { "torres_briefcase_opened": true }, "completeTask": "find_medical_bills" },
+            { "_comment": "Slice B2 m7: picking the bills up also ticks the task.", "eventPattern": "item_picked_up:notes", "condition": "data.itemId === 'medical_bills'", "onceOnly": true, "completeTask": "find_medical_bills" },
+            { "_comment": "Slice B2 m7: reading the bills ticks the task.", "eventPattern": "global_variable_changed:found_medical_bills", "condition": "value === true", "onceOnly": true, "completeTask": "find_medical_bills" },
+            { "_comment": "Slice B2 m7 reload twin: briefcase already opened.", "eventPattern": "game_loaded", "condition": "globalVars.torres_briefcase_opened === true", "completeTask": "find_medical_bills" },
+            { "_comment": "Slice B2 m7 reload twin: bills already read.", "eventPattern": "game_loaded", "condition": "globalVars.found_medical_bills === true", "completeTask": "find_medical_bills" },
+            { "_comment": "Slice B2 m7: reading the envelope answers who has been recruiting.", "eventPattern": "global_variable_changed:found_pipeline_list", "condition": "value === true", "onceOnly": true, "completeTask": "find_entropy_pamphlet" },
+            { "_comment": "Slice B2 m34: wrong accusation. Six required tasks, at least 10 points of task share.", "eventPattern": "global_variable_changed:halloran_accused", "condition": "value === true", "onceOnly": true, "skipTask": ["no_wrong_suspension", "halloran_left_in_post", "accusation_held_to_evidence", "wrong_name_not_acted_on", "halloran_access_kept", "security_not_sent_on_halloran"] },
+            { "_comment": "Slice B2 m34: lost rotation window on the same accusation. Three required tasks, at least 5 points.", "eventPattern": "global_variable_changed:halloran_accused", "condition": "value === true", "onceOnly": true, "skipTask": ["rotation_windows_kept", "east_region_window_kept", "upload_stopped_before_window_loss"] },
+            { "_comment": "Slice B2 m34 reload twin: accusation skips.", "eventPattern": "game_loaded", "condition": "globalVars.halloran_accused === true", "skipTask": ["no_wrong_suspension", "halloran_left_in_post", "accusation_held_to_evidence", "wrong_name_not_acted_on", "halloran_access_kept", "security_not_sent_on_halloran"] },
+            { "_comment": "Slice B2 m34 reload twin: rotation-window skips.", "eventPattern": "game_loaded", "condition": "globalVars.halloran_accused === true", "skipTask": ["rotation_windows_kept", "east_region_window_kept", "upload_stopped_before_window_loss"] },
+            { "_comment": "Slice B2 m34: fate decided opens the clean-case aim.", "eventPattern": "global_variable_changed:final_choice", "condition": "value !== ''", "onceOnly": true, "setGlobal": { "fate_decided": true }, "unlockAim": "hold_the_line" },
+            { "_comment": "Slice B2 m34: clean fate ticks the nine hold-the-line tasks. toast false so the vault is not nine flashes.", "eventPattern": "global_variable_changed:final_choice", "condition": "value !== '' && globalVars.halloran_accused !== true", "onceOnly": true, "toast": false, "completeTask": ["no_wrong_suspension", "halloran_left_in_post", "accusation_held_to_evidence", "wrong_name_not_acted_on", "halloran_access_kept", "security_not_sent_on_halloran", "rotation_windows_kept", "east_region_window_kept", "upload_stopped_before_window_loss"] },
+            { "_comment": "Slice B2 m34 reload twin: fate already decided.", "eventPattern": "game_loaded", "condition": "globalVars.final_choice !== ''", "setGlobal": { "fate_decided": true }, "unlockAim": "hold_the_line" },
+            { "_comment": "Slice B2 m34 reload twin: clean fate still needs the ticks.", "eventPattern": "game_loaded", "condition": "globalVars.final_choice !== '' && globalVars.halloran_accused !== true", "toast": false, "completeTask": ["no_wrong_suspension", "halloran_left_in_post", "accusation_held_to_evidence", "wrong_name_not_acted_on", "halloran_access_kept", "security_not_sent_on_halloran", "rotation_windows_kept", "east_region_window_kept", "upload_stopped_before_window_loss"] }
           ]
         },
         {

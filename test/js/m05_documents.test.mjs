@@ -72,10 +72,14 @@ test('leaflet task: the pair adds the text only when both are read; the leaflet 
     assert.equal(task.targetItemIds, undefined);
     const hax = npc('agent_0x99') || npcs.find(n => /0x99|hax/i.test(n.id));
     const all = hax.eventMappings.filter(m => m.completeTask === 'find_entropy_pamphlet');
-    // W walkthrough finding 3: a third, bare mapping (appended last) ticks the task on the leaflet alone.
-    assert.equal(all.length, 3);
-    const bare = all.find(m => !m.sendTimedMessage);
+    // W walkthrough finding 3: a third, bare mapping ticks the task on the leaflet alone.
+    // Slice B2 m7 appends a fourth bare tick on found_pipeline_list.
+    assert.equal(all.length, 4);
+    const bare = all.find(m => !m.sendTimedMessage && m.eventPattern === 'global_variable_changed:found_pamphlet');
     assert.equal(bare.eventPattern, 'global_variable_changed:found_pamphlet');
+    const envelope = all.find(m => m.eventPattern === 'global_variable_changed:found_pipeline_list');
+    assert.ok(envelope, 'envelope read also ticks the recruiter task');
+    assert.equal(envelope.onceOnly, true);
     assert.equal(bare.onceOnly, true);
     assert.equal(fires(bare, { globalVars: { found_pamphlet: true }, value: true }), true);
     assert.ok(hax.eventMappings.includes(bare), 'bare leaflet tick still present after later appends');
@@ -97,7 +101,7 @@ test('leaflet task: the pair adds the text only when both are read; the leaflet 
         assert.equal(m.sendTimedMessage.message, 'Same hand as his journal. He said yes months ago.');
     }
     assert.equal(scenario.globalVariables.pamphlet_journal_matched, false);
-    assert.equal(hax.eventMappings.at(-13).eventPattern, 'global_variable_changed:found_torres_journal', 'exposure ring, five office-life struck mappings, bare leaflet tick, then five slice B1 mappings come later');
+    assert.equal(hax.eventMappings.at(-37).eventPattern, 'global_variable_changed:found_torres_journal', 'exposure ring, five office-life struck mappings, bare leaflet tick, five slice B1 mappings, then 24 slice B2 mappings come later');
 });
 
 test('upload documents use role wording and no person', { skip }, () => {
