@@ -1,0 +1,34 @@
+{
+ "steps": [
+  {
+   "note": "wrona: a small-talk topic heard before a reload is not offered again (ink locals kept, visit counts cleared)"
+  },
+  {
+   "talk": "wrona",
+   "knot": "hub",
+   "picks": [
+    "harbour pilot"
+   ]
+  },
+  {
+   "said": []
+  },
+  {
+   "talk": "wrona",
+   "knot": "hub",
+   "reload": true,
+   "picks": []
+  },
+  {
+   "notSaid": [
+    "[choice] What does a harbour pilot actually do?"
+   ],
+   "said": [
+    "[choice] Are you working tonight?"
+   ]
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

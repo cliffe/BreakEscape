@@ -36,6 +36,9 @@ VAR doom_threshold_stirs = false // Synced scenario global: the tide has crossed
 VAR hargreaves_tide_noted = false
 VAR lodge_lure_forum_landed = false // Synced scenario global (P5: the lure's landing, read for one line only)
 VAR ded_l_hargreaves_questions = 0
+VAR hargreaves_thesis_heard = false // NPC-local, saved with their variables: this small-talk topic was heard (a reload keeps it, a knot read count would not)
+VAR hargreaves_joining_heard = false // NPC-local, saved with their variables: this small-talk topic was heard (a reload keeps it, a knot read count would not)
+VAR hargreaves_lodge_heard = false // NPC-local, saved with their variables: this small-talk topic was heard (a reload keeps it, a knot read count would not)
 VAR ded_l_hargreaves_wary = false
 VAR ded_l_hargreaves_influence = 0 // Synced scenario global (MCI: the one influence number; se_influence moves it)
 VAR ded_l_hargreaves_caught_n = 0 // Synced scenario global (counted catches, 0..2: the catch-only greeting needs one)
@@ -226,19 +229,20 @@ Mei Lin Hargreaves: I always use a date that matters to me for the PIN, and I ca
 -> topics
 
 = topics
-+ {not hargreaves_talk_thesis} [What are you studying?] -> hargreaves_talk_thesis
-+ {not hargreaves_talk_joining} [Why did you join the Society?] -> hargreaves_talk_joining
-+ {not hargreaves_talk_lodge} [What do you make of the lodge?] -> hargreaves_talk_lodge
++ {not hargreaves_thesis_heard} [What are you studying?] -> hargreaves_talk_thesis
++ {not hargreaves_joining_heard} [Why did you join the Society?] -> hargreaves_talk_joining
++ {not hargreaves_lodge_heard} [What do you make of the lodge?] -> hargreaves_talk_lodge
 + {not se_intel_lodge_hargreaves_have_1 and not ded_l_hargreaves_cold and not hargreaves_went_cold and not ded_l_hargreaves_show_refused and not hargreaves_trick_done and not hargreaves_trick_won} [What have you got in that folder?] -> hargreaves_show
 + {not hargreaves_ask_shut and not se_intel_lodge_hs_hargreaves_menon_deepone and not ded_l_hargreaves_cold and not hargreaves_went_cold and not ded_l_hargreaves_gossip_refused} [Who runs the forum?] -> hargreaves_gossip
 + {ded_l_hargreaves_questions > 0 and not hargreaves_ask_shut and not ded_l_hargreaves_cold and not hargreaves_went_cold and hargreaves_ask_open()} [What do you make of the other members?] -> hargreaves_ask_about
-+ {lodge_hargreaves_pretext_ok and hargreaves_talk_thesis and not se_intel_lodge_hargreaves_w and not hargreaves_trick_done and not hargreaves_trick_won and not hargreaves_show_won and not ded_l_hargreaves_show_refused and not ded_l_hargreaves_cold and not hargreaves_went_cold and not hargreaves_done()} [I'm after the same restricted volume. Did you photograph the plates?] -> hargreaves_trick
++ {lodge_hargreaves_pretext_ok and hargreaves_thesis_heard and not se_intel_lodge_hargreaves_w and not hargreaves_trick_done and not hargreaves_trick_won and not hargreaves_show_won and not ded_l_hargreaves_show_refused and not ded_l_hargreaves_cold and not hargreaves_went_cold and not hargreaves_done()} [I'm after the same restricted volume. Did you photograph the plates?] -> hargreaves_trick
 + {not hargreaves_bag} [What's in the tote?] -> hargreaves_bag
 + {pq_ded_l_hargreaves_ready and not pq_ded_l_hargreaves_handed and not hargreaves_done()} [I've found your phone.] -> hargreaves_hand_over
 + {pq_ded_l_hargreaves_early and not pq_ded_l_hargreaves_handed and not hargreaves_done()} [I've found your phone.] -> hargreaves_early
 + [I'll let you get back to it.] -> hargreaves_leave
 
 === hargreaves_talk_thesis ===
+~ hargreaves_thesis_heard = true
 ~ ded_l_hargreaves_questions += 1
 { not ded_l_hargreaves_cold and not hargreaves_went_cold:
     ~ se_influence(5, "talk")
@@ -249,6 +253,7 @@ Mei Lin Hargreaves: Half the restricted shelf is out on loan. Whoever has the vo
 -> hub.topics
 
 === hargreaves_talk_joining ===
+~ hargreaves_joining_heard = true
 ~ ded_l_hargreaves_questions += 1
 { not ded_l_hargreaves_cold and not hargreaves_went_cold:
     ~ se_influence(5, "talk")
@@ -258,6 +263,7 @@ Mei Lin Hargreaves: Also my cat sits on my keyboard at home, so I come here to t
 -> hub.topics
 
 === hargreaves_talk_lodge ===
+~ hargreaves_lodge_heard = true
 ~ ded_l_hargreaves_questions += 1
 { not ded_l_hargreaves_cold and not hargreaves_went_cold:
     ~ se_influence(5, "talk")
