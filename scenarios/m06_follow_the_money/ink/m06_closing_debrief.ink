@@ -235,7 +235,11 @@ Agent HaX: Volkova.
 {irina_ko:
     -> irina_ko_path
 }
--> irina_left_path
+{exchange_infiltrated:
+    -> irina_left_path
+}
+Agent HaX: Volkova was still at her desk. We never sat down with her.
+-> satoshi_aftermath
 
 === irina_left_path ===
 Agent HaX: You left Volkova at her desk to think. The police will get to her before she finishes.
