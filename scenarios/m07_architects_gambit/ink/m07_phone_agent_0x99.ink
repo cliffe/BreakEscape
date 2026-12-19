@@ -39,6 +39,7 @@ VAR architect_echo_heard = false
 VAR casualty_projection_found = false
 VAR park_ko = false
 VAR park_resolved = ""
+VAR backup_cut = false // Synced scenario global: Park opened the transfer switch
 // PASS 4 round 3: synced. Set by HaX's "let it hurt" text (scenario mapping on
 // the commit, or on first ops-floor entry); also set by "How do you carry that?".
 VAR hurt_line_said = false
@@ -155,6 +156,8 @@ The team's logged for {team_assignment == "fracture": Fracture, Washington|{team
     {
     - hollis_ko:
         Hollis is down. Assume every reader still logs you.
+    - hollis_resolved == "ko":
+        Hollis is still on you at the checkpoint. Get clear if you can. Assume every reader still logs you.
     - hollis_resolved != "":
         The checkpoint is behind you. Assume every reader still logs you.
     - else:
@@ -478,7 +481,7 @@ Meltdown. Passed up and confirmed.
 // PASS 5 design r2 (N2a, browser O2): not after the abort. The plant aim says
 // the building is the police's once the debrief is called, and the sweep line
 // already offers the rest of the building.
-{server_hall_reached and not scada_door_reached and not scada_password_found and not flag2_submitted and not grid_saved and not debrief_requested:
+{server_hall_reached and not scada_door_reached and not scada_password_found and not flag2_submitted and not grid_saved and not debrief_requested and not backup_cut:
     The control room door, north of the server hall, is on a password.
     {elena_outcome == "fled" or elena_ko:
         Elena can't help now, but the listener on the attack host leaks it.
@@ -486,7 +489,7 @@ Meltdown. Passed up and confirmed.
         Elena in the server hall has it, and the listener on the attack host leaks it too.
     }
 }
-{not vault_entered and server_hall_reached and not grid_saved and not debrief_requested:
+{not vault_entered and server_hall_reached and not grid_saved and not debrief_requested and not backup_cut:
     The plant's south of the server hall, if you want to see how they got in. That part's optional.
 }
 -> hub

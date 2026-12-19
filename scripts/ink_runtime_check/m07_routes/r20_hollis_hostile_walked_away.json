@@ -11,9 +11,10 @@
   { "set": { "briefing_played": true } },
   { "event": "player_spotted:ray_hollis" },
   { "talk": "hollis", "knot": "start", "picks": ["Walk at him", "Put it down"] },
-  { "said": ["One more push and this turns into a fight.", "[choice] Put it down. (Fight him.)", "with his fists up. He won't come quietly.", "He's coming for you. Face him and hit him: F to punch, keep pressing for a harder one. Hold Q to block.", "Hollis first: he's slower than you, and he won't leave the checkpoint. Walk out of reach if it goes badly."] },
+  { "said": ["One more push and this turns into a fight.", "[choice] Put it down. (Fight him.)", "with his fists up. He won't come quietly."], "notSaid": ["Hollis first: he's slower than you, and he won't leave the checkpoint. Walk out of reach if it goes badly."] },
   { "expect": { "hollis_resolved": "ko" } },
   { "enter": "operations_floor" },
+  { "said": ["Hollis first: he's slower than you, and he won't leave the checkpoint. Walk out of reach if it goes badly."] },
   {
    "creditsSaid": ["RAY HOLLIS: Went for you, left standing"],
    "creditsNotSaid": ["Left at his post", "Neutralised on shift", "Evaded"]

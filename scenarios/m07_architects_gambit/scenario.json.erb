@@ -1096,7 +1096,7 @@ scada_password = "CascadeWindow19"
             {
               "_comment": "R5 (VM weave): once the operator password is in hand, submitting the login flag is what closes the redirect window. Fire a can't-miss warning the instant flag 2 lands while the window is still open, for every player (not only one who already revised the projection and assigned a team), so nobody loses the chance to move the team without warning. R4: the trigger is the flag going through the relay, not the act of logging in on the host.",
               "eventPattern": "global_variable_changed:flag2_submitted",
-              "condition": "value === true && !globalVars.redirect_window_closed && !globalVars.team_redirected",
+              "condition": "value === true && !globalVars.redirect_window_closed && !globalVars.team_redirected && !globalVars.grid_saved",
               "onceOnly": true,
               "sendTimedMessage": { "delay": 6000, "message": "When you submit the operator login flag at the relay, they see you and the window to move the team shuts for good. If you're moving them, now's the time." }
             },
@@ -1292,17 +1292,17 @@ scada_password = "CascadeWindow19"
                 Hollis, Park and Mercer are leashed, so the "won't follow you" promises in
                 these texts are true. Same wording as m05; split for the 30-word cap. %>
             {
+              "_comment": "C-2 retired 2026-12-19: Hollis fight tips no longer fire on the hostile event. Held until the fight is over or the player leaves the checkpoint. Kept so later eventMappings keep their index.",
               "eventPattern": "npc_hostile_state_changed",
-              "condition": "data.npcId === 'ray_hollis' && data.isHostile === true && data.restored !== true && !globalVars.fight_tip_sent",
+              "condition": "false",
               "onceOnly": true,
-              "setGlobal": { "fight_tip_sent": true },
-              "sendTimedMessage": { "delay": 1000, "message": "He's coming for you. Face him and hit him: F to punch, keep pressing for a harder one. Hold Q to block." }
+              "setGlobal": { "fight_tip_sent": true }
             },
             {
+              "_comment": "C-2 retired 2026-12-19: see the mapping above. The live Hollis tips are appended last on this NPC.",
               "eventPattern": "npc_hostile_state_changed",
-              "condition": "data.npcId === 'ray_hollis' && data.isHostile === true && data.restored !== true",
-              "onceOnly": true,
-              "sendTimedMessage": { "delay": 5500, "message": "Hollis first: he's slower than you, and he won't leave the checkpoint. Walk out of reach if it goes badly." }
+              "condition": "false",
+              "onceOnly": true
             },
             {
               "eventPattern": "npc_hostile_state_changed",
@@ -1558,11 +1558,10 @@ scada_password = "CascadeWindow19"
               "sendTimedMessage": { "delay": 4000, "message": "That was the Architect again. The server hall and generator hall just went to emergency lighting. He is moving on the plant." }
             },
             {
-              "_comment": "S3-W9: the T-10 world event. The text mirrors the genset panel fault, so a player who stays in the wing reads it twice at most.",
+              "_comment": "S3-W9 retired 2026-12-19: the old T-10 generator-hall text named a second place for the same event as the Park vault text. Kept so later eventMappings keep their index.",
               "eventPattern": "global_variable_changed:park_cut_started",
-              "condition": "value === true && !globalVars.grid_saved",
-              "onceOnly": true,
-              "sendTimedMessage": { "delay": 3000, "message": "The generator hall control run just tripped. Someone is cutting backup power. Get down there." }
+              "condition": "false",
+              "onceOnly": true
             },
             {
               "_comment": "S4-I5 A: HaX confirms the move after the Architect's redirect call. Plain text, no ink braces.",
@@ -1978,6 +1977,56 @@ scada_password = "CascadeWindow19"
               "onceOnly": true,
               "setGlobal": { "rfid_guide_offered": true },
               "sendTimedMessage": { "delay": 9500, "message": "Server hall door, far side of this floor, wants a server-zone badge. Hollis has one. His badge station prints them. RFID guide?" }
+            },
+            {
+              "_comment": "C-2: Hollis has turned. Hold the fight tips until the fight is over or the player leaves the checkpoint.",
+              "eventPattern": "npc_hostile_state_changed",
+              "condition": "data.npcId === 'ray_hollis' && data.isHostile === true && data.restored !== true",
+              "onceOnly": true,
+              "setGlobal": { "hollis_fight_tips_pending": true }
+            },
+            {
+              "_comment": "C-2: player left Hollis's room with him still up. Now the held tips can land.",
+              "eventPattern": "room_entered:operations_floor",
+              "condition": "globalVars.hollis_fight_tips_pending === true && !globalVars.hollis_ko && !globalVars.fight_tip_sent",
+              "onceOnly": true,
+              "setGlobal": { "fight_tip_sent": true },
+              "sendTimedMessage": { "delay": 5000, "message": "He's coming for you. Face him and hit him: F to punch, keep pressing for a harder one. Hold Q to block." }
+            },
+            {
+              "_comment": "C-2: Hollis-specific tip, held until the player is out of the checkpoint and Hollis is still up.",
+              "eventPattern": "room_entered:operations_floor",
+              "condition": "globalVars.hollis_fight_tips_pending === true && !globalVars.hollis_ko",
+              "onceOnly": true,
+              "setGlobal": { "hollis_fight_tips_pending": false },
+              "sendTimedMessage": { "delay": 9500, "message": "Hollis first: he's slower than you, and he won't leave the checkpoint. Walk out of reach if it goes badly." }
+            },
+            {
+              "_comment": "C-2: Hollis calmed without a KO. Deliver the held tip now the fight is over.",
+              "eventPattern": "npc_hostile_state_changed",
+              "condition": "data.npcId === 'ray_hollis' && data.isHostile === false && globalVars.hollis_fight_tips_pending === true && !globalVars.hollis_ko",
+              "onceOnly": true,
+              "setGlobal": { "hollis_fight_tips_pending": false },
+              "sendTimedMessage": { "delay": 1500, "message": "Hollis first: he's slower than you, and he won't leave the checkpoint. Walk out of reach if it goes badly." }
+            },
+            {
+              "_comment": "C-2: Hollis is down. Drop the held fight tips; the KO text already names the badge.",
+              "eventPattern": "npc_ko:ray_hollis",
+              "condition": "globalVars.hollis_fight_tips_pending === true",
+              "onceOnly": true,
+              "setGlobal": { "hollis_fight_tips_pending": false }
+            },
+            {
+              "_comment": "B-3: track vault occupancy so the Architect T-30 call can wait until the player leaves.",
+              "eventPattern": "room_entered:cable_vault",
+              "cooldown": 0,
+              "setGlobal": { "in_cable_vault": true }
+            },
+            {
+              "eventPattern": "room_entered",
+              "condition": "data.roomId !== 'cable_vault'",
+              "cooldown": 0,
+              "setGlobal": { "in_cable_vault": false }
             }
           ],
           "itemsHeld": [
@@ -2173,7 +2222,7 @@ scada_password = "CascadeWindow19"
             {
               "_comment": "T-30 equivalent: first contact once the player is inside. A withheld voiced call (No caller ID, his terminal look), not an auto-opened one, so the ringer waits for any open conversation or terminal before it rings (lesson 20). Declined or missed, it leaves taunt_t30_vm. PASS 5 scenario design r1 (m4): skipped when T-20 has already played, because T-20 was then the first contact and this call would ring on dead air.",
               "eventPattern": "room_entered:operations_floor",
-              "condition": "!globalVars.architect_t20_played && !globalVars.grid_saved",
+              "condition": "!globalVars.architect_t20_played && !globalVars.grid_saved && !globalVars.in_cable_vault && !globalVars.architect_contact",
               "onceOnly": true,
               "setGlobal": { "architect_contact": true },
               "delayMs": 8000,
@@ -2306,6 +2355,17 @@ scada_password = "CascadeWindow19"
               "targetKnot": "redirect_live",
               "ring": { "withheld": true },
               "disableClose": true
+            },
+            {
+              "_comment": "B-3: T-30 waits while the player is in the cable vault, so it does not stack on Park. Ring on the way back up if first contact has not landed.",
+              "eventPattern": "room_entered:generator_room",
+              "condition": "globalVars.vault_entered === true && !globalVars.architect_contact && !globalVars.grid_saved && !globalVars.architect_t20_played",
+              "onceOnly": true,
+              "setGlobal": { "architect_contact": true },
+              "delayMs": 500,
+              "conversationMode": "phone-chat",
+              "targetKnot": "taunt_t30",
+              "ring": { "withheld": true, "onMissed": "voicemail", "voicemailKnot": "taunt_t30_vm" }
             }
           ]
         },
@@ -2965,6 +3025,12 @@ scada_password = "CascadeWindow19"
               "eventPattern": "game_loaded",
               "condition": "globalVars.mercer_left === true",
               "setVisible": false
+            },
+            {
+              "_comment": "B-1: after the feeders are reclosed, a reopen must not resume sabotage_running_rest. Person-chat opens on currentKnot.",
+              "eventPattern": "global_variable_changed:mercer_sabotage_reversed",
+              "condition": "value === true",
+              "targetKnot": "start"
             }
           ]
         }
@@ -3022,6 +3088,13 @@ scada_password = "CascadeWindow19"
           "takeable": false,
           "readable": true,
           "observations": "The countdown display, four feet wide. The sequence is loaded and waiting for its start signal.",
+          "observationVariants": [
+            { "condition": "globalVars.breakers_lost", "value": "The countdown display, four feet wide. Twelve substations south of the city are dark, and crews are reclosing by hand." },
+            { "condition": "globalVars.mercer_sabotage_started && !globalVars.mercer_sabotage_reversed", "value": "The countdown display, four feet wide. The feeders are opening. The reclose panel is on the wall by the mimic board." },
+            { "condition": "globalVars.grid_saved", "value": "The countdown display, four feet wide. The sequence has stopped. Nobody has thought to switch it off." },
+            { "condition": "globalVars.countdown_expired", "value": "The countdown display, four feet wide. Step one has run. Seattle is dark. The rest of the sequence is waiting on the abort." },
+            { "condition": "globalVars.cascade_armed", "value": "The countdown display, four feet wide. The sequence is counting down." }
+          ],
           "text": "AUTOMATED SEQUENCE -- LOADED\nAWAITING START SIGNAL FROM HOST\n\nThe sequence is local. Once the host starts it, it does not phone home, it cannot be paused from outside this building, and it does not care whether anyone is watching it.",
           "textVariants": [
             { "condition": "globalVars.breakers_lost", "value": "FEEDERS OPEN. 12 SUBSTATIONS SOUTH OF THE CITY DARK. CREWS RECLOSING BY HAND. ABOUT 2 HOURS." },
@@ -3495,6 +3568,8 @@ scada_password = "CascadeWindow19"
     "fight_tip_sent": false,
     "plant_nudge_sent": false,
     "park_hint_given": false,
-    "park_left": false
+    "park_left": false,
+    "in_cable_vault": false,
+    "hollis_fight_tips_pending": false
   }
 }

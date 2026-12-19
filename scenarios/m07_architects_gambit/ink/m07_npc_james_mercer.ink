@@ -59,6 +59,9 @@ VAR sabotage_quiet = false
 {mercer_sabotage_started and not mercer_sabotage_reversed and not breakers_lost:
     -> sabotage_running
 }
+{mercer_ko:
+    -> mercer_down
+}
 {mercer_fate != "":
     -> already_resolved
 }
@@ -95,6 +98,9 @@ Dr. James Mercer: James Mercer. I'd offer a hand, but you'd refuse it.
 // ================================================
 
 === sabotage_running ===
+{mercer_sabotage_reversed or breakers_lost:
+    -> start
+}
 {mercer_ko:
     Narrator: He is out cold. The feeders he opened stay open. The reclose panel on the wall by the mimic board will close them.
 - else:
@@ -105,13 +111,26 @@ Dr. James Mercer: James Mercer. I'd offer a hand, but you'd refuse it.
 -> sabotage_running_rest
 
 === sabotage_running_rest ===
+{mercer_sabotage_reversed or breakers_lost:
+    -> start
+}
+{mercer_ko:
+    -> mercer_down
+}
 {not sabotage_quiet:
     Narrator: The feeders are still opening. The reclose panel is on the wall by the mimic board.
 }
 ~ sabotage_quiet = false
 + [(Leave him.)]
+    ~ sabotage_quiet = true
     #exit_conversation
     -> sabotage_running_rest
+
+=== mercer_down ===
+Narrator: He is out cold on the floor by the console.
++ [(Leave him.)]
+    #exit_conversation
+    -> mercer_down
 
 // ================================================
 // THE STANCE -- what the player records about themselves

@@ -8,7 +8,7 @@
   { "talk": "hollis", "knot": "start", "picks": ["I'm on the contractor list", "Walk at him"] },
   { "said": ["Nice try. Keep your hands where I can see them.", "One more push and this turns into a fight.", "[choice] Put it down. (Fight him.)", "[choice] I'm stepping back."] },
   { "talk": "hollis", "knot": "hostile_option", "picks": ["Put it down"] },
-  { "said": ["He comes off the frame at you with his fists up. He won't come quietly.", "Hollis first: he's slower than you, and he won't leave the checkpoint. Walk out of reach if it goes badly."], "notSaid": ["To get clear, click open floor and walk", "He's coming for you. Face him and hit him"] },
+  { "said": ["He comes off the frame at you with his fists up. He won't come quietly."], "notSaid": ["To get clear, click open floor and walk", "He's coming for you. Face him and hit him", "Hollis first: he's slower than you, and he won't leave the checkpoint. Walk out of reach if it goes badly."] },
   { "ko": "ray_hollis" },
   { "said": ["Hollis is down"], "notSaid": ["Hands down"] },
   { "pickup": "hollis_server_badge" },
