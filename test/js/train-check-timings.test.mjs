@@ -11,7 +11,6 @@ import { tmpdir } from 'node:os';
 const here = dirname(fileURLToPath(import.meta.url));
 const tools = join(here, '..', '..', 'tools', 'playtest');
 // The nested train sorts itself against its own main: drop overrides exported for an outer train.
-// Outer-train settings and node --test's NODE_TEST_CONTEXT (which switches the nested runner to binary output) stay out.
 const { TRAIN_CHECK_TIER: _t, TRAIN_TIER_BASE: _b, MAPDRIFT_BASE: _m, SHELL_X: _s, NODE_TEST_CONTEXT: _c, ...cleanEnv } = process.env;
 let root;
 
