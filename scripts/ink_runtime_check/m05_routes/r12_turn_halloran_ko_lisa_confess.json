@@ -202,9 +202,16 @@
     "You knew people would die",
     "help us, and we'll help Elena",
     "Three months",
-    "Go back to your desk",
     "I need everything",
     "Pull the drive"
+   ]
+  },
+  {
+   "said": [
+    "You tell him to go back to his desk, feed them your data"
+   ],
+   "notSaid": [
+    "Go back to your desk. Feed them"
    ]
   },
   {
@@ -229,7 +236,8 @@
   },
   {
    "set": {
-    "recruiter_deal_offered": true, "recruiter_deal_decided": true,
+    "recruiter_deal_offered": true,
+    "recruiter_deal_decided": true,
     "recruiter_deal_accepted": true
    }
   },
@@ -247,7 +255,9 @@
   },
   {
    "talk": "debrief",
-   "picks": ["She offered to keep me out"]
+   "picks": [
+    "She offered to keep me out"
+   ]
   },
   {
    "said": [
@@ -274,8 +284,10 @@
     "two short"
    ]
   },
-  { "note": "maxRun relaxed from 9 to 20: the trimmed debrief (DEBRIEF_TRIM_HANDOVER.md) is mostly linear, 12 to 19 lines before its one choice." },
-{
+  {
+   "note": "maxRun relaxed from 9 to 20: the trimmed debrief (DEBRIEF_TRIM_HANDOVER.md) is mostly linear, 12 to 19 lines before its one choice."
+  },
+  {
    "maxRun": 20
   }
  ]

@@ -1,0 +1,32 @@
+{
+ "steps": [
+  {
+   "note": "R87 (R3 N1): the full briefing route hears Patricia's name introduced once as the contact and 'expecting you' once, at the end."
+  },
+  {
+   "talk": "briefing",
+   "picks": [
+    "find out who sold",
+    "damage so far",
+    "Who's this going to",
+    "What's the mission",
+    "And the third",
+    "my cover",
+    "Who else will I meet",
+    "Anything else",
+    "Methodically",
+    "Any last advice"
+   ]
+  },
+  {
+   "said": [
+    "Your contact is Chief Security Officer Patricia Morgan",
+    "Patricia Morgan's expecting you. Go."
+   ],
+   "notSaid": [
+    "Patricia Morgan is expecting you",
+    "with proof. Patricia Morgan's expecting you"
+   ]
+  }
+ ]
+}
