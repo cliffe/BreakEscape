@@ -12,8 +12,8 @@ import { tmpdir } from 'node:os';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const top = join(here, '..', '..');
-// Outer-train settings and node --test's NODE_TEST_CONTEXT (which switches the nested runner to binary output) stay out.
-const { TRAIN_CHECK_TIER: _t, TRAIN_TIER_BASE: _b, MAPDRIFT_BASE: _m, SHELL_X: _s, NODE_TEST_CONTEXT: _c, ...cleanEnv } = process.env;
+// Outer-train settings (tier, bases, the bot's TRAIN_CHECK_SKIP_* rerun flags) and node --test's NODE_TEST_CONTEXT (which switches the nested runner to binary output) stay out.
+const { TRAIN_CHECK_TIER: _t, TRAIN_TIER_BASE: _b, MAPDRIFT_BASE: _m, SHELL_X: _s, NODE_TEST_CONTEXT: _c, TRAIN_CHECK_SKIP_RAILS: _sr, TRAIN_CHECK_SKIP_JS: _sj, TRAIN_CHECK_SKIP_CORPUS: _sc, ...cleanEnv } = process.env;
 const env = { ...cleanEnv, PATH: `${dirname(process.execPath)}:${process.env.PATH}` };
 let root, repo;
 
@@ -55,7 +55,7 @@ before(() => {
     put('scripts/validate_scenario.rb', 'src = File.read(ARGV[0]); puts "validated #{ARGV[0]}"; exit(src.include?("BROKEN") ? 1 : 0)\n');
     put('scripts/validate_realism_skin.rb', '# validate(data, scenarios_dir: nil)\n');
     put('tools/check_mapping_index_drift.rb', 'puts "mapdrift: 0 drifted"\n');
-    put('tools/run-ink-routes.sh', '#!/usr/bin/env bash\necho "ink-routes exit 0: 0 routes, 0 failed"\n', 0o755);
+    put('tools/run-ink-routes.sh', '#!/usr/bin/env bash\necho "ink-routes exit 0: 0 routes, 0 failed (args: ${*:2})"\n', 0o755);
     put('bin/rails', '#!/usr/bin/env bash\nshift\nprintf "%s\\n" "$@" >> "$RAILS_LOG"\n' +
         'if grep -l FAIL_ME "$@" >/dev/null 2>&1; then echo "1 runs, 1 assertions, 1 failures, 0 errors, 0 skips"; exit 1; fi\n' +
         'echo "$# runs, $# assertions, 0 failures, 0 errors, 0 skips"\n', 0o755);
@@ -137,7 +137,9 @@ test('train-check.sh: a scenario train validates it and runs only the picked tes
     assert.match(sum, /^scenario-tests for alpha_one: 1 Rails, 2 JS, plus opened-scan/m);
     assert.match(sum, /^scenario-js exit 0: Files: 2 passed, 0 failed, 2 total/m);
     assert.match(sum, /^opened-scan exit 0: /m);
-    assert.match(sum, /^ink-routes exit 0: /m);
+    // Only the routes that name alpha_one run (TO1).
+    assert.match(sum, /^ink-routes: routes naming alpha_one$/m);
+    assert.match(sum, /^ink-routes exit 0: .*\(args: --only alpha_one\) /m);
     assert.equal(rails, 'test/models/alpha_rails_test.rb\ntest/models/break_escape/payload_scan_opened_state_test.rb\n');
     assert.doesNotMatch(sum, /server pid|^corpus|^smoke exit/m);
     assert.ok(existsSync(join(root, 'tests.lock')), 'a scenario train takes the test lock');

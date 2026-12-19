@@ -100,6 +100,7 @@ export class PhoneChatMinigame extends MinigameScene {
         this.phoneId = safeParams.phoneId || 'player_phone';
         this.allowedNpcIds = safeParams.npcIds || null;  // Filter contacts to only these NPCs if provided
         this.isConversationActive = false;
+        this._menuHoldChose = false;
         
         console.log('📱 PhoneChatMinigame created', {
             npcId: this.currentNPCId,
@@ -365,8 +366,45 @@ export class PhoneChatMinigame extends MinigameScene {
     }
 
     /** An incoming call rings inside the phone (row 10): see PhoneChatUI.showIncomingCall. */
-    showIncomingCall(view) { this.ui?.showIncomingCall?.(view); }
-    hideIncomingCall() { this.ui?.hideIncomingCall?.(); }
+    showIncomingCall(view) {
+        // A full (non-held) panel is a new ring or Connecting: the next hold starts unchosen.
+        if (!view?.menuHold) this._menuHoldChose = false;
+        this.ui?.showIncomingCall?.(view);
+    }
+    hideIncomingCall() {
+        // Hang up, decline, or the panel coming down: a later call must not inherit the choice.
+        this._menuHoldChose = false;
+        this.ui?.hideIncomingCall?.();
+    }
+
+    /**
+     * True while a choice menu is showing or a line is still typing (or a choice is in flight).
+     * The ringer reads this so an incoming call does not take over mid-choice on another contact.
+     */
+    incomingCallShouldWait() {
+        if (!this.currentNPCId) return false;
+        if (this.ui?._choicesUp?.()) return true;
+        return this.incomingCallReplyBusy();
+    }
+
+    /**
+     * True while a line is still typing or a chosen reply is in flight. After the player picks
+     * a reply during a menu hold, the ringer waits only for this, then opens even if a new menu
+     * is showing (HaX's hub).
+     */
+    incomingCallReplyBusy() {
+        if (!this.currentNPCId) return false;
+        const ui = this.ui;
+        if (ui?.isTypewriting?.()) return true;
+        if (this._paceWake || ui?._paceActive) return true;
+        if (this._handlingChoice) return true;
+        const ind = ui?.elements?.typingIndicator;
+        if (ind && ind.style && ind.style.display && ind.style.display !== 'none') return true;
+        return false;
+    }
+
+    /** True once the player has picked a reply while a held call's strip was showing. */
+    incomingCallHoldChose() { return this._menuHoldChose === true; }
 
     /**
      * Handle keyboard input
@@ -374,8 +412,9 @@ export class PhoneChatMinigame extends MinigameScene {
      */
     handleKeyPress(event) {
         if (!this.gameState.isActive) return;
-        // The call panel covers the phone: a number key must not pick a reply nobody can see
-        if (this.ui?.incomingCallShowing?.() && /^[0-9]$/.test(event.key)) {
+        // The full call panel covers the phone: a number key must not pick a reply nobody can see.
+        // The held strip leaves the choices visible, so number keys still pick a reply.
+        if (this.ui?.incomingCallShowing?.() && !this.ui?.incomingCallCollapsed?.() && /^[0-9]$/.test(event.key)) {
             event.preventDefault();
             return;
         }
@@ -581,6 +620,7 @@ export class PhoneChatMinigame extends MinigameScene {
         
         // Update current NPC
         this.currentNPCId = npcId;
+        this._menuHoldChose = false;
         
         // Track NPC context for tag processing and minigame return flow
         window.currentConversationNPCId = npcId;
@@ -814,6 +854,10 @@ export class PhoneChatMinigame extends MinigameScene {
             // (first_contact etc.), so a reload resumes here rather than at the intro
             this.saveStoryState();
         } else {
+            // A panel return with no saved story replays nothing: spend the flag here too,
+            // so a later form return cannot replay on it (R2 m3)
+            if (this.params) this.params.panelReturn = false;
+
             // Engine-written VARs (00 S7): after the load's sync, the saved flags and any
             // restore-and-sync above, before the knot's first Continue
             window.npcConversationStateManager?.applyEngineVariables?.(npcId, this.conversation.engine?.story, { channel: 'phone-chat' });
@@ -1365,7 +1409,7 @@ export class PhoneChatMinigame extends MinigameScene {
     /** The thread is showing and nothing sits over it (incoming-call panel, dialog, menu). */
     _threadIsTop() {
         if (!this.gameState?.isActive || this.ui?.getCurrentView?.() !== 'conversation') return false;
-        if (this.ui.incomingCallShowing?.()) return false;
+        if (this.ui.incomingCallShowing?.() && !this.ui.incomingCallCollapsed?.()) return false;
         if (openModalCount() > 0) return false;
         const box = this.ui.elements?.messagesContainer;
         return !!box && box.getClientRects().length > 0;
@@ -1963,6 +2007,8 @@ export class PhoneChatMinigame extends MinigameScene {
             if (this._endingAsking && window.endingCheck?.isAsking?.()) window.endingCheck.nudge?.();
             return;
         }
+        // A held call opens once this reply has finished, even if the thread then shows a new menu.
+        if (this.ui?.incomingCallCollapsed?.()) this._menuHoldChose = true;
         this._handlingChoice = true;
         try { await this.handleChoice(choiceIndex); } finally {
             this._handlingChoice = false;
@@ -3150,6 +3196,7 @@ export class PhoneChatMinigame extends MinigameScene {
         this._emitConversationClosed(this.currentNPCId);
         this.isConversationActive = false;
         this.currentNPCId = null;
+        this._menuHoldChose = false;
         this.conversation = null;
         this.history = null;
         if (ringer) {

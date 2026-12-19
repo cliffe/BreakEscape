@@ -1,0 +1,13 @@
+{
+  "key": "513ef3a18bd581d2355d8a6654877db8",
+  "npc": "narrator",
+  "text": "The bar is still moving. The drive is the only thing holding it.",
+  "voice": "Algenib",
+  "style": "Cinematic noir detective voice over narrator.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m05_insider_trading",
+  "source": "generate",
+  "generated": "2026-12-19",
+  "recorded_at": "2026-12-19T15:00:21Z"
+}

@@ -331,7 +331,8 @@ I've told the Director. He'll say nothing to them. Neither will you.
 - m05_final_choice == "turn_double_agent":
     Torres' entry still reads "live". They never learned he turned.
 - m05_final_choice == "combat_lethal":
-    The entry is a closed file. No name on it.
+    // MI2 leg-4 proof: name whose entry it is (after the WREN line it read as WREN's).
+    Torres' entry is a closed file. No name on it any more.
 }
 {m07_found_tomb_gamma:
     You bagged the dossier. "Including the people." This is the people.
@@ -1263,6 +1264,11 @@ Sent. He'll read it tonight.
 ~ bring_in_said = true
 That's Helena done. Once you're on the plane, the archive's closed to us.
 // Scenario design R2 m1: the threads that close for good first, at most two.
+// MI2 leg-3 proof: a hostile Tran is the live danger, so he comes first and is never cut by the cap.
+{tran_hostile and tran_outcome == "left":
+    ~ open_told = open_told + 1
+    Tran's still loose, and he's after you.
+}
 {m08_nightshade_triple_agent and nightshade_file_held and not nightshade_file_decided:
     ~ open_told = open_told + 1
     You haven't said what we do with Nightshade's file.
@@ -1282,10 +1288,6 @@ That's Helena done. Once you're on the plane, the archive's closed to us.
 {open_told < 2 and tran_outcome == "left" and not tran_hostile:
     ~ open_told = open_told + 1
     Tran's still at his tapes. Arakawa's people can collect him.
-}
-{open_told < 2 and tran_hostile and tran_outcome == "left":
-    ~ open_told = open_told + 1
-    Tran's loose in the tape room.
 }
 // The notice isn't lost here (the debrief asks), so it is a heads-up outside the cap.
 // Playtest phase 5 m-1: notice_sent_here covers a send earlier in this same call.

@@ -814,6 +814,9 @@ export function measureMinigame(doc, win, cursor = null) {
       if (texts.length) texts[texts.length - 1].newest = true;
     }
     mg.querySelectorAll(MINIGAME_CONTROLS.join(', ')).forEach(add);
+    // The terminal skip hint is pointer-events: none, so it is not a control; toasts and phone
+    // texts must still keep off it (m07 proof G: a toast sat on "Space, Enter or click to skip").
+    mg.querySelectorAll('#phone-skip-hint, .phone-skip-hint').forEach((el) => { if (!el.hidden) add(el); });
     mg.querySelectorAll('*').forEach((el) => { if (!seen.has(el) && pointerCursor(el, cursor)) add(el); });
     for (const c of mg.querySelectorAll('canvas')) {
       if (c.classList.contains('person-chat-portrait')) continue;
@@ -905,9 +908,11 @@ function placeRingLayer(doc, win, lanes, measure, timerBox = null) {
   // The ringer owns the call: the ringtone and the nudges run on, and the next pass after the panel
   // closes shows the banner again only if the ringer still has it in the layer (an answered,
   // declined or missed call took it out of the layer, so nothing comes back).
+  // A minigame that yields to a call (the launch device) keeps the banner: Answer closes it for the
+  // call, so the banner stays up and tappable, placed over it as over any minigame.
   const call = layer.querySelector('.incoming-call');
   const ringing = !!call && !call.classList.contains('incoming-call-hold');
-  if (ringing && panelOpenIn(doc, win)) {
+  if (ringing && panelOpenIn(doc, win) && !yieldingMinigameOnly(doc, win)) {
     clear();
     // Focus on the banner's button would drop to <body> when the layer hides: hand it to the panel
     const focused = doc.activeElement;
@@ -978,6 +983,20 @@ function panelOpenIn(doc, win) {
   const m = win.MinigameFramework?.currentMinigame;
   if (m && !m._ending) return true;
   return POPUP_ROOTS.some((sel) => {
+    const el = doc.querySelector(sel);
+    return !!el && !!el.style && el.style.display !== '' && el.style.display !== 'none';
+  });
+}
+
+/**
+ * The open panel is a minigame that yields to a call (`yieldsToCall` true, as phone-ringer-dom.js
+ * reads it: never a conversation) and no workstation popup is up. The ringing banner shows over it.
+ */
+function yieldingMinigameOnly(doc, win) {
+  const m = win.MinigameFramework?.currentMinigame;
+  if (!m || m._ending || m.yieldsToCall !== true) return false;
+  if (m._sceneType === 'person-chat' || m._sceneType === 'phone-chat') return false;
+  return !POPUP_ROOTS.some((sel) => {
     const el = doc.querySelector(sel);
     return !!el && !!el.style && el.style.display !== '' && el.style.display !== 'none';
   });

@@ -211,7 +211,7 @@ test('cleanup skips conversation_closed for a phone closed for a call (row 10)',
 });
 
 test('the call panel blocks number keys and has a UI show/hide pair', () => {
-    assert.match(minigameSrc, /this\.ui\?\.incomingCallShowing\?\.\(\) && \/\^\[0-9\]\$\/\.test\(event\.key\)/);
+    assert.match(minigameSrc, /this\.ui\?\.incomingCallShowing\?\.\(\) && !this\.ui\?\.incomingCallCollapsed\?\.\(\) && \/\^\[0-9\]\$\/\.test\(event\.key\)/);
     assert.match(uiSrc, /showIncomingCall\(view\) \{/);
     assert.match(uiSrc, /hideIncomingCall\(\) \{/);
     assert.match(uiSrc, /cleanup\(\) \{\s*this\.hideIncomingCall\(\);/);
