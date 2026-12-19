@@ -31,6 +31,11 @@ VAR phantom_apologised = false
 VAR netherton_ko = false
 // Round 2 (re-review m5): set only by the KO safety net before the fate.
 VAR nightshade_ko_before_fate = false
+// PX fix 1 (M5): knocked down after "Not yet", with the confession on tape.
+VAR nightshade_ko_after_confession = false // Synced scenario global
+// PX fix 1 (M8): HaX in person struck or knocked down (globalVarOnKO / hostile latch).
+VAR hax_ko = false
+VAR hax_hostile = false
 VAR found_nightshade_profile = false
 // PASS 3 (P6): the door-audit check
 VAR named_on_evidence = false
@@ -69,12 +74,25 @@ VAR phantom_hostile = false
 // phone text 2.5 s into this scene, which blocks the phone, and went unseen. It
 // is read here, before Netherton speaks (M5, U4: a hedge, never a name).
 // Phase 4 dialogue C1 (D8-4): HaX's words in her own voice (Agent HaX resolves to
-// her displayName), and the corridor and the Director share one narrator line so
+// her displayName), and the Director's arrival and HaX's text share one narrator line so
 // the run before the stance stays within nine with a KO line.
+// PX fix 1 (M5, M8): "He used my line" only after his last line was heard (a KO
+// after "Not yet" skips it); a struck HaX is cooler and names the break room.
 { not nightshade_ko_before_fate:
-    Narrator: Netherton finds you in the corridor. He looks older than he did at the briefing a few hours ago. Your phone buzzes once: a voice note from HaX.
-    Agent HaX: I heard the room, 0x00. He used my line, afterwards, not during.
-    Agent HaX: Someone taught us both.
+    Narrator: Netherton finds you. He looks older than he did at the briefing a few hours ago. Your phone buzzes once: a voice note from HaX.
+    {
+    - nightshade_line_heard and (hax_ko or hax_hostile):
+        Agent HaX: I heard the room. He used my line.
+        Agent HaX: We still need to talk about the break room.
+    - nightshade_line_heard:
+        Agent HaX: I heard the room, 0x00. He used my line, afterwards, not during.
+        Agent HaX: Someone taught us both.
+    - hax_ko or hax_hostile:
+        Agent HaX: I heard the room.
+        Agent HaX: We still need to talk about the break room.
+    - else:
+        Agent HaX: I heard the room, 0x00. Get some sleep after this.
+    }
 - else:
     Narrator: Netherton finds you, empty-handed. He looks older than he did at the briefing a few hours ago.
 }
@@ -142,9 +160,13 @@ Director Magnus Netherton: Say it, Agent. I would rather hear it than watch you 
 - julian_ko or agnieszka_ko:
     Director Magnus Netherton: You knocked down one of the night watch while they were on duty. They were keeping the log, not hiding anything in it.
 }
+// PX fix 1 (M8): HaX struck or knocked down.
+{ hax_ko or hax_hostile:
+    Director Magnus Netherton: You struck your own handler. She'll work with you. I wouldn't count on more than that.
+}
 // Phase 4 dialogue C1 (D8-18): a player beat after the charge sheet, so the
 // conduct lines and the case don't run on as one speech.
-{ accused_vector or accused_phantom or vector_hostile or phantom_hostile or locker_seen_picked or offduty_agent_ko or analyst_ko or athena_ko or julian_ko or agnieszka_ko:
+{ accused_vector or accused_phantom or vector_hostile or phantom_hostile or locker_seen_picked or offduty_agent_ko or analyst_ko or athena_ko or julian_ko or agnieszka_ko or hax_ko or hax_hostile:
     -> conduct_beat ->
 }
 { named_on_evidence:
@@ -163,6 +185,10 @@ Director Magnus Netherton: Say it, Agent. I would rather hear it than watch you 
 {
 - named_by_hax:
     Director Magnus Netherton: {netherton_ko:You read the door audit to HaX while I was on my office floor.|You read the door audit to HaX, because after you struck me I would not have you in the room.} The name reached me secondhand.
+    // PX fix 1 (M7): a miss read to HaX is on the record; the same line as the named_on_evidence branch.
+    { audit_misread:
+        Director Magnus Netherton: Not on the first reading. I noticed.
+    }
     Director Magnus Netherton: Next time, bring the reading to me yourself.
 - audit_closed:
     Director Magnus Netherton: You gave me two wrong names. In the end I read the door myself.
@@ -198,9 +224,13 @@ Director Magnus Netherton: Say it, Agent. I would rather hear it than watch you 
     Director Magnus Netherton: We are using a man who trades lives.
     Director Magnus Netherton: Watch him as you would a live wire. If he burns you, it is on my signature.
 - else:
-    { nightshade_ko_before_fate:
+    {
+    - nightshade_ko_before_fate:
         Director Magnus Netherton: And you put him on the floor before he finished.
         Director Magnus Netherton: So he goes to the police with the case file, and without a word of his own on the record.
+    // PX fix 1 (M5): knocked down after the confession and "Not yet".
+    - nightshade_ko_after_confession:
+        Director Magnus Netherton: He confessed on tape, then you put him on the floor. The police get the file and the recording.
     - else:
         Director Magnus Netherton: The court has him, and we have no claim on him after that. I do not care.
     }
