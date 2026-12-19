@@ -8,6 +8,7 @@ Update 19 Dec (PX fix 1): M1 testimony once; M2 clone sign-off; M3 tidy wording;
 
 Update 19 Dec (PX R2 slice 1): M4 tell (`route_log_requested` 45 s after the breach; ATHENA's lobby bark; Nightshade's lab bark keyed on the tell); clean-route act (clock-out text, tidy and locker text); m1 same-clock locker text; m29 KO texts skipped once the debrief starts; m32 tidy blocked once the mole is named or the fate is decided.
 
+Update 19 Dec (PX R2 slice 2): m2 second-visit exits (`left_before`); m3/m8/m30 arrest and Tomb Gamma lines; m4 `nightshade_instinct_first` (synced; debrief drops "clock, not the face" after an instinct-first call); m5/m23 way-in and safe sentences are guarded appended HaX mappings (only while suite_code_found is not true); m13 PIN-device clause removed (no source); m20 pointer names the server log or HaX's timeline by what the player holds; m31 HaX voice note after a KO before the fate; t8 Director's reading plays his minutes line; t10 debrief order (this file). Not changed: m11, m12, m16, t7, t11 (live proofs), m33 (backstop opens the board; live proof).
 Update 19 Dec (PX R2 slice 1, R1 fixes): ATHENA's tell names a planning-access account, not terminal 03; the bark stays an early tell (`route_log_pulled` and `nightshade_tipped_off` both unset). Four-minute texts say "before he acts on it". The KO-before-he-spoke text skips once `start_debrief_cutscene` is set. Known limit: a reload before the 45 s / 240 s timers loses the tell and the act (delayed mappings are not persisted).
 
 ## 1. How to use and maintain this file
@@ -69,7 +70,7 @@ No clock times for the present night. Anchors: "Nine days ago I sent you to Port
 9. Safe: the Director's service number from the ops-floor Personnel Print Job opens it (code: see scenario). Holds the intercept, the suite code card, Okafor's evaluation and two sealed files. Netherton also says the suite code aloud on a correct naming if the player has not yet found it (`neth:audit_right`).
 10. Suite keypad (suite code). Confrontation opens on room entry when all_flags_submitted, mole_identified and not fate_decided, and not held_at_choice. disableClose.
 11. Disposition (`conf:the_choice`): arrest, triple agent, or "Not yet" (held_at_choice).
-12. Debrief on conversation_closed of the confrontation once fate_decided and all four flags are in (`sc` "all_in"). Credits on conversation_closed:closing_debrief.
+12. Debrief starts from the case board's close (IntelBoardMinigame completed or failed) once fate_decided and all four flags are in (`sc` "all_in"). The confrontation's close starts it only when the case was never closed (deduction_closed false); the debrief's `#verdict_close` backstop then opens the board. Room entry is the last backstop. Credits on conversation_closed:closing_debrief.
 
 Other naming routes: wrong names go to `neth:audit_wrong` (audit_misread; the first is a warning, the second sets audit_closed; both read the server's deduction_wrong_calls). With Netherton KO or hostile, HaX takes the reading by phone (`hax:hax_read_1` to `hax_read_right`, named_by_hax).
 

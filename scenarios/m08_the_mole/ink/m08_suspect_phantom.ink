@@ -23,6 +23,8 @@ VAR asked_stub = false
 VAR accused_phantom = false
 VAR mole_identified = false
 VAR apologised = false
+// R2 slice 2 (m2): the exit line differs on a second visit.
+VAR left_before = false
 // PASS 3 (P7): the door-audit beat.
 VAR found_badge_audit = false
 VAR asked_audit = false
@@ -156,14 +158,17 @@ Agent 0x88 'Phantom': And yes, I put myself there too. Charmed?
 - apologised:
     Agent 0x88 'Phantom': Go on. Finish it. I'll tell the Director you were right to look too.
 - accused_phantom and mole_identified:
-    Agent 0x88 'Phantom': So the logs got there. You still owe me an apology, but it can wait until he's in a room.
+    Agent 0x88 'Phantom': So the door audit got there in the end. You still owe me an apology, but it can wait until he's in a room.
 - accused_phantom:
     Agent 0x88 'Phantom': Pull the manifest. Then come and apologise, or come and cuff me. Not both.
 // Phase 4 dialogue C1 (D8-15): never accused, and the naming is done.
 - mole_identified:
     Agent 0x88 'Phantom': Not my collar, then. Tell the Director I was right to look.
+- left_before:
+    Agent 0x88 'Phantom': You know where I am. Check the morning.
 - else:
     Agent 0x88 'Phantom': Go and check my morning. When it backs me, tell the Director I was right to look.
 }
+~ left_before = true
 #exit_conversation
 -> back

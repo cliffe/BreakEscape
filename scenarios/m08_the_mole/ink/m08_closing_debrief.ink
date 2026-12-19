@@ -64,6 +64,8 @@ VAR athena_ko = false
 VAR vector_hostile = false
 VAR deduction_closed = false
 VAR phantom_hostile = false
+// R2 slice 2 (m4): the first call to the Director was Nightshade, before any audit. Synced scenario global.
+VAR nightshade_instinct_first = false
 
 === start ===
 #set_global:debrief_played:true
@@ -95,6 +97,11 @@ VAR phantom_hostile = false
     }
 - else:
     Narrator: Netherton finds you, empty-handed. He looks older than he did at the briefing a few hours ago.
+    // R2 slice 2 (m31): the struck-HaX note is not lost when Nightshade was put down before the fate.
+    { hax_ko or hax_hostile:
+        Narrator: Your phone buzzes once: a voice note from HaX.
+        Agent HaX: We still need to talk about what you did in the break room.
+    }
 }
 {
 - netherton_ko:
@@ -170,10 +177,19 @@ Director Magnus Netherton: Say it, Agent. I would rather hear it than watch you 
     -> conduct_beat ->
 }
 { named_on_evidence:
+    // R2 slice 2 (m4): "the clock, not the face" only when the first call was not the face.
     { named_before_box:
-        Director Magnus Netherton: You named him to me before the box did, on something I could put in front of a lawyer. You read the clock, not the face.
+        { nightshade_instinct_first:
+            Director Magnus Netherton: You told me it was him on instinct, and then you proved it, before the box did, on something I could put in front of a lawyer.
+        - else:
+            Director Magnus Netherton: You named him to me before the box did, on something I could put in front of a lawyer. You read the clock, not the face.
+        }
     - else:
-        Director Magnus Netherton: The box gave me the times. You gave me the man at the keyboard, off a door log. You read the clock, not the face.
+        { nightshade_instinct_first:
+            Director Magnus Netherton: The box gave me the times. You gave me the man at the keyboard, off a door log, after you had already told me it was him.
+        - else:
+            Director Magnus Netherton: The box gave me the times. You gave me the man at the keyboard, off a door log. You read the clock, not the face.
+        }
     }
     { audit_misread:
         Director Magnus Netherton: Not on the first reading. I noticed.
@@ -194,7 +210,11 @@ Director Magnus Netherton: Say it, Agent. I would rather hear it than watch you 
     Director Magnus Netherton: You gave me two wrong names. In the end I read the door myself.
     Director Magnus Netherton: Next time, read it once, and read it right.
 - suspect_theory == "vector" || suspect_theory == "phantom":
-    Director Magnus Netherton: Your first name for me was the wrong one. You came back and corrected it, which is worth more than being right first.
+    { audit_misread:
+        Director Magnus Netherton: Your first name for me was wrong too. You came back and corrected it, which is worth more than being right first.
+    - else:
+        Director Magnus Netherton: Your first name for me was the wrong one. You came back and corrected it, which is worth more than being right first.
+    }
     // Phase 4 dialogue C1 (D8-19): one man named, and not stacked on an accusation line.
     { not (accused_vector or accused_phantom):
         Director Magnus Netherton: {suspect_theory == "vector":Vector|Phantom} spent a night under a suspicion he did not earn. Buy him a drink. The service won't.
@@ -235,7 +255,7 @@ Director Magnus Netherton: Say it, Agent. I would rather hear it than watch you 
         Director Magnus Netherton: The court has him, and we have no claim on him after that. I do not care.
     }
 }
-Director Magnus Netherton: One more for the report. My own code server let you in without a password.
+Director Magnus Netherton: My own code server let you in without a password. I will have it locked before morning.
 -> hub
 
 === hub ===

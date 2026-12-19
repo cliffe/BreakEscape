@@ -122,13 +122,13 @@ So I'm going to be very professional tonight. Bear with me.
 + { not mole_identified and not audit_closed } [What does the Director need from me?]
     {
     - (netherton_ko or netherton_hostile) and not found_badge_audit:
-        {netherton_ko:He's on his floor|He won't hear it from you now}, so it's me you read it to.
+        {netherton_ko:He's out cold|He won't hear it from you now}, so it's me you read it to.
         Read the door log, not the faces. The door audits are in the Security Archives.
     // PASS 5 (alignment C3, K2): the KO reading needs a clock source too.
     - (netherton_ko or netherton_hostile) and not (found_timeline or found_access_logs_hint or found_access_logs):
         You've got the door. Now the clock: when was the plan opened? My timeline's on the break-room table.
     - netherton_ko or netherton_hostile:
-        {netherton_ko:He's on his floor|He won't hear it from you now}, so it's me you read it to.
+        {netherton_ko:He's out cold|He won't hear it from you now}, so it's me you read it to.
         Tell me who it is when you're sure.
     - not found_badge_audit:
         A name he can stand behind, and you haven't got one yet.
@@ -283,7 +283,7 @@ Who opened the plan?
 === hax_read_miss ===
 // lint: call-knot
 #set_global:audit_misread:true
-That's a miss, and it's on the record. Read the door against the minute, not the man.
+That's a miss, and it's on the record. Who was still inside that lab when the plan opened?
 -> hax_read_1.names
 
 === hax_read_right ===
