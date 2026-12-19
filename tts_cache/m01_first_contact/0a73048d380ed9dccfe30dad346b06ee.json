@@ -1,0 +1,13 @@
+{
+  "key": "0a73048d380ed9dccfe30dad346b06ee",
+  "npc": "sarah_obrien",
+  "text": "Yeah. Something about time zones, but...",
+  "voice": "Kore",
+  "style": "Friendly, warm receptionist in her early thirties. Speak with a consistent Irish (Dublin) accent throughout — do not shift to any other accent. Use a warm, mid-range pitch. Speak naturally and helpfully.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m01_first_contact",
+  "source": "generate",
+  "generated": "2026-12-19",
+  "recorded_at": "2026-12-19T10:55:58Z"
+}
