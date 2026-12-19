@@ -13,10 +13,10 @@ One lobby, one vault. The vault door (north) and the wall safe both take a PIN. 
 | Story aims | 0 |
 | Total tasks | 0 (0 optional) |
 | VM flag challenges | 0 |
-| Physical locks | 3 |
+| Physical locks | 5 |
 | AND-gate convergences | 0 |
 | Rooms | 2 |
-| Puzzle graph nodes / edges | 5 / 3 |
+| Puzzle graph nodes / edges | 7 / 5 |
 | Story graph nodes / edges | 0 / 0 |
 
 ## Critical Path
@@ -73,15 +73,19 @@ flowchart TD
 
   door_vault["Vault<br/>PIN lock"]
   vault("Vault")
+  lock_case_reader_custom["Case (custom refusal)<br/>Biometric lock"]
+  lock_case_reader_default["Case (default refusal)<br/>Biometric lock"]
   lock_wall_safe["Wall safe<br/>PIN lock"]
   lock_clean_safe["Clean safe<br/>PIN lock"]
   lobby("Lobby")
 
   door_vault --> vault
+  lobby --> lock_case_reader_custom
+  lobby --> lock_case_reader_default
   lobby --> lock_wall_safe
   lobby --> lock_clean_safe
 
-  class door_vault,lock_wall_safe,lock_clean_safe lock
+  class door_vault,lock_case_reader_custom,lock_case_reader_default,lock_wall_safe,lock_clean_safe lock
   class vault,lobby room
   class node_start start
 ```
@@ -139,15 +143,19 @@ flowchart TD
 
   door_vault["Vault<br/>PIN lock"]
   vault("Vault")
+  lock_case_reader_custom["Case (custom refusal)<br/>Biometric lock"]
+  lock_case_reader_default["Case (default refusal)<br/>Biometric lock"]
   lock_wall_safe["Wall safe<br/>PIN lock"]
   lock_clean_safe["Clean safe<br/>PIN lock"]
   lobby("Lobby")
 
   door_vault --> vault
+  lobby --> lock_case_reader_custom
+  lobby --> lock_case_reader_default
   lobby --> lock_wall_safe
   lobby --> lock_clean_safe
 
-  class door_vault,lock_wall_safe,lock_clean_safe lock
+  class door_vault,lock_case_reader_custom,lock_case_reader_default,lock_wall_safe,lock_clean_safe lock
   class vault,lobby room
   class node_start start
 ```
@@ -217,25 +225,31 @@ flowchart TD
   rc_sign_pin_dust_1{"Sign: PIN dust"}
   rc_dust_kit_2{"Fingerprint Kit"}
   rc_dust_pin_cracker_3{"PIN Cracker"}
-  rc_wall_safe_4[["Wall safe"]]
-  rc_wall_safe_note_5{"Wall safe note"}
-  rc_clean_safe_6[["Clean safe"]]
-  rc_clean_safe_note_7{"Clean safe note"}
-  rc_vault_note_8{"Vault note"}
+  rc_case_reader_custom_4{"Case (custom refusal)"}
+  rc_case_reader_default_5{"Case (default refusal)"}
+  rc_owner_print_note_6{"Owner's Memo"}
+  rc_wall_safe_7[["Wall safe"]]
+  rc_wall_safe_note_8{"Wall safe note"}
+  rc_clean_safe_9[["Clean safe"]]
+  rc_clean_safe_note_10{"Clean safe note"}
+  rc_vault_note_11{"Vault note"}
 
   lobby --> vault
   lobby --> rc_sign_pin_dust_1
   lobby --> rc_dust_kit_2
   lobby --> rc_dust_pin_cracker_3
-  lobby --> rc_wall_safe_4
-  rc_wall_safe_4 --> rc_wall_safe_note_5
-  lobby --> rc_clean_safe_6
-  rc_clean_safe_6 --> rc_clean_safe_note_7
-  vault --> rc_vault_note_8
+  lobby --> rc_case_reader_custom_4
+  lobby --> rc_case_reader_default_5
+  lobby --> rc_owner_print_note_6
+  lobby --> rc_wall_safe_7
+  rc_wall_safe_7 --> rc_wall_safe_note_8
+  lobby --> rc_clean_safe_9
+  rc_clean_safe_9 --> rc_clean_safe_note_10
+  vault --> rc_vault_note_11
 
   class lobby room
   class vault lock
-  class rc_sign_pin_dust_1,rc_dust_kit_2,rc_dust_pin_cracker_3,rc_wall_safe_note_5,rc_clean_safe_note_7,rc_vault_note_8 item
-  class rc_wall_safe_4,rc_clean_safe_6 container
+  class rc_sign_pin_dust_1,rc_dust_kit_2,rc_dust_pin_cracker_3,rc_case_reader_custom_4,rc_case_reader_default_5,rc_owner_print_note_6,rc_wall_safe_note_8,rc_clean_safe_note_10,rc_vault_note_11 item
+  class rc_wall_safe_7,rc_clean_safe_9 container
   class node_start start
 ```
