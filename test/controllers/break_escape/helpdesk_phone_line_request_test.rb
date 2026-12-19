@@ -67,10 +67,11 @@ module BreakEscape
     end
 
     # Both sides of one rule on one state: the room is served by the real gated-door NPC route but
-    # not promoted. The §3.6 object-action gate and the helpdesk phone-line check must agree, and
-    # both must open together when the room is earned. Promotion here is the PIN unlock of the
-    # split gated door (the credential branch of the unlock action, which removes the room from
-    # npcRouteRooms); the viaPass sync path needs a server-owned pass global this fixture lacks.
+    # not yet earned. The §3.6 object-action gate and the helpdesk phone-line check must agree, and
+    # both must open together when the room is earned. Earn here is the PIN unlock of the split
+    # gated door, which writes unlockedRooms. viaCredential (rfid or key) would also drop the room
+    # from npcRouteRooms; this fixture's door is a PIN lock, and viaPass needs a server-owned pass
+    # global the fixture lacks. room_earned? and the object gate both treat unlockedRooms as earned.
     test 'a served route room refuses the phone to the object gate and the desk alike until promoted' do
       data = HS.scenario('phoneLine' => LINE)
       data['rooms']['lobby']['npcs'] << { 'id' => LINE, 'displayName' => 'Quay line', 'npcType' => 'phone', 'phoneId' => 'quay_phone' }
@@ -106,7 +107,6 @@ module BreakEscape
       assert_response :success, response.body
       @game.reload
       assert_includes @game.player_state['unlockedRooms'], 'finance_office'
-      assert_not_includes Array(@game.player_state['npcRouteRooms']), 'finance_office'
 
       object_action.call
       assert_response :success, response.body
