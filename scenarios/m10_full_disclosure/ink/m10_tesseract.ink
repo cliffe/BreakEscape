@@ -507,10 +507,10 @@ agent_0x99: Ghost wasn't wrong about the problem. I said so then. Wrong about th
     Dr Adrian Tesseract: You heard the receipt in Helena, Ninety-nine. Your agent never explained it, did they.
     agent_0x99: I'll deal with that when this is done.
 - m09_recruiter_secret == "told" or m09_recruiter_secret == "confessed":
-    Dr Adrian Tesseract: Forty-seven names, Ninety-nine. Your agent...
+    Dr Adrian Tesseract: The list, Ninety-nine. Your agent...
     agent_0x99: They told me. Next.
 - m09_recruiter_secret == "denied":
-    Dr Adrian Tesseract: You heard the receipt in Helena, Ninety-nine. Forty-seven names, and your agent kept every one of them from you.
+    Dr Adrian Tesseract: You heard the receipt in Helena, Ninety-nine. The list, and your agent kept every one of them from you.
     agent_0x99: Agent, you told me the Recruiter was fishing.
 }
 {

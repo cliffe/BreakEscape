@@ -119,7 +119,7 @@ Starts: the release is fixed for six; the head-start result; his case. Never say
 | Derek: "You beat a marketing manager and called it a war." (one line per m01 ending) | m01_final_choice fight (also recruit, expose, surrender, arrest) | `tess:rec_derek` |
 | Ghost's lesson, St. Catherine's (the m02 call) | m02_completed and not tess_lesson_said | `tess:case_lesson` |
 | "Two of yours died at the sites nobody covered." | first cold record; option gate m07 or m09 (item 17) | `tess:rec_cold` |
-| Recruiter: "You heard the receipt in Helena" (kept) / "Forty-seven names, Ninety-nine." (told, confessed) / "your agent kept every one of them from you" (denied) | m09_recruiter_secret | `tess:case_recruiter` |
+| Recruiter: "You heard the receipt in Helena" (kept) / "The list, Ninety-nine." (told, confessed) / "The list, and your agent kept every one of them from you" (denied) | m09_recruiter_secret | `tess:case_recruiter` |
 | "You bought WREN from my Recruiter."; "offered you a name. You wouldn't buy it." | m09_recruiter_offer double_crossed or taken; named or refused with m09_albion_notified | `tess:case_recruiter` |
 | Ex1 (price). Replies by gate: "I knew." (margin or Asante read); "I signed it." (sheet read only); "I can. I did the sums." (neither); "No. It wouldn't." (m07 hardened); "One agent is an anecdote." (clean first day); "I had him as rounding." (m02_bed4_manually_stabilised); "Derek paid it." (m09_cage_bin derek_file); "True, and beside the point." (m04 full) | as listed, else `exch_1_plain` | `tess:exch_1_menu` |
 | Ex2 (reason). "No. I didn't send it." answers the player's accusation that he wrote the notice and kept it. Others: "Done properly. Yes." (m02_exposed_hospital); "Sooner than I managed." (m09_albion_notified); "No. You'd rather the slow way." (m09 named) | player pick, gated as listed | `tess:exch_2_menu` |
@@ -329,7 +329,7 @@ Organisations: SAFETYNET, the Council, ENTROPY, Zero Day, Critical Mass, Social 
 | Resale buyers (Ghost) | five | `ghost:selling`, `hax:console_menu`, `six:numbers_core` |
 | Zero Day buyers (traced) | four | `six:numbers_core` |
 | Backdoor queue | forty-seven million systems (fourteen million if m07_team_redirected) | `hax:backdoor_topic`, `tess:console_stop` |
-| Recruiter's list ("the forty-seven") | forty-seven names | `tess:case_recruiter` "Forty-seven names, Ninety-nine." |
+| Recruiter's list ("the forty-seven") | forty-seven names; at the core Tesseract says "the list" | `tess:case_recruiter` "The list, Ninety-nine." |
 | Infusion pumps | a hundred and forty hospitals | `tess:exch_2`, `tess:database_costs` |
 | Hospitals fixed after St. Catherine's | forty | `tess:exch_2`, `six:season` |
 | Vendors / patch window | forty / ninety days | `six:database_beat` |
