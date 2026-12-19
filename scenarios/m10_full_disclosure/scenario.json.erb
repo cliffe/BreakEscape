@@ -2144,7 +2144,11 @@ end
 <%# PX-M3b: the sheet nudge waits until the player leaves the hall. Appended last so no saved once index moves. %>
             { "eventPattern": "room_exited", "condition": "data.roomId === 'server_hall' && !globalVars.casualty_sheet_read && !globalVars.hax_jammed", "onceOnly": true, "sendTimedMessage": { "delay": 1500, "message": "You walked past his sheet on the workshop floor. It's worth the minute.", "skipIfGlobal": "casualty_sheet_read" } },
 <%# PX-M3b fallback: gallery is the stair room (no gallery_stair id). Jam warning if HaX never said it. Appended last. %>
-            { "eventPattern": "room_entered:gallery", "condition": "!globalVars.hax_stair_told", "onceOnly": true, "setGlobal": { "hax_stair_told": true }, "sendTimedMessage": { "delay": 1500, "message": "The gallery jams my signal. One room on your own." } }
+            { "eventPattern": "room_entered:gallery", "condition": "!globalVars.hax_stair_told", "onceOnly": true, "setGlobal": { "hax_stair_told": true }, "sendTimedMessage": { "delay": 1500, "message": "The gallery jams my signal. One room on your own." } },
+<%# M16: a sale burns a traced share; HaX names the cost once the jam is off. Appended last. %>
+            { "eventPattern": "conversation_closed:victoria_gallery", "condition": "globalVars.victoria_sold === true && globalVars.share_zero_day === 'traced'", "onceOnly": true, "setGlobal": { "share_zero_day": "released", "trace_burnt": true } },
+            { "eventPattern": "global_variable_changed:trace_burnt", "condition": "value === true && !globalVars.hax_jammed", "onceOnly": true, "sendTimedMessage": { "delay": 2500, "message": "Sterling sold us on her way out. Zero Day know we're at the lock, and they've dropped the route we were tracing." } },
+            { "eventPattern": "conversation_closed:victoria_gallery", "condition": "globalVars.victoria_sold === true && globalVars.share_zero_day === 'released' && !globalVars.trace_burnt && !globalVars.hax_jammed", "onceOnly": true, "sendTimedMessage": { "delay": 2500, "message": "Sterling sold us on her way out. Zero Day know we're at the lock, and their copy went out with nobody following it." } }
           ]
         },
 <%# --- Nightshade (RL 2.1): the table on three branches, the van on the silent one. Each copy is its own NPC; all koImmune. door_branch(): shown = triple_agent && shown_file; unshown = triple_agent; arrested = arrested && !ko_before_fate; else silent. --- %>
@@ -3671,7 +3675,7 @@ not_tethered = '!globalVars.nightshade_tethered'
     "power_room": {
       "type": "room_m10_power",
       "chatBackground": [{"x": [0.5, 1], "image": "assets/backgrounds/rooms/m10_power_room_blended.png"}, {"x": [0, 0.5], "image": "assets/backgrounds/rooms/m10_power_room_left_blended.png"}],
-      "lighting": {"mode": "motion", "ambient": "#b0b4bc", "darkAmbient": "#141a24", "emitters": {"m10_caged_lamp": {"intensity": 0}, "m10_load_board": {"color": "#ffb347", "radius": 30, "intensity": 0.45, "leds": 0.3, "ledColor": "#ffb347"}, "m10_bypass_panel": {"color": "#7dffa0", "radius": 8, "intensity": 0.45, "above": true}, "m10_key_isolator": [{"condition": "globalVars.gallery_shutter_cut === true", "color": "#7dffa0", "radius": 8, "intensity": 0.45, "above": true}, {"color": "#ffb040", "radius": 8, "intensity": 0.45, "above": true}], "aes_battery_rack": {"color": "#7dffa8", "radius": 26, "intensity": 0.3, "leds": 0.5, "ledColor": "#7dffa8"}, "pnw_batteries": {"color": "#7dffa8", "radius": 26, "intensity": 0.3, "leds": 0.5, "ledColor": "#7dffa8"}}},
+      "lighting": {"mode": "motion", "ambient": "#b0b4bc", "darkAmbient": "#141a24", "emitters": {"m10_caged_lamp": {"intensity": 0}, "m10_load_board": {"color": "#ffb347", "radius": 30, "intensity": 0.45, "leds": 0.3, "ledColor": "#ffb347"}, "m10_bypass_panel": {"color": "#7dffa0", "radius": 8, "intensity": 0.45, "above": true}, "m10_key_isolator": [{"condition": "globalVars.gallery_shutter_cut === true", "color": "#7dffa0", "radius": 8, "intensity": 0.45, "above": true}, {"color": "#ffb040", "radius": 8, "intensity": 0.45, "above": true}], "aes_battery_rack": {"color": "#7dffa8", "radius": 26, "intensity": 0.3, "leds": 0.5, "ledColor": "#7dffa8"}, "pnw_batteries": {"color": "#7dffa8", "radius": 26, "intensity": 0.3, "leds": 0.5, "ledColor": "#7dffa8"}}, "variants": [{"condition": "globalVars.gallery_shutter_cut === true", "flicker": {"dips": 2, "dipMs": [120, 200], "gapMs": [4000, 9000], "depth": 0.5}, "emitters": {"m10_load_board": {"color": "#ff5040", "radius": 30, "intensity": 0.3, "leds": 0.1, "ledColor": "#ff5040"}}}]},
       "door_sign": "Power Room",
       "locked": true,
       "lockType": "rfid",
@@ -3718,7 +3722,8 @@ not_tethered = '!globalVars.nightshade_tethered'
           "eventMappings": [
             <%= after_end_json.('power_room') %>
             { "eventPattern": "room_entered:power_room", "condition": "globalVars.m04_voltage_escaped === true && !globalVars.m04_static_left && !globalVars.closing_done", "setVisible": true },
-            { "eventPattern": "room_entered:power_room", "condition": "globalVars.m04_voltage_escaped === true && globalVars.m04_static_left_alone === true && !globalVars.closing_done", "setVisible": true }
+            { "eventPattern": "room_entered:power_room", "condition": "globalVars.m04_voltage_escaped === true && globalVars.m04_static_left_alone === true && !globalVars.closing_done", "setVisible": true },
+            { "eventPattern": "global_variable_changed:power_fight_over", "condition": "value === true && globalVars.voltage_outcome === 'ko' && !globalVars.closing_done", "onceOnly": true, "bark": "He wired half this board. I won't miss him." }
           ],
           "observations": "Wendell at the far panel, keeping very still and very busy."
         },
@@ -4283,7 +4288,8 @@ not_tethered = '!globalVars.nightshade_tethered'
             <%= after_end_json.('gallery') %>
             { "eventPattern": "room_entered:gallery", "condition": "globalVars.gallery_camera_blinded === true", "onceOnly": true, "bark": "Camera's dead again. I'll go and look." },
             { "eventPattern": "room_entered:gallery", "condition": "globalVars.gallery_camera_blinded === true", "walkOut": { "to": "server_hall" }, "delayMs": 1500 },
-            { "eventPattern": "room_entered:gallery", "condition": "globalVars.imran_outcome === 'talked_round' && !globalVars.gallery_camera_blinded", "onceOnly": true, "delayMs": 4000, "bark": "Where's Farah? She was on till six." }
+            { "eventPattern": "room_entered:gallery", "condition": "globalVars.imran_outcome === 'talked_round' && !globalVars.gallery_camera_blinded", "onceOnly": true, "delayMs": 4000, "bark": "Where's Farah? She was on till six." },
+            { "eventPattern": "room_entered:gallery", "condition": "globalVars.voltage_outcome === 'his_hands' && !globalVars.gallery_camera_blinded && !globalVars.closing_done", "onceOnly": true, "delayMs": 1500, "bark": "Camera had you on the stair. I'm watching you." }
           ],
           "observations": "The monitor post's guard, B. Haugen by the rota, with one eye on a small screen."
         },
@@ -4925,6 +4931,7 @@ m10_imports.keys.each { |from| import_rows << { 'from' => from, 'completed' => "
     "vos_secret_used": false,
     "victoria_gallery": "",
     "victoria_sold": false,
+    "trace_burnt": false,
     "vos_outcome": "",
     "head_start_killed": "",
     "share_zero_day": "live",
