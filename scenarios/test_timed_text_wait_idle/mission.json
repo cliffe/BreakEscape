@@ -3,7 +3,6 @@
   "description": "Engine trial: a sendTimedMessage with waitUntilIdle waits while any minigame is open and arrives once it closes (or at the maxWaitMs cap); an unflagged text arrives on time mid-minigame.",
   "difficulty_level": 1,
   "collection": "test_scenarios",
-  "playtest": "not_ready",
   "estimated_duration_minutes": 2,
   "test_type": "timed_text_wait_idle",
   "test_objective": "Press the Start button, then open the Safe and leave its PIN screen open: the unflagged text arrives after 5 seconds, the waitUntilIdle text (due at 10 seconds) only after you close the PIN screen"
