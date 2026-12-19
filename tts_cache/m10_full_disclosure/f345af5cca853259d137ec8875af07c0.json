@@ -1,0 +1,13 @@
+{
+  "key": "f345af5cca853259d137ec8875af07c0",
+  "npc": "reinforcement_a",
+  "text": "Down on the grating, now!",
+  "voice": "Sadachbia",
+  "style": "Hired night security in a converted Montana bunker. Consistent General American accent throughout -- do not shift to any other accent. Bored, wary, paid not to ask questions.",
+  "language": "en-US",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m10_full_disclosure",
+  "source": "generate",
+  "generated": "2026-12-19",
+  "recorded_at": "2026-12-19T04:08:07Z"
+}
