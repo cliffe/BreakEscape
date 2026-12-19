@@ -150,6 +150,51 @@ test('a knockout or a phone cutscene still closes the phone', () => {
     assert.equal(closeMinigameOnDamage(10, { framework: fw2, notify: () => {} }), true);
 });
 
+// m04 fix round 3 (game 25873): a locked reader under a hunter's hits closed on every hit (a hit about
+// each second, a pick plus an 800 ms scan to do), so the player was KO'd at the door from 100 HP.
+// What happens now: an attack already in flight can land while the reader is open and it stays open
+// (HP notice); no new attack starts while it is open (minigameBlocksAttacks, npc-attack-guard.test.mjs);
+// a knockout closes it.
+test('a hit leaves the fingerprint reader open, with an HP notice; a knockout still closes it', () => {
+    const fw = makeFramework();
+    fw.currentMinigame._sceneType = 'fingerprint-reader';
+    const notes = [];
+    assert.equal(closeMinigameOnDamage(5, { framework: fw, notify: (...a) => notes.push(a), hp: 85, maxHP: 100 }), false);
+    assert.ok(fw.currentMinigame, 'still open');
+    assert.deepEqual(fw.ended, []);
+    assert.equal(notes.length, 1);
+    assert.match(notes[0][0], /You're being hit! HP 85\/100\. Keep going, or step away \(Esc\) to fight back\./);
+    assert.equal(notes[0][1], 'warning');
+    // Other minigames still close on a hit (a lockpick, a keypad)
+    const fw2 = makeFramework();
+    fw2.currentMinigame._sceneType = 'lockpicking';
+    assert.equal(closeMinigameOnDamage(5, { framework: fw2, notify: () => {} }), true);
+    // The knockout hit closes the reader
+    assert.equal(closeMinigameOnDamage(5, { framework: fw, notify: () => {}, ko: true }), true);
+    assert.deepEqual(fw.ended, [false]);
+    assert.equal(fw.currentMinigame, null, 'closed by the knockout');
+});
+
+test('a hit on the open reader is not a damage close: minigameClosedByDamage stays false', async () => {
+    const { minigameClosedByDamage } = await import(pathToFileURL(join(dir, 'interrupt.mjs')).href);
+    const fw = makeFramework();
+    fw.currentMinigame._sceneType = 'fingerprint-reader';
+    const now = Date.now() + 10 * 60 * 1000; // well clear of any earlier test's close
+    assert.equal(closeMinigameOnDamage(5, { framework: fw, notify: () => {}, now }), false);
+    assert.equal(minigameClosedByDamage(1500, now + 1), false);
+});
+
+test('a reader that takes no hit raises no notice: dismissPhoneHitNotice finds nothing to take down', async () => {
+    const { dismissPhoneHitNotice } = await import(pathToFileURL(join(dir, 'interrupt.mjs')).href);
+    dismissPhoneHitNotice(); // clear any notice an earlier test left
+    const fw = makeFramework();
+    fw.currentMinigame._sceneType = 'fingerprint-reader';
+    const notes = [];
+    assert.equal(closeMinigameOnDamage(0, { framework: fw, notify: (...a) => notes.push(a) }), false);
+    assert.equal(notes.length, 0);
+    assert.equal(dismissPhoneHitNotice(), false);
+});
+
 test('player-health tells the interrupt when a hit is a knockout', () => {
     const src = readFileSync(join(here, '../../public/break_escape/js/systems/player-health.js'), 'utf8');
     assert.match(src, /closeMinigameOnDamage\(amount, \{ ko: state\.currentHP <= 0 \}\)/);
