@@ -381,4 +381,46 @@ class ScenarioGrepTest < Minitest::Test
     refute_includes out, 'kiwi2468'
     refute_match(/= (true|false)/, out)
   end
+
+  NUMERIC_FIXTURE = File.expand_path('../fixtures/scenario_grep/numeric_secrets.json', __dir__)
+
+  def test_numeric_keypins_inline_array_masked
+    code, out, = run_grep('keyPins', NUMERIC_FIXTURE)
+    assert_equal 0, code
+    assert_includes out, '"keyPins": [[N], [N], [N]]'
+    %w[17 28 39].each { |n| refute_match(/\b#{n}\b/, out) }
+  end
+
+  def test_numeric_keypins_multiline_array_masked_in_context
+    code, out, = run_grep('end_numeric', NUMERIC_FIXTURE, '-C', '8')
+    assert_equal 0, code
+    assert_includes out, 'numeric_secrets.json-'
+    assert_match(/"lockPins": \[/, out)
+    %w[51 62 73].each { |n| refute_match(/\b#{n}\b/, out) }
+    assert_includes out, '[N]'
+  end
+
+  def test_numeric_pin_and_code_values_masked
+    _, out, = run_grep('"pin"|"code"|shortPin', NUMERIC_FIXTURE)
+    assert_match(/"pin": \[N\]/, out)
+    assert_match(/"code": \[N\]/, out)
+    assert_match(/"shortPin": \[N\]/, out)
+    refute_match(/"pin": 1234/, out)
+    refute_match(/"code": 42/, out)
+    refute_match(/"shortPin": 847/, out)
+  end
+
+  def test_numeric_secret_digit_run_masked_off_the_key
+    _, out, = run_grep('"echo"', NUMERIC_FIXTURE)
+    assert_match(/"echo": \[N\]/, out)
+    refute_match(/\b847\b/, out)
+  end
+
+  def test_ordinary_coords_and_sizes_not_masked
+    _, out, = run_grep('"x"|"y"|"width"|"height"', NUMERIC_FIXTURE)
+    assert_includes out, '"x": 5'
+    assert_includes out, '"y": 8'
+    assert_includes out, '"width": 16'
+    assert_includes out, '"height": 120'
+  end
 end

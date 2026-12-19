@@ -284,20 +284,20 @@ Netherton: "Will we?"
 Netherton: *slight smile* "Indeed."
 ```
 
-### Agent 0x99 "Haxolottle"
+### Agent 0x99 "HaX"
 
 **Dynamic**: Veteran Peers
 
 **Relationship**:
 - Mutual recognition of extensive field experience
 - Shared understanding of operational realities
-- Haxolottle respects 0x42's legend
-- 0x42 appreciates Haxolottle's mentoring approach
+- HaX respects 0x42's legend
+- 0x42 appreciates HaX's mentoring approach
 - Occasional coordination when 0x42 appears
 
 **Interactions**:
 - Brief, professional
-- Haxolottle one of few who communicates directly with 0x42
+- HaX one of few who communicates directly with 0x42
 - Share information about agent's development
 - Both invested in next generation's success
 

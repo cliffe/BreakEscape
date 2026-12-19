@@ -235,21 +235,21 @@ Netherton's greatest professional achievement and most frequent reference point.
 - Agent's major achievement: Rare genuine praise
 - Crisis trust: "I'm counting on you, Agent"
 
-### Agent 0x99 "Haxolottle"
+### Agent 0x99 "HaX"
 
 **Dynamic**: Respectful Colleagues with Different Styles
 
 **Relationship**:
 - Mutual professional respect
-- Netherton values Haxolottle's handler success rate
-- Tolerates Haxolottle's unorthodox methods (grudgingly)
+- Netherton values HaX's handler success rate
+- Tolerates HaX's unorthodox methods (grudgingly)
 - Appreciates results over strict procedure adherence
 - United in protecting agents
 
 **Tensions**:
-- Netherton by-the-book vs. Haxolottle adaptive
-- Netherton formal vs. Haxolottle casual
-- Netherton cites handbook vs. Haxolottle cites experience
+- Netherton by-the-book vs. HaX adaptive
+- Netherton formal vs. HaX casual
+- Netherton cites handbook vs. HaX cites experience
 - Both secretly admire other's approach
 
 **Cooperation**:
@@ -261,7 +261,7 @@ Netherton's greatest professional achievement and most frequent reference point.
 **Example Dynamic**:
 ```
 Netherton: "The handbook requires three days advance notice for equipment requisitions."
-Haxolottle: "The handbook also says agent safety takes precedence. My agent needs this gear tomorrow."
+HaX: "The handbook also says agent safety takes precedence. My agent needs this gear tomorrow."
 Netherton: *pause* "Subsection 4.7.c does allow for emergency procurement. I'll approve it."
 ```
 
@@ -359,7 +359,7 @@ Chen: "Someone leaves copies everywhere."
 - Final approval and authorization
 
 **Mid-Mission Check-ins**:
-- Status updates (usually via Haxolottle)
+- Status updates (usually via HaX)
 - Approval of tactical changes
 - Additional resource authorization
 - Crisis decision-making

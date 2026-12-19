@@ -29,6 +29,8 @@ VAR park_returns = 0
 VAR park_hold_seen = false
 // Blind A m2: the splice is in this room; reading it gives the player one more thing to put to him.
 VAR splice_found = false
+// Local: set in splice, read in stand_down (survives reload; the splice visit count does not).
+VAR splice_asked = false
 // Confirm-run minor: counted in ink variables (visit counts don't survive a reload).
 // The two refusals are offered until each has been heard twice; the second one
 // carries the "signed number" cue, and then the dead options leave the hub.
@@ -111,6 +113,7 @@ Thomas Park: Asking is how you end up in a room with someone like you.
 -> hub
 
 === splice ===
+~ splice_asked = true
 Narrator: For the first time his hands stop.
 
 Thomas Park: That's not mine. I cut wires. I don't listen in.
@@ -141,7 +144,7 @@ Narrator: He lays the wire down on the mat and puts his hands on his knees.
 
 Thomas Park: I'm not helping you. Put that on record. I'm just not doing this one.
 
-{splice:
+{splice_asked:
     Thomas Park: That tap on the north run. Find who put it in. It wasn't me.
 - else:
     Thomas Park: The north trunk run's tapped. Months ago. Not me.

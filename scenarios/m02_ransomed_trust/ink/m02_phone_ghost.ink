@@ -395,10 +395,6 @@ Paid. The keys are already on their way. Their monitors will be back within the 
 {ghost_deal_refused:
     You said no. Then you paid.
 }
-{ghost_deal_accepted:
-    You said yes to my keys, then paid me anyway. Keep your evidence. Everyone will remember the payment instead.
-}
-
 I publish the payment myself this time. By morning every board on my list will have seen it. That's the part I came for.
 
 + [Paying costs a life tonight. Say that part.]
@@ -638,21 +634,11 @@ Clean recovery. One hour. Their monitors are back this morning, and not this aft
 === ghost_states_terms ===
 #speaker:ghost
 
-The board liability email in the boardroom. The budget documents. Gary's six months of ignored warnings. All of it.
-
-Send them. Unredacted. From the comms relay in the boardroom.
-
-From me it's a criminal's smear. From their own relay, under your name, it's evidence.
-
-It goes to forty-three other trusts and the press. Permanent.
-
-I'll waive the fee, because the story is worth more. Once it's published, every board on my list pays the day my note arrives.
-
-Fourteen months I've been doing this. I knew what the downtime would cost in people before I wrote a line.
-
-Put this in daylight and boards stop gambling with me. They pay, and nobody on their wards dies waiting.
+Send the board papers and Gary's warnings from the comms relay, unredacted, to the press and the other trusts. That's the price.
 
 The keys are mine, so I keep a way back into your network. I'd rather you heard that from me.
+
+Your answer. The console is waiting.
 // Run 5: the offer counts as made only once its price has been heard, the way-back-in cost included.
 ~ ghost_offer_made = true
 #set_global:ghost_offer_made:true

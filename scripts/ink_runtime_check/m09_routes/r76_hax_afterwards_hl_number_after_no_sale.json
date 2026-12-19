@@ -1,0 +1,9 @@
+{
+"globals": { "dock_heard": true, "deck_choice_made": true, "recruiter_offer": "refused", "deck_pulled": "alpha_tapes", "cage_bin": "derek_file", "sleeper_named": false },
+"steps": [
+{ "note": "R76 OC11/m18: after a no-sale, afterwards gives the H&L file number. A sale does not." },
+{ "talk": "phone", "knot": "afterwards", "picks": ["Understood"] },
+{ "said": ["File number HL2015-0477. Write that down"],
+  "notSaid": ["You've got the number"] }
+]
+}

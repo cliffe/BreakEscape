@@ -1,0 +1,13 @@
+{
+  "key": "3687e1f05b6c8a2427fb7a1027be18d6",
+  "npc": "ffion_rees",
+  "text": "Conference room's dark. What are you doing back this late?",
+  "voice": "Kore",
+  "style": "Front-desk receptionist at a smart tech firm, mid-twenties. Speak with a consistent South Wales (Cardiff) accent throughout -- do not shift to any other accent. Bright, slightly high pitch; quick, chatty pace. Genuinely friendly, a little in awe of her boss and not remotely suspicious of visitors.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m03_ghost_in_the_machine",
+  "source": "generate",
+  "generated": "2026-12-19",
+  "recorded_at": "2026-12-19T00:13:42Z"
+}

@@ -1,0 +1,13 @@
+{
+  "key": "aca42f37e8bebc1e93c20010f62cdacb",
+  "npc": "closing_debrief",
+  "text": "Tran is still loose. He fought you in the tape room.",
+  "voice": "Charon",
+  "style": "SAFETYNET's director. Consistent British Received Pronunciation accent throughout -- do not shift to any other accent. Low, deliberate, unhurried. Tonight he can finally prove what he has suspected for months, and he will not say the name until he can; under the control is grief for two agents he sent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m09_digital_archaeology",
+  "source": "generate",
+  "generated": "2026-12-18",
+  "recorded_at": "2026-12-18T23:54:48Z"
+}

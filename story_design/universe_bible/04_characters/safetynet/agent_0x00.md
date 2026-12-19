@@ -41,7 +41,7 @@ Director Netherton personally approved 0x00's field deployment, noting in the fi
 First assignments were carefully selected to build confidence and competence:
 1. **First Assignment**: Low-risk corporate investigation (tutorial mission)
 2. **Baptism by Fire**: Unexpected complication in routine assignment revealed natural problem-solving ability
-3. **Handler Assignment**: Paired with Agent 0x99 "Haxolottle" after demonstrating adaptability
+3. **Handler Assignment**: Paired with Agent 0x99 "HaX" after demonstrating adaptability
 
 ### Character Development Arc
 
@@ -126,21 +126,21 @@ Player's chosen codename becomes canonical:
 
 ## Relationships with Other Characters
 
-### Agent 0x99 "Haxolottle" (Handler)
+### Agent 0x99 "HaX" (Handler)
 
 **Dynamic**: Mentor-Student evolving to Peer Professionals
 
-**Early Relationship**: Haxolottle provides extensive guidance, patient explanations, encouragement. 0x00 relies heavily on handler's expertise.
+**Early Relationship**: HaX provides extensive guidance, patient explanations, encouragement. 0x00 relies heavily on handler's expertise.
 
-**Mid Relationship**: Partnership develops. Haxolottle still guides but respects 0x00's growing judgment. Inside jokes emerge about axolotls and regeneration.
+**Mid Relationship**: Partnership develops. HaX still guides but respects 0x00's growing judgment. Inside jokes emerge.
 
-**Late Relationship**: Mutual respect between professionals. Haxolottle occasionally asks 0x00's opinion. Friendly banter about who taught whom better techniques.
+**Late Relationship**: Mutual respect between professionals. HaX occasionally asks 0x00's opinion. Friendly banter about who taught whom better techniques.
 
 **Key Moments**:
-- First successful mission: Haxolottle's proud "Well done, Agent"
-- First major mistake: Haxolottle's patient "Let's review what happened"
-- First time 0x00 catches something Haxolottle missed: Playful "The student becomes the teacher"
-- Crisis moment: Haxolottle's serious "I trust your judgment, Agent. Make the call."
+- First successful mission: HaX's proud "Well done, Agent"
+- First major mistake: HaX's patient "Let's review what happened"
+- First time 0x00 catches something HaX missed: Playful "The student becomes the teacher"
+- Crisis moment: HaX's serious "I trust your judgment, Agent. Make the call."
 
 ### Director Netherton
 
@@ -274,7 +274,7 @@ As 0x00 gains experience, opportunities to work with other agents:
 > "Did... did I actually pull that off? I mean, I followed the plan, but wow. This is really happening."
 
 **Asking handler for guidance**:
-> "Haxolottle, I've found the server room, but there's a security camera I didn't expect. What's my move here?"
+> "HaX, I've found the server room, but there's a security camera I didn't expect. What's my move here?"
 
 **Reporting to Netherton**:
 > "Director, I've completed the initial reconnaissance. I'm ready for the infiltration phase... I think."
@@ -302,7 +302,7 @@ As 0x00 gains experience, opportunities to work with other agents:
 > "Listen up, team. I've run this scenario before. Here's what works, here's what doesn't. Questions?"
 
 **Handler dynamic**:
-> "Hax, remember that ridiculous axolotl metaphor you used during my first mission? Just realized you were absolutely right."
+> "Hax, remember that ridiculous analogy you used during my first mission? Just realized you were absolutely right."
 
 **Challenging authority**:
 > "With respect, Director, I don't think that approach is optimal. Based on my field experience, I'd recommend—"
@@ -382,9 +382,9 @@ As 0x00 gains experience, opportunities to work with other agents:
 
 ### Relationship Writing
 
-**With Handler (Haxolottle)**:
+**With Handler (HaX)**:
 - Professional but increasingly friendly
-- Inside jokes about axolotls
+- Inside jokes from early missions
 - Mutual respect develops over time
 - Comfortable asking for/giving advice
 - Trust in high-pressure situations
@@ -506,11 +506,11 @@ Netherton: "Agent. You will review this mission, identify lessons, and apply the
 
 **Scenario: Growing Confidence**
 ```
-Haxolottle: "Agent, you've got three possible entry vectors. Which one are you thinking?"
+HaX: "Agent, you've got three possible entry vectors. Which one are you thinking?"
 
 0x00: "The roof access looks obvious, but their security posture suggests they're expecting that. I'm going through the loading dock during shift change. Less monitored, more plausible cover story."
 
-Haxolottle: "Look at you, thinking like a veteran. Good call. I'll be on comms if you need me."
+HaX: "Look at you, thinking like a veteran. Good call. I'll be on comms if you need me."
 
 0x00: "Thanks, Hax. But I've got this."
 ```
