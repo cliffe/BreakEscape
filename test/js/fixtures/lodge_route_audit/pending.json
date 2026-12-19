@@ -38,6 +38,10 @@
     "payoff:t_lodge_pq_wrona_m_thermos@lodge_wrona_m": {
       "hands": 1,
       "note": "proxy-routes: a second route to the proxy-log fact by design (same fact as the front-desk PC mail link log, no more). It makes the existing duffel lead land on a live route."
+    },
+    "payoff:t_lodge_pq_wrona_w@lodge_wrona_w": {
+      "hands": 1,
+      "note": "signature slice 5: the tablet route and Wrona's harbour-office talk route give the same fact on purpose (two independent routes to the W cell; the talk route is the cheaper one, as with Quayle and Hargreaves)."
     }
   }
 }
