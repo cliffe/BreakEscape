@@ -1,0 +1,34 @@
+{
+ "steps": [
+  {
+   "note": "quayle: a small-talk topic heard before a reload is not offered again (ink locals kept, visit counts cleared)"
+  },
+  {
+   "talk": "quayle",
+   "knot": "hub",
+   "picks": [
+    "How was the lecture"
+   ]
+  },
+  {
+   "said": []
+  },
+  {
+   "talk": "quayle",
+   "knot": "hub",
+   "reload": true,
+   "picks": []
+  },
+  {
+   "notSaid": [
+    "[choice] How was the lecture?"
+   ],
+   "said": [
+    "[choice] How long have you been chair?"
+   ]
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}
