@@ -112,7 +112,7 @@ console_ward3 = {
   strike_header: "WARD 3: A PUMP IS UNDER REMOTE CONTROL. Restore waits until it is safe.",
   arrest_header: "WARD 3: A PATIENT HAS ARRESTED. Restore waits until the team has finished.",
   save_header:   "WARD 3 BED 2: pump reset, patient stable.",
-  confirm_block: "The hijacked pump is on Ward 3, Bed 2.",
+  confirm_block: "Restore is on hold until Ward 3 is safe. The pump is on Ward 3, Bed 2.",
   changed:       "Ward 3 has changed. Read the routes again, then confirm."
 }
 
@@ -4132,7 +4132,7 @@ ops_escrow_bed4 = [
           "lockType": "pin",
           "requires": "1987",
           "observations": "4-digit electronic safe -- requires PIN code",
-          "emptyText": "Offline recovery keys added to your inventory.",
+          "emptyText": "Empty. You took the offline keys; they're in your inventory.",
           "puzzle_graph_role": "lock",
           "puzzle_graph_aim": "recover_offline_keys",
           "contents": [
