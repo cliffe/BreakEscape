@@ -1,0 +1,25 @@
+{
+ "steps": [
+  {
+   "note": "PX-m22: the lock was opened without his card, so Fonoti opens suspicious."
+  },
+  {
+   "set": {
+    "outer_lock_open": true
+   }
+  },
+  {
+   "talk": "fonoti",
+   "knot": "talk",
+   "picks": []
+  },
+  {
+   "said": [
+    "My card's still on my belt, and that door's open."
+   ],
+   "notSaid": [
+    "Morning. Nobody comes up the stair"
+   ]
+  }
+ ]
+}
