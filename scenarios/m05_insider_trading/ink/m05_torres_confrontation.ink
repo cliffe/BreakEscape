@@ -138,7 +138,7 @@ Narrator: You can hear him breathing. The only way out is past him.
 // R3-1: the front-door reason given before the naming, not the late click.
 // R3-3: "You're early", so it doesn't echo "half an hour" below.
 {named_before_portal and door_log_reasoned_first and not torres_reason_guessed and not halloran_accused and not door_log_hinted:
-    David Torres: You're early. I thought I had until the server log named me.
+    David Torres: You're early. I thought I had until someone read the badge log.
 }
 
 {halloran_accused:
@@ -347,8 +347,6 @@ David Torres: Not too far gone? You don't know how far.
 
 + [Go back to your desk. Feed them our data. Lead us to the rest.]
     -> torres_deal_offered
-+ [Stay tonight and help us stop this. Then we get you home.]
-    -> torres_deal_offered
 
 === torres_deal_offered ===
 #speaker:david_torres
@@ -363,8 +361,6 @@ Narrator: You make the offer: the trial paid for, and somewhere quiet for the fa
 }
 
 + [I need everything. How she contacts you, how you're paid, who else you've met.]
-    -> torres_accepts_turn
-+ [Start with how she reaches you. The rest can wait.]
     -> torres_accepts_turn
 
 // The player holds the envelope and keeps it: he cannot post it, so he is no use to her and no use as a double agent.

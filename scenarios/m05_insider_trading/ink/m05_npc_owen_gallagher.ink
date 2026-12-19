@@ -205,7 +205,7 @@ Owen Gallagher: I thought it was remote work at first. It's too tidy for that. S
 // nobody, once.
 + {not torres_suspected and not office_card_obtained and not office_rule_heard} [Do you keep spare cards for the offices?]
     ~ office_rule_heard = true
-    Owen Gallagher: Most need a reason in my log; the offices need Patricia.
+    Owen Gallagher: Most need a reason in my log. The offices need Patricia.
     Owen Gallagher: Tell Patricia who you think it is, and why. If she buys it, she messages me and the card's yours.
     -> hub
 
@@ -324,7 +324,7 @@ Narrator: He keeps scrolling.
     ~ owen_knows_cover = true
     ~ owen_clone_decided = true
     Owen Gallagher: ...Then I didn't see that. If it's one of mine, I want to know before Patricia does.
-    Owen Gallagher: I'll try. People talk.
+    Owen Gallagher: I'll keep it shut. People talk, though.
     -> hub
 + {not server_badge_obtained} [Leave it for now.]
     -> hub
@@ -440,7 +440,7 @@ Narrator: He prints the log and hands it over. It goes into your notes as the Af
     ~ card_handed = true
     #give_item:keycard:torres_office_keycard
     {halloran_accused:
-        Owen Gallagher: Patricia had me pull Ruth's badge half an hour ago. Now she wants you in David's office. What's going on?
+        Owen Gallagher: Patricia had me pull Ruth's badge. Now she wants you in David's office. What's going on?
     - else:
         Owen Gallagher: Yeah, Patricia messaged. On her authority, she said.
     }

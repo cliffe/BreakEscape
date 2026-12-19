@@ -85,7 +85,7 @@ If QDC's chief executive heard about a consultant faking staff prints, your even
 {final_choice != "": -> first_call}
 * [Who is this?]
     ~ recruiter_threat_made = true
-    TalentStack. We'll speak again tonight.
+    TalentStack. Finish your evening.
     #exit_conversation
     -> DONE
 
@@ -156,7 +156,7 @@ David's sending me something tonight. Good. Whoever you are, you've had a long e
     ~ recruiter_line_dead = true
     #exit_conversation
     -> DONE
-+ [Leave it.]
++ [I'm going.]
     Do.
     ~ recruiter_line_dead = true
     #exit_conversation
@@ -519,10 +519,7 @@ Think it over. Quickly.
 // By-hand resting stub. The ring-back choices are gone: ringing her back is the green Call button
 // (the `call` entry, knot return_contact, when !recruiter_line_dead; it rings out once the line is dead).
 #speaker:narrator
-+ [Leave it.]
-    #exit_conversation
-    -> idle
-+ [Close the thread.]
++ [(Close.)]
     #exit_conversation
     -> idle
 

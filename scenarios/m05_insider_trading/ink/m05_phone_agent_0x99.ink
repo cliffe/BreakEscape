@@ -56,6 +56,7 @@ VAR torres_print_collected = false
 VAR torres_suspected = false // Synced scenario global: enough on Torres to search his office; also set by Patricia (m05_phone_patricia, m05_npc_patricia_morgan) and the case_motive/case_exfil mappings
 VAR found_door_log = false
 VAR heard_tin_story = false // Synced scenario global (round 2, 2026-10-17): Lisa told the tin story without a name; set by m05_npc_lisa_park
+VAR torres_strain_heard = false // Synced scenario global (S4, new): the player has heard David is under strain at home
 VAR found_ashworth_notice = false // Synced scenario global (D136 a): Ben Ashworth's final-demand notice has been read
 VAR ashworth_named = false // Synced scenario global (D136 a): Ben Ashworth was named to HaX or Patricia, with or without the log; also set by Patricia (m05_npc_patricia_morgan, m05_phone_patricia)
 VAR found_ashworth_vetting = false // Synced scenario global (D136 a): Ben Ashworth's vetting folder is in the notes
@@ -191,7 +192,7 @@ VAR confrontation_advice_given = false
 #speaker:agent_0x99
 ~ exposure_call_heard = true
 
-When this runs, your cover goes with it. Patricia's phone won't stop once it does. I hope it was worth it.
+Going public burns your cover. Patricia's phone will not stop. I hope it was worth it.
 
 -> exposure_call_choices
 
@@ -493,7 +494,7 @@ Whatever she offered, she's very good at making a bad trade sound reasonable. It
     ~ flag1_discussed = true
     ~ flag2_discussed = true
     ~ flag3_discussed = true
-    Halloran signs that spare out. For root, see what that account can run.
+    For root, see what that account can run.
 - flag2_submitted and not flag2_discussed:
     ~ flag1_discussed = true
     ~ flag2_discussed = true
@@ -632,7 +633,7 @@ If she's the wrong name, the right one has just watched Security move. Be sure a
 // ends the call.
 === hax_case_why ===
 {torres_identified: -> support_hub}
-+ [He leads the team. He can take the keys without anyone asking why.]
++ [He's the cryptography lead. He'd know how.]
     ~ torres_reason_guessed = true
     That's how anyone on that team could. I asked why him.
     #exit_conversation
@@ -644,7 +645,7 @@ If she's the wrong name, the right one has just watched Security move. Be sure a
     }
     Money. And the proof it's leaving?
     -> hax_case_proof
-+ [He's been missing meetings for months, and Lisa says he's not sleeping.]
++ {heard_tin_story} [Lisa says he looks like he hasn't slept.]
     ~ torres_reason_guessed = true
     That's a mood, not a motive.
     #exit_conversation
@@ -659,7 +660,7 @@ If she's the wrong name, the right one has just watched Security move. Be sure a
 
 === hax_case_proof ===
 {torres_identified: -> support_hub}
-+ {found_door_log} [His own badge is on the server hallway those nights.]
++ {found_door_log} [His badge is on the server hallway those nights.]
     ~ torres_reason_guessed = true
     Read it again. His badge never touches the server hallway. Hers does.
     #exit_conversation
@@ -751,12 +752,12 @@ The data centre door just logged his print. He's at the upload terminal.
 + {why_retry} [That's all I have for now.]
     -> support_hub
 
-+ {found_door_log} [His badge hits the server hallway at 23:47, four nights running.]
++ {found_door_log} [His badge is on the server hallway those nights.]
     ~ torres_reason_guessed = true
     Read it again. His badge never touches the server hallway. Hers does.
     #exit_conversation
     -> support_hub
-+ [His wife's been ill since spring, and he's been staying late to cope.]
++ {torres_strain_heard} [His wife's ill, and he's been staying late.]
     ~ torres_reason_guessed = true
     Half that building has someone ill at home. That's not evidence.
     #exit_conversation
@@ -766,7 +767,7 @@ The data centre door just logged his print. He's at the upload terminal.
     -> hax_partial_retry
 + {found_door_log} [His badge comes in the front door six minutes before her spare. Every night.]
     -> hax_log_reason_right
-+ {has_motive()} [He's hiding a house loan, and the transfers started the same month.]
++ {found_medical_bills or found_vetting_file} [He's borrowed against the house.]
     You've got why. I need proof it's leaving the building: the server room, the portal, the data centre.
     -> hax_partial_retry
 + {has_exfil()} [The staging manifest is his work, and the spare opens on his nights.]
@@ -955,7 +956,7 @@ What are you doing with him?
 #speaker:agent_0x99
 {not hax_lethal_pushed:
     ~ hax_lethal_pushed = true
-    Call it in. Twenty minutes is all he needs.
+    He's bleeding out. Get an ambulance, or leave him.
 }
 -> post_ko_lethal_push_choices
 

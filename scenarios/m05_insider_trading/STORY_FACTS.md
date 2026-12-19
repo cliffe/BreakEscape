@@ -104,7 +104,7 @@ Cover = what the character believes the player is.
 - Learns the front-door reason only from the player ("His badge comes in the front door six minutes before her spare"); "I sign that log off every Monday. I never once read the front door."
 - Ben: "Skint and on evening runs. That's a lead, not a case."; cleared on the log.
 - After the naming: "The vault's just logged his print. He's at the upload terminal." Current truth after m10 (the old "badge went through the hallway" line contradicted the case).
-- Fate reactions in her hub (arrest: "I gave them the side door"; lethal: "Torres hasn't come up from the data centre"†).
+- Fate reactions in her hub (called-in arrest: "Security walked him out. I handed him to the police."; other arrest: "I gave them the side door"; lethal: "Torres hasn't come up from the data centre"†).
 
 ### Owen Gallagher
 - Holds the spare cards, the server-room password ("temporary ... for a year"), the reader logs. Needs a reason ("A badge where it shouldn't be, at an hour nobody told me about").

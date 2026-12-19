@@ -61,6 +61,8 @@ VAR owen_logged_clone = false // Synced scenario global (S4): Owen logged the ba
 VAR patricia_heard_clone = false // Synced scenario global (S4): Patricia has said her piece about the logged clone
 VAR patricia_cabinet_picked = false // Synced scenario global (S4): she caught the player picking her cabinet
 VAR torres_strain_heard = false // Synced scenario global (S4, new): the player has heard David is under strain at home
+VAR heard_tin_story = false // Synced scenario global: Lisa told the tin story; gates the case_why sleep decoy
+VAR torres_called_in = false // Synced scenario global: HaX sent Security (final_choice "arrest"); splits her arrest fate reaction
 VAR found_halloran_alibi = false
 VAR halloran_accused = false // Synced scenario global: Halloran suspended on the player's word; also set by HaX (m05_phone_agent_0x99) and Patricia's phone (m05_phone_patricia)
 VAR ashworth_named = false // Synced scenario global: the player named Ben Ashworth to Patricia or HaX, with or without the log; read by the debrief
@@ -202,6 +204,8 @@ Patricia Morgan: When you think you have a name, bring me the why and the proof.
     {
     - final_choice == "combat_nonlethal":
         Patricia Morgan: Ambulance is in the car park, and the police are with it. I'll go down with them.
+    - final_choice == "arrest" and torres_called_in:
+        Patricia Morgan: Security walked him out. I handed him to the police.
     - final_choice == "arrest":
         Patricia Morgan: The police are with him now. I gave them the side door. Nobody in this building needs to watch.
     - final_choice == "public_exposure":
@@ -240,7 +244,7 @@ Patricia Morgan: When you think you have a name, bring me the why and the proof.
 
 + {torres_identified and final_choice == "" and not advice_given} [Anything else I should know before I go in?]
     ~ advice_given = true
-    Patricia Morgan: He's not a fighter. Don't let him past you.
+    Patricia Morgan: He's not a fighter. Keep him in that room.
     -> hub
 
 + [That's everything for now. I'll keep you posted.]
@@ -566,12 +570,12 @@ Patricia Morgan: If you're wrong, that's her career. And whoever it really is ha
     #exit_conversation
     -> hub
 
-+ {found_door_log} [His badge hits the server hallway at 23:47, four nights running.]
++ {found_door_log} [His badge is on the server hallway those nights.]
     ~ patricia_influence -= 1
     #influence_decreased
     Patricia Morgan: Read it again. His badge never touches the server hallway. Hers does.
     -> reason_wrong
-+ {torres_strain_heard} [His wife's been ill since spring, and he's been staying late to cope.]
++ {torres_strain_heard} [His wife's ill, and he's been staying late.]
     ~ patricia_influence -= 1
     #influence_decreased
     Patricia Morgan: Half this building has someone ill at home. That's not evidence.
@@ -581,7 +585,7 @@ Patricia Morgan: If you're wrong, that's her career. And whoever it really is ha
     -> partial_retry
 + {found_door_log} [His badge comes in the front door six minutes before her spare. Every night.]
     -> log_reason_right
-+ {has_motive()} [He's hiding a house loan, and the transfers started the same month.]
++ {found_medical_bills or found_vetting_file} [He's borrowed against the house.]
     {
     - (found_manifest or flag3_submitted) and not door_log_reasoned:
         Patricia Morgan: That's why he might, but it isn't proof. A badge number isn't a name. Tie it to him or bring me the upload schedule.
@@ -670,7 +674,7 @@ Patricia Morgan: I sign that log off every Monday. I never once read the front d
 // a wrong one costs her trust and ends the conversation, as in torres_why.
 === case_why ===
 {torres_identified: -> hub}
-+ [He leads the team. He can take the keys without anyone asking why.]
++ [He's the cryptography lead. He'd know how.]
     ~ patricia_influence -= 1
     #influence_decreased
     Patricia Morgan: That's how anyone on that team could. I asked why him.
@@ -682,7 +686,7 @@ Patricia Morgan: I sign that log off every Monday. I never once read the front d
     }
     Patricia Morgan: Money. All right. And the proof it's leaving?
     -> case_proof
-+ [He's been missing meetings for months, and Lisa says he's not sleeping.]
++ {heard_tin_story} [Lisa says he looks like he hasn't slept.]
     ~ patricia_influence -= 1
     #influence_decreased
     Patricia Morgan: So has half this building. That's a mood, not a motive.
@@ -697,7 +701,7 @@ Patricia Morgan: I sign that log off every Monday. I never once read the front d
 
 === case_proof ===
 {torres_identified: -> hub}
-+ {found_door_log} [His own badge is on the server hallway those nights.]
++ {found_door_log} [His badge is on the server hallway those nights.]
     ~ patricia_influence -= 1
     #influence_decreased
     Patricia Morgan: Read it again. His badge never touches the server hallway. Hers does.

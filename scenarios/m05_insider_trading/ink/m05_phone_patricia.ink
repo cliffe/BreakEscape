@@ -32,6 +32,7 @@
 // Synced from scenario globals
 VAR player_name = "Agent 0x00"
 VAR torres_strain_heard = false // Synced scenario global (S4, new): the player has heard David is under strain at home
+VAR heard_tin_story = false // Synced scenario global: Lisa told the tin story; gates the phone_case_why sleep decoy
 VAR proof_given = false // Fixes round 3 (2026-10-17): local; the front-door reason completed the proof in phone_log_reason_right, so phone_case_why's right answer is the naming
 VAR topic_taken = false // Phone-calls M3: local; set true when a topic is taken on this call (reset at phone_call), so the hub's goodbye reads right after one
 VAR why_retry = false // Local: a partial answer was given in this reason menu, so the player may leave it
@@ -354,12 +355,12 @@ If you're wrong, that's her career. And whoever it really is has just watched Se
 + {why_retry} [That's all I have for now.]
     -> hub
 
-+ {found_door_log} [His badge hits the server hallway at 23:47, four nights running.]
++ {found_door_log} [His badge is on the server hallway those nights.]
     ~ torres_reason_guessed = true
     Read it again. His badge never touches the server hallway. Hers does.
     #exit_conversation
     -> DONE
-+ {torres_strain_heard} [His wife's been ill since spring, and he's been staying late to cope.]
++ {torres_strain_heard} [His wife's ill, and he's been staying late.]
     ~ torres_reason_guessed = true
     Half this building has someone ill at home. That's not evidence.
     #exit_conversation
@@ -369,7 +370,7 @@ If you're wrong, that's her career. And whoever it really is has just watched Se
     -> phone_partial_retry
 + {found_door_log} [His badge comes in the front door six minutes before her spare. Every night.]
     -> phone_log_reason_right
-+ {has_motive()} [He's hiding a house loan, and the transfers started the same month.]
++ {found_medical_bills or found_vetting_file} [He's borrowed against the house.]
     {
     - (found_manifest or flag3_submitted) and not door_log_reasoned:
         That's why he might, but it isn't proof. A badge number isn't a name. Tie it to him or bring me the upload schedule.
@@ -447,7 +448,7 @@ I sign that log off every Monday. I never once read the front door.
 // lint: call-knot
 {patricia_ko: -> no_answer}
 {torres_identified: -> hub}
-+ [He leads the team. He can take the keys without anyone asking why.]
++ [He's the cryptography lead. He'd know how.]
     ~ torres_reason_guessed = true
     That's how anyone on that team could. I asked why him.
     #exit_conversation
@@ -459,7 +460,7 @@ I sign that log off every Monday. I never once read the front door.
     }
     Money. All right. And the proof it's leaving?
     -> phone_case_proof
-+ [He's been missing meetings for months, and Lisa says he's not sleeping.]
++ {heard_tin_story} [Lisa says he looks like he hasn't slept.]
     ~ torres_reason_guessed = true
     So has half this building. That's a mood, not a motive.
     #exit_conversation
@@ -476,7 +477,7 @@ I sign that log off every Monday. I never once read the front door.
 // lint: call-knot
 {patricia_ko: -> no_answer}
 {torres_identified: -> hub}
-+ {found_door_log} [His own badge is on the server hallway those nights.]
++ {found_door_log} [His badge is on the server hallway those nights.]
     ~ torres_reason_guessed = true
     Read it again. His badge never touches the server hallway. Hers does.
     #exit_conversation

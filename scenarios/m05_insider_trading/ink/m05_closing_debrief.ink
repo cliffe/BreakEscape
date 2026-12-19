@@ -259,7 +259,7 @@ Narrator: SAFETYNET headquarters, Thursday, nine o'clock. HaX has your report up
 // PASS 4 (whodunnit): how the player read the badge log.
 {
 - halloran_accused:
-    Agent HaX: Dr Halloran spent the evening suspended on a half-read badge log. She was in Zurich the night that log names.
+    Agent HaX: Dr Halloran spent the evening suspended on your word. She was in Zurich the night that log names.
     Agent HaX: She's lodged a complaint, and she's right to.
 // Struggling run A (D3): a wrong name or reason (with or without the log reasoning).
 - torres_reason_guessed:
@@ -395,7 +395,7 @@ Agent HaX: Elena's treatment is unfunded. There's no deal to hang it on.
 - else:
     Agent HaX: You backed off and I called it in. Patricia's guards walked him out, and she handed him to the police.
 }
-Agent HaX: He hasn't said a word since. Nobody got a word out of him.
+Agent HaX: He hasn't said a word since.
 Agent HaX: Elena's treatment is unfunded. Sofia and Miguel have a father on remand.
 -> campaign_impact_arrested_no_coop
 
