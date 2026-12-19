@@ -71,10 +71,18 @@ function textCall({ playing = false } = {}) {
     i.container = {
         addEventListener(t, fn) { state.panel[t] = fn; },
         removeEventListener(t) { delete state.panel[t]; },
+        contains: (n) => n?.inside === true,
     };
+    i._resetSkip = () => {}; i._flushPendingMessages = () => {};   // closeConversation's early steps
     return { i, state };
 }
-const press = (key) => { let prevented = false; for (const fn of [...(docListeners.keydown || [])]) fn({ key, preventDefault() { prevented = true; }, stopPropagation() {} }); return prevented; };
+const INSIDE = { inside: true, tagName: 'DIV' };
+let swallowed = false;
+const press = (key, { target = INSIDE, repeat = false } = {}) => {
+    let prevented = false; swallowed = false;
+    for (const fn of [...(docListeners.keydown || [])]) fn({ key, target, repeat, preventDefault() { prevented = true; }, stopPropagation() { swallowed = true; } });
+    return prevented;
+};
 
 test('a self-closing text-thread call holds the phone open for 1.5 s, then closes', () => {
     const tick = clock();
@@ -138,15 +146,103 @@ test('Enter, Space and Escape each close the held call early; other keys do not'
     }
 });
 
-test('the X button (a click on the panel) still closes at once during the hold', () => {
+test('the X / End call button (closeConversation) closes at once during the hold', () => {
     const tick = clock();
     try {
         const { i, state } = textCall();
         i._completeRingerCallWithBeat(true);
         tick(100);
-        state.panel.click({ stopPropagation() {} });   // X is inside the panel: the capture click catches it
+        i.closeConversation();   // the real End call / back arrow / Esc path
+        assert.deepEqual(state.completed, [true]);
+        tick(HOLD * 2);
+        assert.deepEqual(state.completed, [true], 'no second close from the timer');
+        assert.equal((docListeners.keydown || new Set()).size, 0, 'key listener removed');
+    } finally { tick.restore(); }
+});
+
+test('X / End call / Esc while the call waits for its last clip closes at once, with no hold after', () => {
+    const tick = clock();
+    try {
+        const { i, state } = textCall({ playing: true });
+        i._completeRingerCallWithBeat(true);
+        tick(500);
+        assert.deepEqual(state.completed, [], 'still waiting for the clip');
+        i.closeConversation();
+        assert.deepEqual(state.completed, [true], 'closed at once');
+        assert.ok(state.stopped >= 1, 'the clip was stopped');
+        tick(HOLD * 3 + 3000);
+        assert.deepEqual(state.completed, [true], 'no clip-wait poll or hold closes it again');
+        assert.equal((docListeners.keydown || new Set()).size, 0);
+        assert.equal(Object.keys(state.panel).length, 0);
+    } finally { tick.restore(); }
+});
+
+test('a click on the panel while the call waits for its last clip closes at once', () => {
+    const tick = clock();
+    try {
+        const { i, state } = textCall({ playing: true });
+        i._completeRingerCallWithBeat(true);
+        tick(500);
+        state.panel.click({ stopPropagation() {} });
+        assert.deepEqual(state.completed, [true]);
+        tick(HOLD * 3);
+        assert.deepEqual(state.completed, [true], 'no hold afterwards');
+    } finally { tick.restore(); }
+});
+
+test('a repeated Enter keydown (key held) does not close the hold early', () => {
+    const tick = clock();
+    try {
+        const { i, state } = textCall();
+        i._completeRingerCallWithBeat(true);
+        tick(100);
+        assert.equal(press('Enter', { repeat: true }), false, 'a repeat is left alone');
+        assert.deepEqual(state.completed, []);
+        assert.equal(press('Enter'), true, 'a fresh press still closes');
         assert.deepEqual(state.completed, [true]);
     } finally { tick.restore(); }
+});
+
+test('a key typed in an input, or outside the phone, is not swallowed and does not close the call', () => {
+    const tick = clock();
+    try {
+        const { i, state } = textCall();
+        i._completeRingerCallWithBeat(true);
+        tick(100);
+        const cases = [
+            { inside: true, tagName: 'INPUT' }, { inside: true, tagName: 'TEXTAREA' }, { inside: true, tagName: 'SELECT' },
+            { inside: true, tagName: 'DIV', isContentEditable: true }, { inside: false, tagName: 'DIV' },
+        ];
+        for (const target of cases) {
+            assert.equal(press('Enter', { target }), false, 'no preventDefault');
+            assert.equal(swallowed, false, 'no stopPropagation');
+            assert.deepEqual(state.completed, [], 'did not close');
+        }
+        assert.equal(press('Enter'), true, 'a key on the phone still closes');
+    } finally { tick.restore(); }
+});
+
+test('cleanup() on its own leaves no timer or listener behind, in the hold or the clip wait', () => {
+    globalThis.window ||= {};
+    for (const playing of [false, true]) {
+        const tick = clock();
+        try {
+            const { i, state } = textCall({ playing });
+            i.complete = (v) => { state.completed.push(v); };   // does not clear the hold itself
+            i._resetRingerCallOnTeardown = () => {}; i._emitConversationClosed = () => {}; i._stopDial = () => {};
+            i._unwatchChoiceGlobals = () => {}; i._endSocialRun = () => {};
+            i._callVoice.destroy = () => {}; i.ui.cleanup = () => {};
+            i._completeRingerCallWithBeat(true);
+            tick(300);
+            i.cleanup();
+            assert.equal((docListeners.keydown || new Set()).size, 0, 'key listener removed');
+            assert.equal(Object.keys(state.panel).length, 0, 'panel listener removed');
+            state.playing = false;
+            tick(HOLD * 3 + 3000);
+            assert.deepEqual(state.completed, [], 'no timer fires after cleanup');
+            assert.equal((docListeners.keydown || new Set()).size, 0, 'no hold armed after cleanup');
+        } finally { tick.restore(); }
+    }
 });
 
 test('a player hang-up (selfClose false) still closes at once, with no hold', () => {
