@@ -167,8 +167,7 @@
 /* Answered and held for a menu on another contact: a strip in the layout flow,
    below the conversation header (or the status bar on the contact list). The
    thread header, messages and choices stay visible; content below shifts down.
-   pointer-events none on the strip (auto on Hang up) so a click that lands on
-   the strip's box still reaches whatever sits under a gap. */
+   pointer-events none on the strip, auto on Hang up, so only Hang up takes clicks. */
 .phone-incoming-call.phone-incoming-call-held {
   position: relative;
   inset: auto;
@@ -181,7 +180,6 @@
   /* padding and border inside the 100%, or the strip overflows the phone by 24px */
   box-sizing: border-box;
   flex-shrink: 0;
-  z-index: 50;
   flex-direction: row;
   justify-content: space-between;
   align-items: center;
@@ -191,6 +189,17 @@
   border-radius: 0;
   pointer-events: none;
   text-align: left;
+}
+
+/* While the held strip is in the thread, the messages give up their floor (they
+   already scroll) so the replies keep their space. If the header is still too
+   tall, the replies shrink and scroll. Nothing changes without a held call. */
+.phone-screen .conversation-view:has(> .phone-incoming-call-held) .messages-container {
+  min-height: 0;
+}
+.phone-screen .conversation-view:has(> .phone-incoming-call-held) .choices-container {
+  flex-shrink: 1;
+  min-height: 64px;
 }
 
 .phone-incoming-call-held-text {

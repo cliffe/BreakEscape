@@ -2,10 +2,11 @@
 // choice menu is showing or a line is still typing. The in-phone ring (row 10) still shows.
 // Real phone-ringer-dom.js and phone-ringer.js on the shared jsdom harness.
 import './helpers/phaser-alive-fs.mjs';
-import test from 'node:test';
+import test, { after } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { makeWorld, jsRoot } from './phone-ring-harness.mjs';
 
 const AUTO_ANSWER_MS = 6000;
@@ -274,32 +275,16 @@ test('while ringing the in-phone panel stays full; once held it collapses to a s
         assert.equal(strip.querySelector('.phone-incoming-call-decline'), null, 'forced held: no Hang up');
         const cs = w.win.getComputedStyle(strip);
         assert.equal(cs.pointerEvents, 'none');
-        assert.equal(cs.zIndex, '50');
         assert.ok(cs.borderRadius === '0' || cs.borderRadius === '0px', `no radius, got ${cs.borderRadius}`);
         assert.match(cssSrc, /\.phone-incoming-call\.phone-incoming-call-held \{[^}]*pointer-events:\s*none;/);
-        assert.match(cssSrc, /\.phone-incoming-call\.phone-incoming-call-held \{[^}]*z-index:\s*50;/);
+        assert.doesNotMatch(cssSrc, /\.phone-incoming-call\.phone-incoming-call-held \{[^}]*z-index:/);
         assert.match(cssSrc, /\.phone-incoming-call\.phone-incoming-call-held \{[^}]*border:\s*2px solid/);
         assert.match(cssSrc, /\.phone-incoming-call\.phone-incoming-call-held \{[^}]*border-radius:\s*0;/);
+        assert.match(cssSrc, /\.phone-incoming-call\.phone-incoming-call-held \{[^}]*box-sizing:\s*border-box;/);
         assert.equal(phone.ui.incomingCallCollapsed(), true);
         assert.equal(phone.ui.incomingCallCoversThread(), false);
     } finally { w.restore(); }
 });
-
-function rect(left, top, width, height) {
-    return { left, top, width, height, right: left + width, bottom: top + height, x: left, y: top };
-}
-function boxesOverlap(a, b) {
-    return a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
-}
-/** jsdom has no layout and no elementFromPoint: size the strip from its computed box. */
-function stripBoxFromStyle(strip, win, phoneW, phoneH) {
-    const cs = win.getComputedStyle(strip);
-    const top = parseFloat(strip.style.top || cs.top) || 0;
-    const coversPhone = cs.inset === '0' || cs.inset === '0px' || cs.bottom === '0px';
-    if (coversPhone) return rect(0, 0, phoneW, phoneH);
-    const h = (cs.height && cs.height !== 'auto' && parseFloat(cs.height)) || 48;
-    return rect(0, top, phoneW, h);
-}
 
 test('a HaX choice click goes through while held, then the call opens at the next pause', async () => {
     const w = makeWorld({ npcs: [caller, other] });
@@ -311,11 +296,6 @@ test('a HaX choice click goes through while held, then the call opens at the nex
         assert.equal(w.ringer.stateOf('caller'), 'held');
         const strip = phone.host.querySelector('.phone-incoming-call-held');
         assert.ok(strip);
-        const phoneW = 300, phoneH = 500;
-        const choicesBox = rect(0, 420, phoneW, 80);
-        const stripBox = stripBoxFromStyle(strip, w.win, phoneW, phoneH);
-        assert.equal(boxesOverlap(stripBox, choicesBox), false,
-            `held strip ${JSON.stringify(stripBox)} must not cover choices ${JSON.stringify(choicesBox)}`);
         phone.choice.click();
         await w.advance(SCRIPTED_CALL_START_MS + 400);
         const call = w.fw.currentMinigame;
@@ -415,6 +395,8 @@ test('the held strip sits below the conversation header, not over it', async () 
         assert.ok(convHeader);
         assert.equal(strip.previousElementSibling, convHeader, 'following sibling of the conversation header');
         assert.equal(convHeader.nextElementSibling, strip);
+        assert.equal(strip.nextElementSibling, phone.host.querySelector('.messages-container'),
+            'strip comes before the messages area');
         assert.equal(strip.parentElement, conv);
         const cs = w.win.getComputedStyle(strip);
         assert.notEqual(cs.position, 'absolute', 'in the layout flow, not an overlay');
@@ -423,6 +405,8 @@ test('the held strip sits below the conversation header, not over it', async () 
         assert.match(cssSrc, /\.phone-incoming-call\.phone-incoming-call-held \{[^}]*border:\s*2px solid/);
         assert.match(cssSrc, /\.phone-incoming-call-held-text \{[^}]*font-family:\s*'GNF'/);
         assert.match(cssSrc, /\.phone-incoming-call\.phone-incoming-call-held \{[^}]*border-radius:\s*0;/);
+        assert.match(cssSrc, /\.phone-screen \.conversation-view:has\(> \.phone-incoming-call-held\) \.messages-container \{[^}]*min-height:\s*0;/);
+        assert.match(cssSrc, /\.phone-screen \.conversation-view:has\(> \.phone-incoming-call-held\) \.choices-container \{[^}]*flex-shrink:\s*1;/);
         assert.doesNotMatch(uiSrc, /header\.offsetHeight/);
     } finally { w.restore(); }
 });
@@ -452,6 +436,19 @@ test('switching thread and contact list while held keeps the strip in flow', asy
     const w = makeWorld({ npcs: [caller, other] });
     try {
         const phone = openPhone(w, { ui: true });
+        phone.ui.elements = {
+            contactListView: phone.host.querySelector('.contact-list-view'),
+            conversationView: phone.host.querySelector('.conversation-view'),
+            conversationHeader: phone.host.querySelector('.conversation-header'),
+            messagesContainer: phone.host.querySelector('.messages-container'),
+            choicesContainer: phone.host.querySelector('.choices-container'),
+        };
+        phone.ui.npcManager = { getNPC: (id) => ({ id, displayName: id === 'other' ? 'Other' : id }) };
+        phone.ui.populateContactList = () => {};
+        phone.ui.updateHeader = () => {};
+        phone.ui.focusIntoPhone = () => false;
+        phone.ui.syncSkipHint = () => {};
+        phone.ui.currentView = 'conversation';
         await ring(w, { disableClose: true });
         await w.advance(AUTO_ANSWER_MS + 200);
         const strip = phone.host.querySelector('.phone-incoming-call-held');
@@ -461,19 +458,16 @@ test('switching thread and contact list while held keeps the strip in flow', asy
         const convHeader = phone.host.querySelector('.conversation-header');
         assert.equal(strip.previousElementSibling, convHeader);
 
-        conv.style.display = 'none';
-        list.style.display = 'flex';
-        phone.ui._placeHeldCallStrip();
+        phone.ui.showContactList();
         assert.equal(phone.host.querySelector('.phone-incoming-call-held'), strip, 'same strip node');
         assert.equal(strip.previousElementSibling, status, 'below the status bar on the contact list');
         assert.equal(strip.parentElement.classList.contains('phone-screen'), true);
         assert.equal(list.contains(strip), false);
 
-        list.style.display = 'none';
-        conv.style.display = 'flex';
-        phone.ui._placeHeldCallStrip();
+        phone.ui.showConversation('other');
         assert.equal(strip.previousElementSibling, convHeader, 'back under the conversation header');
         assert.equal(strip.parentElement, conv);
+        assert.equal(strip.nextElementSibling, phone.host.querySelector('.messages-container'));
     } finally { w.restore(); }
 });
 
@@ -621,4 +615,57 @@ test('the real _chooseOnce path sets incomingCallHoldChose only while the strip 
     assert.equal(inst.incomingCallHoldChose(), true, 're-showing the same held strip keeps the flag');
     inst.showIncomingCall({ menuHold: false });
     assert.equal(inst.incomingCallHoldChose(), false, 'a full panel starts the next call unchosen');
+});
+
+const repoRoot = join(jsRoot, '../../..');
+const layoutCss = ['fonts.css', 'phone-chat-minigame.css', 'phone-ring.css']
+    .map((f) => readFileSync(join(repoRoot, 'public/break_escape/css', f), 'utf8')).join('\n')
+    .replace(/url\('\.\.\/assets\//g, `url('${pathToFileURL(join(repoRoot, 'public/break_escape/assets')).href}/`);
+let layoutBrowser = null;
+let layoutSkip = false;
+try {
+    const { chromium } = await import(pathToFileURL(join(repoRoot, 'node_modules/playwright/index.mjs')));
+    layoutBrowser = await chromium.launch();
+} catch (e) { layoutSkip = `no browser: ${String(e.message).split('\n')[0]}`; }
+after(async () => { if (layoutBrowser) { await layoutBrowser.close(); layoutBrowser = null; } });
+
+const heldLayoutPage = `<!doctype html><html><head><meta charset="utf-8"><style>${layoutCss}</style>
+<style>body{margin:0}</style></head><body>
+<div class="phone-chat-minigame"><div class="phone-messages-container"><div class="phone-screen">
+<div class="phone-header"><div class="signal-bars"><span class="bar"></span><span class="bar"></span><span class="bar"></span><span class="bar"></span></div><div class="battery">85%</div></div>
+<div class="conversation-view" id="conversation-view" style="display:flex">
+<div class="conversation-header" id="conversation-header"><button class="back-button">←</button><div class="conversation-info"><div class="conversation-avatar-placeholder">M</div><span class="npc-name">Agent HaX</span></div><div class="se-chat-header" style="height:40px;flex:0 0 auto;width:100%"></div></div>
+<div class="phone-incoming-call phone-incoming-call-held"><div class="phone-incoming-call-held-text">Marcus Webb is on the line. Pick a reply, or wait, and the call opens.</div></div>
+<div class="messages-container" id="messages-container"><div class="message-bubble npc">Line one of the thread with some words.</div><div class="message-bubble npc">Which do you want to ask about?</div></div>
+<div class="choices-container" id="choices-container">
+<button class="choice-button">Ask about the badge reader logs</button><button class="choice-button">Ask who signed the visitor book</button><button class="choice-button">Ask about the server room door</button><button class="choice-button">That is all for now</button></div>
+</div></div></div></div></body></html>`;
+
+test('held strip at 1280x600 with an influence header keeps the last reply on the phone', { skip: layoutSkip }, async () => {
+    const p = await layoutBrowser.newPage({ viewport: { width: 1280, height: 600 } });
+    try {
+        await p.setContent(heldLayoutPage);
+        await p.evaluate(() => document.fonts.ready);
+        const m = await p.evaluate(() => {
+            const screen = document.querySelector('.phone-screen').getBoundingClientRect();
+            const choices = document.querySelector('.choices-container');
+            const last = [...document.querySelectorAll('.choice-button')].pop();
+            last.scrollIntoView({ block: 'nearest' });
+            const lastBox = last.getBoundingClientRect();
+            const choicesBox = choices.getBoundingClientRect();
+            return {
+                screenBottom: screen.bottom,
+                choicesBottom: choicesBox.bottom,
+                lastBottom: lastBox.bottom,
+                lastTop: lastBox.top,
+            };
+        });
+        assert.ok(m.choicesBottom <= m.screenBottom + 0.5,
+            `choices bottom ${m.choicesBottom} must sit at or above the phone screen ${m.screenBottom}`);
+        assert.ok(m.lastBottom <= m.screenBottom + 0.5,
+            `last reply bottom ${m.lastBottom} must sit at or above the phone screen ${m.screenBottom}`);
+        assert.ok(m.lastTop >= 0, 'last reply is on screen');
+    } finally {
+        await p.close();
+    }
 });
