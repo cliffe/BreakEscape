@@ -22,7 +22,7 @@
   {
    "said": [
     "Go on. Who?",
-    "Malhotra runs my relay. If you're wrong, I lose it till you can clear him.",
+    "Malhotra runs my relay. If you're wrong, I lose it till you name the right one.",
     "Headset off, and sit in the van, please.",
     "Fourteen years. Check the log again.",
     "That's my relay gone.",
@@ -71,13 +71,14 @@
   },
   {
    "said": [
-    "One more name, and that's the last one I act on tonight.",
-    "Kowalczyk breaches for us. If you're wrong, we lose our doors till you can clear her.",
+    "One more name. If you're wrong, I stop working WREN tonight.",
     "Kowalczyk. I'll put it to Netherton.",
     "Agent Quintero. The service side. Detain Agent Kowalczyk, quietly.",
     "Copy. Going."
    ],
    "notSaid": [
+    "Kowalczyk breaches for us. If you're wrong, we lose our doors till you can clear her.",
+    "One more name, and that's the last one I act on tonight.",
     "I have nobody to send.",
     "That's two. I'm not pulling anyone else off the line tonight."
    ]

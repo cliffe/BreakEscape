@@ -408,8 +408,20 @@ export function installPhoneRinger(win = window) {
         if (last !== undefined && t - last < HELD_TOAST_AGAIN_MS) return;
         heldRingToasted.set(npcId, t);
         try {
-            const name = nm()?.getNPC?.(npcId)?.displayName || npcId;
-            win.showNotification?.(`${name} is calling. It rings when the fight is over.`, 'info', 'Incoming', 4000);
+            const shownName = (id) => nm()?.getNPC?.(id)?.displayName || id;
+            const name = shownName(npcId);
+            // Stale once no call from a contact shown under this name is waiting in the queue (it rang, was
+            // answered or went): a toast held behind a panel is then dropped, not replayed after the call
+            // (notifications.js staleIf). Matched by name, not id: the hold keeps one toast for identical
+            // text, which two contacts with one display name share (m08's two agent_0x99 records), so it
+            // stays until neither is queued. Read lazily: `ringer` is set up below.
+            const staleIf = () => {
+                const ids = new Set([npcId]);
+                for (const id of (nm()?.npcs?.keys?.() || [])) if (shownName(id) === name) ids.add(id);
+                for (const id of ids) if (ringer.hasQueued(id)) return false;
+                return true;
+            };
+            win.showNotification?.(`${name} is calling. It rings when the fight is over.`, 'info', 'Incoming', 4000, { staleIf });
         } catch (e) { /* cosmetic */ }
     }
 

@@ -214,7 +214,7 @@ test('m10: the back-outs on the join path are untagged', () => {
 });
 
 test('m10: a tagged choice still sets the ending', () => {
-    const s = at(M10, 'reach');
+    const s = at(M10, 'reach', { purge_disarmed: true });
     drain(s);
     s.ChooseChoiceIndex(find(s, /Hold fire/));
     drain(s);

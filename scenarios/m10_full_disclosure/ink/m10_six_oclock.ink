@@ -147,7 +147,7 @@ Narrator: Your phone buzzes on the bonnet. A number with no name.
 - ghost_sale == "selling":
     Narrator: 'Sold. You weren't watching. Clean exit.'
 - else:
-    Narrator: 'Left on a quiet day, as you asked. First sale I ever turned down. Clean exit.'
+    Narrator: 'Left quietly, no hospitals. First sale I ever turned down. Clean exit.'
 }
 { m09_recruiter_offer == "double_crossed":
     Narrator: A second number, American. 'I'll remember the shape of you.'
@@ -381,7 +381,7 @@ Narrator: Netherton comes down the line of vans with a tablet under his arm.
     Director Magnus Netherton: He reached. I will put that first.
     Director Magnus Netherton: The cells have gone quiet since. They have a martyr now. Quiet is worse.
 }
-{ ending == "arrest" and reach_late:
+{ ending == "arrest" and tess_reaching and not fire_held:
     Director Magnus Netherton: He turned the key. I will put that first.
 }
 -> numbers_core ->
@@ -452,7 +452,7 @@ Narrator: Netherton comes down the line of vans with a tablet under his arm.
 - database_outcome == "secured":
     Director Magnus Netherton: His copy goes into the vault tonight, beside ours.
     { ending != "executed":
-        agent_0x99: Two maps now.
+        agent_0x99: Two copies. Twice the people who'll want one.
     }
     -> secured_cell ->
 - database_outcome == "disclosed":
@@ -497,7 +497,7 @@ Narrator: Netherton comes down the line of vans with a tablet under his arm.
 ~ temp n = 0
 { m03_victoria_fate == "recruited" and (victoria_gallery == "confronted" or victoria_gallery == "refused" or (victoria_gallery == "trusted" and head_start_killed == "zero_day") or (victoria_gallery == "trusted" and victoria_sold)):
     ~ n = n + 1
-    Director Magnus Netherton: Sterling's line went dead at five.
+    Director Magnus Netherton: Sterling's line went dead.
 }
 { n < 2 and m08_nightshade_triple_agent and not m09_nightshade_shown_file:
     ~ n = n + 1
@@ -505,22 +505,22 @@ Narrator: Netherton comes down the line of vans with a tablet under his arm.
 }
 { n < 2 and m05_final_choice == "turn_double_agent":
     ~ n = n + 1
-    Director Magnus Netherton: Torres stopped sending at five.
+    Director Magnus Netherton: Torres stopped sending.
 }
 { n < 2 and m06_monitoring_enabled:
     ~ n = n + 1
-    Director Magnus Netherton: The HashChain tags dropped at five past.
+    Director Magnus Netherton: The HashChain tags dropped.
 }
 { n < 2 and m09_completed and not m09_albion_notified:
     ~ n = n + 1
-    Director Magnus Netherton: The Critical Mass watch went blind at five.
+    Director Magnus Netherton: The Critical Mass watch went blind.
 }
 { n < 2:
     ~ n = n + 1
     Director Magnus Netherton: The order-book watch went quiet when the vendor notices went out.
 }
 { n < 2:
-    Director Magnus Netherton: Our tap on Zero Day's brokers dropped at ten past five.
+    Director Magnus Netherton: Our tap on Zero Day's brokers dropped.
 }
 ->->
 
@@ -539,8 +539,8 @@ Narrator: A police van idles by the gate. Tesseract sits in the back, his hands 
 + [(Go to the van window.)]
 + [(Stay where you are.)]
 -
-Dr Adrian Tesseract: I wrote that chapter, Magnus.
-Director Magnus Netherton: I know. I kept it to one page.
+Dr Adrian Tesseract: I wrote the Albion notice, Magnus. Nine years ago.
+Director Magnus Netherton: I know. It gets one line in my report.
 { nightshade_taken_in:
     Narrator: Nightshade stops at the van window on his way past.
     Agent 0x47 'Nightshade': You wrote me as a line item.
@@ -548,7 +548,7 @@ Director Magnus Netherton: I know. I kept it to one page.
 }
 { ending == "arrest":
     Director Magnus Netherton: A trial. He will make speeches. Let him.
-    Director Magnus Netherton: He is in a cell. His cells are still out there.
+    Director Magnus Netherton: He is in a van. His cells are still out there.
 - else:
     Director Magnus Netherton: There will be no trial.
     Director Magnus Netherton: He gave us his couriers. We picked them up at half five, and their quartermaster with them.
@@ -574,10 +574,11 @@ Director Magnus Netherton: I know. I kept it to one page.
     - m09_hax_confession_answer == "afterwards":
         agent_0x99: It's afterwards.
     - m09_completed or hax_rest_promised:
-        agent_0x99: It's six. I owe you the rest.
+        agent_0x99: Nearly six. I owe you the rest.
     }
 }
-+ { m09_completed or hax_rest_promised } [You said you'd tell me the rest.]
++ { ending == "arrest" and (m09_completed or hax_rest_promised) } [Go on, then.]
++ { ending != "arrest" and (m09_completed or hax_rest_promised) } [You said you'd tell me the rest.]
 + [(Stand with her.)]
 -
 // R2-M4: m09's Reading, shown to her in Helena.
@@ -617,13 +618,13 @@ Narrator: On the table, the screen turns over to six. Nothing happens.
 ->->
 
 === fortyseven_kept ===
-agent_0x99: Now. The forty-seven names. Tell me properly, and then it's done.
+agent_0x99: Now. The Recruiter's list. Tell me properly, and then it's done.
 + [(Tell her properly.)]
     Narrator: You tell her all of it. She doesn't interrupt.
     ->->
 
 === fortyseven_denied ===
-agent_0x99: The forty-seven names. You told me she was fishing. Now tell me what she actually said.
+agent_0x99: The Recruiter's list. You told me she was fishing. Now tell me what she actually said.
 + [(Tell her the truth.)]
     Narrator: You tell her. She doesn't look at you until you've finished.
     agent_0x99: Don't do that to me again.
@@ -663,6 +664,7 @@ Narrator[none]: The screen reads: Social Fabric, live. SAFETYNET agent shoots un
 Narrator[none]: One paragraph: a SAFETYNET agent shot a man in a converted Cold War bunker in Montana tonight. He was not moving. His hands were empty, and in plain sight.
 + [(Say nothing.)]
 + [Sir...]
+    Director Magnus Netherton: Not now.
 -
 -> numbers_core ->
 -> numbers_more ->
@@ -671,7 +673,7 @@ Narrator[none]: One paragraph: a SAFETYNET agent shot a man in a converted Cold 
 -> database_beat
 
 === executed_close ===
-Director Magnus Netherton: Take 0x00 to the second van. Nobody discusses tonight with them until the board sits.
+Director Magnus Netherton: Take 0x00 to the second van. Nobody talks to them before the hearing.
 // Alignment A2: HaX's later message inside the scene. Cut (alignment R3-m3/m4): the closing scene carries it (T-56 deleted).
 // R2-m9, R3-m5: Ghost's and the Recruiter's last words, accounted for and left unread.
 { m09_recruiter_offer == "double_crossed":

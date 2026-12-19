@@ -64,9 +64,9 @@ VAR arak_peel_said = false
 
 === arak_road ===
 ~ arak_road_asked = true
-Officer Kenji Arakawa: The sheriff closed it. He didn't ask why.
+Officer Kenji Arakawa: Deputies at both ends, a flatbed across the bottom. Nothing gets up or down that road but us.
 {m09_completed:
-    Officer Kenji Arakawa: Nobody did in Helena either.
+    Officer Kenji Arakawa: Same as we had in Helena.
 }
 ->->
 

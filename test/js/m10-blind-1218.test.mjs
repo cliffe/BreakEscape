@@ -91,15 +91,15 @@ test('pace round 3: flag 4 lines, the pitch and the exchange bridges have no sin
     assert.ok(!b.choices.some((x) => /Go on\.|And the last one/.test(x)));
 });
 
-test('F2a: the console says "last chance" and names what is open, before the menu; silent when nothing is', () => {
+test('F2a: the console says "Once you stop it, he\'s done and so is the clock." and names what is open, before the menu; silent when nothing is', () => {
     const open = run('console', { backdoor_channel_live: true, backdoor_closed: false, whodunit_live: false });
     const joined = open.lines.join('\n');
-    assert.match(joined, /last chance/);
+    assert.match(joined, /Once you stop it, he's done and so is the clock/);
     assert.match(joined, /If you stop him now, his backdoor's queue goes out/);
     assert.doesNotMatch(joined, /Still open: his backdoor/);
     assert.ok(open.choices.some((c) => /Stop it\./.test(c)));
     const none = run('console', { backdoor_channel_live: false, whodunit_live: false });
-    assert.doesNotMatch(none.lines.join('\n'), /last chance|Still open/);
+    assert.doesNotMatch(none.lines.join('\n'), /Once you stop it, he's done and so is the clock|Still open/);
     const both = run('console', { backdoor_channel_live: true, whodunit_live: true, accused: '', officer_out: '' });
     const bothJoined = both.lines.join('\n');
     assert.match(bothJoined, /If you stop him now, his backdoor's queue goes out/);
@@ -125,10 +125,10 @@ function play(knot, vars, picks = []) {
 }
 
 function lastChanceCount(lines) {
-    return lines.filter((l) => l.includes('last chance')).length;
+    return lines.filter((l) => l.includes("Once you stop it, he's done and so is the clock")).length;
 }
 
-test('F2a r2: a join resume says last chance once before Stop it., and stays quiet when nothing is open', () => {
+test('F2a r2: a join resume says the stop-it clock line once before Stop it., and stays quiet when nothing is open', () => {
     const wren = {
         join_step: 1, tess_console_said: true, whodunit_live: true, accused: '', officer_out: '',
         backdoor_channel_live: false, wren_held: false, kowalczyk_ko: false, wren_at_core: false,

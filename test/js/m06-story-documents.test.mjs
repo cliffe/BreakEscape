@@ -34,7 +34,6 @@ const NEW = [
   'frozen tonight or left to pay out under watch',
   'look at whose name is on the holds',
   'the spare executive badge',
-  'Executive Lift and Stairs',
   'The FCA line is dead now.',
 ];
 const OLD = ['tomorrow night', 'Cold Storage Recovery Keys', 'The financial database account also drives the door controllers', 'Signed: 4 Aug', '4 August', 'Phase 2 Funding', 'watched for weeks', 'Carried since Albion',
@@ -75,4 +74,8 @@ test('HaX minder mappings: old one stops once the fund is found, new one appende
   assert.ok(maps.indexOf(fresh) > maps.indexOf(old), 'appended after the old mapping');
   // Later slices keep appending after it; it must stay after the mapping it complements.
   assert.ok(maps.indexOf(fresh) >= maps.length - 80, 'still in the appended tail');
+});
+
+test('executive wing door sign names the wing, not a lift', { skip }, () => {
+  assert.equal(sc.rooms.executive_wing.door_sign, 'Executive Wing');
 });

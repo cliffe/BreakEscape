@@ -1,21 +1,21 @@
 {
  "steps": [
   {
-   "note": "Mercer at his console: the hard pick, 'Step away from the console, Doctor', gets a refusal and no concession, where 'Back off' would have got the sensible line. (The knock-out is a mapping the route does not drive.)"
+   "note": "Mercer at his console: only the back-off choice remains (U16: the hostile 'Step away' option was dropped; striking him still turns him hostile by the engine). He names who he took it to and how it went."
   },
   {
    "talk": "mercer",
    "picks": [
-    "Step away from the console"
+    "Back off"
    ]
   },
   {
    "said": [
-    "I reported it to them four times.",
-    "No. If you want me off it, you'll have to put me off it."
+    "I took it to the energy committees four times.",
+    "Sensible. Leave me the console and we'll get along."
    ],
    "notSaid": [
-    "Sensible. Leave me the console and we'll get along."
+    "you'll have to put me off it"
    ]
   }
  ]

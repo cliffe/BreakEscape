@@ -112,6 +112,30 @@ test('the open frame is a dark hole plus a 3 px leaf edge against the square', (
     assert.ok(edge.some((v) => v > 40), 'edge is lit oak');
 });
 
+test('wedge pick (c): open-frame hole is 30% black (see-through) inside a 1 px opaque near-black edge line', () => {
+    const at = (img, f, x, y) => { const i = (y * img.width + f * FW + x) * 4; return Array.from(img.rgba.subarray(i, i + 4)); };
+    const TINT = [0, 0, 0, 77]; const EDGE = [6, 4, 3, 255];
+    const same = (a, b) => a.every((v, k) => v === b[k]);
+    const isHole = (p) => same(p, TINT) || same(p, EDGE);
+    assert.deepEqual(at(leaf, 4, 10, 40), TINT, 'frame 4 hole centre is the 30% tint');
+    for (let f = 1; f < 5; f++) {
+        let tint = 0;
+        for (let y = 0; y < FH; y++) for (let x = 0; x < FW; x++) {
+            const p = at(leaf, f, x, y);
+            if (!same(p, TINT)) continue;
+            tint++;
+            for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+                const nx = x + dx, ny = y + dy;
+                assert.ok(nx >= 0 && nx < FW && ny >= 0 && ny < FH && isHole(at(leaf, f, nx, ny)), `frame ${f} tint pixel ${x},${y} touches the outside: needs an edge pixel there`);
+            }
+        }
+        assert.ok(tint > 0, `frame ${f} has a see-through hole`);
+    }
+    for (let y = 0; y < FH; y++) for (let x = 0; x < FW; x++) assert.ok(!same(at(leaf, 0, x, y), TINT), 'the shut frame has no see-through pixel');
+    const lleaf = readPng(join(tiles, 'door_sd2_leaf_light.png'));
+    assert.deepEqual(at(lleaf, 4, 10, 40), TINT, 'the light twin carries the same tint');
+});
+
 test('the light variants carry the same (b) top clip as the oak sheets, frame by frame', () => {
     const lleaf = readPng(join(tiles, 'door_sd2_leaf_light.png'));
     const lsq = readPng(join(tiles, 'door_sd2_square_light.png'));

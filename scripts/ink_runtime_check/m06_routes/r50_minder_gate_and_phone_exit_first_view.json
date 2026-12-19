@@ -3,7 +3,7 @@
 {"set": {"briefing_played": true, "guard_resolved": true, "exchange_infiltrated": true}},
 {"room": "executive_wing"},
 {"talk": "minder", "knot": "on_sighted", "picks": ["Wrong floor"]},
-{"said": ["The FCA does not come up here.", "compliance file has my name on it", "Wrong floor"], "notSaid": ["Show him the casualty line"]},
+{"said": ["The FCA does not come back here.", "compliance file has my name on it", "Wrong floor"], "notSaid": ["Show him the casualty line"]},
 {"expect": {"minder_passed": false}},
 {"talk": "phone", "picks": []},
 {"said": ["Remind me where we are.", "I'm good for now."], "notSaid": ["I'm done here. Bring me in."]},

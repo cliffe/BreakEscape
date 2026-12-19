@@ -65,14 +65,14 @@
   },
   {
    "said": [
-    "You take too long. The key turns.",
+    "You take too long. The key turns. The lights drop to emergency red, and the blast doors start to close.",
     "I've got the doors. Hold on.",
-    "Holding. He's done.",
+    "They've stopped. He's done.",
     "In the emergency light he takes his hand off the key and holds out his wrists."
    ],
    "notSaid": [
     "You fire.",
-    "Purge is dead."
+    "That's it. He's done."
    ]
   },
   {
