@@ -5,6 +5,8 @@
 // Run with: node --max-old-space-size=2048 test/js/note-toast-once.test.mjs
 // NOTE_JS_ROOT points at a copy of the engine (used to show the test fails on old code).
 import test from 'node:test';
+import { reapAfterTests } from './helpers/leftover-timers.mjs';
+reapAfterTests();
 import assert from 'node:assert/strict';
 import { readFileSync, writeFileSync, mkdtempSync } from 'node:fs';
 import { fileURLToPath, pathToFileURL } from 'node:url';

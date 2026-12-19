@@ -7,6 +7,8 @@
 // real interactions.js (its other imports stubbed) drives it with a hostile object.
 // Run with: bin/test-js test/js/notifications-plain-default.test.mjs
 import test from 'node:test';
+import { reapAfterTests } from './helpers/leftover-timers.mjs';
+reapAfterTests();
 import assert from 'node:assert/strict';
 import { readFileSync, writeFileSync, mkdtempSync } from 'node:fs';
 import { fileURLToPath, pathToFileURL } from 'node:url';
