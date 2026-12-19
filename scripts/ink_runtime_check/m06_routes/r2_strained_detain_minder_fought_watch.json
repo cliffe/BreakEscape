@@ -13,7 +13,7 @@
 {"expect": {"guard_waved_through": true}},
 {"room": "trading_floor"},
 {"talk": "phone", "picks": ["Remind me where we are", "I'm good for now"]},
-{"said": ["has a reason to ring the FCA about you"]},
+{"said": ["Volkova's office is west off the trading floor"]},
 {"talk": "irina", "picks": ["Thanks for making the time", "post-quantum", "password strength", "Tell me about your door access", "borrow your badge", "That's all for now"]},
 {"said": ["There's been talk about you tonight"]},
 {"expect": {"irina_badge_obtained": false, "found_password_lists": true}},

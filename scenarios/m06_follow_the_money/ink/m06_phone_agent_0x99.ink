@@ -347,7 +347,7 @@ Try the other way first.
             Your cloner reads her badge from across a desk.
         }
     - else:
-        {not server_room_entered and not flag1_submitted:
+        {not server_room_entered and not flag1_submitted and not flag3_submitted and not found_architects_fund:
             {not found_password_lists:
                 {irina_ko or irina_struck:
                     Volkova kept a wordlist of what people here pick. Ask and I'll send a copy.
@@ -363,7 +363,7 @@ Try the other way first.
                 }
             }
         - else:
-            {not flag3_submitted:
+            {not flag3_submitted and not found_architects_fund:
                 {recon_guide_offered and not flag1_submitted:
                     The backend has a data-analytics service listening that shouldn't be. That's your way in. Map first.
                 - else:
