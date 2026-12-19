@@ -1,0 +1,109 @@
+{
+ "steps": [
+  {
+   "note": "PX-M8: a wrong name (Malhotra) costs the relay and does not settle the sleeper task. No recall is offered and no 'All three' text follows the alibi answer. The right name, Kowalczyk, brings the recall; the task then completes."
+  },
+  {
+   "set": {
+    "clue_door_log": true,
+    "clue_bench_log": true,
+    "whodunit_live": true,
+    "whodunit_open": true,
+    "door_log_given": true
+   }
+  },
+  {
+   "talk": "phone",
+   "picks": [
+    "I know who WREN is",
+    "Malhotra",
+    "Yes. Them."
+   ]
+  },
+  {
+   "said": [
+    "Malhotra runs my relay. If you're wrong, I lose it till you can clear him.",
+    "That's my relay gone. When the gallery opens, you'll lose me halfway through.",
+    "He's back when you've named the right one."
+   ],
+   "notSaid": [
+    "I'll do what I can without it.",
+    "Ask me who was where at ten past."
+   ]
+  },
+  {
+   "expect": {
+    "officer_out": "malhotra",
+    "wrong_accusation": true
+   }
+  },
+  {
+   "tasks": {
+    "name_the_sleeper": "open"
+   }
+  },
+  {
+   "talk": "phone",
+   "picks": [
+    "Who was where",
+    "Kowalczyk."
+   ]
+  },
+  {
+   "notSaid": [
+    "Bring Malhotra back",
+    "All three point the same way"
+   ]
+  },
+  {
+   "talk": "phone",
+   "picks": [
+    "I know who WREN is",
+    "Arakawa"
+   ]
+  },
+  {
+   "said": [
+    "Not while Malhotra's in the van. One wrong name at a time."
+   ],
+   "notSaid": [
+    "Get Malhotra back first.",
+    "Bring Malhotra back"
+   ]
+  },
+  {
+   "expect": {
+    "officer_out": "malhotra"
+   }
+  },
+  {
+   "talk": "phone",
+   "reload": "page",
+   "picks": [
+    "I know who WREN is",
+    "Kowalczyk",
+    "Yes. Them.",
+    "Bring Malhotra back"
+   ]
+  },
+  {
+   "said": [
+    "Kowalczyk. I'll put it to Netherton.",
+    "Officer Malhotra, you are cleared.",
+    "Back on. Relay's up."
+   ]
+  },
+  {
+   "expect": {
+    "officer_out": "",
+    "sleeper_caught": true,
+    "malhotra_recalled": true
+   }
+  },
+  {
+   "tasks": {
+    "name_the_sleeper": "completed"
+   }
+  }
+ ]
+}

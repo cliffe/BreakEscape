@@ -92,7 +92,9 @@ VAR hax_suspect = ""
 + {power_room_entered and cut_by_hand and not gallery_shutter_cut and phone_voice_is_hax} [Talk me through the shutter.] -> shutter_topic
 + {clue_door_log and clue_bench_log and whodunit_live and not wren_at_core and accused == ""} [I know who WREN is.] -> accuse
 // Alignment m12: recalls after the accusation, and gone once past the gallery stair.
-+ {officer_out == "malhotra" and clue_alibi and not gallery_open} [Bring Malhotra back.] -> recall_malhotra
+// PX-M8: Malhotra comes back only on the right name. Every accusation needs the bench log
+// already read, so the right name is the one piece of evidence still to bring.
++ {officer_out == "malhotra" and sleeper_caught and not gallery_open} [Bring Malhotra back.] -> recall_malhotra
 + {officer_out == "quintero" and clue_bench_log and not gallery_open} [Bring Quintero back.] -> recall_quintero
 + {officer_out == "arakawa" and clue_alibi and not gallery_open} [Bring Arakawa back.] -> recall_arakawa
 + {officer_out == "vector" and clue_alibi and not gallery_open} [Bring Vector back.] -> recall_vector
@@ -295,39 +297,48 @@ The shutter has to be dead before you reach him.
     That's how I read it. A door log proves a card was there. Not who held it.
     -> support_hub
 
-// Clue 2. What the player saw, what HaX had, what Netherton had. The arakawa_ko
-// form holds whether he went down before his call or after it.
+// Clue 2 (PX-M7): HaX asks, the player names. A wrong name gets the one fact
+// that places that person, and only once the player has named them. clue_alibi
+// (and so the task) is written on the right answer, never on entry. The
+// arakawa_ko form holds whether he went down before his call or after it.
+// Same name order as accuse_who, so the order gives nothing away.
 === alibi ===
-~ clue_alibi = true
-~ hax_alibi_told = true
-{
-- arakawa_ko:
-    Arakawa was at the gate with you at ten past, upright or not.
-- else:
-    You had Arakawa at the gate, on the phone to his daughter.
-}
-{
-- vector_on_team and phantom_on_team:
-    I had Malhotra. Netherton had Vector and Phantom at the table.
-- vector_on_team:
-    I had Malhotra. Netherton had Vector at the table.
-- phantom_on_team:
-    I had Malhotra. Netherton had Phantom at the table.
-- else:
-    I had Malhotra, on the line.
-}
-// Scenario design R3 n2: Nightshade's hint, where it belongs.
-{ns_borrow_hint:
-    // Dialogue R4 n7.
-    Nightshade said they always borrow a badge. Malhotra's was borrowed at ten past two.
-}
-So who wasn't where somebody could see them at ten past?
-+ [Quintero and Kowalczyk. They were in the tunnel.]
-    Both forks come out by the service door. Either of them could have.
-    -> support_hub
+Ten past two. Who was somewhere nobody could see them?
+-> alibi_pick
+
+=== alibi_pick ===
++ [Malhotra.]
+    No. He was on my line at ten past. Someone had a copy of his badge.
+    // Scenario design R3 n2, Dialogue R4 n7: Nightshade's hint, where it belongs.
+    {ns_borrow_hint:
+        Nightshade said they always borrow a badge. That's the one they borrowed.
+    }
+    -> alibi_pick
++ [Arakawa.]
+    {
+    - arakawa_ko:
+        No. He was at the gate with you at ten past, upright or not.
+    - else:
+        No. You had him at the gate, on the phone to his daughter.
+    }
+    -> alibi_pick
++ [Kowalczyk.] -> alibi_right
++ [Quintero.] -> alibi_right
++ {vector_on_team} [Vector.]
+    No. Netherton had Vector at the table.
+    -> alibi_pick
++ {phantom_on_team} [Phantom.]
+    No. Netherton had Phantom at the table.
+    -> alibi_pick
 + [Let me think about it.]
     Think fast. It's a short night.
     -> support_hub
+
+=== alibi_right ===
+~ clue_alibi = true
+~ hax_alibi_told = true
+Yes. Kowalczyk and Quintero were in the tunnel, out of sight. Both forks come out by the service door.
+-> support_hub
 
 // Clue 3's second half, read off the sheet on the table (S4-14).
 === signout ===
@@ -394,8 +405,9 @@ Go on. Who?
 // One wrong accusation at a time (MC §5): one fixed line per officer out.
 === accuse_refused ===
 {
+// PX-M8: Malhotra has no recall to fetch; the relay stays down till WREN is named.
 - officer_out == "malhotra":
-    Get Malhotra back first.
+    Not while Malhotra's in the van. One wrong name at a time.
 - officer_out == "quintero":
     Get Quintero back first.
 - officer_out == "arakawa":
@@ -410,7 +422,7 @@ Go on. Who?
 - officer_out == "quintero" and not clue_bench_log:
     // Dialogue R5 m2: names the room and what reading it does.
     The bench log in the workshop clears her. Once you've seen it, I can bring her back.
-- officer_out != "quintero" and clue_door_log and not clue_alibi:
+- officer_out != "quintero" and officer_out != "malhotra" and clue_door_log and not clue_alibi:
     Ask me who was where at ten past. That's how we clear them.
 }
 -> support_hub
@@ -445,7 +457,7 @@ I'll put it to Netherton.
 - hax_suspect == "malhotra":
     Director Magnus Netherton: Officer Malhotra. Headset off, and sit in the van, please.
     Officer Dev Malhotra: Fourteen years. Check the log again.
-    That's my relay gone. I'll do what I can without it.
+    That's my relay gone. When the gallery opens, you'll lose me halfway through.
 - hax_suspect == "quintero":
     Director Magnus Netherton: Agent Quintero, come back up to the post. Now, please.
     Agent 0x2D 'Anchor': I took the drain. I didn't pack the case. Read the sign-out.
@@ -470,6 +482,9 @@ I'll put it to Netherton.
 - hax_suspect == "quintero" and not clue_bench_log:
     // Dialogue R5 m2: names the room and what reading it does.
     The bench log in the workshop clears her. Once you've seen it, I can bring her back.
+// PX-M8: Malhotra clears only on the right name.
+- hax_suspect == "malhotra":
+    He's back when you've named the right one.
 - hax_suspect != "quintero" and clue_door_log and not clue_alibi:
     Ask me who was where at ten past. That's how we clear them.
 }
