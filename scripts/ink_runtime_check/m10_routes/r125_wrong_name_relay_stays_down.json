@@ -1,7 +1,7 @@
 {
  "steps": [
   {
-   "note": "PX-M8: a wrong name (Malhotra) costs the relay and does not settle the sleeper task. No recall is offered and no 'All three' text follows the alibi answer. The right name, Kowalczyk, brings the recall; the task then completes."
+   "note": "PX-M8: a wrong name (Malhotra) costs the relay and does not settle the sleeper task. No recall is offered and no 'All three' text follows the alibi answer. The right name, Kowalczyk, still goes through while he is out and brings the recall; the task then completes."
   },
   {
    "set": {
@@ -59,36 +59,34 @@
    "talk": "phone",
    "picks": [
     "I know who WREN is",
-    "Arakawa"
+    "Kowalczyk",
+    "Yes. Them."
    ]
   },
   {
    "said": [
-    "Not while Malhotra's in the van. One wrong name at a time."
+    "One more name, and that's the last one I act on tonight.",
+    "Kowalczyk. I'll put it to Netherton."
    ],
    "notSaid": [
-    "Get Malhotra back first.",
-    "Bring Malhotra back"
+    "That's two. I'm not pulling anyone else off the line tonight."
    ]
   },
   {
    "expect": {
-    "officer_out": "malhotra"
+    "officer_out": "malhotra",
+    "sleeper_caught": true
    }
   },
   {
    "talk": "phone",
    "reload": "page",
    "picks": [
-    "I know who WREN is",
-    "Kowalczyk",
-    "Yes. Them.",
     "Bring Malhotra back"
    ]
   },
   {
    "said": [
-    "Kowalczyk. I'll put it to Netherton.",
     "Officer Malhotra, you are cleared.",
     "Back on. Relay's up."
    ]

@@ -1,7 +1,7 @@
 {
  "steps": [
   {
-   "note": "HaX's line accusation: Malhotra is a wrong name (he goes to the van, officer_out is set); a second wrong name is refused while he is out; the alibi topic does not clear him (PX-M8), and Kowalczyk is the right name with Quintero sent to hold her."
+   "note": "HaX's line accusation: Malhotra is a wrong name (he goes to the van, officer_out is set); the alibi topic does not clear him (PX-M8); the right name Kowalczyk still goes through while he is out, with Quintero sent to hold her."
   },
   {
    "set": {
@@ -42,21 +42,6 @@
   {
    "talk": "phone",
    "picks": [
-    "I know who WREN is",
-    "Arakawa"
-   ]
-  },
-  {
-   "said": [
-    "Not while Malhotra's in the van. One wrong name at a time."
-   ],
-   "notSaid": [
-    "Arakawa holds the county for us."
-   ]
-  },
-  {
-   "talk": "phone",
-   "picks": [
     "Who was where",
     "Let me think about it"
    ]
@@ -79,20 +64,23 @@
   },
   {
    "said": [
+    "One more name, and that's the last one I act on tonight.",
     "Kowalczyk breaches for us. If you're wrong, we lose our doors till you can clear her.",
     "Kowalczyk. I'll put it to Netherton.",
     "Agent Quintero. The service side. Detain Agent Kowalczyk, quietly.",
     "Copy. Going."
    ],
    "notSaid": [
-    "I have nobody to send."
+    "I have nobody to send.",
+    "That's two. I'm not pulling anyone else off the line tonight."
    ]
   },
   {
    "expect": {
     "accused": "kowalczyk",
     "sleeper_caught": true,
-    "wren_held": true
+    "wren_held": true,
+    "officer_out": "malhotra"
    }
   }
  ]
