@@ -19,8 +19,14 @@
 # A file counts as light or tts only when no test, script or tool names it (its path or its file name),
 # so a doc a test reads (the realism index, README_scenario_design.md) sends the train to the full check.
 # Exit 0 whatever the tier; exit 2 on a usage error.
+# "train-tier.sh --runtime-ids ID..." prints, one per line, the ids that runtime code, a Rails fixture or
+# the dummy app names (the ids the scenario tier sends to full). The ink tier keeps its broad test pick
+# for those, since tests can read their ink without naming them.
 set -uo pipefail
-[ "$#" -eq 0 ] || { echo "usage: git diff --name-only main...HEAD | $0" >&2; exit 2; }
+RT_MODE=0
+if [ "${1:-}" = --runtime-ids ]; then shift; RT_MODE=1
+elif [ "$#" -ne 0 ]; then echo "usage: git diff --name-only main...HEAD | $0   or   $0 --runtime-ids ID..." >&2; exit 2; fi
+RUNTIME_IDS=("$@")
 
 # Folders whose markdown may be read by code or served: never light.
 CODE_DIRS='^(scenarios|test|public|app|lib|config|bin|db|scripts|tools/playtest)/'
@@ -49,6 +55,11 @@ id_read_at_runtime() {
   re="(^|[^A-Za-z0-9_-])$(printf '%s' "$id" | sed 's/[][\.*^$+?(){}|]/\\&/g')([^A-Za-z0-9_-]|\$)"
   git grep -qE -e "$re" -- "${FULL_ID_DIRS[@]}" 2>/dev/null
 }
+
+if [ "$RT_MODE" = 1 ]; then
+  for id in ${RUNTIME_IDS[@]+"${RUNTIME_IDS[@]}"}; do if id_read_at_runtime "$id"; then echo "$id"; fi; done
+  exit 0
+fi
 
 # scenarios/<one folder>/<allowlisted name>: prose, not "markdown in a code folder".
 scenario_prose_doc() {

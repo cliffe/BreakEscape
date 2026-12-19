@@ -22,8 +22,10 @@
 #          (by its file name), plus the tts tests when tts_cache/ changed
 #   ink    ink sources or compiled JSON under scenarios/<id>/ink/, optionally with light or tts
 #          files: under the lock, the validator on each touched scenario, dialogue-lint, ink routes,
-#          every Rails and JS test that mentions ink or a touched scenario id, the opened-state
-#          scan, and the tts checks when tts_cache files are present too. No server, smoke, shell-x,
+#          the Rails and JS tests tools/playtest/scenario-tests.rb picks for the touched ids plus any
+#          test that names a changed ink file (and every test that mentions ink or a touched id when
+#          runtime code names the id: train-tier.sh --runtime-ids), the opened-state scan, and the
+#          tts checks when tts_cache files are present too. No server, smoke, shell-x,
 #          rubocop, full validator corpus, mapdrift or kit tests.
 #   scenario  scenarios/<id>/scenario.json.erb files, optionally with light or tts files: under the lock,
 #          the validator on each touched scenario, mapdrift, ink routes, the opened-state scan, and the
@@ -367,30 +369,55 @@ if [ "$TIER" = ink ]; then
   grep -E '^  failing: ' "$OUT/ink_routes.txt" >> "$SUM" || true
   [ "$rc" -ne 0 ] && RED+=("ink-routes exit $rc (see ink_routes.txt)")
 
-  # Tests that mention ink, or that name a touched scenario id. Found afresh each run.
-  collect_ink_tests() {
-    local kind="$1" id
-    if [ "$kind" = rb ]; then
-      grep -rlE "$INK_PAT" test --include='*_test.rb'
-      for id in "${INK_IDS[@]}"; do grep -rlF "$id" test --include='*_test.rb'; done
+  # The tests that can read the touched ink, picked afresh each run (TO1): the tests
+  # tools/playtest/scenario-tests.rb picks for the ids (tests that name an id, walk scenarios/, or reach
+  # a helper that does), plus any test that names a changed ink file. An id that runtime code, a Rails
+  # fixture or the dummy app names (train-tier.sh --runtime-ids) can have its ink read by a test that
+  # never names it, so for those ids, and if the selector fails, the broad pick runs as well: every test
+  # that mentions ink or names a touched id.
+  OPENED_TEST=test/models/break_escape/payload_scan_opened_state_test.rb
+  t0="$(date +%s)"
+  INK_BROAD=""
+  mapfile -t INK_RT_IDS < <(bash "$WT/tools/playtest/train-tier.sh" --runtime-ids ${INK_IDS[@]+"${INK_IDS[@]}"})
+  [ "${#INK_RT_IDS[@]}" -gt 0 ] && INK_BROAD="runtime ids ${INK_RT_IDS[*]}"
+  INK_SEL=()
+  if [ "${#INK_IDS[@]}" -gt 0 ]; then
+    if mapfile -t INK_SEL < <("$TC_RUBY" tools/playtest/scenario-tests.rb "${INK_IDS[@]}"; echo "rc=$?") && [ "${INK_SEL[-1]}" = rc=0 ]; then
+      unset 'INK_SEL[-1]'
     else
-      grep -lE "$INK_PAT" test/js/*.test.mjs
-      for id in "${INK_IDS[@]}"; do grep -lF "$id" test/js/*.test.mjs; done
+      echo "ink-tests FAILED: tools/playtest/scenario-tests.rb ${INK_IDS[*]} (${INK_SEL[-1]:-no output})" >> "$SUM"
+      RED+=("ink-tests selector failed"); INK_SEL=(); INK_BROAD="selector failed"
+    fi
+  fi
+  collect_ink_tests() {
+    local id f stem
+    printf '%s\n' ${INK_SEL[@]+"${INK_SEL[@]}"}
+    while IFS= read -r f; do
+      [[ "$f" =~ ^scenarios/[^/]+/ink/([^/]+)\.(ink|json)$ ]] || continue
+      stem="${BASH_REMATCH[1]}"
+      grep -rlF -e "$stem.ink" -e "$stem.json" test --include='*_test.rb' --include='*.test.mjs'
+    done <<< "$TIER_FILES"
+    if [ -n "$INK_BROAD" ]; then
+      grep -rlE "$INK_PAT" test --include='*_test.rb'; grep -lE "$INK_PAT" test/js/*.test.mjs
+      for id in ${INK_IDS[@]+"${INK_IDS[@]}"}; do grep -rlF "$id" test --include='*_test.rb'; grep -lF "$id" test/js/*.test.mjs; done
     fi
   }
+  mapfile -t INK_ALL < <(collect_ink_tests | sed '/^$/d' | sort -u)
+  mapfile -t INK_RB < <(printf '%s\n' ${INK_ALL[@]+"${INK_ALL[@]}"} | grep -E '_test\.rb$' | grep -vxF "$OPENED_TEST")
+  mapfile -t INK_JS < <(printf '%s\n' ${INK_ALL[@]+"${INK_ALL[@]}"} | grep -E '^test/js/.*\.test\.mjs$')
+  echo "ink-tests for ${INK_IDS[*]}: ${#INK_RB[@]} Rails, ${#INK_JS[@]} JS, plus opened-scan; broad pick: ${INK_BROAD:-no} $(since "$t0")" >> "$SUM"
 
   # d. Rails tests
   t0="$(date +%s)"
   if [ "${TRAIN_CHECK_SKIP_RAILS:-0}" = 1 ]; then
     echo "ink-rails SKIPPED $(since "$t0")" >> "$SUM"; SKIPPED+=(ink-rails)
   else
-    mapfile -t INK_RB < <(collect_ink_tests rb | sed '/^$/d' | sort -u)
     if [ "${#INK_RB[@]}" -gt 0 ]; then
       RBENV_VERSION=2.7.8 bin/rails test "${INK_RB[@]}" > "$OUT/ink_rails.txt" 2>&1; rc=$?
       echo "ink-rails exit $rc (${#INK_RB[@]} files): $(grep -E '^[0-9]+ runs, ' "$OUT/ink_rails.txt" | tail -1) $(since "$t0")" >> "$SUM"
       [ "$rc" -ne 0 ] && RED+=("ink-rails exit $rc")
     else
-      echo "ink-rails FAILED: no test mentions ink or a touched scenario $(since "$t0")" >> "$SUM"
+      echo "ink-rails FAILED: no Rails test picked $(since "$t0")" >> "$SUM"
       RED+=("ink-rails: no tests found")
     fi
   fi
@@ -400,19 +427,17 @@ if [ "$TIER" = ink ]; then
   if [ "${TRAIN_CHECK_SKIP_JS:-0}" = 1 ]; then
     echo "ink-js SKIPPED $(since "$t0")" >> "$SUM"; SKIPPED+=(ink-js)
   else
-    mapfile -t INK_JS < <(collect_ink_tests js | sed '/^$/d' | sort -u)
     if [ "${#INK_JS[@]}" -gt 0 ]; then
       run_js_files ink-js "${INK_JS[@]}"
       echo "ink-js ${#INK_JS[@]} files $(since "$t0")" >> "$SUM"
     else
-      echo "ink-js FAILED: no test mentions ink or a touched scenario $(since "$t0")" >> "$SUM"
+      echo "ink-js FAILED: no JS test picked $(since "$t0")" >> "$SUM"
       RED+=("ink-js: no tests found")
     fi
   fi
 
   # f. opened-state scan: IntegrationTest, no live server
   t0="$(date +%s)"
-  OPENED_TEST=test/models/break_escape/payload_scan_opened_state_test.rb
   if [ "${TRAIN_CHECK_SKIP_RAILS:-0}" = 1 ]; then
     echo "opened-scan SKIPPED (rails skipped) $(since "$t0")" >> "$SUM"
   elif [ -f "$OPENED_TEST" ]; then
