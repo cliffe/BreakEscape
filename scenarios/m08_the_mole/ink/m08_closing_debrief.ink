@@ -79,7 +79,7 @@ VAR phantom_hostile = false
 // PX fix 1 (M5, M8): "He used my line" only after his last line was heard (a KO
 // after "Not yet" skips it); a struck HaX is cooler and names the break room.
 { not nightshade_ko_before_fate:
-    Narrator: Netherton finds you in the corridor. He looks older than he did at the briefing a few hours ago. Your phone buzzes once: a voice note from HaX.
+    Narrator: Netherton finds you. He looks older than he did at the briefing a few hours ago. Your phone buzzes once: a voice note from HaX.
     {
     - nightshade_line_heard and (hax_ko or hax_hostile):
         Agent HaX: I heard the room. He used my line.
