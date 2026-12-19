@@ -1287,7 +1287,7 @@ architects_fund_document = "THE ARCHITECT'S FUND - STRATEGIC ALLOCATION\n\nCUSTO
               "eventPattern": "room_entered:trading_floor",
               "onceOnly": true,
               "setGlobal": { "rfid_guide_offered": true, "guard_resolved": true },
-              "sendTimedMessage": { "delay": 3000, "message": "You're on the floor. Two doors here are on RFID, and your cloner reads a badge from across a desk. Ask if you want the guide." }
+              "sendTimedMessage": { "delay": 3000, "message": "You're on the floor. One door here is on RFID, and your cloner reads a badge from across a desk. Ask if you want the guide." }
             },
             {
               "_comment": "PASS 3 P8: leaving for the lobby ends the guard's grace after a catch, so the cover works again on the next approach. cooldown 0: the 5000 ms default (npc-manager.js:518) would skip a quick re-entry.",
