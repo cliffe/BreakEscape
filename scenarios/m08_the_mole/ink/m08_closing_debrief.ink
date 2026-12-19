@@ -74,7 +74,7 @@ VAR phantom_hostile = false
 // phone text 2.5 s into this scene, which blocks the phone, and went unseen. It
 // is read here, before Netherton speaks (M5, U4: a hedge, never a name).
 // Phase 4 dialogue C1 (D8-4): HaX's words in her own voice (Agent HaX resolves to
-// her displayName), and the corridor and the Director share one narrator line so
+// her displayName), and the Director's arrival and HaX's text share one narrator line so
 // the run before the stance stays within nine with a KO line.
 // PX fix 1 (M5, M8): "He used my line" only after his last line was heard (a KO
 // after "Not yet" skips it); a struck HaX is cooler and names the break room.

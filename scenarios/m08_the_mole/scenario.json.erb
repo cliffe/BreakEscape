@@ -1114,7 +1114,7 @@ CREDITS
     phone, and was never seen. It is now the debrief's first beat (a text read
     as Netherton reaches you, m08_closing_debrief.ink). %>
             {
-              "_comment": "PASS 2 playtest D1 found End Conversation closing the confrontation despite disableClose. PASS 4: that engine gap is fixed (base-minigame.js hides cancel when disableClose is set), so this now only covers a reload mid-scene: the room-entry mapping reopens the scene from the start. Not onceOnly, so it repeats each time.",
+              "_comment": "PASS 2 playtest D1 found End Conversation closing the confrontation despite disableClose. PASS 4: that engine gap is fixed (base-minigame.js hides cancel when disableClose is set), so this now only covers a reload mid-scene: the room-entry mapping reopens the scene from the start. Not onceOnly, so it repeats each time. PX fix 1: not while held_at_choice; a held player taps him to return to the choice.",
               "eventPattern": "conversation_closed:nightshade_confrontation",
               "condition": "!globalVars.fate_decided && !globalVars.held_at_choice",
               "sendTimedMessage": { "delay": 3000, "message": "You walked out on him before it was entered. He hasn't moved. Step out and back in to finish it. Nothing goes to the Director until you do." }
@@ -1426,8 +1426,9 @@ CREDITS
               "setGlobal": { "nightshade_arrested": true, "fate_decided": true, "nightshade_ko_after_confession": true },
               "completeTask": "decide_the_fate",
               "sendTimedMessage": { "delay": 2000, "message": "You put him down before the entry was made. No deal, then: he goes to the police with the case file. The coordinates he gave stand." } },
-<%# PX R1 n4: the debrief opens on the next room entry, so the KO texts do
-    not send the player to the Director's office. Split off the outcome texts
+<%# PX R1 n4: the debrief opens on the next room entry, or in the suite when
+    the case board closes (PA3), so the KO texts do not send the player to
+    the Director's office. Split off the outcome texts
     to stay under the 30-word cap. Appended last.
     PX Builder 5: the held-KO follow-up is untrue (the case board opens in the
     suite and closing it starts the debrief). Mapping kept so indexes do not
@@ -1436,7 +1437,7 @@ CREDITS
               "eventPattern": "global_variable_changed:nightshade_ko_before_fate",
               "condition": "value === true",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 3500, "message": "Stay with him. The Director is on his way to you." } },
+              "sendTimedMessage": { "delay": 3500, "message": "The Director is on his way to you." } },
             { "_comment": "PX Builder 5: held-KO follow-up withdrawn; the mapping stays for the index.",
               "eventPattern": "global_variable_changed:nightshade_ko_after_confession",
               "condition": "value === false",
@@ -2554,7 +2555,7 @@ CREDITS
       "connections": { "north": "cryptography_lab" },
       "npcs": [
         {
-          "_comment": "Nightshade -- the confrontation. Opens only once the case is made (all_flags_submitted). Philosophy presented and rejected, Tomb Gamma given, and the fate chosen in this ink (PASS 2: the old terminal could not complete decide_the_fate and could be pressed before this scene). disableClose: the scene runs to the choice (the engine now honours it for End Conversation too). PASS 4 (fix 21): shown at the table once all four flags are in, so the room has somebody in it; a KO is covered by taskOnKO and HaX's safety-net mapping. Not onceOnly: if a reload interrupts the scene before the choice, re-entering the room reopens it (the ink skips to the aftermath once fate_decided is set).",
+          "_comment": "Nightshade -- the confrontation. Opens only once the case is made (all_flags_submitted). Philosophy presented and rejected, Tomb Gamma given, and the fate chosen in this ink (PASS 2: the old terminal could not complete decide_the_fate and could be pressed before this scene). disableClose: the scene runs to the choice (the engine now honours it for End Conversation too). PASS 4 (fix 21): shown at the table once all four flags are in, so the room has somebody in it; a KO is covered by taskOnKO and HaX's safety-net mapping. Not onceOnly: if a reload interrupts the scene before the choice, re-entering the room reopens it (the ink skips to the aftermath once fate_decided is set). PX fix 1: not while held_at_choice ('Not yet'); then a tap on him returns to the choice.",
           "id": "nightshade_confrontation",
           "displayName": "Agent 0x47 'Nightshade'",
           "npcType": "person",

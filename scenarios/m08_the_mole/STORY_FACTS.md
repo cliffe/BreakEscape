@@ -4,7 +4,7 @@ Status (12 Dec, second pass): all sections are checked against the source in the
 
 Update 13 Dec: the door audit now runs through the Leak Inquiry case board (section 5, "The Leak Inquiry case board"). Netherton's four audit questions are gone. Anything below that still says audit_c1 to audit_c4 or "three misreads" is superseded by that section and by the Netherton table in section 4.
 
-Update 19 Dec (PX fix 1): M1 testimony once; M2 clone sign-off; M3 tidy wording; M4 route_log_pulled and Nightshade's lab bark; M5 held-then-KO; M6 held_at_choice synced; M7 HaX miss on the record; M8 struck HaX in the debrief. R1 review fixes: M4 text no longer names the locker; tidy lines name the go-bag and the file; reload-with-coordinates KO uses the after-confession outcome; M3 locker text is silent once the mole is named; `nightshade_line_heard` is exported.
+Update 19 Dec (PX fix 1): M1 testimony once; M2 clone sign-off; M3 tidy wording; M4 route_log_pulled and Nightshade's lab bark; M5 held-then-KO; M6 held_at_choice synced; M7 HaX miss on the record; M8 struck HaX in the debrief. R1 review fixes: M4 text no longer names the locker; tidy lines name the go-bag and the file; reload-with-coordinates KO uses the after-confession outcome; M3 locker text is silent once the mole is named; `nightshade_line_heard` is exported. PA2: the delayed suite open waits while held_at_choice. Builder 5: held-KO follow-up text withdrawn. The silent-KO follow-up and the debrief narrator no longer name a place, because the debrief can open in the suite.
 
 ## 1. How to use and maintain this file
 
@@ -50,7 +50,7 @@ T-0 is the Portland deployment order, 10:41 UTC on D-0 (Leak Timeline "T-0 = dep
 
 ### Tonight (the mission, about D+9)
 
-No clock times for the present night. Anchors: "Nine days ago I sent you to Portland" (`neth:start`), "Today is day nine" (`brief` m07 branches), Agnieszka chatter "Nine days. Nobody here has slept." (`sc` agnieszka_duda), corridor narration "He looks older than he did at the briefing a few hours ago" (`debrief:start`, both branches). After: "Take your seventy-two hours. Then we go to Montana" (`debrief:the_next`).
+No clock times for the present night. Anchors: "Nine days ago I sent you to Portland" (`neth:start`), "Today is day nine" (`brief` m07 branches), Agnieszka chatter "Nine days. Nobody here has slept." (`sc` agnieszka_duda), debrief narration "He looks older than he did at the briefing a few hours ago" (`debrief:start`, both branches). After: "Take your seventy-two hours. Then we go to Montana" (`debrief:the_next`).
 
 ### Order of play and triggers
 
@@ -63,7 +63,7 @@ No clock times for the present night. Anchors: "Nine days ago I sent you to Port
 7. Archives: Badge Audit Printout sets found_badge_audit, which also makes Julian Sallow and Agnieszka Duda visible (`sc` setVisible on global_variable_changed:found_badge_audit).
 8. Netherton "[I can name the leak, sir.]" (`neth:audit_case`): needs the audit, a clock (timeline or access logs), and Vector or Nightshade having confirmed his row (vector_audit_confirmed / nightshade_audit_confirmed), unless both are KO or hostile. Until then the same knot is offered as "[About the door audit, sir.]" and a five-line stopping sequence sends the player back to the two men. With the gates passed he asks for the name (`neth:audit_report`: three names and "Not yet, sir"). Each name is filed on the Leak Inquiry board as a verdict report. Right: `neth:audit_right` sets named_on_evidence and mole_identified, completes name_the_mole, and asks "When was the plan opened?" (the `= when` stitch, section 4).
 9. Safe: the Director's service number from the ops-floor Personnel Print Job opens it (code: see scenario). Holds the intercept, the suite code card, Okafor's evaluation and two sealed files. Netherton also says the suite code aloud on a correct naming if the player has not yet found it (`neth:audit_right`).
-10. Suite keypad (suite code). Confrontation opens on room entry when all_flags_submitted, mole_identified and not fate_decided. disableClose.
+10. Suite keypad (suite code). Confrontation opens on room entry when all_flags_submitted, mole_identified and not fate_decided, and not held_at_choice. disableClose.
 11. Disposition (`conf:the_choice`): arrest, triple agent, or "Not yet" (held_at_choice).
 12. Debrief on conversation_closed of the confrontation once fate_decided and all four flags are in (`sc` "all_in"). Credits on conversation_closed:closing_debrief.
 
@@ -76,7 +76,7 @@ Pronouns and voices come from the voice style blocks and comments in `sc`, and f
 | Character | Addressed as | Role | Pronouns | Where | Channel | Voice |
 |---|---|---|---|---|---|---|
 | Agent 0x00 | "Agent", "0x00" | player | by sprite | everywhere | | |
-| Director Magnus Netherton | "Director", "sir" | mission authority | he | director_office; corridor for the debrief | in person | RP, low, deliberate (Charon) |
+| Director Magnus Netherton | "Director", "sir" | mission authority | he | director_office; finds the player for the debrief (corridor, or the suite when the case board closes there) | in person | RP, low, deliberate (Charon) |
 | ATHENA | "ATHENA" | building AI, reception; also the opening cutscene | she (credits "Her reception avatar"; `debrief:the_hunt` "her reception avatar") | main_lobby | in person, cutscene | RP, smooth, corporate-calm (Kore) |
 | Agent HaX (agent_0x99) | "HaX", "0x99" | handler | she (`haxp:start` "a coffee she has let go stone cold") | phone; break_room (`agent_0x99_person`) | phone, in person | RP, clipped, businesslike (Aoede) |
 | Agent 0x23 'Vector' | "Vector" | intelligence analyst, red herring | he | operations_floor | in person | Glasgow Scottish, early thirties, fast (Iapetus) |
@@ -252,9 +252,9 @@ Main lobby (ATHENA, badge printer); Director's office north of the lobby (safe);
 |---|---|---|
 | Arrest | nightshade_arrested, fate_decided; tomb_gamma_location_known only if the player asked "Where's The Architect?" before choosing (`conf:hub`, asked_architect) | credits "Handed to the police with the full case file. No deal."; disposition screen |
 | Triple agent | nightshade_triple_agent, triple_agent_first_payment, fate_decided | credits "Left in place as a triple agent, on the Director's signature" |
-| KO before fate | nightshade_arrested, fate_decided, nightshade_ko_before_fate (`sc` mapping npc_ko:nightshade_confrontation: !fate_decided, !held_at_choice, coordinates not known) | credits "Knocked down before he could answer"; "TOMB GAMMA: Named, not located"; HaX "We've no coordinates for Tomb Gamma." then a second text "Stay with him. The Director is on his way to you." (the debrief can open in the suite or the corridor, so no line names where) |
+| KO before fate | nightshade_arrested, fate_decided, nightshade_ko_before_fate (`sc` mapping npc_ko:nightshade_confrontation: !fate_decided, !held_at_choice, coordinates not known) | credits "Knocked down before he could answer"; "TOMB GAMMA: Named, not located"; HaX "We've no coordinates for Tomb Gamma." then a second text "The Director is on his way to you." (the debrief can open in the suite or the corridor, so no line names where) |
 | KO after confession ("Not yet", then punch; or a mid-scene reload after he gave the coordinates) | nightshade_arrested, fate_decided, nightshade_ko_after_confession (`sc` two held mappings and the reload-with-coordinates mapping; not exported) | credits "Confessed on tape, then knocked down. Handed to the police. No deal."; debrief `disposition` "He confessed on tape, then you put him on the floor. The police get the file and the recording."; HaX "You let him confess on tape, then put him down..." with or without coordinates, or on the reload route "The coordinates he gave stand." No follow-up text: the KO line is the last HaX text. The plain arrest credit is gated off this global |
-| Held ("Not yet") | held_at_choice (synced scenario global) | No ending. Re-entering the suite returns to the_choice. Debrief and credits need fate_decided. A later KO uses the held-then-KO row, not KO-before-fate |
+| Held ("Not yet") | held_at_choice (synced scenario global) | No ending. Re-entering the suite does not reopen the scene; a tap on him returns to the_choice. Debrief and credits need fate_decided. A later KO uses the held-then-KO row, not KO-before-fate |
 
 `conf:lock_in` sets tomb_gamma_location_known only for the leash (first payment, delivered by `conf:gamma_asked`). An arrest without the question plays `conf:gamma_withheld` (two plain lines: the address stays with him, Tomb Gamma is a name in the file) and ends "named, not located", as does the KO route. m09 reads both values (m09 sc ~428-429, two HaX texts); m10 does not read it.
 
