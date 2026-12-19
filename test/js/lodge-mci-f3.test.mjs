@@ -67,7 +67,7 @@ test('rolls: the 13 show/gossip/witness rolls and the two trick rolls are render
     assert.match(sc, /push_reqs = \{[^}]*"wrona" => %w\[show gossip trick\][^}]*"steward" => %w\[witness\][^}]*"secretary" => %w\[menon oduya\]/);
     assert.match(sc, /push_values = push_reqs\.flat_map[^\n]*Kernel\.rand\(100\) \+ 1/);
     const m = sc.match(/push_reqs = (\{[^\n]*\}) %>/)[1];
-    assert.equal([...m.matchAll(/%w\[([^\]]*)\]/g)].reduce((n, x) => n + x[1].split(' ').length, 0), 16, 'thirteen rolls in all, plus the three signature-trick rolls');
+    assert.equal([...m.matchAll(/%w\[([^\]]*)\]/g)].reduce((n, x) => n + x[1].split(' ').length, 0), 17, 'thirteen rolls in all, plus the four signature-trick rolls');
     for (const r of REQ) assert.ok(src(r.s).includes(r.roll), `${r.roll}: ink reads the roll`);
 });
 
@@ -300,7 +300,13 @@ test('routes: no NPC cell route for Kwame, Gwen or Siobhan, and Wrona only on W;
         // Wrona's harbour-office trick (signature slice 5) is the one NPC route he has; it closes on Cold or a failed try
         if (x.id === 'ded_l_wrona') {
             assert.equal(x.cell, 'lodge_wrona_w', 'Wrona has a route only on his W cell');
-            assert.deepEqual(x.closedBy, ['ded_l_wrona_cold', 'wrona_trick_done'], `${x.cell}: the harbour trick closes when Cold or after a failed try`);
+            assert.deepEqual(x.closedBy, ['ded_l_wrona_cold', 'wrona_trick_done', 'pq_ded_l_wrona_revealed', 'pq_ded_l_wrona_wronged'], `${x.cell}: the harbour trick closes when Cold or after a failed try`);
+            continue;
+        }
+        // Oduya's buyer pretext (signature slice 6) is her one NPC route, on her O cell; it closes on Cold or a failed try
+        if (x.id === 'ded_l_oduya') {
+            assert.equal(x.cell, 'lodge_oduya_o', 'Oduya has a route only on her O cell');
+            assert.deepEqual(x.closedBy, ['ded_l_oduya_cold', 'oduya_trick_done', 'pq_ded_l_oduya_revealed', 'pq_ded_l_oduya_wronged'], `${x.cell}: the buyer pretext closes when Cold or after a failed try`);
             continue;
         }
         assert.ok(!['ded_l_secretary', 'ded_l_barman', 'ded_l_steward'].includes(x.id), `${x.cell}: no cell route for ${x.id}`);
