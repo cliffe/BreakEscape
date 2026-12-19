@@ -410,7 +410,8 @@ export function installPhoneRinger(win = window) {
         tutorialStep,
         // A popup does not block opening either: row 11 puts it aside; the caller's own phone is
         // closed for the call (row 10). A minigame that yields to a call is put aside only for
-        // an Answer the player pressed over it (info.playerAnswer); a held call waits for it to close.
+        // an Answer given over it that is still owed (info.playerAnswer); any other held call
+        // waits for it to close.
         openBlocked(info) {
             const open = openMinigame();
             if (open && open !== hostPhone(info?.npcId) && !(info?.playerAnswer && yieldsToCall(open))) return true;
@@ -425,6 +426,10 @@ export function installPhoneRinger(win = window) {
         minigameOpen(npcId) {
             const m = openMinigame();
             return !!m && !isConversation(m) && m !== hostPhone(npcId);
+        },
+        // R2 M1: the open minigame yields to a call right now (an Answer given now is owed to it)
+        minigameYields(npcId) {
+            return adapter.minigameOpen(npcId) && yieldsToCall(openMinigame());
         },
         // Banner only: Answer holds the call when a minigame is open and does not yield to it.
         minigameHoldsCall(npcId) {

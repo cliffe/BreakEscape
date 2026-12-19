@@ -69,7 +69,7 @@ test('B1: a non-yielding minigame still hides the banner behind the pill', async
 });
 
 test('B1: a popup over a yielding minigame still hides the banner', async () => {
-    const { w, lanes, hidden } = await ringOver('flag-station', true);
+    const { w, lanes, hidden, pill } = await ringOver('flag-station', true);
     try {
         const laptop = w.win.document.createElement('div');
         laptop.id = 'laptop-popup';
@@ -77,7 +77,64 @@ test('B1: a popup over a yielding minigame still hides the banner', async () => 
         w.win.document.body.appendChild(laptop);
         lanes();
         assert.ok(hidden());
+        assert.equal(pill()?.textContent, 'Call waiting: Caller One', 'R2 m2: the waiting pill shows');
     } finally { w.restore(); }
+});
+
+// R2 m2: jsdom has no layout, so each element's box is given by hand (as hud-lanes-ring-layer does).
+// The device's code field and SUBMIT sit where the banner would go by default (top centre).
+test('R2 m2: the banner over a yielding device is placed clear of its code field and SUBMIT', async () => {
+    const { w, lanes, shown, layer } = await ringOver('flag-station', true);
+    const win = w.win;
+    const doc = win.document;
+    const proto = win.Element.prototype;
+    const origRect = proto.getBoundingClientRect;
+    const vw = Object.getOwnPropertyDescriptor(win, 'innerWidth');
+    const vh = Object.getOwnPropertyDescriptor(win, 'innerHeight');
+    const B = (l, t, r, b) => ({ left: l, top: t, right: r, bottom: b });
+    const overlaps = (s, size, r) => s.left < r.right && r.left < s.left + size.width && s.top < r.bottom && r.top < s.top + size.height;
+    try {
+        Object.defineProperty(win, 'innerWidth', { value: 915, configurable: true });
+        Object.defineProperty(win, 'innerHeight', { value: 412, configurable: true });
+        const boxes = new Map();
+        const add = (html, box, parent) => {
+            const t = doc.createElement('template');
+            t.innerHTML = html;
+            const el = t.content.firstElementChild;
+            parent.appendChild(el);
+            boxes.set(el, box);
+            return el;
+        };
+        const mg = add('<div class="minigame-container"></div>', B(78, 20, 838, 390), doc.body);
+        add('<div class="minigame-game-container"></div>', B(78, 20, 838, 390), mg);
+        add('<div class="minigame-header">LAUNCH CONTROL</div>', B(98, 24, 500, 40), mg);
+        const input = add('<input id="flag-input">', B(250, 44, 560, 84), mg);
+        const submit = add('<button class="flag-submit">SUBMIT</button>', B(570, 44, 700, 84), mg);
+        const size = { width: 360, height: 92 };
+        proto.getBoundingClientRect = function () {
+            if (this.id === 'phone-ring-layer') return { ...B(278, 12, 638, 104), ...size };
+            if (this.classList?.contains('incoming-call')) return { ...B(278, 12, 638, 104), ...size };
+            const b = boxes.get(this);
+            if (!b) return { left: 0, top: 0, right: 0, bottom: 0, width: 0, height: 0 };
+            return { ...b, width: b.right - b.left, height: b.bottom - b.top };
+        };
+        // The default spot really covers them: the test would pass for nothing otherwise
+        assert.ok(overlaps(B(278, 12), size, boxes.get(input)) && overlaps(B(278, 12), size, boxes.get(submit)));
+        lanes();
+        assert.ok(shown(), 'the banner shows over the device');
+        const spot = win.__hudLanes.ringSpot;
+        assert.ok(spot, 'placement ran');
+        assert.notEqual(spot.name, 'default', 'moved off the default spot');
+        assert.equal(parseInt(layer.style.top, 10), spot.top, 'inline top set');
+        assert.equal(parseInt(layer.style.left, 10), spot.left, 'inline left set');
+        for (const el of [input, submit]) assert.ok(!overlaps(spot, size, boxes.get(el)), `clear of ${el.outerHTML}`);
+        assert.ok(spot.top >= 0 && spot.top + size.height <= 412);
+    } finally {
+        proto.getBoundingClientRect = origRect;
+        if (vw) Object.defineProperty(win, 'innerWidth', vw); else delete win.innerWidth;
+        if (vh) Object.defineProperty(win, 'innerHeight', vh); else delete win.innerHeight;
+        w.restore();
+    }
 });
 
 test('B1: the device stops yielding (code being checked): banner hides, pill shows; back when it yields', async () => {

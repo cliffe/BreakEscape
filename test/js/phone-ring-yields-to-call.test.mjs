@@ -157,15 +157,126 @@ test('M1: a call held before the device opened (answered elsewhere) waits for it
     } finally { w.restore(); }
 });
 
-test('a forced call auto-answering over a yielding device is held (only a pressed Answer yields)', async () => {
+test('R2 m1: a forced call auto-answering over a yielding device opens, and the device comes back after', async () => {
     const w = makeWorld({ npcs: [npc] });
     try {
         const device = w.fw.startMinigame('flag-station', null, { ...DEVICE_PARAMS });
         device.yieldsToCall = true;
         w.nm._handleEventMapping('caller', 'room_entered', { ...ringConfig(), disableClose: true }, {});
         await w.advance(8000);
+        assert.notEqual(w.ringer.stateOf('caller'), 'held', 'a story call does not sit on hold behind the device');
+        assert.ok(w.calls.ended.includes(device), 'the device was closed for the call');
+        assert.equal(w.fw.currentMinigame?._sceneType, 'phone-chat', 'the call is open');
+        endCall(w);
+        await w.advance(1000);
+        assert.equal(w.fw.currentMinigame?._sceneType, 'flag-station', 'the device came back');
+    } finally { w.restore(); }
+});
+
+test('R2 m1: a forced call auto-answering over a device that is checking a code is held until it closes', async () => {
+    const w = makeWorld({ npcs: [npc] });
+    try {
+        const device = w.fw.startMinigame('flag-station', null, { ...DEVICE_PARAMS });
+        device.yieldsToCall = false;
+        w.nm._handleEventMapping('caller', 'room_entered', { ...ringConfig(), disableClose: true }, {});
+        await w.advance(8000);
         assert.equal(w.ringer.stateOf('caller'), 'held');
+        device.yieldsToCall = true;
+        await w.advance(3000);
+        assert.equal(w.ringer.stateOf('caller'), 'held', 'yielding later does not open it');
         assert.equal(w.fw.currentMinigame, device);
+    } finally { w.restore(); }
+});
+
+// R2 M1: an Answer given over a yielding device is owed through a hit-quiet hold.
+const hitNow = (w) => { const at = w.win.performance.now(); w.win.lastPlayerHitAt = () => at; };
+
+test('R2 M1: Answer within HIT_QUIET_MS over a yielding device opens the call once the quiet ends', async () => {
+    const { w, device } = await ringOverDevice({ yields: true, reopenState: { params: { ...DEVICE_PARAMS, _pendingInput: 'half' } } });
+    try {
+        hitNow(w);
+        await w.advance(500);
+        w.click('.incoming-call-answer');
+        await w.advance(700);
+        assert.equal(w.ringer.stateOf('caller'), 'held', 'held while the hit quiet lasts');
+        assert.equal(w.fw.currentMinigame, device, 'device still up during the quiet');
+        await w.advance(4500);
+        assert.ok(w.calls.ended.includes(device), 'the device was closed for the owed Answer');
+        assert.equal(w.fw.currentMinigame?._sceneType, 'phone-chat', 'the call opened once the quiet ended');
+        endCall(w);
+        await w.advance(1000);
+        const back = w.fw.currentMinigame;
+        assert.equal(back?._sceneType, 'flag-station', 'the device came back');
+        assert.equal(back.params._pendingInput, 'half');
+    } finally { w.restore(); }
+});
+
+test('R2 M1: a hit in the 500 ms after Answer keeps the Answer owed; the call opens after the quiet', async () => {
+    const { w, device } = await ringOverDevice({ yields: true });
+    try {
+        w.click('.incoming-call-answer');
+        await w.advance(100);
+        assert.equal(w.ringer.stateOf('caller'), 'connected');
+        hitNow(w);
+        await w.advance(600);
+        assert.equal(w.ringer.stateOf('caller'), 'held', 'second check held by the hit');
+        assert.equal(w.fw.currentMinigame, device);
+        await w.advance(4500);
+        assert.ok(w.calls.ended.includes(device));
+        assert.equal(w.fw.currentMinigame?._sceneType, 'phone-chat');
+    } finally { w.restore(); }
+});
+
+test('R2 M1: owed Answer waits while the device is briefly not yielding, then opens when it yields again', async () => {
+    const { w, device } = await ringOverDevice({ yields: true });
+    try {
+        hitNow(w);
+        w.click('.incoming-call-answer');
+        await w.advance(700);
+        assert.equal(w.ringer.stateOf('caller'), 'held');
+        device.yieldsToCall = false;        // a code is being checked when the quiet ends
+        await w.advance(4500);
+        assert.equal(w.ringer.stateOf('caller'), 'held', 'not opened over a checking device');
+        assert.equal(w.fw.currentMinigame, device);
+        device.yieldsToCall = true;
+        await w.advance(1000);
+        assert.equal(w.fw.currentMinigame?._sceneType, 'phone-chat', 'opens once it yields again');
+    } finally { w.restore(); }
+});
+
+test('R2 M1: owed Answer ends when the device closes; a device opened later is not yanked', async () => {
+    const { w, device } = await ringOverDevice({ yields: true });
+    try {
+        hitNow(w);
+        w.click('.incoming-call-answer');
+        await w.advance(700);
+        assert.equal(w.ringer.stateOf('caller'), 'held');
+        w.fw.endMinigame(true);
+        assert.ok(w.calls.ended.includes(device));
+        await w.advance(100);   // a tick with no minigame open clears the owed Answer
+        const again = w.fw.startMinigame('flag-station', null, { ...DEVICE_PARAMS });
+        again.yieldsToCall = true;
+        await w.advance(5000);
+        assert.equal(w.fw.currentMinigame, again, 'the reopened device stays up');
+        assert.equal(w.ringer.stateOf('caller'), 'held');
+    } finally { w.restore(); }
+});
+
+test('R2 M1: Answer while a confirm dialog is up (not yielding) stays held until the device closes', async () => {
+    const { w, device } = await ringOverDevice({ yields: true });
+    try {
+        device.yieldsToCall = false;        // choicePending
+        hitNow(w);
+        w.click('.incoming-call-answer');
+        await w.advance(700);
+        assert.equal(w.ringer.stateOf('caller'), 'held');
+        device.yieldsToCall = true;
+        await w.advance(5000);
+        assert.equal(w.ringer.stateOf('caller'), 'held', 'not owed: still on hold after the quiet');
+        assert.equal(w.fw.currentMinigame, device);
+        w.fw.endMinigame(true);
+        await w.advance(1000);
+        assert.equal(w.fw.currentMinigame?._sceneType, 'phone-chat', 'opens once the device closes');
     } finally { w.restore(); }
 });
 

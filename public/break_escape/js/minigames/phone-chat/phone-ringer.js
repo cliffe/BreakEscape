@@ -21,11 +21,14 @@
  *                        { second: true } at the check after the 500 ms open delay: that check
  *                        must ignore the queued-scripted-beat term, because the call is already
  *                        answered and a beat queued during the delay waits behind it (2.1 P4).
- *                        `playerAnswer: true` when the player pressed Answer just now (both
- *                        checks of that open): only then may a minigame that yields to a call
- *                        be closed for it. A held call opening later never carries it.
+ *                        `playerAnswer: true` while an Answer given over a yielding minigame is
+ *                        still owed (pressed, or a forced call's auto-answer): only then may a
+ *                        minigame that yields to a call be closed for it. An Answer given while
+ *                        no minigame yielded never carries it.
  *     conversationOpen() a conversation minigame is open or the scripted-scene term is true
  *     minigameOpen()     a non-conversation minigame is open
+ *     minigameYields(npcId)  the open minigame is one that yields to a call right now
+ *                        (yieldsToCall). Missing: false.
  *     minigameHoldsCall(npcId)  the open minigame holds an answered call (banner: Answer
  *                        puts them on hold). Missing: fall back to minigameOpen.
  *     knockedOut()       the player is knocked out
@@ -175,8 +178,8 @@ export function createPhoneRinger({ adapter, clock } = {}) {
     function worldOpenBlocked(second, npcId, playerAnswer) {
         // `npcId` (A3): which contact is calling, so the adapter can tell the player's own phone
         // (the call opens over it, row 10) from a desk phone or a DM app (a minigame, row 12).
-        // `playerAnswer`: the player pressed Answer just now, so a minigame that yields to a call
-        // may close for it. A held call never sets it: it waits for the minigame to close.
+        // `playerAnswer`: an Answer given over a yielding minigame is still owed (o.answerOwed), so
+        // that minigame may close for it. Any other held call waits for the minigame to close.
         const info = {};
         if (second) info.second = true;
         if (npcId) info.npcId = npcId;
@@ -488,6 +491,7 @@ export function createPhoneRinger({ adapter, clock } = {}) {
         if (active === o) active = null;
         queue = queue.filter((x) => x !== o);
         if (o.openTimer) { c.clearTimeout(o.openTimer); o.openTimer = null; }
+        o.answerOwed = false;     // R2 M1: ended, declined or missed
         syncSave(o.npcId);
     }
 
@@ -638,17 +642,20 @@ export function createPhoneRinger({ adapter, clock } = {}) {
             o.answerSeconds = Math.floor((auto ? Math.min(total, AUTO_ANSWER_MS) : total) / 1000);
         }
         ringtone(false);
-        // Only the player's own press may close a minigame that yields to a call; a forced
-        // call's auto-answer is held by it as before.
-        const playerAnswer = !auto;
-        if (cannotOpenNow(false, o.npcId, playerAnswer)) {
+        // R2 M1/m1: an Answer given while a minigame yields to the call (a press, or a forced
+        // call's auto-answer) is owed until the call opens, the minigame closes, or the offer
+        // ends. It survives a hold for hit quiet or pause, so the call opens over the yielding
+        // minigame once that block lifts. An Answer given while nothing yielded (a code being
+        // checked, a confirm dialog up) is a plain hold until the minigame closes.
+        o.answerOwed = !!call('minigameYields', o.npcId);
+        if (cannotOpenNow(false, o.npcId, o.answerOwed)) {
             // Row 12: held. The ring has stopped for good.
             o.state = 'held';
             save(o);
             render();
             return;
         }
-        beginOpen(o, playerAnswer);
+        beginOpen(o);
     }
 
     function answer(npcId) {
@@ -660,11 +667,10 @@ export function createPhoneRinger({ adapter, clock } = {}) {
     }
 
     /** Rows 9 and 13: connected, opening after SCRIPTED_CALL_START_MS. */
-    function beginOpen(o, playerAnswer = false) {
+    function beginOpen(o) {
         o.state = 'connected';
         o.opened = false;
-        // Carried to the second check in finishOpen; a held call that opens later never has it
-        o.playerAnswer = !!playerAnswer;
+        // o.answerOwed (set by answerOffer) is carried to the second check in finishOpen
         save(o);
         render();
         o.openTimer = c.setTimeout(() => finishOpen(o), SCRIPTED_CALL_START_MS);
@@ -709,12 +715,14 @@ export function createPhoneRinger({ adapter, clock } = {}) {
         // term and the ringer's own `closed`: the call is answered, so it is connected
         // (opening included, 2.2) and a beat or the ending waits for it. It does hold
         // while paused (m8).
-        if (cannotOpenNow(true, o.npcId, o.playerAnswer)) {
-            o.playerAnswer = false;
+        if (cannotOpenNow(true, o.npcId, o.answerOwed)) {
+            // A hit or a pause in the wait keeps the owed Answer. The minigame no longer yielding
+            // (the player pressed Submit during the wait) turns it into a plain hold.
+            if (call('minigameOpen', o.npcId) && !call('minigameYields', o.npcId)) o.answerOwed = false;
             if (closed) giveUp(o); else backToHeld(o);
             return;
         }
-        o.playerAnswer = false;
+        o.answerOwed = false;
         const d = call('putAside', o.npcId);
         if (d) {
             // A second descriptor (a forced call re-ringing into a phone the player opened again, row 26):
@@ -916,8 +924,11 @@ export function createPhoneRinger({ adapter, clock } = {}) {
             // call is not dropped, only missed on the hold limit or opened.
             // Row 18: the hold limit, only while the pill shows (advance() counts only then).
             if (!o.disableClose && o.holdMs >= HOLD_MAX_MS) { miss(o, 'rang_off'); again = true; return; }
-            // Rows 13 to 16: open once nothing blocks it; row 19 and the second check follow.
-            if (!cannotOpenNow(false, o.npcId) && now() >= o.retryAt) { beginOpen(o); }
+            // R2 M1: an owed Answer ends when the minigame it was given over closes.
+            if (o.answerOwed && !call('minigameOpen', o.npcId)) o.answerOwed = false;
+            // Rows 13 to 16: open once nothing blocks it; row 19 and the second check follow. An
+            // owed Answer lets it open over a yielding minigame (only while it yields).
+            if (!cannotOpenNow(false, o.npcId, o.answerOwed) && now() >= o.retryAt) { beginOpen(o); }
         }
         // Row 8: the head of the queue starts ringing.
         if (!active && queue.length > 0) {
