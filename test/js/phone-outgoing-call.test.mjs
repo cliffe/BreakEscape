@@ -146,9 +146,13 @@ test('a legacy voiced call (no ringerCall): End shows the contact list, the mini
 // ---- #exit_conversation ------------------------------------------------------------------
 
 test('#exit_conversation on a ringer call: saves, resets, marks the own-path end, completes', () => {
+    const t = timers();
     const { inst, log, npc } = make();
     inst.saveStoryState = () => { log.order.push('save'); };
     inst._exitRingerCall();
+    assert.deepEqual(log.completed, [], 'no call screen: the last line is held, not closed at once');
+    t.run();   // the 1.5 s hold
+    t.restore();
     assert.deepEqual(log.completed, [true]);
     assert.equal(inst._endedByCall, true);
     assert.equal(npc.storyState.at, 'start');
@@ -157,10 +161,13 @@ test('#exit_conversation on a ringer call: saves, resets, marks the own-path end
 });
 
 test('#exit_conversation on the continue path (_presentOutput) closes a ringer call, also with no choices; after "Keep going" it does not', async () => {
+    const tm = timers();
     const a = make();
     a.inst.saveStoryState = () => {};
     a.inst._pendingNpcMessages = [];
     await a.inst._presentOutput([], ['exit_conversation'], { choices: [], canContinue: false, hasEnded: false });
+    tm.run();   // the 1.5 s last-line hold
+    tm.restore();
     assert.deepEqual(a.log.completed, [true], 'closed through the ringer exit');
     assert.equal(a.inst._endedByCall, true);
     // A2b R1 m2: "Keep going" at #ending_check drops the batch's tags, #exit_conversation with them
@@ -192,6 +199,7 @@ test('story end on a non-forced ringer call: _callFinished at once, the reset an
         t.run();
         assert.deepEqual(log.went, ['start']);
         assert.equal(inst._endedByCall, true);
+        t.run();   // no call screen: the 1.5 s last-line hold
         assert.deepEqual(log.completed, [true]);
     } finally { t.restore(); }
 });
@@ -453,7 +461,8 @@ test('A2b R3 M1: story end on a ringer call shows the beat, then completes once;
         term.inst._releaseForcedCall();
         await Promise.resolve(); await Promise.resolve();
         t.run();
-        assert.deepEqual(term.log.completed, [true], 'terminal look: at once');
+        t.run();   // no call screen: the 1.5 s last-line hold
+        assert.deepEqual(term.log.completed, [true], 'no call screen: after the 1.5 s hold');
         const legacy = make({ ringer: false, forced: true, ended: true });
         let l = 0;
         legacy.inst.ui.showCallEnded = () => { l++; return true; };
@@ -493,6 +502,8 @@ test('A2b R3 M1: #exit_conversation (_exitRingerCall) shows the beat then comple
         c.inst.saveStoryState = () => {};
         c.inst.ui.showCallEnded = () => false;
         c.inst._exitRingerCall();
+        assert.deepEqual(c.log.completed, [], 'no call screen: held');
+        t.run();   // the 1.5 s last-line hold
         assert.deepEqual(c.log.completed, [true]);
     } finally { t.restore(); }
 });
