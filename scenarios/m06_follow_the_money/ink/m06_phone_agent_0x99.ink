@@ -51,6 +51,8 @@ VAR server_passphrase_known = false
 VAR irina_badge_obtained = false
 VAR irina_badge_cloned = false
 VAR irina_exec_badge_given = false
+VAR exec_reader_refused = false  // Synced scenario global (R2 M2): the wing reader has refused the player
+VAR exec_reader_asked = false    // ink-local: HaX has answered the reader question once this thread
 VAR cracking_guide_offered = false
 VAR privesc_guide_offered = false
 VAR recon_guide_offered = false
@@ -68,7 +70,7 @@ VAR flag4_submitted = false
 VAR blockchain_debrief_available = false
 VAR fund_debrief_available = false
 VAR found_wallet_keys = false
-VAR assets_decided = false
+VAR assets_decided = false  // Synced scenario global: freeze or watch sets it; the hub recap reads it
 VAR transfer_started = false     // Synced scenario global (m06 S3): Satoshi's sweep is running
 VAR sweep_1_lost = false         // Synced scenario global (m06 S3): first $3.2 million has gone
 VAR sweep_2_lost = false         // Synced scenario global (m06 S3)
@@ -211,7 +213,7 @@ Everything after that is joining up the cells' money.
     -> on_password_lists_found
 
 // Blind m11: the executive reader refuses the CTO clone; the answer must not depend on the toast.
-+ {h_reader() and n9() < 4} [The executive wing reader won't take my badge.]
++ {h_reader()} [The executive wing reader won't take my badge.]
     -> exec_reader_help
 
 // PASS 3 P9: relayed copies, on request, only for what isn't picked up yet.
@@ -469,7 +471,7 @@ Try the other way first.
 === function h_lists ===
 ~ return found_password_lists && not reacted_password_lists && not flag1_submitted && not server_room_entered
 === function h_reader ===
-~ return (irina_badge_obtained or irina_badge_cloned) && not irina_exec_badge_given
+~ return exec_reader_refused && not found_architects_fund && (irina_badge_obtained or irina_badge_cloned) && not irina_exec_badge_given && not exec_reader_asked && not h_exec_relay()
 === function h_cto ===
 ~ return (irina_ko or irina_taken or irina_struck) && not irina_badge_obtained && not irina_badge_cloned && has_keycard
 === function h_word ===
@@ -687,7 +689,7 @@ Watching still works if we detain him. The payout's pre-signed. We keep it quiet
 // Pass 5 puzzle chains (m3): flag 4 can land in any order, so each line
 // checks whether its step is still ahead.
 That's the vault account.
-{not satoshi_confronted and not irina_exec_badge_given:
+{not satoshi_confronted and not irina_exec_badge_given and not found_architects_fund:
     Satoshi's wing is on an executive badge. The spare's signed out to Volkova.
 }
 {not irina_fate_decided:
@@ -754,6 +756,7 @@ That's the vault account.
 
 === exec_reader_help ===
 #speaker:agent_0x99
+~ exec_reader_asked = true
 That reader wants the spare executive badge, not the CTO one.
 {irina_ko or irina_taken or irina_struck:
     {
@@ -840,6 +843,7 @@ He's down. Extraction's on its way for him.
 
 === satoshi_ko_choice ===
 + {found_architects_fund and found_wallet_keys} [Freeze it. Move it into our wallet before anyone notices he's gone quiet.]
+    ~ assets_decided = true
     #set_variable:assets_seized=true
     #set_variable:assets_decided=true
     #complete_task:decide_asset_strategy
@@ -856,6 +860,7 @@ He's down. Extraction's on its way for him.
     #exit_conversation
     -> hub
 + {found_architects_fund} [Leave it running. I want every cell that reaches for it on a list.]
+    ~ assets_decided = true
     #set_variable:monitoring_enabled=true
     #set_variable:assets_decided=true
     #complete_task:decide_asset_strategy

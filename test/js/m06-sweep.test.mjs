@@ -77,7 +77,9 @@ test('HaX mappings: the S1-11 mapping is still the old tail; sweep mappings foll
     // PX R1 slice A: appended last (index rule).
     'room_entered:data_center', 'room_entered:satoshi_office',
     // PX R1 m15: daily report read setter, appended last.
-    'item_picked_up:notes']);
+    'item_picked_up:notes',
+    // R2 M2: wing-reader refused latch, appended last.
+    'door_unlock_failed:executive_wing']);
   const delta = tail.slice(18, 30);
   assert.equal(delta.length, 12);
   for (const m of delta) assert.ok(!/\|\|/.test(m.condition || ''), m.condition);

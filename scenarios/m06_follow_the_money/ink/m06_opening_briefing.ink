@@ -115,7 +115,7 @@ Agent HaX: You go in as the FCA, the Financial Conduct Authority, on a routine s
 
 Agent HaX: Regulators ask to see everything, so nobody minds when you do.
 
-Agent HaX: The paperwork gets you past reception. It won't survive a phone call to the FCA, so don't give anyone a reason to make one.
+Agent HaX: The paperwork gets you past reception, and a routine check comes back clean. It won't survive anyone at the FCA looking for your name, so don't give them a reason.
 
 Agent HaX: Your usual kit: picks, the RFID cloner and the print kit.
 
