@@ -287,7 +287,7 @@ Agent HaX: Two in Bay B were critical before any of this started, and one Renal 
     {patient_bed4_ko:
         Agent HaX: Mr Pryce in Bed 4 was one of them. You'd struck him earlier, so when his circuit alarmed he couldn't call out. That one is on you.
     - else:
-        Agent HaX: Mr Pryce in Bed 4 died. His ventilator alarmed with nothing to carry it to the desk, and nobody got to the bag in time.
+        Agent HaX: Mr Pryce in Bed 4 died. His ventilator alarmed, but the alarm never reached the desk, and nobody got to the bag in time.
     }
 }
 {bed2_fate_settled():

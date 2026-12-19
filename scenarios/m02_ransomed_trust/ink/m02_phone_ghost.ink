@@ -634,11 +634,11 @@ Clean recovery. One hour. Their monitors are back this morning, and not this aft
 === ghost_states_terms ===
 #speaker:ghost
 
-Send the board papers and Gary's warnings to the press and the other trusts from the comms relay, unredacted. That's the price of the keys.
+Send the board papers and Gary's warnings from the comms relay, unredacted, to the press and the other trusts. That's the price.
 
 The keys are mine, so I keep a way back into your network. I'd rather you heard that from me.
 
-Yes or no. The console is waiting.
+Your answer. The console is waiting.
 // Run 5: the offer counts as made only once its price has been heard, the way-back-in cost included.
 ~ ghost_offer_made = true
 #set_global:ghost_offer_made:true

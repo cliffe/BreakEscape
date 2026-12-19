@@ -206,5 +206,5 @@ test('16: A58 Ghost names the way-back-in price before the keys choice', () => {
     assert.ok(o.text.includes('The keys are mine, so I keep a way back into your network.'), o.text);
     assert.ok(wc('The keys are mine, so I keep a way back into your network. I\'d rather you heard that from me.') <= 25);
     assert.ok(o.choices.some(c => c.includes('I accept')));
-    assert.ok(o.text.indexOf('way back into your network') > o.text.indexOf("That's the price of the keys"));
+    assert.ok(o.text.indexOf('way back into your network') > o.text.indexOf("That's the price."));
 });
