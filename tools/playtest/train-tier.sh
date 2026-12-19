@@ -4,6 +4,9 @@
 #   light <why>   every file is prose, a video tool or a handover file: markdown outside the code folders
 #                 (or an allowlisted per-scenario prose doc), tools/video/, or tmp/handover/
 #   tts <why>     every file is light or voice audio (tts_cache/), and at least one is audio
+#   docs <why>    every file is light or voice audio, and at least one is a NAMED_DOCS doc that a test names
+#                 but nothing reads; the line ends "named docs: <path> ...". train-check.sh runs the
+#                 tests that name those docs (and the tts tests when there is audio)
 #   full <why>    anything else, an empty list, or a file whose path or name a test mentions
 # A file counts as light or tts only when no test, script or tool names it (its path or its file name),
 # so a doc a test reads (the realism index, README_scenario_design.md) sends the train to the full check.
@@ -30,6 +33,26 @@ scenario_prose_doc() {
   [[ "$base" =~ $SCENARIO_PROSE_MD ]]
 }
 
+# Docs that tests name but nothing reads (TO1 item 2, checked 19 Dec 2026): every mention in a test file
+# is a comment, and every mention anywhere else in the mention folders is pinned here as file:count. A
+# mention that is not pinned (a script or test helper that might read the doc) sends the doc back to
+# full until someone checks it and updates the pin. Test files are *_test.rb and *.test.mjs.
+# README_scenario_design.md is not here: door-gates-sound, validator-room-preload and
+# validator-social-followups read it together with engine JS, the schema and the validator.
+declare -A NAMED_DOCS=(
+  [AGENTS.md]='scripts/ink_runtime_check/dialoguelint.mjs:2 scripts/validate_scenario.rb:1 tools/playtest/signin-fit.mjs:1'
+  [docs/IDEAS_BACKLOG.md]=''
+)
+# Exit 0 when <path> is a NAMED_DOCS doc whose mentions outside test files match its pin exactly.
+named_doc_ok() {
+  local path="$1" base got
+  [ "${NAMED_DOCS[$path]+set}" = set ] || return 1
+  base="$(basename "$path")"
+  got="$(git grep -cF -e "$base" -- "${MENTION_DIRS[@]}" ':!tools/playtest/train-tier.sh' ':!test/js/train-tier.test.mjs' 2>/dev/null \
+    | grep -vE '(_test\.rb|\.test\.mjs):[0-9]+$' | sort | tr '\n' ' ')"
+  [ "${got% }" = "$(printf '%s\n' ${NAMED_DOCS[$path]} | sort | tr '\n' ' ' | sed 's/ $//')" ]
+}
+
 mentioned() {
   local path="$1" base
   base="$(basename "$path")"
@@ -48,7 +71,7 @@ mentioned() {
 # (train-check.sh's printf under pipefail) dies of SIGPIPE and the tier is reported as failed.
 full() { echo "full $1"; cat >/dev/null; exit 0; }
 
-n=0; audio=0; video=0; handover=0
+n=0; audio=0; video=0; handover=0; named=()
 while IFS= read -r f; do
   [ -n "$f" ] || continue
   n=$((n + 1))
@@ -63,11 +86,18 @@ while IFS= read -r f; do
           kind=md ;;
     *) full "$f needs the full check" ;;
   esac
-  if [ "$kind" != video ] && mentioned "$f"; then full "$f is named by a test or script"; fi
+  if [ "$kind" != video ] && mentioned "$f"; then
+    if [ "$kind" = md ] && named_doc_ok "$f"; then named+=("$f")
+    else full "$f is named by a test or script"; fi
+  fi
   [ "$kind" = video ] && video=$((video + 1))
   [ "$kind" = handover ] && handover=$((handover + 1))
 done
 
 if [ "$n" -eq 0 ]; then echo "full no changed files against the base"; exit 0; fi
+if [ "${#named[@]}" -gt 0 ]; then
+  echo "docs $n files: $audio voice audio, $video video tool, $handover handover, $((n - audio - video - handover)) markdown; named docs: ${named[*]}"
+  exit 0
+fi
 if [ "$audio" -gt 0 ]; then echo "tts $n files: $audio voice audio, $video video tool, $handover handover, $((n - audio - video - handover)) markdown"; exit 0; fi
 echo "light $n files: $video video tool, $handover handover, $((n - video - handover)) markdown"
