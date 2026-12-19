@@ -1,0 +1,106 @@
+{
+  "scenario_brief": "Test scenario. The IT desk rings shortly after the start. Answer, ask for an account reset, fill in the form from the staff file in the room, and the same call carries on.",
+  "endGoal": "Get the account reset through the IT desk.",
+  "startRoom": "front_office",
+  "startPosition": { "x": 5, "y": 6 },
+  "gameClock": { "start": "2026-03-02T09:00:00", "rate": 1 },
+  "helpdesks": {
+    "it_desk": {
+      "npc": "desk_line",
+      "verify": "questions",
+      "questions": ["staff_no", "manager"],
+      "minCorrect": 2,
+      "maxTries": 3,
+      "resets": ["password"],
+      "questionLabels": { "staff_no": "Staff number", "manager": "Line manager" }
+    }
+  },
+  "logSources": {
+    "helpdesk_audit": {
+      "title": "Helpdesk audit",
+      "events": ["helpdesk_request", "account_password_reset", "account_mfa_reenrolled", "signin_fail", "signin_lockout"]
+    }
+  },
+  "startItemsInInventory": [
+    {
+      "type": "phone",
+      "name": "Your phone",
+      "takeable": true,
+      "phoneId": "player_phone",
+      "npcIds": ["desk_line"],
+      "observations": "Your phone. The IT desk is saved in it."
+    }
+  ],
+  "globalVariables": {
+    "helpdesk_it_desk_result": "",
+    "reset_done": false
+  },
+  "objectives": [
+    {
+      "aimId": "reset_account",
+      "title": "Get the account reset",
+      "description": "Ask the IT desk to reset Sam's password.",
+      "status": "active",
+      "order": 0,
+      "tasks": [
+        { "taskId": "reset_done", "title": "The IT desk resets the password", "type": "custom", "status": "active" }
+      ]
+    }
+  ],
+  "rooms": {
+    "front_office": {
+      "type": "room_reception",
+      "door_sign": "Front office",
+      "connections": {},
+      "objects": [
+        {
+          "type": "notes",
+          "id": "staff_file",
+          "name": "Staff file: S. Okoro",
+          "position": { "x": 3, "y": 4 },
+          "takeable": false,
+          "readable": true,
+          "readDisplay": "gameDisplay",
+          "addToNotes": false,
+          "text": "STAFF FILE. Name: Sam Okoro. Username: s.okoro. Staff number: A-7741. Line manager: Dana Pryce.",
+          "observations": "A staff file left open on the desk."
+        }
+      ],
+      "npcs": [
+        {
+          "id": "sam",
+          "displayName": "Sam Okoro",
+          "npcType": "person",
+          "position": { "x": 4, "y": 6 },
+          "spriteSheet": "adaeze_okafor",
+          "storyPath": "scenarios/test_phone_form_resume/ink/sam.json",
+          "currentKnot": "start",
+          "behavior": { "facePlayer": true },
+          "role": "staff",
+          "creds": {
+            "username": "s.okoro",
+            "password": "<%= random_password %>",
+            "resetPassword": "<%= random_password %>-reset",
+            "recovery": { "staff_no": "A-7741", "manager": "Dana Pryce" }
+          }
+        },
+        {
+          "id": "desk_line",
+          "displayName": "IT desk",
+          "npcType": "phone",
+          "phoneId": "player_phone",
+          "avatar": "assets/characters/adrian_tesseract_headshot.png",
+          "voice": { "name": "Kore", "style": "Calm and plain.", "language": "en-GB" },
+          "storyPath": "scenarios/test_phone_form_resume/ink/desk_line.json",
+          "currentKnot": "start",
+          "timedConversation": {
+            "delay": 10000,
+            "waitForEvent": "minigame_ended",
+            "targetKnot": "ring_call",
+            "ring": true
+          }
+        }
+      ]
+    }
+  }
+}
