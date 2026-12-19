@@ -2390,6 +2390,13 @@
           "additionalProperties": false
         },
         "allowEarly": {"type": "array", "items": {"type": "string"}},
+        "holdDebriefWhile": {
+          "description": "Globals that put the debrief off: while any of them is true, the case-file board does not launch by itself once the case is closed (the player can still open it). The waiting launch goes ahead once all of them are false. Use for a story beat that lets the player defer the decision (m08 'Not yet').",
+          "oneOf": [
+            {"type": "string", "minLength": 1},
+            {"type": "array", "items": {"type": "string", "minLength": 1}, "minItems": 1}
+          ]
+        },
         "debrief": {
           "type": "object",
           "properties": {

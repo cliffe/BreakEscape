@@ -842,12 +842,14 @@ const closedCase = (extra = {}) => ({ closed: true, disclosed: true, retry: 'non
 const revealOf = (fx) => ({ suspects: {}, notes: [], favours: {}, closingLine: 'Done.', facts: fx.cells });
 
 /** A closed, disclosed, unfinished case of a fixture, as a reload gives it. */
-function finishSetup(name, { stub = {}, win = {}, opts = {}, bootstrap = {}, kase = {} } = {}) {
+function finishSetup(name, { stub = {}, win = {}, opts = {}, bootstrap = {}, kase = {}, deduction = {}, globals = {} } = {}) {
     const fx = FX[name];
     const c = closedCase(kase);
     const launches = [];
     const t = setup({
         fixture: fx,
+        deduction,
+        globals,
         bootstrap: { deductionCase: c, deductionReveal: revealOf(fx), ...bootstrap },
         stub: { case: c, reveal: revealOf(fx), effects: { close: [{ type: 'set_global', key: `${name.toLowerCase()}_closed_effect`, value: true }] }, ...stub },
         win: { player: { disableMovement: false }, ...win },
@@ -1066,6 +1068,70 @@ test('game_loaded with a closed, unfinished case opens the debrief (retry panel 
     t.dispatcher.emit('game_loaded', {});
     await wait(80);
     assert.deepEqual(t.launches.map((a) => a[2]), [{ view: 'retry' }]);
+    t.rt.uninstall();
+});
+
+// m08 "Not yet": the case is closed and disclosed during the confrontation chat (the close's showView queued a launch);
+// the player defers the fate, the chat closes and the board must not launch by itself while the hold global is true.
+test('holdDebriefWhile: a launch waiting on idle stops when the hold goes true; nothing launches while held; release launches once', async () => {
+    const fw = { currentMinigame: { mode: 'person-chat' } };
+    const t = finishSetup('B', { win: { MinigameFramework: fw }, deduction: { holdDebriefWhile: ['held_at_choice'] } });
+    assert.equal(t.rt.openDebrief(), true, 'queued behind the open chat, as the close path does');
+    await wait(30);
+    t.g.held_at_choice = true; // "Not yet", then the chat closes
+    fw.currentMinigame = null;
+    await wait(120);
+    assert.equal(t.launches.length, 0, 'no board while the decision is held');
+    assert.equal(t.rt.debriefHeld(), true);
+    assert.equal(t.rt.debriefWaitingOnHold(), true);
+    assert.equal(t.rt.openDebrief(), false, 'a fresh request while held launches nothing');
+    await wait(60);
+    assert.equal(t.launches.length, 0);
+    t.g.held_at_choice = false; // the player commits to the fate
+    t.dispatcher.emit('global_variable_changed:held_at_choice', { name: 'held_at_choice', value: false, oldValue: true });
+    await wait(80);
+    assert.deepEqual(t.launches.map((a) => a[2]), [{ view: 'debrief' }], 'one launch once the hold lifts');
+    assert.equal(t.rt.debriefWaitingOnHold(), false);
+    t.rt.uninstall();
+});
+
+test('holdDebriefWhile: the hold set before the request keeps it waiting; the poll releases it when the change event is missed', async () => {
+    const t = finishSetup('B', { deduction: { holdDebriefWhile: 'held_at_choice' }, globals: { held_at_choice: true } });
+    assert.equal(t.rt.openDebrief(), false);
+    await wait(80);
+    assert.equal(t.launches.length, 0);
+    t.g.held_at_choice = false; // no event: the case poll picks it up
+    await wait(100);
+    assert.equal(t.launches.length, 1);
+    t.rt.uninstall();
+});
+
+test('holdDebriefWhile: a reload while held (game_loaded on a closed, unfinished case) opens nothing until the hold lifts', async () => {
+    const t = finishSetup('B', { deduction: { holdDebriefWhile: ['held_at_choice'] }, globals: { held_at_choice: true } });
+    t.dispatcher.emit('game_loaded', {});
+    await wait(120);
+    assert.equal(t.launches.length, 0, 'no board on the reload');
+    t.g.held_at_choice = false;
+    t.dispatcher.emit('global_variable_changed:held_at_choice', { name: 'held_at_choice', value: false, oldValue: true });
+    await wait(80);
+    assert.deepEqual(t.launches.map((a) => a[2]), [{ view: 'debrief' }]);
+    t.rt.uninstall();
+});
+
+test('holdDebriefWhile: an open board still shows the debrief while held (the player asked for it)', async () => {
+    const views = [];
+    const t = finishSetup('B', { win: { MinigameFramework: { currentMinigame: { mode: 'deduction', showView: (v) => views.push(v) } } }, deduction: { holdDebriefWhile: ['held_at_choice'] }, globals: { held_at_choice: true } });
+    assert.equal(t.rt.openDebrief(), true);
+    assert.deepEqual(views, ['debrief']);
+    t.rt.uninstall();
+});
+
+test('holdDebriefWhile absent: a true global of the same name changes nothing (other scenarios launch as before)', async () => {
+    const t = finishSetup('B', { globals: { held_at_choice: true } });
+    assert.equal(t.rt.debriefHeld(), false);
+    t.rt.openDebrief();
+    await wait(80);
+    assert.equal(t.launches.length, 1);
     t.rt.uninstall();
 });
 

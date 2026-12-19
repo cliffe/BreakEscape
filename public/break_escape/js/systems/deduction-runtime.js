@@ -970,6 +970,7 @@ export function installDeductionRuntime({
         if (want && !pollTimer && typeof setInterval === 'function') {
             pollTimer = setInterval(() => {
                 if (!installed || !closedNotFinished()) { syncPoll(); return; }
+                if (heldView !== null) releaseHeldDebrief(); // a hold global's change event can be missed
                 if (waiting) return; // openDebrief's idle loop polls it while it waits
                 if (missionConcluded()) { concludedSeen = true; syncPoll(); onConcluded(); }
             }, pollMs);
@@ -1007,13 +1008,27 @@ export function installDeductionRuntime({
     const isDeductionBoard = (m) => !!m && m.mode === 'deduction' && typeof m.showView === 'function';
     const currentMinigame = () => window.MinigameFramework?.currentMinigame || null;
     function busy() { return playerBusy({ minigame: currentMinigame() }); }
-    /** Resolves 'idle' after idleMs of continuous idle, 'concluded' or 'gone'. */
+    // The scenario's debrief hold (`holdDebriefWhile`: a global name or a list of them). While any of them is true the
+    // story has put the decision off (m08 "Not yet"), so the board does not launch by itself; the request waits in
+    // heldView and goes ahead once every hold global is false again. A board the player opens is not affected.
+    const holdGlobals = [].concat(deduction.holdDebriefWhile ?? []).filter((g) => typeof g === 'string' && g);
+    const debriefHeld = () => holdGlobals.some((g) => readG(g) === true);
+    let heldView = null;
+    /** A held launch goes ahead once the hold has lifted (a hold global's change event, or the case poll). */
+    function releaseHeldDebrief() {
+        if (!installed || heldView === null || debriefHeld()) return;
+        const view = heldView;
+        heldView = null;
+        if (closedNotFinished()) openDebrief({ view });
+    }
+    /** Resolves 'idle' after idleMs of continuous idle, 'concluded', 'held' or 'gone'. */
     function idleWait() {
         return new Promise((resolve) => {
             let idleFor = 0;
             const tick = () => {
                 if (!installed) { resolve('gone'); return; }
                 if (closedNotFinished() && missionConcluded()) { resolve('concluded'); return; }
+                if (debriefHeld()) { resolve('held'); return; }
                 idleFor = busy() ? 0 : idleFor + pollMs;
                 if (idleFor >= idleMs) { resolve('idle'); return; }
                 setTimeout(tick, pollMs);
@@ -1051,6 +1066,8 @@ export function installDeductionRuntime({
         if (closedNotFinished() && missionConcluded()) { onConcluded(); return false; }
         const current = currentMinigame();
         if (isDeductionBoard(current)) { current.showView(view); return true; }
+        // The story holds the debrief: keep the request for when the hold lifts, launch nothing now
+        if (debriefHeld()) { heldView = view; return false; }
         launchView = view;
         if (launching) return false;
         launching = true;
@@ -1059,9 +1076,12 @@ export function installDeductionRuntime({
             const why = await idleWait();
             waiting = false;
             if (why === 'concluded') { launching = false; onConcluded(); return; }
+            if (why === 'held') { heldView = launchView; launching = false; return; }
             if (why !== 'idle') { launching = false; return; }
             try {
                 const { startRegisteredMinigame } = await launchRegistry();
+                // the hold can land while the registry loads
+                if (debriefHeld()) { heldView = launchView; launching = false; return; }
                 startRegisteredMinigame('case-file', { minigameData: { mode: 'deduction' } }, { view: launchView });
             } catch (e) {
                 console.warn('[deduction] the case file could not be launched', e);
@@ -1198,6 +1218,7 @@ export function installDeductionRuntime({
         syncPoll();
         if (closedNotFinished()) onConcluded();
     });
+    for (const g of holdGlobals) on(`global_variable_changed:${g}`, () => releaseHeldDebrief());
     const onSyncOk = () => { if (!installed) return; runWaitingTamper(); if (pendingCount() || readG(PREFIX.pc) === true) flushPending(); };
     if (typeof window.addEventListener === 'function') window.addEventListener(SYNC_OK_EVENT, onSyncOk);
 
@@ -2009,6 +2030,10 @@ export function installDeductionRuntime({
         declineRetry,
         finishDebrief,
         openDebrief,
+        /** True while a `holdDebriefWhile` global is true: the debrief does not launch by itself. */
+        debriefHeld: () => debriefHeld(),
+        /** True while the hold keeps a debrief launch waiting. */
+        debriefWaitingOnHold: () => heldView !== null,
         /** True while Finish runs (steps 0 to 4): forced-minigame-guard.js blocks inventory clicks. */
         blockingInventory: false,
         uninstall() {
