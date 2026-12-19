@@ -200,7 +200,7 @@ EXTERNAL hostile_in_player_room(who)
 + {plant_reader_seen and not relay_card_cloned and not operative_relay_defeated and not server_room_reached and not hint_relay_given} [Relay's got the workshop card. How do I get it?]
     -> hint_relay
 
-+ {operatives_defeated >= 1 and not voltage_priority_discussed and not operative_down_given} [I've put one of their people down.]
++ {operatives_defeated >= 1 and not voltage_priority_discussed and not operative_down_given} [Their people are going down.]
     -> operative_down_advice
 
 + {(vance_met or robert_vance_ko or checkpoint_passed) and not anomaly_detected and not hint_dial_given} [How do I prove the screens are lying?]
@@ -379,8 +379,7 @@ Or put her down. She won't chase far, so if she turns on you, back off and cross
     You've got the crew's kit. Now you need Vance's print, off something he touches every round.
     The duty panel in Hall 1. He logs every round on it.
 - else:
-    That reader wants a finger, not a card. The crew beat it on the ninth with their own kit.
-    Their tool case is at the end of the bench. Open it.
+    That reader wants a finger, not a card. Vance's print would do it.
 }
 -> support_hub
 
@@ -779,7 +778,7 @@ Agent, status check. Are you inside the facility?
 {vance_is_ally:
     ~ handler_confidence += 15
 
-    Good. Lean on Vance when you need to. He can sound the alarm, and the plant reader takes his print.
+    Good. Lean on Vance when you need to. He runs the site.
 - else:
     How's he taking the cover? Buying it, or watching you?
 
@@ -822,7 +821,10 @@ Keep him onside. Find proof of the breach and it'll convince him for you.
 === investigation_update ===
 #speaker:agent_0x99
 
-Copy. Find how they're driving the attack, then kill it. Take Voltage alive if you can.
+Copy. Find how they're driving the attack, then kill it.
+{promised_voltage_alive:
+    Alive, like you said.
+}
 
 -> first_call_objectives
 
@@ -1058,7 +1060,7 @@ Last stretch. Anyone still standing with him goes down first.
 {anomaly_detected:
     Then the button.
 - else:
-    The button won't arm till grid control has a real reading. The dial in Hall 1 first.
+    Then the button, once that dial's read.
 }
 
 // C2 (D6-21): the operative-count lines cut (filler, and the counter misses Static).
@@ -1159,7 +1161,7 @@ Last stretch. Anyone still standing with him goes down first.
 - not guard_admitted and not security_guard_ko and not checkpoint_passed:
     You're not in yet. Regulator badge at the gate. A routine audit that came early.
 - not vance_met and not robert_vance_ko and not vance_provided_keycard and not level1_card_held and not plant_reader_seen and not vance_is_ally and not vance_card_cloned:
-    Find Robert Vance, in the operations office. He can sound the alarm, and the plant reader takes his print.
+    Find Robert Vance, in the operations office. He runs the site.
 - not vance_provided_keycard and not level1_card_held and not plant_reader_seen:
     {vance_is_ally:
         Vance will let you copy his card. Ask him.

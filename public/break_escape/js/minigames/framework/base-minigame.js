@@ -318,6 +318,7 @@ export class MinigameScene {
 
     start() {
         this.gameState.isActive = true;
+        this._started = true;
         console.log("Minigame started");
         try { this._watchShellScrollbar(); } catch (e) { console.warn('watchShellScrollbar', e); }
         // A console window's X is laid out in its title bar, so it needs no placing

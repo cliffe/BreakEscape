@@ -137,13 +137,21 @@ EXTERNAL player_name()
         Two of my people down.
     }
 - down == 1:
-    You got past my people.
+    {cipher_walked:
+        You got past my people. Cipher's stopped answering.
+    - else:
+        You got past my people.
+    }
 - else:
     // Phase 4 dialogue C1 (D5-1): Static's challenge always plays first.
     {static_stood_aside:
         And Static let you walk up to my bench. He'll explain that later.
     - else:
-        You got past my people.
+        {cipher_walked:
+            You got past my people. Cipher's stopped answering.
+        - else:
+            You got past my people.
+        }
     }
 }
 
@@ -491,6 +499,9 @@ Narrator: The dock door bangs open onto the loading bay and the cold, and he's g
 }
 
 + [Take him down.] #color:red
+    {vented_by_trigger:
+        Voltage: Then finish it.
+    }
     #hostile
     #exit_conversation
     -> voltage_after_trigger
