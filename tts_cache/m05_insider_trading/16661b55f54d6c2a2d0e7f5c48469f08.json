@@ -1,0 +1,13 @@
+{
+  "key": "16661b55f54d6c2a2d0e7f5c48469f08",
+  "npc": "qdc_vault_guard",
+  "text": "Paramedics are coming up from the car park. I've got him from here.",
+  "voice": "Orus",
+  "style": "Night-shift data-centre security guard in his fifties, from Leeds. Speak with a consistent West Yorkshire accent throughout. Firm, level and practical; a man who has taken over from someone in a crisis before.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m05_insider_trading",
+  "source": "generate",
+  "generated": "2026-12-19",
+  "recorded_at": "2026-12-19T15:00:25Z"
+}
