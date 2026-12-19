@@ -631,7 +631,7 @@ test("confirm block (S8): on in the crisis and the arrest window, off at the rev
     assert.equal(consoleView(w.G).block, null, 'no block before the strike');
     w.strike();
     assert.equal(w.G.bed2_crisis_live, true);
-    assert.equal(consoleView(w.G).block.message, 'Ward 3 first. The restore can wait until the ward is safe.');
+    assert.equal(consoleView(w.G).block.message, 'The hijacked pump is on Ward 3, Bed 2.');
     assert.deepEqual(consoleView(w.G).headerLines.map(l => l.text).slice(1), ['WARD 3: A PUMP IS UNDER REMOTE CONTROL. Restore waits until it is safe.']);
     assert.deepEqual(consoleCallsHold(w.G), [false, false], 'no console call in the crisis');
     w.advance(180000);
@@ -1588,8 +1588,8 @@ test('135 s fix: the two old delayed 135 s mappings are retired in place and nev
     // (the three ZDVM mappings, the invoice, the WhiteHat letter and the proposal pointer, were appended after them on HaX's list)
     const zdvm = (owner) => NORM[owner].filter(m => /lore_zds_invoice_found|whitehat_survey_found|zds_proposal_read/.test(m.eventPattern || '')).length;
     // S2-12, S2-13 and S1-t6 (three more HaX appends) come after those
-    // Story-fix appends after the ZDVM run on HaX: S2-12, S2-13, S1-t6 twin, R1-m3 twins x2 plus the S5-25 flag-3 twin (index 141), then the G3e 90 s timer twin, then the S7 Boardroom keypad nudge.
-    const s2tail = owner => (owner === HAX ? 8 : 0);
+    // Story-fix appends after the ZDVM run on HaX: S2-12, S2-13, S1-t6 twin, R1-m3 twins x2 plus the S5-25 flag-3 twin (index 141), then the G3e 90 s timer twin, then the S7 Boardroom keypad nudge, then the S10 offline-keys pickup.
+    const s2tail = owner => (owner === HAX ? 9 : 0);
     for (const [owner, i] of [[HAX, HX.again], [RAVAL, RV.s135]]) assert.equal(i, NORM[owner].length - 1 - zdvm(owner) - s2tail(owner), `${owner} new mapping is last bar the ZDVM appends`);
 });
 

@@ -185,7 +185,7 @@ test('console: the Ward 3 strings come from the ERB table, match the plan, and a
         strike_header: 'WARD 3: A PUMP IS UNDER REMOTE CONTROL. Restore waits until it is safe.',
         arrest_header: 'WARD 3: A PATIENT HAS ARRESTED. Restore waits until the team has finished.',
         save_header: 'WARD 3 BED 2: pump reset, patient stable.',
-        confirm_block: 'Ward 3 first. The restore can wait until the ward is safe.',
+        confirm_block: 'The hijacked pump is on Ward 3, Bed 2.',
         changed: 'Ward 3 has changed. Read the routes again, then confirm.'
     };
     assert.deepEqual(table, plan);
