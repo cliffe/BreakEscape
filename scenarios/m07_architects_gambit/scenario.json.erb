@@ -506,7 +506,7 @@ scada_password = "CascadeWindow19"
       "title": "Trace How They Got In (Optional)",
       "description": "The control stack did not reach the breakers by wishing. Something physical was put in this building months ago. Follow it down through the plant, before the abort or after it. Once you call HaX for the debrief, the building belongs to the police.",
       "status": "locked",
-      "order": 2,
+      "order": 3,
       "unlockCondition": { "globalVariable": "flag1_submitted" },
       "tasks": [
         <%# U5: optional again (post-engine follow-ups, 2026-10-16). Engine 7.5c
@@ -530,7 +530,7 @@ scada_password = "CascadeWindow19"
         },
         {
           "taskId": "neutralise_park",
-          "title": "Deal with whoever is working the trunk runs",
+          "title": "Stop the contractor cutting cables in the cable vault",
           "type": "npc_conversation",
           "targetNPC": "thomas_park",
           "status": "active",
@@ -545,7 +545,7 @@ scada_password = "CascadeWindow19"
         },
         {
           "taskId": "recover_mole_evidence",
-          "title": "Bring back whatever they printed and left behind down there",
+          "title": "Recover the papers left in the cable vault",
           "type": "collect_items",
           "targetItemIds": ["mole_intercept_evidence", "tomb_gamma_dossier"],
           "targetCount": 2,
@@ -561,23 +561,23 @@ scada_password = "CascadeWindow19"
       "title": "Get Into The Control Room",
       "description": "The master console for 147 substations is behind a password nobody left lying about, and there is someone already sitting at it.",
       "status": "locked",
-      "order": 3,
+      "order": 2,
       "unlockCondition": { "globalVariable": "server_hall_reached" },
       "tasks": [
+        {
+          "taskId": "confront_mercer",
+          "title": "Confront Mercer in the control room",
+          "type": "npc_conversation",
+          "targetNPC": "james_mercer",
+          "status": "active",
+          "optional": true
+        },
         {
           "taskId": "reach_scada_control",
           "title": "Get through the SCADA control room door",
           "type": "enter_room",
           "targetRoom": "scada_control",
           "status": "active"
-        },
-        {
-          "taskId": "confront_mercer",
-          "title": "Face the man at the master console",
-          "type": "npc_conversation",
-          "targetNPC": "james_mercer",
-          "status": "active",
-          "optional": true
         }
       ]
     },
@@ -668,7 +668,7 @@ scada_password = "CascadeWindow19"
     {
       "_comment": "S6-W5: appears when Mercer starts opening breakers. Optional: it never gates the ending. Reveals on mercer_sabotage_started.",
       "aimId": "reclose_the_feeders",
-      "title": "Reclose The Feeders",
+      "title": "Reclose The Feeders (Optional)",
       "description": "Mercer is opening breakers from the SCADA room. The reclose panel is on the wall by the mimic board.",
       "status": "locked",
       "order": 6,
@@ -1025,7 +1025,7 @@ scada_password = "CascadeWindow19"
               "condition": "globalVars.projection_revised === true && !globalVars.verdict_sent && !globalVars.team_redirected && globalVars.team_assignment !== 'trojan_horse' && !globalVars.redirect_window_closed && globalVars.team_assigned === true",
               "onceOnly": true,
               "setGlobal": { "verdict_sent": true, "verdict_from_elena": true },
-              "sendTimedMessage": { "delay": 1500, "message": "One frightened engineer, but it fits. Their share will have it in writing. If the team's in the wrong place, tell me before you log in on their host." }
+              "sendTimedMessage": { "delay": 1500, "message": "One frightened engineer, but it fits. Their share will have it in writing." }
             },
             {
               "_comment": "PASS 5 alignment r2 (m8): the team isn't committed yet, so there is no wrong place for it to be in.",
@@ -1068,14 +1068,14 @@ scada_password = "CascadeWindow19"
               "condition": "value === true && globalVars.scada_password_found === true",
               "onceOnly": true,
               "setGlobal": { "ssh_guide_offered": true },
-              "sendTimedMessage": { "delay": 1500, "message": "Their listener gives out the operator's password in clear: it's Elena's door code, so she told the truth. Capture's in your inventory. Name and password: want the SSH guide?" }
+              "sendTimedMessage": { "delay": 1500, "message": "Their listener gives out the operator's password in clear: it's Elena's door code, so she told the truth. Capture's in your inventory, name and password. SSH guide?" }
             },
             {
               "eventPattern": "global_variable_changed:flag2_submitted",
               "condition": "value === true && !globalVars.scada_password_found",
               "onceOnly": true,
               "setGlobal": { "scada_password_found": true, "ssh_guide_offered": true },
-              "sendTimedMessage": { "delay": 1500, "message": "Their listener gives out the operator's password in clear, and the same string opens the control room door. Capture's in your inventory. Name and password: want the SSH guide?" }
+              "sendTimedMessage": { "delay": 1500, "message": "Their listener gives out the operator's password in clear, and the same string opens the control room door. Capture's in your inventory, name and password. SSH guide?" }
             },
             {
               "_comment": "VM integration 2026-11-10 (one secret): the door code Elena gives is also the operator's login on the attack host. A player who has her code and the operator's name (flag 1) before the listener gets a nudge to try it, plus the window warning that the flag-2 row below would otherwise carry. Two rows (either order), latched on reuse_hint_sent.",
@@ -1106,7 +1106,7 @@ scada_password = "CascadeWindow19"
               "condition": "value === true && globalVars.team_assigned === true && !globalVars.redirect_window_closed && globalVars.team_assignment !== 'trojan_horse'",
               "onceOnly": true,
               "setGlobal": { "revision_found_open": true },
-              "sendTimedMessage": { "delay": 2500, "message": "The team can still be moved. The timer on your screen is the window, and it shuts early when you submit the operator login flag." }
+              "sendTimedMessage": { "delay": 2500, "message": "The team can still be moved. He'll ring you about it. I'm on the line when he does." }
             },
             {
               "_comment": "...or when a player who already had the correction commits the team somewhere else (the window is open from the commit).",
@@ -1114,7 +1114,7 @@ scada_password = "CascadeWindow19"
               "condition": "value === true && globalVars.projection_revised === true && !globalVars.redirect_window_closed && globalVars.team_assignment !== 'trojan_horse'",
               "onceOnly": true,
               "setGlobal": { "revision_found_open": true },
-              "sendTimedMessage": { "delay": 7000, "message": "The team can still be moved. The timer on your screen is the window, and it shuts early when you submit the operator login flag." }
+              "sendTimedMessage": { "delay": 7000, "message": "The team can still be moved. He'll ring you about it. I'm on the line when he does." }
             },
             {
               "_comment": "PASS 5 alignment r2 (m1, m2): the correction was in hand before the team was committed, wherever it went and whether or not the window was open. The debrief stops telling an informed Trojan Horse commit that it had no way to know, and an informed commit elsewhere after a login that it found the correction late.",
@@ -1159,7 +1159,7 @@ scada_password = "CascadeWindow19"
             {
               "_comment": "Flag 3 (operator login) arms the cascade and closes the redirect window from the progress side, so the window shuts for a fast player and a slow one alike. cascade_armed starts the visible fifteen-minute clock (lesson 29).",
               "eventPattern": "global_variable_changed:flag3_submitted",
-              "condition": "value === true && !globalVars.grid_saved && globalVars.team_assigned === true",
+              "condition": "value === true && !globalVars.grid_saved && !globalVars.flag4_submitted && globalVars.team_assigned === true",
               "onceOnly": true,
               "setGlobal": { "redirect_window_closed": true, "cascade_armed": true },
               "sendTimedMessage": { "delay": 1500, "message": "They saw you. Sequence armed: fifteen minutes. The window to move the team just shut. A user shell can't kill it. Get root. Privesc guide's yours if you want it." }
@@ -1175,7 +1175,7 @@ scada_password = "CascadeWindow19"
             {
               "_comment": "PASS 3 (r3-m6): the same for a player who never committed the team. They still can (HaX's hub), so don't say it's committed.",
               "eventPattern": "global_variable_changed:flag3_submitted",
-              "condition": "value === true && !globalVars.grid_saved && !globalVars.team_assigned",
+              "condition": "value === true && !globalVars.grid_saved && !globalVars.flag4_submitted && !globalVars.team_assigned",
               "onceOnly": true,
               "setGlobal": { "redirect_window_closed": true, "cascade_armed": true },
               "sendTimedMessage": { "delay": 1500, "message": "They saw you. Sequence armed: fifteen minutes. The team's still over Denver waiting on your call. Get root. Privesc guide's yours if you want it." }
@@ -1184,7 +1184,7 @@ scada_password = "CascadeWindow19"
               "_comment": "PASS 2: flag 4's reward is now unlock_object on the console (one submission point per flag, lesson 6), so flag4_submitted is set here from the task.",
               "eventPattern": "objective_task_completed:terminate_cascade_scripts",
               "onceOnly": true,
-              "setGlobal": { "flag4_submitted": true },
+              "setGlobal": { "flag4_submitted": true, "redirect_window_closed": true },
               "sendTimedMessage": { "delay": 1500, "message": "Root. Their job's dead, they're locked out, and the abort went through with it. The console in the control room will show the confirmation." }
             },
             <%# PASS 5 scenario design r1 (D3): the console is flag-locked with no
