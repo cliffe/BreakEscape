@@ -74,8 +74,9 @@ VAR door_log_reasoned = false // Synced scenario global: the player has read the
 VAR it_notice_read = false
 VAR door_log_reasoned_first = false // Synced scenario global (pass 5 R3-1): the front-door reason given in a reason menu, before the naming; set only in the *log_reason_right knots. The early-naming reward reads this, not door_log_reasoned
 VAR owen_refused_password = false // Synced scenario global (pass 5 puzzle R1, P6): Owen has been asked for the server-room password and wanted a reason; set by Owen. Patricia's sign-off waits for it
-VAR recruiter_contacted_player = false
-VAR recruiter_threat_made =false // Synced scenario global: the Recruiter threatened to ring the CEO; t9 later line
+VAR recruiter_contacted_player = false // Synced scenario global: the Recruiter has rung the player
+VAR found_halloran_vetting = false // Synced scenario global: Halloran's vetting file is in the notes; set by its onRead
+VAR recruiter_threat_made = false // Synced scenario global: the Recruiter threatened to ring the CEO; t9 later line
 VAR torres_reason_guessed = false // Synced scenario global (pass 5 R2 B2): a wrong reason or a wrong name was tried; also set by HaX and Patricia's phone/in person. Excludes the early-naming reward
 VAR final_choice = "" // Synced scenario global: Torres' fate; set by m05_torres_confrontation and HaX's post-KO call. Read for her reaction (D5-8)
 
@@ -521,7 +522,7 @@ Patricia Morgan: Ruth. Why?
     #influence_decreased
     Patricia Morgan: Ben is on that log one evening, on his own badge. That isn't Ruth.
     -> reason_wrong
-+ [Her spare was swiped on the 23rd. She's the one carrying it.]
++ {found_door_log} [Her spare was swiped on the 23rd. She's the one carrying it.]
     ~ patricia_influence -= 1
     #influence_decreased
     Patricia Morgan: Her spare. Not her hand on it. Who else could carry it?
@@ -541,10 +542,10 @@ Patricia Morgan: Ruth. Why?
     -> accuse_halloran_suspend
 + [The spare is hers. She wants the night log left unread.]
     -> accuse_halloran_suspend
-+ [She signed off the vetting files. She'd know who to sell.]
++ {found_halloran_vetting} [Her vetting file says a recruiter approached her. They got to her.]
     ~ patricia_influence -= 1
     #influence_decreased
-    Patricia Morgan: She signs everyone's. That's her job, not a reason.
+    Patricia Morgan: She reported it herself within eleven days. That's a flag, not a sale.
     -> reason_wrong
 
 === accuse_halloran_suspend ===
@@ -601,7 +602,7 @@ Patricia Morgan: If you're wrong, that's her career. And whoever it really is ha
     #influence_decreased
     Patricia Morgan: Read it again. His badge never touches the server hallway. Hers does.
     -> reason_wrong
-+ [Ben's badge is in the log on the 24th. He's the one going in.]
++ {found_door_log} [Ben's badge is in the log on the 24th. He's the one going in.]
     ~ patricia_influence -= 1
     #influence_decreased
     Patricia Morgan: Once, at eight, on his own card. That's not the pattern.
@@ -612,7 +613,7 @@ Patricia Morgan: If you're wrong, that's her career. And whoever it really is ha
     Patricia Morgan: Her word, about her own badge. It's enough to look, not to act.
     -> partial_retry
 + {not found_door_log} [I can't prove the timing yet. Owen prints the door log.]
-    Patricia Morgan: Then get it from him and come back. I'm not naming anyone on a hunch.
+    Patricia Morgan: Not yet, then. Owen has the log. Bring me what's on it.
     ~ hub_quiet = true
     #exit_conversation
     -> hub
@@ -694,7 +695,7 @@ Patricia Morgan: I sign that log off every Monday. I never once read the front d
     #influence_decreased
     Patricia Morgan: Maybe. That's how she works, not why he said yes.
     -> reason_wrong
-+ [The CEO stood your investigation down. Someone senior is covering for him.]
++ {found_stand_down_email or found_vetting_file} [The CEO stood your investigation down. Someone senior is covering for him.]
     ~ patricia_influence -= 1
     #influence_decreased
     Patricia Morgan: That's why nobody caught him. I asked why he did it.
@@ -713,6 +714,11 @@ Patricia Morgan: I sign that log off every Monday. I never once read the front d
     }
     Patricia Morgan: In his own hand. All right. And the proof it's leaving?
     -> case_proof
++ {not found_stand_down_email and not found_vetting_file} [I need to put it together properly first.]
+    Patricia Morgan: Do. I won't write a word until you're sure.
+    ~ hub_quiet = true
+    #exit_conversation
+    -> hub
 
 === case_proof ===
 {torres_identified: -> hub}

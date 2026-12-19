@@ -349,8 +349,6 @@ David Torres: Not too far gone? You don't know how far.
 
 + [Go back to your desk. Feed them our data. Lead us to the rest.]
     -> torres_deal_offered
-+ [You go back to your desk and feed them our data. Elena's trial gets paid.]
-    -> torres_deal_offered
 
 === torres_deal_offered ===
 #speaker:david_torres

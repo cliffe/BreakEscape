@@ -31,6 +31,7 @@ VAR found_pamphlet = false
 VAR found_medical_bills = false
 VAR found_torres_journal = false
 VAR found_vetting_file = false
+VAR found_stand_down_email = false // Synced scenario global: the CEO's stand-down email is in the notes
 VAR found_manifest = false
 VAR found_upload_schedule = false
 VAR found_pipeline_list = false
@@ -588,7 +589,7 @@ Ruth. Why?
     Ben is on that log one evening, on his own badge. That isn't Ruth.
     #exit_conversation
     -> support_hub
-+ [Her spare was swiped on the 23rd. She's the one carrying it.]
++ {found_door_log} [Her spare was swiped on the 23rd. She's the one carrying it.]
     ~ torres_reason_guessed = true
     Her spare. Not her hand on it. Who else could carry it?
     #exit_conversation
@@ -607,9 +608,9 @@ Ruth. Why?
     -> hax_halloran_suspend
 + [The spare is hers. She wants the night log left unread.]
     -> hax_halloran_suspend
-+ [She signed off the vetting files. She'd know who to sell.]
++ {found_halloran_vetting} [Her vetting file says a recruiter approached her. They got to her.]
     ~ torres_reason_guessed = true
-    She signs everyone's. That's her job, not a reason.
+    She reported it herself within eleven days. That's a flag, not a sale.
     #exit_conversation
     -> support_hub
 
@@ -653,7 +654,7 @@ If she's the wrong name, the right one has just watched Security move. Be sure a
     Maybe. That's how she works, not why he said yes.
     #exit_conversation
     -> support_hub
-+ [The CEO stood your investigation down. Someone senior is covering for him.]
++ {found_stand_down_email or found_vetting_file} [The CEO stood your investigation down. Someone senior is covering for him.]
     ~ torres_reason_guessed = true
     That's why nobody caught him. I asked why he did it.
     #exit_conversation
@@ -672,6 +673,10 @@ If she's the wrong name, the right one has just watched Security move. Be sure a
     }
     In his own hand. And the proof it's leaving?
     -> hax_case_proof
++ {not found_stand_down_email and not found_vetting_file} [I need to put it together properly first.]
+    Do. Ring me when it hangs together.
+    #exit_conversation
+    -> support_hub
 
 === hax_case_proof ===
 {torres_identified: -> support_hub}
@@ -772,7 +777,7 @@ The data centre door just logged his print. He's at the upload terminal.
     Read it again. His badge never touches the server hallway. Hers does.
     #exit_conversation
     -> support_hub
-+ [Ben's badge is in the log on the 24th. He's the one going in.]
++ {found_door_log} [Ben's badge is in the log on the 24th. He's the one going in.]
     ~ torres_reason_guessed = true
     Once, at eight, on his own card. That's not the pattern.
     #exit_conversation
@@ -783,7 +788,7 @@ The data centre door just logged his print. He's at the upload terminal.
     Her word, about her own badge. Enough to look, not to act.
     -> hax_partial_retry
 + {not found_door_log} [I can't prove the timing yet. Owen prints the door log.]
-    Get Owen's door log first. Then ring me.
+    Not yet, then. Owen has the log. Ring me with what's on it.
     #exit_conversation
     -> support_hub
 

@@ -405,7 +405,7 @@ Owen Gallagher: Board bought it because you can't write a thumb on a sticky note
 #speaker:owen_gallagher
 ~ lockbox_code_given = true
 Owen Gallagher: It's the same as my badge number. Don't make me say it.
-Owen Gallagher: Every swipe's on the log I print. Ask me before anyone changes that login.
+Owen Gallagher: The code's on the log I print. Ask me before it changes.
 -> hub
 
 // PASS 4 (whodunnit). The give tag sits on the first line; the local flag

@@ -47,6 +47,8 @@ VAR office_card_obtained = false
 VAR found_medical_bills = false
 VAR found_torres_journal = false
 VAR found_vetting_file = false
+VAR found_halloran_vetting = false // Synced scenario global: Halloran's vetting file is in the notes; set by its onRead
+VAR found_stand_down_email = false // Synced scenario global: the CEO's stand-down email is in the notes
 VAR flag3_submitted = false
 VAR found_manifest = false
 VAR found_upload_schedule = false
@@ -305,7 +307,7 @@ Ruth. Why?
     Ben is on that log one evening, on his own badge. That isn't Ruth.
     #exit_conversation
     -> DONE
-+ [Her spare was swiped on the 23rd. She's the one carrying it.]
++ {found_door_log} [Her spare was swiped on the 23rd. She's the one carrying it.]
     ~ torres_reason_guessed = true
     Her spare. Not her hand on it. Who else could carry it?
     #exit_conversation
@@ -326,9 +328,9 @@ Ruth. Why?
     -> phone_halloran_suspend
 + [The spare is hers. She wants the night log left unread.]
     -> phone_halloran_suspend
-+ [She signed off the vetting files. She'd know who to sell.]
++ {found_halloran_vetting} [Her vetting file says a recruiter approached her. They got to her.]
     ~ torres_reason_guessed = true
-    She signs everyone's. That's her job, not a reason.
+    She reported it herself within eleven days. That's a flag, not a sale.
     #exit_conversation
     -> DONE
 
@@ -381,7 +383,7 @@ If you're wrong, that's her career. And whoever it really is has just watched Se
     Read it again. His badge never touches the server hallway. Hers does.
     #exit_conversation
     -> DONE
-+ [Ben's badge is in the log on the 24th. He's the one going in.]
++ {found_door_log} [Ben's badge is in the log on the 24th. He's the one going in.]
     ~ torres_reason_guessed = true
     Once, at eight, on his own card. That's not the pattern.
     #exit_conversation
@@ -392,7 +394,7 @@ If you're wrong, that's her career. And whoever it really is has just watched Se
     Her word, about her own badge. It's enough to look, not to act.
     -> phone_partial_retry
 + {not found_door_log} [I can't prove the timing yet. Owen prints the door log.]
-    Then get it from him and come back. I'm not naming anyone on a hunch.
+    Not yet, then. Owen has the log. Bring me what's on it.
     #exit_conversation
     -> DONE
 
@@ -462,7 +464,7 @@ I sign that log off every Monday. I never once read the front door.
     Maybe. That's how she works, not why he said yes.
     #exit_conversation
     -> DONE
-+ [The CEO stood your investigation down. Someone senior is covering for him.]
++ {found_stand_down_email or found_vetting_file} [The CEO stood your investigation down. Someone senior is covering for him.]
     ~ torres_reason_guessed = true
     That's why nobody caught him. I asked why he did it.
     #exit_conversation
@@ -481,6 +483,10 @@ I sign that log off every Monday. I never once read the front door.
     }
     In his own hand. All right. And the proof it's leaving?
     -> phone_case_proof
++ {not found_stand_down_email and not found_vetting_file} [I need to put it together properly first.]
+    Do. I won't write a word until you're sure.
+    #exit_conversation
+    -> DONE
 
 === phone_case_proof ===
 // lint: call-knot
