@@ -44,7 +44,7 @@ const inkText = (rel) => JSON.parse(readFileSync(join(root, rel), 'utf8').replac
 const derekJson = inkText('scenarios/m01_first_contact/ink/m01_derek_confrontation.json');
 const fatimaJson = inkText('scenarios/m01_first_contact/ink/m01_npc_fatima_begum.json');
 
-const OPENING = 'Working late on the security audit?';
+const OPENING = 'Still auditing? You\'ve been busy.';
 const STALE = 'Oh, you must be the IT contractor. Security audit, right?';
 const END = '(End of conversation - press ESC to exit)';
 
@@ -114,7 +114,7 @@ test('(a) Derek after a reload, archive read: the confrontation opens and seeded
     const { mg, shown } = chat({ id: 'derek_lawson', json: derekJson, restartOnRetalk: false });
     await mg.startConversation();
     assert.deepEqual(shown.over, [], 'no "(End of conversation)"');
-    assert.match(text(shown), new RegExp(OPENING), text(shown));
+    assert.match(text(shown), new RegExp(OPENING.replace(/[.?]/g, '\\$&')), text(shown));
     // The chat shows one line per advance; read the rest of the knot to its choices
     const choices = toChoices(mg.inkEngine.story);
     assert.ok(choices.some(c => /I know what you're planning/.test(c)), JSON.stringify(choices));
@@ -138,7 +138,7 @@ test('Derek after a reload once confronted: the restarted story ends at once (no
     const { mg, shown } = chat({ id: 'derek_lawson', json: derekJson, restartOnRetalk: false });
     await mg.startConversation();
     assert.deepEqual(shown.over, [END]);
-    assert.doesNotMatch(text(shown), new RegExp(OPENING));
+    assert.doesNotMatch(text(shown), new RegExp(OPENING.replace(/[.?]/g, '\\$&')));
 });
 
 test('(b) Derek in session, real saved position, restartOnRetalk false: resumes at the saved choices', async () => {
@@ -160,7 +160,7 @@ test('(b) Derek in session, real saved position, restartOnRetalk false: resumes 
     const second = chat({ id: 'derek_lawson', json: derekJson, restartOnRetalk: false });
     await second.mg.startConversation();
     assert.deepEqual(second.shown.over, []);
-    assert.doesNotMatch(text(second.shown), new RegExp(OPENING), 'not restarted');
+    assert.doesNotMatch(text(second.shown), new RegExp(OPENING.replace(/[.?]/g, '\\$&')), 'not restarted');
     // The reopen re-enters the saved knot (derek_response_evidence) to re-evaluate its choices
     assert.deepEqual(toChoices(second.mg.inkEngine.story), savedChoices);
 });
@@ -172,7 +172,7 @@ test('(b) Derek in session after the story ended (variables-only, not seeded): s
     const { mg, shown } = chat({ id: 'derek_lawson', json: derekJson, restartOnRetalk: false });
     await mg.startConversation();
     assert.deepEqual(shown.over, [END]);
-    assert.doesNotMatch(text(shown), new RegExp(OPENING));
+    assert.doesNotMatch(text(shown), new RegExp(OPENING.replace(/[.?]/g, '\\$&')));
 });
 
 test('(c) restartOnRetalk unset: a seeded state restarts as before (Fatima)', async () => {

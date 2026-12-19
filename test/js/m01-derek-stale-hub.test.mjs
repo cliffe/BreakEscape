@@ -17,7 +17,7 @@ const Story = inkjs.Story || (inkjs.default && inkjs.default.Story);
 const src = readFileSync(join(root, 'scenarios/m01_first_contact/ink/m01_derek_confrontation.json'), 'utf8').replace(/^﻿/, '');
 
 const BUSY = "I'm kind of busy. Maybe check back later?";
-const OPENING = 'Working late on the security audit?';
+const OPENING = 'Still auditing? You\'ve been busy.';
 
 test('Derek: saved after the first stale-hub line, a reopen with the archive read opens the confrontation', () => {
     const s = new Story(src);
