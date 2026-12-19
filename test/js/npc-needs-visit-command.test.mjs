@@ -53,6 +53,11 @@ test('1: control visit npcId queues one visit; walks beside the target, stays, d
     assert.equal(d.npcId, 'dana');
     assert.deepEqual(d.at, { npcId: 'omar' });
     assert.ok(stepUntil(sys, () => sys.getState('dana').mode !== 'visit' && !sys.states.get('dana').job, 30000), 'goes home');
+    const mode = sys.getState('dana').mode;
+    assert.ok(mode === 'returning' || mode === 'idle', `mode after the visit is ${mode}`);
+    const home = sys.states.get('dana').home;
+    assert.ok(home && Number.isFinite(home.x) && Number.isFinite(home.y), 'home cell is known');
+    assert.ok(w.calls.moves.some(m => m.id === 'dana' && m.x === home.x && m.y === home.y), 'a move went back to the home cell');
 });
 
 test('2: control visit objectId: the same with an object', () => {
@@ -112,6 +117,71 @@ test('5: malformed commands return false and queue nothing', () => {
     assert.equal(sys.control('nobody', { visit: { npcId: 'omar' } }), false);
 });
 
+test('M1: a visit queued during a chat longer than 120 s still runs after the chat closes', () => {
+    const { sys, w, evs } = world();
+    withCell(w);
+    sys.registerAll();
+    w.setChat('dana');
+    sys.step(250);
+    assert.equal(sys.getState('dana').mode, 'frozen');
+    assert.equal(sys.control('dana', { visit: { npcId: 'omar', useSeconds: 2 } }), true);
+    sys.step(125000);
+    assert.equal(done(evs).length, 0);
+    assert.equal(evs('npc_visit_dropped:dana').length, 0, 'chat time does not drop the visit');
+    assert.equal(sys.states.get('dana').visits.length, 1);
+    w.setChat(null);
+    assert.ok(stepUntil(sys, () => done(evs).length > 0, 60000), 'the visit runs after the chat closes');
+    assert.equal(done(evs).length, 1);
+});
+
+test('M1: a visit queued during a use longer than 120 s still runs after the use ends', () => {
+    const objects = baseObjects();
+    objects[0] = { ...objects[0], affordance: { ...objects[0].affordance, useSeconds: 130 } };
+    const { sys, w, evs } = world({ objects });
+    withCell(w);
+    sys.registerAll();
+    assert.ok(stepUntil(sys, () => sys.getState('dana').job?.phase === 'using'));
+    const job = sys.states.get('dana').job;
+    assert.equal(sys.control('dana', { visit: { npcId: 'omar', useSeconds: 2 } }), true);
+    sys.step(125000);
+    assert.equal(sys.states.get('dana').job, job, 'the use was not interrupted');
+    assert.equal(done(evs).length, 0);
+    assert.equal(evs('npc_visit_dropped:dana').length, 0, 'use time does not drop the visit');
+    assert.equal(sys.states.get('dana').visits.length, 1);
+    assert.ok(stepUntil(sys, () => done(evs).length > 0, 90000), 'the visit runs after the use ends');
+    assert.equal(done(evs).length, 1);
+});
+
+test('M1: once the NPC is free, a visit that keeps failing still drops after 120 s', () => {
+    const { sys, w, evs } = world();
+    withCell(w);
+    sys.registerAll();
+    delete w.pos.omar;
+    assert.equal(sys.control('dana', { visit: { npcId: 'omar' } }), true);
+    sys.step(119000);
+    assert.equal(evs('npc_visit_dropped:dana').length, 0, 'still inside the window');
+    assert.equal(sys.states.get('dana').visits.length, 1);
+    assert.ok(stepUntil(sys, () => evs('npc_visit_dropped:dana').length > 0, 10000));
+    const d = evs('npc_visit_dropped:dana')[0].data;
+    assert.equal(d.reason, 'no_target');
+    assert.equal(d.kind, 'visit');
+    assert.equal(done(evs).length, 0);
+    assert.equal(sys.states.get('dana').visits.length, 0, 'nothing left queued');
+});
+
+test('m4: a visit whose target has no position drops as no_target, queue empty, no done', () => {
+    const { sys, w, evs } = world();
+    withCell(w);
+    sys.registerAll();
+    delete w.pos.omar;
+    assert.equal(sys.control('dana', { visit: { npcId: 'omar' } }), true);
+    assert.ok(stepUntil(sys, () => evs('npc_visit_dropped:dana').length > 0, 200000));
+    assert.equal(evs('npc_visit_dropped:dana')[0].data.reason, 'no_target');
+    assert.equal(done(evs).length, 0);
+    assert.equal(sys.states.get('dana').visits.length, 0);
+    assert.equal(sys.states.get('dana').job, null);
+});
+
 test('control cannot queue other kinds: a mapping visit is always kind visit', () => {
     const { sys } = world();
     sys.registerAll();
@@ -154,6 +224,26 @@ test('6: through npc-manager, a mapping with needs.visit reaches control() and q
         assert.deepEqual(sys.states.get('dana').visits[0].at, { npcId: 'omar' });
         assert.equal(sys.states.get('dana').visits[0].useSeconds, 2);
         assert.ok(stepUntil(sys, () => done(evs).length > 0, 60000));
+    } finally {
+        delete window.npcNeedsSystem;
+    }
+});
+
+test('m4: through npc-manager, a onceOnly mapping queues the visit only on the first fire', async () => {
+    const { sys } = world();
+    sys.registerAll();
+    window.npcNeedsSystem = sys;
+    try {
+        const m = new NPCManager({ on() {}, off() {}, emit() {} }, null);
+        m.npcs.set('dana', { id: 'dana', npcType: 'person', currentKnot: 'start', displayName: 'Dana', roomId: 'office' });
+        const config = m._buildMappingConfig({
+            eventPattern: 'global_changed:go', onceOnly: true, cooldown: 0,
+            needs: { visit: { npcId: 'omar', useSeconds: 2 } }
+        }, 0);
+        await quiet(() => m._handleEventMapping('dana', 'global_changed:go', config, {}));
+        assert.equal(sys.states.get('dana').visits.length, 1);
+        await quiet(() => m._handleEventMapping('dana', 'global_changed:go', config, {}));
+        assert.equal(sys.states.get('dana').visits.length, 1, 'onceOnly stops a second queue');
     } finally {
         delete window.npcNeedsSystem;
     }
@@ -219,4 +309,30 @@ test('validator: a warning when the target is outside the visitor needsRooms', {
     assert.ok(npcOut.some(s => s.includes('WARNING') && s.includes('needs.visit')), npcOut.join('\n'));
     const same = check(scen({ npcId: 'amara' }, { tom: { needsRooms: ['office'] } }));
     assert.ok(!has(same, 'needs.visit'), same.join('\n'));
+});
+
+test('validator: a target whose needsRooms straddle the visitor leash is warned', { skip }, () => {
+    const straddling = check(scen({ npcId: 'amara' }, {
+        tom: { needsRooms: ['office'] },
+        amara: { needsRooms: ['office', 'lab'] }
+    }));
+    assert.ok(straddling.some(s => s.includes('WARNING') && s.includes('needs.visit') && s.includes('lab')), straddling.join('\n'));
+    const declaredAway = scen({ npcId: 'amara' }, {
+        tom: { needsRooms: ['office'] },
+        amara: { needsRooms: ['office', 'lab'] }
+    });
+    declaredAway.rooms.lab.npcs = [declaredAway.rooms.office.npcs.pop()];
+    const mixed = check(declaredAway);
+    assert.ok(mixed.some(s => s.includes('WARNING') && s.includes('needs.visit')), mixed.join('\n'));
+    assert.ok(!mixed.some(s => s.includes('only in rooms this NPC may not enter')), mixed.join('\n'));
+});
+
+test('validator: a visit on an NPC with no needs or interests is an error', { skip }, () => {
+    const issues = check(scen({ npcId: 'amara' }, { tom: { needs: null } }));
+    assert.ok(issues.some(s => s.includes('ERROR') && s.includes('needs.visit') && (s.includes('needs') || s.includes('interests'))), issues.join('\n'));
+});
+
+test('validator: a phone-NPC target is an error', { skip }, () => {
+    const issues = check(scen({ npcId: 'amara' }, { amara: { npcType: 'phone' } }));
+    assert.ok(issues.some(s => (s.includes('ERROR') || s.includes('WARNING')) && s.includes('needs.visit') && s.includes('phone')), issues.join('\n'));
 });
