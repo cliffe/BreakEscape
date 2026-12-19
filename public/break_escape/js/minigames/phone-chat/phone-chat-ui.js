@@ -708,6 +708,7 @@ export default class PhoneChatUI {
         this.elements.contactListView.style.display = 'flex';
         this.elements.contactListView.setAttribute('role', 'region');
         this.elements.contactListView.setAttribute('aria-label', 'Messages');
+        this._placeHeldCallStrip();
         
         // Populate contacts
         this.populateContactList(phoneId);
@@ -1094,6 +1095,7 @@ export default class PhoneChatUI {
         this.elements.conversationView.style.display = 'flex';
         this.elements.conversationView.setAttribute('role', 'region');
         this.elements.conversationView.setAttribute('aria-label', `Conversation with ${npc.displayName || npc.id}`);
+        this._placeHeldCallStrip();
         
         // Update header with avatar
         this.updateHeader(npc.displayName || npc.id, npc.id);
@@ -1949,8 +1951,6 @@ export default class PhoneChatUI {
             line.className = 'phone-incoming-call-held-text';
             line.textContent = `${view.name || 'Caller'} is on the line. Pick a reply, or wait, and the call opens.`;
             panel.appendChild(line);
-            const header = host.querySelector('.phone-header');
-            if (header) panel.style.top = `${header.offsetHeight}px`;
             if (view.onHangUp) {
                 const hang = document.createElement('button');
                 hang.type = 'button';
@@ -1960,8 +1960,8 @@ export default class PhoneChatUI {
                 hang.addEventListener('click', () => view.onHangUp());
                 panel.appendChild(hang);
             }
-            host.appendChild(panel);
             this._incomingCallPanel = panel;
+            this._placeHeldCallStrip();
             return;
         }
         panel.className = 'phone-incoming-call';
@@ -2029,6 +2029,35 @@ export default class PhoneChatUI {
         panel.appendChild(buttons);
         host.appendChild(panel);
         this._incomingCallPanel = panel;
+    }
+
+    /**
+     * Held strip sits in the layout flow: after the conversation header in a thread,
+     * or after the status bar on the contact list. Content below shifts down.
+     */
+    _placeHeldCallStrip() {
+        const panel = this._incomingCallPanel;
+        if (!panel?.classList?.contains('phone-incoming-call-held')) return;
+        const host = this.container?.querySelector?.('.phone-screen') || this.container;
+        if (!host) return;
+        const conv = host.querySelector('.conversation-view');
+        const convShown = !!(conv && conv.style.display !== 'none');
+        const convHeader = convShown ? conv.querySelector('.conversation-header') : null;
+        if (convHeader) {
+            convHeader.after(panel);
+            return;
+        }
+        const status = host.querySelector('.phone-header');
+        if (status) {
+            status.after(panel);
+            return;
+        }
+        const listHeader = host.querySelector('.contact-list-header');
+        if (listHeader) {
+            listHeader.after(panel);
+            return;
+        }
+        host.insertBefore(panel, host.firstChild);
     }
 
     hideIncomingCall() {

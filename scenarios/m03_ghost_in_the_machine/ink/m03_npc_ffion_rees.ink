@@ -5,6 +5,8 @@ VAR badge_received = false
 VAR topic_victoria = false
 VAR topic_company_history = false
 VAR topic_danny = false
+// Reload keeps this local VAR; a knot visit count would not. Layout stays once-only.
+VAR topic_building_layout = false
 VAR pin_hint_given = false
 // Pass 3c: synced scenario global, set by the card_cloned mapping only when the
 // badge is actually saved in the cloner. Until then the clone option stays offered.
@@ -201,7 +203,7 @@ Ffion Rees: First time at a place like this, is it?
     -> ask_danny
 + {mission_phase != "act2_infiltration" && not topic_company_history && not pin_hint_given} [How long has WhiteHat been going?]
     -> ask_company_history
-+ {mission_phase != "act2_infiltration" && receptionist_influence >= 15} [How's the building laid out?]
++ {mission_phase != "act2_infiltration" && receptionist_influence >= 15 && not topic_building_layout} [How's the building laid out?]
     -> ask_building_layout
 + {mission_phase != "act2_infiltration" && badge_received && not reception_badge_cloned && (conference_reader_tried or cloner_explained)} [Lean in and let the cloner read her badge.]
     -> clone_badge_opportunity
@@ -303,6 +305,7 @@ Ffion Rees: Says so on the plaque, there, look. "Security Through Economics."
 { mission_phase == "act2_infiltration":
     -> start
 }
+~ topic_building_layout = true
 ~ receptionist_influence = receptionist_influence + 5
 # influence_increased
 Ffion Rees: Reception here, then the main hallway. The conference room's through the card reader, first on the left.

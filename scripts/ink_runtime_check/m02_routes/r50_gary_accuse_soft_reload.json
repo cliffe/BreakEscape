@@ -1,0 +1,16 @@
+{
+ "globals": {
+  "insider_evidence_partial": true,
+  "gave_keycard": true,
+  "cover_restored": true
+ },
+ "steps": [
+  { "note": "r50: Gary's soft accusation pays +5 once. First pass, then a page reload (locals kept, visit counts cleared) does not repay it." },
+  { "talk": "gary", "knot": "hub" },
+  { "said": ["[choice] Someone inside helped them in. Was that you?"] },
+  { "talk": "gary", "knot": "hub", "picks": ["Someone inside helped them in", "You're right. It doesn't add up"] },
+  { "expect": { "gary_influence": 5 }, "said": ["Ask Val on security"] },
+  { "talk": "gary", "reload": "page", "knot": "hub" },
+  { "expect": { "gary_influence": 5 }, "notSaid": ["[choice] Someone inside helped them in. Was that you?"] }
+ ]
+}

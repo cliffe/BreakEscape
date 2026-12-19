@@ -96,12 +96,12 @@
   {
    "said": [
     "You had it before you made the call, and sent the team elsewhere. The window stayed open after that.",
-    "You knew before you sent them, and you sent them somewhere else.",
     "Yes. You had one of his numbers in your hands tonight."
    ],
    "notSaid": [
     "The team was not moved on it.",
     "You found it and it did not move",
+    "You knew before you sent them, and you sent them somewhere else.",
     "Above expectations"
    ]
   },

@@ -61,6 +61,9 @@ VAR recruit_refused = false
 VAR asked_lab_services = false
 VAR asked_lab_access = false
 VAR asked_lab_praise = false
+// Reload keeps these local VARs; spent `*` on the clone checks would not.
+VAR clone_check_1_heard = false
+VAR clone_check_2_heard = false
 // Playtest round: set by every exit so idle/hub re-entry lines show on a reopen,
 // not in the same batch as a goodbye.
 VAR idle_quiet = false
@@ -458,7 +461,7 @@ Narrator: You get up and go to the board, close to Victoria.
         Victoria Sterling: The training lab. Have a look.
     }
 }
-Narrator: The cloner in your pocket starts reading her badge. Custom keys, so Darkside comes after, about thirty seconds. Stay close and keep her talking.
+Narrator: The cloner in your pocket starts reading her badge.
 ~ rfid_clone_started = true
 -> clone_rfid_distraction
 
@@ -521,6 +524,9 @@ Narrator: Back at the board. The cloner finds her badge again and starts a fresh
 { clone_call_done:
     -> start
 }
+{ clone_check_1_heard:
+    -> clone_check_2
+}
 // P4: a suspicious Victoria steps out of range once. read_checked stops a reload
 // (which restarts at start with variables restored) failing a player who passed.
 { victoria_suspicious >= 10 and not eager_act_done and not read_dropped and not read_checked:
@@ -528,16 +534,19 @@ Narrator: Back at the board. The cloner finds her badge again and starts a fresh
 }
 ~ read_checked = true
 Narrator: Halfway. The cloner is still reading.
-* [How do you determine pricing for a zero-day vulnerability?]
+* {not clone_check_1_heard} [How do you determine pricing for a zero-day vulnerability?]
+    ~ clone_check_1_heard = true
     // D2-6: oblique by day; the night line ("You priced the bodies in") says it.
     Victoria Sterling: CVSS is the floor. After that, it's what the buyer's target can't afford to lose. Some sectors can't afford to lose anything.
     -> clone_check_2
-* [That sounds more complex than pure technical work.]
+* {not clone_check_1_heard} [That sounds more complex than pure technical work.]
+    ~ clone_check_1_heard = true
     Victoria Sterling: That's why I don't hire coders. I hire people who can count.
     ~ victoria_influence = victoria_influence + 5
     # influence_increased
     -> clone_check_2
-* [Who typically buys from {ffion_said_zero_day:Zero Day|you}?]
+* {not clone_check_1_heard} [Who typically buys from {ffion_said_zero_day:Zero Day|you}?]
+    ~ clone_check_1_heard = true
     ~ victoria_suspicious = victoria_suspicious + 5
     Victoria Sterling: People who'd rather I didn't say. That's most of what they're paying for.
     -> clone_check_2
@@ -564,6 +573,9 @@ Narrator: You'll need her back at the whiteboard for a fresh read.
 { clone_call_done:
     -> start
 }
+{ clone_check_2_heard:
+    -> clone_complete
+}
 Victoria Sterling: You ask questions like someone taking notes. I like that in staff. I watch for it in guests.
 // Cycle 2, scene #1: one beat of danger during the read, only for a player who has
 // already pushed her. Narration only: no choice, no gate.
@@ -574,20 +586,23 @@ Victoria Sterling: You ask questions like someone taking notes. I like that in s
 }
 // Pass 2 blind fixes: "Nearly there. Keep her talking." read as a game prompt.
 Narrator: Against your leg, the cloner is still working. A few seconds more.
-* [Anyone can find a hole. Knowing who'll pay for it is rarer.]
+* {not clone_check_2_heard} [Anyone can find a hole. Knowing who'll pay for it is rarer.]
+    ~ clone_check_2_heard = true
     ~ cloner_deflection = "flattery"
     #set_global:cloner_deflection:flattery
     ~ victoria_influence = victoria_influence + 10
     # influence_increased
     Victoria Sterling: Exactly. Which is why my researchers are paid like surgeons.
     -> clone_complete
-* [This lab must have cost a fortune to build.]
+* {not clone_check_2_heard} [This lab must have cost a fortune to build.]
+    ~ clone_check_2_heard = true
     ~ cloner_deflection = "diagram"
     #set_global:cloner_deflection:diagram
     Narrator: Your eyes stay on the network diagram.
     Victoria Sterling: It paid for itself in a quarter. Universities teach them to write it up. I teach them what it's worth.
     -> clone_complete
-* [Do you offer any formal certifications?]
+* {not clone_check_2_heard} [Do you offer any formal certifications?]
+    ~ clone_check_2_heard = true
     ~ cloner_deflection = "certs"
     #set_global:cloner_deflection:certs
     Victoria Sterling: Certificates are for people who want permission. My students don't ask.
@@ -595,14 +610,14 @@ Narrator: Against your leg, the cloner is still working. A few seconds more.
 
 === clone_complete ===
 #speaker:victoria_sterling
-Narrator: The cloner buzzes once against your leg. Card read. Now run Darkside on it.
+Narrator: The cloner buzzes once against your leg.
 // Pass 3c (m04 Vance pattern): the tag sits on a throwaway line, because starting
 // the RFID minigame ends this chat. victoria_card_cloned and clone_rfid_card are set
 // by the card_cloned mapping on Save, never here, so closing the flipper early
 // leaves the card unsaved and the hub offers the read again (clone_recapture).
 { not victoria_card_cloned:
     // OC6 (owner: take recs 19 Dec): one Sterling line so the Darkside wait beside her is not silent.
-    Victoria Sterling: Check your phone if you need to. I want a minute with this diagram anyway.
+    Victoria Sterling: Give me a minute with this diagram.
     ~ rfid_clone_complete = true
     #clone_keycard:victoria_keycard_clone
     Narrator: You step back from the whiteboard, easing the distance open again.
