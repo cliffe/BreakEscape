@@ -50,5 +50,5 @@ test('game.js: the walkOnly branch of walkToObjectThenUse arms a stopped-short w
 test('game.js: the watcher is updated each frame and cleared by a new tap and the E key', () => {
     assert.match(src, /pendingHandoverWalk\.update\(Date\.now\(\)\)/);
     assert.match(src, /pendingHandoverWalk\.clear\(\);   \/\/ \.\.\.and the overlap hand-over's walk/);
-    assert.match(src, /window\.__clearPendingTapUse = \(\) => \{ pendingTapUse\.clear\(\); pendingHandoverWalk\.clear\(\);/);
+    assert.match(src, /window\.__clearPendingTapUse = \(\) => \{ pendingTapUse\.clear\(\); pendingCoverRepick = null; pendingHandoverWalk\.clear\(\);/);
 });
