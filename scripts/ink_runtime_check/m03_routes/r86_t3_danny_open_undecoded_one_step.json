@@ -1,0 +1,7 @@
+{"steps":[
+{"note": "R1 t3: distcc last, Danny still open, drive read but not decoded. The call must not send the player to decode; the one step is the next name. Fails on main."},
+{"set": {"briefing_played": true, "clone_call_done": true, "mission_phase": "act2_infiltration", "flag_distcc_submitted": true, "night_confrontation_ready": true, "draft_seen": false, "roster_seen": false, "usb_seen": true, "directive_decoded": false, "sterling_gone": false, "exec_wing_night": true, "danny_fate": "", "sterling_clock_armed": false}},
+{"talk": "phone", "knot": "m2_revelation_call", "picks": ["Direct chain", "I'll get everything"]},
+{"said": ["The logs point at a Phase 2.", "I'll send you the next name."], "notSaid": ["Decode the drive", "She's leaving. Move now."]},
+{"maxRun": 9}
+]}

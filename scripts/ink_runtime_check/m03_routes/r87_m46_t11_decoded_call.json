@@ -1,5 +1,5 @@
 {"steps":[
-{"note": "m46 t11: drive read and decoded, Danny settled. The call does not ask for a decode; the usb text 'She's your last move' is now the only pointer."},
+{"note": "m46 t11 control: drive read and decoded, Danny settled. The call says it lines up and has no office line, no 'next name' line and no clock line."},
 {"set": {"briefing_played": true, "clone_call_done": true, "mission_phase": "act2_infiltration", "flag_distcc_submitted": true, "night_confrontation_ready": true, "danny_fate": "protected", "draft_seen": false, "roster_seen": false, "usb_seen": true, "directive_decoded": true, "sterling_clock_armed": false, "sterling_gone": false, "exec_wing_night": true}},
 {"talk": "phone", "knot": "m2_revelation_call", "picks": ["Direct chain", "I'll get everything"]},
 {"said": ["lines up with the directive you read me"], "notSaid": ["Decode the drive", "Her office is next", "I'll send you the next name", "She's leaving. Move now."]},

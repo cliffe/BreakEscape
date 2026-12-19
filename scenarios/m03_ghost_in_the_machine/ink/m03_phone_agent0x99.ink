@@ -576,7 +576,8 @@ I'm sending the ledger to Command tonight. Sable's approval is signed with one l
         The logs point at a Phase 2. We get ahead of it once the paper trail is in.
     }
 - else:
-    { directive_decoded:
+    {
+    - directive_decoded:
         And it lines up with the directive you read me. Phase 2 has a supplier, and now a ledger.
     - night_confrontation_ready and (sterling_clock_armed or danny_fate == ""):
         // R1 m1/t3: a running clock or an open Danny already gives the end-of-call step; no second pointer.
