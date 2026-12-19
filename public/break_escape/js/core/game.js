@@ -2811,7 +2811,7 @@ export async function create() {
                     noJoint = true;
                     window.__overlapStand = { stand: joint || null, joint: false };   // read by the live proofs
                 }
-                if (!objOverNpcs) onlyHit = noJoint ? menuHits[0] : soleHit({ allHits }, isSeatOrSwivel);   // D4, used when nothing in reach takes the tap
+                if (!objOverNpcs && !seatedOver) onlyHit = noJoint ? menuHits[0] : soleHit({ allHits }, isSeatOrSwivel);   // D4, used when nothing in reach takes the tap
             }
             const { farObjects, farNpcs: farNpcsAll } = farUnderTap({ objectsUnderTap, npcsUnderTap }, {
                 inReach: (o) => isObjectInInteractionRange(o),
@@ -3924,7 +3924,7 @@ function openCoverArrivalMenu(cover, obj) {
     const nearClick = gatherInteractablesNearClick(tapX, tapY, tapObjectIds, tapTests);
     const nearbyInteractables = withoutLeavingNpcsIfObjects(withoutChairsIfOthers(tapPickList(nearClick, farObjects, farNpcs)));
     if (nearbyInteractables.length > 1) {
-        showTapMenu(nearbyInteractables, cover.pointer, { scene: arrivalScene });
+        showTapMenu(nearbyInteractables, arrivalPointer(cover), { fight: roomHasActiveHostile(), scene: arrivalScene });
         return;
     }
     if (nearbyInteractables.length === 1) {
@@ -3932,6 +3932,24 @@ function openCoverArrivalMenu(cover, obj) {
         return;
     }
     useObjectInReach(obj);
+}
+
+// The arrival menu opens over the original tap point as the camera now shows it, not wherever the
+// cursor has moved to during the walk (the live pointer). A pointer-like snapshot: canvas x/y from the
+// world point, no client event, so showTapMenu places it from the canvas rect.
+function arrivalPointer(cover) {
+    const pointer = cover.pointer;
+    const cam = cover.scene?.cameras?.main;
+    const view = cam?.worldView;
+    if (!view) return pointer;
+    const zoom = cam.zoom || 1;
+    return {
+        x: (cam.x || 0) + (cover.x - view.x) * zoom,
+        y: (cam.y || 0) + (cover.y - view.y) * zoom,
+        manager: pointer?.manager,
+        wasTouch: !!pointer?.wasTouch,
+        event: {}
+    };
 }
 
 // Identical stacked copies collapse to one entry (D9): name, texture, frame and observations
