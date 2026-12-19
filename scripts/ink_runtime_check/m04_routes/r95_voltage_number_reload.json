@@ -1,0 +1,11 @@
+{"steps":[
+{"note": "Visit-count gates 1218: Voltage's captured payoff reads a saved VAR (voltage_number_stated), so a reload after he stated the figure still gets that line. The old gate read the knot visit count, which a reload resets to 0."},
+{"set": {"briefing_played": true, "vance_met": true, "plant_room_entered": true, "operative_static_defeated": true}},
+{"talk": "voltage", "picks": ["It's over", "Make me understand", "Why infrastructure", "How many", "Say their names", "coming with me", "check your sums"]},
+{"said": ["Eleven on site tonight", "A court. Fine"]},
+{"talk": "voltage", "picks": ["Nothing you want to tell me"]},
+{"said": ["I told you the number"], "notSaid": ["Read the casualty model on that bench"]},
+{"talk": "voltage", "reload": true, "picks": ["Nothing you want to tell me"]},
+{"said": ["I told you the number"], "notSaid": ["Read the casualty model on that bench"]},
+{"maxRun": 9}
+]}
