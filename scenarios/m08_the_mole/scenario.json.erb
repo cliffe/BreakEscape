@@ -2463,7 +2463,16 @@ CREDITS
               "onceOnly": false,
               "cooldown": 0,
               "setGlobal": { "in_suite": false }
-            }
+            },
+<%# PX fix 1 (M4): the clean route's visible act. After the four minutes with
+    no tip-off, the first Crypto Lab entry before the naming: he looks up from
+    terminal 03. Spoken words only in the bark (voiceable). Appended last. %>
+            { "_comment": "PX M4: first lab entry after the route log was pulled, mole not yet named. He looks up from terminal 03.",
+              "eventPattern": "room_entered:cryptography_lab",
+              "condition": "globalVars.route_log_pulled === true && globalVars.mole_identified !== true",
+              "onceOnly": true,
+              "delayMs": 2000,
+              "bark": "Server room had a visitor tonight, I hear. Busy shift for you." }
           ],
           "observations": "Nightshade stands in the middle of the lab, his desk bare behind him, and smiles the way he did when he taught your intake."
         }
