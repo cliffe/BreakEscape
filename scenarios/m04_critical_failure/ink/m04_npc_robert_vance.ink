@@ -37,6 +37,8 @@ VAR vance_quiet = false
 // BP-5 (blind m04): "A few more questions" gave the same line every time it was picked, so it
 // is once-only. Story-local, like vance_quiet.
 VAR vance_more_asked = false
+VAR vance_priority_asked = false   // local: "What should I be doing?" was asked once (survives reload; visit counts do not)
+VAR vance_commits_seen = false     // local: the commit choices have been shown once (survives reload; visit counts do not)
 // Round 2: the workshop-card step in vance_priority.
 VAR server_room_reached = false
 VAR relay_card_cloned = false
@@ -500,7 +502,7 @@ This place is mine to answer for. I'd rather hear it from you than from the fire
     -> vance_hub
 
 === vance_priority ===
-{vance_priority > 1:
+{vance_priority_asked:
     Robert Vance: {&Nothing's changed at my end.|Same answer, I'm afraid.|I'd tell you if it had.}
 }
 {
@@ -516,6 +518,7 @@ This place is mine to answer for. I'd rather hear it from you than from the fire
     Robert Vance: You know what they did. My hydrogen readout's still climbing.
     Robert Vance: Get to the hardwired shutdown. Software won't save us.
 }
+~ vance_priority_asked = true
 -> vance_hub
 
 === vance_crew_offer ===
@@ -681,9 +684,10 @@ Come back to the ops desk when you need me.
 // Round 2: no #speaker here. On a choices-only knot the tag printed an empty
 // "None: " line before the choices (playtest issue 7).
 // Phase 4 dialogue C1 (D5-25): a re-entry line, after the first arrival.
-{vance_commits_choices > 1:
+{vance_commits_seen:
     Robert Vance: Right. What else?
 }
+~ vance_commits_seen = true
 + {not vance_provided_keycard} [I'll need into the halls.]
     -> vance_clone_ally
 // Blind m04: telling him the truth is what puts the evacuation in his hands, so
