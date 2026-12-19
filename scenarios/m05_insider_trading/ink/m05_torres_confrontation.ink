@@ -347,8 +347,9 @@ David Torres: Not too far gone? You don't know how far.
     David Torres: Home how? They'll still come for me.
 }
 
-+ [Go back to your desk. Feed them our data. Lead us to the rest.]
-    -> torres_deal_offered
+Narrator: You tell him to go back to his desk, feed them your data and lead you to the rest.
+
+-> torres_deal_offered
 
 === torres_deal_offered ===
 #speaker:david_torres
@@ -424,7 +425,7 @@ David Torres: Thank you. I didn't think anyone would give me a way out.
 === arrest_path ===
 #speaker:david_torres
 
-David Torres: Then Elena's treatment never starts. You know that.
+David Torres: So that's it. Police, a cell, a record.
 
 {patricia_ko:
     David Torres: You're not police. Police would have come through that door shouting.

@@ -324,7 +324,7 @@ Ruth. Why?
 #speaker:patricia_morgan
 + [She wants the research published, and the CEO blocked her.]
     -> phone_halloran_suspend
-+ [TalentStack sat with her in Zurich last September.]
++ {found_halloran_vetting} [TalentStack sat with her in Zurich last September.]
     -> phone_halloran_suspend
 + [The spare is hers. She wants the night log left unread.]
     -> phone_halloran_suspend

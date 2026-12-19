@@ -99,7 +99,7 @@ Agent HaX: Someone on the inside is stealing the keys.
 ~ knows_full_stakes = true
 Agent HaX: They're the keys to the 999 dispatch network. If the last of them gets out, thirty to forty-five people die in the first wave.
 
-Agent HaX: Find the insider and bring me a name with proof. Patricia Morgan's expecting you. Owen Gallagher in IT holds the spare cards.
+Agent HaX: Find the insider and bring me a name with proof. Owen Gallagher in IT holds the spare cards.
 
 -> briefing_hub
 
@@ -288,7 +288,7 @@ Agent HaX: Your kit goes in with you. Picks, the cloner, and the print kit you b
 
 Agent HaX: Still no PIN cracker. The lab isn't finished with it.
 
-Agent HaX: Chief Security Officer Patricia Morgan is expecting you. Ex-military police, fifteen years at the National Crime Agency. She called us in.
+Agent HaX: Your contact is Chief Security Officer Patricia Morgan. Ex-military police, fifteen years at the National Crime Agency. She called us in.
 
 Agent HaX: She'll get you in. The CEO would rather none of it was happening, and wants it kept quiet.
 

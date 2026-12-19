@@ -604,7 +604,7 @@ Ruth. Why?
 #speaker:agent_0x99
 + [She wants the research published, and the CEO blocked her.]
     -> hax_halloran_suspend
-+ [TalentStack sat with her in Zurich last September.]
++ {found_halloran_vetting} [TalentStack sat with her in Zurich last September.]
     -> hax_halloran_suspend
 + [The spare is hers. She wants the night log left unread.]
     -> hax_halloran_suspend
@@ -1199,7 +1199,7 @@ Ask me what you want to ask.
 // carries #ending_check itself, so the player is asked once, not twice.
 #complete_task:call_in_after_sweep
 {envelope_taken and not found_pipeline_list and not envelope_posted and not recruiter_deal_accepted:
-    You've got her envelope. Keep it shut till we're out.
+    You've got her envelope. Read it before we leave if you want the detail.
 }
 {not envelope_taken and not found_pipeline_list and not envelope_posted and not recruiter_deal_accepted:
     There's an envelope under the terminal keyboard nobody's opened.
