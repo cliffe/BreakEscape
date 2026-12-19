@@ -1020,7 +1020,25 @@ export default class PhoneChatConversation {
         const path = chosen.path;
         const baseline = chosen.baseline;
 
-        // The real re-run, with the observer attached as for any continue
+        // The real re-run, with the observer attached as for any continue. A global the sync has just
+        // moved (written while the thread was closed or suspended under a form: helpdesk_<desk>_result)
+        // that the re-run assigns back to its saved value is a replay of a line the player already
+        // passed (`~ helpdesk_lodge_desk_result = ""` above the #helpdesk_request tag): the newer value
+        // wins. The observer skips the replayed value, and the story's copy is put back after the run.
+        // A re-run that shows nothing new (fresh 0) is all replay: no game global it declares may move.
+        const vs = story.variablesState;
+        const keepAll = chosen.fresh === 0;
+        const moved = keepAll ? Object.keys(globalsBefore)
+            : Object.keys(globalsBefore).filter(name => vs[name] !== globalsBefore[name]);
+        const movedTo = Object.fromEntries(moved.map(name => [name, vs[name]]));
+        const isReplay = (name, v) => moved.includes(name) && (keepAll ? v !== movedTo[name] : v === globalsBefore[name]);
+        const ownObserver = Object.prototype.hasOwnProperty.call(vs, 'variableChangedEvent') ? vs.variableChangedEvent : null;
+        if (moved.length > 0 && typeof ownObserver === 'function') {
+            vs.variableChangedEvent = (name, value) => {
+                if (isReplay(name, value?.valueObject ?? value)) return;
+                return ownObserver.call(vs, name, value);
+            };
+        }
         let steps;
         try {
             story.state.LoadJson(syncedState);
@@ -1030,6 +1048,20 @@ export default class PhoneChatConversation {
             console.warn(`⚠️ Could not re-navigate to "${path}":`, e.message);
             try { story.state.LoadJson(syncedState); } catch (e2) { /* keep what we have */ }
             return { renavigated: false };
+        } finally {
+            if (moved.length > 0 && typeof ownObserver === 'function') vs.variableChangedEvent = ownObserver;
+        }
+        const replayedVars = moved.filter(name => isReplay(name, vs[name]));
+        if (replayedVars.length > 0) {
+            const hadOwn = Object.prototype.hasOwnProperty.call(vs, 'variableChangedEvent');
+            const observer = vs.variableChangedEvent;
+            vs.variableChangedEvent = null;
+            try {
+                for (const name of replayedVars) vs[name] = movedTo[name];
+            } finally {
+                if (hadOwn) vs.variableChangedEvent = observer;
+                else delete vs.variableChangedEvent;
+            }
         }
 
         let replayed = 0;
