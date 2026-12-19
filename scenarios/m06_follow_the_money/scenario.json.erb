@@ -1514,7 +1514,7 @@ architects_fund_document = "THE ARCHITECT'S FUND - STRATEGIC ALLOCATION\n\nCUSTO
               "targetKnot": "on_satoshi_ko"
             },
             {
-              "_comment": "PASS 2 (lesson 27): decide_irina_fate sits in the conclusion aim, and completing it early auto-revealed that aim on the trading floor. Irina's ink now only sets irina_fate_decided; the task completes once the aim is open.",
+              "_comment": "PASS 2 (lesson 27) delayed this task so completing it would not reveal the locked conclusion aim. PX R1 m14: the HUD must tick when her fate is set, so the mappings below complete on irina_fate_decided. toast stays false.",
               "eventPattern": "objective_task_completed:access_satoshi_office",
               "onceOnly": true,
               "setGlobal": { "resolve_aim_open": true }
@@ -1528,7 +1528,7 @@ architects_fund_document = "THE ARCHITECT'S FUND - STRATEGIC ALLOCATION\n\nCUSTO
             },
             {
               "eventPattern": "global_variable_changed:irina_fate_decided",
-              "condition": "value === true && globalVars.resolve_aim_open === true",
+              "condition": "value === true",
               "onceOnly": true,
               "completeTask": "decide_irina_fate",
               "toast": false
@@ -1803,10 +1803,11 @@ architects_fund_document = "THE ARCHITECT'S FUND - STRATEGIC ALLOCATION\n\nCUSTO
     unlocks the call-in task and texts the player. ready_to_extract is the
     synchronous latch (setGlobal runs before the next listener evaluates), so a
     person-chat close, which emits both conversation_closed and
-    minigame_completed, sends one text. The safe gets its own clause. %>
+    minigame_completed, sends one text. PX R1 M4: the ready text no longer
+    names the safe; the first extract call still does. %>
 <% ready = "globalVars.assets_decided === true && globalVars.irina_fate_decided === true && globalVars.flag1_submitted === true && globalVars.flag2_submitted === true && globalVars.flag3_submitted === true && globalVars.flag4_submitted === true && globalVars.ready_to_extract !== true && globalVars.debrief_played !== true" %>
 <% triggers = %w[conversation_closed:satoshi_nakamoto conversation_closed:irina_volkova minigame_completed minigame_failed] + %w[reception_lobby security_checkpoint trading_floor server_room data_center blockchain_lab irina_office executive_wing satoshi_office].map { |r| "room_entered:#{r}" } %>
-<% variants = [["globalVars.architect_identity_found === true", "That's both calls made, and the backend's done. Look round if you want, then call me and I'll bring you in."], ["globalVars.architect_identity_found !== true && globalVars.executive_safe_opened !== true", "That's both calls made, and the backend's done. Look round if you want, then call me and I'll bring you in. His safe's still shut, if that matters to you."]] %>
+<% variants = [["globalVars.architect_identity_found === true", "That's both calls made, and the backend's done. Look round if you want, then call me and I'll bring you in."], ["globalVars.architect_identity_found !== true && globalVars.executive_safe_opened !== true", "That's both calls made, and the backend's done. Look round if you want, then call me and I'll bring you in."]] %>
 <% pairs = triggers.product(variants) %>
 <% pairs.each_with_index do |(pat, (vcond, msg)), i| %>
             {
