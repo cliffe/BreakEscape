@@ -471,7 +471,7 @@ Try the other way first.
 === function h_lists ===
 ~ return found_password_lists && not reacted_password_lists && not flag1_submitted && not server_room_entered
 === function h_reader ===
-~ return exec_reader_refused && (irina_badge_obtained or irina_badge_cloned) && not irina_exec_badge_given && not exec_reader_asked
+~ return exec_reader_refused && (irina_badge_obtained or irina_badge_cloned) && not irina_exec_badge_given && not exec_reader_asked && not h_exec_relay()
 === function h_cto ===
 ~ return (irina_ko or irina_taken or irina_struck) && not irina_badge_obtained && not irina_badge_cloned && has_keycard
 === function h_word ===
@@ -689,7 +689,7 @@ Watching still works if we detain him. The payout's pre-signed. We keep it quiet
 // Pass 5 puzzle chains (m3): flag 4 can land in any order, so each line
 // checks whether its step is still ahead.
 That's the vault account.
-{not satoshi_confronted and not irina_exec_badge_given:
+{not satoshi_confronted and not irina_exec_badge_given and not found_architects_fund:
     Satoshi's wing is on an executive badge. The spare's signed out to Volkova.
 }
 {not irina_fate_decided:

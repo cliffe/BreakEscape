@@ -1436,28 +1436,27 @@ architects_fund_document = "THE ARCHITECT'S FUND - STRATEGIC ALLOCATION\n\nCUSTO
               "setGlobal": { "fund_debrief_available": true },
               "sendTimedMessage": { "delay": 1500, "message": "$12.8M, six cells, and the release fires in 72 hours. Call me. The spare executive badge was Volkova's. Check where she went down, or ask me for a copy." }
             },
-            <%# Blind run A (2026-10-16, R2): a refusal at the executive wing reader
-                says who holds the spare, on the spot, so a player who hasn't read the
-                fund text or the door export's DC-03 note isn't left at the door.
-                Split on the fund and on irina_ko (&&-only conditions). %>
+            <%# Blind run A (2026-10-16, R2) / R2 m-2: a refusal at the executive wing
+                reader tells the player to message HaX; the hub option is the one telling
+                of who holds the spare. Split on the fund and on irina_ko (&&-only conditions). %>
             {
               "eventPattern": "door_unlock_failed:executive_wing",
               "condition": "globalVars.irina_exec_badge_given !== true && globalVars.found_architects_fund !== true",
               "onceOnly": false,
               "cooldown": 60000,
-              "sendTimedMessage": { "delay": 800, "message": "That reader wants the spare executive badge. Your door export says ops signed it out to Volkova. Find the fund first, then you've a reason to ask her for it." }
+              "sendTimedMessage": { "delay": 800, "message": "Reader says no. Message me if you want the why." }
             },
             {
               "eventPattern": "door_unlock_failed:executive_wing",
               "condition": "globalVars.irina_exec_badge_given !== true && globalVars.found_architects_fund === true && globalVars.irina_ko !== true",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 800, "message": "That reader wants the spare executive badge, and Volkova has it. Ask her on the trading floor." }
+              "sendTimedMessage": { "delay": 800, "message": "Reader says no. Message me if you want the why." }
             },
             {
               "eventPattern": "door_unlock_failed:executive_wing",
               "condition": "globalVars.irina_exec_badge_given !== true && globalVars.found_architects_fund === true && globalVars.irina_ko === true",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 800, "message": "That reader wants the spare executive badge. Volkova had it on her. Check where she went down, or ask me for a copy." }
+              "sendTimedMessage": { "delay": 800, "message": "Reader says no. Message me if you want the why." }
             },
             {
               "_comment": "PASS 3 playtest: was a forced phone-chat open (conversationMode phone-chat) that took over the screen after the KO, and its text ignored a fate already settled. Now three timed texts split on her fate (conditions are &&-only); each sets the same globals the relay knot used to. meet_irina comes from taskOnKO. The debrief opens on the next UI close or room entry, as before.",

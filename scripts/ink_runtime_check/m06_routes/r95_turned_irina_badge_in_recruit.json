@@ -4,7 +4,7 @@
 {"room":"trading_floor"},
 {"talk":"irina","picks":["Thirty-seven papers","Financial surveillance","password strength","That's all for now"]},
 {"set":{"found_blockchain_evidence":true,"found_architects_fund":true}},
-{"talk":"irina","picks":["something you need to see","Never mind where","You built it believing"]},
+{"talk":"irina","picks":["something you need to see","Never mind where","You built it believing","Satoshi's wing"]},
 {"said":["And thank you for treating this as a choice.","Facilities lent me a spare to do it and never asked for it back. Here."]},
 {"expect":{"irina_recruited":true,"irina_exec_badge_given":true}},
 {"talk":"irina","picks":["Nothing. Carry on"]},

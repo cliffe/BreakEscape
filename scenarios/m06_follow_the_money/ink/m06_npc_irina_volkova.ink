@@ -242,7 +242,7 @@ Dr. Irina Volkova: So what does the FCA want to see? Our customer checks are com
 + {irina_trust >= 20 and found_blockchain_evidence and not shown_casualties} [There's something you need to see, Dr Volkova.]
     -> show_blockchain_evidence
 
-+ {found_architects_fund and not irina_exec_badge_given and TURNS() > exec_badge_turn} [Satoshi's wing. You've a badge for it.]
++ {found_architects_fund and not irina_exec_badge_given and TURNS() > exec_badge_turn and not satoshi_confronted and not satoshi_ko} [Satoshi's wing. You've a badge for it.]
     -> exec_badge_handover
 
 + {badge_discussion and not irina_badge_obtained and not badge_handed and not irina_badge_cloned} [I need to check your office reader. Can I borrow your badge?]
@@ -705,12 +705,21 @@ Narrator: You give her your word.
 Dr. Irina Volkova: The pool keys and the wallet map go to your handler tonight, and the name on the account that pays me.
 
 Dr. Irina Volkova: And thank you for treating this as a choice.
-{found_architects_fund and not irina_exec_badge_given:
-    -> exec_badge_handover
+{found_architects_fund and not irina_exec_badge_given and not satoshi_confronted and not satoshi_ko:
+    -> recruit_badge_offer
 }
 ~ hub_quiet = true
 #exit_conversation
 -> after_choice
+
+=== recruit_badge_offer ===
+#speaker:irina_volkova
++ [Satoshi's wing. You've a badge for it.]
+    -> exec_badge_handover
++ [I'll hold you to it.]
+    ~ hub_quiet = true
+    #exit_conversation
+    -> after_choice
 
 // ===========================================
 // DETAIN
@@ -799,7 +808,7 @@ Dr. Irina Volkova: Yes. Every deposit I cleared ended up there.
         Narrator: She sits very still at her desk and doesn't look up. The police are on their way for her, and she knows it.
     }
 }
-+ {found_architects_fund and not irina_exec_badge_given and TURNS() > exec_badge_turn} [Satoshi's wing. You've a badge for it.]
++ {found_architects_fund and not irina_exec_badge_given and TURNS() > exec_badge_turn and not satoshi_confronted and not satoshi_ko} [Satoshi's wing. You've a badge for it.]
     -> exec_badge_handover
 // Pass 5 puzzle chains (M1, D1; R2 M-R2-1): one check per visit to the
 // console, so she confirms the player's reasoning rather than doing it for
