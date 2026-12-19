@@ -46,6 +46,7 @@ VAR choice_seen = false
 VAR nightshade_line_heard = false
 // PASS 5 (M3, m6): a tipped-off mole tidied his locker; the triple agent's first payment.
 VAR nightshade_tidied = false
+VAR found_deep_state_manual = false // Synced scenario global: the torn page 7 (PX fix 1, M3)
 VAR triple_agent_first_payment = false
 // Puzzle chains C2 (N1, N2): why he tidied, when no accusation did it.
 VAR locker_seen_picked = false // Synced scenario global: seen picking a locker
@@ -135,28 +136,33 @@ Agent 0x47 'Nightshade': The handle they stripped off the Portland intercept was
 // KO). The empty case is a game saved before the source was recorded.
 {
 - nightshade_tidied and tipoff_source == "accused_nightshade":
-    Agent 0x47 'Nightshade': You said it to my face before you could prove it. So I tidied the bag and the stick. Not well enough, it seems.
+    Agent 0x47 'Nightshade': You said it to my face before you could prove it. So I emptied the bag and wiped the stick.
 - nightshade_tidied and (tipoff_source == "accused_vector" or tipoff_source == "accused_phantom"):
     // Alignment C3 (browser R3): both innocents accused.
-    Agent 0x47 'Nightshade': You put it on {accused_vector and accused_phantom:Vector and Phantom both|{accused_vector:Vector|Phantom}} in front of the floor. Walls are thin here. So I tidied. Not well enough, it seems.
+    Agent 0x47 'Nightshade': You put it on {accused_vector and accused_phantom:Vector and Phantom both|{accused_vector:Vector|Phantom}} in front of the floor. Walls are thin here. So I emptied the bag and wiped the stick.
 // Puzzle chains C2 (N1, N2): the off-duty agent's catch and his KO.
 - nightshade_tidied and tipoff_source == "locker":
-    Agent 0x47 'Nightshade': Somebody saw you at the lockers in the break room. On this floor that reaches me before the kettle boils. So I tidied. Not well enough, it seems.
+    Agent 0x47 'Nightshade': Somebody saw you at the lockers in the break room. On this floor that reaches me before the kettle boils. So I emptied the bag and wiped the stick.
 - nightshade_tidied and tipoff_source == "offduty":
-    Agent 0x47 'Nightshade': You left a man out cold in the break room. That was round the building before he woke. So I tidied. Not well enough, it seems.
+    Agent 0x47 'Nightshade': You left a man out cold in the break room. That was round the building before he woke. So I emptied the bag and wiped the stick.
 // Design C1 (m6): the analyst's and ATHENA's KOs.
 - nightshade_tidied and tipoff_source == "analyst":
-    Agent 0x47 'Nightshade': You knocked a junior analyst out at her desk, in front of the whole floor. So I tidied. Not well enough, it seems.
+    Agent 0x47 'Nightshade': You knocked a junior analyst out at her desk, in front of the whole floor. So I emptied the bag and wiped the stick.
 - nightshade_tidied and tipoff_source == "athena":
-    Agent 0x47 'Nightshade': You put ATHENA's avatar on the floor, and ATHENA logs to everyone with planning access. Including me. So I tidied. Not well enough, it seems.
+    Agent 0x47 'Nightshade': You put ATHENA's avatar on the floor, and ATHENA logs to everyone with planning access. Including me. So I emptied the bag and wiped the stick.
 - nightshade_tidied and tipoff_source == "breach":
-    Agent 0x47 'Nightshade': ATHENA logs every door. You went into the server room, and I read the entry within minutes. So I tidied. Not well enough.
+    Agent 0x47 'Nightshade': ATHENA logs every door. You went into the server room, and I read the entry within minutes. So I emptied the bag and wiped the stick.
 - nightshade_tidied and tipoff_source == "director":
-    Agent 0x47 'Nightshade': The Director went asking questions on my floor. I can count. So I tidied. Not well enough, it seems.
+    Agent 0x47 'Nightshade': The Director went asking questions on my floor. I can count. So I emptied the bag and wiped the stick.
 - nightshade_tidied:
-    Agent 0x47 'Nightshade': Word reached me before you did. So I tidied. Not well enough, it seems.
+    Agent 0x47 'Nightshade': Word reached me before you did. So I emptied the bag and wiped the stick.
 - accused_nightshade:
     Agent 0x47 'Nightshade': You said it to my face before you could prove it. By then you'd been through my locker, so there was nothing left to tidy.
+}
+// PX fix 1 (M3): "Not well enough" only when the player holds something that
+// survived the tidy: the print on the stick, or the torn page he missed.
+{ nightshade_tidied and (nightshade_print_lifted or found_deep_state_manual):
+    Agent 0x47 'Nightshade': Not well enough, it seems.
 }
 // PASS 4 (fix 1): the thumbprint lifted off the USB stick.
 { nightshade_print_lifted:

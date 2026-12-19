@@ -230,8 +230,9 @@ backup_plain = "SENT -- To: architect@entropy.onion  From: deep_state_drop. Pack
           { "text": "THE LEAK: Agent 0x47 'Nightshade', recruited by ENTROPY in training, then left to wait fifteen years", "style": "entry" },
           { "text": "" },
           { "text": "── THE FATE ──", "style": "section-header" },
-          { "text": "NIGHTSHADE: Handed to the police with the full case file. No deal.", "style": "entry", "condition": "globalVars.nightshade_arrested && !globalVars.nightshade_ko_before_fate" },
+          { "text": "NIGHTSHADE: Handed to the police with the full case file. No deal.", "style": "entry", "condition": "globalVars.nightshade_arrested && !globalVars.nightshade_ko_before_fate && !globalVars.nightshade_ko_after_confession" },
           { "text": "NIGHTSHADE: Knocked down before he could answer, then handed to the police. No deal.", "style": "warning", "condition": "globalVars.nightshade_ko_before_fate" },
+          { "text": "NIGHTSHADE: Confessed on tape, then knocked down. Handed to the police. No deal.", "style": "warning", "condition": "globalVars.nightshade_ko_after_confession" },
           { "text": "NIGHTSHADE: Left in place as a triple agent, on the Director's signature", "style": "warning", "condition": "globalVars.nightshade_triple_agent" },
           { "text": "HIS FIRST PAYMENT: which of our own catalogued weaknesses guard Tomb Gamma, owed on arrival", "style": "entry", "condition": "globalVars.nightshade_triple_agent && globalVars.triple_agent_first_payment" },
           { "text": "TOMB GAMMA: Coordinates given up in the interrogation room: Montana", "style": "entry", "condition": "globalVars.tomb_gamma_location_known" },
@@ -255,8 +256,9 @@ backup_plain = "SENT -- To: architect@entropy.onion  From: deep_state_drop. Pack
           { "text": "THE CASE: Named from the door audit and the root logs", "style": "entry", "condition": "globalVars.named_on_evidence && !globalVars.named_before_box && !globalVars.audit_misread" },
           { "text": "THE CASE: Named from the door audit, not on the first reading", "style": "entry", "condition": "globalVars.named_on_evidence && globalVars.audit_misread" },
           { "text": "THE CASE: Two wrong names. The Director read the door audit himself.", "style": "warning", "condition": "globalVars.audit_closed && !globalVars.named_by_hax" },
-          { "text": "THE CASE: The door audit read to HaX, with the Director on his floor", "style": "warning", "condition": "globalVars.named_by_hax && globalVars.netherton_ko" },
-          { "text": "THE CASE: The door audit read to HaX. The Director would not have you in the room.", "style": "warning", "condition": "globalVars.named_by_hax && !globalVars.netherton_ko" },
+          { "text": "THE CASE: The door audit read to HaX, with the Director on his floor", "style": "warning", "condition": "globalVars.named_by_hax && globalVars.netherton_ko && !globalVars.audit_misread" },
+          { "text": "THE CASE: The door audit read to HaX. The Director would not have you in the room.", "style": "warning", "condition": "globalVars.named_by_hax && !globalVars.netherton_ko && !globalVars.audit_misread" },
+          { "text": "THE CASE: The door audit read to HaX, not on the first reading", "style": "warning", "condition": "globalVars.named_by_hax && globalVars.audit_misread" },
           { "text": "THE LOCKERS: Seen picking one. The off-duty agent told the floor.", "style": "warning", "condition": "globalVars.locker_seen_picked" },
           { "text": "NIGHTSHADE: Tipped off before he was named", "style": "warning", "condition": "globalVars.nightshade_tipped_off" },
           { "text": "YOUR FIRST CALL TO THE DIRECTOR: Vector (wrong, and corrected)", "style": "warning", "condition": "globalVars.suspect_theory === 'vector'" },
@@ -978,7 +980,10 @@ CREDITS
             },
 <%# PASS 5 (alignment C2, J1): a KO text never gives the verdict before
     the naming. Each suspect has a neutral text while mole_identified is
-    unset (one shape for all three) and the original once he is named. %>
+    unset (one shape for all three) and the original once he is named.
+    PX fix 1 (M6): Nightshade's named text asks for the flags, so it is
+    silent once they are all in (the suite scene and its KO text own that
+    stretch). %>
 <% [["agent_nightshade", "Nightshade", "You put Nightshade on the floor. The proof's on the server. His face can wait. Get me the flags and we'll have this out in the interrogation room."],
     ["agent_vector", "Vector", "You hit Vector? He's a mess and a genius and he is not your mole. The odd hours are a classified encryption project. The logs would have cleared him."],
     ["agent_phantom", "Phantom", "Phantom's down. All that snooping was him running the same hunt you are, off the books. You've just knocked out the only other person here trying to catch the mole."]].each do |id, name, named_msg| %>
@@ -990,7 +995,7 @@ CREDITS
             },
             {
               "eventPattern": "npc_ko:<%= id %>",
-              "condition": "globalVars.mole_identified === true",
+              "condition": "globalVars.mole_identified === true<%= id == "agent_nightshade" ? " && globalVars.all_flags_submitted !== true" : "" %>",
               "onceOnly": true,
               "sendTimedMessage": { "delay": 2000, "message": <%= named_msg.to_json %> }
             },
@@ -1073,7 +1078,7 @@ CREDITS
               "eventPattern": "npc_hostile_state_changed",
               "condition": "data.npcId === '<%= id %>' && data.isHostile === true && data.restored !== true",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 5500, "message": <%= ((id == "background_analyst" ? "She won't talk to you while she's like this. Put her down or keep away: she's slower than you. " : "He won't talk to you while he's like this. Put him down or keep away: he's slower than you. ") + "Click open floor to get clear before you read your phone.").to_json %> }
+              "sendTimedMessage": { "delay": 5500, "message": <%= (id == "nightshade_confrontation" ? "He won't talk now. Put him down. The door opens when it's over." : ((id == "background_analyst" ? "She won't talk to you while she's like this. Put her down or keep away: she's slower than you. " : "He won't talk to you while he's like this. Put him down or keep away: he's slower than you. ") + "Click open floor to get clear before you read your phone.")).to_json %> }
             },
 <% end %>
 <% end %>
@@ -1117,7 +1122,7 @@ CREDITS
             {
               "_comment": "Safety net: if the confrontation NPC is knocked down before the fate is chosen, resolve it to a handover so the debrief has a fate (lesson 37). PASS 4 seats him at the table once the flags are in, but the scene opens on entry and can't be closed, so this needs a reload mid-scene. Round 2 (re-review m5): nightshade_ko_before_fate, not the KO global, drives the 'knocked down before he could answer' credit and debrief line, so a KO after the fate doesn't contradict a triple-agent choice.",
               "eventPattern": "npc_ko:nightshade_confrontation",
-              "condition": "!globalVars.fate_decided",
+              "condition": "!globalVars.fate_decided && !globalVars.held_at_choice && !globalVars.tomb_gamma_location_known",
               "onceOnly": true,
               "setGlobal": { "nightshade_arrested": true, "fate_decided": true, "nightshade_ko_before_fate": true },
               "completeTask": "decide_the_fate",
@@ -1373,7 +1378,54 @@ CREDITS
               "eventPattern": "global_variable_changed:found_go_bag",
               "condition": "value === true && globalVars.nightshade_tidied === true",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 3000, "message": "An emptied bag only proves someone tidied up after you tipped them off. The door audit still decides who." } }
+              "sendTimedMessage": { "delay": 3000, "message": "An emptied bag only proves someone tidied up after you tipped them off. The door audit still decides who." } },
+<%# PX fix 1 (M3): the tidy gets one visible sign where the player goes next.
+    The locker's own observation and the holdall, stick and brief variants show
+    it emptied; this text sends the player there. It names no locker: before
+    the naming that would be the answer (the KO-text rule). Appended last (index rule). %>
+            { "_comment": "PX M3: the tidy has happened. Points at the emptied locker.",
+              "eventPattern": "global_variable_changed:nightshade_tidied",
+              "condition": "value === true",
+              "onceOnly": true,
+              "sendTimedMessage": { "delay": 2500, "message": "One of the break-room lockers was opened in the last ten minutes, and not by you." } },
+<%# PX fix 1 (M4): the clean route. Four minutes after the logged breach, the
+    tip-off mapping above fires first (same delay, earlier in the list) unless
+    the player already holds something from the locker. If it did not fire,
+    the mole looked and found nothing left to clear: HaX says so once.
+    nightshade_ko and mole_identified are excluded, so the only way here is a
+    locker find (the tip-off mapping's other exits). %>
+            { "_comment": "PX M4: the four minutes ran out with no tip-off; the player got to the locker first.",
+              "eventPattern": "global_variable_changed:breach_logged",
+              "condition": "value === true && globalVars.mole_identified !== true && globalVars.nightshade_tipped_off !== true && globalVars.nightshade_ko !== true",
+              "delayMs": 240000,
+              "onceOnly": true,
+              "setGlobal": { "route_log_pulled": true },
+              "sendTimedMessage": { "delay": 1500, "message": "Somebody on planning pulled ATHENA's route log three minutes after you went in. Whatever they meant to clear, you got to it first. Keep moving." } },
+<%# PX fix 1 (M5): a KO in the suite after the confession. held_at_choice is
+    now a scenario global, so these see "Not yet". The first mapping for this
+    event (above) keeps the before-he-spoke case; each of these needs
+    !fate_decided, so only the first that matches fires. Appended last. %>
+            { "_comment": "PX M5: knocked down after Not yet, coordinates given.",
+              "eventPattern": "npc_ko:nightshade_confrontation",
+              "condition": "!globalVars.fate_decided && globalVars.held_at_choice === true && globalVars.tomb_gamma_location_known === true",
+              "onceOnly": true,
+              "setGlobal": { "nightshade_arrested": true, "fate_decided": true, "nightshade_ko_after_confession": true },
+              "completeTask": "decide_the_fate",
+              "sendTimedMessage": { "delay": 2000, "message": "You let him confess on tape, then put him down. No deal now: the police get him, the file and the recording. Finish up, then see the Director." } },
+            { "_comment": "PX M5: knocked down after Not yet, no coordinates.",
+              "eventPattern": "npc_ko:nightshade_confrontation",
+              "condition": "!globalVars.fate_decided && globalVars.held_at_choice === true && globalVars.tomb_gamma_location_known !== true",
+              "onceOnly": true,
+              "setGlobal": { "nightshade_arrested": true, "fate_decided": true, "nightshade_ko_after_confession": true },
+              "completeTask": "decide_the_fate",
+              "sendTimedMessage": { "delay": 2000, "message": "You let him confess on tape, then put him down. No deal now, and no coordinates: the police get him and the file. Finish up, then see the Director." } },
+            { "_comment": "PX M5: knocked down before the choice (a reload mid-scene) after he gave the coordinates.",
+              "eventPattern": "npc_ko:nightshade_confrontation",
+              "condition": "!globalVars.fate_decided && globalVars.held_at_choice !== true && globalVars.tomb_gamma_location_known === true",
+              "onceOnly": true,
+              "setGlobal": { "nightshade_arrested": true, "fate_decided": true, "nightshade_ko_before_fate": true },
+              "completeTask": "decide_the_fate",
+              "sendTimedMessage": { "delay": 2000, "message": "You put him down before the entry was made. No deal, then: he goes to the police with the case file. The coordinates he gave stand. See the Director." } }
           ],
           "itemsHeld": [
             { "type": "lab-workstation", "id": "m08_recon_field_guide", "name": "SAFETYNET Field Guide: Reconnaissance and Network Mapping", "takeable": true, "labUrl": "https://cliffe.github.io/HacktivityLabSheets/labs/safetynet/reconnaissance-and-network-mapping/" },
@@ -3227,6 +3279,9 @@ CREDITS
     "phantom_seen": false,
     "nightshade_seen": false,
     "nightshade_ko_before_fate": false,
+    "nightshade_ko_after_confession": false,
+    "held_at_choice": false,
+    "route_log_pulled": false,
 
 <%# --- PASS 5: the required naming, its fallbacks, the tip-off ------------------ %>
     "named_before_box": false,
