@@ -1889,6 +1889,27 @@ export class PhoneChatMinigame extends MinigameScene {
         }
     }
 
+    /** True while a chosen reply's lines are still arriving (handleChoice is running). */
+    isReplyInFlight() { return !!this._handlingChoice; }
+
+    /**
+     * Run `cb` once the reply being shown has finished its last line (at once when none is in
+     * flight). A timed text for this thread waits here instead of splicing between the reply's
+     * lines (A34).
+     */
+    afterReply(cb) {
+        if (typeof cb !== 'function') return;
+        if (!this._handlingChoice) { try { cb(); } catch (e) { console.debug('[phone-chat] afterReply hook failed:', e); } return; }
+        (this._afterReplyCbs ||= []).push(cb);
+    }
+
+    _runAfterReply() {
+        const cbs = this._afterReplyCbs;
+        if (!cbs || cbs.length === 0) return;
+        this._afterReplyCbs = [];
+        for (const cb of cbs) { try { cb(); } catch (e) { console.debug('[phone-chat] afterReply hook failed:', e); } }
+    }
+
     /**
      * A click or key on a choice. One choice at a time: handleChoice's awaits (opening fast-forward,
      * ending question) leave the buttons live, and a second click or key repeat must not take a
@@ -1903,6 +1924,7 @@ export class PhoneChatMinigame extends MinigameScene {
         this._handlingChoice = true;
         try { await this.handleChoice(choiceIndex); } finally {
             this._handlingChoice = false;
+            this._runAfterReply();
             if (this._choiceRefreshPending) {          // a change landed mid-choice: now, not at the next retry
                 if (this._choiceWatchTimer) { clearTimeout(this._choiceWatchTimer); this._choiceWatchTimer = null; }
                 this._queueChoiceRefresh?.(0);

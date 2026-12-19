@@ -411,6 +411,21 @@ export default class NPCBarkSystem {
     try {
       const m = window.MinigameFramework?.currentMinigame;
       if (m?.ui?.isCallMode || window.phoneRinger?.callActive?.() || dialogLayerOpen() || workstationPopupOpen()) return false;
+      // A reply's lines are still arriving: the text waits for the last one (A34), then goes in
+      // (or, if the phone has moved on by then, takes the normal path). A bark that went stale
+      // meanwhile is dropped (A4).
+      if (typeof m?.isReplyInFlight === 'function' && m.isReplyInFlight() && typeof m.afterReply === 'function' && !payload._replyWaited) {
+        payload._replyWaited = true;
+        m.afterReply(() => {
+          if (typeof payload.stillValid === 'function') {
+            let ok = true;
+            try { ok = payload.stillValid() !== false; } catch (e) { ok = true; }
+            if (!ok) { this._settleReaction(payload, 'stale'); return; }
+          }
+          if (!this._foldIntoOpenThread(payload)) this.showBark(payload);
+        });
+        return true;
+      }
       const raw = String(payload.text || payload.message || '');
       const contact = (this.npcManager || window.npcManager)?.getNPC?.(payload.npcId) || { id: payload.npcId, displayName: payload.npcName };
       let text = raw;
@@ -653,6 +668,17 @@ export default class NPCBarkSystem {
   async _renderBark(payload = {}) {
     if (this.silenced) { this._settleReaction(payload, 'silenced'); return null; }
     if (payload.dueReaction?.settled) { this._reactionPayloads?.delete(payload); return null; }   // expired while queued or held
+    // A bark that waited in the queue is checked again as it reaches the front: its condition (or
+    // the global that gated it) may have changed meanwhile (A4). A throw keeps the bark.
+    if (typeof payload.stillValid === 'function' && !payload.continuation) {
+      let ok = true;
+      try { ok = payload.stillValid() !== false; } catch (e) { ok = true; }
+      if (!ok) {
+        console.debug('[barks] dropped at render, no longer valid:', payload.text || payload.message);
+        this._settleReaction(payload, 'stale');
+        return null;
+      }
+    }
     const { npcId, npcName, avatar } = payload;
     // The popup and its voice carry only the NPC's own words: no "You: …" line (U3) and no
     // "Name:" prefix naming the NPC, which the popup already shows and TTS would read out
