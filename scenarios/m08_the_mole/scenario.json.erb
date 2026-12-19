@@ -1396,7 +1396,7 @@ CREDITS
     locker find (the tip-off mapping's other exits). %>
             { "_comment": "PX M4: the four minutes ran out with no tip-off; the player got to the locker first.",
               "eventPattern": "global_variable_changed:breach_logged",
-              "condition": "value === true && globalVars.mole_identified !== true && globalVars.nightshade_tipped_off !== true && globalVars.nightshade_ko !== true",
+              "condition": "value === true && globalVars.mole_identified !== true && globalVars.nightshade_tipped_off !== true && globalVars.nightshade_ko !== true && globalVars.fate_decided !== true",
               "delayMs": 240000,
               "onceOnly": true,
               "setGlobal": { "route_log_pulled": true },

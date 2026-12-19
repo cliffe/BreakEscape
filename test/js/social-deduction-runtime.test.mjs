@@ -1233,6 +1233,61 @@ test('holdDebriefUntil absent: an unset global of the same name changes nothing 
     t.rt.uninstall();
 });
 
+// m08 live2: after the lock-in or the KO two delayed mappings stay pending for tens of seconds. Only a debrief that
+// was parked by the hold and then released skips them; every other launch keeps the full idle wait.
+const pendingDelayed = () => { const inner = new Map([['k', 1]]); return { inner, npcManager: { _delayedMappings: new Map([['npc', inner]]) } }; };
+
+test('released skip, other launches unchanged: a debrief with no hold waits while a delayed mapping is pending', async () => {
+    const d = pendingDelayed();
+    const t = finishSetup('B', { win: { npcManager: d.npcManager } });
+    t.rt.openDebrief();
+    await wait(120);
+    assert.equal(t.launches.length, 0, 'a pending delayed mapping still counts as busy');
+    d.inner.clear();
+    await wait(80);
+    assert.equal(t.launches.length, 1);
+    t.rt.uninstall();
+});
+
+test('released skip: a hold already met when the request comes (a reload with the fate decided) is not a release and keeps the full wait', async () => {
+    const d = pendingDelayed();
+    const t = finishSetup('B', { deduction: HOLD, globals: { fate_decided: true }, win: { npcManager: d.npcManager } });
+    t.dispatcher.emit('game_loaded', {});
+    await wait(120);
+    assert.equal(t.launches.length, 0, 'nothing was parked, so the delayed mapping counts');
+    d.inner.clear();
+    await wait(80);
+    assert.equal(t.launches.length, 1);
+    t.rt.uninstall();
+});
+
+test('released skip: a debrief released from the hold launches while a delayed mapping is pending, not while a minigame is open', async () => {
+    const d = pendingDelayed();
+    const fw = { currentMinigame: { mode: 'person-chat' } };
+    const t = finishSetup('B', { deduction: HOLD, win: { MinigameFramework: fw, npcManager: d.npcManager } });
+    t.rt.openDebrief();
+    assert.equal(t.rt.debriefWaitingOnHold(), true, 'parked');
+    decide(t); // the lock-in, inside the chat
+    await wait(80);
+    assert.equal(t.launches.length, 0, 'the chat is still open');
+    fw.currentMinigame = null;
+    await wait(80);
+    assert.deepEqual(t.launches.map((a) => a[2]), [{ view: 'debrief' }], 'launched with the delayed mapping still pending');
+    assert.equal(d.inner.size, 1);
+    t.rt.uninstall();
+});
+
+test('released skip: a release by the case poll (no change event) also skips the pending delayed mapping', async () => {
+    const d = pendingDelayed();
+    const t = finishSetup('B', { deduction: HOLD, win: { npcManager: d.npcManager } });
+    t.rt.openDebrief();
+    await wait(40);
+    t.g.fate_decided = true; // no event
+    await wait(120);
+    assert.equal(t.launches.length, 1);
+    t.rt.uninstall();
+});
+
 test('concluded mission (missionConcludedAt): game_loaded sends one Finish, no launch, no idle wait, no ending question; a later mission_concluded sends none', async () => {
     const asked = [];
     const t = finishSetup('D', { win: { breakEscapeConfig: { missionConcludedAt: '2026-12-01' }, BondVisualiser: { isOpen: () => true, isMissionOver: () => true }, endingCheck: { needsAnswer: () => true, confirm: async () => { asked.push(1); return true; } } } });
