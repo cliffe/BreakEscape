@@ -17,6 +17,9 @@
 #          suite; test/js/video-*.test.mjs when tools/video/ changed; then the HEAD and tree checks
 #   tts    the same plus voice audio (tts_cache/): under the lock, every *_test.rb and test/js file
 #          that names tts_cache
+#   docs   the same plus a doc that tests name but nothing reads (the NAMED_DOCS list in train-tier.sh):
+#          under the lock, every *_test.rb and test/js file that names the doc
+#          (by its file name), plus the tts tests when tts_cache/ changed
 #   full   anything else: everything below. TRAIN_CHECK_TIER=full forces it.
 # The summary's "tier" line says which ran and why. A light or tts GREEN lands like a full one.
 #
@@ -44,7 +47,11 @@
 # JS tests already run the validator in parallel with each other, so this adds no new kind of race. If
 # MemAvailable is under TRAIN_CHECK_OVERLAP_MIN_MB (default 6144) when JS would start, or
 # TRAIN_CHECK_OVERLAP=0, they run serially after smoke as before, and the summary's "overlap:" line says so.
-# and writes <outdir>/summary.txt. It kills only the server it started. It never touches ports 3000,
+# and writes <outdir>/summary.txt. Every step's line ends in its wall time, "(<n>s)"; a step that ran in
+# the background is timed from its start to the last write of its output file. The "wall" line before DONE
+# is the whole run. The Rails step runs verbose and writes rails_timings.tsv ("seconds<TAB>file", slowest
+# first, summed per test class); the JS step writes js_timings.tsv (bin/test-js TEST_JS_TIMINGS).
+# It kills only the server it started. It never touches ports 3000,
 # 3085 or 3086 and runs no db: task.
 # Env: PLAYWRIGHT_CHROMIUM_EXECUTABLE (default: the chrome-headless-shell in $HOME/.cache/ms-playwright),
 #      RUBY (the ruby for the validator corpus; default /usr/bin/ruby3.2 if present, else ruby on PATH),
@@ -128,7 +135,7 @@ case "${TRAIN_CHECK_TIER:-auto}" in
   auto)
     TIER_LINE="$(printf '%s\n' "$TIER_FILES" | (cd "$WT" && bash "$WT/tools/playtest/train-tier.sh"))" || TIER_LINE="full tier script failed"
     TIER="${TIER_LINE%% *}"; TIER_WHY="${TIER_LINE#* }"
-    case "$TIER" in light|tts|full) ;; *) TIER=full; TIER_WHY="unreadable tier line: $TIER_LINE" ;; esac ;;
+    case "$TIER" in light|tts|docs|full) ;; *) TIER=full; TIER_WHY="unreadable tier line: $TIER_LINE" ;; esac ;;
   *) echo "TRAIN_CHECK_TIER must be auto or full" >&2; exit 2 ;;
 esac
 # A light train uses no test database, so it neither waits for nor holds the shared lock.
@@ -174,6 +181,15 @@ cleanup() {
 trap cleanup EXIT
 trap 'exit 130' INT TERM
 
+T_RUN0="$(date +%s)"
+# Seconds since an epoch start; "(<n>s)" for the end of a summary line.
+since() { echo "($(( $(date +%s) - $1 ))s)"; }
+# A background step: from its start to the last write of its output file (or now, if there is none).
+since_file() {
+  local end; end="$(stat -c %Y "$2" 2>/dev/null)" || end="$(date +%s)"
+  [ "$end" -lt "$1" ] && end="$1"
+  echo "($(( end - $1 ))s)"
+}
 HEAD0="$(git rev-parse HEAD)"
 echo "HEAD $HEAD0" > "$SUM"
 [ "${NOLOCK_WARN:-0}" = 1 ] && echo "WARNING: TESTS_LOCK=none, test database not serialised" >> "$SUM"
@@ -193,6 +209,7 @@ finish() {
     echo "stray temp files (a validator or test was killed mid-compile):" >> "$SUM"; echo "$STRAY" >> "$SUM"
     RED+=("stray *.tmp-* files")
   fi
+  echo "wall $(since "$T_RUN0")" >> "$SUM"
   echo DONE >> "$SUM"
   if [ "${#RED[@]}" -gt 0 ]; then
     RC=1; VERDICT="RED: $(IFS=';'; echo "${RED[*]}" | sed 's/;/; /g')"
@@ -209,9 +226,10 @@ finish() {
 # JS test files through bin/test-js in their own temp dir; $1 names the step in the summary.
 run_js_files() {
   local label="$1"; shift
+  local t0; t0="$(date +%s)"
   JS_TMP="$(mktemp -d "${TRAIN_CHECK_TMP_BASE:-/tmp}/be-train-js.XXXXXX")"
   TMPDIR="$JS_TMP" bin/test-js "$@" > "$OUT/$label.txt" 2>&1; rc=$?
-  echo "$label exit $rc: $(grep -E '^Files: ' "$OUT/$label.txt" | tail -1)" >> "$SUM"
+  echo "$label exit $rc: $(grep -E '^Files: ' "$OUT/$label.txt" | tail -1) $(since "$t0")" >> "$SUM"
   grep -E '^Failed: ' "$OUT/$label.txt" >> "$SUM" || true
   [ "$rc" -ne 0 ] && RED+=("$label exit $rc")
   rm -rf -- "$JS_TMP"; JS_TMP=""
@@ -223,18 +241,39 @@ if [ "$TIER" != full ]; then
     mapfile -t VIDEO_JS < <(ls test/js/video-*.test.mjs 2>/dev/null)
     if [ "${#VIDEO_JS[@]}" -gt 0 ]; then run_js_files video-js "${VIDEO_JS[@]}"; else echo "video-js: no test/js/video-*.test.mjs" >> "$SUM"; fi
   fi
-  if [ "$TIER" = tts ]; then
+  if [ "$TIER" = tts ] || { [ "$TIER" = docs ] && grep -q '^tts_cache/' <<< "$TIER_FILES"; }; then
     # Every test that names tts_cache, found afresh each run so a new one joins without an edit here.
     mapfile -t TTS_RB < <(grep -rlF tts_cache test --include='*_test.rb' | sort)
     mapfile -t TTS_JS < <(grep -rlF tts_cache test/js --include='*.test.mjs' | sort)
     if [ "${#TTS_RB[@]}" -gt 0 ]; then
+      t0="$(date +%s)"
       RBENV_VERSION=2.7.8 bin/rails test "${TTS_RB[@]}" > "$OUT/tts_rails.txt" 2>&1; rc=$?
-      echo "tts-rails exit $rc (${#TTS_RB[@]} files): $(grep -E '^[0-9]+ runs, ' "$OUT/tts_rails.txt" | tail -1)" >> "$SUM"
+      echo "tts-rails exit $rc (${#TTS_RB[@]} files): $(grep -E '^[0-9]+ runs, ' "$OUT/tts_rails.txt" | tail -1) $(since "$t0")" >> "$SUM"
       [ "$rc" -ne 0 ] && RED+=("tts-rails exit $rc")
     else
       echo "tts-rails FAILED: no test names tts_cache" >> "$SUM"; RED+=("tts-rails: no tests found")
     fi
     [ "${#TTS_JS[@]}" -gt 0 ] && run_js_files tts-js "${TTS_JS[@]}"
+  fi
+  if [ "$TIER" = docs ]; then
+    # The tests that name each doc, found afresh each run; train-tier.sh has checked nothing else names it.
+    read -ra NAMED <<< "${TIER_WHY##*named docs: }"
+    DOC_RB=(); DOC_JS=()
+    for d in "${NAMED[@]}"; do
+      b="$(basename "$d")"
+      mapfile -t -O "${#DOC_RB[@]}" DOC_RB < <(git grep -lF -e "$b" -- 'test/**/*_test.rb' 'test/*_test.rb')
+      mapfile -t -O "${#DOC_JS[@]}" DOC_JS < <(git grep -lF -e "$b" -- 'test/js/*.test.mjs')
+    done
+    mapfile -t DOC_RB < <(printf '%s\n' "${DOC_RB[@]}" | sed '/^$/d' | sort -u)
+    mapfile -t DOC_JS < <(printf '%s\n' "${DOC_JS[@]}" | sed '/^$/d' | sort -u)
+    echo "docs-tests for ${NAMED[*]}: ${#DOC_RB[@]} Rails, ${#DOC_JS[@]} JS" >> "$SUM"
+    if [ "${#DOC_RB[@]}" -gt 0 ]; then
+      t0="$(date +%s)"
+      RBENV_VERSION=2.7.8 bin/rails test "${DOC_RB[@]}" > "$OUT/docs_rails.txt" 2>&1; rc=$?
+      echo "docs-rails exit $rc (${#DOC_RB[@]} files): $(grep -E '^[0-9]+ runs, ' "$OUT/docs_rails.txt" | tail -1) $(since "$t0")" >> "$SUM"
+      [ "$rc" -ne 0 ] && RED+=("docs-rails exit $rc")
+    fi
+    [ "${#DOC_JS[@]}" -gt 0 ] && run_js_files docs-js "${DOC_JS[@]}"
   fi
   finish
 fi
@@ -244,6 +283,7 @@ if curl -s -o /dev/null --max-time 2 "http://127.0.0.1:${PORT}/"; then
   echo "SETUP: something already answers on :${PORT}; pick a free port" | tee -a "$SUM" >&2
   exit 2
 fi
+T_SERVER="$(date +%s)"
 rm -f "tmp/pids/server-${PORT}.pid"
 mkdir -p tmp/pids
 env -u GEMINI_API_KEY -u GOOGLE_API_KEY -u GOOGLE_GENERATIVE_AI_API_KEY RBENV_VERSION=2.7.8 BREAK_ESCAPE_STANDALONE=true \
@@ -256,15 +296,16 @@ for _ in $(seq 1 120); do
   sleep 1
 done
 if [ "$up" -ne 1 ]; then echo "server FAILED to start on :${PORT} (see server.log)" | tee -a "$SUM" >&2; echo "RED: server did not start" >> "$SUM"; exit 1; fi
-echo "server pid $SERVER_PID on :${PORT}" >> "$SUM"
+echo "server pid $SERVER_PID on :${PORT} $(since "$T_SERVER")" >> "$SUM"
 
 # ---- games ----
+T_GAMES="$(date +%s)"
 for m in m01_first_contact sis01_healthcare sis02_energy; do
   PLAYTEST_PORT="$PORT" RBENV_VERSION=2.7.8 BREAK_ESCAPE_STANDALONE=true bin/rails runner tools/playtest/new-game.rb "$m" > "$OUT/newgame_$m.txt" 2>&1
   GAME[$m]="$(sed -n 's/^GAME_ID=//p' "$OUT/newgame_$m.txt" | head -1)"
   if [ -z "${GAME[$m]}" ]; then echo "new-game FAILED for $m (see newgame_$m.txt)" >> "$SUM"; RED+=("new-game $m"); fi
 done
-echo "games m01=${GAME[m01_first_contact]:-none} sis01=${GAME[sis01_healthcare]:-none} sis02=${GAME[sis02_energy]:-none}" >> "$SUM"
+echo "games m01=${GAME[m01_first_contact]:-none} sis01=${GAME[sis01_healthcare]:-none} sis02=${GAME[sis02_energy]:-none} $(since "$T_GAMES")" >> "$SUM"
 
 # ---- 0. shell X check, once, beside the Rails suite ----
 SHELLX_PID=""
@@ -280,11 +321,13 @@ case "${SHELL_X:-auto}" in
     else SHELLX_NEEDED=0; SHELLX_WHY="no UI file changed against main"; fi ;;
 esac
 if [ "$SHELLX_NEEDED" = 1 ] && [ "${TRAIN_CHECK_SKIP_JS:-0}" != 1 ] && [ -n "${GAME[m01_first_contact]:-}" ]; then
+  T_SHELLX="$(date +%s)"
   node "$TOOLS/shell-x-check.mjs" --port "$PORT" --game "${GAME[m01_first_contact]}" > "$OUT/shellx.txt" 2>&1 &
   SHELLX_PID=$!
 fi
 
 # ---- 0b. rubocop (the CI lint job), beside the Rails suite ----
+T_RUBOCOP="$(date +%s)"
 RBENV_VERSION=2.7.8 bin/rubocop --format simple > "$OUT/rubocop.txt" 2>&1 &
 RUBOCOP_PID=$!
 
@@ -293,8 +336,11 @@ if [ "${TRAIN_CHECK_SKIP_RAILS:-0}" = 1 ]; then
   echo "rails SKIPPED" >> "$SUM"; SKIPPED+=(rails)
 else
   # Parallel workers on break_escape_test-<n> (test/test_helper.rb guards the names); 1 runs it in one process.
-  RBENV_VERSION=2.7.8 BE_TEST_WORKERS="${TRAIN_CHECK_RAILS_WORKERS:-8}" bin/rails test > "$OUT/rails.txt" 2>&1; rc=$?
-  echo "rails exit $rc: $(grep -E '^[0-9]+ runs, ' "$OUT/rails.txt" | tail -1)" >> "$SUM"
+  # Verbose, so every test prints "Class#test = <s> s = <result>"; rails_timings.tsv sums those per file.
+  t0="$(date +%s)"
+  RBENV_VERSION=2.7.8 BE_TEST_WORKERS="${TRAIN_CHECK_RAILS_WORKERS:-8}" bin/rails test -v > "$OUT/rails.txt" 2>&1; rc=$?
+  echo "rails exit $rc: $(grep -E '^[0-9]+ runs, ' "$OUT/rails.txt" | tail -1) $(since "$t0")" >> "$SUM"
+  bash "$TOOLS/rails-timings.sh" "$OUT/rails.txt" > "$OUT/rails_timings.tsv" 2>/dev/null || true
   [ "$rc" -ne 0 ] && RED+=("rails exit $rc")
 fi
 
@@ -302,6 +348,7 @@ fi
 OPENED_PID=""
 OPENED_TEST=test/models/break_escape/payload_scan_opened_state_test.rb
 if [ "${TRAIN_CHECK_SKIP_RAILS:-0}" != 1 ] && [ -f "$OPENED_TEST" ]; then
+  T_OPENED="$(date +%s)"
   RUN_OPENED_SCAN=1 RBENV_VERSION=2.7.8 bin/rails test "$OPENED_TEST" > "$OUT/opened_scan.txt" 2>&1 &
   OPENED_PID=$!
 fi
@@ -323,6 +370,9 @@ run_ink_routes() {
   tools/run-ink-routes.sh "$WT" > "$OUT/ink_routes.txt" 2>&1
   echo $? > "$OUT/ink_routes.rc"
 }
+# Runs a step and writes its seconds to <outdir>/<name>.secs (the overlapped chain reports them later).
+timed() { local n="$1" t0; shift; t0="$(date +%s)"; "$@"; echo $(( $(date +%s) - t0 )) > "$OUT/$n.secs"; }
+secs_of() { echo "($(cat "$OUT/$1.secs" 2>/dev/null || echo '?')s)"; }
 # Memory: MemAvailable in MB (0 if unreadable, which falls back to serial).
 mem_avail_mb() { awk '/^MemAvailable:/ { printf "%d", $2 / 1024; f = 1 } END { if (!f) print 0 }' /proc/meminfo 2>/dev/null; }
 # Starts the background chain beside the JS step unless memory is low or overlap is switched off.
@@ -338,7 +388,7 @@ start_chain_if_safe() {
   fi
   echo "overlap: corpus, mapdrift and ink-routes run beside js (MemAvailable ${avail} MB, floor ${min} MB)" >> "$SUM"
   rm -f "$OUT/mapdrift.rc" "$OUT/ink_routes.rc"
-  ( run_corpus; run_mapdrift; run_ink_routes ) &
+  ( timed corpus run_corpus; timed mapdrift run_mapdrift; timed ink_routes run_ink_routes ) &
   CHAIN_PID=$!; OVERLAP=1
 }
 # A step's files were not produced if the chain died: wait, then the reporting below reads the files as usual.
@@ -355,8 +405,9 @@ else
   JS_TMP="$(mktemp -d "${TRAIN_CHECK_TMP_BASE:-/tmp}/be-train-js.XXXXXX")"
   echo "js tmpdir: $JS_TMP" >> "$SUM"
   start_chain_if_safe
+  t0="$(date +%s)"
   TMPDIR="$JS_TMP" TEST_JS_TIMINGS="$OUT/js_timings.tsv" MERGE_BATCH=1 SHELL_X_SEPARATE=1 bin/test-js -j "${TRAIN_CHECK_JS_JOBS:-8}" > "$OUT/js.txt" 2>&1; rc=$?
-  echo "js exit $rc: $(grep -E '^Files: ' "$OUT/js.txt" | tail -1)" >> "$SUM"
+  echo "js exit $rc: $(grep -E '^Files: ' "$OUT/js.txt" | tail -1) $(since "$t0")" >> "$SUM"
   grep -E '^Failed: ' "$OUT/js.txt" >> "$SUM" || true
   [ "$rc" -ne 0 ] && RED+=("js exit $rc")
 fi
@@ -368,7 +419,7 @@ elif [ "$SHELLX_NEEDED" = 0 ]; then
   echo "shell-x not needed: $SHELLX_WHY" >> "$SUM"
 elif [ -n "$SHELLX_PID" ]; then
   wait "$SHELLX_PID"; rc=$?
-  echo "shell-x exit $rc ($SHELLX_WHY): $(grep -E '^SHELL-X-CHECK ' "$OUT/shellx.txt" | tail -1)" >> "$SUM"
+  echo "shell-x exit $rc ($SHELLX_WHY): $(grep -E '^SHELL-X-CHECK ' "$OUT/shellx.txt" | tail -1) $(since_file "$T_SHELLX" "$OUT/shellx.txt")" >> "$SUM"
   [ "$rc" -ne 0 ] && RED+=("shell-x exit $rc")
 else
   echo "shell-x FAILED: no m01 game" >> "$SUM"; RED+=("shell-x: no m01 game")
@@ -376,15 +427,16 @@ fi
 
 # ---- rubocop result (started at step 0b) ----
 wait "$RUBOCOP_PID"; rc=$?
-echo "rubocop exit $rc: $(grep -E 'files? inspected' "$OUT/rubocop.txt" | tail -1)" >> "$SUM"
+echo "rubocop exit $rc: $(grep -E 'files? inspected' "$OUT/rubocop.txt" | tail -1) $(since_file "$T_RUBOCOP" "$OUT/rubocop.txt")" >> "$SUM"
 [ "$rc" -ne 0 ] && RED+=("rubocop exit $rc (see rubocop.txt; bin/rubocop -a fixes safe layout offences)")
 
 # ---- 3. smoke ----
 SMOKE_ARGS=()
 for m in m01_first_contact sis01_healthcare sis02_energy; do [ -n "${GAME[$m]:-}" ] && SMOKE_ARGS+=(--game "${GAME[$m]}"); done
 if [ "${#SMOKE_ARGS[@]}" -gt 0 ]; then
+  t0="$(date +%s)"
   node "$TOOLS/train-smoke.mjs" --port "$PORT" "${SMOKE_ARGS[@]}" > "$OUT/smoke.txt" 2>&1; rc=$?
-  echo "smoke exit $rc: $(grep -E '^TRAIN-SMOKE ' "$OUT/smoke.txt" | tail -1)" >> "$SUM"
+  echo "smoke exit $rc: $(grep -E '^TRAIN-SMOKE ' "$OUT/smoke.txt" | tail -1) $(since "$t0")" >> "$SUM"
   grep -E '^SMOKE .* FAIL' "$OUT/smoke.txt" >> "$SUM" || true
   [ "$rc" -ne 0 ] && RED+=("smoke exit $rc")
 else
@@ -394,7 +446,7 @@ fi
 # ---- opened-state scan result (started at step 1b) ----
 if [ -n "$OPENED_PID" ]; then
   wait "$OPENED_PID"; rc=$?
-  echo "opened-scan exit $rc: $(grep -E '^[0-9]+ runs, ' "$OUT/opened_scan.txt" | tail -1)" >> "$SUM"
+  echo "opened-scan exit $rc: $(grep -E '^[0-9]+ runs, ' "$OUT/opened_scan.txt" | tail -1) $(since_file "$T_OPENED" "$OUT/opened_scan.txt")" >> "$SUM"
   [ "$rc" -ne 0 ] && RED+=("opened-scan exit $rc")
   grep -qE ', [1-9][0-9]* skips' "$OUT/opened_scan.txt" && RED+=("opened-scan skipped tests")
 elif [ "${TRAIN_CHECK_SKIP_RAILS:-0}" = 1 ]; then
@@ -407,9 +459,9 @@ fi
 if [ "${TRAIN_CHECK_SKIP_CORPUS:-0}" = 1 ]; then
   echo "corpus SKIPPED" >> "$SUM"; SKIPPED+=(corpus)
 else
-  if [ "$OVERLAP" = 1 ]; then join_chain; else run_corpus; fi
+  if [ "$OVERLAP" = 1 ]; then join_chain; else timed corpus run_corpus; fi
   cf=0; [ -f "$OUT/corpus_fails.txt" ] && cf=$(wc -l < "$OUT/corpus_fails.txt")
-  echo "corpus fails $cf of $(ls scenarios/*/scenario.json.erb | wc -l)" >> "$SUM"
+  echo "corpus fails $cf of $(ls scenarios/*/scenario.json.erb | wc -l) $(secs_of corpus)" >> "$SUM"
   [ -f "$OUT/corpus_fails.txt" ] && sort "$OUT/corpus_fails.txt" >> "$SUM"
   [ "$cf" -ne 0 ] && RED+=("corpus fails $cf")
   # Dialogue-lint ERROR lines (word caps and house rules) all count against green.
@@ -429,8 +481,8 @@ fi
 if [ "${TRAIN_CHECK_SKIP_CORPUS:-0}" = 1 ]; then
   echo "mapdrift SKIPPED" >> "$SUM"; SKIPPED+=(mapdrift)
 else
-  if [ "$OVERLAP" = 1 ]; then rc="$(cat "$OUT/mapdrift.rc" 2>/dev/null || echo 99)"; else run_mapdrift; rc="$(cat "$OUT/mapdrift.rc" 2>/dev/null || echo 99)"; fi
-  echo "mapdrift exit $rc: $(tail -1 "$OUT/mapdrift.txt" 2>/dev/null)" >> "$SUM"
+  if [ "$OVERLAP" = 1 ]; then rc="$(cat "$OUT/mapdrift.rc" 2>/dev/null || echo 99)"; else timed mapdrift run_mapdrift; rc="$(cat "$OUT/mapdrift.rc" 2>/dev/null || echo 99)"; fi
+  echo "mapdrift exit $rc: $(tail -1 "$OUT/mapdrift.txt" 2>/dev/null) $(secs_of mapdrift)" >> "$SUM"
   [ "$rc" -ne 0 ] && RED+=("mapdrift exit $rc (see mapdrift.txt; append new eventMappings, never insert before existing ones)")
 fi
 
@@ -438,9 +490,9 @@ fi
 if [ "${TRAIN_CHECK_SKIP_CORPUS:-0}" = 1 ]; then
   echo "ink-routes SKIPPED" >> "$SUM"; SKIPPED+=(ink-routes)
 else
-  if [ "$OVERLAP" != 1 ]; then run_ink_routes; fi
+  if [ "$OVERLAP" != 1 ]; then timed ink_routes run_ink_routes; fi
   rc="$(cat "$OUT/ink_routes.rc" 2>/dev/null || echo 99)"
-  echo "$(grep -E '^ink-routes exit ' "$OUT/ink_routes.txt" | tail -1 || true)" >> "$SUM"
+  echo "$(grep -E '^ink-routes exit ' "$OUT/ink_routes.txt" | tail -1 || true) $(secs_of ink_routes)" >> "$SUM"
   grep -E '^  failing: ' "$OUT/ink_routes.txt" >> "$SUM" || true
   [ "$rc" -ne 0 ] && RED+=("ink-routes exit $rc (see ink_routes.txt)")
 fi
@@ -451,12 +503,13 @@ if [ "${TRAIN_CHECK_SKIP_CORPUS:-0}" = 1 ]; then
   echo "kit-tests SKIPPED" >> "$SUM"; SKIPPED+=(kit-tests)
 else
   KIT_DIR=planning_notes/phishing_and_social_engineering/awareness
+  t0="$(date +%s)"
   : > "$OUT/kit_tests.txt"; kit_fail=()
   for t in test_kit_ledger test_office_kit test_proof5; do
     echo "== $t" >> "$OUT/kit_tests.txt"
     (cd "$WT" && python3 "$KIT_DIR/$t.py") >> "$OUT/kit_tests.txt" 2>&1 || kit_fail+=("$t")
   done
-  echo "kit-tests failed: ${#kit_fail[@]} of 3 ${kit_fail[*]}" >> "$SUM"
+  echo "kit-tests failed: ${#kit_fail[@]} of 3 ${kit_fail[*]} $(since "$t0")" >> "$SUM"
   [ "${#kit_fail[@]}" -ne 0 ] && RED+=("kit-tests ${kit_fail[*]} (see kit_tests.txt; rebuild ledgers with apply_training_room.py --rebuild-ledger <scenario>)")
 fi
 

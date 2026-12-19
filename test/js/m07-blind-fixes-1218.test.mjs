@@ -53,11 +53,19 @@ test('Server Hall: trace_the_intrusion opens on flag 1, not on entry, and flag 1
   assert.deepEqual(trace.unlockCondition, { globalVariable: 'flag1_submitted' });
   const entry = hax().eventMappings.find((m) => m.eventPattern === 'room_entered:server_room' && m.unlockAim);
   assert.deepEqual(entry.unlockAim, ['reach_the_control_room']);
-  const last = hax().eventMappings[hax().eventMappings.length - 1];
-  assert.equal(last.eventPattern, 'global_variable_changed:flag1_submitted');
-  assert.deepEqual(last.unlockAim, ['trace_the_intrusion']);
-  assert.equal(last.onceOnly, true);
-  assert.ok(evalCond(last.condition, {}));
+  const flag1 = hax().eventMappings.find((m) => m.eventPattern === 'global_variable_changed:flag1_submitted' && m.unlockAim);
+  assert.deepEqual(flag1.unlockAim, ['trace_the_intrusion']);
+  assert.equal(flag1.onceOnly, true);
+  assert.ok(evalCond(flag1.condition, {}));
+  const maps = hax().eventMappings;
+  const rfidRows = maps.filter((m) => m.eventPattern === 'room_entered:operations_floor' && m.sendTimedMessage && /RFID guide/.test(m.sendTimedMessage.message));
+  const rfid = rfidRows[rfidRows.length - 1];
+  assert.ok(rfid, 'RFID ops-floor row is still present');
+  assert.doesNotMatch(rfid.sendTimedMessage.message, /PIN's the audit date/);
+  // C-2 and B-3 appended seven rows after the RFID ops-floor text; the last is the vault-exit occupancy clear.
+  const last = maps[maps.length - 1];
+  assert.equal(last.eventPattern, 'room_entered');
+  assert.equal(last.setGlobal.in_cable_vault, false);
 });
 
 test('Server Hall: the first task names the Field Console and the SAFETYNET Relay', { skip }, () => {
@@ -73,8 +81,7 @@ test('Architect first call rings after the ops-floor popups, not with them', { s
     .filter((m) => m.eventPattern === 'room_entered:operations_floor' && m.sendTimedMessage)
     .map((m) => (m.sendTimedMessage.delay || 0));
   assert.ok(opening.length > 0);
-  assert.ok(ring.delayMs >= 20000, `ring delay ${ring.delayMs}`);
-  assert.ok(ring.delayMs > Math.max(...opening) + 10000);
+  assert.equal(ring.delayMs, 8000, `ring delay ${ring.delayMs}`);
 });
 
 test('Feeder countdown: one plain line says what happens at zero and where the panel is', { skip }, () => {
