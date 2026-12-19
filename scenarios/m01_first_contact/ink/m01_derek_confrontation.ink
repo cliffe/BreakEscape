@@ -35,6 +35,10 @@ VAR sudo_flag_submitted = false
 // In-session restartOnRetalk:false does this; after a reload the engine restarts here
 // (the server keeps no story position), so the synced global guards the replay.
 {derek_confronted:
+    // P2: a recruited Derek is still standing in the room; re-talk gets one line, not an empty chat.
+    {final_choice == "recruit":
+        Derek Lawson: I've said yes. Your people know where to find me.
+    }
     -> END
 }
 // Check if player has accessed the ENTROPY encrypted archive (has the full picture)
