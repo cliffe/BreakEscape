@@ -362,11 +362,6 @@ Keep the OptiGrid print kit. Forensics can have the case it came in.
 #speaker:agent_0x99
 
 Agent HaX: Before you write it up: nearly everything that let them in let you in too.
-{vance_card_cloned:
-    Agent HaX: Vance's door card copied from across his own desk. Old prox hands its number to anything that asks.
-- else:
-    Agent HaX: Their door cards are old prox. They hand their number to anything that asks. You could have had Vance's from across his desk.
-}
 Agent HaX: The HV door took one finger, and that finger was on a panel he touched every two hours. A print names you. It can't prove you're the one standing there.
 Agent HaX: And the control room believed its own sensors. The honest ones weren't on the bus: a dial on a wall, and a gas monitor off their network.
 
@@ -380,7 +375,7 @@ Agent HaX: And the control room believed its own sensors. The honest ones weren'
 // the brief's level (no commands, ports or exploit detail). Check against SecGen
 // by the user.
 // F7: two paragraphs, not four.
-Agent HaX: The remote-access service ran commands before it asked who was calling. The FTP service handed their plan to anyone who looked. Both come off the network.
+Agent HaX: The FTP service handed their plan to anyone who looked, and the remote-access service comes off the network with it.
 Agent HaX: And whatever has to stay up stops running as root, so one slip doesn't hand over the whole machine.
 Agent HaX: On site: encrypted cards, a second factor on the HV door, and a gauge in every hall that somebody reads.
 // VM weave fix R36 (m04): one beat naming the player's own access arc, at the

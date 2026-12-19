@@ -10,7 +10,7 @@
 {"talk":"cipher","picks":["Albion's expecting me"]},
 {"expect":{"cipher_engaged":true,"cell_alerted":true}},
 {"set":{"operative_cipher_defeated":true,"operatives_defeated":1}},
-{"talk":"relay","picks":["Say nothing","Then we do this the hard way"]},
+{"talk":"relay","picks":["Walk away","Then we do this the hard way"]},
 {"set":{"operative_relay_defeated":true,"operatives_defeated":2,"plant_reader_seen":true,"fingerprint_kit_found":true,"plant_room_entered":true}},
 {"talk":"phone","picks":["Voltage. How do I play","Can we get the night crew","Where do I stand","Right","Nothing right now"]},
 {"note":"Static challenges on entry; the player walks past him to Voltage instead of fighting."},
