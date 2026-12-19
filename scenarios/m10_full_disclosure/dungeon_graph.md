@@ -14,7 +14,7 @@ Tomb Gamma is a Cold War bunker under the Montana hills, and the man behind ENTR
 | Physical locks | 12 |
 | AND-gate convergences | 1 |
 | Rooms | 8 |
-| Puzzle graph nodes / edges | 85 / 120 |
+| Puzzle graph nodes / edges | 85 / 119 |
 | Story graph nodes / edges | 7 / 6 |
 
 ## Critical Path
@@ -241,7 +241,6 @@ flowchart TD
   gallery -.-> keypad_face_plate
   keypad_face_plate -.-> door_core
   gallery -.-> keypad_job_sheet
-  keypad_job_sheet -.-> door_core
   gallery --> npc_victoria_sterling
   npc_victoria_sterling --> action_opened_from_inside
   gallery --> npc_pieter_vos
@@ -535,7 +534,6 @@ flowchart TD
   gallery -.-> keypad_face_plate
   keypad_face_plate -.-> door_core
   gallery -.-> keypad_job_sheet
-  keypad_job_sheet -.-> door_core
   gallery --> npc_victoria_sterling
   npc_victoria_sterling --> action_opened_from_inside
   gallery --> npc_pieter_vos
