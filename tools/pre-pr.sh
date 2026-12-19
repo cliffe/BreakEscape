@@ -17,8 +17,9 @@
 #
 #   every branch     fail if any commit in base..HEAD has a Co-authored-by or
 #                    "Generated with" trailer (lists the shas)
-#   ink or scenario  tools/run-ink-routes.sh (the helper cannot scope by id, so
-#                    the whole set runs), scripts/validate_scenario.rb --no-graph
+#   ink or scenario  tools/run-ink-routes.sh (--only the changed scenario ids when
+#                    every change is under scenarios/, else the whole set),
+#                    scripts/validate_scenario.rb --no-graph
 #                    on each changed scenario, tools/check_mapping_index_drift.rb
 #   scenario source  regenerate dungeon_graph.{json,md,html} and compare with
 #                    HEAD; fail if they differ or were never committed; fail if
@@ -326,7 +327,13 @@ fi
 # ---- ink routes ----
 if [ "$NEED_INK" = 1 ]; then
   if [ -x "$ROOT/tools/run-ink-routes.sh" ] || [ -f "$ROOT/tools/run-ink-routes.sh" ]; then
-    bash "$ROOT/tools/run-ink-routes.sh" "$ROOT" > "$WORKDIR/ink_routes.txt" 2>&1
+    # Scope to the changed scenarios with --only when every changed file sits under scenarios/; a change
+    # anywhere else (route files, the ink runtime, the helper itself) may touch any route, so run them all.
+    INK_ONLY=()
+    if [ "${#ALL_SCENARIO_IDS[@]}" -gt 0 ] && ! printf '%s\n' "${CHANGED[@]}" | grep -qv '^scenarios/'; then
+      INK_ONLY=(--only "${ALL_SCENARIO_IDS[@]}")
+    fi
+    bash "$ROOT/tools/run-ink-routes.sh" "$ROOT" "${INK_ONLY[@]+"${INK_ONLY[@]}"}" > "$WORKDIR/ink_routes.txt" 2>&1
     rc=$?
     tail="$(grep -E '^ink-routes exit ' "$WORKDIR/ink_routes.txt" | tail -1 || true)"
     if [ "$rc" -eq 0 ]; then

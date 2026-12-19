@@ -74,7 +74,7 @@ function makeRepo() {
     put(repo, 'scenarios/beta_two/dungeon_graph.html', '<p>beta</p>\n');
     put(repo, 'test/js/dummy.test.mjs', 'import test from "node:test";\ntest("ok", () => {});\n');
     stub(repo, 'tools/run-ink-routes.sh', `#!/usr/bin/env bash
-echo ran > "$(dirname "$0")/../ink-routes.ran"
+echo "ran $*" > "$(dirname "$0")/../ink-routes.ran"
 echo "ink-routes exit 0: 0 routes, 0 failed"
 exit 0
 `);
@@ -259,6 +259,27 @@ test('scenario change runs validator, routes and drift', () => {
     assert.equal(existsSync(join(repo, 'validator.ran')), true);
     assert.equal(existsSync(join(repo, 'mapdrift.ran')), true);
     assert.match(r.stdout, /PRE-PR PASS/);
+});
+
+test('ink routes run --only the changed scenario when every change is under scenarios/', () => {
+    const repo = makeRepo();
+    put(repo, 'scenarios/alpha_one/scenario.json.erb', '{ "id": "alpha_one", "npcs": [], "ok": true }\n');
+    git(repo, 'add', '-A');
+    git(repo, 'commit', '-q', '-m', 'scenario');
+    const r = run(repo, ['--quick']);
+    assert.equal(r.status, 0, r.stdout + r.stderr);
+    assert.match(readFileSync(join(repo, 'ink-routes.ran'), 'utf8'), /--only alpha_one\b/);
+});
+
+test('ink routes run the whole set when a change sits outside scenarios/', () => {
+    const repo = makeRepo();
+    put(repo, 'scenarios/alpha_one/scenario.json.erb', '{ "id": "alpha_one", "npcs": [], "ok": true }\n');
+    put(repo, 'docs/notes.md', 'route note\n');
+    git(repo, 'add', '-A');
+    git(repo, 'commit', '-q', '-m', 'scenario plus docs');
+    const r = run(repo, ['--quick']);
+    assert.equal(r.status, 0, r.stdout + r.stderr);
+    assert.doesNotMatch(readFileSync(join(repo, 'ink-routes.ran'), 'utf8'), /--only/);
 });
 
 test('Ruby change runs rubocop', () => {
