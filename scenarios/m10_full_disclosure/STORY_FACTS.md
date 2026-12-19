@@ -248,7 +248,7 @@ Branch from `door_branch()`: shown, unshown, arrested, silent (silent has no sce
 | Voltage | Fight: "Then be quick about it."; after: "You've got me. You haven't got him." | voltage_outcome fought | `volt:fight`, `volt:escaped_rest` |
 | Static | "Voltage. Company."; "Not past me."; "Talk to him. From there." One line each, no globals | m04_static_left and not m04_static_left_alone | `volt:escaped`, `volt:fight`, `stat:power` |
 | Wendell | Believes the servers belong to "Data company out of Denver"; learns the truth from the player, who names the gallery shutter; cuts it ("Well. It'll be the gallery shutter, then.") | not m04_voltage_escaped; not gallery_shutter_cut | `wen:wendell_menu` |
-| Wendell | "Dale's on the next shift. I'm calling him." / "Dale's staying home." | after the cut; wendell_outcome told | `wen:wendell_dale`, `wen:wendell_rest` |
+| Wendell | "Dale's on the next shift. I'm calling him. He's got grandkids. I'll ring the hall and send them home too." / "Dale's staying home." | after the cut; wendell_outcome told | `wen:wendell_dale`, `wen:wendell_rest` |
 | Wendell | "Whatever he's doing over there, I don't want to know."; after a KO, "Take him wherever you're taking him." Bark: "He wired half this board. I won't miss him." | m04_voltage_escaped; voltage_outcome ko | `wen:far`; `sc` wendell_far |
 
 ### Gary (`gary`), Imran (`imran`), Farah
@@ -269,7 +269,7 @@ Branch from `door_branch()`: shown, unshown, arrested, silent (silent has no sce
 | Who | Gives away | Gate | Pointer |
 |---|---|---|---|
 | Asante | "I wrote it. I'd write it again."; "I corrected his sums. He thanked me." (sets asante_confirmed_sheet) | casualty_sheet_read | `asa:hall_menu` |
-| Asante | After the warning: "I've nothing to say to you."; "He thanked me and signed the old number anyway." | server_hall_warned; margin_note_read | `asa:warned` |
+| Asante | After the warning: "Wendell rang round. My shift's gone home."; "He thanked me and signed the old number anyway." | server_hall_warned; margin_note_read | `asa:warned` |
 | Mercer | "When the fourth submission is declined, somebody does this."; no hostile tag, striking him turns him hostile | first visit | `mer:hall` |
 | Guards | "Huh. It did say a name. Go on, then. Fast."; "I read it. It doesn't say let you past."; "Never heard of him." (a denial, not a checked lie) | player pick | `grd:tunnel`, `grd:duty`, `grd:monitor` |
 | Guards | Do not know what the bunker is for; "I watch the floor. I don't read it." | all | `grd` header, `grd:hall_b` |
