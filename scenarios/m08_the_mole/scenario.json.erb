@@ -2580,9 +2580,9 @@ CREDITS
               "setGlobal": { "in_suite": true }
             },
             {
-              "_comment": "Reveal + open the confrontation when the player enters the interrogation room with the case already made. Not onceOnly (see the NPC comment); the ink skips to the aftermath once the fate is set. Post-engine follow-ups (2026-10-16): delayMs 6000 gives the player a few seconds to take in the lit suite, Nightshade at the table and the evidence wall before the scene opens; in_suite cancels it if they step back out to the lab first. The ink's (Read the wall first.) choice stays: it is the case recap, which the delay alone doesn't give.",
+              "_comment": "Reveal + open the confrontation when the player enters the interrogation room with the case already made. Not onceOnly (see the NPC comment); the ink skips to the aftermath once the fate is set. Post-engine follow-ups (2026-10-16): delayMs 6000 gives the player a few seconds to take in the lit suite, Nightshade at the table and the evidence wall before the scene opens; in_suite cancels it if they step back out to the lab first. The ink's (Read the wall first.) choice stays: it is the case recap, which the delay alone doesn't give. PX fix 1 (proof PA2): !held_at_choice, because a player who taps him inside the 6 s has the delayed open waiting behind the chat; it fired the moment 'Not yet' closed it and trapped the player at the choice (main too). Held, he waits at the table for a tap.",
               "eventPattern": "room_entered:interrogation_room",
-              "condition": "globalVars.all_flags_submitted === true && globalVars.mole_identified === true && !globalVars.fate_decided && globalVars.in_suite === true",
+              "condition": "globalVars.all_flags_submitted === true && globalVars.mole_identified === true && !globalVars.fate_decided && !globalVars.held_at_choice && globalVars.in_suite === true",
               "delayMs": 6000,
               "conversationMode": "person-chat",
               "targetKnot": "start",
