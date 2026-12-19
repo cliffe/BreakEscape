@@ -766,7 +766,7 @@ test('flag: a right pick marks that row, runs flagActions then completionActions
     unhook();
 });
 
-test('flag: route-info hides while the flagged row is selected, and shows again for another row', async () => {
+test('flag: route-info hides once the log is flagged, whichever row is selected', async () => {
     hooks();
     const wrap = (m) => root(m).querySelector('[data-ops-log="viewer"]');
     const info = (m) => root(m).querySelector('[data-ops-log="route-info"]');
@@ -779,13 +779,14 @@ test('flag: route-info hides while the flagged row is selected, and shows again 
     assert.equal(info(m).textContent, 'Nothing here you don\'t already have.', 'the binder still owns the text');
     bodyRows(m)[0].click();
     assert.equal(flagNote(m), null);
-    assert.equal(wrap(m).getAttribute('data-flag-done'), null, 'another row selected: the line shows');
+    assert.equal(wrap(m).getAttribute('data-flag-done'), '', 'another row selected: still hidden, so the table does not move');
     bodyRows(m)[1].click();
     assert.equal(wrap(m).getAttribute('data-flag-done'), '', 'the flagged row again: hidden');
     unhook();
 });
 
 test('flag: a log with no flag target leaves route-info unchanged', async () => {
+    hooks();
     clearOpsLogCache();
     const m = await open({ answers: [answer(rowsWithAnomaly())] });
     await settle();
@@ -796,6 +797,7 @@ test('flag: a log with no flag target leaves route-info unchanged', async () => 
     bodyRows(m)[1].click();
     assert.equal(wrap.getAttribute('data-flag-done'), null, 'selecting a row does not hide the line');
     assert.equal(info.textContent, 'The vestry reader log.');
+    unhook();
 });
 
 test('flag: flaggedNote replaces the FLAGGED note (text only); blank, non-string or over-long falls back', async () => {

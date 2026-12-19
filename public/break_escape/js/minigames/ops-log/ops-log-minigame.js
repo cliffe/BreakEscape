@@ -507,13 +507,13 @@ export class OpsLogMinigame extends MinigameScene {
         this._renderFlag(host, row);
     }
 
-    // The done note and the held route line contradict each other, so hide the line while that note is on screen.
+    // The done note and the held route line contradict each other, so the line hides once the log is flagged. It stays
+    // hidden whichever row is selected: hiding it per row moved the table under the pointer (R1 m1).
     // Leave the line's text: the binder repaints [data-route-info] and would put it back.
     _syncRouteInfo() {
         const wrap = this._dom.wrap;
         if (!wrap) return;
-        const row = this._state === 'ready' ? this._rows.find(r => r.id === this._selectedId) : null;
-        const done = !!(this._flaggedId && row && row.id === this._flaggedId);
+        const done = !!this._flaggedId;
         if (done) wrap.setAttribute('data-flag-done', '');
         else wrap.removeAttribute('data-flag-done');
     }

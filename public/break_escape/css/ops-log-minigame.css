@@ -151,5 +151,5 @@
     overflow-wrap: anywhere;
 }
 .ol-info:empty { display: none; }
-/* Hide the route line while the flaggedNote is on screen; the binder still owns the text */
+/* Hide the route line once the log is flagged (it contradicts the flaggedNote); the binder still owns the text */
 .ol-wrapper[data-flag-done] .ol-info { display: none; }
