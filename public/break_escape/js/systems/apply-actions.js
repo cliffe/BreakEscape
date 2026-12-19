@@ -338,7 +338,12 @@ function ensurePlaySoundResetHook() {
     if (playSoundResetHooked) return;
     const d = typeof window !== 'undefined' ? window.eventDispatcher : null;
     if (!d || typeof d.on !== 'function') return;
-    d.on('game_loaded', resetPlaySoundSession);
+    // emit() walks the live listener array, so a hook added while game_loaded is being
+    // emitted runs in that same emit and would cancel the chain that is starting now.
+    // Ignore calls in the turn the hook was added.
+    let armed = false;
+    d.on('game_loaded', () => { if (armed) resetPlaySoundSession(); });
+    Promise.resolve().then(() => { armed = true; });
     playSoundResetHooked = true;
 }
 
