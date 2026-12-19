@@ -267,10 +267,6 @@ Stop this, and something else fails. Someone else dies. You simply won't be in t
 // lint: call-knot
 {redirect_window_closed or team_assignment == "trojan_horse":
     Your team's committed now. That choice is made.
-- else:
-    {projection_revised and not team_redirected:
-        You can still move your team. I'd hurry, but that's your business.
-    }
 }
 
 {not architect_echo_heard:
@@ -710,7 +706,7 @@ voice: Mercer would give you his figure and defend it to your face.
     voice: Closer than I expected. Not close enough to be comfortable.
     voice: But the grid was never the point.
 }
-voice: I know the names of everyone who chose tonight. I'm keeping the list.
+// R4 n1: the "keeping the list" line is cut here; the next line carries the idea once.
 // M6: "them" had no referent in the message; name it, as the live call does.
 voice: Eight point four million people. I have written every one of them down.
 -> DONE

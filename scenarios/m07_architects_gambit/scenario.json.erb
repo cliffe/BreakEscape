@@ -2076,6 +2076,14 @@ scada_password = "CascadeWindow19"
               "delayMs": 9500,
               "fireDuringMinigame": true,
               "setGlobal": { "rfid_pin_text_sent": true }
+            },
+            {
+              "_comment": "R4 n5: second release for the plant-door offer, for a player who goes south before the control room. Appended last. Shares the lockpicking_guide_offered latch with the control-room row, so whichever fires first wins and the other never sends.",
+              "eventPattern": "room_entered:server_room",
+              "condition": "!globalVars.maintenance_key_found && !globalVars.lockpicking_guide_offered",
+              "onceOnly": true,
+              "setGlobal": { "lockpicking_guide_offered": true },
+              "sendTimedMessage": { "delay": 9000, "message": "Plant door, south side of this hall, is a keyed lock. There's a key on the ops floor, but your picks will open it. Want the lockpicking guide?" }
             }
           ],
           "itemsHeld": [
