@@ -82,6 +82,12 @@ export function installPhoneRinger(win = window) {
     /** A conversation minigame: a person-chat (a video call is one: conversationMode "video-call"), or a phone-chat showing a call (2.2). */
     const isConversation = (m) => !!m && (m._sceneType === 'person-chat'
         || (m._sceneType === 'phone-chat' && (m.params?.voiced === true || m.params?.disableClose === true)));
+    /**
+     * A minigame that opts in to closing for a call (`yieldsToCall` true, e.g. the launch device
+     * in launch-abort mode): Answer closes it, the call opens, and it reopens in the same state
+     * after the call. Any other open minigame still holds the call until it closes (row 12).
+     */
+    const yieldsToCall = (m) => !!m && !isConversation(m) && m.yieldsToCall === true;
 
     // ---- the player's phone (A3) -------------------------------------------------
     /** The text phone-chat that registered itself (phone-chat-minigame.js `init`), or null. */
@@ -322,7 +328,8 @@ export function installPhoneRinger(win = window) {
         const box = el('div', view.waiting ? 'incoming-call incoming-call-hold incoming-call-waiting' : 'incoming-call incoming-call-hold');
         box.dataset.npcId = view.npcId;
         box.appendChild(el('div', 'incoming-call-status',
-            view.waiting ? `${name} · call waiting` : `${name} · on hold · close this to talk`));
+            view.waiting ? `${name} · call waiting`
+                : view.owed ? `${name} · connecting` : `${name} · on hold · close this to talk`));
         if (view.canHangUp) {
             const hang = el('button', 'incoming-call-decline', 'Hang up');
             hang.type = 'button';
@@ -424,10 +431,12 @@ export function installPhoneRinger(win = window) {
         tutorialPromptOpen,
         tutorialStep,
         // A popup does not block opening either: row 11 puts it aside; the caller's own phone is
-        // closed for the call (row 10)
+        // closed for the call (row 10). A minigame that yields to a call is put aside only for
+        // an Answer given over it that is still owed (info.playerAnswer); any other held call
+        // waits for it to close.
         openBlocked(info) {
             const open = openMinigame();
-            if (open && open !== hostPhone(info?.npcId)) return true;
+            if (open && open !== hostPhone(info?.npcId) && !(info?.playerAnswer && yieldsToCall(open))) return true;
             if (sceneActive() || knockedOut()) return true;
             return !(info && info.second) && queuedBeats();
         },
@@ -441,9 +450,20 @@ export function installPhoneRinger(win = window) {
             const m = openMinigame();
             return !!m && !isConversation(m) && m !== hostPhone(npcId);
         },
-        // The ringing banner is hidden by hud-lanes over any panel or popup (not the caller's own phone)
+        // R2 M1: the open minigame yields to a call right now (an Answer given now is owed to it)
+        minigameYields(npcId) {
+            return adapter.minigameOpen(npcId) && yieldsToCall(openMinigame());
+        },
+        // Banner only: Answer holds the call when a minigame is open and does not yield to it.
+        minigameHoldsCall(npcId) {
+            return adapter.minigameOpen(npcId) && !yieldsToCall(openMinigame());
+        },
+        // The ringing banner is hidden by hud-lanes over any panel or popup (not the caller's own
+        // phone, and not a minigame that yields to a call: the banner shows over it, so the ring
+        // times out as usual)
         ringHidden(npcId) {
-            return adapter.minigameOpen(npcId) || popupOpen();
+            if (popupOpen()) return true;
+            return adapter.minigameOpen(npcId) && !yieldsToCall(openMinigame());
         },
         knockedOut,
         isPaused() {
@@ -555,7 +575,23 @@ export function installPhoneRinger(win = window) {
                 // dropDisplaced must not emit a second one (sweep item 1).
                 return { kind: 'phone', callNpcId: npcId, ...state };
             }
-            if (openMinigame()) return null;
+            // An opted-in minigame (yieldsToCall) closes for the call and comes back after it. Its
+            // callReopenState() says how; null means close it but do not bring it back.
+            const yielding = openMinigame();
+            if (yieldsToCall(yielding)) {
+                const sceneType = yielding._sceneType;
+                const state = typeof yielding.callReopenState === 'function'
+                    ? yielding.callReopenState()
+                    : { params: { ...(yielding.params || {}) } };
+                try {
+                    fw().endMinigame(false, null);
+                } catch (err) {
+                    console.error('phone ringer: closing a minigame for a call failed', err);
+                }
+                if (fw().currentMinigame === yielding && !yielding._ending) return null;
+                return state ? { kind: 'minigame', sceneType, params: { ...(state.params || {}) } } : null;
+            }
+            if (yielding) return null;
             const laptop = doc.getElementById('laptop-popup');
             const lab = doc.getElementById('lab-popup');
             const shown = (e) => !!e && !!e.style && e.style.display !== '' && e.style.display !== 'none';
@@ -592,6 +628,10 @@ export function installPhoneRinger(win = window) {
             if (openMinigame() || popupOpen()) { adapter.dropDisplaced(d); return; }
             if (d.kind === 'laptop') win.openCryptoWorkstation?.();
             else if (d.kind === 'lab') win.openLabWorkstation?.(d.src);
+            else if (d.kind === 'minigame') {
+                // A yieldsToCall minigame, with the params it had (its own state restore does the rest)
+                try { fw()?.startMinigame(d.sceneType, null, { ...(d.params || {}) }); } catch (err) { console.error('phone ringer: reopening a minigame failed', err); }
+            }
             else if (d.kind === 'phone') {
                 // The phone as it was opened, on the thread it was on (or its contact list). A
                 // reopen is not the first open: no startKnot, nothing re-run (as returnToPhoneAfterNotes).

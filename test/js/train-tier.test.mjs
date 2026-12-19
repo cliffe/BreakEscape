@@ -12,8 +12,10 @@ const here = dirname(fileURLToPath(import.meta.url));
 const tools = join(here, '..', '..', 'tools', 'playtest');
 // The nested trains below must sort themselves: settings exported for the outer train (TRAIN_CHECK_TIER=full,
 // or TRAIN_TIER_BASE, which points the nested diff at a ref its throwaway repo lacks) would otherwise force
-// them to full. node --test's NODE_TEST_CONTEXT (binary output from a nested bin/test-js) stays out too.
-const { TRAIN_CHECK_TIER: _t, TRAIN_TIER_BASE: _b, MAPDRIFT_BASE: _m, SHELL_X: _s, NODE_TEST_CONTEXT: _c, ...cleanEnv } = process.env;
+// them to full. node --test's NODE_TEST_CONTEXT (binary output from a nested bin/test-js) stays out too, and so
+// do the bot's TRAIN_CHECK_SKIP_* flags, which would make the nested trains skip the steps under test.
+const { TRAIN_CHECK_TIER: _t, TRAIN_TIER_BASE: _b, MAPDRIFT_BASE: _m, SHELL_X: _s, NODE_TEST_CONTEXT: _c,
+    TRAIN_CHECK_SKIP_RAILS: _sr, TRAIN_CHECK_SKIP_JS: _sj, TRAIN_CHECK_SKIP_CORPUS: _sc, ...cleanEnv } = process.env;
 let root, repo, wt;
 
 function git(cwd, ...args) {

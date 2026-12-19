@@ -1,0 +1,13 @@
+{
+  "key": "7b50823985fe13b62ab611d2b0992025",
+  "npc": "niamh_doherty",
+  "text": "Owen Gallagher. He watches the logs.",
+  "voice": "Leda",
+  "style": "Quantum Dynamics' internal communications officer, in her mid 20s, bright, quick and a little wry. Speak with a consistent Northern Irish accent from Belfast throughout, with no shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m05_insider_trading",
+  "source": "generate",
+  "generated": "2026-12-19",
+  "recorded_at": "2026-12-19T14:58:06Z"
+}

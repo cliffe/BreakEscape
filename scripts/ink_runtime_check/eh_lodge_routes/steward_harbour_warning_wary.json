@@ -1,0 +1,45 @@
+{
+ "steps": [
+  {
+   "note": "gwen: the harbour warning shows on the first greeting even when she is already wary (Cool), and the generic cool narrator does not then blame the player"
+  },
+  {
+   "set": {
+    "ded_l_steward_wary": true,
+    "ded_l_steward_influence": -25,
+    "lodge_gwen_warned_harbour": true
+   }
+  },
+  {
+   "talk": "steward",
+   "knot": "hub",
+   "picks": []
+  },
+  {
+   "said": [
+    "posing as the harbour office"
+   ],
+   "notSaid": [
+    "pushed too hard",
+    "You again"
+   ]
+  },
+  {
+   "talk": "steward",
+   "knot": "hub",
+   "picks": []
+  },
+  {
+   "said": [
+    "You again"
+   ],
+   "notSaid": [
+    "posing as the harbour office",
+    "pushed too hard"
+   ]
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

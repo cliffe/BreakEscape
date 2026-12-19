@@ -113,8 +113,10 @@ const npcs = Object.values(sc.rooms).flatMap((r) => r.npcs || []);
 const npc = (id) => npcs.find((n) => n.id === id);
 
 test('HaX: the five struck mappings are its last five entries before the W leaflet tick, in plan order', () => {
-    const m = npc('agent_0x99_handler').eventMappings.slice(0, -1);
-    assert.equal(npc('agent_0x99_handler').eventMappings.at(-1).completeTask, 'find_entropy_pamphlet');
+    const all = npc('agent_0x99_handler').eventMappings;
+    const leaflet = all.findIndex((x) => x.completeTask === 'find_entropy_pamphlet' && x.eventPattern === 'global_variable_changed:found_pamphlet' && !x.sendTimedMessage);
+    assert.ok(leaflet > 0, 'bare leaflet tick still present');
+    const m = all.slice(0, leaflet);
     assert.deepEqual(m.slice(-5).map((x) => x.eventPattern), [
         'npc_attacked:owen_gallagher', 'npc_attacked:patricia_morgan', 'npc_attacked:dr_halloran',
         'global_variable_changed:qdc_staff_upset', 'global_variable_changed:qdc_staff_struck']);
