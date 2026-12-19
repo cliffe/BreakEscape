@@ -187,7 +187,7 @@ Siobhan Doyle: Would you? Thank you. The forum's sign-in log will say where it's
 -> topics
 
 = topics
-+ {not siobhan_talk_night} [Busy night for the office?] -> siobhan_talk_night
++ {not siobhan_night_heard} [Busy night for the office?] -> siobhan_talk_night
 + {not se_intel_lodge_hs_siobhan_menon_deepone and not ded_l_secretary_cold and not siobhan_went_cold and not ded_l_secretary_menon_refused} [Who moderates the forum?] -> siobhan_menon
 + {not se_intel_lodge_hs_siobhan_oduya_deepone and not ded_l_secretary_cold and not siobhan_went_cold and not ded_l_secretary_oduya_refused} [Does anyone share the forum login?] -> siobhan_oduya
 + {not pq_ded_l_secretary_taken} [About that forum login you mentioned.] -> siobhan_accept
@@ -198,13 +198,13 @@ Siobhan Doyle: Would you? Thank you. The forum's sign-in log will say where it's
 + [I'll let you get back to it.] -> siobhan_leave
 
 === siobhan_talk_night ===
+~ siobhan_night_heard = true
 { not ded_l_secretary_cold and not siobhan_went_cold:
     ~ se_influence(5, "talk")
 }
 Siobhan Doyle: Forty members, one door system, and a volunteer who installed it himself.
 Siobhan Doyle: I've a confiscated notebook with Gwen and a forum password nobody will change. It's a normal Members' Night.
 Siobhan Doyle: My badge stays on its lanyard all night. It is what opens the door log in the office.
-~ siobhan_night_heard = true
 -> hub.topics
 
 === siobhan_menon ===
