@@ -301,6 +301,7 @@ VAR share_resale = "none"
 VAR backdoor_closed = false
 VAR accused = ""
 VAR officer_out = ""
+VAR sleeper_closed = false  // PX slice 1c A: two wrong names; sleeper aim closed, not completed
 VAR wren_held = false
 VAR kowalczyk_gone_ahead = false
 VAR kowalczyk_ko = false

@@ -1,0 +1,13 @@
+{
+  "key": "3d3047715f7c06067864920f9c21b961",
+  "npc": "narrator",
+  "text": "The office is empty. His coat is gone.",
+  "voice": "Algenib",
+  "style": "Cinematic noir detective voice over narrator.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m03_ghost_in_the_machine",
+  "source": "generate",
+  "generated": "2026-12-19",
+  "recorded_at": "2026-12-19T00:16:50Z"
+}

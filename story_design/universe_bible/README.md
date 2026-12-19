@@ -67,7 +67,7 @@ Recurring characters that provide continuity across scenarios.
 
 #### SAFETYNET Operatives
 - **[Agent 0x00](04_characters/safetynet/agent_0x00.md)** - The player character
-- **[Agent 0x99 "Haxolottle"](04_characters/safetynet/agent_0x99_haxolottle.md)** - Your handler
+- **[Agent 0x99 "HaX"](04_characters/safetynet/agent_0x99_hax.md)** - Your handler
 - **[Director Magnus Netherton](04_characters/safetynet/director_netherton.md)** - SAFETYNET director
 - **[Dr. Lyra "Loop" Chen](04_characters/safetynet/dr_chen.md)** - Technical support
 - **[Agent 0x42](04_characters/safetynet/agent_0x42.md)** - The mysterious veteran

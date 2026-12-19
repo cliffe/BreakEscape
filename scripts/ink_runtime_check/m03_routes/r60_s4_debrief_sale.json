@@ -15,7 +15,7 @@
 {"note": "4 named and sold, recruited"},
 {"set": {"terry_to_sterling": false, "sterling_alerted": false, "guard_told_safetynet": false, "guard_lie_believed": false, "guard_bribed": false, "sterling_gone": false, "next_site_sold": true, "bag_seen": false, "victoria_fate": "recruited", "victoria_choice_made": true, "danny_named_sites": true, "usb_seen": true, "danny_ko": false, "danny_fate": ""}},
 {"talk": "debrief", "reload": true, "picks": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]},
-{"said": ["the one that sold goes first, quietly"], "notSaid": ["already shut", "foster gave you"]},
+{"said": ["Whichever one sold goes first, quietly"], "notSaid": ["already shut", "foster gave you"]},
 {"note": "5 sold, not named"},
 {"set": {"terry_to_sterling": false, "sterling_alerted": false, "guard_told_safetynet": false, "guard_lie_believed": false, "guard_bribed": false, "sterling_gone": false, "next_site_sold": true, "bag_seen": false, "victoria_fate": "arrested", "victoria_choice_made": true, "danny_named_sites": false, "danny_ko": false, "danny_fate": "", "usb_seen": false}},
 {"talk": "debrief", "reload": true, "picks": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]},

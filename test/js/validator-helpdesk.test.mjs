@@ -77,6 +77,23 @@ test('a clean desk has no error or warning and one information line', { skip }, 
     assertHas(infos(out), "helpdesk 'it_desk' (NPC 'ria'): rule questions (2 of 2), resets password; covers omar (password)");
 });
 
+test('onFailGlobal must name a declared global with initial value false', { skip }, () => {
+    let sc = base();
+    sc.globalVariables = { desk_burned: false };
+    desk(sc).onFailGlobal = 'desk_burned';
+    assert.deepEqual(errors(issues(sc)), []);
+    sc = base();
+    desk(sc).onFailGlobal = 'desk_burned';
+    assertHas(errors(issues(sc)), "onFailGlobal 'desk_burned' is not declared in globalVariables");
+    sc = base();
+    sc.globalVariables = { desk_burned: true };
+    desk(sc).onFailGlobal = 'desk_burned';
+    assertHas(errors(issues(sc)), 'must be a boolean global with initial value false');
+    sc = base();
+    desk(sc).onFailGlobal = 7;
+    assertHas(errors(issues(sc)), 'onFailGlobal must be the name of a declared global');
+});
+
 test('no information line quotes an answer or a password', { skip }, () => {
     const text = issues(base()).join('\n');
     for (const secret of ['4417', 'Dee Marsh', 'Fresh-Pass-9', 'Omar-Pass-1']) assert.ok(!text.includes(secret), secret);
@@ -311,4 +328,92 @@ test('errors: a desk run by an account-only NPC', { skip }, () => {
     const sc = base();
     room(sc).npcs[1] = { id: 'ria', displayName: 'Ria', accountOnly: true, staff: true, creds: { username: 'ria.svc', password: 'Ria-Pass-2' } };
     assertHas(errors(issues(sc)), "npc 'ria' is an account-only NPC; a desk is a person who answers the phone");
+});
+
+// --- onFailGlobal review fixes: writes, shared globals, per-username tries --------------------
+
+function burnBase() {
+    const sc = base();
+    sc.globalVariables = { desk_burned: false };
+    desk(sc).onFailGlobal = 'desk_burned';
+    return sc;
+}
+
+test('error: a scenario set_global action or an ink write names an onFailGlobal', { skip }, () => {
+    assert.deepEqual(errors(issues(burnBase())), []);
+    let sc = burnBase();
+    sc.timers = [{ id: 't1', afterMs: 1000, actions: [{ type: 'set_global', key: 'desk_burned', value: false }] }];
+    assertHas(errors(issues(sc)), "onFailGlobal 'desk_burned' is written at /timers[0]/actions[0] (applyActions set_global)");
+    // a set_global of some other global is not flagged
+    sc = burnBase();
+    sc.globalVariables.other = false;
+    sc.timers = [{ id: 't1', afterMs: 1000, actions: [{ type: 'set_global', key: 'other', value: true }] }];
+    assert.deepEqual(errors(issues(sc)), []);
+
+    const repo = mkdtempSync(join(tmpdir(), 'hd-validate-'));
+    try {
+        const dir = join(repo, 'scenarios', 'x');
+        mkdirSync(join(dir, 'ink'), { recursive: true });
+        sc = burnBase();
+        omar(sc).storyPath = 'scenarios/x/ink/omar.json';
+        const write = (text) => writeFileSync(join(dir, 'ink', 'omar.ink'), text);
+        write('VAR desk_burned = false\n~ desk_burned = true\nHello.\n-> END\n');
+        assertHas(errors(issues(sc, repo, dir)), "onFailGlobal 'desk_burned' is written at scenarios/x/ink/omar.ink:2");
+        write('Hello. #set_global:desk_burned:false\n-> END\n');
+        assertHas(errors(issues(sc, repo, dir)), "onFailGlobal 'desk_burned' is written at scenarios/x/ink/omar.ink:1");
+        write('VAR desk_burned = false\n{desk_burned: She has closed the desk.}\n-> END\n');
+        assert.deepEqual(errors(issues(sc, repo, dir)), [], 'reading the global in ink is fine');
+    } finally {
+        rmSync(repo, { recursive: true, force: true });
+    }
+});
+
+test('warning: two helpdesks share one onFailGlobal', { skip }, () => {
+    const sc = burnBase();
+    room(sc).npcs.push({ id: 'ben', npcType: 'person' });
+    sc.helpdesks.hr_desk = { ...desk(sc), npc: 'ben' };
+    assertHas(warnings(issues(sc)), "helpdesks it_desk, hr_desk share onFailGlobal 'desk_burned'");
+    sc.helpdesks.hr_desk.onFailGlobal = 'other_burned';
+    sc.globalVariables.other_burned = false;
+    assert.ok(!has(warnings(issues(sc)), 'share onFailGlobal'));
+});
+
+test('warning: an onFailGlobal desk with few tries or no questions says tries count per username', { skip }, () => {
+    assert.ok(!has(warnings(issues(burnBase())), 'tries count per username'), 'three tries, questions: no warning');
+    let sc = burnBase();
+    desk(sc).maxTries = 2;
+    assertHas(warnings(issues(sc)), "helpdesk 'it_desk' has an onFailGlobal and maxTries 2: tries count per username");
+    sc = burnBase();
+    desk(sc).verify = 'none';
+    assertHas(warnings(issues(sc)), 'verify none, so only an unknown name');
+    sc = base();
+    desk(sc).maxTries = 1;
+    assert.ok(!has(warnings(issues(sc)), 'tries count per username'), 'a desk with no onFailGlobal is not warned');
+});
+
+test('error: lastTryWarning needs an onFailGlobal, plain text, 200 characters at most', { skip }, () => {
+    const line = "One more wrong answer and I'll have to flag this account.";
+    let sc = burnBase();
+    desk(sc).lastTryWarning = line;
+    assert.deepEqual(errors(issues(sc)), [], 'an onFailGlobal desk may carry the line');
+    sc = base();
+    desk(sc).lastTryWarning = line;
+    assertHas(errors(issues(sc)), 'lastTryWarning needs an onFailGlobal');
+    for (const bad of ['<b>one left</b>', 'x'.repeat(201), '', 7]) {
+        sc = burnBase();
+        desk(sc).lastTryWarning = bad;
+        assertHas(errors(issues(sc)), 'lastTryWarning');
+    }
+});
+
+test('warning: a lastTryWarning on a desk with maxTries 1 can never show; none from 2 up', { skip }, () => {
+    const line = "One more wrong answer and I'll have to flag this account.";
+    let sc = burnBase();
+    desk(sc).lastTryWarning = line;
+    desk(sc).maxTries = 1;
+    assertHas(warnings(issues(sc)), "helpdesk 'it_desk' has a lastTryWarning but maxTries 1");
+    sc = burnBase();
+    desk(sc).lastTryWarning = line;
+    desk(sc).maxTries = 3;
+    assert.ok(!has(warnings(issues(sc)), 'can never show'));
 });

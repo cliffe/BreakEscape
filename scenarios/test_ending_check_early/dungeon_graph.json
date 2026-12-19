@@ -1,0 +1,10 @@
+{
+  "scenario": "test_ending_check_early",
+  "start_room": "office",
+  "nodes": [
+
+  ],
+  "edges": [
+
+  ]
+}

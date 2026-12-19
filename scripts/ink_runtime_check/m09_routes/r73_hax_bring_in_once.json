@@ -1,0 +1,11 @@
+{
+"globals": { "dock_heard": true, "tesseract_call_done": true, "tesseract_call_closed": true, "beta_uplink_cut": true, "identity_scene_done": true, "albion_notified": false },
+"steps": [
+{ "note": "R73 M7/OC9: first Bring me in does not replay the Helena block on a second ask; notice cue drops unsent after the topic." },
+{ "talk": "phone", "knot": "support_hub", "picks": ["His notice", "Hold it for now", "Bring me in"] },
+{ "said": ["Say the word", "Then the hole stays open while we wait"],
+  "notSaid": ["We kept this one nine years"] },
+{ "talk": "phone", "knot": "support_hub", "picks": ["Bring me in"] },
+{ "notSaid": ["That's Helena done. Once you're on the plane"] }
+]
+}

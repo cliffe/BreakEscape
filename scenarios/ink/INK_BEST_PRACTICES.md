@@ -109,7 +109,7 @@ Every time an NPC's influence changes, add a tag for visual feedback to the play
 **Note:** The game automatically customizes the message based on which NPC it is:
 - Dr. Chen: "Dr. Chen appreciates that" / "Dr. Chen is disappointed"
 - Director Netherton: "Director Netherton approves" / "Director Netherton is displeased"
-- Haxolottle: "Haxolottle likes that" / "Haxolottle seems disappointed"
+- Agent HaX: "HaX likes that" / "HaX seems disappointed"
 
 ### Complete Example
 
@@ -147,7 +147,7 @@ The game displays context-appropriate messages based on the NPC and amount:
 |-----|------------------|------------------|------------------|------------------|
 | **Dr. Chen** | "Dr. Chen appreciates that" | "Dr. Chen really likes that" | "Dr. Chen seems uncertain" | "Dr. Chen is disappointed" |
 | **Director Netherton** | "Director Netherton approves" | "Director Netherton is impressed" | "Director Netherton notes this" | "Director Netherton is displeased" |
-| **Haxolottle** | "Haxolottle likes that" | "Haxolottle really appreciates that" | "Haxolottle seems disappointed" | "Haxolottle is hurt" |
+| **HaX** | "HaX likes that" | "HaX really appreciates that" | "HaX seems disappointed" | "HaX is hurt" |
 
 ### When to Use Influence Tags
 
@@ -168,28 +168,28 @@ The game displays context-appropriate messages based on the NPC and amount:
 **Example Flow:**
 ```ink
 === deep_conversation ===
-Haxolottle: I lost an agent six months ago. Still think about them.
+Agent HaX: I lost an agent six months ago. Still think about them.
 
 + [Express sympathy]
     You: I'm so sorry. That must be really hard.
-    Haxolottle: Thanks. It helps to talk about it.
-    ~ npc_haxolottle_influence += 10
+    Agent HaX: Thanks. It helps to talk about it.
+    ~ npc_agent_0x99_influence += 10
     #influence_gained:10
     -> conversation_continues
 
 + [Ask tactical questions only]
     You: What was the mission profile?
-    Haxolottle: *pause* ...Let's focus on your current operation.
-    ~ npc_haxolottle_influence -= 3
+    Agent HaX: *pause* ...Let's focus on your current operation.
+    ~ npc_agent_0x99_influence -= 3
     #influence_lost:3
     -> conversation_continues
 
 + [Share your own loss]
     You: I understand. I've lost people too.
-    Haxolottle: *eyes soften* Yeah. You get it.
-    ~ npc_haxolottle_influence += 15
+    Agent HaX: *eyes soften* Yeah. You get it.
+    ~ npc_agent_0x99_influence += 15
     #influence_gained:15
-    ~ npc_haxolottle_shared_loss = true
+    ~ npc_agent_0x99_shared_loss = true
     -> deeper_connection
 ```
 
@@ -215,7 +215,7 @@ EXTERNAL mission_phase()         // Planning/active/debriefing/downtime
 EXTERNAL equipment_status()      // nominal/damaged/needs_upgrade
 ```
 
-**For Haxolottle (handler):**
+**For HaX (handler):**
 ```ink
 EXTERNAL operational_stress_level()  // low/moderate/high/crisis
 ```
@@ -250,7 +250,7 @@ Dr. Chen: Hey there, {player_name()}!
 ```ink
 VAR PERSISTENT npc_chen_rapport = 0
 VAR PERSISTENT total_missions_completed = 0
-VAR PERSISTENT npc_haxolottle_talked_axolotls = false
+VAR PERSISTENT npc_agent_0x99_talked_hobbies = false
 ```
 
 **2. GLOBAL Variables** - Persist within current session only
@@ -271,14 +271,14 @@ EXTERNAL mission_phase()
 // Persistent relationship variables - ALL NPCs use "influence"
 VAR PERSISTENT npc_chen_influence = 0              // Dr. Chen's influence
 VAR PERSISTENT npc_netherton_influence = 0         // Netherton's influence
-VAR PERSISTENT npc_haxolottle_influence = 0        // Haxolottle's influence
+VAR PERSISTENT npc_agent_0x99_influence = 0        // HaX's influence
 
 // Conversation flags (has this topic been discussed?)
 VAR PERSISTENT npc_chen_talked_childhood = false
 VAR PERSISTENT npc_netherton_discussed_handbook = false
 
 // Shared experiences
-VAR PERSISTENT npc_haxolottle_humor_shared = 0    // Count of jokes shared
+VAR PERSISTENT npc_agent_0x99_humor_shared = 0    // Count of jokes shared
 VAR PERSISTENT npc_chen_projects_collaborated = 0  // Projects worked on together
 ```
 
@@ -362,14 +362,14 @@ Vary NPC responses based on relationship level:
 ```ink
 === greeting ===
 {
-    - npc_haxolottle_influence >= 70:
-        Haxolottle: {player_name()}! *genuine smile* Always good to see you.
-    - npc_haxolottle_influence >= 40:
-        Haxolottle: Hey {player_name()}. What's up?
-    - npc_haxolottle_influence >= 20:
-        Haxolottle: Agent {player_name()}. Need something?
+    - npc_agent_0x99_influence >= 70:
+        Agent HaX: {player_name()}! *genuine smile* Always good to see you.
+    - npc_agent_0x99_influence >= 40:
+        Agent HaX: Hey {player_name()}. What's up?
+    - npc_agent_0x99_influence >= 20:
+        Agent HaX: Agent {player_name()}. Need something?
     - else:
-        Haxolottle: Agent. What do you need?
+        Agent HaX: Agent. What do you need?
 }
 ```
 
@@ -490,12 +490,12 @@ Dr. Chen: Good chat!
 - **Rare vulnerability** at high influence levels
 - Messages: "Director Netherton approves" / "Director Netherton is displeased"
 
-### Haxolottle (Handler/Support)
-- **Influence** variable: `npc_haxolottle_influence`
+### HaX (Handler/Support)
+- **Influence** variable: `npc_agent_0x99_influence`
 - **Real-time support** during missions
-- **Humor and references** (axolotls, regeneration metaphors)
+- **Humor and references** (dry asides, running jokes)
 - **Trust built through** shared operational stress
-- Messages: "Haxolottle likes that" / "Haxolottle seems disappointed"
+- Messages: "HaX likes that" / "HaX seems disappointed"
 
 ---
 

@@ -45,7 +45,7 @@ Director Magnus Netherton: Zero Day Syndicate used to sell exploits to whoever p
 Director Magnus Netherton: That is a line I do not let anyone cross. You are going in.
 Director Magnus Netherton: HaX runs you, Nightshade the technical side. Listen to both.
 
-Agent 0x47 'Nightshade': Morning. Whatever they've built, I'll take it apart from here. You just get me close to it.
+Agent 0x47 'Nightshade': Afternoon. Whatever they've built, I'll take it apart from here. You just get me close to it.
 
 // m7: the job first. The short version (reason and cover name) plays only for a player
 // who goes straight to the objectives; the background is its own option and in the hub.
@@ -335,17 +335,12 @@ Agent HaX: And someone at WhiteHat drew up that survey. Complicit or lied to, we
 === deployment ===
 #speaker:agent_0x99
 Agent HaX: WhiteHat Security, Callaghan Square, Cardiff. I'm on comms the whole time. The drop-site terminal in the server room takes your flags and sends them straight to me.
-{ handler_trust >= 70:
-    Agent HaX: And one more thing. Come back in one piece.
-}
-{ (handler_trust >= 50) && (handler_trust < 70):
-    Agent HaX: Good luck.
-}
 // Told once: topic_cover already gives the day-then-night shape.
 { not asked_cover:
-    Agent HaX: Interview this afternoon, server room after dark.
+    Agent HaX: Interview this afternoon, server room after dark. Go.
+- else:
+    Agent HaX: Go.
 }
-Agent HaX: Go.
 #start_gameplay
 #exit_conversation
 -> DONE
