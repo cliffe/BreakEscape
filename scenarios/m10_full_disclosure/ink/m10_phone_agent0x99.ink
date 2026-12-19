@@ -79,6 +79,8 @@ VAR hax_suspect = ""
 + {flag4_submitted and not flag4_heard and not hax_console_asked} [The console.] -> console_fact
 + {flag4_submitted and not flag4_heard and not hax_vault_asked} [The vault line.] -> vault_line
 + {outer_lock_open and not hax_jammed and not what_went_out_given and not core_greeted} [What went out?] -> what_went_out
+// Fix round 4: after the player refuses Vos, the way through the outer lock, in plain words. Retires when the lock opens.
++ {vos_outcome == "refused" and not outer_lock_open and not hax_jammed} [How do I get through the outer lock now?] -> outer_lock_way
 + {flag2_submitted and not hax_jammed and not outer_lock_open} [What's still live?] -> whats_live
 // Stage 8 (ruling 3, m-1): while "[What's still live?]" shows, it carries the
 // backdoor too, so the hub stays at ten on the busiest save.
@@ -241,6 +243,15 @@ He wants one of ours to join him. He's watched every job you've done since your 
 + [Why would he think that?]
     Because he's read everything you've ever signed. Most of it twice.
     -> support_hub
+
+=== outer_lock_way ===
+Dust the keypad faceplate for prints: worn keys give you the digits, not the order.
+{m03_victoria_fate == "recruited" and (victoria_gallery == "" or victoria_gallery == "refused"):
+    Or take Fonoti's card, or ask Sterling in the gallery to open it.
+- else:
+    Or take Fonoti's code card.
+}
+-> support_hub
 
 === the_hour ===
 ~ hax_hour_asked = true

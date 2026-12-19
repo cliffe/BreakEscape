@@ -945,11 +945,6 @@
       "soft": true
     },
     {
-      "from": "keypad_job_sheet",
-      "to": "door_core",
-      "soft": true
-    },
-    {
       "from": "gallery",
       "to": "npc_victoria_sterling",
       "soft": false
