@@ -93,7 +93,7 @@ VAR pitch_heard = false  // Dialogue C1 (D6-21): the full freeze-or-watch pitch 
     - minder_hostile:
         Satoshi Nakamoto II: Kemal's still out there looking for you. Let's be quick.
     - minder_walked:
-        Satoshi Nakamoto II: I heard the lift. Kemal walked out, didn't he? Thirty years, and he leaves on a number.
+        Satoshi Nakamoto II: Kemal walked out, didn't he? Thirty years, and he leaves on a number.
     - minder_vouched:
         Satoshi Nakamoto II: Kemal rang Irina, and she vouched for you. So that's where she's gone.
     - minder_passed:

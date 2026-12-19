@@ -1,5 +1,5 @@
 {"steps":[
-{"note":"R34 (blind run A, 2026-10-16: R2, R3, R6). A refused executive-wing reader tells the player to message HaX (before and after the fund; silent once she's handed it over). After Satoshi, Priya can be told what she drew, once. Satoshi's freeze-branch line has a referent."},
+{"note":"R34 (blind run A, 2026-10-16: R2, R3, R6). A refused executive-wing reader tells the player to message HaX before the fund, and names Volkova after it (silent once she's handed it over). After Satoshi, Priya can be told what she drew, once. Satoshi's freeze-branch line has a referent."},
 {"set":{"briefing_played":true}},
 {"room":"security_checkpoint"},
 {"talk":"guard","picks":["Financial Conduct Authority","Dr Volkova"]},
@@ -16,7 +16,7 @@
 {"said":["Reader says no. Message me if you want the why."]},
 {"set":{"entered_data_center":true,"read_settlement_log":true,"found_architects_fund":true}},
 {"event":"door_unlock_failed:executive_wing","data":{"reason":"no_card","connectedRoom":"executive_wing"}},
-{"said":["Reader says no. Message me if you want the why."]},
+{"said":["Reader says no. The spare executive badge was signed out to Volkova."]},
 {"talk":"irina","picks":["Satoshi's wing","something you need to see","Never mind where","You built it believing"]},
 {"expect":{"irina_exec_badge_given":true}},
 {"event":"door_unlock_failed:executive_wing","data":{"reason":"wrong_card","connectedRoom":"executive_wing"}},

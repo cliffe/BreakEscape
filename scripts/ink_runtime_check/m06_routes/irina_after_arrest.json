@@ -4,9 +4,9 @@
 {"room": "trading_floor"},
 {"set": {"found_architects_fund": true, "found_wallet_keys": true, "satoshi_confronted": true, "assets_decided": true, "irina_trust": 20}},
 {"talk": "irina", "picks": ["Yes. It's all in the file"]},
-{"said": ["The police went up to his wing. I heard the lift.", "Is it true? The fund, the cells."]},
+{"said": ["I saw them go through to his wing.", "Is it true? The fund, the cells."]},
 {"expect": {"irina_heard_arrest": true, "irina_recruited": false, "irina_arrested": false}},
 {"talk": "irina", "picks": []},
-{"notSaid": ["I heard the lift"]},
+{"notSaid": ["I saw them go through to his wing."]},
 {"maxRun": 9}
 ]}

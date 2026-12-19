@@ -412,7 +412,7 @@ Try the other way first.
                                 Volkova has the spare executive badge. She's on the trading floor. The wing is east of the data centre.
                             }
                         - else:
-                            You've the badge. Back stairs, east door of the data centre.
+                            You've the badge. East door of the data centre.
                             {not minder_passed and not minder_ko and not minder_fighting and not minder_walked and not resolve_aim_open:
                                 He keeps a minder on that corridor, and he has the key to Satoshi's door.
                                 Tonight he's standing at it, and the FCA line won't open it.
@@ -805,7 +805,7 @@ Rebuilt from the reader logs. Sent. Her office is west off the trading floor.
     -> relay_done
 }
 #give_item:keycard:relayed_executive_badge
-Rebuilt from the reader logs. Sent. Back stairs, east door of the data centre.
+Rebuilt from the reader logs. Sent. East door of the data centre.
 -> relay_done
 
 === relay_done ===
