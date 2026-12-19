@@ -19,8 +19,14 @@
 # A file counts as light or tts only when no test, script or tool names it (its path or its file name),
 # so a doc a test reads (the realism index, README_scenario_design.md) sends the train to the full check.
 # Exit 0 whatever the tier; exit 2 on a usage error.
+# "train-tier.sh --runtime-ids ID..." prints, one per line, the ids that runtime code, a Rails fixture or
+# the dummy app names (the ids the scenario tier sends to full). The ink tier keeps its broad test pick
+# for those, since tests can read their ink without naming them.
 set -uo pipefail
-[ "$#" -eq 0 ] || { echo "usage: git diff --name-only main...HEAD | $0" >&2; exit 2; }
+RT_MODE=0
+if [ "${1:-}" = --runtime-ids ]; then shift; RT_MODE=1
+elif [ "$#" -ne 0 ]; then echo "usage: git diff --name-only main...HEAD | $0   or   $0 --runtime-ids ID..." >&2; exit 2; fi
+RUNTIME_IDS=("$@")
 
 # Folders whose markdown may be read by code or served: never light.
 CODE_DIRS='^(scenarios|test|public|app|lib|config|bin|db|scripts|tools/playtest)/'
@@ -43,12 +49,22 @@ SCENARIO_FILE='^scenarios/([^/]+)/scenario\.json\.erb$'
 # train cannot see those readers, so the id goes to full.
 FULL_ID_DIRS=(app lib config public/break_escape/js db 'test/fixtures/*.yml' test/dummy)
 
-# Exit 0 when something in FULL_ID_DIRS names <id> as a whole word (letters, digits, _ and - join names).
+# Exit 0 when something in FULL_ID_DIRS names <id> as a whole word (letters, digits, _ and - join names),
+# 1 when nothing does, 2 or more when git grep fails (callers treat that as "named": fail closed).
 id_read_at_runtime() {
   local id="$1" re
   re="(^|[^A-Za-z0-9_-])$(printf '%s' "$id" | sed 's/[][\.*^$+?(){}|]/\\&/g')([^A-Za-z0-9_-]|\$)"
   git grep -qE -e "$re" -- "${FULL_ID_DIRS[@]}" 2>/dev/null
 }
+
+if [ "$RT_MODE" = 1 ]; then
+  for id in ${RUNTIME_IDS[@]+"${RUNTIME_IDS[@]}"}; do
+    id_read_at_runtime "$id"; rc=$?
+    if [ "$rc" -eq 0 ]; then echo "$id"
+    elif [ "$rc" -ne 1 ]; then echo "train-tier.sh: git grep failed (rc $rc) looking for $id" >&2; exit 3; fi
+  done
+  exit 0
+fi
 
 # scenarios/<one folder>/<allowlisted name>: prose, not "markdown in a code folder".
 scenario_prose_doc() {
@@ -113,7 +129,9 @@ while IFS= read -r f; do
        elif [[ "$f" =~ $SCENARIO_FILE ]]; then
          kind=scenario; id="${BASH_REMATCH[1]}"
          [ -f "$f" ] || full "$f is deleted or renamed"
-         id_read_at_runtime "$id" && full "$f: runtime code, a fixture or the dummy app names $id"
+         id_read_at_runtime "$id"; rc=$?
+         [ "$rc" -eq 0 ] && full "$f: runtime code, a fixture or the dummy app names $id"
+         [ "$rc" -ne 1 ] && full "$f: could not check whether runtime code names $id (git grep rc $rc)"
          ids+=("$id")
        else full "$f needs the full check"; fi ;;
   esac

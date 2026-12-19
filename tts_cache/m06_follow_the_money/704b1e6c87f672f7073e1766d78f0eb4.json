@@ -1,0 +1,13 @@
+{
+  "key": "704b1e6c87f672f7073e1766d78f0eb4",
+  "npc": "blockchain_analyst",
+  "text": "It's all in my write-up on the desk. Take it. If I'm wrong, I'd rather the regulator told me than Irina.",
+  "voice": "Leda",
+  "style": "Blockchain forensics analyst in her mid-thirties, British-Indian, who loves the work and has not yet understood what her own graph proves. Speak with a consistent Northern English (Leeds) accent throughout — do not shift to any other accent. Bright, mid-to-high pitch; quick pace. Enthusiastic and technical.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m06_follow_the_money",
+  "source": "generate",
+  "generated": "2026-12-19",
+  "recorded_at": "2026-12-19T11:13:41Z"
+}

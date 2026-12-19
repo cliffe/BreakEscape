@@ -1,0 +1,13 @@
+{
+  "key": "c8b60026681e522a3651e7c0976dfae5",
+  "npc": "kevin_park",
+  "text": "Every phone in the building just went off. Who sends that?",
+  "voice": "Charon",
+  "style": "Enthusiastic, nerdy tech professional. Speak with a consistent Australian accent throughout — do not shift to any other accent. Use a slightly higher-pitched, energetic voice. Slightly anxious and overworked.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m01_first_contact",
+  "source": "generate",
+  "generated": "2026-12-19",
+  "recorded_at": "2026-12-19T11:00:13Z"
+}

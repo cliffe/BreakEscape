@@ -15,6 +15,10 @@ VAR maya_settled = false
 
 // Global variable synced from scenario: set once the launch device is aborted or fired
 VAR ready_for_debrief = false
+// A29: talk_to_maya stays locked until Kevin is met (including a KO). Catch-up mapping
+// completes it later if Maya was already talked to.
+VAR talked_to_kevin = false
+VAR m01_kevin_met = false
 
 // ================================================
 // START: FIRST MEETING
@@ -22,7 +26,9 @@ VAR ready_for_debrief = false
 
 === start ===
 #set_variable:talked_to_maya=true
-#complete_task:talk_to_maya
+{talked_to_kevin or m01_kevin_met:
+    #complete_task:talk_to_maya
+}
 {not met_maya:
     Maya Chen: Oh! You startled me. You're the... IT contractor, right? The security auditor?
     -> first_meeting
@@ -77,9 +83,12 @@ Maya Chen: Is it safe to talk? #delivery: low and wary
         # influence_increased
         Maya Chen: Thank god. I was starting to think no one would come. #delivery: relieved
         -> informant_reveal
-    + + [Tell me more about this operation]
-        Maya Chen: Only if you're here to stop it. People are going to die.
-        -> operation_details
+    + + [I'm here to stop it.]
+        ~ revealed_informant = true
+        ~ influence += 5
+        # influence_increased
+        Maya Chen: Then listen. We don't have long. #delivery: urgent, low
+        -> informant_reveal
 + [SAFETYNET sent me]
     ~ revealed_informant = true
     ~ influence += 5
@@ -124,7 +133,7 @@ Maya Chen: The plan is to send fake emergency messages (hospital closures, bank 
 Maya Chen: The panic will swamp real emergency capacity and cause deaths: delayed response, overcrowding, accidents. They've calculated it: 42 to 85 people will die in the first 24 hours.
 
 + [And they're okay with that?]
-    Maya Chen: Derek (he's the one running it), I've overheard him call it "education."
+    Maya Chen: Derek calls it "education."
     Maya Chen: Says the deaths will teach people not to trust digital communications. He's insane. But he believes every word.
     -> hub
 + [When does it launch?]
@@ -141,7 +150,7 @@ Maya Chen: The panic will swamp real emergency capacity and cause deaths: delaye
 ~ maya_settled = false
 ~ warned_about_derek = true
 
-Maya Chen: Derek Lawson. Senior Marketing Manager. But he's not really marketing.
+Maya Chen: Derek. He's not really marketing.
 
 Maya Chen: He's ENTROPY. Part of a cell called "Social Fabric."
 

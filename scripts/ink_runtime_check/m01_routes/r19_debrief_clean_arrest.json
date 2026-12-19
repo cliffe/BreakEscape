@@ -15,7 +15,10 @@
   "doc_infiltration_timeline": true,
   "doc_it_incident_log": true,
   "doc_maya_research": true,
-  "doc_maya_tip": true
+  "doc_maya_tip": true,
+  "architect_letter_taken": true,
+  "campaign_materials_taken": true,
+  "kevin_advice": "calm"
  },
  "steps": [
   {
@@ -57,7 +60,8 @@
     "You found everything. The casualty projections",
     "And Maya... you protected her identity",
     "I saw in your report that you warned Kevin about the frame-up",
-    "His career is intact. His life isn't ruined",
+    "His career is intact",
+    "His life isn't ruined",
     "You chose arrest. Legal prosecution through proper channels",
     "Conspiracy to commit mass murder",
     "The people you saved will never know your name"

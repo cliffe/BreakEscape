@@ -1,0 +1,273 @@
+// tools/pre-pr.sh against a throwaway git repo: happy path, --list changing nothing,
+// --quick skipping test runs, and each refusal (trailers, foreign graphs, stale graphs,
+// mapping drift, usage).
+import test, { before, after } from 'node:test';
+import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+import { dirname, join } from 'node:path';
+import {
+    mkdtempSync, mkdirSync, writeFileSync, copyFileSync, chmodSync, readFileSync,
+    existsSync, rmSync, realpathSync, readdirSync, statSync,
+} from 'node:fs';
+import { tmpdir } from 'node:os';
+
+const here = dirname(fileURLToPath(import.meta.url));
+const repoRoot = join(here, '..', '..');
+const SCRIPT_SRC = join(repoRoot, 'tools', 'pre-pr.sh');
+const TIER_SRC = join(repoRoot, 'tools', 'playtest', 'train-tier.sh');
+
+let root;
+
+function git(cwd, ...args) {
+    const r = spawnSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@example.invalid', ...args], {
+        cwd, encoding: 'utf8',
+    });
+    assert.equal(r.status, 0, `${args.join(' ')}\n${r.stderr}`);
+    return r.stdout.trim();
+}
+
+function put(dir, rel, body = 'x') {
+    mkdirSync(dirname(join(dir, rel)), { recursive: true });
+    writeFileSync(join(dir, rel), body);
+}
+
+function stub(dir, rel, body) {
+    put(dir, rel, body);
+    chmodSync(join(dir, rel), 0o755);
+}
+
+function snapshot(dir) {
+    const out = [];
+    const walk = (p, rel) => {
+        for (const name of readdirSync(p).sort()) {
+            if (name === '.git' || name === 'tmp') continue;
+            const full = join(p, name);
+            const r = rel ? `${rel}/${name}` : name;
+            const st = statSync(full);
+            if (st.isDirectory()) walk(full, r);
+            else out.push(`${r}:${st.size}:${readFileSync(full, 'utf8')}`);
+        }
+    };
+    walk(dir, '');
+    return out.join('\n');
+}
+
+function makeRepo() {
+    const repo = join(root, `r-${Math.random().toString(16).slice(2)}`);
+    mkdirSync(repo);
+    git(repo, 'init', '-q');
+    git(repo, 'symbolic-ref', 'HEAD', 'refs/heads/main');
+    mkdirSync(join(repo, 'vendor/bundle'), { recursive: true });
+    put(repo, 'tools/pre-pr.sh', readFileSync(SCRIPT_SRC, 'utf8'));
+    chmodSync(join(repo, 'tools/pre-pr.sh'), 0o755);
+    put(repo, 'tools/playtest/train-tier.sh', readFileSync(TIER_SRC, 'utf8'));
+    chmodSync(join(repo, 'tools/playtest/train-tier.sh'), 0o755);
+    put(repo, 'README.md', 'base\n');
+    put(repo, 'scenarios/alpha_one/scenario.json.erb', '{ "id": "alpha_one", "npcs": [] }\n');
+    put(repo, 'scenarios/alpha_one/dungeon_graph.json', '{"ok":true}\n');
+    put(repo, 'scenarios/alpha_one/dungeon_graph.md', 'graph\n');
+    put(repo, 'scenarios/alpha_one/dungeon_graph.html', '<p>graph</p>\n');
+    put(repo, 'scenarios/beta_two/scenario.json.erb', '{ "id": "beta_two" }\n');
+    put(repo, 'scenarios/beta_two/dungeon_graph.json', '{"beta":true}\n');
+    put(repo, 'scenarios/beta_two/dungeon_graph.md', 'beta\n');
+    put(repo, 'scenarios/beta_two/dungeon_graph.html', '<p>beta</p>\n');
+    put(repo, 'test/js/dummy.test.mjs', 'import test from "node:test";\ntest("ok", () => {});\n');
+    stub(repo, 'tools/run-ink-routes.sh', `#!/usr/bin/env bash
+echo ran > "$(dirname "$0")/../ink-routes.ran"
+echo "ink-routes exit 0: 0 routes, 0 failed"
+exit 0
+`);
+    stub(repo, 'scripts/validate_scenario.rb', `#!/usr/bin/env ruby
+File.write(File.expand_path('../validator.ran', __dir__), '1')
+puts 'validator ok'
+exit 0
+`);
+    stub(repo, 'scripts/generate_dungeon_graph.rb', `#!/usr/bin/env ruby
+path = ARGV[0]
+dir = File.dirname(path)
+File.write(File.join(dir, 'dungeon_graph.json'), File.read(File.join(dir, 'dungeon_graph.json')))
+File.write(File.join(dir, 'dungeon_graph.md'), File.read(File.join(dir, 'dungeon_graph.md')))
+File.write(File.join(dir, 'dungeon_graph.html'), File.read(File.join(dir, 'dungeon_graph.html')))
+exit 0
+`);
+    stub(repo, 'tools/check_mapping_index_drift.rb', `#!/usr/bin/env ruby
+File.write(File.expand_path('../mapdrift.ran', __dir__), '1')
+puts 'MAPDRIFT-CHECK 0 scenarios, 0 failures'
+exit 0
+`);
+    stub(repo, 'tools/combat-stats-dump.mjs', `#!/usr/bin/env node
+console.log('golden matches');
+`);
+    put(repo, 'test/fixtures/combat_stats_golden.json', '{}\n');
+    stub(repo, 'bin/rubocop', `#!/usr/bin/env bash
+echo ran > "$(dirname "$0")/../rubocop.ran"
+echo "1 file inspected, no offenses detected"
+exit 0
+`);
+    stub(repo, 'bin/test-js', `#!/usr/bin/env bash
+echo ran > "$(dirname "$0")/../test-js.ran"
+echo "Files: 1 passed"
+exit 0
+`);
+    stub(repo, 'bin/rails', `#!/usr/bin/env bash
+echo ran > "$(dirname "$0")/../rails.ran"
+echo "1 runs, 1 assertions, 0 failures, 0 errors, 0 skips"
+exit 0
+`);
+    git(repo, 'add', '-A');
+    git(repo, 'commit', '-q', '-m', 'base');
+    git(repo, 'update-ref', 'refs/remotes/origin/main', 'HEAD');
+    git(repo, 'checkout', '-q', '-b', 'feature');
+    return repo;
+}
+
+function run(repo, args, extraEnv = {}) {
+    return spawnSync('bash', [join(repo, 'tools/pre-pr.sh'), ...args], {
+        cwd: repo,
+        encoding: 'utf8',
+        timeout: 30000,
+        env: { ...process.env, PRE_PR_BASE: 'origin/main', BUNDLE_PATH: join(repo, 'vendor/bundle'), ...extraEnv },
+    });
+}
+
+before(() => {
+    root = realpathSync(mkdtempSync(join(tmpdir(), 'pre-pr-')));
+});
+after(() => {
+    rmSync(root, { recursive: true, force: true });
+});
+
+test('usage errors exit 2', () => {
+    const repo = makeRepo();
+    assert.equal(run(repo, ['--bogus']).status, 2);
+    assert.equal(run(repo, ['--base']).status, 2);
+});
+
+test('--list prints the plan and changes nothing', () => {
+    const repo = makeRepo();
+    put(repo, 'docs/notes.md', 'hello\n');
+    git(repo, 'add', 'docs/notes.md');
+    git(repo, 'commit', '-q', '-m', 'docs');
+    const beforeSnap = snapshot(repo);
+    const r = run(repo, ['--list']);
+    assert.equal(r.status, 0, r.stderr + r.stdout);
+    assert.match(r.stdout, /^plan trailers$/m);
+    assert.equal(snapshot(repo), beforeSnap);
+    assert.equal(existsSync(join(repo, 'ink-routes.ran')), false);
+    assert.equal(existsSync(join(repo, 'validator.ran')), false);
+});
+
+test('happy path: a docs-only branch passes', () => {
+    const repo = makeRepo();
+    put(repo, 'docs/notes.md', 'hello\n');
+    git(repo, 'add', 'docs/notes.md');
+    git(repo, 'commit', '-q', '-m', 'docs');
+    const r = run(repo, []);
+    assert.equal(r.status, 0, r.stderr + r.stdout);
+    assert.match(r.stdout, /PRE-PR PASS/);
+    assert.match(r.stdout, /trailers\s+PASS/);
+});
+
+test('--quick skips node and Rails test runs', () => {
+    const repo = makeRepo();
+    put(repo, 'public/break_escape/js/systems/ending-check.js', 'export const x = 1;\n');
+    git(repo, 'add', '-A');
+    git(repo, 'commit', '-q', '-m', 'engine');
+    const r = run(repo, ['--quick']);
+    assert.equal(r.status, 0, r.stderr + r.stdout);
+    assert.match(r.stdout, /js-tests\s+SKIP/);
+    assert.equal(existsSync(join(repo, 'test-js.ran')), false);
+});
+
+test('refuses a Co-authored-by trailer and lists the sha', () => {
+    const repo = makeRepo();
+    put(repo, 'docs/notes.md', 'hello\n');
+    git(repo, 'add', 'docs/notes.md');
+    git(repo, 'commit', '-q', '-m', 'docs\n\nCo-authored-by: Bot <bot@example.invalid>');
+    const sha = git(repo, 'rev-parse', 'HEAD');
+    const r = run(repo, ['--quick']);
+    assert.equal(r.status, 1, r.stdout);
+    assert.match(r.stdout, /FAIL trailers/);
+    assert.match(r.stdout, new RegExp(sha));
+});
+
+test('refuses a Generated with trailer', () => {
+    const repo = makeRepo();
+    put(repo, 'docs/notes.md', 'hello\n');
+    git(repo, 'add', 'docs/notes.md');
+    git(repo, 'commit', '-q', '-m', 'docs\n\nGenerated with SomeTool');
+    const r = run(repo, ['--quick']);
+    assert.equal(r.status, 1, r.stdout);
+    assert.match(r.stdout, /FAIL trailers/);
+});
+
+test('refuses another scenario\'s dungeon graph change', () => {
+    const repo = makeRepo();
+    put(repo, 'scenarios/alpha_one/scenario.json.erb', '{ "id": "alpha_one", "npcs": [], "x": 1 }\n');
+    put(repo, 'scenarios/beta_two/dungeon_graph.md', 'changed beta\n');
+    git(repo, 'add', '-A');
+    git(repo, 'commit', '-q', '-m', 'scenario plus foreign graph');
+    const r = run(repo, ['--quick']);
+    assert.equal(r.status, 1, r.stdout + r.stderr);
+    assert.match(r.stdout, /FAIL foreign-graphs/);
+});
+
+test('refuses a stale dungeon graph after a scenario change', () => {
+    const repo = makeRepo();
+    stub(repo, 'scripts/generate_dungeon_graph.rb', `#!/usr/bin/env ruby
+path = ARGV[0]
+dir = File.dirname(path)
+File.write(File.join(dir, 'dungeon_graph.json'), '{"fresh":true}\\n')
+File.write(File.join(dir, 'dungeon_graph.md'), "fresh\\n")
+File.write(File.join(dir, 'dungeon_graph.html'), "<p>fresh</p>\\n")
+exit 0
+`);
+    put(repo, 'scenarios/alpha_one/scenario.json.erb', '{ "id": "alpha_one", "npcs": [], "y": 2 }\n');
+    git(repo, 'add', '-A');
+    git(repo, 'commit', '-q', '-m', 'scenario without graph regen');
+    const beforeGraph = readFileSync(join(repo, 'scenarios/alpha_one/dungeon_graph.json'), 'utf8');
+    const r = run(repo, ['--quick']);
+    assert.equal(r.status, 1, r.stdout + r.stderr);
+    assert.match(r.stdout, /FAIL dungeon-graph|dungeon-graph\s+FAIL/);
+    assert.equal(readFileSync(join(repo, 'scenarios/alpha_one/dungeon_graph.json'), 'utf8'), beforeGraph);
+});
+
+test('refuses mapping-index drift', () => {
+    const repo = makeRepo();
+    stub(repo, 'tools/check_mapping_index_drift.rb', `#!/usr/bin/env ruby
+puts 'MAPDRIFT scenarios/alpha_one/scenario.json.erb npc base[0]=a head[0]=b'
+puts 'MAPDRIFT-CHECK 1 scenarios, 1 failures'
+exit 1
+`);
+    put(repo, 'scenarios/alpha_one/scenario.json.erb', '{ "id": "alpha_one", "npcs": [], "z": 3 }\n');
+    git(repo, 'add', '-A');
+    git(repo, 'commit', '-q', '-m', 'scenario drift');
+    const r = run(repo, ['--quick']);
+    assert.equal(r.status, 1, r.stdout + r.stderr);
+    assert.match(r.stdout, /mapping-drift\s+FAIL|FAIL mapping-drift/);
+});
+
+test('scenario change runs validator, routes and drift', () => {
+    const repo = makeRepo();
+    put(repo, 'scenarios/alpha_one/scenario.json.erb', '{ "id": "alpha_one", "npcs": [], "ok": true }\n');
+    git(repo, 'add', '-A');
+    git(repo, 'commit', '-q', '-m', 'scenario');
+    const r = run(repo, ['--quick']);
+    assert.equal(r.status, 0, r.stdout + r.stderr);
+    assert.equal(existsSync(join(repo, 'ink-routes.ran')), true);
+    assert.equal(existsSync(join(repo, 'validator.ran')), true);
+    assert.equal(existsSync(join(repo, 'mapdrift.ran')), true);
+    assert.match(r.stdout, /PRE-PR PASS/);
+});
+
+test('Ruby change runs rubocop', () => {
+    const repo = makeRepo();
+    put(repo, 'lib/foo.rb', "x = 1\n");
+    git(repo, 'add', 'lib/foo.rb');
+    git(repo, 'commit', '-q', '-m', 'ruby');
+    const r = run(repo, ['--quick']);
+    assert.equal(r.status, 0, r.stdout + r.stderr);
+    assert.equal(existsSync(join(repo, 'rubocop.ran')), true);
+    assert.match(r.stdout, /rubocop\s+PASS/);
+});

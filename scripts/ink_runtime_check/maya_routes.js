@@ -66,7 +66,7 @@ check(r.story.variablesState['maya_settled'] === true, 'at office: hub sets maya
 check(r.story.currentChoices.length > 1, 'at office: full hub');
 
 // First talk, tip-off route (reveal_check -> operation_details without the hub)
-r = run(make({ maya_away: false }), ["That's right", 'What message?', 'Tell me more about this operation'], 'first talk, tip-off route');
+r = run(make({ maya_away: false }), ["That's right", 'What message?', "I'm here to stop it", 'Tell me everything'], 'first talk, tip-off route');
 check(r.story.variablesState['maya_settled'] === false && r.story.variablesState['discussed_operation'] === true, 'tip-off: settled false while in the topic (Esc here keeps her at post)');
 r = run(r.story, ['And they\'re okay'], 'tip-off: finish topic to hub');
 check(r.story.variablesState['maya_settled'] === true, 'tip-off: back at hub, settled true (trip armed)');
