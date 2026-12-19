@@ -1,0 +1,13 @@
+{
+  "key": "d2f59cce1c95bba0ac0d032eaf86812a",
+  "npc": "narrator",
+  "text": "He says it flatly.",
+  "voice": "Algenib",
+  "style": "Cinematic noir detective voice over narrator.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m04_critical_failure",
+  "source": "generate",
+  "generated": "2026-12-19",
+  "recorded_at": "2026-12-19T16:40:20Z"
+}

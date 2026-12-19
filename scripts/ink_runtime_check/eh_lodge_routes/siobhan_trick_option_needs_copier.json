@@ -1,0 +1,28 @@
+{
+ "steps": [
+  {
+   "note": "siobhan: the option is hidden in a game with no start copier flag"
+  },
+  {
+   "set": {
+    "lodge_door_log_tried": true,
+    "siobhan_night_heard": true,
+    "ded_l_secretary_influence": 10,
+    "lodge_card_copier_held": false
+   }
+  },
+  {
+   "talk": "secretary",
+   "knot": "hub",
+   "picks": []
+  },
+  {
+   "notSaid": [
+    "[choice] The office reader says"
+   ]
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

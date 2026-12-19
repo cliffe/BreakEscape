@@ -129,9 +129,14 @@ test('blackout text: the hunt line needs Relay not defeated; a defeated Relay ge
     assert.ok(backstop.every(m => /^m04 PX M1: ESD backstop/.test(m._comment || '') && m.setGlobal.attack_mechanism_known === true));
     assert.deepEqual(backstop.map(m => m.eventPattern), ['global_variable_changed:all_flags_in', 'room_entered']);
     // MI2 story slice B (19 Dec) appended six more after the backstops.
-    const story = after.slice(14);
+    const story = after.slice(14, 20);
     assert.equal(story.length, 6);
     assert.ok(story.every(m => /^m04 story /.test(m._comment || '')));
+    // PX R2 then appended the early-hydrogen text and the plant-reader-tried setter.
+    const r2 = after.slice(20);
+    assert.equal(r2.length, 2);
+    assert.ok(r2.every(m => /^m04 PX R2 /.test(m._comment || '')));
+    assert.equal(r2[1].setGlobal.plant_reader_tried, true);
     assert.ok(down.sendTimedMessage.message.split(/\s+/).length <= 30);
     assert.equal(down.setGlobal.blackout_on, true);
 });

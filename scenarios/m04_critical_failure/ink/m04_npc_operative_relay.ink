@@ -51,11 +51,17 @@ ENTROPY Operative 'Relay': You again. Still after those rack banks, after all th
 // she has been waiting for whoever caused it.
 === relay_waiting_alarm ===
 Narrator: The strobes are still going. She's standing in the middle of the aisle, watching the door, as if she's been waiting for it to open.
+{vance_is_ally:
+    ENTROPY Operative 'Relay': Cameras had you in Hall 1.
+}
 ENTROPY Operative 'Relay': {crew_hurt:Eight|Nine} of them went past me in their hi-vis. Somebody told them to. That'll be you.
 -> relay_standoff
 
 === relay_waiting ===
 Narrator: She's already facing the door when it opens, one hand resting on the radio.
+{vance_is_ally:
+    ENTROPY Operative 'Relay': Cameras had you in Hall 1.
+}
 ENTROPY Operative 'Relay': Cipher said we had a live one. That'll be you.
 -> relay_standoff
 

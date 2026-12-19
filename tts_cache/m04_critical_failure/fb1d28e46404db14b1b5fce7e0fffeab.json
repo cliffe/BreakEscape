@@ -1,0 +1,13 @@
+{
+  "key": "fb1d28e46404db14b1b5fce7e0fffeab",
+  "npc": "operative_relay",
+  "text": "Cameras had you in Hall 1. Inverter room's closed tonight.",
+  "voice": "Pulcherrima",
+  "style": "ENTROPY operative, late thirties. Speak with a consistent Scottish (Edinburgh) accent throughout -- do not shift to any other accent. Cool, mid-range pitch; measured, unhurried pace. Confident and almost friendly; she costed this and came anyway, and nothing about it frightens her.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m04_critical_failure",
+  "source": "generate",
+  "generated": "2026-12-19",
+  "recorded_at": "2026-12-19T16:39:44Z"
+}

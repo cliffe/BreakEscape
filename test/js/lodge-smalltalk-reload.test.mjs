@@ -16,7 +16,7 @@ const inkDir = join(root, 'scenarios/eh_lodge/ink');
 const routesDir = join(root, 'scripts/ink_runtime_check/eh_lodge_routes');
 const ink = (npc) => readFileSync(join(inkDir, `ded_l_${npc}.ink`), 'utf8');
 
-// npc -> [knot, saved flag]. ded_l_secretary.ink is another branch's and is not listed.
+// npc -> [knot, saved flag].
 const SCOPE = {
     oduya: [['oduya_talk_trade', 'oduya_trade_heard'], ['oduya_talk_lecture', 'oduya_lecture_heard'], ['oduya_talk_society', 'oduya_society_heard']],
     hargreaves: [['hargreaves_talk_thesis', 'hargreaves_thesis_heard'], ['hargreaves_talk_joining', 'hargreaves_joining_heard'], ['hargreaves_talk_lodge', 'hargreaves_lodge_heard']],
@@ -24,6 +24,7 @@ const SCOPE = {
     quayle: [['quayle_talk_lecture', 'quayle_lecture_heard'], ['quayle_talk_society', 'quayle_society_heard'], ['quayle_talk_sea', 'quayle_sea_heard']],
     wrona: [['wrona_talk_job', 'wrona_job_heard'], ['wrona_talk_night', 'wrona_night_heard'], ['wrona_talk_pipe', 'wrona_pipe_heard']],
     steward: [['gwen_talk_night', 'gwen_night_heard']],
+    secretary: [['siobhan_talk_night', 'siobhan_night_heard']],
 };
 
 const erb = readFileSync(join(root, 'scenarios/eh_lodge/scenario.json.erb'), 'utf8');

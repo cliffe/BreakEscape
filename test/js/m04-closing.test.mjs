@@ -38,9 +38,9 @@ test('crew_hurt turns every count word to Eight, otherwise Nine', () => {
     for (const opener of ['debrief_attack_stopped', 'debrief_voltage_status']) {
         const h = play(hurt, opener).all, u = play(unhurt, opener).all;
         assert.match(h, /Eight of them\./);
-        assert.match(h, /Eight in Hall 2, and two more on the feed in the six minutes/);
+        assert.match(h, /Eight in Hall 2, and deaths on the feed in the six minutes/);
         assert.match(u, /Nine of them\./);
-        assert.match(u, /Nine in Hall 2, and two more on the feed in the six minutes/);
+        assert.match(u, /Nine in Hall 2, and deaths on the feed in the six minutes/);
         assert.ok(!/\bnine\b/i.test(h), `${opener}: a Nine survives with crew_hurt`);
         assert.ok(!/\beight\b/i.test(u), `${opener}: an Eight shows without crew_hurt`);
     }
