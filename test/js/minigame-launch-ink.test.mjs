@@ -143,10 +143,82 @@ test('phone-chat: opens after a short delay and returns to the phone thread', ()
         timers[0].cb();
         assert.equal(started.length, 1);
         assert.deepEqual(window.MinigameFramework.currentMinigame.params.returnTo,
-            { sceneType: 'phone-chat', params: { npcId: 'agent', phoneId: 'player_phone', title: 'Phone', fromTag: true } });
+            { sceneType: 'phone-chat', params: { npcId: 'agent', phoneId: 'player_phone', title: 'Phone', startKnot: undefined, resume: undefined, resumeKnot: undefined, fromTag: true } });
     } finally {
         globalThis.setTimeout = realSet;
     }
+});
+
+// The manager reopens a suspended phone with { ...parentParams, ...returnTo.params } (minigame-manager
+// _startReturnTo): a ringer call's startKnot lives in the parent params, so the return params must
+// blank it rather than leave it out, or the reopened call jumps back to its top knot.
+test('phone-chat: the reopen params carry no startKnot, resume or resumeKnot over the parent params', () => {
+    const parent = { npcId: 'ria', phoneId: 'player_phone', title: 'Ria', startKnot: 'call_top', resume: true, resumeKnot: 'call_top', ringerCall: { id: 7 }, onComplete: () => {}, suspended: true };
+    const phone = { _sceneType: 'phone-chat', _ending: false, flushesInkLaunch: true, params: parent };
+    reset({ chat: phone });
+    assert.equal(launch.requestInkMinigame('exercise-station exerciseId=a').success, true);
+    assert.equal(launch.hasPendingInkMinigame(), true);
+    assert.equal(launch.flushInkMinigame(), true);
+    const { returnTo } = window.MinigameFramework.currentMinigame.params;
+    assert.equal(returnTo.sceneType, 'phone-chat');
+    const merged = { ...parent, ...returnTo.params, suspended: false };   // what _startReturnTo builds
+    assert.equal(merged.startKnot, undefined);
+    assert.equal(merged.resume, undefined);
+    assert.equal(merged.resumeKnot, undefined);
+    assert.equal(merged.fromTag, true);
+    assert.deepEqual(merged.ringerCall, { id: 7 }, 'the call itself is kept');
+    assert.equal(merged.onComplete, parent.onComplete, 'the parent callback comes back from the parent params');
+});
+
+test('phone-chat that flushes the launch itself: no fallback timer is armed, and a flush clears none', () => {
+    const timers = [];
+    const realSet = globalThis.setTimeout;
+    globalThis.setTimeout = (cb, ms) => { timers.push({ cb, ms }); return timers.length; };
+    try {
+        const phone = { _sceneType: 'phone-chat', _ending: false, flushesInkLaunch: true, params: { npcId: 'agent', phoneId: 'player_phone', title: 'Phone' } };
+        reset({ chat: phone });
+        launch.requestInkMinigame('exercise-station exerciseId=a');
+        assert.equal(timers.length, 0, 'nothing fires over a long voiced call');
+        assert.equal(started.length, 0);
+        assert.equal(launch.hasPendingInkMinigame(), true);
+        // the phone drops a request that never reaches its flush
+        launch.dropPendingInkMinigame();
+        assert.equal(launch.hasPendingInkMinigame(), false);
+        assert.equal(launch.flushInkMinigame(), false);
+    } finally {
+        globalThis.setTimeout = realSet;
+    }
+});
+
+test('a successful flush clears the armed fallback timer', () => {
+    const cleared = [];
+    const realSet = globalThis.setTimeout;
+    const realClear = globalThis.clearTimeout;
+    globalThis.setTimeout = () => 42;
+    globalThis.clearTimeout = (id) => { cleared.push(id); };
+    try {
+        const phone = { _sceneType: 'phone-chat', _ending: false, params: { npcId: 'agent', phoneId: 'player_phone', title: 'Phone' } };
+        reset({ chat: phone });
+        launch.requestInkMinigame('exercise-station exerciseId=a');
+        launch.flushInkMinigame();
+        assert.ok(cleared.includes(42), 'the 1200 ms timer is cleared once the form is open');
+    } finally {
+        globalThis.setTimeout = realSet;
+        globalThis.clearTimeout = realClear;
+    }
+});
+
+test('inkLaunchWaiting: only a queued request counts, and clone_keycard only with the clone option', () => {
+    reset({ chat: personChat() });
+    assert.equal(launch.inkLaunchWaiting(['helpdesk_request:main_desk'], { clone: false }), false, 'nothing queued yet');
+    launch.requestInkMinigame('exercise-station exerciseId=a');
+    assert.equal(launch.inkLaunchWaiting(['trigger_minigame:exercise-station'], { clone: false }), true);
+    assert.equal(launch.inkLaunchWaiting(['helpdesk_request:main_desk'], { clone: false }), true);
+    assert.equal(launch.inkLaunchWaiting(['clone_keycard:card_a'], { clone: false }), false);
+    assert.equal(launch.inkLaunchWaiting(['clone_keycard:card_a']), true);
+    assert.equal(launch.inkLaunchWaiting([]), false);
+    assert.equal(launch.inkLaunchWaiting(null), false);
+    assert.equal(window.inkMinigameLaunch.waiting, launch.inkLaunchWaiting);
 });
 
 test('another minigame is open: refused, nothing queued', () => {

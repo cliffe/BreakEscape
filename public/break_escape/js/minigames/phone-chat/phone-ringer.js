@@ -24,7 +24,8 @@
  *     conversationOpen() a conversation minigame is open or the scripted-scene term is true
  *     minigameOpen()     a non-conversation minigame is open
  *     knockedOut()       the player is knocked out
- *     isPaused()         the session overlay, pause menu, Mission Brief or a hidden tab
+ *     isPaused()         the session overlay, pause menu, a hidden tab or a visible
+ *                        [data-blocks-ring] screen (the title screen, the Mission Brief)
  *     lastHitAt()        clock time of the last hit on the player, or null
  *     outgoingActive()   an outgoing call is dialling or connected (A5)
  *     callMinigameOpen() the connected call's minigame is the open minigame and not ending

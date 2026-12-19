@@ -20,17 +20,30 @@
   {
    "talk": "debrief",
    "knot": "the_win",
-   "picks": [
-    "How close was it?"
-   ]
+   "picks": []
   },
   {
    "said": [
-    "Closer than I would like. It still counts."
+    "Twelve south of the city are dark until crews reclose them by hand."
    ],
    "notSaid": [
     "Close. Count it anyway."
    ]
+  },
+  {
+   "talk": "debrief",
+   "knot": "the_people",
+   "picks": []
+  },
+  {
+   "notSaid": [
+    "Twelve substations south of the city lost power for two hours. Crews reclosed them by hand."
+   ]
+  },
+  {
+   "set": {
+    "countdown_expired": true
+   }
   },
   {
    "talk": "debrief",
@@ -43,7 +56,7 @@
    ]
   },
   {
-   "maxRun": 9
+   "maxRun": 18
   }
  ]
 }

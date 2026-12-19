@@ -213,6 +213,7 @@ test('a reopened voiced call hands each fresh line\'s note to the line it types 
         ui: { showNotification() {}, addChoices() {} },
         async _showStoryLine(raw, delay, delivery) { shown.push({ raw, delivery }); return true; },
         _endingKeptGoing: async () => false, _tagOptions: () => ({}), _releaseForcedCall() {}, _finishPretextCall: () => false,
+        _returnLaunchWaiting: () => false, _openReturnLaunch: () => false, _dropReturnLaunch: () => false,
         saveStoryState() {},
         // E5: _presentOutput hands a line's own tags to these after the line; a reopened call carries none here
         _runLineTags() {}, _applyLineTags() {}

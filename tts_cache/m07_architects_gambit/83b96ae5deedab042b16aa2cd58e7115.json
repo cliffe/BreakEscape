@@ -1,0 +1,13 @@
+{
+  "key": "83b96ae5deedab042b16aa2cd58e7115",
+  "npc": "opening_briefing_cutscene",
+  "text": "A sequence on their SCADA stack takes it down in four steps, and only a machine inside the building can stop it. Go-bag: picks, cloner, fingerprint kit. No PIN cracker.",
+  "voice": "Charon",
+  "style": "SAFETYNET director reading a night that has already happened. Consistent British Received Pronunciation accent throughout -- do not shift to any other accent. Low, deliberate, unhurried even under a countdown. He does not raise his voice and he does not soften anything.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m07_architects_gambit",
+  "source": "generate",
+  "generated": "2026-12-18",
+  "recorded_at": "2026-12-18T15:21:30Z"
+}

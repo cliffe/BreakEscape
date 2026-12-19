@@ -1,0 +1,13 @@
+{
+  "key": "c5b176185c9beabbcd7711e06dba76ea",
+  "npc": "security_guard_patrol",
+  "text": "The panel said fire and the doors let go. I didn't touch them. That's in my notebook.",
+  "voice": "Leda",
+  "style": "Hospital security officer on nights. Consistent Liverpool / Scouse accent throughout. Warm and quick with a joke until the moment she isn't -- then completely immovable. Not stupid, not a jobsworth, genuinely believes the corridor is her responsibility.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m02_ransomed_trust",
+  "source": "generate",
+  "generated": "2026-12-18",
+  "recorded_at": "2026-12-18T17:23:33Z"
+}

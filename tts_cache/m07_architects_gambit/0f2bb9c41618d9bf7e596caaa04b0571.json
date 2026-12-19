@@ -1,0 +1,13 @@
+{
+  "key": "0f2bb9c41618d9bf7e596caaa04b0571",
+  "npc": "closing_debrief",
+  "text": "Agent, look at me. Seattle lost power for a while. The rest of three states never did. He measured you. He did not beat you.",
+  "voice": "Charon",
+  "style": "SAFETYNET director reading a night that has already happened. Consistent British Received Pronunciation accent throughout -- do not shift to any other accent. Low, deliberate, unhurried even under a countdown. He does not raise his voice and he does not soften anything.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m07_architects_gambit",
+  "source": "generate",
+  "generated": "2026-12-18",
+  "recorded_at": "2026-12-18T15:24:53Z"
+}
