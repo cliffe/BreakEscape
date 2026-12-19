@@ -44,7 +44,7 @@ VAR hax_open_said = false  // PX-m8: "Line stays open." once per thread
 === function hax_console_pending() ===
 ~ return head_start_killed == "" and head_start_out == "" and (share_zero_day == "live" or share_resale == "live")
 
-// Hub gate: while the sleeper chain is unfinished and no officer is out, share topics wait so the hub stays at five. One wrong name sets officer_out and frees them.
+// Hub gate: while the sleeper chain is unfinished and no officer is out, share topics wait so the hub stays at five. After a wrong name they free only once the alibi and sign-out asks are done.
 === function hax_sleeper_busy() ===
 ~ return (whodunit_live and not sleeper_closed and ((clue_door_log and not hax_alibi_told) or (clue_bench_log and not signout_read) or (clue_door_log and clue_bench_log and not wren_at_core and accused == "" and officer_out == "")))
 
@@ -92,11 +92,11 @@ VAR hax_open_said = false  // PX-m8: "Line stays open." once per thread
 + {outer_lock_open and not hax_jammed and not what_went_out_given and not core_greeted} [What went out?] -> what_went_out
 // Fix round 4: after the player refuses Vos, the way through the outer lock, in plain words. Retires when the lock opens.
 + {vos_outcome == "refused" and not outer_lock_open and not hax_jammed} [How do I get through the outer lock now?] -> outer_lock_way
-+ {flag2_submitted and not hax_jammed and not outer_lock_open and not hax_live_asked and not hax_sleeper_busy()} [What's still live?] -> whats_live
++ {flag2_submitted and not hax_jammed and not outer_lock_open and not hax_live_asked and not hax_sleeper_busy() and not (power_room_entered and cut_by_hand and not gallery_shutter_cut)} [What's still live?] -> whats_live
 // PX-M3c: "[What's still live?]" no longer diverts into the backdoor, so the
 // hub offers "[The backdoor.]" from flag 2, not only after the outer lock.
 // Hub gate: the backdoor waits until What's still live has been asked.
-+ {flag2_submitted and backdoor_channel_live and not backdoor_closed and not hax_backdoor_asked and hax_live_asked and not hax_sleeper_busy()} [The backdoor.] -> backdoor_topic
++ {flag2_submitted and backdoor_channel_live and not backdoor_closed and not hax_backdoor_asked and hax_live_asked and not hax_sleeper_busy() and not (power_room_entered and cut_by_hand and not gallery_shutter_cut)} [The backdoor.] -> backdoor_topic
 + {flag2_submitted and not flag3_submitted and not hax_hatch_asked} [The hatch?] -> hatch_topic
 // Educational R1 (E-m6): concept steers for flags 1 and 4 (wording checked against the VM plan by the VM agent).
 + {outer_lock_open and not flag4_submitted and not hax_box_asked} [His box.] -> box_topic

@@ -126,7 +126,7 @@ Narrator: She goes out through the lock without looking back at him.
     Dr Adrian Tesseract: Nothing went out at four.
 }
 Narrator: He turns a small key beside the cover. The readout above it changes to ARMED.
-Dr Adrian Tesseract: That's Seattle, my first city. When you've done on my terminal, its count begins.
+Dr Adrian Tesseract: That's Seattle, my first city. When you've finished on my terminal, its count begins.
 Dr Adrian Tesseract: The rest go at six, whatever we say. Or all of it now, if someone presses this. I'd rather it was you.
 ~ release_armed = true
 // FA row 72; alignment A6 moved it here from his case: the freeze.
@@ -772,7 +772,7 @@ Dr Adrian Tesseract: I taught rooms of twenty, once. Let it hurt afterwards, not
 { m07_architect_echo_heard:
     agent_0x99: You heard him say that on your handset.
 }
-Dr Adrian Tesseract: This time it has to hurt. Better me.
+Dr Adrian Tesseract: This time someone has to make it hurt. Better me than you.
 { m09_hax_confession_answer == "should_have_told":
     agent_0x99: My agent told me I should have told them about you. They were right.
 }
@@ -1477,20 +1477,24 @@ Director Magnus Netherton: Send ours to the vendors, and two operations go dark.
 
 // Fewer than two points: the dangerous moment. His hand goes for the room purge
 // key and the ten seconds are a scenario timer (purge_reach). The first pass sets
-// tess_reaching; a reopen says "Still counting".
+// tess_reaching; a reopen says "Ten seconds, Agent. Decide." or, after the disarm,
+// "Well, Agent?".
 === reach ===
 { reach_late:
     -> reach_ran_out
 }
 {
+- tess_reaching and purge_disarmed:
+    Dr Adrian Tesseract: Well, Agent?
 - tess_reaching:
     Dr Adrian Tesseract: Ten seconds, Agent. Decide.
 - else:
     ~ tess_reaching = true
     Narrator: His hand goes under the console to a second key. One turn, and this room seals and purges, with you in it.
     Dr Adrian Tesseract: You have ten seconds.
-    agent_0x99: I'm in the room's purge. Give me five seconds before you stand down.
+    agent_0x99: I'm in the room's purge. Keep your gun on him. Don't stand down till I say it's off.
 }
+- (choose)
 + [Fire.]
     { reach_late:
         -> reach_too_late
@@ -1510,6 +1514,14 @@ Director Magnus Netherton: Send ours to the vendors, and two operations go dark.
     ~ media_story_ran = m07_completed and m07_team_assignment != "fracture"
     ~ ending = "arrest"
     -> ending_arrest
+
+// U19: the purge_disarmed mapping jumps the open chat here.
+=== reach_purge_off ===
+{ ending != "" or not tess_reaching:
+    -> core_router
+}
+agent_0x99: Purge is off. He can't seal the room now. Your call.
+-> reach.choose
 
 // The ten seconds ran out with no pick. The scenario's reach_late mapping jumps an
 // open chat here (core_router lands here too on a reopen), so the Fire / Hold fire
@@ -1536,10 +1548,10 @@ Narrator: In the emergency light he takes his hand off the key and holds out his
 === reach_early ===
 ~ media_story_ran = m07_completed and m07_team_assignment != "fracture"
 ~ ending = "arrest"
-Narrator: You stand down too soon. The key turns. The lights drop to emergency red, and the blast doors start to close.
+Narrator: You stand down too soon. He turns the key, and the blast doors start to close.
 agent_0x99: I've got the doors. Hold on.
 agent_0x99: They've stopped. He's done.
-Narrator: In the emergency light he takes his hand off the key and holds out his wrists.
+Narrator: He takes his hand off the key and holds out his wrists.
 ~ tess_quiet = true
 #exit_conversation
 -> parked
@@ -1568,7 +1580,7 @@ Narrator: His hands are empty and in plain sight. He isn't moving. If you fire n
 // ===========================================
 === ending_arrest ===
 { fire_held:
-    agent_0x99: Got it. Purge is dead. Hold. He's done. #delivery: a breath out before the last sentence, relief
+    agent_0x99: That's it. He's done. #delivery: a breath out before the last sentence, relief
     Narrator: He takes his hand off the key and looks at it.
     Dr Adrian Tesseract: Ninety-nine.
     Narrator: Then he holds out his wrists.

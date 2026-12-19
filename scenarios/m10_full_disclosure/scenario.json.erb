@@ -2169,8 +2169,6 @@ end
             { "eventPattern": "game_loaded", "condition": "globalVars.breach_go_said === true && !globalVars.breach_open", "unlockDoor": "blast_tunnel", "delayMs": 1500 },
             { "eventPattern": "global_variable_changed:breach_open", "condition": "value === true && !globalVars.hax_jammed", "onceOnly": true, "sendTimedMessage": { "delay": 500, "message": "The blast door's unlocked. Go on through." } },
             { "eventPattern": "door_unlock_attempt", "condition": "data.connectedRoom === 'blast_tunnel' && globalVars.door_scene_done === true && globalVars.flag1_submitted === true && globalVars.pair_back === true && !globalVars.breach_go_said", "bark": "Take the call first." },
-            <%# U19: HaX says when the purge is off, so the player knows holding fire is now safe. Appended last so no saved once index moves. %>
-            { "eventPattern": "global_variable_changed:purge_disarmed", "condition": "value === true && globalVars.ending === ''", "onceOnly": true, "sendTimedMessage": { "delay": 300, "message": "The purge is off. He can't seal the room now." } },
             <%# R2-m9: Voltage KO hint, moved from mid-list to the end so no saved once index moves. %>
             { "eventPattern": "npc_ko:voltage_power", "condition": "globalVars.voltage_outcome !== 'stood_down_print' && globalVars.voltage_outcome !== 'talked_down'", "onceOnly": true, "actions": [ { "type": "hint", "title": "Power room", "message": "Voltage goes down against his own switchgear. You cuff him to the rail." } ] }
           ]
@@ -4584,7 +4582,9 @@ not_tethered = '!globalVars.nightshade_tethered'
             { "eventPattern": "global_variable_changed:wren_down", "condition": "value === true && globalVars.ending === ''", "conversationMode": "person-chat", "targetKnot": "core_router", "delayMs": 1500 },
             { "eventPattern": "room_entered:core", "condition": "globalVars.wren_fight_lost === true && !globalVars.wren_down && globalVars.ending === ''", "conversationMode": "person-chat", "targetKnot": "core_router", "delayMs": 1500 },
             { "eventPattern": "room_entered:core", "condition": "globalVars.release_fired === true && !globalVars.tess_fired_said && globalVars.ending === '' && !globalVars.wren_fight_live", "conversationMode": "person-chat", "targetKnot": "core_router", "delayMs": 1500 },
-            { "eventPattern": "global_variable_changed:reach_late", "condition": "value === true && globalVars.ending === ''", "conversationMode": "person-chat", "targetKnot": "core_router" }
+            { "eventPattern": "global_variable_changed:reach_late", "condition": "value === true && globalVars.ending === ''", "conversationMode": "person-chat", "targetKnot": "core_router" },
+            <%# U19 / R1 M1: say the purge is off inside the open reach chat. Appended last. %>
+            { "eventPattern": "global_variable_changed:purge_disarmed", "condition": "value === true && globalVars.ending === ''", "conversationMode": "person-chat", "targetKnot": "reach_purge_off" }
           ],
           "observations": "A man in his sixties at the key console, one hand resting beside a key under a hinged cover. He looks up as if you were expected, which you were."
         },
@@ -5060,7 +5060,7 @@ m10_imports.keys.each { |from| import_rows << { 'from' => from, 'completed' => "
       "startOnGlobal": "tess_reaching",
       "delayMs": 10000,
       "cancelOnGlobal": "ending",
-      "condition": "globalVars.ending === ''",
+      "condition": "globalVars.ending === '' && !globalVars.purge_disarmed",
       "setGlobal": { "reach_late": true },
       "actions": [ { "type": "lighting_dip", "level": 0.2, "ms": 3000 } ]
     },

@@ -381,7 +381,7 @@ Narrator: Netherton comes down the line of vans with a tablet under his arm.
     Director Magnus Netherton: He reached. I will put that first.
     Director Magnus Netherton: The cells have gone quiet since. They have a martyr now. Quiet is worse.
 }
-{ ending == "arrest" and reach_late:
+{ ending == "arrest" and tess_reaching and not fire_held:
     Director Magnus Netherton: He turned the key. I will put that first.
 }
 -> numbers_core ->
@@ -452,7 +452,7 @@ Narrator: Netherton comes down the line of vans with a tablet under his arm.
 - database_outcome == "secured":
     Director Magnus Netherton: His copy goes into the vault tonight, beside ours.
     { ending != "executed":
-        agent_0x99: So we hold two copies now.
+        agent_0x99: Two copies. Twice the people who'll want one.
     }
     -> secured_cell ->
 - database_outcome == "disclosed":
@@ -539,8 +539,8 @@ Narrator: A police van idles by the gate. Tesseract sits in the back, his hands 
 + [(Go to the van window.)]
 + [(Stay where you are.)]
 -
-Dr Adrian Tesseract: I wrote the vendor notice, Magnus.
-Director Magnus Netherton: I know. I kept it to one page.
+Dr Adrian Tesseract: I wrote the Albion notice, Magnus. Nine years ago.
+Director Magnus Netherton: I know. It gets one line in my report.
 { nightshade_taken_in:
     Narrator: Nightshade stops at the van window on his way past.
     Agent 0x47 'Nightshade': You wrote me as a line item.
