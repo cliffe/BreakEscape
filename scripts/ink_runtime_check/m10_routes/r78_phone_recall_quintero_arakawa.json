@@ -1,7 +1,7 @@
 {
  "steps": [
   {
-   "note": "HaX's line: Quintero is named wrongly and sent back; 'Bring Quintero back' recalls her. Arakawa is then named wrongly and recalled the same way."
+   "note": "HaX's line: Quintero is named wrongly and sent back; after the sign-out is read, 'Bring Quintero back' recalls her. Arakawa is then named wrongly and recalled the same way."
   },
   {
    "set": {
@@ -9,7 +9,8 @@
     "clue_bench_log": true,
     "whodunit_live": true,
     "door_log_given": true,
-    "clue_alibi": true
+    "clue_alibi": true,
+    "signout_read": true
    }
   },
   {

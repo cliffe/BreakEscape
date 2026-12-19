@@ -126,7 +126,7 @@ Narrator: She goes out through the lock without looking back at him.
     Dr Adrian Tesseract: Nothing went out at four.
 }
 Narrator: He turns a small key beside the cover. The readout above it changes to ARMED.
-Dr Adrian Tesseract: That's Seattle, my first city. The moment you start on my terminal, its count begins.
+Dr Adrian Tesseract: That's Seattle, my first city. When you've finished on my terminal, its count begins.
 Dr Adrian Tesseract: The rest go at six, whatever we say. Or all of it now, if someone presses this. I'd rather it was you. #delivery: cold, low and unhurried, quiet menace, every word a threat, no warmth
 ~ release_armed = true
 // FA row 72; alignment A6 moved it here from his case: the freeze.
@@ -139,20 +139,20 @@ Dr Adrian Tesseract: The rest go at six, whatever we say. Or all of it now, if s
 {
 - (head_start_out == "both" or head_start_out == "zero_day") and share_zero_day == "traced":
     { m09_recruiter_offer == "double_crossed":
-        agent_0x99: 0x00. The line's clear again, and I'm on Zero Day's share. Get on his box. His clock starts when you do, so keep moving.
+        agent_0x99: 0x00. The line's clear again, and I'm on Zero Day's share. Get on his box.
     - else:
-        agent_0x99: ...back. 0x00. I'm on Zero Day's share. Get on his box. His clock starts when you do, so keep moving.
+        agent_0x99: ...back. 0x00. I'm on Zero Day's share. Get on his box.
     }
 - m09_recruiter_offer == "double_crossed":
-    agent_0x99: 0x00. The line's clear again. Get on his box. His clock starts when you do, so keep moving.
+    agent_0x99: 0x00. The line's clear again. Get on his box.
 - else:
-    agent_0x99: ...back. 0x00. Get on his box. His clock starts when you do, so keep moving.
+    agent_0x99: ...back. 0x00. Get on his box.
 }
 { m04_voltage_captured:
-    agent_0x99: Voltage said above Blackout it stops being a person you can arrest. There's the person.
+    agent_0x99: Voltage told you nobody above Blackout was a person you could arrest. He's sitting right there.
 }
 Dr Adrian Tesseract: Agent 0x99. You've done well with this one.
-// R38: the reason first. I3: the clock is the reason, said before the player walks to his terminal (HaX line above).
+// R38: the reason first. I3/PX-m11: the clock is said once, in his own arrival line.
 ~ core_greeted = true
 ~ tess_menu = true
 -> arrival_menu
@@ -166,7 +166,7 @@ Dr Adrian Tesseract: Agent 0x99. You've done well with this one.
 }
 + [You were paying them for a head start?]
     { head_start_out == "none":
-        Dr Adrian Tesseract: Good. I never liked paying them.
+        Dr Adrian Tesseract: Paying, yes. I'm glad they got nothing for it.
     - else:
         Dr Adrian Tesseract: Two hours for people who'll waste it. They were always scenery.
     }
@@ -472,10 +472,9 @@ Dr Adrian Tesseract: It has to be one of you. I won't press it myself. If you do
 - else:
     -> core_router
 }
+// R2-m10 / PX-t3: the cold start's "Your service has buried agents for less." is cut (third "Your service" in the pitch).
 { m07_completed or m09_completed:
     Dr Adrian Tesseract: Two of yours died at the sites nobody covered, Callum Fraser and Ana Lúcia Ferreira. I've read their names.
-- else:
-    Dr Adrian Tesseract: Your service has buried agents for less.
 }
 // Pace (blind 1218 round 3): the three one-line answer buttons are gone; the names moved into his line.
 ~ tess_rec_cold = true
@@ -677,7 +676,7 @@ Dr Adrian Tesseract: That's about me. I asked about a price.
 - exchange_1 == "record":
     Dr Adrian Tesseract: Then your record argues with my sums. It doesn't argue with my reason.
 - else:
-    Dr Adrian Tesseract: You've no answer to the price. Then hear why I'll pay it.
+    Dr Adrian Tesseract: Then hear why I'll pay it.
 }
 Dr Adrian Tesseract: Infusion pumps. A hundred and forty hospitals. Your service has known for three years and calls it an asset.
 Dr Adrian Tesseract: Nobody fixes anything until it hurts everyone at once.
@@ -767,13 +766,13 @@ Dr Adrian Tesseract: That's the price again. I've moved on to why.
 - exchange_2 == "record":
     Dr Adrian Tesseract: Then it can be done without bodies. Someone still has to make them do it.
 - else:
-    Dr Adrian Tesseract: You can't tell me what else works. Then let me tell you who pays.
+    Dr Adrian Tesseract: Then let me tell you who pays.
 }
 Dr Adrian Tesseract: I taught rooms of twenty, once. Let it hurt afterwards, not during.
 { m07_architect_echo_heard:
     agent_0x99: You heard him say that on your handset.
 }
-Dr Adrian Tesseract: Somebody has to make it hurt. Better me.
+Dr Adrian Tesseract: This time it has to hurt. Better me than you.
 { m09_hax_confession_answer == "should_have_told":
     agent_0x99: My agent told me I should have told them about you. They were right.
 }
@@ -948,7 +947,8 @@ Dr Adrian Tesseract: That's my argument. The key is yours to use or not.
 ~ temp bd_new = bd and not bd_said
 ~ temp wr_new = wr and tess_loose != "wren"
 { bd or wr:
-    agent_0x99: This is your last chance to see to anything else. Once you stop it, he's done and so is the clock.
+    // R2-m5: the ending warning has already fired at his "I'll wait"; no "last chance" here.
+    agent_0x99: Once you stop it, he's done and so is the clock.
     {
     - bd_new and wr_new:
         agent_0x99: Still open: his backdoor in the hall, and WREN, who is still unnamed.
@@ -1016,7 +1016,7 @@ Dr Adrian Tesseract: That's my argument. The key is yours to use or not.
 {
 - wren_down:
     ~ wren_at_core = true
-    Narrator: Kowalczyk goes down hard by the service door and stays down. Your hand finds the disarm.
+    Narrator: Kowalczyk goes down hard by the service door and stays down. The purge key is untouched.
     -> wren_react ->
 - wren_fight_lost:
     ~ wren_at_core = true
@@ -1062,7 +1062,7 @@ Dr Adrian Tesseract: That's my argument. The key is yours to use or not.
 // through the door and he reaches for the key himself. Narration only.
 === held_grab ===
 Narrator: He glances at the service door. Nobody comes through it.
-Dr Adrian Tesseract: You found her. Then I'll do it myself.
+Dr Adrian Tesseract: Halina's not coming. You found her. Then I'll press it myself.
 Narrator: He lunges for the key. You catch his wrist, with the disarm already under your other hand.
 -> stop_lands
 
@@ -1161,7 +1161,7 @@ Narrator: The service door opens. Kowalczyk comes through it fast and goes for t
 Dr Adrian Tesseract: Not you, Halina. When they find out what you are, it proves nothing. It has to be one of theirs.
 Halina Kowalczyk 'Lantern': Adrian.
 { sleeper_caught and not wren_held:
-    Dr Adrian Tesseract: You found her. Too late to stop her walking in.
+    Dr Adrian Tesseract: You named her. Too late to keep her out.
 }
 {
 - quintero_ko or officer_out == "quintero":
@@ -1239,7 +1239,7 @@ Narrator: Kowalczyk is still coming for the key.
 }
 
 // SCRIPT_EDIT_R1 A-03: the reveal gets one reaction. Not when she was already
-// named on the line (his "Too late to stop her walking in." covers that).
+// named on the line (his "Too late to keep her out." covers that).
 === wren_react ===
 { not sleeper_caught:
     // Blind 1218 F2c: the naming task closes here, and the player is told (merged into the first line: the route run-length cap is 9).
@@ -1315,9 +1315,8 @@ agent_0x99: That's coordinated disclosure. Vendors first, with time to fix, then
 + [And if I wipe both copies?]
     agent_0x99: If both copies die, this room purges itself. He'll be ready for it, and you won't have him after.
 + [Or I burn both copies.]
-    // m10 call friction: the label states the decision (it is wipe-both), and Netherton's reply names it back.
-    Director Magnus Netherton: That's wiping both, his and ours.
-    agent_0x99: And if both copies die, this room purges itself. He'll be ready for it. You won't have him after.
+    // PX-t6: the label states the decision; nobody names it back.
+    agent_0x99: If both copies die, this room purges itself. He'll be ready for it. You won't have him after.
 -
 Director Magnus Netherton: Then nobody has it, and nobody fixes anything either. We both answer for it.
 ~ tess_db_costs_said = true
@@ -1337,7 +1336,7 @@ Director Magnus Netherton: Then nobody has it, and nobody fixes anything either.
     -> core_router
 + [Coordinated disclosure. Wipe theirs, and send ours to the vendors, on a schedule.]
     ~ database_outcome = "disclosed"
-    Director Magnus Netherton: Then I sign it tonight.
+    Director Magnus Netherton: Then it goes to the vendors tonight.
     -> core_router
 + [Wipe both. Theirs and ours. #ending_check]
     ~ database_outcome = "both_wiped"
@@ -1478,19 +1477,24 @@ Director Magnus Netherton: Send ours to the vendors, and two operations go dark.
 
 // Fewer than two points: the dangerous moment. His hand goes for the room purge
 // key and the ten seconds are a scenario timer (purge_reach). The first pass sets
-// tess_reaching; a reopen says "Still counting".
+// tess_reaching; a reopen says "Ten seconds, Agent. Decide." or, after the disarm,
+// "Well, Agent?".
 === reach ===
 { reach_late:
     -> reach_ran_out
 }
 {
+- tess_reaching and purge_disarmed:
+    Dr Adrian Tesseract: Well, Agent?
 - tess_reaching:
     Dr Adrian Tesseract: Ten seconds, Agent. Decide.
 - else:
     ~ tess_reaching = true
     Narrator: His hand goes under the console to a second key. One turn, and this room seals and purges, with you in it.
     Dr Adrian Tesseract: You have ten seconds.
+    agent_0x99: I'm on the purge controls. Keep your gun on him. Don't stand down till I say it's off.
 }
+- (choose)
 + [Fire.]
     { reach_late:
         -> reach_too_late
@@ -1502,10 +1506,22 @@ Director Magnus Netherton: Send ours to the vendors, and two operations go dark.
     { reach_late:
         -> reach_too_late
     }
+    // U19: before HaX has the purge off, standing down lets him reach the key.
+    { not purge_disarmed:
+        -> reach_early
+    }
     ~ fire_held = true
     ~ media_story_ran = m07_completed and m07_team_assignment != "fracture"
     ~ ending = "arrest"
     -> ending_arrest
+
+// U19: the purge_disarmed mapping jumps the open chat here.
+=== reach_purge_off ===
+{ ending != "" or not tess_reaching:
+    -> core_router
+}
+agent_0x99: Purge is off. He can't seal the room now. Your call.
+-> reach.choose
 
 // The ten seconds ran out with no pick. The scenario's reach_late mapping jumps an
 // open chat here (core_router lands here too on a reopen), so the Fire / Hold fire
@@ -1520,10 +1536,22 @@ Narrator: Ten seconds. His hand tightens on the key.
 === reach_too_late ===
 ~ media_story_ran = m07_completed and m07_team_assignment != "fracture"
 ~ ending = "arrest"
-Narrator: You take too long. The key turns.
+Narrator: You take too long. The key turns. The lights drop to emergency red, and the blast doors start to close.
 agent_0x99: I've got the doors. Hold on.
-agent_0x99: Holding. He's done.
+agent_0x99: They've stopped. He's done.
 Narrator: In the emergency light he takes his hand off the key and holds out his wrists.
+~ tess_quiet = true
+#exit_conversation
+-> parked
+
+// U19: stood down before the purge was off. The key turns, HaX holds the doors, he is arrested.
+=== reach_early ===
+~ media_story_ran = m07_completed and m07_team_assignment != "fracture"
+~ ending = "arrest"
+Narrator: You stand down too soon. He turns the key, and the blast doors start to close.
+agent_0x99: I've got the doors. Hold on.
+agent_0x99: They've stopped. He's done.
+Narrator: He takes his hand off the key and holds out his wrists.
 ~ tess_quiet = true
 #exit_conversation
 -> parked
@@ -1552,7 +1580,7 @@ Narrator: His hands are empty and in plain sight. He isn't moving. If you fire n
 // ===========================================
 === ending_arrest ===
 { fire_held:
-    agent_0x99: Got it. Purge is dead. Hold. He's done. #delivery: a breath out before the last sentence, relief
+    agent_0x99: That's it. He's done. #delivery: a breath out before the last sentence, relief
     Narrator: He takes his hand off the key and looks at it.
     Dr Adrian Tesseract: Ninety-nine.
     Narrator: Then he holds out his wrists.

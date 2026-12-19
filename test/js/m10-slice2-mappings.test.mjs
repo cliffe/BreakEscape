@@ -26,7 +26,7 @@ test('flag-1 power-room and door-log texts are retired in place', () => {
 
 test('flag-2 list is framed, and the mismatched reply is retired in place', () => {
     const maps = npcMappings('agent_0x99');
-    const framed = maps.find((l) => /That's what's in the first share: infusion pumps/.test(l));
+    const framed = maps.find((l) => /The cells get an early copy at four: infusion pumps/.test(l));
     const enough = maps.find((l) => /That's enough of that/.test(l));
     assert.ok(framed);
     assert.ok(enough && /"condition": "false"/.test(enough));
@@ -52,9 +52,23 @@ test('door-log text lands on security_office entry, and the gallery jam fallback
     assert.match(jam, /room_entered:gallery/);
     assert.match(jam, /!globalVars\.hax_stair_told/);
     assert.match(ERB, /"hax_stair_told": false/);
+    const callFirst = maps.find((l) => /Take the call first/.test(l));
+    assert.ok(callFirst);
+    assert.match(callFirst, /door_unlock_attempt/);
+    assert.match(callFirst, /!globalVars\.breach_go_said/);
+    assert.equal(maps.find((l) => /The purge is off\. He can't seal the room now/.test(l)), undefined);
+    assert.equal(maps.find((l) => /global_variable_changed:purge_disarmed/.test(l)), undefined);
     const last = maps[maps.length - 1];
-    assert.match(last, /conversation_closed:victoria_gallery/);
-    assert.match(last, /their copy went out with nobody following it/);
+    assert.match(last, /npc_ko:voltage_power/);
+    assert.match(last, /Voltage goes down against his own switchgear/);
+    assert.match(last, /"onceOnly": true/);
+    const tess = npcMappings('tesseract');
+    const purgeOff = tess.find((l) => /targetKnot": "reach_purge_off"/.test(l));
+    assert.ok(purgeOff);
+    assert.match(purgeOff, /global_variable_changed:purge_disarmed/);
+    assert.match(purgeOff, /value === true && globalVars\.ending === ''/);
+    assert.match(purgeOff, /"conversationMode": "person-chat"/);
+    assert.equal(tess[tess.length - 1], purgeOff);
 });
 
 test('M16: a sold traced share burns the trace; a sold live share texts that nobody followed it', () => {

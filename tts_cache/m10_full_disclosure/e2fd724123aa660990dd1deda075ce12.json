@@ -1,0 +1,13 @@
+{
+  "key": "e2fd724123aa660990dd1deda075ce12",
+  "npc": "duty_guard_b",
+  "text": "That's the name the door read out. Go on, then. Fast.",
+  "voice": "Laomedeia",
+  "style": "Hired night security in a converted Montana bunker. Consistent General American accent throughout -- do not shift to any other accent. Flat, alert, paid not to ask questions.",
+  "language": "en-US",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m10_full_disclosure",
+  "source": "generate",
+  "generated": "2026-12-19",
+  "recorded_at": "2026-12-19T20:43:23Z"
+}

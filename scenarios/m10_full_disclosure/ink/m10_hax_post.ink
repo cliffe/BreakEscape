@@ -43,13 +43,8 @@ VAR hpost_end_quiet = false   // post_after / post_dead only, so an in-raid exit
     Agent HaX: Ask me at six. I'll tell you then.
     ~ hpost_quiet = true
     -> hub
-+ {not breach_open and not hpost_phone_asked} [I've got questions.]
-    ~ hpost_phone_asked = true
-    Agent HaX: Ask me on the phone. I'll hear you just as well underground.
-    ~ hpost_quiet = true
-    -> hub
 + [I'll get going.]
-    Agent HaX: Go on. I'm right here.
+    Agent HaX: Off you go.
     ~ hpost_quiet = true
     #exit_conversation
     -> hub

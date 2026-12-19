@@ -1,0 +1,69 @@
+{
+ "steps": [
+  {
+   "note": "U2: Vos refused, Fonoti is still at his post, so the arrest choice says he will fight and no card is thrown at the arrest. Once Fonoti is down, the next talk has Vos surrender and throw the card."
+  },
+  {
+   "talk": "vos",
+   "picks": [
+    "No card from him"
+   ]
+  },
+  {
+   "said": [
+    "Then find another way through."
+   ]
+  },
+  {
+   "talk": "vos",
+   "picks": []
+  },
+  {
+   "said": [
+    "[choice] You're under arrest, Mr Vos. (Fonoti will fight you.)"
+   ]
+  },
+  {
+   "talk": "vos",
+   "picks": [
+    "under arrest, Mr Vos"
+   ]
+  },
+  {
+   "said": [
+    "Arrest. On whose warrant?",
+    "Fonoti. This one wants to arrest me."
+   ],
+   "notSaid": [
+    "He throws his code card down"
+   ]
+  },
+  {
+   "expect": {
+    "vos_outcome": "arrested_here"
+   }
+  },
+  {
+   "talk": "vos",
+   "picks": [
+    "Square up."
+   ]
+  },
+  {
+   "set": {
+    "fonoti_ko": true
+   }
+  },
+  {
+   "talk": "vos",
+   "picks": []
+  },
+  {
+   "said": [
+    "Nobody left to call. Fine. Take me.",
+    "He throws his code card down on the grating. You pick it up.",
+    "Visitor's Code Card"
+   ]
+  }
+ ]
+}
