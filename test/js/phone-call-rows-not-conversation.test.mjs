@@ -99,7 +99,7 @@ async function openWith(history) {
         npcManager: { getNPC: () => npc }, inkEngine: {},
         ui: { showConversation() {}, addMessages() {}, showNotification() {} },
         _drawOpenedHistory(h) { mg.ui.addMessages(h, {}); mg.history.markAllRead(); },
-        _refreshCallButton() {}, _runOpeningTags() {}, _beginSocialRun() {}, _showRestoredThread() {}, saveStoryState() {},
+        _refreshCallButton() {}, _runOpeningTags() {}, _beginSocialRun() {}, _showRestoredThread() {}, _replayLastLineAfterPanel() {}, saveStoryState() {},
         continueStory() { seen.continued += 1; },
     };
     mg.openConversation = lifted({

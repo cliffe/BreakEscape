@@ -13,8 +13,9 @@ const read = (p) => readFileSync(join(here, '../..', p), 'utf8');
 const erb = read('scenarios/m01_first_contact/scenario.json.erb');
 const om = read('public/break_escape/js/systems/objectives-manager.js');
 
-test('find_derek_access completes only through door events (no completeTask mapping names it)', () => {
-    assert.equal((erb.match(/"completeTask": "find_derek_access"/g) || []).length, 0);
+test('find_derek_access completes through door events, plus the A29 catch-up if the office was opened before Kevin', () => {
+    assert.equal((erb.match(/"completeTask": "find_derek_access"/g) || []).length, 1);
+    assert.match(erb, /"eventPattern": "objective_task_completed:meet_kevin"[\s\S]*?"completeTask": "find_derek_access"/);
     assert.match(erb.match(/"taskId": "find_derek_access"[\s\S]*?\}/)[0], /"type": "unlock_room"/);
 });
 test('room_entered:derek_office mapping exists once and sets a global only', () => {

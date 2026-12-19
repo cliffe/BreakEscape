@@ -10,9 +10,10 @@ import { tmpdir } from 'node:os';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const tools = join(here, '..', '..', 'tools', 'playtest');
-// The nested trains below must sort themselves: a TRAIN_CHECK_TIER exported for the outer train
-// (TRAIN_CHECK_TIER=full train-check.sh ...) would otherwise force them to full.
-const { TRAIN_CHECK_TIER: _outerTier, ...cleanEnv } = process.env;
+// The nested trains below must sort themselves: settings exported for the outer train (TRAIN_CHECK_TIER=full,
+// or TRAIN_TIER_BASE, which points the nested diff at a ref its throwaway repo lacks) would otherwise force
+// them to full. node --test's NODE_TEST_CONTEXT (binary output from a nested bin/test-js) stays out too.
+const { TRAIN_CHECK_TIER: _t, TRAIN_TIER_BASE: _b, MAPDRIFT_BASE: _m, SHELL_X: _s, NODE_TEST_CONTEXT: _c, ...cleanEnv } = process.env;
 let root, repo, wt;
 
 function git(cwd, ...args) {

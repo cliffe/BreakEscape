@@ -1,0 +1,13 @@
+{
+  "key": "0f6f015b914c04724ebbb638c55415c6",
+  "npc": "narrator",
+  "text": "Backup is minutes out. Derek isn't going anywhere.",
+  "voice": "Algenib",
+  "style": "Cinematic noir detective voice over narrator.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m01_first_contact",
+  "source": "generate",
+  "generated": "2026-12-19",
+  "recorded_at": "2026-12-19T10:58:42Z"
+}

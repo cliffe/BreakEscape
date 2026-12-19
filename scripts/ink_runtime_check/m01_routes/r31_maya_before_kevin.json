@@ -1,0 +1,16 @@
+{
+ "steps": [
+  {"note": "R31: A29. Talking to Maya before Kevin sets talked_to_maya and leaves talk_to_maya locked. Meeting Kevin then runs the catch-up and completes her task. After Kevin is met, a later Maya talk completes the task from ink."},
+  {"talk": "maya", "picks": ["You seem nervous"]},
+  {"said": ["You startled me", "What message?"],
+   "notSaid": ["Thank god. I was starting to think no one would come"]},
+  {"expect": {"talked_to_maya": true, "m01_kevin_met": false}},
+  {"tasks": {"talk_to_maya": "locked"}},
+  {"event": "objective_task_completed:meet_kevin"},
+  {"expect": {"m01_kevin_met": true, "talked_to_maya": true}},
+  {"tasks": {"talk_to_maya": "completed"}},
+  {"talk": "kevin", "picks": ["Happy to help", "Who do you think it is", "I'll look into it", "I'll take all of it", "I'll keep investigating"]},
+  {"expect": {"talked_to_kevin": true}},
+  {"tasks": {"meet_kevin": "completed"}}
+ ]
+}

@@ -1,7 +1,7 @@
 // ================================================
 // Mission 1: First Contact - Opening Briefing
 // Act 1: Interactive Cutscene
-// Agent 0x99 "Haxolottle" briefs Agent 0x00
+// Agent 0x99 (HaX) briefs Agent 0x00
 // UPDATED: Shortened intro - Operation Shatter discovered through investigation
 // ================================================
 

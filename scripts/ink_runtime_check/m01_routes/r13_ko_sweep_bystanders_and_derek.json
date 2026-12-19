@@ -15,7 +15,7 @@
   {"ko": "graham_whitfield"},
   {"expect": {"fatima_ko": true, "graham_ko": true}},
   {"ko": "derek_lawson"},
-  {"said": ["Derek is contained. You still need to access the ENTROPY encrypted archive"]},
+  {"said": ["Derek's dealt with. You still need to access the ENTROPY encrypted archive"]},
   {"expect": {"derek_confronted": true}},
   {"tasks": {"confront_derek": "completed"}}
  ]

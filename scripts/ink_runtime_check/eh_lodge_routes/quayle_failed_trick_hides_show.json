@@ -1,0 +1,44 @@
+{
+ "steps": [
+  {
+   "note": "quayle: once the trick has failed, the show-me option is not offered"
+  },
+  {
+   "set": {
+    "lodge_quayle_book_seen": true,
+    "ded_l_quayle_influence": 5,
+    "lodge_push_quayle_trick": 100
+   }
+  },
+  {
+   "talk": "quayle",
+   "knot": "hub",
+   "picks": [
+    "chair",
+    "I read your book",
+    "Try anyway"
+   ]
+  },
+  {
+   "said": []
+  },
+  {
+   "talk": "quayle",
+   "knot": "hub",
+   "picks": []
+  },
+  {
+   "notSaid": [
+    "What's in your cuff pocket"
+   ]
+  },
+  {
+   "expect": {
+    "quayle_trick_done": true
+   }
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}
