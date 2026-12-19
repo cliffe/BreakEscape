@@ -216,11 +216,9 @@ Director Magnus Netherton: Their backup server gave away an operator's name, rea
 }
 
 { projection_revised and not team_redirected:
-    {elena_met:
-        Director Magnus Netherton: Elena Rodriguez told you the Trojan Horse projection was understated.
-    - else:
-        Director Magnus Netherton: The Trojan Horse projection was understated.
-    }
+    // NEWLINES review: projection_revised can come from HaX's deduction
+    // without Elena, so the line no longer credits her.
+    Director Magnus Netherton: The Trojan Horse projection was understated.
     // PASS 2: was "timestamped an hour and six minutes before the tactical
     // element was committed", impossible -- the team is committed in the
     // briefing, before the player is inside.
@@ -553,9 +551,9 @@ Agent HaX: Four operations, one clock, one team, built as a controlled test. Som
 {countdown_expired:
     // Fix round 7: Seattle and the feeder clock can both be lost.
     {breakers_lost:
-        Director Magnus Netherton: Agent, look at me. Seattle and twelve substations lost power for a while. Everyone else kept it. He planned for you. You still held the grid.
+        Director Magnus Netherton: Agent, look at me. Seattle and twelve substations lost power for a while. Everyone else kept it. He planned for you. You still stopped the rest.
     - else:
-        Director Magnus Netherton: Agent, look at me. Seattle lost power for a while. The rest of three states never did. He planned for you. You still held the grid.
+        Director Magnus Netherton: Agent, look at me. Seattle lost power for a while. The rest of three states never did. He planned for you. You still stopped the rest.
     }
 - else:
     {breakers_lost:

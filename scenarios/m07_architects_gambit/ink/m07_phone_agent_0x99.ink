@@ -1062,7 +1062,7 @@ RFID cloning guide's in your kit.
 The reader trusts the card and never asks who's holding it.
 
 {badge_obtained:
-    You've got his badge. The reader won't ask who's holding it.
+    You've got his badge. Walk it to the reader.
 - else:
     Hollis's badge works, and so does a copy: stand close while he talks and the cloner reads it. Or the badge station behind his desk.
 }

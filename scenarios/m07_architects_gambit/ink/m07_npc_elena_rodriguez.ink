@@ -161,7 +161,7 @@ Elena Rodriguez: Six hours, one region, ten at night to four in the morning. The
 
 Elena Rodriguez: They moved it to December. It's below freezing out there.
 
-Elena Rodriguez: Hospitals, dialysis, water treatment, all carved out. I asked about each one, and got a schedule with all three carved out.
+Elena Rodriguez: Hospitals, dialysis, water treatment, all carved out. I asked about each one, and got a schedule with all three on it.
 
 Elena Rodriguez: Six hours is long enough that the committee that's ignored this grid for eleven years has to read about it. Nobody hurt.
 
@@ -246,7 +246,7 @@ Elena Rodriguez: There's something else you need to see. Austin.
 ~ revision_heard = true
 #set_global:projection_revised:true
 
-Elena Rodriguez: I got the coordination summaries too. All four cells, one schedule, so we didn't step on each other.
+Elena Rodriguez: I got the coordination summaries. All four cells, one schedule, so we didn't step on each other.
 
 Elena Rodriguez: I read the Austin row because it was the boring one.
 
@@ -344,7 +344,7 @@ Elena Rodriguez: He'll be at the master console. He won't be armed. He'll want t
 + {not asked_vault} [What else is down there?]
     ~ asked_vault = true
     {hollis_resolved == "talked":
-        Elena Rodriguez: Ray told you about the switch plate? Then you have the vault.
+        Elena Rodriguez: If Ray told you about the switch plate, that's the way into the vault.
     - else:
         Elena Rodriguez: Mercer's tech reset the vault keypad after my survey. The plant log's out of date.
         Elena Rodriguez: The new code is the last four of the serial on the transfer switch plate.
