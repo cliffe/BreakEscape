@@ -1454,7 +1454,7 @@ CREDITS
           ]
         },
         {
-          "_comment": "Closing debrief -- Director Netherton. PASS 2: moved here from the break room so its mappings register at game load (lesson 43); the break room may never have been opened. Was keyed on mission_complete, set by a terminal that could be pressed before the confrontation. Now the m06/m07 pattern: opens when the confrontation closes, or on any room entry, once the fate is decided and all four flags are in. start_debrief_cutscene latches it; debrief_played (top of the ink) stops a replay after a reload. Also hosts the all-four-flags latch, so the case is only 'made' when every flag has gone through the relay.",
+          "_comment": "Closing debrief -- Director Netherton. PASS 2: moved here from the break room so its mappings register at game load (lesson 43); the break room may never have been opened. Was keyed on mission_complete, set by a terminal that could be pressed before the confrontation. Once the fate is decided and all four flags are in, the case-file board ('How the case stood') shows first and closing it opens this debrief, then credits. So it opens when the board closes (IntelBoardMinigame only; no other minigame close), when the confrontation closes only if the case was never closed (deduction_closed false, so no board is coming), or on any room entry as the backstop. start_debrief_cutscene latches it; debrief_played (top of the ink) stops a replay after a reload. Also hosts the all-four-flags latch, so the case is only 'made' when every flag has gone through the relay.",
           "id": "closing_debrief",
           "displayName": "Director Magnus Netherton",
           "npcType": "person",
@@ -1573,10 +1573,22 @@ CREDITS
 <% end %>
 <% all_in = "globalVars.fate_decided === true && globalVars.flag1_submitted === true && globalVars.flag2_submitted === true && globalVars.flag3_submitted === true && globalVars.flag4_submitted === true && globalVars.debrief_played !== true && globalVars.start_debrief_cutscene !== true" %>
 <% debrief_triggers = ["conversation_closed:nightshade_confrontation", "minigame_completed", "minigame_failed"] + %w[main_lobby director_office operations_floor intel_analysis server_room security_archives cryptography_lab interrogation_room break_room].map { |r| "room_entered:#{r}" } %>
+<%# EH lock-in: board, then debrief, then credits on every route. The case
+    board opens by itself once fate_decided lifts the hold and the player is
+    idle, so the confrontation's close starts the debrief only when no board
+    is coming (deduction_closed false: the case was never closed). Any other
+    minigame close (the lock-in chat itself is PersonChatMinigame) waits;
+    only the board's close (Finish, X or Esc) starts it. Room entry stays as
+    the backstop. One mapping per trigger: change conditions, never the list. %>
+<% debrief_extra = {
+     "conversation_closed:nightshade_confrontation" => " && globalVars.deduction_closed !== true",
+     "minigame_completed" => " && data.minigameName === 'IntelBoardMinigame'",
+     "minigame_failed" => " && data.minigameName === 'IntelBoardMinigame'"
+   } %>
 <% debrief_triggers.each_with_index do |pat, i| %>
             {
               "eventPattern": "<%= pat %>",
-              "condition": "<%= all_in %>",
+              "condition": "<%= all_in %><%= debrief_extra.fetch(pat, '') %>",
               "setGlobal": { "start_debrief_cutscene": true },
               "conversationMode": "person-chat",
               "targetKnot": "start",
