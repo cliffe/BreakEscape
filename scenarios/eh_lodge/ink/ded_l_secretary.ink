@@ -100,8 +100,13 @@ Siobhan Doyle: Would you? Thank you. The forum's sign-in log will say where it's
 
 === hub ===
 ~ siobhan_clone_shown = false
-{ lodge_siobhan_push_owed and lodge_siobhan_clone_done:
-    -> siobhan_trick_charge ->
+{ lodge_siobhan_push_owed:
+    { lodge_siobhan_clone_done:
+        -> siobhan_trick_charge ->
+    - else:
+        // A reload before the copy was saved: no copy, no charge, and no stale debt for a later clone.
+        ~ lodge_siobhan_push_owed = false
+    }
 }
 { pq_ded_l_secretary_ready and not pq_ded_l_secretary_handed and not siobhan_ready_noted:
     ~ siobhan_ready_noted = true
