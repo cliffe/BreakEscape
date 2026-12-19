@@ -3,7 +3,7 @@ import { resolveBiometricThreshold, evaluateBiometricLock, sampleForServer } fro
 import { normaliseSample } from '../../systems/biometric-samples.js';
 import { generatePrint, drawPrint, patternForOwner } from '../dusting/fingerprint-generator.js';
 import {
-    READER_FORENSIC_LINE, labelForSample, messageForOutcome, headingForOutcome, failureReasonForOutcome, percent
+    READER_FORENSIC_LINE, labelForSample, messageForOutcome, headingForOutcome, failureReasonForOutcome, percent, noSamplesText
 } from './fingerprint-reader-helpers.js';
 import { applyArtSlot } from './fingerprint-art.js';
 import { displayDashes } from '../../utils/display-dashes.js';
@@ -401,7 +401,7 @@ export function startFingerprintReader(lockable, type, lockRequirements, onAccep
             targetType: type, targetId: targetIdFor(lockable, type), result: 'no_samples', owner: requires ?? null
         });
         refuse(lockable, type, 'no_samples', onRefused);
-        window.gameAlert?.(messageForOutcome('no_samples'), 'error', 'Fingerprint Reader', 5000);
+        window.gameAlert?.(noSamplesText(lockable), 'error', 'Fingerprint Reader', 5000);
         return null;
     }
 

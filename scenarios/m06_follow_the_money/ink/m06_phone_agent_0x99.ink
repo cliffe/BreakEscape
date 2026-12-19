@@ -109,6 +109,8 @@ VAR extract_offered = false   // local: the call-in was offered once (survives r
 VAR exchange_infiltrated = false // Synced scenario global: Irina's first conversation closed
 VAR irina_guidance_asked = false // local: "How do I play Volkova?" already taken
 VAR safe_help_level = 0          // local: U-15 safe nudge ladder
+VAR signing_case_tried = false   // Synced scenario global (M14): the player has tried Satoshi's signing case
+VAR case_help_level = 0          // local: M14 signing-case nudge ladder
 
 // ================================================
 // START
@@ -216,8 +218,12 @@ Everything after that is joining up the cells' money.
 + {h_reader()} [The executive wing reader won't take my badge.]
     -> exec_reader_help
 
+// M14 (PX R3): opt-in nudge for Satoshi's signing case, only once the player has tried it.
++ {h_case() and n10() < 4} [His signing case wants a thumbprint.]
+    -> case_help
+
 // PASS 3 P9: relayed copies, on request, only for what isn't picked up yet.
-+ {h_cto() and n10() < 4} [I need her office badge.]
++ {h_cto() and n10c() < 4} [I need her office badge.]
     -> relay_cto_badge
 + {h_word() and n11() < 4} [Send me Volkova's wordlist.]
     -> relay_wordlist
@@ -472,6 +478,8 @@ Try the other way first.
 ~ return found_password_lists && not reacted_password_lists && not flag1_submitted && not server_room_entered
 === function h_reader ===
 ~ return exec_reader_refused && not found_architects_fund && (irina_badge_obtained or irina_badge_cloned) && not irina_exec_badge_given && not exec_reader_asked && not h_exec_relay()
+=== function h_case ===
+~ return signing_case_tried && not signing_record_found && not satoshi_ko
 === function h_cto ===
 ~ return (irina_ko or irina_taken or irina_struck) && not irina_badge_obtained && not irina_badge_cloned && has_keycard
 === function h_word ===
@@ -546,8 +554,14 @@ Try the other way first.
     ~ n += 1
 }
 ~ return n
-=== function n11 ===
+=== function n10c ===
 ~ temp n = n10()
+{h_case():
+    ~ n += 1
+}
+~ return n
+=== function n11 ===
+~ temp n = n10c()
 {h_cto():
     ~ n += 1
 }
@@ -754,6 +768,17 @@ That's the vault account.
 }
 -> hub
 
+=== case_help ===
+#speaker:agent_0x99
+~ case_help_level += 1
+{case_help_level:
+- 1:
+    It's his own print it wants. Something he handles and keeps close, somewhere in his part of the building.
+- else:
+    The framed press clipping in his corridor. His thumb's on the glass.
+}
+-> hub
+
 === exec_reader_help ===
 #speaker:agent_0x99
 ~ exec_reader_asked = true
@@ -775,9 +800,6 @@ That reader wants the spare executive badge, not the CTO one.
     - else:
         Ops signed it out to Volkova. Find the fund first, then you've a reason to ask her for it.
     }
-}
-{resolve_aim_open and not signing_record_found:
-    His signing case wants his thumb. The press clipping in his corridor is a surface he touches.
 }
 -> relay_done
 
