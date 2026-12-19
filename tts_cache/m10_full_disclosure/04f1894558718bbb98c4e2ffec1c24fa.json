@@ -1,13 +1,14 @@
 {
-  "key": "3dfbab21c980e0ed4e4d230d46d22ee3",
+  "key": "04f1894558718bbb98c4e2ffec1c24fa",
   "npc": "tesseract",
-  "text": "Derek gave himself up because I told him to. You were meant to wonder why.",
+  "text": "I told you once I prefer to watch. I've watched you since your first day.",
+  "delivery": "polite only as a threat; no warmth, no amusement; every word measured and final",
   "voice": "Sadaltager",
   "style": "ENTROPY's planner, a man in his sixties, in person at his own console. Deliberately unplaceable -- an educated, faintly mid-Atlantic English with every regional marker sanded off, which could be Western European or North American; keep it consistent throughout. Low pitch that never lifts; quiet, slow, deliberate pace with a lecturer's precision. Faintly amused and courteous to the end. Nothing that happens tonight surprises him, including losing.",
   "language": "en-GB",
   "model": "gemini-3.8-flash-tts",
   "scenario": "m10_full_disclosure",
   "source": "generate",
-  "generated": "2026-11-17",
-  "recorded_at": "2026-11-17T11:45:08Z"
+  "generated": "2026-12-19",
+  "recorded_at": "2026-12-19T21:06:56Z"
 }

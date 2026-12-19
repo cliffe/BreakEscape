@@ -1,13 +1,14 @@
 {
-  "key": "b0c5a05504d7be79ac0cb30f02a5eb33",
+  "key": "e6764f3999a051d49b5522c6ba0baf8b",
   "npc": "tesseract",
-  "text": "It has to be one of you. I won't press it myself. If you do, SAFETYNET admits it hoards weaknesses. If you won't, I stand trial and say it there.",
+  "text": "David Torres lay by his server rack for forty minutes. Twenty would have saved him. I have him as one, too.",
+  "delivery": "polite only as a threat; no warmth, no amusement; every word measured and final",
   "voice": "Sadaltager",
   "style": "ENTROPY's planner, a man in his sixties, in person at his own console. Deliberately unplaceable -- an educated, faintly mid-Atlantic English with every regional marker sanded off, which could be Western European or North American; keep it consistent throughout. Low pitch that never lifts; quiet, slow, deliberate pace with a lecturer's precision. Faintly amused and courteous to the end. Nothing that happens tonight surprises him, including losing.",
   "language": "en-GB",
   "model": "gemini-3.8-flash-tts",
   "scenario": "m10_full_disclosure",
   "source": "generate",
-  "generated": "2026-12-18",
-  "recorded_at": "2026-12-18T15:23:13Z"
+  "generated": "2026-12-19",
+  "recorded_at": "2026-12-19T21:06:56Z"
 }
