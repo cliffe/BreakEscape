@@ -55,6 +55,7 @@ function clock() {
             due.fn();
         }
     };
+    tick.pending = () => timers.length;
     tick.restore = () => { globalThis.setTimeout = realSet; globalThis.clearTimeout = realClear; };
     return tick;
 }
@@ -237,6 +238,7 @@ test('cleanup() on its own leaves no timer or listener behind, in the hold or th
             i.cleanup();
             assert.equal((docListeners.keydown || new Set()).size, 0, 'key listener removed');
             assert.equal(Object.keys(state.panel).length, 0, 'panel listener removed');
+            assert.equal(tick.pending(), 0, 'no timer left pending (hold or clip-wait poll)');
             state.playing = false;
             tick(HOLD * 3 + 3000);
             assert.deepEqual(state.completed, [], 'no timer fires after cleanup');
