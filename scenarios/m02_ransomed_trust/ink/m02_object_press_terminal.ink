@@ -123,6 +123,7 @@ Loaded from the security consultant's evidence, ready to send as one bundle:
 - FY2024 Budget Report (backup appliance replacement deferred, MRI approved)
 - Gary Whitlock's seven warnings, May to November
 - Incident record: how the attackers got in and how the wards are being recovered
+{lore_zds_invoice_found or lore_ghosts_manifesto_found or insider_asset_exposed:Also loaded: {lore_zds_invoice_found:The Zero Day Syndicate invoice. }{lore_ghosts_manifesto_found:The attackers' statement of intent. }{insider_asset_exposed:The inside man named, Graham Reeves, badge SC-4471.}}
 
 One send, to the whole incident list: 43 other trusts and 14 press contacts. Each gets the whole bundle. A send cannot be recalled.
 

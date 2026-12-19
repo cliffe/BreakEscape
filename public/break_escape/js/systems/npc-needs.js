@@ -1368,6 +1368,24 @@ export class NPCNeedsSystem {
             else this._printBlocked(s, null, list, true);
             return true;
         }
+        // Signature tricks slice 4: { visit: { npcId | objectId, useSeconds? } } sends this NPC to that
+        // person or object (kind is always 'visit'; check, workaround and open_room keep their own callers).
+        // The walk starts when the current job ends. A visit that cannot start is dropped after
+        // VISIT_DROP_MS of the NPC being free (npc_visit_dropped with a reason), so nothing hangs.
+        if (cmd && typeof cmd === 'object' && cmd.visit !== undefined) {
+            const v = cmd.visit;
+            if (!v || typeof v !== 'object' || Array.isArray(v)) return false;
+            const hasNpc = v.npcId !== undefined, hasObj = v.objectId !== undefined;
+            if (hasNpc === hasObj) return false;
+            const target = hasNpc ? v.npcId : v.objectId;
+            if (typeof target !== 'string' || !target) return false;
+            let useSeconds;
+            if (v.useSeconds !== undefined) {
+                if (typeof v.useSeconds !== 'number' || !(v.useSeconds >= 1 && v.useSeconds <= 60)) return false;
+                useSeconds = v.useSeconds;
+            }
+            return this.enqueueVisit(npcId, { kind: 'visit', at: hasNpc ? { npcId: target } : { objectId: target }, useSeconds });
+        }
         if (cmd && typeof cmd === 'object' && cmd.set && typeof cmd.set === 'object') {
             for (const [name, v] of Object.entries(cmd.set)) {
                 if (s.needs[name] && Number.isFinite(Number(v))) {
@@ -3101,6 +3119,9 @@ export class NPCNeedsSystem {
 
     _startVisit(s) {
         const v = s.visits[0];
+        // R1 M1: a mapping visit's drop clock starts on the first attempt, when the NPC is free
+        // to walk. Time frozen in a chat or spent in a use does not count against the window.
+        if (v.kind === 'visit' && !v.armed) { v.armed = true; v.queuedAt = this.clockMs; }
         const limit = VISIT_DROP_MS[v.kind === 'check' ? 'check' : 'workaround'];
         // Review R2 m1: nobody walks off to check a resource that works again; the resource is
         // freed, so a later failure on it queues a check afresh

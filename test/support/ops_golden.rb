@@ -26,6 +26,17 @@
 #   3. the `referenced: true` mark Game#mark_referenced_objects! adds to a room object that something
 #      else in the scenario names (card 20b, a client-only hint) is dropped from both sides' answers, as the
 #      fixtures were captured before it existed.
+#
+# Capture is stable on an unchanged scenario: some templates draw per-render values
+# (lodge_ask_* / lodge_push_* rolls, ScenarioBinding PINs and passwords). Replay uses the
+# stored fixture, so those draws are compared there, but a fresh render redraws them and
+# would rewrite the golden. Capture renders each case twice; a field is a draw only when
+# those two fresh renders disagree. reuse_stored_render_values copies the stored value
+# onto those draw fields. A field that matches in both fresh renders but differs from
+# the stored golden is an authored change and keeps the fresh value. If two draws happen
+# to land on the same value, a third render is taken so that field still counts as a draw.
+# keep_existing_capture? then keeps the existing file when the replayed answers and state
+# still match and the script is otherwise unchanged.
 require 'json'
 
 module OpsGolden
@@ -45,6 +56,113 @@ module OpsGolden
 
   def dump(data)
     "#{JSON.pretty_generate(data)}\n"
+  end
+
+  SCRIPT_KEYS = %w[name clock description scenario playerState steps].freeze
+
+  # Copy stored values onto +fresh+ only where +fresh+ and +redraw+ disagree, so a
+  # recapture of an unchanged scenario plays the same script the golden already holds.
+  # Mutates +fresh+. Fields that match in both fresh renders keep the fresh value, even
+  # when they differ from +stored+. If the live scenario has changed beyond those draws,
+  # +fresh+ is left as rendered.
+  def reuse_stored_render_values(fresh, stored, redraw)
+    return fresh unless stored.is_a?(Hash) && fresh.is_a?(Hash) && redraw.is_a?(Hash)
+
+    original = Marshal.load(Marshal.dump(fresh))
+    copy_draw_values!(fresh, redraw, stored)
+    return fresh if script_equal?(fresh, stored)
+
+    fresh.replace(original)
+    fresh
+  end
+
+  # True when a fresh capture can keep the existing file: the script matches and the
+  # answers and state compare as replay does. Does not ignore any field replay checks.
+  def keep_existing_capture?(stored, fresh, defaults:)
+    return false unless stored.is_a?(Hash) && fresh.is_a?(Hash)
+    return false unless script_equal?(stored, fresh)
+
+    compare(stored['expected'] || {}, fresh['expected'] || {}, defaults: defaults).empty?
+  end
+
+  def script_equal?(left, right)
+    SCRIPT_KEYS.all? { |key| left[key] == right[key] }
+  end
+
+  # Walk +fresh+ against a second fresh render. Where they disagree, take the stored
+  # value at that path. Recurse through hashes and arrays of the same shape.
+  def copy_draw_values!(fresh, redraw, stored)
+    case fresh
+    when Hash
+      return unless redraw.is_a?(Hash) && stored.is_a?(Hash)
+
+      fresh.each_key do |key|
+        next unless redraw.key?(key) && stored.key?(key)
+
+        if draw_container?(fresh[key], redraw[key])
+          copy_draw_values!(fresh[key], redraw[key], stored[key])
+        elsif fresh[key] != redraw[key]
+          fresh[key] = deep_copy(stored[key])
+        end
+      end
+    when Array
+      return unless redraw.is_a?(Array) && stored.is_a?(Array)
+      return unless fresh.size == redraw.size && fresh.size == stored.size
+
+      fresh.each_index do |i|
+        if draw_container?(fresh[i], redraw[i])
+          copy_draw_values!(fresh[i], redraw[i], stored[i])
+        elsif fresh[i] != redraw[i]
+          fresh[i] = deep_copy(stored[i])
+        end
+      end
+    end
+  end
+
+  def draw_container?(left, right)
+    (left.is_a?(Hash) && right.is_a?(Hash)) || (left.is_a?(Array) && right.is_a?(Array))
+  end
+
+  def deep_copy(value)
+    Marshal.load(Marshal.dump(value))
+  end
+
+  # A stand-in second render that disagrees with +first+ wherever any later render does.
+  # Used when two draws collide: a third render shows the field still varies.
+  def redraw_with_any_disagreement(first, *others)
+    return deep_copy(first) if others.empty?
+
+    merged = deep_copy(others.first)
+    others.drop(1).each { |other| merge_disagreement!(merged, first, other) }
+    merged
+  end
+
+  def merge_disagreement!(merged, first, other)
+    case first
+    when Hash
+      return unless merged.is_a?(Hash) && other.is_a?(Hash)
+
+      first.each_key do |key|
+        next unless merged.key?(key) && other.key?(key)
+
+        if draw_container?(first[key], other[key]) && draw_container?(first[key], merged[key])
+          merge_disagreement!(merged[key], first[key], other[key])
+        elsif first[key] == merged[key] && first[key] != other[key]
+          merged[key] = deep_copy(other[key])
+        end
+      end
+    when Array
+      return unless merged.is_a?(Array) && other.is_a?(Array)
+      return unless first.size == merged.size && first.size == other.size
+
+      first.each_index do |i|
+        if draw_container?(first[i], other[i]) && draw_container?(first[i], merged[i])
+          merge_disagreement!(merged[i], first[i], other[i])
+        elsif first[i] == merged[i] && first[i] != other[i]
+          merged[i] = deep_copy(other[i])
+        end
+      end
+    end
   end
 
   # Plays the script on a game built from the fixture. +test+ is an ActionDispatch::IntegrationTest

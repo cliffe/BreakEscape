@@ -341,13 +341,14 @@ Dr. Sarah Kim: And the worst of it is, he'll believe it was my idea.
 === protect_gary ===
 ~ player_warned_kim = true
 # influence_increased
-// The task completes when Gary is told (m02_npc_gary_whitlock: kim_wrote_it).
+// S11: her signed statement clears Gary, so the blame task closes here. Telling Gary remains optional talk.
 #set_global:gary_protected:true
 {not kim_statement_given:
     ~ kim_statement_given = true
     #set_global:kim_statement_given:true
     #give_item:notes:kim_statement
 }
+#complete_task:learn_about_scapegoating
 
 Dr. Sarah Kim: You want it in writing.
 
@@ -370,13 +371,14 @@ Dr. Sarah Kim: If they want a name on this, they can have the correct one.
 
 === board_coverup ===
 ~ player_warned_kim = true
-// The task completes when Gary is told (m02_npc_gary_whitlock: kim_wrote_it).
+// S11: her signed statement clears Gary, so the blame task closes here. Telling Gary remains optional talk.
 #set_global:gary_protected:true
 {not kim_statement_given:
     ~ kim_statement_given = true
     #set_global:kim_statement_given:true
     #give_item:notes:kim_statement
 }
+#complete_task:learn_about_scapegoating
 
 Narrator: You describe the email. Board chair to Legal: implementation failure, termination papers, a non-disparagement agreement.
 
