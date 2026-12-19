@@ -247,4 +247,6 @@ test('_forcedCallHasOnlyEndingChoices: true only when close is locked and every 
     assert.equal(fn.call(build({ locked: true, tags: [E, []] })), false, 'another choice is visible');
     assert.equal(fn.call(build({ locked: true, tags: [E, []], hidden: [1] })), true, 'the other choice is hidden');
     assert.equal(fn.call(build({ locked: false, tags: [E] })), false, 'X works on an unlocked call');
+    assert.equal(fn.call(build({ locked: true, tags: [] })), false, 'no choices shown: nothing to call a trap');
+    assert.equal(fn.call(build({ locked: true, tags: [E], hidden: [0] })), false, 'every choice hidden: nothing to call a trap');
 });

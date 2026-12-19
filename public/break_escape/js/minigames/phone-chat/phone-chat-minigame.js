@@ -1865,7 +1865,7 @@ export class PhoneChatMinigame extends MinigameScene {
         const buttons = Array.from(this.ui?.elements?.choicesContainer?.querySelectorAll?.('.choice-button') || []);
         const choices = this.conversation?.engine?.story?.currentChoices || [];
         const visible = buttons.map((b, i) => (b.hidden ? null : i)).filter((i) => i !== null);
-        return visible.every((i) => choiceAsksEnding(choices[i]?.tags));
+        return visible.length > 0 && visible.every((i) => choiceAsksEnding(choices[i]?.tags));
     }
 
     /**
