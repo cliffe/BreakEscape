@@ -456,8 +456,11 @@ export class PhoneChatMinigame extends MinigameScene {
         super.start();
         this._dropBaseEscOnRingerCall?.();
 
-        // Preload intro messages for NPCs without history
-        await this.preloadIntroMessages();
+        // Preload intro messages for NPCs without history. A ringer call already
+        // names its contact, so it skips the whole-phone preload and opens at once.
+        if (!(this.params?.ringerCall && this.currentNPCId)) {
+            await this.preloadIntroMessages();
+        }
 
         // Closed while the intros were preloading (open and close in quick succession),
         // or ended by another minigame opening over it (no complete(), so isActive was
@@ -561,6 +564,7 @@ export class PhoneChatMinigame extends MinigameScene {
 
     async openConversation(npcId) {
         this._resetSkip();   // a skip pressed in the last thread must not carry into this one
+        this._ringerFirstLineShown = false;
         // The phone was closed before this ran (a deferred reopen, e.g. back from notes)
         if (!this.gameState.isActive) return;
         const npc = this.npcManager.getNPC(npcId);
@@ -644,8 +648,9 @@ export class PhoneChatMinigame extends MinigameScene {
         // A ringer call's screen shows only what the caller says in the call: its subtitles
         // take "the line before" from the thread, which would be the contact's preloaded
         // opening ("Queue One here.") or an old text, never spoken on this call. The history
-        // stays in the thread; the terminal look draws a thread, so it keeps it (A2b proof).
-        const callScreenOnly = !!safeParams.ringerCall && safeParams.theme !== 'terminal';
+        // stays in the thread. The terminal look used to keep drawing it (A2b); a live call
+        // then opened on old voicemail rows and looked empty until the new lines typed.
+        const callScreenOnly = !!safeParams.ringerCall;
         if (history.length > 0) {
             this._drawOpenedHistory(history, { conversationHistory, wasPreloadedFirstOpen, explicitStartKnot, callScreenOnly, conversation });
         }
@@ -1087,7 +1092,13 @@ export class PhoneChatMinigame extends MinigameScene {
         for (let i = 0; i < accumulatedMessages.length; i++) {
             const message = accumulatedMessages[i];
             if (!message.trim()) { this._runLineTags(filed[i], npcId, conversation); continue; }
-            if (!(await this._showStoryLine(message, this._scaledPause(TYPING_DELAY_MS), deliveries?.[i] || null))) {
+            // A ringer call's first spoken line starts at once, so the caller is on
+            // screen within about a second of the chat opening.
+            const typingWait = (this.params?.ringerCall && !this._ringerFirstLineShown)
+                ? 0
+                : this._scaledPause(TYPING_DELAY_MS);
+            if (this.params?.ringerCall) this._ringerFirstLineShown = true;
+            if (!(await this._showStoryLine(message, typingWait, deliveries?.[i] || null))) {
                 this._applyLineTags(laterTags(i), npcId, conversation);   // closed: the unshown lines' tags still run
                 this._resetSkip(batch);
                 return;

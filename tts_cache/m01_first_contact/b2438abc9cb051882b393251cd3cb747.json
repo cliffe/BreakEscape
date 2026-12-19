@@ -1,0 +1,13 @@
+{
+  "key": "b2438abc9cb051882b393251cd3cb747",
+  "npc": "derek_lawson",
+  "text": "I'll see myself out. Your people can meet me at the front door.",
+  "voice": "Algieba",
+  "style": "Confident, slightly menacing corporate executive in his late forties. Speak with a consistent British Received Pronunciation accent throughout — do not shift to any other accent. Use a deep, authoritative voice at a measured pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m01_first_contact",
+  "source": "generate",
+  "generated": "2026-12-19",
+  "recorded_at": "2026-12-19T11:00:05Z"
+}

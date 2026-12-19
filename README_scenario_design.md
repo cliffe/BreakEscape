@@ -4841,7 +4841,7 @@ A case lives in four places:
 }
 ```
 
-A route says how the fact is earned: `via` is `npc` (the NPC's ink has `#grant_fact:<id>`), `object` (its `triggerOnInteract` or `revealsFacts`), `trigger` (a top-level trigger's `id`), `timer`, `osint`, `mail` or `favour`. The server grants a claim only for a declared route, and only once the player has reached its room. It works the room out for `npc`, `object` and `trigger`; add `room` when it cannot (DL30, DL38). Add `closedBy: "<global>"` (or a list of up to two globals, any one of which closes the route) on a route that a fade closes (DL7), and give the fact a second route. Each cell's clue count must match the clue's `count` (DL3).
+A route says how the fact is earned: `via` is `npc` (the NPC's ink has `#grant_fact:<id>`), `object` (its `triggerOnInteract` or `revealsFacts`), `trigger` (a top-level trigger's `id`), `timer`, `osint`, `mail` or `favour`. The server grants a claim only for a declared route, and only once the player has reached its room. It works the room out for `npc`, `object` and `trigger`; add `room` when it cannot (DL30, DL38). Add `closedBy: "<global>"` (or a list of up to four globals, any one of which closes the route) on a route that a fade closes (DL7), and give the fact a second route. Each cell's clue count must match the clue's `count` (DL3).
 
 **The case** (`social.deduction`):
 

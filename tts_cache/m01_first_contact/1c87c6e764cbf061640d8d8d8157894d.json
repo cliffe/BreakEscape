@@ -1,0 +1,14 @@
+{
+  "key": "1c87c6e764cbf061640d8d8d8157894d",
+  "npc": "kevin_park",
+  "text": "That session's mine... no. Look at the timestamps. Someone used my credentials remotely.",
+  "delivery": "reading fast, then certain",
+  "voice": "Charon",
+  "style": "Enthusiastic, nerdy tech professional. Speak with a consistent Australian accent throughout — do not shift to any other accent. Use a slightly higher-pitched, energetic voice. Slightly anxious and overworked.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m01_first_contact",
+  "source": "generate",
+  "generated": "2026-12-19",
+  "recorded_at": "2026-12-19T10:59:31Z"
+}

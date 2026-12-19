@@ -1,0 +1,14 @@
+{
+  "key": "5a243c7b002523350ff000dcd0bb60c4",
+  "npc": "maya_chen",
+  "text": "Then listen. We don't have long.",
+  "delivery": "urgent, low",
+  "voice": "Leda",
+  "style": "Content analyst in her late twenties. Speak with a consistent Chinese-American (California) accent throughout — do not shift to any other accent. Soft, mid-to-high pitch; quiet, hesitant pace. Nervous and concerned.",
+  "language": "en-US",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m01_first_contact",
+  "source": "generate",
+  "generated": "2026-12-19",
+  "recorded_at": "2026-12-19T10:59:38Z"
+}

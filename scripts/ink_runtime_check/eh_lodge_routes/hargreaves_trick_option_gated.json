@@ -1,0 +1,32 @@
+{
+ "steps": [
+  {
+   "note": "hargreaves: without the setup the option is not offered, even after the hook line"
+  },
+  {
+   "set": {
+    "ded_l_hargreaves_influence": 10
+   }
+  },
+  {
+   "talk": "hargreaves",
+   "knot": "hub",
+   "picks": [
+    "studying"
+   ]
+  },
+  {
+   "notSaid": [
+    "same restricted volume"
+   ]
+  },
+  {
+   "noFacts": [
+    "lodge_hargreaves_w"
+   ]
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}
