@@ -2122,7 +2122,10 @@ end
 <%# Blind 1218 F4: closing the Kowalczyk choice with X left the player in the room with no pointer. HaX says so, plainly, once the chat is shut with the choice still open. A fight started (wren_fight_live), a finished fight or a Quintero take (wren_at_core) are all excluded. Appended last so no saved once index moves. %>
             { "eventPattern": "conversation_closed:tesseract", "condition": "globalVars.wren_entering === true && !globalVars.wren_at_core && !globalVars.wren_fight_live && !globalVars.wren_down && !globalVars.wren_fight_lost && !globalVars.release_fired", "cooldown": 20000, "sendTimedMessage": { "delay": 1500, "message": "Kowalczyk's at the key, and you haven't answered. Talk to Tesseract again. You have to deal with her.", "skipIfGlobal": "wren_at_core" } },
 <%# Blind 1218 F2c: name_the_sleeper closed when WREN walked in unnamed. The ink says so; this skips the optional alibi check, which can no longer matter. Appended last. %>
-            { "eventPattern": "global_variable_changed:wren_at_core", "condition": "value === true && globalVars.accused === ''", "onceOnly": true, "skipTask": "check_the_alibis" }
+            { "eventPattern": "global_variable_changed:wren_at_core", "condition": "value === true && globalVars.accused === ''", "onceOnly": true, "skipTask": "check_the_alibis" },
+<%# PX-M5: once a partial release has gone, the hall backdoor can no longer be closed for credit. The engine condition evaluator takes no || or brackets, so small and large are split. Appended last so no saved once index moves. %>
+            { "eventPattern": "global_variable_changed:partial_release", "condition": "value === 'small' && !globalVars.backdoor_closed", "onceOnly": true, "skipTask": "close_the_backdoor" },
+            { "eventPattern": "global_variable_changed:partial_release", "condition": "value === 'large' && !globalVars.backdoor_closed", "onceOnly": true, "skipTask": "close_the_backdoor" }
           ]
         },
 <%# --- Nightshade (RL 2.1): the table on three branches, the van on the silent one. Each copy is its own NPC; all koImmune. door_branch(): shown = triple_agent && shown_file; unshown = triple_agent; arrested = arrested && !ko_before_fate; else silent. --- %>

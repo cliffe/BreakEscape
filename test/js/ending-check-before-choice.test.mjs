@@ -70,6 +70,15 @@ test('choiceAsksEnding reads the choice tags', () => {
     assert.equal(H.choiceAsksEnding(undefined), false);
 });
 
+test('choiceAsksEndingEarly detects #ending_check:early; a plain tag is not early', () => {
+    assert.equal(H.choiceAsksEndingEarly(['ending_check:early']), true);
+    assert.equal(H.choiceAsksEndingEarly([' Ending_Check:Early ']), true);
+    assert.equal(H.choiceAsksEnding(['ending_check:early']), true, 'early still asks');
+    assert.equal(H.choiceAsksEndingEarly(['ending_check']), false);
+    assert.equal(H.choiceAsksEndingEarly(['set_global:x:true']), false);
+    assert.equal(H.choiceAsksEndingEarly(undefined), false);
+});
+
 test('confirmEndingBeforeChoice: no tag, nothing open or no module: true at once, nothing asked', async () => {
     let asked = 0;
     const checker = { needsAnswer: () => true, confirm: async () => { asked++; return false; } };
@@ -95,8 +104,32 @@ test('the real popup: Keep going resolves false, End the mission now true and sa
     clickButton('ending-check-end');
     assert.equal(await p, true);
     assert.deepEqual(window.gameState.globalVariables.__ending_confirmed, ['opt_a', 'opt_b']);
+    assert.ok(window.gameState.globalVariables.__ending_committed, 'plain #ending_check commits on End now');
     // A second ask does not show the popup
     assert.equal(window.endingCheck.needsAnswer(), false);
+});
+
+test('#ending_check:early: End now records agreement and leaves __ending_committed unset', async () => {
+    fresh();
+    window.objectivesManager = manager(['opt_a', 'opt_b']);
+    const p = H.confirmEndingBeforeChoice(['ending_check:early']);
+    await tick();
+    assert.ok(document.getElementById(E.ENDING_CHECK_ID), 'the popup is up');
+    clickButton('ending-check-end');
+    assert.equal(await p, true);
+    assert.deepEqual(window.gameState.globalVariables.__ending_confirmed, ['opt_a', 'opt_b']);
+    assert.equal(window.gameState.globalVariables.__ending_committed, undefined, 'early never commits');
+});
+
+test('#ending_check:early with nothing open commits nothing; a plain tag still commits', async () => {
+    fresh();
+    window.objectivesManager = manager([]);
+    assert.equal(await H.confirmEndingBeforeChoice(['ending_check:early']), true);
+    assert.equal(window.gameState.globalVariables.__ending_committed, undefined, 'early nothing-open commits nothing');
+    fresh();
+    window.objectivesManager = manager([]);
+    assert.equal(await H.confirmEndingBeforeChoice(['ending_check']), true);
+    assert.ok(window.gameState.globalVariables.__ending_committed, 'plain nothing-open still commits');
 });
 
 // ---- person chat: the choice is not taken on Keep going ----
@@ -104,8 +137,8 @@ test('the real popup: Keep going resolves false, End the mission now true and sa
 const pc = readFileSync(join(js, 'minigames/person-chat/person-chat-minigame.js'), 'utf8');
 const m = pc.match(/\n    _askEndingBeforeChoice\(choiceIndex\) \{\n([\s\S]*?)\n    \}\n/);
 assert.ok(m, 'person chat _askEndingBeforeChoice found');
-const askEnding = new Function('choiceAsksEnding', 'confirmEndingBeforeChoice', 'window',
-    `return function (choiceIndex) {\n${m[1]}\n};`)(H.choiceAsksEnding, H.confirmEndingBeforeChoice, window);
+const askEnding = new Function('choiceAsksEnding', 'choiceAsksEndingEarly', 'confirmEndingBeforeChoice', 'window',
+    `return function (choiceIndex) {\n${m[1]}\n};`)(H.choiceAsksEnding, H.choiceAsksEndingEarly, H.confirmEndingBeforeChoice, window);
 
 /** A person chat whose handleChoice runs the real gate and records the choices taken. */
 function personChat(choices) {
@@ -142,6 +175,15 @@ test('person chat: Keep going takes nothing; End the mission now takes the choic
     c2.handleChoice(0);
     assert.deepEqual(c2.taken, [0]);
     assert.ok(document.getElementById(E.ENDING_CHECK_ID) === null);
+    assert.ok(window.gameState.globalVariables.__ending_committed, 'plain tag with nothing open commits');
+    // Early tag, nothing open: taken at once, still uncommitted
+    fresh();
+    window.objectivesManager = manager([]);
+    const earlyTagged = [{ text: 'Go on, then.', tags: ['ending_check:early'] }, { text: 'Not yet.', tags: [] }];
+    const cEarly = personChat(earlyTagged);
+    cEarly.handleChoice(0);
+    assert.deepEqual(cEarly.taken, [0]);
+    assert.equal(window.gameState.globalVariables.__ending_committed, undefined, 'early nothing-open commits nothing');
     // An untagged choice never asks
     fresh();
     window.objectivesManager = manager(['opt_a']);
