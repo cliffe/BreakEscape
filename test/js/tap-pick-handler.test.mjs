@@ -88,7 +88,8 @@ const HELPERS = ['findObjectsAtPosition',
     'findNPCsAtPosition', 'findNPCAtPosition', 'findDoorAtPosition', 'allNpcSprites', 'npcBesidePlayer',
     'standPointDeps', 'isSeatOrSwivel', 'npcIsSeated', 'coveringNpcStillInReach', 'useFarTapArrival', 'openCoverArrivalMenu', 'arrivalPointer', 'hitStackKey', 'playerAtFeet', 'inReachFrom', 'inReachNow',
     'feetWithin', 'standsInsideNpc', 'stillThere', 'roomHasActiveHostile', 'walkToDoor', 'showTapMenu', 'tapWalkBlocked',
-    'tapWalkStoppedShort', 'npcWalkBlocked', 'npcWalkStoppedShort', 'tapWalkBusy', 'menuEntryState', 'overlapRetryNext', 'clearOverlapWalk', 'walkTowardNpc', 'npcLineStand', 'npcStandAllSides', 'npcWalkingOut', 'npcRetryNext', 'playerFootD', 'npcReachCentre', 'overlapStoppedShort', 'overlapReachSpan', 'lineClearFromFeet', 'tappedScreenBox'];
+    'tapWalkStoppedShort', 'spriteWorldBounds', 'rectsOverlap', 'npcCoverRect', 'npcCoversFarTap', 'nearestObjectStandClearOfNpcs', 'refuseCoveredRetry', 'retryCoveredFarTap',
+    'npcWalkBlocked', 'npcWalkStoppedShort', 'tapWalkBusy', 'menuEntryState', 'overlapRetryNext', 'clearOverlapWalk', 'walkTowardNpc', 'npcLineStand', 'npcStandAllSides', 'npcWalkingOut', 'npcRetryNext', 'playerFootD', 'npcReachCentre', 'overlapStoppedShort', 'overlapReachSpan', 'lineClearFromFeet', 'worldPathFromFeet', 'pathExistsFromFeet', 'pathWalkFromFeet', 'tappedScreenBox'];
 const STUBS = ['window', 'document', 'Phaser', 'player', 'playerIsMoving', 'pendingGateWalk', 'doorGates',
     'isObjectInInteractionRange', 'sameRoomFrom', 'playerFeet', 'wallClearFrom', 'findClearStandPoint',
     'movePlayerToPoint', 'facePlayerToward', 'startHoldWalk', 'showInteractionMenu', 'isInteractionMenuOpen',
@@ -106,6 +107,8 @@ const IMPORT_NAMES = ['tapWorldPoint', 'isGone', 'swallowWorldPressAfterClose', 
 const body = [
     ...HELPERS.map(fnSource),
     'let pendingCoverRepick = null;',
+    'let coveredTapRetried = false;',
+    'let coveredPathCache = null;',
     stmtSource('const pendingTapUse = createPendingTapUse({'),
     src.match(/^const NPC_STAND_OFFSET = .*;$/m)[0],
     src.match(/^const NPC_RETRY_OFFSET = \d+;$/m)[0],
@@ -117,7 +120,7 @@ const body = [
     stmtSource('const pendingOverlapWalk = createPendingTapUse({'),
     stmtSource('const pendingHandoverWalk = createPendingTapUse({'),
     `const handler = ${handlerSource()};`,
-    'return { handler, pendingTapUse, pendingNpcTalk, pendingDoorUse, pendingOverlapWalk, roomHasActiveHostile, inReachFrom, overlapStoppedShort, overlapReachSpan };'
+    'return { handler, pendingTapUse, pendingNpcTalk, pendingDoorUse, pendingOverlapWalk, pendingHandoverWalk, roomHasActiveHostile, inReachFrom, overlapStoppedShort, overlapReachSpan };'
 ].join('\n\n');
 // playerIsMoving is a live binding in game.js (imported from player.js); a destructured stub
 // would freeze it at false, so the cut text reads it from deps each time
@@ -144,7 +147,7 @@ function npc(id, x, y, extra = {}) {
         shape: (lx, ly) => lx >= 30 && lx < 50 && ly >= 22 && ly < 62, ...extra });
 }
 
-function world({ player, objects = [], npcs = [], doors = [], hostile = [], ko = [], roomOf = () => 'r1', confirmOpen = false, inUse = {}, findStand = () => null, camera = {} }) {
+function world({ player, objects = [], npcs = [], doors = [], hostile = [], ko = [], roomOf = () => 'r1', confirmOpen = false, inUse = {}, findStand = () => null, camera = {}, wallClear = () => true }) {
     const log = [];
     const sprites = new Map([...objects, ...npcs].map(s => [s.id, s]));
     const state = { menuOpen: false, moving: false };
@@ -186,7 +189,7 @@ function world({ player, objects = [], npcs = [], doors = [], hostile = [], ko =
         ARRIVAL_THRESHOLD: 8,
         sameRoomFrom: (from, t) => roomOf(from) === roomOf(t),
         playerFeet: (p) => ({ x: p.x, y: p.y, room: p.room }),
-        wallClearFrom: () => true,
+        wallClearFrom: wallClear,
         findClearStandPoint: (...a) => findStand(...a),
         movePlayerToPoint: (x, y, opts) => { log.push(`walk:${Math.round(x)},${Math.round(y)}`); state.moveOpts = opts; state.moving = true; },
         facePlayerToward: () => {},
@@ -203,9 +206,9 @@ function world({ player, objects = [], npcs = [], doors = [], hostile = [], ko =
         cameras: { main: { scrollX: 0, scrollY: 0, ...camera } },
         textures: { getPixelAlpha: (x, y, key) => (sprites.get(key)?.shape ? (sprites.get(key).shape(x, y) ? 255 : 0) : 255) }
     };
-    const { handler, pendingTapUse, pendingNpcTalk, pendingDoorUse, pendingOverlapWalk, roomHasActiveHostile, inReachFrom, overlapStoppedShort, overlapReachSpan } = factory.call(scene, deps);
+    const { handler, pendingTapUse, pendingNpcTalk, pendingDoorUse, pendingOverlapWalk, pendingHandoverWalk, roomHasActiveHostile, inReachFrom, overlapStoppedShort, overlapReachSpan } = factory.call(scene, deps);
     const tap = (x, y) => handler.call(scene, { x, y, rightButtonDown: () => false, event: {} });
-    return { ovr, tap, log, state, pendingTapUse, pendingNpcTalk, pendingDoorUse, pendingOverlapWalk, roomHasActiveHostile, inReachFrom, overlapStoppedShort, overlapReachSpan, win, deps };
+    return { ovr, tap, log, state, pendingTapUse, pendingNpcTalk, pendingDoorUse, pendingOverlapWalk, pendingHandoverWalk, roomHasActiveHostile, inReachFrom, overlapStoppedShort, overlapReachSpan, win, deps };
 }
 const walkedTo = (log) => log.some(l => l.startsWith('walk:'));
 
@@ -2290,5 +2293,324 @@ test('handler far-tap: a seated NPC in a sit_ animation over a PC also talks', (
     const w = world({ player, objects: [pc], npcs: [omar] });
     w.tap(120, 100);
     assert.equal(w.pendingNpcTalk.get()?.obj, omar, w.log.join());
+    assert.equal(w.pendingTapUse.get(), null);
+});
+
+// ── far tap on a covered target that stops short (m02 cov1) ──
+const cov1Dock = () => sprite('bed2_pump_dock', 276, 28, 22, 70, { depth: 10 });
+const cov1Nurse = () => npc('roaming_ward_nurse', 254, 101, { depth: 80 });   // frame 214,61 80x80
+// findClearStandPoint rings only 32 px round the dock origin (back wall); a floor stand
+// beside it is further than that, so these two cases feed the retry's accept/walkOf a
+// live-like pair: the blocked stand in her body, and a reachable cell to the dock's right
+const cov1StandSearch = (cands) => (obj, player, pfm, range, opts) => {
+    let best = null, bestWalk = Infinity;
+    for (const c of cands) {
+        if (opts?.accept && !opts.accept(c)) continue;
+        const walk = typeof opts?.walkOf === 'function' ? opts.walkOf(c) : Math.hypot(c.x - player.x, c.y - player.y);
+        if (!Number.isFinite(walk) || !(walk < bestWalk)) continue;
+        best = { x: c.x, y: c.y };
+        bestWalk = walk;
+    }
+    return best;
+};
+
+test('handler cov1: a far tap on the dock under the nurse walks, and a stop short retries once instead of toasting', () => {
+    const player = { x: 108, y: 93 };
+    const w = world({
+        player, objects: [cov1Dock()], npcs: [cov1Nurse()],
+        findStand: () => ({ x: 270, y: 110 })
+    });
+    w.win.pathfindingManager = { findNearestWalkableWorldCell: (x, y) => ({ x, y }) };
+    w.tap(287, 63);
+    assert.ok(walkedTo(w.log), w.log.join());
+    assert.equal(w.pendingTapUse.get()?.obj?.id, 'bed2_pump_dock');
+    player.x = 203; player.y = 93; w.state.moving = false;   // cov1: stopped ~89 px short
+    const t0 = Date.now();
+    w.pendingTapUse.update(t0 + 500);
+    assert.ok(!w.log.some(l => l.startsWith('alert:')), 'no toast on the covered stop: ' + w.log.join());
+    assert.equal(w.log.filter(l => l.startsWith('walk:')).length, 2, 'one retry walk: ' + w.log.join());
+    assert.equal(w.pendingTapUse.get()?.obj?.id, 'bed2_pump_dock', 'still armed to use on arrival');
+    assert.ok(w.win.__overlapStand?.stand, 'the retry records a stand for the live proof');
+});
+
+test('handler cov1: the retry walk arriving in reach uses the dock when the nurse has gone', () => {
+    const player = { x: 108, y: 93 };
+    const nurse = cov1Nurse();
+    const w = world({
+        player, objects: [cov1Dock()], npcs: [nurse],
+        findStand: () => ({ x: 270, y: 110 })
+    });
+    w.win.pathfindingManager = { findNearestWalkableWorldCell: (x, y) => ({ x, y }) };
+    w.tap(287, 63);
+    player.x = 203; player.y = 93; w.state.moving = false;
+    w.pendingTapUse.update(Date.now() + 500);
+    nurse.x = 150; nurse.y = 101;
+    nurse.getBounds = () => ({ left: 110, top: 61, right: 190, bottom: 141 });
+    player.x = 287; player.y = 90; w.state.moving = false;
+    w.pendingTapUse.update(Date.now());
+    assert.ok(w.log.includes('use:bed2_pump_dock'), w.log.join());
+});
+
+test('handler cov1: a second stop short after the retry keeps the ordinary toast', () => {
+    const player = { x: 108, y: 93 };
+    const w = world({
+        player, objects: [cov1Dock()], npcs: [cov1Nurse()],
+        findStand: () => ({ x: 270, y: 110 })
+    });
+    w.win.pathfindingManager = { findNearestWalkableWorldCell: (x, y) => ({ x, y }) };
+    w.tap(287, 63);
+    player.x = 203; player.y = 93; w.state.moving = false;
+    const t0 = Date.now();
+    w.pendingTapUse.update(t0 + 500);
+    w.state.moving = false;
+    w.pendingTapUse.update(t0 + 1200);
+    assert.ok(w.log.some(l => l.startsWith('alert:')), 'the second stop toasts: ' + w.log.join());
+    assert.equal(w.pendingTapUse.get(), null);
+});
+
+test('handler cov1: a hostile in the room keeps the toast and does not retry', () => {
+    const player = { x: 108, y: 93 };
+    const w = world({
+        player, objects: [cov1Dock()], npcs: [cov1Nurse()], hostile: ['roaming_ward_nurse'],
+        findStand: () => ({ x: 270, y: 110 })
+    });
+    w.win.pathfindingManager = { findNearestWalkableWorldCell: (x, y) => ({ x, y }) };
+    w.tap(287, 63);
+    player.x = 203; player.y = 93; w.state.moving = false;
+    w.pendingTapUse.update(Date.now() + 500);
+    assert.equal(w.log.filter(l => l.startsWith('walk:')).length, 1, 'no retry in a fight: ' + w.log.join());
+    assert.ok(w.log.some(l => l.startsWith('alert:')), w.log.join());
+});
+
+test('handler: a far tap that stops short with nobody covering still toasts', () => {
+    const player = { x: 50, y: 50 };
+    const note = sprite('note', 120, 100, 10, 10);
+    const w = world({ player, objects: [note] });
+    w.tap(125, 105);
+    w.state.moving = false;
+    const t0 = Date.now();
+    w.pendingTapUse.update(t0 + 500);
+    w.pendingTapUse.update(t0 + 600);
+    assert.deepEqual(w.log.filter(l => l.startsWith('alert:')), ["alert:Can't reach it from here."]);
+});
+
+test('handler cov1: arrival after the retry opens the cover menu when the nurse is still on her figure', () => {
+    const player = { x: 40, y: 80 };
+    const nurse = npc('roaming_ward_nurse', 160, 80, { depth: 80 });   // figure x 150-170, y 62-102
+    const dock = sprite('bed2_pump_dock', 154, 70, 12, 20, { depth: 95 });
+    const w = world({
+        player, objects: [dock], npcs: [nurse],
+        findStand: () => ({ x: 160, y: 110 })
+    });
+    w.win.pathfindingManager = { findNearestWalkableWorldCell: (x, y) => ({ x, y }) };
+    w.tap(160, 80);                              // on her figure and the dock
+    assert.equal(w.pendingTapUse.get()?.obj, dock, w.log.join());
+    player.x = 80; player.y = 80; w.state.moving = false;
+    w.pendingTapUse.update(Date.now() + 500);
+    assert.equal(w.log.filter(l => l.startsWith('walk:')).length, 2, 'one retry walk: ' + w.log.join());
+    player.x = 160; player.y = 90; w.state.moving = false;   // in reach of the dock and of her
+    w.pendingTapUse.update(Date.now());
+    assert.ok(w.log.some(l => l.startsWith('menu:')), 'cover menu on arrival: ' + w.log.join());
+    assert.ok(!w.log.includes('use:bed2_pump_dock'), 'the dock is not used while she is still there: ' + w.log.join());
+});
+
+test('handler cov1: a new tap during the retry walk cancels it, and nothing is used on arrival', () => {
+    const player = { x: 108, y: 93 };
+    const w = world({
+        player, objects: [cov1Dock()], npcs: [cov1Nurse()],
+        findStand: () => ({ x: 270, y: 110 })
+    });
+    w.win.pathfindingManager = { findNearestWalkableWorldCell: (x, y) => ({ x, y }) };
+    w.tap(287, 63);
+    player.x = 203; player.y = 93; w.state.moving = false;
+    w.pendingTapUse.update(Date.now() + 500);
+    assert.equal(w.log.filter(l => l.startsWith('walk:')).length, 2, w.log.join());
+    w.tap(50, 50);                               // a new tap on empty floor
+    assert.equal(w.pendingTapUse.get(), null, 'the retry walk is dropped');
+    player.x = 287; player.y = 90; w.state.moving = false;
+    w.pendingTapUse.update(Date.now());
+    assert.ok(!w.log.includes('use:bed2_pump_dock'), w.log.join());
+});
+
+test('handler cov1: a new tap mid-retry gets its own single retry on the next stop short', () => {
+    const player = { x: 108, y: 93 };
+    const w = world({
+        player, objects: [cov1Dock()], npcs: [cov1Nurse()],
+        findStand: () => ({ x: 270, y: 110 })
+    });
+    w.win.pathfindingManager = { findNearestWalkableWorldCell: (x, y) => ({ x, y }) };
+    w.tap(287, 63);
+    player.x = 203; player.y = 93; w.state.moving = false;
+    w.pendingTapUse.update(Date.now() + 500);
+    player.x = 108; player.y = 93;
+    w.tap(287, 63);                              // new tap: coveredTapRetried is cleared
+    assert.equal(w.pendingTapUse.get()?.obj?.id, 'bed2_pump_dock');
+    player.x = 203; player.y = 93; w.state.moving = false;
+    w.pendingTapUse.update(Date.now() + 500);
+    assert.ok(!w.log.some(l => l.startsWith('alert:')), 'the new tap retries once: ' + w.log.join());
+    assert.equal(w.pendingTapUse.get()?.obj?.id, 'bed2_pump_dock');
+});
+
+test('handler cov1: a wall between the feet and the dock keeps the toast and does not retry', () => {
+    const player = { x: 108, y: 93 };
+    let clear = true;
+    const w = world({
+        player, objects: [cov1Dock()], npcs: [cov1Nurse()],
+        findStand: () => ({ x: 270, y: 110 }),
+        wallClear: () => clear
+    });
+    w.win.pathfindingManager = { findNearestWalkableWorldCell: (x, y) => ({ x, y }) };
+    w.tap(287, 63);
+    clear = false;                               // the first walk found a stand; the retry must refuse
+    player.x = 203; player.y = 93; w.state.moving = false;
+    w.pendingTapUse.update(Date.now() + 500);
+    assert.equal(w.log.filter(l => l.startsWith('walk:')).length, 1, 'no retry through a wall: ' + w.log.join());
+    assert.ok(w.log.some(l => l.startsWith('alert:')), w.log.join());
+});
+
+test('handler cov1: a far tap on a shut door that stops short toasts and does not retry', () => {
+    const door = doorAt('door1', 100, 100);
+    const w = world({ player: { x: 300, y: 300 }, doors: [door] });
+    w.tap(100, 100);
+    assert.equal(w.pendingDoorUse.get()?.obj, door, w.log.join());
+    w.win.player.x = 200; w.win.player.y = 200; w.state.moving = false;
+    const t0 = Date.now();
+    w.pendingDoorUse.update(t0 + 500);
+    w.pendingDoorUse.update(t0 + 600);
+    assert.equal(w.log.filter(l => l.startsWith('walk:')).length, 1, 'doors keep their own path: ' + w.log.join());
+    assert.ok(w.log.some(l => l.startsWith('alert:')), w.log.join());
+    assert.equal(w.pendingDoorUse.get(), null);
+});
+
+test('handler cov1: a covered object in another room is walked to, not armed, and does not retry', () => {
+    const player = { x: 108, y: 93 };
+    const dock = cov1Dock();
+    const w = world({
+        player, objects: [dock], npcs: [cov1Nurse()],
+        findStand: () => ({ x: 270, y: 110 }),
+        roomOf: (t) => (t && t.id === 'bed2_pump_dock' ? 'r2' : 'r1')
+    });
+    w.win.pathfindingManager = { findNearestWalkableWorldCell: (x, y) => ({ x, y }) };
+    w.tap(287, 63);
+    assert.ok(walkedTo(w.log), w.log.join());
+    assert.equal(w.pendingTapUse.get(), null, 'another room is not used on arrival');
+    player.x = 203; player.y = 93; w.state.moving = false;
+    w.pendingTapUse.update(Date.now() + 500);
+    assert.equal(w.log.filter(l => l.startsWith('walk:')).length, 1, 'no covered retry into another room: ' + w.log.join());
+    assert.ok(!w.log.includes('use:bed2_pump_dock'), w.log.join());
+});
+
+test('handler cov1: the overlap hand-over still toasts on a covered stop short', () => {
+    const player = { x: 108, y: 93 };
+    const dock = cov1Dock();
+    const w = world({
+        player, objects: [dock], npcs: [cov1Nurse()],
+        findStand: () => ({ x: 270, y: 110 })
+    });
+    w.win.pathfindingManager = { findNearestWalkableWorldCell: (x, y) => ({ x, y }) };
+    w.overlapStoppedShort([dock]);
+    assert.equal(w.pendingHandoverWalk.get()?.obj, dock, w.log.join());
+    player.x = 203; player.y = 93; w.state.moving = false;
+    const t0 = Date.now();
+    w.pendingHandoverWalk.update(t0 + 500);
+    w.pendingHandoverWalk.update(t0 + 600);
+    assert.equal(w.log.filter(l => l.startsWith('walk:')).length, 1, 'walkOnly does not retry: ' + w.log.join());
+    assert.ok(w.log.some(l => l.startsWith('alert:')), w.log.join());
+    assert.ok(!w.log.includes('use:bed2_pump_dock'), w.log.join());
+});
+
+test('handler cov1: a walk blocked by the covering nurse retries once onto a reachable stand', () => {
+    const player = { x: 108, y: 93 };
+    const w = world({
+        player, objects: [cov1Dock()], npcs: [cov1Nurse()],
+        findStand: () => ({ x: 270, y: 110 })
+    });
+    w.win.pathfindingManager = { findNearestWalkableWorldCell: (x, y) => ({ x, y }) };
+    w.tap(287, 63);
+    w.pendingTapUse.update(Date.now() + 1500);   // on a path, feet still: blocked
+    assert.ok(!w.log.some(l => l.startsWith('alert:')), 'no toast on the covered block: ' + w.log.join());
+    assert.equal(w.log.filter(l => l.startsWith('walk:')).length, 2, 'one retry walk: ' + w.log.join());
+    assert.equal(w.pendingTapUse.get()?.obj?.id, 'bed2_pump_dock', 'still armed to use on arrival');
+});
+
+test('handler cov1: covered, no straight line, a path exists: retry walks to the reachable stand and arms the use', () => {
+    const player = {
+        x: 108, y: 93,
+        body: { center: { x: 108, y: 93 }, halfWidth: 9, halfHeight: 5, width: 18, height: 10 }
+    };
+    const dock = cov1Dock();
+    const nurse = cov1Nurse();
+    // Body covers the default stand in front of the dock, so the joint stand is unusable
+    // and the retry has to take the object-only fallback (live stand 260,124 sat in her body)
+    nurse.body = { enable: true, left: 230, top: 60, right: 290, bottom: 145, center: { x: 254, y: 132 } };
+    const w = world({
+        player, objects: [dock], npcs: [nurse],
+        findStand: cov1StandSearch([{ x: 260, y: 124 }, { x: 310, y: 110 }])
+    });
+    w.win.pathfindingManager = {
+        findNearestWalkableWorldCell: (x, y) => ({ x, y }),
+        hasPlayerLineOfSight: () => false,
+        getNpcBodyRects: () => [{ left: 230, top: 60, right: 290, bottom: 145 }],
+        worldPathfinder: { enableSync() {}, disableSync() {} },
+        findWorldPath(sx, sy, ex, ey, cb) {
+            // A route round her to a stand on the dock's right (live: x ~300–320, y ~100–125)
+            if (ex >= 300 && ey >= 90 && ey <= 130) cb([{ x: 200, y: 110 }, { x: ex, y: ey }]);
+            else cb(null);
+        }
+    };
+    w.tap(287, 63);
+    player.x = 129; player.y = 103;
+    player.body.center = { x: 129, y: 103 };
+    w.state.moving = false;
+    w.pendingTapUse.update(Date.now() + 500);
+    assert.ok(!w.log.some(l => l.startsWith('alert:')), 'no toast when a path exists: ' + w.log.join());
+    const walks = w.log.filter(l => l.startsWith('walk:'));
+    assert.equal(walks.length, 2, 'one retry walk: ' + w.log.join());
+    const dest = walks[1].slice(5).split(',').map(Number);
+    assert.ok(dest[0] >= 300 && dest[1] >= 90 && dest[1] <= 130, 'retry walks to the reachable stand: ' + walks[1]);
+    assert.equal(w.pendingTapUse.get()?.obj?.id, 'bed2_pump_dock', 'still armed to use on arrival');
+});
+
+test('handler cov1: covered, no straight line, no path at all: toast', () => {
+    const player = {
+        x: 108, y: 93,
+        body: { center: { x: 108, y: 93 }, halfWidth: 9, halfHeight: 5, width: 18, height: 10 }
+    };
+    const dock = cov1Dock();
+    const nurse = cov1Nurse();
+    nurse.body = { enable: true, left: 230, top: 60, right: 290, bottom: 145, center: { x: 254, y: 132 } };
+    const w = world({
+        player, objects: [dock], npcs: [nurse],
+        findStand: cov1StandSearch([{ x: 260, y: 124 }, { x: 310, y: 110 }])
+    });
+    w.win.pathfindingManager = {
+        findNearestWalkableWorldCell: (x, y) => ({ x, y }),
+        hasPlayerLineOfSight: () => false,
+        getNpcBodyRects: () => [{ left: 230, top: 60, right: 290, bottom: 145 }],
+        worldPathfinder: { enableSync() {}, disableSync() {} },
+        findWorldPath(sx, sy, ex, ey, cb) { cb(null); }
+    };
+    w.tap(287, 63);
+    player.x = 129; player.y = 103;
+    player.body.center = { x: 129, y: 103 };
+    w.state.moving = false;
+    w.pendingTapUse.update(Date.now() + 500);
+    assert.equal(w.log.filter(l => l.startsWith('walk:')).length, 1, 'no retry without a path: ' + w.log.join());
+    assert.ok(w.log.some(l => l.startsWith('alert:')), 'toast when no path: ' + w.log.join());
+    assert.equal(w.pendingTapUse.get(), null);
+});
+
+test('handler cov1: a second block after the retry keeps the ordinary toast', () => {
+    const player = { x: 108, y: 93 };
+    const w = world({
+        player, objects: [cov1Dock()], npcs: [cov1Nurse()],
+        findStand: () => ({ x: 270, y: 110 })
+    });
+    w.win.pathfindingManager = { findNearestWalkableWorldCell: (x, y) => ({ x, y }) };
+    w.tap(287, 63);
+    const t0 = Date.now();
+    w.pendingTapUse.update(t0 + 1500);
+    w.pendingTapUse.update(t0 + 3100);           // retry walk also blocked
+    assert.ok(w.log.some(l => l.startsWith('alert:')), 'the second block toasts: ' + w.log.join());
     assert.equal(w.pendingTapUse.get(), null);
 });
