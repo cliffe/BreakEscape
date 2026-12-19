@@ -101,7 +101,7 @@ Dr Ruth Halloran: Find whoever did this, and quickly. Patricia says it's one of 
 ~ halloran_influence += 5
 #influence_increased
 
-Dr Ruth Halloran: Heisenberg is quantum-safe key exchange for the new national emergency dispatch network. The system that routes nine-nine-nine calls.
+Dr Ruth Halloran: They've been taking the production keys and the rotation schedule. Years of lattice work.
 
 Dr Ruth Halloran: Lattice-based, built to survive a quantum computer. That's a problem for the 2030s.
 
@@ -362,7 +362,12 @@ Dr Ruth Halloran: What happens to him now?
     ~ hub_quiet = true
     -> hub
 
-+ {final_choice != ""} [It's out of my hands now.]
++ {final_choice == "combat_lethal"} [He's dead. I'm sorry.]
+    Dr Ruth Halloran: Then there's nothing left to decide. I signed his overtime.
+    ~ hub_quiet = true
+    -> hub
+
++ {final_choice != "" and final_choice != "combat_lethal"} [It's out of my hands now.]
     Dr Ruth Halloran: It was never in yours. I signed his overtime.
     ~ hub_quiet = true
     -> hub

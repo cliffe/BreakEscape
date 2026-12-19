@@ -57,6 +57,7 @@ VAR recruiter_deal_confessed = false
 VAR recruiter_discussed = false // Synced scenario global: the player told HaX about the Recruiter's call (set by m05_phone_agent_0x99 topic_recruiter)
 VAR found_stand_down_email = false
 VAR envelope_posted = false // Synced scenario global (S6): Torres posted the TalentStack envelope on the turn route; set by the scenario
+VAR envelope_taken = false // Synced scenario global: the player holds the TalentStack envelope; set on pickup
 VAR patricia_cabinet_picked = false // Synced scenario global (S6): the player picked Patricia's filing cabinet; set by m05_npc_patricia_morgan
 
 VAR player_name = "Agent 0x00"
@@ -258,7 +259,8 @@ Narrator: SAFETYNET headquarters, Thursday, nine o'clock. HaX has your report up
 // PASS 4 (whodunnit): how the player read the badge log.
 {
 - halloran_accused:
-    Agent HaX: Dr Halloran spent hours suspended because of a badge log read halfway. She was in Zurich. She's lodged a complaint, and she's right to.
+    Agent HaX: Dr Halloran spent the evening suspended on a half-read badge log. She was in Zurich the night that log names.
+    Agent HaX: She's lodged a complaint, and she's right to.
 // Struggling run A (D3): a wrong name or reason (with or without the log reasoning).
 - torres_reason_guessed:
     Agent HaX: You gave a wrong name or a wrong reason before the right one. Patricia's report says so, and so does mine.
@@ -284,10 +286,11 @@ Narrator: SAFETYNET headquarters, Thursday, nine o'clock. HaX has your report up
         Agent HaX: Dr Halloran is off work. Her division lost its two most senior people in one night.
     }
 }
+{friendly_kos() > 0 and (thandiwe_ko or niamh_ko or bernadette_ko):
+    Agent HaX: Office staff went down as well. They weren't in this.
+}
 
 Agent HaX: Every locked door in that building, you opened on someone else's trust. A colleague's badge, a colleague's password, his thumbprint.
-
-Agent HaX: In the logs, that looks exactly like an insider. It's why nobody saw him.
 
 -> torres_outcome
 
@@ -392,7 +395,7 @@ Agent HaX: Elena's treatment is unfunded. There's no deal to hang it on.
 - else:
     Agent HaX: You backed off and I called it in. Patricia's guards walked him out, and she handed him to the police.
 }
-Agent HaX: He hasn't said a word since. Nobody talked to him with the upload dead, so there was never a deal to offer.
+Agent HaX: He hasn't said a word since. Nobody got a word out of him.
 Agent HaX: Elena's treatment is unfunded. Sofia and Miguel have a father on remand.
 -> campaign_impact_arrested_no_coop
 
@@ -407,6 +410,10 @@ Agent HaX: Elena's treatment is unfunded. Sofia and Miguel have a father on rema
 }
 
 Agent HaX: Elena's treatment is unfunded. She has months, maybe. Sofia and Miguel may watch that with their father on remand.
+
+{envelope_taken and not envelope_posted:
+    Agent HaX: You kept the TalentStack envelope. The names stay with us.
+}
 
 -> campaign_impact_arrested_no_coop
 
@@ -430,6 +437,10 @@ Agent HaX: He talked to you before the police arrived. Everything he knows about
 Agent HaX: She starts on Monday, and we're paying. What happens to him is the court's business now. We couldn't promise him anything there, and you didn't.
 
 Agent HaX: What he gave us is less than a double agent would. A good deal more than nothing, and clean.
+
+{envelope_taken and not envelope_posted:
+    Agent HaX: You kept the TalentStack envelope. The names stay with us.
+}
 
 -> recruiter_reckoning
 
@@ -491,22 +502,21 @@ Agent HaX: Your consultant cover is burnt, and Netherton wants you in his office
 }
 
 // S6: the call is post-fate now, and the envelope is what the player left.
-{found_pipeline_list:
-    Agent HaX: You left the envelope. Forty-seven people will get her call.
-- else:
-    Agent HaX: You left the envelope. Others will get her call.
-}
+Agent HaX: The names in that envelope will get her call next. Some of them will say yes.
 
 Agent HaX: The phone logs show four minutes from a TalentStack number, once Torres was dealt with. Long enough to say yes.
 
-+ [She offered to keep me out of it for the list. I said yes.]
++ {found_pipeline_list} [She offered to keep me out of it for the list. I said yes.]
     ~ recruiter_deal_confessed = true
-    Agent HaX: ...Thank you for telling me. That's the only reason this stays between us.
-    {found_pipeline_list:
-        Agent HaX: We'll warn the forty-seven we can reach. It's late, and some will already have signed. That's on the record now, and on you.
-    - else:
-        Agent HaX: Whatever was in that envelope, it's with her courier now. That's on the record, and on you.
-    }
+    Agent HaX: ...Thank you for telling me.
+    Agent HaX: We'll warn the forty-seven we can reach. It's late, and some will already have signed. That's on the record, and on you.
+    ~ handler_trust = handler_trust - 10
+    -> future_implications
+
++ {not found_pipeline_list} [Leave her envelope, she said, and she'd keep me out. I said yes.]
+    ~ recruiter_deal_confessed = true
+    Agent HaX: ...Thank you for telling me.
+    Agent HaX: Whatever was in that envelope, it's with her courier now. That's on the record, and on you.
     ~ handler_trust = handler_trust - 10
     -> future_implications
 
