@@ -128,6 +128,18 @@ test('social_media: no object satisfies it, an error only with "phone": false', 
     assert.ok(has(noPhone, "need 'social_media' has no object"), noPhone.join('\n'));
 });
 
+// eh_lodge: a social_media place private to another NPC excludes it, but the phone still meets
+// the need, so the leash error is only for "phone": false
+test('social_media: every place private to someone else, an error only with "phone": false', { skip }, () => {
+    const social = { social_media: { decayPerMin: 4, urgentAt: 40 } };
+    const kiosk = { id: 'kitchen_kiosk', type: 'pc', private: true, owner: ['rosa'], affordance: { satisfies: ['social_media'], restores: 18 } };
+    const sc = (npc) => office({ npc: { needs: social, needsRooms: ['kitchen'], ...npc }, objects: { kitchen: [cooler('kitchen_cooler'), kiosk] } });
+    const withPhone = check(sc({}));
+    assert.ok(!has(withPhone, "NPC 'tom' need 'social_media' is impossible"), withPhone.join('\n'));
+    const noPhone = check(sc({ phone: false }));
+    assert.ok(has(noPhone, "NPC 'tom' need 'social_media' is impossible under its room leash"), noPhone.join('\n'));
+});
+
 // q53 (f): interests.<tag>.noticeRadius
 const noticeSc = (noticeRadius) => office({
     npc: { needs: undefined, interests: { post: { weight: 2, noticeRadius } } },
