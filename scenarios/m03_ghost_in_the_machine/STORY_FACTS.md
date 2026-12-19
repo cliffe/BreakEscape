@@ -67,7 +67,7 @@ Pronouns: "field" = `sc` gender field or voice style only; "text" = in-game text
 | Agent HaX | handler | none in player-visible text or field; comments say "she" (see below) | briefing and debrief in person; phone at the mission | in person, phone | Aoede |
 | Director Magnus Netherton | SAFETYNET director | he (field; text `closing` "He had me write") | briefing only | in person | Charon |
 | Agent 0x47 "Nightshade" | technical analyst | they/them: no field. Narration "a man in a lab coat ... he built himself" (`brief:start`) is not tied to him by name | briefing | in person | Enceladus |
-| Victoria Sterling ("Ms. Sterling", "Sterling", sign-off "Sable") | CEO of WhiteHat, Sable of Zero Day | she (field, text) | conference room by day; night call in the conference room | in person | Despina |
+| Victoria Sterling ("Ms. Sterling", "Sterling", sign-off "Sable") | CEO of WhiteHat, Sable of Zero Day | she (field, text) | conference room by day; night call in the conference room | in person; phone once (OC1) | Despina |
 | Danny Foster ("Mr Foster", "D. Foster") | consultant; drew the 214-site survey | he (field, text) | his office, south side of the executive wing | in person | Iapetus |
 | Ffion Rees | receptionist, mid-twenties, Cardiff | she (field, text) | reception desk | in person | Kore |
 | Terry Mott | contract night guard, in his fifties, South London | he (field) | executive wing patrol | in person | Algieba |
@@ -152,7 +152,7 @@ SAFETYNET. ENTROPY. Zero Day Syndicate (cell lead "0day"; Sterling is Sable). Ra
 | 4 | flags | `hax:hint_network` "Submit all four at the drop-site terminal" |
 | 2010 | WhiteHat founded | `sc` lore_fragment_1 |
 | 3 pm / 11 pm / 6 am | appointment / night return / Terry's shift end | section 2 |
-| about thirty seconds | the Darkside step on Sterling's custom-key card, run after the read; the read happens during the whiteboard talk and drops if she walks off | `vic:clone_rfid_opportunity` "Darkside comes after, about thirty seconds"; `brief:topic_clone`; `hax:hint_clone`, `hax:hint_rfid`, `hax:request_rfid_guide` (agreed 6 Dec) |
+| about thirty seconds | the Darkside step on Sterling's custom-key card, run after the read; the read happens during the whiteboard talk and drops if she walks off | `brief:topic_clone`; `hax:hint_clone`, `hax:hint_rfid`, `hax:request_rfid_guide` (agreed 6 Dec). The clone narrator keeps only the physical beat (OC2) |
 
 ## 6. Outcomes
 
@@ -343,7 +343,8 @@ Real = the source disagrees with itself. No game file was changed.
 ## Blind c3e4 notes (fix/m03-blind-c3e4, 11–12 Dec)
 
 - Skip mapping: when `sterling_gone` becomes true, the task `victoria_choice_made` ("Face Sterling in the conference room") is skipped, label "she got away", not completed: the player never made that choice. Mapping 21 on `closing_debrief` (`global_variable_changed:sterling_gone`, `victoria_choice_made !== true`, onceOnly). Two backstops, because a failed skip POST reverts the task to active and the onceOnly mapping is then spent: `hax:extract_go_escaped` also tags `#skip_task:victoria_choice_made`, and mapping 22 re-sends the skip on every `game_loaded` with `sterling_gone` true. The server answers a repeated skip of a skipped task as "Already skipped", and the client does nothing to a settled task. The skip is never the last required task of the aim: `hear_debrief` is, and it completes only after the debrief (test/unit/scenario_ending_bypass_test.rb pins this).
-- Escape-aware revelation line: `hax:m2_revelation_end` says "Finish up. Sterling's gone, so take what evidence you can before you leave." when `sterling_gone` is true; otherwise "Her office is next. The paper trail's in there."
+- Escape-aware revelation line: `hax:m2_revelation_end` says "Finish up. Sterling's gone, so take what evidence you can before you leave." when `sterling_gone` is true; else if `sterling_clock_armed`, "Get to the conference room. Her car's waiting."; else if the office paper trail is unread, "Her office is next. The paper trail's in there."; else no pointer.
+- OC1: Sterling has the player's number from the interview and uses it once. After a guard KO on the radio or SAFETYNET path she texts the player's phone herself (`victoria_sterling_phone`): "Terry's stopped answering his radio. I assume that's you."
 - Extract (m19, 18 Dec): one confirm. Hub "I'm done in here. Bring me in." opens `extract_call`: "Good. Walk out when you're ready. The team's outside." then "On my way." / "Not yet. I'm still looking." The phone never promises a side door.
 - Scoring: the escaped route scores one task lower (the skipped task is not in `tasks_completed`). Accepted, because it is the failure route.
 - Guard fight variant: see the guard line above.
