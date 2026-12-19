@@ -6,6 +6,7 @@
 
 // Variables for tracking interactions
 VAR ghost_contacted_player = false
+VAR ghost_estates_opener_done = false // local: the estates opener has played (visit counts are lost on reload)
 VAR player_confronted_ghost = false
 
 // Variables synced from globalVars by engine at call-open
@@ -97,7 +98,7 @@ Through the budget meetings. Through the board saying no. Through a man in IT se
 ~ ghost_contacted_player = true
 #set_global:ghost_contacted_player:true
 That drill ran on a security override. Somebody signed for it.
-They're no use to me now.
+Whoever signed for it is no use to me now.
 {offline_keys_recovered and not ghost_keys_text_sent:
     You've already been in the ward store. Eight hours to the wards with those keys.
     I can do it in thirty minutes.
@@ -109,7 +110,7 @@ They're no use to me now.
     Somebody agreed with me. That's not the same thing, and I'd thank you to keep the distinction. #delivery: unhurried
     -> ghost_introduction
 
-* {not patient_bed2_deceased} [There is a woman on ECMO forty feet from where I'm stood.]
+* {not patient_bed2_deceased} [There's a woman on ECMO on Ward 3. She could die tonight.]
     -> player_threatens
 
 * [Say nothing. Let them fill the silence.]
@@ -142,8 +143,6 @@ St. Catherine's was warned seven times in writing and did nothing. That makes th
     -> post_decision_contact
 }
 #speaker:ghost
-
-Forty feet. That's a very precise number for someone who's telling me numbers are the problem.
 
 She was on that machine last night as well. And the night before. Nobody sent for you then.
 
@@ -299,7 +298,10 @@ Still at it. Good -- I'd have thought less of you if you'd gone home.
     -> strike_call
 }
 
-I've been reading their estates paperwork while you work. There's a five-year plan in there that had this server decommissioned in 2019.
+{not ghost_estates_opener_done:
+    I've been reading their estates paperwork while you work. There's a five-year plan in there that had this server decommissioned in 2019.
+    ~ ghost_estates_opener_done = true
+}
 
 + {not ransom_decision_made and not ransom_demand} [What do you actually want?]
     -> ransom_demand
@@ -308,7 +310,7 @@ I've been reading their estates paperwork while you work. There's a five-year pl
     It does, rather. Although you're the one who keeps picking the phone up.
     -> end_contact
 
-+ [You'll be in a cell before that plan gets revised.]
++ [You'll be in a cell before your plans get revised.]
     Very possibly. They'll have paid long before.
     -> end_contact
 
@@ -377,9 +379,8 @@ You took them. Good. The wards are coming up and nobody paid me a penny for it.
 Now we find out what your word is worth. The relay in the boardroom is still on.
 
 And you know what the keys cost. I can get back in.
-I'll be in this network a good while after your people think they've swept it.
 
-+ [I'll keep it.]
++ [I'll keep my word.]
     Then I'll be reading.
     -> ghost_final_statement
 
@@ -395,7 +396,7 @@ Paid. The keys are already on their way. Their monitors will be back within the 
     You said no. Then you paid.
 }
 {ghost_deal_accepted:
-    You said yes to my keys, then paid me anyway. Keep the evidence. The money says it louder.
+    You said yes to my keys, then paid me anyway. Keep your evidence. Everyone will remember the payment instead.
 }
 
 I publish the payment myself this time. By morning every board on my list will have seen it. That's the part I came for.
@@ -414,7 +415,7 @@ I publish the payment myself this time. By morning every board on my list will h
 {ward_recovering:
     Four hours is still four hours on paper for Bay B.
 - else:
-    You're doing it on their offline keys. Eight hours. I'll be watching the wards.
+    You're doing it on their offline keys. I'll be watching the wards.
 }
 {ghost_deal_accepted and ward_recovering:
     You said yes to my keys, then took my drive out of the lockbox instead. There's no deal.
@@ -691,6 +692,8 @@ Narrator: The screen cuts to black. One line of text stays lit: Connection held 
 #set_global:ghost_deal_refused:true
 
 Then you'll pay me, or you'll do it slowly. Either way the ward waits.
+
+The recovery console is still there. Go back to it and choose.
 
 Narrator: The screen cuts to black.
 

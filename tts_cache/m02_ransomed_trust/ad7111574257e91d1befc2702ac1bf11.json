@@ -1,0 +1,13 @@
+{
+  "key": "ad7111574257e91d1befc2702ac1bf11",
+  "npc": "narrator",
+  "text": "He moves like a man who's been trained. Block his swing, then hit him while he's open.",
+  "voice": "Algenib",
+  "style": "Cinematic, tense clinical thriller narrator. Measured and grave -- a hospital in crisis.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m02_ransomed_trust",
+  "source": "generate",
+  "generated": "2026-12-18",
+  "recorded_at": "2026-12-18T20:03:14Z"
+}

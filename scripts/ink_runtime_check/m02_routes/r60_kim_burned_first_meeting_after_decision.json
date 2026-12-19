@@ -1,0 +1,12 @@
+{
+ "globals": {},
+ "steps": [
+  { "note": "r60 (S5-34 M1): first meeting after the decision, cover burned, badge never signed. Kim must not claim she signed the badge." },
+  { "set": { "ransom_decision_made": true, "paid_ransom": false, "ghost_keys_used": false, "cover_burned": true, "cover_restored": false, "access_explained": false } },
+  { "talk": "kim", "picks": ["Someone's rung security", "Then they know"] },
+  { "said": ["Not from this office. I didn't ring them."], "notSaid": ["I signed your badge"] },
+  { "set": { "insider_evidence_partial": true } },
+  { "talk": "kim", "picks": ["Was it you?", "That doesn't add up"] },
+  { "said": ["I called you in after three."], "notSaid": ["I signed your badge"] }
+ ]
+}

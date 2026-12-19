@@ -1,0 +1,9 @@
+{
+ "globals": { "asked_about_drill": true },
+ "steps": [
+  { "note": "r54 (S5-1): after Val says she never touched the doors, the accuse option no longer claims she opened them, and her answer agrees with her earlier line." },
+  { "talk": "val", "knot": "accuse_val", "picks": ["You were on shift when those doors opened."] },
+  { "said": ["I didn't touch them"], "notSaid": ["I opened them because"] },
+  { "expect": { "accused_wrong_suspect": true, "val_accused": true } }
+ ]
+}
