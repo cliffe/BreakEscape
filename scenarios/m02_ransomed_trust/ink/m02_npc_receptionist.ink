@@ -29,7 +29,7 @@ VAR observed_stranger = false
 VAR asked_about_reeves_hours = false
 VAR gave_key = false
 VAR was_honest = false
-VAR bernie_opening_stage = 0 // NPC-local, saved: 1 after the first pick, 2 after the route pick, 3 after the log pick. Guards the opening += so a reload before offer_key cannot pay twice. was_honest stays a one-way flag.
+VAR bernie_opening_stage = 0 // NPC-local, saved: 1 after the first pick, 2 after the route pick, 3 after the log pick. Guards the opening += and was_honest so a reload before offer_key cannot pay twice or swap a dishonest answer for an honest one.
 VAR reeves_told_all = false
 // Pass 4 dialogue: a re-talk re-navigates to hub, so the hub carries the return
 // greeting and the cover-burn phone call. hub_quiet skips it once after a reply or
@@ -122,8 +122,8 @@ Bernie Nwosu: Ward 3's monitoring is down. The nurses are watching those patient
 Bernie Nwosu: So. Security consultant. Convince me.
 
 * [Dr Kim asked for an emergency security consultant just after three. Check your log.]
-    ~ was_honest = true
     {bernie_opening_stage < 2:
+        ~ was_honest = true
         ~ bernie_influence += 2
         # influence_increased
         ~ bernie_opening_stage = 2
@@ -141,9 +141,9 @@ Bernie Nwosu: So. Security consultant. Convince me.
     -> the_struck_entry
 
 * [I can't. Ring her extension and ask her yourself.]
-    ~ was_honest = true
     Narrator: She dials four digits and waits. Somewhere up on the admin corridor, a phone rings out.
     {bernie_opening_stage < 2:
+        ~ was_honest = true
         ~ bernie_influence += 3
         # influence_increased
         ~ bernie_opening_stage = 2
@@ -164,8 +164,8 @@ Bernie Nwosu: People upstairs on generators, and I've no way of checking who any
 Bernie Nwosu: So "I need Dr. Kim" isn't a sentence. It's the start of one.
 
 * [Emergency security consultant. She called me in just after three.]
-    ~ was_honest = true
     {bernie_opening_stage < 2:
+        ~ was_honest = true
         ~ bernie_influence += 2
         # influence_increased
         ~ bernie_opening_stage = 2
@@ -197,8 +197,8 @@ Bernie Nwosu: Never had the building just... stop knowing who anybody was.
 Bernie Nwosu: Anyway. You're not a patient and you're not press. What are you?
 
 * [Security consultant. Dr. Kim called me in.]
-    ~ was_honest = true
     {bernie_opening_stage < 2:
+        ~ was_honest = true
         ~ bernie_influence += 2
         # influence_increased
         ~ bernie_opening_stage = 2

@@ -75,10 +75,10 @@ test('Val reeves_vindicated: the sticky +8 pays once in-session', () => {
     pick(s, 'You were right');
     pick(s, 'Stay out of the boardroom');
     assert.equal(s.variablesState.influence, 8);
-    const again = open(VAL, { ...start, influence: 8, val_reeves_vindicated_heard: true, hub_quiet: false }, 'hub');
-    const r = run(again);
+    s.ChoosePathString('hub');
+    const r = run(s);
     assert.ok(!r.choices.some((c) => c.includes('You were right')), JSON.stringify(r.choices));
-    assert.equal(again.variablesState.influence, 8);
+    assert.equal(s.variablesState.influence, 8);
 });
 
 test('Gary accuse_gary soft: +5 once, including after a reload', () => {
@@ -124,6 +124,22 @@ test('Bernie opening: first pass scores, a reload after the first pick does not 
     assert.equal(s.variablesState.bernie_influence, 5);
     assert.equal(s.variablesState.was_honest, true);
     assert.equal(s.variablesState.bernie_trusts_player, true);
+});
+
+test('Bernie opening: a reload cannot swap a dishonest route answer for an honest one', () => {
+    let s = open(BERNIE);
+    run(s);
+    pick(s, "I'm the security consultant");
+    pick(s, 'Just point me at IT');
+    assert.equal(s.variablesState.bernie_opening_stage, 2);
+    assert.equal(s.variablesState.was_honest, false);
+    const before = s.variablesState.bernie_influence;
+    s = reload(BERNIE, s, ['bernie_influence', 'bernie_opening_stage', 'was_honest', 'gave_key']);
+    run(s);
+    pick(s, "I'm the security consultant");
+    pick(s, 'Check your log');
+    assert.equal(s.variablesState.was_honest, false);
+    assert.equal(s.variablesState.bernie_influence, before);
 });
 
 test('Bernie opening: first pass influence matches the honest consultant route', () => {
