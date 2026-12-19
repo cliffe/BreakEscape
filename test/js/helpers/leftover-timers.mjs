@@ -13,10 +13,16 @@
 // setTimeout/setInterval and skips it when that frame is a file under test/js/ (the test's own
 // waits and helpers) or Node itself. The modules under test run from the repo, from temporary
 // copies, or from data: URLs, so they are told apart by what they are not, not by path. A timer
-// the test starts therefore still keeps the process alive, and a real leak in test code still
+// the test starts therefore still keeps the process alive, and a leak started directly by test code still
 // shows up as a slow file. No assertion is touched; the production timers are cleared once the
 // file's last test has finished, and any started after that are unref'd so they cannot hold
 // the process.
+//
+// What this hides and what stays visible: a timer started by production code, whether directly or
+// through window.setTimeout (jsdom's frame is classed as node_modules, below), is cleared. A timer
+// started by a frame under test/js/ is left alone. Known edge: a native frame such as
+// `Array.forEach (<anonymous>)` that calls setTimeout itself is not under test/js/, so it counts as
+// production.
 //
 // Guard: a one-shot setTimeout still pending at the end is expected (a toast's 60 s lifetime) and
 // is cleared silently. A production setInterval still pending at the end is a leak that never
@@ -28,6 +34,7 @@
 //
 // Report: LEFTOVER_TIMERS=report prints every timer cleared, with kind, site and delay, to stderr.
 import { after } from 'node:test';
+import { promisify } from 'node:util';
 
 const NOT_PRODUCTION = /[\\/]test[\\/]js[\\/]|node:/;
 
@@ -74,6 +81,8 @@ if (!g.__leftoverTimersInstalled) {
             } catch (e) { /* never let tracking change behaviour */ }
             return handle;
         };
+        // Keep util.promisify(setTimeout) working: copy the custom promisifier across.
+        if (orig[promisify.custom]) g[name][promisify.custom] = orig[promisify.custom];
     }
 }
 
