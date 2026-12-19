@@ -17,7 +17,6 @@ import { swallowWorldPressAfterClose } from '../../public/break_escape/js/core/w
 import * as reachMod from '../../public/break_escape/js/systems/interaction-reach.js';
 import { openDoorwayWalkThrough } from '../../public/break_escape/js/systems/path-doorways.js';
 import { worldObservations } from '../../public/break_escape/js/utils/pc-observations.js';
-import { findClearStandPoint as realFindClearStandPoint } from '../../public/break_escape/js/systems/interaction-walls.js';
 // The menu icons live in ui/interaction-menu.js (shared with the action menu); it sets
 // window globals as it loads, so a bare window must exist first
 globalThis.window ??= {};
@@ -2300,6 +2299,20 @@ test('handler far-tap: a seated NPC in a sit_ animation over a PC also talks', (
 // ── far tap on a covered target that stops short (m02 cov1) ──
 const cov1Dock = () => sprite('bed2_pump_dock', 276, 28, 22, 70, { depth: 10 });
 const cov1Nurse = () => npc('roaming_ward_nurse', 254, 101, { depth: 80 });   // frame 214,61 80x80
+// findClearStandPoint rings only 32 px round the dock origin (back wall); a floor stand
+// beside it is further than that, so these two cases feed the retry's accept/walkOf a
+// live-like pair: the blocked stand in her body, and a reachable cell to the dock's right
+const cov1StandSearch = (cands) => (obj, player, pfm, range, opts) => {
+    let best = null, bestWalk = Infinity;
+    for (const c of cands) {
+        if (opts?.accept && !opts.accept(c)) continue;
+        const walk = typeof opts?.walkOf === 'function' ? opts.walkOf(c) : Math.hypot(c.x - player.x, c.y - player.y);
+        if (!Number.isFinite(walk) || !(walk < bestWalk)) continue;
+        best = { x: c.x, y: c.y };
+        bestWalk = walk;
+    }
+    return best;
+};
 
 test('handler cov1: a far tap on the dock under the nurse walks, and a stop short retries once instead of toasting', () => {
     const player = { x: 108, y: 93 };
@@ -2527,15 +2540,17 @@ test('handler cov1: covered, no straight line, a path exists: retry walks to the
     };
     const dock = cov1Dock();
     const nurse = cov1Nurse();
-    nurse.body = { enable: true, left: 244, top: 127, right: 264, bottom: 137, center: { x: 254, y: 132 } };
+    // Body covers the default stand in front of the dock, so the joint stand is unusable
+    // and the retry has to take the object-only fallback (live stand 260,124 sat in her body)
+    nurse.body = { enable: true, left: 230, top: 60, right: 290, bottom: 145, center: { x: 254, y: 132 } };
     const w = world({
         player, objects: [dock], npcs: [nurse],
-        findStand: (...a) => realFindClearStandPoint(...a)
+        findStand: cov1StandSearch([{ x: 260, y: 124 }, { x: 310, y: 110 }])
     });
     w.win.pathfindingManager = {
         findNearestWalkableWorldCell: (x, y) => ({ x, y }),
         hasPlayerLineOfSight: () => false,
-        getNpcBodyRects: () => [{ left: 244, top: 127, right: 264, bottom: 137 }],
+        getNpcBodyRects: () => [{ left: 230, top: 60, right: 290, bottom: 145 }],
         worldPathfinder: { enableSync() {}, disableSync() {} },
         findWorldPath(sx, sy, ex, ey, cb) {
             // A route round her to a stand on the dock's right (live: x ~300–320, y ~100–125)
@@ -2563,15 +2578,15 @@ test('handler cov1: covered, no straight line, no path at all: toast', () => {
     };
     const dock = cov1Dock();
     const nurse = cov1Nurse();
-    nurse.body = { enable: true, left: 244, top: 127, right: 264, bottom: 137, center: { x: 254, y: 132 } };
+    nurse.body = { enable: true, left: 230, top: 60, right: 290, bottom: 145, center: { x: 254, y: 132 } };
     const w = world({
         player, objects: [dock], npcs: [nurse],
-        findStand: (...a) => realFindClearStandPoint(...a)
+        findStand: cov1StandSearch([{ x: 260, y: 124 }, { x: 310, y: 110 }])
     });
     w.win.pathfindingManager = {
         findNearestWalkableWorldCell: (x, y) => ({ x, y }),
         hasPlayerLineOfSight: () => false,
-        getNpcBodyRects: () => [{ left: 244, top: 127, right: 264, bottom: 137 }],
+        getNpcBodyRects: () => [{ left: 230, top: 60, right: 290, bottom: 145 }],
         worldPathfinder: { enableSync() {}, disableSync() {} },
         findWorldPath(sx, sy, ex, ey, cb) { cb(null); }
     };

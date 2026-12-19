@@ -38,7 +38,7 @@ test('game.js: pendingTapUse stopped-short retries a covered target; doors and t
     assert.match(game, /nearestObjectStandClearOfNpcs\(obj, player\)/);
     assert.match(game, /lineClearFromFeet\(c\) \|\| pathExistsFromFeet\(c\)/);
     assert.match(game, /function pathExistsFromFeet\(p\)/);
-    assert.match(game, /findWorldPath\(f\.x, f\.y, p\.x, p\.y, \(wp\) => \{ called = true; path = wp; \}, true\)/);
+    assert.match(game, /pfm\.findWorldPath\(f\.x, f\.y, p\.x, p\.y, \(wp\) => \{ called = true; path = wp; \}, true\)/);
     assert.match(game, /if \(roomHasActiveHostile\(\)\) return refuseCoveredRetry\('hostile'\);/);
     assert.match(game, /coveredTapRetried = false;/);
     assert.match(game, /pendingTapUse\.arm\(obj, Date\.now\(\)\);/);

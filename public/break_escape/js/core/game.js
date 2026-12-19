@@ -4125,7 +4125,8 @@ function worldPathFromFeet(p) {
     if (coveredPathCache?.has(key)) return coveredPathCache.get(key);
     const pf = pfm.worldPathfinder;
     const canSync = !!(pf && pf.enableSync && pf.disableSync);
-    let path = null, called = false;
+    let path = null;
+    let called = false;
     if (canSync) pf.enableSync();
     try {
         pfm.findWorldPath(f.x, f.y, p.x, p.y, (wp) => { called = true; path = wp; }, true);
@@ -4152,7 +4153,8 @@ function pathWalkFromFeet(c) {
     if (lineClearFromFeet(c)) return Math.hypot(c.x - f.x, c.y - f.y);
     const path = worldPathFromFeet(c);
     if (!path) return Infinity;
-    let d = 0, prev = f;
+    let d = 0;
+    let prev = f;
     for (const w of path) { d += Math.hypot(w.x - prev.x, w.y - prev.y); prev = w; }
     return d;
 }
