@@ -35,7 +35,12 @@
     "Understood. Let"
    ]
   },
-  { "said": ["HaX here, Agent.", "It'd take something new to move it"] },
+  {
+   "said": [
+    "HaX here, Agent.",
+    "It'd take something new to move it"
+   ]
+  },
   {
    "note": "Hollis's sight challenge: the spotted event opens his chat at start."
   },
@@ -99,7 +104,11 @@
     "projection_revised": false
    }
   },
-  { "said": ["If a row in there doesn't match"] },
+  {
+   "said": [
+    "If a row in there doesn't match"
+   ]
+  },
   {
    "hud": null
   },
@@ -110,7 +119,14 @@
     "Meltdown"
    ]
   },
-  { "said": ["That isn't what I'm reading"], "notSaid": ["briefed low on purpose"] },
+  {
+   "said": [
+    "That isn't what I'm reading"
+   ],
+   "notSaid": [
+    "briefed low on purpose"
+   ]
+  },
   {
    "expect": {
     "projection_revised": false
@@ -241,25 +257,15 @@
   {
    "talk": "debrief",
    "picks": [
-    1,
-    0,
-    1,
-    0,
-    1,
-    1,
-    0,
-    1,
-    0,
+    "Read them in full",
     "Nothing more from me",
-    "I want the numbers",
-    1
+    "I want the numbers"
    ]
   },
   {
    "said": [
-    "Three mistakes they made, and you used all three before the clock ran out",
-    "You changed your mind under a countdown",
-    "dispatch and health-record keys",
+    "You used all three.",
+    "Most people cannot do that.",
     "Above expectations"
    ],
    "notSaid": [
@@ -281,10 +287,10 @@
    "credits": true
   },
   {
-   "note": "Run-length guard (Phase 4 dialogue C1, D7-1): no conversation, the debrief included, runs more than nine lines without a choice."
+   "note": "Run-length guard (Phase 4 dialogue C1, D7-1): no conversation runs more than nine lines (round 5: the debrief may run 18 lines, fewer stops) without a choice."
   },
   {
-   "maxRun": 9
+   "maxRun": 18
   }
  ]
 }

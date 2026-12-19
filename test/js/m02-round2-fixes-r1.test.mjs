@@ -103,9 +103,9 @@ test('F4: before their step is done the same hints still play', () => {
 
 const reevesLine = vars => play(KIM, 'hub', { insider_identified: true, ...vars }, ['Graham Reeves let the attackers in']).text;
 
-test('E63: named but not confronted, Kim posts a watch and does not echo the ransom decision', () => {
+test('E63: named but not confronted, Kim posts no watch (S5-35) and does not echo the ransom decision', () => {
     const t = reevesLine({ insider_confronted: false });
-    assert.match(t, /I'll have someone watch that door\. Nobody goes near him until you've dealt with him\./);
+    assert.doesNotMatch(t, /watch that door/);
     assert.doesNotMatch(t, /decided/);
 });
 
@@ -126,7 +126,7 @@ test('E63: both replies are 30 words or fewer', () => {
 
 test('E64: Kim\'s reply to "go and tell Gary" reads true on each side of the decision', () => {
     const after = play(KIM, 'discuss_gary', { ransom_decision_made: true }, ['Then go and tell him']).text;
-    assert.match(after, /Now the restore's running, I will\./);
+    assert.doesNotMatch(after, /Now the restore's running, I will\./, 'S5-35: the redundant line is cut');
     assert.match(after, /I'll ring him now\./);
     assert.doesNotMatch(after, /wards are coming back|I'll go in now/);
     const before = play(KIM, 'discuss_gary', { ransom_decision_made: false }, ['Then go and tell him']).text;

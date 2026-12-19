@@ -1,0 +1,9 @@
+{
+  "display_name": "Test: Phone call resumes after a form",
+  "description": "Test of a phone call that opens a request form and carries on after it closes. The IT desk rings shortly after the start; one choice opens the helpdesk form over the call, and the call resumes with a line for each outcome (granted, refused, desk unavailable, form closed). The staff-file note in the room holds the answers a granted request needs. Nothing to solve beyond the one reset.",
+  "difficulty_level": 1,
+  "collection": "test_scenarios",
+  "estimated_duration_minutes": 10,
+  "test_type": "phone_form_resume",
+  "test_objective": "Prove a ringing call answered by the player opens the form from a #helpdesk_request line, returns to the same call when the form closes by submit or by X, says one plain line per outcome, keeps the ask open after unavailable, and closes out cleanly on hang-up"
+}
