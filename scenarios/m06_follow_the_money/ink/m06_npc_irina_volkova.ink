@@ -586,7 +586,12 @@ Narrator: You put your SAFETYNET credentials on the desk.
     + {flag2_submitted} [You held all three ENTROPY deposits yourself. Then you let them go on his word.]
         -> ledger_leverage
     // M6: a tracer-only player can show the three ENTROPY deposits through her mixer.
-    + {(found_blockchain_evidence or read_settlement_log or traced_fund_slot) and not shown_casualties} [These three ENTROPY deposits went through your mixer.]
+    // The settlement log never names ENTROPY, so that route gets its own line.
+    + {found_blockchain_evidence and not shown_casualties} [These three ENTROPY deposits went through your mixer.]
+        -> show_trace_to_irina
+    + {not found_blockchain_evidence and traced_fund_slot and not shown_casualties} [I matched three deposits through your mixer.]
+        -> show_trace_to_irina
+    + {not found_blockchain_evidence and not traced_fund_slot and read_settlement_log and not shown_casualties} [Your settlement log shows the flagged deposits, and your override.]
         -> show_trace_to_irina
     // Review minor 1: a real alternative. Giving her time can turn her.
     // Scenario design R2 (n2): once she's had time, the player can still back
@@ -617,9 +622,21 @@ Narrator: You put your SAFETYNET credentials on the desk.
 #speaker:narrator
 ~ shown_casualties = true
 #set_variable:shown_casualties=true
-Narrator: You show her the three ENTROPY deposits, in on the Bitcoin side and out through her mixer.
+{found_blockchain_evidence:
+    Narrator: You show her Priya's write-up: three ENTROPY deposits in, and out through her mixer.
+- else:
+    {traced_fund_slot:
+        Narrator: You show her the tracer: three deposits matched through her mixer.
+    - else:
+        Narrator: You show her the settlement log: mixer credits, and her override on the flagged deposits.
+    }
+}
 #speaker:irina_volkova
-Dr. Irina Volkova: Those three went through my mixer. I flagged them, and then I let them go.
+{found_blockchain_evidence or traced_fund_slot:
+    Dr. Irina Volkova: Those three went through my mixer. I flagged them, and then I let them go.
+- else:
+    Dr. Irina Volkova: Those flagged deposits went through my mixer. I signed the override, and then I let them go.
+}
 ~ irina_trust += 15
 #influence_increased
 ~ moral_conflict_revealed = true

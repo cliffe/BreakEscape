@@ -1528,8 +1528,9 @@ architects_fund_document = "THE ARCHITECT'S FUND - STRATEGIC ALLOCATION\n\nCUSTO
               "toast": false
             },
             {
+              "_comment": "PX R1 m14: tick when her fate is set, but only once the conclusion aim is open. Completing a task in a locked aim reveals it (lesson 27). If fate is set first, the access_satoshi_office mapping above completes the task.",
               "eventPattern": "global_variable_changed:irina_fate_decided",
-              "condition": "value === true",
+              "condition": "value === true && globalVars.resolve_aim_open === true",
               "onceOnly": true,
               "completeTask": "decide_irina_fate",
               "toast": false
@@ -2015,6 +2016,13 @@ architects_fund_document = "THE ARCHITECT'S FUND - STRATEGIC ALLOCATION\n\nCUSTO
               "eventPattern": "room_entered:satoshi_office",
               "onceOnly": true,
               "setGlobal": { "satoshi_office_entered": true }
+            },
+            {
+              "_comment": "PX R1 m15: Dani's daily report is notes, so reading it takes it and emits item_picked_up:notes (m06 settlement-log pattern). Appended last (index rule).",
+              "eventPattern": "item_picked_up:notes",
+              "condition": "data.itemId === 'daily_trading_report'",
+              "onceOnly": true,
+              "setGlobal": { "daily_report_read": true }
             }
           ]
         },
