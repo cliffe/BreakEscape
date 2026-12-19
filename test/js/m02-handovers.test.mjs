@@ -317,8 +317,11 @@ test('save from before the build: the once-only HaX mappings stay spent, the app
         .map(mm => mm[2]);
     const wouldFire = i => {
         window.gameState.globalVariables = Object.fromEntries(positiveTerms(norm[i].condition).map(k => [k, true]));
+        // S10 appended a text_file pickup whose condition names the offline keys, not Kim's badge.
+        const itemMatch = String(norm[i].condition || '').match(/data\.itemId === '([^']+)'/);
+        const event = itemMatch ? { ...EVENT, itemId: itemMatch[1] } : EVENT;
         try {
-            return m._mappingWouldFire(before.npc, norm[i].eventPattern, m._buildMappingConfig(norm[i], i), EVENT).fire;
+            return m._mappingWouldFire(before.npc, norm[i].eventPattern, m._buildMappingConfig(norm[i], i), event).fire;
         } finally { window.gameState.globalVariables = {}; }
     };
     const old = before.mappings.map((b, i) => ({ b, i, pattern: norm[i].eventPattern, fires: wouldFire(i) }));
