@@ -90,9 +90,11 @@ Victoria Sterling: I can open that lock for you. I can also open it for them. No
 // Trusted while Zero Day's share is live: she opens it and sells the raid,
 // then goes back down the gallery stair, past the player.
 === trusted_sells ===
+// Read the shares before the door opens: opening it sets a live share to "released" at once (proof C, 19 Dec).
+~ temp share_going = share_zero_day == "live" or share_zero_day == "traced" or share_resale == "live"
 #unlock_door:core
 Victoria Sterling: There's your door. I'm sorry. Zero Day still pays, and you don't.
-{share_zero_day == "live" or share_zero_day == "traced" or share_resale == "live":
+{share_going:
     Victoria Sterling: Their share went out when that opened.
 }
 Victoria Sterling: I'll see myself down the stair. Don't follow me. You've somewhere better to be.
