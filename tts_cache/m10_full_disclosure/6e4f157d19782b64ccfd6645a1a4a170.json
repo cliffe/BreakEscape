@@ -1,0 +1,13 @@
+{
+  "key": "6e4f157d19782b64ccfd6645a1a4a170",
+  "npc": "lock_guard",
+  "text": "And they told me that when that door opens, something gets sent out.",
+  "voice": "Rasalgethi",
+  "style": "Night-shift guard, thirty-four, Samoan-American from West Valley City, Utah. Consistent Utah American accent throughout -- do not shift to any other accent. Deep, slow, polite; big enough that he never needs to raise his voice.",
+  "language": "en-US",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m10_full_disclosure",
+  "source": "generate",
+  "generated": "2026-12-19",
+  "recorded_at": "2026-12-19T20:46:40Z"
+}

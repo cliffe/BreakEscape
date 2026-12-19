@@ -20,15 +20,10 @@ VAR merc_seen = false
     Dr. James Mercer: Still here. So is the console.
 - else:
     ~ merc_seen = true
-    Dr. James Mercer: I reported it to them four times. Four times they declined. So somebody does this.
+    Dr. James Mercer: I took it to the energy committees four times. Four times it was costed and declined. So somebody does this.
 }
 + [(Back off. Leave him to his console.)]
     Dr. James Mercer: Sensible. Leave me the console and we'll get along. I'm watching the numbers, not you.
-    ~ merc_quiet = true
-    #exit_conversation
-    -> hall
-+ [Step away from the console, Doctor.]
-    Dr. James Mercer: No. If you want me off it, you'll have to put me off it.
     ~ merc_quiet = true
     #exit_conversation
     -> hall

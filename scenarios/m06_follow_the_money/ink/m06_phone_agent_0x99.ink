@@ -412,7 +412,7 @@ Try the other way first.
                                 Volkova has the spare executive badge. She's on the trading floor. The wing is east of the data centre.
                             }
                         - else:
-                            You've the badge. Back stairs, east door of the data centre.
+                            You've the badge. East door of the data centre.
                             {not minder_passed and not minder_ko and not minder_fighting and not minder_walked and not resolve_aim_open:
                                 He keeps a minder on that corridor, and he has the key to Satoshi's door.
                                 Tonight he's standing at it, and the FCA line won't open it.
@@ -481,7 +481,7 @@ Try the other way first.
 === function h_safe ===
 ~ return found_architects_fund && not architect_identity_found && not executive_safe_opened
 === function h_money ===
-~ return not blockchain_hint_given && not found_blockchain_evidence
+~ return not blockchain_hint_given && not found_blockchain_evidence && not found_architects_fund
 === function h_pass ===
 ~ return not password_hint_given && not flag1_submitted
 === function h_volk ===
@@ -706,7 +706,7 @@ That's the vault account.
     Watch it and they reach the cells, and we learn who the cells are.
     #exit_conversation
     -> hub
-+ {not satoshi_confronted} [I'm going up.]
++ {not satoshi_confronted} [I'm going in.]
     He'll be expecting someone. Let it be you.
     #exit_conversation
     -> hub
@@ -805,7 +805,7 @@ Rebuilt from the reader logs. Sent. Her office is west off the trading floor.
     -> relay_done
 }
 #give_item:keycard:relayed_executive_badge
-Rebuilt from the reader logs. Sent. Back stairs, east door of the data centre.
+Rebuilt from the reader logs. Sent. East door of the data centre.
 -> relay_done
 
 === relay_done ===

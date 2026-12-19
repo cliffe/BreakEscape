@@ -1,0 +1,21 @@
+{
+  "key": "cbc0422ea92db2e33cf1672df5de7954",
+  "npc": "ghost_phone",
+  "text": "I'm not in the bunker. I'm logged in to their duty desk from outside.",
+  "voice": "Iapetus",
+  "style": "ENTROPY field operative. Deliberately unplaceable -- an educated English base with every regional marker sanded off, the way someone sounds when they have consciously trained their own accent out. Unhurried, precise, never raises the pitch. Speaks as though reading a conclusion they reached months ago and have no further doubts about.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m10_full_disclosure",
+  "source": "generate",
+  "generated": "2026-12-19",
+  "recorded_at": "2026-12-19T20:41:47Z",
+  "voice_fx": {
+    "preset": "entropy-comms",
+    "recipe": "entropy-comms-b-2026-11-24",
+    "clean": "clean/cbc0422ea92db2e33cf1672df5de7954.mp3",
+    "clean_md5": "f0494dd000720c4727a9a85f0b8a8672",
+    "baked_md5": "1253879dac85a710c07d37dbb4c4c6c7",
+    "baked": "2026-12-19"
+  }
+}

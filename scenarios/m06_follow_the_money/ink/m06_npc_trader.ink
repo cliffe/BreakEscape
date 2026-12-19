@@ -33,7 +33,8 @@ VAR player_name = "Agent 0x00"
 VAR irina_arrested = false
 VAR irina_taken = false
 VAR irina_ko = false
-VAR satoshi_confronted = false
+VAR satoshi_detained = false // synced: police have him; post-arrest opener (R3 m8)
+VAR satoshi_ko = false       // synced: knocked out in his office
 VAR daily_report_read = false // m15: set when the player reads Dani's daily report
 
 // ===========================================
@@ -50,9 +51,28 @@ VAR daily_report_read = false // m15: set when the player reads Dani's daily rep
     Narrator: A young trader watches six price charts at once, placing the occasional order without appearing to look at it.
 
     // Dialogue C2 (D6-53): a first meeting after Irina's fate is settled.
+    // R3 m8: the police line waits until Satoshi is detained; a KO gets its own opener.
     {
-    - satoshi_confronted:
-        Dani Okonkwo: Police went up to Satoshi's office. That you?
+    - satoshi_detained:
+        Dani Okonkwo: Police went through to Satoshi's office. That you?
+        + [Something like that.]
+            Dani Okonkwo: Right. I'll keep my head down.
+            ~ hub_quiet = true
+            -> hub
+        + [Keep your head down tonight.]
+            Dani Okonkwo: Yeah. Planning on it.
+            ~ hub_quiet = true
+            -> hub
+    - satoshi_ko:
+        Dani Okonkwo: Something kicked off in Satoshi's office. That you?
+        + [Something like that.]
+            Dani Okonkwo: Right. I'll keep my head down.
+            ~ hub_quiet = true
+            -> hub
+        + [Keep your head down tonight.]
+            Dani Okonkwo: Yeah. Planning on it.
+            ~ hub_quiet = true
+            -> hub
     - irina_arrested or irina_ko:
         {
         - irina_ko:
@@ -63,23 +83,29 @@ VAR daily_report_read = false // m15: set when the player reads Dani's daily rep
             ~ irina_news = 1
         }
         Dani Okonkwo: You're the regulator? Is this about Irina? I don't know anything. Honestly. #delivery: nervous, a hitch before the denial
+        + [It's a standard audit. Nothing to worry about, if everything's compliant.]
+            Dani Okonkwo: Course. Yeah. Shout if you need me.
+            ~ hub_quiet = true
+            -> hub
+        + [What does this place actually do?]
+            -> operations_overview
     - else:
         Dani Okonkwo: You're the regulator, yeah? FCA?
 
         Dani Okonkwo: Don't worry, we're legit. Mostly.
+
+        + [Mostly? That's an interesting qualifier.]
+            Dani Okonkwo: Joking. It's all above board. Irina makes sure. Ignore me.
+            -> hub
+
+        + [It's a standard audit. Nothing to worry about, if everything's compliant.]
+            Dani Okonkwo: Course. Yeah. Shout if you need me.
+            ~ hub_quiet = true
+            -> hub
+
+        + [What does this place actually do?]
+            -> operations_overview
     }
-
-    + {not irina_arrested and not irina_ko} [Mostly? That's an interesting qualifier.]
-        Dani Okonkwo: Joking. It's all above board. Irina makes sure. Ignore me.
-        -> hub
-
-    + [It's a standard audit. Nothing to worry about, if everything's compliant.]
-        Dani Okonkwo: Course. Yeah. Shout if you need me.
-        ~ hub_quiet = true
-        -> hub
-
-    + [What does this place actually do?]
-        -> operations_overview
 - else:
     // Dialogue C1 (D6-5): news about Irina comes first (the hub prints it).
     {(irina_ko and irina_news < 3) or (irina_taken and not irina_ko and irina_news < 2) or (irina_arrested and not irina_taken and not irina_ko and irina_news < 1):

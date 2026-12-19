@@ -1,7 +1,7 @@
 {
  "steps": [
   {
-   "note": "HaX's line with Vector and Phantom on the team: Vector is named wrongly and recalled, then Phantom is named wrongly and recalled with his own lines."
+   "note": "HaX's line with Vector and Phantom on the team: after the sign-out is read, Vector is named wrongly and recalled, then Phantom is named wrongly and recalled with his own lines."
   },
   {
    "set": {
@@ -10,6 +10,7 @@
     "whodunit_live": true,
     "door_log_given": true,
     "clue_alibi": true,
+    "signout_read": true,
     "vector_on_team": true,
     "phantom_on_team": true
    }

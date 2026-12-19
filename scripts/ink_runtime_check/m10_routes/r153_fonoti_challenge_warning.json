@@ -1,0 +1,24 @@
+{
+ "steps": [
+  {
+   "note": "PX-M4r: Fonoti's challenge carries the lock warning once while Zero Day's share is live."
+  },
+  {
+   "talk": "fonoti",
+   "knot": "challenge",
+   "picks": [
+    "Shift change"
+   ]
+  },
+  {
+   "said": [
+    "They told me that when it opens, something gets sent out."
+   ]
+  },
+  {
+   "expect": {
+    "lock_warning_said": true
+   }
+  }
+ ]
+}
