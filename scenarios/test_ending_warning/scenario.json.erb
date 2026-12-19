@@ -1,0 +1,84 @@
+{
+  "scenario_brief": "Engine trial for the end-of-mission warning: required and optional objectives, a HaX phone call with an ending choice, and timed texts.",
+  "endGoal": "Log the two required checks, then wrap the file up with HaX.",
+  "startRoom": "test_room",
+
+  "globalVariables": {
+    "intel_sent": false
+  },
+
+  "objectives": [
+    {
+      "aimId": "checks",
+      "title": "Do the two checks",
+      "description": "Both checks must be logged with HaX before the file can close.",
+      "status": "active",
+      "order": 0,
+      "tasks": [
+        { "taskId": "req_desk", "title": "Log the front-desk check", "type": "manual", "status": "active" },
+        { "taskId": "req_cabinet", "title": "Log the cabinet check", "type": "manual", "status": "active" }
+      ]
+    },
+    {
+      "aimId": "extras",
+      "title": "Extras",
+      "description": "Optional work.",
+      "status": "active",
+      "order": 1,
+      "optional": true,
+      "tasks": [
+        { "taskId": "opt_extra", "title": "Log the side job", "type": "manual", "status": "active", "optional": true }
+      ]
+    },
+    {
+      "aimId": "wrap",
+      "title": "Close the file",
+      "description": "Ring HaX and wrap it up.",
+      "status": "active",
+      "order": 2,
+      "missionConclusion": true,
+      "concludeRequires": { "tasksCompleted": ["req_desk", "req_cabinet"] },
+      "conclusionScreen": { "type": "success", "title": "File closed", "body": "HaX has closed the file." },
+      "tasks": [
+        { "taskId": "wrap_up", "title": "Wrap it up with HaX", "type": "manual", "status": "active" }
+      ]
+    }
+  ],
+
+  "startItemsInInventory": [
+    {
+      "type": "phone",
+      "name": "Your Phone",
+      "takeable": true,
+      "phoneId": "player_phone",
+      "npcIds": ["hax"],
+      "observations": "Your phone. HaX is in the contacts."
+    }
+  ],
+
+  "rooms": {
+    "test_room": {
+      "type": "room_office",
+      "door_sign": "Test Office",
+      "connections": {},
+      "npcs": [
+        {
+          "id": "hax",
+          "displayName": "HaX",
+          "npcType": "phone",
+          "storyPath": "scenarios/test_ending_warning/ink/hax.json",
+          "avatar": "assets/characters/agent_hax_headshot.png",
+          "phoneId": "player_phone",
+          "currentKnot": "start",
+          "voice": { "name": "Aoede", "style": "Intelligence handler", "language": "en-GB" },
+          "call": { "knot": "wrap_call" },
+          "timedMessages": [
+            { "message": "HaX: if the vault intel is still not with me, send it now.", "delay": 25000, "skipIfGlobal": "intel_sent" },
+            { "message": "HaX: one more thing, keep the phone close.", "delay": 40000 }
+          ]
+        }
+      ],
+      "objects": []
+    }
+  }
+}

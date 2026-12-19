@@ -32,6 +32,7 @@ VAR clone_rushed = false
 // m04 fix round 3: global, set by the npc_calmed mappings. The leash calmed her after a fight, so
 // a re-talk says so instead of replaying the first stand-off.
 VAR relay_calmed = false
+VAR vance_is_ally = false                // global; Vance brought in, so OptiGrid rang the desk
 
 === start ===
 {relay_calmed: -> relay_calm_return}
@@ -65,7 +66,11 @@ ENTROPY Operative 'Relay': Cipher said we had a live one. That'll be you.
 === relay_patrol_alert ===
 Narrator: She comes round the end of the inverter cabinets mid-stride and stops dead.
 
-ENTROPY Operative 'Relay': Inverter room's closed tonight.
+{vance_is_ally:
+    ENTROPY Operative 'Relay': Cameras had you in Hall 1. Inverter room's closed tonight.
+- else:
+    ENTROPY Operative 'Relay': Inverter room's closed tonight.
+}
 
 * [Then why are you walking it?]
     Narrator: Her hand is already moving for the radio.
@@ -168,7 +173,7 @@ ENTROPY Operative 'Relay': That was my card. Run, then.
 // quiet route survives whatever the player said first. Choices-only knot, so a
 // resumed clone lands on choices. Sticky, so a missed read can be retried.
 === relay_last_chance ===
-+ {not relay_card_cloned} [(Close the gap before she moves.)]
++ {not relay_card_cloned} [(Close the gap while her hands are busy.)]
     -> relay_clone_close
 + [Then we do this the hard way.]
     #hostile
@@ -177,7 +182,7 @@ ENTROPY Operative 'Relay': That was my card. Run, then.
 
 === relay_clone_close ===
 ~ clone_rushed = true
-Narrator: You step inside her reach before she moves, the cloner already reading.
+Narrator: You step inside her reach while she's still talking, the cloner already reading.
 #clone_keycard:server_room_keycard
 Narrator: She shoves you off.
 -> relay_clone_debrief

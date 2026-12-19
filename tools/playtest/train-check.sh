@@ -17,16 +17,22 @@
 #          suite; test/js/video-*.test.mjs when tools/video/ changed; then the HEAD and tree checks
 #   tts    the same plus voice audio (tts_cache/): under the lock, every *_test.rb and test/js file
 #          that names tts_cache
+#   docs   the same plus a doc that tests name but nothing reads (the NAMED_DOCS list in train-tier.sh):
+#          under the lock, every *_test.rb and test/js file that names the doc
+#          (by its file name), plus the tts tests when tts_cache/ changed
 #   ink    ink sources or compiled JSON under scenarios/<id>/ink/, optionally with light or tts
 #          files: under the lock, the validator on each touched scenario, dialogue-lint, ink routes,
 #          every Rails and JS test that mentions ink or a touched scenario id, the opened-state
 #          scan, and the tts checks when tts_cache files are present too. No server, smoke, shell-x,
 #          rubocop, full validator corpus, mapdrift or kit tests.
-#   docs   the same plus a doc that tests name but nothing reads (the NAMED_DOCS list in train-tier.sh):
-#          under the lock, every *_test.rb and test/js file that names the doc
-#          (by its file name), plus the tts tests when tts_cache/ changed
+#   scenario  scenarios/<id>/scenario.json.erb files, optionally with light or tts files: under the lock,
+#          the validator on each touched scenario, mapdrift, ink routes, the opened-state scan, and the
+#          Rails and JS tests tools/playtest/scenario-tests.rb picks for the ids (tests that name an id,
+#          walk scenarios/, or reach a helper that does), plus the tts checks when there is audio. No
+#          server, smoke, shell-x, rubocop, validator corpus or kit tests; ids the server, the engine,
+#          the smoke games or a Rails fixture use are full (train-tier.sh).
 #   full   anything else: everything below. TRAIN_CHECK_TIER=full forces it.
-# The summary's "tier" line says which ran and why. A light, tts or ink GREEN lands like a full one.
+# The summary's "tier" line says which ran and why. A light, tts, docs, ink or scenario GREEN lands like a full one.
 #
 # For a full check, under the lock it records HEAD, starts a keyless server from the worktree
 # on <port>, makes games for m01_first_contact, sis01_healthcare and sis02_energy, then runs:
@@ -133,6 +139,7 @@ fi
 # light: only markdown no test reads, or tools/video/ files; no lock, server or suite, video JS tests if any.
 # tts: light files plus voice audio (tts_cache/); the tests that name tts_cache, under the lock.
 # ink: ink files, optionally with light or tts files; the ink checks below, under the lock.
+# scenario: scenario.json.erb files, optionally with light or tts files; the scenario checks below, under the lock.
 # full: everything below. TRAIN_CHECK_TIER=full forces the full check.
 TIER_BASE="${TRAIN_TIER_BASE:-main}"
 TIER_FILES="$(git -C "$WT" diff --name-only "$TIER_BASE...HEAD" 2>/dev/null)" || TIER_FILES=""
@@ -141,7 +148,7 @@ case "${TRAIN_CHECK_TIER:-auto}" in
   auto)
     TIER_LINE="$(printf '%s\n' "$TIER_FILES" | (cd "$WT" && bash "$WT/tools/playtest/train-tier.sh"))" || TIER_LINE="full tier script failed"
     TIER="${TIER_LINE%% *}"; TIER_WHY="${TIER_LINE#* }"
-    case "$TIER" in light|tts|docs|ink|full) ;; *) TIER=full; TIER_WHY="unreadable tier line: $TIER_LINE" ;; esac ;;
+    case "$TIER" in light|tts|docs|ink|scenario|full) ;; *) TIER=full; TIER_WHY="unreadable tier line: $TIER_LINE" ;; esac ;;
   *) echo "TRAIN_CHECK_TIER must be auto or full" >&2; exit 2 ;;
 esac
 # A light train uses no test database, so it neither waits for nor holds the shared lock.
@@ -438,6 +445,126 @@ if [ "$TIER" = ink ]; then
 
   echo "ink tier skipped: server boot, smoke games, shell-x, rubocop (no Ruby changed), validator corpus over other scenarios, mapdrift (eventMappings live in .erb), kit tests" >> "$SUM"
   echo "ink tier total $((SECONDS - INK_T0))s" >> "$SUM"
+  finish
+fi
+
+# ---- scenario tier: validate the touched scenarios, then the tests that can read them ----
+# train-tier.sh has sent to full any id that runtime code, a Rails fixture or the dummy app names, so no
+# server or smoke game runs these scenarios; tools/playtest/scenario-tests.rb picks the tests that do.
+if [ "$TIER" = scenario ]; then
+  SC_T0=$SECONDS
+  read -ra SC_IDS <<< "${TIER_WHY##*ids: }"
+  if [ "${#SC_IDS[@]}" -eq 0 ]; then
+    echo "scenario-validator FAILED: no scenario id in the tier line" >> "$SUM"
+    RED+=("scenario-validator: no scenario id")
+  fi
+
+  if grep -q '^tools/video/' <<< "$TIER_FILES"; then
+    mapfile -t VIDEO_JS < <(ls test/js/video-*.test.mjs 2>/dev/null)
+    t0=$(date +%s)
+    if [ "${#VIDEO_JS[@]}" -gt 0 ]; then run_js_files video-js "${VIDEO_JS[@]}"; echo "video-js $(since "$t0")" >> "$SUM"
+    else echo "video-js: no test/js/video-*.test.mjs $(since "$t0")" >> "$SUM"; fi
+  fi
+
+  # Ink routes in the background beside the validator and the Rails tests: route.js files read their own
+  # scenario.json.erb, so all of them run (they are node processes, light on memory).
+  SC_ROUTES_T0=$(date +%s)
+  ( tools/run-ink-routes.sh "$WT" > "$OUT/ink_routes.txt" 2>&1; echo $? > "$OUT/ink_routes.rc" ) &
+  SC_ROUTES_PID=$!
+
+  # a. validator on each touched scenario (--no-graph so dungeon_graph.* stay put)
+  t0=$(date +%s)
+  : > "$OUT/scenario_validator_fails.txt"
+  for id in "${SC_IDS[@]}"; do
+    f="scenarios/$id/scenario.json.erb"
+    LANG=C.UTF-8 "$TC_RUBY" scripts/validate_scenario.rb "$f" --no-graph > "$OUT/v_$id.txt" 2>&1 || echo "FAIL $f" >> "$OUT/scenario_validator_fails.txt"
+  done
+  cf=0; [ -s "$OUT/scenario_validator_fails.txt" ] && cf=$(wc -l < "$OUT/scenario_validator_fails.txt")
+  echo "scenario-validator fails $cf of ${#SC_IDS[@]} $(since "$t0")" >> "$SUM"
+  [ -s "$OUT/scenario_validator_fails.txt" ] && sort "$OUT/scenario_validator_fails.txt" >> "$SUM"
+  [ "$cf" -ne 0 ] && RED+=("scenario-validator fails $cf")
+  report_validator_errors
+
+  # b. mapdrift: compares only the changed scenario.json.erb files against the base
+  t0=$(date +%s)
+  LANG=C.UTF-8 "$TC_RUBY" tools/check_mapping_index_drift.rb "${MAPDRIFT_BASE:-main}" > "$OUT/mapdrift.txt" 2>&1; rc=$?
+  echo "mapdrift exit $rc: $(tail -1 "$OUT/mapdrift.txt") $(since "$t0")" >> "$SUM"
+  [ "$rc" -ne 0 ] && RED+=("mapdrift exit $rc")
+
+  # c. the tests that can read these scenarios, picked afresh each run
+  t0=$(date +%s)
+  OPENED_TEST=test/models/break_escape/payload_scan_opened_state_test.rb
+  if mapfile -t SC_TESTS < <("$TC_RUBY" tools/playtest/scenario-tests.rb "${SC_IDS[@]}"; echo "rc=$?") && [ "${SC_TESTS[-1]}" = rc=0 ]; then
+    unset 'SC_TESTS[-1]'
+  else
+    echo "scenario-tests FAILED: tools/playtest/scenario-tests.rb ${SC_IDS[*]} (${SC_TESTS[-1]:-no output})" >> "$SUM"
+    RED+=("scenario-tests selector failed"); SC_TESTS=()
+  fi
+  mapfile -t SC_RB < <(printf '%s\n' "${SC_TESTS[@]}" | grep -E '_test\.rb$' | grep -vxF "$OPENED_TEST")
+  mapfile -t SC_JS < <(printf '%s\n' "${SC_TESTS[@]}" | grep -E '\.test\.mjs$')
+  echo "scenario-tests for ${SC_IDS[*]}: ${#SC_RB[@]} Rails, ${#SC_JS[@]} JS, plus opened-scan $(since "$t0")" >> "$SUM"
+
+  t0=$(date +%s)
+  if [ "${TRAIN_CHECK_SKIP_RAILS:-0}" = 1 ]; then
+    echo "scenario-rails SKIPPED $(since "$t0")" >> "$SUM"; SKIPPED+=(scenario-rails)
+  elif [ "${#SC_RB[@]}" -gt 0 ]; then
+    RBENV_VERSION=2.7.8 BE_TEST_WORKERS="${TRAIN_CHECK_RAILS_WORKERS:-8}" bin/rails test "${SC_RB[@]}" > "$OUT/scenario_rails.txt" 2>&1; rc=$?
+    echo "scenario-rails exit $rc (${#SC_RB[@]} files): $(grep -E '^[0-9]+ runs, ' "$OUT/scenario_rails.txt" | tail -1) $(since "$t0")" >> "$SUM"
+    [ "$rc" -ne 0 ] && RED+=("scenario-rails exit $rc")
+  else
+    echo "scenario-rails FAILED: no Rails test picked $(since "$t0")" >> "$SUM"; RED+=("scenario-rails: no tests found")
+  fi
+
+  # d. opened-state scan: env-gated, so run on its own with the gate open; any skip is a failure
+  t0=$(date +%s)
+  if [ "${TRAIN_CHECK_SKIP_RAILS:-0}" = 1 ]; then
+    echo "opened-scan SKIPPED (rails skipped) $(since "$t0")" >> "$SUM"
+  elif [ -f "$OPENED_TEST" ]; then
+    RUN_OPENED_SCAN=1 RBENV_VERSION=2.7.8 bin/rails test "$OPENED_TEST" > "$OUT/opened_scan.txt" 2>&1; rc=$?
+    echo "opened-scan exit $rc: $(grep -E '^[0-9]+ runs, ' "$OUT/opened_scan.txt" | tail -1) $(since "$t0")" >> "$SUM"
+    [ "$rc" -ne 0 ] && RED+=("opened-scan exit $rc")
+    grep -qE ', [1-9][0-9]* skips' "$OUT/opened_scan.txt" && RED+=("opened-scan skipped tests")
+  else
+    echo "opened-scan FAILED: $OPENED_TEST is missing $(since "$t0")" >> "$SUM"; RED+=("opened-scan test file missing")
+  fi
+
+  # e. JS tests
+  t0=$(date +%s)
+  if [ "${TRAIN_CHECK_SKIP_JS:-0}" = 1 ]; then
+    echo "scenario-js SKIPPED $(since "$t0")" >> "$SUM"; SKIPPED+=(scenario-js)
+  elif [ "${#SC_JS[@]}" -gt 0 ]; then
+    run_js_files scenario-js -j "${TRAIN_CHECK_JS_JOBS:-8}" "${SC_JS[@]}"
+  else
+    echo "scenario-js FAILED: no JS test picked $(since "$t0")" >> "$SUM"; RED+=("scenario-js: no tests found")
+  fi
+
+  # f. ink routes, started at the top
+  wait "$SC_ROUTES_PID"
+  rc="$(cat "$OUT/ink_routes.rc" 2>/dev/null || echo 99)"
+  echo "$(grep -E '^ink-routes exit ' "$OUT/ink_routes.txt" | tail -1 || true) $(since "$SC_ROUTES_T0") beside the steps above" >> "$SUM"
+  grep -E '^  failing: ' "$OUT/ink_routes.txt" >> "$SUM" || true
+  [ "$rc" -ne 0 ] && RED+=("ink-routes exit $rc (see ink_routes.txt)")
+
+  if grep -q '^tts_cache/' <<< "$TIER_FILES"; then
+    t0=$(date +%s)
+    mapfile -t TTS_RB < <(grep -rlF tts_cache test --include='*_test.rb' | sort)
+    mapfile -t TTS_JS < <(grep -rlF tts_cache test/js --include='*.test.mjs' | sort)
+    if [ "${#TTS_RB[@]}" -gt 0 ]; then
+      RBENV_VERSION=2.7.8 bin/rails test "${TTS_RB[@]}" > "$OUT/tts_rails.txt" 2>&1; rc=$?
+      echo "tts-rails exit $rc (${#TTS_RB[@]} files): $(grep -E '^[0-9]+ runs, ' "$OUT/tts_rails.txt" | tail -1) $(since "$t0")" >> "$SUM"
+      [ "$rc" -ne 0 ] && RED+=("tts-rails exit $rc")
+    else
+      echo "tts-rails FAILED: no test names tts_cache $(since "$t0")" >> "$SUM"; RED+=("tts-rails: no tests found")
+    fi
+    if [ "${#TTS_JS[@]}" -gt 0 ]; then
+      t0=$(date +%s)
+      run_js_files tts-js "${TTS_JS[@]}"
+      echo "tts-js $(since "$t0")" >> "$SUM"
+    fi
+  fi
+
+  echo "scenario tier skipped: server boot, smoke games (no smoke id can reach this tier), shell-x, rubocop (no Ruby changed), validator corpus over other scenarios, Rails and JS tests that cannot read these scenarios, kit tests" >> "$SUM"
+  echo "scenario tier total $((SECONDS - SC_T0))s" >> "$SUM"
   finish
 fi
 
