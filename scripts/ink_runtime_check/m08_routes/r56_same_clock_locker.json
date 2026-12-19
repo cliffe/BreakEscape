@@ -1,0 +1,11 @@
+{ "steps": [
+{ "note": "PX R2 m1: a locker pick seen while the server-room clock is already running gets the same-clock text, not a fresh four minutes." },
+{ "enter": "server_room" },
+{ "said": ["You've about four minutes before he acts on it"] },
+{ "expect": { "breach_logged": true, "locker_breach_logged": false } },
+{ "enter": "break_room" },
+{ "event": "lockpick_used_in_view", "data": { "npcId": "background_agent", "roomId": "break_room" } },
+{ "talk": "offduty", "knot": "on_locker_picked", "picks": ["I'll leave you to it"] },
+{ "said": ["Same clock, it hasn't reset."], "notSaid": ["You've about four minutes before he acts on it"] },
+{ "expect": { "locker_seen_picked": true, "locker_breach_logged": true, "nightshade_tipped_off": false } }
+] }
