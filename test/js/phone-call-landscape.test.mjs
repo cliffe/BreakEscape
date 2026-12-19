@@ -233,7 +233,8 @@ check('landscape call: end-call is out of the flow, on screen and never hidden',
     for (const r of land.concat(shared)) {
         if (/call-end|call-controls/.test(r.selector)) assert.doesNotMatch(r.body, /display:\s*none|visibility:\s*hidden|opacity:\s*0\b/, r.selector);
     }
-    assert.match(status.body, /padding:\s*0 52px 0 10px/, 'status bar leaves room for the button');
+    // 52px for End call alone; var(--call-bar-room) grows it when the Notepad / Casebook buttons are on the bar
+    assert.match(status.body, /padding:\s*0 var\(--call-bar-room, 52px\) 0 10px/, 'status bar leaves room for the button');
     const f = L('.call-end-button:focus-visible').body;
     assert.match(f, /outline:\s*2px solid #000/);
     assert.match(f, /border-color:\s*#fff/);
