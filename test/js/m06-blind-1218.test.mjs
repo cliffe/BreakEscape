@@ -127,6 +127,22 @@ test('Irina: the three appeals read differently and each gets its own reply', ()
   assert.equal(new Set(replies).size, 3, replies.join(' / '));
 });
 
+test('Irina: KO route says Satoshi is down, not in custody', () => {
+  const s = story('m06_npc_irina_volkova.json');
+  s.variablesState.satoshi_confronted = true;
+  s.variablesState.satoshi_ko = true;
+  s.variablesState.assets_decided = true;
+  s.ChoosePathString('reveal_identity');
+  runTo(s);
+  const labels = texts(s);
+  assert.ok(labels.some((t) => /out cold in his office/.test(t)), labels.join(' | '));
+  assert.ok(!labels.some((t) => /in custody/.test(t)), labels.join(' | '));
+  s.ChooseChoiceIndex(s.currentChoices.findIndex((c) => /out cold in his office/.test(c.text)));
+  const reply = runTo(s);
+  assert.match(reply, /He's out cold/);
+  assert.doesNotMatch(reply, /They've taken him|The police have him|in custody/);
+});
+
 test('Irina: the mixer refusal prints once when recruitment_decision is re-entered', () => {
   const s = story('m06_npc_irina_volkova.json');
   s.variablesState.satoshi_confronted = true;
