@@ -27,7 +27,8 @@
     "flag1_submitted": true,
     "flag2_submitted": true,
     "flag3_submitted": true,
-    "flag4_submitted": true
+    "flag4_submitted": true,
+    "purge_disarmed": true
    }
   },
   {

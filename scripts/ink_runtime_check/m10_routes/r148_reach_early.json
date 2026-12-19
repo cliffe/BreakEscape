@@ -1,0 +1,88 @@
+{
+ "steps": [
+  {
+   "note": "U19: Hold fire before purge_disarmed takes reach_early: stand down too soon, arrest, fire_held stays false."
+  },
+  {
+   "set": {
+    "outer_lock_open": true,
+    "casualty_sheet_read": true,
+    "whodunit_live": false
+   }
+  },
+  {
+   "talk": "tesseract",
+   "picks": [
+    "Go to his terminal"
+   ]
+  },
+  {
+   "said": [
+    "Zero Day has it. You didn't stop that one",
+    "Get on his box."
+   ]
+  },
+  {
+   "set": {
+    "flag1_submitted": true,
+    "flag2_submitted": true,
+    "flag3_submitted": true,
+    "flag4_submitted": true
+   }
+  },
+  {
+   "talk": "tesseract",
+   "knot": "start",
+   "picks": [
+    "Go on, then",
+    "Your schedule puts the hospitals",
+    "At six every criminal",
+    "Hundreds die at six",
+    "Stop it",
+    "Put him through",
+    "And if we keep them",
+    "And if ours go",
+    "Or I burn both copies"
+   ]
+  },
+  {
+   "expect": {
+    "console_stop_pending": true,
+    "release_stopped": true,
+    "release_armed": true
+   }
+  },
+  {
+   "talk": "tesseract",
+   "picks": [
+    "Secure it",
+    "You're under arrest",
+    "Hold fire"
+   ]
+  },
+  {
+   "said": [
+    "You stand down too soon. The key turns. The lights drop to emergency red, and the blast doors start to close.",
+    "I've got the doors. Hold on.",
+    "They've stopped. He's done.",
+    "His hand goes under the console to a second key.",
+    "You have ten seconds.",
+    "I'm in the room's purge. Give me five seconds before you stand down."
+   ],
+   "notSaid": [
+    "You fire.",
+    "I'll sign under you.",
+    "Feed's dead",
+    "Purge is dead. Hold. He's done.",
+    "Then he holds out his wrists."
+   ]
+  },
+  {
+   "expect": {
+    "ending": "arrest",
+    "fire_held": false,
+    "tess_reaching": true
+   }
+  }
+ ]
+}

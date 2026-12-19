@@ -75,7 +75,7 @@
    ],
    "notSaid": [
     "You get to her first. She doesn't fight you for it.",
-    "Your hand finds the disarm."
+    "The key is still safe."
    ]
   },
   {
@@ -95,7 +95,7 @@
     "She's still standing, Agent."
    ],
    "notSaid": [
-    "Your hand finds the disarm."
+    "The key is still safe."
    ]
   },
   {
@@ -109,7 +109,7 @@
   },
   {
    "said": [
-    "Kowalczyk goes down hard by the service door and stays down. Your hand finds the disarm.",
+    "Kowalczyk goes down hard by the service door and stays down. The key is still safe.",
     "I sent her mum flowers.",
     "Then we do it the slow way. In court."
    ]

@@ -79,5 +79,5 @@ test('Tesseract database: the burn-both label is honest and Netherton names it b
     const ink = read('ink/m10_tesseract.ink');
     assert.ok(!/There's a third way/.test(ink));
     assert.ok(!/I know the one you mean/.test(ink));
-    assert.match(ink, /\+ \[Or I burn both copies\.\]\s*\n[^\n]*\n\s*Director Magnus Netherton: That's wiping both, his and ours\./);
+    assert.match(ink, /\+ \[Or I burn both copies\.\]\s*\n[^\n]*\n\s*agent_0x99: If both copies die, this room purges itself\./);
 });

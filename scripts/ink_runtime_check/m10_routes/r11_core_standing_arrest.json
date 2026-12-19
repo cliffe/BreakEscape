@@ -70,13 +70,13 @@
     "A courtroom, then. I did cost it.",
     "A courtroom, then. I did cost it.",
     "You put your hand on the disarm. The count stops.",
-    "He doesn't try to stop you.",
-    "Your service has buried agents for less."
+    "He doesn't try to stop you."
    ],
    "notSaid": [
     "Purge is dead. Hold.",
     "I'll see you in court, Agent.",
-    "You got through to him"
+    "You got through to him",
+    "Your service has buried agents for less."
    ]
   },
   {
