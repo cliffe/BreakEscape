@@ -277,7 +277,8 @@ test('while ringing the in-phone panel stays full; once held it collapses to a s
         assert.equal(cs.pointerEvents, 'none');
         assert.ok(cs.borderRadius === '0' || cs.borderRadius === '0px', `no radius, got ${cs.borderRadius}`);
         assert.match(cssSrc, /\.phone-incoming-call\.phone-incoming-call-held \{[^}]*pointer-events:\s*none;/);
-        assert.doesNotMatch(cssSrc, /\.phone-incoming-call\.phone-incoming-call-held \{[^}]*z-index:/);
+        // In flow, the strip drops the base overlay's z-index 50 (R2 t1).
+        assert.match(cssSrc, /\.phone-incoming-call\.phone-incoming-call-held \{[^}]*z-index:\s*auto;/);
         assert.match(cssSrc, /\.phone-incoming-call\.phone-incoming-call-held \{[^}]*border:\s*2px solid/);
         assert.match(cssSrc, /\.phone-incoming-call\.phone-incoming-call-held \{[^}]*border-radius:\s*0;/);
         assert.match(cssSrc, /\.phone-incoming-call\.phone-incoming-call-held \{[^}]*box-sizing:\s*border-box;/);
