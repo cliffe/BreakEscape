@@ -117,6 +117,7 @@ module BreakEscape
       return deduction_quest_refusal('finale') if deduction_finale?
       return deduction_quest_refusal('accused') if deduction_accusations.key?(s) # an accusation closes the quest, for either role
       return deduction_quest_refusal('case closed') if rec['closed'] == true
+      return deduction_quest_refusal('quest closed') if deduction_quest_closed_by_story?(quest)
       return deduction_quest_refusal('not offered') unless deduction_favour_offered?(s, quest)
       return deduction_quest_refusal('steps') unless deduction_quest_steps(s).all?
 
@@ -144,6 +145,16 @@ module BreakEscape
       return action unless action.is_a?(Hash) && action['type'] == 'quest_reveal'
 
       action.merge('quest' => suspect)
+    end
+
+    # A quest's `closedBy` global is true in the server's copy of the globals: the story closed the quest (the panel
+    # shows its closedText), so a hand-in is refused even when a client still offers it.
+    def deduction_quest_closed_by_story?(quest)
+      name = quest['closedBy']
+      return false unless name.is_a?(String) && !name.empty?
+
+      globals = player_state['globalVariables']
+      globals.is_a?(Hash) && globals[name] == true
     end
 
     def deduction_quest_refusal(error)

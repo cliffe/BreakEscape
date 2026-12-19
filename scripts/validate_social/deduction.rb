@@ -123,6 +123,7 @@ module ValidateSocial
       issues.concat(dl52(d))
       issues.concat(dl53(d))
       issues.concat(dl54(d))
+      issues.concat(dl55(d))
       issues
     end
 
@@ -4515,6 +4516,47 @@ module ValidateSocial
         next if names.include?(item) || ink.match?(/#give_item:[^\n]*\b#{Regexp.escape(item)}\b/)
 
         issues << err("DL53: quest '#{q}' needs the item '#{item}' for its hand-in, but no world item, container content, start item, itemsHeld entry or give_item grant makes it; the player can never hold it (leave `item` out for a talk quest)")
+      end
+    end
+
+    QUEST_CLOSED_TEXT_MAX = 200
+
+    # DL55: a quest's `closedBy` (the story closes the quest: the server refuses its hand-in and the casebook row says
+    # closedText) needs closedText and a declared boolean global with initial value false; closedText needs closedBy and
+    # is plain panel text (no markup, braces or control characters, 200 characters at most). It is never spoken, so no
+    # TTS pass reads it.
+    def self.dl55(d)
+      quests = d.ded['quests']
+      return [] unless quests.is_a?(Hash)
+
+      globals = d.json['globalVariables'].is_a?(Hash) ? d.json['globalVariables'] : {}
+      quests.each_with_object([]) do |(id, q), issues|
+        next unless q.is_a?(Hash) && (q.key?('closedBy') || q.key?('closedText'))
+
+        at = "DL55: quest '#{id}'"
+        by = q['closedBy']
+        text = q['closedText']
+        if q.key?('closedBy')
+          if !text?(by)
+            issues << err("#{at}: closedBy must be the name of a declared global")
+          elsif !globals.key?(by)
+            issues << err("#{at}: closedBy '#{by}' is not declared in globalVariables")
+          elsif globals[by] != false
+            issues << err("#{at}: closedBy '#{by}' must be a boolean global with initial value false")
+          end
+          issues << err("#{at}: closedBy needs a closedText (the line the Quests row shows once it is closed)") unless q.key?('closedText')
+        elsif q.key?('closedText')
+          issues << err("#{at}: closedText needs a closedBy global; without one the quest never closes this way")
+        end
+        next unless q.key?('closedText')
+
+        if !text?(text)
+          issues << err("#{at}: closedText must be a non-empty string")
+        elsif text.length > QUEST_CLOSED_TEXT_MAX
+          issues << err("#{at}: closedText is #{text.length} characters; keep it to #{QUEST_CLOSED_TEXT_MAX}")
+        elsif text.match?(/[[:cntrl:]<>{}]/)
+          issues << err("#{at}: closedText must be plain text: no markup, braces or control characters")
+        end
       end
     end
 

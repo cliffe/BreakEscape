@@ -2588,3 +2588,41 @@ test('DL54: holdDebriefUntil names must be declared globals (or global_*); a nam
   // the key changes nothing else
   assert.deepEqual(r[1], lintAll([{ json: B() }])[0]);
 });
+
+test('DL55: a quest closedBy needs closedText and a declared boolean global (initial false); closedText is plain panel text', { skip }, () => {
+  const q = (quest, globals = { b_pq_closed: false }) => mut((j) => {
+    Object.assign(j.globalVariables, globals);
+    ded(j).quests = { b_quest: { title: 'A favour', want: 'Bring the ledger', ...quest } };
+  });
+  const r = lintAll([
+    { json: q({ closedBy: 'b_pq_closed', closedText: 'She left with the ledger. That chance is gone.' }) }, // 0 good
+    { json: q({ closedBy: 'b_pq_closed' }) },                                                   // 1 no closedText
+    { json: q({ closedText: 'Gone.' }) },                                                       // 2 closedText alone
+    { json: q({ closedBy: 'b_pq_missing', closedText: 'Gone.' }) },                             // 3 undeclared
+    { json: q({ closedBy: 'b_pq_closed', closedText: 'Gone.' }, { b_pq_closed: true }) },        // 4 initial true
+    { json: q({ closedBy: 'b_pq_closed', closedText: 'Gone <b>now</b>.' }) },                   // 5 markup
+    { json: q({ closedBy: 'b_pq_closed', closedText: 'Gone {name}.' }) },                       // 6 braces
+    { json: q({ closedBy: 'b_pq_closed', closedText: 'x'.repeat(201) }) },                      // 7 too long
+    { json: q({ closedBy: 7, closedText: 'Gone.' }) },                                          // 8 not a name
+    { json: q({}) },                                                                            // 9 neither key: quiet
+  ]);
+  const dl55 = (iss) => iss.filter((s) => rule(s) === 55);
+  const hasErr = (i, frag) => assert.ok(dl55(r[i]).some((s) => s.includes(frag) && s.includes('ERROR')), `${i}: ${frag}\n${dl55(r[i]).join('\n')}`);
+  assert.deepEqual(dl55(r[0]), [], r[0].filter((s) => rule(s) === 55).join('\n'));
+  hasErr(1, 'closedBy needs a closedText');
+  hasErr(2, 'closedText needs a closedBy global');
+  hasErr(3, "closedBy 'b_pq_missing' is not declared");
+  hasErr(4, 'must be a boolean global with initial value false');
+  hasErr(5, 'closedText must be plain text');
+  hasErr(6, 'closedText must be plain text');
+  hasErr(7, 'closedText is 201 characters; keep it to 200');
+  hasErr(8, 'closedBy must be the name of a declared global');
+  assert.deepEqual(dl55(r[9]), []);
+});
+
+test('DL55: the TTS extractor does not read quest closedText (panel text, never spoken)', { skip }, () => {
+  const src = readFileSync(join(root, 'app/services/break_escape/tts_line_extractor.rb'), 'utf8');
+  assert.ok(!/closedText|\['quests'\]/.test(src), 'tts_line_extractor reads quests');
+  const barks = readFileSync(join(root, 'app/services/break_escape/scenario_bark_validator.rb'), 'utf8');
+  assert.ok(!/closedText|\['quests'\]/.test(barks), 'scenario_bark_validator reads quests');
+});
