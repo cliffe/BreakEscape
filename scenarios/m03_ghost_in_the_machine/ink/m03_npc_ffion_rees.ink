@@ -185,7 +185,7 @@ Ffion Rees: First time at a place like this, is it?
                 Ffion Rees: Sorry, love. The buzzer's playing up, I can't get you through.
             }
         - else:
-            Ffion Rees: {&Anything else, love?|What else can I do for you?|Anything else?}
+            Ffion Rees: {&Anything else, love?|What else can I do for you?|You still here?}
         }
     }
 }

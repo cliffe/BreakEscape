@@ -826,7 +826,7 @@ Victoria Sterling: So decide what you actually want from the next thirty seconds
     -> recruit_declined
 + [You're not walking out of here. Bag down, hands where I can see them. #ending_check]
     -> confrontation_arrest
-+ [Let her walk. No interview, no deal. #ending_check]
++ [Go. I've got the evidence. No interview, no deal. #ending_check]
     -> confrontation_escape
 // Only while something optional is still open (whiteboard, roster, the drive once found, Danny).
 + {(night_explored and not whiteboard_decoded) or (exec_wing_night and not roster_decoded) or danny_fate == "" or ((usb_seen or lore_directive_found) and not directive_decoded)} [Not yet. There's something I want to finish first.]

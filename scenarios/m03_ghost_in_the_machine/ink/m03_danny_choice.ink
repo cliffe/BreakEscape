@@ -139,7 +139,7 @@ Danny Foster: Take them. Get them patched before she sells the next one.
 
 === protect_done ===
 #speaker:danny_foster
-Narrator: He reaches for his phone with a hand that isn't quite steady, and for the first time all night he looks like he might sleep tonight.
+Narrator: He reaches for his phone with a hand that isn't quite steady, and for the first time he looks like he might sleep.
 Narrator: He takes his coat off the chair and leaves.
 ~ danny_fate = "protected"
 #set_global:danny_fate:protected

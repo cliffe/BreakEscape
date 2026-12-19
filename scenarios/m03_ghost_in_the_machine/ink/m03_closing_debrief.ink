@@ -253,7 +253,7 @@ Agent HaX: We've got the evidence and the name either way. The Architect loses a
 * [She priced in how fast hospitals pay. She'd earned the file.]
     Agent HaX: Hard to argue. She'll wake up to a charge sheet.
     -> phase_2_discussion
-* [She's in a guarded bed. Can we still charge her?]
+* [Can we still charge her while she's out?]
     Agent HaX: Yes. The case doesn't need her talking.
     -> phase_2_discussion
 
@@ -611,7 +611,7 @@ Agent HaX: {reception_badge_cloned or victoria_card_cloned or draft_seen or rost
 { handler_trust >= 50 and (receptionist_ko or guard_knocked_out or danny_ko or danny_fate == "ko" or zainab_ko or yusuf_ko or wh_staff_attacked or wh_staff_witnessed or receptionist_attacked):
     // D5-16: no "we'll need you soon" tails; the closing line says what's next.
     { danny_scene_opened or danny_fate != "":
-        Agent HaX: Terry Mott will remember it. So will whoever's waiting for Danny Foster to come home.
+        Agent HaX: Terry Mott will remember it. So will Danny Foster.
     - else:
         Agent HaX: Terry Mott will remember it.
     }

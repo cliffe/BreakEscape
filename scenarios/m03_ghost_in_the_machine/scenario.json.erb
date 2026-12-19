@@ -1389,13 +1389,13 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
               "eventPattern": "global_variable_changed:night_confrontation_ready",
               "condition": "value === true && globalVars.victoria_ko === true && globalVars.victoria_choice_made !== true && globalVars.revelation_heard === true && globalVars.danny_fate === ''",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 6000, "message": "Sterling's still out cold. Danny Foster drew survey ZD-S-214. He's in the south office. See him, then call me." }
+              "sendTimedMessage": { "delay": 6000, "message": "Sterling's not going anywhere. Danny Foster drew survey ZD-S-214. He's in the south office. See him, then call me." }
             },
             {
               "eventPattern": "global_variable_changed:night_confrontation_ready",
               "condition": "value === true && globalVars.victoria_ko === true && globalVars.victoria_choice_made !== true && globalVars.revelation_heard === true && globalVars.danny_fate !== ''",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 6000, "message": "Everything's off their network, and Sterling's still out cold. Finish your sweep, then call me and I'll bring you in." }
+              "sendTimedMessage": { "delay": 6000, "message": "Everything's off their network, and Sterling's not going anywhere. Finish your sweep, then call me and I'll bring you in." }
             },
             {
               "_comment": "Pass 4 round 2: distcc was the last flag, so night_confrontation_ready was set while the revelation call was still playing. Send the all-flags message once the call has ended. P1-7: danny_fate variants here too; keep each pair in step with the night_confrontation_ready copies above.",
@@ -1414,13 +1414,13 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
               "eventPattern": "global_variable_changed:revelation_heard",
               "condition": "value === true && globalVars.night_confrontation_ready === true && globalVars.victoria_ko === true && globalVars.victoria_choice_made !== true && globalVars.danny_fate === ''",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 2000, "message": "Sterling's still out cold. Danny Foster drew survey ZD-S-214. He's in the south office. See him, then call me." }
+              "sendTimedMessage": { "delay": 2000, "message": "Sterling's not going anywhere. Danny Foster drew survey ZD-S-214. He's in the south office. See him, then call me." }
             },
             {
               "eventPattern": "global_variable_changed:revelation_heard",
               "condition": "value === true && globalVars.night_confrontation_ready === true && globalVars.victoria_ko === true && globalVars.victoria_choice_made !== true && globalVars.danny_fate !== ''",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 2000, "message": "Everything's off their network, and Sterling's still out cold. Finish your sweep, then call me and I'll bring you in." }
+              "sendTimedMessage": { "delay": 2000, "message": "Everything's off their network, and Sterling's not going anywhere. Finish your sweep, then call me and I'll bring you in." }
             },
             {
               "eventPattern": "npc_ko:danny_foster",

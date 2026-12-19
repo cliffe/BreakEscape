@@ -318,8 +318,8 @@ He goes down if you fight him, but it goes on the record and it ends any claim t
     Decode the whiteboard first. It says where the new code went.
 - else:
     ~ hint_safe_detail_given = true
-    The code isn't on the board. The board says Sable re-coded the safe and saved the new one, never sent.
-    So it's on her office machine, a message saved but never sent, as raw source. Decode it at the CyberChef workstation.
+    The code isn't on the board. Sable re-coded the safe and saved the new one on her office machine, unsent, as raw source.
+    Decode it at the CyberChef workstation.
 }
 + [I'll look]
     -> hub
@@ -442,7 +442,7 @@ distcc is the one that matters -- that's where the operational logs sit. Submit 
     }
     {
     - victoria_ko:
-        Sterling's still out cold. Finish your sweep, then call me and I'll bring you in.
+        Sterling's not going anywhere. Finish your sweep, then call me and I'll bring you in.
     - sterling_gone:
         Sterling's gone. Finish your sweep, then call me and I'll bring you in.
     - else:
@@ -544,7 +544,7 @@ There it is. The ProFTPD backdoor, line item on invoice ZDS-2024-0847. Twenty-fi
 And a line under it: "Target Selection Consultation", ten thousand. They chose the hospital for Ghost.
 Target line: St. Catherine's Regional. Sable's sign-off on the approval.{ not sable_named: That's Sterling's name on their side.}
 St. Catherine's had the buyer's invoice. Now we have the seller's ledger, and a case with a name.
-I'm sending the ledger to Command tonight. Sable's approval cites A.
+I'm sending the ledger to Command tonight. Sable's approval is signed with one letter: A.
 -> m2_revelation_choices
 
 // Pass 3c: choices live in text-free knots. When the phone reopens with changed
