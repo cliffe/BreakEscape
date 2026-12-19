@@ -4,7 +4,7 @@
  },
  "steps": [
   {
-   "note": "PX-M4 (a): Ghost stopping sale frees the console for Zero Day's share; the outer-lock warning lands on hall entry; last chance is gated on a live share; whoever opens the lock warns while a share is live."
+   "note": "PX-M4 (a): Ghost stopping sale frees the console for Zero Day's share and tells the outer-lock rule; hall entry then skips that warning; the sure-way line is gated on a live share; whoever opens the lock warns while a share is live."
   },
   {
    "set": {
@@ -19,7 +19,7 @@
   },
   {
    "said": [
-    "Ghost's out. That frees the console for Zero Day's share. Kill it before you open the outer lock."
+    "Ghost has stopped selling. That frees the console for Zero Day's share. Their head start goes the moment you open the outer lock, not at four. The stair's next."
    ]
   },
   {
@@ -36,7 +36,7 @@
    "enter": "server_hall"
   },
   {
-   "said": [
+   "notSaid": [
     "Their head start is set for four. It actually goes the moment you open the outer lock."
    ]
   },
@@ -57,7 +57,7 @@
     "Fifteen minutes to their head start."
    ],
    "notSaid": [
-    "That console's your last chance at it."
+    "That console's the sure way at it."
    ]
   },
   {

@@ -46,7 +46,10 @@ test('the Ghost handset text is retired in place and re-sent on conversation_clo
     for (const l of old) assert.match(l, /"condition": "false"/);
     const moved = maps.map((l, i) => [l, i]).filter(([l]) => /conversation_closed:ghost_phone/.test(l) && /That was Ghost on the handset, after one last sale/.test(l));
     assert.equal(moved.length, 2);
-    for (const [, i] of moved) assert.ok(i > maps.findIndex((l) => /npc_attacked:sofia_marchetti/.test(l)), 'after the office-life appends');
+    for (const [l, i] of moved) {
+        assert.ok(i > maps.findIndex((x) => /npc_attacked:sofia_marchetti/.test(x)), 'after the office-life appends');
+        assert.match(l, /globalVars\.ghost_sale !== 'stopped'/);
+    }
 });
 
 test('gallery_open_call is at most five NPC lines on every branch', () => {
@@ -61,7 +64,7 @@ test('gallery_open_call is at most five NPC lines on every branch', () => {
         s.ChoosePathString('gallery_open_call');
         const lines = [];
         while (s.canContinue) { const t = s.Continue().trim(); if (t) lines.push(t); }
-        // Head-start, last-chance (when a share is live), Sterling and sweep are one thought each; the jam line is last unless the console is still pending.
+        // Head-start, sure-way (when a share is live), Sterling and sweep are one thought each; the jam line is last unless the console is still pending.
         assert.ok(lines.length <= 5, `${JSON.stringify(st)}: ${lines.length} lines`);
         if (!st.officer_out) {
             const pending = !st.head_start_killed;

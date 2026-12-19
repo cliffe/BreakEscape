@@ -4,7 +4,7 @@
  },
  "steps": [
   {
-   "note": "M11: Voltage KO with Static absent. The HaX cut call opens with the KO narration, then the KO opener. HaX does not say Voltage is down."
+   "note": "M11: Voltage KO with Static absent. The KO narration is a room hint (the route driver does not print hint actions). The HaX cut call opens with the KO opener. HaX does not say Voltage is down, and the call no longer prints the Narrator line."
   },
   {
    "set": {
@@ -28,10 +28,10 @@
   },
   {
    "said": [
-    "Voltage goes down against his own switchgear",
     "Then it's us."
    ],
    "notSaid": [
+    "Voltage goes down against his own switchgear",
     "Voltage is down"
    ]
   }
