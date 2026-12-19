@@ -1,0 +1,13 @@
+{
+  "key": "bf66f1771b665b4764d1d45f02a28ef1",
+  "npc": "irina_volkova",
+  "text": "Then be careful in the executive wing. He's moved the money once already tonight.",
+  "voice": "Kore",
+  "style": "Brilliant academic cryptographer, mid-thirties, Moscow-educated and ten years in British academia, guarded and precise. Speak with a consistent light Russian accent in fluent English throughout — do not shift to any other accent. Low-to-mid pitch; measured pace. Dry and tightly controlled.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m06_follow_the_money",
+  "source": "generate",
+  "generated": "2026-12-19",
+  "recorded_at": "2026-12-19T11:13:22Z"
+}

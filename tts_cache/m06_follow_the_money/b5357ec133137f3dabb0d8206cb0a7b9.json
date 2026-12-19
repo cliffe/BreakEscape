@@ -1,0 +1,13 @@
+{
+  "key": "b5357ec133137f3dabb0d8206cb0a7b9",
+  "npc": "irina_volkova",
+  "text": "Those three went through my mixer. I flagged them, and then I let them go.",
+  "voice": "Kore",
+  "style": "Brilliant academic cryptographer, mid-thirties, Moscow-educated and ten years in British academia, guarded and precise. Speak with a consistent light Russian accent in fluent English throughout — do not shift to any other accent. Low-to-mid pitch; measured pace. Dry and tightly controlled.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m06_follow_the_money",
+  "source": "generate",
+  "generated": "2026-12-19",
+  "recorded_at": "2026-12-19T11:13:05Z"
+}
