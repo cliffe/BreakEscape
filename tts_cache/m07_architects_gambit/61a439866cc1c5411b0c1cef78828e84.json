@@ -1,0 +1,13 @@
+{
+  "key": "61a439866cc1c5411b0c1cef78828e84",
+  "npc": "closing_debrief",
+  "text": "So carry it accurately. The choice was yours. The menu was his. And he is still out there.",
+  "voice": "Charon",
+  "style": "SAFETYNET director reading a night that has already happened. Consistent British Received Pronunciation accent throughout -- do not shift to any other accent. Low, deliberate, unhurried even under a countdown. He does not raise his voice and he does not soften anything.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m07_architects_gambit",
+  "source": "generate",
+  "generated": "2026-12-18",
+  "recorded_at": "2026-12-18T15:25:26Z"
+}

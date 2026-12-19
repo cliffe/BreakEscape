@@ -3406,18 +3406,23 @@ export default class NPCManager {
    * not skipped by its guard global. introduceScenario (helpers.js) waits on this
    * so the Mission Brief popup doesn't end the briefing: the briefing sets its
    * guard global when it starts, so a displaced briefing never comes back.
+   * A timed ring call is not an opening cutscene: unanswered it waits under the brief
+   * (data-blocks-ring); once answered it counts through callActive().
    */
   hasPendingOpeningConversation(withinMs = 10000) {
     const globals = window.gameState?.globalVariables || {};
     // A timedConversation delivered but queued behind another scene is still to come
     if (this._scriptedCallQueue.some(c => c.opening)) return true;
-    // A timed ring call still queued, ringing or held (row 30)
-    if (window.phoneRinger?.hasOpeningOffer?.()) return true;
+    // A timed ring call that is queued, ringing or held does NOT hold the brief: the brief carries
+    // data-blocks-ring, so the ring waits under it and keeps its full window after it closes.
     // An answered call is `connected` and not yet a minigame during the open delay:
-    // hasOpeningOffer leaves it out, and the brief would open in that gap (A2b R1 M1)
+    // the brief would open in that gap (A2b R1 M1)
     if (window.phoneRinger?.callActive?.()) return true;
+    const ringsOnPhone = (c) => !!c.ring && typeof window.phoneRinger?.offer === 'function'
+      && this.getNPC(c.npcId)?.npcType === 'phone' && c.videoCall !== true;
     return this.timedConversations.some(c =>
       !c.delivered &&
+      !ringsOnPhone(c) &&
       (c.delay || 0) <= withinMs &&
       (!c.waitForEvent || c.waitForEvent === 'game_loaded') &&
       !(c.skipIfGlobal && globals[c.skipIfGlobal]));

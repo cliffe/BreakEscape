@@ -69,6 +69,7 @@ function harness() {
         _endingKeptGoing: async () => false,
         _placeCallFromTags: () => false,
         _startLookup: () => false,
+        _returnLaunchWaiting: () => false, _openReturnLaunch: () => false, _dropReturnLaunch: () => false,
         _releaseForcedCall() {},
         _showStoryLine: async (m) => { events.push(`line ${m}`); return !mg.closeAt || mg.closeAt !== m; },
         async _presentOutputStub(messages, tags, last, opts) { this.presented.push({ messages, tags, opts }); },

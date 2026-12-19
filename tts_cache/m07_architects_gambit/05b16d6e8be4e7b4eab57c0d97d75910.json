@@ -1,0 +1,13 @@
+{
+  "key": "05b16d6e8be4e7b4eab57c0d97d75910",
+  "npc": "narrator",
+  "text": "Outside, across three states, people are asleep with the lights on. Somewhere else, the Architect reads the result, and is pleased with it.",
+  "voice": "Algenib",
+  "style": "Cinematic thriller narrator. Consistent British Received Pronunciation accent throughout -- do not shift to any other accent. Low, unhurried, grave. A building full of machinery that is about to be used against people.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m07_architects_gambit",
+  "source": "generate",
+  "generated": "2026-12-18",
+  "recorded_at": "2026-12-18T15:26:08Z"
+}

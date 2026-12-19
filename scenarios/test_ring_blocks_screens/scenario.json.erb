@@ -1,0 +1,43 @@
+<%# Test: a scripted phone ring waits behind the title screen and the Mission Brief. One room, one caller. %>
+{
+  "scenario_brief": "Test scenario. The caller rings a few seconds after the game loads. Nothing to solve.",
+  "endGoal": "Answer the call.",
+  "startRoom": "front_office",
+  "startPosition": { "x": 5, "y": 6 },
+  "gameClock": { "start": "09:00", "rate": 1 },
+  "startItemsInInventory": [
+    {
+      "type": "phone",
+      "name": "Your phone",
+      "takeable": true,
+      "phoneId": "player_phone",
+      "npcIds": ["caller"],
+      "observations": "Your own phone."
+    }
+  ],
+  "rooms": {
+    "front_office": {
+      "type": "room_office",
+      "door_sign": "Front office",
+      "connections": {},
+      "objects": [],
+      "npcs": [
+        {
+          "id": "caller",
+          "displayName": "Ring Caller",
+          "npcType": "phone",
+          "phoneId": "player_phone",
+          "avatar": "assets/npc/avatars/npc_neutral.png",
+          "storyPath": "scenarios/test_ring_blocks_screens/ink/caller.json",
+          "currentKnot": "start",
+          "timedConversation": {
+            "delay": 3000,
+            "waitForEvent": "game_loaded",
+            "targetKnot": "ring_call",
+            "ring": true
+          }
+        }
+      ]
+    }
+  }
+}
