@@ -1,0 +1,13 @@
+{
+  "key": "f7004fa7ae523dda44747fec7946d820",
+  "npc": "narrator",
+  "text": "He reaches for his phone with a hand that isn't quite steady, and for the first time he looks like he might sleep.",
+  "voice": "Algenib",
+  "style": "Cinematic noir detective voice over narrator.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m03_ghost_in_the_machine",
+  "source": "generate",
+  "generated": "2026-12-19",
+  "recorded_at": "2026-12-19T00:16:43Z"
+}

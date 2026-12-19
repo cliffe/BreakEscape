@@ -1336,7 +1336,7 @@
             "caffeine": {
               "decayPerMin": 8,
               "urgentAt": 40,
-              "initial": 70
+              "initial": 51
             },
             "print": {
               "decayPerMin": 4,
@@ -1508,7 +1508,7 @@
           "name": "Coffee cup",
           "takeable": false,
           "position": {
-            "x": 4.6,
+            "x": 4.5,
             "y": 3.96
           },
           "observations": "A coffee cup on the AV desk.",
@@ -1610,7 +1610,7 @@
           "name": "AV laptop",
           "takeable": false,
           "position": {
-            "x": 3.56,
+            "x": 3.4,
             "y": 3.96
           },
           "observations": "The AV laptop on Menon's desk.",
@@ -1668,7 +1668,7 @@
           ],
           "requiresItemHint": "You need one of the hardware keyloggers from your kit in hand to clip behind this keyboard.",
           "requiresItemCondition": "globalVars.lodge_av_dock_owner_away && globalVars.lodge_away_ded_l_menon",
-          "requiresItemConditionHint": "Ravi is at the desk. You can't reach behind the keyboard with them sat there. Wait until they are away.",
+          "requiresItemConditionHint": "Not while Ravi's at the desk. Wait for him to step away, or give him a reason to.",
           "consumesItem": true,
           "triggerOnInteract": [
             {
@@ -2563,7 +2563,7 @@
           "takeable": true,
           "droppable": true,
           "needsTag": "lodge_av_kit",
-          "observations": "The speaker's slide clicker. It belongs in the AV cupboard by the front door, and Ravi Menon will put it away before it walks. Once it is in, it stays in. Put it down well inside his room, near him, never in a doorway."
+          "observations": "The speaker's slide clicker. It belongs in the AV cupboard by the front door. Ravi Menon puts stray kit away the moment he sees it, and once it's in, it stays in."
         },
         {
           "type": "clipboard",
@@ -6318,7 +6318,7 @@ CREDITS
             {
               "kind": "capture",
               "id": "lodge_dock_menon",
-              "label": "Capture the laptop dock's traffic"
+              "label": "Plant it on the AV dock while Ravi is away from the desk."
             },
             {
               "kind": "unlocked",

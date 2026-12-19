@@ -1,0 +1,13 @@
+{
+  "key": "c4131b1a1ace0f308a5c64cbef4f21f9",
+  "npc": "closing_debrief",
+  "text": "You showed the guard your credentials, he agreed to help, and then you put him on the floor. He'll be telling that story for years.",
+  "voice": "Aoede",
+  "style": "Professional intelligence handler in debrief. Speak with a consistent British Received Pronunciation accent throughout — do not shift to any other accent. Use a steady, mid-range pitch. A seasoned professional who has done this a hundred times. Quick, clipped and businesslike because time is short, yet completely unflustered; the urgency is in the pace, never in the voice.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m03_ghost_in_the_machine",
+  "source": "generate",
+  "generated": "2026-12-19",
+  "recorded_at": "2026-12-19T00:14:25Z"
+}

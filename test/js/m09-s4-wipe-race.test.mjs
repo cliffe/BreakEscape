@@ -56,11 +56,12 @@ test('HaX mapping tail: the two S4-10 texts are last, in order; a swapped pair c
   const tail = maps.slice(p - 7, p - 5);
   assert.equal(maps[p - 5].eventPattern, 'game_loaded', 'the mid-race reload pointer sits right after the pair');
   assert.deepEqual(maps.slice(p - 4, p).map(m => m.eventPattern), ['game_loaded', 'game_loaded', 'game_loaded', 'game_loaded']);
-  assert.deepEqual(maps.slice(p + 1).map(m => m.eventPattern), [
+  assert.deepEqual(maps.slice(p + 1, p + 7).map(m => m.eventPattern), [
     'npc_attacked:noor_haddad', 'npc_attacked:old_coyote',
     'global_variable_changed:noor_struck', 'global_variable_changed:old_coyote_struck',
     'npc_hostile_state_changed', 'npc_hostile_state_changed',
-  ], 'only the six office-delta rows follow the pointer, in the plan order');
+  ], 'the six office-delta rows follow the pointer, in the plan order');
+  assert.ok(maps.length > p + 7, 'later PX rows append after the office-delta block');
   assert.equal(tail[0].eventPattern, 'global_variable_changed:beta_uplink_cut');
   assert.equal(tail[0].condition, 'value === true && !globalVars.beta_wiped');
   assert.equal(tail[1].eventPattern, 'global_variable_changed:beta_wiped');
@@ -156,6 +157,8 @@ test('ink: Understood body starts the race; the last Tesseract line carries tess
   const startedAt = lines.findIndex(l => l.includes('#set_global:beta_wipe_started:true'));
   const choiceAt = lines.findIndex(l => l.trim().startsWith('+ [Understood.]'));
   assert.ok(choiceAt >= 0 && startedAt > choiceAt, 'beta_wipe_started sits in the choice body');
+  const understood = hx.split('=== tesseract_understood ===')[1];
+  assert.ok(understood && understood.includes('#set_global:beta_wipe_started:true'), 'M13 re-offer also starts the race');
   const tess = lines.filter(l => l.startsWith('tesseract_line:'));
   assert.ok(tess.length >= 5);
   assert.ok(tess[tess.length - 1].includes('#set_global:tesseract_call_done:true'));

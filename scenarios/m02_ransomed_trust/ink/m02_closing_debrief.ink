@@ -216,7 +216,7 @@ Narrator: SAFETYNET headquarters. Two weeks after St. Catherine's.
 #speaker:agent_0x99
 
 {
-- dr_kim_met and advised_board_refuse:
+- advised_board_refuse:
     Agent HaX: You told Dr Kim not to pay, then paid from the console. Monitoring was back inside the hour.
 - dr_kim_met:
     Agent HaX: Dr Kim paid, on your word. Monitoring was back inside the hour.
@@ -287,7 +287,7 @@ Agent HaX: Two in Bay B were critical before any of this started, and one Renal 
     {patient_bed4_ko:
         Agent HaX: Mr Pryce in Bed 4 was one of them. You'd struck him earlier, so when his circuit alarmed he couldn't call out. That one is on you.
     - else:
-        Agent HaX: Mr Pryce in Bed 4 was one of them. His ventilator alarmed with nothing to carry it to the desk, and nobody got to the bag in time.
+        Agent HaX: Mr Pryce in Bed 4 died. His ventilator alarmed, but the alarm never reached the desk, and nobody got to the bag in time.
     }
 }
 {bed2_fate_settled():
@@ -333,8 +333,18 @@ Agent HaX: The review will make a lot of the fact that two of them were already 
 
 * [Ghost escaped. We failed.]
     Agent HaX: We disrupted them, and we learned how they work. I'll take that.
+    -> insider_status
 * [What about ENTROPY's structure?]
-- -> insider_status
+    -> q_entropy_structure
+
+=== q_entropy_structure ===
+#speaker:agent_0x99
+
+Agent HaX: ENTROPY works in cells, each with its own leader. Ghost runs Ransomware Incorporated.
+
+Agent HaX: The cell leaders answer to The Architect. That's as far up as we can see.
+
+-> insider_status
 
 // ===========================================
 // INSIDE ASSET OUTCOME -- at most three lines
@@ -659,8 +669,11 @@ Agent HaX: Forty-three trusts had the incident record that morning. Six found th
 {ghost_deal_accepted and ghost_keys_used:
     Agent HaX: Ghost got what they wanted: the public example.
 }
-{ghost_deal_accepted and not ghost_keys_used:
+{ghost_deal_accepted and not ghost_keys_used and not paid_ransom:
     Agent HaX: You took Ghost's offer, then recovered another way. The deal never ran, and Ghost got nothing from you.
+}
+{ghost_deal_accepted and paid_ransom:
+    Agent HaX: You took Ghost's offer, then paid them anyway. Ghost got the money and the example.
 }
 {ghost_deal_refused:
     Agent HaX: Ghost offered you the keys to publish this. You refused, then published it anyway. The story ran on your terms, not theirs.
@@ -699,8 +712,11 @@ Agent HaX: Reputation intact. Public unaware.
 {ghost_deal_broken:
     Agent HaX: You broke the deal, and Ghost answered at once. The pharmacy system went dark again. That was the price.
 }
-{ghost_deal_accepted and not ghost_keys_used:
+{ghost_deal_accepted and not ghost_keys_used and not paid_ransom:
     Agent HaX: You took Ghost's offer, then never used the keys. No deal ran, so there was nothing to break.
+}
+{ghost_deal_accepted and paid_ransom:
+    Agent HaX: You took Ghost's offer, then paid them anyway. Ghost got the money.
 }
 {ghost_deal_refused:
     Agent HaX: Ghost offered you the keys if you published this. You said no and kept it internal. Ghost didn't get their example.

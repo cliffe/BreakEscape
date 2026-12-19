@@ -14,10 +14,10 @@ puts BreakEscape::ScenarioBinding.render(File.read(${JSON.stringify(join(root, '
 const skip = r.status !== 0 && 'scenario did not render here';
 const sc = skip ? null : JSON.parse(r.stdout);
 
-test("shredding task title says asking won't work", { skip }, () => {
+test("shredding task title names the shredding, not a failed ask", { skip }, () => {
     const task = sc.objectives.flatMap(a => a.tasks).find(t => t.taskId === 'stop_the_shredding');
     assert.equal(task.optional, true);
-    assert.match(task.title, /asking won't work/);
+    assert.equal(task.title, "Stop Sorensen's shredding");
 });
 
 test('ending check lists the shredding task while it is active, not while locked', { skip }, () => {
@@ -31,5 +31,5 @@ test('ending check lists the shredding task while it is active, not while locked
 
 test('HaX nudges once the cabinet is open and the file is not yet held', { skip }, () => {
     const all = JSON.stringify(sc);
-    assert.match(all, /She won't stop for asking\. Find something in that cabinet/);
+    assert.match(all, /Asking won't do it\. Show her something/);
 });

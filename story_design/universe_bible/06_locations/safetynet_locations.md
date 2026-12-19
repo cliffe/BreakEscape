@@ -64,13 +64,13 @@ SAFETYNET locations establish:
 - **Function**: Appears in briefings for high-stakes missions, debriefs for major outcomes
 - **Catchphrase**: "The entropy stops here."
 
-**Agent 0x99 "HAXOLOTTLE"**
+**Agent 0x99 "HaX"**
 - **Role**: Primary handler, recurring character
 - **Personality**: Brilliant, quirky, loves elaborate metaphors
 - **Appearance**: Casual professional, often holding coffee
-- **Dialogue style**: Technical but accessible, uses axolotl metaphors
+- **Dialogue style**: Technical but accessible, uses plain, practical analogies
 - **Function**: Most mission briefings and debriefs
-- **Catchphrase**: "Like an axolotl regenerating lost limbs, we adapt and overcome."
+- **Catchphrase**: "Patience is a virtue, but backdoors are better."
 
 **Tech Support Staff** (background)
 - **Analysts** monitoring operations

@@ -478,6 +478,7 @@ export class OpsLogMinigame extends MinigameScene {
     _renderDetail() {
         const host = this._dom.detail;
         host.textContent = '';
+        this._syncRouteInfo();
         const row = this._state === 'ready' ? this._rows.find(r => r.id === this._selectedId) : null;
         if (!row) {
             // With a flag target the FLAG control stays on show (disabled) before any row is picked
@@ -504,6 +505,17 @@ export class OpsLogMinigame extends MinigameScene {
         }
         host.appendChild(grid);
         this._renderFlag(host, row);
+    }
+
+    // The done note and the held route line contradict each other, so the line hides once the log is flagged. It stays
+    // hidden whichever row is selected: hiding it per row moved the table under the pointer (R1 m1).
+    // Leave the line's text: the binder repaints [data-route-info] and would put it back.
+    _syncRouteInfo() {
+        const wrap = this._dom.wrap;
+        if (!wrap) return;
+        const done = !!this._flaggedId;
+        if (done) wrap.setAttribute('data-flag-done', '');
+        else wrap.removeAttribute('data-flag-done');
     }
 
     // The flag control (L2b). It is offered on whatever row is selected and marks nothing until a right pick.

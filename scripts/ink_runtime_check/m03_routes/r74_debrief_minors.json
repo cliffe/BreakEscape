@@ -1,0 +1,11 @@
+{"steps":[
+{"note": "Round 5 debrief minors: told-then-KO guard, KO charge choice, protected Danny with Sterling KO, closing line."},
+{"set": {"briefing_played": true, "clone_call_done": true, "mission_phase": "act2_infiltration", "guard_told_safetynet": true, "guard_knocked_out": true, "victoria_fate": "ko", "victoria_ko": true, "victoria_choice_made": true, "danny_fate": "protected", "danny_ko": false, "danny_scene_opened": true, "handler_trust": 55, "night_confrontation_ready": true}},
+{"talk": "debrief", "picks": ["while she's out", "Good. He earned", "Nothing else"]},
+{"said": ["credentials, he agreed to help", "Can we still charge her while she's out?", "wake up in a cell", "Terry Mott will remember it", "Go home and get some sleep."], "notSaid": ["Unconscious, she tells us nothing", "Next, we find where ENTROPY", "Not cleanly"]},
+{"note": "m24: protected then KO owns the needless hit"},
+{"set": {"danny_ko": true}},
+{"talk": "debrief", "reload": "wipe", "picks": ["while she's out", "already taken the offer", "Nothing else"]},
+{"said": ["He'd already taken the offer", "Write that down as it happened"], "notSaid": ["only way to keep him safe"]},
+{"maxRun": 9}
+]}

@@ -1,0 +1,10 @@
+{
+"globals": { "nightshade_file_held": true, "notebook_read": true, "flag3_submitted": true },
+"steps": [
+{ "note": "R68 M4/OC3: identity scene asks what the player saw before stating a match. Same hand is the player's answer, not HaX's opening." },
+{ "talk": "phone", "knot": "identity_scene", "picks": ["Same hand", "You should have told me", "Understood"] },
+{ "said": ["Did you hold his file to my notebook", "[choice] Same hand", "Those are my notes. That's his pen", "Dr Adrian Tesseract"],
+  "notSaid": ["I put it beside the margins in my old course notebook. Same hand"] },
+{ "expect": { "hand_matched": true, "identity_scene_done": true } }
+]
+}
