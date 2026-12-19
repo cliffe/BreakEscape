@@ -1751,7 +1751,12 @@ export class ContainerMinigame extends MinigameScene {
      */
     createMonitorDesktopUI() {
         const notices = this.sessionNoticesHtml();
-        const observations = this.headerObservations();
+        // The world menu's rule (utils/pc-observations.js worldObservations): a PC with a password
+        // or sign-in drops its observations once unlocked, as they describe the lock ("password
+        // locked", m01 Derek's PC, PC polish 1). This desktop only shows unlocked, so such a PC
+        // shows none; a PC with no lock keeps them.
+        const lockType = this.containerItem?.scenarioData?.lockType;
+        const observations = (lockType === 'login' || lockType === 'password') ? '' : this.headerObservations();
         this.gameContainer.innerHTML = `
             <div class="container-minigame desktop-mode pc-desktop">
                 ${notices ? `<div class="pc-desktop-topbar">${notices}

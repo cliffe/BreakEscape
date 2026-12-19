@@ -87,3 +87,12 @@ test('observations are escaped', () => {
     assert.equal(status.querySelector('b'), null);
     assert.equal(status.textContent, '<img src=x onerror=alert(1)> & <b>bold</b>');
 });
+
+test('a PC with a password or sign-in shows none once open: they describe the lock (PC polish 1)', () => {
+    for (const lockType of ['password', 'login']) {
+        const host = render({ name: 'Derek PC', type: 'pc', lockType, locked: false, observations: 'Password locked' });
+        assert.equal(host.querySelector('.pc-desktop-status'), null, lockType);
+    }
+    const keyed = render({ name: 'Keyed PC', type: 'pc', lockType: 'key', observations: 'A key-locked case' });
+    assert.equal(keyed.querySelector('.pc-desktop-status').textContent, 'A key-locked case');
+});
