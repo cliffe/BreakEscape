@@ -127,6 +127,21 @@ test('Irina: the three appeals read differently and each gets its own reply', ()
   assert.equal(new Set(replies).size, 3, replies.join(' / '));
 });
 
+test('Irina: the mixer refusal prints once when recruitment_decision is re-entered', () => {
+  const s = story('m06_npc_irina_volkova.json');
+  s.variablesState.satoshi_confronted = true;
+  s.variablesState.assets_decided = true;
+  s.variablesState.shown_architects_fund = true;
+  s.ChoosePathString('recruitment_decision');
+  const first = runTo(s);
+  assert.match(first, /They've taken him, and I'm left holding his mixer/);
+  s.ChooseChoiceIndex(s.currentChoices.findIndex((c) => /Think about it/.test(c.text)));
+  runTo(s);
+  s.ChoosePathString('recruitment_decision');
+  const second = runTo(s);
+  assert.doesNotMatch(second, /They've taken him, and I'm left holding his mixer/);
+});
+
 test('Dani: the suspicions chat adds the summer holds and keeps the task tag', () => {
   const s = story('m06_npc_trader.json');
   s.ChoosePathString('trader_suspicions');

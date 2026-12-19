@@ -91,6 +91,7 @@ VAR sweep_1_lost = false
 // Final round (m03 pattern): set by every exit, so the resting knot's re-entry
 // line shows on a reopen and never in the same batch as a goodbye.
 VAR hub_quiet = false
+VAR mixer_hold_said = false // ink-local: the mixer refusal prints once per conversation
 
 // ===========================================
 // INITIAL MEETING
@@ -99,6 +100,7 @@ VAR hub_quiet = false
 === start ===
 #speaker:irina_volkova
 ~ exec_badge_turn = -1
+~ mixer_hold_said = false
 {irina_fate_decided:
     -> after_choice
 }
@@ -556,7 +558,10 @@ Narrator: You put your SAFETYNET credentials on the desk.
     - else:
         {
         - assets_decided and shown_architects_fund:
-            Dr. Irina Volkova: They've taken him, and I'm left holding his mixer. That doesn't make me yours.
+            {not mixer_hold_said:
+                Dr. Irina Volkova: They've taken him, and I'm left holding his mixer. That doesn't make me yours.
+                ~ mixer_hold_said = true
+            }
         - assets_decided:
             Dr. Irina Volkova: The police have him. That changes nothing about what I built.
         - shown_architects_fund:
