@@ -220,7 +220,7 @@ test('(e) ink: the trick is gated on the board, the hook and its own closers; th
     for (const c of ['lodge_harbour_name_seen', 'wrona_talk_job', 'not se_intel_lodge_wrona_w', 'not wrona_trick_done', 'not wrona_trick_won', 'not ded_l_wrona_cold', 'not wrona_went_cold', 'not wrona_done()']) assert.ok(line.includes(c), c);
     assert.ok(!/^\s*~\s*se_intel_lodge_wrona_w\b/m.test(w), 'the grant tag sets se_intel_lodge_wrona_w, never a pre-write');
     assert.ok(/#grant_fact:lodge_wrona_w/.test(w) && /#set_global:lodge_wrona_trick_failed:true/.test(w) && /#set_global:wrona_trick_done:true/.test(w));
-    assert.ok(/The harbour office checks my tide log every season\. I'd not cross them\./.test(w), 'the hook line');
+    assert.ok(/The harbour office checks my tide log every season\. I would not cross them\./.test(w), 'the hook line');
     assert.ok(/wrona_trick_done or ded_l_wrona_cascade_heard/.test(w), 'a failed trick is not a catch');
     const g = ink('ded_l_steward.ink');
     assert.ok(/lodge_gwen_warned_harbour and not gwen_harbour_noted:[\s\S]*?Tomasz says someone's posing as the harbour office\. I'll be watching the door\./.test(g));
