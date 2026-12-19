@@ -29,7 +29,7 @@ VAR fon_shift_used = false  // "Shift change" has been tried at the challenge
     - fon_card_given:
         Sione Fonoti: I'm off shift, far as I'm concerned. Go on through.
     - else:
-        Sione Fonoti: Morning. Nobody comes up the stair at this hour. They told me somebody would tonight. Not why.
+        Sione Fonoti: Evening. Nobody comes up the stair at this hour. They told me somebody would tonight. Not why.
     }
 }
 + {not fon_card_given and not outer_lock_open and gallery_rota_read} [The rota says you carry the card.]
@@ -99,7 +99,7 @@ VAR fon_shift_used = false  // "Shift change" has been tried at the challenge
 Sione Fonoti: Hey. That's the core door. Who said you could open it?
 {(share_zero_day == "live" or share_zero_day == "traced" or share_resale == "live") and not lock_warning_said:
     ~ lock_warning_said = true
-    Sione Fonoti: They told me that when it opens, something gets sent out. So I'm asking.
+    Sione Fonoti: They told me that when it opens, something gets sent out.
 }
 + [Shift change. Orders from upstairs.]
     ~ fon_shift_used = true

@@ -772,7 +772,7 @@ Dr Adrian Tesseract: I taught rooms of twenty, once. Let it hurt afterwards, not
 { m07_architect_echo_heard:
     agent_0x99: You heard him say that on your handset.
 }
-Dr Adrian Tesseract: This time it hurts. Better me than you.
+Dr Adrian Tesseract: This time it has to hurt. Better me than you.
 { m09_hax_confession_answer == "should_have_told":
     agent_0x99: My agent told me I should have told them about you. They were right.
 }
@@ -1016,7 +1016,7 @@ Dr Adrian Tesseract: That's my argument. The key is yours to use or not.
 {
 - wren_down:
     ~ wren_at_core = true
-    Narrator: Kowalczyk goes down hard by the service door and stays down. The key is still safe.
+    Narrator: Kowalczyk goes down hard by the service door and stays down. The purge key is untouched.
     -> wren_react ->
 - wren_fight_lost:
     ~ wren_at_core = true
@@ -1492,7 +1492,7 @@ Director Magnus Netherton: Send ours to the vendors, and two operations go dark.
     ~ tess_reaching = true
     Narrator: His hand goes under the console to a second key. One turn, and this room seals and purges, with you in it.
     Dr Adrian Tesseract: You have ten seconds.
-    agent_0x99: I'm in the room's purge. Keep your gun on him. Don't stand down till I say it's off.
+    agent_0x99: I'm on the purge controls. Keep your gun on him. Don't stand down till I say it's off.
 }
 - (choose)
 + [Fire.]

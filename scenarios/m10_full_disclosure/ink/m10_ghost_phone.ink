@@ -77,7 +77,6 @@ Four digits. The rota inside names the man with the card.
 // Refused: the parley, and Ghost's question back. The answer picks the gift.
 === refused ===
 I hoped it would be you leading the raid. I said so at the time, and here you are.
-I can see their duty desk from here.
 You turned me down. Why?
 + [I don't buy from people who hold hospitals.]
     ~ ghost_answer = "hospitals"

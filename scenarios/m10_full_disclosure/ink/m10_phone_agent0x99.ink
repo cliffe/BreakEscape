@@ -770,7 +770,7 @@ Director Magnus Netherton: Breach. Go.
 - override_held:
     It's read your badge. Your key kept it off their board. He knows. They don't.
 - else:
-    His door read your badge. Their desk logged it.
+    The door read your badge. Their desk logged it.
 }
 -> hax_close_way
 

@@ -117,7 +117,7 @@ agent_0x99: His phone has his supplier's number on it. Let him go and it goes wi
     Imran Siddiqui: Card's on my belt. Take your copy.
 }
 Imran Siddiqui: Phone, statement, whatever you want. I'm not running in these shoes.
-agent_0x99: Got his phone. A crate came in at the service door on Tuesday, signed for with one of our raid badges.
+agent_0x99: A crate came in at the service door on Tuesday, signed for with one of our raid badges.
 {m02_completed and m02_gary_protected:
     Gary Whitlock: I'd hoped you'd let him go. Never mind. #delivery: the last two words flatly
 }
