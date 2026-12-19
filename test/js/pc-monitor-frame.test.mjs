@@ -755,14 +755,14 @@ test('R1 m6: a tap on the note does not mark it dragged; a move does', async () 
     }
 });
 
-test('UI PC polish 1: the desktop does not repeat the PC\'s observations, however long; a share\'s status line still wraps and scrolls', async () => {
+test('the desktop shows the PC\'s observations in its status line, however long, and not in the taskbar; a share\'s status line still wraps and scrolls', async () => {
     const restore = sizeWindow(390, 844);
     const long = 'A shared hot desk PC. Anyone with an account can sign in here, and the last user left a sticky note about the payroll share on the second floor.';
     try {
         await desktop({ observations: long });
         assert.ok(document.querySelector('.desktop-taskbar-note') === null, 'no description on the desktop');
-        assert.ok(document.querySelector('.pc-desktop-status') === null, 'no strip for it');
-        assert.ok(!document.querySelector('.pc-desktop').textContent.includes('payroll share'), 'the words are not on the desktop');
+        assert.equal(document.querySelector('.pc-desktop-status')?.textContent, long, 'the status line carries it');
+        assert.ok(document.querySelector('.pc-desktop > .pc-taskbar'), 'the taskbar is still there');
     } finally {
         restore();
     }
@@ -837,7 +837,7 @@ test('R2 M2: the desktop\'s icon area has the pixel scrollbar and "More below" w
     assert.match(cue, /border-top: 2px solid/);
 });
 
-test('R2 m4 / slice 6 / UI PC polish 1: no description strip, with or without observations; the taskbar is always under the desktop', async () => {
+test('R2 m4 / slice 6: a status line only when the PC has observations; the taskbar is always under the desktop', async () => {
     const restore = sizeWindow(390, 844);
     try {
         const a = await desktop({ observations: '' });
@@ -845,7 +845,7 @@ test('R2 m4 / slice 6 / UI PC polish 1: no description strip, with or without ob
         assert.ok(document.querySelector('.pc-desktop > .pc-taskbar'), 'the taskbar');
         a.cleanup?.();
         const b = await desktop({ observations: 'A hot desk.' });
-        assert.ok(document.querySelector('.pc-desktop-status') === null, 'a description gets no strip (item 1)');
+        assert.equal(document.querySelector('.pc-desktop-status')?.textContent, 'A hot desk.', 'a description gets the status line');
         b.cleanup?.();
     } finally {
         restore();

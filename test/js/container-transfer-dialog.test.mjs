@@ -141,7 +141,8 @@ test('the desktop loads from container for the session and names the account, wi
     assert.ok(document.getElementById('pc-start-signout'));
     assert.ok(document.getElementById('pc-start-lock') === null, 'no Lock until the server supports it');
     assert.equal(document.querySelector('.pc-start-username').textContent, 'ishaw');
-    assert.ok(document.querySelector('.pc-desktop-status, .desktop-taskbar-note') === null, 'the PC\'s observations are not repeated on its desktop');
+    assert.equal(document.querySelector('.pc-desktop-status')?.textContent, 'A hot desk.', 'the PC\'s observations are in the desktop status line');
+    assert.ok(document.querySelector('.desktop-taskbar-note') === null, 'none in the taskbar');
     assert.equal(document.querySelector('.pc-monitor-name').textContent, mg.containerItem.scenarioData.name, 'the PC name on the bezel');
     assert.deepEqual(events.filter(([n]) => n === 'pc_desktop_opened').map(([, d]) => d),
         [{ pcId: 'hot_desk', npcId: 'ian', via: 'password', restored: false }]);
