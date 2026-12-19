@@ -6,7 +6,7 @@ INCLUDE m10_carryover_vars.ink
 // routes on globals only (a person-chat restarts after a reload). Every menu
 // writes its global on the pick, before any reply line.
 // Second speakers in this file: Agent HaX, Director Magnus Netherton (group B's
-// voices) and Agent 0x5E 'Lantern' (Kowalczyk). No phone call at the core.
+// voices) and Halina Kowalczyk 'Lantern' (Kowalczyk). No phone call at the core.
 // Knots exch_1..exch_3 are the contract's exchange_1..exchange_3: ink won't let
 // a knot share a name with a global (group A report).
 // ===========================================
@@ -78,7 +78,7 @@ VAR tess_console_said = false // I19: the console argument is said once, a reope
 === double_cross_open ===
 Narrator: Kowalczyk is standing by the service door, empty-handed. Tesseract hasn't left his chair.
 Dr Adrian Tesseract: ...it proves nothing. It has to be one of theirs.
-Agent 0x5E 'Lantern': Adrian.
+Halina Kowalczyk 'Lantern': Adrian.
 agent_0x99: ...Quintero. Core. Now.
 {
 - quintero_ko or officer_out == "quintero" or (nightshade_tethered and m09_sleeper_named):
@@ -100,9 +100,9 @@ Narrator: Nobody comes. Kowalczyk looks at you, and waits.
     -> double_cross_out
 
 === double_cross_out ===
-Agent 0x5E 'Lantern': She told me you'd break it. The Recruiter. She was right about you.
+Halina Kowalczyk 'Lantern': She told me you'd break it. The Recruiter. She was right about you.
 { m09_kowalczyk_reply == "warm":
-    Agent 0x5E 'Lantern': You thanked me for the cracker. I nearly stayed for that.
+    Halina Kowalczyk 'Lantern': You thanked me for the cracker. I nearly stayed for that.
 }
 Narrator: She goes out through the lock without looking back at him.
 -> core_router
@@ -117,8 +117,13 @@ Narrator: She goes out through the lock without looking back at him.
     Dr Adrian Tesseract: Zero Day has it. You didn't stop that one.
 - head_start_out == "ghost":
     Dr Adrian Tesseract: Someone's buyers have it. Not Zero Day's.
-- else:
+// PX-M4 (c): credit only what the player did. "Thorough" only when the console killed Zero Day's share.
+- head_start_killed == "zero_day":
     Dr Adrian Tesseract: Nothing went out at four. You were thorough.
+- victoria_gallery == "walked":
+    Dr Adrian Tesseract: Victoria called off Zero Day's buy. Clever, letting her go.
+- else:
+    Dr Adrian Tesseract: Nothing went out at four.
 }
 Narrator: He turns a small key beside the cover. The readout above it changes to ARMED.
 Dr Adrian Tesseract: That's Seattle, my first city. The moment you start on my terminal, its count begins.
@@ -219,18 +224,12 @@ Dr Adrian Tesseract: Seattle's gone. The other cities wait for six, or for you.
 - m09_completed:
     agent_0x99: The notice from Helena is on his box. Nine years, and never sent.
 - else:
-    agent_0x99: He argued for the vendor nine years ago and lost.
-    agent_0x99: The notice he wrote to the vendor is on his box. He never sent it.
+    agent_0x99: He argued for the vendor nine years ago and lost. The notice he wrote to the vendor is on his box, and he never sent it.
 }
-agent_0x99: I'm on his box. I can try to kill the release feed from here.
-+ [Only try?]
-    agent_0x99: His console. I can't see what he's wired behind it.
-+ [Understood.]
--
-agent_0x99: And our vault's line is open from this box. I've kept it open, so whatever you decide reaches our copy too.
+// Pace (blind 1218 round 3): no "Only try?" / "Understood." stop. The console limit and the vault line are said once, in plain words.
+agent_0x99: I'm on his box. I can try to kill the release feed, but I can't see what he's wired behind his console.
 ~ flag4_heard = true
-Narrator: The count in the corner of your screen starts.
-agent_0x99: Seattle's counting: eight minutes. Anything you do elsewhere comes out of that, so choose what's worth it.
+agent_0x99: Our vault's line is open from here, so whatever you decide reaches our copy too. Seattle's counting: eight minutes, and anything you do elsewhere comes out of that.
 -> core_router
 
 // FA §4.1 step 1; SE §2.2; MC §6.2. The Publication, the offer every player
@@ -250,21 +249,16 @@ agent_0x99: Seattle's counting: eight minutes. Anything you do elsewhere comes o
     ~ tess_menu = true
     -> case_why
 }
-{
-- not tess_warned:
-    Dr Adrian Tesseract: All four. Good. Now it's my turn.
-}
 // Scenario design R1 M1: the ending rule. Once, before the case commits: what this
 // starts, at most one loose end from HaX, and a way out that sets nothing.
+// Pace (blind 1218 round 3): his opening and the ending rule are one line.
 {
 - not tess_warned:
     ~ tess_warned = true
-    Dr Adrian Tesseract: Once I start, we finish tonight, here, one way or another. If there's something you'd like to see to first, go. I'll keep.
-    // Scenario design R2 M1: the costliest loose end first (the backdoor), then WREN (or the door log that names her), then the sheet.
+    Dr Adrian Tesseract: All four. Good. Now it's my turn. Once I begin, I finish tonight, in this room. If there's something you'd like to see to first, go. I'll wait.
+    // Scenario design R2 M1: one loose end, WREN (or the log that names her). PX-M9: the backdoor is said once,
+    // with its cost, at his console (console knot); the ending warning on "Go on" lists it here too.
     {
-    - backdoor_channel_live and not backdoor_closed:
-        ~ tess_loose = "backdoor"
-        agent_0x99: His backdoor's still open. The console in the hall closes it.
     - whodunit_live and not wren_held and not kowalczyk_ko and not wren_at_core and accused == "" and clue_door_log and clue_bench_log:
         ~ tess_loose = "wren"
         agent_0x99: We still haven't named WREN.
@@ -277,12 +271,16 @@ agent_0x99: Seattle's counting: eight minutes. Anything you do elsewhere comes o
     }
     // m10 call friction: one pointer, with its cost. The casualty sheet is optional and its stakes sit in the debrief, so it is no loose end; the second pointer on "Not yet" is gone (tess_loose2_said stays declared, unused).
 }
-+ [Go on, then.]
-+ [Step away from the console first.]
+// PX-M5: the one ending warning, here at his "I'll wait", on the two choices that start his case.
+// Early: "End the mission now" records the open objectives as agreed but commits nothing, so a
+// WREN fight still to come keeps its hostile; the later #ending_check choices find nothing to ask.
++ [Go on, then. #ending_check:early]
++ [Step away from the console first. #ending_check:early]
     Dr Adrian Tesseract: No. But I'll keep my hand where you can see it.
 + [Not yet. I want to finish something.]
     // Dialogue R2 m1 / scenario design R2 n1: not "I'll keep." twice; reuses his arrival line.
     Dr Adrian Tesseract: I'll be here.
+    -> loose_ends(true) ->
     { not tess_count_said and not release_stopped and not release_fired:
         ~ tess_count_said = true
         agent_0x99: Clock's still running. Be quick.
@@ -292,14 +290,9 @@ agent_0x99: Seattle's counting: eight minutes. Anything you do elsewhere comes o
     -> parked
 -
 Dr Adrian Tesseract: Your service spent decades hoarding the world's weak points. At six, I give them back. #delivery: calm and reasonable, almost generous
-Dr Adrian Tesseract: City by city. Or you press this, and they go everywhere in the same minute. Eleven hundred to twenty-six hundred, the first month.
-Dr Adrian Tesseract: Hospitals, dispatch, water. In the hands of people who could never have got in before.
-+ [You'd kill eleven hundred people to make a point.]
-    Dr Adrian Tesseract: At the low end. I don't round down.
-+ [And then what?]
--
-Dr Adrian Tesseract: Then it stops, because every vendor on earth patches at once, and nobody can hoard what everybody has.
-Dr Adrian Tesseract: Every year your service keeps its map, it costs more than that. Nobody counts it. I did.
+// Pace (blind 1218 round 3): the pitch is three lines with no stops ("You'd kill..." and "And then what?" are gone); the why-question stops are gone from case_why too.
+Dr Adrian Tesseract: If you press this, it goes out everywhere at once. Hospitals, dispatch, water go first. I won't pretend otherwise.
+Dr Adrian Tesseract: Then every vendor on earth patches at once. Your service sits on weaknesses nobody else is told about, and every year of that costs more than this does. I counted.
 ~ tess_pitch_said = true
 { m02_completed and not tess_lesson_said:
     ~ tess_menu = true
@@ -317,20 +310,16 @@ Dr Adrian Tesseract: Every year your service keeps its map, it costs more than t
 - else:
     -> core_router
 }
-+ [You've had all night. Why haven't you pressed it?]
-+ [You could have done this from anywhere. Why wait for me?]
--
-Dr Adrian Tesseract: It has to be one of you. If I press it, it's a crime. If you press it, it's a confession.
-Dr Adrian Tesseract: Either you press it, or I get a courtroom. I've costed both.
+// Pace (blind 1218 round 3): no choice here any more (both buttons led to the same answer); one line says why he needs the player.
+Dr Adrian Tesseract: It has to be one of you. I won't press it myself. If you do, SAFETYNET admits it hoards weaknesses. If you won't, I stand trial and say it there.
 { m01_player_launched_attack:
     Dr Adrian Tesseract: You pressed it once, on your first day. You know what it costs, and you know you could.
 }
 // F7 (playtest 16 Dec): the click-through pair here is gone; his next lines follow at once.
 ~ tess_case_step = 1
+// The m07 callback stays for a player who met the Architect; the cold start loses "I've watched you since your first day".
 { m07_completed:
     Dr Adrian Tesseract: I told you once I prefer to watch. I've watched you since your first day.
-- else:
-    Dr Adrian Tesseract: I prefer to watch. I've watched you since your first day.
 }
 -> case_records
 
@@ -343,11 +332,12 @@ Dr Adrian Tesseract: Either you press it, or I get a courtroom. I've costed both
     ~ tess_menu = true
     -> rec_albion ->
 }
-{ tess_rec < 2 and not tess_rec_derek and m01_completed:
+// Pace (blind 1218 round 3): one record at most (was two), so the argument starts sooner.
+{ tess_rec < 1 and not tess_rec_derek and m01_completed:
     ~ tess_menu = true
     -> rec_derek ->
 }
-{ tess_rec < 2 and not tess_rec_debrief and m07_completed and m07_debrief_stance != "":
+{ tess_rec < 1 and not tess_rec_debrief and m07_completed and m07_debrief_stance != "":
     ~ tess_menu = true
     -> rec_debrief ->
 }
@@ -483,16 +473,11 @@ Dr Adrian Tesseract: Either you press it, or I get a courtroom. I've costed both
     -> core_router
 }
 { m07_completed or m09_completed:
-    Dr Adrian Tesseract: Two of yours died at the sites nobody covered. I've read their names.
+    Dr Adrian Tesseract: Two of yours died at the sites nobody covered, Callum Fraser and Ana Lúcia Ferreira. I've read their names.
 - else:
     Dr Adrian Tesseract: Your service has buried agents for less.
 }
-+ { m07_completed or m09_completed } [Callum Fraser. Ana Lúcia Ferreira.]
-    Dr Adrian Tesseract: Yes. You say them better than I do.
-+ { not m07_completed and not m09_completed } [I know what they cost.]
-    Dr Adrian Tesseract: Then we agree on the price, if nothing else.
-+ [(Say nothing.)]
--
+// Pace (blind 1218 round 3): the three one-line answer buttons are gone; the names moved into his line.
 ~ tess_rec_cold = true
 ~ tess_rec = tess_rec + 1
 ->->
@@ -507,9 +492,6 @@ Dr Adrian Tesseract: Either you press it, or I get a courtroom. I've costed both
 }
 ~ tess_lesson_said = true
 Dr Adrian Tesseract: Ghost put it best, at St. Catherine's. Not the money. The lesson.
-+ [Ghost held a hospital to ransom to say it.]
-+ [(Say nothing.)]
--
 // Educational R1 E-n6: the verdict is left to the exchanges.
 agent_0x99: Ghost wasn't wrong about the problem. I said so then. Wrong about the answer.
 ->->
@@ -525,10 +507,10 @@ agent_0x99: Ghost wasn't wrong about the problem. I said so then. Wrong about th
     Dr Adrian Tesseract: You heard the receipt in Helena, Ninety-nine. Your agent never explained it, did they.
     agent_0x99: I'll deal with that when this is done.
 - m09_recruiter_secret == "told" or m09_recruiter_secret == "confessed":
-    Dr Adrian Tesseract: Forty-seven names, Ninety-nine. Your agent...
+    Dr Adrian Tesseract: The Recruiter's list, Ninety-nine. Your agent...
     agent_0x99: They told me. Next.
 - m09_recruiter_secret == "denied":
-    Dr Adrian Tesseract: You heard the receipt in Helena, Ninety-nine. Forty-seven names, and your agent kept every one of them from you.
+    Dr Adrian Tesseract: You heard the receipt in Helena, Ninety-nine. The Recruiter's list, and your agent kept every name on it from you.
     agent_0x99: Agent, you told me the Recruiter was fishing.
 }
 {
@@ -540,14 +522,11 @@ agent_0x99: Ghost wasn't wrong about the problem. I said so then. Wrong about th
 - (m09_recruiter_offer == "named" or m09_recruiter_offer == "refused") and m09_albion_notified:
     Dr Adrian Tesseract: My Recruiter offered you a name. You wouldn't buy it. I would have.
 }
-+ [Make your argument, then.]
-+ [(Say nothing.)]
--
 -> case_close
 
 === case_close ===
 ~ case_heard = true
-Dr Adrian Tesseract: Three things. Answer them properly and I'll tell you so.
+Dr Adrian Tesseract: I'll ask you three things. Answer them properly and I'll tell you so.
 -> core_router
 
 // ===========================================
@@ -562,11 +541,11 @@ Dr Adrian Tesseract: Three things. Answer them properly and I'll tell you so.
 // Exchange 1. "The cost is acceptable."
 === exch_1 ===
 { casualty_sheet_read:
-    Dr Adrian Tesseract: You've seen the sheet. You think the number's obscene.
+    Dr Adrian Tesseract: You've seen the sheet. You think the number's obscene. It's the cheapest it will ever be.
 - else:
-    Dr Adrian Tesseract: You've heard the number. You think it's obscene.
+    Dr Adrian Tesseract: You've heard the number. You think it's obscene. It's the cheapest it will ever be.
 }
-Dr Adrian Tesseract: That's the cheapest it will ever be. Wait a year and the number goes up.
+Dr Adrian Tesseract: Is the price worth paying?
 ~ tess_menu = true
 -> exch_1_menu
 
@@ -654,22 +633,9 @@ Dr Adrian Tesseract: That's about me. I asked about a price.
 
 // A breath between exchanges, so his response and his next claim never run
 // together (the pacing rule). The exchange is already written.
+// Pace (blind 1218 round 3): the "Go on." / "And the last one?" stops are gone; the router goes straight to the next claim.
+// tess_bridge stays declared (unused) so saved games that carry it still load.
 === bridge_in ===
-~ tess_bridge = true
--> exch_bridge
-
-// A reopen lands here with tess_bridge false and goes straight on.
-=== exch_bridge ===
-{ tess_bridge:
-    ~ tess_bridge = false
-- else:
-    -> core_router
-}
-+ { exchange_2 == "" } [Go on.]
-+ { exchange_2 == "" } [You're not finished.]
-+ { exchange_2 != "" } [And the last one?]
-+ { exchange_2 != "" } [(Let him go on.)]
--
 -> core_router
 
 // Ledger sting (SE §2.1): stings, decides nothing.
@@ -715,6 +681,7 @@ Dr Adrian Tesseract: That's about me. I asked about a price.
 }
 Dr Adrian Tesseract: Infusion pumps. A hundred and forty hospitals. Your service has known for three years and calls it an asset.
 Dr Adrian Tesseract: Nobody fixes anything until it hurts everyone at once.
+Dr Adrian Tesseract: Second. What else works?
 ~ tess_menu = true
 -> exch_2_menu
 
@@ -732,15 +699,15 @@ Dr Adrian Tesseract: Nobody fixes anything until it hurts everyone at once.
 ~ temp slot3 = full or exposed
 ~ temp slot4 = notice or clean_rec
 // slot 1: the rebuttal (about "only")
-+ [Only a shock? You never tried. You wrote the notice and kept it.]
++ { core_files_read } [Only a shock? You never tried. You wrote the notice and kept it.]
     ~ exchange_2 = "rebuttal"
     -> first_landed ->
     Dr Adrian Tesseract: No. I didn't send it.
     -> bridge_in
 // slot 2: evidence decoy (the price again)
-+ [The pump flaw's on your own schedule. You'll hand it to everyone at six.]
++ [At six every criminal on earth gets the pump flaw. You're arming them.]
     ~ exchange_2 = "miss"
-    Dr Adrian Tesseract: I will. That's the price again. I asked whether anything else works.
+    Dr Adrian Tesseract: I am. That's the price again. I asked whether anything else works.
     -> bridge_in
 // slot 3: earlier missions, full disclosure > St. Catherine's > plain decoy
 + { full } [I told Albion's public the truth. They audited every site. Nobody died for it.]
@@ -806,10 +773,11 @@ Dr Adrian Tesseract: I taught rooms of twenty, once. Let it hurt afterwards, not
 { m07_architect_echo_heard:
     agent_0x99: You heard him say that on your handset.
 }
-Dr Adrian Tesseract: Somebody has to be the during. Better me.
+Dr Adrian Tesseract: Somebody has to make it hurt. Better me.
 { m09_hax_confession_answer == "should_have_told":
     agent_0x99: My agent told me I should have told them about you. They were right.
 }
+Dr Adrian Tesseract: Last. Who does the hurting, if not me?
 ~ tess_menu = true
 -> exch_3_menu
 
@@ -827,10 +795,10 @@ Dr Adrian Tesseract: Somebody has to be the during. Better me.
 ~ temp slot2 = speaker or taught
 ~ temp slot4 = tapes or helena
 // slot 1: evidence decoy (the price again)
-+ [Your schedule sends the pumps out first. That's a target list with reasons.]
++ [Hundreds die at six. That makes you a murderer.]
     ~ exchange_3 = "miss"
     -> ko_sting ->
-    Dr Adrian Tesseract: You've told me the cost. I asked who does the hurting.
+    Dr Adrian Tesseract: Call me what you like. I asked who does the hurting.
     -> exch_3_done
 // slot 2: HaX, by her answer in Helena > plain decoy
 + { speaker } [HaX. You're on speaker.]
@@ -929,25 +897,31 @@ Dr Adrian Tesseract: Nobody elected the people who hoard, either. I asked who do
 // ===========================================
 // The console (MC §6.4) and Join (MC §6.7; FA §4.3). Join resumes at the
 // furthest step reached, by its menu only, so the casualty figure is said once.
+// Blind 1218 F2a: that resume is its own view, so the warning is said on these
+// branches too, once, before Stop it. A menu return does not come back here.
 // ===========================================
 === console ===
 {
 - join_step >= 3:
     Dr Adrian Tesseract: The key's where you left it.
+    -> last_chance(false) ->
     ~ tess_menu = true
     -> join_2_menu
 - join_step == 2:
     Dr Adrian Tesseract: The key's where you left it.
+    -> last_chance(false) ->
     ~ tess_menu = true
     -> join_2_menu
 - join_step == 1:
     Dr Adrian Tesseract: You were asking how it works.
+    -> last_chance(false) ->
     ~ tess_menu = true
     -> join_1_menu
 }
 // I19: a reopen gets one word, not the argument again.
 { tess_console_said:
     Dr Adrian Tesseract: Well?
+    -> last_chance(false) ->
     ~ tess_menu = true
     -> console_menu
 }
@@ -955,11 +929,36 @@ Dr Adrian Tesseract: Nobody elected the people who hoard, either. I asked who do
 Narrator: His hand is still beside the key.
 Dr Adrian Tesseract: That's my argument. The key is yours to use or not.
 // I7 (PA A48 a): the cost of "Stop it" is said before the menu, once.
+// PX-M9: the one backdoor line in this beat, with its cost and its fix.
+~ temp bd_said = false
 { backdoor_channel_live and not backdoor_closed and partial_release != "published":
-    agent_0x99: His backdoor's still open. If you stop him now, its queue goes out.
+    ~ bd_said = true
+    agent_0x99: If you stop him now, his backdoor's queue goes out. The hall console still closes it.
 }
+-> last_chance(bd_said) ->
 ~ tess_menu = true
 -> console_menu
+
+// Blind 1218 F2a: one plain line before "Stop it.", naming what is open. Silent when nothing is.
+// PX-M9: the "Still open" recap names only what HaX has not just said (the backdoor line above,
+// or WREN at his "I'll wait").
+=== last_chance(bd_said) ===
+~ temp bd = backdoor_channel_live and not backdoor_closed and partial_release != "published"
+~ temp wr = whodunit_live and not wren_held and not kowalczyk_ko and not wren_at_core and accused == "" and officer_out == ""
+~ temp bd_new = bd and not bd_said
+~ temp wr_new = wr and tess_loose != "wren"
+{ bd or wr:
+    agent_0x99: This is your last chance to see to anything else. Once you stop it, he's done and so is the clock.
+    {
+    - bd_new and wr_new:
+        agent_0x99: Still open: his backdoor in the hall, and WREN, who is still unnamed.
+    - bd_new:
+        agent_0x99: Still open: his backdoor in the hall. The console there closes it.
+    - wr_new:
+        agent_0x99: Still open: WREN is still unnamed.
+    }
+}
+->->
 
 === console_menu ===
 { release_fired and not tess_fired_said: -> first_city_gone }
@@ -1030,7 +1029,7 @@ Dr Adrian Tesseract: That's my argument. The key is yours to use or not.
         ~ quintero_enters_core = true
         ~ quintero_wounded = true
         Narrator: When you come round, Quintero has Kowalczyk face down by the service door, and she's holding her own shoulder. The readout has stopped.
-        Agent 0x2D 'Anchor': Shoulder. Leave it.
+        Marisol Quintero 'Anchor': Shoulder. Leave it.
         // F5: what the knock-out cost, said plainly.
         agent_0x99: You went down, 0x00. Quintero finished it for you, and it cost her that shoulder.
     }
@@ -1160,7 +1159,7 @@ Narrator: The key console asks once. Publish the database to everyone, now?
 ~ wren_entering = true
 Narrator: The service door opens. Kowalczyk comes through it fast and goes for the key.
 Dr Adrian Tesseract: Not you, Halina. When they find out what you are, it proves nothing. It has to be one of theirs.
-Agent 0x5E 'Lantern': Adrian.
+Halina Kowalczyk 'Lantern': Adrian.
 { sleeper_caught and not wren_held:
     Dr Adrian Tesseract: You found her. Too late to stop her walking in.
 }
@@ -1188,14 +1187,14 @@ Agent 0x5E 'Lantern': Adrian.
     -> core_router
 }
 // F2 (playtest 16 Dec): the choice says which one is the fight, and what the other costs.
-+ [Stay back! I've got her. (You fight her.)]
++ [Stay back! I've got her. (You fight her. She hits hard, and you could be knocked down.)]
     -> wren_fight
 + [Quintero! Take her! (She'll be hurt.)]
     ~ quintero_enters_core = true
     ~ quintero_wounded = true
     ~ wren_at_core = true
     Narrator: Quintero comes in from the lock at the shout. They go down hard against the console, and Quintero gets up holding her shoulder, with Kowalczyk pinned.
-    Agent 0x2D 'Anchor': Shoulder. Leave it.
+    Marisol Quintero 'Anchor': Shoulder. Leave it.
     -> wren_react ->
     -> stop_lands
 
@@ -1206,7 +1205,7 @@ Agent 0x5E 'Lantern': Adrian.
 - else:
     -> core_router
 }
-+ [I've got her. (You fight her.)]
++ [I've got her. (You fight her. She hits hard, and you could be knocked down.)]
     -> wren_fight
 
 // The fight is the engine's (#hostile + combat). The chat closes and stays closed
@@ -1243,8 +1242,26 @@ Narrator: Kowalczyk is still coming for the key.
 // named on the line (his "Too late to stop her walking in." covers that).
 === wren_react ===
 { not sleeper_caught:
-    agent_0x99: Kowalczyk.
+    // Blind 1218 F2c: the naming task closes here, and the player is told (merged into the first line: the route run-length cap is 9).
+    agent_0x99: Kowalczyk. Too late to name her ourselves, so that closes it.
     agent_0x99: I sent her mum flowers. #delivery: quietly
+}
+->->
+
+// Blind 1218 F2a/F2b: what optional work is still open, in plain words. Used before
+// the clock-stopping choice (silent when nothing is open) and by both "Not yet" replies.
+=== loose_ends(say_none) ===
+~ temp bd = backdoor_channel_live and not backdoor_closed and partial_release != "published"
+~ temp wr = whodunit_live and not wren_held and not kowalczyk_ko and not wren_at_core and accused == "" and officer_out == ""
+{
+- bd and wr:
+    agent_0x99: Still open: his backdoor in the hall, and WREN, who is still unnamed.
+- bd:
+    agent_0x99: Still open: his backdoor in the hall. The console there closes it.
+- wr:
+    agent_0x99: Still open: WREN is still unnamed.
+- say_none:
+    agent_0x99: Nothing optional is left open. It's the choice now.
 }
 ->->
 
@@ -1330,6 +1347,7 @@ Director Magnus Netherton: Then nobody has it, and nobody fixes anything either.
     -> ending_scorched
 + [Not yet. I want to finish something.]
     Dr Adrian Tesseract: I'll be here.
+    -> loose_ends(true) ->
     { not tess_count_said and not release_stopped and not release_fired:
         ~ tess_count_said = true
         agent_0x99: Clock's still running. Be quick.

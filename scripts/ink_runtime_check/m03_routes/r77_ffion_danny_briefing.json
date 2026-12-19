@@ -1,0 +1,22 @@
+{"steps":[
+{"note": "Round 6 Ffion, Danny and briefing trivials: interview, Terry callback, 2010 once, Afternoon, one exit line."},
+{"set": {"briefing_played": false}},
+{"talk": "briefing", "picks": ["What are my objectives", "That's everything", "thorough", "I'm ready"]},
+{"said": ["Afternoon. Whatever they've built", "Interview this afternoon, server room after dark. Go."], "notSaid": ["Morning. Whatever", "Good luck.", "Come back in one piece"]},
+{"set": {"briefing_played": true, "badge_received": false}},
+{"talk": "ffion", "knot": "start", "picks": []},
+{"said": ["coming in for an interview"], "notSaid": ["coming in for a consultation"]},
+{"set": {"badge_received": true, "mission_phase": ""}},
+{"talk": "ffion", "reload": "wipe", "knot": "ask_danny", "picks": ["What kind of consulting"]},
+{"said": ["since the beginning."], "notSaid": ["since the beginning, 2010"]},
+{"set": {"mission_phase": "act2_infiltration", "clone_call_done": true, "night_greeted": false, "ffion_night_story": ""}},
+{"talk": "ffion", "reload": "wipe", "knot": "night_answer", "picks": ["once the building was quiet"]},
+{"said": ["I'll let Terry know you're in"]},
+{"set": {"ffion_night_story": "", "night_greeted": false}},
+{"talk": "ffion", "reload": "wipe", "knot": "night_answer", "picks": ["Left my notebook"]},
+{"said": ["I'll let Terry know you're in"], "notSaid": ["I'll tell the guard you're about"]},
+{"set": {"danny_fate": "", "danny_scene_opened": false}},
+{"talk": "danny", "reload": "wipe", "knot": "start", "picks": ["I'm investigating"]},
+{"said": ["I knew what I'd handed her"], "notSaid": ["I knew exactly what I'd handed her"]},
+{"maxRun": 12}
+]}

@@ -71,7 +71,7 @@ Victoria Sterling: I can open that lock for you. I can also open it for them. No
     ~ vic_quiet = true
     #exit_conversation
     -> gallery_rest
-+ [Open it.]
++ [Open it. I'm trusting you.]
     ~ victoria_gallery = "trusted"
     {share_zero_day != "stopped":
         -> trusted_sells
@@ -90,8 +90,13 @@ Victoria Sterling: I can open that lock for you. I can also open it for them. No
 // Trusted while Zero Day's share is live: she opens it and sells the raid,
 // then goes back down the gallery stair, past the player.
 === trusted_sells ===
+// Read the shares before the door opens: opening it sets a live share to "released" at once (proof C, 19 Dec).
+~ temp share_going = share_zero_day == "live" or share_zero_day == "traced" or share_resale == "live"
 #unlock_door:core
 Victoria Sterling: There's your door. I'm sorry. Zero Day still pays, and you don't.
+{share_going:
+    Victoria Sterling: Their share went out when that opened.
+}
 Victoria Sterling: I'll see myself down the stair. Don't follow me. You've somewhere better to be.
 ~ victoria_sold = true
 #set_global:victoria_sold:true
@@ -128,8 +133,9 @@ Victoria Sterling: You. St. Catherine's was a proof of concept. This is the rest
     Victoria Sterling: Zero Day's share is dead already, so all I can sell you is a name. Which of them carries the code card.
     Victoria Sterling: Or cuff me to that rail, and find the card yourself.
 - else:
-    Victoria Sterling: I walk out. Zero Day's order goes away, and I tell you which of them has the code card.
-    Victoria Sterling: Or cuff me to that rail, and find the card yourself.
+    // PX-M4 (b): what her walking out does to the head start, said when the choice is made.
+    Victoria Sterling: I walk out, and I call Zero Day off their buy at four. Their share dies with the order.
+    Victoria Sterling: I'll tell you who has the code card, too. Or cuff me to that rail and find it yourself.
 }
 -> escaped_menu
 
@@ -224,8 +230,6 @@ Victoria Sterling: If I walk out of here, I walk out owing nobody. Including you
     {
     - victoria_gallery == "confronted":
         Victoria Sterling: You've seen what I'd have done. Go in before I think about it again.
-    - victoria_gallery == "trusted" and victoria_sold:
-        Victoria Sterling: I told you not to follow me.
     - victoria_gallery == "trusted":
         Victoria Sterling: Go on. It's open, and I'm still on your side.
     - victoria_gallery == "arrested_here":

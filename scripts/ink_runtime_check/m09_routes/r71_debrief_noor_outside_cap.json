@@ -1,0 +1,8 @@
+{
+"globals": { "sorensen_fate": "talked", "legacy_files_saved": true, "noor_told": true, "hax_confession_answer": "should_have_told" },
+"steps": [
+{ "note": "R71 M12/OC6: Sorensen talked and the legacy box saved fill the old cap; Noor still gets her line." },
+{ "talk": "debrief", "picks": ["It was in my pocket", "No. Not about any of it", "Hold it", "The archive", "Montana", "Sign it", "Just sign"] },
+{ "said": ["She wrote down every box she destroyed", "Eleven names. None of them ours", "Miss Haddad is in a hotel in Great Falls"] }
+]
+}

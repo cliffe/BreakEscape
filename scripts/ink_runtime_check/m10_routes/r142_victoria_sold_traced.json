@@ -1,0 +1,35 @@
+{
+ "imports": {
+  "m03_victoria_fate": "recruited"
+ },
+ "steps": [
+  {
+   "note": "M16: the player traced Zero Day's share, then trusted Victoria. The sale burns the trace."
+  },
+  {
+   "set": {
+    "head_start_killed": "trace",
+    "share_zero_day": "traced"
+   }
+  },
+  {
+   "talk": "victoria",
+   "picks": [
+    "Open it. I'm trusting you."
+   ]
+  },
+  {
+   "said": [
+    "Their share went out when that opened.",
+    "Sterling sold us on her way out. Zero Day know we're at the lock, and they've dropped the route we were tracing."
+   ]
+  },
+  {
+   "expect": {
+    "victoria_sold": true,
+    "share_zero_day": "released",
+    "trace_burnt": true
+   }
+  }
+ ]
+}

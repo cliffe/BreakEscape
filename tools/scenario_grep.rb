@@ -16,8 +16,11 @@
 # header or first <% %> block (the blocklist is built internally, never
 # printed). It also shows identifiers in ink { } conditions and gates; numbers
 # and strings that fail the rule stay masked. Values of secret-named keys
-# (password, pin, code, hash...) and "requires" values on non-item locks
+# (password, pin, code, hash...), including numeric values and arrays of
+# numbers such as keyPins, and "requires" values on non-item locks
 # (password, pin, login...) are blocked too, in the file and in ink beside it.
+# Digit runs of 3 or more that equal a collected secret are masked wherever
+# they appear.
 #
 # PATTERN is a Ruby regex matched against the RAW line, so ids and keys can be
 # found. Only the masked text is printed; the raw line and the pattern are
@@ -67,8 +70,9 @@ module ScenarioGrep
     set
   end
 
-  # Key names whose string values are secrets (passwords, PINs, codes).
+  # Key names whose values are secrets (passwords, PINs, codes, key pins).
   SECRET_KEY = /pass|pin|code|secret|answer|hash|phrase|credential|combination|solution/i
+  SECRET_KEY_HEAD = /"(\w+)"\s*:\s*/
   # Lock types whose "requires" names an item or person, not a secret.
   ITEM_LOCKS = %w[key rfid biometric bluetooth].freeze
   KV = /"(\w+)"\s*:\s*"((?:[^"\\]|\\.)*)"/
@@ -95,8 +99,72 @@ module ScenarioGrep
     nil
   end
 
-  # Downcased secret values in one JSON/ERB file: values of secret-named keys,
-  # and "requires" values unless their lock takes an item or person.
+  # Quoted keys stay; quoted values become "" so brackets inside strings are ignored.
+  def structural_line(line)
+    line.gsub(STRING) do
+      m = Regexp.last_match
+      m[0].start_with?('"') && m.post_match.match?(/\A\s*:/) ? m[0] : '""'
+    end
+  end
+
+  # Numeric values of secret-named keys, plus a flag per line that sits inside
+  # a multi-line secret array (the key's '[' opened on an earlier line).
+  def numeric_secret_scan(lines)
+    values = Set.new
+    array_lines = Array.new(lines.size, false)
+    open = false
+    lines.each_with_index do |line, i|
+      struct = structural_line(line)
+      if open
+        array_lines[i] = true
+        close_at = struct.index(']')
+        region = close_at ? struct[0...close_at] : struct
+        region.scan(/\d+/) { |n| values << n }
+        if close_at
+          open = false
+          struct = struct[(close_at + 1)..] || ''
+        else
+          next
+        end
+      end
+      open = scan_secret_numeric_keys(struct, values)
+    end
+    [values, array_lines]
+  end
+
+  # Collects numbers from secret-named keys on one structural line. Returns
+  # true when a secret-named array is still open at the end of the line.
+  def scan_secret_numeric_keys(struct, values)
+    still_open = false
+    pos = 0
+    while (m = struct.match(SECRET_KEY_HEAD, pos))
+      key = m[1]
+      val_at = m.end(0)
+      pos = val_at
+      next unless key.match?(SECRET_KEY)
+
+      rest = struct[val_at..] || ''
+      if rest.start_with?('[')
+        close_at = rest.index(']')
+        if close_at
+          rest[0..close_at].scan(/\d+/) { |n| values << n }
+          pos = val_at + close_at + 1
+        else
+          rest.scan(/\d+/) { |n| values << n }
+          still_open = true
+          break
+        end
+      elsif (nm = rest.match(/\A-?\d+/))
+        values << nm[0].delete_prefix('-')
+        pos = val_at + nm[0].length
+      end
+    end
+    still_open
+  end
+
+  # Downcased secret values in one JSON/ERB file: values of secret-named keys
+  # (quoted strings and numbers, including arrays), and "requires" values
+  # unless their lock takes an item or person.
   def secret_values(lines)
     set = Set.new
     lines.each_with_index do |l, i|
@@ -106,6 +174,7 @@ module ScenarioGrep
         end
       end
     end
+    set.merge(numeric_secret_scan(lines).first)
     set
   end
 
@@ -166,11 +235,11 @@ module ScenarioGrep
   end
 
   # Structure-only view of an ink line: prose becomes a stub.
-  def ink_structure(line, blocked = nil)
+  def ink_structure(line, blocked = nil, secrets: nil)
     l = line.chomp
     return l if l.strip.empty?
     return l if l.match?(%r{\A\s*(// …|/\* … \*/)})
-    return mask(l, ink: true) if l.match?(/\A\s*(===|=\s*\w|->|#|VAR\s|~|INCLUDE\s|EXTERNAL\s)/)
+    return mask(l, ink: true, secrets: secrets) if l.match?(/\A\s*(===|=\s*\w|->|#|VAR\s|~|INCLUDE\s|EXTERNAL\s)/)
 
     if (m = l.match(/\A(\s*(?:[*+]\s*)+)(\([^)]*\)\s*)?(.*)\z/))
       rest = m[3]
@@ -180,13 +249,50 @@ module ScenarioGrep
       out += "#{ink_conditions(rest, blocked).join(' ')} " if blocked && ink_conditions(rest, blocked).any?
       out += '["…"]' if rest.include?('[')
       out += ' "…"' if rest.sub(/\[[^\]]*\]/, '').sub(/\s#.*\z/, '').sub(/->\s*[\w.]+/, '').strip.length.positive?
-      return mask("#{out}#{" #{divert}" if divert}#{tags}", ink: true, blocked: blocked)
+      return mask("#{out}#{" #{divert}" if divert}#{tags}", ink: true, blocked: blocked, secrets: secrets)
     end
     conds = blocked ? ink_conditions(l, blocked) : []
     conds.empty? ? prose_stub(l) : "#{prose_stub(l)} #{conds.join(' ')}"
   end
 
-  def mask(line, ink: false, blocked: nil)
+  # Masks numbers that are the value of a secret-named key, including inside
+  # [...] on this line. When secret_array is true the line continues such an
+  # array, so numbers up to ']' are masked too.
+  def mask_secret_key_numbers(text, secret_array)
+    t = text.dup
+    if secret_array
+      close_at = structural_line(t).index(']')
+      if close_at
+        t[0...close_at] = t[0...close_at].gsub(/\d+/, '[N]')
+        t = t[0...close_at] + mask_secret_key_numbers(t[close_at..], false)
+        return t
+      end
+      return t.gsub(/\d+/, '[N]')
+    end
+
+    t.gsub(/"(\w+)"(\s*:\s*)(-?\d+)/) do
+      key = Regexp.last_match(1)
+      key.match?(SECRET_KEY) ? "\"#{key}\"#{Regexp.last_match(2)}[N]" : Regexp.last_match(0)
+    end.gsub(/"(\w+)"(\s*:\s*)\[([^\]]*)\]/) do
+      key = Regexp.last_match(1)
+      inner = Regexp.last_match(3)
+      if key.match?(SECRET_KEY)
+        "\"#{key}\"#{Regexp.last_match(2)}[#{inner.gsub(/\d+/, '[N]')}]"
+      else
+        Regexp.last_match(0)
+      end
+    end.gsub(/"(\w+)"(\s*:\s*)\[([^\]]*)$/) do
+      key = Regexp.last_match(1)
+      inner = Regexp.last_match(3)
+      if key.match?(SECRET_KEY)
+        "\"#{key}\"#{Regexp.last_match(2)}[#{inner.gsub(/\d+/, '[N]')}"
+      else
+        Regexp.last_match(0)
+      end
+    end
+  end
+
+  def mask(line, ink: false, blocked: nil, secrets: nil, secret_array: false)
     t = line.chomp.dup
     t.gsub!(/<%#.*?%>/, '<%# … %>')
     t.sub!(/<%#(?:(?!%>).)*\z/, '<%# …')
@@ -202,8 +308,10 @@ module ScenarioGrep
       key = m[0].start_with?('"') && m.post_match.match?(/\A\s*:/)
       key || show_id?(m[0][1..-2], blocked) && m[0].start_with?('"') ? m[0] : '"…"'
     end
+    t = mask_secret_key_numbers(t, secret_array)
     t.gsub!(/\b\d{1,2}:\d{2}\b/, '[T]')
-    t.gsub!(/\d{4,}/, '[N]')
+    digit_secrets = Set.new((secrets || []).map(&:to_s).select { |v| v.match?(/\A\d{3,}\z/) })
+    t.gsub!(/\d{3,}/) { |run| run.length >= 4 || digit_secrets.include?(run) ? '[N]' : run }
     t.gsub!(B64) { |s| s.match?(/\d|[+\/=]/) || (s.match?(/[A-Z]/) && s.match?(/[a-z]/)) ? '[B]' : s }
     t
   end
@@ -274,14 +382,14 @@ module ScenarioGrep
     end
   end
 
-  def render(lines, hidden, idx, kind, prose, blocked = nil)
+  def render(lines, hidden, idx, kind, prose, blocked = nil, secrets: nil, secret_array: false)
     return hidden[idx] if hidden[idx]
 
     l = lines[idx]
-    return mask(l, ink: kind == :ink, blocked: blocked) if prose || kind == :json
+    return mask(l, ink: kind == :ink, blocked: blocked, secrets: secrets, secret_array: secret_array) if prose || kind == :json
     return l.strip.empty? ? '' : prose_stub(l) if kind == :md
 
-    ink_structure(l, blocked)
+    ink_structure(l, blocked, secrets: secrets)
   end
 
   def search(re, files, context, out, prose: false, ids: false)
@@ -294,7 +402,9 @@ module ScenarioGrep
       shown_lines = file.end_with?('.ink') ? strip_ink_comments(lines) : lines
       hidden = hidden_lines(lines, file.end_with?('.erb'))
       kind = if file.end_with?('.ink') then :ink elsif file.end_with?('.md') then :md else :json end
-      blocked = ids ? header_blocklist(lines, hidden) | secret_values(lines) | sibling_secrets(file, secret_cache) : nil
+      file_secrets = secret_values(lines) | sibling_secrets(file, secret_cache)
+      _, array_flags = numeric_secret_scan(lines)
+      blocked = ids ? header_blocklist(lines, hidden) | file_secrets : nil
       matches = lines.each_index.select { |i| re.match?(lines[i]) }
       next if matches.empty?
 
@@ -309,7 +419,9 @@ module ScenarioGrep
         out.puts '--' if context.positive? && prev && j > prev + 1
         out.puts '--' if context.positive? && prev.nil? && !first_group
         sep = shown[j] == :hit ? ':' : '-'
-        out.puts "#{file}#{sep}#{j + 1}#{sep} #{render(shown_lines, hidden, j, kind, prose, blocked)}"
+        rendered = render(shown_lines, hidden, j, kind, prose, blocked,
+                          secrets: file_secrets, secret_array: array_flags[j])
+        out.puts "#{file}#{sep}#{j + 1}#{sep} #{rendered}"
         prev = j
       end
       first_group = false

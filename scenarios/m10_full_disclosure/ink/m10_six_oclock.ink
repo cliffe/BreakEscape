@@ -167,26 +167,26 @@ Narrator: Your phone buzzes on the bonnet. A number with no name.
 ~ six_q = true
 {
 - quintero_ko:
-    Agent 0x2D 'Anchor': Somebody put me on the floor down there. I know who. I'd like to know why, one day.
+    Marisol Quintero 'Anchor': Somebody put me on the floor down there. I know who. I'd like to know why, one day.
 - officer_out == "quintero":
-    Agent 0x2D 'Anchor': I watched the whole thing on a screen in the van. Read the sign-out next time.
+    Marisol Quintero 'Anchor': I watched the whole thing on a screen in the van. Read the sign-out next time.
 // F4 (playtest 16 Dec): a knock-out at the core settled by her takes her line, not the backing lines.
 - wren_fight_lost and quintero_stance == "quintero":
-    Agent 0x2D 'Anchor': You backed me, and then Kowalczyk put you on the floor and I finished it. My shoulder says we're square.
+    Marisol Quintero 'Anchor': You backed me, and then Kowalczyk put you on the floor and I finished it. My shoulder says we're square.
 - wren_fight_lost:
-    Agent 0x2D 'Anchor': Kowalczyk put you on the floor and I finished it. My shoulder will remember. Next time, let me take her first.
+    Marisol Quintero 'Anchor': Kowalczyk put you on the floor and I finished it. My shoulder will remember. Next time, let me take her first.
 - quintero_stance == "quintero" and m09_raid_team_answer == "quintero":
-    Agent 0x2D 'Anchor': You backed me in Helena, and again tonight. I'll remember who did.
+    Marisol Quintero 'Anchor': You backed me in Helena, and again tonight. I'll remember who did.
 - quintero_stance == "quintero":
-    Agent 0x2D 'Anchor': You backed me. I'll remember who did.
+    Marisol Quintero 'Anchor': You backed me. I'll remember who did.
 - quintero_stance == "netherton" and m09_raid_team_answer == "quintero":
-    Agent 0x2D 'Anchor': You backed me in Helena. Not tonight. Next time, back the slow way for once.
+    Marisol Quintero 'Anchor': You backed me in Helena. Not tonight. Next time, back the slow way for once.
 - quintero_stance == "netherton":
-    Agent 0x2D 'Anchor': Next time, back the slow way for once.
+    Marisol Quintero 'Anchor': Next time, back the slow way for once.
 - quintero_wounded:
-    Agent 0x2D 'Anchor': Shoulder. I've had worse from a door.
+    Marisol Quintero 'Anchor': Shoulder. I've had worse from a door.
 - else:
-    Agent 0x2D 'Anchor': Everybody walked out. That's all I wanted from tonight.
+    Marisol Quintero 'Anchor': Everybody walked out. That's all I wanted from tonight.
 }
 -> walk_back
 
@@ -196,13 +196,13 @@ Narrator: Your phone buzzes on the bonnet. A number with no name.
 ~ six_k = true
 {
 - m09_recruiter_offer == "double_crossed":
-    Agent 0x5E 'Lantern': Eleven years. You'd think I'd mind more than I do.
+    Halina Kowalczyk 'Lantern': Eleven years. You'd think I'd mind more than I do.
     -> walk_back
 - kowalczyk_answer == "":
     -> kow_question
 - m09_recruiter_offer == "taken":
     -> kow_reply ->
-    Agent 0x5E 'Lantern': I liked you. I'd still have pressed it.
+    Halina Kowalczyk 'Lantern': I liked you. I'd still have pressed it.
     -> walk_back
 - else:
     -> kow_reply ->
@@ -210,7 +210,7 @@ Narrator: Your phone buzzes on the bonnet. A number with no name.
 }
 
 === kow_question ===
-Agent 0x5E 'Lantern': When did you know?
+Halina Kowalczyk 'Lantern': When did you know?
 + { not sleeper_caught } [I didn't. Not till you came through his door.]
     ~ kowalczyk_answer = "worked_out"
 + { sleeper_caught and clue_bench_log and m09_recruiter_offer != "taken" } [When the cloner turned up in our case. Then your name on the sheet.]
@@ -225,28 +225,28 @@ Agent 0x5E 'Lantern': When did you know?
     ~ kowalczyk_answer = "worked_out"
 -
 -> kow_reply ->
-Agent 0x5E 'Lantern': I liked you. I'd still have pressed it.
+Halina Kowalczyk 'Lantern': I liked you. I'd still have pressed it.
 -> walk_back
 
 === kow_reply ===
 {
 - kowalczyk_answer == "bench" and m09_recruiter_offer == "taken":
-    Agent 0x5E 'Lantern': Eleven years she paid my mum's care home. Then she sold me to you.
+    Halina Kowalczyk 'Lantern': Eleven years she paid my mum's care home. Then she sold me to you.
 - kowalczyk_answer == "bench":
-    Agent 0x5E 'Lantern': The paperwork. It's always the paperwork.
+    Halina Kowalczyk 'Lantern': The paperwork. It's always the paperwork.
     // Educational R1 E-m8: the supply-chain lesson, named once.
     agent_0x99: Everything we carry comes through stores for a reason. Hers came off the workshop rack.
 - kowalczyk_answer == "briefing":
-    Agent 0x5E 'Lantern': No, you didn't. But thank you. #delivery: almost laughing, then sincere on the thanks
+    Halina Kowalczyk 'Lantern': No, you didn't. But thank you. #delivery: almost laughing, then sincere on the thanks
 - kowalczyk_answer == "worked_out":
-    Agent 0x5E 'Lantern': That's worse. That means I was good.
+    Halina Kowalczyk 'Lantern': That's worse. That means I was good.
 }
 // m09 A1: what the player said to her in Helena.
 {
 - m09_raid_team_answer == "kowalczyk":
-    Agent 0x5E 'Lantern': You took my side in Helena, in front of Quintero. That was the hard part.
+    Halina Kowalczyk 'Lantern': You took my side in Helena, in front of Quintero. That was the hard part.
 - m09_kowalczyk_reply == "warm":
-    Agent 0x5E 'Lantern': You thanked me for the cracker, on the apron. I'd have liked to deserve it.
+    Halina Kowalczyk 'Lantern': You thanked me for the cracker, on the apron. I'd have liked to deserve it.
 }
 ->->
 
@@ -495,7 +495,7 @@ Narrator: Netherton comes down the line of vans with a tablet under his arm.
 // its own fixed line (the same test order as the core's database knot).
 === dark_ops ===
 ~ temp n = 0
-{ m03_victoria_fate == "recruited" and (victoria_gallery == "confronted" or victoria_gallery == "refused" or (victoria_gallery == "trusted" and head_start_killed == "zero_day")):
+{ m03_victoria_fate == "recruited" and (victoria_gallery == "confronted" or victoria_gallery == "refused" or (victoria_gallery == "trusted" and head_start_killed == "zero_day") or (victoria_gallery == "trusted" and victoria_sold)):
     ~ n = n + 1
     Director Magnus Netherton: Sterling's line went dead at five.
 }
@@ -561,7 +561,9 @@ Director Magnus Netherton: I know. I kept it to one page.
 -> season ->
 {
 - wren_at_core and not sleeper_caught and not six_k:
-    agent_0x99: Kowalczyk walked into his room to press the key herself. None of us named her first.
+    agent_0x99: Command matched her to the cloner paperwork after the fact. You never named her, so Kowalczyk walked into his room to press the key herself, and we found her out only once she had.
+- sleeper_caught and not six_k:
+    agent_0x99: You named her before she reached the key. That was you, not Command.
 - kowalczyk_ko and not sleeper_caught:
     agent_0x99: Kowalczyk's awake in the second van. She hasn't asked who put her there.
 }

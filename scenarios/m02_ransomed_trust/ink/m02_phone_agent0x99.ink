@@ -17,8 +17,9 @@ VAR hint_encoding_given = false
 VAR hint_pin_given = false
 VAR pin_hint_narrowed = false
 VAR keypad_hint_pointed = false
+VAR keypad_nudge_sent = false // Synced scenario global: set by the S7 Boardroom keypad text (hint layer 1)
 VAR hint_ransom_given = false
-VAR lockpicking_guide_hint_given = false
+VAR lockpicking_guide_hint_given = false // Synced scenario global (set_global in request_lockpicking_guide); read by the timed offer's skipIfGlobal
 VAR ssh_guide_hint_given = false
 VAR privesc_guide_hint_given = false
 VAR scanning_guide_hint_given = false
@@ -58,6 +59,7 @@ VAR ghost_contacted_player = false
 VAR mission_complete = false
 VAR relay_decision_sent = false // Synced scenario global: the send or the no-send has run
 VAR relay_closed = false // Synced scenario global: the relay is closed and the ending is under way
+VAR relay_pointer_moot = false // Synced scenario global: the player has been told, or has seen, that the relay is the last step
 VAR cover_burned = false
 VAR cover_restored = false
 VAR bernie_trusts_player = false
@@ -80,6 +82,12 @@ VAR read_night_rota = false
 VAR reeves_known = false
 // Round 2 (BS1/CF-G): the server-room card is in hand.
 VAR keycard_held = false
+VAR lore_ghosts_manifesto_found = false
+// Synced scenario global: Gary's password list has been read.
+VAR password_hints_found = false
+// Synced scenario globals: Val met or challenged (set in m02_npc_security_guard).
+VAR val_met = false
+VAR val_challenged = false
 // Round 3 (struggle M4)
 VAR attacked_guard = false
 VAR guard_knocked_out = false
@@ -161,7 +169,7 @@ Front desk first. Then Gary in IT.
 + {ransom_decision_made and not mission_complete and not (slow_path_window_open and not bed4_manually_stabilised and not patient_bed4_deceased)} [I've made the recovery decision  --  what's left?]
     -> hint_press_terminal
 
-+ {ghost_deal_accepted and ransom_decision_made and not ghost_deal_discussed} [I took Ghost's deal  --  free keys for publishing the evidence]
++ {ghost_deal_accepted and ghost_keys_used and ransom_decision_made and not ghost_deal_discussed} [I took Ghost's deal  --  free keys for publishing the evidence]
     -> ghost_deal_reaction
 
 + {restore_manifest_obtained and not ransom_decision_made and not hint_ransom_given} [Can you help me think through the ransom decision?]
@@ -205,11 +213,11 @@ Front desk first. Then Gary in IT.
 + {(lockpicking_guide_offered and not lockpicking_guide_hint_given) or (scanning_guide_offered and not scanning_guide_hint_given) or (ssh_guide_offered and not ssh_guide_hint_given) or (vulnerability_guide_offered and not vulnerability_guide_hint_given) or (scanning_exploitation_guide_offered and not scanning_exploitation_guide_hint_given) or (exploitation_guide_offered and not exploitation_guide_hint_given) or (privesc_guide_offered and not privesc_guide_hint_given) or (cyberchef_guide_offered and not cyberchef_guide_hint_given) or (infoleak_note_offered and not infoleak_note_hint_given)} [Send me a field guide.]
     -> field_guides
 
-+ {dr_kim_met and not flag_ssh_submitted and not hint_lockpick_given} [Any tips for getting into the server room?]
++ {dr_kim_met and not flag_ssh_submitted and not hint_lockpick_given and not keycard_held and not scanning_guide_offered} [Any tips for getting into the server room?]
     ~ entered_menu_in_crisis = bed2_crisis_live
     -> hint_lockpick
 
-+ {dr_kim_met and not flag_ssh_submitted and not hint_password_given} [How do I get Gary to cooperate?]
++ {dr_kim_met and not flag_ssh_submitted and not hint_password_given and (not keycard_held or not password_hints_found)} [How do I get Gary to cooperate?]
     -> hint_password
 
 + {not dr_kim_met and not hint_start_given and not cover_burned and not flag_ssh_submitted} [Where do I start?]
@@ -276,7 +284,6 @@ Front desk first. Then Gary in IT.
 Ward 3, Bed 4, Mr Pryce. His ventilator's out of sync and nothing carries the alarm to the desk.
 There's a breathing bag clipped to the bed frame.
 Breathe for him until a nurse can take over.
-Nurse Raval will be heading to him too. If she's there first, take the bag from her. Go now.
 -> support_hub
 
 // ===========================================
@@ -302,11 +309,9 @@ Get a member of staff to vouch for you, or a real hospital lanyard.
 }
 + [Give me the options.]
     Val Okonkwo on the main corridor has the only key to her office, and her office is the only way to the server room.
-    So it comes down to her.
     Show her a real hospital lanyard.
     Gary has blank contractor passes, the ward keeps agency ones, and there was a spare in the handover room.
     Or get Bernie on reception to log a correction under her own staff number.
-    That beats an anonymous phone call, because control have actually met her.
     Or give Val a reason. She is not an idiot, and she has her own suspicions about somebody in that building.
     Or pick her door while her back is turned. If she catches you at it, you will have made her point for her.
     -> support_hub
@@ -328,9 +333,7 @@ Get a member of staff to vouch for you, or a real hospital lanyard.
 }
 ~ insider_advice_given = true
 
-That call came from inside the building.
-
-Think what that call required: knowing you existed, that your booking was informal, and that nobody could check it.
+That call needed someone who knew you existed, that your booking was informal, and that nobody could check it.
 
 If Ghost wanted you stopped, Ghost had cleaner ways.
 This is somebody standing in the building with a telephone and a working knowledge of the procedures.
@@ -343,7 +346,10 @@ This is somebody standing in the building with a telephone and a working knowled
 
 + [So I'm looking for staff, not an intruder.]
     You're looking for somebody with standing. Someone the night staff wave through without asking.
-    They did it because you were about to reach something. Who on nights knew you were heading for the server room? Ask Val.
+    They did it because you were about to reach something. Who on nights knew you were heading for the server room?
+    {not (val_met or val_challenged):
+        Ask Val.
+    }
     -> support_hub
 
 + [Noted. I'll keep pulling.]
@@ -365,7 +371,7 @@ Mostly that's pressure. Don't assume it's all they can do.
 
 + [Ghost seems to think they're justified]
     They say so. What Ghost wants is this hospital made an example, so the next one pays the day the note lands.
-    Ghost's right about the board. Ghost also costed the dead first.
+    Ghost's right about the board.
     Their logic is their problem. Your job is the patients.
     -> support_hub
 
@@ -403,7 +409,6 @@ You still make the final choice at that relay.
 #speaker:agent_0x99
 ~ board_email_discussed = true
 
-So the board meant to sack Gary and bury his warnings. That's a cover-up.
 
 That email will matter at the comms relay.
 
@@ -523,6 +528,7 @@ The exploit gets you root on the backup server. Ghost's operational log is in th
 === request_lockpicking_guide ===
 #speaker:agent_0x99
 ~ lockpicking_guide_hint_given = true
+#set_global:lockpicking_guide_hint_given:true
 #give_item:lab-workstation:m02_lockpicking_field_guide
 
 Lockpicking guide uploaded to your terminal.
@@ -762,7 +768,7 @@ ENTROPY uses encoding for obfuscation and encryption for actual security. When y
 {pin_cracker_found:
     You're already carrying the answer. Clamp the cracker on, read the lights, close in.
 - else:
-    No code on file and nobody to ask. There's a sealed case behind the server rack that isn't hospital kit. Pick its latch.
+    No code on file. There's a PIN cracker behind the server rack. Pick the case's lock and take it to the safe in Val's office.
 }
 -> support_hub
 
@@ -827,7 +833,7 @@ Four digits, and the code isn't in his procedures. It'll be a number that means 
     }
 }
 
-Ghost keeps their casualty figures on their own machine, and they chose what to count. Don't take their sums as yours.
+Ghost's casualty figures are on Ghost's machine. Ignore them.
 
 The console prints expected deaths for every route. They're estimates, and tonight they're the best figures anyone has.
 
@@ -883,7 +889,11 @@ And the keys are Ghost's, so whatever they unlock, Ghost can reach again. We'd b
 #speaker:agent_0x99
 ~ ideology_discussed = true
 
-You've read Ghost's calculations. They projected deaths before the operation started and proceeded anyway.
+{lore_ghosts_manifesto_found:
+    You've read Ghost's calculations. They projected deaths before the operation started and proceeded anyway.
+- else:
+    Ghost's own papers projected deaths before the operation started, and they went ahead anyway.
+}
 
 This is what ENTROPY looks like in every cell we've uncovered. They want paying, and they call it a cause.
 
@@ -929,7 +939,7 @@ That's the last decision tonight.
     I'm not going to tell you which is right.
     -> support_hub
 
-+ {ghost_deal_accepted} [I agreed to publish as part of Ghost's deal]
++ {ghost_deal_accepted and ghost_keys_used} [I agreed to publish as part of Ghost's deal]
     Then the only question is whether you honour it.
     -> support_hub
 
@@ -961,11 +971,11 @@ That's the last decision tonight.
 ~ doors_asks = doors_asks + 1
 {
 - tier == 1:
-    {doors_asks > 1:The handover room keeps a board. Read Friday's line.|Somebody authorised that drill. Drills get written up somewhere.}
+    {doors_asks > 1:Read the board in the handover room. Friday's entry is the drill.|Those doors opened in an unscheduled fire drill. The handover room board logs drills.}
 - tier == 2:
-    {doors_asks > 1:Ghost's own log on the backup server should name the badge. Keep working the box.|A security override held those doors. Who calls themselves security tonight?}
+    {doors_asks > 1:Ghost's operational log names the badge. Get it off the backup server.|A security override held those doors. Ask Val who's been on nights.}
 - tier == 3:
-    {doors_asks > 1:Both carry badge numbers. Read them and find 4471.|SC-4471. Security keeps a rota, and every post keeps a log.}
+    {doors_asks > 1:The security rota and the boardroom post log both list badge numbers. Find 4471 on them.|SC-4471. Security keeps a rota, and every post keeps a log.}
 - tier == 4:
     {doors_asks > 1:
         ~ keypad_hint_pointed = true
@@ -1029,12 +1039,12 @@ That's the last decision tonight.
     Without it the incident record stays incomplete.
     -> support_hub
 }
-{not dr_kim_met:
-    Gary has the override key, and you need it.
+{not dr_kim_met and not keycard_held:
+    Gary in IT holds the only server-room keycard. Get it from him.
     -> support_hub
 }
 {dr_kim_met and not flag_ssh_submitted:
-    Gary is your route to the server room, and cooperation gets you three things where theft only gets you one.
+    Gary is your route to the server room. Win him over and you get his keycard, his password list and his cabinet.
     -> support_hub
 }
 {flag_ssh_submitted and not restore_manifest_obtained:
@@ -1070,8 +1080,9 @@ That's the last decision tonight.
 }
 {ransom_decision_made:
     Boardroom. The comms relay. That's the last step.
+    #set_global:relay_pointer_moot:true
     {not found_boardroom_code:
-        {keypad_hint_pointed:
+        {keypad_hint_pointed or keypad_nudge_sent:
             Kim's desk diary has the keypad code.
         - else:
             ~ keypad_hint_pointed = true

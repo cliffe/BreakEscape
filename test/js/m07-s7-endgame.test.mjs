@@ -42,8 +42,8 @@ test('endgame_clear mappings sit after the S6 mappings (appended last)', { skip 
 test('signoff texts: the plant pointer needs endgame_clear, the feeder pointer needs a running sabotage', { skip }, () => {
   const signoff = hax().eventMappings.filter((m) => m.eventPattern === 'global_variable_changed:architect_signoff_done');
   const plant = signoff.filter((m) => /plant's south/.test(m.sendTimedMessage?.message || '') || /nine minutes/.test(m.sendTimedMessage?.message || ''));
-  // Two held rows and two breakers-lost variants.
-  assert.equal(plant.length, 4);
+  // Two held rows and two breakers-lost variants, plus the four Mercer-unmet twins.
+  assert.equal(plant.length, 8);
   for (const m of plant) assert.ok(m.condition.includes('globalVars.endgame_clear === true'));
   const feeder = signoff.find((m) => /feeder panel/.test(m.sendTimedMessage?.message || ''));
   assert.ok(feeder);

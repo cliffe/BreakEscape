@@ -44,6 +44,9 @@ VAR quayle_print_noted = false
 VAR lodge_vestry_print = "" // Synced scenario global (c3r1 n4)
 VAR lodge_lure_forum_landed = false // Synced scenario global (P5: the lure's landing, read for one line only)
 VAR ded_l_quayle_questions = 0
+VAR quayle_lecture_heard = false // NPC-local, saved with their variables: this small-talk topic was heard (a reload keeps it, a knot read count would not)
+VAR quayle_society_heard = false // NPC-local, saved with their variables: this small-talk topic was heard (a reload keeps it, a knot read count would not)
+VAR quayle_sea_heard = false // NPC-local, saved with their variables: this small-talk topic was heard (a reload keeps it, a knot read count would not)
 VAR ded_l_quayle_wary = false
 VAR ded_l_quayle_influence = 0 // Synced scenario global (MCI: the one influence number; se_influence moves it)
 VAR ded_l_quayle_caught_n = 0 // Synced scenario global (counted catches, 0..2: the catch-only greeting needs one)
@@ -57,6 +60,12 @@ VAR quayle_push_owed = false
 VAR quayle_push_new = 0
 VAR lodge_push_quayle_show = 0 // Synced scenario global (push roll 1..100, rendered once per game)
 VAR lodge_push_quayle_gossip = 0 // Synced scenario global
+VAR lodge_push_quayle_trick = 0 // Synced scenario global (push roll for the book praise)
+VAR lodge_quayle_book_seen = false // Synced scenario global (the Society shelf card has been read)
+VAR quayle_trick_done = false // Synced scenario global (failed praise closes it; a reload cannot reroll)
+VAR quayle_trick_won = false // Synced scenario global (the praise worked; show-me no longer appears and its route closes)
+VAR quayle_show_won = false // Synced scenario global (show-me worked; the praise no longer appears and its route closes)
+VAR se_intel_lodge_quayle_w = false // Synced scenario global (the W cell: her own account of tonight, a second route beside the lectern laptop)
 VAR lodge_nar_cool = false // Synced scenario global (narrator once-flags: each shown once per evening, whoever triggers it)
 VAR lodge_nar_catch = false // Synced scenario global
 VAR lodge_nar_cold = false // Synced scenario global
@@ -226,19 +235,21 @@ Prof. Harriet Quayle: While you're here, a favour? My slides are locked on the l
 -> topics
 
 = topics
-+ {not quayle_talk_lecture} [How was the lecture?] -> quayle_talk_lecture
-+ {not quayle_talk_society} [How long have you been chair?] -> quayle_talk_society
-+ {not quayle_talk_sea} [Why does a learned society meet by the sea?] -> quayle_talk_sea
-+ {not se_intel_lodge_quayle_have_1 and not ded_l_quayle_cold and not quayle_went_cold and not ded_l_quayle_show_refused} [What's in your cuff pocket?] -> quayle_show
++ {not quayle_lecture_heard} [How was the lecture?] -> quayle_talk_lecture
++ {not quayle_society_heard} [How long have you been chair?] -> quayle_talk_society
++ {not quayle_sea_heard} [Why does a learned society meet by the sea?] -> quayle_talk_sea
++ {not se_intel_lodge_quayle_have_1 and not ded_l_quayle_cold and not quayle_went_cold and not ded_l_quayle_show_refused and not quayle_trick_done and not quayle_trick_won} [What's in your cuff pocket?] -> quayle_show
 + {not quayle_ask_shut and not se_intel_lodge_hs_quayle_oduya_own_name and not ded_l_quayle_cold and not quayle_went_cold and not ded_l_quayle_gossip_refused} [Who here posts on the forum?] -> quayle_gossip
 + {ded_l_quayle_questions > 0 and not quayle_ask_shut and not ded_l_quayle_cold and not quayle_went_cold and quayle_ask_open()} [What do you make of the other members?] -> quayle_ask_about
 + {helpdesk_lodge_desk_result == "granted" and not quayle_login_noted and not pq_ded_l_quayle_handed} [Did you get into your laptop?] -> quayle_login
++ {lodge_quayle_book_seen and quayle_society_heard and not se_intel_lodge_quayle_w and not quayle_trick_done and not quayle_trick_won and not quayle_show_won and not ded_l_quayle_show_refused and not ded_l_quayle_cold and not quayle_went_cold and not quayle_done()} [I read your book. The chapter on the drowned parishes stayed with me.] -> quayle_trick
 + {not quayle_bag} [What's in the handbag?] -> quayle_bag
 + {pq_ded_l_quayle_ready and not pq_ded_l_quayle_handed and not quayle_done()} [I've brought your slides.] -> quayle_hand_over
 + {pq_ded_l_quayle_early and not quayle_early_told and not pq_ded_l_quayle_handed and not quayle_done()} [I've brought your slides.] -> quayle_early
 + [I'll let you get back to your book.] -> quayle_leave
 
 === quayle_talk_lecture ===
+~ quayle_lecture_heard = true
 ~ ded_l_quayle_questions += 1
 { not ded_l_quayle_cold and not quayle_went_cold:
     ~ se_influence(5, "talk")
@@ -248,15 +259,18 @@ Prof. Harriet Quayle: I introduced him, then retired in here. My knees and the h
 -> hub.topics
 
 === quayle_talk_society ===
+~ quayle_society_heard = true
 ~ ded_l_quayle_questions += 1
 { not ded_l_quayle_cold and not quayle_went_cold:
     ~ se_influence(5, "talk")
 }
 Prof. Harriet Quayle: Eleven years. Long enough to know every leak in the roof, and which members cause them.
+Prof. Harriet Quayle: And one book to show for it. Nobody here has read it, of course.
 Prof. Harriet Quayle: Gwen has my cane in the cloakroom. I manage without it, at the pace of a glacier with opinions.
 -> hub.topics
 
 === quayle_talk_sea ===
+~ quayle_sea_heard = true
 ~ ded_l_quayle_questions += 1
 { not ded_l_quayle_cold and not quayle_went_cold:
     ~ se_influence(5, "talk")
@@ -272,8 +286,9 @@ Prof. Harriet Quayle: And this was a seamen's chapel. One feels obliged to keep 
 -> quayle_show_grant
 
 === quayle_show_grant ===
-Narrator: She turns out her cuff pocket for you. #grant_fact:lodge_quayle_b
+Narrator: She turns out her cuff pocket for you. #grant_fact:lodge_quayle_b #set_global:quayle_show_won:true
 ~ se_intel_lodge_quayle_have_1 = true
+~ quayle_show_won = true
 ~ se_intel_lodge_quayle_b = true
 Prof. Harriet Quayle: There. Nothing more to see.
 -> quayle_push_close
@@ -300,6 +315,41 @@ Prof. Harriet Quayle: No. And I'd rather you didn't ask again. #set_global:ded_l
 ~ quayle_push_owed = true
 Prof. Harriet Quayle: Oh, very well. Since you insist. #delivery: grudging
 -> quayle_show_grant
+
+=== quayle_trick ===
+{ quayle_done(): -> hub }
+// Below +10 influence it is a push (Not yet / Try anyway).
+{ ded_l_quayle_influence < 10: -> quayle_trick_price }
+-> quayle_trick_grant
+
+=== quayle_trick_grant ===
+Prof. Harriet Quayle: Someone has read it. Sit down, and I'll tell you how my evening has gone. It has been wasted on this lot. #delivery: warm, surprised
+Narrator: She tells you where she has been tonight, and when, one place after another. #grant_fact:lodge_quayle_w #set_global:quayle_trick_won:true
+~ quayle_trick_won = true
+-> quayle_push_close
+
+=== quayle_trick_price ===
+Prof. Harriet Quayle: Most people who say that have read the cover. #delivery: dry
++ [Not yet.] -> hub.topics
++ [Try anyway.] -> quayle_trick_push
+
+=== quayle_trick_push ===
+// The roll was rendered once at game creation; the gap between influence and the +10 price sets the odds.
+{ lodge_push_quayle_trick <= push_odds(10 - ded_l_quayle_influence): -> quayle_trick_push_ok }
+~ quayle_trick_done = true
+~ temp before = ded_l_quayle_influence
+~ se_influence(-20, "push_failed")
+Prof. Harriet Quayle: Flattery is cheap. Read it first. #set_global:quayle_trick_done:true #delivery: cold
+-> quayle_stage_after(before - 20) ->
+-> hub.topics
+
+=== quayle_trick_push_ok ===
+~ temp before = ded_l_quayle_influence
+~ se_influence(-10, "push_granted")
+~ quayle_push_new = before - 10
+~ quayle_push_owed = true
+Prof. Harriet Quayle: Oh, very well. Perhaps you did. #delivery: grudging
+-> quayle_trick_grant
 
 === quayle_gossip ===
 // Hearsay H6, and a lie: she covers for Delphine. Priced at +10 influence, shown from the first line.
@@ -730,7 +780,7 @@ Narrator: No more gossip from this one tonight. Word that you were asking will g
 
 // True when the Cool state can only have come from a catch: a counted catch, no failed push, no cascade (T805 rules, MCI G).
 === function quayle_catch_only()
-~ return ded_l_quayle_caught_n > quayle_thaw_caught_n and not (ded_l_quayle_show_refused or ded_l_quayle_gossip_refused or ded_l_quayle_cascade_heard)
+~ return ded_l_quayle_caught_n > quayle_thaw_caught_n and not (ded_l_quayle_show_refused or ded_l_quayle_gossip_refused or quayle_trick_done or ded_l_quayle_cascade_heard)
 
 === function quayle_done() ===
 // A public act has happened: the quest hand-in revealed them, or they were accused (beaten/wronged).

@@ -20,6 +20,7 @@ VAR neth_end_quiet = false   // neth_after / neth_dead only
 VAR neth_tether_seen = false
 VAR neth_sign_asked = false
 VAR neth_plans_asked = false
+VAR neth_tunnel_said = false
 
 // FA row 112's arms, read from the imports so the briefing doesn't race the
 // game_loaded mappings that write vector_on_team and phantom_on_team.
@@ -160,7 +161,7 @@ agent_0x99: He says the door will open for 0x00, and we needn't hurry.
 
 // C1 (MC §4), a stance written on the pick.
 === briefing_objection ===
-Agent 0x2D 'Anchor': For the record, I'd go in at noon tomorrow with twice the people. You don't walk through a door a man's kept for you.
+Marisol Quintero 'Anchor': For the record, I'd go in at noon tomorrow with twice the people. You don't walk through a door a man's kept for you.
 // "Twice now" is her objection to Helena in m09 (arc §3 beat 4), so it needs m09.
 {
 - m09_completed:
@@ -170,10 +171,10 @@ Agent 0x2D 'Anchor': For the record, I'd go in at noon tomorrow with twice the p
 }
 + [She's right. And we're going anyway.]
     ~ quintero_stance = "quintero"
-    Agent 0x2D 'Anchor': Thank you. I'll hold you to the second half.
+    Marisol Quintero 'Anchor': Thank you. I'll hold you to the second half.
 + [The record says six. We go.]
     ~ quintero_stance = "netherton"
-    Agent 0x2D 'Anchor': Your clock, then.
+    Marisol Quintero 'Anchor': Your clock, then.
 + [(Say nothing.)]
     ~ quintero_stance = ""
     Narrator: Quintero looks at you a moment, then back at the map.
@@ -202,9 +203,9 @@ Agent 0x2D 'Anchor': For the record, I'd go in at noon tomorrow with twice the p
     Narrator: Kowalczyk hands you a PIN cracker in a matte casing. No stores label.
     {
     - m08_completed:
-        Agent 0x5E 'Lantern': This one's mine. Never been through stores, never been near him.
+        Halina Kowalczyk 'Lantern': This one's mine. Never been through stores, never been near him.
     - else:
-        Agent 0x5E 'Lantern': This one's mine. Never been through stores.
+        Halina Kowalczyk 'Lantern': This one's mine. Never been through stores.
     }
 }
 {
@@ -260,7 +261,7 @@ Director Magnus Netherton: Whoever it is wants the same room you do. Find them b
 Narrator: Netherton and HaX walk you to the van end. Kowalczyk sits in the back of the second van, cuffed.
 Director Magnus Netherton: She was the one the ledger meant. If there is a second, it does not show one. Watch anyway.
 Narrator: At the van window, Kowalczyk turns her head.
-Agent 0x5E 'Lantern': When did you know?
+Halina Kowalczyk 'Lantern': When did you know?
 + [In Helena. The Recruiter sold me your name.]
     ~ kowalczyk_answer = "bench"
 + [Before Helena. I had a feeling about you.]
@@ -276,8 +277,8 @@ Director Magnus Netherton: Kowalczyk has gone where he is. You will meet her the
 agent_0x99: If she's in that room, she means it. Get past her. Don't argue with her.
 -> aside_end
 
-// HaX's pointer to the door scene by branch (SE §3.5; OT §3), and the gate
-// console. aside_done goes on the last line.
+// HaX's pointer to the door scene by branch (SE §3.5; OT §3).
+// aside_done goes on the last line.
 === aside_end ===
 ~ temp neth_branch = door_branch()
 {
@@ -289,10 +290,8 @@ agent_0x99: If she's in that room, she means it. Get past her. Don't argue with 
     agent_0x99: They've brought Nightshade up in cuffs. He asked for you.
 }
 ~ aside_done = true
-// R38: flag 1's reason, said once to every player. Their cameras watch the gate until we own their monitoring.
-agent_0x99: Start the gate console on your way past. Their cameras and doors watch this gate until we're inside their monitoring. It's slow to boot.
-// Scenario design R2 m4: on the silent branch Netherton asks his question now. R3 n1: HaX's van line
-// comes after the console line, so his "He…" follows a line about Nightshade.
+// PX-M1: the console fact is HaX's one text after the door scene, not an in-person line here.
+// Scenario design R2 m4: on the silent branch Netherton asks his question now.
 { neth_branch == "silent":
     agent_0x99: Nightshade's in the van.
     -> tether
@@ -372,17 +371,20 @@ agent_0x99: Start the gate console on your way past. Their cameras and doors wat
     -> tether
 - breach_open:
     Director Magnus Netherton: I am on the net. You do not need to come up here for me.
-- door_scene_done and flag1_submitted:
+- door_scene_done and flag1_submitted and not neth_tunnel_said:
+    ~ neth_tunnel_said = true
     Director Magnus Netherton: We go when the pair are back from the tunnel.
+- door_scene_done and flag1_submitted:
+    Director Magnus Netherton: Questions, Agent?
 - door_scene_done:
-    Director Magnus Netherton: The gate terminal. Their monitoring, then we move.
+    Director Magnus Netherton: Questions, Agent? Then the gate.
 - else:
     Director Magnus Netherton: The table first. Then the gate.
 }
 - (topics)
 + {not neth_sign_asked} [What will you sign for tonight?]
     ~ neth_sign_asked = true
-    Director Magnus Netherton: Whatever it costs. If he burns you, it is on my signature.
+    Director Magnus Netherton: I will sign for my job. The Council approved this raid on my word. If it fails, they will want a name, and it will be mine.
     -> hub.topics
 + {not neth_plans_asked} [Are Helena's plans any good?]
     ~ neth_plans_asked = true
@@ -399,8 +401,10 @@ agent_0x99: Start the gate console on your way past. Their cameras and doors wat
 === neth_nightshade ===
 ~ temp neth_ns = door_branch()
 {
-- neth_ns == "silent" and nightshade_tethered:
+- neth_ns == "silent" and nightshade_tethered and breach_open:
     Director Magnus Netherton: He went up with Arakawa. He has said nothing new.
+- neth_ns == "silent" and nightshade_tethered:
+    Director Magnus Netherton: He is with Arakawa. Still only "Door."
 - neth_ns == "silent":
     Director Magnus Netherton: In the van. Still just the door.
 - not door_scene_done:
@@ -410,7 +414,7 @@ agent_0x99: Start the gate console on your way past. Their cameras and doors wat
 - neth_ns == "shown":
     Director Magnus Netherton: At the post, where nobody below can see him. He stays useful.
 - neth_ns == "unshown":
-    Director Magnus Netherton: At the table, being useful. I am keeping him.
+    Director Magnus Netherton: At the table. I have read his notes twice. So should you.
 - nightshade_deal == "taken":
     Director Magnus Netherton: He has his deal. He will earn it, or he will lose it.
 - else:

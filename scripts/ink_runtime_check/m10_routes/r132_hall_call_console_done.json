@@ -1,0 +1,31 @@
+{
+ "steps": [
+  {
+   "note": "PX-M3b: once the console is spent, gallery_open_call gives the stair at once and does not say Console first."
+  },
+  {
+   "set": {
+    "flag2_submitted": true,
+    "flag3_submitted": true,
+    "gallery_shutter_cut": true,
+    "gallery_open": true,
+    "share_zero_day": "live",
+    "head_start_killed": "zero_day",
+    "head_start_out": ""
+   }
+  },
+  {
+   "talk": "phone",
+   "knot": "gallery_open_call",
+   "picks": []
+  },
+  {
+   "said": [
+    "Stair, walkway"
+   ],
+   "notSaid": [
+    "Console first"
+   ]
+  }
+ ]
+}

@@ -90,7 +90,7 @@ ENTROPY operates in cells with compartmentalized information. Your job is to:
 
 ---
 
-## Your Handler: Agent 0x99 "Haxolottle"
+## Your Handler: Agent 0x99 "HaX"
 
 You don't work alone. **Agent 0x99** is your primary handler, providing:
 - Mission briefings
@@ -99,7 +99,7 @@ You don't work alone. **Agent 0x99** is your primary handler, providing:
 - Field guidance
 - Extraction if things go wrong
 
-Haxolottle is a veteran agent who's seen it all and has a peculiar fondness for axolotl metaphors. They believe in you, even when missions get complicated.
+HaX is a veteran agent who's seen it all and has a dry sense of humour and a practical analogy for everything. They believe in you, even when missions get complicated.
 
 ---
 
@@ -448,4 +448,4 @@ When writing for Agent 0x00:
 ---
 
 *"Welcome to SAFETYNET, Agent 0x00. You're about to discover that the most dangerous vulnerabilities aren't in code—they're in people, systems, and the thin line between order and chaos. But don't worry, you've got this. Probably."*
-— Agent 0x99 "Haxolottle", Your Handler
+— Agent 0x99 "HaX", Your Handler

@@ -173,7 +173,7 @@
 - Whiteboard covered in equations and diagrams
 - Sticky notes everywhere
 - Server rack humming in background
-- Plush axolotl (gift from Haxolottle)
+- A novelty rubber duck (gift from HaX)
 - Awards and certifications (dusty, clearly not priority)
 - String lights for ambiance during late nights
 
@@ -296,7 +296,7 @@ Netherton: *slight approval* "You've studied the handbook."
 Chen: "Had to. You leave copies everywhere. Also I optimized the relevant sections."
 ```
 
-### Agent 0x99 "Haxolottle"
+### Agent 0x99 "HaX"
 
 **Dynamic**: Friendly Professional Colleagues
 
@@ -308,14 +308,14 @@ Chen: "Had to. You leave copies everywhere. Also I optimized the relevant sectio
 - Trade observations about agent development
 
 **Interactions**:
-- Hax's axolotl metaphors amuse Chen
+- Hax's practical analogies amuse Chen
 - Chen's energy drink consumption concerns Hax
 - Both appreciate other's agent-focused approach
 - Team briefings combine their expertise well
 
 **Example Exchange**:
 ```
-Hax: "Think of this like axolotl regeneration—we rebuild after setbacks"
+Hax: "Think of this like a backup restore—we rebuild after setbacks"
 Chen: "That's... actually a decent analogy for system resilience. Huh."
 Hax: "I've been validated by science!"
 Chen: "Let's not get carried away. But yeah, biological systems and computer systems share architectural principles. Want me to explain the parallels?"
@@ -577,7 +577,7 @@ Hax: "Never mind."
 - Actually competent with procedures
 - Both serious about mission
 
-**With Haxolottle**:
+**With HaX**:
 - Friendly colleagues
 - Good-natured teasing
 - Complementary skills

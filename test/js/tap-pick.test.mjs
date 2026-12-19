@@ -349,7 +349,7 @@ test('pending use: a menu or confirm opening on the way drops it (busy)', () => 
 // ── game.js and player.js wiring ──
 test('game.js: pointerdown builds the far lists with farUnderTap and the pick list with tapPickList', () => {
     const src = readFileSync(join(js, 'core/game.js'), 'utf8');
-    assert.match(src, /import \{ tapWorldPoint, tapPickList, farUnderTap, npcYieldsToObject, npcYieldTarget, opaqueAt, opaqueNear, objectStandPoint, createPendingTapUse, pixelHits, soleHit, overlapStandPoint, overlapRetryTarget, seatsGiveWay, smallObjectSlopPoint \} from '\.\.\/systems\/tap-pick\.js'/);
+    assert.match(src, /import \{ tapWorldPoint, tapPickList, farUnderTap, npcYieldsToObject, npcYieldTarget, opaqueAt, opaqueNear, objectStandPoint, createPendingTapUse, pixelHits, soleHit, objectOverNpcs, seatedNpcOverObject, overlapStandPoint, overlapRetryTarget, seatsGiveWay, smallObjectSlopPoint \} from '\.\.\/systems\/tap-pick\.js'/);
     assert.match(src, /const nearClick = gatherInteractablesNearClick\(worldX, worldY, tapObjectIds, tapTests\);/);
     assert.match(src, /tapPickList\(nearClick, farObjects, farNpcs\)/);
     assert.doesNotMatch(src, /farObjectCandidate/, 'no walk entries (overlap plan D5)');
@@ -357,7 +357,7 @@ test('game.js: pointerdown builds the far lists with farUnderTap and the pick li
     assert.match(src, /pendingTapUse\.clear\(\)/);
     assert.match(src, /pendingTapUse\.update\(Date\.now\(\)\)/);
     assert.match(src, /window\.__pendingNpcTalk = \(\) => pendingNpcTalk\.get\(\)/);
-    assert.match(src, /window\.__clearPendingTapUse = \(\) => \{ pendingTapUse\.clear\(\); pendingHandoverWalk\.clear\(\); pendingNpcTalk\.clear\(\); pendingDoorUse\.clear\(\); clearOverlapWalk\(\); \}/);
+    assert.match(src, /window\.__clearPendingTapUse = \(\) => \{ pendingTapUse\.clear\(\); pendingCoverRepick = null; pendingHandoverWalk\.clear\(\); pendingNpcTalk\.clear\(\); pendingDoorUse\.clear\(\); clearOverlapWalk\(\); \}/);
     assert.match(src, /pendingOverlapWalk\.update\(Date\.now\(\)\)/);
     assert.match(src, /pendingNpcTalk\.update\(Date\.now\(\)\)/, 'the scene update hands the far talk on');
     assert.match(src, /pendingNpcTalk\.clear\(\);\s+\/\/ \.\.\.and a far tap on a person/);
@@ -452,8 +452,9 @@ test('game.js: busy covers a knocked-out or frozen player; a short stop says so 
     const cut = src.slice(src.indexOf('const pendingTapUse = createPendingTapUse({'));
     assert.match(cut, /busy: \(\) => tapWalkBusy\(\)/);
     assert.match(cut, /function tapWalkBusy\(\) \{[^]*?window\.playerHealth\?\.isKO\?\.\(\)[^]*?window\.player\?\.disableMovement;\n\}/);
-    assert.match(cut, /onStoppedShort: \(\) => tapWalkStoppedShort\(\)/);
-    assert.match(cut, /function tapWalkStoppedShort\(\) \{\n    window\.gameAlert\?\.\(npcBesidePlayer\(\) \? "Someone's in the way\." : "Can't reach it from here\."/);
+    assert.match(cut, /onBlocked: \(obj\) => tapWalkBlocked\(obj, \{ coveredRetry: true \}\)/);
+    assert.match(cut, /onStoppedShort: \(obj\) => tapWalkStoppedShort\(obj, \{ coveredRetry: true \}\)/);
+    assert.match(cut, /function tapWalkStoppedShort\(obj, opts\) \{\n    if \(opts\?\.coveredRetry && retryCoveredFarTap\(obj\)\) return;\n    window\.gameAlert\?\.\(npcBesidePlayer\(\) \? "Someone's in the way\." : "Can't reach it from here\."/);
 });
 
 test('opaqueAt: flipY mirrors the row; rotation is undone about the origin (R3 n3)', () => {

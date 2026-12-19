@@ -1,0 +1,90 @@
+{
+  "scenario_id": "test_ending_check_early",
+  "scenario_name": "Test: early ending check",
+  "scenario_brief": "TEST: #ending_check:early.\n\nTalk to the Closer. \"Go on, then.\" (early check) asks \"Before the mission ends\" because one optional task is open. Keep going: the chat stays where it was, no ending. Pick it again and End the mission now: the chat carries on, no credits, and the Guard is still hostile (__ending_committed unset). Then \"Close the file.\" (plain #ending_check) asks nothing and the credits roll when the chat closes. Pick \"Mark the look-around as done.\" first and no question is ever asked.",
+  "endGoal": "Demo only: finish the Closer's debrief.",
+  "startRoom": "office",
+  "startPosition": { "x": 5, "y": 6 },
+  "globalVariables": {
+    "wrapped": false
+  },
+  "objectives": [
+    {
+      "_comment": "The mission's conclusion. Without a missionConclusion aim the server refuses /conclude, and the engine clears the commit again. The debrief sets wrapped before the credits.",
+      "aimId": "wrap_up",
+      "title": "Wrap up",
+      "description": "Talk to the Closer.",
+      "status": "active",
+      "order": 1,
+      "missionConclusion": true,
+      "concludeRequires": { "globals": ["wrapped"] },
+      "conclusionScreen": { "type": "success", "title": "Probe done", "body": "The early check held." },
+      "tasks": []
+    },
+    {
+      "_comment": "One optional task stays open so the early ask has something to warn about.",
+      "aimId": "extras",
+      "title": "Extras",
+      "description": "Nothing to solve.",
+      "status": "active",
+      "order": 0,
+      "optional": true,
+      "tasks": [
+        { "taskId": "look_around", "title": "Optional: look around the office", "type": "custom", "status": "active" }
+      ]
+    }
+  ],
+  "music": {
+    "events": [
+      {
+        "_comment": "The Closer's debrief closes: credits roll over live gameplay with the Guard still in the room.",
+        "trigger": "conversation_closed:closer",
+        "condition": "globalVars.wrapped === true",
+        "playlist": "victory",
+        "autoStop": true,
+        "fade": true,
+        "credits": [
+          { "text": "MISSION COMPLETE", "style": "title" },
+          { "text": "EARLY ENDING CHECK", "style": "subtitle" },
+          { "text": "THE CLOSER: FILE CLOSED", "style": "entry" }
+        ]
+      }
+    ]
+  },
+  "rooms": {
+    "office": {
+      "type": "room_office",
+      "door_sign": "Office",
+      "connections": {},
+      "npcs": [
+        {
+          "id": "closer",
+          "displayName": "Closer",
+          "npcType": "person",
+          "position": { "x": 5, "y": 4 },
+          "spriteSheet": "female_security_guard_v2",
+          "storyPath": "scenarios/test_ending_check_early/ink/closer.json",
+          "currentKnot": "start"
+        },
+        {
+          "id": "early_guard",
+          "displayName": "Guard",
+          "_comment": "Hostile from the start but a crawl (chaseSpeed 1, small damage) in the far corner: it stays hostile for the proof without reaching the player. The early check must not stand it down.",
+          "npcType": "person",
+          "position": { "x": 8, "y": 8 },
+          "spriteSheet": "female_security_guard_v2",
+          "storyPath": "scenarios/ink/generic-npc.json",
+          "currentKnot": "start",
+          "behavior": {
+            "hostile": {
+              "startHostile": true,
+              "chaseSpeed": 1,
+              "attackDamage": 1
+            }
+          }
+        }
+      ],
+      "objects": []
+    }
+  }
+}

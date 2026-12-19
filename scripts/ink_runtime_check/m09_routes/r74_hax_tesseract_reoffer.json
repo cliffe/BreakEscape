@@ -1,0 +1,10 @@
+{
+"globals": { "dock_heard": true, "hour_read_done": true, "tesseract_call_started": true, "tesseract_call_done": true, "tesseract_call_closed": false, "beta_wipe_started": false },
+"steps": [
+{ "note": "R74 M13: call heard through, Understood not tapped. HaX re-offers the tap; the race has not started." },
+{ "talk": "phone", "knot": "tesseract_understood", "picks": ["Understood"] },
+{ "said": ["He's wiping it", "server closet"],
+  "notSaid": ["Ninety-nine. Seven years"] },
+{ "expect": { "tesseract_call_closed": true, "beta_wipe_started": true } }
+]
+}

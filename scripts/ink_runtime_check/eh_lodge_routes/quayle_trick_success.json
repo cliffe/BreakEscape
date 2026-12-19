@@ -1,0 +1,41 @@
+{
+ "steps": [
+  {
+   "note": "quayle: the setup is found and she is warm enough, so the trick grants the W cell and she says so"
+  },
+  {
+   "set": {
+    "lodge_quayle_book_seen": true,
+    "ded_l_quayle_influence": 10
+   }
+  },
+  {
+   "talk": "quayle",
+   "knot": "hub",
+   "picks": [
+    "chair",
+    "I read your book"
+   ]
+  },
+  {
+   "said": [
+    "Sit down",
+    "where she has been tonight",
+    "one book to show"
+   ]
+  },
+  {
+   "facts": [
+    "lodge_quayle_w"
+   ]
+  },
+  {
+   "expect": {
+    "quayle_trick_done": false
+   }
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

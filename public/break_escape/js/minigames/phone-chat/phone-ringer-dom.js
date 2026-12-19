@@ -43,6 +43,13 @@ export function installPhoneRinger(win = window) {
     }
 
     const fw = () => win.MinigameFramework;
+    // Shown = no element from el up to the body is display:none (cheap: the ringer polls)
+    const shownOnScreen = (el) => {
+        for (let n = el; n && n !== doc.body; n = n.parentElement) {
+            if (win.getComputedStyle(n).display === 'none') return false;
+        }
+        return true;
+    };
     const nm = () => win.npcManager;
     const openMinigame = () => {
         const m = fw()?.currentMinigame;
@@ -75,6 +82,12 @@ export function installPhoneRinger(win = window) {
     /** A conversation minigame: a person-chat (a video call is one: conversationMode "video-call"), or a phone-chat showing a call (2.2). */
     const isConversation = (m) => !!m && (m._sceneType === 'person-chat'
         || (m._sceneType === 'phone-chat' && (m.params?.voiced === true || m.params?.disableClose === true)));
+    /**
+     * A minigame that opts in to closing for a call (`yieldsToCall` true, e.g. the launch device
+     * in launch-abort mode): Answer closes it, the call opens, and it reopens in the same state
+     * after the call. Any other open minigame still holds the call until it closes (row 12).
+     */
+    const yieldsToCall = (m) => !!m && !isConversation(m) && m.yieldsToCall === true;
 
     // ---- the player's phone (A3) -------------------------------------------------
     /** The text phone-chat that registered itself (phone-chat-minigame.js `init`), or null. */
@@ -86,6 +99,26 @@ export function installPhoneRinger(win = window) {
         if (!m || m !== registeredPhone || m._sceneType !== 'phone-chat') return null;
         if (!m.gameState?.isActive) return null;
         return (m.phoneId || 'player_phone') === callerPhoneId(npcId) ? m : null;
+    };
+    /**
+     * Host phone open on a different contact, with a choice menu showing or a line still typing.
+     * The call still rings inside the phone; opening waits (phone-ringer.js PHONE_MENU_HOLD_MS).
+     * Once the player has picked a reply during the hold, wait only while that reply is typing:
+     * a new menu after the reply does not keep the call held.
+     */
+    const phoneMenuHold = (npcId) => {
+        const phone = hostPhone(npcId);
+        if (!phone) return false;
+        const thread = phone.currentNPCId;
+        if (!thread || thread === npcId) return false;
+        try {
+            if (phone.incomingCallHoldChose?.() === true) {
+                if (typeof phone.incomingCallReplyBusy === 'function') {
+                    return phone.incomingCallReplyBusy() === true;
+                }
+            }
+            return phone.incomingCallShouldWait?.() === true;
+        } catch (e) { return false; }
     };
 
     // ---- banner and pill ---------------------------------------------------------
@@ -217,6 +250,7 @@ export function installPhoneRinger(win = window) {
             withheld: !!view.withheld,
             forced: !!view.forced,
             connecting: !!view.connecting,
+            menuHold: !!view.menuHold,
             onAnswer: () => win.phoneRinger?.answer(view.npcId),
             onDecline: () => win.phoneRinger?.decline(view.npcId),
             // A3 R1 m3: an answered call that has not opened yet can still be hung up from hold
@@ -294,7 +328,8 @@ export function installPhoneRinger(win = window) {
         const box = el('div', view.waiting ? 'incoming-call incoming-call-hold incoming-call-waiting' : 'incoming-call incoming-call-hold');
         box.dataset.npcId = view.npcId;
         box.appendChild(el('div', 'incoming-call-status',
-            view.waiting ? `${name} · call waiting` : `${name} · on hold · close this to talk`));
+            view.waiting ? `${name} · call waiting`
+                : view.owed ? `${name} · connecting` : `${name} · on hold · close this to talk`));
         if (view.canHangUp) {
             const hang = el('button', 'incoming-call-decline', 'Hang up');
             hang.type = 'button';
@@ -396,14 +431,17 @@ export function installPhoneRinger(win = window) {
         tutorialPromptOpen,
         tutorialStep,
         // A popup does not block opening either: row 11 puts it aside; the caller's own phone is
-        // closed for the call (row 10)
+        // closed for the call (row 10). A minigame that yields to a call is put aside only for
+        // an Answer given over it that is still owed (info.playerAnswer); any other held call
+        // waits for it to close.
         openBlocked(info) {
             const open = openMinigame();
-            if (open && open !== hostPhone(info?.npcId)) return true;
+            if (open && open !== hostPhone(info?.npcId) && !(info?.playerAnswer && yieldsToCall(open))) return true;
             if (sceneActive() || knockedOut()) return true;
             return !(info && info.second) && queuedBeats();
         },
         phoneHost: (npcId) => !!hostPhone(npcId),
+        phoneMenuHold,
         answering() { try { win.playerPoses?.phoneLead?.(); } catch (e) { /* cosmetic */ } },
         conversationOpen() {
             return isConversation(openMinigame()) || sceneActive();
@@ -412,13 +450,32 @@ export function installPhoneRinger(win = window) {
             const m = openMinigame();
             return !!m && !isConversation(m) && m !== hostPhone(npcId);
         },
+        // R2 M1: the open minigame yields to a call right now (an Answer given now is owed to it)
+        minigameYields(npcId) {
+            return adapter.minigameOpen(npcId) && yieldsToCall(openMinigame());
+        },
+        // Banner only: Answer holds the call when a minigame is open and does not yield to it.
+        minigameHoldsCall(npcId) {
+            return adapter.minigameOpen(npcId) && !yieldsToCall(openMinigame());
+        },
+        // The ringing banner is hidden by hud-lanes over any panel or popup (not the caller's own
+        // phone, and not a minigame that yields to a call: the banner shows over it, so the ring
+        // times out as usual)
+        ringHidden(npcId) {
+            if (popupOpen()) return true;
+            return adapter.minigameOpen(npcId) && !yieldsToCall(openMinigame());
+        },
         knockedOut,
         isPaused() {
             if (win.breakEscapeSessionOverlayShowing) return true;
             if (doc.hidden) return true;
             if (doc.querySelector('.game-menu-overlay.visible')) return true;
-            const m = fw()?.currentMinigame;
-            return !!m && m._sceneType === 'notes' && m.params?.title === 'Mission Brief';
+            // A screen that must hold the ring carries data-blocks-ring on its root: the title
+            // screen (both forms) and the Mission Brief popup. Other minigames don't block.
+            for (const el of doc.querySelectorAll('[data-blocks-ring]')) {
+                if (el.isConnected && shownOnScreen(el)) return true;
+            }
+            return false;
         },
         // player-damage-interrupt.js stamps every hit on the performance clock, the ringer's clock
         lastHitAt: () => {
@@ -428,7 +485,11 @@ export function installPhoneRinger(win = window) {
         outgoingActive: () => false,             // the ringer owns the outgoing call as its active offer (A5)
         callMinigameOpen() {
             const m = fw()?.currentMinigame;
-            return !!m && !m._ending && !!ownedCallId && m.params?.ringerCall?.id === ownedCallId;
+            if (!m || m._ending || !ownedCallId) return false;
+            if (m.params?.ringerCall?.id === ownedCallId) return true;
+            // The call is suspended under a form it opened (a #helpdesk_request, #trigger_minigame):
+            // the form is the open minigame and the call's phone waits in its returnTo
+            return m.params?.returnTo?._parentParams?.ringerCall?.id === ownedCallId;
         },
         openCallId() {
             const m = fw()?.currentMinigame;
@@ -514,7 +575,23 @@ export function installPhoneRinger(win = window) {
                 // dropDisplaced must not emit a second one (sweep item 1).
                 return { kind: 'phone', callNpcId: npcId, ...state };
             }
-            if (openMinigame()) return null;
+            // An opted-in minigame (yieldsToCall) closes for the call and comes back after it. Its
+            // callReopenState() says how; null means close it but do not bring it back.
+            const yielding = openMinigame();
+            if (yieldsToCall(yielding)) {
+                const sceneType = yielding._sceneType;
+                const state = typeof yielding.callReopenState === 'function'
+                    ? yielding.callReopenState()
+                    : { params: { ...(yielding.params || {}) } };
+                try {
+                    fw().endMinigame(false, null);
+                } catch (err) {
+                    console.error('phone ringer: closing a minigame for a call failed', err);
+                }
+                if (fw().currentMinigame === yielding && !yielding._ending) return null;
+                return state ? { kind: 'minigame', sceneType, params: { ...(state.params || {}) } } : null;
+            }
+            if (yielding) return null;
             const laptop = doc.getElementById('laptop-popup');
             const lab = doc.getElementById('lab-popup');
             const shown = (e) => !!e && !!e.style && e.style.display !== '' && e.style.display !== 'none';
@@ -551,6 +628,10 @@ export function installPhoneRinger(win = window) {
             if (openMinigame() || popupOpen()) { adapter.dropDisplaced(d); return; }
             if (d.kind === 'laptop') win.openCryptoWorkstation?.();
             else if (d.kind === 'lab') win.openLabWorkstation?.(d.src);
+            else if (d.kind === 'minigame') {
+                // A yieldsToCall minigame, with the params it had (its own state restore does the rest)
+                try { fw()?.startMinigame(d.sceneType, null, { ...(d.params || {}) }); } catch (err) { console.error('phone ringer: reopening a minigame failed', err); }
+            }
             else if (d.kind === 'phone') {
                 // The phone as it was opened, on the thread it was on (or its contact list). A
                 // reopen is not the first open: no startKnot, nothing re-run (as returnToPhoneAfterNotes).
@@ -679,6 +760,11 @@ export function installPhoneRinger(win = window) {
         return cb;
     }
 
+    /** Ask the HUD lanes to place again (they hide the ringing banner while a panel is open). */
+    function relayoutLanes() {
+        try { win.hudLanesRelayout?.(); } catch (e) { /* cosmetic */ }
+    }
+
     const phoneRinger = {
         ...ringer,
         /** An offer as npc-manager builds it: `ring` (true or an object) is normalised here. */
@@ -737,8 +823,14 @@ export function installPhoneRinger(win = window) {
                 { callback: pick.kind === 'callback', dial: { when: pick.kind === 'callback' ? null : pick.entry.when } });
             return result === 'dialling';
         },
+        /** A minigame opened: the HUD lanes hide a ringing banner while it is open. */
+        onMinigameStarted(...args) {
+            relayoutLanes();
+            return ringer.onMinigameStarted(...args);
+        },
         /** minigame-manager's end hook: report a ringer call's end, then re-check (row 25, 32). */
         onMinigameEnded(ending) {
+            relayoutLanes();   // the ringing banner is hidden while a panel is open: show it again if still ringing
             const rc = ending?.params?.ringerCall;
             if (rc && rc.id) {
                 ringer.callEnded(ending.params.npcId, {
@@ -753,6 +845,7 @@ export function installPhoneRinger(win = window) {
         },
         /** The workstation popups' close hook; the ringer's own close for row 11 is not a player close. */
         onPopupClosed() {
+            relayoutLanes();
             // Keeps a refused open's retry wait: without the guard the put-aside's deferred nudge zeroes
             // retryAt and a second open follows at once (test/js/phone-ring-aside.test.mjs, A2c R2 m3).
             if (settingAside) return;

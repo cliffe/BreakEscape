@@ -23,8 +23,8 @@ VAR evidence_maintenance_logs_found = false
 VAR attack_mechanism_known = false
 VAR attack_prevented = false
 // Pass 5 decision 1: the night crew can be warned. crew_warned is written with
-// #set_global (synced); racks_vented is engine-owned. crew_discussed is local:
-// Vance has explained the cost once.
+// #set_global (synced); racks_vented is engine-owned. crew_discussed is a
+// global: Vance has named the crew (the commit mention, or the cost talk).
 VAR crew_warned = false
 VAR racks_vented = false
 VAR crew_discussed = false
@@ -37,6 +37,8 @@ VAR vance_quiet = false
 // BP-5 (blind m04): "A few more questions" gave the same line every time it was picked, so it
 // is once-only. Story-local, like vance_quiet.
 VAR vance_more_asked = false
+VAR vance_priority_asked = false   // local: "What should I be doing?" was asked once (survives reload; visit counts do not)
+VAR vance_commits_seen = false     // local: the commit choices have been shown once (survives reload; visit counts do not)
 // Round 2: the workshop-card step in vance_priority.
 VAR server_room_reached = false
 VAR relay_card_cloned = false
@@ -237,7 +239,7 @@ Staff records, OptiGrid's job logs, anything off this desk.
 // PASS 3 P2: no card is handed over. A regulator is escorted, not carded, so
 // the player copies Vance's prox card with the m03 cloner (by design).
 {not vance_provided_keycard:
-    A regulator gets escorted, not carded. When the shift settles I'll walk you round myself.
+    A regulator gets escorted, not carded.
 }
 
 The workshop's on the contractors' cards. I can't clear it for you. The plant room's high-voltage, authorised persons only.
@@ -293,6 +295,7 @@ They didn't want an escort, either. What's your concern?
 
 === vance_clone_cover ===
 #speaker:robert_vance
+~ vance_met = true
 Narrator: You lean over the site map on his desk while he talks, close enough for the cloner on your hip to reach his lanyard.
 #clone_keycard:facility_keycard_level1
 Narrator: He keeps talking.
@@ -330,6 +333,7 @@ Narrator: He watches the screen like it might bite.
 
 === vance_clone_hub ===
 #speaker:robert_vance
+~ vance_met = true
 {vance_is_ally:
     Robert Vance: Go on. Copy it.
 - else:
@@ -436,7 +440,7 @@ This place is mine to answer for. I'd rather hear it from you than from the fire
 + {vance_is_ally and (anomaly_detected or attack_mechanism_known) and not crew_warned and not crew_discussed and not racks_vented and not attack_prevented} [Is anyone working in the halls tonight?]
     -> vance_crew_offer
 
-+ {vance_is_ally and crew_discussed and not crew_warned and not racks_vented and not attack_prevented} [Sound the evacuation. Get the night crew out.]
++ {vance_is_ally and crew_discussed and (anomaly_detected or attack_mechanism_known) and not crew_warned and not racks_vented and not attack_prevented} [Sound the evacuation. Get the night crew out.]
     -> vance_crew_sound
 
 + {vance_is_ally and not attack_prevented} [Stay on the ops desk. I'll call if I need the engineering side.]
@@ -500,7 +504,7 @@ This place is mine to answer for. I'd rather hear it from you than from the fire
     -> vance_hub
 
 === vance_priority ===
-{vance_priority > 1:
+{vance_priority_asked:
     Robert Vance: {&Nothing's changed at my end.|Same answer, I'm afraid.|I'd tell you if it had.}
 }
 {
@@ -516,6 +520,7 @@ This place is mine to answer for. I'd rather hear it from you than from the fire
     Robert Vance: You know what they did. My hydrogen readout's still climbing.
     Robert Vance: Get to the hardwired shutdown. Software won't save us.
 }
+~ vance_priority_asked = true
 -> vance_hub
 
 === vance_crew_offer ===
@@ -672,18 +677,40 @@ I'll have the access logs and the monitoring up from here.
 
 Come back to the ops desk when you need me.
 
+// M2: he names the night crew here, with his reason to hold the alarm until
+// there is a real reading. crew_discussed retires the "anyone working" ask.
+~ crew_discussed = true
+{crew_hurt:
+    {anomaly_detected:
+        Robert Vance: I've eight in Hall 2 till six. You've got the reading. Say the word and I'll sound it.
+    - else:
+        Robert Vance: I've eight on the module swap in Hall 2 till six. Pull them now and OptiGrid knows we're onto them. Bring me a real reading and I'll sound it.
+    }
+- else:
+    {anomaly_detected:
+        Robert Vance: I've nine in Hall 2 till six. You've got the reading. Say the word and I'll sound it.
+    - else:
+        Robert Vance: I've nine on the module swap in Hall 2 till six. Pull them now and OptiGrid knows we're onto them. Bring me a real reading and I'll sound it.
+    }
+}
+
+// M4: meeting done once he has committed, before the clone choices. Not at
+// the start of the meeting: a mid-talk close would then skip the reveal.
+~ vance_met = true
+
 // PASS 3 P2: the ally paths bypass vance_provides_access, so the card is copied
 // here (12 ally paths, M3). The exit is its own knot so the clone can't share
-// a block with #exit_conversation, and vance_met is set only after the clone.
+// a block with #exit_conversation.
 -> vance_commits_choices
 
 === vance_commits_choices ===
 // Round 2: no #speaker here. On a choices-only knot the tag printed an empty
 // "None: " line before the choices (playtest issue 7).
 // Phase 4 dialogue C1 (D5-25): a re-entry line, after the first arrival.
-{vance_commits_choices > 1:
+{vance_commits_seen:
     Robert Vance: Right. What else?
 }
+~ vance_commits_seen = true
 + {not vance_provided_keycard} [I'll need into the halls.]
     -> vance_clone_ally
 // Blind m04: telling him the truth is what puts the evacuation in his hands, so
@@ -691,7 +718,7 @@ Come back to the ops desk when you need me.
 // knots and recorded lines as the hub's topic.
 + {(anomaly_detected or attack_mechanism_known) and not crew_warned and not crew_discussed and not racks_vented and not attack_prevented} [Is anyone working in the halls tonight?]
     -> vance_crew_offer
-+ {crew_discussed and not crew_warned and not racks_vented and not attack_prevented} [Sound the evacuation. Get the night crew out.]
++ {crew_discussed and (anomaly_detected or attack_mechanism_known) and not crew_warned and not racks_vented and not attack_prevented} [Sound the evacuation. Get the night crew out.]
     -> vance_crew_sound
 + [I'm going.]
     -> vance_commits_exit

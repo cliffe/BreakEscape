@@ -65,7 +65,7 @@ test('fix 6 R3: reopening an unlocked item drops a held unlock reaction, and onl
     assert.equal(dropHeldUnlockFeedback(other, null), 0, 'no item id: no drop');
     // unlock-system.js asks for it whenever it sees an item that is already unlocked
     const src = readFileSync(join(js, 'systems/unlock-system.js'), 'utf8');
-    assert.equal(src.split('window.dropHeldUnlockFeedback?.(lockItemId(lockable))').length - 1, 4, 'both already-unlocked branches of handleUnlock, plus the two container opening paths of unlockTarget (fix 10)');
+    assert.equal(src.split('window.dropHeldUnlockFeedback?.(lockItemId(lockable))').length - 1, 6, 'both already-unlocked branches of handleUnlock, plus the two container opening paths of unlockTarget (fix 10), plus the log terminal opening after a swipe, plus a second tap that opens the log inside the window');
 });
 
 test('fix 8 R1: every unlock toast of every kind is tagged, so a reopen drops it', () => {
@@ -388,6 +388,7 @@ test('m3: call-site tags: gifts and mid-chat lines are not feedback, the notes l
         return lines;
     };
     for (const l of lineWith('systems/npc-game-bridge.js', "'Note Added'")) assert.doesNotMatch(l, /kind: 'feedback'/, 'NPC note gift');
+    for (const l of lineWith('systems/inventory.js', 'window.gameAlert(noteAddedText(name)')) assert.doesNotMatch(l, /kind: 'feedback'/, 'announceNoteAdded');
     for (const l of lineWith('minigames/person-chat/person-chat-conversation.js', "'Access Granted'")) assert.doesNotMatch(l, /kind: 'feedback'/, 'mid-chat door');
     for (const l of lineWith('systems/interactions.js', 'added to inventory. You can now use it to pick locks.')) assert.doesNotMatch(l, /kind: 'feedback'/, 'lockpick line');
     assert.ok(lineWith('systems/unlock-system.js', "'Access Granted', 3000").some((l) => l.includes("late ? {} : { kind: 'feedback', immediate: true,")), 'late RFID line is untagged, early one tagged');

@@ -122,6 +122,7 @@ module ValidateSocial
       issues.concat(dl51(d))
       issues.concat(dl52(d))
       issues.concat(dl53(d))
+      issues.concat(dl54(d))
       issues
     end
 
@@ -2214,7 +2215,7 @@ module ValidateSocial
       issues
     end
 
-    # A route's `closedBy` as a list of global names: a string, or a list of up to two (any one true closes it)
+    # A route's `closedBy` as a list of global names: a string, or a list of up to four (any one true closes it)
     def self.closed_by_list(route)
       cb = route['closedBy']
       return [cb] if text?(cb)
@@ -4515,6 +4516,40 @@ module ValidateSocial
 
         issues << err("DL53: quest '#{q}' needs the item '#{item}' for its hand-in, but no world item, container content, start item, itemsHeld entry or give_item grant makes it; the player can never hold it (leave `item` out for a talk quest)")
       end
+    end
+
+    # DL54: `holdDebriefUntil` names the globals that must all be true before the debrief launches by itself. The engine
+    # reads them from gameState, and ink only syncs a declared global (or a global_* name) there, so an undeclared name
+    # is never true and the debrief would never pop up on its own (m08 review R1, B1). A name nothing ever sets is a warning.
+    def self.dl54(d)
+      return [] unless d.ded.key?('holdDebriefUntil')
+
+      raw = d.ded['holdDebriefUntil']
+      names = raw.is_a?(Array) ? raw : [raw]
+      if names.empty? || !names.all? { |n| text?(n) }
+        return [err('DL54: holdDebriefUntil must be a global name or a non-empty list of global names')]
+      end
+
+      rest = d.json.reject { |k, _| k == 'globalVariables' }
+      rest = rest.merge('social' => social_without_hold(rest['social']))
+      data = JSON.generate(rest)
+      ink = ink_texts(d)
+      names.uniq.each_with_object([]) do |g, issues|
+        unless d.ctx.all_globals.key?(g) || g.start_with?('global_')
+          issues << err("DL54: holdDebriefUntil '#{g}' is not declared in globalVariables; ink only syncs declared (or global_*) globals, so the debrief would never launch by itself")
+          next
+        end
+        pat = /\b#{Regexp.escape(g)}\b/
+        next if data.match?(pat) || ink.any? { |t| t.match?(pat) }
+
+        issues << warn_("DL54: holdDebriefUntil '#{g}' is never set by ink or a mapping; the debrief would never launch by itself")
+      end
+    end
+
+    def self.social_without_hold(social)
+      return social unless social.is_a?(Hash) && social['deduction'].is_a?(Hash)
+
+      social.merge('deduction' => social['deduction'].reject { |k, _| k == 'holdDebriefUntil' })
     end
 
     # ---- DL50: dealt cases (personal-quests plan 3.3, 4.6, 4.7) -------------------------------------------------------

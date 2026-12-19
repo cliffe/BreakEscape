@@ -1,0 +1,44 @@
+{
+ "steps": [
+  {
+   "note": "quayle: once a show-me ask has been refused, the trick option is not offered"
+  },
+  {
+   "set": {
+    "lodge_quayle_book_seen": true,
+    "ded_l_quayle_influence": -10,
+    "lodge_push_quayle_show": 100
+   }
+  },
+  {
+   "talk": "quayle",
+   "knot": "hub",
+   "picks": [
+    "chair",
+    "cuff pocket",
+    "Ask anyway"
+   ]
+  },
+  {
+   "said": []
+  },
+  {
+   "talk": "quayle",
+   "knot": "hub",
+   "picks": []
+  },
+  {
+   "notSaid": [
+    "I read your book"
+   ]
+  },
+  {
+   "expect": {
+    "ded_l_quayle_show_refused": true
+   }
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

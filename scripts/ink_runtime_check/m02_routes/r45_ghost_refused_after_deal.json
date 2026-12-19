@@ -1,0 +1,21 @@
+{
+ "globals": {
+  "ghost_deal_accepted": true,
+  "paid_ransom": false,
+  "ward_recovering": true
+ },
+ "steps": [
+  {
+   "note": "r45 (S2-8): the player took Ghost's deal, then loaded Ghost's key drive from the lockbox (combined route). Ghost says there is no deal."
+  },
+  {
+   "talk": "ghost",
+   "knot": "ransom_refused_response"
+  },
+  {
+   "said": [
+    "took my drive out of the lockbox instead"
+   ]
+  }
+ ]
+}

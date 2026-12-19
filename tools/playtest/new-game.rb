@@ -200,7 +200,7 @@ if by_vm.any?
 end
 
 g = BreakEscape::Game.new(
-  player: BreakEscape::DemoUser.first || BreakEscape::DemoUser.create!(username: 'playtest'),
+  player: BreakEscape::DemoUser.first || BreakEscape::DemoUser.create!(handle: 'playtest'),
   mission: mission
 )
 case imports_opt

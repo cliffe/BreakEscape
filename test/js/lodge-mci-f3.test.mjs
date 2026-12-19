@@ -63,11 +63,11 @@ function playBound(r, knot, vars = {}, choose = null) {
 }
 const infl = (r, n, extra = {}) => ({ [`ded_l_${r.g}_influence`]: n, ...extra });
 
-test('rolls: the 13 rolls are rendered once at creation, one per request, and each ink reads its own', () => {
-    assert.match(sc, /push_reqs = \{[^}]*"wrona" => %w\[show gossip\][^}]*"steward" => %w\[witness\][^}]*"secretary" => %w\[menon oduya\]/);
+test('rolls: the 13 show/gossip/witness rolls and the two trick rolls are rendered once at creation, one per request, and each ink reads its own', () => {
+    assert.match(sc, /push_reqs = \{[^}]*"wrona" => %w\[show gossip trick\][^}]*"steward" => %w\[witness\][^}]*"secretary" => %w\[menon oduya trick\]/);
     assert.match(sc, /push_values = push_reqs\.flat_map[^\n]*Kernel\.rand\(100\) \+ 1/);
     const m = sc.match(/push_reqs = (\{[^\n]*\}) %>/)[1];
-    assert.equal([...m.matchAll(/%w\[([^\]]*)\]/g)].reduce((n, x) => n + x[1].split(' ').length, 0), 13, 'thirteen rolls in all');
+    assert.equal([...m.matchAll(/%w\[([^\]]*)\]/g)].reduce((n, x) => n + x[1].split(' ').length, 0), 18, 'thirteen rolls in all, plus the five signature-trick rolls');
     for (const r of REQ) assert.ok(src(r.s).includes(r.roll), `${r.roll}: ink reads the roll`);
 });
 
@@ -291,14 +291,34 @@ test('Gwen: the lost-property box is a receptacle, and filing a lodge item thaws
 
 // PQ 7e: Wrona's show-me route (lodge_wrona_have_1) is gone with the old cells; the dealt cells have no NPC route for Wrona,
 // Gwen, Siobhan or Kwame, and the two that remain (Quayle and Hargreaves, bag) close when Cold or after a refusal.
-test('routes: no NPC cell route for Wrona, Kwame, Gwen or Siobhan; the remaining show-me routes close on Cold or refusal', () => {
+test('routes: no NPC cell route for Kwame, Gwen or Siobhan, and Wrona only on W; the remaining show-me routes close on Cold or refusal', () => {
     const r = spawnSync('ruby', ['-rerb', '-e', 'srand(1); puts ERB.new(STDIN.read).result(binding)'], { input: sc, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
     assert.equal(r.status, 0, r.stderr);
     const facts = JSON.parse(r.stdout).social.intelFacts;
     const npcRoutes = Object.entries(facts).flatMap(([id, f]) => ((f.deduction && f.deduction.routes) || []).filter((x) => x.via === 'npc').map((x) => ({ cell: id, ...x })));
     for (const x of npcRoutes) {
-        assert.ok(!['ded_l_wrona', 'ded_l_secretary', 'ded_l_barman', 'ded_l_steward'].includes(x.id), `${x.cell}: no cell route for ${x.id}`);
-        assert.deepEqual(x.closedBy, [`${x.id}_cold`, `${x.id}_show_refused`], `${x.cell}: the route closes when Cold or refused`);
+        // Wrona's harbour-office trick (signature slice 5) is the one NPC route he has; it closes on Cold or a failed try
+        if (x.id === 'ded_l_wrona') {
+            assert.equal(x.cell, 'lodge_wrona_w', 'Wrona has a route only on his W cell');
+            assert.deepEqual(x.closedBy, ['ded_l_wrona_cold', 'wrona_trick_done', 'pq_ded_l_wrona_revealed', 'pq_ded_l_wrona_wronged'], `${x.cell}: the harbour trick closes when Cold or after a failed try`);
+            continue;
+        }
+        // Oduya's buyer pretext (signature slice 6) is her one NPC route, on her O cell; it closes on Cold or a failed try
+        if (x.id === 'ded_l_oduya') {
+            assert.equal(x.cell, 'lodge_oduya_o', 'Oduya has a route only on her O cell');
+            assert.deepEqual(x.closedBy, ['ded_l_oduya_cold', 'oduya_trick_done', 'pq_ded_l_oduya_revealed', 'pq_ded_l_oduya_wronged'], `${x.cell}: the buyer pretext closes when Cold or after a failed try`);
+            continue;
+        }
+        assert.ok(!['ded_l_secretary', 'ded_l_barman', 'ded_l_steward'].includes(x.id), `${x.cell}: no cell route for ${x.id}`);
+        // Menon's route is the batteries favour (signature slice 2), not a show-me: it closes on Cold or Burned.
+        // Quayle and Hargreaves have a show-me route (B cell) and a signature-trick route (W cell); each also closes once the other is taken
+        if (x.id === 'ded_l_menon') {
+            assert.deepEqual(x.closedBy, [`${x.id}_cold`, `${x.id}_burned`], `${x.cell}: the batteries favour closes when Cold or Burned`);
+            continue;
+        }
+        const who = x.id.replace('ded_l_', '');
+        const closes = [[`${x.id}_cold`, `${x.id}_show_refused`, `${who}_trick_done`, `${who}_trick_won`], [`${x.id}_cold`, `${who}_trick_done`, `${who}_show_won`, `${x.id}_show_refused`]];
+        assert.ok(closes.some((c) => JSON.stringify(c) === JSON.stringify(x.closedBy)), `${x.cell}: the route closes when Cold, refused, or the other option was taken`);
     }
 });
 

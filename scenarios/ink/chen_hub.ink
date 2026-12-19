@@ -321,7 +321,7 @@ Dr. Chen: First—active network camouflage. Makes your digital signature look l
 
 Dr. Chen: Second—enhanced data exfiltration tools. Faster extraction, better compression, leaves minimal traces.
 
-Dr. Chen: Third—and this is experimental—quantum-encrypted comms. Even if they intercept your transmissions to Haxolottle, they can't decrypt them.
+Dr. Chen: Third—and this is experimental—quantum-encrypted comms. Even if they intercept your transmissions to HaX, they can't decrypt them.
 
 + [Ask how the network camouflage works]
     Dr. Chen: ...so basically, it analyzes local traffic patterns and generates fake activity that matches the statistical profile... #delivery: launching into it, enthusiastic

@@ -166,7 +166,7 @@ Priya Raghavan: Big money through our mixer. Big round sums, always late in the 
 + [How would you follow money through a mixer?]
     -> mixer_matching
 
-+ {satoshi_confronted and not analyst_told} [It's over upstairs. You should know what you've been drawing.]
++ {satoshi_confronted and not analyst_told} [It's over in Satoshi's office. You should know what you've been drawing.]
     -> told_what_she_drew
 
 + [Thanks for your time.]
@@ -391,7 +391,7 @@ Priya Raghavan: Could be a criminal network pooling its money. Depends who owns 
 
 Priya Raghavan: They name themselves! Somebody paid for vanity wallets with ENTROPY in the address.
 
-Priya Raghavan: It's all in my write-up on the desk. Take it.
+Priya Raghavan: It's all in my write-up on the desk. Take it. If I'm wrong, I'd rather the regulator told me than Irina.
 
 Priya Raghavan: Where it lands, the chain can't tell me. Somewhere in our own cold slots.
 

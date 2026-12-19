@@ -1,0 +1,25 @@
+{
+ "imports": {
+  "m04_voltage_escaped": true,
+  "m04_vance_is_ally": true
+ },
+ "steps": [
+  {
+   "note": "M11: same KO cut on the Vance voice. Narration, then Vance's unchanged opener."
+  },
+  {
+   "ko": "voltage_power"
+  },
+  {
+   "talk": "vance",
+   "knot": "cut_call",
+   "picks": []
+  },
+  {
+   "said": [
+    "Voltage goes down against his own switchgear",
+    "Vance. They've told me"
+   ]
+  }
+ ]
+}

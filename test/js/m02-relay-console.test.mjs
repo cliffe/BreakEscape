@@ -117,9 +117,9 @@ test('4. send nothing prints no closed, CLOSED or stand-down', () => {
 });
 
 // 5
-test('5. the confirm choice names the word to Ghost only when a deal was accepted; both reach do_stay_quiet', () => {
+test('5. the confirm choice names the word to Ghost only when Ghost\'s keys ran the restore (S2-1); both reach do_stay_quiet', () => {
     for (const [deal, want, other] of [[false, 'Confirmed. Keep it internal.', KEEP_WORD], [true, KEEP_WORD, 'Confirmed. Keep it internal.']]) {
-        const p = relay({ ...ROUTE.ghost, ghost_deal_accepted: deal, pending: 'quiet' }, 'decision_menu');
+        const p = relay({ ...ROUTE.ghost, ghost_deal_accepted: deal, ghost_keys_used: deal, pending: 'quiet' }, 'decision_menu');
         const mine = p.choices.filter(c => c.startsWith('Confirmed.'));
         assert.deepEqual(mine, [want], `deal=${deal}`);
         assert.ok(!p.choices.includes(other));
@@ -196,7 +196,7 @@ test('9. Doyle\'s two timer barks, her two catch-ups and HaX\'s two twins: text,
     assert.ok(words(bark) <= 30);
     for (const m of timerBarks) assert.equal(m.bark, bark, 'one string, one clip');
     // PX part B 5: the catch-ups now say what she sees on the ward, one string for both routes
-    for (const m of catchUps) assert.equal(m.bark, "They've drawn the curtains in Bay B. Her family's in there with her.");
+    for (const m of catchUps) assert.equal(m.bark, "We lost one in Bay B. I couldn't get there. Her family's in there with her.");
     for (const m of twins) { assert.ok(words(m.sendTimedMessage.message) <= 25, m.sendTimedMessage.message); assert.doesNotMatch(m.sendTimedMessage.message, /rang/); }
     for (const m of [...timerBarks, ...catchUps, ...twins]) assert.equal(m.onceOnly, true);
     for (const m of twins) assert.equal(m.setGlobal.bay_b_death_told, true);

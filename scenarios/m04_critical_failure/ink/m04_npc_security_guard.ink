@@ -10,6 +10,7 @@
 VAR guard_quiet = false
 VAR security_unusual_asked = false
 VAR guard_admitted = false       // Has the guard let the player in? Pass 5: synced global; skips his sight challenge (A3)
+VAR on_sighted_seen = false      // local: the sight challenge has played once (survives reload; visit counts do not)
 
 // External variables (set by game)
 // NOTE: the engine binds exactly six externals (person-chat-conversation.js:96-129):
@@ -41,12 +42,13 @@ EXTERNAL player_name()
 #speaker:security_guard
 // Phase 4 dialogue C1 (D5-15): the sight challenge repeats every 20 s until he
 // has admitted the player; the repeat doesn't replay the opener.
-{on_sighted > 1:
+{on_sighted_seen:
     Security Guard: Still need you at the desk first, my lover. Badge.
 - else:
     Narrator: The guard looks up from the desk and gets to his feet.
     Security Guard: Morning. Bit early for visitors. Desk first, if you don't mind.
 }
+~ on_sighted_seen = true
 * [Grid-safety regulator. I'm here for the audit.]
     -> guard_credentials_check
 * [Just a routine visit. Won't take long.]

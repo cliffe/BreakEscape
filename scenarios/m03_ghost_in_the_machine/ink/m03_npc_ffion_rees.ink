@@ -5,6 +5,8 @@ VAR badge_received = false
 VAR topic_victoria = false
 VAR topic_company_history = false
 VAR topic_danny = false
+// Reload keeps this local VAR; a knot visit count would not. Layout stays once-only.
+VAR topic_building_layout = false
 VAR pin_hint_given = false
 // Pass 3c: synced scenario global, set by the card_cloned mapping only when the
 // badge is actually saved in the cloner. Until then the clone option stays offered.
@@ -27,6 +29,8 @@ VAR night_answer_quiet = false
 // R1/R2 fix (M1): her phone call comes as the player leaves, and she owns up to it once (in the hub) if they come back to the locked reader.
 VAR ffion_phone_rang = false
 VAR buzzer_line_said = false
+// M15: day-KO Sterling was collected at closing, so Ffion does not ask if she is expecting you.
+VAR sterling_collected = false
 
 // Root divert. When a conversation has ended (-> DONE), the engine restores only
 // its variables on the next talk and continues from the root (npc-conversation-
@@ -42,7 +46,7 @@ VAR buzzer_line_said = false
 { not badge_received:
     #display:receptionist-professional
     Ffion Rees: Afternoon! You'll be the three o'clock, is it? I'm Ffion.
-    Ffion Rees: Ms. Sterling mentioned you'd be coming in for a consultation.
+    Ffion Rees: Ms. Sterling mentioned you'd be coming in for an interview.
     -> badge_process
 }
 { badge_received:
@@ -183,7 +187,7 @@ Ffion Rees: First time at a place like this, is it?
                 Ffion Rees: Sorry, love. The buzzer's playing up, I can't get you through.
             }
         - else:
-            Ffion Rees: {&Anything else, love?|What else can I do for you?|Still here? I don't mind.}
+            Ffion Rees: {&Anything else, love?|What else can I do for you?|You still here?}
         }
     }
 }
@@ -199,7 +203,7 @@ Ffion Rees: First time at a place like this, is it?
     -> ask_danny
 + {mission_phase != "act2_infiltration" && not topic_company_history && not pin_hint_given} [How long has WhiteHat been going?]
     -> ask_company_history
-+ {mission_phase != "act2_infiltration" && receptionist_influence >= 15} [How's the building laid out?]
++ {mission_phase != "act2_infiltration" && receptionist_influence >= 15 && not topic_building_layout} [How's the building laid out?]
     -> ask_building_layout
 + {mission_phase != "act2_infiltration" && badge_received && not reception_badge_cloned && (conference_reader_tried or cloner_explained)} [Lean in and let the cloner read her badge.]
     -> clone_badge_opportunity
@@ -259,7 +263,7 @@ Ffion Rees: Really nice bloke. Always brings doughnuts in on a Friday.
 }
 * [What kind of consulting work does Danny do?]
     Ffion Rees: Site visits, mostly. Hospitals, loads of them this year. Came back from one and sat in his car for an hour.
-    Ffion Rees: He's been with WhiteHat since the beginning, 2010, I think.
+    Ffion Rees: He's been with WhiteHat since the beginning.
     ~ receptionist_influence = receptionist_influence + 5
     # influence_increased
     -> hub
@@ -301,6 +305,7 @@ Ffion Rees: Says so on the plaque, there, look. "Security Through Economics."
 { mission_phase == "act2_infiltration":
     -> start
 }
+~ topic_building_layout = true
 ~ receptionist_influence = receptionist_influence + 5
 # influence_increased
 Ffion Rees: Reception here, then the main hallway. The conference room's through the card reader, first on the left.
@@ -362,7 +367,11 @@ Narrator: She carries on straightening the sign-in sheet.
 }
 ~ night_greeted = true
 Ffion Rees: Oh! You made me jump. I only came back for my charger.
-Ffion Rees: Is Ms. Sterling expecting you this late?
+{ sterling_collected:
+    Ffion Rees: Conference room's dark. What are you doing back this late?
+- else:
+    Ffion Rees: Is Ms. Sterling expecting you this late?
+}
 ~ night_answer_quiet = true
 -> night_answer
 
@@ -373,12 +382,16 @@ Ffion Rees: Is Ms. Sterling expecting you this late?
 { night_answer_quiet:
     ~ night_answer_quiet = false
 - else:
-    Ffion Rees: Well? Is she expecting you?
+    { sterling_collected:
+        Ffion Rees: Well? What are you doing back?
+    - else:
+        Ffion Rees: Well? Is she expecting you?
+    }
 }
-+ [She said to come back once the building was quiet.]
++ {not sterling_collected} [She said to come back once the building was quiet.]
     ~ ffion_night_story = "sterling"
     #set_global:ffion_night_story:sterling
-    Ffion Rees: Sounds like her. She does her best talking after hours. Night, then.
+    Ffion Rees: Sounds like her. She does her best talking after hours. I'll let Terry know you're in. Night, then.
     Narrator: She pulls her coat on and starts packing up.
     ~ hub_quiet = true
     #exit_conversation
@@ -386,7 +399,7 @@ Ffion Rees: Is Ms. Sterling expecting you this late?
 + [Left my notebook in the conference room. I'll be two minutes.]
     ~ ffion_night_story = "notebook"
     #set_global:ffion_night_story:notebook
-    Ffion Rees: Go on, then. I'll tell the guard you're about, so he doesn't jump on you.
+    Ffion Rees: Go on, then. I'll let Terry know you're in.
     Narrator: She pulls her coat on and starts packing up.
     ~ hub_quiet = true
     #exit_conversation

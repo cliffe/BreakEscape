@@ -10,6 +10,10 @@
  *     the phone, so the player is back in the room; the call resets to its home knot and the hub's
  *     sticky choice rings it again. An overlay that vanishes unanswered counts as "Keep going".
  *     This is the placement for a debrief that is the conversation itself.
+ *     `#ending_check:early` inside the brackets asks the same question at the story's own
+ *     last-chance beat, some way before the ending (m10's "I'll wait"). "End the mission now"
+ *     records the open objectives as agreed (so later triggers do not ask about them) but does
+ *     NOT commit the ending: a fight still to come in the scene keeps its hostiles.
  *   - the ink tag `# ending_check` after the brackets (chat-helpers.js), put first in the
  *     choice that starts the debrief. "Keep going" skips the rest of that line's tags, so a
  *     `# set_global:start_debrief_cutscene:true` after it never runs and the debrief does not
@@ -73,10 +77,15 @@ const CA_RELEASED_GLOBAL = '__ca_episode_ended';     // the player chose to end 
 
 const win = () => (typeof window !== 'undefined' ? window : null);
 
-/** The sentence above the list: "You have done what the mission needs. 2 optional objectives are still open:". */
-export function introText(count) {
+/**
+ * The sentence above the list: "You have done what the mission needs. 2 optional objectives are still open:".
+ * An early ask (commit: false, put before the final choice) has not ended anything yet, so it says the
+ * mission is about to end instead.
+ */
+export function introText(count, early = false) {
     const noun = count === 1 ? '1 optional objective is still open' : `${count} optional objectives are still open`;
-    return `You have done what the mission needs. ${noun}:`;
+    const lead = early ? 'The mission is about to end.' : 'You have done what the mission needs.';
+    return `${lead} ${noun}:`;
 }
 
 /** How many open optional objectives the warning lists before folding the rest behind a toggle. */
@@ -111,6 +120,50 @@ export function openOptionalObjectives(manager = win()?.objectivesManager) {
         }
     }
     return open;
+}
+
+/** The sentence above the list when required work is still open: the mission cannot end yet. */
+export function blockedIntroText(count) {
+    if (count === 0) return 'The mission is not done yet. There is still work to finish.';
+    const noun = count === 1 ? '1 required objective is still open' : `${count} required objectives are still open`;
+    return `The mission is not done yet. ${noun}:`;
+}
+
+/**
+ * The required work the server would refuse the ending for, mirrored from its rule
+ * (Game#unmet_conclude_requirements): the missionConclusion aim's concludeRequires.tasksCompleted
+ * must all be completed. Globals and evidence stay with the server (no new secrets on the client; a
+ * global set on the concluding task's own beat has not always reached the server yet).
+ * `open` lists the blockers the objectives panel shows (an active task in an active aim) by title;
+ * `hidden` counts blockers it does not show (a locked task), which still block. A Cyber Aware
+ * episode never blocks here (it has its own end card). `exceptTaskId` leaves out the task that is
+ * itself about to conclude the mission. Returns { open: [{ taskId, title }], hidden, blocked }.
+ */
+export function blockingRequired(deps = {}) {
+    const none = { open: [], hidden: 0, blocked: false };
+    const config = deps.config ?? win()?.breakEscapeConfig;
+    if (isCaEpisode(config)) return none;
+    const manager = deps.manager ?? win()?.objectivesManager;
+    const aims = Array.isArray(manager?.aims) ? manager.aims : [];
+    const conclusion = aims.find((a) => a && a.missionConclusion);
+    const ids = conclusion?.concludeRequires?.tasksCompleted;
+    if (!Array.isArray(ids) || ids.length === 0) return none;
+    // The aim's own status is not looked at: its tasks can finish before the required ones, and the
+    // server (unmet_conclude_requirements) checks every listed task regardless.
+    const open = [];
+    let hidden = 0;
+    for (const id of ids) {
+        if (id === deps.exceptTaskId) continue;
+        const task = manager?.taskIndex?.[id];
+        if (task?.status === 'completed') continue;
+        const aim = task ? aims.find((a) => a && (a.tasks || []).includes(task)) : null;
+        if (task && task.status === 'active' && aim?.status === 'active') {
+            open.push({ taskId: id, title: String(task.title || id) });
+        } else {
+            hidden += 1;
+        }
+    }
+    return { open, hidden, blocked: open.length + hidden > 0 };
 }
 
 /** Whether the warning applies to this game at all (not the opt-out, not a replayed ending). */
@@ -290,6 +343,7 @@ export function _resetEndingCheck() {
 export function endingNeedsAnswer(deps = {}) {
     if (endingIsAsking()) return true;
     if (!endingCheckEnabled(deps.config)) return false;
+    if (blockingRequired(deps).blocked) return true;
     const open = openOptionalObjectives(deps.manager);
     return open.length > 0 && !open.every((o) => isConfirmed(o.taskId));
 }
@@ -348,13 +402,19 @@ export function nudgeEndingCheck() {
  *
  * @param {Object} [opts]
  * @param {string} [opts.reason]  where the ending came from ('tag' | 'credits' | 'aim'), for logs
+ * @param {boolean} [opts.commit]  false for an early ask (`#ending_check:early`): "End the
+ *   mission now" records the agreement but leaves the ending uncommitted
  * @param {Object} [deps]  test seams: { manager, config }
  */
 export function confirmEnding(opts = {}, deps = {}) {
-    if (!endingNeedsAnswer(deps)) { commitEnding(opts.reason || 'ending'); return Promise.resolve(true); }
-    const open = openOptionalObjectives(deps.manager);
+    const commits = opts.commit !== false;
+    if (!endingNeedsAnswer(deps)) { if (commits) commitEnding(opts.reason || 'ending'); return Promise.resolve(true); }
+    // Required work still open: the mission cannot end, so the warning says so and offers only
+    // "Keep going". It never commits and never resolves true.
+    const required = blockingRequired(deps);
+    const open = required.blocked ? required.open : openOptionalObjectives(deps.manager);
     if (showing) return showing;
-    if (typeof document === 'undefined') return Promise.resolve(true);
+    if (typeof document === 'undefined') return Promise.resolve(!required.blocked);
 
     // Record the held trigger as soon as the warning is up, so a reload taken while the modal is
     // open (before any answer) restores the hold on load instead of stranding the mission. "End
@@ -369,11 +429,11 @@ export function confirmEnding(opts = {}, deps = {}) {
             if (endNow) {
                 confirmTasks(open.map((o) => o.taskId));
                 writeHeldRecord(null);
-                commitEnding(opts.reason || 'end-now');
+                if (commits) commitEnding(opts.reason || 'end-now');
             }
             console.log(`[ending-check] ${opts.reason || 'ending'}: ${endNow ? 'end now' : 'keep going'} (${open.length} open)`);
             resolve(endNow);
-        });
+        }, null, !commits, required.blocked ? required : null);
     });
     return showing;
 }
@@ -385,7 +445,9 @@ export function confirmEnding(opts = {}, deps = {}) {
  */
 export function holdEnding(proceed, { reason = 'ending', persist = null } = {}, deps = {}) {
     if (typeof proceed !== 'function') return false;
-    if (!held) held = { proceed, reason };
+    // taskId: the task that runs the ending (an aim hold); it is itself listed in tasksCompleted
+    // sometimes, so the required check must leave it out (endHeldEnding, the watcher).
+    if (!held) held = { proceed, reason, taskId: persist?.taskId ?? null };
     if (persist) writeHeldRecord(persist);
     watchObjectives(deps.manager);
     win()?.objectivesManager?.notifyListeners?.();
@@ -417,7 +479,7 @@ export function restoreHeldEnding(deps = {}) {
         console.warn(`[ending-check] could not restore a held ${record.reason} ending (no rebuilder or no action)`);
         return false;   // leave the record in place; a later load may be able to rebuild it
     }
-    held = { proceed, reason: record.reason };
+    held = { proceed, reason: record.reason, taskId: record.taskId ?? null };
     heldRecord = record;
     console.log(`[ending-check] restored a held ${record.reason} ending after reload`);
     watchObjectives(deps.manager);
@@ -432,6 +494,11 @@ export function restoreHeldEnding(deps = {}) {
 /** End the mission now, from the panel button or once nothing optional is open. */
 export function endHeldEnding() {
     if (!held) return false;
+    // Required work still open: the server would refuse the ending, so it stays held (no debrief to refuse)
+    if (!isCaReason(held.reason) && blockingRequired({ exceptTaskId: held.taskId }).blocked) {
+        try { win()?.gameAlert?.('The mission is not done yet. Finish the required objectives first.', 'info', 'Not yet', 5000); } catch (e) { /* a toast fault must never break the hold */ }
+        return false;
+    }
     const { proceed, reason } = held;
     held = null;
     writeHeldRecord(null);   // the hold is spent: a reload now must not restore it
@@ -454,7 +521,8 @@ function watchObjectives(manager = win()?.objectivesManager) {
     if (watching || !manager?.addListener) return;
     watching = true;
     manager.addListener(() => {
-        if (held && !isCaReason(held.reason) && openOptionalObjectives(manager).length === 0) endHeldEnding();
+        if (held && !isCaReason(held.reason) && openOptionalObjectives(manager).length === 0
+            && !blockingRequired({ manager, exceptTaskId: held.taskId }).blocked) endHeldEnding();
     });
 }
 
@@ -826,7 +894,7 @@ export function heldEndingLabel() {
     return held?.reason === CA_REASON ? CA_END_LABEL : PANEL_BUTTON_LABEL;
 }
 
-function openModal(open, done, copy = null) {
+function openModal(open, done, copy = null, early = false, blocked = null) {
     const doc = document;
     const overlay = doc.createElement('div');
     overlay.id = ENDING_CHECK_ID;
@@ -864,7 +932,7 @@ function openModal(open, done, copy = null) {
     const intro = doc.createElement('p');
     intro.className = 'ending-check-intro game-confirm-message';
     // A CA body may hold several paragraphs (send-off, a pending closing beat, the standing line).
-    const paras = copy ? String(copy.body).split(/\n\n/) : [introText(open.length)];
+    const paras = copy ? String(copy.body).split(/\n\n/) : [blocked ? blockedIntroText(open.length) : introText(open.length, early)];
     intro.textContent = displayDashes(paras[0]);
     if (paras[0] || !copy?.single) content.appendChild(intro);   // a single-button screen may have no body at all
     for (const more of paras.slice(1)) {
@@ -929,7 +997,7 @@ function openModal(open, done, copy = null) {
     const ask = doc.createElement('p');
     ask.className = 'ending-check-ask game-confirm-message';
     ask.textContent = 'End the mission now, or keep going?';
-    if (!copy) content.appendChild(ask);
+    if (!copy && !blocked) content.appendChild(ask);
 
     const row = doc.createElement('div');
     row.className = 'game-confirm-buttons ending-check-buttons';
@@ -961,9 +1029,11 @@ function openModal(open, done, copy = null) {
     };
     // Keep going is first and has the focus: Enter or Esc never ends the mission by accident.
     const keep = copy?.single ? null : button('ending-check-keep', copy?.keep || KEEP_LABEL, true, false);
-    const endBtn = copy?.single
-        ? button(copy.endId || 'ending-check-end', copy.end || END_LABEL, true, true, () => copy.onPrimary?.())
-        : button('ending-check-end', copy?.end || END_LABEL, false, true);
+    // Required work open: no way to end from here, only "Keep going" (and the X)
+    const endBtn = blocked ? null
+        : copy?.single
+            ? button(copy.endId || 'ending-check-end', copy.end || END_LABEL, true, true, () => copy.onPrimary?.())
+            : button('ending-check-end', copy?.end || END_LABEL, false, true);
     closeBtn.addEventListener('click', () => finish(false));
     dialog.appendChild(row);
     doc.body.appendChild(overlay);
@@ -1016,6 +1086,7 @@ if (typeof window !== 'undefined') {
         dismissQuestion: dismissEndingQuestion,
         nudge: nudgeEndingCheck,
         openOptional: openOptionalObjectives,
+        blockingRequired,
         enabled: endingCheckEnabled,
         registerRebuilder: registerHoldRebuilder,
         restoreHeld: restoreHeldEnding,

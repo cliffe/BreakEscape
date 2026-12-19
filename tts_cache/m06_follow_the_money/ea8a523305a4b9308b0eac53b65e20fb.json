@@ -1,0 +1,13 @@
+{
+  "key": "ea8a523305a4b9308b0eac53b65e20fb",
+  "npc": "narrator",
+  "text": "You show her the tracer: three deposits matched through her mixer.",
+  "voice": "Algenib",
+  "style": "Cinematic noir detective voice over narrator.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m06_follow_the_money",
+  "source": "generate",
+  "generated": "2026-12-19",
+  "recorded_at": "2026-12-19T11:12:57Z"
+}

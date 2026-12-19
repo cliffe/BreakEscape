@@ -62,9 +62,14 @@ Narrator: Fonoti is watching you from the lock.
 + {vos_secret_known} [Your second buyer. The one you skim from.]
     ~ vos_secret_used = true
     ~ vos_outcome = "stood_aside"
+    // Read the share before the door opens: opening it sets a live share to "released" at once (proof C, 19 Dec).
+    ~ temp resale_going = share_resale == "live"
     // Alignment R12-m3: the unlock rides the reply's first line.
     #unlock_door:core
     Pieter Vos: Who told you that. No. Don't. The door is open. #delivery: after a pause, rattled
+    {resale_going:
+        Pieter Vos: Their share went out when that opened.
+    }
     Pieter Vos: The order goes with me, and so do I. I'm leaving.
     // Regression fix pass n-4: the trace's cost, said at the pick.
     {head_start_killed == "trace":
@@ -73,11 +78,12 @@ Narrator: Fonoti is watching you from the lock.
     ~ vos_l_quiet = true
     #exit_conversation
     -> vos_rest
-+ {not vos_secret_known} [Deal.]
++ {not vos_secret_known} [Deal. (Easiest way in. Vos walks, and his name stays off your report.)]
     ~ vos_outcome = "bought"
     ~ lock_guard_known = true
     #give_item:notes:vos_code_card
     Pieter Vos: His name is Fonoti, the big one at the lock end. This is my own copy. We never met.
+    Narrator: The card gets you through the door. He walks free, and his buyers go unnamed.
     ~ vos_l_quiet = true
     #exit_conversation
     -> vos_rest

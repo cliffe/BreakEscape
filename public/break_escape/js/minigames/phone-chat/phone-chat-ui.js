@@ -224,7 +224,9 @@ export default class PhoneChatUI {
             choicesContainer: document.getElementById('choices-container'),
             choicesMoreCue: document.getElementById('choices-more-cue'),
             callTimer: document.getElementById('call-timer'),
-            callEndButton: document.getElementById('call-end-button')
+            callEndButton: document.getElementById('call-end-button'),
+            callNotesButton: document.getElementById('call-notes-button'),
+            callCasebookButton: document.getElementById('call-casebook-button')
         };
 
         // The cue sits below the list, not over it (m08 R4: it covered the fourth choice)
@@ -289,13 +291,38 @@ export default class PhoneChatUI {
         messages?.setAttribute('title', `${skipHintText()} the line`);
     }
 
-    /** Start the call's running time from zero. */
+    /**
+     * The Notepad and Casebook buttons on the call bar. The phone supplies `panelState()` ('ready' when
+     * the call rests on its choices, 'busy' while lines or a pick are in flight, 'off' while dialling,
+     * ringing out or ended) and `casebookHeld()`. Busy disables them; off hides them. The classes on the
+     * conversation view tell the CSS how much room the status bar must leave (no :has needed).
+     * End call is the last button in the row and never moves.
+     */
+    syncPanelButtons() {
+        const { callNotesButton: notes, callCasebookButton: book, conversationView: view } = this.elements || {};
+        if (!notes && !book) return;
+        const bar = typeof document !== 'undefined' ? document.getElementById('call-status-bar') : null;
+        const barOff = !!bar && (bar.classList.contains('call-ended') || bar.classList.contains('call-dialling'));
+        let state = typeof this.panelState === 'function' ? this.panelState() : 'ready';
+        if (barOff) state = 'off';
+        if (state === 'ready' && view && !view.classList.contains('call-has-choices')) state = 'busy';
+        const showBook = state !== 'off' && !!(typeof this.casebookHeld === 'function' && this.casebookHeld());
+        if (notes) { notes.hidden = state === 'off'; notes.disabled = state !== 'ready'; }
+        if (book) { book.hidden = !showBook; book.disabled = state !== 'ready'; }
+        view?.classList.toggle('call-panel-buttons', state !== 'off');
+        view?.classList.toggle('call-panel-casebook', showBook);
+    }
+
+    /** Start the call's running time, or carry it on when this is a reopened call (from the time it connected, not zero). */
     startCallTimer() {
         this.stopCallTimer();
         const el = this.elements?.callTimer;
         if (!el) return;
-        const started = Date.now();
-        el.textContent = formatCallDuration(0);
+        // A call held under the Notepad or the Casebook reopens this screen: the running time goes on
+        // from when the call connected, not from zero
+        const rc = this.params?.ringerCall;
+        const started = (rc && typeof rc === 'object') ? (rc.uiStartedAt ||= Date.now()) : Date.now();
+        el.textContent = formatCallDuration(Date.now() - started);
         this._callTimer = setInterval(() => {
             if (!this.elements?.callTimer) return this.stopCallTimer();
             this.elements.callTimer.textContent = formatCallDuration(Date.now() - started);
@@ -321,6 +348,7 @@ export default class PhoneChatUI {
         if (label) label.textContent = 'CALL ENDED';   // upper case, as the ON CALL bar it replaces (the dot goes with the text)
         timer.textContent = shown;
         bar.classList.add('call-ended');
+        this.syncPanelButtons();
         this.elements.choicesContainer && (this.elements.choicesContainer.innerHTML = '');
         // no replies left, so no "more choices" cue either
         this.elements.choicesMoreCue?.classList.remove('visible');
@@ -340,6 +368,7 @@ export default class PhoneChatUI {
         const caption = this.container.querySelector('#call-caption');
         bar.classList.toggle('call-ended', mode === 'noanswer');
         bar.classList.toggle('call-dialling', mode === 'calling');
+        this.syncPanelButtons();
         if (mode === 'oncall') {
             if (label) label.innerHTML = '<span class="call-status-dot" aria-hidden="true"></span>ON CALL';
             return;
@@ -679,6 +708,7 @@ export default class PhoneChatUI {
         this.elements.contactListView.style.display = 'flex';
         this.elements.contactListView.setAttribute('role', 'region');
         this.elements.contactListView.setAttribute('aria-label', 'Messages');
+        this._placeHeldCallStrip();
         
         // Populate contacts
         this.populateContactList(phoneId);
@@ -1065,6 +1095,7 @@ export default class PhoneChatUI {
         this.elements.conversationView.style.display = 'flex';
         this.elements.conversationView.setAttribute('role', 'region');
         this.elements.conversationView.setAttribute('aria-label', `Conversation with ${npc.displayName || npc.id}`);
+        this._placeHeldCallStrip();
         
         // Update header with avatar
         this.updateHeader(npc.displayName || npc.id, npc.id);
@@ -1390,7 +1421,7 @@ export default class PhoneChatUI {
         if (!hint) return;
         const choicesUp = this._choicesUp();
         hint.hidden = !(this.isTerminalTheme && this.currentView === 'conversation' && !choicesUp
-            && !this._overlayOpen && !this._incomingCallPanel
+            && !this._overlayOpen && !this.incomingCallCoversThread()
             && (this.isTypewriting() || this._paceActive || this._clipPlaying));
     }
 
@@ -1418,7 +1449,7 @@ export default class PhoneChatUI {
         if (!host) return;
         let hint = host.querySelector('.phone-voice-skip-hint');
         const show = !!this._voiceHintArmed && this.currentView === 'conversation' && !this._choicesUp()
-            && !this._overlayOpen && !this._incomingCallPanel;
+            && !this._overlayOpen && !this.incomingCallCoversThread();
         if (!show) { if (hint) hint.hidden = true; return; }
         if (!hint) {
             hint = document.createElement('div');
@@ -1700,8 +1731,8 @@ export default class PhoneChatUI {
             this.clearChoices();
             return;
         }
-        if (this.isCallMode) this.elements.conversationView?.classList.add('call-has-choices');
-        
+        if (this.isCallMode) { this.elements.conversationView?.classList.add('call-has-choices'); this.syncPanelButtons(); }
+
         const box = this.elements.choicesContainer;
         // Honour the hand-off only while focus has not gone anywhere else since the pick
         const active = typeof document !== 'undefined' ? document.activeElement : null;
@@ -1771,7 +1802,7 @@ export default class PhoneChatUI {
         }
         this.elements.choicesContainer.innerHTML = '';
         this.elements.choicesMoreCue?.classList.remove('visible');
-        if (this.isCallMode) this.elements.conversationView?.classList.remove('call-has-choices');
+        if (this.isCallMode) { this.elements.conversationView?.classList.remove('call-has-choices'); this.syncPanelButtons(); }
         this.syncSkipHint();
     }
     
@@ -1904,14 +1935,36 @@ export default class PhoneChatUI {
     /**
      * Row 10 (phone calls plan 2.4): an incoming call rings inside the phone, as a panel over its
      * content with the caller's avatar, name, caption and Answer / Decline buttons.
-     * @param {{npcId, name, caption, avatar, withheld, forced, onAnswer, onDecline}} view
+     * @param {{npcId, name, caption, avatar, withheld, forced, connecting, menuHold, onAnswer, onDecline, onHangUp}} view
      */
     showIncomingCall(view) {
         this.hideIncomingCall();
         const host = this.container.querySelector('.phone-screen') || this.container;
         const panel = document.createElement('div');
-        panel.className = 'phone-incoming-call';
         panel.dataset.npcId = view.npcId || '';
+        // Answered and held for a menu on another contact: a slim strip, thread still usable.
+        if (view.menuHold) {
+            panel.className = 'phone-incoming-call phone-incoming-call-held';
+            panel.setAttribute('role', 'status');
+            panel.setAttribute('aria-label', `${view.name} is on the line`);
+            const line = document.createElement('div');
+            line.className = 'phone-incoming-call-held-text';
+            line.textContent = `${view.name || 'Caller'} is on the line. Pick a reply, or wait, and the call opens.`;
+            panel.appendChild(line);
+            if (view.onHangUp) {
+                const hang = document.createElement('button');
+                hang.type = 'button';
+                hang.className = 'phone-incoming-call-decline';
+                hang.textContent = 'Hang up';
+                hang.setAttribute('aria-label', 'Hang up');
+                hang.addEventListener('click', () => view.onHangUp());
+                panel.appendChild(hang);
+            }
+            this._incomingCallPanel = panel;
+            this._placeHeldCallStrip();
+            return;
+        }
+        panel.className = 'phone-incoming-call';
         panel.setAttribute('role', 'alertdialog');
         panel.setAttribute('aria-label', `Incoming call from ${view.name}`);
         const avatar = document.createElement('div');
@@ -1978,6 +2031,35 @@ export default class PhoneChatUI {
         this._incomingCallPanel = panel;
     }
 
+    /**
+     * Held strip sits in the layout flow: after the conversation header in a thread,
+     * or after the status bar on the contact list. Content below shifts down.
+     */
+    _placeHeldCallStrip() {
+        const panel = this._incomingCallPanel;
+        if (!panel?.classList?.contains('phone-incoming-call-held')) return;
+        const host = this.container?.querySelector?.('.phone-screen') || this.container;
+        if (!host) return;
+        const conv = host.querySelector('.conversation-view');
+        const convShown = !!(conv && conv.style.display !== 'none');
+        const convHeader = convShown ? conv.querySelector('.conversation-header') : null;
+        if (convHeader) {
+            convHeader.after(panel);
+            return;
+        }
+        const status = host.querySelector('.phone-header');
+        if (status) {
+            status.after(panel);
+            return;
+        }
+        const listHeader = host.querySelector('.contact-list-header');
+        if (listHeader) {
+            listHeader.after(panel);
+            return;
+        }
+        host.insertBefore(panel, host.firstChild);
+    }
+
     hideIncomingCall() {
         if (this._incomingCallPanel) {
             this._incomingCallPanel.remove();
@@ -1987,6 +2069,16 @@ export default class PhoneChatUI {
 
     incomingCallShowing() {
         return !!this._incomingCallPanel;
+    }
+
+    /** True while the answered call is a slim strip and the thread underneath stays usable. */
+    incomingCallCollapsed() {
+        return !!this._incomingCallPanel?.classList?.contains('phone-incoming-call-held');
+    }
+
+    /** Full-screen ring or Connecting panel: the thread is covered. The held strip does not cover it. */
+    incomingCallCoversThread() {
+        return this.incomingCallShowing() && !this.incomingCallCollapsed();
     }
 
     cleanup() {

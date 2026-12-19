@@ -2,6 +2,7 @@
 import './helpers/phaser-alive-fs.mjs';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { pathToFileURL } from 'node:url';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { makeWorld, endCall, jsRoot } from './phone-ring-harness.mjs';
@@ -151,15 +152,71 @@ test('a timed ring conversation offers the call, sets its global at the first ri
         w.fw.currentMinigame = { _sceneType: 'person-chat', params: {}, _ending: false };
         w.nm._deliverTimedConversation(conv);
         assert.equal(w.ringer.stateOf('caller'), 'queued');
-        assert.equal(w.nm.hasPendingOpeningConversation(), true, 'row 30');
+        assert.equal(w.ringer.hasOpeningOffer(), true, 'row 30: the ringer still knows it is an opening offer');
+        assert.equal(w.nm.hasPendingOpeningConversation(), false, 'an unanswered ring no longer holds the brief (it waits under it)');
         assert.notEqual(w.win.gameState.globalVariables.caller_started, true);
         w.fw.currentMinigame = null;
         w.ringer.onMinigameEnded({});
         await w.advance(100);
         assert.equal(w.ringer.stateOf('caller'), 'ringing');
         assert.equal(w.win.gameState.globalVariables.caller_started, true);
-        assert.equal(w.nm.hasPendingOpeningConversation(), true, 'still pending while ringing');
+        assert.equal(w.nm.hasPendingOpeningConversation(), false, 'ringing and unanswered: the brief may open over it');
     } finally { w.restore(); }
+});
+
+// EH1: the brief carries data-blocks-ring, so an unanswered ring no longer holds it back.
+test('EH1: a timed ring conversation not yet delivered, queued, or ringing does not hold the brief', async () => {
+    const { briefPopupBlocked } = await import(pathToFileURL(join(jsRoot, 'utils/helpers.js')).href);
+    const w = makeWorld({ npcs: [npc] });
+    try {
+        w.nm.scheduleTimedConversation({ npcId: 'caller', targetKnot: 'ring_call', delay: 3000, waitForEvent: 'game_loaded', ring: true });
+        assert.equal(w.nm.hasPendingOpeningConversation(), false, 'undelivered ring conversation');
+        assert.equal(briefPopupBlocked(), false);
+        const conv = w.nm.timedConversations[0];
+        conv.delivered = true;
+        w.nm._deliverTimedConversation(conv);
+        await w.advance(300);
+        assert.equal(w.ringer.stateOf('caller'), 'ringing');
+        assert.equal(briefPopupBlocked(), false, 'ringing, unanswered');
+        // A non-ring opening cutscene still holds it
+        w.nm.scheduleTimedConversation({ npcId: 'caller', targetKnot: 'cut', delay: 0 });
+        assert.equal(briefPopupBlocked(), true, 'a real opening conversation still holds the brief');
+    } finally { w.restore(); }
+});
+
+test('EH1: showBriefWhenClear shows the brief at once over an unanswered ring, but waits for an answered call to end', async () => {
+    const { showBriefWhenClear } = await import(pathToFileURL(join(jsRoot, 'utils/helpers.js')).href);
+    const w = makeWorld({ npcs: [npc] });
+    try {
+        w.nm.scheduleTimedConversation({ npcId: 'caller', targetKnot: 'ring_call', delay: 0, ring: true, opening: true });
+        const conv = w.nm.timedConversations[0];
+        conv.delivered = true;
+        w.nm._deliverTimedConversation(conv);
+        await w.advance(300);
+        assert.equal(w.ringer.stateOf('caller'), 'ringing');
+        let shown = 0;
+        showBriefWhenClear(() => { shown++; }, { firstDelay: 100, poll: 100, maxWait: 60000 });
+        await w.advance(400);
+        assert.equal(shown, 1, 'unanswered ring: the brief opens straight away');
+        assert.equal(w.ringer.stateOf('caller'), 'ringing', 'and the ring is still there');
+    } finally { w.restore(); }
+    const w2 = makeWorld({ npcs: [npc] });
+    try {
+        w2.nm.scheduleTimedConversation({ npcId: 'caller', targetKnot: 'ring_call', delay: 0, ring: true, opening: true });
+        const conv = w2.nm.timedConversations[0];
+        conv.delivered = true;
+        w2.nm._deliverTimedConversation(conv);
+        await w2.advance(300);
+        w2.click('.incoming-call-answer');
+        await w2.advance(200);
+        let shown = 0;
+        showBriefWhenClear(() => { shown++; }, { firstDelay: 100, poll: 100, maxWait: 60000 });
+        await w2.advance(1500);
+        assert.equal(shown, 0, 'answered call in progress: the brief waits');
+        endCall(w2);
+        await w2.advance(400);
+        assert.equal(shown, 1, 'and opens once the call has ended');
+    } finally { w2.restore(); }
 });
 
 test('a ring mapping persists its trigger when offered (once-only), and a dropped offer falls through to nothing', async () => {
@@ -177,7 +234,7 @@ test('a ring mapping persists its trigger when offered (once-only), and a droppe
 
 test('wiring: the minigame-manager start and end hooks, popup hooks, the bark hold and the notification sound', () => {
     const mm = read('minigames/framework/minigame-manager.js');
-    assert.match(mm, /this\.currentMinigame\.start\(\);\s*\n[^\n]*\n\s*try \{ window\.phoneRinger\?\.onMinigameStarted\?\.\(sceneType, params\)/);
+    assert.match(mm, /throw err;\s*\}\s*\n[^\n]*\n\s*try \{ window\.phoneRinger\?\.onMinigameStarted/);
     assert.match(mm, /\} finally \{[\s\S]{0,400}ending\._suspendedForChild !== true[\s\S]{0,120}window\.phoneRinger\?\.onMinigameEnded\?\.\(ending\)/);
     assert.match(read('utils/crypto-workstation.js'), /closeLaptop\(\)[\s\S]*phoneRinger\?\.onPopupClosed\?\.\(\)/);
     assert.match(read('utils/lab-workstation.js'), /closeLabWorkstation\(\)[\s\S]*phoneRinger\?\.onPopupClosed\?\.\(\)/);

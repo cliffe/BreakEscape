@@ -41,7 +41,7 @@ Don't assume the player knows the basics. The game teaches them from scratch: wh
 ## Rules every agent follows
 
 - Read `AGENTS.md`, `README_scenario_design.md`, `README_ink_best_practices.md`, `tools/pass2/PASS2_LESSONS.md`.
-- The handler's id is `agent_0x99` (display name Agent HaX / Haxolottle; check m01/m02 for how HaX is wired).
+- The handler's id is `agent_0x99` (display name Agent HaX; check m01/m02 for how HaX is wired).
 - UK English, plain writing, no AI-sounding filler. Spell it "Cyber Security".
 - Edit only `scenarios/lab_tesseract_trials/` and the doc you're told to write. Don't touch other scenarios, the engine, `.claude/skills/*` or other repos. If you need an engine change, stop and report it. Don't commit.
 - Write long documents section by section with Edit.

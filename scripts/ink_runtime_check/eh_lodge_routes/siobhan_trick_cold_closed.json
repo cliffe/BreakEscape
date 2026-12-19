@@ -1,0 +1,28 @@
+{
+ "steps": [
+  {
+   "note": "siobhan: Cold closes the option (the setup was heard first)"
+  },
+  {
+   "set": {
+    "lodge_door_log_tried": true,
+    "siobhan_night_heard": true,
+    "ded_l_secretary_influence": -45,
+    "ded_l_secretary_cold": true
+   }
+  },
+  {
+   "talk": "secretary",
+   "knot": "hub",
+   "picks": []
+  },
+  {
+   "notSaid": [
+    "[choice] The office reader says"
+   ]
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

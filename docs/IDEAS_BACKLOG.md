@@ -94,6 +94,7 @@ From seating (systems/seating.js, 2026-11-05):
 - **seating.js should log a `seat_no_chair` line when a chair is rejected on facing** (cyber awareness wave 2, Anjali Rao, 2026-11-20; S). A static chair more than 67 degrees off the NPC's `needsHome` facing is refused via `staticFacesToward` (defined L2150, used at the chair search about L2430) and the NPC just stands, with nothing in the log. Log `seat_no_chair` with the chair id and the angle.
 - ~~**Wave 1 kit records park the same way on reload**~~ Covered by the Train 272 engine fix; Brightwell and Merrin records were raised to 60-65 in wave 2 as well.
 - **eventMapping runs completeTask before unlockTask** (lab_physical_pentest snack-door check, 2026-12-03; S). In `npc-manager` (about L1865 and L1892) a mapping applies `completeTask` before `unlockTask`, and `completeTask` has no locked-status check, so a locked task completed by an eventMapping completes with no reveal toast and no persisted unlock. Harmless in lab_physical_pentest (`opt_propped` has a backstop). Consider applying unlocks first, or revealing on completion.
+- **m01 fight-path device countdown** (m01 PX SPEC_C A5 (c), 2026-12-19; M). Needs an engine action that fires the device's onLaunch (or a scripted 'Derek launches' outcome with its own debrief branch) when a timer expires; timer HUD already exists.
 
 ## Story and missions
 
@@ -140,7 +141,7 @@ From seating (systems/seating.js, 2026-11-05):
 - **tools/check_mapping_index_drift.rb: fingerprint each eventMapping** (event pattern + targetKnot + setGlobal keys) so a reorder or edit in place is caught, and run it from bin/test-js. m02 keeps its own append-order fingerprint test in m02-ghost-strike.test.mjs meanwhile (suggested by the m02 stream, 5 Dec 2026).
 - **Catch scenes a hub-parked reopen never reaches** (m03 pass-2 dialogue review, 2026-10-12; S–M). A person-chat NPC that parks at a hub keeps that place for the session, and only its variables survive a reload, so a scene reached from `start` plays for players who reloaded and never for those who didn't (m03's Ffion night scene, D4-1). Other missions may have the same gap. A reopencheck or validator rule could flag it, and a general whole-route driver like `scripts/ink_runtime_check/m03_routes/route.js` would let every mission's reviews walk complete routes.
 - **Printed variables left in loaded shared ink** (stage-direction pass on shared ink, review round 1, 2026-11-11, `docs/achitechture/physical_pentest_followup/STAGE_DIRECTIONS_SHARED_AND_TESTS.md`; S). dialoguelint still reports `voiced-variable` in `scenarios/ink/generic-npc.ink` (every line opens with the `{npc_name}:` speaker, and line 53 says `I'm {npc_name}.`, which reads "I'm NPC." in person chats because only `npc-barks.js` sets the variable), `rfid-guard-low.ink:68`, `rfid-security-guard-fixed.ink:78`, `test-line-prefix.ink:157` and `test-personal-space-toggle.ink` 12, 92 and 96. None of their NPCs has a `voice` block, so nothing is voiced today. Before any of them gets a voice: give generic-npc a fixed speaker (for example `NPC:`, with the NPC's displayName shown) and fixed wording at line 53, and give the others fixed wording.
-- **Pre-existing problems in the NPC hub demo** (stage-direction review of shared ink, 2026-11-11, `docs/achitechture/physical_pentest_followup/STAGE_DIRECTIONS_SHARED_REVIEW_R1_HUBS.md` finding 8; S). Fix before voicing `npc-hub-demo-ghost-protocol`: `haxolottle_ongoing_conversations.ink` `hax_difficult_day` dead-ends after "I'm sorry for your loss" (add `-> phase_2_hub` or a gather); `haxolottle_hub.ink` voices bracketed writer placeholders (226, 228, 292, 293, 297, 315, 317, 353, 362, 448, 571) that need real lines; and the office and lab copies of the three NPCs in the demo's `scenario.json.erb` point at `story_design/ink/*_hub.json`, which does not exist.
+- **Pre-existing problems in the NPC hub demo** (stage-direction review of shared ink, 2026-11-11, `docs/achitechture/physical_pentest_followup/STAGE_DIRECTIONS_SHARED_REVIEW_R1_HUBS.md` finding 8; S). Fix before voicing `npc-hub-demo-ghost-protocol`: `hax_ongoing_conversations.ink` `hax_difficult_day` dead-ends after "I'm sorry for your loss" (add `-> phase_2_hub` or a gather); `hax_hub.ink` voices bracketed writer placeholders (226, 228, 292, 293, 297, 315, 317, 353, 362, 448, 571) that need real lines; and the office and lab copies of the three NPCs in the demo's `scenario.json.erb` point at `story_design/ink/*_hub.json`, which does not exist.
 - **PixelLab pipeline: check facing after the bust pick** (portrait facing audit, 2026-10-04; S). Every portrait source must face right (the engine mirrors NPCs, not the player), but five sets faced left until the audit: David Osei, Mr Ahmed, Mr Pryce, Ms Chen and the generic male office worker. `pick <name> bust` should show the bust beside its mirror and ask which way it faces, or warn on a left-facing guess, before talk and viseme sheets are built from it. Patients in bed count by where the face looks, not which side of the pillow the head is on.
 
 - **Stacked-text check should read `mutuallyExclusiveGlobals`, and credit coverage should accept complementary conditions** (new-check fixes; S). Both checks still flag cases the agents showed are fine (m02 make_ransom_decision; credit sections split on x / !x).
@@ -430,7 +431,7 @@ Once an NPC is struck, hostility ends only on KO or respawn; there is no timer t
 ## Ending test seeds need flag1..4_submitted as well (m08 proof, 17 Dec)
 Seeding `all_flags_submitted` alone does not run the ending: the ending code also reads `flag1_submitted` to `flag4_submitted`. A proof that seeds only the aggregate sees no credits. Make `all_flags_submitted` imply the four, or have new-game.rb `--set all_flags_submitted` set them too.
 
-## One swipe opens a typed locked object (eh_lodge door log, EH1, 17 Dec)
+## ~~One swipe opens a typed locked object (eh_lodge door log, EH1, 17 Dec)~~ DONE 19 Dec (eh/lodge-friction, 9c47892504 + c638080071): a granted swipe on a locked ops-log terminal opens the log at once (only on a real yes, not while knocked out; held toast dropped when the log opens). The patch panel was not changed: EH1's one-swipe R1 found no other locked typed object in scenarios/ that needs it. Original entry:
 After "Access Granted" the player taps again to open the log terminal or patch panel; with the first-tap observation, the eh_lodge door log takes three taps (4c-live3, 18 Dec). Make one swipe open the object. This needs an `unlockTarget` change for non-container items. Change the patch panel and `ops_log_terminal` together so they keep behaving the same, and add a test.
 
 ## Typed objects ignore their own lock (eh_lodge door-log audit, 17 Dec)
@@ -454,3 +455,49 @@ Combat may be too easy for the "harder combat" direction: the stands' careful me
 ## Room preload follow-ups (EH1-owned, preload R6, 18 Dec)
 m1: the preview and ink prefetch is not gated by `playerLoading`. m2: per-run caps ignore earlier dormant rooms; fix before a large mission opts in to preload. m4: unpromoted rooms plan previews that return 403.
 - 2026-12-18, from MI1's m04 leg 8b/8c proofs (tmp/handover/missions/proofs/m04_blind_fixes_live1/; S to M, player-facing): after a "Not Yet" refusal at the ending (conclude answers 200 success:false because required tasks such as the submit_*_flag tasks are still open), the engine never tries conclude again. A player who finishes the debrief before submitting every flag never sees the credits, even after doing the remaining work. Related to the offline case above (line on the conclude-race review), but this one happens online. Fix (consider): re-arm conclude when the last open conclude-required task completes, or offer the ending again from HaX once it would now succeed; say in the "Not Yet" toast what is still missing.
+
+## feed_fact read follow-ups (EH lodge, opus55 R1 on 0ba1e2fdaf, 18 Dec)
+Since 0ba1e2fdaf a feed_fact quest step ticks only when the post was served and its `se_intel_<fact>` global is set (`EarnedFacts#feed_fact_read?`). Two older items: (1) `earned_fact_ids` still counts a served-but-unread feed fact as earned for the offline cracker, so "earned" means served there and read for quests; decide whether the cracker should also wait for the read. (2) Step logic is written twice, in `deduction_quest_step_ticked?` and `quest_evidence_met?`; fold them into one helper so a new step kind can't tick on one page and not the other.
+
+## Skip ignored for about 2 s on a fresh line (MS2, 18 Dec)
+`person-chat-minigame.js` about line 1977: Skip does nothing until `pendingContinueCallback` is set, which happens only after the awaits at about 1950 and 1952. A player who presses Skip straight away sees no response. Fix (consider): remember a Skip pressed while the callback is null and apply it once the callback is set.
+
+## Talk ends on "press ESC to close" and Space does nothing (EH1, 18 Dec)
+At the end of a conversation the prompt says to press ESC, but Space, which advances every other line, does nothing. Fix (consider): let Space (and tap) close the chat on its final line.
+
+## Knot visit counts reset on reload (MI1 triage, 18 Dec)
+The server saves ink variables only, so a `first_meeting` gate based on visit counts replays the first meeting after a reload. MI1 is fixing about 14 gates in m03 to m09 with a saved VAR (tmp/handover/missions/proofs/visitcount_gates/TRIAGE.md). m01, the eh_lodge, the labs, SIS and CA were not checked. Alternative (consider): the engine saves visit counts itself, sent as deltas so player_state does not grow (see the delta-sync rule).
+
+## m10 server_hall: player stuck once in proof A, not reproduced in 3 tries (MI1, 19 Dec)
+Game 26309, proof tmp/handover/missions/proofs/m10_s2_proofA/RESULT.md ("Check 2"). After Victoria's men chased the player into server_hall, the player was stuck by the rack at the top wall beside sealed_hatch: clicks reported walked, keys crept 4 to 14 px, body.velocity.y -150 with no movement, and KO-ing both men did not free it. The hatch has no body, knockback clamps and clears, and test/js/npc-corner-pin.test.mjs rules out hostile NPCs pinning the player. Not reproduced in two live tries (tmp/handover/missions/proofs/m10_s2_wedge/REPORT.md) and one node test (tmp/handover/missions/proofs/npc_pin/REPORT.md). If it recurs: capture body.blocked/touching/embedded and every body within 64 px before moving.
+
+## Mapping actions for sound and screen shake (MI2, m04 story M6, 19 Dec)
+m04's lost race (Bank B venting) should feel like a disaster in the room: the owner's call was red light, a klaxon and a Voltage line. The light and the line are built; a klaxon and a shake are not, because eventMappings have no `play_sound` or `screen_shake` action (window.screenEffects.shake exists only inside the engine). Fix (consider): add both actions to apply-actions.js with tests, then put them on m04's `vented_by_trigger` and racks_vent mappings. Other missions' alarms would use them too.
+
+## KO respawn goes back through the title screen (MS2, MI1, 18 Dec)
+After a knockout, Respawn sometimes routes the player through the title screen instead of waking them near the fight (seen in MS2's S8 proofs and in MI1's lost-WREN-fight run, where Quintero's lose line was also hidden). The respawn itself lands in the right place afterwards, but the detour breaks the moment and repeats the opening.
+Fix (consider): trace which path the Respawn button takes after resetHostilesForRespawn and keep it inside the running scene; add a live proof that KOs, respawns and checks no title-screen frame is shown and the NPC's lose line plays.
+
+## m01: Derek's launch device should count down in the fight (PX m01 findings A5 (c), 19 Dec)
+On the fight path Derek turns hostile but never reaches for the launch device, so the stakes he talks about never show. Option (c) from `tmp/handover/story-grading/m01_FINDINGS.md`: on `derek_fight_triggered`, the device starts a visible countdown (texted or on the scenario timer) that stops when Derek is knocked out. Options (a) and (b) went into the m01 fix batch; (c) needs engine support and tests first.
+Fix (consider): reuse the scenario timer with a start event and a stop-on-KO hook; unit tests for start, stop on KO and expiry, a test scenario, and a live proof of both outcomes. Watch the timer and phone overlap noted above.
+
+## npc-manager parseLiteral does not unescape `\'` in conditions (EH2, MS2, 19 Dec)
+A condition string containing an escaped quote (`\'`) keeps the backslash after parsing, so a comparison against text with an apostrophe never matches. Low impact today; both sessions worked around it.
+Fix (consider): unescape `\'` and `\"` in parseLiteral, with a unit test for each and a grep of scenarios for conditions that relied on the old behaviour.
+
+## Ending warning: minors left after #140 (EH1, Sonnet R2, 19 Dec)
+The ending-warning PR landed with review minors open (EH1 R1 m1 to m3, Sonnet R2 m2 to m6). The notes are in the EH art stream's `work/ending/` folder. A related branch, `eh/ending-keep-ring`, is parked as a reference only: #140 already closes the "Keep going drops a ringing call" bug it was started for, so it can go with `git branch -d` once nobody needs it.
+Fix (consider): one small follow-up PR that takes the minors still valid on main.
+
+## Notepad and Casebook over a call: leftovers from #144 (EH2, 19 Dec)
+#144 lets the Notepad and Casebook open over a call. R2 minor m3: `panelReturn` is only spent on the branch that restores the call, so a later panel close can replay it. The Casebook path and the forced-call release still need a live proof once #144 is on main.
+Fix (consider): clear `panelReturn` on every close path with a test per path; run the Casebook and forced-call proof after landing.
+
+## Terminal-look calls have no Notepad or Casebook button (MI1, 19 Dec)
+Calls shown in the terminal look (`isPhoneCallMode` false, as in m07's ringer call) do not get the Notepad and Casebook buttons that phone-look calls have, so a player who needs a code or a note mid-call has to hang up.
+Fix (consider): give the terminal call frame the same two buttons, placed by the same obstacle test; test both looks.
+
+## Call banner covers an open phone thread (MS2, 19 Dec)
+When a call rings while the player is reading a phone thread, the incoming-call banner sits over the top messages of that thread. The ring-layer placement keeps clear of minigame titles and controls but not of the thread's newest lines.
+Fix (consider): add the open thread's message area to the ring layer's obstacles in `js/ui/hud-lanes.js`, or dock the banner under the phone header while a thread is open.

@@ -130,7 +130,8 @@ Margaret's shredding eleven years of my placements tonight, for his schedule. I'
 // The double-cross cost she no longer says in full ("half my people will
 // have moved") is said before the button by HaX's yes-block line.
 = offer
-One of your four is mine. Was mine, until your Architect took them for Montana. The name tonight. You let my tape deck wipe.
+One of the four agents you're taking to Montana is mine.
+I give you the name tonight. In return, you let the tape deck in Sorensen's office wipe.
 Say no and I wipe it myself. Same deck, no name.
 I can't see which tape you pull, only that you pulled one. Take the name and pull anything, and I call my placement.
 // Scenario design R4 m4 (dialogue R3: after her whole offer): a player who has read the H&L placing sheet.
@@ -144,7 +145,7 @@ I can't see which tape you pull, only that you pulled one. Take the name and pul
     Agent HaX: Torres gave us what he knew. Her file has the names he couldn't.
 }
 // The first half is the hang-up block's string, so one clip serves both.
-Agent HaX: Her file is her network, all of it. The Alpha tapes are him teaching, recorded.
+Agent HaX: The Recruiter's own file is her network, all of it. The Alpha tapes are him teaching, recorded.
 Agent HaX: He teaches what he'll do. If he built the bunker the way he taught it, it's on there.
 Agent HaX: I can beat that wipe.
 Nobody has.
@@ -210,13 +211,13 @@ Agent HaX: The Recruiter can see a tape come off, not which one. I can pull one 
 = hang_up_block
 // R2 audio cut 3: one counter line, not two.
 #set_global:recruiter_gone:true
-Agent HaX: She's started the wipe on her tape deck. She thinks you've gone.
-Agent HaX: Her file is her network, all of it. The Alpha tapes are him teaching, recorded.
+Agent HaX: She's started the wipe on the tape deck in Sorensen's office. She thinks you've gone.
+Agent HaX: The Recruiter's own file is her network, all of it. The Alpha tapes are him teaching, recorded.
 Agent HaX: One of them. Now.
 -> tape_choice
 
 = tape_choice
-+ [Her file.]
++ [Her file, the Recruiter's.]
     #set_global:recruiter_offer:named
     #set_global:deck_pulled:her_file
     Agent HaX: First name on it is a handler in Baltimore.
@@ -258,7 +259,7 @@ Agent HaX: One of them. Now.
 {not sleeper_named:
     #set_global:sleeper_named:true
     #set_global:recruiter_gone:true
-    You hung up on the part you paid for. Halina Kowalczyk.
+    You hung up on the part you asked for. Halina Kowalczyk.
 }
 {raid_team_answer == "kowalczyk":
     Agent HaX: You thanked her at the briefing. Keep doing it.

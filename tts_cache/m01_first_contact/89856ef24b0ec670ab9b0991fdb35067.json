@@ -1,0 +1,13 @@
+{
+  "key": "89856ef24b0ec670ab9b0991fdb35067",
+  "npc": "narrator",
+  "text": "You call in SAFETYNET backup. Derek waits for them with his arms folded.",
+  "voice": "Algenib",
+  "style": "Cinematic noir detective voice over narrator.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m01_first_contact",
+  "source": "generate",
+  "generated": "2026-12-19",
+  "recorded_at": "2026-12-19T10:58:50Z"
+}

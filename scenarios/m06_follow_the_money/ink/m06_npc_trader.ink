@@ -33,6 +33,8 @@ VAR player_name = "Agent 0x00"
 VAR irina_arrested = false
 VAR irina_taken = false
 VAR irina_ko = false
+VAR satoshi_confronted = false
+VAR daily_report_read = false // m15: set when the player reads Dani's daily report
 
 // ===========================================
 // INITIAL MEETING
@@ -49,6 +51,8 @@ VAR irina_ko = false
 
     // Dialogue C2 (D6-53): a first meeting after Irina's fate is settled.
     {
+    - satoshi_confronted:
+        Dani Okonkwo: Police went up to Satoshi's office. That you?
     - irina_arrested or irina_ko:
         {
         - irina_ko:
@@ -137,7 +141,7 @@ Dani Okonkwo: Fast, cheap, loads of volume. It's a tough market, to be fair.
 + {seen_laundering and not trader_flagged} [You've noticed something, though.]
     -> trader_suspicions
 
-+ {seen_monero_talk and not seen_mixing} [How does the mixing work?]
++ {seen_monero_talk and not seen_mixing and not topic_volume} [How does the mixing work?]
     -> mixing_explanation
 
 + {seen_focus and not seen_ideology} [Sounds more like a religion than a business plan.]
@@ -173,8 +177,6 @@ Dani Okonkwo: Fast, cheap, loads of volume. It's a tough market, to be fair.
 Dani Okonkwo: Eight, nine hundred million a day, dollar equivalent. Irina's kit holds up.
 
 Dani Okonkwo: Monero's most of it, and it's gone mad lately. Three, four times normal.
-
-Dani Okonkwo: Big wallets go Bitcoin to Monero, round the houses, back to Bitcoin. Textbook mixing. Legal and that. But... yeah.
 
 -> hub
 
@@ -219,7 +221,7 @@ Dani Okonkwo: Privacy traders pay top fees. We do all right.
 
 Dani Okonkwo: So does cash. You going to shut every bank because some people launder?
 
-Dani Okonkwo: We follow the law. We file reports. After that it's their business. That's what I'm told.
+Dani Okonkwo: We follow the law. After that it's their business. That's what I'm told.
 
 -> hub
 
@@ -255,11 +257,15 @@ Dani Okonkwo: Irina and Satoshi do compliance.
 // The tag sits on the line that carries the substance (the wallets), so the task
 // counts as soon as it is heard, however the chat is closed afterwards.
 
-Dani Okonkwo: Between us? Some of it's weird. Big round sums going in late at night. Same wallets, like clockwork. #delivery: lowering his voice
+Dani Okonkwo: Between us? Some of it's weird. The same few wallets, like clockwork, always after dark. #delivery: lowering his voice
 
-Dani Okonkwo: I put the wallet names in the daily report. It's on the desk. A few have got "ENTROPY" right there in the address. #complete_task:question_the_trader
+{daily_report_read:
+    Dani Okonkwo: You've seen my daily report, then. Those names are real. #complete_task:question_the_trader
+- else:
+    Dani Okonkwo: I put the wallet names in the daily report. It's on the desk. A few have got "ENTROPY" right there in the address. #complete_task:question_the_trader
+}
 
-Dani Okonkwo: Flagged it to Irina. She said she's on it.
+Dani Okonkwo: I put holds on the big ones over the summer. They came back released inside a day, every time, on Irina's override. So I stopped putting holds on them.
 
 Dani Okonkwo: Honestly? I just want to keep my job and not think about it too hard.
 

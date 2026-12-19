@@ -151,7 +151,8 @@ if $PROGRAM_NAME == __FILE__
     lines.concat(MappingDrift.check_texts(name, File.read(base_file), File.read(head_file)))
     count = 1
   else
-    base_ref = ARGV.shift || 'main'
+    # MAPDRIFT_BASE: the merge bot pins each run's base so a landing mid-run cannot shift it.
+    base_ref = ARGV.shift || ENV.fetch('MAPDRIFT_BASE', nil) || 'main'
     paths = ARGV.dup
     if paths.empty?
       out, = git('diff', '--name-only', base_ref, '--', 'scenarios')

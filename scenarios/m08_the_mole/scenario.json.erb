@@ -166,6 +166,8 @@ backup_plain = "SENT -- To: architect@entropy.onion  From: deep_state_drop. Pack
   },
 
   "npcThoughts": false,
+  <%# Blind m08 finding 5: the lockpick catch toast names who is watching and the way round it (a key). %>
+  "catchHint": "He's watching the lockers. Wait until he leaves, or use a key.",
   "startRoom": "main_lobby",
 
   "acknowledgedClues": [
@@ -228,8 +230,9 @@ backup_plain = "SENT -- To: architect@entropy.onion  From: deep_state_drop. Pack
           { "text": "THE LEAK: Agent 0x47 'Nightshade', recruited by ENTROPY in training, then left to wait fifteen years", "style": "entry" },
           { "text": "" },
           { "text": "── THE FATE ──", "style": "section-header" },
-          { "text": "NIGHTSHADE: Handed to the police with the full case file. No deal.", "style": "entry", "condition": "globalVars.nightshade_arrested && !globalVars.nightshade_ko_before_fate" },
+          { "text": "NIGHTSHADE: Handed to the police with the full case file. No deal.", "style": "entry", "condition": "globalVars.nightshade_arrested && !globalVars.nightshade_ko_before_fate && !globalVars.nightshade_ko_after_confession" },
           { "text": "NIGHTSHADE: Knocked down before he could answer, then handed to the police. No deal.", "style": "warning", "condition": "globalVars.nightshade_ko_before_fate" },
+          { "text": "NIGHTSHADE: Confessed on tape, then knocked down. Handed to the police. No deal.", "style": "warning", "condition": "globalVars.nightshade_ko_after_confession" },
           { "text": "NIGHTSHADE: Left in place as a triple agent, on the Director's signature", "style": "warning", "condition": "globalVars.nightshade_triple_agent" },
           { "text": "HIS FIRST PAYMENT: which of our own catalogued weaknesses guard Tomb Gamma, owed on arrival", "style": "entry", "condition": "globalVars.nightshade_triple_agent && globalVars.triple_agent_first_payment" },
           { "text": "TOMB GAMMA: Coordinates given up in the interrogation room: Montana", "style": "entry", "condition": "globalVars.tomb_gamma_location_known" },
@@ -253,8 +256,9 @@ backup_plain = "SENT -- To: architect@entropy.onion  From: deep_state_drop. Pack
           { "text": "THE CASE: Named from the door audit and the root logs", "style": "entry", "condition": "globalVars.named_on_evidence && !globalVars.named_before_box && !globalVars.audit_misread" },
           { "text": "THE CASE: Named from the door audit, not on the first reading", "style": "entry", "condition": "globalVars.named_on_evidence && globalVars.audit_misread" },
           { "text": "THE CASE: Two wrong names. The Director read the door audit himself.", "style": "warning", "condition": "globalVars.audit_closed && !globalVars.named_by_hax" },
-          { "text": "THE CASE: The door audit read to HaX, with the Director on his floor", "style": "warning", "condition": "globalVars.named_by_hax && globalVars.netherton_ko" },
-          { "text": "THE CASE: The door audit read to HaX. The Director would not have you in the room.", "style": "warning", "condition": "globalVars.named_by_hax && !globalVars.netherton_ko" },
+          { "text": "THE CASE: The door audit read to HaX, with the Director on his floor", "style": "warning", "condition": "globalVars.named_by_hax && globalVars.netherton_ko && !globalVars.audit_misread" },
+          { "text": "THE CASE: The door audit read to HaX. The Director would not have you in the room.", "style": "warning", "condition": "globalVars.named_by_hax && !globalVars.netherton_ko && !globalVars.audit_misread" },
+          { "text": "THE CASE: The door audit read to HaX, not on the first reading", "style": "warning", "condition": "globalVars.named_by_hax && globalVars.audit_misread" },
           { "text": "THE LOCKERS: Seen picking one. The off-duty agent told the floor.", "style": "warning", "condition": "globalVars.locker_seen_picked" },
           { "text": "NIGHTSHADE: Tipped off before he was named", "style": "warning", "condition": "globalVars.nightshade_tipped_off" },
           { "text": "YOUR FIRST CALL TO THE DIRECTOR: Vector (wrong, and corrected)", "style": "warning", "condition": "globalVars.suspect_theory === 'vector'" },
@@ -976,7 +980,10 @@ CREDITS
             },
 <%# PASS 5 (alignment C2, J1): a KO text never gives the verdict before
     the naming. Each suspect has a neutral text while mole_identified is
-    unset (one shape for all three) and the original once he is named. %>
+    unset (one shape for all three) and the original once he is named.
+    PX fix 1 (M6): Nightshade's named text asks for the flags, so it is
+    silent once they are all in (the suite scene and its KO text own that
+    stretch). %>
 <% [["agent_nightshade", "Nightshade", "You put Nightshade on the floor. The proof's on the server. His face can wait. Get me the flags and we'll have this out in the interrogation room."],
     ["agent_vector", "Vector", "You hit Vector? He's a mess and a genius and he is not your mole. The odd hours are a classified encryption project. The logs would have cleared him."],
     ["agent_phantom", "Phantom", "Phantom's down. All that snooping was him running the same hunt you are, off the books. You've just knocked out the only other person here trying to catch the mole."]].each do |id, name, named_msg| %>
@@ -988,7 +995,7 @@ CREDITS
             },
             {
               "eventPattern": "npc_ko:<%= id %>",
-              "condition": "globalVars.mole_identified === true",
+              "condition": "globalVars.mole_identified === true<%= id == "agent_nightshade" ? " && globalVars.all_flags_submitted !== true" : "" %>",
               "onceOnly": true,
               "sendTimedMessage": { "delay": 2000, "message": <%= named_msg.to_json %> }
             },
@@ -1071,7 +1078,7 @@ CREDITS
               "eventPattern": "npc_hostile_state_changed",
               "condition": "data.npcId === '<%= id %>' && data.isHostile === true && data.restored !== true",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 5500, "message": <%= ((id == "background_analyst" ? "She won't talk to you while she's like this. Put her down or keep away: she's slower than you. " : "He won't talk to you while he's like this. Put him down or keep away: he's slower than you. ") + "Click open floor to get clear before you read your phone.").to_json %> }
+              "sendTimedMessage": { "delay": 5500, "message": <%= (id == "nightshade_confrontation" ? "He won't talk now. Put him down. The door opens when it's over." : ((id == "background_analyst" ? "She won't talk to you while she's like this. Put her down or keep away: she's slower than you. " : "He won't talk to you while he's like this. Put him down or keep away: he's slower than you. ") + "Click open floor to get clear before you read your phone.")).to_json %> }
             },
 <% end %>
 <% end %>
@@ -1107,7 +1114,7 @@ CREDITS
     phone, and was never seen. It is now the debrief's first beat (a text read
     as Netherton reaches you, m08_closing_debrief.ink). %>
             {
-              "_comment": "PASS 2 playtest D1 found End Conversation closing the confrontation despite disableClose. PASS 4: that engine gap is fixed (base-minigame.js hides cancel when disableClose is set), so this now only covers a reload mid-scene: the room-entry mapping reopens the scene from the start. Not onceOnly, so it repeats each time.",
+              "_comment": "PASS 2 playtest D1 found End Conversation closing the confrontation despite disableClose. PASS 4: that engine gap is fixed (base-minigame.js hides cancel when disableClose is set), so this now only covers a reload mid-scene: the room-entry mapping reopens the scene from the start. Not onceOnly, so it repeats each time. PX fix 1: not while held_at_choice; a held player taps him to return to the choice.",
               "eventPattern": "conversation_closed:nightshade_confrontation",
               "condition": "!globalVars.fate_decided && !globalVars.held_at_choice",
               "sendTimedMessage": { "delay": 3000, "message": "You walked out on him before it was entered. He hasn't moved. Step out and back in to finish it. Nothing goes to the Director until you do." }
@@ -1115,11 +1122,11 @@ CREDITS
             {
               "_comment": "Safety net: if the confrontation NPC is knocked down before the fate is chosen, resolve it to a handover so the debrief has a fate (lesson 37). PASS 4 seats him at the table once the flags are in, but the scene opens on entry and can't be closed, so this needs a reload mid-scene. Round 2 (re-review m5): nightshade_ko_before_fate, not the KO global, drives the 'knocked down before he could answer' credit and debrief line, so a KO after the fate doesn't contradict a triple-agent choice.",
               "eventPattern": "npc_ko:nightshade_confrontation",
-              "condition": "!globalVars.fate_decided",
+              "condition": "!globalVars.fate_decided && !globalVars.held_at_choice && !globalVars.tomb_gamma_location_known",
               "onceOnly": true,
               "setGlobal": { "nightshade_arrested": true, "fate_decided": true, "nightshade_ko_before_fate": true },
               "completeTask": "decide_the_fate",
-              "sendTimedMessage": { "delay": 2000, "message": "You put him down before he'd say his piece. So, no deal: he goes to the police with the case file. We've no coordinates for Tomb Gamma. See the Director." }
+              "sendTimedMessage": { "delay": 2000, "message": "You put him down before he'd say his piece. So, no deal: he goes to the police with the case file. We've no coordinates for Tomb Gamma." }
             },
             {
               "_comment": "The badge-printer route, the earned early way in (PASS 4: the Director's card waits for the three interviews). The m03 cloning callback moved to the clone mapping below.",
@@ -1319,7 +1326,7 @@ CREDITS
             {
               "_comment": "M8-1: four minutes after the logged breach he knows, unless the player got to his things first.",
               "eventPattern": "global_variable_changed:breach_logged",
-              "condition": "value === true && globalVars.mole_identified !== true && globalVars.nightshade_tipped_off !== true && globalVars.found_architect_comms_local !== true && globalVars.found_go_bag !== true && globalVars.found_deep_state_manual !== true && globalVars.nightshade_ko !== true",
+              "condition": "value === true && globalVars.mole_identified !== true && globalVars.nightshade_tipped_off !== true && globalVars.found_architect_comms_local !== true && globalVars.found_go_bag !== true && globalVars.found_deep_state_manual !== true && globalVars.nightshade_ko !== true && globalVars.fate_decided !== true",
               "delayMs": 240000,
               "onceOnly": true,
               "setGlobal": { "nightshade_tipped_off": true, "tipoff_source": "breach" }
@@ -1327,7 +1334,7 @@ CREDITS
             {
               "_comment": "Locker-pick breach: four minutes after the witness saw a pick he knows, unless the player got to his things first or he is already tipped off. tipoff_source stays locker.",
               "eventPattern": "global_variable_changed:locker_breach_logged",
-              "condition": "value === true && globalVars.mole_identified !== true && globalVars.nightshade_tipped_off !== true && globalVars.found_architect_comms_local !== true && globalVars.found_go_bag !== true && globalVars.found_deep_state_manual !== true && globalVars.nightshade_ko !== true",
+              "condition": "value === true && globalVars.mole_identified !== true && globalVars.nightshade_tipped_off !== true && globalVars.found_architect_comms_local !== true && globalVars.found_go_bag !== true && globalVars.found_deep_state_manual !== true && globalVars.nightshade_ko !== true && globalVars.fate_decided !== true",
               "delayMs": 240000,
               "onceOnly": true,
               "setGlobal": { "nightshade_tipped_off": true, "tipoff_source": "locker" }
@@ -1359,7 +1366,85 @@ CREDITS
               "eventPattern": "global_variable_changed:usb_decoded",
               "condition": "value === true && globalVars.nightshade_print_lifted === true",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 1500, "message": "That's the mail to the Architect, and you already hold the print off the same stick. When you're ready to name someone, tell the Director." } }
+              "sendTimedMessage": { "delay": 1500, "message": "That's the mail to the Architect, and you already hold the print off the same stick. When you're ready to name someone, tell the Director." } },
+<%# Blind m08 finding 3: after root, the next step is the printout on the server-room table. The delay keeps it clear of the flag-4 message above. Appended last (index rule). Written, not voiced. %>
+            { "_comment": "Finding 3: root is in; point at the Relay Printout beside the terminal.",
+              "eventPattern": "global_variable_changed:flag4_submitted",
+              "condition": "value === true",
+              "onceOnly": true,
+              "sendTimedMessage": { "delay": 7000, "message": "The Relay Printout beside the terminal sums up what the four flags uncovered." } },
+<%# Blind m08 finding 6: an emptied holdall is ambiguous by design (tip-off tidy). HaX says what it does and does not prove. Appended last. Written, not voiced. %>
+            { "_comment": "Finding 6: the go-bag was emptied after a tip-off.",
+              "eventPattern": "global_variable_changed:found_go_bag",
+              "condition": "value === true && globalVars.nightshade_tidied === true",
+              "onceOnly": true,
+              "sendTimedMessage": { "delay": 3000, "message": "An emptied bag only proves someone tidied up after you tipped them off. The door audit still decides who." } },
+<%# PX fix 1 (M3): the tidy gets one visible sign where the player goes next.
+    The locker's own observation and the holdall, stick and brief variants show
+    it emptied; this text sends the player there. It names no locker: before
+    the naming that would be the answer (the KO-text rule). Appended last (index rule). %>
+            { "_comment": "PX M3: the tidy has happened. Points at the emptied locker. Silent once the mole is named, so a same-visit naming is not followed by a second next step.",
+              "eventPattern": "global_variable_changed:nightshade_tidied",
+              "condition": "value === true && globalVars.mole_identified !== true",
+              "onceOnly": true,
+              "sendTimedMessage": { "delay": 2500, "message": "One of the break-room lockers was opened in the last ten minutes, and not by you." } },
+<%# PX fix 1 (M4): the clean route. Four minutes after the logged breach, the
+    tip-off mapping above fires first (same delay, earlier in the list) unless
+    the player already holds something from the locker. If it did not fire,
+    the mole looked and found nothing left to clear: HaX says so once.
+    nightshade_ko and mole_identified are excluded, so the only way here is a
+    locker find (the tip-off mapping's other exits). %>
+            { "_comment": "PX M4: the four minutes ran out with no tip-off; the player got to the locker first.",
+              "eventPattern": "global_variable_changed:breach_logged",
+              "condition": "value === true && globalVars.mole_identified !== true && globalVars.nightshade_tipped_off !== true && globalVars.nightshade_ko !== true && globalVars.fate_decided !== true",
+              "delayMs": 240000,
+              "onceOnly": true,
+              "setGlobal": { "route_log_pulled": true },
+              "sendTimedMessage": { "delay": 1500, "message": "Someone with planning access pulled ATHENA's route log just now. They saw where you went. Nothing else has moved yet. Keep going." } },
+<%# PX fix 1 (M5): a KO in the suite after the confession. held_at_choice is
+    now a scenario global, so these see "Not yet". The first mapping for this
+    event (above) keeps the before-he-spoke case; each of these needs
+    !fate_decided, so only the first that matches fires. Appended last.
+    Both held routes clear held_at_choice, so a debrief hold keyed on it
+    (social.deduction.holdDebriefWhile, EH2) releases after the KO. %>
+            { "_comment": "PX M5: knocked down after Not yet, coordinates given.",
+              "eventPattern": "npc_ko:nightshade_confrontation",
+              "condition": "!globalVars.fate_decided && globalVars.held_at_choice === true && globalVars.tomb_gamma_location_known === true",
+              "onceOnly": true,
+              "setGlobal": { "nightshade_arrested": true, "fate_decided": true, "nightshade_ko_after_confession": true, "held_at_choice": false },
+              "completeTask": "decide_the_fate",
+              "sendTimedMessage": { "delay": 2000, "message": "You let him confess on tape, then put him down. No deal now: the police get him, the file and the recording." } },
+            { "_comment": "PX M5: knocked down after Not yet, no coordinates.",
+              "eventPattern": "npc_ko:nightshade_confrontation",
+              "condition": "!globalVars.fate_decided && globalVars.held_at_choice === true && globalVars.tomb_gamma_location_known !== true",
+              "onceOnly": true,
+              "setGlobal": { "nightshade_arrested": true, "fate_decided": true, "nightshade_ko_after_confession": true, "held_at_choice": false },
+              "completeTask": "decide_the_fate",
+              "sendTimedMessage": { "delay": 2000, "message": "You let him confess on tape, then put him down. No deal now, and no coordinates: the police get him, the file and the recording." } },
+            { "_comment": "PX M5: knocked down before the choice (a reload mid-scene) after he gave the coordinates. He talked, so this is the after-confession outcome, not a silent KO.",
+              "eventPattern": "npc_ko:nightshade_confrontation",
+              "condition": "!globalVars.fate_decided && globalVars.held_at_choice !== true && globalVars.tomb_gamma_location_known === true",
+              "onceOnly": true,
+              "setGlobal": { "nightshade_arrested": true, "fate_decided": true, "nightshade_ko_after_confession": true },
+              "completeTask": "decide_the_fate",
+              "sendTimedMessage": { "delay": 2000, "message": "You put him down before the entry was made. No deal, then: he goes to the police with the case file. The coordinates he gave stand." } },
+<%# PX R1 n4: the debrief opens on the next room entry, or in the suite when
+    the case board closes (PA3), so the KO texts do not send the player to
+    the Director's office. Split off the outcome texts
+    to stay under the 30-word cap. Appended last.
+    PX Builder 5: the held-KO follow-up is untrue (the case board opens in the
+    suite and closing it starts the debrief). Mapping kept so indexes do not
+    shift; condition never holds, so the KO text is the last HaX text. %>
+            { "_comment": "PX R1 n4: next step after a silent suite KO.",
+              "eventPattern": "global_variable_changed:nightshade_ko_before_fate",
+              "condition": "value === true",
+              "onceOnly": true,
+              "sendTimedMessage": { "delay": 3500, "message": "The Director is on his way to you." } },
+            { "_comment": "PX Builder 5: held-KO follow-up withdrawn; the mapping stays for the index.",
+              "eventPattern": "global_variable_changed:nightshade_ko_after_confession",
+              "condition": "value === false",
+              "onceOnly": true,
+              "sendTimedMessage": { "delay": 3500, "message": "Finish what you need in here. The Director will meet you when you step out." } }
           ],
           "itemsHeld": [
             { "type": "lab-workstation", "id": "m08_recon_field_guide", "name": "SAFETYNET Field Guide: Reconnaissance and Network Mapping", "takeable": true, "labUrl": "https://cliffe.github.io/HacktivityLabSheets/labs/safetynet/reconnaissance-and-network-mapping/" },
@@ -1371,7 +1456,7 @@ CREDITS
           ]
         },
         {
-          "_comment": "Closing debrief -- Director Netherton. PASS 2: moved here from the break room so its mappings register at game load (lesson 43); the break room may never have been opened. Was keyed on mission_complete, set by a terminal that could be pressed before the confrontation. Now the m06/m07 pattern: opens when the confrontation closes, or on any room entry, once the fate is decided and all four flags are in. start_debrief_cutscene latches it; debrief_played (top of the ink) stops a replay after a reload. Also hosts the all-four-flags latch, so the case is only 'made' when every flag has gone through the relay.",
+          "_comment": "Closing debrief -- Director Netherton. PASS 2: moved here from the break room so its mappings register at game load (lesson 43); the break room may never have been opened. Was keyed on mission_complete, set by a terminal that could be pressed before the confrontation. Once the fate is decided and all four flags are in, the case-file board ('How the case stood') shows first and closing it opens this debrief, then credits. So it opens when the board closes (IntelBoardMinigame only; no other minigame close), when the confrontation closes only if the case was never closed (deduction_closed false, so no board is coming), or on any room entry as the backstop. start_debrief_cutscene latches it; debrief_played (top of the ink) stops a replay after a reload. Also hosts the all-four-flags latch, so the case is only 'made' when every flag has gone through the relay.",
           "id": "closing_debrief",
           "displayName": "Director Magnus Netherton",
           "npcType": "person",
@@ -1490,10 +1575,22 @@ CREDITS
 <% end %>
 <% all_in = "globalVars.fate_decided === true && globalVars.flag1_submitted === true && globalVars.flag2_submitted === true && globalVars.flag3_submitted === true && globalVars.flag4_submitted === true && globalVars.debrief_played !== true && globalVars.start_debrief_cutscene !== true" %>
 <% debrief_triggers = ["conversation_closed:nightshade_confrontation", "minigame_completed", "minigame_failed"] + %w[main_lobby director_office operations_floor intel_analysis server_room security_archives cryptography_lab interrogation_room break_room].map { |r| "room_entered:#{r}" } %>
+<%# EH lock-in: board, then debrief, then credits on every route. The case
+    board opens by itself once fate_decided lifts the hold and the player is
+    idle, so the confrontation's close starts the debrief only when no board
+    is coming (deduction_closed false: the case was never closed). Any other
+    minigame close (the lock-in chat itself is PersonChatMinigame) waits;
+    only the board's close (Finish, X or Esc) starts it. Room entry stays as
+    the backstop. One mapping per trigger: change conditions, never the list. %>
+<% debrief_extra = {
+     "conversation_closed:nightshade_confrontation" => " && globalVars.deduction_closed !== true",
+     "minigame_completed" => " && data.minigameName === 'IntelBoardMinigame'",
+     "minigame_failed" => " && data.minigameName === 'IntelBoardMinigame'"
+   } %>
 <% debrief_triggers.each_with_index do |pat, i| %>
             {
               "eventPattern": "<%= pat %>",
-              "condition": "<%= all_in %>",
+              "condition": "<%= all_in %><%= debrief_extra.fetch(pat, '') %>",
               "setGlobal": { "start_debrief_cutscene": true },
               "conversationMode": "person-chat",
               "targetKnot": "start",
@@ -1614,6 +1711,16 @@ CREDITS
               "puzzle_graph_role": "key",
               "puzzle_graph_unlocks": "server_room",
               "puzzle_graph_optional": true
+            },
+            {
+              "type": "notes",
+              "id": "interrogation_suite_code_note",
+              "name": "Interrogation Suite Code Card",
+              "takeable": true,
+              "readable": true,
+              "observations": "The suite door code, as the Director gave it to you.",
+              "text": "INTERROGATION SUITE -- DOOR CODE\n<%= suite_code %>\n\nGiven by Director Netherton. Changed after every use.",
+              "onRead": { "setVariable": { "suite_code_found": true } }
             },
             {
               "type": "case-file",
@@ -1976,6 +2083,7 @@ CREDITS
           "readable": true,
           "observations": "A personnel printout left in the ops-floor tray, the kind nobody reads. It is the copy the Director pulled for his investigation, his own service number at the top.",
           "observationDisplay": "gameDisplay",
+          "onPickup": { "setVariable": { "found_personnel_print": true } },
           <%# PASS 5 (alignment M1): an investigation copy of all three, so the
               Director hasn't visibly singled one out. The safe deduction is
               unchanged: the Requested-by line plus the margin note. %>
@@ -2386,7 +2494,16 @@ CREDITS
               "onceOnly": false,
               "cooldown": 0,
               "setGlobal": { "in_suite": false }
-            }
+            },
+<%# PX fix 1 (M4): the clean route's visible act. After the four minutes with
+    no tip-off, the first Crypto Lab entry before the naming: he looks up from
+    terminal 03. Spoken words only in the bark (voiceable). Appended last. %>
+            { "_comment": "PX M4: first lab entry after the route log was pulled, mole not yet named. He looks up from terminal 03.",
+              "eventPattern": "room_entered:cryptography_lab",
+              "condition": "globalVars.route_log_pulled === true && globalVars.mole_identified !== true",
+              "onceOnly": true,
+              "delayMs": 2000,
+              "bark": "Server room had a visitor tonight, I hear. Busy shift for you." }
           ],
           "observations": "Nightshade stands in the middle of the lab, his desk bare behind him, and smiles the way he did when he taught your intake."
         }
@@ -2452,7 +2569,7 @@ CREDITS
       "connections": { "north": "cryptography_lab" },
       "npcs": [
         {
-          "_comment": "Nightshade -- the confrontation. Opens only once the case is made (all_flags_submitted). Philosophy presented and rejected, Tomb Gamma given, and the fate chosen in this ink (PASS 2: the old terminal could not complete decide_the_fate and could be pressed before this scene). disableClose: the scene runs to the choice (the engine now honours it for End Conversation too). PASS 4 (fix 21): shown at the table once all four flags are in, so the room has somebody in it; a KO is covered by taskOnKO and HaX's safety-net mapping. Not onceOnly: if a reload interrupts the scene before the choice, re-entering the room reopens it (the ink skips to the aftermath once fate_decided is set).",
+          "_comment": "Nightshade -- the confrontation. Opens only once the case is made (all_flags_submitted). Philosophy presented and rejected, Tomb Gamma given, and the fate chosen in this ink (PASS 2: the old terminal could not complete decide_the_fate and could be pressed before this scene). disableClose: the scene runs to the choice (the engine now honours it for End Conversation too). PASS 4 (fix 21): shown at the table once all four flags are in, so the room has somebody in it; a KO is covered by taskOnKO and HaX's safety-net mapping. Not onceOnly: if a reload interrupts the scene before the choice, re-entering the room reopens it (the ink skips to the aftermath once fate_decided is set). PX fix 1: not while held_at_choice ('Not yet'); then a tap on him returns to the choice.",
           "id": "nightshade_confrontation",
           "displayName": "Agent 0x47 'Nightshade'",
           "npcType": "person",
@@ -2481,9 +2598,9 @@ CREDITS
               "setGlobal": { "in_suite": true }
             },
             {
-              "_comment": "Reveal + open the confrontation when the player enters the interrogation room with the case already made. Not onceOnly (see the NPC comment); the ink skips to the aftermath once the fate is set. Post-engine follow-ups (2026-10-16): delayMs 6000 gives the player a few seconds to take in the lit suite, Nightshade at the table and the evidence wall before the scene opens; in_suite cancels it if they step back out to the lab first. The ink's (Read the wall first.) choice stays: it is the case recap, which the delay alone doesn't give.",
+              "_comment": "Reveal + open the confrontation when the player enters the interrogation room with the case already made. Not onceOnly (see the NPC comment); the ink skips to the aftermath once the fate is set. Post-engine follow-ups (2026-10-16): delayMs 6000 gives the player a few seconds to take in the lit suite, Nightshade at the table and the evidence wall before the scene opens; in_suite cancels it if they step back out to the lab first. The ink's (Read the wall first.) choice stays: it is the case recap, which the delay alone doesn't give. PX fix 1 (proof PA2): !held_at_choice, because a player who taps him inside the 6 s has the delayed open waiting behind the chat; it fired the moment 'Not yet' closed it and trapped the player at the choice (main too). Held, he waits at the table for a tap.",
               "eventPattern": "room_entered:interrogation_room",
-              "condition": "globalVars.all_flags_submitted === true && globalVars.mole_identified === true && !globalVars.fate_decided && globalVars.in_suite === true",
+              "condition": "globalVars.all_flags_submitted === true && globalVars.mole_identified === true && !globalVars.fate_decided && !globalVars.held_at_choice && globalVars.in_suite === true",
               "delayMs": 6000,
               "conversationMode": "person-chat",
               "targetKnot": "start",
@@ -2548,8 +2665,8 @@ CREDITS
           "observationDisplay": "gameDisplay",
           "text": "CASE FILE -- PERSONS OF INTEREST (3)\n\nAwaiting evidence from the server-room relay.\n\nVERDICT: none.",
           "textVariants": [
-            { "condition": "globalVars.all_flags_submitted && globalVars.mole_identified && globalVars.found_nightshade_profile", "value": "CASE FILE -- AGENT 0x47 'NIGHTSHADE'\n\n1. GitList RCE -- SAFETYNET's own repo, exploited without credentials.\n2. Credentials -- committed to the repository history. They open one account.\n3. Home directory -- ENTROPY's dead drop, opened with the seal off the Portland intercept. Inside: the mail to architect@entropy.onion.\n4. Root -- access log: operations plan open 10:38 to 11:25 UTC (47 min), T-48h, Cryptography Lab terminal 03.\n5. Psych eval -- ideological drift flagged a year ago. Sealed by the Director.\n\nVERDICT: conclusive." },
-            { "condition": "globalVars.all_flags_submitted && globalVars.mole_identified", "value": "CASE FILE -- AGENT 0x47 'NIGHTSHADE'\n\n1. GitList RCE -- SAFETYNET's own repo, exploited without credentials.\n2. Credentials -- committed to the repository history. They open one account.\n3. Home directory -- ENTROPY's dead drop, opened with the seal off the Portland intercept. Inside: the mail to architect@entropy.onion.\n4. Root -- access log: operations plan open 10:38 to 11:25 UTC (47 min), T-48h, Cryptography Lab terminal 03.\n\nVERDICT: conclusive." },
+            { "condition": "globalVars.all_flags_submitted && globalVars.mole_identified && globalVars.found_nightshade_profile", "value": "CASE FILE -- AGENT 0x47 'NIGHTSHADE'\n\n1. GitList RCE -- SAFETYNET's own repo, exploited without credentials.\n2. Credentials -- committed to the repository history. They open one account.\n3. Home directory -- ENTROPY's dead drop, opened with the seal off the Portland intercept. Inside: the mail to architect@entropy.onion.\n4. Root -- access log: operations plan open 10:38 to 11:25 UTC (47 min), T-48h, Cryptography Lab terminal 03.\n5. Psych eval -- ideological drift flagged a year ago. Sealed by the Director.\n\nVERDICT: conclusive.\n\nTalk to Nightshade in this room to decide what happens to him." },
+            { "condition": "globalVars.all_flags_submitted && globalVars.mole_identified", "value": "CASE FILE -- AGENT 0x47 'NIGHTSHADE'\n\n1. GitList RCE -- SAFETYNET's own repo, exploited without credentials.\n2. Credentials -- committed to the repository history. They open one account.\n3. Home directory -- ENTROPY's dead drop, opened with the seal off the Portland intercept. Inside: the mail to architect@entropy.onion.\n4. Root -- access log: operations plan open 10:38 to 11:25 UTC (47 min), T-48h, Cryptography Lab terminal 03.\n\nVERDICT: conclusive.\n\nTalk to Nightshade in this room to decide what happens to him." },
             { "condition": "globalVars.all_flags_submitted", "value": "CASE FILE -- PERSONS OF INTEREST (3)\n\nThe chain is in: Cryptography Lab terminal 03, D-2 10:38 to 11:25 UTC, plan open 47 min, one account.\n\nVERDICT: pending, awaiting a name the Director can act on." },
             { "condition": "globalVars.mole_identified", "value": "CASE FILE -- AGENT 0x47 'NIGHTSHADE'\n\nNamed on the door audit. The rest of the chain has not yet come through the relay.\n\nVERDICT: pending." }
           ]
@@ -2577,7 +2694,7 @@ CREDITS
           "textVariants": [
             { "condition": "globalVars.nightshade_triple_agent", "value": "DISPOSITION SYSTEM\n\nSUBJECT: Agent 0x47 'Nightshade'\nDISPOSITION: RETAINED IN PLACE -- CONTROLLED ASSET\nAUTHORITY: Director M. Netherton (countersigned)\n\nNo record of this entry leaves the building." },
             { "condition": "globalVars.nightshade_arrested", "value": "DISPOSITION SYSTEM\n\nSUBJECT: Agent 0x47 'Nightshade'\nDISPOSITION: DETAINED -- FOR HANDOVER TO POLICE WITH CASE FILE\nAUTHORITY: Director M. Netherton (countersigned)\n\nSAFETYNET retains no claim on the subject after handover." },
-            { "condition": "globalVars.all_flags_submitted && globalVars.mole_identified", "value": "DISPOSITION SYSTEM\n\nSUBJECT: Agent 0x47 'Nightshade'\nDISPOSITION: AWAITING ENTRY" }
+            { "condition": "globalVars.all_flags_submitted && globalVars.mole_identified", "value": "DISPOSITION SYSTEM\n\nSUBJECT: Agent 0x47 'Nightshade'\nDISPOSITION: AWAITING ENTRY\n\nThe entry is made by talking to Nightshade in this room." }
           ]
         }
       ]
@@ -2945,7 +3062,7 @@ CREDITS
                     "accused_phantom", "vector_apologised", "phantom_apologised", "vector_hostile",
                     "phantom_hostile", "nightshade_tidied", "offduty_agent_ko", "analyst_ko",
                     "athena_ko", "named_on_evidence",
-                    "julian_ko", "agnieszka_ko"],
+                    "julian_ko", "agnieszka_ko", "nightshade_line_heard"],
 
 <%# ---------------------------------------------------------------------------
     CASE BOARD (m08 slice 2, PLAN 2.1-2.7). One slot, the door audit. The board
@@ -2962,6 +3079,16 @@ CREDITS
       "once": true,
       "actions": [
         { "type": "grant_facts", "facts": ["m08_door_vector", "m08_door_phantom", "m08_door_nightshade"], "place": "the badge audit printout" }
+      ]
+    },
+    {
+      "id": "t_m08_personnel_print_taken",
+      "on": "global_variable_changed:found_personnel_print",
+      "where": { "value": true },
+      "once": true,
+      "_why": "Blind m08 finding 2: the printout is easy to take without knowing where it went. One toast says it is in the Notepad.",
+      "actions": [
+        { "type": "hint", "title": "Personnel printout", "message": "The personnel printout is in your Notepad." }
       ]
     },
     {
@@ -3031,6 +3158,7 @@ CREDITS
       "verdictNoun": { "guilty": "The leak", "clear": "Cleared" },
       "boardView": "text",
       "guiltyCount": 1,
+      "holdDebriefUntil": ["fate_decided"],
       "earlyCollapse": { "maxGuilty": 1, "minOpen": 0, "_why": "The door audit is in the open Security Archives, so the opening rooms hold all three rows by design. The rows are raw times: the case is decided only by holding them against the minute the plan opened, which comes from the timeline or the server log and is never on the board." },
       "suspects": ["agent_vector", "agent_phantom", "agent_nightshade"],
       "slots": [
@@ -3113,6 +3241,8 @@ CREDITS
     "usb_decoded": false,
     "found_access_logs": false,
     "found_nightshade_profile": false,
+    "found_personnel_print": false,
+    "nightshade_line_heard": false,
     "nightshade_scene_opened": false,
     "in_suite": false,
     "found_deep_state_manual": false,
@@ -3190,6 +3320,9 @@ CREDITS
     "phantom_seen": false,
     "nightshade_seen": false,
     "nightshade_ko_before_fate": false,
+    "nightshade_ko_after_confession": false,
+    "held_at_choice": false,
+    "route_log_pulled": false,
 
 <%# --- PASS 5: the required naming, its fallbacks, the tip-off ------------------ %>
     "named_before_box": false,

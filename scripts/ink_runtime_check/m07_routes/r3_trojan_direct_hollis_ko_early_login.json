@@ -29,9 +29,8 @@
    ]
   },
   {
-   "said": [
-    "He's coming for you. Face him and hit him: F to punch, keep pressing for a harder one. Hold Q to block.",
-    "He's slower than you, and he won't leave the checkpoint"
+   "notSaid": [
+    "Hollis first: he's slower than you, and he won't leave the checkpoint"
    ]
   },
   {
@@ -140,7 +139,8 @@
   },
   {
    "notSaid": [
-    "Before you log in"
+    "Before you log in",
+    "now's the time"
    ]
   },
   {
@@ -162,14 +162,15 @@
    "advance": 8
   },
   {
-   "talk": "architect", "knot": "taunt_t10",
+   "talk": "architect",
+   "knot": "taunt_t10",
    "picks": [
     "Then I'll be in this one"
    ]
   },
   {
    "said": [
-    "Forty minutes.",
+    "The window's shut.",
     "Your team's committed now."
    ],
    "notSaid": [
@@ -203,23 +204,14 @@
   {
    "talk": "debrief",
    "picks": [
-    1,
-    0,
-    1,
-    0,
-    1,
-    1,
-    0,
-    1,
-    0,
+    "Read them in full",
     "Nothing more from me",
-    "I made the call",
-    1
+    "I made the call"
    ]
   },
   {
    "said": [
-    "Eight hundred and forty signing keys burned",
+    "Eight hundred and forty signing keys were revoked",
     "You found out what you had chosen while they were stopping it",
     "Above expectations"
    ],
@@ -240,10 +232,10 @@
    ]
   },
   {
-   "note": "Run-length guard (Phase 4 dialogue C1, D7-1): no conversation, the debrief included, runs more than nine lines without a choice."
+   "note": "Run-length guard (Phase 4 dialogue C1, D7-1): no conversation runs more than nine lines (round 5: the debrief may run 18 lines, fewer stops) without a choice."
   },
   {
-   "maxRun": 9
+   "maxRun": 18
   }
  ]
 }

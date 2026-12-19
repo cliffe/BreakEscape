@@ -1,0 +1,39 @@
+{
+ "imports": {
+  "m04_voltage_escaped": true
+ },
+ "steps": [
+  {
+   "note": "M11: Voltage KO with Static absent. The HaX cut call opens with the KO narration, then the KO opener. HaX does not say Voltage is down."
+  },
+  {
+   "set": {
+    "phone_voice_is_hax": true
+   }
+  },
+  {
+   "ko": "voltage_power"
+  },
+  {
+   "expect": {
+    "voltage_outcome": "ko",
+    "cut_by_hand": true,
+    "power_fight_over": true
+   }
+  },
+  {
+   "talk": "phone",
+   "knot": "cut_call",
+   "picks": []
+  },
+  {
+   "said": [
+    "Voltage goes down against his own switchgear",
+    "Then it's us."
+   ],
+   "notSaid": [
+    "Voltage is down"
+   ]
+  }
+ ]
+}

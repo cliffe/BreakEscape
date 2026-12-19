@@ -1,7 +1,7 @@
 {
  "steps": [
   {
-   "note": "HaX's line accusation: Malhotra is a wrong name (he goes to the van, officer_out is set); a second name is refused until he is back; the alibi topic clears him, 'Bring Malhotra back' recalls him, and Kowalczyk is then the right name with Quintero sent to hold her."
+   "note": "HaX's line accusation: Malhotra is a wrong name (he goes to the van, officer_out is set); the alibi topic does not clear him (PX-M8); the right name Kowalczyk still goes through while he is out, with Quintero sent to hold her."
   },
   {
    "set": {
@@ -26,7 +26,7 @@
     "Headset off, and sit in the van, please.",
     "Fourteen years. Check the log again.",
     "That's my relay gone.",
-    "Ask me who was where at ten past."
+    "He's back when you've named the right one."
    ],
    "notSaid": [
     "Kowalczyk. I'll put it to Netherton."
@@ -42,16 +42,8 @@
   {
    "talk": "phone",
    "picks": [
-    "I know who WREN is",
-    "Arakawa"
-   ]
-  },
-  {
-   "said": [
-    "Get Malhotra back first."
-   ],
-   "notSaid": [
-    "Arakawa holds the county for us."
+    "Who signed for the case",
+    "That's all"
    ]
   },
   {
@@ -64,25 +56,10 @@
   {
    "said": [
     "Think fast. It's a short night."
-   ]
-  },
-  {
-   "talk": "phone",
-   "picks": [
+   ],
+   "notSaid": [
     "Bring Malhotra back"
    ]
-  },
-  {
-   "said": [
-    "Officer Malhotra, you are cleared.",
-    "Back on. Relay's up."
-   ]
-  },
-  {
-   "expect": {
-    "officer_out": "",
-    "malhotra_recalled": true
-   }
   },
   {
    "talk": "phone",
@@ -94,20 +71,23 @@
   },
   {
    "said": [
+    "One more name, and that's the last one I act on tonight.",
     "Kowalczyk breaches for us. If you're wrong, we lose our doors till you can clear her.",
     "Kowalczyk. I'll put it to Netherton.",
     "Agent Quintero. The service side. Detain Agent Kowalczyk, quietly.",
     "Copy. Going."
    ],
    "notSaid": [
-    "I have nobody to send."
+    "I have nobody to send.",
+    "That's two. I'm not pulling anyone else off the line tonight."
    ]
   },
   {
    "expect": {
     "accused": "kowalczyk",
     "sleeper_caught": true,
-    "wren_held": true
+    "wren_held": true,
+    "officer_out": "malhotra"
    }
   }
  ]

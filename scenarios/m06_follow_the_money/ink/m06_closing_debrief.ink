@@ -22,6 +22,7 @@ VAR irina_recruited = false
 VAR irina_arrested = false
 VAR irina_ko = false
 VAR satoshi_ko = false
+VAR satoshi_detained = false // blind fix 9: set by the confrontation detain choice; the debrief branches on it
 VAR trader_ko = false
 VAR analyst_ko = false
 VAR architect_identity_found = false
@@ -205,7 +206,12 @@ Agent HaX: Greed I could bargain with. These people believe it.
             Agent HaX: $3.2 million went out before you reached Satoshi, into wallets we'll never tag. That's gone, watch or no watch.
         }
         Agent HaX: Every cell that took a tagged payout is on our map, and they don't know it.
-        Agent HaX: They'll have the money within 72 hours. Whatever it buys goes ahead unless we get there first.
+        {
+        - watch_tranche_1 or watch_tranche_2 or watch_tranche_3:
+            Agent HaX: Some of them have the money already. Whatever it buys goes ahead unless we get there first.
+        - else:
+            Agent HaX: They'll have the money within 72 hours. Whatever it buys goes ahead unless we get there first.
+        }
     }
 }
 
@@ -226,7 +232,24 @@ Agent HaX: Volkova.
 {irina_arrested:
     -> irina_arrested_path
 }
--> irina_ko_path
+{irina_ko:
+    -> irina_ko_path
+}
+{exchange_infiltrated:
+    -> irina_left_path
+}
+Agent HaX: Volkova was still at her desk. We never sat down with her.
+-> satoshi_aftermath
+
+=== irina_left_path ===
+Agent HaX: You left Volkova at her desk to think. The police will get to her before she finishes.
+
++ [She was close.]
+    Agent HaX: Close isn't turned. We'll see what the interview gets.
+    -> satoshi_aftermath
++ [She'd had her chance.]
+    Agent HaX: She had. The file will say we left her sitting there.
+    -> satoshi_aftermath
 
 === irina_ko_path ===
 Agent HaX: She went down on the trading floor. Fine in a day, the medics say. Charged within a week.
@@ -349,6 +372,12 @@ Agent HaX: The Crypto Anarchists have lost their best cryptographer. Replacing h
 // ================================================
 
 === satoshi_aftermath ===
+// Blind fix 9 (18 Dec): the debrief follows what actually happened to
+// Satoshi, as the credits do. Not detained and not KO'd: he was left in his
+// office, so no arrest, no van and no trial lines.
+{not satoshi_ko && not satoshi_detained:
+    -> satoshi_left_aftermath
+}
 {satoshi_ko:
     Agent HaX: Satoshi was still out cold on his office floor when extraction walked in. Someone took a photo. I've been asked not to circulate it.
 
@@ -382,6 +411,20 @@ Agent HaX: The Crypto Anarchists have lost their best cryptographer. Replacing h
         Agent HaX: Nothing yet. The interview team has him now.
     }
     -> exchange_aftermath
+
+=== satoshi_left_aftermath ===
+Agent HaX: You left "Satoshi Nakamoto the Second" in his office. Nobody put a hand on him.
+Agent HaX: The police have his name. When they take him is their call now, and he knows we've been in.
++ [Could he run?]
+    Agent HaX: With his wallets frozen or watched, and his face known to every desk on that floor? He can try.
+    -> architect_other_exchanges
++ [The money mattered more than the man.]
+    Agent HaX: Tonight it did. The arrest is someone else's job now.
+    -> architect_other_exchanges
+
+=== architect_other_exchanges ===
+Agent HaX: The Architect has other exchanges. Closing this one doesn't finish him.
+-> exchange_aftermath
 
 === exchange_aftermath ===
 // Dialogue C1 (D6-3): each outcome in one line.
@@ -557,7 +600,7 @@ Agent HaX: That's evidence the police can use. People in several cells will face
 -> lore_discussion
 
 === evidence_partial_fund ===
-Agent HaX: You've got the fund allocation. Without Priya's write-up we're missing a few links.
+Agent HaX: You've got the fund allocation.
 
 Agent HaX: The allocation's the one that matters.
 
@@ -580,7 +623,7 @@ Agent HaX: And Satoshi's safe. His own notes on who The Architect is.
 Agent HaX: His best guess is Dr Adrian Tesseract. Our chief strategist, once. Walked out seven years ago.
 
 // Dialogue C1 (D6-36): each question gets its own fact.
-+ [One of ours?]
++ [He trained you?]
     Agent HaX: Ours. He wrote the training I gave you.
     -> tesseract_revelation
 + [How much weight does his guess carry?]
@@ -611,7 +654,7 @@ Agent HaX: If it's him... Let's leave it there for tonight. #delivery: trailing 
 
 === identity_missing ===
 {executive_safe_opened:
-    Agent HaX: You opened Satoshi's safe and left the file in it. Whatever he kept in there, the police will collect on their schedule, not ours.
+    Agent HaX: You left the file in his safe. The police will collect it on their schedule, not ours.
 - else:
     Agent HaX: You left Satoshi's safe shut. Whatever he kept in it, the police will open on their schedule, not ours.
 }

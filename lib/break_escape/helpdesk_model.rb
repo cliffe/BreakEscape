@@ -31,6 +31,12 @@ module BreakEscape
       end
     end
 
+    # Every desk's `onFailGlobal` name, sorted and unique: the globals a burned desk sets. These are
+    # server-owned (a client sync cannot write them). [] when no desk names one.
+    def on_fail_global_names(scenario)
+      desks(scenario).values.filter_map { |desk| desk['onFailGlobal'] }.uniq.sort
+    end
+
     # [desk_id, desk] for the first desk served by this NPC, else nil
     def desk_for_npc(scenario, npc_id)
       return nil unless npc_id.is_a?(String) && !npc_id.empty?
@@ -175,9 +181,25 @@ module BreakEscape
         'maxTries' => tries,
         'resets' => resets,
         'phoneLine' => desk['phoneLine'].is_a?(String) && !desk['phoneLine'].empty? ? desk['phoneLine'] : nil,
-        'questionLabels' => desk['questionLabels'].is_a?(Hash) ? desk['questionLabels'] : {}
+        'questionLabels' => desk['questionLabels'].is_a?(Hash) ? desk['questionLabels'] : {},
+        'onFailGlobal' => desk['onFailGlobal'].is_a?(String) && !desk['onFailGlobal'].empty? ? desk['onFailGlobal'] : nil,
+        'lastTryWarning' => warning_text(desk)
       }
     end
     private_class_method :build_desk
+
+    WARNING_MAX = 200
+
+    # The desk NPC's line for the last try. Plain text only, control characters dropped, 200
+    # characters at most; nil unless the desk has an onFailGlobal (the line has nothing to warn
+    # about otherwise) and the text is non-empty.
+    def warning_text(desk)
+      return nil unless desk['onFailGlobal'].is_a?(String) && !desk['onFailGlobal'].empty?
+      return nil unless desk['lastTryWarning'].is_a?(String)
+
+      text = desk['lastTryWarning'].scrub('').gsub(/[[:cntrl:]]/, ' ').strip[0, WARNING_MAX]
+      text.empty? ? nil : text
+    end
+    private_class_method :warning_text
   end
 end

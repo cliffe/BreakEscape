@@ -24,23 +24,24 @@
  * 'error' (bad_request, not_found, a network failure or an unreadable answer).
  */
 
-let cfg = { request: null, emit: null, setGlobal: null, forms: null, onGranted: null };
+let cfg = { request: null, emit: null, setGlobal: null, forms: null, onGranted: null, onWarning: null };
 
 const win = () => (typeof window !== 'undefined' ? window : null);
 
-export function configure({ request, emit, setGlobal, forms, onGranted } = {}) {
+export function configure({ request, emit, setGlobal, forms, onGranted, onWarning } = {}) {
     cfg = {
         request: typeof request === 'function' ? request : null,
         emit: typeof emit === 'function' ? emit : null,
         setGlobal: typeof setGlobal === 'function' ? setGlobal : null,
         forms: forms && (typeof forms === 'object' || typeof forms === 'function') ? forms : null,
-        onGranted: typeof onGranted === 'function' ? onGranted : null
+        onGranted: typeof onGranted === 'function' ? onGranted : null,
+        onWarning: typeof onWarning === 'function' ? onWarning : null
     };
 }
 
 /** Forget the configuration (a new game, or a test). */
 export function reset() {
-    cfg = { request: null, emit: null, setGlobal: null, forms: null, onGranted: null };
+    cfg = { request: null, emit: null, setGlobal: null, forms: null, onGranted: null, onWarning: null };
 }
 
 function defaultRequest(path, payload) {
@@ -77,6 +78,28 @@ function defaultOnGranted(body) {
     if (body && Array.isArray(body.lockoutPcIds)) {
         try { w.npcReports?.seedLockouts?.(body.lockoutPcIds); } catch (e) { /* the 30 s check still runs */ }
     }
+}
+
+/**
+ * The desk NPC's line when one try is left (body.warning, written by the scenario). Shown as a bark
+ * from the desk NPC over the open form, with its voice if it has one. Plain text: the bark system
+ * writes it with textContent. No line from the server means nothing is shown.
+ */
+function defaultOnWarning(deskId, text) {
+    const w = win();
+    const npcId = formFor(deskId)?.npc;
+    if (!w || !npcId || typeof w.barkSystem?.showBark !== 'function') return;
+    const npc = w.npcManager?.getNPC?.(npcId);
+    if (!npc) return;
+    w.barkSystem.showBark({
+        npcId: npc.id,
+        npcName: npc.displayName,
+        message: text,
+        avatar: npc.avatar,
+        phoneId: npc.phoneId,
+        useTTS: npc.npcType === 'person' && !!npc.voice,
+        overMinigame: true
+    });
 }
 
 function formsObject() {
@@ -128,6 +151,17 @@ export async function send({ deskId, username, what, answers, pcId } = {}) {
     const result = resultOf(status, body);
     const setGlobal = cfg.setGlobal || defaultSetGlobal;
     const emit = cfg.emit || defaultEmit;
+    // A reset can open a found mailbox, and a refusal that uses up the tries can burn the desk
+    // (onFailGlobal): the server already holds these globals, the browser mirrors them.
+    // Done before the events below, so a mapping on helpdesk_answered can read the new global.
+    if ((result === 'granted' || result === 'refused') && body && body.globals && typeof body.globals === 'object') {
+        for (const [name, value] of Object.entries(body.globals)) {
+            try { setGlobal(name, value); } catch (e) { console.warn('[helpdesk-client] global not written', e); }
+        }
+    }
+    if (result === 'refused' && typeof deskId === 'string' && deskId && typeof body.warning === 'string' && body.warning) {
+        try { (cfg.onWarning || defaultOnWarning)(deskId, body.warning.slice(0, 200)); } catch (e) { console.warn('[helpdesk-client] warning not shown', e); }
+    }
     if (typeof deskId === 'string' && deskId) {
         try { setGlobal(`helpdesk_${deskId}_result`, result); } catch (e) { console.warn('[helpdesk-client] global not written', e); }
         const detail = { deskId, result };
@@ -137,12 +171,6 @@ export async function send({ deskId, username, what, answers, pcId } = {}) {
         emit(`helpdesk_answered:${deskId}`, detail);
     }
     if (result === 'granted') {
-        // A reset can open a found mailbox: the server already holds these globals, the browser mirrors them.
-        if (body && body.globals && typeof body.globals === 'object') {
-            for (const [name, value] of Object.entries(body.globals)) {
-                try { setGlobal(name, value); } catch (e) { console.warn('[helpdesk-client] global not written', e); }
-            }
-        }
         try { (cfg.onGranted || defaultOnGranted)(body); } catch (e) { console.warn('[helpdesk-client] onGranted threw', e); }
     }
     return { result, body };

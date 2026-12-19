@@ -221,9 +221,10 @@ test('unlock mode saves nothing and calls nothing', async () => {
     assert.equal(ui.split('handleSaveCard(').length - 1, 1, 'one Save button, on the clone read screen');
 });
 
-test('a server error on the record is swallowed: the save still stands', async () => {
+// A dropped connection (no status) is not a refusal: the copy stands, as before. A 403 is covered below.
+test('a network error on the record is swallowed: the save still stands', async () => {
     reset();
-    window.ApiClient = { cloneCard: async () => { throw Object.assign(new Error('No card copier'), { status: 403 }); } };
+    window.ApiClient = { cloneCard: async () => { throw new Error('Failed to fetch'); } };
     await processGameActionTags(['clone_keycard:FIN-DANA-01'], { showNotification() {} });
     const m = minigameFrom(started[0][2]);
     m.handleSaveCard(started[0][2].cardToClone);
@@ -280,4 +281,49 @@ test('clone_keycard carries the NPC rfidCard RFID fields, so the reader shows th
     assert.equal(cardField.value, 4430, 'the reader shows #4430, matching the badge log');
     const facilityField = display.fields.find(f => f.label === 'Facility');
     assert.equal(facilityField.value, 42);
+});
+
+// A chat clone waits for the server before it tells the story the copy was made (EH lodge slice 7 fix M2).
+test('a chat clone the server refuses (403) emits no card_cloned, drops the saved card and closes as cancelled', async () => {
+    reset();
+    const emitted = [], completed = [];
+    window.eventDispatcher = { emit: (n) => emitted.push(n) };
+    window.ApiClient.cloneCard = async () => { const e = new Error('No card copier'); e.status = 403; throw e; };
+    await processGameActionTags(['clone_keycard:FIN-DANA-01'], { showNotification() {} });
+    const m = minigameFrom(started[0][2]);
+    m.complete = (ok) => completed.push(ok);
+    const realSetTimeout = globalThis.setTimeout;
+    globalThis.setTimeout = (fn, ms) => realSetTimeout(fn, ms > 100 && ms < 4000 ? 0 : ms);
+    try {
+        m.handleSaveCard(started[0][2].cardToClone);
+        await new Promise(r => realSetTimeout(r, 20));
+    } finally { globalThis.setTimeout = realSetTimeout; }
+    assert.deepEqual(emitted, [], 'the story is not told the copy was made');
+    assert.deepEqual(completed, [false]);
+    assert.equal(cloner.scenarioData.saved_cards.length, 0, 'the copier does not keep a copy the server refused');
+    assert.equal(m.gameResult.cardSaved, false);
+});
+
+test('a chat clone the server records emits card_cloned once, after the answer', async () => {
+    reset();
+    const emitted = [];
+    let answered = false;
+    window.eventDispatcher = { emit: (n) => emitted.push([n, answered]) };
+    window.ApiClient.cloneCard = async () => { await settle(); answered = true; return { recorded: true }; };
+    await processGameActionTags(['clone_keycard:FIN-DANA-01'], { showNotification() {} });
+    const m = minigameFrom(started[0][2]);
+    m.handleSaveCard(started[0][2].cardToClone);
+    assert.deepEqual(emitted, [], 'nothing is emitted before the server answers');
+    await new Promise(r => setTimeout(r, 20));
+    assert.deepEqual(emitted, [['card_cloned', true]]);
+});
+
+test('a held-card clone still emits card_cloned at once (no wait)', async () => {
+    reset();
+    const emitted = [];
+    window.eventDispatcher = { emit: (n) => emitted.push(n) };
+    const badge = { id: 'ian_spare_badge', type: 'keycard', takeable: false, name: "Ian's badge", card_id: 'IT-IAN-01', rfid_protocol: 'EM4100' };
+    keycardBranch()({ objectId: 'inventory_keycard', scenarioData: badge }, window);
+    minigameFrom(started[0][2]).handleSaveCard(badge);
+    assert.deepEqual(emitted, ['card_cloned']);
 });

@@ -1,0 +1,13 @@
+{
+  "key": "67b7407f993342a4437822ded294209a",
+  "npc": "david_torres",
+  "text": "You had Ruth suspended. I watched Security walk her back to the lab, and I brought the upload forward. One region's schedule has already gone.",
+  "voice": "Schedar",
+  "style": "Senior engineer in his late forties, born in Madrid and twenty years in England. Speak with a consistent light Castilian Spanish accent in fluent British English throughout — do not shift to any other accent. Low, soft pitch; slow, worn pace. Exhausted and grieving, past the point of lying; quietly desperate rather than angry.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m05_insider_trading",
+  "source": "generate",
+  "generated": "2026-12-19",
+  "recorded_at": "2026-12-19T14:59:34Z"
+}

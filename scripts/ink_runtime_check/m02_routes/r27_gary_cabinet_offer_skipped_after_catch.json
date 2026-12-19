@@ -1,0 +1,33 @@
+{
+ "globals": {},
+ "steps": [
+  {
+   "note": "r27 (B1 S3-2c): after the cabinet catch, Gary does not offer the cabinet again, even after a reload. The permission is still set."
+  },
+  {
+   "talk": "gary",
+   "knot": "on_cabinet_picked",
+   "picks": [
+    "It is."
+   ]
+  },
+  {
+   "talk": "gary",
+   "knot": "offer_cabinet",
+   "reload": true
+  },
+  {
+   "notSaid": [
+    "Filing cabinet, behind you"
+   ]
+  },
+  {
+   "expect": {
+    "gary_cabinet_permission": true
+   }
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

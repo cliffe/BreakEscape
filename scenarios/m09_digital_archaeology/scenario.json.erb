@@ -278,14 +278,14 @@ hax_maps << text_map("global_variable_changed:cage_opened", "value === true && g
 hax_maps << text_map("global_variable_changed:cage_opened", "value === true && !globalVars.m05_found_pipeline_list",
                      "That box behind her is the last of the night. The legacy files.")
 hax_maps << text_map("global_variable_changed:cage_opened", "value === true && !globalVars.m05_found_pipeline_list",
-                     "She gets to it when you pass her for the cabinet, or leave the cage. She won't stop for asking.", msg_delay: 5000)
+                     "Open that cabinet and she'll feed the box while your back's turned.", msg_delay: 5000)
 hax_maps << text_map("global_variable_changed:cage_opened", "value === true && globalVars.m05_found_pipeline_list && globalVars.m05_recruiter_deal_accepted",
                      "That box behind her is the last of the night. The legacy files.")
 hax_maps << text_map("global_variable_changed:cage_opened", "value === true && globalVars.m05_found_pipeline_list && globalVars.m05_recruiter_deal_accepted",
-                     "She gets to it when you pass her for the cabinet, or leave the cage. She won't stop for asking.", msg_delay: 5000)
+                     "Open that cabinet and she'll feed the box while your back's turned.", msg_delay: 5000)
 hax_maps << { "eventPattern" => "global_variable_changed:nightshade_file_held", "condition" => "value === true && globalVars.cage_opened && !globalVars.legacy_clock_run", "onceOnly" => true, "setGlobal" => { "legacy_clock_run" => true } }
 hax_maps << { "eventPattern" => "room_exited", "condition" => "data.roomId === 'restricted_cage' && globalVars.cage_opened && !globalVars.legacy_clock_run", "setGlobal" => { "legacy_clock_run" => true } }
-hax_maps << text_map("room_entered:restricted_cage", nil, "That cabinet takes a print. She stamps everything.", delay: 2000, msg_delay: 8000)
+hax_maps << text_map("room_entered:restricted_cage", "!globalVars.plan_cabinet_opened", "That cabinet takes a print. She stamps everything.", delay: 2000, msg_delay: 8000)
 # Teaching R2-m5: the biometric lesson, once the print has opened the cabinet.
 hax_maps << text_map("objective_task_completed:open_plan_cabinet", nil, "She can change a PIN tomorrow. She can't change her thumb, and she's left it on every stamp she owns.", delay: 2000, msg_delay: 8000)
 # Alignment R6 r6-1: not once the cage is open (she has left the hatch).
@@ -342,13 +342,14 @@ hax_maps << { "eventPattern" => "game_loaded", "setGlobal" => { "in_cage" => fal
 hax_maps << { "eventPattern" => "global_variable_changed:deck_choice_made", "condition" => "value === true", "onceOnly" => true, "unlockDoor" => "sorensen_office" }
 hax_maps << { "eventPattern" => "door_unlock_attempt", "condition" => "data.connectedRoom === 'sorensen_office' && globalVars.deck_choice_made", "unlockDoor" => "sorensen_office", "cooldown" => 0 }
 hax_maps << { "eventPattern" => "game_loaded", "condition" => "globalVars.deck_choice_made && !globalVars.office_entered", "unlockDoor" => "sorensen_office" }
-hax_maps << read_text("global_variable_changed:deck_choice_made", "value === true && !globalVars.afterwards_heard", "afterwards", "That's done. A word when you can.", "afterwards_texted", skip: "afterwards_heard", delay: 2500, once: true)
-hax_maps << read_text("game_loaded", "globalVars.deck_choice_made && !globalVars.afterwards_texted && !globalVars.afterwards_heard", "afterwards", "That's done. A word when you can.", "afterwards_texted", skip: "afterwards_heard", msg_delay: 15000)
+hax_maps << read_text("global_variable_changed:deck_choice_made", "value === true && !globalVars.afterwards_heard && globalVars.cage_bin === 'derek_file' && !globalVars.m08_nightshade_tidied && globalVars.deck_pulled !== 'none' && globalVars.deck_pulled !== 'her_file'", "afterwards", "Her deck's wiping. Open my thread.", "afterwards_texted", skip: "afterwards_heard", delay: 2500, once: true)
+hax_maps << read_text("game_loaded", "globalVars.deck_choice_made && !globalVars.afterwards_texted && !globalVars.afterwards_heard && globalVars.cage_bin === 'derek_file' && !globalVars.m08_nightshade_tidied && globalVars.deck_pulled !== 'none' && globalVars.deck_pulled !== 'her_file'", "afterwards", "Her deck's wiping. Open my thread.", "afterwards_texted", skip: "afterwards_heard", msg_delay: 15000)
 hax_maps << { "eventPattern" => "room_entered:sorensen_office", "onceOnly" => true, "setGlobal" => { "office_entered" => true } }
-hax_maps << text_map("room_entered:sorensen_office", "globalVars.sleeper_named", "Her cracker. Use it anyway.")
+hax_maps << text_map("room_entered:sorensen_office", "globalVars.sleeper_named", "That's Kowalczyk's cracker. Use it anyway.")
 # Blind m09 M2: buying the name skips the Harwick & Lowe box, and the objective says what that cost.
+# m6/m17: cost of the unopened box only; the invoice payoff keeps the ledger line.
 hax_maps << text_map("global_variable_changed:sleeper_named", "value === true && !globalVars.hl_box_opened",
-                     "Bought, not found. The box in the open stacks would have narrowed it to two names, for nothing. We're in an ENTROPY ledger now, next to his orders.", delay: 9000)
+                     "Bought, not found. The box in the open stacks would have narrowed it to two names and cost us nothing.", delay: 9000)
 # Educational R1 E-m9: credit the lease-date deduction when the ledger was read.
 hax_maps << text_map("objective_task_completed:open_the_safe", "!globalVars.sleeper_named && !globalVars.rent_ledger_read", "Safe's open. Kowalczyk will want to hear about her toy.")
 hax_maps << text_map("objective_task_completed:open_the_safe", "!globalVars.sleeper_named && globalVars.rent_ledger_read", "Lease date. She picked a number she'd never forget, then printed it at the top of every page.")
@@ -368,13 +369,13 @@ hax_maps << { "eventPattern" => "item_picked_up:keycard", "condition" => "data.i
 hax_maps << { "eventPattern" => "door_unlock_attempt", "condition" => "data.connectedRoom === 'salvage_cage'", "onceOnly" => true, "setGlobal" => { "salvage_keypad_seen" => true } }
 hax_maps << { "eventPattern" => "door_unlocked", "condition" => "data.connectedRoom === 'salvage_cage'", "onceOnly" => true, "setGlobal" => { "salvage_opened" => true } }
 # Educational R1 E-M2: the Kerckhoffs point the chart makes (A3-37).
-hax_maps << text_map("global_variable_changed:salvage_opened", "value === true", "She never wrote a code down. She hung the key beside the lock. A cipher is only as safe as its key.", delay: 2000, msg_delay: 6000)
+hax_maps << text_map("global_variable_changed:salvage_opened", "value === true", "The key was hanging beside the lock.", delay: 2000, msg_delay: 6000)
 # Gated on the coded line: flag1_read_heard is set as the read-out gives it. Tried first, the
 # hint waits for the line (second arm); tried after, it goes at once (first arm). Never both.
 hax_maps << text_map("global_variable_changed:salvage_keypad_seen", "value === true && !globalVars.m02_gary_protected && globalVars.flag1_read_heard",
-                     "The catalogue line is Vigenère. The key is the cage's own bay word on her shelf-mark chart. The word itself won't open it. If it's new to you, there's an archive-code field guide. Ask me.", set: { "archive_code_guide_offered" => true })
+                     "If the coded line is new to you, there's an archive-code field guide. Ask me.", set: { "archive_code_guide_offered" => true })
 hax_maps << text_map("global_variable_changed:flag1_read_heard", "value === true && !globalVars.m02_gary_protected && globalVars.salvage_keypad_seen",
-                     "The catalogue line is Vigenère. The key is the cage's own bay word on her shelf-mark chart. The word itself won't open it. If it's new to you, there's an archive-code field guide. Ask me.", set: { "archive_code_guide_offered" => true }, delay: 2000)
+                     "If the coded line is new to you, there's an archive-code field guide. Ask me.", set: { "archive_code_guide_offered" => true }, delay: 2000)
 hax_maps << { "eventPattern" => "global_variable_changed:salvage_keypad_seen", "condition" => "value === true && globalVars.m02_gary_protected", "onceOnly" => true, "setGlobal" => { "archive_code_guide_offered" => true } }
 hax_maps << text_map("room_entered:salvage_cage", nil, "Field guide for his box is ready. Say the word.", set: { "tomb_beta_guide_offered" => true })
 
@@ -391,9 +392,9 @@ hax_maps.concat(hax_rerings("globalVars.identity_scene_started && !globalVars.id
 hax_maps << call_map("global_variable_changed:flag4_submitted", "value === true && globalVars.identity_scene_started && !globalVars.identity_scene_done", "identity_resume", delay: 1500, voiced: true, forced: false, cooldown0: true)
 
 # Flag 4 and the read (S4 §4 row 10, §6.3). Text, not voiced.
-hax_maps << read_text("global_variable_changed:flag4_submitted", "value === true && globalVars.identity_scene_done && !globalVars.hour_read_started && !globalVars.hour_read_texted", "hour_read", "The job on his box has a clock on it.", "hour_read_texted", skip: "hour_read_started", delay: 1500)
-hax_maps << read_text("global_variable_changed:identity_scene_done", "value === true && globalVars.flag4_submitted && !globalVars.hour_read_started && !globalVars.hour_read_texted", "hour_read", "The job on his box has a clock on it.", "hour_read_texted", skip: "hour_read_started", delay: 3000)
-hax_maps << read_text("game_loaded", "globalVars.flag4_submitted && globalVars.identity_scene_done && !globalVars.hour_read_started && !globalVars.hour_read_texted", "hour_read", "The job on his box has a clock on it.", "hour_read_texted", skip: "hour_read_started", msg_delay: 20000)
+hax_maps << read_text("global_variable_changed:flag4_submitted", "value === true && globalVars.identity_scene_done && !globalVars.hour_read_started && !globalVars.hour_read_texted", "hour_read", "Open my thread. The job on his box is on a timer.", "hour_read_texted", skip: "hour_read_started", delay: 1500)
+hax_maps << read_text("global_variable_changed:identity_scene_done", "value === true && globalVars.flag4_submitted && !globalVars.hour_read_started && !globalVars.hour_read_texted", "hour_read", "Open my thread. The job on his box is on a timer.", "hour_read_texted", skip: "hour_read_started", delay: 3000)
+hax_maps << read_text("game_loaded", "globalVars.flag4_submitted && globalVars.identity_scene_done && !globalVars.hour_read_started && !globalVars.hour_read_texted", "hour_read", "Open my thread. The job on his box is on a timer.", "hour_read_texted", skip: "hour_read_started", msg_delay: 20000)
 hax_maps << text_map("global_variable_changed:flag4_submitted", "value === true && !globalVars.identity_scene_started && !globalVars.nightshade_file_held",
                      "Nightshade's file first. It's in the plan cabinet in the restricted cage.", once: false, delay: 1500)
 hax_maps << text_map("global_variable_changed:flag4_submitted", "value === true && !globalVars.identity_scene_started && globalVars.nightshade_file_held && !globalVars.flag3_submitted",
@@ -464,7 +465,7 @@ hax_maps << text_map("global_variable_changed:legacy_box_read", "value === true 
 # Educational R1 E-M3: name the motives the notes column shows (A3-38), after the remark.
 hax_maps << text_map("global_variable_changed:legacy_remark_sent", "value === true", "Read the notes column. A son, a drink, boredom, a lonely night. That's how Sorensen chose them, and how she kept them.", delay: 5000)
 # Educational R1 E-M3: the recruiter's method, once Noor has been told (A3-39).
-hax_maps << text_map("global_variable_changed:noor_told", "value === true", "A bonus in her first week. Her dad's dialysis already on file. Kindness first, then the need.", delay: 3000)
+hax_maps << text_map("global_variable_changed:noor_told", "value === true", "A bonus in her first week, and her dad's dialysis already on file.", delay: 3000)
 # Educational R1 E-M4: leavers' access is now a line in HaX's "[About the name.]" topic
 # (the VM-checked wording), so the A3-40 text is withdrawn rather than said twice.
 # Educational R1 E-n1: the guard's log (A3-41).
@@ -496,17 +497,18 @@ hax_maps << text_map("global_variable_changed:reading_finished", "value === true
                      "He bet on Derek's file. He was right. Don't let it bother you.")
 # Full-route playtest #13: the optional cross-reference gets a pointer when it unlocks.
 hax_maps << text_map("global_variable_changed:ledger_read_heard", "value === true && !globalVars.sleeper_shortlist && !globalVars.sleeper_named",
-                     "Harwick & Lowe's boxes are in the open stacks, by their bay label. The lid takes that file number.", delay: 6000)
+                     "Harwick & Lowe's boxes are in the open stacks, by their bay label. The lid takes a file number.", delay: 6000)
 hax_maps << text_map("global_variable_changed:case_file_read", "value === true && globalVars.m06_monitoring_enabled",
                      "Your tags, from HashChain. Someone's paying rent on a building in Montana that isn't this one.")
 # Blind playtest 2026-11-18: the shredding optional looked unwinnable. Asking gets nothing; the
 # plan cabinet holds the thing she did not schedule. Appended at the end of the list (mapping indexes).
 hax_maps << text_map("objective_task_completed:open_plan_cabinet", "globalVars.sorensen_fate === 'left' && !globalVars.nightshade_file_held",
-                     "She won't stop for asking. Find something in that cabinet she never put on her list, and show her.", delay: 9000)
+                     "Asking won't do it. Show her something.", delay: 9000)
 
-# Blind m09 stuck (appended, never inserted): once the ledger has been read out and the cage is open, the
-# Recruiter's task shows as open, and a player who has not been rung within 45 s gets a pointer.
-hax_maps << { "eventPattern" => "global_variable_changed:ledger_read_heard", "condition" => "value === true && globalVars.cage_opened", "onceOnly" => true, "unlockTask" => "answer_the_offer" }
+# Blind m09 stuck (appended, never inserted): once the ledger has been read out and the cage is open,
+# a player who has not been rung within 45 s gets a pointer. The original unlock of answer_the_offer
+# stays at this index (mapping indexes); PX t4 moved the unlock itself to recruiter_call_started, appended last.
+hax_maps << { "eventPattern" => "global_variable_changed:ledger_read_heard", "condition" => "value === true && globalVars.cage_opened", "onceOnly" => true }
 hax_maps << { "eventPattern" => "global_variable_changed:ledger_read_heard", "condition" => "value === true && globalVars.cage_opened && !globalVars.recruiter_call_started", "onceOnly" => true,
               "sendTimedMessage" => { "delay" => 45000, "skipIfGlobal" => "recruiter_call_started", "message" => "Nothing more to pull here yet. Leave the cage and walk the building. The Recruiter will ring, and her offer is what opens the director's office." } }
 
@@ -531,12 +533,12 @@ hax_maps << { "eventPattern" => "object_interacted", "condition" => "data.object
 hax_maps << text_map("item_unlocked", "data.itemId === 'plan_cabinet' && !globalVars.nightshade_file_held", "That's Nightshade's file in there. Open it and it's yours.", delay: 6500)
 # S1-4 follow-up: the task now completes when the file is taken, so the pointer above (kept for its index) can no longer fire; this one fires when the cabinet opens.
 hax_maps << text_map("item_unlocked", "data.itemId === 'plan_cabinet' && globalVars.sorensen_fate === 'left' && !globalVars.nightshade_file_held",
-                     "She won't stop for asking. Find something in that cabinet she never put on her list, and show her.", delay: 16000)
+                     "Asking won't do it. Show her something.", delay: 16000)
 # S4-10: HaX's word once the wipe race ends. Appended last (the server keys eventMappings by index).
 hax_maps << text_map("global_variable_changed:beta_uplink_cut", "value === true && !globalVars.beta_wiped",
                      "Got it. His full list stays with us. His notice is in our thread, to send or to hold. Netherton's landed. Tell me when you're ready to come in.", delay: 4000)
 hax_maps << text_map("global_variable_changed:beta_wiped", "value === true && !globalVars.beta_uplink_cut",
-                     "Too late. The notice is safe, I copied it off his box when you found it. It's in our thread, to send or to hold. Netherton's landed. Tell me when you're ready to come in.", delay: 4000)
+                     "Too late. The wipe cut the list. The notice is in our thread. Netherton's landed.", delay: 4000)
 # S4 review M2: a reload mid-race has no pointer (the two game_loaded texts above are gated off). Appended last.
 hax_maps << text_map("game_loaded", "globalVars.beta_wipe_started && !globalVars.beta_uplink_cut && !globalVars.beta_wiped",
                      "The count's still running. Server closet, east of the open stacks. Pull his uplink.", msg_delay: 3000)
@@ -569,6 +571,64 @@ hax_maps << { "eventPattern" => "npc_hostile_state_changed", "cooldown" => 0,
 hax_maps << { "eventPattern" => "npc_hostile_state_changed", "cooldown" => 0,
               "condition" => "data.npcId === 'old_coyote' && data.isHostile === false && data.reset === true",
               "setGlobal" => { "old_coyote_struck" => false } }
+# PX majors, appended last (mapping indexes).
+hax_maps << text_map("global_variable_changed:legacy_clock_run", "value === true && !globalVars.legacy_files_saved",
+                     "Behind you, the shredder takes a full box. The legacy files.")
+hax_maps << text_map("global_variable_changed:recruiter_offer", "value === 'double_crossed'",
+                     "She's ringing Kowalczyk. I can't reach Netherton in the air.", delay: 2000)
+hax_maps << text_map("global_variable_changed:cage_bin", "globalVars.cage_bin === 'letters' && globalVars.tran_outcome === 'left'",
+                     "The J.T. in these letters is Tran. Show him.", delay: 2500)
+hax_maps << { "eventPattern" => "global_variable_changed:cage_bin", "condition" => "value === 'letters' && globalVars.tran_outcome === 'left'", "onceOnly" => true, "unlockTask" => "stop_the_tape_wipe" }
+hax_maps << { "eventPattern" => "global_variable_changed:tran_outcome", "condition" => "value !== 'left'", "onceOnly" => true, "unlockTask" => "stop_the_tape_wipe" }
+hax_maps << { "eventPattern" => "room_entered:sorensen_office", "onceOnly" => true, "unlockTask" => "find_the_deed" }
+hax_maps << { "eventPattern" => "global_variable_changed:beta_wipe_started", "condition" => "value === true", "onceOnly" => true, "unlockTask" => "pull_the_uplink" }
+hax_maps << { "eventPattern" => "global_variable_changed:beta_uplink_cut", "condition" => "value === true", "onceOnly" => true, "completeTask" => "pull_the_uplink", "unlockAim" => "report_in", "unlockTask" => "find_the_deed" }
+hax_maps << { "eventPattern" => "global_variable_changed:beta_wiped", "condition" => "value === true && !globalVars.beta_uplink_cut", "onceOnly" => true, "completeTask" => "pull_the_uplink", "unlockAim" => "report_in", "unlockTask" => "find_the_deed" }
+hax_maps << { "eventPattern" => "global_variable_changed:start_debrief", "condition" => "value === true", "onceOnly" => true, "unlockAim" => "report_in" }
+hax_maps << call_map("room_entered", "globalVars.tesseract_call_done && !globalVars.tesseract_call_closed && !globalVars.beta_wipe_started", "tesseract_understood", voiced: false,
+                     comment: "M13: re-offer Understood if the call closed before the tap.")
+hax_maps << call_map("conversation_closed:agent_0x99", "globalVars.tesseract_call_done && !globalVars.tesseract_call_closed && !globalVars.beta_wipe_started", "tesseract_understood", voiced: false, delay: 800)
+# PX round 2, appended last (mapping indexes).
+hax_maps << { "eventPattern" => "item_unlocked", "condition" => "data.itemId === 'plan_cabinet'", "onceOnly" => true, "setGlobal" => { "plan_cabinet_opened" => true } }
+hax_maps << { "eventPattern" => "global_variable_changed:legacy_clock_run", "condition" => "value === true && globalVars.sorensen_fate !== 'talked' && globalVars.sorensen_fate !== 'ko'", "onceOnly" => true, "completeTask" => "stop_the_shredding" }
+# Afterwards bark names the bin and tape that went (OC1/M2). Conditions use && only.
+hax_maps << read_text("global_variable_changed:deck_choice_made", "value === true && !globalVars.afterwards_heard && globalVars.cage_bin === 'letters' && globalVars.deck_pulled === 'none'", "afterwards", "Her deck's wiping. Open my thread.", "afterwards_texted", skip: "afterwards_heard", delay: 2500, once: true)
+hax_maps << read_text("game_loaded", "globalVars.deck_choice_made && !globalVars.afterwards_texted && !globalVars.afterwards_heard && globalVars.cage_bin === 'letters' && globalVars.deck_pulled === 'none'", "afterwards", "Her deck's wiping. Open my thread.", "afterwards_texted", skip: "afterwards_heard", msg_delay: 15000)
+hax_maps << read_text("global_variable_changed:deck_choice_made", "value === true && !globalVars.afterwards_heard && globalVars.cage_bin === 'letters' && globalVars.deck_pulled === 'her_file'", "afterwards", "Her deck's wiping. Open my thread.", "afterwards_texted", skip: "afterwards_heard", delay: 2500, once: true)
+hax_maps << read_text("game_loaded", "globalVars.deck_choice_made && !globalVars.afterwards_texted && !globalVars.afterwards_heard && globalVars.cage_bin === 'letters' && globalVars.deck_pulled === 'her_file'", "afterwards", "Her deck's wiping. Open my thread.", "afterwards_texted", skip: "afterwards_heard", msg_delay: 15000)
+hax_maps << read_text("global_variable_changed:deck_choice_made", "value === true && !globalVars.afterwards_heard && globalVars.cage_bin === 'letters' && globalVars.deck_pulled !== 'none' && globalVars.deck_pulled !== 'her_file'", "afterwards", "Her deck's wiping. Open my thread.", "afterwards_texted", skip: "afterwards_heard", delay: 2500, once: true)
+hax_maps << read_text("game_loaded", "globalVars.deck_choice_made && !globalVars.afterwards_texted && !globalVars.afterwards_heard && globalVars.cage_bin === 'letters' && globalVars.deck_pulled !== 'none' && globalVars.deck_pulled !== 'her_file'", "afterwards", "Her deck's wiping. Open my thread.", "afterwards_texted", skip: "afterwards_heard", msg_delay: 15000)
+hax_maps << read_text("global_variable_changed:deck_choice_made", "value === true && !globalVars.afterwards_heard && globalVars.cage_bin === 'nightshade_copy' && globalVars.deck_pulled === 'none'", "afterwards", "Her deck's wiping. Open my thread.", "afterwards_texted", skip: "afterwards_heard", delay: 2500, once: true)
+hax_maps << read_text("game_loaded", "globalVars.deck_choice_made && !globalVars.afterwards_texted && !globalVars.afterwards_heard && globalVars.cage_bin === 'nightshade_copy' && globalVars.deck_pulled === 'none'", "afterwards", "Her deck's wiping. Open my thread.", "afterwards_texted", skip: "afterwards_heard", msg_delay: 15000)
+hax_maps << read_text("global_variable_changed:deck_choice_made", "value === true && !globalVars.afterwards_heard && globalVars.cage_bin === 'nightshade_copy' && globalVars.deck_pulled === 'her_file'", "afterwards", "Her deck's wiping. Open my thread.", "afterwards_texted", skip: "afterwards_heard", delay: 2500, once: true)
+hax_maps << read_text("game_loaded", "globalVars.deck_choice_made && !globalVars.afterwards_texted && !globalVars.afterwards_heard && globalVars.cage_bin === 'nightshade_copy' && globalVars.deck_pulled === 'her_file'", "afterwards", "Her deck's wiping. Open my thread.", "afterwards_texted", skip: "afterwards_heard", msg_delay: 15000)
+hax_maps << read_text("global_variable_changed:deck_choice_made", "value === true && !globalVars.afterwards_heard && globalVars.cage_bin === 'nightshade_copy' && globalVars.deck_pulled !== 'none' && globalVars.deck_pulled !== 'her_file'", "afterwards", "Her deck's wiping. Open my thread.", "afterwards_texted", skip: "afterwards_heard", delay: 2500, once: true)
+hax_maps << read_text("game_loaded", "globalVars.deck_choice_made && !globalVars.afterwards_texted && !globalVars.afterwards_heard && globalVars.cage_bin === 'nightshade_copy' && globalVars.deck_pulled !== 'none' && globalVars.deck_pulled !== 'her_file'", "afterwards", "Her deck's wiping. Open my thread.", "afterwards_texted", skip: "afterwards_heard", msg_delay: 15000)
+hax_maps << read_text("global_variable_changed:deck_choice_made", "value === true && !globalVars.afterwards_heard && globalVars.cage_bin === 'derek_file' && globalVars.m08_nightshade_tidied && globalVars.deck_pulled === 'none'", "afterwards", "Her deck's wiping. Open my thread.", "afterwards_texted", skip: "afterwards_heard", delay: 2500, once: true)
+hax_maps << read_text("game_loaded", "globalVars.deck_choice_made && !globalVars.afterwards_texted && !globalVars.afterwards_heard && globalVars.cage_bin === 'derek_file' && globalVars.m08_nightshade_tidied && globalVars.deck_pulled === 'none'", "afterwards", "Her deck's wiping. Open my thread.", "afterwards_texted", skip: "afterwards_heard", msg_delay: 15000)
+hax_maps << read_text("global_variable_changed:deck_choice_made", "value === true && !globalVars.afterwards_heard && globalVars.cage_bin === 'derek_file' && globalVars.m08_nightshade_tidied && globalVars.deck_pulled === 'her_file'", "afterwards", "Her deck's wiping. Open my thread.", "afterwards_texted", skip: "afterwards_heard", delay: 2500, once: true)
+hax_maps << read_text("game_loaded", "globalVars.deck_choice_made && !globalVars.afterwards_texted && !globalVars.afterwards_heard && globalVars.cage_bin === 'derek_file' && globalVars.m08_nightshade_tidied && globalVars.deck_pulled === 'her_file'", "afterwards", "Her deck's wiping. Open my thread.", "afterwards_texted", skip: "afterwards_heard", msg_delay: 15000)
+hax_maps << read_text("global_variable_changed:deck_choice_made", "value === true && !globalVars.afterwards_heard && globalVars.cage_bin === 'derek_file' && globalVars.m08_nightshade_tidied && globalVars.deck_pulled !== 'none' && globalVars.deck_pulled !== 'her_file'", "afterwards", "Her deck's wiping. Open my thread.", "afterwards_texted", skip: "afterwards_heard", delay: 2500, once: true)
+hax_maps << read_text("game_loaded", "globalVars.deck_choice_made && !globalVars.afterwards_texted && !globalVars.afterwards_heard && globalVars.cage_bin === 'derek_file' && globalVars.m08_nightshade_tidied && globalVars.deck_pulled !== 'none' && globalVars.deck_pulled !== 'her_file'", "afterwards", "Her deck's wiping. Open my thread.", "afterwards_texted", skip: "afterwards_heard", msg_delay: 15000)
+hax_maps << read_text("global_variable_changed:deck_choice_made", "value === true && !globalVars.afterwards_heard && globalVars.cage_bin === 'derek_file' && !globalVars.m08_nightshade_tidied && globalVars.deck_pulled === 'none'", "afterwards", "Her deck's wiping. Open my thread.", "afterwards_texted", skip: "afterwards_heard", delay: 2500, once: true)
+hax_maps << read_text("game_loaded", "globalVars.deck_choice_made && !globalVars.afterwards_texted && !globalVars.afterwards_heard && globalVars.cage_bin === 'derek_file' && !globalVars.m08_nightshade_tidied && globalVars.deck_pulled === 'none'", "afterwards", "Her deck's wiping. Open my thread.", "afterwards_texted", skip: "afterwards_heard", msg_delay: 15000)
+hax_maps << read_text("global_variable_changed:deck_choice_made", "value === true && !globalVars.afterwards_heard && globalVars.cage_bin === 'derek_file' && !globalVars.m08_nightshade_tidied && globalVars.deck_pulled === 'her_file'", "afterwards", "Her deck's wiping. Open my thread.", "afterwards_texted", skip: "afterwards_heard", delay: 2500, once: true)
+hax_maps << read_text("game_loaded", "globalVars.deck_choice_made && !globalVars.afterwards_texted && !globalVars.afterwards_heard && globalVars.cage_bin === 'derek_file' && !globalVars.m08_nightshade_tidied && globalVars.deck_pulled === 'her_file'", "afterwards", "Her deck's wiping. Open my thread.", "afterwards_texted", skip: "afterwards_heard", msg_delay: 15000)
+hax_maps << read_text("global_variable_changed:deck_choice_made", "value === true && !globalVars.afterwards_heard && globalVars.cage_bin !== 'letters' && globalVars.cage_bin !== 'nightshade_copy' && globalVars.cage_bin !== 'derek_file'", "afterwards", "Her deck's wiping. Open my thread.", "afterwards_texted", skip: "afterwards_heard", delay: 2500, once: true)
+hax_maps << read_text("game_loaded", "globalVars.deck_choice_made && !globalVars.afterwards_texted && !globalVars.afterwards_heard && globalVars.cage_bin !== 'letters' && globalVars.cage_bin !== 'nightshade_copy' && globalVars.cage_bin !== 'derek_file'", "afterwards", "Her deck's wiping. Open my thread.", "afterwards_texted", skip: "afterwards_heard", msg_delay: 15000)
+# PX round 3, appended last (mapping indexes).
+hax_maps << text_map("global_variable_changed:recruiter_secret", "value === 'denied'",
+                     "You told her you never dealt with her in October. I'll remember that.", delay: 2500)
+hax_maps << text_map("game_loaded", "globalVars.recruiter_secret === 'denied' && globalVars.recruiter_call_started",
+                     "You told her you never dealt with her in October. I'll remember that.", msg_delay: 18000)
+# PX t4, appended last (mapping indexes): answer_the_offer opens when the Recruiter's call starts.
+hax_maps << { "eventPattern" => "global_variable_changed:recruiter_call_started", "condition" => "value === true", "onceOnly" => true, "unlockTask" => "answer_the_offer" }
+# OC13, appended last (mapping indexes): HaX texts once when Dillard sees a knockout in the open stacks.
+# npc_ko carries npcId only (no room), so this gates on old_coyote, the other NPC in that room.
+hax_maps << text_map("npc_ko:old_coyote",
+                     "data.npcId === 'old_coyote' && globalVars.tran_alerted && !globalVars.archive_guard_ko",
+                     "Dillard saw that. He's not moving yet. Don't give him a reason.",
+                     msg_delay: 5000)
 
 rec_maps = []
 rec_maps << { "eventPattern" => "room_entered:restricted_cage", "setGlobal" => { "in_cage" => true }, "cooldown" => 0 }
@@ -784,7 +844,7 @@ rec_maps << call_map("global_variable_changed:cage_opened", "value === true && #
     then the deck. %>
           { "section": "WHAT THE PURGE TOOK", "lines": [
             { "text": "Saved from the bins: Derek Lawson's file.", "condition": "globalVars.cage_bin === 'derek_file'" },
-            { "text": "Shredded: the Social Fabric letters. Nobody warned Teresa Villanueva.", "condition": "globalVars.cage_bin === 'derek_file' && !globalVars.m08_nightshade_tidied" },
+            { "text": "Shredded: the Social Fabric letters. Without the letters we had no date and nothing to put in front of Teresa Villanueva.", "condition": "globalVars.cage_bin === 'derek_file' && !globalVars.m08_nightshade_tidied" },
             { "text": "Shredded: what Nightshade cleared from his locker.", "condition": "globalVars.cage_bin === 'derek_file' && globalVars.m08_nightshade_tidied" },
             { "text": "Saved from the bins: the Social Fabric letters. Teresa Villanueva was warned.", "condition": "globalVars.cage_bin === 'letters'" },
             { "text": "Saved from the bins: what Nightshade cleared from his locker.", "condition": "globalVars.cage_bin === 'nightshade_copy'" },
@@ -912,9 +972,9 @@ rec_maps << call_map("global_variable_changed:cage_opened", "value === true && #
         { "taskId": "talk_at_the_hatch", "title": "Talk to Sorensen at the cage hatch", "type": "custom", "status": "active" },
         { "taskId": "open_the_cage", "title": "Get through the cage gate", "type": "custom", "status": "active" },
         { "taskId": "open_plan_cabinet", "title": "Take Nightshade's file from the plan cabinet in the restricted cage", "type": "collect_items", "targetItemIds": ["nightshade_file"], "targetCount": 1, "status": "active" },
-        { "taskId": "match_the_hand", "title": "Compare the hand on Nightshade's file (0x47, 2011) with the notebook scan in HaX's case file, then tell HaX what you see in the chat", "type": "custom", "status": "locked" },
-        { "taskId": "stop_the_shredding", "title": "Stop Sorensen's shredding (asking won't work)", "type": "custom", "status": "locked", "optional": true },
-        { "taskId": "stop_the_tape_wipe", "title": "Stop Jesse Tran's tape wipe in the server closet", "type": "custom", "status": "active", "optional": true }
+        { "taskId": "match_the_hand", "title": "Compare the handwriting with HaX's notebook scan, then tell HaX", "type": "custom", "status": "locked" },
+        { "taskId": "stop_the_shredding", "title": "Stop Sorensen's shredding", "type": "custom", "status": "locked", "optional": true },
+        { "taskId": "stop_the_tape_wipe", "title": "Stop Jesse Tran's tape wipe in the server closet", "type": "custom", "status": "locked", "optional": true }
       ]
     },
     {
@@ -943,7 +1003,7 @@ rec_maps << call_map("global_variable_changed:cage_opened", "value === true && #
         { "taskId": "open_the_safe", "title": "Open Sorensen's safe", "type": "unlock_object", "targetObject": "director_safe", "status": "active" },
         { "taskId": "take_the_reading", "title": "Take the file Sorensen quoted from", "type": "collect_items", "targetItemIds": ["the_reading"], "targetCount": 1, "showProgress": true, "status": "active" },
         { "taskId": "take_tape_room_card", "title": "Take the tape room key card", "type": "collect_items", "targetItemIds": ["tape_room_keycard"], "targetCount": 1, "showProgress": true, "status": "active", "onComplete": { "unlockAim": "take_tomb_beta" } },
-        { "taskId": "find_the_deed", "title": "Find Tomb Gamma's deed and construction file", "type": "collect_items", "targetItemIds": ["lease_file"], "targetCount": 1, "showProgress": true, "status": "active" }
+        { "taskId": "find_the_deed", "title": "Find Tomb Gamma's deed and construction file", "type": "collect_items", "targetItemIds": ["lease_file"], "targetCount": 1, "showProgress": true, "status": "locked", "optional": true }
       ]
     },
     {
@@ -963,6 +1023,7 @@ rec_maps << call_map("global_variable_changed:cage_opened", "value === true && #
         { "taskId": "submit_control_flag", "title": "Take full control of Tomb Beta's server and submit it at the drop link", "type": "submit_flags",
           "targetFlags": ["tomb_beta_station:tomb_beta_server-flag2"], "targetCount": 1, "currentCount": 0, "showProgress": true, "status": "active" },
         { "taskId": "hear_the_mirror_job", "title": "Hear what the server is mirroring to Tomb Gamma", "type": "custom", "status": "locked" },
+        { "taskId": "pull_the_uplink", "title": "Pull his uplink in the server closet", "type": "custom", "status": "locked" },
         { "taskId": "send_the_notice", "title": "Send his vendor notice, or hold it (HaX thread: \"His notice\")", "type": "custom", "status": "locked", "optional": true }
       ]
     },
@@ -972,7 +1033,7 @@ rec_maps << call_map("global_variable_changed:cage_opened", "value === true && #
       "description": "Task Force Null is on the ground at Helena's airfield. When you're done, tell HaX to bring you in.",
       "status": "locked",
       "order": 5,
-      "unlockCondition": { "aimCompleted": "take_tomb_beta" },
+      "unlockCondition": { "globalVariable": "beta_uplink_cut" },
       "missionConclusion": true,
       "concludeRequires": { "tasksCompleted": ["submit_catalogue_flag", "submit_ledger_flag", "submit_owner_flag", "submit_control_flag"] },
       "conclusionScreen": { "type": "bond_visualiser" },
@@ -1740,6 +1801,10 @@ rec_maps << call_map("global_variable_changed:cage_opened", "value === true && #
           "takeable": false,
           "revealOnGlobal": "beta_wipe_started",
           "observations": "His uplink. The lights on it are going mad.",
+          "observationVariants": [
+            { "condition": "globalVars.beta_uplink_cut", "value": "His uplink, pulled. The lead hangs loose and the lights are out." },
+            { "condition": "globalVars.beta_wiped", "value": "His uplink. Every light on it is dark. The wipe finished." }
+          ],
           "triggerOnInteract": [
             { "type": "hint", "condition": "globalVars.beta_uplink_cut", "message": "Pulled. The lead hangs loose." },
             { "type": "hint", "condition": "globalVars.beta_wiped", "message": "Dead. Nothing left on the other end." },
@@ -2255,9 +2320,9 @@ rec_maps << call_map("global_variable_changed:cage_opened", "value === true && #
               "takeable": true,
               "readable": true,
               "text": "SAFETYNET -- INTAKE 2011 -- CANDIDATE ASSESSMENT\nCandidate: 0x47, provisional. Age: 23.\nAssessor's notes: Seen 7 November. Again on the 17th. Idealistic, tired already. Will wait if asked properly.\nAsk properly.\nNo payment. Belief is the payment.\nAssessor: initialled, not signed.",
-              "observations": "Candidate 0x47 is Nightshade. A SAFETYNET training form, fifteen years old. The assessor's notes are in a sloping hand. The g in 'Again' loops back on itself. Both sevens are crossed.",
-              "_comment": "Full-route playtest #8: 'a hand you have seen tonight' only once the notebook scan has been read.",
-              "observationVariants": [ { "condition": "globalVars.notebook_read", "value": "Candidate 0x47 is Nightshade. A SAFETYNET training form, fifteen years old. The assessor's notes are in a sloping hand you have seen tonight. The g in 'Again' loops back on itself. Both sevens are crossed." } ],
+              "observations": "Candidate 0x47 is Nightshade. A SAFETYNET training form, fifteen years old. The assessor's notes are in a sloping hand.",
+              "_comment": "M4/OC3: the item does not do the hand match; the identity scene asks the player.",
+              "observationVariants": [ { "condition": "globalVars.notebook_read", "value": "Candidate 0x47 is Nightshade. A SAFETYNET training form, fifteen years old. The assessor's notes are in a sloping hand." } ],
               "onPickup": { "setVariable": { "nightshade_file_held": true } },
               "puzzle_graph_role": "evidence"
             }
@@ -2631,7 +2696,7 @@ rec_maps << call_map("global_variable_changed:cage_opened", "value === true && #
           "readable": true,
           "readDisplay": "gameDisplay",
           "addToNotes": false,
-          "observations": "A box of blank label stock.",
+          "observations": "A cardboard box on the shelf.",
           "observationVariants": [
             { "condition": "globalVars.deck_pulled === 'alpha_tapes' && globalVars.identity_scene_done", "value": "Typed sheets, stencilled ALPHA, with one enciphered line at the foot." }
           ],
@@ -2799,15 +2864,17 @@ rec_maps << call_map("global_variable_changed:cage_opened", "value === true && #
     }
   },
 
-<%# Carry-over (CONTRACT §5.2; FA §3.1, §22): 46 imports (43, plus m08's
-    accused_vector, accused_phantom and named_on_evidence at alignment R1 m9) and eight
+<%# Carry-over (CONTRACT §5.2; FA §3.1, §22): 47 imports (43, plus m08's
+    accused_vector, accused_phantom and named_on_evidence at alignment R1 m9, plus
+    m02 ghost_keys_used at S2: a Ghost deal counts only if the keys were used, plus m08
+    nightshade_line_heard (MI2, PX #170): 48 in all) and eight
     `completed`, read-only, all through m09_carryover_vars.ink. The default
     branch of every import is the never-played canon. %>
   "importGlobals": [
 <% imports = [
   ['m01_first_contact', 'final_choice', '""'], ['m01_first_contact', 'maya_ko', 'false'], ['m01_first_contact', 'kevin_ko', 'false'], ['m01_first_contact', 'sarah_ko', 'false'],
   ['m02_ransomed_trust', 'gary_protected', 'false'], ['m02_ransomed_trust', 'insider_asset_arrested', 'false'], ['m02_ransomed_trust', 'reeves_fate', '""'],
-  ['m02_ransomed_trust', 'patient_assaulted', 'false'], ['m02_ransomed_trust', 'exposed_hospital', 'false'], ['m02_ransomed_trust', 'ghost_deal_accepted', 'false'], ['m02_ransomed_trust', 'paid_ransom', 'false'],
+  ['m02_ransomed_trust', 'patient_assaulted', 'false'], ['m02_ransomed_trust', 'exposed_hospital', 'false'], ['m02_ransomed_trust', 'ghost_deal_accepted', 'false'], ['m02_ransomed_trust', 'ghost_keys_used', 'false'], ['m02_ransomed_trust', 'paid_ransom', 'false'],
   ['m03_ghost_in_the_machine', 'victoria_fate', '""'], ['m03_ghost_in_the_machine', 'danny_fate', '""'], ['m03_ghost_in_the_machine', 'danny_ko', 'false'], ['m03_ghost_in_the_machine', 'directive_decoded', 'false'],
   ['m04_critical_failure', 'crew_lost', 'false'], ['m04_critical_failure', 'disclosure_choice', '""'], ['m04_critical_failure', 'voltage_captured', 'false'], ['m04_critical_failure', 'lore_safehouse_address_found', 'false'],
   ['m05_insider_trading', 'recruiter_deal_accepted', 'false'], ['m05_insider_trading', 'recruiter_deal_confessed', 'false'], ['m05_insider_trading', 'found_pipeline_list', 'false'], ['m05_insider_trading', 'torres_turned', 'false'], ['m05_insider_trading', 'final_choice', '""'],
@@ -2815,7 +2882,7 @@ rec_maps << call_map("global_variable_changed:cage_opened", "value === true && #
   ['m07_architects_gambit', 'teacher_discussed', 'false'], ['m07_architects_gambit', 'architect_echo_heard', 'false'], ['m07_architects_gambit', 'team_assignment', '""'], ['m07_architects_gambit', 'debrief_stance', '""'], ['m07_architects_gambit', 'found_tomb_gamma', 'false'],
   ['m08_the_mole', 'nightshade_triple_agent', 'false'], ['m08_the_mole', 'nightshade_arrested', 'false'], ['m08_the_mole', 'nightshade_ko_before_fate', 'false'], ['m08_the_mole', 'tomb_gamma_location_known', 'false'],
   ['m08_the_mole', 'nightshade_tidied', 'false'], ['m08_the_mole', 'debrief_stance', '""'], ['m08_the_mole', 'netherton_ko', 'false'], ['m08_the_mole', 'netherton_hostile', 'false'], ['m08_the_mole', 'hax_ko', 'false'],
-  ['m08_the_mole', 'accused_vector', 'false'], ['m08_the_mole', 'accused_phantom', 'false'], ['m08_the_mole', 'named_on_evidence', 'false']
+  ['m08_the_mole', 'accused_vector', 'false'], ['m08_the_mole', 'accused_phantom', 'false'], ['m08_the_mole', 'named_on_evidence', 'false'], ['m08_the_mole', 'nightshade_line_heard', 'false']
 ]
 completed = %w[m01_first_contact m02_ransomed_trust m03_ghost_in_the_machine m04_critical_failure m05_insider_trading m06_follow_the_money m07_architects_gambit m08_the_mole]
 rows = imports.map { |m, v, d| %Q(    { "from": "#{m}", "var": "#{v}", "default": #{d} }) } +
@@ -2897,6 +2964,7 @@ rows = imports.map { |m, v, d| %Q(    { "from": "#{m}", "var": "#{v}", "default"
 
     "stacks_entered": false,
     "cage_opened": false,
+    "plan_cabinet_opened": false,
     "in_cage": false,
     "nightshade_file_held": false,
     "notebook_read": false,
@@ -2987,6 +3055,9 @@ rows = imports.map { |m, v, d| %Q(    { "from": "#{m}", "var": "#{v}", "default"
     "beta_wipe_started": false,
     "beta_uplink_cut": false,
     "beta_wiped": false,
-    "archive_guard_ko": false
+    "archive_guard_ko": false,
+    "hatch_asked_wren": false,
+    "notice_held": false,
+    "tran_hostile": false
   }
 }

@@ -29,11 +29,14 @@ VAR park_returns = 0
 VAR park_hold_seen = false
 // Blind A m2: the splice is in this room; reading it gives the player one more thing to put to him.
 VAR splice_found = false
+// Local: set in splice, read in stand_down (survives reload; the splice visit count does not).
+VAR splice_asked = false
 // Confirm-run minor: counted in ink variables (visit counts don't survive a reload).
 // The two refusals are offered until each has been heard twice; the second one
 // carries the "signed number" cue, and then the dead options leave the hub.
 VAR refuse_count = 0
 VAR paid_count = 0
+VAR projection_nudge_said = false
 
 === start ===
 {park_ko:
@@ -85,8 +88,9 @@ Narrator: He is kneeling at an open junction box on the control run to the trans
 ~ refuse_count = refuse_count + 1
 {refuse_count > 1:
     Thomas Park: {&Still no.|I said no.|Words aren't going to move this wire.}
-    {not casualty_projection_found:
-        Narrator: Talk won't move him. A signed casualty figure might.
+    {not casualty_projection_found and not projection_nudge_said:
+        ~ projection_nudge_said = true
+        Narrator: He was told the building was empty. Mercer's casualty projection, in the control room, might reach him.
     }
     -> hub
 }
@@ -94,15 +98,16 @@ Thomas Park: No.
 
 Narrator: He doesn't look up. The stripped wire in his hand stays a finger's width from the terminal.
 
-Thomas Park: I lean four inches and this building loses its backup. Talk quieter.
+Thomas Park: I lean in and this building loses its backup. Talk quieter.
 -> hub
 
 === paid ===
 ~ paid_count = paid_count + 1
 {paid_count > 1:
     Thomas Park: {&Same answer. A building.|I told you. I don't ask.}
-    {not casualty_projection_found:
-        Narrator: He won't argue. Show him something he can't argue with.
+    {not casualty_projection_found and not projection_nudge_said:
+        ~ projection_nudge_said = true
+        Narrator: He was told the building was empty. Mercer's casualty projection, in the control room, might reach him.
     }
     -> hub
 }
@@ -111,6 +116,7 @@ Thomas Park: Asking is how you end up in a room with someone like you.
 -> hub
 
 === splice ===
+~ splice_asked = true
 Narrator: For the first time his hands stop.
 
 Thomas Park: That's not mine. I cut wires. I don't listen in.
@@ -141,9 +147,7 @@ Narrator: He lays the wire down on the mat and puts his hands on his knees.
 
 Thomas Park: I'm not helping you. Put that on record. I'm just not doing this one.
 
-{splice:
-    Thomas Park: That tap on the north run. Find who put it in. It wasn't me.
-- else:
+{not splice_asked:
     Thomas Park: The north trunk run's tapped. Months ago. Not me.
 }
 
@@ -243,7 +247,7 @@ Narrator: The junction box cover is back on, finger-tight. His flashlight lies o
 ~ after_cut_seen = true
 Narrator: Park is already shouldering his bag. The control run behind him is cut clean.
 Thomas Park: It's done. You're late.
-Thomas Park: I opened the transfer switch. Shout at me, or find someone who can close it.
+Thomas Park: I opened the transfer switch. It stays open till a crew comes.
 ~ after_cut_quiet = true
 -> after_cut_hub
 

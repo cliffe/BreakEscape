@@ -1,0 +1,33 @@
+{
+ "globals": {
+  "ransom_decision_made": true,
+  "slow_path_window_open": true,
+  "paid_ransom": false,
+  "ward_recovering": false,
+  "ghost_keys_used": false,
+  "bed4_manually_stabilised": false,
+  "patient_bed4_deceased": false,
+  "patient_bed4_ko": false
+ },
+ "steps": [
+  {
+   "note": "r9c (S10 R1 M1): offline route, Pryce never bagged, debrief opened before the death timer. The count includes him, so HaX must name Bed 4."
+  },
+  {
+   "talk": "debrief",
+   "picks": [
+    "Tell me what it cost"
+   ]
+  },
+  {
+   "said": [
+    "Four people died in that window",
+    "Mr Pryce in Bed 4 died"
+   ],
+   "notSaid": [
+    "It would have been four",
+    "You bagged Mr Pryce"
+   ]
+  }
+ ]
+}

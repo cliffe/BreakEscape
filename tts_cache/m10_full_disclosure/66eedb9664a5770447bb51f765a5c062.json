@@ -1,0 +1,13 @@
+{
+  "key": "66eedb9664a5770447bb51f765a5c062",
+  "npc": "victoria_gallery",
+  "text": "I walk out, and I call Zero Day off their buy at four. Their share dies with the order.",
+  "voice": "Despina",
+  "style": "CEO and former conference speaker, late forties. Speak with a consistent British Received Pronunciation accent throughout -- do not shift to any other accent. Smooth, low-to-mid pitch; unhurried, polished pace. Cool, precise and amused; never raises her voice, because she has never needed to.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m10_full_disclosure",
+  "source": "generate",
+  "generated": "2026-12-19",
+  "recorded_at": "2026-12-19T02:44:35Z"
+}

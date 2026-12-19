@@ -238,6 +238,7 @@ VAR tess_loose2_said = false  // and the next one, said once on the next talk
 VAR clue_bench_log = false
 VAR casualty_sheet_read = false
 VAR margin_note_read = false
+VAR core_files_read = false   // blind m10 r1 m2: set when the core host file index is read; gates the notice argument
 VAR phone_voice_is_hax = false
 VAR cut_by_hand = false
 VAR cut_step = 0
@@ -246,6 +247,7 @@ VAR voltage_print_lifted = false
 VAR keypad_dusted = false
 VAR backdoor_channel_live = false
 VAR hax_jammed = false
+VAR hax_stair_told = false  // PX-M3: synced global; HaX has given the gallery jam warning
 VAR at_keypad = false
 VAR lock_guard_challenged = false
 VAR lock_guard_known = false
@@ -293,6 +295,7 @@ VAR victoria_line_done = false
 VAR vos_secret_used = false
 VAR victoria_gallery = ""
 VAR victoria_sold = false
+VAR trace_burnt = false
 VAR vos_outcome = ""   // "stood_aside" / "bought" / "refused" / "ko" / "avoided" / "arrested_here" (S6)
 VAR head_start_killed = ""
 VAR share_zero_day = "live"
@@ -300,6 +303,7 @@ VAR share_resale = "none"
 VAR backdoor_closed = false
 VAR accused = ""
 VAR officer_out = ""
+VAR sleeper_closed = false  // PX slice 1c A: two wrong names; sleeper aim closed, not completed
 VAR wren_held = false
 VAR kowalczyk_gone_ahead = false
 VAR kowalczyk_ko = false
@@ -513,9 +517,10 @@ VAR close_zero_day = ""
     ~ close_human = "none"
 }
 
-// close_zero_day: Vos named when he held the gallery and wasn't bought.
+// close_zero_day: Vos named when he held the gallery and the player took him on
+// (arrest or knock-out). Blind m10 r1 m3: a player who never dealt with him did not name him.
 {
-- (m03_victoria_fate == "arrested" or m03_victoria_fate == "ko" or m03_victoria_fate == "") and vos_outcome != "bought":
+- (m03_victoria_fate == "arrested" or m03_victoria_fate == "ko" or m03_victoria_fate == "") and (vos_outcome == "arrested_here" or vos_outcome == "ko"):
     ~ close_zero_day = "vos_named"
 - else:
     ~ close_zero_day = "trading"

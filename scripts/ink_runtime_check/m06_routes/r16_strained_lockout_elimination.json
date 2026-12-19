@@ -13,7 +13,7 @@
 {"set": {"server_passphrase_known": true}},
 {"room": "server_room"},
 {"talk": "phone", "picks": ["Remind me where we are", "I'm good for now"]},
-{"said": ["Someone here has a reason to ring the FCA"]},
+{"said": ["Get onto the backend. The first account is the way in."]},
 {"notSaid": ["Get it from her", "on that floor"]},
 {"talk": "irina", "picks": ["password strength", "That's all for now"]},
 {"expect": {"found_password_lists": true}},

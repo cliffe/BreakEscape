@@ -1,0 +1,77 @@
+{
+  "scenario_brief": "TEST: Phone text re-bark\n\nHaX texts you a few seconds in, then again later. Dana texts in between. Read the Instructions note to hold the texts, then open and close threads to check that a text you have already read never pops up again as a toast.",
+  "endGoal": "Read the texts.",
+  "startRoom": "test_room",
+
+  "globalVariables": {},
+
+  "objectives": [
+    {
+      "aimId": "read_texts",
+      "title": "Read the Texts",
+      "description": "Check your phone.",
+      "status": "active",
+      "order": 0,
+      "tasks": [
+        { "taskId": "open_phone", "title": "Open your phone", "type": "custom", "status": "active" }
+      ]
+    }
+  ],
+
+  "startItemsInInventory": [
+    {
+      "type": "phone",
+      "name": "Your Phone",
+      "takeable": true,
+      "phoneId": "player_phone",
+      "npcIds": ["agent_0x99", "dana_reyes"],
+      "observations": "Your phone."
+    }
+  ],
+
+  "rooms": {
+    "test_room": {
+      "type": "room_office",
+      "door_sign": "Test Room",
+      "connections": {},
+      "npcs": [
+        {
+          "id": "agent_0x99",
+          "displayName": "Agent HaX",
+          "npcType": "phone",
+          "storyPath": "scenarios/test_phone_rebark/ink/hax_hub.json",
+          "avatar": "assets/characters/agent_hax_headshot.png",
+          "phoneId": "player_phone",
+          "currentKnot": "hub",
+          "timedMessages": [
+            { "message": "HaX: the relay is up. Read it when you can.", "delay": 4000 },
+            { "message": "HaX: second check. The window is still open.", "delay": 14000 }
+          ]
+        },
+        {
+          "id": "dana_reyes",
+          "displayName": "Dana Reyes",
+          "npcType": "phone",
+          "storyPath": "scenarios/test_phone_rebark/ink/dana_hub.json",
+          "avatar": "assets/npc/avatars/npc_alice.png",
+          "phoneId": "player_phone",
+          "currentKnot": "hub",
+          "timedMessages": [
+            { "message": "Dana: lunch is on me today.", "delay": 9000 }
+          ]
+        }
+      ],
+      "objects": [
+        {
+          "type": "notes",
+          "name": "Instructions",
+          "position": { "x": 2, "y": 2 },
+          "takeable": false,
+          "readable": true,
+          "text": "TEST: HaX texts at about 4 s and 14 s, Dana at about 9 s. This note holds barks while it is open. Read it at about 2 s and stay until about 16 s so the texts wait. Close: first HaX toast; click it to read both HaX rows. Close the phone: Dana toasts, the second HaX text does not. Phone closed with no note: every text toasts. Hold as above, close, and while the first HaX toast shows open Dana's thread instead; close: the second HaX text still toasts. Repeat that last run on a compact screen.",
+          "observations": "Test instructions."
+        }
+      ]
+    }
+  }
+}

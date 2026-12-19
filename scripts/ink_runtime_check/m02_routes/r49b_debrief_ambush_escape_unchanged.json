@@ -1,0 +1,25 @@
+{
+ "globals": {
+  "insider_ambushed": true,
+  "insider_asset_escaped": true,
+  "exposed_hospital": true
+ },
+ "steps": [
+  {
+   "note": "r49b (S2-16 control): the ambush route no longer retells the ambush (S5-11)."
+  },
+  {
+   "talk": "debrief",
+   "knot": "insider_status"
+  },
+  {
+   "said": [
+    "one more thing you should know"
+   ],
+   "notSaid": [
+    "standing at that relay",
+    "He put you on the floor"
+   ]
+  }
+ ]
+}
