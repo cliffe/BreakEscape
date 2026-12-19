@@ -138,6 +138,15 @@ test('m1: a panel return on the call screen shows the last NPC line once; the fl
     assert.equal(added.length, 1);
 });
 
+test('R2 m3: a panel return that finds no saved story spends the flag in the fresh-start branch too', () => {
+    const open = src.slice(src.indexOf('\n    async openConversation('), src.indexOf('\n    _showRestoredThread('));
+    const restoredAt = open.indexOf('        if (restored) {');
+    const elseAt = open.indexOf('\n        } else {', restoredAt);
+    assert.ok(restoredAt > 0 && elseAt > restoredAt, 'restored / fresh-start branches found');
+    assert.match(open.slice(restoredAt, elseAt), /this\._replayLastLineAfterPanel\(/);
+    assert.match(open.slice(elseAt, elseAt + 400), /this\.params\.panelReturn = false/);
+});
+
 test('m1: a form return (no panelReturn) and a terminal-look call replay nothing', () => {
     const added = [];
     const ui = { isCallMode: true, addMessage: (...a) => added.push(a) };
