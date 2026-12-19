@@ -76,7 +76,7 @@ test('4: the fifteen timed texts are short, current and on the aim', () => {
     assert.ok(texts.includes('You found the offline keys. Eight hours to the wards with those. Thirty minutes if they pay me.'));
     assert.ok(texts.some(t => t.endsWith('and the one after.')));
     assert.ok(texts.some(t => /said yes to my keys, then paid me anyway/.test(t)));
-    assert.ok(texts.some(t => /You said yes to my keys\. You have not used them\./.test(t)));
+    assert.ok(texts.some(t => /You said yes to my keys\. Saying yes isn't using them\. One pump on Ward 3/.test(t)));
 });
 
 test('5: G-89 branches on bed2_pump_hijacked', () => {

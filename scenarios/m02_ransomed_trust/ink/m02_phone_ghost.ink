@@ -481,7 +481,7 @@ One last thing. You won't find me, and there are a hundred and forty-six hospita
 #speaker:ghost
 
 {paid_ransom:
-    That's all from me. The wards are coming back.
+    That's all from me.
 - else:
     Go and see to your ward.
 }

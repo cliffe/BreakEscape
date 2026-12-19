@@ -161,6 +161,8 @@ ops_escrow_bed4 = [
 ]
 %>
 {
+  <%# S11 R1 M1: paying skips the unused safe tasks; an aim closed that way toasts "Aim closed", not a trophy. m02's only skip path. %>
+  "closedToastOnSkip": true,
   "scenario_brief": "St. Catherine's Regional went dark at 02:47. Every clinical system is encrypted, forty-seven patients are on generators, and the board votes at eight on paying ENTROPY's ransom. You're going in as the emergency security consultant their CTO asked for. Start at reception.",
 
   "show_scenario_brief": "once",
@@ -569,6 +571,7 @@ ops_escrow_bed4 = [
         {
           "taskId": "locate_safe",
           "title": "Find the PIN safe in the emergency store",
+          "skippedLabel": "not needed",
           "type": "enter_room",
           "targetRoom": "emergency_equipment_storage",
           "status": "active"
@@ -576,12 +579,14 @@ ops_escrow_bed4 = [
         {
           "taskId": "gather_pin_clues",
           "title": "Work out the four-digit override code",
+          "skippedLabel": "not needed",
           "type": "manual",
           "status": "active"
         },
         {
           "taskId": "crack_safe_pin",
           "title": "Open the safe",
+          "skippedLabel": "not needed",
           "type": "unlock_object",
           "targetObject": "emergency_storage_safe",
           "status": "active"
@@ -1025,7 +1030,7 @@ ops_escrow_bed4 = [
               "eventPattern": "global_variable_changed:ransom_decision_made",
               "condition": "value === true && globalVars.insider_badge_id_found === true && !globalVars.insider_identified && !globalVars.inspected_asset_post && !globalVars.read_night_rota",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 30000, "skipIfGlobal": "insider_identified", "message": "Before the comms relay: SC-4471 is still in the building. The boardroom is west of the handover room. Read the post log there and name them." }
+              "sendTimedMessage": { "delay": 30000, "skipIfGlobal": "insider_identified", "message": "Before the comms relay: whoever carries SC-4471 is still in the building. The boardroom is west of handover. Read its post log and name them." }
             },
             {
               "_comment": "Round 2 confirmation (F4): the post log's already read, so don't send the player back to it. The night-rota-only case is the twin appended last on this list (S9).",
@@ -1640,7 +1645,7 @@ ops_escrow_bed4 = [
               "eventPattern": "global_variable_changed:ransom_decision_made",
               "condition": "value === true && globalVars.insider_badge_id_found === true && !globalVars.insider_identified && globalVars.read_night_rota === true && !globalVars.inspected_asset_post",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 30000, "skipIfGlobal": "insider_identified", "message": "Before the comms relay: SC-4471 is still in the building. The rota names who stands the boardroom post. Name them." }
+              "sendTimedMessage": { "delay": 30000, "skipIfGlobal": "insider_identified", "message": "Before the comms relay: whoever carries SC-4471 is still in the building. The rota names who stands the boardroom post. Name them." }
             },
             {
               "_comment": "Blind-run fix: the strike fired with Ghost's text only, and a blind tester had no direction. HaX points at Ward 3 without naming the Device Register or the monitor. Appended last (indexed). Ghost's text lands 1 s after the strike, this 4 s after.",
@@ -2026,7 +2031,7 @@ ops_escrow_bed4 = [
     Ghost is a phone NPC in the start room, registered at game start and never knocked out,
     so the two setters with no nurse guard live here: Doyle and Raval register only when
     the ward loads (npc-lazy-loader.js), and a setter on their lists would not exist for a
-    player who has not been there. The three reaction texts stay last on this list. %>
+    player who has not been there. Later story-fix twins (S10, S11) are appended after the reaction texts. %>
             {
               "eventPattern": "global_variable_changed:bed2_pump_hijacked",
               "condition": "value === true && !globalVars.ghost_deal_accepted",
@@ -2177,7 +2182,7 @@ ops_escrow_bed4 = [
               "eventPattern": "global_variable_changed:bed2_pump_hijacked",
               "condition": "value === true && globalVars.ghost_deal_accepted === true",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 1000, "deliverWhileTalking": true, "message": "You said yes to my keys. You have not used them. Ward 3 is still mine. Three minutes." }
+              "sendTimedMessage": { "delay": 1000, "deliverWhileTalking": true, "message": "You said yes to my keys. Saying yes isn't using them. One pump on Ward 3 is mine now. So are the lights. Three minutes." }
             }
           ]
         },
