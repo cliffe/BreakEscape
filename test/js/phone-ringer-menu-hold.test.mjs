@@ -91,7 +91,13 @@ function openPhone(w, { thread = 'other', wait = true, ui = false } = {}) {
         host.className = 'phone-chat-minigame';
         host.innerHTML = `<div class="phone-screen">
             <div class="phone-header" id="phone-status-bar">85%</div>
-            <div class="conversation-view">
+            <div class="contact-list-view" style="display: none;">
+                <div class="contact-list-header">Messages</div>
+                <div class="contact-list"></div>
+            </div>
+            <div class="conversation-view" style="display: flex;">
+                <div class="conversation-header" id="conversation-header">HaX</div>
+                <div class="messages-container"></div>
                 <div class="choices-container">
                     <button type="button" class="choice-button" id="hax-choice">Ask HaX</button>
                 </div>
@@ -99,6 +105,8 @@ function openPhone(w, { thread = 'other', wait = true, ui = false } = {}) {
         </div>`;
         const header = host.querySelector('.phone-header');
         Object.defineProperty(header, 'offsetHeight', { value: 32, configurable: true });
+        const convHeader = host.querySelector('.conversation-header');
+        Object.defineProperty(convHeader, 'offsetHeight', { value: 40, configurable: true });
         w.win.document.body.appendChild(host);
         const phoneUi = Object.create(PhoneChatUI.prototype);
         phoneUi.container = host;
@@ -392,22 +400,80 @@ test('with no choice, the hold cap still applies while the menu stays up', async
     } finally { w.restore(); }
 });
 
-test('the held strip sits below the status bar', async () => {
+test('the held strip sits below the conversation header, not over it', async () => {
     const w = makeWorld({ npcs: [caller, other] });
     try {
         const phone = openPhone(w, { ui: true });
         await ring(w, { disableClose: true });
         await w.advance(AUTO_ANSWER_MS + 200);
         const strip = phone.host.querySelector('.phone-incoming-call-held');
-        const header = phone.host.querySelector('.phone-header');
+        const status = phone.host.querySelector('.phone-header');
+        const convHeader = phone.host.querySelector('.conversation-header');
+        const conv = phone.host.querySelector('.conversation-view');
         assert.ok(strip);
-        assert.ok(header);
-        assert.equal(strip.style.top, '32px', 'placed at the status bar height');
-        assert.notEqual(strip.style.top, '0px');
-        assert.match(uiSrc, /header\.offsetHeight/);
+        assert.ok(status);
+        assert.ok(convHeader);
+        assert.equal(strip.previousElementSibling, convHeader, 'following sibling of the conversation header');
+        assert.equal(convHeader.nextElementSibling, strip);
+        assert.equal(strip.parentElement, conv);
+        const cs = w.win.getComputedStyle(strip);
+        assert.notEqual(cs.position, 'absolute', 'in the layout flow, not an overlay');
+        assert.equal(cs.position, 'relative');
+        assert.match(cssSrc, /\.phone-incoming-call\.phone-incoming-call-held \{[^}]*position:\s*relative;/);
         assert.match(cssSrc, /\.phone-incoming-call\.phone-incoming-call-held \{[^}]*border:\s*2px solid/);
         assert.match(cssSrc, /\.phone-incoming-call-held-text \{[^}]*font-family:\s*'GNF'/);
         assert.match(cssSrc, /\.phone-incoming-call\.phone-incoming-call-held \{[^}]*border-radius:\s*0;/);
+        assert.doesNotMatch(uiSrc, /header\.offsetHeight/);
+    } finally { w.restore(); }
+});
+
+test('hiding the held strip leaves no leftover spacing', async () => {
+    const w = makeWorld({ npcs: [caller, other] });
+    try {
+        const phone = openPhone(w, { ui: true });
+        await ring(w, { disableClose: true });
+        await w.advance(AUTO_ANSWER_MS + 200);
+        const conv = phone.host.querySelector('.conversation-view');
+        const convHeader = phone.host.querySelector('.conversation-header');
+        const messages = phone.host.querySelector('.messages-container');
+        assert.ok(phone.host.querySelector('.phone-incoming-call-held'));
+        assert.equal(convHeader.nextElementSibling?.classList.contains('phone-incoming-call-held'), true);
+        phone.ui.hideIncomingCall();
+        assert.equal(phone.host.querySelector('.phone-incoming-call-held'), null);
+        assert.equal(phone.host.querySelector('.phone-incoming-call'), null);
+        assert.equal(convHeader.nextElementSibling, messages, 'header is followed by messages again');
+        assert.equal(conv.style.paddingTop, '');
+        assert.equal(conv.style.marginTop, '');
+        assert.equal(phone.host.querySelector('.phone-screen').style.paddingTop, '');
+    } finally { w.restore(); }
+});
+
+test('switching thread and contact list while held keeps the strip in flow', async () => {
+    const w = makeWorld({ npcs: [caller, other] });
+    try {
+        const phone = openPhone(w, { ui: true });
+        await ring(w, { disableClose: true });
+        await w.advance(AUTO_ANSWER_MS + 200);
+        const strip = phone.host.querySelector('.phone-incoming-call-held');
+        const status = phone.host.querySelector('.phone-header');
+        const conv = phone.host.querySelector('.conversation-view');
+        const list = phone.host.querySelector('.contact-list-view');
+        const convHeader = phone.host.querySelector('.conversation-header');
+        assert.equal(strip.previousElementSibling, convHeader);
+
+        conv.style.display = 'none';
+        list.style.display = 'flex';
+        phone.ui._placeHeldCallStrip();
+        assert.equal(phone.host.querySelector('.phone-incoming-call-held'), strip, 'same strip node');
+        assert.equal(strip.previousElementSibling, status, 'below the status bar on the contact list');
+        assert.equal(strip.parentElement.classList.contains('phone-screen'), true);
+        assert.equal(list.contains(strip), false);
+
+        list.style.display = 'none';
+        conv.style.display = 'flex';
+        phone.ui._placeHeldCallStrip();
+        assert.equal(strip.previousElementSibling, convHeader, 'back under the conversation header');
+        assert.equal(strip.parentElement, conv);
     } finally { w.restore(); }
 });
 

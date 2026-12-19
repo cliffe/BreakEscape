@@ -164,18 +164,21 @@
 .phone-incoming-call-answer { background: #2e8b3d; }
 .phone-incoming-call-decline { background: #b3302b; }
 
-/* Answered and held for a menu on another contact: a strip just below the status bar.
-   The thread and its choices stay visible and clickable. pointer-events none on the
-   strip (auto on Hang up) so a click that lands on the strip's box still reaches
-   whatever sits under a gap; z-index stays 50 so the strip paints above the thread.
-   top is set from the status bar's height when the strip is shown. */
+/* Answered and held for a menu on another contact: a strip in the layout flow,
+   below the conversation header (or the status bar on the contact list). The
+   thread header, messages and choices stay visible; content below shifts down.
+   pointer-events none on the strip (auto on Hang up) so a click that lands on
+   the strip's box still reaches whatever sits under a gap. */
 .phone-incoming-call.phone-incoming-call-held {
+  position: relative;
   inset: auto;
-  top: 0;
-  left: 0;
-  right: 0;
+  top: auto;
+  left: auto;
+  right: auto;
   bottom: auto;
   height: auto;
+  width: 100%;
+  flex-shrink: 0;
   z-index: 50;
   flex-direction: row;
   justify-content: space-between;
