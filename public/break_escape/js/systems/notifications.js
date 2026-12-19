@@ -23,6 +23,9 @@ const ICON_ART_PX = 48;
 const CLUE_ICON_PX = ICON_ART_PX * 2; // clue toast icon at 2x; body.hud-compact shows it at 1x (css/notifications.css)
 const heldNotifications = [];
 let holdTimer = null;
+// True when a toast was queued while a person-chat or phone-chat was open, so the
+// close release can let a Complete skip the waiting line (m2). Other panels leave it false.
+let heldDuringChat = false;
 
 export function shouldHoldNotification(type, panelOpen) {
     return !!panelOpen && HOLDABLE_TYPES.has(type);
@@ -328,7 +331,15 @@ function releaseHeldNotifications() {
     if (anyPanelOpen() || panelExpected()) return;
     clearInterval(holdTimer);
     holdTimer = null;
-    flushHeldEntries(heldNotifications, renderNotification);
+    // A chat close uses the same Complete-skips-the-line path as a phone line flush.
+    // Other panels keep the waiting line, so four Task Completes still come out two at a time.
+    if (heldDuringChat) {
+        heldDuringChat = false;
+        flushHeldEntries(heldNotifications, renderNotification);
+        return;
+    }
+    dropAgedFeedback(heldNotifications);
+    collapseHeldNotifications(heldNotifications.splice(0)).forEach((args) => renderNotification(...args));
 }
 
 /**
@@ -363,15 +374,24 @@ export function flushHeldNotifications() {
     // Person-chat holds until close. Phone-chat is a panel too, but its line flush
     // must still run, so the guard is the person-chat check alone.
     if (conversationHoldsToasts()) return 0;
-    return flushHeldEntries(heldNotifications, renderNotification);
+    const n = flushHeldEntries(heldNotifications, renderNotification);
+    heldDuringChat = false;
+    return n;
 }
 if (typeof window !== 'undefined') window.flushHeldNotifications = flushHeldNotifications;
 
 // heldAt: toasts moved back from the waiting line or pulled back by a panel get a fresh clock, so
 // their 15 s restarts (harmless)
+function chatPanelOpen(win = (typeof window !== 'undefined' ? window : {})) {
+    if (conversationHoldsToasts(win)) return true;
+    const m = win.MinigameFramework?.currentMinigame;
+    return !!(m && !m._ending && m._sceneType === 'phone-chat');
+}
+
 function pushHeld(entry, heldAt = Date.now()) {
     entry.heldAt = heldAt;
     heldNotifications.push(entry);
+    if (chatPanelOpen()) heldDuringChat = true;
 }
 
 // A toast raised just before a minigame opens (the task that completes on an unlock,
