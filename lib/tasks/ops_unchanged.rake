@@ -17,7 +17,9 @@
 #   3. It is replayed by test/lib/ops_unchanged_replay_test.rb, which `bin/ops-golden-compare`
 #      runs. Never recapture to make a diff pass; a diff means behaviour changed.
 # Normalisations are in OpsGolden: empty ACCESS_STATE_DEFAULTS keys absent from the fixture are
-# ignored, and the clock is frozen at the fixture's "clock".
+# ignored, and the clock is frozen at the fixture's "clock". Recapture of an unchanged scenario
+# keeps the existing JSON: per-render random values are reused from the stored fixture, and the
+# file is rewritten only when the replayed answers or state, or the script, have changed.
 namespace :ops do
   namespace :unchanged do
     desc 'Capture the ops_unchanged golden fixtures from the code as it stands (test environment, test lock)'

@@ -26,6 +26,13 @@
 #   3. the `referenced: true` mark Game#mark_referenced_objects! adds to a room object that something
 #      else in the scenario names (card 20b, a client-only hint) is dropped from both sides' answers, as the
 #      fixtures were captured before it existed.
+#
+# Capture is stable on an unchanged scenario: some templates draw per-render values
+# (lodge_ask_* / lodge_push_* rolls, ScenarioBinding PINs and passwords). Replay uses the
+# stored fixture, so those draws are compared there, but a fresh render redraws them and
+# would rewrite the golden. reuse_stored_render_values copies the stored draws onto the
+# fresh case; keep_existing_capture? then keeps the existing file when the replayed
+# answers and state still match and the script is otherwise unchanged.
 require 'json'
 
 module OpsGolden
@@ -45,6 +52,110 @@ module OpsGolden
 
   def dump(data)
     "#{JSON.pretty_generate(data)}\n"
+  end
+
+  SCRIPT_KEYS = %w[name clock description scenario playerState steps].freeze
+  RENDER_ROLL_KEY = /\A(?:lodge_ask_|lodge_push_)/
+  GENERATED_TOKEN = /\A(?:[A-Za-z0-9]{8}|\d{4})\z/
+
+  # Copy per-render random values from +stored+ onto +fresh+ so a recapture of an
+  # unchanged scenario plays the same script the golden already holds. Mutates +fresh+.
+  # If the live scenario has changed beyond those draws, +fresh+ is left as rendered.
+  def reuse_stored_render_values(fresh, stored)
+    return fresh unless stored.is_a?(Hash) && fresh.is_a?(Hash)
+
+    original = Marshal.load(Marshal.dump(fresh))
+    copy_render_rolls!(fresh['scenario'], stored['scenario'])
+    mapping = generated_token_mapping(stored['scenario'], fresh['scenario'])
+    apply_token_mapping!(fresh, mapping) if mapping
+    return fresh if script_equal?(fresh, stored)
+
+    fresh.replace(original)
+    fresh
+  end
+
+  # True when a fresh capture can keep the existing file: the script matches and the
+  # answers and state compare as replay does. Does not ignore any field replay checks.
+  def keep_existing_capture?(stored, fresh, defaults:)
+    return false unless stored.is_a?(Hash) && fresh.is_a?(Hash)
+    return false unless script_equal?(stored, fresh)
+
+    compare(stored['expected'] || {}, fresh['expected'] || {}, defaults: defaults).empty?
+  end
+
+  def script_equal?(left, right)
+    SCRIPT_KEYS.all? { |key| left[key] == right[key] }
+  end
+
+  def copy_render_rolls!(fresh, stored)
+    case fresh
+    when Hash
+      return unless stored.is_a?(Hash)
+
+      fresh.each do |key, value|
+        if RENDER_ROLL_KEY.match?(key.to_s) && stored.key?(key)
+          fresh[key] = stored[key]
+        else
+          copy_render_rolls!(value, stored[key])
+        end
+      end
+    when Array
+      return unless stored.is_a?(Array)
+
+      fresh.each_index { |i| copy_render_rolls!(fresh[i], stored[i]) }
+    end
+  end
+
+  # fresh generated token => stored token, or nil if the trees are not the same shape.
+  def generated_token_mapping(stored, fresh, mapping = {})
+    if stored.is_a?(Hash) && fresh.is_a?(Hash)
+      return nil unless stored.keys.sort == fresh.keys.sort
+
+      stored.each_key do |key|
+        return nil unless generated_token_mapping(stored[key], fresh[key], mapping)
+      end
+      mapping
+    elsif stored.is_a?(Array) && fresh.is_a?(Array)
+      return nil unless stored.size == fresh.size
+
+      stored.each_index do |i|
+        return nil unless generated_token_mapping(stored[i], fresh[i], mapping)
+      end
+      mapping
+    elsif stored.is_a?(String) && fresh.is_a?(String)
+      if stored != fresh && generated_token?(stored) && generated_token?(fresh)
+        return nil if mapping.key?(fresh) && mapping[fresh] != stored
+
+        mapping[fresh] = stored
+      end
+      mapping
+    elsif stored == fresh
+      mapping
+    else
+      stored.is_a?(String) || fresh.is_a?(String) ? mapping : nil
+    end
+  end
+
+  def generated_token?(value)
+    value.is_a?(String) && GENERATED_TOKEN.match?(value)
+  end
+
+  def apply_token_mapping!(value, mapping)
+    return value if mapping.nil? || mapping.empty?
+
+    case value
+    when Hash
+      value.each { |key, child| value[key] = apply_token_mapping!(child, mapping) }
+      value
+    when Array
+      value.map! { |child| apply_token_mapping!(child, mapping) }
+    when String
+      mapping.keys.sort_by { |token| -token.length }.reduce(value) do |text, token|
+        text.gsub(token, mapping[token])
+      end
+    else
+      value
+    end
   end
 
   # Plays the script on a game built from the fixture. +test+ is an ActionDispatch::IntegrationTest
