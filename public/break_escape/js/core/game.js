@@ -3840,17 +3840,24 @@ function nearestObjectStandClearOfNpcs(obj, player) {
     return null;
 }
 
+// Why the last covered retry was refused (a test hook for live proofs; null when it ran)
+function refuseCoveredRetry(reason) {
+    window.__coveredRetryReason = reason;
+    return false;
+}
+
 function retryCoveredFarTap(obj) {
-    if (coveredTapRetried || !obj || obj.doorProperties || obj._isNPC) return false;
-    if (roomHasActiveHostile()) return false;
+    if (coveredTapRetried) return refuseCoveredRetry('spent');
+    if (!obj || obj.doorProperties || obj._isNPC) return refuseCoveredRetry('not-object');
+    if (roomHasActiveHostile()) return refuseCoveredRetry('hostile');
     const player = window.player;
-    if (!player) return false;
+    if (!player) return refuseCoveredRetry('no-player');
     const feet = playerFeet(player);
-    if (!feet || !sameRoomFrom(feet, obj)) return false;
-    if (!wallClearFrom(feet, obj)) return false;
+    if (!feet || !sameRoomFrom(feet, obj)) return refuseCoveredRetry('other-room');
+    if (!wallClearFrom(feet, obj)) return refuseCoveredRetry('wall');
     const stand = objectStandPoint(obj, player, standPointDeps(player));
     const covers = allNpcSprites().filter((n) => npcCoversFarTap(n, obj, stand));
-    if (!covers.length) return false;
+    if (!covers.length) return refuseCoveredRetry('not-covered');
     const hits = [obj, ...covers];
     const click = pendingCoverRepick ? { x: pendingCoverRepick.x, y: pendingCoverRepick.y } : { x: obj.x, y: obj.y };
     const jointDeps = {
@@ -3867,8 +3874,13 @@ function retryCoveredFarTap(obj) {
         target = nearestObjectStandClearOfNpcs(obj, player);
         joint = false;
     }
-    if (!target || feetWithin(target, ARRIVAL_THRESHOLD)) return false;
+    if (!target) {
+        window.__coveredRetryDetail = { stand, standInNpc: !!(stand && standsInsideNpc(stand)), standLineClear: !!(stand && lineClearFromFeet(stand)), covers: covers.map((c) => c.npcId) };
+        return refuseCoveredRetry('no-stand');
+    }
+    if (feetWithin(target, ARRIVAL_THRESHOLD)) return refuseCoveredRetry('already-there');
     coveredTapRetried = true;
+    window.__coveredRetryReason = null;
     window.__overlapStand = { stand: target, joint };
     movePlayerToPoint(target.x, target.y, { avoidNpcs: true });
     pendingTapUse.arm(obj, Date.now());

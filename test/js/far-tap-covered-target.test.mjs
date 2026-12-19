@@ -36,7 +36,7 @@ test('game.js: pendingTapUse stopped-short retries a covered target; doors and t
     assert.match(game, /function retryCoveredFarTap\(obj\)/);
     assert.match(game, /overlapStandPoint\(hits, click, player, jointDeps\)/);
     assert.match(game, /nearestObjectStandClearOfNpcs\(obj, player\)/);
-    assert.match(game, /if \(roomHasActiveHostile\(\)\) return false;/);
+    assert.match(game, /if \(roomHasActiveHostile\(\)\) return refuseCoveredRetry\('hostile'\);/);
     assert.match(game, /coveredTapRetried = false;/);
     assert.match(game, /pendingTapUse\.arm\(obj, Date\.now\(\)\);/);
 });
@@ -44,10 +44,10 @@ test('game.js: pendingTapUse stopped-short retries a covered target; doors and t
 test('game.js: retryCoveredFarTap keeps the toast path for a wall, another room, and a spent retry', () => {
     const fn = game.slice(game.indexOf('function retryCoveredFarTap('));
     const body = fn.slice(0, fn.indexOf('\nfunction npcWalkBlocked'));
-    assert.match(body, /if \(coveredTapRetried \|\| !obj/);
-    assert.match(body, /if \(!feet \|\| !sameRoomFrom\(feet, obj\)\) return false;/);
-    assert.match(body, /if \(!wallClearFrom\(feet, obj\)\) return false;/);
-    assert.match(body, /if \(!covers\.length\) return false;/);
+    assert.match(body, /if \(coveredTapRetried\) return refuseCoveredRetry\('spent'\);/);
+    assert.match(body, /if \(!feet \|\| !sameRoomFrom\(feet, obj\)\) return refuseCoveredRetry\('other-room'\);/);
+    assert.match(body, /if \(!wallClearFrom\(feet, obj\)\) return refuseCoveredRetry\('wall'\);/);
+    assert.match(body, /if \(!covers\.length\) return refuseCoveredRetry\('not-covered'\);/);
     assert.match(body, /coveredTapRetried = true;/);
 });
 
