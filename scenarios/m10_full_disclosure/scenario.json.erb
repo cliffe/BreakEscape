@@ -4313,7 +4313,8 @@ not_tethered = '!globalVars.nightshade_tethered'
           ],
           "observations": "The floor post's guard, Farah Qureshi, near the end of a long shift."
         },
-<% [['reinforcement_a', 3, 'male_hacker_hood_down', :guard_m], ['reinforcement_b', 4, 'hashchain_guard', :guard_m]].each do |rid, x, sprite, vkey| %>
+<%# Proof A 19 Dec: hostile NPCs cannot be talked to, so the arrival lines are barks, one per man, once each. %>
+<% [['reinforcement_a', 3, 'male_hacker_hood_down', :guard_m, "Ms Sterling sent us. You don't leave this floor.", 2000], ['reinforcement_b', 4, 'hashchain_guard', :guard_m, 'Down on the grating, now!', 4500]].each do |rid, x, sprite, vkey, arrival_bark, bark_delay| %>
         {
           "_comment": "Reinforcements (RL 2.7; stage 8 M-1): Victoria sold the raid on a live or traced share. Hostile from the moment they appear; never with Nightshade at the lock (a narrator bark instead).",
           "id": "<%= rid %>",
@@ -4331,7 +4332,8 @@ not_tethered = '!globalVars.nightshade_tethered'
           "eventMappings": [
             <%= after_end_json.('gallery') %>
             { "eventPattern": "conversation_closed:victoria_gallery", "condition": "globalVars.victoria_gallery === 'trusted' && globalVars.share_zero_day !== 'stopped' && !globalVars.nightshade_taken_in && !globalVars.closing_done", "setVisible": true, "delayMs": 1500 },
-            { "eventPattern": "room_entered:gallery", "condition": "globalVars.victoria_gallery === 'trusted' && globalVars.share_zero_day !== 'stopped' && !globalVars.nightshade_taken_in && !globalVars.closing_done", "setVisible": true }
+            { "eventPattern": "room_entered:gallery", "condition": "globalVars.victoria_gallery === 'trusted' && globalVars.share_zero_day !== 'stopped' && !globalVars.nightshade_taken_in && !globalVars.closing_done", "setVisible": true },
+            { "eventPattern": "conversation_closed:victoria_gallery", "condition": "globalVars.victoria_gallery === 'trusted' && globalVars.share_zero_day !== 'stopped' && !globalVars.nightshade_taken_in && !globalVars.closing_done", "onceOnly": true, "bark": <%= arrival_bark.to_json %>, "barkDelay": <%= bark_delay %> }
           ],
           "observations": "One of Victoria's hired men, sent to stop you."
         },
