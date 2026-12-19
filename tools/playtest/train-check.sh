@@ -781,7 +781,9 @@ case "${SHELL_X:-auto}" in
   never) SHELLX_NEEDED=0; SHELLX_WHY="SHELL_X=never" ;;
   *)
     SHELLX_HITS="$(printf '%s\n' "$TIER_FILES" | grep -cE "$SHELLX_PATHS")"
-    if [ "${SHELLX_HITS:-0}" -gt 0 ]; then SHELLX_WHY="$SHELLX_HITS UI file(s) changed against $TIER_BASE"
+    # No changed-file list (an unresolvable base) means we cannot tell, so run it.
+    if [ -z "$TIER_FILES" ]; then SHELLX_WHY="no changed-file list against $TIER_BASE, running to be safe"
+    elif [ "${SHELLX_HITS:-0}" -gt 0 ]; then SHELLX_WHY="$SHELLX_HITS UI file(s) changed against $TIER_BASE"
     else SHELLX_NEEDED=0; SHELLX_WHY="no UI file changed against $TIER_BASE"; fi ;;
 esac
 # The ruby tier holds only app/ and config/ Ruby outside app/views, so no UI file is in it.
