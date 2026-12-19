@@ -220,7 +220,7 @@
     },
     {
       "id": "vmch_recover_coordination_traffic",
-      "label": "Mount the attack host's open NFS export and submit its flag at the relay",
+      "label": "At the Field Console, mount the attack host's open NFS export, then submit its flag at the SAFETYNET Relay",
       "kind": "vm",
       "optional": false
     },
