@@ -105,7 +105,7 @@ flowchart TD
   recovered_site_reference_tomb_gamma{"Recovered Site Reference -- 'Tomb Gamma'"}
   intercepted_mail_deployment_confirmed{"Intercepted Mail -- Deployment Confirmed"}
   andgate1((" + "))
-  vmch_recover_coordination_traffic["Mount the attack host's open NFS export and submit its flag at the relay"]
+  vmch_recover_coordination_traffic["At the Field Console, mount the attack host's open NFS export, then submit its flag at the SAFETYNET Relay"]
   vmfl_recover_coordination_traffic{"Recover Coordination Traffic Flag"}
   vmch_intercept_c2_channel["Find the listener on the attack host, read what it sends and submit its flag at the relay"]
   vmfl_intercept_c2_channel{"Intercept C2 Channel Flag"}
@@ -217,7 +217,7 @@ flowchart TD
   aim_commit_the_team -.-> aim_reach_the_control_network
   aim_reach_the_control_room -.-> aim_take_the_attack_host
   aim_take_the_attack_host -.-> aim_end_the_sequence
-  story_enter_server_hall_restricted -.->|server_hall_reached| aim_trace_the_intrusion
+  aim_reach_the_control_network -.->|flag1_submitted| aim_trace_the_intrusion
   story_enter_server_hall_restricted -.->|server_hall_reached| aim_reach_the_control_room
   story_enter_scada_control_authorised_personnel -.->|mercer_sabotage_started| aim_reclose_the_feeders
 
@@ -287,7 +287,7 @@ flowchart TD
   recovered_site_reference_tomb_gamma{"Recovered Site Reference -- 'Tomb Gamma'"}
   intercepted_mail_deployment_confirmed{"Intercepted Mail -- Deployment Confirmed"}
   andgate1((" + "))
-  vmch_recover_coordination_traffic["Mount the attack host's open NFS export and submit its flag at the relay"]
+  vmch_recover_coordination_traffic["At the Field Console, mount the attack host's open NFS export, then submit its flag at the SAFETYNET Relay"]
   vmfl_recover_coordination_traffic{"Recover Coordination Traffic Flag"}
   vmch_intercept_c2_channel["Find the listener on the attack host, read what it sends and submit its flag at the relay"]
   vmfl_intercept_c2_channel{"Intercept C2 Channel Flag"}
@@ -361,7 +361,7 @@ flowchart TD
   aim_commit_the_team -.-> aim_reach_the_control_network
   aim_reach_the_control_room -.-> aim_take_the_attack_host
   aim_take_the_attack_host -.-> aim_end_the_sequence
-  story_enter_server_hall_restricted -.->|server_hall_reached| aim_trace_the_intrusion
+  aim_reach_the_control_network -.->|flag1_submitted| aim_trace_the_intrusion
   story_enter_server_hall_restricted -.->|server_hall_reached| aim_reach_the_control_room
   story_enter_scada_control_authorised_personnel -.->|mercer_sabotage_started| aim_reclose_the_feeders
   operations_floor -.-> aim_commit_the_team
