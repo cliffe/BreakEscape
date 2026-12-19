@@ -1,0 +1,21 @@
+{
+  "key": "1b5e8cad46f2fa12d297aa9594614f06",
+  "npc": "ghost",
+  "text": "The recovery console is still there. Go back to it and choose.",
+  "voice": "Iapetus",
+  "style": "ENTROPY field operative. Deliberately unplaceable -- an educated English base with every regional marker sanded off, the way someone sounds when they have consciously trained their own accent out. Unhurried, precise, never raises the pitch. Speaks as though reading a conclusion they reached months ago and have no further doubts about.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m02_ransomed_trust",
+  "source": "generate",
+  "generated": "2026-12-18",
+  "recorded_at": "2026-12-18T17:21:11Z",
+  "voice_fx": {
+    "preset": "entropy-comms",
+    "recipe": "entropy-comms-b-2026-11-24",
+    "clean": "clean/1b5e8cad46f2fa12d297aa9594614f06.mp3",
+    "clean_md5": "b006de87e1794dca79fe25fd58ae3477",
+    "baked_md5": "b2c94a3ce2b0bbd0e71ae477a5ea6bc1",
+    "baked": "2026-12-18"
+  }
+}

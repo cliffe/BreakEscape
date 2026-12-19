@@ -1,0 +1,13 @@
+{
+  "key": "0a212d8f103aa66f1d413d6446873193",
+  "npc": "receptionist",
+  "text": "If it helps, the wards issue their own lanyards. Ask Sister Doyle for an agency one.",
+  "voice": "Despina",
+  "style": "Night reception coordinator, eleven years on this desk. South London / Multicultural London English accent throughout -- warm, quick, dry. Unflappable on the surface, running on fumes underneath.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m02_ransomed_trust",
+  "source": "generate",
+  "generated": "2026-12-18",
+  "recorded_at": "2026-12-18T17:20:43Z"
+}
