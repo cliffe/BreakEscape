@@ -7,7 +7,10 @@
 #   docs <why>    every file is light or voice audio, and at least one is a NAMED_DOCS doc that a test names
 #                 but nothing reads; the line ends "named docs: <path> ...". train-check.sh runs the
 #                 tests that name those docs (and the tts tests when there is audio)
-#   full <why>    anything else, an empty list, or a file whose path or name a test mentions
+#   ink <why>     at least one ink source or compiled JSON (scenarios/<id>/ink/<file>.ink|.json), and
+#                 every other file is light, tts or ink. A test naming an ink path does not send it
+#                 to full: the ink tier runs the tests that read ink.
+#   full <why>    anything else, an empty list, or a non-ink file whose path or name a test mentions
 # A file counts as light or tts only when no test, script or tool names it (its path or its file name),
 # so a doc a test reads (the realism index, README_scenario_design.md) sends the train to the full check.
 # Exit 0 whatever the tier; exit 2 on a usage error.
@@ -22,8 +25,11 @@ MENTION_DIRS=(test scripts tools/playtest bin)
 # or public/ reads these names (globs and folder walks included). mentioned() still applies, so an
 # exact-path mention (m04 STORY_FACTS.md) still sends that file to full. dungeon_graph.md,
 # LIGHTING_PLAN.md, CONTRACT.md and README.md stay off this list: code reads or generates them.
-# Deeper paths (scenarios/<id>/ink/, office_life/, planning/) stay full.
+# Deeper paths (scenarios/<id>/office_life/, planning/) stay full. Ink files are classified below.
 SCENARIO_PROSE_MD='^(STORY_FACTS|ROOM_DRESSING|POV_BACKGROUNDS|DECISIONS_PENDING|DIALOGUE_REVIEW|DIALOGUE_EDIT_NOTES|PUZZLE_CHAINS_PLAN|ALIGNMENT_PLAN|DESIGN_REVIEW|DESIGN_REREVIEW_1|IMPROVEMENT_LOOP_LOG|CYBOK_MAPPING|VM_INTEGRATION|VOICING_PREP|PASS4_PLAYTEST|PASS2_IMPROVEMENTS|PLAYTEST|TESTING_WALKTHROUGH|SOLUTION_GUIDE|information_pack|labsheet|TODO)\.md$'
+# One scenario folder, the ink folder, one file: source or compiled JSON. Nothing deeper, and not
+# an .ink sitting beside scenario.json.erb.
+INK_FILE='^scenarios/[^/]+/ink/[^/]+\.(ink|json)$'
 
 # scenarios/<one folder>/<allowlisted name>: prose, not "markdown in a code folder".
 scenario_prose_doc() {
@@ -71,7 +77,7 @@ mentioned() {
 # (train-check.sh's printf under pipefail) dies of SIGPIPE and the tier is reported as failed.
 full() { echo "full $1"; cat >/dev/null; exit 0; }
 
-n=0; audio=0; video=0; handover=0; named=()
+n=0; audio=0; video=0; handover=0; ink=0; named=()
 while IFS= read -r f; do
   [ -n "$f" ] || continue
   n=$((n + 1))
@@ -84,17 +90,25 @@ while IFS= read -r f; do
     *.md) if scenario_prose_doc "$f"; then kind=md
           elif [[ "$f" =~ $CODE_DIRS ]]; then full "$f is markdown in a code folder"; fi
           kind=md ;;
-    *) full "$f needs the full check" ;;
+    *) if [[ "$f" =~ $INK_FILE ]]; then kind=ink
+       else full "$f needs the full check"; fi ;;
   esac
-  if [ "$kind" != video ] && mentioned "$f"; then
+  # Tests name ink paths by design; the ink tier runs those tests. Every other kind still goes to
+  # full when a test or script names it (video tools stay exempt, as before), unless it is a
+  # NAMED_DOCS doc whose mentions match its pin.
+  if [ "$kind" != video ] && [ "$kind" != ink ] && mentioned "$f"; then
     if [ "$kind" = md ] && named_doc_ok "$f"; then named+=("$f")
     else full "$f is named by a test or script"; fi
   fi
   [ "$kind" = video ] && video=$((video + 1))
   [ "$kind" = handover ] && handover=$((handover + 1))
+  [ "$kind" = ink ] && ink=$((ink + 1))
 done
 
 if [ "$n" -eq 0 ]; then echo "full no changed files against the base"; exit 0; fi
+# Ink and a named doc in one train: rare, and neither tier runs the other's tests, so check it all.
+if [ "$ink" -gt 0 ] && [ "${#named[@]}" -gt 0 ]; then echo "full ink and a named doc (${named[*]}) in one train"; exit 0; fi
+if [ "$ink" -gt 0 ]; then echo "ink $n files: $ink ink, $audio voice audio, $video video tool, $handover handover, $((n - ink - audio - video - handover)) markdown"; exit 0; fi
 if [ "${#named[@]}" -gt 0 ]; then
   echo "docs $n files: $audio voice audio, $video video tool, $handover handover, $((n - audio - video - handover)) markdown; named docs: ${named[*]}"
   exit 0

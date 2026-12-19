@@ -11,7 +11,8 @@ import { tmpdir } from 'node:os';
 const here = dirname(fileURLToPath(import.meta.url));
 const tools = join(here, '..', '..', 'tools', 'playtest');
 // The nested train sorts itself against its own main: drop overrides exported for an outer train.
-const { TRAIN_CHECK_TIER: _t, TRAIN_TIER_BASE: _b, MAPDRIFT_BASE: _m, SHELL_X: _s, ...cleanEnv } = process.env;
+// Outer-train settings and node --test's NODE_TEST_CONTEXT (which switches the nested runner to binary output) stay out.
+const { TRAIN_CHECK_TIER: _t, TRAIN_TIER_BASE: _b, MAPDRIFT_BASE: _m, SHELL_X: _s, NODE_TEST_CONTEXT: _c, ...cleanEnv } = process.env;
 let root;
 
 function git(cwd, ...args) {
@@ -32,8 +33,9 @@ test('every step line in train-check.sh carries a timing', () => {
     // The lines that report a step that ran (not SKIPPED / not needed / FAILED-before-start lines).
     const reports = src.split('\n').filter((l) => />> "\$SUM"/.test(l) &&
         /echo "(\$label exit|tts-rails exit|docs-rails exit|server pid|games m01|rails exit|js exit|shell-x exit|rubocop exit|smoke exit|opened-scan exit|corpus fails|mapdrift exit|kit-tests failed|\$\(grep -E '\^ink-routes exit)/.test(l));
-    assert.equal(reports.length, 15, reports.join('\n'));
-    for (const l of reports) assert.match(l, /\$\((since|since_file|secs_of) /, l);
+    assert.equal(reports.length, 18, reports.join('\n'));
+    // The ink tier (#133) times its steps with bash's SECONDS: ($((SECONDS - t0))s).
+    for (const l of reports) assert.match(l, /\$\((since|since_file|secs_of) |\(\$\(\(SECONDS - t0\)\)s\)/, l);
 });
 
 test('a light train ends with a wall line before DONE', () => {

@@ -12,7 +12,8 @@ import { tmpdir } from 'node:os';
 const here = dirname(fileURLToPath(import.meta.url));
 const top = join(here, '..', '..');
 // The nested trains sort themselves against their own main: drop overrides exported for an outer train.
-const { TRAIN_CHECK_TIER: _t, TRAIN_TIER_BASE: _b, MAPDRIFT_BASE: _m, SHELL_X: _s, ...cleanEnv } = process.env;
+// Outer-train settings and node --test's NODE_TEST_CONTEXT (which switches the nested runner to binary output) stay out.
+const { TRAIN_CHECK_TIER: _t, TRAIN_TIER_BASE: _b, MAPDRIFT_BASE: _m, SHELL_X: _s, NODE_TEST_CONTEXT: _c, ...cleanEnv } = process.env;
 const env = { ...cleanEnv, PATH: `${dirname(process.execPath)}:${process.env.PATH}` };
 let root, repo;
 
