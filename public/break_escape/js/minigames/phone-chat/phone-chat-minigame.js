@@ -2501,6 +2501,7 @@ export class PhoneChatMinigame extends MinigameScene {
             params: {
                 startKnot: undefined, resume: undefined, resumeKnot: undefined, fromTag: true,
                 panelReturn: true,   // only this return replays the last line as a subtitle (not a form return)
+                dial: undefined,     // an outgoing call already connected: the reopened phone must not dial (and connect) again
                 npcId: this.params.npcId || this.currentNPCId
             }
         };

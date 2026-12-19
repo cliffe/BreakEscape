@@ -72,6 +72,20 @@ test('Notepad: the call is held, its story saved, and the panel starts with an o
     assert.ok('startKnot' in options.returnTo.params, 'startKnot is set to undefined, not left out');
     assert.ok('resume' in options.returnTo.params);
     assert.equal(options.returnTo.params.panelReturn, true);
+    assert.ok('dial' in options.returnTo.params && options.returnTo.params.dial === undefined, 'an outgoing call does not dial again on return');
+});
+
+test('B2: an outgoing call that has connected opens the panel, and its return carries no dial and no knot jump', () => {
+    const w = world();
+    const p = phone(); p.params.ringerCall = { id: 'c1', direction: 'outgoing' }; p.params.dial = { when: null }; p.params.startKnot = 'call_knot';
+    w.fw.currentMinigame = p;
+    assert.equal(openPanel.call(p, 'notes'), true);
+    const rp = w.calls.notes[6].returnTo.params;
+    assert.equal(rp.dial, undefined);
+    assert.equal(rp.startKnot, undefined, 'the saved story, not the entry knot, is where it reopens');
+    const merged = { ...p.params, ...rp };
+    assert.equal(merged.dial, undefined);
+    assert.equal(merged.startKnot, undefined);
 });
 
 // B1: the call must rest on its choices; the panel never drops unshown lines
