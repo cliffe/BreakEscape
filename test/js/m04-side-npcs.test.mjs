@@ -118,11 +118,15 @@ test('blackout text: the hunt line needs Relay not defeated; a defeated Relay ge
     // F1 (post-rework playtest) appended three plant-door warnings after it.
     const idx = hax.eventMappings.indexOf(down);
     // The office delta (4.1 to 4.3) then appended nine mappings after the door warnings.
+    // Story slice B (19 Dec) appended six more after those.
     const after = hax.eventMappings.slice(idx + 1);
     assert.ok(after.slice(0, 3).every(m => m.eventPattern === 'door_unlocked'));
-    const delta = after.slice(3);
+    const delta = after.slice(3, 12);
     assert.equal(delta.length, 9);
     assert.ok(delta.every(m => /^m04 office delta/.test(m._comment || '')));
+    const story = after.slice(12);
+    assert.equal(story.length, 6);
+    assert.ok(story.every(m => /^m04 story /.test(m._comment || '')));
     assert.ok(down.sendTimedMessage.message.split(/\s+/).length <= 30);
     assert.equal(down.setGlobal.blackout_on, true);
 });
