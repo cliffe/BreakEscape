@@ -64,10 +64,10 @@ function playBound(r, knot, vars = {}, choose = null) {
 const infl = (r, n, extra = {}) => ({ [`ded_l_${r.g}_influence`]: n, ...extra });
 
 test('rolls: the 13 show/gossip/witness rolls and the two trick rolls are rendered once at creation, one per request, and each ink reads its own', () => {
-    assert.match(sc, /push_reqs = \{[^}]*"wrona" => %w\[show gossip trick\][^}]*"steward" => %w\[witness\][^}]*"secretary" => %w\[menon oduya\]/);
+    assert.match(sc, /push_reqs = \{[^}]*"wrona" => %w\[show gossip trick\][^}]*"steward" => %w\[witness\][^}]*"secretary" => %w\[menon oduya trick\]/);
     assert.match(sc, /push_values = push_reqs\.flat_map[^\n]*Kernel\.rand\(100\) \+ 1/);
     const m = sc.match(/push_reqs = (\{[^\n]*\}) %>/)[1];
-    assert.equal([...m.matchAll(/%w\[([^\]]*)\]/g)].reduce((n, x) => n + x[1].split(' ').length, 0), 17, 'thirteen rolls in all, plus the four signature-trick rolls');
+    assert.equal([...m.matchAll(/%w\[([^\]]*)\]/g)].reduce((n, x) => n + x[1].split(' ').length, 0), 18, 'thirteen rolls in all, plus the five signature-trick rolls');
     for (const r of REQ) assert.ok(src(r.s).includes(r.roll), `${r.roll}: ink reads the roll`);
 });
 

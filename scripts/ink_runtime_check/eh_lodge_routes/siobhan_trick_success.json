@@ -1,0 +1,43 @@
+{
+ "steps": [
+  {
+   "note": "siobhan: a saved copy takes no influence when the price is met"
+  },
+  {
+   "set": {
+    "lodge_door_log_tried": true,
+    "siobhan_night_heard": true,
+    "ded_l_secretary_influence": 10
+   }
+  },
+  {
+   "answer": {
+    "clone": "saved"
+   }
+  },
+  {
+   "talk": "secretary",
+   "knot": "hub",
+   "picks": [
+    "card isn't enrolled"
+   ]
+  },
+  {
+   "said": [
+    "copier close",
+    "drop back on its lanyard"
+   ]
+  },
+  {
+   "expect": {
+    "lodge_siobhan_clone_done": true,
+    "siobhan_trick_done": false,
+    "ded_l_secretary_influence": 10
+   }
+  },
+  {
+   "maxRun": 9
+  }
+ ],
+ "influence": true
+}
