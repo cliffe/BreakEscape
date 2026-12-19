@@ -217,7 +217,7 @@ const ink = (f) => readFileSync(join(inkDir, f), 'utf8');
 test('(e) ink: the trick is gated on the board, the hook and its own closers; the ink never writes the intel global', () => {
     const w = ink('ded_l_wrona.ink');
     const line = w.split('\n').find((l) => l.startsWith('+') && l.endsWith('-> wrona_trick'));
-    for (const c of ['lodge_harbour_name_seen', 'wrona_talk_job', 'not se_intel_lodge_wrona_w', 'not wrona_trick_done', 'not ded_l_wrona_cold', 'not wrona_went_cold', 'not wrona_done()']) assert.ok(line.includes(c), c);
+    for (const c of ['lodge_harbour_name_seen', 'wrona_talk_job', 'not se_intel_lodge_wrona_w', 'not wrona_trick_done', 'not wrona_trick_won', 'not ded_l_wrona_cold', 'not wrona_went_cold', 'not wrona_done()']) assert.ok(line.includes(c), c);
     assert.ok(!/^\s*~\s*se_intel_lodge_wrona_w\b/m.test(w), 'the grant tag sets se_intel_lodge_wrona_w, never a pre-write');
     assert.ok(/#grant_fact:lodge_wrona_w/.test(w) && /#set_global:lodge_wrona_trick_failed:true/.test(w) && /#set_global:wrona_trick_done:true/.test(w));
     assert.ok(/The harbour office checks my tide log every season\. I'd not cross them\./.test(w), 'the hook line');
@@ -225,17 +225,29 @@ test('(e) ink: the trick is gated on the board, the hook and its own closers; th
     const g = ink('ded_l_steward.ink');
     assert.ok(/lodge_gwen_warned_harbour and not gwen_harbour_noted:[\s\S]*?Tomasz says someone's posing as the harbour office\. I'll be watching the door\./.test(g));
     assert.ok(g.indexOf('lodge_gwen_warned_harbour and not gwen_harbour_noted') < g.indexOf('- else:\n    Gwen Pryce: {&Hello again'), 'before the else');
+    // M1: it must show whatever her stance, so it sits above the Cold and wary branches (below Burned and the cascade)
+    const hi = g.indexOf('lodge_gwen_warned_harbour and not gwen_harbour_noted');
+    assert.ok(hi < g.indexOf('- ded_l_steward_cold:'), 'above Cold');
+    assert.ok(hi < g.indexOf('- ded_l_steward_wary and ded_l_steward_influence < -10:'), 'above wary');
+    assert.ok(hi > g.indexOf('- ded_l_steward_cascade_heard and not gwen_cascade_noted:'), 'below the cascade');
+    // m1: no trick option can come back in the same chat after its win
+    for (const [f, v] of [['ded_l_wrona.ink', 'wrona'], ['ded_l_quayle.ink', 'quayle'], ['ded_l_hargreaves.ink', 'hargreaves']]) {
+        const tl = ink(f).split('\n').find((l) => l.startsWith('+') && l.endsWith(`-> ${v}_trick`));
+        assert.ok(tl.includes(`not ${v}_trick_won`), `${v} trick option gated on its win`);
+    }
 });
 test('(e) every ink line the slice adds is at most 30 words', () => {
     const w = ink('ded_l_wrona.ink');
     const knots = [...w.matchAll(/^=== (wrona_trick\w*) ===\n([\s\S]*?)(?=^===)/gm)].map((m) => m[2]).join('\n');
-    const lines = [...knots.matchAll(/^(?:Tomasz Wrona|Narrator): (.*?)(?: #.*)?$/gm)].map((m) => m[1]).concat(["The harbour office checks my tide log every season. I'd not cross them.", "Tomasz says someone's posing as the harbour office. I'll be watching the door."]);
+    const lines = [...knots.matchAll(/^(?:Tomasz Wrona|Narrator): (.*?)(?: #.*)?$/gm)].map((m) => m[1]).concat(["The harbour office checks my tide log every season. I would not cross them.", "Tomasz says someone's posing as the harbour office. I'll be watching the door."]);
     assert.ok(lines.length >= 5);
     for (const l of lines) assert.ok(l.split(/\s+/).length <= 30, l);
 });
 test('(e) the route fixtures named in the slice exist', () => {
     for (const f of ['option_gated', 'option_needs_hook', 'success', 'price_prompt', 'failure', 'push_granted', 'cold_closed', 'done_closed']) assert.ok(existsSync(join(routesDir, `wrona_trick_${f}.json`)), f);
     assert.ok(existsSync(join(routesDir, 'steward_harbour_warning_greeting.json')));
+    for (const f of ['steward_harbour_warning_wary', 'steward_harbour_warning_cold', 'wrona_trick_option_gone_after_win']) assert.ok(existsSync(join(routesDir, `${f}.json`)), f);
+    assert.ok(/goes to find Gwen\. #exit_conversation/.test(ink('ded_l_wrona.ink')), 'M2: the failure ends the chat');
 });
 test('(e) data: new mappings are last, the bark mapping is bark-only, the route, board, globals and roll are declared', () => {
     const ms = wrona.eventMappings;
@@ -258,11 +270,11 @@ test('(e) data: new mappings are last, the bark mapping is bark-only, the route,
     assert.ok(J.social.characters.ded_l_wrona.syncedVars.includes('wrona_trick_done'));
     const board = allNpcs() && Object.values(J.rooms).flatMap((r2) => r2.objects || []).find((o) => o.id === 'lodge_notice_board');
     assert.ok(board.triggerOnInteract.some((a) => a.type === 'set_global' && a.key === 'lodge_harbour_name_seen' && a.value === true));
-    assert.ok(board.text.includes('Ellen Marsh'), 'the name is on the board');
+    assert.ok(board.text.includes('Morwenna Treloar'), 'the name is on the board');
     assert.ok(board.text.split(/\s+/).length <= 30);
     // the name clashes with no cast member
     const names = allNpcs().map((n) => n.displayName).filter(Boolean).join(' ');
-    assert.ok(!/Marsh|Ellen/.test(names), 'the harbourmaster is not anyone in the cast');
+    assert.ok(!/Treloar|Morwenna/.test(names), 'the harbourmaster is not anyone in the cast');
     // the existing alarm line stays
     assert.ok(board.text.includes('ALARM SERVICE'));
 });
