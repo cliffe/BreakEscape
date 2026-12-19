@@ -16,6 +16,7 @@
 //   {"talk": "quayle", "knot": "opt", "picks": ["substr", 0, ...], "reload": true|"page"|"wipe"}
 //       talk names: handler quayle menon oduya wrona hargreaves barman steward secretary rite foes netmender
 //   {"answer": {"helpdesk": "granted"|"refused"|"blocked"}}  what the browser writes to helpdesk_<desk>_result after a #helpdesk_request:<desk> tag
+//   {"answer": {"clone": "saved"|"cancelled"}}  what the RFID minigame does after a #clone_keycard:<card> tag ("saved" runs the card_cloned trigger's set_global)
 //   {"expect": {"global": value, ...}}       assert globals
 //   {"maxRun": 9}                            assert the longest run without a choice so far is <= 9
 //   {"said": [...]} / {"notSaid": [...]}     substrings of lines and choices since the last check
@@ -102,6 +103,10 @@ for (const step of route.steps) {
         if (tg.startsWith('helpdesk_request:')) {
           const id = tg.slice(17); const r = answers.helpdesk;
           if (r === undefined) { out(`   [FAIL: ${tg} with no answer.helpdesk]`); fail(); } else { out(`      [browser writes helpdesk_${id}_result=${JSON.stringify(r)}]`); setGlobal(`helpdesk_${id}_result`, r); syncIn(s); }
+        }
+        if (tg.startsWith('clone_keycard:')) {
+          const id = tg.slice(14); const r = answers.clone;
+          if (r === undefined) { out(`   [FAIL: ${tg} with no answer.clone]`); fail(); } else if (r === 'saved') { out(`      [rfid minigame saved the copy: card_cloned ${id}]`); setGlobal('lodge_siobhan_clone_done', true); syncIn(s); } else { out('      [rfid minigame cancelled]'); }
         }
         if (tg.startsWith('quest:')) {
           const id = tg.slice(6); const a = answers.quest;

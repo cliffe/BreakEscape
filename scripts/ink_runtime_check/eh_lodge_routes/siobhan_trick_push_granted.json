@@ -1,0 +1,44 @@
+{
+ "steps": [
+  {
+   "note": "siobhan: Try anyway with a winning roll opens the copier, cost charged after the save"
+  },
+  {
+   "set": {
+    "lodge_door_log_tried": true,
+    "siobhan_night_heard": true,
+    "ded_l_secretary_influence": 0,
+    "lodge_push_secretary_trick": 1
+   }
+  },
+  {
+   "answer": {
+    "clone": "saved"
+   }
+  },
+  {
+   "talk": "secretary",
+   "knot": "hub",
+   "picks": [
+    "card isn't enrolled",
+    "Try anyway"
+   ]
+  },
+  {
+   "said": [
+    "Just this once",
+    "copier close",
+    "goodwill"
+   ]
+  },
+  {
+   "expect": {
+    "lodge_siobhan_clone_done": true,
+    "siobhan_trick_done": false
+   }
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

@@ -1,0 +1,48 @@
+{
+ "steps": [
+  {
+   "note": "siobhan: a lost roll clips the badge away, costs 20, closes the option and is not a catch"
+  },
+  {
+   "set": {
+    "lodge_door_log_tried": true,
+    "siobhan_night_heard": true,
+    "ded_l_secretary_influence": 0,
+    "lodge_push_secretary_trick": 100
+   }
+  },
+  {
+   "talk": "secretary",
+   "knot": "hub",
+   "picks": [
+    "card isn't enrolled",
+    "Try anyway"
+   ]
+  },
+  {
+   "said": [
+    "rather keep that on me",
+    "clips the badge inside her cardigan"
+   ]
+  },
+  {
+   "expect": {
+    "lodge_siobhan_clone_done": true,
+    "siobhan_trick_done": true
+   }
+  },
+  {
+   "talk": "secretary",
+   "knot": "hub",
+   "picks": []
+  },
+  {
+   "notSaid": [
+    "[choice] The office reader says"
+   ]
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}
