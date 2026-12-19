@@ -442,7 +442,7 @@ distcc is the one that matters -- that's where the operational logs sit. Submit 
     }
     {
     - victoria_ko:
-        Sterling's not going anywhere. Finish your sweep, then call me and I'll bring you in.
+        Sterling's dealt with. Finish your sweep, then call me and I'll bring you in.
     - sterling_gone:
         Sterling's gone. Finish your sweep, then call me and I'll bring you in.
     - else:
