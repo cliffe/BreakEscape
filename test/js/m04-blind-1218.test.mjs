@@ -95,8 +95,10 @@ test('5 the two unclear tasks name where to go', () => {
     assert.match(byId.locate_compromised_systems, /south of Battery Hall 1/);
 });
 
-test('6 the first call ends by saying the steps are on the objectives list; the task names the place', () => {
-    assert.match(ink('m04_phone_agent0x99.ink'), /objectives list/);
+test('6 the first call ends on the Hall 1 reading; the task names the place', () => {
+    const src = ink('m04_phone_agent0x99.ink');
+    assert.match(src, /First, prove the screens are lying\. Something in Battery Hall 1 that isn't on their feed\./);
+    assert.ok(!/objectives list/.test(src), 'M5/m1 cut the objectives-list closer');
     const t = findAll(SC.objectives || SC.aims || SC, n => n.taskId === 'identify_scada_anomalies')[0];
     assert.match(t.title, /Battery Hall 1/);
 });

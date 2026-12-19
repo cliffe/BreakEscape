@@ -139,7 +139,7 @@ Agent, report.
     // F8 (post-rework playtest): the Bank B advisory toast says it was venting hydrogen,
     // so "before a single cell vented" contradicted it. Say what happened.
     {hydrogen_alarm:
-        Clean. Bank B was venting gas, but you aborted the runaway before a single cell caught. Banks isolated.
+        Clean. Bank B was leaking hydrogen, but you aborted the runaway before a single cell caught. Banks isolated.
     - else:
         Clean. Runaway aborted before a single cell vented. Banks isolated.
     }
@@ -716,7 +716,7 @@ The methods are a separate conversation. You put a facility manager on the floor
 {voltage_captured:
     Voltage will keep.
 - else:
-    Voltage is out there, and the man who paid him.
+    Voltage is out there, and whoever paid him.
 }
 
 // C2 (D6-4): not after nine of Vance's crew died, and "operatives", so "crew"

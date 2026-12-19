@@ -9,9 +9,10 @@
 {"talk": "phone", "picks": ["night crew out of Hall 2"]},
 {"said": ["The site's evacuation alarm is on Vance's desk.", "He'd have to trust you first. Tell him who you are.", "The clock's already running"]},
 {"talk": "vance", "picks": ["They're inside your control network, and I can prove it", "Deadly serious", "need your help", "I'm going"]},
-{"expect": {"vance_is_ally": true}},
-{"talk": "vance", "picks": ["Is anyone working in the halls", "Sound it"]},
-{"said": ["Nine. The module-swap crew", "All it costs you now is surprise", "Gareth's on the radio. Nine of them"]},
+{"expect": {"vance_is_ally": true, "crew_discussed": true}},
+{"said": ["I've nine on the module swap in Hall 2 till six"]},
+{"talk": "vance", "picks": ["Sound the evacuation"]},
+{"said": ["Gareth's on the radio. Nine of them"]},
 {"expect": {"crew_warned": true}},
 {"advance": 15},
 {"expect": {"racks_vented": true, "crew_lost": false}}
