@@ -45,7 +45,8 @@ test('(a) a saved copy charges a granted push; a cancelled one resets the hub fl
     assert.ok(/~ siobhan_clone_shown = false\n~ lodge_siobhan_push_owed = false/.test(after));
     const push = s.match(/=== siobhan_trick_push_ok ===\n([\s\S]*?)(?=^===)/m)[1];
     assert.ok(!/se_influence/.test(push), 'the cost waits for a saved copy');
-    assert.ok(/=== hub ===[\s\S]*?lodge_siobhan_push_owed and lodge_siobhan_clone_done:\n\s+-> siobhan_trick_charge ->/.test(s), 'a reload in the resume gap charges at the next hub entry');
+    assert.ok(/=== hub ===[\s\S]*?\{ lodge_siobhan_push_owed:\n\s+\{ lodge_siobhan_clone_done:\n\s+-> siobhan_trick_charge ->/.test(s), 'a reload in the resume gap charges at the next hub entry');
+    assert.ok(/=== hub ===[\s\S]*?-> siobhan_trick_charge ->\n\s+- else:\n(?:\s+\/\/.*\n)?\s+~ lodge_siobhan_push_owed = false/.test(s), 'a reload before the save clears the debt, so a later world clone is not charged');
     assert.ok(/=== siobhan_trick_charge ===[\s\S]*?se_influence\(-10, "push_granted"\)/.test(s));
     assert.ok(!/She goes back to her screen/.test(s), 'no throwaway line before a cancelled copy speaks');
 });
