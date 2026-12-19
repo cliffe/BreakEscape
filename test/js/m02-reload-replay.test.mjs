@@ -119,6 +119,7 @@ test('Bernie opening: first pass scores, a reload after the first pick does not 
     s = reload(BERNIE, s, ['bernie_influence', 'bernie_opening_stage', 'was_honest', 'gave_key']);
     const again = run(s);
     assert.ok(!/dying biro/.test(again.text), 'R3 n5: the introduction does not replay after a reload');
+    assert.ok(again.text.includes('Bernie Nwosu: Right. Go on, then. What is it you want?'), JSON.stringify(again.text));
     pick(s, "I'm the security consultant");
     pick(s, 'Check your log');
     pick(s, "Who's been behind this desk tonight");
@@ -142,6 +143,30 @@ test('Bernie opening: a reload cannot swap a dishonest route answer for an hones
     assert.ok(resumed.choices.some((c) => c.includes("Who's been behind this desk tonight")), JSON.stringify(resumed.choices));
     assert.equal(s.variablesState.was_honest, false);
     assert.equal(s.variablesState.bernie_influence, before);
+});
+
+test('Bernie opening: a reload after the log pick resumes at the key and gives it once', () => {
+    const SAVED = ['bernie_influence', 'bernie_opening_stage', 'was_honest', 'gave_key'];
+    let s = open(BERNIE);
+    run(s);
+    pick(s, "I'm the security consultant");
+    pick(s, 'Check your log');
+    // stage 3 saved, key not yet given: the reload that the stage-3 branch exists for
+    let first = pick(s, "Who's been behind this desk tonight");
+    assert.equal(s.variablesState.bernie_opening_stage, 3);
+    assert.equal(first.tags.filter(t => t === 'give_item:key:it_override_key').length, 1);
+    s = reload(BERNIE, s, SAVED.filter(n => n !== 'gave_key'));   // gave_key lost: the worst case
+    const r = run(s);
+    const all = r.text.join('\n');
+    assert.ok(all.includes('She writes you into the log'), all);
+    assert.ok(!/dying biro/.test(all), 'no replay of the introduction');
+    assert.equal(r.tags.filter(t => t === 'give_item:key:it_override_key').length, 1, 'the key is given once on resume');
+    assert.equal(s.variablesState.gave_key, true);
+    // a later reload with gave_key saved does not give it again
+    s = reload(BERNIE, s, SAVED);
+    const after = run(s);
+    assert.ok(!after.tags.some(t => /give_item/.test(t)), JSON.stringify(after.tags));
+    assert.ok(!after.text.join('\n').includes('She writes you into the log'));
 });
 
 test('Bernie opening: first pass influence matches the honest consultant route', () => {

@@ -120,7 +120,7 @@ Bernie Nwosu: If it's the vending machine, that's been broken since March. And i
 // R3 n5: the first-meeting question without the introduction, for a reload after the first pick.
 // The influence paid by that pick is guarded by bernie_opening_stage, so picking again pays nothing.
 === opening_again ===
-Bernie Nwosu: Right. Where were we? What do you want?
+Bernie Nwosu: Right. Go on, then. What is it you want?
 
 * [I'm the security consultant Dr. Kim called in. It's about the ransomware.]
     -> route_consultant

@@ -140,7 +140,7 @@ function makeWorld({ globals = {}, ward = true, timed = false } = {}) {
                     if (!check.fire) return;
                     const run = () => {
                         MGR.triggeredEvents.set(check.eventKey, { count: 1, lastTime: 0 });
-                        fired.push({ owner, idx, pattern, text: mp.bark || mp.sendTimedMessage?.message || null, at: NOW - T0 });
+                        fired.push({ owner, idx, pattern, text: mp.bark || mp.sendTimedMessage?.message || null, completeTask: mp.completeTask || null, at: NOW - T0 });
                         for (const [k, v] of Object.entries(mp.setGlobal || {})) {
                             const oldValue = G[k];
                             G[k] = v;
@@ -1726,4 +1726,21 @@ test('R2 m3: Ghost\'s two reworded decision texts are pinned with their conditio
     pin('Mrs Hargreaves had gone into cardiac arrest before you chose. You still took the long restore.',
         [{ bed2_arrested: true, ghost_keys_used: false, ward_recovering: false, paid_ransom: false }],
         [{ bed2_arrested: false }, { bed2_arrested: true, ward_recovering: true }, { bed2_arrested: true, ghost_keys_used: true }]);
+});
+
+test('R3 m1: item_unlocked for the IT filing cabinet completes investigate_gary_office; another item does not', () => {
+    const owners = Object.keys(NPCS).filter(id => NORM[id].some(m => m.eventPattern === 'item_unlocked' && m.completeTask === 'investigate_gary_office'));
+    assert.equal(owners.length, 1, 'one NPC carries the cabinet-opened mapping');
+    const closes = w => w.fired.filter(f => f.completeTask === 'investigate_gary_office' && f.pattern === 'item_unlocked');
+    const other = makeWorld();
+    other.loadNpc(owners[0]);
+    other.emit('item_unlocked', { itemId: 'it_filing_cabinet_decoy' });
+    other.emit('item_unlocked', { itemId: 'security_safe' });
+    assert.equal(closes(other).length, 0, 'a different itemId closes nothing');
+    const w = makeWorld();
+    w.loadNpc(owners[0]);
+    w.emit('item_unlocked', { itemId: 'it_filing_cabinet' });
+    assert.equal(closes(w).length, 1, 'the cabinet opening completes the task');
+    w.emit('item_unlocked', { itemId: 'it_filing_cabinet' });
+    assert.equal(closes(w).length, 1, 'once only');
 });
