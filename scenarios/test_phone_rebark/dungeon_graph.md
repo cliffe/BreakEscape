@@ -4,7 +4,7 @@
 
 TEST: Phone text re-bark
 
-HaX texts you a few seconds in, then again later. Dana texts in between. Open and close the phone around the texts to check that a text you have already read in its thread never pops up again as a toast.
+HaX texts you a few seconds in, then again later. Dana texts in between. Read the Instructions note to hold the texts, then open and close threads to check that a text you have already read never pops up again as a toast.
 
 ## Scenario Statistics
 
