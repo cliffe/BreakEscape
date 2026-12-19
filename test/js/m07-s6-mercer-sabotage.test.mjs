@@ -56,7 +56,7 @@ test('breaker warning text names no number (it may fire on a chat close, not at 
   const row = hax().eventMappings.find((x) => x.eventPattern === 'global_variable_changed:breakers_warned');
   const msg = row.sendTimedMessage.message;
   assert.ok(!/thirty|30/i.test(msg), msg);
-  assert.ok(/reclose panel/.test(msg), msg);
+  assert.equal(msg, 'Root first. The feeders are a bonus if you have the seconds.');
 });
 
 test('HaX sabotage mappings are appended last, after the S5 Park mapping, all with globalVars. prefixes', { skip }, () => {

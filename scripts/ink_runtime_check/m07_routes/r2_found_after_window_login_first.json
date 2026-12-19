@@ -82,7 +82,6 @@
   {
    "said": [
     "Ten minutes before your team is too committed to move",
-    "It only requires you to wait.",
     "You can still move your team"
    ]
   },
@@ -126,7 +125,21 @@
   },
   {
    "said": [
-    "CascadeWindow19",
+    "CascadeWindow19"
+   ],
+   "notSaid": [
+    "4703",
+    "last four of the serial on the transfer switch plate"
+   ]
+  },
+  {
+   "talk": "elena",
+   "picks": [
+    "What else is down there?"
+   ]
+  },
+  {
+   "said": [
     "last four of the serial on the transfer switch plate"
    ],
    "notSaid": [
@@ -145,7 +158,7 @@
   {
    "talk": "elena",
    "picks": [
-    "Give me the control room door and the vault code again",
+    "Give me the control room door again",
     "Stay on the load-shed tables"
    ]
   },

@@ -29,9 +29,8 @@
    ]
   },
   {
-   "said": [
-    "He's coming for you. Face him and hit him: F to punch, keep pressing for a harder one. Hold Q to block.",
-    "He's slower than you, and he won't leave the checkpoint"
+   "notSaid": [
+    "Hollis first: he's slower than you, and he won't leave the checkpoint"
    ]
   },
   {
@@ -170,7 +169,7 @@
   },
   {
    "said": [
-    "Forty minutes.",
+    "The window's shut.",
     "Your team's committed now."
    ],
    "notSaid": [

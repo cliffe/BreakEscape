@@ -51,7 +51,7 @@ VAR told_sheet = false
 }
 + {not told_sheet} [Anything out here I should look at?]
     ~ told_sheet = true
-    Adaeze Okafor: The supervisor wrote her handover on paper when the screens went flaky. It's still on a desk out here.
+    Adaeze Okafor: If you're here about the screens, the handover sheet's on the desk. The night supervisor's notes, not mine.
     ~ hub_quiet = true
     -> hub
 + [Don't let me hold you up.]

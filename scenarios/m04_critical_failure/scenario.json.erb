@@ -1589,7 +1589,16 @@ jump_server_ip = vm_ip_for.call('bms_jump_server', '192.168.100.10')
             { "_comment": "m04 office delta 4.3", "eventPattern": "npc_shrugged_off:dee_bay", "onceOnly": true, "setGlobal": { "night_crew_struck": true } },
             { "_comment": "m04 office delta 4.3", "eventPattern": "npc_shrugged_off:sam_whitlock", "onceOnly": true, "setGlobal": { "night_crew_struck": true } },
             { "_comment": "m04 office delta 4.3", "eventPattern": "npc_shrugged_off:dee_tied", "onceOnly": true, "setGlobal": { "night_crew_struck": true } },
-            { "_comment": "m04 office delta 4.3: one text.", "eventPattern": "global_variable_changed:night_crew_struck", "condition": "value === true", "onceOnly": true, "sendTimedMessage": { "delay": 2500, "message": "Those are site workers, not ENTROPY. Keep your hands off them." } }
+            { "_comment": "m04 office delta 4.3: one text.", "eventPattern": "global_variable_changed:night_crew_struck", "condition": "value === true", "onceOnly": true, "sendTimedMessage": { "delay": 2500, "message": "Those are site workers, not ENTROPY. Keep your hands off them." } },
+            <%# PX R1 M1 (19 Dec), appended last (index rule): the ESD backstop. The only other setter
+                of attack_mechanism_known listens for objective_aim_completed:map_the_attack, which the
+                client emits only when it sees the aim change. A game whose aim was already complete
+                at load (flags seeded or landed while the page was closed, or a reload in between)
+                kept all_flags_in true and attack_mechanism_known false: no lights, no clock, the ESD
+                refused, no ending. These two set it from all_flags_in, live or on the next room
+                entered. clock_started again does not restart a running clock. %>
+            { "_comment": "m04 PX M1: ESD backstop, live.", "eventPattern": "global_variable_changed:all_flags_in", "condition": "value === true && globalVars.attack_mechanism_known !== true", "onceOnly": true, "setGlobal": { "attack_mechanism_known": true, "clock_started": true } },
+            { "_comment": "m04 PX M1: ESD backstop, aim completed while the page was not watching.", "eventPattern": "room_entered", "condition": "globalVars.all_flags_in === true && globalVars.attack_mechanism_known !== true", "onceOnly": true, "setGlobal": { "attack_mechanism_known": true, "clock_started": true } }
           ]
         },
         {
