@@ -152,6 +152,30 @@ module BreakEscape
       assert_equal :ok, game.do_deduction_quest!('suspect' => ROSS)[:status]
     end
 
+    # closedBy: a burned route is closed on the server too, so a forged hand-in is refused.
+    test 'a quest whose closedBy global is true refuses a hand-in, and hands in normally when it is false' do
+      mutate = lambda do |deduction, s|
+        deduction['quests'][ROSS]['closedBy'] = 'pq_ross_gone'
+        deduction['quests'][ROSS]['closedText'] = 'Ross has gone home.'
+        s['globalVariables']['pq_ross_gone'] = false
+      end
+      items = [ITEM.call('pq_ross_key'), ITEM.call('pq_stick')]
+      shut = game_for(ready: [READY[ROSS]], extra: { 'inventory' => items, 'globalVariables' => { 'pq_ross_gone' => true } }, mutate: mutate)
+      body = quest(shut, ROSS)
+      assert_response :unprocessable_entity
+      assert_equal 'quest closed', body['error']
+      assert_nil shut.reload.player_state.dig('deduction', 'quests')
+      assert_not_equal true, globals(shut)["pq_#{ROSS}_handed"]
+      row = shut.deduction_public_view(shut.deduction_config)['quests'][ROSS]
+      assert_equal 'pq_ross_gone', row['closedBy']
+      assert_equal 'Ross has gone home.', row['closedText']
+
+      open = game_for(ready: [READY[ROSS]], extra: { 'inventory' => items, 'globalVariables' => { 'pq_ross_gone' => false } }, mutate: mutate)
+      quest(open, ROSS)
+      assert_response :ok
+      assert open.reload.player_state.dig('deduction', 'quests').include?(ROSS)
+    end
+
     test 'refusals: no case, no quest, not offered, steps, item, closed' do
       game = game_for
       assert_equal 'no quest', quest(game, 'nobody')['error']
