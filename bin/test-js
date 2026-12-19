@@ -94,10 +94,11 @@ export tmp
 export BE_VALIDATOR_INK_JOBS="${BE_VALIDATOR_INK_JOBS:-2}"
 # Every `ruby` the tests start loads tools/ruby-iseq-cache.rb, which keeps compiled Ruby keyed by each
 # file's contents, so the ~3,100 validator runs stop re-parsing the validator (about a third less CPU
-# for the validator tests). The cache sits under the OS temp dir: fresh for each train-check run
-# (TMPDIR is its own temp dir), per user otherwise. BE_ISEQ_CACHE=0 turns it off.
-if [ "${BE_ISEQ_CACHE:-1}" != 0 ] && [ -f tools/ruby-iseq-cache.rb ] && [[ "$PWD" != *" "* ]]; then
-  export BE_ISEQ_CACHE_DIR="${BE_ISEQ_CACHE_DIR:-$tmp/be-iseq-cache-$(id -u)}"
+# for the validator tests). The cache is private to this run: a 0700 folder in $out, removed on exit.
+# A nested bin/test-js keeps the outer run's hook. BE_ISEQ_CACHE=0 turns it off.
+if [ "${BE_ISEQ_CACHE:-1}" != 0 ] && [ -f tools/ruby-iseq-cache.rb ] && [[ "$PWD" != *" "* ]] &&
+   [[ "${RUBYOPT:-}" != *ruby-iseq-cache.rb* ]] && mkdir -m 700 "$out/iseq-cache" 2>/dev/null; then
+  export BE_ISEQ_CACHE_DIR="$out/iseq-cache"
   export RUBYOPT="${RUBYOPT:+$RUBYOPT }-r$PWD/tools/ruby-iseq-cache.rb"
 fi
 

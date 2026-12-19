@@ -6,57 +6,106 @@
 # binary) on disk, so later runs load it instead of parsing again (about 0.34 s per run instead of 0.6 s).
 #
 # Why it cannot change a result:
-# - An entry's name is a SHA-256 of the Ruby version and platform, the file's path and the file's full
-#   contents, read fresh on every load. An edited file gets a new name, so an old entry is never used.
-# - It compiles with RubyVM::InstructionSequence.compile_file, the same call Ruby's own loader makes,
-#   so __FILE__, __dir__, line numbers and magic comments are what they are without the cache.
-# - Any failure (unreadable entry, a binary from another Ruby, a syntax error, an unwritable directory)
-#   returns nil, and Ruby then loads the file itself, exactly as with no cache. It prints nothing.
-# - Entries are written to a temp name and renamed, so parallel runs never read half a file.
-# bin/test-js puts the directory under the OS temp dir, which train-check makes fresh for each train,
-# so a train starts with an empty cache. BE_ISEQ_CACHE=0 turns it off.
+# - The cache lives for one bin/test-js run only: bin/test-js makes a private directory (mktemp, 0700)
+#   and deletes it on exit, so nothing outlives the run or is shared with another user or checkout.
+#   The hook refuses a directory it does not own or that others can write.
+# - An entry's name is a SHA-256 of the Ruby build and compile options, the path, the resolved real
+#   path and the file's full contents, read fresh on every load. An edited file gets a new name.
+#   The file is read again after compiling, and the entry is written only if it did not change.
+# - Each entry carries a SHA-256 of its own payload, checked before Ruby is given it (Ruby's binary
+#   loader has no verifier and can crash on a damaged file).
+# - It compiles with RubyVM::InstructionSequence.compile_file, as Ruby's own loader does, so __FILE__,
+#   __dir__, line numbers, encodings and magic comments are unchanged. A file whose compile printed a
+#   warning is not cached, so the warning prints on every run as it would without the hook.
+# - Any failure returns nil, and Ruby then loads the file itself. It is off under Coverage, draws no
+#   random numbers (a seeded rand sequence is unchanged), and prints nothing.
+# Known difference: a backtrace through a required file says `<main>` where Ruby says
+# `<top (required)>` (compile_file's label). BE_ISEQ_CACHE=0 turns the hook off.
 # test/js/ruby-iseq-cache.test.mjs covers each point above.
-module BreakEscapeIseqCache
-  DIR = ENV['BE_ISEQ_CACHE_DIR'].to_s
-  TAG = "#{RUBY_VERSION}-p#{RUBY_PATCHLEVEL}-#{RUBY_PLATFORM}-#{RUBY_REVISION}"
+unless defined?(BreakEscapeIseqCache)
+  require 'digest/sha2'
 
-  def self.entry_for(path)
-    require 'digest' unless defined?(::Digest::SHA256)
-    src = File.binread(path)
-    File.join(DIR, ::Digest::SHA256.hexdigest("#{TAG}\0#{path}\0#{src}"))
-  end
+  module BreakEscapeIseqCache
+    DIR = ENV['BE_ISEQ_CACHE_DIR'].to_s
+    TAG = [RUBY_VERSION, RUBY_PATCHLEVEL, RUBY_PLATFORM, RUBY_REVISION,
+           RubyVM::InstructionSequence.compile_option.sort_by { |k, _| k.to_s }].inspect
+    @seq = 0
 
-  def self.load_iseq(path)
-    entry = entry_for(path)
-    if File.exist?(entry)
-      begin
-        return RubyVM::InstructionSequence.load_from_binary(File.binread(entry))
-      rescue StandardError
-        # fall through and compile afresh
+    # A warning printed while one of our compiles runs marks that file as not cacheable.
+    module WarnWatch
+      def warn(*args, **kw)
+        Thread.current[:be_iseq_warned] = true if Thread.current[:be_iseq_compiling]
+        kw.empty? ? super(*args) : super
       end
     end
-    iseq = RubyVM::InstructionSequence.compile_file(path)
-    begin
-      tmp = "#{entry}.#{Process.pid}.#{rand(1 << 30)}.tmp"
-      File.binwrite(tmp, iseq.to_binary)
+    Warning.singleton_class.prepend(WarnWatch)
+
+    def self.usable_dir?
+      st = File.stat(DIR)
+      st.directory? && st.owned? && (st.mode & 0o022).zero?
+    rescue StandardError
+      false
+    end
+
+    def self.key(path, src)
+      ::Digest::SHA256.hexdigest("#{TAG}\0#{path}\0#{File.realpath(path)}\0#{src}")
+    end
+
+    def self.read_entry(entry)
+      data = File.binread(entry)
+      return nil if data.bytesize <= 64
+
+      sum = data.byteslice(0, 64)
+      body = data.byteslice(64, data.bytesize - 64)
+      return nil unless ::Digest::SHA256.hexdigest(body) == sum
+
+      RubyVM::InstructionSequence.load_from_binary(body)
+    rescue StandardError
+      nil
+    end
+
+    def self.load_iseq(path)
+      return nil if defined?(::Coverage) && ::Coverage.respond_to?(:running?) && ::Coverage.running?
+
+      src = File.binread(path)
+      entry = File.join(DIR, key(path, src))
+      if File.exist?(entry) && (iseq = read_entry(entry))
+        return iseq
+      end
+
+      Thread.current[:be_iseq_warned] = false
+      Thread.current[:be_iseq_compiling] = true
+      begin
+        iseq = RubyVM::InstructionSequence.compile_file(path)
+      ensure
+        Thread.current[:be_iseq_compiling] = false
+      end
+      store(entry, iseq) if !Thread.current[:be_iseq_warned] && File.binread(path) == src
+      iseq
+    rescue StandardError, SyntaxError, ScriptError
+      nil
+    end
+
+    def self.store(entry, iseq)
+      body = iseq.to_binary
+      @seq += 1
+      tmp = "#{entry}.#{Process.pid}.#{@seq}.tmp"
+      File.open(tmp, File::WRONLY | File::CREAT | File::EXCL, 0o600) do |f|
+        f.write(::Digest::SHA256.hexdigest(body))
+        f.write(body)
+      end
       File.rename(tmp, entry)
     rescue StandardError
-      File.delete(tmp) if tmp && File.exist?(tmp) rescue nil
+      begin
+        File.delete(tmp) if tmp && File.exist?(tmp)
+      rescue StandardError
+        nil
+      end
     end
-    iseq
-  rescue StandardError, SyntaxError, ScriptError
-    nil
   end
-end
 
-if !BreakEscapeIseqCache::DIR.empty? && ENV['BE_ISEQ_CACHE'] != '0' &&
-   RubyVM::InstructionSequence.respond_to?(:load_from_binary)
-  begin
-    Dir.mkdir(BreakEscapeIseqCache::DIR, 0o700) unless File.directory?(BreakEscapeIseqCache::DIR)
-  rescue StandardError
-    nil
-  end
-  if File.directory?(BreakEscapeIseqCache::DIR) && File.writable?(BreakEscapeIseqCache::DIR)
+  if !BreakEscapeIseqCache::DIR.empty? && ENV['BE_ISEQ_CACHE'] != '0' &&
+     RubyVM::InstructionSequence.respond_to?(:load_from_binary) && BreakEscapeIseqCache.usable_dir?
     class RubyVM::InstructionSequence
       def self.load_iseq(path)
         BreakEscapeIseqCache.load_iseq(path)
