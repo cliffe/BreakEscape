@@ -907,7 +907,8 @@ architects_fund_document = "THE ARCHITECT'S FUND - STRATEGIC ALLOCATION\n\nCUSTO
     "watch_tranche_3": false,
     "transfer_stopped": false,
     "irina_heard_arrest": false,
-    "daily_report_read": false
+    "daily_report_read": false,
+    "exec_reader_refused": false
   },
 
   <%# m06 S3: the fund sweep. Three quarters of the fund leave on a clock once the player is in the executive wing holding the fund and the vault keys; the decision cancels it. After a watch decision the tranches not yet swept land on a 45 s chain. Each timer sets its own fresh key (a timer whose keys already hold counts as fired). && only. %>
@@ -2025,6 +2026,13 @@ architects_fund_document = "THE ARCHITECT'S FUND - STRATEGIC ALLOCATION\n\nCUSTO
               "condition": "data.itemId === 'daily_trading_report'",
               "onceOnly": true,
               "setGlobal": { "daily_report_read": true }
+            },
+            {
+              "_comment": "R2 M2: latch that the executive wing reader has refused the player, so HaX's reader-help option waits until then. Appended last (index rule).",
+              "eventPattern": "door_unlock_failed:executive_wing",
+              "condition": "globalVars.irina_exec_badge_given !== true",
+              "onceOnly": false,
+              "setGlobal": { "exec_reader_refused": true }
             }
           ]
         },
@@ -3119,10 +3127,11 @@ architects_fund_document = "THE ARCHITECT'S FUND - STRATEGIC ALLOCATION\n\nCUSTO
               "setGlobal": { "minder_hostile": true }
             },
             <%# Struggling run A (S1): shown the casualty line, he unlocks the door and
-                walks out (m04 Cipher's hide pattern, with a reload re-hide). %>
+                walks out (m04 Cipher's hide pattern, with a reload re-hide).
+                R2 mU1: hide after the chat closes, so the walk-off lines play while he is still visible. %>
             {
-              "eventPattern": "global_variable_changed:minder_walked",
-              "condition": "value === true",
+              "eventPattern": "conversation_closed:satoshi_minder",
+              "condition": "globalVars.minder_walked === true",
               "setVisible": false
             },
             {

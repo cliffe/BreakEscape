@@ -4,10 +4,10 @@
 {"room": "trading_floor"},
 {"set": {"found_blockchain_evidence": true, "found_architects_fund": true, "found_wallet_keys": true, "shown_casualties": true, "satoshi_confronted": true, "assets_decided": true, "irina_trust": 30}},
 {"talk": "irina", "picks": ["Not here. Walk me through your mixer", "I'm not from the FCA", "Satoshi's in custody"]},
-{"said": ["I heard the lift", "Satoshi's in custody. Help us take apart what he built."]},
-{"expect": {"irina_heard_arrest": true, "irina_recruited": true, "irina_arrested": false, "irina_fate_decided": true}},
+{"said": ["I heard the lift", "Satoshi's in custody. Help us take apart what he built.", "Facilities lent me a spare"]},
+{"expect": {"irina_heard_arrest": true, "irina_recruited": true, "irina_arrested": false, "irina_fate_decided": true, "irina_exec_badge_given": true}},
 {"talk": "irina", "picks": ["Nothing. Carry on"]},
 {"said": ["Then go. I'll be here when they want me."]},
 {"notSaid": ["He's moved the money once already tonight"]},
-{"maxRun": 9}
+{"maxRun": 12}
 ]}

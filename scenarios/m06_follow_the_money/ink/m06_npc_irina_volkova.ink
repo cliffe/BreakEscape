@@ -705,6 +705,9 @@ Narrator: You give her your word.
 Dr. Irina Volkova: The pool keys and the wallet map go to your handler tonight, and the name on the account that pays me.
 
 Dr. Irina Volkova: And thank you for treating this as a choice.
+{found_architects_fund and not irina_exec_badge_given:
+    -> exec_badge_handover
+}
 ~ hub_quiet = true
 #exit_conversation
 -> after_choice

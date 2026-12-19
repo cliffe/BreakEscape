@@ -14,10 +14,9 @@
 {"expect": {"found_password_lists": true}},
 {"set": {"read_irina_notes": true, "found_blockchain_evidence": true, "flag1_submitted": true, "flag2_submitted": true, "flag3_submitted": true, "flag4_submitted": true, "found_wallet_keys": true, "found_architects_fund": true}},
 {"talk": "irina", "picks": ["I'm not from the FCA", "You built it believing", "What have I become"]},
-{"expect": {"irina_recruited": true}},
-{"said": ["His safe is a year that matters to him", "as if it were clever"]},
-{"talk": "irina", "picks": ["Satoshi's wing", "Nothing. Carry on"]},
-{"expect": {"irina_exec_badge_given": true}},
+{"expect": {"irina_recruited": true, "irina_exec_badge_given": true}},
+{"said": ["His safe is a year that matters to him", "as if it were clever", "Facilities lent me a spare"]},
+{"talk": "irina", "picks": ["Nothing. Carry on"]},
 {"room": "executive_wing"},
 {"note": "S4b: the fund is found, so Kemal opens on the badge and the stand-off offers the dead FCA line, the vouch and the casualty figures; Volkova's word still gets the player in."},
 {"talk": "minder", "knot": "on_sighted", "picks": ["Dr Volkova sent me up"]},
@@ -35,5 +34,5 @@
 {"said": ["Your cover didn't last the night", "His minder took Volkova's word for you", "You left Satoshi's safe shut", "Reading her notes first"]},
 {"credits": true},
 {"said": ["FCA COVER: strained", "KEMAL AYDIN (MINDER): Let you in on Volkova's word", "IDENTITY: Unknown"]},
-{"maxRun": 9}
+{"maxRun": 12}
 ]}
