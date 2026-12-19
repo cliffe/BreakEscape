@@ -906,7 +906,9 @@ export function noteAlreadyText() {
  */
 export function announceNoteAdded(name) {
     if (!window.gameAlert) return false;
-    window.gameAlert(noteAddedText(name), 'info', 'Note Added', 3000, { kind: 'feedback' });
+    // A new note is a reward, not action feedback: held through a chat, it must still
+    // show at close even if the conversation ran longer than FEEDBACK_MAX_HELD_MS.
+    window.gameAlert(noteAddedText(name), 'info', 'Note Added', 3000);
     return true;
 }
 

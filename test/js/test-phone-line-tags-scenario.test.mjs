@@ -53,3 +53,9 @@ test('scenario wires the call to the task', () => {
     assert.equal(npc.timedConversation.targetKnot, 'line_call');
     assert.equal(sc.objectives[0].tasks[0].taskId, 'match_hand');
 });
+
+test('mission objective states the phone-chat per-line flush and the person-chat hold', () => {
+    const mission = JSON.parse(readFileSync(join(dir, 'mission.json'), 'utf8'));
+    assert.match(mission.test_objective, /Phone-chat: Task Complete toast appears with the 'Same hand.' line, not at call close/);
+    assert.match(mission.test_objective, /Person-chat holds toasts until close/);
+});
