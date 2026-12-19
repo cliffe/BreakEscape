@@ -10,6 +10,7 @@ import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, realpathSync, rmSync, chmodSync, existsSync } from 'node:fs';
 import { tmpdir } from 'node:os';
+import { createServer } from 'node:net';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const top = join(here, '..', '..');
@@ -17,7 +18,7 @@ const top = join(here, '..', '..');
 const { TRAIN_CHECK_TIER: _t, TRAIN_TIER_BASE: _b, MAPDRIFT_BASE: _m, SHELL_X: _s, NODE_TEST_CONTEXT: _c, TRAIN_CHECK_SKIP_RAILS: _sr,
     TRAIN_CHECK_SKIP_JS: _sj, TRAIN_CHECK_SKIP_CORPUS: _sc, TRAIN_TIER_GATE: _g, TRAIN_TIER_GATE_MAX_AGE: _ga, RUBY: _r,
     TRAIN_CHECK_PRINT_TIER: _pt, ...cleanEnv } = process.env;
-let root, repo, stubs, env;
+let root, repo, stubs, env, port;
 
 function git(cwd, ...args) {
     const r = spawnSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@example.invalid', ...args], { cwd, encoding: 'utf8' });
@@ -64,14 +65,18 @@ function printTier(extra = {}) {
 function train(name, extra = {}) {
     const out = join(root, `out-${name.replace(/\W/g, '_')}`);
     const log = join(root, `rails-${name.replace(/\W/g, '_')}.log`);
-    const r = spawnSync('bash', [join(repo, 'tools/playtest/train-check.sh'), repo, out, '3993'],
+    const r = spawnSync('bash', [join(repo, 'tools/playtest/train-check.sh'), repo, out, String(port)],
         { encoding: 'utf8', env: { ...env, TESTS_LOCK: join(root, 'tests.lock'), RAILS_LOG: log, ...extra } });
     return { r, sum: readFileSync(join(out, 'summary.txt'), 'utf8'), rails: existsSync(log) ? readFileSync(log, 'utf8') : '' };
 }
 const PASSING = "import test from 'node:test';\ntest('ok', () => {});\n";
 const GAME = 'module BreakEscape\n  class Game\n    def ready?\n      true\n    end\n  end\nend\n';
 
-before(() => {
+// A port nothing listens on now, so two trains running this file at once do not collide.
+const freePort = () => new Promise((res) => { const s = createServer().listen(0, '127.0.0.1', () => { const p = s.address().port; s.close(() => res(p)); }); });
+
+before(async () => {
+    port = await freePort();
     root = realpathSync(mkdtempSync(join(tmpdir(), 'train-tier-ruby-')));
     repo = join(root, 'repo');
     stubs = join(root, 'stubs');
@@ -239,7 +244,7 @@ test('train-check.sh: a ruby train runs Rails, rubocop, server, smoke and kit te
     assert.equal(r.status, 0, sum + r.stderr);
     assert.match(sum, /^tier ruby: 1 files: 1 app, 0 config; js-tests: 3$/m);
     assert.match(sum, /^gate: green /m);
-    assert.match(sum, /^server pid \d+ on :3993 /m);
+    assert.match(sum, new RegExp(`^server pid \\d+ on :${port} `, 'm'));
     assert.match(sum, /^rails exit 0: 3 runs, /m);
     assert.match(sum, /^opened-scan exit 0: /m);
     assert.match(sum, /^js exit 0: Files: 3 passed, 0 failed, 3 total/m);
