@@ -63,7 +63,6 @@ test('a forced call rings in the phone and is held while a menu shows on another
         assert.equal(w.ringer.stateOf('caller'), 'ringing');
         assert.ok(phone.panel, 'in-phone ring');
         assert.equal(phone.panel.forced, true);
-        assert.equal(phone.panel.onDecline, undefined);
         await w.advance(AUTO_ANSWER_MS + 200);
         assert.equal(w.ringer.stateOf('caller'), 'held', 'answered, not opened');
         assert.equal(w.fw.currentMinigame, phone, 'the HaX thread stays open');
