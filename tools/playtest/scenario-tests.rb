@@ -113,8 +113,11 @@ if pins
         next if txt.include?("#{d}/#{b}") || txt.include?("#{db}/#{b}") || txt.include?("#{db}/#{st}")
 
         # Another folder's file of the same name, named by its path, is not a load from this folder.
-        rest = files.select { |f| File.basename(f) == b && File.dirname(f) != d }
-                    .reduce(txt) { |acc, f| acc.gsub(f, '').gsub(f.sub(/\.[^.\/]+\z/, ''), '') }
+        # Only paths with a folder, and only whole paths: a bare root name (server.py) would wipe the real load.
+        rest = files.select { |f| File.basename(f) == b && !['.', d].include?(File.dirname(f)) }
+                    .reduce(txt) do |acc, f|
+                      [f, f.sub(/\.[^.\/]+\z/, '')].reduce(acc) { |a, x| a.gsub(/(?<![\w.\/-])#{Regexp.escape(x)}(?![\w-])/, '') }
+                    end
         names = [b, st].uniq.map { |n| Regexp.escape(n) }.join('|')
         gaps << "#{t} -> #{d}/#{b}" if rest.match?(/[\/'"`](?:#{names})#{q}/)
       end
