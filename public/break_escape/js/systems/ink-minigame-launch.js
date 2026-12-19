@@ -95,13 +95,34 @@ export function isDeferredLaunchTag(tag) {
     return DEFERRED_LAUNCH_TAGS.includes(String(tag).split(':')[0].trim().toLowerCase());
 }
 
-/** The params a chat reopens with: its own, less the knot jump and the callbacks. */
+/** Tags whose minigame is a registry launch that reopens the chat on a normal close. */
+export function isChatReturnLaunchTag(tag) {
+    const name = String(tag).split(':')[0].trim().toLowerCase();
+    return name === TAG_NAME || name === 'helpdesk_request';
+}
+
+/**
+ * True when these tags queued a launch that is still waiting to open (a tag that failed queued
+ * nothing, so the chat carries on as usual). `clone` also counts #clone_keycard, which a
+ * person-chat flushes; a phone's return launches (#trigger_minigame, #helpdesk_request) pass false.
+ */
+export function inkLaunchWaiting(tags, { clone = true } = {}) {
+    if (!pending || !tags || tags.length === 0) return false;
+    return tags.some(t => (clone ? isDeferredLaunchTag(t) : isChatReturnLaunchTag(t)));
+}
+
+/**
+ * The params a chat reopens with: its own, less the knot jump and the callbacks. A phone's
+ * suspended parent params are merged under these on reopen (minigame-manager _startReturnTo), so
+ * the keys that would send the call back to its top knot are set to undefined, not just left out.
+ */
 function chatReopenParams(chat) {
     const { startKnot, onComplete, returnTo, suspended, ...keep } = chat.params || {};
     // A phone opened from inventory has no npcId of its own; without one the reopened phone
     // lands on the contact list, not the thread the minigame was launched from.
     if (chat._sceneType !== 'person-chat' && !keep.npcId && chat.currentNPCId) keep.npcId = chat.currentNPCId;
-    return { ...keep, fromTag: true };
+    if (chat._sceneType === 'person-chat') return { ...keep, fromTag: true };
+    return { ...keep, startKnot: undefined, resume: undefined, resumeKnot: undefined, fromTag: true };
 }
 
 /**
@@ -130,7 +151,10 @@ export function requestInkMinigame(param) {
     pending = { ...parsed, chat };
     if (!chat) {
         launchPending();
-    } else if (chat._sceneType !== 'person-chat') {
+    } else if (chat._sceneType !== 'person-chat' && chat.flushesInkLaunch !== true) {
+        // A phone that flushes the launch itself (once its lines have shown, as a person-chat
+        // does) arms no timer: a timer would fire over a long voiced line, and the phone drops
+        // the request itself where it never reaches the flush
         fallbackTimer = setTimeout(() => { fallbackTimer = null; launchPending(); }, PHONE_LAUNCH_DELAY_MS);
     }
     return { success: true, message: `🎮 Opening minigame: ${parsed.type}` };
@@ -201,6 +225,7 @@ function launchPending() {
         }
         return true;
     }
+    if (fallbackTimer) { clearTimeout(fallbackTimer); fallbackTimer = null; }
     const chat = request.chat;
     const returnTo = chat ? { sceneType: chat._sceneType, params: chatReopenParams(chat) } : null;
     try {
@@ -226,6 +251,8 @@ if (typeof window !== 'undefined') {
         dropPending: dropPendingInkMinigame,
         isTriggerTag: isTriggerMinigameTag,
         isDeferredTag: isDeferredLaunchTag,
-        hasPending: hasPendingInkMinigame
+        isChatReturnTag: isChatReturnLaunchTag,
+        hasPending: hasPendingInkMinigame,
+        waiting: inkLaunchWaiting
     };
 }

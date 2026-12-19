@@ -16,7 +16,7 @@ export class FlagStationMinigame extends MinigameScene {
     // The X sits inside the themed frame, not on its border (critique A26, A30)
     static closeInsideFrame = true;
     static REWARD_ICONS = {
-        give_item: '[ITEM]', unlock_door: '[DOOR]', unlock_object: '[OPEN]',
+        unlock_door: '[DOOR]', unlock_object: '[OPEN]',
         emit_event: '[EVENT]', hint: '[HINT]', set_global: '[+]'
     };
     // Launch device (launch-abort mode): header colour per state. The words come from
@@ -304,6 +304,15 @@ export class FlagStationMinigame extends MinigameScene {
             .reward-icon {
                 font-size: 20px;
             }
+
+            /* Native size, as in the inventory tray: pixel art is never scaled down */
+            .reward-item-img {
+                max-width: 48px;
+                max-height: 48px;
+                flex: none;
+                image-rendering: pixelated;
+                image-rendering: crisp-edges;
+            }
             
             .no-flags-yet {
                 color: #666;
@@ -336,6 +345,16 @@ export class FlagStationMinigame extends MinigameScene {
 
             .flag-recognised-tag {
                 font-size: 20px;
+            }
+
+            .flag-recognised { flex-wrap: wrap; }
+
+            .flag-recognised-note {
+                flex-basis: 100%;
+                min-width: 0;
+                overflow-wrap: anywhere;
+                color: #aaa;
+                font-size: 16px;
             }
 
             /* Short landscape screens: compact header and spacing so the input and
@@ -882,15 +901,27 @@ export class FlagStationMinigame extends MinigameScene {
                 // a soft sound, saying where it goes.
                 if (window.playUISound) window.playUISound('notification');
                 const note = (data.rewards || []).find(r => r?.type === 'hint' && r.message)?.message;
-                this.showResult(resultEl, 'info', `NOTE: ${note || 'Flag recognised, but this station does not take it.'}`);
                 // Keep it in the list, marked as a key for another device, and for reopening
-                if (!this.recognisedFlags.some(r => r.flag === flagValue) && !this.submittedFlags.includes(flagValue)) {
+                const isNewRow = !this.recognisedFlags.some(r => r.flag === flagValue) && !this.submittedFlags.includes(flagValue);
+                if (isNewRow) {
                     this.recognisedFlags.push({ flag: flagValue, note: note || '' });
                     if (window.gameState) {
                         const byStation = window.gameState.stationRecognisedFlags || (window.gameState.stationRecognisedFlags = {});
                         byStation[this.stationId] = this.recognisedFlags.slice();
                     }
                     this.updateFlagHistory();
+                }
+                if (isNewRow && note) {
+                    // One place for the note (BE0, 18 Dec): the new history row carries it, so the
+                    // result box is hidden (no stale "Flag accepted!") and the row is scrolled into view.
+                    resultEl.textContent = '';
+                    resultEl.style.display = 'none';
+                    const rows = this.gameContainer?.querySelectorAll?.('.flag-recognised');
+                    const row = rows && rows[rows.length - 1];
+                    if (row && typeof row.scrollIntoView === 'function') row.scrollIntoView({ block: 'nearest' });
+                } else {
+                    // A key resubmitted (no new row) or one with no note: say it in the result box.
+                    this.showResult(resultEl, 'info', `NOTE: ${note || 'Flag recognised, but this station does not take it.'}`);
                 }
                 this.emitFlagRejected('wrong_station', { hint: true });
             } else if (response.ok && data.success) {
@@ -994,6 +1025,37 @@ export class FlagStationMinigame extends MinigameScene {
         if (typeof element.scrollIntoView === 'function') element.scrollIntoView({ block: 'nearest' });
     }
     
+    // S8: a received item shows its own picture, as the inventory tray does, instead of
+    // the "[ITEM]" text glyph. Only a plain asset key is used in the path; anything else
+    // gets no icon. The picture falls back to the type's image, then is removed.
+    static rewardItemKey(item) {
+        const key = (typeof item?.sprite === 'string' && item.sprite) ? item.sprite : item?.type;
+        return (typeof key === 'string' && /^[A-Za-z0-9_-]+$/.test(key)) ? key : '';
+    }
+
+    rewardItemIcon(item) {
+        const key = FlagStationMinigame.rewardItemKey(item);
+        if (!key) return '';
+        const type = (typeof item?.type === 'string' && /^[A-Za-z0-9_-]+$/.test(item.type)) ? item.type : '';
+        return `<img class="reward-item-img" src="/break_escape/assets/objects/${key}.png" alt="" data-fallback-type="${type}">`;
+    }
+
+    wireRewardImages(element) {
+        if (typeof element?.querySelectorAll !== 'function') return;
+        element.querySelectorAll('img.reward-item-img').forEach(img => {
+            img.onerror = () => {
+                const type = img.dataset?.fallbackType;
+                const typeSrc = `/break_escape/assets/objects/${type}.png`;
+                if (type && !img._triedTypeImage && !String(img.src || '').endsWith(typeSrc)) {
+                    img._triedTypeImage = true;
+                    img.src = typeSrc;
+                } else {
+                    img.remove();
+                }
+            };
+        });
+    }
+
     showRewards(element, rewards) {
         const rewardHtml = rewards.map(reward => {
             // R1: a reward's in-world label, when the scenario gives one, replaces the
@@ -1002,7 +1064,9 @@ export class FlagStationMinigame extends MinigameScene {
             if (label) {
                 return `
                         <div class="reward-item">
-                            <span class="reward-icon">${FlagStationMinigame.REWARD_ICONS[reward.type] || '[+]'}</span>
+                            ${reward.type === 'give_item'
+                                ? this.rewardItemIcon(reward.item)
+                                : `<span class="reward-icon">${FlagStationMinigame.REWARD_ICONS[reward.type] || '[+]'}</span>`}
                             <span>${this.escapeHtml(displayDashes(label))}</span>
                         </div>
                     `;
@@ -1011,7 +1075,7 @@ export class FlagStationMinigame extends MinigameScene {
                 case 'give_item':
                     return `
                         <div class="reward-item">
-                            <span class="reward-icon">[ITEM]</span>
+                            ${this.rewardItemIcon(reward.item)}
                             <span>Received: ${this.escapeHtml(displayDashes(reward.item?.name || 'Item'))}</span>
                         </div>
                     `;
@@ -1043,6 +1107,7 @@ export class FlagStationMinigame extends MinigameScene {
         
         if (rewardHtml) {
             element.innerHTML = `<h4>Rewards Unlocked!</h4>${rewardHtml}`;
+            this.wireRewardImages(element);
             element.style.display = 'block';
             if (typeof element.scrollIntoView === 'function') element.scrollIntoView({ block: 'nearest' });
         }

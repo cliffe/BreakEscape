@@ -378,9 +378,8 @@ test('7g: Kim first met only after the decision: her outcome line leads, the fal
         assert.ok(r.tags.includes('complete_task:meet_dr_kim'), name);
         assert.ok(!r.text.includes("The board call's at eight"), name);
         assert.ok(!r.choices.some(c => /vote's going to cost|What do you need from me/.test(c)), name);
-        assert.ok(r.choices.some(c => c.includes('how they got in')), name);
-        pick(s, 'how they got in');
-        const next = pick(s, "Where's Gary now");
+        assert.ok(r.choices.length > 0, `${name}: S5-34 the hub opens straight after the decision line`);
+        const next = pick(s, "Tell me about Gary Whitlock");
         assert.ok(next.choices.length > 0, name);
         for (const l of KIM_ALL) assert.ok(!next.text.includes(l), `${name}: not said twice`);
         kimClean(next, `${name}: late hub`, false);

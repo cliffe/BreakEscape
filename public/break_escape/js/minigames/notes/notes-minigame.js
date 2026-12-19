@@ -104,7 +104,10 @@ export class NotesMinigame extends MinigameScene {
     init() {
         // Call parent init to set up common components
         super.init();
-        
+
+        // The Mission Brief popup holds a phone ring until it closes (phone-ringer-dom isPaused)
+        if (this.params?.missionBrief === true) this.container?.setAttribute?.('data-blocks-ring', '');
+
         console.log("Notes minigame initializing");
         
         // Refresh collected notes to ensure we have the latest data
