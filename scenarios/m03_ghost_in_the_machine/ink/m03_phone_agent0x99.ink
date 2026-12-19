@@ -153,9 +153,7 @@ VAR said_guard_unseen = false
     -> on_exploit_catalog_found
 + {pc_call_done and not pc_call_heard} [I'm on Sterling's machine. What am I looking for?]
     -> on_victoria_computer_accessed
-// m45: hold the drive hint until Danny is settled and the office paper trail has been read,
-// and skip it once the drive is already in hand (the revelation call names the drive then).
-+ {night_confrontation_ready and victoria_fate == "" and not sterling_gone and not hint_confrontation_given and danny_fate != "" and (draft_seen or roster_seen) and not usb_seen and not lore_directive_found} [How do I play Sterling?]
++ {night_confrontation_ready and victoria_fate == "" and not sterling_gone and not hint_confrontation_given} [How do I play Sterling?]
     -> hint_confrontation
 + {(usb_seen or lore_directive_found) and not directive_decoded} [About the drive from her desk.]
     -> directive_ask

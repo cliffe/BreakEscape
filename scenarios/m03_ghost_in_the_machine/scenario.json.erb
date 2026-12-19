@@ -1780,10 +1780,19 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
               "sendTimedMessage": { "delay": 2000, "message": "Everything's off their network. She's your last move." }
             },
             {
-              "_comment": "m45: distcc last, Danny still open at the revelation call, so the call did not name the office. After his chat closes, if the office aim is unlocked and the paper trail is still unread, that is the one next step. Clock-armed and gone skip. Appended last.",
+              "_comment": "m45: distcc last, Danny still open at the revelation call, so the call did not name the office. After his chat closes, if the office aim is unlocked and the paper trail is still unread, that is the one next step. Clock-armed and gone skip. Latch office_pointer_sent so the KO twin cannot send the same text. setGlobal with sendTimedMessage matches HaX mapping at the HTTP flag (flag_http_submitted + Price list text). Appended last.",
               "eventPattern": "conversation_closed:danny_foster",
-              "condition": "globalVars.revelation_heard === true && globalVars.danny_fate !== '' && globalVars.exec_wing_night === true && globalVars.draft_seen !== true && globalVars.roster_seen !== true && globalVars.usb_seen !== true && globalVars.sterling_clock_armed !== true && globalVars.sterling_gone !== true && globalVars.victoria_ko !== true && globalVars.debrief_played !== true",
+              "condition": "globalVars.revelation_heard === true && globalVars.danny_fate !== '' && globalVars.exec_wing_night === true && globalVars.draft_seen !== true && globalVars.roster_seen !== true && globalVars.usb_seen !== true && globalVars.sterling_clock_armed !== true && globalVars.sterling_gone !== true && globalVars.victoria_ko !== true && globalVars.debrief_played !== true && globalVars.office_pointer_sent !== true",
               "onceOnly": true,
+              "setGlobal": { "office_pointer_sent": true },
+              "sendTimedMessage": { "delay": 2000, "message": "Her office is next. The paper trail's in there." }
+            },
+            {
+              "_comment": "m45: Danny knocked out may never close a chat, so the office pointer also fires on npc_ko:danny_foster. Same conditions as the chat-close mapping, minus the danny_fate check. Latch keeps the two from both sending. Appended last.",
+              "eventPattern": "npc_ko:danny_foster",
+              "condition": "globalVars.revelation_heard === true && globalVars.exec_wing_night === true && globalVars.draft_seen !== true && globalVars.roster_seen !== true && globalVars.usb_seen !== true && globalVars.sterling_clock_armed !== true && globalVars.sterling_gone !== true && globalVars.victoria_ko !== true && globalVars.debrief_played !== true && globalVars.office_pointer_sent !== true",
+              "onceOnly": true,
+              "setGlobal": { "office_pointer_sent": true },
               "sendTimedMessage": { "delay": 2000, "message": "Her office is next. The paper trail's in there." }
             }
           ]
@@ -3133,6 +3142,7 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
     "bag_seen": false,
     "victoria_night_started": false,
     "car_warning_sent": false,
+    "office_pointer_sent": false,
     "sterling_collected": false
   }
 }
