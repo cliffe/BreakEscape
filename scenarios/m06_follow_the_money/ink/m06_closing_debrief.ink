@@ -235,7 +235,11 @@ Agent HaX: Volkova.
 {irina_ko:
     -> irina_ko_path
 }
--> irina_left_path
+{exchange_infiltrated:
+    -> irina_left_path
+}
+Agent HaX: Volkova was still at her desk. We never sat down with her.
+-> satoshi_aftermath
 
 === irina_left_path ===
 Agent HaX: You left Volkova at her desk to think. The police will get to her before she finishes.
@@ -413,10 +417,14 @@ Agent HaX: You left "Satoshi Nakamoto the Second" in his office. Nobody put a ha
 Agent HaX: The police have his name. When they take him is their call now, and he knows we've been in.
 + [Could he run?]
     Agent HaX: With his wallets frozen or watched, and his face known to every desk on that floor? He can try.
-    -> exchange_aftermath
+    -> architect_other_exchanges
 + [The money mattered more than the man.]
     Agent HaX: Tonight it did. The arrest is someone else's job now.
-    -> exchange_aftermath
+    -> architect_other_exchanges
+
+=== architect_other_exchanges ===
+Agent HaX: The Architect has other exchanges. Closing this one doesn't finish him.
+-> exchange_aftermath
 
 === exchange_aftermath ===
 // Dialogue C1 (D6-3): each outcome in one line.

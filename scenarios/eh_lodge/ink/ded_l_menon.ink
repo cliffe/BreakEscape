@@ -68,6 +68,9 @@ VAR se_intel_lodge_menon_online = false // Synced scenario global
 VAR se_intel_lodge_wrona_have_2 = false // Synced scenario global
 VAR se_intel_lodge_wrona_m = false // Synced scenario global
 VAR menon_met = false
+VAR lodge_menon_qpq = false // Synced scenario global (signature slice 2: his batteries came back while he was Friendly; a trigger sets it)
+VAR menon_qpq_seen = false // Synced scenario global (the thanks greeting has been given)
+VAR se_intel_lodge_menon_b = false // Synced scenario global
 VAR menon_lure_heard = false
 VAR menon_caught = false
 // Ask-about (ASK_ABOUT_PLAN): ask the others about each other; a success gives one lead tip.
@@ -116,6 +119,7 @@ Ravi Menon: Hi! Ravi. I do the website, the projector, and anything with a plug.
 Ravi Menon: While you're here, a hand? My slides are on a stick in my laptop bag. The bag's locked, and so is the laptop. Could you get it out? #set_global:pq_ded_l_menon_taken:true
 { ded_l_menon_cascade_heard and not menon_cascade_noted and not ded_l_menon_burned: -> hub }
 { ded_l_menon_heard and not menon_heard_noted: -> hub }
+{ lodge_menon_qpq and not menon_qpq_seen: -> hub }
 -> hub.topics
 
 === hub ===
@@ -125,6 +129,11 @@ Ravi Menon: While you're here, a hand? My slides are on a stick in my laptop bag
 }
 ~ menon_went_cold = false
 ~ menon_push_owed = false
+// Signature slice 2: the favour's thanks. A multi-line block, so the validator reads its gate (DL8 opening walk):
+// the grant is not an opening cell. Cold, Burned and done close it, the same as the casebook route.
+{ lodge_menon_qpq and not menon_qpq_seen and not ded_l_menon_cold and not ded_l_menon_burned and not menon_done():
+    -> menon_qpq_thanks
+}
 {
 - menon_done():
     {
@@ -222,8 +231,20 @@ Ravi Menon: While you're here, a hand? My slides are on a stick in my laptop bag
 { not ded_l_menon_cold and not menon_went_cold:
     ~ se_influence(5, "talk")
 }
+{ not lodge_menon_qpq:
+    Ravi Menon: The radio mic's dead and I'm out of batteries. Maybe someone handed some in at the bar.
+}
 Ravi Menon: Forty slides of coral. I've seen them all twice, because slide nine keeps freezing on a very judgemental fish.
 Ravi Menon: The speaker thinks it's a sign. I think it's the adaptor.
+-> hub.topics
+
+=== menon_qpq_thanks ===
+// Signature slice 2 (quid pro quo): his batteries came back while he was Friendly. One greeting, one grant.
+// The seen flag is set after the grant line: a reload between the two lines must not lose the grant.
+Ravi Menon: You found my batteries? You've saved the next talk.
+Narrator: He unzips his laptop bag for the radio mic. You see what's inside. #grant_fact:lodge_menon_b
+~ menon_qpq_seen = true
+// No se_intel_lodge_menon_b write here: the tag's claim must see the cell still unset, or the casebook never fills it (live proof S2).
 -> hub.topics
 
 === menon_talk_site ===

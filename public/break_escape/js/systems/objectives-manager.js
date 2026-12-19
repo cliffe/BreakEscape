@@ -1666,13 +1666,13 @@ export class ObjectivesManager {
     // The ending warning: the task that would end the mission waits while optional
     // objectives are open and the player decides. "Keep going" leaves the task undone and the
     // ending held (a button on the panel, or it ends by itself once nothing optional is open).
-    if (window.endingCheck?.needsAnswer?.() && this.wouldConcludeMission(task)) {
+    if (window.endingCheck?.needsAnswer?.({ exceptTaskId: taskId }) && this.wouldConcludeMission(task)) {
       if (task._endingChecking) return;
       task._endingChecking = true;
       let endNow = true;
       const persist = { reason: 'aim', taskId };
       try {
-        endNow = await window.endingCheck.confirm({ reason: 'aim', persist });
+        endNow = await window.endingCheck.confirm({ reason: 'aim', persist }, { exceptTaskId: taskId });
       } finally {
         task._endingChecking = false;
       }
@@ -1686,7 +1686,7 @@ export class ObjectivesManager {
     }
 
     // No question was due: a concluding task going ahead is the point of no return
-    const committedHere = this.wouldConcludeMission(task) && window.endingCheck?.commitIfNoQuestion?.('aim');
+    const committedHere = this.wouldConcludeMission(task) && window.endingCheck?.commitIfNoQuestion?.('aim', { exceptTaskId: taskId });
 
     // Mark as completing immediately to block further event increments (race condition guard)
     task.status = 'completing';
