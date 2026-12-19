@@ -70,7 +70,7 @@ test('the alert opener plays only with cell_alert_1', () => {
 
 test('reworded lines are present', () => {
     for (const t of ["I'll take the safehouse.", 'kills forty people when it stumbles', "Static's two steps away.",
-        'He paid for tonight.', 'It goes at eight whether', 'Grid control will not take the load off',
+        'He paid for tonight.', 'It goes at eight whether', 'Grid control won't drop the load on your say-so',
         "You're not burning this site down."])
         assert.ok(compiledText.includes(t), `missing "${t}"`);
 });

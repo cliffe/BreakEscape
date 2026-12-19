@@ -12,12 +12,12 @@
 {"expect": {"mission_complete": false}},
 {"ko": "operative_relay"},
 {"talk": "phone", "picks": ["Bring me in", "Bring me in", "On my way"]},
-{"said": ["Loading dock. The van with no livery."], "notSaid": ["Not with Relay"]},
+{"said": ["Van's at the loading dock. I'll see you at HQ."], "notSaid": ["Not with Relay"]},
 {"expect": {"mission_complete": true}},
 {"note": "Second pass: Relay hostile and up, the player says they're clear of her."},
 {"set": {"operative_relay_defeated": false, "mission_complete": false}},
 {"talk": "phone", "reload": "page", "picks": ["Bring me in", "well clear", "Bring me in", "On my way"]},
-{"said": ["Not with Relay still on you", "Loading dock. The van with no livery."]},
+{"said": ["Not with Relay still on you", "Van's at the loading dock. I'll see you at HQ."]},
 {"expect": {"mission_complete": true}}
 ]
 }

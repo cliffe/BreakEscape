@@ -2,7 +2,7 @@
 {"note": "S5: the call refusal's Relay hunter line (the standalone runner has no external; the fallback answers from the globals, so relay_engaged stands in for 'in the room'), then the once-only progress read."},
 {"set": {"briefing_played": true, "guard_admitted": true, "vance_met": true, "vance_spoken": true, "greeted": true, "vance_provided_keycard": true, "anomaly_detected": true, "server_room_reached": true, "attack_mechanism_known": true, "plant_room_entered": true, "voltage_neutralised": true, "esd_authorized": true, "attack_prevented": true, "relay_hunting": true, "relay_engaged": true}},
 {"talk": "phone", "picks": ["Bring me in", "Understood"]},
-{"said": ["Relay's still loose in the halls. Police will take her at the gate."], "notSaid": ["Not with Relay still on you"]},
+{"said": ["Relay's still loose in the halls. Our people will collect her once the site's safe."], "notSaid": ["Not with Relay still on you"]},
 {"expect": {"mission_complete": false}},
 {"set": {"attack_prevented": false, "esd_authorized": false, "voltage_neutralised": false, "relay_hunting": false, "relay_engaged": false}},
 {"talk": "phone", "picks": ["Where do I stand", "Where do I stand", "Nothing right now"]},
