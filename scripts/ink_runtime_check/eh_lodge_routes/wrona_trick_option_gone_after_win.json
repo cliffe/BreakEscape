@@ -1,0 +1,57 @@
+{
+ "steps": [
+  {
+   "note": "wrona: after a won push the trick option is gone in the same chat, even though the intel global has not landed yet"
+  },
+  {
+   "set": {
+    "lodge_harbour_name_seen": true,
+    "ded_l_wrona_influence": 5,
+    "lodge_push_wrona_trick": 1
+   }
+  },
+  {
+   "talk": "wrona",
+   "knot": "hub",
+   "picks": [
+    "pilot actually",
+    "check your log"
+   ]
+  },
+  {
+   "said": [
+    "Try anyway"
+   ]
+  },
+  {
+   "talk": "wrona",
+   "picks": [
+    "Try anyway"
+   ]
+  },
+  {
+   "facts": [
+    "lodge_wrona_w"
+   ]
+  },
+  {
+   "said": [
+    "Very well",
+    "opens his tide log"
+   ],
+   "notSaid": [
+    "[choice] Morwenna Treloar"
+   ]
+  },
+  {
+   "expect": {
+    "wrona_trick_won": true,
+    "wrona_trick_done": false,
+    "se_intel_lodge_wrona_w": false
+   }
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}
