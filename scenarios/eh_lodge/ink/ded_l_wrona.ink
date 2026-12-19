@@ -223,7 +223,7 @@ Tomasz Wrona: While you are here, a hand? My tablet is locked, case and all, and
 + {not se_intel_lodge_wrona_have_1 and not ded_l_wrona_cold and not wrona_went_cold and not ded_l_wrona_show_refused} [Are those tattoos from your time at sea?] -> wrona_show
 + {not wrona_ask_shut and not se_intel_lodge_hs_wrona_quayle_own_name and not ded_l_wrona_cold and not wrona_went_cold and not ded_l_wrona_gossip_refused} [Do you follow the Society's forum?] -> wrona_gossip
 + {ded_l_wrona_questions > 0 and not wrona_ask_shut and not ded_l_wrona_cold and not wrona_went_cold and not pq_finale and wrona_ask_open()} [What do you make of the other members?] -> wrona_ask_about
-+ {lodge_harbour_name_seen and wrona_talk_job and not se_intel_lodge_wrona_w and not wrona_trick_done and not ded_l_wrona_cold and not wrona_went_cold and not wrona_done()} [Ellen Marsh at the harbour office asked me to check your log for tonight.] -> wrona_trick
++ {lodge_harbour_name_seen and wrona_talk_job and not se_intel_lodge_wrona_w and not wrona_trick_done and not wrona_trick_won and not ded_l_wrona_cold and not wrona_went_cold and not wrona_done()} [Morwenna Treloar at the harbour office asked me to check your log for tonight.] -> wrona_trick
 + {not wrona_bag} [What's in the duffel?] -> wrona_bag
 + {pq_ded_l_wrona_ready and pq_ded_l_wrona_taken and not pq_ded_l_wrona_handed and not wrona_done()} [I got into your tablet. Here's tonight's tide.] -> wrona_hand_over
 + {pq_ded_l_wrona_early and pq_ded_l_wrona_taken and not pq_ded_l_wrona_handed and not wrona_done()} [I got into your tablet. Here's tonight's tide.] -> wrona_early
@@ -236,7 +236,7 @@ Tomasz Wrona: While you are here, a hand? My tablet is locked, case and all, and
 }
 Tomasz Wrona: A ship comes to the bar, I climb up a rope ladder, I tell the captain where the rocks are. Then I climb down.
 Tomasz Wrona: Thirty years I do this. The rocks have not moved. The captains still argue.
-Tomasz Wrona: The harbour office checks my tide log every season. I'd not cross them.
+Tomasz Wrona: The harbour office checks my tide log every season. I would not cross them.
 -> hub.topics
 
 === wrona_talk_night ===
@@ -321,9 +321,9 @@ Tomasz Wrona: Plenty of people use the office's name. I do not know you yet. #de
 ~ lodge_wrona_trick_failed = true
 ~ temp before = ded_l_wrona_influence
 ~ se_influence(-20, "push_failed")
-Tomasz Wrona: Ellen Marsh signs everything herself. Who are you? #set_global:wrona_trick_done:true #set_global:lodge_wrona_trick_failed:true #delivery: firm, upset
-Narrator: He puts his glass down and goes to find Gwen.
+Tomasz Wrona: Morwenna Treloar signs everything herself. Who are you? #set_global:wrona_trick_done:true #set_global:lodge_wrona_trick_failed:true #delivery: firm, upset
 -> wrona_stage_after(before - 20) ->
+Narrator: He puts his glass down and goes to find Gwen. #exit_conversation
 -> hub.topics
 
 === wrona_trick_push_ok ===
