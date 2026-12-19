@@ -194,7 +194,7 @@ Agent, report.
     {
     - crew_lost:
         // C2 (D6-1): a recap now; the nine were named at the top.
-        Agent HaX: {crew_hurt:Eight|Nine} in Hall 2, and two more on the feed in the six minutes before the grid caught up.
+        Agent HaX: {crew_hurt:Eight|Nine} in Hall 2, and deaths on the feed in the six minutes before the grid caught up.
         // Phase 4 dialogue C1 (D5-3, user decision): the alarm that wasn't sounded,
         // stated once and left. crew_lost means it never went.
         {
@@ -209,11 +209,11 @@ Agent, report.
         Agent HaX: You stopped the rest of it. Hold on to that when the names come out tomorrow.
     - vented_by_alarm_clock:
         // Round 2 (review M1d): the alarm's own clock vented the bank.
-        Agent HaX: Your alarm started his clock. Bank B and two on the feed are what it cost.
+        Agent HaX: Your alarm started his clock. Bank B and the dropped feed are what it cost.
         Agent HaX: {crew_hurt:Eight|Nine} people in Hall 2 are what it bought. Hall 2 was empty when it went.
     - else:
         Agent HaX: Hall 2 was empty when it went. Vance's alarm had the night crew out through the fire doors.
-        Agent HaX: Two on the feed in the six minutes before the grid caught up. It could have been forty.
+        Agent HaX: Deaths on the feed in the six minutes before the grid caught up. It could have been forty.
     }
 - else:
     // Thirteen on site: the nine night crew, Vance, the gate guard and the two office staff off the rota.
