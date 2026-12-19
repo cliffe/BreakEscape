@@ -384,7 +384,7 @@ Meltdown. Passed up and confirmed.
 === hub_fight ===
 You're in a fight. Close this and deal with Hollis.
 + [I'll check back in.]
-    I'm here. Go.
+    Do. I'll be here when he's down.
     #exit_conversation
     -> hub
 
