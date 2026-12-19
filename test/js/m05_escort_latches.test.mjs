@@ -78,6 +78,27 @@ test('accused from Patricia\'s office: one entry to reception sends both, a seco
     assert.equal(t.walks.length, 2);
 });
 
+test('accused by phone: both walk at once and latch, so reception adds nothing', { skip }, () => {
+    const t = setup({ in_patricia_office: false });
+    t.g.halloran_accused = true;
+    t.d.emit('global_variable_changed:halloran_accused', { name: 'halloran_accused', value: true });
+    assert.deepEqual([...t.walks].sort(), ['dr_halloran:out', 'qdc_corridor_guard:in']);
+    assert.equal(t.g.guard_escort_started, true);
+    assert.equal(t.g.halloran_walked_out, true);
+    t.d.emit('room_entered:reception_lobby', { roomId: 'reception_lobby' });
+    t.d.emit('room_entered:reception_lobby', { roomId: 'reception_lobby' });
+    assert.equal(t.walks.length, 2, 'no second walk for either');
+});
+
+test('accused in Patricia\'s office: nobody walks and no latch is set until reception', { skip }, () => {
+    const t = setup({ in_patricia_office: true });
+    t.g.halloran_accused = true;
+    t.d.emit('global_variable_changed:halloran_accused', { name: 'halloran_accused', value: true });
+    assert.equal(t.walks.length, 0);
+    assert.notEqual(t.g.guard_escort_started, true);
+    assert.notEqual(t.g.halloran_walked_out, true);
+});
+
 test('the latches are declared and the reload twins still read the shared flag', { skip }, () => {
     for (const k of ['guard_escort_started', 'halloran_walked_out', 'halloran_escort_started']) {
         assert.equal(scenario.globalVariables[k], false, k);
