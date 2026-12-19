@@ -118,13 +118,18 @@ test('blackout text: the hunt line needs Relay not defeated; a defeated Relay ge
     // F1 (post-rework playtest) appended three plant-door warnings after it.
     const idx = hax.eventMappings.indexOf(down);
     // The office delta (4.1 to 4.3) then appended nine mappings after the door warnings.
-    // Story slice B (19 Dec) appended six more after those.
     const after = hax.eventMappings.slice(idx + 1);
     assert.ok(after.slice(0, 3).every(m => m.eventPattern === 'door_unlocked'));
     const delta = after.slice(3, 12);
     assert.equal(delta.length, 9);
     assert.ok(delta.every(m => /^m04 office delta/.test(m._comment || '')));
-    const story = after.slice(12);
+    // PX R1 M1 then appended the two ESD backstops (attack_mechanism_known from all_flags_in).
+    const backstop = after.slice(12, 14);
+    assert.equal(backstop.length, 2);
+    assert.ok(backstop.every(m => /^m04 PX M1: ESD backstop/.test(m._comment || '') && m.setGlobal.attack_mechanism_known === true));
+    assert.deepEqual(backstop.map(m => m.eventPattern), ['global_variable_changed:all_flags_in', 'room_entered']);
+    // MI2 story slice B (19 Dec) appended six more after the backstops.
+    const story = after.slice(14);
     assert.equal(story.length, 6);
     assert.ok(story.every(m => /^m04 story /.test(m._comment || '')));
     assert.ok(down.sendTimedMessage.message.split(/\s+/).length <= 30);
