@@ -1326,7 +1326,7 @@ CREDITS
             {
               "_comment": "M8-1: four minutes after the logged breach he knows, unless the player got to his things first.",
               "eventPattern": "global_variable_changed:breach_logged",
-              "condition": "value === true && globalVars.mole_identified !== true && globalVars.nightshade_tipped_off !== true && globalVars.found_architect_comms_local !== true && globalVars.found_go_bag !== true && globalVars.found_deep_state_manual !== true && globalVars.nightshade_ko !== true",
+              "condition": "value === true && globalVars.mole_identified !== true && globalVars.nightshade_tipped_off !== true && globalVars.found_architect_comms_local !== true && globalVars.found_go_bag !== true && globalVars.found_deep_state_manual !== true && globalVars.nightshade_ko !== true && globalVars.fate_decided !== true",
               "delayMs": 240000,
               "onceOnly": true,
               "setGlobal": { "nightshade_tipped_off": true, "tipoff_source": "breach" }
@@ -1334,7 +1334,7 @@ CREDITS
             {
               "_comment": "Locker-pick breach: four minutes after the witness saw a pick he knows, unless the player got to his things first or he is already tipped off. tipoff_source stays locker.",
               "eventPattern": "global_variable_changed:locker_breach_logged",
-              "condition": "value === true && globalVars.mole_identified !== true && globalVars.nightshade_tipped_off !== true && globalVars.found_architect_comms_local !== true && globalVars.found_go_bag !== true && globalVars.found_deep_state_manual !== true && globalVars.nightshade_ko !== true",
+              "condition": "value === true && globalVars.mole_identified !== true && globalVars.nightshade_tipped_off !== true && globalVars.found_architect_comms_local !== true && globalVars.found_go_bag !== true && globalVars.found_deep_state_manual !== true && globalVars.nightshade_ko !== true && globalVars.fate_decided !== true",
               "delayMs": 240000,
               "onceOnly": true,
               "setGlobal": { "nightshade_tipped_off": true, "tipoff_source": "locker" }
