@@ -128,8 +128,8 @@ password_hints = "Common passwords: Marketing123, Campaign2024, Viral_Dynamics_A
           { "text": "ESTIMATED CASUALTIES: 42-85. Attack not stopped in time", "style": "entry", "condition": "globalVars.player_launched_attack" },
           { "text": "" },
           { "text": "── EVIDENCE ──",                            "style": "section-header" },
-          { "text": "COMPLETE: All critical documents recovered",          "style": "entry", "condition": "globalVars.found_casualty_projections && globalVars.found_target_database && globalVars.doc_it_security_concerns && globalVars.doc_patricia_notes && globalVars.doc_infiltration_timeline && globalVars.doc_it_incident_log && globalVars.doc_maya_research && globalVars.doc_maya_tip" },
-          { "text": "SUBSTANTIAL: Main documents recovered, some office notes missed", "style": "entry", "condition": "globalVars.found_casualty_projections && globalVars.found_target_database && (!globalVars.doc_it_security_concerns || !globalVars.doc_patricia_notes || !globalVars.doc_infiltration_timeline || !globalVars.doc_it_incident_log || !globalVars.doc_maya_research || !globalVars.doc_maya_tip)" },
+          { "text": "COMPLETE: All critical documents recovered",          "style": "entry", "condition": "globalVars.found_casualty_projections && globalVars.found_target_database && globalVars.doc_it_security_concerns && globalVars.doc_patricia_notes && globalVars.doc_infiltration_timeline && globalVars.doc_it_incident_log && globalVars.doc_maya_research && globalVars.doc_maya_tip && globalVars.architect_letter_taken && globalVars.campaign_materials_taken" },
+          { "text": "SUBSTANTIAL: Main documents recovered, some evidence missed", "style": "entry", "condition": "globalVars.found_casualty_projections && globalVars.found_target_database && (!globalVars.doc_it_security_concerns || !globalVars.doc_patricia_notes || !globalVars.doc_infiltration_timeline || !globalVars.doc_it_incident_log || !globalVars.doc_maya_research || !globalVars.doc_maya_tip || !globalVars.architect_letter_taken || !globalVars.campaign_materials_taken)" },
           { "text": "SUBSTANTIAL: Casualty projections secured",           "style": "entry", "condition": "globalVars.found_casualty_projections && !globalVars.found_target_database" },
           { "text": "SUBSTANTIAL: Target database secured",                "style": "entry", "condition": "!globalVars.found_casualty_projections && globalVars.found_target_database" },
           { "text": "PARTIAL: Forensics team recovering additional files", "style": "entry", "condition": "!globalVars.found_casualty_projections && !globalVars.found_target_database" },
@@ -146,7 +146,8 @@ password_hints = "Common passwords: Marketing123, Campaign2024, Viral_Dynamics_A
           { "text": "KEVIN PARK: Protected from frame-up, career intact",                    "style": "entry",   "condition": "!globalVars.kevin_ko && globalVars.kevin_protected" },
           { "text": "KEVIN PARK: Wrongly reported as ENTROPY operative, being cleared",      "style": "entry",   "condition": "!globalVars.kevin_ko && globalVars.kevin_choice === 'wrongly_accused'" },
           { "text": "KEVIN PARK: Arrested under Derek's frame-up, later cleared",            "style": "entry",   "condition": "!globalVars.kevin_ko && globalVars.kevin_choice === 'ignore'" },
-          { "text": "KEVIN PARK: Status unknown",                                              "style": "entry",   "condition": "!globalVars.kevin_ko && !globalVars.kevin_choice" },
+          { "text": "KEVIN PARK: Not briefed",                                                 "style": "entry",   "condition": "!globalVars.kevin_ko && !globalVars.kevin_choice && !globalVars.contingency_file_read" },
+          { "text": "KEVIN PARK: Status unknown",                                              "style": "entry",   "condition": "!globalVars.kevin_ko && !globalVars.kevin_choice && globalVars.contingency_file_read" },
           { "text": "FATIMA BEGUM: Bystander knocked out, no ENTROPY connection",   "style": "entry",   "condition": "globalVars.fatima_ko" },
           { "text": "GRAHAM WHITFIELD: Bystander knocked out, no ENTROPY connection", "style": "entry",   "condition": "globalVars.graham_ko" },
           { "text": "" },
@@ -236,7 +237,7 @@ password_hints = "Common passwords: Marketing123, Campaign2024, Viral_Dynamics_A
           "title": "Talk to the informant",
           "type": "npc_conversation",
           "targetNPC": "maya_chen",
-          "status": "active",
+          "status": "locked",
           "optional": true
         },
         {
@@ -244,7 +245,7 @@ password_hints = "Common passwords: Marketing123, Campaign2024, Viral_Dynamics_A
           "title": "Gather investigation evidence",
           "type": "collect_items",
           "targetItems": ["notes2"],
-          "targetCount": 6,
+          "targetCount": 4,
           "currentCount": 0,
           "status": "active",
           "showProgress": true,
@@ -255,7 +256,7 @@ password_hints = "Common passwords: Marketing123, Campaign2024, Viral_Dynamics_A
           "title": "Find access to Derek's office",
           "type": "unlock_room",
           "targetRoom": "derek_office",
-          "status": "active"
+          "status": "locked"
         }
       ]
     },
@@ -315,7 +316,8 @@ password_hints = "Common passwords: Marketing123, Campaign2024, Viral_Dynamics_A
           "targetCount": 3,
           "currentCount": 0,
           "status": "locked",
-          "showProgress": true
+          "showProgress": true,
+          "optional": true
         },
         {
           "taskId": "open_derek_personal_safe",
@@ -608,6 +610,17 @@ password_hints = "Common passwords: Marketing123, Campaign2024, Viral_Dynamics_A
           },
           "globalVarOnKO": "sarah_ko",
           "taskOnKO": "check_in_reception",
+          "eventMappings": [
+            { "_comment": "A15 (a): one-off reaction after the launch.",
+              "eventPattern": "room_entered:reception_area", "onceOnly": true, "delayMs": 1500,
+              "condition": "globalVars.player_launched_attack === true && !globalVars.sarah_ko",
+              "bark": "My mum's just had an alert saying her hospital's closed. Is that real?" },
+            { "_comment": "A9 (c) expose: the news is out. Waits until the player can see her; lost on reload (one-off).",
+              "eventPattern": "global_variable_changed:derek_confronted",
+              "condition": "value === true && globalVars.final_choice === 'expose' && !globalVars.sarah_ko && globalVars.player_launched_attack !== true",
+              "onceOnly": true, "delayMs": 8000, "whenPerceivable": true, "fireOnlyWhenLoaded": true,
+              "bark": "Derek's on the news. Our Derek." }
+          ],
           "behavior": {
             "hostile": {
               "chaseSpeed": 100,
@@ -702,6 +715,7 @@ password_hints = "Common passwords: Marketing123, Campaign2024, Viral_Dynamics_A
             },
             {
               "eventPattern": "npc_ko:sarah_obrien",
+              "condition": "globalVars.m01_main_key_held !== true",
               "onceOnly": true,
               "sendTimedMessage": {
                 "delay": 2000,
@@ -726,6 +740,7 @@ password_hints = "Common passwords: Marketing123, Campaign2024, Viral_Dynamics_A
             },
             {
               "eventPattern": "npc_attacked:kevin_park",
+              "condition": "!globalVars.kevin_accused",
               "onceOnly": true,
               "sendTimedMessage": {
                 "delay": 1500,
@@ -742,7 +757,7 @@ password_hints = "Common passwords: Marketing123, Campaign2024, Viral_Dynamics_A
             },
             {
               "eventPattern": "global_variable_changed:kevin_accused",
-              "condition": "value === true",
+              "condition": "value === true && !globalVars.contingency_file_read",
               "onceOnly": true,
               "sendTimedMessage": {
                 "delay": 1500,
@@ -765,7 +780,7 @@ password_hints = "Common passwords: Marketing123, Campaign2024, Viral_Dynamics_A
               "setGlobal": { "has_lockpick": true, "lockpicking_guide_offered": true },
               "sendTimedMessage": {
                 "delay": 1000,
-                "message": "Lockpick acquired. 🦎 Any locked doors or containers you couldn't open yet? That key won't fit everything. Message me if you want the lockpicking field guide."
+                "message": "Lockpick acquired. Any locked doors or containers you couldn't open yet? That key won't fit everything. Message me if you want the lockpicking field guide."
               }
             },
             {
@@ -775,7 +790,7 @@ password_hints = "Common passwords: Marketing123, Campaign2024, Viral_Dynamics_A
               "delayMs": 6000,
               "conversationMode": "phone-chat",
               "targetKnot": "first_ring",
-              "ring": { "onMissed": "callback" },
+              "ring": { "onMissed": "callback", "untilAnswered": true },
               "callLabel": "SAFETYNET secure line"
             },
             {
@@ -784,7 +799,7 @@ password_hints = "Common passwords: Marketing123, Campaign2024, Viral_Dynamics_A
               "setGlobal": { "m01_tour_sent": true },
               "sendTimedMessage": {
                 "delay": 1500,
-                "message": "Texting from here, then. Now get a feel for the place. 🦎 Check the desks, filing cabinets, notice boards. The IT room is east, break room is west. Start broad."
+                "message": "Texting from here, then. Now get a feel for the place. Check the desks, filing cabinets, notice boards. The IT room is east, break room is west. Start broad."
               }
             },
             {
@@ -793,7 +808,7 @@ password_hints = "Common passwords: Marketing123, Campaign2024, Viral_Dynamics_A
               "setGlobal": { "m01_tour_sent": true },
               "sendTimedMessage": {
                 "delay": 1500,
-                "message": "You missed my call. Call me back when you can, using the button on this thread. 🦎 Meanwhile, check desks, cabinets and notice boards. IT room is east, break room west."
+                "message": "You missed my call. Call me back when you can, using the button on this thread. Meanwhile, check desks, cabinets and notice boards. IT room is east, break room west."
               }
             },
             {
@@ -804,7 +819,7 @@ password_hints = "Common passwords: Marketing123, Campaign2024, Viral_Dynamics_A
               "setGlobal": { "m01_tour_sent": true },
               "sendTimedMessage": {
                 "delay": 1500,
-                "message": "Now get a feel for the place. 🦎 Check the desks, filing cabinets, notice boards. The IT room is east, break room is west. Start broad before you go deep."
+                "message": "Now get a feel for the place. Check the desks, filing cabinets, notice boards. The IT room is east, break room is west. Start broad before you go deep."
               }
             },
             {
@@ -815,7 +830,7 @@ password_hints = "Common passwords: Marketing123, Campaign2024, Viral_Dynamics_A
               "setGlobal": { "server_room_entered": true },
               "sendTimedMessage": {
                 "delay": 1000,
-                "message": "You're in the server room. 🦎 That Kali terminal is connected to ENTROPY's Operation Shatter infrastructure, a live attack server. Use what you've learned about Derek's username/passwords, and servers."
+                "message": "You're in the server room. That Kali terminal is connected to ENTROPY's Operation Shatter infrastructure, a live attack server. Use what you've learned about Derek's username/passwords, and servers."
               }
             },
             {
@@ -825,7 +840,7 @@ password_hints = "Common passwords: Marketing123, Campaign2024, Viral_Dynamics_A
               "completeTask": "access_vm",
               "sendTimedMessage": {
                 "delay": 800,
-                "message": "That's your Kali terminal. 🦎 You need to get in remotely. Check what you've found on Derek for the target details and credentials. Message me for the field guide."
+                "message": "That's your Kali terminal. You need to get in remotely. Check what you've found on Derek for the target details and credentials. Message me for the field guide."
               }
             },
             {
@@ -835,7 +850,7 @@ password_hints = "Common passwords: Marketing123, Campaign2024, Viral_Dynamics_A
               "setGlobal": { "password_list_found": true },
               "sendTimedMessage": {
                 "delay": 1500,
-                "message": "Derek's password list. 🦎 Save it to a file on the Kali, one password per line, and give it to Hydra with `-P passwords.txt`. Want the Linux and SSH field guide?"
+                "message": "Derek's password list. Save it to a file on the Kali, one password per line, and give it to Hydra with `-P passwords.txt`. Want the Linux and SSH field guide?"
               }
             },
             {
@@ -850,12 +865,12 @@ password_hints = "Common passwords: Marketing123, Campaign2024, Viral_Dynamics_A
             },
             {
               "eventPattern": "global_variable_changed:ssh_flag_submitted",
-              "condition": "value === true",
+              "condition": "value === true && !globalVars.sudo_flag_submitted",
               "onceOnly": true,
               "setGlobal": { "priv_esc_guide_offered": true },
               "sendTimedMessage": {
                 "delay": 2000,
-                "message": "You have SSH access. 🦎 Ask me for the privilege escalation guide. Check sudo permissions and move into the target account from there."
+                "message": "You have SSH access. Ask me for the privilege escalation guide. Check sudo permissions and move into the target account from there."
               }
             },
             {
@@ -919,7 +934,7 @@ password_hints = "Common passwords: Marketing123, Campaign2024, Viral_Dynamics_A
               "completeTask": "open_derek_storage_safe",
               "sendTimedMessage": {
                 "delay": 1500,
-                "message": "Derek decoded that note and used the combination. He wasn't just hiding things: he was actively running the operation out of this building."
+                "message": "Derek's private safe. He was running the operation out of this building."
               }
             },
             {
@@ -938,7 +953,7 @@ password_hints = "Common passwords: Marketing123, Campaign2024, Viral_Dynamics_A
               "onceOnly": true,
               "sendTimedMessage": {
                 "delay": 2000,
-                "message": "You found a contingency plan in Derek's files. Read it carefully: this looks significant."
+                "message": "Derek's built a frame for Kevin: fake logs and a forged email. The moment we move on Derek, it goes live. Your call whether Kevin hears it from you."
               }
             },
             {
@@ -965,7 +980,7 @@ password_hints = "Common passwords: Marketing123, Campaign2024, Viral_Dynamics_A
               "onceOnly": true,
               "sendTimedMessage": {
                 "delay": 2500,
-                "message": "That's the full picture. 🦎 The Architect is real. Derek is one node in ENTROPY's network. Stopping Operation Shatter buys time; finding The Architect ends the war. Go and confront Derek."
+                "message": "That's the full picture. The Architect is real. Derek is one node in ENTROPY's network. Stopping Operation Shatter buys time; finding The Architect ends the war. Go and confront Derek."
               }
             },
             {
@@ -974,7 +989,7 @@ password_hints = "Common passwords: Marketing123, Campaign2024, Viral_Dynamics_A
               "onceOnly": true,
               "sendTimedMessage": {
                 "delay": 2500,
-                "message": "That's the full picture, and Derek's already contained. 🦎 Use the launch device to end Operation Shatter, then call me for debrief."
+                "message": "That's the full picture, and Derek's already dealt with. Use the launch device to end Operation Shatter, then call me for debrief."
               }
             },
             {
@@ -983,24 +998,18 @@ password_hints = "Common passwords: Marketing123, Campaign2024, Viral_Dynamics_A
               "onceOnly": true,
               "sendTimedMessage": {
                 "delay": 1500,
-                "message": "Derek won't engage until you have the ENTROPY Network Architecture file. It's in the encrypted archive in the server room; the key is on the attack server. 🦎"
+                "message": "Derek won't engage until you have the ENTROPY Network Architecture file. It's in the encrypted archive in the server room; the key is on the attack server."
               }
             },
             {
+              "_comment": "A34: text dropped (third pointer in ten seconds); Maya's A58 bark covers the nudge. Kept so later mapping indices hold.",
               "eventPattern": "objective_aim_completed:decrypt_entropy_intel",
-              "onceOnly": true,
-              "sendTimedMessage": {
-                "delay": 3000,
-                "message": "All intelligence secured. You have everything you need and the window to act is open. 🦎 Don't let it close."
-              }
+              "onceOnly": true
             },
             {
+              "_comment": "A62: m01 has no testing room. Kept so later mapping indices hold.",
               "eventPattern": "room_entered:testing",
-              "onceOnly": true,
-              "sendTimedMessage": {
-                "delay": 1000,
-                "message": "Mission complete. Return to HQ for debrief."
-              }
+              "onceOnly": true
             },
             {
               "eventPattern": "global_variable_changed:ssh_flag_submitted",
@@ -1010,7 +1019,7 @@ password_hints = "Common passwords: Marketing123, Campaign2024, Viral_Dynamics_A
               "unlockAim": "decrypt_entropy_intel",
               "sendTimedMessage": {
                 "delay": 6000,
-                "message": "ENTROPY archive decryption key confirmed. 🦎 The archive is unlocked. Open it in the server room and pull the intelligence inside."
+                "message": "ENTROPY archive decryption key confirmed. The archive is unlocked. Open it in the server room and pull the intelligence inside."
               }
             },
             {
@@ -1020,7 +1029,7 @@ password_hints = "Common passwords: Marketing123, Campaign2024, Viral_Dynamics_A
               "completeTask": "submit_linux_flag",
               "sendTimedMessage": {
                 "delay": 1500,
-                "message": "Directory traversal evidence secured. 🦎 The rest is in the shatter account's home. Check what derek can do with sudo."
+                "message": "Directory traversal evidence secured. The rest is in the shatter account's home. Check what derek can do with sudo."
               }
             },
             {
@@ -1030,7 +1039,7 @@ password_hints = "Common passwords: Marketing123, Campaign2024, Viral_Dynamics_A
               "completeTask": "submit_sudo_flag",
               "sendTimedMessage": {
                 "delay": 2000,
-                "message": "Deployment intel secured. 🦎 Two things left: ~/launch_code/launch_flag in the shatter account goes into Derek's device, and the DECRYPTION_KEY from derek's account opens the ENTROPY archive."
+                "message": "Deployment intel secured. Two things left: ~/launch_code/launch_flag in the shatter account goes into Derek's device, and the DECRYPTION_KEY from derek's account opens the ENTROPY archive."
               }
             },
             {
@@ -1040,7 +1049,7 @@ password_hints = "Common passwords: Marketing123, Campaign2024, Viral_Dynamics_A
               "completeTask": "submit_sudo_flag",
               "sendTimedMessage": {
                 "delay": 2000,
-                "message": "Encoded deployment intel secured: the shatter_configuration confirms full operation scope. 🦎 One thing left: ~/launch_code/launch_flag in the shatter account goes into Derek's device."
+                "message": "Encoded deployment intel secured: the shatter_configuration confirms full operation scope. One thing left: ~/launch_code/launch_flag in the shatter account goes into Derek's device."
               }
             },
             {
@@ -1050,7 +1059,7 @@ password_hints = "Common passwords: Marketing123, Campaign2024, Viral_Dynamics_A
               "completeTask": "submit_sudo_flag",
               "sendTimedMessage": {
                 "delay": 2000,
-                "message": "Encoded deployment intel secured: the shatter_configuration confirms full operation scope. 🦎 One thing left: open the ENTROPY archive with the DECRYPTION_KEY from derek's account."
+                "message": "Encoded deployment intel secured: the shatter_configuration confirms full operation scope. One thing left: open the ENTROPY archive with the DECRYPTION_KEY from derek's account."
               }
             },
             {
@@ -1060,7 +1069,7 @@ password_hints = "Common passwords: Marketing123, Campaign2024, Viral_Dynamics_A
               "completeTask": "submit_sudo_flag",
               "sendTimedMessage": {
                 "delay": 2000,
-                "message": "Encoded deployment intel secured: the shatter_configuration confirms full operation scope. 🦎 All flags in."
+                "message": "Encoded deployment intel secured: the shatter_configuration confirms full operation scope. All flags in."
               }
             },
             {
@@ -1068,7 +1077,7 @@ password_hints = "Common passwords: Marketing123, Campaign2024, Viral_Dynamics_A
               "onceOnly": true,
               "sendTimedMessage": {
                 "delay": 1500,
-                "message": "You have the launch device. 🦎 Abort the launch: the authorisation code is in the shatter account at `~/launch_code/launch_flag`. Enter it on the device to end this."
+                "message": "You have the launch device. Abort the launch: the authorisation code is in the shatter account at `~/launch_code/launch_flag`. Enter it on the device to end this."
               }
             },
             {
@@ -1077,7 +1086,7 @@ password_hints = "Common passwords: Marketing123, Campaign2024, Viral_Dynamics_A
               "completeTask": "deactivate_launch",
               "sendTimedMessage": {
                 "delay": 2000,
-                "message": "Abort confirmed. Operation Shatter is dead. 🦎 Both codes secured. Call me when you're ready to debrief."
+                "message": "Abort confirmed. Operation Shatter is dead. Both codes secured."
               }
             },
             {
@@ -1086,7 +1095,7 @@ password_hints = "Common passwords: Marketing123, Campaign2024, Viral_Dynamics_A
               "completeTask": "deactivate_launch",
               "sendTimedMessage": {
                 "delay": 4000,
-                "message": "...I'm seeing reports. 🦎 Hospital switchboards. Emergency lines flooded. The attack went through. Call me."
+                "message": "...I'm seeing reports. Hospital switchboards. Emergency lines flooded. The attack went through. Call me."
               }
             },
             {
@@ -1095,7 +1104,7 @@ password_hints = "Common passwords: Marketing123, Campaign2024, Viral_Dynamics_A
               "onceOnly": true,
               "sendTimedMessage": {
                 "delay": 10000,
-                "message": "All technical flags secured. 🦎 The ENTROPY archive is unlocked, so read it if you haven't. Then find Derek in the break room, west of the main office."
+                "message": "All technical flags secured. The ENTROPY archive is unlocked, so read it if you haven't. Then find Derek in the break room, west of the main office."
               }
             },
             {
@@ -1104,7 +1113,7 @@ password_hints = "Common passwords: Marketing123, Campaign2024, Viral_Dynamics_A
               "onceOnly": true,
               "sendTimedMessage": {
                 "delay": 5500,
-                "message": "All technical flags secured. 🦎 The ENTROPY archive is unlocked, so read it if you haven't. Then find Derek in the break room, west of the main office."
+                "message": "All technical flags secured. The ENTROPY archive is unlocked, so read it if you haven't. Then find Derek in the break room, west of the main office."
               }
             },
             {
@@ -1113,7 +1122,7 @@ password_hints = "Common passwords: Marketing123, Campaign2024, Viral_Dynamics_A
               "onceOnly": true,
               "sendTimedMessage": {
                 "delay": 6000,
-                "message": "All technical flags secured. 🦎 The ENTROPY archive is unlocked, so read it if you haven't. Then find Derek in the break room, west of the main office."
+                "message": "All technical flags secured. The ENTROPY archive is unlocked, so read it if you haven't. Then find Derek in the break room, west of the main office."
               }
             },
             {
@@ -1122,7 +1131,7 @@ password_hints = "Common passwords: Marketing123, Campaign2024, Viral_Dynamics_A
               "onceOnly": true,
               "sendTimedMessage": {
                 "delay": 10000,
-                "message": "All technical evidence secured. Derek is already contained. 🦎 Call me when you're ready for debrief."
+                "message": "All technical evidence secured. Derek's already dealt with. Call me when you're ready for debrief."
               }
             },
             {
@@ -1131,7 +1140,7 @@ password_hints = "Common passwords: Marketing123, Campaign2024, Viral_Dynamics_A
               "onceOnly": true,
               "sendTimedMessage": {
                 "delay": 5500,
-                "message": "All technical evidence secured. Derek is already contained. 🦎 Call me when you're ready for debrief."
+                "message": "All technical evidence secured. Derek's already dealt with. Call me when you're ready for debrief."
               }
             },
             {
@@ -1140,25 +1149,25 @@ password_hints = "Common passwords: Marketing123, Campaign2024, Viral_Dynamics_A
               "onceOnly": true,
               "sendTimedMessage": {
                 "delay": 6000,
-                "message": "All technical evidence secured. Derek is already contained. 🦎 Call me when you're ready for debrief."
+                "message": "All technical evidence secured. Derek's already dealt with. Call me when you're ready for debrief."
               }
             },
             {
               "eventPattern": "global_variable_changed:derek_confronted",
-              "condition": "value === true && globalVars.entropy_reveal_read === true",
+              "condition": "value === true && globalVars.entropy_reveal_read === true && globalVars.m01_derek_ko !== true",
               "onceOnly": true,
               "sendTimedMessage": {
                 "delay": 1000,
-                "message": "Derek is contained and ENTROPY's full picture is in your hands. 🦎 Use the launch device, then call me for debrief."
+                "message": "Derek's dealt with, and ENTROPY's full picture is in your hands. Use the launch device, then call me for debrief."
               }
             },
             {
               "eventPattern": "global_variable_changed:derek_confronted",
-              "condition": "value === true && !globalVars.entropy_reveal_read",
+              "condition": "value === true && !globalVars.entropy_reveal_read && globalVars.m01_derek_ko !== true",
               "onceOnly": true,
               "sendTimedMessage": {
                 "delay": 1000,
-                "message": "Derek is contained. You still need to access the ENTROPY encrypted archive in the server room: the full picture is in there. Finish that, then call me."
+                "message": "Derek's dealt with. You still need to access the ENTROPY encrypted archive in the server room: the full picture is in there. Finish that, then call me."
               }
             },
             {
@@ -1255,9 +1264,52 @@ password_hints = "Common passwords: Marketing123, Campaign2024, Viral_Dynamics_A
               "onceOnly": true,
               "sendTimedMessage": {
                 "delay": 2500,
-                "message": "Call me when you're ready for the debrief. 🦎 Take your time in there first."
+                "message": "Call me when you're ready for the debrief. Take your time in there first."
               }
-            }
+            },
+            { "_comment": "A5 (b): HaX names Derek's act after the floor is cleared.",
+              "eventPattern": "global_variable_changed:m01_floor_cleared", "condition": "value === true", "onceOnly": true,
+              "sendTimedMessage": { "delay": 5000, "message": "Derek pulled the server room door logs ten minutes ago, then sent his colleagues home. He knows someone's in his systems. Keep moving." } },
+            { "_comment": "A8: the Architect's Letter was taken from the personal safe. Read by the Derek and debrief ink to credit the letter only when held.",
+              "eventPattern": "item_picked_up:notes", "condition": "data.itemName.includes('Architect') && data.itemName.includes('Letter')", "onceOnly": true,
+              "setGlobal": { "architect_letter_taken": true } },
+            { "_comment": "A10: a KO without the fight choice still ends Derek's part as a fight (m02 imports final_choice; no new value).",
+              "eventPattern": "npc_ko:derek_lawson", "condition": "globalVars.derek_fight_triggered !== true", "onceOnly": true,
+              "setGlobal": { "final_choice": "fight", "derek_ko_unprovoked": true } },
+            { "_comment": "A10/A42: Derek KO'd after the archive was read (fight or not). Says where the device is.",
+              "eventPattern": "npc_ko:derek_lawson", "condition": "globalVars.entropy_reveal_read === true", "onceOnly": true,
+              "setGlobal": { "m01_derek_ko": true },
+              "sendTimedMessage": { "delay": 2000, "message": "Derek's down. He dropped the launch device: pick it up. Backup's on the way." } },
+            { "_comment": "A10/A42: Derek KO'd before the archive was read.",
+              "eventPattern": "npc_ko:derek_lawson", "condition": "!globalVars.entropy_reveal_read", "onceOnly": true,
+              "setGlobal": { "m01_derek_ko": true },
+              "sendTimedMessage": { "delay": 2000, "message": "Derek's down before you'd read the archive. He dropped the launch device: pick it up. The rest of the picture is still in that archive in the server room." } },
+            { "_comment": "A12: expose shows its cost when chosen, not only in the debrief.",
+              "eventPattern": "global_variable_changed:final_choice", "condition": "value === 'expose'", "onceOnly": true,
+              "sendTimedMessage": { "delay": 3500, "message": "You've put SAFETYNET's methods on the front page. Netherton wants a word when this is over." } },
+            { "_comment": "A29: the informant and Derek's-office tasks open once Kevin is met.",
+              "eventPattern": "objective_task_completed:meet_kevin", "onceOnly": true,
+              "unlockTask": ["talk_to_maya", "find_derek_access"],
+              "setGlobal": { "m01_kevin_met": true } },
+            { "_comment": "A29: Maya already talked to before Kevin: complete her task once it is open.",
+              "eventPattern": "objective_task_completed:meet_kevin", "condition": "globalVars.talked_to_maya === true", "onceOnly": true, "delayMs": 800,
+              "completeTask": "talk_to_maya" },
+            { "_comment": "A29: Derek's office already open before Kevin: complete the access task once it is open.",
+              "eventPattern": "objective_task_completed:meet_kevin", "condition": "globalVars.derek_office_entered === true", "onceOnly": true, "delayMs": 800,
+              "completeTask": "find_derek_access" },
+            { "_comment": "A47: Kevin attacked after the player accused him.",
+              "eventPattern": "npc_attacked:kevin_park", "condition": "globalVars.kevin_accused === true", "onceOnly": true,
+              "sendTimedMessage": { "delay": 1500, "message": "He's not ENTROPY, Agent. Stand down." } },
+            { "_comment": "A64: the main office key is held (given at check-in or picked up).",
+              "eventPattern": "item_picked_up:key", "condition": "data.itemName === 'Main Office Key'", "onceOnly": true,
+              "setGlobal": { "m01_main_key_held": true } },
+            { "_comment": "A64: Sarah KO'd after check-in: nothing on the floor to point at.",
+              "eventPattern": "npc_ko:sarah_obrien", "condition": "globalVars.m01_main_key_held === true", "onceOnly": true,
+              "sendTimedMessage": { "delay": 2000, "message": "Check-in resolved. She's got nothing to do with any of this." } },
+            { "_comment": "A9 (c) surrender: says what he gave up, after the 1000 ms 'Derek's dealt with' text.",
+              "eventPattern": "global_variable_changed:derek_surrendered",
+              "condition": "value === true", "onceOnly": true,
+              "sendTimedMessage": { "delay": 3500, "message": "Backup has Derek. He came quietly." } }
           ]
         },
         {
@@ -1404,7 +1456,15 @@ password_hints = "Common passwords: Marketing123, Campaign2024, Viral_Dynamics_A
             { "eventPattern": "room_entered:it_room", "onceOnly": true, "condition": "globalVars.entropy_reveal_read === true", "setVisible": false },
             { "eventPattern": "room_entered:main_office_area", "cooldown": 150000, "delayMs": 2000,
               "condition": "data.previousRoom !== 'reception_area' && !globalVars.fatima_ko && !globalVars.entropy_reveal_read && !globalVars.m01_staff_alarmed",
-              "needs": { "set": { "thirst": 20 } } }
+              "needs": { "set": { "thirst": 20 } } },
+            { "_comment": "A5 (b): Derek clears the floor once the server room has been entered. Fatima says why and both staff walk out to reception.",
+              "eventPattern": "room_entered:main_office_area", "onceOnly": true, "delayMs": 1500,
+              "condition": "globalVars.server_room_entered === true && !globalVars.entropy_reveal_read && !globalVars.derek_confronted && !globalVars.fatima_ko && !globalVars.m01_staff_alarmed",
+              "setGlobal": { "m01_floor_cleared": true, "m01_staff_alarmed": true },
+              "bark": "Derek's sending us home. Says the auditors want the floor to themselves.",
+              "walkOut": { "to": "reception_area" } },
+            { "_comment": "A5 (b) reload: keep her hidden once the floor was cleared.",
+              "eventPattern": "room_entered:main_office_area", "condition": "globalVars.m01_floor_cleared === true", "setVisible": false }
           ]
         },
         {
@@ -1442,7 +1502,13 @@ password_hints = "Common passwords: Marketing123, Campaign2024, Viral_Dynamics_A
             { "eventPattern": "room_entered:it_room", "onceOnly": true, "condition": "globalVars.entropy_reveal_read === true", "setVisible": false },
             { "eventPattern": "npc_use_started:office_cooler", "cooldown": 120000,
               "condition": "data.npcId === 'fatima_begum' && !globalVars.graham_ko && !globalVars.entropy_reveal_read && !globalVars.m01_staff_alarmed",
-              "needs": { "set": { "thirst": 20 } } }
+              "needs": { "set": { "thirst": 20 } } },
+            { "_comment": "A5 (b): leaves with Fatima. Fires off her global so it never runs without her line.",
+              "eventPattern": "global_variable_changed:m01_floor_cleared", "condition": "value === true && !globalVars.graham_ko", "onceOnly": true, "delayMs": 2500,
+              "bark": "Early finish. I'll not argue.",
+              "walkOut": { "to": "reception_area" } },
+            { "_comment": "A5 (b) reload: keep him hidden once the floor was cleared.",
+              "eventPattern": "room_entered:main_office_area", "condition": "globalVars.m01_floor_cleared === true", "setVisible": false }
           ]
         }
       ],
@@ -1528,7 +1594,7 @@ password_hints = "Common passwords: Marketing123, Campaign2024, Viral_Dynamics_A
           "name": "Office Chalkboard",
           "takeable": false,
           "position": { "x": 2.29, "y": 0.4 },
-          "observations": "A shared chalkboard covered in campaign schedules and meeting reminders. At the bottom in faded marker: 'Office safe, think election year. (2024 if you've already forgotten, Karen.)'"
+          "observations": "A shared chalkboard covered in campaign schedules and meeting reminders. At the bottom in faded marker: 'Office safe, think election year. Karen, please stop asking.'"
         },
         {
           "type": "bookcase",
@@ -1598,17 +1664,6 @@ password_hints = "Common passwords: Marketing123, Campaign2024, Viral_Dynamics_A
               "observations": "A printed list of Derek's passwords for the shatter_server (172.16.0.2). Username: derek. Connect via SSH to test credentials."
             }
           ]
-        },
-        {
-          "type": "notes",
-          "name": "Maintenance Log (Backup)",
-          "takeable": true,
-          "readable": true,
-          "puzzle_graph_unlocks": "it_room",
-          "puzzle_graph_optional": true,
-          "puzzle_graph_reveals": "it_room_pin",
-          "text": "MAINTENANCE ACCESS CODES (BACKUP COPY)\n\nIT Room: 2468",
-          "observations": "Backup copy of maintenance codes"
         }
       ]
     },
@@ -1662,7 +1717,33 @@ password_hints = "Common passwords: Marketing123, Campaign2024, Viral_Dynamics_A
               "condition": "value === true",
               "onceOnly": true,
               "completeTask": "confront_derek"
-            }
+            },
+            { "_comment": "A9 (c) arrest: he walks himself out towards reception to meet backup. Waits for the chat to close (delayMs, no fireDuringMinigame).",
+              "eventPattern": "global_variable_changed:derek_confronted",
+              "condition": "value === true && globalVars.final_choice === 'arrest'",
+              "onceOnly": true, "delayMs": 600,
+              "bark": "I'll see myself out. Your people can meet me at the front door.",
+              "walkOut": { "to": "main_office_area" } },
+            { "_comment": "A9 (c) recruit: he refused. He stays put, arms folded, until the player leaves the room (next mapping hides him).",
+              "eventPattern": "global_variable_changed:derek_confronted",
+              "condition": "value === true && globalVars.final_choice === 'recruit'",
+              "onceOnly": true, "delayMs": 600,
+              "bark": "Go on, then. I'll wait. I've nothing more to say to you." },
+            { "_comment": "A9 (c): backup has collected him. Any room entered after the confrontation hides him (recruit route, reloads). Not on arrest, so a player who follows him out does not see him vanish mid-walk.",
+              "eventPattern": "room_entered",
+              "condition": "globalVars.derek_confronted === true && globalVars.final_choice !== 'arrest'",
+              "cooldown": 0, "onceOnly": false,
+              "setVisible": false },
+            { "_comment": "A9 (c) arrest: hidden once his walk-out ends.",
+              "eventPattern": "npc_left:derek_lawson",
+              "condition": "globalVars.derek_confronted === true",
+              "cooldown": 0, "onceOnly": false,
+              "setVisible": false },
+            { "_comment": "A9 (c) arrest twin: re-entering the break room or a reload after the walk-out keeps him hidden.",
+              "eventPattern": "room_entered:break_room",
+              "condition": "globalVars.derek_confronted === true && globalVars.final_choice === 'arrest'",
+              "cooldown": 0, "onceOnly": false,
+              "setVisible": false }
           ],
           "behavior": {
             "hostile": {
@@ -1845,6 +1926,18 @@ password_hints = "Common passwords: Marketing123, Campaign2024, Viral_Dynamics_A
             "language": "en-GB"
           },
           "globalVarOnKO": "kevin_ko",
+          "taskOnKO": "meet_kevin",
+          "eventMappings": [
+            { "_comment": "A15 (a): one-off reaction after the launch.",
+              "eventPattern": "room_entered:it_room", "onceOnly": true, "delayMs": 1500,
+              "condition": "globalVars.player_launched_attack === true && !globalVars.kevin_ko",
+              "bark": "Every phone in the building just went off. Who sends that?" },
+            { "_comment": "A9 (c) expose: the news is out. Waits until the player can see him; lost on reload (one-off).",
+              "eventPattern": "global_variable_changed:derek_confronted",
+              "condition": "value === true && globalVars.final_choice === 'expose' && !globalVars.kevin_ko && globalVars.player_launched_attack !== true",
+              "onceOnly": true, "delayMs": 8000, "whenPerceivable": true, "fireOnlyWhenLoaded": true,
+              "bark": "Derek's name is on every news site. Fake hospital alerts, casualty numbers, the lot. Was that you?" }
+          ],
           "behavior": {
             "hostile": {
               "fightStyle": "slugger",
@@ -1903,12 +1996,12 @@ password_hints = "Common passwords: Marketing123, Campaign2024, Viral_Dynamics_A
         },
         {
           "type": "notes2",
-          "name": "IT Security Concerns",
+          "name": "IT Incident Log",
           "takeable": true,
           "readable": true,
-          "text": "MEMO TO MANAGEMENT (UNSENT)\n\nRE: Security Concerns - Derek Lawson\n\nI've documented multiple instances of Derek accessing the server room without authorisation. When I asked him about it, he said he was 'checking campaign servers.'\n\nWe don't have campaign servers in that room.\n\nI think he's doing something he shouldn't be, but I don't know who to trust. The last person who raised concerns about Derek was Patricia, and she got fired.\n\nI'm keeping this memo in case something happens to me too.\n\n- Kevin Park, IT Manager",
-          "observations": "Kevin's unsent memo expressing concerns about Derek",
-          "onPickup": { "setVariable": { "doc_it_security_concerns": true } }
+          "text": "IT INCIDENT LOG - K. Park\n\n- Server room badge-ins at 2 AM, three nights this month. Badge: D. Lawson.\n- Asked Derek about it. He said he was 'checking the campaign servers'.\n- We don't have campaign servers in that room.\n- Outbound transfers to an external IP the same nights.\n- Raised with management three times. No response.\n\nPatricia asked the same questions. She got fired. I'm keeping my own records in case I'm next.\n\n- Kevin Park, IT Manager",
+          "observations": "Kevin's incident log: Derek's night-time server room visits",
+          "onPickup": { "setVariable": { "doc_it_security_concerns": true, "doc_it_incident_log": true } }
         }
       ]
     },
@@ -2037,7 +2130,7 @@ password_hints = "Common passwords: Marketing123, Campaign2024, Viral_Dynamics_A
           "takeable": true,
           "readable": true,
           "text": "VIRAL DYNAMICS MEDIA\nHUMAN RESOURCES\n\nTO: Patricia Wells\nRE: Termination of Employment\n\nEffective immediately, your employment with Viral Dynamics Media is terminated due to performance concerns.\n\nPlease collect your personal belongings and return your access badge to security.\n\nWe wish you well in your future endeavors.\n",
-          "observations": "Patricia's termination letter - suspiciously vague. This is clearly a form letter. No specific performance issues cited."
+          "observations": "Patricia's termination letter. No reasons given."
         }
       ]
     },
@@ -2097,15 +2190,6 @@ password_hints = "Common passwords: Marketing123, Campaign2024, Viral_Dynamics_A
           "puzzle_graph_reveals": "it_room_pin",
           "text": "Gone to check the servers again.\nIf you need me, I'm in the IT Room (east of main office, PIN: 2468).\nServer room is through the IT room, back door, RFID reader.\n- Kevin\n\nP.S. Yes I finally memorised the code. Please stop writing it on the whiteboard.\nP.P.S. If my name is showing up somewhere it shouldn't be, talk to me before you assume anything. Someone has been filing things in my name and I've been trying to figure out who.",
           "observations": "Note from Kevin, he's in the IT room, not here"
-        },
-        {
-          "type": "notes2",
-          "name": "IT Incident Log",
-          "takeable": true,
-          "readable": true,
-          "text": "IT INCIDENT LOG - K. Park\n\nWeek of incident:\n- Multiple unauthorised server room accesses flagged (D. Lawson)\n- Raised with management x3, no response\n- Logs show data exfiltration attempts to external IP\n- I've started keeping my own records in case something happens\n\nNote to self: Talk to Patricia. She was asking the same questions.",
-          "observations": "Kevin's personal incident log: he's been tracking Derek's behaviour",
-          "onPickup": { "setVariable": { "doc_it_incident_log": true } }
         }
       ]
     },
@@ -2159,7 +2243,11 @@ password_hints = "Common passwords: Marketing123, Campaign2024, Viral_Dynamics_A
           "eventMappings": [
             { "eventPattern": "conversation_closed:maya_chen", "onceOnly": true, "delayMs": 2000,
               "condition": "globalVars.discussed_operation === true && globalVars.maya_settled === true && !globalVars.entropy_reveal_read && !globalVars.m01_staff_alarmed && !globalVars.maya_ko",
-              "needs": { "set": { "thirst": 20 } } }
+              "needs": { "set": { "thirst": 20 } } },
+            { "_comment": "A58: after the archive, Maya points the player at Derek if they meet her. Condition re-checked at fire.",
+              "eventPattern": "global_variable_changed:entropy_reveal_read", "onceOnly": true, "delayMs": 4000, "whenPerceivable": true,
+              "condition": "globalVars.discussed_operation === true && !globalVars.maya_ko && !globalVars.derek_confronted",
+              "bark": "Derek's in the break room. He's been watching everyone come and go. Be careful." }
           ]
         }
       ],
@@ -2174,13 +2262,24 @@ password_hints = "Common passwords: Marketing123, Campaign2024, Viral_Dynamics_A
           "onPickup": { "setVariable": { "doc_maya_research": true } }
         },
         {
-          "type": "notes2",
-          "name": "SAFETYNET Contact",
-          "takeable": true,
-          "readable": true,
-          "text": "SECURE COMMUNICATION\n\nTo: SAFETYNET Tip Line\nFrom: Anonymous\n\nI work at Viral Dynamics Media.\nSomething terrible is being planned.\nThey call it 'Operation Shatter.'\nPeople will die.\n\nPlease send someone.\n\n- An ally",
-          "observations": "Maya's tip to SAFETYNET - she's the informant who triggered this mission",
-          "onPickup": { "setVariable": { "doc_maya_tip": true } }
+          "type": "pc",
+          "id": "maya_pc",
+          "name": "Maya's Monitor",
+          "host": "MAYA-WS",
+          "takeable": false,
+          "locked": false,
+          "observations": "Maya's monitor. An unsent email draft is still open on the screen.",
+          "contents": [
+            {
+              "type": "text_file",
+              "name": "Unsent draft",
+              "takeable": false,
+              "readable": true,
+              "text": "SECURE COMMUNICATION\n\nTo: SAFETYNET Tip Line\nFrom: Anonymous\n\nI work at Viral Dynamics Media.\nSomething terrible is being planned.\nThey call it 'Operation Shatter.'\nPeople will die.\n\nPlease send someone.\n\n- An ally",
+              "observations": "An unsent email draft to the SAFETYNET tip line",
+              "onRead": { "setVariable": { "doc_maya_tip": true } }
+            }
+          ]
         }
       ]
     },
@@ -2212,8 +2311,6 @@ password_hints = "Common passwords: Marketing123, Campaign2024, Viral_Dynamics_A
           "requires": "0419",
           "maxAttempts": 3,
           "lockoutSeconds": 30,
-          "postitNote": "Anniversary",
-          "showPostit": true,
           "observations": "Derek's personal workstation, password locked",
           "contents": [
             {
@@ -2253,7 +2350,7 @@ password_hints = "Common passwords: Marketing123, Campaign2024, Viral_Dynamics_A
               "takeable": false,
               "readable": true,
               "onRead": { "setVariable": { "contingency_file_read": true } },
-              "text": "════════════\nCONTINGENCY PLAN: IT AUDIT RESPONSE\n[ACTIVATE IF COMPROMISED]\n════════════\n\nIf audit discovers anomalies, activate CONTINGENCY.\n\nIT Manager Kevin Park becomes the fall guy.\nHis access patterns can be retroactively modified.\nHis termination provides closure for the company and\nends investigation.\n\nPREPARED EVIDENCE:\n- Fake security logs showing Kevin accessing servers at odd hours\n- Forged email from Kevin to 'unknown external party'\n- Timeline framing Kevin as source of data breach\n\nKevin helped you. Gave you access. Trusted you.\nAnd Derek is going to destroy his career, maybe his life,\nto cover ENTROPY's tracks.",
+              "text": "════════════\nCONTINGENCY PLAN: IT AUDIT RESPONSE\n[ACTIVATE IF COMPROMISED]\n════════════\n\nIf audit discovers anomalies, activate CONTINGENCY.\n\nIT Manager Kevin Park becomes the fall guy.\nHis access patterns can be retroactively modified.\nHis termination provides closure for the company and\nends investigation.\n\nPREPARED EVIDENCE:\n- Fake security logs showing Kevin accessing servers at odd hours\n- Forged email from Kevin to 'unknown external party'\n- Timeline framing Kevin as source of data breach",
               "observations": "Derek's plan to frame Kevin for everything"
             }
           ]
@@ -2336,7 +2433,8 @@ password_hints = "Common passwords: Marketing123, Campaign2024, Viral_Dynamics_A
               "takeable": true,
               "readable": true,
               "text": "CONFIDENTIAL - OPERATION SHATTER ASSETS\n\nTarget: 2.3 million profiled individuals\n\nDemographic & behavioural targeting:\n- High-leverage cohorts (composite stress/isolation indices, aggregated scoring only)\n- Tailored message variants per segment (hospital / bank / gov vectors)\n- Zero-verification responders; institutional-channel subscribers\n- Forward-first amplifiers; high-density metro cascade corridors\n\nDeployment Assets:\n- Fabricated hospital closure notices\n- Fake bank failure announcements\n- Forged government emergency alerts\n- Coordinated social media panic accounts\n\nLaunch Window: This Sunday, 6:00 AM",
-              "observations": "Evidence of coordinated disinformation campaign"
+              "observations": "Evidence of coordinated disinformation campaign",
+              "onPickup": { "setVariable": { "campaign_materials_taken": true } }
             }
           ]
         },
@@ -2451,7 +2549,7 @@ password_hints = "Common passwords: Marketing123, Campaign2024, Viral_Dynamics_A
               "readable": true,
               "onPickup": { "setVariable": { "entropy_reveal_read": true } },
               "text": "════════════\nENTROPY: COMMAND ARCHITECTURE\n[RECOVERED FROM ENCRYPTED ARCHIVE]\n════════════\n\nCOMMAND HIERARCHY (recovered from root partition)\n\nLEVEL 0: THE ARCHITECT\n  [Identity: CLASSIFIED, Omega clearance required]\n  Role: Strategic vision, final authorisation\n  Method: Encrypted dead-drop only. No direct contact.\n\nLEVEL 1: OPERATIONAL CELLS (independent, compartmentalised)\n  │\n  ├── CELL: SOCIAL FABRIC\n  │     Operative: Derek Lawson (Viral Dynamics Media)\n  │     Specialty: Disinformation at scale\n  │     Operation: SHATTER [ACTIVE]\n  │\n  ├── CELL: ZERO DAY SYNDICATE\n  │     Specialty: Infrastructure compromise\n  │     Role: Technical support for SHATTER\n  │\n  ├── CELL: [REDACTED]\n  │     Status: Active, details above current clearance\n  │\n  └── CELL: [REDACTED]\n        Status: Active, details above current clearance\n\nOPERATIONAL PRINCIPLE:\n  No cell knows another. No cell can burn another.\n  Only The Architect holds the full picture.\n\n[TOP SECRET: ENTROPY COMMAND INTELLIGENCE]",
-              "observations": "ENTROPY's full command structure, reveals the network is far larger than one operative. \n\nThis file confirms what you already suspect: Derek Lawson is one node. ENTROPY is the network. Stopping Operation Shatter is not enough."
+              "observations": "ENTROPY's command structure, recovered from the archive."
             },
             {
               "type": "notes",
@@ -2575,6 +2673,15 @@ password_hints = "Common passwords: Marketing123, Campaign2024, Viral_Dynamics_A
     "m01_tour_sent": false,
     "m01_abort_call_rung": false,
     "m01_abort_call_done": false,
+    "architect_letter_taken": false,
+    "derek_ko_unprovoked": false,
+    "m01_derek_ko": false,
+    "m01_floor_cleared": false,
+    "m01_main_key_held": false,
+    "kevin_advice": "",
+    "kevin_evidence_shown": false,
+    "campaign_materials_taken": false,
+    "m01_kevin_met": false,
     "m01_debrief_offered": false,
     "ready_for_debrief": false,
 

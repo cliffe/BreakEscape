@@ -1,0 +1,13 @@
+{
+  "key": "b2b1ba14c39343d632a9538bfe777dd7",
+  "npc": "sarah_obrien",
+  "text": "My mum's just had an alert saying her hospital's closed. Is that real?",
+  "voice": "Kore",
+  "style": "Friendly, warm receptionist in her early thirties. Speak with a consistent Irish (Dublin) accent throughout — do not shift to any other accent. Use a warm, mid-range pitch. Speak naturally and helpfully.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m01_first_contact",
+  "source": "generate",
+  "generated": "2026-12-19",
+  "recorded_at": "2026-12-19T10:59:50Z"
+}

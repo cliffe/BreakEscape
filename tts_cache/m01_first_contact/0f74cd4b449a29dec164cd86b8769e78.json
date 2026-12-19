@@ -1,0 +1,13 @@
+{
+  "key": "0f74cd4b449a29dec164cd86b8769e78",
+  "npc": "derek_lawson",
+  "text": "Between 42 and 85 people will die in the first 24 hours.",
+  "voice": "Algieba",
+  "style": "Confident, slightly menacing corporate executive in his late forties. Speak with a consistent British Received Pronunciation accent throughout — do not shift to any other accent. Use a deep, authoritative voice at a measured pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m01_first_contact",
+  "source": "generate",
+  "generated": "2026-12-19",
+  "recorded_at": "2026-12-19T10:58:21Z"
+}

@@ -1,0 +1,44 @@
+{
+ "steps": [
+  {
+   "note": "hargreaves: once a show-me ask has been refused, the trick option is not offered"
+  },
+  {
+   "set": {
+    "lodge_hargreaves_pretext_ok": true,
+    "ded_l_hargreaves_influence": -10,
+    "lodge_push_hargreaves_show": 100
+   }
+  },
+  {
+   "talk": "hargreaves",
+   "knot": "hub",
+   "picks": [
+    "studying",
+    "folder",
+    "Ask anyway"
+   ]
+  },
+  {
+   "said": []
+  },
+  {
+   "talk": "hargreaves",
+   "knot": "hub",
+   "picks": []
+  },
+  {
+   "notSaid": [
+    "same restricted volume"
+   ]
+  },
+  {
+   "expect": {
+    "ded_l_hargreaves_show_refused": true
+   }
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

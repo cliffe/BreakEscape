@@ -1,0 +1,47 @@
+{
+ "steps": [
+  {
+   "note": "quayle: once show-me has paid, the trick option is not offered"
+  },
+  {
+   "set": {
+    "lodge_quayle_book_seen": true,
+    "ded_l_quayle_influence": 10
+   }
+  },
+  {
+   "talk": "quayle",
+   "knot": "hub",
+   "picks": [
+    "chair",
+    "cuff pocket"
+   ]
+  },
+  {
+   "facts": [
+    "lodge_quayle_b"
+   ]
+  },
+  {
+   "said": []
+  },
+  {
+   "talk": "quayle",
+   "knot": "hub",
+   "picks": []
+  },
+  {
+   "notSaid": [
+    "I read your book"
+   ]
+  },
+  {
+   "expect": {
+    "quayle_show_won": true
+   }
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}
