@@ -127,6 +127,37 @@ test('Irina: the three appeals read differently and each gets its own reply', ()
   assert.equal(new Set(replies).size, 3, replies.join(' / '));
 });
 
+test('Irina: KO route says Satoshi is down, not in custody', () => {
+  const s = story('m06_npc_irina_volkova.json');
+  s.variablesState.satoshi_confronted = true;
+  s.variablesState.satoshi_ko = true;
+  s.variablesState.assets_decided = true;
+  s.ChoosePathString('reveal_identity');
+  runTo(s);
+  const labels = texts(s);
+  assert.ok(labels.some((t) => /out cold in his office/.test(t)), labels.join(' | '));
+  assert.ok(!labels.some((t) => /in custody/.test(t)), labels.join(' | '));
+  s.ChooseChoiceIndex(s.currentChoices.findIndex((c) => /out cold in his office/.test(c.text)));
+  const reply = runTo(s);
+  assert.match(reply, /He's out cold/);
+  assert.doesNotMatch(reply, /They've taken him|The police have him|in custody/);
+});
+
+test('Irina: the mixer refusal prints once when recruitment_decision is re-entered', () => {
+  const s = story('m06_npc_irina_volkova.json');
+  s.variablesState.satoshi_confronted = true;
+  s.variablesState.assets_decided = true;
+  s.variablesState.shown_architects_fund = true;
+  s.ChoosePathString('recruitment_decision');
+  const first = runTo(s);
+  assert.match(first, /They've taken him, and I'm left holding his mixer/);
+  s.ChooseChoiceIndex(s.currentChoices.findIndex((c) => /Think about it/.test(c.text)));
+  runTo(s);
+  s.ChoosePathString('recruitment_decision');
+  const second = runTo(s);
+  assert.doesNotMatch(second, /They've taken him, and I'm left holding his mixer/);
+});
+
 test('Dani: the suspicions chat adds the summer holds and keeps the task tag', () => {
   const s = story('m06_npc_trader.json');
   s.ChoosePathString('trader_suspicions');
@@ -135,6 +166,27 @@ test('Dani: the suspicions chat adds the summer holds and keeps the task tag', (
   while (s.canContinue) { out += s.Continue(); tags.push(...(s.currentTags || [])); }
   assert.match(out, /holds on the big ones/);
   assert.ok(tags.some((t) => /complete_task:question_the_trader/.test(t)));
+});
+
+test('debrief: left-Satoshi route hears the Architect has other exchanges', () => {
+  const s = story('m06_closing_debrief.json');
+  s.variablesState.satoshi_detained = false;
+  s.variablesState.satoshi_ko = false;
+  s.ChoosePathString('satoshi_left_aftermath');
+  runTo(s);
+  s.ChooseChoiceIndex(0);
+  const out = runTo(s);
+  assert.match(out, /The Architect has other exchanges/);
+  assert.doesNotMatch(out, /Architect keeps spares/);
+});
+
+test('debrief: arrest route does not repeat the left-route Architect line', () => {
+  const s = story('m06_closing_debrief.json');
+  s.variablesState.satoshi_detained = true;
+  s.variablesState.satoshi_ko = false;
+  s.ChoosePathString('satoshi_aftermath');
+  const out = runTo(s);
+  assert.doesNotMatch(out, /The Architect has other exchanges/);
 });
 
 test('HaX no longer repeats the dollar figures after reading the note', () => {

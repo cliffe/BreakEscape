@@ -327,8 +327,13 @@ export function closeMinigameOnDamage(amount, deps = {}) {
 
   // A forced call (disableClose) has no Esc, so it closes like any other minigame;
   // a re-ring mapping brings it back at the unanswered choice (finale F14)
+  // A hit that leaves the player at or below PHONE_CLOSE_HP_FRACTION of max HP closes the phone
+  // like any other minigame (complete(false), the same path as the forced call above), so the
+  // player can see the world and fight or run. A call survives: the phone's close keeps its
+  // state, as an Esc does. Above that line the phone stays open with the in-frame signal.
   if (current._sceneType === 'phone-chat' && current.params?.cutscene !== true &&
-      current.params?.disableClose !== true && deps.ko !== true) {
+      current.params?.disableClose !== true && deps.ko !== true && !phoneHitIsLow(deps)) {
+    signalPhoneHit(current, deps);
     notifyPhoneHit(notify, deps);
     return false;
   }
@@ -365,6 +370,10 @@ export function closeMinigameOnDamage(amount, deps = {}) {
     }
   }
 
+  // The phone closing because HP is low says so, with the HP left (the plain notice would not)
+  const phoneClosedLow = current._sceneType === 'phone-chat' && deps.ko !== true && phoneHitIsLow(deps);
+  if (phoneClosedLow) dismissPhoneHitNotice();
+
   // Mark before closing: the failure callbacks run inside complete(false).
   lastDamageCloseAt = typeof deps.now === 'number' ? deps.now : Date.now();
 
@@ -382,7 +391,15 @@ export function closeMinigameOnDamage(amount, deps = {}) {
 
   try {
     if (typeof notify === 'function') {
-      notify('You were attacked!', 'warning', '', 3000);
+      if (phoneClosedLow) {
+        const health = deps.playerHealth ?? (typeof window !== 'undefined' ? window.playerHealth : null);
+        const hp = deps.hp ?? health?.getHP?.();
+        const maxHP = deps.maxHP ?? health?.getMaxHP?.();
+        const left = Number.isFinite(hp) && Number.isFinite(maxHP) ? ` HP ${hp}/${maxHP}.` : '';
+        notify(`You're badly hurt!${left} The phone closed so you can fight or run.`, 'warning', '', 5000);
+      } else {
+        notify('You were attacked!', 'warning', '', 3000);
+      }
     }
   } catch (err) {
     console.warn('Damage notice failed:', err);
@@ -413,6 +430,59 @@ export function dismissPhoneHitNotice() {
     if (typeof setTimeout === 'function') setTimeout(drop, 300); else drop();
   } catch (err) { /* already gone */ }
   return true;
+}
+
+/** A hit that leaves HP at or below this share of max HP closes the phone (when it is open). */
+export const PHONE_CLOSE_HP_FRACTION = 0.3;
+
+function phoneHitIsLow(deps) {
+  const health = deps.playerHealth ?? (typeof window !== 'undefined' ? window.playerHealth : null);
+  let hp = deps.hp;
+  let maxHP = deps.maxHP;
+  try {
+    if (hp === undefined) hp = health?.getHP?.();
+    if (maxHP === undefined) maxHP = health?.getMaxHP?.();
+  } catch (err) { return false; }
+  if (!Number.isFinite(hp) || !Number.isFinite(maxHP) || maxHP <= 0) return false;
+  return hp <= maxHP * PHONE_CLOSE_HP_FRACTION;
+}
+
+/** How long the in-frame hit signal lasts (ms). */
+export const PHONE_HIT_SIGNAL_MS = 450;
+
+/**
+ * The in-frame signal for a hit while the phone is open: the phone frame shakes and a red
+ * edge flashes around the screen, on top of the toast. Square 8px red edge, stepped motion
+ * (pixel-art UI: no radius, no smooth easing). A hit never stacks the signals: the last
+ * flash is replaced. Does nothing without a DOM (tests, node).
+ * @returns {boolean} true if a signal was shown
+ */
+export function signalPhoneHit(minigame, deps = {}) {
+  try {
+    const host = minigame?.container;
+    const doc = deps.document ?? (typeof document !== 'undefined' ? document : null);
+    if (!host || !doc || typeof host.appendChild !== 'function') return false;
+    host.querySelector?.('.phone-hit-flash')?.remove?.();
+    const flash = doc.createElement('div');
+    flash.className = 'phone-hit-flash';
+    flash.setAttribute?.('aria-hidden', 'true');
+    flash.style.cssText = 'position:fixed;inset:0;pointer-events:none;z-index:10000;box-sizing:border-box;'
+      + 'border:8px solid #e0201c;box-shadow:inset 0 0 0 8px rgba(224,32,28,0.45);border-radius:0;';
+    host.appendChild(flash);
+    const ms = PHONE_HIT_SIGNAL_MS;
+    flash.animate?.([{ opacity: 1 }, { opacity: 1, offset: 0.5 }, { opacity: 0 }], { duration: ms, easing: 'steps(6, end)', fill: 'forwards' });
+    setTimeout?.(() => { try { flash.remove?.(); } catch (e) { /* gone */ } }, ms + 50);
+    const frame = minigame.gameContainer || host.querySelector?.('.minigame-game-container') || null;
+    if (frame?.animate) {
+      frame.animate([
+        { transform: 'translate(0, 0)' }, { transform: 'translate(-8px, 2px)' }, { transform: 'translate(8px, -2px)' },
+        { transform: 'translate(-6px, -2px)' }, { transform: 'translate(6px, 2px)' }, { transform: 'translate(0, 0)' }
+      ], { duration: ms, easing: 'steps(1, end)' });
+    }
+    return true;
+  } catch (err) {
+    return false;
+  }
 }
 
 function notifyPhoneHit(notify, deps) {
