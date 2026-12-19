@@ -107,7 +107,7 @@ Agent 0x47 'Nightshade': You found it. Forty-seven minutes on the Portland plan,
 Agent 0x47 'Nightshade': The handle they stripped off the Portland intercept was mine. I could have scrubbed it years ago.
 // Blind m08 finding 12: the one-option beats "(Say nothing.)" and "(Hold his gaze.)" are gone; the scene runs on.
 { accused_nightshade:
-    Agent 0x47 'Nightshade': You're wondering why I didn't. Vanity, partly. And tonight you'd already decided, across my desk in the lab, before you could prove a thing.
+    Agent 0x47 'Nightshade': You're wondering why I didn't. Vanity, partly. I wanted to see how long you'd take.
 - else:
     Agent 0x47 'Nightshade': You're wondering why I didn't. Some part of me wanted to be caught by someone who'd understand. I misjudged that, I think.
 }

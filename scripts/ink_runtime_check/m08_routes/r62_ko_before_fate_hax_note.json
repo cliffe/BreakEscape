@@ -2,5 +2,5 @@
 { "note": "PX R2 slice 2 (m31): a KO before the fate still gives the struck-HaX voice note in the debrief." },
 { "set": { "briefing_played": true, "fate_decided": true, "nightshade_arrested": true, "nightshade_ko_before_fate": true, "hax_ko": true } },
 { "talk": "debrief" },
-{ "said": ["Netherton finds you, empty-handed", "We still need to talk about what you did in the break room"] }
+{ "said": ["Netherton finds you", "We still need to talk about what you did in the break room"] }
 ] }

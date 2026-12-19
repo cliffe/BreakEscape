@@ -96,7 +96,7 @@ VAR nightshade_instinct_first = false
         Agent HaX: I heard the room, 0x00. Get some sleep after this.
     }
 - else:
-    Narrator: Netherton finds you, empty-handed. He looks older than he did at the briefing a few hours ago.
+    Narrator: Netherton finds you. He looks older than he did at the briefing a few hours ago.
     // R2 slice 2 (m31): the struck-HaX note is not lost when Nightshade was put down before the fate.
     { hax_ko or hax_hostile:
         Narrator: Your phone buzzes once: a voice note from HaX.
@@ -215,10 +215,9 @@ Director Magnus Netherton: Say it, Agent. I would rather hear it than watch you 
     - else:
         Director Magnus Netherton: Your first name for me was the wrong one. You came back and corrected it, which is worth more than being right first.
     }
-    // Phase 4 dialogue C1 (D8-19): one man named, and not stacked on an accusation line.
-    { not (accused_vector or accused_phantom):
-        Director Magnus Netherton: {suspect_theory == "vector":Vector|Phantom} spent a night under a suspicion he did not earn. Buy him a drink. The service won't.
-    }
+    // PX R4 (m27): the "suspicion he did not earn" line is gone from this branch. A private name to the
+    // Director ("Not for the file. For me.") sets suspect_theory only, so the record must stay silent
+    // about it. An out-loud accusation (accused_vector/accused_phantom) is covered by the accusation lines above.
 - named_on_evidence:
 // Design C1 (m10): the old else branch ("You let the box make the case") is
 // gone. Under Option B every naming sets named_on_evidence, named_by_hax or

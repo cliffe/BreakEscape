@@ -1075,7 +1075,7 @@ CREDITS
               "eventPattern": "npc_hostile_state_changed",
               "condition": "data.npcId === 'director_netherton' && data.isHostile === true && data.restored !== true && globalVars.mole_identified !== true",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 5500, "message": "He won't talk like this. Bring me the door audit. He's slower and stays in his office: get clear before you read your phone. Click open floor to walk." }
+              "sendTimedMessage": { "delay": 5500, "message": "He won't talk like this. Bring me the door audit from the Security Archives. He's slow and stays put: get clear, then read your phone. Click open floor to walk." }
             },
             {
               "eventPattern": "npc_hostile_state_changed",
@@ -1256,7 +1256,7 @@ CREDITS
               "eventPattern": "conversation_closed:director_netherton",
               "condition": "globalVars.brief_taken === true && globalVars.vector_seen !== true && globalVars.phantom_seen !== true && globalVars.nightshade_seen !== true",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 2000, "message": "Vector's on the operations floor and Nightshade's in the Crypto Lab. Speak to them before you try the server room." }
+              "sendTimedMessage": { "delay": 2000, "message": "Vector's on the operations floor, Phantom's in Intel Analysis and Nightshade's in the Crypto Lab. Speak to all three before you try the server room." }
             },
 <%# PASS 5 (alignment C2, J4): the go-bag reads as any agent's holdall until
     he is named. Once he is named, a player who read it earlier hears what was
