@@ -610,7 +610,8 @@ I'm sending the ledger to Command tonight. Sable's approval is signed with one l
     - danny_fate == "":
         // m45: Danny is still open, so the timed text is the one next step. Name no place here.
         I'll send you the next name.
-    - not (draft_seen or roster_seen or usb_seen) and exec_wing_night:
+    - not (draft_seen or roster_seen or usb_seen) and exec_wing_night and not victoria_ko:
+        // m46/t14: a KO'd Sterling gets the "Finish your sweep" text instead, so the call adds no second pointer.
         Her office is next. The paper trail's in there.
 }
 #exit_conversation
