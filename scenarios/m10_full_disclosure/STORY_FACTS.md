@@ -247,7 +247,7 @@ Branch from `door_branch()`: shown, unshown, arrested, silent (silent has no sce
 | Voltage | Escaped: "My print."; "This one's wrong by a thousand."; "I found it in March. I said nothing." | m04_voltage_print_on_bypass and voltage_print_lifted; casualty_sheet_read | `volt:escaped_menu` |
 | Voltage | Fight: "Then be quick about it."; after: "You've got me. You haven't got him." | voltage_outcome fought | `volt:fight`, `volt:escaped_rest` |
 | Static | "Voltage. Company."; "Not past me."; "Talk to him. From there." One line each, no globals | m04_static_left and not m04_static_left_alone | `volt:escaped`, `volt:fight`, `stat:power` |
-| Wendell | Believes the servers belong to "Data company out of Denver"; learns the truth from the player; cuts the shutter ("Well. It'll be the gallery shutter, then.") | not m04_voltage_escaped; not gallery_shutter_cut | `wen:wendell_menu` |
+| Wendell | Believes the servers belong to "Data company out of Denver"; learns the truth from the player, who names the gallery shutter; cuts it ("Well. It'll be the gallery shutter, then.") | not m04_voltage_escaped; not gallery_shutter_cut | `wen:wendell_menu` |
 | Wendell | "Dale's on the next shift. I'm calling him." / "Dale's staying home." | after the cut; wendell_outcome told | `wen:wendell_dale`, `wen:wendell_rest` |
 | Wendell | "Whatever he's doing over there, I don't want to know."; after a KO, "Take him wherever you're taking him." Bark: "He wired half this board. I won't miss him." | m04_voltage_escaped; voltage_outcome ko | `wen:far`; `sc` wendell_far |
 
