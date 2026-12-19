@@ -10,6 +10,10 @@
  *     the phone, so the player is back in the room; the call resets to its home knot and the hub's
  *     sticky choice rings it again. An overlay that vanishes unanswered counts as "Keep going".
  *     This is the placement for a debrief that is the conversation itself.
+ *     `#ending_check:early` inside the brackets asks the same question at the story's own
+ *     last-chance beat, some way before the ending (m10's "I'll wait"). "End the mission now"
+ *     records the open objectives as agreed (so later triggers do not ask about them) but does
+ *     NOT commit the ending: a fight still to come in the scene keeps its hostiles.
  *   - the ink tag `# ending_check` after the brackets (chat-helpers.js), put first in the
  *     choice that starts the debrief. "Keep going" skips the rest of that line's tags, so a
  *     `# set_global:start_debrief_cutscene:true` after it never runs and the debrief does not
@@ -348,10 +352,13 @@ export function nudgeEndingCheck() {
  *
  * @param {Object} [opts]
  * @param {string} [opts.reason]  where the ending came from ('tag' | 'credits' | 'aim'), for logs
+ * @param {boolean} [opts.commit]  false for an early ask (`#ending_check:early`): "End the
+ *   mission now" records the agreement but leaves the ending uncommitted
  * @param {Object} [deps]  test seams: { manager, config }
  */
 export function confirmEnding(opts = {}, deps = {}) {
-    if (!endingNeedsAnswer(deps)) { commitEnding(opts.reason || 'ending'); return Promise.resolve(true); }
+    const commits = opts.commit !== false;
+    if (!endingNeedsAnswer(deps)) { if (commits) commitEnding(opts.reason || 'ending'); return Promise.resolve(true); }
     const open = openOptionalObjectives(deps.manager);
     if (showing) return showing;
     if (typeof document === 'undefined') return Promise.resolve(true);
@@ -369,7 +376,7 @@ export function confirmEnding(opts = {}, deps = {}) {
             if (endNow) {
                 confirmTasks(open.map((o) => o.taskId));
                 writeHeldRecord(null);
-                commitEnding(opts.reason || 'end-now');
+                if (commits) commitEnding(opts.reason || 'end-now');
             }
             console.log(`[ending-check] ${opts.reason || 'ending'}: ${endNow ? 'end now' : 'keep going'} (${open.length} open)`);
             resolve(endNow);
