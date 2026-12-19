@@ -791,9 +791,9 @@ Dr. Irina Volkova: Yes. Every deposit I cleared ended up there.
     - irina_recruited and assets_decided:
         Dr. Irina Volkova: Then go. I'll be here when they want me.
     - irina_recruited and sweep_1_lost:
-        Dr. Irina Volkova: Then be careful up there. He's moved the money once already tonight.
+        Dr. Irina Volkova: Then be careful in the executive wing. He's moved the money once already tonight.
     - irina_recruited:
-        Dr. Irina Volkova: Then be careful up there.
+        Dr. Irina Volkova: Then be careful in the executive wing.
     - else:
         Narrator: She doesn't answer.
     }
