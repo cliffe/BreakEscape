@@ -649,7 +649,7 @@ If she's the wrong name, the right one has just watched Security move. Be sure a
 // ends the call.
 === hax_case_why ===
 {torres_identified: -> support_hub}
-+ {recruiter_contacted_player} [The Recruiter rang you tonight. She'd have rung him the same way.]
++ {recruiter_contacted_player} [The Recruiter rang me tonight. She'd have rung him the same way.]
     ~ torres_reason_guessed = true
     Maybe. That's how she works, not why he said yes.
     #exit_conversation

@@ -690,7 +690,7 @@ Patricia Morgan: I sign that log off every Monday. I never once read the front d
 // a wrong one costs her trust and ends the conversation, as in torres_why.
 === case_why ===
 {torres_identified: -> hub}
-+ {recruiter_contacted_player} [The Recruiter rang you tonight. She'd have rung him the same way.]
++ {recruiter_contacted_player} [The Recruiter rang me tonight. She'd have rung him the same way.]
     ~ patricia_influence -= 1
     #influence_decreased
     Patricia Morgan: Maybe. That's how she works, not why he said yes.
