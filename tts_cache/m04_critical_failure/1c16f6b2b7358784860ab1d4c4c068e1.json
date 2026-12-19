@@ -1,13 +1,13 @@
 {
-  "key": "4891b02f118dc9739baa401ebc921b09",
+  "key": "1c16f6b2b7358784860ab1d4c4c068e1",
   "npc": "operative_relay",
-  "text": "Last chance to be somewhere else.",
+  "text": "They weren't the job. The racks are. Move.",
   "voice": "Pulcherrima",
   "style": "ENTROPY operative, late thirties. Speak with a consistent Scottish (Edinburgh) accent throughout -- do not shift to any other accent. Cool, mid-range pitch; measured, unhurried pace. Confident and almost friendly; she costed this and came anyway, and nothing about it frightens her.",
   "language": "en-GB",
   "model": "gemini-3.8-flash-tts",
   "scenario": "m04_critical_failure",
   "source": "generate",
-  "generated": "2026-11-11",
-  "recorded_at": "2026-11-11T01:09:50Z"
+  "generated": "2026-12-18",
+  "recorded_at": "2026-12-18T14:31:32Z"
 }
