@@ -63,6 +63,8 @@ VAR m08_hax_ko = false
 VAR m08_accused_vector = false
 VAR m08_accused_phantom = false
 VAR m08_named_on_evidence = false
+// MI2 (PX m08 #170): HaX's "we count it after" was said to the player in m08.
+VAR m08_nightshade_line_heard = false
 
 // ---- Completed (8) ----
 VAR m01_completed = false
