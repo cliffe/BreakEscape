@@ -133,7 +133,7 @@ done
 
 if [ "$n" -eq 0 ]; then echo "full no changed files against the base"; exit 0; fi
 # Ink and a named doc in one train: rare, and neither tier runs the other's tests, so check it all.
-if [ "$ink" -gt 0 ] && [ "${#named[@]}" -gt 0 ]; then echo "full ink and a named doc (${named[*]}) in one train"; exit 0; fi
+if [ "$ink" -gt 0 ] && [ "${#named[@]}" -gt 0 ]; then echo "full ink together with named docs: ${named[*]}"; exit 0; fi
 # A scenario with ink or a named doc: each tier runs only its own tests, so check it all.
 if [ "$scen" -gt 0 ] && [ "$ink" -gt 0 ]; then echo "full scenario source and ink in one train"; exit 0; fi
 if [ "$scen" -gt 0 ] && [ "${#named[@]}" -gt 0 ]; then echo "full scenario source and a named doc (${named[*]}) in one train"; exit 0; fi

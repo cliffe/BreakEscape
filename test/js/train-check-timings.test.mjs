@@ -33,8 +33,7 @@ test('every step line in train-check.sh carries a timing', () => {
     const reports = src.split('\n').filter((l) => />> "\$SUM"/.test(l) &&
         /echo "(\$label exit|tts-rails exit|docs-rails exit|scenario-rails exit|server pid|games m01|rails exit|js exit|shell-x exit|rubocop exit|smoke exit|opened-scan exit|corpus fails|mapdrift exit|kit-tests failed|\$\(grep -E '\^ink-routes exit)/.test(l));
     assert.equal(reports.length, 23, reports.join('\n'));
-    // The ink and scenario tiers time their steps with bash's SECONDS: ($((SECONDS - t0))s).
-    for (const l of reports) assert.match(l, /\$\((since|since_file|secs_of) |\(\$\(\(SECONDS - (t0|SC_ROUTES_T0)\)\)s[,)]/, l);
+    for (const l of reports) assert.match(l, /\$\((since|since_file|secs_of) /, l);
 });
 
 test('a light train ends with a wall line before DONE', () => {
