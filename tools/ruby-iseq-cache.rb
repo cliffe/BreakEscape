@@ -48,7 +48,10 @@ unless defined?(BreakEscapeIseqCache)
     end
 
     def self.key(path, src)
-      ::Digest::SHA256.hexdigest("#{TAG}\0#{path}\0#{File.realpath(path)}\0#{src}")
+      # $VERBOSE decides which parse warnings fire, so an entry from a -W0 run must not serve -w.
+      # The pieces are joined as bytes so a non-UTF-8 source never meets a UTF-8 path.
+      parts = [TAG, $VERBOSE.inspect, path, File.realpath(path), src]
+      ::Digest::SHA256.hexdigest(parts.map { |s| s.to_s.b }.join("\0".b))
     end
 
     def self.read_entry(entry)

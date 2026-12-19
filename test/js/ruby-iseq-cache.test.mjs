@@ -231,6 +231,22 @@ test('compile flags, warnings, Coverage and a seeded rand sequence match plain R
     const wwant = rb(wreq, envFor(null));
     assert.match(wwant.stderr, /key :a is duplicated/);
     for (const label of ['cold', 'warm']) assert.equal(rb(wreq, envFor(s.cache)).stderr, wwant.stderr, `${label}: warnings print as without the cache`);
+    // A -W0 run compiles silently, so it may cache; a later -w run must still print its warnings.
+    const quiet = join(s.T, 'quiet.rb');
+    writeFileSync(quiet, 'Q = { b: 1, b: 2 }\n');
+    const qreq = (flag) => [flag, '-e', `require ${JSON.stringify(quiet)}`];
+    assert.equal(rb(qreq('-W0'), envFor(s.cache)).stderr, '', '-W0 prints nothing');
+    const qwant = rb(qreq('-w'), envFor(null));
+    assert.match(qwant.stderr, /key :b is duplicated/);
+    assert.equal(rb(qreq('-w'), envFor(s.cache)).stderr, qwant.stderr, '-w after a -W0 run: same warnings');
+    // A non-UTF-8 source under a non-ASCII path is still cached and runs the same.
+    const odd = join(s.T, 'café.rb');
+    writeFileSync(odd, Buffer.concat([Buffer.from('# encoding: iso-8859-1\nL = "'), Buffer.from([0xe9]), Buffer.from('".bytesize\n')]));
+    const oreq = ['-e', `require ${JSON.stringify(odd)}; p L`];
+    const owant = rb(oreq, envFor(null)).stdout;
+    const obefore = entries(s.cache).length;
+    for (const label of ['cold', 'warm']) assert.equal(rb(oreq, envFor(s.cache)).stdout, owant, `${label}: latin-1 file under a non-ASCII path`);
+    assert.ok(entries(s.cache).length > obefore, 'the latin-1 file was cached');
   } finally { s.done(); }
 });
 
