@@ -39,6 +39,7 @@ VAR irina_badge_obtained = false
 VAR irina_badge_cloned = false
 VAR irina_confirmed_slot = false
 VAR exchange_infiltrated = false
+VAR recruitment_offered = false // R3 n2: synced; set when the player put SAFETYNET's offer to her
 VAR satoshi_stance = ""   // set by Satoshi's final_words choices (script-edit round, S14)
 // Pass 5 alignment (synced scenario globals)
 VAR cover_strained = false   // A3
@@ -235,8 +236,12 @@ Agent HaX: Volkova.
 {irina_ko:
     -> irina_ko_path
 }
-{exchange_infiltrated:
+// R3 n2: meeting her is not pitching her; only a player who made the offer left her to think.
+{exchange_infiltrated and recruitment_offered:
     -> irina_left_path
+}
+{exchange_infiltrated:
+    -> irina_met_path
 }
 Agent HaX: Volkova was still at her desk. We never sat down with her.
 -> satoshi_aftermath
@@ -249,6 +254,16 @@ Agent HaX: You left Volkova at her desk to think. The police will get to her bef
     -> satoshi_aftermath
 + [She'd had her chance.]
     Agent HaX: She had. The file will say we left her sitting there.
+    -> satoshi_aftermath
+
+=== irina_met_path ===
+Agent HaX: You talked to Volkova, but you never told her who you were. The police will get to her first.
+
++ [There wasn't time.]
+    Agent HaX: There's never time. The file will say we had her in front of us and didn't ask.
+    -> satoshi_aftermath
++ [She'd have said no.]
+    Agent HaX: Maybe. Now a detective asks instead, and she owes him nothing.
     -> satoshi_aftermath
 
 === irina_ko_path ===

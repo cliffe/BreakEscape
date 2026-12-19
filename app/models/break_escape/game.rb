@@ -692,6 +692,15 @@ module BreakEscape
       room_unlocked?(room_id) || awareness_world_room?(room_id) || in_npc_route_room?(room_id)
     end
 
+    # The player has earned this room: unlocked (room_unlocked? also covers the start room) or the
+    # awareness world room. npcRouteRooms are excluded: a route room is served so an NPC can walk
+    # through it, and object actions there are refused until it is promoted (GATED_DOOR §3.6).
+    def room_earned?(room_id)
+      return false if room_id.blank?
+
+      room_unlocked?(room_id) || awareness_world_room?(room_id)
+    end
+
     # The rooms on the other side of room_id's doors: every room it names in its connections and
     # every room that names it (a connection may be declared on one side only).
     def neighbour_room_ids(room_id)
