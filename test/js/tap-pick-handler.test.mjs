@@ -101,7 +101,7 @@ const legacyOr = (fn, pos) => (s, v) => (s && s.topLeftReach ? s[pos] : fn(s, v)
 const IMPORTS = { isGone, swallowWorldPressAfterClose, openDoorwayWalkThrough, ...tapPick, ...reachMod, reachX: legacyOr(reachMod.reachX, 'x'), reachY: legacyOr(reachMod.reachY, 'y'), openHandIcon: menuIcons.openHandIcon, jabHandIcon: menuIcons.jabHandIcon, talkIcon: menuIcons.talkIcon };
 const IMPORT_NAMES = ['tapWorldPoint', 'isGone', 'swallowWorldPressAfterClose', 'openDoorwayWalkThrough', 'tapPickList', 'farUnderTap', 'npcYieldsToObject', 'npcYieldTarget', 'opaqueAt', 'opaqueNear', 'objectStandPoint',
     'createPendingTapUse', 'aimX', 'reachX', 'reachY', 'withoutChairsIfOthers', 'takeablesBeforeChairs', 'npcGivesWay', 'objectIdOf',
-    'withoutLeavingNpcsIfObjects', 'openHandIcon', 'jabHandIcon', 'talkIcon', 'pixelHits', 'soleHit', 'overlapStandPoint', 'overlapRetryTarget',
+    'withoutLeavingNpcsIfObjects', 'openHandIcon', 'jabHandIcon', 'talkIcon', 'pixelHits', 'soleHit', 'objectOverNpcs', 'overlapStandPoint', 'overlapRetryTarget',
     'seatsGiveWay', 'smallObjectSlopPoint', 'occupantUnderTap', 'npcStandPoint', 'npcStandPointAllSides', 'sharedTwinYieldsToCurrentRoom'];
 const body = [
     ...HELPERS.map(fnSource),
@@ -2160,4 +2160,26 @@ test('slop (d): an exact hit on a large object is not changed by a small object 
     w2.tap(110, 110);
     assert.ok(!w2.log.includes('use:button') || w2.log.includes('use:desk') || w2.log[0].startsWith('menu:'), w2.log.join());
     assert.ok(!w2.log.some(l => l.startsWith('walk')), w2.log.join());
+});
+
+// ── far object under a roaming NPC (m02 bed2_pump_dock and the ward nurse) ──
+test('handler far-tap: a far object whose pixels an NPC figure also covers is walked to and used on arrival, no overlap walk', () => {
+    const player = { x: 301, y: 224 };
+    const dock = sprite('dock', 276, 28, 22, 70, { depth: 10 });
+    const nurse = npc('nurse', 287, 63, { depth: 80 });
+    const w = world({ player, objects: [dock], npcs: [nurse] });
+    w.tap(287, 63);
+    assert.ok(walkedTo(w.log), w.log.join());
+    assert.ok(!w.log.some(l => l.startsWith('talk') || l.startsWith('menu')), w.log.join());
+    assert.equal(w.pendingTapUse.get()?.obj, dock, 'the dock is used on arrival');
+    assert.equal(w.pendingOverlapWalk.get(), null, 'no overlap walk that uses nothing');
+});
+
+test('handler far-tap: the nurse tapped alone (off the dock) still talks', () => {
+    const player = { x: 126, y: 71 };
+    const dock = sprite('dock', 276, 28, 22, 70, { depth: 10 });
+    const nurse = npc('nurse', 150, 63, { depth: 80 });
+    const w = world({ player, objects: [dock], npcs: [nurse] });
+    w.tap(150, 63);
+    assert.deepEqual(w.log, ['talk:nurse']);
 });
