@@ -171,7 +171,9 @@
   },
   {
    "said": [
-    "that window's shut",
+    "that window's shut"
+   ],
+   "notSaid": [
     "You found the numbers were wrong"
    ]
   },
@@ -310,11 +312,11 @@
     "You used all three.",
     "You found it after the window had closed",
     "The timing was his, not yours",
-    "You found it after the window shut",
     "You finished it, Agent"
    ],
    "notSaid": [
     "You knew, and the team stayed",
+    "You found it after the window shut",
     "Above expectations"
    ]
   },

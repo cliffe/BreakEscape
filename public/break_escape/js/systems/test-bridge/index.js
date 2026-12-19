@@ -961,6 +961,75 @@ function findCloseControl(panel) {
     return null;
 }
 
+// Test-only NPC pin: hold a body at a world point so a routine cannot walk her off a covered
+// target (m02 ward nurse over the bed 2 pump dock). (x, y) is the body centre (feet).
+const npcPins = new Map();
+let npcPinRaf = 0;
+
+function npcSpriteById(id) {
+    if (!id) return null;
+    for (const room of Object.values(window.rooms || {})) {
+        for (const s of (room.npcSprites || [])) {
+            if (s && (s.npcId === id || s.id === id) && !isGone(s)) return s;
+        }
+    }
+    return window.npcBehaviorManager?.getBehavior?.(id)?.sprite || null;
+}
+
+function placeNpcBodyAt(sprite, x, y) {
+    if (!sprite || !Number.isFinite(x) || !Number.isFinite(y)) return false;
+    const body = sprite.body;
+    if (body) {
+        const cx = body.center?.x ?? sprite.x;
+        const cy = body.center?.y ?? sprite.y;
+        const sx = sprite.x + (x - cx);
+        const sy = sprite.y + (y - cy);
+        if (typeof body.reset === 'function') body.reset(sx, sy);
+        else if (typeof sprite.setPosition === 'function') sprite.setPosition(sx, sy);
+        else { sprite.x = sx; sprite.y = sy; }
+        body.setVelocity?.(0, 0);
+        body.updateFromGameObject?.();
+    } else if (typeof sprite.setPosition === 'function') {
+        sprite.setPosition(x, y);
+    } else {
+        sprite.x = x;
+        sprite.y = y;
+    }
+    return true;
+}
+
+function applyNpcPins() {
+    for (const [id, pin] of npcPins) {
+        const sprite = npcSpriteById(id);
+        if (sprite) placeNpcBodyAt(sprite, pin.x, pin.y);
+        window.npcBehaviorManager?.cancelMove?.(id);
+    }
+}
+
+function hookNpcPinUpdates() {
+    const mgr = window.npcBehaviorManager;
+    if (!mgr || mgr._npcPinHooked || typeof mgr.update !== 'function') return;
+    const orig = mgr.update.bind(mgr);
+    mgr.update = function npcPinUpdate(time, delta) {
+        orig(time, delta);
+        if (npcPins.size) applyNpcPins();
+    };
+    mgr._npcPinHooked = true;
+}
+
+function tickNpcPins() {
+    npcPinRaf = 0;
+    if (!npcPins.size) return;
+    hookNpcPinUpdates();
+    applyNpcPins();
+    if (typeof requestAnimationFrame === 'function') npcPinRaf = requestAnimationFrame(tickNpcPins);
+}
+
+function startNpcPinLoop() {
+    hookNpcPinUpdates();
+    if (!npcPinRaf && typeof requestAnimationFrame === 'function') npcPinRaf = requestAnimationFrame(tickNpcPins);
+}
+
 const bridge = {
     version: '1.0.0',
 
@@ -1022,6 +1091,49 @@ const bridge = {
     /** Undo throttleFps. */
     unthrottleFps(opts) {
         return unthrottleFps({ game: window.game?.game }, opts);
+    },
+
+    /**
+     * Hold an NPC's body at a world point (feet / body centre) so her routine cannot move her.
+     * Test-only: the live covered-tap proof pins the ward nurse over the pump dock. JSON in and out.
+     */
+    pinNpc(id, x, y) {
+        if (!id) return { ok: false, reason: 'no-id' };
+        if (!Number.isFinite(x) || !Number.isFinite(y)) return { ok: false, reason: 'bad-point' };
+        const sprite = npcSpriteById(id);
+        if (!sprite) return { ok: false, reason: 'no-npc', id };
+        npcPins.set(id, { x, y });
+        window.npcBehaviorManager?.cancelMove?.(id);
+        placeNpcBodyAt(sprite, x, y);
+        startNpcPinLoop();
+        const body = sprite.body;
+        return {
+            ok: true, id, x, y,
+            feet: { x: body?.center?.x ?? sprite.x, y: body?.center?.y ?? sprite.y }
+        };
+    },
+
+    /** Release a pin set by pinNpc. unpinNpc() with no id releases every pin. */
+    unpinNpc(id) {
+        const restore = (npcId) => {
+            // cancelMove (every pin tick) switches the authored patrol off; hand it back
+            window.npcBehaviorManager?.resumePatrol?.(npcId);
+        };
+        if (id) {
+            const had = npcPins.delete(id);
+            if (had) restore(id);
+            return { ok: true, id, released: had };
+        }
+        const ids = [...npcPins.keys()];
+        npcPins.clear();
+        for (const npcId of ids) restore(npcId);
+        return { ok: true, released: ids.length };
+    },
+
+    /** The live pin for an NPC, or null. */
+    npcPin(id) {
+        const pin = id ? npcPins.get(id) : null;
+        return pin ? { id, x: pin.x, y: pin.y } : null;
     },
 
     /** True once the scene, player and scenario have finished loading. */

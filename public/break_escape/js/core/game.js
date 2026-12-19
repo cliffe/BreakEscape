@@ -2657,6 +2657,7 @@ export async function create() {
         pendingDoorUse.clear();  // ...and a far tap on a door
         pendingCoverRepick = null;   // ...and the arrival re-pick when an NPC covered that object
         clearOverlapWalk();   // ...and a far tap on an overlap (overlap plan D2)
+        coveredTapRetried = false;   // a new tap may retry a covered far target once
         window.__overlapStand = null; window.__overlapRetried = null;   // the live proofs read these per click
         window.__npcTalkVia = null; window.__npcTalkRetried = null;
         // Check if a minigame is currently running - if so, don't process main game clicks
@@ -3505,8 +3506,8 @@ const pendingTapUse = createPendingTapUse({
     isMoving: () => playerIsMoving,
     use: (obj) => useFarTapArrival(obj),
     feet: () => (window.player ? playerFeet(window.player) : null),
-    onBlocked: () => tapWalkBlocked(),
-    onStoppedShort: () => tapWalkStoppedShort(),
+    onBlocked: (obj) => tapWalkBlocked(obj, { coveredRetry: true }),
+    onStoppedShort: (obj) => tapWalkStoppedShort(obj, { coveredRetry: true }),
     busy: () => tapWalkBusy()
 });
 // The overlap hand-over's walk to one object (overlapStoppedShort): nothing is used on arrival, but a walk
@@ -3763,13 +3764,138 @@ if (typeof window !== 'undefined') {
 }
 
 // The walk was blocked: say so, not drop the use silently (code review R2 m4)
-function tapWalkBlocked() {
+// A covering NPC's body can hold the player mid-walk (onBlocked). Same one retry as a
+// covered stop short: retryCoveredFarTap refuses a spent retry, so this cannot loop.
+function tapWalkBlocked(obj, opts) {
+    if (opts?.coveredRetry && retryCoveredFarTap(obj)) return;
     window.gameAlert?.(npcBesidePlayer() ? "Someone's in the way." : "Something's in the way.", 'info', '', 2500, { low: true });
 }
 
 // The walk ended out of reach: say so, not drop the use silently (code review R3 m1)
-function tapWalkStoppedShort() {
+// A far tap whose target an NPC covers (m02 bed 2 pump dock under a ward nurse) retries once:
+// #122's joint stand when one exists, else the nearest reachable stand in use range, then uses
+// on arrival. A locked room, a wall, a hostile in the room, or no reachable stand keeps the toast.
+let coveredTapRetried = false;
+function tapWalkStoppedShort(obj, opts) {
+    if (opts?.coveredRetry && retryCoveredFarTap(obj)) return;
     window.gameAlert?.(npcBesidePlayer() ? "Someone's in the way." : "Can't reach it from here.", 'info', '', 2500, { low: true });
+}
+
+function spriteWorldBounds(s) {
+    if (!s) return null;
+    try {
+        const b = s.getBounds?.();
+        if (b && Number.isFinite(b.left) && Number.isFinite(b.top)) return b;
+    } catch (e) { /* graphics fallbacks have no bounds */ }
+    if (Number.isFinite(s.x) && Number.isFinite(s.y) && Number.isFinite(s.width) && Number.isFinite(s.height)) {
+        const originX = s.originX ?? 0;
+        const originY = s.originY ?? 0;
+        const left = s.x - originX * s.width;
+        const boundTop = s.y - originY * s.height;
+        return { left, top: boundTop, right: left + s.width, bottom: boundTop + s.height };
+    }
+    return null;
+}
+
+function rectsOverlap(a, b) {
+    return !!(a && b && a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top);
+}
+
+// Body rect when the sprite has one; otherwise the frame (the handler harness has no bodies)
+function npcCoverRect(n) {
+    const b = n?.body;
+    if (b && b.enable !== false && Number.isFinite(b.left) && Number.isFinite(b.right)) {
+        return { left: b.left, top: b.top, right: b.right, bottom: b.bottom };
+    }
+    return spriteWorldBounds(n);
+}
+
+// The NPC's body or frame overlaps the object, or her body holds the object's stand point.
+// A wall fixture's body sits on the floor in front of it, so the frame cover is the live case.
+function npcCoversFarTap(n, obj, stand) {
+    if (!n || n.visible === false || n.active === false || isGone(n)) return false;
+    if (n.npcId && window.npcHostileSystem?.isNPCKO?.(n.npcId)) return false;
+    if (n.npcId && window.npcHostileSystem?.isNPCHostile?.(n.npcId)) return false;
+    const feet = window.player ? playerFeet(window.player) : null;
+    if (feet && !sameRoomFrom(feet, n)) return false;
+    const body = npcCoverRect(n);
+    const frame = spriteWorldBounds(n);
+    const ob = spriteWorldBounds(obj);
+    if (rectsOverlap(body, ob) || rectsOverlap(frame, ob)) return true;
+    if (stand && body && stand.x >= body.left && stand.x <= body.right && stand.y >= body.top && stand.y <= body.bottom) return true;
+    return false;
+}
+
+function nearestObjectStandClearOfNpcs(obj, player) {
+    const pfm = window.pathfindingManager;
+    if (pfm?.findNearestWalkableWorldCell) {
+        coveredPathCache = new Map();
+        try {
+            const clear = findClearStandPoint(obj, player, pfm, INTERACTION_RANGE, {
+                reachOf: (c) => (inReachFrom(c, obj, 4) ? 0 : Infinity),
+                // A straight line, or a real walk round whoever is covering the object (m02 cov1:
+                // the nurse's body blocked every line from where the far tap stopped)
+                accept: (c) => !standsInsideNpc(c) && (lineClearFromFeet(c) || pathExistsFromFeet(c)),
+                walkOf: pathWalkFromFeet
+            });
+            if (clear) return clear;
+        } finally {
+            coveredPathCache = null;
+        }
+    }
+    const stand = objectStandPoint(obj, player, standPointDeps(player));
+    if (stand && !standsInsideNpc(stand) && wallClearFrom(stand, obj) && sameRoomFrom(stand, obj)
+        && (lineClearFromFeet(stand) || pathExistsFromFeet(stand))) return stand;
+    return null;
+}
+
+// Why the last covered retry was refused (a test hook for live proofs; null when it ran)
+function refuseCoveredRetry(reason) {
+    window.__coveredRetryReason = reason;
+    return false;
+}
+
+function retryCoveredFarTap(obj) {
+    if (coveredTapRetried) return refuseCoveredRetry('spent');
+    if (!obj || obj.doorProperties || obj._isNPC) return refuseCoveredRetry('not-object');
+    if (roomHasActiveHostile()) return refuseCoveredRetry('hostile');
+    const player = window.player;
+    if (!player) return refuseCoveredRetry('no-player');
+    const feet = playerFeet(player);
+    if (!feet || !sameRoomFrom(feet, obj)) return refuseCoveredRetry('other-room');
+    if (!wallClearFrom(feet, obj)) return refuseCoveredRetry('wall');
+    const stand = objectStandPoint(obj, player, standPointDeps(player));
+    const covers = allNpcSprites().filter((n) => npcCoversFarTap(n, obj, stand));
+    if (!covers.length) return refuseCoveredRetry('not-covered');
+    const hits = [obj, ...covers];
+    const click = pendingCoverRepick ? { x: pendingCoverRepick.x, y: pendingCoverRepick.y } : { x: obj.x, y: obj.y };
+    const jointDeps = {
+        ...standPointDeps(player),
+        inReachFrom,
+        reachSpan: overlapReachSpan,
+        doorRange: DOOR_INTERACTION_RANGE,
+        occupied: standsInsideNpc,
+        // Straight line only: overlapStandPoint already falls back to a no-line cell when
+        // none has a clear line, so a blocked joint stand is not the cov1 no-stand case
+        pathClear: lineClearFromFeet
+    };
+    let target = overlapStandPoint(hits, click, player, jointDeps);
+    let joint = !!target;
+    if (!target || feetWithin(target, ARRIVAL_THRESHOLD) || standsInsideNpc(target)) {
+        target = nearestObjectStandClearOfNpcs(obj, player);
+        joint = false;
+    }
+    if (!target) {
+        window.__coveredRetryDetail = { stand, standInNpc: !!(stand && standsInsideNpc(stand)), standLineClear: !!(stand && lineClearFromFeet(stand)), covers: covers.map((c) => c.npcId) };
+        return refuseCoveredRetry('no-stand');
+    }
+    if (feetWithin(target, ARRIVAL_THRESHOLD)) return refuseCoveredRetry('already-there');
+    coveredTapRetried = true;
+    window.__coveredRetryReason = null;
+    window.__overlapStand = { stand: target, joint };
+    movePlayerToPoint(target.x, target.y, { avoidNpcs: true });
+    pendingTapUse.arm(obj, Date.now());
+    return true;
 }
 
 // The same two toasts for a walk to a person: she is named, not "it", and she is not the one in the way
@@ -3982,6 +4108,55 @@ function lineClearFromFeet(p) {
     const f = window.player ? playerFeet(window.player) : null;
     if (!pfm?.hasPlayerLineOfSight || !f || !p) return true;
     try { return !!pfm.hasPlayerLineOfSight(f.x, f.y, p.x, p.y, null, { avoidNpcs: true }); } catch (e) { return true; }
+}
+
+// Cache of findWorldPath answers for one covered-retry stand search (cleared after it)
+let coveredPathCache = null;
+
+// Grid path from the feet to p, routing round NPCs as the player's walk does
+// (player.js movePlayerToPoint: findWorldPath(..., true)). The world pathfinder is
+// EasyStar in async mode (npc-pathfinding.js rebuildWorldGrid never calls enableSync),
+// so this turns sync on for the one call, as seating.js and npc-needs.js do.
+function worldPathFromFeet(p) {
+    const pfm = window.pathfindingManager;
+    const f = window.player ? playerFeet(window.player) : null;
+    if (!pfm?.findWorldPath || !f || !p) return null;
+    const key = `${Math.round(f.x)},${Math.round(f.y)}>${Math.round(p.x)},${Math.round(p.y)}`;
+    if (coveredPathCache?.has(key)) return coveredPathCache.get(key);
+    const pf = pfm.worldPathfinder;
+    const canSync = !!(pf && pf.enableSync && pf.disableSync);
+    let path = null;
+    let called = false;
+    if (canSync) pf.enableSync();
+    try {
+        pfm.findWorldPath(f.x, f.y, p.x, p.y, (wp) => { called = true; path = wp; }, true);
+    } catch (e) {
+        path = null;
+        called = true;
+    } finally {
+        if (canSync) pf.disableSync();
+    }
+    // No callback: the search is still async, so this is not an answer
+    const found = (called && path?.length) ? path : null;
+    coveredPathCache?.set(key, found);
+    return found;
+}
+
+function pathExistsFromFeet(p) {
+    return !!worldPathFromFeet(p);
+}
+
+// Straight-line length when the line is clear (the walk goes direct); otherwise the path length
+function pathWalkFromFeet(c) {
+    const f = window.player ? playerFeet(window.player) : null;
+    if (!f || !c) return Infinity;
+    if (lineClearFromFeet(c)) return Math.hypot(c.x - f.x, c.y - f.y);
+    const path = worldPathFromFeet(c);
+    if (!path) return Infinity;
+    let d = 0;
+    let prev = f;
+    for (const w of path) { d += Math.hypot(w.x - prev.x, w.y - prev.y); prev = w; }
+    return d;
 }
 
 // The player's body at feet point p would overlap an NPC's body (the walk could not end there)
