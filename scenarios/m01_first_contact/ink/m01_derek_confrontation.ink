@@ -364,7 +364,6 @@ Narrator: You call in SAFETYNET backup. Derek doesn't resist. He's too confident
 #speaker:narrator
 #set_global:derek_confronted:true
 #give_item:launch-device
-#remove_npc
 #exit_conversation
 Narrator: Backup arrives within minutes. Derek Lawson is in custody.
 -> END
@@ -396,7 +395,6 @@ Narrator: You call in SAFETYNET backup. Derek waits for them with his arms folde
 #speaker:narrator
 #set_global:derek_confronted:true
 #give_item:launch-device
-#remove_npc
 #exit_conversation
 Narrator: SAFETYNET backup arrives. Derek Lawson is taken into custody.
 -> END

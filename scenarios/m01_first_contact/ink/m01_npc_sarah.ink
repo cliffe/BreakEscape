@@ -150,7 +150,7 @@ Sarah O'Brien: Works late a lot. Like, really late. Sometimes I see his access l
     ~ influence += 1
     # influence_increased
 
-    Sarah O'Brien: Yeah. He says it's for client calls in different time zones, but...
+    Sarah O'Brien: Yeah. Different time zones, but...
     Sarah O'Brien: I don't know. Something about him makes me uncomfortable.
     -> hub
 + [Some people are just dedicated]

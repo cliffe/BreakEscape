@@ -94,6 +94,7 @@ From seating (systems/seating.js, 2026-11-05):
 - **seating.js should log a `seat_no_chair` line when a chair is rejected on facing** (cyber awareness wave 2, Anjali Rao, 2026-11-20; S). A static chair more than 67 degrees off the NPC's `needsHome` facing is refused via `staticFacesToward` (defined L2150, used at the chair search about L2430) and the NPC just stands, with nothing in the log. Log `seat_no_chair` with the chair id and the angle.
 - ~~**Wave 1 kit records park the same way on reload**~~ Covered by the Train 272 engine fix; Brightwell and Merrin records were raised to 60-65 in wave 2 as well.
 - **eventMapping runs completeTask before unlockTask** (lab_physical_pentest snack-door check, 2026-12-03; S). In `npc-manager` (about L1865 and L1892) a mapping applies `completeTask` before `unlockTask`, and `completeTask` has no locked-status check, so a locked task completed by an eventMapping completes with no reveal toast and no persisted unlock. Harmless in lab_physical_pentest (`opt_propped` has a backstop). Consider applying unlocks first, or revealing on completion.
+- **m01 fight-path device countdown** (m01 PX SPEC_C A5 (c), 2026-12-19; M). Needs an engine action that fires the device's onLaunch (or a scripted 'Derek launches' outcome with its own debrief branch) when a timer expires; timer HUD already exists.
 
 ## Story and missions
 
