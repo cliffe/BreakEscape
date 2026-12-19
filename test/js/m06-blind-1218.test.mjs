@@ -43,9 +43,10 @@ test('server room password screen shows a hint that points at the checklist and 
   assert.ok(!/\d{4}/.test(room.passwordHint), 'no year in the hint');
 });
 
-test('wordlist copies say where the suffix comes from', () => {
+test('wordlist copies keep the most-picked clue and no longer point back at the checklist', () => {
   for (const id of ['m06_password_dictionary', 'relayed_password_dictionary']) {
-    assert.match(obj(id).text, /Checklist on the checkpoint noticeboard/);
+    assert.match(obj(id).text, /Most-picked first/);
+    assert.doesNotMatch(obj(id).text, /Checklist on the checkpoint noticeboard/);
   }
 });
 
@@ -71,9 +72,9 @@ test('the flag-4 reward label uses the exact item name', () => {
 
 test('the safe code has a findable source on the desk, not named in the safe hint', () => {
   const safe = obj('executive_safe');
-  assert.ok(safe.observations.includes('desk'));
   assert.ok(obj('supply_clock_plaque').text.includes(safe.requires), 'plaque holds the safe year');
   assert.ok(!safe.observations.includes(safe.requires));
+  assert.ok(!safe.observations.includes('desk'), 'safe hint no longer points at the desk');
 });
 
 test('credits: Satoshi detained line needs satoshi_detained; a fallback covers the rest', () => {
