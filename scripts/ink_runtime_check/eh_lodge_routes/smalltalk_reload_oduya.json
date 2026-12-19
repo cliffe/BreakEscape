@@ -1,0 +1,34 @@
+{
+ "steps": [
+  {
+   "note": "oduya: a small-talk topic heard before a reload is not offered again (ink locals kept, visit counts cleared)"
+  },
+  {
+   "talk": "oduya",
+   "knot": "hub",
+   "picks": [
+    "book trade"
+   ]
+  },
+  {
+   "said": []
+  },
+  {
+   "talk": "oduya",
+   "knot": "hub",
+   "reload": true,
+   "picks": []
+  },
+  {
+   "notSaid": [
+    "[choice] How's the book trade?"
+   ],
+   "said": [
+    "[choice] Did you catch the lecture?"
+   ]
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

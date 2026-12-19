@@ -32,6 +32,9 @@ VAR pq_ded_l_menon_beaten = false
 VAR pq_ded_l_menon_wronged = false
 VAR lodge_lure_forum_landed = false // Synced scenario global (P5: the lure's landing, read for one line only)
 VAR ded_l_menon_questions = 0
+VAR menon_lecture_heard = false // NPC-local, saved with their variables: this small-talk topic was heard (a reload keeps it, a knot read count would not)
+VAR menon_site_heard = false // NPC-local, saved with their variables: this small-talk topic was heard (a reload keeps it, a knot read count would not)
+VAR menon_doors_heard = false // NPC-local, saved with their variables: this small-talk topic was heard (a reload keeps it, a knot read count would not)
 VAR ded_l_menon_wary = false
 VAR ded_l_menon_influence = 0 // Synced scenario global (MCI: the one influence number; se_influence moves it)
 VAR ded_l_menon_caught_n = 0 // Synced scenario global (counted catches, 0..2: the catch-only greeting needs one)
@@ -215,9 +218,9 @@ Ravi Menon: While you're here, a hand? My slides are on a stick in my laptop bag
 -> topics
 
 = topics
-+ {not menon_talk_lecture} [How's the lecture going, from back here?] -> menon_talk_lecture
-+ {not menon_talk_site} [You run the Society's website?] -> menon_talk_site
-+ {not menon_talk_doors} [Did you put in the door system too?] -> menon_talk_doors
++ {not menon_lecture_heard} [How's the lecture going, from back here?] -> menon_talk_lecture
++ {not menon_site_heard} [You run the Society's website?] -> menon_talk_site
++ {not menon_doors_heard} [Did you put in the door system too?] -> menon_talk_doors
 + {not se_intel_lodge_menon_online and not ded_l_menon_cold and not menon_went_cold and not ded_l_menon_show_refused} [Can I see how the forum works behind the scenes?] -> menon_show
 + {not menon_ask_shut and not se_intel_lodge_hs_menon_wrona_flask and not ded_l_menon_cold and not menon_went_cold and not ded_l_menon_gossip_refused} [Who here likes a drink on the quiet?] -> menon_gossip
 + {ded_l_menon_questions > 0 and not menon_ask_shut and not ded_l_menon_cold and not menon_went_cold and not pq_finale and menon_ask_open()} [What do you make of the other members?] -> menon_ask_about
@@ -227,6 +230,7 @@ Ravi Menon: While you're here, a hand? My slides are on a stick in my laptop bag
 + [I'll let you get on.] -> menon_leave
 
 === menon_talk_lecture ===
+~ menon_lecture_heard = true
 ~ ded_l_menon_questions += 1
 { not ded_l_menon_cold and not menon_went_cold:
     ~ se_influence(5, "talk")
@@ -248,6 +252,7 @@ Narrator: He unzips his laptop bag for the radio mic. You see what's inside. #gr
 -> hub.topics
 
 === menon_talk_site ===
+~ menon_site_heard = true
 ~ ded_l_menon_questions += 1
 { not ded_l_menon_cold and not menon_went_cold:
     ~ se_influence(5, "talk")
@@ -257,6 +262,7 @@ Ravi Menon: Half the members still print their emails. I've stopped asking why.
 -> hub.topics
 
 === menon_talk_doors ===
+~ menon_doors_heard = true
 ~ ded_l_menon_questions += 1
 { not ded_l_menon_cold and not menon_went_cold:
     ~ se_influence(5, "talk")
