@@ -1,0 +1,13 @@
+{
+  "key": "736112d968b7640bcad441db8f20f312",
+  "npc": "closing_debrief",
+  "text": "Report to headquarters when you can, in a room without windows. Until I know who told him where we sent you, every briefing I give may reach ENTROPY too.",
+  "voice": "Charon",
+  "style": "SAFETYNET director reading a night that has already happened. Consistent British Received Pronunciation accent throughout -- do not shift to any other accent. Low, deliberate, unhurried even under a countdown. He does not raise his voice and he does not soften anything.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m07_architects_gambit",
+  "source": "generate",
+  "generated": "2026-12-18",
+  "recorded_at": "2026-12-18T15:25:42Z"
+}

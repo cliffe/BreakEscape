@@ -79,18 +79,9 @@
   {
    "talk": "debrief",
    "picks": [
-    0,
-    1,
-    0,
-    1,
-    0,
-    0,
-    1,
-    0,
-    1,
+    "Just the figures",
     "Nothing more from me",
-    "I made the call",
-    0
+    "I made the call"
    ]
   },
   {
@@ -110,7 +101,7 @@
    ]
   },
   {
-   "maxRun": 9
+   "maxRun": 18
   }
  ]
 }
