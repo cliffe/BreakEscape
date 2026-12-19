@@ -262,6 +262,43 @@ test('R2 M1: owed Answer ends when the device closes; a device opened later is n
     } finally { w.restore(); }
 });
 
+test('R3 m1: device closed and a new one opened during the 500 ms open wait: the new one is not yanked', async () => {
+    const { w, device } = await ringOverDevice({ yields: true });
+    try {
+        w.click('.incoming-call-answer');
+        await w.advance(100);
+        assert.equal(w.ringer.stateOf('caller'), 'connected');
+        w.fw.endMinigame(true);
+        assert.ok(w.calls.ended.includes(device));
+        await w.advance(260);   // one tick with no minigame open
+        const again = w.fw.startMinigame('flag-station', null, { ...DEVICE_PARAMS });
+        again.yieldsToCall = true;
+        await w.advance(2000);
+        assert.equal(w.fw.currentMinigame, again, 'the reopened device stays up');
+        assert.equal(w.ringer.stateOf('caller'), 'held');
+    } finally { w.restore(); }
+});
+
+test('R3 m2: an owed hold says connecting, not close this to talk; a plain hold keeps the clause', async () => {
+    const { w } = await ringOverDevice({ yields: true });
+    try {
+        hitNow(w);
+        w.click('.incoming-call-answer');
+        await w.advance(700);
+        assert.equal(w.ringer.stateOf('caller'), 'held');
+        const status = () => w.win.document.querySelector('.incoming-call-status')?.textContent || '';
+        assert.match(status(), /connecting/);
+        assert.doesNotMatch(status(), /close this/);
+    } finally { w.restore(); }
+    const { w: w2 } = await ringOverDevice({ yields: false });
+    try {
+        w2.click('.incoming-call-answer');
+        await w2.advance(700);
+        assert.equal(w2.ringer.stateOf('caller'), 'held');
+        assert.match(w2.win.document.querySelector('.incoming-call-status')?.textContent || '', /close this to talk/);
+    } finally { w2.restore(); }
+});
+
 test('R2 M1: Answer while a confirm dialog is up (not yielding) stays held until the device closes', async () => {
     const { w, device } = await ringOverDevice({ yields: true });
     try {

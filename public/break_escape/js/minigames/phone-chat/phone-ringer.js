@@ -393,7 +393,9 @@ export function createPhoneRinger({ adapter, clock } = {}) {
             want = { kind: 'banner', key: `c:${o.npcId}:${o.knot}:${o.state}`,
                 v: view(o, { overMinigame: false, inPhone: true, connecting: true, canHangUp: o.state === 'held' && !o.disableClose }) };
         } else if (o && pillShowing(o)) {
-            want = { kind: 'pill', key: `p:${o.npcId}:${o.knot}`, v: view(o, { canHangUp: !o.disableClose }) };
+            // R3 m2: an owed Answer opens by itself once the hit quiet or pause ends; the pill says so
+            const owed = !!o.answerOwed;
+            want = { kind: 'pill', key: `p:${o.npcId}:${o.knot}:${owed}`, v: view(o, { canHangUp: !o.disableClose, owed }) };
         } else if (!o && waitingBehindBlock()) {
             // A ring sent back behind a conversation, a fight or a knock-out (rows 23, 24) is still owed:
             // the same pill look says so, with no buttons, until it rings again or goes.
@@ -919,6 +921,10 @@ export function createPhoneRinger({ adapter, clock } = {}) {
                 while (o.ringMs >= o.nextNudge) o.nextNudge += UNTIL_ANSWERED_NUDGE_MS;
                 call('vibrate');
             }
+        } else if (o && o.state === 'connected') {
+            // R3 m1: the minigame an owed Answer was given over closed during the open wait; a
+            // minigame opened again before finishOpen is a new one and holds the call as usual.
+            if (o.answerOwed && !call('minigameOpen', o.npcId)) o.answerOwed = false;
         } else if (o && o.state === 'held') {
             // ringWhile is never re-checked once answered or on hold (the player has picked up): a held
             // call is not dropped, only missed on the hold limit or opened.
