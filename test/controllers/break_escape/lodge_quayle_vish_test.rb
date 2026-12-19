@@ -67,26 +67,34 @@ module BreakEscape
       assert_equal true, fresh.deduction_quest_steps(QUAYLE).first
     end
 
-    test 'a wrong answer burns the route: refused with no tries left, then the right answers are blocked' do
+    test 'a wrong answer burns the route: refused with no tries left, then the desk serves nobody' do
       game = build_game
       call_desk(game, right_answers.merge('manager' => 'Nobody At All'))
       assert_response :unprocessable_entity
       assert_equal 'refused', response.parsed_body['reason']
       assert_equal 0, response.parsed_body['triesLeft']
+      assert_equal true, Game.find(game.id).player_state.dig('globalVariables', 'lodge_reset_burned')
       call_desk(game, right_answers)
       assert_response :unprocessable_entity
-      assert_equal 'blocked', response.parsed_body['reason']
+      assert_equal 'unavailable', response.parsed_body['reason'] # a burned desk serves nobody
       fresh = Game.find(game.id)
       refute fresh.quest_evidence_met?('helpdesk_reset', QUAYLE)
       assert_equal false, fresh.deduction_quest_steps(QUAYLE).first
     end
 
-    test 'the desk answers unavailable until the desk line has been rung' do
-      game = build_game('encounteredNPCs' => [])
+    test 'the desk answers unavailable until the room holding the desk phone line is earned' do
+      game = build_game('encounteredNPCs' => [], 'currentRoom' => 'lodge_porch', 'unlockedRooms' => %w[lodge_porch])
       call_desk(game, right_answers)
       assert_response :unprocessable_entity
       assert_equal 'unavailable', response.parsed_body['reason']
       refute Game.find(game.id).quest_evidence_met?('helpdesk_reset', QUAYLE)
+    end
+
+    test 'the desk serves without a prior encounter once the phone line room is earned' do
+      game = build_game('encounteredNPCs' => [])
+      call_desk(game, right_answers)
+      assert_response :success, response.body
+      assert Game.find(game.id).quest_evidence_met?('helpdesk_reset', QUAYLE)
     end
 
     test 'the burn flag is declared and the in-person desk no longer opens the form' do
@@ -95,7 +103,10 @@ module BreakEscape
       refute_includes ink, '#helpdesk_request'
       line = File.read(File.expand_path('../../../scenarios/eh_lodge/ink/ded_l_secretary_line.ink', __dir__))
       assert_includes line, '#helpdesk_request:lodge_desk'
-      assert_includes line, '#set_global:lodge_reset_burned:true'
+      refute_includes line, '#set_global:lodge_reset_burned', 'the server owns the burn global (helpdesk onFailGlobal)'
+      desk = scenario_data['helpdesks']['lodge_desk']
+      assert_equal 'lodge_reset_burned', desk['onFailGlobal']
+      assert_equal LINE, desk['phoneLine']
     end
   end
 end
