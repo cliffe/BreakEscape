@@ -1,5 +1,5 @@
-// Backup recovery: where the tiles stack (max-width 860px) or the window is short (max-height
-// 700px, so 1280x600 is covered) the confirm row sticks to the bottom of the console with the
+// Backup recovery: where the tiles stack (max-width 860px) or the window is at most 1080px tall
+// (1280x600 and 1400x1000 both lost the confirm below the fold in live runs) the confirm row sticks to the bottom of the console with the
 // console surface behind it and a 2px top border, so it is visible on open. One custom property
 // drives the shell padding and the row's negative margins, so they cannot drift apart.
 // Run with: node --max-old-space-size=2048 test/js/backup-recovery-confirm-sticky.test.mjs
@@ -11,14 +11,14 @@ import { dirname, join } from 'node:path';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const css = readFileSync(join(here, '../../public/break_escape/css/backup-recovery-minigame.css'), 'utf8');
-const HEAD = '@media (max-width: 860px), (max-height: 700px) {';
+const HEAD = '@media (max-width: 860px), (max-height: 1080px) {';
 const start = css.indexOf(HEAD);
 const block = start < 0 ? '' : css.slice(start, css.indexOf('\n}\n', start));
 const rule = block.slice(block.indexOf('.backup-recovery-actions'));
 const shellRule = block.slice(block.indexOf('.backup-recovery-shell'), block.indexOf('.backup-recovery-actions'));
 
-test('the sticky block covers narrow (860px) and short (700px) windows, so 1280x600, 800x600 and 844x390 get it', () => {
-    assert.ok(start >= 0, 'the block opens with (max-width: 860px), (max-height: 700px)');
+test('the sticky block covers narrow (860px) windows and heights up to 1080px, so 1280x600, 1400x1000 and 844x390 get it', () => {
+    assert.ok(start >= 0, 'the block opens with (max-width: 860px), (max-height: 1080px)');
     assert.ok(!/@media \(max-width: 600px\) \{\s*\.backup-recovery-actions/.test(css), 'no 600px-only sticky block is left');
 });
 
@@ -52,4 +52,12 @@ test('margins and shell padding come from one property (no hard-coded 12px pair 
 test('desktop actions row is not sticky', () => {
     const base = css.slice(css.indexOf('.backup-recovery-actions {'), css.indexOf('.backup-recovery-confirm-btn {'));
     assert.ok(!/sticky/.test(base), 'base rule has no sticky');
+});
+
+test('the panel keeps clear of the sticky row when a pick scrolls it into view', () => {
+    assert.match(block, /\.backup-recovery-panel \{[^}]*scroll-margin-bottom:\s*\d+px/);
+    const js = readFileSync(join(here, '../../public/break_escape/js/minigames/backup-recovery/backup-recovery-minigame.js'), 'utf8');
+    const sel = js.slice(js.indexOf('handleSelect(sourceId) {'), js.indexOf('revealPanel() {'));
+    assert.equal((sel.match(/this\.revealPanel\(\)/g) || []).length, 2, 'both pick paths (available and locked) reveal the panel');
+    assert.match(js, /revealPanel\(\) \{[\s\S]*?scrollIntoView\(\{ block: 'nearest' \}\)/);
 });
