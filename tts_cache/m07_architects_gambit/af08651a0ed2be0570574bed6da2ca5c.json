@@ -1,0 +1,13 @@
+{
+  "key": "af08651a0ed2be0570574bed6da2ca5c",
+  "npc": "opening_briefing_cutscene",
+  "text": "Agent 0x00, keep driving. Four ENTROPY operations got their go order inside the same sixty seconds, all backed by the fund you followed.",
+  "voice": "Charon",
+  "style": "SAFETYNET director reading a night that has already happened. Consistent British Received Pronunciation accent throughout -- do not shift to any other accent. Low, deliberate, unhurried even under a countdown. He does not raise his voice and he does not soften anything.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m07_architects_gambit",
+  "source": "generate",
+  "generated": "2026-12-18",
+  "recorded_at": "2026-12-18T15:21:18Z"
+}

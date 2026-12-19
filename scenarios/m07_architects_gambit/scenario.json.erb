@@ -383,12 +383,14 @@ scada_password = "CascadeWindow19"
 
     Aim chain: commit_the_team -> reach_the_control_network; then, on the
     first server-hall entry, reach_the_control_room -> take_the_attack_host ->
-    end_the_sequence and trace_the_intrusion (side branch). PASS 5 scenario
-    design r1 (m1): the control-room and plant aims are story-gated on
-    server_hall_reached (HaX's room_entered:server_room mapping sets it and
+    end_the_sequence. trace_the_intrusion (side branch) opens later, when
+    flag 1 is submitted (unlockCondition flag1_submitted; HaX's
+    global_variable_changed:flag1_submitted mapping calls unlockAim). PASS 5
+    scenario design r1 (m1): the control-room and plant aims are story-gated
+    on server_hall_reached (HaX's room_entered:server_room mapping sets it and
     calls unlockAim), so the ops floor announces one aim, not three, and each
     branch is announced where its door is. Neither aim has a task that can
-    complete before the server hall; an early one would be recorded and shown
+    complete before it opens; an early one would be recorded and shown
     on unlock (revealAimForTask). Every task in it is optional again
     (post-engine follow-ups, 2026-10-16: engine 7.5c completes an all-optional
     aim only when every task is settled), and no other aim and no
@@ -470,7 +472,7 @@ scada_password = "CascadeWindow19"
             could never be met. Now the station-qualified display form. %>
         {
           "taskId": "recover_coordination_traffic",
-          "title": "Mount the attack host's open NFS export and submit its flag at the relay",
+          "title": "At the Field Console, mount the attack host's open NFS export, then submit its flag at the SAFETYNET Relay",
           "type": "submit_flags",
           "targetFlags": ["flag_station_safetynet_relay:scada_attack_host-flag1"],
           "targetCount": 1,
@@ -495,16 +497,17 @@ scada_password = "CascadeWindow19"
         used to unlock on reach_the_control_network (flags 1 and 2), but their
         tasks could complete earlier (Elena's password, for one), which
         auto-revealed them out of order. Both are parallel goals once inside.
-        PASS 5 scenario design r1 (m1): they open on the first server-hall
-        entry (server_hall_reached), not on commit_the_team, so they no longer
-        land on the ops floor two rooms early. %>
+        PASS 5 scenario design r1 (m1): reach_the_control_room opens on the
+        first server-hall entry (server_hall_reached), not on commit_the_team.
+        Blind fix 1218: this aim (trace_the_intrusion) now opens on
+        flag1_submitted instead, so the panel stays short in the server hall. %>
     {
       "aimId": "trace_the_intrusion",
       "title": "Trace How They Got In (Optional)",
       "description": "The control stack did not reach the breakers by wishing. Something physical was put in this building months ago. Follow it down through the plant, before the abort or after it. Once you call HaX for the debrief, the building belongs to the police.",
       "status": "locked",
       "order": 2,
-      "unlockCondition": { "globalVariable": "server_hall_reached" },
+      "unlockCondition": { "globalVariable": "flag1_submitted" },
       "tasks": [
         <%# U5: optional again (post-engine follow-ups, 2026-10-16). Engine 7.5c
             completes an all-optional aim only when every task is settled, so the
@@ -1229,7 +1232,7 @@ scada_password = "CascadeWindow19"
               "eventPattern": "room_entered:server_room",
               "onceOnly": true,
               "setGlobal": { "server_hall_reached": true },
-              "unlockAim": ["reach_the_control_room", "trace_the_intrusion"]
+              "unlockAim": ["reach_the_control_room"]
             },
             {
               "_comment": "PASS 3 (P6): gates HaX's 'where do I get the vault code' hub option.",
@@ -1441,7 +1444,7 @@ scada_password = "CascadeWindow19"
               "condition": "value === true && !globalVars.flag<%= n %>_submitted && !globalVars.flags_nag_sent && !globalVars.breakers_lost",
               "onceOnly": true,
               "setGlobal": { "flags_nag_sent": true },
-              "sendTimedMessage": { "delay": 6000, "message": "Grid's held. Some of what you took off that host hasn't gone through the relay yet. Submit the rest, then call me and I'll put you through." }
+              "sendTimedMessage": { "delay": 6000, "message": "The abort's in. Some of what you took off that host hasn't gone through the relay yet. Submit the rest, then call me and I'll put you through." }
             },
 <% end %>
             {
@@ -1449,13 +1452,13 @@ scada_password = "CascadeWindow19"
               "eventPattern": "global_variable_changed:grid_saved",
               "condition": "false",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 900, "message": "Abort accepted. The sequence is cancelled and the breakers are holding. You stopped it." }
+              "sendTimedMessage": { "delay": 900, "message": "Abort accepted. The sequence is cancelled and the transformers are holding. You stopped it." }
             },
             {
               "eventPattern": "global_variable_changed:grid_saved",
               "condition": "value === true && globalVars.countdown_expired === true && !globalVars.breakers_lost",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 900, "message": "Abort accepted. Steps two to four are cancelled and the breakers are holding. Seattle's on manual, but the rest of the grid is safe." }
+              "sendTimedMessage": { "delay": 900, "message": "Abort accepted. Steps two to four are cancelled and the transformers are holding. Seattle is dark, but the rest of the grid is safe." }
             },
             {
               "_comment": "PASS 4 (design review fix 1): after the Architect hangs up, HaX says the debrief waits on the player and the plant is still open. Only when all four flags are in; otherwise the nag above has already told them what's missing.",
@@ -1594,14 +1597,14 @@ scada_password = "CascadeWindow19"
               "eventPattern": "global_variable_changed:mercer_sabotage_started",
               "condition": "value === true",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 2000, "message": "Mercer is opening breakers. You have two minutes to close them at the feeder panel in the SCADA room. If the panel won't take it, step away and try again." }
+              "sendTimedMessage": { "delay": 2000, "message": "Mercer's opening breakers. Close them at the feeder panel in the SCADA room within two minutes, or twelve substations go dark for two hours. The abort still goes through." }
             },
             {
               "_comment": "S6-W8 B: the clock ran out.",
               "eventPattern": "global_variable_changed:breakers_lost",
               "condition": "value === true",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 2000, "message": "Twelve substations south of the city are dark. About two hours, until crews reclose them by hand. It could have been worse." }
+              "sendTimedMessage": { "delay": 2000, "message": "Twelve substations south of the city are dark. About two hours, until crews reclose them by hand. The abort still goes through." }
             },
             {
               "_comment": "S6-W8 C: reclosed in time.",
@@ -1622,7 +1625,7 @@ scada_password = "CascadeWindow19"
               "eventPattern": "global_variable_changed:architect_signoff_done",
               "condition": "value === true && globalVars.mercer_sabotage_started && !globalVars.mercer_sabotage_reversed && !globalVars.breakers_lost",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 2500, "message": "Grid's held. The feeder panel in the SCADA room still needs closing." }
+              "sendTimedMessage": { "delay": 2500, "message": "The abort's in. The feeders Mercer opened are still open, so close them at the feeder panel in the SCADA room." }
             },
             {
               "_comment": "S7-W1: endgame_clear (grid held with no sabotage started).",
@@ -1745,7 +1748,7 @@ scada_password = "CascadeWindow19"
               "eventPattern": "global_variable_changed:grid_saved",
               "condition": "value === true && !globalVars.countdown_expired && !globalVars.breakers_lost",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 900, "message": "Abort accepted. The sequence is cancelled and the breakers are holding. You stopped it." }
+              "sendTimedMessage": { "delay": 900, "message": "Abort accepted. The sequence is cancelled and the transformers are holding. You stopped it." }
             },
             {
               "_comment": "Abort confirmation, feeders lost (appended last): twelve substations are dark, so do not say the breakers are holding.",
@@ -1776,7 +1779,7 @@ scada_password = "CascadeWindow19"
               "eventPattern": "global_variable_changed:grid_saved",
               "condition": "value === true && globalVars.countdown_expired === true && globalVars.breakers_lost === true",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 900, "message": "Abort accepted. Steps two to four are cancelled. Seattle's on manual and twelve substations on Mercer's feeders are dark. The rest of the grid is lit." }
+              "sendTimedMessage": { "delay": 900, "message": "Abort accepted. Steps two to four are cancelled. Seattle is dark, and so are twelve substations on Mercer's feeders. The rest of the grid is lit." }
             },
             {
               "_comment": "Sign-off nudge to the debrief, feeders lost, no intercept yet.",
@@ -1791,6 +1794,13 @@ scada_password = "CascadeWindow19"
               "condition": "value === true && globalVars.flag1_submitted === true && globalVars.flag2_submitted === true && globalVars.flag3_submitted === true && globalVars.flag4_submitted === true && !globalVars.debrief_requested && globalVars.found_mole_evidence === true && globalVars.endgame_clear === true && globalVars.breakers_lost === true",
               "onceOnly": true,
               "sendTimedMessage": { "delay": 2500, "message": "Twelve substations are still down. Netherton wants you on the link. In nine minutes he comes on the link either way." }
+            },
+            {
+              "_comment": "Blind m07 minor m2 (2026-12-18): the optional trace aim no longer opens on server-hall entry, where it put about ten tasks on the panel beside the one main step. It opens when flag 1 goes through the relay, once the player has the first step done. Appended LAST (server keys mappings by index). The server re-derives the unlock from the saved flag1_submitted global on reload.",
+              "eventPattern": "global_variable_changed:flag1_submitted",
+              "condition": "value === true",
+              "onceOnly": true,
+              "unlockAim": ["trace_the_intrusion"]
             }
           ],
           "itemsHeld": [
@@ -1989,7 +1999,7 @@ scada_password = "CascadeWindow19"
               "condition": "!globalVars.architect_t20_played && !globalVars.grid_saved",
               "onceOnly": true,
               "setGlobal": { "architect_contact": true },
-              "delayMs": 5000,
+              "delayMs": 30000,
               "conversationMode": "phone-chat",
               "targetKnot": "taunt_t30",
               "ring": { "withheld": true, "onMissed": "voicemail", "voicemailKnot": "taunt_t30_vm" }
@@ -2778,6 +2788,10 @@ scada_password = "CascadeWindow19"
                 {
                   "condition": "globalVars.breakers_lost && !globalVars.countdown_expired",
                   "value": "PACIFIC NORTHWEST REGIONAL GRID CONTROL\nAUTOMATED SEQUENCE -- ABORT ACCEPTED\n\nSCHEDULED STEPS NOT YET EXECUTED\nCANCELLED\n\nBREAKER STATE\n135 OF 147 SUBSTATIONS HOLDING\n12 SUBSTATIONS OPEN (FEEDERS NOT RECLOSED)\nDARK ABOUT 2 HOURS, CREWS RECLOSING BY HAND\n\nOriginating host no longer reachable on the control VLAN.\nAbort authorised from the relay."
+                },
+                {
+                  "condition": "globalVars.mercer_sabotage_started && !globalVars.mercer_sabotage_reversed && !globalVars.breakers_lost && !globalVars.countdown_expired",
+                  "value": "PACIFIC NORTHWEST REGIONAL GRID CONTROL\nAUTOMATED SEQUENCE -- ABORT ACCEPTED\n\nSCHEDULED STEPS NOT YET EXECUTED\nCANCELLED\n\nBREAKER STATE\nTRANSFORMERS HOLDING\nFEEDERS OPENED BY MERCER: NOT RECLOSED\n\nOriginating host no longer reachable on the control VLAN.\nAbort authorised from the relay."
                 }
               ]
             }
