@@ -1,7 +1,7 @@
 {
  "steps": [
   {
-   "note": "R5: no team is ever committed. The decode is read and the deduction made with no team: HaX says the team is still waiting. Flag 3 with no team (HaX's uncommitted text). Debrief: 'never committed', 'still went nowhere', no 'Above expectations'."
+   "note": "R5: no team is ever committed. The decode is read and the deduction made with no team: HaX says the team is still waiting. Flag 3 with no team (HaX's uncommitted text). Debrief: three operations unanswered, no 'Above expectations'."
   },
   {
    "talk": "briefing",
@@ -108,14 +108,14 @@
   },
   {
    "said": [
-    "The team was never committed, on that or on anything else",
-    "You found it, and the team still went nowhere",
     "Three operations went unanswered",
     "You finished it, Agent"
    ],
    "notSaid": [
     "Above expectations",
-    "You knew, and the team stayed"
+    "You knew, and the team stayed",
+    "The team was never committed, on that or on anything else",
+    "You found it, and the team still went nowhere"
    ]
   },
   {

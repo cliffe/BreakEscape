@@ -1,7 +1,7 @@
 {
  "steps": [
   {
-   "note": "R4: the briefing is closed before the commit. Elena gives the correction before any team is sent (the deduction option stays hidden: she is the witness). Committing Fracture on HaX's hub afterwards latches revision_found_open (the commit mapping). The HUD shows the window; the redirect is offered and declined; a page reload of the phone; the flag-2 warning before the login; the window shuts at 40 min. Debrief: 'weighed and held', 'You knew'."
+   "note": "R4: the briefing is closed before the commit. Elena gives the correction before any team is sent (the deduction option stays hidden: she is the witness). Committing Fracture on HaX's hub afterwards latches revision_found_open (the commit mapping). The HUD shows the window; the redirect is offered and declined; a page reload of the phone; the flag-2 warning before the login; the window shuts at 40 min. Debrief: 'weighed and held'; HaX does not recast the hold as a lapse."
   },
   {
    "talk": "briefing",
@@ -200,11 +200,11 @@
   {
    "said": [
     "You weighed moving the team with the window open, and held",
-    "You knew, and the team stayed where it was",
     "Above expectations"
    ],
    "notSaid": [
-    "after the window had closed"
+    "after the window had closed",
+    "You knew, and the team stayed where it was"
    ]
   },
   {
