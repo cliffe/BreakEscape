@@ -1,0 +1,34 @@
+{
+ "steps": [
+  {
+   "note": "quayle: Cold closes the option; a failed trick never offers it again"
+  },
+  {
+   "set": {
+    "lodge_quayle_book_seen": true,
+    "ded_l_quayle_influence": -45,
+    "ded_l_quayle_cold": true
+   }
+  },
+  {
+   "talk": "quayle",
+   "knot": "hub",
+   "picks": [
+    "chair"
+   ]
+  },
+  {
+   "notSaid": [
+    "I read your book"
+   ]
+  },
+  {
+   "noFacts": [
+    "lodge_quayle_w"
+   ]
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

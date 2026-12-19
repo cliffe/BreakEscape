@@ -18,6 +18,8 @@ VAR warned_about_derek = false
 // Global variables synced from scenario
 VAR framing_evidence_seen = false
 VAR kevin_choice = ""
+VAR kevin_advice = ""
+VAR kevin_evidence_shown = false
 VAR kevin_protected = false
 VAR kevin_accused = false
 VAR contingency_file_read = false
@@ -99,11 +101,9 @@ Kevin Park: I flagged it to management three times. Nothing happened.
 // ================================================
 
 === derek_suspicion ===
-Kevin Park: I think it's Derek Lawson. Senior Marketing Manager. #delivery: lowering his voice
+Kevin Park: I think it's Derek Lawson. Marketing, supposedly. #delivery: lowering his voice
 
-Kevin Park: The access logs show his credentials being used at 2 AM. But he says it's for "campaign servers."
-
-Kevin Park: We don't have campaign servers in that room. It's all internal infrastructure.
+Kevin Park: His credentials keep opening the server room at 2 AM. It's all in the log on my desk.
 
 Kevin Park: The last person who raised concerns about Derek was Patricia, our manager. She got fired.
 
@@ -170,9 +170,9 @@ Kevin Park: I've set up a Kali Linux workstation in there for you. Use it for th
     ~ given_password_hints = true
     #give_item:lockpick
     #give_item:keycard
-    #give_item:notes
     #gesture:give
     Kevin Park: Here you go. The lockpicks work on most of the older locks around here.
+    #give_item:notes
     Kevin Park: Just... be careful, okay? Something's not right here.
     -> hub
 + [Just the keycard for now]
@@ -202,8 +202,8 @@ Kevin Park: I've set up a Kali Linux workstation in there for you. Use it for th
 + {not asked_about_derek and influence >= 3} [What else can you tell me about Derek?]
     -> ask_about_derek
 + [I'll keep investigating. Thanks for the help.]
-    #exit_conversation
     Kevin Park: No problem. And seriously, if you find anything, let me know. I need to know I'm not going crazy.
+    #exit_conversation
     -> hub
 
 // ================================================
@@ -217,6 +217,7 @@ Kevin Park: I've set up a Kali Linux workstation in there for you. Use it for th
 
 Kevin Park: Here's the lockpick set. It's professional grade.
 
+#give_item:notes
 Kevin Park: Most of the older locks in the building are vulnerable. Good for testing security.
 
 -> hub
@@ -267,6 +268,7 @@ Kevin Park: How do I... what do I do? I have two kids. I can't... #delivery: fri
 
 + [Act normal. We handle Derek. You won't be touched.]
     #set_variable:kevin_choice=warn
+    #set_variable:kevin_advice=calm
     #set_variable:kevin_protected=true
     Kevin Park: Act normal. Okay. I can do that.
     Kevin Park: You're not just an auditor, are you.
@@ -276,6 +278,7 @@ Kevin Park: How do I... what do I do? I have two kids. I can't... #delivery: fri
     -> hub
 + [Document everything you know about Derek. Timestamp it. Send it somewhere safe.]
     #set_variable:kevin_choice=warn
+    #set_variable:kevin_advice=document
     #set_variable:kevin_protected=true
     Kevin Park: Right. Yes. A paper trail they can't dismiss.
     Kevin Park: I'll send a copy to my personal email and a solicitor. If anything happens to me, there's a record.
@@ -585,10 +588,11 @@ Kevin Park: Keep investigating. And please, if you find anything concrete, tell 
 === evidence_confrontation ===
 ~ met_kevin = true
 ~ framing_evidence_seen = false
+#set_variable:kevin_evidence_shown=true
 
-Kevin Park: You're back. Something's wrong. I can see it on your face. What did you find?
+Kevin Park: Implicates me? Show me. #delivery: alarmed
 
-Kevin Park: Someone used my credentials remotely. That's exactly the kind of thing I've been reporting.
+Kevin Park: That session's mine... no. Look at the timestamps. Someone used my credentials remotely. #delivery: reading fast, then certain
 
 Kevin Park: Patricia figured it out. That's why he had her fired. And if I'd kept pushing... that would have been me next. #delivery: his voice breaking slightly
 
@@ -607,9 +611,9 @@ Kevin Park: What happens now? Am I... is Derek going to get away with it?
     ~ framing_evidence_seen = false
     #exit_conversation
     -> hub
-+ [You are ENTROPY! Time for you to pay!]
++ [You're working with Derek. Don't move.]
     #hostile:kevin_park
-    Kevin Park: I don't even know what that means! #delivery: angry and confused
+    Kevin Park: With Derek? Get away from me! #delivery: angry and frightened
     #exit_conversation
     -> hub
 
@@ -626,6 +630,7 @@ Kevin Park: So what do I do? Do I just go back to my desk and pretend everything
 
 + [Yes. Act normal. Let us handle Derek.]
     #set_variable:kevin_choice=warn
+    #set_variable:kevin_advice=calm
     #set_variable:kevin_protected=true
     Kevin Park: Okay. Yeah. I can do that.
     Kevin Park: Can I ask: who are you, really? You're not just a security auditor, are you.
@@ -667,8 +672,8 @@ Kevin Park: Please. I have two kids. I've been trying to do the right thing here
     Kevin Park: For what it's worth, I hope you find whatever you're really looking for here.
     #exit_conversation
     -> hub
-+ [You are ENTROPY! Time for you to pay!]
-    #hostile
-    Kevin Park: I don't even know what that means! #delivery: angry and confused
++ [You're working with Derek. Don't move.]
+    #hostile:kevin_park
+    Kevin Park: With Derek? Get away from me! #delivery: angry and frightened
     #exit_conversation
     -> hub

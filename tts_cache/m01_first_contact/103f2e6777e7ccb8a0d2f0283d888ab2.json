@@ -1,0 +1,13 @@
+{
+  "key": "103f2e6777e7ccb8a0d2f0283d888ab2",
+  "npc": "sarah_obrien",
+  "text": "Derek's on the news. Our Derek.",
+  "voice": "Kore",
+  "style": "Friendly, warm receptionist in her early thirties. Speak with a consistent Irish (Dublin) accent throughout — do not shift to any other accent. Use a warm, mid-range pitch. Speak naturally and helpfully.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m01_first_contact",
+  "source": "generate",
+  "generated": "2026-12-19",
+  "recorded_at": "2026-12-19T10:59:54Z"
+}

@@ -349,8 +349,34 @@ export function closeMinigameOnDamage(amount, deps = {}) {
     return false;
   }
 
+  // The Notepad or Casebook opened over a call that a hit would not close (not forced): a hit that
+  // lands on the panel (an attack already winding up when it opened) closes the panel as the player's
+  // own close, so the call comes back and shows the notice, as it would have with no panel open.
+  // A knock-out, a forced call (released with the panel) or a low-HP hit (the phone closes so the
+  // player can fight or run, as with no panel open) takes the normal route below.
+  const panelBack = current.params?.returnTo;
+  const panelCall = panelBack?.onOwnClose === true ? panelBack._parentParams : null;
+  const panelOverCall = !!(panelCall && panelCall.ringerCall && current._sceneType !== 'phone-chat');
+  {
+    const call = panelCall;
+    if (panelOverCall && call.cutscene !== true && call.disableClose !== true &&
+        deps.ko !== true && !phoneHitIsLow(deps) && typeof current.complete === 'function') {
+      try {
+        current.closedByPlayer = true;
+        current.complete(false);
+      } catch (err) {
+        console.error('Failed to close the panel over a call on player damage:', err);
+        try { framework.forceCloseMinigame(); } catch (e) { /* nothing more to do */ }
+      }
+      notifyPhoneHit(notify, deps);
+      return false;
+    }
+  }
+
   // The phone closing because HP is low says so, with the HP left (the plain notice would not)
-  const phoneClosedLow = current._sceneType === 'phone-chat' && deps.ko !== true && phoneHitIsLow(deps);
+  // (also with the Notepad or Casebook open over a call: the call goes with the panel)
+  const phoneClosedLow = (current._sceneType === 'phone-chat' || panelOverCall) &&
+    deps.ko !== true && phoneHitIsLow(deps);
   if (phoneClosedLow) dismissPhoneHitNotice();
 
   // Mark before closing: the failure callbacks run inside complete(false).

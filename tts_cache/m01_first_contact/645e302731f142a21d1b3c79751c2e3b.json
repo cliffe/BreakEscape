@@ -1,0 +1,14 @@
+{
+  "key": "645e302731f142a21d1b3c79751c2e3b",
+  "npc": "derek_lawson",
+  "text": "This is the launch device. It fires on schedule unless someone stops it.",
+  "delivery": "calm, almost amused",
+  "voice": "Algieba",
+  "style": "Confident, slightly menacing corporate executive in his late forties. Speak with a consistent British Received Pronunciation accent throughout — do not shift to any other accent. Use a deep, authoritative voice at a measured pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m01_first_contact",
+  "source": "generate",
+  "generated": "2026-12-19",
+  "recorded_at": "2026-12-19T10:58:37Z"
+}

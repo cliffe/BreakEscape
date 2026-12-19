@@ -62,10 +62,10 @@ function playBound(s, knot, vars = {}, choose = null) {
 }
 
 test('parity: Menon and Oduya share the knot structure and mechanic lines with Quayle and Hargreaves, apart from names', () => {
-    const knots = (s) => [...src(s).matchAll(/^=== (?:function )?(\w+)/gm)].map((m) => m[1].replace(s, 'X')).filter((k) => /show|gossip|push|stage|odds|hub|start/.test(k) && !/show_refused/.test(k)).sort();
+    const knots = (s) => [...src(s).matchAll(/^=== (?:function )?(\w+)/gm)].map((m) => m[1].replace(s, 'X')).filter((k) => /show|gossip|push|stage|odds|hub|start/.test(k) && !/show_refused|trick/.test(k)).sort();
     const ref = knots('quayle').filter((k) => !/lead|ask_|says/.test(k));
     for (const s of [...DONE, 'hargreaves']) assert.deepEqual(knots(s).filter((k) => !/lead|ask_|says/.test(k)), ref, s);
-    const norm = (id) => src(id).split(/\r?\n/).filter((l) => /se_influence\(|push_odds|lodge_nar_|lodge_push_/.test(l)).map((l) => l.replace(new RegExp(id, 'g'), 'X').trim()).filter((l) => !/^VAR /.test(l));
+    const norm = (id) => src(id).replace(/^=== \w+_trick\w* ===\n[\s\S]*?(?=^===)/gm, '').split(/\r?\n/).filter((l) => /se_influence\(|push_odds|lodge_nar_|lodge_push_/.test(l)).map((l) => l.replace(new RegExp(id, 'g'), 'X').trim()).filter((l) => !/^VAR /.test(l) && !/_trick/.test(l));
     for (const s of DONE) assert.deepEqual(norm(s), norm('quayle'), s);
     for (const s of DONE) {
         const t = src(s);
@@ -264,7 +264,7 @@ test('thaw triggers exist for both suspects (lure and thaw, cool and cold) and t
 test('the show-me routes close when the NPC is Cold or has refused; Oduya has no NPC cell route and Menon only the batteries-favour one', () => {
     const J = JSON.parse(spawnSync('/usr/bin/ruby', ['-rerb', '-e', 'srand(1); puts ERB.new(STDIN.read).result(binding)'], { input: sc, encoding: 'utf8', env: plainRubyEnv(), maxBuffer: 1 << 28 }).stdout);
     const facts = J.social.intelFacts;
-    const npcRoutes = (who) => Object.entries(facts).flatMap(([id, f]) => ((f.deduction && f.deduction.routes) || []).filter((r) => r.via === 'npc' && r.id === `ded_l_${who}`).map((r) => ({ id, ...r })));
+    const npcRoutes = (who) => Object.entries(facts).flatMap(([id, f]) => ((f.deduction && f.deduction.routes) || []).filter((r) => r.via === 'npc' && r.id === `ded_l_${who}`).map((r) => ({ cell: id, ...r })));
     // Oduya has none. Menon has one, added by signature slice 2 (the batteries favour): the B cell only, closed by Cold or Burned.
     assert.deepEqual(npcRoutes('oduya'), [], 'oduya: no NPC route on any cell');
     const menon = npcRoutes('menon');
@@ -273,8 +273,12 @@ test('the show-me routes close when the NPC is Cold or has refused; Oduya has no
     assert.deepEqual(menon[0].closedBy, ['ded_l_menon_cold', 'ded_l_menon_burned'], 'menon: closedBy');
     for (const s of ['quayle', 'hargreaves']) {
         const rs = npcRoutes(s);
-        assert.equal(rs.length, 1, `${s}: one show-me route (the bag cell)`);
-        assert.deepEqual(rs[0].closedBy, [`ded_l_${s}_cold`, `ded_l_${s}_show_refused`], `${s}: closedBy`);
+        assert.equal(rs.length, 2, `${s}: the show-me route (the bag cell) and the signature-trick route (the W cell)`);
+        const show = rs.find((x) => x.cell === `lodge_${s}_b`), trick = rs.find((x) => x.cell === `lodge_${s}_w`);
+        assert.ok(show && trick, `${s}: the show-me route is on the B cell and the trick route on the W cell`);
+        // each route also closes once the other option has been taken (success or failure), so the two are exclusive
+        assert.deepEqual(show.closedBy, [`ded_l_${s}_cold`, `ded_l_${s}_show_refused`, `${s}_trick_done`, `${s}_trick_won`], `${s}: show-me closedBy`);
+        assert.deepEqual(trick.closedBy, [`ded_l_${s}_cold`, `${s}_trick_done`, `${s}_show_won`, `ded_l_${s}_show_refused`], `${s}: trick closedBy`);
     }
     for (const id of ['lodge_wrona_have_2', 'lodge_hargreaves_have_1']) assert.equal(facts[id], undefined, `${id} is gone`);
 });
