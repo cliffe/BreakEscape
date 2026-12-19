@@ -3346,7 +3346,7 @@ def room_aes_hall2():
     # floor kit east of Relay's beat
     r.solid("aes_chiller1", 522.0, 254.0, depth=14)  # the inverter room's cooling unit
     r.solid("aes_gas_cylinders1", 586.0, 250.0)
-    r.solid("aes_cable_drum1", 270.0, 200.0)          # in the gap between the banks
+    r.solid("aes_cable_drum1", 104.0, 200.0)          # west of bank A, keeps the aisle mouth clear
     return r.build("room_aes_hall2", "20x10_wide")
 
 
