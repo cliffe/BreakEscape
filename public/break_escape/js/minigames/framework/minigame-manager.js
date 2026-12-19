@@ -707,14 +707,15 @@ export const MinigameFramework = {
             try { container.remove(); } catch (e) { /* already gone */ }
         }
         this._restoreAfterClose(failed);
+        // No minigame_ended here: the scene never ran, and mappings on that event would
+        // fire for a panel the player never saw (R1 m3). Held barks and clue cards
+        // still play now, as after a normal close (R2 m1).
         if (!this.currentMinigame) {
             this._removeFocusTrap();
             this._updateBarkLayer();
             try { window.hudLanesRelayout?.(); } catch (e) { /* the lanes re-place on their own frame */ }
-        }
-        if (notedOpener && !this.currentMinigame) {
-            this._focusOpener = null;
-            this._focusOpenerKeyboard = false;
+            if (notedOpener) this._restoreFocusOpener();
+            try { window.barkSystem?.drainDeferredBarks?.(); } catch (e) { console.warn('bark drain after a failed start threw', e); }
         }
         if (params?.returnTo?._parentParams) {
             this._releaseParent(params.returnTo, false, { aborted: true, startFailed: true });
