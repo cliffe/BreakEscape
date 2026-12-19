@@ -2839,9 +2839,9 @@
               "initial": 60
             },
             "social_media": {
-              "decayPerMin": 5,
+              "decayPerMin": 6,
               "urgentAt": 40,
-              "initial": 60
+              "initial": 48
             },
             "hunger": {
               "decayPerMin": 2,
@@ -2849,6 +2849,7 @@
               "initial": 70
             }
           },
+          "socialUse": { "restores": 18, "useSeconds": 20 },
           "needsRooms": [
             "lodge_library",
             "lodge_hall",
@@ -2940,6 +2941,13 @@
               "eventPattern": "npc_attacked:ded_l_hargreaves",
               "onceOnly": true,
               "bark": "You think I'm in a cult? I study them! This is a nightmare."
+            },
+            {
+              "_comment": "Cue before her post: npc_left_post fires once per trip when her social_media need sends her from her post to the catalogue PC. Appended last so mapping indices stay stable. The bark system holds it while a chat is open.",
+              "eventPattern": "npc_left_post:ded_l_hargreaves",
+              "condition": "data.targetId === \"lodge_catalogue_pc\"",
+              "cooldown": 60000,
+              "bark": "I'll put tonight's photos up on the catalogue PC."
             }
           ]
         }
@@ -3029,6 +3037,9 @@
           },
           "observations": "The library's catalogue terminal. Members post their special dates on Tidings here, and it reaches the forum. Two printouts sit in the tray.",
           "routeFacts": ["lodge_oduya_date", "lodge_hargreaves_date"],
+          "private": true,
+          "owner": ["ded_l_hargreaves"],
+          "affordance": { "satisfies": ["social_media"], "restores": 18, "useSeconds": 20, "useFrom": { "dx": 0, "dy": 1.5 } },
           "routeKeepsText": true,
           "minigameData": {}
         },
@@ -6574,7 +6585,7 @@ CREDITS
             {
               "kind": "feed_fact",
               "id": "se_intel_hargreaves_photo",
-              "label": "Find where the photo was taken"
+              "label": "Find where her last photo was taken (her public posts)"
             },
             {
               "kind": "unlocked",

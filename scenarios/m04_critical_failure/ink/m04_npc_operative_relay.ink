@@ -29,11 +29,22 @@ VAR clone_rushed = false
 
 // PASS 4 fix 6: this conversation now opens by itself when the player first
 // enters Hall 2 (room_entered mapping on operative_relay), so she notices them.
+// m04 fix round 3: global, set by the npc_calmed mappings. The leash calmed her after a fight, so
+// a re-talk says so instead of replaying the first stand-off.
+VAR relay_calmed = false
+
 === start ===
+{relay_calmed: -> relay_calm_return}
 {radio_interrupted or relay_alerted_team: -> relay_standoff}
 {cell_alerted: -> relay_waiting}
 {crew_warned: -> relay_waiting_alarm}
 -> relay_patrol_alert
+
+// The leash gave up on the fight and she stood down. She is not friendly about it.
+=== relay_calm_return ===
+Narrator: She's breathing hard, one hand on her ribs, and the other nowhere near the radio.
+ENTROPY Operative 'Relay': You again. Still after those rack banks, after all that?
+-> relay_standoff_choices
 
 // Pass 5 decision 1: the alarm went, the night crew walked out past her, and
 // she has been waiting for whoever caused it.
@@ -103,12 +114,8 @@ ENTROPY Operative 'Relay': You're not getting to those rack banks.
 
 * [Walk away. I'm not here for you.]
     Narrator: She shakes her head, almost friendly.
-    ENTROPY Operative 'Relay': No. But you're here, and that's enough.
-    -> relay_refuses
-
-+ [Say nothing.]
-    Narrator: The silence goes on a beat too long.
-    -> relay_refuses
+    ENTROPY Operative 'Relay': No. But you're here, and that's enough. Last chance to be somewhere else.
+    -> relay_last_chance
 
 === relay_doubt ===
 ENTROPY Operative 'Relay': Thermal runaway in a sealed hall. I know exactly what they'll do. I did the modelling.
@@ -116,16 +123,16 @@ ENTROPY Operative 'Relay': Thermal runaway in a sealed hall. I know exactly what
 Narrator: There is no flinch in it.
 
 * [You modelled the casualties and came anyway.]
-    ENTROPY Operative 'Relay': I modelled the grid. The casualties were a line in the same spreadsheet.
-    -> relay_refuses
+    ENTROPY Operative 'Relay': I modelled the grid. The casualties were a line in the same spreadsheet. Move.
+    -> relay_last_chance
 
 * {not crew_warned} [Then you know the night crew is still in Hall 2.]
-    ENTROPY Operative 'Relay': They're behind that wall. They were told to clear at midnight. That's on them.
-    -> relay_refuses
+    ENTROPY Operative 'Relay': They're behind that wall. They were told to clear at midnight. That's on them. Move.
+    -> relay_last_chance
 
-* {crew_warned} [You watched nine people walk past you and let them go.]
-    ENTROPY Operative 'Relay': They weren't the job. The racks are.
-    -> relay_refuses
+* {crew_warned} [You watched {crew_hurt:eight|nine} people walk past you and let them go.]
+    ENTROPY Operative 'Relay': They weren't the job. The racks are. Move.
+    -> relay_last_chance
 
 // Clone knots: m03/m04 shape. Narration first, the tag on a throwaway line
 // (starting the RFID minigame ends this chat), then a debrief knot that opens
@@ -156,10 +163,6 @@ ENTROPY Operative 'Relay': That was my card. Run, then.
 #hostile
 #exit_conversation
 -> DONE
-
-=== relay_refuses ===
-ENTROPY Operative 'Relay': Last chance to be somewhere else.
--> relay_last_chance
 
 // Round 2 (re-review M1): every route to the fight passes through here, so the
 // quiet route survives whatever the player said first. Choices-only knot, so a

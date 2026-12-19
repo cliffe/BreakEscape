@@ -1,0 +1,13 @@
+{
+  "key": "5c5c1b3973403d434981c7f134bf8a43",
+  "npc": "narrator",
+  "text": "Boots in the hall behind you. Relay is coming, and the plant-room door will shut her out before she gets here.",
+  "voice": "Algenib",
+  "style": "Cinematic noir detective voice over narrator.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m04_critical_failure",
+  "source": "generate",
+  "generated": "2026-12-18",
+  "recorded_at": "2026-12-18T14:31:46Z"
+}

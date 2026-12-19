@@ -43,6 +43,13 @@ export function installPhoneRinger(win = window) {
     }
 
     const fw = () => win.MinigameFramework;
+    // Shown = no element from el up to the body is display:none (cheap: the ringer polls)
+    const shownOnScreen = (el) => {
+        for (let n = el; n && n !== doc.body; n = n.parentElement) {
+            if (win.getComputedStyle(n).display === 'none') return false;
+        }
+        return true;
+    };
     const nm = () => win.npcManager;
     const openMinigame = () => {
         const m = fw()?.currentMinigame;
@@ -417,8 +424,12 @@ export function installPhoneRinger(win = window) {
             if (win.breakEscapeSessionOverlayShowing) return true;
             if (doc.hidden) return true;
             if (doc.querySelector('.game-menu-overlay.visible')) return true;
-            const m = fw()?.currentMinigame;
-            return !!m && m._sceneType === 'notes' && m.params?.title === 'Mission Brief';
+            // A screen that must hold the ring carries data-blocks-ring on its root: the title
+            // screen (both forms) and the Mission Brief popup. Other minigames don't block.
+            for (const el of doc.querySelectorAll('[data-blocks-ring]')) {
+                if (el.isConnected && shownOnScreen(el)) return true;
+            }
+            return false;
         },
         // player-damage-interrupt.js stamps every hit on the performance clock, the ringer's clock
         lastHitAt: () => {
@@ -428,7 +439,11 @@ export function installPhoneRinger(win = window) {
         outgoingActive: () => false,             // the ringer owns the outgoing call as its active offer (A5)
         callMinigameOpen() {
             const m = fw()?.currentMinigame;
-            return !!m && !m._ending && !!ownedCallId && m.params?.ringerCall?.id === ownedCallId;
+            if (!m || m._ending || !ownedCallId) return false;
+            if (m.params?.ringerCall?.id === ownedCallId) return true;
+            // The call is suspended under a form it opened (a #helpdesk_request, #trigger_minigame):
+            // the form is the open minigame and the call's phone waits in its returnTo
+            return m.params?.returnTo?._parentParams?.ringerCall?.id === ownedCallId;
         },
         openCallId() {
             const m = fw()?.currentMinigame;

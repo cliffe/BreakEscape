@@ -1,0 +1,15 @@
+{
+  "scenario": "test_phone_form_resume",
+  "start_room": "front_office",
+  "nodes": [
+    {
+      "id": "log_helpdesk_audit",
+      "label": "Helpdesk audit<br/>helpdesk_request, account_password_reset, account_mfa_reenrolled, signin_fail, signin_lockout",
+      "kind": "note",
+      "optional": false
+    }
+  ],
+  "edges": [
+
+  ]
+}

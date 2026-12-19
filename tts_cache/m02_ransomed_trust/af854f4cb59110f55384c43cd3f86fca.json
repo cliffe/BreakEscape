@@ -1,0 +1,13 @@
+{
+  "key": "af854f4cb59110f55384c43cd3f86fca",
+  "npc": "narrator",
+  "text": "The drawer's still locked. Pick it again; he won't stop you.",
+  "voice": "Algenib",
+  "style": "Cinematic, tense clinical thriller narrator. Measured and grave -- a hospital in crisis.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m02_ransomed_trust",
+  "source": "generate",
+  "generated": "2026-12-18",
+  "recorded_at": "2026-12-18T17:22:49Z"
+}

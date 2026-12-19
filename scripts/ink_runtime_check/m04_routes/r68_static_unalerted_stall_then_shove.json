@@ -20,7 +20,7 @@
    "picks": [
     "Stall him",
     
-    "Shove past"
+    "Then move me"
    ]
   },
   {
@@ -30,7 +30,7 @@
     "One of him, and the door behind you."
    ],
    "notSaid": [
-    "Boots on the tile behind you",
+    "Boots in the hall behind you",
     "Two of them, then."
    ]
   },
