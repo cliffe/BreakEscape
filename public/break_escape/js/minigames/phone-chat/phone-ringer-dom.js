@@ -235,6 +235,7 @@ export function installPhoneRinger(win = window) {
             withheld: !!view.withheld,
             forced: !!view.forced,
             connecting: !!view.connecting,
+            menuHold: !!view.menuHold,
             onAnswer: () => win.phoneRinger?.answer(view.npcId),
             onDecline: () => win.phoneRinger?.decline(view.npcId),
             // A3 R1 m3: an answered call that has not opened yet can still be hung up from hold

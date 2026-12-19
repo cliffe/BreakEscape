@@ -376,8 +376,9 @@ export class PhoneChatMinigame extends MinigameScene {
      */
     handleKeyPress(event) {
         if (!this.gameState.isActive) return;
-        // The call panel covers the phone: a number key must not pick a reply nobody can see
-        if (this.ui?.incomingCallShowing?.() && /^[0-9]$/.test(event.key)) {
+        // The full call panel covers the phone: a number key must not pick a reply nobody can see.
+        // The held strip leaves the choices visible, so number keys still pick a reply.
+        if (this.ui?.incomingCallShowing?.() && !this.ui?.incomingCallCollapsed?.() && /^[0-9]$/.test(event.key)) {
             event.preventDefault();
             return;
         }
@@ -1362,7 +1363,7 @@ export class PhoneChatMinigame extends MinigameScene {
     /** The thread is showing and nothing sits over it (incoming-call panel, dialog, menu). */
     _threadIsTop() {
         if (!this.gameState?.isActive || this.ui?.getCurrentView?.() !== 'conversation') return false;
-        if (this.ui.incomingCallShowing?.()) return false;
+        if (this.ui.incomingCallShowing?.() && !this.ui.incomingCallCollapsed?.()) return false;
         if (openModalCount() > 0) return false;
         const box = this.ui.elements?.messagesContainer;
         return !!box && box.getClientRects().length > 0;

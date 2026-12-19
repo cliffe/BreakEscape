@@ -1390,7 +1390,7 @@ export default class PhoneChatUI {
         if (!hint) return;
         const choicesUp = this._choicesUp();
         hint.hidden = !(this.isTerminalTheme && this.currentView === 'conversation' && !choicesUp
-            && !this._overlayOpen && !this._incomingCallPanel
+            && !this._overlayOpen && !this.incomingCallCoversThread()
             && (this.isTypewriting() || this._paceActive || this._clipPlaying));
     }
 
@@ -1418,7 +1418,7 @@ export default class PhoneChatUI {
         if (!host) return;
         let hint = host.querySelector('.phone-voice-skip-hint');
         const show = !!this._voiceHintArmed && this.currentView === 'conversation' && !this._choicesUp()
-            && !this._overlayOpen && !this._incomingCallPanel;
+            && !this._overlayOpen && !this.incomingCallCoversThread();
         if (!show) { if (hint) hint.hidden = true; return; }
         if (!hint) {
             hint = document.createElement('div');
@@ -1904,14 +1904,36 @@ export default class PhoneChatUI {
     /**
      * Row 10 (phone calls plan 2.4): an incoming call rings inside the phone, as a panel over its
      * content with the caller's avatar, name, caption and Answer / Decline buttons.
-     * @param {{npcId, name, caption, avatar, withheld, forced, onAnswer, onDecline}} view
+     * @param {{npcId, name, caption, avatar, withheld, forced, connecting, menuHold, onAnswer, onDecline, onHangUp}} view
      */
     showIncomingCall(view) {
         this.hideIncomingCall();
         const host = this.container.querySelector('.phone-screen') || this.container;
         const panel = document.createElement('div');
-        panel.className = 'phone-incoming-call';
         panel.dataset.npcId = view.npcId || '';
+        // Answered and held for a menu on another contact: a slim strip, thread still usable.
+        if (view.menuHold) {
+            panel.className = 'phone-incoming-call phone-incoming-call-held';
+            panel.setAttribute('role', 'status');
+            panel.setAttribute('aria-label', `${view.name} is on the line`);
+            const line = document.createElement('div');
+            line.className = 'phone-incoming-call-held-text';
+            line.textContent = `${view.name || 'Caller'} is on the line. Finish here and the call opens.`;
+            panel.appendChild(line);
+            if (view.onHangUp) {
+                const hang = document.createElement('button');
+                hang.type = 'button';
+                hang.className = 'phone-incoming-call-decline';
+                hang.textContent = 'Hang up';
+                hang.setAttribute('aria-label', 'Hang up');
+                hang.addEventListener('click', () => view.onHangUp());
+                panel.appendChild(hang);
+            }
+            host.appendChild(panel);
+            this._incomingCallPanel = panel;
+            return;
+        }
+        panel.className = 'phone-incoming-call';
         panel.setAttribute('role', 'alertdialog');
         panel.setAttribute('aria-label', `Incoming call from ${view.name}`);
         const avatar = document.createElement('div');
@@ -1987,6 +2009,16 @@ export default class PhoneChatUI {
 
     incomingCallShowing() {
         return !!this._incomingCallPanel;
+    }
+
+    /** True while the answered call is a slim strip and the thread underneath stays usable. */
+    incomingCallCollapsed() {
+        return !!this._incomingCallPanel?.classList?.contains('phone-incoming-call-held');
+    }
+
+    /** Full-screen ring or Connecting panel: the thread is covered. The held strip does not cover it. */
+    incomingCallCoversThread() {
+        return this.incomingCallShowing() && !this.incomingCallCollapsed();
     }
 
     cleanup() {

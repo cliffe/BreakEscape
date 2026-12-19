@@ -38,6 +38,8 @@
  *     phoneMenuHold(npcId) true when that host phone is on a different contact and a choice
  *                        menu is showing or a line is still typing: an answered call waits
  *                        (PHONE_MENU_HOLD_MS of unpaused time at most) instead of taking over.
+     *                        The in-phone panel then collapses to a strip (view.menuHold) so the
+     *                        choices stay clickable.
  *   Effects
  *     openCall(offer, info)  start the call's phone-chat; returns falsy when it did not open.
  *                            info = { ringerCall: {id, direction, callback}, resume,
@@ -240,6 +242,7 @@ export function createPhoneRinger({ adapter, clock } = {}) {
      * A3 R1 m3, m4: an answered call on the player's own phone that has not opened yet (held, or
      * connected and waiting out SCRIPTED_CALL_START_MS). The phone is still the open minigame, so
      * the panel stays up in a "Connecting" state rather than leaving a live phone with no call on it.
+     * While a menu hold is (or was) in force, view.menuHold asks the phone to collapse that panel.
      */
     function connectingInPhone(o) {
         return !!o && (o.state === 'held' || (o.state === 'connected' && !o.opened))
@@ -393,8 +396,12 @@ export function createPhoneRinger({ adapter, clock } = {}) {
             const inPhone = !!call('phoneHost', o.npcId);
             want = { kind: 'banner', key: `b:${o.npcId}:${o.knot}:${over}:${inPhone}`, v: view(o, { overMinigame: over, inPhone }) };
         } else if (connectingInPhone(o)) {
-            want = { kind: 'banner', key: `c:${o.npcId}:${o.knot}:${o.state}`,
-                v: view(o, { overMinigame: false, inPhone: true, connecting: true, canHangUp: o.state === 'held' && !o.disableClose }) };
+            // Menu hold: keep the strip up from Answer until the call opens (menuHoldMs stays
+            // after the menu clears, so the Connecting panel does not cover the thread again).
+            const menuHold = !!(o.menuHolding || o.menuHoldMs);
+            want = { kind: 'banner', key: `c:${o.npcId}:${o.knot}:${o.state}:${menuHold ? 1 : 0}`,
+                v: view(o, { overMinigame: false, inPhone: true, connecting: true, menuHold,
+                    canHangUp: o.state === 'held' && !o.disableClose }) };
         } else if (o && pillShowing(o)) {
             want = { kind: 'pill', key: `p:${o.npcId}:${o.knot}`, v: view(o, { canHangUp: !o.disableClose }) };
         } else if (!o && waitingBehindBlock()) {

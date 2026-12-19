@@ -163,3 +163,41 @@
 
 .phone-incoming-call-answer { background: #2e8b3d; }
 .phone-incoming-call-decline { background: #b3302b; }
+
+/* Answered and held for a menu on another contact: a strip at the top of the phone.
+   The thread and its choices stay visible and clickable. pointer-events none on the
+   strip (auto on Hang up) so a click that lands on the strip's box still reaches
+   whatever sits under a gap; z-index stays 50 so the strip paints above the thread. */
+.phone-incoming-call.phone-incoming-call-held {
+  inset: auto;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: auto;
+  height: auto;
+  z-index: 50;
+  flex-direction: row;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border: 2px solid #3d5566;
+  border-radius: 0;
+  pointer-events: none;
+  text-align: left;
+}
+
+.phone-incoming-call-held-text {
+  font-family: 'GNF', monospace;
+  font-size: 16px;
+  line-height: 16px;
+  color: #e8f0f4;
+  pointer-events: none;
+}
+
+.phone-incoming-call-held button {
+  pointer-events: auto;
+  flex-shrink: 0;
+  padding: 6px 10px;
+  font-size: 16px;
+}
