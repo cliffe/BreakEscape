@@ -1428,15 +1428,18 @@ CREDITS
               "sendTimedMessage": { "delay": 2000, "message": "You put him down before the entry was made. No deal, then: he goes to the police with the case file. The coordinates he gave stand." } },
 <%# PX R1 n4: the debrief opens on the next room entry, so the KO texts do
     not send the player to the Director's office. Split off the outcome texts
-    to stay under the 30-word cap. Appended last. %>
+    to stay under the 30-word cap. Appended last.
+    PX Builder 5: the held-KO follow-up is untrue (the case board opens in the
+    suite and closing it starts the debrief). Mapping kept so indexes do not
+    shift; condition never holds, so the KO text is the last HaX text. %>
             { "_comment": "PX R1 n4: next step after a silent suite KO.",
               "eventPattern": "global_variable_changed:nightshade_ko_before_fate",
               "condition": "value === true",
               "onceOnly": true,
               "sendTimedMessage": { "delay": 3500, "message": "Finish what you need in here. The Director will meet you when you step out." } },
-            { "_comment": "PX R1 n4: next step after a suite KO once he has talked.",
+            { "_comment": "PX Builder 5: held-KO follow-up withdrawn; the mapping stays for the index.",
               "eventPattern": "global_variable_changed:nightshade_ko_after_confession",
-              "condition": "value === true",
+              "condition": "value === false",
               "onceOnly": true,
               "sendTimedMessage": { "delay": 3500, "message": "Finish what you need in here. The Director will meet you when you step out." } }
           ],
