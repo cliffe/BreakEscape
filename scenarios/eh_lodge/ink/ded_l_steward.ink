@@ -115,6 +115,14 @@ Gwen Pryce: Oh, and, love. The office mailed me about a new card system for the 
     - else:
         Gwen Pryce: Siobhan told me about you. I'll keep this quick. #delivery: guarded
     }
+- lodge_gwen_warned_harbour and not gwen_harbour_noted:
+    ~ gwen_harbour_noted = true
+    // Tomasz's warning, not the player's pushing, may have cooled her: do not let the generic cool narrator claim otherwise later.
+    { ded_l_steward_wary or ded_l_steward_influence <= -20:
+        ~ gwen_cool_noted = true
+        ~ lodge_nar_cool = true
+    }
+    Gwen Pryce: Tomasz says someone's posing as the harbour office. I'll be watching the door. #delivery: wary
 - ded_l_steward_cold:
     { not gwen_cold_noted:
         ~ gwen_cold_noted = true
@@ -143,9 +151,6 @@ Gwen Pryce: Oh, and, love. The office mailed me about a new card system for the 
     - else:
         Gwen Pryce: Oh. You again. Will this be quick, love? #delivery: wary, polite
     }
-- lodge_gwen_warned_harbour and not gwen_harbour_noted:
-    ~ gwen_harbour_noted = true
-    Gwen Pryce: Tomasz says someone's posing as the harbour office. I'll be watching the door. #delivery: wary
 - eh_circle_warned:
     Gwen Pryce: Folk are on edge tonight, love. Somebody's been saying things. #delivery: worried, lowered voice
     { not gwen_keys_given:
