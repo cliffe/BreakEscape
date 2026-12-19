@@ -1,0 +1,11 @@
+{
+ "steps": [
+  { "note": "r52: Bernie's opening pays once. First pass honest consultant route, then a reload after the first pick does not add the opening influence again." },
+  { "talk": "bernie", "picks": ["I'm the security consultant Dr. Kim called in"] },
+  { "expect": { "bernie_influence": 1 }, "said": ["Security consultant. Convince me."] },
+  { "talk": "bernie", "reload": "page", "picks": ["I'm the security consultant Dr. Kim called in", "Check your log", "Who's been behind this desk tonight"] },
+  { "expect": { "bernie_influence": 5, "bernie_gave_key": true, "bernie_trusts_player": true }, "said": ["You told me the truth", "She unhooks a worn brass key"] },
+  { "talk": "bernie", "reload": "page" },
+  { "expect": { "bernie_influence": 5 }, "notSaid": ["If it's the computers, I know"] }
+ ]
+}

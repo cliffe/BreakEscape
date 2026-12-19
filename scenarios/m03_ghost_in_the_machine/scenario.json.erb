@@ -1400,13 +1400,13 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
             {
               "_comment": "Pass 4 round 2: distcc was the last flag, so night_confrontation_ready was set while the revelation call was still playing. Send the all-flags message once the call has ended. P1-7: danny_fate variants here too; keep each pair in step with the night_confrontation_ready copies above.",
               "eventPattern": "global_variable_changed:revelation_heard",
-              "condition": "value === true && globalVars.night_confrontation_ready === true && globalVars.victoria_ko !== true && globalVars.danny_fate === '' && globalVars.sterling_gone !== true",
+              "condition": "value === true && globalVars.night_confrontation_ready === true && globalVars.victoria_ko !== true && globalVars.danny_fate === '' && globalVars.sterling_gone !== true && globalVars.sterling_clock_armed !== true",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 2000, "message": "Network's done. Danny Foster drew survey ZD-S-214. He's in the south office tonight. See him before Sterling." }
+              "sendTimedMessage": { "delay": 2000, "message": "Danny Foster drew survey ZD-S-214. He's in the south office tonight." }
             },
             {
               "eventPattern": "global_variable_changed:revelation_heard",
-              "condition": "value === true && globalVars.night_confrontation_ready === true && globalVars.victoria_ko !== true && globalVars.danny_fate !== '' && globalVars.sterling_gone !== true",
+              "condition": "value === true && globalVars.night_confrontation_ready === true && globalVars.victoria_ko !== true && globalVars.danny_fate !== '' && globalVars.sterling_gone !== true && globalVars.sterling_clock_armed !== true && globalVars.draft_seen === true",
               "onceOnly": true,
               "sendTimedMessage": { "delay": 2000, "message": "Everything's off their network. She's your last move." }
             },
@@ -1738,20 +1738,18 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
               "sendTimedMessage": { "delay": 12000, "message": "Car saw Danny walk out the front. Then nothing." }
             },
             {
-              "_comment": "M11/OC3: guard KO after Terry set off to Sterling. She notices the radio silence, and the alert can arm her clock. Appended last.",
+              "_comment": "M11/OC3: guard KO after Terry set off to Sterling. She notices the radio silence, and the alert can arm her clock. OC1: the text itself is sent by victoria_sterling_phone. Appended last.",
               "eventPattern": "global_variable_changed:guard_knocked_out",
               "condition": "value === true && globalVars.terry_to_sterling === true && globalVars.victoria_fate === '' && globalVars.debrief_played !== true",
               "onceOnly": true,
-              "setGlobal": { "sterling_alerted": true },
-              "sendTimedMessage": { "delay": 2500, "message": "Sterling just texted. Terry's stopped answering his radio. I assume that's you." }
+              "setGlobal": { "sterling_alerted": true }
             },
             {
-              "_comment": "M11/OC3: same reaction when Terry was told SAFETYNET and then knocked out, if he had not already set off. Disjoint from the mapping above on terry_to_sterling.",
+              "_comment": "M11/OC3: same reaction when Terry was told SAFETYNET and then knocked out, if he had not already set off. Disjoint from the mapping above on terry_to_sterling. OC1: the text itself is sent by victoria_sterling_phone.",
               "eventPattern": "global_variable_changed:guard_knocked_out",
               "condition": "value === true && globalVars.guard_told_safetynet === true && globalVars.terry_to_sterling !== true && globalVars.victoria_fate === '' && globalVars.debrief_played !== true",
               "onceOnly": true,
-              "setGlobal": { "sterling_alerted": true },
-              "sendTimedMessage": { "delay": 2500, "message": "Sterling just texted. Terry's stopped answering his radio. I assume that's you." }
+              "setGlobal": { "sterling_alerted": true }
             },
             {
               "_comment": "M15/OC5: day-KO Sterling is collected at closing. Ink sets sterling_collected during the night scene. Appended last.",
@@ -1766,6 +1764,51 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
               "condition": "value === true && globalVars.debrief_played !== true",
               "onceOnly": true,
               "sendTimedMessage": { "delay": 2500, "message": "Security called it in. We've handled it." }
+            },
+            {
+              "_comment": "R2 m1: roster twin of the distcc-last Danny-settled text. Mapping conditions have no ||, so office-read is split. Disjoint with the draft_seen row on draft_seen.",
+              "eventPattern": "global_variable_changed:revelation_heard",
+              "condition": "value === true && globalVars.night_confrontation_ready === true && globalVars.victoria_ko !== true && globalVars.danny_fate !== '' && globalVars.sterling_gone !== true && globalVars.sterling_clock_armed !== true && globalVars.draft_seen !== true && globalVars.roster_seen === true",
+              "onceOnly": true,
+              "sendTimedMessage": { "delay": 2000, "message": "Everything's off their network. She's your last move." }
+            },
+            {
+              "_comment": "R2 m1: usb twin of the distcc-last Danny-settled text. Disjoint with the draft_seen and roster_seen rows.",
+              "eventPattern": "global_variable_changed:revelation_heard",
+              "condition": "value === true && globalVars.night_confrontation_ready === true && globalVars.victoria_ko !== true && globalVars.danny_fate !== '' && globalVars.sterling_gone !== true && globalVars.sterling_clock_armed !== true && globalVars.draft_seen !== true && globalVars.roster_seen !== true && globalVars.usb_seen === true",
+              "onceOnly": true,
+              "sendTimedMessage": { "delay": 2000, "message": "Everything's off their network. She's your last move." }
+            }
+          ]
+        },
+        {
+          "_comment": "OC1 (m32): Sterling texts the player herself. Separate phone id from the in-person NPC, as m05 patricia_phone and m04 robert_vance_phone. Not in npcIds, so she appears as a new contact when the first text lands (m09 recruiter). sendTimedMessage has no sender field: the mapping's owner is the sender.",
+          "id": "victoria_sterling_phone",
+          "displayName": "Victoria Sterling",
+          "npcType": "phone",
+          "phoneId": "player_phone",
+          "storyPath": "scenarios/m03_ghost_in_the_machine/ink/m03_phone_victoria_sterling.json",
+          "avatar": "assets/characters/victoria_sterling_headshot.png",
+          "currentKnot": "start",
+          "voice": {
+            "name": "Despina",
+            "style": "CEO and former conference speaker, late forties. Speak with a consistent British Received Pronunciation accent throughout -- do not shift to any other accent. Smooth, low-to-mid pitch; unhurried, polished pace. Cool, precise and amused; never raises her voice, because she has never needed to.",
+            "language": "en-GB"
+          },
+          "eventMappings": [
+            {
+              "_comment": "OC1: guard KO after Terry set off. Same conditions as HaX's sterling_alerted mapping. Appended last.",
+              "eventPattern": "global_variable_changed:guard_knocked_out",
+              "condition": "value === true && globalVars.terry_to_sterling === true && globalVars.victoria_fate === '' && globalVars.debrief_played !== true",
+              "onceOnly": true,
+              "sendTimedMessage": { "delay": 2500, "message": "Terry's stopped answering his radio. I assume that's you." }
+            },
+            {
+              "_comment": "OC1: same text when Terry was told SAFETYNET and then knocked out, if he had not already set off.",
+              "eventPattern": "global_variable_changed:guard_knocked_out",
+              "condition": "value === true && globalVars.guard_told_safetynet === true && globalVars.terry_to_sterling !== true && globalVars.victoria_fate === '' && globalVars.debrief_played !== true",
+              "onceOnly": true,
+              "sendTimedMessage": { "delay": 2500, "message": "Terry's stopped answering his radio. I assume that's you." }
             }
           ]
         },

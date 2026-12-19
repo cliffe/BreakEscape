@@ -51,6 +51,7 @@ VAR guard_attacking = false
 // Pass 5 (P3-7): a day KO of Sterling changes the recap.
 VAR victoria_ko = false
 VAR sterling_gone = false // Synced scenario global
+VAR sterling_clock_armed = false // Synced scenario global
 // Pass 5 (P3-19): synced, so the hub can re-offer calls whose text the player missed.
 VAR revelation_heard = false
 // m26: set when the player promises the whole paper trail at the revelation call.
@@ -594,10 +595,13 @@ I'm sending the ledger to Command tonight. Sable's approval is signed with one l
 // (erb, revelation_heard mappings) waits until the call has played out.
 #set_global:revelation_heard:true
 ~ revelation_heard = true
-{ sterling_gone:
-    Finish up. Sterling's gone, so take what evidence you can before you leave.
-- else:
-    Her office is next. The paper trail's in there.
+{
+    - sterling_gone:
+        Finish up. Sterling's gone, so take what evidence you can before you leave.
+    - sterling_clock_armed:
+        Get to the conference room. Her car's waiting.
+    - not (draft_seen or roster_seen or usb_seen):
+        Her office is next. The paper trail's in there.
 }
 #exit_conversation
 -> DONE
