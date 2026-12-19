@@ -38,8 +38,9 @@
  *     phoneMenuHold(npcId) true when that host phone is on a different contact and a choice
  *                        menu is showing or a line is still typing: an answered call waits
  *                        (PHONE_MENU_HOLD_MS of unpaused time at most) instead of taking over.
-     *                        The in-phone panel then collapses to a strip (view.menuHold) so the
-     *                        choices stay clickable.
+     *                        Once the player picks a reply, the wait ends when that reply finishes
+     *                        typing, even if a new menu then appears. The in-phone panel then
+     *                        collapses to a strip (view.menuHold) so the choices stay clickable.
  *   Effects
  *     openCall(offer, info)  start the call's phone-chat; returns falsy when it did not open.
  *                            info = { ringerCall: {id, direction, callback}, resume,
@@ -223,7 +224,8 @@ export function createPhoneRinger({ adapter, clock } = {}) {
     /**
      * The host phone is on another contact and mid-choice or still typing. Hold an answered
      * call for at most PHONE_MENU_HOLD_MS of unpaused time, then open even if the menu is still up.
-     * The call still rings (in-phone panel); this only delays opening.
+     * After the player picks a reply, the adapter drops the hold once that reply has typed, even
+     * if a new menu is showing. The call still rings (in-phone panel); this only delays opening.
      */
     function phoneMenuHold(o) {
         if (!o) return false;

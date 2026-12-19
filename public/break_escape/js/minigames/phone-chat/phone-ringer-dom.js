@@ -97,13 +97,22 @@ export function installPhoneRinger(win = window) {
     /**
      * Host phone open on a different contact, with a choice menu showing or a line still typing.
      * The call still rings inside the phone; opening waits (phone-ringer.js PHONE_MENU_HOLD_MS).
+     * Once the player has picked a reply during the hold, wait only while that reply is typing:
+     * a new menu after the reply does not keep the call held.
      */
     const phoneMenuHold = (npcId) => {
         const phone = hostPhone(npcId);
         if (!phone) return false;
         const thread = phone.currentNPCId;
         if (!thread || thread === npcId) return false;
-        try { return phone.incomingCallShouldWait?.() === true; } catch (e) { return false; }
+        try {
+            if (phone.incomingCallHoldChose?.() === true) {
+                if (typeof phone.incomingCallReplyBusy === 'function') {
+                    return phone.incomingCallReplyBusy() === true;
+                }
+            }
+            return phone.incomingCallShouldWait?.() === true;
+        } catch (e) { return false; }
     };
 
     // ---- banner and pill ---------------------------------------------------------

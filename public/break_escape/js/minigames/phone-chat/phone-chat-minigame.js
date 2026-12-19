@@ -100,6 +100,7 @@ export class PhoneChatMinigame extends MinigameScene {
         this.phoneId = safeParams.phoneId || 'player_phone';
         this.allowedNpcIds = safeParams.npcIds || null;  // Filter contacts to only these NPCs if provided
         this.isConversationActive = false;
+        this._menuHoldChose = false;
         
         console.log('📱 PhoneChatMinigame created', {
             npcId: this.currentNPCId,
@@ -360,8 +361,18 @@ export class PhoneChatMinigame extends MinigameScene {
      */
     incomingCallShouldWait() {
         if (!this.currentNPCId) return false;
+        if (this.ui?._choicesUp?.()) return true;
+        return this.incomingCallReplyBusy();
+    }
+
+    /**
+     * True while a line is still typing or a chosen reply is in flight. After the player picks
+     * a reply during a menu hold, the ringer waits only for this, then opens even if a new menu
+     * is showing (HaX's hub).
+     */
+    incomingCallReplyBusy() {
+        if (!this.currentNPCId) return false;
         const ui = this.ui;
-        if (ui?._choicesUp?.()) return true;
         if (ui?.isTypewriting?.()) return true;
         if (this._paceWake || ui?._paceActive) return true;
         if (this._handlingChoice) return true;
@@ -369,6 +380,9 @@ export class PhoneChatMinigame extends MinigameScene {
         if (ind && ind.style && ind.style.display && ind.style.display !== 'none') return true;
         return false;
     }
+
+    /** True once the player has picked a reply while a held call's strip was showing. */
+    incomingCallHoldChose() { return this._menuHoldChose === true; }
 
     /**
      * Handle keyboard input
@@ -584,6 +598,7 @@ export class PhoneChatMinigame extends MinigameScene {
         
         // Update current NPC
         this.currentNPCId = npcId;
+        this._menuHoldChose = false;
         
         // Track NPC context for tag processing and minigame return flow
         window.currentConversationNPCId = npcId;
@@ -1961,6 +1976,8 @@ export class PhoneChatMinigame extends MinigameScene {
             if (this._endingAsking && window.endingCheck?.isAsking?.()) window.endingCheck.nudge?.();
             return;
         }
+        // A held call opens once this reply has finished, even if the thread then shows a new menu.
+        if (this.ui?.incomingCallCollapsed?.()) this._menuHoldChose = true;
         this._handlingChoice = true;
         try { await this.handleChoice(choiceIndex); } finally {
             this._handlingChoice = false;
@@ -3057,6 +3074,7 @@ export class PhoneChatMinigame extends MinigameScene {
         this._emitConversationClosed(this.currentNPCId);
         this.isConversationActive = false;
         this.currentNPCId = null;
+        this._menuHoldChose = false;
         this.conversation = null;
         this.history = null;
         if (ringer) {

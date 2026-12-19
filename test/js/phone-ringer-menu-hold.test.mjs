@@ -50,9 +50,13 @@ function openPhone(w, { thread = 'other', wait = true, ui = false } = {}) {
         params: { phoneId: 'player_phone', title: 'Phone', npcId: thread || undefined },
         currentNPCId: thread,
         wait,
+        chose: false,
+        replyBusy: false,
         panel: null,
         shown,
         incomingCallShouldWait() { return this.wait === true; },
+        incomingCallHoldChose() { return this.chose === true; },
+        incomingCallReplyBusy() { return this.replyBusy === true; },
         showIncomingCall(view) { this.panel = view; shown.push(view); this.ui?.showIncomingCall?.(view); },
         hideIncomingCall() { this.panel = null; this.ui?.hideIncomingCall?.(); },
         callReopenState() { const p = { ...this.params }; delete p._closingForCall; return { params: p, thread: this.currentNPCId || null }; },
@@ -62,12 +66,15 @@ function openPhone(w, { thread = 'other', wait = true, ui = false } = {}) {
         const host = w.win.document.createElement('div');
         host.className = 'phone-chat-minigame';
         host.innerHTML = `<div class="phone-screen">
+            <div class="phone-header" id="phone-status-bar">85%</div>
             <div class="conversation-view">
                 <div class="choices-container">
                     <button type="button" class="choice-button" id="hax-choice">Ask HaX</button>
                 </div>
             </div>
         </div>`;
+        const header = host.querySelector('.phone-header');
+        Object.defineProperty(header, 'offsetHeight', { value: 32, configurable: true });
         w.win.document.body.appendChild(host);
         const phoneUi = Object.create(PhoneChatUI.prototype);
         phoneUi.container = host;
@@ -92,6 +99,8 @@ test('PHONE_MENU_HOLD_MS is 20 s', () => {
 test('phone-chat reports a menu or a typing line to the ringer', () => {
     assert.match(minigameSrc, /incomingCallShouldWait\(\) \{/);
     assert.match(minigameSrc, /ui\?\._choicesUp\?\.\(\)/);
+    assert.match(minigameSrc, /incomingCallReplyBusy\(\) \{/);
+    assert.match(minigameSrc, /incomingCallHoldChose\(\)/);
     assert.match(minigameSrc, /ui\?\.isTypewriting\?\.\(\)/);
 });
 
@@ -228,7 +237,7 @@ test('while ringing the in-phone panel stays full; once held it collapses to a s
         assert.equal(w.ringer.stateOf('caller'), 'held');
         const strip = phone.host.querySelector('.phone-incoming-call');
         assert.ok(strip.classList.contains('phone-incoming-call-held'), 'collapsed strip');
-        assert.match(strip.textContent, /is on the line\. Finish here and the call opens\./);
+        assert.match(strip.textContent, /is on the line\. Pick a reply and the call opens\./);
         assert.equal(strip.querySelector('.phone-incoming-call-answer'), null);
         assert.equal(strip.querySelector('.phone-incoming-call-decline'), null, 'forced held: no Hang up');
         const cs = w.win.getComputedStyle(strip);
@@ -296,6 +305,65 @@ test('a non-forced held strip keeps Hang up and still has no Decline', async () 
         const hang = strip.querySelector('button');
         assert.equal(hang?.textContent, 'Hang up');
         assert.equal(w.win.getComputedStyle(hang).pointerEvents, 'auto');
+    } finally { w.restore(); }
+});
+
+test('after a choice, the held call opens when the reply finishes even if a new menu shows', async () => {
+    const w = makeWorld({ npcs: [caller, other] });
+    try {
+        const phone = openPhone(w);
+        await ring(w, { disableClose: true });
+        await w.advance(AUTO_ANSWER_MS + 200);
+        assert.equal(w.ringer.stateOf('caller'), 'held');
+        phone.chose = true;
+        phone.replyBusy = true;
+        phone.wait = true;
+        await w.advance(400);
+        assert.equal(w.ringer.stateOf('caller'), 'held', 'still held while the reply is typing');
+        phone.replyBusy = false;
+        phone.wait = true;
+        await w.advance(SCRIPTED_CALL_START_MS + 400);
+        const call = w.fw.currentMinigame;
+        assert.ok(call?.params?.ringerCall, 'opened after the reply, though a new menu is showing');
+        assert.equal(call.params.npcId, 'caller');
+        assert.equal(phone.wait, true, 'the new menu was still showing');
+    } finally { w.restore(); }
+});
+
+test('with no choice, the hold cap still applies while the menu stays up', async () => {
+    const w = makeWorld({ npcs: [caller, other] });
+    try {
+        const phone = openPhone(w);
+        await ring(w, { disableClose: true });
+        await w.advance(AUTO_ANSWER_MS + 200);
+        assert.equal(w.ringer.stateOf('caller'), 'held');
+        assert.equal(phone.chose, false);
+        await w.advance(PHONE_MENU_HOLD_MS - 1000);
+        assert.equal(w.ringer.stateOf('caller'), 'held', 'still held before the cap');
+        await w.advance(SCRIPTED_CALL_START_MS + 1500);
+        const call = w.fw.currentMinigame;
+        assert.ok(call?.params?.ringerCall, 'opened after the hold limit');
+        assert.equal(phone.wait, true, 'the menu was still showing');
+        assert.equal(phone.chose, false);
+    } finally { w.restore(); }
+});
+
+test('the held strip sits below the status bar', async () => {
+    const w = makeWorld({ npcs: [caller, other] });
+    try {
+        const phone = openPhone(w, { ui: true });
+        await ring(w, { disableClose: true });
+        await w.advance(AUTO_ANSWER_MS + 200);
+        const strip = phone.host.querySelector('.phone-incoming-call-held');
+        const header = phone.host.querySelector('.phone-header');
+        assert.ok(strip);
+        assert.ok(header);
+        assert.equal(strip.style.top, '32px', 'placed at the status bar height');
+        assert.notEqual(strip.style.top, '0px');
+        assert.match(uiSrc, /header\.offsetHeight/);
+        assert.match(cssSrc, /\.phone-incoming-call\.phone-incoming-call-held \{[^}]*border:\s*2px solid/);
+        assert.match(cssSrc, /\.phone-incoming-call-held-text \{[^}]*font-family:\s*'GNF'/);
+        assert.match(cssSrc, /\.phone-incoming-call\.phone-incoming-call-held \{[^}]*border-radius:\s*0;/);
     } finally { w.restore(); }
 });
 

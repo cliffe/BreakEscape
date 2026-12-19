@@ -1918,8 +1918,10 @@ export default class PhoneChatUI {
             panel.setAttribute('aria-label', `${view.name} is on the line`);
             const line = document.createElement('div');
             line.className = 'phone-incoming-call-held-text';
-            line.textContent = `${view.name || 'Caller'} is on the line. Finish here and the call opens.`;
+            line.textContent = `${view.name || 'Caller'} is on the line. Pick a reply and the call opens.`;
             panel.appendChild(line);
+            const header = host.querySelector('.phone-header');
+            if (header) panel.style.top = `${header.offsetHeight}px`;
             if (view.onHangUp) {
                 const hang = document.createElement('button');
                 hang.type = 'button';

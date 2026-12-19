@@ -164,10 +164,11 @@
 .phone-incoming-call-answer { background: #2e8b3d; }
 .phone-incoming-call-decline { background: #b3302b; }
 
-/* Answered and held for a menu on another contact: a strip at the top of the phone.
+/* Answered and held for a menu on another contact: a strip just below the status bar.
    The thread and its choices stay visible and clickable. pointer-events none on the
    strip (auto on Hang up) so a click that lands on the strip's box still reaches
-   whatever sits under a gap; z-index stays 50 so the strip paints above the thread. */
+   whatever sits under a gap; z-index stays 50 so the strip paints above the thread.
+   top is set from the status bar's height when the strip is shown. */
 .phone-incoming-call.phone-incoming-call-held {
   inset: auto;
   top: 0;
