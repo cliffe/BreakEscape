@@ -1,0 +1,48 @@
+{
+ "imports": {
+  "m08_nightshade_triple_agent": true
+ },
+ "steps": [
+  {
+   "note": "PX-M2: unshown Nightshade at the table, then Netherton's hub. The sign-for and Nightshade answers do not repeat the table's signature line or 'being useful'."
+  },
+  {
+   "talk": "nightshade",
+   "picks": [
+    "What does he get out of this",
+    "We'll go by your map"
+   ]
+  },
+  {
+   "said": [
+    "I am keeping him. If he burns you twice, that is on my signature as well."
+   ]
+  },
+  {
+   "set": {
+    "briefing_done": true,
+    "briefing_played": true,
+    "aside_done": true,
+    "door_scene_done": true
+   }
+  },
+  {
+   "talk": "netherton",
+   "picks": [
+    "What will you sign for tonight",
+    "What about Nightshade",
+    "Back to it"
+   ]
+  },
+  {
+   "said": [
+    "My job. The Council approved this raid on my word.",
+    "At the table. I have read his notes twice. So should you."
+   ],
+   "notSaid": [
+    "Whatever it costs",
+    "being useful"
+   ]
+  }
+ ]
+}

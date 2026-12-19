@@ -20,6 +20,7 @@ VAR neth_end_quiet = false   // neth_after / neth_dead only
 VAR neth_tether_seen = false
 VAR neth_sign_asked = false
 VAR neth_plans_asked = false
+VAR neth_tunnel_said = false
 
 // FA row 112's arms, read from the imports so the briefing doesn't race the
 // game_loaded mappings that write vector_on_team and phantom_on_team.
@@ -370,8 +371,11 @@ agent_0x99: If she's in that room, she means it. Get past her. Don't argue with 
     -> tether
 - breach_open:
     Director Magnus Netherton: I am on the net. You do not need to come up here for me.
-- door_scene_done and flag1_submitted:
+- door_scene_done and flag1_submitted and not neth_tunnel_said:
+    ~ neth_tunnel_said = true
     Director Magnus Netherton: We go when the pair are back from the tunnel.
+- door_scene_done and flag1_submitted:
+    ~ neth_quiet = false
 - door_scene_done:
     Director Magnus Netherton: Questions, Agent? Then the gate.
 - else:
@@ -380,7 +384,7 @@ agent_0x99: If she's in that room, she means it. Get past her. Don't argue with 
 - (topics)
 + {not neth_sign_asked} [What will you sign for tonight?]
     ~ neth_sign_asked = true
-    Director Magnus Netherton: Whatever it costs. If he burns you, it is on my signature.
+    Director Magnus Netherton: My job. The Council approved this raid on my word. If it fails, they will want a name, and it will be mine.
     -> hub.topics
 + {not neth_plans_asked} [Are Helena's plans any good?]
     ~ neth_plans_asked = true
@@ -397,8 +401,10 @@ agent_0x99: If she's in that room, she means it. Get past her. Don't argue with 
 === neth_nightshade ===
 ~ temp neth_ns = door_branch()
 {
-- neth_ns == "silent" and nightshade_tethered:
+- neth_ns == "silent" and nightshade_tethered and breach_open:
     Director Magnus Netherton: He went up with Arakawa. He has said nothing new.
+- neth_ns == "silent" and nightshade_tethered:
+    Director Magnus Netherton: He is with Arakawa. Still only "Door."
 - neth_ns == "silent":
     Director Magnus Netherton: In the van. Still just the door.
 - not door_scene_done:
@@ -408,7 +414,7 @@ agent_0x99: If she's in that room, she means it. Get past her. Don't argue with 
 - neth_ns == "shown":
     Director Magnus Netherton: At the post, where nobody below can see him. He stays useful.
 - neth_ns == "unshown":
-    Director Magnus Netherton: At the table, being useful. I am keeping him.
+    Director Magnus Netherton: At the table. I have read his notes twice. So should you.
 - nightshade_deal == "taken":
     Director Magnus Netherton: He has his deal. He will earn it, or he will lose it.
 - else:
