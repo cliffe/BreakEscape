@@ -2018,7 +2018,7 @@
               "via": {"type": "string", "enum": ["npc", "object", "trigger", "timer", "osint", "mail", "ops", "favour"]},
               "id": {"type": "string"},
               "place": {"type": "string"},
-              "closedBy": {"oneOf": [{"type": "string"}, {"type": "array", "items": {"type": "string"}, "minItems": 1, "maxItems": 2}]},
+              "closedBy": {"oneOf": [{"type": "string"}, {"type": "array", "items": {"type": "string"}, "minItems": 1, "maxItems": 4}]},
               "room": {"type": "string", "x-ref": "room"}
             },
             "patternProperties": {"^_": {}},

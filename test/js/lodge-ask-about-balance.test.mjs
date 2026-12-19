@@ -126,7 +126,7 @@ test('the exclusive groups are real: each option is hidden and each route closed
         const showLine = ink.split('\n').find((l) => l.startsWith('+') && l.endsWith(`-> ${s}_show`));
         const trickLine = ink.split('\n').find((l) => l.startsWith('+') && l.endsWith(`-> ${s}_trick`));
         for (const cond of [`not ${s}_trick_done`, `not ${s}_trick_won`]) assert.ok(showLine.includes(cond), `${s}: show-me hidden once the trick is taken (${cond})`);
-        for (const cond of [`not se_intel_lodge_${s}_have_1`, `not ded_l_${s}_show_refused`]) assert.ok(trickLine.includes(cond), `${s}: the trick hidden once show-me is taken (${cond})`);
+        for (const cond of [`not ${s}_show_won`, `not ded_l_${s}_show_refused`]) assert.ok(trickLine.includes(cond), `${s}: the trick hidden once show-me is taken (${cond})`);
         assert.ok(ink.includes(`#set_global:${s}_show_won:true`) && ink.includes(`#set_global:${s}_trick_won:true`), `${s}: success tags the server globals`);
         const routeOn = (cell) => (facts[cell].deduction.routes || []).find((x) => x.via === 'npc');
         const b = routeOn(`lodge_${s}_b`), w = routeOn(`lodge_${s}_w`);
