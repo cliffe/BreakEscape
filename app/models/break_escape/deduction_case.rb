@@ -1311,9 +1311,12 @@ module BreakEscape
       entry = BreakEscape::DeductionRoutes.intel_facts(scenario_data)[fact]
       return false unless entry.is_a?(Hash) && entry['deduction'].is_a?(Hash)
 
-      route = Array(entry['deduction']['routes']).find do |r|
+      # A cell may list two routes with the same via and id (a signature trick beside the show-me route), each
+      # with its own closedBy: take the first one still open, else the first match, which then fails below.
+      matches = Array(entry['deduction']['routes']).select do |r|
         r.is_a?(Hash) && r['via'] == via && (%w[osint mail].include?(via) || r['id'] == id)
       end
+      route = matches.find { |r| Array(r['closedBy']).none? { |g| g.is_a?(String) && global_true?(g) } } || matches.first
       return false unless route
       return false if Array(route['closedBy']).any? { |g| g.is_a?(String) && global_true?(g) }
 

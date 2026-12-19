@@ -62,10 +62,10 @@ function playBound(s, knot, vars = {}, choose = null) {
 }
 
 test('parity: Menon and Oduya share the knot structure and mechanic lines with Quayle and Hargreaves, apart from names', () => {
-    const knots = (s) => [...src(s).matchAll(/^=== (?:function )?(\w+)/gm)].map((m) => m[1].replace(s, 'X')).filter((k) => /show|gossip|push|stage|odds|hub|start/.test(k) && !/show_refused/.test(k)).sort();
+    const knots = (s) => [...src(s).matchAll(/^=== (?:function )?(\w+)/gm)].map((m) => m[1].replace(s, 'X')).filter((k) => /show|gossip|push|stage|odds|hub|start/.test(k) && !/show_refused|trick/.test(k)).sort();
     const ref = knots('quayle').filter((k) => !/lead|ask_|says/.test(k));
     for (const s of [...DONE, 'hargreaves']) assert.deepEqual(knots(s).filter((k) => !/lead|ask_|says/.test(k)), ref, s);
-    const norm = (id) => src(id).split(/\r?\n/).filter((l) => /se_influence\(|push_odds|lodge_nar_|lodge_push_/.test(l)).map((l) => l.replace(new RegExp(id, 'g'), 'X').trim()).filter((l) => !/^VAR /.test(l));
+    const norm = (id) => src(id).replace(/^=== \w+_trick\w* ===\n[\s\S]*?(?=^===)/gm, '').split(/\r?\n/).filter((l) => /se_influence\(|push_odds|lodge_nar_|lodge_push_/.test(l)).map((l) => l.replace(new RegExp(id, 'g'), 'X').trim()).filter((l) => !/^VAR /.test(l) && !/_trick/.test(l));
     for (const s of DONE) assert.deepEqual(norm(s), norm('quayle'), s);
     for (const s of DONE) {
         const t = src(s);
@@ -267,8 +267,11 @@ test('the show-me routes close when the NPC is Cold or has refused; Menon and Od
     for (const s of DONE) assert.deepEqual(npcRoutes(s), [], `${s}: no NPC route on any cell`);
     for (const s of ['quayle', 'hargreaves']) {
         const rs = npcRoutes(s);
-        assert.equal(rs.length, 1, `${s}: one show-me route (the bag cell)`);
-        assert.deepEqual(rs[0].closedBy, [`ded_l_${s}_cold`, `ded_l_${s}_show_refused`], `${s}: closedBy`);
+        assert.equal(rs.length, 2, `${s}: the show-me route (the bag cell) and the signature-trick route (the W cell)`);
+        const by = (suffix) => rs.find((x) => x.closedBy.includes(suffix));
+        assert.deepEqual(by(`ded_l_${s}_show_refused`).closedBy, [`ded_l_${s}_cold`, `ded_l_${s}_show_refused`], `${s}: closedBy`);
+        assert.deepEqual(by(`${s}_trick_done`).closedBy, [`ded_l_${s}_cold`, `${s}_trick_done`], `${s}: trick route closedBy`);
+        assert.equal(by(`ded_l_${s}_show_refused`).cell, by(`${s}_trick_done`).cell, `${s}: both routes are on the W cell (the server takes the first open one)`);
     }
     for (const id of ['lodge_wrona_have_2', 'lodge_hargreaves_have_1']) assert.equal(facts[id], undefined, `${id} is gone`);
 });

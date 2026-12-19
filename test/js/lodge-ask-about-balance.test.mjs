@@ -39,9 +39,12 @@ const inkText = (f) => readFileSync(join(inkDir, f), 'utf8');
 // PQ 7e: the notice board's tattoo photos (lodge_wrona_have_1, lodge_quayle_have_1) went with the old profiles; nothing is ungated now.
 const ALLOWED_UNGATED = {};
 
+// Signature tricks: a second talk route to the W cell that opens only after a world find (the loan register for
+// Hargreaves, the society shelf for Quayle), so talk alone does not reach it. Each needs the find and a paid push.
+const WORLD_GATED_TALK = new Set(['lodge_hargreaves_w', 'lodge_quayle_w']);
 function inkGrantedCells() {
     const out = new Set();
-    for (const f of inkFiles) for (const m of inkText(f).matchAll(/#\s*grant_fact\s*:\s*(\w+)/g)) if (CELLS.has(m[1])) out.add(m[1]);
+    for (const f of inkFiles) for (const m of inkText(f).matchAll(/#\s*grant_fact\s*:\s*(\w+)/g)) if (CELLS.has(m[1]) && !WORLD_GATED_TALK.has(m[1])) out.add(m[1]);
     return out;
 }
 function ungatedObjectGrants() {
