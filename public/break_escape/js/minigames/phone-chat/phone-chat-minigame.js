@@ -2966,8 +2966,8 @@ export class PhoneChatMinigame extends MinigameScene {
         this._callVoice?.stop();   // a voiced call's line stops with the thread
         this.ui?.cancelOpening?.();   // Back mid-opening: the typeout stops here, the cut-off line is not heard
         if (this._callEndedPending) {
-            // A second End or Esc during the "Call ended" beat: a self-closing call's clip wait or hold
-            // closes at once (the player can always end a call); the handset's own beat just runs on.
+            // A second End or Esc during the "Call ended" beat closes it at once: a self-closing call's
+            // clip wait or hold, and the handset's hang-up beat (the player can always end a call).
             this._callCloseNow?.();
             return;
         }
