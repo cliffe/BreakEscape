@@ -309,7 +309,7 @@ Ten past two. Who was somewhere nobody could see them?
 
 === alibi_pick ===
 + [Malhotra.]
-    No. He was on my line at ten past. Someone had a copy of his badge.
+    No. He was talking to me at ten past. Someone had a copy of his badge.
     // Scenario design R3 n2, Dialogue R4 n7: Nightshade's hint, where it belongs.
     {ns_borrow_hint:
         Nightshade said they always borrow a badge. That's the one they borrowed.

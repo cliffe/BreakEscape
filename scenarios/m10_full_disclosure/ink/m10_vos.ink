@@ -66,7 +66,7 @@ Narrator: Fonoti is watching you from the lock.
     #unlock_door:core
     Pieter Vos: Who told you that. No. Don't. The door is open. #delivery: after a pause, rattled
     {share_resale == "live":
-        Pieter Vos: Once this opens, their share goes out.
+        Pieter Vos: Their share went out when that opened.
     }
     Pieter Vos: The order goes with me, and so do I. I'm leaving.
     // Regression fix pass n-4: the trace's cost, said at the pick.
