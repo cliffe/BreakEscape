@@ -344,8 +344,8 @@
         padding: 8px;
     }
 
+    /* Slot lines keep their 32px line box (24px GNF; se-live-fixes-css); only the gap shrinks */
     .backup-recovery-slot {
-        line-height: 24px;
         gap: 8px;
     }
 

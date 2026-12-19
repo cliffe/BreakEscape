@@ -22,13 +22,13 @@ test('the sticky block covers narrow (860px) windows and heights up to 1080px, s
     assert.ok(!/@media \(max-width: 600px\) \{\s*\.backup-recovery-actions/.test(css), 'no 600px-only sticky block is left');
 });
 
-test('a max-height 700px block shrinks tile min-height and slot line height', () => {
+test('a max-height 700px block shrinks tile min-height and leaves the 24px slot text on its 32px line', () => {
     const head = '@media (max-height: 700px) {';
     const at = css.indexOf(head);
     assert.ok(at >= 0, 'short-window shrink block exists');
     const block = css.slice(at, css.indexOf('\n}\n', at));
     assert.match(block, /\.backup-recovery-tile \{[^}]*min-height:\s*96px/);
-    assert.match(block, /\.backup-recovery-slot \{[^}]*line-height:\s*24px/);
+    assert.doesNotMatch(block, /\.backup-recovery-slot \{[^}]*line-height/);
     assert.doesNotMatch(block, /border-radius/);
 });
 
