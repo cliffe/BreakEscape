@@ -333,6 +333,17 @@ export function closeMinigameOnDamage(amount, deps = {}) {
     return false;
   }
 
+  // The fingerprint reader stays open under a hit too (m04 fix round 3): it is a two-step job
+  // (pick a lift, wait for the scan) and a chaser lands a hit about every second, so closing it
+  // on each hit made a locked reader an unwinnable door while Relay hunted the player (game 25873,
+  // KO from 100 HP). Only an attack already in flight can land while the reader is open (it stays open,
+  // with an HP notice). No new attack starts while it is open: it is not in ATTACKABLE_SCENES, so
+  // minigameBlocksAttacks() holds attacks off (npc-attack-guard.js). Esc steps away, and a knockout closes it.
+  if (current._sceneType === 'fingerprint-reader' && deps.ko !== true) {
+    notifyReaderHit(notify, deps);
+    return false;
+  }
+
   // Mark before closing: the failure callbacks run inside complete(false).
   lastDamageCloseAt = typeof deps.now === 'number' ? deps.now : Date.now();
 
@@ -384,6 +395,14 @@ export function dismissPhoneHitNotice() {
 }
 
 function notifyPhoneHit(notify, deps) {
+  notifyHeldHit(notify, deps, 'Close the phone (Esc) to fight back.');
+}
+
+function notifyReaderHit(notify, deps) {
+  notifyHeldHit(notify, deps, 'Keep going, or step away (Esc) to fight back.');
+}
+
+function notifyHeldHit(notify, deps, advice) {
   const health = deps.playerHealth ?? (typeof window !== 'undefined' ? window.playerHealth : null);
   const hp = deps.hp ?? health?.getHP?.();
   const maxHP = deps.maxHP ?? health?.getMaxHP?.();
@@ -394,7 +413,7 @@ function notifyPhoneHit(notify, deps) {
   lastPhoneToast = null;
   try {
     if (typeof notify === 'function') {
-      const el = notify(`You're being hit!${left} Close the phone (Esc) to fight back.`, 'warning', '', PHONE_HIT_NOTICE_MS);
+      const el = notify(`You're being hit!${left} ${advice}`, 'warning', '', PHONE_HIT_NOTICE_MS);
       lastPhoneToast = el && typeof el === 'object' ? el : null;
     }
   } catch (err) {

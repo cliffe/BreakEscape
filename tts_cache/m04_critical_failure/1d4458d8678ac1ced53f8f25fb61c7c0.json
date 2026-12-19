@@ -1,0 +1,13 @@
+{
+  "key": "1d4458d8678ac1ced53f8f25fb61c7c0",
+  "npc": "narrator",
+  "text": "He drops his weight onto his back foot and raises his guard. Behind you, Relay's footsteps stop outside the door. Two of them, then.",
+  "voice": "Algenib",
+  "style": "Cinematic noir detective voice over narrator.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m04_critical_failure",
+  "source": "generate",
+  "generated": "2026-12-18",
+  "recorded_at": "2026-12-18T14:31:56Z"
+}

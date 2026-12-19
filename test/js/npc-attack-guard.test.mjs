@@ -57,6 +57,12 @@ test('combat.holdWhileConfirm: hostiles hold while a game confirm is open, only 
     } finally { g.gameScenario = saved.s; g.gameConfirmOpen = saved.c; if (saved.w === undefined) delete g.window; else g.window = saved.w; }
 });
 
+test('the open fingerprint reader blocks new attacks: it is a shield, not attackable like the phone (m04 fix round 4)', () => {
+    const open = (sceneType) => ({ framework: { currentMinigame: { _sceneType: sceneType, params: {} } }, vmContextActive: false, confirmHold: false });
+    assert.equal(minigameBlocksAttacks(open('fingerprint-reader')), true);
+    assert.equal(minigameBlocksAttacks(open('phone-chat')), false, 'the phone stays attackable');
+});
+
 test('no koWakeGrace: no grace', () => {
     assert.equal(wakeGraceActive({ koWakeGrace: null }), false);
     assert.equal(playerCanBeAttacked({ playerHealth: { isKO: () => false }, koWakeGrace: null }), true);
