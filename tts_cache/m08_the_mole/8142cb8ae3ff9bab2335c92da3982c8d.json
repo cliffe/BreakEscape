@@ -1,7 +1,7 @@
 {
-  "key": "65fe2d117af29bf1e8e7917ce63af9ca",
+  "key": "8142cb8ae3ff9bab2335c92da3982c8d",
   "npc": "nightshade_confrontation",
-  "text": "You're wondering why I didn't. Vanity, partly. And tonight you'd already decided, across my desk in the lab, before you could prove a thing.",
+  "text": "You're wondering why I didn't. Vanity, partly. I wanted to see how long you'd take.",
   "voice": "Enceladus",
   "style": "SAFETYNET's cryptographic-hardware analyst. Consistent British Received Pronunciation accent throughout -- do not shift to any other accent. Calm, precise, technically fluent; a colleague you trust. Tonight he is the mole, unmasked, across an interrogation table from an agent he taught, with nothing left to lose and no intention of apologising: rueful, articulate and completely unrepentant -- he argues his case like a man who has rehearsed it alone for years.",
   "language": "en-GB",
@@ -9,5 +9,5 @@
   "scenario": "m08_the_mole",
   "source": "generate",
   "generated": "2026-12-19",
-  "recorded_at": "2026-12-19T22:23:02Z"
+  "recorded_at": "2026-12-19T23:08:57Z"
 }
