@@ -59,7 +59,7 @@ import { GameClock } from '../systems/game-clock.js';  // Elapsed game time (res
 import { sightChallengeWatcher } from '../systems/npc-sight-challenge.js';  // Opt-in los.challengeOnSight guards
 import { createGateWalkThrough } from '../systems/gate-walk-through.js';  // A tap that opens a gate walks him through it
 import { createPendingGateWalk } from '../systems/pending-gate-walk.js';  // A far click on an open gate, re-checked in reach
-import { tapWorldPoint, tapPickList, farUnderTap, npcYieldsToObject, npcYieldTarget, opaqueAt, opaqueNear, objectStandPoint, createPendingTapUse, pixelHits, soleHit, objectOverNpcs, overlapStandPoint, overlapRetryTarget, seatsGiveWay, smallObjectSlopPoint } from '../systems/tap-pick.js';  // A tap goes to the thing under the pointer; far objects walked to, then used; overlaps ask
+import { tapWorldPoint, tapPickList, farUnderTap, npcYieldsToObject, npcYieldTarget, opaqueAt, opaqueNear, objectStandPoint, createPendingTapUse, pixelHits, soleHit, objectOverNpcs, seatedNpcOverObject, overlapStandPoint, overlapRetryTarget, seatsGiveWay, smallObjectSlopPoint } from '../systems/tap-pick.js';  // A tap goes to the thing under the pointer; far objects walked to, then used; overlaps ask
 import { doorGates } from '../systems/door-gates.js';  // Gate doors: open for listed NPCs, hold, relock (sets window.doorGates)
 import '../systems/npc-sight-occlusion.js';  // Walls, doors and tall props block NPC sight (sets window.npcSightOcclusion)
 import { CommandBoardRecorder } from '../minigames/command-board/command-board-timeline.js';  // Board entries stamped as they happen
@@ -2655,6 +2655,7 @@ export async function create() {
         pendingHandoverWalk.clear();   // ...and the overlap hand-over's walk
         pendingNpcTalk.clear();  // ...and a far tap on a person
         pendingDoorUse.clear();  // ...and a far tap on a door
+        pendingCoverRepick = null;   // ...and the arrival re-pick when an NPC covered that object
         clearOverlapWalk();   // ...and a far tap on an overlap (overlap plan D2)
         window.__overlapStand = null; window.__overlapRetried = null;   // the live proofs read these per click
         window.__npcTalkVia = null; window.__npcTalkRetried = null;
@@ -2769,10 +2770,16 @@ export async function create() {
                 // topmost hit, walked to and used on arrival like any far click (orchestrator
                 // decision, handover 3 item 2).
                 let noJoint = false;
-                // One far object under only NPCs (a nurse over a wall pump) is a tap on the object
-                const objOverNpcs = !menuHits.some(inReachNow) ? objectOverNpcs(menuHits, isSeatOrSwivel) : null;
-                if (objOverNpcs) {
+                // One far object under only NPCs (a nurse over a wall pump) is a tap on the object,
+                // unless a seated NPC drawn above it keeps the tap for her.
+                const farCover = !menuHits.some(inReachNow);
+                const seatedOver = farCover ? seatedNpcOverObject(menuHits, npcIsSeated, isSeatOrSwivel) : null;
+                const objOverNpcs = farCover && !seatedOver ? objectOverNpcs(menuHits, isSeatOrSwivel, npcIsSeated) : null;
+                if (seatedOver) {
+                    onlyHit = seatedOver;
+                } else if (objOverNpcs) {
                     onlyHit = objOverNpcs;
+                    pendingCoverRepick = { x: worldX, y: worldY, scene: this, pointer };
                 } else if (menuHits.length > 1 && !menuHits.some(inReachNow)) {
                     const standDeps = { ...standPointDeps(window.player), inReachFrom, reachSpan: overlapReachSpan, doorRange: DOOR_INTERACTION_RANGE, occupied: standsInsideNpc, pathClear: lineClearFromFeet };
                     // Margins 12, 8, 4, 0 over walkable cells
@@ -3490,11 +3497,13 @@ function useObjectInReach(obj) {
     if (window.handleObjectInteraction) window.handleObjectInteraction(obj);
 }
 
+// A far tap on one object an NPC covered: on arrival, re-pick if she is still under the tap
+let pendingCoverRepick = null;
 // An object tapped from out of reach: used once the walk there ends in reach (tap-pick.js)
 const pendingTapUse = createPendingTapUse({
     inReach: (obj) => isObjectInInteractionRange(obj),
     isMoving: () => playerIsMoving,
-    use: (obj) => useObjectInReach(obj),
+    use: (obj) => useFarTapArrival(obj),
     feet: () => (window.player ? playerFeet(window.player) : null),
     onBlocked: () => tapWalkBlocked(),
     onStoppedShort: () => tapWalkStoppedShort(),
@@ -3749,7 +3758,7 @@ if (typeof window !== 'undefined') {
     window.__pendingDoorUse = () => pendingDoorUse.get();
     window.__pendingOverlapWalk = () => pendingOverlapWalk.get();
     // The E key (player.js) and the bridge's no-click moves drop both
-    window.__clearPendingTapUse = () => { pendingTapUse.clear(); pendingHandoverWalk.clear(); pendingNpcTalk.clear(); pendingDoorUse.clear(); clearOverlapWalk(); };
+    window.__clearPendingTapUse = () => { pendingTapUse.clear(); pendingCoverRepick = null; pendingHandoverWalk.clear(); pendingNpcTalk.clear(); pendingDoorUse.clear(); clearOverlapWalk(); };
     window.roomHasActiveHostile = () => roomHasActiveHostile();
 }
 
@@ -3804,7 +3813,7 @@ function walkToObjectThenUse(obj, { walkOnly = false } = {}) {
     const player = window.player;
     if (!player) return;
     const target = objectStandPoint(obj, player, standPointDeps(player));
-    if (!target) return;
+    if (!target) { pendingCoverRepick = null; return; }
     // The overlap hand-over (review R3 m1): a walk only, the player's next click decides
     if (walkOnly) {
         movePlayerToPoint(target.x, target.y, { avoidNpcs: true });
@@ -3818,6 +3827,7 @@ function walkToObjectThenUse(obj, { walkOnly = false } = {}) {
     const ownRoom = sameRoomFrom(playerFeet(player), obj);
     // A sign-in PC someone is using says so now instead of walking into them (R1 M2)
     if (ownRoom && !window.seating?.isSeat(obj) && window.pcInUseBy?.(obj)) {
+        pendingCoverRepick = null;
         window.showPcInUse?.(obj);
         return;
     }
@@ -3825,6 +3835,7 @@ function walkToObjectThenUse(obj, { walkOnly = false } = {}) {
     movePlayerToPoint(target.x, target.y, { avoidNpcs: true });
     if (window.seating?.isSeat(obj)) window.seating.queueSit(obj);
     else if (ownRoom) pendingTapUse.arm(obj, Date.now());
+    else pendingCoverRepick = null;
 }
 
 // objectStandPoint's deps for the player (a far tap's walk, the overlap walk)
@@ -3844,6 +3855,83 @@ function standPointDeps(player) {
 // A seat or swivel prop: never a menu hit, and gives way to anything else under the tap (D6)
 function isSeatOrSwivel(o) {
     return !!o?.isSwivelChair || !!window.seating?.isSeat(o);
+}
+
+// Sitting, or on a seat or swivel: a far tap on her figure over an object stays hers
+function npcIsSeated(npc) {
+    if (!npc || !npc._isNPC) return false;
+    const chair = npc.npcId ? window.npcBehaviorManager?.getBehavior?.(npc.npcId)?._seat?.chair : null;
+    if (chair && !isGone(chair) && chair.active !== false) return true;
+    const key = npc.anims?.currentAnim?.key;
+    return typeof key === 'string' && /^sit[_-]/i.test(key);
+}
+
+// An NPC still on her figure at the original tap point, and in reach now
+function coveringNpcStillInReach(cover) {
+    if (!cover) return false;
+    const alphaAt = tapAlphaAt(cover.scene);
+    return findNPCsAtPosition(cover.x, cover.y).some(n => stillThere(n)
+        && !(n.npcId && window.npcHostileSystem?.isNPCHostile?.(n.npcId))
+        && inReachNow(n)
+        && opaqueNear(n, cover.x, cover.y, alphaAt, undefined, { unreadable: false }));
+}
+
+// Arrival after a far tap on an object an NPC covered: menu if she is still there, else use it
+function useFarTapArrival(obj) {
+    const cover = pendingCoverRepick;
+    pendingCoverRepick = null;
+    if (cover && coveringNpcStillInReach(cover)) {
+        openCoverArrivalMenu(cover, obj);
+        return;
+    }
+    useObjectInReach(obj);
+}
+
+// The in-reach pick at the original tap point, as a near tap would open it
+function openCoverArrivalMenu(cover, obj) {
+    const tapX = cover.x;
+    const tapY = cover.y;
+    const arrivalScene = cover.scene;
+    const alphaAt = tapAlphaAt(arrivalScene);
+    const onPixels = (sprite) => opaqueAt(sprite, tapX, tapY, alphaAt);
+    const npcOnFigure = (sprite) => opaqueNear(sprite, tapX, tapY, alphaAt);
+    const objectsUnderTap = findObjectsAtPosition(tapX, tapY).filter(o => o.interactable && !o.isSwivelChair);
+    const tapObjectIds = objectsUnderTap.map(objectIdOf);
+    const npcsUnderTap = findNPCsAtPosition(tapX, tapY);
+    const feet = window.player ? playerFeet(window.player) : null;
+    const sameRoomAsPlayer = (o) => sameRoomFrom(feet, o);
+    const yieldDeps = {
+        onPixels: onPixels,
+        npcOnPixels: npcOnFigure,
+        hostile: (npc) => !!(npc.npcId && window.npcHostileSystem?.isNPCHostile?.(npc.npcId)),
+        isSeat: (o) => !!window.seating?.isSeat(o),
+        sameRoom: sameRoomAsPlayer,
+        inReach: (o) => isObjectInInteractionRange(o)
+    };
+    const farObjectsUnderTap = objectsUnderTap.filter(o => !isObjectInInteractionRange(o));
+    const farLists = farUnderTap({ objectsUnderTap: objectsUnderTap, npcsUnderTap: npcsUnderTap }, {
+        inReach: (o) => isObjectInInteractionRange(o),
+        isSeat: (o) => !!window.seating?.isSeat(o),
+        sameRoom: sameRoomAsPlayer,
+        npcOnFigure: npcOnFigure,
+        givesWay: (npc) => npcGivesWay(window.player, npc, tapObjectIds)
+    });
+    const farObjects = farLists.farObjects;
+    const farNpcs = farLists.farNpcs.filter(n => !yieldDeps.hostile(n));
+    const koSys = window.npcHostileSystem;
+    const seatTakenByNpc = (o) => !!occupantUnderTap(o, npcsUnderTap, { npcOnFigure: npcOnFigure, isKo: (n) => !!(koSys && n.npcId && koSys.isNPCKO(n.npcId)) });
+    const tapTests = { onPixels: onPixels, onPixelsNear: npcOnFigure, npcOnFigure: npcOnFigure, seatTakenByNpc: seatTakenByNpc, npcCovered: (npc) => npcYieldsToObject(npc, farObjectsUnderTap, yieldDeps) };
+    const nearClick = gatherInteractablesNearClick(tapX, tapY, tapObjectIds, tapTests);
+    const nearbyInteractables = withoutLeavingNpcsIfObjects(withoutChairsIfOthers(tapPickList(nearClick, farObjects, farNpcs)));
+    if (nearbyInteractables.length > 1) {
+        showTapMenu(nearbyInteractables, cover.pointer, { scene: arrivalScene });
+        return;
+    }
+    if (nearbyInteractables.length === 1) {
+        nearbyInteractables[0].onSelect();
+        return;
+    }
+    useObjectInReach(obj);
 }
 
 // Identical stacked copies collapse to one entry (D9): name, texture, frame and observations

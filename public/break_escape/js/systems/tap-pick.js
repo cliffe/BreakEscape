@@ -336,17 +336,47 @@ export function soleHit({ allHits } = {}, isSeat = () => false) {
     return Array.isArray(allHits) && allHits.length === 1 && !isSeat(allHits[0]) ? allHits[0] : null;
 }
 
+/** True when hit `a` is drawn above hit `b` (higher depth, or earlier in a depth-sorted list). */
+function hitDrawnAbove(a, b, hits) {
+    const da = a?.depth || 0, db = b?.depth || 0;
+    if (da !== db) return da > db;
+    return Array.isArray(hits) && hits.indexOf(a) < hits.indexOf(b);
+}
+
 /**
- * One object under the tap plus only NPCs (a nurse walking over a wall pump): the tap is for the
- * object. The caller walks there and uses it on arrival, never the overlap walk that uses nothing.
- * Null for any other mix (a door, a second object, a seat, no NPC).
+ * The one object in a far mix of that object plus only NPCs, or null. Seats are already out of
+ * menuHits (pixelHits drops them), so a seated NPC over her desk PC arrives as [npc, pc].
  */
-export function objectOverNpcs(menuHits, isSeat = () => false) {
+function oneObjectUnderNpcs(menuHits, isSeat = () => false) {
     if (!Array.isArray(menuHits) || menuHits.length < 2) return null;
     const objs = menuHits.filter(h => h && !h._isNPC);
     if (objs.length !== 1 || menuHits.length === objs.length) return null;
     const o = objs[0];
     return o.doorProperties || isSeat(o) ? null : o;
+}
+
+/**
+ * A seated NPC drawn above the one object under the tap: the tap stays hers. Null otherwise.
+ * Standing or walking NPCs do not take the tap this way: those go to the object.
+ */
+export function seatedNpcOverObject(menuHits, npcSeated = () => false, isSeat = () => false) {
+    const o = oneObjectUnderNpcs(menuHits, isSeat);
+    if (!o) return null;
+    return menuHits.find(h => h && h._isNPC && npcSeated(h) && hitDrawnAbove(h, o, menuHits)) || null;
+}
+
+/**
+ * One object under the tap plus only NPCs (a nurse standing over a wall pump): the tap is for the
+ * object. The caller walks there; on arrival it uses the object if no covering NPC is still under
+ * the original tap point, or opens the pick menu if one still is. A seated NPC drawn above the
+ * object keeps the tap for her (null). Seats are already out of menuHits. Null for any other mix
+ * (a door, a second object, no NPC).
+ */
+export function objectOverNpcs(menuHits, isSeat = () => false, npcSeated = () => false) {
+    const o = oneObjectUnderNpcs(menuHits, isSeat);
+    if (!o) return null;
+    if (seatedNpcOverObject(menuHits, npcSeated, isSeat)) return null;
+    return o;
 }
 
 /** Reach margins an overlap stand point is judged with, widest first (px inside the range) */
