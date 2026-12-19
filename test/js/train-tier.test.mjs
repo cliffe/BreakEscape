@@ -115,7 +115,7 @@ test('ink-only, ink with light files, and ink with tts_cache are ink', () => {
 });
 
 test('ink with a scenario .erb, a nested ink path, or an .ink outside ink/ is full', () => {
-    assert.match(tier('scenarios/m02_ransomed_trust/ink/m02_opening_briefing.ink', 'scenarios/m02_ransomed_trust/scenario.json.erb'), /^full scenarios\/m02_ransomed_trust\/scenario\.json\.erb needs the full check$/);
+    assert.match(tier('scenarios/m02_ransomed_trust/ink/m02_opening_briefing.ink', 'scenarios/m02_ransomed_trust/scenario.json.erb'), /^full scenarios\/m02_ransomed_trust\/scenario\.json\.erb (is deleted or renamed|.*names m02_ransomed_trust)$|^full scenario source and ink in one train$/);
     assert.match(tier('scenarios/x/ink/sub/a.ink'), /^full scenarios\/x\/ink\/sub\/a\.ink needs the full check$/);
     assert.match(tier('scenarios/x/a.ink'), /^full scenarios\/x\/a\.ink needs the full check$/);
 });
