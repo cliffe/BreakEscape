@@ -34,6 +34,7 @@ VAR found_coordination_traffic = false
 VAR casualty_projection_found = false
 VAR scada_password_found = false
 VAR elena_met = false
+VAR hollis_resolved = ""
 
 // Local conversation state
 VAR asked_who = false
@@ -48,6 +49,7 @@ VAR told_ninety = false
 // Phase 4 dialogue C1 (D7-37): set on every return from inside a conversation
 // and on the exits, so the re-entry line plays only on a re-talk (Hollis's pattern).
 VAR hub_quiet = false
+VAR asked_vault = false
 // Blind A m4: the reminder goes once both doors it answers have been reached.
 VAR scada_door_reached = false
 VAR vault_entered = false
@@ -244,7 +246,7 @@ Elena Rodriguez: There's something else you need to see. Austin.
 ~ revision_heard = true
 #set_global:projection_revised:true
 
-Elena Rodriguez: I was copied on the coordination summaries. All four cells, one schedule, so we didn't step on each other.
+Elena Rodriguez: I got the coordination summaries. All four cells, one schedule, so we didn't step on each other.
 
 Elena Rodriguez: I read the Austin row because it was the boring one.
 
@@ -319,12 +321,6 @@ Narrator: She flattens a folded worksheet against the rack.
 #give_item:notes:scada_door_code
 Elena Rodriguez: Control room door: CascadeWindow19, capitals exactly as I've written them. He's too vain to change it twice.
 
-Elena Rodriguez: Mercer's tech reset the vault keypad after my survey. The plant log's out of date.
-
-Elena Rodriguez: The new code is the last four of the serial on the transfer switch plate.
-
-Elena Rodriguez: The trunk runs are down there. That's where they wired in the hardware.
-
 Elena Rodriguez: He'll be at the master console. He won't be armed. He'll want to explain.
 
 -> post_turn_back
@@ -341,13 +337,28 @@ Elena Rodriguez: He'll be at the master console. He won't be armed. He'll want t
 ~ hub_quiet = false
 // PASS 2: was gated on "not gave_keys", which was always true by here, so
 // the repeat could never be offered.
-+ {not (scada_door_reached and vault_entered)} [Give me the control room door and the vault code again.]
-    Elena Rodriguez: CascadeWindow19, capitals as written. The vault code is the last four of the serial on the transfer switch plate.
++ {not scada_door_reached} [Give me the control room door again.]
+    Elena Rodriguez: CascadeWindow19, capitals as written.
+    -> post_turn_back
+
++ {not asked_vault} [What else is down there?]
+    ~ asked_vault = true
+    {hollis_resolved == "talked":
+        Elena Rodriguez: If Ray told you about the switch plate, that's the way into the vault.
+    - else:
+        Elena Rodriguez: Mercer's tech reset the vault keypad after my survey. The plant log's out of date.
+        Elena Rodriguez: The new code is the last four of the serial on the transfer switch plate.
+    }
+    Elena Rodriguez: The trunk runs are down there. That's where they wired in the hardware.
+    -> post_turn_back
+
++ {asked_vault and not vault_entered and hollis_resolved != "talked"} [Give me the vault code again.]
+    Elena Rodriguez: The vault code is the last four of the serial on the transfer switch plate.
     -> post_turn_back
 
 + [What do I say to him?]
     Elena Rodriguez: Nothing that sounds like a negotiation. He's better at those than you are.
-    Elena Rodriguez: Ask him what the carve-out page says. He'll answer, because he can't help it, and then you'll both know.
+    Elena Rodriguez: Ask him what the carve-out page says. He'll answer. Then you'll both know he kept the deaths off my copy.
     -> post_turn_back
 
 + [What happens to you after tonight?]
@@ -400,7 +411,7 @@ Elena Rodriguez: Ask me again. Properly. If I say no, you leave me at this rack.
     #set_global:scada_password_found:true
     ~ gave_keys = true
     #give_item:notes:scada_door_code
-    Elena Rodriguez: Control room door is CascadeWindow19, capitals as written. Vault code is the last four of the serial on the transfer switch plate.
+    Elena Rodriguez: Control room door is CascadeWindow19, capitals as written.
     Elena Rodriguez: That's everything I have. Go.
     -> post_turn_back
 

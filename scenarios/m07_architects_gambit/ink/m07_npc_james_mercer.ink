@@ -36,7 +36,9 @@ VAR abort_at_console = false // Blind playtest M1: the player opened the console
 // Written back with #set_global
 VAR mercer_stance = ""
 VAR mercer_fate = "" // Synced scenario global (a Restart clears "ko": scenario.json.erb)
+VAR mercer_ko = false // Synced scenario global: set on knockout, not when the fight starts
 VAR mercer_told_diversion = false
+VAR mercer_deferred = false // m13: player left him at the console with "Not yet"
 
 // Local bookkeeping
 VAR stance_taken = false
@@ -47,6 +49,7 @@ VAR showed_him_the_page = false
 // Phase 4 dialogue C1 (D7-37): set on every return from inside a conversation,
 // so the "Back." line plays only on a re-talk (a reopen skips start).
 VAR hub_quiet = false
+VAR sabotage_quiet = false
 
 // ================================================
 // START
@@ -55,6 +58,9 @@ VAR hub_quiet = false
 === start ===
 {mercer_sabotage_started and not mercer_sabotage_reversed and not breakers_lost:
     -> sabotage_running
+}
+{mercer_ko:
+    -> mercer_down
 }
 {mercer_fate != "":
     -> already_resolved
@@ -92,14 +98,39 @@ Dr. James Mercer: James Mercer. I'd offer a hand, but you'd refuse it.
 // ================================================
 
 === sabotage_running ===
-{mercer_fate == "ko":
+{mercer_sabotage_reversed or breakers_lost:
+    -> start
+}
+{mercer_ko:
     Narrator: He is out cold. The feeders he opened stay open. The reclose panel on the wall by the mimic board will close them.
 - else:
     Dr. James Mercer: Not now. The feeders are opening, and I am not going to stop them for you.
     Dr. James Mercer: The reclose panel's on the wall by the mimic board. You want them shut, close them yourself.
 }
-#exit_conversation
--> END
+~ sabotage_quiet = true
+-> sabotage_running_rest
+
+=== sabotage_running_rest ===
+{mercer_sabotage_reversed or breakers_lost:
+    -> start
+}
+{mercer_ko:
+    -> mercer_down
+}
+{not sabotage_quiet:
+    Narrator: The feeders are still opening. The reclose panel is on the wall by the mimic board.
+}
+~ sabotage_quiet = false
++ [(Leave him.)]
+    ~ sabotage_quiet = true
+    #exit_conversation
+    -> sabotage_running_rest
+
+=== mercer_down ===
+Narrator: He is out cold on the floor by the console.
++ [(Leave him.)]
+    #exit_conversation
+    -> mercer_down
 
 // ================================================
 // THE STANCE -- what the player records about themselves
@@ -214,8 +245,6 @@ Dr. James Mercer: Two hundred and forty at the low end. Three hundred and eighty
 
 Dr. James Mercer: Hospitals, roads with no signals, old people in cold apartments. The breakdown is on the page.
 
-Dr. James Mercer: Restoration is four to seven days, because the spares are three states away. Which is itself the finding.
-
 + [You memorised them.]
     Dr. James Mercer: I wrote them. It would be a strange sort of cowardice to write them and then decline to know them.
     -> back
@@ -295,7 +324,7 @@ Dr. James Mercer: The lesson stands whether or not somebody else found it conven
     {abort_at_console:
         Dr. James Mercer: End what? The abort's through and you came to see it. There's nothing left running.
     - else:
-        Dr. James Mercer: End what? Your host put the abort through while I sat here. There's nothing left running.
+        Dr. James Mercer: End what? There's nothing left running.
     }
     -> resolution_choices
 }
@@ -329,6 +358,8 @@ Dr. James Mercer: So. Your decision, not mine.
 + {not topics_left()} [Not yet. (Leave him for now.)]
     Dr. James Mercer: {grid_saved:Take your time. There's nothing left for either of us to hurry for.|Take your time. I'm not going anywhere until the sequence does.}
     ~ hub_quiet = true
+    ~ mercer_deferred = true
+    #set_global:mercer_deferred:true
     #exit_conversation
     -> hub
 
@@ -402,7 +433,7 @@ Narrator: He says it on the way out, the way a man checks for his keys.
 #set_global:mercer_fate:ko
 #complete_task:confront_mercer
 
-Narrator: He stands. He is fifty-eight and not quick, and he comes towards you anyway. This is going to be a fight.
+Narrator: He stands. He is fifty-eight and not quick, and he comes at you anyway.
 
 Dr. James Mercer: You've come a very long way to be one more person who won't listen.
 
@@ -442,7 +473,7 @@ Narrator: He takes his jacket from the chair, careful with the sleeves. At the d
 }
 
 {flag4_submitted or grid_saved:
-    Dr. James Mercer: It didn't happen tonight. When the fourth submission is declined, agent, somebody does this. It never had to be me.
+    Dr. James Mercer: It didn't happen tonight. When the next submission is declined, agent, somebody does this. It never had to be me.
 - else:
     Dr. James Mercer: When the third submission is declined, agent, somebody does this. It never had to be me.
 }
