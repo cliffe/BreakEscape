@@ -330,7 +330,7 @@ Narrator: She opens the forum on her phone and shows you her profile. #grant_fac
 ~ oduya_trick_done = true
 ~ temp before = ded_l_oduya_influence
 ~ se_influence(-20, "push_failed")
-Delphine Oduya: Strangers write to the shop, like everyone else. Who sent you to me? #set_global:oduya_trick_done:true #delivery: firm, upset
+Delphine Oduya: I deal with people I know, not strangers at the bar. Who sent you to me? #set_global:oduya_trick_done:true #delivery: firm, upset
 -> oduya_stage_after(before - 20) ->
 -> hub.topics
 
