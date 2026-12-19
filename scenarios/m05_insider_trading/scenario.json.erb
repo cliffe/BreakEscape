@@ -912,7 +912,9 @@ torres_journal_excerpt = "Met the Recruiter again. Debt relief plus a standing r
     "halloran_escort_done": false,
     "torres_collected": false,
     "in_patricia_office": false,
-    "halloran_escort_started": false
+    "halloran_escort_started": false,
+    "guard_escort_started": false,
+    "halloran_walked_out": false
   },
 
   "endGoal": "Identify the insider with both halves of the case (motive and proof of exfiltration), stop the final upload, and decide David Torres' fate: turn him, hand him to the police, expose the programme, or fight.",
@@ -2200,7 +2202,7 @@ torres_journal_excerpt = "Met the Recruiter again. Debt relief plus a standing r
               "cooldown": 0,
               "onceOnly": true,
               "walkIn": { "from": "reception_lobby" },
-              "setGlobal": { "halloran_escort_started": true }
+              "setGlobal": { "guard_escort_started": true, "halloran_escort_started": true }
             },
             {
               "eventPattern": "npc_arrived:qdc_corridor_guard",
@@ -2234,11 +2236,11 @@ torres_journal_excerpt = "Met the Recruiter again. Debt relief plus a standing r
             {
               "_comment": "R2 m30: start the corridor walk once the player leaves Patricia's office.",
               "eventPattern": "room_entered:reception_lobby",
-              "condition": "globalVars.halloran_accused === true && globalVars.halloran_ko !== true && globalVars.halloran_escort_done !== true && globalVars.halloran_escort_started !== true",
+              "condition": "globalVars.halloran_accused === true && globalVars.halloran_ko !== true && globalVars.halloran_escort_done !== true && globalVars.guard_escort_started !== true",
               "cooldown": 0,
               "onceOnly": true,
               "walkIn": { "from": "reception_lobby" },
-              "setGlobal": { "halloran_escort_started": true }
+              "setGlobal": { "guard_escort_started": true, "halloran_escort_started": true }
             }
           ]
         }
@@ -2908,7 +2910,8 @@ torres_journal_excerpt = "Met the Recruiter again. Debt relief plus a standing r
               "condition": "value === true && globalVars.halloran_ko !== true && globalVars.in_patricia_office !== true",
               "cooldown": 0,
               "onceOnly": true,
-              "walkOut": { "to": "open_office_area" }
+              "walkOut": { "to": "open_office_area" },
+              "setGlobal": { "halloran_walked_out": true, "halloran_escort_started": true }
             },
             {
               "_comment": "Slice B3 m30: Security walks her back into the lab.",
@@ -2944,11 +2947,11 @@ torres_journal_excerpt = "Met the Recruiter again. Debt relief plus a standing r
             {
               "_comment": "R2 m30: start her walk once the player leaves Patricia's office.",
               "eventPattern": "room_entered:reception_lobby",
-              "condition": "globalVars.halloran_accused === true && globalVars.halloran_ko !== true && globalVars.halloran_escort_done !== true && globalVars.halloran_escort_started !== true",
+              "condition": "globalVars.halloran_accused === true && globalVars.halloran_ko !== true && globalVars.halloran_escort_done !== true && globalVars.halloran_walked_out !== true",
               "cooldown": 0,
               "onceOnly": true,
               "walkOut": { "to": "open_office_area" },
-              "setGlobal": { "halloran_escort_started": true }
+              "setGlobal": { "halloran_walked_out": true, "halloran_escort_started": true }
             }
           ]
         }
