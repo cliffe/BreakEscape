@@ -1400,15 +1400,15 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
             {
               "_comment": "Pass 4 round 2: distcc was the last flag, so night_confrontation_ready was set while the revelation call was still playing. Send the all-flags message once the call has ended. P1-7: danny_fate variants here too; keep each pair in step with the night_confrontation_ready copies above.",
               "eventPattern": "global_variable_changed:revelation_heard",
-              "condition": "value === true && globalVars.night_confrontation_ready === true && globalVars.victoria_ko !== true && globalVars.danny_fate === '' && globalVars.sterling_gone !== true",
+              "condition": "value === true && globalVars.night_confrontation_ready === true && globalVars.victoria_ko !== true && globalVars.danny_fate === '' && globalVars.sterling_gone !== true && globalVars.sterling_clock_armed !== true",
               "onceOnly": true,
               "sendTimedMessage": { "delay": 2000, "message": "Danny Foster drew survey ZD-S-214. He's in the south office tonight." }
             },
             {
               "eventPattern": "global_variable_changed:revelation_heard",
-              "condition": "value === true && globalVars.night_confrontation_ready === true && globalVars.victoria_ko !== true && globalVars.danny_fate !== '' && globalVars.sterling_gone !== true",
+              "condition": "value === true && globalVars.night_confrontation_ready === true && globalVars.victoria_ko !== true && globalVars.danny_fate !== '' && globalVars.sterling_gone !== true && globalVars.sterling_clock_armed !== true && globalVars.draft_seen === true",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 2000, "message": "Everything's off their network." }
+              "sendTimedMessage": { "delay": 2000, "message": "Everything's off their network. She's your last move." }
             },
             {
               "eventPattern": "global_variable_changed:revelation_heard",
@@ -1764,6 +1764,20 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
               "condition": "value === true && globalVars.debrief_played !== true",
               "onceOnly": true,
               "sendTimedMessage": { "delay": 2500, "message": "Security called it in. We've handled it." }
+            },
+            {
+              "_comment": "R2 m1: roster twin of the distcc-last Danny-settled text. Mapping conditions have no ||, so office-read is split. Disjoint with the draft_seen row on draft_seen.",
+              "eventPattern": "global_variable_changed:revelation_heard",
+              "condition": "value === true && globalVars.night_confrontation_ready === true && globalVars.victoria_ko !== true && globalVars.danny_fate !== '' && globalVars.sterling_gone !== true && globalVars.sterling_clock_armed !== true && globalVars.draft_seen !== true && globalVars.roster_seen === true",
+              "onceOnly": true,
+              "sendTimedMessage": { "delay": 2000, "message": "Everything's off their network. She's your last move." }
+            },
+            {
+              "_comment": "R2 m1: usb twin of the distcc-last Danny-settled text. Disjoint with the draft_seen and roster_seen rows.",
+              "eventPattern": "global_variable_changed:revelation_heard",
+              "condition": "value === true && globalVars.night_confrontation_ready === true && globalVars.victoria_ko !== true && globalVars.danny_fate !== '' && globalVars.sterling_gone !== true && globalVars.sterling_clock_armed !== true && globalVars.draft_seen !== true && globalVars.roster_seen !== true && globalVars.usb_seen === true",
+              "onceOnly": true,
+              "sendTimedMessage": { "delay": 2000, "message": "Everything's off their network. She's your last move." }
             }
           ]
         },
