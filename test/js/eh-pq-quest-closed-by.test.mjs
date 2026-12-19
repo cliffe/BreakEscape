@@ -1,5 +1,5 @@
 // Personal quests: a quest's closedBy global (the story closed it) shuts the Quests row and shows its closedText
-// in place of "Closed.". The text is plain: the view writes it with textContent, never as markup.
+// in place of "Closed.". (The view writes it with textContent: see eh-pq-quests-page-view.test.mjs.)
 // Run with: node test/js/eh-pq-quest-closed-by.test.mjs
 
 import { readFileSync, writeFileSync, mkdirSync, mkdtempSync } from 'node:fs';
@@ -8,7 +8,6 @@ import { dirname, join } from 'node:path';
 import { tmpdir } from 'node:os';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { JSDOM } from 'jsdom';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const js = join(here, '../../public/break_escape/js');
@@ -84,16 +83,4 @@ test('a handed quest stays handed after closedBy turns true (the stamp wins, no 
     assert.equal(r.progress, Q.handed);
 });
 
-test('closedText is written with textContent: markup in it stays text', async () => {
-    const dom = new JSDOM('<!doctype html><body></body>');
-    globalThis.window = dom.window;
-    globalThis.document = dom.window.document;
-    try {
-        const { h } = await import(pathToFileURL(join(dir, 'minigames/intel-board/deduction-view.js')).href);
-        const social = questsCase({ closedBy: 'venn_gone', closedText: 'Gone <img src=x onerror=alert(1)>' });
-        const r = row(social, { [`pq_${V}_taken`]: true, venn_gone: true }, ready);
-        const p = h('p', { class: 'ded-line ded-qready', text: r.readyLine });
-        assert.equal(p.children.length, 0);
-        assert.ok(p.textContent.includes('<img'));
-    } finally { delete globalThis.window; delete globalThis.document; }
-});
+// closedText rendering (textContent, no markup) is tested through the real Quests page in eh-pq-quests-page-view.test.mjs.

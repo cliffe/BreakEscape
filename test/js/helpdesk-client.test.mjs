@@ -247,11 +247,8 @@ test('triesLeftGlobal: not written on a grant, a block or an unavailable answer'
     }
 });
 
-test('triesLeftGlobal: a cancelled form sends nothing, so nothing is written', async () => {
-    // Cancelling closes the form without calling send: no request, no global
-    const s = triesSetup(triesForms, 422, refusedWith(2));
-    assert.deepEqual(s.globals, []);
-});
+// A cancelled form (closed without sending) writes nothing: driven through the real form scene in
+// helpdesk-request.test.mjs ('a filled-in form closed without sending writes no global').
 
 test('triesLeftGlobal: a refusal with no whole-number triesLeft writes nothing', async () => {
     for (const triesLeft of [undefined, '2', 1.5, null]) {
