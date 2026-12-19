@@ -1026,7 +1026,7 @@ That's the last decision tonight.
     -> doors_nudge ->
 }
 {scanning_guide_offered and not field_kit_connected and not flag_ssh_submitted:
-    Plug your field kit into the spare network port in the server room. Nothing else in the building reaches the backup server.
+    The spare port's on the back wall. Nothing else in the building reaches the backup server.
     -> support_hub
 }
 {scanning_guide_offered and not flag_ssh_submitted:
