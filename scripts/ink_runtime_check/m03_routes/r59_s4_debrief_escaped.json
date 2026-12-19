@@ -7,7 +7,7 @@
 {"note": "2 gone by the clock"},
 {"set": {"terry_to_sterling": true, "sterling_alerted": true, "guard_told_safetynet": false, "guard_lie_believed": false, "guard_bribed": false, "sterling_gone": true, "next_site_sold": false, "bag_seen": false, "victoria_fate": "escaped", "victoria_choice_made": true, "danny_named_sites": false, "danny_ko": false, "danny_fate": "", "usb_seen": false}},
 {"talk": "debrief", "reload": true, "picks": [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]},
-{"said": ["left before you got to her", "our car watched her go", "no interview, no arrest"], "notSaid": ["cost of letting her walk", "while you were still reading", "nobody gets to ask her"]},
+{"said": ["car out front", "left before you got to her", "no interview, no arrest"], "notSaid": ["cost of letting her walk", "while you were still reading", "nobody gets to ask her", "our car watched her go"]},
 {"note": "3 pick too slow"},
 {"set": {"terry_to_sterling": true, "sterling_alerted": true, "guard_told_safetynet": false, "guard_lie_believed": false, "guard_bribed": false, "sterling_gone": true, "next_site_sold": false, "bag_seen": false, "victoria_fate": "escaped", "victoria_choice_made": true, "danny_named_sites": false, "danny_ko": false, "danny_fate": "", "usb_seen": false}},
 {"talk": "debrief", "reload": true, "picks": ["too slow", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]},
