@@ -26,6 +26,8 @@ VAR cell_alerted = false
 // out, so the "go and look" line changes. Read only.
 VAR crew_warned = false
 VAR crew_hurt = false                    // global; Dee taken, so eight in Hall 2 not nine
+VAR crew_hint_texted = false             // global; HaX has named the night crew
+VAR crew_discussed = false               // global; Vance has named the night crew
 
 === start ===
 {cipher_walked: -> cipher_gone}
@@ -102,8 +104,13 @@ ENTROPY Operative 'Cipher': Nobody's in the halls at night. It's why we do it th
 
 Narrator: He says it too fast.
 
-* {not crew_warned} [There's a night crew in Hall 2. Go and look.]
+* {not crew_warned and (crew_hint_texted or crew_discussed)} [There's a night crew in Hall 2. Go and look.]
     ENTROPY Operative 'Cipher': ...You're lying.
+    Narrator: His eyes go to the Hall 2 door, and stay there.
+    -> cipher_walks
+
+* {not crew_warned and not crew_hint_texted and not crew_discussed} [Look at that dial again. You're standing on it too.]
+    ENTROPY Operative 'Cipher': ...You're guessing.
     Narrator: His eyes go to the Hall 2 door, and stay there.
     -> cipher_walks
 
@@ -112,7 +119,7 @@ Narrator: He says it too fast.
     Narrator: His eyes go to the Hall 2 door, and stay there.
     -> cipher_walks
 
-* [Ask him yourself. He's in the plant room.]
+* [Ask Voltage yourself.]
     Narrator: He raises the handset again.
     ENTROPY Operative 'Cipher': I will.
     -> cipher_alerts_team

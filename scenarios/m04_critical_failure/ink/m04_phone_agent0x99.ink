@@ -61,6 +61,7 @@ VAR guard_admitted = false
 VAR security_guard_ko = false
 VAR vance_met = false
 VAR vance_provided_keycard = false
+VAR vance_card_cloned = false
 // Puzzle chains R3-1/R3-2: the hub asks whether a step is done, not how.
 // level1_card_held: the security-locker spare taken. checkpoint_passed: the
 // player reached the operations office, however they got past the gate.
@@ -198,13 +199,13 @@ EXTERNAL hostile_in_player_room(who)
 + {plant_reader_seen and not relay_card_cloned and not operative_relay_defeated and not server_room_reached and not hint_relay_given} [Relay's got the workshop card. How do I get it?]
     -> hint_relay
 
-+ {operatives_defeated >= 1 and not voltage_priority_discussed and not operative_down_given} [I've put one of their people down.]
++ {operatives_defeated >= 1 and not voltage_priority_discussed and not operative_down_given} [Their people are going down.]
     -> operative_down_advice
 
 + {(vance_met or robert_vance_ko or checkpoint_passed) and not anomaly_detected and not hint_dial_given} [How do I prove the screens are lying?]
     -> hint_dial
 
-+ {(guard_admitted or security_guard_ko or checkpoint_passed) and not vance_provided_keycard and not level1_card_held and not plant_reader_seen and not hint_clone_given} [How do I get through the card readers?]
++ {(guard_admitted or security_guard_ko or checkpoint_passed) and not vance_provided_keycard and not level1_card_held and not plant_reader_seen and not hint_clone_given and not vance_is_ally and not vance_card_cloned} [How do I get through the card readers?]
     -> hint_clone
 
 + {not guard_admitted and not security_guard_ko and not checkpoint_passed and not hint_guard_given} [How do I get past the gate?]
@@ -320,7 +321,7 @@ Sent. Paste it in, hit Magic, and it'll tell you what it is.
     }
 }
 
-Watch the hydrogen panel.
+Keep an eye on the hydrogen panels. If one goes red, get out.
 
 -> support_hub
 
@@ -340,8 +341,14 @@ Don't try to walk past him.
 === hint_clone ===
 #speaker:agent_0x99
 ~ hint_clone_given = true
-Vance's door card is old prox. Stand close while he talks and the cloner reads it off his lanyard.
-Site plans list a spare Level 1 in the security office locker. Your picks will open it.
+{vance_is_ally:
+    Vance will let you copy his. Ask him again.
+- else:
+    Vance's door card is old prox. Stand close while he talks and the cloner reads it off his lanyard.
+    {not vance_card_cloned:
+        Site plans list a spare Level 1 in the security office locker. Your picks will open it.
+    }
+}
 -> support_hub
 
 === hint_dial ===
@@ -380,7 +387,7 @@ Or put her down. She won't chase far, so if she turns on you, back off and cross
 He's costed tonight to the decimal. Don't expect to talk him round.
 Go for him and it's a race to his laptop. Drop him fast.
 {operative_static_defeated:
-    Static's down, so he's got nobody. You can take him and hand him to the police.
+    Static's down, so he's got nobody. Our people will collect him once the site's safe.
 - else:
     With Static still up, you won't take him quietly. Put Static down and he's yours to hand over.
 }
@@ -560,7 +567,7 @@ Not from here. The site's evacuation alarm is on Vance's desk.
 #speaker:agent_0x99
 {
 - relay_hunting and not operative_relay_defeated and hostile_in_player_room("relay_hunter"):
-    Relay's still loose in the halls. Police will take her at the gate.
+    Relay's still loose in the halls. Our people will collect her once the site's safe.
 - relay_engaged and not operative_relay_defeated:
     Not with Relay still on you. Lose her or put her down, then call.
 - cipher_engaged and not operative_cipher_defeated:
@@ -569,10 +576,10 @@ Not from here. The site's evacuation alarm is on Vance's desk.
     Not with Static still on you. Lose him or put him down, then call.
 - guard_hostile and not security_guard_ko:
     Not with the gate guard still after you. Lose him or put him down, then call.
+- voltage_fight_started and not voltage_neutralised:
+    Not with Voltage still on his feet. Put him down, then call.
 - else:
-    {voltage_fight_started and not voltage_neutralised:
-        Not with Voltage still on his feet. Put him down, then call.
-    }
+    Not with someone still swinging at you. Get clear, then call.
 }
 -> extract_blocked_choices
 
@@ -607,7 +614,7 @@ Not from here. The site's evacuation alarm is on Vance's desk.
 // lint: call-knot
 ~ extract_offered = true
 + [Bring me in.]
-    Loading dock. The van with no livery.
+    Van's at the loading dock. I'll see you at HQ.
     // Post-rework playtest F9: the sweep ticks only when the bench log and the go-bag
     // are both done. Leaving without them leaves it open (the offer text above names them).
     {lore_architect_directive_found and lore_safehouse_address_found:
@@ -760,7 +767,7 @@ Agent, status check. Are you inside the facility?
 
 * {not guard_admitted and not security_guard_ko and not checkpoint_passed} [Not yet. I'm at the gate.]
     #exit_conversation
-    Then the badge. Routine audit, came early. Once you're past him, find Vance.
+    Go on, then. Text me once you're past him.
     -> support_hub
 
 === vance_status_inquiry ===
@@ -769,7 +776,7 @@ Agent, status check. Are you inside the facility?
 {vance_is_ally:
     ~ handler_confidence += 15
 
-    Good. Lean on Vance when you need to. He can sound the alarm and he knows the plant reader.
+    Good. Lean on Vance when you need to. He runs the site.
 - else:
     How's he taking the cover? Buying it, or watching you?
 
@@ -833,8 +840,6 @@ The trigger's still set for 0800. Time, but not much.
 // work to do; hint_dial and "Where do I stand?" name it for a player who asks.
 First, prove the screens are lying. Something in Battery Hall 1 that isn't on their feed.
 
-Then the engineering workshop, off the same hall. That's how they got onto the SCADA network.
-
 {vance_is_ally:
     Vance can point you to the right systems.
 }
@@ -847,8 +852,6 @@ Then the engineering workshop, off the same hall. That's how they got onto the S
 
 === first_call_end ===
 #speaker:agent_0x99
-
-I'll ring once you've got a real reading. {vance_met:The first is on your objectives list now.|The first goes on your objectives list once you've met Vance.}
 
 #exit_conversation
 -> support_hub
@@ -929,7 +932,7 @@ Ring when you're in.
 
 ~ handler_confidence += 20
 
-Your clock's running, so quickly. Your flags are in. Grid control can see it too.
+The clock's running, so I'll be quick. All four flags are in, and grid control can see it too.
 
 They own the SCADA layer, and there's a remote trigger sitting on top of it.
 -> event_attack_mechanism_identified_choices
@@ -1092,7 +1095,7 @@ Last stretch. Anyone still standing with him goes down first.
     ~ return 0
 - not guard_admitted and not security_guard_ko and not checkpoint_passed:
     ~ return 10
-- not vance_met and not robert_vance_ko and not vance_provided_keycard and not level1_card_held and not plant_reader_seen:
+- not vance_met and not robert_vance_ko and not vance_provided_keycard and not level1_card_held and not plant_reader_seen and not vance_is_ally and not vance_card_cloned:
     ~ return 20
 - not vance_provided_keycard and not level1_card_held and not plant_reader_seen:
     ~ return 30
@@ -1152,10 +1155,17 @@ Last stretch. Anyone still standing with him goes down first.
 // spare, never met Vance, Hall 2 already open).
 - not guard_admitted and not security_guard_ko and not checkpoint_passed:
     You're not in yet. Regulator badge at the gate. A routine audit that came early.
-- not vance_met and not robert_vance_ko and not vance_provided_keycard and not level1_card_held and not plant_reader_seen:
-    Find Robert Vance, in the operations office. He can sound the alarm and he knows the plant reader.
+- not vance_met and not robert_vance_ko and not vance_provided_keycard and not level1_card_held and not plant_reader_seen and not vance_is_ally and not vance_card_cloned:
+    Find Robert Vance, in the operations office. He runs the site.
 - not vance_provided_keycard and not level1_card_held and not plant_reader_seen:
-    You need Vance's door card. It's old prox: the cloner copies it while he talks. There's a spare in the security office locker.
+    {vance_is_ally:
+        Vance will let you copy his. Ask him again.
+    - else:
+        You need Vance's door card. It's old prox: the cloner copies it while he talks.
+        {not vance_card_cloned:
+            There's a spare in the security office locker.
+        }
+    }
 - not anomaly_detected and not server_room_reached:
     Prove the screens are lying. The dial on the Rack Bank C wall in Hall 1 isn't on their network.
 - not server_room_reached:
@@ -1199,10 +1209,15 @@ Last stretch. Anyone still standing with him goes down first.
 }
 // Gate minor 2: the head count, whatever route got them out of the fight.
 {not attack_prevented and down_count() >= 1:
-    {down_count() >= 4:
+    {
+    - down_count() >= 4:
         All four. {done_phrases()}.
+    - down_count() == 3:
+        Three of their four are down: {done_phrases()}. Still about: {remaining_names()}.
+    - down_count() == 2:
+        Two of their four are down: {done_phrases()}. Still about: {remaining_names()}.
     - else:
-        That's {down_count()} of 4. {done_phrases()}. Still about: {remaining_names()}.
+        One of their four is down: {done_phrases()}. Still about: {remaining_names()}.
     }
 }
 // Struggling run A (F8): straight back to the hub (as the hint knots do), not a

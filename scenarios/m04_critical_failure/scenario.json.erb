@@ -3611,6 +3611,9 @@ jump_server_ip = vm_ip_for.call('bms_jump_server', '192.168.100.10')
 
     <%# Struggling run A (F4): HaX's night-crew text has been sent (either trigger). %>
     "crew_hint_texted": false,
+    <%# m04 story fix M2/M3: Vance has named the night crew (commit mention or
+        the cost talk). Cipher's crew line waits on this or crew_hint_texted. %>
+    "crew_discussed": false,
 
     <%# Phase 8 final check (F1): Relay turned hostile (the other operatives already
         have cipher_engaged / static_engaged / guard_hostile / voltage_fight_started). %>
