@@ -631,7 +631,7 @@ test("confirm block (S8): on in the crisis and the arrest window, off at the rev
     assert.equal(consoleView(w.G).block, null, 'no block before the strike');
     w.strike();
     assert.equal(w.G.bed2_crisis_live, true);
-    assert.equal(consoleView(w.G).block.message, 'The hijacked pump is on Ward 3, Bed 2.');
+    assert.equal(consoleView(w.G).block.message, 'Restore is on hold until Ward 3 is safe. The pump is on Ward 3, Bed 2.');
     assert.deepEqual(consoleView(w.G).headerLines.map(l => l.text).slice(1), ['WARD 3: A PUMP IS UNDER REMOTE CONTROL. Restore waits until it is safe.']);
     assert.deepEqual(consoleCallsHold(w.G), [false, false], 'no console call in the crisis');
     w.advance(180000);
