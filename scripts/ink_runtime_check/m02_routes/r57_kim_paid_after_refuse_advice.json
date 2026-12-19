@@ -1,9 +1,9 @@
 {
  "globals": {},
  "steps": [
-  { "note": "r57 (S5-33/34): the player told Kim to refuse, then the ransom was paid. She says she held the room off, then the hub opens straight away with no pre-decision briefing." },
+  { "note": "r57 (S5-33/34): the player told Kim to refuse, then the ransom was paid. She says she held the board to it until the player paid from the console, then the hub opens straight away with no pre-decision briefing." },
   { "set": { "ransom_decision_made": true, "paid_ransom": true, "ghost_keys_used": false, "advised_board_refuse": true, "access_explained": true } },
   { "talk": "kim" },
-  { "said": ["I held that room off on your word."], "notSaid": ["The board call's at eight", "It's paid. I'll tell the board it was my decision."] }
+  { "said": ["You told me to refuse, and I held the board to it until you paid from the console."], "notSaid": ["on your word", "The board call's at eight", "It's paid. I'll tell the board it was my decision."] }
  ]
 }

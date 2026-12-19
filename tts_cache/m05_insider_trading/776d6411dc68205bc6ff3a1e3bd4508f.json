@@ -1,0 +1,13 @@
+{
+  "key": "776d6411dc68205bc6ff3a1e3bd4508f",
+  "npc": "narrator",
+  "text": "Most of it's gone. The last batch is on that drive.",
+  "voice": "Algenib",
+  "style": "Cinematic noir detective voice over narrator.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m05_insider_trading",
+  "source": "generate",
+  "generated": "2026-12-19",
+  "recorded_at": "2026-12-19T20:36:29Z"
+}

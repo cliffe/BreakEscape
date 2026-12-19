@@ -84,6 +84,14 @@ def helpdesk_desk_errors(json_data, desks, accounts, err)
     else
       served[npc] << id
     end
+    if desk.key?('phoneLine')
+      line = mfa_room_npcs(json_data).map(&:first).find { |n| n['id'] == desk['phoneLine'] }
+      if !(line && line['npcType'] == 'phone')
+        err.call("#{at}: phoneLine #{desk['phoneLine'].inspect} is not a phone-type room NPC.")
+      elsif hm.phone_line_sources(json_data, desk['phoneLine']).empty?
+        err.call("#{at}: phoneLine #{desk['phoneLine'].inspect} is listed by no phone (a starting phone or a room phone on the line's phoneId whose npcIds, if any, name it), so no player could ring it.")
+      end
+    end
     verify = desk['verify']
     unless hm::VERIFY.include?(verify)
       err.call("#{at}: verify #{verify.inspect} is not one of #{hm::VERIFY.join(', ')}.")

@@ -37,6 +37,8 @@ VAR found_vetting_file = false
 VAR found_pipeline_list = false
 VAR flag4_submitted = false
 VAR recruiter_contacted_player = false
+VAR recruiter_deal_offered = false
+VAR upload_hold_asked = false // Local (m43): the hold-on question was asked once this scene
 VAR patricia_ko = false
 VAR halloran_accused = false
 VAR named_before_portal = false // Synced scenario global: Torres named before flag 3 (D1; set by HaX's torres_identified mapping)
@@ -255,7 +257,7 @@ David Torres: Three months ago I was trying to save my wife.
     #speaker:narrator
     Narrator: The transfer bar ticks to 89 per cent.
 - else:
-    David Torres: Now I'm sixteen minutes from getting people killed.
+    David Torres: At this rate it's done in sixteen minutes.
     #speaker:narrator
     Narrator: The transfer bar ticks to 95 per cent.
 }
@@ -355,12 +357,19 @@ David Torres: And Elena?
 
 Narrator: You make the offer: the trial paid for, and somewhere quiet for the family if it ever gets dangerous.
 
-{recruiter_contacted_player:
+{recruiter_contacted_player and found_pipeline_list:
     Narrator: You tell him the Recruiter rang you tonight, and that she is recruiting other people as well.
     David Torres: She told me I was the only one.
 }
+{recruiter_contacted_player and not found_pipeline_list:
+    Narrator: You tell him the Recruiter rang you tonight.
+    David Torres: She rang you? Then she's already replacing me.
+}
 
 + [I need everything. How she contacts you, how you're paid, who else you've met.]
+    -> torres_accepts_turn
++ [Start with how she reaches you. The rest can wait until the drive is out.]
+    David Torres: She rings. The rest can wait. Pull the drive first.
     -> torres_accepts_turn
 
 // The player holds the envelope and keeps it: he cannot post it, so he is no use to her and no use as a double agent.
@@ -371,8 +380,11 @@ David Torres: Then I can't post it. She'll know by morning, and I'm no use to yo
 
 David Torres: Charges. And you'd pay for Elena?
 
-~ elena_treatment_funded = true
--> arrest_cooperation
++ [Yes. Both.]
+    ~ elena_treatment_funded = true
+    -> arrest_cooperation
++ [Charges, yes. I can't promise Elena.]
+    -> arrest_no_cooperation
 
 === torres_accepts_turn ===
 #speaker:david_torres
@@ -433,7 +445,7 @@ David Torres: So what are you?
 === arrest_family_question ===
 #speaker:david_torres
 
-David Torres: If I'm in a cell, nobody pays for the trial.
+David Torres: If I'm in a cell, nobody finds that money. Not for her.
 
 David Torres: She dies. Sofia and Miguel watch it happen.
 
@@ -653,8 +665,9 @@ David Torres: I did this to save them. And you're going to wreck them anyway.
 + [Pull the drive.]
     Narrator: You pull the USB drive out of the port. The transfer window stalls, then throws an error. The last of it stays in the building. #set_global:upload_drive_pulled:true
     -> upload_stopped
-+ [Hold on. Is the last of it still in the building?]
-    Narrator: The bar is still moving. The drive is the only thing holding it.
++ {not upload_hold_asked} [Hold on. Is the last of it still in the building?]
+    ~ upload_hold_asked = true
+    Narrator: Most of it's gone. The last batch is on that drive.
     -> stop_upload
 
 === upload_stopped ===

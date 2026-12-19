@@ -168,7 +168,7 @@ test('S10c: a reopen at decision_menu reprints the ward status as it is now; lea
     assert.ok(re.filter(Boolean).length <= 9);
 });
 
-test('reopen: the confirm warning is part of decision_menu, owns no choices of its own, and every pass repeats it', () => {
+test('reopen: the confirm warning is part of decision_menu, owns no choices of its own, and a rerun keeps the short header', () => {
     const p = press({ ...ROUTE.escrow });
     p.s.ChooseChoiceIndex(p.choices.findIndex(c => /Send it\. The trusts/.test(c)));
     const first = []; while (p.s.canContinue) first.push(p.s.Continue().trim());
@@ -180,7 +180,9 @@ test('reopen: the confirm warning is part of decision_menu, owns no choices of i
     p.s.variablesState['patient_bed2_deceased'] = true;
     p.s.ChoosePathString('decision_menu');
     const re = []; while (p.s.canContinue) re.push(p.s.Continue().trim());
-    assert.ok(re.includes('CONFIRM SEND?'), 'the warning shows on every pass');
+    // R3 m28: the full warning prints once; a rerun shows only the header with the irreversible fact
+    assert.ok(re.includes('CONFIRM SEND? A send cannot be recalled.'), re.join('|'));
+    assert.ok(!re.some(l => /43 other trusts/.test(l)), 'the full warning is not repeated');
     assert.ok(p.s.currentChoices.some(c => /Confirmed\. Send it all/.test(c.text)));
 });
 
