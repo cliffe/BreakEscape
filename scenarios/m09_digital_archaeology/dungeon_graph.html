@@ -127,8 +127,8 @@
   </div>
 
   <div class="stats">
-    <h2>Critical Path — 4 hops</h2>
-    <div class="crit-path">Get In And Reach The Catalogue Server → Read The Initiative's Ledger → Search The Director's Office → Take Tomb Beta's Server → Report To Netherton</div>
+    <h2>Critical Path — 3 hops</h2>
+    <div class="crit-path">Get In And Reach The Catalogue Server → Read The Initiative's Ledger → Search The Director's Office → Take Tomb Beta's Server</div>
     <div class="note-oos">
       ⚠️&nbsp; Dashed aim arrows = narrative unlock only. A player with physical access to a room may complete an
       objective before the system unlocks that aim. Solid arrows indicate hard dependencies (AND gates, physical
@@ -136,14 +136,14 @@
     </div>
     <table>
       <tr><th>Aims (story objectives)</th><td class="val">6</td></tr>
-      <tr><th>Total tasks</th><td class="val">27</td></tr>
-      <tr><th>Optional tasks</th><td class="val">5 / 27</td></tr>
+      <tr><th>Total tasks</th><td class="val">28</td></tr>
+      <tr><th>Optional tasks</th><td class="val">6 / 28</td></tr>
       <tr><th>VM flag challenges</th><td class="val">4</td></tr>
       <tr><th>AND-gate convergences</th><td class="val">1</td></tr>
       <tr><th>Physical locks (puzzle)</th><td class="val">11</td></tr>
       <tr><th>Rooms</th><td class="val">11</td></tr>
       <tr><th>Puzzle nodes / edges</th><td class="val">67 / 75</td></tr>
-      <tr><th>Story nodes / edges</th><td class="val">6 / 5</td></tr>
+      <tr><th>Story nodes / edges</th><td class="val">9 / 7</td></tr>
     </table>
   </div>
 
@@ -349,15 +349,21 @@
   aim_search_the_office{{"Search The Director's Office"}}
   aim_take_tomb_beta{{"Take Tomb Beta's Server"}}
   aim_report_in{{"Report To Netherton"}}
+  story_talk_to_director_magnus_netherton>"Talk to Director Magnus Netherton"]
+  story_enter_a_room>"Enter a room"]
+  story_room_exited>"room exited"]
 
   aim_get_in -.-> aim_restricted_series
   aim_get_in -.-> aim_read_the_ledger
   aim_read_the_ledger -.-> aim_search_the_office
   aim_search_the_office -.-> aim_take_tomb_beta
-  aim_take_tomb_beta -.-> aim_report_in
+  story_talk_to_director_magnus_netherton -.->|unlockAim| aim_report_in
+  story_enter_a_room -.->|unlockAim| aim_report_in
+  story_room_exited -.->|unlockAim| aim_report_in
 
-  class aim_get_in,aim_read_the_ledger,aim_search_the_office,aim_take_tomb_beta,aim_report_in critical
-  class aim_restricted_series aim`,
+  class aim_get_in,aim_read_the_ledger,aim_search_the_office,aim_take_tomb_beta critical
+  class aim_restricted_series,aim_report_in aim
+  class story_talk_to_director_magnus_netherton,story_enter_a_room,story_room_exited action`,
       integrated: `flowchart TD
 
   classDef room      fill:#0f2d2d,stroke:#22ddcc,color:#a0ffee
@@ -451,6 +457,9 @@
   aim_search_the_office{{"Search The Director's Office"}}
   aim_take_tomb_beta{{"Take Tomb Beta's Server"}}
   aim_report_in{{"Report To Netherton"}}
+  story_talk_to_director_magnus_netherton>"Talk to Director Magnus Netherton"]
+  story_enter_a_room>"Enter a room"]
+  story_room_exited>"room exited"]
 
   door_front_desk --> front_desk
   door_staff_passage --> staff_passage
@@ -531,7 +540,9 @@
   aim_get_in -.-> aim_read_the_ledger
   aim_read_the_ledger -.-> aim_search_the_office
   aim_search_the_office -.-> aim_take_tomb_beta
-  aim_take_tomb_beta -.-> aim_report_in
+  story_talk_to_director_magnus_netherton -.->|unlockAim| aim_report_in
+  story_enter_a_room -.->|unlockAim| aim_report_in
+  story_room_exited -.->|unlockAim| aim_report_in
   vmfl_submit_catalogue_flag -.-> aim_get_in
   door_restricted_stacks -.-> aim_restricted_series
   vmfl_submit_ledger_flag -.-> aim_read_the_ledger
@@ -549,8 +560,9 @@
   class field_laptop,field_kit_link,vmch_submit_catalogue_flag,vmch_submit_ledger_flag,vmch_submit_owner_flag,vmch_submit_control_flag vm
   class andgate1 gate
   class vmfl_submit_catalogue_flag,vmfl_submit_ledger_flag,vmfl_submit_owner_flag,vmfl_submit_control_flag flag
-  class aim_get_in,aim_read_the_ledger,aim_search_the_office,aim_take_tomb_beta,aim_report_in critical
-  class aim_restricted_series aim
+  class aim_get_in,aim_read_the_ledger,aim_search_the_office,aim_take_tomb_beta critical
+  class aim_restricted_series,aim_report_in aim
+  class story_talk_to_director_magnus_netherton,story_enter_a_room,story_room_exited action
 
   classDef optional stroke-dasharray:5 2
   class placement_record_hl2015_0477,harwick_lowe_dead_files,key_ring_dock_office,rent_ledger,crate_stencilled_beta optional
