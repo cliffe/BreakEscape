@@ -623,6 +623,12 @@ hax_maps << text_map("game_loaded", "globalVars.recruiter_secret === 'denied' &&
                      "You told her you never dealt with her in October. I'll remember that.", msg_delay: 18000)
 # PX t4, appended last (mapping indexes): answer_the_offer opens when the Recruiter's call starts.
 hax_maps << { "eventPattern" => "global_variable_changed:recruiter_call_started", "condition" => "value === true", "onceOnly" => true, "unlockTask" => "answer_the_offer" }
+# OC13, appended last (mapping indexes): HaX texts once when Dillard sees a knockout in the open stacks.
+# npc_ko carries npcId only (no room), so this gates on old_coyote, the other NPC in that room.
+hax_maps << text_map("npc_ko:old_coyote",
+                     "data.npcId === 'old_coyote' && globalVars.tran_alerted && !globalVars.archive_guard_ko",
+                     "Dillard saw that. He's not moving yet. Don't give him a reason.",
+                     msg_delay: 5000)
 
 rec_maps = []
 rec_maps << { "eventPattern" => "room_entered:restricted_cage", "setGlobal" => { "in_cage" => true }, "cooldown" => 0 }
