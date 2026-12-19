@@ -15,6 +15,8 @@ VAR redirect_window_closed = false
 VAR hollis_resolved = ""
 VAR elena_outcome = ""
 VAR mercer_fate = ""
+VAR mercer_deferred = false // Synced scenario global: player left Mercer at the console with "Not yet"
+VAR mercer_left = false // Synced scenario global: Mercer walked after the 90 s deferral
 VAR elena_ko = false
 VAR hollis_ko = false
 VAR mercer_ko = false
@@ -291,6 +293,10 @@ Meltdown. Passed up and confirmed.
 // ===========================================
 
 === hub ===
+// m4: Hollis is swinging (resolved "ko" at fight start, hollis_ko only once he is down).
+{hollis_resolved == "ko" and not hollis_ko:
+    -> hub_fight
+}
 
 // --- PASS 4 (design review fix 1): the debrief waits for the player, so the
 // plant and the vault stay open after the abort. The fallback timer sets
@@ -375,6 +381,13 @@ Meltdown. Passed up and confirmed.
     #exit_conversation
     -> hub
 
+=== hub_fight ===
+You're in a fight. Close this and deal with Hollis.
++ [I'll check back in.]
+    I'm here. Go.
+    #exit_conversation
+    -> hub
+
 // ===========================================
 // PASS 5 scenario design r1 (D1): WHERE DO I STAND?
 // Names the first step not yet done, in mission order. Each test asks whether a
@@ -420,6 +433,13 @@ Meltdown. Passed up and confirmed.
     Grid's held, but Mercer's feeders are still open. Get them closed, then tell me to bring you in.
 - grid_saved and debrief_requested and flag1_submitted and flag2_submitted and flag3_submitted and flag4_submitted:
     It's done. Netherton's waiting. Next door you go through, he's on the link.
+- grid_saved and flag1_submitted and flag2_submitted and flag3_submitted and flag4_submitted and mercer_fate == "" and not mercer_deferred and not mercer_left:
+    {breakers_lost:
+        It's done, but not clean. Twelve substations went dark and they're still down. The other hundred and thirty-five are lit.
+        Mercer's still at the console. Face him if you want, then tell me to bring you in.
+    - else:
+        It's done. The grid's holding. Mercer's still at the console. Face him if you want, then tell me to bring you in.
+    }
 - grid_saved and flag1_submitted and flag2_submitted and flag3_submitted and flag4_submitted:
     {breakers_lost:
         It's done, but not clean. Twelve substations went dark and they're still down. The other hundred and thirty-five are lit.
@@ -647,6 +667,9 @@ Meltdown. Passed up and confirmed.
 {not (flag1_submitted and flag2_submitted and flag3_submitted and flag4_submitted):
     Not yet. Put the rest of the flags through the relay and he's on straight after.
 - else:
+    {mercer_deferred and not mercer_left and mercer_fate == "":
+        Mercer's still at the console. Bring you in now and he's gone before the police reach that room.
+    }
     {not generator_hall_reached or not found_mole_evidence:
         {grid_saved:
             All four flags are in. Once he's on, the night's over.

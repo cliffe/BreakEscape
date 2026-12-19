@@ -235,7 +235,6 @@ Narrator: Dead air, then the ordinary hiss of the line.
 - redirect_call_done:
     We have already talked about your team. Now I have a plant to take down.
 - projection_revised:
-    Ten minutes before your team is too committed to move.
     You've found the discrepancy. Good. Now watch how long it takes you to act on it.
 - else:
     Ten minutes before your team is too committed to move.
@@ -268,7 +267,7 @@ Stop this, and something else fails. Someone else dies. You simply won't be in t
 // lint: call-knot
 {redirect_window_closed or team_assignment == "trojan_horse":
     Your team's committed now. That choice is made.
-- else:
+- projection_revised and not team_redirected:
     You can still move your team. I'd hurry, but that's your business.
 }
 
@@ -435,7 +434,7 @@ But the grid was never the point.
     They do. And I have written every one of them down.
     -> t1_close
 + [Then what is it about?]
-    Everyone who chose tonight. I'm keeping the list.
+    I know the names of everyone who chose tonight. I'm keeping the list.
     -> t1_close
 
 === t1_close ===
@@ -484,10 +483,6 @@ But the grid was never the point.
     }
 }
 
-{team_redirected:
-    And you moved them. Not everyone does.
-}
-
 -> sign_off_choices
 
 // PASS 3 (E13): choices-only, so a re-navigation replays none of the text above.
@@ -516,7 +511,7 @@ But the grid was never the point.
         }
     }
 }
-You'll have the figures too. Then we'll both know the same thing about you.
+You'll have the figures too. Then you'll know what your choice cost, and so will I.
 
 Narrator: The line goes quiet. The log shows the calls now: no number against any of them.
 
@@ -671,7 +666,7 @@ voice: Stop this, and something else fails. Someone else dies. You simply won't 
 // still redirect that they can't.
 {redirect_window_closed or team_assignment == "trojan_horse":
     voice: Your team's committed now. That choice is made.
-- else:
+- projection_revised and not team_redirected:
     voice: You can still move your team. I'd hurry, but that's your business.
 }
 voice: Park, you can start.
@@ -685,7 +680,7 @@ voice: Park, you can start.
     ~ heard_t30 = true
     ~ late_first_contact = true
 }
-voice: The man in your control room would give you his figure and defend it to your face.
+voice: Mercer would give you his figure and defend it to your face.
 // M6: "the other two" is wrong when the player covered nothing; branch as t5_close does.
 {team_assignment == "":
     voice: You covered nothing tonight. You'll name all three eventually, to your director, by morning.
@@ -711,7 +706,7 @@ voice: The man in your control room would give you his figure and defend it to y
     voice: Closer than I expected. Not close enough to be comfortable.
     voice: But the grid was never the point.
 }
-voice: Everyone who chose tonight. I'm keeping the list.
+voice: I know the names of everyone who chose tonight. I'm keeping the list.
 // M6: "them" had no referent in the message; name it, as the live call does.
 voice: Eight point four million people. I have written every one of them down.
 -> DONE
