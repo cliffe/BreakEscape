@@ -342,7 +342,7 @@
     "helpdesks": {
       "x-id-map": true, "x-serverOnly": true, "x-servedBy": "bootstrap helpdeskForms",
       "type": "object",
-      "description": "Helpdesk recovery (MFA plan S8b, feature A23): desk id to a desk, a room NPC who will reset an account's password or move its second sign-in step to the player's own phone after checking the caller under one rule. Withheld from the bootstrap; the browser gets only helpdeskForms (per desk: npc, resets, questionLabels). One NPC serves at most one desk.",
+      "description": "Helpdesk recovery (MFA plan S8b, feature A23): desk id to a desk, a room NPC who will reset an account's password or move its second sign-in step to the player's own phone after checking the caller under one rule. Withheld from the bootstrap; the browser gets only helpdeskForms (per desk: npc, resets, questionLabels, and triesLeftGlobal when set). One NPC serves at most one desk.",
       "propertyNames": { "pattern": "^[a-z][a-z0-9_]{0,63}$" },
       "additionalProperties": {
         "type": "object",
@@ -355,6 +355,7 @@
           "maxTries": { "type": "integer", "minimum": 1, "maximum": 9, "description": "Refusals for one username before the desk stops serving it for five minutes. Default 3." },
           "onFailGlobal": { "type": "string", "minLength": 1, "description": "Optional. A declared boolean global (initial false) the server sets true when a wrong answer uses up maxTries. Server-owned: a client sync cannot clear it. A burned desk refuses every later request." },
           "lastTryWarning": { "type": "string", "minLength": 1, "maxLength": 200, "description": "Optional, and only on a desk with onFailGlobal (a validator error otherwise). Plain text the desk NPC says when a wrong answer leaves exactly one try. No default: absent means no warning." },
+          "triesLeftGlobal": { "type": "string", "minLength": 1, "description": "Optional. A declared number global (whole-number initial value) the browser writes a refusal's triesLeft into (per desk and typed username), before helpdesk_<desk>_result. Not written on a grant or a cancel. Sent to the browser in helpdeskForms; it cannot be an onFailGlobal." },
           "resets": { "type": "array", "items": { "type": "string", "enum": ["password", "mfa"] }, "uniqueItems": true, "description": "What the desk will do: password (issue the account's creds.resetPassword) and mfa (move the account's second step to the player's own phone)." },
           "phoneLine": { "type": "string", "minLength": 1, "x-ref": "npc", "description": "Optional. A phone-type room NPC (a phone line) that reaches this desk. The desk is then served without meeting its person once the player could ring that line: a starting phone or a room phone on the line's phoneId lists it (npcIds, if any, name it) and the server has served that room. Without it the desk needs its person met in person." },
           "questionLabels": { "type": "object", "x-id-map": true, "additionalProperties": { "type": "string", "minLength": 1, "maxLength": 40 }, "description": "Question id to the form's field label, 40 characters at most. Sent to the browser." },
