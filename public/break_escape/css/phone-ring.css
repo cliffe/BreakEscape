@@ -178,6 +178,8 @@
   bottom: auto;
   height: auto;
   width: 100%;
+  /* padding and border inside the 100%, or the strip overflows the phone by 24px */
+  box-sizing: border-box;
   flex-shrink: 0;
   z-index: 50;
   flex-direction: row;
@@ -197,6 +199,8 @@
   line-height: 16px;
   color: #e8f0f4;
   pointer-events: none;
+  /* a flex child: lets the line wrap beside Hang up instead of clipping */
+  min-width: 0;
 }
 
 .phone-incoming-call-held button {
