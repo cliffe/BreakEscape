@@ -165,6 +165,22 @@ test('ringer call screen does not mark the thread read; a held text still barks 
     assert.equal(w.shown[0]._threadRow, row);
 });
 
+test('a bark dropped as already shown on a ringer call screen leaves that contact\'s texts unread', () => {
+    const w = world();
+    const row = { type: 'npc', text: 'Earlier text.', read: false };
+    w.rows.hax.push(row);
+    window.MinigameFramework.currentMinigame = { _sceneType: 'phone-chat', currentNPCId: 'hax', params: { ringerCall: { direction: 'incoming' } } };
+    try {
+        w.bark._markThreadRead('hax');
+        assert.equal(row.read, false, 'call screen draws no history, so nothing is marked read');
+        window.MinigameFramework.currentMinigame = { _sceneType: 'phone-chat', currentNPCId: 'hax', params: {} };
+        w.bark._markThreadRead('hax');
+        assert.equal(row.read, true, 'an open plain thread still marks read');
+    } finally {
+        window.MinigameFramework.currentMinigame = null;
+    }
+});
+
 test('a text waiting in barkQueue is dropped after its thread is read', async () => {
     const w = world();
     const process = NPCBarkSystem.prototype._processBarkQueue;

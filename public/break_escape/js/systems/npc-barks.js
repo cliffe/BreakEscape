@@ -506,6 +506,9 @@ export default class NPCBarkSystem {
   _markThreadRead(npcId) {
     // main.js builds this system with no manager (as _isSpeech notes): use the global one
     const manager = this.npcManager || (typeof window !== 'undefined' ? window.npcManager : null);
+    // A ringer call screen for this contact draws no history: its texts stay unread (R2 n1)
+    const open = (typeof window !== 'undefined') ? window.MinigameFramework?.currentMinigame : null;
+    if (open?._sceneType === 'phone-chat' && open.currentNPCId === npcId && open.params?.ringerCall) return;
     const rows = manager?.conversationHistory?.get?.(npcId) || [];
     for (const r of rows) {
       if (r && !r.read && (r.type === 'npc' || r.type === 'call')) r.read = true;
