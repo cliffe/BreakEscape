@@ -136,6 +136,7 @@ Starts: trained Tesseract's student; "the rest" is held for six (haxp sets hax_r
 
 | Gives away | Gate | Pointer |
 |---|---|---|
+| Phone hub: at most five choices. "Where are we?" and "That's all." stay. Briefing questions retire at flag 1. Sleeper asks come one at a time (door log, then sign-out, then ten past). | `hax:support_hub` | `hax:support_hub` |
 | Door log: 02:10, "Malhotra's badge. Malhotra was on with me at ten past."; "A door log proves a card was there." | clue_door_log and whodunit_live | `hax:door_log` |
 | Sign-out: "Opened one fifty-two. Kowalczyk and Arakawa." | clue_bench_log and whodunit_live | `hax:signout` |
 | Alibis: Arakawa "at the gate with you"; Malhotra with her; Vector and Phantom at the table | whodunit_live; per officer present or KO | `hax:alibi` |
@@ -317,6 +318,8 @@ Branch from `door_branch()`: shown, unshown, arrested, silent (silent has no sce
 ## 5. World facts
 
 Places: forward post (two vans, folding table, gate hut), blast tunnel, security office, workshop floor, power room, server hall, gallery, core. Helena (m09 archive). Billings (Arakawa's road home). Seattle first on the plotting board.
+
+After the gallery shutter is cut, the power room panels stutter (`sc` power_room lighting variant on `gallery_shutter_cut`; `LIGHTING_PLAN.md`).
 
 Organisations: SAFETYNET, the Council, ENTROPY, Zero Day, Critical Mass, Social Fabric, HashChain, the Recruiter.
 
