@@ -488,7 +488,8 @@ test('a re-ring after the hold cap gets a fresh 20 s menu hold', async () => {
         await w.advance(PHONE_MENU_HOLD_MS + SCRIPTED_CALL_START_MS + 500);
         assert.ok(w.fw.currentMinigame?.params?.ringerCall, 'opened after the first cap');
         phone.gameState.isActive = false;
-        w.win.lastPlayerHitAt = () => w.win.performance.now();
+        const hitAt = w.win.performance.now();
+        w.win.lastPlayerHitAt = () => hitAt;
         w.fw.endMinigame(false);
         await w.advance(100);
         assert.equal(w.ringer.stateOf('caller'), 'queued', 'row 26: forced call requeued after a hit');
