@@ -1,15 +1,24 @@
 {
  "steps": [
-  {"note": "R12: the two protective options on the phone. Warn Kevin sets warn; leaving the files for investigators sets evidence. Both mark Kevin protected, and the confront option only sets the framing flag."},
+  {"note": "R12: the phone briefs the Kevin frame-up. Planted files only get the forensic steer; the contingency file gets warn-or-leave. Warning Kevin and leaving the files for investigators both mark him protected; the phone briefing itself does not set kevin_choice."},
+  {"set": {"framing_evidence_seen": true}},
+  {"talk": "phone", "picks": ["These files point at Kevin", "Understood"]},
+  {"said": ["[choice] These files point at Kevin. Do I trust them?", "Read those files carefully", "Who filed what"],
+   "notSaid": ["Warn him, or leave it for the investigators", "[choice] Derek's framing Kevin"]},
+  {"expect": {"kevin_choice": "", "kevin_protected": false}},
   {"set": {"contingency_file_read": true}},
-  {"talk": "phone", "knot": "contingency_options", "picks": ["Confront Kevin with Derek's planted evidence", "Let's see what he says for himself", "Understood."]},
-  {"said": ["Show him what Derek planted. Then make the call"]},
-  {"expect": {"framing_evidence_seen": true, "kevin_choice": ""}},
-  {"talk": "phone", "knot": "contingency_options", "picks": ["Warn Kevin directly", "I'll take that risk", "Got it. I'll be careful"]},
-  {"said": ["Understood. Find Kevin, tell him what's coming"], "notSaid": ["Kevin walks away clean without ever knowing"]},
-  {"expect": {"kevin_choice": "warn", "kevin_protected": true}},
-  {"talk": "phone", "knot": "contingency_options", "picks": ["Leave evidence clearing Kevin", "That's the smarter play", "Got it. It's done."]},
-  {"said": ["Kevin walks away clean without ever knowing"], "notSaid": ["Just know that choice has consequences"]},
+  {"talk": "phone", "reload": "page", "picks": ["Derek's framing Kevin", "Understood"]},
+  {"said": ["[choice] Derek's framing Kevin. What do I do?", "Warn him, or leave it for the investigators", "If you warn him, keep it quiet"],
+   "notSaid": ["Read those files carefully"]},
+  {"expect": {"kevin_choice": "", "kevin_protected": false}},
+  {"talk": "kevin", "knot": "hub", "picks": ["I need to tell you something about Derek", "Kevin. Stop. Derek is planning", "Act normal. We handle Derek"]},
+  {"said": ["Fake logs, forged emails, all pointing to you", "Act normal. Okay. I can do that"],
+   "notSaid": ["So I'll be protected without even knowing how"]},
+  {"expect": {"kevin_choice": "warn", "kevin_protected": true, "kevin_advice": "calm"}},
+  {"set": {"kevin_choice": "", "kevin_protected": false, "kevin_advice": "", "framing_evidence_seen": true}},
+  {"talk": "kevin", "reload": "page", "knot": "hub", "picks": ["I have evidence that implicates you", "He's not. We have his contingency files", "Leave the contingency files visible"]},
+  {"said": ["He actually wrote down what he was planning to do to me", "So I'll be protected without even knowing how"],
+   "notSaid": ["Act normal. Okay. I can do that"]},
   {"expect": {"kevin_choice": "evidence", "kevin_protected": true}}
  ]
 }

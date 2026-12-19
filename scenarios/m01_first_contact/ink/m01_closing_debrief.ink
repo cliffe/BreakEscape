@@ -581,7 +581,8 @@ Agent HaX: And you built a case on evidence Derek manufactured specifically to d
 
 === security_audit_review ===
 {kevin_gear_all and not kevin_ko and kevin_choice != "warn" and kevin_choice != "evidence":
-    Agent HaX: You took the lockpicks and the keycard in one go. Every door you badged through is logged under Kevin's name. If this ends up in court, he's the one explaining it.
+    Agent HaX: You took the lockpicks and the keycard in one go.
+    Agent HaX: Every door you badged through is logged under Kevin's name. If this ends up in court, he's the one explaining it.
 }
 {security_audit_completed:
     -> audit_feedback

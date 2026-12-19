@@ -15,6 +15,7 @@ const inkjs = require(join(root, 'public/break_escape/assets/vendor/ink.js'));
 const Story = inkjs.Story || (inkjs.default && inkjs.default.Story);
 const json = readFileSync(join(root, 'scenarios/m01_first_contact/ink/m01_phone_agent0x99.json'), 'utf8').replace(/^﻿/, '');
 const DEBRIEF = /ready for debrief/;
+const LAUNCHED_REPORT = /It went through\. I'm ready to report/;
 
 function story(vars) {
     const s = new Story(json);
@@ -41,8 +42,11 @@ test('F5: no debrief choice until the player has reported what ENTROPY plans', (
 
 test('F5: a launched attack is gated the same way', () => {
     const v = { entropy_reveal_read: true, player_launched_attack: true };
-    assert.ok(!labels(hub({ ...v, operation_shatter_reported: false })).some((l) => DEBRIEF.test(l)));
-    assert.ok(labels(hub({ ...v, operation_shatter_reported: true })).some((l) => DEBRIEF.test(l)));
+    const before = labels(hub({ ...v, operation_shatter_reported: false }));
+    assert.ok(!before.some((l) => DEBRIEF.test(l) || LAUNCHED_REPORT.test(l)));
+    const after = labels(hub({ ...v, operation_shatter_reported: true }));
+    assert.ok(after.some((l) => LAUNCHED_REPORT.test(l)), 'launched hub offers the report-ready label');
+    assert.ok(!after.some((l) => DEBRIEF.test(l)), 'abort debrief label stays hidden after a launch');
 });
 
 test('F5: the report option still completes the task', () => {

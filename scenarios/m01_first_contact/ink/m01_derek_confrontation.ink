@@ -67,7 +67,7 @@ You're not an IT contractor. And you've found Operation Shatter.
     ~ confrontation_approach = "evidence_based"
     ~ derek_knows_safetynet = true
     -> confrontation_choice
-+ {found_casualty_projections && not architect_letter_taken} [I have the archive and the network map. It's over, Derek. What happens next is up to you.]
++ {found_casualty_projections && not architect_letter_taken} [I have the archive and network map. It's over, Derek.]
     ~ confrontation_approach = "evidence_based"
     ~ derek_knows_safetynet = true
     -> confrontation_choice
