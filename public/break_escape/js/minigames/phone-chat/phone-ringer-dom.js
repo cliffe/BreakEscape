@@ -94,6 +94,17 @@ export function installPhoneRinger(win = window) {
         if (!m.gameState?.isActive) return null;
         return (m.phoneId || 'player_phone') === callerPhoneId(npcId) ? m : null;
     };
+    /**
+     * Host phone open on a different contact, with a choice menu showing or a line still typing.
+     * The call still rings inside the phone; opening waits (phone-ringer.js PHONE_MENU_HOLD_MS).
+     */
+    const phoneMenuHold = (npcId) => {
+        const phone = hostPhone(npcId);
+        if (!phone) return false;
+        const thread = phone.currentNPCId;
+        if (!thread || thread === npcId) return false;
+        try { return phone.incomingCallShouldWait?.() === true; } catch (e) { return false; }
+    };
 
     // ---- banner and pill ---------------------------------------------------------
     let ownedCallId = null;
@@ -411,6 +422,7 @@ export function installPhoneRinger(win = window) {
             return !(info && info.second) && queuedBeats();
         },
         phoneHost: (npcId) => !!hostPhone(npcId),
+        phoneMenuHold,
         answering() { try { win.playerPoses?.phoneLead?.(); } catch (e) { /* cosmetic */ } },
         conversationOpen() {
             return isConversation(openMinigame()) || sceneActive();

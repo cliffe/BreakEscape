@@ -35,6 +35,9 @@
  *                        it. ringBlocked(npcId), openBlocked({ npcId, second? }) and
  *                        minigameOpen(npcId) then treat that phone as no obstacle. Any other
  *                        open phone-chat (a desk phone, a DM app) is a minigame (row 12).
+ *     phoneMenuHold(npcId) true when that host phone is on a different contact and a choice
+ *                        menu is showing or a line is still typing: an answered call waits
+ *                        (PHONE_MENU_HOLD_MS of unpaused time at most) instead of taking over.
  *   Effects
  *     openCall(offer, info)  start the call's phone-chat; returns falsy when it did not open.
  *                            info = { ringerCall: {id, direction, callback}, resume,
@@ -96,6 +99,8 @@ export const HIT_QUIET_MS = 4000;
 export const HOLD_MAX_MS = 90000;
 /** Sweep item 9: the longest a queued or ringing offer is held by an active tutorial step, in unpaused time. */
 export const TUTORIAL_HOLD_MS = 20000;
+/** Longest an answered call waits while the player's phone is mid-choice or still typing on another contact, in unpaused time. */
+export const PHONE_MENU_HOLD_MS = 20000;
 export const DIAL_MS = 2500;
 export const RING_OUT_MS = 6000;
 export const SCRIPTED_CALL_START_MS = 500;
@@ -213,6 +218,19 @@ export function createPhoneRinger({ adapter, clock } = {}) {
         return true;
     }
 
+    /**
+     * The host phone is on another contact and mid-choice or still typing. Hold an answered
+     * call for at most PHONE_MENU_HOLD_MS of unpaused time, then open even if the menu is still up.
+     * The call still rings (in-phone panel); this only delays opening.
+     */
+    function phoneMenuHold(o) {
+        if (!o) return false;
+        if (o.menuHoldMs >= PHONE_MENU_HOLD_MS) { o.menuHolding = false; return false; }
+        if (call('phoneMenuHold', o.npcId) !== true) { o.menuHolding = false; return false; }
+        o.menuHolding = true;
+        return true;
+    }
+
     function pillShowing(o) {
         return !!o && o.state === 'held' && !!call('minigameOpen', o.npcId)
             && !call('conversationOpen') && !call('knockedOut');
@@ -314,6 +332,7 @@ export function createPhoneRinger({ adapter, clock } = {}) {
                 if (active.disableClose || !call('ringHidden', active.npcId)) active.ringMs += dt;
             }
             else if (active.state === 'held' && (pillShowing(active) || connectingInPhone(active))) active.holdMs += dt;
+            if (active.menuHolding) active.menuHoldMs += dt;
         }
         // Sweep item 9: a queued head (or a ringing offer requeued behind the tutorial step) accrues its
         // tutorial-hold time while runOnce says it is holding. Only one offer holds at a time.
@@ -625,8 +644,9 @@ export function createPhoneRinger({ adapter, clock } = {}) {
             o.answerSeconds = Math.floor((auto ? Math.min(total, AUTO_ANSWER_MS) : total) / 1000);
         }
         ringtone(false);
-        if (cannotOpenNow(false, o.npcId)) {
-            // Row 12: held. The ring has stopped for good.
+        if (cannotOpenNow(false, o.npcId) || phoneMenuHold(o)) {
+            // Row 12: held. The ring has stopped for good. A host phone mid-choice on another
+            // contact holds the same way: the in-phone panel stays, the thread is not displaced.
             o.state = 'held';
             save(o);
             render();
@@ -691,7 +711,7 @@ export function createPhoneRinger({ adapter, clock } = {}) {
         // term and the ringer's own `closed`: the call is answered, so it is connected
         // (opening included, 2.2) and a beat or the ending waits for it. It does hold
         // while paused (m8).
-        if (cannotOpenNow(true, o.npcId)) {
+        if (cannotOpenNow(true, o.npcId) || phoneMenuHold(o)) {
             if (closed) giveUp(o); else backToHeld(o);
             return;
         }
@@ -897,7 +917,7 @@ export function createPhoneRinger({ adapter, clock } = {}) {
             // Row 18: the hold limit, only while the pill shows (advance() counts only then).
             if (!o.disableClose && o.holdMs >= HOLD_MAX_MS) { miss(o, 'rang_off'); again = true; return; }
             // Rows 13 to 16: open once nothing blocks it; row 19 and the second check follow.
-            if (!cannotOpenNow(false, o.npcId) && now() >= o.retryAt) { beginOpen(o); }
+            if (!cannotOpenNow(false, o.npcId) && !phoneMenuHold(o) && now() >= o.retryAt) { beginOpen(o); }
         }
         // Row 8: the head of the queue starts ringing.
         if (!active && queue.length > 0) {
@@ -960,6 +980,8 @@ export function createPhoneRinger({ adapter, clock } = {}) {
             tutHoldMs: 0,
             tutStep: undefined,
             tutHolding: false,
+            menuHoldMs: 0,
+            menuHolding: false,
             started: false,
             rering: false,
             resumeCall: false,

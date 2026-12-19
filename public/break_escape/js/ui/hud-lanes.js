@@ -814,6 +814,9 @@ export function measureMinigame(doc, win, cursor = null) {
       if (texts.length) texts[texts.length - 1].newest = true;
     }
     mg.querySelectorAll(MINIGAME_CONTROLS.join(', ')).forEach(add);
+    // The terminal skip hint is pointer-events: none, so it is not a control; toasts and phone
+    // texts must still keep off it (m07 proof G: a toast sat on "Space, Enter or click to skip").
+    mg.querySelectorAll('#phone-skip-hint, .phone-skip-hint').forEach((el) => { if (!el.hidden) add(el); });
     mg.querySelectorAll('*').forEach((el) => { if (!seen.has(el) && pointerCursor(el, cursor)) add(el); });
     for (const c of mg.querySelectorAll('canvas')) {
       if (c.classList.contains('person-chat-portrait')) continue;

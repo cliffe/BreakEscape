@@ -355,6 +355,22 @@ export class PhoneChatMinigame extends MinigameScene {
     hideIncomingCall() { this.ui?.hideIncomingCall?.(); }
 
     /**
+     * True while a choice menu is showing or a line is still typing (or a choice is in flight).
+     * The ringer reads this so an incoming call does not take over mid-choice on another contact.
+     */
+    incomingCallShouldWait() {
+        if (!this.currentNPCId) return false;
+        const ui = this.ui;
+        if (ui?._choicesUp?.()) return true;
+        if (ui?.isTypewriting?.()) return true;
+        if (this._paceWake || ui?._paceActive) return true;
+        if (this._handlingChoice) return true;
+        const ind = ui?.elements?.typingIndicator;
+        if (ind && ind.style && ind.style.display && ind.style.display !== 'none') return true;
+        return false;
+    }
+
+    /**
      * Handle keyboard input
      * @param {KeyboardEvent} event - Keyboard event
      */
