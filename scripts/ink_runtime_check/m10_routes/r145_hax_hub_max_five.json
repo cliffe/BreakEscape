@@ -1,0 +1,216 @@
+{
+ "imports": {
+  "m06_assets_seized": true
+ },
+ "steps": [
+  {
+   "note": "HaX phone hub: at most five choices. Sticky Where are we? and That's all. stay. Briefing topics retire at flag 1. After flag 2 the hatch stays the next-step ask."
+  },
+  {
+   "set": {
+    "briefing_played": true
+   }
+  },
+  {
+   "talk": "phone",
+   "picks": []
+  },
+  {
+   "maxChoices": 5
+  },
+  {
+   "said": [
+    "Why does he want me?",
+    "The hour.",
+    "The head start.",
+    "Where are we?",
+    "That's all."
+   ],
+   "notSaid": [
+    "How are you?"
+   ]
+  },
+  {
+   "set": {
+    "door_scene_done": true,
+    "guide1_offered": true
+   }
+  },
+  {
+   "talk": "phone",
+   "picks": []
+  },
+  {
+   "maxChoices": 5
+  },
+  {
+   "said": [
+    "Their monitoring. Where do I start?",
+    "Why does he want me?",
+    "Field guide.",
+    "Where are we?",
+    "That's all."
+   ],
+   "notSaid": [
+    "The hour.",
+    "The head start.",
+    "How are you?"
+   ]
+  },
+  {
+   "talk": "phone",
+   "picks": [
+    "Why does he want me",
+    "He's wrong",
+    "That's all"
+   ]
+  },
+  {
+   "talk": "phone",
+   "picks": []
+  },
+  {
+   "maxChoices": 5
+  },
+  {
+   "said": [
+    "The hour."
+   ]
+  },
+  {
+   "set": {
+    "flag1_submitted": true
+   }
+  },
+  {
+   "talk": "phone",
+   "picks": []
+  },
+  {
+   "maxChoices": 5
+  },
+  {
+   "said": [
+    "The power room?",
+    "Where are we?",
+    "That's all."
+   ],
+   "notSaid": [
+    "Why does he want me?",
+    "The hour.",
+    "The head start.",
+    "How are you?",
+    "The fence."
+   ]
+  },
+  {
+   "talk": "phone",
+   "picks": [
+    "The power room",
+    "That's all"
+   ]
+  },
+  {
+   "talk": "phone",
+   "picks": []
+  },
+  {
+   "maxChoices": 5
+  },
+  {
+   "said": [
+    "The fence."
+   ]
+  },
+  {
+   "set": {
+    "flag2_submitted": true,
+    "backdoor_channel_live": true,
+    "backdoor_closed": false,
+    "share_zero_day": "live",
+    "power_room_entered": true,
+    "workshop_entered": true,
+    "breach_open": true
+   }
+  },
+  {
+   "talk": "phone",
+   "picks": []
+  },
+  {
+   "maxChoices": 5
+  },
+  {
+   "said": [
+    "What's still live?",
+    "The hatch?",
+    "Where are we?",
+    "That's all."
+   ],
+   "notSaid": [
+    "The backdoor.",
+    "The power room?",
+    "Why does he want me?"
+   ]
+  },
+  {
+   "talk": "phone",
+   "picks": [
+    "What's still live",
+    "That's all"
+   ]
+  },
+  {
+   "said": [
+    "Zero Day's is live."
+   ]
+  },
+  {
+   "talk": "phone",
+   "picks": []
+  },
+  {
+   "maxChoices": 5
+  },
+  {
+   "said": [
+    "The backdoor.",
+    "The hatch?",
+    "Where are we?",
+    "That's all."
+   ],
+   "notSaid": [
+    "What's still live?"
+   ]
+  },
+  {
+   "set": {
+    "clue_door_log": true,
+    "clue_bench_log": true,
+    "whodunit_live": true,
+    "door_log_given": true
+   }
+  },
+  {
+   "talk": "phone",
+   "picks": []
+  },
+  {
+   "maxChoices": 5
+  },
+  {
+   "said": [
+    "The hatch?",
+    "I know who WREN is.",
+    "Who signed for the case?",
+    "Where are we?",
+    "That's all."
+   ],
+   "notSaid": [
+    "What's still live?",
+    "The backdoor.",
+    "Who was where at ten past?"
+   ]
+  }
+ ]
+}

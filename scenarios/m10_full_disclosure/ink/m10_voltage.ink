@@ -60,7 +60,8 @@ VAR volt_missed = false     // escaped: a miss ended the talk
     -> captured_menu
 }
 ~ volt_c_seen = true
-Voltage (Critical Mass): You checked my sums. Now check this.
+Narrator: The van team has walked Voltage down in cuffs. He's already reading the switchgear.
+Voltage (Critical Mass): Albion's agent. Your people brought me out of a cell for some wiring.
 Voltage (Critical Mass): A new feed cable-tied onto a board from 1962. It'll hold. Just.
 Voltage (Critical Mass): Let me do it. It's quicker. Or do it yourself, and I'll tell you which one's the gallery camera.
 -> captured_menu

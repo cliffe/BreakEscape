@@ -9,8 +9,8 @@ INCLUDE m10_carryover_vars.ink
 // tripwire_call, ladder_call, stair_call, gallery_open_call, cut_call. Each ends
 // #exit_conversation then -> DONE: a phone thread whose story has ended
 // restarts at start on the next open (m09 CONTRACT §455), and no call knot
-// diverts into start, support_hub or a hub topic. No narrator, no printed
-// variable, in any call knot.
+// diverts into start, support_hub or a hub topic. No printed variable in any
+// call knot. M11: the KO cut call opens with one unvoiced Narrator line.
 // HaX's own lines take no prefix (phone-self-prefix). Netherton, Malhotra,
 // Nightshade and the raid team speak on the net with their prefixes.
 // ================================================
@@ -26,17 +26,26 @@ VAR hax_backdoor_asked = false
 VAR hax_console_asked = false
 VAR hax_vault_asked = false
 VAR hax_hatch_asked = false
+VAR hax_live_asked = false  // hub gate: What's still live retires after the first ask
 VAR hax_alibi_told = false  // scenario design R3: the alibi breakdown has been given (independent of clue_alibi)
 VAR hax_monitor_asked = false  // educational R1 (E-m6): the flag-1 concept steer
 VAR hax_box_asked = false      // educational R1 (E-m6): the flag-4 concept steer
 VAR hax_suspect = ""
 VAR hax_last_warned = false  // PX slice 1c A: the second-name warning has been said
+VAR cut_ko_told = false   // M11: the KO narration has shown
 
 === function hax_guide_ready() ===
 ~ return (guide1_offered and not guide1_given and not flag1_submitted) or (guide2_offered and not guide2_given and not flag2_submitted) or (guide3_offered and not guide3_given and not flag3_submitted) or (guide4_offered and not guide4_given and not flag4_submitted)
 
 === function hax_quintero_free() ===
 ~ return not quintero_ko and officer_out != "quintero"
+
+=== function hax_console_pending() ===
+~ return head_start_killed == "" and head_start_out == "" and (share_zero_day == "live" or share_resale == "live")
+
+// Hub gate: while the sleeper chain is unfinished, share topics wait so the hub stays at five.
+=== function hax_sleeper_busy() ===
+~ return officer_out != "" or (whodunit_live and not sleeper_closed and ((clue_door_log and not hax_alibi_told) or (clue_bench_log and not signout_read) or (clue_door_log and clue_bench_log and not wren_at_core and accused == "")))
 
 // ---------------- home and hub (text) ----------------
 
@@ -75,18 +84,20 @@ VAR hax_last_warned = false  // PX slice 1c A: the second-name warning has been 
 
 // Scenario design R1 n2: the console and vault topics retire once flag4_lines has said both in the scene.
 // OT §5. Choices only (phone resting knot). Newest topics first; each retires
-// on its own guard or when its aim is done; the three sticky choices last.
+// on its own guard or when its aim is done. Where are we? and That's all. stay.
+// Hub gate: at most five choices on screen.
 === support_hub ===
 + {flag4_submitted and not flag4_heard and not hax_console_asked} [The console.] -> console_fact
 + {flag4_submitted and not flag4_heard and not hax_vault_asked} [The vault line.] -> vault_line
 + {outer_lock_open and not hax_jammed and not what_went_out_given and not core_greeted} [What went out?] -> what_went_out
 // Fix round 4: after the player refuses Vos, the way through the outer lock, in plain words. Retires when the lock opens.
 + {vos_outcome == "refused" and not outer_lock_open and not hax_jammed} [How do I get through the outer lock now?] -> outer_lock_way
-+ {flag2_submitted and not hax_jammed and not outer_lock_open} [What's still live?] -> whats_live
-// Stage 8 (ruling 3, m-1): while "[What's still live?]" shows, it carries the
-// backdoor too, so the hub stays at ten on the busiest save.
-+ {flag2_submitted and outer_lock_open and backdoor_channel_live and not backdoor_closed and not hax_backdoor_asked} [The backdoor.] -> backdoor_topic
-+ {flag2_submitted and not flag3_submitted and not hax_hatch_asked} [The hatch?] -> hatch_topic
++ {flag2_submitted and not hax_jammed and not outer_lock_open and not hax_live_asked and not hax_sleeper_busy()} [What's still live?] -> whats_live
+// PX-M3c: "[What's still live?]" no longer diverts into the backdoor, so the
+// hub offers "[The backdoor.]" from flag 2, not only after the outer lock.
+// Hub gate: the backdoor waits until What's still live has been asked.
++ {flag2_submitted and backdoor_channel_live and not backdoor_closed and not hax_backdoor_asked and hax_live_asked and not hax_sleeper_busy()} [The backdoor.] -> backdoor_topic
++ {flag2_submitted and not flag3_submitted and not hax_hatch_asked and officer_out == ""} [The hatch?] -> hatch_topic
 // Educational R1 (E-m6): concept steers for flags 1 and 4 (wording checked against the VM plan by the VM agent).
 + {outer_lock_open and not flag4_submitted and not hax_box_asked} [His box.] -> box_topic
 // Puzzle chains P1: only once the cut has fallen to the player, so it never goes round Wendell's choice or Voltage's scene.
@@ -100,17 +111,18 @@ VAR hax_last_warned = false  // PX slice 1c A: the second-name warning has been 
 + {officer_out == "arakawa" and clue_alibi and not gallery_open} [Bring Arakawa back.] -> recall_arakawa
 + {officer_out == "vector" and clue_alibi and not gallery_open} [Bring Vector back.] -> recall_vector
 + {officer_out == "phantom" and clue_alibi and not gallery_open} [Bring Phantom back.] -> recall_phantom
-+ {clue_bench_log and whodunit_live and not signout_read} [Who signed for the case?] -> signout
+// Hub gate: sleeper topics one at a time, door log then sign-out then ten past (r52 order).
++ {clue_bench_log and whodunit_live and not signout_read and (not clue_door_log or door_log_given or hax_alibi_told)} [Who signed for the case?] -> signout
 // Scenario design R3 ruling: the breakdown shows on m09 shortlist saves too (the shortlist sets clue_alibi at the aside).
-+ {clue_door_log and door_log_given and whodunit_live and not hax_alibi_told} [Who was where at ten past?] -> alibi
++ {clue_door_log and door_log_given and whodunit_live and not hax_alibi_told and (not clue_bench_log or signout_read)} [Who was where at ten past?] -> alibi
 + {clue_door_log and whodunit_live and not hax_alibi_told and not door_log_given} [The door log.] -> door_log
-+ {flag1_submitted and not power_room_entered and not hax_power_asked} [The power room?] -> power_room_topic
++ {flag1_submitted and not flag2_submitted and not power_room_entered and not hax_power_asked} [The power room?] -> power_room_topic
 + {door_scene_done and not flag1_submitted and not hax_monitor_asked} [Their monitoring. Where do I start?] -> monitor_topic
-+ {flag1_submitted and m06_assets_seized and not workshop_entered and not hax_fence_asked} [The fence.] -> fence
-+ {briefing_played and not breach_open and not hax_why_asked} [Why does he want me?] -> why_me
-+ {briefing_played and not breach_open and not hax_hour_asked} [The hour.] -> the_hour
-+ {briefing_played and not breach_open and not hax_headstart_asked} [The head start.] -> the_head_start
-+ {briefing_played and not flag2_submitted and not hax_how_asked} [How are you?] -> how_are_you
++ {flag1_submitted and m06_assets_seized and not workshop_entered and not hax_fence_asked and (hax_power_asked or power_room_entered)} [The fence.] -> fence
++ {briefing_played and not flag1_submitted and not breach_open and not hax_why_asked} [Why does he want me?] -> why_me
++ {briefing_played and not flag1_submitted and not breach_open and not hax_hour_asked and (not door_scene_done or hax_why_asked)} [The hour.] -> the_hour
++ {briefing_played and not flag1_submitted and not breach_open and not hax_headstart_asked and (not door_scene_done or hax_hour_asked)} [The head start.] -> the_head_start
++ {briefing_played and not flag1_submitted and not hax_how_asked and hax_why_asked and hax_hour_asked and hax_headstart_asked} [How are you?] -> how_are_you
 + [Where are we?] -> where_are_we
 + {hax_guide_ready()} [Field guide.] -> field_guide
 + [That's all.]
@@ -138,6 +150,10 @@ VAR hax_last_warned = false  // PX slice 1c A: the second-name warning has been 
     The core. His box first. The access code's beside his terminal.
 - gallery_open:
     Up the stair. The lock's at the end.
+    {not hax_stair_told:
+        ~ hax_stair_told = true
+        The gallery jams my signal, so for one room you're on your own.
+    }
 // Stair rung (m10-stair): flags 2 and 3 and the cut are in, but after an m02 refusal Ghost holds the Gallery Stair lock until their second call is done; without this rung the hatch rung below goes stale.
 - flag3_submitted and gallery_shutter_cut and not gallery_open and m02_ghost_deal_refused and not ghost_second_done:
     Ghost holds the Gallery Stair lock. Hear them out.
@@ -236,7 +252,7 @@ VAR hax_last_warned = false  // PX slice 1c A: the second-name warning has been 
 }
 -> support_hub
 
-// The briefing's three questions (arc §3 beat 8; OT §5). They retire at the breach.
+// The briefing's three questions (arc §3 beat 8; OT §5). They retire at flag 1.
 === why_me ===
 ~ hax_why_asked = true
 He wants one of ours to join him. He's watched every job you've done since your first day, and he thinks you'll say yes.
@@ -429,7 +445,7 @@ Kowalczyk. I'll put it to Netherton.
 - hax_quintero_free():
     ~ wren_held = true
     Director Magnus Netherton: Agent Quintero. The service side. Detain Agent Kowalczyk, quietly.
-    Agent 0x2D 'Anchor': Copy. Going.
+    Marisol Quintero 'Anchor': Copy. Going.
 - else:
     Director Magnus Netherton: I have nobody to send. Quintero is off the raid.
     Then she's heading for the core. You'll meet her there.
@@ -449,7 +465,7 @@ I'll put it to Netherton.
     That's my relay gone. When the gallery opens, you'll lose me halfway through.
 - hax_suspect == "quintero":
     Director Magnus Netherton: Agent Quintero, come back up to the post. Now, please.
-    Agent 0x2D 'Anchor': I took the drain. I didn't pack the case. Read the sign-out.
+    Marisol Quintero 'Anchor': I took the drain. I didn't pack the case. Read the sign-out.
 - hax_suspect == "arakawa":
     Director Magnus Netherton: Officer Arakawa, back to the post. The county will have to manage without you.
     Officer Kenji Arakawa: You were standing right next to me. Think.
@@ -491,7 +507,7 @@ Officer Dev Malhotra: Back on. Relay's up.
 ~ officer_out = ""
 ~ quintero_recalled = true
 Director Magnus Netherton: Agent Quintero, you are cleared. Go back down.
-Agent 0x2D 'Anchor': Next time, read the bench log first.
+Marisol Quintero 'Anchor': Next time, read the bench log first.
 -> support_hub
 
 === recall_arakawa ===
@@ -520,6 +536,7 @@ Agent 0x88 'Phantom': Noted. It's going on the list.
 // SE §3.1 "[What's still live?]": both shares by state, and what can still
 // stop each. head_start_killed tells a spent console from an unused one.
 === whats_live ===
+~ hax_live_asked = true
 {
 - release_fired:
     Seattle's out. Nothing else has gone.
@@ -547,9 +564,9 @@ Agent 0x88 'Phantom': Noted. It's going on the list.
 - else:
     {
     - head_start_killed == "":
-        Zero Day's is live. The console, or whoever's in the gallery.
+        Zero Day's is live. Either the release console stops it, or whoever's waiting in the gallery can.
     - else:
-        Zero Day's is live. The console's spent, so it's whoever's in the gallery.
+        Zero Day's is live. The console's spent, so only whoever's waiting in the gallery can stop it.
     }
     {share_resale == "live" and head_start_killed == "":
         The resale's live as well. Only the console stops that one.
@@ -557,9 +574,6 @@ Agent 0x88 'Phantom': Noted. It's going on the list.
 }
 {m03_victoria_fate == "recruited":
     Sterling goes with whoever's winning.
-}
-{backdoor_channel_live and not backdoor_closed and not hax_backdoor_asked:
-    -> backdoor_topic
 }
 -> support_hub
 
@@ -697,14 +711,17 @@ The line into our vault is open from there. We left it open.
 + {head_start_killed == "" and share_zero_day == "live"} [Kill Zero Day's.]
     ~ head_start_killed = "zero_day"
     Done. Zero Day's share is dead. Nobody follows it now.
+    -> stair_told ->
     -> console_menu
 + {head_start_killed == "" and (ghost_sale == "bait" or ghost_sale == "selling") and share_resale == "live"} [Kill the resale.]
     ~ head_start_killed = "ghost"
     Done. Five buyers just paid for nothing.
+    -> stair_told ->
     -> console_menu
 + {head_start_killed == "" and share_zero_day == "live"} [Let it run. Trace who gets it. (Zero Day's buyers get it.)]
     ~ head_start_killed = "trace"
     Following it. It goes at four, and we watch who catches it.
+    -> stair_told ->
     -> console_menu
 + {backdoor_channel_live and not backdoor_closed} [Close the backdoor.] -> console_backdoor
 + [Leave it for now.]
@@ -713,8 +730,17 @@ The line into our vault is open from there. We left it open.
     - else:
         Fine.
     }
+    -> stair_told ->
     #exit_conversation
     -> DONE
+
+=== stair_told ===
+{gallery_open and not hax_stair_told and not outer_lock_open:
+    ~ hax_stair_told = true
+    Stair, walkway, lock at the far end.
+    The gallery jams my signal, so for one room you're on your own.
+}
+->->
 
 // C10: one action, free, with a confirmation and a HaX line.
 === console_backdoor ===
@@ -793,7 +819,13 @@ Stair's open. Workshop floor's below you.
     Sterling's still on the line. She has something on Vos.
 }
 Netherton sweeps the whole place at six. Whoever you leave standing up there, he collects.
-Stair, walkway, lock at the far end. The gallery jams my signal, so for one room you're on your own.
+{
+- hax_console_pending():
+    Console first. I'll give you the way up after.
+- else:
+    ~ hax_stair_told = true
+    Stair, walkway, lock at the far end. The gallery jams my signal, so for one room you're on your own.
+}
 -> hax_close_und
 
 // The by-hand cut (CONTRACT §1.6), HaX's voice. Her own guarded resume knot:
@@ -818,7 +850,16 @@ Stair, walkway, lock at the far end. The gallery jams my signal, so for one room
 {gallery_shutter_cut:
     -> cut_call
 }
-It's falling to us, then. The isolator's on the wall by the old board.
+{voltage_outcome == "ko" and not cut_ko_told:
+    ~ cut_ko_told = true
+    Narrator: Voltage goes down against his own switchgear. You cuff him to the rail.
+}
+{
+- voltage_outcome == "ko":
+    Then it's us. The isolator's on the wall by the old board.
+- else:
+    Then we cut it ourselves. The isolator's on the wall by the old board.
+}
 A key switch and a breaker row, labelled GALLERY SHUTTER.
 + [I'm at it.]
     ~ cut_step = 1

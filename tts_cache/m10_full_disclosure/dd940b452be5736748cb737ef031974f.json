@@ -1,0 +1,13 @@
+{
+  "key": "dd940b452be5736748cb737ef031974f",
+  "npc": "narrator",
+  "text": "The van team has walked Voltage down in cuffs. He's already reading the switchgear.",
+  "voice": "Algenib",
+  "style": "Cinematic thriller narrator. Consistent British Received Pronunciation accent throughout -- do not shift to any other accent. Low, unhurried, grave. A Cold War bunker under Montana, and a man at a console who has been expecting you.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m10_full_disclosure",
+  "source": "generate",
+  "generated": "2026-12-19",
+  "recorded_at": "2026-12-19T04:07:49Z"
+}

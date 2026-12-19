@@ -339,7 +339,8 @@ Guard: Who are you? This walkway's closed till six.
 === reinforcement ===
 #hostile:reinforcement_a
 #hostile:reinforcement_b
-Guard: Alarm's up. Down on the grating, now!
+Victoria's man: Ms Sterling sent us. You don't leave this floor.
+Victoria's man: Down on the grating, now!
 + [(Stand your ground.) (Fight them.)]
     ~ grd_quiet = true
     #exit_conversation

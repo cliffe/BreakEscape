@@ -159,7 +159,7 @@ test('one measure per relayout with the banner up, a toast to place and a pendin
   r.doc.querySelector('.minigame-close-button')._r = [330, 30, 360, 60];
   r.keys.forEach((k) => { k._r = [20, 650, 370, 840]; });
   const layer = r.add('<div id="phone-ring-layer"></div>', [16, 84, 374, 178]);
-  r.add('<div class="incoming-call"></div>', [16, 84, 374, 178], layer);
+  r.add('<div class="incoming-call incoming-call-hold"></div>', [16, 84, 374, 178], layer);
   r.win.hudLanesRelayout = () => {};
   const shown = raise(r, 'warning', 'one');
   shown.classList.remove('toast-pending');

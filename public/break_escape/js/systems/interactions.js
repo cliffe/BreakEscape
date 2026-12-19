@@ -927,6 +927,25 @@ export function openWifiTwin(sprite) {
 }
 if (typeof window !== 'undefined') window.openWifiTwin = openWifiTwin;
 
+/**
+ * Open the log panel of an unlocked ops_log_terminal. Shared with unlock-system.js, which calls it
+ * after a badge swipe (or any other unlock) so the swipe and the open are one tap, not two; going
+ * back through handleObjectInteraction would emit object_interacted a second time.
+ */
+export function openOpsLogTerminal(sprite) {
+    if (!window.MinigameFramework) return false;
+    if (!window.MinigameFramework.mainGameScene)
+        window.MinigameFramework.init(window.game);
+    window.MinigameFramework.startMinigame('ops-log', null, {
+        title: sprite.scenarioData?.name || 'Log terminal',
+        routeInfo: routeInfoOf(sprite.scenarioData),
+        routeInfoBind: routeInfoBinderOf(sprite.scenarioData),
+        sprite
+    });
+    return true;
+}
+if (typeof window !== 'undefined') window.openOpsLogTerminal = openOpsLogTerminal;
+
 export function handleObjectInteraction(sprite) {
     console.log('OBJECT INTERACTION', {
         name: sprite.name,
@@ -1761,16 +1780,7 @@ export function handleObjectInteraction(sprite) {
             handleUnlock(sprite, 'item');
             return;
         }
-        if (window.MinigameFramework) {
-            if (!window.MinigameFramework.mainGameScene)
-                window.MinigameFramework.init(window.game);
-            window.MinigameFramework.startMinigame('ops-log', null, {
-                title: sprite.scenarioData?.name || 'Log terminal',
-                routeInfo: routeInfoOf(sprite.scenarioData),
-                routeInfoBind: routeInfoBinderOf(sprite.scenarioData),
-                sprite
-            });
-        }
+        openOpsLogTerminal(sprite);
         return;
     }
 
