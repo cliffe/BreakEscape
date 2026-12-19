@@ -495,7 +495,7 @@ Narrator: Netherton comes down the line of vans with a tablet under his arm.
 // its own fixed line (the same test order as the core's database knot).
 === dark_ops ===
 ~ temp n = 0
-{ m03_victoria_fate == "recruited" and (victoria_gallery == "confronted" or victoria_gallery == "refused" or (victoria_gallery == "trusted" and head_start_killed == "zero_day")):
+{ m03_victoria_fate == "recruited" and (victoria_gallery == "confronted" or victoria_gallery == "refused" or (victoria_gallery == "trusted" and head_start_killed == "zero_day") or (victoria_gallery == "trusted" and victoria_sold)):
     ~ n = n + 1
     Director Magnus Netherton: Sterling's line went dead at five.
 }
