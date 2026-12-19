@@ -3845,6 +3845,15 @@ end
 # `condition` and keys starting with `_` are allowed on every action.
 ACTION_LIST_KEY_NAMES = %w[actions triggerOnInteract onConfirm onProceed onDecline onWear onRemove].freeze
 
+# Sound keys SoundManager preloads (systems/sound-manager.js `scene.load.audio('key', ...)`), read
+# from the source so the validator holds no second copy. nil when the file is not there.
+SOUND_MANAGER_JS = File.expand_path('../public/break_escape/js/systems/sound-manager.js', __dir__)
+def preloaded_sound_keys
+  return nil unless File.exist?(SOUND_MANAGER_JS)
+  File.read(SOUND_MANAGER_JS).scan(/load\.audio\(\s*'([^']+)'/).flatten.uniq
+end
+PLAY_SOUND_RANGES = { 'volume' => [0, 1], 'times' => [1, 5], 'gapMs' => [0, 5000] }.freeze
+
 def check_action_keys(json_data)
   issues = []
   rooms = json_data['rooms'].is_a?(Hash) ? json_data['rooms'] : {}
@@ -3916,6 +3925,34 @@ def check_action_keys(json_data)
         named = [a['roomId']].compact + (a['roomIds'].is_a?(Array) ? a['roomIds'] : [])
         named.each do |rid|
           issues << "#{sev}: '#{ap}' (remove_world_item) names room '#{rid}', which the scenario does not declare." unless rooms.key?(rid)
+        end
+      end
+      if type == 'play_sound'
+        if a.key?('sound')
+          keys = preloaded_sound_keys
+          if !a['sound'].is_a?(String) || a['sound'].empty?
+            issues << "#{sev}: '#{ap}' (play_sound) 'sound' must be a non-empty string."
+          elsif keys && !keys.include?(a['sound'])
+            issues << "#{sev}: '#{ap}' (play_sound) names sound '#{a['sound']}', which SoundManager does not preload. Keys: #{keys.join(', ')}."
+          end
+        end
+        PLAY_SOUND_RANGES.each do |k, (lo, hi)|
+          next unless a.key?(k)
+          v = a[k]
+          if !v.is_a?(Numeric)
+            issues << "#{sev}: '#{ap}' (play_sound) '#{k}' must be a number."
+          elsif v < lo || v > hi
+            issues << "⚠️ WARNING: '#{ap}' (play_sound) '#{k}' is #{v}, outside #{lo} to #{hi}; the engine clamps it."
+          end
+        end
+        if a.key?('inRooms')
+          if !a['inRooms'].is_a?(Array)
+            issues << "#{sev}: '#{ap}' (play_sound) 'inRooms' must be an array of room ids."
+          else
+            a['inRooms'].each do |rid|
+              issues << "#{sev}: '#{ap}' (play_sound) 'inRooms' names room '#{rid}', which the scenario does not declare." unless rooms.key?(rid)
+            end
+          end
         end
       end
       if %w[start_patrol resume_patrol].include?(type) && a['npc'].is_a?(String) && !npc_ids.include?(a['npc'])

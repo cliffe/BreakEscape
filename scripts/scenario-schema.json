@@ -1779,7 +1779,7 @@
         "revealsOutcome": {"type": "boolean", "description": "doom_add: the author accepts that this rise's timing gives away a hidden outcome (turns DB10's error into a warning). The server and browser ignore it."},
         "type": {
           "type": "string",
-          "enum": ["set_global", "emit_event", "complete_task", "unlock_task", "unlock_aim", "confirm_action", "unlock_object", "unlock_door", "give_item", "tint_objects", "show_end_screen", "lighting_dip", "grant_fact", "add_capture", "set_costume", "clear_costume", "hint", "wear", "take_off", "grant_foothold", "remove_item", "remove_world_item", "revoke_card", "grant_facts", "verdict", "verdict_close", "deduction_tamper", "fail_mission", "reveal_hostiles", "lose_ally", "quest_reveal", "influence", "open_wifi_panel", "lock_screen", "doom_add", "start_patrol", "resume_patrol", "open_rite"]
+          "enum": ["set_global", "emit_event", "complete_task", "unlock_task", "unlock_aim", "confirm_action", "unlock_object", "unlock_door", "give_item", "tint_objects", "show_end_screen", "lighting_dip", "play_sound", "grant_fact", "add_capture", "set_costume", "clear_costume", "hint", "wear", "take_off", "grant_foothold", "remove_item", "remove_world_item", "revoke_card", "grant_facts", "verdict", "verdict_close", "deduction_tamper", "fail_mission", "reveal_hostiles", "lose_ally", "quest_reveal", "influence", "open_wifi_panel", "lock_screen", "doom_add", "start_patrol", "resume_patrol", "open_rite"]
         },
         "pc": { "type": "string", "description": "grant_foothold (slice 9.3b I): the sign-in PC whose own network the implant foothold reaches. Never the sign-in PC's own actions (it sits on a separate prop or a timer)." },
         "needsDropped": { "type": "string", "description": "grant_foothold dropped shape: the item id the player must have dropped (an NPC then uses it). One of needsDropped or needsSession, never both." },
@@ -1845,6 +1845,11 @@
         "outcome": { "type": "string" },
         "level": { "type": "number", "minimum": 0.2, "maximum": 1, "description": "lighting_dip: how far the lights sag (0.5 = half)" },
         "ms": { "type": "number", "minimum": 800, "maximum": 4000, "description": "lighting_dip: length of the dip" },
+        "sound": { "type": "string", "minLength": 1, "description": "play_sound: a sound key SoundManager preloads (systems/sound-manager.js), e.g. klaxon." },
+        "volume": { "type": "number", "description": "play_sound: 0 to 1 (default 0.8); out of range is clamped, and the validator warns." },
+        "times": { "type": "number", "description": "play_sound: how many plays, 1 to 5 (default 1)." },
+        "gapMs": { "type": "number", "description": "play_sound: ms to wait after each play ends, 0 to 5000 (default 300)." },
+        "inRooms": { "type": "array", "items": { "type": "string", "x-ref": "room" }, "description": "play_sound: play only while the player stands in one of these rooms." },
         "taskId": {"type": "string", "description": "complete_task: the task to complete (apply-actions.js)."},
         "capture": {"type": "object", "x-id-map": false, "description": "add_capture: the capture to record (apply-actions.js)."},
         "costume": {"type": "string", "description": "set_costume: the costume id (apply-actions.js; falls back to id, then value)."},

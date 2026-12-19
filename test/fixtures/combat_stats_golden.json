@@ -6875,6 +6875,11 @@
    "hostile": {},
    "defaultNpcs": []
   },
+  "test_play_sound": {
+   "fightDifficulty": "story",
+   "hostile": {},
+   "defaultNpcs": []
+  },
   "test_play_stage": {
    "fightDifficulty": "story",
    "hostile": {},

@@ -1,0 +1,9 @@
+{
+  "display_name": "Test: play_sound action",
+  "description": "Test of the play_sound scenario action. Two rooms, each with a red button. The plant room button sounds the klaxon twice; the hall button names the plant room only, so it stays silent while you stand in the hall. Nothing to solve.",
+  "difficulty_level": 1,
+  "collection": "test_scenarios",
+  "estimated_duration_minutes": 3,
+  "test_type": "play_sound",
+  "test_objective": "Prove a scenario action plays a preloaded sound through the sound manager, repeats it with a gap, and respects inRooms"
+}

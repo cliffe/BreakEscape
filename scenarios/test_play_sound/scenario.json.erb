@@ -1,0 +1,76 @@
+{
+  "scenario_brief": "TEST: play_sound action\n\nTwo rooms. Press the button in the plant room (start): the klaxon sounds twice, with a short gap. Walk north into the hall and press its button: it plays the klaxon only while you stand in the plant room (inRooms), so you hear nothing. Press the hall's second button for the same klaxon with no room limit. Turn the game's sound off in settings and the klaxon stays silent.",
+  "endGoal": "Test only: press each button and listen.",
+  "startRoom": "plant",
+  "startPosition": { "x": 5, "y": 5 },
+  "needsDebugOverlay": true,
+
+  "globalVariables": {},
+
+  "rooms": {
+    "plant": {
+      "type": "room_reception",
+      "door_sign": "Plant room",
+      "connections": { "north": "hall" },
+      "locked": false,
+      "objects": [
+        {
+          "type": "notes",
+          "id": "plant_klaxon_button",
+          "name": "Alarm button (plant room)",
+          "position": { "x": 3, "y": 4 },
+          "takeable": false,
+          "readable": true,
+          "interactable": true,
+          "active": true,
+          "addToNotes": false,
+          "observations": "A red button under a flip cover. Pressing it sounds the klaxon twice.",
+          "text": "ALARM TEST\n\nThe klaxon plays twice.",
+          "triggerOnInteract": [
+            { "type": "play_sound", "sound": "klaxon", "times": 2, "gapMs": 300 }
+          ]
+        }
+      ]
+    },
+    "hall": {
+      "type": "room_office",
+      "door_sign": "Hall",
+      "connections": { "south": "plant" },
+      "locked": false,
+      "objects": [
+        {
+          "type": "notes",
+          "id": "hall_silent_button",
+          "name": "Alarm button (plant room only)",
+          "position": { "x": 3, "y": 4 },
+          "takeable": false,
+          "readable": true,
+          "interactable": true,
+          "active": true,
+          "addToNotes": false,
+          "observations": "A red button. Its klaxon is limited to the plant room, so you hear nothing from here.",
+          "text": "ALARM TEST\n\nThis one only sounds while you stand in the plant room.",
+          "triggerOnInteract": [
+            { "type": "play_sound", "sound": "klaxon", "inRooms": ["plant"] }
+          ]
+        },
+        {
+          "type": "notes",
+          "id": "hall_klaxon_button",
+          "name": "Alarm button (anywhere)",
+          "position": { "x": 6, "y": 4 },
+          "takeable": false,
+          "readable": true,
+          "interactable": true,
+          "active": true,
+          "addToNotes": false,
+          "observations": "A red button. It sounds the klaxon once, at half volume, wherever you stand.",
+          "text": "ALARM TEST\n\nOne klaxon at half volume.",
+          "triggerOnInteract": [
+            { "type": "play_sound", "sound": "klaxon", "volume": 0.5 }
+          ]
+        }
+      ]
+    }
+  }
+}
