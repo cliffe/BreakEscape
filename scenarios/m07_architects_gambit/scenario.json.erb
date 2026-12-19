@@ -566,7 +566,7 @@ scada_password = "CascadeWindow19"
       "tasks": [
         {
           "taskId": "confront_mercer",
-          "title": "Confront Mercer in the control room",
+          "title": "Decide what happens to Mercer",
           "type": "npc_conversation",
           "targetNPC": "james_mercer",
           "status": "active",
@@ -980,7 +980,7 @@ scada_password = "CascadeWindow19"
               "condition": "value === true && !globalVars.hurt_line_said",
               "onceOnly": true,
               "setGlobal": { "hurt_line_said": true },
-              "sendTimedMessage": { "delay": 2000, "message": "Team's turned. Two of the three go unanswered tonight. Let it hurt afterwards, not during." }
+              "sendTimedMessage": { "delay": 2000, "message": "Team's turned. Let it hurt afterwards, not during." }
             },
             <%# PASS 5 scenario design r1 (m2): a player who closed the briefing
                 uncommitted is told where the call is made. Two rows, disjoint on
@@ -1249,7 +1249,7 @@ scada_password = "CascadeWindow19"
               "eventPattern": "objective_task_completed:recover_vault_pin",
               "onceOnly": true,
               "setGlobal": { "vault_pin_found": true },
-              "sendTimedMessage": { "delay": 1500, "message": "'Don't write it down,' so they read it off the switch plate. A code you can read off the room isn't a secret." }
+              "sendTimedMessage": { "delay": 1500, "message": "They took the code off the switch plate's serial. A code you can read off the room isn't a secret." }
             },
             {
               "_comment": "PASS 4 (design review fix 7): Park's talk-down needs the casualty projection, which is in the control room. Point at it once, only if the player hasn't read it and Park is still a live problem. A failed condition doesn't spend the onceOnly handler. PASS 5 alignment r1 (m4): it used to arrive 4 s into the first visit, before the player had tried anything. Now on a return after backing away from him; HaX's hub still has it (topic_park). PASS 5 puzzle chains r1 (F1): a third visit with the projection gets a last chance (Park's last_chance), so the hint now says to carry it back.",
@@ -1351,7 +1351,7 @@ scada_password = "CascadeWindow19"
               "condition": "!globalVars.fight_tip_sent",
               "onceOnly": true,
               "setGlobal": { "fight_tip_sent": true },
-              "sendTimedMessage": { "delay": 2500, "message": "If anyone swings at you: F to punch, hold Q to block, face them squarely." }
+              "sendTimedMessage": { "delay": 2500, "message": "Before you go near Hollis: F to punch, hold Q to block, face him squarely." }
             },
 <% %w[ray_hollis thomas_park james_mercer].each do |ko_id| %>
             {
@@ -1412,7 +1412,7 @@ scada_password = "CascadeWindow19"
               "condition": "!globalVars.badge_obtained && !globalVars.renewal_signoff_read",
               "onceOnly": true,
               "setGlobal": { "rfid_guide_offered": true },
-              "sendTimedMessage": { "delay": 9500, "message": "Server hall door, far side of this floor, wants a server-zone badge. Hollis has one. His badge station prints them; PIN's the audit date, on a sheet here. RFID guide?" }
+              "sendTimedMessage": { "delay": 9500, "message": "Server hall door, far side of this floor, wants a server-zone badge. Hollis has one. His badge station prints them; PIN's the audit date, on a sheet here. RFID guide?", "skipIfGlobal": "renewal_signoff_read" }
             },
             {
               "_comment": "RETIRED (condition false; M3). The plant-door text piled onto Elena's turn. Replacement rows are appended last: after Elena's chat closes and the redirect is settled, or on entering the control room.",
@@ -1885,16 +1885,17 @@ scada_password = "CascadeWindow19"
               "setGlobal": { "redirect_settled": true }
             },
             {
-              "_comment": "M3: plant-door offer after Elena's chat and a settled redirect.",
+              "_comment": "M3: plant-door offer after Elena's chat and a settled redirect. m7: retired; the text landed at the control-room keypad. Control-room entry still releases it.",
               "eventPattern": "conversation_closed:elena_rodriguez",
-              "condition": "globalVars.redirect_settled && !globalVars.maintenance_key_found && !globalVars.lockpicking_guide_offered",
+              "condition": "false",
               "onceOnly": true,
               "setGlobal": { "lockpicking_guide_offered": true },
               "sendTimedMessage": { "delay": 2500, "message": "Plant door, south side of this hall, is a keyed lock. There's a key on the ops floor, but your picks will open it. Want the lockpicking guide?" }
             },
             {
+              "_comment": "m7: retired; Elena's close settles the redirect in the same pass, so this was the Elena-close release.",
               "eventPattern": "global_variable_changed:redirect_settled",
-              "condition": "value === true && globalVars.elena_chat_closed && !globalVars.maintenance_key_found && !globalVars.lockpicking_guide_offered",
+              "condition": "false",
               "onceOnly": true,
               "setGlobal": { "lockpicking_guide_offered": true },
               "sendTimedMessage": { "delay": 2500, "message": "Plant door, south side of this hall, is a keyed lock. There's a key on the ops floor, but your picks will open it. Want the lockpicking guide?" }
@@ -1949,7 +1950,7 @@ scada_password = "CascadeWindow19"
               "condition": "value === true && !globalVars.backup_cut_told",
               "onceOnly": true,
               "setGlobal": { "backup_cut_told": true },
-              "sendTimedMessage": { "delay": 2000, "message": "The plant's backup just dropped. Someone in the vault cut the transfer switch's control run. The grid's still ours to hold." }
+              "sendTimedMessage": { "delay": 2000, "message": "The plant's backup just dropped. Park cut the transfer switch's control run. The grid's still ours to hold." }
             },
             {
               "_comment": "M7 reload twin for the backup-drop text.",
@@ -1957,7 +1958,7 @@ scada_password = "CascadeWindow19"
               "condition": "globalVars.backup_cut && !globalVars.backup_cut_told && !globalVars.grid_saved",
               "onceOnly": true,
               "setGlobal": { "backup_cut_told": true },
-              "sendTimedMessage": { "delay": 1500, "message": "The plant's backup just dropped. Someone in the vault cut the transfer switch's control run. The grid's still ours to hold." }
+              "sendTimedMessage": { "delay": 1500, "message": "The plant's backup just dropped. Park cut the transfer switch's control run. The grid's still ours to hold." }
             },
             {
               "_comment": "m13: HaX reports Mercer gone once the leave latch lands.",
@@ -1974,7 +1975,7 @@ scada_password = "CascadeWindow19"
               "condition": "!globalVars.badge_obtained && globalVars.renewal_signoff_read === true && !globalVars.rfid_guide_offered",
               "onceOnly": true,
               "setGlobal": { "rfid_guide_offered": true },
-              "sendTimedMessage": { "delay": 9500, "message": "Server hall door, far side of this floor, wants a server-zone badge. Hollis has one. His badge station prints them. RFID guide?" }
+              "sendTimedMessage": { "delay": 9500, "message": "Server hall door, far side of this floor, wants a server-zone badge. Hollis has one, or his badge station prints them. RFID guide?" }
             },
             {
               "_comment": "C-2: Hollis has turned. Hold the fight tips until the fight is over or the player leaves the checkpoint.",
@@ -2039,6 +2040,50 @@ scada_password = "CascadeWindow19"
               "condition": "globalVars.redirect_call_rung === true && globalVars.projection_revised === true && !globalVars.verdict_sent",
               "onceOnly": true,
               "setGlobal": { "verdict_sent": true, "verdict_from_elena": true }
+            },
+            {
+              "_comment": "m3: HaX tracks whether the player is in the server hall, so Elena's red-screen bark can key on it.",
+              "eventPattern": "room_entered:server_room",
+              "cooldown": 0,
+              "setGlobal": { "in_server_room": true }
+            },
+            {
+              "eventPattern": "room_entered",
+              "condition": "data.roomId !== 'server_room'",
+              "cooldown": 0,
+              "setGlobal": { "in_server_room": false }
+            },
+            {
+              "_comment": "m8: sheet read after the ops-floor RFID text was queued, and only if the PIN text has not gone out. The PIN text skips on renewal_signoff_read; this row is the reader variant.",
+              "eventPattern": "global_variable_changed:renewal_signoff_read",
+              "condition": "value === true && !globalVars.badge_obtained && globalVars.rfid_guide_offered === true && !globalVars.rfid_pin_text_sent",
+              "onceOnly": true,
+              "sendTimedMessage": { "delay": 800, "message": "Server hall door, far side of this floor, wants a server-zone badge. Hollis has one, or his badge station prints them. RFID guide?", "skipIfGlobal": "badge_obtained" }
+            },
+            {
+              "_comment": "m3: re-entry after staff have gone. Adaeze is hidden, so HaX names the empty floor.",
+              "eventPattern": "room_entered:operations_floor",
+              "condition": "globalVars.architect_contact && !globalVars.red_screen_barked && globalVars.ops_staff_gone === true",
+              "onceOnly": true,
+              "setGlobal": { "red_screen_barked": true },
+              "sendTimedMessage": { "delay": 800, "message": "Every screen on the floor is red. Nobody is at the desks." }
+            },
+            {
+              "_comment": "m8: the PIN text went out (sheet not read during the delay). delayMs re-checks the condition at fire. fireDuringMinigame so an open panel cannot let a later sheet-read send the twin.",
+              "eventPattern": "room_entered:operations_floor",
+              "condition": "!globalVars.badge_obtained && !globalVars.renewal_signoff_read && !globalVars.rfid_pin_text_sent",
+              "onceOnly": true,
+              "delayMs": 9500,
+              "fireDuringMinigame": true,
+              "setGlobal": { "rfid_pin_text_sent": true }
+            },
+            {
+              "_comment": "R4 n5: second release for the plant-door offer, for a player who goes south before the control room. Appended last. Shares the lockpicking_guide_offered latch with the control-room row, so whichever fires first wins and the other never sends.",
+              "eventPattern": "room_entered:server_room",
+              "condition": "!globalVars.maintenance_key_found && !globalVars.lockpicking_guide_offered",
+              "onceOnly": true,
+              "setGlobal": { "lockpicking_guide_offered": true },
+              "sendTimedMessage": { "delay": 9000, "message": "Plant door, south side of this hall, is a keyed lock. There's a key on the ops floor, but your picks will open it. Want the lockpicking guide?" }
             }
           ],
           "itemsHeld": [
@@ -2577,7 +2622,7 @@ scada_password = "CascadeWindow19"
             { "eventPattern": "room_entered:operations_floor", "condition": "globalVars.ops_staff_gone === true && globalVars.adaeze_ko !== true", "onceOnly": true, "setVisible": false },
             { "eventPattern": "door_opened", "condition": "data.connectedRoom === 'operations_floor' && globalVars.ops_staff_gone === true && globalVars.adaeze_ko !== true", "onceOnly": true, "setVisible": false },
             { "_comment": "S3-I9: the ops floor goes red when the Architect makes first contact. M5: only while the player is still on this floor.", "eventPattern": "global_variable_changed:architect_contact", "condition": "value === true && !globalVars.ops_staff_gone && !globalVars.adaeze_ko && globalVars.in_operations_floor", "onceOnly": true, "setGlobal": { "red_screen_barked": true }, "bark": "Every screen just went red.", "barkDelay": 1500 },
-            { "_comment": "M5: if contact landed after the player left, bark on the next ops-floor entry.", "eventPattern": "room_entered:operations_floor", "condition": "globalVars.architect_contact && !globalVars.red_screen_barked && !globalVars.ops_staff_gone && !globalVars.adaeze_ko", "onceOnly": true, "setGlobal": { "red_screen_barked": true }, "bark": "Every screen just went red.", "barkDelay": 800 }
+            { "_comment": "M5: if contact landed after the player left, bark on the next ops-floor entry. m3: staff-free variant is the HaX text appended last.", "eventPattern": "room_entered:operations_floor", "condition": "globalVars.architect_contact && !globalVars.red_screen_barked && !globalVars.ops_staff_gone && !globalVars.adaeze_ko", "onceOnly": true, "setGlobal": { "red_screen_barked": true }, "bark": "Every screen just went red.", "barkDelay": 800 }
           ]
         },
         {
@@ -2802,6 +2847,15 @@ scada_password = "CascadeWindow19"
               "eventPattern": "room_entered:server_room",
               "condition": "globalVars.elena_outcome === 'fled'",
               "setVisible": false
+            },
+            {
+              "_comment": "m3: first contact while the player is in the server hall. Elena sees the ops floor go red.",
+              "eventPattern": "global_variable_changed:architect_contact",
+              "condition": "value === true && globalVars.in_server_room && !globalVars.elena_ko && globalVars.elena_outcome !== 'fled'",
+              "onceOnly": true,
+              "setGlobal": { "red_screen_barked": true },
+              "bark": "Every screen out there just went red.",
+              "barkDelay": 1500
             }
           ],
           "itemsHeld": [
@@ -3582,6 +3636,8 @@ scada_password = "CascadeWindow19"
     "park_hint_given": false,
     "park_left": false,
     "in_cable_vault": false,
-    "hollis_fight_tips_pending": false
+    "in_server_room": false,
+    "hollis_fight_tips_pending": false,
+    "rfid_pin_text_sent": false
   }
 }
