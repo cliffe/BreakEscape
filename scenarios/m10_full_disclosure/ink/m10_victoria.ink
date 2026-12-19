@@ -92,6 +92,9 @@ Victoria Sterling: I can open that lock for you. I can also open it for them. No
 === trusted_sells ===
 #unlock_door:core
 Victoria Sterling: There's your door. I'm sorry. Zero Day still pays, and you don't.
+{share_zero_day == "live" or share_zero_day == "traced" or share_resale == "live":
+    Victoria Sterling: Once this opens, their share goes out.
+}
 Victoria Sterling: I'll see myself down the stair. Don't follow me. You've somewhere better to be.
 ~ victoria_sold = true
 #set_global:victoria_sold:true

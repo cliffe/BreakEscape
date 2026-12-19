@@ -36,8 +36,12 @@ function findNpc(node, id) {
 const { text: RENDERED, json: S } = skip ? { text: '', json: {} } : render();
 const CREDITS = JSON.parse(readFileSync(join(root, 'scenarios/m10_full_disclosure/credits_sections.json'), 'utf8'));
 const haxFull = skip ? null : findNpc(S, 'agent_0x99');
-// Later appends after the office-delta rows (ghost_phone pair, Kowalczyk pointer, alibi-check skip, PX-M5 backdoor skips); these tests look at the list without them.
-const hax = skip ? null : { ...haxFull, eventMappings: haxFull.eventMappings.filter((m, i, a) => !(i >= a.length - 6 && (m.eventPattern === 'conversation_closed:ghost_phone' || m.eventPattern === 'conversation_closed:tesseract' || (m.eventPattern === 'global_variable_changed:wren_at_core' && m.skipTask === 'check_the_alibis') || (m.eventPattern === 'global_variable_changed:partial_release' && m.skipTask === 'close_the_backdoor')))) };
+// Later appends after the office-delta rows; these tests look at the list up to those six rows.
+const hax = skip ? null : (() => {
+    const maps = haxFull.eventMappings;
+    const ko = maps.findIndex((m) => m.setGlobal && m.setGlobal.ko_power_passed === true);
+    return { ...haxFull, eventMappings: maps.slice(0, ko + 7) };
+})();
 const darren = skip ? null : findNpc(S, 'darren_price');
 const sofia = skip ? null : findNpc(S, 'sofia_marchetti');
 

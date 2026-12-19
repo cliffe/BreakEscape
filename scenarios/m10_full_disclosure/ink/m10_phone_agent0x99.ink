@@ -777,7 +777,10 @@ Stair's open. Workshop floor's below you.
 === gallery_open_call ===
 // lint: call-knot
 {head_start_killed == "" and head_start_out == "":
-    Fifteen minutes to their head start. That console's your last chance at it.
+    Fifteen minutes to their head start.
+    {share_zero_day == "live" or share_zero_day == "traced" or share_resale == "live":
+        That console's your last chance at it.
+    }
 }
 {m03_victoria_fate == "recruited":
     Sterling goes with whoever's winning. Show her the order, and she'll know we read Zero Day's mail.
