@@ -99,7 +99,7 @@ test('escalation fires once on the first server_room entry and moves the clock b
     assert.equal(m.onceOnly, true);
     assert.deepEqual(m.setGlobal, { escalation_fired: true });
     assert.equal(m.sendTimedMessage.delay, 4000);
-    assert.equal(m.sendTimedMessage.message, "Started early, still finishes on their schedule. Half eight.");
+    assert.equal(m.sendTimedMessage.message, "The upload started early. It still ends at half eight.");
     assert.ok(m.sendTimedMessage.message.split(/\s+/).length <= 25);
     assert.ok(!m.condition, 'tests nothing it sets');
     assert.ok(i >= hax.length - 40, 'appended near the tail (S3, the S6 exposure ring, five office-life struck mappings, five slice B1 mappings and 24 slice B2 mappings come later)');
@@ -275,7 +275,7 @@ test('no em dashes or clock times in the new player-facing texts', { skip }, () 
     const rec = maps('recruiter');
     const pat = maps('patricia_phone');
     const msgs = [...hax, ...rec, ...pat].map(m => m.sendTimedMessage?.message).filter(Boolean)
-        .filter(t => /Started early|TalentStack\. Nice|Security have him|walked out the front|It'll be out|Going public|CEO's office/.test(t));
+        .filter(t => /upload started early|TalentStack\. Nice|Security have him|walked out the front|It'll be out|Going public|CEO's office/.test(t));
     assert.ok(msgs.length >= 7);
     for (const t of msgs) assert.doesNotMatch(t, /[–—]/);
 });
