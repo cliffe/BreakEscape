@@ -955,9 +955,10 @@ export default class PhoneChatConversation {
         // choices is not the thread the player sat on).
         // Known limit: a statement before the choices in the `menu` stitch (`~ x++`) runs on
         // this reopen, because the re-run starts at the stitch, not past its prelude; its lines
-        // and tags are dropped as already seen. This is how any re-run from a stitch behaves,
-        // fallback or not: the prelude runs again on every later reopen that re-runs it (a
-        // changed global), so keep counters and other side effects out of a menu stitch's prelude.
+        // and tags are dropped as already seen. On a synced game global the write is a replay
+        // (the baseline run makes it too) and is undone; an ink-local VAR is not synced, so a
+        // prelude counter on one still counts again on every reopen that re-runs the stitch.
+        // Keep ink-local counters and other side effects out of a menu stitch's prelude.
         if (!chosen && !stitchEntry) {
             const menuEntry = this._reopenEntryPath(story, `${knot}.menu`);
             const viaMenu = menuEntry ? dryRun(menuEntry) : null;
@@ -1122,7 +1123,9 @@ export default class PhoneChatConversation {
         // A fresh step identical to a later baseline step (taken in order) was already shown and its
         // tags already fired: a changed line above it (`Status {other_flag}.`) does not make the
         // #helpdesk_request below it new, so the form does not open a second time. The line still
-        // shows; only its tags are not processed again.
+        // shows; only its tags are not processed again. This also mutes a tag-only step (a lone
+        // `#set_global:x:true`) that matches a later baseline step, even if the engine has changed
+        // `x` since: it fired when the player first walked it, as the common prefix's tags did.
         let seenFrom = replayed;
         fresh.forEach(step => {
             let seenAt = -1;
