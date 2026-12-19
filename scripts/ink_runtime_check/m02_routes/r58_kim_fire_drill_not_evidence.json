@@ -1,0 +1,9 @@
+{
+ "globals": { "insider_evidence_partial": false },
+ "steps": [
+  { "note": "r58 (S5-32): asking Kim about the drill sends the player to Val and does not count as insider evidence." },
+  { "talk": "kim", "knot": "fire_drill" },
+  { "said": ["Not a fire drill I approved.", "Ask Val Okonkwo who signed for it."] },
+  { "expect": { "insider_evidence_partial": false } }
+ ]
+}

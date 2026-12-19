@@ -4,38 +4,36 @@
  },
  "steps": [
   {
-   "note": "r37 (m13, exposed path): Kim and Gary asked first, then the hospital status, then 'Did I do the right thing by exposing them?': the Kim/Gary paragraph is not read a second time."
-  },
-  {
-   "talk": "debrief",
-   "knot": "debrief_hub",
-   "picks": [
-    "What happened to Dr. Kim and Gary?",
-    "What happened to St. Catherine's?"
-   ]
-  },
-  {
-   "said": [
-    "Dr. Kim resigned under pressure",
-    "[choice] Did I do the right thing by exposing them?",
-    "[choice] Nothing more on that."
-   ]
+   "note": "r37 (m13, S8, exposed path): 'Nothing more on that.' skips Kim and Gary in the St. Catherine's block; the hub then offers them, and they are told once."
   },
   {
    "talk": "debrief",
    "knot": "hospital_exposed_path",
    "picks": [
-    "Did I do the right thing by exposing them?"
+    "Nothing more on that."
    ]
   },
   {
    "said": [
-    "Long-term lives saved",
-    "What else?"
+    "[choice] What happened to Dr. Kim and Gary?",
+    "[choice] That's all I wanted to ask."
    ],
    "notSaid": [
-    "[choice] What happened to Dr. Kim and Gary?",
-    "Dr. Kim resigned under pressure"
+    "Dr. Kim resigned under pressure",
+    "[choice] What happened to St. Catherine's?"
+   ]
+  },
+  {
+   "talk": "debrief",
+   "knot": "debrief_hub",
+   "picks": [
+    "What happened to Dr. Kim and Gary?"
+   ]
+  },
+  {
+   "said": [
+    "Dr. Kim resigned under pressure",
+    "[choice] That's all I wanted to ask."
    ]
   },
   {

@@ -19,6 +19,7 @@ VAR bed2_back = false
 VAR bed2_crisis_over = false
 VAR patient_bed2_deceased = false
 VAR bed2_failing = false // Synced scenario global: PX part B M11
+VAR bed2_saved_at_bed = false // Synced scenario global: the player pulled Bed 2's lead at the bedside
 VAR ransom_decision_made = false
 VAR ward_recovering = false
 VAR paid_ransom = false
@@ -129,8 +130,11 @@ Ms Chen: Forty years I taught in Edinburgh and never once had to think about it.
         }
     - bed2_crisis_over and not said_bed2_strike and not patient_bed2_deceased:
         ~ said_bed2_strike = true
-        {ward_nurse_ko:
+        {
+        - ward_nurse_ko:
             Ms Chen: They caught Mrs Hargreaves in time. Thank goodness somebody got there.
+        - bed2_saved_at_bed:
+            Ms Chen: They caught Mrs Hargreaves in time. You were at her pump before Sister was.
         - else:
             Ms Chen: They caught Mrs Hargreaves in time. I have never seen Sister move that fast.
         }
@@ -140,7 +144,7 @@ Ms Chen: Forty years I taught in Edinburgh and never once had to think about it.
     - not said_route and ransom_decision_made and ward_recovering and not patient_bed2_deceased and not patient_bed4_deceased:
         ~ said_route = true
         Ms Chen: Four more hours on paper, I'm told. I shall keep watching for them.
-    - not said_route and ransom_decision_made and not ward_recovering and not patient_bed2_deceased and not patient_bed4_deceased:
+    - not said_route and ransom_decision_made and not ward_recovering and bed4_manually_stabilised and not patient_bed2_deceased and not patient_bed4_deceased:
         ~ said_route = true
         Ms Chen: The nurse is still breathing for Mr Pryce by hand. I'm told it is eight more hours.
     - not ransom_decision_made:

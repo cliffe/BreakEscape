@@ -23,6 +23,7 @@ VAR spoke_about_patients = false
 VAR spoke_about_manual = false
 VAR spoke_about_timeline = false
 VAR gave_lanyard = false
+VAR reached_security_office = false // Synced scenario global: the player has been through Val's office; the lanyard no longer helps
 // Pass 4 dialogue: a re-talk re-navigates to hub, so the hub carries the return
 // greeting (and the burned-cover beat). hub_quiet skips it once after a reply or a goodbye.
 VAR hub_quiet = false
@@ -280,7 +281,7 @@ Sister Doyle: Two of us, manual obs every fifteen minutes, and a biro.
 + {doyle_met_late and not showed_empathy} [What worries you most now?]
     -> the_fear
 
-+ {cover_burned and not cover_restored and not gave_lanyard} [Security think I was never booked in. I need a way back up that corridor.]
++ {cover_burned and not cover_restored and not gave_lanyard and not reached_security_office} [Security think I was never booked in. I need a way back up that corridor.]
     -> the_lanyard
 
 + {offline_keys_recovered and not ransom_decision_made and not patient_bed2_deceased} [I've got the offline keys. There's a way to restore without paying.]

@@ -1465,11 +1465,12 @@ const byText = (owner, re, pattern) => {
     return i;
 };
 const HX = {
-    ninety: byText(HAX, /^Ninety seconds on Bed 2/),
+    ninety: byText(HAX, /^Ninety seconds on Bed 2/, 'global_variable_changed:bed2_90_reached'),
+    ninetyOld: byText(HAX, /^Ninety seconds on Bed 2/, 'global_variable_changed:bed2_pump_hijacked'),
     arrestOff: byText(HAX, /^Ward 3 radioed\. Bed 2 has arrested/),
     again: byText(HAX, /^Ward's radioed\. Her pressure/, 'global_variable_changed:bed2_135_reached'),
     againOld: byText(HAX, /^Ward's radioed\. Her pressure/, 'global_variable_changed:bed2_pump_hijacked'),
-    pumpByPump: byText(HAX, /^Ward's radioed\. Doyle's going pump by pump/),
+    pumpByPump: byText(HAX, /^Doyle's checking pumps by hand\. She won't reach Bed 2 for a while\./),
     decidedOn: byText(HAX, /^Ghost had cut her blood-pressure drug to a tenth\.$/),
     bayBoff: byText(HAX, /^Ward 3 just rang\. Bay B's lost the first of the two/),
     diedOff: byText(HAX, /^Ward 3 just rang\. Mrs Hargreaves has died/)
@@ -1510,6 +1511,26 @@ test('R1 M5: ignored strike with the player off the ward: 90 s text, 135 s text,
     assert.equal(w.G.bed2_back, true);
     assert.ok(w.said(HAX, H.back), 'the revive text, off the ward');
     assert.ok(!w.said(HAX, H.backOn));
+});
+
+test('G3e fix: the 90 s text comes from timer bed2_90_reached; the old delayMs mapping never fires', () => {
+    const t = TIMERS.bed2_90_reached;
+    assert.equal(t.delayMs, 90000);
+    assert.equal(t.startOnGlobal, 'bed2_pump_hijacked');
+    assert.equal(t.cancelOnGlobal, 'bed2_pump_reset');
+    assert.deepEqual(t.setGlobal, { bed2_90_reached: true });
+    assert.equal(DEFAULTS.bed2_90_reached, false);
+    for (const ward of [false, true]) {
+        const w = makeWorld({ timed: true }); if (ward) w.onWard(); w.strike();
+        w.advance(100000);
+        assert.ok(w.said(HAX, HX.ninety), 'the 90 s text, on or off the ward');
+        assert.ok(!w.said(HAX, HX.ninetyOld), 'the retired mapping stays silent');
+    }
+    const w = makeWorld({ timed: true }); w.strike();
+    w.advance(20000);
+    assert.ok(w.cut17());
+    w.advance(80000);
+    assert.ok(!w.said(HAX, HX.ninety), 'a port 17 cut drops the 90 s text');
 });
 
 test('R1 M5: on the ward the 135 s escalation is Raval\'s bark, not the HaX text', () => {
@@ -1567,8 +1588,8 @@ test('135 s fix: the two old delayed 135 s mappings are retired in place and nev
     // (the three ZDVM mappings, the invoice, the WhiteHat letter and the proposal pointer, were appended after them on HaX's list)
     const zdvm = (owner) => NORM[owner].filter(m => /lore_zds_invoice_found|whitehat_survey_found|zds_proposal_read/.test(m.eventPattern || '')).length;
     // S2-12, S2-13 and S1-t6 (three more HaX appends) come after those
-    // Story-fix appends after the ZDVM run on HaX: S2-12, S2-13, S1-t6 twin, R1-m3 twins x2 (S5-25 adds one more).
-    const s2tail = owner => (owner === HAX ? 5 : 0);
+    // Story-fix appends after the ZDVM run on HaX: S2-12, S2-13, S1-t6 twin, R1-m3 twins x2 plus the S5-25 flag-3 twin (index 141), then the G3e 90 s timer twin, then the S7 Boardroom keypad nudge.
+    const s2tail = owner => (owner === HAX ? 8 : 0);
     for (const [owner, i] of [[HAX, HX.again], [RAVAL, RV.s135]]) assert.equal(i, NORM[owner].length - 1 - zdvm(owner) - s2tail(owner), `${owner} new mapping is last bar the ZDVM appends`);
 });
 
@@ -1613,7 +1634,8 @@ test('R1 M5: port 17 pulled in front of Gary: his bark plays, with the 30 s HaX 
     w.advance(10000);
     assert.ok(w.cut17());
     assert.ok(w.said(GARY, byText(GARY, /Who put that in my cabinet/)));
-    assert.equal(w.G.gary_said_port17, true);
+    assert.equal(w.G.gary_barked_port17, true);
+    assert.ok(!w.G.gary_said_port17, 'S5-6: only the hub line sets gary_said_port17');
     assert.ok(!w.said(HAX, HX.pumpByPump));
     w.advance(30000);
     assert.ok(w.said(HAX, HX.pumpByPump), 'the 30 s beat');
@@ -1701,7 +1723,7 @@ test('R2 m3: Ghost\'s two reworded decision texts are pinned with their conditio
     };
     pin('You\'ve used my keys. Now send what you promised.',
         [{ ghost_keys_used: true, paid_ransom: false }], [{ ghost_keys_used: false }, { ghost_keys_used: true, paid_ransom: true }]);
-    pin('Mrs Hargreaves had arrested before you chose. Eight hours is too long for her.',
+    pin('Mrs Hargreaves had gone into cardiac arrest before you chose. You still took the long restore.',
         [{ bed2_arrested: true, ghost_keys_used: false, ward_recovering: false, paid_ransom: false }],
         [{ bed2_arrested: false }, { bed2_arrested: true, ward_recovering: true }, { bed2_arrested: true, ghost_keys_used: true }]);
 });
