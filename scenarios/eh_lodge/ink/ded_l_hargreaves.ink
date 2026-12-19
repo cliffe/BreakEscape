@@ -52,7 +52,9 @@ VAR lodge_push_hargreaves_gossip = 0 // Synced scenario global
 VAR lodge_push_hargreaves_trick = 0 // Synced scenario global (push roll for the loan-register pretext)
 VAR lodge_hargreaves_pretext_ok = false // Synced scenario global (the loan register has been read)
 VAR hargreaves_trick_done = false // Synced scenario global (a failed pretext closes it; a reload cannot reroll)
-VAR se_intel_lodge_hargreaves_w = false // Synced scenario global (the W cell: her photos, a second route beside the phone)
+VAR hargreaves_trick_won = false // Synced scenario global (the pretext worked; show-me no longer appears and its route closes)
+VAR hargreaves_show_won = false // Synced scenario global (show-me worked; the pretext no longer appears and its route closes)
+VAR se_intel_lodge_hargreaves_w = false // Synced scenario global (the W cell: her notebook, a second route beside the phone)
 VAR lodge_nar_cool = false // Synced scenario global (narrator once-flags: each shown once per evening, whoever triggers it)
 VAR lodge_nar_catch = false // Synced scenario global
 VAR lodge_nar_cold = false // Synced scenario global
@@ -227,10 +229,10 @@ Mei Lin Hargreaves: I always use a date that matters to me for the PIN, and I ca
 + {not hargreaves_talk_thesis} [What are you studying?] -> hargreaves_talk_thesis
 + {not hargreaves_talk_joining} [Why did you join the Society?] -> hargreaves_talk_joining
 + {not hargreaves_talk_lodge} [What do you make of the lodge?] -> hargreaves_talk_lodge
-+ {not se_intel_lodge_hargreaves_have_1 and not ded_l_hargreaves_cold and not hargreaves_went_cold and not ded_l_hargreaves_show_refused} [What have you got in that folder?] -> hargreaves_show
++ {not se_intel_lodge_hargreaves_have_1 and not ded_l_hargreaves_cold and not hargreaves_went_cold and not ded_l_hargreaves_show_refused and not hargreaves_trick_done and not hargreaves_trick_won} [What have you got in that folder?] -> hargreaves_show
 + {not hargreaves_ask_shut and not se_intel_lodge_hs_hargreaves_menon_deepone and not ded_l_hargreaves_cold and not hargreaves_went_cold and not ded_l_hargreaves_gossip_refused} [Who runs the forum?] -> hargreaves_gossip
 + {ded_l_hargreaves_questions > 0 and not hargreaves_ask_shut and not ded_l_hargreaves_cold and not hargreaves_went_cold and hargreaves_ask_open()} [What do you make of the other members?] -> hargreaves_ask_about
-+ {lodge_hargreaves_pretext_ok and hargreaves_talk_thesis and not se_intel_lodge_hargreaves_w and not hargreaves_trick_done and not ded_l_hargreaves_cold and not hargreaves_went_cold and not hargreaves_done()} [I'm after the same restricted volume. Did you photograph the plates?] -> hargreaves_trick
++ {lodge_hargreaves_pretext_ok and hargreaves_talk_thesis and not se_intel_lodge_hargreaves_w and not hargreaves_trick_done and not se_intel_lodge_hargreaves_have_1 and not ded_l_hargreaves_show_refused and not ded_l_hargreaves_cold and not hargreaves_went_cold and not hargreaves_done()} [I'm after the same restricted volume. Did you photograph the plates?] -> hargreaves_trick
 + {not hargreaves_bag} [What's in the tote?] -> hargreaves_bag
 + {pq_ded_l_hargreaves_ready and not pq_ded_l_hargreaves_handed and not hargreaves_done()} [I've found your phone.] -> hargreaves_hand_over
 + {pq_ded_l_hargreaves_early and not pq_ded_l_hargreaves_handed and not hargreaves_done()} [I've found your phone.] -> hargreaves_early
@@ -271,8 +273,9 @@ Mei Lin Hargreaves: I took a photo. Then I ran. Very scholarly of me. #delivery:
 -> hargreaves_show_grant
 
 === hargreaves_show_grant ===
-Narrator: She tips out her folder and lets you look through it. #grant_fact:lodge_hargreaves_b
+Narrator: She tips out her folder and lets you look through it. #grant_fact:lodge_hargreaves_b #set_global:hargreaves_show_won:true
 ~ se_intel_lodge_hargreaves_have_1 = true
+~ hargreaves_show_won = true
 ~ se_intel_lodge_hargreaves_b = true
 Mei Lin Hargreaves: That's the lot.
 -> hargreaves_push_close
@@ -308,8 +311,9 @@ Mei Lin Hargreaves: Okay. Fine. Since you really want to. #delivery: reluctant
 
 === hargreaves_trick_grant ===
 Mei Lin Hargreaves: You're after it too? Then you'll want these. I photographed everything I could. #delivery: eager
-Narrator: She scrolls back through her photos to show you. Each has a time and a place. #grant_fact:lodge_hargreaves_w
+Narrator: She pages back through her notebook. Each entry has a time and a place. #grant_fact:lodge_hargreaves_w #set_global:hargreaves_trick_won:true
 ~ se_intel_lodge_hargreaves_w = true
+~ hargreaves_trick_won = true
 -> hargreaves_push_close
 
 === hargreaves_trick_price ===
@@ -323,8 +327,8 @@ Mei Lin Hargreaves: Plenty of people say they want that book. I don't know you y
 ~ hargreaves_trick_done = true
 ~ temp before = ded_l_hargreaves_influence
 ~ se_influence(-20, "push_failed")
-Mei Lin Hargreaves: I don't discuss my research with strangers. #set_global:hargreaves_trick_done:true #delivery: firm, upset
-Narrator: She puts her phone away in her tote.
+Mei Lin Hargreaves: My notes stay with me. Find your own plates. #set_global:hargreaves_trick_done:true #delivery: firm, upset
+Narrator: She closes her notebook and puts it in her tote.
 -> hargreaves_stage_after(before - 20) ->
 -> hub.topics
 

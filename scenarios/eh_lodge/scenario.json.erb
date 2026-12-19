@@ -2827,7 +2827,7 @@
               "condition": "value === true",
               "onceOnly": true,
               "cooldown": 0,
-              "bark": "Some people think a compliment is a library card."
+              "bark": "Some people praise a book they haven't read."
             }
           ]
         },
@@ -3056,8 +3056,8 @@
           "takeable": false,
           "readable": true,
           "addToNotes": false,
-          "position": { "x": 4.1, "y": 2.7 },
-          "observations": "The restricted shelf's loan register, left open on the library side.",
+          "position": { "x": 5.65, "y": 3.05 },
+          "observations": "The restricted shelf's loan register, left open on the library desk.",
           "triggerOnInteract": [
             {"type": "set_global", "key": "lodge_hargreaves_pretext_ok", "value": true}
           ],
@@ -4922,7 +4922,7 @@ CREDITS
           { "id": "cold", "at": -40, "icon": "refuses", "effects": [ { "type": "setGlobal", "global": "ded_l_quayle_cold", "value": true, "clearOnRearm": true } ] },
           { "id": "burned", "at": -60, "icon": "hostile", "effects": [ { "type": "setGlobal", "global": "ded_l_quayle_burned", "value": true }, { "type": "cascade" } ] }
         ],
-        "syncedVars": ["ded_l_quayle_influence", "ded_l_quayle_cold", "ded_l_quayle_burned", "ded_l_quayle_recovered", "ded_l_quayle_cascade_heard", "ded_l_quayle_lure", "ded_l_quayle_caught_n", "ded_l_quayle_caught_at", "ded_l_quayle_show_refused", "ded_l_quayle_gossip_refused", "ded_l_quayle_wary", "quayle_trick_done"]
+        "syncedVars": ["ded_l_quayle_influence", "ded_l_quayle_cold", "ded_l_quayle_burned", "ded_l_quayle_recovered", "ded_l_quayle_cascade_heard", "ded_l_quayle_lure", "ded_l_quayle_caught_n", "ded_l_quayle_caught_at", "ded_l_quayle_show_refused", "ded_l_quayle_gossip_refused", "ded_l_quayle_wary", "quayle_trick_done", "quayle_trick_won", "quayle_show_won"]
       },
       "ded_l_menon": {
         "_why": "Slice E (mistakes cost information): one influence number, four stages (plan 4.1); ink and route data arrive in F1-F3",
@@ -4966,7 +4966,7 @@ CREDITS
           { "id": "cold", "at": -40, "icon": "refuses", "effects": [ { "type": "setGlobal", "global": "ded_l_hargreaves_cold", "value": true, "clearOnRearm": true } ] },
           { "id": "burned", "at": -60, "icon": "hostile", "effects": [ { "type": "setGlobal", "global": "ded_l_hargreaves_burned", "value": true }, { "type": "cascade" } ] }
         ],
-        "syncedVars": ["ded_l_hargreaves_influence", "ded_l_hargreaves_cold", "ded_l_hargreaves_burned", "ded_l_hargreaves_recovered", "ded_l_hargreaves_cascade_heard", "ded_l_hargreaves_lure", "ded_l_hargreaves_caught_n", "ded_l_hargreaves_caught_at", "ded_l_hargreaves_show_refused", "ded_l_hargreaves_gossip_refused", "ded_l_hargreaves_wary", "hargreaves_trick_done"]
+        "syncedVars": ["ded_l_hargreaves_influence", "ded_l_hargreaves_cold", "ded_l_hargreaves_burned", "ded_l_hargreaves_recovered", "ded_l_hargreaves_cascade_heard", "ded_l_hargreaves_lure", "ded_l_hargreaves_caught_n", "ded_l_hargreaves_caught_at", "ded_l_hargreaves_show_refused", "ded_l_hargreaves_gossip_refused", "ded_l_hargreaves_wary", "hargreaves_trick_done", "hargreaves_trick_won", "hargreaves_show_won"]
       },
       "ded_l_steward": {
         "_why": "Slice E (mistakes cost information): one influence number, four stages (plan 4.1); ink and route data arrive in F1-F3",
@@ -5013,7 +5013,9 @@ CREDITS
               "_why": "a second way to this cell by talk: a fact found in the library opens one hub option, a failed try closes it, and the existing route stays open",
               "closedBy": [
                 "ded_l_quayle_cold",
-                "quayle_trick_done"
+                "quayle_trick_done",
+                "quayle_show_won",
+                "ded_l_quayle_show_refused"
               ]
             }
           ]
@@ -5064,7 +5066,9 @@ CREDITS
               "_why": "a 'show me' of something true and visible (n7); what a member says about themselves never grants, what they show you does",
               "closedBy": [
                 "ded_l_quayle_cold",
-                "ded_l_quayle_show_refused"
+                "ded_l_quayle_show_refused",
+                "quayle_trick_done",
+                "quayle_trick_won"
               ]
             },
             {
@@ -5357,7 +5361,9 @@ CREDITS
               "_why": "a second way to this cell by talk: a fact found in the library opens one hub option, a failed try closes it, and the existing route stays open",
               "closedBy": [
                 "ded_l_hargreaves_cold",
-                "hargreaves_trick_done"
+                "hargreaves_trick_done",
+                "hargreaves_show_won",
+                "ded_l_hargreaves_show_refused"
               ]
             }
           ]
@@ -5408,7 +5414,9 @@ CREDITS
               "_why": "a 'show me' of something true and visible (n7); what a member says about themselves never grants, what they show you does",
               "closedBy": [
                 "ded_l_hargreaves_cold",
-                "ded_l_hargreaves_show_refused"
+                "ded_l_hargreaves_show_refused",
+                "hargreaves_trick_done",
+                "hargreaves_trick_won"
               ]
             },
             {
@@ -8116,6 +8124,8 @@ CREDITS
     "ded_l_quayle_gossip_refused": false,
     "lodge_quayle_book_seen": false,
     "quayle_trick_done": false,
+    "quayle_trick_won": false,
+    "quayle_show_won": false,
     "ded_l_menon_influence": 0,
     "ded_l_menon_latched": "",
     "ded_l_menon_cold": false,
@@ -8162,6 +8172,8 @@ CREDITS
     "ded_l_hargreaves_gossip_refused": false,
     "lodge_hargreaves_pretext_ok": false,
     "hargreaves_trick_done": false,
+    "hargreaves_trick_won": false,
+    "hargreaves_show_won": false,
     "ded_l_steward_influence": 0,
     "ded_l_steward_latched": "",
     "ded_l_steward_cold": false,

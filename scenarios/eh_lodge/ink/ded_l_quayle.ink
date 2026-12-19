@@ -60,7 +60,9 @@ VAR lodge_push_quayle_gossip = 0 // Synced scenario global
 VAR lodge_push_quayle_trick = 0 // Synced scenario global (push roll for the book praise)
 VAR lodge_quayle_book_seen = false // Synced scenario global (the Society shelf card has been read)
 VAR quayle_trick_done = false // Synced scenario global (failed praise closes it; a reload cannot reroll)
-VAR se_intel_lodge_quayle_w = false // Synced scenario global (the W cell: her signing photos, a second route beside the lectern laptop)
+VAR quayle_trick_won = false // Synced scenario global (the praise worked; show-me no longer appears and its route closes)
+VAR quayle_show_won = false // Synced scenario global (show-me worked; the praise no longer appears and its route closes)
+VAR se_intel_lodge_quayle_w = false // Synced scenario global (the W cell: her own account of tonight, a second route beside the lectern laptop)
 VAR lodge_nar_cool = false // Synced scenario global (narrator once-flags: each shown once per evening, whoever triggers it)
 VAR lodge_nar_catch = false // Synced scenario global
 VAR lodge_nar_cold = false // Synced scenario global
@@ -233,11 +235,11 @@ Prof. Harriet Quayle: While you're here, a favour? My slides are locked on the l
 + {not quayle_talk_lecture} [How was the lecture?] -> quayle_talk_lecture
 + {not quayle_talk_society} [How long have you been chair?] -> quayle_talk_society
 + {not quayle_talk_sea} [Why does a learned society meet by the sea?] -> quayle_talk_sea
-+ {not se_intel_lodge_quayle_have_1 and not ded_l_quayle_cold and not quayle_went_cold and not ded_l_quayle_show_refused} [What's in your cuff pocket?] -> quayle_show
++ {not se_intel_lodge_quayle_have_1 and not ded_l_quayle_cold and not quayle_went_cold and not ded_l_quayle_show_refused and not quayle_trick_done and not quayle_trick_won} [What's in your cuff pocket?] -> quayle_show
 + {not quayle_ask_shut and not se_intel_lodge_hs_quayle_oduya_own_name and not ded_l_quayle_cold and not quayle_went_cold and not ded_l_quayle_gossip_refused} [Who here posts on the forum?] -> quayle_gossip
 + {ded_l_quayle_questions > 0 and not quayle_ask_shut and not ded_l_quayle_cold and not quayle_went_cold and quayle_ask_open()} [What do you make of the other members?] -> quayle_ask_about
 + {helpdesk_lodge_desk_result == "granted" and not quayle_login_noted and not pq_ded_l_quayle_handed} [Did you get into your laptop?] -> quayle_login
-+ {lodge_quayle_book_seen and quayle_talk_society and not se_intel_lodge_quayle_w and not quayle_trick_done and not ded_l_quayle_cold and not quayle_went_cold and not quayle_done()} [I read your book. The chapter on the drowned parishes stayed with me.] -> quayle_trick
++ {lodge_quayle_book_seen and quayle_talk_society and not se_intel_lodge_quayle_w and not quayle_trick_done and not se_intel_lodge_quayle_have_1 and not ded_l_quayle_show_refused and not ded_l_quayle_cold and not quayle_went_cold and not quayle_done()} [I read your book. The chapter on the drowned parishes stayed with me.] -> quayle_trick
 + {not quayle_bag} [What's in the handbag?] -> quayle_bag
 + {pq_ded_l_quayle_ready and not pq_ded_l_quayle_handed and not quayle_done()} [I've brought your slides.] -> quayle_hand_over
 + {pq_ded_l_quayle_early and not quayle_early_told and not pq_ded_l_quayle_handed and not quayle_done()} [I've brought your slides.] -> quayle_early
@@ -278,8 +280,9 @@ Prof. Harriet Quayle: And this was a seamen's chapel. One feels obliged to keep 
 -> quayle_show_grant
 
 === quayle_show_grant ===
-Narrator: She turns out her cuff pocket for you. #grant_fact:lodge_quayle_b
+Narrator: She turns out her cuff pocket for you. #grant_fact:lodge_quayle_b #set_global:quayle_show_won:true
 ~ se_intel_lodge_quayle_have_1 = true
+~ quayle_show_won = true
 ~ se_intel_lodge_quayle_b = true
 Prof. Harriet Quayle: There. Nothing more to see.
 -> quayle_push_close
@@ -315,8 +318,9 @@ Prof. Harriet Quayle: Oh, very well. Since you insist. #delivery: grudging
 
 === quayle_trick_grant ===
 Prof. Harriet Quayle: Someone has read it. Sit down. #delivery: warm, surprised
-Narrator: She shows you the photos from her signing. Each one has a time on it. #grant_fact:lodge_quayle_w
+Narrator: She tells you where she has been tonight, and when, one place after another. #grant_fact:lodge_quayle_w #set_global:quayle_trick_won:true
 ~ se_intel_lodge_quayle_w = true
+~ quayle_trick_won = true
 -> quayle_push_close
 
 === quayle_trick_price ===

@@ -1,0 +1,42 @@
+{
+ "steps": [
+  {
+   "note": "hargreaves: once the trick has paid, the show-me option is not offered"
+  },
+  {
+   "set": {
+    "lodge_hargreaves_pretext_ok": true,
+    "ded_l_hargreaves_influence": 10
+   }
+  },
+  {
+   "talk": "hargreaves",
+   "knot": "hub",
+   "picks": [
+    "studying",
+    "same restricted volume"
+   ]
+  },
+  {
+   "said": []
+  },
+  {
+   "talk": "hargreaves",
+   "knot": "hub",
+   "picks": []
+  },
+  {
+   "notSaid": [
+    "What have you got in that folder"
+   ]
+  },
+  {
+   "expect": {
+    "hargreaves_trick_won": true
+   }
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

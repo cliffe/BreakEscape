@@ -263,15 +263,16 @@ test('thaw triggers exist for both suspects (lure and thaw, cool and cold) and t
 test('the show-me routes close when the NPC is Cold or has refused; Menon and Oduya have no NPC cell route left', () => {
     const J = JSON.parse(spawnSync('/usr/bin/ruby', ['-rerb', '-e', 'srand(1); puts ERB.new(STDIN.read).result(binding)'], { input: sc, encoding: 'utf8', env: plainRubyEnv(), maxBuffer: 1 << 28 }).stdout);
     const facts = J.social.intelFacts;
-    const npcRoutes = (who) => Object.entries(facts).flatMap(([id, f]) => ((f.deduction && f.deduction.routes) || []).filter((r) => r.via === 'npc' && r.id === `ded_l_${who}`).map((r) => ({ id, ...r })));
+    const npcRoutes = (who) => Object.entries(facts).flatMap(([id, f]) => ((f.deduction && f.deduction.routes) || []).filter((r) => r.via === 'npc' && r.id === `ded_l_${who}`).map((r) => ({ ...r, cell: id })));
     for (const s of DONE) assert.deepEqual(npcRoutes(s), [], `${s}: no NPC route on any cell`);
     for (const s of ['quayle', 'hargreaves']) {
         const rs = npcRoutes(s);
         assert.equal(rs.length, 2, `${s}: the show-me route (the bag cell) and the signature-trick route (the W cell)`);
-        const by = (suffix) => rs.find((x) => x.closedBy.includes(suffix));
-        assert.deepEqual(by(`ded_l_${s}_show_refused`).closedBy, [`ded_l_${s}_cold`, `ded_l_${s}_show_refused`], `${s}: closedBy`);
-        assert.deepEqual(by(`${s}_trick_done`).closedBy, [`ded_l_${s}_cold`, `${s}_trick_done`], `${s}: trick route closedBy`);
-        assert.equal(by(`ded_l_${s}_show_refused`).cell, by(`${s}_trick_done`).cell, `${s}: both routes are on the W cell (the server takes the first open one)`);
+        const show = rs.find((x) => x.cell === `lodge_${s}_b`), trick = rs.find((x) => x.cell === `lodge_${s}_w`);
+        assert.ok(show && trick, `${s}: the show-me route is on the B cell and the trick route on the W cell`);
+        // each route also closes once the other option has been taken (success or failure), so the two are exclusive
+        assert.deepEqual(show.closedBy, [`ded_l_${s}_cold`, `ded_l_${s}_show_refused`, `${s}_trick_done`, `${s}_trick_won`], `${s}: show-me closedBy`);
+        assert.deepEqual(trick.closedBy, [`ded_l_${s}_cold`, `${s}_trick_done`, `${s}_show_won`, `ded_l_${s}_show_refused`], `${s}: trick closedBy`);
     }
     for (const id of ['lodge_wrona_have_2', 'lodge_hargreaves_have_1']) assert.equal(facts[id], undefined, `${id} is gone`);
 });

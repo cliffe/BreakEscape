@@ -39,13 +39,24 @@ const inkText = (f) => readFileSync(join(inkDir, f), 'utf8');
 // PQ 7e: the notice board's tattoo photos (lodge_wrona_have_1, lodge_quayle_have_1) went with the old profiles; nothing is ungated now.
 const ALLOWED_UNGATED = {};
 
-// Signature tricks: a second talk route to the W cell that opens only after a world find (the loan register for
-// Hargreaves, the society shelf for Quayle), so talk alone does not reach it. Each needs the find and a paid push.
-const WORLD_GATED_TALK = new Set(['lodge_hargreaves_w', 'lodge_quayle_w']);
+// Signature tricks: Hargreaves and Quayle each give two of their own cells by talk, show-me (B) and the trick (W), but the
+// two are exclusive: taking either one (paid or failed) removes the other option and closes its server route. So the
+// talk set may hold only ONE member of each group, and the guard is checked for every choice of member (worst case).
+const EXCLUSIVE_GROUPS = [['lodge_hargreaves_b', 'lodge_hargreaves_w'], ['lodge_quayle_b', 'lodge_quayle_w']];
 function inkGrantedCells() {
     const out = new Set();
-    for (const f of inkFiles) for (const m of inkText(f).matchAll(/#\s*grant_fact\s*:\s*(\w+)/g)) if (CELLS.has(m[1]) && !WORLD_GATED_TALK.has(m[1])) out.add(m[1]);
+    for (const f of inkFiles) for (const m of inkText(f).matchAll(/#\s*grant_fact\s*:\s*(\w+)/g)) if (CELLS.has(m[1])) out.add(m[1]);
     return out;
+}
+/** Every talk set an exclusive choice allows: one member of each group kept, the others dropped. */
+function exclusiveTalkSets(all) {
+    let sets = [new Set(all)];
+    for (const group of EXCLUSIVE_GROUPS) {
+        const present = group.filter((c) => all.has(c));
+        if (present.length < 2) continue;
+        sets = sets.flatMap((st) => present.map((keep) => new Set([...st].filter((c) => !present.includes(c) || c === keep))));
+    }
+    return sets;
 }
 function ungatedObjectGrants() {
     const found = [];
@@ -98,18 +109,41 @@ test('the allowed list of ungated world grants is exactly what the template has'
 });
 
 test('talk alone, followed through onEarn to found mail, gives no member two of their own cells', () => {
-    const start = new Set([...inkGrantedCells(), ...Object.keys(ALLOWED_UNGATED)]);
-    const held = talkReach(start);
-    assert.ok(held.size >= start.size);
-    assert.deepEqual(guard(held), []);
-    assert.ok(!held.has('lodge_menon_w') && !held.has('lodge_oduya_w'), 'talk grants neither whereabouts cell, which open the found mailboxes');
+    const all = new Set([...inkGrantedCells(), ...Object.keys(ALLOWED_UNGATED)]);
+    const sets = exclusiveTalkSets(all);
+    assert.equal(sets.length, 4, 'two exclusive groups give four worst cases');
+    for (const start of sets) {
+        const held = talkReach(start);
+        assert.ok(held.size >= start.size);
+        assert.deepEqual(guard(held), [], `worst case ${[...start].filter((c) => /hargreaves|quayle/.test(c)).join(', ')}`);
+        assert.ok(!held.has('lodge_menon_w') && !held.has('lodge_oduya_w'), 'talk grants neither whereabouts cell, which open the found mailboxes');
+    }
+});
+
+test('the exclusive groups are real: each option is hidden and each route closed once the other is taken', () => {
+    for (const [s, name] of [['hargreaves', 'ded_l_hargreaves'], ['quayle', 'ded_l_quayle']]) {
+        const ink = inkText(`${name}.ink`);
+        const showLine = ink.split('\n').find((l) => l.startsWith('+') && l.endsWith(`-> ${s}_show`));
+        const trickLine = ink.split('\n').find((l) => l.startsWith('+') && l.endsWith(`-> ${s}_trick`));
+        for (const cond of [`not ${s}_trick_done`, `not ${s}_trick_won`]) assert.ok(showLine.includes(cond), `${s}: show-me hidden once the trick is taken (${cond})`);
+        for (const cond of [`not se_intel_lodge_${s}_have_1`, `not ded_l_${s}_show_refused`]) assert.ok(trickLine.includes(cond), `${s}: the trick hidden once show-me is taken (${cond})`);
+        assert.ok(ink.includes(`#set_global:${s}_show_won:true`) && ink.includes(`#set_global:${s}_trick_won:true`), `${s}: success tags the server globals`);
+        const routeOn = (cell) => (facts[cell].deduction.routes || []).find((x) => x.via === 'npc');
+        const b = routeOn(`lodge_${s}_b`), w = routeOn(`lodge_${s}_w`);
+        for (const g of [`${s}_trick_done`, `${s}_trick_won`]) assert.ok(b.closedBy.includes(g), `${s}: the show-me route closes on ${g}`);
+        for (const g of [`${s}_show_won`, `ded_l_${s}_show_refused`]) assert.ok(w.closedBy.includes(g), `${s}: the trick route closes on ${g}`);
+        for (const g of [`${s}_trick_won`, `${s}_trick_done`, `${s}_show_won`]) assert.equal(sc.globalVariables[g], false, `${g} is a declared global`);
+    }
 });
 
 test('mutation: a talk route that gives a member a second cell makes the guard fail', () => {
     // The found mailboxes grant no cells now (the machine layer routes them), so the mutation adds the cells directly.
     const held = talkReach(new Set([...inkGrantedCells(), 'lodge_oduya_w', 'lodge_oduya_o']));
     assert.ok(guard(held).length > 0, 'the guard reports a member given two cells by talk');
-    assert.deepEqual(guard(talkReach(new Set(inkGrantedCells()))), []);
+    assert.ok(exclusiveTalkSets(inkGrantedCells()).every((st) => guard(talkReach(st)).length === 0));
+    // without the exclusivity (both members of a group by talk) the guard fails for that suspect
+    const both = guard(talkReach(inkGrantedCells()));
+    for (const group of EXCLUSIVE_GROUPS) assert.ok(both.some((p) => p.includes(group[0])), `both of ${group.join(' and ')} by talk fail the guard`);
 });
 
 test('the ask-about knots grant no cell; no tide source, trigger or doom_add exists for asking', () => {
