@@ -123,8 +123,8 @@ test('two holdsGround hostiles in a wall corner: a step away from both still mov
     const h = cornerHarness({ holdsGround: true, npcMoving: true });
     const startX = h.player.body.position.x;
     const startY = h.player.body.position.y;
-    // Away from the south NPC (lower y) and the east NPC (lower x): north-west, out of both.
-    applyStep(h.player, 16, 15, -80, -150);
+    // Away from the south NPC (lower y) and the east NPC (lower x): north-west, still overlapping.
+    applyStep(h.player, 18, 17, -80, -150);
     h.runProcesses();
     const x = h.player.body.position.x;
     const y = h.player.body.position.y;
@@ -176,7 +176,7 @@ test('restored KO sprite disables the physics body so it cannot keep blocking', 
         textures: { exists: () => true, get: () => ({ getFrameNames: () => [] }) },
         add: { sprite: () => sprite },
         physics: { add: { existing() {} } },
-        anims: { exists: () => false, get: () => null, create() {} },
+        anims: { exists: () => false, get: () => null, create() {}, generateFrameNumbers: () => [] },
     };
     window.npcHostileSystem = { isNPCKO: () => true, getKOFacing: () => 'down' };
     window.gameState = window.gameState || { globalVariables: {} };
