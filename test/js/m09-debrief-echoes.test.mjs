@@ -62,18 +62,14 @@ test('old_coyote: told plays only when not knocked out; KO wins', () => {
     assert.ok(!none.includes(TOLD) && !none.includes(KO) && !none.includes(ORDER));
 });
 
-test('old_coyote: the two-line cap holds', () => {
+test('old_coyote: outside the Sorensen/legacy cap (R2 M12)', () => {
     const spoken = (l) => l.filter((x) => x.startsWith('Director Magnus Netherton:') && !x.includes('Ask me what you need'));
-    // Noor always speaks (1), so told is the second line.
     const alone = run('the_archive', { old_coyote_told: true });
     assert.ok(alone.includes(TOLD));
     assert.equal(spoken(alone).length, 2);
-    // Sorensen talked + legacy saved fill the cap (Noor sits outside it): told and KO drop.
-    for (const v of [{ old_coyote_told: true, sorensen_fate: 'talked', legacy_files_saved: true },
-        { old_coyote_ko: true, sorensen_fate: 'talked', legacy_files_saved: true }]) {
-        const l = run('the_archive', v);
-        assert.ok(!l.includes(TOLD) && !l.includes(KO) && !l.includes(ORDER), JSON.stringify(v));
-    }
+    // Sorensen talked + legacy saved no longer silence the guard.
+    assert.ok(run('the_archive', { old_coyote_told: true, sorensen_fate: 'talked', legacy_files_saved: true }).includes(TOLD));
+    assert.ok(run('the_archive', { old_coyote_ko: true, sorensen_fate: 'talked', legacy_files_saved: true }).includes(ORDER));
 });
 
 test('hatch bins: letters and derek_file arms, outside the cap', () => {

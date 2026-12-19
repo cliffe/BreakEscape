@@ -358,7 +358,7 @@ hax_maps << text_map("objective_task_completed:open_the_safe", "!globalVars.slee
   hax_maps << text_map("global_variable_changed:office_entered", "value === true && globalVars.recruiter_offer === '#{offer}'",
                        "Sale. WREN. To Agent 0x00. Consideration, one deck. Booked.", delay: 20000, set: { "invoice_booked" => true })
   # R2 m6: "She's booked you" retired (the invoice is the payoff). Slot kept so later mapping indexes hold.
-  hax_maps << { "_comment" => "retired (R2 m6): keeps the mapping index", "eventPattern" => "global_variable_changed:office_entered", "condition" => "false", "onceOnly" => true }
+  hax_maps << { "_comment" => "retired (R2 m6): keeps the mapping index", "eventPattern" => "global_variable_changed:office_entered", "condition" => "false", "setGlobal" => { "invoice_booked" => false } }
 end
 hax_maps << { "eventPattern" => "room_entered:tape_room", "onceOnly" => true, "setGlobal" => { "tape_room_entered" => true } }
 # Scenario design R3 m2: the salvage cage's server, named at the tape room door (A3-42).
@@ -497,8 +497,8 @@ end
 hax_maps << text_map("global_variable_changed:reading_finished", "value === true && globalVars.cage_bin === 'derek_file'",
                      "He bet on Derek's file. He was right. Don't let it bother you.")
 # Full-route playtest #13: the optional cross-reference gets a pointer when it unlocks.
-hax_maps << text_map("global_variable_changed:ledger_read_heard", "value === true && !globalVars.sleeper_shortlist && !globalVars.sleeper_named",
-                     "Harwick & Lowe's boxes are in the open stacks, by their bay label. The lid takes a file number.", delay: 6000)
+# R2 m18: retired here (slot kept for mapping indexes); the pointer now lands after the call, if no name was bought (appended last).
+hax_maps << { "_comment" => "retired (R2 m18): see the deck_choice_made mapping appended last", "eventPattern" => "global_variable_changed:ledger_read_heard", "condition" => "false", "setGlobal" => { "ledger_texted" => false } }
 hax_maps << text_map("global_variable_changed:case_file_read", "value === true && globalVars.m06_monitoring_enabled",
                      "Your tags, from HashChain. Someone's paying rent on a building in Montana that isn't this one.")
 # Blind playtest 2026-11-18: the shredding optional looked unwinnable. Asking gets nothing; the
@@ -630,6 +630,13 @@ hax_maps << text_map("npc_ko:old_coyote",
                      "data.npcId === 'old_coyote' && globalVars.tran_alerted && !globalVars.archive_guard_ko",
                      "Dillard saw that. He's not moving yet. Don't give him a reason.",
                      msg_delay: 5000)
+# R2 m12 + m18, appended last (mapping indexes).
+# m12: one HaX line when the player walks out on Tran still wiping, tied to Peg's order.
+hax_maps << text_map("room_exited", "data.roomId === 'server_closet' && globalVars.tran_outcome === 'left'",
+                     "Tran's still wiping those interviews, on Peg's order. We lose reels every minute.", msg_delay: 3000)
+# m18: the Harwick & Lowe pointer waits for the Recruiter's call to end with no name bought.
+hax_maps << text_map("global_variable_changed:deck_choice_made", "value === true && !globalVars.sleeper_shortlist && !globalVars.sleeper_named",
+                     "Harwick & Lowe's boxes are in the open stacks, by their bay label. The lid takes a file number.", delay: 12000, once: false)
 
 rec_maps = []
 rec_maps << { "eventPattern" => "room_entered:restricted_cage", "setGlobal" => { "in_cage" => true }, "cooldown" => 0 }
@@ -988,7 +995,7 @@ rec_maps << call_map("global_variable_changed:cage_opened", "value === true && #
       "tasks": [
         { "taskId": "submit_ledger_flag", "title": "Pull the Initiative's ledger off the catalogue server and submit it at the drop terminal", "type": "submit_flags",
           "targetFlags": ["drop_terminal:catalogue_server-flag2"], "targetCount": 1, "currentCount": 0, "showProgress": true, "status": "active" },
-        { "taskId": "answer_the_offer", "title": "Answer the Recruiter's offer", "type": "custom", "status": "locked", "puzzle_graph_unlocks": "sorensen_office" },
+        { "taskId": "answer_the_offer", "title": "Hear out the Recruiter's call", "type": "custom", "status": "locked", "puzzle_graph_unlocks": "sorensen_office" },
         { "taskId": "cross_reference_wren", "title": "Find WREN's file among Harwick & Lowe's boxes in the open stacks", "type": "custom", "status": "locked", "optional": true }
       ]
     },
@@ -1420,7 +1427,8 @@ rec_maps << call_map("global_variable_changed:cage_opened", "value === true && #
               "targetKnot": "start",
               "background": "assets/backgrounds/m09_hangar_blended.png",
               "disableClose": true,
-              "delayMs": 2000
+              "delayMs": 2000,
+              "onceOnly": true
             }
           ]
         }

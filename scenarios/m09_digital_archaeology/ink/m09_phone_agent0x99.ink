@@ -508,10 +508,10 @@ Director Magnus Netherton: HaX. Tell the agent what you know.
     Look at the loop on the g. Then look again.
     -> identity_hand
 + [I can't tell.]
-    I put it beside the margins in my old course notebook. Same hand.
-    #complete_task:match_the_hand
-    #set_global:hand_matched:true
-    -> opening_named
+    // R2 m38: no free match; back to the comparison, as the hub does.
+    Start with the sevens.
+    Look at the loop on the g. Then look again.
+    -> identity_hand
 
 = opening_named
 Tomb Beta's owner. It's one of ours. A SAFETYNET staff credential.
