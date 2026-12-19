@@ -205,7 +205,8 @@ test('the heard greeting plays once, in the subject\'s own ink, and decides noth
 
 test('a first meeting: the heard greeting plays after the intro, from start, and only once', () => {
     for (const s of NAMES) {
-        const a = play(s, { [`ded_l_${s}_heard`]: true }, 'start');
+        // Oduya's first meeting stops at her plain accept choice before the heard greeting
+        const a = play(s, { [`ded_l_${s}_heard`]: true }, 'start', s === 'oduya' ? ["Yes, I'll trace"] : []);
         assert.equal(a.story.variablesState[`${s}_met`], true);
         assert.equal(a.story.variablesState[`${s}_heard_noted`], true);
         assert.equal(a.lines.filter((l) => /I hear/.test(l)).length, 1, `${s}: greeting once on start`);
