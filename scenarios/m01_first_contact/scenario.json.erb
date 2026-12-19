@@ -1271,7 +1271,7 @@ password_hints = "Common passwords: Marketing123, Campaign2024, Viral_Dynamics_A
               "eventPattern": "global_variable_changed:m01_floor_cleared", "condition": "value === true", "onceOnly": true,
               "sendTimedMessage": { "delay": 5000, "message": "Derek pulled the server room door logs ten minutes ago, then sent his colleagues home. He knows someone's in his systems. Keep moving." } },
             { "_comment": "A8: the Architect's Letter was taken from the personal safe. Read by the Derek and debrief ink to credit the letter only when held.",
-              "eventPattern": "item_picked_up:notes", "condition": "data.itemName === 'The Architect\\'s Letter'", "onceOnly": true,
+              "eventPattern": "item_picked_up:notes", "condition": "data.itemName.includes('Architect') && data.itemName.includes('Letter')", "onceOnly": true,
               "setGlobal": { "architect_letter_taken": true } },
             { "_comment": "A10: a KO without the fight choice still ends Derek's part as a fight (m02 imports final_choice; no new value).",
               "eventPattern": "npc_ko:derek_lawson", "condition": "globalVars.derek_fight_triggered !== true", "onceOnly": true,
