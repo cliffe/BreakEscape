@@ -2,7 +2,7 @@
  "steps": [
   { "note": "R32 (blind run A fixes): HaX gives the fight controls as the briefing closes, before Hollis can see the player. Every choice that starts a fight is marked '(Fight him.)' and warned in narration (Hollis, Park, Mercer); Park's way out is marked, and on the second visit says there won't be another. Hollis's in-fight texts add only what the early text didn't. The hands-down text comes once, on the first KO. The SCADA keypad's case hint (after a near miss only, since the post-engine follow-ups), the flag-3 'window just shut' text, the 'I'm stuck' line, Hollis's bluff reply and Elena's desk-summary choice." },
   { "talk": "briefing", "picks": ["Understood. Talk to me"] },
-  { "said": ["Before you go near Hollis: F to punch, hold Q to block, face them squarely."] },
+  { "said": ["Before you go near Hollis: F to punch, hold Q to block, face him squarely."] },
   { "set": { "team_assigned": true, "team_assignment": "fracture" } },
   { "event": "player_spotted:ray_hollis" },
   { "talk": "hollis", "knot": "start", "picks": ["I'm on the contractor list", "Walk at him"] },

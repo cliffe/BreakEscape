@@ -9,7 +9,7 @@
  { "set": { "mercer_fate": "arrested" } },
  { "talk": "phone", "knot": "bring_me_in", "picks": [] },
  { "notSaid": ["Mercer's still at the console"] },
- { "set": { "mercer_fate": "", "mercer_deferred": true, "mercer_ko": true } },
+ { "set": { "mercer_fate": "", "mercer_deferred": true, "mercer_ko": true, "report_progress_done": false } },
  { "talk": "phone", "knot": "hub", "picks": ["Where do I stand?"] },
  { "said": ["Sweep what you want, then tell me to bring you in."], "notSaid": ["Mercer's still at the console"] },
  { "talk": "phone", "knot": "bring_me_in", "picks": [] },
