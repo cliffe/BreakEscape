@@ -7,7 +7,7 @@
 // 10:20-10:30: Nightshade was in from 10:15 and Vector from 10:24, so it could
 // be either, and it was before the plan was opened at 10:38. No "propped"
 // door, so the audit stays a complete record. A met guard stops the testimony
-// replaying after a reload; the hub repeats it on request.
+// replaying after a reload; the hub offers it only until he has told it.
 VAR mole_identified = false
 VAR met = false
 // PASS 5 (alignment C2, J2): any accusation before the naming gets around.

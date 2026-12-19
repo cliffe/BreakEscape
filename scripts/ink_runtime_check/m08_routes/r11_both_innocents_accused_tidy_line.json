@@ -54,7 +54,7 @@
 { "said": ["Logs agree with your door audit"] },
 { "enter": "interrogation_room" },
 { "talk": "confront", "picks": ["Face him", "What happens to you now", "No deals"] },
-{ "said": ["You put it on Vector and Phantom both in front of the floor. Walls are thin here. So I emptied the bag and wiped the stick"], "notSaid": ["The Director went asking questions"] },
+{ "said": ["You put it on Vector and Phantom both in front of the floor. Walls are thin here. So I emptied my go-bag and wiped the file off the stick"], "notSaid": ["The Director went asking questions"] },
 { "talk": "debrief", "picks": ["He's the crime", "It was wrong", "Nothing more"] },
 { "said": ["He knew we were coming before we came", "You accused both of the innocent men to their faces"] },
 { "credits": true },

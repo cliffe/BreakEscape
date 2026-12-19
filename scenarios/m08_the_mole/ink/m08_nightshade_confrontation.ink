@@ -136,26 +136,27 @@ Agent 0x47 'Nightshade': The handle they stripped off the Portland intercept was
 // KO). The empty case is a game saved before the source was recorded.
 {
 - nightshade_tidied and tipoff_source == "accused_nightshade":
-    Agent 0x47 'Nightshade': You said it to my face before you could prove it. So I emptied the bag and wiped the stick.
+    Agent 0x47 'Nightshade': You said it to my face before you could prove it. So I emptied my go-bag and wiped the file off the stick.
 - nightshade_tidied and (tipoff_source == "accused_vector" or tipoff_source == "accused_phantom"):
     // Alignment C3 (browser R3): both innocents accused.
-    Agent 0x47 'Nightshade': You put it on {accused_vector and accused_phantom:Vector and Phantom both|{accused_vector:Vector|Phantom}} in front of the floor. Walls are thin here. So I emptied the bag and wiped the stick.
+    Agent 0x47 'Nightshade': You put it on {accused_vector and accused_phantom:Vector and Phantom both|{accused_vector:Vector|Phantom}} in front of the floor. Walls are thin here. So I emptied my go-bag and wiped the file off the stick.
 // Puzzle chains C2 (N1, N2): the off-duty agent's catch and his KO.
 - nightshade_tidied and tipoff_source == "locker":
-    Agent 0x47 'Nightshade': Somebody saw you at the lockers in the break room. On this floor that reaches me before the kettle boils. So I emptied the bag and wiped the stick.
+    Agent 0x47 'Nightshade': Somebody saw you at the lockers in the break room. On this floor that reaches me before the kettle boils.
+    Agent 0x47 'Nightshade': So I emptied my go-bag and wiped the file off the stick.
 - nightshade_tidied and tipoff_source == "offduty":
-    Agent 0x47 'Nightshade': You left a man out cold in the break room. That was round the building before he woke. So I emptied the bag and wiped the stick.
+    Agent 0x47 'Nightshade': You left a man out cold in the break room. That was round the building before he woke. So I emptied my go-bag and wiped the file off the stick.
 // Design C1 (m6): the analyst's and ATHENA's KOs.
 - nightshade_tidied and tipoff_source == "analyst":
-    Agent 0x47 'Nightshade': You knocked a junior analyst out at her desk, in front of the whole floor. So I emptied the bag and wiped the stick.
+    Agent 0x47 'Nightshade': You knocked a junior analyst out at her desk, in front of the whole floor. So I emptied my go-bag and wiped the file off the stick.
 - nightshade_tidied and tipoff_source == "athena":
-    Agent 0x47 'Nightshade': You put ATHENA's avatar on the floor, and ATHENA logs to everyone with planning access. Including me. So I emptied the bag and wiped the stick.
+    Agent 0x47 'Nightshade': You put ATHENA's avatar on the floor, and ATHENA logs to everyone with planning access. Including me. So I emptied my go-bag and wiped the file off the stick.
 - nightshade_tidied and tipoff_source == "breach":
-    Agent 0x47 'Nightshade': ATHENA logs every door. You went into the server room, and I read the entry within minutes. So I emptied the bag and wiped the stick.
+    Agent 0x47 'Nightshade': ATHENA logs every door. You went into the server room, and I read the entry within minutes. So I emptied my go-bag and wiped the file off the stick.
 - nightshade_tidied and tipoff_source == "director":
-    Agent 0x47 'Nightshade': The Director went asking questions on my floor. I can count. So I emptied the bag and wiped the stick.
+    Agent 0x47 'Nightshade': The Director went asking questions on my floor. I can count. So I emptied my go-bag and wiped the file off the stick.
 - nightshade_tidied:
-    Agent 0x47 'Nightshade': Word reached me before you did. So I emptied the bag and wiped the stick.
+    Agent 0x47 'Nightshade': Word reached me before you did. So I emptied my go-bag and wiped the file off the stick.
 - accused_nightshade:
     Agent 0x47 'Nightshade': You said it to my face before you could prove it. By then you'd been through my locker, so there was nothing left to tidy.
 }

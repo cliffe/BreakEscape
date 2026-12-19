@@ -50,7 +50,7 @@
 { "look": "deep_state_manual", "field": "observations", "has": "A slim ENTROPY recruitment document" },
 { "enter": "interrogation_room" },
 { "talk": "confront", "picks": ["Face him", "flight to Montana", "What happens to you now", "No deals"] },
-{ "said": ["By then you'd been through my locker", "a man who runs has confessed"], "notSaid": ["So I emptied the bag", "in front of the floor"] },
+{ "said": ["By then you'd been through my locker", "a man who runs has confessed"], "notSaid": ["So I emptied my go-bag", "in front of the floor"] },
 { "talk": "debrief", "picks": ["He's the crime", "It was the job", "Nothing more"] },
 { "said": ["He knew we were coming"] },
 { "credits": true },

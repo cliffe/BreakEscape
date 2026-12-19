@@ -1126,7 +1126,7 @@ CREDITS
               "onceOnly": true,
               "setGlobal": { "nightshade_arrested": true, "fate_decided": true, "nightshade_ko_before_fate": true },
               "completeTask": "decide_the_fate",
-              "sendTimedMessage": { "delay": 2000, "message": "You put him down before he'd say his piece. So, no deal: he goes to the police with the case file. We've no coordinates for Tomb Gamma. See the Director." }
+              "sendTimedMessage": { "delay": 2000, "message": "You put him down before he'd say his piece. So, no deal: he goes to the police with the case file. We've no coordinates for Tomb Gamma." }
             },
             {
               "_comment": "The badge-printer route, the earned early way in (PASS 4: the Director's card waits for the three interviews). The m03 cloning callback moved to the clone mapping below.",
@@ -1383,9 +1383,9 @@ CREDITS
     The locker's own observation and the holdall, stick and brief variants show
     it emptied; this text sends the player there. It names no locker: before
     the naming that would be the answer (the KO-text rule). Appended last (index rule). %>
-            { "_comment": "PX M3: the tidy has happened. Points at the emptied locker.",
+            { "_comment": "PX M3: the tidy has happened. Points at the emptied locker. Silent once the mole is named, so a same-visit naming is not followed by a second next step.",
               "eventPattern": "global_variable_changed:nightshade_tidied",
-              "condition": "value === true",
+              "condition": "value === true && globalVars.mole_identified !== true",
               "onceOnly": true,
               "sendTimedMessage": { "delay": 2500, "message": "One of the break-room lockers was opened in the last ten minutes, and not by you." } },
 <%# PX fix 1 (M4): the clean route. Four minutes after the logged breach, the
@@ -1400,7 +1400,7 @@ CREDITS
               "delayMs": 240000,
               "onceOnly": true,
               "setGlobal": { "route_log_pulled": true },
-              "sendTimedMessage": { "delay": 1500, "message": "Somebody on planning pulled ATHENA's route log three minutes after you went in. Whatever they meant to clear, you got to it first. Keep moving." } },
+              "sendTimedMessage": { "delay": 1500, "message": "Someone with planning access pulled ATHENA's route log just now. They saw where you went. Nothing else has moved yet. Keep going." } },
 <%# PX fix 1 (M5): a KO in the suite after the confession. held_at_choice is
     now a scenario global, so these see "Not yet". The first mapping for this
     event (above) keeps the before-he-spoke case; each of these needs
@@ -1411,21 +1411,34 @@ CREDITS
               "onceOnly": true,
               "setGlobal": { "nightshade_arrested": true, "fate_decided": true, "nightshade_ko_after_confession": true },
               "completeTask": "decide_the_fate",
-              "sendTimedMessage": { "delay": 2000, "message": "You let him confess on tape, then put him down. No deal now: the police get him, the file and the recording. Finish up, then see the Director." } },
+              "sendTimedMessage": { "delay": 2000, "message": "You let him confess on tape, then put him down. No deal now: the police get him, the file and the recording." } },
             { "_comment": "PX M5: knocked down after Not yet, no coordinates.",
               "eventPattern": "npc_ko:nightshade_confrontation",
               "condition": "!globalVars.fate_decided && globalVars.held_at_choice === true && globalVars.tomb_gamma_location_known !== true",
               "onceOnly": true,
               "setGlobal": { "nightshade_arrested": true, "fate_decided": true, "nightshade_ko_after_confession": true },
               "completeTask": "decide_the_fate",
-              "sendTimedMessage": { "delay": 2000, "message": "You let him confess on tape, then put him down. No deal now, and no coordinates: the police get him and the file. Finish up, then see the Director." } },
-            { "_comment": "PX M5: knocked down before the choice (a reload mid-scene) after he gave the coordinates.",
+              "sendTimedMessage": { "delay": 2000, "message": "You let him confess on tape, then put him down. No deal now, and no coordinates: the police get him, the file and the recording." } },
+            { "_comment": "PX M5: knocked down before the choice (a reload mid-scene) after he gave the coordinates. He talked, so this is the after-confession outcome, not a silent KO.",
               "eventPattern": "npc_ko:nightshade_confrontation",
               "condition": "!globalVars.fate_decided && globalVars.held_at_choice !== true && globalVars.tomb_gamma_location_known === true",
               "onceOnly": true,
-              "setGlobal": { "nightshade_arrested": true, "fate_decided": true, "nightshade_ko_before_fate": true },
+              "setGlobal": { "nightshade_arrested": true, "fate_decided": true, "nightshade_ko_after_confession": true },
               "completeTask": "decide_the_fate",
-              "sendTimedMessage": { "delay": 2000, "message": "You put him down before the entry was made. No deal, then: he goes to the police with the case file. The coordinates he gave stand. See the Director." } }
+              "sendTimedMessage": { "delay": 2000, "message": "You put him down before the entry was made. No deal, then: he goes to the police with the case file. The coordinates he gave stand." } },
+<%# PX R1 n4: the debrief opens on the next room entry, so the KO texts do
+    not send the player to the Director's office. Split off the outcome texts
+    to stay under the 30-word cap. Appended last. %>
+            { "_comment": "PX R1 n4: next step after a silent suite KO.",
+              "eventPattern": "global_variable_changed:nightshade_ko_before_fate",
+              "condition": "value === true",
+              "onceOnly": true,
+              "sendTimedMessage": { "delay": 3500, "message": "Finish what you need in here. The Director will meet you when you step out." } },
+            { "_comment": "PX R1 n4: next step after a suite KO once he has talked.",
+              "eventPattern": "global_variable_changed:nightshade_ko_after_confession",
+              "condition": "value === true",
+              "onceOnly": true,
+              "sendTimedMessage": { "delay": 3500, "message": "Finish what you need in here. The Director will meet you when you step out." } }
           ],
           "itemsHeld": [
             { "type": "lab-workstation", "id": "m08_recon_field_guide", "name": "SAFETYNET Field Guide: Reconnaissance and Network Mapping", "takeable": true, "labUrl": "https://cliffe.github.io/HacktivityLabSheets/labs/safetynet/reconnaissance-and-network-mapping/" },
@@ -3031,7 +3044,7 @@ CREDITS
                     "accused_phantom", "vector_apologised", "phantom_apologised", "vector_hostile",
                     "phantom_hostile", "nightshade_tidied", "offduty_agent_ko", "analyst_ko",
                     "athena_ko", "named_on_evidence",
-                    "julian_ko", "agnieszka_ko"],
+                    "julian_ko", "agnieszka_ko", "nightshade_line_heard"],
 
 <%# ---------------------------------------------------------------------------
     CASE BOARD (m08 slice 2, PLAN 2.1-2.7). One slot, the door audit. The board

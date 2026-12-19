@@ -230,7 +230,7 @@ Director Magnus Netherton: Say it, Agent. I would rather hear it than watch you 
         Director Magnus Netherton: So he goes to the police with the case file, and without a word of his own on the record.
     // PX fix 1 (M5): knocked down after the confession and "Not yet".
     - nightshade_ko_after_confession:
-        Director Magnus Netherton: He said it all on tape, then you put him on the floor. The police get the file and the recording.
+        Director Magnus Netherton: He confessed on tape, then you put him on the floor. The police get the file and the recording.
     - else:
         Director Magnus Netherton: The court has him, and we have no claim on him after that. I do not care.
     }
