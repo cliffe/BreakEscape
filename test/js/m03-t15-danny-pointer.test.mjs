@@ -65,3 +65,39 @@ test('t15: distcc-last route still sends exactly one', () => {
   assert.equal(sterling(fire(g, 'conversation_closed:danny_foster')), 1);
   assert.equal(sterling(fire(g, 'conversation_closed:danny_foster')), 0);
 });
+
+// KO paths. The existing npc_ko:danny_foster row sets danny_fate 'ko' first (array order), so a KO event
+// sees danny_fate === 'ko'. The chat close can still follow a mid-chat KO.
+const koEvent = (g) => { const a = fire(g, 'npc_ko:danny_foster'); return a; };
+for (const [name, read] of Object.entries({ draft: { draft_seen: true }, roster: { roster_seen: true }, usb: { usb_seen: true, directive_decoded: true } })) {
+  test(`t15 KO [${name}]: Danny knocked out with the Danny text sent: one Sterling pointer, none on a later close`, () => {
+    spent.clear();
+    const g = baseG({ revelation_heard: true, night_confrontation_ready: true, ...read });
+    fire(g, 'global_variable_changed:night_confrontation_ready', { value: true });
+    assert.equal(sterling(koEvent(g)), 1, 'pointer on the KO');
+    assert.equal(sterling(koEvent(g)), 0, 'no repeat');
+    assert.equal(sterling(fire(g, 'conversation_closed:danny_foster')), 0, 'KO mid-chat then close: no second text');
+  });
+  test(`t15 KO [${name}]: talked to first, then knocked out: no second pointer`, () => {
+    spent.clear();
+    const g = baseG({ revelation_heard: true, night_confrontation_ready: true, ...read });
+    fire(g, 'global_variable_changed:night_confrontation_ready', { value: true });
+    g.danny_fate = 'exposed';
+    assert.equal(sterling(fire(g, 'conversation_closed:danny_foster')), 1);
+    assert.equal(sterling(koEvent(g)), 0);
+  });
+}
+test('t15 KO: distcc-last route, KO sends one', () => {
+  spent.clear();
+  const g = baseG({ night_confrontation_ready: true, draft_seen: true });
+  fire(g, 'global_variable_changed:revelation_heard', { value: true });
+  g.revelation_heard = true;
+  assert.equal(sterling(koEvent(g)), 1);
+});
+test('t15 KO: no pointer when the Danny text was never sent, or Sterling is already handled', () => {
+  for (const bad of [{ danny_pointer_sent: false }, { victoria_ko: true }, { sterling_gone: true }, { sterling_clock_armed: true }, { debrief_played: true }, { victoria_fate: 'escaped' }]) {
+    spent.clear();
+    const g = baseG({ revelation_heard: true, night_confrontation_ready: true, draft_seen: true, danny_pointer_sent: true, ...bad });
+    assert.equal(sterling(koEvent(g)), 0, JSON.stringify(bad));
+  }
+});

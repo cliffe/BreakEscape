@@ -1845,6 +1845,34 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
               "condition": "globalVars.danny_pointer_sent === true && globalVars.danny_fate !== '' && globalVars.debrief_played !== true",
               "onceOnly": true,
               "setGlobal": { "sterling_pointer_sent": true }
+            },
+            {
+              "_comment": "R4 t15 KO twin of the draft row: Danny knocked out never closes a chat (or closes it after the KO), so the Sterling pointer also fires on npc_ko:danny_foster. The earlier KO row has set danny_fate by now. Appended last.",
+              "eventPattern": "npc_ko:danny_foster",
+              "condition": "globalVars.danny_pointer_sent === true && globalVars.sterling_pointer_sent !== true && globalVars.revelation_heard === true && globalVars.night_confrontation_ready === true && globalVars.victoria_ko !== true && globalVars.victoria_fate === '' && globalVars.sterling_gone !== true && globalVars.sterling_clock_armed !== true && globalVars.debrief_played !== true && globalVars.draft_seen === true && globalVars.usb_seen !== true",
+              "onceOnly": true,
+              "sendTimedMessage": { "delay": 2000, "message": "Everything's off their network. She's your last move." }
+            },
+            {
+              "_comment": "R4 t15 KO roster twin. Appended last.",
+              "eventPattern": "npc_ko:danny_foster",
+              "condition": "globalVars.danny_pointer_sent === true && globalVars.sterling_pointer_sent !== true && globalVars.revelation_heard === true && globalVars.night_confrontation_ready === true && globalVars.victoria_ko !== true && globalVars.victoria_fate === '' && globalVars.sterling_gone !== true && globalVars.sterling_clock_armed !== true && globalVars.debrief_played !== true && globalVars.roster_seen === true && globalVars.draft_seen !== true && globalVars.usb_seen !== true",
+              "onceOnly": true,
+              "sendTimedMessage": { "delay": 2000, "message": "Everything's off their network. She's your last move." }
+            },
+            {
+              "_comment": "R4 t15 KO usb twin. Appended last.",
+              "eventPattern": "npc_ko:danny_foster",
+              "condition": "globalVars.danny_pointer_sent === true && globalVars.sterling_pointer_sent !== true && globalVars.revelation_heard === true && globalVars.night_confrontation_ready === true && globalVars.victoria_ko !== true && globalVars.victoria_fate === '' && globalVars.sterling_gone !== true && globalVars.sterling_clock_armed !== true && globalVars.debrief_played !== true && globalVars.usb_seen === true",
+              "onceOnly": true,
+              "sendTimedMessage": { "delay": 2000, "message": "Everything's off their network. She's your last move." }
+            },
+            {
+              "_comment": "R4 t15 KO latch: after the three KO rows, so a close that follows a mid-chat KO cannot send a second pointer. Separate row, so no row tests the flag it sets. Appended last.",
+              "eventPattern": "npc_ko:danny_foster",
+              "condition": "globalVars.danny_pointer_sent === true && globalVars.debrief_played !== true",
+              "onceOnly": true,
+              "setGlobal": { "sterling_pointer_sent": true }
             }
           ]
         },

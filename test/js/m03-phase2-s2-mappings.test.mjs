@@ -60,7 +60,8 @@ const OLD = { agent_0x99: 67, closing_debrief: 14, terry_mott: 2, victoria_sterl
 // R1 fixes (19 Dec) appended HaX 104-105 (last_move_held latch on revelation_heard; held last-move text after the decode).
 // R4 (20 Dec) appended HaX 106-108 (t15 Sterling pointer on Danny's close, one per read state) and HaX 109 (m27 silent twin of the wing-entry warning).
 // R4 R1 fix (20 Dec) appended HaX 110 (sterling_pointer_sent latch, set after the three t15 rows on the same close).
-const NEW = { agent_0x99: 44, closing_debrief: 9, terry_mott: 14, victoria_sterling: 4, danny_foster: 4 };
+// R4 KO residual (20 Dec) appended HaX 111-113 (t15 Sterling pointer on npc_ko:danny_foster, one per read state) and HaX 114 (KO latch).
+const NEW = { agent_0x99: 48, closing_debrief: 9, terry_mott: 14, victoria_sterling: 4, danny_foster: 4 };
 
 test('lists grew only at the end by the planned counts', () => {
     for (const [id, n] of Object.entries(OLD)) assert.equal(npcs[id].eventMappings.length, n + NEW[id], id);
@@ -276,7 +277,7 @@ test('t15 latch: a second close with exposed Danny cannot send a second Sterling
     const latch = haxAt((m) => m.setGlobal && m.setGlobal.sterling_pointer_sent === true, 'latch');
     const mm = hax();
     assert.equal(sc.globalVariables.sterling_pointer_sent, false);
-    assert.equal(latch, mm.length - 1, 'appended last');
+    assert.equal(mm.slice(latch + 1).every((m) => m.eventPattern === 'npc_ko:danny_foster'), true, 'only the KO twins and KO latch come after it');
     const senders = mm.map((m, i) => [m, i]).filter(([m]) => m.eventPattern === 'conversation_closed:danny_foster' && m.sendTimedMessage && /She's your last move/.test(m.sendTimedMessage.message)).map(([, i]) => i);
     assert.ok(senders.every((i) => i < latch), 'every sender runs before the setter (array order)');
     // Replay the engine: rows in array order, onceOnly spent, setGlobal applied at once.
