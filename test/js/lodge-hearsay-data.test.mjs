@@ -10,6 +10,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { dirname, join } from 'node:path';
 import { tmpdir } from 'node:os';
 import * as A from './helpers/lodge-route-audit.mjs';
+import { rubySync } from './helpers/ruby-preload.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = join(here, '../..');
@@ -21,7 +22,7 @@ for (const rel of ['systems/social-deduction.js', 'systems/deduction-strings.js'
     writeFileSync(join(dir, rel), readFileSync(join(js, rel), 'utf8'));
 }
 const D = await import(pathToFileURL(join(dir, 'systems/social-deduction.js')).href);
-const r = spawnSync('ruby', ['-rerb', '-e', 'srand(1); puts ERB.new(STDIN.read).result(binding)'],
+const r = rubySync(['-rerb', '-e', 'srand(1); puts ERB.new(STDIN.read).result(binding)'],
     { input: readFileSync(join(root, 'scenarios/eh_lodge/scenario.json.erb'), 'utf8'), encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
 assert.equal(r.status, 0, r.stderr);
 const sc = JSON.parse(r.stdout);
@@ -95,7 +96,7 @@ test('an ungranted hearsay fact is a validator error (no hearsay warning or erro
       j = JSON.parse(STDIN.read)
       one = ->(doc) { ValidateSocial.check(doc, repo_root: ${JSON.stringify(root)}, valid_item_types: nil, scenario_dir: ${JSON.stringify(join(root, 'scenarios/eh_lodge'))}) }
       puts JSON.generate(one.(j))`;
-    const v = spawnSync('ruby', ['-e', rb], { input: r.stdout, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
+    const v = rubySync(['-e', rb], { input: r.stdout, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
     assert.equal(v.status, 0, v.stderr);
     const issues = JSON.parse(v.stdout.trim().split('\n').pop());
     assert.deepEqual(issues.filter((i) => i.includes('lodge_hs_')), [], 'no hearsay warning or error');

@@ -11,6 +11,7 @@ import { readFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
+import { rubySync } from './helpers/ruby-preload.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = join(here, '../..');
@@ -152,11 +153,11 @@ test('toast order is kept: a queued unlock shows before an aim completing in the
 const render = (rel) => {
     const script = `require ${JSON.stringify(join(root, 'scripts/validate_scenario.rb'))}
       puts JSON.generate(render_erb_to_json(${JSON.stringify(join(root, rel))}))`;
-    const r = spawnSync('ruby', ['-e', script], { encoding: 'utf8', env: { ...process.env, LANG: 'C.UTF-8' } });
+    const r = rubySync(['-e', script], { encoding: 'utf8', env: { ...process.env, LANG: 'C.UTF-8' } });
     if (r.status !== 0) return null;
     return JSON.parse(r.stdout.trim().split('\n').pop());
 };
-const skip = spawnSync('ruby', ['--version']).status !== 0 && 'ruby not found';
+const skip = rubySync(['--version']).status !== 0 && 'ruby not found';
 
 test('m01 real objectives: one onComplete unlock shows the single usual toast', { skip }, async () => {
     const sc = render('scenarios/m01_first_contact/scenario.json.erb');

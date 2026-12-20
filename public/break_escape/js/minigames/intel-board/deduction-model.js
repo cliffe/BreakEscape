@@ -143,6 +143,11 @@ export function buildDeductionModel(social, globals, caseView, { allowSubmit = f
     const skel = (ded && ded.skeleton) || null;
     const S = deductionStrings(ded.strings);
     const nouns = nounsOf(ded);
+    // EH1 "gone quiet": the server's list of cells that lost a route; strings only, nothing else is read
+    const quietSet = new Set(Array.isArray(cv.quiet) ? cv.quiet.filter((f) => typeof f === 'string') : []);
+    // and the cells where every route is shut (the NPC claim closure too, which the browser cannot read): shown as out of reach
+    const closedSet = new Set(Array.isArray(cv.closedCells) ? cv.closedCells.filter((f) => typeof f === 'string') : []);
+    const outOf = (fact) => cellOutOfReach(g, intel, fact, skel) || closedSet.has(fact);
     const info = suspectInfo(ded, peopleOf(social));
     const clues = ded.clues || {};
     const slots = Array.isArray(ded.slots) ? ded.slots : [];
@@ -176,7 +181,7 @@ export function buildDeductionModel(social, globals, caseView, { allowSubmit = f
     progress.line = fillString(progress.total === 1 ? S.progressOne : S.progressMany, { n: progress.found, total: progress.total });
     // every cell not held and out of reach, for the footer's count. A destroyed cell is not "out of reach" (the card
     // says "destroyed" for it), so the footer and the card use the same rule.
-    const outOfReachN = cellList.filter((c) => !held.has(c.fact) && !isFaded(g, c.fact) && cellOutOfReach(g, intel, c.fact, skel)).length;
+    const outOfReachN = cellList.filter((c) => !held.has(c.fact) && !isFaded(g, c.fact) && outOf(c.fact)).length;
     progress.outOfReach = outOfReachN;
     const reachLine = outOfReachN > 0 ? fillString(S.footerReach, { n: progress.found, total: progress.total, k: outOfReachN }) : null;
     const people0 = peopleOf(social);
@@ -246,9 +251,11 @@ export function buildDeductionModel(social, globals, caseView, { allowSubmit = f
                 if (!isHeld) {
                     const state = fadedNow ? 'destroyed' : 'hidden';
                     const text = fadedNow ? S.cellDestroyed : S.cellHidden;
-                    const out = !fadedNow && cellOutOfReach(g, intel, c.fact, skel);
-                    const outText = out ? S.outOfReach : text;
-                    return { fact: c.fact, state, clue: null, label: null, marked: null, recovered: false, isNew: false, outOfReach: out, text: outText, aria: `${y.label || ''}: ${outText}` };
+                    const out = !fadedNow && outOf(c.fact);
+                    // precedence: found > destroyed > out of reach > gone quiet > unknown
+                    const quiet = !fadedNow && !out && quietSet.has(c.fact);
+                    const outText = out ? S.outOfReach : quiet ? S.cellQuiet : text;
+                    return { fact: c.fact, state, clue: null, label: null, marked: null, recovered: false, isNew: false, outOfReach: out, quiet, text: outText, aria: `${y.label || ''}: ${outText}` };
                 }
                 const def = clues[c.clue] || {};
                 const label = (intel[c.fact] && intel[c.fact].label) || def.label || '';
@@ -262,7 +269,8 @@ export function buildDeductionModel(social, globals, caseView, { allowSubmit = f
         }));
         const foundN = own.filter((c) => held.has(c.fact)).length;
         const destroyedN = own.filter((c) => !held.has(c.fact) && isFaded(g, c.fact)).length;
-        const outN = own.filter((c) => !held.has(c.fact) && !isFaded(g, c.fact) && cellOutOfReach(g, intel, c.fact, skel)).length;
+        const quietN = own.filter((c) => !held.has(c.fact) && !isFaded(g, c.fact) && !outOf(c.fact) && quietSet.has(c.fact)).length;
+        const outN = own.filter((c) => !held.has(c.fact) && !isFaded(g, c.fact) && outOf(c.fact)).length;
         const ev = evals[s];
         const decidable = ev.status !== D.STATUS.OPEN;
         const nudge = decidable && nudgeOn && !locked && !closed;
@@ -291,7 +299,7 @@ export function buildDeductionModel(social, globals, caseView, { allowSubmit = f
             slots: cellsBySlot,
             hearsay: hearsayBy[s] || [],
             found: foundN, total: own.length, destroyed: destroyedN, outOfReach: outN,
-            progressLine: fillString(own.length === 1 ? S.progressOne : S.progressMany, { n: foundN, total: own.length }) + '.' + (destroyedN > 0 ? fillString(S.cardDestroyed, { k: destroyedN }) : '') + (outN > 0 ? fillString(S.cardOutOfReach, { k: outN }) : ''),
+            progressLine: fillString(own.length === 1 ? S.progressOne : S.progressMany, { n: foundN, total: own.length }) + '.' + (destroyedN > 0 ? fillString(S.cardDestroyed, { k: destroyedN }) : '') + (outN > 0 ? fillString(S.cardOutOfReach, { k: outN }) : '') + (quietN > 0 ? S.cardQuiet : ''),
             mood: moodPip(S, g, s, name),
             mark, profile, because, locked, verdict, lockedText, verdictLine, confirmations,
             outcome,
@@ -990,8 +998,13 @@ function buildQuestsPage({ ded, g, cv, info, social, questSteps, doomView, items
         const t = Array.isArray(steps[s]) ? [steps[s][0] === true, steps[s][1] === true] : null;
         const stamps = questStampsFor(s, g, cv);
         const done = t ? t.filter(Boolean).length : null;
+        // the quest's own closedBy global (story-set, e.g. the chance went with a scene): the server refuses that hand-in too
+        const closedByStory = typeof q.closedBy === 'string' && q.closedBy !== '' && g[q.closedBy] === true;
         // a burned or accused member's hand-in is refused by the server, so the row reads closed (plan 4.5)
-        const shut = !handed && !stamps.length && (moodOf(g, s) === 'burned' || isAccused(cv, s) || over);
+        const shut = !handed && !stamps.length && (moodOf(g, s) === 'burned' || isAccused(cv, s) || over || closedByStory);
+        // closed by the story: the scenario's closedText says why, in place of the bare "Closed." (plain text, the view sets textContent)
+        const closedLine = shut && closedByStory && typeof q.closedText === 'string' && q.closedText.trim()
+            ? q.closedText.trim().slice(0, 200) : Q.closed;
         const itemOk = !(typeof q.item === 'string' && q.item) || (Array.isArray(itemsHeld) && itemsHeld.includes(q.item));
         let state = 'open';
         if (handed || stamps.length || shut) state = 'closed';
@@ -1004,7 +1017,7 @@ function buildQuestsPage({ ded, g, cv, info, social, questSteps, doomView, items
             stepLabels: Array.isArray(q.stepLabels) && q.stepLabels.some((x) => typeof x === 'string' && x.trim())
                 ? [0, 1].map((i) => (typeof q.stepLabels[i] === 'string' ? q.stepLabels[i].trim() : '')) : null,
             progress: handed ? Q.handed : done === null ? '' : done === 2 ? Q.stepsDone : done === 1 ? Q.stepsSome : Q.stepsNone,
-            readyLine: state === 'ready' ? Q.ready : shut ? Q.closed : (!handed && !stamps.length && done === 2 ? Q.bring : null),
+            readyLine: state === 'ready' ? Q.ready : shut ? closedLine : (!handed && !stamps.length && done === 2 ? Q.bring : null),
             stamps: stamps.map((id) => ({ id, word: stampWord[id] }))
         });
     }
@@ -1086,8 +1099,9 @@ function buildIconBoard(a) {
                 } else {
                     const destroyed = c.state === 'destroyed';
                     const out = !destroyed && c.outOfReach === true;
-                    const tmpl = destroyed ? S.tileDestroyed : out ? S.tileOutOfReach : S.tileUnknown;
-                    tiles.push({ slot: y.id, state: destroyed ? 'destroyed' : out ? 'out' : 'unknown', ...(out ? { short: S.outOfReach } : {}), alt: fillString(tmpl, { 'slot label': y.label || '' }), aria: fillString(tmpl, { 'slot label': y.label || '' }), badges: destroyed ? ['destroyed'] : out ? ['out'] : [] });
+                    const quiet = !destroyed && !out && c.quiet === true;
+                    const tmpl = destroyed ? S.tileDestroyed : out ? S.tileOutOfReach : quiet ? S.tileQuiet : S.tileUnknown;
+                    tiles.push({ slot: y.id, state: destroyed ? 'destroyed' : out ? 'out' : quiet ? 'quiet' : 'unknown', ...(out ? { short: S.outOfReach } : quiet ? { short: S.quietShort } : {}), alt: fillString(tmpl, { 'slot label': y.label || '' }), aria: fillString(tmpl, { 'slot label': y.label || '' }), badges: destroyed ? ['destroyed'] : out ? ['out'] : quiet ? ['quiet'] : [] });
                 }
             }
         }

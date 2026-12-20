@@ -9,11 +9,12 @@ import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import { readFileSync } from 'node:fs';
+import { rubySync } from './helpers/ruby-preload.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '../..');
-const skip = spawnSync('ruby', ['--version']).status !== 0 && 'ruby not found';
+const skip = rubySync(['--version']).status !== 0 && 'ruby not found';
 
-if (spawnSync('ruby', ['--version']).status !== 0 && process.env.CI) {
+if (rubySync(['--version']).status !== 0 && process.env.CI) {
     test('ruby is available (required under CI)', () => {
         assert.fail('ruby not found: the validator tests cannot run, and CI must not skip them');
     });
@@ -22,7 +23,7 @@ if (spawnSync('ruby', ['--version']).status !== 0 && process.env.CI) {
 function run(fn, scenario) {
     const script = `require ${JSON.stringify(join(root, 'scripts/validate_scenario.rb'))}
       puts JSON.generate(${fn}(JSON.parse(STDIN.read)))`;
-    const r = spawnSync('ruby', ['-e', script], {
+    const r = rubySync(['-e', script], {
         input: JSON.stringify(scenario), encoding: 'utf8', env: { ...process.env, LANG: 'C.UTF-8' }
     });
     assert.equal(r.status, 0, r.stderr);

@@ -1,0 +1,29 @@
+{
+ "steps": [
+  {
+   "note": "menon: Cold hides small talk and the bag question (EH1 cold-talk)"
+  },
+  {
+   "set": {
+    "ded_l_menon_influence": -45,
+    "ded_l_menon_cold": true
+   }
+  },
+  {
+   "talk": "menon",
+   "knot": "hub",
+   "picks": []
+  },
+  {
+   "notSaid": [
+    "lecture going",
+    "run the Society",
+    "door system",
+    "laptop bag"
+   ]
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

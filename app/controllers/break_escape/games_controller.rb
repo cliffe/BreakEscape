@@ -38,7 +38,7 @@ module BreakEscape
                                         :npc_frustration, :npc_workaround, :feed_post, :friendface_phone, :wear, :pin_dust, :dispense, :se_landing_page, :se_phish_send, :se_lure_send,
                                         :helpdesk_request, # S8b unit 13
                                         :deduction_fact, # P10-S1
-                                        :deduction_verdict, :deduction_close, :deduction_retry, :deduction_favour, :deduction_quest, :deduction_quest_steps, # P10-S2; quest: personal quests S4; quest_steps: S6b read-only
+                                        :deduction_verdict, :deduction_close, :deduction_retry, :deduction_favour, :deduction_quest, :deduction_quest_steps, :deduction_reach, # P10-S2; quest: personal quests S4; quest_steps: S6b read-only
                                         :deduction_finish, # P10-S3
                                         :deduction_accuse, :deduction_settle, :deduction_go_below, :deduction_report_in, :deduction_rite, # personal quests S5; rite: S6c read-only
                                         :doom_add] # doom bar (doom_tick takes the narrow row, below)
@@ -818,6 +818,7 @@ module BreakEscape
       return render_error("Ink script not found for #{npc['storyPath']}", :not_found) unless text
 
       story = JSON.parse(text)
+      record_talk_encounter(npc['id'])
       # The speakers this story names that the client may not have loaded yet (their rooms are
       # still stripped): their names and header art keys only, and only for this host's story.
       roster = ink_speaker_roster(npc)
@@ -2331,6 +2332,11 @@ module BreakEscape
     # Evidence is role-free, so the answer is the same for a cultist's quest and an innocent's.
     def deduction_quest_steps
       deduction_answer(:do_deduction_quest_steps!, [])
+    end
+
+    # POST /games/:id/deduction/reach (EH1): read-only, the cells that have "gone quiet", ids only, for the casebook.
+    def deduction_reach
+      deduction_answer(:do_deduction_reach!, [])
     end
 
     # POST /games/:id/deduction/finish { endingConfirmed } (P10-S3, deduction plan §5.14 "Finish"): every
@@ -3888,6 +3894,22 @@ module BreakEscape
       # This ensures NPCs are tracked even if loadRoom() uses cached data
       track_npc_encounters(room_id, room_data)
       room_data
+    end
+
+    # GET /ink is what a conversation start fetches. The room GET records the encounter too, but a
+    # form POST made straight after a talk can beat it (a race under load), so a helpdesk saw the desk
+    # NPC as never met. Record it here, only when the player has reached the NPC's scenario room
+    # (unlocked, the start room or the awareness world room; never a route room) and the NPC is not
+    # yet met (Game#npc_talk_encounter_due?). GET /ink is not in with_game_lock (it is hit often by
+    # barks, chatter and mail polling), so the whole eligibility check, a pure read, runs before the
+    # lock and the lock is taken only when a write is due; with_lock reloads the row and the check
+    # is repeated under it. Never stops the story loading.
+    def record_talk_encounter(npc_id)
+      return unless @game.npc_talk_encounter_due?(npc_id)
+
+      unmask_rollback_failure { @game.with_lock { @game.encounter_npc_at_talk!(npc_id) } }
+    rescue StandardError => e
+      Rails.logger.error "[BreakEscape] talk encounter not recorded for #{npc_id}: #{e.message}"
     end
 
     def track_npc_encounters(room_id, room_data)

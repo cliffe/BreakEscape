@@ -409,7 +409,7 @@ Dr. Sarah Kim: You have my statement and his emails. If it comes to it, you have
 ~ topic_fire_drill = true
 # influence_increased
 
-Dr. Sarah Kim: Not a fire drill I approved. Drills go through Security. Ask Val Okonkwo who signed for it.
+Dr. Sarah Kim: Not a fire drill I approved. Drills go through Security. Ask Val Okonkwo who signed for the drill.
 ~ hub_quiet = true
 -> hub
 

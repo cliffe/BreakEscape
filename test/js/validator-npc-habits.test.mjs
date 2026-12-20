@@ -9,6 +9,7 @@ import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
+import { rubySync } from './helpers/ruby-preload.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '../..');
 
@@ -28,7 +29,7 @@ function run(scenario) {
         needsPlain: ValidateNpcNeeds.check(data)
       }
       puts JSON.generate(out)`;
-    const r = spawnSync('ruby', ['-e', script], {
+    const r = rubySync(['-e', script], {
         input: JSON.stringify(scenario), encoding: 'utf8', env: { ...process.env, LANG: 'C.UTF-8' }
     });
     assert.equal(r.status, 0, r.stderr);
@@ -527,7 +528,7 @@ test('an authored gate.noHold on a gate with playerMayPassIf is a warning', () =
 function schemaErrors(scenario) {
     const script = `require ${JSON.stringify(join(root, 'scripts/validate_scenario.rb'))}
       puts JSON.generate(validate_json(JSON.parse(STDIN.read), ${JSON.stringify(join(root, 'scripts/scenario-schema.json'))}))`;
-    const r = spawnSync('ruby', ['-e', script], {
+    const r = rubySync(['-e', script], {
         input: JSON.stringify(scenario), encoding: 'utf8', env: { ...process.env, LANG: 'C.UTF-8' }
     });
     assert.equal(r.status, 0, r.stderr);

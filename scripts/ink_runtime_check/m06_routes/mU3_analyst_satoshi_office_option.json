@@ -1,0 +1,7 @@
+{"steps":[
+{"note":"Minors mU3: the told-what-she-drew option no longer claims it is over in the office; it fits a confronted, undetained Satoshi too."},
+{"set":{"briefing_played":true,"first_contact":false,"satoshi_confronted":true,"analyst_told":false}},
+{"talk":"analyst","knot":"hub","picks":[]},
+{"said":["I've been in Satoshi's office. You should know what you've been drawing."]},
+{"notSaid":["It's over in Satoshi's office"]}
+]}

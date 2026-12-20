@@ -14,6 +14,7 @@ import {
 import { NpcOfficeVisuals } from '../../public/break_escape/js/systems/npc-office-visuals.js';
 import { NPCNeedsSystem } from '../../public/break_escape/js/systems/npc-needs.js';
 import { runSimsDay } from './fixtures/needs-sims-world.mjs';
+import { rubySync } from './helpers/ruby-preload.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '../..');
 const TABLE = JSON.parse(readFileSync(join(root, 'public/break_escape/js/data/room-tones.json'), 'utf8'));
@@ -350,7 +351,7 @@ function validate(scenario) {
     const f = join(mkdtempSync(join(tmpdir(), 'roomtone-')), 's.json');
     writeFileSync(f, JSON.stringify(scenario));
     const script = `require 'json'; require ${JSON.stringify(join(root, 'scripts/validate_npc_needs.rb'))}; puts ValidateNpcNeeds.check(JSON.parse(File.read(ARGV[0])))`;
-    const r = spawnSync('ruby', ['-e', script, f], { encoding: 'utf8', env: { ...process.env, LANG: 'C.UTF-8' } });
+    const r = rubySync(['-e', script, f], { encoding: 'utf8', env: { ...process.env, LANG: 'C.UTF-8' } });
     assert.equal(r.status, 0, r.stderr);
     return r.stdout.split('\n').filter(Boolean);
 }

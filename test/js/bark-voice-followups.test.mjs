@@ -379,7 +379,13 @@ test('onRemainder is told why the bubble ended (left-view, no-room, pushed)', ()
     r.bubbles.update();
     window.currentPlayerRoom = 'lobby';
     r.bubbles.update();
-    assert.deepEqual(got, [{ why: 'left-view', page: 0 }]);
+    // E1 R1: also whether the page was read, and the line's and the follow-up's rest apart
+    assert.equal(got.length, 1);
+    assert.equal(got[0].why, 'left-view');
+    assert.equal(got[0].page, 0);
+    assert.equal(got[0].read, false);
+    assert.equal(got[0].lineRest, pagesText([LONG]));
+    assert.equal(got[0].followRest, '');
     assert.equal(pagesText(['a']), 'a');
 });
 

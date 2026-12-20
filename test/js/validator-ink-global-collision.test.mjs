@@ -6,17 +6,18 @@ import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
+import { rubySync } from './helpers/ruby-preload.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '../..');
 const fx = join(root, 'test/js/fixtures/ink_global_collision');
-const ruby = spawnSync('ruby', ['--version']);
+const ruby = rubySync(['--version']);
 
 test('collisions are warned with file:line; own-line or directly-above sync notes, read-only and sole-owner VARs are not',
   { skip: ruby.status !== 0 && 'ruby not found' }, () => {
     const script = `require ${JSON.stringify(join(root, 'scripts/validate_scenario.rb'))}
       j = JSON.parse(File.read(${JSON.stringify(join(fx, 'scenarios/fx/scenario.json'))}))
       puts JSON.generate(check_ink_global_collisions(j, ${JSON.stringify(fx)}))`;
-    const r = spawnSync('ruby', ['-e', script], { encoding: 'utf8', env: { ...process.env, LANG: 'C.UTF-8' } });
+    const r = rubySync(['-e', script], { encoding: 'utf8', env: { ...process.env, LANG: 'C.UTF-8' } });
     assert.equal(r.status, 0, r.stderr);
     const issues = JSON.parse(r.stdout.trim().split('\n').pop());
     const where = issues.map(s => s.match(/'([^']+)'/)[1]).sort();

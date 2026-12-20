@@ -65,7 +65,7 @@ test('extract call: no side door, and "On my way" ends the call after the escape
     const text = r.lines.join(' | ');
     assert.doesNotMatch(text, /[Ss]ide door|lobby/);
     assert.match(text, /Walk out when you're ready\. The team's outside\./);
-    assert.match(text, /She's in the wind\./);
+    assert.match(text, /She's gone\. We've got enough to charge her\./);
     assert.ok(r.tags.includes('complete_task:call_in_after_sweep'));
     assert.ok(r.tags.includes('set_global:victoria_choice_made:true'));
     assert.ok(r.tags.includes('set_global:victoria_fate:escaped'));

@@ -3,6 +3,8 @@
 // suffix) so held/banner state resets, after a fresh window is installed.
 // Run with: node test/js/format-guard.test.mjs
 import test from 'node:test';
+import { reapAfterTests } from './helpers/leftover-timers.mjs';
+reapAfterTests();
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';

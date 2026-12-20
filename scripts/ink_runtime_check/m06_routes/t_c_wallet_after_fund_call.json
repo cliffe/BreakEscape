@@ -1,0 +1,12 @@
+{"steps":[
+{"note":"t-c: What about the wallet keeps the freeze and watch framing until the fund call has been heard, then it is a short pointer."},
+{"set":{"briefing_played":true,"first_contact":false,"guard_resolved":true,"flag4_submitted":true,"found_wallet_keys":true}},
+{"talk":"phone","knot":"on_network_choices","picks":["What about the wallet"]},
+{"said":["Your call, in his office. Freeze it and the balances stop.","Watch it and they reach the cells"]},
+{"notSaid":["Same call as before"]},
+{"set":{"reacted_fund":true,"found_architects_fund":true}},
+{"talk":"phone","knot":"on_network_choices","picks":["What about the wallet"]},
+{"said":["Same call as before. His office, your choice."]},
+{"notSaid":["Freeze it and the balances stop","Watch it and they reach the cells"]},
+{"maxRun":9}
+]}

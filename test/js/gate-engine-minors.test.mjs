@@ -12,6 +12,7 @@ import { tmpdir } from 'node:os';
 import { pathToFileURL } from 'node:url';
 import * as T from '../../public/break_escape/js/music/credits-theme.js';
 import { buildEndSequence, replayEndingEntry, expandCredits } from '../../public/break_escape/js/music/closing-sequence.js';
+import { rubySync } from './helpers/ruby-preload.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const js = join(here, '../../public/break_escape/js');
@@ -193,7 +194,7 @@ test('threatText tone: known words pick it, threatTone overrides', () => {
 
 // Real ending data: render each scenario through the same ERB binding the server uses,
 // build the credits the way the live ending does, and read the THREAT row.
-const ruby = spawnSync('ruby', ['--version']);
+const ruby = rubySync(['--version']);
 // Locally a missing or broken Ruby skips the real-ending tests, loudly. Under CI they run
 // anyway and fail, so a pipeline without Ruby cannot pass without checking the real data.
 const rubyBroken = ruby.status !== 0;
@@ -205,7 +206,7 @@ function endingEntries(mission) {
     const rb = `require 'json'; require ARGV[0]; f = File.join(ARGV[1], 'scenarios', ARGV[2], 'scenario.json.erb');
 j = JSON.parse(BreakEscape::ScenarioBinding.render(File.read(f), {}));
 puts JSON.generate((j.dig('music','events') || []).select { |e| e.is_a?(Hash) && (e['credits'] || e['closingCard']) })`;
-    const r = spawnSync('ruby', ['-e', rb, join(root, 'lib/break_escape/scenario_binding'), root, mission], { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
+    const r = rubySync(['-e', rb, join(root, 'lib/break_escape/scenario_binding'), root, mission], { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
     assert.ok(r.status === 0, 'ruby render of ' + mission + ': ' + (r.stderr || '').slice(0, 200));
     return JSON.parse(r.stdout);
 }
@@ -224,7 +225,7 @@ function threatFor(mission, globals) {
 }
 
 test('m01 win reads CONTAINED although a credit line says "Identity compromised"', { skip: skipRuby }, () => {
-    const globals = { all_tasks_complete: true, closing_debrief_done: true, maya_identity_protected: false };
+    const globals = { all_tasks_complete: true, closing_debrief_done: true, maya_identity_protected: false, talked_to_maya: true };
     const found = replayEndingEntry(endingEntries('m01_first_contact'), globals, (c, d) => evalIn(globals, d)(c));
     const lines = found.sequence;
     assert.ok(lines.some(l => /Identity compromised/.test(l.text) && l.style === 'entry'), 'the real win credits carry the compromised entry line');
@@ -275,7 +276,7 @@ test('the validator rejects mistyped outcome and threatTone, and warns on FAILED
     const run = (name, json) => {
         const f = join(tree, name + '.json');
         writeFileSync(f, JSON.stringify(json));
-        const r = spawnSync('ruby', [join(root, 'scripts/validate_scenario.rb'), f], { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024, cwd: root });
+        const r = rubySync([join(root, 'scripts/validate_scenario.rb'), f], { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024, cwd: root });
         return (r.stdout || '') + (r.stderr || '');
     };
     const nudge = /sets no "outcome"/;

@@ -12,10 +12,11 @@ import { fileURLToPath } from 'node:url';
 import { dirname, join, relative } from 'node:path';
 import { readdirSync, readFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
+import { rubySync } from './helpers/ruby-preload.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '../..');
 const fx = join(root, 'test/js/fixtures/social/triage');
-const ruby = spawnSync('ruby', ['--version']);
+const ruby = rubySync(['--version']);
 const skip = ruby.status !== 0 && 'ruby not found';
 const env = { ...process.env, LANG: 'C.UTF-8' };
 
@@ -45,7 +46,7 @@ function lint(scenario) {
     j, = render_erb_to_json(${JSON.stringify(join(fx, scenario, 'scenario.json.erb'))}, {}, include_rendered: true)
     imports = prepare_carry_over_globals(j)
     puts JSON.generate(ValidateSocial.check(j, repo_root: ${JSON.stringify(root)}, valid_item_types: Set.new(${JSON.stringify(TYPES)}), imports: imports))`;
-  const r = spawnSync('ruby', ['-e', script], { encoding: 'utf8', env });
+  const r = rubySync(['-e', script], { encoding: 'utf8', env });
   assert.equal(r.status, 0, r.stderr);
   return JSON.parse(r.stdout.trim().split('\n').pop());
 }
@@ -57,13 +58,13 @@ function lintJson(json, imports = null) {
     imports = ${imports ? `JSON.parse(${JSON.stringify(JSON.stringify(imports))})` : 'nil'}
     ctx = ValidateSocial::Context.new(json: json, repo_root: '.', social: json['social'], imports: imports)
     puts JSON.generate(ValidateSocial::Triage.check(ctx) + ValidateSocial::Board.check(ctx))`;
-  const r = spawnSync('ruby', ['-e', script], { encoding: 'utf8', env });
+  const r = rubySync(['-e', script], { encoding: 'utf8', env });
   assert.equal(r.status, 0, r.stderr);
   return JSON.parse(r.stdout.trim().split('\n').pop());
 }
 
 function cli(path, ...flags) {
-  return spawnSync('ruby', [join(root, 'scripts/validate_scenario.rb'), path,
+  return rubySync([join(root, 'scripts/validate_scenario.rb'), path,
     '--no-graph', '--skip-ink', '--no-lint', ...flags], { encoding: 'utf8', env, cwd: root });
 }
 
@@ -151,7 +152,7 @@ test('without a social key the triage lints do not run', { skip }, () => {
   const script = `require ${JSON.stringify(join(root, 'scripts/validate_social.rb'))}
     ctx = ValidateSocial::Context.new(json: {}, repo_root: '.', social: nil)
     puts JSON.generate([ValidateSocial::Triage.check(ctx), ValidateSocial::Board.check(ctx)])`;
-  const r = spawnSync('ruby', ['-e', script], { encoding: 'utf8', env });
+  const r = rubySync(['-e', script], { encoding: 'utf8', env });
   assert.equal(r.status, 0, r.stderr);
   assert.deepEqual(JSON.parse(r.stdout.trim().split('\n').pop()), [[], []]);
 });
@@ -452,7 +453,7 @@ test('R0: the shipped slice and a scenario with no triage data raise no new lint
       j, = render_erb_to_json(${JSON.stringify(join(root, 'test/js/fixtures/social_mail/scenarios', s, 'scenario.json.erb'))}, {}, include_rendered: true)
       ctx = ValidateSocial::Context.new(json: j, repo_root: '.', social: j['social'])
       puts JSON.generate(j['social'].is_a?(Hash) ? ValidateSocial::Triage.check(ctx) : [])`;
-    const o = spawnSync('ruby', ['-e', script], { encoding: 'utf8', env });
+    const o = rubySync(['-e', script], { encoding: 'utf8', env });
     assert.equal(o.status, 0, o.stderr);
     assert.deepEqual(JSON.parse(o.stdout.trim().split('\n').pop()), []);
   }
@@ -620,7 +621,7 @@ test('choice schema: the card passes; a mistyped key, a bad verdict and one opti
       { social: social, other: other }
     end
     puts JSON.generate(out)`;
-  const r = spawnSync('ruby', ['-e', script], { encoding: 'utf8', env, input: JSON.stringify([choiceScenario(), ...cases.map(([, mutate]) => choiceScenario(mutate))]), maxBuffer: 64 << 20 });
+  const r = rubySync(['-e', script], { encoding: 'utf8', env, input: JSON.stringify([choiceScenario(), ...cases.map(([, mutate]) => choiceScenario(mutate))]), maxBuffer: 64 << 20 });
   assert.equal(r.status, 0, r.stderr);
   const results = JSON.parse(r.stdout.trim().split('\n').pop());
   assert.deepEqual(results[0].social, []);

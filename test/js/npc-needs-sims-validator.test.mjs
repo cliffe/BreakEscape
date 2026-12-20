@@ -13,6 +13,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { dirname, join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { presetIdFor, setOfficePresetTable } from '../../public/break_escape/js/systems/office-presets.js';
+import { rubySync } from './helpers/ruby-preload.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = join(here, '../..');
@@ -35,8 +36,8 @@ function npc(id) {
 }
 
 test('the validator gives 0 errors on test_needs_sims', () => {
-    if (spawnSync('ruby', ['--version']).status !== 0) { console.log('skip: ruby not found'); return; }
-    const r = spawnSync('ruby', [join(root, 'scripts/validate_scenario.rb'), scenarioPath, '--skip-ink', '--no-graph'],
+    if (rubySync(['--version']).status !== 0) { console.log('skip: ruby not found'); return; }
+    const r = rubySync([join(root, 'scripts/validate_scenario.rb'), scenarioPath, '--skip-ink', '--no-graph'],
         { encoding: 'utf8', env: { ...process.env, LANG: 'C.UTF-8' } });
     assert.equal(r.status, 0, `validator reported errors:\n${r.stdout}\n${r.stderr}`);
     assert.match(r.stdout, /0 errors/, r.stdout);

@@ -10,6 +10,7 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import { evaluateActionCondition, parseActionCondition } from '../../public/break_escape/js/utils/global-condition.js';
+import { rubySync } from './helpers/ruby-preload.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '../..');
 const FILE = join(root, 'test/js/fixtures/action_condition/conformance.json');
@@ -34,7 +35,7 @@ test('the Ruby port matches every case', () => {
 require ${JSON.stringify(join(root, 'lib/break_escape/action_condition.rb'))}
 d = JSON.parse(File.read(ARGV[0]))
 puts JSON.generate(d['cases'].map { |c| { 'wf' => BreakEscape::ActionCondition.well_formed?(c['condition']), 'r' => d['globals'].map { |g| BreakEscape::ActionCondition.evaluate(c['condition'], g) } } })`;
-    const r = spawnSync('ruby', ['-e', script, FILE], { encoding: 'utf8', env: { ...process.env, LANG: 'C.UTF-8' } });
+    const r = rubySync(['-e', script, FILE], { encoding: 'utf8', env: { ...process.env, LANG: 'C.UTF-8' } });
     assert.ok(!r.error, `ruby not found: ${r.error && r.error.message}`);
     assert.equal(r.status, 0, r.stderr);
     const got = JSON.parse(r.stdout.trim().split('\n').pop());

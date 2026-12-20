@@ -14,6 +14,7 @@ import {
     lockCuesOn, lockCuePlan, ownRoomHearing, openDoorHearing, glyphLeft, glyphSequence, LOCK_GLYPHS, CHIME_SCALE, installNpcOfficeVisuals
 } from '../../public/break_escape/js/systems/npc-office-visuals.js';
 import { hearingLevel } from '../../public/break_escape/js/systems/room-hearing.js';
+import { rubySync } from './helpers/ruby-preload.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '../..');
 
@@ -348,7 +349,7 @@ test('officeVisualsOn: on unless the scenario says false', () => {
 
 // ── lock cues (slice 16, OFFICE_LIFE_PLAN 12.2) ──────────────────────────
 
-const ruby = spawnSync('ruby', ['--version']);
+const ruby = rubySync(['--version']);
 
 function fakeAudioContext(log) {
     const node = () => ({ connect: (n) => n || node(), gain: { value: 1, setValueAtTime() {}, linearRampToValueAtTime() {}, exponentialRampToValueAtTime() {} } });
@@ -571,7 +572,7 @@ test('validator (slice 16): habits.screen bounds, nothing to lock, shadowed habi
     ] } } };
     const script = `require ${JSON.stringify(join(root, 'scripts/validate_npc_needs.rb'))}
       puts JSON.generate(ValidateNpcNeeds.check(JSON.parse(STDIN.read)))`;
-    const r = spawnSync('ruby', ['-e', script], { input: JSON.stringify(scenario), encoding: 'utf8', env: { ...process.env, LANG: 'C.UTF-8' } });
+    const r = rubySync(['-e', script], { input: JSON.stringify(scenario), encoding: 'utf8', env: { ...process.env, LANG: 'C.UTF-8' } });
     assert.equal(r.status, 0, r.stderr);
     const issues = JSON.parse(r.stdout.trim().split('\n').pop()).filter(s => /habits\.screen|autoLockSeconds|lockCues/.test(s));
     const has = f => issues.some(s => s.includes(f));
@@ -605,7 +606,7 @@ test('validator: oversized held item, unloaded useSound and a missing icon textu
     };
     const script = `require ${JSON.stringify(join(root, 'scripts/validate_npc_needs.rb'))}
       puts JSON.generate(ValidateNpcNeeds.check(JSON.parse(STDIN.read)))`;
-    const r = spawnSync('ruby', ['-e', script], { input: JSON.stringify(scenario), encoding: 'utf8', env: { ...process.env, LANG: 'C.UTF-8' } });
+    const r = rubySync(['-e', script], { input: JSON.stringify(scenario), encoding: 'utf8', env: { ...process.env, LANG: 'C.UTF-8' } });
     assert.equal(r.status, 0, r.stderr);
     const issues = JSON.parse(r.stdout.trim().split('\n').pop());
     const has = f => issues.some(s => s.includes(f));
@@ -628,7 +629,7 @@ test('validator (slice 21): swivel on an NPC with no needs and los.enabled on a 
     ] } } };
     const script = `require ${JSON.stringify(join(root, 'scripts/validate_npc_needs.rb'))}
       puts JSON.generate(ValidateNpcNeeds.check(JSON.parse(STDIN.read)))`;
-    const r = spawnSync('ruby', ['-e', script], { input: JSON.stringify(scenario), encoding: 'utf8', env: { ...process.env, LANG: 'C.UTF-8' } });
+    const r = rubySync(['-e', script], { input: JSON.stringify(scenario), encoding: 'utf8', env: { ...process.env, LANG: 'C.UTF-8' } });
     assert.equal(r.status, 0, r.stderr);
     const issues = JSON.parse(r.stdout.trim().split('\n').pop()).filter(s => /swivel|los\.enabled/.test(s));
     const has = f => issues.some(s => s.includes(f));

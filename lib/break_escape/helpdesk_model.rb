@@ -95,14 +95,16 @@ module BreakEscape
       answers_right(desk, recovery, answers) >= min
     end
 
-    # The browser's `helpdeskForms`: per desk exactly npc, resets, questionLabels. nil with no desk.
+    # The browser's `helpdeskForms`: per desk exactly npc, resets, questionLabels, plus
+    # triesLeftGlobal only on a desk that names one (the browser writes a refusal's triesLeft into
+    # it). nil with no desk.
     def forms(scenario)
       all = desks(scenario)
       return nil if all.empty?
 
       all.transform_values do |desk|
         labels = desk['questionLabels'].is_a?(Hash) ? desk['questionLabels'] : {}
-        {
+        form = {
           'npc' => desk['npc'],
           'resets' => desk['resets'].dup,
           'questionLabels' => Array(desk['questions']).each_with_object({}) do |qid, out|
@@ -110,6 +112,8 @@ module BreakEscape
             out[qid] = label[0, LABEL_MAX] if label.is_a?(String)
           end
         }
+        form['triesLeftGlobal'] = desk['triesLeftGlobal'] if desk['triesLeftGlobal']
+        form
       end
     end
 
@@ -183,7 +187,8 @@ module BreakEscape
         'phoneLine' => desk['phoneLine'].is_a?(String) && !desk['phoneLine'].empty? ? desk['phoneLine'] : nil,
         'questionLabels' => desk['questionLabels'].is_a?(Hash) ? desk['questionLabels'] : {},
         'onFailGlobal' => desk['onFailGlobal'].is_a?(String) && !desk['onFailGlobal'].empty? ? desk['onFailGlobal'] : nil,
-        'lastTryWarning' => warning_text(desk)
+        'lastTryWarning' => warning_text(desk),
+        'triesLeftGlobal' => desk['triesLeftGlobal'].is_a?(String) && !desk['triesLeftGlobal'].empty? ? desk['triesLeftGlobal'] : nil
       }
     end
     private_class_method :build_desk

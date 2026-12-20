@@ -515,6 +515,11 @@
 .ded-root .ded-icons .ded-cell-out { background-image: url('../assets/icons/deduction/tile-unknown.png') !important; }
 .ded-root .ded-icons .ded-cell-out::after { content: ''; position: absolute; left: 4px; right: 4px; top: calc(50% - 2px); height: 4px; pointer-events: none; background: var(--ded-accent); }
 
+/* casebook (EH1): the gone-quiet tile. The question mark stays; a 2px badge below it, 4px dashes on a 4px gap from an 8x2
+   accent-red PNG tiled across (the same pixels in every browser; the sheet bans gradients), at integer offsets, square ends. */
+.ded-root .ded-icons .ded-cell-quiet { background-image: url('../assets/icons/deduction/tile-unknown.png') !important; }
+.ded-root .ded-icons .ded-cell-quiet::after { content: ''; position: absolute; left: 4px; right: 4px; top: auto; bottom: 6px; height: 2px; pointer-events: none; background: url('../assets/icons/deduction/badge-quiet-dash.png') 0 0 / 8px 2px repeat-x; image-rendering: pixelated; }
+
 /* ---- the Quests page (personal quests, plan 4.2): one row per taken quest, step ticks, stamps, the gate line ---- */
 .ded-root .ded-quests { margin: 8px 0; padding: 8px; border: 2px solid var(--ded-edge); background: var(--ded-paper); color: var(--ded-ink); box-sizing: border-box; }
 .ded-root .ded-qrows { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }

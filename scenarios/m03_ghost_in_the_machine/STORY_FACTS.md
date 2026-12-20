@@ -40,7 +40,7 @@ Set date: early December 2024 (`sc` comment "m03 is set in early December 2024")
 | (no time given) | Ffion's "you'll be here till six" is a quip about how long Sterling would talk if asked about the motto. It is not her finishing time, and no source gives one | `ffion:ask_company_history` "you'll be here till six" |
 | 23:00 | Player back; night scene | `night:start` "Eleven o'clock that night, you're back."; `sc` gameClock anchor "23:00" (on `clone_call_done`) |
 | night | Ffion back for her charger; Terry on a double shift to 06:00 | `ffion:closing_up` "I only came back for my charger"; `terry:daytime` "Not till six tomorrow morning. Double shift." (also `terry:ask_shift` "On till six.") |
-| before midnight | Protected route: Danny rings from his desk; SAFETYNET's car has him | `closing:danny_discussion` "He rang us from his desk, and our car had him before midnight."; HaX text "Danny's rung us and he's coming out. Our car will meet him." |
+| within the hour of his call | Protected route: Danny rings from his desk; SAFETYNET's car has him | `closing:danny_discussion` "He rang us from his desk, and our car had him within the hour."; HaX text "Danny's rung us and he's coming out. Our car will meet him." |
 | 06:00 | Netherton signs off the recruitment (recruited route) | `closing:victoria_recruited_path` "Netherton signed off at six this morning." |
 | Fri 08:30 | Debrief at HQ, "The morning after" | `sc` gameClock anchor "Fri 08:30" (on `debrief_played`); `closing:start` "The morning after WhiteHat Security." |
 | "Winter, within weeks" | Phase 2 window | `closing:directive_substance` "Winter, within weeks."; `sc` directive "The window opens within weeks. Winter." |
@@ -100,11 +100,11 @@ Pronoun check (6 Dec, grep of ink dialogue, `sc` text, observations and phone te
 - Does not have the Architect's name ("Nobody does", `vic:confrontation_recruit`).
 
 ### Danny Foster
-- Knows his survey picked St. Catherine's; was told it was "a security-awareness client" (`danny:reveal`); worked it out, went to Sterling, got a raise (`danny:the_question`). Knows nine more sites on the same FTP build (`danny:next_job`, only after the FTP flag).
+- Knows his survey picked St. Catherine's; was told it was "a security-awareness client" (`danny:reveal`); once he understood, went to Sterling, got a raise (`danny:the_question`). Knows nine more sites on the same FTP build (`danny:next_job`, only after the FTP flag).
 - Knows the player is a stranger: "You're not one of ours. I'd know you." Assumes they read his files only if `danny_evidence_seen`.
 - Knows SAFETYNET only if the player says so.
 - After an exposed choice he rings the night desk and asks for a guard on his door (Terry 7/8 bark, 20 s later).
-- Protected: he takes his coat and leaves (`danny:protect_done`). A Danny protected and then knocked out before he leaves gets no sale clock (the timer still excludes `protected`) and no list; rare, accepted (slice 3).
+- Protected: he picks up a box file and the photo and leaves (`danny:protect_done`). A Danny protected and then knocked out before he leaves gets no sale clock (the timer still excludes `protected`) and no list; rare, accepted (slice 3).
 
 ### Ffion Rees
 - Day: expects "the three o'clock" for "a consultation" with Ms. Sterling (`ffion:start`). Thinks Zero Day is Sterling's name for the back-room training programme (`ffion:company_overview` "Ms. Sterling calls it Zero Day.", at influence 10+). Knows Danny's office and hours, the floor plan, who is in after hours.
@@ -167,9 +167,9 @@ SAFETYNET. ENTROPY. Zero Day Syndicate (cell lead "0day"; Sterling is Sable). Ra
 ### Danny (`danny_fate`, `danny_ko`)
 | Route | What happens | Stated in |
 |---|---|---|
-| `protected` | rings from his desk, car has him before midnight, not charged | `closing:danny_discussion`; credits "PROTECTED, rang us himself, not charged" |
+| `protected` | rings from his desk, car has him within the hour, not charged | `closing:danny_discussion`; credits "PROTECTED, rang us himself, not charged" |
 | `exposed` | arrested; "He'll likely serve time" (ND-9, 6 Dec) | `closing` "Danny's been arrested."; credits "EXPOSED, charged alongside Sterling" (variants: "charged; Sterling wasn't", "charged; alone in the dock") |
-| `left` | walks out with his coat; phone off, house watched | ink "After a moment he takes his coat and leaves."; `closing` "Our car saw him walk out at ten past eleven. Then nothing."; credits "LEFT TO CHOOSE, phone off, whereabouts unknown" |
+| `left` | walks out; phone off, house watched | ink "After a moment he stands and leaves."; `closing` "Our car saw him walk out the front. Then nothing."; credits "LEFT TO CHOOSE, phone off, whereabouts unknown" |
 | `ko` (before a choice) | found unconscious, protective custody | `closing` "We've got him in protective custody."; credits "TAKEN DOWN IN HIS OWN OFFICE" |
 | KO after a choice | picked up, hospital bed | `closing:danny_ko_after_choice` "We picked him up this morning."; credits "KNOCKED OUT AFTER YOU'D SPOKEN" |
 | none (seen / not seen) | name still in the recon files | `closing`; credits "SEEN, NO DECISION" / "NOT SEEN" |
@@ -323,7 +323,7 @@ Real = the source disagrees with itself. No game file was changed.
 - Directive check (M2): all three answers say hospitals on generator; they differ in order and season. The right one is unchanged (grid storage and substations first, hospitals on generator, winter).
 - Phase 2 in the debrief (M3): a player who never found the drive hears "Phase 2 is the grid this winter, then hospitals on generator." A drive-finder hears it only in HaX's phone gist.
 - KO card (M4): a knocked-out Sterling drops her executive card; HaX says "Her card came off when she went down. Pick it up." The sniffer line is unchanged.
-- Sterling's knowledge (M5, 6 Dec): if Danny is protected she says only that he keeps quiet now; the recruit reply is now "You've read the directive, so you know it's weeks. I know which week, and where."
+- Sterling's knowledge (M5, 6 Dec): if Danny is protected she says only that he keeps quiet now; the recruit reply is now "You've got my drive. Whatever's on it, I know which week, and where."
 - Sale stake (story-grading M5, 18 Dec): exposed or left, HaX texts that the sale is still live; debrief treats an open sale as sold.
 - Darkside (M7, 6 Dec): the player picks Darkside from the cloner menu after the read (about thirty seconds; closing the cloner cancels it). The whiteboard chat with Sterling is the card read. Briefing and task now say "run Darkside".
 - Distcc wait (story-grading M7, 18 Dec): HaX texts "Got the distcc logs. Ring me, it's bad." and the ring-in delay is 20 s.
@@ -354,3 +354,5 @@ Real = the source disagrees with itself. No game file was changed.
 ## Open checks
 
 - Clock reload: a killed tab with no pagehide gives back up to 5 minutes, because scenarioClock syncs every 5 min. The fix would be a ~30 s sync while a startOnGlobal timer runs. BE0 decided to leave it (12 Dec).
+
+- R4 (20 Dec): the nameplate on Danny's door reads Danny Foster (`danny:` office entry). Debrief times are relative ("within the hour"), not clock times. The debrief closing line names Terry only if he was knocked out. The t15 pointer to Sterling is sent once, after Danny is settled and the office was read first, via `danny_pointer_sent`.

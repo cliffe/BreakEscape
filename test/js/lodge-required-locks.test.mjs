@@ -9,6 +9,7 @@ import os from 'node:os';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
+import { rubySync } from './helpers/ruby-preload.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '../..');
 
@@ -22,7 +23,7 @@ function render() {
 function validate(file) {
     // The validator needs the json-schema gem: run the bundle's ruby with the caller's env (as
     // ca-guess-validator does). /usr/bin/ruby with a plain env has no gems on the CI runner.
-    const r = spawnSync('ruby', ['scripts/validate_scenario.rb', file],
+    const r = rubySync(['scripts/validate_scenario.rb', file],
         { cwd: root, encoding: 'utf8', env: process.env, maxBuffer: 64 * 1024 * 1024 });
     return r.stdout + r.stderr;
 }

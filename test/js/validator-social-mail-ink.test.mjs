@@ -9,9 +9,10 @@ import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import { mkdtempSync, mkdirSync, writeFileSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
+import { rubySync } from './helpers/ruby-preload.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '../..');
-const ruby = spawnSync('ruby', ['--version']);
+const ruby = rubySync(['--version']);
 const skip = ruby.status !== 0 && 'ruby not found';
 const env = { ...process.env, LANG: 'C.UTF-8' };
 
@@ -31,7 +32,7 @@ function lint({ mutate = '', ink = null, files = {} } = {}) {
     ${mutate}
     imports = prepare_carry_over_globals(j)
     puts JSON.generate(ValidateSocial.check(j, repo_root: ${JSON.stringify(repoRoot)}, valid_item_types: Set.new(%w[notes mail_terminal phone]), imports: imports))`;
-  const r = spawnSync('ruby', ['-e', script], { encoding: 'utf8', env });
+  const r = rubySync(['-e', script], { encoding: 'utf8', env });
   assert.equal(r.status, 0, r.stderr);
   return JSON.parse(r.stdout.trim().split('\n').pop()).filter((s) => /SOCIAL/.test(s));
 }

@@ -122,13 +122,13 @@ So I'm going to be very professional tonight. Bear with me.
 + { not mole_identified and not audit_closed } [What does the Director need from me?]
     {
     - (netherton_ko or netherton_hostile) and not found_badge_audit:
-        {netherton_ko:He's on his floor|He won't hear it from you now}, so it's me you read it to.
+        {netherton_ko:He's out cold|He won't hear it from you now}, so it's me you read it to.
         Read the door log, not the faces. The door audits are in the Security Archives.
     // PASS 5 (alignment C3, K2): the KO reading needs a clock source too.
     - (netherton_ko or netherton_hostile) and not (found_timeline or found_access_logs_hint or found_access_logs):
         You've got the door. Now the clock: when was the plan opened? My timeline's on the break-room table.
     - netherton_ko or netherton_hostile:
-        {netherton_ko:He's on his floor|He won't hear it from you now}, so it's me you read it to.
+        {netherton_ko:He's out cold|He won't hear it from you now}, so it's me you read it to.
         Tell me who it is when you're sure.
     - not found_badge_audit:
         A name he can stand behind, and you haven't got one yet.
@@ -283,7 +283,7 @@ Who opened the plan?
 === hax_read_miss ===
 // lint: call-knot
 #set_global:audit_misread:true
-That's a miss, and it's on the record. Read the door against the minute, not the man.
+That's a miss, and it's on the record. Who was still inside that lab when the plan opened?
 -> hax_read_1.names
 
 === hax_read_right ===
@@ -293,14 +293,13 @@ That's a miss, and it's on the record. Read the door against the minute, not the
 #complete_task:name_the_mole
 #set_global:named_by_hax:true
 #set_global:mole_identified:true
-In at 10:15, out at 11:43. Vector was gone by 10:32, and Phantom was on a plane. #verdict_close
-Nightshade. I trained with him.
-{ - netherton_ko:
-    I'll put it in front of the Director when he can stand.
-- else:
+// Burst fix (1220): one bubble for what the audit says, then the timed text gives the next step.
+// The old "I'll put it..." and "You finish the chain." repeated what those texts and the scene show.
+In at 10:15, out at 11:43. Vector was gone by 10:32, and Phantom was on a plane. That's Nightshade. I trained with him. #verdict_close
+// Kept on the punched-and-standing route only: it is the cost of hitting him, said where it lands.
+{ not netherton_ko:
     I'll put it in front of the Director myself. He won't take it from you tonight.
 }
-You finish the chain.
 #exit_conversation
 -> DONE
 

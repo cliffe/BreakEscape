@@ -8,9 +8,10 @@ import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import { readFileSync } from 'node:fs';
+import { rubySync } from './helpers/ruby-preload.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '../..');
-const ruby = spawnSync('ruby', ['--version']);
+const ruby = rubySync(['--version']);
 const skip = ruby.status !== 0 && 'ruby not found';
 const env = { ...process.env, LANG: 'C.UTF-8' };
 
@@ -25,7 +26,7 @@ function lintJson(json) {
     json = JSON.parse(${JSON.stringify(JSON.stringify(json))})
     ctx = ValidateSocial::Context.new(json: json, repo_root: '.', social: json['social'], imports: nil)
     puts JSON.generate(ValidateSocial::Triage.check(ctx))`;
-  const r = spawnSync('ruby', ['-e', script], { encoding: 'utf8', env });
+  const r = rubySync(['-e', script], { encoding: 'utf8', env });
   assert.equal(r.status, 0, r.stderr);
   return JSON.parse(r.stdout.trim().split('\n').pop());
 }
@@ -113,7 +114,7 @@ function schemaIssues(pageObj) {
     j = JSON.parse($stdin.read)
     social, other = ValidateSocial.split_schema_errors(validate_json(j, ${JSON.stringify(join(root, 'scripts/scenario-schema.json'))}))
     puts JSON.generate(social + other)`;
-  const r = spawnSync('ruby', ['-e', script], { encoding: 'utf8', env, input: JSON.stringify(j), maxBuffer: 64 << 20 });
+  const r = rubySync(['-e', script], { encoding: 'utf8', env, input: JSON.stringify(j), maxBuffer: 64 << 20 });
   assert.equal(r.status, 0, r.stderr);
   return JSON.parse(r.stdout.trim().split('\n').pop());
 }

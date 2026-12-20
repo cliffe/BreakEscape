@@ -10,6 +10,7 @@ import { dirname, join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { spawnSync } from 'node:child_process';
 import { JSDOM } from 'jsdom';
+import { rubySync } from './helpers/ruby-preload.mjs';
 
 // batch 13 item 6: the no-ticks confirm prompt is on by default now. These tests predate it and
 // press Confirm once expecting a lock, so their sets pin it off unless they name it themselves.
@@ -287,7 +288,7 @@ test('a local tell shows its skill name and red-flag sentence in the review and 
 
 // ---- validator (items 3 to 6) -------------------------------------------------------------------
 
-const ruby = spawnSync('ruby', ['--version']);
+const ruby = rubySync(['--version']);
 const skipRuby = ruby.status !== 0 && 'ruby not found';
 function lintSet(set) {
     const json = { social: { triageSets: [set] }, globalVariables: {}, rooms: {} };
@@ -298,7 +299,7 @@ function lintSet(set) {
     u = ValidateSocial::Triage.flag_universe(set, 'set', issues)
     issues.concat(ValidateSocial::Triage.wording_checks(set, u, 'set'))
     puts JSON.generate(issues)`;
-    const r = spawnSync('ruby', ['-e', script], { encoding: 'utf8', env: { ...process.env, LANG: 'C.UTF-8' } });
+    const r = rubySync(['-e', script], { encoding: 'utf8', env: { ...process.env, LANG: 'C.UTF-8' } });
     assert.equal(r.status, 0, r.stderr);
     return JSON.parse(r.stdout.trim().split('\n').pop());
 }

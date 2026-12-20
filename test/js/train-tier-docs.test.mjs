@@ -8,13 +8,13 @@ import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, realpathSync, rmSync, chmodSync, existsSync } from 'node:fs';
 import { tmpdir } from 'node:os';
+import { trainEnv } from './helpers/train-env.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const top = join(here, '..', '..');
-// The nested trains sort themselves against their own main: drop overrides exported for an outer train.
-// node --test sets NODE_TEST_CONTEXT=child-v8 in its children; a nested bin/test-js that inherits it prints
-// binary v8 output, so the summary gets no Files:/Failed: lines. Drop it too.
-const { TRAIN_CHECK_TIER: _t, TRAIN_TIER_BASE: _b, MAPDRIFT_BASE: _m, SHELL_X: _s, NODE_TEST_CONTEXT: _c, TRAIN_CHECK_SKIP_RAILS: _sr, TRAIN_CHECK_SKIP_JS: _sj, TRAIN_CHECK_SKIP_CORPUS: _sc, ...cleanEnv } = process.env;
+// The nested trains sort themselves against their own main: the outer train's settings stay out
+// (helpers/train-env.mjs says which and why).
+const cleanEnv = trainEnv();
 const env = { ...cleanEnv, PATH: `${dirname(process.execPath)}:${process.env.PATH}` };
 let root, repo;
 

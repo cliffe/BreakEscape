@@ -7,6 +7,7 @@ import { spawnSync } from 'node:child_process';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
+import { rubySync } from './helpers/ruby-preload.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '../..');
 const inkjs = createRequire(import.meta.url)(join(root, 'public/break_escape/assets/vendor/ink.js'));
@@ -292,7 +293,7 @@ test('Gwen: the lost-property box is a receptacle, and filing a lodge item thaws
 // PQ 7e: Wrona's show-me route (lodge_wrona_have_1) is gone with the old cells; the dealt cells have no NPC route for Wrona,
 // Gwen, Siobhan or Kwame, and the two that remain (Quayle and Hargreaves, bag) close when Cold or after a refusal.
 test('routes: no NPC cell route for Kwame, Gwen or Siobhan, and Wrona only on W; the remaining show-me routes close on Cold or refusal', () => {
-    const r = spawnSync('ruby', ['-rerb', '-e', 'srand(1); puts ERB.new(STDIN.read).result(binding)'], { input: sc, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
+    const r = rubySync(['-rerb', '-e', 'srand(1); puts ERB.new(STDIN.read).result(binding)'], { input: sc, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
     assert.equal(r.status, 0, r.stderr);
     const facts = JSON.parse(r.stdout).social.intelFacts;
     const npcRoutes = Object.entries(facts).flatMap(([id, f]) => ((f.deduction && f.deduction.routes) || []).filter((x) => x.via === 'npc').map((x) => ({ cell: id, ...x })));

@@ -1,0 +1,29 @@
+{
+ "steps": [
+  {
+   "note": "quayle: Cold hides small talk and the handbag question"
+  },
+  {
+   "set": {
+    "ded_l_quayle_influence": -45,
+    "ded_l_quayle_cold": true
+   }
+  },
+  {
+   "talk": "quayle",
+   "knot": "hub",
+   "picks": []
+  },
+  {
+   "notSaid": [
+    "How was the lecture",
+    "How long have you been chair",
+    "learned society meet",
+    "handbag"
+   ]
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

@@ -15,7 +15,7 @@
 {"set": {"found_blockchain_evidence": true, "flag1_submitted": true, "flag2_submitted": true, "flag3_submitted": true, "flag4_submitted": true, "found_wallet_keys": true, "found_architects_fund": true}},
 {"talk": "phone", "picks": ["executive badge she signed out", "Thanks"]},
 {"talk": "phone", "picks": ["Remind me where we are", "I'm good for now"]},
-{"said": ["He keeps a minder on that corridor", "the FCA line won't open it"]},
+{"said": ["Satoshi keeps a minder on that corridor", "the FCA line won't open it"]},
 {"expect": {"irina_exec_badge_given": true}},
 {"room": "executive_wing"},
 {"room": "satoshi_office"},

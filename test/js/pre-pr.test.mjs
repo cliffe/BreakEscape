@@ -11,6 +11,7 @@ import {
     existsSync, rmSync, realpathSync, readdirSync, statSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
+import { trainEnv } from './helpers/train-env.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const repoRoot = join(here, '..', '..');
@@ -127,7 +128,7 @@ function run(repo, args, extraEnv = {}) {
         cwd: repo,
         encoding: 'utf8',
         timeout: 30000,
-        env: { ...process.env, PRE_PR_BASE: 'origin/main', BUNDLE_PATH: join(repo, 'vendor/bundle'), ...extraEnv },
+        env: { ...trainEnv(), PRE_PR_BASE: 'origin/main', BUNDLE_PATH: join(repo, 'vendor/bundle'), ...extraEnv },
     });
 }
 

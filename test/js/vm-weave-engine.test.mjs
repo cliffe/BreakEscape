@@ -15,6 +15,8 @@ import { dirname, join } from 'node:path';
 import { readFileSync, writeFileSync, mkdtempSync, mkdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { spawnSync } from 'node:child_process';
+import { rubySync } from './helpers/ruby-preload.mjs';
+import { world as walkWorld, flush } from './helpers/npc-walk-world.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const js = join(here, '../../public/break_escape/js');
@@ -422,6 +424,173 @@ test('R13: NPC behaviour updates stop and NPCs stand still while on the VM, then
     delete window.player;
 });
 
+test('R13: a scripted walk-out keeps walking with the launch device open; patrols and hostiles stay frozen', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'vm-weave-walk-'));
+    writeFileSync(join(dir, 'constants-stub.mjs'), 'export const TILE_SIZE = 32;');
+    writeFileSync(join(dir, 'pathfinding-stub.mjs'), 'export class NPCPathfindingManager {}');
+    writeFileSync(join(dir, 'combat-config.mjs'), readFileSync(join(js, 'config/combat-config.js'), 'utf8'));
+    writeFileSync(join(dir, 'npc-chase-leash.mjs'), readFileSync(join(js, 'systems/npc-chase-leash.js'), 'utf8'));
+    writeFileSync(join(dir, 'hostile-config.mjs'), readFileSync(join(js, 'systems/hostile-config.js'), 'utf8'));
+    writeFileSync(join(dir, 'fight-styles.mjs'), readFileSync(join(js, 'systems/fight-styles.js'), 'utf8'));
+    writeFileSync(join(dir, 'npc-behavior.mjs'), readFileSync(join(js, 'systems/npc-behavior.js'), 'utf8')
+        .replace("'../utils/constants.js'", "'./constants-stub.mjs'")
+        .replace("'./npc-pathfinding.js'", "'./pathfinding-stub.mjs'")
+        .replace("'../config/combat-config.js'", "'./combat-config.mjs'")
+        .replace("'./hostile-config.js'", "'./hostile-config.mjs'")
+        .replace("'./npc-chase-leash.js'", "'./npc-chase-leash.mjs'")
+        .replace("'./fight-styles.js'", "'./fight-styles.mjs'"));
+    const log = console.log; console.log = () => {};
+    const { default: mod } = await import(pathToFileURL(join(dir, 'npc-behavior.mjs')).href);
+    console.log = log;
+
+    // The REAL walk state machine (npc-walk.js, on the shared stub world) under the real manager update.
+    // Behaviours are the world's stubs plus the calls the manager makes on them.
+    const w = walkWorld();
+    const calls = [];
+    const dress = (id, at) => {
+        const b = w.addNpc(id, { visible: true, at });
+        b.direction = 'down'; b.isMoving = true;
+        b.sprite.body.setVelocity = (x, y) => calls.push([id, 'vel', x, y]);
+        b.playAnimation = (s, d) => calls.push([id, 'anim', s, d]);
+        b.updateScriptedWalk = () => calls.push([id, 'walkUpdate']);
+        b.update = () => calls.push([id, 'update']);
+        return b;
+    };
+    const derek = dress('derek', { x: 160, y: 160 });
+    const guard = dress('guard', { x: 100, y: 100 });
+    const kod = dress('kod', { x: 120, y: 120 });
+    const brute = dress('brute', { x: 140, y: 140 });
+    // walk-outs that start while no VM context is open (normal play)
+    w.manager.walkNPCOut('derek', { to: 'dock' });
+    w.manager.walkNPCOut('kod', { to: 'dock' });
+    await flush();
+    // a walk-in far from the player, to be frozen by the VM scene
+    const wi = dress('walkin', { x: 160, y: 160 });
+    wi.sprite.visible = false; wi.sprite.alpha = 0; wi.sprite.body.enable = false;   // hidden until it walks in
+    w.manager.walkNPCIn('walkin', { from: 'dock' });
+    await flush();
+    assert.equal(derek._walk?.dir, 'out');
+    assert.equal(wi._walk?.dir, 'in');
+    assert.equal(w.manager.walks.get('walkin').phase, 'walking');
+
+    const mgr = Object.create(mod.NPCBehaviorManager.prototype);
+    Object.assign(mgr, {
+        behaviors: w.manager.behaviors,
+        updateInterval: 50, lastUpdate: 0,
+        _walkTick: w.manager._walkTick,   // the real one
+        _tickStartWhen: () => {},
+    });
+    let sceneOpen = true, ctx = true, hostile = new Set(), ko = new Set();
+    window.player = { x: 0, y: 0 };
+    window.npcHostileSystem = { isNPCHostile: (id) => hostile.has(id), isNPCKO: (id) => ko.has(id) };
+    window.isVmContextActive = () => ctx;
+    window.isVmSceneOpen = () => sceneOpen;
+    const step = (t) => { w.advance(1100); mgr.update(t, 16); };
+    const cancels = () => ({ derek: derek.cancels, guard: guard.cancels, kod: kod.cancels, brute: brute.cancels, walkin: wi.cancels });
+
+    // 1) flag station open: the walk-out walks, everyone else is stood still, and no frozen walk ticks
+    hostile.add('brute'); ko.add('kod');
+    step(1000);
+    assert.ok(calls.some(c => c[0] === 'derek' && c[1] === 'walkUpdate'), 'the walk-out moves (movement update only)');
+    assert.ok(!calls.some(c => c[0] === 'derek' && (c[1] === 'update' || c[1] === 'vel')), 'no full behaviour update, not stood still');
+    for (const id of ['guard', 'kod', 'brute', 'walkin']) {
+        assert.ok(calls.some(c => c[0] === id && c[1] === 'vel'), `${id} is stood still`);
+        assert.ok(!calls.some(c => c[0] === id && (c[1] === 'update' || c[1] === 'walkUpdate')), `${id} does not tick`);
+    }
+    // 2) long past the 3 s stall limit with nobody moving: a frozen walk never stalls, respawns or arrives
+    const before = cancels();
+    const emitsBefore = w.emits.length;
+    for (let t = 2000; t <= 8000; t += 1000) step(t);
+    assert.equal(wi.cancels, before.walkin, 'the frozen walk-in did not stall (no re-issue or respawn)');
+    assert.equal(wi.moves.length, 1, 'the walk-in issued no further move');
+    assert.deepEqual(w.emits.slice(emitsBefore).filter(e => e.name === 'npc_arrived:walkin'), [], 'a frozen walk-in never fires npc_arrived');
+    assert.equal(w.manager.walks.get('walkin')?.stalls || 0, 0, 'its stall clock did not run');
+    assert.equal(w.manager.walks.get('kod')?.stalls || 0, 0, 'nor a KO\'d walker\'s');
+    // the exempt walk-out did tick (its stall clock ran: its stub body never moved)
+    assert.ok((w.manager.walks.get('derek')?.stalls || 0) >= 1 || !w.manager.walks.has('derek'), 'the exempt walk-out ticked');
+
+    // 3) a walker that leaves the exempt set mid-pause is stood still at once
+    const d2 = dress('d2', { x: 90, y: 90 });
+    w.manager.walkNPCOut('d2', { to: 'dock' });
+    await flush();
+    calls.length = 0;
+    step(9000);
+    assert.ok(calls.some(c => c[0] === 'd2' && c[1] === 'walkUpdate'), 'd2 walks while exempt');
+    assert.ok(!calls.some(c => c[0] === 'd2' && c[1] === 'vel'));
+    hostile.add('d2');   // turns hostile mid-pause
+    calls.length = 0;
+    step(10000);
+    assert.ok(calls.some(c => c[0] === 'd2' && c[1] === 'vel' && c[2] === 0 && c[3] === 0), 're-frozen: velocity zeroed');
+    assert.ok(!calls.some(c => c[0] === 'd2' && c[1] === 'walkUpdate'), 'no longer ticks');
+    const d2Cancels = d2.cancels;
+    for (let t = 11000; t <= 16000; t += 1000) step(t);
+    assert.equal(d2.cancels, d2Cancels, 'its stall clock stopped with it');
+
+    // 4) the walk ends mid-pause: it is stood still, then nothing is left to tick
+    hostile.delete('d2');
+    derek._walk.done = true; w.manager.walks.get('derek') && (w.manager.walks.get('derek').done = true);
+    calls.length = 0;
+    step(17000);
+    assert.ok(calls.some(c => c[0] === 'derek' && c[1] === 'vel'), 'the finished walker is stood still');
+    // ... and d2 (not hostile any more) is exempt again
+    assert.ok(calls.some(c => c[0] === 'd2' && c[1] === 'walkUpdate'));
+
+    // 5) blur, hidden tab or the VM Controls overlay (no scene open): nothing ticks, walk-outs included
+    sceneOpen = false;
+    calls.length = 0;
+    step(18000);
+    assert.ok(!calls.some(c => c[1] === 'walkUpdate' || c[1] === 'update'), 'no NPC ticks on blur or the overlay');
+    assert.ok(calls.some(c => c[0] === 'd2' && c[1] === 'vel'), 'the walk-out is stood still too');
+
+    // 6) off the VM everything runs
+    ctx = false;
+    calls.length = 0;
+    step(19000);
+    assert.ok(calls.some(c => c[0] === 'guard' && c[1] === 'update'), 'resumes');
+    delete window.isVmContextActive;
+    delete window.isVmSceneOpen;
+    delete window.npcHostileSystem;
+    delete window.player;
+});
+
+test('R2 n1: a walk stuck in the fading phase (its fade never resolved) is ended by the tick', async () => {
+    const w = walkWorld();
+    const b = w.addNpc('fader', { visible: true, at: { x: 160, y: 160 } });
+    b.updateScriptedWalk = () => {}; b.update = () => {};
+    w.manager.walkNPCOut('fader', { to: 'dock' });
+    await flush();
+    const walk = w.manager.walks.get('fader');
+    assert.ok(walk && !walk.done, 'the walk is running');
+    walk.phase = 'fading';          // as fadeOutAndEnd leaves it when the fade promise never settles
+    walk.fadingAt = walk.startedAt;
+    w.advance(1000);
+    w.manager._walkTick(0, { x: 0, y: 0 });
+    assert.ok(!walk.done, 'a recent fade is left to finish');
+    w.advance(5000);
+    w.manager._walkTick(0, { x: 0, y: 0 });
+    assert.ok(walk.done, 'a fade stuck past its length is ended');
+    assert.equal(w.manager.walks.has('fader'), false, 'and leaves the walks map');
+});
+
+test('R13: isVmSceneOpen is the launcher or a flag station only (not blur, a hidden tab or the overlay)', () => {
+    const fw = (type, ending) => ({ currentMinigame: type ? { _sceneType: type, _ending: ending } : null });
+    assert.equal(vmPause.isVmSceneOpen({ framework: fw('vm-launcher') }), true);
+    assert.equal(vmPause.isVmSceneOpen({ framework: fw('flag-station') }), true);
+    assert.equal(vmPause.isVmSceneOpen({ framework: fw('flag-station', true) }), false, 'closing');
+    assert.equal(vmPause.isVmSceneOpen({ framework: fw('person-chat') }), false);
+    assert.equal(vmPause.isVmSceneOpen({ framework: fw(null) }), false);
+    // the same states that make isVmContextActive true are not a scene
+    const off = { framework: fw(null), vmControlsWidget: { isOpen: true }, document: { hidden: true }, blurred: true };
+    assert.equal(vmPause.isVmContextActive(off), true);
+    assert.equal(vmPause.isVmSceneOpen(off), false);
+});
+
+test('R13: the manager source exempts walk-outs only, on the scene signal', () => {
+    const src = readFileSync(join(js, 'systems/npc-behavior.js'), 'utf8');
+    assert.match(src, /if \(!window\.isVmSceneOpen\?\.\(\)\) return ids;/);
+    assert.match(src, /w\.dir !== 'out'/);
+});
+
 test('R13: the game loop skips sight challenges while on the VM', () => {
     const src = readFileSync(join(js, 'core/game.js'), 'utf8');
     assert.match(src, /if \(!window\.isVmContextActive\?\.\(\)\) \{\s*sightChallengeWatcher\.update/);
@@ -507,7 +676,7 @@ test('R14: the music event uses the offline ending and queues the retry', () => 
 });
 
 // ── R29 ──────────────────────────────────────────────────────────────────────
-const ruby = spawnSync('ruby', ['--version']);
+const ruby = rubySync(['--version']);
 test('R29: the validator warns on a VM flag the ending does not depend on', { skip: ruby.status !== 0 && 'ruby not found' }, () => {
     const scenario = {
         flags: { box: { flag_1: 'flag{a}', flag_2: 'flag{b}', flag_3: 'flag{c}', flag_4: 'flag{d}' } },
@@ -534,7 +703,7 @@ test('R29: the validator warns on a VM flag the ending does not depend on', { sk
     };
     const script = `require ${JSON.stringify(join(repo, 'scripts/validate_scenario.rb'))}
       puts JSON.generate(check_vm_flags_load_bearing(JSON.parse(STDIN.read)))`;
-    const r = spawnSync('ruby', ['-e', script], { input: JSON.stringify(scenario), encoding: 'utf8', env: { ...process.env, LANG: 'C.UTF-8' } });
+    const r = rubySync(['-e', script], { input: JSON.stringify(scenario), encoding: 'utf8', env: { ...process.env, LANG: 'C.UTF-8' } });
     assert.equal(r.status, 0, r.stderr);
     const issues = JSON.parse(r.stdout.trim().split('\n').pop());
     assert.equal(issues.length, 1, issues.join('\n'));
@@ -544,6 +713,6 @@ test('R29: the validator warns on a VM flag the ending does not depend on', { sk
 
     // the same flag through a gate task is fine
     scenario.objectives[0].concludeRequires.tasksCompleted.push('t2');
-    const r2 = spawnSync('ruby', ['-e', script], { input: JSON.stringify(scenario), encoding: 'utf8', env: { ...process.env, LANG: 'C.UTF-8' } });
+    const r2 = rubySync(['-e', script], { input: JSON.stringify(scenario), encoding: 'utf8', env: { ...process.env, LANG: 'C.UTF-8' } });
     assert.deepEqual(JSON.parse(r2.stdout.trim().split('\n').pop()), []);
 });

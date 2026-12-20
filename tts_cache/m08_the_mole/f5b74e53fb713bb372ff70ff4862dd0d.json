@@ -1,0 +1,13 @@
+{
+  "key": "f5b74e53fb713bb372ff70ff4862dd0d",
+  "npc": "receptionist_ai",
+  "text": "Agent, a courtesy notice. Your server-room entry has been read from a planning-access account.",
+  "voice": "Kore",
+  "style": "SAFETYNET's building AI at reception. Consistent British Received Pronunciation accent throughout -- do not shift to any other accent. Smooth, corporate-calm, unnervingly helpful.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m08_the_mole",
+  "source": "generate",
+  "generated": "2026-12-20",
+  "recorded_at": "2026-12-20T00:45:07Z"
+}

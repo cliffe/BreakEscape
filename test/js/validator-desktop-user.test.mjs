@@ -8,9 +8,10 @@ import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import { existsSync, readdirSync } from 'node:fs';
+import { rubySync } from './helpers/ruby-preload.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '../..');
-const skip = spawnSync('ruby', ['--version']).status !== 0 && 'ruby not found';
+const skip = rubySync(['--version']).status !== 0 && 'ruby not found';
 const charsDir = join(root, 'public/break_escape/assets/characters');
 const knownKey = existsSync(charsDir)
     ? (readdirSync(charsDir).find((f) => f.endsWith('_headshot.png')) || '').replace(/_headshot\.png$/, '')
@@ -19,7 +20,7 @@ const knownKey = existsSync(charsDir)
 function run(fn, objects) {
     const script = `require ${JSON.stringify(join(root, 'scripts/validate_scenario.rb'))}
       puts JSON.generate(${fn}(JSON.parse(STDIN.read)))`;
-    const r = spawnSync('ruby', ['-e', script], {
+    const r = rubySync(['-e', script], {
         input: JSON.stringify({ rooms: { office: { objects } } }), encoding: 'utf8', env: { ...process.env, LANG: 'C.UTF-8' }
     });
     assert.equal(r.status, 0, r.stderr);
@@ -70,7 +71,7 @@ test('an unknown key inside desktopUser is reported once, by the schema', { skip
     assert.deepEqual(check(objs), []);
     const script = `require ${JSON.stringify(join(root, 'scripts/validate_scenario.rb'))}
       puts JSON.generate(validate_json(JSON.parse(STDIN.read), ${JSON.stringify(join(root, 'scripts/scenario-schema.json'))}))`;
-    const r = spawnSync('ruby', ['-e', script], {
+    const r = rubySync(['-e', script], {
         input: JSON.stringify({ rooms: { office: { objects: objs } } }), encoding: 'utf8', env: { ...process.env, LANG: 'C.UTF-8' }
     });
     assert.equal(r.status, 0, r.stderr);
@@ -85,7 +86,7 @@ test('desktopUser on an NPC itemsHeld object is checked', { skip }, () => {
         rooms: { office: { objects: [], npcs: [{ id: 'npc_a', itemsHeld: [pc({ desktopUser: 'Sam Lee' })] }] } },
         npcs: [{ id: 'npc_b', itemsHeld: [pc({ desktopUser: { name: '' } })] }]
     };
-    const r = spawnSync('ruby', ['-e', script], { input: JSON.stringify(scen), encoding: 'utf8', env: { ...process.env, LANG: 'C.UTF-8' } });
+    const r = rubySync(['-e', script], { input: JSON.stringify(scen), encoding: 'utf8', env: { ...process.env, LANG: 'C.UTF-8' } });
     assert.equal(r.status, 0, r.stderr);
     const out = JSON.parse(r.stdout.trim().split('\n').pop());
     assert.equal(out.length, 2);

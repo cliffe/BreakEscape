@@ -2,9 +2,9 @@
  "steps": [
   {"note": "R34: Operation Shatter reported only after the launch. HaX takes it as input to the response, not an order to stop it; the task completes and the launch debrief choice appears."},
   {"set": {"entropy_reveal_read": true, "player_launched_attack": true}},
-  {"talk": "phone", "picks": ["I discovered what ENTROPY is planning", "They're planning mass casualties", "Their own projections"]},
-  {"said": ["mass murderers with spreadsheets", "those alerts went out", "Call me when you're ready for the debrief"],
-   "notSaid": ["changed priority", "Stop Operation Shatter before deployment", "stopped it before a single alert"]},
+  {"talk": "phone", "picks": ["I discovered what ENTROPY is planning", "They're planning mass casualties"]},
+  {"said": ["mass murderers with spreadsheets", "those alerts went out", "Debrief's ready when you are"],
+   "notSaid": ["changed priority", "New priority: stop Operation Shatter", "stopped it before a single alert"]},
   {"tasks": {"inform_safetynet_operation_shatter": "completed"}},
   {"talk": "phone", "reload": true, "picks": ["It went through. I'm ready to report."]},
   {"said": ["[choice] It went through. I'm ready to report."]}

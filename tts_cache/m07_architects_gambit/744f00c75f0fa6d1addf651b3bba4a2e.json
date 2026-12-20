@@ -1,0 +1,21 @@
+{
+  "key": "744f00c75f0fa6d1addf651b3bba4a2e",
+  "npc": "the_architect",
+  "text": "You saved eight point four million people.",
+  "voice": "Sadaltager",
+  "style": "ENTROPY's planner, a man in his sixties, on a handset he took without being invited. Deliberately unplaceable -- an educated, faintly mid-Atlantic English with every regional marker sanded off, which could be Western European or North American; keep it consistent throughout. Low pitch that never lifts; quiet, slow, deliberate pace with a lecturer's precision. Faintly amused. Nothing that happens tonight surprises him, including losing.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m07_architects_gambit",
+  "source": "generate",
+  "generated": "2026-12-19",
+  "recorded_at": "2026-12-19T21:43:59Z",
+  "voice_fx": {
+    "preset": "entropy-comms",
+    "recipe": "entropy-comms-b-2026-11-24",
+    "clean": "clean/744f00c75f0fa6d1addf651b3bba4a2e.mp3",
+    "clean_md5": "a8f2b0c8b3bb3c2708056aeebd0cbe8b",
+    "baked_md5": "7434014f83d8f61e848ecadab6482c52",
+    "baked": "2026-12-19"
+  }
+}

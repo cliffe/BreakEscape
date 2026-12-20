@@ -6,5 +6,5 @@
   TRN-0000-0112
 [head|Finding: ]f2
 [head|Status: ]Unconfirmed
-[head|Risk: ]Out of date High
+[head|Risk: ]Unpatched High
 [head|Summary: ]The service reports an older build number.

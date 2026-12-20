@@ -17,6 +17,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import { playDebrief } from './m02-debrief-helper.mjs';
+import { rubySync } from './helpers/ruby-preload.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = join(here, '../..');
@@ -33,7 +34,7 @@ function renderedScenario() {
       require ${JSON.stringify(join(root, 'scripts/validate_scenario.rb'))}
       json, = render_erb_to_json(File.join(${JSON.stringify(root)}, 'scenarios/m02_ransomed_trust/scenario.json.erb'))
       STDOUT.puts JSON.generate(json)`;
-    const r = spawnSync('ruby', ['-e', script], { encoding: 'utf8', maxBuffer: 1 << 26 });
+    const r = rubySync(['-e', script], { encoding: 'utf8', maxBuffer: 1 << 26 });
     assert.equal(r.status, 0, r.stderr);
     return JSON.parse(r.stdout.trim().split('\n').pop());
 }
@@ -140,7 +141,7 @@ function makeWorld({ globals = {}, ward = true, timed = false } = {}) {
                     if (!check.fire) return;
                     const run = () => {
                         MGR.triggeredEvents.set(check.eventKey, { count: 1, lastTime: 0 });
-                        fired.push({ owner, idx, pattern, text: mp.bark || mp.sendTimedMessage?.message || null, at: NOW - T0 });
+                        fired.push({ owner, idx, pattern, text: mp.bark || mp.sendTimedMessage?.message || null, completeTask: mp.completeTask || null, at: NOW - T0 });
                         for (const [k, v] of Object.entries(mp.setGlobal || {})) {
                             const oldValue = G[k];
                             G[k] = v;
@@ -1588,8 +1589,8 @@ test('135 s fix: the two old delayed 135 s mappings are retired in place and nev
     // (the three ZDVM mappings, the invoice, the WhiteHat letter and the proposal pointer, were appended after them on HaX's list)
     const zdvm = (owner) => NORM[owner].filter(m => /lore_zds_invoice_found|whitehat_survey_found|zds_proposal_read/.test(m.eventPattern || '')).length;
     // S2-12, S2-13 and S1-t6 (three more HaX appends) come after those
-    // Story-fix appends after the ZDVM run on HaX: S2-12, S2-13, S1-t6 twin, R1-m3 twins x2 plus the S5-25 flag-3 twin (index 141), then the G3e 90 s timer twin, then the S7 Boardroom keypad nudge, then the S10 offline-keys pickup, then the S11 paid-skip pair and scapegoat-close pair.
-    const s2tail = owner => (owner === HAX ? 13 : 0);
+    // Story-fix appends after the ZDVM run on HaX: S2-12, S2-13, S1-t6 twin, R1-m3 twins x2 plus the S5-25 flag-3 twin (index 141), then the G3e 90 s timer twin, then the S7 Boardroom keypad nudge, then the S10 offline-keys pickup, then the S11 paid-skip pair and scapegoat-close pair, then the R3 n2 filing-cabinet close.
+    const s2tail = owner => (owner === HAX ? 14 : 0);
     for (const [owner, i] of [[HAX, HX.again], [RAVAL, RV.s135]]) assert.equal(i, NORM[owner].length - 1 - zdvm(owner) - s2tail(owner), `${owner} new mapping is last bar the ZDVM appends`);
 });
 
@@ -1628,7 +1629,7 @@ test('R1 M4: Mrs Hargreaves\'s "there\'s me screen" bark is silent after an arre
     assert.equal(play(true), false, 'after an arrest she is asleep');
 });
 
-test('R1 M5: port 17 pulled in front of Gary: his bark plays, with the 30 s HaX text and the find at 60 s', () => {
+test('R1 M5: port 17 pulled in front of Gary: his bark plays, with the find at 60 s (the 30 s HaX text is retired, R3 m26)', () => {
     const w = makeWorld({ timed: true }); w.loadNpc(GARY);
     w.strike();
     w.advance(10000);
@@ -1638,7 +1639,7 @@ test('R1 M5: port 17 pulled in front of Gary: his bark plays, with the 30 s HaX 
     assert.ok(!w.G.gary_said_port17, 'S5-6: only the hub line sets gary_said_port17');
     assert.ok(!w.said(HAX, HX.pumpByPump));
     w.advance(30000);
-    assert.ok(w.said(HAX, HX.pumpByPump), 'the 30 s beat');
+    assert.ok(!w.said(HAX, HX.pumpByPump), 'R3 m26: the 30 s beat is retired in place');
     w.advance(30000);
     assert.equal(w.G.bed2_found_by_doyle, true, 'found at 60 s');
     // not when Gary is knocked out, and not when the cut is not during the crisis
@@ -1726,4 +1727,21 @@ test('R2 m3: Ghost\'s two reworded decision texts are pinned with their conditio
     pin('Mrs Hargreaves had gone into cardiac arrest before you chose. You still took the long restore.',
         [{ bed2_arrested: true, ghost_keys_used: false, ward_recovering: false, paid_ransom: false }],
         [{ bed2_arrested: false }, { bed2_arrested: true, ward_recovering: true }, { bed2_arrested: true, ghost_keys_used: true }]);
+});
+
+test('R3 m1: item_unlocked for the IT filing cabinet completes investigate_gary_office; another item does not', () => {
+    const owners = Object.keys(NPCS).filter(id => NORM[id].some(m => m.eventPattern === 'item_unlocked' && m.completeTask === 'investigate_gary_office'));
+    assert.equal(owners.length, 1, 'one NPC carries the cabinet-opened mapping');
+    const closes = w => w.fired.filter(f => f.completeTask === 'investigate_gary_office' && f.pattern === 'item_unlocked');
+    const other = makeWorld();
+    other.loadNpc(owners[0]);
+    other.emit('item_unlocked', { itemId: 'it_filing_cabinet_decoy' });
+    other.emit('item_unlocked', { itemId: 'security_safe' });
+    assert.equal(closes(other).length, 0, 'a different itemId closes nothing');
+    const w = makeWorld();
+    w.loadNpc(owners[0]);
+    w.emit('item_unlocked', { itemId: 'it_filing_cabinet' });
+    assert.equal(closes(w).length, 1, 'the cabinet opening completes the task');
+    w.emit('item_unlocked', { itemId: 'it_filing_cabinet' });
+    assert.equal(closes(w).length, 1, 'once only');
 });

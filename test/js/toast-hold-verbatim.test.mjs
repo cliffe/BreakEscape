@@ -4,6 +4,8 @@
 // entry points with a small fake DOM, so the held queue and its release need no seam.
 // Run with: node --test test/js/toast-hold-verbatim.test.mjs
 import test from 'node:test';
+import { reapAfterTests } from './helpers/leftover-timers.mjs';
+reapAfterTests();
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';

@@ -1,0 +1,82 @@
+{
+  "scenario_brief": "TEST: Call header follows a third-party speaker\n\nAgent Vector rings two seconds in. Mid-call Agent HaX cuts in: the call header shows HaX's headshot and name with (on the line), then goes back to Vector when Vector speaks. You and Narrator lines leave the header alone.",
+  "endGoal": "Finish Vector's call.",
+  "startRoom": "test_room",
+
+  "globalVariables": {
+    "skip_vector": false
+  },
+
+  "objectives": [
+    {
+      "aimId": "finish_call",
+      "title": "Take the Call",
+      "description": "Hear Vector out.",
+      "status": "active",
+      "order": 0,
+      "tasks": [
+        { "taskId": "answer_vector", "title": "Answer Vector", "type": "custom", "status": "active" }
+      ]
+    }
+  ],
+
+  "startItemsInInventory": [
+    {
+      "type": "phone",
+      "name": "Your Phone",
+      "takeable": true,
+      "phoneId": "player_phone",
+      "npcIds": ["agent_vector", "agent_0x99"],
+      "observations": "Your phone."
+    }
+  ],
+
+  "rooms": {
+    "test_room": {
+      "type": "room_office",
+      "door_sign": "Test Room",
+      "connections": {},
+      "npcs": [
+        {
+          "id": "agent_vector",
+          "displayName": "Agent Vector",
+          "npcType": "phone",
+          "storyPath": "scenarios/test_call_third_party/ink/vector_call.json",
+          "avatar": "assets/characters/agent_vector_headshot.png",
+          "voice": {"name": "Charon", "style": "A field agent giving a quick report on a bad line. Consistent British accent.", "language": "en-GB"},
+          "phoneId": "player_phone",
+          "currentKnot": "hub",
+          "timedConversation": {
+            "delay": 2000,
+            "targetKnot": "cut_in_call",
+            "waitForEvent": "game_loaded",
+            "skipIfGlobal": "skip_vector",
+            "disableClose": true,
+            "voiced": true
+          }
+        },
+        {
+          "id": "agent_0x99",
+          "displayName": "Agent HaX",
+          "npcType": "phone",
+          "storyPath": "scenarios/test_call_third_party/ink/hax_line.json",
+          "avatar": "assets/characters/agent_hax_headshot.png",
+          "voice": {"name": "Aoede", "style": "Professional intelligence handler. Consistent British Received Pronunciation accent. Quick and businesslike.", "language": "en-GB"},
+          "phoneId": "player_phone",
+          "currentKnot": "hub"
+        }
+      ],
+      "objects": [
+        {
+          "type": "notes",
+          "name": "Instructions",
+          "position": { "x": 2, "y": 2 },
+          "takeable": false,
+          "readable": true,
+          "text": "TEST: Vector calls. Agent HaX cuts in mid-call: the header shows her headshot and name with (on the line), then Vector again.",
+          "observations": "Test instructions."
+        }
+      ]
+    }
+  }
+}

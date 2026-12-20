@@ -202,9 +202,11 @@ Kevin Park: I've set up a Kali Linux workstation in there for you. Use it for th
 + {not asked_about_derek and influence >= 3} [What else can you tell me about Derek?]
     -> ask_about_derek
 + [I'll keep investigating. Thanks for the help.]
-    Kevin Park: No problem. And seriously, if you find anything, let me know. I need to know I'm not going crazy.
     #exit_conversation
-    -> hub
+    Kevin Park: No problem. And seriously, if you find anything, let me know. I need to know I'm not going crazy.
+    // Ends the story (not -> hub): -> hub ran on to the hub choices in the same step, so the reopen
+    // showed this goodbye as its recap (R2 proof). A finished story restarts at start, which greets.
+    -> DONE
 
 // ================================================
 // GET LOCKPICKS
