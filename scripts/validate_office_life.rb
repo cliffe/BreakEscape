@@ -99,6 +99,7 @@ module ValidateOfficeLife
     issues = []
     check_npc_arrived(w, issues)                         # V3
     check_bark_self_cancel(w, issues)                    # V3b
+    check_bark_chain(w, issues)                          # V3b (chained)
     check_chatter_repeats(w, issues)                     # V7
     check_pool_credentials(w, issues)                    # V11
     check_pool_gates(w, issues)                          # V12
@@ -520,6 +521,145 @@ module ValidateOfficeLife
       issues << "⚠️ WARNING: office life V3b: eventMapping '#{m['eventPattern']}'#{owner ? " on '#{owner}'" : ''} has a bark whose " \
                 "condition reads #{clash.sort.join(', ')}, which the same mapping sets. The condition is re-checked while the bark " \
                 'shows or waits, so the bubble is dropped as stale; move the write to another mapping or drop the term.'
+    end
+  end
+
+  # V3b, chained. The same re-check drops a bark when a global its condition reads is written before
+  # the bark shows, not only by its own mapping. Three paths are followed (the engine's own, from
+  # npc-manager.js _handleEventMapping): a mapping on the same event (co-fired: the bark can be held or
+  # delayed past it); a mapping reached from this one through what it emits (setGlobal fires
+  # global_variable_changed:<key>, emitEvent its event, completeTask objective_task_completed and
+  # objective_task_completed:<id>, skipTask objective_task_skipped, unlockDoor door_unlocked_by_npc),
+  # followed transitively; and a mapping fired by the chain this one is itself part of (the mappings that
+  # emit this one's event, and everything they fire in turn). A visited set ends cycles. Not followed:
+  # ink writes, door or object scripts and anything else outside eventMappings.
+  def self.event_matches?(listener, event)
+    return false unless listener.is_a?(String) && event.is_a?(String)
+
+    listener == event || (listener.end_with?('*') && event.start_with?(listener.chomp('*')))
+  end
+
+  # Two patterns can fire on the same event (a listener ending * matches a prefix).
+  def self.co_fire?(a, b)
+    return false unless a.is_a?(String) && b.is_a?(String)
+
+    a == b || event_matches?(a, b.chomp('*')) || event_matches?(b, a.chomp('*'))
+  end
+
+  # Events a mapping emits when it fires, with what it does to make each.
+  def self.mapping_outputs(m)
+    out = names(m['setGlobal']).map { |k| ["global_variable_changed:#{k}", "setGlobal #{k}"] }
+    out << [m['emitEvent'], "emitEvent #{m['emitEvent']}"] if m['emitEvent'].is_a?(String)
+    names(m['completeTask']).each { |t| out << ['objective_task_completed', "completeTask #{t}"] << ["objective_task_completed:#{t}", "completeTask #{t}"] }
+    out << ['objective_task_skipped', 'skipTask'] unless names(m['skipTask']).empty?
+    out << ['door_unlocked_by_npc', 'unlockDoor'] unless names(m['unlockDoor']).empty?
+    out
+  end
+
+  def self.map_label(m, owner)
+    "'#{m['eventPattern']}'#{owner ? " on '#{owner}'" : ''}"
+  end
+
+  def self.literal(src)
+    case src.strip
+    when 'true' then [true]
+    when 'false' then [false]
+    when 'null' then [nil]
+    when /\A-?\d+(?:\.\d+)?\z/ then [src.strip.include?('.') ? src.strip.to_f : src.strip.to_i]
+    when /\A'([^']*)'\z/, /\A"([^"]*)"\z/ then [Regexp.last_match(1)]
+    end
+  end
+
+  # true only when we can tell that a condition still holds after `g` is set to `value`: no ||, and every
+  # && term that reads g is a simple test (truthy, !, ===, !==, ==, !=) that the value passes.
+  def self.stays_true?(cond, g, value)
+    c = cond.to_s
+    return false if c.include?('||')
+
+    reads = c.split('&&').select { |t| globals_in(t).include?(g) }
+    return false if reads.empty?
+
+    ref = "globalVars(?:\\.#{Regexp.escape(g)}(?![A-Za-z0-9_])|\\[\\s*['\"]#{Regexp.escape(g)}['\"]\\s*\\])"
+    truthy = !(value.nil? || value == false || value == 0 || value == '')
+    reads.all? do |t|
+      t = t.strip.sub(/\A\(+/, '').sub(/\)+\z/, '').strip
+      if t =~ /\A#{ref}\z/ then truthy
+      elsif t =~ /\A!\s*#{ref}\z/ then !truthy
+      elsif t =~ /\A#{ref}\s*(===?|!==?)\s*(.+)\z/ && (lit = literal(Regexp.last_match(2)))
+        eq = value == lit[0]
+        Regexp.last_match(1).start_with?('!') ? !eq : eq
+      else
+        false
+      end
+    end
+  end
+
+  def self.check_bark_chain(w, issues)
+    nodes = w.mappings.map { |m, owner| { m: m, owner: owner, outs: mapping_outputs(m) } }
+    # edge a -> b: a emits an event b listens on
+    edges = nodes.map do |a|
+      nodes.each_index.select { |j| a[:outs].any? { |ev, _| event_matches?(nodes[j][:m]['eventPattern'], ev) } }
+    end
+    via = lambda do |a, b|
+      nodes[a][:outs].find { |ev, _| event_matches?(nodes[b][:m]['eventPattern'], ev) }&.last
+    end
+    nodes.each_with_index do |n, i|
+      m = n[:m]
+      shows = %w[bark message knot].any? { |k| m[k].is_a?(String) } && !m['conversationMode']
+      next unless shows && m['condition'].is_a?(String) && m['eventPattern'].is_a?(String)
+
+      reads = globals_in(m['condition']).uniq
+      next if reads.empty?
+
+      # { node index => path text }: breadth first, so each path is the shortest found
+      reached = {}
+      queue = []
+      add = lambda do |j, path|
+        next if j == i || reached.key?(j)
+
+        reached[j] = path
+        queue << j
+      end
+      nodes.each_index do |j|
+        add.call(j, 'fires on the same event') if co_fire?(m['eventPattern'], nodes[j][:m]['eventPattern'])
+      end
+      edges[i].each { |j| add.call(j, "fired by this mapping's #{via.call(i, j)}") }
+      # the chain this mapping is part of: every mapping that fires it, upward, and what each fires
+      up = [i]
+      seen = { i => true }
+      until up.empty?
+        cur = up.shift
+        edges.each_index do |u|
+          next if seen[u] || !edges[u].include?(cur)
+
+          seen[u] = true
+          up << u
+          add.call(u, 'fires this mapping, so is in its chain')
+          edges[u].each { |j| add.call(j, "fired by #{map_label(nodes[u][:m], nodes[u][:owner])} (#{via.call(u, j)}), the same chain") }
+        end
+      end
+      head = 0
+      while head < queue.length
+        cur = queue[head]
+        head += 1
+        edges[cur].each do |j|
+          add.call(j, "#{reached[cur]}, then fired by #{map_label(nodes[cur][:m], nodes[cur][:owner])} (#{via.call(cur, j)})")
+        end
+      end
+
+      reads.each do |g|
+        hits = reached.select do |j, _|
+          sg = nodes[j][:m]['setGlobal']
+          sg.is_a?(Hash) && sg.key?(g) && !stays_true?(m['condition'], g, sg[g])
+        end
+        next if hits.empty?
+
+        shown = hits.first(3).map { |j, path| "#{map_label(nodes[j][:m], nodes[j][:owner])} (#{path})" }
+        more = hits.size > 3 ? " and #{hits.size - 3} more" : ''
+        issues << "⚠️ WARNING: office life V3b: eventMapping #{map_label(m, n[:owner])} has a bark whose condition reads #{g}, " \
+                  "which may be written before the bark shows by #{shown.join('; ')}#{more}. The condition is re-checked while the bark " \
+                  'shows or waits, so the bubble may be dropped as stale; give the bark its own latch (a global only it reads) or drop the term.'
+      end
     end
   end
 

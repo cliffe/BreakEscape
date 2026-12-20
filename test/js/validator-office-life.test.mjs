@@ -247,6 +247,81 @@ test('V3b: a bark whose condition reads a global its own mapping sets warns; a d
         eventMappings: [{ eventPattern: 'npc_arrived:x', condition: 'globalVars.walk === true', setGlobal: { walk: false } }] }] })), 'V3b');   // no bark: not at risk
 });
 
+// V3b chained: the latch a bark reads is written by another mapping before the bark shows
+const chainNpc = (maps, id = 'still') => ({ id, displayName: 'S', npcType: 'person', position: { x: 1, y: 1 }, eventMappings: maps });
+const chainWarn = 'V3b: eventMapping';
+const chainMsg = (g) => `has a bark whose condition reads ${g}, which may be written before the bark shows by`;
+
+test('V3b chained: a sibling mapping on the same event that writes the global the bark reads warns (the m01 launch bark)', { skip }, () => {
+    const bark = { eventPattern: 'npc_arrived:x', condition: '!globalVars.said', bark: 'Hello.' };
+    const sib = { eventPattern: 'npc_arrived:x', setGlobal: { said: true } };
+    const out = check(scenario({ npcs: [chainNpc([bark]), chainNpc([sib], 'other')] }));
+    assertHas(out, chainMsg('said'));
+    assertHas(out, "'npc_arrived:x' on 'other' (fires on the same event)");
+    assertNot(out, 'which the same mapping sets');
+    // a wildcard listener fires on the same event too
+    assertHas(check(scenario({ npcs: [chainNpc([bark]), chainNpc([{ ...sib, eventPattern: 'npc_arrived:*' }], 'other')] })), chainMsg('said'));
+    // a different event, or a different global, does not
+    assertNot(check(scenario({ npcs: [chainNpc([bark]), chainNpc([{ ...sib, eventPattern: 'npc_arrived:y' }], 'other')] })), chainWarn);
+    assertNot(check(scenario({ npcs: [chainNpc([bark]), chainNpc([{ ...sib, setGlobal: { other_latch: true } }], 'other')] })), chainWarn);
+});
+
+test('V3b chained: a two-hop chain through global_variable_changed warns, with the path', { skip }, () => {
+    const bark = { eventPattern: 'npc_arrived:x', condition: '!globalVars.said', bark: 'Hello.', setGlobal: { step1: true } };
+    const hop1 = { eventPattern: 'global_variable_changed:step1', setGlobal: { step2: true } };
+    const hop2 = { eventPattern: 'global_variable_changed:step2', setGlobal: { said: true } };
+    const out = check(scenario({ npcs: [chainNpc([bark]), chainNpc([hop1], 'a'), chainNpc([hop2], 'b')] }));
+    assertHas(out, chainMsg('said'));
+    assertHas(out, "'global_variable_changed:step2' on 'b'");
+    assertHas(out, "'global_variable_changed:step1' on 'a'");
+    assertNot(out, 'which the same mapping sets');
+    // the direct warning is unchanged and still fires on its own
+    assertHas(check(scenario({ npcs: [chainNpc([{ ...bark, setGlobal: { said: true } }])] })), "has a bark whose condition reads said, which the same mapping sets");
+});
+
+test('V3b chained: emitEvent, completeTask and the chain the bark is part of are followed', { skip }, () => {
+    const bark = { eventPattern: 'custom_go', condition: '!globalVars.said', bark: 'Hello.' };
+    // M's chain: a mapping emits custom_go and another mapping on the same trigger writes the latch
+    const root = { eventPattern: 'npc_arrived:x', emitEvent: 'custom_go' };
+    const writer = { eventPattern: 'npc_arrived:x', setGlobal: { said: true } };
+    assertHas(check(scenario({ npcs: [chainNpc([bark, root]), chainNpc([writer], 'w')] })), chainMsg('said'));
+    // downstream of the bark's own emitEvent
+    const emits = { ...bark, emitEvent: 'custom_next' };
+    const down = { eventPattern: 'custom_next', setGlobal: { said: true } };
+    assertHas(check(scenario({ npcs: [chainNpc([emits]), chainNpc([down], 'd')] })), chainMsg('said'));
+    // completeTask -> objective_task_completed:<id>
+    const done = { ...bark, completeTask: 'must' };
+    const onDone = { eventPattern: 'objective_task_completed:must', setGlobal: { said: true } };
+    assertHas(check(scenario({ npcs: [chainNpc([done]), chainNpc([onDone], 'd')] })), chainMsg('said'));
+    // unrelated event: nothing
+    assertNot(check(scenario({ npcs: [chainNpc([emits]), chainNpc([{ ...down, eventPattern: 'custom_other' }], 'd')] })), chainWarn);
+});
+
+test('V3b chained: separate latches (the m01 fix) do not warn, nor does a write that keeps the condition true', { skip }, () => {
+    // the bark reads its own latch, which only the bark's mapping writes
+    const bark = { eventPattern: 'npc_arrived:x', condition: '!globalVars.bark_latch', bark: 'Hello.', setGlobal: { other: true } };
+    const sib = { eventPattern: 'npc_arrived:x', setGlobal: { said: true } };
+    const hop = { eventPattern: 'global_variable_changed:other', setGlobal: { said2: true } };
+    assertNot(check(scenario({ npcs: [chainNpc([bark]), chainNpc([sib, hop], 'o')] })), chainWarn);
+    // the sibling sets a value that still satisfies the condition
+    const keep = { eventPattern: 'npc_arrived:x', condition: 'globalVars.open === true && !globalVars.x', bark: 'Hi.' };
+    assertNot(check(scenario({ npcs: [chainNpc([keep]), chainNpc([{ eventPattern: 'npc_arrived:x', setGlobal: { open: true } }], 'o')] })), chainWarn);
+    assertHas(check(scenario({ npcs: [chainNpc([keep]), chainNpc([{ eventPattern: 'npc_arrived:x', setGlobal: { open: false } }], 'o')] })), chainMsg('open'));
+    // an || term cannot be judged cheaply: it warns as "may"
+    assertHas(check(scenario({ npcs: [chainNpc([{ ...keep, condition: 'globalVars.open === true || globalVars.y' }]), chainNpc([{ eventPattern: 'npc_arrived:x', setGlobal: { open: true } }], 'o')] })), chainMsg('open'));
+});
+
+test('V3b chained: a cycle of mappings terminates and still reports the writer', { skip }, () => {
+    const bark = { eventPattern: 'global_variable_changed:b', condition: '!globalVars.said', bark: 'Hi.', setGlobal: { a: true } };
+    const m1 = { eventPattern: 'global_variable_changed:a', setGlobal: { b: true } };
+    const m2 = { eventPattern: 'global_variable_changed:b', emitEvent: 'ping', setGlobal: { said: true } };
+    const m3 = { eventPattern: 'ping', emitEvent: 'ping', setGlobal: { a: true } };
+    const out = check(scenario({ npcs: [chainNpc([bark, m1, m2, m3])] }));
+    assertHas(out, chainMsg('said'));
+    // a cycle that never writes the global gives nothing
+    assertNot(check(scenario({ npcs: [chainNpc([bark, m1, { ...m3, eventPattern: 'global_variable_changed:b', setGlobal: { a: true, c: 1 } }])] })), chainWarn);
+});
+
 // ── V4 ─────────────────────────────────────────────────────────────────────────────────────
 
 test('V4: an attackable needs NPC in a campaign mission warns; disableAttacks and koImmune clear it', { skip }, () => {
