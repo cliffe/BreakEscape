@@ -2079,7 +2079,7 @@
     max-height: 190px;
     overflow-x: hidden;
     overflow-y: auto;
-    justify-content: flex-end;
+    justify-content: flex-start;
     gap: 6px;
     padding: 12px 16px;
     background: rgba(0, 0, 0, 0.12);

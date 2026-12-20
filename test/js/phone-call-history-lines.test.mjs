@@ -1,24 +1,26 @@
 // A voiced call keeps all its lines in the call view (earlier ones dimmed, thread scrolls), and the
 // thread history written by a call holds the greeting once (the home knot's preloaded copy is not
-// recorded again). A text thread (non-call) is unchanged.
+// recorded again). A text thread (non-call) is unchanged. Call-mode history draw keeps this call's
+// lines and hides rows from before it started.
 // Run with: node test/js/phone-call-history-lines.test.mjs
 
-import { readFileSync, writeFileSync, mkdtempSync } from 'node:fs';
+import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { dirname, join } from 'node:path';
-import { tmpdir } from 'node:os';
-import test from 'node:test';
+import test, { after } from 'node:test';
 import assert from 'node:assert/strict';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = join(here, '../..');
 const js = join(root, 'public/break_escape/js/minigames/phone-chat');
-const dir = mkdtempSync(join(tmpdir(), 'phone-call-history-lines-'));
+const dir = join(root, 'tmp/callview-r1/phone-call-history-lines');
+mkdirSync(dir, { recursive: true });
 for (const f of ['phone-chat-history', 'phone-chat-speaker']) {
     writeFileSync(join(dir, `${f}.js`), readFileSync(join(js, `${f}.js`), 'utf8'));
 }
 writeFileSync(join(dir, 'package.json'), '{"type":"module"}');
 const PhoneChatHistory = (await import(pathToFileURL(join(dir, 'phone-chat-history.js')).href)).default;
+const speaker = await import(pathToFileURL(join(dir, 'phone-chat-speaker.js')).href);
 
 const GREETING = 'IT desk. How can I help?';
 
@@ -32,47 +34,102 @@ function make(rows = []) {
     return { h: new PhoneChatHistory('it_desk', mgr), store };
 }
 
-/** What _showStoryLine does for one line: record unless a call greeting repeats a preloaded row. */
-function show(h, isCallMode, type, text) {
-    if (!(isCallMode && h.claimPreloadedRepeat(type, text))) h.addMessage(type, text, { read: true });
+// Lift the real _showStoryLine (S3): a local copy of its guard would miss a dropped isCallMode check.
+const mgSrc = readFileSync(join(js, 'phone-chat-minigame.js'), 'utf8');
+function method(name) {
+    const start = mgSrc.indexOf(`    async ${name}(`);
+    assert.ok(start >= 0, `${name} not found`);
+    const end = mgSrc.indexOf('\n    }\n', start);
+    return mgSrc.slice(start, end + 6).trim();
 }
-
-test('call after a preloaded home-knot greeting: the greeting is in the history once', () => {
-    const { h, store } = make([{ type: 'npc', text: GREETING, preloaded: true, read: false }]);
-    show(h, true, 'npc', GREETING);                 // the call's own opening, same words
-    show(h, true, 'player', 'I need an account reset.');
-    show(h, true, 'npc', 'Fill in the form.');
-    assert.deepEqual(store.map(r => r.text), [GREETING, 'I need an account reset.', 'Fill in the form.']);
-    assert.equal(store[0].read, true, 'the kept copy counts as heard');
+const lifted = new Function('deps', `
+    const { classifyPhoneLine, whenSessionOverlayClosed, isVoicedCall } = deps;
+    return { ${method('_showStoryLine')} };
+`)({
+    classifyPhoneLine: speaker.classifyPhoneLine,
+    whenSessionOverlayClosed: async () => {},
+    isVoicedCall: (p) => p && p.voiced === true,
 });
 
-test('call with no preloaded copy: the greeting is the only copy and is written', () => {
+function fakeCall({ history, isCallMode = true, params = {} }) {
+    const drawn = [];
+    const mg = Object.assign({
+        params: { voiced: isCallMode, ...params },
+        isConversationActive: true,
+        _typeoutRun: 0,
+        _pace: () => Promise.resolve(),
+        _pendingNpcMessages: [],
+        currentNPCId: 'it_desk',
+        npcManager: { getNPC: () => ({ id: 'it_desk', displayName: 'IT desk' }) },
+        ui: {
+            isCallMode,
+            isTerminalTheme: false,
+            elements: { messagesContainer: {} },
+            showTypingIndicator() {}, hideTypingIndicator() {}, scrollToBottom() {},
+            async addMessage(type, text) { drawn.push([type, text]); },
+        },
+        history,
+        _markLineTyped() {},
+        _speakCallLine: async () => {},
+        _terminalSpeaks() { return false; },
+    }, lifted);
+    return { mg, drawn };
+}
+
+async function say(mg, text) {
+    return mg._showStoryLine(text, 0);
+}
+
+test('call after a preloaded home-knot greeting: the greeting is in the history once', async () => {
+    const { h, store } = make([{ type: 'npc', text: GREETING, preloaded: true, read: false }]);
+    const { mg } = fakeCall({ history: h, params: { callViewFrom: 1 } });
+    await say(mg, GREETING);
+    await say(mg, 'You: I need an account reset.');
+    await say(mg, 'Fill in the form.');
+    assert.deepEqual(store.map(r => r.text), [GREETING, 'I need an account reset.', 'Fill in the form.']);
+    assert.equal(store[0].read, true, 'the kept copy counts as heard');
+    assert.equal(mg.params.callViewFrom, 0, 'the claimed greeting is this call\'s first row');
+});
+
+test('call with no preloaded copy: the greeting is the only copy and is written', async () => {
     const { h, store } = make();
-    show(h, true, 'npc', GREETING);
+    const { mg } = fakeCall({ history: h });
+    await say(mg, GREETING);
     assert.deepEqual(store.map(r => r.text), [GREETING]);
 });
 
-test('a later repeat of the same words in the call is written (only a preloaded row is claimed, once)', () => {
+test('a later repeat of the same words in the call is written (only a preloaded row is claimed, once)', async () => {
     const { h, store } = make([{ type: 'npc', text: GREETING, preloaded: true }]);
-    show(h, true, 'npc', GREETING);
-    show(h, true, 'player', 'Hang up.');
-    show(h, true, 'npc', GREETING);                 // after a reply: a genuine second line
+    const { mg } = fakeCall({ history: h });
+    await say(mg, GREETING);
+    await say(mg, 'You: Hang up.');
+    await say(mg, GREETING);
     assert.equal(store.filter(r => r.text === GREETING).length, 2);
 });
 
-test('a two-line preloaded opening is matched line by line', () => {
+test('the same greeting twice in one call with no reply: the second is written (once-only claim)', async () => {
+    const { h, store } = make([{ type: 'npc', text: GREETING, preloaded: true }]);
+    const { mg } = fakeCall({ history: h });
+    await say(mg, GREETING);
+    await say(mg, GREETING);
+    assert.equal(store.filter(r => r.text === GREETING).length, 2);
+});
+
+test('a two-line preloaded opening is matched line by line', async () => {
     const { h, store } = make([
         { type: 'npc', text: 'Line A', preloaded: true },
         { type: 'npc', text: 'Line B', preloaded: true },
     ]);
-    show(h, true, 'npc', 'Line A');
-    show(h, true, 'npc', 'Line B');
+    const { mg } = fakeCall({ history: h });
+    await say(mg, 'Line A');
+    await say(mg, 'Line B');
     assert.deepEqual(store.map(r => r.text), ['Line A', 'Line B']);
 });
 
-test('a text thread (not a call) records every line as before', () => {
+test('a text thread (not a call) records every line as before', async () => {
     const { h, store } = make([{ type: 'npc', text: GREETING, preloaded: true }]);
-    show(h, false, 'npc', GREETING);
+    const { mg } = fakeCall({ history: h, isCallMode: false });
+    await say(mg, GREETING);
     assert.equal(store.length, 2);
 });
 
@@ -81,6 +138,81 @@ test('a row that is not preloaded is never claimed; player lines never match', (
     assert.equal(h.claimPreloadedRepeat('npc', GREETING), false);
     assert.equal(h.claimPreloadedRepeat('player', 'Hi'), false);
     assert.equal(store.length, 2);
+});
+
+test('a missed-call row after the preload: the greeting is written again', async () => {
+    const { h, store } = make([
+        { type: 'npc', text: GREETING, preloaded: true, read: false },
+        { type: 'call', callEvent: 'missed', text: 'Missed call' },
+    ]);
+    const { mg } = fakeCall({ history: h });
+    await say(mg, GREETING);
+    assert.equal(store.filter(r => r.text === GREETING).length, 2);
+});
+
+test('a timed text after the preload: the greeting is written again', async () => {
+    const { h, store } = make([
+        { type: 'npc', text: GREETING, preloaded: true, read: false },
+        { type: 'npc', text: 'Ring me when you can.', timed: true },
+    ]);
+    const { mg } = fakeCall({ history: h });
+    await say(mg, GREETING);
+    assert.equal(store.filter(r => r.text === GREETING).length, 2);
+});
+
+test('_showStoryLine source still guards the claim with ui.isCallMode', () => {
+    assert.match(mgSrc, /this\.ui\.isCallMode && this\.history\.claimPreloadedRepeat\?\.\(line\.type, raw\)/);
+});
+
+// ---- call screen draws only this call's rows ----
+const drawMatch = mgSrc.match(/\n    _drawOpenedHistory\(history, \{ conversationHistory, wasPreloadedFirstOpen, explicitStartKnot, callScreenOnly, conversation \}\) \{\n([\s\S]*?)\n    \}\n/);
+assert.ok(drawMatch, '_drawOpenedHistory found');
+const drawOpenedHistory = new Function('isVoicedCall', `return function (history, { conversationHistory, wasPreloadedFirstOpen, explicitStartKnot, callScreenOnly, conversation }) {\n${drawMatch[1]}\n};`)(() => false);
+
+test('a call screen redraws this call\'s rows and leaves earlier texts hidden', () => {
+    const history = [
+        { type: 'npc', text: 'Old text from yesterday.', read: false },
+        { type: 'npc', text: GREETING, preloaded: true, read: true },
+        { type: 'player', text: 'I need an account reset.', read: true },
+        { type: 'npc', text: 'Fill in the form.', read: true },
+    ];
+    const drawn = [];
+    const mg = {
+        params: { ringerCall: { id: 'c1' }, callViewFrom: 1 },
+        ui: { isTerminalTheme: false, addMessages(rows) { drawn.push(rows.map(r => r.text)); } },
+        conversation: {},
+        history: { markAllRead() { throw new Error('call screen must not mark the whole thread read'); } },
+        phoneId: 'player_phone',
+        _terminalSpeaks() { return false; },
+    };
+    drawOpenedHistory.call(mg, history, {
+        conversationHistory: history.filter(m => m.type !== 'call'),
+        wasPreloadedFirstOpen: false, explicitStartKnot: null,
+        callScreenOnly: true, conversation: mg.conversation,
+    });
+    assert.deepEqual(drawn, [[GREETING, 'I need an account reset.', 'Fill in the form.']]);
+    assert.equal(history[0].read, false, 'the old text stays unread');
+});
+
+test('a first ringer open with callViewFrom at the end draws nothing from history', () => {
+    const history = [{ type: 'npc', text: GREETING, preloaded: true }];
+    const mg = {
+        params: { ringerCall: { id: 'c1' }, callViewFrom: history.length },
+        ui: { isTerminalTheme: false, addMessages() { throw new Error('first ringer open must not draw history'); } },
+        conversation: {},
+        history: { markAllRead() {} },
+        phoneId: 'player_phone',
+        _terminalSpeaks() { return false; },
+    };
+    drawOpenedHistory.call(mg, history, {
+        conversationHistory: history, wasPreloadedFirstOpen: false, explicitStartKnot: 'ring_call',
+        callScreenOnly: true, conversation: mg.conversation,
+    });
+});
+
+test('openConversation treats a voiced non-ringer mapping as a call screen', () => {
+    assert.match(mgSrc, /const callScreenOnly = !!safeParams\.ringerCall\s*\|\| \(isVoicedCall\(safeParams\) && safeParams\.theme !== 'terminal'\)/);
+    assert.match(mgSrc, /this\.params\.callViewFrom = history\.length/);
 });
 
 // ---- the call view keeps the lines (CSS) ----
@@ -100,9 +232,92 @@ test('the call thread scrolls and bottom-aligns a short call; pixel-art look kep
     const base = rules.find(r => r.sel === '.phone-call-mode .messages-container' && /max-height:\s*190px/.test(r.body));
     assert.ok(base);
     assert.match(base.body, /overflow-y:\s*auto/);
+    assert.doesNotMatch(base.body, /justify-content:\s*flex-end/, 'flex-end with overflow-y:auto clips lines above the fold');
+    assert.match(base.body, /justify-content:\s*flex-start/);
     assert.ok(rules.some(r => r.sel === '.phone-call-mode .messages-container > :first-child' && /margin-top:\s*auto/.test(r.body)));
     assert.ok(rules.some(r => r.sel === '.phone-call-mode .messages-container > .call-subtitle' && /display:\s*block/.test(r.body)));
     for (const r of rules.filter(x => /messages-container > (\.call-subtitle|:first-child)/.test(x.sel))) {
         assert.doesNotMatch(r.body, /border-radius|blur|gradient|font-family:\s*(sans|system)/i, r.sel);
+    }
+});
+
+const layoutCss = readFileSync(join(root, 'public/break_escape/css/phone-chat-minigame.css'), 'utf8');
+let layoutBrowser = null;
+let layoutSkip = false;
+try {
+    const { chromium } = await import(pathToFileURL(join(root, 'node_modules/playwright/index.mjs')));
+    layoutBrowser = await chromium.launch();
+} catch (e) { layoutSkip = `no browser: ${String(e.message).split('\n')[0]}`; }
+after(async () => { if (layoutBrowser) { await layoutBrowser.close(); layoutBrowser = null; } });
+
+function callPage({ choices = false, lines = 12 } = {}) {
+    const subs = Array.from({ length: lines }, (_, i) =>
+        `<div class="call-subtitle npc"><span class="call-subtitle-speaker">IT DESK:</span> <span class="call-subtitle-text">Line ${i + 1} of the call with enough words to wrap.</span></div>`
+    ).join('');
+    const choiceBlock = choices
+        ? '<div class="choices-container" id="choices-container"><button class="choice-button">One</button></div>'
+        : '<div class="choices-container" id="choices-container"></div>';
+    const viewClass = choices ? 'call-has-choices' : '';
+    return `<!doctype html><html><head><meta charset="utf-8"><style>${layoutCss}</style>
+<style>body{margin:0} .phone-screen{height:640px;display:flex;flex-direction:column} .conversation-view{display:flex;flex-direction:column;flex:1;min-height:0}</style>
+</head><body class="phone-call-mode">
+<div class="phone-chat-minigame phone-call-mode"><div class="phone-screen">
+<div class="conversation-view ${viewClass}" id="conversation-view">
+<div class="messages-container" id="messages-container">${subs}</div>
+${choiceBlock}
+</div></div></div></body></html>`;
+}
+
+async function measure(page, html, viewport) {
+    await page.setViewportSize(viewport);
+    await page.setContent(html);
+    return page.evaluate(() => {
+        const box = document.getElementById('messages-container');
+        const first = box.querySelector('.call-subtitle');
+        box.scrollTop = 0;
+        const boxRect = box.getBoundingClientRect();
+        const firstRect = first.getBoundingClientRect();
+        return {
+            scrollHeight: box.scrollHeight,
+            clientHeight: box.clientHeight,
+            firstTop: firstRect.top,
+            boxTop: boxRect.top,
+            justify: getComputedStyle(box).justifyContent,
+        };
+    });
+}
+
+test('base call thread: many lines overflow and the first line is reachable', { skip: layoutSkip }, async () => {
+    const page = await layoutBrowser.newPage();
+    try {
+        const m = await measure(page, callPage({ lines: 12 }), { width: 1280, height: 800 });
+        assert.equal(m.justify, 'flex-start');
+        assert.ok(m.scrollHeight > m.clientHeight, `scrollHeight ${m.scrollHeight} > clientHeight ${m.clientHeight}`);
+        assert.ok(m.firstTop >= m.boxTop - 1, `first line at ${m.firstTop} is inside the thread at ${m.boxTop}`);
+    } finally {
+        await page.close();
+    }
+});
+
+test('desktop-height call with choices: many lines still scroll', { skip: layoutSkip }, async () => {
+    const page = await layoutBrowser.newPage();
+    try {
+        const m = await measure(page, callPage({ choices: true, lines: 12 }), { width: 1280, height: 800 });
+        assert.ok(m.scrollHeight > m.clientHeight, `choices layout scrollHeight ${m.scrollHeight} > clientHeight ${m.clientHeight}`);
+        assert.ok(m.firstTop >= m.boxTop - 1, 'first line reachable with choices showing');
+    } finally {
+        await page.close();
+    }
+});
+
+test('compact 44px call thread: many lines still scroll', { skip: layoutSkip }, async () => {
+    const page = await layoutBrowser.newPage();
+    try {
+        const m = await measure(page, callPage({ lines: 8 }), { width: 740, height: 360 });
+        assert.ok(m.clientHeight <= 48, `compact thread stays short, clientHeight ${m.clientHeight}`);
+        assert.ok(m.scrollHeight > m.clientHeight, `compact scrollHeight ${m.scrollHeight} > clientHeight ${m.clientHeight}`);
+        assert.ok(m.firstTop >= m.boxTop - 1, 'first line reachable in the compact thread');
+    } finally {
+        await page.close();
     }
 });
