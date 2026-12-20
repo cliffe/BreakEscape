@@ -1,0 +1,13 @@
+{
+  "key": "938abfad9627a375b9791818f04c7d07",
+  "npc": "lock_guard",
+  "text": "Not my door. They pay me to watch the stair.",
+  "voice": "Rasalgethi",
+  "style": "Night-shift guard, thirty-four, Samoan-American from West Valley City, Utah. Consistent Utah American accent throughout -- do not shift to any other accent. Deep, slow, polite; big enough that he never needs to raise his voice.",
+  "language": "en-US",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m10_full_disclosure",
+  "source": "generate",
+  "generated": "2026-12-20",
+  "recorded_at": "2026-12-20T17:33:57Z"
+}

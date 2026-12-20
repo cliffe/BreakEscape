@@ -1,0 +1,13 @@
+{
+  "key": "afe76bfbfd05cb334828568cefe326e3",
+  "npc": "narrator",
+  "text": "The purge is off. He lets go of the dead key. His hands are empty, and he isn't a threat any more.",
+  "voice": "Algenib",
+  "style": "Cinematic thriller narrator. Consistent British Received Pronunciation accent throughout -- do not shift to any other accent. Low, unhurried, grave. A Cold War bunker under Montana, and a man at a console who has been expecting you.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m10_full_disclosure",
+  "source": "generate",
+  "generated": "2026-12-20",
+  "recorded_at": "2026-12-20T17:33:54Z"
+}

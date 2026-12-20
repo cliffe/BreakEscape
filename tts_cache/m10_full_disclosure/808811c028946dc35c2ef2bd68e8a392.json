@@ -1,0 +1,13 @@
+{
+  "key": "808811c028946dc35c2ef2bd68e8a392",
+  "npc": "voltage_van",
+  "text": "The agent from Albion. You came a long way to stand in my power room.",
+  "voice": "Alnilam",
+  "style": "Critical Mass field lieutenant, a former grid engineer in his mid-forties. Speak with a consistent South African English (Johannesburg) accent throughout -- do not shift to any other accent. Low, flat pitch; slow, clipped pace. Detached and contemptuous, barely looking up; nothing anyone says is new to him.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m10_full_disclosure",
+  "source": "generate",
+  "generated": "2026-12-20",
+  "recorded_at": "2026-12-20T17:32:25Z"
+}
