@@ -2,7 +2,9 @@
 // 1. An opening step of tags alone that ends (`#set_global #exit_conversation` / `-> DONE`) never ran its
 //    tags and showed "(End of conversation)" even for an exit tag. (PhoneChatConversation.processTags
 //    does NOT fire exit_conversation: only end_conversation, and that one dispatches a CustomEvent.)
-// 2. The all-blocks exit close in displayDialogueBlocksSequentially never called markClosedByExit.
+// 2. Suspected: the all-blocks exit close in displayDialogueBlocksSequentially never called markClosedByExit.
+//    Not a gap: its only caller, displayAccumulatedDialogue, runs rememberShownText first, which sets the
+//    exit flag from the same tags. The last test guards that; it passes on the base source too.
 // Drives the REAL PersonChatMinigame methods on compiled stories.
 // Run with: node test/js/person-chat-tag-gaps.test.mjs
 import test, { mock } from 'node:test';
@@ -157,7 +159,7 @@ test('a reopen of a spent story still runs its tags exactly once', async () => {
     } finally { mock.timers.reset(); }
 });
 
-test('the all-blocks exit close marks the NPC closed by exit (re-talk will not resume stale choices)', async () => {
+test('guard (no gap): the all-blocks exit close already marks the NPC closed by exit', async () => {
     mock.timers.enable({ apis: ['setTimeout', 'setInterval', 'Date'] });
     try {
         world();
@@ -174,6 +176,6 @@ test('the all-blocks exit close marks the NPC closed by exit (re-talk will not r
         assert.ok(shown.some(t => /Mind how you go/.test(t)), 'the line was shown');
         assert.deepEqual(closed, [true], 'closed via the all-blocks exit path');
         assert.equal(conv.engine.story.currentChoices.length > 0 || conv.engine.story.canContinue, true, 'story left resting past the exit');
-        assert.equal(closedByExit('tg_blocks'), true, 'closedByExit is set, so start() does not treat the saved choices as a reopen');
+        assert.equal(closedByExit('tg_blocks'), true, 'already set, so start() will not treat the saved choices as a reopen');
     } finally { mock.timers.reset(); }
 });

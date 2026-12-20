@@ -1679,7 +1679,6 @@ export class PersonChatMinigame extends MinigameScene {
                 if (shouldExit && (!result.text || !result.text.trim())) {
                     // No text — just the exit tag. Close immediately.
                     console.log('🚪 Exit conversation tag with no text — closing minigame');
-                    markClosedByExit(this.npcId);
                     if (this.inkEngine && this.inkEngine.story) {
                         npcConversationStateManager.saveNPCState(this.npcId, this.inkEngine.story);
                     }
@@ -1927,7 +1926,6 @@ export class PersonChatMinigame extends MinigameScene {
             const hasExitTag = originalResult.tags && originalResult.tags.some(t => t.includes('exit_conversation'));
             if (hasExitTag) {
                 console.log('🚪 exit_conversation: all blocks shown, closing minigame');
-                markClosedByExit(this.npcId);
                 if (this.inkEngine && this.inkEngine.story) {
                     npcConversationStateManager.saveNPCState(this.npcId, this.inkEngine.story);
                 }
