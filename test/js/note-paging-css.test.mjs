@@ -43,3 +43,25 @@ test('container row counter: 2px border, no radius, long names clip with an elli
     assert.match(r, /text-overflow:\s*ellipsis/);
     assert.match(r, /max-width:/);
 });
+
+test('slice 2: portrait grid rule, file row in flow, and no border-radius in notes.css outside comments', () => {
+    assert.match(css, /@media \(max-width: 480px\) and \(orientation: portrait\)[\s\S]*grid-template-columns:\s*auto minmax\(0, 1fr\) auto/);
+    assert.match(css, /\.notes-pager-row--file/);
+    assert.match(css, /\.notes-pager-file\s*\{[^}]*white-space:\s*pre-wrap/);
+    const code = css.replace(/\/\*[\s\S]*?\*\//g, '');
+    assert.doesNotMatch(code, /border-radius/);
+});
+
+test('slice 2: the monitor row buttons have a 2px-border look and a 44px hit area with ::before', () => {
+    const pc = readFileSync(join(dirname(fileURLToPath(import.meta.url)), '../../public/break_escape/css/pc-monitor.css'), 'utf8');
+    const at = pc.indexOf('.pc-monitor .pc-file-pager button.pc-os-btn {');
+    assert.notEqual(at, -1);
+    const btn = pc.slice(at, pc.indexOf('}', at));
+    assert.match(btn, /position:\s*relative/);
+    assert.match(btn, /min-height:\s*32px/);
+    const bat = pc.indexOf('.pc-monitor .pc-file-pager button.pc-os-btn::before {');
+    assert.notEqual(bat, -1);
+    // 32px + 6px above and below = 44px
+    assert.match(pc.slice(bat, pc.indexOf('}', bat)), /inset:\s*-6px -4px/);
+    assert.match(pc, /\.pc-monitor button\.pc-os-btn \{[^}]*border:\s*2px solid/);
+});
