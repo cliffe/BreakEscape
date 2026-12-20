@@ -964,7 +964,7 @@
                     "to": "reception_area"
                   },
                   "onceOnly": true,
-                  "condition": "globalVars.server_room_entered === true && !globalVars.entropy_reveal_read && !globalVars.derek_confronted && !globalVars.fatima_ko && !globalVars.m01_staff_alarmed",
+                  "condition": "globalVars.server_room_entered === true && !globalVars.entropy_reveal_read && !globalVars.derek_confronted && !globalVars.fatima_ko && !globalVars.m01_staff_hostile_alarm",
                   "setGlobal": {
                     "m01_floor_cleared": true
                   },
@@ -2363,7 +2363,8 @@
                 {
                   "onceOnly": true,
                   "setGlobal": {
-                    "m01_staff_alarmed": true
+                    "m01_staff_alarmed": true,
+                    "m01_staff_hostile_alarm": true
                   },
                   "eventPattern": "npc_attacked:fatima_begum",
                   "sendTimedMessage": {
@@ -2374,7 +2375,8 @@
                 {
                   "onceOnly": true,
                   "setGlobal": {
-                    "m01_staff_alarmed": true
+                    "m01_staff_alarmed": true,
+                    "m01_staff_hostile_alarm": true
                   },
                   "eventPattern": "npc_attacked:graham_whitfield",
                   "sendTimedMessage": {
@@ -2386,7 +2388,8 @@
                   "onceOnly": true,
                   "condition": "value === true",
                   "setGlobal": {
-                    "m01_staff_alarmed": true
+                    "m01_staff_alarmed": true,
+                    "m01_staff_hostile_alarm": true
                   },
                   "eventPattern": "global_variable_changed:derek_fight_triggered"
                 },

@@ -1277,6 +1277,7 @@
       "cyberchef_guide_offered": false,
       "m01_kevin_launch_barked": false,
       "m01_sarah_launch_barked": false,
+      "m01_staff_hostile_alarm": false,
       "maya_identity_protected": true,
       "campaign_materials_taken": false,
       "derek_office_locked_seen": false,

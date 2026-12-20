@@ -1180,7 +1180,7 @@ password_hints = "Common passwords: Marketing123, Campaign2024, Viral_Dynamics_A
             {
               "eventPattern": "npc_attacked:fatima_begum",
               "onceOnly": true,
-              "setGlobal": { "m01_staff_alarmed": true },
+              "setGlobal": { "m01_staff_alarmed": true, "m01_staff_hostile_alarm": true },
               "sendTimedMessage": {
                 "delay": 1500,
                 "message": "Stand down, Agent. She runs recruitment. She's not part of this."
@@ -1189,7 +1189,7 @@ password_hints = "Common passwords: Marketing123, Campaign2024, Viral_Dynamics_A
             {
               "eventPattern": "npc_attacked:graham_whitfield",
               "onceOnly": true,
-              "setGlobal": { "m01_staff_alarmed": true },
+              "setGlobal": { "m01_staff_alarmed": true, "m01_staff_hostile_alarm": true },
               "sendTimedMessage": {
                 "delay": 1500,
                 "message": "He's in finance, Agent. Nothing to do with this. Stand down."
@@ -1199,7 +1199,7 @@ password_hints = "Common passwords: Marketing123, Campaign2024, Viral_Dynamics_A
               "eventPattern": "global_variable_changed:derek_fight_triggered",
               "condition": "value === true",
               "onceOnly": true,
-              "setGlobal": { "m01_staff_alarmed": true }
+              "setGlobal": { "m01_staff_alarmed": true, "m01_staff_hostile_alarm": true }
             },
             {
               "eventPattern": "room_entered:main_office_area",
@@ -1481,7 +1481,7 @@ password_hints = "Common passwords: Marketing123, Campaign2024, Viral_Dynamics_A
               "needs": { "set": { "thirst": 20 } } },
             { "_comment": "A5 (b): Derek clears the floor once the server room has been entered. Fatima says why and both staff walk out to reception. delayMs 11000: after the walk-on twin (600 ms) has crossed the floor, said his line and gone (hidden 6.5 s after arrival), so Derek is seen first and the staff leave because of him.",
               "eventPattern": "room_entered:main_office_area", "onceOnly": true, "delayMs": 11000,
-              "condition": "globalVars.server_room_entered === true && !globalVars.entropy_reveal_read && !globalVars.derek_confronted && !globalVars.fatima_ko && !globalVars.m01_staff_alarmed",
+              "condition": "globalVars.server_room_entered === true && !globalVars.entropy_reveal_read && !globalVars.derek_confronted && !globalVars.fatima_ko && !globalVars.m01_staff_hostile_alarm",
               "setGlobal": { "m01_floor_cleared": true },
               "bark": "Derek's sending us home. Says the auditors want the floor to themselves.",
               "walkOut": { "to": "reception_area" } },
@@ -2711,6 +2711,7 @@ password_hints = "Common passwords: Marketing123, Campaign2024, Viral_Dynamics_A
     "fatima_ko": false,
     "graham_ko": false,
     "m01_staff_alarmed": false,
+    "m01_staff_hostile_alarm": false,
     "heard_ex_interns": false,
     "heard_ex_biscuits": false,
     "maya_away": false,
