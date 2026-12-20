@@ -63,7 +63,8 @@ const OLD = { agent_0x99: 67, closing_debrief: 14, terry_mott: 2, victoria_sterl
 // R4 R1 fix (20 Dec) appended HaX 110 (sterling_pointer_sent latch, set after the three t15 rows on the same close).
 // R4 KO residual (20 Dec) appended HaX 111-113 (t15 Sterling pointer on npc_ko:danny_foster, one per read state) and HaX 114 (KO latch).
 // m03 polish (20 Dec) appended HaX 115-116 (t16 last_move_held close and KO latches) and HaX 117-118 (PX-A exposed and left KO texts).
-const NEW = { agent_0x99: 52, closing_debrief: 9, terry_mott: 14, victoria_sterling: 4, danny_foster: 4 };
+// m03 polish R1 fixes (20 Dec) appended HaX 119 (short decode text on last_move_held_short); the six t15 senders also set sterling_pointer_texted in place.
+const NEW = { agent_0x99: 53, closing_debrief: 9, terry_mott: 14, victoria_sterling: 4, danny_foster: 4 };
 
 test('lists grew only at the end by the planned counts', () => {
     for (const [id, n] of Object.entries(OLD)) assert.equal(npcs[id].eventMappings.length, n + NEW[id], id);
@@ -281,7 +282,20 @@ test('t15 latch: a second close with exposed Danny cannot send a second Sterling
     const latch = haxAt((m) => m.setGlobal && m.setGlobal.sterling_pointer_sent === true, 'latch');
     const mm = hax();
     assert.equal(sc.globalVariables.sterling_pointer_sent, false);
-    assert.equal(mm.slice(latch + 1).some((m) => m.eventPattern === 'conversation_closed:danny_foster' && m.sendTimedMessage), false, 'no close row after it sends text (the t16 hold row only sets last_move_held)');
+    // R1 fix N2: list what may follow the close latch (KO twins, the KO latch, the two hold rows that only set
+    // a flag, the two PX-A danny_ko texts and the short decode text), so nothing else can send on a close.
+    const sig = (m) => `${m.eventPattern} | ${m.sendTimedMessage ? 'send: ' + m.sendTimedMessage.message : 'set: ' + Object.keys(m.setGlobal || {}).join(',')}`;
+    assert.deepEqual(mm.slice(latch + 1).map(sig), [
+        "npc_ko:danny_foster | send: She's your last move.",
+        "npc_ko:danny_foster | send: She's your last move.",
+        "npc_ko:danny_foster | send: She's your last move.",
+        'npc_ko:danny_foster | set: sterling_pointer_sent',
+        'conversation_closed:danny_foster | set: last_move_held_short',
+        'npc_ko:danny_foster | set: last_move_held_short',
+        "global_variable_changed:danny_ko | send: Danny's out cold. We'll find the hospital the slow way.",
+        "global_variable_changed:danny_ko | send: Danny's out cold. We'll find the hospital the slow way.",
+        "global_variable_changed:directive_decoded | send: She's your last move.",
+    ], 'rows after the close latch');
     const senders = mm.map((m, i) => [m, i]).filter(([m]) => m.eventPattern === 'conversation_closed:danny_foster' && m.sendTimedMessage && /She's your last move/.test(m.sendTimedMessage.message)).map(([, i]) => i);
     assert.ok(senders.every((i) => i < latch), 'every sender runs before the setter (array order)');
     // Replay the engine: rows in array order, onceOnly spent, setGlobal applied at once.
@@ -307,9 +321,23 @@ test('t15 latch: a second close with exposed Danny cannot send a second Sterling
     assert.equal(fires('agent_0x99', latch, {}, { ...h, debrief_played: true }), false);
 });
 test('R5 t16/t17: drive read but undecoded when Danny settles holds the pointer; the decode sends one short "She\'s your last move."', () => {
-    const holdClose = haxAt((m) => m.eventPattern === 'conversation_closed:danny_foster' && m.setGlobal && m.setGlobal.last_move_held === true, 'close hold');
-    const holdKo = haxAt((m) => m.eventPattern === 'npc_ko:danny_foster' && m.setGlobal && m.setGlobal.last_move_held === true, 'ko hold');
-    const send = haxAt((m) => m.eventPattern === 'global_variable_changed:directive_decoded' && m.setGlobal === undefined, 'decode send');
+    const holdClose = haxAt((m) => m.eventPattern === 'conversation_closed:danny_foster' && m.setGlobal && m.setGlobal.last_move_held_short === true, 'close hold');
+    const holdKo = haxAt((m) => m.eventPattern === 'npc_ko:danny_foster' && m.setGlobal && m.setGlobal.last_move_held_short === true, 'ko hold');
+    // R1 fix S1: the hold rows set their own flag; the short decode row reads it. The older decode row (long text) cannot fire on it.
+    const send = haxAt((m) => m.eventPattern === 'global_variable_changed:directive_decoded' && m.sendTimedMessage && /^Everything's off their network/.test(m.sendTimedMessage.message), 'old decode send');
+    const sendShort = haxAt((m) => m.eventPattern === 'global_variable_changed:directive_decoded' && m.sendTimedMessage && m.sendTimedMessage.message === "She's your last move.", 'short decode send');
+    assert.equal(sc.globalVariables.last_move_held_short, false);
+    assert.equal(sc.globalVariables.sterling_pointer_texted, false);
+    assert.ok(sendShort > holdClose && sendShort > holdKo, 'appended after the holds');
+    assert.equal(sendShort, hax().length - 1, 'appended last');
+    assert.equal(fires('agent_0x99', sendShort, evt(true), { last_move_held_short: true, victoria_fate: '' }), true);
+    assert.equal(fires('agent_0x99', send, evt(true), { last_move_held_short: true, last_move_held: true, victoria_fate: '' }), false, 'old row stays out of the short route');
+    assert.equal(fires('agent_0x99', sendShort, evt(true), { last_move_held_short: true, last_move_held: true, victoria_fate: '' }), false, 'and the short row stays out of the long route');
+    assert.equal(fires('agent_0x99', sendShort, evt(true), { last_move_held_short: true, sterling_pointer_texted: true, victoria_fate: '' }), false);
+    assert.equal(fires('agent_0x99', sendShort, evt(true), { victoria_fate: '' }), false, 'no hold, no text');
+    assert.equal(fires('agent_0x99', sendShort, evt(true), { last_move_held_short: true, victoria_fate: '', sterling_clock_armed: true }), false);
+    assert.equal(M('agent_0x99', sendShort).sendTimedMessage.message, "She's your last move.", 'S1: the short text only, no "Everything\'s off their network"');
+    assert.doesNotMatch(M('agent_0x99', sendShort).sendTimedMessage.message, /off their network/);
     const ok = { danny_pointer_sent: true, revelation_heard: true, night_confrontation_ready: true, danny_fate: 'exposed', victoria_fate: '', usb_seen: true };
     for (const i of [holdClose, holdKo]) {
         assert.equal(fires('agent_0x99', i, {}, ok), true);
@@ -319,6 +347,7 @@ test('R5 t16/t17: drive read but undecoded when Danny settles holds the pointer;
         assert.equal(fires('agent_0x99', i, {}, { ...ok, debrief_played: true }), false);
     }
     assert.equal(fires('agent_0x99', send, evt(true), { last_move_held: true, victoria_fate: '' }), true);
+    for (const i of [holdClose, holdKo]) assert.equal(fires('agent_0x99', i, {}, { ...ok, sterling_pointer_texted: true }), false, 'S2: already pointed, no hold');
     // t17: the close and KO pointer rows no longer repeat "Everything's off their network"
     for (const m of hax().filter((m) => (m.eventPattern === 'conversation_closed:danny_foster' || m.eventPattern === 'npc_ko:danny_foster') && m.sendTimedMessage && /last move/.test(m.sendTimedMessage.message))) {
         assert.equal(m.sendTimedMessage.message, "She's your last move.");

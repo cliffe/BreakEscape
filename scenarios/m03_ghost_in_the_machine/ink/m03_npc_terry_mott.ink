@@ -783,7 +783,9 @@ Terry Mott: Ms. Sterling? She's the boss. Signs my wages, never learnt my name. 
 ~ terry_menu_pending = "trespass"
 #set_global:terry_menu_pending:trespass
 Terry Mott: I'm giving you one chance. Leave now, or I'm calling the police. #delivery: frustrated and aggressive, firm and raised, a hard ultimatum with real menace behind it Every word clearly enunciated, his South London accent and age kept.
-* [Alright, I'm going.]
+// R1 fix B1: sticky (+) so this menu always has a way out, whether it was reached from the PX-C "hear me
+// out" choice after an earlier "I'm going" or by any other entry. The body is idempotent and ends the chat.
++ [Alright, I'm going.]
     Terry Mott: Good. Off you go. I see you in here again, I'm not talking. #delivery: curt and still angry, grudging on Good, then a hard warning with clipped, aggressive edges Every word clearly enunciated, his South London accent and age kept.
     Narrator: He steps aside, torch on you, and waits for you to go. #set_global:terry_ordered_out:true
     ~ threat_heard = true
