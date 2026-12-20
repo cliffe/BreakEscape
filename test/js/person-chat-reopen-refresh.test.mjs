@@ -442,3 +442,66 @@ test('eh_lodge: resting points inside a tunnel are kept and write nothing (count
     assert.ok(restPoints > 20, `walked ${restPoints} resting points`);
     assert.equal(tunnelRests, 0, 'a new ded_l_* tunnel rest shows up here');
 });
+
+// BE0's m01 report: a re-tap about 1 s after a goodbye (`line / #exit_conversation / -> DONE`) opened on
+// "(End of conversation - press ESC to exit)". The deterministic half: at every point in the exit the saved
+// story must restart and greet, and the closed-by-exit mark must keep the refresh helper out of it.
+test('quick re-tap after #exit_conversation / DONE: restarts and greets at each save point', async () => {
+    const json = compile(`VAR settled = false
+-> start
+=== start ===
+Is it safe to talk?
++ [Chat] -> hub
+=== hub ===
+Back again.
++ [Bye] -> bye
+=== bye ===
+Good luck.
+# exit_conversation
+-> DONE
+`);
+    const { restoredStoryShouldRestart, resumedStoryHadOnlyTheEnd, resumedStoryEndedEmpty, closedByExit: closed } = R;
+    const walk = async () => {
+        const e = await env(json, { id: `maya${n++}` });
+        e.story.ChoosePathString('start');
+        toChoices(e); pick(e, /Chat/);
+        e.story.ChooseChoiceIndex(e.story.currentChoices.findIndex(c => /Bye/.test(c.text)));
+        const line = e.engine.continue(); // "Good luck."; the tag line and DONE are still ahead
+        assert.ok(/Good luck/.test(line.text) && line.canContinue, JSON.stringify(line));
+        return { e, saved: e.story.state.ToJson() };
+    };
+    // Save point A: right after the tagged line (the saved story still has the divert to DONE).
+    {
+        const { e, saved } = await walk();
+        markClosedByExit(e.id);
+        assert.equal(closed(e.id), true, 'a goodbye is a closed visit, never a refreshed reopen');
+        const again = await env(json, { id: e.id });
+        again.story.state.LoadJson(saved);
+        assert.equal(restoredStoryShouldRestart({ stateRestored: true, seededFromSave: false, restartOnRetalk: undefined, story: again.story }), false);
+        const r0 = again.engine.continue(); // the tag line and DONE: no text, no choices
+        // the conversation wrapper's hasEnded: nothing left to continue and no choices
+        const first = { ...r0, hasEnded: !again.story.canContinue && !(again.story.currentChoices.length > 0) };
+        assert.equal(first.hasEnded, true);
+        assert.equal((r0.text || '').trim(), '');
+        assert.equal(resumedStoryEndedEmpty({ isReopen: true, result: first }), true);
+        assert.equal(resumedStoryHadOnlyTheEnd({ isReopen: true, result: first, restartOnRetalk: undefined }), true, 'restart and greet');
+        assert.equal(resumedStoryHadOnlyTheEnd({ isReopen: true, result: first, restartOnRetalk: false }), false, 'one-shot scenes still opt out');
+    }
+    // Save point B: after the story ran into DONE (hasEnded; NCS keeps variables only).
+    {
+        const { e } = await walk();
+        while (e.story.canContinue) e.story.Continue();
+        assert.equal(e.story.currentChoices.length, 0);
+        const again = await env(json, { id: e.id });
+        assert.equal(restoredStoryShouldRestart({ stateRestored: 'variables-only', seededFromSave: false, restartOnRetalk: undefined, story: again.story }), true);
+    }
+    // Save point C: the save has not landed yet, so the restore is the hub from before the goodbye.
+    // That is a closed-by-exit reopen: the helper must not run (no capture), the hub is simply resumed.
+    {
+        const e = await env(json, { id: `maya${n++}` });
+        e.story.ChoosePathString('start');
+        toChoices(e); pick(e, /Chat/);
+        markClosedByExit(e.id);
+        assert.equal(closed(e.id), true);
+    }
+});
