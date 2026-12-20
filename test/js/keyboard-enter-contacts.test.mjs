@@ -209,7 +209,7 @@ const phoneCloseLocked = () => false, phoneEscapeAction = noop, FORCED_CALL_END_
   classifyPhoneLine = (t, raw) => ({ type: 'npc', text: raw }),
   displayPhoneLine = () => ({}), phoneStepLines = (t) => String(t || '').split('|').filter(Boolean), choiceIndexFromKey = () => -1,
   whenSessionOverlayClosed = () => Promise.resolve(), isVoicedCall = () => false,
-  phoneLineVoice = noop, outcomeLineVoice = noop, stepDeliveries = () => [], voicedCallKnots = () => new Set(),
+  phoneLineVoice = noop, outcomeLineVoice = noop, stepDeliveries = () => [], voicedCallKnots = () => new Set(), callUnfinished = () => false,
   callStartKnots = () => new Set(), callHomeKnot = () => 'start', deliveryFromTags = () => null, resolvePhoneApp = () => ({}),
   npcDmFields = () => ({}), profileLaunch = () => ({});
 `;

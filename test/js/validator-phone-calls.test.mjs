@@ -310,7 +310,9 @@ test('the CLI: test_phone_calls is clean, lab_social_engineering has no phone-ca
         const r = spawnSync('ruby', [join(root, 'scripts/validate_scenario.rb'), join(root, `scenarios/${name}/scenario.json.erb`), '--no-graph', '--no-lint'],
             { encoding: 'utf8', env, cwd: root });
         assert.equal(r.status, 0, r.stdout + r.stderr);
-        assert.ok(!/phone calls:/.test(r.stdout), `${name}:\n${r.stdout.split('\n').filter(l => /phone calls:/.test(l)).join('\n')}`);
+        // the MI2 replay warning is standing advice, and test_phone_calls has several ring knots on purpose
+        const phoneLines = r.stdout.split('\n').filter(l => /phone calls:/.test(l) && !/a hung-up call leaves a Call back/.test(l));
+        assert.deepEqual(phoneLines, [], `${name}:\n${phoneLines.join('\n')}`);
         assert.ok(!/unknown field\(s\)[\s\S]{0,400}\b(ring|call)\b'/.test(r.stdout.split('Checking ink')[0]), `${name}: ring/call flagged as unknown`);
         assert.ok(!/VAR call_(?:answer_seconds|is_callback) is read but never set/.test(r.stdout), `${name}: engine VAR flagged`);
     }
@@ -539,4 +541,92 @@ test('sweep item 5 / A6 n-e: a voicemail knot with no voice: line warns', { skip
     // a normal voicemail knot (vm has a voice: line) does not warn
     assertNone(warnings(check({ eventMappings: [ringMap({ ring: { onMissed: 'voicemail', voicemailKnot: 'vm' } })] }, { hax: INK })),
         'produces no voice: line');
+});
+
+// ---- MI2: onHangUp and the replay warning ----
+
+const replayWarn = list => warnings(list).filter(w => w.includes('a hung-up call leaves a Call back'));
+const withBody = (body, extra = '') => 'VAR trust = 0\n' + INK.replace('=== ring_call ===\n// lint: call-knot\n', `=== ring_call ===\n// lint: call-knot\n${body}\n`) + extra;
+
+test('MI2: onHangUp is a known ring key; "callback" and "none" pass, anything else is an error', { skip }, () => {
+    for (const v of ['callback', 'none']) {
+        assert.deepEqual(check({ eventMappings: [ringMap({ ring: { onHangUp: v } })] }), []);
+    }
+    assertHas(errors(check({ eventMappings: [ringMap({ ring: { onHangUp: 'redial' } })] })), 'ring.onHangUp must be "callback" or "none"');
+    assertNone(warnings(check({ eventMappings: [ringMap({ ring: { onHangUp: 'none' } })] })), 'unknown field');
+});
+
+test('MI2: a mapping-level onHangUp is checked; on a voiced mapping with no ring it passes', { skip }, () => {
+    const held = (v, over = {}) => ({ eventPattern: 'go', conversationMode: 'phone-chat', voiced: true, knot: 'ring_call', onHangUp: v, ...over });
+    assert.deepEqual(errors(check({ eventMappings: [held('none')] })), []);
+    assertHas(errors(check({ eventMappings: [held('later')] })), 'onHangUp must be "callback" or "none"');
+    assertHas(errors(check({ eventMappings: [ringMap({ onHangUp: 'later' })] })), 'onHangUp must be "callback" or "none"');
+    assertHas(warnings(check({ eventMappings: [held('none', { disableClose: true })] })), 'onHangUp has no effect on a forced call');
+});
+
+test('MI2: onHangUp on a forced or withheld call warns that it has no effect', { skip }, () => {
+    assertHas(warnings(check({ eventMappings: [ringMap({ disableClose: true, ring: { onHangUp: 'none' } })] })), 'onHangUp has no effect on a forced call');
+    const w = warnings(check({ eventMappings: [ringMap({ ring: { onMissed: 'voicemail', voicemailKnot: 'vm', withheld: true, onHangUp: 'none' } })] }));
+    assertHas(w, 'onHangUp has no effect on a withheld call');
+    assertNone(warnings(check({ eventMappings: [ringMap({ ring: { onHangUp: 'none' } })] })), 'no effect');
+});
+
+test('MI2 replay warning: the default fixture stays quiet; each rule fires on its own', { skip }, () => {
+    assert.deepEqual(replayWarn(check({ eventMappings: [ringMap()] })), []);
+    const one = body => replayWarn(check({ eventMappings: [ringMap()] }, { hax: withBody(body) }));
+    for (const tag of ['give_item:pass', 'influence_sam:1', 'send_email:x', 'add_note:x', 'doom_add:1', 'trigger_minigame:x', 'helpdesk_request:x', 'deduction_favour:x']) {
+        assertHas(one(`#${tag}`), `ring_call (#${tag.split(':')[0]} tag)`);
+    }
+    assertHas(one('~ trust += 1'), '+=/-= assignment');
+    assertHas(one('~ trust -= 1'), '+=/-= assignment');
+    assertHas(one('{once: Hello again.}'), '{once}/sequence text');
+    assertHas(one('{&Hi|Hello}'), '{once}/sequence text');
+    assertHas(one('{Hi|Hello}'), '{once}/sequence text');
+    assertHas(one('{stopping:\n- Hi\n- Hello\n}'), '{once}/sequence text');
+    // a plain assignment, a conditional with an else and a negated condition are replay-safe
+    assertHas(one('~ trust = trust + 1'), '+=/-= assignment');
+    assertHas(one('~ trust = trust - 1'), '+=/-= assignment');
+    assert.deepEqual(one('~ trust = 2 + trust'), []);
+    assert.deepEqual(one('~ trust = 1'), []);
+    assert.deepEqual(one('{call_is_callback: Again.|First time.}'), []);
+    assert.deepEqual(one('{!call_is_callback: First time.}'), []);
+    // the rule 4 case (every choice a *) is dropped
+    assert.deepEqual(replayWarn(check({ eventMappings: [ringMap({ targetKnot: 'support_call' })] }, { hax: INK.replace('+ [Thanks.]', '* [Thanks.]') })), []);
+});
+
+test('MI2 replay warning: only the lines before the first choice count; other knots and comments are ignored', { skip }, () => {
+    const after = INK.replace('Support here.\n+ [Thanks.]\n    Anytime.', 'Support here.\n+ [Thanks.]\n    #give_item:pass\n    Anytime.');
+    assert.deepEqual(replayWarn(check({ eventMappings: [ringMap({ targetKnot: 'support_call' })] }, { hax: after })), []);
+    assert.deepEqual(replayWarn(check({ eventMappings: [ringMap()] }, { hax: withBody('// #give_item:pass') })), []);
+    const other = INK.replace('Support here.', 'Support here.\n#give_item:pass');
+    assert.deepEqual(replayWarn(check({ eventMappings: [ringMap()] }, { hax: other })), []);
+});
+
+test('MI2 replay warning: not for withheld, forced or onHangUp "none" calls', { skip }, () => {
+    const ink = withBody('#give_item:pass');
+    assertHas(replayWarn(check({ eventMappings: [ringMap()] }, { hax: ink })), 'ring_call');
+    assert.deepEqual(replayWarn(check({ eventMappings: [ringMap({ ring: { onHangUp: 'none' } })] }, { hax: ink })), []);
+    assert.deepEqual(replayWarn(check({ eventMappings: [ringMap({ onHangUp: 'none' })] }, { hax: ink })), []);
+    assert.deepEqual(replayWarn(check({ eventMappings: [ringMap({ disableClose: true })] }, { hax: ink })), []);
+    assert.deepEqual(replayWarn(check({ eventMappings: [ringMap({ ring: { onMissed: 'voicemail', voicemailKnot: 'vm', withheld: true } })] }, { hax: ink })), []);
+});
+
+test('MI2 replay warning: one aggregated warning per contact, with the later-ring check and the fix', { skip }, () => {
+    const ink = withBody('#give_item:pass\n~ trust += 1');
+    const w = replayWarn(check({ eventMappings: [ringMap(), ringMap({ eventPattern: 'go2', targetKnot: 'support_call' })] }, { hax: ink }));
+    assert.equal(w.length, 1, w.join('\n'));
+    assertHas(w, 'ring_call (#give_item tag, +=/-= assignment)');
+    assertHas(w, 'check that the later ring knots (support_call) route back to the call they replace');
+    assertHas(w, '{call_is_callback: ...}');
+    assertHas(w, 'onHangUp: "none"');
+    // several ring knots and nothing repeated: still one line, with only the routing check
+    const quiet = replayWarn(check({ eventMappings: [ringMap(), ringMap({ eventPattern: 'go2', targetKnot: 'support_call' })] }));
+    assert.equal(quiet.length, 1);
+    assertNone(quiet, 'Repeats before the first choice');
+    assertHas(quiet, 'check that the later ring knots (support_call) route back to');
+    // one ring knot that is safe: nothing
+    assert.deepEqual(replayWarn(check({ eventMappings: [ringMap()] })), []);
+    // a later ring knot opted out with onHangUp "none" is still named in the routing list
+    const part = replayWarn(check({ eventMappings: [ringMap(), ringMap({ eventPattern: 'go2', targetKnot: 'support_call', ring: { onHangUp: 'none' } })] }));
+    assertHas(part, 'later ring knots (support_call) route back');
 });

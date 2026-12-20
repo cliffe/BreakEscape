@@ -1,0 +1,6 @@
+{
+  "display_name": "Test: hung-up call callback",
+  "description": "Engine check (MI2): hanging up a story call halfway leaves a Call back that replays from the start knot; onHangUp none opts out (ring-level and mapping-level on a fight-held voiced call); a same-knot call entry yields to the callback.",
+  "difficulty_level": 1,
+  "collection": "testing"
+}

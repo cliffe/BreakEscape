@@ -627,3 +627,18 @@ test('resolveInfluenceDisplay: defaults true, scenario default, per-character ov
     assert.deepEqual(resolveInfluenceDisplay(scenario, 'ruth'), { bar: false, number: false, pip: false });
     assert.deepEqual(resolveInfluenceDisplay({}, 'priya'), { bar: false, number: false, pip: false });
 });
+
+test('MI2 m1: an NPC-ended phone chat marks the minigame _endedByNpc before closeConversation (not a player hang-up)', async () => {
+    const { service, manager } = setup({ install: false });
+    uninstallSocialInfluence();
+    const scenario = JSON.parse(scenarioText);
+    quiet(() => installSocialInfluence({ scenario, dispatcher: window.eventDispatcher, hooks: { now: () => 1000, toast() {}, setHostile() {} } }));
+    const svc = getSocialInfluence();
+    const engine = openChat(manager, 'dev_service_desk');
+    const seen = [];
+    const mg = { npcId: 'dev_service_desk', inkEngine: engine, closeConversation() { seen.push(mg._endedByNpc); } };
+    window.MinigameFramework.currentMinigame = mg;
+    quiet(() => svc.report('dev', 'maxRefusals', { npcId: 'dev_service_desk' }));
+    await new Promise((r) => setTimeout(r, 10));
+    assert.deepEqual(seen, [true], 'closeConversation ran once, after the flag was set');
+});
