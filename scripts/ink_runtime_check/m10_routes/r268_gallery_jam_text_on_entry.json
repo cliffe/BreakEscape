@@ -1,0 +1,15 @@
+{
+ "steps": [
+  {
+   "note": "PX R5 t3: the gallery jam text is sent on gallery entry (300 ms), once."
+  },
+  {
+   "enter": "gallery"
+  },
+  {
+   "said": [
+    "[text agent_0x99 +300ms] The gallery jams my signal."
+   ]
+  }
+ ]
+}

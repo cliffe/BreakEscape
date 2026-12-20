@@ -1,0 +1,44 @@
+{
+ "steps": [
+  {
+   "note": "PX R5 m1: the delayed first-attempt bark and the third-attempt row share pad_bark_done. A challenged guard plays neither; a three-attempt run through the third-attempt row sets the flag so the delayed row (which tests it at show time) is dropped."
+  },
+  {
+   "set": {
+    "lock_guard_known": true,
+    "lock_guard_challenged": true
+   }
+  },
+  {
+   "event": "door_unlock_attempt",
+   "data": { "connectedRoom": "core" }
+  },
+  {
+   "event": "door_unlock_attempt",
+   "data": { "connectedRoom": "core" }
+  },
+  {
+   "event": "door_unlock_attempt",
+   "data": { "connectedRoom": "core" }
+  },
+  {
+   "expect": {
+    "pad_bark_done": false
+   }
+  },
+  {
+   "set": {
+    "lock_guard_challenged": false
+   }
+  },
+  {
+   "event": "door_unlock_attempt",
+   "data": { "connectedRoom": "core" }
+  },
+  {
+   "expect": {
+    "pad_bark_done": true
+   }
+  }
+ ]
+}
