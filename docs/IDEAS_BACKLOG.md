@@ -417,9 +417,6 @@ When the player ends a forced story call early (End call, back arrow, X), the en
 ## eh_lodge: clone Siobhan's card as a later errand (EH1, 17 Dec)
 Siobhan carries an rfidCard in eh_lodge, but the scenario has no cloner, so today the office door-log route is her PC's badge only. Her card is not dead data: the access loader copies it to creds.card, it gives her the implicit staff role, and rfid_identity_passes?, record_card_clone! and confirmable_clone_source all read it. A cloner trick on her (a pretext to get close, then a clone) fits the social engineering game. Possible later errand; not in round 4c.
 
-## Container note viewer (eh_lodge playtest leg 3, 17 Dec 2026)
-Container note viewer: read several notes from one container without closing each viewer (eh_lodge playtest leg 3, 17 Dec 2026). No "take all" or read-all exists in `container-minigame.js` today.
-
 ## Tap on an away worker's seat opens their laptop (m06 tomasz_laptop, 17 Dec)
 When a seat's owner is away, the readable laptop on that desk can only be reached by walking to it; a tap on the empty seat does nothing. Let a tap on the seat open the laptop, so a mobile player does not hunt for the right pixel. Maybe walk-only is the right answer for some desks, so make it a per-seat flag.
 
@@ -552,3 +549,9 @@ After #191 (d7ada15a83).
 ## Parked branches: EH2 batch (EH2, 20 Dec)
 - **Walker leash encounter (parked, EH1 20 Dec).** Branch `eh/walker-leash-encounter` (head 61e5be9ece, pushed, no PR) counts a walker NPC as met when the player meets it in a room on its leash, for the talk-encounter and KO claim gates (`Game#walker_leash_rooms`). It is latent today: the client registers an NPC only when its home room loads (`npc-lazy-loader.js:121-140`), GET /room refuses unreached rooms, and `move_npc_to_room!` has no caller, so a walker whose home is locked never appears elsewhere. Live proof: `tmp/handover/eh-art/work/walker/proof/REPORT.md` (BLOCKED, Siobhan never spawns). Revive when NPCs can be registered outside their home room's load: an `npcs_added` caller, timed spawns, eager registration, or a `move_npc_to_room!` caller. Merge main first.
 - **Reopen after goodbye race (m01 Maya, unconfirmed).** A re-tap about 1 s after a goodbye once opened on "(End of conversation - press ESC to exit)" with no greeting. Likely cause: the restarted knot ends at once on a global that reaches the client late (`person-chat-minigame.js:838-846` describes the route). Needs a live repro with the console log; see `tmp/handover/eh-art/work/reopen/BUILD.md`.
+
+## Container note paging, slice 2: text files (EH1, eh1/container-note-paging, 20 Dec)
+Slice 1 pages a container's readable notes (Prev/Next row in the reader, hand-off through the owning container). Text files are not in it. Slice 2 would put them in the same session: the same hand-off, with the text-file viewer gaining the row; its `cameFrom` return already goes through `returnToContainerAfterNotes`. Mixed containers (eh_lodge phones, m08 safes) would then page across notes and files. It also needs the PC-monitor, `closeWholePc` and network-screen returns to survive a hand-off, which slice 1 avoids by switching the pager off there. "Take all" stays out: it would collect items, and fire their side effects, that the player never opened.
+
+## A note click fires onRead/onPickup setVariable twice (EH1, container note paging, 20 Dec)
+Opening a note from a container runs `onRead`/`onPickup` `setVariable` (and its `global_variable_changed:*` events) in `container-minigame.js` `handleInteractiveItem`, then again in `interactions.js` when the note is handed to `handleObjectInteraction`. The second run is harmless for a boolean but doubles any event a mapping counts. The pager copies a click as it is, so each page fires it twice too. Fix: let one side own it (the container's is the one that also covers non-takeable reads), with a test that counts the events.

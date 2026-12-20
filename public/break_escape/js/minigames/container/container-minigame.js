@@ -414,6 +414,75 @@ export function lastNoteClosesToWorld(containerState) {
 if (typeof window !== 'undefined') window.lastNoteClosesToWorld = lastNoteClosesToWorld;
 
 /**
+ * Whether a click on this item would open it in the notes reader and nothing else: a notes-family
+ * item with text that is not locked (a lock runs its own flow) and not shown in the game display.
+ * Kept and filed notes count, they open in the same reader.
+ */
+export function isPageableNote(item) {
+    return !!item && /^notes\d*$/.test(item.type) && !!item.readable
+        && typeof item.text === 'string' && item.text !== ''
+        && item.locked !== true && item.readDisplay !== 'gameDisplay';
+}
+
+/** A stable key for a note in a paging session: its id, else type, name and place among its twins. */
+export function pagerKey(item, ordinal) {
+    return item.id || `${item.type}:${item.name}:${ordinal}`;
+}
+
+/**
+ * The paging session for a click on `item`: the pageable notes this container lists now, in
+ * display order. Null when the clicked item is not pageable or fewer than two are.
+ */
+export function startPagerSession(contents, item, owner) {
+    if (!isPageableNote(item)) return null;
+    const seen = new Map();
+    const entries = [];
+    for (const it of contents || []) {
+        const twin = `${it.type}:${it.name}`;
+        const ordinal = seen.get(twin) || 0;
+        seen.set(twin, ordinal + 1);
+        if (!isPageableNote(it)) continue;
+        entries.push({
+            key: pagerKey(it, ordinal), item: it, name: it.name, text: it.text,
+            kept: it.addToNotes === false || !!it.storeIn, read: false
+        });
+    }
+    if (entries.length < 2 || !entries.some(e => e.item === item)) return null;
+    return {
+        owner, containerName: owner?.containerItem?.scenarioData?.name || owner?.params?.title || 'container',
+        entries, scrollTop: 0, focusReturn: null, slotReturn: null
+    };
+}
+
+/**
+ * Whether a container's notes may page. Network screens, share folders, sign-in desktops and
+ * folders that came from a PC or share keep today's behaviour: their returns go through session
+ * and server checks that paging must not skip or repeat.
+ */
+export function pagerAllowed(cm) {
+    if (!cm) return false;
+    if (cm.mode === 'npc') return true;
+    const ci = cm.containerItem;
+    return !isNetworkScreenContainer(ci) && !cm.shareFolder && !cm.loginPcId
+        && !cm.sourcePcId && !cm.sourceResourceId && !ci?.sourcePcId && !ci?.sourceResourceId;
+}
+
+/**
+ * The entry to open next when the reader asked for one (pageTo): only for a reopen that is
+ * allowed, an unread entry that the container still lists and that still pages. Otherwise null,
+ * and the return runs as an ordinary one.
+ */
+export function pagerHandoff(containerState, reopen) {
+    if (!reopen || !containerState?.pageTo) return null;
+    const session = containerState.pager?.session;
+    if (!session?.owner) return null;
+    const entry = session.entries.find(e => e.key === containerState.pageTo);
+    if (!entry || entry.read) return null;
+    if (!Array.isArray(containerState.contents) || !containerState.contents.includes(entry.item)) return null;
+    return isPageableNote(entry.item) ? entry : null;
+}
+
+/**
  * Whether a desktop is a plain local one, whose folders remember it for their own close
  * (desktopBack). A relay desktop (K3c), a desktop reached from another desktop (K4) and a
  * remote one have their own way back (openRelayDesktop, openFromDesktop, openRemoteDesktop),
@@ -2635,7 +2704,11 @@ export class ContainerMinigame extends MinigameScene {
         return false;
     }
     
-    handleInteractiveItem(item, itemElement) {
+    /**
+     * `pageOpts` ({ session, notice, focus }) is set when the notes reader handed over to the next
+     * note of a paging session: the same click, without the container closing again.
+     */
+    handleInteractiveItem(item, itemElement, pageOpts = null) {
         console.log('Handling interactive item from container:', item);
         if (item.type === HELPDESK_FORM_TYPE) {
             this.openHelpdeskForm(item);
@@ -2734,13 +2807,36 @@ export class ContainerMinigame extends MinigameScene {
                 } : null
             };
             
+            // Paging: a real click starts a session when the container lists 2+ pageable notes;
+            // a hand-off carries the session on and reuses what the first click measured (the
+            // grid is gone by then)
+            let session = pageOpts?.session || null;
+            if (!session && pagerAllowed(this) && isPageableNote(item)) {
+                session = startPagerSession(this.contents, item, this);
+                if (session) {
+                    session.scrollTop = containerState.scrollTop;
+                    session.focusReturn = containerState.focusReturn;
+                    session.slotReturn = containerState.slotReturn;
+                }
+            }
+            const entry = session?.entries.find(e => e.item === item);
+            if (session && entry) {
+                entry.read = true;
+                containerState.scrollTop = session.scrollTop;
+                containerState.focusReturn = session.focusReturn;
+                containerState.slotReturn = session.slotReturn;
+                containerState.pager = {
+                    session, key: entry.key, notice: pageOpts?.notice || '', focus: pageOpts?.focus || null
+                };
+            }
+
             // Store the container state globally so we can return to it
             this.exitReason = 'item';
             window.pendingContainerReturn = containerState;
-            
-            // Close the container minigame first
-            this.complete(false);
-            
+
+            // Close the container minigame first (a hand-off came from a reader: it is shut already)
+            if (!pageOpts) this.complete(false);
+
             // Create a temporary sprite-like object for the main game handler
             const tempSprite = {
                 scenarioData: item,
@@ -3218,7 +3314,10 @@ export function returnToContainerAfterNotes({ reopen = true } = {}) {
         // Clear the pending return state
         window.pendingContainerReturn = null;
         let noteNotice = '';
-        
+        // The reader asked for the next unread note of its paging session: after the take below,
+        // the owning container opens it with a click's own events, instead of reopening itself
+        const handoff = pagerHandoff(containerState, reopen);
+
         // Check if we should remove a notes item after the notes minigame
         if (containerState.itemToTake) {
             console.log('Removing notes item after notes minigame:', containerState.itemToTake);
@@ -3279,6 +3378,9 @@ export function returnToContainerAfterNotes({ reopen = true } = {}) {
             noteNotice = repeatTake ? '' : (window.noteAddedText?.(containerState.itemToTake.name) || '');
             if (repeatTake) {
                 window.clearExpectedPanel?.();
+            } else if (handoff) {
+                // The notice goes in the next reader's row, not a toast per page
+                window.expectPanelWithin?.(1000);
             } else if (!reopen || lastNoteClosesToWorld(containerState) || pcSessionEnded(containerState)
                 || (emptiedFolderDesktop(containerState) && pcSessionEnded({ containerItem: emptiedFolderDesktop(containerState), npcOptions: null }))) {
                 noteNotice = '';
@@ -3291,6 +3393,14 @@ export function returnToContainerAfterNotes({ reopen = true } = {}) {
                 window.expectPanelWithin?.(1000);
                 window.announceNoteAdded?.(containerState.itemToTake.name);
             }
+        }
+
+        if (handoff) {
+            const session = containerState.pager.session;
+            session.owner.handleInteractiveItem(handoff.item, null, {
+                session, notice: noteNotice, focus: containerState.pager.focus
+            });
+            return;
         }
 
         // A hit, the knockout screen, a conversation or a room change closed the reader
@@ -3336,7 +3446,8 @@ export function returnToContainerAfterNotes({ reopen = true } = {}) {
         // This ensures items already in inventory are filtered out
         startContainerMinigame(
             containerState.containerItem,
-            null, // Don't pass contents - let it reload from server
+            // An NPC item list has no server record to reload from: it reopens with what is left
+            containerState.npcOptions ? containerState.contents : null,
             containerState.isTakeable,
             // A network screen keeps its desktop layout (a share from the view has no PC
             // sprite to auto-detect it from); others auto-detect or use npcOptions
