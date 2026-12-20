@@ -17,7 +17,7 @@ const rule = (selector) => {
 
 test('container row buttons: no radius, 44px minimum, and no border shorthand to wipe a theme skin', () => {
     const r = rule('.notes-minigame-nav-container--container .minigame-button.notes-minigame-nav-button');
-    assert.match(r, /border-radius:\s*0/);
+    assert.doesNotMatch(r, /border-radius/, 'notes.css may carry no radius (notepad-portrait-height)');
     assert.match(r, /min-height:\s*(4[4-9]|[5-9]\d)px/);
     assert.match(r, /min-width:\s*(4[4-9]|[5-9]\d)px/);
     // `border:` resets border-image, and the game always sets data-ui-theme (display-settings.js)
@@ -39,7 +39,7 @@ test('no other rule for the container row resets the button border', () => {
 test('container row counter: 2px border, no radius, long names clip with an ellipsis', () => {
     const r = rule('.notes-minigame-nav-container--container .notes-minigame-counter');
     assert.match(r, /border:\s*2px solid/);
-    assert.match(r, /border-radius:\s*0/);
+    assert.doesNotMatch(r, /border-radius/, 'notes.css may carry no radius (notepad-portrait-height)');
     assert.match(r, /text-overflow:\s*ellipsis/);
     assert.match(r, /max-width:/);
 });

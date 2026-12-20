@@ -386,9 +386,9 @@
 }
 
 /* Container row: Prev, "2 of 4 in Suitcase", Next and the last-added line, for a note opened
-   from a container. Pixel-art frame: 2px borders, square corners, 44px tap targets. */
+   from a container. Pixel-art frame: 2px borders, 44px tap targets; no radius is declared (the sheet may not
+   carry one, notepad-portrait-height) and nothing upstream rounds these. */
 .notes-minigame-nav-container--container .minigame-button.notes-minigame-nav-button {
-    border-radius: 0;
     min-width: 44px;
     min-height: 44px;
     box-sizing: border-box;
@@ -400,7 +400,6 @@
 }
 .notes-minigame-nav-container--container .notes-minigame-counter {
     border: 2px solid rgba(255,255,255,0.3);
-    border-radius: 0;
     min-height: 44px;
     box-sizing: border-box;
     max-width: 14em;
@@ -414,7 +413,7 @@
     flex-basis: 100%;
     text-align: center;
     color: white;
-    font-size: 14px;
+    font-size: 16px;
 }
 .notes-pager-notice:empty { display: none; }
 
