@@ -2916,6 +2916,10 @@ export default class NPCManager {
               : (config.ring || true),
             recheckOnStart: !!(heldAsCall && config.disableClose),
             disableClose: config.disableClose || false,
+            // A onceOnly call is never replaced by a later call from the contact; that one queues (row 4)
+            // (maxTriggers: 1 counts the same: its one trigger is persisted, so a lost call may never come round;
+            // a higher cap comes round again, so it stays repeatable)
+            once: !!(config.onceOnly || config.once || config.maxTriggers === 1),
             resume: config.resume === true,
             callLabel: config.callLabel || null,
             // The opt-in `ring.ringWhile` (normalised in the ringer adapter) is re-checked while the
@@ -3609,6 +3613,7 @@ export default class NPCManager {
         ring: conversation.ring,
         disableClose: conversation.disableClose === true,
         callLabel: conversation.callLabel || null,
+        once: true,   // a timedConversation is delivered once
         opening: true,
         setGlobalOnStart: conversation.setGlobalOnStart ? { [conversation.setGlobalOnStart]: true } : null
       });
@@ -4301,6 +4306,9 @@ export default class NPCManager {
     if (heldVoicemail) voicemails.push({ knot: live.voicemailKnot, withheld: live.withheld === true });
     const callback = slot.callback && typeof slot.callback === 'object' && typeof slot.callback.knot === 'string' ? slot.callback : null;
     const keepCallback = live && live.state === 'missed' && !heldVoicemail;
+    // N1: a onceOnly offer that never rang (saved as queued, e.g. restored by an earlier reload) is not
+    // missed: it goes back in the queue, ahead of the other queued ones, so a second reload loses nothing.
+    const liveQueuedOnce = !!live && live.state === 'queued' && (live.once === true || live.fresh === true) && !heldVoicemail && !keepCallback;
     npc.pendingCall = null;
     for (const vm of voicemails) {
       Promise.resolve(this.runVoicemail(npc.id, vm.knot, { withheld: vm.withheld, quiet: true })).catch(() => {});
@@ -4311,13 +4319,21 @@ export default class NPCManager {
       callback.callbackWhen = callback.callbackWhen || this._ringCallbackWhenFor(npc, callback.knot) || undefined;
       ringer.restoreCallback?.(npc.id, callback);
     }
-    if (heldVoicemail) {
-      // handled above
-    } else if (keepCallback) {
-      // A callback saved before the reload (state "missed"): the ringer holds it again
+    // R3 m1: the later once callbacks (the head is restored first, below or above), earliest first
+    const callbackMore = (Array.isArray(slot.callbackMore) ? slot.callbackMore : [])
+      .filter(e => e && typeof e.knot === 'string' && e.knot);
+    if (keepCallback && !heldVoicemail) {
+      // A callback saved before the reload (state "missed"): the ringer holds it again, as the head
       live.callbackWhen = live.callbackWhen || this._ringCallbackWhenFor(npc, live.knot) || undefined;
       ringer.restoreCallback?.(npc.id, live);
-    } else if (live) {
+    }
+    // Restored before a missed-offline live call, which queues behind them (saved [A, B] + live X -> [A, B, X])
+    for (const e of callbackMore) {
+      ringer.restoreCallback?.(npc.id, { ...e, once: true, callbackWhen: this._ringCallbackWhenFor(npc, e.knot) || undefined });
+    }
+    if (heldVoicemail || keepCallback) {
+      // handled above
+    } else if (live && !liveQueuedOnce) {
       this.addCallRow(npc.id, 'missed', { withheld: live.withheld === true });
       // After game_loaded: mappings on phone_call_missed are all registered by then
       setTimeout(() => {
@@ -4329,6 +4345,12 @@ export default class NPCManager {
       live.callbackWhen = live.callbackWhen || this._ringCallbackWhenFor(npc, live.knot) || undefined;
       ringer.missedOffline?.(npc.id, live);
     }
+    // Other onceOnly calls that were waiting behind the live one (their trigger is already saved):
+    // ring them again in order. After the callback above, which restoreCallback needs first.
+    const queuedOnce = [...(liveQueuedOnce ? [live] : []), ...(Array.isArray(slot.queuedOnce) ? slot.queuedOnce : [])]
+      .filter(e => e && typeof e.knot === 'string' && e.knot)
+      .map(e => (e.callbackWhen ? e : { ...e, callbackWhen: this._ringCallbackWhenFor(npc, e.knot) || undefined }));
+    if (queuedOnce.length) ringer.restoreQueuedOnce?.(npc.id, queuedOnce);
     if (forced.length) {
       const outcome = ringer.restore(npc.id, { forced });
       console.log(`[NPCManager] Restored ${forced.length} forced call(s) for ${npc.id}: ${outcome}`);

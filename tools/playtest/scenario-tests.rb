@@ -23,14 +23,69 @@
 #          id itself, because data does not load what it mentions.
 #
 # Over-picking only costs time; missing a test lets a regression reach main. When in doubt, a file is picked.
+#
+#   ruby tools/playtest/scenario-tests.rb --ruby [--why] [--base REF] [CHANGED_FILE ...]
+#
+# The ruby tier's JS pick (TO1): the test/js files that can read the app/ or config/ Ruby a train changes
+# (the Rails suite runs whole in that tier). It prints test/js/*.test.mjs files only. Lines that are
+# comments (#, //, *, /*) never count. The search covers test/, scripts/, tools/ and bin/ (not test/dummy,
+# not binaries). A file is picked when:
+#   path   it names an app/ or config/ path: 'app/models/...', '../../config/routes.rb', or app/<folder> and
+#          config/<entry> as git has them anywhere ("#{root}/app/models"). Not config/break_escape/, app/views,
+#          app/assets or app/javascript (train-tier.sh sends those to full) and not the engine's config/*.js.
+#          A data file counts with a path that goes on ('app/models', not prose); in JSON only a whole string
+#          value ("app/models/x.rb") counts, not a description that mentions one.
+#   split  it builds one from pieces: 'app', 'models' (controllers, services, ...); 'config', 'routes.rb'
+#   runs   it starts or loads Rails: bin/rails, rails runner, bundle exec, rake, config/environment,
+#          Rails.application, require 'break_escape'
+#   class  it names a BreakEscape:: class or module defined under app/. Its users are not picked through it:
+#          app code is live only inside Rails, and whatever starts Rails is picked by the runs rule.
+#   named  it names a changed file by path, or by a file or stem name no other tracked file shares
+#   via    it names a picked helper, as in the scenario pick (keys as above), and helpers chain.
+# Two audited facts keep the pick from spreading through lib/ and the engine. Both are checked on every run;
+# when one fails the run exits 3 and train-check.sh runs the full check instead:
+#   lib    no Ruby under lib/ names an app/ or config/ path (config/break_escape aside). The engine boot
+#          (lib/break_escape.rb, lib/break_escape/engine.rb) and lib/tasks/ run only inside Rails, which the
+#          runs rule covers. So the validator and the tools that require lib/ load no app/ or config/ code.
+#   engine no engine JS (public/break_escape/js) names a root app/ or config/ path ('/app/<key>' URLs and
+#          its own '../config/combat-config.js' are not).
+# The validator stop: scripts/validate_scenario.rb reads app/**/*.rb only as text, for one SUGGESTION ("global
+# 'x' is set ... but nothing reads it", engine_text in check_globals_never_read). Its ~220 users are not picked
+# through that glob when --base is given and no word the change adds to or removes from the app/ Ruby (and
+# that lib/ and the engine JS do not hold) appears in a file under scenarios/, test/ or planning_notes/,
+# where every scenario a validator run reads comes from. Otherwise they are picked. A "note:" line on stderr
+# says which. The stop holds only while the glob is the validator's one line that names app/ or config/,
+# starts Rails or names an app class, and only while the validator loads (require, load, File/IO/Dir, a
+# shell-out) no picked helper; else its users are picked as usual.
+#
+# Exit 2 on a usage error; 3 when an audited fact fails, a changed file is not app/ or config/ Ruby, or git
+# fails (the caller falls back to full).
 
 require 'set'
 
-USAGE = 'usage: ruby tools/playtest/scenario-tests.rb [--why] ID [ID ...] | --pins'
+USAGE = 'usage: ruby tools/playtest/scenario-tests.rb [--why] ID [ID ...] | --pins | --ruby [--why] [--base REF] [FILE ...]'
 why = ARGV.delete('--why')
 pins = ARGV.delete('--pins')
+ruby_mode = ARGV.delete('--ruby')
+ruby_base = nil
+if (bi = ARGV.index('--base'))
+  ruby_base = ARGV[bi + 1]
+  ARGV.slice!(bi, 2)
+  if !ruby_mode || ruby_base.nil? || ruby_base.start_with?('-')
+    warn USAGE
+    exit 2
+  end
+end
 ids = ARGV.dup
-if pins ? (why || !ids.empty?) : ids.empty? || ids.any? { |i| i.start_with?('-') || i !~ /\A[A-Za-z0-9_.-]+\z/ }
+bad_usage =
+  if pins
+    why || ruby_mode || !ids.empty?
+  elsif ruby_mode
+    ids.any? { |i| i.start_with?('-') }
+  else
+    ids.empty? || ids.any? { |i| i.start_with?('-') || i !~ /\A[A-Za-z0-9_.-]+\z/ }
+  end
+if bad_usage
   warn USAGE
   exit 2
 end
@@ -127,13 +182,70 @@ if pins
   exit(bad.empty? && stale_stops.empty? && gaps.empty? ? 0 : 1)
 end
 
+# ---- --ruby: constants, the audited facts and the validator word check ----
+RUBY_SEARCH = %w[test scripts tools bin].freeze
+VALIDATOR = 'scripts/validate_scenario.rb'
+# app/views, app/assets and app/javascript hold no Ruby the tier lets through (train-tier.sh sends them to full),
+# so a test that reads a view is not picked for them.
+NOT_RUBY_APP = '(?:views|assets|javascript)(?![\\w-])'
+# A relative app/ or config/ path ('app/models/x.rb', '../../config/routes.rb'), not config/break_escape/ and not
+# the engine's own config/*.js. The (?:^|[^\w./-]) start keeps public/break_escape/js/config/ and '/app/<key>'
+# URLs out; the folder rule below (app/models, config/initializers, ... from git) catches "#{root}/app/models".
+PATH_RE = %r{(?:^|[^\w./-])(?:\.\./)*(?:app/(?!#{NOT_RUBY_APP})|config/(?!break_escape/)(?![\w.-]+\.m?js\b))(?=[\w*\{$#])}
+# Data does not load what it names: a data file seeds only with a path that goes on ('app/models', not prose
+# like "no reader in app/, lib/").
+PATH_DATA_RE = /(?:#{PATH_RE.source})\w/
+# In JSON only a whole string value counts: "app/models/x.rb", not a description that mentions one.
+PATH_JSON_RE = %r{"(?:\.\./)*(?:app/(?!#{NOT_RUBY_APP})|config/(?!break_escape/)(?![\w.-]+\.m?js"))[^"\s]*"}
+Q = %q(['"`])
+SPLIT_RE = /#{Q}app#{Q}\s*,\s*#{Q}(?:models|controllers|services|policies|helpers|jobs|mailers|\*\*)#{Q}|#{Q}config#{Q}\s*,\s*#{Q}(?:routes(?:\.rb)?|initializers|environment(?:\.rb)?|application(?:\.rb)?|\*\*)#{Q}/
+RUNS_RE = %r{bin/rails\b|bin/rake\b|#{Q}rails#{Q}|\brails\s+(?:runner|r|server|s|test|t|console|c|db)\b|\bbundle#{Q}?\s*,?\s*#{Q}?exec\b|#{Q}bundle#{Q}|\brake\b|config/environment|Rails\.application|\brequire\s*\(?\s*['"]break_escape['"]}
+COMMENT = %r{\A\s*(?:#|//|\*|/\*)}
+# Engine boot and rake tasks run only inside Rails, which the runs rule covers.
+LIB_BOOT = %r{\Alib/(?:break_escape\.rb|break_escape/engine\.rb|tasks/)}
+
+code_lines = ->(t) { t.each_line.reject { |l| l.match?(COMMENT) } }
+ruby_fail = lambda do |msg|
+  warn "scenario-tests: #{msg}"
+  exit 3
+end
+git_out = lambda do |*cmd|
+  out = IO.popen(['git', *cmd], err: File::NULL, &:read)
+  ruby_fail.call("git #{cmd.first} failed") unless $?.success?
+  out
+end
+# Words as the validator's (?<!\w)name(?!\w) can see them: \w runs and every hyphenated run inside a longer one.
+words_of = lambda do |s|
+  w = Set.new(s.scan(/\w+/))
+  s.scan(/\w+(?:-\w+)+/).uniq.each do |run|
+    parts = run.split('-')
+    (0...parts.size).each { |i| (i + 1...parts.size).each { |j| w << parts[i..j].join('-') } }
+  end
+  w
+end
+rev_text = lambda do |rev, dir, ext|
+  files = git_out.call('ls-tree', '-r', '--name-only', rev, '--', dir).split("\n").select { |f| f.end_with?(ext) }
+  IO.popen(%w[git cat-file --batch], 'r+') do |io|
+    out = +''
+    files.each do |f|
+      io.write("#{rev}:#{f}\n")
+      io.flush
+      size = io.gets.to_s.split[2].to_i
+      out << io.read(size).to_s.b << "\n"
+      io.read(1)
+    end
+    out.force_encoding('UTF-8').scrub
+  end
+end
+disk_text = ->(glob) { Dir.glob(glob).sort.map { |f| File.binread(f).force_encoding('UTF-8').scrub }.join("\n") }
+
 tracked = `git ls-files -z`.split("\0")
 abort 'scenario-tests: git ls-files failed' unless $?.success?
 
 all_ids = tracked.filter_map { |f| f[%r{\Ascenarios/([^/]+)/scenario\.json\.erb\z}, 1] }.uniq
 name_re = ->(words) { /(?<![A-Za-z0-9_-])(?:#{words.sort_by { |w| -w.length }.map { |w| Regexp.escape(w) }.join('|')})(?![A-Za-z0-9_-])/ }
 ANY_ID = name_re.call(all_ids)
-CHANGED = name_re.call(ids)
+CHANGED = ruby_mode ? /(?!)/ : name_re.call(ids)
 
 base_count = Hash.new(0)
 stem_count = Hash.new(0)
@@ -148,14 +260,18 @@ end
 test_file = ->(f) { f.end_with?('_test.rb') || f.end_with?('.test.mjs') }
 code_file = ->(f) { f.match?(CODE_EXT) || f.start_with?('bin/') }
 
+search = ruby_mode ? RUBY_SEARCH : SEARCH
 text = {}
 tracked.each do |f|
-  next unless SEARCH.any? { |d| f.start_with?("#{d}/") }
+  next unless search.any? { |d| f.start_with?("#{d}/") }
   next if f.start_with?('test/dummy/') || SELF.include?(f) || f.match?(SELF_TEST)
   next unless code_file.call(f) || f.match?(DATA_EXT)
   next unless File.file?(f)
 
-  text[f] = File.binread(f).force_encoding('UTF-8').scrub
+  raw = File.binread(f)
+  next if raw.byteslice(0, 8000).include?("\0") # a binary (bin/inklecate, 64 MB) loads no script by name
+
+  text[f] = raw.force_encoding('UTF-8').scrub
 end
 
 # Runtime Ruby with a line that lists a scenarios folder (the TTS pruner and batch processor, db/seeds.rb): a
@@ -180,6 +296,8 @@ stopped = ->(f) { STOP.key?(f) && STOP[f].call }
 
 picked = {}
 text.each do |f, t|
+  break if ruby_mode
+
   if t.match?(CHANGED)
     picked[f] = 'id'
   elsif code_file.call(f) && !reviewed_ok.call(f, t) && (t.match?(WALK) || (t.include?('scenarios') && t.match?(LISTER)))
@@ -220,18 +338,145 @@ keys_of = lambda do |h|
   k.uniq
 end
 
+if ruby_mode
+  ids.each { |f| ruby_fail.call("not an app/ or config/ Ruby file: #{f}") unless f.match?(%r{\A(?:app|config)/.*\.rb\z}) }
+  # app/<folder> and config/<entry> anywhere (after "#{root}/" or a quote and a slash), from what git tracks.
+  tops = tracked.filter_map { |f| f[%r{\A((?:app|config)/[^/]+)/}, 1] || f[%r{\A(config/[^/]+?)(?:\.rb)?\z}, 1] }.uniq - %w[config/break_escape app/views app/assets app/javascript]
+  dir_re = tops.empty? ? /(?!)/ : %r{(?:#{tops.map { |d| Regexp.escape(d) }.join('|')})(?![\w-])}
+  path_hit = ->(l) { l.match?(PATH_RE) || l.match?(dir_re) }
+  # The audited facts (see the header).
+  lib_bad = tracked.select { |f| f.match?(%r{\Alib/.*\.(?:rb|rake)\z}) && !f.match?(LIB_BOOT) && File.file?(f) }
+                   .select { |f| code_lines.call(File.read(f, encoding: 'UTF-8', invalid: :replace)).any? { |l| path_hit.call(l) || l.match?(SPLIT_RE) } }
+  ruby_fail.call("lib fact fails: #{lib_bad.join(' ')} names app/ or config/") unless lib_bad.empty?
+  eng_bad = tracked.select { |f| f.start_with?('public/break_escape/js/') && f.end_with?('.js') && File.file?(f) }
+                   .select { |f| code_lines.call(File.read(f, encoding: 'UTF-8', invalid: :replace)).any? { |l| path_hit.call(l) } }
+  ruby_fail.call("engine fact fails: #{eng_bad.join(' ')} names app/ or config/") unless eng_bad.empty?
+
+  app_classes = tracked.select { |f| f.match?(%r{\Aapp/.*\.rb\z}) && File.file?(f) }.flat_map do |f|
+    File.read(f, encoding: 'UTF-8', invalid: :replace).scan(/^\s*(?:class|module)\s+(?:BreakEscape::)?([A-Z]\w*)/).flatten
+  end.uniq - ['BreakEscape']
+  class_re = app_classes.empty? ? /(?!)/ : /BreakEscape::(?:#{app_classes.map { |c| Regexp.escape(c) }.join('|')})\b/
+  # A changed file's own names, without the folder keys (config/routes.rb alone in config/ would make "config"
+  # a key).
+  named_keys = ids.flat_map { |f| keys_of.call(f) - [File.dirname(f), File.basename(File.dirname(f)), "#{File.basename(File.dirname(f))}/"] }.uniq
+  named_re = named_keys.empty? ? /(?!)/ : name_re.call(named_keys)
+
+  text.each do |f, t|
+    lines = code_file.call(f) ? code_lines.call(t) : []
+    reason =
+      if code_file.call(f) ? lines.any? { |l| path_hit.call(l) } : t.match?(f.end_with?('.json') ? PATH_JSON_RE : PATH_DATA_RE) then 'path'
+      elsif lines.any? { |l| l.match?(SPLIT_RE) } then 'split'
+      elsif code_file.call(f) && lines.any? { |l| l.match?(RUNS_RE) } then 'runs'
+      elsif code_file.call(f) && lines.any? { |l| l.match?(class_re) } then 'class'
+      elsif lines.any? { |l| l.match?(named_re) } then 'named'
+      end
+    picked[f] = reason if reason
+  end
+
+  # The validator stop. Its fact: the one line of it that names app/ or config/, starts Rails or names an app
+  # class is the engine_text glob, so it reads app/ Ruby only as text.
+  vlines = File.file?(VALIDATOR) ? code_lines.call(File.read(VALIDATOR, encoding: 'UTF-8', invalid: :replace)) : []
+  vhits = vlines.select { |l| path_hit.call(l) || [SPLIT_RE, RUNS_RE, class_re].any? { |r| l.match?(r) } }
+  stop_fact = vhits.size == 1 && vhits.first.include?("'app/**/*.rb'")
+  lift =
+    if !stop_fact
+      "the validator's only app/ read is no longer the engine_text glob"
+    elsif ruby_base.nil?
+      'no --base to compare the validator engine_text words with'
+    else
+      git_out.call('rev-parse', '--verify', '--quiet', "#{ruby_base}^{commit}")
+      flipped = (words_of.call(rev_text.call(ruby_base, 'app', '.rb')) ^ words_of.call(disk_text.call('app/**/*.rb'))) -
+                words_of.call(disk_text.call('lib/**/*.rb') + disk_text.call('public/break_escape/js/**/*.js'))
+      hits = []
+      unless flipped.empty?
+        require 'tempfile'
+        Tempfile.create('ruby-words') do |tf|
+          tf.write(flipped.to_a.join("\n"))
+          tf.flush
+          out = IO.popen(['git', 'grep', '-l', '-w', '-F', '-f', tf.path, '--', 'scenarios', 'test', 'planning_notes'], err: File::NULL, &:read)
+          ruby_fail.call('git grep failed') unless [0, 1].include?($?.exitstatus)
+          hits = out.split("\n")
+        end
+      end
+      if hits.empty?
+        warn "note: validator users not picked: #{flipped.size} engine_text word(s) changed, none in scenarios/, test/ or planning_notes/"
+        nil
+      else
+        "#{flipped.size} engine_text word(s) changed, #{hits.size} file(s) under scenarios/, test/ or planning_notes/ contain one"
+      end
+    end
+  warn "note: validator users picked: #{lift}" if lift && picked.key?(VALIDATOR)
+  # Through a helper, the validator counts only where it loads one (require, load, File/IO/Dir, a shell-out),
+  # not where a message names a tool. Elsewhere a name on a line that is not a comment joins.
+  validator_loads = vlines.select { |l| l.match?(/\brequire(?:_relative)?\b|\bload\b|\b(?:File|IO|Dir|Open3)\b|\bsystem\b|\bspawn\b|`|%x/) }.join
+  via_text = text.to_h { |f, t| [f, f == VALIDATOR ? validator_loads : code_lines.call(t).join] }
+  # A file seeded only by naming an app class reaches app code only inside Rails, and whatever starts Rails is
+  # seeded by the runs rule itself: its users are not picked through it.
+  stopped = ->(f) { picked[f] == 'class' || (f == VALIDATOR && lift.nil? && picked[f] == 'path') }
+end
+
+# The first key a text names, as name_re would find it (leftmost, then longest), without one huge regex: a
+# name is bounded by characters outside [A-Za-z0-9_-], so inside a run of [A-Za-z0-9_./-] it starts at the
+# run's start or after a . or /, and ends at the run's end or before one. Keys with other characters (rare)
+# go through name_re.
+KEY_RUN = %r{[A-Za-z0-9_./-]+}
+KEY_SEP = %r{[./]}
+first_key = lambda do |t, keys, maxlen, other_re|
+  other_at = other_re && t =~ other_re
+  t.scan(KEY_RUN) do
+    md = Regexp.last_match
+    break if other_at && md.begin(0) > other_at
+
+    run = md[0]
+    unless run.match?(KEY_SEP)
+      next unless run.length <= maxlen && keys.include?(run)
+      return run
+    end
+    starts = [0]
+    ends = []
+    run.scan(KEY_SEP) do
+      i = Regexp.last_match.begin(0)
+      ends << i
+      starts << i + 1
+    end
+    ends << run.length
+    starts.each do |a|
+      hi = ends.bsearch_index { |e| e > a + maxlen } || ends.length
+      (hi - 1).downto(0) do |j|
+        b = ends[j]
+        break if b <= a
+
+        k = run[a...b]
+        return k if keys.include?(k) && !(other_at && md.begin(0) + a > other_at)
+      end
+    end
+  end
+  other_at ? t[other_re] : nil
+end
+
 queue = picked.keys.reject { |f| test_file.call(f) || stopped.call(f) }
 seen = Set.new(queue)
-# One pass over the files per level of helpers: a single pattern holds every key of the level.
+# One pass over the files per level of helpers.
 until queue.empty?
   owner = {}
   queue.each { |h| keys_of.call(h).each { |k| owner[k] ||= h } }
-  re = name_re.call(owner.keys)
+  plain = owner.keys.select { |k| k.match?(/\A#{KEY_RUN}\z/) }.to_set
+  other = owner.keys.reject { |k| plain.include?(k) }
+  other_re = other.empty? ? nil : name_re.call(other)
+  maxlen = plain.map(&:length).max || 0
   queue = []
   text.each do |f, t|
+    t = via_text[f] if ruby_mode
+    if ruby_mode && f == VALIDATOR && stopped.call(f) && !seen.include?(f) && (m = first_key.call(t, plain, maxlen, other_re))
+      # It loads a picked helper, so it reads more than the glob: its users are picked after all.
+      picked[f] = "via #{owner[m]}"
+      seen << f
+      queue << f
+      next
+    end
     next if picked.key?(f) || !code_file.call(f)
 
-    m = t[re] or next
+    m = first_key.call(t, plain, maxlen, other_re) or next
     picked[f] = "via #{owner[m]}"
     next if test_file.call(f) || stopped.call(f) || seen.include?(f)
 
@@ -240,6 +485,6 @@ until queue.empty?
   end
 end
 
-picked.select { |f, _| test_file.call(f) }.sort.each do |f, reason|
+picked.select { |f, _| ruby_mode ? f.end_with?('.test.mjs') : test_file.call(f) }.sort.each do |f, reason|
   puts why ? "#{reason}\t#{f}" : f
 end

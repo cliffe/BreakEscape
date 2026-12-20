@@ -239,7 +239,7 @@ test('R3 m2: a forced call pre-empts a ringing unforced held call, which goes ba
     } finally { w.restore(); }
 });
 
-test('R3 m2: a same-contact forced offer still replaces the ringing unforced one', async () => {
+test('R3 m2: a same-contact forced offer takes the line from the ringing onceOnly held call, which waits behind it (not replaced)', async () => {
     const w = world([phoneNpc]);
     try {
         register(w, 'hax', [breach()]);
@@ -247,7 +247,9 @@ test('R3 m2: a same-contact forced offer still replaces the ringing unforced one
         await w.advance(1500);
         w.fight.on = false;
         await w.advance(3000);
-        assert.equal(w.win.phoneRinger.offer({ npcId: 'hax', knot: 'finale', disableClose: true }), 'replaced');
+        assert.equal(w.win.phoneRinger.offer({ npcId: 'hax', knot: 'finale', disableClose: true }), 'ringing');
+        assert.equal(w.win.phoneRinger.current().knot, 'finale');
+        assert.equal(w.win.phoneRinger.queueLength(), 1, 'the onceOnly breach call is kept, not replaced');
     } finally { w.restore(); }
 });
 

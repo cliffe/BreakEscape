@@ -187,7 +187,7 @@ Siobhan Doyle: Would you? Thank you. The forum's sign-in log will say where it's
 -> topics
 
 = topics
-+ {not siobhan_night_heard} [Busy night for the office?] -> siobhan_talk_night
++ {not siobhan_night_heard and not ded_l_secretary_cold and not siobhan_went_cold} [Busy night for the office?] -> siobhan_talk_night
 + {not se_intel_lodge_hs_siobhan_menon_deepone and not ded_l_secretary_cold and not siobhan_went_cold and not ded_l_secretary_menon_refused} [Who moderates the forum?] -> siobhan_menon
 + {not se_intel_lodge_hs_siobhan_oduya_deepone and not ded_l_secretary_cold and not siobhan_went_cold and not ded_l_secretary_oduya_refused} [Does anyone share the forum login?] -> siobhan_oduya
 + {not pq_ded_l_secretary_taken} [About that forum login you mentioned.] -> siobhan_accept
