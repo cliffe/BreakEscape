@@ -269,14 +269,19 @@ Later slices add callback and voicemail (A6).
 
 ## test_combat_hint: first hit closes the phone (20 Dec 2026)
 
-Added to `test_combat_hint` (one room; the `guard` there is untouched). The `tipster` phone contact (`ink/tipster.ink`) and a calm `ambusher` (4 HP a hit every 2 s, chase speed 90, not hostile at load).
+Added to `test_combat_hint` (one room; the `guard` there is untouched). The player starts with the HUD phone (`Your Phone`, contacts `tipster` and `hotline`). A calm `ambusher` (4 HP a hit every 2 s, chase speed 90, not hostile at load) turns hostile when a thread or call picks "Wind him up." (`#hostile:ambusher`, as m09's "Grab his arm"). Two levers on the north wall start the cases, no console needed: "Lever: Text thread" (x 2, y 3) and "Lever: Ring the hotline" (x 3, y 3).
 
-1. In the console run `window.eventDispatcher.emit('hit_phone_call')`: the Tipster thread opens in the phone.
-2. Pick "Wind him up." with the phone open: `#hostile:ambusher` turns him hostile mid-chat, as m09's "Grab his arm" does.
-3. His first hit closes the phone with "You're under attack! HP 96/100. The phone closed so you can fight or run." (The phone does not hold off his attacks: the open phone chat is attackable.)
-4. Emit `hit_phone_call` again to reopen it while he is still hitting: the next hit, within 4 s (COMBAT_QUIET_MS) of the last, leaves it open with the shake, the red edge and "You're being hit! ... Close the phone (Esc) to fight back." Stay away from him for 4 s or more and the next hit closes the phone again.
+Text thread (`ink/tipster.ink`):
+1. Pull "Lever: Text thread": the Tipster thread opens in the phone. Pick "Wind him up.".
+2. His first hit closes the phone with "You're under attack! HP 96/100. The phone closed so you can fight or run." (The open phone chat does not hold off his attacks.)
+3. Open the phone yourself from the HUD while he is still hitting (not a lever: a lever's chat is held until the fight is over). A phone opened during a fight stays open on every later hit, however slowly he swings, with the shake, the red edge and "You're being hit! ... Close the phone (Esc) to fight back." Get away for 4 s or more and open it again: that is a phone opened in peace, and his next first hit closes it.
 
-Unit cover: `test/js/player-damage-interrupt.test.mjs` (first-hit section). No seed: nothing is random.
+Voiced call (`ink/hotline.ink`, a ringer call):
+1. Pull "Lever: Ring the hotline", answer the call, pick "Wind him up.".
+2. His first hit closes the phone and cuts the call. The call is held: no "Missed call" row, no `phone_call_missed`, no callback. Fight or run.
+3. Once there has been no hit for 4 s the Hotline rings again, from its knot. Answer it to carry on; ignore it and the usual missed-call rules apply (missed row, callback). A reload while it is held rings it again.
+
+Unit cover: `test/js/player-damage-interrupt.test.mjs` (first-hit section), `test/js/phone-ring-hit-cut.test.mjs` (the held call). No seed: nothing is random.
 
 ---
 

@@ -16,11 +16,12 @@ writeFileSync(join(dir, 'interrupt.mjs'), readFileSync(src, 'utf8'));
 const { closeMinigameOnDamage } = await import(pathToFileURL(join(dir, 'interrupt.mjs')).href);
 console.log = () => {};
 
-function over(callParams) {
+function over(callParams, inFight = true) {
     const fw = { currentMinigame: null, closes: [] };
     fw.forceCloseMinigame = () => { fw.currentMinigame = null; };
     fw.currentMinigame = {
         _sceneType: 'notes',
+        _openedInFight: inFight,   // recorded when it opened: a panel opened mid-fight is not closed by a first hit
         params: { returnTo: { sceneType: 'phone-chat', onOwnClose: true, _parentParams: callParams } },
         complete(success) { fw.closes.push({ success, own: this.closedByPlayer === true }); fw.currentMinigame = null; },
     };
@@ -30,8 +31,6 @@ function over(callParams) {
 test('a hit on the panel over a non-forced call is the player\'s own close, with the hit notice', () => {
     const fw = over({ ringerCall: { id: 'c' } });
     const notes = [];
-    // An earlier hit of the same fight: the first hit closes the whole phone (20 Dec 2026, see the next tests)
-    closeMinigameOnDamage(10, { framework: { currentMinigame: null } });
     const r = closeMinigameOnDamage(10, { framework: fw, notify: (...a) => notes.push(a) });
     assert.equal(r, false);
     assert.deepEqual(fw.closes, [{ success: false, own: true }]);
@@ -71,4 +70,12 @@ test('a panel with no call under it still closes on a hit as before', () => {
     fw.currentMinigame.params.returnTo.onOwnClose = false;
     assert.equal(closeMinigameOnDamage(10, { framework: fw, notify: () => {} }), true);
     assert.deepEqual(fw.closes, [{ success: false, own: false }]);
+});
+
+test('a panel opened in peace over a non-forced call closes the whole phone on the first hit (the ringer then holds the call)', () => {
+    const fw = over({ ringerCall: { id: 'c' } }, false);
+    const notes = [];
+    assert.equal(closeMinigameOnDamage(10, { framework: fw, notify: (...a) => notes.push(a), hp: 90, maxHP: 100 }), true);
+    assert.deepEqual(fw.closes, [{ success: false, own: false }]);
+    assert.match(notes[0][0], /under attack/);
 });

@@ -266,16 +266,23 @@
   node_start --> office
 
   office("Office")
-  rc_npc_guard_1("Guard")
-  rc_npc_ambusher_2("Ambusher")
-  rc_npc_tipster_3("Tipster")
+  rc_lever_text_thread_1{"Lever: Text thread"}
+  rc_lever_ring_hotline_2{"Lever: Ring the hotline"}
+  rc_npc_guard_3("Guard")
+  rc_npc_ambusher_4("Ambusher")
+  rc_npc_tipster_5("Tipster")
+  rc_npc_hotline_6("Hotline")
 
-  office --> rc_npc_guard_1
-  office --> rc_npc_ambusher_2
-  office --> rc_npc_tipster_3
+  office --> rc_lever_text_thread_1
+  office --> rc_lever_ring_hotline_2
+  office --> rc_npc_guard_3
+  office --> rc_npc_ambusher_4
+  office --> rc_npc_tipster_5
+  office --> rc_npc_hotline_6
 
   class office room
-  class rc_npc_guard_1,rc_npc_ambusher_2,rc_npc_tipster_3 npc
+  class rc_lever_text_thread_1,rc_lever_ring_hotline_2 item
+  class rc_npc_guard_3,rc_npc_ambusher_4,rc_npc_tipster_5,rc_npc_hotline_6 npc
   class node_start start`
     };
     const rendered = {};

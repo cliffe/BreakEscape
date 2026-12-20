@@ -20,13 +20,17 @@
  * A knockout still closes it, so the KO screen isn't under the phone.
  *
  * The first hit closes the phone ("first hit closes the phone", m09 PX postmerge238, 20 Dec 2026).
- * "First" means no earlier hit on the player within COMBAT_QUIET_MS. A phone chat that is open when
- * a hostile NPC starts hitting (m09 "Grab his arm") showed only toasts, and a player who did not know
- * about Esc died without seeing the threat. So the first hit closes the phone (or a Notepad or
- * Casebook over a call) through the same complete(false) as the low-HP close, a call survives as it
- * does on Esc, and the notice says "You're under attack!". Later hits in the same fight, with the
- * phone reopened on purpose, keep the U12 behaviour above (it stays open; the low-HP close and the
- * KO close still apply). A cutscene phone chat keeps its own behaviour.
+ * A phone chat that is open when a hostile NPC starts hitting (m09 "Grab his arm") showed only toasts,
+ * and a player who did not know about Esc died without seeing the threat. So a phone (or a Notepad or
+ * Casebook over a call) that was opened in peace closes on the first hit, through the same complete(false)
+ * as the low-HP close, and the notice says "You're under attack!". "Opened in peace" is recorded when it
+ * opens (noteMinigameOpened: no hit on the player within COMBAT_QUIET_MS). One opened during a fight, on
+ * purpose, keeps the U12 behaviour above (it stays open, however slowly the hitter swings; the low-HP and
+ * KO closes still apply). A cutscene phone chat keeps its own behaviour.
+ *
+ * A call cut by that close is not lost. Esc ends a call as "End call", but a hit is not the player's
+ * choice, so the phone ringer (phone-ringer.js finishCall, hit-cut branch) holds an answered, non-forced
+ * call and rings it again from its knot once the fight is quiet, as it does for a forced call.
  *
  * @param {number} amount - damage dealt (only amount > 0 counts)
  * @param {object} [deps] - overridable for tests; deps.ko: this hit knocked
@@ -315,21 +319,27 @@ export function playerHitWithin(ms, now = (typeof performance !== 'undefined' ? 
   return d >= 0 && d < ms;
 }
 
+/**
+ * Record, as a minigame opens, whether a fight is on (the player was hit within COMBAT_QUIET_MS).
+ * closeMinigameOnDamage reads it: only a phone opened in peace closes on the first hit.
+ * Called by MinigameFramework.startMinigame (through window) for every minigame.
+ * @param {object} minigame
+ * @param {number} [now] - test seam (performance clock)
+ */
+export function noteMinigameOpened(minigame, now) {
+  if (!minigame || typeof minigame !== 'object') return false;
+  minigame._openedInFight = playerHitWithin(COMBAT_QUIET_MS, now);
+  return minigame._openedInFight;
+}
+
 export function closeMinigameOnDamage(amount, deps = {}) {
   if (typeof amount !== 'number' || !(amount > 0)) return false;
   lastHitAt = typeof deps.now === 'number' ? deps.now : Date.now();
 
-  // Stamp first: the ringer reads it from inside the close below (a forced call's re-ring)
-  const prevHitAtMs = lastPlayerHitAtMs;
+  // Stamp first: the ringer reads it from inside the close below (a forced call's re-ring, a hit-cut call)
   lastPlayerHitAtMs = typeof deps.perfNow === 'number'
     ? deps.perfNow
     : (typeof performance !== 'undefined' ? performance.now() : null);
-  // The first hit of a fight: no earlier hit within COMBAT_QUIET_MS (judged against the previous stamp)
-  const gap = typeof lastPlayerHitAtMs === 'number' && typeof prevHitAtMs === 'number'
-    ? lastPlayerHitAtMs - prevHitAtMs : null;
-  const firstHit = typeof prevHitAtMs !== 'number'
-    ? typeof lastPlayerHitAtMs === 'number'
-    : gap !== null && (gap < 0 || gap >= COMBAT_QUIET_MS);
 
   // The knockout hit: the last "You're being hit! HP 1/100" notice goes now, not
   // 4 s later over the KO screen (m06 confirmation R4 M1)
@@ -341,12 +351,17 @@ export function closeMinigameOnDamage(amount, deps = {}) {
 
   const notify = deps.notify ?? (typeof window !== 'undefined' ? window.showNotification : null);
 
+  // The first hit: this phone or panel was opened in peace (see noteMinigameOpened). One opened during a
+  // fight stays open on later hits, whatever the gap between them.
+  const firstHit = current._openedInFight !== true;
+
   // A forced call (disableClose) has no Esc, so it closes like any other minigame;
   // a re-ring mapping brings it back at the unanswered choice (finale F14)
   // A hit that leaves the player at or below PHONE_CLOSE_HP_FRACTION of max HP closes the phone
   // like any other minigame (complete(false), the same path as the forced call above), so the
-  // player can see the world and fight or run. A call survives: the phone's close keeps its
-  // state, as an Esc does. Above that line the phone stays open with the in-frame signal.
+  // player can see the world and fight or run. A call it cuts is held by the ringer and rings again
+  // after the fight. Above that line, on a phone opened during a fight, the phone stays open with the
+  // in-frame signal.
   if (current._sceneType === 'phone-chat' && current.params?.cutscene !== true &&
       current.params?.disableClose !== true && deps.ko !== true && !firstHit && !phoneHitIsLow(deps)) {
     signalPhoneHit(current, deps);
@@ -585,6 +600,7 @@ if (typeof window !== 'undefined') {
   window.lastPlayerHitAt = lastPlayerHitAt;
   window.lastPlayerHitAtWall = lastPlayerHitAtWall;
   window.playerHitWithin = playerHitWithin;
+  window.noteMinigameOpened = noteMinigameOpened;
   window.playerInCombat = playerInCombat;
   window.playerHasChaser = playerHasChaser;
   window.playerInFight = playerInFight;

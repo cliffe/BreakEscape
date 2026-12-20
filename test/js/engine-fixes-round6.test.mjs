@@ -35,13 +35,12 @@ function toastStub() {
     el.classList = { remove: (c) => el.classes.delete(c) };
     return { el, parent };
 }
-const phone = () => ({ currentMinigame: { _sceneType: 'phone-chat', params: {}, complete() {} } });
+// Opened during a fight: a phone opened in peace closes on the first hit (player-damage-interrupt.js)
+const phone = () => ({ currentMinigame: { _sceneType: 'phone-chat', _openedInFight: true, params: {}, complete() {} } });
 const wait = (ms) => new Promise(r => setTimeout(r, ms));
 
 test('m06 M1: the knockout hit takes the phone hit notice down', async () => {
     const { el, parent } = toastStub();
-    // An earlier hit of the same fight: the first hit of a fight closes the phone (20 Dec 2026), later ones leave it open
-    interrupt.closeMinigameOnDamage(5, { framework: { currentMinigame: null } });
     interrupt.closeMinigameOnDamage(5, { framework: phone(), notify: () => el, hp: 40, maxHP: 100 });
     assert.equal(parent.removed.length, 0, 'an ordinary hit (above 30% HP) leaves the notice up');
     interrupt.closeMinigameOnDamage(5, { framework: phone(), notify: () => null, ko: true });
