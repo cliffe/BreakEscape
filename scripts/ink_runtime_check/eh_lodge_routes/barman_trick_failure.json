@@ -1,0 +1,59 @@
+{
+ "steps": [
+  {
+   "note": "barman: a lost roll costs 20, he rings the AV desk, no card, the option is gone"
+  },
+  {
+   "set": {
+    "lodge_bar_tabs_read": true,
+    "ded_l_barman_influence": 0,
+    "lodge_push_barman_trick": 100,
+    "pq_ded_l_menon_taken": true
+   }
+  },
+  {
+   "talk": "barman",
+   "knot": "hub",
+   "picks": [
+    "Busy night",
+    "Ravi carries nothing",
+    "Try anyway"
+   ]
+  },
+  {
+   "said": [
+    "Nice try",
+    "rings the AV desk"
+   ],
+   "notSaid": [
+    "Cables? Not Ravi"
+   ]
+  },
+  {
+   "noFacts": [
+    "lodge_menon_b"
+   ]
+  },
+  {
+   "expect": {
+    "barman_trick_done": true,
+    "barman_trick_won": false,
+    "ded_l_barman_influence": -20
+   }
+  },
+  {
+   "talk": "barman",
+   "knot": "hub",
+   "picks": []
+  },
+  {
+   "notSaid": [
+    "Ravi carries nothing"
+   ]
+  },
+  {
+   "maxRun": 9
+  }
+ ],
+ "influence": true
+}

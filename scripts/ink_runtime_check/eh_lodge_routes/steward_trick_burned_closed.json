@@ -1,0 +1,29 @@
+{
+ "steps": [
+  {
+   "note": "steward: Burned closes the option"
+  },
+  {
+   "set": {
+    "lodge_cloak_ticket_found": true,
+    "gwen_night_heard": true,
+    "ded_l_steward_influence": -65,
+    "ded_l_steward_cold": true,
+    "ded_l_steward_burned": true
+   }
+  },
+  {
+   "talk": "steward",
+   "knot": "hub",
+   "picks": []
+  },
+  {
+   "notSaid": [
+    "Here's her ticket"
+   ]
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

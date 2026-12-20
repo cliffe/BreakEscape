@@ -146,6 +146,40 @@ test('mutation: a talk route that gives a member a second cell makes the guard f
     for (const group of EXCLUSIVE_GROUPS) assert.ok(both.some((p) => p.includes(group[0])), `both of ${group.join(' and ')} by talk fail the guard`);
 });
 
+// A staff trick (Gwen, Kwame, Siobhan) may only add a second route to a cell its suspect already gives by talk, and never to a
+// member of an exclusive pair (a staff grant sits outside the one-per-group choice, so the worst case would hold both).
+function staffGrantProblems(grantsByFile) {
+    const owner = {};
+    for (const [sid, cells] of Object.entries(ded.roleSets.cells)) for (const c of Object.values(cells)) owner[c] = sid;
+    const problems = [];
+    for (const [f, cells] of Object.entries(grantsByFile)) {
+        if (!/^ded_l_(steward|barman|secretary)/.test(f)) continue;
+        for (const c of cells) {
+            const own = owner[c] ? `${owner[c]}.ink` : null;
+            if (!own || !(grantsByFile[own] || new Set()).has(c)) problems.push(`${f} grants ${c}, which ${owner[c]} does not give by talk`);
+            if (EXCLUSIVE_GROUPS.some((g) => g.includes(c))) problems.push(`${f} grants ${c}, a member of an exclusive pair`);
+        }
+    }
+    return problems;
+}
+function grantsPerFile(extra = {}) {
+    const out = {};
+    for (const f of inkFiles) {
+        out[f] = new Set();
+        for (const m of inkText(f).matchAll(/#\s*grant_fact\s*:\s*(\w+)/g)) if (CELLS.has(m[1])) out[f].add(m[1]);
+    }
+    for (const [f, cells] of Object.entries(extra)) cells.forEach((c) => out[f].add(c));
+    return out;
+}
+test('a staff trick only adds a second route to a cell its suspect already gives by talk, outside the exclusive pairs', () => {
+    const real = grantsPerFile();
+    assert.ok(Object.entries(real).some(([f, c]) => /steward/.test(f) && c.has('lodge_oduya_o')), 'Gwen grants Oduya O');
+    assert.deepEqual(staffGrantProblems(real), []);
+    // mutation: a staff grant of a Hargreaves pair member (or of a cell its suspect has no talk route for) fails
+    assert.ok(staffGrantProblems(grantsPerFile({ 'ded_l_steward.ink': ['lodge_hargreaves_o'] })).length > 0, 'a staff grant of lodge_hargreaves_o fails');
+    assert.ok(staffGrantProblems(grantsPerFile({ 'ded_l_steward.ink': ['lodge_hargreaves_w'] })).some((p) => /exclusive pair/.test(p)), 'a pair member fails');
+});
+
 test('the ask-about knots grant no cell; no tide source, trigger or doom_add exists for asking', () => {
     for (const f of inkFiles.filter((x) => /^ded_l_(quayle|menon|oduya|wrona|hargreaves)\.ink$/.test(x))) {
         const s = f.replace(/^ded_l_|\.ink$/g, '');
