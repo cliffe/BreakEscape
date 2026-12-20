@@ -1,0 +1,343 @@
+{
+  "scenario_id": "test_hangup_callback",
+  "scenario_name": "Test: hung-up call callback",
+  "scenario_brief": "TEST (MI2): hanging up a story call halfway leaves a Call back. One room, one phone, seven levers. (a) Ring Owed, answer, hang up at the choice (End call or Esc): a toast and a Call back in Owed's thread. Dial it: the call replays from the top; pick an answer and the button goes (owed_done). (b) Ring Final (onHangUp none), hang up early: no Call back. (c) Ring Twin, hang up early: the same-knot call entry yields to the callback. (e) Pull 'Open Diff's line', then 'Ring Diff': its ring knot differs from its one call entry. Answer, hang up early: a Call back for the ring knot; dial it and finish: Diff's own Call is back in the header. (d) Pull 'Held text thread', pick 'Wind him up.', then pull 'Ring held call' while he fights: the call is held and rings when the fight is quiet. Answer, hang up early: no Call back (mapping-level onHangUp none). See TEST_SCENARIOS_README.md.",
+  "endGoal": "Engine test. No win condition.",
+  "version": "1.0",
+  "show_scenario_brief": "never",
+  "startRoom": "office",
+  "startPosition": {
+    "x": 5,
+    "y": 7
+  },
+  "player": {
+    "id": "player",
+    "displayName": "Investigator",
+    "spriteSheet": "female_hacker_hood_v2"
+  },
+  "globalVariables": {
+    "owed_done": false,
+    "diff_open": false
+  },
+  "startItemsInInventory": [
+    {
+      "type": "phone",
+      "name": "Your Phone",
+      "takeable": true,
+      "phoneId": "player_phone",
+      "npcIds": [
+        "owed",
+        "final",
+        "twin",
+        "diff",
+        "held"
+      ],
+      "observations": "Your phone."
+    }
+  ],
+  "rooms": {
+    "office": {
+      "type": "room_hstack_w11",
+      "door_sign": "Office",
+      "connections": {},
+      "npcs": [
+        {
+          "id": "ambusher",
+          "displayName": "Ambusher",
+          "npcType": "person",
+          "gender": "male",
+          "_comment": "Turned hostile by Held's text thread (#hostile:ambusher). Holds the voiced call for contact (d).",
+          "position": {
+            "x": 9,
+            "y": 6
+          },
+          "spriteSheet": "male_security_guard_v2",
+          "spriteTalk": "assets/characters/male_security_guard_talk.png",
+          "storyPath": "scenarios/ink/generic-npc.json",
+          "currentKnot": "start",
+          "behavior": {
+            "hostile": {
+              "chaseSpeed": 90,
+              "attackDamage": 2,
+              "attackCooldown": 2000,
+              "pauseToAttack": true
+            }
+          }
+        },
+        {
+          "id": "owed",
+          "displayName": "Owed",
+          "npcType": "phone",
+          "phoneId": "player_phone",
+          "storyPath": "scenarios/test_hangup_callback/ink/owed.json",
+          "avatar": "assets/characters/agent_hax_headshot.png",
+          "voice": {
+            "name": "Kore",
+            "style": "A calm phone contact. Consistent British accent. Short, even sentences.",
+            "language": "en-GB"
+          },
+          "currentKnot": "start",
+          "eventMappings": [
+            {
+              "_comment": "(a) Ring: owed_call. Hang up at the choice: Call back. Dial it: replays from the top, the choice sets owed_done and the button clears.",
+              "eventPattern": "hit_owed",
+              "conversationMode": "phone-chat",
+              "targetKnot": "owed_call",
+              "ring": {
+                "callbackWhen": "!globalVars.owed_done"
+              },
+              "cooldown": 0
+            }
+          ]
+        },
+        {
+          "id": "final",
+          "displayName": "Final",
+          "npcType": "phone",
+          "phoneId": "player_phone",
+          "storyPath": "scenarios/test_hangup_callback/ink/final.json",
+          "avatar": "assets/characters/agent_hax_headshot.png",
+          "voice": {
+            "name": "Charon",
+            "style": "A calm phone contact. Consistent British accent. Short, even sentences.",
+            "language": "en-GB"
+          },
+          "currentKnot": "start",
+          "eventMappings": [
+            {
+              "_comment": "(b) ring.onHangUp none: hanging up leaves no Call back.",
+              "eventPattern": "hit_final",
+              "conversationMode": "phone-chat",
+              "targetKnot": "final_call",
+              "ring": {
+                "onHangUp": "none"
+              },
+              "cooldown": 0
+            }
+          ]
+        },
+        {
+          "id": "twin",
+          "displayName": "Twin",
+          "npcType": "phone",
+          "phoneId": "player_phone",
+          "storyPath": "scenarios/test_hangup_callback/ink/twin.json",
+          "avatar": "assets/characters/agent_hax_headshot.png",
+          "voice": {
+            "name": "Aoede",
+            "style": "A calm phone contact. Consistent British accent. Short, even sentences.",
+            "language": "en-GB"
+          },
+          "currentKnot": "start",
+          "eventMappings": [
+            {
+              "_comment": "(c) The ring knot is also an authored call entry (twin_call), so a hang-up yields to the entry's Call button while its when holds.",
+              "eventPattern": "hit_twin",
+              "conversationMode": "phone-chat",
+              "targetKnot": "twin_call",
+              "ring": true,
+              "cooldown": 0
+            }
+          ],
+          "call": [
+            {
+              "knot": "twin_call"
+            }
+          ]
+        },
+        {
+          "id": "diff",
+          "displayName": "Diff",
+          "npcType": "phone",
+          "phoneId": "player_phone",
+          "storyPath": "scenarios/test_hangup_callback/ink/diff.json",
+          "avatar": "assets/characters/agent_hax_headshot.png",
+          "voice": {
+            "name": "Fenrir",
+            "style": "A calm phone contact. Consistent British accent. Short, even sentences.",
+            "language": "en-GB"
+          },
+          "currentKnot": "start",
+          "eventMappings": [
+            {
+              "_comment": "(e) The ring knot (diff_ring) differs from the one authored call entry (diff_other). Once diff_open is true the entry's Call shows; a hang-up on diff_ring leaves a Call back for diff_ring, and the entry's Call returns once that is dialled and finished.",
+              "eventPattern": "hit_diff",
+              "conversationMode": "phone-chat",
+              "targetKnot": "diff_ring",
+              "ring": true,
+              "cooldown": 0
+            }
+          ],
+          "call": [
+            {
+              "knot": "diff_other",
+              "when": "globalVars.diff_open === true"
+            }
+          ]
+        },
+        {
+          "id": "held",
+          "displayName": "Held",
+          "npcType": "phone",
+          "phoneId": "player_phone",
+          "storyPath": "scenarios/test_hangup_callback/ink/held.json",
+          "avatar": "assets/characters/agent_hax_headshot.png",
+          "voice": {
+            "name": "Puck",
+            "style": "A calm phone contact. Consistent British accent. Short, even sentences.",
+            "language": "en-GB"
+          },
+          "currentKnot": "start",
+          "eventMappings": [
+            {
+              "_comment": "(d) A voiced mapping with no ring object: a fight holds it as a ringer call. Mapping-level onHangUp none.",
+              "eventPattern": "hit_held_ring",
+              "conversationMode": "phone-chat",
+              "targetKnot": "held_call",
+              "voiced": true,
+              "onHangUp": "none",
+              "cooldown": 0,
+              "callLabel": "Held"
+            },
+            {
+              "_comment": "Opens the Held text thread.",
+              "eventPattern": "hit_held_text",
+              "conversationMode": "phone-chat",
+              "targetKnot": "start",
+              "cooldown": 0
+            }
+          ]
+        }
+      ],
+      "objects": [
+        {
+          "type": "ups_cabinet1",
+          "id": "lever_owed",
+          "name": "Lever: Ring Owed",
+          "position": {
+            "x": 1,
+            "y": 3
+          },
+          "takeable": false,
+          "interactable": true,
+          "triggerOnInteract": [
+            {
+              "type": "emit_event",
+              "event_name": "hit_owed"
+            }
+          ],
+          "observations": "Rings Owed (a): a story call that is owed to you. Hang up at the choice."
+        },
+        {
+          "type": "ups_cabinet1",
+          "id": "lever_final",
+          "name": "Lever: Ring Final",
+          "position": {
+            "x": 2,
+            "y": 3
+          },
+          "takeable": false,
+          "interactable": true,
+          "triggerOnInteract": [
+            {
+              "type": "emit_event",
+              "event_name": "hit_final"
+            }
+          ],
+          "observations": "Rings Final (b): onHangUp none. Hang up early: no Call back."
+        },
+        {
+          "type": "ups_cabinet1",
+          "id": "lever_twin",
+          "name": "Lever: Ring Twin",
+          "position": {
+            "x": 3,
+            "y": 3
+          },
+          "takeable": false,
+          "interactable": true,
+          "triggerOnInteract": [
+            {
+              "type": "emit_event",
+              "event_name": "hit_twin"
+            }
+          ],
+          "observations": "Rings Twin (c): its ring knot is also its call entry."
+        },
+        {
+          "type": "ups_cabinet1",
+          "id": "lever_held_text",
+          "name": "Lever: Held text thread",
+          "position": {
+            "x": 4,
+            "y": 3
+          },
+          "takeable": false,
+          "interactable": true,
+          "triggerOnInteract": [
+            {
+              "type": "emit_event",
+              "event_name": "hit_held_text"
+            }
+          ],
+          "observations": "Opens Held's text thread: pick Wind him up. to start the fight."
+        },
+        {
+          "type": "ups_cabinet1",
+          "id": "lever_held_ring",
+          "name": "Lever: Ring held call",
+          "position": {
+            "x": 5,
+            "y": 3
+          },
+          "takeable": false,
+          "interactable": true,
+          "triggerOnInteract": [
+            {
+              "type": "emit_event",
+              "event_name": "hit_held_ring"
+            }
+          ],
+          "observations": "Rings Held's voiced call (d). During a fight it is held until the fight is quiet."
+        },
+        {
+          "type": "ups_cabinet1",
+          "id": "lever_diff_open",
+          "name": "Lever: Open Diff's line",
+          "position": {
+            "x": 6,
+            "y": 3
+          },
+          "takeable": false,
+          "interactable": true,
+          "triggerOnInteract": [
+            {
+              "type": "set_global",
+              "key": "diff_open",
+              "value": true
+            }
+          ],
+          "observations": "Sets diff_open (e): Diff's own Call (diff_other) shows in the phone header. Pull it before ringing Diff."
+        },
+        {
+          "type": "ups_cabinet1",
+          "id": "lever_diff",
+          "name": "Lever: Ring Diff",
+          "position": {
+            "x": 7,
+            "y": 3
+          },
+          "takeable": false,
+          "interactable": true,
+          "triggerOnInteract": [
+            {
+              "type": "emit_event",
+              "event_name": "hit_diff"
+            }
+          ],
+          "observations": "Rings Diff (e): its ring knot differs from its call entry. Hang up early."
+        }
+      ]
+    }
+  }
+}

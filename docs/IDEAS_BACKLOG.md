@@ -419,6 +419,13 @@ The north-door tiles of `room_qdc_break`, `room_qdc_lab`, `room_qdc_security` an
 
 ## Hung-up forced story calls leave nothing to call back (MI1 m10, 17 Dec)
 When the player ends a forced story call early (End call, back arrow, X), the engine treats it as their own hang-up, not a missed call, so no Call back appears. If the call's choice is still owed, the story can stall until a reload (m10 Ghost, fixed per scenario with a `call` entry, as m05 return_contact does). Engine option: a forced call whose required knot did not finish always leaves a callback on that contact.
+DONE by #343 (B142, main e8e8cef053, 20 Dec): an unfinished ringer call that the player hangs up now leaves a Call back that replays from its start knot (`call_is_callback` true), with `onHangUp: "none"` to opt out (on `ring`, on the mapping or beside a `timedConversation`) and a validator warning for calls that would repeat an effect. A call cut by a hit is held and re-rung, so it gets no Call back. Demo scenario `test_hangup_callback`; proofs in tmp/handover/mi2/proofs/.
+
+## Call back follow-ups (MI2, #343 proofs, 20 Dec)
+Three small things the #343 proofs found, left out of that PR. Each stands alone; any could join a phone/ring batch.
+- **The "Call ended early" toast doesn't open the thread.** Calling back takes 3 taps today: phone, contact, Call back. Make the toast (phone-ringer.js, near line 682) tappable, opening the phone on that contact's thread so the Call back button is one tap away. Check that a tap during a fight or a minigame doesn't open the phone over it.
+- **The Hotline's opening line can appear up to 3 times in its thread.** Seen in test_combat_hint: a call cut by a hit is re-rung, then hung up early and called back, and each start adds the opening line to the thread again. A replay from the start knot (re-ring or Call back) should not add lines the thread already shows, or should mark the replay so it reads as a new call.
+- **One duplicate "Call ended early" toast, seen once.** Game 28226 (test_hangup_callback) showed the toast twice for one hang-up, and five later tries didn't reproduce it. Suspect two close paths reaching the same finish (the two `phone_call_hung_up` emits in phone-ringer.js are near lines 965 and 984). A guard that raises the toast once per call would settle it even without a repro.
 
 ## eh_lodge: clone Siobhan's card as a later errand (EH1, 17 Dec)
 Siobhan carries an rfidCard in eh_lodge, but the scenario has no cloner, so today the office door-log route is her PC's badge only. Her card is not dead data: the access loader copies it to creds.card, it gives her the implicit staff role, and rfid_identity_passes?, record_card_clone! and confirmable_clone_source all read it. A cloner trick on her (a pretext to get close, then a clone) fits the social engineering game. Possible later errand; not in round 4c.
@@ -464,10 +471,10 @@ m1: the preview and ink prefetch is not gated by `playerLoading`. m2: per-run ca
 ## feed_fact read follow-ups (EH lodge, opus55 R1 on 0ba1e2fdaf, 18 Dec)
 Since 0ba1e2fdaf a feed_fact quest step ticks only when the post was served and its `se_intel_<fact>` global is set (`EarnedFacts#feed_fact_read?`). Two older items: (1) `earned_fact_ids` still counts a served-but-unread feed fact as earned for the offline cracker, so "earned" means served there and read for quests; decide whether the cracker should also wait for the read. (2) Step logic is written twice, in `deduction_quest_step_ticked?` and `quest_evidence_met?`; fold them into one helper so a new step kind can't tick on one page and not the other.
 
-## Skip ignored for about 2 s on a fresh line (MS2, 18 Dec)
+## ~~Skip ignored for about 2 s on a fresh line (MS2, 18 Dec)~~ DONE on `eh1/talk-end-phone` (fixed by MS2: bf7437f9cb, e8de8ec785, d98dbf39b7)
 `person-chat-minigame.js` about line 1977: Skip does nothing until `pendingContinueCallback` is set, which happens only after the awaits at about 1950 and 1952. A player who presses Skip straight away sees no response. Fix (consider): remember a Skip pressed while the callback is null and apply it once the callback is set.
 
-## Talk ends on "press ESC to close" and Space does nothing (EH1, 18 Dec)
+## ~~Talk ends on "press ESC to close" and Space does nothing (EH1, 18 Dec)~~ DONE on `eh1/talk-end-phone` (Space by MS2; the touch prompt and Close label here)
 At the end of a conversation the prompt says to press ESC, but Space, which advances every other line, does nothing. Fix (consider): let Space (and tap) close the chat on its final line.
 
 ## Knot visit counts reset on reload (MI1 triage, 18 Dec; EH2 decision facts, 20 Dec)
