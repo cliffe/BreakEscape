@@ -100,7 +100,9 @@ function formatAsk(row, spec, at) {
     const result = row.result;
     let label = 'ASK REFUSED';
     let key = 'refused';
-    if (result === 1 || result === 'granted') { label = 'ASK OK'; key = 'accepted'; }
+    // An ask that opened a helpdesk form is only done once the desk answers "granted" (row.sent)
+    const unsent = row.helpdesk && row.sent !== true;
+    if (result === 1 || result === 'granted') { label = unsent ? 'ASK OPENED' : 'ASK OK'; key = 'accepted'; }
     else if (result === 2 || result === 'pending') { label = 'ASK PENDING'; key = 'pending'; }
     const ask = spec?.asks?.[row.id] || {};
     const bits = [];
@@ -109,8 +111,7 @@ function formatAsk(row, spec, at) {
     if (typeof ask.floor === 'number') bits.push(`needs influence ${ask.floor} or higher`);
     bits.push(`now at ${typeof at === 'number' ? at : 0}`);
     const sentence = spec?.tells?.ask?.[key];
-    // An ask that opened a helpdesk form says it went through only once a request was answered
-    const unsent = row.helpdesk && row.sent !== true;
+    // An opened but unanswered helpdesk form must not claim it went through: no tail sentence
     const tail = typeof sentence === 'string' && sentence && !unsent ? ` ${sentence}` : '';
     return `${label}  ${bits.join(', ')}.${tail}`;
 }

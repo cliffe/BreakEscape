@@ -183,7 +183,8 @@ test('a form closed without sending leaves the ask not done: no "put the form th
     assert.deepEqual(state.grantedAsks, []);
     assert.equal(P.outcomeFor(state), 'walked_away');
     const shown = formatPretextTells(state, window.gameScenario.social.pretextNpcs[0], 0).join(' ');
-    assert.match(shown, /ASK OK/, 'the judge still said the influence was enough');
+    assert.match(shown, /ASK OPENED/, 'the form was opened, not answered');
+    assert.doesNotMatch(shown, /ASK OK/);
     assert.doesNotMatch(shown, /put the form through/);
     assert.equal(window.gameState.globalVariables.helpdesk_it_desk_result, '');
     await until(() => hangUp(), 'the Hang up choice');
