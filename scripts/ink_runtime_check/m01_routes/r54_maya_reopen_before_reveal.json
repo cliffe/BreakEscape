@@ -1,0 +1,10 @@
+{
+ "steps": [
+  {"note": "R54 (m01 R4): Maya reopened before she has revealed herself still asks if it is safe to talk; the short re-entry line is only for after the reveal."},
+  {"talk": "maya", "picks": ["That's right. I'm reviewing", "What message?"]},
+  {"said": ["forget I said anything"]},
+  {"talk": "maya", "reload": true, "picks": []},
+  {"said": ["Is it safe to talk?"],
+   "notSaid": ["Anything new? Keep your voice down"]}
+ ]
+}

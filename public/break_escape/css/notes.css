@@ -404,18 +404,69 @@
     box-sizing: border-box;
     max-width: 14em;
     overflow: hidden;
-    text-overflow: ellipsis;
     white-space: nowrap;
-    display: block;
+    display: flex;
+    padding: 0 6px;
     line-height: 28px;
+}
+/* "N of M" is always whole; only " in <container name>" takes the ellipsis. The leading space
+   of the name survives because white-space is pre. */
+.notes-pager-count {
+    flex: 0 0 auto;
+}
+.notes-pager-where {
+    flex: 0 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: pre;
 }
 .notes-pager-notice {
     flex-basis: 100%;
     text-align: center;
     color: white;
     font-size: 16px;
+    line-height: 16px;
+    min-width: 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
 }
 .notes-pager-notice:empty { display: none; }
+
+/* A file page in the notes reader (slice 2): the file's text is literal, line breaks kept */
+.notes-pager-file {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+/* The text reader's row (notes-pager-row--file) sits in the shell column under its window and
+   stays in the flow in landscape too, unlike the notes row's absolute bottom-left */
+.notes-minigame-nav-container.notes-pager-row--file {
+    flex-wrap: wrap;
+    justify-content: center;
+}
+
+/* Portrait phones: Prev, counter and Next on one line, the notice under them on one line (the
+   row is 68px, not about 150) */
+@media (max-width: 480px) and (orientation: portrait) {
+    .notes-minigame-nav-container--container {
+        display: grid;
+        grid-template-columns: auto minmax(0, 1fr) auto;
+        gap: 8px;
+        align-items: center;
+    }
+    .notes-minigame-nav-container--container .notes-minigame-counter {
+        max-width: 100%;
+        min-width: 0;
+    }
+    .notes-minigame-nav-container--container .notes-pager-notice {
+        grid-column: 1 / -1;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+}
 
 
 /* Edit interface styles */
@@ -559,6 +610,7 @@
     }
     .notes-minigame-nav-container { position: absolute; left: 24px; bottom: 16px; transform: none; flex-wrap: wrap; max-width: 28%; margin: 0; justify-content: flex-start; }
     .notes-minigame-nav-container--container .notes-minigame-counter { max-width: 100%; }
+    .notes-minigame-nav-container.notes-pager-row--file { position: static; max-width: none; }
 }
 
 
@@ -569,6 +621,26 @@
         height: calc(90vh - 12px);
         width: calc((90vh - 12px) * 165 / 205);
     }
+}
+
+/* The container row on a short landscape screen (proof 1: 180px, 6 lines beside the notebook).
+   Prev, counter and Next share one line, the notice sits under them on one line: 68px. The notes
+   row fills the gap left of the notebook (half the screen less half the page width); the text
+   reader's row spans its column. */
+@media (orientation: landscape) and (max-height: 640px) {
+    .notes-minigame-nav-container--container {
+        display: grid;
+        grid-template-columns: auto minmax(calc(7ch + 16px), 1fr) auto;
+        gap: 4px;
+        align-items: center;
+        width: calc(50vw - (100vh - 12px) * 165 / 410 - 32px);
+        max-width: none;
+    }
+    .notes-minigame-nav-container--container.notes-pager-row--file { width: auto; margin: 0 8px 4px; gap: 8px; }
+    .notes-minigame-nav-container--container .minigame-button.notes-minigame-nav-button { padding: 8px 4px; }
+    /* the counter keeps room for a whole "N of M" (the name takes the ellipsis) */
+    .notes-minigame-nav-container--container .notes-minigame-counter { min-width: calc(7ch + 16px); max-width: 100%; }
+    .notes-minigame-nav-container--container .notes-pager-notice { grid-column: 1 / -1; }
 }
 
 /* ── The note slip, stuck on the page (S7-notes, user pick 2026-11-15: torn) ────────────
