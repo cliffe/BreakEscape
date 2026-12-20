@@ -7,13 +7,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { dirname, join } from 'node:path';
 
 const js = join(dirname(fileURLToPath(import.meta.url)), '../../public/break_escape/js');
 const dataUrl = (src) => 'data:text/javascript;base64,' + Buffer.from(src).toString('base64');
 const read = (p) => readFileSync(join(js, p), 'utf8');
-const condTextSrc = () => read('utils/conditional-text.js').split("'./parse-literal.js'").join(`'file://${join(js, 'utils/parse-literal.js')}'`);
+const condTextSrc = () => read('utils/conditional-text.js').split("'./parse-literal.js'").join(`'${pathToFileURL(join(js, 'utils/parse-literal.js')).href}'`);
 
 globalThis.window = { gameState: { globalVariables: {} }, eventDispatcher: { on() {}, off() {}, emit() {} } };
 const grantStub = `export function grantFact(id) {

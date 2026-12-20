@@ -1,7 +1,7 @@
 // m02 D74: Hodan walks onto the ward with a bed pack after the first Bay B death. Two instances plus walkIn/walkOut, no engine feature.
 // Run with: node test/js/m02-hodan-bedpack.test.mjs
 import { readFileSync, existsSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { dirname, join } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import test from 'node:test';
@@ -24,7 +24,7 @@ const src = readFileSync(join(root, 'public/break_escape/js/systems/npc-manager.
 const start = src.indexOf('function safeEvaluateCondition(');
 const end = src.indexOf('\n}\n', start) + 3;
 globalThis.window = { gameState: { globalVariables: {} } };
-const { safeEvaluateCondition } = await import(`data:text/javascript;base64,${Buffer.from(`import { parseLiteral } from 'file://${join(root, 'public/break_escape/js/utils/parse-literal.js')}';\n${src.slice(start, end)}\nexport { safeEvaluateCondition };`).toString('base64')}`);
+const { safeEvaluateCondition } = await import(`data:text/javascript;base64,${Buffer.from(`import { parseLiteral } from '${pathToFileURL(join(root, 'public/break_escape/js/utils/parse-literal.js')).href}';\n${src.slice(start, end)}\nexport { safeEvaluateCondition };`).toString('base64')}`);
 const holds = (cond, G, ev) => { window.gameState.globalVariables = { ...SC.globalVariables, ...G }; return !!safeEvaluateCondition(cond, ev); };
 
 const npc = (room, id) => SC.rooms[room].npcs.find(n => n.id === id);

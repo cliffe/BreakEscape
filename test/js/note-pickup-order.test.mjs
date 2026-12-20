@@ -37,7 +37,7 @@ for (const rel of ['systems/forced-minigame-guard.js', 'systems/consumables.js',
 
 // interactions.js (real), its other imports stubbed
 const condText = readFileSync(join(js, 'utils/conditional-text.js'), 'utf8')
-    .replace("'./parse-literal.js'", `'file://${join(js, 'utils/parse-literal.js')}'`);
+    .replace("'./parse-literal.js'", `'${pathToFileURL(join(js, 'utils/parse-literal.js')).href}'`);
 const reqHint = readFileSync(join(js, 'systems/requires-item-hint.js'), 'utf8')
     .split("'../utils/conditional-text.js'").join(`'${dataUrl(condText)}'`);
 const stubs = {

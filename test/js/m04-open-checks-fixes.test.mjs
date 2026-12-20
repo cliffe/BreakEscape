@@ -5,7 +5,7 @@
 //   P4c-3 the optional "meet Vance" task completes from the hub as well as the first meeting.
 // Run with: node --test test/js/m04-open-checks-fixes.test.mjs
 import { readFileSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { dirname, join } from 'node:path';
 import { createRequire } from 'node:module';
 import test from 'node:test';
@@ -40,7 +40,7 @@ const TIMERS = JSON.parse(stripErb(balanced('[', erb.indexOf('[', erb.indexOf('"
 const dataUrl = (src) => 'data:text/javascript;base64,' + Buffer.from(src).toString('base64');
 globalThis.window = { gameState: { globalVariables: {} } };
 let src = readFileSync(join(js, 'ui/scenario-timer.js'), 'utf8');
-src = src.split("'../utils/parse-literal.js'").join(`'file://${join(js, 'utils/parse-literal.js')}'`)
+src = src.split("'../utils/parse-literal.js'").join(`'${pathToFileURL(join(js, 'utils/parse-literal.js')).href}'`)
     .split("'../utils/display-dashes.js'").join(`'${dataUrl('export const displayDashes = (s) => s;')}'`);
 const { ScenarioTimerUI } = await import(dataUrl(src));
 

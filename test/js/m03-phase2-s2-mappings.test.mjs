@@ -5,7 +5,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { dirname, join } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { countWords } from '../../scripts/ink_runtime_check/dialoguelint.mjs';
@@ -28,8 +28,8 @@ globalThis.window = { gameState: { globalVariables: {} }, eventDispatcher: { on(
 const mgr = readFileSync(join(js, 'systems/npc-manager.js'), 'utf8');
 const from = mgr.indexOf('function safeEvaluateCondition(');
 const to = mgr.indexOf('\n}\n', from) + 3;
-const { safeEvaluateCondition } = await import(dataUrl(`import { parseLiteral } from 'file://${join(js, 'utils/parse-literal.js')}';\n` + mgr.slice(from, to) +'\nexport { safeEvaluateCondition };'));
-const { ScenarioTimerDispatcher } = await import(dataUrl(readFileSync(join(js, 'ui/scenario-timer-dispatcher.js'), 'utf8').split("'../utils/parse-literal.js'").join(`'file://${join(js, 'utils/parse-literal.js')}'`).split("'../systems/apply-actions.js'").join(`'${dataUrl('export function applyActions() { return []; }')}'`)));
+const { safeEvaluateCondition } = await import(dataUrl(`import { parseLiteral } from '${pathToFileURL(join(js, 'utils/parse-literal.js')).href}';\n` + mgr.slice(from, to) +'\nexport { safeEvaluateCondition };'));
+const { ScenarioTimerDispatcher } = await import(dataUrl(readFileSync(join(js, 'ui/scenario-timer-dispatcher.js'), 'utf8').split("'../utils/parse-literal.js'").join(`'${pathToFileURL(join(js, 'utils/parse-literal.js')).href}'`).split("'../systems/apply-actions.js'").join(`'${dataUrl('export function applyActions() { return []; }')}'`)));
 
 const npcs = {};
 for (const r of Object.values(sc.rooms)) for (const n of r.npcs || []) npcs[n.id] = n;

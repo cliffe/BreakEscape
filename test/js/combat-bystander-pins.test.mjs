@@ -5,7 +5,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { dirname, join } from 'node:path';
 
 const js = join(dirname(fileURLToPath(import.meta.url)), '../../public/break_escape/js');
@@ -15,7 +15,7 @@ const hc = await import(dataUrl(read('systems/hostile-config.js')));
 const { COMBAT_CONFIG } = await import(dataUrl(read('config/combat-config.js')));
 const { resolveChaseRange } = await import(dataUrl(read('systems/npc-chase-leash.js')));
 const FS = await import(dataUrl(read('systems/fight-styles.js')));
-const { evaluateGlobalCondition } = await import(dataUrl(read('utils/global-condition.js').replace("'./parse-literal.js'", `'file://${join(js, 'utils/parse-literal.js')}'`)));
+const { evaluateGlobalCondition } = await import(dataUrl(read('utils/global-condition.js').replace("'./parse-literal.js'", `'${pathToFileURL(join(js, 'utils/parse-literal.js')).href}'`)));
 
 const caShaped = { rooms: { office: { npcs: [{ id: 'clerk', behavior: { facePlayer: true } }, { id: 'boss' }] } } };
 

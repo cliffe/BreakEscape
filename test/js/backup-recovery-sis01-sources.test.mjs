@@ -7,7 +7,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { renderScenario } from './helpers/mapping-sim.mjs';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { dirname, join } from 'node:path';
 
 for (const k of ['log', 'info', 'debug', 'warn', 'error']) console[k] = () => {};
@@ -30,7 +30,7 @@ let base = read('minigames/framework/base-minigame.js');
 base = base.split("'../../utils/display-dashes.js'").join(`'${dashes}'`).split("'../../utils/escape-html.js'").join(`'${escapeUrl}'`);
 let src = read('minigames/backup-recovery/backup-recovery-minigame.js');
 src = src.split("'../framework/base-minigame.js'").join(`'${dataUrl(base)}'`).split("'../../utils/display-dashes.js'").join(`'${dashes}'`)
-    .split("'../../utils/global-condition.js'").join(`'${dataUrl(read('utils/global-condition.js').split("'./parse-literal.js'").join(`'file://${join(js, 'utils/parse-literal.js')}'`))}'`);
+    .split("'../../utils/global-condition.js'").join(`'${dataUrl(read('utils/global-condition.js').split("'./parse-literal.js'").join(`'${pathToFileURL(join(js, 'utils/parse-literal.js')).href}'`))}'`);
 const { BackupRecoveryMinigame } = await import(dataUrl(src));
 
 function open(globals) {
