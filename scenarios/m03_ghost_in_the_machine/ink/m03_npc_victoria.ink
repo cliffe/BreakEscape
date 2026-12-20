@@ -496,7 +496,7 @@ Narrator: Back at the board. The cloner finds her badge again and starts a fresh
 { not read_dropped:
     Victoria Sterling: Real kit, every box of it. We leave the holes in on purpose.
 }
-* {not asked_lab_services} [What kind of services do you run in the lab environment?]
+* {not asked_lab_services} [What's running in there?]
     ~ asked_lab_services = true
     Victoria Sterling: FTP, a web host, some legacy services. There's a distcc box on there we keep telling the students not to touch.
     -> clone_check_1
@@ -534,7 +534,7 @@ Narrator: Back at the board. The cloner finds her badge again and starts a fresh
 }
 ~ read_checked = true
 Narrator: Halfway. The cloner is still reading.
-* {not clone_check_1_heard} [How do you determine pricing for a zero-day vulnerability?]
+* {not clone_check_1_heard} [What does a zero-day go for?]
     ~ clone_check_1_heard = true
     // D2-6: oblique by day; the night line ("You priced the bodies in") says it.
     Victoria Sterling: CVSS is the floor. After that, it's what the buyer's target can't afford to lose. Some sectors can't afford to lose anything.
@@ -872,9 +872,9 @@ Victoria Sterling: A desk instead of a cell. Fine.
     // R1 fix (M5): she only knows the player has met him, not what he said to SAFETYNET.
     Victoria Sterling: And Foster. Whatever he's told you, he keeps quiet now, or I'm no use to you.
 }
-Victoria Sterling: You've read the directive, so you know it's weeks. I know which week, and where.
+Victoria Sterling: You've got my drive. Whatever's on it, I know which week, and where.
 Narrator: She lets the bag slide off her shoulder onto the desk.
-Victoria Sterling: I don't have the Architect's name. Nobody does. But I have the comms protocol, the rails the money moves on, and the Phase 2 window.
+Victoria Sterling: I don't have the Architect's name. Nobody does. But I have the comms protocol and the rails the money moves on.
 Victoria Sterling: Some of what they bought from me is already installed.
 Victoria Sterling: You didn't move me. You're simply a better bet than a shallow grave.
 ~ victoria_fate = "recruited"
