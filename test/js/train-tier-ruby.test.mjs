@@ -11,13 +11,12 @@ import { dirname, join } from 'node:path';
 import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, realpathSync, rmSync, chmodSync, existsSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { createServer } from 'node:net';
+import { trainEnv } from './helpers/train-env.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const top = join(here, '..', '..');
-// Outer-train settings (tier, bases, gate, the bot's TRAIN_CHECK_SKIP_* rerun flags) and node --test's NODE_TEST_CONTEXT stay out.
-const { TRAIN_CHECK_TIER: _t, TRAIN_TIER_BASE: _b, MAPDRIFT_BASE: _m, SHELL_X: _s, NODE_TEST_CONTEXT: _c, TRAIN_CHECK_SKIP_RAILS: _sr,
-    TRAIN_CHECK_SKIP_JS: _sj, TRAIN_CHECK_SKIP_CORPUS: _sc, TRAIN_TIER_GATE: _g, TRAIN_TIER_GATE_MAX_AGE: _ga, RUBY: _r,
-    TRAIN_CHECK_PRINT_TIER: _pt, ...cleanEnv } = process.env;
+// The outer train's settings stay out (helpers/train-env.mjs says which and why); so does RUBY, which the stubs set.
+const { RUBY: _r, ...cleanEnv } = trainEnv();
 let root, repo, stubs, env, port;
 
 function git(cwd, ...args) {
