@@ -2297,7 +2297,8 @@ module BreakEscape
       # Review R4 M1 and m2: a KO only for an NPC the player can have knocked out
       ko_claim = state_changes.respond_to?(:[]) && (state_changes['isKO'] == true || state_changes[:isKO] == true)
       # Gap B: a dropped room-GET met write must not turn the player's own KO away
-      npc_met_or_record!(npc_id) if ko_claim
+      # (after the koImmune / phone check, so a refused KO writes nothing)
+      npc_met_or_record!(npc_id) if ko_claim && ko_claimable_room_npc_ids.include?(npc_id)
       if ko_claim && !npc_ko_claimable?(npc_id)
         Rails.logger.warn "[BreakEscape] KO of #{npc_id} refused: not met, not a room NPC, or koImmune"
         return false

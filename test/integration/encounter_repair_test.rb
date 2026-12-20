@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require 'test_helper'
+require_relative '../support/access_work_scenario'
 
 module BreakEscape
   # Gap B (encounter repair-then-retry): when the room GET's met write was dropped, the write paths
@@ -12,6 +13,12 @@ module BreakEscape
 
     STORY = 'scenarios/ink/test-npc.json'
     GIFT = { 'type' => 'notes', 'id' => 'clerk_note', 'name' => 'Note', 'takeable' => true }.freeze
+
+    CLONER = { 'type' => 'rfid_cloner', 'id' => 'cloner', 'name' => 'Cloner' }.freeze
+    CARD = { 'card_id' => 'clerk_card', 'name' => 'Badge', 'rfid_protocol' => 'EM4100', 'rfid_data' => { 'hex' => '0102030405', 'facility' => 1, 'card_number' => 7 } }.freeze
+    HANDOVER = [{ 'at' => 20, 'do' => 'emit', 'event' => 'gave_up' }].freeze
+    # a phone item no ink offers: owner-bound, so a give of it is refused by the owner-bound check
+    PHONE = { 'type' => 'phone_friendface', 'id' => 'held_phone', 'name' => 'Phone', 'takeable' => true }.freeze
 
     # Drops the first save! that would persist `npc` in encounteredNPCs. mode :raise raises a
     # harmless StatementInvalid; mode :sql runs a statement Postgres rejects first, so the
@@ -49,8 +56,8 @@ module BreakEscape
       npc = ->(id, extra = {}) { { 'id' => id, 'displayName' => id, 'npcType' => 'person', 'storyPath' => STORY, 'position' => { 'x' => 3, 'y' => 3 } }.merge(extra) }
       lobby = { 'type' => 'room_office', 'locked' => false, 'connections' => { 'south' => 'locked_office' },
                 'npcs' => [npc.call('clerk', 'itemsHeld' => [GIFT],
-                                             'rfidCard' => { 'card_id' => 'clerk_card', 'name' => 'Clerk badge', 'rfid_protocol' => 'EM4100', 'rfid_data' => { 'hex' => '0102030405', 'facility' => 1, 'card_number' => 7 } },
-                                             'workarounds' => [{ 'at' => 20, 'do' => 'emit', 'event' => 'clerk_gave_up' }]),
+                                             'rfidCard' => CARD, 'workarounds' => HANDOVER),
+                           npc.call('phoner', 'itemsHeld' => [PHONE]),
                            npc.call('gated', 'itemsHeld' => [{ 'type' => 'notes', 'id' => 'gated_note', 'name' => 'Gated', 'takeable' => true, 'giveRequires' => { 'holding' => 'never_held' } }])] + extra_npcs }
       scenario = {
         'startRoom' => 'lobby',
@@ -62,7 +69,8 @@ module BreakEscape
           'lobby' => lobby,
           'locked_office' => { 'type' => 'room_office', 'locked' => true, 'lockType' => 'pin', 'requires' => '4821',
                                'connections' => { 'north' => 'lobby' },
-                               'npcs' => [npc.call('guard', 'itemsHeld' => [GIFT.merge('id' => 'guard_note')])] }
+                               'npcs' => [npc.call('guard', 'itemsHeld' => [GIFT.merge('id' => 'guard_note')], 'rfidCard' => CARD.merge('card_id' => 'guard_card'),
+                                                    'workarounds' => HANDOVER)] }
         }
       }.merge(scenario_extra)
       state = { 'currentRoom' => 'lobby', 'unlockedRooms' => unlocked, 'unlockedObjects' => [], 'inventory' => inventory,
@@ -101,11 +109,21 @@ module BreakEscape
     end
 
     def clone(npc)
-      post clone_card_game_url(@game), params: { card_id: 'clerk_card', npc_id: npc }, as: :json
+      post clone_card_game_url(@game), params: { card_id: "#{npc}_card", npc_id: npc }, as: :json
       response.status
     end
 
-    CLONER = { 'type' => 'rfid_cloner', 'id' => 'cloner', 'name' => 'Cloner' }.freeze
+    # a hand-over the player has made and not yet spent, so only the met record stands in the way
+    def seed_handed(npc)
+      state = @game.reload.player_state
+      state['npcFrustration'] = { npc => { 'handed' => { '0' => { 'hand' => 1, 'time' => Time.now.to_f - 600 } } } }
+      @game.update!(player_state: state)
+    end
+
+    def hand_over(npc)
+      post npc_workaround_game_url(@game), params: { npc_id: npc, index: 0, hand: 1, dropped: true }, as: :json
+      response.status
+    end
 
     # ---------------- repair at each write path ----------------
 
@@ -138,12 +156,35 @@ module BreakEscape
       assert_includes met, 'clerk'
     end
 
-    test 'a dropped room-GET write: the hand-over report records met (the hand-over itself still needs a handed record)' do
+    test 'a dropped room-GET write: a valid hand-over completes and records met' do
       build
       drop_write_for('clerk')
-      post npc_workaround_game_url(@game), params: { npc_id: 'clerk', index: 0, hand: 1 }, as: :json
-      assert_equal 403, response.status
+      seed_handed('clerk')
+      assert_equal 200, hand_over('clerk')
       assert_includes met, 'clerk'
+    end
+
+    test 'a hand-over refused for another reason (no handed record) writes no met record' do
+      build
+      drop_write_for('clerk')
+      assert_equal 403, hand_over('clerk')
+      assert_not_includes met, 'clerk'
+    end
+
+    test 'a refused give (owner-bound item the NPC does not offer) writes no met record' do
+      build
+      drop_write_for('phoner')
+      status, message = give('phoner', PHONE)
+      assert_equal 422, status
+      assert_match(/NPC (does not give this item|not encountered)/, message)
+      assert_not_includes met, 'phoner'
+    end
+
+    test 'a refused KO (koImmune NPC in a reached room) writes no met record' do
+      build(extra_npcs: [{ 'id' => 'immune', 'displayName' => 'immune', 'npcType' => 'person', 'koImmune' => true, 'position' => { 'x' => 4, 'y' => 4 } }])
+      drop_write_for('immune')
+      assert_not_equal 200, ko('lobby', 'immune')
+      assert_not_includes met, 'immune'
     end
 
     # ---------------- nothing extra is written ----------------
@@ -187,6 +228,25 @@ module BreakEscape
       assert_not_includes met, 'guard'
     end
 
+    test 'an NPC in an unreached room is refused, with nothing recorded, at the card clone' do
+      build(inventory: [CLONER])
+      assert_equal 403, clone('guard')
+      assert_not_includes met, 'guard'
+      # control: the same clone for the reached-room NPC works once her write was dropped
+      drop_write_for('clerk')
+      assert_equal 200, clone('clerk')
+    end
+
+    test 'an NPC in an unreached room is refused, with nothing recorded, at the hand-over' do
+      build
+      seed_handed('guard')
+      assert_equal 403, hand_over('guard')
+      assert_not_includes met, 'guard'
+      # control: the identical seeded hand-over for a reached-room NPC succeeds
+      seed_handed('clerk')
+      assert_equal 200, hand_over('clerk')
+    end
+
     # ---------------- a real failing SQL write ----------------
 
     test 'a real failing SQL write inside the room GET keeps the room response and its unlock' do
@@ -203,15 +263,36 @@ module BreakEscape
       assert_includes met, 'clerk'
     end
 
-    test 'a failing SQL write in the room GET does not lose the auto-unlock of a room the request opens' do
-      build
-      # the player holds the lock's key, so GET /room for the office would auto-unlock; the lobby
-      # request is the one whose write fails, so the unlock under test is the lobby start-room state
+    # The start room is not yet in unlockedRooms, so the GET auto-unlocks it (and saves) before the
+    # encounter write. Without the savepoint the failed write aborts the transaction and the unlock is lost.
+    test 'a failing SQL write in the room GET does not lose the auto-unlock the same request made' do
+      build(unlocked: [])
+      assert_not_includes @game.reload.player_state['unlockedRooms'], 'lobby'
       DropEncounterSave.npc = 'clerk'
       DropEncounterSave.mode = :sql
       get room_game_url(@game, room_id: 'lobby')
+      assert_equal 1, DropEncounterSave.fired
       assert_equal 200, response.status
       assert_includes @game.reload.player_state['unlockedRooms'], 'lobby'
+    end
+
+    # m2: the metAt noted for an NPC that can fail must not survive a failed encounter write
+    test 'a failed encounter write restores the metAt it noted' do
+      scenario = AccessWorkScenario.scenario
+      state = { 'currentRoom' => 'lobby', 'unlockedRooms' => %w[lobby office], 'unlockedObjects' => [], 'inventory' => [],
+                'encounteredNPCs' => [], 'globalVariables' => {}, 'notes' => [], 'health' => 100,
+                'objectivesState' => { 'tasks' => {}, 'aims' => {} } }
+      game = Game.create!(mission: @mission, player: @owner, scenario_data: scenario, player_state: state)
+      controller = GamesController.new
+      controller.instance_variable_set(:@game, game)
+      room_data = game.filtered_room_data('office')
+      assert room_data['npcs'].any? { |n| n['id'] == 'dana' }
+      DropEncounterSave.npc = 'dana'
+      DropEncounterSave.mode = :raise
+      controller.send(:track_npc_encounters, 'office', room_data)
+      assert_equal 1, DropEncounterSave.fired
+      assert_not_includes game.player_state['encounteredNPCs'], 'dana'
+      assert_nil game.player_state.dig('npcFrustration', 'dana', 'metAt')
     end
 
     # ---------------- hostile inputs ----------------
@@ -234,19 +315,43 @@ module BreakEscape
       assert_empty met
     end
 
-    test 'an NPC the scenario removed is not repaired' do
-      build(removed: %w[gated])
-      status, = give('gated', { 'type' => 'notes', 'id' => 'gated_note' })
-      assert_not_equal 200, status
-      assert_not_includes met, 'gated'
+    test 'an NPC the scenario removed is refused (422 NPC not encountered) and nothing is recorded' do
+      build(removed: %w[clerk])
+      status, message = give('clerk', GIFT)
+      assert_equal 422, status
+      assert_match(/NPC not encountered: clerk|Item not found in scenario/, message)
+      assert_empty met
+      assert_equal 422, converse('t_clerk').first
+      assert_empty met
     end
 
-    test 'an account-only NPC (in no room) is not repaired' do
+    # the shape of deskadmin in scenarios/test_ops_privilege (an account with no person behind it),
+    # placed in the reached lobby with an item so a give could name it
+    DESKADMIN = { 'id' => 'deskadmin', 'displayName' => 'deskadmin', 'npcType' => 'person', 'accountOnly' => true, 'staff' => false,
+                  'role' => 'it', 'creds' => { 'username' => 'deskadmin', 'password' => 'x', 'admin' => true, 'accountKind' => 'local', 'localTo' => %w[desk_a] },
+                  'itemsHeld' => [GIFT.merge('id' => 'desk_note')] }.freeze
+
+    test 'an account-only NPC in a reached room is not repaired and its give is refused' do
+      build(extra_npcs: [DESKADMIN.deep_dup])
+      assert_not @game.npc_met_or_record!('deskadmin')
+      status, message = give('deskadmin', GIFT.merge('id' => 'desk_note'))
+      assert_equal 422, status
+      assert_match(/NPC not encountered: deskadmin|Item not found in scenario/, message)
+      assert_not_includes met, 'deskadmin'
+    end
+
+    test 'npc_met_or_record! refuses an array, hash, huge or unknown id and an NPC in no room' do
       build
-      assert_not Game.find(@game.id).npc_met_or_record!('account_only_ghost')
+      assert_not @game.npc_met_or_record!('account_only_ghost')
       assert_not @game.npc_met_or_record!(%w[clerk])
       assert_not @game.npc_met_or_record!({ 'a' => 1 })
       assert_not @game.npc_met_or_record!('x' * 10_000)
+      assert_empty met
+    end
+
+    test 'a KO with an array npcId is refused and writes nothing' do
+      build
+      assert_not_equal 200, ko('lobby', %w[clerk])
       assert_empty met
     end
 
