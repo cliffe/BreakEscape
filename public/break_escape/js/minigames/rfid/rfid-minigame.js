@@ -22,6 +22,14 @@ import { detectProtocol } from './rfid-protocols.js';
 // A refused card stays on screen this long, or until the player taps the screen (5 s, as
 // long as the shortest error toast: PHYSICAL_PENTEST_FEEDBACK_PLAN_ENGINE.md 7).
 export const DENIAL_HOLD_MS = 5000;
+// A refusal that carries the scenario's own line is held longer, to be read: 60 ms a
+// character of the detail, at most 12 s. A tap still ends it.
+export const DENIAL_HOLD_MAX_MS = 12000;
+export const DENIAL_READ_MS_PER_CHAR = 60;
+export function denialHoldMs(detail, hasScenarioLine) {
+    if (!hasScenarioLine || typeof detail !== 'string') return DENIAL_HOLD_MS;
+    return Math.min(DENIAL_HOLD_MAX_MS, Math.max(DENIAL_HOLD_MS, detail.length * DENIAL_READ_MS_PER_CHAR));
+}
 
 /** The toast after a copy is saved: what was copied, and where it is used. */
 export function savedCardConfirmation(cardData) {
@@ -73,6 +81,13 @@ export class RFIDMinigame extends MinigameScene {
         // `requires` at all, so it still counts as a reader.
         this.accessList = params.accessList === true && typeof params.requestAccess === 'function';
         this._accessPending = false;
+        // The reader's own refusal line (an object's `accessDeniedLine`), plain text, replaces the
+        // engine's "this reader doesn't take that card" sentence, but only where the server
+        // decides at the access list: the line is written about that list, so a local `requires`
+        // refusal (a mixed lock) keeps the engine's sentence. Same 1-199 rule as unlock-system.js
+        // (ACCESS_DENIED_LINE_MAX; not imported, so the minigame stays free of the unlock system).
+        const deniedLine = typeof params.accessDeniedLine === 'string' ? params.accessDeniedLine.trim() : '';
+        this.accessDeniedLine = this.accessList && deniedLine && deniedLine.length <= 199 && !/[\r\n]/.test(deniedLine) ? deniedLine : null;
         // The lock has a second step (set by startRFIDMinigame from the lock's data): a read or a
         // played-back copy says only that the card was read, not that anything opened
         this.secondStep = params.secondStep === true;
@@ -205,7 +220,7 @@ export class RFIDMinigame extends MinigameScene {
                 emulated: false,
                 back: () => this.ui.showTapInterface(),
                 deniedTitle: 'Access Denied',
-                deniedDetail: `${name || 'This card'} is not cleared for this reader.`
+                deniedDetail: this._wrongCardDetail(`${name || 'This card'} is not cleared for this reader.`, false)
             });
             return;
         }
@@ -225,7 +240,7 @@ export class RFIDMinigame extends MinigameScene {
             this.animations.showTapFailure();
             const name = card.scenarioData?.name || 'This card';
             this._showDenial('Access Denied', () => this.ui.showTapInterface(), 'wrong_card',
-                `${name} is not the card this reader wants.`);
+                this._wrongCardDetail(`${name} is not the card this reader wants.`, false));
         }
     }
 
@@ -241,6 +256,16 @@ export class RFIDMinigame extends MinigameScene {
         this.cloneFrom = 'inventory';
         this.cloneSource = null;
         this.ui.showReadingScreen();
+    }
+
+    /**
+     * The detail for a wrong card or copy at a reader with the scenario's own refusal line:
+     * the line for a tapped card, "The clone works. " and the line for a played-back copy.
+     * Without a line, the engine's sentence.
+     */
+    _wrongCardDetail(fallback, emulated) {
+        if (!this.accessDeniedLine) return fallback;
+        return emulated ? `The clone works. ${this.accessDeniedLine}` : this.accessDeniedLine;
     }
 
     /**
@@ -277,7 +302,7 @@ export class RFIDMinigame extends MinigameScene {
         };
         this._denial = {
             screen, onTap, onKey,
-            timer: setTimeout(finish, DENIAL_HOLD_MS),
+            timer: setTimeout(finish, denialHoldMs(detail, !!this.accessDeniedLine && typeof detail === 'string' && detail.includes(this.accessDeniedLine))),
             // Listen from the next tick, so the click (or Enter) that tapped the card doesn't count
             armTimer: setTimeout(() => {
                 if (done || !screen) return;
@@ -477,7 +502,7 @@ export class RFIDMinigame extends MinigameScene {
                 isUIDOnly,
                 back: () => this.ui.showSavedCards(),
                 deniedTitle: 'Card not accepted',
-                deniedDetail: `The clone works, but this reader doesn't take ${savedCard.name || 'that card'}.`
+                deniedDetail: this._wrongCardDetail(`The clone works, but this reader doesn't take ${savedCard.name || 'that card'}.`, true)
             });
             return;
         }
@@ -520,7 +545,7 @@ export class RFIDMinigame extends MinigameScene {
 
             // The clone ran; this reader just doesn't take that card
             this._showDenial('Card not accepted', () => this.ui.showSavedCards(), 'wrong_card',
-                `The clone works, but this reader doesn't take ${savedCard.name || 'that card'}.`);
+                this._wrongCardDetail(`The clone works, but this reader doesn't take ${savedCard.name || 'that card'}.`, true));
         }
     }
 

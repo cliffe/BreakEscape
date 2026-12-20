@@ -1,5 +1,5 @@
 // scripts/validate_social/options.rb: the late-option lints (MECHANICS_AUDIT packet M3):
-// hintsByFactor, labelBy, checklistTiming, mirrorToBehavior and lockedHint.
+// hintsByFactor, labelBy, checklistTiming, mirrorToBehavior, lockedHint and accessDeniedLine.
 // One fixture per option under test/js/fixtures/social_options. The lints are called in-process
 // (never the bare CLI, which rewrites graphs and compiled ink).
 // Run with: bundle exec node --test test/js/validator-social-options.test.mjs
@@ -128,11 +128,32 @@ test('lockedHint: runs without a social key; wrong type, blank and unlocked are 
   assert.equal(issues.length, 3, issues.join('\n'));
 });
 
+test('accessDeniedLine: bad values are errors; unused, door-level and list-naming lines warn; good ones are quiet', { skip }, () => {
+  const json = load('access_denied_line');
+  assert.equal(json.social, undefined);
+  const issues = lint(json).filter((s) => s.includes('accessDeniedLine'));
+  for (const id of ['good', 'clean', 'quiet', 'title_the', 'title_dr', 'padded']) has(issues, new RegExp(`objects\\[${json.rooms.office.objects.findIndex((o) => o.id === id)}\\]`), 0);
+  const at = (id) => `/rooms/office/objects\\[${json.rooms.office.objects.findIndex((o) => o.id === id)}\\]`;
+  has(issues, new RegExp(`❌.*${at('num')} accessDeniedLine must be a non-empty string \\(got a number\\)`));
+  has(issues, new RegExp(`❌.*${at('blank')} accessDeniedLine must be a non-empty string \\(got an empty string\\)`));
+  has(issues, new RegExp(`❌.*${at('long')} accessDeniedLine is 200 chars; keep it under 200`));
+  has(issues, new RegExp(`❌.*${at('markup')} accessDeniedLine must be plain text`));
+  has(issues, new RegExp(`❌.*${at('brk')} accessDeniedLine must be one line`));
+  has(issues, new RegExp(`⚠️.*${at('pin')} accessDeniedLine is never shown: only an rfid reader with an access list`));
+  has(issues, new RegExp(`⚠️.*${at('noaccess')} accessDeniedLine is never shown: only an rfid reader with an access list`));
+  has(issues, new RegExp(`⚠️.*${at('names')} accessDeniedLine names who is on the list \\("Dana Reyes"\\)`));
+  has(issues, new RegExp(`⚠️.*${at('namesid')} accessDeniedLine names who is on the list \\("dana"\\)`));
+  has(issues, new RegExp(`⚠️.*${at('firstname')} accessDeniedLine names who is on the list \\("Morgan"\\)`));
+  has(issues, /⚠️.*\/rooms\/yard accessDeniedLine is never shown: doors do not read it/);
+  has(issues, /⚠️.*\/rooms\/yard\/doors\[0\] accessDeniedLine is never shown: doors do not read it/);
+  assert.equal(issues.length, 12, issues.join('\n'));
+});
+
 test('a scenario without the options raises none of these lints', { skip }, () => {
   const json = load('checklist_timing');
   delete json.social.mailClient.checklistTiming;
   const issues = lint(json);
-  assert.deepEqual(issues.filter((s) => /hintsByFactor|labelBy|checklistTiming|mirrorToBehavior|lockedHint/.test(s)), []);
+  assert.deepEqual(issues.filter((s) => /hintsByFactor|labelBy|checklistTiming|mirrorToBehavior|lockedHint|accessDeniedLine/.test(s)), []);
 });
 
 test('a report-workstation with no social.engagement.report warns; with one it is quiet', { skip }, () => {

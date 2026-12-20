@@ -5745,6 +5745,13 @@
     "gate_npc"
    ]
   },
+  "test_copier_denied_line": {
+   "fightDifficulty": "story",
+   "hostile": {},
+   "defaultNpcs": [
+    "sam"
+   ]
+  },
   "test_deduction_ko_fight": {
    "fightDifficulty": "standard",
    "hostile": {
