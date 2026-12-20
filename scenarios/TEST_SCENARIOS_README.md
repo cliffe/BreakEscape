@@ -284,6 +284,16 @@ Voiced call (`ink/hotline.ink`, a ringer call):
 
 Unit cover: `test/js/player-damage-interrupt.test.mjs` (first-hit section), `test/js/phone-ring-hit-cut.test.mjs` (the held call). No seed: nothing is random.
 
+## test_combat_ko: combat ends when the last hostile is knocked out (20 Dec 2026)
+
+One room. The player starts with the HUD phone (contact `tipster`). The `ambusher` is hostile at load (4 HP a hit every 2 s, 30 HP) and is the only hostile. Knocking him out fires `npc_ko:ambusher`, which has two mappings: the calm `chief` (x 2, y 4) opens a person-chat, and the `tipster` opens a phone thread.
+1. Start the scenario. Walk towards the Ambusher until he comes for you and lands a hit (HP drops below 100).
+2. Punch him with F (real input, from the front) until he is down.
+3. Expected: the Chief's chat opens at once, inside the 4 s after his last hit. No "Chief wants to talk to you. It opens when the fight is over." toast and no "Tipster sent a message" one. The Tipster thread follows when the Chief's chat is closed.
+4. Before the fix (head d3dd8ec7b2), step 3 showed those toasts and held the chat for about 4 s after the last hit.
+Unit cover: `test/js/phone-defer-combat.test.mjs` (the last four tests). To check a hostile still up keeps the hold, add a second hostile in the unit test; no live case here.
+
+
 ---
 
 ---

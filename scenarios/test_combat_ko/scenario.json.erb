@@ -1,0 +1,94 @@
+{
+  "scenario_id": "test_combat_ko",
+  "scenario_name": "Test: combat ends when the last hostile is knocked out",
+  "scenario_brief": "TEST (m08 route P-m29): one room, one hostile Ambusher (hits for 4 every 2 s), a calm Chief and a Tipster on your phone. Fight the Ambusher with F (punch). The moment he is knocked out, the Chief's chat opens and a Tipster text arrives, with no 'It opens when the fight is over.' toast, even though he hit you seconds earlier. Nothing here unlocks anything. See TEST_SCENARIOS_README.md.",
+  "endGoal": "Engine test. No win condition.",
+  "version": "1.0",
+  "show_scenario_brief": "never",
+  "startRoom": "office",
+  "startPosition": { "x": 3, "y": 7 },
+
+  "player": {
+    "id": "player",
+    "displayName": "Investigator",
+    "spriteSheet": "female_hacker_hood_v2"
+  },
+
+  "globalVariables": {},
+
+  "startItemsInInventory": [
+    {
+      "type": "phone",
+      "name": "Your Phone",
+      "takeable": true,
+      "phoneId": "player_phone",
+      "npcIds": ["tipster"],
+      "observations": "The HUD phone."
+    }
+  ],
+
+  "rooms": {
+    "office": {
+      "type": "room_hstack_w11",
+      "door_sign": "Office",
+      "connections": {},
+      "npcs": [
+        {
+          "id": "ambusher",
+          "displayName": "Ambusher",
+          "npcType": "person",
+          "gender": "male",
+          "_comment": "The only hostile. Hits for 4 every 2 s, so the player is inside the 4 s quiet window when he falls.",
+          "position": { "x": 6, "y": 6 },
+          "spriteSheet": "male_security_guard_v2",
+          "spriteTalk": "assets/characters/male_security_guard_talk.png",
+          "storyPath": "scenarios/ink/generic-npc.json",
+          "currentKnot": "start",
+          "behavior": {
+            "hostile": { "startHostile": true, "chaseSpeed": 90, "aggroDistance": 120, "chaseRange": 200, "attackDamage": 4, "attackCooldown": 2000, "maxHP": 30, "pauseToAttack": true }
+          }
+        },
+        {
+          "id": "chief",
+          "displayName": "Chief",
+          "npcType": "person",
+          "gender": "male",
+          "_comment": "Calm. Knocking the ambusher out opens this chat at once. Before the fix a toast said 'Chief wants to talk to you. It opens when the fight is over.' after the fight was won.",
+          "position": { "x": 2, "y": 4 },
+          "spriteSheet": "male_security_guard_v2",
+          "spriteTalk": "assets/characters/male_security_guard_talk.png",
+          "storyPath": "scenarios/test_combat_ko/ink/chief.json",
+          "currentKnot": "start",
+          "eventMappings": [
+            {
+              "eventPattern": "npc_ko:ambusher",
+              "conversationMode": "person-chat",
+              "background": "assets/backgrounds/hq1.png",
+              "targetKnot": "start",
+              "onceOnly": true,
+              "cooldown": 0
+            }
+          ]
+        },
+        {
+          "id": "tipster",
+          "displayName": "Tipster",
+          "npcType": "phone",
+          "phoneId": "player_phone",
+          "storyPath": "scenarios/test_combat_ko/ink/tipster.json",
+          "currentKnot": "start",
+          "eventMappings": [
+            {
+              "eventPattern": "npc_ko:ambusher",
+              "conversationMode": "phone-chat",
+              "targetKnot": "start",
+              "onceOnly": true,
+              "cooldown": 0
+            }
+          ]
+        }
+      ],
+      "objects": []
+    }
+  }
+}
