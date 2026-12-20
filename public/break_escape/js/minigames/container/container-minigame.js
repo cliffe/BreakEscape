@@ -397,7 +397,7 @@ export function noteWasRepeat(containerState) {
  * NPC containers and takeable containers (the Take Container button) keep their own return.
  */
 export function lastNoteClosesToWorld(containerState) {
-    if (!containerState || !containerState.itemToTake) return false;
+    if (!containerState || !(containerState.itemToTake || containerState.takenAtOpen)) return false;
     if (!Array.isArray(containerState.contents) || containerState.contents.length !== 0) return false;
     const ci = containerState.containerItem;
     return !containerState.npcOptions
@@ -424,6 +424,26 @@ export function isPageableNote(item) {
         && item.locked !== true && item.readDisplay !== 'gameDisplay';
 }
 
+/**
+ * Whether a click on this item would open it in the text-file reader and nothing else: a
+ * text_file with text (variants resolved) that is not locked, not shown in the game display,
+ * not withheld by an NPC give-gate and not a minigame object.
+ */
+export function isPageableFile(item) {
+    const text = item ? resolveObjectField(item, 'text', null) : null;
+    return !!item && item.type === 'text_file' && typeof text === 'string' && text !== ''
+        && item.locked !== true && item.readDisplay !== 'gameDisplay'
+        && item.textWithheld !== true && !item.minigameId;
+}
+
+/** A note or a file that pages. */
+export function isPageableItem(item) {
+    return isPageableNote(item) || isPageableFile(item);
+}
+
+// The title of the toast for a file taken as it opened (a note's is "Note Added")
+const FILE_NOTICE_TITLE = 'Item Added';
+
 /** A stable key for a note in a paging session: its id, else type, name and place among its twins. */
 export function pagerKey(item, ordinal) {
     return item.id || `${item.type}:${item.name}:${ordinal}`;
@@ -434,17 +454,21 @@ export function pagerKey(item, ordinal) {
  * display order. Null when the clicked item is not pageable or fewer than two are.
  */
 export function startPagerSession(contents, item, owner) {
-    if (!isPageableNote(item)) return null;
+    if (!isPageableItem(item)) return null;
     const seen = new Map();
     const entries = [];
     for (const it of contents || []) {
         const twin = `${it.type}:${it.name}`;
         const ordinal = seen.get(twin) || 0;
         seen.set(twin, ordinal + 1);
-        if (!isPageableNote(it)) continue;
+        if (!isPageableItem(it)) continue;
+        const isFile = it.type === 'text_file';
         entries.push({
-            key: pagerKey(it, ordinal), item: it, name: it.name, text: it.text,
-            kept: it.addToNotes === false || !!it.storeIn, read: false
+            key: pagerKey(it, ordinal), item: it, name: it.name,
+            text: isFile ? resolveObjectField(it, 'text', '') : it.text,
+            observations: isFile ? String(resolveObjectField(it, 'observations', '') || '') : '',
+            kind: isFile ? 'file' : 'note', takeable: isFile ? it.takeable === true : undefined,
+            kept: !isFile && (it.addToNotes === false || !!it.storeIn), read: false
         });
     }
     if (entries.length < 2 || !entries.some(e => e.item === item)) return null;
@@ -479,7 +503,7 @@ export function pagerHandoff(containerState, reopen) {
     const entry = session.entries.find(e => e.key === containerState.pageTo);
     if (!entry || entry.read) return null;
     if (!Array.isArray(containerState.contents) || !containerState.contents.includes(entry.item)) return null;
-    return isPageableNote(entry.item) ? entry : null;
+    return isPageableItem(entry.item) ? entry : null;
 }
 
 /**
@@ -504,7 +528,7 @@ const desktopTakeable = new WeakMap();
  * NPC container, or a takeable container (its Take Container button).
  */
 function emptiedFolderDesktop(containerState) {
-    if (!containerState?.itemToTake || !containerState.desktopBack) return null;
+    if (!(containerState?.itemToTake || containerState?.takenAtOpen) || !containerState.desktopBack) return null;
     if (!Array.isArray(containerState.contents) || containerState.contents.length !== 0) return null;
     if (containerState.npcOptions || containerState.isTakeable) return null;
     return containerState.desktopBack;
@@ -1488,9 +1512,10 @@ export class ContainerMinigame extends MinigameScene {
         const notice = this.params?.fromReturn && typeof this.params.notice === 'string' ? this.params.notice : '';
         if (!notice) return;
         const name = this.params.noticeName;
-        this.params = { ...this.params, notice: '', noticeName: '' };
+        const title = this.params.noticeTitle || 'Note Added';
+        this.params = { ...this.params, notice: '', noticeName: '', noticeTitle: '' };
         // The shared helper owns the title and duration; the plain alert is for a caller with no name
-        if (!(name && window.announceNoteAdded?.(name))) window.gameAlert?.(notice, 'info', 'Note Added', 3000);
+        if (!(name && window.announceNoteAdded?.(name))) window.gameAlert?.(notice, 'info', title, 3000);
     }
 
     async init() {
@@ -2643,6 +2668,168 @@ export class ContainerMinigame extends MinigameScene {
         window.startHelpdeskRequest({ deskId }, options);
     }
 
+    /**
+     * What a reader opened from this container hands back: the container's own state, where the
+     * list was scrolled to, where the focus goes on reopen and the NPC context.
+     */
+    readerState(item, itemElement) {
+        const slot = itemElement?.parentElement || null;
+        const slotIndex = () => Array.from(slot.parentElement?.children || []).indexOf(slot);
+        return {
+            containerItem: this.containerItem,
+            contents: this.contents,
+            isTakeable: this.isTakeable,
+            // The PC desktop this folder came from, so the reopened folder still closes back to it
+            desktopBack: this.desktopBack || null,
+            // Where the list was scrolled to, so the container comes back there
+            scrollTop: scrollingAncestor(document.getElementById('container-contents-grid'))?.scrollTop || 0,
+            itemElement: itemElement,
+            // Opened from a desktop icon: the icon is gone on reopen (the item is taken), so the
+            // mark carries its place and the focus lands on the icon now there
+            focusReturn: slot?.classList?.contains('desktop-icon')
+                ? { ...iconFocusMark(item, this.openedByKey === true), index: slotIndex() }
+                : null,
+            // Taken by key: on reopen the focus goes to the slot at this place
+            slotReturn: this.openedByKey === true && slot ? { index: slotIndex(), byKey: true } : null,
+            // Where the item came from (a PC or a share), so the server's add finds it
+            sourceExtras: this.sourceExtras(),
+            // Preserve NPC context if in NPC mode
+            npcOptions: this.mode === 'npc' ? {
+                mode: this.mode,
+                npcId: this.npcId,
+                npcDisplayName: this.npcDisplayName,
+                npcAvatar: this.npcAvatar
+            } : null
+        };
+    }
+
+    /** Whether a click on this (pageable) file opens the reader: it starts a session, or it is takeable (D1). */
+    fileOpensReader(item) {
+        if (!pagerAllowed(this)) return false;
+        return item.takeable === true || !!startPagerSession(this.contents, item, this);
+    }
+
+    /** Drop a taken item from the list and, for an NPC, from what it holds (one npc_items_changed). */
+    dropFromContents(item) {
+        const at = this.contents.findIndex(content => content === item);
+        if (at === -1) return;
+        this.contents.splice(at, 1);
+        if (this.mode === 'npc' && this.npcId && window.npcManager) {
+            const npc = window.npcManager.getNPC(this.npcId);
+            const held = npc?.itemsHeld?.findIndex(i => i === item);
+            if (npc?.itemsHeld && held !== -1) {
+                npc.itemsHeld.splice(held, 1);
+                window.eventDispatcher?.emit('npc_items_changed', { npcId: this.npcId });
+            }
+        }
+    }
+
+    /**
+     * Open a text file in its reader from this container's list. A takeable file is taken as it
+     * opens (a world file is, and a note is by being read): the add is awaited so the reader can
+     * say how it went, and the file leaves the list only once the add answered ok. Everything
+     * a click fires (keyring, onRead) has run in handleInteractiveItem; the sprite carries
+     * _readApplied so interactions.js does not run it again, and takeable:false so it does not
+     * take the file a second time. `pageOpts` ({ session, notice, focus }) is set on a hand-off
+     * from another reader of the paging session.
+     */
+    async openFileReader(item, itemElement, pageOpts = null) {
+        // The first click keeps this window open while the add is out; a second press inside the
+        // round trip would add the file twice (takeItem has the same guard)
+        const firstClick = !pageOpts;
+        const takeSlot = firstClick && item.takeable === true ? (itemElement?.parentElement || null) : null;
+        if (takeSlot?.dataset) {
+            if (takeSlot.dataset.taking) return;
+            takeSlot.dataset.taking = '1';
+        }
+        const state = {
+            ...this.readerState(item, itemElement),
+            itemToTake: null, readerItemId: item.id || null, readerName: item.name,
+            takenAtOpen: null, takeNotice: '', takeNoticeShown: false,
+            readerToken: {}
+        };
+        let session = pageOpts?.session || null;
+        if (!session && pagerAllowed(this)) {
+            session = startPagerSession(this.contents, item, this);
+            if (session) {
+                session.scrollTop = state.scrollTop;
+                session.focusReturn = state.focusReturn;
+                session.slotReturn = state.slotReturn;
+            }
+        }
+        const entry = session?.entries.find(e => e.item === item);
+        if (session && entry) {
+            entry.read = true;
+            state.scrollTop = session.scrollTop;
+            state.focusReturn = session.focusReturn;
+            state.slotReturn = session.slotReturn;
+            state.pager = { session, key: entry.key, notice: pageOpts?.notice || '', focus: pageOpts?.focus || null };
+        }
+        this.exitReason = 'item';
+        window.pendingContainerReturn = state;
+        if (firstClick && item.takeable !== true) this.complete(false);
+
+        if (item.takeable === true) {
+            state.takenAtOpen = item;
+            let res = null;
+            try { res = await addToInventory(takeStandIn(item, inventoryImageKey, {})); } catch (e) { /* a failed add */ }
+            const name = displayDashes(item.name);
+            if (res && res.ok) {
+                window.playUISound?.('item');
+                this.dropFromContents(item);
+                try { window.keyring?.noteOpened?.(item.id); } catch (e) { /* no keyring */ }
+                state.takeNotice = `Added ${name} to inventory`;
+            } else {
+                state.takenAtOpen = null;
+                window.playUISound?.('reject');
+                state.takeNotice = `Failed to add ${name} to inventory`;
+            }
+            // A note's "added to Notepad" line on a note-to-file hand-off stays beside this one
+            if (state.pager) state.pager.notice = [pageOpts?.notice, state.takeNotice].filter(Boolean).join(' · ');
+
+            // The round trip is over. Something else may have opened, or the return been taken
+            // by another close, while it was out (a mapping on item_picked_up, a knockout, a
+            // room change): then the reader does not open over it. The return is cleared and the
+            // notice said once.
+            const here = window.MinigameFramework?.currentMinigame;
+            // The player's own X or Esc during the add (closedByPlayer) counts as stale too
+            const stale = window.pendingContainerReturn !== state || !!(here && here !== this)
+                || this.closedByPlayer === true;
+            // 'busy' is this window itself on a first click; another minigame is `stale` above
+            const why = stale ? null : window.containerReturnBlocked?.(null, true);
+            const blocked = !!why && why !== 'busy';
+            if (firstClick && !stale) this.complete(false);
+            const aborted = stale || blocked;
+            // A file already dropped from contents keeps its slot shut if this window stays open
+            if (takeSlot?.dataset && !(aborted && state.takenAtOpen)) delete takeSlot.dataset.taking;
+            if (aborted) {
+                if (window.pendingContainerReturn === state) window.pendingContainerReturn = null;
+                state.takeNoticeShown = true;
+                // The note's own notice was held back for the row this reader would have drawn
+                window.gameAlert?.([pageOpts?.notice, state.takeNotice].filter(Boolean).join(' · '),
+                    'info', FILE_NOTICE_TITLE, 3000);
+                return;
+            }
+        }
+
+        const sprite = {
+            scenarioData: { ...item, takeable: false },
+            name: item.type,
+            objectId: `temp_${Date.now()}`,
+            ...this.childExtras(),
+            ...this.pcScreenExtras(),
+            _readApplied: true,
+            pagerKey: entry?.key || null,
+            readerToken: state.readerToken
+        };
+        if (window.handleObjectInteraction) {
+            window.handleObjectInteraction(sprite);
+        } else {
+            console.error('handleObjectInteraction not available');
+            window.gameAlert('Could not handle item interaction', 'error', 'Error', 3000);
+        }
+    }
+
     isInteractiveItem(item) {
         // Check if this item should trigger a minigame instead of being taken
 
@@ -2772,12 +2959,8 @@ export class ContainerMinigame extends MinigameScene {
             
             // Store container state for return after minigame
             const containerState = {
-                containerItem: this.containerItem,
-                contents: this.contents,
-                isTakeable: this.isTakeable,
+                ...this.readerState(item, itemElement),
                 itemToTake: item,  // Store the item to take after minigame
-                // The PC desktop this folder came from, so the reopened folder still closes back to it
-                desktopBack: this.desktopBack || null,
                 // interactions.js clears item.takeable while the reader opens, so whether the
                 // note could be taken is read now: a note shown inside a held device's contents
                 // (takeable: false) is not in the scenario, and the server refuses to add it
@@ -2785,30 +2968,9 @@ export class ContainerMinigame extends MinigameScene {
                 takeableBefore: item.takeable,
                 // The Notepad's size before the reader opens (opening it adds the note): if it
                 // is unchanged afterwards the note was already held, and nothing is announced
-                notesBefore: notepadCount(),
-                // Where the list was scrolled to, so the container comes back there
-                scrollTop: scrollingAncestor(document.getElementById('container-contents-grid'))?.scrollTop || 0,
-                itemElement: itemElement,
-                // A note opened from a desktop icon: the icon is gone on reopen (the note is
-                // taken), so the mark carries its place and the focus lands on the icon now there
-                focusReturn: itemElement?.parentElement?.classList?.contains('desktop-icon')
-                    ? { ...iconFocusMark(item, this.openedByKey === true), index: Array.from(itemElement.parentElement.parentElement?.children || []).indexOf(itemElement.parentElement) }
-                    : null,
-                // A note taken by key: on reopen the focus goes to the slot at this place
-                slotReturn: this.openedByKey === true && itemElement?.parentElement
-                    ? { index: Array.from(itemElement.parentElement.parentElement?.children || []).indexOf(itemElement.parentElement), byKey: true }
-                    : null,
-                // Where the note came from (a PC or a share), so the server's add finds it
-                sourceExtras: this.sourceExtras(),
-                // Preserve NPC context if in NPC mode
-                npcOptions: this.mode === 'npc' ? {
-                    mode: this.mode,
-                    npcId: this.npcId,
-                    npcDisplayName: this.npcDisplayName,
-                    npcAvatar: this.npcAvatar
-                } : null
+                notesBefore: notepadCount()
             };
-            
+
             // Paging: a real click starts a session when the container lists 2+ pageable notes;
             // a hand-off carries the session on and reuses what the first click measured (the
             // grid is gone by then)
@@ -2859,6 +3021,14 @@ export class ContainerMinigame extends MinigameScene {
             return;
         }
         
+        // A text file that pages, or a takeable one in a container that pages (D1): the reader
+        // opens, and a takeable file is taken as it opens, as a world file is. A single
+        // non-takeable file with no session keeps the generic branch below.
+        if (isPageableFile(item) && (pageOpts || this.fileOpensReader(item))) {
+            this.openFileReader(item, itemElement, pageOpts);
+            return;
+        }
+
         // For other takeable items, use takeItem to properly remove from container
         if (item.takeable) {
             console.log('Item is takeable, using takeItem method');
@@ -3083,29 +3253,9 @@ export class ContainerMinigame extends MinigameScene {
             }
             
             // Remove from contents array
-            const itemIndex = this.contents.findIndex(content => content === item);
-            if (itemIndex !== -1) {
-                this.contents.splice(itemIndex, 1);
-                
-                // If in NPC mode, also remove from NPC's itemsHeld
-                if (this.mode === 'npc' && this.npcId && window.npcManager) {
-                    const npc = window.npcManager.getNPC(this.npcId);
-                    if (npc && npc.itemsHeld) {
-                        const npcItemIndex = npc.itemsHeld.findIndex(i => i === item);
-                        if (npcItemIndex !== -1) {
-                            npc.itemsHeld.splice(npcItemIndex, 1);
-                            
-                            // Emit event to update Ink variables
-                            if (window.eventDispatcher) {
-                                window.eventDispatcher.emit('npc_items_changed', { 
-                                    npcId: this.npcId 
-                                });
-                            }
-                        }
-                    }
-                }
-            }
-            
+            // (and, in NPC mode, from the NPC's itemsHeld, which updates the Ink variables)
+            this.dropFromContents(item);
+
             // Show success message
             // A notes item that is not readable (so it skipped the viewer route) still belongs in
             // the Notepad: the server add makes no inventory slot for notes types, so without
@@ -3262,6 +3412,7 @@ export function startContainerMinigame(containerItem, contents, isTakeable = fal
         fromReturn: !!extra?.fromReturn,
         notice: typeof extra?.notice === 'string' ? extra.notice : '',
         noticeName: typeof extra?.noticeName === 'string' ? extra.noticeName : '',
+        noticeTitle: typeof extra?.noticeTitle === 'string' ? extra.noticeTitle : '',
         focusReturn: extra?.focusReturn || null,
         slotReturn: extra?.slotReturn || null,
         focusEntry: extra?.focusEntry === true,
@@ -3399,6 +3550,25 @@ export function returnToContainerAfterNotes({ reopen = true } = {}) {
             }
         }
 
+        // A file taken as it opened: its notice was shown by its reader, or it is said now, once.
+        // The name stays empty (announceNoteAdded is the notes toast): the title says what it is.
+        let noticeName = noteNotice && containerState.itemToTake ? containerState.itemToTake.name : '';
+        let noticeTitle = '';
+        const fileNotice = !containerState.itemToTake && containerState.takeNotice && !containerState.takeNoticeShown
+            ? containerState.takeNotice : '';
+        if (fileNotice) {
+            containerState.takeNoticeShown = true;
+            if (handoff || (reopen && !lastNoteClosesToWorld(containerState) && !pcSessionEnded(containerState)
+                && !(emptiedFolderDesktop(containerState) && pcSessionEnded({ containerItem: emptiedFolderDesktop(containerState), npcOptions: null })))) {
+                // In the next row, or in the window that reopens
+                noteNotice = fileNotice;
+                noticeTitle = FILE_NOTICE_TITLE;
+            } else {
+                window.clearExpectedPanel?.();
+                window.gameAlert?.(fileNotice, 'info', FILE_NOTICE_TITLE, 3000);
+            }
+        }
+
         if (handoff) {
             const session = containerState.pager.session;
             session.owner.handleInteractiveItem(handoff.item, null, {
@@ -3441,7 +3611,7 @@ export function returnToContainerAfterNotes({ reopen = true } = {}) {
             }
             startContainerMinigame(
                 emptiedDesk, null, desktopTakeable.get(emptiedDesk) === true, true, null,
-                { fromReturn: true, notice: noteNotice, noticeName: noteNotice ? containerState.itemToTake.name : '' }
+                { fromReturn: true, notice: noteNotice, noticeName, noticeTitle }
             );
             return;
         }
@@ -3457,7 +3627,7 @@ export function returnToContainerAfterNotes({ reopen = true } = {}) {
             // sprite to auto-detect it from); others auto-detect or use npcOptions
             isNetworkScreenContainer(containerState.containerItem) ? true : null,
             containerState.npcOptions, // Restore NPC context if it was saved
-            { fromReturn: true, notice: noteNotice, noticeName: noteNotice ? containerState.itemToTake.name : '', focusReturn: containerState.focusReturn || null, slotReturn: containerState.slotReturn || null, scrollTop: containerState.scrollTop || 0, desktopBack: containerState.desktopBack || null }
+            { fromReturn: true, notice: noteNotice, noticeName, noticeTitle, focusReturn: containerState.focusReturn || null, slotReturn: containerState.slotReturn || null, scrollTop: containerState.scrollTop || 0, desktopBack: containerState.desktopBack || null }
         );
     } else {
         console.log('No pending container return found');
