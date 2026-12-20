@@ -2929,12 +2929,12 @@ export default class NPCManager {
   static _presenceHeard(npcId, presenceRoom) {
     if (!presenceRoom) return true;
     const w = typeof window !== 'undefined' ? window : {};
-    const here = w.currentPlayerRoom;
-    if (!here) return false;
-    if (here !== presenceRoom) return true;
     let facts = null;
     try { facts = w.npcWorldBubbles?.viewFacts?.(npcId) || null; } catch (e) { return true; }
     if (!facts || !facts.hasSprite) return true;
+    const here = w.currentPlayerRoom;
+    if (!here) return false;
+    if (here !== presenceRoom) return true;
     if (facts.onCamera !== true) return false;
     const d = NPCManager._npcPlayerDistance(npcId);
     return !Number.isFinite(d) || d <= NPCManager.DOOR_HEARING_FAR;
@@ -2998,7 +2998,8 @@ export default class NPCManager {
     if (!room) return false;
     const w = typeof window !== 'undefined' ? window : {};
     const npcRoom = w.npcBehaviorManager?.getBehavior?.(npcId)?.roomId ?? npc?.roomId ?? this.getNPC(npcId)?.roomId ?? null;
-    if (npcRoom === room) return false;
+    // Unknown room (most unit rigs): not a leave. Only a known other room drops the line.
+    if (npcRoom == null || npcRoom === room) return false;
     console.log(`⏭️ Presence bark of ${eventPattern} for ${npcId} dropped: NPC left ${room}`);
     reaction?.settle('lapse');
     (life?.onGone || life?.onDropped)?.();
@@ -3036,7 +3037,7 @@ export default class NPCManager {
       if (this._presenceLapsed(npcId, presenceRoom, eventPattern, null, life)) return;   // left the room: dropped there
       const npc = this.getNPC(npcId);
       const npcRoom = window.npcBehaviorManager?.getBehavior?.(npcId)?.roomId ?? npc?.roomId ?? null;
-      if (!npc || npcRoom !== presenceRoom) return drop(`NPC left ${presenceRoom}`, true);
+      if (!npc || (npcRoom != null && npcRoom !== presenceRoom)) return drop(`NPC left ${presenceRoom}`, true);
       if (npc.isVisible === false) return drop('NPC hidden', true);
       if (window.npcHostileSystem?.isNPCKO?.(npcId)) return drop('NPC knocked out', true);
       let valid = true;
