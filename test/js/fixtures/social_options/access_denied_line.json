@@ -240,6 +240,19 @@
         },
         {
           "type": "filing_cabinet",
+          "id": "firstname_titled",
+          "name": "firstname_titled",
+          "locked": true,
+          "lockType": "rfid",
+          "access": {
+            "people": [
+              "dr_menon"
+            ]
+          },
+          "accessDeniedLine": "Ada is not on this list."
+        },
+        {
+          "type": "filing_cabinet",
           "id": "padded",
           "name": "padded",
           "locked": true,

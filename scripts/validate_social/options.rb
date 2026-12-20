@@ -297,14 +297,16 @@ module ValidateSocial
       issues
     end
 
-    # NPC id => [display name, first name], for the "names who is on the list" check.
+    # NPC id => [display name, first name], for the "names who is on the list" check. The first
+    # name is the first word that is not a title ("Dr Ada Menon" gives "Ada", not "Dr").
     def self.npc_names(json)
       names = {}
       ValidateSocial.npc_records(json).each do |n|
         next unless n['id'].is_a?(String)
 
         full = n['displayName'].is_a?(String) ? n['displayName'].strip : ''
-        names[n['id']] = [full, full.split.first.to_s].reject(&:empty?)
+        first = full.split.find { |w| w.length >= 3 && !NAME_STOPWORDS.include?(w.downcase.delete('.')) }.to_s
+        names[n['id']] = [full, first].reject(&:empty?).uniq
       end
       names
     end

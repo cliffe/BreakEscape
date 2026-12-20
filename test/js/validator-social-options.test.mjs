@@ -144,9 +144,10 @@ test('accessDeniedLine: bad values are errors; unused, door-level and list-namin
   has(issues, new RegExp(`⚠️.*${at('names')} accessDeniedLine names who is on the list \\("Dana Reyes"\\)`));
   has(issues, new RegExp(`⚠️.*${at('namesid')} accessDeniedLine names who is on the list \\("dana"\\)`));
   has(issues, new RegExp(`⚠️.*${at('firstname')} accessDeniedLine names who is on the list \\("Morgan"\\)`));
+  has(issues, new RegExp(`⚠️.*${at('firstname_titled')} accessDeniedLine names who is on the list \\("Ada"\\)`));
   has(issues, /⚠️.*\/rooms\/yard accessDeniedLine is never shown: doors do not read it/);
   has(issues, /⚠️.*\/rooms\/yard\/doors\[0\] accessDeniedLine is never shown: doors do not read it/);
-  assert.equal(issues.length, 12, issues.join('\n'));
+  assert.equal(issues.length, 13, issues.join('\n'));
 });
 
 test('a scenario without the options raises none of these lints', { skip }, () => {
