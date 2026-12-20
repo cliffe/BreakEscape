@@ -159,6 +159,30 @@ test('straight-line shortcuts refuse to cross an avoided object', () => {
         'a route cell skirting the edge is not through it');
 });
 
+test('startAway: a start pressed against a body ignores it only when the line moves away or along', () => {
+    // Her body 18x10, feet 5px off the edge (the player is 18x10 too)
+    const body = [{ left: 160, top: 160, right: 178, bottom: 170 }];
+    const opt = { startAway: true };
+    const cases = [
+        // [start, end heading INTO her (must cross), end heading AWAY (must not)]
+        ['north', [169, 155], [169, 200], [169, 100]],
+        ['south', [169, 175], [169, 120], [169, 230]],
+        ['east', [183, 165], [130, 165], [240, 165]],
+        ['west', [155, 165], [210, 165], [100, 165]],
+    ];
+    for (const [side, [sx, sy], [ix, iy], [ax, ay]] of cases) {
+        assert.equal(crossesAvoidRect(sx, sy, ix, iy, body, opt), true, `${side}: heading in crosses`);
+        assert.equal(crossesAvoidRect(sx, sy, ax, ay, body, opt), false, `${side}: heading away is exempt`);
+        // without the option the old exemption holds only for the 6px cases (N, S), as before
+    }
+    assert.equal(crossesAvoidRect(169, 155, 169, 200, body), false, 'default: N start still exempt (carts, desks)');
+    assert.equal(crossesAvoidRect(169, 175, 169, 120, body), false, 'default: S start still exempt');
+    // along her edge from north: exempt (the normal is perpendicular to the line)
+    assert.equal(crossesAvoidRect(169, 155, 260, 155, body, opt), false, 'sliding along her north edge');
+    // a start inside the rect (overlap) never counts
+    assert.equal(crossesAvoidRect(169, 165, 169, 230, body, opt), false, 'start inside the rect');
+});
+
 // ── room leash rings (OFFICE_LIFE_PLAN 7.2, slice 2a; review m1) ─────────────
 
 // Three 4x4-tile rooms in a row on an open grid (no walls, the worst case): the middle room's

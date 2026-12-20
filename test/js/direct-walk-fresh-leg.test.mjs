@@ -126,7 +126,11 @@ test('player.js wiring: helpers are used, and the engine adds no toast of its ow
 test('the silent fallbacks arm the stall watch and a replan smooths with NPC-aware line of sight', () => {
     const src = readFileSync(join(js, 'core/player.js'), 'utf8');
     // path2 empty, snapped-dest and grid-not-ready: three fallbacks that start a direct move
-    assert.equal((src.match(/directWalk = directWalkNextLeg\(directWalk\)/g) || []).length, 4, 'three fallbacks plus the LOS shortcut');
+    // Each fallback pinned at its own site: the target it walks at, then the armed leg
+    assert.match(src, /targetPoint = reachable;\s*isMoving = true;\s*directWalk = directWalkNextLeg\(directWalk\);/, 'path2 empty');
+    assert.match(src, /targetPoint = snappedDest;\s*isMoving = true;\s*directWalk = directWalkNextLeg\(directWalk\);/, 'snapped destination');
+    assert.match(src, /targetPoint = \{ x, y \};\s*isMoving = true;\s*directWalk = directWalkNextLeg\(directWalk\);/, 'grid not ready');
+    assert.match(src, /shortcutLosOpts\(directWalk, playerLosOpts\)[\s\S]{0,900}directWalk = directWalkNextLeg\(directWalk\);/, 'LOS shortcut leg');
     assert.match(src, /playerLosOpts = \(opts\?\.avoidNpcs \|\| replan\) \? \{ avoidNpcs: true \} : null;/);
 });
 

@@ -628,6 +628,19 @@ export class NPCPathfindingManager {
         if (!this.worldGrid || !this.worldGridBounds) return null;
         const boxes = this._npcBerthBoxes();
         if (!cellInBoxes(sx, sy, boxes)) return null;
+        // One covered-retry search asks once per stand candidate from the same feet; reuse the
+        // answer for the same feet and start cell within one tick (NPCs and walls do not move
+        // inside it).
+        const now = (typeof performance !== 'undefined' ? performance.now() : Date.now());
+        const memo = this._berthExitMemo;
+        if (memo && memo.x === worldX && memo.y === worldY && memo.sx === sx && memo.sy === sy
+            && now - memo.at < 20) return memo.exit;
+        const exit = this._berthExitCompute(worldX, worldY, sx, sy, boxes);
+        this._berthExitMemo = { x: worldX, y: worldY, sx, sy, at: now, exit };
+        return exit;
+    }
+
+    _berthExitCompute(worldX, worldY, sx, sy, boxes) {
         const { minX, minY, cols, rows, step } = this.worldGridBounds;
         const isOpen = (cx, cy) => cx >= 0 && cy >= 0 && cx < cols && cy < rows && this.worldGrid[cy][cx] === 0;
         const bodies = this.getNpcBodyRects();
@@ -1056,10 +1069,10 @@ export class NPCPathfindingManager {
      */
     hasPlayerLineOfSight(x1, y1, x2, y2, via = null, opts = null) {
         if (!this.hasWorldPhysicsLineOfSight(x1, y1, x2, y2)) return false;
-        const rects = opts?.avoidNpcs
-            ? [...this.getPreferAvoidRects(), ...this.getNpcBodyRects()]
-            : this.getPreferAvoidRects();
-        return !crossesAvoidRect(x1, y1, x2, y2, rects, { via });
+        if (crossesAvoidRect(x1, y1, x2, y2, this.getPreferAvoidRects(), { via })) return false;
+        // NPC bodies: a start pressed against one (feet 5px off her edge from N or S) does not
+        // exempt a line that heads into her.
+        return !(opts?.avoidNpcs && crossesAvoidRect(x1, y1, x2, y2, this.getNpcBodyRects(), { via, startAway: true }));
     }
 
     /**
