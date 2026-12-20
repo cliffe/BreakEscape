@@ -310,6 +310,12 @@ test('routes: no NPC cell route for Kwame, Gwen or Siobhan, and Wrona only on W;
             assert.deepEqual(x.closedBy, ['ded_l_oduya_cold', 'oduya_trick_done', 'pq_ded_l_oduya_revealed', 'pq_ded_l_oduya_wronged'], `${x.cell}: the buyer pretext closes when Cold or after a failed try`);
             continue;
         }
+        // Gwen's claim-ticket trick (signature slice 8): grant fires only after the dealt printout is handed over in the same knot (slice 8); the document carries the fact
+        if (x.id === 'ded_l_steward') {
+            assert.equal(x.cell, 'lodge_hargreaves_o', 'the steward has a route only on Hargreaves O');
+            assert.deepEqual(x.closedBy, ['steward_trick_done'], `${x.cell}: the claim-ticket trick closes after a failed try`);
+            continue;
+        }
         assert.ok(!['ded_l_secretary', 'ded_l_barman', 'ded_l_steward'].includes(x.id), `${x.cell}: no cell route for ${x.id}`);
         // Menon's route is the batteries favour (signature slice 2), not a show-me: it closes on Cold or Burned.
         // Quayle and Hargreaves have a show-me route (B cell) and a signature-trick route (W cell); each also closes once the other is taken

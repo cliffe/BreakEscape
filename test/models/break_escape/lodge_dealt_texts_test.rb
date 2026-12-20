@@ -66,5 +66,17 @@ module BreakEscape
         assert_equal DeductionDealer.cell_state(deal, 'ded_l_quayle', 'O') == :mark, byline.include?('as a handle'), "seed #{seed} byline: #{byline}"
       end
     end
+
+    test 'every deal writes Gwen\'s hatch printout from Hargreaves\' own O value' do
+      (1..120).each do |seed|
+        data = dealt(seed)
+        deal = data.dig('social', 'deduction', 'roleSets', 'dealt')
+        printout = DeductionDealer.find_by_id(data, 'lodge_hatch_printout', skip: nil)['text']
+        state = DeductionDealer.cell_state(deal, 'ded_l_hargreaves', 'O')
+        assert_equal state == :mark, printout.include?('under a handle'), "seed #{seed} printout: #{printout}"
+        assert_equal((deal['clean']['ded_l_hargreaves'] || {})['O'] == 'not_on_forum', printout.include?('sign-in page')) if state != :mark
+        assert_no_match(/Quayle|Menon|Oduya|Wrona/, printout)
+      end
+    end
   end
 end
