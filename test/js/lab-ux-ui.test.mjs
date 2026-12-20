@@ -162,7 +162,8 @@ const stubs = {
     './inventory.js': dataUrl(addStub + ' export function createItemIdentifier(d) { return d?.id; }'),
     './ui-sounds.js': dataUrl('export function playUISound() {} export function playGameSound() {}'),
     './apply-actions.js': dataUrl('export function applyActions() {}'),
-    '../utils/conditional-text.js': dataUrl(readFileSync(join(js, 'utils/conditional-text.js'), 'utf8')),
+    '../utils/conditional-text.js': dataUrl(readFileSync(join(js, 'utils/conditional-text.js'), 'utf8')
+      .split("'./parse-literal.js'").join(`'${dataUrl(readFileSync(join(js, 'utils/parse-literal.js'), 'utf8'))}'`)),
     '../utils/flag-lock.js': dataUrl(readFileSync(join(js, 'utils/flag-lock.js'), 'utf8')),
     './requires-item-hint.js': dataUrl('export function requiresItemHint() { return null; }'),
     './pc-policy.js': dataUrl(readFileSync(join(js, 'systems/pc-policy.js'), 'utf8')),

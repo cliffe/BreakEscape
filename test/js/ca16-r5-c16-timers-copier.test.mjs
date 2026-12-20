@@ -24,7 +24,8 @@ const hints = [];
 const applyUrl = dataUrl('export function applyActions(a) { for (const x of a) globalThis.__hints.push(x.message); return []; }');
 globalThis.__hints = hints;
 const src = readFileSync(join(js, 'ui/scenario-timer-dispatcher.js'), 'utf8')
-    .split("'../systems/apply-actions.js'").join(`'${applyUrl}'`);
+    .split("'../systems/apply-actions.js'").join(`'${applyUrl}'`)
+    .split("'../utils/parse-literal.js'").join(`'file://${join(js, 'utils/parse-literal.js')}'`);
 const { ScenarioTimerDispatcher } = await import(dataUrl(src));
 await import(join(js, 'utils/global-condition.js'));
 

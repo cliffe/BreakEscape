@@ -12,7 +12,9 @@ import { rubySync } from './helpers/ruby-preload.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '../..');
 const dataUrl = (file) => 'data:text/javascript;base64,' + Buffer.from(readFileSync(join(root, file), 'utf8')).toString('base64');
-const { resolveObjectField, routeObjectHeld, ROUTE_HELD_TEXT } = await import(dataUrl('public/break_escape/js/utils/conditional-text.js'));
+const { resolveObjectField, routeObjectHeld, ROUTE_HELD_TEXT } = await import('data:text/javascript;base64,' + Buffer.from(
+  readFileSync(join(root, 'public/break_escape/js/utils/conditional-text.js'), 'utf8')
+    .split("'./parse-literal.js'").join(`'${dataUrl('public/break_escape/js/utils/parse-literal.js')}'`)).toString('base64'));
 const D = await import(dataUrl('public/break_escape/js/systems/social-deduction.js'));
 
 function render(name) {

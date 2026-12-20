@@ -24,7 +24,7 @@ const src = readFileSync(join(root, 'public/break_escape/js/systems/npc-manager.
 const start = src.indexOf('function safeEvaluateCondition(');
 const end = src.indexOf('\n}\n', start) + 3;
 globalThis.window = { gameState: { globalVariables: {} } };
-const { safeEvaluateCondition } = await import(`data:text/javascript;base64,${Buffer.from(`${src.slice(start, end)}\nexport { safeEvaluateCondition };`).toString('base64')}`);
+const { safeEvaluateCondition } = await import(`data:text/javascript;base64,${Buffer.from(`import { parseLiteral } from 'file://${join(root, 'public/break_escape/js/utils/parse-literal.js')}';\n${src.slice(start, end)}\nexport { safeEvaluateCondition };`).toString('base64')}`);
 const holds = (cond, G, ev) => { window.gameState.globalVariables = { ...SC.globalVariables, ...G }; return !!safeEvaluateCondition(cond, ev); };
 
 const npc = (room, id) => SC.rooms[room].npcs.find(n => n.id === id);

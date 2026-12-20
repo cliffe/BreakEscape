@@ -36,7 +36,8 @@ put('ui/info-label.js', 'export function setHudLabel() {} export function clearH
 for (const rel of ['systems/forced-minigame-guard.js', 'systems/consumables.js', 'systems/inventory.js']) copy(rel);
 
 // interactions.js (real), its other imports stubbed
-const condText = readFileSync(join(js, 'utils/conditional-text.js'), 'utf8');
+const condText = readFileSync(join(js, 'utils/conditional-text.js'), 'utf8')
+    .replace("'./parse-literal.js'", `'file://${join(js, 'utils/parse-literal.js')}'`);
 const reqHint = readFileSync(join(js, 'systems/requires-item-hint.js'), 'utf8')
     .split("'../utils/conditional-text.js'").join(`'${dataUrl(condText)}'`);
 const stubs = {
@@ -86,6 +87,7 @@ for (const rel of ['utils/escape-html.js', 'utils/more-below.js', 'utils/compute
 put('systems/npc-los.js', readFileSync(join(js, 'systems/npc-los.js'), 'utf8'));
 put('systems/talk-busy.js', readFileSync(join(js, 'systems/talk-busy.js'), 'utf8'));
 put('minigames/phone-chat/phone-chat-speaker.js', readFileSync(join(js, 'minigames/phone-chat/phone-chat-speaker.js'), 'utf8'));
+put('utils/parse-literal.js', readFileSync(join(js, 'utils/parse-literal.js'), 'utf8'));
 copy('systems/npc-manager.js');
 
 const dom = new JSDOM('<!doctype html><body></body>', { pretendToBeVisual: true });

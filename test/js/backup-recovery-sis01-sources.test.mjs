@@ -30,7 +30,7 @@ let base = read('minigames/framework/base-minigame.js');
 base = base.split("'../../utils/display-dashes.js'").join(`'${dashes}'`).split("'../../utils/escape-html.js'").join(`'${escapeUrl}'`);
 let src = read('minigames/backup-recovery/backup-recovery-minigame.js');
 src = src.split("'../framework/base-minigame.js'").join(`'${dataUrl(base)}'`).split("'../../utils/display-dashes.js'").join(`'${dashes}'`)
-    .split("'../../utils/global-condition.js'").join(`'${dataUrl(read('utils/global-condition.js'))}'`);
+    .split("'../../utils/global-condition.js'").join(`'${dataUrl(read('utils/global-condition.js').split("'./parse-literal.js'").join(`'file://${join(js, 'utils/parse-literal.js')}'`))}'`);
 const { BackupRecoveryMinigame } = await import(dataUrl(src));
 
 function open(globals) {

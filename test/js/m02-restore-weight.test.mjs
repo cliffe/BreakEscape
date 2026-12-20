@@ -42,7 +42,8 @@ const BOARD = one(n => n.name === 'Emergency Ops Board' && Array.isArray(n.textV
 
 globalThis.window = { gameState: { globalVariables: {} } };
 const dataUrl = src => 'data:text/javascript;base64,' + Buffer.from(src).toString('base64');
-const globalCondition = readFileSync(join(js, 'utils/global-condition.js'), 'utf8');
+const globalCondition = readFileSync(join(js, 'utils/global-condition.js'), 'utf8')
+    .replace("'./parse-literal.js'", `'file://${join(js, 'utils/parse-literal.js')}'`);
 let src = readFileSync(join(js, 'minigames/backup-recovery/backup-recovery-minigame.js'), 'utf8');
 src = src.split("'../framework/base-minigame.js'").join(`'${dataUrl('export class MinigameScene {}')}'`);
 src = src.split("'../../utils/display-dashes.js'").join(`'${dataUrl('export const displayDashes = (s) => s;')}'`);

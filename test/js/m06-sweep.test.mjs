@@ -139,7 +139,7 @@ const bus = {
 globalThis.window = { gameState: { globalVariables: {} }, eventDispatcher: bus };
 globalThis.__applied = [];
 const applyUrl = dataUrl('export function applyActions(a) { for (const x of a) globalThis.__applied.push(x); return []; }');
-const src = readFileSync(join(js, 'ui/scenario-timer-dispatcher.js'), 'utf8').split("'../systems/apply-actions.js'").join(`'${applyUrl}'`);
+const src = readFileSync(join(js, 'ui/scenario-timer-dispatcher.js'), 'utf8').split("'../utils/parse-literal.js'").join(`'file://${join(js, 'utils/parse-literal.js')}'`).split("'../systems/apply-actions.js'").join(`'${applyUrl}'`);
 const { ScenarioTimerDispatcher } = await import(dataUrl(src));
 await import(join(js, 'utils/global-condition.js'));
 const quiet = (fn) => { const s = [console.log, console.warn]; console.log = console.warn = () => {}; try { return fn(); } finally { [console.log, console.warn] = s; } };

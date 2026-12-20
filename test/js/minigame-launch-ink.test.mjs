@@ -41,7 +41,8 @@ const launch = await import(pathToFileURL(join(dir, 'ink-minigame-launch.mjs')).
 
 // chat-helpers, with its light imports copied (as social-tag-processor.test.mjs does)
 copy('utils/room-display-name.js', 'room-display-name.mjs');
-copy('utils/global-condition.js', 'global-condition.mjs');
+copy('utils/global-condition.js', 'global-condition.mjs',
+    (s) => s.replace("'./parse-literal.js'", `'${pathToFileURL(join(js, 'utils/parse-literal.js')).href}'`));
 copy('utils/portrait-variants.js', 'portrait-variants.mjs', (s) => s.replace("'./global-condition.js'", "'./global-condition.mjs'"));
 copy('systems/combat-input.js', 'combat-input.mjs');
 copy('minigames/helpers/chat-helpers.js', 'chat-helpers.mjs',

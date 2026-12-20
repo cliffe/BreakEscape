@@ -23,7 +23,7 @@ globalThis.window = { gameState: { globalVariables: {} }, eventDispatcher: { on(
 const mgr = readFileSync(join(js, 'systems/npc-manager.js'), 'utf8');
 const from = mgr.indexOf('function safeEvaluateCondition(');
 const to = mgr.indexOf('\n}\n', from) + 3;
-const { safeEvaluateCondition } = await import(dataUrl(mgr.slice(from, to) + '\nexport { safeEvaluateCondition };'));
+const { safeEvaluateCondition } = await import(dataUrl(`import { parseLiteral } from 'file://${join(js, 'utils/parse-literal.js')}';\n` + mgr.slice(from, to) +'\nexport { safeEvaluateCondition };'));
 const hax = Object.values(sc.rooms).flatMap((r) => r.npcs || []).find((n) => n.id === 'agent_0x99').eventMappings;
 
 // Fire one event: rows matching the pattern, in array order, condition read live, onceOnly spent, setGlobal applied.

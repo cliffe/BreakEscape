@@ -40,7 +40,8 @@ const TIMERS = JSON.parse(stripErb(balanced('[', erb.indexOf('[', erb.indexOf('"
 const dataUrl = (src) => 'data:text/javascript;base64,' + Buffer.from(src).toString('base64');
 globalThis.window = { gameState: { globalVariables: {} } };
 let src = readFileSync(join(js, 'ui/scenario-timer.js'), 'utf8');
-src = src.split("'../utils/display-dashes.js'").join(`'${dataUrl('export const displayDashes = (s) => s;')}'`);
+src = src.split("'../utils/parse-literal.js'").join(`'file://${join(js, 'utils/parse-literal.js')}'`)
+    .split("'../utils/display-dashes.js'").join(`'${dataUrl('export const displayDashes = (s) => s;')}'`);
 const { ScenarioTimerUI } = await import(dataUrl(src));
 
 // The HUD shows what? `started` lists timer ids that have started; `done` the fired ones.

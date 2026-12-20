@@ -43,7 +43,7 @@ const copyFolder = (rel) => {
     }
 };
 put('utils/display-dashes.js', 'export function displayDashes(s) { return s; }\n');
-for (const f of ['utils/escape-html.js', 'utils/more-below.js', 'utils/author-html.js', 'utils/conditional-text.js',
+for (const f of ['utils/escape-html.js', 'utils/more-below.js', 'utils/author-html.js', 'utils/conditional-text.js', 'utils/parse-literal.js',
     'systems/global-writer.js', 'utils/remote-host-text.js', 'utils/sync-before-fetch.js', 'systems/network-links.js',
     'minigames/framework/base-minigame.js', 'utils/compromise-bolt.js']) copy(f);
 copyFolder('minigames/network-view');

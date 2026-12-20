@@ -14,7 +14,8 @@ const here = dirname(fileURLToPath(import.meta.url));
 const src = join(here, '../../public/break_escape/js/minigames/person-chat/person-chat-background.js');
 const dir = mkdtempSync(join(tmpdir(), 'person-chat-background-'));
 writeFileSync(join(dir, 'conditional-text.mjs'),
-    readFileSync(join(here, '../../public/break_escape/js/utils/conditional-text.js'), 'utf8'));
+    readFileSync(join(here, '../../public/break_escape/js/utils/conditional-text.js'), 'utf8')
+        .replace("'./parse-literal.js'", JSON.stringify(new URL('../../public/break_escape/js/utils/parse-literal.js', import.meta.url).href)));
 writeFileSync(join(dir, 'background.mjs'), readFileSync(src, 'utf8')
     .replace("'../../utils/conditional-text.js'", "'./conditional-text.mjs'"));
 const { resolvePersonChatBackground, conversationRoomIds, personChatBackgroundFor, pickRoomBackground } =

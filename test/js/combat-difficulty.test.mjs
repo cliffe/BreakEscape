@@ -11,6 +11,7 @@ import { dirname, join } from 'node:path';
 const js = join(dirname(fileURLToPath(import.meta.url)), '../../public/break_escape/js');
 const dataUrl = (src) => 'data:text/javascript;base64,' + Buffer.from(src).toString('base64');
 const read = (rel) => readFileSync(join(js, rel), 'utf8');
+const gcSrc = read('utils/global-condition.js').split("'./parse-literal.js'").join(`'file://${join(js, 'utils/parse-literal.js')}'`);
 
 const behaviors = new Map();
 globalThis.window = {
@@ -26,7 +27,7 @@ const hcUrl = dataUrl(read('systems/hostile-config.js'));
 const hostileSrc = read('systems/npc-hostile.js')
   .split("'../config/combat-config.js'").join(`'${cfgUrl}'`)
   .split("'../events/combat-events.js'").join(`'${dataUrl(read('events/combat-events.js'))}'`)
-  .split("'../utils/global-condition.js'").join(`'${dataUrl(read('utils/global-condition.js'))}'`)
+  .split("'../utils/global-condition.js'").join(`'${dataUrl(gcSrc)}'`)
   .split("'./hostile-config.js'").join(`'${hcUrl}'`)
   .split("'./glancing-hits.js'").join(`'data:text/javascript;base64,${Buffer.from(process.getBuiltinModule('fs').readFileSync(new URL('../../public/break_escape/js/systems/glancing-hits.js', import.meta.url), 'utf8')).toString('base64')}'`)
   .split("'./hostile-phases.js'").join(`'data:text/javascript;base64,${Buffer.from(process.getBuiltinModule('fs').readFileSync(new URL('../../public/break_escape/js/systems/hostile-phases.js', import.meta.url), 'utf8')).toString('base64')}'`)
@@ -37,7 +38,7 @@ const { COMBAT_CONFIG } = await import(cfgUrl);
 const hostile = await import(dataUrl(hostileSrc));
 const sys = hostile.initNPCHostileSystem();
 const { resolveChaseRange } = await import(dataUrl(read('systems/npc-chase-leash.js')));
-const { evaluateGlobalCondition } = await import(dataUrl(read('utils/global-condition.js')));
+const { evaluateGlobalCondition } = await import(dataUrl(gcSrc));
 
 const parse = (hostileBlock) => hc.parseHostileConfig(hostileBlock === undefined ? {} : { hostile: hostileBlock }, { combatConfig: COMBAT_CONFIG, resolveChaseRange });
 const stats = (hostileBlock, damageScale, globals = {}) => hc.configuredHostileStats('x', undefined, { behaviorHostile: parse(hostileBlock), globals, evaluateGlobalCondition, damageScale });

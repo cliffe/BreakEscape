@@ -24,8 +24,8 @@ const sc = JSON.parse(out.stdout.slice(out.stdout.indexOf('{')));
 
 globalThis.window = { gameState: { globalVariables: {} }, eventDispatcher: { on() {}, off() {}, emit() {} } };
 const applyUrl = dataUrl('export function applyActions() { return []; }');
-const { ScenarioTimerDispatcher } = await import(dataUrl(readFileSync(join(js, 'ui/scenario-timer-dispatcher.js'), 'utf8').split("'../systems/apply-actions.js'").join(`'${applyUrl}'`)));
-const { ScenarioTimerUI } = await import(dataUrl(readFileSync(join(js, 'ui/scenario-timer.js'), 'utf8').split("'../utils/display-dashes.js'").join(`'${dataUrl('export const displayDashes = (s) => s;')}'`)));
+const { ScenarioTimerDispatcher } = await import(dataUrl(readFileSync(join(js, 'ui/scenario-timer-dispatcher.js'), 'utf8').split("'../utils/parse-literal.js'").join(`'file://${join(js, 'utils/parse-literal.js')}'`).split("'../systems/apply-actions.js'").join(`'${applyUrl}'`)));
+const { ScenarioTimerUI } = await import(dataUrl(readFileSync(join(js, 'ui/scenario-timer.js'), 'utf8').split("'../utils/parse-literal.js'").join(`'file://${join(js, 'utils/parse-literal.js')}'`).split("'../utils/display-dashes.js'").join(`'${dataUrl('export const displayDashes = (s) => s;')}'`)));
 const { evaluateGlobalCondition, resolveConditionalText } = await import(join(js, 'utils/conditional-text.js'));
 
 const NEW = ['terry_to_sterling', 'sterling_alerted', 'sterling_clock_armed', 'sterling_gone', 'next_site_sold', 'sites_phoned', 'bag_seen'];

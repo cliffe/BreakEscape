@@ -45,13 +45,15 @@ const objectById = (id) => objects.find(o => o.id === id);
 
 // ---- modules ------------------------------------------------------------------------------------------------
 await import(join(js, 'utils/global-condition.js'));   // publishes window.evaluateActionCondition
-const { resolveObjectField } = await import(dataUrl(readFileSync(join(js, 'utils/conditional-text.js'), 'utf8')));
+const { resolveObjectField } = await import(dataUrl(readFileSync(join(js, 'utils/conditional-text.js'), 'utf8').replace("'./parse-literal.js'", `'file://${join(js, 'utils/parse-literal.js')}'`)));
 
 const applied = [];
 const dispatcherSrc = readFileSync(join(js, 'ui/scenario-timer-dispatcher.js'), 'utf8')
+    .split("'../utils/parse-literal.js'").join(`'file://${join(js, 'utils/parse-literal.js')}'`)
     .split("'../systems/apply-actions.js'").join(stub('export function applyActions(a, o) { (globalThis.__applied = globalThis.__applied || []).push({ a, o }); return []; }'));
 const { ScenarioTimerDispatcher } = await import(dataUrl(dispatcherSrc));
 const { ScenarioTimerUI } = await import(dataUrl(readFileSync(join(js, 'ui/scenario-timer.js'), 'utf8')
+    .split("'../utils/parse-literal.js'").join(`'file://${join(js, 'utils/parse-literal.js')}'`)
     .split("'../utils/display-dashes.js'").join(stub('export const displayDashes = (s) => s;'))));
 
 const hud = () => {

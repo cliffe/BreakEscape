@@ -28,8 +28,8 @@ globalThis.window = { gameState: { globalVariables: {} }, eventDispatcher: { on(
 const mgr = readFileSync(join(js, 'systems/npc-manager.js'), 'utf8');
 const from = mgr.indexOf('function safeEvaluateCondition(');
 const to = mgr.indexOf('\n}\n', from) + 3;
-const { safeEvaluateCondition } = await import(dataUrl(mgr.slice(from, to) + '\nexport { safeEvaluateCondition };'));
-const { ScenarioTimerDispatcher } = await import(dataUrl(readFileSync(join(js, 'ui/scenario-timer-dispatcher.js'), 'utf8').split("'../systems/apply-actions.js'").join(`'${dataUrl('export function applyActions() { return []; }')}'`)));
+const { safeEvaluateCondition } = await import(dataUrl(`import { parseLiteral } from 'file://${join(js, 'utils/parse-literal.js')}';\n` + mgr.slice(from, to) +'\nexport { safeEvaluateCondition };'));
+const { ScenarioTimerDispatcher } = await import(dataUrl(readFileSync(join(js, 'ui/scenario-timer-dispatcher.js'), 'utf8').split("'../utils/parse-literal.js'").join(`'file://${join(js, 'utils/parse-literal.js')}'`).split("'../systems/apply-actions.js'").join(`'${dataUrl('export function applyActions() { return []; }')}'`)));
 
 const npcs = {};
 for (const r of Object.values(sc.rooms)) for (const n of r.npcs || []) npcs[n.id] = n;

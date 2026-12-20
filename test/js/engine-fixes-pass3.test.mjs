@@ -35,7 +35,8 @@ const js = (p) => {
     }
     if (p.endsWith('scenario-timer.js')) {
         copy('utils/display-dashes.js');
-        return copy(p, { "'../utils/display-dashes.js'": "'./display-dashes.mjs'" });
+        copy('utils/parse-literal.js');
+        return copy(p, { "'../utils/display-dashes.js'": "'./display-dashes.mjs'", "'../utils/parse-literal.js'": "'./parse-literal.mjs'" });
     }
     return copy(p);
 };

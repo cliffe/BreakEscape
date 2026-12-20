@@ -23,7 +23,8 @@ const bus = {
 const fw = { currentMinigame: null, isOpen(s) { const m = this.currentMinigame; return !!m && !m._ending && m._sceneType === s; } };
 globalThis.window = { gameState: { globalVariables: {} }, eventDispatcher: bus, MinigameFramework: fw };
 const applyUrl = dataUrl('export function applyActions() { return []; }');
-const src = readFileSync(join(js, 'ui/scenario-timer-dispatcher.js'), 'utf8').split("'../systems/apply-actions.js'").join(`'${applyUrl}'`);
+const src = readFileSync(join(js, 'ui/scenario-timer-dispatcher.js'), 'utf8').split("'../systems/apply-actions.js'").join(`'${applyUrl}'`)
+    .split("'../utils/parse-literal.js'").join(`'file://${join(js, 'utils/parse-literal.js')}'`);
 const { ScenarioTimerDispatcher } = await import(dataUrl(src));
 await import(join(js, 'utils/global-condition.js'));
 
