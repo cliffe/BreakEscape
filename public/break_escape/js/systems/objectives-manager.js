@@ -2752,7 +2752,8 @@ export class ObjectivesManager {
       text: meta.text || '',
       title: meta.title || '',
     });
-    // A pickup wave jumps ahead of older waiting toasts; within the wave the raise order stays.
+    // A pickup wave jumps non-pickup backlog only. Earlier pickup waves keep their place,
+    // and raise order within every wave stays.
     if (playerAction) ObjectivesManager.prototype._promotePickupWave.call(this, wave);
     if (q.busy) {
       if (playerAction) ObjectivesManager.prototype._expediteDoneToast.call(this);
@@ -2790,17 +2791,19 @@ export class ObjectivesManager {
     }
   }
 
-  /** Move this pickup wave to the front of the waiting line, keeping its raise order. */
+  /** Place this pickup wave after still-waiting earlier pickup waves, ahead of other backlog. */
   _promotePickupWave(wave) {
     const q = this._doneToasts;
     if (!q) return;
+    const earlier = [];
     const mine = [];
     const rest = [];
     for (const e of q.waiting) {
       if (e.playerAction && e.wave === wave) mine.push(e);
+      else if (e.playerAction && e.wave > 0 && e.wave < wave) earlier.push(e);
       else rest.push(e);
     }
-    q.waiting = mine.concat(rest);
+    q.waiting = earlier.concat(mine, rest);
     ObjectivesManager.prototype._flushReplaysAfterWave.call(this, wave);
   }
 
@@ -2864,7 +2867,7 @@ export class ObjectivesManager {
     }
   }
 
-  /** Kept by identity: task done, aim done or new aim whose id is in the manager with matching status. */
+  /** Kept by identity: the panel already holds this task or aim, so a cut toast need not replay. */
   _doneToastKept(entry) {
     const kind = entry?.kind;
     const id = entry?.id;
@@ -2872,6 +2875,11 @@ export class ObjectivesManager {
     if (kind === 'task') return this.taskIndex?.[id]?.status === 'completed';
     if (kind === 'aim') return this.aimIndex?.[id]?.status === 'completed';
     if (kind === 'newAim') return this.aimIndex?.[id]?.status === 'active';
+    // Unlocked tasks leave 'locked' and appear on the panel (objectives-panel.js skips locked rows).
+    if (kind === 'unlock') {
+      const status = this.taskIndex?.[id]?.status;
+      return !!status && status !== 'locked';
+    }
     return false;
   }
 

@@ -280,3 +280,116 @@ test('completeTask clears a pickup mark on an early return', async () => {
     await m.completeTask('meet_irina');
     assert.equal(m._pickupCompleteIds.has('meet_irina'), false);
 });
+
+test('two pickups 1 s apart keep each wave in order and drop nothing', async () => {
+    mock.timers.enable({ apis: ['setTimeout', 'Date'] });
+    try {
+        resetDom();
+        window.gameState = { globalVariables: {}, objectives: null };
+        window.breakEscapeConfig = {};
+        window.gameScenario = {};
+        window.objectivesPanel = { foldToast: () => false };
+        const m = new ObjectivesManager({ on() {}, emit() {} });
+        m.initialize([
+            {
+                aimId: 'run_errands',
+                title: 'Run Errands',
+                status: 'active',
+                order: 0,
+                tasks: [
+                    { taskId: 'pick_first', title: 'Pick up the first parcel', type: 'collect_items',
+                        targetItemIds: ['parcel_one'], targetCount: 1, currentCount: 0, status: 'active' },
+                    { taskId: 'pick_second', title: 'Pick up the second parcel', type: 'collect_items',
+                        targetItemIds: ['parcel_two'], targetCount: 1, currentCount: 0, status: 'active' },
+                    { taskId: 'still_open', title: 'Sign the ledger', type: 'manual', status: 'active' },
+                ],
+            },
+        ]);
+        m.initialized = true;
+        m.showAimUnlockedNotification({ aimId: 'later_aim', title: 'Later Aim', status: 'active', tasks: [] });
+        m.showAimUnlockedNotification({ aimId: 'other_aim', title: 'Other Aim', status: 'active', tasks: [] });
+        m.aimIndex.later_aim = { aimId: 'later_aim', title: 'Later Aim', status: 'active', tasks: [] };
+        m.aimIndex.other_aim = { aimId: 'other_aim', title: 'Other Aim', status: 'active', tasks: [] };
+        assert.equal(toasts.length, 1, 'backlog toast is showing');
+        m.handleItemPickup({ itemType: 'parcel', itemId: 'parcel_one', itemName: 'First Parcel' });
+        await tick();
+        await tick();
+        mock.timers.tick(1000);
+        m.handleItemPickup({ itemType: 'parcel', itemId: 'parcel_two', itemName: 'Second Parcel' });
+        await tick();
+        await tick();
+        for (let i = 0; i < 10; i++) mock.timers.tick(5400);
+        const messages = toasts.map((t) => t.message);
+        const firstAt = messages.findIndex((t) => /Pick up the first parcel/.test(t));
+        const secondAt = messages.findIndex((t) => /Pick up the second parcel/.test(t));
+        const laterAt = messages.findIndex((t) => /Later Aim/.test(t));
+        const otherAt = messages.findIndex((t) => /Other Aim/.test(t));
+        assert.ok(firstAt >= 0, 'first pickup toast shown');
+        assert.ok(secondAt >= 0, 'second pickup toast shown');
+        assert.ok(laterAt >= 0, 'showing backlog toast shown');
+        assert.ok(otherAt >= 0, 'waiting backlog toast shown');
+        assert.ok(laterAt < firstAt, 'pickup waves jump the older toast that was showing');
+        assert.ok(firstAt < secondAt, 'wave 2 waits behind wave 1');
+        assert.ok(secondAt < otherAt, 'pickup waves jump the waiting non-pickup backlog');
+        assert.equal(messages.filter((t) => /Pick up the first parcel/.test(t)).length, 1);
+        assert.equal(messages.filter((t) => /Pick up the second parcel/.test(t)).length, 1);
+        assert.equal(messages.filter((t) => /Later Aim/.test(t)).length, 1);
+        assert.equal(messages.filter((t) => /Other Aim/.test(t)).length, 1);
+        assert.equal(m.taskIndex.pick_first.status, 'completed');
+        assert.equal(m.taskIndex.pick_second.status, 'completed');
+    } finally {
+        mock.timers.reset();
+    }
+});
+
+test('an unlock toast cut by a pickup is shown exactly once when the task is on the panel', async () => {
+    mock.timers.enable({ apis: ['setTimeout', 'Date'] });
+    try {
+        const m = manager();
+        m.taskIndex.find_ledger = { taskId: 'find_ledger', title: 'Find the ledger', status: 'active' };
+        m.showTaskUnlockedNotification(m.taskIndex.find_ledger);
+        assert.equal(toasts.filter((t) => /Find the ledger/.test(t.message)).length, 1);
+        m.handleItemPickup({
+            itemType: 'text_file',
+            itemId: 'm06_password_dictionary',
+            itemName: 'Password Dictionary List',
+        });
+        await tick();
+        await tick();
+        mock.timers.tick(1500);
+        for (let i = 0; i < 8; i++) mock.timers.tick(5400);
+        assert.equal(
+            toasts.filter((t) => /New Task: Find the ledger/.test(t.message)).length,
+            1,
+            'kept unlock toast is not replayed',
+        );
+        assert.ok(toasts.some((t) => /password dictionary list/i.test(t.message)), 'pickup toast shown');
+    } finally {
+        mock.timers.reset();
+    }
+});
+
+test('an unlock toast cut before it was readable is replayed once', async () => {
+    mock.timers.enable({ apis: ['setTimeout', 'Date'] });
+    try {
+        const m = manager();
+        m.showTaskUnlockedNotification({ taskId: 'unread_unlock', title: 'A task the panel does not hold', status: 'locked' });
+        assert.equal(toasts.length, 1);
+        m.handleItemPickup({
+            itemType: 'text_file',
+            itemId: 'm06_password_dictionary',
+            itemName: 'Password Dictionary List',
+        });
+        await tick();
+        await tick();
+        mock.timers.tick(1500);
+        for (let i = 0; i < 8; i++) mock.timers.tick(5400);
+        assert.equal(
+            toasts.filter((t) => /A task the panel does not hold/.test(t.message)).length,
+            2,
+            'unread unlock is replayed once',
+        );
+    } finally {
+        mock.timers.reset();
+    }
+});

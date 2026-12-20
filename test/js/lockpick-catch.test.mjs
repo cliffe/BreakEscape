@@ -2,7 +2,7 @@
 // in the key minigame (m02 DESIGN_REVIEW finding 1: a player holding any key skipped it).
 // Run with: node --test test/js/lockpick-catch.test.mjs
 import './helpers/phaser-alive-fs.mjs';
-import test from 'node:test';
+import test, { mock } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, writeFileSync, mkdtempSync } from 'node:fs';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -381,4 +381,81 @@ test('catch hint stays down while a VM hold keeps the catch chat from opening', 
     delete window.gameAlert;
     delete window.isVmContextActive;
     delete window.currentPlayerRoom;
+});
+
+test('catch hint gives up after 30 s of pending, without spending the once-per-game flag', async () => {
+    const { resetCatchHint, CATCH_HINT, CATCH_HINT_GIVE_UP_MS } = await import(catchUrl);
+    resetCatchHint();
+    mock.timers.enable({ apis: ['setTimeout', 'Date'] });
+    try {
+        const shown = [];
+        window.gameAlert = (...args) => shown.push(args);
+        setup();
+        window.currentPlayerRoom = 'checkpoint';
+        window.playerInCombat = () => true;
+        assert.equal(catchLockpickInView({ scenarioData: { id: 'bag_stuck' }, roomId: 'checkpoint' })?.id, 'guard');
+        mock.timers.tick(CATCH_HINT_GIVE_UP_MS - 1);
+        assert.equal(shown.length, 0, 'hint still waiting just before 30 s');
+        mock.timers.tick(1);
+        mock.timers.tick(500);
+        assert.equal(shown.length, 0, 'stuck hold gives up without painting');
+        window.playerInCombat = () => false;
+        window.npcManager._scriptedCall = null;
+        window.npcManager._scriptedCallQueue = [];
+        window.npcManager._scriptedCallTimer = null;
+        assert.equal(catchLockpickInView({ scenarioData: { id: 'bag_stuck_later' }, roomId: 'checkpoint' })?.id, 'guard');
+        mock.timers.tick(500);
+        assert.equal(shown.length, 1, 'a later catch can still show the hint');
+        assert.equal(shown[0][0], CATCH_HINT);
+    } finally {
+        mock.timers.reset();
+        delete window.gameAlert;
+        delete window.playerInCombat;
+        delete window.currentPlayerRoom;
+    }
+});
+
+test('two catches in a row paint the hint once', async () => {
+    const { resetCatchHint, CATCH_HINT } = await import(catchUrl);
+    resetCatchHint();
+    const shown = [];
+    window.gameAlert = (...args) => shown.push(args);
+    setup();
+    window.currentPlayerRoom = 'checkpoint';
+    assert.equal(catchLockpickInView({ scenarioData: { id: 'bag_one' }, roomId: 'checkpoint' })?.id, 'guard');
+    assert.equal(catchLockpickInView({ scenarioData: { id: 'bag_two' }, roomId: 'checkpoint' })?.id, 'guard');
+    await afterHintWait();
+    assert.equal(shown.length, 1);
+    assert.equal(shown[0][0], CATCH_HINT);
+    delete window.gameAlert;
+    delete window.currentPlayerRoom;
+});
+
+test('a chat opening 500 ms after a catch holds the hint until it closes', async () => {
+    const { resetCatchHint, CATCH_HINT } = await import(catchUrl);
+    resetCatchHint();
+    mock.timers.enable({ apis: ['setTimeout', 'Date'] });
+    try {
+        const shown = [];
+        window.gameAlert = (...args) => shown.push(args);
+        const d = setup();
+        window.currentPlayerRoom = 'checkpoint';
+        window.MinigameFramework = { currentMinigame: null };
+        assert.equal(catchLockpickInView({ scenarioData: { id: 'bag_late_chat' }, roomId: 'checkpoint' })?.id, 'guard');
+        mock.timers.tick(499);
+        assert.equal(shown.length, 0, 'hint waits the scripted-call delay');
+        window.MinigameFramework = { currentMinigame: { _sceneType: 'person-chat' } };
+        mock.timers.tick(1);
+        mock.timers.tick(500);
+        assert.equal(shown.length, 0, 'hint stays off the chat that opened at 500 ms');
+        window.MinigameFramework = { currentMinigame: null };
+        d.emit('minigame_ended', { conversationEnded: true });
+        assert.equal(shown.length, 1);
+        assert.equal(shown[0][0], CATCH_HINT);
+    } finally {
+        mock.timers.reset();
+        delete window.gameAlert;
+        delete window.MinigameFramework;
+        delete window.currentPlayerRoom;
+    }
 });

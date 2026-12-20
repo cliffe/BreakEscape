@@ -30,12 +30,17 @@ export const CATCH_HINT = "Someone's watching. Wait until they look away.";
 // Chat for a catch opens after NPCManager.SCRIPTED_CALL_START_MS (500). Poll the
 // real chat/hold state so a hint is not painted, then covered, when that chat arrives.
 export const CATCH_HINT_WAIT_MS = 500;
+// A stuck chat/hold must not keep the hint pending forever. Giving up does not spend
+// the once-per-game flag, so a later catch can still show it.
+export const CATCH_HINT_GIVE_UP_MS = 30000;
 let catchHintShown = false;
+let catchHintWaiting = false;
 let catchHintTimer = null;
 let catchHintOff = null;
 let catchHintGen = 0;
 export function resetCatchHint() {
     catchHintShown = false;
+    catchHintWaiting = false;
     catchHintGen += 1;
     if (catchHintTimer) { clearTimeout(catchHintTimer); catchHintTimer = null; }
     if (catchHintOff) { catchHintOff(); catchHintOff = null; }
@@ -70,7 +75,7 @@ function presentCatchHint(text) {
     window.gameAlert?.(text, 'info', '', 6000);
 }
 function showCatchHintOnce() {
-    if (catchHintShown) return;
+    if (catchHintShown || catchHintWaiting) return;
     try {
         const setting = window.gameScenario?.catchHint;
         if (setting === false) { catchHintShown = true; return; }
@@ -78,13 +83,18 @@ function showCatchHintOnce() {
         const roomAtCatch = window.currentPlayerRoom;
         const disp = catchHintDispatcher();
         const gen = catchHintGen;
+        const startedAt = Date.now();
         let settled = false;
+        catchHintWaiting = true;
         const finish = (show) => {
             if (settled || gen !== catchHintGen) return;
             settled = true;
+            catchHintWaiting = false;
             if (catchHintTimer) { clearTimeout(catchHintTimer); catchHintTimer = null; }
             if (catchHintOff) { catchHintOff(); catchHintOff = null; }
             if (!show) return;
+            // A second catch may already have painted the hint.
+            if (catchHintShown) return;
             // Left the room: drop the hint without spending the once-per-game flag
             if (roomAtCatch && window.currentPlayerRoom && window.currentPlayerRoom !== roomAtCatch) return;
             catchHintShown = true;
@@ -94,6 +104,10 @@ function showCatchHintOnce() {
             catchHintTimer = null;
             if (gen !== catchHintGen || settled) return;
             if (catchChatPending()) {
+                if (Date.now() - startedAt >= CATCH_HINT_GIVE_UP_MS) {
+                    finish(false);
+                    return;
+                }
                 catchHintTimer = setTimeout(consider, CATCH_HINT_WAIT_MS);
                 catchHintTimer?.unref?.();
                 return;
@@ -105,13 +119,14 @@ function showCatchHintOnce() {
             disp.on('minigame_ended', onEnded);
             catchHintOff = () => disp.off?.('minigame_ended', onEnded);
         }
-        if (catchChatPending()) {
-            catchHintTimer = setTimeout(consider, CATCH_HINT_WAIT_MS);
-            catchHintTimer?.unref?.();
-            return;
-        }
-        finish(true);
-    } catch { /* a toast must never undo the catch */ }
+        // Always wait the scripted-call delay: a catch chat opens 500 ms later, and an
+        // immediate paint would land under it. If nothing is pending then, show.
+        catchHintTimer = setTimeout(consider, CATCH_HINT_WAIT_MS);
+        catchHintTimer?.unref?.();
+    } catch {
+        catchHintWaiting = false;
+        /* a toast must never undo the catch */
+    }
 }
 
 export function catchLockpickInView(lockable, { beforeEmit } = {}) {
