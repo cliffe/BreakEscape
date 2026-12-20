@@ -143,6 +143,18 @@ test('a single takeable file: the plain reader says the notice once', async () =
     assert.match(document.querySelector('.minigame-success-message')?.textContent || '', /Added rota\.txt to inventory/);
 });
 
+test('a file name with markup shows as text in the reader notice, never as HTML', async () => {
+    const evil = '<img src=x onerror=1>.txt';
+    const f = file('evil', evil);
+    setup([f]);
+    await openBox([f]);
+    await click(0);
+    const msg = document.querySelector('.minigame-success-message');
+    assert.ok(msg, 'the notice is drawn');
+    assert.equal(msg.querySelector('img'), null, 'no element built from the name');
+    assert.ok(msg.textContent.includes(evil), 'the name reads literally');
+});
+
 test('blocked return, notice shown in the row: no reopen, no fetch, no second notice', async () => {
     const c = [file('f1', 'a.txt'), file('f2', 'b.txt')];
     setup(c);

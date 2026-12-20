@@ -320,8 +320,9 @@ export class TextFileMinigame extends MinigameScene {
             this._notifyTimer = setTimeout(() => { if (line.textContent === text) line.textContent = ''; }, duration);
             return;
         }
-        if (ok) this.showSuccess(text, false, duration);
-        else this.showFailure(text, false, duration);
+        // Notices carry scenario file names: plain text, never HTML
+        if (ok) this.showSuccess(escapeHtml(text), false, duration);
+        else this.showFailure(text, false, duration, { plainText: true });
     }
 
     setupTextFileInterface() {
