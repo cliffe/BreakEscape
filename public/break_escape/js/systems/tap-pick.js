@@ -209,6 +209,8 @@ export function farUnderTap({ objectsUnderTap = [], npcUnderTap = null, npcsUnde
     return { farObjects, farNpcs };
 }
 
+const npcFrameOnly = c => !!(c && c.isNpc && !c.underTap && c.frameOnly);
+
 /**
  * The pick list for a tap: in-reach things only (overlap plan D1 rule 2, D5). When an
  * out-of-reach object or NPC is under the tap (farUnderTap), in-reach candidates that are only
@@ -236,6 +238,11 @@ export function tapPickList(candidates, farObjects, farOthers = []) {
     // NPC only near the tap, or covered by it there, leaves the list (code review R2 m1)
     const pointedAt = list.some(c => c && c.isObject && !c.isChair && c.onObjectPixels);
     let kept = pointedAt ? list.filter(c => !(c && c.isNpc && !c.underTap)) : list;
+    // A tap beside a prop is for the prop: an NPC whose figure is not under it and whose only claim is her empty
+    // frame box (the tap is past the radial slop round her centre, c.frameOnly) does not join the pick with it
+    if (!pointedAt && kept.some(c => c && (c.isObject && !c.isChair || c.kind === 'door')) && kept.some(npcFrameOnly)) {
+        kept = kept.filter(c => !npcFrameOnly(c));
+    }
     // Rule F (B4b re-tap): the same tap also drops other objects that are not under it, so a till
     // slip or a PC opens alone and not with the briefcase, keyboard or a shut door beside it. Objects
     // and doors under the tap still ask.
