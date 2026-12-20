@@ -375,3 +375,33 @@ test('a non-ringer thread closes as before: _hungUpEarly is false', () => {
         assert.equal(i._hungUpEarly, false);
     } finally { tick.restore(); }
 });
+
+test('m1: a call the NPC ends (social influence sets _endedByNpc) is not hung up early, though its knot is unfinished', () => {
+    const tick = fakeClock();
+    try {
+        const { i, state } = liveCall();
+        i._endedByNpc = true;
+        i.closeConversation();
+        assert.equal(i._hungUpEarly, false);
+        assert.equal(i._endedByCall, true, 'the call still ends');
+        assert.deepEqual(state.moved, ['start'], 'and the story still resets home');
+    } finally { tick.restore(); }
+});
+
+test('t2: a Call back dial hung up early fires phone_call_hung_up', async () => {
+    {
+        const w = makeWorld({ npcs: [npc] });
+        try {
+            withToasts(w);
+            await ringAnswerEnd(w, { _endedByCall: false });   // a missed ring leaves the callback
+            openPhone(w);
+            assert.equal(w.ringer.placeCall('caller', {}), true);
+            w.ringer.outgoingConnected('caller', w.calls.started.at(-1).params.ringerCall.id);
+            w.dispatcher.emitted.length = 0;
+            Object.assign(w.fw.currentMinigame, HUNG);
+            w.fw.endMinigame(true);
+            await w.advance(100);
+            assert.equal(w.dispatcher.emitted.filter(([n]) => n === 'phone_call_hung_up:caller').length, 1);
+        } finally { w.restore(); }
+    }
+});

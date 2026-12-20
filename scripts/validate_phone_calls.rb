@@ -18,7 +18,7 @@ module ValidatePhoneCalls
   ON_HANGUP = %w[callback none].freeze
   # Tags whose handlers do not check for a repeat: a Call back replaying the knot from the top runs them again.
   REPLAY_TAG = /(?<!\\)#\s*(give_item|influence_\w+|send_email|add_note|doom_add|trigger_minigame|helpdesk_request|deduction_favour)\b/.freeze
-  REPLAY_ASSIGN = /\A\s*~.*(?:\+=|-=)/.freeze
+  REPLAY_ASSIGN = /\A\s*~\s*(?:.*(?:\+=|-=)|(\w+)\s*=\s*\1\s*[+-])/.freeze
   # {once...}, {stopping:/cycle:/shuffle:, {&a|b} {!a|b} {~a|b}, or a bare {a|b} (no colon: a conditional has one)
   REPLAY_SEQUENCE = /\{\s*(?:once|stopping|cycle|shuffle)\b|\{[^{}:]*\|[^{}:]*\}|\{[&!~][^{}:]*\}/.freeze
   CALL_KEYS = %w[knot when unavailable button].freeze
@@ -612,7 +612,7 @@ module ValidatePhoneCalls
 
     msg = +"a hung-up call leaves a Call back that replays its ring knot from the top."
     msg << " Repeats before the first choice: #{parts.join('; ')}." unless parts.empty?
-    msg << " This contact has several ring knots, and a later ring replaces the callback: check that later ring knots route back to #{candidates.join(', ')}." if several
+    msg << " This contact has several ring knots, and a later ring replaces the callback: check that the later ring knots (#{ring_starts.drop(1).join(', ')}) route back to the call they replace." if several
     msg << ' Fix: {call_is_callback: ...}, a sticky fallback choice, or ring.onHangUp: "none".'
     msg
   end

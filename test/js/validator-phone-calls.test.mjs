@@ -584,6 +584,9 @@ test('MI2 replay warning: the default fixture stays quiet; each rule fires on it
     assertHas(one('{Hi|Hello}'), '{once}/sequence text');
     assertHas(one('{stopping:\n- Hi\n- Hello\n}'), '{once}/sequence text');
     // a plain assignment, a conditional with an else and a negated condition are replay-safe
+    assertHas(one('~ trust = trust + 1'), '+=/-= assignment');
+    assertHas(one('~ trust = trust - 1'), '+=/-= assignment');
+    assert.deepEqual(one('~ trust = 2 + trust'), []);
     assert.deepEqual(one('~ trust = 1'), []);
     assert.deepEqual(one('{call_is_callback: Again.|First time.}'), []);
     assert.deepEqual(one('{!call_is_callback: First time.}'), []);
@@ -613,17 +616,17 @@ test('MI2 replay warning: one aggregated warning per contact, with the later-rin
     const w = replayWarn(check({ eventMappings: [ringMap(), ringMap({ eventPattern: 'go2', targetKnot: 'support_call' })] }, { hax: ink }));
     assert.equal(w.length, 1, w.join('\n'));
     assertHas(w, 'ring_call (#give_item tag, +=/-= assignment)');
-    assertHas(w, 'check that later ring knots route back to ring_call, support_call');
+    assertHas(w, 'check that the later ring knots (support_call) route back to the call they replace');
     assertHas(w, '{call_is_callback: ...}');
     assertHas(w, 'onHangUp: "none"');
     // several ring knots and nothing repeated: still one line, with only the routing check
     const quiet = replayWarn(check({ eventMappings: [ringMap(), ringMap({ eventPattern: 'go2', targetKnot: 'support_call' })] }));
     assert.equal(quiet.length, 1);
     assertNone(quiet, 'Repeats before the first choice');
-    assertHas(quiet, 'check that later ring knots route back to');
+    assertHas(quiet, 'check that the later ring knots (support_call) route back to');
     // one ring knot that is safe: nothing
     assert.deepEqual(replayWarn(check({ eventMappings: [ringMap()] })), []);
     // opted-out knots drop out of the routing list
     const part = replayWarn(check({ eventMappings: [ringMap(), ringMap({ eventPattern: 'go2', targetKnot: 'support_call', ring: { onHangUp: 'none' } })] }));
-    assertHas(part, 'route back to ring_call.');
+    assertHas(part, 'later ring knots (support_call) route back');
 });

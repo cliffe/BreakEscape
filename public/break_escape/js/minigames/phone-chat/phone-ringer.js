@@ -960,8 +960,11 @@ export function createPhoneRinger({ adapter, clock } = {}) {
             // A callback that connected and was then cut off by something else is left again (A6)
             if (!own && o.callbackDial && o.connectedAt && !o.noAnswer && !contactLive(o.npcId)) setCallback(o.npcId, o.knot, o.callLabel, o.callbackWhen, o.once);
             // A callback dial the player ended before its story finished leaves the callback again
-            else if (own && hungUpEarly && o.callbackDial && o.connectedAt && !o.noAnswer && !contactLive(o.npcId)
-                && setCallback(o.npcId, o.knot, o.callLabel, o.callbackWhen, o.once)) toastCallEndedEarly(o);
+            // (the event fires for every such hang-up, as for a first call, whatever onHangUp says)
+            else if (own && hungUpEarly && o.callbackDial && o.connectedAt && !o.noAnswer) {
+                call('emit', `phone_call_hung_up:${o.npcId}`, eventData(o));
+                if (!contactLive(o.npcId) && setCallback(o.npcId, o.knot, o.callLabel, o.callbackWhen, o.once)) toastCallEndedEarly(o);
+            }
             if (o.noAnswer) call('onOutcome', 'no_answer', o);
             else if (o.connectedAt) call('onOutcome', 'ended', o, { displaced: !!reopenWhat, seconds: connectedFor });
         } else if (own) {

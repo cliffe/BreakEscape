@@ -760,8 +760,8 @@ class SocialInfluenceService {
             if (window.MinigameFramework?.currentMinigame !== minigame) return;
             if (info.line) window.gameAlert?.(info.line, 'warning', config.displayName, 5000);
             if (typeof minigame.endConversation === 'function') minigame.endConversation();
-            // On a ringer call this counts as a hang-up: unfinished, it leaves a Call back (phone-ringer finishCall)
-            else if (typeof minigame.closeConversation === 'function') minigame.closeConversation();
+            // The NPC ended it, not the player: a ringer call is not "hung up early" (no Call back past the lockout)
+            else if (typeof minigame.closeConversation === 'function') { minigame._endedByNpc = true; minigame.closeConversation(); }
             else minigame.complete?.(false);
         }, 0);
     }

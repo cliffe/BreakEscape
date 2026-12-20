@@ -3563,6 +3563,7 @@ export class PhoneChatMinigame extends MinigameScene {
     closeConversation() {
         console.log('🔙 Closing conversation');
         this._resetSkip();
+        // A pretext call returns here, before _hungUpEarly is set below: it is not a ringer call, so it never leaves a Call back
         if (this._pretext) return this._leavePretextCall();
 
         this._flushPendingMessages();
@@ -3581,7 +3582,7 @@ export class PhoneChatMinigame extends MinigameScene {
         const ringer = !!this.params?.ringerCall;
         // The hang-up left the call's knot unfinished (the ringer leaves a "Call back"). Worked out
         // while the story is loaded and still on the call, before the reset moves it home.
-        this._hungUpEarly = ringer && this._callUnfinishedNow();
+        this._hungUpEarly = ringer && !this._endedByNpc && this._callUnfinishedNow();
         if (ringer) this._resetAfterRingerCall();   // while the story is loaded, before it is cleared
         this._endSocialRun();      // one run per open conversation (00 §8)
         this._emitConversationClosed(this.currentNPCId);

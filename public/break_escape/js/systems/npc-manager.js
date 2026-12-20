@@ -495,6 +495,7 @@ export default class NPCManager {
         disableClose: entry.timedConversation.disableClose === true,
         voiced: entry.timedConversation.voiced === true,
         callLabel: entry.timedConversation.callLabel || null,
+        onHangUp: entry.timedConversation.onHangUp,
         // An incoming call that rings (plan 3.1); not for a video call
         ring: entry.timedConversation.ring || null,
         // A video call, as an event mapping's conversationMode "video-call" opens one
@@ -1811,6 +1812,7 @@ export default class NPCManager {
         interrupt:     mapping.interrupt === true,      // video-call: close a minigame opened during the start delay and open anyway
         voiced:        mapping.voiced === true,         // phone-chat: speak the NPC's lines through TTS (F17)
         callLabel:     mapping.callLabel     || null,   // phone-chat voiced call: caption under the caller's name
+        onHangUp:      mapping.onHangUp,                // phone-chat ring: "none" = no Call back when ended early (ring.onHangUp wins)
         ring:          mapping.ring          || null,   // phone-chat: an incoming call that rings (plan 3.1)
         videoLabel:    mapping.videoLabel    || null,   // ENG-07 (video-call): meeting-tool label (default SECURE VIDEO LINK)
         participantTag: mapping.participantTag || null, // ENG-07 (video-call): participant tag (e.g. External)
@@ -3962,7 +3964,7 @@ export default class NPCManager {
   //     }
   //   }
   scheduleTimedConversation(opts) {
-    const { npcId, targetKnot, triggerTime, delay, background, waitForEvent, skipIfGlobal, setGlobalOnStart, disableClose, voiced, callLabel, ring, videoCall, videoLabel, participantTag } = opts;
+    const { npcId, targetKnot, triggerTime, delay, background, waitForEvent, skipIfGlobal, setGlobalOnStart, disableClose, voiced, callLabel, onHangUp, ring, videoCall, videoLabel, participantTag } = opts;
 
     if (!npcId || !targetKnot) {
       console.error('[NPCManager] scheduleTimedConversation requires npcId and targetKnot');
@@ -3985,6 +3987,7 @@ export default class NPCManager {
       disableClose: disableClose === true, // no ×, no Esc (documented; was dropped before 2026-10-21)
       voiced: voiced === true, // phone-chat: speak the NPC's lines through TTS (F17)
       callLabel: callLabel || null, // phone-chat voiced call: caption under the caller's name
+      onHangUp,                     // "none": no Call back when the ring call is ended early (ring.onHangUp wins)
       ring: videoCall === true ? null : (ring || null), // phone-chat: an incoming call that rings (plan 3.1)
       offered: false,                          // a ring offer was made (its delivered mark is saved, A4)
       videoCall: videoCall === true,           // open as a person-chat video call (any npcType)
@@ -4266,6 +4269,7 @@ export default class NPCManager {
         ring: conversation.ring,
         disableClose: conversation.disableClose === true,
         callLabel: conversation.callLabel || null,
+        onHangUp: conversation.onHangUp,
         once: true,   // a timedConversation is delivered once
         opening: true,
         setGlobalOnStart: conversation.setGlobalOnStart ? { [conversation.setGlobalOnStart]: true } : null
