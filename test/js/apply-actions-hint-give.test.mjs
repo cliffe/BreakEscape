@@ -17,6 +17,9 @@ import { dirname, join } from 'node:path';
 
 const js = join(dirname(fileURLToPath(import.meta.url)), '../../public/break_escape/js');
 const dataUrl = (src) => 'data:text/javascript;base64,' + Buffer.from(src).toString('base64');
+// global-condition.js imports ./parse-literal.js; inline the real one as a data URL.
+const globalConditionSrc = () => readFileSync(join(js, 'utils/global-condition.js'), 'utf8')
+    .split("'./parse-literal.js'").join(`'${dataUrl(readFileSync(join(js, 'utils/parse-literal.js'), 'utf8'))}'`);
 
 globalThis.window = {
     gameState: { globalVariables: {} },
@@ -84,7 +87,7 @@ test('hint: without the rule the toast keeps its default duration', async () => 
 });
 
 test('an action with a condition runs only while it holds, read when the action is reached', async () => {
-    const { evaluateActionCondition } = await import(dataUrl(readFileSync(join(js, 'utils/global-condition.js'), 'utf8')));
+    const { evaluateActionCondition } = await import(dataUrl(globalConditionSrc()));
     assert.equal(window.evaluateActionCondition, evaluateActionCondition, 'global-condition.js publishes the strict evaluator for apply-actions');
     assert.match(readFileSync(join(js, 'main.js'), 'utf8'), /^import '\.\/utils\/global-condition\.js';$/m, 'main.js loads it wherever actions run');
     const alerts = [];
@@ -131,7 +134,7 @@ test('an action with a condition runs only while it holds, read when the action 
 });
 
 test('an action condition is read strictly: a malformed or non-string one never runs the action', async () => {
-    const { evaluateActionCondition, parseActionCondition } = await import(dataUrl(readFileSync(join(js, 'utils/global-condition.js'), 'utf8')));
+    const { evaluateActionCondition, parseActionCondition } = await import(dataUrl(globalConditionSrc()));
     window.evaluateActionCondition = evaluateActionCondition;
     const alerts = [];
     window.gameAlert = (...a) => alerts.push(a[0]);
@@ -176,7 +179,7 @@ test('an action condition is read strictly: a malformed or non-string one never 
 // conditions on one item make an on/off toggle. confirm_action does not block the list, so
 // both conditions are read at the click and the confirmed action cannot trip the other.
 test('two confirms with opposite conditions toggle: one prompt per click, even after it is confirmed', async () => {
-    const { evaluateActionCondition } = await import(dataUrl(readFileSync(join(js, 'utils/global-condition.js'), 'utf8')));
+    const { evaluateActionCondition } = await import(dataUrl(globalConditionSrc()));
     window.evaluateActionCondition = evaluateActionCondition;
     const prompts = [];
     let settle;

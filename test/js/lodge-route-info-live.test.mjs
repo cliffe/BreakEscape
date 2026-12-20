@@ -17,7 +17,8 @@ globalThis.window = dom.window;
 globalThis.document = dom.window.document;
 globalThis.CustomEvent = dom.window.CustomEvent;
 window.gameState = { globalVariables: {} };
-const ct = await import(dataUrl(readFileSync(join(js, 'utils/conditional-text.js'), 'utf8')));
+const ct = await import(dataUrl(readFileSync(join(js, 'utils/conditional-text.js'), 'utf8')
+  .split("'./parse-literal.js'").join(`'${dataUrl(readFileSync(join(js, 'utils/parse-literal.js'), 'utf8'))}'`)));
 const ssSrc = readFileSync(join(js, 'state-sync.js'), 'utf8');
 
 const PREVIEW = 'The hall laptop. Its sign-in log may show where people were.';

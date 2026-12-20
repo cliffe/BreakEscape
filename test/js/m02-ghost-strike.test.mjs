@@ -67,10 +67,12 @@ writeFileSync(join(dir, 'talk-busy.mjs'), readFileSync(join(sys, 'talk-busy.js')
 writeFileSync(join(dir, 'phone-chat-speaker.mjs'), readFileSync(join(js, 'minigames/phone-chat/phone-chat-speaker.js'), 'utf8'));
 writeFileSync(join(dir, 'npc-manager.mjs'),
     readFileSync(join(sys, 'npc-manager.js'), 'utf8').replace("'./npc-los.js'", "'./npc-los.mjs'").replace("'./talk-busy.js'", "'./talk-busy.mjs'")
-        .replace("'../minigames/phone-chat/phone-chat-speaker.js'", "'./phone-chat-speaker.mjs'"));
+        .replace("'../minigames/phone-chat/phone-chat-speaker.js'", "'./phone-chat-speaker.mjs'")
+        .replace("'../utils/parse-literal.js'", `'${pathToFileURL(join(js, 'utils/parse-literal.js')).href}'`));
 hush();
 const { default: NPCManager } = await import(pathToFileURL(join(dir, 'npc-manager.mjs')).href);
 const { ScenarioTimerDispatcher } = await import(dataUrl(readFileSync(join(js, 'ui/scenario-timer-dispatcher.js'), 'utf8')
+    .split("'../utils/parse-literal.js'").join(`'${pathToFileURL(join(js, 'utils/parse-literal.js')).href}'`)
     .split("'../systems/apply-actions.js'").join(`'${dataUrl('export function applyActions() {}')}'`)));
 const MGR = new NPCManager({ on() {}, off() {}, emit() {} }, null);
 loud();
@@ -82,7 +84,7 @@ const evalCond = (cond, globals) => ScenarioTimerDispatcher.prototype._evaluateC
 const BRM_SRC = readFileSync(join(js, 'minigames/backup-recovery/backup-recovery-minigame.js'), 'utf8')
     .split("'../framework/base-minigame.js'").join(`'${dataUrl('export class MinigameScene {}')}'`)
     .split("'../../utils/display-dashes.js'").join(`'${dataUrl('export const displayDashes = (s) => s;')}'`)
-    .split("'../../utils/global-condition.js'").join(`'${dataUrl(readFileSync(join(js, 'utils/global-condition.js'), 'utf8'))}'`);
+    .split("'../../utils/global-condition.js'").join(`'${dataUrl(readFileSync(join(js, 'utils/global-condition.js'), 'utf8').replace("'./parse-literal.js'", `'${pathToFileURL(join(js, 'utils/parse-literal.js')).href}'`))}'`);
 const { BackupRecoveryMinigame } = await import(dataUrl(BRM_SRC));
 const CONSOLE = findAll(SC, n => n.id === 'hospital_recovery_console')[0].minigameData;
 function consoleView(G) {

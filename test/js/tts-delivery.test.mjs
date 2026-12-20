@@ -84,10 +84,11 @@ function chatHarness() {
     const kevin = { displayName: 'Kevin Park', voice: { name: 'Kore' } };
     const sam = { displayName: 'Sam Reid', voice: { name: 'Puck' } };
     const o = {
+        _lineSeq: 0, _skipWake: null,
         npcId: 'kevin_park', npc: kevin, characters: { kevin_park: kevin, sam_reid: sam },
         ui: { showDialogue() {}, showChoices() {} },
         ttsManager: {
-            play: async (id, text, opts) => { calls.push(['play', id, text, opts]); return 900; },
+            play: async (id, text, opts) => { calls.push(['play', id, text, { delivery: opts.delivery }]); return 900; },
             preload: (id, text, opts) => { calls.push(['preload', id, text, opts]); }
         },
         parseDialogueLine: (line) => line.startsWith('Sam Reid:') ? { speaker: 'sam_reid' } : { speaker: 'kevin_park' },

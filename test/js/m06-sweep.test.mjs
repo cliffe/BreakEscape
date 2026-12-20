@@ -6,7 +6,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { dirname, join } from 'node:path';
 import { rubySync } from './helpers/ruby-preload.mjs';
 
@@ -139,7 +139,7 @@ const bus = {
 globalThis.window = { gameState: { globalVariables: {} }, eventDispatcher: bus };
 globalThis.__applied = [];
 const applyUrl = dataUrl('export function applyActions(a) { for (const x of a) globalThis.__applied.push(x); return []; }');
-const src = readFileSync(join(js, 'ui/scenario-timer-dispatcher.js'), 'utf8').split("'../systems/apply-actions.js'").join(`'${applyUrl}'`);
+const src = readFileSync(join(js, 'ui/scenario-timer-dispatcher.js'), 'utf8').split("'../utils/parse-literal.js'").join(`'${pathToFileURL(join(js, 'utils/parse-literal.js')).href}'`).split("'../systems/apply-actions.js'").join(`'${applyUrl}'`);
 const { ScenarioTimerDispatcher } = await import(dataUrl(src));
 await import(join(js, 'utils/global-condition.js'));
 const quiet = (fn) => { const s = [console.log, console.warn]; console.log = console.warn = () => {}; try { return fn(); } finally { [console.log, console.warn] = s; } };

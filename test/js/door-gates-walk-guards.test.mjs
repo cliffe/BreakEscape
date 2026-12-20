@@ -20,7 +20,8 @@ globalThis.Phaser = { Math: { Distance: { Between: (a, b, c, d) => Math.hypot(c 
 console.log = () => {};
 globalThis.__hooks = { server: async () => ({ success: true, roomData: { id: 'x' } }), badge: false };
 const { DoorGates } = await import(dataUrl(readFileSync(join(js, 'systems/door-gates.js'), 'utf8')));
-await import(dataUrl(readFileSync(join(js, 'utils/global-condition.js'), 'utf8')));
+await import(dataUrl(readFileSync(join(js, 'utils/global-condition.js'), 'utf8')
+    .split("'./parse-literal.js'").join(`'${dataUrl(readFileSync(join(js, 'utils/parse-literal.js'), 'utf8'))}'`)));
 const { createGateWalkThrough } = await import(dataUrl(readFileSync(join(js, 'systems/gate-walk-through.js'), 'utf8')));
 
 let src = readFileSync(join(js, 'systems/doors.js'), 'utf8');

@@ -12,7 +12,8 @@ const read = (p) => readFileSync(join(js, p), 'utf8');
 
 // T3: import with no window at all, and see nothing appear
 const keysBefore = Object.keys(globalThis).sort().join();
-const condUrl = dataUrl(read('utils/global-condition.js'));
+const condUrl = dataUrl(read('utils/global-condition.js')
+    .split("'./parse-literal.js'").join(`'${dataUrl(read('utils/parse-literal.js'))}'`));
 const writerUrl = dataUrl(read('systems/global-writer.js'));
 const modSrc = read('systems/scenario-triggers.js')
     .split("'../utils/global-condition.js'").join(`'${condUrl}'`)

@@ -44,8 +44,9 @@ const dir = mkdtempSync(join(tmpdir(), 'e4-mapping-actions-'));
 writeFileSync(join(dir, 'npc-los.mjs'), readFileSync(join(sys, 'npc-los.js'), 'utf8'));
 writeFileSync(join(dir, 'talk-busy.mjs'), readFileSync(join(sys, 'talk-busy.js'), 'utf8'));
 writeFileSync(join(dir, 'phone-chat-speaker.mjs'), readFileSync(join(js, 'minigames/phone-chat/phone-chat-speaker.js'), 'utf8'));
+writeFileSync(join(dir, 'parse-literal.mjs'), readFileSync(join(js, 'utils/parse-literal.js'), 'utf8'));
 writeFileSync(join(dir, 'npc-manager.mjs'), readFileSync(join(sys, 'npc-manager.js'), 'utf8')
-    .replace("'./npc-los.js'", "'./npc-los.mjs'").replace("'./talk-busy.js'", "'./talk-busy.mjs'")
+    .replace("'../utils/parse-literal.js'", "'./parse-literal.mjs'").replace("'./npc-los.js'", "'./npc-los.mjs'").replace("'./talk-busy.js'", "'./talk-busy.mjs'")
     .replace("'../minigames/phone-chat/phone-chat-speaker.js'", "'./phone-chat-speaker.mjs'"));
 const { default: NPCManager } = await quiet(() => import(pathToFileURL(join(dir, 'npc-manager.mjs')).href));
 
@@ -382,7 +383,8 @@ test('B1: resume_patrol after a route walker was stopped puts him on the segment
 });
 
 test('M1: patrol.startWhen starts a deferred patrol once its condition holds, and again after a reload', async () => {
-    await quietSync(() => import(dataUrl(readFileSync(join(js, 'utils/global-condition.js'), 'utf8'))));
+    await quietSync(() => import(dataUrl(readFileSync(join(js, 'utils/global-condition.js'), 'utf8')
+        .split("'./parse-literal.js'").join(`'${dataUrl(readFileSync(join(js, 'utils/parse-literal.js'), 'utf8'))}'`))));
     // the condition util sets window.* on the module's own `window`, which is this global
     assert.equal(typeof window.parseActionCondition, 'function');
     window.gameState = { globalVariables: { ca12_runner_go: false, ca12_world_done: false } };
@@ -561,7 +563,8 @@ test('R2 M1: a route walker sent beyond a shut gate walks back to the gate, and 
 });
 
 test('R2 m1: a startWhen that holds is not retried every tick during a walk, and a refused restart warns once', async () => {
-    await quietSync(() => import(dataUrl(readFileSync(join(js, 'utils/global-condition.js'), 'utf8'))));
+    await quietSync(() => import(dataUrl(readFileSync(join(js, 'utils/global-condition.js'), 'utf8')
+        .split("'./parse-literal.js'").join(`'${dataUrl(readFileSync(join(js, 'utils/parse-literal.js'), 'utf8'))}'`))));
     window.gameState = { globalVariables: { go: true } };
     const mgr = new NPCBehaviorManager({}, {});
     const b = patroller({ waypoints: WAYPOINTS, speed: 50, startWhen: 'globalVars.go' });
