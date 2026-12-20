@@ -7882,6 +7882,16 @@
    "hostile": {},
    "defaultNpcs": []
   },
+  "test_vish_keys": {
+   "fightDifficulty": "story",
+   "hostile": {},
+   "defaultNpcs": [
+    "vish_clerk",
+    "vish_guard",
+    "vish_line",
+    "vish_owner"
+   ]
+  },
   "test_voice_fx": {
    "fightDifficulty": "story",
    "hostile": {},

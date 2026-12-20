@@ -1,0 +1,39 @@
+{
+ "globals": {},
+ "steps": [
+  {
+   "note": "Third refusal: the desk closes the request and the call ends"
+  },
+  {
+   "answer": {
+    "helpdesk": "refused",
+    "tries": 0,
+    "burn": true
+   }
+  },
+  {
+   "talk": "line",
+   "knot": "desk_call",
+   "picks": [
+    "password reset",
+    "everything"
+   ]
+  },
+  {
+   "said": [
+    "I'm closing this request"
+   ]
+  },
+  {
+   "expect": {
+    "vish_desk_burned": true,
+    "vish_tries_left": 0
+   }
+  },
+  {
+   "tasks": {
+    "get_reset": false
+   }
+  }
+ ]
+}

@@ -1,0 +1,372 @@
+{
+  "scenario_brief": "Nothing is at stake in this test. Wants the reset. Test scenario. Ring the staff desk, fill in the form from the note in the room, and watch what a burned desk does to the clerk's quest in the casebook.",
+  "endGoal": "Nothing to solve. A test of the helpdesk triesLeftGlobal key and the deduction quest closedBy key.",
+  "startRoom": "front_office",
+  "startPosition": {
+    "x": 5,
+    "y": 6
+  },
+  "gameClock": {
+    "start": "2026-01-12T09:00:00",
+    "rate": 1
+  },
+  "narrator": {
+    "id": "narrator",
+    "skipTextValidation": true,
+    "voice": {
+      "name": "Charon",
+      "style": "Plain, brisk.",
+      "language": "en-GB"
+    }
+  },
+  "helpdesks": {
+    "vish_desk": {
+      "npc": "vish_line",
+      "verify": "questions",
+      "questions": [
+        "staff_no",
+        "manager"
+      ],
+      "minCorrect": 2,
+      "maxTries": 3,
+      "resets": [
+        "password"
+      ],
+      "questionLabels": {
+        "staff_no": "Staff number",
+        "manager": "Line manager"
+      },
+      "onFailGlobal": "vish_desk_burned",
+      "triesLeftGlobal": "vish_tries_left"
+    }
+  },
+  "logSources": {
+    "helpdesk_audit": {
+      "title": "Helpdesk audit",
+      "events": [
+        "helpdesk_request",
+        "account_password_reset"
+      ]
+    }
+  },
+  "startItemsInInventory": [
+    {
+      "type": "case-file",
+      "id": "vish_casebook",
+      "name": "Casebook",
+      "takeable": true,
+      "minigameData": {
+        "mode": "deduction"
+      },
+      "observations": "Your casebook. The quest rows are on its Quests page."
+    },
+    {
+      "type": "phone",
+      "name": "Phone",
+      "takeable": true,
+      "phoneId": "vish_phone",
+      "npcIds": [
+        "vish_line"
+      ],
+      "observations": "Your phone. The staff desk is in its contacts."
+    }
+  ],
+  "globalVariables": {
+    "helpdesk_vish_desk_result": "",
+    "vish_desk_burned": false,
+    "vish_tries_left": 3,
+    "vish_reset_done": false,
+    "pq_vish_clerk_taken": false,
+    "pq_vish_talked": false,
+    "pq_vish_clerk_handed": false,
+    "pq_vish_clerk_revealed": false,
+    "pq_vish_clerk_seen": false,
+    "pq_vish_clerk_refused": "",
+    "vish_vouched": false,
+    "vish_case_right": false,
+    "deduction_closed": false,
+    "se_intel_f_a_motive": false,
+    "se_intel_f_b_motive": false,
+    "deduction_verdict_vish_owner": "",
+    "deduction_outcome_vish_owner": "",
+    "deduction_decidable_vish_owner": false,
+    "deduction_verdict_vish_guard": "",
+    "deduction_outcome_vish_guard": "",
+    "deduction_decidable_vish_guard": false
+  },
+  "objectives": [
+    {
+      "aimId": "vish_test",
+      "title": "Test the keys",
+      "description": "Nothing to solve.",
+      "status": "active",
+      "order": 0,
+      "tasks": [
+        {
+          "taskId": "get_reset",
+          "title": "Get the password reset",
+          "type": "custom",
+          "status": "active"
+        }
+      ]
+    }
+  ],
+  "rooms": {
+    "front_office": {
+      "type": "room_office",
+      "door_sign": "Front office",
+      "connections": {
+      },
+      "objects": [
+        {
+          "type": "notes",
+          "id": "staff_tray",
+          "name": "Staff file tray",
+          "position": {
+            "x": 2,
+            "y": 5
+          },
+          "takeable": false,
+          "triggerOnInteract": [
+            {
+              "type": "grant_facts",
+              "facts": [
+                "f_a_motive"
+              ]
+            }
+          ],
+          "observations": "A tray of staff files. Kit Penhale has been locked out for two days."
+        },
+        {
+          "type": "notes",
+          "id": "staff_note",
+          "name": "Staff file note",
+          "position": {
+            "x": 3,
+            "y": 4
+          },
+          "takeable": false,
+          "readable": true,
+          "readDisplay": "gameDisplay",
+          "addToNotes": false,
+          "text": "Staff file: Kit Penhale\nUser: k.penhale\nStaff number: 40517\nLine manager: Nell Brook",
+          "observations": "A note from the staff file, left on the desk."
+        }
+      ],
+      "npcs": [
+        {
+          "id": "vish_owner",
+          "displayName": "Kit Penhale",
+          "npcType": "person",
+          "position": {
+            "x": 7,
+            "y": 4
+          },
+          "spriteSheet": "adaeze_okafor",
+          "storyPath": "scenarios/test_vish_keys/ink/vish_owner.json",
+          "currentKnot": "start",
+          "behavior": {
+            "facePlayer": true
+          },
+          "role": "staff",
+          "creds": {
+            "username": "k.penhale",
+            "password": "Kestrel-Vish-19",
+            "resetPassword": "Tern-Vish-41",
+            "recovery": {
+              "staff_no": "40517",
+              "manager": "Nell Brook"
+            }
+          }
+        },
+        {
+          "id": "vish_clerk",
+          "displayName": "Nell Brook",
+          "npcType": "person",
+          "position": {
+            "x": 4,
+            "y": 7
+          },
+          "spriteSheet": "adaeze_okafor",
+          "storyPath": "scenarios/test_vish_keys/ink/vish_clerk.json",
+          "currentKnot": "start",
+          "behavior": {
+            "facePlayer": true
+          },
+          "role": "staff"
+        },
+        {
+          "id": "vish_guard",
+          "displayName": "Ben Rowe",
+          "npcType": "person",
+          "position": {
+            "x": 9,
+            "y": 6
+          },
+          "spriteSheet": "adaeze_okafor",
+          "storyPath": "scenarios/test_vish_keys/ink/vish_owner.json",
+          "currentKnot": "start",
+          "behavior": {
+            "facePlayer": true
+          },
+          "role": "staff"
+        },
+        {
+          "id": "vish_line",
+          "displayName": "Staff desk",
+          "npcType": "phone",
+          "phoneId": "vish_phone",
+          "avatar": "assets/npc/avatars/npc_helper.png",
+          "storyPath": "scenarios/test_vish_keys/ink/vish_line.json",
+          "currentKnot": "start",
+          "timedConversation": {
+            "delay": 3000,
+            "waitForEvent": "game_loaded",
+            "targetKnot": "desk_call",
+            "ring": true
+          }
+        }
+      ]
+    }
+  },
+  "social": {
+    "people": [
+      {
+        "id": "vish_owner",
+        "name": "Kit Penhale",
+        "role": "Analyst"
+      },
+      {
+        "id": "vish_guard",
+        "name": "Ben Rowe",
+        "role": "Guard"
+      }
+    ],
+    "intelFacts": {
+      "f_a_motive": {
+        "text": "Kit wants the reset.",
+        "label": "Kit motive",
+        "subject": "vish_owner",
+        "deduction": {
+          "suspect": "vish_owner",
+          "clue": "clue_motive",
+          "routes": [
+            {
+              "via": "object",
+              "id": "staff_tray",
+              "place": "the staff file tray"
+            }
+          ]
+        }
+      }
+    },
+    "deduction": {
+      "title": "Who asked",
+      "verdictNoun": {
+        "guilty": "caller",
+        "clear": "clear"
+      },
+      "suspects": [
+        "vish_owner"
+      ],
+      "boardView": "icons",
+      "slots": [
+        {
+          "id": "motive",
+          "label": "Motive",
+          "perSuspect": "oneOrMore",
+          "icon": "slot-want",
+          "short": "Motive"
+        }
+      ],
+      "clues": {
+        "clue_motive": {
+          "slot": "motive",
+          "label": "Motive",
+          "count": 1,
+          "icon": "coin"
+        }
+      },
+      "profiles": [
+        {
+          "id": "caller",
+          "label": "The caller",
+          "text": "Wants the reset.",
+          "rule": {
+            "has": "clue_motive"
+          }
+        }
+      ],
+      "guiltyCount": 1,
+      "allowEarly": [
+        "vish_owner"
+      ],
+      "_why": "Test case: one fact decides the caller on purpose.",
+      "closeHint": "Ask Nell to send the report when you are done.",
+      "nudge": true,
+      "brief": {
+        "source": "scenario_brief"
+      },
+      "verdicts": {
+        "allowed": [
+          "report"
+        ],
+        "when": "anytime",
+        "reveal": "end"
+      },
+      "closeRoute": "Close the case from the casebook.",
+      "solution": {
+        "vish_owner": "caller"
+      },
+      "stakes": {
+        "rigidity": "light",
+        "disclosure": "brief",
+        "briefText": "Nothing is at stake in this test.",
+        "onRightGuilty": [
+          {
+            "type": "set_global",
+            "key": "vish_case_right",
+            "value": true
+          }
+        ],
+        "onWrongGuilty": [
+
+        ],
+        "onMissedGuilty": [
+
+        ],
+        "onRightClear": [
+
+        ]
+      },
+      "quests": {
+        "vish_clerk": {
+          "title": "Get Kit back in",
+          "want": "Nell Brook will vouch for you once Kit's password has been reset.",
+          "room": "front_office",
+          "steps": [
+            {
+              "kind": "talked",
+              "id": "pq_vish_talked",
+              "label": "Talk to Nell"
+            },
+            {
+              "kind": "helpdesk_reset",
+              "id": "vish_owner",
+              "label": "Get Kit's password reset"
+            }
+          ],
+          "reward": [
+            {
+              "type": "set_global",
+              "key": "vish_vouched",
+              "value": true
+            }
+          ],
+          "closedBy": "vish_desk_burned",
+          "closedText": "The staff desk has closed your request, so Nell cannot vouch for you."
+        }
+      }
+    }
+  }
+}
