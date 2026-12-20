@@ -5,15 +5,16 @@ import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
+import { rubySync } from './helpers/ruby-preload.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '../..');
-const ruby = spawnSync('ruby', ['--version']);
+const ruby = rubySync(['--version']);
 const skip = ruby.status !== 0 && 'ruby not found';
 
 function check(scenario) {
     const script = `require ${JSON.stringify(join(root, 'scripts/validate_npc_needs.rb'))}
       puts JSON.generate(ValidateNpcNeeds.check(JSON.parse(STDIN.read)))`;
-    const r = spawnSync('ruby', ['-e', script], { input: JSON.stringify(scenario), encoding: 'utf8', env: { ...process.env, LANG: 'C.UTF-8' } });
+    const r = rubySync(['-e', script], { input: JSON.stringify(scenario), encoding: 'utf8', env: { ...process.env, LANG: 'C.UTF-8' } });
     assert.equal(r.status, 0, r.stderr);
     return JSON.parse(r.stdout.trim().split('\n').pop());
 }
@@ -174,7 +175,7 @@ test('interest with the default radius in a room wider than 24 tiles warns', { s
     const script = `require ${JSON.stringify(join(root, 'scripts/validate_npc_needs.rb'))}
       ValidateNpcNeeds.instance_variable_set(:@room_tiles, { 'room_test_big' => [30, 12] })
       puts JSON.generate(ValidateNpcNeeds.check(JSON.parse(STDIN.read)))`;
-    const r = spawnSync('ruby', ['-e', script], { input: JSON.stringify(sc), encoding: 'utf8', env: { ...process.env, LANG: 'C.UTF-8' } });
+    const r = rubySync(['-e', script], { input: JSON.stringify(sc), encoding: 'utf8', env: { ...process.env, LANG: 'C.UTF-8' } });
     assert.equal(r.status, 0, r.stderr);
     const out = JSON.parse(r.stdout.trim().split('\n').pop());
     assert.ok(has(out, "the default noticeRadius (24) tiles is less than notice room 'big' (30 x 12 tiles"), out.join('\n'));

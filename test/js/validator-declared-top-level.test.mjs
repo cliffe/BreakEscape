@@ -10,12 +10,13 @@ import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import { readFileSync } from 'node:fs';
+import { rubySync } from './helpers/ruby-preload.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '../..');
 const VALIDATOR = join(root, 'scripts/validate_scenario.rb');
 const SCHEMA_PATH = join(root, 'scripts/scenario-schema.json');
 const schema = JSON.parse(readFileSync(SCHEMA_PATH, 'utf8'));
-const ruby = spawnSync('ruby', ['--version']);
+const ruby = rubySync(['--version']);
 const skip = ruby.status !== 0 && 'ruby not found';
 const env = { ...process.env, LANG: 'C.UTF-8' };
 
@@ -44,7 +45,7 @@ Dir.glob(File.join(${JSON.stringify(root)}, 'scenarios/*/scenario.json.erb')).so
   end
 end
 puts JSON.generate({ 'scenarios' => n, 'hits' => hits.uniq.sort, 'failed' => failed })`;
-  const r = spawnSync('ruby', ['-e', prog], { encoding: 'utf8', env, cwd: root, maxBuffer: 64 << 20 });
+  const r = rubySync(['-e', prog], { encoding: 'utf8', env, cwd: root, maxBuffer: 64 << 20 });
   assert.equal(r.status, 0, r.stderr);
   const { scenarios, hits, failed } = JSON.parse(r.stdout.trim().split('\n').pop());
   assert.deepEqual(failed, [], 'every scenario renders: a render failure is a failure, not a skip');

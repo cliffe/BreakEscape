@@ -6,6 +6,7 @@ import { dirname, join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { spawnSync } from 'node:child_process';
 import { JSDOM } from 'jsdom';
+import { rubySync } from './helpers/ruby-preload.mjs';
 
 // Engine fixer round 5 (P5 playtests of the awareness episodes): the top-band cap on any
 // trusted phish, the no-blame line, the neutral thank-you on a reported real item, the subject
@@ -321,7 +322,7 @@ test('P5-4: a copied sprite and its original are one look (kevin_park = male_ner
 
 // ── validator: subjects[].requiresTemplate and templates[].flags ─────────────
 
-const ruby = spawnSync('ruby', ['--version']);
+const ruby = rubySync(['--version']);
 const skip = ruby.status !== 0 && 'ruby not found';
 function lintMail(social) {
     const script = `require ${JSON.stringify(join(root, 'scripts/validate_social.rb'))}
@@ -330,7 +331,7 @@ function lintMail(social) {
     t = json['social']['phishTargets'][0]
     out = ValidateSocial::Mail.target_subjects(t, 'T', {}) + ValidateSocial::Mail.target_templates(t, json['social']['templates'], 'T')
     puts JSON.generate(out)`;
-    const r = spawnSync('ruby', ['-e', script], { encoding: 'utf8', env: { ...process.env, LANG: 'C.UTF-8' } });
+    const r = rubySync(['-e', script], { encoding: 'utf8', env: { ...process.env, LANG: 'C.UTF-8' } });
     assert.equal(r.status, 0, r.stderr);
     return JSON.parse(r.stdout.trim().split('\n').pop()).map((i) => (typeof i === 'string' ? i : i.message || JSON.stringify(i)));
 }

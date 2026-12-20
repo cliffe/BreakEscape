@@ -8,9 +8,10 @@ import { mkdtempSync, mkdirSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
+import { rubySync } from './helpers/ruby-preload.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '../..');
-const skip = spawnSync('ruby', ['--version']).status !== 0 && 'ruby not found';
+const skip = rubySync(['--version']).status !== 0 && 'ruby not found';
 
 function mapJson(w, mut) {
     const n = w * 10;
@@ -43,7 +44,7 @@ function check(repo, scenario, prelude = '') {
       ${prelude}
       sc = JSON.parse(STDIN.read)
       puts JSON.generate(check_sloped_doors(sc, ${JSON.stringify(repo)}))`;
-    const r = spawnSync('ruby', ['-e', script], { input: JSON.stringify(scenario), encoding: 'utf8', env: { ...process.env, LANG: 'C.UTF-8' } });
+    const r = rubySync(['-e', script], { input: JSON.stringify(scenario), encoding: 'utf8', env: { ...process.env, LANG: 'C.UTF-8' } });
     assert.equal(r.status, 0, r.stderr);
     return JSON.parse(r.stdout.trim().split('\n').pop());
 }
@@ -142,7 +143,7 @@ test('rule 4 counts the doors on both rooms of the column (b west doors too), as
 test('sloped_door_style_ids is read from the catalogue: sd2, eh_lodge_sd2 and eh_lodge_light_sd2, not eh_lodge or default', { skip }, () => {
     const script = `require ${JSON.stringify(join(root, 'scripts/validate_scenario.rb'))}
       puts JSON.generate(sloped_door_style_ids)`;
-    const r = spawnSync('ruby', ['-e', script], { encoding: 'utf8', env: { ...process.env, LANG: 'C.UTF-8' } });
+    const r = rubySync(['-e', script], { encoding: 'utf8', env: { ...process.env, LANG: 'C.UTF-8' } });
     assert.equal(r.status, 0, r.stderr);
     assert.deepEqual(JSON.parse(r.stdout.trim().split('\n').pop()).sort(), ['eh_lodge_light_sd2', 'eh_lodge_sd2', 'sd2']);
 });

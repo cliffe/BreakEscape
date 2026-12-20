@@ -9,9 +9,10 @@ import { fileURLToPath } from 'node:url';
 import { dirname, join, relative } from 'node:path';
 import { mkdtempSync, writeFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
+import { rubySync } from './helpers/ruby-preload.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '../..');
-const skip = spawnSync('ruby', ['--version']).status !== 0 && 'ruby not found';
+const skip = rubySync(['--version']).status !== 0 && 'ruby not found';
 const env = { ...process.env, LANG: 'C.UTF-8' };
 
 function issuesFor(lines, rawKnot) {
@@ -30,7 +31,7 @@ function issuesFor(lines, rawKnot) {
         };
         const script = `$stdout = File.open(File::NULL, 'w'); require ${JSON.stringify(join(root, 'scripts/validate_scenario.rb'))}
           $stdout = STDOUT; json = JSON.parse(STDIN.read); puts JSON.generate(ValidateNpcNeeds.check(json))`;
-        const r = spawnSync('ruby', ['-e', script], { input: JSON.stringify(json), encoding: 'utf8', env });
+        const r = rubySync(['-e', script], { input: JSON.stringify(json), encoding: 'utf8', env });
         assert.equal(r.status, 0, r.stderr);
         return JSON.parse(r.stdout.trim().split('\n').pop());
     } finally { rmSync(dir, { recursive: true, force: true }); }
@@ -72,7 +73,7 @@ function topicIssues(topic) {
         };
         const script = `$stdout = File.open(File::NULL, 'w'); require ${JSON.stringify(join(root, 'scripts/validate_scenario.rb'))}
           $stdout = STDOUT; json = JSON.parse(STDIN.read); puts JSON.generate(ValidateNpcNeeds.check(json))`;
-        const r = spawnSync('ruby', ['-e', script], { input: JSON.stringify(json), encoding: 'utf8', env });
+        const r = rubySync(['-e', script], { input: JSON.stringify(json), encoding: 'utf8', env });
         assert.equal(r.status, 0, r.stderr);
         return JSON.parse(r.stdout.trim().split('\n').pop());
     } finally { rmSync(dir, { recursive: true, force: true }); }

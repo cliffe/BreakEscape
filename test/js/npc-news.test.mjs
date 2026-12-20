@@ -13,6 +13,7 @@ import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import { NPCNeedsSystem, NEEDS_TICK_MS, NEWS_WAIT_MS, PICTURE_CHATTER, requiredGlobalsHold } from '../../public/break_escape/js/systems/npc-needs.js';
 import { makeWorld } from './fixtures/needs-stub-world.mjs';
+import { rubySync } from './helpers/ruby-preload.mjs';
 
 const T = 32;
 const hunger = (initial = 65) => ({ hunger: { decayPerMin: 1, urgentAt: 40, initial } });
@@ -339,12 +340,12 @@ test('end to end: the knower sees the cake in the kitchen, walks home and tells 
 // ── validator ──────────────────────────────────────────────────────────────
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '../..');
-const ruby = spawnSync('ruby', ['--version']);
+const ruby = rubySync(['--version']);
 const validate = (scenario) => {
     const script = `require ${JSON.stringify(join(root, 'scripts/validate_npc_needs.rb'))}
 require 'json'
 puts ValidateNpcNeeds.check(JSON.parse($stdin.read)).join("\\n")`;
-    const r = spawnSync('ruby', ['-e', script], { input: JSON.stringify(scenario), encoding: 'utf8', env: { ...process.env, LANG: 'C.UTF-8' } });
+    const r = rubySync(['-e', script], { input: JSON.stringify(scenario), encoding: 'utf8', env: { ...process.env, LANG: 'C.UTF-8' } });
     return r.stdout.split('\n').filter(Boolean);
 };
 const scen = (magnet, extra = {}) => ({

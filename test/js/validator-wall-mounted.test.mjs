@@ -7,10 +7,11 @@ import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
+import { rubySync } from './helpers/ruby-preload.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '../..');
 const VALIDATOR = join(root, 'scripts/validate_scenario.rb');
-const ruby = spawnSync('ruby', ['--version']);
+const ruby = rubySync(['--version']);
 const skip = ruby.status !== 0 && 'ruby not found';
 
 if (ruby.status !== 0 && process.env.CI) {
@@ -25,7 +26,7 @@ require 'json'
 require ${JSON.stringify(VALIDATOR)}
 room = JSON.parse(${JSON.stringify(JSON.stringify(room))})
 puts JSON.generate(check_wall_mounted({ 'rooms' => { 'r1' => room } }))`;
-  const r = spawnSync('ruby', ['-e', prog], { encoding: 'utf8', env: { ...process.env, LANG: 'C.UTF-8' }, cwd: root });
+  const r = rubySync(['-e', prog], { encoding: 'utf8', env: { ...process.env, LANG: 'C.UTF-8' }, cwd: root });
   assert.equal(r.status, 0, r.stderr);
   return JSON.parse(r.stdout.trim().split('\n').pop());
 }
