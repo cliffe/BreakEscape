@@ -505,3 +505,54 @@ Good luck.
         assert.equal(closed(e.id), true);
     }
 });
+
+// Case 9: the once-guards (m04 Vance reveal, m03 Terry ask_shift). The inline copies keep the pre-guard
+// shape as a positive control: the old path farms +30 / +5 per reopen, the helper never writes.
+const REVEAL = guarded => `VAR vance_trust_level = 0
+VAR vance_reveal_counted = false
+-> vance_early_reveal
+=== vance_early_reveal ===
+${guarded ? `{ not vance_reveal_counted:
+    ~ vance_reveal_counted = true
+    ~ vance_trust_level += 30
+    # influence_increased
+}` : `~ vance_trust_level += 30
+# influence_increased`}
+Vance: You drop the cover.
++ [Deadly serious.] -> next
++ [Optigrid.] -> next
+=== next ===
+Vance: Right.
+-> DONE
+`;
+test('9. pre-guard reveal: the old path farms +30 per reopen, the helper writes nothing; the guard stops the old path too', async () => {
+    const pre = await env(compile(REVEAL(false)), { locals: ['vance_reveal_counted'] });
+    toChoices(pre);
+    const control = await env(compile(REVEAL(false)), { locals: ['vance_reveal_counted'] });
+    toChoices(control);
+    for (let i = 0; i < 3; i++) { assert.equal(reopen(pre).mode, 'unchanged'); oldReopen(control); }
+    assert.equal(pre.story.variablesState.vance_trust_level, 30, 'helper: counted once');
+    assert.equal(control.story.variablesState.vance_trust_level, 120, 'old path: +30 per reopen');
+    const g = await env(compile(REVEAL(true)), { locals: ['vance_reveal_counted'] });
+    toChoices(g);
+    for (let i = 0; i < 3; i++) oldReopen(g);
+    assert.equal(g.story.variablesState.vance_trust_level, 30, 'guarded ink: old path also counts once');
+});
+test('9. shipped m04 Vance reveal and m03 Terry ask_shift / ask_building count once, however often they are reopened', async () => {
+    const load = p => JSON.parse(readFileSync(join(root, p), 'utf8').replace(/^﻿/, ''));
+    const vance = await env(load('scenarios/m04_critical_failure/ink/m04_npc_robert_vance.json'), { locals: ['vance_reveal_counted'] });
+    vance.story.ChoosePathString('vance_early_reveal');
+    toChoices(vance);
+    assert.ok(vance.story.currentChoices.length > 0, 'the reveal rests on choices');
+    const t0 = vance.story.variablesState.vance_trust_level;
+    for (let i = 0; i < 3; i++) oldReopen(vance);
+    assert.equal(vance.story.variablesState.vance_trust_level, t0, 'old path no longer farms trust');
+    const terry = await env(load('scenarios/m03_ghost_in_the_machine/ink/m03_npc_terry_mott.json'));
+    for (const knot of ['ask_shift', 'ask_building']) {
+        terry.story.ChoosePathString(knot);
+        toChoices(terry);
+        const g0 = terry.story.variablesState.guard_influence;
+        for (let i = 0; i < 3; i++) oldReopen(terry);
+        assert.equal(terry.story.variablesState.guard_influence, g0, `${knot}: old path no longer farms influence`);
+    }
+});
