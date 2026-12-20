@@ -437,7 +437,9 @@ function questsSection(q, handlers, st, rerender) {
                     const on = !!(r.ticks && r.ticks[i]);
                     const lost = r.lost === true && !on;
                     return h('li', { class: `ded-qstep${on ? ' is-on' : ''}${lost ? ' is-closed' : ''}`, 'data-step': String(i) },
-                        h('span', { class: 'ded-qstep-mark', 'aria-hidden': 'true', text: on ? 'x' : lost ? '-' : 'o' }),
+                        // done is the panel's tick badge (16px, native size in the 20px box); a text 'x' read as failed
+                        on ? h('span', { class: 'ded-qstep-mark', 'aria-hidden': 'true' }, badgeImg('mark-tick', BASE))
+                            : h('span', { class: 'ded-qstep-mark', 'aria-hidden': 'true', text: lost ? '-' : 'o' }),
                         h('span', { class: 'ded-qstep-text', text: lbl }),
                         h('span', { class: 'ded-sr', text: ` ${on ? 'done' : lost ? 'closed' : 'to do'}` }));
                 })) : null,

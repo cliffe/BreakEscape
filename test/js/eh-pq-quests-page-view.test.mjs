@@ -320,7 +320,8 @@ test('a closed row strikes an unticked step and reads closed; a ticked step stay
     const stepsV = [...rowV.querySelectorAll('.ded-qstep')];
     assert.equal(stepsV[0].classList.contains('is-on'), true);
     assert.equal(stepsV[0].classList.contains('is-closed'), false);
-    assert.equal(stepsV[0].querySelector('.ded-qstep-mark').textContent, 'x');
+    assert.equal(stepsV[0].querySelector('.ded-qstep-mark').textContent, '');
+    assert.match(stepsV[0].querySelector('.ded-qstep-mark img').getAttribute('src'), /mark-tick\.png$/);
     assert.equal(stepsV[0].querySelector('.ded-sr').textContent.trim(), 'done');
     assert.equal(stepsV[1].classList.contains('is-on'), false);
     assert.equal(stepsV[1].classList.contains('is-closed'), true);
