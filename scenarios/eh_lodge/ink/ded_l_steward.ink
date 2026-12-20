@@ -256,7 +256,7 @@ Gwen Pryce: I'd rather Delphine came for it herself, love.
     ~ gwen_trick_lost_counted = true
     ~ se_influence(-20, "trick_failed")
 }
-Gwen Pryce: That's Delphine's ticket, love. She'll fetch her own bag. #set_global:steward_trick_done:true #delivery: firm
+Gwen Pryce: Delphine can fetch her own bag, love. #set_global:steward_trick_done:true #delivery: firm
 Narrator: Gwen takes the ticket and pins it to the board behind her desk.
 { fresh:
     -> gwen_stage_after(before - 20) ->
@@ -271,14 +271,14 @@ Narrator: Gwen takes the ticket and pins it to the board behind her desk.
     ~ gwen_push_new = before - 10
     ~ gwen_push_owed = true
 }
-Gwen Pryce: Go on, then, love. #delivery: reluctant
+Gwen Pryce: Oh, go on, love. Just this once. #delivery: reluctant
 -> gwen_trick_grant
 
 === gwen_trick_grant ===
 // The page in the bag is dealt (roleSets.texts): the scene shows the fact, she does not say it. The give is gated on the ticket being held.
 ~ steward_trick_won = true
 Gwen Pryce: Number twenty-seven. One carrier bag, coming up.
-Narrator: She passes a carrier bag of sale catalogues through the hatch. Tucked inside is a page printed from the Society forum. You copy it into your notebook, say it's the wrong bag, and hand it back. #give_item:notes:lodge_hatch_printout #grant_fact:lodge_oduya_o #set_global:steward_trick_won:true
+Narrator: She passes a carrier bag of sale catalogues through the hatch. Tucked inside is a page printed from the Society forum. You copy it down, then hand the bag back and tell her it isn't yours after all. #give_item:notes:lodge_hatch_printout #grant_fact:lodge_oduya_o #set_global:steward_trick_won:true
 -> gwen_push_close
 
 // What a push changed: one narrator beat per stage, once per evening. `new` is the influence it left, worked out

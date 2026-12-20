@@ -15,15 +15,18 @@
    "talk": "barman",
    "knot": "hub",
    "picks": [
-    "Anything here worth a closer look",
+    "Busy night",
     "Ravi carries nothing",
     "Try anyway"
    ]
   },
   {
    "said": [
-    "All right. You've got me curious",
-    "Cables? Not Ravi"
+    "All right. But you've got Ravi wrong",
+    "Not Ravi. I keep a card on every regular"
+   ],
+   "notSaid": [
+    "Cables?"
    ]
   },
   {

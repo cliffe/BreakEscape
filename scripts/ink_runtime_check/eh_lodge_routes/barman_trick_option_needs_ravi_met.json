@@ -1,7 +1,7 @@
 {
  "steps": [
   {
-   "note": "barman: holding the slip is not enough; until Ravi has been met the glasses topic ends on the hub and offers no trick"
+   "note": "barman: holding the slip is not enough; until Ravi has been met the bar topic ends on the hub and offers no trick"
   },
   {
    "set": {
@@ -14,7 +14,7 @@
    "talk": "barman",
    "knot": "hub",
    "picks": [
-    "Anything here worth a closer look"
+    "Busy night"
    ]
   },
   {

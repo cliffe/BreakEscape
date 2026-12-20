@@ -92,13 +92,15 @@ test('a lost roll sets the done flag and never reaches the grant knot; the optio
     assert.match(lost, /barman_trick_done = true/);
     const lossStart = lost.indexOf('barman_trick_done = true');
     assert.ok(!lost.slice(lossStart).includes('-> kwame_trick_grant'), 'loss branch does not divert to the grant');
-    // The option sits in a sub-choice after the glasses topic (the hub would crowd), gated on the slip and a first meeting with Ravi.
+    // The option sits in a sub-choice after the bar topic (the hub would crowd), gated on the slip and a first meeting with Ravi.
     assert.ok(knot(ink, 'kwame_glasses_more').includes('[Ravi carries nothing in that laptop bag but cables.]'), 'option present');
     assert.ok(!knot(ink, 'hub').includes('Ravi carries nothing'), 'not on the hub');
-    const gate = ink.split('\n').find((l) => l.includes('-> kwame_glasses_more') === false && l.includes('lodge_bar_tabs_read and pq_ded_l_menon_taken'));
-    assert.ok(gate, 'gate line present');
+    assert.ok(knot(ink, 'kwame_talk_bar').includes('-> kwame_glasses_more'), 'gate sits at the end of the bar topic');
+    assert.ok(!knot(ink, 'kwame_glasses').includes('kwame_glasses_more'), 'glasses topic no longer opens the trick');
+    const gateBlock = knot(ink, 'kwame_talk_bar');
+    assert.ok(gateBlock.includes('lodge_bar_tabs_read and pq_ded_l_menon_taken'), 'gate line present');
     for (const g of ['lodge_bar_tabs_read', 'pq_ded_l_menon_taken', 'not barman_trick_done', 'not barman_trick_won', 'not ded_l_barman_reported', 'ded_l_barman_influence > -40', 'not se_intel_lodge_menon_b']) {
-        assert.ok(gate.includes(g), `option gate has ${g}`);
+        assert.ok(gateBlock.includes(g), `option gate has ${g}`);
     }
 });
 

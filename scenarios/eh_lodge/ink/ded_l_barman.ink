@@ -52,6 +52,7 @@ VAR kwame_press_counted = false
 VAR kwame_press_band = 0
 VAR kwame_trick_lost_counted = false
 VAR kwame_trick_push_counted = false
+VAR kwame_trick_from_push = false
 VAR pq_ded_l_barman_handed = false // server-written (hand-in landed)
 VAR pq_ded_l_barman_tool = false // Synced scenario global: set by the quest reward; opens the lost property and the terrace talk
 VAR pq_ded_l_barman_ready = false // Synced scenario global: both quest steps ticked and the item held (set before the chat opens)
@@ -97,7 +98,7 @@ Kwame Mensah: Get me back into it and I'll go through lost property with you, an
 -> topics
 
 = topics
-+ {not kwame_talk_bar} [Busy night?] -> kwame_talk_bar
++ {not kwame_talk_bar or (lodge_bar_tabs_read and pq_ded_l_menon_taken and not barman_trick_done and not barman_trick_won and not ded_l_barman_reported and ded_l_barman_influence > -40 and not se_intel_lodge_menon_b)} [Busy night?] -> kwame_talk_bar
 + {(pq_ded_l_barman_tool or pq_ded_l_barman_handed) and not se_intel_lodge_hs_kwame_wrona_terrace} [Who stepped out when the tide bell went?] -> kwame_terrace
 + [Anything here worth a closer look?] -> kwame_glasses
 + {not kwame_till_asked} [What about the till?] -> kwame_till
@@ -119,9 +120,15 @@ Kwame Mensah: The till admin record. I print it when the shift changes. The pass
 -> hub.topics
 
 === kwame_talk_bar ===
-Kwame Mensah: They're drinking like the sea is coming for them. The way the speaker talks, it might be.
-Kwame Mensah: The fridge is full, too. Gwen's orders.
-Kwame Mensah: I know every regular's drink, and what they carry in with them. Nobody gets the wrong glass at my bar.
+{ kwame_talk_bar == 1:
+    Kwame Mensah: They're drinking like the sea is coming for them. The way the speaker talks, it might be.
+    Kwame Mensah: The fridge is full, too. Gwen's orders.
+    Kwame Mensah: I know every regular's drink, and what they carry in with them. Nobody gets the wrong glass at my bar.
+}
+// The card trick sits here, not on the hub (a twelfth choice would crowd it). It needs the tab slip and a first meeting with Ravi, who has the bag.
+{ lodge_bar_tabs_read and pq_ded_l_menon_taken and not barman_trick_done and not barman_trick_won and not ded_l_barman_reported and ded_l_barman_influence > -40 and not se_intel_lodge_menon_b:
+    -> kwame_glasses_more
+}
 -> hub.topics
 
 === kwame_terrace ===
@@ -137,10 +144,6 @@ Kwame Mensah: I could see his smoke from here. He came back in smelling like a b
 === kwame_glasses ===
 Kwame Mensah: Glasses. Nobody's cleared the professor's sherry glass, Ravi's cup or Siobhan's mug all night.
 Kwame Mensah: Whatever's on them is from tonight. I polish the lot at closing, not before.
-// The card trick sits here, not on the hub (a twelfth choice would crowd it). It needs the tab slip and a first meeting with Ravi, who has the bag.
-{ lodge_bar_tabs_read and pq_ded_l_menon_taken and not barman_trick_done and not barman_trick_won and not ded_l_barman_reported and ded_l_barman_influence > -40 and not se_intel_lodge_menon_b:
-    -> kwame_glasses_more
-}
 -> hub.topics
 
 === kwame_glasses_more ===
@@ -224,7 +227,7 @@ Kwame Mensah: Funny thing to tell a barman. Why do you care what's in Ravi's bag
     ~ se_influence(-20, "trick_failed")
 }
 Kwame Mensah: Nice try. Members' habits stay behind this bar. #set_global:barman_trick_done:true #delivery: flat
-Narrator: Kwame picks up the house phone and rings the AV desk.
+Narrator: Kwame takes his tab slip back, picks up the house phone and rings the AV desk.
 -> hub.topics
 
 === kwame_trick_push_ok ===
@@ -232,14 +235,19 @@ Narrator: Kwame picks up the house phone and rings the AV desk.
     ~ kwame_trick_push_counted = true
     ~ se_influence(-10, "push_granted")
 }
-Kwame Mensah: All right. You've got me curious. #delivery: reluctant
+~ kwame_trick_from_push = true
+Kwame Mensah: All right. But you've got Ravi wrong. #delivery: reluctant
 -> kwame_trick_grant
 
 === kwame_trick_grant ===
 // The card is dealt (roleSets.texts): the scene shows the fact. The give is gated on the tab slip being held.
 ~ barman_trick_won = true
-Kwame Mensah: Cables? Not Ravi. I've got him on a card. Read it.
-Narrator: Kwame slides Ravi's card across the bar. You copy it into your notebook and slide it back. #give_item:notes:lodge_kwame_menon_card #grant_fact:lodge_menon_b #set_global:barman_trick_won:true
+{ kwame_trick_from_push:
+    Kwame Mensah: Not Ravi. I keep a card on every regular. Here's his.
+- else:
+    Kwame Mensah: Cables? Not Ravi. I keep a card on every regular. Here's his.
+}
+Narrator: Kwame slides Ravi's card across the bar and takes his tab slip back. You copy the card into your notebook and return it. #give_item:notes:lodge_kwame_menon_card #grant_fact:lodge_menon_b #set_global:barman_trick_won:true
 -> hub.topics
 
 === kwame_lost_property ===

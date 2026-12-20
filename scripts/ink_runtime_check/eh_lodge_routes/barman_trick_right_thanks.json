@@ -1,7 +1,7 @@
 {
  "steps": [
   {
-   "note": "barman: with the slip read and Ravi met, Right. Thanks. leaves the glasses sub-choice, returns to the hub, and the trick stays available"
+   "note": "barman: with the slip read and Ravi met, Right. Thanks. leaves the bar-topic sub-choice, returns to the hub, and the trick stays available"
   },
   {
    "set": {
@@ -14,14 +14,14 @@
    "talk": "barman",
    "knot": "hub",
    "picks": [
-    "Anything here worth a closer look",
+    "Busy night",
     "Right. Thanks.",
-    "Anything here worth a closer look"
+    "Busy night"
    ]
   },
   {
    "said": [
-    "Glasses. Nobody's cleared",
+    "what they carry in with them",
     "Ravi carries nothing"
    ],
    "notSaid": [

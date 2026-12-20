@@ -174,7 +174,7 @@ Ravi Menon: While you're here, a hand? My slides are on a stick in my laptop bag
         ~ menon_cool_noted = true
         ~ lodge_nar_cool = true
     }
-    Ravi Menon: Kwame rang the AV desk. Says you've been guessing about my bag. Leave my kit alone. #delivery: cool
+    Ravi Menon: Kwame rang me. Says you've been telling him what's in my bag. I asked you to fetch my stick, nothing else. #delivery: cool
 - ded_l_menon_cold:
     { not menon_cold_noted:
         ~ menon_cold_noted = true
