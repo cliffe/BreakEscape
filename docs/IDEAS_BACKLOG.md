@@ -437,7 +437,7 @@ After "Access Granted" the player taps again to open the log terminal or patch p
 
 ## Typed objects ignore their own lock (eh_lodge door-log audit, 17 Dec)
 About 24 typed branches in `interactions.js` `handleObjectInteraction` return before the generic `locked === true` check: networkJack, wifiAp, code_device, workstation, lab-workstation, notepad, ble_scanner, bluetooth_scanner, fingerprint_kit, rfid_cloner, vm-launcher, command_board, shredder, flag-station, network-segmentation-map, scada_historian, log_filter_terminal, drug_library_terminal, backup_recovery, ncsc_brief, forensic_data_platform, emergency-button, alarm_panel and network_architecture. No scenario sets `locked: true` on one today (eh_lodge's door log did and is fixed). Cheapest step first: a validator warning when `locked: true` sits on a type that skips the generic check.
-Validator warning added (HASH_PLACEHOLDER, 20 Dec). The engine still ignores the lock on these types; fix per type if a scenario needs one.
+Validator warning added (eef7966da4, 20 Dec). The engine still ignores the lock on these types; fix per type if a scenario needs one.
 
 ## Stalled walk still reads as isWalkingTo (eh_lodge porch review, 18 Dec)
 A walk that stalls still reports `isWalkingTo`. Fix only if a playtest shows it. The serial tests match the source with a regex, and the ordering of pass and `pendingGateWalk` is untested.
