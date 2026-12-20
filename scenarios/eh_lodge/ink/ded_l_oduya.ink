@@ -335,7 +335,7 @@ Narrator: She opens the forum on her phone and shows you her profile. #grant_fac
 ~ temp before = ded_l_oduya_influence
 ~ se_influence(-20, "push_failed")
 Delphine Oduya: I deal with people I know, not strangers at the bar. Who sent you to me? #set_global:oduya_trick_done:true #delivery: firm, upset
-Narrator: She picks up her drink and turns her shoulder to you.
+Narrator: She puts her phone face down on the bar.
 -> oduya_stage_after(before - 20) ->
 -> hub.topics
 

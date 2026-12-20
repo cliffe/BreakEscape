@@ -263,8 +263,12 @@ Gwen Pryce: Go on, then, love. #delivery: reluctant
 ->->
 
 === gwen_food ===
-Gwen Pryce: Kwame's fridge, behind the bar. Cake or pizza, and there's no end to it tonight.
-Gwen Pryce: Put it out near where folk are sitting. Anyone peckish will come for some.
+{ ded_l_steward_cold or gwen_went_cold:
+    Gwen Pryce: Kwame's fridge, behind the bar. Put it out where folk are sitting.
+- else:
+    Gwen Pryce: Kwame's fridge, behind the bar. Cake or pizza, and there's no end to it tonight.
+    Gwen Pryce: Put it out near where folk are sitting. Anyone peckish will come for some.
+}
 -> hub.topics
 
 === gwen_keys ===
@@ -283,7 +287,11 @@ Gwen Pryce: Put it out near where folk are sitting. Anyone peckish will come for
     Gwen Pryce: You've had the lot, love, and two of most. Nothing left in the box but fluff.
     -> hub.topics
 }
-Gwen Pryce: Lost property? Folk leave everything with me. Whose?
+{ ded_l_steward_cold or gwen_went_cold:
+    Gwen Pryce: Box is there. Whose is it?
+- else:
+    Gwen Pryce: Lost property? Folk leave everything with me. Whose?
+}
 -> gwen_lp_menu
 
 === gwen_lp_menu ===

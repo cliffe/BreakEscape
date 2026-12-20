@@ -1,0 +1,56 @@
+{
+ "steps": [
+  {
+   "note": "oduya: a failed push that takes her to Cold hides small talk at once, same conversation"
+  },
+  {
+   "set": {
+    "se_intel_lodge_oduya_trade": true,
+    "ded_l_oduya_influence": -25,
+    "lodge_push_oduya_trick": 100,
+    "oduya_trade_heard": true
+   }
+  },
+  {
+   "talk": "oduya",
+   "knot": "hub",
+   "picks": [
+    "name I can message"
+   ]
+  },
+  {
+   "said": [
+    "Try anyway"
+   ]
+  },
+  {
+   "talk": "oduya",
+   "picks": [
+    "Try anyway"
+   ]
+  },
+  {
+   "said": [
+    "not strangers at the bar"
+   ]
+  },
+  {
+   "talk": "oduya",
+   "picks": []
+  },
+  {
+   "notSaid": [
+    "book trade",
+    "briefcase"
+   ]
+  },
+  {
+   "expect": {
+    "oduya_trick_done": true
+   }
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}
