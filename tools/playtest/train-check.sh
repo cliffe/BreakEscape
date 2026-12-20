@@ -955,12 +955,9 @@ start_smoke_beside() {
 }
 
 # ---- 2. JS ----
-# The ruby tier runs only the JS tests scenario-tests.rb --ruby picked (RUBY_JS), and not the corpus chain.
-if [ "$TIER" = ruby ] && [ "${TRAIN_CHECK_SKIP_JS:-0}" != 1 ]; then
-  # Same env as the full JS step, so js_timings.tsv is written. An empty pick has already gone full.
-  TEST_JS_TIMINGS="$OUT/js_timings.tsv" MERGE_BATCH=1 SHELL_X_SEPARATE=1 \
-    run_js_files js -j "${TRAIN_CHECK_JS_JOBS:-8}" "${RUBY_JS[@]}"
-elif [ "${TRAIN_CHECK_SKIP_JS:-0}" = 1 ]; then
+# The ruby tier runs only the JS tests scenario-tests.rb --ruby picked (RUBY_JS), and not the corpus chain;
+# otherwise it is the full JS step, with Rails and smoke beside it in the same way.
+if [ "${TRAIN_CHECK_SKIP_JS:-0}" = 1 ]; then
   echo "js SKIPPED" >> "$SUM"; SKIPPED+=(js)
   start_chain_if_safe
 else
@@ -971,9 +968,11 @@ else
   echo "js tmpdir: $JS_TMP" >> "$SUM"
   [ "$RAILS_BESIDE" = 1 ] && start_rails_beside
   [ "$SMOKE_BESIDE" = 1 ] && start_smoke_beside
-  start_chain_if_safe
+  # An empty ruby pick has already gone full, so the ruby tier always names its files here.
+  JS_FILES=()
+  if [ "$TIER" = ruby ]; then JS_FILES=("${RUBY_JS[@]}"); else start_chain_if_safe; fi
   rm -f "$OUT/js.secs"; t0="$(date +%s)"
-  TMPDIR="$JS_TMP" TEST_JS_TIMINGS="$OUT/js_timings.tsv" MERGE_BATCH=1 SHELL_X_SEPARATE=1 bin/test-js -j "${TRAIN_CHECK_JS_JOBS:-8}" > "$OUT/js.txt" 2>&1; js_rc=$?
+  TMPDIR="$JS_TMP" TEST_JS_TIMINGS="$OUT/js_timings.tsv" MERGE_BATCH=1 SHELL_X_SEPARATE=1 bin/test-js -j "${TRAIN_CHECK_JS_JOBS:-8}" ${JS_FILES[@]+"${JS_FILES[@]}"} > "$OUT/js.txt" 2>&1; js_rc=$?
   echo $(( $(date +%s) - t0 )) > "$OUT/js.secs"
   # The Rails line keeps its place before the JS line.
   [ "$RAILS_BESIDE" = 1 ] && join_rails
