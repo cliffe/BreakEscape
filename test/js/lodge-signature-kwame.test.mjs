@@ -62,10 +62,13 @@ test('a lost roll sets the done flag and never reaches the grant knot; the optio
     assert.match(lost, /barman_trick_done = true/);
     const lossStart = lost.indexOf('barman_trick_done = true');
     assert.ok(!lost.slice(lossStart).includes('-> kwame_trick_grant'), 'loss branch does not divert to the grant');
-    const opt = ink.split('\n').find((l) => l.includes('[Ravi carries nothing in that laptop bag but cables.]'));
-    assert.ok(opt, 'option present');
-    for (const g of ['lodge_bar_tabs_read', 'kwame_talk_bar', 'not barman_trick_done', 'not barman_trick_won', 'not ded_l_barman_reported', 'ded_l_barman_influence > -40', 'not se_intel_lodge_menon_b']) {
-        assert.ok(opt.includes(g), `option gate has ${g}`);
+    // The option sits in a sub-choice after the glasses topic (the hub would crowd), gated on the slip and a first meeting with Ravi.
+    assert.ok(knot(ink, 'kwame_glasses_more').includes('[Ravi carries nothing in that laptop bag but cables.]'), 'option present');
+    assert.ok(!knot(ink, 'hub').includes('Ravi carries nothing'), 'not on the hub');
+    const gate = ink.split('\n').find((l) => l.includes('-> kwame_glasses_more') === false && l.includes('lodge_bar_tabs_read and pq_ded_l_menon_taken'));
+    assert.ok(gate, 'gate line present');
+    for (const g of ['lodge_bar_tabs_read', 'pq_ded_l_menon_taken', 'not barman_trick_done', 'not barman_trick_won', 'not ded_l_barman_reported', 'ded_l_barman_influence > -40', 'not se_intel_lodge_menon_b']) {
+        assert.ok(gate.includes(g), `option gate has ${g}`);
     }
 });
 
@@ -219,4 +222,29 @@ test('every influence write in the barman ink sits behind a once-guard flag', ()
         const above = lines.slice(Math.max(0, i - 3), i).join('\n');
         assert.match(above, /\{ not kwame_\w+_counted:|\{ not kwame_\w+_counted and/, `line ${i + 1} is guarded: ${l.trim()}`);
     });
+});
+
+test('FIX1: the slip sits on the bar counter clear of Wrona and the other items, with a paper sprite; the ticket text names a real place', () => {
+    const bar = J.rooms.lodge_bar.objects;
+    const slip = bar.find((o) => o.id === 'lodge_bar_tab_slip');
+    assert.equal(slip.sprite, 'notes1');
+    assert.ok(slip.position.y >= 3.44 && slip.position.y <= 4.38, 'on the counter rows');
+    const wrona = Object.values(J.rooms).flatMap((r) => r.npcs || []).find((n) => n.id === 'ded_l_wrona');
+    const px = (a, b) => Math.hypot((a.x - b.x) * 32, (a.y - b.y) * 32);
+    assert.ok(px(slip.position, wrona.position) >= 24, 'a tap on the slip cannot hit Wrona');
+    for (const o of bar) {
+        if (o === slip || typeof o.position?.x !== 'number') continue;
+        assert.ok(px(slip.position, o.position) > 32, `${o.id} is outside the slip's interaction range`);
+    }
+    const ticket = J.rooms.lodge_foyer.objects.find((o) => o.id === 'lodge_cloak_ticket');
+    assert.equal(ticket.sprite, 'notes1');
+    assert.ok(!/bench/.test(ticket.observations), 'no bench in the foyer');
+});
+
+test('FIX1: Menon\'s warning is checked before his Cold greeting; Gwen\'s trick influence writes are once-guarded', () => {
+    const hub = knot(menonInk, 'hub');
+    assert.ok(hub.indexOf('- lodge_menon_warned_kwame and not menon_kwame_noted:') < hub.indexOf('- ded_l_menon_cold:'));
+    const gwen = readFileSync(join(root, 'scenarios/eh_lodge/ink/ded_l_steward.ink'), 'utf8');
+    assert.match(knot(gwen, 'gwen_trick_push'), /not gwen_trick_lost_counted|fresh/);
+    assert.match(knot(gwen, 'gwen_trick_push_ok'), /not gwen_trick_push_counted/);
 });
