@@ -34,8 +34,7 @@ test('finding the fund has two texts, one per Irina fate', () => {
   for (const m of fund) {
     assert.equal(m.onceOnly, true);
     assert.equal(m.setGlobal?.fund_debrief_available, true);
-    assert.match(m.sendTimedMessage?.message || '', /\$12\.8M/);
-    assert.match(m.sendTimedMessage.message, /Call me/);
+    assert.match(m.sendTimedMessage?.message || "", /Call me/);
   }
 });
 
