@@ -21,6 +21,7 @@ for (const f of ['phone-chat-history', 'phone-chat-speaker']) {
 writeFileSync(join(dir, 'package.json'), '{"type":"module"}');
 const PhoneChatHistory = (await import(pathToFileURL(join(dir, 'phone-chat-history.js')).href)).default;
 const speaker = await import(pathToFileURL(join(dir, 'phone-chat-speaker.js')).href);
+globalThis.window = globalThis.window || {};
 
 const GREETING = 'IT desk. How can I help?';
 
@@ -313,7 +314,9 @@ test('desktop-height call with choices: many lines still scroll', { skip: layout
 test('compact 44px call thread: many lines still scroll', { skip: layoutSkip }, async () => {
     const page = await layoutBrowser.newPage();
     try {
-        const m = await measure(page, callPage({ lines: 8 }), { width: 740, height: 360 });
+        // Choices showing keeps the compact 44px thread; with the choices box empty the
+        // speaking-phase rule lets the thread grow, which is a different layout.
+        const m = await measure(page, callPage({ choices: true, lines: 8 }), { width: 740, height: 360 });
         assert.ok(m.clientHeight <= 48, `compact thread stays short, clientHeight ${m.clientHeight}`);
         assert.ok(m.scrollHeight > m.clientHeight, `compact scrollHeight ${m.scrollHeight} > clientHeight ${m.clientHeight}`);
         assert.ok(m.firstTop >= m.boxTop - 1, 'first line reachable in the compact thread');
