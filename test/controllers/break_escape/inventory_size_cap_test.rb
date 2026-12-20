@@ -118,7 +118,9 @@ module BreakEscape
                              'contents' => [{ 'id' => 'inner', 'type' => 'notes', 'name' => 'Inner', 'takeable' => true, 'text' => 'x' }] }
                          ],
                          npcs: [{ 'id' => 'z' * 80, 'displayName' => 'Zed', 'npcType' => 'person', 'position' => { 'x' => 2, 'y' => 2 },
-                                  'itemsHeld' => [{ 'type' => 'notes', 'id' => 'held_note', 'name' => 'Held note', 'takeable' => true, 'text' => 'x' }] }])
+                                  'itemsHeld' => [{ 'type' => 'notes', 'id' => 'held_note', 'name' => 'Held note', 'takeable' => true, 'text' => 'x',
+                                                   # a closed gate: the unmet NPC is not repaired (Gap B) and the refusal stands
+                                                   'giveRequires' => { 'holding' => 'never_held' } }] }])
       # An NPC route room counts as reached (no invented-id answer) but is not in unlockedRooms.
       game.update!(player_state: game.player_state.merge('npcRouteRooms' => ['r' * 80]))
       add(game, { 'type' => 'notes', 'id' => 'plain', 'name' => 'n' * 80 })

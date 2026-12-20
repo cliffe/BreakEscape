@@ -3948,7 +3948,9 @@ module BreakEscape
           end
         end
 
-        @game.player_state['encounteredNPCs'] = (@game.player_state['encounteredNPCs'] + new_npcs).uniq
+        previous = @game.player_state['encounteredNPCs']
+        previous_frustration = @game.player_state['npcFrustration'].deep_dup
+        @game.player_state['encounteredNPCs'] = (previous + new_npcs).uniq
         # slice 9.2: metAt for an NPC that can fail. Its own rescue, so a resolver fault never
         # costs the encounter record (review R1 m4).
         begin
@@ -3956,7 +3958,22 @@ module BreakEscape
         rescue => e
           Rails.logger.error "[BreakEscape] note_npcs_met! failed: #{e.message}"
         end
-        @game.save!
+        # Gap B (R1 m4): a savepoint, so a real Postgres error in this write cannot abort the
+        # room GET's transaction (the response, the auto-unlock). A failed write is logged with
+        # the NPCs left unrecorded; the give, conversation, KO, clone and hand-over paths repair it.
+        begin
+          ActiveRecord::Base.transaction(requires_new: true) { @game.save! }
+        rescue StandardError => e
+          @game.player_state['encounteredNPCs'] = previous
+          # the metAt noted above goes too, so a later save in this request cannot persist it for NPCs left unrecorded
+          if previous_frustration.nil?
+            @game.player_state.delete('npcFrustration')
+          else
+            @game.player_state['npcFrustration'] = previous_frustration
+          end
+          Rails.logger.error "[BreakEscape] encounter write failed, left unrecorded: #{new_npcs.join(', ')} (#{e.class}: #{e.message})"
+          return
+        end
         # Code review R5 m1: the payload was composed before these NPCs were met, so a KO'd one
         # (an old save with a KO and no met record) is listed now, on this load
         room_data['npcs'] = @game.with_ko_drop_pending(room_data['npcs'], only: new_npcs)
@@ -4548,6 +4565,13 @@ module BreakEscape
     end
 
     # Server trust S8: an NPC-held entry's gate is met, or it says koDrop and the NPC is KO'd
+    # An owner-bound item (the phone) is handed over only when the scenario offers that give or the
+    # NPC is KO'd; shared by the give's met repair (which must not write for a refused give).
+    def owner_bound_give_refused?(found_item, npc_id)
+      BreakEscape::MfaModel::OWNER_BOUND_TYPES.include?(found_item['type']) && !@game.npc_offers_item?(npc_id, found_item['type']) &&
+        !@game.npc_defeated?(npc_id)
+    end
+
     def npc_gate_open?(found_item, npc_id)
       @game.npc_give_requires_met?(found_item) || (found_item['koDrop'] == true && @game.npc_defeated?(npc_id))
     end
@@ -4734,7 +4758,10 @@ module BreakEscape
             return "Item not found in scenario: #{echo_cut(item_type)}" unless npc_gate_open?(found_item, npc_id)
 
             @game.encounter_npc!(npc_id)
-          else
+          elsif !npc_gate_open?(found_item, npc_id) || owner_bound_give_refused?(found_item, npc_id) || !@game.npc_met_or_record!(npc_id)
+            # Gap B: a dropped room-GET write is repaired here, but only after the gate and the
+            # owner-bound check (a refused give writes nothing) and only by the unchanged due rule,
+            # so an NPC in an unreached room is still refused (and masked by take_error_in_unreached_room?)
             error_msg = "NPC not encountered: #{echo_cut(npc_id)}"
             Rails.logger.warn "[BreakEscape] #{error_msg}"
             return error_msg
@@ -4746,8 +4773,7 @@ module BreakEscape
         # Code review R5 n2: an NPC the server holds as KO'd (npc_defeated?, the claim rule) gives
         # its phone too, so a KO drop the server refused (its KO sync had not landed) can still be
         # picked up from the local sprite once the KO has reached the server.
-        if BreakEscape::MfaModel::OWNER_BOUND_TYPES.include?(found_item['type']) && !@game.npc_offers_item?(npc_id, found_item['type']) &&
-           !@game.npc_defeated?(npc_id)
+        if owner_bound_give_refused?(found_item, npc_id)
           error_msg = "NPC does not give this item: #{echo_cut(npc_id)}"
           Rails.logger.warn "[BreakEscape] #{error_msg}"
           return error_msg

@@ -135,20 +135,15 @@ module BreakEscape
       end
     end
 
-    test 't_meet_ama is refused until Ama has been encountered' do
-      assert_task_refused 't_meet_ama', 'before meeting'
-      @game.reload
-      @game.player_state['encounteredNPCs'] = PEOPLE + %w[ama]
-      @game.save!
+    # Gap B: Ama stands in a reached room, so a missing met record is repaired at the task
+    test 't_meet_ama records Ama when her room is reached and the met record is missing' do
       assert_task_done 't_meet_ama'
+      assert_includes @game.reload.player_state['encounteredNPCs'], 'ama'
     end
 
-    test 't_debrief is refused until Ama has been encountered' do
-      assert_task_refused 't_debrief', 'before meeting'
-      @game.reload
-      @game.player_state['encounteredNPCs'] = PEOPLE + %w[ama]
-      @game.save!
+    test 't_debrief records Ama when her room is reached and the met record is missing' do
       assert_task_done 't_debrief'
+      assert_includes @game.reload.player_state['encounteredNPCs'], 'ama'
     end
 
     test 't_kit is refused until the meeting room is unlocked by the visitor card' do

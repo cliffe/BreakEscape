@@ -53,12 +53,15 @@ module BreakEscape
       assert_response :unprocessable_entity
     end
 
-    test 'before Siobhan has been met the clone is refused and the door log stays shut' do
+    # Gap B: her room is reached, so a dropped room-GET met write is repaired at the clone (the same
+    # record GET /ink makes); an NPC in an unreached room is still refused (encounter_repair_test.rb)
+    test 'before Siobhan has a met record, the clone in her reached room records her and the door log opens' do
       build(met: false)
       clone_badge
-      assert_response :forbidden
+      assert_response :success
+      assert_includes @game.reload.player_state['encounteredNPCs'], 'ded_l_secretary'
       open_log
-      assert_response :unprocessable_entity
+      assert_response :success
     end
   end
 end
