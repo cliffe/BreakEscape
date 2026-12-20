@@ -4,7 +4,7 @@
   "startRoom": "test_room",
   "holdTimedTextsWhileTalking": true,
 
-  "globalVariables": { "alarm_armed": false },
+  "globalVariables": { "alarm_armed": false, "guard_warned": false },
 
   "objectives": [
     {
@@ -34,7 +34,7 @@
     "test_room": {
       "type": "room_office",
       "door_sign": "Test Room",
-      "connections": {},
+      "connections": { "east": "annex", "west": "store" },
       "npcs": [
         {
           "id": "dana",
@@ -56,6 +56,21 @@
           "eventMappings": [
             { "eventPattern": "global_variable_changed:alarm_armed", "condition": "globalVars.alarm_armed", "onceOnly": true, "cooldown": 0,
               "bark": "Lock-down warning: stay clear of the east corridor." }
+          ]
+        },
+        {
+          "id": "marshal",
+          "displayName": "Marshal",
+          "npcType": "person",
+          "position": { "x": 6, "y": 6 },
+          "spriteSheet": "hacker",
+          "storyPath": "scenarios/test_timed_text_hold/ink/guard.json",
+          "currentKnot": "start",
+          "eventMappings": [
+            { "_comment": "applyOnShow: guard_warned is set when this line is shown, not when the alarm is raised. Held behind Dana's chat, the global stays false.",
+              "eventPattern": "global_variable_changed:alarm_armed", "condition": "globalVars.alarm_armed === true && !globalVars.guard_warned",
+              "onceOnly": true, "cooldown": 0, "applyOnShow": true, "setGlobal": { "guard_warned": true },
+              "bark": "Alarm is armed. Nobody leaves the floor." }
           ]
         },
         {
@@ -83,6 +98,35 @@
           "observations": "Test instructions."
         }
       ]
+    },
+    "annex": {
+      "type": "room_office",
+      "door_sign": "Annex",
+      "connections": { "west": "test_room" },
+      "npcs": [
+        {
+          "id": "warden",
+          "displayName": "Warden",
+          "npcType": "person",
+          "position": { "x": 5, "y": 4 },
+          "spriteSheet": "hacker",
+          "storyPath": "scenarios/test_timed_text_hold/ink/guard.json",
+          "currentKnot": "start",
+          "eventMappings": [
+            { "_comment": "Presence bark: it is for whoever is in the annex. Leave inside the 6 s and it is dropped, not sent as an off-room toast; it plays after the next entry's 6 s wait.",
+              "eventPattern": "room_entered:annex", "onceOnly": true, "delayMs": 6000, "cooldown": 0,
+              "bark": "You made it in. Mind the cabling." }
+          ]
+        }
+      ],
+      "objects": []
+    },
+    "store": {
+      "type": "room_office",
+      "door_sign": "Store",
+      "connections": { "east": "test_room" },
+      "npcs": [],
+      "objects": []
     }
   }
 }

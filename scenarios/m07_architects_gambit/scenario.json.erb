@@ -1970,11 +1970,11 @@ scada_password = "CascadeWindow19"
               "sendTimedMessage": { "delay": 800, "message": "Mercer's off the console. Police are on the gate." }
             },
             {
-              "_comment": "m15: sheet already read, so do not repeat the PIN. Twin of the ops-floor RFID row, appended last.",
+              "_comment": "m15: sheet already read, so do not repeat the PIN. Twin of the ops-floor RFID row, appended last. PX t13: also marks the reader text sent, so a later renewal_signoff_read re-emit cannot send it twice.",
               "eventPattern": "room_entered:operations_floor",
               "condition": "!globalVars.badge_obtained && globalVars.renewal_signoff_read === true && !globalVars.rfid_guide_offered",
               "onceOnly": true,
-              "setGlobal": { "rfid_guide_offered": true },
+              "setGlobal": { "rfid_guide_offered": true, "rfid_pin_text_sent": true },
               "sendTimedMessage": { "delay": 9500, "message": "Server hall door, far side of this floor, wants a server-zone badge. Hollis has one, or his badge station prints them. RFID guide?" }
             },
             {

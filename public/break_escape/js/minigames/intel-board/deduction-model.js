@@ -1015,8 +1015,9 @@ function buildQuestsPage({ ded, g, cv, info, social, questSteps, doomView, items
         rows.push({
             id: s, name: who.name || titled || s, role: who.role || '', staff: !info[s], title: titled,
             want: typeof q.want === 'string' ? q.want : '', ticks: t, state,
-            // strike lost steps only when closedBy fired and the quest was not handed in (Helped must never look failed)
-            lost: closedByStory && !handed,
+            // strike lost steps whenever the row is shut (burned, accused, case over or closedBy); never a handed or
+            // stamped quest, since shut already excludes those (Helped must never look failed)
+            lost: shut,
             // optional plain-words step names (scenario step.label via the public view); null when none is authored
             stepLabels: Array.isArray(q.stepLabels) && q.stepLabels.some((x) => typeof x === 'string' && x.trim())
                 ? [0, 1].map((i) => (typeof q.stepLabels[i] === 'string' ? q.stepLabels[i].trim() : '')) : null,

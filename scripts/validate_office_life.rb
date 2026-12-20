@@ -514,6 +514,8 @@ module ValidateOfficeLife
       # a conversation-mode mapping opens a conversation instead
       shows = %w[bark message knot].any? { |k| m[k].is_a?(String) } && !m['conversationMode']
       next unless shows && m['condition'].is_a?(String) && m['setGlobal'].is_a?(Hash)
+      # applyOnShow writes the global when the bark is shown, after the last condition check
+      next if m['applyOnShow'] == true
 
       clash = globals_in(m['condition']) & m['setGlobal'].keys
       next if clash.empty?

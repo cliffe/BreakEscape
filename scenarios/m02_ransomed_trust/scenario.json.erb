@@ -3406,6 +3406,7 @@ ops_escrow_bed4 = [
               "eventPattern": "global_variable_changed:ghost_clinical_cut",
               "condition": "value === true && globalVars.bed2_crisis_live === true && !globalVars.gary_ko",
               "onceOnly": true,
+              "applyOnShow": true,
               "setGlobal": { "gary_barked_port17": true },
               "bark": "That's not one of mine. Who put that in my cabinet?",
               "barkDelay": 800

@@ -7948,7 +7948,9 @@
    "defaultNpcs": [
     "agent_0x99",
     "dana",
-    "guard"
+    "guard",
+    "marshal",
+    "warden"
    ]
   },
   "test_timed_text_wait_idle": {
