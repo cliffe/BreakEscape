@@ -255,9 +255,12 @@ backup_plain = "SENT -- To: architect@entropy.onion  From: deep_state_drop. Pack
           { "text": "THE CASE: Named from the door audit and the root logs", "style": "entry", "condition": "globalVars.named_on_evidence && !globalVars.named_before_box && !globalVars.audit_misread" },
           { "text": "THE CASE: Named from the door audit, not on the first reading", "style": "entry", "condition": "globalVars.named_on_evidence && globalVars.audit_misread" },
           { "text": "THE CASE: Two wrong names. The Director read the door audit himself.", "style": "warning", "condition": "globalVars.audit_closed && !globalVars.named_by_hax" },
-          { "text": "THE CASE: The door audit read to HaX, with the Director out cold", "style": "warning", "condition": "globalVars.named_by_hax && globalVars.netherton_ko && !globalVars.audit_misread" },
-          { "text": "THE CASE: The door audit read to HaX. The Director would not have you in the room.", "style": "warning", "condition": "globalVars.named_by_hax && !globalVars.netherton_ko && !globalVars.audit_misread" },
-          { "text": "THE CASE: The door audit read to HaX, not on the first reading", "style": "warning", "condition": "globalVars.named_by_hax && globalVars.audit_misread" },
+          { "text": "THE CASE: The door audit read to HaX, with the Director out cold", "style": "warning", "condition": "globalVars.named_by_hax && globalVars.netherton_ko && !globalVars.audit_misread && !globalVars.hax_ko" },
+          { "text": "THE CASE: Door audit to HaX. Director down. You put her down.", "style": "warning", "condition": "globalVars.named_by_hax && globalVars.netherton_ko && !globalVars.audit_misread && globalVars.hax_ko" },
+          { "text": "THE CASE: The door audit read to HaX. The Director would not have you in the room.", "style": "warning", "condition": "globalVars.named_by_hax && !globalVars.netherton_ko && !globalVars.audit_misread && !globalVars.hax_ko" },
+          { "text": "THE CASE: Door audit read to HaX. Director refused you. You put her down.", "style": "warning", "condition": "globalVars.named_by_hax && !globalVars.netherton_ko && !globalVars.audit_misread && globalVars.hax_ko" },
+          { "text": "THE CASE: The door audit read to HaX, not on the first reading", "style": "warning", "condition": "globalVars.named_by_hax && globalVars.audit_misread && !globalVars.hax_ko" },
+          { "text": "THE CASE: Door audit read to HaX, misread. You put her down.", "style": "warning", "condition": "globalVars.named_by_hax && globalVars.audit_misread && globalVars.hax_ko" },
           { "text": "THE LOCKERS: Seen picking one. The off-duty agent told the floor.", "style": "warning", "condition": "globalVars.locker_seen_picked" },
           { "text": "NIGHTSHADE: Tipped off before he was named", "style": "warning", "condition": "globalVars.nightshade_tipped_off" },
           { "text": "YOUR FIRST CALL TO THE DIRECTOR: Vector (wrong, and corrected)", "style": "warning", "condition": "globalVars.suspect_theory === 'vector'" },
@@ -825,7 +828,7 @@ CREDITS
               "_comment": "First contact, after the opening cutscene closes rather than on a wall-clock timer that could open over it.",
               "eventPattern": "conversation_closed:opening_briefing_cutscene",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 2500, "message": "I'm on the wire. Get the Director's brief before you spook anyone. And 0x00... whichever of the three it is, it's a friend of mine." }
+              "sendTimedMessage": { "delay": 2500, "message": "I'm on the wire. Get the Director's brief before you spook anyone. And 0x00... whichever of the three it is, it's a friend of mine.", "waitUntilIdle": true }
             },
             {
               "_comment": "Flag 1 -- the exposed repository (recon). SAFETYNET's own GitList browser shows the repo to anyone, no login; its README names the ops account and says the credential was removed but never rotated. The break-in (GitList remote command execution, no login) comes next and earns flag 2, with the history. Playtest 2026-11-11: label and texts were swapped to the break-in. PASS 4 (fix 19): offers the secrets-in-git-history guide here, before the step it teaches (flag 2); the vulnerability-analysis guide moved to the launcher.",
@@ -833,7 +836,7 @@ CREDITS
               "condition": "value === true",
               "onceOnly": true,
               "setGlobal": { "found_gitlist_vuln": true, "gitsecrets_guide_offered": true },
-              "sendTimedMessage": { "delay": 1500, "message": "Our code server's repo is open to anyone: a report nobody will enjoy. Ask me if you want the next step." }
+              "sendTimedMessage": { "delay": 1500, "message": "Our code server's repo is open to anyone: a report nobody will enjoy. Ask me if you want the next step.", "waitUntilIdle": true }
             },
             {
               "_comment": "Flag 2 -- the break-in and the stashed credentials. GitList remote command execution with no login gives the foothold; the mole's opsec failure (creds committed to the repo, removed, never rotated) is in its history. PASS 4 (fix 19): its guide is now offered at flag 1.",
@@ -841,7 +844,7 @@ CREDITS
               "condition": "value === true",
               "onceOnly": true,
               "setGlobal": { "found_leaked_creds": true },
-              "sendTimedMessage": { "delay": 1500, "message": "You're in, and so were the credentials, never rotated. Log in properly. If anything's sealed, the Director's held the key nine days: the full Portland intercept, in his safe." }
+              "sendTimedMessage": { "delay": 1500, "message": "You're in, and so were the credentials, never rotated. Log in properly. If anything's sealed, the Director's held the key nine days: the full Portland intercept, in his safe.", "waitUntilIdle": true }
             },
             {
               "_comment": "Flag 3 -- proper login, home-directory flag. The mailbox ties the account to the Portland intercept (an account, not yet a person: PASS 5 Option B). Also opens the privilege-escalation guide.",
@@ -849,7 +852,7 @@ CREDITS
               "condition": "value === true",
               "onceOnly": true,
               "setGlobal": { "found_architect_comms": true, "privesc_guide_offered": true },
-              "sendTimedMessage": { "delay": 1500, "message": "The seal opened their drop: mail to architect@entropy.onion, from the intercept's sender. Ask me if you want the next step." }
+              "sendTimedMessage": { "delay": 1500, "message": "The seal opened their drop: mail to architect@entropy.onion, from the intercept's sender. Ask me if you want the next step.", "waitUntilIdle": true }
             },
 <%# Flag 4 -- root. Access logs become readable: a terminal and a time (PASS 5,
     Option B; see below for the fallbacks that still set mole_identified).
@@ -911,7 +914,7 @@ CREDITS
               "onceOnly": true,
               "setGlobal": <%= sets.to_json %>,
 <% if task %>              "completeTask": "<%= task %>",
-<% end %>              "sendTimedMessage": { "delay": 2000, "message": <%= msg.to_json %> }
+<% end %>              "sendTimedMessage": { "delay": 2000, "message": <%= msg.to_json %>, "waitUntilIdle": true }
             },
 <% end %>
             {
@@ -919,32 +922,32 @@ CREDITS
               "eventPattern": "global_variable_changed:netherton_ko",
               "condition": "value === true && globalVars.mole_identified !== true && globalVars.found_badge_audit !== true",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 4500, "message": "With the Director down, I'm who you bring the name to.", "skipIfGlobal": "mole_identified" }
+              "sendTimedMessage": { "delay": 4500, "message": "With the Director down, I'm who you bring the name to.", "skipIfGlobal": "mole_identified", "waitUntilIdle": true }
             },
             {
               "eventPattern": "global_variable_changed:netherton_ko",
               "condition": "value === true && globalVars.mole_identified !== true && globalVars.found_badge_audit === true",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 4500, "message": "With the Director down, I'm who you bring the name to. Read me the door audit when you're ready.", "skipIfGlobal": "mole_identified" }
+              "sendTimedMessage": { "delay": 4500, "message": "With the Director down, I'm who you bring the name to. Read me the door audit when you're ready.", "skipIfGlobal": "mole_identified", "waitUntilIdle": true }
             },
             {
               "eventPattern": "global_variable_changed:found_badge_audit",
               "condition": "value === true && globalVars.netherton_ko === true && globalVars.mole_identified !== true",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 2000, "message": "That's the door audit. With the Director out cold, you read it to me: the door against the minute the plan was opened. Call me when you've got both.", "skipIfGlobal": "mole_identified" }
+              "sendTimedMessage": { "delay": 2000, "message": "That's the door audit. With the Director out cold, you read it to me: the door against the minute the plan was opened. Call me when you've got both.", "skipIfGlobal": "mole_identified", "waitUntilIdle": true }
             },
             {
               "_comment": "PASS 5 (design C1, D1): the same for a Director who was punched and left standing (hostile, won't talk).",
               "eventPattern": "global_variable_changed:found_badge_audit",
               "condition": "value === true && globalVars.netherton_hostile === true && globalVars.netherton_ko !== true && globalVars.mole_identified !== true",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 2000, "message": "That's the door audit. The Director won't hear it from you. Read it to me: the door against the minute the plan was opened. Call me when you've got both.", "skipIfGlobal": "mole_identified" }
+              "sendTimedMessage": { "delay": 2000, "message": "That's the door audit. The Director won't hear it from you. Read it to me: the door against the minute the plan was opened. Call me when you've got both.", "skipIfGlobal": "mole_identified", "waitUntilIdle": true }
             },
             {
               "eventPattern": "global_variable_changed:mole_identified",
               "condition": "value === true && globalVars.all_flags_submitted !== true",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 5000, "message": "Put the rest of the box through the relay. I want the whole chain in front of him.", "skipIfGlobal": "all_flags_submitted" }
+              "sendTimedMessage": { "delay": 5000, "message": "Put the rest of the box through the relay. I want the whole chain in front of him.", "skipIfGlobal": "all_flags_submitted", "waitUntilIdle": true }
             },
 <%# All four flags in AND the mole named: the case is made, and the
     confrontation opens on entering the interrogation room. PASS 4 (fix 8):
@@ -956,13 +959,13 @@ CREDITS
               "eventPattern": "global_variable_changed:<%= ev %>",
               "condition": "value === true && globalVars.<%= other %> === true && globalVars.netherton_ko !== true",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": <%= ev == 'all_flags_submitted' ? 6000 : 10000 %>, "message": "Whole chain's in, and it has a name. He's in the interrogation room, south of the Crypto Lab, behind a keypad." }
+              "sendTimedMessage": { "delay": <%= ev == 'all_flags_submitted' ? 6000 : 10000 %>, "message": "Whole chain's in, and it has a name. He's in the interrogation room, south of the Crypto Lab, behind a keypad.", "waitUntilIdle": true }
             },
             {
               "eventPattern": "global_variable_changed:<%= ev %>",
               "condition": "value === true && globalVars.<%= other %> === true && globalVars.netherton_ko === true && globalVars.suite_code_found === true",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": <%= ev == 'all_flags_submitted' ? 6000 : 10000 %>, "message": "Whole chain's in. Security have walked him down to the interrogation room. The Director's still out cold, so it's your call." }
+              "sendTimedMessage": { "delay": <%= ev == 'all_flags_submitted' ? 6000 : 10000 %>, "message": "Whole chain's in. Security have walked him down to the interrogation room. The Director's still out cold, so it's your call.", "waitUntilIdle": true }
             },
 <% end %>
 <%# Design C1 (D1): "Give him the person" is wrong with the Director down or
@@ -971,14 +974,14 @@ CREDITS
               "eventPattern": "global_variable_changed:all_flags_submitted",
               "condition": "value === true && globalVars.mole_identified !== true && globalVars.netherton_ko !== true && globalVars.netherton_hostile !== true",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 6000, "message": "Door audit next. Give the Director the person." }
+              "sendTimedMessage": { "delay": 6000, "message": "Door audit next. Give the Director the person.", "waitUntilIdle": true }
             },
 <% ["globalVars.netherton_ko === true", "globalVars.netherton_hostile === true && globalVars.netherton_ko !== true"].each do |who| %>
             {
               "eventPattern": "global_variable_changed:all_flags_submitted",
               "condition": "value === true && globalVars.mole_identified !== true && <%= who %>",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 6000, "message": "Door audit next. Read it to me and give me the person." }
+              "sendTimedMessage": { "delay": 6000, "message": "Door audit next. Read it to me and give me the person.", "waitUntilIdle": true }
             },
 <% end %>
             {
@@ -986,7 +989,7 @@ CREDITS
               "eventPattern": "npc_ko:director_netherton",
               "onceOnly": true,
               "setGlobal": { "brief_taken": true },
-              "sendTimedMessage": { "delay": 2000, "message": "The Director is down. Tell me that wasn't you. His keycard's on the floor beside him. Or use the reception printer; its PIN is somewhere in the break room." }
+              "sendTimedMessage": { "delay": 2000, "message": "The Director is down. Tell me that wasn't you. His keycard's on the floor beside him. Or use the reception printer; its PIN is somewhere in the break room.", "waitUntilIdle": true }
             },
 <%# PASS 5 (alignment C2, J1): a KO text never gives the verdict before
     the naming. Each suspect has a neutral text while mole_identified is
@@ -1001,20 +1004,20 @@ CREDITS
               "eventPattern": "npc_ko:<%= id %>",
               "condition": "globalVars.mole_identified !== true",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 2000, "message": "You put <%= name %> on the floor. Whatever he is, he isn't answering questions tonight. The door logs still can." }
+              "sendTimedMessage": { "delay": 2000, "message": "You put <%= name %> on the floor. Whatever he is, he isn't answering questions tonight. The door logs still can.", "waitUntilIdle": true }
             },
             {
               "eventPattern": "npc_ko:<%= id %>",
               "condition": "globalVars.mole_identified === true<%= id == "agent_nightshade" ? " && globalVars.all_flags_submitted !== true" : "" %>",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 2000, "message": <%= named_msg.to_json %> }
+              "sendTimedMessage": { "delay": 2000, "message": <%= named_msg.to_json %>, "waitUntilIdle": true }
             },
 <% end %>
             {
               "_comment": "PASS 3 (P9): HaX in person knocked down. globalVarOnKO hax_ko sets the credit.",
               "eventPattern": "npc_ko:agent_0x99_person",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 2000, "message": "That was me you just put on the break-room floor. I'm typing this from it. We'll talk about it after." }
+              "sendTimedMessage": { "delay": 2000, "message": "That was me you just put on the break-room floor. I'm typing this from it. We'll talk about it after.", "waitUntilIdle": true }
             },
 <%# PASS 5 (puzzle chains C1, m2): controls texts when a punched NPC turns
     hostile, m07's two-part wording (Hollis, Park, Mercer) with a per-NPC
@@ -1110,14 +1113,14 @@ CREDITS
               "condition": "value === true && globalVars.nightshade_tidied !== true",
               "onceOnly": true,
               "setGlobal": { "cyberchef_guide_offered": true },
-              "sendTimedMessage": { "delay": 1500, "message": "That backup file's wrapped twice. Same tricks as your first week. The lab's CyberChef station will take it. Ask me for the guide." }
+              "sendTimedMessage": { "delay": 1500, "message": "That backup file's wrapped twice. Same tricks as your first week. The lab's CyberChef station will take it. Ask me for the guide.", "waitUntilIdle": true }
             },
             {
               "_comment": "PASS 5 (M3): the stick after a tip-off. The file is wiped; the print on the casing is not. Alignment C3 (K4): HaX no longer says who wiped it or why.",
               "eventPattern": "global_variable_changed:found_architect_comms_local",
               "condition": "value === true && globalVars.nightshade_tidied === true",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 1500, "message": "Empty. Written over tonight, and not by accident. The print on the casing is still there. Lift it." }
+              "sendTimedMessage": { "delay": 1500, "message": "Empty. Written over tonight, and not by accident. The print on the casing is still there. Lift it.", "waitUntilIdle": true }
             },
 <%# PASS 5 (alignment M5, U4: hedge, no name). Round 2 (browser N2): HaX's
     "Same classroom" text arrived 2.5 s into the debrief, which blocks the
@@ -1127,7 +1130,7 @@ CREDITS
               "_comment": "PASS 2 playtest D1 found End Conversation closing the confrontation despite disableClose. PASS 4: that engine gap is fixed (base-minigame.js hides cancel when disableClose is set), so this now only covers a reload mid-scene: the room-entry mapping reopens the scene from the start. Not onceOnly, so it repeats each time. PX fix 1: not while held_at_choice; a held player taps him to return to the choice.",
               "eventPattern": "conversation_closed:nightshade_confrontation",
               "condition": "!globalVars.fate_decided && !globalVars.held_at_choice",
-              "sendTimedMessage": { "delay": 3000, "message": "You walked out on him before it was entered. He hasn't moved. Step out and back in to finish it. Nothing goes to the Director until you do." }
+              "sendTimedMessage": { "delay": 3000, "message": "You walked out on him before it was entered. He hasn't moved. Step out and back in to finish it. Nothing goes to the Director until you do.", "waitUntilIdle": true }
             },
             {
               "_comment": "Safety net: if the confrontation NPC is knocked down before the fate is chosen, resolve it to a handover so the debrief has a fate (lesson 37). PASS 4 seats him at the table once the flags are in, but the scene opens on entry and can't be closed, so this needs a reload mid-scene. Round 2 (re-review m5): nightshade_ko_before_fate, not the KO global, drives the 'knocked down before he could answer' credit and debrief line, so a KO after the fate doesn't contradict a triple-agent choice.",
@@ -1136,7 +1139,7 @@ CREDITS
               "onceOnly": true,
               "setGlobal": { "nightshade_arrested": true, "fate_decided": true, "nightshade_ko_before_fate": true },
               "completeTask": "decide_the_fate",
-              "sendTimedMessage": { "delay": 2000, "message": "You put him down before he'd say his piece. So, no deal: he goes to the police with the case file. We've no coordinates for Tomb Gamma.", "skipIfGlobal": "start_debrief_cutscene" }
+              "sendTimedMessage": { "delay": 2000, "message": "You put him down before he'd say his piece. So, no deal: he goes to the police with the case file. We've no coordinates for Tomb Gamma.", "skipIfGlobal": "start_debrief_cutscene", "waitUntilIdle": true }
             },
             {
               "_comment": "The badge-printer route, the earned early way in (PASS 4: the Director's card waits for the three interviews). The m03 cloning callback moved to the clone mapping below.",
@@ -1144,7 +1147,7 @@ CREDITS
               "condition": "data.itemId === 'printed_server_badge'",
               "onceOnly": true,
               "setGlobal": { "badge_cloned": true },
-              "sendTimedMessage": { "delay": 1500, "message": "A server-zone badge off our own printer, PIN on a post-it on the coffee machine. Everything we tell clients not to do. Server room's east of the ops floor." }
+              "sendTimedMessage": { "delay": 1500, "message": "A server-zone badge off our own printer, PIN on a post-it on the coffee machine. Everything we tell clients not to do. Server room's east of the ops floor.", "waitUntilIdle": true }
             },
             {
               "_comment": "PASS 4 (fix 1, clone rule): the Director's card counts only when the clone is saved (card_cloned fires on Save, rfid-minigame.js). netherton_card_taken is the hub gate in his ink; the pickup of his dropped card sets it too (closing_debrief). No parentheses or apostrophes in the card name. Pays off Nightshade's m03 line about cloning ('one day it'll be our badge').",
@@ -1152,13 +1155,13 @@ CREDITS
               "condition": "data.cardName === 'Netherton Keycard'",
               "onceOnly": true,
               "setGlobal": { "netherton_card_cloned": true, "netherton_card_taken": true },
-              "sendTimedMessage": { "delay": 2500, "message": "You cloned the Netherton Keycard. At the reader, emulate it from the cloner's Saved list." }
+              "sendTimedMessage": { "delay": 2500, "message": "You cloned the Netherton Keycard. At the reader, emulate it from the cloner's Saved list.", "waitUntilIdle": true }
             },
             {
               "_comment": "PASS 4 (fix 1): the thumbprint on the USB stick from his locker (fingerprintOwner Nightshade -> event slug nightshade). Any lift gets HaX's hedged text; round 2 (re-review m1): only a MATCH (fingerprint_identified, emitted on the first identification, biometrics.js:97-99) sets nightshade_print_lifted, which the credit and the confrontation line read.",
               "eventPattern": "fingerprint_collected:nightshade",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 1500, "message": "A print off the stick. Check it against the locker's owner. If it's his, nobody slipped that mail into his locker. He held it himself." }
+              "sendTimedMessage": { "delay": 1500, "message": "A print off the stick. Check it against the locker's owner. If it's his, nobody slipped that mail into his locker. He held it himself.", "waitUntilIdle": true }
             },
             {
               "eventPattern": "fingerprint_identified:nightshade",
@@ -1186,7 +1189,7 @@ CREDITS
               "condition": "value === true && globalVars.brief_taken === true && globalVars.vector_seen === true && globalVars.phantom_seen === true && globalVars.nightshade_seen === true && globalVars.netherton_card_taken !== true && globalVars.badge_cloned !== true && globalVars.netherton_ko !== true && globalVars.netherton_hostile !== true && globalVars.access_nudge_sent !== true",
               "onceOnly": true,
               "setGlobal": { "access_nudge_sent": true },
-              "sendTimedMessage": { "delay": 3000, "message": "That's all three. Go back to the Director with the cloner and stand beside him while you talk. His keycard has proper keys on it, so give it time." }
+              "sendTimedMessage": { "delay": 3000, "message": "That's all three. Go back to the Director with the cloner and stand beside him while you talk. His keycard has proper keys on it, so give it time.", "waitUntilIdle": true }
             },
 <% end %>
 <%# PASS 4 (fix 10): 'do it quietly' costs something. PASS 5 (M3): the
@@ -1205,7 +1208,7 @@ CREDITS
               "condition": "value === true && globalVars.mole_identified !== true && globalVars.nightshade_tipped_off !== true",
               "onceOnly": true,
               "setGlobal": { "nightshade_tipped_off": true, "tipoff_source": "<%= g %>" },
-              "sendTimedMessage": { "delay": 2500, "message": "You've said it to someone's face. On this floor, that's said to everyone by midnight. If it's the right man, he knows we're looking." }
+              "sendTimedMessage": { "delay": 2500, "message": "You've said it to someone's face. On this floor, that's said to everyone by midnight. If it's the right man, he knows we're looking.", "waitUntilIdle": true }
             },
 <% end %>
 <%# PASS 5 (puzzle chains C1, m6): seen picking a locker by the off-duty
@@ -1230,7 +1233,7 @@ CREDITS
               "condition": "globalVars.mole_identified !== true && globalVars.nightshade_tipped_off !== true",
               "onceOnly": true,
               "setGlobal": { "nightshade_tipped_off": true, "tipoff_source": "offduty" },
-              "sendTimedMessage": { "delay": 2000, "message": "An agent out cold in the break room. That's round the floor by midnight, and if one of those lockers is his, so is he." }
+              "sendTimedMessage": { "delay": 2000, "message": "An agent out cold in the break room. That's round the floor by midnight, and if one of those lockers is his, so is he.", "waitUntilIdle": true }
             },
 <%# Design C1 (m6): the junior analyst and ATHENA's avatar, the same way as
     the off-duty agent: before the naming, a KO tips the mole off (once, if
@@ -1241,14 +1244,14 @@ CREDITS
               "condition": "globalVars.mole_identified !== true && globalVars.nightshade_tipped_off !== true",
               "onceOnly": true,
               "setGlobal": { "nightshade_tipped_off": true, "tipoff_source": "analyst" },
-              "sendTimedMessage": { "delay": 2000, "message": "You've put a junior analyst on the ops floor out cold. The whole floor saw it. If the mole's listening, and he is, he knows we're looking." }
+              "sendTimedMessage": { "delay": 2000, "message": "You've put a junior analyst on the ops floor out cold. The whole floor saw it. If the mole's listening, and he is, he knows we're looking.", "waitUntilIdle": true }
             },
             {
               "eventPattern": "npc_ko:receptionist_ai",
               "condition": "globalVars.mole_identified !== true && globalVars.nightshade_tipped_off !== true",
               "onceOnly": true,
               "setGlobal": { "nightshade_tipped_off": true, "tipoff_source": "athena" },
-              "sendTimedMessage": { "delay": 2000, "message": "ATHENA's avatar is down, and she logged every second of it. Half this building reads her logs. If the mole's one of them, he knows we're looking." }
+              "sendTimedMessage": { "delay": 2000, "message": "ATHENA's avatar is down, and she logged every second of it. Half this building reads her logs. If the mole's one of them, he knows we're looking.", "waitUntilIdle": true }
             },
 <%# Design C1 (m5): a short brief named no rooms. One pointer as the
     Director's door closes, only if no suspect has been seen yet. %>
@@ -1256,7 +1259,7 @@ CREDITS
               "eventPattern": "conversation_closed:director_netherton",
               "condition": "globalVars.brief_taken === true && globalVars.vector_seen !== true && globalVars.phantom_seen !== true && globalVars.nightshade_seen !== true",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 2000, "message": "Vector's on the operations floor, Phantom's in Intel Analysis and Nightshade's in the Crypto Lab. Speak to all three before you try the server room." }
+              "sendTimedMessage": { "delay": 2000, "message": "Vector's on the operations floor, Phantom's in Intel Analysis and Nightshade's in the Crypto Lab. Speak to all three before you try the server room.", "waitUntilIdle": true }
             },
 <%# PASS 5 (alignment C2, J4): the go-bag reads as any agent's holdall until
     he is named. Once he is named, a player who read it earlier hears what was
@@ -1266,7 +1269,7 @@ CREDITS
               "eventPattern": "global_variable_changed:go_bag_lining_known",
               "condition": "value === true && globalVars.go_bag_read_named !== true",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 9000, "message": "Security searched his holdall once you named him. Passport in the lining, his photo, a name I've never heard. A one-way to Helena, Montana, for the morning after Portland." }
+              "sendTimedMessage": { "delay": 9000, "message": "Security searched his holdall once you named him. Passport in the lining, his photo, a name I've never heard. A one-way to Helena, Montana, for the morning after Portland.", "waitUntilIdle": true }
             },
 <%# WP6 -- field-guide exposure gates for the two that are not tied to a
     flag. The phone hub surfaces the #give_item choice, gated
@@ -1276,7 +1279,7 @@ CREDITS
               "eventPattern": "room_entered:server_room",
               "onceOnly": true,
               "setGlobal": { "recon_guide_offered": true, "server_room_entered": true },
-              "sendTimedMessage": { "delay": 2500, "message": "You're on SAFETYNET's own internal network. The plan was opened from inside, and this is where our access logs live. Map it before you touch anything. Want the recon guide?" }
+              "sendTimedMessage": { "delay": 2500, "message": "You're on SAFETYNET's own internal network. The plan was opened from inside, and this is where our access logs live. Map it before you touch anything. Want the recon guide?", "waitUntilIdle": true }
             },
 <%# Design C1 (m2): the archives_entered latch (room_entered:security_archives)
     is gone: read_the_archives now completes on found_badge_audit, and nothing
@@ -1287,7 +1290,7 @@ CREDITS
               "condition": "data.objectType === 'vm-launcher'",
               "onceOnly": true,
               "setGlobal": { "scanning_guide_offered": true, "vulnanalysis_guide_offered": true },
-              "sendTimedMessage": { "delay": 1500, "message": "That's the repo box. Fingerprint the service, then go for the GitList flaw. I've got the scanning guide, and one on why that flaw works, if you want either." }
+              "sendTimedMessage": { "delay": 1500, "message": "That's the repo box. Fingerprint the service, then go for the GitList flaw. I've got the scanning guide, and one on why that flaw works, if you want either.", "waitUntilIdle": true }
             },
 <%# Relief watch (slice 3): trouble on the ops floor, never cleared. The cooler carries offWhen on this global. %>
             { "eventPattern": "npc_attacked:julian_sallow", "onceOnly": true, "setGlobal": { "ops_watch_upset": true } },
@@ -1302,14 +1305,14 @@ CREDITS
               "condition": "globalVars.mole_identified !== true && globalVars.nightshade_tipped_off !== true",
               "onceOnly": true,
               "setGlobal": { "nightshade_tipped_off": true, "tipoff_source": "watch" },
-              "sendTimedMessage": { "delay": 2000, "message": "You've put a duty officer down on the ops floor. The watch log will have it before he wakes. If the mole reads it, he knows we're looking." }
+              "sendTimedMessage": { "delay": 2000, "message": "You've put a duty officer down on the ops floor. The watch log will have it before he wakes. If the mole reads it, he knows we're looking.", "waitUntilIdle": true }
             },
             {
               "eventPattern": "npc_ko:agnieszka_duda",
               "condition": "globalVars.mole_identified !== true && globalVars.nightshade_tipped_off !== true",
               "onceOnly": true,
               "setGlobal": { "nightshade_tipped_off": true, "tipoff_source": "watch" },
-              "sendTimedMessage": { "delay": 2000, "message": "You've put a duty officer down on the ops floor. The watch log will have it before she wakes. If the mole reads it, he knows we're looking." }
+              "sendTimedMessage": { "delay": 2000, "message": "You've put a duty officer down on the ops floor. The watch log will have it before she wakes. If the mole reads it, he knows we're looking.", "waitUntilIdle": true }
             },
 <%# M8-1 (owner pick a, 12 Dec; R1 fix M2/M3): the quiet path is not free. ATHENA
     logs the route into the server room, and anyone with planning access can
@@ -1371,24 +1374,24 @@ CREDITS
               "eventPattern": "global_variable_changed:usb_decoded",
               "condition": "value === true && globalVars.nightshade_print_lifted !== true",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 1500, "message": "That's the mail to the Architect, sent from a drop on that stick. One thing left on it: the print on the casing. Lift it." } },
+              "sendTimedMessage": { "delay": 1500, "message": "That's the mail to the Architect, sent from a drop on that stick. One thing left on it: the print on the casing. Lift it.", "waitUntilIdle": true } },
             { "_comment": "Friction 1: the mail is decoded and the print is already lifted.",
               "eventPattern": "global_variable_changed:usb_decoded",
               "condition": "value === true && globalVars.nightshade_print_lifted === true",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 1500, "message": "That's the mail to the Architect, and you already hold the print off the same stick. When you're ready to name someone, tell the Director." } },
+              "sendTimedMessage": { "delay": 1500, "message": "That's the mail to the Architect, and you already hold the print off the same stick. When you're ready to name someone, tell the Director.", "waitUntilIdle": true } },
 <%# Blind m08 finding 3: after root, the next step is the printout on the server-room table. The delay keeps it clear of the flag-4 message above. Appended last (index rule). Written, not voiced. %>
             { "_comment": "Finding 3: root is in; point at the Relay Printout beside the terminal.",
               "eventPattern": "global_variable_changed:flag4_submitted",
               "condition": "value === true",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 7000, "message": "The Relay Printout beside the terminal sums up what the four flags uncovered." } },
+              "sendTimedMessage": { "delay": 7000, "message": "The Relay Printout beside the terminal sums up what the four flags uncovered.", "waitUntilIdle": true } },
 <%# Blind m08 finding 6: an emptied holdall is ambiguous by design (tip-off tidy). HaX says what it does and does not prove. Appended last. Written, not voiced. %>
             { "_comment": "Finding 6: the go-bag was emptied after a tip-off.",
               "eventPattern": "global_variable_changed:found_go_bag",
               "condition": "value === true && globalVars.nightshade_tidied === true",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 3000, "message": "An emptied bag only proves someone tidied up after you tipped them off. The door audit still decides who." } },
+              "sendTimedMessage": { "delay": 3000, "message": "An emptied bag only proves someone tidied up after you tipped them off. The door audit still decides who.", "waitUntilIdle": true } },
 <%# PX fix 1 (M3): the tidy gets one visible sign where the player goes next.
     The locker's own observation and the holdall, stick and brief variants show
     it emptied; this text sends the player there. It names no locker: before
@@ -1397,7 +1400,7 @@ CREDITS
               "eventPattern": "global_variable_changed:nightshade_tidied",
               "condition": "value === true && globalVars.mole_identified !== true",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 2500, "message": "One of the break-room lockers was opened in the last ten minutes, and not by you." } },
+              "sendTimedMessage": { "delay": 2500, "message": "One of the break-room lockers was opened in the last ten minutes, and not by you.", "waitUntilIdle": true } },
 <%# PX fix 1 (M4): the clean route. Four minutes after the logged breach, the
     tip-off mapping above fires first (same delay, earlier in the list) unless
     the player already holds something from the locker. If it did not fire,
@@ -1428,21 +1431,21 @@ CREDITS
               "onceOnly": true,
               "setGlobal": { "nightshade_arrested": true, "fate_decided": true, "nightshade_ko_after_confession": true, "held_at_choice": false },
               "completeTask": "decide_the_fate",
-              "sendTimedMessage": { "delay": 2000, "message": "You let him confess on tape, then put him down. No deal now: the police get him, the file and the recording.", "skipIfGlobal": "start_debrief_cutscene" } },
+              "sendTimedMessage": { "delay": 2000, "message": "You let him confess on tape, then put him down. No deal now: the police get him, the file and the recording.", "skipIfGlobal": "start_debrief_cutscene", "waitUntilIdle": true } },
             { "_comment": "PX M5: knocked down after Not yet, no coordinates.",
               "eventPattern": "npc_ko:nightshade_confrontation",
               "condition": "!globalVars.fate_decided && globalVars.held_at_choice === true && globalVars.tomb_gamma_location_known !== true && globalVars.start_debrief_cutscene !== true && globalVars.debrief_played !== true",
               "onceOnly": true,
               "setGlobal": { "nightshade_arrested": true, "fate_decided": true, "nightshade_ko_after_confession": true, "held_at_choice": false },
               "completeTask": "decide_the_fate",
-              "sendTimedMessage": { "delay": 2000, "message": "You let him confess on tape, then put him down. No deal now, and no coordinates: the police get him, the file and the recording.", "skipIfGlobal": "start_debrief_cutscene" } },
+              "sendTimedMessage": { "delay": 2000, "message": "You let him confess on tape, then put him down. No deal now, and no coordinates: the police get him, the file and the recording.", "skipIfGlobal": "start_debrief_cutscene", "waitUntilIdle": true } },
             { "_comment": "PX M5: knocked down before the choice (a reload mid-scene) after he gave the coordinates. He talked, so this is the after-confession outcome, not a silent KO.",
               "eventPattern": "npc_ko:nightshade_confrontation",
               "condition": "!globalVars.fate_decided && globalVars.held_at_choice !== true && globalVars.tomb_gamma_location_known === true && globalVars.start_debrief_cutscene !== true && globalVars.debrief_played !== true",
               "onceOnly": true,
               "setGlobal": { "nightshade_arrested": true, "fate_decided": true, "nightshade_ko_after_confession": true },
               "completeTask": "decide_the_fate",
-              "sendTimedMessage": { "delay": 2000, "message": "You put him down before the entry was made. No deal, then: he goes to the police with the case file. The coordinates he gave stand.", "skipIfGlobal": "start_debrief_cutscene" } },
+              "sendTimedMessage": { "delay": 2000, "message": "You put him down before the entry was made. No deal, then: he goes to the police with the case file. The coordinates he gave stand.", "skipIfGlobal": "start_debrief_cutscene", "waitUntilIdle": true } },
 <%# PX R1 n4: the debrief opens on the next room entry, or in the suite when
     the case board closes (PA3), so the KO texts do not send the player to
     the Director's office. Split off the outcome texts
@@ -1454,7 +1457,7 @@ CREDITS
               "eventPattern": "global_variable_changed:nightshade_ko_before_fate",
               "condition": "value === true",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 3500, "message": "The Director is on his way to you." } },
+              "sendTimedMessage": { "delay": 3500, "message": "The Director is on his way to you.", "waitUntilIdle": true } },
             { "_comment": "PX Builder 5: held-KO follow-up withdrawn; the mapping stays for the index.",
               "eventPattern": "global_variable_changed:nightshade_ko_after_confession",
               "condition": "value === false",
@@ -1499,20 +1502,20 @@ CREDITS
               "eventPattern": "global_variable_changed:all_flags_submitted",
               "condition": "value === true && globalVars.mole_identified === true && globalVars.netherton_ko !== true && globalVars.suite_code_found !== true && globalVars.named_on_evidence !== true",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 7500, "message": "Ask me if you need the way in." } },
+              "sendTimedMessage": { "delay": 7500, "message": "Ask me if you need the way in.", "waitUntilIdle": true } },
             { "eventPattern": "global_variable_changed:mole_identified",
               "condition": "value === true && globalVars.all_flags_submitted === true && globalVars.netherton_ko !== true && globalVars.suite_code_found !== true && globalVars.named_on_evidence !== true",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 11500, "message": "Ask me if you need the way in." } },
+              "sendTimedMessage": { "delay": 11500, "message": "Ask me if you need the way in.", "waitUntilIdle": true } },
             { "_comment": "R2 slice 2 m23: with the Director out cold the code is in his safe; not said once the card has been read.",
               "eventPattern": "global_variable_changed:all_flags_submitted",
               "condition": "value === true && globalVars.mole_identified === true && globalVars.netherton_ko === true && globalVars.suite_code_found !== true",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 7500, "message": "Whole chain's in. Security have walked him down to the interrogation room. The Director's still out cold, so it's your call. The suite code's in his safe." } },
+              "sendTimedMessage": { "delay": 7500, "message": "Whole chain's in. Security have walked him down to the interrogation room. The Director's still out cold, so it's your call. The suite code's in his safe.", "waitUntilIdle": true } },
             { "eventPattern": "global_variable_changed:mole_identified",
               "condition": "value === true && globalVars.all_flags_submitted === true && globalVars.netherton_ko === true && globalVars.suite_code_found !== true",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 11500, "message": "Whole chain's in. Security have walked him down to the interrogation room. The Director's still out cold, so it's your call. The suite code's in his safe." } }
+              "sendTimedMessage": { "delay": 11500, "message": "Whole chain's in. Security have walked him down to the interrogation room. The Director's still out cold, so it's your call. The suite code's in his safe.", "waitUntilIdle": true } }
           ],
           "itemsHeld": [
             { "type": "lab-workstation", "id": "m08_recon_field_guide", "name": "SAFETYNET Field Guide: Reconnaissance and Network Mapping", "takeable": true, "labUrl": "https://cliffe.github.io/HacktivityLabSheets/labs/safetynet/reconnaissance-and-network-mapping/" },
