@@ -293,6 +293,31 @@ test('the rendered scenario passes the schema and the S8b fields are no longer r
     assert.deepEqual(errors(issues(sc)), []);
 });
 
+test('phoneLine: schema knows it; the validator wants a phone-type NPC that some phone lists', { skip }, () => {
+    const schema = JSON.parse(spawnSync('cat', [join(root, 'scripts/scenario-schema.json')], { encoding: 'utf8' }).stdout);
+    assert.equal(schema.properties.helpdesks.additionalProperties.properties.phoneLine['x-ref'], 'npc');
+    const withLine = () => {
+        const sc = base();
+        room(sc).npcs.push({ id: 'line', npcType: 'phone', phoneId: 'wall_phone' });
+        desk(sc).phoneLine = 'line';
+        return sc;
+    };
+    let sc = withLine();
+    assertHas(errors(issues(sc)), 'is listed by no phone');
+    room(sc).objects.push({ id: 'wp', type: 'phone', name: 'Wall phone', takeable: false, phoneId: 'wall_phone', npcIds: ['line'] });
+    assert.deepEqual(errors(issues(sc)), []);
+    room(sc).objects[room(sc).objects.length - 1].phoneId = 'other_phone';
+    assertHas(errors(issues(sc)), 'is listed by no phone');
+    sc = withLine();
+    sc.startItemsInInventory = [{ type: 'phone', name: 'Phone', phoneId: 'wall_phone', npcIds: ['line'] }];
+    assert.deepEqual(errors(issues(sc)), []);
+    sc = withLine();
+    desk(sc).phoneLine = 'omar';
+    assertHas(errors(issues(sc)), 'is not a phone-type room NPC');
+    desk(sc).phoneLine = 'nobody';
+    assertHas(errors(issues(sc)), 'is not a phone-type room NPC');
+});
+
 // A people desk never resets an account-only or a local account.
 test('errors: recovery or resetPassword on an account-only account', { skip }, () => {
     for (const key of ['recovery', 'resetPassword']) {
@@ -416,4 +441,33 @@ test('warning: a lastTryWarning on a desk with maxTries 1 can never show; none f
     desk(sc).lastTryWarning = line;
     desk(sc).maxTries = 3;
     assert.ok(!has(warnings(issues(sc)), 'can never show'));
+});
+
+// --- triesLeftGlobal: a declared number global the browser writes a refusal's triesLeft into ---
+
+test('triesLeftGlobal must name a declared number global that is not an onFailGlobal', { skip }, () => {
+    let sc = base();
+    sc.globalVariables = { ria_tries_left: 3 };
+    desk(sc).triesLeftGlobal = 'ria_tries_left';
+    assert.deepEqual(errors(issues(sc)), []);
+    sc = base();
+    desk(sc).triesLeftGlobal = 'ria_tries_left';
+    assertHas(errors(issues(sc)), "triesLeftGlobal 'ria_tries_left' is not declared in globalVariables");
+    sc = base();
+    sc.globalVariables = { ria_tries_left: false };
+    desk(sc).triesLeftGlobal = 'ria_tries_left';
+    assertHas(errors(issues(sc)), "triesLeftGlobal 'ria_tries_left' must be a number global with a whole-number initial value");
+    sc = base();
+    desk(sc).triesLeftGlobal = 7;
+    assertHas(errors(issues(sc)), 'triesLeftGlobal must be the name of a declared global');
+    sc = base();
+    sc.globalVariables = { desk_burned: false };
+    desk(sc).onFailGlobal = 'desk_burned';
+    desk(sc).triesLeftGlobal = 'desk_burned';
+    assertHas(errors(issues(sc)), "triesLeftGlobal 'desk_burned' is also an onFailGlobal");
+});
+
+test('schema: triesLeftGlobal is a known desk key', { skip }, () => {
+    const schema = JSON.parse(spawnSync('cat', [join(root, 'scripts/scenario-schema.json')], { encoding: 'utf8' }).stdout);
+    assert.equal(schema.properties.helpdesks.additionalProperties.properties.triesLeftGlobal.type, 'string');
 });

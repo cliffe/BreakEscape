@@ -84,6 +84,14 @@ def helpdesk_desk_errors(json_data, desks, accounts, err)
     else
       served[npc] << id
     end
+    if desk.key?('phoneLine')
+      line = mfa_room_npcs(json_data).map(&:first).find { |n| n['id'] == desk['phoneLine'] }
+      if !(line && line['npcType'] == 'phone')
+        err.call("#{at}: phoneLine #{desk['phoneLine'].inspect} is not a phone-type room NPC.")
+      elsif hm.phone_line_sources(json_data, desk['phoneLine']).empty?
+        err.call("#{at}: phoneLine #{desk['phoneLine'].inspect} is listed by no phone (a starting phone or a room phone on the line's phoneId whose npcIds, if any, name it), so no player could ring it.")
+      end
+    end
     verify = desk['verify']
     unless hm::VERIFY.include?(verify)
       err.call("#{at}: verify #{verify.inspect} is not one of #{hm::VERIFY.join(', ')}.")
@@ -102,6 +110,7 @@ def helpdesk_desk_errors(json_data, desks, accounts, err)
     helpdesk_question_errors(at, desk, err)
     helpdesk_on_fail_global_errors(json_data, at, desk, err)
     helpdesk_last_try_warning_errors(at, desk, err)
+    helpdesk_tries_left_global_errors(json_data, desks, at, desk, err)
     if resets.is_a?(Array) && resets.include?('password') && accounts.none? { |n| helpdesk_reset_password(n) }
       err.call("#{at}: resets names password, but no account has a creds.resetPassword.")
     end
@@ -162,6 +171,26 @@ def helpdesk_last_try_warning_errors(at, desk, err)
     err.call("#{at}: lastTryWarning is #{text.length} characters; keep it to #{max}.")
   elsif text.match?(/[[:cntrl:]<>]/)
     err.call("#{at}: lastTryWarning must be plain text: no markup or control characters.")
+  end
+end
+
+# triesLeftGlobal (the browser writes a refusal's triesLeft into it) must name a declared global whose
+# initial value is a whole number. It cannot be any desk's onFailGlobal: that one is server-owned and
+# boolean, and a client write to it is dropped.
+def helpdesk_tries_left_global_errors(json_data, desks, at, desk, err)
+  return unless desk.key?('triesLeftGlobal')
+
+  name = desk['triesLeftGlobal']
+  globals = json_data['globalVariables']
+  burn_names = desks.values.filter_map { |d| d['onFailGlobal'] if d.is_a?(Hash) && d['onFailGlobal'].is_a?(String) }
+  if !name.is_a?(String) || name.empty?
+    err.call("#{at}: triesLeftGlobal must be the name of a declared global.")
+  elsif !globals.is_a?(Hash) || !globals.key?(name)
+    err.call("#{at}: triesLeftGlobal '#{name}' is not declared in globalVariables.")
+  elsif burn_names.include?(name)
+    err.call("#{at}: triesLeftGlobal '#{name}' is also an onFailGlobal; the server owns that one, so use a separate number global.")
+  elsif !globals[name].is_a?(Integer)
+    err.call("#{at}: triesLeftGlobal '#{name}' must be a number global with a whole-number initial value.")
   end
 end
 

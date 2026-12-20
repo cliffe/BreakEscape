@@ -6,6 +6,8 @@
 // The real modules run against jsdom.
 // Run with: bin/test-js test/js/ux-bark-bubbles-r5.test.mjs
 import test from 'node:test';
+import { reapAfterTests } from './helpers/leftover-timers.mjs';
+reapAfterTests();
 import assert from 'node:assert/strict';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { dirname, join } from 'node:path';

@@ -128,6 +128,8 @@ Dr. Irina Volkova: Back again. What do you need?
 
 === heard_arrest ===
 #speaker:irina_volkova
+// R3 n3: a player who first meets her after the arrest skips first_meeting_scene, so the task completes here too.
+#complete_task:meet_irina
 // R3 R2 m1: a KO brings security, not police, until the call-in.
 {satoshi_ko:
     Dr. Irina Volkova: Security ran to his wing. They say he's on the floor.

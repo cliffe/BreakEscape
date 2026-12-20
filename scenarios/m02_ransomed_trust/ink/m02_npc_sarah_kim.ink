@@ -84,7 +84,7 @@ Narrator: Dr. Sarah Kim stands at the window with a mobile in each hand. She's b
     ~ kim_said_decision = true
     {
     - paid_ransom and advised_board_refuse:
-        Dr. Sarah Kim: It's paid. I held that room off on your word. I'll still tell the board it was my decision.
+        Dr. Sarah Kim: It's paid. You told me to refuse, and I held the board to it until you paid from the console. I'll still tell them it was my decision.
     - paid_ransom:
         Dr. Sarah Kim: It's paid. I'll tell the board it was my decision.
     - ghost_keys_used:
@@ -220,7 +220,7 @@ Dr. Sarah Kim: The server room I can't help with at all. Its reader is isolated 
 {
 - not hub_quiet and ransom_decision_made and paid_ransom and advised_board_refuse and not kim_said_decision:
     ~ kim_said_decision = true
-    Dr. Sarah Kim: It's paid. I held that room off on your word. I'll still tell the board it was my decision.
+    Dr. Sarah Kim: It's paid. You told me to refuse, and I held the board to it until you paid from the console. I'll still tell them it was my decision.
     ~ hub_quiet = true
 - not hub_quiet and ransom_decision_made and paid_ransom and not kim_said_decision:
     ~ kim_said_decision = true

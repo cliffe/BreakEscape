@@ -692,6 +692,15 @@ module BreakEscape
       room_unlocked?(room_id) || awareness_world_room?(room_id) || in_npc_route_room?(room_id)
     end
 
+    # The player has earned this room: unlocked (room_unlocked? also covers the start room) or the
+    # awareness world room. npcRouteRooms are excluded: a route room is served so an NPC can walk
+    # through it, and object actions there are refused until it is promoted (GATED_DOOR §3.6).
+    def room_earned?(room_id)
+      return false if room_id.blank?
+
+      room_unlocked?(room_id) || awareness_world_room?(room_id)
+    end
+
     # The rooms on the other side of room_id's doors: every room it names in its connections and
     # every room that names it (a connection may be declared on one side only).
     def neighbour_room_ids(room_id)
@@ -1233,6 +1242,7 @@ module BreakEscape
       read_only = client_unwritable_global_names
       # P10-S2: mission_failed is sticky once the server has written it (player_state only: sync row)
       mission_failed_sticky = player_state.dig('deduction', 'missionFailed') == true || doom_mission_failed?
+      quest_closed_by = deduction_quest_closed_by_names
       variables.each do |key, value|
         next if mission_failed_sticky && key.to_s == 'mission_failed'
         if key.to_s == REVOKED_CARDS_GLOBAL
@@ -1254,6 +1264,9 @@ module BreakEscape
            globals[key.to_s] == true && value != true
           next
         end
+        # A personal quest's closedBy global is sticky-true the same way (vish R1 m1): once the server holds it as true,
+        # a sync cannot clear it and then hand the quest in. A sync may still set it.
+        next if quest_closed_by.include?(key.to_s) && globals[key.to_s] == true && value != true
         if read_only.include?(key.to_s)
           # The first sync after a load resends every global, imports included
           # and unchanged; only a changed value is worth a warning. A fresh game has no
@@ -3088,6 +3101,7 @@ module BreakEscape
         memoise_lure_globals!
         memoise_reset_mail_globals!
         memoise_helpdesk_burn_globals!
+        memoise_quest_closed_by_globals!
         return
       end
 
@@ -3103,6 +3117,7 @@ module BreakEscape
         seed_lure_globals!(scenario_data) # L2: an upgrade may have added or renamed a lure target
         seed_reset_mail_globals!(scenario_data)
         seed_helpdesk_burn_globals!(scenario_data)
+        seed_quest_closed_by_globals!(scenario_data)
         save!
       end
     end
@@ -9701,6 +9716,7 @@ module BreakEscape
         seed_lure_globals!(scenario_data) # LJ-B: the landed globals of serverJudge lures, only when there are any
         seed_reset_mail_globals!(scenario_data) # personal quests slice 2: the reset-opened mailbox globals, only when there are any
         seed_helpdesk_burn_globals!(scenario_data) # a desk's onFailGlobal, only when a desk names one
+        seed_quest_closed_by_globals!(scenario_data) # a personal quest's closedBy (sticky-true on sync), only when one names it
       end
     end
 

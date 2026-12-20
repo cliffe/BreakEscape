@@ -50,8 +50,14 @@ test('HaX revelation call: after Sterling has gone it does not tell the player t
     const gone = run(PHONE, 'm2_revelation_end', { sterling_gone: true }).lines.join(' | ');
     assert.match(gone, /Sterling's gone/);
     assert.doesNotMatch(gone, /she signed that invoice/);
-    const here = run(PHONE, 'm2_revelation_end', { sterling_gone: false }).lines.join(' | ');
-    assert.match(here, /Her office is next\. The paper trail's in there\./);
+    const dannyOpen = run(PHONE, 'm2_revelation_end', { sterling_gone: false, danny_fate: '' }).lines.join(' | ');
+    assert.match(dannyOpen, /I'll send you the next name\./);
+    assert.doesNotMatch(dannyOpen, /Her office is next/);
+    const officeNext = run(PHONE, 'm2_revelation_end', { sterling_gone: false, danny_fate: 'protected', exec_wing_night: true }).lines.join(' | ');
+    assert.match(officeNext, /Her office is next\. The paper trail's in there\./);
+    const clock = run(PHONE, 'm2_revelation_end', { sterling_gone: false, sterling_clock_armed: true }).lines.join(' | ');
+    assert.match(clock, /She's leaving\. Move now\./);
+    assert.doesNotMatch(clock, /Get to the conference room/);
 });
 
 test('extract call: no side door, and "On my way" ends the call after the escaped line without completing the faced task', () => {

@@ -2,6 +2,8 @@
 // typed; a press in the "receiving_" indicator or the pause between lines skips all the waits and
 // types the rest whole, so the choices come at once. Nobody pressing sees the old timings.
 import test from 'node:test';
+import { reapAfterTests } from './helpers/leftover-timers.mjs';
+reapAfterTests();
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { join, dirname } from 'node:path';
