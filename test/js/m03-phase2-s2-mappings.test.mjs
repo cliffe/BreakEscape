@@ -54,7 +54,7 @@ const OLD = { agent_0x99: 67, closing_debrief: 14, terry_mott: 2, victoria_sterl
 // m45 (19 Dec) appended HaX 102 (office pointer after Danny's chat closes, when the call left Danny open).
 // m45 correction (19 Dec) appended HaX 103 (same office pointer on npc_ko:danny_foster) and the office_pointer_sent latch.
 // R1 fixes (19 Dec) appended HaX 104-105 (last_move_held latch on revelation_heard; held last-move text after the decode).
-const NEW = { agent_0x99: 39, closing_debrief: 9, terry_mott: 14, victoria_sterling: 4, danny_foster: 4 };
+const NEW = { agent_0x99: 43, closing_debrief: 9, terry_mott: 14, victoria_sterling: 4, danny_foster: 4 };
 
 test('lists grew only at the end by the planned counts', () => {
     for (const [id, n] of Object.entries(OLD)) assert.equal(npcs[id].eventMappings.length, n + NEW[id], id);
@@ -176,17 +176,17 @@ test('HaX revelation_heard texts: no one is sent to an empty conference room', (
     }
     assert.equal(fires('agent_0x99', 42, evt(true), { night_confrontation_ready: true, danny_fate: 'left' }), false, 'office unread: the call already pointed at her office');
     const last = npcs.agent_0x99.eventMappings.length;
-    for (const i of [last - 6, last - 5]) {
+    for (const i of [last - 10, last - 9]) {
         assert.equal(M('agent_0x99', i).eventPattern, 'global_variable_changed:revelation_heard');
         assert.match(M('agent_0x99', i).sendTimedMessage.message, /She's your last move/);
     }
     const settled = { night_confrontation_ready: true, danny_fate: 'left' };
-    assert.equal(fires('agent_0x99', last - 6, evt(true), { ...settled, roster_seen: true }), true);
-    assert.equal(fires('agent_0x99', last - 6, evt(true), { ...settled, roster_seen: true, draft_seen: true }), false);
-    assert.equal(fires('agent_0x99', last - 5, evt(true), { ...settled, usb_seen: true, directive_decoded: true }), true);
-    assert.equal(fires('agent_0x99', last - 5, evt(true), { ...settled, usb_seen: true }), false, 't11: drive not decoded, the call asks for the decode and the text stays quiet');
-    assert.equal(fires('agent_0x99', last - 5, evt(true), { ...settled, usb_seen: true, directive_decoded: true, roster_seen: true }), true, 't1: decoded drive sends the text whatever else was read');
-    assert.equal(fires('agent_0x99', last - 6, evt(true), { ...settled, roster_seen: true, usb_seen: true }), false, 't1: roster read, drive undecoded: the call asks for the decode');
+    assert.equal(fires('agent_0x99', last - 10, evt(true), { ...settled, roster_seen: true }), true);
+    assert.equal(fires('agent_0x99', last - 10, evt(true), { ...settled, roster_seen: true, draft_seen: true }), false);
+    assert.equal(fires('agent_0x99', last - 9, evt(true), { ...settled, usb_seen: true, directive_decoded: true }), true);
+    assert.equal(fires('agent_0x99', last - 9, evt(true), { ...settled, usb_seen: true }), false, 't11: drive not decoded, the call asks for the decode and the text stays quiet');
+    assert.equal(fires('agent_0x99', last - 9, evt(true), { ...settled, usb_seen: true, directive_decoded: true, roster_seen: true }), true, 't1: decoded drive sends the text whatever else was read');
+    assert.equal(fires('agent_0x99', last - 10, evt(true), { ...settled, roster_seen: true, usb_seen: true }), false, 't1: roster read, drive undecoded: the call asks for the decode');
     const draftI = npcs.agent_0x99.eventMappings.findIndex((m) => m.eventPattern === 'global_variable_changed:revelation_heard' && m.sendTimedMessage && /last move/.test(m.sendTimedMessage.message) && /draft_seen === true/.test(m.condition));
     assert.ok(draftI >= 0);
     assert.equal(fires('agent_0x99', draftI, evt(true), { ...settled, draft_seen: true }), true);
@@ -194,7 +194,7 @@ test('HaX revelation_heard texts: no one is sent to an empty conference room', (
 });
 test('t2: a held last-move text follows the decode, once', () => {
     const last = npcs.agent_0x99.eventMappings.length;
-    const hold = last - 2, send = last - 1;
+    const hold = last - 6, send = last - 5;
     assert.equal(M('agent_0x99', hold).eventPattern, 'global_variable_changed:revelation_heard');
     assert.deepEqual(M('agent_0x99', hold).setGlobal, { last_move_held: true });
     assert.equal(M('agent_0x99', send).eventPattern, 'global_variable_changed:directive_decoded');
@@ -213,7 +213,7 @@ test('t2: a held last-move text follows the decode, once', () => {
     assert.equal(fires('agent_0x99', send, evt(true), { last_move_held: true, victoria_fate: '', victoria_ko: true }), false);
 });
 test('m45: office pointer after Danny closes, only when the office aim is unlocked and the paper trail is unread', () => {
-    const i = npcs.agent_0x99.eventMappings.length - 4;
+    const i = npcs.agent_0x99.eventMappings.length - 8;
     const m = M('agent_0x99', i);
     assert.equal(m.eventPattern, 'conversation_closed:danny_foster');
     assert.match(m.sendTimedMessage.message, /Her office is next/);
@@ -228,8 +228,8 @@ test('m45: office pointer after Danny closes, only when the office aim is unlock
     assert.equal(fires('agent_0x99', i, {}, { ...ok, office_pointer_sent: true }), false);
 });
 test('m45: Danny KO still sends the office pointer, and the latch stops a second send', () => {
-    const chat = npcs.agent_0x99.eventMappings.length - 4;
-    const ko = npcs.agent_0x99.eventMappings.length - 3;
+    const chat = npcs.agent_0x99.eventMappings.length - 8;
+    const ko = npcs.agent_0x99.eventMappings.length - 7;
     const m = M('agent_0x99', ko);
     assert.equal(m.eventPattern, 'npc_ko:danny_foster');
     assert.match(m.sendTimedMessage.message, /Her office is next/);
@@ -619,7 +619,7 @@ test('chain: the lie, 20 s, Sterling alerted, the clock armed by the fourth flag
     assert.equal(r.globals.sterling_alerted, true);
     assert.deepEqual(r.walked.map(x => x[1]), ['out', 'in']);
     assert.equal(r.globals.sterling_clock_armed, false, 'alert first: the fourth flag has not landed');
-    assert.ok(r.texts().some(x => /Once the flags are in/.test(x)));
+    assert.ok(r.texts().some(x => /engine running\. I think it's for Sterling/.test(x)));
     r.set('night_confrontation_ready', true);
     assert.equal(r.globals.sterling_clock_armed, true);
     r.tick(21000 + 7 * MIN); assert.equal(r.globals.sterling_gone, false);
