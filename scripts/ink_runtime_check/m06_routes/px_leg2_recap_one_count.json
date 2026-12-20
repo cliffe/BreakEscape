@@ -1,0 +1,8 @@
+{"steps":[
+{"note":"PX m06 leg 2: Satoshi KO'd before the fund is found. The recap prints one count, the latest milestone, not Four and Six together."},
+{"set":{"briefing_played":true,"guard_resolved":true,"flag1_submitted":true,"flag3_submitted":true,"satoshi_ko":true}},
+{"talk":"phone","picks":["Remind me where we are","I'm good for now"]},
+{"said":["Six steps done so far"]},
+{"notSaid":["Four steps done so far","Nothing done so far","One step done so far"]},
+{"maxRun":9}
+]}

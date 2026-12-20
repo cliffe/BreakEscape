@@ -13,8 +13,8 @@ TEST: phone calls (A2b). The ringer and the ring banner with the phone closed. T
 | VM flag challenges | 0 |
 | Physical locks | 2 |
 | AND-gate convergences | 0 |
-| Rooms | 1 |
-| Puzzle graph nodes / edges | 3 / 2 |
+| Rooms | 2 |
+| Puzzle graph nodes / edges | 4 / 3 |
 | Story graph nodes / edges | 2 / 0 |
 
 ## Critical Path
@@ -72,12 +72,14 @@ flowchart TD
   lock_keypad_safe["Keypad Safe (PIN 1234)<br/>PIN lock"]
   lock_pick_case["Pick Case (lockpick)<br/>Key lock"]
   office("Phone Test Office")
+  annex("Annex (E2: the leaver's walk-out goes through the north door)")
 
   office --> lock_keypad_safe
   office --> lock_pick_case
+  office --> annex
 
   class lock_keypad_safe,lock_pick_case lock
-  class office room
+  class office,annex room
   class node_start start
 ```
 
@@ -138,14 +140,16 @@ flowchart TD
   lock_keypad_safe["Keypad Safe (PIN 1234)<br/>PIN lock"]
   lock_pick_case["Pick Case (lockpick)<br/>Key lock"]
   office("Phone Test Office")
+  annex("Annex (E2: the leaver's walk-out goes through the north door)")
   aim_take_calls{{"Take the Calls"}}
   aim_wrap_up{{"Wrap Up"}}
 
   office --> lock_keypad_safe
   office --> lock_pick_case
+  office --> annex
 
   class lock_keypad_safe,lock_pick_case lock
-  class office room
+  class office,annex room
   class aim_take_calls,aim_wrap_up aim
   class node_start start
 ```
@@ -176,9 +180,11 @@ flowchart TD
   node_start --> office
 
   office("Phone Test Office")
+  annex("Annex (E2: the leaver's walk-out goes through the north door)")
 
+  office --> annex
 
-  class office room
+  class office,annex room
   class node_start start
 ```
 
@@ -208,6 +214,7 @@ flowchart TD
   node_start --> office
 
   office("Phone Test Office")
+  annex("Annex (E2: the leaver's walk-out goes through the north door)")
   rc_obj1_1{"Instructions"}
   rc_lever_basic_again_2{"Lever: Basic rings again"}
   rc_lever_patient_3{"Lever: Patient (until answered)"}
@@ -219,48 +226,52 @@ flowchart TD
   rc_lever_legacy_9{"Lever: Legacy voiced call"}
   rc_lever_text_10{"Lever: Texter sends a text"}
   rc_lever_hold_11{"Lever: Hold (rings in 8 s)"}
-  rc_lever_forced_12{"Lever: Forced (auto-answers)"}
-  rc_lever_popup_13{"Lever: Popup (rings in 8 s)"}
-  rc_lever_thread_14{"Lever: Thread (rings in 8 s)"}
-  rc_lever_back_15{"Lever: Away and Hidden are back (away_back)"}
-  rc_lever_ring_desk_16{"Lever: Desk rings in 8 s"}
-  rc_desk_phone_17{"Desk Phone"}
-  rc_lever_end_18{"Lever: End (credits; the server concludes only if ending_ok)"}
-  rc_lever_end_map_19{"Lever: End by mapping (endingCheck mapping, then credits)"}
-  rc_keypad_safe_20[["Keypad Safe (PIN 1234)"]]
-  rc_obj21_21{"Safe Note"}
-  rc_pick_case_22{"Pick Case (lockpick)"}
-  rc_open_case_23[["Open Case (container with a note)"]]
-  rc_obj24_24{"Case Note"}
-  rc_terminal_pc_25[["Terminal PC (desktop with a file)"]]
-  rc_obj26_26{"Terminal File"}
-  rc_cyberchef_ws_27{"CyberChef Workstation"}
-  rc_lab_ws_28{"Lab Sheet Workstation"}
-  rc_npc_host_29("Host")
-  rc_npc_caller_basic_30("Caller Basic")
-  rc_npc_caller_patient_31("Caller Patient")
-  rc_npc_caller_decline_32("Caller Decline")
-  rc_npc_caller_voicemail_33("Caller Voicemail")
-  rc_npc_caller_terminal_34("Caller Terminal")
-  rc_npc_caller_debrief_35("Caller Debrief")
-  rc_npc_caller_queue_one_36("Caller Queue One")
-  rc_npc_caller_queue_two_37("Caller Queue Two")
-  rc_npc_caller_replace_38("Caller Replace")
-  rc_npc_caller_once_39("Caller Once")
-  rc_npc_timed_caller_40("Timed Caller")
-  rc_npc_caller_hold_41("Caller Hold")
-  rc_npc_caller_forced_42("Caller Forced")
-  rc_npc_caller_popup_43("Caller Popup")
-  rc_npc_guard_44("Guard")
-  rc_npc_brute_45("Brute")
-  rc_npc_legacy_voiced_46("Legacy Voiced")
-  rc_npc_caller_thread_47("Caller Thread")
-  rc_npc_desk_line_48("Desk Line")
-  rc_npc_desk_contact_49("Desk Contact")
-  rc_npc_away_contact_50("Away Contact")
-  rc_npc_hidden_contact_51("Hidden Contact")
-  rc_npc_texter_52("Texter")
+  rc_lever_leaver_walk_12{"Lever: Leaver walks out while a call rings"}
+  rc_lever_leaver_back_13{"Lever: Leaver walks back in"}
+  rc_lever_forced_14{"Lever: Forced (auto-answers)"}
+  rc_lever_popup_15{"Lever: Popup (rings in 8 s)"}
+  rc_lever_thread_16{"Lever: Thread (rings in 8 s)"}
+  rc_lever_back_17{"Lever: Away and Hidden are back (away_back)"}
+  rc_lever_ring_desk_18{"Lever: Desk rings in 8 s"}
+  rc_desk_phone_19{"Desk Phone"}
+  rc_lever_end_20{"Lever: End (credits; the server concludes only if ending_ok)"}
+  rc_lever_end_map_21{"Lever: End by mapping (endingCheck mapping, then credits)"}
+  rc_keypad_safe_22[["Keypad Safe (PIN 1234)"]]
+  rc_obj23_23{"Safe Note"}
+  rc_pick_case_24{"Pick Case (lockpick)"}
+  rc_open_case_25[["Open Case (container with a note)"]]
+  rc_obj26_26{"Case Note"}
+  rc_terminal_pc_27[["Terminal PC (desktop with a file)"]]
+  rc_obj28_28{"Terminal File"}
+  rc_cyberchef_ws_29{"CyberChef Workstation"}
+  rc_lab_ws_30{"Lab Sheet Workstation"}
+  rc_npc_host_31("Host")
+  rc_npc_caller_basic_32("Caller Basic")
+  rc_npc_caller_patient_33("Caller Patient")
+  rc_npc_caller_decline_34("Caller Decline")
+  rc_npc_caller_voicemail_35("Caller Voicemail")
+  rc_npc_caller_terminal_36("Caller Terminal")
+  rc_npc_caller_debrief_37("Caller Debrief")
+  rc_npc_caller_queue_one_38("Caller Queue One")
+  rc_npc_caller_queue_two_39("Caller Queue Two")
+  rc_npc_caller_replace_40("Caller Replace")
+  rc_npc_caller_once_41("Caller Once")
+  rc_npc_timed_caller_42("Timed Caller")
+  rc_npc_caller_hold_43("Caller Hold")
+  rc_npc_caller_forced_44("Caller Forced")
+  rc_npc_caller_popup_45("Caller Popup")
+  rc_npc_guard_46("Guard")
+  rc_npc_nadia_47("Nadia")
+  rc_npc_brute_48("Brute")
+  rc_npc_legacy_voiced_49("Legacy Voiced")
+  rc_npc_caller_thread_50("Caller Thread")
+  rc_npc_desk_line_51("Desk Line")
+  rc_npc_desk_contact_52("Desk Contact")
+  rc_npc_away_contact_53("Away Contact")
+  rc_npc_hidden_contact_54("Hidden Contact")
+  rc_npc_texter_55("Texter")
 
+  office --> annex
   office --> rc_obj1_1
   office --> rc_lever_basic_again_2
   office --> rc_lever_patient_3
@@ -272,51 +283,54 @@ flowchart TD
   office --> rc_lever_legacy_9
   office --> rc_lever_text_10
   office --> rc_lever_hold_11
-  office --> rc_lever_forced_12
-  office --> rc_lever_popup_13
-  office --> rc_lever_thread_14
-  office --> rc_lever_back_15
-  office --> rc_lever_ring_desk_16
-  office --> rc_desk_phone_17
-  office --> rc_lever_end_18
-  office --> rc_lever_end_map_19
-  office --> rc_keypad_safe_20
-  rc_keypad_safe_20 --> rc_obj21_21
-  office --> rc_pick_case_22
-  office --> rc_open_case_23
-  rc_open_case_23 --> rc_obj24_24
-  office --> rc_terminal_pc_25
-  rc_terminal_pc_25 --> rc_obj26_26
-  office --> rc_cyberchef_ws_27
-  office --> rc_lab_ws_28
-  office --> rc_npc_host_29
-  office --> rc_npc_caller_basic_30
-  office --> rc_npc_caller_patient_31
-  office --> rc_npc_caller_decline_32
-  office --> rc_npc_caller_voicemail_33
-  office --> rc_npc_caller_terminal_34
-  office --> rc_npc_caller_debrief_35
-  office --> rc_npc_caller_queue_one_36
-  office --> rc_npc_caller_queue_two_37
-  office --> rc_npc_caller_replace_38
-  office --> rc_npc_caller_once_39
-  office --> rc_npc_timed_caller_40
-  office --> rc_npc_caller_hold_41
-  office --> rc_npc_caller_forced_42
-  office --> rc_npc_caller_popup_43
-  office --> rc_npc_guard_44
-  office --> rc_npc_brute_45
-  office --> rc_npc_legacy_voiced_46
-  office --> rc_npc_caller_thread_47
-  office --> rc_npc_desk_line_48
-  office --> rc_npc_desk_contact_49
-  office --> rc_npc_away_contact_50
-  office --> rc_npc_hidden_contact_51
-  office --> rc_npc_texter_52
+  office --> rc_lever_leaver_walk_12
+  office --> rc_lever_leaver_back_13
+  office --> rc_lever_forced_14
+  office --> rc_lever_popup_15
+  office --> rc_lever_thread_16
+  office --> rc_lever_back_17
+  office --> rc_lever_ring_desk_18
+  office --> rc_desk_phone_19
+  office --> rc_lever_end_20
+  office --> rc_lever_end_map_21
+  office --> rc_keypad_safe_22
+  rc_keypad_safe_22 --> rc_obj23_23
+  office --> rc_pick_case_24
+  office --> rc_open_case_25
+  rc_open_case_25 --> rc_obj26_26
+  office --> rc_terminal_pc_27
+  rc_terminal_pc_27 --> rc_obj28_28
+  office --> rc_cyberchef_ws_29
+  office --> rc_lab_ws_30
+  office --> rc_npc_host_31
+  office --> rc_npc_caller_basic_32
+  office --> rc_npc_caller_patient_33
+  office --> rc_npc_caller_decline_34
+  office --> rc_npc_caller_voicemail_35
+  office --> rc_npc_caller_terminal_36
+  office --> rc_npc_caller_debrief_37
+  office --> rc_npc_caller_queue_one_38
+  office --> rc_npc_caller_queue_two_39
+  office --> rc_npc_caller_replace_40
+  office --> rc_npc_caller_once_41
+  office --> rc_npc_timed_caller_42
+  office --> rc_npc_caller_hold_43
+  office --> rc_npc_caller_forced_44
+  office --> rc_npc_caller_popup_45
+  office --> rc_npc_guard_46
+  office --> rc_npc_nadia_47
+  office --> rc_npc_brute_48
+  office --> rc_npc_legacy_voiced_49
+  office --> rc_npc_caller_thread_50
+  office --> rc_npc_desk_line_51
+  office --> rc_npc_desk_contact_52
+  office --> rc_npc_away_contact_53
+  office --> rc_npc_hidden_contact_54
+  office --> rc_npc_texter_55
 
-  class office room
-  class rc_obj1_1,rc_lever_basic_again_2,rc_lever_patient_3,rc_lever_decline_4,rc_lever_debrief_5,rc_lever_queue_6,rc_lever_replace_7,rc_lever_once_8,rc_lever_legacy_9,rc_lever_text_10,rc_lever_hold_11,rc_lever_forced_12,rc_lever_popup_13,rc_lever_thread_14,rc_lever_back_15,rc_lever_ring_desk_16,rc_desk_phone_17,rc_lever_end_18,rc_lever_end_map_19,rc_obj21_21,rc_pick_case_22,rc_obj24_24,rc_obj26_26,rc_cyberchef_ws_27,rc_lab_ws_28 item
-  class rc_keypad_safe_20,rc_open_case_23,rc_terminal_pc_25 container
-  class rc_npc_host_29,rc_npc_caller_basic_30,rc_npc_caller_patient_31,rc_npc_caller_decline_32,rc_npc_caller_voicemail_33,rc_npc_caller_terminal_34,rc_npc_caller_debrief_35,rc_npc_caller_queue_one_36,rc_npc_caller_queue_two_37,rc_npc_caller_replace_38,rc_npc_caller_once_39,rc_npc_timed_caller_40,rc_npc_caller_hold_41,rc_npc_caller_forced_42,rc_npc_caller_popup_43,rc_npc_guard_44,rc_npc_brute_45,rc_npc_legacy_voiced_46,rc_npc_caller_thread_47,rc_npc_desk_line_48,rc_npc_desk_contact_49,rc_npc_away_contact_50,rc_npc_hidden_contact_51,rc_npc_texter_52 npc
+  class office,annex room
+  class rc_obj1_1,rc_lever_basic_again_2,rc_lever_patient_3,rc_lever_decline_4,rc_lever_debrief_5,rc_lever_queue_6,rc_lever_replace_7,rc_lever_once_8,rc_lever_legacy_9,rc_lever_text_10,rc_lever_hold_11,rc_lever_leaver_walk_12,rc_lever_leaver_back_13,rc_lever_forced_14,rc_lever_popup_15,rc_lever_thread_16,rc_lever_back_17,rc_lever_ring_desk_18,rc_desk_phone_19,rc_lever_end_20,rc_lever_end_map_21,rc_obj23_23,rc_pick_case_24,rc_obj26_26,rc_obj28_28,rc_cyberchef_ws_29,rc_lab_ws_30 item
+  class rc_keypad_safe_22,rc_open_case_25,rc_terminal_pc_27 container
+  class rc_npc_host_31,rc_npc_caller_basic_32,rc_npc_caller_patient_33,rc_npc_caller_decline_34,rc_npc_caller_voicemail_35,rc_npc_caller_terminal_36,rc_npc_caller_debrief_37,rc_npc_caller_queue_one_38,rc_npc_caller_queue_two_39,rc_npc_caller_replace_40,rc_npc_caller_once_41,rc_npc_timed_caller_42,rc_npc_caller_hold_43,rc_npc_caller_forced_44,rc_npc_caller_popup_45,rc_npc_guard_46,rc_npc_nadia_47,rc_npc_brute_48,rc_npc_legacy_voiced_49,rc_npc_caller_thread_50,rc_npc_desk_line_51,rc_npc_desk_contact_52,rc_npc_away_contact_53,rc_npc_hidden_contact_54,rc_npc_texter_55 npc
   class node_start start
 ```
