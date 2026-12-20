@@ -1970,15 +1970,15 @@ export class ObjectivesManager {
       this._pickupCompleteIds.delete(taskId);
       this._pickupToastWave = true;
     }
+    // A save the conclusion's final drain makes runs over the credits: its unlock toasts and the
+    // events NPC mappings hear (phone messages, barks) are held, and replayed if the game comes back.
+    const held = this._retryStopped && this._finalMarks.has(taskId);
     try {
     // Show notification (a mapping's "toast": false marks the task silent, for it and the aim it closes)
     const silent = task._noToast === true;
     delete task._noToast;
     if (!silent) this.raiseToast('task', task);
 
-    // A save the conclusion's final drain makes runs over the credits: its unlock toasts and the
-    // events NPC mappings hear (phone messages, barks) are held, and replayed if the game comes back.
-    const held = this._retryStopped && this._finalMarks.has(taskId);
     const wasHolding = this._holdOut;
     if (held) this._holdOut = true;
 
