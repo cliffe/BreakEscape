@@ -118,7 +118,8 @@ function setGlobal(k, v, always) {
 }
 function act(npcId, m) {
   if (m.setGlobal) for (const [k, v] of Object.entries(m.setGlobal)) { out(`      [mapping ${npcId}: set ${k}=${JSON.stringify(v)}]`); setGlobal(k, v, true); }
-  if (m.completeTask) { if (TASKS[m.completeTask] !== 'completed') out(`      [task: ${m.completeTask}]`); TASKS[m.completeTask] = 'completed'; }
+  if (m.completeTask) { const ids = Array.isArray(m.completeTask) ? m.completeTask : [m.completeTask]; for (const id of ids) { if (TASKS[id] !== 'completed') out(`      [task: ${id}]`); TASKS[id] = 'completed'; } }
+  if (m.skipTask) { const ids = Array.isArray(m.skipTask) ? m.skipTask : [m.skipTask]; for (const id of ids) { if (TASKS[id] !== 'completed' && TASKS[id] !== 'skipped') { TASKS[id] = 'skipped'; out(`      [task skipped: ${id}]`); } } }
   if (m.unlockTask) { if (TASKS[m.unlockTask] === 'locked') { TASKS[m.unlockTask] = 'unlocked'; out(`      [task unlocked: ${m.unlockTask}]`); } }
   if (m.unlockAim) out(`      [aim unlocked: ${m.unlockAim}]`);
   if (m.setVisible) out(`      [${npcId} shown]`);
