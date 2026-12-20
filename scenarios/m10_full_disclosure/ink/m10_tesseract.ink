@@ -246,7 +246,7 @@ agent_0x99: Our vault's line is open from here, so whatever you decide reaches o
 {
 - not tess_warned:
     ~ tess_warned = true
-    Dr Adrian Tesseract: All four. Good. Now it's my turn. Once I begin, I finish tonight, in this room. If there's something you'd like to see to first, go. Seattle won't wait. I will. #delivery: polite only as a threat; no warmth, no amusement; every word measured and final
+    Dr Adrian Tesseract: All four. Good. Now it's my turn. Once I begin, I finish tonight, in this room. If there's something to see to first, go. Seattle won't wait. I will. #delivery: polite only as a threat; no warmth, no amusement; every word measured and final
     // Scenario design R2 M1: one loose end, WREN (or the log that names her). PX-M9: the backdoor is said once,
     // with its cost, at his console (console knot); the ending warning on "Go on" lists it here too.
     {
