@@ -1,7 +1,7 @@
 // The cyber theme's ambient filler log (logMessages, e.g. "> EVIDENCE PRESERVED") is paused while
-// logCredits credit lines are rolling, so the filler does not read as part of the scenario's report
-// (sis02 release-gate playtest, 12 Dec). It resumes once the roll has ended. A theme without
-// logCredits keeps its filler throughout.
+// the logCredits credits are on screen (roll, replay and held last frame), so the filler does not read
+// as part of the scenario's report (sis02 release-gate playtest, 12 Dec). It runs again once the credits
+// screen is closed. A theme without logCredits keeps its filler throughout.
 // Run with: node test/js/credits-ticker-pause.test.mjs
 import test, { after, mock } from 'node:test';
 import assert from 'node:assert/strict';
