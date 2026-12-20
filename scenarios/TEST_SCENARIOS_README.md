@@ -290,13 +290,21 @@ Added with branch `fix/bubble-toast-banner-walk`. Aims: a line said once is show
 
 ### E1: a bubble line is shown once (`test_bark_bubbles`)
 
-Dana's `test_bark_long` bark is a three-sentence line (about 30 words, so a reading time of about 9 s). Fire it from the console with `window.eventDispatcher.emit('test_bark_long', {})`. Use a keyed server for the voiced runs, or the keyless one and judge the text only.
+Use the one-page bark. `test_bark_short` fires from the console with `window.eventDispatcher.emit('test_bark_short', {})`. It makes Dana say "Not with you behind me. Ask at reception." (8 words, one page: 2.4 s to read, and her bubble stays up about 5 s unvoiced) and Lee say a shorter line beside her; judge Dana's. Stand beside Lee (he is at 7,6) and in view of Dana (4,4), so you can open a chat with Lee within a second.
 
-1. Read in full. Stand in the hall in view of Dana. Fire the bark and wait until the bubble has been on screen for 10 s or its voice has ended, whichever is later. Then open a chat with Lee (or the notes popup) so the bubble is cut. Expected: no toast repeats Dana's line.
-2. Cut early. Fire the bark again (after its cooldown) and open the chat or popup within 1 s of the bubble appearing. Expected: the remainder of the line appears once, as a toast, after the chat closes. Open and close the chat again: it does not toast a second time.
-3. Walk away. Fire the bark, then walk out of Dana's view after 10 s with the line on screen. Expected: no toast.
+How to look: the bubble layer's own log, `window.npcWorldBubbles.log.filter(e => e.npcId === 'dana' && e.event === 'remainder')`, has one entry per cut bubble. Its `text` is what was handed on to a toast: empty means the line had been read or heard, so nothing was toasted. Bark toasts are the `.npc-bark--speech` elements: `document.querySelectorAll('.npc-bark--speech')`. (The playtest harness `toasts` command reads `.notification` elements and does not see bark toasts, and `barkLog()` skips continuations: do not use either for this.)
 
-Unit cover: `test/js/bubble-remainder-no-repeat.test.mjs`. In the playtest harness, the `toasts` command lists what was shown.
+Keyless server (no voice):
+1. Read in full. Fire `test_bark_short`. Wait 3 s (past the 2.4 s read time, with the bubble still up), then open a chat with Lee. Expected: Dana's remainder log entry has empty `text`, and no `.npc-bark--speech` shows her line, during the chat or after it.
+2. Cut early. Fire it again after its cooldown, and open the chat with Lee within 1 s. Expected: the remainder entry holds the whole line; nothing shows over the chat; the line appears once as a toast after the chat closes. Open and close the chat again: no second toast.
+3. Walk away. Fire it, wait 3 s, then walk out of Dana's view while the bubble is still up. Expected: empty remainder `text`, no toast.
+
+Keyed server (voiced), as well:
+4. Read, voice still playing. Fire it, wait 3 s (the voice runs about 3 s, so open the chat while it is still speaking), then open the chat with Lee. Expected: Dana's voice stops, nothing is queued to replay and nothing is toasted. Dana's voice must never play under Lee's.
+5. Cut early. Open the chat within 1 s. Expected: the voice stops, nothing shows over the chat, and when the chat closes Dana's whole line is said again in her bubble, voiced (not a toast).
+6. Heard in full. Fire it and let the voice end, then walk out of her view in the 0.8 s before the bubble closes. Expected: no toast. With the Voice slider at 0 the line is not counted as heard: it is toasted if the bubble is cut before the read time.
+
+Unit cover: `test/js/bubble-remainder-no-repeat.test.mjs` (the pure rule, `update()`'s page stamp, and a panel opening over a read bubble with its voice still playing).
 
 ### E2: a ringing banner does not stop a walk (`test_phone_calls`)
 

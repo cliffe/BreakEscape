@@ -488,7 +488,8 @@ export function pageWasRead(st, nowMs) {
     const n = st.linePages ?? st.pages.length;
     const page = st.page || 0;
     if (page >= n || !st.pages[page] || st.shownPage !== page || !(st.shownAt >= 0)) return false;
-    return nowMs - st.shownAt >= wordsIn(st.pages[page]) * PAGE_READ_MS_PER_WORD;
+    // Never under PAGE_MIN_MS: a one-word page still needs a moment to notice (E1 R1 m2)
+    return nowMs - st.shownAt >= Math.max(PAGE_MIN_MS, wordsIn(st.pages[page]) * PAGE_READ_MS_PER_WORD);
 }
 
 /** Pure: each page's share of `totalMs` by word count, at least `minMs` a page. */
@@ -998,10 +999,16 @@ export class NpcWorldBubbles {
         const n = st.linePages ?? st.pages.length;
         // E1: the page on screen, if it has had its reading time, is not shown again as a toast
         const read = pageWasRead(st, this.now());
-        const rest = pagesText(st.pages.slice(st.page < n ? (read ? st.page + 1 : st.page) : n));
+        const from = st.page < n ? (read ? st.page + 1 : st.page) : n;
+        // The line's own pages and the follow-up (hints) apart: the bark system drops a line it has
+        // heard but always hands on a hint (R1 m1)
+        const lineRest = pagesText(st.pages.slice(from, n));
+        const followRest = pagesText(st.pages.slice(Math.max(from, n)));
+        const rest = pagesText(st.pages.slice(from));
         this._end(npcId, why, { handOn: false });
         this._note(npcId, 'remainder', { page: st.page, text: rest });
-        if (rest) { try { st.onRemainder?.(rest, { why, page: st.page }); } catch (e) { /* never break a frame */ } }
+        // Always told, even with nothing left: a voice still playing under a panel must stop (R1 M1)
+        try { st.onRemainder?.(rest, { why, page: st.page, read, lineRest, followRest }); } catch (e) { /* never break a frame */ }
     }
 
     /**

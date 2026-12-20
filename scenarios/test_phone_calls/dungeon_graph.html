@@ -141,8 +141,8 @@
       <tr><th>VM flag challenges</th><td class="val">0</td></tr>
       <tr><th>AND-gate convergences</th><td class="val">0</td></tr>
       <tr><th>Physical locks (puzzle)</th><td class="val">2</td></tr>
-      <tr><th>Rooms</th><td class="val">1</td></tr>
-      <tr><th>Puzzle nodes / edges</th><td class="val">3 / 2</td></tr>
+      <tr><th>Rooms</th><td class="val">2</td></tr>
+      <tr><th>Puzzle nodes / edges</th><td class="val">4 / 3</td></tr>
       <tr><th>Story nodes / edges</th><td class="val">2 / 0</td></tr>
     </table>
   </div>
@@ -174,12 +174,14 @@
   lock_keypad_safe["Keypad Safe (PIN 1234)<br/>PIN lock"]
   lock_pick_case["Pick Case (lockpick)<br/>Key lock"]
   office("Phone Test Office")
+  annex("Annex (E2: the leaver's walk-out goes through the north door)")
 
   office --> lock_keypad_safe
   office --> lock_pick_case
+  office --> annex
 
   class lock_keypad_safe,lock_pick_case lock
-  class office room
+  class office,annex room
   class node_start start`,
       story:      `flowchart TD
 
@@ -226,14 +228,16 @@
   lock_keypad_safe["Keypad Safe (PIN 1234)<br/>PIN lock"]
   lock_pick_case["Pick Case (lockpick)<br/>Key lock"]
   office("Phone Test Office")
+  annex("Annex (E2: the leaver's walk-out goes through the north door)")
   aim_take_calls{{"Take the Calls"}}
   aim_wrap_up{{"Wrap Up"}}
 
   office --> lock_keypad_safe
   office --> lock_pick_case
+  office --> annex
 
   class lock_keypad_safe,lock_pick_case lock
-  class office room
+  class office,annex room
   class aim_take_calls,aim_wrap_up aim
   class node_start start`,
       rooms:      `flowchart TD
@@ -257,9 +261,11 @@
   node_start --> office
 
   office("Phone Test Office")
+  annex("Annex (E2: the leaver's walk-out goes through the north door)")
 
+  office --> annex
 
-  class office room
+  class office,annex room
   class node_start start`,
       contents:   `flowchart TD
 
@@ -282,6 +288,7 @@
   node_start --> office
 
   office("Phone Test Office")
+  annex("Annex (E2: the leaver's walk-out goes through the north door)")
   rc_obj1_1{"Instructions"}
   rc_lever_basic_again_2{"Lever: Basic rings again"}
   rc_lever_patient_3{"Lever: Patient (until answered)"}
@@ -328,7 +335,7 @@
   rc_npc_caller_forced_44("Caller Forced")
   rc_npc_caller_popup_45("Caller Popup")
   rc_npc_guard_46("Guard")
-  rc_npc_leaver_47("Leaver")
+  rc_npc_nadia_47("Nadia")
   rc_npc_brute_48("Brute")
   rc_npc_legacy_voiced_49("Legacy Voiced")
   rc_npc_caller_thread_50("Caller Thread")
@@ -338,6 +345,7 @@
   rc_npc_hidden_contact_54("Hidden Contact")
   rc_npc_texter_55("Texter")
 
+  office --> annex
   office --> rc_obj1_1
   office --> rc_lever_basic_again_2
   office --> rc_lever_patient_3
@@ -384,7 +392,7 @@
   office --> rc_npc_caller_forced_44
   office --> rc_npc_caller_popup_45
   office --> rc_npc_guard_46
-  office --> rc_npc_leaver_47
+  office --> rc_npc_nadia_47
   office --> rc_npc_brute_48
   office --> rc_npc_legacy_voiced_49
   office --> rc_npc_caller_thread_50
@@ -394,10 +402,10 @@
   office --> rc_npc_hidden_contact_54
   office --> rc_npc_texter_55
 
-  class office room
+  class office,annex room
   class rc_obj1_1,rc_lever_basic_again_2,rc_lever_patient_3,rc_lever_decline_4,rc_lever_debrief_5,rc_lever_queue_6,rc_lever_replace_7,rc_lever_once_8,rc_lever_legacy_9,rc_lever_text_10,rc_lever_hold_11,rc_lever_leaver_walk_12,rc_lever_leaver_back_13,rc_lever_forced_14,rc_lever_popup_15,rc_lever_thread_16,rc_lever_back_17,rc_lever_ring_desk_18,rc_desk_phone_19,rc_lever_end_20,rc_lever_end_map_21,rc_obj23_23,rc_pick_case_24,rc_obj26_26,rc_obj28_28,rc_cyberchef_ws_29,rc_lab_ws_30 item
   class rc_keypad_safe_22,rc_open_case_25,rc_terminal_pc_27 container
-  class rc_npc_host_31,rc_npc_caller_basic_32,rc_npc_caller_patient_33,rc_npc_caller_decline_34,rc_npc_caller_voicemail_35,rc_npc_caller_terminal_36,rc_npc_caller_debrief_37,rc_npc_caller_queue_one_38,rc_npc_caller_queue_two_39,rc_npc_caller_replace_40,rc_npc_caller_once_41,rc_npc_timed_caller_42,rc_npc_caller_hold_43,rc_npc_caller_forced_44,rc_npc_caller_popup_45,rc_npc_guard_46,rc_npc_leaver_47,rc_npc_brute_48,rc_npc_legacy_voiced_49,rc_npc_caller_thread_50,rc_npc_desk_line_51,rc_npc_desk_contact_52,rc_npc_away_contact_53,rc_npc_hidden_contact_54,rc_npc_texter_55 npc
+  class rc_npc_host_31,rc_npc_caller_basic_32,rc_npc_caller_patient_33,rc_npc_caller_decline_34,rc_npc_caller_voicemail_35,rc_npc_caller_terminal_36,rc_npc_caller_debrief_37,rc_npc_caller_queue_one_38,rc_npc_caller_queue_two_39,rc_npc_caller_replace_40,rc_npc_caller_once_41,rc_npc_timed_caller_42,rc_npc_caller_hold_43,rc_npc_caller_forced_44,rc_npc_caller_popup_45,rc_npc_guard_46,rc_npc_nadia_47,rc_npc_brute_48,rc_npc_legacy_voiced_49,rc_npc_caller_thread_50,rc_npc_desk_line_51,rc_npc_desk_contact_52,rc_npc_away_contact_53,rc_npc_hidden_contact_54,rc_npc_texter_55 npc
   class node_start start`
     };
     const rendered = {};

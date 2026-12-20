@@ -55,33 +55,57 @@ function leave(st, now) {
     const b = new NpcWorldBubbles({ now: () => now });
     b.says.set('fatima', st);
     const got = [];
-    st.onRemainder = (rest, info) => got.push({ rest, why: info.why });
+    st.onRemainder = (rest, info) => got.push({ rest, why: info.why, info });
     b._leave('fatima', 'left-view');
     return got;
 }
+// What a toast would be asked to show: calls with something in them (R1 M1: onRemainder is always
+// called now, with an empty rest when the page was read)
+const handedOn = (st, now) => leave(st, now).filter(g => g.rest).map(({ rest, why }) => ({ rest, why }));
 
 test('_leave: a line read for its reading time is not handed on as a toast', () => {
-    assert.deepEqual(leave(state(), 3100), []);
+    assert.deepEqual(handedOn(state(), 3100), []);
+    // ...but the bark system is still told, with read: true and nothing left (R1 M1)
+    const all = leave(state(), 3100);
+    assert.equal(all.length, 1);
+    assert.equal(all[0].rest, '');
+    assert.equal(all[0].info.read, true);
+    assert.equal(all[0].info.lineRest, '');
+    assert.equal(all[0].info.followRest, '');
 });
 
 test('_leave: a line cut off early still reaches the toast, whole', () => {
-    assert.deepEqual(leave(state(), 1000), [{ rest: EIGHT, why: 'left-view' }]);
+    assert.deepEqual(handedOn(state(), 1000), [{ rest: EIGHT, why: 'left-view' }]);
+    assert.equal(leave(state(), 1000)[0].info.read, false);
 });
 
 test('_leave: a bubble that never got a place hands the whole line on (the no-room case)', () => {
-    assert.deepEqual(leave(state({ shownPage: undefined, shownAt: undefined }), 60000), [{ rest: EIGHT, why: 'left-view' }]);
+    assert.deepEqual(handedOn(state({ shownPage: undefined, shownAt: undefined }), 60000), [{ rest: EIGHT, why: 'left-view' }]);
+});
+
+test('pageWasRead: never under PAGE_MIN_MS, however short the page (R1 m2)', () => {
+    const st = state({ pages: ['Ask at reception.'] });
+    assert.equal(pageWasRead(st, 1100), false, 'three words are 0.9 s of reading but need the 1.2 s floor');
+    assert.equal(pageWasRead(st, 1200), true);
+    assert.equal(pageWasRead(state({ pages: ['Go.'] }), 400), false);
 });
 
 test('_leave: the read page is dropped but the pages after it and the follow-up go', () => {
     const st = state({ pages: ['First page of the line.', 'Second page of it.', 'A follow-up hint.'], linePages: 2,
         times: [3000, 3000, 3000], shownPage: 0, shownAt: 0 });
     // the 4-word first page has had 1.2 s; at 1.5 s it counts as read
-    assert.deepEqual(leave(st, 1500), [{ rest: 'Second page of it. A follow-up hint.', why: 'left-view' }]);
+    assert.deepEqual(handedOn(st, 1500), [{ rest: 'Second page of it. A follow-up hint.', why: 'left-view' }]);
+    const info = leave(st, 1500)[0].info;
+    assert.equal(info.lineRest, 'Second page of it.');
+    assert.equal(info.followRest, 'A follow-up hint.');
 });
 
 test('_leave: a read last line page still hands on the follow-up, whole', () => {
     const st = state({ pages: [EIGHT, 'Ask the guard again later.'], linePages: 1, times: [3000, 3000] });
-    assert.deepEqual(leave(st, 4000), [{ rest: 'Ask the guard again later.', why: 'left-view' }]);
+    assert.deepEqual(handedOn(st, 4000), [{ rest: 'Ask the guard again later.', why: 'left-view' }]);
+    const info = leave(st, 4000)[0].info;
+    assert.equal(info.lineRest, '');
+    assert.equal(info.followRest, 'Ask the guard again later.');
 });
 
 // ---- the bark system's side: a voice that played to its end ----
@@ -109,8 +133,50 @@ test('_bubbleLeft: a line whose audio did not finish is toasted, as before', () 
 test('_bubbleLeft: finished audio still lets the unvoiced follow-up through, alone', () => {
     const { sys, toasts } = barkSys();
     const hint = 'Ask the guard again later.';
-    sys._bubbleLeft({ message: EIGHT, followUp: hint }, `${EIGHT} ${hint}`, { why: 'left-view', page: 0 }, voiceOf(true));
+    sys._bubbleLeft({ message: EIGHT, followUp: hint }, `${EIGHT} ${hint}`,
+        { why: 'left-view', page: 0, read: false, lineRest: EIGHT, followRest: hint }, voiceOf(true));
     assert.deepEqual(toasts, [hint]);
+});
+
+test('_bubbleLeft: finished audio hands on every carried hint whole, even one with a line break (R1 m1)', () => {
+    const { sys, toasts } = barkSys();
+    const hints = 'Use the side door.\n  Then  the stairs.';
+    // an older unread hint carried by the bubble, and the new line has no follow-up of its own
+    sys._bubbleLeft({ message: EIGHT }, `${EIGHT} ${hints}`,
+        { why: 'left-view', page: 0, read: false, lineRest: EIGHT, followRest: hints }, voiceOf(true));
+    assert.deepEqual(toasts, [hints]);
+});
+
+test('_bubbleLeft: a panel open and the voice finished: the whole rest is held for after it, as before', () => {
+    const { sys, toasts } = barkSys();
+    sys._shouldDefer = () => true;
+    sys._bubbleLeft({ message: EIGHT }, EIGHT, { why: 'left-view', page: 0, read: false, lineRest: EIGHT, followRest: '' }, voiceOf(true));
+    assert.deepEqual(toasts, [EIGHT]);
+});
+
+test('_bubbleLeft: nothing left (read, no hint) toasts nothing', () => {
+    const { sys, toasts } = barkSys();
+    sys._bubbleLeft({ message: EIGHT }, '', { why: 'left-view', page: 0, read: true, lineRest: '', followRest: '' }, voiceOf(false));
+    assert.deepEqual(toasts, []);
+});
+
+test('_voiceTracker.finished: a muted voice or master bus is not heard (R1 m3), a pending clip is not finished', async () => {
+    const sys = new NPCBarkSystem(null);
+    const audio = { paused: true, ended: true };
+    const m = { playSeq: 1, currentText: 'line', playing: false, audio, stop() {} };
+    sys.ttsManagers.set('fatima', m);
+    const pend = sys._voiceTracker('fatima', new Promise(() => {}), 'line');
+    assert.equal(pend.finished(), false, 'still pending');
+    const v = sys._voiceTracker('fatima', Promise.resolve(3000), 'line');
+    await Promise.resolve(); await Promise.resolve();
+    try {
+        window.MusicController = { getState: () => ({ voiceVolume: 0, masterVolume: 1 }) };
+        assert.equal(v.finished(), false, 'voice slider at 0');
+        window.MusicController = { getState: () => ({ voiceVolume: 1, masterVolume: 0 }) };
+        assert.equal(v.finished(), false, 'master at 0');
+        window.MusicController = { getState: () => ({ voiceVolume: 0.7, masterVolume: 0.5 }) };
+        assert.equal(v.finished(), true, 'audible');
+    } finally { delete window.MusicController; }
 });
 
 test('_voiceTracker.finished: true only for our own clip that played to its end', async () => {
@@ -127,4 +193,148 @@ test('_voiceTracker.finished: true only for our own clip that played to its end'
     assert.equal(v.finished(), false, 'another line replaced it: not ours');
     m.currentText = 'line'; v.cancel();
     assert.equal(v.finished(), false, 'a cancelled voice never counts as heard');
+});
+
+// ---- the real frame path: update() stamps what was drawn, and a panel over a read bubble ----
+function mk(scene, kind) {
+    const o = { kind, x: 0, y: 0, visible: true, data: {}, scene, text: '',
+        get width() { return o.kind === 'text' ? Math.max(...String(o.text).split('\n').map(l => l.length), 0) * 7 : 16; },
+        get height() { return o.kind === 'text' ? String(o.text).split('\n').length * 16 : 16; },
+        setOrigin() { return o; }, setVisible(v) { o.visible = v; return o; }, setAlpha(a) { o.alpha = a; return o; }, setPosition(x, y) { o.x = x; o.y = y; return o; },
+        setTexture() { return o; }, setText(t) { o.text = t; return o; }, setDepth() { return o; }, setTint() { return o; },
+        setFontSize() { return o; }, destroy() { o.destroyed = true; }, setData(k, v) { o.data[k] = v; return o; },
+        getData(k) { return o.data[k]; }, setScale() { return o; } };
+    for (const m of ['clear', 'fillStyle', 'lineStyle', 'fillRect', 'strokeRect', 'fillTriangle', 'lineBetween']) o[m] = () => o;
+    return o;
+}
+
+function rig() {
+    const scene = { add: {}, textures: { exists: () => true }, load: { image() {}, once() {}, isLoading: () => true, start() {} },
+        tweens: { add: () => ({ stop() {} }) } };
+    scene.add.text = () => mk(scene, 'text');
+    scene.add.image = () => mk(scene, 'image');
+    scene.add.graphics = () => mk(scene, 'graphics');
+    scene.add.container = () => mk(scene, 'container');
+    const s = { npcId: 'ravi', x: 100, y: 100, active: true, visible: true, destroyed: false, scene, texture: { key: 'none' }, frame: null,
+        getTopCenter() { return { x: this.x, y: this.y - 40 }; } };
+    window.rooms = { office: { npcSprites: [s] } };
+    window.currentPlayerRoom = 'office';
+    window.player = { x: 100, y: 140 };
+    window.MinigameFramework = { currentMinigame: null };
+    window.currentConversationMinigameType = null;
+    window.lightingSystem = null;
+    window.npcNeedsSystem = null;
+    window.npcBehaviorManager = null;
+    let t = 0;
+    const clock = { now: () => t, advance: (ms) => { t += ms; } };
+    const bubbles = new NpcWorldBubbles({ now: clock.now, fontsReady: true });
+    window.npcWorldBubbles = bubbles;
+    return { bubbles, clock };
+}
+
+function barkSystem() {
+    document.body.innerHTML = '';
+    const sys = new NPCBarkSystem({
+        getNPC: (id) => ({ id, displayName: id[0].toUpperCase() + id.slice(1), npcType: 'person' }),
+        getConversationHistory: () => []
+    });
+    sys.init();
+    sys.playBarkSound = () => {};
+    return sys;
+}
+
+function fakeVoice(sys, npcId, { duration = 8000 } = {}) {
+    const audio = new EventTarget();
+    audio.paused = true; audio.ended = false;
+    const m = {
+        audio, playing: false, currentText: null, plays: [], stops: 0,
+        async play(id, text) { m.plays.push(text); m.currentText = text; m.playing = true; audio.paused = false; audio.ended = false; return duration; },
+        stop() { m.stops++; m.currentText = null; if (m.playing) { m.playing = false; audio.paused = true; audio.dispatchEvent(new Event('pause')); } }
+    };
+    sys.ttsManagers.set(npcId, m);
+    return m;
+}
+const toastTexts = () => [...document.querySelectorAll('.npc-bark .npc-bark-text')].map(e => e.textContent);
+const tick = () => new Promise((r) => setTimeout(r, 0));
+const SHORT = 'The network has gone down.';   // 5 words: 1.5 s to read
+
+test('update() stamps the page when it is first drawn, and again on the next page', () => {
+    const r = rig();
+    const LINE = 'Badges on at all times past this point please. If yours has stopped working, reception can print a new one. And do not wedge the fire door open again today.';
+    const h = r.bubbles.say('ravi', LINE, { audioMs: null });
+    assert.ok(h, 'the bubble was made');
+    assert.equal(h.state.shownAt, undefined, 'nothing drawn yet');
+    r.clock.advance(100);
+    r.bubbles.update();
+    assert.equal(h.state.shownPage, 0);
+    assert.equal(h.state.shownAt, 100, 'stamped on the first drawn frame');
+    r.clock.advance(500);
+    r.bubbles.update();
+    assert.equal(h.state.shownAt, 100, 'not re-stamped while the same page stays up');
+    assert.ok(h.state.pages.length > 1, 'the line wraps to several pages');
+    r.clock.advance(h.state.times[0] + 100);
+    r.bubbles.update();
+    assert.equal(h.state.page, 1, 'advanced to page 2');
+    assert.equal(h.state.shownPage, 1);
+    assert.equal(h.state.shownAt, r.clock.now(), 're-stamped on the new page');
+});
+
+test('M1: a panel opens after the read time, before the voice ends: the voice stops, nothing is queued or toasted', async () => {
+    const r = rig();
+    const sys = barkSystem();
+    const ravi = fakeVoice(sys, 'ravi', { duration: 8000 });
+    await sys._renderBark({ npcId: 'ravi', npcName: 'Ravi', message: SHORT, useTTS: true });
+    await tick();
+    r.bubbles.update();                                   // drawn: the read clock starts
+    assert.equal(r.bubbles.hasLine('ravi'), true);
+    r.clock.advance(2000);                                // past 1.5 s, the voice (8 s) runs on
+    r.bubbles.update();
+    assert.equal(r.bubbles.hasLine('ravi'), true, 'still up: its voice holds it');
+    assert.equal(ravi.playing, true);
+    window.MinigameFramework.currentMinigame = { _sceneType: 'network-segmentation-map' };
+    window.MinigameFramework.holdsBarks = () => true;
+    r.bubbles.update();
+    await tick();
+    assert.equal(r.bubbles.hasLine('ravi'), false);
+    assert.equal(ravi.stops, 1, 'the voice does not play on under the panel');
+    assert.deepEqual(sys.deferredBarkQueue, [], 'nothing held for replay: it was read');
+    assert.deepEqual(toastTexts(), [], 'nothing toasted');
+    delete window.MinigameFramework.holdsBarks;
+});
+
+test('M1: the same panel before the read time still holds the whole line, voiced (item 2 unchanged)', async () => {
+    const r = rig();
+    const sys = barkSystem();
+    const ravi = fakeVoice(sys, 'ravi', { duration: 8000 });
+    const payload = { npcId: 'ravi', npcName: 'Ravi', message: SHORT, useTTS: true };
+    await sys._renderBark(payload);
+    await tick();
+    r.bubbles.update();
+    r.clock.advance(500);
+    window.MinigameFramework.currentMinigame = { _sceneType: 'network-segmentation-map' };
+    window.MinigameFramework.holdsBarks = () => true;
+    r.bubbles.update();
+    await tick();
+    assert.equal(ravi.stops, 1);
+    assert.equal(sys.deferredBarkQueue[0], payload, 'held whole, first in line');
+    delete window.MinigameFramework.holdsBarks;
+});
+
+test('M1: a read bubble with an unread hint over a panel: voice stops, only the hint is toasted', async () => {
+    const r = rig();
+    const sys = barkSystem();
+    const ravi = fakeVoice(sys, 'ravi', { duration: 8000 });
+    const HINT = 'Try the side door.';
+    await sys._renderBark({ npcId: 'ravi', npcName: 'Ravi', message: SHORT, followUp: HINT, useTTS: true });
+    await tick();
+    r.bubbles.update();
+    r.clock.advance(2000);
+    r.bubbles.update();
+    window.MinigameFramework.currentMinigame = { _sceneType: 'network-segmentation-map' };
+    window.MinigameFramework.holdsBarks = () => true;
+    r.bubbles.update();
+    await tick();
+    assert.equal(ravi.stops, 1, 'voice stopped');
+    assert.deepEqual(sys.deferredBarkQueue.map(p => p.message), [HINT], 'the hint, and not the line, is held for after the panel');
+    delete window.MinigameFramework.holdsBarks;
 });
