@@ -4903,7 +4903,7 @@
       "graphHtmlHash": "02177eb9ea4abf1f0a9f927ac60a56d70cea3ea12478bc8a885bb4444267294f"
     },
     "m01_first_contact": {
-      "sourceHash": "8a4a064e4b04ae1f44e83861f9f71524e9c5320047fbd7020be3897a80fd690e",
+      "sourceHash": "a31e35e67e52fe8a29bca572d6fe3f05bae9a46f1d56b151e997a88511ee31fd",
       "validatorExit": 0,
       "validator": [
         "Validating scenario: <scenarios>/m01_first_contact/scenario.json.erb",

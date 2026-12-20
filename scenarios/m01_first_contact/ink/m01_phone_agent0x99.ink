@@ -313,11 +313,11 @@ Command: sudo -u otherusername bash gives you a shell as that user.
 === cyberchef_help ===
 ~ cyberchef_hint_given = true
 
-You've found encoded notes. Decode them in CyberChef, or with the command-line tools on the Kali desktop. The CyberChef guide has the steps.
+You've found encoded notes. Decode them in CyberChef, or with the command-line tools on the Kali desktop.
 
 {
 - cyberchef_guide_hint_given:
-    The guide has the steps.
+    The CyberChef guide has the steps.
 - else:
     For the base64 one: drag "From Base64" into the recipe. Paste the text and it decodes instantly.
 
@@ -416,6 +416,7 @@ Use it when a note looks like Base64 or a shift cipher. Start with the pattern, 
 // ================================================
 
 === general_advice ===
+Ask away.
 {not talked_to_maya:
     Remember the mission priorities: gather evidence, identify operatives, minimise innocent casualties.
 
@@ -441,12 +442,10 @@ Use it when a note looks like Base64 or a shift cipher. Start with the pattern, 
     -> support_hub
 + {entropy_reveal_read} [Who's ENTROPY?]
     {
-    - player_aborted_attack:
-        It was Derek. Focus on wrapping up.
-    - player_launched_attack:
+    - player_aborted_attack or player_launched_attack:
         It was Derek. Focus on wrapping up.
     - derek_confronted:
-        It was Derek. Focus on wrapping up.
+        It was Derek. Now stop the launch.
     - else:
         It's Derek. Focus on stopping the launch.
     }

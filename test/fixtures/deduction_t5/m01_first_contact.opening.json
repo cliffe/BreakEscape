@@ -1140,7 +1140,7 @@
         ],
         "title": "Close the Case",
         "status": "locked",
-        "description": "Operation Shatter is deactivated. File your debrief and close the mission.",
+        "description": "Operation Shatter is over, one way or the other. File your debrief and close the mission.",
         "unlockCondition": {
           "aimsCompleted": [
             "deactivate_the_launch"

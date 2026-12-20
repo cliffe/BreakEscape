@@ -2495,7 +2495,7 @@
                   "eventPattern": "global_variable_changed:m01_floor_cleared",
                   "sendTimedMessage": {
                     "delay": 5000,
-                    "message": "Derek's just pulled the server room door logs, then sent his colleagues home. He knows someone's been in his systems. Keep moving."
+                    "message": "Derek's pulled the server room door logs, then sent his colleagues home. He knows someone's been in his systems. Keep moving."
                   }
                 },
                 {

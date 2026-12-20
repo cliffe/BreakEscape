@@ -494,7 +494,7 @@ password_hints = "Common passwords: Marketing123, Campaign2024, Viral_Dynamics_A
     {
       "aimId": "close_the_case",
       "title": "Close the Case",
-      "description": "Operation Shatter is deactivated. File your debrief and close the mission.",
+      "description": "Operation Shatter is over, one way or the other. File your debrief and close the mission.",
       "status": "locked",
       "unlockCondition": { "aimsCompleted": ["deactivate_the_launch"] },
       "order": 9,
@@ -1277,7 +1277,7 @@ password_hints = "Common passwords: Marketing123, Campaign2024, Viral_Dynamics_A
             },
             { "_comment": "A5 (b): HaX names Derek's act after the floor is cleared. Not when the walk-on was seen: T1 (below) has already said it.",
               "eventPattern": "global_variable_changed:m01_floor_cleared", "condition": "value === true && !globalVars.m01_derek_walk_seen", "onceOnly": true,
-              "sendTimedMessage": { "delay": 5000, "message": "Derek's just pulled the server room door logs, then sent his colleagues home. He knows someone's been in his systems. Keep moving." } },
+              "sendTimedMessage": { "delay": 5000, "message": "Derek's pulled the server room door logs, then sent his colleagues home. He knows someone's been in his systems. Keep moving." } },
             { "_comment": "A8: the Architect's Letter was taken from the personal safe. Read by the Derek and debrief ink to credit the letter only when held.",
               "eventPattern": "item_picked_up:notes", "condition": "data.itemName.includes('Architect') && data.itemName.includes('Letter')", "onceOnly": true,
               "setGlobal": { "architect_letter_taken": true } },

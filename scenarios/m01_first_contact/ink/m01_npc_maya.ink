@@ -157,7 +157,7 @@ Maya Chen: He's ENTROPY. Part of a cell called "Social Fabric."
 
 Maya Chen: Derek's the operations lead. He built the target lists, wrote the fake messages, coordinated with their technical people.
 
-+ [Where's the evidence?]
++ (asked_evidence) [Where's the evidence?]
     Maya Chen: I've overheard and glimpsed so much, but haven't dared to gather physical evidence. But I'm sure it's there. Derek's sloppy. He thinks he's untouchable.
     Maya Chen: If you can get into his office, I'd start there. And the server room: that's where the real infrastructure lives.
     -> hub
@@ -222,14 +222,20 @@ Maya Chen: They didn't even let her take her briefcase. It's still in her office
 === tactical_advice ===
 {maya_away: -> not_here}
 ~ maya_settled = false
+// R1-3: the rooms are named here only if "Where's the evidence?" did not already name them (P2-9).
+{not derek_intel.asked_evidence:
+    Maya Chen: Derek's office first, then the server room.
+}
 Maya Chen: Derek notices who goes where, so don't hang around.
 
-+ [That's a lot to do]
++ [How long have we got?]
     Maya Chen: Operation Shatter launches Sunday. We don't have much time.
     -> hub
 + [I'll get started]
     #exit_conversation
     Maya Chen: Good luck. And... thank you. For coming.
     Maya Chen: I was starting to think no one cared about stopping this.
-    // Same goodbye shape as the hub close: -> DONE so a reopen greets.
+    // Same goodbye shape as the hub close: -> DONE so a reopen greets. maya_settled is set here because
+    // hub (which sets it) is skipped, and her conversation_closed routine needs it (R1-2).
+    ~ maya_settled = true
     -> DONE

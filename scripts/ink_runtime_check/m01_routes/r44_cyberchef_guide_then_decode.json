@@ -3,7 +3,7 @@
   {"note": "R44 P2-10: after the CyberChef guide is handed over, decode help points at the guide and does not repeat the recipe steps."},
   {"set": {"whiteboard_cipher_seen": true, "cyberchef_guide_offered": true}},
   {"talk": "phone", "knot": "support_hub", "picks": ["Send me the CyberChef decoding guide", "Understood", "How do I decode these notes", "Got it, CyberChef or Kali"]},
-  {"said": ["I'm uploading the CyberChef decoding guide now", "You've found encoded notes", "The guide has the steps"],
+  {"said": ["I'm uploading the CyberChef decoding guide now", "You've found encoded notes", "The CyberChef guide has the steps"],
    "notSaid": ["drag \"From Base64\" into the recipe", "that could be ROT13"]}
  ]
 }
