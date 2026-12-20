@@ -219,7 +219,8 @@ flowchart TD
   rc_paging_laptop_11[["Laptop"]]
   rc_laptop_note_1_12{"Laptop note 1"}
   rc_laptop_note_2_13{"Laptop note 2"}
-  rc_success_terminal_14{"Mission Terminal"}
+  rc_paging_readme_14{"readme.txt"}
+  rc_success_terminal_15{"Mission Terminal"}
 
   test_room --> rc_desk_drawer_1
   rc_desk_drawer_1 --> rc_memo_a_2
@@ -234,10 +235,11 @@ flowchart TD
   test_room --> rc_paging_laptop_11
   rc_paging_laptop_11 --> rc_laptop_note_1_12
   rc_paging_laptop_11 --> rc_laptop_note_2_13
-  test_room --> rc_success_terminal_14
+  rc_paging_laptop_11 --> rc_paging_readme_14
+  test_room --> rc_success_terminal_15
 
   class test_room room
   class rc_desk_drawer_1,rc_cash_box_7,rc_paper_bin_9,rc_paging_laptop_11 container
-  class rc_memo_a_2,rc_memo_b_3,rc_receipt_c_4,rc_memo_d_5,rc_small_key_6,rc_spare_card_8,rc_bin_note_10,rc_laptop_note_1_12,rc_laptop_note_2_13,rc_success_terminal_14 item
+  class rc_memo_a_2,rc_memo_b_3,rc_receipt_c_4,rc_memo_d_5,rc_small_key_6,rc_spare_card_8,rc_bin_note_10,rc_laptop_note_1_12,rc_laptop_note_2_13,rc_paging_readme_14,rc_success_terminal_15 item
   class node_start start
 ```
