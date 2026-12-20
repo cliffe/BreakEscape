@@ -1,0 +1,9 @@
+{"steps":[
+{"note":"R5 t2: the Ghost Protocol clarification is spoken once. KO call first (fund call not yet heard), then the fund call: heard once."},
+{"set": {"briefing_played": true, "found_architects_fund": true}},
+{"talk": "phone", "knot": "on_satoshi_ko", "picks": []},
+{"said": ["Not Ghost Protocol."]},
+{"talk": "phone", "knot": "on_architects_fund_discovered", "picks": []},
+{"said": ["Satoshi's Ghost. The Crypto Anarchists' leader"], "notSaid": ["Not Ghost Protocol"]},
+{"maxRun": 9}
+]}
