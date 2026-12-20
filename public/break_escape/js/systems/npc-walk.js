@@ -223,7 +223,7 @@ export function bfsOutOfView({ grid, gridBounds, start, roomBounds = null, isOut
  * sides, 6 s until the stall rule moved her). The spawn search starts from the far room's side
  * instead, where the search can reach floor.
  */
-export function nearestWalkableInRoom({ grid, gridBounds, x, y, roomBounds, radiusPx = (VISUAL_TOP_TILES + 3) * TILE_SIZE }) {
+export function nearestWalkableInRoom({ grid, gridBounds, x, y, roomBounds, radiusPx = (VISUAL_TOP_TILES + 3) * TILE_SIZE, reach = null }) {
     if (!grid || !gridBounds || !roomBounds) return null;
     const step = gridBounds.step || PATHFINDING_STEP;
     const r = Math.ceil(radiusPx / step);
@@ -232,6 +232,7 @@ export function nearestWalkableInRoom({ grid, gridBounds, x, y, roomBounds, radi
     for (let cy = cy0 - r; cy <= cy0 + r; cy++) {
         for (let cx = cx0 - r; cx <= cx0 + r; cx++) {
             if (cx < 0 || cy < 0 || cx >= gridBounds.cols || cy >= gridBounds.rows || grid[cy]?.[cx] !== 0) continue;
+            if (reach && !reach.has(cy * gridBounds.cols + cx)) continue;
             const px = gridBounds.minX + cx * step + step / 2, py = gridBounds.minY + cy * step + step / 2;
             if (!inRoomFloor(roomBounds, px, py)) continue;
             const d = Math.hypot(px - x, py - y);
@@ -242,19 +243,53 @@ export function nearestWalkableInRoom({ grid, gridBounds, x, y, roomBounds, radi
 }
 
 /**
+ * The walkable grid cells connected to start (8-connected, as the pathfinder moves) inside roomBounds,
+ * as a Set of cy * cols + cx keys; null when there is no grid or start is off it. The start cell itself is
+ * always in the set (a walker's feet can sit in a blocked cell beside a wall).
+ */
+export function reachableCells({ grid, gridBounds, start, roomBounds, maxCells = 40000 }) {
+    if (!grid || !gridBounds || !start) return null;
+    const step = gridBounds.step || PATHFINDING_STEP;
+    const { cols, rows } = gridBounds;
+    const sx = Math.floor((start.x - gridBounds.minX) / step), sy = Math.floor((start.y - gridBounds.minY) / step);
+    if (sx < 0 || sy < 0 || sx >= cols || sy >= rows) return null;
+    const seen = new Set([sy * cols + sx]);
+    const queue = [[sx, sy]];
+    for (let qi = 0; qi < queue.length && qi < maxCells; qi++) {
+        const [cx, cy] = queue[qi];
+        for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+            if (!dx && !dy) continue;
+            const nx = cx + dx, ny = cy + dy, key = ny * cols + nx;
+            if (nx < 0 || ny < 0 || nx >= cols || ny >= rows || seen.has(key) || grid[ny]?.[nx] !== 0) continue;
+            if (roomBounds && !inRoomBounds(roomBounds, gridBounds.minX + nx * step + step / 2, gridBounds.minY + ny * step + step / 2)) continue;
+            seen.add(key);
+            queue.push([nx, ny]);
+        }
+    }
+    return seen;
+}
+
+/**
  * Where a walker stands to open a shut door: one tile from the door centre along the line to the walker,
  * snapped to the walk grid. For a walker far off the door's axis that point can fall in the wall band and
  * snap to the void on the wrong side of the wall (test_phone_calls leaver at (8,8): no path, stall, fade in
  * place). So when the snapped point is not on roomBounds' floor, take the nearest walkable floor cell to the
  * ideal point instead. No floor cell in reach: warn and return the snapped point (the old behaviour).
+ * (The same bug can also send a walker a long way round through other rooms.) The floor cell must be one
+ * the walker can reach: a cabinet against the wall can fence off a small walkable pocket, which would be a
+ * goal with no path, so the cells come from a flood fill (8-connected, as the pathfinder moves) from the walker.
  * snapFn is the pathfinder's nearest-walkable lookup; the result is { x, y }.
  */
 export function doorApproachPoint({ door, here, snapFn, grid, gridBounds, roomBounds, warn }) {
     const gap = Math.hypot(here.x - door.x, here.y - door.y) || 1;
     const ideal = { x: door.x + (here.x - door.x) / gap * TILE_SIZE, y: door.y + (here.y - door.y) / gap * TILE_SIZE };
     const snapped = snapFn ? snapFn(ideal.x, ideal.y) : ideal;
-    if (!roomBounds || inRoomFloor(roomBounds, snapped.x, snapped.y)) return snapped;
-    const floor = nearestWalkableInRoom({ grid, gridBounds, x: ideal.x, y: ideal.y, roomBounds });
+    if (!roomBounds) return snapped;
+    // null when the walker's own cell cannot be found: then floor alone is checked, as before
+    const reach = reachableCells({ grid, gridBounds, start: snapFn ? snapFn(here.x, here.y) : here, roomBounds });
+    const cellOf = (p) => Math.floor((p.y - gridBounds.minY) / (gridBounds.step || PATHFINDING_STEP)) * gridBounds.cols + Math.floor((p.x - gridBounds.minX) / (gridBounds.step || PATHFINDING_STEP));
+    if (inRoomFloor(roomBounds, snapped.x, snapped.y) && (!reach || reach.has(cellOf(snapped)))) return snapped;
+    const floor = nearestWalkableInRoom({ grid, gridBounds, x: ideal.x, y: ideal.y, roomBounds, reach });
     if (floor) return floor;
     if (warn) warn(`no floor tile near the shut door at (${Math.round(door.x)},${Math.round(door.y)}): approaching (${Math.round(snapped.x)},${Math.round(snapped.y)}) as before`);
     return snapped;
