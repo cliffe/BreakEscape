@@ -51,6 +51,16 @@
   },
   "startItemsInInventory": [
     {
+      "type": "case-file",
+      "id": "vish_casebook",
+      "name": "Casebook",
+      "takeable": true,
+      "minigameData": {
+        "mode": "deduction"
+      },
+      "observations": "Your casebook. The quest rows are on its Quests page."
+    },
+    {
       "type": "phone",
       "name": "Phone",
       "takeable": true,
@@ -110,14 +120,13 @@
       "objects": [
         {
           "type": "notes",
-          "id": "staff_note",
-          "name": "Staff file note",
+          "id": "staff_tray",
+          "name": "Staff file tray",
           "position": {
-            "x": 3,
-            "y": 4
+            "x": 2,
+            "y": 5
           },
           "takeable": false,
-          "readable": true,
           "triggerOnInteract": [
             {
               "type": "grant_facts",
@@ -126,6 +135,18 @@
               ]
             }
           ],
+          "observations": "A tray of staff files. Kit Penhale has been locked out for two days."
+        },
+        {
+          "type": "notes",
+          "id": "staff_note",
+          "name": "Staff file note",
+          "position": {
+            "x": 3,
+            "y": 4
+          },
+          "takeable": false,
+          "readable": true,
           "readDisplay": "gameDisplay",
           "addToNotes": false,
           "text": "Staff file: Kit Penhale\nUser: k.penhale\nStaff number: 40517\nLine manager: Nell Brook",
@@ -232,8 +253,8 @@
           "routes": [
             {
               "via": "object",
-              "id": "staff_note",
-              "place": "the staff note"
+              "id": "staff_tray",
+              "place": "the staff file tray"
             }
           ]
         }

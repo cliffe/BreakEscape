@@ -276,21 +276,23 @@
   node_start --> front_office
 
   front_office("Front office")
-  rc_staff_note_1{"Staff file note"}
-  rc_npc_kit_penhale_2("Kit Penhale")
-  rc_npc_nell_brook_3("Nell Brook")
-  rc_npc_ben_rowe_4("Ben Rowe")
-  rc_npc_staff_desk_5("Staff desk")
+  rc_staff_tray_1{"Staff file tray"}
+  rc_staff_note_2{"Staff file note"}
+  rc_npc_kit_penhale_3("Kit Penhale")
+  rc_npc_nell_brook_4("Nell Brook")
+  rc_npc_ben_rowe_5("Ben Rowe")
+  rc_npc_staff_desk_6("Staff desk")
 
-  front_office --> rc_staff_note_1
-  front_office --> rc_npc_kit_penhale_2
-  front_office --> rc_npc_nell_brook_3
-  front_office --> rc_npc_ben_rowe_4
-  front_office --> rc_npc_staff_desk_5
+  front_office --> rc_staff_tray_1
+  front_office --> rc_staff_note_2
+  front_office --> rc_npc_kit_penhale_3
+  front_office --> rc_npc_nell_brook_4
+  front_office --> rc_npc_ben_rowe_5
+  front_office --> rc_npc_staff_desk_6
 
   class front_office room
-  class rc_staff_note_1 item
-  class rc_npc_kit_penhale_2,rc_npc_nell_brook_3,rc_npc_ben_rowe_4,rc_npc_staff_desk_5 npc
+  class rc_staff_tray_1,rc_staff_note_2 item
+  class rc_npc_kit_penhale_3,rc_npc_nell_brook_4,rc_npc_ben_rowe_5,rc_npc_staff_desk_6 npc
   class node_start start`
     };
     const rendered = {};
