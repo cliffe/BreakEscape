@@ -13,12 +13,23 @@
       "label": "Annex",
       "kind": "room",
       "optional": false
+    },
+    {
+      "id": "store",
+      "label": "Store",
+      "kind": "room",
+      "optional": false
     }
   ],
   "edges": [
     {
       "from": "test_room",
       "to": "annex",
+      "soft": false
+    },
+    {
+      "from": "test_room",
+      "to": "store",
       "soft": false
     }
   ]

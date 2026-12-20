@@ -17,8 +17,8 @@ Once-only bark (bark-once-on-show): in the chat choose "Say the lock-down is on.
 | VM flag challenges | 0 |
 | Physical locks | 0 |
 | AND-gate convergences | 0 |
-| Rooms | 2 |
-| Puzzle graph nodes / edges | 2 / 1 |
+| Rooms | 3 |
+| Puzzle graph nodes / edges | 3 / 2 |
 | Story graph nodes / edges | 1 / 0 |
 
 ## Critical Path
@@ -75,10 +75,12 @@ flowchart TD
 
   test_room("Test Room")
   annex("Annex")
+  store("Store")
 
   test_room --> annex
+  test_room --> store
 
-  class test_room,annex room
+  class test_room,annex,store room
   class node_start start
 ```
 
@@ -137,11 +139,13 @@ flowchart TD
 
   test_room("Test Room")
   annex("Annex")
+  store("Store")
   aim_read_texts{{"Read the Texts"}}
 
   test_room --> annex
+  test_room --> store
 
-  class test_room,annex room
+  class test_room,annex,store room
   class aim_read_texts aim
   class node_start start
 ```
@@ -173,10 +177,12 @@ flowchart TD
 
   test_room("Test Room")
   annex("Annex")
+  store("Store")
 
   test_room --> annex
+  test_room --> store
 
-  class test_room,annex room
+  class test_room,annex,store room
   class node_start start
 ```
 
@@ -207,6 +213,7 @@ flowchart TD
 
   test_room("Test Room")
   annex("Annex")
+  store("Store")
   rc_obj1_1{"Instructions"}
   rc_npc_dana_2("Dana")
   rc_npc_guard_3("Guard")
@@ -215,6 +222,7 @@ flowchart TD
   rc_npc_warden_6("Warden")
 
   test_room --> annex
+  test_room --> store
   test_room --> rc_obj1_1
   test_room --> rc_npc_dana_2
   test_room --> rc_npc_guard_3
@@ -222,7 +230,7 @@ flowchart TD
   test_room --> rc_npc_agent_hax_5
   annex --> rc_npc_warden_6
 
-  class test_room,annex room
+  class test_room,annex,store room
   class rc_obj1_1 item
   class rc_npc_dana_2,rc_npc_guard_3,rc_npc_marshal_4,rc_npc_agent_hax_5,rc_npc_warden_6 npc
   class node_start start
