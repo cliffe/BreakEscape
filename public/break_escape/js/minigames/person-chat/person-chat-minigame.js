@@ -896,6 +896,16 @@ export class PersonChatMinigame extends MinigameScene {
                     return;
                 }
 
+                // Tags alone, then the end (`#set_global:x:true #exit_conversation` / `-> DONE`): the
+                // tags never ran, and the chat showed the end message even for an exit tag. Run them
+                // once through the display path (a reopen whose story was spent flushed them above),
+                // which closes on #exit_conversation and otherwise shows the end message.
+                if (!spentOnReopen && result.tags && result.tags.length > 0) {
+                    console.log('🏁 Story ends on tags alone - running them before the end');
+                    this.displayAccumulatedDialogue(result);
+                    return;
+                }
+
                 // Otherwise, it's an unexpected END - save state and show manual exit message
                 // Player should press ESC to exit and return to hub
                 if (this.inkEngine && this.inkEngine.story) {
@@ -1669,6 +1679,7 @@ export class PersonChatMinigame extends MinigameScene {
                 if (shouldExit && (!result.text || !result.text.trim())) {
                     // No text — just the exit tag. Close immediately.
                     console.log('🚪 Exit conversation tag with no text — closing minigame');
+                    markClosedByExit(this.npcId);
                     if (this.inkEngine && this.inkEngine.story) {
                         npcConversationStateManager.saveNPCState(this.npcId, this.inkEngine.story);
                     }
@@ -1916,6 +1927,7 @@ export class PersonChatMinigame extends MinigameScene {
             const hasExitTag = originalResult.tags && originalResult.tags.some(t => t.includes('exit_conversation'));
             if (hasExitTag) {
                 console.log('🚪 exit_conversation: all blocks shown, closing minigame');
+                markClosedByExit(this.npcId);
                 if (this.inkEngine && this.inkEngine.story) {
                     npcConversationStateManager.saveNPCState(this.npcId, this.inkEngine.story);
                 }
