@@ -37,10 +37,11 @@ test('Derek: fight flag set, reopening shows one line then the five-way decision
     assert.equal(s.currentChoices.length, 5);
 });
 
-test('Derek: decision reached earlier (saved VAR), a reload resumes at the decision', () => {
+test('Derek: decision reached without a fight (saved VAR), a reload resumes with the neutral line, not the KO line', () => {
     const s = open({ entropy_reveal_read: true, derek_choice_reached: true });
     const lines = drain(s);
-    assert.ok(lines.some(l => l.startsWith(REENTRY)), lines.join(' | '));
+    assert.ok(lines.some(l => l.startsWith("You came back. So, what's it to be?")), lines.join(' | '));
+    assert.ok(!lines.some(l => l.includes('Back on your feet')), lines.join(' | '));
     assert.equal(s.currentChoices.length, 5);
 });
 
@@ -67,4 +68,52 @@ test('Derek: the fight outcome names the dropped launch device', () => {
     s.ChoosePathString('fight_outcome');
     const lines = drain(s);
     assert.ok(lines.some(l => l.includes('launch device lies on the floor')), lines.join(' | '));
+});
+
+// ---- credits rows and the fight_outcome mapping follow the final pick (m3) ----
+import { rubySync } from './helpers/ruby-preload.mjs';
+
+const skip = rubySync(['--version']).status !== 0 && 'ruby not found';
+
+function render() {
+    const script = `require 'json'; require ${JSON.stringify(join(root, 'lib/break_escape/scenario_binding'))}
+      puts BreakEscape::ScenarioBinding.render(File.read(${JSON.stringify(join(root, 'scenarios/m01_first_contact/scenario.json.erb'))}), {})`;
+    const r = rubySync(['-e', script], { encoding: 'utf8', env: { ...process.env, LANG: 'C.UTF-8' }, maxBuffer: 64 * 1024 * 1024 });
+    assert.equal(r.status, 0, r.stderr);
+    return JSON.parse(r.stdout);
+}
+function findRows(node, pred, out = []) {
+    if (Array.isArray(node)) node.forEach(n => findRows(n, pred, out));
+    else if (node && typeof node === 'object') { if (pred(node)) out.push(node); Object.values(node).forEach(n => findRows(n, pred, out)); }
+    return out;
+}
+const holds = (cond, g) => !cond || new Function('globalVars', `return !!(${cond});`)(g);
+
+function derekCredits(scenario, g) {
+    return findRows(scenario, r => typeof r.text === 'string' && r.text.startsWith('DEREK LAWSON:'))
+        .filter(r => holds(r.condition, g)).map(r => r.text.replace('DEREK LAWSON: ', '')).filter((t, i, a) => a.indexOf(t) === i);
+}
+function opensFightOutcome(scenario, g) {
+    const m = findRows(scenario, r => r.eventPattern === 'npc_ko:derek_lawson' && r.targetKnot === 'fight_outcome');
+    assert.equal(m.length, 1);
+    return holds(m[0].condition, g);
+}
+
+test('Derek credits and fight_outcome follow the final pick', { skip }, () => {
+    const sc = render();
+    // Fight, then beaten: Neutralised only.
+    const fight = { derek_fight_triggered: true, final_choice: 'fight', derek_confronted: true };
+    assert.deepEqual(derekCredits(sc, fight), ['Neutralised, in custody']);
+    assert.equal(opensFightOutcome(sc, fight), true);
+    // Fight, KO'd by Derek, respawn, then arrest: Arrested only, and a KO no longer opens fight_outcome.
+    const arrest = { derek_fight_triggered: true, final_choice: 'arrest', derek_confronted: true };
+    assert.deepEqual(derekCredits(sc, arrest), ['Arrested, in custody']);
+    assert.equal(opensFightOutcome(sc, { ...arrest, derek_confronted: false }), false);
+    // Fight, then surrender: Surrendered only.
+    const surrender = { derek_fight_triggered: true, final_choice: 'surrender', derek_surrendered: true, derek_confronted: true };
+    assert.deepEqual(derekCredits(sc, surrender), ['Surrendered, in custody']);
+    assert.equal(opensFightOutcome(sc, surrender), false);
+    // Fight, then recruit / expose: their own row only.
+    assert.deepEqual(derekCredits(sc, { derek_fight_triggered: true, final_choice: 'recruit', derek_confronted: true }), ['Refused to cooperate, in custody']);
+    assert.deepEqual(derekCredits(sc, { derek_fight_triggered: true, final_choice: 'expose', derek_confronted: true }), ['Exposed, in custody']);
 });

@@ -40,10 +40,14 @@ VAR sudo_flag_submitted = false
 {derek_confronted:
     -> END
 }
-// R5: the decision was reached and the fight (or a reload) sent the player back here. Resume at
-// the menu with one line, not the four menus again.
+// R5: the decision was reached and the fight (a KO Respawn) or a reload sent the player back here. Resume at
+// the menu with one line, not the four menus again. "Back on your feet" is only true after a KO.
 {derek_choice_reached or derek_fight_triggered:
-    Back on your feet. Then let's finish this. #delivery: calm, almost amused
+    {derek_fight_triggered:
+        Back on your feet. Then let's finish this. #delivery: calm, almost amused
+    - else:
+        You came back. So, what's it to be? #delivery: flat, unimpressed
+    }
     -> confrontation_choice.menu
 }
 // Check if player has accessed the ENTROPY encrypted archive (has the full picture)
