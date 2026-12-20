@@ -1,0 +1,28 @@
+{
+ "steps": [
+  {
+   "note": "barman: without the tab slip the option is absent"
+  },
+  {
+   "set": {
+    "lodge_bar_tabs_read": false,
+    "ded_l_barman_influence": 10
+   }
+  },
+  {
+   "talk": "barman",
+   "knot": "hub",
+   "picks": [
+    "Busy night"
+   ]
+  },
+  {
+   "notSaid": [
+    "Ravi carries nothing"
+   ]
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

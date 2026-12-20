@@ -5689,6 +5689,42 @@
     "tipster"
    ]
   },
+  "test_combat_ko": {
+   "fightDifficulty": "standard",
+   "hostile": {
+    "ambusher": {
+     "chaseSpeed": 90,
+     "fleeSpeed": 180,
+     "aggroDistance": 120,
+     "chaseRange": 200,
+     "pauseToAttack": true,
+     "leash": false,
+     "chaseAcrossRooms": false,
+     "startHostile": true,
+     "influenceThreshold": -50,
+     "fightStyle": null,
+     "maxHP": 30,
+     "currentHP": 30,
+     "startHP": null,
+     "attackDamage": 4,
+     "attackRange": 32,
+     "attackCooldown": 2000,
+     "attackDamageResolved": 4,
+     "bystander": false,
+     "poise": 25,
+     "staggerMs": 700,
+     "guardReactivity": 0.5,
+     "guardBreakAt": 30,
+     "restMs": 750,
+     "openAfterSwingMs": 700,
+     "glanceFloor": null
+    }
+   },
+   "defaultNpcs": [
+    "chief",
+    "tipster"
+   ]
+  },
   "test_complex_multidirection": {
    "fightDifficulty": "story",
    "hostile": {},
@@ -6668,6 +6704,7 @@
     "walk_cleaner",
     "walk_clerk",
     "walk_courier",
+    "walk_far_leaver",
     "walk_inspector",
     "walk_porter"
    ]
@@ -6911,6 +6948,7 @@
     "desk_line",
     "guard",
     "hidden_contact",
+    "leaver",
     "legacy_voiced",
     "texter",
     "timed_caller"
@@ -7463,6 +7501,13 @@
    "hostile": {},
    "defaultNpcs": []
   },
+  "test_reopen_counter": {
+   "fightDifficulty": "story",
+   "hostile": {},
+   "defaultNpcs": [
+    "reopen_ruth"
+   ]
+  },
   "test_reply_board": {
    "fightDifficulty": "story",
    "hostile": {},
@@ -7902,7 +7947,17 @@
    "hostile": {},
    "defaultNpcs": [
     "agent_0x99",
-    "dana"
+    "dana",
+    "guard",
+    "marshal",
+    "warden"
+   ]
+  },
+  "test_timed_text_wait_idle": {
+   "fightDifficulty": "story",
+   "hostile": {},
+   "defaultNpcs": [
+    "agent_0x99"
    ]
   },
   "test_timer_system": {

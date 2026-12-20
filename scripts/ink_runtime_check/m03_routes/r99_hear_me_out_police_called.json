@@ -1,0 +1,8 @@
+{"steps":[
+{"note": "PX m03 leg 4 follow-up: once Terry has rung it in (guard_police_called), Hear me out offers no bargain and does not claim he won't call it in."},
+{"set": {"briefing_played": true, "victoria_card_cloned": true, "mission_phase": "act2_infiltration", "clone_call_done": true, "player_warned": true, "excuse_given": true, "guard_hostile": true, "ordered_out": true, "terry_menu_pending": "none", "terry_ordered_out": true, "guard_police_called": true, "idle_quiet": false}},
+{"talk": "terry", "knot": "guard_idle", "picks": ["Hear me out", "Alright, I'm going"]},
+{"said": ["Too late for that. I've rung it in.", "Off you go"], "notSaid": ["Leave now and I won't call it in", "His hand comes off the radio", "Ms. Sterling signs my wages"]},
+{"expect": {"ordered_out": true, "terry_ordered_out": true, "terry_menu_pending": "none", "guard_police_called": true}},
+{"maxRun": 9}
+]}

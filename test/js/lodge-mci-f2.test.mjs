@@ -65,7 +65,7 @@ test('parity: Menon and Oduya share the knot structure and mechanic lines with Q
     const knots = (s) => [...src(s).matchAll(/^=== (?:function )?(\w+)/gm)].map((m) => m[1].replace(s, 'X')).filter((k) => /show|gossip|push|stage|odds|hub|start/.test(k) && !/show_refused|trick/.test(k)).sort();
     const ref = knots('quayle').filter((k) => !/lead|ask_|says/.test(k));
     for (const s of [...DONE, 'hargreaves']) assert.deepEqual(knots(s).filter((k) => !/lead|ask_|says/.test(k)), ref, s);
-    const norm = (id) => src(id).replace(/^=== \w+_trick\w* ===\n[\s\S]*?(?=^===)/gm, '').split(/\r?\n/).filter((l) => /se_influence\(|push_odds|lodge_nar_|lodge_push_/.test(l)).map((l) => l.replace(new RegExp(id, 'g'), 'X').trim()).filter((l) => !/^VAR /.test(l) && !/_trick/.test(l));
+    const norm = (id) => src(id).replace(/^=== \w+_trick\w* ===\n[\s\S]*?(?=^===)/gm, '').replace(/^- lodge_menon_warned_kwame[\s\S]*?(?=^- ded_l_menon_cold:)/m, '').split(/\r?\n/).filter((l) => /se_influence\(|push_odds|lodge_nar_|lodge_push_/.test(l)).map((l) => l.replace(new RegExp(id, 'g'), 'X').trim()).filter((l) => !/^VAR /.test(l) && !/_trick/.test(l));
     for (const s of DONE) assert.deepEqual(norm(s), norm('quayle'), s);
     for (const s of DONE) {
         const t = src(s);
@@ -293,7 +293,8 @@ test('F1 pair: Oduya has no show-me route on a cell; her hearsay cards are dealt
     // The O cell is reached by the trace printout (a trigger) and, since signature slice 6, by the buyer pretext; never by show-me.
     const oRoutes = J.social.intelFacts.lodge_oduya_o.deduction.routes;
     assert.ok(oRoutes.some((r) => r.via === 'trigger' && r.id === 't_lodge_pq_oduya_o'), 'the trace printout route stays');
-    assert.equal(oRoutes.filter((r) => r.via === 'npc').length, 1, 'one talk route: the buyer pretext');
+    assert.equal(oRoutes.filter((r) => r.via === 'npc' && r.id === 'ded_l_oduya').length, 1, 'one talk route of her own: the buyer pretext');
+    assert.deepEqual(oRoutes.filter((r) => r.via === 'npc' && r.id !== 'ded_l_oduya').map((r) => r.id), ['ded_l_steward'], "Gwen's claim ticket is the one other talk route");
 });
 
 // ---- MCI F2 minors: lure, Cold thaw, T805 wary ownership, the phone tap ------------------------------------

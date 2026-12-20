@@ -1,0 +1,10 @@
+{
+  "scenario": "test_combat_ko",
+  "start_room": "office",
+  "nodes": [
+
+  ],
+  "edges": [
+
+  ]
+}

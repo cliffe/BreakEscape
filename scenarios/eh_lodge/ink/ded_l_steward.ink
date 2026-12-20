@@ -27,6 +27,11 @@ VAR ded_l_steward_witness_refused = false // Synced scenario global (a failed pu
 VAR gwen_push_owed = false
 VAR gwen_push_new = 0
 VAR lodge_push_steward_witness = 0 // Synced scenario global (push roll 1..100, rendered once per game)
+VAR lodge_push_steward_trick = 0 // Synced scenario global (the claim-ticket push roll 1..100, rendered once per game)
+VAR lodge_cloak_ticket_found = false // Synced scenario global (the player has picked up the cloakroom ticket)
+VAR steward_trick_done = false // Synced scenario global (the claim-ticket trick was tried and lost; she keeps the ticket)
+VAR steward_trick_won = false // Synced scenario global (the claim-ticket trick worked; the bag's page was handed over)
+VAR se_intel_lodge_oduya_o = false // Synced scenario global (Oduya's O cell is held; the option hides so the trick never costs influence to pay nothing)
 VAR lodge_nar_cool = false // Synced scenario global (narrator once-flags: each shown once per evening, whoever triggers it)
 VAR lodge_nar_cold = false // Synced scenario global
 VAR lodge_nar_burned = false // Synced scenario global
@@ -59,6 +64,8 @@ VAR gwen_lp2_oduya = false
 VAR gwen_lp2_wrona = false
 VAR gwen_lp2_hargreaves = false
 VAR gwen_met = false
+VAR gwen_trick_lost_counted = false // reopen once-guards (NPC-local): each influence write lands once
+VAR gwen_trick_push_counted = false
 VAR gwen_stirs_noted = false
 VAR gwen_robes_noted = false
 VAR doom_threshold_stirs = false // Synced scenario global (c3r1 J1)
@@ -173,6 +180,7 @@ Gwen Pryce: Oh, and, love. The office mailed me about a new card system for the 
 = topics
 + {not gwen_night_heard and not ded_l_steward_cold and not gwen_went_cold} [How's the night going?] -> gwen_talk_night
 + {not se_intel_lodge_hs_gwen_hargreaves_vestry and not ded_l_steward_cold and not gwen_went_cold and not ded_l_steward_witness_refused} [Did anyone slip out during the lecture?] -> gwen_witness
++ {lodge_cloak_ticket_found and gwen_night_heard and not steward_trick_done and not steward_trick_won and not ded_l_steward_cold and not gwen_went_cold and not ded_l_steward_burned and not se_intel_lodge_oduya_o} [I've come for Delphine Oduya's bag. Here's her ticket.] -> gwen_trick
 + [Anything in lost property?] -> gwen_lost_property
 + {pq_ded_l_steward_ready and not pq_ded_l_steward_handed} [I read that cloakroom card mail for you.] -> gwen_hand_over
 + [Where can I get something to eat?] -> gwen_food
@@ -185,6 +193,7 @@ Gwen Pryce: Oh, and, love. The office mailed me about a new card system for the 
     ~ se_influence(5, "talk")
 }
 Gwen Pryce: Busy! Forty members, one speaker, and a cloak hatch that sticks if you look at it wrong.
+Gwen Pryce: No ticket, no coat. Show me a ticket and I'll fetch whatever's on it.
 Gwen Pryce: And the tide bell went at thirteen minutes past nine, right on time. My nan said it rang for Old Father Dagon. Gives me the shivers. #delivery: cheerful, a little spooked
 -> hub.topics
 
@@ -226,6 +235,51 @@ Gwen Pryce: No, love. I won't say more on that. #set_global:ded_l_steward_witnes
 ~ gwen_push_owed = true
 Gwen Pryce: Go on, then, love. #delivery: reluctant
 -> gwen_witness_grant
+
+=== gwen_trick ===
+// The claim ticket (signature slice 8). Priced at +5 influence, like her witness topic; below it is a push (Not yet / Try anyway).
+{ ded_l_steward_influence < 5: -> gwen_trick_price }
+-> gwen_trick_grant
+
+=== gwen_trick_price ===
+Gwen Pryce: I'd rather Delphine came for it herself, love.
++ [Not yet.] -> hub.topics
++ [Try anyway.] -> gwen_trick_push
+
+=== gwen_trick_push ===
+// The roll was rendered once at game creation; the gap between influence and the +5 price sets the odds.
+{ lodge_push_steward_trick <= push_odds(5 - ded_l_steward_influence): -> gwen_trick_push_ok }
+~ steward_trick_done = true
+~ temp before = ded_l_steward_influence
+~ temp fresh = not gwen_trick_lost_counted
+{ fresh:
+    ~ gwen_trick_lost_counted = true
+    ~ se_influence(-20, "trick_failed")
+}
+Gwen Pryce: Delphine can fetch her own bag, love. #set_global:steward_trick_done:true #delivery: firm
+Narrator: Gwen takes the ticket and pins it to the board behind her desk.
+{ fresh:
+    -> gwen_stage_after(before - 20) ->
+}
+-> hub.topics
+
+=== gwen_trick_push_ok ===
+~ temp before = ded_l_steward_influence
+{ not gwen_trick_push_counted:
+    ~ gwen_trick_push_counted = true
+    ~ se_influence(-10, "push_granted")
+    ~ gwen_push_new = before - 10
+    ~ gwen_push_owed = true
+}
+Gwen Pryce: Oh, all right, love. A ticket's a ticket. #delivery: reluctant
+-> gwen_trick_grant
+
+=== gwen_trick_grant ===
+// The page in the bag is dealt (roleSets.texts): the scene shows the fact, she does not say it. The give is gated on the ticket being held.
+~ steward_trick_won = true
+Gwen Pryce: Number twenty-seven. One carrier bag, coming up.
+Narrator: She passes a carrier bag of sale catalogues through the hatch. Tucked inside is a page printed from the Society forum. You copy it down, then hand the bag back and tell her it isn't yours after all. #give_item:notes:lodge_hatch_printout #grant_fact:lodge_oduya_o #set_global:steward_trick_won:true
+-> gwen_push_close
 
 // What a push changed: one narrator beat per stage, once per evening. `new` is the influence it left, worked out
 // from the value held before se_influence ran (MCI F1 B1).

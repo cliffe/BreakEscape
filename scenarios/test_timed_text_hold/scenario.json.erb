@@ -1,10 +1,10 @@
 {
-  "scenario_brief": "TEST: Timed text hold\n\nTalk to Dana at once and stay in the chat. About 5 seconds in, a text from Agent HaX comes due: it must not appear while the chat is open, and arrives within a couple of seconds of closing it. At 10 seconds a second text, marked deliverWhileTalking, arrives mid-chat as usual. Expected order after closing: HaX's held text (the urgent one is already in the thread).",
+  "scenario_brief": "TEST: Timed text hold\n\nTalk to Dana at once and stay in the chat. About 5 seconds in, a text from Agent HaX comes due: it must not appear while the chat is open, and arrives within a couple of seconds of closing it. At 10 seconds a second text, marked deliverWhileTalking, arrives mid-chat as usual. Expected order after closing: HaX's held text (the urgent one is already in the thread).\n\nOnce-only bark (bark-once-on-show): in the chat choose \"Say the lock-down is on.\" (the Guard's once-only warning is raised, but held while the chat is open), then \"Say you were wrong, stand it down.\" and close the chat. The warning is stale on release and must NOT be burned. Talk to Dana again, raise the lock-down again and close the chat: the Guard now says the warning, once. Raising it a third time stays silent.",
   "endGoal": "Read HaX's texts.",
   "startRoom": "test_room",
   "holdTimedTextsWhileTalking": true,
 
-  "globalVariables": {},
+  "globalVariables": { "alarm_armed": false, "guard_warned": false },
 
   "objectives": [
     {
@@ -34,7 +34,7 @@
     "test_room": {
       "type": "room_office",
       "door_sign": "Test Room",
-      "connections": {},
+      "connections": { "east": "annex", "west": "store" },
       "npcs": [
         {
           "id": "dana",
@@ -44,6 +44,34 @@
           "spriteSheet": "hacker",
           "storyPath": "scenarios/test_timed_text_hold/ink/dana.json",
           "currentKnot": "start"
+        },
+        {
+          "id": "guard",
+          "displayName": "Guard",
+          "npcType": "person",
+          "position": { "x": 8, "y": 6 },
+          "spriteSheet": "hacker",
+          "storyPath": "scenarios/test_timed_text_hold/ink/guard.json",
+          "currentKnot": "start",
+          "eventMappings": [
+            { "eventPattern": "global_variable_changed:alarm_armed", "condition": "globalVars.alarm_armed", "onceOnly": true, "cooldown": 0,
+              "bark": "Lock-down warning: stay clear of the east corridor." }
+          ]
+        },
+        {
+          "id": "marshal",
+          "displayName": "Marshal",
+          "npcType": "person",
+          "position": { "x": 6, "y": 6 },
+          "spriteSheet": "hacker",
+          "storyPath": "scenarios/test_timed_text_hold/ink/guard.json",
+          "currentKnot": "start",
+          "eventMappings": [
+            { "_comment": "applyOnShow: guard_warned is set when this line is shown, not when the alarm is raised. Held behind Dana's chat, the global stays false.",
+              "eventPattern": "global_variable_changed:alarm_armed", "condition": "globalVars.alarm_armed === true && !globalVars.guard_warned",
+              "onceOnly": true, "cooldown": 0, "applyOnShow": true, "setGlobal": { "guard_warned": true },
+              "bark": "Alarm is armed. Nobody leaves the floor." }
+          ]
         },
         {
           "id": "agent_0x99",
@@ -70,6 +98,35 @@
           "observations": "Test instructions."
         }
       ]
+    },
+    "annex": {
+      "type": "room_office",
+      "door_sign": "Annex",
+      "connections": { "west": "test_room" },
+      "npcs": [
+        {
+          "id": "warden",
+          "displayName": "Warden",
+          "npcType": "person",
+          "position": { "x": 5, "y": 4 },
+          "spriteSheet": "hacker",
+          "storyPath": "scenarios/test_timed_text_hold/ink/guard.json",
+          "currentKnot": "start",
+          "eventMappings": [
+            { "_comment": "Presence bark: it is for whoever is in the annex. Leave inside the 6 s and it is dropped, not sent as an off-room toast; it plays after the next entry's 6 s wait.",
+              "eventPattern": "room_entered:annex", "onceOnly": true, "delayMs": 6000, "cooldown": 0,
+              "bark": "You made it in. Mind the cabling." }
+          ]
+        }
+      ],
+      "objects": []
+    },
+    "store": {
+      "type": "room_office",
+      "door_sign": "Store",
+      "connections": { "east": "test_room" },
+      "npcs": [],
+      "objects": []
     }
   }
 }

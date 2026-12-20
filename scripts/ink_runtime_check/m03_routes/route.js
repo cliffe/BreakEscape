@@ -13,10 +13,13 @@
 //   {"said": [...]} / {"notSaid": [...]}  substrings of lines and choices since the last check
 //   {"expect": {"global": value}}         assert globals
 //   {"maxRun": 9}                         the longest run without a choice so far is <= 9
+//   {"stopAfterChoice": true}             after the last pick, play only the first reply line and stop
+//                                         (chat closed or walked away before later lines ran)
+// M03_INK_DIR overrides the compiled-ink folder (old-ink proof runs).
 const path = require('path'); const fs = require('fs');
 const REPO = path.resolve(__dirname, '../../..');
 const inkjs = require(path.join(REPO, 'public/break_escape/assets/vendor/ink.js'));
-const DIR = path.join(REPO, 'scenarios/m03_ghost_in_the_machine/ink'); // compiled ink JSON
+const DIR = process.env.M03_INK_DIR || path.join(REPO, 'scenarios/m03_ghost_in_the_machine/ink'); // compiled ink JSON
 const FILES = { victoria: 'm03_npc_victoria', terry: 'm03_npc_terry_mott', ffion: 'm03_npc_ffion_rees',
   danny: 'm03_danny_choice', debrief: 'm03_closing_debrief', briefing: 'm03_opening_briefing',
   phone: 'm03_phone_agent0x99', night: 'm03_night_transition',
@@ -106,6 +109,20 @@ for (const step of route.steps) {
     if (ch.length > 1) out(`     (${ch.length} options)`);
     out(' > ' + ch[idx]); stats.choices++; stats.run = 0; exited = false;
     s.ChooseChoiceIndex(idx);
+    if (step.stopAfterChoice && !picks.length) {
+      while (s.canContinue) {
+        const t = s.Continue().trim(); const tags = s.currentTags;
+        for (const tg of tags) {
+          if (tg.startsWith('set_global:') && IMPORTED.has(tg.split(':')[1])) { out(`   [FAIL: #${tg} writes an imported read-only global]`); fail(); continue; }
+          if (tg.startsWith('set_global:')) { const [, k, v] = tg.split(':'); G[k] = v === 'true' ? true : v === 'false' ? false : (/^-?\d+$/.test(v) ? +v : v); if (s.variablesState.GlobalVariableExistsWithName(k)) s.variablesState[k] = G[k]; }
+          if (tg === 'exit_conversation') exited = true;
+        }
+        if (t) { out('  ' + t); stats.lines++; stats.run++; break; }
+      }
+      syncOut(s);
+      out('  [stopped: after choice]');
+      break;
+    }
   }
 }
 out(`\n[stats] spoken/narrated lines ${stats.lines}, choices ${stats.choices}, longest run without a choice ${stats.maxRun} (${stats.maxAt}); runs>=6: ${stats.runs.join(', ')}`);

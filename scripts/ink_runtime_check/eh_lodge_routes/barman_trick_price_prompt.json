@@ -1,0 +1,38 @@
+{
+ "steps": [
+  {
+   "note": "barman: below the price he asks for more, and Not yet leaves everything as it was"
+  },
+  {
+   "set": {
+    "lodge_bar_tabs_read": true,
+    "ded_l_barman_influence": 0,
+    "pq_ded_l_menon_taken": true
+   }
+  },
+  {
+   "talk": "barman",
+   "knot": "hub",
+   "picks": [
+    "Busy night",
+    "Ravi carries nothing",
+    "Not yet"
+   ]
+  },
+  {
+   "said": [
+    "Funny thing to tell a barman"
+   ]
+  },
+  {
+   "expect": {
+    "barman_trick_won": false,
+    "barman_trick_done": false,
+    "ded_l_barman_influence": 0
+   }
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

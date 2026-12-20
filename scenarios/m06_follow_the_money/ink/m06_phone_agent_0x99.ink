@@ -102,7 +102,10 @@ VAR minder_fighting = false      // Synced scenario global (post-engine follow-u
 VAR console_warned = false       // Synced scenario global (scenario design R1, m10)
 VAR console_tripped = false      // Synced scenario global (scenario design R1, m10)
 VAR minder_walked = false        // Synced scenario global (struggling run A, S1)
+VAR minder_challenged = false    // Synced scenario global (round 2, R2-m7): the minder has turned the player back; they are in the wing
 VAR resolve_aim_open = false     // Synced scenario global (puzzle chains m5): the player has been in Satoshi's office
+VAR satoshi_office_entered = false // Synced scenario global: first entry to Satoshi's office
+VAR hax_cover_said = false      // Synced scenario global (PX m06 leg 3 t-b): the recap gave the FCA cover; the briefing-close text skips
 VAR signing_record_found = false // Synced scenario global (puzzle chains D2): the signing case is open
 VAR server_room_entered = false   // Synced scenario global (regression M4): the server room door is open
 VAR ghost_told = false         // local: the Satoshi's Ghost / Ghost Protocol clarification has been spoken
@@ -224,7 +227,9 @@ Everything after that is joining up the cells' money.
     -> exec_reader_help
 
 // M14 (PX R3): opt-in nudge for Satoshi's signing case, only once the player has tried it.
-+ {h_case() and n10() < 4} [His signing case wants a thumbprint.]
+// PX m06 leg 1: exempt from the four-topic cap, like the exec reader, so a player stuck
+// on the case always sees it. It still counts toward n10c for the topics below.
++ {h_case()} [His signing case wants a thumbprint.]
     -> case_help
 
 // PASS 3 P9: relayed copies, on request, only for what isn't picked up yet.
@@ -321,40 +326,36 @@ Try the other way first.
 === recap ===
 #speaker:agent_0x99
 // PX R1 M3: one unmet step in story order, plus a done-so-far count. No full list.
-{not guard_resolved:
+// PX m06 leg 2: one chain, latest milestone first, so exactly one count prints
+// (out-of-order routes, such as Satoshi KO'd before the fund is found, used to print two).
+{
+- ready_to_extract and irina_fate_decided:
+    That's the lot. Call me when you want bringing in.
+- assets_decided and ready_to_extract:
+    That's the lot. Call me when you want bringing in. Volkova is still yours to decide.
+- assets_decided and irina_fate_decided:
+    Eight steps done so far.
+- assets_decided:
+    Seven steps done so far.
+- satoshi_confronted or satoshi_ko:
+    Six steps done so far.
+- found_architects_fund:
+    Five steps done so far.
+- flag3_submitted:
+    Four steps done so far.
+- server_room_entered or flag1_submitted:
+    Three steps done so far.
+- recap_met_irina():
+    Two steps done so far.
+- guard_resolved:
+    One step done so far.
+- else:
     Nothing done so far.
 }
-{guard_resolved and not recap_met_irina():
-    One step done so far.
-}
-{recap_met_irina() and not server_room_entered and not flag1_submitted:
-    Two steps done so far.
-}
-{(server_room_entered or flag1_submitted) and not flag3_submitted:
-    Three steps done so far.
-}
-{flag3_submitted and not found_architects_fund:
-    Four steps done so far.
-}
-{found_architects_fund and not satoshi_confronted and not satoshi_ko:
-    Five steps done so far.
-}
-{(satoshi_confronted or satoshi_ko) and not assets_decided:
-    Six steps done so far.
-}
-{assets_decided and not irina_fate_decided and not ready_to_extract:
-    Seven steps done so far.
-}
-{assets_decided and irina_fate_decided and not ready_to_extract:
-    Eight steps done so far.
-}
-{assets_decided and not irina_fate_decided and ready_to_extract:
-    That's the lot. Call me when you want bringing in. Volkova is still yours to decide.
-}
-{ready_to_extract and irina_fate_decided:
-    That's the lot. Call me when you want bringing in.
-}
 {not guard_resolved:
+    // PX m06 leg 3 t-b: hax_cover_said stops the briefing-close timed text
+    // (skipIfGlobal, checked at delivery) repeating this cover in the thread.
+    ~ hax_cover_said = true
     You're FCA, on a routine visit. You want Dr Irina Volkova, the CTO, on the trading floor.
     There's a guard on the checkpoint. You've an appointment, so act like it.
 - else:
@@ -423,13 +424,26 @@ Try the other way first.
                                 Volkova has the spare executive badge. She's on the trading floor. The wing is east of the data centre.
                             }
                         - else:
-                            You've the badge. East door of the data centre.
-                            {not minder_passed and not minder_ko and not minder_fighting and not minder_walked and not resolve_aim_open:
-                                Satoshi keeps a minder on that corridor. The minder's at Satoshi's door tonight, and the FCA line won't open it.
-                                {irina_recruited and not irina_ko:
-                                    Volkova's word will get you past him.
+                            {recap_in_wing():
+                                You've the badge.
+                                {not minder_passed and not minder_ko and not minder_fighting and not minder_walked and not resolve_aim_open:
+                                    Satoshi keeps a minder on that corridor. The minder's at Satoshi's door tonight, and the FCA line won't open it.
+                                    {irina_recruited and not irina_ko:
+                                        Volkova's word will get you past him.
+                                    }
+                                    Or show him the casualty line on the fund, or fight him.
+                                - else:
+                                    He's in the corner office. The wallet's your call in there.
                                 }
-                                Or show him the casualty line on the fund, or fight him.
+                            - else:
+                                You've the badge. East door of the data centre.
+                                {not minder_passed and not minder_ko and not minder_fighting and not minder_walked and not resolve_aim_open:
+                                    Satoshi keeps a minder on that corridor. The minder's at Satoshi's door tonight, and the FCA line won't open it.
+                                    {irina_recruited and not irina_ko:
+                                        Volkova's word will get you past him.
+                                    }
+                                    Or show him the casualty line on the fund, or fight him.
+                                }
                             }
                         }
                     - else:
@@ -462,10 +476,16 @@ Try the other way first.
 === function recap_met_irina ===
 ~ return exchange_infiltrated or irina_ko or irina_fate_decided or found_password_lists or irina_badge_obtained or irina_badge_cloned or server_room_entered or flag1_submitted or found_architects_fund
 
+// No scenario global is set on entering the executive wing. These already mean
+// the player has reached the minder, the office, or been turned back in the wing.
+=== function recap_in_wing ===
+~ return minder_challenged or minder_passed or minder_ko or minder_fighting or minder_walked or resolve_aim_open or satoshi_office_entered or signing_case_tried or executive_safe_opened
+
 === function h_bring ===
 ~ return ready_to_extract && not start_debrief_cutscene
 === function h_ko ===
-~ return satoshi_ko && not assets_decided
+// PX m06 leg 2: only once the fund is found; before that the KO call's lone "Not yet" is a dead loop.
+~ return satoshi_ko && found_architects_fund && not assets_decided
 === function h_net ===
 ~ return flag4_submitted && not reacted_network
 === function h_fund ===
@@ -725,8 +745,12 @@ That's the vault account.
 
 === on_network_choices ===
 + [What about the wallet?]
-    Your call, in his office. Freeze it and the balances stop.
-    Watch it and they reach the cells, and we learn who the cells are.
+    {reacted_fund:
+        Same call as before. His office, your choice.
+    - else:
+        Your call, in his office. Freeze it and the balances stop.
+        Watch it and they reach the cells, and we learn who the cells are.
+    }
     #exit_conversation
     -> hub
 + {not satoshi_confronted} [I'm going in.]

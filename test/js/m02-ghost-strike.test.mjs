@@ -142,6 +142,9 @@ function makeWorld({ globals = {}, ward = true, timed = false } = {}) {
                     const run = () => {
                         MGR.triggeredEvents.set(check.eventKey, { count: 1, lastTime: 0 });
                         fired.push({ owner, idx, pattern, text: mp.bark || mp.sendTimedMessage?.message || null, completeTask: mp.completeTask || null, at: NOW - T0 });
+                        // This bus treats a firing as the line delivered: it does not model barkDelay
+                        // or show. applyOnShow mappings (m02 gary_whitlock row 2) therefore still
+                        // apply setGlobal at fire here. Honouring applyOnShow would need a show step.
                         for (const [k, v] of Object.entries(mp.setGlobal || {})) {
                             const oldValue = G[k];
                             G[k] = v;

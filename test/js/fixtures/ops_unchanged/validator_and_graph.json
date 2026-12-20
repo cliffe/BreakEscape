@@ -2027,7 +2027,7 @@
       "graphHtmlHash": "4f43936fe4ad542cc678f1899c5ec65e12e199cb832eb819bfb3554c82dfdd01"
     },
     "ca20_remote_and_mobile_working": {
-      "sourceHash": "bddca217eae602873dc93ff4f83f167cbd55b759cf4d76d98965baa8cab0a248",
+      "sourceHash": "652b107be3316294aa00548c8fd4609f1f286e925283dd1d5d0006fa1893b671",
       "validatorExit": 0,
       "validator": [
         "Validating scenario: <scenarios>/ca20_remote_and_mobile_working/scenario.json.erb",
@@ -3107,7 +3107,7 @@
       "graphHtmlHash": "de715f00a2bfcb71533e240d359f2f47dbf7e7cb6e96da0aeeec42cdbd0a2ff9"
     },
     "ca03_helpdesk_reset": {
-      "sourceHash": "41cad28dc7ac2773ecd7651302aa28c5eaacde42f1f24914bb6120f7d2febe1e",
+      "sourceHash": "9216ab06e5733f21f3fd26808a5d9b4936f5af4b62c7f2ef269547a0e70245e3",
       "validatorExit": 0,
       "validator": [
         "Validating scenario: <scenarios>/ca03_helpdesk_reset/scenario.json.erb",
@@ -3221,7 +3221,7 @@
       "graphHtmlHash": "651a960a79a052f66b24188b7dca91baa70f5625b8d23b66739d843b6ab389b2"
     },
     "ca12_visitor_tailgater": {
-      "sourceHash": "06708e1b4a143706dfc7869cbed74a53e422d0ba2322de00f0e7ba15049fff11",
+      "sourceHash": "d377d6b17e370cae2eaf4d2134ab389134b2fffe2e35a5344e8a09a377819d40",
       "validatorExit": 0,
       "validator": [
         "Validating scenario: <scenarios>/ca12_visitor_tailgater/scenario.json.erb",
@@ -5693,7 +5693,7 @@
       "graphHtmlHash": "3e8d919a1ce20dadd032822c40ea60f2c49b2190a765cb5d91d705ea77fe442e"
     },
     "m02_ransomed_trust": {
-      "sourceHash": "f73ca907dc5f431791e9793192c572c2e1c40843ef67f0dd1e8b2556f2c46ee3",
+      "sourceHash": "ac2250f46f0576d552a3c0b49542a00dc743a090ac6213f5d8c65e7ea7325015",
       "validatorExit": 1,
       "validator": [
         "Validating scenario: <scenarios>/m02_ransomed_trust/scenario.json.erb",
@@ -7530,6 +7530,26 @@
       ],
       "reason": "S2 fix r1: m02 ink and credits edits (fix/m02-story-s2)",
       "date": "2026-12-18"
+    },
+    {
+      "scenarios": [
+        "ca03_helpdesk_reset",
+        "ca12_visitor_tailgater",
+        "ca20_remote_and_mobile_working",
+        "m02_ransomed_trust"
+      ],
+      "reason": "V3b now follows chained barks that cancel themselves (validate_office_life.rb check_bark_chain, branch fix/bark-self-cancel-v3b); scenario folders unchanged",
+      "date": "2026-12-20"
+    },
+    {
+      "scenarios": [
+        "ca03_helpdesk_reset",
+        "ca12_visitor_tailgater",
+        "ca20_remote_and_mobile_working",
+        "m02_ransomed_trust"
+      ],
+      "reason": "V3b chain check narrowed; the chain warnings removed again",
+      "date": "2026-12-20"
     }
   ]
 }

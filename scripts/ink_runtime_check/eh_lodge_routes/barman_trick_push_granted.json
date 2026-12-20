@@ -1,0 +1,49 @@
+{
+ "steps": [
+  {
+   "note": "barman: a won roll below the price costs 10 and hands over the card"
+  },
+  {
+   "set": {
+    "lodge_bar_tabs_read": true,
+    "ded_l_barman_influence": 0,
+    "lodge_push_barman_trick": 1,
+    "pq_ded_l_menon_taken": true
+   }
+  },
+  {
+   "talk": "barman",
+   "knot": "hub",
+   "picks": [
+    "Busy night",
+    "Ravi carries nothing",
+    "Try anyway"
+   ]
+  },
+  {
+   "said": [
+    "All right. But you've got Ravi wrong",
+    "Not Ravi. I keep a card on every regular"
+   ],
+   "notSaid": [
+    "Cables?"
+   ]
+  },
+  {
+   "facts": [
+    "lodge_menon_b"
+   ]
+  },
+  {
+   "expect": {
+    "barman_trick_won": true,
+    "barman_trick_done": false,
+    "ded_l_barman_influence": -10
+   }
+  },
+  {
+   "maxRun": 9
+  }
+ ],
+ "influence": true
+}

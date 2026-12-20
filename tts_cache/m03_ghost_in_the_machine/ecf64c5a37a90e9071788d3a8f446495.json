@@ -1,0 +1,13 @@
+{
+  "key": "ecf64c5a37a90e9071788d3a8f446495",
+  "npc": "narrator",
+  "text": "The office is small and lived-in. A framed photo faces the chair, and a box file sits on the desk. On the screen, a folder is still open: \"St. Catherine's Regional -- Infrastructure Assessment\".",
+  "voice": "Algenib",
+  "style": "Cinematic noir detective voice over narrator.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m03_ghost_in_the_machine",
+  "source": "generate",
+  "generated": "2026-12-20",
+  "recorded_at": "2026-12-20T12:21:24Z"
+}

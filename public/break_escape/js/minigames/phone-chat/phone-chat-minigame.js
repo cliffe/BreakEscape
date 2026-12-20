@@ -713,12 +713,49 @@ export class PhoneChatMinigame extends MinigameScene {
         // (its opening was preloaded, nothing answered yet) types its lines out like a live
         // terminal rather than dumping them at once; genuine returning-visit history, and
         // every non-terminal contact, still draws instantly (see addMessages).
-        // A ringer call's screen shows only what the caller says in the call: its subtitles
-        // take "the line before" from the thread, which would be the contact's preloaded
-        // opening ("Queue One here.") or an old text, never spoken on this call. The history
-        // stays in the thread. The terminal look used to keep drawing it (A2b); a live call
-        // then opened on old voicemail rows and looked empty until the new lines typed.
-        const callScreenOnly = !!safeParams.ringerCall;
+        // A call screen shows only this call's lines: old texts and earlier calls stay in
+        // the thread. A ringer call, and a voiced mapping that starts a new knot, type the
+        // opening live, so a first open draws nothing from history. A restore that will
+        // speak the preloaded opening (_speakPreloadedOpening) draws that trailing run.
+        // A resumed forced call (resume, startKnot null) already has this call's lines in
+        // the thread: start after the last type:'call' row so those lines, including the
+        // last question, come back. A hit close writes no call row; missed and ended rows
+        // are written only when the call is over, so they are not this call's start.
+        // params.callViewFrom is the history index of this call's first row, kept across a
+        // form or panel return so the lines already spoken come back. Hang-up clears it
+        // so the next open is not drawn from a stale index. An ordinary reopen of the same
+        // voiced contact (startKnot already used) shows the thread if the player has spoken.
+        // The terminal look used to keep drawing the whole thread (A2b); a live call then
+        // opened on old voicemail rows.
+        const callScreenOnly = !!safeParams.ringerCall
+            || (isVoicedCall(safeParams) && safeParams.theme !== 'terminal');
+        if (callScreenOnly && this.params && this.params.callViewFrom == null) {
+            if (safeParams.ringerCall || explicitStartKnot) {
+                if (safeParams.resume === true && !explicitStartKnot) {
+                    let from = 0;
+                    for (let i = history.length - 1; i >= 0; i--) {
+                        if (history[i] && history[i].type === 'call') {
+                            from = i + 1;
+                            break;
+                        }
+                    }
+                    this.params.callViewFrom = from;
+                } else {
+                    this.params.callViewFrom = history.length;
+                }
+            } else {
+                let from = history.length;
+                while (from > 0 && history[from - 1]?.preloaded === true) from--;
+                // Ordinary reopen after hang-up: startKnot has already been used, so this
+                // is not a new call. If the player has spoken, the trailing-preload scan
+                // lands at history.length and would draw an empty call screen. Show the
+                // thread, as a text reopen would.
+                if (from === history.length && history.some(m => m && m.preloaded !== true && m.type !== 'call' && !m.isBark && !m.timed)) {
+                    from = 0;
+                }
+                this.params.callViewFrom = from;
+            }
+        }
         if (history.length > 0) {
             this._drawOpenedHistory(history, { conversationHistory, wasPreloadedFirstOpen, explicitStartKnot, callScreenOnly, conversation });
         }
@@ -1397,8 +1434,8 @@ export class PhoneChatMinigame extends MinigameScene {
     /**
      * Draw the thread's stored rows when a conversation opens, mark them read, and (for a speaking
      * terminal's first open) type and voice the unread opening lines. A method so a test can drive the
-     * real order: the unread snapshot comes before markAllRead. A ringer call screen does not draw
-     * the history, so those rows stay unread and the badge stays.
+     * real order: the unread snapshot comes before markAllRead. A call screen draws only this
+     * call's rows (from params.callViewFrom), so earlier unread texts stay unread and the badge stays.
      *
      * A first open is the preloaded opening of this knot, or a thread opened with no explicit
      * knot (the contact list) whose rows are all preloaded and still unread. An explicit knot
@@ -1420,7 +1457,18 @@ export class PhoneChatMinigame extends MinigameScene {
         const speakLine = firstOpen && speaking
             ? (msg) => this._speakFirstOpenLine(msg, unreadNpc, conversation) : null;
         const stale = () => this.conversation !== conversation;
-        if (!callScreenOnly) {
+        if (callScreenOnly) {
+            // First open of a ringer call, or of a voiced mapping that starts a new knot:
+            // callViewFrom is history.length, so this slice is empty and the opening types
+            // live. A restore that speaks the preloaded opening draws that trailing run.
+            // A return (form, panel) keeps the earlier index and redraws this call's lines.
+            const from = this.params?.callViewFrom;
+            const rows = (typeof from === 'number' && from < history.length) ? history.slice(from) : [];
+            if (rows.length) {
+                this.ui.addMessages(rows, { shouldStop: stale });
+                rows.forEach(msg => { if (msg.type === 'npc') msg.read = true; });
+            }
+        } else {
             this.ui.addMessages(history, {
                 typeTerminalOpening: firstOpen,
                 speakLine,
@@ -1432,7 +1480,7 @@ export class PhoneChatMinigame extends MinigameScene {
             });
         }
         // Mark messages as read, and update the HUD badge now rather than on close.
-        // The call screen never drew these rows, so leave them unread (review R1 M1).
+        // The call screen never drew the pre-call rows, so leave those unread (review R1 M1).
         if (!callScreenOnly) this.history.markAllRead(typing ? unreadNpc : null);
         if (window.updatePhoneBadge && this.phoneId) window.updatePhoneBadge(this.phoneId);
     }
@@ -1530,7 +1578,20 @@ export class PhoneChatMinigame extends MinigameScene {
             return false;
         }
         // Typed into the open thread, so already read (else the badge sticks after closing)
-        this.history.addMessage(line.type, line.text, { read: true });
+        // A call greeting the thread already holds (preloaded home-knot copy) is not recorded twice
+        const claimed = this.ui.isCallMode && this.history.claimPreloadedRepeat?.(line.type, raw);
+        if (claimed) {
+            // The claimed row is this call's opening: a later rebuild of the call view
+            // (form return) redraws from here, so the greeting comes back with the rest.
+            if (this.params && typeof claimed === 'object') {
+                const idx = this.history.loadHistory().indexOf(claimed);
+                if (idx >= 0 && (this.params.callViewFrom == null || idx < this.params.callViewFrom)) {
+                    this.params.callViewFrom = idx;
+                }
+            }
+        } else {
+            this.history.addMessage(line.type, line.text, { read: true });
+        }
         if (line.type !== 'player') this._markLineTyped(line.text);   // read floor for #exit_conversation
         // The last line before a holding #exit_conversation has typed: a press during its clip hangs up
         // (typing is over, so the first press no longer only finishes the typeout). Disarmed by the
@@ -2614,6 +2675,8 @@ export class PhoneChatMinigame extends MinigameScene {
         const panel = this.params?.panelReturn === true;
         if (this.params) this.params.panelReturn = false;
         if (!panel || !this.params?.ringerCall || !this.ui?.isCallMode || reopen?.renavigated) return false;
+        // A return that already redrew this call's lines from history must not add the last one again
+        if (this.ui.elements?.messagesContainer?.querySelector?.('.call-subtitle')) return false;
         const last = conversationHistory[conversationHistory.length - 1];
         if (!(last && last.type === 'npc' && last.text)) return false;
         this.ui.addMessage('npc', last.text, true, last);
@@ -2970,7 +3033,8 @@ export class PhoneChatMinigame extends MinigameScene {
             if (history[k] && history[k].type === 'npc' && history[k].text) { lastIdx = k; break; }
         }
         const last = lastIdx >= 0 ? history[lastIdx] : undefined;
-        if (last && this.ui?.isCallMode) {
+        const alreadyDrawn = !!this.ui?.elements?.messagesContainer?.querySelector?.('.call-subtitle');
+        if (last && this.ui?.isCallMode && !alreadyDrawn) {
             // The player's choice just before the exit line comes back first, as a subtitle only: not
             // voiced, not counted as typed, so the hold below is still timed on the exit line alone
             const before = lastIdx > 0 ? history[lastIdx - 1] : null;
@@ -3408,7 +3472,26 @@ export class PhoneChatMinigame extends MinigameScene {
         const pending = this._pendingNpcMessages;
         this._pendingNpcMessages = [];
         if (!pending || pending.length === 0 || !this.currentNPCId) return;
-        pending.forEach(text => this.npcManager.addMessage(this.currentNPCId, 'npc', text));
+        pending.forEach(text => {
+            const raw = String(text ?? '').trim();
+            if (!raw) return;
+            // Same claim as _showStoryLine: a close during the greeting must not write a
+            // second copy of the preloaded home-knot line (R2 N3).
+            const line = classifyPhoneLine('npc', raw);
+            // Leave read as it is: a greeting that never showed stays unread. A typeout
+            // that finished still goes through _markFlushedRowHeard.
+            const claimed = this.ui?.isCallMode && this.history?.claimPreloadedRepeat?.(line.type, raw, { markRead: false });
+            if (claimed) {
+                if (this.params && typeof claimed === 'object') {
+                    const idx = this.history.loadHistory().indexOf(claimed);
+                    if (idx >= 0 && (this.params.callViewFrom == null || idx < this.params.callViewFrom)) {
+                        this.params.callViewFrom = idx;
+                    }
+                }
+                return;
+            }
+            this.npcManager.addMessage(this.currentNPCId, 'npc', raw);
+        });
         const npc = this.npcManager.getNPC(this.currentNPCId);
         if (npc && this.conversation) npc.storyState = this.conversation.saveState();
     }
@@ -3473,6 +3556,9 @@ export class PhoneChatMinigame extends MinigameScene {
         this._flushPendingMessages();
         this._callVoice?.stop();   // a voiced call's line stops with the thread
         this.ui?.cancelOpening?.();   // Back mid-opening: the typeout stops here, the cut-off line is not heard
+        // This call's view index belongs to the call that just ended. The next contact
+        // (or a later reopen) must not slice its thread from a stale position.
+        if (this.params) this.params.callViewFrom = null;
         if (this._callEndedPending) {
             // A second End or Esc during the "Call ended" beat closes it at once: a self-closing call's
             // clip wait or hold, and the handset's hang-up beat (the player can always end a call).

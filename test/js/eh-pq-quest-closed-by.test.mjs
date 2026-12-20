@@ -51,6 +51,7 @@ test('closedBy true shuts the row (never Ready) and shows closedText in place of
     const social = questsCase({ closedBy: 'venn_gone', closedText: TEXT });
     const r = row(social, { [`pq_${V}_taken`]: true, venn_gone: true }, ready);
     assert.equal(r.state, 'closed');
+    assert.equal(r.lost, true);
     assert.equal(r.readyLine, TEXT);
 });
 
@@ -71,6 +72,7 @@ test('closed another way (burned) keeps the plain Closed. line; closedBy with no
     const burned = row(social, { [`pq_${V}_taken`]: true, [`${V}_burned`]: true, [`${V}_influence`]: -70 }, ready);
     assert.equal(burned.state, 'closed');
     assert.equal(burned.readyLine, Q.closed);
+    assert.equal(burned.lost, true);
     const noText = row(questsCase({ closedBy: 'venn_gone' }), { [`pq_${V}_taken`]: true, venn_gone: true }, ready);
     assert.equal(noText.state, 'closed');
     assert.equal(noText.readyLine, Q.closed);
@@ -81,6 +83,22 @@ test('a handed quest stays handed after closedBy turns true (the stamp wins, no 
     const r = row(social, { [`pq_${V}_taken`]: true, [`pq_${V}_handed`]: true, venn_gone: true }, ready);
     assert.notEqual(r.readyLine, TEXT);
     assert.equal(r.progress, Q.handed);
+    assert.equal(r.lost, false);
 });
 
 // closedText rendering (textContent, no markup) is tested through the real Quests page in eh-pq-quests-page-view.test.mjs.
+
+test('a row shut by an accusation or the case closing strikes its steps; an open or stamped row does not', () => {
+    const social = questsCase();
+    const g = { [`pq_${V}_taken`]: true };
+    const half = { questSteps: { [V]: [true, false] }, itemsHeld: [] };
+    for (const accused of [[V], { [V]: true }]) {
+        const r = M.buildDeductionModel(social, g, { accused }, half).iconBoard.quests.rows.find((x) => x.id === V);
+        assert.equal(r.state, 'closed');
+        assert.equal(r.lost, true);
+    }
+    assert.equal(M.buildDeductionModel(social, g, { closed: true }, half).iconBoard.quests.rows.find((x) => x.id === V).lost, true);
+    assert.equal(row(social, g, half).lost, false);
+    const helped = row(social, { ...g, [`pq_${V}_handed`]: true }, half);
+    assert.equal(helped.lost, false);
+});

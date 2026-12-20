@@ -4,9 +4,12 @@
   ink = "scenarios/test_npc_walk_in_out/ink/walker.ink.json"
 %>
 {
+  "flags": {
+    "walk_test_vm": <%= vm_flags_json('walk_test_vm', ['flag{walk_test_flag}']) %>
+  },
   "scenario_id": "test_npc_walk_in_out",
   "scenario_name": "Test: NPC Walk-in and Walk-out",
-  "scenario_brief": "NPC WALK-IN / WALK-OUT TEST\n\nSix NPCs come and go in the ward. None of them should pop into view: each walks in from out of sight, or walks off and is hidden once out of sight. A fade is only the fallback for a locked route.\n\n(a) Cleaner: walks in from off-screen in the ward when you first enter it.\n(b) Stock clerk: walks in from the store (north) through the open doorway once call_clerk is set.\n(c) Courier: walks in from the annex (east, unlocked but not loaded: start the game with --unlock walk_annex) through its closed door once call_courier is set. The server refuses to serve a room the player never unlocked, so without that the courier fades in at the doorway.\n(d) Auditor: the vault (west) is locked, so he fades in at the doorway once call_auditor is set.\n(e) Porter: barks, then walks out to the store once porter_leave is set.\n(f) Inspector: picking up the inspection notice brings him in from the lobby; the conversation opens when he arrives.\n\nThen the chamber (store, north door, then north again):\n(g) Talker: on entering the chamber he walks in from the back room, steps out of sight again, and the chat opens with him hidden. The chat has no close button until you choose.\n(h) Talker, fight choice: he turns hostile while hidden and walks in through the back door and chases.\n(i) Fate walker: press FATE: LEAVE (steps in, walks out, hidden) or FATE: SIT (steps in and stays until the next room change, then hidden). Reload after either.",
+  "scenario_brief": "NPC WALK-IN / WALK-OUT TEST\n\nSix NPCs come and go in the ward. None of them should pop into view: each walks in from out of sight, or walks off and is hidden once out of sight. A fade is only the fallback for a locked route.\n\n(a) Cleaner: walks in from off-screen in the ward when you first enter it.\n(b) Stock clerk: walks in from the store (north) through the open doorway once call_clerk is set.\n(c) Courier: walks in from the annex (east, unlocked but not loaded: start the game with --unlock walk_annex) through its closed door once call_courier is set. The server refuses to serve a room the player never unlocked, so without that the courier fades in at the doorway.\n(d) Auditor: the vault (west) is locked, so he fades in at the doorway once call_auditor is set.\n(e) Porter: barks, then walks out to the store once porter_leave is set.\n(f) Inspector: picking up the inspection notice brings him in from the lobby; the conversation opens when he arrives.\n\nThe ward also has a FLAG STATION (a VM context, which freezes NPCs). It has no flag to submit: it only lets you open a station during (e) or (a)-(d) and see that a walk-out finishes while a walk-in stays frozen until you close it. Step list: scenarios/TEST_SCENARIOS_README.md.\n\nThen the chamber (store, north door, then north again):\n(g) Talker: on entering the chamber he walks in from the back room, steps out of sight again, and the chat opens with him hidden. The chat has no close button until you choose.\n(h) Talker, fight choice: he turns hostile while hidden and walks in through the back door and chases.\n(i) Fate walker: press FATE: LEAVE (steps in, walks out, hidden) or FATE: SIT (steps in and stays until the next room change, then hidden). Reload after either.\n\n(j) Far leaver (start the game with --unlock walk_store): stands in the ward's bottom-right corner, far across from the store door. Stay mid-ward and press SEND FAR LEAVER: he walks along the floor to just below the store door, it opens, he goes through into the store and is hidden once out of sight, never through a wall. Without the unlock he walks to the door and fades there. Before the fix he stayed in the corner and faded in place.",
   "endGoal": "Watch each NPC walk in or out without popping into view.",
   "startRoom": "walk_lobby",
   "globalVariables": {
@@ -14,6 +17,7 @@
     "call_courier": false,
     "call_auditor": false,
     "porter_leave": false,
+    "far_leave": false,
     "fate_choice": "",
     "talker_chose": false
   },
@@ -141,6 +145,24 @@
           ]
         },
         {
+          "id": "walk_far_leaver",
+          "displayName": "Far Leaver",
+          "npcType": "person",
+          "position": { "x": 16.5, "y": 7 },
+          "spriteSheet": "male_telecom_v2",
+          "storyPath": "<%= ink %>",
+          "currentKnot": "start",
+          "eventMappings": [
+            {
+              "_comment": "goto-floor: far off the store door's axis, so the shut-door approach point falls in the wall band unless the engine keeps it on the floor.",
+              "eventPattern": "global_variable_changed:far_leave",
+              "condition": "value === true",
+              "onceOnly": true,
+              "walkOut": { "to": "walk_store" }
+            }
+          ]
+        },
+        {
           "id": "walk_inspector",
           "displayName": "Inspector",
           "npcType": "person",
@@ -208,12 +230,35 @@
           "triggerOnInteract": [ { "type": "set_global", "key": "porter_leave", "value": true } ]
         },
         {
+          "type": "pc",
+          "id": "btn_send_far_leaver",
+          "name": "SEND FAR LEAVER",
+          "takeable": false,
+          "interactable": true,
+          "active": true,
+          "locked": false,
+          "observations": "Sends the NPC in the far corner out through the store door.",
+          "triggerOnInteract": [ { "type": "set_global", "key": "far_leave", "value": true } ]
+        },
+        {
           "type": "notes",
           "id": "walk_notice",
           "name": "Inspection Notice",
           "takeable": true,
           "readable": true,
           "text": "Inspection today. The inspector will come and find you."
+        },
+        {
+          "type": "flag-station",
+          "id": "walk_flag_station",
+          "name": "FLAG STATION",
+          "takeable": false,
+          "interactable": true,
+          "active": true,
+          "locked": false,
+          "observations": "A flag station, which counts as a VM context (it freezes NPCs). It only exists to prove the walk-out and walk-in cases while a station is open: nothing here needs a flag. Open it, watch the ward, close it.",
+          "acceptsVms": ["walk_test_vm"],
+          "flags": <%= flags_for_vm('walk_test_vm', ['flag{walk_test_flag}']) %>
         }
       ]
     },
@@ -384,7 +429,8 @@
         { "taskId": "task_walk_f", "title": "(f) Inspector walks in and talks", "type": "custom", "status": "active" },
         { "taskId": "task_walk_g", "title": "(g) Talker walks in, steps out and talks from out of sight", "type": "custom", "status": "active" },
         { "taskId": "task_walk_h", "title": "(h) Hostile talker walks in and chases", "type": "custom", "status": "active" },
-        { "taskId": "task_walk_i", "title": "(i) Fate walker steps in, then leaves or is hidden on the next room change", "type": "custom", "status": "active" }
+        { "taskId": "task_walk_i", "title": "(i) Fate walker steps in, then leaves or is hidden on the next room change", "type": "custom", "status": "active" },
+        { "taskId": "task_walk_j", "title": "(j) Far leaver (needs --unlock walk_store) walks along the floor to the store door, through it, and is hidden", "type": "custom", "status": "active" }
       ]
     }
   ]

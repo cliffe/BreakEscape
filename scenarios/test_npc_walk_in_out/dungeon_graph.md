@@ -13,17 +13,21 @@ Six NPCs come and go in the ward. None of them should pop into view: each walks 
 (e) Porter: barks, then walks out to the store once porter_leave is set.
 (f) Inspector: picking up the inspection notice brings him in from the lobby; the conversation opens when he arrives.
 
+The ward also has a FLAG STATION (a VM context, which freezes NPCs). It has no flag to submit: it only lets you open a station during (e) or (a)-(d) and see that a walk-out finishes while a walk-in stays frozen until you close it. Step list: scenarios/TEST_SCENARIOS_README.md.
+
 Then the chamber (store, north door, then north again):
 (g) Talker: on entering the chamber he walks in from the back room, steps out of sight again, and the chat opens with him hidden. The chat has no close button until you choose.
 (h) Talker, fight choice: he turns hostile while hidden and walks in through the back door and chases.
 (i) Fate walker: press FATE: LEAVE (steps in, walks out, hidden) or FATE: SIT (steps in and stays until the next room change, then hidden). Reload after either.
+
+(j) Far leaver (start the game with --unlock walk_store): stands in the ward's bottom-right corner, far across from the store door. Stay mid-ward and press SEND FAR LEAVER: he walks along the floor to just below the store door, it opens, he goes through into the store and is hidden once out of sight, never through a wall. Without the unlock he walks to the door and fades there. Before the fix he stayed in the corner and faded in place.
 
 ## Scenario Statistics
 
 | Metric | Value |
 |---|---|
 | Story aims | 1 |
-| Total tasks | 9 (0 optional) |
+| Total tasks | 10 (0 optional) |
 | VM flag challenges | 0 |
 | Physical locks | 1 |
 | AND-gate convergences | 0 |
@@ -262,17 +266,20 @@ flowchart TD
   rc_btn_call_courier_3{"CALL COURIER"}
   rc_btn_call_auditor_4{"CALL AUDITOR"}
   rc_btn_send_porter_5{"SEND PORTER"}
-  rc_walk_notice_6{"Inspection Notice"}
-  rc_npc_cleaner_7("Cleaner")
-  rc_npc_stock_clerk_8("Stock Clerk")
-  rc_npc_courier_9("Courier")
-  rc_npc_auditor_10("Auditor")
-  rc_npc_porter_11("Porter")
-  rc_npc_inspector_12("Inspector")
-  rc_btn_fate_leave_13{"FATE: LEAVE"}
-  rc_btn_fate_sit_14{"FATE: SIT"}
-  rc_npc_talker_15("Talker")
-  rc_npc_fate_walker_16("Fate Walker")
+  rc_btn_send_far_leaver_6{"SEND FAR LEAVER"}
+  rc_walk_notice_7{"Inspection Notice"}
+  rc_walk_flag_station_8{"FLAG STATION"}
+  rc_npc_cleaner_9("Cleaner")
+  rc_npc_stock_clerk_10("Stock Clerk")
+  rc_npc_courier_11("Courier")
+  rc_npc_auditor_12("Auditor")
+  rc_npc_porter_13("Porter")
+  rc_npc_far_leaver_14("Far Leaver")
+  rc_npc_inspector_15("Inspector")
+  rc_btn_fate_leave_16{"FATE: LEAVE"}
+  rc_btn_fate_sit_17{"FATE: SIT"}
+  rc_npc_talker_18("Talker")
+  rc_npc_fate_walker_19("Fate Walker")
 
   walk_lobby --> walk_ward
   walk_ward --> walk_store
@@ -285,21 +292,24 @@ flowchart TD
   walk_ward --> rc_btn_call_courier_3
   walk_ward --> rc_btn_call_auditor_4
   walk_ward --> rc_btn_send_porter_5
-  walk_ward --> rc_walk_notice_6
-  walk_ward --> rc_npc_cleaner_7
-  walk_ward --> rc_npc_stock_clerk_8
-  walk_ward --> rc_npc_courier_9
-  walk_ward --> rc_npc_auditor_10
-  walk_ward --> rc_npc_porter_11
-  walk_ward --> rc_npc_inspector_12
-  walk_chamber --> rc_btn_fate_leave_13
-  walk_chamber --> rc_btn_fate_sit_14
-  walk_chamber --> rc_npc_talker_15
-  walk_chamber --> rc_npc_fate_walker_16
+  walk_ward --> rc_btn_send_far_leaver_6
+  walk_ward --> rc_walk_notice_7
+  walk_ward --> rc_walk_flag_station_8
+  walk_ward --> rc_npc_cleaner_9
+  walk_ward --> rc_npc_stock_clerk_10
+  walk_ward --> rc_npc_courier_11
+  walk_ward --> rc_npc_auditor_12
+  walk_ward --> rc_npc_porter_13
+  walk_ward --> rc_npc_far_leaver_14
+  walk_ward --> rc_npc_inspector_15
+  walk_chamber --> rc_btn_fate_leave_16
+  walk_chamber --> rc_btn_fate_sit_17
+  walk_chamber --> rc_npc_talker_18
+  walk_chamber --> rc_npc_fate_walker_19
 
   class walk_lobby,walk_ward,walk_store,walk_chamber,walk_back,walk_annex room
   class walk_vault lock
-  class rc_walk_test_instructions_1,rc_btn_call_clerk_2,rc_btn_call_courier_3,rc_btn_call_auditor_4,rc_btn_send_porter_5,rc_walk_notice_6,rc_btn_fate_leave_13,rc_btn_fate_sit_14 item
-  class rc_npc_cleaner_7,rc_npc_stock_clerk_8,rc_npc_courier_9,rc_npc_auditor_10,rc_npc_porter_11,rc_npc_inspector_12,rc_npc_talker_15,rc_npc_fate_walker_16 npc
+  class rc_walk_test_instructions_1,rc_btn_call_clerk_2,rc_btn_call_courier_3,rc_btn_call_auditor_4,rc_btn_send_porter_5,rc_btn_send_far_leaver_6,rc_walk_notice_7,rc_walk_flag_station_8,rc_btn_fate_leave_16,rc_btn_fate_sit_17 item
+  class rc_npc_cleaner_9,rc_npc_stock_clerk_10,rc_npc_courier_11,rc_npc_auditor_12,rc_npc_porter_13,rc_npc_far_leaver_14,rc_npc_inspector_15,rc_npc_talker_18,rc_npc_fate_walker_19 npc
   class node_start start
 ```

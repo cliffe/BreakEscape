@@ -6,6 +6,8 @@ TEST: Timed text hold
 
 Talk to Dana at once and stay in the chat. About 5 seconds in, a text from Agent HaX comes due: it must not appear while the chat is open, and arrives within a couple of seconds of closing it. At 10 seconds a second text, marked deliverWhileTalking, arrives mid-chat as usual. Expected order after closing: HaX's held text (the urgent one is already in the thread).
 
+Once-only bark (bark-once-on-show): in the chat choose "Say the lock-down is on." (the Guard's once-only warning is raised, but held while the chat is open), then "Say you were wrong, stand it down." and close the chat. The warning is stale on release and must NOT be burned. Talk to Dana again, raise the lock-down again and close the chat: the Guard now says the warning, once. Raising it a third time stays silent.
+
 ## Scenario Statistics
 
 | Metric | Value |
@@ -15,8 +17,8 @@ Talk to Dana at once and stay in the chat. About 5 seconds in, a text from Agent
 | VM flag challenges | 0 |
 | Physical locks | 0 |
 | AND-gate convergences | 0 |
-| Rooms | 0 |
-| Puzzle graph nodes / edges | 0 / 0 |
+| Rooms | 3 |
+| Puzzle graph nodes / edges | 3 / 2 |
 | Story graph nodes / edges | 1 / 0 |
 
 ## Critical Path
@@ -72,9 +74,13 @@ flowchart TD
   node_start --> test_room
 
   test_room("Test Room")
+  annex("Annex")
+  store("Store")
 
+  test_room --> annex
+  test_room --> store
 
-  class test_room room
+  class test_room,annex,store room
   class node_start start
 ```
 
@@ -131,12 +137,16 @@ flowchart TD
   node_start(("▶"))
   node_start --> test_room
 
-  aim_read_texts{{"Read the Texts"}}
   test_room("Test Room")
+  annex("Annex")
+  store("Store")
+  aim_read_texts{{"Read the Texts"}}
 
+  test_room --> annex
+  test_room --> store
 
+  class test_room,annex,store room
   class aim_read_texts aim
-  class test_room room
   class node_start start
 ```
 
@@ -166,9 +176,13 @@ flowchart TD
   node_start --> test_room
 
   test_room("Test Room")
+  annex("Annex")
+  store("Store")
 
+  test_room --> annex
+  test_room --> store
 
-  class test_room room
+  class test_room,annex,store room
   class node_start start
 ```
 
@@ -198,16 +212,26 @@ flowchart TD
   node_start --> test_room
 
   test_room("Test Room")
+  annex("Annex")
+  store("Store")
   rc_obj1_1{"Instructions"}
   rc_npc_dana_2("Dana")
-  rc_npc_agent_hax_3("Agent HaX")
+  rc_npc_guard_3("Guard")
+  rc_npc_marshal_4("Marshal")
+  rc_npc_agent_hax_5("Agent HaX")
+  rc_npc_warden_6("Warden")
 
+  test_room --> annex
+  test_room --> store
   test_room --> rc_obj1_1
   test_room --> rc_npc_dana_2
-  test_room --> rc_npc_agent_hax_3
+  test_room --> rc_npc_guard_3
+  test_room --> rc_npc_marshal_4
+  test_room --> rc_npc_agent_hax_5
+  annex --> rc_npc_warden_6
 
-  class test_room room
+  class test_room,annex,store room
   class rc_obj1_1 item
-  class rc_npc_dana_2,rc_npc_agent_hax_3 npc
+  class rc_npc_dana_2,rc_npc_guard_3,rc_npc_marshal_4,rc_npc_agent_hax_5,rc_npc_warden_6 npc
   class node_start start
 ```

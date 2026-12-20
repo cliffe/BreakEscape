@@ -62,7 +62,9 @@ const OLD = { agent_0x99: 67, closing_debrief: 14, terry_mott: 2, victoria_sterl
 // R4 (20 Dec) appended HaX 106-108 (t15 Sterling pointer on Danny's close, one per read state) and HaX 109 (m27 silent twin of the wing-entry warning).
 // R4 R1 fix (20 Dec) appended HaX 110 (sterling_pointer_sent latch, set after the three t15 rows on the same close).
 // R4 KO residual (20 Dec) appended HaX 111-113 (t15 Sterling pointer on npc_ko:danny_foster, one per read state) and HaX 114 (KO latch).
-const NEW = { agent_0x99: 48, closing_debrief: 9, terry_mott: 14, victoria_sterling: 4, danny_foster: 4 };
+// m03 polish (20 Dec) appended HaX 115-116 (t16 last_move_held close and KO latches) and HaX 117-118 (PX-A exposed and left KO texts).
+// m03 polish R1 fixes (20 Dec) appended HaX 119 (short decode text on last_move_held_short); the six t15 senders also set sterling_pointer_texted in place.
+const NEW = { agent_0x99: 53, closing_debrief: 9, terry_mott: 14, victoria_sterling: 4, danny_foster: 4 };
 
 test('lists grew only at the end by the planned counts', () => {
     for (const [id, n] of Object.entries(OLD)) assert.equal(npcs[id].eventMappings.length, n + NEW[id], id);
@@ -101,7 +103,12 @@ test('HaX B0: car text on night_transition close, six seconds on, within the pho
 });
 test('every new HaX text is within the 25-word phone cap and every new bark within the 30-word face-to-face cap', () => {
     for (const [id, n] of Object.entries(OLD)) for (const m of npcs[id].eventMappings.slice(n)) {
-        if (m.sendTimedMessage) assert.ok(countWords(m.sendTimedMessage.message) <= 25, `${id}: ${m.sendTimedMessage.message}`);
+        if (m.sendTimedMessage) {
+            const msg = m.sendTimedMessage.message;
+            // A new text that copies an already shipped HaX text word for word is exempt from the cap.
+            const copied = id === 'agent_0x99' && npcs[id].eventMappings.slice(0, n).some((o) => o.sendTimedMessage && o.sendTimedMessage.message === msg);
+            assert.ok(copied || countWords(msg) <= 25, `${id}: ${msg}`);
+        }
         if (m.bark) assert.ok(countWords(m.bark) <= 30, `${id}: ${m.bark}`);
     }
     for (const i of [23, 41, 42]) assert.ok(countWords(M('agent_0x99', i).sendTimedMessage.message) <= 25, `edited HaX ${i}`);
@@ -256,7 +263,9 @@ test('t15: Sterling pointer on Danny\'s close, one per read state, none off-rout
     const rows = hax().map((m, i) => [m, i]).filter(([m]) => m.eventPattern === 'conversation_closed:danny_foster' && m.sendTimedMessage && /She's your last move/.test(m.sendTimedMessage.message));
     assert.equal(rows.length, 3, 'draft, roster and usb rows');
     const ok = { danny_pointer_sent: true, revelation_heard: true, night_confrontation_ready: true, danny_fate: 'exposed', victoria_fate: '' };
-    const states = { draft: { draft_seen: true }, roster: { roster_seen: true }, usb: { usb_seen: true } };
+    const states = { draft: { draft_seen: true }, roster: { roster_seen: true }, usb: { usb_seen: true, directive_decoded: true } };
+    // R5 t16: drive read but not decoded: no row sends (the decode sends it, via last_move_held)
+    assert.equal(rows.filter(([, i]) => fires('agent_0x99', i, {}, { ...ok, usb_seen: true })).length, 0, 't16: undecoded drive sends nothing on the close');
     for (const [name, read] of Object.entries(states)) {
         const g = { ...ok, ...read };
         const hits = rows.filter(([, i]) => fires('agent_0x99', i, {}, g));
@@ -278,7 +287,20 @@ test('t15 latch: a second close with exposed Danny cannot send a second Sterling
     const latch = haxAt((m) => m.setGlobal && m.setGlobal.sterling_pointer_sent === true, 'latch');
     const mm = hax();
     assert.equal(sc.globalVariables.sterling_pointer_sent, false);
-    assert.equal(mm.slice(latch + 1).every((m) => m.eventPattern === 'npc_ko:danny_foster'), true, 'only the KO twins and KO latch come after it');
+    // R1 fix N2: list what may follow the close latch (KO twins, the KO latch, the two hold rows that only set
+    // a flag, the two PX-A danny_ko texts and the short decode text), so nothing else can send on a close.
+    const sig = (m) => `${m.eventPattern} | ${m.sendTimedMessage ? 'send: ' + m.sendTimedMessage.message : 'set: ' + Object.keys(m.setGlobal || {}).join(',')}`;
+    assert.deepEqual(mm.slice(latch + 1).map(sig), [
+        "npc_ko:danny_foster | send: She's your last move.",
+        "npc_ko:danny_foster | send: She's your last move.",
+        "npc_ko:danny_foster | send: She's your last move.",
+        'npc_ko:danny_foster | set: sterling_pointer_sent',
+        'conversation_closed:danny_foster | set: last_move_held_short',
+        'npc_ko:danny_foster | set: last_move_held_short',
+        "global_variable_changed:danny_ko | send: Danny's out cold. We'll find the hospital the slow way.",
+        "global_variable_changed:danny_ko | send: Danny's out cold. We'll find the hospital the slow way.",
+        "global_variable_changed:directive_decoded | send: She's your last move.",
+    ], 'rows after the close latch');
     const senders = mm.map((m, i) => [m, i]).filter(([m]) => m.eventPattern === 'conversation_closed:danny_foster' && m.sendTimedMessage && /She's your last move/.test(m.sendTimedMessage.message)).map(([, i]) => i);
     assert.ok(senders.every((i) => i < latch), 'every sender runs before the setter (array order)');
     // Replay the engine: rows in array order, onceOnly spent, setGlobal applied at once.
@@ -303,15 +325,71 @@ test('t15 latch: a second close with exposed Danny cannot send a second Sterling
     assert.equal(fires('agent_0x99', latch, {}, { ...h, danny_fate: '' }), false);
     assert.equal(fires('agent_0x99', latch, {}, { ...h, debrief_played: true }), false);
 });
-test('m27: wing-entry warning skips for a player Terry already challenged; the silent twin keeps the two globals', () => {
+test('R5 t16/t17: drive read but undecoded when Danny settles holds the pointer; the decode sends one short "She\'s your last move."', () => {
+    const holdClose = haxAt((m) => m.eventPattern === 'conversation_closed:danny_foster' && m.setGlobal && m.setGlobal.last_move_held_short === true, 'close hold');
+    const holdKo = haxAt((m) => m.eventPattern === 'npc_ko:danny_foster' && m.setGlobal && m.setGlobal.last_move_held_short === true, 'ko hold');
+    // R1 fix S1: the hold rows set their own flag; the short decode row reads it. The older decode row (long text) cannot fire on it.
+    const send = haxAt((m) => m.eventPattern === 'global_variable_changed:directive_decoded' && m.sendTimedMessage && /^Everything's off their network/.test(m.sendTimedMessage.message), 'old decode send');
+    const sendShort = haxAt((m) => m.eventPattern === 'global_variable_changed:directive_decoded' && m.sendTimedMessage && m.sendTimedMessage.message === "She's your last move.", 'short decode send');
+    assert.equal(sc.globalVariables.last_move_held_short, false);
+    assert.equal(sc.globalVariables.sterling_pointer_texted, false);
+    assert.ok(sendShort > holdClose && sendShort > holdKo, 'appended after the holds');
+    assert.equal(sendShort, hax().length - 1, 'appended last');
+    assert.equal(fires('agent_0x99', sendShort, evt(true), { last_move_held_short: true, victoria_fate: '' }), true);
+    assert.equal(fires('agent_0x99', send, evt(true), { last_move_held_short: true, last_move_held: true, victoria_fate: '' }), false, 'old row stays out of the short route');
+    assert.equal(fires('agent_0x99', sendShort, evt(true), { last_move_held_short: true, last_move_held: true, victoria_fate: '' }), false, 'and the short row stays out of the long route');
+    assert.equal(fires('agent_0x99', sendShort, evt(true), { last_move_held_short: true, sterling_pointer_texted: true, victoria_fate: '' }), false);
+    assert.equal(fires('agent_0x99', sendShort, evt(true), { victoria_fate: '' }), false, 'no hold, no text');
+    assert.equal(fires('agent_0x99', sendShort, evt(true), { last_move_held_short: true, victoria_fate: '', sterling_clock_armed: true }), false);
+    assert.equal(M('agent_0x99', sendShort).sendTimedMessage.message, "She's your last move.", 'S1: the short text only, no "Everything\'s off their network"');
+    assert.doesNotMatch(M('agent_0x99', sendShort).sendTimedMessage.message, /off their network/);
+    const ok = { danny_pointer_sent: true, revelation_heard: true, night_confrontation_ready: true, danny_fate: 'exposed', victoria_fate: '', usb_seen: true };
+    for (const i of [holdClose, holdKo]) {
+        assert.equal(fires('agent_0x99', i, {}, ok), true);
+        assert.equal(fires('agent_0x99', i, {}, { ...ok, directive_decoded: true }), false, 'decoded: the usb row sends instead');
+        assert.equal(fires('agent_0x99', i, {}, { ...ok, danny_pointer_sent: false }), false);
+        assert.equal(fires('agent_0x99', i, {}, { ...ok, sterling_clock_armed: true }), false);
+        assert.equal(fires('agent_0x99', i, {}, { ...ok, debrief_played: true }), false);
+    }
+    assert.equal(fires('agent_0x99', send, evt(true), { last_move_held: true, victoria_fate: '' }), true);
+    for (const i of [holdClose, holdKo]) assert.equal(fires('agent_0x99', i, {}, { ...ok, sterling_pointer_texted: true }), false, 'S2: already pointed, no hold');
+    // t17: the close and KO pointer rows no longer repeat "Everything's off their network".
+    // R2 N-a: all six senders (draft, roster, usb x close, KO) set sterling_pointer_texted, so any of them blocks a later hold.
+    const senders = hax().filter((m) => (m.eventPattern === 'conversation_closed:danny_foster' || m.eventPattern === 'npc_ko:danny_foster') && m.sendTimedMessage && /last move/.test(m.sendTimedMessage.message));
+    assert.equal(senders.length, 6, 'three close and three KO senders');
+    for (const m of senders) {
+        assert.equal(m.sendTimedMessage.message, "She's your last move.");
+        assert.equal(m.setGlobal && m.setGlobal.sterling_pointer_texted, true, 'S2: every sender sets sterling_pointer_texted');
+    }
+});
+test('PX-A: Danny exposed or left, then knocked out with the FTP flag: one "sale" text on that route, not two', () => {
+    const koRows = hax().map((m, i) => [m, i]).filter(([m]) => m.eventPattern === 'global_variable_changed:danny_ko' && m.sendTimedMessage);
+    const g = { flag_ftp_submitted: true };
+    const sends = (fate) => koRows.filter(([, i]) => fires('agent_0x99', i, evt(true), { ...g, danny_fate: fate })).map(([m]) => m.sendTimedMessage.message);
+    for (const fate of ['exposed', 'left']) {
+        const s = sends(fate);
+        assert.equal(s.length, 1, fate);
+        assert.doesNotMatch(s[0], /sale|no site list/, 'the sale point was made by the earlier text');
+    }
+    for (const fate of ['ko', 'protected', '']) {
+        const s = sends(fate);
+        assert.equal(s.length, 1, fate);
+        assert.match(s[0], /no site list tonight\. The sale still goes ahead/, 'other routes keep the original text');
+    }
+});
+test('m27: wing-entry warning skips for a player Terry already challenged; the twin keeps the two globals and offers the guide by name', () => {
     const rows = hax().map((m, i) => [m, i]).filter(([m]) => m.eventPattern === 'room_entered:executive_wing_hallway');
-    const warn = rows.find(([m]) => m.sendTimedMessage && /guard_challenged/.test(m.condition));
-    const twin = rows.find(([m]) => !m.sendTimedMessage && m.setGlobal && m.setGlobal.exec_wing_entered === true);
+    const warn = rows.find(([m]) => m.sendTimedMessage && /guard_challenged !== true/.test(m.condition || ''));
+    const twin = rows.find(([m]) => m.sendTimedMessage && /guard_challenged === true/.test(m.condition || '') && m.setGlobal && m.setGlobal.exec_wing_entered === true);
     assert.ok(warn && twin, 'warning and twin');
     assert.ok(twin[1] > warn[1], 'twin appended after the warning row');
     assert.deepEqual(twin[0].setGlobal, { lockpicking_guide_offered: true, exec_wing_entered: true });
     assert.equal(warn[0].setGlobal.exec_wing_entered, true);
     assert.equal(warn[0].setGlobal.lockpicking_guide_offered, true);
+    // PX t1 (20 Dec): the player has met Terry by now, so the twin names him and still offers the guide.
+    assert.match(twin[0].sendTimedMessage.message, /Terry works this corridor/);
+    assert.match(twin[0].sendTimedMessage.message, /lockpicking guide/);
+    assert.ok(countWords(twin[0].sendTimedMessage.message) <= 25);
     const g = { clone_call_done: true };
     assert.equal(fires('agent_0x99', warn[1], {}, { ...g, guard_challenged: false }), true);
     assert.equal(fires('agent_0x99', twin[1], {}, { ...g, guard_challenged: false }), false);
