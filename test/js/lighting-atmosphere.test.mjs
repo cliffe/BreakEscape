@@ -15,7 +15,8 @@ const js = join(here, '../../public/break_escape/js');
 const dir = mkdtempSync(join(tmpdir(), 'lighting-atmo-'));
 const lightingSrc = readFileSync(join(js, 'systems/lighting.js'), 'utf8');
 writeFileSync(join(dir, 'constants.mjs'), readFileSync(join(js, 'utils/constants.js'), 'utf8'));
-writeFileSync(join(dir, 'conditional-text.mjs'), readFileSync(join(js, 'utils/conditional-text.js'), 'utf8'));
+writeFileSync(join(dir, 'parse-literal.mjs'), readFileSync(join(js, 'utils/parse-literal.js'), 'utf8'));
+writeFileSync(join(dir, 'conditional-text.mjs'), readFileSync(join(js, 'utils/conditional-text.js'), 'utf8').replace("'./parse-literal.js'", "'./parse-literal.mjs'"));
 writeFileSync(join(dir, 'lighting.mjs'), lightingSrc
   .replace("'../utils/constants.js'", "'./constants.mjs'")
   .replace("'../utils/conditional-text.js'", "'./conditional-text.mjs'")

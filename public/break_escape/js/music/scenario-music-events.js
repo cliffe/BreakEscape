@@ -179,7 +179,7 @@ let _endingOwnsMusic = false;
 // The ending was held by "Keep going": nothing shows until the player ends it, so a deferred aim screen must.
 let _endingHeld = false;
 export function endingOwnsMusic() { return _endingOwnsMusic; }
-export function _resetEndingMusicLock() { _endingOwnsMusic = false; _endingHeld = false; }
+export function _resetEndingMusicLock() { _endingOwnsMusic = false; _endingHeld = false; clearRefusedRetry(); }
 
 /**
  * Reload of a concluded game: play the track the live ending played with these
@@ -303,8 +303,96 @@ function switchIfConditionMet(entry, data) {
 
 let _endingCheckPending = false;
 
-/** Play a music event's track and, for an ending, the credits and the conclude request. */
-function playEntry(entry, data) {
+const NOT_YET_FALLBACK = 'There is still required work to finish. Check your objectives.';
+
+/** The "Not Yet" toast for a refused conclude: names only titles the objectives panel already shows. */
+function showNotYetToast(missing) {
+    if (!window.gameAlert) return;
+    let text;
+    try { text = window.endingCheck?.refusedToastText?.(missing, window.objectivesManager); } catch (e) { console.warn(`${TAG} toast text failed:`, e); }
+    window.gameAlert(text || NOT_YET_FALLBACK, 'warning', 'Not Yet', 6000);
+}
+
+// One retry after a refusal that named tasks: when the last of them completes and the player is
+// between scenes, the conclude is asked again once, and the ending plays if the server now agrees.
+// Not kept across a reload (no honest player route reaches a refusal; see docs/IDEAS_BACKLOG.md).
+let _refusedRetry = null;
+let _retryTiming = { quietMs: 1500, pollMs: 500 };
+export function _setRefusedRetryTiming(t) { _retryTiming = { ..._retryTiming, ...t }; }
+
+function clearRefusedRetry() {
+    const r = _refusedRetry;
+    _refusedRetry = null;
+    if (!r) return;
+    r.offs.forEach(fn => { try { fn(); } catch (e) { /* ignore */ } });
+    r.offs = [];
+    if (r.poll) clearInterval(r.poll);
+    r.poll = null;
+}
+
+function armRefusedRetry(entry, data, missing) {
+    clearRefusedRetry();
+    const tasks = (Array.isArray(missing) ? missing : []).filter(m => typeof m === 'string' && m.startsWith('task:')).map(m => m.slice(5));
+    const ed = window.eventDispatcher;
+    const known = window.objectivesManager?.taskIndex;
+    if (!tasks.length || !ed?.on || !tasks.every(id => known?.[id])) return;
+    const retry = { entry, data, tasks, offs: [], poll: null, quietSince: 0 };
+    _refusedRetry = retry;
+    const listen = (name, fn) => { ed.on(name, fn); retry.offs.push(() => ed.off?.(name, fn)); };
+
+    // Waits for a clear moment: no scene open, no call ringing or queued, held for a beat.
+    const tick = () => {
+        if (_refusedRetry !== retry || retry.firing) return;
+        const busy = !!window.objectivesManager?._sceneOpen?.()
+            || !!window.phoneRinger?.current?.()
+            || (window.phoneRinger?.queueLength?.() || 0) > 0;
+        if (busy) { retry.quietSince = 0; return; }
+        if (!retry.quietSince) { retry.quietSince = Date.now(); return; }
+        if (Date.now() - retry.quietSince >= _retryTiming.quietMs) fireRefusedRetry(retry);
+    };
+    const onTask = (payload) => {
+        if (_refusedRetry !== retry || retry.poll || payload?._reconcile) return;
+        const index = window.objectivesManager?.taskIndex;
+        if (!tasks.every(id => index?.[id]?.status === 'completed')) return;
+        listen('minigame_ended', () => setTimeout(tick, 0));
+        retry.poll = setInterval(tick, _retryTiming.pollMs);
+        tick();
+    };
+    tasks.forEach(id => listen(`objective_task_completed:${id}`, onTask));
+}
+
+async function fireRefusedRetry(retry) {
+    retry.firing = true;
+    if (retry.poll) clearInterval(retry.poll);
+    retry.poll = null;
+    const stillOurs = () => _refusedRetry === retry && !window.objectivesManager?._conclusionHandled && !_endingOwnsMusic;
+    if (!stillOurs()) { if (_refusedRetry === retry) clearRefusedRetry(); return; }
+    let result2;
+    try {
+        result2 = await concludeMission();
+    } catch (e) {
+        console.warn(`${TAG} Retried conclusion failed:`, e);
+        if (_refusedRetry === retry) clearRefusedRetry();
+        showNotYetToast([]);
+        return;
+    }
+    // Something else ended the mission, or a fresh credits trigger took over, while the request was out
+    if (!stillOurs()) { if (_refusedRetry === retry) clearRefusedRetry(); return; }
+    clearRefusedRetry();
+    if (result2.concluded || result2.refused) {
+        playEntry(retry.entry, retry.data, { knownResult: result2 });
+        return;
+    }
+    console.warn(`${TAG} Retried conclusion refused again; missing:`, result2.missing);
+    showNotYetToast(result2.missing);
+}
+
+/**
+ * Play a music event's track and, for an ending, the credits and the conclude request.
+ * `opts.knownResult`: the retry already asked the server; use its answer instead of asking again.
+ */
+function playEntry(entry, data, opts = {}) {
+    clearRefusedRetry();
     _endingHeld = false;
     const fade = entry.fade !== false; // default true
 
@@ -342,7 +430,16 @@ function playEntry(entry, data) {
     const audible = hasEnding ? whenEndingAudible(entry.track || entry.playlist, { mc: MusicController }) : null;
 
     // ── Music playback ────────────────────────────────────────────────────────
-    if (entry.track && entry.playlist) {
+    // A retried ending (knownResult) leaves its own track playing: asking again would restart it.
+    // "Playing" is read from the controller: the music may have moved on, or the track ended, since the refusal.
+    let alreadyPlaying = false;
+    if (opts.knownResult && hasEnding && entry.playlist) {
+        const st = MusicController.getState?.();
+        alreadyPlaying = !!st?.playing && st.playlist === entry.playlist && (!entry.track || st.trackTitle === entry.track);
+    }
+    if (alreadyPlaying) {
+        console.log(`${TAG} Retried ending: '${entry.playlist}' already playing`);
+    } else if (entry.track && entry.playlist) {
         console.log(`${TAG} Trigger '${entry.trigger}' → track '${entry.track}' in '${entry.playlist}' (fade=${fade})`);
         MusicController.playTrack(entry.track, entry.playlist, fade);
     } else if (entry.playlist) {
@@ -350,12 +447,12 @@ function playEntry(entry, data) {
         MusicController.switchPlaylist(entry.playlist, fade);
     }
 
-    if (hasEnding) rememberEndingTrack(entry);
+    if (hasEnding && !alreadyPlaying) rememberEndingTrack(entry);
 
     // ── Stop-after-one-track flag ─────────────────────────────────────────────
     // stopAfterTrack: stop music + auto-close visualiser (legacy)
     // autoStop:       stop music but keep visualiser open
-    if (entry.stopAfterTrack || entry.autoStop) {
+    if ((entry.stopAfterTrack || entry.autoStop) && !alreadyPlaying) {
         MusicController.stopAfterCurrentTrack();
     }
 
@@ -394,7 +491,7 @@ function playEntry(entry, data) {
         }));
 
         suspendRinger(true);
-        concludeMission().then((result) => {
+        (opts.knownResult ? Promise.resolve(opts.knownResult) : concludeMission()).then((result) => {
             // Decision made: restore normal auto-open behaviour for any later
             // victory playlist change.
             window.BondVisualiser?.setAutoOpenSuppressed?.(false);
@@ -430,14 +527,8 @@ function playEntry(entry, data) {
             suspendRinger(false);
             // deferToMusic: no credits will roll, so the aim's screen held back for them shows
             try { window.objectivesManager?.openDeferredConclusionScreen?.(); } catch (e) { console.warn(`${TAG} deferred screen failed:`, e); }
-            if (window.gameAlert) {
-                window.gameAlert(
-                    'Not finished yet -- there is outstanding work on their network before this is over.',
-                    'warning',
-                    'Not Yet',
-                    4000
-                );
-            }
+            showNotYetToast(result.missing);
+            armRefusedRetry(entry, data, result.missing);
         });
     }
 }
@@ -479,6 +570,7 @@ export function initScenarioMusicEvents(scenario) {
     // Remove any previously registered listeners from a prior call
     _cleanupFns.forEach(fn => fn());
     _cleanupFns = [];
+    clearRefusedRetry();
 
     const musicConfig = scenario?.music;
     if (!musicConfig?.events?.length) {

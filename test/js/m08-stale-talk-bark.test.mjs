@@ -4,7 +4,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { dirname, join } from 'node:path';
 import { rubySync } from './helpers/ruby-preload.mjs';
 
@@ -24,7 +24,7 @@ globalThis.window = { gameState: { globalVariables: {} }, eventDispatcher: { on(
 const mgr = readFileSync(join(js, 'systems/npc-manager.js'), 'utf8');
 const from = mgr.indexOf('function safeEvaluateCondition(');
 const to = mgr.indexOf('\n}\n', from) + 3;
-const { safeEvaluateCondition } = await import(dataUrl(mgr.slice(from, to) + '\nexport { safeEvaluateCondition };'));
+const { safeEvaluateCondition } = await import(dataUrl(`import { parseLiteral } from '${pathToFileURL(join(js, 'utils/parse-literal.js')).href}';\n` + mgr.slice(from, to) +'\nexport { safeEvaluateCondition };'));
 
 const all = [];
 for (const r of Object.values(sc.rooms)) for (const n of r.npcs || []) for (const m of n.eventMappings || []) all.push(m);

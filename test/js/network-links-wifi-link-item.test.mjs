@@ -14,7 +14,7 @@ const js = join(here, '../../public/break_escape/js');
 const dir = mkdtempSync(join(tmpdir(), 'nl-wifi-'));
 process.on('exit', () => rmSync(dir, { recursive: true, force: true }));
 mkdirSync(join(dir, 'systems')); mkdirSync(join(dir, 'utils'));
-for (const f of ['utils/conditional-text.js', 'systems/global-writer.js', 'utils/sync-before-fetch.js',
+for (const f of ['utils/conditional-text.js', 'utils/parse-literal.js','systems/global-writer.js', 'utils/sync-before-fetch.js',
     'utils/remote-host-text.js', 'systems/network-links.js']) {
     writeFileSync(join(dir, f), readFileSync(join(js, f), 'utf8'));
 }

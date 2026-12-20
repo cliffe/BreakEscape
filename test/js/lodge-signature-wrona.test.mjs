@@ -47,11 +47,13 @@ copy('systems/npc-los.js', 'npc-los.mjs');
 copy('systems/talk-busy.js', 'talk-busy.mjs');
 copy('minigames/phone-chat/phone-chat-speaker.js', 'phone-chat-speaker.mjs');
 copy('systems/npc-manager.js', 'npc-manager.mjs', (s) => s.replace("'./npc-los.js'", "'./npc-los.mjs'").replace("'./talk-busy.js'", "'./talk-busy.mjs'")
-    .replace("'../minigames/phone-chat/phone-chat-speaker.js'", "'./phone-chat-speaker.mjs'"));
+    .replace("'../minigames/phone-chat/phone-chat-speaker.js'", "'./phone-chat-speaker.mjs'")
+    .replace("'../utils/parse-literal.js'", `'${pathToFileURL(join(js, 'utils/parse-literal.js')).href}'`));
 copy('systems/npc-conversation-state.js', 'npc-conversation-state.mjs');
 copy('systems/global-writer.js', 'global-writer.mjs');
 copy('systems/social-influence.js', 'social-influence.mjs', (s) => s.replace("'./global-writer.js'", "'./global-writer.mjs'"));
-copy('utils/global-condition.js', 'global-condition.mjs');
+copy('utils/global-condition.js', 'global-condition.mjs',
+    (s) => s.replace("'./parse-literal.js'", `'${pathToFileURL(join(js, 'utils/parse-literal.js')).href}'`));
 copy('systems/scenario-triggers.js', 'scenario-triggers.mjs',
     (s) => s.replace("'../utils/global-condition.js'", "'./global-condition.mjs'").replace("'./global-writer.js'", "'./global-writer.mjs'"));
 globalThis.window = { gameState: { globalVariables: {} }, lockRef: (i) => i?.opens_lock, eventDispatcher: { on() {}, off() {}, emit() {} } };

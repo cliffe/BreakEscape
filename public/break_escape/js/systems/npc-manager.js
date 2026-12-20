@@ -4,6 +4,7 @@
 import { isInLineOfSight, drawLOSCone, clearLOSCone, getNPCFacingDirection, losVisualSuppressed, losVisualOutOfRoom, losCatchSpent } from './npc-los.js';
 import { playerIsTalking, playerIsBusy } from './talk-busy.js';
 import { classifyPhoneLine, phoneStepLines } from '../minigames/phone-chat/phone-chat-speaker.js';
+import { parseLiteral } from '../utils/parse-literal.js';
 
 // The InkEngine class, once imported: with it and the story cached, a knot bark builds the
 // NPC's engine with no await, so it can mark a gate refusal answered in time (R3 n4)
@@ -26,20 +27,6 @@ async function loadInkEngineClass() {
 function safeEvaluateCondition(conditionStr, eventData) {
   const value = eventData?.value;
   const name  = eventData?.name;
-
-  // Helper: parse a RHS literal token into a JS value
-  function parseLiteral(token) {
-    const t = token.trim();
-    if (t === 'true')  return true;
-    if (t === 'false') return false;
-    if (t === 'null')  return null;
-    if (t === 'undefined') return undefined;
-    const n = Number(t);
-    if (!isNaN(n) && t !== '') return n;
-    const strMatch = t.match(/^['"](.*)['"]$/);
-    if (strMatch) return strMatch[1];
-    return t;
-  }
 
   // Helper: follow a dotted path ("result.maxAttemptsReached") into an object.
   // Any missing link gives undefined rather than throwing.
