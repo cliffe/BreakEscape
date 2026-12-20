@@ -20,7 +20,8 @@ test('trainEnv drops the outer train settings and every TRAIN_CHECK_SKIP_* group
     assert.deepEqual(trainEnv(outer), { PATH: '/bin', HOME: '/h', TEST_JS_JOBS: '2', TRAIN_CHECK_JS_JOBS: '4', TRAIN_CHECK_SKIPPY: 'x' });
     assert.deepEqual(outer, before, 'the input is not changed');
     for (const k of ['TRAIN_CHECK_TIER', 'TRAIN_TIER_BASE', 'MAPDRIFT_BASE', 'SHELL_X', 'MERGE_BATCH', 'NODE_TEST_CONTEXT',
-        'TRAIN_CHECK_LOCK_ONLY', 'TRAIN_CHECK_PRINT_LOCK', 'TESTS_LOCK', 'TEST_JS_TIMINGS']) assert.ok(OUTER_TRAIN_VARS.includes(k), k);
+        'TRAIN_CHECK_LOCK_ONLY', 'TRAIN_CHECK_PRINT_LOCK', 'TESTS_LOCK', 'TEST_JS_TIMINGS', 'TRAIN_TIER_GATE',
+        'TRAIN_TIER_GATE_MAX_AGE', 'TRAIN_CHECK_PRINT_TIER']) assert.ok(OUTER_TRAIN_VARS.includes(k), k);
 });
 
 test('trainEnv reads process.env by default', () => {
