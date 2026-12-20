@@ -282,12 +282,13 @@ test('a later line shown clears the conversation-over state, so Skip no longer c
     assert.deepEqual(c.calls, []);
 });
 
-test('the conversation-over line is stamped when shown, and its text names Space', () => {
+test('the conversation-over line is stamped when shown, and the button reads Close', () => {
     const shown = [];
-    const self = { _pretext: null, params: {}, ui: { showDialogue: (t, s) => shown.push([t, s]) }, _conversationOverAt: 0 };
+    const self = { _pretext: null, params: {}, ui: { showDialogue: (t, s) => shown.push([t, s]), setContinueLabel: (t) => shown.push(['label', t]) }, _conversationOverAt: 0 };
     withClock(NOW, () => method('showConversationOverMessage', { whenSessionOverlayClosed: () => new Promise(() => {}) })
-        .call(self, '(Conversation ended - press Space or ESC to close)'));
+        .call(self, 'Tap Close or press Space.'));
     assert.equal(self._conversationOverAt, NOW);
-    assert.match(src, /press Space or ESC to close/);
-    assert.doesNotMatch(src, /\('\([^']*press ESC to (close|exit)/, 'no old engine line left');
+    assert.deepEqual(shown, [['Tap Close or press Space.', 'system'], ['label', 'Close']]);
+    assert.match(src, /export const END_PROMPT = 'Tap Close or press Space\.'/);
+    assert.doesNotMatch(src, /\('\([^']*press (Space or )?ESC to (close|exit)/, 'no old engine line left');
 });

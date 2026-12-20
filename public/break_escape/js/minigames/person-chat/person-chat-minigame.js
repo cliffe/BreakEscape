@@ -29,6 +29,9 @@ import { advanceDelayMs, readingTimeMs } from './dialogue-pacing.js';
 import { isSessionOverlayShowing, onSessionOverlayClosed, whenSessionOverlayClosed } from '../../utils/session-overlay-pause.js';
 import { displayDashes } from '../../utils/display-dashes.js';
 
+/** The one end-of-conversation prompt, for every path that ends a chat (touch first, keyboard second). */
+export const END_PROMPT = 'Tap Close or press Space.';
+
 // Auto-advance timing: readingTimeMs()/advanceDelayMs() in dialogue-pacing.js; this is only the scheduleDialogueAdvance default
 const DIALOGUE_AUTO_ADVANCE_DELAY = 5000; // Default delay in milliseconds for new dialogue text (5 seconds)
 const LINE_PRESS_GUARD_MS = 280; // A Skip/Space this soon after a line appears is ignored (it was for the line before)
@@ -915,7 +918,7 @@ export class PersonChatMinigame extends MinigameScene {
                 // Reached on re-talk to a restartOnRetalk:false NPC whose story had ended in
                 // this session, or whose restarted ink ends at once (a guard on a synced
                 // global, e.g. m01 Derek after the confrontation, once reloaded).
-                this.showConversationOverMessage('(End of conversation - press Space or ESC to exit)');
+                this.showConversationOverMessage(END_PROMPT);
                 console.log('🏁 Story has reached an end point');
                 return;
             }
@@ -1709,7 +1712,7 @@ export class PersonChatMinigame extends MinigameScene {
                     if (this.inkEngine && this.inkEngine.story) {
                         npcConversationStateManager.saveNPCState(this.npcId, this.inkEngine.story);
                     }
-                    this.showConversationOverMessage('(Conversation ended - press Space or ESC to close)');
+                    this.showConversationOverMessage(END_PROMPT);
                     console.log('🏁 Story has reached an end point');
                 } else if (result.canContinue) {
                     // No text but more content available - get next line
@@ -1741,7 +1744,7 @@ export class PersonChatMinigame extends MinigameScene {
                     if (this.inkEngine && this.inkEngine.story) {
                         npcConversationStateManager.saveNPCState(this.npcId, this.inkEngine.story);
                     }
-                    this.showConversationOverMessage('(Conversation ended - press Space or ESC to close)');
+                    this.showConversationOverMessage(END_PROMPT);
                     console.log('🏁 Story has reached an end point');
                 } else if (result.canContinue) {
                     // No visible text but more content available - get next line
@@ -1942,7 +1945,7 @@ export class PersonChatMinigame extends MinigameScene {
                     if (this.inkEngine && this.inkEngine.story) {
                         npcConversationStateManager.saveNPCState(this.npcId, this.inkEngine.story);
                     }
-                    this.showConversationOverMessage('(Conversation ended - press Space or ESC to close)');
+                    this.showConversationOverMessage(END_PROMPT);
                     console.log('🏁 Story has reached an end point');
                 }, 1000);
             } else if (originalResult.choices && originalResult.choices.length > 0) {
@@ -2018,7 +2021,7 @@ export class PersonChatMinigame extends MinigameScene {
                     if (this.inkEngine && this.inkEngine.story) {
                         npcConversationStateManager.saveNPCState(this.npcId, this.inkEngine.story);
                     }
-                    this.showConversationOverMessage('(Conversation ended - press Space or ESC to close)');
+                    this.showConversationOverMessage(END_PROMPT);
                     console.log('🏁 Story has reached an end point');
                     if (this._inkLaunchWaiting(nextLine.tags)) window.inkMinigameLaunch.flush();
                 }
@@ -2172,7 +2175,7 @@ export class PersonChatMinigame extends MinigameScene {
                 if (this.inkEngine && this.inkEngine.story) {
                     npcConversationStateManager.saveNPCState(this.npcId, this.inkEngine.story);
                 }
-                this.showConversationOverMessage('(Conversation ended - press Space or ESC to close)');
+                this.showConversationOverMessage(END_PROMPT);
                 console.log('🏁 Story has reached an end point');
                 return;
             }
@@ -2225,7 +2228,7 @@ export class PersonChatMinigame extends MinigameScene {
                         if (this.inkEngine && this.inkEngine.story) {
                             npcConversationStateManager.saveNPCState(this.npcId, this.inkEngine.story);
                         }
-                        this.showConversationOverMessage('(Conversation ended - press Space or ESC to close)');
+                        this.showConversationOverMessage(END_PROMPT);
                         console.log('🏁 Story has reached an end point');
                     } else {
                         // No text but story isn't ended - wait a bit and show message
@@ -2233,7 +2236,7 @@ export class PersonChatMinigame extends MinigameScene {
                         if (this.inkEngine && this.inkEngine.story) {
                             npcConversationStateManager.saveNPCState(this.npcId, this.inkEngine.story);
                         }
-                        this.showConversationOverMessage('(No more dialogue available - press Space or ESC to close)');
+                        this.showConversationOverMessage(END_PROMPT);
                     }
                 }), readingTimeMs(result.text));
             }
@@ -2259,6 +2262,8 @@ export class PersonChatMinigame extends MinigameScene {
             return;
         }
         this.ui.showDialogue(message, 'system');
+        // On a phone the button is the way out: it already closes on this line
+        this.ui.setContinueLabel('Close');
         this._conversationOverAt = Date.now();
         if (this.params.disableClose === true) {
             // Not under the session-resume overlay: the closing line stays up until Resume
