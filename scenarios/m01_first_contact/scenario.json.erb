@@ -520,6 +520,7 @@ password_hints = "Common passwords: Marketing123, Campaign2024, Viral_Dynamics_A
   ],
 
   "npcThoughts": false,
+  "closedToastOnSkip": true,
   "combat": { "fightDifficulty": "story" },
   "startRoom": "reception_area",
 
@@ -627,10 +628,14 @@ password_hints = "Common passwords: Marketing123, Campaign2024, Viral_Dynamics_A
               "bark": "Derek's on the news. Our Derek." },
             { "_comment": "R2-U8: the launch reaction is heard when the player is near her, without having to re-enter reception. Same line as the room_entered mapping above; each reads the other's latch (m01_sarah_launch_room_barked here, m01_sarah_launch_barked there) to stop a second copy. Appended so saved-game indices hold.",
               "eventPattern": "global_variable_changed:player_launched_attack",
-              "condition": "value === true && !globalVars.sarah_ko && !globalVars.m01_sarah_launch_room_barked",
+              "condition": "value === true && !globalVars.sarah_ko && !globalVars.m01_sarah_launch_room_barked && globalVars.m01_player_in_reception === true",
               "onceOnly": true, "delayMs": 4000, "whenPerceivable": true,
               "setGlobal": { "m01_sarah_launch_barked": true },
-              "bark": "My mum's just had an alert saying her hospital's closed. Is that real?" }
+              "bark": "My mum's just had an alert saying her hospital's closed. Is that real?" },
+            { "_comment": "R4: player presence for the launch card. whenPerceivable alone counted reception as perceivable from the main office camera, so her line showed as a toast while she was elsewhere. This latch holds the player's room (mapping conditions cannot read it); mapping 3 reads it, and a false condition at fire leaves onceOnly unspent, so the room_entered mapping above still gives the line on the next entry. Same pattern as m01_player_in_break_room. Appended so saved-game indices hold.",
+              "eventPattern": "room_entered:reception_area", "cooldown": 0, "setGlobal": { "m01_player_in_reception": true } },
+            { "_comment": "R4: leaving reception clears the presence latch. Generic room_entered, as for the break room latch. cooldown 0 so a quick in-out still sets and clears.",
+              "eventPattern": "room_entered", "condition": "data.roomId !== 'reception_area'", "cooldown": 0, "setGlobal": { "m01_player_in_reception": false } }
           ],
           "behavior": {
             "hostile": {
@@ -1878,11 +1883,13 @@ password_hints = "Common passwords: Marketing123, Campaign2024, Viral_Dynamics_A
               ],
               "onAbort": {
                 "setGlobal": { "player_aborted_attack": true, "ready_for_debrief": true },
-                "emitEvent": "attack_aborted"
+                "emitEvent": "attack_aborted",
+                "dismissBarksFrom": "agent_0x99"
               },
               "onLaunch": {
                 "setGlobal": { "player_launched_attack": true, "ready_for_debrief": true },
-                "emitEvent": "attack_launched"
+                "emitEvent": "attack_launched",
+                "dismissBarksFrom": "agent_0x99"
               },
               "abortConfirmText": "ABORT OPERATION SHATTER?\n\nThis will terminate all active attack vectors. The attack will not proceed.",
               "abortedText": "Abort confirmed. No fake emergency messages will be sent.",
@@ -2045,10 +2052,14 @@ password_hints = "Common passwords: Marketing123, Campaign2024, Viral_Dynamics_A
               "bark": "Derek's name is on every news site. Fake hospital alerts, casualty numbers, the lot. Was that you?" },
             { "_comment": "R2-U8 / N5: the launch reaction is heard when the player is near him, without having to re-enter the IT room. Same line as the room_entered mapping above; each reads the other's latch (m01_kevin_launch_room_barked here, m01_kevin_launch_barked there) to stop a second copy. whenPerceivable so it does not play off-screen. Appended so saved-game indices hold.",
               "eventPattern": "global_variable_changed:player_launched_attack",
-              "condition": "value === true && !globalVars.kevin_ko && !globalVars.m01_kevin_launch_room_barked",
+              "condition": "value === true && !globalVars.kevin_ko && !globalVars.m01_kevin_launch_room_barked && globalVars.m01_player_in_it_room === true",
               "onceOnly": true, "delayMs": 4000, "whenPerceivable": true,
               "setGlobal": { "m01_kevin_launch_barked": true },
-              "bark": "Every phone in the building just went off. Who sends that?" }
+              "bark": "Every phone in the building just went off. Who sends that?" },
+            { "_comment": "R4: player presence for the launch card, as for Sarah (m01_player_in_reception). Appended so saved-game indices hold.",
+              "eventPattern": "room_entered:it_room", "cooldown": 0, "setGlobal": { "m01_player_in_it_room": true } },
+            { "_comment": "R4: leaving the IT room clears the presence latch.",
+              "eventPattern": "room_entered", "condition": "data.roomId !== 'it_room'", "cooldown": 0, "setGlobal": { "m01_player_in_it_room": false } }
           ],
           "behavior": {
             "hostile": {
@@ -2773,6 +2784,8 @@ password_hints = "Common passwords: Marketing123, Campaign2024, Viral_Dynamics_A
     "field_guide_requested": false,
     "m01_derek_walk_seen": false,
     "m01_player_in_break_room": false,
+    "m01_player_in_reception": false,
+    "m01_player_in_it_room": false,
     "m01_derek_walk_done": false,
     "m01_break_room_visited": false,
     "m01_kevin_launch_barked": false,

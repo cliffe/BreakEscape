@@ -638,6 +638,20 @@ export default class NPCBarkSystem {
     return n;
   }
 
+  /**
+   * Close the toasts on screen from one contact. For a text that has done its job: HaX's abort-code
+   * card stayed up for its full reading time after the player pressed Launch or Abort on the device
+   * (m01 R4 PX), a card telling them to do what they have just done.
+   */
+  dismissBarksFrom(npcId) {
+    if (!npcId) return 0;
+    let n = 0;
+    for (const el of this._barkEls()) {
+      if (!el._removing && el._npcId === npcId) { this._removeBark(el); n++; }
+    }
+    return n;
+  }
+
   _hasPersistentCopy(payload) {
     // main.js builds the bark system before the NPC manager and never links them back,
     // so fall back to the global manager rather than waking the other this.npcManager paths
