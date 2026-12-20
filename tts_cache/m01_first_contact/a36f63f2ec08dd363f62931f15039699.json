@@ -1,13 +1,13 @@
 {
-  "key": "382314d872124339e4e2cc1c7acaf9e7",
-  "npc": "derek_lawson",
-  "text": "The people we picked believe any alert that looks official. They forward before they read.",
+  "key": "a36f63f2ec08dd363f62931f15039699",
+  "npc": "derek_lawson_walkon",
+  "text": "You've been in my server room. I'll want to know why.",
   "voice": "Algieba",
   "style": "Confident, slightly menacing corporate executive in his late forties. Speak with a consistent British Received Pronunciation accent throughout — do not shift to any other accent. Use a deep, authoritative voice at a measured pace.",
   "language": "en-GB",
   "model": "gemini-3.8-flash-tts",
   "scenario": "m01_first_contact",
   "source": "generate",
-  "generated": "2026-12-19",
-  "recorded_at": "2026-12-19T10:58:25Z"
+  "generated": "2026-12-20",
+  "recorded_at": "2026-12-20T03:18:37Z"
 }

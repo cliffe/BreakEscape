@@ -225,7 +225,7 @@ function threatFor(mission, globals) {
 }
 
 test('m01 win reads CONTAINED although a credit line says "Identity compromised"', { skip: skipRuby }, () => {
-    const globals = { all_tasks_complete: true, closing_debrief_done: true, maya_identity_protected: false };
+    const globals = { all_tasks_complete: true, closing_debrief_done: true, maya_identity_protected: false, talked_to_maya: true };
     const found = replayEndingEntry(endingEntries('m01_first_contact'), globals, (c, d) => evalIn(globals, d)(c));
     const lines = found.sequence;
     assert.ok(lines.some(l => /Identity compromised/.test(l.text) && l.style === 'entry'), 'the real win credits carry the compromised entry line');
