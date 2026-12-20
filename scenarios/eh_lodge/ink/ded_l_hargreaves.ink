@@ -36,6 +36,7 @@ VAR doom_threshold_stirs = false // Synced scenario global: the tide has crossed
 VAR hargreaves_tide_noted = false
 VAR lodge_lure_forum_landed = false // Synced scenario global (P5: the lure's landing, read for one line only)
 VAR ded_l_hargreaves_questions = 0
+VAR hargreaves_bag_asked = false // NPC-local, saved with their variables: the bag refusal was heard (a reload keeps it, a knot read count would not)
 VAR hargreaves_thesis_heard = false // NPC-local, saved with their variables: this small-talk topic was heard (a reload keeps it, a knot read count would not)
 VAR hargreaves_joining_heard = false // NPC-local, saved with their variables: this small-talk topic was heard (a reload keeps it, a knot read count would not)
 VAR hargreaves_lodge_heard = false // NPC-local, saved with their variables: this small-talk topic was heard (a reload keeps it, a knot read count would not)
@@ -236,7 +237,7 @@ Mei Lin Hargreaves: I always use a date that matters to me for the PIN, and I ca
 + {not hargreaves_ask_shut and not se_intel_lodge_hs_hargreaves_menon_deepone and not ded_l_hargreaves_cold and not hargreaves_went_cold and not ded_l_hargreaves_gossip_refused} [Who runs the forum?] -> hargreaves_gossip
 + {ded_l_hargreaves_questions > 0 and not hargreaves_ask_shut and not ded_l_hargreaves_cold and not hargreaves_went_cold and hargreaves_ask_open()} [What do you make of the other members?] -> hargreaves_ask_about
 + {lodge_hargreaves_pretext_ok and hargreaves_thesis_heard and not se_intel_lodge_hargreaves_w and not hargreaves_trick_done and not hargreaves_trick_won and not hargreaves_show_won and not ded_l_hargreaves_show_refused and not ded_l_hargreaves_cold and not hargreaves_went_cold and not hargreaves_done()} [I'm after the same restricted volume. Did you photograph the plates?] -> hargreaves_trick
-+ {not hargreaves_bag and not ded_l_hargreaves_cold and not hargreaves_went_cold} [What's in the tote?] -> hargreaves_bag
++ {not hargreaves_bag_asked and not ded_l_hargreaves_cold and not hargreaves_went_cold} [What's in the tote?] -> hargreaves_bag
 + {pq_ded_l_hargreaves_ready and not pq_ded_l_hargreaves_handed and not hargreaves_done()} [I've found your phone.] -> hargreaves_hand_over
 + {pq_ded_l_hargreaves_early and not pq_ded_l_hargreaves_handed and not hargreaves_done()} [I've found your phone.] -> hargreaves_early
 + [I'll let you get back to it.] -> hargreaves_leave
@@ -419,6 +420,7 @@ Mei Lin Hargreaves: Okay. Fine. Since you really want to. #delivery: reluctant
 ->->
 
 === hargreaves_bag ===
+~ hargreaves_bag_asked = true
 Mei Lin Hargreaves: My tote? Sorry, it's a mess and it's private.
 -> hub.topics
 
