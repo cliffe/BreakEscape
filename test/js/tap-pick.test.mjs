@@ -697,7 +697,8 @@ test('overlapStandPoint: a hit\'s reach span joins its centre; the box is not cu
 test('player.js and game.js: a far tap\'s walk passes { avoidNpcs } to every player line-of-sight test (R3 m1)', () => {
     const player = readFileSync(join(js, 'core/player.js'), 'utf8');
     assert.match(player, /export function movePlayerToPoint\(x, y, opts = null\)/);
-    assert.match(player, /playerLosOpts = opts\?\.avoidNpcs \? \{ avoidNpcs: true \} : null;/);
+    // a stall replan also smooths NPC-aware (its route was built round bodies)
+    assert.match(player, /playerLosOpts = \(opts\?\.avoidNpcs \|\| replan\) \? \{ avoidNpcs: true \} : null;/);
     assert.equal((player.match(/hasPlayerLineOfSight\([^;]*playerLosOpts\)/g) || []).length, 3);
     assert.match(player, /smoothWorldPathForPlayer\(cx, cy, path, true, playerLosOpts\)/);
     const game = readFileSync(join(js, 'core/game.js'), 'utf8');

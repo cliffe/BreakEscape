@@ -194,7 +194,7 @@ The stair lock records whose login opens it. Mine would be the first trace of me
     Pieter Vos is in the gallery to collect Zero Day's early copy of the database at four.
     Zero Day sold me St. Catherine's, and they'll sell every hospital hole in that copy to anyone who pays.
     -> ghost_close_got
-+ [No. HaX can open it without you{ghost_gift != "card" and ghost_gift != "code": , and I'll go without the name}.]
++ [No. HaX can open it without you{ghost_gift != "card" and ghost_gift != "code":, and I'll go without the name}.]
     ~ ghost_second = "declined"
     ~ ghost_second_done = true
     I'm not in the bunker. I'm logged in to their duty desk from outside.
