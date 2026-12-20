@@ -102,7 +102,10 @@ VAR minder_fighting = false      // Synced scenario global (post-engine follow-u
 VAR console_warned = false       // Synced scenario global (scenario design R1, m10)
 VAR console_tripped = false      // Synced scenario global (scenario design R1, m10)
 VAR minder_walked = false        // Synced scenario global (struggling run A, S1)
+VAR minder_challenged = false    // Synced scenario global (round 2, R2-m7): the minder has turned the player back; they are in the wing
 VAR resolve_aim_open = false     // Synced scenario global (puzzle chains m5): the player has been in Satoshi's office
+VAR satoshi_office_entered = false // Synced scenario global: first entry to Satoshi's office
+VAR hax_cover_said = false      // Synced scenario global (PX m06 leg 3 t-b): the recap gave the FCA cover; the briefing-close text skips
 VAR signing_record_found = false // Synced scenario global (puzzle chains D2): the signing case is open
 VAR server_room_entered = false   // Synced scenario global (regression M4): the server room door is open
 VAR ghost_told = false         // local: the Satoshi's Ghost / Ghost Protocol clarification has been spoken
@@ -350,6 +353,9 @@ Try the other way first.
     Nothing done so far.
 }
 {not guard_resolved:
+    // PX m06 leg 3 t-b: hax_cover_said stops the briefing-close timed text
+    // (skipIfGlobal, checked at delivery) repeating this cover in the thread.
+    ~ hax_cover_said = true
     You're FCA, on a routine visit. You want Dr Irina Volkova, the CTO, on the trading floor.
     There's a guard on the checkpoint. You've an appointment, so act like it.
 - else:
@@ -418,13 +424,26 @@ Try the other way first.
                                 Volkova has the spare executive badge. She's on the trading floor. The wing is east of the data centre.
                             }
                         - else:
-                            You've the badge. East door of the data centre.
-                            {not minder_passed and not minder_ko and not minder_fighting and not minder_walked and not resolve_aim_open:
-                                Satoshi keeps a minder on that corridor. The minder's at Satoshi's door tonight, and the FCA line won't open it.
-                                {irina_recruited and not irina_ko:
-                                    Volkova's word will get you past him.
+                            {recap_in_wing():
+                                You've the badge.
+                                {not minder_passed and not minder_ko and not minder_fighting and not minder_walked and not resolve_aim_open:
+                                    Satoshi keeps a minder on that corridor. The minder's at Satoshi's door tonight, and the FCA line won't open it.
+                                    {irina_recruited and not irina_ko:
+                                        Volkova's word will get you past him.
+                                    }
+                                    Or show him the casualty line on the fund, or fight him.
+                                - else:
+                                    He's in the corner office. The wallet's your call in there.
                                 }
-                                Or show him the casualty line on the fund, or fight him.
+                            - else:
+                                You've the badge. East door of the data centre.
+                                {not minder_passed and not minder_ko and not minder_fighting and not minder_walked and not resolve_aim_open:
+                                    Satoshi keeps a minder on that corridor. The minder's at Satoshi's door tonight, and the FCA line won't open it.
+                                    {irina_recruited and not irina_ko:
+                                        Volkova's word will get you past him.
+                                    }
+                                    Or show him the casualty line on the fund, or fight him.
+                                }
                             }
                         }
                     - else:
@@ -456,6 +475,11 @@ Try the other way first.
 
 === function recap_met_irina ===
 ~ return exchange_infiltrated or irina_ko or irina_fate_decided or found_password_lists or irina_badge_obtained or irina_badge_cloned or server_room_entered or flag1_submitted or found_architects_fund
+
+// No scenario global is set on entering the executive wing. These already mean
+// the player has reached the minder, the office, or been turned back in the wing.
+=== function recap_in_wing ===
+~ return minder_challenged or minder_passed or minder_ko or minder_fighting or minder_walked or resolve_aim_open or satoshi_office_entered or signing_case_tried or executive_safe_opened
 
 === function h_bring ===
 ~ return ready_to_extract && not start_debrief_cutscene
@@ -721,8 +745,12 @@ That's the vault account.
 
 === on_network_choices ===
 + [What about the wallet?]
-    Your call, in his office. Freeze it and the balances stop.
-    Watch it and they reach the cells, and we learn who the cells are.
+    {reacted_fund:
+        Same call as before. His office, your choice.
+    - else:
+        Your call, in his office. Freeze it and the balances stop.
+        Watch it and they reach the cells, and we learn who the cells are.
+    }
     #exit_conversation
     -> hub
 + {not satoshi_confronted} [I'm going in.]
