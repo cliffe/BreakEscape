@@ -304,7 +304,8 @@ export default class NPCManager {
     this._delayedBarkLives = new Map(); // npcId -> Map(timer key -> life): barkDelay timers whose cancel releases the once-only flag (m4)
     this._delayedBarkSeq = 0;          // key counter for barkDelay timers kept in _delayedMappings
     this._earshotSeq = 0;              // key counter for earshot waits kept in _delayedMappings
-    this._earshotWaitBySeq = new Map(); // seq -> Map(eventKey -> { barkDelay, order }): presence members waiting for earshot
+    this._earshotWaitBySeq = new Map(); // seq -> Map(eventKey -> { barkDelay, shownAt }): exchange members waiting for earshot
+    this._earshotLiveByKey = new Map(); // eventKey -> { npcId, timerKey, life }: one live earshot wait per mapping
     this._roomEnteredSeq = 0;          // one number per room_entered dispatch, stamped on its eventData
     this._exchangeBySeq = new Map();   // seq -> { room, members: Map(eventKey -> { npcId, barkDelay, shown }) }
     this._dueMarks = new Map();        // npcId -> Set(eventKey): bark mappings parked behind a minigame (B1)
@@ -1709,6 +1710,7 @@ export default class NPCManager {
     // is not lost. destroy() ends the manager, so it releases nothing.
     if (lives) for (const [key, life] of lives) if (pending.has(key)) {
       this._clearEarshotWait(life);
+      if (life?.eventKey) this._earshotLiveByKey.delete(life.eventKey);
       if (!destroying) { try { life.onDropped?.(); } catch (e) { console.warn('[NPCManager] bark release failed', e); } }
     }
   }
@@ -3037,6 +3039,21 @@ export default class NPCManager {
     return true;
   }
 
+  /** Drop a live earshot wait for this mapping without changing the count: a newer fire owns it. */
+  _replaceEarshotWait(eventKey) {
+    const live = eventKey ? this._earshotLiveByKey.get(eventKey) : null;
+    if (!live) return;
+    const pending = this._delayedMappings.get(live.npcId);
+    const lives = this._delayedBarkLives.get(live.npcId);
+    if (pending?.has(live.timerKey)) {
+      clearTimeout(pending.get(live.timerKey));
+      pending.delete(live.timerKey);
+    }
+    lives?.delete(live.timerKey);
+    this._clearEarshotWait(live.life);
+    this._earshotLiveByKey.delete(eventKey);
+  }
+
   /**
    * A presence bark whose speaker is in the player's room but off camera or beyond earshot waits here,
    * unshown and unspent, until the player can see and hear them; then show() runs. Polled every
@@ -3046,6 +3063,7 @@ export default class NPCManager {
    * life in _delayedBarkLives, so _cancelDelayedMappings gives the count back too.
    */
   _awaitEarshot(npcId, presenceRoom, eventPattern, life, stillValid, show) {
+    if (life?.eventKey) this._replaceEarshotWait(life.eventKey);
     const since = Date.now();
     if (!this._delayedMappings.has(npcId)) this._delayedMappings.set(npcId, new Map());
     const pending = this._delayedMappings.get(npcId);
@@ -3053,18 +3071,21 @@ export default class NPCManager {
     const lives = this._delayedBarkLives.get(npcId);
     const key = `earshot:${++this._earshotSeq}`;
     this._markEarshotWait(life);
+    if (life?.eventKey) this._earshotLiveByKey.set(life.eventKey, { npcId, timerKey: key, life });
     console.log(`👂 Presence bark of ${eventPattern} for ${npcId} waits: the player cannot see or hear them yet`);
+    const forget = () => { if (life?.eventKey && this._earshotLiveByKey.get(life.eventKey)?.timerKey === key) this._earshotLiveByKey.delete(life.eventKey); };
     const drop = (why, gone = false) => {
       console.log(`⏭️ Presence bark of ${eventPattern} for ${npcId} dropped: ${why}`);
       this._clearEarshotWait(life);
+      forget();
       if (gone) (life?.onGone || life?.onDropped)?.();
       else life?.onDropped?.();
     };
     const arm = () => { pending.set(key, setTimeout(tick, NPCManager.EARSHOT_POLL_MS)); if (life) lives.set(key, life); };
     const tick = () => {
       pending.delete(key); lives.delete(key);
-      if (this.barkSystem?.silenced) { this._clearEarshotWait(life); return; }   // mission over: neither shown nor released
-      if (this._presenceLapsed(npcId, presenceRoom, eventPattern, null, life)) return;   // left the room: dropped there
+      if (this.barkSystem?.silenced) { this._clearEarshotWait(life); forget(); return; }   // mission over: neither shown nor released
+      if (this._presenceLapsed(npcId, presenceRoom, eventPattern, null, life)) { forget(); return; }   // left the room: dropped there
       const npc = this.getNPC(npcId);
       const npcRoom = window.npcBehaviorManager?.getBehavior?.(npcId)?.roomId ?? npc?.roomId ?? null;
       if (!npc || (npcRoom != null && npcRoom !== presenceRoom)) return drop(`NPC left ${presenceRoom}`, true);
@@ -3074,7 +3095,7 @@ export default class NPCManager {
       try { valid = typeof stillValid !== 'function' || stillValid() !== false; } catch (e) { valid = true; }   // a throw keeps it, as the bark system does
       if (!valid) return drop('condition no longer holds');
       if (Date.now() - since > NPCManager.OWED_BARK_MAX_MS) return drop('the player never came within earshot');
-      if (!this._earshotHolds(npcId, presenceRoom, eventPattern, life)) { this._markEarshotShown(life); show(); return; }
+      if (!this._earshotHolds(npcId, presenceRoom, eventPattern, life)) { this._markEarshotShown(life); forget(); show(); return; }
       arm();
     };
     arm();
@@ -3151,7 +3172,10 @@ export default class NPCManager {
    * the once-only commit and release; null for a held state-only run and for no bark.
    */
   _speakMappingBark(npcId, npc, eventPattern, config, eventData, reaction, life, presenceRoom = null) {
-    if (presenceRoom && life) life.presence = presenceRoom;
+    if (presenceRoom && life) {
+      life.presence = presenceRoom;
+      this._replaceEarshotWait(life.eventKey);   // a fresh fire of a repeating mapping supersedes its old wait
+    }
     if (presenceRoom) this._noteExchangeMember(eventData, presenceRoom, npcId, eventPattern, config);
     // If bark text is provided, show it directly
     if (this.barkSystem && (config.bark || config.message)) {
@@ -5290,6 +5314,7 @@ export default class NPCManager {
     this.stopTimedMessages();
     for (const npcId of [...new Set([...this._delayedMappings.keys(), ...this._dueMarks.keys(), ...this._reactionTokens.keys()])]) this._cancelDelayedMappings(npcId, { destroying: true });
     this._earshotWaitBySeq.clear();
+    this._earshotLiveByKey.clear();
     clearTimeout(this._scriptedCallTimer);
     this._scriptedCallTimer = null;
     this._scriptedCallQueue = [];

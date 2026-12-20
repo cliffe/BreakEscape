@@ -940,6 +940,43 @@ test('m2 held later member keeps the authored stagger after the blocker shows', 
     });
 });
 
+test('m3 dart out and back inside one poll on a repeating mapping shows once', async () => {
+    await withPoll(async () => {
+        NPCManager.EARSHOT_POLL_MS = 200;
+        const t = setup({ eventPattern: 'room_entered:hall', bark: LINE, cooldown: 0, delayMs: 20 });
+        view(false);
+        t.fire({});
+        await sleep(50);
+        leave();
+        window.currentPlayerRoom = 'hall';
+        window.lastPlayerRoom = 'hall';
+        t.fire({});
+        view(true);
+        await sleep(250);
+        assert.deepEqual(said, [LINE], 'shows once');
+        t.m._cancelDelayedMappings('guard');
+    });
+});
+
+test('m3 dart out and back, speaker still unseen: the new wait replaces the old, one bubble', async () => {
+    await withPoll(async () => {
+        NPCManager.EARSHOT_POLL_MS = 200;
+        const t = setup({ eventPattern: 'room_entered:hall', bark: LINE, cooldown: 0, delayMs: 20 });
+        view(false);
+        t.fire({});
+        await sleep(50);
+        leave();
+        window.currentPlayerRoom = 'hall';
+        window.lastPlayerRoom = 'hall';
+        t.fire({});
+        await sleep(40);
+        view(true);
+        await sleep(450);
+        assert.deepEqual(said, [LINE], 'shows once');
+        t.m._cancelDelayedMappings('guard');
+    });
+});
+
 test('E18 mixed mapping: NPC leaves while waiting, re-enter does not toast', async () => {
     await withPoll(async () => {
         const t = setup({ ...presence, delayMs: 20, setGlobal: { seen: true } });
