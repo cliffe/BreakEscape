@@ -2454,7 +2454,13 @@ export default class NPCManager {
     // [Phase 3] Handle NPC visibility toggle (delayed NPC appearance)
     if (config.setVisible !== undefined && window.npcBehaviorManager) {
       const visible = config.setVisible === true || config.setVisible === 'true';
-      window.npcBehaviorManager.setNPCVisible(npcId, visible);
+      // m01 R6 (B): a hide ends any walk first. A walk-in left running behind a hidden sprite stalled,
+      // then timed out and showed the NPC at its target with npc_arrived, wherever the player had gone.
+      // A walk-out on camera fades where it stands instead of blinking out; the fade hides it.
+      const cut = !visible && typeof window.npcBehaviorManager.cancelWalk === 'function'
+        ? window.npcBehaviorManager.cancelWalk(npcId) : null;
+      if (cut === 'fading') this.recordNpcVisibility(npcId, false, { persistOnly: true });
+      else window.npcBehaviorManager.setNPCVisible(npcId, visible);
       console.log(`👁️ setVisible: ${npcId} → ${visible ? 'VISIBLE' : 'HIDDEN'}`);
     }
 

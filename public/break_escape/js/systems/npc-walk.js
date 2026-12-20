@@ -1027,7 +1027,21 @@ export function installNpcWalk(manager, env = {}) {
         const home = homeRoomOf(id, behavior);
         // An NPC in a dormant preview room is, in a plain game, an NPC in an unloaded room: hidden at once.
         // Walking it out would open a door and wake the room early (preload must not change that).
-        if (!behavior || !sprite || !E.rooms()[home] || (cur?.dir === 'in' && !sprite.visible) || E.isDormant?.(id)) {
+        const instantWhy = !behavior ? 'no behaviour' : !sprite ? 'no sprite' : !E.rooms()[home] ? `home room ${home} not loaded`
+            : (cur?.dir === 'in' && !sprite.visible) ? 'walk-in not shown yet' : E.isDormant?.(id) ? 'dormant room' : null;
+        if (instantWhy) {
+            const p = sprite ? bodyPos(behavior) : null;
+            if (instantWhy === 'dormant room' && sprite.visible && p && inView(p.x, p.y, sprite)) {
+                // m01 R6 (C): never blink out in place on screen. A dormant walker on camera fades
+                // where it stands: still no door opened and no room woken.
+                log(`${id}: walk-out on camera from a dormant room, fading in place`);
+                const w = startWalk(id, 'out', opts, behavior);
+                nm?.recordNpcVisibility?.(id, false, { persistOnly: true });
+                E.requestSync();
+                fadeOutAndEnd(w, 'faded');
+                return w.promise;
+            }
+            log(`${id}: walk-out hidden at once (${instantWhy})`);
             manager.setNPCVisible(id, false);
             emit(`npc_left:${id}`, { npcId: id, to: typeof opts.to === 'string' ? opts.to : null, how: 'instant' });
             return settled('instant');
@@ -1064,10 +1078,53 @@ export function installNpcWalk(manager, env = {}) {
         }
     }
 
+    /**
+     * m01 R6 (B): a walk-in whose NPC a mapping has hidden since it started. Its body is off, so it
+     * stalls, and the stall or timeout used to show it at the target and report npc_arrived: the
+     * walker (and its held line) came back wherever the player had gone. End it 'cancelled' instead.
+     * Walk-ins only: a walk-out records hidden at its trigger, so this is true during every walk-out.
+     */
+    function cancelIfHiddenIn(w) {
+        if (w.dir !== 'in' || !E.npcManager()?.isHiddenByMapping?.(w.id)) return false;
+        log(`${w.id}: walk-in hidden by a mapping, cancelled (no arrival)`);
+        w.behavior.cancelMove?.();
+        endWalk(w, 'cancelled');
+        return true;
+    }
+
+    /**
+     * Stop an NPC's walk because a mapping hides it (npc-manager setVisible false). In: cancelled, no
+     * npc_arrived. Out: npc_left still fires; on camera it fades where it stands, so it never blinks out.
+     * Returns 'cancelled' | 'fading' | 'left' | null (no walk). After 'fading' the fade hides the NPC.
+     */
+    function cancelWalk(id) {
+        const w = walks.get(id);
+        if (!w || w.done) return null;
+        if (w.dir === 'in') {
+            log(`${id}: walk-in cancelled by a hide (no arrival)`);
+            w.behavior.cancelMove?.();
+            endWalk(w, 'cancelled');
+            return 'cancelled';
+        }
+        if (w.phase === 'fading') return 'fading';
+        const sprite = w.behavior.sprite;
+        const p = bodyPos(w.behavior);
+        if (sprite?.visible && inView(p.x, p.y, sprite)) {
+            log(`${id}: walk-out cut short by a hide, fading where it stands`);
+            w.behavior.cancelMove?.();
+            fadeOutAndEnd(w, 'faded');
+            return 'fading';
+        }
+        log(`${id}: walk-out cut short by a hide, out of view`);
+        hideAndHome(w, w.how === 'walked' ? 'walked' : 'faded');
+        return 'left';
+    }
+
     function onTimeout(w) {
         const { behavior } = w;
         const sprite = behavior.sprite;
         log(`${w.id}: walk-${w.dir} timed out after ${w.timeoutMs} ms`);
+        if (cancelIfHiddenIn(w)) return;
         if (w.dir === 'out') { behavior.cancelMove?.(); w.phase = 'timeout'; fadeOutAndEnd(w, 'faded'); return; }
         behavior.cancelMove?.();
         if (w.phase === 'choosing') manager.setNPCVisible(w.id, true);
@@ -1090,6 +1147,7 @@ export function installNpcWalk(manager, env = {}) {
         const { behavior } = w;
         const p = bodyPos(behavior);
         log(`${w.id}: no progress for ${WALK_STALL_MS} ms (stall ${w.stalls}), re-planning`);
+        if (cancelIfHiddenIn(w)) return;
         if (w.dir === 'out') { behavior.cancelMove?.(); replanOut(w); return; }
         if (w.stalls === 1 && w.resume) { behavior.cancelMove?.(); openWalkerDoor(w); w.resume(); return; }
         if (w.stalls <= 3 && w.how === 'walked' && !inView(p.x, p.y, behavior.sprite)) {
@@ -1186,6 +1244,7 @@ export function installNpcWalk(manager, env = {}) {
     manager.walkNPCIn = walkNPCIn;
     manager.walkNPCOut = walkNPCOut;
     manager.isWalkingOut = (id) => walks.get(id)?.dir === 'out';
+    manager.cancelWalk = cancelWalk;
     manager._walkTick = tick;
     return manager;
 }
