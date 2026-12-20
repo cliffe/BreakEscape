@@ -342,12 +342,22 @@ test('two pickups 1 s apart keep each wave in order and drop nothing', async () 
     }
 });
 
+function queueUnlockAsCurrent(m, task) {
+    m.taskIndex.hold_a = { taskId: 'hold_a', title: 'Hold A', status: 'completed' };
+    m.taskIndex.hold_b = { taskId: 'hold_b', title: 'Hold B', status: 'completed' };
+    m.showTaskCompleteNotification(m.taskIndex.hold_a);
+    m.showTaskCompleteNotification(m.taskIndex.hold_b);
+    m.showTaskUnlockedNotification(task);
+    mock.timers.tick(5400);
+    mock.timers.tick(5400);
+}
+
 test('an unlock toast cut by a pickup is shown exactly once when the task is on the panel', async () => {
     mock.timers.enable({ apis: ['setTimeout', 'Date'] });
     try {
         const m = manager();
         m.taskIndex.find_ledger = { taskId: 'find_ledger', title: 'Find the ledger', status: 'active' };
-        m.showTaskUnlockedNotification(m.taskIndex.find_ledger);
+        queueUnlockAsCurrent(m, m.taskIndex.find_ledger);
         assert.equal(toasts.filter((t) => /Find the ledger/.test(t.message)).length, 1);
         m.handleItemPickup({
             itemType: 'text_file',
@@ -373,8 +383,8 @@ test('an unlock toast cut before it was readable is replayed once', async () => 
     mock.timers.enable({ apis: ['setTimeout', 'Date'] });
     try {
         const m = manager();
-        m.showTaskUnlockedNotification({ taskId: 'unread_unlock', title: 'A task the panel does not hold', status: 'active' });
-        assert.equal(toasts.length, 1);
+        queueUnlockAsCurrent(m, { taskId: 'unread_unlock', title: 'A task the panel does not hold', status: 'active' });
+        assert.equal(toasts.filter((t) => /A task the panel does not hold/.test(t.message)).length, 1);
         m.handleItemPickup({
             itemType: 'text_file',
             itemId: 'm06_password_dictionary',
