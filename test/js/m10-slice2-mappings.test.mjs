@@ -64,7 +64,8 @@ test('door-log text lands on security_office entry, and the gallery jam fallback
     const last = maps[vi];
     assert.match(last, /Voltage goes down against his own switchgear/);
     assert.match(last, /"onceOnly": true/);
-    const kos = maps.slice(vi + 1);
+    // m10 R4 appends later rows (console catch-up, casualty sheet, door-log twin) after these three; the three stay in place.
+    const kos = maps.slice(vi + 1, vi + 4);
     assert.equal(kos.length, 3);
     assert.match(kos[0], /player_ko.*"condition": "false"/);
     assert.match(kos[1], /data\.cause\.npcId === 'reinforcement_a'/);
