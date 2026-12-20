@@ -3563,8 +3563,7 @@ export class PhoneChatMinigame extends MinigameScene {
     closeConversation() {
         console.log('🔙 Closing conversation');
         this._resetSkip();
-        // A pretext call returns here, before _hungUpEarly is set below: it is not a ringer call, so it never leaves a Call back
-        if (this._pretext) return this._leavePretextCall();
+        if (this._pretext) return this._leavePretextCall();   // not a ringer call: returns before _hungUpEarly
 
         this._flushPendingMessages();
         this._callVoice?.stop();   // a voiced call's line stops with the thread
