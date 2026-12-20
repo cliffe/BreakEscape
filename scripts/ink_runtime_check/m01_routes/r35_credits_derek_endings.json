@@ -1,0 +1,103 @@
+{
+ "steps": [
+  {
+   "note": "R35: credits personnel rows. Each Derek ending shows exactly one Derek row: recruit ('Refused to cooperate'), expose, arrest, surrender."
+  },
+  {
+   "set": {
+    "derek_confronted": true,
+    "derek_fight_triggered": false,
+    "derek_surrendered": false,
+    "derek_ko_unprovoked": false,
+    "final_choice": "recruit"
+   }
+  },
+  {
+   "credits": true
+  },
+  {
+   "said": [
+    "DEREK LAWSON: Refused to cooperate"
+   ],
+   "notSaid": [
+    "DEREK LAWSON: Neutralised",
+    "DEREK LAWSON: Surrendered",
+    "DEREK LAWSON: Arrested",
+    "DEREK LAWSON: Exposed",
+    "DEREK LAWSON: Knocked out"
+   ]
+  },
+  {
+   "set": {
+    "derek_confronted": true,
+    "derek_fight_triggered": false,
+    "derek_surrendered": false,
+    "derek_ko_unprovoked": false,
+    "final_choice": "expose"
+   }
+  },
+  {
+   "credits": true
+  },
+  {
+   "said": [
+    "DEREK LAWSON: Exposed"
+   ],
+   "notSaid": [
+    "DEREK LAWSON: Neutralised",
+    "DEREK LAWSON: Surrendered",
+    "DEREK LAWSON: Arrested",
+    "DEREK LAWSON: Refused to cooperate",
+    "DEREK LAWSON: Knocked out"
+   ]
+  },
+  {
+   "set": {
+    "derek_confronted": true,
+    "derek_fight_triggered": false,
+    "derek_surrendered": false,
+    "derek_ko_unprovoked": false,
+    "final_choice": "arrest"
+   }
+  },
+  {
+   "credits": true
+  },
+  {
+   "said": [
+    "DEREK LAWSON: Arrested"
+   ],
+   "notSaid": [
+    "DEREK LAWSON: Neutralised",
+    "DEREK LAWSON: Surrendered",
+    "DEREK LAWSON: Refused to cooperate",
+    "DEREK LAWSON: Exposed",
+    "DEREK LAWSON: Knocked out"
+   ]
+  },
+  {
+   "set": {
+    "derek_confronted": true,
+    "derek_fight_triggered": false,
+    "derek_surrendered": true,
+    "derek_ko_unprovoked": false,
+    "final_choice": "surrender"
+   }
+  },
+  {
+   "credits": true
+  },
+  {
+   "said": [
+    "DEREK LAWSON: Surrendered"
+   ],
+   "notSaid": [
+    "DEREK LAWSON: Neutralised",
+    "DEREK LAWSON: Arrested",
+    "DEREK LAWSON: Refused to cooperate",
+    "DEREK LAWSON: Exposed",
+    "DEREK LAWSON: Knocked out"
+   ]
+  }
+ ]
+}

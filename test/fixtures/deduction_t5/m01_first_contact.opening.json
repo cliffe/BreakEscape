@@ -121,17 +121,32 @@
             {
               "text": "DEREK LAWSON: Neutralised, in custody",
               "style": "entry",
-              "condition": "globalVars.derek_fight_triggered"
+              "condition": "globalVars.derek_fight_triggered && !globalVars.derek_ko_unprovoked"
             },
             {
               "text": "DEREK LAWSON: Surrendered, in custody",
               "style": "entry",
-              "condition": "globalVars.derek_surrendered"
+              "condition": "globalVars.derek_surrendered && !globalVars.derek_ko_unprovoked"
             },
             {
               "text": "DEREK LAWSON: Arrested, in custody",
               "style": "entry",
-              "condition": "globalVars.derek_confronted && !globalVars.derek_fight_triggered && !globalVars.derek_surrendered"
+              "condition": "globalVars.derek_confronted && globalVars.final_choice === 'arrest' && !globalVars.derek_fight_triggered && !globalVars.derek_surrendered && !globalVars.derek_ko_unprovoked"
+            },
+            {
+              "text": "DEREK LAWSON: Refused to cooperate, in custody",
+              "style": "entry",
+              "condition": "globalVars.final_choice === 'recruit' && !globalVars.derek_ko_unprovoked"
+            },
+            {
+              "text": "DEREK LAWSON: Exposed, in custody",
+              "style": "entry",
+              "condition": "globalVars.final_choice === 'expose' && !globalVars.derek_ko_unprovoked"
+            },
+            {
+              "text": "DEREK LAWSON: Knocked out, in custody",
+              "style": "entry",
+              "condition": "globalVars.derek_ko_unprovoked"
             },
             {
               "text": "SARAH O'BRIEN: Removed, no ENTROPY connection",
@@ -146,12 +161,17 @@
             {
               "text": "MAYA CHEN: Identity protected",
               "style": "entry",
-              "condition": "!globalVars.maya_ko && globalVars.maya_identity_protected"
+              "condition": "!globalVars.maya_ko && globalVars.talked_to_maya && globalVars.maya_identity_protected"
             },
             {
               "text": "MAYA CHEN: Identity compromised, under SAFETYNET protection",
               "style": "entry",
-              "condition": "!globalVars.maya_ko && !globalVars.maya_identity_protected"
+              "condition": "!globalVars.maya_ko && globalVars.talked_to_maya && !globalVars.maya_identity_protected"
+            },
+            {
+              "text": "MAYA CHEN: Not contacted",
+              "style": "entry",
+              "condition": "!globalVars.maya_ko && !globalVars.talked_to_maya"
             },
             {
               "text": "KEVIN PARK: Removed, evidence confirms no ENTROPY connection",
@@ -292,17 +312,32 @@
             {
               "text": "DEREK LAWSON: Neutralised, in custody",
               "style": "entry",
-              "condition": "globalVars.derek_fight_triggered"
+              "condition": "globalVars.derek_fight_triggered && !globalVars.derek_ko_unprovoked"
             },
             {
               "text": "DEREK LAWSON: Surrendered, in custody",
               "style": "entry",
-              "condition": "globalVars.derek_surrendered"
+              "condition": "globalVars.derek_surrendered && !globalVars.derek_ko_unprovoked"
             },
             {
               "text": "DEREK LAWSON: Arrested, in custody",
               "style": "entry",
-              "condition": "globalVars.derek_confronted && !globalVars.derek_fight_triggered && !globalVars.derek_surrendered"
+              "condition": "globalVars.derek_confronted && globalVars.final_choice === 'arrest' && !globalVars.derek_fight_triggered && !globalVars.derek_surrendered && !globalVars.derek_ko_unprovoked"
+            },
+            {
+              "text": "DEREK LAWSON: Refused to cooperate, in custody",
+              "style": "entry",
+              "condition": "globalVars.final_choice === 'recruit' && !globalVars.derek_ko_unprovoked"
+            },
+            {
+              "text": "DEREK LAWSON: Exposed, in custody",
+              "style": "entry",
+              "condition": "globalVars.final_choice === 'expose' && !globalVars.derek_ko_unprovoked"
+            },
+            {
+              "text": "DEREK LAWSON: Knocked out, in custody",
+              "style": "entry",
+              "condition": "globalVars.derek_ko_unprovoked"
             },
             {
               "text": "SARAH O'BRIEN: Removed, no ENTROPY connection",
@@ -317,12 +352,17 @@
             {
               "text": "MAYA CHEN: Identity protected",
               "style": "entry",
-              "condition": "!globalVars.maya_ko && globalVars.maya_identity_protected"
+              "condition": "!globalVars.maya_ko && globalVars.talked_to_maya && globalVars.maya_identity_protected"
             },
             {
               "text": "MAYA CHEN: Identity compromised, under SAFETYNET protection",
               "style": "entry",
-              "condition": "!globalVars.maya_ko && !globalVars.maya_identity_protected"
+              "condition": "!globalVars.maya_ko && globalVars.talked_to_maya && !globalVars.maya_identity_protected"
+            },
+            {
+              "text": "MAYA CHEN: Not contacted",
+              "style": "entry",
+              "condition": "!globalVars.maya_ko && !globalVars.talked_to_maya"
             },
             {
               "text": "KEVIN PARK: Removed, evidence confirms no ENTROPY connection",
@@ -1202,6 +1242,8 @@
       "m01_abort_call_done": false,
       "m01_abort_call_rung": false,
       "m01_debrief_offered": false,
+      "m01_derek_walk_done": false,
+      "m01_derek_walk_seen": false,
       "m01_first_ring_done": false,
       "manager_office_seen": false,
       "password_list_found": false,
@@ -1227,11 +1269,15 @@
       "architect_letter_taken": false,
       "confrontation_approach": "",
       "entropy_archive_opened": false,
+      "m01_break_room_visited": false,
       "player_launched_attack": false,
       "priv_esc_guide_offered": false,
       "start_debrief_cutscene": false,
       "whiteboard_cipher_seen": false,
       "cyberchef_guide_offered": false,
+      "m01_kevin_launch_barked": false,
+      "m01_sarah_launch_barked": false,
+      "m01_staff_hostile_alarm": false,
       "maya_identity_protected": true,
       "campaign_materials_taken": false,
       "derek_office_locked_seen": false,
@@ -1249,7 +1295,8 @@
       "found_casualty_projections": false,
       "operation_shatter_reported": false,
       "lockpicking_guide_requested": false,
-      "lockpicking_guide_hint_given": false
+      "lockpicking_guide_hint_given": false,
+      "m01_sarah_launch_room_barked": false
     },
     "show_scenario_brief": "on_resume",
     "characterSprites": [

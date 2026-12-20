@@ -9,6 +9,7 @@ import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, realpathSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
+import { trainEnv } from './helpers/train-env.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const src = readFileSync(join(here, '..', '..', 'tools', 'playtest', 'train-check.sh'), 'utf8');
@@ -32,7 +33,7 @@ function verdict(name, finished, cut = []) {
     for (const d of cut) writeFileSync(join(out, `v_${d}.txt`), 'checks, then killed mid-run\n');
     const script = `${fn('corpus_scenarios')}\n${fn('corpus_complete')}\nSUM="$1/summary.txt"; RED=()\ncorpus_complete "$1"\n` +
         'if [ "${#RED[@]}" -eq 0 ]; then echo GREEN >> "$SUM"; else echo "RED: ${RED[*]}" >> "$SUM"; fi\n';
-    const r = spawnSync('bash', ['-c', script, '_', out], { cwd: root, encoding: 'utf8' });
+    const r = spawnSync('bash', ['-c', script, '_', out], { cwd: root, encoding: 'utf8', env: trainEnv() });
     assert.equal(r.status, 0, r.stderr);
     return readFileSync(join(out, 'summary.txt'), 'utf8');
 }

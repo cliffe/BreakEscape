@@ -9,6 +9,7 @@
 """
 import json
 import os
+import re
 import subprocess
 import sys
 import tempfile
@@ -17,6 +18,19 @@ import unittest
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import proof5  # noqa: E402
+
+
+# A full train runs Rails beside the JS tests, and the scenario validator there compiles ink by writing
+# <file>.tmp-<pid>-<hex> into the checkout and renaming it a moment later. Those files are not this
+# proof's, so they are left out here; train-check reds any that are left behind.
+TRANSIENT = re.compile(r'\.tmp-\d+-[0-9a-f]+$')
+
+
+def checkout_status():
+    out = subprocess.run(['git', '-C', HERE, 'status', '--porcelain', '--untracked-files=all'],
+                         capture_output=True, text=True).stdout
+    return ''.join(line for line in out.splitlines(True) if not TRANSIENT.search(line.rstrip('\n')))
+
 
 TWIN14 = 'ca14_social_media_defend'
 TWIN16 = 'ca16_insider_risk_defend'   # generated twin whose ink the tamper edits (ca12 is hand-authored)
@@ -58,13 +72,11 @@ class ProofTest(unittest.TestCase):
             proof5.export_head = orig
 
     def test_head_passes_and_checkout_untouched(self):
-        before = subprocess.run(['git', '-C', HERE, 'status', '--porcelain', '--untracked-files=all'],
-                                capture_output=True, text=True).stdout
+        before = checkout_status()
         fails, notes = self.run_proof()
         self.assertEqual(fails, [])
         self.assertTrue(any('files compared' in n for n in notes))
-        after = subprocess.run(['git', '-C', HERE, 'status', '--porcelain', '--untracked-files=all'],
-                               capture_output=True, text=True).stdout
+        after = checkout_status()
         self.assertEqual(before, after)
 
     def test_differences_are_named(self):

@@ -1,0 +1,71 @@
+{
+ "steps": [
+  {
+   "note": "R38: abort, call, report, then 'Debrief now' on the after-abort call goes straight into the voiced closing call; the debrief flags are set and no text-thread nudge is needed. Before the report the choice is absent."
+  },
+  {
+   "set": {
+    "entropy_reveal_read": true,
+    "player_aborted_attack": true
+   }
+  },
+  {
+   "talk": "phone",
+   "knot": "after_abort",
+   "picks": [
+    "Understood. I'll be here."
+   ]
+  },
+  {
+   "expect": {
+    "m01_abort_call_done": true
+   }
+  },
+  {
+   "said": [
+    "Stay put",
+    "[choice] Understood. I'll be here."
+   ],
+   "notSaid": [
+    "[choice] Debrief now"
+   ]
+  },
+  {
+   "talk": "phone",
+   "picks": [
+    "I discovered what ENTROPY is planning",
+    "They're planning mass casualties"
+   ]
+  },
+  {
+   "expect": {
+    "operation_shatter_reported": true
+   }
+  },
+  {
+   "talk": "phone",
+   "knot": "after_abort",
+   "picks": [
+    "Debrief now",
+    "Go ahead"
+   ]
+  },
+  {
+   "said": [
+    "[choice] Debrief now",
+    "Shatter's dead in the water",
+    "Stay on the line, let's do the debrief now",
+    "Right. From the top"
+   ],
+   "notSaid": [
+    "[choice] Report Operation Shatter to me first"
+   ]
+  },
+  {
+   "expect": {
+    "start_debrief_cutscene": true,
+    "m01_debrief_offered": true
+   }
+  }
+ ]
+}

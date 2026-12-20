@@ -268,6 +268,10 @@ Objects: `keypad_safe` (PIN 1234), `pick_case` (lockpick), `open_case` (containe
 
 Later slices add callback and voicemail (A6).
 
+## test_call_third_party
+
+One voiced call from Agent Vector (rings 2 s after load) with Agent HaX cutting in mid-call: the call header shows HaX's headshot and name with "(on the line)", then Vector again; You and Narrator lines leave it alone. Compile with `scripts/compile-ink.sh test_call_third_party`.
+
 ## test_combat_hint: first hit closes the phone (20 Dec 2026)
 
 Added to `test_combat_hint` (one room; the `guard` there is untouched). The player starts with the HUD phone (`Your Phone`, contacts `tipster` and `hotline`). A calm `ambusher` (4 HP a hit every 2 s, chase speed 90, not hostile at load) turns hostile when a thread or call picks "Wind him up." (`#hostile:ambusher`, as m09's "Grab his arm"). Two levers on the north wall start the cases, no console needed: "Lever: Text thread" (x 2, y 3) and "Lever: Ring the hotline" (x 3, y 3).

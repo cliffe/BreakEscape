@@ -51,3 +51,30 @@ test('m3/m4: Elena latches red_screen_barked; HaX staff-free text does not need 
   assert.doesNotMatch(hax.condition, /adaeze_ko/);
   assert.equal(evalCond(hax.condition, { architect_contact: true, red_screen_barked: false, ops_staff_gone: true, adaeze_ko: true }), true);
 });
+
+// V3b: the show-time recheck (npc-manager.js _barkStillValid) re-reads a bark's condition after its
+// setGlobal has run, so a bark that latches a global its own condition reads is always dropped.
+test('V3b: no ops-floor re-entry bark latches a global its own condition reads', { skip }, () => {
+  for (const id of ['adaeze_okafor', 'gwen_pritchard']) {
+    const maps = (npc(id)?.eventMappings || []).filter((m) => m.bark && m.setGlobal && m.condition);
+    for (const m of maps) {
+      for (const g of Object.keys(m.setGlobal)) {
+        assert.doesNotMatch(m.condition, new RegExp(`globalVars\\.${g}\\b`), `${id}: "${m.bark}" latches ${g}, which its condition reads`);
+      }
+    }
+  }
+});
+
+test('V3b: Okafor re-entry bark fires once, and the HaX staff-free text does not repeat it', { skip }, () => {
+  const adaeze = npc('adaeze_okafor').eventMappings.find((m) => m.eventPattern === 'room_entered:operations_floor' && m.bark === 'Every screen just went red.');
+  assert.deepEqual(adaeze.setGlobal, { red_screen_reentry_barked: true });
+  assert.equal(scenario.globalVariables.red_screen_reentry_barked, false);
+  const g = { architect_contact: true, red_screen_barked: false, ops_staff_gone: false, adaeze_ko: false };
+  assert.equal(evalCond(adaeze.condition, g), true, 'fires on re-entry after a missed contact');
+  assert.equal(evalCond(adaeze.condition, { ...g, red_screen_reentry_barked: true }), true, 'still valid at show time');
+  const hax = npc('agent_0x99').eventMappings.find((m) => m.sendTimedMessage && /Nobody is at the desks/.test(m.sendTimedMessage.message));
+  assert.equal(evalCond(hax.condition, { ...g, ops_staff_gone: true, red_screen_reentry_barked: true }), false, 'heard the bark already');
+  const gwen = npc('gwen_pritchard').eventMappings.find((m) => m.eventPattern === 'room_entered:operations_floor' && /isn't ours/.test(m.bark || ''));
+  assert.equal(gwen.setGlobal, undefined, 'onceOnly covers it');
+  assert.equal(evalCond(gwen.condition, { architect_contact: true, pritchard_red_barked: true, ops_staff_gone: false, gwen_ko: false }), false, 'not after the first-contact bark');
+});

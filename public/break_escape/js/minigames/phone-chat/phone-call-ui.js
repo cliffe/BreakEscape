@@ -56,6 +56,124 @@ export function callSubtitle(type, text, contact, other = null) {
     return { speaker: contact?.displayName || contact?.id || null, text: body };
 }
 
+/** Shown after the name when someone other than the caller speaks on the call. */
+export const ON_THE_LINE_TEXT = '(on the line)';
+
+/**
+ * What the call header should show for one line. Player and Narrator lines leave it as it
+ * is (null). A line from a third party the game knows ("Agent HaX:" cutting in on the
+ * Recruiter's call) shows that speaker; any other NPC line shows the caller. An unknown
+ * prefix never reaches `other` (otherSpeaker only matches registered characters), so it
+ * counts as the caller's line.
+ * @param {string} type - 'npc', 'player' or 'narrator' (after displayPhoneLine)
+ * @param {{name: string}|null} other - otherSpeaker() for this line, if any
+ * @param {{avatar?: string}|null} speakerNpc - the registered NPC for `other`, if found
+ * @param {string[]} [fallbacks] - headshot URLs to try when the NPC has no `avatar`
+ * @returns {null|{kind: 'caller'}|{kind: 'other', name: string, avatar: string|null, fallbacks: string[]}}
+ */
+export function callHeaderState(type, other, speakerNpc = null, fallbacks = []) {
+    if (type !== 'npc') return null;
+    if (!other) return { kind: 'caller' };
+    return { kind: 'other', name: other.name, avatar: (speakerNpc && speakerNpc.avatar) || null, fallbacks: fallbacks || [] };
+}
+
+/** Put a placeholder caller's div back in place of the img swapped in for a third party. True if it did. */
+function restoreCallerPlaceholder(info, img) {
+    if (img.dataset.swapped !== 'true' || !info._callerPlaceholder) return false;
+    img.onerror = null;
+    img.insertAdjacentElement('beforebegin', info._callerPlaceholder);
+    img.remove();
+    info._callerPlaceholder = null;
+    return true;
+}
+
+/**
+ * Show a header state in the call header's `.conversation-info`: swap the portrait and the
+ * name in place, and add "(on the line)" for a third party. The caller's own portrait and
+ * name are remembered the first time they are swapped out and put back on 'caller'. A caller
+ * with no portrait (a placeholder div) gets an img swapped in for a third party's headshot
+ * and the placeholder put back after. The caller's influence tint (data-band) stays off a
+ * third party's headshot. Text goes in by textContent only.
+ * @param {Element|null} info - the header's `.conversation-info`
+ * @param {null|{kind: string, name?: string, avatar?: string|null, fallbacks?: string[]}} state - from callHeaderState
+ * @param {(avatar: string) => string} [resolveSrc] - turns an avatar path into a URL
+ */
+export function applyCallHeader(info, state, resolveSrc = a => a) {
+    if (!info || !state) return;
+    let img = info.querySelector('.conversation-avatar');
+    const nameEl = info.querySelector('.npc-name');
+    if (nameEl && nameEl.dataset.callerName === undefined) nameEl.dataset.callerName = nameEl.textContent;
+    if (img && img.dataset.callerSrc === undefined) {
+        img.dataset.callerSrc = img.getAttribute('src') || '';
+        img.dataset.callerAlt = img.getAttribute('alt') || '';
+    }
+    let tag = info.querySelector('.npc-on-line');
+    if (state.kind === 'other') {
+        const urls = [];
+        if (state.avatar) urls.push(resolveSrc(state.avatar));
+        for (const u of state.fallbacks || []) if (u && !urls.includes(u)) urls.push(u);
+        if (nameEl) nameEl.textContent = state.name;
+        if (!img && urls.length) {
+            const holder = info.querySelector('.conversation-avatar-placeholder');
+            if (holder) {
+                img = info.ownerDocument.createElement('img');
+                img.className = 'conversation-avatar';
+                img.dataset.callerSrc = '';
+                img.dataset.callerAlt = '';
+                img.dataset.swapped = 'true';
+                holder.insertAdjacentElement('beforebegin', img);
+                holder.remove();
+                info._callerPlaceholder = holder;
+            }
+        }
+        if (img) {
+            if (img.dataset.band !== undefined) {
+                img.dataset.callerBand = img.dataset.band;
+                delete img.dataset.band;
+            }
+            img.onerror = null;
+            if (urls.length) {
+                let i = 0;
+                img.onerror = () => {
+                    i++;
+                    if (i < urls.length) { img.setAttribute('src', urls[i]); return; }
+                    img.onerror = null;
+                    if (img.dataset.callerSrc) img.setAttribute('src', img.dataset.callerSrc);   // none loaded: the caller's portrait
+                    else restoreCallerPlaceholder(info, img);   // caller had none either: no broken image
+                };
+                img.setAttribute('src', urls[0]);
+            } else if (!restoreCallerPlaceholder(info, img)) {
+                img.setAttribute('src', img.dataset.callerSrc);   // no headshot: keep the caller's portrait
+            }
+            img.setAttribute('alt', state.name);
+        }
+        if (!tag && nameEl) {
+            tag = nameEl.ownerDocument.createElement('span');
+            tag.className = 'npc-on-line';
+            tag.textContent = ON_THE_LINE_TEXT;
+            nameEl.insertAdjacentElement('afterend', tag);
+        }
+        info.dataset.onTheLine = 'true';
+        return;
+    }
+    if (nameEl && nameEl.dataset.callerName !== undefined) nameEl.textContent = nameEl.dataset.callerName;
+    if (img) {
+        img.onerror = null;
+        if (restoreCallerPlaceholder(info, img)) {
+            // the caller had no portrait: its placeholder is back
+        } else if (img.dataset.callerSrc !== undefined) {
+            img.setAttribute('src', img.dataset.callerSrc);
+            img.setAttribute('alt', img.dataset.callerAlt);
+            if (img.dataset.callerBand !== undefined) {
+                img.dataset.band = img.dataset.callerBand;
+                delete img.dataset.callerBand;
+            }
+        }
+    }
+    if (tag) tag.remove();
+    delete info.dataset.onTheLine;
+}
+
 /** Markup for the call screen's extra parts, added to the conversation view. */
 export const CALL_STATUS_HTML = `
     <div class="call-status-bar" id="call-status-bar">
