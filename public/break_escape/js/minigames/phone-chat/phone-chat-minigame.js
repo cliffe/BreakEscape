@@ -1509,7 +1509,7 @@ export class PhoneChatMinigame extends MinigameScene {
         }
         // Typed into the open thread, so already read (else the badge sticks after closing)
         this.history.addMessage(line.type, line.text, { read: true });
-        if (line.type !== 'player') this._markLineTyped?.(line.text);   // read floor for #exit_conversation
+        if (line.type !== 'player') this._markLineTyped(line.text);   // read floor for #exit_conversation
         if (together) {
             // In the history now: off the pending list while the clip finishes, as _speakCallLine does
             const pending = this._pendingNpcMessages;
@@ -2305,8 +2305,8 @@ export class PhoneChatMinigame extends MinigameScene {
                 return;
             }
 
-            // Complete immediately - don't delay, as this might trigger an event-driven cutscene
-            // that needs to start right after this minigame closes
+            // Text threads (and pretext calls) complete at once: closing may trigger an event-driven
+            // cutscene that needs to start right after this minigame closes
             this.complete(true);
             return;
         }
@@ -2770,9 +2770,16 @@ export class PhoneChatMinigame extends MinigameScene {
      */
     _holdVoicedCallExit() {
         if (this._callEndedPending) return;
+        // No NPC line in this batch (a silent "[(Put the phone away.)]" exit): nothing new to read, close at once
+        if (!this._exitReadMark) { this.complete(true); return; }
         this._callEndedPending = true;
         this._exitReadFloor = true;
-        this._holdCallOpenThenClose(this._selfCloseHoldMs(CALL_LAST_LINE_HOLD_MS));
+        const hold = () => this._holdCallOpenThenClose(this._selfCloseHoldMs(CALL_LAST_LINE_HOLD_MS));
+        if (this._callVoice?.tts?.isPlaying?.()) {
+            // A clip still playing: let it finish (not cut), then the read hold; a tap, End, back or Esc closes at once
+            this._armCallCloseNow({ click: true });
+            this._waitForCallClipThen(hold);
+        } else hold();
     }
 
     /** A story line has typed out: it needs reading until now + exitLineReadMs (the latest line wins). */
@@ -2793,6 +2800,8 @@ export class PhoneChatMinigame extends MinigameScene {
      */
     _selfCloseHoldMs(floorMs) {
         if (!this._exitReadFloor) return floorMs;
+        // In a fight the phone is a liability (hits land while it is open): keep the old floor
+        if (window.playerInCombat?.()) return floorMs;
         return exitHoldMs(this._exitReadMark, this._nowMs(), floorMs);
     }
 
@@ -2811,13 +2820,18 @@ export class PhoneChatMinigame extends MinigameScene {
     _completeRingerCallWithBeat(selfClose = false) {
         if (this._callEndedPending) return;   // idempotent: one beat, one complete timer
         this._callEndedPending = true;
-        if (this.ui.showCallEnded?.()) {
+        // #exit_conversation with the last clip still playing: the handset shows CALL ENDED only after it
+        const clipFirst = selfClose && this._exitReadFloor && !!this._callVoice?.tts?.isPlaying?.();
+        if (clipFirst ? this.ui.isCallMode : this.ui.showCallEnded?.()) {
             // Call screen (handset look): the "Call ended m:ss" beat, then close.
-            if (selfClose && this._exitReadFloor && this._callVoice?.tts?.isPlaying?.()) {
-                // #exit_conversation with the last clip still playing: let it finish, then the read hold
+            if (clipFirst) {
+                // let the clip finish, then the read hold
                 this._armCallCloseNow({ click: true });   // a click, End, back or Esc closes at once meanwhile
-                this._waitForCallClipThen(() => this._holdCallOpenThenClose(
-                    this._selfCloseHoldMs(Math.max(CALL_ENDED_BEAT_MS, CALL_LAST_LINE_HOLD_MS))));
+                this._waitForCallClipThen(() => {
+                    this.ui.showCallEnded?.();
+                    this._holdCallOpenThenClose(
+                        this._selfCloseHoldMs(Math.max(CALL_ENDED_BEAT_MS, CALL_LAST_LINE_HOLD_MS)));
+                });
                 return;
             }
             this._callVoice?.stop();
@@ -2842,10 +2856,14 @@ export class PhoneChatMinigame extends MinigameScene {
                 this._callVoice?.stop();
                 // On #exit_conversation the beat runs until the last line can be read, and a click on the
                 // phone closes it (the clip is over by now, so a click is not a clip skip)
-                if (this._exitReadFloor) this._armCallCloseNow({ click: true });
+                if (this._exitReadFloor) {
+                    // click, Enter, Space and Esc close it, as in the other looks
+                    this._holdCallOpenThenClose(this._selfCloseHoldMs(TERMINAL_CALL_END_READ_MS));
+                    return;
+                }
                 this._terminalReadTimer = setTimeout(() => {
                     if (this.gameState?.isActive) this.complete(true);
-                }, this._selfCloseHoldMs(TERMINAL_CALL_END_READ_MS));
+                }, TERMINAL_CALL_END_READ_MS);
             };
             if (this._callVoice?.tts?.isPlaying?.()) this._waitForCallClipThen(closeAfterBeat);
             else closeAfterBeat();
