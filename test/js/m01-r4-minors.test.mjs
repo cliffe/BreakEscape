@@ -108,10 +108,22 @@ test('walk-on Derek walks back out to hallway_east, never into the break room; t
     assert.equal(arrived.setVisible, undefined, 'no vanish in view');
     assert.equal(arrived.setGlobal, undefined, 'walk_done is not set as the walk starts, so the door and reload guards stay live');
     assert.ok(!maps.some((m) => m.walkOut?.to === 'break_room' || m.walkIn?.to === 'break_room'), 'never into the room the real Derek is in');
-    const left = maps[maps.length - 1];
+    const leave = maps[maps.length - 1];   // R6 Proof 2: appended last
+    assert.equal(leave.eventPattern, 'room_entered');
+    assert.equal(leave.setVisible, false);
+    assert.deepEqual(leave.setGlobal, { m01_derek_walk_done: true });
+    const mid = { m01_derek_walk_seen: true };
+    for (const room of ['it_room', 'reception_area', 'hallway_west', 'hallway_east']) {
+        assert.equal(cond(leave, { data: { roomId: room }, globals: mid }), true, `leaving for ${room} hides him mid-walk`);
+    }
+    assert.equal(cond(leave, { data: { roomId: 'main_office_area' }, globals: mid }), false, 'entering the main office does not');
+    assert.equal(cond(leave, { data: { roomId: 'break_room' }, globals: mid }), false, 'the break room has its own door row');
+    assert.equal(cond(leave, { data: { roomId: 'it_room' }, globals: { m01_derek_walk_seen: true, m01_derek_walk_done: true } }), false, 'once done, nothing');
+    assert.equal(cond(leave, { data: { roomId: 'it_room' }, globals: {} }), false, 'before the walk is seen, nothing');
+    const left = maps[maps.length - 2];
     assert.equal(left.eventPattern, 'npc_left:derek_lawson_walkon');
     assert.deepEqual(left.setGlobal, { m01_derek_walk_done: true });
-    const reentry = maps[maps.length - 2];
+    const reentry = maps[maps.length - 3];
     assert.equal(reentry.eventPattern, 'room_entered:main_office_area');
     assert.equal(reentry.setVisible, false);
     assert.equal(cond(reentry, { globals: { m01_derek_walk_done: true } }), true);

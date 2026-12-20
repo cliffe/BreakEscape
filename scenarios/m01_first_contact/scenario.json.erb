@@ -1612,7 +1612,13 @@ password_hints = "Common passwords: Marketing123, Campaign2024, Viral_Dynamics_A
               "eventPattern": "npc_left:derek_lawson_walkon",
               "condition": "globalVars.m01_derek_walk_seen === true",
               "onceOnly": true,
-              "setGlobal": { "m01_derek_walk_done": true } }
+              "setGlobal": { "m01_derek_walk_done": true } },
+            { "_comment": "R6 Proof 2 (Cvar): the player left the main office for the IT room 3 s into the walk-in; nothing hid him, so he arrived 17 s later and spoke to an empty room. One generic row for every room but this one and the break room (its own door_opened row above): once the player is out of the main office before his walk has ended, he is hidden (off camera, so at once) and never arrives or speaks. A player who leaves during his walk out loses nothing: he is already off camera. Appended last so no saved index moves.",
+              "eventPattern": "room_entered",
+              "condition": "data.roomId !== 'main_office_area' && data.roomId !== 'break_room' && globalVars.m01_derek_walk_seen === true && globalVars.m01_derek_walk_done !== true",
+              "cooldown": 0, "onceOnly": false,
+              "setGlobal": { "m01_derek_walk_done": true },
+              "setVisible": false }
           ]
         }
       ],
