@@ -4322,12 +4322,17 @@ export default class NPCManager {
     // R3 m1: the later once callbacks (the head is restored first, below or above), earliest first
     const callbackMore = (Array.isArray(slot.callbackMore) ? slot.callbackMore : [])
       .filter(e => e && typeof e.knot === 'string' && e.knot);
-    if (heldVoicemail) {
-      // handled above
-    } else if (keepCallback) {
-      // A callback saved before the reload (state "missed"): the ringer holds it again
+    if (keepCallback && !heldVoicemail) {
+      // A callback saved before the reload (state "missed"): the ringer holds it again, as the head
       live.callbackWhen = live.callbackWhen || this._ringCallbackWhenFor(npc, live.knot) || undefined;
       ringer.restoreCallback?.(npc.id, live);
+    }
+    // Restored before a missed-offline live call, which queues behind them (saved [A, B] + live X -> [A, B, X])
+    for (const e of callbackMore) {
+      ringer.restoreCallback?.(npc.id, { ...e, once: true, callbackWhen: this._ringCallbackWhenFor(npc, e.knot) || undefined });
+    }
+    if (heldVoicemail || keepCallback) {
+      // handled above
     } else if (live && !liveQueuedOnce) {
       this.addCallRow(npc.id, 'missed', { withheld: live.withheld === true });
       // After game_loaded: mappings on phone_call_missed are all registered by then
@@ -4339,9 +4344,6 @@ export default class NPCManager {
       // would be offered everywhere instead of only where its ring says.
       live.callbackWhen = live.callbackWhen || this._ringCallbackWhenFor(npc, live.knot) || undefined;
       ringer.missedOffline?.(npc.id, live);
-    }
-    for (const e of callbackMore) {
-      ringer.restoreCallback?.(npc.id, { ...e, once: true, callbackWhen: this._ringCallbackWhenFor(npc, e.knot) || undefined });
     }
     // Other onceOnly calls that were waiting behind the live one (their trigger is already saved):
     // ring them again in order. After the callback above, which restoreCallback needs first.

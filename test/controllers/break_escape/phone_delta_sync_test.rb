@@ -259,5 +259,28 @@ module BreakEscape
       assert_equal [markup, 'bad'], body['phoneResync']
       assert_equal 'application/json', response.media_type
     end
+
+    test 'R4 M1: a reload mid-queue gets queuedOnce, callbackMore, once and fresh back, bounded, via save then delta' do
+      rec = lambda do |knot, extra = {}|
+        { 'knot' => knot, 'state' => 'queued', 'onMissed' => 'callback', 'disableClose' => false }.merge(extra)
+      end
+      slot = { 'forced' => [], 'live' => rec.call('x1', 'once' => true),
+               'queuedOnce' => [rec.call('q1', 'once' => true), rec.call('q2', 'fresh' => true)],
+               'callback' => rec.call('a1', 'state' => 'missed', 'once' => true),
+               'callbackMore' => [{ 'knot' => 'b1', 'once' => true }] }
+      sync(clientTs: 1000, phoneState: { 'dev' => { 'history' => rows(2), 'pendingCall' => slot } })
+      # a later save changes the slot as a delta (the page sends the changed field only)
+      slot2 = slot.merge('queuedOnce' => slot['queuedOnce'] + [rec.call('q3', 'fresh' => true)],
+                         'callbackMore' => slot['callbackMore'] + Array.new(30) { |i| { 'knot' => "m#{i}", 'once' => true } })
+      sync(clientTs: 1001, phoneState: { 'dev' => { 'seq' => 2, 'after' => ['npc', 1002, 6], 'pendingCall' => slot2 } })
+
+      saved = scenario_json['savedPhoneState']['dev']['pendingCall']
+      assert_equal true, saved['live']['once']
+      assert_equal %w[q1 q2 q3], saved['queuedOnce'].map { |r| r['knot'] }
+      assert_equal true, saved['queuedOnce'][1]['fresh']
+      assert_equal true, saved['callback']['once']
+      assert_equal 'b1', saved['callbackMore'][0]['knot']
+      assert_equal 7, saved['callbackMore'].length, 'callbackMore stays capped at 7'
+    end
   end
 end
