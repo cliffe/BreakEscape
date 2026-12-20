@@ -7491,7 +7491,7 @@
         },
         "lockedHint": { "type": "string", "minLength": 1, "description": "Opt-in: appended to the Requires key and wrong-key alerts of a locked key lock, to say where the key comes from (utils/locked-hint.js). Linted by scripts/validate_social/options.rb" },
         "wrongPinHint": { "type": "string", "minLength": 1, "description": "Opt-in: PIN keypad only; shown on its own line under each \"Incorrect PIN\" message (not the final lockout), to say where the code can be found. Absent means no extra line." },
-        "accessDeniedLine": { "type": "string", "minLength": 1, "maxLength": 199, "description": "Opt-in: an RFID access-list reader's refusal line when none of the player's cards is on its list, in place of the engine's default (unlock-system.js rfidAccessDeniedLine). Plain text, UI only, not voiced. Linted by scripts/validate_social/options.rb" },
+        "accessDeniedLine": { "type": "string", "minLength": 1, "maxLength": 199, "description": "Opt-in, on an object with lockType rfid and an access list: the reader's refusal line in the world's terms, in place of the engine's sentence. Shown in the refusal toast when no held card is on the list, and in the card copier when a tapped card or a played-back copy is refused (after 'The clone works.' for a copy). Not read on doors or rooms. Plain text, one or two short sentences, no line breaks, under 200 characters; UI only, not voiced. It ships to the client with the room, so describe the reader, never name the people on its list (a role or kind of badge is fine). Linted by scripts/validate_social/options.rb" },
         "card_id": { "type": "string" },
         "difficulty": {
           "type": "string",

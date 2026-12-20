@@ -1573,7 +1573,7 @@ Hook a bark to it with an ordinary eventMapping. Add `"overMinigame": true` so t
   "actions": [{ "type": "bark", "text": "Right, that's done. Back to my desk." }] }
 ```
 
-Write the condition as a still-true check on a global that `npc_left_post` sets and `npc_returned_post` clears, so a held bark is dropped if the NPC is already back when it would play. Put the warning mapping last in the NPC's list (the server keys mappings by index). The validator errors on `overMinigame` for a phone NPC (its toast takes taps meant for the minigame) and warns when the mapping has no bark. Demo and proof: `scenarios/test_away_timing`.
+The line is shown at once even when other barks are already held for that minigame (it does not queue behind them; they are still released after it closes). A chat, dialog, workstation popup or ringer call still holds it, and so does a release already under way once the minigame has closed (no bark talks over another's voice: the line waits for any voice still playing, then is checked again and held if a chat opened or the minigame closed, and a release waits for the line's voice before each held bark). Write the condition as a still-true check on a global that `npc_left_post` sets and `npc_returned_post` clears, so a held bark is dropped if the NPC is already back when it would play. Put the warning mapping last in the NPC's list (the server keys mappings by index). The validator errors on `overMinigame` for a phone NPC (its toast takes taps meant for the minigame) and warns when the mapping has no bark. Demo and proof: `scenarios/test_away_timing`.
 
 ### Container Objects
 

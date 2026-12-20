@@ -9,6 +9,7 @@
 #   checklistTiming   social.mailClient.checklistTiming     mail-client-minigame.js _checklistTiming
 #   mirrorToBehavior  social.characters.<id>.mirrorToBehavior  systems/social-influence.js _mirror
 #   lockedHint        rooms, rooms[].doors[], rooms[].objects[]  utils/locked-hint.js, unlock-system.js, doors.js
+#   accessDeniedLine  rooms, rooms[].doors[], rooms[].objects[]  unlock-system.js, rfid-minigame.js (objects only)
 #
 # lockedHint is engine-wide (doors.js, unlock-system.js), so Options.locked_hints runs for every
 # scenario; the rest run only when the scenario has a `social` key. No shipped mission authors
@@ -270,30 +271,54 @@ module ValidateSocial
     # doors.js). It is never shown on an unlocked lockable. getLockedHint returns '' for a non-string.
     def self.locked_hints(json)
       issues = []
+      names = npc_names(json)
       ValidateSocial.rooms(json).each do |room_id, room|
         issues.concat(locked_hint_on(room, "/rooms/#{room_id}"))
+        issues.concat(unread_denied_line(room, "/rooms/#{room_id}"))
         Array(room['doors']).each_with_index do |d, i|
-          issues.concat(locked_hint_on(d, "/rooms/#{room_id}/doors[#{i}]", fallback: room)) if d.is_a?(Hash)
+          next unless d.is_a?(Hash)
+
+          issues.concat(locked_hint_on(d, "/rooms/#{room_id}/doors[#{i}]", fallback: room))
+          issues.concat(unread_denied_line(d, "/rooms/#{room_id}/doors[#{i}]"))
         end
         Array(room['objects']).each_with_index do |o, i|
-          issues.concat(locked_hint_objects(o, "/rooms/#{room_id}/objects[#{i}]"))
+          issues.concat(locked_hint_objects(o, "/rooms/#{room_id}/objects[#{i}]", names))
         end
       end
       issues
     end
 
-    def self.locked_hint_objects(obj, path)
+    def self.locked_hint_objects(obj, path, names = {})
       return [] unless obj.is_a?(Hash)
 
       issues = locked_hint_on(obj, path)
-      issues.concat(access_denied_line_on(obj, path))
-      Array(obj['contents']).each_with_index { |c, i| issues.concat(locked_hint_objects(c, "#{path}/contents[#{i}]")) }
+      issues.concat(access_denied_line_on(obj, path, names))
+      Array(obj['contents']).each_with_index { |c, i| issues.concat(locked_hint_objects(c, "#{path}/contents[#{i}]", names)) }
       issues
+    end
+
+    # NPC id => [display name, first name], for the "names who is on the list" check.
+    def self.npc_names(json)
+      names = {}
+      ValidateSocial.npc_records(json).each do |n|
+        next unless n['id'].is_a?(String)
+
+        full = n['displayName'].is_a?(String) ? n['displayName'].strip : ''
+        names[n['id']] = [full, full.split.first.to_s].reject(&:empty?)
+      end
+      names
+    end
+
+    # Rooms and doors never read accessDeniedLine (doors.js copies no such field).
+    def self.unread_denied_line(lockable, path)
+      return [] unless lockable.key?('accessDeniedLine')
+
+      ["⚠️ SOCIAL: #{path} accessDeniedLine is never shown: doors do not read it, so the engine's refusal shows"]
     end
 
     # accessDeniedLine: optional per-object refusal line for an access-list reader
     # (unlock-system.js rfidAccessDeniedLine). UI text, not voiced: plain text, under 200 chars.
-    def self.access_denied_line_on(obj, path)
+    def self.access_denied_line_on(obj, path, names = {})
       return [] unless obj.key?('accessDeniedLine')
 
       line = obj['accessDeniedLine']
@@ -301,10 +326,37 @@ module ValidateSocial
         return ["❌ ERROR: SOCIAL: #{path} accessDeniedLine must be a non-empty string (got #{type_name(line)}); " \
                 "the engine drops anything else and shows its default refusal"]
       end
+      line = line.strip # the engine trims before it measures
       return ["❌ ERROR: SOCIAL: #{path} accessDeniedLine is #{line.length} chars; keep it under 200"] if line.length >= 200
       return ["❌ ERROR: SOCIAL: #{path} accessDeniedLine must be plain text (no markup characters)"] if line.match?(/[<>`*\[\]]/)
+      if line.match?(/[[:cntrl:]]/)
+        return ["❌ ERROR: SOCIAL: #{path} accessDeniedLine must be one line (no line break or control character)"]
+      end
 
-      []
+      denied_line_warnings(obj, path, line, names)
+    end
+
+    # Words that are a title or article, not a name, when they open a display name or are an id.
+    # (Under 3 characters is skipped as well.) JS twin of the 199 limit: ACCESS_DENIED_LINE_MAX
+    # in public/break_escape/js/systems/unlock-system.js (this check's 200 is that plus one).
+    NAME_STOPWORDS = %w[the a an mr mrs ms miss dr sir lady lord brother sister father mother rev prof].freeze
+
+    # Only an rfid reader with an access list reads the line; and it ships to the client, so it
+    # should describe the reader, not who is on its list.
+    def self.denied_line_warnings(obj, path, line, names)
+      access = obj['access']
+      unless obj['lockType'] == 'rfid' && access.is_a?(Hash)
+        return ["⚠️ SOCIAL: #{path} accessDeniedLine is never shown: only an rfid reader with an access list uses it"]
+      end
+
+      listed = Array(access['people']).select { |id| id.is_a?(String) }
+      words = (listed + listed.flat_map { |id| names[id] || [] })
+              .reject { |w| w.length < 3 || NAME_STOPWORDS.include?(w.downcase.delete('.')) }
+              .sort_by { |w| -w.length }
+      hit = words.find { |w| line.match?(/\b#{Regexp.escape(w)}\b/i) }
+      return [] unless hit
+
+      ["⚠️ SOCIAL: #{path} accessDeniedLine names who is on the list (\"#{hit}\"); describe the reader, not the people"]
     end
 
     # fallback: a door definition reads locked/lockType from the connected room when it has none.
