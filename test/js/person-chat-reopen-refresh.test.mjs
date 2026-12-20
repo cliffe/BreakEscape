@@ -450,7 +450,35 @@ test('7. ded_l_hargreaves: a flipped global at hub.topics shows the narrator lin
     assert.equal(reopen(e).mode, 'unchanged');
 });
 
-test('reopen keeps hargreaves_went_cold: the cold-gated topics stay shut over two reopens', async () => {
+test('R1 barman deferred se_influence: a reopen never charges (the dry-run stub returns 0); the next fresh visit charges once', async () => {
+    // ded_l_barman.ink kwame_press: `~ temp band = se_influence(-20, "pressed")`. Inside a dry run every effectful
+    // external is stubbed to 0, so a change seen only through that return value is not picked up and no charge is made.
+    // The charge is not lost: it is made by the real call when the player takes the topic again (a fresh visit).
+    const e = await env(loadLodge('ded_l_barman'), { locals: ['ded_l_barman_questions', 'kwame_met', 'kwame_till_asked', 'kwame_printout_asked',
+        'kwame_stirs_noted', 'kwame_robes_noted', 'kwame_ready_noted', 'ded_l_barman_kind_given', 'ded_l_barman_wary', 'ded_l_barman_reported'] });
+    e.spy.se = [];
+    e.engine.bindExternalFunction('se_influence', (...a) => { e.spy.se.push(a); return 0; });
+    toChoices(e, 'start');
+    pick(e, /Come on, Kwame/);
+    pick(e, /Someone here isn't what they seem/);
+    assert.deepEqual(e.spy.se, [[-20, 'pressed']], 'the first press charged once, for real');
+    assert.ok(texts(e).some(t => /Come on, Kwame/.test(t)), 'back at the topics');
+    const knotsBefore = e.story.variablesState.ded_l_barman_questions;
+    for (let i = 0; i < 3; i++) {
+        e.gs.ded_hs_struck = i >= 1; // a global that changes the hub, so the helper has real work to do
+        const r = reopen(e);
+        assert.ok(['unchanged', 'refreshed', 'changed', 'kept'].includes(r.mode));
+        if (r.result) rememberShownText(e.id, r.result.text, r.result.tags);
+    }
+    assert.equal(e.spy.se.length, 1, 'reopening never calls se_influence, in the dry runs or after');
+    assert.equal(e.story.variablesState.ded_l_barman_questions, knotsBefore, 'the press counter was not run again');
+    // the next fresh visit: the player takes the topic again, and the real call charges once more
+    pick(e, /Come on, Kwame/);
+    pick(e, /Someone here isn't what they seem/);
+    assert.deepEqual(e.spy.se, [[-20, 'pressed'], [-20, 'pressed']], 'the deferred charge lands on the next fresh visit, once');
+});
+
+test('reopen keeps hargreaves_went_cold:the cold-gated topics stay shut over two reopens', async () => {
     const coldGated = [/join the Society/, /make of the lodge/, /in the tote/];
     // control: the old path (re-run the knot top) clears went_cold and reopens the topics
     const control = await hargreavesAtTopics();
