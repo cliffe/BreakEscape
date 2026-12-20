@@ -314,7 +314,7 @@ Walk-in stays frozen:
 1. With the walk-in cases not yet triggered (start a fresh game), press CALL CLERK, then open the flag station at once.
 2. Expected: the clerk does not appear or move while the station is open (nobody walks up to a player at a terminal). Close the station and he walks in.
 
-Held chat: any scripted chat that a walk triggers (a person-chat on `npc_left` / `npc_arrived`, as in m05's vault chain) waits while a station is open and opens after it closes. This scenario has the inspector (f): pick up the notice, then open the station before he arrives. His chat opens only after you close the station.
+Held chat: any scripted chat that a walk triggers (a person-chat on `npc_left` / `npc_arrived`, as in m05's vault chain) waits while a station is open and opens after it closes. The inspector (f) shows the walk-in half: pick up the notice, close the notice, then open the station before he arrives. He stays frozen, so his arrival chat opens only after you close the station. With no station open the chat opens as he arrives. This scenario cannot show the walk-out half (a chat that waits after the walker has left), because the only walk-out (porter) has no chat and the station is not in the chamber where the talker's `npc_left` chat runs. That half is covered by `test/js/vm-hold-scripted-chat.test.mjs`. Open the station only after the notice has closed: while the notice is open the station will not open.
 
 Unit cover: `test/js/vm-weave-engine.test.mjs` ("a scripted walk-out keeps walking with the launch device open", "isVmSceneOpen is the launcher or a flag station only") and `test/js/vm-hold-scripted-chat.test.mjs`.
 
