@@ -3,12 +3,12 @@
   {"note": "R30: B2. After the abort, HaX's stay-put call is the last thing in the thread. When that call closes (the driver raises the close after the talk), HaX texts the debrief prompt, once, in his own voice. A text-thread close before the call, and a second close after it, send nothing."},
   {"set": {"player_aborted_attack": true}},
   {"event": "conversation_closed:agent_0x99", "data": {}},
-  {"notSaid": ["Call me when you're ready for the debrief"]},
+  {"notSaid": ["Report Operation Shatter to me first, then call for the debrief"]},
   {"talk": "phone", "knot": "after_abort", "picks": ["Understood. I'll be here."]},
   {"expect": {"m01_abort_call_done": true}},
-  {"said": ["Stay put", "secure the servers", "Call me when you're ready for the debrief"]},
+  {"said": ["Stay put", "secure the servers", "Report Operation Shatter to me first, then call for the debrief"]},
   {"notSaid": ["collect Derek", "Call me when you want the debrief"]},
   {"event": "conversation_closed:agent_0x99", "data": {}},
-  {"notSaid": ["Call me when you're ready for the debrief"]}
+  {"notSaid": ["Report Operation Shatter to me first, then call for the debrief"]}
  ]
 }

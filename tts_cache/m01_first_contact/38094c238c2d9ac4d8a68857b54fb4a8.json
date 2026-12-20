@@ -1,13 +1,13 @@
 {
-  "key": "2cd85ea486ed6f3f8377926c84f587ea",
+  "key": "38094c238c2d9ac4d8a68857b54fb4a8",
   "npc": "closing_debrief_person",
-  "text": "He did. He wrote everything down that afternoon. When the forged logs surfaced, his timeline was already with a lawyer.",
+  "text": "He did. He kept his head down, and he can take investigators through every forgery.",
   "voice": "Aoede",
   "style": "Professional intelligence handler in debrief. Speak with a consistent British Received Pronunciation accent throughout — do not shift to any other accent. Use a steady, mid-range pitch. A seasoned professional who has done this a hundred times. Quick, clipped and businesslike because time is short, yet completely unflustered; the urgency is in the pace, never in the voice.",
   "language": "en-GB",
   "model": "gemini-3.8-flash-tts",
   "scenario": "m01_first_contact",
   "source": "generate",
-  "generated": "2026-12-19",
-  "recorded_at": "2026-12-19T10:56:43Z"
+  "generated": "2026-12-20",
+  "recorded_at": "2026-12-20T03:18:10Z"
 }
