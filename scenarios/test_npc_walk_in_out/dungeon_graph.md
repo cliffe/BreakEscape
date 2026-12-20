@@ -18,7 +18,7 @@ Then the chamber (store, north door, then north again):
 (h) Talker, fight choice: he turns hostile while hidden and walks in through the back door and chases.
 (i) Fate walker: press FATE: LEAVE (steps in, walks out, hidden) or FATE: SIT (steps in and stays until the next room change, then hidden). Reload after either.
 
-(j) Far leaver (start the game with --unlock walk_store): stands in the ward's bottom-right corner, far across from the store door. Stay mid-ward and press SEND FAR LEAVER: she walks along the floor to just below the store door, it opens, she goes through into the store and is hidden once out of sight, never through a wall. Without the unlock she walks to the door and fades there. Before the fix she stayed in the corner and faded in place.
+(j) Far leaver (start the game with --unlock walk_store): stands in the ward's bottom-right corner, far across from the store door. Stay mid-ward and press SEND FAR LEAVER: he walks along the floor to just below the store door, it opens, he goes through into the store and is hidden once out of sight, never through a wall. Without the unlock he walks to the door and fades there. Before the fix he stayed in the corner and faded in place.
 
 ## Scenario Statistics
 
