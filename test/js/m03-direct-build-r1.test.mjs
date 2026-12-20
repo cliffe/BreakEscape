@@ -147,7 +147,7 @@ const PINNED = {
         "global_variable_changed:flag_ftp_submitted |  | night_confrontation_ready | -",
         "global_variable_changed:flag_http_submitted |  | night_confrontation_ready | -",
         "global_variable_changed:flag_distcc_submitted |  | night_confrontation_ready | -",
-        "global_variable_changed:night_confrontation_ready |  |  | msg",
+        "global_variable_changed:night_confrontation_ready |  | danny_pointer_sent | msg",
         "global_variable_changed:night_confrontation_ready |  |  | msg",
         "npc_ko:victoria_sterling |  | victoria_ko+victoria_fate | -",
         "npc_ko:victoria_sterling |  |  | -",

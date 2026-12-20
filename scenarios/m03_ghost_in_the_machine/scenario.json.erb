@@ -1335,10 +1335,11 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
               "setGlobal": { "night_confrontation_ready": true }
             },
             {
-              "_comment": "Pass 4 round 2: only once the distcc revelation call has played to its end (revelation_heard, set by a tag on its last knot). If distcc is the last flag, the revelation_heard mapping below sends this instead, after the call. P1-7: danny_fate variants -- the Danny prompt only when his fate is still open.",
+              "_comment": "Pass 4 round 2: only once the distcc revelation call has played to its end (revelation_heard, set by a tag on its last knot). R4 t15: also latches danny_pointer_sent, as the distcc-last text does, so the t15 Sterling pointer follows his chat close on this route too. If distcc is the last flag, the revelation_heard mapping below sends this instead, after the call. P1-7: danny_fate variants -- the Danny prompt only when his fate is still open.",
               "eventPattern": "global_variable_changed:night_confrontation_ready",
               "condition": "value === true && globalVars.victoria_ko !== true && globalVars.revelation_heard === true && globalVars.danny_fate === '' && globalVars.sterling_alerted !== true",
               "onceOnly": true,
+              "setGlobal": { "danny_pointer_sent": true },
               "sendTimedMessage": { "delay": 4000, "message": "Network's done. Danny Foster drew survey ZD-S-214. He's in the south office tonight. See him before Sterling." }
             },
             {
