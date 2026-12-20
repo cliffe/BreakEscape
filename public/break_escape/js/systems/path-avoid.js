@@ -132,12 +132,23 @@ function segHitsBox(ax, ay, bx, by, l, t, r, b) {
 const inRect = (x, y, r, m) => x >= r.left - m && x <= r.right + m && y >= r.top - m && y <= r.bottom + m;
 
 /**
+ * Does the direction (dx,dy) from (x,y) head into rect r? The outward normal is the vector from
+ * the rect's nearest point to the start; a negative dot product means the line closes on the
+ * rect. A start inside the rect, or a line along its edge, does not head into it.
+ */
+function headsInto(x, y, dx, dy, r) {
+    const nx = x - Math.min(Math.max(x, r.left), r.right);
+    const ny = y - Math.min(Math.max(y, r.top), r.bottom);
+    return nx * dx + ny * dy < -1e-6;
+}
+
+/**
  * Does a walk from (x1,y1) to (x2,y2) by a body `halfWidth` wide cross an
  * avoided rect? Rects holding either end are ignored (the player is already
  * in it, or is walking up to it), as are rects that hold any point in `via`
  * (the raw route goes through them anyway, so a shortcut across is fine).
  */
-export function crossesAvoidRect(x1, y1, x2, y2, rects, { halfWidth = 9, margin = 2, via = null } = {}) {
+export function crossesAvoidRect(x1, y1, x2, y2, rects, { halfWidth = 9, margin = 2, via = null, startAway = false } = {}) {
     if (!rects || rects.length === 0) return false;
     const dx = x2 - x1, dy = y2 - y1;
     const len = Math.hypot(dx, dy);
@@ -146,7 +157,11 @@ export function crossesAvoidRect(x1, y1, x2, y2, rects, { halfWidth = 9, margin 
     const rays = [0, halfWidth, -halfWidth].map(o => [x1 + px * o, y1 + py * o, x2 + px * o, y2 + py * o]);
     for (const r of rects) {
         // 6px: the feet centre of a player pushing a cart sits ~5px off its body.
-        if (inRect(x1, y1, r, 6) || inRect(x2, y2, r, 6)) continue;
+        // With `startAway` (NPC bodies) the start exemption holds only while the line moves away
+        // from the rect or along it: a line heading into a body the start is pressed against
+        // still crosses it (far tap from directly north/south of a standing NPC, whose body edge
+        // is 5px off the feet). Without it (carts, desks) the player may push into the rect.
+        if ((inRect(x1, y1, r, 6) && !(startAway && headsInto(x1, y1, dx, dy, r))) || inRect(x2, y2, r, 6)) continue;
         // 4px: half a grid cell, so a route cell that skirts the object (its
         // centre 6px+ off the edge, see avoidCells) doesn't count as through it.
         if (via && via.some(p => inRect(p.x, p.y, r, 4))) continue;
@@ -243,4 +258,32 @@ export function floorRingCells(rect, gridBounds) {
         if (x2 !== x1) out.push({ cx: x2, cy });
     }
     return out;
+}
+
+// ── Start inside an NPC's berth (far tap past a standing NPC) ───────────────
+
+/** Is cell (cx, cy) inside any of the berth boxes ({cx1, cy1, cx2, cy2}, inclusive)? */
+export function cellInBoxes(cx, cy, boxes) {
+    return !!boxes && boxes.some(b => cx >= b.cx1 && cx <= b.cx2 && cy >= b.cy1 && cy <= b.cy2);
+}
+
+/**
+ * Walkable cells outside every berth box near a start cell, nearest first. The player's search avoids
+ * every cell of a standing NPC's berth except the start cell itself, so a player pressed against her
+ * (inside the berth) has all eight neighbours avoided and EasyStar finds nothing. The search starts
+ * from the first of these the player can walk to instead. `isOpen(cx, cy)` says whether the world grid
+ * cell is walkable and on the grid.
+ * @returns {{cx:number, cy:number}[]}
+ */
+export function cellsOutsideBoxes(startCX, startCY, boxes, isOpen, maxRadius = 8) {
+    const out = [];
+    for (let dy = -maxRadius; dy <= maxRadius; dy++) {
+        for (let dx = -maxRadius; dx <= maxRadius; dx++) {
+            const cx = startCX + dx, cy = startCY + dy;
+            if (!isOpen(cx, cy) || cellInBoxes(cx, cy, boxes)) continue;
+            out.push({ cx, cy, d: dx * dx + dy * dy });
+        }
+    }
+    out.sort((a, b) => a.d - b.d);
+    return out.map(({ cx, cy }) => ({ cx, cy }));
 }

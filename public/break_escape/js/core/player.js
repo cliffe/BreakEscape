@@ -14,7 +14,7 @@ import {
 } from '../utils/constants.js';
 import { ensureCharacterTexture } from '../systems/character-textures.js';
 import { playerTalkPath, syncScenarioPlayer } from '../utils/player-avatar.js';
-import { insertDoorwayWaypoints, directWalkStall, walkNoProgressArrived, doorCatchVelocity } from '../systems/path-doorways.js';
+import { insertDoorwayWaypoints, directWalkStall, directWalkNextLeg, directWalkForMove, shortcutLosOpts, walkNoProgressArrived, doorCatchVelocity } from '../systems/path-doorways.js';
 import { openModalCount } from '../ui/modal-stack.js';
 
 export let player = null;
@@ -799,8 +799,10 @@ export function movePlayerToPoint(x, y, opts = null) {
     const replan = !!opts?.replan; // a stalled direct walk going through the grid once (R1 m4)
     if (!replan) { moveSerial++; lastMoveTarget = { x, y }; }
     if (!replan) window.seating?.onMoveIntent(); // a static chair: hop off first
-    playerLosOpts = opts?.avoidNpcs ? { avoidNpcs: true } : null;
-    directWalk = { armed: false, hist: [], replanned: replan };
+    // A stall replan routes round bodies (findWorldPath avoids NPCs), so its smoothing must not cut
+    // back through them either, whether or not the tap asked for NPC-aware line of sight.
+    playerLosOpts = (opts?.avoidNpcs || replan) ? { avoidNpcs: true } : null;
+    directWalk = directWalkForMove(directWalk, replan);
     // A stall replan keeps the walk's own arrival (R2 m1); a fresh walk sets it.
     if (!replan) walkArrival = opts?.arrival > 0 ? Math.min(opts.arrival, ARRIVAL_THRESHOLD) : ARRIVAL_THRESHOLD;
     const worldBounds = gameRef.physics.world.bounds;
@@ -905,6 +907,7 @@ export function movePlayerToPoint(x, y, opts = null) {
                             playerFollowingPath = false;
                             targetPoint = reachable;
                             isMoving = true;
+                            directWalk = directWalkNextLeg(directWalk); // a contact replans (capped) instead of stopping silently
                         }
                     }, true);
                 } else {
@@ -914,6 +917,7 @@ export function movePlayerToPoint(x, y, opts = null) {
                     playerFollowingPath = false;
                     targetPoint = snappedDest;
                     isMoving = true;
+                    directWalk = directWalkNextLeg(directWalk);
                 }
             }, true);
         }
@@ -922,6 +926,7 @@ export function movePlayerToPoint(x, y, opts = null) {
         playerFollowingPath = false;
         targetPoint = { x, y };
         isMoving = true;
+        directWalk = directWalkNextLeg(directWalk);
     }
 
     // Notify tutorial of movement
@@ -1415,15 +1420,16 @@ function updatePlayerMouseMovement() {
     if (playerFollowingPath && playerFinalGoal && !pinnedAhead) {
         const pm  = window.pathfindingManager;
         if (pm && pm.hasPlayerLineOfSight(px, py, playerFinalGoal.x, playerFinalGoal.y,
-                [targetPoint, ...playerPath.slice(playerPathIndex)], playerLosOpts)) {
+                [targetPoint, ...playerPath.slice(playerPathIndex)], shortcutLosOpts(directWalk, playerLosOpts))) {
             targetPoint = playerFinalGoal;
             playerFinalGoal = null;
             playerPath = [];
             playerPathIndex = 0;
             playerFollowingPath = false;
             // The straight leg now gets the stall watch too: a moving NPC's contact waits, then
-            // replans once, instead of ending the walk with a toast
-            directWalk = { armed: true, hist: [], replanned: directWalk.replanned };
+            // replans, instead of ending the walk. A fresh leg gets its own replan; the tap's total is
+            // capped (directWalkNextLeg), and the tap watchers say why if it still stops short.
+            directWalk = directWalkNextLeg(directWalk);
             if (window.pathfindingDebug) console.log(`✂️ LOS shortcut to final goal (${targetPoint.x.toFixed(0)},${targetPoint.y.toFixed(0)})`);
         }
     }
@@ -1558,8 +1564,8 @@ function updatePlayerMouseMovement() {
     // A straight walk from movePlayerToPoint first watches for a stall: line of sight was checked
     // once, against fixed bodies, and a chair turns solid when its sitter mounts (R1 m4). With
     // under a third of the free-walk gain over DIRECT_WALK_STALL_MS (wall time, so a 360 Hz display is no different) it replans through the grid
-    // once; blocked on one axis while sliding along a wall still gains ground, so that walk goes on.
-    // After the replan a contact stops it as before.
+    // (up to DIRECT_WALK_MAX_REPLANS per tap); blocked on one axis while sliding along a wall still gains ground, so that walk goes on.
+    // Once the replans are spent a contact stops it as before; the tap watchers explain the stop.
     if (!playerFollowingPath && !holdWalkActive && directWalk.armed) {
         const verdict = directWalkStall(directWalk, { blocked: player.body.blocked.none === false, dist: Math.sqrt(distanceSq), now: gameRef?.loop?.time ?? performance.now() }, { speed: MOVEMENT_SPEED });
         if (verdict === 'wait') return;

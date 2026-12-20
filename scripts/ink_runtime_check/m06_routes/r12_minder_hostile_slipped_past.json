@@ -16,7 +16,7 @@
 {"talk": "minder", "knot": "on_sighted", "picks": ["step aside, or I'll move you"]},
 {"expect": {"minder_hostile": true, "minder_ko": false}},
 {"talk": "phone", "picks": ["Remind me where we are", "I'm good for now"]},
-{"notSaid": ["He keeps a minder on that corridor"]},
+{"notSaid": ["Satoshi keeps a minder on that corridor"]},
 {"set": {"door_open_satoshi_office": true}},
 {"room": "satoshi_office"},
 {"talk": "satoshi", "picks": ["Satoshi's Ghost", "You worked out how many", "You're a criminal", "I'm freezing it", "Whatever hadn't gone out", "No. Your ideology"]},
