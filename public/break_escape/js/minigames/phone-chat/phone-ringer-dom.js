@@ -736,15 +736,17 @@ export function installPhoneRinger(win = window) {
         },
         /**
          * The toast's "Call back" (MI2): dial the contact's pending callback from wherever the player is.
-         * The phone already on that contact's thread just dials; a closed phone opens on the thread first
-         * (the way a bark tap opens it) and dials once it is up. Does nothing when the callback is gone, a
-         * minigame, scene or knock-out stands in the way, or the phone is open on another contact.
+         * The phone open on any screen that is not a call (this contact's thread, another's, the contact
+         * list) dials: the ringer sets that screen aside and reopens it when the call ends. A closed phone
+         * opens on the thread first (the way a bark tap opens it) and dials once it is up. Does nothing
+         * when the callback is gone, a live call, another minigame, a popup, scene or knock-out stands in
+         * the way.
          */
         callBack(npcId) {
             if (!liveCallback(npcId)) return;
             const open = openMinigame();
             if (open) {
-                if (hostPhone(npcId) && open.currentNPCId === npcId) win.phoneRinger?.placeCall?.(npcId, {});
+                if (hostPhone(npcId) === open && !isConversation(open) && !popupOpen() && !sceneActive() && !knockedOut()) win.phoneRinger?.placeCall?.(npcId, {});
                 return;
             }
             const npc = nm()?.getNPC?.(npcId);

@@ -492,7 +492,7 @@ test('MI2-3 the toast action with the phone closed opens the phone on the contac
     } finally { w.restore(); }
 });
 
-test('MI2-3 the toast action with the callback gone, or the phone open on another contact, does nothing', async () => {
+test('MI2-3 the toast action with the callback gone does nothing', async () => {
     const w = makeWorld({ npcs: [npc] });
     try {
         const calls = withToastCalls(w);
@@ -500,16 +500,50 @@ test('MI2-3 the toast action with the callback gone, or the phone open on anothe
         phoneOpensOnStart(w);
         const { onPress } = calls[0][4].action;
         const before = w.calls.started.length;
-        openPhone(w, 'someone_else');
-        assert.doesNotThrow(() => onPress());
-        await w.advance(100);
-        assert.equal(w.calls.started.length, before, 'another contact\'s thread: nothing dialled');
-        w.fw.currentMinigame = null;
         w.ringer.clearStaleCallback('caller');
         assert.equal(w.ringer.callbackFor('caller'), null, 'the callback is gone');
         assert.doesNotThrow(() => onPress());
         await w.advance(100);
         assert.equal(w.calls.started.length, before, 'no phone opened for a callback that is gone');
+        openPhone(w);
+        assert.doesNotThrow(() => onPress());
+        assert.equal(w.calls.started.length, before, 'nor dialled from an open phone');
+    } finally { w.restore(); }
+});
+
+test('m2 the toast action dials from another contact\'s thread and from the contact list', async () => {
+    for (const thread of ['someone_else', null]) {
+        const w = makeWorld({ npcs: [npc] });
+        try {
+            const calls = withToastCalls(w);
+            await ringAnswerEnd(w, HUNG);
+            const { onPress } = calls[0][4].action;
+            openPhone(w, thread);
+            const before = w.calls.started.length;
+            onPress();
+            assert.equal(w.calls.started.length, before + 1, `${thread}: one dial`);
+            assert.equal(w.calls.started.at(-1).params.ringerCall.callback, true);
+            assert.equal(w.calls.started.at(-1).params.npcId, 'caller');
+            assert.equal(w.ringer.stateOf('caller'), 'connected');
+        } finally { w.restore(); }
+    }
+});
+
+test('m2 the toast action still does nothing with another minigame open, a live call, or a call screen up', async () => {
+    const w = makeWorld({ npcs: [npc] });
+    try {
+        const calls = withToastCalls(w);
+        await ringAnswerEnd(w, HUNG);
+        const { onPress } = calls[0][4].action;
+        const before = w.calls.started.length;
+        w.fw.currentMinigame = { _sceneType: 'lockpicking', _ending: false, params: {} };
+        assert.doesNotThrow(() => onPress());
+        assert.equal(w.calls.started.length, before, 'another minigame');
+        const mg = openPhone(w, 'someone_else');
+        mg.params.voiced = true;
+        mg.params.ringerCall = { id: 'x' };
+        assert.doesNotThrow(() => onPress());
+        assert.equal(w.calls.started.length, before, 'a call screen');
     } finally { w.restore(); }
 });
 
