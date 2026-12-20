@@ -814,6 +814,8 @@ export class FlagStationMinigame extends MinigameScene {
 
     applyChoiceConfig(config) {
         if (!config) return;
+        // dismissBarksFrom: a contact whose card on screen is moot now (HaX's "enter the abort code")
+        if (typeof config.dismissBarksFrom === 'string') window.barkSystem?.dismissBarksFrom?.(config.dismissBarksFrom);
         if (config.setGlobal && window.gameState?.globalVariables) {
             Object.assign(window.gameState.globalVariables, config.setGlobal);
             for (const [key, value] of Object.entries(config.setGlobal)) {

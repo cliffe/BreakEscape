@@ -4903,7 +4903,7 @@
       "graphHtmlHash": "02177eb9ea4abf1f0a9f927ac60a56d70cea3ea12478bc8a885bb4444267294f"
     },
     "m01_first_contact": {
-      "sourceHash": "bd686a93f9a9763051d51c609c653cbbce425a3228fcf8853586b1997a5bd17b",
+      "sourceHash": "c9bb141199e1f360627e658c58bd02d4c63a695237e1871e7c2b1f1e233bff3a",
       "validatorExit": 0,
       "validator": [
         "Validating scenario: <scenarios>/m01_first_contact/scenario.json.erb",
@@ -4953,7 +4953,7 @@
         "  transition (1):",
         "    WARN  <scenarios>/m01_first_contact/ink/m01_npc_kevin.ink:556  \"overall\"  | You've identified some key issues. A few things we see diffe...",
         "  exit-no-reply (1):",
-        "    WARN  <scenarios>/m01_first_contact/ink/m01_npc_maya.ink:51  the player's words show as their own bubble and the chat closes with no answer; give the NPC a one-line reply before the exit  | Not here. I'll come to your office.",
+        "    WARN  <scenarios>/m01_first_contact/ink/m01_npc_maya.ink:56  the player's words show as their own bubble and the chat closes with no answer; give the NPC a one-line reply before the exit  | Not here. I'll come to your office.",
         "",
         "Checking objective task wiring...",
         "⚠️ Found 17 objective wiring warning(s):",
@@ -4988,7 +4988,7 @@
         "",
         "15. ⚠️ WARNING: NPC 'graham_whitfield' (room 'main_office_area') has 2 eventMappings for 'room_entered:main_office_area' (indices 0, 6), of which onceOnly handler(s) at index 0 can pass at the same time as another handler on the same pair (including two with identical conditions). Each onceOnly handler now fires independently the first time its own condition is met — if these are meant to be mutually exclusive alternatives, make their conditions disjoint; if they are kept apart by globals that can never be true together, declare those in the scenario's top-level \"mutuallyExclusiveGlobals\"; if firing together is intended, ignore this warning.",
         "",
-        "16. ⚠️ WARNING: NPC 'derek_lawson_walkon' (room 'main_office_area') has 2 eventMappings for 'room_entered:main_office_area' (indices 0, 3), of which onceOnly handler(s) at index 0 can pass at the same time as another handler on the same pair (including two with identical conditions). Each onceOnly handler now fires independently the first time its own condition is met — if these are meant to be mutually exclusive alternatives, make their conditions disjoint; if they are kept apart by globals that can never be true together, declare those in the scenario's top-level \"mutuallyExclusiveGlobals\"; if firing together is intended, ignore this warning.",
+        "16. ⚠️ WARNING: NPC 'derek_lawson_walkon' (room 'main_office_area') has 3 eventMappings for 'room_entered:main_office_area' (indices 0, 3, 6), of which onceOnly handler(s) at index 0 can pass at the same time as another handler on the same pair (including two with identical conditions). Each onceOnly handler now fires independently the first time its own condition is met — if these are meant to be mutually exclusive alternatives, make their conditions disjoint; if they are kept apart by globals that can never be true together, declare those in the scenario's top-level \"mutuallyExclusiveGlobals\"; if firing together is intended, ignore this warning.",
         "",
         "17. ⚠️ WARNING: NPC 'derek_lawson' (room 'break_room') has 2 eventMappings for 'npc_ko:derek_lawson' (indices 0, 9), of which onceOnly handler(s) at index 0, 9 can pass at the same time as another handler on the same pair (including two with identical conditions). Each onceOnly handler now fires independently the first time its own condition is met — if these are meant to be mutually exclusive alternatives, make their conditions disjoint; if they are kept apart by globals that can never be true together, declare those in the scenario's top-level \"mutuallyExclusiveGlobals\"; if firing together is intended, ignore this warning.",
         "",
@@ -5024,8 +5024,8 @@
         "15. ⚠️ WARNING: 'rooms/break_room/npcs[0]/eventMappings[7]/walkOut/to' names 'main_office_area', which is locked. The walk cannot load that room until its lock is solved, so the NPC will only fade in at the doorway instead of walking through.",
         "16. ℹ️ INFO: pop check: 'rooms/main_office_area/npcs[0]/eventMappings[6]' (fatima_begum) shows or hides a visible NPC in place with setVisible: it is on room_entered:main_office_area, the NPC's own room. The NPC will pop; use walkIn/walkOut.",
         "17. ℹ️ INFO: pop check: 'rooms/main_office_area/npcs[1]/eventMappings[6]' (graham_whitfield) shows or hides a visible NPC in place with setVisible: it is on room_entered:main_office_area, the NPC's own room. The NPC will pop; use walkIn/walkOut.",
-        "18. ℹ️ INFO: pop check: 'rooms/main_office_area/npcs[2]/eventMappings[1]' (derek_lawson_walkon) shows or hides a visible NPC in place with setVisible: it hides the NPC on its own arrival. The NPC will pop; use walkIn/walkOut.",
-        "19. ℹ️ INFO: pop check: 'rooms/main_office_area/npcs[2]/eventMappings[3]' (derek_lawson_walkon) shows or hides a visible NPC in place with setVisible: it is on room_entered:main_office_area, the NPC's own room. The NPC will pop; use walkIn/walkOut.",
+        "18. ℹ️ INFO: pop check: 'rooms/main_office_area/npcs[2]/eventMappings[3]' (derek_lawson_walkon) shows or hides a visible NPC in place with setVisible: it is on room_entered:main_office_area, the NPC's own room. The NPC will pop; use walkIn/walkOut.",
+        "19. ℹ️ INFO: pop check: 'rooms/main_office_area/npcs[2]/eventMappings[6]' (derek_lawson_walkon) shows or hides a visible NPC in place with setVisible: it is on room_entered:main_office_area, the NPC's own room. The NPC will pop; use walkIn/walkOut.",
         "20. ℹ️ INFO: pop check: 'rooms/break_room/npcs[0]/eventMappings[6]' (derek_lawson) shows or hides a visible NPC in place with setVisible: it is on room_entered:break_room, the NPC's own room. The NPC will pop; use walkIn/walkOut.",
         "21. ℹ️ INFO: pop check: 'rooms/break_room/npcs[0]/eventMappings[8]' (derek_lawson) shows or hides a visible NPC in place with setVisible: it is on room_entered:break_room, the NPC's own room. The NPC will pop; use walkIn/walkOut.",
         "22. 💡 SUGGESTION: 'rooms/main_office_area/npcs[2]' (derek_lawson_walkon) has no spriteVisemes, but 'assets/characters/derek_lawson_visemes.png' exists for its sheet. Add \"spriteVisemes\": \"assets/characters/derek_lawson_visemes.png\" so their portrait lip-syncs.",
@@ -7562,7 +7562,14 @@
       "scenarios": [
         "m01_first_contact"
       ],
-      "reason": "phone calls: replay warning for hang-up callbacks (MI2)",
+      "reason": "m01 R4 minors re-record after merging main (fix/m01-r4-minors)",
+      "date": "2026-12-20"
+    },
+    {
+      "scenarios": [
+        "m01_first_contact"
+      ],
+      "reason": "phone calls: replay warning for hang-up callbacks (MI2, 3afbf062a5)",
       "date": "2026-12-20"
     }
   ]

@@ -41,7 +41,7 @@ test('break-room latch sets on entry and clears on the generic main-office room_
 
 test("Kevin's launch barks: each sets its own latch and reads only the other's", () => {
     const room = row('"eventPattern": "room_entered:it_room", "onceOnly": true, "delayMs": 1500');
-    const near = row('"condition": "value === true && !globalVars.kevin_ko && !globalVars.m01_kevin_launch_room_barked"');
+    const near = row('"condition": "value === true && !globalVars.kevin_ko && !globalVars.m01_kevin_launch_room_barked && globalVars.m01_player_in_it_room === true"');
     assert.deepEqual(sets(room), ['m01_kevin_launch_room_barked']);
     assert.deepEqual(sets(near), ['m01_kevin_launch_barked']);
     assert.match(cond(room), /!globalVars\.m01_kevin_launch_barked/);

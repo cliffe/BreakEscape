@@ -896,6 +896,16 @@ export class PersonChatMinigame extends MinigameScene {
                     return;
                 }
 
+                // Tags alone, then the end (`#set_global:x:true #exit_conversation` / `-> DONE`): the
+                // tags never ran, and the chat showed the end message even for an exit tag. Run them
+                // once through the display path (a reopen whose story was spent flushed them above),
+                // which closes on #exit_conversation and otherwise shows the end message.
+                if (!spentOnReopen && result.tags && result.tags.length > 0) {
+                    console.log('🏁 Story ends on tags alone - running them before the end');
+                    this.displayAccumulatedDialogue(result);
+                    return;
+                }
+
                 // Otherwise, it's an unexpected END - save state and show manual exit message
                 // Player should press ESC to exit and return to hub
                 if (this.inkEngine && this.inkEngine.story) {
@@ -1963,9 +1973,9 @@ export class PersonChatMinigame extends MinigameScene {
                     console.log('🚪 Exit conversation tag detected after blocks - closing minigame');
                     markClosedByExit(this.npcId);
                     // Process game action tags (set_global, give_item, remove_npc, etc.) before closing.
-                    // PhoneChatConversation.processTags() fires exit_conversation synchronously during
-                    // continue(), ending the minigame before displayAccumulatedDialogue can process them.
-                    // Restore NPC context since the minigame teardown already cleared it.
+                    // This close skips displayAccumulatedDialogue, so the step's tags run here.
+                    // (PhoneChatConversation.processTags() handles only end_conversation, not exit.)
+                    // Set the NPC context for them in case it was already cleared.
                     if (nextLine.tags.length > 0) {
                         const prevNpcId = window.currentConversationNPCId;
                         window.currentConversationNPCId = this.npcId;

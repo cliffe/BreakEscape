@@ -23,11 +23,30 @@
       ]
     },
     {
+      "aimId": "take_files",
+      "title": "Take a file",
+      "description": "Take one of the text files from the filing tray.",
+      "status": "active",
+      "order": 1,
+      "tasks": [
+        {
+          "taskId": "collect_files",
+          "title": "Take a text file",
+          "type": "collect_items",
+          "targetGroup": "paging_files",
+          "targetCount": 1,
+          "currentCount": 0,
+          "showProgress": true,
+          "status": "active"
+        }
+      ]
+    },
+    {
       "aimId": "complete_mission",
       "title": "Complete the Mission",
       "description": "Interact with the Mission Terminal.",
       "status": "active",
-      "order": 1,
+      "order": 2,
       "missionConclusion": true,
       "conclusionScreen": {
         "type": "end_screen"
@@ -44,7 +63,8 @@
   ],
   "globalVariables": {
     "paging_b_read": false,
-    "paging_txt_read": false
+    "paging_txt_read": false,
+    "paging_notice_read": false
   },
   "rooms": {
     "test_room": {
@@ -164,7 +184,7 @@
           "interactable": true,
           "active": true,
           "locked": false,
-          "observations": "Two notes and a text file on a local desktop.",
+          "observations": "Two notes and two text files on a local desktop.",
           "contents": [
             {
               "type": "notes",
@@ -193,6 +213,95 @@
               "text": "Readme.\n\nA plain text file on the laptop's desktop.",
               "observations": "A text file.",
               "onRead": { "setVariable": { "paging_txt_read": true } }
+            },
+            {
+              "type": "text_file",
+              "id": "laptop_log",
+              "name": "laptop_log.txt",
+              "takeable": true,
+              "readable": true,
+              "text": "Laptop log.\n\nA takeable text file beside the laptop's notes.",
+              "observations": "A takeable text file."
+            }
+          ]
+        },
+        {
+          "type": "suitcase",
+          "id": "filing_tray",
+          "name": "Filing tray",
+          "position": { "x": 2, "y": 6 },
+          "takeable": false,
+          "interactable": true,
+          "active": true,
+          "locked": false,
+          "observations": "A note, two text files and a key.",
+          "contents": [
+            {
+              "type": "notes",
+              "id": "memo_e",
+              "name": "Memo E",
+              "takeable": true,
+              "readable": true,
+              "text": "Memo E.\n\nThe note at the front of the filing tray.",
+              "observations": "Memo E of the tray."
+            },
+            {
+              "type": "text_file",
+              "id": "tray_rota",
+              "name": "rota.txt",
+              "takeable": true,
+              "readable": true,
+              "collection_group": "paging_files",
+              "text": "Rota.\n\nA takeable text file in the tray.",
+              "observations": "A takeable text file."
+            },
+            {
+              "type": "text_file",
+              "id": "tray_notice",
+              "name": "notice.txt",
+              "takeable": false,
+              "readable": true,
+              "text": "Notice.\n\nA text file that stays in the tray.",
+              "observations": "A text file that stays.",
+              "onRead": { "setVariable": { "paging_notice_read": true } }
+            },
+            {
+              "type": "key",
+              "id": "tray_key",
+              "name": "Tray key",
+              "takeable": true,
+              "observations": "A plain key, not readable."
+            }
+          ]
+        },
+        {
+          "type": "pc",
+          "id": "office_pc",
+          "name": "Office PC",
+          "position": { "x": 8, "y": 6 },
+          "takeable": false,
+          "interactable": true,
+          "active": true,
+          "locked": false,
+          "observations": "An unlocked desktop with two text files.",
+          "contents": [
+            {
+              "type": "text_file",
+              "id": "pc_file_1",
+              "name": "pc_file_1.txt",
+              "takeable": true,
+              "readable": true,
+              "text": "PC file 1.\n\nThe first takeable file on the desktop.",
+              "observations": "The first desktop file."
+            },
+            {
+              "type": "text_file",
+              "id": "pc_file_2",
+              "name": "pc_file_2.txt",
+              "takeable": true,
+              "readable": true,
+              "text": "PC file 2.\n\nThe second takeable file on the desktop.",
+              "observations": "The second desktop file."
             }
           ]
         },
