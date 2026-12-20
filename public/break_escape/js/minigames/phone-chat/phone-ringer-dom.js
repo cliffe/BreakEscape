@@ -728,6 +728,14 @@ export function installPhoneRinger(win = window) {
             try { win.soundManager?.play?.('phone_vibrate'); } catch (e) { /* ignore */ }
         },
         toast(text) { win.showNotification?.(text, 'info', 'Phone'); },
+        // A story call ended early leaves no engine callback when a visible hand-made `call` entry on the
+        // same knot applies now: that entry's "Call" is the way back (a different knot does not count)
+        authoredCallCovers(npcId, knot) {
+            const npc = nm()?.getNPC?.(npcId);
+            if (!npc || !knot) return false;
+            return normaliseCall(npc.call).some((e) => e.button !== false && e.knot === knot
+                && (!e.when || !!nm()?.callConditionHolds?.(e.when)));
+        },
         displayName: (npcId) => nm()?.getNPC?.(npcId)?.displayName || null,
         // Re-check a queued or ringing offer's opt-in `ring.ringWhile`. Returns false (stale, drop)
         // only when npcManager can confidently say so (a globalVars-only condition that now fails);
@@ -849,6 +857,9 @@ export function installPhoneRinger(win = window) {
                 withheld: ring ? ring.withheld : raw?.withheld,
                 untilAnswered: ring ? ring.untilAnswered : raw?.untilAnswered,
                 callbackWhen: ring ? ring.callbackWhen : raw?.callbackWhen,
+                // ring.onHangUp is undefined when unset, so a mapping-level one still reaches a ring built
+                // without the key (a call held by a fight, `ring: true`)
+                onHangUp: ring?.onHangUp ?? raw?.onHangUp,
                 // The opt-in `ring.ringWhile` is the ringer's re-check condition while queued or ringing.
                 ringCondition: ring ? (ring.ringWhile ?? raw?.ringCondition ?? null) : (raw?.ringWhile ?? raw?.ringCondition ?? null),
             });
@@ -911,6 +922,7 @@ export function installPhoneRinger(win = window) {
                     callFinished: ending._callFinished === true,
                     noAnswer: ending._noAnswer === true,
                     noReopen: ending._noReopen === true,
+                    hungUpEarly: ending._hungUpEarly === true,
                 });
             }
             ringer.onMinigameEnded();

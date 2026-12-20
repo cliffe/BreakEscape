@@ -8,7 +8,7 @@
  * No imports, so node tests load it on its own.
  */
 
-const RING_KEYS = new Set(['onMissed', 'voicemailKnot', 'withheld', 'untilAnswered', 'callbackWhen', 'ringWhile']);
+const RING_KEYS = new Set(['onMissed', 'voicemailKnot', 'withheld', 'untilAnswered', 'callbackWhen', 'ringWhile', 'onHangUp']);
 const CALL_KEYS = new Set(['knot', 'when', 'unavailable', 'button']);
 
 function makeWarn(opts) {
@@ -113,7 +113,16 @@ export function normaliseRing(raw, opts) {
         else warn('ring.ringWhile must be a non-empty string; ignored');
     }
 
-    return { onMissed, voicemailKnot, withheld, untilAnswered, callbackWhen, ringWhile };
+    // What ending a story call early leaves: "callback" (a Call back button for the call) or "none".
+    // Left undefined when unset, so a mapping-level onHangUp can still apply (a held call's ring is built
+    // without the key); the ringer's makeOffer applies the "callback" default.
+    let onHangUp;
+    if (src.onHangUp !== undefined) {
+        if (src.onHangUp === 'callback' || src.onHangUp === 'none') onHangUp = src.onHangUp;
+        else warn(`ring.onHangUp must be "callback" or "none", got ${JSON.stringify(src.onHangUp)}; using "callback"`);
+    }
+
+    return { onMissed, voicemailKnot, withheld, untilAnswered, callbackWhen, ringWhile, onHangUp };
 }
 
 /**

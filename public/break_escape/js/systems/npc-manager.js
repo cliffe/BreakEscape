@@ -3540,6 +3540,8 @@ export default class NPCManager {
             once: !!(config.onceOnly || config.once || config.maxTriggers === 1),
             resume: config.resume === true,
             callLabel: config.callLabel || null,
+            // A mapping-level opt-out ("none") for a call ended early; ring.onHangUp wins when set
+            onHangUp: config.onHangUp,
             // The opt-in `ring.ringWhile` (normalised in the ringer adapter) is re-checked while the
             // call is queued or ringing. The mapping's trigger `condition` is NOT re-checked (M1 R4):
             // a trigger-time guard never silently drops a call. The exception is a call held by a

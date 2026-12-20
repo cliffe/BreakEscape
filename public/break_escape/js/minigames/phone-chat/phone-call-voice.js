@@ -120,6 +120,26 @@ export function voicedCallKnots(storyJson, startKnots, homeKnot) {
 }
 
 /**
+ * True when a connected ringer call is being ended before its knot finished: the player hung up
+ * (End, back arrow, X, Esc) with the story still running or waiting at choices, inside the call's
+ * own knots. It is what leaves a "Call back". Do not narrow it to "has a way on": a knot whose only
+ * choices are `#exit_conversation` can still owe lines behind them.
+ * @param {Object} args
+ * @param {Object} args.story - the live ink story
+ * @param {Set<string>} [args.callKnots] - from voicedCallKnots
+ * @param {string|null} [args.knot] - the story's knot when the choices do not name it (PhoneChatConversation.stepKnot)
+ * @param {{callFinished?: boolean, callEndedPending?: boolean, noAnswer?: boolean}} [args.flags]
+ * @returns {boolean}
+ */
+export function callUnfinished({ story, callKnots, knot = null, flags = {} } = {}) {
+    if (!story || !callKnots || flags.callFinished || flags.callEndedPending || flags.noAnswer) return false;
+    const choices = story.currentChoices;
+    if (!story.canContinue && !(choices && choices.length)) return false;
+    const here = (choices && choices[0] && choices[0].sourcePath && String(choices[0].sourcePath).split('.')[0]) || knot;
+    return !!here && callKnots.has(here);
+}
+
+/**
  * True when a saved story is parked on the end of a call: every choice it offers is a way out
  * (`#exit_conversation`), like a resting "(Put the handset down.)" knot. That is a call that
  * finished, not a question the player left unanswered, so a mapping with `resume: true` must

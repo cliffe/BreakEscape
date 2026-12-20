@@ -79,6 +79,9 @@
  *                        `quiet` (a reload) shows no toast
  *     callbackChanged(npcId)   (A6) the contact's callback was set or cleared: refresh the call
  *                        button and the missed row's button
+ *     authoredCallCovers(npcId, knot)   (optional) true when the contact has a visible hand-made `call`
+ *                        entry on this knot that applies now: a story call ended early then leaves
+ *                        no engine callback, that entry's "Call" is the way back
  *
  * The trigger (the mapping's onceOnly flag, plan 2.7) is NOT persisted here. The owner is
  * npc-manager's _handleEventMapping (A2b), which sets triggered.persist before it calls
@@ -95,7 +98,8 @@
  *
  * The end hook (A2b): minigame-manager passes the ending minigame to onMinigameEnded; the
  * adapter reads params.ringerCall.id, _endedByCall and _callFinished off it and calls
- * callEnded(npcId, { id, endedByCall, callFinished, noReopen }). noReopen (ending "Keep going", either
+ * callEnded(npcId, { id, endedByCall, callFinished, noReopen, hungUpEarly }). hungUpEarly: the player ended the
+ * call before its story knot finished (it leaves a Call back, see finishCall). noReopen (ending "Keep going", either
  * direction) drops the popup the call put aside instead of reopening it. The ringer ignores a report whose id
  * is not the call it opened. callEnded does its bookkeeping at once and defers its re-check
  * (and any reopen) through clock.defer, because the end hook runs mid-swap (row 32).
@@ -287,6 +291,8 @@ export function createPhoneRinger({ adapter, clock } = {}) {
             disableClose: o.disableClose,
             resume: o.resume,
             onMissed: o.onMissed,
+            // Written only for the opt-out, so a default offer's save is unchanged
+            onHangUp: o.onHangUp === 'none' ? 'none' : undefined,
             voicemailKnot: o.voicemailKnot,
             withheld: o.withheld,
             untilAnswered: o.untilAnswered,
@@ -612,6 +618,7 @@ export function createPhoneRinger({ adapter, clock } = {}) {
         return true;
     }
 
+    /** Returns true when a callback was set (or queued), false when it quietly refused. */
     function setCallback(npcId, knot, callLabel, callbackWhen, once) {
         // callbackWhen is kept in memory only, and only when set: syncSave writes just
         // { knot, state, onMissed, callLabel } (2.7), so the save is unchanged and a reload restores
@@ -623,22 +630,23 @@ export function createPhoneRinger({ adapter, clock } = {}) {
         // still unheard; the later one's offer was never answered either, but only one callback fits).
         if (once === true) rec.once = true;
         const prev = callbacks.get(npcId);
-        if (prev && prev.once && !rec.once) return;
+        if (prev && prev.once && !rec.once) return false;
         if (prev && prev.once && prev.knot !== knot) {
             // R3 m1: a second once call missed: queue it behind the head (earliest first, deduped by knot, capped)
             const more = onceMore.get(npcId) || [];
             const at = more.findIndex((m) => m.knot === knot);
             if (at >= 0) more[at] = rec;
             else if (more.length + 1 < CALLBACK_ONCE_MAX) more.push(rec);
-            else return;
+            else return false;
             onceMore.set(npcId, more);
             syncSave(npcId);
-            return;
+            return true;
         }
         if (!prev || !prev.once) onceMore.delete(npcId);
         callbacks.set(npcId, rec);
         syncSave(npcId);
         call('callbackChanged', npcId);
+        return true;
     }
 
     /** True while an offer of this contact is ringing, held or connected: a callback would be stale beside it
@@ -653,17 +661,26 @@ export function createPhoneRinger({ adapter, clock } = {}) {
      * the line when it dropped (row 32, a call given up on after Answer): a voicemail makes no sense
      * there, so it is always a callback. A withheld caller can't be rung back, so a withheld call that
      * leaves no voicemail leaves nothing. A forced call is never missed. `quiet` (a reload) shows no toast.
+     * Returns true only when a callback was set.
      */
     function leaveMissed(o, { answered = false, quiet = false } = {}) {
-        if (!o || !o.npcId || !o.knot || o.disableClose) return;
+        if (!o || !o.npcId || !o.knot || o.disableClose) return false;
         if (!answered && o.onMissed === 'voicemail' && o.voicemailKnot) {
             if (!(callbacks.get(o.npcId) || {}).once) dropCallback(o.npcId);
             syncSave(o.npcId);
             call('voicemail', o, { quiet });
-            return;
+            return false;
         }
-        if (o.withheld || contactLive(o.npcId)) return;
-        setCallback(o.npcId, o.knot, o.callLabel, o.callbackWhen, o.once);
+        if (o.withheld || contactLive(o.npcId)) return false;
+        return setCallback(o.npcId, o.knot, o.callLabel, o.callbackWhen, o.once);
+    }
+
+    /** The toast for a call ended early that left a Call back; only shown when a callback was set. */
+    function toastCallEndedEarly(o) {
+        const name = call('displayName', o.npcId);
+        call('toast', name
+            ? `Call ended early. Call ${name} back from the phone.`
+            : 'Call ended early. Call back from the phone.');
     }
 
     /** A voicemail is waiting to run for this contact (held or loading): the slot carries it until releaseVoicemail. */
@@ -918,14 +935,15 @@ export function createPhoneRinger({ adapter, clock } = {}) {
         // report, or one for another phone-chat of the contact, is ignored.
         if (!info || !connecting || info.id !== connecting.id) return false;
         if (o.direction === 'outgoing') o.noAnswer = !!info.noAnswer;
-        return finishCall(o, !!(info.endedByCall || info.callFinished), info.noReopen === true, hitCut);
+        return finishCall(o, !!(info.endedByCall || info.callFinished), info.noReopen === true, hitCut,
+            info.hungUpEarly === true);
     }
 
     /**
      * The connected call is over (an end report, or the M2 backstop with own = false).
      * Own-path: row 25. Not own: row 26 for a forced call, row 32 otherwise.
      */
-    function finishCall(o, own, noReopen = false, hitCut = false) {
+    function finishCall(o, own, noReopen = false, hitCut = false, hungUpEarly = false) {
         connecting = null;
         o.goneSince = 0;
         let reopenWhat = null;
@@ -941,6 +959,9 @@ export function createPhoneRinger({ adapter, clock } = {}) {
             finishOffer(o);
             // A callback that connected and was then cut off by something else is left again (A6)
             if (!own && o.callbackDial && o.connectedAt && !o.noAnswer && !contactLive(o.npcId)) setCallback(o.npcId, o.knot, o.callLabel, o.callbackWhen, o.once);
+            // A callback dial the player ended before its story finished leaves the callback again
+            else if (own && hungUpEarly && o.callbackDial && o.connectedAt && !o.noAnswer && !contactLive(o.npcId)
+                && setCallback(o.npcId, o.knot, o.callLabel, o.callbackWhen, o.once)) toastCallEndedEarly(o);
             if (o.noAnswer) call('onOutcome', 'no_answer', o);
             else if (o.connectedAt) call('onOutcome', 'ended', o, { displaced: !!reopenWhat, seconds: connectedFor });
         } else if (own) {
@@ -954,6 +975,13 @@ export function createPhoneRinger({ adapter, clock } = {}) {
                 displaced: !!reopenWhat,
                 seconds: o.openedAt ? Math.max(0, Math.floor((now() - o.openedAt) / 1000)) : 0,
             });
+            // A story call the player ended before its knot finished: the call is still owed, so the
+            // header "Call back" stays. An authored `call` entry on the same knot is that button already.
+            if (hungUpEarly && !o.disableClose) {
+                call('emit', `phone_call_hung_up:${o.npcId}`, eventData(o));
+                if (o.onHangUp !== 'none' && !closed && !call('authoredCallCovers', o.npcId, o.knot)
+                    && leaveMissed(o, { answered: true })) toastCallEndedEarly(o);
+            }
         } else if (o.disableClose && !closed) {
             // Row 26: rings again once there has been no hit for HIT_QUIET_MS, or at once when the
             // fight is won (lastHitAt goes null). The popup it put
@@ -1124,6 +1152,8 @@ export function createPhoneRinger({ adapter, clock } = {}) {
             disableClose: forced,
             resume: raw.resume || false,
             onMissed: raw.onMissed === 'voicemail' ? 'voicemail' : 'callback',
+            // What ending the call early (End, back arrow, X, Esc) leaves: a callback unless the offer opts out
+            onHangUp: raw.onHangUp === 'none' ? 'none' : 'callback',
             voicemailKnot: typeof raw.voicemailKnot === 'string' ? raw.voicemailKnot : null,
             callbackWhen: typeof raw.callbackWhen === 'string' && raw.callbackWhen ? raw.callbackWhen : null,
             ringCondition: typeof raw.ringCondition === 'string' && raw.ringCondition ? raw.ringCondition : null,
