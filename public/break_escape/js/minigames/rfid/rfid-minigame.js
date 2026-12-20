@@ -73,6 +73,10 @@ export class RFIDMinigame extends MinigameScene {
         // `requires` at all, so it still counts as a reader.
         this.accessList = params.accessList === true && typeof params.requestAccess === 'function';
         this._accessPending = false;
+        // The reader's own refusal line (an object's `accessDeniedLine`), plain text, replaces the
+        // engine's "this reader doesn't take that card" sentence. Same 1-199 rule as the handler.
+        const deniedLine = typeof params.accessDeniedLine === 'string' ? params.accessDeniedLine.trim() : '';
+        this.accessDeniedLine = deniedLine && deniedLine.length <= 199 && !/[\r\n]/.test(deniedLine) ? deniedLine : null;
         // The lock has a second step (set by startRFIDMinigame from the lock's data): a read or a
         // played-back copy says only that the card was read, not that anything opened
         this.secondStep = params.secondStep === true;
@@ -205,7 +209,7 @@ export class RFIDMinigame extends MinigameScene {
                 emulated: false,
                 back: () => this.ui.showTapInterface(),
                 deniedTitle: 'Access Denied',
-                deniedDetail: `${name || 'This card'} is not cleared for this reader.`
+                deniedDetail: this._wrongCardDetail(`${name || 'This card'} is not cleared for this reader.`, false)
             });
             return;
         }
@@ -225,7 +229,7 @@ export class RFIDMinigame extends MinigameScene {
             this.animations.showTapFailure();
             const name = card.scenarioData?.name || 'This card';
             this._showDenial('Access Denied', () => this.ui.showTapInterface(), 'wrong_card',
-                `${name} is not the card this reader wants.`);
+                this._wrongCardDetail(`${name} is not the card this reader wants.`, false));
         }
     }
 
@@ -241,6 +245,16 @@ export class RFIDMinigame extends MinigameScene {
         this.cloneFrom = 'inventory';
         this.cloneSource = null;
         this.ui.showReadingScreen();
+    }
+
+    /**
+     * The detail for a wrong card or copy at a reader with the scenario's own refusal line:
+     * the line for a tapped card, "The clone works. " and the line for a played-back copy.
+     * Without a line, the engine's sentence.
+     */
+    _wrongCardDetail(fallback, emulated) {
+        if (!this.accessDeniedLine) return fallback;
+        return emulated ? `The clone works. ${this.accessDeniedLine}` : this.accessDeniedLine;
     }
 
     /**
@@ -477,7 +491,7 @@ export class RFIDMinigame extends MinigameScene {
                 isUIDOnly,
                 back: () => this.ui.showSavedCards(),
                 deniedTitle: 'Card not accepted',
-                deniedDetail: `The clone works, but this reader doesn't take ${savedCard.name || 'that card'}.`
+                deniedDetail: this._wrongCardDetail(`The clone works, but this reader doesn't take ${savedCard.name || 'that card'}.`, true)
             });
             return;
         }
@@ -520,7 +534,7 @@ export class RFIDMinigame extends MinigameScene {
 
             // The clone ran; this reader just doesn't take that card
             this._showDenial('Card not accepted', () => this.ui.showSavedCards(), 'wrong_card',
-                `The clone works, but this reader doesn't take ${savedCard.name || 'that card'}.`);
+                this._wrongCardDetail(`The clone works, but this reader doesn't take ${savedCard.name || 'that card'}.`, true));
         }
     }
 

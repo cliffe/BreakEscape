@@ -1,0 +1,191 @@
+{
+  "_comment": "accessDeniedLine lint fixture. good, clean and quiet are fine; each other object breaks one rule. The yard room and its door carry the line, which doors never read.",
+  "scenario_brief": "accessDeniedLine fixture",
+  "startRoom": "office",
+  "rooms": {
+    "office": {
+      "type": "room_office",
+      "connections": {
+        "north": "yard"
+      },
+      "npcs": [
+        {
+          "id": "dana",
+          "displayName": "Dana Reyes",
+          "npcType": "person",
+          "position": {
+            "x": 2,
+            "y": 2
+          }
+        }
+      ],
+      "objects": [
+        {
+          "type": "filing_cabinet",
+          "id": "good",
+          "name": "good",
+          "locked": true,
+          "lockType": "rfid",
+          "access": {
+            "roles": [
+              "staff"
+            ]
+          },
+          "accessDeniedLine": "This reader only takes staff badges."
+        },
+        {
+          "type": "filing_cabinet",
+          "id": "num",
+          "name": "num",
+          "locked": true,
+          "lockType": "rfid",
+          "access": {
+            "roles": [
+              "staff"
+            ]
+          },
+          "accessDeniedLine": 42
+        },
+        {
+          "type": "filing_cabinet",
+          "id": "blank",
+          "name": "blank",
+          "locked": true,
+          "lockType": "rfid",
+          "access": {
+            "roles": [
+              "staff"
+            ]
+          },
+          "accessDeniedLine": "   "
+        },
+        {
+          "type": "filing_cabinet",
+          "id": "long",
+          "name": "long",
+          "locked": true,
+          "lockType": "rfid",
+          "access": {
+            "roles": [
+              "staff"
+            ]
+          },
+          "accessDeniedLine": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+        },
+        {
+          "type": "filing_cabinet",
+          "id": "markup",
+          "name": "markup",
+          "locked": true,
+          "lockType": "rfid",
+          "access": {
+            "roles": [
+              "staff"
+            ]
+          },
+          "accessDeniedLine": "Use the <b>staff</b> badge."
+        },
+        {
+          "type": "filing_cabinet",
+          "id": "brk",
+          "name": "brk",
+          "locked": true,
+          "lockType": "rfid",
+          "access": {
+            "roles": [
+              "staff"
+            ]
+          },
+          "accessDeniedLine": "One line.\nTwo lines."
+        },
+        {
+          "type": "filing_cabinet",
+          "id": "pin",
+          "name": "pin",
+          "locked": true,
+          "lockType": "pin",
+          "access": {
+            "roles": [
+              "staff"
+            ]
+          },
+          "accessDeniedLine": "This reader only takes staff badges.",
+          "requires": "1234"
+        },
+        {
+          "type": "filing_cabinet",
+          "id": "noaccess",
+          "name": "noaccess",
+          "locked": true,
+          "lockType": "rfid",
+          "accessDeniedLine": "This reader only takes staff badges."
+        },
+        {
+          "type": "filing_cabinet",
+          "id": "names",
+          "name": "names",
+          "locked": true,
+          "lockType": "rfid",
+          "access": {
+            "people": [
+              "dana"
+            ]
+          },
+          "accessDeniedLine": "Only Dana Reyes is on this list."
+        },
+        {
+          "type": "filing_cabinet",
+          "id": "namesid",
+          "name": "namesid",
+          "locked": true,
+          "lockType": "rfid",
+          "access": {
+            "people": [
+              "dana"
+            ]
+          },
+          "accessDeniedLine": "Only dana gets in."
+        },
+        {
+          "type": "filing_cabinet",
+          "id": "clean",
+          "name": "clean",
+          "locked": true,
+          "lockType": "rfid",
+          "access": {
+            "people": [
+              "dana"
+            ]
+          },
+          "accessDeniedLine": "The reader keeps a short list."
+        },
+        {
+          "type": "filing_cabinet",
+          "id": "quiet",
+          "name": "quiet",
+          "locked": true,
+          "lockType": "rfid",
+          "access": {
+            "roles": [
+              "staff"
+            ]
+          },
+          "accessDeniedLine": "This reader only takes staff badges."
+        }
+      ]
+    },
+    "yard": {
+      "type": "room_office",
+      "connections": {
+        "south": "office"
+      },
+      "accessDeniedLine": "Room-level line.",
+      "doors": [
+        {
+          "direction": "south",
+          "accessDeniedLine": "Door-level line."
+        }
+      ]
+    }
+  }
+}

@@ -1103,3 +1103,126 @@ test('a custom-keys card offers the same two attacks in the same order and wordi
         assert.match(labels[1], /^ {2}Darkside Attack/);
     } finally { restore(); }
 });
+
+// ── accessDeniedLine: the reader's own refusal line (EH1) ────────────────────
+// The line replaces only the "this reader doesn't take that card" sentence. A copy adds
+// "The clone works. " first. Titles, reasons and every other refusal keep the engine's text.
+const LINE = 'This reader only takes staff badges.';
+const detailOf = () => flat(screen).find(e => e.className === 'flipper-error-detail');
+// the title is built by innerHTML, so the stub holds it in the error box's markup
+const titleOf = () => flat(screen).find(e => /^flipper-error\b(?!-)/.test(e.className));
+const staffBadge = () => ({ scenarioData: { name: 'Staff badge', card_id: 'STAFF-2' } });
+
+test('accessDeniedLine: a refused copy at an access list says the clone works, then the line', async () => {
+    holdTimers();
+    try {
+        const { g, refused } = aclGame({ outcome: 'denied', response: { success: false } }, { accessDeniedLine: `  ${LINE} ` });
+        g.handleEmulate(dana());
+        await tick();
+        assert.match(titleOf()._html, /Card not accepted/);
+        assert.equal(detailOf().textContent, `The clone works. ${LINE}`);
+        assert.doesNotMatch(texts(), /doesn't take/);
+        assert.deepEqual(refused, ['wrong_card'], 'the reason is unchanged');
+        endHold();
+    } finally { globalThis.setTimeout = realTimeout; }
+});
+
+test('accessDeniedLine: a refused tap at an access list shows the line alone', async () => {
+    holdTimers();
+    try {
+        const { g, refused } = aclGame({ outcome: 'denied', response: { success: false } }, { accessDeniedLine: LINE });
+        g.handleCardTap(staffBadge());
+        await tick();
+        assert.match(titleOf()._html, /Access Denied/);
+        assert.equal(detailOf().textContent, LINE);
+        assert.deepEqual(refused, ['wrong_card']);
+        endHold();
+    } finally { globalThis.setTimeout = realTimeout; }
+});
+
+test('accessDeniedLine: without it, or with a bad one, the engine\'s sentences stay', async () => {
+    holdTimers();
+    try {
+        for (const bad of [undefined, '', '   ', 'x'.repeat(200), 'one\ntwo', 5]) {
+            let t = aclGame({ outcome: 'denied', response: { success: false } }, { accessDeniedLine: bad });
+            t.g.handleEmulate(dana());
+            await tick();
+            assert.equal(detailOf().textContent, "The clone works, but this reader doesn't take Dana's badge.", String(bad));
+            endHold();
+            t = aclGame({ outcome: 'denied', response: { success: false } }, { accessDeniedLine: bad });
+            t.g.handleCardTap(staffBadge());
+            await tick();
+            assert.equal(detailOf().textContent, 'Staff badge is not cleared for this reader.', String(bad));
+            endHold();
+        }
+    } finally { globalThis.setTimeout = realTimeout; }
+});
+
+test('accessDeniedLine: a wrong card or copy on a requires reader (a mixed lock) uses the line too', () => {
+    holdTimers();
+    try {
+        const g = makeGame({ mode: 'unlock', requiredCardIds: ['VISITOR-07'], availableCards: [], accessDeniedLine: LINE });
+        g.gameState = { isActive: true };
+        g.handleCardTap(staffBadge());
+        assert.match(titleOf()._html, /Access Denied/);
+        assert.equal(detailOf().textContent, LINE);
+        endHold();
+        g.handleEmulate(dana());
+        assert.match(titleOf()._html, /Card not accepted/);
+        assert.equal(detailOf().textContent, `The clone works. ${LINE}`);
+        endHold();
+        // no line: today's strings
+        const plain = makeGame({ mode: 'unlock', requiredCardIds: ['VISITOR-07'], availableCards: [] });
+        plain.gameState = { isActive: true };
+        plain.handleCardTap(staffBadge());
+        assert.equal(detailOf().textContent, 'Staff badge is not the card this reader wants.');
+        endHold();
+        plain.handleEmulate(dana());
+        assert.equal(detailOf().textContent, "The clone works, but this reader doesn't take Dana's badge.");
+        endHold();
+    } finally { globalThis.setTimeout = realTimeout; }
+});
+
+test('accessDeniedLine: revoked, UID-only and no-answer refusals keep the engine\'s text', async () => {
+    holdTimers();
+    try {
+        const uid = { card_id: 'EXEC-1', rfid_protocol: 'MIFARE_DESFire', name: 'Exec badge', rfid_data: {} };
+        let t = aclGame({ outcome: 'unlocked', response: {} }, { accessDeniedLine: LINE });
+        t.g.handleEmulate(uid);
+        await tick();
+        assert.match(titleOf()._html, /Reader requires full authentication/);
+        assert.match(detailOf().textContent, /Only the UID was copied/);
+        assert.deepEqual(t.refused, ['uid_only']);
+        endHold();
+        window.isCardRevoked = (id) => id === 'DANA-1';
+        t = aclGame({ outcome: 'unlocked', response: {} }, { accessDeniedLine: LINE });
+        t.g.handleEmulate(dana());
+        assert.match(titleOf()._html, /Card cancelled/);
+        assert.doesNotMatch(detailOf().textContent, /staff badges/);
+        assert.deepEqual(t.refused, ['revoked']);
+        endHold();
+        t = aclGame({ outcome: 'error', response: null }, { accessDeniedLine: LINE });
+        t.g.handleEmulate({ ...dana(), card_id: 'DANA-2' });
+        await tick();
+        assert.match(titleOf()._html, /No answer from the reader/);
+        assert.doesNotMatch(texts(), /staff badges/);
+        assert.deepEqual(t.refused, []);
+        endHold();
+    } finally { globalThis.setTimeout = realTimeout; delete window.isCardRevoked; }
+});
+
+test('accessDeniedLine: markup in the line shows as literal text, never as an element', async () => {
+    holdTimers();
+    try {
+        const hostile = '<b>x</b><img src=x onerror=alert(1)>';
+        const { g } = aclGame({ outcome: 'denied', response: { success: false } }, { accessDeniedLine: hostile });
+        g.handleEmulate(dana());
+        await tick();
+        const d = detailOf();
+        assert.equal(d.textContent, `The clone works. ${hostile}`);
+        assert.equal(d._html, '', 'set by textContent, not innerHTML');
+        assert.equal(d.children.length, 0);
+        assert.doesNotMatch(titleOf()._html, /<b>|<img/);
+        endHold();
+    } finally { globalThis.setTimeout = realTimeout; }
+});
