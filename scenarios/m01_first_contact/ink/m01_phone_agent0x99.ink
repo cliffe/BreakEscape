@@ -170,7 +170,8 @@ They'll be a while, so finish up in there.
 + {entropy_reveal_read and operation_shatter_reported and player_launched_attack} [It went through. I'm ready to report.]
     #place_call:closing_debrief
     -> DONE
-+ {(entropy_reveal_read or (talked_to_maya and discussed_operation)) and not operation_shatter_reported} [I discovered what ENTROPY is planning - Operation Shatter]
+// Only once the archive is read: Maya's tip gives the name, not the plan the report goes on to describe (PX leg 9).
++ {entropy_reveal_read and not operation_shatter_reported} [I discovered what ENTROPY is planning - Operation Shatter]
     -> report_operation_shatter
 + {contingency_file_read and kevin_choice == "" and not framing_evidence_briefing.contingency} [Derek's framing Kevin. What do I do?]
     -> framing_evidence_briefing.contingency
