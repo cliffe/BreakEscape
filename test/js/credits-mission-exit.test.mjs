@@ -31,7 +31,7 @@ test('a bond_visualiser conclusion opens the visualiser with missionOver, live a
 
 test('the music event that rolls the credits marks the mission over', () => {
     const src = read('music/scenario-music-events.js');
-    const block = src.slice(src.indexOf('const openCredits ='), src.indexOf('concludeMission().then'));
+    const block = src.slice(src.indexOf('const openCredits ='), src.indexOf('.then((result) =>'));
     assert.match(block, /missionOver:\s+true/);
 });
 

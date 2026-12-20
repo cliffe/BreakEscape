@@ -422,9 +422,9 @@ test('A2c row 28 (R2 m1): "End the mission now" never closes the phone ringer, w
 
 test('A2c row 28 (R1 M1): the credits path closes the phone ringer only in the ending branches (live, offline, a 4xx refusal), never on a "not yet" answer', () => {
     const src = readFileSync(join(js, 'music/scenario-music-events.js'), 'utf8');
-    const entry = src.slice(src.indexOf('function playEntry'), src.indexOf('concludeMission().then'));
+    const entry = src.slice(src.indexOf('function playEntry'), src.indexOf('.then((result) =>'));
     assert.doesNotMatch(entry.slice(entry.indexOf('const closeRinger') + 20), /closeRinger\(\)/, 'not called before the server answers');
-    const afterConclude = src.slice(src.indexOf('concludeMission().then'), src.indexOf('Ask the server to conclude the mission'));
+    const afterConclude = src.slice(src.indexOf('.then((result) =>'), src.indexOf('Ask the server to conclude the mission'));
     const refusedAt = afterConclude.indexOf('Conclusion refused');
     assert.ok(refusedAt > 0);
     const concluded = afterConclude.slice(0, refusedAt);
