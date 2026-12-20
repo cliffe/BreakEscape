@@ -52,7 +52,8 @@ test('playerInCombat: idle, knocked out, hidden or not-hostile NPCs do not count
 
 test('playerInCombat: a recent hit counts, an old one does not', () => {
     I.resetCombatState();
-    const idle = { behaviors: new Map(), hostileSystem: hostileSystem() };
+    // An awake hostile resting in the room: the fight is not over, so the hit window applies
+    const idle = { behaviors: new Map([['h', { npcId: 'h', currentState: 'idle' }]]), hostileSystem: hostileSystem(['h']) };
     I.closeMinigameOnDamage(5, { framework: { currentMinigame: null }, perfNow: 10000 });
     assert.equal(I.playerInCombat({ ...idle, now: 10000 + I.COMBAT_QUIET_MS - 1 }), true);
     assert.equal(I.playerInCombat({ ...idle, now: 10000 + I.COMBAT_QUIET_MS + 1 }), false);
@@ -641,7 +642,157 @@ test('playerInFight: a recent hit on the player counts, an old one does not', ()
     I.resetCombatState();
     const t0 = 5e9;
     I.closeMinigameOnDamage(5, { now: Date.now(), perfNow: t0 });
-    const calm = inFightDeps([], [], [], { now: t0 + 1000 });
+    const calm = inFightDeps(new Map([['h', { npcId: 'h', currentState: 'idle', roomId: 'hall', sprite: { x: 900, y: 900 } }]]), ['h'], [], { now: t0 + 1000 });
     assert.equal(I.playerInFight(calm), true, 'hit one second ago');
     assert.equal(I.playerInFight({ ...calm, now: t0 + I.COMBAT_QUIET_MS + 500 }), false, 'hit long ago');
+});
+
+// ---- the last hostile is knocked out: the fight is over at once ----------------
+const fightDeps = (hostile, ko, now) => ({
+    behaviors: new Map([...new Set([...hostile, ...ko])].map(id => [id, { npcId: id, currentState: ko.includes(id) ? 'idle' : 'chase' }])),
+    hostileSystem: hostileSystem(hostile, ko), now
+});
+
+test('playerInCombat: hit, then the only hostile is knocked out: not in combat inside the quiet window', () => {
+    I.resetCombatState();
+    const t0 = 7e9;
+    I.closeMinigameOnDamage(5, { framework: { currentMinigame: null }, perfNow: t0 });
+    assert.equal(I.playerInCombat(fightDeps(['mole'], [], t0 + 500)), true, 'hostile up, just hit');
+    assert.equal(I.playerInCombat(fightDeps(['mole'], ['mole'], t0 + 1000)), false, 'KO: over at once');
+    assert.equal(I.playerInCombat(fightDeps(['mole'], ['mole'], t0 + 1100)), false, 'and it stays over (no linger)');
+});
+
+const roomDeps = (list, ko, now, extra = {}) => ({
+    behaviors: new Map(list.map(b => [b.npcId, b])),
+    hostileSystem: hostileSystem(list.map(b => b.npcId), ko), playerRoom: 'lobby', now, ...extra
+});
+const hit = t0 => I.closeMinigameOnDamage(5, { framework: { currentMinigame: null }, perfNow: t0 });
+
+test('playerInCombat: a hostile left idle in another room does not hold a won fight', () => {
+    I.resetCombatState();
+    const t0 = 8e9;
+    hit(t0);
+    const mole = { npcId: 'mole', currentState: 'idle', roomId: 'lobby' };
+    const thug = { npcId: 'thug', currentState: 'idle', roomId: 'vault' };
+    assert.equal(I.playerInCombat(roomDeps([mole, thug], [], t0 + 500)), true, 'mole awake in the room, just hit');
+    assert.equal(I.playerInCombat(roomDeps([mole, thug], ['mole'], t0 + 1000)), false, 'mole KO: over, thug idle elsewhere');
+});
+
+test('playerInCombat: an idle awake hostile in the player room keeps the fight on', () => {
+    I.resetCombatState();
+    const t0 = 8.1e9;
+    hit(t0);
+    const mole = { npcId: 'mole', currentState: 'idle', roomId: 'lobby' };
+    assert.equal(I.playerInCombat(roomDeps([mole], [], t0 + 1000)), true, 'resting between swings, hit window holds');
+});
+
+test('playerInCombat: a hostile with roomId unknown (never placed) counts as in the player room', () => {
+    I.resetCombatState();
+    const t0 = 8.15e9;
+    hit(t0);
+    const ghost = { npcId: 'ghost', currentState: 'idle', roomId: 'unknown' };
+    assert.equal(I.playerInCombat(roomDeps([ghost], [], t0 + 1000)), true, 'unknown is not elsewhere');
+});
+
+test('playerInCombat: a hostile left in another room that starts a chase holds the fight again', () => {
+    I.resetCombatState();
+    const t0 = 8.2e9;
+    hit(t0);
+    const mole = { npcId: 'mole', currentState: 'idle', roomId: 'lobby' };
+    const thug = { npcId: 'thug', currentState: 'idle', roomId: 'vault' };
+    assert.equal(I.playerInCombat(roomDeps([mole, thug], ['mole'], t0 + 1000, { canReach: () => true })), false);
+    thug.currentState = 'chase';
+    assert.equal(I.playerInCombat(roomDeps([mole, thug], ['mole'], t0 + 1100, { canReach: () => true })), true, 'now a chaser');
+});
+
+test('playerInCombat: koImmune needs no branch: an awake hostile in the room keeps the fight on', () => {
+    I.resetCombatState();
+    const t0 = 8.3e9;
+    hit(t0);
+    const boss = { npcId: 'boss', currentState: 'idle', roomId: 'lobby' };
+    const d = roomDeps([boss], [], t0 + 1000, { hostileSystem: { ...hostileSystem(['boss'], []), isNPCKOImmune: () => true } });
+    assert.equal(I.playerInCombat(d), true, 'it cannot be KO\'d, so it is never over while it stands');
+});
+
+test('playerInCombat: one hidden by a mapping plus another awake in the room: still in combat', () => {
+    I.resetCombatState();
+    const t0 = 8.4e9;
+    hit(t0);
+    const a = { npcId: 'a', currentState: 'idle', roomId: 'lobby' };
+    const b = { npcId: 'b', currentState: 'idle', roomId: 'lobby' };
+    const d = roomDeps([a, b], [], t0 + 1000, { npcManager: { isHiddenByMapping: id => id === 'a' } });
+    assert.equal(I.playerInCombat(d), true, 'b is still up');
+    assert.equal(I.playerInCombat({ ...d, npcManager: { isHiddenByMapping: () => true } }), false, 'both hidden: over');
+});
+
+test('playerInCombat: a dormant-room hostile is no threat (matches the fight music)', () => {
+    I.resetCombatState();
+    const t0 = 8.5e9;
+    hit(t0);
+    const a = { npcId: 'a', currentState: 'idle', roomId: 'lobby' };
+    const d = roomDeps([a], [], t0 + 1000, { roomDormancy: { isNpcDormant: () => true } });
+    assert.equal(I.playerInCombat(d), false);
+});
+
+test('playerInCombat: a hostile calmed down (not KO) with none left awake ends the fight too', () => {
+    I.resetCombatState();
+    const t0 = 8.6e9;
+    hit(t0);
+    const a = { npcId: 'a', currentState: 'idle', roomId: 'lobby' };
+    const calm = roomDeps([a], [], t0 + 1000, { hostileSystem: hostileSystem([], []) });
+    assert.equal(I.playerInCombat(calm), false, 'no longer hostile: over at once, whatever was KO\'d before');
+});
+
+test('playerInCombat: the last hostile hidden by a mapping ends the fight too', () => {
+    I.resetCombatState();
+    const t0 = 9e9;
+    I.closeMinigameOnDamage(5, { framework: { currentMinigame: null }, perfNow: t0 });
+    const d = { ...fightDeps(['mole'], [], t0 + 1000), npcManager: { isHiddenByMapping: () => true } };
+    assert.equal(I.playerInCombat(d), false);
+});
+
+test('a talk held mid-fight is released by the KO within one retry, well inside the quiet window', async () => {
+    I.resetCombatState();
+    const { m, opened, toasts } = setup();
+    const saved = { hs: window.npcHostileSystem, bm: window.npcBehaviorManager, room: window.currentPlayerRoom };
+    try {
+        const ko = [];
+        window.currentPlayerRoom = 'lobby';
+        window.npcHostileSystem = hostileSystem(['mole'], ko);
+        window.npcBehaviorManager = { behaviors: new Map([['mole', { npcId: 'mole', currentState: 'idle', roomId: 'lobby' }]]) };
+        I.closeMinigameOnDamage(5, { framework: { currentMinigame: null }, perfNow: performance.now() });
+        window.playerInCombat = I.playerInCombat;
+        m._queueScriptedConversation(conv({ startDelayMs: 0 }));
+        await wait(100);
+        assert.equal(opened.length, 0, 'held while the mole is up and the player was just hit');
+        assert.equal(toasts.length, 1, 'one held toast');
+        ko.push('mole');
+        await wait(80);
+        assert.equal(opened.length, 1, 'released by the KO, long before COMBAT_QUIET_MS');
+        assert.equal(toasts.length, 1, 'no second toast');
+    } finally {
+        window.npcHostileSystem = saved.hs; window.npcBehaviorManager = saved.bm; window.currentPlayerRoom = saved.room;
+        I.resetCombatState();
+    }
+});
+
+test('a talk held in the fight opens at once when the last hostile is knocked out, with no toast', async () => {
+    I.resetCombatState();
+    const { m, opened, toasts } = setup();
+    const saved = { hs: window.npcHostileSystem, bm: window.npcBehaviorManager };
+    try {
+        const ko = [];
+        window.npcHostileSystem = hostileSystem(['mole'], ko);
+        window.npcBehaviorManager = { behaviors: new Map([['mole', { npcId: 'mole', currentState: 'idle' }]]) };
+        I.closeMinigameOnDamage(5, { framework: { currentMinigame: null }, perfNow: performance.now() });
+        window.playerInCombat = I.playerInCombat;
+        ko.push('mole');
+        m._queueScriptedConversation(conv({ startDelayMs: 0 }));
+        await wait(80);
+        assert.equal(opened.length, 1, 'opens straight away, inside the quiet window');
+        assert.equal(toasts.length, 0, 'no "when the fight is over" toast');
+    } finally {
+        window.npcHostileSystem = saved.hs; window.npcBehaviorManager = saved.bm;
+        I.resetCombatState();
+    }
 });

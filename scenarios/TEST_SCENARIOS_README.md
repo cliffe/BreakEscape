@@ -324,6 +324,16 @@ Her tile matters. A walker heading for a shut door first goes to a point one til
 
 Live trace (position and banner every 250 ms, headless, keyless :3089, game 27726, Basic declined first): she set off at 0.5 s, and the banner was first seen in the 1.8 s sample and stayed up. She reached (53,77) at 3.0 s, faded and was gone by 3.5 s, with the banner up throughout. The control run without a ring (game 27697) took the same route and the same time to within one sample. See `tmp/handover/ms2/e1e2/FIX_R3_REPORT.md` and `FIX_R2_REPORT.md`.
 
+## test_combat_ko: combat ends when the last hostile is knocked out (20 Dec 2026)
+
+One room. The player starts with the HUD phone (contact `tipster`). The `ambusher` is hostile at load (4 HP a hit every 2 s, 30 HP) and is the only hostile. Knocking him out fires `npc_ko:ambusher`, which has two mappings: the calm `chief` (x 2, y 4) opens a person-chat, and the `tipster` opens a phone thread.
+1. Start the scenario. Walk towards the Ambusher until he comes for you and lands a hit (HP drops below 100).
+2. Punch him with F (real input, from the front) until he is down.
+3. Expected: the Chief's chat opens at once, inside the 4 s after his last hit. No "Chief wants to talk to you. It opens when the fight is over." toast and no "Tipster sent a message" one. The Tipster thread follows when the Chief's chat is closed.
+4. Before the fix (head d3dd8ec7b2), step 3 showed those toasts and held the chat for about 4 s after the last hit.
+5. Hostile left up elsewhere: the rule is "nothing chasing you and no awake hostile in your room", so one left awake in another room does not hold the chat. No second hostile ships in the scenario (one room). To see it, after the game loads run in the console `npcHostileSystem.isNPCHostile = (o => id => id === 'ghost' || o(id))(npcHostileSystem.isNPCHostile.bind(npcHostileSystem)); npcBehaviorManager.behaviors.set('ghost', { npcId: 'ghost', currentState: 'idle', roomId: 'elsewhere', update() {} })`, then repeat steps 1 to 3: same result. A hostile awake in your own room, or one chasing you from anywhere, keeps the hold.
+Unit cover: `test/js/phone-defer-combat.test.mjs` (the tests after "the last hostile is knocked out").
+
 ---
 
 ---
