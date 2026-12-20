@@ -20,9 +20,11 @@
     "You have four hours",
     "drop-site terminal in the server room",
     "I'm on the phone throughout",
-    "Patricia Morgan's expecting you."
+    "Your contact, Patricia Morgan, is expecting you. Go."
    ],
    "notSaid": [
+    "Your contact is Chief Security Officer",
+    "Agent HaX: Patricia Morgan's expecting you",
     "Last thing. How are you going to play it?",
     "Keep the number with you"
    ]

@@ -1,0 +1,11 @@
+{ "steps": [
+{ "note": "PX R2 slice 2 R2 t1: after the naming, the post-naming exit plays once (accused before the naming still hears it), then a short line, then the short second-visit line." },
+{ "set": { "briefing_played": true, "found_badge_audit": true } },
+{ "talk": "phantom", "picks": ["I think it's you, Phantom", "We'll talk"] },
+{ "said": ["Pull the manifest"] },
+{ "set": { "mole_identified": true } },
+{ "talk": "phantom", "picks": ["We'll talk"] },
+{ "said": ["So the door audit got there in the end."], "notSaid": ["report to write"] },
+{ "talk": "phantom", "picks": ["We'll talk"] },
+{ "said": ["Go on. I've a report to write."], "notSaid": ["So the door audit got there"] }
+] }

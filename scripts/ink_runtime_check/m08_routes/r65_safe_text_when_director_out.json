@@ -1,0 +1,9 @@
+{ "steps": [
+{ "note": "PX R2 slice 2 (m23): Director out cold, no code: the safe text arrives as its own message." },
+{ "holdTexts": true },
+{ "set": { "briefing_played": true, "netherton_ko": true } },
+{ "set": { "mole_identified": true } },
+{ "set": { "all_flags_submitted": true } },
+{ "drainTexts": true },
+{ "said": ["Suite code's in the Director's safe"], "notSaid": ["Ask me if you need the way in"] }
+] }

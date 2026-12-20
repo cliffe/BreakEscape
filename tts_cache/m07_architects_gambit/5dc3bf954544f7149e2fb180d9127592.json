@@ -1,0 +1,21 @@
+{
+  "key": "5dc3bf954544f7149e2fb180d9127592",
+  "npc": "the_architect",
+  "text": "Whatever you covered tonight, you'll name the other two eventually, to your director, by morning.",
+  "voice": "Sadaltager",
+  "style": "ENTROPY's planner, a man in his sixties, on a handset he took without being invited. Deliberately unplaceable -- an educated, faintly mid-Atlantic English with every regional marker sanded off, which could be Western European or North American; keep it consistent throughout. Low pitch that never lifts; quiet, slow, deliberate pace with a lecturer's precision. Faintly amused. Nothing that happens tonight surprises him, including losing.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m07_architects_gambit",
+  "source": "generate",
+  "generated": "2026-12-19",
+  "recorded_at": "2026-12-19T21:43:15Z",
+  "voice_fx": {
+    "preset": "entropy-comms",
+    "recipe": "entropy-comms-b-2026-11-24",
+    "clean": "clean/5dc3bf954544f7149e2fb180d9127592.mp3",
+    "clean_md5": "cf24dbae7c8643051a15474d262a61c2",
+    "baked_md5": "5b5953de0b41cacbd3e28e5a4684c075",
+    "baked": "2026-12-19"
+  }
+}

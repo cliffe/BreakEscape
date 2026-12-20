@@ -1,0 +1,21 @@
+{
+ "globals": {
+  "restore_manifest_obtained": true,
+  "offline_keys_recovered": true,
+  "flag_ghost_log_submitted": true,
+  "flag_ssh_submitted": true,
+  "keycard_held": true,
+  "dr_kim_met": true,
+  "scanning_guide_offered": true,
+  "field_kit_connected": true,
+  "reached_security_office": true,
+  "cover_restored": true,
+  "flag_proftpd_submitted": true,
+  "flag_database_submitted": true
+ },
+ "steps": [
+  { "note": "r94 (R3 t6): with Ghost's log in, the recap tells the key-drive half once, in four words, without repeating the lockbox. The flag-4 text in the scenario is the single telling." },
+  { "talk": "phone", "knot": "general_advice" },
+  { "said": ["Four with Ghost's key drive."], "notSaid": ["in the open lockbox", "Take it and it's four"] }
+ ]
+}
