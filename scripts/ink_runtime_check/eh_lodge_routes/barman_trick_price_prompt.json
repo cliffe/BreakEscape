@@ -6,21 +6,22 @@
   {
    "set": {
     "lodge_bar_tabs_read": true,
-    "ded_l_barman_influence": 0
+    "ded_l_barman_influence": 0,
+    "pq_ded_l_menon_taken": true
    }
   },
   {
    "talk": "barman",
    "knot": "hub",
    "picks": [
-    "Busy night",
+    "Anything here worth a closer look",
     "Ravi carries nothing",
     "Not yet"
    ]
   },
   {
    "said": [
-    "between him and me"
+    "Funny thing to tell a barman"
    ]
   },
   {

@@ -7,14 +7,15 @@
    "set": {
     "lodge_bar_tabs_read": true,
     "ded_l_barman_influence": 10,
-    "barman_trick_done": true
+    "barman_trick_done": true,
+    "pq_ded_l_menon_taken": true
    }
   },
   {
    "talk": "barman",
    "knot": "hub",
    "picks": [
-    "Busy night"
+    "Anything here worth a closer look"
    ]
   },
   {

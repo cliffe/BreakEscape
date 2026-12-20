@@ -6,20 +6,21 @@
   {
    "set": {
     "lodge_bar_tabs_read": true,
-    "ded_l_barman_influence": 10
+    "ded_l_barman_influence": 10,
+    "pq_ded_l_menon_taken": true
    }
   },
   {
    "talk": "barman",
    "knot": "hub",
    "picks": [
-    "Busy night",
+    "Anything here worth a closer look",
     "Ravi carries nothing"
    ]
   },
   {
    "said": [
-    "Nothing but cables",
+    "Cables? Not Ravi",
     "slides Ravi's card"
    ]
   },

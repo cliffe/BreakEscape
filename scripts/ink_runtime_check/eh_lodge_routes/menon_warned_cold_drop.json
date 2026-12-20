@@ -1,0 +1,48 @@
+{
+ "steps": [
+  {
+   "note": "menon: Kwame's call has just dropped him into Cold; the warning still plays once, ahead of the Cold greeting, and the Cold greeting follows next visit"
+  },
+  {
+   "set": {
+    "menon_met": true,
+    "lodge_menon_warned_kwame": true,
+    "ded_l_menon_cold": true,
+    "ded_l_menon_influence": -40
+   }
+  },
+  {
+   "talk": "menon",
+   "knot": "hub",
+   "picks": [
+    "I'll let you get on"
+   ]
+  },
+  {
+   "said": [
+    "rang the AV desk"
+   ],
+   "notSaid": [
+    "I've said what I'm going to say tonight"
+   ]
+  },
+  {
+   "talk": "menon",
+   "knot": "hub",
+   "picks": [
+    "I'll let you get on"
+   ]
+  },
+  {
+   "said": [
+    "I've said what I'm going to say tonight"
+   ],
+   "notSaid": [
+    "rang the AV desk"
+   ]
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

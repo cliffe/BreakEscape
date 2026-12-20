@@ -42,6 +42,7 @@ VAR kwame_printout_asked = false
 VAR lodge_bar_tabs_read = false // Synced scenario global (the player has picked up tonight's tab slip)
 VAR barman_trick_done = false // Synced scenario global (the card trick was tried and lost; Kwame keeps the slip and rings the AV desk)
 VAR barman_trick_won = false // Synced scenario global (the card trick worked; Kwame's card on Ravi was handed over)
+VAR pq_ded_l_menon_taken = false // Synced scenario global (set when Ravi asks for his stick, so the player has met him)
 VAR se_intel_lodge_menon_b = false // Synced scenario global (Menon's B cell is held; the option hides so the trick never costs influence to pay nothing)
 VAR lodge_push_barman_trick = 0 // Synced scenario global (the card-trick push roll 1..100, rendered once per game)
 // Reopen once-guards (NPC-local): a person-chat reopen re-runs the knot top, and exit-and-talk-again is a fresh visit, so each
@@ -103,7 +104,6 @@ Kwame Mensah: Get me back into it and I'll go through lost property with you, an
 + {not kwame_printout_asked} [What do you print at shift change?] -> kwame_printout
 + {(pq_ded_l_barman_tool or pq_ded_l_barman_handed) and not (kwame_lp_quayle and kwame_lp_menon and kwame_lp_oduya and kwame_lp_wrona and kwame_lp_hargreaves and kwame_lp_siobhan)} [Has anything been handed in?] -> kwame_lost_property
 + {pq_ded_l_barman_ready and not pq_ded_l_barman_handed} [I've got you back into the till.] -> kwame_hand_over
-+ {lodge_bar_tabs_read and kwame_talk_bar and not barman_trick_done and not barman_trick_won and not ded_l_barman_reported and ded_l_barman_influence > -40 and not se_intel_lodge_menon_b} [Ravi carries nothing in that laptop bag but cables.] -> kwame_trick
 + {not ded_l_barman_kind_given} [Thanks for keeping everyone's glass full.] -> kwame_kind
 + {not ded_l_barman_reported} [Come on, Kwame. Who's been acting strangely?] -> kwame_press_ask
 + [I'll leave you to it.] -> kwame_leave
@@ -121,7 +121,7 @@ Kwame Mensah: The till admin record. I print it when the shift changes. The pass
 === kwame_talk_bar ===
 Kwame Mensah: They're drinking like the sea is coming for them. The way the speaker talks, it might be.
 Kwame Mensah: The fridge is full, too. Gwen's orders.
-Kwame Mensah: Forty members, and I keep a card on every one. Nobody gets the wrong glass at my bar.
+Kwame Mensah: I know every regular's drink, and what they carry in with them. Nobody gets the wrong glass at my bar.
 -> hub.topics
 
 === kwame_terrace ===
@@ -137,7 +137,15 @@ Kwame Mensah: I could see his smoke from here. He came back in smelling like a b
 === kwame_glasses ===
 Kwame Mensah: Glasses. Nobody's cleared the professor's sherry glass, Ravi's cup or Siobhan's mug all night.
 Kwame Mensah: Whatever's on them is from tonight. I polish the lot at closing, not before.
+// The card trick sits here, not on the hub (a twelfth choice would crowd it). It needs the tab slip and a first meeting with Ravi, who has the bag.
+{ lodge_bar_tabs_read and pq_ded_l_menon_taken and not barman_trick_done and not barman_trick_won and not ded_l_barman_reported and ded_l_barman_influence > -40 and not se_intel_lodge_menon_b:
+    -> kwame_glasses_more
+}
 -> hub.topics
+
+=== kwame_glasses_more ===
++ [Ravi carries nothing in that laptop bag but cables.] -> kwame_trick
++ [Right. Thanks.] -> hub.topics
 
 === kwame_kind ===
 ~ ded_l_barman_kind_given = true
@@ -203,7 +211,7 @@ Kwame Mensah: Forgotten already.
 -> kwame_trick_grant
 
 === kwame_trick_price ===
-Kwame Mensah: What Ravi carries is between him and me.
+Kwame Mensah: Funny thing to tell a barman. Why do you care what's in Ravi's bag?
 + [Not yet.] -> hub.topics
 + [Try anyway.] -> kwame_trick_push
 
@@ -224,13 +232,13 @@ Narrator: Kwame picks up the house phone and rings the AV desk.
     ~ kwame_trick_push_counted = true
     ~ se_influence(-10, "push_granted")
 }
-Kwame Mensah: Go on, then. #delivery: reluctant
+Kwame Mensah: All right. You've got me curious. #delivery: reluctant
 -> kwame_trick_grant
 
 === kwame_trick_grant ===
 // The card is dealt (roleSets.texts): the scene shows the fact. The give is gated on the tab slip being held.
 ~ barman_trick_won = true
-Kwame Mensah: Nothing but cables? I keep a card on every regular. Here's his. Read it.
+Kwame Mensah: Cables? Not Ravi. I've got him on a card. Read it.
 Narrator: Kwame slides Ravi's card across the bar. You copy it into your notebook and slide it back. #give_item:notes:lodge_kwame_menon_card #grant_fact:lodge_menon_b #set_global:barman_trick_won:true
 -> hub.topics
 

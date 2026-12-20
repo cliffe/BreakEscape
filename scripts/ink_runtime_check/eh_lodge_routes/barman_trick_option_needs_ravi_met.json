@@ -1,18 +1,21 @@
 {
  "steps": [
   {
-   "note": "barman: before the small talk the option is absent"
+   "note": "barman: holding the slip is not enough; until Ravi has been met the glasses topic ends on the hub and offers no trick"
   },
   {
    "set": {
     "lodge_bar_tabs_read": true,
+    "pq_ded_l_menon_taken": false,
     "ded_l_barman_influence": 10
    }
   },
   {
    "talk": "barman",
    "knot": "hub",
-   "picks": []
+   "picks": [
+    "Anything here worth a closer look"
+   ]
   },
   {
    "notSaid": [

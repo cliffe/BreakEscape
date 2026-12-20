@@ -166,6 +166,15 @@ Ravi Menon: While you're here, a hand? My slides are on a stick in my laptop bag
         Narrator: Word had got round. A friend of theirs was cooler with you too.
     }
     Ravi Menon: Delphine told me about you. I'll keep this quick. #delivery: guarded
+- lodge_menon_warned_kwame and not menon_kwame_noted:
+    // Signature slice 9: Kwame rang the AV desk after a failed card trick. Said once, here before the Cold and heard lines (a Cold drop from this very call still shows its cost), so neither the heard line nor the wary line takes this turn.
+    ~ menon_kwame_noted = true
+    ~ menon_heard_noted = true
+    { ded_l_menon_wary or ded_l_menon_influence <= -20:
+        ~ menon_cool_noted = true
+        ~ lodge_nar_cool = true
+    }
+    Ravi Menon: Kwame rang the AV desk. Says you've been guessing about my bag. Leave my kit alone. #delivery: cool
 - ded_l_menon_cold:
     { not menon_cold_noted:
         ~ menon_cold_noted = true
@@ -184,15 +193,6 @@ Ravi Menon: While you're here, a hand? My slides are on a stick in my laptop bag
     }
     Ravi Menon: Oh, you found that! Thanks, I'd given it up for lost.
     Ravi Menon: Sorry I was short with you earlier. #delivery: sheepish
-- lodge_menon_warned_kwame and not menon_kwame_noted:
-    // Signature slice 9: Kwame rang the AV desk after a failed card trick. Said once, here before the heard line, so neither the heard line nor the wary line takes this turn.
-    ~ menon_kwame_noted = true
-    ~ menon_heard_noted = true
-    { ded_l_menon_wary or ded_l_menon_influence <= -20:
-        ~ menon_cool_noted = true
-        ~ lodge_nar_cool = true
-    }
-    Ravi Menon: Kwame rang the AV desk. Says you've been guessing about my bag. Leave my kit alone. #delivery: cool
 - ded_l_menon_heard and not menon_heard_noted:
     ~ menon_heard_noted = true
     Ravi Menon: I hear you've been asking about me. You could just ask me. #delivery: a bit stung

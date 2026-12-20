@@ -64,6 +64,8 @@ VAR gwen_lp2_oduya = false
 VAR gwen_lp2_wrona = false
 VAR gwen_lp2_hargreaves = false
 VAR gwen_met = false
+VAR gwen_trick_lost_counted = false // reopen once-guards (NPC-local): each influence write lands once
+VAR gwen_trick_push_counted = false
 VAR gwen_stirs_noted = false
 VAR gwen_robes_noted = false
 VAR doom_threshold_stirs = false // Synced scenario global (c3r1 J1)
@@ -249,17 +251,26 @@ Gwen Pryce: I'd rather Delphine came for it herself, love.
 { lodge_push_steward_trick <= push_odds(5 - ded_l_steward_influence): -> gwen_trick_push_ok }
 ~ steward_trick_done = true
 ~ temp before = ded_l_steward_influence
-~ se_influence(-20, "trick_failed")
+~ temp fresh = not gwen_trick_lost_counted
+{ fresh:
+    ~ gwen_trick_lost_counted = true
+    ~ se_influence(-20, "trick_failed")
+}
 Gwen Pryce: That's Delphine's ticket, love. She'll fetch her own bag. #set_global:steward_trick_done:true #delivery: firm
 Narrator: Gwen takes the ticket and pins it to the board behind her desk.
--> gwen_stage_after(before - 20) ->
+{ fresh:
+    -> gwen_stage_after(before - 20) ->
+}
 -> hub.topics
 
 === gwen_trick_push_ok ===
 ~ temp before = ded_l_steward_influence
-~ se_influence(-10, "push_granted")
-~ gwen_push_new = before - 10
-~ gwen_push_owed = true
+{ not gwen_trick_push_counted:
+    ~ gwen_trick_push_counted = true
+    ~ se_influence(-10, "push_granted")
+    ~ gwen_push_new = before - 10
+    ~ gwen_push_owed = true
+}
 Gwen Pryce: Go on, then, love. #delivery: reluctant
 -> gwen_trick_grant
 

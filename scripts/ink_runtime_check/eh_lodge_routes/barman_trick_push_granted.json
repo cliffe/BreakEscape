@@ -7,22 +7,23 @@
    "set": {
     "lodge_bar_tabs_read": true,
     "ded_l_barman_influence": 0,
-    "lodge_push_barman_trick": 1
+    "lodge_push_barman_trick": 1,
+    "pq_ded_l_menon_taken": true
    }
   },
   {
    "talk": "barman",
    "knot": "hub",
    "picks": [
-    "Busy night",
+    "Anything here worth a closer look",
     "Ravi carries nothing",
     "Try anyway"
    ]
   },
   {
    "said": [
-    "Go on, then",
-    "Nothing but cables"
+    "All right. You've got me curious",
+    "Cables? Not Ravi"
    ]
   },
   {

@@ -65,5 +65,17 @@ module BreakEscape
       assert_response :unprocessable_entity
       assert_includes response.body, "Item not found in scenario"
     end
+
+    # Wiring in the real eh_lodge scenario (R1 m8): the synthetic cases above prove the mechanism, this proves the ids.
+    test 'the real eh_lodge scenario gates lodge_kwame_menon_card on holding lodge_bar_tab_slip, and that item is takeable in a room' do
+      data = JSON.parse(BreakEscape::ScenarioBinding.render(File.read(Engine.root.join('scenarios/eh_lodge/scenario.json.erb'))))
+      npcs = data['rooms'].values.flat_map { |r| r['npcs'] || [] }
+      held = npcs.find { |n| n['id'] == 'ded_l_barman' }['itemsHeld'].find { |i| i['id'] == 'lodge_kwame_menon_card' }
+      assert_equal 'lodge_bar_tab_slip', held.dig('giveRequires', 'holding')
+      objects = data['rooms'].values.flat_map { |r| r['objects'] || [] }
+      need = objects.find { |o| o['id'] == 'lodge_bar_tab_slip' }
+      assert need, 'the item the give needs is not placed in any room'
+      assert need['takeable']
+    end
   end
 end
