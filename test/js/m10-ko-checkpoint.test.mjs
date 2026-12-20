@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { respawnCheckpointFor } from '../../public/break_escape/js/core/respawn-checkpoint.js';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '../..');
 const ERB = readFileSync(join(root, 'scenarios/m10_full_disclosure/scenario.json.erb'), 'utf8');
@@ -18,9 +19,16 @@ function npcMappings(npcId) {
     return ERB.slice(open, close).split('\n').filter((l) => /^\s*\{ "eventPattern"/.test(l));
 }
 
-test('combat.respawnCheckpoint names the power room, gated by ko_power_passed', () => {
-    assert.match(ERB, /"combat": \{ "respawnCheckpoint": \{ "room": "power_room", "x": 3.5, "y": 3, "whenGlobal": "ko_power_passed" \} \}/);
+test('combat.respawnCheckpoint is a list: the power room gated by ko_power_passed, then the core gated by wren_fight_lost (last wins)', () => {
+    assert.match(ERB, /"combat": \{ "respawnCheckpoint": \[ \{ "room": "power_room", "x": 3.5, "y": 3, "whenGlobal": "ko_power_passed" \}, \{ "room": "core", "x": 2.5, "y": 3.5, "whenGlobal": "wren_fight_lost" \} \] \}/);
     assert.match(ERB, /"ko_power_passed": false,/);
+    assert.match(ERB, /"wren_fight_lost": false,/);
+    // The engine picks the last entry whose global holds, so a KO after the WREN loss wakes in the core.
+    const spec = [{ room: 'power_room', x: 3.5, y: 3, whenGlobal: 'ko_power_passed' }, { room: 'core', x: 2.5, y: 3.5, whenGlobal: 'wren_fight_lost' }];
+    const scenario = { combat: { respawnCheckpoint: spec }, rooms: { power_room: {}, core: {} } };
+    assert.equal(respawnCheckpointFor(scenario, { ko_power_passed: true, wren_fight_lost: false }, true).room, 'power_room');
+    assert.equal(respawnCheckpointFor(scenario, { ko_power_passed: true, wren_fight_lost: true }, true).room, 'core');
+    assert.equal(respawnCheckpointFor(scenario, { ko_power_passed: false, wren_fight_lost: false }, true), null);
 });
 
 test('the room_entered:power_room mapping sits before the office-delta rows in HaX\'s list (append-only), once only', () => {

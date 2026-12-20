@@ -1363,7 +1363,8 @@ end
   "ttsPregenerateChatter": true,
   "startRoom": "forward_post",
   <%# KO wake tile (3.5, 3): 1.8+ tiles from quintero_pr (2, 4) and voltage_power (5, 4), clear of the west switchgear and the back-wall fixtures, 3.5 tiles from the west door. %>
-  "combat": { "respawnCheckpoint": { "room": "power_room", "x": 3.5, "y": 3, "whenGlobal": "ko_power_passed" } },
+  <%# After losing to WREN (wren_fight_lost) a KO wakes the player in the core, west side (2.5, 3.5), 5+ tiles from Kowalczyk at (8, 5-6) and Tesseract at (6, 4). The last entry whose whenGlobal holds wins, so this one is listed last. %>
+  "combat": { "respawnCheckpoint": [ { "room": "power_room", "x": 3.5, "y": 3, "whenGlobal": "ko_power_passed" }, { "room": "core", "x": 2.5, "y": 3.5, "whenGlobal": "wren_fight_lost" } ] },
   "officePresets": true,
   "roomTone": true,
   "roomToneTypes": { "room_m10_hall": "server", "room_m10_power": "server" },
