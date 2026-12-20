@@ -22,7 +22,7 @@ import { splitReplyTags, partitionSlowTags, tagAction } from './person-chat-pend
 import npcConversationStateManager from '../../systems/npc-conversation-state.js';
 import TTSManager from '../../systems/tts-manager.js';
 import { deliveryFromTags } from '../../systems/tts-delivery.js';
-import { rememberNpcLine, getRememberedNpcLine, rememberShownText, rememberPlayerChoice, markClosedByExit, isExitTag, drainReopenEcho, reopenContextLine, refreshHubAfterMidKnotReopen, resumedStoryHadOnlyTheEnd, resumedStoryEndedEmpty, restoredStoryShouldRestart, pendingKnotOnReopen } from './person-chat-reopen.js';
+import { rememberNpcLine, getRememberedNpcLine, rememberShownText, rememberPlayerChoice, markClosedByExit, isExitTag, drainReopenEcho, reopenContextLine, refreshHubAfterMidKnotReopen, refreshReopenedChoices, closedByExit, resumedStoryHadOnlyTheEnd, resumedStoryEndedEmpty, restoredStoryShouldRestart, pendingKnotOnReopen } from './person-chat-reopen.js';
 import { startEventConversation } from './person-chat-event-start.js';
 import { personChatBackgroundFor } from './person-chat-background.js';
 import { advanceDelayMs, readingTimeMs } from './dialogue-pacing.js';
@@ -106,6 +106,9 @@ export class PersonChatMinigame extends MinigameScene {
         this.isProcessingDialogue = false; // PHASE 0: State locking to prevent race conditions during dialogue advancement
         this.pendingKnotJump = null; // Knot to jump to after current dialogue sequence completes
         this.isResumedConversation = false; // Saved story state restored this session (a reopen)
+        this._reopenSavedJson = null; // A reopen resting on saved choices: the story as restored (refreshReopenedChoices)
+        this._reopenResult = null; // What the refresh made of it: new lines to show, or a display-only line
+        this._reopenRefreshed = false; // The refresh ran: showCurrentDialogue must not re-enter the knot
 
         // TTS Manager for voice synthesis
         this.ttsManager = new TTSManager();
@@ -625,6 +628,12 @@ export class PersonChatMinigame extends MinigameScene {
                         // opt-in hub refresh in showCurrentDialogue (person-chat-reopen.js, D9)
                         this._resumedMidKnot = stateRestored === true && restoredStory.canContinue &&
                             !(restoredStory.currentChoices?.length > 0);
+                        // Resting on saved choices after a close that was not an exit: a reopen, not a
+                        // visit. Re-evaluate the choices without replaying the knot top (see below).
+                        if (stateRestored === true && restoredStory.currentChoices?.length > 0 && !closedByExit(this.npcId)) {
+                            try { this._reopenSavedJson = restoredStory.state.ToJson(); }
+                            catch (e) { this._reopenSavedJson = null; }
+                        }
                     }
                 } else {
                     // First time conversation - navigate to start knot
@@ -646,8 +655,12 @@ export class PersonChatMinigame extends MinigameScene {
                 // with the current synced globals. Detect the knot from the first choice's sourcePath
                 // (e.g. "hub.c-0" → "hub", "warn_kevin_direct.0.c-0" → "warn_kevin_direct").
                 // currentPathString is null at choice points so we can't use that.
+                // A reopen resting on saved choices (this._reopenSavedJson) is refreshed by
+                // refreshReopenedChoices just before the first display instead: re-running the knot
+                // top here would write its `~` lines and fire its tags again. Only a fresh visit that
+                // rests on choices (a chat closed by exit) re-navigates.
                 const story = this.inkEngine.story;
-                if (story.currentChoices && story.currentChoices.length > 0) {
+                if (!this._reopenSavedJson && story.currentChoices && story.currentChoices.length > 0) {
                     const firstChoice = story.currentChoices[0];
                     const sourcePath = firstChoice.sourcePath || (firstChoice._sourcePath && firstChoice._sourcePath.toString());
                     const currentKnot = sourcePath ? sourcePath.split('.')[0] : null;
@@ -691,6 +704,29 @@ export class PersonChatMinigame extends MinigameScene {
 
             this.isConversationActive = true;
 
+            // A reopen resting on saved choices: re-evaluate them against the current globals in
+            // silent dry runs. Nothing the player already caused is written again; a line a changed
+            // global now prints comes back as _reopenResult. After restore, both syncs, the engine
+            // VARs and the pretext attach, so every one of them has settled.
+            if (this._reopenSavedJson) {
+                const savedJson = this._reopenSavedJson;
+                this._reopenSavedJson = null;
+                try {
+                    const mgr = npcConversationStateManager;
+                    const refresh = refreshReopenedChoices({
+                        npcId: this.npcId, story: this.inkEngine.story, engine: this.inkEngine, savedJson,
+                        isGlobal: name => mgr.isGlobalVariable(name),
+                        isReadOnly: name => (typeof mgr.isReadOnlyGlobal === 'function' ? mgr.isReadOnlyGlobal(name) : false)
+                    });
+                    this._reopenResult = refresh.result;
+                    this._reopenRefreshed = true;
+                    console.log(`🔄 ${this.npcId}: reopen at saved choices - ${refresh.mode}${refresh.reason ? ` (${refresh.reason})` : ''}${refresh.genuineGlobals?.length ? `, wrote ${refresh.genuineGlobals.join(', ')}` : ''}`);
+                } catch (e) {
+                    console.warn('⚠️ Reopen refresh failed; showing the saved choices as they are:', e.message);
+                    this._reopenRefreshed = true;
+                }
+            }
+
             // Clear any stale choices from a previous conversation before showing new dialogue
             this.ui.hideChoices();
 
@@ -717,7 +753,21 @@ export class PersonChatMinigame extends MinigameScene {
             // replay (and its tags, which already ran) and let the recap below show the last line
             // once, display only. Anything new in it plays as normal (person-chat-reopen.js).
             let result = null;
-            if (this.isResumedConversation) {
+            const refreshedReopen = this._reopenRefreshed === true;
+            this._reopenRefreshed = false;
+            if (this._reopenResult) {
+                // The refresh already ran the dry runs: new lines (a changed global) or a display-only line
+                result = this._reopenResult;
+                this._reopenResult = null;
+                if (result.displayOnly) {
+                    this.isResumedConversation = false;
+                    this._resumedMidKnot = false;
+                    this.lastResult = result;
+                    this.currentSpeaker = this.determineSpeaker(result);
+                    this._showDisplayOnly({ text: result.text, tags: result.tags, actionTags: [] }, result.choices);
+                    return;
+                }
+            } else if (this.isResumedConversation && !refreshedReopen) {
                 result = drainReopenEcho({ npcId: this.npcId, engine: this.inkEngine, story: this.inkEngine?.story, step: () => this.conversation.continue() });
                 if (result) console.log(`🔇 ${this.npcId}: reopen would replay lines already shown - showing choices with a recap`);
             }
@@ -731,16 +781,22 @@ export class PersonChatMinigame extends MinigameScene {
             // Opt-in (NPC "reopenRefreshesHub": true, lab D9): a reopen that resumed mid-knot
             // and reached the hub's choices saying nothing re-enters the hub once, so it
             // shows the hub's current line rather than the old topic line. Off by default.
-            if (isReopen && refreshHubAfterMidKnotReopen({
+            const hubDisplay = isReopen ? refreshHubAfterMidKnotReopen({
                 optedIn: this.npc?.reopenRefreshesHub,
                 resumedMidKnot,
                 result,
-                story: this.inkEngine?.story
-            })) {
-                console.log(`🔄 ${this.npcId}: resumed mid-knot at a silent hub, re-entering it (reopenRefreshesHub)`);
-                // Still a reopen: if the hub prints nothing again, the context line applies
-                this.isResumedConversation = true;
-                return this.showCurrentDialogue();
+                story: this.inkEngine?.story,
+                engine: this.inkEngine
+            }) : null;
+            if (hubDisplay) {
+                // Display only (a look-ahead, no second real hub entry): the hub's line for where
+                // the player is now, its presentation tags, and the idempotent complete_task re-check.
+                // The hub's other state tags fire on the next real hub pass.
+                console.log(`🔄 ${this.npcId}: resumed mid-knot at a silent hub, showing its current line (reopenRefreshesHub)`);
+                this.lastResult = result;
+                this.currentSpeaker = this.determineSpeaker({ text: hubDisplay.text, tags: hubDisplay.tags });
+                this._showDisplayOnly(hubDisplay, result.choices);
+                return;
             }
 
             // Store result for later use
@@ -859,6 +915,27 @@ export class PersonChatMinigame extends MinigameScene {
         }
     }
     
+    /**
+     * Show choices and one NPC line without running anything: no TTS, no history, no state tags.
+     * Only the idempotent complete_task tags in `display.actionTags` go through the normal tag path.
+     * Used by a reopen's refresh (person-chat-reopen.js): a hub line for where the player is now.
+     */
+    _showDisplayOnly(display, choices) {
+        const speaker = this.determineSpeaker({ text: display.text, tags: display.tags || [] });
+        this.currentSpeaker = speaker;
+        this.ui.showChoices(choices || []);
+        if (display.text && display.text.trim()) {
+            this.ui.showDialogue(display.text, speaker, true); // preserveChoices=true
+            rememberNpcLine(this.npcId, { text: display.text, speaker });
+        }
+        if (display.actionTags && display.actionTags.length > 0) {
+            try {
+                const run = processGameActionTags(display.actionTags, this.ui, this._tagOptions());
+                if (run && typeof run.catch === 'function') run.catch(e => console.warn('⚠️ reopen hub tag failed:', e.message));
+            } catch (e) { console.warn('⚠️ reopen hub tag failed:', e.message); }
+        }
+    }
+
     /**
      * Determine who is speaking based on Ink tags
      * 

@@ -229,7 +229,7 @@ module BreakEscape
         out << [container('scanned_inbox', foothold: OFFICE), response.status]
         out << [unplug('comms_port'), response.status]
         assert_nothing_stored unless logged
-        out.to_json.gsub(@game.id.to_s, '<id>')
+        out.to_json.gsub(/\b#{@game.id}\b/, '<id>')
       end
       assert_equal answers.first, answers.last, 'answers match byte for byte with and without logSources'
     end

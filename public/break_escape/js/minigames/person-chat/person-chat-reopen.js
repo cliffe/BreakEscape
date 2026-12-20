@@ -49,7 +49,7 @@ export function forgetNpcLine(npcId) {
  * prints lines before its choices prints them all again: the player saw and heard
  * them a moment ago, and hears the same lines twice.
  *
- * Every line displayed is remembered per NPC, per page load, in order (newest 40), with
+ * Every line displayed is remembered per NPC, per page load, in order (newest MAX_SHOWN), with
  * the game tags that came with it. A reopen is an echo only when running the knot
  * forward in silence yields exactly the most recent lines shown, in order, with the same
  * tags, and nothing else (no extra tag-only step, no exit). The caller then shows the
@@ -58,7 +58,11 @@ export function forgetNpcLine(npcId) {
  * global now prints, a tag that differs) is real content and plays as normal.
  * A chat that closed on an exit_conversation reply never echoes: the next visit greets.
  */
-const MAX_SHOWN = 40;
+// A knot that repeats an early line on every entry only counts as an echo while that line is still in the
+// log: a long chat that pushed it out fell back to a display-only recap (R1 N2). 200 short strings per NPC
+// per page load are well above what a normal chat shows; the longest shipped chat was not measured, so treat
+// 200 as a generous margin, not a proven bound. Lowering it again brings the N2 cosmetic cost back.
+const MAX_SHOWN = 200;
 const MAX_STEPS = 60;
 const shownLines = new Map(); // npcId -> { list: [{ t, g }], exit: boolean }
 const normLine = l => String(l).replace(/\s+/g, ' ').trim();
@@ -357,19 +361,350 @@ export function choiceOwnerKnot(story) {
  * @param {boolean} opts.resumedMidKnot - the restored story had no choices yet
  * @param {Object} opts.result - the first continue() result
  * @param {Object} opts.story - the inkjs Story, resting on result's choices
- * @returns {string|null} the knot re-entered, or null when nothing was done
+ * @param {Object} [opts.engine] - InkEngine-like, to stub effectful externals during the look-ahead
+ * @returns {{text: string, tags: string[], actionTags: string[]}|null} what the hub says now
+ *   (display only, see reopenHubDisplay), or null when nothing was done
  */
-export function refreshHubAfterMidKnotReopen({ optedIn, resumedMidKnot, result, story }) {
+export function refreshHubAfterMidKnotReopen({ optedIn, resumedMidKnot, result, story, engine }) {
     if (optedIn !== true || !resumedMidKnot || !result || !story) return null;
     if (result.text && result.text.trim()) return null;
     if (!result.choices || result.choices.length === 0) return null;
-    const knot = choiceOwnerKnot(story);
-    if (!knot) return null;
+    return reopenHubDisplay({ story, engine });
+}
+
+// ---------------------------------------------------------------------------------------
+// Reopen refresh (a reopen that rests on saved choices is not a visit)
+//
+// Closing a chat at a choice point and reopening it used to re-enter the knot for real, so
+// every `~` write and state tag above the choices ran again (trust and influence farming:
+// m04 vance_early_reveal +30, m03 Terry ask_shift +5). refreshReopenedChoices re-evaluates
+// the saved choices against the current globals in silent dry runs, and writes only what a
+// changed global genuinely changed. Pure functions on an inkjs Story: zero imports here (five
+// test harnesses copy this file alone). Phone chat keeps its own copies of the step helpers.
+//
+// Known limits. An effectful external returns 0 in every dry run, so a change seen only
+// through its return value is not picked up (ded_l_barman.ink `temp band = se_influence(..)`).
+// A silent call under a same-delta variable (ded_l_secretary.ink siobhan_trick_charge, run
+// when lodge_siobhan_push_owed flips) is stubbed and the flag goes back to its saved value,
+// so the charge is made on the next fresh visit: not lost, not doubled. A genuinely new
+// se_influence call under a changed line is dropped, not deferred. A derived write
+// (`~ total = a + b` where `a` changed elsewhere) shows a different delta and is classed
+// genuine: it is written once per change of its input, and the next reopen sees the same delta.
+// ---------------------------------------------------------------------------------------
+
+const PRESENTATION_RE = /^(speaker|player|npc|delivery|portrait)\b/i;
+const COMPLETE_TASK_RE = /^complete_task\s*:/i;
+
+/** One raw story.Continue() per step ({ text, tags }); `overflow` when more than `max` steps remain. */
+export function collectSteps(story, max = MAX_STEPS) {
+    const steps = [];
+    while (story.canContinue && steps.length < max) {
+        const text = story.Continue() || '';
+        steps.push({ text, tags: [...(story.currentTags || [])] });
+    }
+    return { steps, overflow: story.canContinue === true };
+}
+
+export function sameStep(a, b) {
+    return a.text.trim() === b.text.trim() &&
+        a.tags.length === b.tags.length && a.tags.every((t, i) => t === b.tags[i]);
+}
+
+/** "knot.stitch" from "knot.stitch.0.c-0" when that stitch exists; null for a knot-level choice. */
+export function reopenEntryPath(story, sourcePath) {
+    const parts = String(sourcePath || '').split('.');
+    if (parts.length < 2 || !/^[A-Za-z_][A-Za-z0-9_]*$/.test(parts[1])) return null;
     try {
-        story.ChoosePathString(knot);
+        const knotContainer = story.mainContentContainer.namedContent.get(parts[0]);
+        const stitchOnly = knotContainer?.namedOnlyContent;
+        return stitchOnly && stitchOnly.has(parts[1]) ? `${parts[0]}.${parts[1]}` : null;
     } catch (e) {
-        console.warn(`⚠️ Could not re-enter "${knot}" after a mid-knot reopen:`, e.message);
         return null;
     }
-    return knot;
+}
+
+/** { name: value } for every global the story declares. ToJson omits default-equal values, so it is not used. */
+export function snapVars(story) {
+    const out = {};
+    const vs = story?.variablesState;
+    const names = vs?._defaultGlobalVariables;
+    if (!names || typeof names.keys !== 'function') return out;
+    for (const name of names.keys()) {
+        try { out[name] = vs[name]; } catch (e) { /* unreadable: not compared */ }
+    }
+    return out;
+}
+
+/** Run fn with the global-variable observer detached; put it back after (the hadOwn pattern). */
+export function withObserverDetached(story, fn) {
+    const vs = story?.variablesState;
+    const hadOwn = vs ? Object.prototype.hasOwnProperty.call(vs, 'variableChangedEvent') : false;
+    const observer = hadOwn ? vs.variableChangedEvent : undefined;
+    try {
+        if (vs) vs.variableChangedEvent = null;
+        return fn();
+    } finally {
+        if (vs) {
+            if (hadOwn) vs.variableChangedEvent = observer;
+            else delete vs.variableChangedEvent;
+        }
+    }
+}
+
+const valKey = v => (v !== null && typeof v === 'object') ? `~${String(v)}` : v;
+const sameVal = (a, b) => Object.is(valKey(a), valKey(b));
+const sourceOf = c => (c ? (c.sourcePath || (c._sourcePath && c._sourcePath.toString()) || '') : '');
+
+/** Did `nm` change by the same amount (numbers) or end on the same value, going from `o` to `b` and `s` to `n`? */
+function sameDelta(nm, o, s, b, n) {
+    const writtenB = !sameVal(b[nm], o[nm]);
+    const writtenN = !sameVal(n[nm], s[nm]);
+    if (writtenB !== writtenN) return false;
+    if (!writtenN) return true;
+    if ([o, s, b, n].every(v => typeof v[nm] === 'number')) return (n[nm] - s[nm]) === (b[nm] - o[nm]);
+    return sameVal(n[nm], b[nm]);
+}
+
+/** Display-only result: text and presentation tags (plus complete_task when allowed), no state tags. */
+function displayResult(steps, choices, allowComplete) {
+    const lines = steps.map(st => st.text.trim()).filter(Boolean);
+    const tags = [];
+    for (const st of steps) for (const t of st.tags) {
+        if (PRESENTATION_RE.test(String(t).trim()) || (allowComplete && COMPLETE_TASK_RE.test(String(t).trim()))) tags.push(t);
+    }
+    return { text: lines.join('\n'), tags, choices, canContinue: false, hasEnded: false, displayOnly: true };
+}
+
+/**
+ * inkjs does not serialise a choice's isInvisibleDefault (`* ->`), so after a save/LoadJson the
+ * fallback comes back as a visible choice with empty text (m02 security guard reeves_vindicated:
+ * a blank numbered button). A real choice always has text, so mark every empty-text saved choice
+ * invisible again; the story then hides it and renumbers the rest, as it did before the save.
+ */
+export function hideBlankDefaults(story) {
+    try {
+        for (const c of story?.state?.currentChoices || []) {
+            if (!String(c.text || '').trim()) c.isInvisibleDefault = true;
+        }
+    } catch (e) { /* leave the choices as they are */ }
+}
+
+const mapChoices = story => { hideBlankDefaults(story); return (story.currentChoices || []).map((c, i) => ({ text: c.text, index: i, tags: Array.isArray(c.tags) ? c.tags.slice() : [] })); };
+const stubbed = (engine, fn) => (typeof engine?.withEffectfulExternalsStubbed === 'function' ? engine.withEffectfulExternalsStubbed(fn) : fn());
+
+/** True once the chat closed on an exit_conversation reply: the next visit is a fresh one. */
+export const closedByExit = npcId => shownLines.get(npcId)?.exit === true;
+
+/**
+ * Re-evaluate a reopened story's saved choices without replaying the knot top.
+ * Called after restore, the global syncs and the engine VARs, with the story resting on the
+ * synced state. Returns { mode, result, genuineGlobals, reason? }:
+ *  - kept: story untouched (tunnel rest, no choices, no entry reproduces the saved choices,
+ *    more than 60 steps, an ink error)
+ *  - unchanged: re-entry would print the same lines and make the same writes; story untouched
+ *  - refreshed: same lines and writes, but the choices differ now; choices spliced in, nothing written
+ *  - changed: a line or a write differs because a global changed; `result` holds only the new
+ *    lines and their tags, genuine globals are written once through the normal observer
+ * A result with `displayOnly` (a line the knot prints on every entry that is not an echo of what
+ * was shown) is shown without tags, TTS or writes.
+ * @param {Object} opts
+ * @param {string} opts.npcId
+ * @param {Object} opts.story - inkjs Story at the synced state
+ * @param {Object} opts.engine - InkEngine-like (withEffectfulExternalsStubbed)
+ * @param {string} opts.savedJson - story.state.ToJson() as restored, before the syncs
+ * @param {Function} [opts.isGlobal] - name => bool: the engine's global-variable test
+ * @param {Function} [opts.isReadOnly] - name => bool: imported read-only globals are never written
+ */
+export function refreshReopenedChoices(opts) {
+    const out = refreshCore(opts);
+    hideBlankDefaults(opts?.story); // whatever the mode, the story ends on its choices: no blank fallback button
+    return out;
+}
+
+function refreshCore({ npcId, story, engine, savedJson, isGlobal, isReadOnly }) {
+    const kept = reason => ({ mode: 'kept', reason, result: null, genuineGlobals: [] });
+    if (!story?.state || !engine || !savedJson) return kept('no-story');
+    const globalTest = typeof isGlobal === 'function' ? isGlobal : () => false;
+    const readOnlyTest = typeof isReadOnly === 'function' ? isReadOnly : () => false;
+    const rest = story.currentChoices || [];
+    if (rest.length === 0) return kept('no-choices');
+    if ((story.state.callStack?.depth ?? 1) > 1 || rest.some(c => (c.threadAtGeneration?.callstack?.length ?? 1) > 1)) return kept('tunnel');
+
+    const synced = story.state.ToJson();
+    let trouble = false;
+    const runFrom = (from, entry) => {
+        story.state.LoadJson(from);
+        hideBlankDefaults(story);
+        if (entry) story.ChoosePathString(entry);
+        const { steps, overflow } = collectSteps(story, MAX_STEPS);
+        const cs = story.currentChoices || [];
+        return { steps, overflow, choices: cs.map(c => c.text), first: sourceOf(cs[0]), vars: snapVars(story), json: story.state.ToJson() };
+    };
+
+    let plan = null;
+    const prevOnError = story.onError;
+    try {
+        // onError also receives inkjs warnings, not only errors: any message (even a harmless approximation
+        // warning for a named-gather path) counts as trouble, so that entry is skipped or the reopen is kept.
+        // Deliberately conservative: a wrong refresh would write state, a kept reopen only shows the saved list.
+        story.onError = () => { trouble = true; };
+        withObserverDetached(story, () => stubbed(engine, () => {
+            const s = snapVars(story);
+            story.state.LoadJson(savedJson);
+            hideBlankDefaults(story); // the load drops the invisible-default flag; without this the saved list has a blank entry
+            const savedChoices = (story.currentChoices || []).map(c => c.text);
+            const savedFirst = sourceOf((story.currentChoices || [])[0]);
+            const o = snapVars(story);
+            const parts = savedFirst.split('.');
+            const idRe = /^[A-Za-z_][A-Za-z0-9_]*$/;
+            const entries = [parts[0], reopenEntryPath(story, savedFirst)];
+            // a stitch ("knot.stitch.0.c-0") and a labelled gather ("knot.0.label.13", "knot.stitch.0.label.3")
+            const ids = parts.slice(1).filter(p => idRe.test(p));
+            if (ids[0]) entries.push(`${parts[0]}.${ids[0]}`);
+            if (ids[0] && ids[1]) entries.push(`${parts[0]}.${ids[0]}.${ids[1]}`);
+            // inkjs resolves an indexed container path ("hub.0.topics") exactly, and with no warning, where
+            // a named gather ("hub.topics") is only approximated: try the nearest prefixes of the saved
+            // choice's own path last, so the conditions re-check at a labelled gather or weave rest.
+            for (let k = parts.length - 1; k >= 2 && k >= parts.length - 3; k--) entries.push(parts.slice(0, k).join('.'));
+            const tried = new Set();
+            let entry = null;
+            let B = null;
+            for (const e of entries) {
+                if (!e || tried.has(e) || !parts[0]) continue;
+                tried.add(e);
+                trouble = false;
+                try {
+                    const run = runFrom(savedJson, e);
+                    if (trouble || run.overflow) continue;
+                    if (run.first === savedFirst && run.choices.length === savedChoices.length && run.choices.every((t, i) => t === savedChoices[i])) { entry = e; B = run; break; }
+                } catch (err) { /* this entry does not exist or does not run: try the next */ }
+            }
+            if (!entry) { plan = { kept: 'no-entry' }; return; }
+            trouble = false;
+            const N = runFrom(synced, entry);
+            if (trouble) { plan = { kept: 'error' }; return; }
+            if (N.overflow) { plan = { kept: 'overflow' }; return; }
+            plan = { s, o, B, N, entry, savedChoices };
+        }));
+    } catch (err) {
+        plan = { kept: 'error' };
+    } finally {
+        story.onError = prevOnError;
+        try { story.state.LoadJson(synced); } catch (err) { console.warn('⚠️ Could not restore story after reopen look-ahead:', err.message); }
+    }
+    if (!plan || plan.kept) return kept(plan?.kept || 'error');
+
+    const { s, o, B, N, savedChoices } = plan;
+    const names = Object.keys(s);
+    const stepsSame = N.steps.length === B.steps.length && N.steps.every((st, i) => sameStep(st, B.steps[i]));
+    const changedNames = names.filter(nm => !sameDelta(nm, o, s, B.vars, N.vars));
+    const choicesSame = N.choices.length === savedChoices.length && N.choices.every((t, i) => t === savedChoices[i]);
+
+    // The first N lines are an echo of what the player saw last, or the re-entry prints something else
+    const nEntries = N.steps.filter(st => st.text.trim()).flatMap(st => entriesOf(st.text, st.tags));
+    // (every line is among those shown, in any order: a `changed` reopen shows its new line after the tail it sits before)
+    const shown = new Set((shownLines.get(npcId)?.list || []).map(e => e.t));
+    const echo = nEntries.length === 0 || nEntries.every(e => shown.has(e.t));
+
+    if (stepsSame && changedNames.length === 0 && choicesSame) {
+        // Story stays at the synced state: nothing written
+        if (echo) return { mode: 'unchanged', result: null, genuineGlobals: [] };
+        return { mode: 'unchanged', result: displayResult(N.steps, mapChoices(story), false), genuineGlobals: [] };
+    }
+
+    // Splice N's end state in: counters stay at the synced values, so nothing the player already caused is counted twice
+    const genuine = [];
+    try {
+        const nj = JSON.parse(N.json);
+        const sj = JSON.parse(synced);
+        for (const k of ['visitCounts', 'turnIndices', 'turnIdx', 'storySeed', 'previousRandom']) {
+            if (k in sj) nj[k] = sj[k]; else delete nj[k];
+        }
+        story.state.LoadJson(JSON.stringify(nj));
+        hideBlankDefaults(story);
+        // set back to the synced value: inside the detached region, so the writes are silent
+        withObserverDetached(story, () => {
+            for (const nm of names) {
+                if (sameVal(N.vars[nm], s[nm])) continue;
+                const replay = sameDelta(nm, o, s, B.vars, N.vars);
+                const isG = globalTest(nm);
+                if (!replay && !(isG && readOnlyTest(nm))) {
+                    if (!isG) continue; // an ink-local VAR that genuinely changed: keep it
+                    genuine.push(nm);
+                }
+                try { story.variablesState[nm] = s[nm]; } catch (err) { console.warn(`⚠️ Could not restore ${nm}:`, err.message); }
+            }
+        });
+        const nowTexts = (story.currentChoices || []).map(c => c.text);
+        if (nowTexts.length !== N.choices.length || !nowTexts.every((t, i) => t === N.choices[i])) throw new Error('spliced choices differ');
+    } catch (err) {
+        try { story.state.LoadJson(synced); } catch (e2) { /* nothing more to do */ }
+        return kept('splice');
+    }
+
+    if (stepsSame && changedNames.length === 0) {
+        // refreshed: only the choices differ
+        return { mode: 'refreshed', result: echo ? null : displayResult(N.steps, mapChoices(story), false), genuineGlobals: [] };
+    }
+
+    // changed: assign each genuine global once, with the observer back on (NCS writes gameState, broadcasts, requestSoon)
+    for (const nm of genuine) {
+        try { story.variablesState[nm] = N.vars[nm]; } catch (err) { console.warn(`⚠️ Could not write ${nm}:`, err.message); }
+    }
+    let p = 0;
+    while (p < N.steps.length && p < B.steps.length && sameStep(N.steps[p], B.steps[p])) p++;
+    let q = 0;
+    while (q < N.steps.length - p && q < B.steps.length - p &&
+        sameStep(N.steps[N.steps.length - 1 - q], B.steps[B.steps.length - 1 - q])) q++;
+    const fresh = N.steps.slice(p, N.steps.length - q);
+    const texts = fresh.map(st => st.text.trim()).filter(Boolean);
+    // Prefix/suffix trimming leaves an identical step that sits between two changed ones in `fresh`
+    // (conditional opener, tagged line, conditional close). Its text is a repeat but its action tags
+    // (give_item, complete_task, unlock, set_global...) already ran: keep only presentation tags there.
+    const freshTags = st => (B.steps.some(b => sameStep(st, b))
+        ? st.tags.filter(t => PRESENTATION_RE.test(String(t).trim()))
+        : st.tags);
+    const result = {
+        text: texts.join('\n'),
+        tags: fresh.flatMap(freshTags),
+        choices: mapChoices(story),
+        canContinue: story.canContinue,
+        hasEnded: false
+    };
+    return { mode: 'changed', result, genuineGlobals: genuine };
+}
+
+/**
+ * What a hub says now, display only (D9 labs, NPC "reopenRefreshesHub"): a dry run of the
+ * knot that owns the saved choices, from the current state, story put back after. The hub's
+ * state tags fire on the next real hub pass; only presentation tags and complete_task (idempotent)
+ * are returned, the latter as `actionTags` for the normal tag path.
+ * @returns {{text: string, tags: string[], actionTags: string[]}|null}
+ */
+export function reopenHubDisplay({ story, engine }) {
+    const knot = choiceOwnerKnot(story);
+    if (!knot || !story?.state) return null;
+    const snapshot = story.state.ToJson();
+    let steps = null;
+    let trouble = false;
+    const prevOnError = story.onError;
+    try {
+        story.onError = () => { trouble = true; };
+        withObserverDetached(story, () => stubbed(engine, () => {
+            story.ChoosePathString(knot);
+            steps = collectSteps(story, MAX_STEPS).steps;
+        }));
+    } catch (e) {
+        steps = null;
+    } finally {
+        story.onError = prevOnError;
+        try { story.state.LoadJson(snapshot); } catch (e) { console.warn('⚠️ Could not restore story after hub look-ahead:', e.message); }
+    }
+    if (trouble || !steps) return null;
+    const speaking = steps.filter(st => st.text.trim());
+    if (!speaking.length) return null;
+    const last = speaking[speaking.length - 1];
+    const tags = last.tags.filter(t => PRESENTATION_RE.test(String(t).trim()));
+    const actionTags = steps.flatMap(st => st.tags).filter(t => COMPLETE_TASK_RE.test(String(t).trim()));
+    return { text: last.text.trim(), tags, actionTags };
 }

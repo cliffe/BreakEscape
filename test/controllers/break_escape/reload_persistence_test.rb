@@ -573,6 +573,35 @@ module BreakEscape
       assert_equal ['npc:hax:0', 'npc:hax:1'], saved['delivered']
     end
 
+    test 'pending timed texts keep waitUntilIdle, maxWaitMs and deliverWhileTalking only when well formed' do
+      game = create_game
+      base = { 'npcId' => 'hax', 'text' => 'Hi', 'remainingMs' => 1000 }
+      put sync_state_game_url(game),
+          params: { timedMessages: { 'pending' => [
+            base.merge('id' => 'map:a', 'waitUntilIdle' => true, 'maxWaitMs' => 30_000),
+            base.merge('id' => 'map:b', 'waitUntilIdle' => true),
+            base.merge('id' => 'map:c', 'waitUntilIdle' => 'yes', 'maxWaitMs' => 5000),
+            base.merge('id' => 'map:d', 'maxWaitMs' => 5000),
+            base.merge('id' => 'map:e', 'waitUntilIdle' => true, 'maxWaitMs' => 10**12),
+            base.merge('id' => 'map:f', 'waitUntilIdle' => true, 'maxWaitMs' => '5000'),
+            base.merge('id' => 'map:g', 'deliverWhileTalking' => true),
+            base.merge('id' => 'map:h', 'deliverWhileTalking' => 'yes')
+          ], 'delivered' => [] } },
+          as: :json
+      assert_response :success
+
+      by_id = scenario_json(game)['savedTimedMessages']['pending'].index_by { |m| m['id'] }
+      pick = ->(id) { by_id[id].slice('waitUntilIdle', 'maxWaitMs', 'deliverWhileTalking') }
+      assert_equal({ 'waitUntilIdle' => true, 'maxWaitMs' => 30_000 }, pick.call('map:a'))
+      assert_equal({ 'waitUntilIdle' => true }, pick.call('map:b'))
+      assert_equal({}, pick.call('map:c'), 'a non-true flag drops both keys')
+      assert_equal({}, pick.call('map:d'), 'no maxWaitMs without the flag')
+      assert_equal({ 'waitUntilIdle' => true, 'maxWaitMs' => 86_400_000 }, pick.call('map:e'))
+      assert_equal({ 'waitUntilIdle' => true }, pick.call('map:f'), 'a string maxWaitMs is dropped')
+      assert_equal({ 'deliverWhileTalking' => true }, pick.call('map:g'))
+      assert_equal({}, pick.call('map:h'))
+    end
+
     # =========================================================================
     # Game clock and scenario timers (D14), NPC visibility (N2)
     # =========================================================================

@@ -1,0 +1,10 @@
+{
+  "display_name": "Test: reopen counter",
+  "description": "Engine test for person-chat reopen: a knot-top write (+10 reopen_counter) runs once however often the chat is closed and reopened; a gated choice appears after the desk token is picked up.",
+  "difficulty_level": 1,
+  "secgen_scenario": null,
+  "collection": "testing",
+  "estimated_duration_minutes": 1,
+  "test_type": "reopen_counter",
+  "test_objective": "Reopen the chat three times: reopen_counter stays at 10; pick up the token and reopen: the gated choice appears and the counter is unchanged."
+}
