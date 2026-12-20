@@ -50,7 +50,9 @@ Imran Siddiqui: Read what's pinned over my bench. Then tell me which side's wors
     -> imran_margin
 + {not casualty_sheet_read} [I haven't read it yet. Tell me.]
     ~ imran_sheet_explained = true
-    Imran Siddiqui: Casualties. His own sums, in thousands. I build casings. Somebody else decides what goes in them.
+    // R5 R2: this pick opens the sheet gates for Asante, Voltage and the Tesseract, so he says what those options name.
+    Imran Siddiqui: Casualties. His own sums, in thousands. Someone corrected them upwards and initialled it A.A. He signed his old number anyway.
+    Imran Siddiqui: I build casings. Somebody else decides what goes in them.
     -> imran_margin
 + [Whatever that sheet says, it's people. You'd be building it.]
     Imran Siddiqui: I build casings. Somebody else decides what goes in them.
