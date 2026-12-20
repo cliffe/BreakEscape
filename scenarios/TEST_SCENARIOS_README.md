@@ -391,4 +391,10 @@ Apply on show and presence barks (`applyOnShow`, room-entry barks). The Marshal 
 7. In a fresh game, raise it with the chat open, reload with the chat still open, raise it again, close the chat. Expected: the Marshal warns once and `guard_warned` becomes true.
 8. Enter the Annex and leave within 6 s, then go through the Test Room into the Store (two rooms from the Warden, out of earshot): no bark and no toast. Come back to the Annex and wait 6 s: the Warden speaks once. Standing in the Test Room just outside an opened Annex door, within chatter's far radius of the Warden, still counts as heard. Because a presence bark waits again on every return, a player who darts in and out never hears it. That is intended for ambient lines. `"barkOffRoom": true` on a mapping keeps the old off-room toast.
 
+Presence barks from out of view. The Long Hall (west of the Store) is twice the width of a normal room. The Caller stands at its far west end with a `room_entered:long_hall` bark (`delayMs: 3000`, `whenInView`, `onceOnly`, `applyOnShow` setting `caller_heard`). Read `window.gameState.globalVariables.caller_heard` before and after each step.
+9. Enter the Long Hall from the Store and stay by the door for 10 s. Expected: no bubble and no toast; `caller_heard` stays false.
+10. Walk west towards the Caller. Expected: once the Caller is on screen and within about 15 tiles, the bubble "Over here, by the far wall." shows once and `caller_heard` becomes true.
+11. Leave and come back. Expected: silence.
+12. In a fresh game, enter, wait 5 s by the door, then leave to the Store and come back and walk over. Expected: no toast at any point; the bubble shows once when the Caller comes into view.
+
 Compile its ink with `scripts/compile-ink.sh test_timed_text_hold`. Unit cover: `test/js/bark-once-on-show.test.mjs`.

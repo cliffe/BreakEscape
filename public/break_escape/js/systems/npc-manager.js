@@ -165,6 +165,8 @@ export default class NPCManager {
   static PHONE_SEQ_MAX = 1000000;
   // A delayMs mapping whose delay is up while a minigame is open checks again this often
   static DELAYED_MAPPING_RETRY_MS = 500;
+  // Presence bark earshot wait: how often a presence bark that the player cannot see or hear is looked at again (_awaitEarshot). Tests lower it.
+  static EARSHOT_POLL_MS = 500;
   // sendTimedMessage.waitUntilIdle: a text held this long past its due time is delivered anyway (maxWaitMs overrides)
   static DEFAULT_WAIT_IDLE_MAX_MS = 120000;
   /** maxWaitMs as stored: a positive whole number of ms, else null (the default cap applies). */
@@ -293,6 +295,8 @@ export default class NPCManager {
     this._barkOwed = new Map();        // eventKey -> { at, run(eventData, presenceRoom) }: a bark of a mixed mapping dropped unheard, owed on its next event
     this._delayedBarkLives = new Map(); // npcId -> Map(timer key -> life): barkDelay timers whose cancel releases the once-only flag (m4)
     this._delayedBarkSeq = 0;          // key counter for barkDelay timers kept in _delayedMappings
+    this._earshotSeq = 0;              // key counter for earshot waits kept in _delayedMappings
+    this._earshotWaitBySeq = new Map(); // seq -> Map(eventKey -> { barkDelay, order }): presence members waiting for earshot
     this._roomEnteredSeq = 0;          // one number per room_entered dispatch, stamped on its eventData
     this._exchangeBySeq = new Map();   // seq -> { room, members: Map(eventKey -> { npcId, barkDelay, shown }) }
     this._dueMarks = new Map();        // npcId -> Set(eventKey): bark mappings parked behind a minigame (B1)
@@ -2713,6 +2717,8 @@ export default class NPCManager {
       ownWrites: ownWrites || {},
       roomEnteredSeq,
       eventKey,
+      barkDelay: Number(config.barkDelay) || 0,
+      order: Number(config.handlerIndex) || 0,
       onShown: () => {
         if (ended) return;
         ended = 'shown';
@@ -2744,6 +2750,25 @@ export default class NPCManager {
         if (owedAt == null) owedAt = Date.now();
         this._barkOwed.set(eventKey, { at: owedAt, ownWrites: life.ownWrites, run: (ed, room) => this._speakMappingBark(npcId, npc, eventPattern, config, ed, null, life, room) });
         console.log(`↩️ Bark of ${eventPattern} for ${npcId} dropped unheard: owed on the next event`);
+      },
+      // NPC left, hidden or KO while a presence line waited: never owe (an owed mixed line
+      // would toast on a later entry once presenceRoom is null). Bark-only and applyOnShow
+      // get the count back; a mixed mapping keeps its count so its effects do not re-run.
+      onGone: () => {
+        if (ended === 'shown') return;
+        const first = ended !== 'dropped';
+        if (first) { ended = 'dropped'; endPending(); }
+        this._barkOwed.delete(eventKey);
+        if (!barkOnly) {
+          console.log(`↩️ Bark of ${eventPattern} for ${npcId} dropped: speaker gone, not owed`);
+          return;
+        }
+        if (!first) return;
+        const t = this.triggeredEvents.get(eventKey);
+        if (!t || !(t.count > 0)) return;
+        t.count--;
+        if (t.lastTime === now) t.lastTime = prevLastTime || 0;
+        console.log(`↩️ Bark of ${eventPattern} for ${npcId} dropped: speaker gone, trigger released`);
       }
     };
     return life;
@@ -2890,7 +2915,148 @@ export default class NPCManager {
     console.log(`⏭️ Presence bark of ${eventPattern} for ${npcId} dropped: the player left ${presenceRoom}`);
     reaction?.settle('lapse');
     life?.onDropped?.();
+    this._clearEarshotWait(life);
     return true;
+  }
+
+  /**
+   * Can the player see and hear this presence bark's speaker now? In the same room: the speaker's head
+   * on camera (viewFacts.onCamera, the bubble's rule) AND within chatter's far radius (DOOR_HEARING_FAR,
+   * the chatter measure). In another room: yes here, because _presenceLapsed ruled first (an open door
+   * within earshot shows, otherwise dropped). No bubble layer or no live sprite: yes (old behaviour).
+   * Mid door crossing: not yet.
+   */
+  static _presenceHeard(npcId, presenceRoom) {
+    if (!presenceRoom) return true;
+    const w = typeof window !== 'undefined' ? window : {};
+    const here = w.currentPlayerRoom;
+    if (!here) return false;
+    if (here !== presenceRoom) return true;
+    let facts = null;
+    try { facts = w.npcWorldBubbles?.viewFacts?.(npcId) || null; } catch (e) { return true; }
+    if (!facts || !facts.hasSprite) return true;
+    if (facts.onCamera !== true) return false;
+    const d = NPCManager._npcPlayerDistance(npcId);
+    return !Number.isFinite(d) || d <= NPCManager.DOOR_HEARING_FAR;
+  }
+
+  /**
+   * True when a presence bark must wait: the speaker cannot be seen and heard, or an earlier
+   * member of the same exchange dispatch is still waiting for earshot. A remainder of an
+   * exchange the player has started hearing skips the camera/distance gate (as #301).
+   */
+  _earshotHolds(npcId, presenceRoom, eventPattern, life) {
+    if (!presenceRoom) return false;
+    if (this._earlierExchangeWaiting(life)) return true;
+    if (NPCManager._presenceHeard(npcId, presenceRoom)) return false;
+    return !this._exchangeRemainderHeard(eventPattern, life);
+  }
+
+  /** Earlier member of this dispatch still waiting for earshot (same _roomEnteredSeq, lower barkDelay/order). */
+  _earlierExchangeWaiting(life) {
+    const seq = life?.roomEnteredSeq;
+    if (seq == null) return false;
+    const rec = this._earshotWaitBySeq.get(seq);
+    if (!rec || rec.size === 0) return false;
+    const myDelay = Number(life.barkDelay) || 0;
+    const myOrder = Number(life.order) || 0;
+    const myKey = life.eventKey;
+    for (const [key, info] of rec) {
+      if (key === myKey) continue;
+      if (info.barkDelay < myDelay) return true;
+      if (info.barkDelay === myDelay && info.order < myOrder) return true;
+    }
+    return false;
+  }
+
+  _markEarshotWait(life) {
+    const seq = life?.roomEnteredSeq;
+    if (seq == null || !life?.eventKey) return;
+    let rec = this._earshotWaitBySeq.get(seq);
+    if (!rec) { rec = new Map(); this._earshotWaitBySeq.set(seq, rec); }
+    rec.set(life.eventKey, { barkDelay: Number(life.barkDelay) || 0, order: Number(life.order) || 0 });
+    for (const k of this._earshotWaitBySeq.keys()) if (k < seq - 8) this._earshotWaitBySeq.delete(k);
+  }
+
+  _clearEarshotWait(life) {
+    const seq = life?.roomEnteredSeq;
+    if (seq == null || !life?.eventKey) return;
+    const rec = this._earshotWaitBySeq.get(seq);
+    if (!rec) return;
+    rec.delete(life.eventKey);
+    if (rec.size === 0) this._earshotWaitBySeq.delete(seq);
+  }
+
+  /**
+   * Person room_entered bark whose speaker is no longer in the named room (walkOut, patrol,
+   * hidden is handled separately). Drop, never toast, never owe.
+   */
+  _presenceSpeakerGone(npcId, npc, eventPattern, config, reaction, life) {
+    if (npc?.npcType !== 'person' || config?.barkOffRoom) return false;
+    if (typeof eventPattern !== 'string' || !eventPattern.startsWith('room_entered:')) return false;
+    const room = eventPattern.slice('room_entered:'.length);
+    if (!room) return false;
+    const w = typeof window !== 'undefined' ? window : {};
+    const npcRoom = w.npcBehaviorManager?.getBehavior?.(npcId)?.roomId ?? npc?.roomId ?? this.getNPC(npcId)?.roomId ?? null;
+    if (npcRoom === room) return false;
+    console.log(`⏭️ Presence bark of ${eventPattern} for ${npcId} dropped: NPC left ${room}`);
+    reaction?.settle('lapse');
+    (life?.onGone || life?.onDropped)?.();
+    this._clearEarshotWait(life);
+    return true;
+  }
+
+  /**
+   * A presence bark whose speaker is in the player's room but off camera or beyond earshot waits here,
+   * unshown and unspent, until the player can see and hear them; then show() runs. Polled every
+   * EARSHOT_POLL_MS. Dropped (life.onDropped: count back, or owed for a mixed mapping) when the player
+   * leaves (_presenceLapsed), the NPC leaves the room, is hidden or knocked out, the condition stops
+   * holding, or OWED_BARK_MAX_MS passes. Never a toast. The timer lives in _delayedMappings and its
+   * life in _delayedBarkLives, so _cancelDelayedMappings gives the count back too.
+   */
+  _awaitEarshot(npcId, presenceRoom, eventPattern, life, stillValid, show) {
+    const since = Date.now();
+    if (!this._delayedMappings.has(npcId)) this._delayedMappings.set(npcId, new Map());
+    const pending = this._delayedMappings.get(npcId);
+    if (!this._delayedBarkLives.has(npcId)) this._delayedBarkLives.set(npcId, new Map());
+    const lives = this._delayedBarkLives.get(npcId);
+    const key = `earshot:${++this._earshotSeq}`;
+    this._markEarshotWait(life);
+    console.log(`👂 Presence bark of ${eventPattern} for ${npcId} waits: the player cannot see or hear them yet`);
+    const drop = (why, gone = false) => {
+      console.log(`⏭️ Presence bark of ${eventPattern} for ${npcId} dropped: ${why}`);
+      this._clearEarshotWait(life);
+      if (gone) (life?.onGone || life?.onDropped)?.();
+      else life?.onDropped?.();
+    };
+    const arm = () => { pending.set(key, setTimeout(tick, NPCManager.EARSHOT_POLL_MS)); if (life) lives.set(key, life); };
+    const tick = () => {
+      pending.delete(key); lives.delete(key);
+      if (this.barkSystem?.silenced) { this._clearEarshotWait(life); return; }   // mission over: neither shown nor released
+      if (this._presenceLapsed(npcId, presenceRoom, eventPattern, null, life)) return;   // left the room: dropped there
+      const npc = this.getNPC(npcId);
+      const npcRoom = window.npcBehaviorManager?.getBehavior?.(npcId)?.roomId ?? npc?.roomId ?? null;
+      if (!npc || npcRoom !== presenceRoom) return drop(`NPC left ${presenceRoom}`, true);
+      if (npc.isVisible === false) return drop('NPC hidden', true);
+      if (window.npcHostileSystem?.isNPCKO?.(npcId)) return drop('NPC knocked out', true);
+      let valid = true;
+      try { valid = typeof stillValid !== 'function' || stillValid() !== false; } catch (e) { valid = true; }   // a throw keeps it, as the bark system does
+      if (!valid) return drop('condition no longer holds');
+      if (Date.now() - since > NPCManager.OWED_BARK_MAX_MS) return drop('the player never came within earshot');
+      if (!this._earshotHolds(npcId, presenceRoom, eventPattern, life)) { this._clearEarshotWait(life); show(); return; }
+      arm();
+    };
+    arm();
+  }
+
+  /** The payload hooks npc-barks.js _renderBark uses to hand a presence bark back when the player walked off while it was queued or held. {} for any other bark. */
+  _earshotHooks(npcId, presenceRoom, eventPattern, life) {
+    if (!presenceRoom) return {};
+    return {
+      outOfEarshot: () => this._earshotHolds(npcId, presenceRoom, eventPattern, life),
+      onOutOfEarshot: (payload) => this._awaitEarshot(npcId, presenceRoom, eventPattern, life, payload.stillValid,
+        () => { payload._earshotResume = true; this.barkSystem?.showBark(payload); })
+    };
   }
 
   /**
@@ -2965,6 +3131,16 @@ export default class NPCManager {
 
       const fireBark = (stillValid) => {
         if (this._presenceLapsed(npcId, presenceRoom, eventPattern, reaction, life)) return;
+        if (this._presenceSpeakerGone(npcId, npc, eventPattern, config, reaction, life)) return;
+        // Same room, but the player cannot see or hear the speaker (off camera or beyond chatter's far radius):
+        // wait, unshown and unspent, rather than toast from nowhere (MI1, m08 analyst). The due-reaction token is
+        // let go: the end question must not wait on a line that may never come.
+        if (this._earshotHolds(npcId, presenceRoom, eventPattern, life)) {
+          reaction?.settle('lapse');
+          reaction = null;
+          this._awaitEarshot(npcId, presenceRoom, eventPattern, life, stillValid, () => fireBark(stillValid));
+          return;
+        }
         // B1: a due-reaction token rides on the bark; showBark claims it (a lapsed _delayBark settles it)
         if (!reaction?.settled) reaction?.claim();
         // Add bark message to conversation history (marked as bark)
@@ -2992,6 +3168,7 @@ export default class NPCManager {
           // Opt-in per mapping: a warning the player must see while a minigame is open (the owner
           // coming back), shown over it instead of held until it closes. Absent: held, as ever.
           ...(config.overMinigame === true ? { overMinigame: true } : {}),
+          ...this._earshotHooks(npcId, presenceRoom, eventPattern, life),
           // Once-only: spent when shown, given back when dropped unheard (npc-barks.js _takeLifecycle)
           ...(life ? { onShown: life.onShown, onDropped: life.onDropped } : {})
         });
@@ -3015,7 +3192,17 @@ export default class NPCManager {
       this._delayBark(npcId, config.barkDelay,
         (valid) => {
           if (this._presenceLapsed(npcId, presenceRoom, eventPattern, reaction, life)) return;
-          this._showBarkFromKnot(npcId, npc, config.knot, eventPattern, valid, onText, reaction, life);
+          if (this._presenceSpeakerGone(npcId, npc, eventPattern, config, reaction, life)) return;
+          const go = () => this._showBarkFromKnot(npcId, npc, config.knot, eventPattern, valid, onText, reaction, life,
+            this._earshotHooks(npcId, presenceRoom, eventPattern, life));
+          // Same earshot wait as the text path; the knot's ink runs only when the line can be heard
+          if (this._earshotHolds(npcId, presenceRoom, eventPattern, life)) {
+            reaction?.settle('lapse');
+            reaction = null;
+            this._awaitEarshot(npcId, presenceRoom, eventPattern, life, valid, go);
+            return;
+          }
+          go();
         }, stillValid, reaction, life);
       inTime = false;
     }
@@ -3350,7 +3537,7 @@ export default class NPCManager {
   }
 
   // Load Ink story, navigate to knot, and show the text as a bark
-  async _showBarkFromKnot(npcId, npc, knotName, eventPattern, stillValid, onText = null, reaction = null, life = null) {
+  async _showBarkFromKnot(npcId, npc, knotName, eventPattern, stillValid, onText = null, reaction = null, life = null, earshot = null) {
     reaction?.claim();   // before the first await, so an uncached story load leaves it claimed (B1)
     try {
       // OPTIMIZATION: Fetch story from cache (ours or the room loader's: R4 n3) or network
@@ -3432,6 +3619,7 @@ export default class NPCManager {
           eventPattern,
           followUp: answered?.followUp || null,
           dueReaction: reaction || undefined,
+          ...(earshot || {}),
           ...(life ? { onShown: life.onShown, onDropped: life.onDropped } : {})
         });
       } else {

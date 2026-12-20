@@ -263,7 +263,7 @@ export default class NPCBarkSystem {
   /** Every bark asked for this page, newest last (npcId, text, time), at most BARK_LOG_MAX: the test bridge's barkLog(). In memory only. */
   _noteBark(payload) {
     const text = payload.text || payload.message;
-    if (typeof text !== 'string' || payload.continuation) return;
+    if (typeof text !== 'string' || payload.continuation || payload._earshotResume) return;
     const log = (this.barkLog ||= []);
     // the same clock as phaseEvents(): scene time when the combat system has one
     log.push({ npcId: payload.npcId || null, text, eventPattern: payload.eventPattern || null, at: window.npcCombat?.sceneNow?.() ?? Date.now() });
@@ -790,6 +790,20 @@ export default class NPCBarkSystem {
       this._lifeEnd(payload, 'shown');   // the text is on screen in the thread: heard, never released
       this._settleReaction(payload, 'not shown');
       return null;
+    }
+    // Presence bark (npc-manager _earshotHooks): the speaker is in the player's room but off camera or beyond
+    // earshot now (the player walked away while it was queued or held). Not shown and not spent: handed back to
+    // wait until the player can see and hear them. Never a toast from nowhere.
+    if (typeof payload.outOfEarshot === 'function' && typeof payload.onOutOfEarshot === 'function'
+        && !payload.continuation && !payload.forceToast) {
+      let away = false;
+      try { away = payload.outOfEarshot() === true; } catch (e) { away = false; }
+      if (away) {
+        this._settleReaction(payload, 'earshot');   // lets any due-reaction token go; 'earshot' runs no _lifeEnd
+        payload.dueReaction = undefined;
+        payload.onOutOfEarshot(payload);
+        return null;
+      }
     }
     this._lifeEnd(payload, 'shown');   // past every drop check: the line is being shown
     const playSound = payload.playSound !== false; // Default true

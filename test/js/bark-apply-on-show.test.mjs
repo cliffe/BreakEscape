@@ -500,3 +500,327 @@ function knotNpc(t, calls, text) {
         continue() { return { text, tags: [] }; }
     });
 }
+
+const said = [];
+const view = (onCamera = true, extra = {}) => {
+    window.npcWorldBubbles = {
+        viewFacts: (id) => ({
+            hasSprite: true, npcRoom: extra.npcRoom || 'hall', playerRoom: window.currentPlayerRoom,
+            dark: false, minigameOpen: false,
+            onCamera: typeof extra.onCameraFor === 'function' ? extra.onCameraFor(id) : onCamera
+        }),
+        say: (id, text) => { said.push(text); return { setAudioMs() {} }; }
+    };
+};
+const withPoll = async (fn) => {
+    const prev = NPCManager.EARSHOT_POLL_MS;
+    NPCManager.EARSHOT_POLL_MS = 15;
+    said.length = 0;
+    try { await fn(); }
+    finally { NPCManager.EARSHOT_POLL_MS = prev; window.npcWorldBubbles = null; }
+};
+
+test('E1 same room, off camera, no toast', async () => {
+    await withPoll(async () => {
+        const t = setup({ ...presence, delayMs: 20 });
+        view(false);
+        t.fire({});
+        await sleep(120);
+        assert.equal(heard(t.sys), 0);
+        assert.equal(said.length, 0);
+        assert.equal(t.m.triggeredEvents.get(t.key).count, 1);
+        assert.deepEqual(t.m.exportTriggeredEvents(), {});
+        t.m._cancelDelayedMappings('guard');
+    });
+});
+
+test('E2 approach → bubble once', async () => {
+    await withPoll(async () => {
+        const t = setup({ ...presence, delayMs: 20 });
+        view(false);
+        t.fire({});
+        await sleep(120);
+        view(true);
+        await sleep(60);
+        assert.deepEqual(said, [LINE]);
+        assert.deepEqual(t.m.exportTriggeredEvents(), { [t.key]: 1 });
+        t.fire({});
+        await sleep(60);
+        assert.deepEqual(said, [LINE], 'second fire silent');
+    });
+});
+
+test('E3 on camera but beyond earshot', async () => {
+    await withPoll(async () => {
+        const t = setup(presence);
+        view(true);
+        place(0, 600);
+        t.fire({});
+        await sleep(80);
+        assert.equal(said.length, 0);
+        assert.equal(heard(t.sys), 0);
+        place(0, 480);
+        await sleep(60);
+        assert.deepEqual(said, [LINE], 'edge inclusive');
+    });
+});
+
+test('E4 m08 shape: whenInView + delayMs + applyOnShow', async () => {
+    await withPoll(async () => {
+        const t = setup({ ...presence, whenInView: true, delayMs: 20, applyOnShow: true, setGlobal: { heard: true } });
+        watchEmits(t);
+        view(false);
+        t.fire({});
+        await sleep(120);
+        assert.notEqual(gv().heard, true);
+        assert.equal(emits.filter(n => n === 'global_variable_changed:heard').length, 0);
+        view(true);
+        await sleep(60);
+        assert.equal(gv().heard, true);
+        assert.equal(emits.filter(n => n === 'global_variable_changed:heard').length, 1);
+        assert.deepEqual(said, [LINE]);
+        window.eventDispatcher = null;
+    });
+});
+
+test('E5 cap: never comes near', async () => {
+    await withPoll(async () => {
+        const t = setup({ ...presence, delayMs: 20 });
+        view(false);
+        t.fire({});
+        await sleep(50);
+        const realNow = Date.now;
+        Date.now = () => realNow() + NPCManager.OWED_BARK_MAX_MS + 1000;
+        try {
+            await sleep(60);
+        } finally { Date.now = realNow; }
+        assert.equal(t.m.triggeredEvents.get(t.key)?.count || 0, 0);
+        assert.equal(said.length, 0);
+        view(true);
+        await sleep(60);
+        assert.equal(said.length, 0, 'nothing shown later');
+        t.fire({});
+        await sleep(40);
+        assert.deepEqual(said, [LINE], 'a new fire then shows once');
+    });
+});
+
+test('E6 leaves the room during the wait', async () => {
+    await withPoll(async () => {
+        const t = setup({ ...presence, delayMs: 20 });
+        view(false);
+        t.fire({});
+        await sleep(50);
+        leave();
+        await sleep(60);
+        assert.equal(heard(t.sys), 0);
+        assert.equal(said.length, 0);
+        assert.equal(t.m.triggeredEvents.get(t.key)?.count || 0, 0);
+        const t2 = setup({ ...presence, delayMs: 20 });
+        view(false);
+        t2.fire({});
+        await sleep(50);
+        window.currentPlayerRoom = 'corridor';
+        window.lastPlayerRoom = 'corridor';
+        openJoin();
+        place(0, 100);
+        await sleep(60);
+        assert.equal(heard(t2.sys), 1, 'open door within earshot: toast');
+        assert.equal(said.length, 0);
+    });
+});
+
+test('E7 mixed presence', async () => {
+    await withPoll(async () => {
+        const t = setup({ ...presence, setGlobal: { x: true } });
+        view(false);
+        t.fire({});
+        assert.equal(gv().x, true, 'effect at fire');
+        await sleep(40);
+        assert.equal(said.length, 0);
+        view(true);
+        await sleep(60);
+        assert.deepEqual(said, [LINE]);
+        const t2 = setup({ ...presence, setGlobal: { x: true } });
+        view(false);
+        t2.fire({});
+        await sleep(40);
+        const realNow = Date.now;
+        Date.now = () => realNow() + NPCManager.OWED_BARK_MAX_MS + 1000;
+        try { await sleep(60); } finally { Date.now = realNow; }
+        assert.equal(t2.m._barkOwed.has(t2.key), true, 'mixed drop owes');
+    });
+});
+
+test('E8 NPC walks out during the wait; re-enter: no toast, no bubble', async () => {
+    await withPoll(async () => {
+        const t = setup({ ...presence, delayMs: 20 });
+        view(false);
+        t.fire({});
+        await sleep(50);
+        window.npcBehaviorManager = { getBehavior: () => ({ roomId: 'corridor', sprite: { x: 0, y: 0 } }) };
+        t.m.npcs.get('guard').roomId = 'corridor';
+        await sleep(60);
+        assert.equal(heard(t.sys), 0);
+        assert.equal(said.length, 0);
+        assert.equal(t.m.triggeredEvents.get(t.key)?.count || 0, 0);
+        window.currentPlayerRoom = 'hall';
+        window.lastPlayerRoom = 'hall';
+        t.fire({});
+        await sleep(60);
+        assert.equal(heard(t.sys), 0, 're-enter: no toast');
+        assert.equal(said.length, 0, 're-enter: no bubble');
+        t.m._cancelDelayedMappings('guard');
+    });
+});
+
+test('E9 render-time hand-back', async () => {
+    await withPoll(async () => {
+        const t = setup(presence);
+        view(true);
+        hold(true);
+        t.fire({});
+        assert.equal(t.sys.deferredBarkQueue.length, 1);
+        view(false);
+        hold(false);
+        await t.sys.drainDeferredBarks();
+        await sleep(60);
+        assert.equal(said.length, 0);
+        assert.equal(heard(t.sys), 0);
+        assert.deepEqual(t.m.exportTriggeredEvents(), {});
+        view(true);
+        await sleep(60);
+        assert.deepEqual(said, [LINE]);
+        assert.equal(t.sys.barkLog.filter(b => b.text === LINE).length, 1);
+    });
+});
+
+test('E10 knot presence bark', async () => {
+    await withPoll(async () => {
+        const t = setup({ eventPattern: 'room_entered:hall', onceOnly: true, knot: 'warn', cooldown: 0 });
+        const calls = { n: 0 };
+        knotNpc(t, calls, LINE);
+        view(false);
+        t.fire({});
+        await sleep(50);
+        assert.equal(calls.n, 0, 'ink not run while waiting');
+        view(true);
+        await sleep(60);
+        assert.equal(calls.n, 1);
+        assert.equal(said.length + heard(t.sys) >= 1, true);
+        t.m._cancelDelayedMappings('guard');
+    });
+});
+
+test('E11 not presence: global event', async () => {
+    await withPoll(async () => {
+        const t = setup({ eventPattern: 'ping', bark: LINE, onceOnly: true });
+        view(false);
+        t.fire();
+        await sleep(10);
+        assert.equal(heard(t.sys), 1);
+        assert.equal(said.length, 0);
+    });
+});
+
+test('E12 barkOffRoom', async () => {
+    await withPoll(async () => {
+        const t = setup({ ...presence, barkOffRoom: true });
+        view(false);
+        t.fire({});
+        await sleep(10);
+        assert.equal(heard(t.sys), 1);
+        assert.equal(said.length, 0);
+        assert.deepEqual(t.m.exportTriggeredEvents(), { [t.key]: 1 });
+    });
+});
+
+test('E13 phone NPC', async () => {
+    await withPoll(async () => {
+        const t = setup(presence, { npc: { npcType: 'phone' } });
+        view(false);
+        t.fire({});
+        await sleep(10);
+        assert.equal(heard(t.sys), 1);
+        assert.equal(said.length, 0);
+    });
+});
+
+test('E14 staggered exchange part-heard', async () => {
+    await withPoll(async () => {
+        const a = { eventPattern: 'room_entered:hall', onceOnly: true, bark: LINE, cooldown: 0, barkDelay: 20 };
+        const b = { eventPattern: 'room_entered:hall', onceOnly: true, bark: 'Second line.', cooldown: 0, barkDelay: 60 };
+        const t = setupPair(a, b);
+        view(true, { onCameraFor: (id) => id === 'ann' });
+        t.fire({});
+        await sleep(40);
+        assert.deepEqual(said, [LINE], 'A bubbles');
+        await sleep(50);
+        assert.equal(document.body.textContent.includes('Second line.'), true, 'B remainder shows, not held');
+        t.m._cancelDelayedMappings('ann');
+        t.m._cancelDelayedMappings('bob');
+    });
+});
+
+test('E15 no bubble layer: existing presence stay still toasts', async () => {
+    const t = setup({ ...presence, delayMs: 30 });
+    t.fire({});
+    await sleep(80);
+    assert.equal(heard(t.sys), 1);
+});
+
+test('E16 exchange order: first off screen, second on screen waits, both show in order', async () => {
+    await withPoll(async () => {
+        const a = { eventPattern: 'room_entered:hall', onceOnly: true, bark: 'Ann line.', cooldown: 0, barkDelay: 20 };
+        const b = { eventPattern: 'room_entered:hall', onceOnly: true, bark: 'Bob line.', cooldown: 0, barkDelay: 60 };
+        const t = setupPair(a, b);
+        view(true, { onCameraFor: (id) => id === 'bob' });
+        t.fire({});
+        await sleep(90);
+        assert.equal(said.includes('Bob line.'), false, 'second waits while first waits');
+        assert.equal(document.body.textContent.includes('Bob line.'), false);
+        view(true, { onCameraFor: () => true });
+        await sleep(80);
+        const log = (t.sys.barkLog || []).map(x => x.text);
+        const iAnn = log.indexOf('Ann line.');
+        const iBob = log.indexOf('Bob line.');
+        assert.ok(iAnn >= 0 && iBob > iAnn, 'both show in order');
+        t.m._cancelDelayedMappings('ann');
+        t.m._cancelDelayedMappings('bob');
+    });
+});
+
+test('E17 exchange order: first dropped because the player leaves, second does not show', async () => {
+    await withPoll(async () => {
+        const a = { eventPattern: 'room_entered:hall', onceOnly: true, bark: 'Ann line.', cooldown: 0, barkDelay: 20 };
+        const b = { eventPattern: 'room_entered:hall', onceOnly: true, bark: 'Bob line.', cooldown: 0, barkDelay: 60 };
+        const t = setupPair(a, b);
+        view(true, { onCameraFor: (id) => id === 'bob' });
+        t.fire({});
+        await sleep(40);
+        leave();
+        await sleep(80);
+        assert.equal(document.body.textContent.includes('Ann line.'), false);
+        assert.equal(document.body.textContent.includes('Bob line.'), false);
+        assert.equal(said.includes('Bob line.'), false);
+    });
+});
+
+test('E18 mixed mapping: NPC leaves while waiting, re-enter does not toast', async () => {
+    await withPoll(async () => {
+        const t = setup({ ...presence, delayMs: 20, setGlobal: { seen: true } });
+        view(false);
+        t.fire({});
+        assert.equal(gv().seen, true);
+        await sleep(50);
+        window.npcBehaviorManager = { getBehavior: () => ({ roomId: 'corridor', sprite: { x: 0, y: 0 } }) };
+        t.m.npcs.get('guard').roomId = 'corridor';
+        await sleep(60);
+        assert.equal(t.m._barkOwed.has(t.key), false, 'not owed');
+        window.currentPlayerRoom = 'hall';
+        t.fire({});
+        await sleep(60);
+        assert.equal(heard(t.sys), 0);
+        assert.equal(said.length, 0);
+    });
+});
