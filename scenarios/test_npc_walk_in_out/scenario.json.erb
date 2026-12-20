@@ -208,6 +208,18 @@
           "triggerOnInteract": [ { "type": "set_global", "key": "porter_leave", "value": true } ]
         },
         {
+          "type": "flag-station",
+          "id": "walk_flag_station",
+          "name": "FLAG STATION",
+          "takeable": false,
+          "interactable": true,
+          "active": true,
+          "locked": false,
+          "observations": "A flag station (a VM context). Press SEND PORTER, then open this during the walk-out: the porter must keep walking while it is open, not freeze until it closes.",
+          "acceptsVms": ["walk_test_vm"],
+          "flags": []
+        },
+        {
           "type": "notes",
           "id": "walk_notice",
           "name": "Inspection Notice",

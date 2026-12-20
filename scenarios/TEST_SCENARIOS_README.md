@@ -298,6 +298,18 @@ One room. The player starts with the HUD phone (contact `tipster`). The `ambushe
 5. Hostile left up elsewhere: the rule is "nothing chasing you and no awake hostile in your room", so one left awake in another room does not hold the chat. No second hostile ships in the scenario (one room). To see it, after the game loads run in the console `npcHostileSystem.isNPCHostile = (o => id => id === 'ghost' || o(id))(npcHostileSystem.isNPCHostile.bind(npcHostileSystem)); npcBehaviorManager.behaviors.set('ghost', { npcId: 'ghost', currentState: 'idle', roomId: 'elsewhere', update() {} })`, then repeat steps 1 to 3: same result. A hostile awake in your own room, or one chasing you from anywhere, keeps the hold.
 Unit cover: `test/js/phone-defer-combat.test.mjs` (the tests after "the last hostile is knocked out").
 
+
+## test_npc_walk_in_out: a flag station open during a walk-out (20 Dec 2026)
+
+The ward holds a flag station (`walk_flag_station`, a VM context). A VM context freezes NPCs (R13), except an NPC on a scripted walk-in or walk-out.
+
+1. Start `test_npc_walk_in_out`, go to the ward (north door).
+2. Press SEND PORTER. The porter barks, then walks out to the store 2 s later.
+3. Within 0.5 s of the walk starting, open the flag station.
+4. Expected: the porter keeps walking and leaves while the flag station is open. Any patrolling NPC would stand still until it closes.
+5. Before the fix (ce578fdc79) he froze mid-walk until the device closed (m01 arrest, Derek).
+Unit cover: `test/js/vm-weave-engine.test.mjs` ("a scripted walk-out keeps walking with the launch device open").
+
 ---
 
 ---
