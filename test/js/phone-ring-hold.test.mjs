@@ -412,6 +412,9 @@ test('R1 M2: the real player-damage-interrupt publishes window.lastPlayerHitAt; 
         writeFileSync(join(dir, 'pdi.mjs'), src);
         const mod = await import(pathToFileURL(join(dir, 'pdi.mjs')).href);   // evaluating it sets the window globals
         assert.equal(typeof w.win.lastPlayerHitAt, 'function', 'the module publishes window.lastPlayerHitAt');
+        // The adapter also asks window.playerInCombat whether the fight is over. The module reads the real
+        // performance clock; in the game that is the ringer's clock, here the ringer runs on the fake one.
+        w.win.playerInCombat = () => mod.playerInCombat({ now: w.win.performance.now() });
         w.click('.incoming-call-answer');
         await w.advance(100);
         w.fw.currentMinigame.complete = (ok) => w.fw.endMinigame(ok);
