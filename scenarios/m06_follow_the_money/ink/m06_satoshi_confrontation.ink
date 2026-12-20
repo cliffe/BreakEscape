@@ -150,7 +150,7 @@ VAR pitch_heard = false  // Dialogue C1 (D6-21): the full freeze-or-watch pitch 
 #speaker:narrator
 Narrator: For the first time since you walked in, he stops smiling.
 #speaker:satoshi
-Satoshi Nakamoto II: Nobody says that name in this building. Yes. Satoshi's Ghost. The Crypto Anarchists answer to me.
+Satoshi Nakamoto II: Nobody says that name in this building. Yes. Satoshi's Ghost. The Crypto Anarchists answer to me, and The Architect's money answers to my signature.
 Satoshi Nakamoto II: "Nakamoto the Second" is for the brochure. The Ghost is who pays for things.
 -> casualties_discussion
 
@@ -234,7 +234,7 @@ Satoshi Nakamoto II: Whoever controls the money controls the people. We'd like n
 === terrorism_rebuttal ===
 #speaker:satoshi
 
-Satoshi Nakamoto II: The system's going to fall anyway. Every crash so far, the banks got rescued and everybody else got the bill.
+Satoshi Nakamoto II: The system's going to fall anyway. Every crash so far, the banks got rescued and everybody else got the bill. This time I choose who pays.
 
 -> philosophy_challenge
 

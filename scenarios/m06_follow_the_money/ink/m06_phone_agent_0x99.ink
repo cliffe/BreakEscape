@@ -356,8 +356,7 @@ Try the other way first.
     // PX m06 leg 3 t-b: hax_cover_said stops the briefing-close timed text
     // (skipIfGlobal, checked at delivery) repeating this cover in the thread.
     ~ hax_cover_said = true
-    You're FCA, on a routine visit. You want Dr Irina Volkova, the CTO, on the trading floor.
-    There's a guard on the checkpoint. You've an appointment, so act like it.
+    Get past the checkpoint guard, then find Volkova on the trading floor.
 - else:
     {not recap_met_irina():
         Volkova's office is west off the trading floor, on RFID.
