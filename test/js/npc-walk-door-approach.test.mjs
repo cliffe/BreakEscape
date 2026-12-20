@@ -195,7 +195,7 @@ test('walkNPCOut, no floor in the room: the wiring warns and still walks (no fre
 // door mouth, which is in the seam; without avoidWalls it stops on the seam itself (live trace, test_npc_walk_in_out
 // case j: the goal was a cell in the store's north wall band, so after the door opened she never moved).
 test('walkNPCOut through a shut door whose mouth is a seam pocket: the real move goes to the far room floor, not the seam', async () => {
-    const w = world({ closed: true });
+    const w = world({ closed: true, view: { x: 0, y: 0, width: 200, height: 320 } });   // the seam is well clear of the view
     const g = w.pfm.worldGrid;
     for (let cy = 0; cy < g.length; cy++) for (let cx = 0; cx < g[cy].length; cx++) {
         const x = cx * 8;
