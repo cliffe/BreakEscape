@@ -210,6 +210,61 @@
     image-rendering: pixelated;
 }
 
+/* The paging row of a file in the monitor (container note paging, slice 2): inside the window's
+   frame, between the text and the status bar. The buttons are 44px tall themselves (proof 2: a
+   ::before inset added no measured hit area in landscape), labels on one line, and the 8px gap
+   keeps neighbours apart. */
+.pc-monitor .pc-file-pager {
+    flex: 0 0 auto;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 4px 8px;
+    background: #22303c;
+    border-bottom: 2px solid #3a3a3a;
+}
+.pc-monitor .pc-file-pager button.pc-os-btn {
+    position: relative;
+    min-width: 76px;
+    min-height: 44px;
+    padding: 4px 8px;
+    white-space: nowrap;
+    box-sizing: border-box;
+}
+.pc-monitor .pc-file-pager button.pc-os-btn:disabled { opacity: 0.5; cursor: default; }
+.pc-monitor .pc-file-pager .notes-pager-counter {
+    flex: 1 1 auto;
+    min-width: 0;
+    display: flex;
+    justify-content: center;
+    overflow: hidden;
+    white-space: nowrap;
+    padding: 4px 8px;
+    border: 2px solid rgba(255,255,255,0.3);
+    box-sizing: border-box;
+    font-family: 'GNF', monospace;
+    font-size: 16px;
+    line-height: 24px;
+    color: #dde6ee;
+}
+
+/* Short landscape (844x390): the row is one line of 44px buttons with a tighter frame, and the
+   notice shares the toolbar's line (one line, ellipsis) so the text pane keeps several lines */
+@media (orientation: landscape) and (max-height: 640px) {
+    .pc-monitor .pc-file-pager { padding: 2px 8px; }
+    .pc-monitor .pc-file-window .pc-file-toolbar { flex-wrap: nowrap; }
+    .pc-monitor .pc-file-window .pc-file-toolbar .pc-os-btn { flex: 0 0 auto; }
+    .pc-monitor .pc-file-window .pc-file-message {
+        flex: 1 1 0;
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+    .pc-monitor .pc-file-window .pc-file-body { padding: 4px 8px; }
+}
+
 [data-ui-theme] .pc-monitor button.pc-os-btn {
     border-style: solid;
     border-width: var(--ui-small-button-px);
