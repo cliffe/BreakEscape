@@ -188,6 +188,34 @@ function inAttackRange(behavior, deps) {
 }
 
 /**
+ * Has every hostile NPC in the game been knocked out (or hidden by a mapping)? True only when at
+ * least one hostile NPC exists and none is awake and visible, anywhere (other rooms included: one
+ * still up elsewhere keeps the fight on). With no hostile NPC at all, or no way to tell, false, so
+ * a hit from some other source keeps its quiet window.
+ * @param {object} [deps] - overridable for tests: behaviors, hostileSystem, npcManager
+ */
+function fightIsOver(deps = {}) {
+  const w = typeof window !== 'undefined' ? window : {};
+  const hostile = deps.hostileSystem ?? w.npcHostileSystem;
+  const behaviors = deps.behaviors ?? w.npcBehaviorManager?.behaviors;
+  if (!hostile || !behaviors) return false;
+  const manager = deps.npcManager ?? w.npcManager;
+  const list = typeof behaviors.values === 'function' ? behaviors.values() : behaviors;
+  let fought = false;
+  for (const behavior of list) {
+    if (!behavior) continue;
+    const id = behavior.npcId;
+    try {
+      const ko = !!hostile.isNPCKO?.(id);
+      if (!ko && !hostile.isNPCHostile?.(id)) continue;
+      fought = true;
+      if (!ko && !manager?.isHiddenByMapping?.(id)) return false;
+    } catch (err) { return false; }
+  }
+  return fought;
+}
+
+/**
  * True while the player is in a fight: a live hostile NPC is chasing the player, in any room (its
  * chase state covers the attack swing) or the player took a hit in the last COMBAT_QUIET_MS.
  * Scripted phone chats and calls wait on this (npc-manager.js _queueScriptedConversation,
@@ -250,6 +278,10 @@ export function playerInCombat(deps = {}) {
   } else if (chaseRunStart && t - lastChaserAt > COMBAT_LINGER_MS) {
     chaseRunStart = 0;
   }
+  // The last hostile is down (or hidden): the quiet window and the linger are there to cover a
+  // fight still going, and none is. Every hit on the player comes from a hostile NPC, so with
+  // none left standing nothing can land another one.
+  if (!chasers.length && fightIsOver(deps)) { chaseRunStart = 0; return false; }
   if (playerHitWithin(COMBAT_QUIET_MS, deps.now)) return true;
   if (!chaseRunStart) return false;
   if (t - lastChaserAt > COMBAT_LINGER_MS) return false;

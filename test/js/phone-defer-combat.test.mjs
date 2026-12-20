@@ -645,3 +645,55 @@ test('playerInFight: a recent hit on the player counts, an old one does not', ()
     assert.equal(I.playerInFight(calm), true, 'hit one second ago');
     assert.equal(I.playerInFight({ ...calm, now: t0 + I.COMBAT_QUIET_MS + 500 }), false, 'hit long ago');
 });
+
+// ---- the last hostile is knocked out: the fight is over at once ----------------
+const fightDeps = (hostile, ko, now) => ({
+    behaviors: new Map([...new Set([...hostile, ...ko])].map(id => [id, { npcId: id, currentState: ko.includes(id) ? 'idle' : 'chase' }])),
+    hostileSystem: hostileSystem(hostile, ko), now
+});
+
+test('playerInCombat: hit, then the only hostile is knocked out: not in combat inside the quiet window', () => {
+    I.resetCombatState();
+    const t0 = 7e9;
+    I.closeMinigameOnDamage(5, { framework: { currentMinigame: null }, perfNow: t0 });
+    assert.equal(I.playerInCombat(fightDeps(['mole'], [], t0 + 500)), true, 'hostile up, just hit');
+    assert.equal(I.playerInCombat(fightDeps(['mole'], ['mole'], t0 + 1000)), false, 'KO: over at once');
+    assert.equal(I.playerInCombat(fightDeps(['mole'], ['mole'], t0 + 1100)), false, 'and it stays over (no linger)');
+});
+
+test('playerInCombat: one hostile knocked out, another still up (any room): still in combat', () => {
+    I.resetCombatState();
+    const t0 = 8e9;
+    I.closeMinigameOnDamage(5, { framework: { currentMinigame: null }, perfNow: t0 });
+    const d = fightDeps(['mole', 'thug'], ['mole'], t0 + 1000);
+    assert.equal(I.playerInCombat(d), true, 'the thug is idle elsewhere but awake: the hit window holds');
+});
+
+test('playerInCombat: the last hostile hidden by a mapping ends the fight too', () => {
+    I.resetCombatState();
+    const t0 = 9e9;
+    I.closeMinigameOnDamage(5, { framework: { currentMinigame: null }, perfNow: t0 });
+    const d = { ...fightDeps(['mole'], [], t0 + 1000), npcManager: { isHiddenByMapping: () => true } };
+    assert.equal(I.playerInCombat(d), false);
+});
+
+test('a talk held in the fight opens at once when the last hostile is knocked out, with no toast', async () => {
+    I.resetCombatState();
+    const { m, opened, toasts } = setup();
+    const saved = { hs: window.npcHostileSystem, bm: window.npcBehaviorManager };
+    try {
+        const ko = [];
+        window.npcHostileSystem = hostileSystem(['mole'], ko);
+        window.npcBehaviorManager = { behaviors: new Map([['mole', { npcId: 'mole', currentState: 'idle' }]]) };
+        I.closeMinigameOnDamage(5, { framework: { currentMinigame: null }, perfNow: performance.now() });
+        window.playerInCombat = I.playerInCombat;
+        ko.push('mole');
+        m._queueScriptedConversation(conv({ startDelayMs: 0 }));
+        await wait(80);
+        assert.equal(opened.length, 1, 'opens straight away, inside the quiet window');
+        assert.equal(toasts.length, 0, 'no "when the fight is over" toast');
+    } finally {
+        window.npcHostileSystem = saved.hs; window.npcBehaviorManager = saved.bm;
+        I.resetCombatState();
+    }
+});
