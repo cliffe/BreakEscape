@@ -6419,6 +6419,8 @@ CREDITS
           "want": "Bring Prof. Quayle her slides.",
           "room": "lodge_hall",
           "item": "lodge_q_slides",
+          "closedBy": "lodge_reset_burned",
+          "closedText": "Siobhan flagged the account. Quayle's reset is off the table.",
           "steps": [
             {
               "kind": "helpdesk_reset",
@@ -8002,7 +8004,8 @@ CREDITS
       "questions": ["staff_no", "manager"],
       "minCorrect": 2,
       "maxTries": 3,
-       "lastTryWarning": "Last chance. Get it wrong again and I'll flag this account.",
+      "triesLeftGlobal": "lodge_reset_tries_left",
+      "_retired_lastTryWarning":"Last chance. Get it wrong again and I'll flag this account.",
       "resets": ["password"],
       "questionLabels": { "staff_no": "Staff number", "manager": "Line manager" }
     }
@@ -8019,6 +8022,7 @@ CREDITS
     "rite_call": 0,
     "helpdesk_lodge_desk_result": "",
     "lodge_reset_burned": false,
+    "lodge_reset_tries_left": 3,
     "pq_report_failed": false,
     "pq_all_revealed": false,
     "pq_finale": false,

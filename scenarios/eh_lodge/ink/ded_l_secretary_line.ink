@@ -43,6 +43,8 @@ VAR code_given = false
 // #helpdesk_request:lodge_desk; the server sets lodge_reset_burned (helpdesk onFailGlobal) on the first wrong answer and it never clears.
 VAR helpdesk_lodge_desk_result = ""
 VAR lodge_reset_burned = false
+// The tries left before the desk flags the account: the browser writes each refusal's triesLeft into it (helpdesk triesLeftGlobal).
+VAR lodge_reset_tries_left = 3
 // PQ S8 L1 / R1 m3: refusals so far, counted from the globals themselves (no separate ink counter to drift). Refusals 1 to 3 each set one of
 // lodge_desk_wary_1 to _3, which arms that refusal's 45 s clearing timer; the fourth sets lodge_desk_wary_4, which has no timer (a room change clears it).
 VAR lodge_desk_wary_1 = false
@@ -115,9 +117,15 @@ Professor Quayle? Right. I'll need two details from your record before I reset a
 - helpdesk_lodge_desk_result == "granted":
     Done. Here's the temporary password. Change it when you sign in. Night, now. #exit_conversation
     -> DONE
-- helpdesk_lodge_desk_result == "refused" or helpdesk_lodge_desk_result == "blocked":
+- lodge_reset_burned:
     That doesn't match our records. I'm not resetting anything, and I'm noting this call. #exit_conversation
     -> DONE
+- helpdesk_lodge_desk_result == "refused" and lodge_reset_tries_left == 1:
+    That doesn't match our records either. Last chance: get it wrong again and I'll flag this account.
+    -> desk_hub
+- helpdesk_lodge_desk_result == "refused" or helpdesk_lodge_desk_result == "blocked":
+    That doesn't match our records. Check your details and ring back.
+    -> desk_hub
 - helpdesk_lodge_desk_result == "unavailable" or helpdesk_lodge_desk_result == "error":
     The system's playing up. Ring back in a minute.
     -> desk_hub
