@@ -52,5 +52,5 @@ test('a kill before flag 3 does not complete the task (that would reveal the loc
     const catchUp = list.find((m) => m.eventPattern === 'global_variable_changed:flag3_submitted' && m.completeTask === 'use_the_console');
     assert.ok(catchUp, 'flag 3 catch-up mapping');
     assert.match(catchUp.condition, /head_start_killed !== ''/);
-    assert.equal(list.indexOf(catchUp), list.length - 1, 'appended last in the list');
+    assert.ok(list.indexOf(catchUp) >= list.length - 3, 'appended at the end of the list (later R4 additions follow it)');
 });
