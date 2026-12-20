@@ -1592,9 +1592,7 @@ export class PhoneChatMinigame extends MinigameScene {
         } else {
             this.history.addMessage(line.type, line.text, { read: true });
         }
-        // Read floor for #exit_conversation. Stamped at typed-out, before the clip plays: intended, the
-        // player has heard a voiced line by the time the clip ends, so only the 1.5 s floor is left then.
-        if (line.type !== 'player') this._markLineTyped(line.text);
+        if (line.type !== 'player') this._markLineTyped(line.text);   // read floor; voiced floor kept (test)
         // The last line before a holding #exit_conversation has typed: a press during its clip hangs up
         // (typing is over, so the first press no longer only finishes the typeout). Disarmed by the
         // batch's _resetSkip, by the exit hold's arm (_clearCallHold) or by cleanup.

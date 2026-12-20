@@ -255,3 +255,53 @@ test('combat: a combat-exempt conversation behind held ones goes first and, on a
         assert.deepEqual(queued(t), ['held1', 'held2']);
     } finally { delete window.playerInCombat; t.restore(); }
 });
+
+// ---- delta review m1 / N2: the new drop paths run onDrop once, as every other drop path does ----
+
+test('the cap drop runs onDrop once (a person-chat style onDrop restores a knot)', () => {
+    const t = setup([null, null, null, 'ok']);
+    try {
+        const npc = { currentKnot: 'B' };
+        let drops = 0;
+        t.m._scriptedCallQueue.push(conv('a', { onDrop: () => { drops++; npc.currentKnot = 'A'; } }), conv('b'));
+        t.m._pumpScriptedCallQueue();
+        for (let n = 0; n < 5; n++) t.runDue();
+        assert.deepEqual(t.starts, ['a', 'a', 'a', 'b']);
+        assert.equal(drops, 1, 'onDrop ran once');
+        assert.equal(npc.currentKnot, 'A', 'the knot is restored');
+    } finally { t.restore(); }
+});
+
+test('a put-back whose recheck fails runs onDrop once', () => {
+    const t = setup([null, 'ok']);
+    try {
+        let valid = true, drops = 0;
+        t.m._scriptedCallQueue.push(conv('a', { recheck: () => valid, onDrop: () => { drops++; } }));
+        t.m._pumpScriptedCallQueue();
+        t.runDue();
+        valid = false;
+        t.runDue();
+        t.runDue();
+        assert.deepEqual(t.starts, ['a'], 'not started again');
+        assert.equal(drops, 1, 'onDrop ran once');
+        assert.deepEqual(queued(t), []);
+    } finally { t.restore(); }
+});
+
+test('a throwing recheck on the put-back counts as valid, and a throwing onDrop is swallowed', () => {
+    const t = setup([null, 'ok']);
+    try {
+        t.m._scriptedCallQueue.push(conv('a', { recheck: () => { throw new Error('boom'); } }));
+        t.m._pumpScriptedCallQueue();
+        t.runDue();
+        t.runDue();
+        assert.deepEqual(t.starts, ['a', 'a'], 'the retry opened it');
+    } finally { t.restore(); }
+    const u = setup([null, null, null]);
+    try {
+        u.m._scriptedCallQueue.push(conv('a', { onDrop: () => { throw new Error('boom'); } }));
+        u.m._pumpScriptedCallQueue();
+        for (let n = 0; n < 4; n++) u.runDue();
+        assert.deepEqual(queued(u), [], 'still dropped');
+    } finally { u.restore(); }
+});

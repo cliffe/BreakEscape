@@ -1679,12 +1679,19 @@ export default class NPCManager {
           c._startFails = (c._startFails || 0) + 1;
           if (c._startFails >= 3) {
             console.warn(`📵 ${c.sceneType} for ${c.npcId} (${c.label}) dropped: ${c._startFails} failed starts`);
+            try { c.onDrop?.(); } catch (e) { /* cosmetic */ }
             if (this._scriptedCallQueue.length) this._pumpScriptedCallQueue();
             return;
           }
         }
         c.combatHeld = wasHeld;
-        c.beforeOpen = c.recheck ? () => (c.recheck() === false ? false : undefined) : null;
+        c.beforeOpen = c.recheck ? () => {
+          let valid = true;
+          try { valid = c.recheck() !== false; } catch (e) { valid = true; }
+          if (valid) return undefined;
+          try { c.onDrop?.(); } catch (e) { /* cosmetic */ }
+          return false;
+        } : null;
         this._scriptedCallQueue.splice(Math.min(at, this._scriptedCallQueue.length), 0, c);
         this.saveHeldConversations();
         this._pumpScriptedCallQueue();
