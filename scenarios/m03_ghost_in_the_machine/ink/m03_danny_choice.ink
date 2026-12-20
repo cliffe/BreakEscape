@@ -33,7 +33,7 @@ VAR rest_quiet = false
     -> the_question
 }
 Narrator: The nameplate on the door says Danny Foster.
-Narrator: The office is small and lived-in. A framed photo faces the chair. On the screen, a folder is still open: "St. Catherine's Regional -- Infrastructure Assessment".
+Narrator: The office is small and lived-in. A framed photo faces the chair, and a box file sits on the desk. On the screen, a folder is still open: "St. Catherine's Regional -- Infrastructure Assessment".
 Narrator: A man is sitting in the dark with his coat on, as if he has been about to leave for hours and hasn't managed it. He doesn't startle.
 Danny Foster: You're not one of ours. I'd know you.
 // Pass 4 (fix 9): only assume the player has read his files if they have.

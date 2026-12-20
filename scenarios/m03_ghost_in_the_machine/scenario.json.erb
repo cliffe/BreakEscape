@@ -1603,7 +1603,7 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
             {
               "_comment": "Phase 2 R1 fixes (7 Dec), review m6: Danny knocked out after the FTP flag. The sale goes ahead on the 20-minute timer, so HaX says what that means. Not after the list is out, the sale has run out or the debrief has played.",
               "eventPattern": "global_variable_changed:danny_ko",
-              "condition": "value === true && globalVars.flag_ftp_submitted === true && globalVars.danny_named_sites !== true && globalVars.next_site_sold !== true && globalVars.debrief_played !== true",
+              "condition": "value === true && globalVars.flag_ftp_submitted === true && globalVars.danny_named_sites !== true && globalVars.next_site_sold !== true && globalVars.debrief_played !== true && globalVars.danny_fate !== 'exposed' && globalVars.danny_fate !== 'left'",
               "onceOnly": true,
               "sendTimedMessage": {
                 "delay": 1500,
@@ -1702,7 +1702,7 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
               "eventPattern": "global_variable_changed:danny_fate",
               "condition": "value !== '' && globalVars.sterling_clock_armed === true && globalVars.victoria_fate === '' && globalVars.victoria_night_started !== true && globalVars.car_warning_sent !== true && globalVars.debrief_played !== true",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 20000, "message": "A car's pulled up at the front, engine running. She's about to leave. You've got eight minutes. Get to the conference room." }
+              "sendTimedMessage": { "delay": 20000, "message": "A car's pulled up at the front, engine running. She's about to leave. You've got about eight minutes. Get to the conference room." }
             },
             {
               "_comment": "M8: mark the car warning sent after the Danny-fate text, so a later wing entry does not repeat it.",
@@ -1716,7 +1716,7 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
               "eventPattern": "room_entered:executive_wing_hallway",
               "condition": "globalVars.sterling_clock_armed === true && globalVars.victoria_fate === '' && globalVars.victoria_night_started !== true && globalVars.car_warning_sent !== true && globalVars.debrief_played !== true",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 5500, "message": "A car's pulled up at the front, engine running. She's about to leave. You've got eight minutes. Get to the conference room." }
+              "sendTimedMessage": { "delay": 5500, "message": "A car's pulled up at the front, engine running. She's about to leave. You've got about eight minutes. Get to the conference room." }
             },
             {
               "_comment": "M8: mark the car warning sent after the wing-entry text.",
@@ -1805,9 +1805,9 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
               "setGlobal": { "last_move_held": true }
             },
             {
-              "_comment": "R1 t2: after the held decode, the pointer to Sterling. On the not-distcc-last route the latch never sets, because revelation_heard fires before night_confrontation_ready. Appended last.",
+              "_comment": "R1 t2: after the held decode, the pointer to Sterling. On the not-distcc-last route the latch never sets, because revelation_heard fires before night_confrontation_ready. m03 polish R1 (S1): yields to last_move_held_short, whose decode row (appended last) sends the short text. Appended last.",
               "eventPattern": "global_variable_changed:directive_decoded",
-              "condition": "value === true && globalVars.last_move_held === true && globalVars.victoria_ko !== true && globalVars.victoria_fate === '' && globalVars.sterling_gone !== true && globalVars.sterling_clock_armed !== true && globalVars.debrief_played !== true",
+              "condition": "value === true && globalVars.last_move_held === true && globalVars.last_move_held_short !== true && globalVars.victoria_ko !== true && globalVars.victoria_fate === '' && globalVars.sterling_gone !== true && globalVars.sterling_clock_armed !== true && globalVars.debrief_played !== true",
               "onceOnly": true,
               "sendTimedMessage": { "delay": 2500, "message": "Everything's off their network. She's your last move." }
             },
@@ -1816,21 +1816,24 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
               "eventPattern": "conversation_closed:danny_foster",
               "condition": "globalVars.danny_pointer_sent === true && globalVars.sterling_pointer_sent !== true && globalVars.revelation_heard === true && globalVars.night_confrontation_ready === true && globalVars.danny_fate !== '' && globalVars.victoria_ko !== true && globalVars.victoria_fate === '' && globalVars.sterling_gone !== true && globalVars.sterling_clock_armed !== true && globalVars.debrief_played !== true && globalVars.draft_seen === true && globalVars.usb_seen !== true",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 2000, "message": "Everything's off their network. She's your last move." }
+              "setGlobal": { "sterling_pointer_texted": true },
+              "sendTimedMessage": { "delay": 2000, "message": "She's your last move." }
             },
             {
               "_comment": "R4 t15 roster twin of the draft row. Appended last.",
               "eventPattern": "conversation_closed:danny_foster",
               "condition": "globalVars.danny_pointer_sent === true && globalVars.sterling_pointer_sent !== true && globalVars.revelation_heard === true && globalVars.night_confrontation_ready === true && globalVars.danny_fate !== '' && globalVars.victoria_ko !== true && globalVars.victoria_fate === '' && globalVars.sterling_gone !== true && globalVars.sterling_clock_armed !== true && globalVars.debrief_played !== true && globalVars.roster_seen === true && globalVars.draft_seen !== true && globalVars.usb_seen !== true",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 2000, "message": "Everything's off their network. She's your last move." }
+              "setGlobal": { "sterling_pointer_texted": true },
+              "sendTimedMessage": { "delay": 2000, "message": "She's your last move." }
             },
             {
-              "_comment": "R4 t15 usb twin of the draft row. Appended last.",
+              "_comment": "R4 t15 usb twin of the draft row. R5 t16: needs directive_decoded like the revelation_heard usb twin, so the pointer never names Sterling before the decode; the undecoded case is latched by the last_move_held close row at the end of this list. R5 t17: first sentence dropped, the Danny text already said the network is done. Appended last.",
               "eventPattern": "conversation_closed:danny_foster",
-              "condition": "globalVars.danny_pointer_sent === true && globalVars.sterling_pointer_sent !== true && globalVars.revelation_heard === true && globalVars.night_confrontation_ready === true && globalVars.danny_fate !== '' && globalVars.victoria_ko !== true && globalVars.victoria_fate === '' && globalVars.sterling_gone !== true && globalVars.sterling_clock_armed !== true && globalVars.debrief_played !== true && globalVars.usb_seen === true",
+              "condition": "globalVars.danny_pointer_sent === true && globalVars.sterling_pointer_sent !== true && globalVars.revelation_heard === true && globalVars.night_confrontation_ready === true && globalVars.danny_fate !== '' && globalVars.victoria_ko !== true && globalVars.victoria_fate === '' && globalVars.sterling_gone !== true && globalVars.sterling_clock_armed !== true && globalVars.debrief_played !== true && globalVars.usb_seen === true && globalVars.directive_decoded === true",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 2000, "message": "Everything's off their network. She's your last move." }
+              "setGlobal": { "sterling_pointer_texted": true },
+              "sendTimedMessage": { "delay": 2000, "message": "She's your last move." }
             },
             {
               "_comment": "R4 m27: silent twin of the wing-entry warning for a player Terry has already stopped (guard_challenged). Sets the same two globals, sends nothing, so exec_wing_entered and the lockpicking-guide offer survive. Appended last.",
@@ -1851,21 +1854,24 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
               "eventPattern": "npc_ko:danny_foster",
               "condition": "globalVars.danny_pointer_sent === true && globalVars.sterling_pointer_sent !== true && globalVars.revelation_heard === true && globalVars.night_confrontation_ready === true && globalVars.victoria_ko !== true && globalVars.victoria_fate === '' && globalVars.sterling_gone !== true && globalVars.sterling_clock_armed !== true && globalVars.debrief_played !== true && globalVars.draft_seen === true && globalVars.usb_seen !== true",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 4500, "message": "Everything's off their network. She's your last move." }
+              "setGlobal": { "sterling_pointer_texted": true },
+              "sendTimedMessage": { "delay": 4500, "message": "She's your last move." }
             },
             {
               "_comment": "R4 t15 KO roster twin. Appended last.",
               "eventPattern": "npc_ko:danny_foster",
               "condition": "globalVars.danny_pointer_sent === true && globalVars.sterling_pointer_sent !== true && globalVars.revelation_heard === true && globalVars.night_confrontation_ready === true && globalVars.victoria_ko !== true && globalVars.victoria_fate === '' && globalVars.sterling_gone !== true && globalVars.sterling_clock_armed !== true && globalVars.debrief_played !== true && globalVars.roster_seen === true && globalVars.draft_seen !== true && globalVars.usb_seen !== true",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 4500, "message": "Everything's off their network. She's your last move." }
+              "setGlobal": { "sterling_pointer_texted": true },
+              "sendTimedMessage": { "delay": 4500, "message": "She's your last move." }
             },
             {
-              "_comment": "R4 t15 KO usb twin. Appended last.",
+              "_comment": "R4 t15 KO usb twin. R5 t16: needs directive_decoded (undecoded case latched by the last_move_held KO row at the end of this list). R5 t17: first sentence dropped. Appended last.",
               "eventPattern": "npc_ko:danny_foster",
-              "condition": "globalVars.danny_pointer_sent === true && globalVars.sterling_pointer_sent !== true && globalVars.revelation_heard === true && globalVars.night_confrontation_ready === true && globalVars.victoria_ko !== true && globalVars.victoria_fate === '' && globalVars.sterling_gone !== true && globalVars.sterling_clock_armed !== true && globalVars.debrief_played !== true && globalVars.usb_seen === true",
+              "condition": "globalVars.danny_pointer_sent === true && globalVars.sterling_pointer_sent !== true && globalVars.revelation_heard === true && globalVars.night_confrontation_ready === true && globalVars.victoria_ko !== true && globalVars.victoria_fate === '' && globalVars.sterling_gone !== true && globalVars.sterling_clock_armed !== true && globalVars.debrief_played !== true && globalVars.usb_seen === true && globalVars.directive_decoded === true",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 4500, "message": "Everything's off their network. She's your last move." }
+              "setGlobal": { "sterling_pointer_texted": true },
+              "sendTimedMessage": { "delay": 4500, "message": "She's your last move." }
             },
             {
               "_comment": "R4 t15 KO latch: after the three KO rows, so a close that follows a mid-chat KO cannot send a second pointer. Separate row, so no row tests the flag it sets. Appended last.",
@@ -1873,6 +1879,41 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
               "condition": "globalVars.danny_pointer_sent === true && globalVars.debrief_played !== true",
               "onceOnly": true,
               "setGlobal": { "sterling_pointer_sent": true }
+            },
+            {
+              "_comment": "R5 t16: the usb close row now needs directive_decoded. When Danny's chat closes with the drive read but not decoded, hold the pointer: last_move_held_short (R1 fix S1; it needs sterling_pointer_texted unset, S2) lets the decode (global_variable_changed:directive_decoded) send the one 'She's your last move.'. No sterling_pointer_sent test, because the latch row above has set it on this same close. Appended last.",
+              "eventPattern": "conversation_closed:danny_foster",
+              "condition": "globalVars.danny_pointer_sent === true && globalVars.revelation_heard === true && globalVars.night_confrontation_ready === true && globalVars.danny_fate !== '' && globalVars.victoria_ko !== true && globalVars.victoria_fate === '' && globalVars.sterling_gone !== true && globalVars.sterling_clock_armed !== true && globalVars.debrief_played !== true && globalVars.usb_seen === true && globalVars.directive_decoded !== true && globalVars.sterling_pointer_texted !== true",
+              "onceOnly": true,
+              "setGlobal": { "last_move_held_short": true }
+            },
+            {
+              "_comment": "R5 t16: KO twin of the close row above (Danny knocked out with the drive read but not decoded). Appended last.",
+              "eventPattern": "npc_ko:danny_foster",
+              "condition": "globalVars.danny_pointer_sent === true && globalVars.revelation_heard === true && globalVars.night_confrontation_ready === true && globalVars.victoria_ko !== true && globalVars.victoria_fate === '' && globalVars.sterling_gone !== true && globalVars.sterling_clock_armed !== true && globalVars.debrief_played !== true && globalVars.usb_seen === true && globalVars.directive_decoded !== true && globalVars.sterling_pointer_texted !== true",
+              "onceOnly": true,
+              "setGlobal": { "last_move_held_short": true }
+            },
+            {
+              "_comment": "PX-A (m03 polish): talk-exposed-then-KO with the FTP flag sent two HaX texts 5 s apart that both said the sale goes ahead ('That sale's still live', then 'no site list tonight. The sale still goes ahead'). The KO text above now skips danny_fate exposed and left, and this pair says only the new part. Appended last.",
+              "eventPattern": "global_variable_changed:danny_ko",
+              "condition": "value === true && globalVars.flag_ftp_submitted === true && globalVars.danny_named_sites !== true && globalVars.next_site_sold !== true && globalVars.debrief_played !== true && globalVars.danny_fate === 'exposed'",
+              "onceOnly": true,
+              "sendTimedMessage": { "delay": 1500, "message": "Danny's out cold. We'll find the hospital the slow way." }
+            },
+            {
+              "_comment": "PX-A: left twin of the exposed row above.",
+              "eventPattern": "global_variable_changed:danny_ko",
+              "condition": "value === true && globalVars.flag_ftp_submitted === true && globalVars.danny_named_sites !== true && globalVars.next_site_sold !== true && globalVars.debrief_played !== true && globalVars.danny_fate === 'left'",
+              "onceOnly": true,
+              "sendTimedMessage": { "delay": 1500, "message": "Danny's out cold. We'll find the hospital the slow way." }
+            },
+            {
+              "_comment": "R1 fix S1: the two t16 hold rows set last_move_held_short, not last_move_held, so the decode that follows them sends only this short text (the t17 close and KO rows dropped the first sentence, because the Danny text already said the network is done). The older decode row above reads last_move_held and now needs this flag unset, so only one of the two can fire. Appended last.",
+              "eventPattern": "global_variable_changed:directive_decoded",
+              "condition": "value === true && globalVars.last_move_held_short === true && globalVars.last_move_held !== true && globalVars.sterling_pointer_texted !== true && globalVars.victoria_ko !== true && globalVars.victoria_fate === '' && globalVars.sterling_gone !== true && globalVars.sterling_clock_armed !== true && globalVars.debrief_played !== true",
+              "onceOnly": true,
+              "sendTimedMessage": { "delay": 2500, "message": "She's your last move." }
             }
           ]
         },
@@ -3223,6 +3264,8 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
     "car_warning_sent": false,
     "office_pointer_sent": false,
     "last_move_held": false,
+    "last_move_held_short": false,
+    "sterling_pointer_texted": false,
     "danny_pointer_sent": false,
     "sterling_pointer_sent": false,
     "sterling_collected": false
