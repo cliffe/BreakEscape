@@ -48,3 +48,53 @@ test('a rotated prop spans its rotated bounds', () => {
     assert.equal(reachX(rot, 500), 385);
     assert.equal(aimX(rot), 367.5);
 });
+
+// ── E: standing on an object, and near-ties, go by distance (Siobhan's desk, eh_lodge) ──
+import { pickInteractable, feetOnObject, preferStandingOrNearer, AIM_TIE_DEG, STAND_ON_PX } from '../../public/break_escape/js/systems/interaction-reach.js';
+
+globalThis.window = globalThis.window || {};
+const prop = (id, x, y, w, h) => ({ x, y, displayWidth: w, displayHeight: h, originX: 0, originY: 0, active: true, visible: true,
+    interactable: true, scenarioData: { id, type: 'notes' } });
+// Top-left origins, as live: the keyboard dock, the door controller's log and the booking sheet
+const dock = prop('lodge_siobhan_dock', 120, 89, 40, 15);
+const doorLog = prop('lodge_door_log', 96, 70, 22, 17);
+const booking = prop('lodge_booking', 99, 89, 16, 16);
+const lodge = () => ({ lodge: { objects: { dock, doorLog, booking }, doorSprites: [], npcSprites: [] } });
+// feet (the body centre) at fx, fy; the sprite sits 26 px above
+const pickAt = (fx, fy, direction, rooms = lodge()) => pickInteractable({ x: fx, y: fy - 26, direction, body: { center: { x: fx, y: fy } } },
+    { rooms, range: 32, rangeSq: 1024, npcReachDistSq: (p, s, d) => d, lineClear: () => true });
+
+test('feetOnObject: inside the footprint, or within STAND_ON_PX of it', () => {
+    assert.equal(feetOnObject({ x: 123, y: 100 }, dock), true);
+    assert.equal(feetOnObject({ x: 123, y: 104 + STAND_ON_PX }, dock), true);
+    assert.equal(feetOnObject({ x: 123, y: 104 + STAND_ON_PX + 1 }, dock), false);
+    assert.equal(feetOnObject({ x: 123, y: 100 }, { ...dock, displayWidth: 200 }), false, 'a rug-sized footprint is not stood on');
+});
+
+test('feet inside the dock, facing up-left: the dock, not the door log picked by aim', () => {
+    assert.equal(pickAt(123, 100, 'up-left').target, dock);
+});
+
+test('a clearly faced, clearly nearer object still wins over one the feet are not on', () => {
+    // Beside the door log, facing it from the side: the log is nearer and faced; the dock is not underfoot
+    assert.equal(pickAt(80, 80, 'right').target, doorLog);
+});
+
+test('a near-tie in aim goes to the nearer object; a clear aim lead keeps the better-aimed one', () => {
+    // Feet (200,100) facing right. b is dead ahead but further; a is nearer and about 6 degrees off (inside the tie margin)
+    const a = prop('a', 212, 94, 16, 16);
+    const b = prop('b', 224, 92, 16, 16);
+    const tie = pickAt(200, 100, 'right', { r: { objects: { a, b }, doorSprites: [], npcSprites: [] } });
+    assert.ok(tie.aimAngle <= AIM_TIE_DEG, 'a is inside the margin');
+    assert.equal(tie.target, a, 'the nearer object of a near-tie');
+    // c is nearer too, but about 22 degrees off: b keeps E
+    const c = prop('c', 212, 100, 16, 16);
+    const clear = pickAt(200, 100, 'right', { r: { objects: { c, b }, doorSprites: [], npcSprites: [] } });
+    assert.equal(clear.target, b, 'a clearly better-aimed object still wins');
+});
+
+test('preferStandingOrNearer: a penalised seat never displaces a plain object', () => {
+    const plain = { kind: 'object', score: 500, dist: 20, aimAngle: 0.5, standing: false, penalised: false };
+    const seat = { kind: 'object', score: 30100, dist: 4, aimAngle: 0, standing: true, penalised: true };
+    assert.equal(preferStandingOrNearer(plain, [plain, seat]), plain);
+});

@@ -3403,6 +3403,8 @@ function gatherInteractablesNearClick(worldX, worldY, tapObjectIds = [], tapTest
                     underTap: hitsBounds(sprite) && (npcOnFigure ? npcOnFigure(sprite) : true)
                         && !(npcCovered && npcCovered(sprite)),
                     inBounds: hitsBounds(sprite),
+                    // Only her empty frame box holds the tap, not the radial slop round her centre (tapPickList)
+                    frameOnly: ((sprite.x - worldX) ** 2 + (sprite.y - worldY) ** 2) > TAP_SLOP_SQ,
                     depth: sprite.depth || 0, inReach: true, kind: 'npc', entityId: sprite.npcId || null,
                     sprite,
                     onSelect: () => {
