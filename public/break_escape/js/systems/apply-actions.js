@@ -1255,6 +1255,7 @@ export function showEndScreen(opts = {}) {
 
     const overlay = document.createElement('div');
     overlay.id = 'scenario-end-screen';
+    overlay.setAttribute('data-blocks-ring', '');   // no call rings over the end screen
     overlay.style.cssText = [
         'position:fixed', 'top:0', 'left:0', 'width:100%', 'height:100%',
         'background:rgba(0,0,0,0.93)',

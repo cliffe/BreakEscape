@@ -122,6 +122,7 @@ export function openRiteScreen({ doc = document, view, onGoBelow, onRestart, con
     const overlay = el('div', 'rite-overlay');
     overlay.setAttribute('role', 'dialog');
     overlay.setAttribute('aria-modal', 'true');
+    overlay.setAttribute('data-blocks-ring', '');   // a call waits for the rite (phone-ringer-dom.js isPaused)
     overlay.setAttribute('aria-label', R.title);
     overlay.dataset.trigger = String(view.trigger || '');
     const card = el('div', 'rite-card');

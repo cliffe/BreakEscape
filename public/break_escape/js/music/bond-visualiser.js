@@ -2239,6 +2239,7 @@ function _init() {
     if (!document.getElementById('bv-credits-overlay')) {
         const creditsEl = document.createElement('div');
         creditsEl.id = 'bv-credits-overlay';
+        creditsEl.setAttribute('data-blocks-ring', '');   // display:none until the credits roll (.bv-cr-active)
         creditsEl.innerHTML = '<div id="bv-credits-scroll"></div>';
         document.body.appendChild(creditsEl);
     }
