@@ -44,12 +44,20 @@ export const DOOR_STYLES = {
     eh_lodge_light: {
         ns: { closed: 'door_eh_lodge_light_ns', sheet: 'door_eh_lodge_light_ns', openAnim: 'door_eh_lodge_light_open', topAnim: 'door_eh_lodge_light_top', staticOpenFrame: 5, staticTopFrame: 4 }
     },
-    // The same oak N/S door with the sloped side. doors.js reads DOOR_STYLES.sd2.side for the wall cut and the square
+    // The same oak N/S door with the sloped side. doors.js reads DOOR_STYLES.sd2.side for the wall cut profile
     // (single-source sloped sheet), so this `side` must stay equal to sd2's; a test asserts it. It is written out as a
     // literal one-line object, not a reference, because scripts/validate_scenario.rb reads this file by text.
     eh_lodge_sd2: {
         ns: { closed: 'door_eh_lodge_ns', sheet: 'door_eh_lodge_ns', openAnim: 'door_eh_lodge_open', topAnim: 'door_eh_lodge_top', staticOpenFrame: 5, staticTopFrame: 4 },
         side: { kind: 'sloped', slope: 1.0, sheet: 'door_sd2_leaf', leaf: 'door_sd2_leaf', square: 'door_sd2_square', closedFrame: 0, openAnim: 'door_sd2_open', openFrame: 4, cutClearCols: [[22, 29]] }
+    },
+    // The light paintable N/S door (eh_lodge_light) with a light sloped side (door_sd2_leaf_light / door_sd2_square_light,
+    // made by tools/eh_art/make_lodge_door_light.py). The light sheets keep sd2's alpha masks, so the wall cut still comes
+    // from sd2's leaf and square (a test asserts the masks match); only the textures differ. Use it as
+    // { style: 'eh_lodge_light_sd2', tint }. A literal one-line side, as for eh_lodge_sd2 (the Ruby validator reads text).
+    eh_lodge_light_sd2: {
+        ns: { closed: 'door_eh_lodge_light_ns', sheet: 'door_eh_lodge_light_ns', openAnim: 'door_eh_lodge_light_open', topAnim: 'door_eh_lodge_light_top', staticOpenFrame: 5, staticTopFrame: 4 },
+        side: { kind: 'sloped', slope: 1.0, sheet: 'door_sd2_leaf_light', leaf: 'door_sd2_leaf_light', square: 'door_sd2_square_light', closedFrame: 0, openAnim: 'door_sd2_light_open', openFrame: 4, cutClearCols: [[22, 29]] }
     }
 };
 

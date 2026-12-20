@@ -27,7 +27,7 @@ module BreakEscape
                      cultists gate gates tiers holdDebriefUntil].freeze
     PUBLIC_STAKES_KEYS = %w[rigidity disclosure briefText scoreLine retry solvedTask].freeze
     PUBLIC_FAVOUR_KEYS = %w[unlockFact room item].freeze
-    PUBLIC_QUEST_KEYS = %w[title want unlockFact room item stepLabels].freeze # personal quests (S4): the rest stays on the server
+    PUBLIC_QUEST_KEYS = %w[title want unlockFact room item stepLabels closedBy closedText].freeze # personal quests (S4): the rest stays on the server
     PUBLIC_DEBRIEF_KEYS = %w[heading finishGoesOnLine finishEndsLine].freeze
 
     # The authored case, or nil (no case, or scenario_data not loaded on this row).

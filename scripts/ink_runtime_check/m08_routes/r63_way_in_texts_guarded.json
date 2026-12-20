@@ -1,0 +1,9 @@
+{ "steps": [
+{ "note": "PX R2 slice 2 (m5/m23): the way-in and safe sentences are separate texts, sent only while the suite code is not found." },
+{ "holdTexts": true },
+{ "set": { "briefing_played": true } },
+{ "set": { "mole_identified": true } },
+{ "set": { "all_flags_submitted": true } },
+{ "drainTexts": true },
+{ "said": ["Ask me if you need the way in"] }
+] }

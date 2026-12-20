@@ -2588,3 +2588,71 @@ test('DL54: holdDebriefUntil names must be declared globals (or global_*); a nam
   // the key changes nothing else
   assert.deepEqual(r[1], lintAll([{ json: B() }])[0]);
 });
+
+test('DL55: a quest closedBy needs closedText and a declared boolean global (initial false); closedText is plain panel text', { skip }, () => {
+  const q = (quest, globals = { b_pq_closed: false }) => mut((j) => {
+    Object.assign(j.globalVariables, globals);
+    ded(j).quests = { b_quest: { title: 'A favour', want: 'Bring the ledger', ...quest } };
+  });
+  const r = lintAll([
+    { json: q({ closedBy: 'b_pq_closed', closedText: 'She left with the ledger. That chance is gone.' }) }, // 0 good
+    { json: q({ closedBy: 'b_pq_closed' }) },                                                   // 1 no closedText
+    { json: q({ closedText: 'Gone.' }) },                                                       // 2 closedText alone
+    { json: q({ closedBy: 'b_pq_missing', closedText: 'Gone.' }) },                             // 3 undeclared
+    { json: q({ closedBy: 'b_pq_closed', closedText: 'Gone.' }, { b_pq_closed: true }) },        // 4 initial true
+    { json: q({ closedBy: 'b_pq_closed', closedText: 'Gone <b>now</b>.' }) },                   // 5 markup
+    { json: q({ closedBy: 'b_pq_closed', closedText: 'Gone {name}.' }) },                       // 6 braces
+    { json: q({ closedBy: 'b_pq_closed', closedText: 'x'.repeat(201) }) },                      // 7 too long
+    { json: q({ closedBy: 7, closedText: 'Gone.' }) },                                          // 8 not a name
+    { json: q({}) },                                                                            // 9 neither key: quiet
+  ]);
+  const dl55 = (iss) => iss.filter((s) => rule(s) === 55);
+  const hasErr = (i, frag) => assert.ok(dl55(r[i]).some((s) => s.includes(frag) && s.includes('ERROR')), `${i}: ${frag}\n${dl55(r[i]).join('\n')}`);
+  assert.deepEqual(dl55(r[0]), [], r[0].filter((s) => rule(s) === 55).join('\n'));
+  hasErr(1, 'closedBy needs a closedText');
+  hasErr(2, 'closedText needs a closedBy global');
+  hasErr(3, "closedBy 'b_pq_missing' is not declared");
+  hasErr(4, 'must be a boolean global with initial value false');
+  hasErr(5, 'closedText must be plain text');
+  hasErr(6, 'closedText must be plain text');
+  hasErr(7, 'closedText is 201 characters; keep it to 200');
+  hasErr(8, 'closedBy must be the name of a declared global');
+  assert.deepEqual(dl55(r[9]), []);
+});
+
+test('DL55: closedBy on countsToGate quests warns when fewer than gate countsToGate quests cannot close', { skip }, () => {
+  const g = { b_a_gone: false, b_b_gone: false };
+  const q = (gate, quests) => mut((j) => {
+    Object.assign(j.globalVariables, g);
+    ded(j).gate = gate;
+    ded(j).quests = {};
+    for (const [id, extra] of Object.entries(quests)) ded(j).quests[id] = { title: 'A favour', want: 'Bring the ledger', ...extra };
+  });
+  const shut = (name) => ({ countsToGate: true, closedBy: name, closedText: 'Gone.' });
+  const plain = { countsToGate: true };
+  const r = lintAll([
+    { json: q(2, { qa: shut('b_a_gone'), qb: plain }) },                     // 0 one sure quest, gate 2: warn
+    { json: q(2, { qa: shut('b_a_gone'), qb: plain, qc: plain }) },          // 1 two sure quests: quiet
+    { json: q(1, { qa: shut('b_a_gone'), qb: shut('b_b_gone') }) },          // 2 every counting quest can close: warn
+    { json: q(2, { qa: { closedBy: 'b_a_gone', closedText: 'Gone.' }, qb: plain }) }, // 3 closedBy quest does not count: quiet
+    { json: q(2, { qa: plain, qb: plain }) },                                // 4 no closedBy: quiet
+  ]);
+  const dl55 = (iss) => iss.filter((s) => rule(s) === 55);
+  const warned = (i) => dl55(r[i]).filter((s) => s.includes('count to the gate'));
+  assert.equal(warned(0).length, 1, dl55(r[0]).join('\n'));
+  assert.ok(!warned(0)[0].includes('ERROR'), 'a warning, not an error');
+  assert.ok(warned(0)[0].includes("'qa'") && warned(0)[0].includes('leaving 1') && warned(0)[0].includes('gate 2'), warned(0)[0]);
+  assert.deepEqual(warned(1), []);
+  assert.equal(warned(2).length, 1);
+  assert.ok(warned(2)[0].includes('leaving 0'), warned(2)[0]);
+  assert.deepEqual(warned(3), []);
+  assert.deepEqual(warned(4), []);
+  for (const i of [0, 1, 2, 3, 4]) assert.ok(!dl55(r[i]).some((s) => s.includes('ERROR')), `${i}\n${dl55(r[i]).join('\n')}`);
+});
+
+test('DL55: the TTS extractor does not read quest closedText (panel text, never spoken)', { skip }, () => {
+  const src = readFileSync(join(root, 'app/services/break_escape/tts_line_extractor.rb'), 'utf8');
+  assert.ok(!/closedText|\['quests'\]/.test(src), 'tts_line_extractor reads quests');
+  const barks = readFileSync(join(root, 'app/services/break_escape/scenario_bark_validator.rb'), 'utf8');
+  assert.ok(!/closedText|\['quests'\]/.test(barks), 'scenario_bark_validator reads quests');
+});

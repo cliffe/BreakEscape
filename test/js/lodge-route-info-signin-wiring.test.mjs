@@ -3,6 +3,8 @@
 // the real unlock-system.js functions, then checks the params the password minigame is started with.
 // Run with: node test/js/lodge-route-info-signin-wiring.test.mjs
 import test from 'node:test';
+import { reapAfterTests } from './helpers/leftover-timers.mjs';
+reapAfterTests();
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';

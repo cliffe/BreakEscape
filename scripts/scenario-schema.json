@@ -342,7 +342,7 @@
     "helpdesks": {
       "x-id-map": true, "x-serverOnly": true, "x-servedBy": "bootstrap helpdeskForms",
       "type": "object",
-      "description": "Helpdesk recovery (MFA plan S8b, feature A23): desk id to a desk, a room NPC who will reset an account's password or move its second sign-in step to the player's own phone after checking the caller under one rule. Withheld from the bootstrap; the browser gets only helpdeskForms (per desk: npc, resets, questionLabels). One NPC serves at most one desk.",
+      "description": "Helpdesk recovery (MFA plan S8b, feature A23): desk id to a desk, a room NPC who will reset an account's password or move its second sign-in step to the player's own phone after checking the caller under one rule. Withheld from the bootstrap; the browser gets only helpdeskForms (per desk: npc, resets, questionLabels, and triesLeftGlobal when set). One NPC serves at most one desk.",
       "propertyNames": { "pattern": "^[a-z][a-z0-9_]{0,63}$" },
       "additionalProperties": {
         "type": "object",
@@ -355,6 +355,7 @@
           "maxTries": { "type": "integer", "minimum": 1, "maximum": 9, "description": "Refusals for one username before the desk stops serving it for five minutes. Default 3." },
           "onFailGlobal": { "type": "string", "minLength": 1, "description": "Optional. A declared boolean global (initial false) the server sets true when a wrong answer uses up maxTries. Server-owned: a client sync cannot clear it. A burned desk refuses every later request." },
           "lastTryWarning": { "type": "string", "minLength": 1, "maxLength": 200, "description": "Optional, and only on a desk with onFailGlobal (a validator error otherwise). Plain text the desk NPC says when a wrong answer leaves exactly one try. No default: absent means no warning." },
+          "triesLeftGlobal": { "type": "string", "minLength": 1, "description": "Optional. A declared number global (whole-number initial value) the browser writes a refusal's triesLeft into (per desk and typed username), before helpdesk_<desk>_result. Not written on a grant or a cancel. Sent to the browser in helpdeskForms; it cannot be an onFailGlobal. It holds the last refusal's count for the last typed username and can be stale (a lapse gives tries back without changing it), so never gate 'the desk is closed' ink on it. Name a plain story global, not a server-owned one." },
           "resets": { "type": "array", "items": { "type": "string", "enum": ["password", "mfa"] }, "uniqueItems": true, "description": "What the desk will do: password (issue the account's creds.resetPassword) and mfa (move the account's second step to the player's own phone)." },
           "phoneLine": { "type": "string", "minLength": 1, "x-ref": "npc", "description": "Optional. A phone-type room NPC (a phone line) that reaches this desk. The desk is then served without meeting its person once the player could ring that line: a starting phone or a room phone on the line's phoneId lists it (npcIds, if any, name it) and the server has served that room. Without it the desk needs its person met in person." },
           "questionLabels": { "type": "object", "x-id-map": true, "additionalProperties": { "type": "string", "minLength": 1, "maxLength": 40 }, "description": "Question id to the form's field label, 40 characters at most. Sent to the browser." },
@@ -2229,7 +2230,7 @@
         "quests": {
           "type": "object",
           "x-id-map": true,
-          "description": "Personal quests (personal-quests plan 1.2-1.4, slice 4): member or staff id -> the quest the person asks. Replaces `favours` for a dealt case. Only title, want, unlockFact, room and item reach the browser (PUBLIC_QUEST_KEYS); steps, cells, reward, onReveal and countsToGate stay on the server.",
+          "description": "Personal quests (personal-quests plan 1.2-1.4, slice 4): member or staff id -> the quest the person asks. Replaces `favours` for a dealt case. Only title, want, unlockFact, room, item, closedBy and closedText reach the browser (PUBLIC_QUEST_KEYS); steps, cells, reward, onReveal and countsToGate stay on the server.",
           "additionalProperties": {
             "type": "object",
             "properties": {
@@ -2259,7 +2260,9 @@
               "onReveal": {"$ref": "#/definitions/socialDeductionActions"},
               "onBeaten": {"$ref": "#/definitions/socialDeductionActions", "description": "Slice 5: the list the server runs when the member was accused and knocked out and was a cultist (a `beat_<member>` tide source, never client-visible)."},
               "onWronged": {"$ref": "#/definitions/socialDeductionActions", "description": "Slice 5: the list the server runs when the member was accused and knocked out and was innocent (a `wronged_<member>` source and the tool lost)."},
-              "countsToGate": {"type": "boolean", "description": "A member hand-in that counts towards the seal (innocent members only). Staff leave it false."}
+              "countsToGate": {"type": "boolean", "description": "A member hand-in that counts towards the seal (innocent members only). Staff leave it false."},
+              "closedBy": {"type": "string", "minLength": 1, "description": "Optional, with closedText. A declared boolean global (initial false): while it is true the server refuses this quest's hand-in, the NPC's pq_<npc>_ready stays false and the casebook row reads closed with closedText. Sticky-true: once the server holds it as true, a client sync cannot clear it, so a closed quest never reopens; don't design a route that writes it back to false. Pointing closedBy at a server-written boolean (a helpdesk onFailGlobal, a deduction or doom set_global) makes the close unforgeable outright, since no client sync can set or clear it. A server-owned name that only ink sets never reaches the server (the sync drops the write), so the panel would show closed while the server still takes the hand-in: name a plain story global or one the server itself writes. Public."},
+              "closedText": {"type": "string", "minLength": 1, "maxLength": 200, "description": "Optional, only with closedBy. Plain panel text (not spoken, never voiced) shown on the Quests row in place of \"Closed.\" once closedBy is true. Public."}
             },
             "patternProperties": {"^_": {}},
             "additionalProperties": false
@@ -6005,6 +6008,7 @@
         "network": { "x-serverOnly": true, "type": "string", "x-ref": "network", "description": "Networks 3.2: the default network (a networks key) for this room's objects; an object's own network wins. Never sent to the browser (deleted from every room payload)." },
         "biometricMatchThreshold": { "type": "number", "minimum": 0, "maximum": 1 },
         "requiresSample": { "type": "boolean", "description": "SERVER_TRUST_FIX_PLAN.md S10, opt-in, biometric locks only: the server opens the lock only when its record holds a print of a `requires` owner at or above the threshold whose source node (fingerprintOwner, by its authored room) sits in a room the player has reached. The reader's accepted lift rides the unlock POST. A presence floor: the sample is a client claim the server bounds. Every `requires` owner needs a node with that fingerprintOwner (validator)." },
+        "readerRefusalText": { "type": "string", "description": "Biometric locks only, optional: replaces the fingerprint reader's generic \"you haven't lifted any prints yet\" text (plain text) when the player tries it with no prints lifted. Say the reader wants one particular print; never where to find it." },
         "requires": {
           "x-serverOnly": { "unlessLockType": ["biometric", "bluetooth", "rfid"] },
           "oneOf": [
@@ -7526,6 +7530,7 @@
         },
         "biometricMatchThreshold": { "type": "number", "minimum": 0, "maximum": 1 },
         "requiresSample": { "type": "boolean", "description": "SERVER_TRUST_FIX_PLAN.md S10, opt-in, biometric locks only: the server opens the lock only when its record holds a print of a `requires` owner at or above the threshold whose source node (fingerprintOwner, by its authored room) sits in a room the player has reached. The reader's accepted lift rides the unlock POST. A presence floor: the sample is a client claim the server bounds. Every `requires` owner needs a node with that fingerprintOwner (validator)." },
+        "readerRefusalText": { "type": "string", "description": "Biometric locks only, optional: replaces the fingerprint reader's generic \"you haven't lifted any prints yet\" text (plain text) when the player tries it with no prints lifted. Say the reader wants one particular print; never where to find it." },
         "mac": { "type": "string" },
         "canScanBluetooth": { "type": "boolean" },
         "phoneId": { "type": "string" },

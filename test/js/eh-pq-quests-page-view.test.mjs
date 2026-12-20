@@ -1,6 +1,8 @@
 // Personal quests, slice 6b: the Quests page in jsdom (key, rows, ticks, stamps, no verdict radios) and the gauge line.
 // Run with: node test/js/eh-pq-quests-page-view.test.mjs
 import test from 'node:test';
+import { reapAfterTests } from './helpers/leftover-timers.mjs';
+reapAfterTests();
 import assert from 'node:assert/strict';
 import { readFileSync, writeFileSync, mkdirSync, mkdtempSync } from 'node:fs';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -272,4 +274,24 @@ test('"Ready to hand over. You cannot take it back." shows only while the hand-i
     const row = closed.scene.container.querySelector(`.ded-qrow[data-quest="${V}"]`);
     assert.ok(!row.textContent.includes('cannot take it back'));
     assert.equal(row.dataset.state, 'closed');
+});
+
+// vish R1 n4: closedText through the real Quests page (questsSection in deduction-icon-view.js). Markup in it stays text:
+// the row's ready line has no element children, and the hostile tag is not in the DOM anywhere.
+test('a closedBy row shows closedText as plain text through the real Quests page', async () => {
+    const hostile = 'Gone <img src=x onerror="window.__pwned=1"><b>now</b>';
+    const f = questsFx((d) => { d.quests[V].closedBy = 'venn_gone'; d.quests[V].closedText = hostile; });
+    const { social, globals } = pub([], null, f);
+    globals[`pq_${V}_taken`] = true; globals.venn_gone = true;
+    const { scene } = await open({ social, globals, caseView: { quests: [] } });
+    const row = scene.container.querySelector(`.ded-qrow[data-quest="${V}"]`);
+    assert.ok(row, 'the row is drawn');
+    assert.equal(row.dataset.state, 'closed');
+    const line = row.querySelector('.ded-qready');
+    assert.ok(line, 'the closed line is drawn');
+    assert.equal(line.textContent, hostile);
+    assert.equal(line.children.length, 0, 'no element children: written with textContent');
+    assert.equal(scene.container.querySelectorAll('.ded-quests img, .ded-quests b').length, 0);
+    await tick();
+    assert.equal(window.__pwned, undefined);
 });

@@ -15,6 +15,18 @@
       "optional": false
     },
     {
+      "id": "lock_case_reader_custom",
+      "label": "Case (custom refusal)<br/>Biometric lock",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "lock_case_reader_default",
+      "label": "Case (default refusal)<br/>Biometric lock",
+      "kind": "lock",
+      "optional": false
+    },
+    {
       "id": "lock_wall_safe",
       "label": "Wall safe<br/>PIN lock",
       "kind": "lock",
@@ -37,6 +49,16 @@
     {
       "from": "door_vault",
       "to": "vault",
+      "soft": false
+    },
+    {
+      "from": "lobby",
+      "to": "lock_case_reader_custom",
+      "soft": false
+    },
+    {
+      "from": "lobby",
+      "to": "lock_case_reader_default",
       "soft": false
     },
     {

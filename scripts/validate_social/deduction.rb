@@ -123,6 +123,7 @@ module ValidateSocial
       issues.concat(dl52(d))
       issues.concat(dl53(d))
       issues.concat(dl54(d))
+      issues.concat(dl55(d))
       issues
     end
 
@@ -4516,6 +4517,68 @@ module ValidateSocial
 
         issues << err("DL53: quest '#{q}' needs the item '#{item}' for its hand-in, but no world item, container content, start item, itemsHeld entry or give_item grant makes it; the player can never hold it (leave `item` out for a talk quest)")
       end
+    end
+
+    QUEST_CLOSED_TEXT_MAX = 200
+
+    # DL55: a quest's `closedBy` (the story closes the quest: the server refuses its hand-in and the casebook row says
+    # closedText) needs closedText and a declared boolean global with initial value false; closedText needs closedBy and
+    # is plain panel text (no markup, braces or control characters, 200 characters at most). It is never spoken, so no
+    # TTS pass reads it.
+    def self.dl55(d)
+      quests = d.ded['quests']
+      return [] unless quests.is_a?(Hash)
+
+      globals = d.json['globalVariables'].is_a?(Hash) ? d.json['globalVariables'] : {}
+      quests.each_with_object([]) do |(id, q), issues|
+        next unless q.is_a?(Hash) && (q.key?('closedBy') || q.key?('closedText'))
+
+        at = "DL55: quest '#{id}'"
+        by = q['closedBy']
+        text = q['closedText']
+        if q.key?('closedBy')
+          if !text?(by)
+            issues << err("#{at}: closedBy must be the name of a declared global")
+          elsif !globals.key?(by)
+            issues << err("#{at}: closedBy '#{by}' is not declared in globalVariables")
+          elsif globals[by] != false
+            issues << err("#{at}: closedBy '#{by}' must be a boolean global with initial value false")
+          end
+          issues << err("#{at}: closedBy needs a closedText (the line the Quests row shows once it is closed)") unless q.key?('closedText')
+        elsif q.key?('closedText')
+          issues << err("#{at}: closedText needs a closedBy global; without one the quest never closes this way")
+        end
+        next unless q.key?('closedText')
+
+        if !text?(text)
+          issues << err("#{at}: closedText must be a non-empty string")
+        elsif text.length > QUEST_CLOSED_TEXT_MAX
+          issues << err("#{at}: closedText is #{text.length} characters; keep it to #{QUEST_CLOSED_TEXT_MAX}")
+        elsif text.match?(/[[:cntrl:]<>{}]/)
+          issues << err("#{at}: closedText must be plain text: no markup, braces or control characters")
+        end
+      end + dl55_gate(d, quests)
+    end
+
+    # DL55 (vish R1 m3), a warning: closedBy on a countsToGate quest can take the seal out of reach. The server sets
+    # pq_seal once `gate` innocent countsToGate members have handed in, and a closed quest can never be handed in. When
+    # fewer than `gate` countsToGate quests have no closedBy, closing the others can leave the seal unreachable.
+    def self.dl55_gate(d, quests)
+      gate = d.ded['gate']
+      return [] unless gate.is_a?(Integer) && gate.positive?
+
+      counting = quests.select { |_id, q| q.is_a?(Hash) && q['countsToGate'] == true }
+      closable = counting.select { |_id, q| q.key?('closedBy') }.keys
+      return [] if closable.empty?
+
+      sure = counting.size - closable.size
+      return [] if sure >= gate
+
+      [warn_("DL55: quests #{closable.map { |id| "'#{id}'" }.join(', ')} count to the gate and can be closed by closedBy, " \
+             "leaving #{sure} countsToGate quest(s) that cannot close, fewer than gate #{gate}. The seal (pq_seal) needs " \
+             "#{gate} innocent countsToGate hand-ins, and a closed quest is never handed in, so one burned route could " \
+             'put the seal out of reach. Add countsToGate quests without closedBy (a cultist hand-in never counts, so ' \
+             'leave room for them too), lower gate, or make sure nothing needs the seal.')]
     end
 
     # DL54: `holdDebriefUntil` names the globals that must all be true before the debrief launches by itself. The engine

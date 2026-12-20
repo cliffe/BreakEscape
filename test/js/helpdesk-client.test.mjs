@@ -199,3 +199,74 @@ test('an onWarning hook replaces the default bark and receives the desk id and t
     await H.send(ask);
     assert.deepEqual(seen, [['it_desk', LINE]]);
 });
+
+// --- triesLeftGlobal (opt-in desk key): the refusal's triesLeft goes into a story global ---------
+
+function triesSetup(forms, status, body) {
+    const globals = [];
+    const order = [];
+    H.reset();
+    H.configure({
+        forms,
+        request: async () => {
+            if (status === 200) return body;
+            throw Object.assign(new Error('x'), { status, body });
+        },
+        emit: (n) => order.push(`event:${n}`),
+        setGlobal: (n, v) => { globals.push({ n, v }); order.push(`global:${n}`); },
+        onGranted() {}
+    });
+    return { globals, order };
+}
+const triesForms = { it_desk: { npc: 'ria', resets: ['password'], questionLabels: {}, triesLeftGlobal: 'ria_tries_left' } };
+
+test('triesLeftGlobal: a refusal writes the server triesLeft into it, before the result global and the events', async () => {
+    const s = triesSetup(triesForms, 422, refusedWith(2));
+    assert.equal((await H.send(ask)).result, 'refused');
+    assert.deepEqual(s.globals, [{ n: 'ria_tries_left', v: 2 }, { n: 'helpdesk_it_desk_result', v: 'refused' }]);
+    assert.deepEqual(s.order, ['global:ria_tries_left', 'global:helpdesk_it_desk_result',
+        'event:helpdesk_answered', 'event:helpdesk_answered:it_desk']);
+});
+
+test('triesLeftGlobal: the last refusal writes 0, after the burn globals and before the result', async () => {
+    const s = triesSetup(triesForms, 422, { ...answer('helpdesk.refused_last').body, globals: { it_desk_burned: true } });
+    await H.send(ask);
+    assert.deepEqual(s.globals, [
+        { n: 'it_desk_burned', v: true },
+        { n: 'ria_tries_left', v: answer('helpdesk.refused_last').body.triesLeft },
+        { n: 'helpdesk_it_desk_result', v: 'refused' }
+    ]);
+});
+
+test('triesLeftGlobal: not written on a grant, a block or an unavailable answer', async () => {
+    for (const name of ['helpdesk.granted_password', 'helpdesk.blocked', 'helpdesk.unavailable']) {
+        const a = answer(name);
+        const s = triesSetup(triesForms, a.status, a.body);
+        await H.send(ask);
+        assert.ok(!s.globals.some(g => g.n === 'ria_tries_left'), `${name} wrote the tries global`);
+    }
+});
+
+// A cancelled form (closed without sending) writes nothing: driven through the real form scene in
+// helpdesk-request.test.mjs ('a filled-in form closed without sending writes no global').
+
+test('triesLeftGlobal: a refusal with no whole-number triesLeft writes nothing', async () => {
+    for (const triesLeft of [undefined, '2', 1.5, null]) {
+        const body = { ...answer('helpdesk.refused').body, triesLeft };
+        const s = triesSetup(triesForms, 422, body);
+        await H.send(ask);
+        assert.deepEqual(s.globals, [{ n: 'helpdesk_it_desk_result', v: 'refused' }]);
+    }
+});
+
+test('a desk without triesLeftGlobal is unchanged: only the result global, and formFor has no such key', async () => {
+    const plain = { it_desk: { npc: 'ria', resets: ['password'], questionLabels: {} } };
+    const s = triesSetup(plain, 422, refusedWith(2));
+    await H.send(ask);
+    assert.deepEqual(s.globals, [{ n: 'helpdesk_it_desk_result', v: 'refused' }]);
+    assert.ok(!('triesLeftGlobal' in H.formFor('it_desk')));
+    triesSetup(triesForms, 422, refusedWith(2));
+    assert.equal(H.formFor('it_desk').triesLeftGlobal, 'ria_tries_left');
+    triesSetup({ it_desk: { ...triesForms.it_desk, triesLeftGlobal: 7 } }, 422, refusedWith(2));
+    assert.ok(!('triesLeftGlobal' in H.formFor('it_desk')));
+});

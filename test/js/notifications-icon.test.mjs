@@ -1,6 +1,8 @@
 // gameAlert's options.icon: a clue icon drawn as an img with alt="" by DOM calls, beside plain text.
 // Run with: bin/test-js test/js/notifications-icon.test.mjs
 import test from 'node:test';
+import { reapAfterTests } from './helpers/leftover-timers.mjs';
+reapAfterTests();
 import assert from 'node:assert/strict';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { dirname, join } from 'node:path';

@@ -204,10 +204,12 @@ export const networkBridge = {
             }
             await sleepFrames(2);
             if (!sent && !scene.pending?.size) fail(`the press of ${listed.action} sent nothing (the scene turned it away)`);
+            // Keep the guard's handle: left running, a 15 s timer outlives the answer and holds the process
+            let guard = null;
             const out = await Promise.race([
                 done,
-                new Promise(resolve => setTimeout(() => resolve(null), opts.timeoutMs ?? ANSWER_MS))
-            ]);
+                new Promise(resolve => { guard = setTimeout(() => resolve(null), opts.timeoutMs ?? ANSWER_MS); })
+            ]).finally(() => clearTimeout(guard));
             if (!out) fail(`no answer to ${listed.action} within ${opts.timeoutMs ?? ANSWER_MS} ms`);
             await sleepFrames(1);
             return json({ ok: true, path, sent: true, answer: out.answer });

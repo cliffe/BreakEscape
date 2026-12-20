@@ -1807,6 +1807,16 @@ export function installDeductionRuntime({
      */
     async function syncQuestReady(npcId) {
         if (!isObj(deduction.quests) || !isObj(deduction.quests[npcId])) return null;
+        // vish R1 m2: a quest the story closed (its closedBy global is true) never offers the hand-in, which the server would
+        // refuse as 'quest closed'; no request is needed to know that. The early flag goes too: there is nothing left to do.
+        // The raw value must be strictly true (no string parse), as the server (== true) and the casebook row read it.
+        const closedBy = deduction.quests[npcId].closedBy;
+        if (typeof closedBy === 'string' && closedBy && globals()[closedBy] === true) {
+            if (readG(`pq_${npcId}_ready`) !== false) writeState(`pq_${npcId}_ready`, false);
+            const closedItem = typeof deduction.quests[npcId].item === 'string' ? deduction.quests[npcId].item : '';
+            if (closedItem && readG(`pq_${npcId}_early`) !== false) writeState(`pq_${npcId}_early`, false);
+            return false;
+        }
         // A hung or failed request must not stop the chat or hide the hand-in: wait a short while, then leave the flag as it was.
         let timer = null;
         const steps = await Promise.race([

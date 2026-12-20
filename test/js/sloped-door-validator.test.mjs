@@ -139,12 +139,12 @@ test('rule 4 counts the doors on both rooms of the column (b west doors too), as
 });
 
 // ---- Eldritch Hacker lodge styles (slice E1): the validator reads the sloped ids from the catalogue ----
-test('sloped_door_style_ids is read from the catalogue: sd2 and eh_lodge_sd2, not eh_lodge or default', { skip }, () => {
+test('sloped_door_style_ids is read from the catalogue: sd2, eh_lodge_sd2 and eh_lodge_light_sd2, not eh_lodge or default', { skip }, () => {
     const script = `require ${JSON.stringify(join(root, 'scripts/validate_scenario.rb'))}
       puts JSON.generate(sloped_door_style_ids)`;
     const r = spawnSync('ruby', ['-e', script], { encoding: 'utf8', env: { ...process.env, LANG: 'C.UTF-8' } });
     assert.equal(r.status, 0, r.stderr);
-    assert.deepEqual(JSON.parse(r.stdout.trim().split('\n').pop()).sort(), ['eh_lodge_sd2', 'sd2']);
+    assert.deepEqual(JSON.parse(r.stdout.trim().split('\n').pop()).sort(), ['eh_lodge_light_sd2', 'eh_lodge_sd2', 'sd2']);
 });
 
 const lodge = (style, extra = {}) => pair({ doorStyle: style, ...extra });

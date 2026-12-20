@@ -1,0 +1,18 @@
+{ "steps": [
+{ "note": "PX R2 M4 tell: no ATHENA bark on a lobby entry before 45 s. After the latch she barks once, naming a planning-access account, not a terminal. Nightshade barks on the next Crypto Lab entry. After the naming, neither bark repeats." },
+{ "enter": "server_room" },
+{ "expect": { "breach_logged": true, "route_log_requested": false, "nightshade_tipped_off": false } },
+{ "enter": "main_lobby" },
+{ "notSaid": ["courtesy notice"] },
+{ "wait": 45000 },
+{ "expect": { "route_log_requested": true, "nightshade_tipped_off": false, "route_log_pulled": false } },
+{ "enter": "main_lobby" },
+{ "said": ["courtesy notice", "planning-access account"], "notSaid": ["terminal 03"] },
+{ "enter": "cryptography_lab" },
+{ "said": ["Server room had a visitor tonight, I hear. Busy shift for you."] },
+{ "set": { "mole_identified": true } },
+{ "enter": "main_lobby" },
+{ "notSaid": ["courtesy notice"] },
+{ "enter": "cryptography_lab" },
+{ "notSaid": ["Server room had a visitor"] }
+] }
