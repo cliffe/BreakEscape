@@ -306,10 +306,10 @@ test('two pickups 1 s apart keep each wave in order and drop nothing', async () 
             },
         ]);
         m.initialized = true;
-        m.showAimUnlockedNotification({ aimId: 'later_aim', title: 'Later Aim', status: 'active', tasks: [] });
-        m.showAimUnlockedNotification({ aimId: 'other_aim', title: 'Other Aim', status: 'active', tasks: [] });
-        m.aimIndex.later_aim = { aimId: 'later_aim', title: 'Later Aim', status: 'active', tasks: [] };
-        m.aimIndex.other_aim = { aimId: 'other_aim', title: 'Other Aim', status: 'active', tasks: [] };
+        m.taskIndex.backlog_a = { taskId: 'backlog_a', title: 'Backlog A', status: 'completed' };
+        m.taskIndex.backlog_b = { taskId: 'backlog_b', title: 'Backlog B', status: 'completed' };
+        m.showTaskCompleteNotification(m.taskIndex.backlog_a);
+        m.showTaskCompleteNotification(m.taskIndex.backlog_b);
         assert.equal(toasts.length, 1, 'backlog toast is showing');
         m.handleItemPickup({ itemType: 'parcel', itemId: 'parcel_one', itemName: 'First Parcel' });
         await tick();
@@ -322,19 +322,19 @@ test('two pickups 1 s apart keep each wave in order and drop nothing', async () 
         const messages = toasts.map((t) => t.message);
         const firstAt = messages.findIndex((t) => /Pick up the first parcel/.test(t));
         const secondAt = messages.findIndex((t) => /Pick up the second parcel/.test(t));
-        const laterAt = messages.findIndex((t) => /Later Aim/.test(t));
-        const otherAt = messages.findIndex((t) => /Other Aim/.test(t));
+        const backlogAAt = messages.findIndex((t) => /Backlog A/.test(t));
+        const backlogBAt = messages.findIndex((t) => /Backlog B/.test(t));
         assert.ok(firstAt >= 0, 'first pickup toast shown');
         assert.ok(secondAt >= 0, 'second pickup toast shown');
-        assert.ok(laterAt >= 0, 'showing backlog toast shown');
-        assert.ok(otherAt >= 0, 'waiting backlog toast shown');
-        assert.ok(laterAt < firstAt, 'pickup waves jump the older toast that was showing');
+        assert.ok(backlogAAt >= 0, 'showing backlog toast shown');
+        assert.ok(backlogBAt >= 0, 'waiting backlog toast shown');
+        assert.ok(backlogAAt < firstAt, 'pickup waves jump the older toast that was showing');
         assert.ok(firstAt < secondAt, 'wave 2 waits behind wave 1');
-        assert.ok(secondAt < otherAt, 'pickup waves jump the waiting non-pickup backlog');
+        assert.ok(secondAt < backlogBAt, 'pickup waves jump the waiting non-pickup backlog');
         assert.equal(messages.filter((t) => /Pick up the first parcel/.test(t)).length, 1);
         assert.equal(messages.filter((t) => /Pick up the second parcel/.test(t)).length, 1);
-        assert.equal(messages.filter((t) => /Later Aim/.test(t)).length, 1);
-        assert.equal(messages.filter((t) => /Other Aim/.test(t)).length, 1);
+        assert.equal(messages.filter((t) => /Backlog A/.test(t)).length, 1);
+        assert.equal(messages.filter((t) => /Backlog B/.test(t)).length, 1);
         assert.equal(m.taskIndex.pick_first.status, 'completed');
         assert.equal(m.taskIndex.pick_second.status, 'completed');
     } finally {
@@ -373,7 +373,7 @@ test('an unlock toast cut before it was readable is replayed once', async () => 
     mock.timers.enable({ apis: ['setTimeout', 'Date'] });
     try {
         const m = manager();
-        m.showTaskUnlockedNotification({ taskId: 'unread_unlock', title: 'A task the panel does not hold', status: 'locked' });
+        m.showTaskUnlockedNotification({ taskId: 'unread_unlock', title: 'A task the panel does not hold', status: 'active' });
         assert.equal(toasts.length, 1);
         m.handleItemPickup({
             itemType: 'text_file',
