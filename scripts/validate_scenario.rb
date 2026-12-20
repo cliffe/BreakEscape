@@ -1559,6 +1559,30 @@ def check_unknown_fields(json_data)
               warnings << "⚠️ WARNING: '#{mapping_path}/overMinigame' has no bark, so there is nothing to show over the minigame."
             end
           end
+          if mapping.key?('barkOffRoom') && mapping['barkOffRoom'] != true && mapping['barkOffRoom'] != false
+            warnings << "❌ ERROR: '#{mapping_path}/barkOffRoom' must be true or false."
+          end
+          # applyOnShow: the mapping's setGlobal applies when its bark is shown. Only a bark and a setGlobal may be
+          # on the mapping, so a reload with the bark still held can fire it again safely (npc-manager.js _applyMappingSetGlobal)
+          if mapping.key?('applyOnShow')
+            unless mapping['applyOnShow'] == true || mapping['applyOnShow'] == false
+              warnings << "❌ ERROR: '#{mapping_path}/applyOnShow' must be true or false."
+            end
+            if mapping['applyOnShow'] == true
+              allowed = %w[applyOnShow eventPattern condition onceOnly once maxTriggers cooldown delayMs barkDelay whenPerceivable whenInView
+                           overMinigame barkOffRoom bark knot setGlobal]
+              extra = mapping.keys.reject { |k| allowed.include?(k) || k.to_s.start_with?('_') }
+              unless extra.empty?
+                warnings << "❌ ERROR: '#{mapping_path}/applyOnShow' allows only a bark or knot and a setGlobal (plus trigger limits and timing); remove #{extra.join(', ')}. An effect that must run when the event fires goes in a second mapping on the same event."
+              end
+              unless mapping['bark'].is_a?(String) && !mapping['bark'].empty? || mapping['knot'].is_a?(String) && !mapping['knot'].empty?
+                warnings << "❌ ERROR: '#{mapping_path}/applyOnShow' needs a bark or a knot to apply on."
+              end
+              unless mapping['setGlobal'].is_a?(Hash) && !mapping['setGlobal'].empty?
+                warnings << "❌ ERROR: '#{mapping_path}/applyOnShow' needs a setGlobal: without one the flag does nothing."
+              end
+            end
+          end
         end
       end
     end

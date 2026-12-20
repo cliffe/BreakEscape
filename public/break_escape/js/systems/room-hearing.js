@@ -29,6 +29,7 @@ export function hearingLevel(roomId,
  * the door shut, in a room that is not adjacent, or with no known room. `rooms` is window.rooms,
  * `connections` the player's room's scenario connections.
  */
+// Keep in step with NPCManager._openDoorAdjacent (npc-manager.js), which copies this door rule.
 export function openDoorHearing(roomId, playerRoom, rooms = {}, connections = {}) {
     if (!roomId || !playerRoom) return 0;
     if (roomId === playerRoom) return 1;
