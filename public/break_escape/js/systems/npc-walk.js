@@ -242,6 +242,25 @@ export function nearestWalkableInRoom({ grid, gridBounds, x, y, roomBounds, radi
 }
 
 /**
+ * Where a walker stands to open a shut door: one tile from the door centre along the line to the walker,
+ * snapped to the walk grid. For a walker far off the door's axis that point can fall in the wall band and
+ * snap to the void on the wrong side of the wall (test_phone_calls leaver at (8,8): no path, stall, fade in
+ * place). So when the snapped point is not on roomBounds' floor, take the nearest walkable floor cell to the
+ * ideal point instead. No floor cell in reach: warn and return the snapped point (the old behaviour).
+ * snapFn is the pathfinder's nearest-walkable lookup; the result is { x, y }.
+ */
+export function doorApproachPoint({ door, here, snapFn, grid, gridBounds, roomBounds, warn }) {
+    const gap = Math.hypot(here.x - door.x, here.y - door.y) || 1;
+    const ideal = { x: door.x + (here.x - door.x) / gap * TILE_SIZE, y: door.y + (here.y - door.y) / gap * TILE_SIZE };
+    const snapped = snapFn ? snapFn(ideal.x, ideal.y) : ideal;
+    if (!roomBounds || inRoomFloor(roomBounds, snapped.x, snapped.y)) return snapped;
+    const floor = nearestWalkableInRoom({ grid, gridBounds, x: ideal.x, y: ideal.y, roomBounds });
+    if (floor) return floor;
+    if (warn) warn(`no floor tile near the shut door at (${Math.round(door.x)},${Math.round(door.y)}): approaching (${Math.round(snapped.x)},${Math.round(snapped.y)}) as before`);
+    return snapped;
+}
+
+/**
  * Is start a pocket: a walkable region (the seam between two rooms' wall bands, behind a shut
  * door's blocked lane) that reaches the floor of none of floors? An open door joins the seam to
  * the near room, so a mouth on the far side of an obstacle is not a pocket. The search stays inside
@@ -592,8 +611,14 @@ export function installNpcWalk(manager, env = {}) {
             const dc = { x: d.props.worldX, y: d.props.worldY };
             const gap = dist(here, dc);
             if (gap > DOOR_OPEN_PX) {
-                const ux = (here.x - dc.x) / gap, uy = (here.y - dc.y) / gap;
-                const approach = snap(dc.x + ux * TILE_SIZE, dc.y + uy * TILE_SIZE);
+                const p = E.pfm();
+                const rbs = p?.roomBounds;
+                const approach = doorApproachPoint({
+                    door: dc, here, snapFn: snap,
+                    grid: p?.worldGrid, gridBounds: p?.worldGridBounds,
+                    roomBounds: (rbs?.get && (rbs.get(roomAt(rbs, here.x, here.y)) || rbs.get(behavior.roomId))) || null,
+                    warn: (m) => console.warn('🚶‍➡️ [npc-walk]', w.id, m)
+                });
                 behavior.goToAndStay(approach.x, approach.y, w.opts.speed, {
                     owner: 'walk',
                     silentArrival: true,
