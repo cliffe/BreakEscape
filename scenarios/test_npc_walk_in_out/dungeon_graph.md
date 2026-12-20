@@ -18,7 +18,7 @@ Then the chamber (store, north door, then north again):
 (h) Talker, fight choice: he turns hostile while hidden and walks in through the back door and chases.
 (i) Fate walker: press FATE: LEAVE (steps in, walks out, hidden) or FATE: SIT (steps in and stays until the next room change, then hidden). Reload after either.
 
-(j) Far leaver: stands in the ward's bottom-left corner. Press SEND FAR LEAVER: she walks along the floor to the store door and out, never through a wall.
+(j) Far leaver: stands in the ward's bottom-right corner, far across from the store door. Press SEND FAR LEAVER: she walks along the floor to the store door and out, never through a wall.
 
 ## Scenario Statistics
 

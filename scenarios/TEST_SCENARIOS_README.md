@@ -300,7 +300,7 @@ Unit cover: `test/js/phone-defer-combat.test.mjs` (the tests after "the last hos
 
 ## test_npc_walk_in_out case (j): far leaver, shut-door approach point (20 Dec 2026)
 A regression case for `goTo` in `npc-walk.js`. A walker leaving through a shut door first goes to a point one tile from the door, towards where she stands. For an NPC far off the door's axis that point fell in the wall band and snapped to the void behind the wall: "No path found", a stall, then a fade in place. `doorApproachPoint` now keeps the point on the room floor.
-1. Start a fresh game of `test_npc_walk_in_out`. The far leaver (Far Leaver) stands in the ward's bottom-left corner.
+1. Start a fresh game of `test_npc_walk_in_out`. The far leaver (Far Leaver) stands in the ward's bottom-right corner, about 15 tiles across from the store door (the door is at the left end of the north wall).
 2. Go north into the ward, do not open the store door, and press SEND FAR LEAVER.
 3. Expected: she walks along the floor to the store door, opens it, goes through and is hidden. She never crosses a wall or fades in place.
 4. Before the fix she stayed in the corner and faded where she stood (logs: `No path found`).
