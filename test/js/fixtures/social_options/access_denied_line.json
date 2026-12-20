@@ -44,6 +44,15 @@
             "x": 3,
             "y": 3
           }
+        },
+        {
+          "id": "inspector_rao",
+          "displayName": "Inspector Rao",
+          "npcType": "person",
+          "position": {
+            "x": 3,
+            "y": 3
+          }
         }
       ],
       "objects": [
@@ -237,6 +246,58 @@
             ]
           },
           "accessDeniedLine": "Morgan is not getting in here."
+        },
+        {
+          "type": "filing_cabinet",
+          "id": "firstname_titled",
+          "name": "firstname_titled",
+          "locked": true,
+          "lockType": "rfid",
+          "access": {
+            "people": [
+              "dr_menon"
+            ]
+          },
+          "accessDeniedLine": "Ada is not on this list."
+        },
+        {
+          "type": "filing_cabinet",
+          "id": "surname_titled",
+          "name": "surname_titled",
+          "locked": true,
+          "lockType": "rfid",
+          "access": {
+            "people": [
+              "dr_menon"
+            ]
+          },
+          "accessDeniedLine": "Dr Menon has the only card."
+        },
+        {
+          "type": "filing_cabinet",
+          "id": "role_titled",
+          "name": "role_titled",
+          "locked": true,
+          "lockType": "rfid",
+          "access": {
+            "people": [
+              "inspector_rao"
+            ]
+          },
+          "accessDeniedLine": "Rao keeps this one locked."
+        },
+        {
+          "type": "filing_cabinet",
+          "id": "role_word_quiet",
+          "name": "role_word_quiet",
+          "locked": true,
+          "lockType": "rfid",
+          "access": {
+            "people": [
+              "inspector_rao"
+            ]
+          },
+          "accessDeniedLine": "An inspector signs for this cabinet."
         },
         {
           "type": "filing_cabinet",
