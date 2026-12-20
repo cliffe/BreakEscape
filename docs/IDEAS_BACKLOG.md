@@ -469,8 +469,47 @@ Since 0ba1e2fdaf a feed_fact quest step ticks only when the post was served and 
 ## Talk ends on "press ESC to close" and Space does nothing (EH1, 18 Dec)
 At the end of a conversation the prompt says to press ESC, but Space, which advances every other line, does nothing. Fix (consider): let Space (and tap) close the chat on its final line.
 
-## Knot visit counts reset on reload (MI1 triage, 18 Dec)
-The server saves ink variables only, so a `first_meeting` gate based on visit counts replays the first meeting after a reload. MI1 is fixing about 14 gates in m03 to m09 with a saved VAR (tmp/handover/missions/proofs/visitcount_gates/TRIAGE.md). m01, the eh_lodge, the labs, SIS and CA were not checked. Alternative (consider): the engine saves visit counts itself, sent as deltas so player_state does not grow (see the delta-sync rule).
+## Knot visit counts reset on reload (MI1 triage, 18 Dec; EH2 decision facts, 20 Dec)
+The server saves ink VARs only, so after a reload every visit count in a person-chat story reads 0. That re-opens visit-count gates (a first meeting or a spent beat replays), brings back once-only `*` choices and restarts `{a|b}`, `{&}`, `{~}` and `{!}` sequences. Phone chats are not affected: they already save the whole `story.state.ToJson()` (`game.rb:7731`).
+
+**Per-site fixes, done or in flight.**
+- MI1 fixed about 14 gates in m03 to m09 (tmp/handover/missions/proofs/visitcount_gates/TRIAGE.md).
+- EH2 fixed 3 gates in m01, 2 in the lab_physical_pentest briefing, and the barman, handler and bag gates in eh_lodge (tmp/handover/eh-art/work/visitgates/TRIAGE.md).
+- SIS, CA and the other labs have no visit-count gates.
+
+**Owner decision: (A) the engine saves visit counts, or (B) a saved VAR per site.** The facts are in tmp/handover/eh-art/work/visitgates/ENGINE_FACTS.md.
+
+**Scale.** Counts are lines from a grep, ±15%.
+
+| Group | Once-only `*` choices | Sequence lines |
+|---|---|---|
+| m01 to m09 | 466 | 61 |
+| m10 | 4 | 17 |
+| eh_lodge | 0 | 8 |
+| SIS | 131 | 16 |
+| CA | 2 | 0 |
+
+A sample of 10 put about 30% of `*` choices in a hub the player returns to. That gives roughly 180 that can come back after a reload (range 40 to 390).
+
+**Option A: the engine saves visit counts.**
+- Storage: `player_state` is jsonb with no size cap on the model (`test/dummy/db/schema.rb:43`, `game.rb:48-50`), so no migration is needed. It does need a new section with:
+  - its own byte cap,
+  - a merge method beside `merge_npc_ink_variables!` (`game.rb:7667`),
+  - a bootstrap line beside `games_controller.rb:433`.
+- Delta shape: a new keyed section `npcVisitCounts`, `{ npcId: { "<ink path>": n, "$t": turnIdx } }`, sent only for paths that changed. It reuses `KEYED_SECTIONS` (`state-sync.js:49-52`) and deep-merges per NPC on the server.
+- Size: about 10 to 30 KB for a whole mission, carried once at bootstrap, and 50 to 300 B per conversation turn.
+- Risks:
+  - Ink paths change when ink is edited (a renamed knot or a reordered choice index), so stale counts could wrongly hide or re-show a choice. The fix is to stamp a story hash per NPC and drop the counts on mismatch, which overlaps the `npcStoryState` idea above.
+  - Person-chat reopen splices counters back on purpose (`person-chat-reopen.js:620`), and `person-chat-event-start.js:6` relies on counts being reset.
+  - It writes inkjs internals (`state.visitCounts`, `turnIndices`), not yet checked as writable.
+  - Ink route pins and proofs that assume a fresh story would shift.
+  - Games saved before the change keep today's behaviour.
+
+**Option B: a saved VAR per site.**
+- About 180 hub once-only choices, about 100 sequence lines (each rewritten as a conditional on a counter VAR) and 5 `TURNS()` lines (m06 Irina) need a counter. That is a few hundred VARs.
+- A `{~}` shuffle cannot be made deterministic this way.
+- It adds an authoring rule that nothing checks: never rely on a visit count, `TURNS()`, a `*` in a hub the player returns to, or a sequence for state that must survive a reload. A validator check would be needed to hold it.
+- Each VAR is a scalar in `npcInkVariables` and already syncs as a delta.
 
 ## m10 server_hall: player stuck once in proof A, not reproduced in 3 tries (MI1, 19 Dec)
 Game 26309, proof tmp/handover/missions/proofs/m10_s2_proofA/RESULT.md ("Check 2"). After Victoria's men chased the player into server_hall, the player was stuck by the rack at the top wall beside sealed_hatch: clicks reported walked, keys crept 4 to 14 px, body.velocity.y -150 with no movement, and KO-ing both men did not free it. The hatch has no body, knockback clamps and clears, and test/js/npc-corner-pin.test.mjs rules out hostile NPCs pinning the player. Not reproduced in two live tries (tmp/handover/missions/proofs/m10_s2_wedge/REPORT.md) and one node test (tmp/handover/missions/proofs/npc_pin/REPORT.md). If it recurs: capture body.blocked/touching/embedded and every body within 64 px before moving.

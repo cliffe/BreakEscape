@@ -12,6 +12,8 @@ VAR discussed_operation = false
 VAR asked_about_patricia = false
 VAR maya_away = false
 VAR maya_settled = false
+// Saved flag: choice visit counts reset on reload, VARs do not
+VAR maya_evidence_asked = false
 
 // Global variable synced from scenario: set once the launch device is aborted or fired
 VAR ready_for_debrief = false
@@ -158,6 +160,7 @@ Maya Chen: He's ENTROPY. Part of a cell called "Social Fabric."
 Maya Chen: Derek's the operations lead. He built the target lists, wrote the fake messages, coordinated with their technical people.
 
 + (asked_evidence) [Where's the evidence?]
+    ~ maya_evidence_asked = true
     Maya Chen: I've overheard and glimpsed so much, but haven't dared to gather physical evidence. But I'm sure it's there. Derek's sloppy. He thinks he's untouchable.
     Maya Chen: If you can get into his office, I'd start there. And the server room: that's where the real infrastructure lives.
     -> hub
@@ -223,7 +226,7 @@ Maya Chen: They didn't even let her take her briefcase. It's still in her office
 {maya_away: -> not_here}
 ~ maya_settled = false
 // R1-3: the rooms are named here only if "Where's the evidence?" did not already name them (P2-9).
-{not derek_intel.asked_evidence:
+{not maya_evidence_asked:
     Maya Chen: Derek's office first, then the server room.
 }
 Maya Chen: Derek notices who goes where, so don't hang around.
