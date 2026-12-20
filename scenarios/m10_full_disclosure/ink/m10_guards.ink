@@ -41,7 +41,7 @@ VAR hall_b_quiet = false
 Guard: Hold it. Post's closed till the shift changes.
 + [They're expecting 0x00. That's me.]
     ~ grd_tunnel_ok = true
-    Guard: That's the name the door read out. Go on, then. Fast.
+    Guard: That's the name on tonight's list. Go on, then. Fast.
     ~ grd_quiet = true
     #exit_conversation
     -> passed

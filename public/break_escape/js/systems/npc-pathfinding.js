@@ -15,7 +15,7 @@
 
 import { TILE_SIZE, PATHFINDING_STEP } from '../utils/constants.js';
 import { addDoorway } from './path-doorways.js';
-import { AVOID_CELL_COST, collectAvoidRects, avoidCells, crossesAvoidRect, roomFloorRect, onFloor, floorRingCells, seatedAvoidCells, seatedBodyCellKeys } from './path-avoid.js';
+import { AVOID_CELL_COST, collectAvoidRects, avoidCells, crossesAvoidRect, roomFloorRect, onFloor, floorRingCells, seatedAvoidCells, seatedBodyCellKeys, cellInBoxes, cellsOutsideBoxes } from './path-avoid.js';
 import { isGone } from '../utils/phaser-alive.js';
 
 const PATROL_EDGE_OFFSET = 2; // Distance from room edge (2 tiles)
@@ -619,6 +619,50 @@ export class NPCPathfindingManager {
     }
 
     /**
+     * When the player's start cell (sx, sy) lies inside a movable NPC's berth, the nearest walkable
+     * cell outside every berth that the feet can walk to in a straight line without crossing an NPC
+     * body, as { cx, cy }. null when the start is outside every berth or no such cell is in range
+     * (the search then runs as before).
+     */
+    _berthExitStart(worldX, worldY, sx, sy) {
+        if (!this.worldGrid || !this.worldGridBounds) return null;
+        const boxes = this._npcBerthBoxes();
+        if (!cellInBoxes(sx, sy, boxes)) return null;
+        // One covered-retry search asks once per stand candidate from the same feet; reuse the
+        // answer for the same feet and start cell within one tick (NPCs and walls do not move
+        // inside it).
+        const now = (typeof performance !== 'undefined' ? performance.now() : Date.now());
+        const memo = this._berthExitMemo;
+        if (memo && memo.x === worldX && memo.y === worldY && memo.sx === sx && memo.sy === sy
+            && now - memo.at < 20) return memo.exit;
+        const exit = this._berthExitCompute(worldX, worldY, sx, sy, boxes);
+        this._berthExitMemo = { x: worldX, y: worldY, sx, sy, at: now, exit };
+        return exit;
+    }
+
+    _berthExitCompute(worldX, worldY, sx, sy, boxes) {
+        const { minX, minY, cols, rows, step } = this.worldGridBounds;
+        const isOpen = (cx, cy) => cx >= 0 && cy >= 0 && cx < cols && cy < rows && this.worldGrid[cy][cx] === 0;
+        const bodies = this.getNpcBodyRects();
+        const cells = cellsOutsideBoxes(sx, sy, boxes, isOpen);
+        for (const c of cells) {
+            const x = minX + c.cx * step + step / 2, y = minY + c.cy * step + step / 2;
+            if (!this.hasWorldPhysicsLineOfSight(worldX, worldY, x, y, 0, 0)) continue;
+            // crossesAvoidRect ignores a rect the start is within 6 px of, which is exactly the
+            // pressed-against case, so sample the line against the bodies here.
+            const len = Math.hypot(x - worldX, y - worldY);
+            let through = false;
+            for (let s = 2; s < len && !through; s += 2) {
+                const px = worldX + (x - worldX) * s / len, py = worldY + (y - worldY) * s / len;
+                through = bodies.some(r => px >= r.left && px <= r.right && py >= r.top && py <= r.bottom);
+            }
+            if (through) continue;
+            return { cx: c.cx, cy: c.cy };
+        }
+        return null;
+    }
+
+    /**
      * Temporarily mark grid cells occupied by active (movable) NPCs as avoided
      * on the world pathfinder, so the player routes around them.
      * skipCX/skipCY: grid cell to never avoid (the player's start cell).
@@ -798,6 +842,15 @@ export class NPCPathfindingManager {
         if (this.worldGrid[sy]?.[sx] !== 0) {
             const near = this.findNearestWalkableStartCell(startX, startY);
             if (near) { sx = toCX(near.x); sy = toCY(near.y); }
+        }
+
+        // A player pressed against a standing NPC is inside her berth, and the search never avoids
+        // only the start cell, so all eight neighbours are avoided and EasyStar finds nothing
+        // (far tap past a standing NPC). Start from the nearest cell outside every berth instead;
+        // the walk's first leg is player -> that cell.
+        if (avoidNPCs) {
+            const exit = this._berthExitStart(startX, startY, sx, sy);
+            if (exit) { sx = exit.cx; sy = exit.cy; }
         }
 
         if (avoidNPCs) this._avoidNPCPositions(sx, sy);
@@ -1016,10 +1069,10 @@ export class NPCPathfindingManager {
      */
     hasPlayerLineOfSight(x1, y1, x2, y2, via = null, opts = null) {
         if (!this.hasWorldPhysicsLineOfSight(x1, y1, x2, y2)) return false;
-        const rects = opts?.avoidNpcs
-            ? [...this.getPreferAvoidRects(), ...this.getNpcBodyRects()]
-            : this.getPreferAvoidRects();
-        return !crossesAvoidRect(x1, y1, x2, y2, rects, { via });
+        if (crossesAvoidRect(x1, y1, x2, y2, this.getPreferAvoidRects(), { via })) return false;
+        // NPC bodies: a start pressed against one (feet 5px off her edge from N or S) does not
+        // exempt a line that heads into her.
+        return !(opts?.avoidNpcs && crossesAvoidRect(x1, y1, x2, y2, this.getNpcBodyRects(), { via, startAway: true }));
     }
 
     /**

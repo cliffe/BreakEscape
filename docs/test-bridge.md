@@ -515,6 +515,8 @@ same in both skins. Address network-view controls by selector, label or `network
 
 Test mode only. `pinNpc(id, x, y)` holds an NPC's body at a world point (feet / body centre) so a routine or roam cannot move her. The covered-tap proof uses it to keep the ward nurse over the bed 2 pump dock. `unpinNpc(id)` releases one pin; `unpinNpc()` releases every pin. `npcPin(id)` reads the live pin or null. JSON in and out. This is a documented exception to the real-input rule, like `moveTo`: it places the NPC, it does not complete a game action.
 
+While pinned, her home position is the pin (and a walk home in progress is dropped), so the stationary-NPC home push cannot start a walk back to her spawn; `unpinNpc` gives her spawn back as home. The pin also re-syncs the body to the sprite before placing it: a mid-update `body.reset` leaves `body.center` stale, and placing from that put her about 50 px off the pin for a frame, which a tap could hit (eh1 pin-race).
+
 ## NPC room opens (`window.__test.doors`)
 
 Test mode only. When an NPC opens a closed room (`needsKnownRooms`, `NPC_NEEDS_SYSTEM.md` 5.11), `openRoomForNpc` in `doors.js` sends the unlock handshake, loads the room, then opens the door. The `doors` namespace holds that open at the point just after the handshake: the server has granted the room, the client has loaded it, and the door is still shut. A script uses it to reload, or to click the door, in that state. JSON in and out; the map `window._npcOpenHolds` exists only after `holdNpcOpen`, and `doors.js` imports nothing from the bridge.
