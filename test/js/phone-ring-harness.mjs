@@ -48,14 +48,19 @@ export function makeDispatcher() {
     };
 }
 
+// Timer ids count up across every world in the process. A world's own fake clock used to restart its ids at 1,
+// so work left pending in an earlier world (a voicemail run whose import settles on the real event loop, after
+// the world was restored) called win.clearTimeout with one of its ids and cleared the same id in the next world's
+// clock, taking that world's timer with it (the connect timer of an answered call, so the call never opened).
+let timerSeq = 0;
+
 /** A world: fresh body, fake clock, framework, npcManager and ringer. */
 export function makeWorld({ npcs = [] } = {}) {
     win.document.body.innerHTML = '';
     let now = 1000;
-    let seq = 0;
     let timers = [];
-    const fakeSet = (fn, ms) => { const id = ++seq; timers.push({ id, at: now + (ms || 0), fn, every: null }); return id; };
-    const fakeInterval = (fn, ms) => { const id = ++seq; timers.push({ id, at: now + ms, fn, every: ms }); return id; };
+    const fakeSet = (fn, ms) => { const id = ++timerSeq; timers.push({ id, at: now + (ms || 0), fn, every: null }); return id; };
+    const fakeInterval = (fn, ms) => { const id = ++timerSeq; timers.push({ id, at: now + ms, fn, every: ms }); return id; };
     const fakeClear = (id) => { timers = timers.filter((t) => t.id !== id); };
     const saved = {
         setTimeout: globalThis.setTimeout, clearTimeout: globalThis.clearTimeout,
@@ -127,7 +132,9 @@ export function makeWorld({ npcs = [] } = {}) {
     const banner = () => win.document.querySelector('#phone-ring-layer .incoming-call');
     const click = (sel) => win.document.querySelector(sel).click();
     const restore = () => Object.assign(globalThis, saved);
-    return { win, nm, fw, ringer, dispatcher, calls, advance, banner, click, restore, timersLeft: () => timers.length };
+    /** Wait for the voicemail runs the world started (they load their story through the real module loader). */
+    const settleVoicemails = async () => { await Promise.allSettled([...(nm._voicemailRuns?.values?.() || [])]); };
+    return { win, nm, fw, ringer, dispatcher, calls, advance, banner, click, restore, settleVoicemails, timersLeft: () => timers.length };
 }
 
 /** Make the call's minigame behave like phone-chat on the paths the ringer sees. */
