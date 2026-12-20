@@ -1,5 +1,5 @@
 // Person-chat: every conversation-over path shows the one shared END_PROMPT (touch first: "Tap Close
-// or press Space to close."), and the bottom button reads "Close" on that line and "Skip" again on
+// or press Space."), and the bottom button reads "Close" on that line and "Skip" again on
 // the next line. Video-call mode shares the UI, so it is covered by the same tests.
 // Run with: node test/js/person-chat-end-prompt.test.mjs
 import test from 'node:test';
@@ -86,7 +86,7 @@ const { PersonChatMinigame, END_PROMPT } = await import(pathToFileURL(join(js, '
 ;
 
 test('END_PROMPT is exported and names Close and Space', () => {
-    assert.equal(END_PROMPT, 'Tap Close or press Space to close.');
+    assert.equal(END_PROMPT, 'Tap Close or press Space.');
 });
 
 test('showConversationOverMessage shows the prompt and relabels the button Close', () => {

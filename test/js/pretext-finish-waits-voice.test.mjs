@@ -105,7 +105,7 @@ for (const shape of ['person', 'phone', 'phone-ui']) {
     test(`${shape}: no card while the voice plays, card once it ends (main: card at once)`, async () => {
         const { mg, handle, voice } = await chat({ shape });
         voice.playing = true;
-        mg.showConversationOverMessage('Tap Close or press Space to close.');
+        mg.showConversationOverMessage('Tap Close or press Space.');
         assert.equal(handle.finished, true);
         assert.equal(mg.gameResult.outcome, 'walked_away', 'gameResult is final at once');
         await sleep(100);
@@ -153,8 +153,8 @@ test('a repeat showConversationOverMessage and the 2 s disableClose close leave 
     const { mg, voice, rec } = await chat();
     voice.playing = true;
     mg.showConversationOverMessage('first');
-    mg.showConversationOverMessage('Tap Close or press Space to close.');
-    assert.ok(!rec.shown.some((t) => /press Space/.test(t)), 'no ESC line on a pretext');
+    mg.showConversationOverMessage('Tap Close or press Space.');
+    assert.ok(!rec.shown.some((t) => /press Space/.test(t)), 'no end prompt on a pretext');
     await sleep(2300);
     assert.deepEqual(rec.completes, [], 'the 2 s auto-close did not run');
     assert.equal(card(), null, 'still waiting');
@@ -277,7 +277,7 @@ test('phone back button during the outcome line: voice stopped, card drawn withi
 test('showConversationOverMessage on a finished pretext never shows the end line', () => {
     const shown = [];
     const stub = { _pretext: { finished: true, finish() { throw new Error('no second finish'); } }, ui: { showDialogue: (t) => shown.push(t) }, params: { disableClose: true }, gameState: { isActive: true }, complete() { shown.push('complete'); } };
-    PersonChatMinigame.prototype.showConversationOverMessage.call(stub, 'Tap Close or press Space to close.');
+    PersonChatMinigame.prototype.showConversationOverMessage.call(stub, 'Tap Close or press Space.');
     assert.deepEqual(shown, []);
 });
 

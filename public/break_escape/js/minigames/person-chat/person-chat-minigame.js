@@ -30,7 +30,7 @@ import { isSessionOverlayShowing, onSessionOverlayClosed, whenSessionOverlayClos
 import { displayDashes } from '../../utils/display-dashes.js';
 
 /** The one end-of-conversation prompt, for every path that ends a chat (touch first, keyboard second). */
-export const END_PROMPT = 'Tap Close or press Space to close.';
+export const END_PROMPT = 'Tap Close or press Space.';
 
 // Auto-advance timing: readingTimeMs()/advanceDelayMs() in dialogue-pacing.js; this is only the scheduleDialogueAdvance default
 const DIALOGUE_AUTO_ADVANCE_DELAY = 5000; // Default delay in milliseconds for new dialogue text (5 seconds)
