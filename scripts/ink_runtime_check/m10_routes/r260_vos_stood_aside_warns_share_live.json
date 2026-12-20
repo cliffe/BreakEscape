@@ -1,0 +1,58 @@
+{
+ "steps": [
+  {
+   "note": "R4-M4: the stood-aside pick opens the core door, so with Zero Day's share live Vos says what it sends first. Backing out leaves the door shut; a second pick (already warned) goes straight through."
+  },
+  {
+   "set": {
+    "vos_secret_known": true,
+    "share_zero_day": "live"
+   }
+  },
+  {
+   "talk": "vos",
+   "picks": [
+    "Your second buyer",
+    "Not yet"
+   ]
+  },
+  {
+   "said": [
+    "my delivery comes now instead of at four",
+    "Let him go.",
+    "Then think."
+   ],
+   "notSaid": [
+    "The door is open."
+   ]
+  },
+  {
+   "expect": {
+    "lock_warning_said": true,
+    "lock_warning_spoken": true,
+    "vos_outcome": "avoided",
+    "outer_lock_open": false
+   }
+  },
+  {
+   "talk": "vos",
+   "picks": [
+    "Your second buyer"
+   ]
+  },
+  {
+   "said": [
+    "Who told you that. No. Don't. The door is open."
+   ],
+   "notSaid": [
+    "my delivery comes now instead of at four"
+   ]
+  },
+  {
+   "expect": {
+    "vos_outcome": "stood_aside",
+    "vos_secret_used": true
+   }
+  }
+ ]
+}
