@@ -531,7 +531,7 @@ module ValidateOfficeLife
   # global_variable_changed:<key>, emitEvent its event, completeTask objective_task_completed and
   # objective_task_completed:<id>, skipTask objective_task_skipped, unlockDoor door_unlocked_by_npc),
   # followed transitively; and a mapping fired by the chain this one is itself part of (the mappings that
-  # emit this one's event, and everything they fire in turn). A visited set ends cycles. Not followed:
+  # emit this one's event, what else fires on their events, and everything they fire in turn). A visited set ends cycles. Not followed:
   # ink writes, door or object scripts and anything else outside eventMappings.
   def self.event_matches?(listener, event)
     return false unless listener.is_a?(String) && event.is_a?(String)
@@ -636,6 +636,7 @@ module ValidateOfficeLife
           up << u
           add.call(u, 'fires this mapping, so is in its chain')
           edges[u].each { |j| add.call(j, "fired by #{map_label(nodes[u][:m], nodes[u][:owner])} (#{via.call(u, j)}), the same chain") }
+          nodes.each_index { |j| add.call(j, "fires on the same event as #{map_label(nodes[u][:m], nodes[u][:owner])}, which fires this mapping") if co_fire?(nodes[u][:m]['eventPattern'], nodes[j][:m]['eventPattern']) }
         end
       end
       head = 0
