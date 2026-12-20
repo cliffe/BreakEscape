@@ -496,7 +496,7 @@ Narrator: Back at the board. The cloner finds her badge again and starts a fresh
 { not read_dropped:
     Victoria Sterling: Real kit, every box of it. We leave the holes in on purpose.
 }
-* {not asked_lab_services} [What's running in there?]
+* {not asked_lab_services} [What's running in the lab?]
     ~ asked_lab_services = true
     Victoria Sterling: FTP, a web host, some legacy services. There's a distcc box on there we keep telling the students not to touch.
     -> clone_check_1

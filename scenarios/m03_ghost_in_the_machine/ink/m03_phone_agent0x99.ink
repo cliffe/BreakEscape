@@ -756,7 +756,7 @@ Sending the copy again. Check your kit.
 #set_global:victoria_choice_made:true
 ~ victoria_choice_made = true
 { sterling_collected:
-    Good. Come in.
+    Come in.
 - else:
     Leave her to us.
 }

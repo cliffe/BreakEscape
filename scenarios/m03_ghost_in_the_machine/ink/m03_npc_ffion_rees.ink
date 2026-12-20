@@ -404,7 +404,7 @@ Ffion Rees: Oh! You made me jump. I only came back for my charger.
     ~ hub_quiet = true
     #exit_conversation
     -> hub
-+ [Something like that. Night.]
++ [{sterling_collected:Forgot something. Night.|Something like that. Night.}]
     ~ ffion_night_story = "brushoff"
     #set_global:ffion_night_story:brushoff
     Ffion Rees: Right. Well. Suit yourself.

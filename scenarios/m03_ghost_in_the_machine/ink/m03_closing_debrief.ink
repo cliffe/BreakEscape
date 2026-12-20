@@ -281,7 +281,7 @@ Agent HaX: Sterling's in the wind.
     }
     Agent HaX: We couldn't stop her: no warrant, and orders to stay covert. That's the cost: no interview, no arrest, no deal.
 - else:
-    Agent HaX: Our car watched her go, into a black saloon. No warrant, and orders to stay covert.
+    Agent HaX: Our car watched her go. No warrant, and orders to stay covert.
 }
 { bag_seen:
     Agent HaX: That bag under her desk was packed for Friday. She went early.
@@ -626,10 +626,16 @@ Agent HaX: {reception_badge_cloned or victoria_card_cloned or draft_seen or rost
     { guard_knocked_out:
         Agent HaX: Terry Mott will remember last night.
     - else:
-        Agent HaX: Some people who never signed up for this will remember last night.
+        { receptionist_ko or zainab_ko or yusuf_ko or wh_staff_attacked or wh_staff_witnessed or receptionist_attacked:
+            Agent HaX: Some people who never signed up for this will remember last night.
+        }
     }
     { danny_ko or danny_fate == "ko":
-        Agent HaX: Danny Foster will remember it too.
+        { guard_knocked_out or receptionist_ko or zainab_ko or yusuf_ko or wh_staff_attacked or wh_staff_witnessed or receptionist_attacked:
+            Agent HaX: Danny Foster will remember it too.
+        - else:
+            Agent HaX: Danny Foster will remember last night.
+        }
     }
 - else:
     // Pass 5 round 2: "saw the people in it" only for a player who met Danny.

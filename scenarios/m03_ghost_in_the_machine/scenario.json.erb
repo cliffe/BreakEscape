@@ -267,7 +267,7 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
       "tasks": [
         {
           "taskId": "clone_reception_badge",
-          "title": "Find a way past the conference room's card reader",
+          "title": "Get a badge the conference room reader will take",
           "description": "The conference room door takes staff badges only. Find a way through.",
           "_comment": "Blind m03 m4 (supersedes gate minor m1): completes when the clone is saved (Ffion's card_cloned mapping), so a skimmer sees the tick the moment Save lands. HaX's text then says to emulate it at the reader. A receptionist KO leaves the badge on the floor with no save, so that route still completes it when the conference door opens (Ffion's door_unlocked mapping, appended last). type is custom because the server refuses completeTask on an unlock_room task while the room is locked. reception_badge_cloned still drives HaX's emulate hint and ticks copy_staff_badge.",
           "type": "custom",
@@ -1734,7 +1734,7 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
             {
               "_comment": "M10: the car sees Danny leave only after his walk-out, when the chat closes. Not on danny_fate left, which used to fire while he was still in the office.",
               "eventPattern": "conversation_closed:danny_foster",
-              "condition": "globalVars.danny_fate === 'left' && globalVars.debrief_played !== true",
+              "condition": "globalVars.danny_fate === 'left' && globalVars.debrief_played !== true && globalVars.sterling_clock_armed !== true",
               "onceOnly": true,
               "sendTimedMessage": { "delay": 12000, "message": "Car saw Danny walk out the front. Then nothing." }
             },
@@ -1813,23 +1813,23 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
             {
               "_comment": "R4 t15: the distcc call left Danny open and the Danny text named him; the office was read before. When his chat closes nothing named Sterling. danny_pointer_sent (set on that Danny text) keeps every other route out. Draft, roster and usb rows are disjoint on what was read (no || in mapping conditions). Appended last.",
               "eventPattern": "conversation_closed:danny_foster",
-              "condition": "globalVars.danny_pointer_sent === true && globalVars.revelation_heard === true && globalVars.night_confrontation_ready === true && globalVars.danny_fate !== '' && globalVars.victoria_ko !== true && globalVars.victoria_fate === '' && globalVars.sterling_gone !== true && globalVars.sterling_clock_armed !== true && globalVars.debrief_played !== true && globalVars.draft_seen === true && globalVars.usb_seen !== true",
+              "condition": "globalVars.danny_pointer_sent === true && globalVars.sterling_pointer_sent !== true && globalVars.revelation_heard === true && globalVars.night_confrontation_ready === true && globalVars.danny_fate !== '' && globalVars.victoria_ko !== true && globalVars.victoria_fate === '' && globalVars.sterling_gone !== true && globalVars.sterling_clock_armed !== true && globalVars.debrief_played !== true && globalVars.draft_seen === true && globalVars.usb_seen !== true",
               "onceOnly": true,
-                            "sendTimedMessage": { "delay": 2000, "message": "Everything's off their network. She's your last move." }
+              "sendTimedMessage": { "delay": 2000, "message": "Everything's off their network. She's your last move." }
             },
             {
               "_comment": "R4 t15 roster twin of the draft row. Appended last.",
               "eventPattern": "conversation_closed:danny_foster",
-              "condition": "globalVars.danny_pointer_sent === true && globalVars.revelation_heard === true && globalVars.night_confrontation_ready === true && globalVars.danny_fate !== '' && globalVars.victoria_ko !== true && globalVars.victoria_fate === '' && globalVars.sterling_gone !== true && globalVars.sterling_clock_armed !== true && globalVars.debrief_played !== true && globalVars.roster_seen === true && globalVars.draft_seen !== true && globalVars.usb_seen !== true",
+              "condition": "globalVars.danny_pointer_sent === true && globalVars.sterling_pointer_sent !== true && globalVars.revelation_heard === true && globalVars.night_confrontation_ready === true && globalVars.danny_fate !== '' && globalVars.victoria_ko !== true && globalVars.victoria_fate === '' && globalVars.sterling_gone !== true && globalVars.sterling_clock_armed !== true && globalVars.debrief_played !== true && globalVars.roster_seen === true && globalVars.draft_seen !== true && globalVars.usb_seen !== true",
               "onceOnly": true,
-                            "sendTimedMessage": { "delay": 2000, "message": "Everything's off their network. She's your last move." }
+              "sendTimedMessage": { "delay": 2000, "message": "Everything's off their network. She's your last move." }
             },
             {
               "_comment": "R4 t15 usb twin of the draft row. Appended last.",
               "eventPattern": "conversation_closed:danny_foster",
-              "condition": "globalVars.danny_pointer_sent === true && globalVars.revelation_heard === true && globalVars.night_confrontation_ready === true && globalVars.danny_fate !== '' && globalVars.victoria_ko !== true && globalVars.victoria_fate === '' && globalVars.sterling_gone !== true && globalVars.sterling_clock_armed !== true && globalVars.debrief_played !== true && globalVars.usb_seen === true",
+              "condition": "globalVars.danny_pointer_sent === true && globalVars.sterling_pointer_sent !== true && globalVars.revelation_heard === true && globalVars.night_confrontation_ready === true && globalVars.danny_fate !== '' && globalVars.victoria_ko !== true && globalVars.victoria_fate === '' && globalVars.sterling_gone !== true && globalVars.sterling_clock_armed !== true && globalVars.debrief_played !== true && globalVars.usb_seen === true",
               "onceOnly": true,
-                            "sendTimedMessage": { "delay": 2000, "message": "Everything's off their network. She's your last move." }
+              "sendTimedMessage": { "delay": 2000, "message": "Everything's off their network. She's your last move." }
             },
             {
               "_comment": "R4 m27: silent twin of the wing-entry warning for a player Terry has already stopped (guard_challenged). Sets the same two globals, sends nothing, so exec_wing_entered and the lockpicking-guide offer survive. Appended last.",
@@ -1837,6 +1837,13 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
               "condition": "globalVars.debrief_played !== true && globalVars.clone_call_done === true && globalVars.guard_challenged === true",
               "onceOnly": true,
               "setGlobal": { "lockpicking_guide_offered": true, "exec_wing_entered": true }
+            },
+            {
+              "_comment": "R4 t15 latch: set after the three Sterling-pointer rows on the same close, so a re-talk with exposed Danny cannot send a second one. Separate row, so no row tests the flag it sets. Appended last.",
+              "eventPattern": "conversation_closed:danny_foster",
+              "condition": "globalVars.danny_pointer_sent === true && globalVars.danny_fate !== '' && globalVars.debrief_played !== true",
+              "onceOnly": true,
+              "setGlobal": { "sterling_pointer_sent": true }
             }
           ]
         },
@@ -3188,6 +3195,7 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
     "office_pointer_sent": false,
     "last_move_held": false,
     "danny_pointer_sent": false,
+    "sterling_pointer_sent": false,
     "sterling_collected": false
   }
 }

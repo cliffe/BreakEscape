@@ -40,7 +40,7 @@ Set date: early December 2024 (`sc` comment "m03 is set in early December 2024")
 | (no time given) | Ffion's "you'll be here till six" is a quip about how long Sterling would talk if asked about the motto. It is not her finishing time, and no source gives one | `ffion:ask_company_history` "you'll be here till six" |
 | 23:00 | Player back; night scene | `night:start` "Eleven o'clock that night, you're back."; `sc` gameClock anchor "23:00" (on `clone_call_done`) |
 | night | Ffion back for her charger; Terry on a double shift to 06:00 | `ffion:closing_up` "I only came back for my charger"; `terry:daytime` "Not till six tomorrow morning. Double shift." (also `terry:ask_shift` "On till six.") |
-| before midnight | Protected route: Danny rings from his desk; SAFETYNET's car has him | `closing:danny_discussion` "He rang us from his desk, and our car had him within the hour."; HaX text "Danny's rung us and he's coming out. Our car will meet him." |
+| within the hour of his call | Protected route: Danny rings from his desk; SAFETYNET's car has him | `closing:danny_discussion` "He rang us from his desk, and our car had him within the hour."; HaX text "Danny's rung us and he's coming out. Our car will meet him." |
 | 06:00 | Netherton signs off the recruitment (recruited route) | `closing:victoria_recruited_path` "Netherton signed off at six this morning." |
 | Fri 08:30 | Debrief at HQ, "The morning after" | `sc` gameClock anchor "Fri 08:30" (on `debrief_played`); `closing:start` "The morning after WhiteHat Security." |
 | "Winter, within weeks" | Phase 2 window | `closing:directive_substance` "Winter, within weeks."; `sc` directive "The window opens within weeks. Winter." |
