@@ -457,21 +457,21 @@ test('an exchange part-heard on visit 1: the remainder toasts; visit 2 after a f
     leave();
     await sleep(50);
     assert.equal(document.body.textContent.includes('Bob line.'), true, 'remainder toasts');
+    const seen = (s) => document.body.textContent.split(s).length - 1;
     // fresh visit 2 after a full drop: nothing from visit 1 counts as heard
-    document.body.innerHTML = '';
     window.currentPlayerRoom = 'hall';
     window.lastPlayerRoom = 'hall';
     t.fire({});
     leave();
     await sleep(90);
-    assert.equal(document.body.textContent.includes('Ann line.'), false, 'visit 2 full drop: no toast');
-    assert.equal(document.body.textContent.includes('Bob line.'), false);
+    assert.equal(seen('Ann line.'), 1, 'visit 2 full drop: no toast');
+    assert.equal(seen('Bob line.'), 1);
     window.currentPlayerRoom = 'hall';
     window.lastPlayerRoom = 'hall';
     t.fire({});
     await sleep(90);
-    assert.equal(document.body.textContent.includes('Ann line.'), true, 'whole exchange from the start');
-    assert.equal(document.body.textContent.includes('Bob line.'), true);
+    assert.equal(seen('Ann line.'), 2, 'whole exchange from the start');
+    assert.equal(seen('Bob line.'), 2);
 });
 
 test('missing NPC sprite through an open door: not in earshot, line owed and replays', async () => {
