@@ -959,7 +959,7 @@
                 },
                 {
                   "bark": "Derek's sending us home. Says the auditors want the floor to themselves.",
-                  "delayMs": 9000,
+                  "delayMs": 11000,
                   "walkOut": {
                     "to": "reception_area"
                   },
@@ -1140,7 +1140,7 @@
                   "eventPattern": "room_entered:main_office_area"
                 },
                 {
-                  "delayMs": 3500,
+                  "delayMs": 6500,
                   "onceOnly": true,
                   "condition": "globalVars.m01_derek_walk_seen === true",
                   "setGlobal": {
@@ -2464,7 +2464,7 @@
                 },
                 {
                   "onceOnly": true,
-                  "condition": "value === true",
+                  "condition": "value === true && !globalVars.m01_derek_walk_seen",
                   "eventPattern": "global_variable_changed:m01_floor_cleared",
                   "sendTimedMessage": {
                     "delay": 5000,
@@ -2582,7 +2582,7 @@
                   }
                 },
                 {
-                  "delayMs": 4000,
+                  "delayMs": 7000,
                   "onceOnly": true,
                   "condition": "value === true && !globalVars.m01_floor_cleared",
                   "eventPattern": "global_variable_changed:m01_derek_walk_seen",
