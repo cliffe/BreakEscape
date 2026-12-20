@@ -19,7 +19,7 @@ writeFileSync(join(dir, 'ink-engine.mjs'), readFileSync(join(root, 'public/break
 globalThis.inkjs = createRequire(import.meta.url)(join(root, 'public/break_escape/assets/vendor/ink.js'));
 const R = await import(pathToFileURL(join(dir, 'reopen.mjs')).href);
 const { default: InkEngine } = await import(pathToFileURL(join(dir, 'ink-engine.mjs')).href);
-const { refreshReopenedChoices, snapVars, collectSteps, choiceOwnerKnot, isExitTag, markClosedByExit, closedByExit, forgetShownText,
+const { refreshReopenedChoices, rememberShownText, snapVars, collectSteps, choiceOwnerKnot, isExitTag, markClosedByExit, closedByExit, forgetShownText,
     restoredStoryShouldRestart, resumedStoryHadOnlyTheEnd } = R;
 
 const GROUPS = {
@@ -151,8 +151,18 @@ async function guardStory(file, stats) {
         if (!choices.length || run.overflow) continue;
         if ((story.state.callStack?.depth ?? 1) > 1) { stats.tunnel++; continue; }
         stats.rest++;
+        // read currentChoices before saving: inkjs's getter renumbers the visible choices and leaves an invisible
+        // default's index stale, so a save taken before the first read differs from one taken after it (the chat
+        // always reads the choices before it saves)
+        story.state.LoadJson(stateOf(story));
+        void story.currentChoices;
         const saved = stateOf(story);
+        story.state.LoadJson(saved);
         const savedVars = snapVars(story);
+        // the player saw these lines before closing: the helper's echo check matches against them
+        const npcKey = `guard_${file.sc}`;
+        forgetShownText(npcKey);
+        for (const st of run.steps) if (st.text && st.text.trim()) rememberShownText(npcKey, st.text, st.tags);
         // the old path (replay the owning knot with the observer on): report only
         try {
             const owner = choiceOwnerKnot(story);
@@ -170,8 +180,18 @@ async function guardStory(file, stats) {
         for (let pass = 0; pass < 2; pass++) {
             const r = refreshReopenedChoices({ npcId: `guard_${file.sc}`, story, engine, savedJson: saved, isGlobal: () => true });
             assert.ok(r.mode === 'unchanged' || r.mode === 'kept', `${rel} ${entry}: reopen ${pass + 1} was ${r.mode}`);
-            assert.equal(r.result, null, `${rel} ${entry}: reopen ${pass + 1} returned lines`);
-            assert.equal(stateOf(story), saved, `${rel} ${entry}: reopen ${pass + 1} changed the story state`);
+            // a hub line the knot prints on every entry ("What else?") is shown display-only: presentation tags only
+            if (r.result) {
+                assert.equal(r.result.displayOnly, true, `${rel} ${entry}: reopen ${pass + 1} returned lines that are not display-only`);
+                assert.ok((r.result.tags || []).every(t => /^(speaker|delivery)\s*:/i.test(t)), `${rel} ${entry}: display-only line carried action tags`);
+                stats.displayOnly++;
+            }
+            const now = stateOf(story);
+            if (now !== saved) {
+                let p = 0;
+                while (p < now.length && now[p] === saved[p]) p++;
+                assert.fail(`${rel} ${entry}: reopen ${pass + 1} (${r.mode}) changed the story state at ${p}: saved ...${saved.slice(Math.max(0, p - 60), p + 100)} | now ...${now.slice(Math.max(0, p - 60), p + 100)}`);
+            }
             if (r.mode === 'kept') stats.kept[r.reason] = (stats.kept[r.reason] || 0) + 1; else stats.unchanged++;
         }
         assert.equal(observed, 0, `${rel} ${entry}: observer fired on reopen`);
@@ -230,12 +250,12 @@ async function guardStory(file, stats) {
 
 async function runGroup(label, re) {
     const t0 = Date.now();
-    const total = { files: 0, rest: 0, tunnel: 0, unchanged: 0, kept: {}, oldWrites: 0, exitPoints: 0 };
+    const total = { files: 0, rest: 0, tunnel: 0, unchanged: 0, displayOnly: 0, kept: {}, oldWrites: 0, exitPoints: 0 };
     for (const file of storyFiles(re)) {
-        const s = { rest: 0, tunnel: 0, unchanged: 0, kept: {}, oldWrites: 0, exitPoints: 0 };
+        const s = { rest: 0, tunnel: 0, unchanged: 0, displayOnly: 0, kept: {}, oldWrites: 0, exitPoints: 0 };
         await guardStory(file, s);
         total.files++;
-        for (const k of ['rest', 'tunnel', 'unchanged', 'oldWrites', 'exitPoints']) total[k] += s[k];
+        for (const k of ['rest', 'tunnel', 'unchanged', 'displayOnly', 'oldWrites', 'exitPoints']) total[k] += s[k];
         for (const [k, v] of Object.entries(s.kept)) total.kept[k] = (total.kept[k] || 0) + v;
     }
     log(`guard ${label}: ${JSON.stringify(total)} in ${((Date.now() - t0) / 1000).toFixed(1)}s`);
