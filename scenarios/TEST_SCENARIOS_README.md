@@ -308,13 +308,17 @@ Unit cover: `test/js/bubble-remainder-no-repeat.test.mjs` (the pure rule, `updat
 
 ### E2: a ringing banner does not stop a walk (`test_phone_calls`)
 
-`leaver` is an NPC who walks out across the office when `leaver_go` fires. `lever_leaver_walk` (south side, by Brute) emits `leaver_go` and `ring_patient` together, so the call from Caller Patient rings (no timeout) while she walks. `lever_leaver_back` walks her in again.
+This is a regression case, not a bug repro. The suspicion (E2) was that a call banner stalls NPC walks. It does not: a forced ring during Derek's walk-out on m01 left the walk unchanged (`tmp/handover/ms2/e1e2/E2_M01_RESULT.md`), and the same holds here (below). E2 was not reproduced.
 
-1. Pull `lever_leaver_walk`. Expected: Leaver stands for about 2 s (her walk set-off, the same with no ring), then walks to the north-west corner at her usual pace (about 15 to 18 px per 250 ms) the whole time the banner rings, then fades. The banner stays until you Answer or Decline. A stop after she has set off, while the banner rings, is the E2 bug.
+`leaver` (Nadia, at tile 2,7) walks out through the office's north door when `leaver_go` fires. `lever_leaver_walk` (south side, by Brute) emits `leaver_go` and `ring_patient_late` together, so the call from Caller Patient rings (no timeout) while she walks. `lever_leaver_back` walks her in again. The annex room is never entered, so the server refuses it (403) and she walks to the shut door, opens it and fades beside it on the office floor (`npc_left:leaver`, `how: faded`).
+
+1. Pull `lever_leaver_walk`. Expected: Leaver stands for about 0.5 s, then walks about 3 s (about 15 to 25 px per 250 ms) to the door, ending near (52,76), and fades, with the banner ringing the whole time. A stop after she has set off, while the banner rings, would be the E2 bug.
 2. Repeat with Answer pressed mid-walk. An open call may hold the world as before; Leaver should still not stop at the first ring.
 3. Pull `lever_leaver_back`: she walks in from off screen.
 
-Trace on the current engine (position every 250 ms, ring at 1.5 s): the walk keeps its pace through the ring. Nothing pauses it: `isVmContextActive()` stayed false, the document had focus. See `tmp/handover/ms2/e1e2/IMPL_REPORT.md`.
+Her tile matters. A walker heading for a shut door first goes to a point one tile from the door, on the straight line towards where she stands (`npc-walk.js` `goTo`, about lines 591 to 609). From the old spot (8,8) that point fell in the north wall band, the nearest walkable cell was the void north of the wall, and she found no path and faded where she stood. From (2,7) the point lands on the floor beside the door.
+
+Live trace (position every 250 ms, headless, keyless :3089, games 27697 and 27698): with no ring she set off at 0.5 s, reached (52,76) at 3.0 s and was gone by 3.5 s. With the ring she moved off at 0.5 s and reached (52,76) at 3.0 s, gone by 3.3 s. Route and duration match to within one sample. See `tmp/handover/ms2/e1e2/FIX_R2_REPORT.md`.
 
 ---
 
