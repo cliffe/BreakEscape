@@ -763,14 +763,13 @@ export function installPhoneRinger(win = window) {
     // cleared quietly so the "Call back" button never dials an out-of-date knot. A reload restores a
     // callback without its condition (the save is unchanged), so the re-check applies only this session.
     function liveCallback(npcId) {
-        // A stale head clears and the next once callback is promoted: check that one in the same call (R4 m2)
-        for (let i = 0; i < 8; i++) {
-            const cb = ringer.callbackFor(npcId);
-            if (!cb) return null;
-            if (!(cb.callbackWhen && !nm()?.callConditionHolds?.(cb.callbackWhen))) return cb;
-            if (!ringer.clearStaleCallback(npcId)) return null;
+        const cb = ringer.callbackFor(npcId);
+        if (!cb) return null;
+        if (cb.callbackWhen && !nm()?.callConditionHolds?.(cb.callbackWhen)) {
+            ringer.clearStaleCallback(npcId);
+            return null;
         }
-        return null;
+        return cb;
     }
 
     /** Ask the HUD lanes to place again (they hide the ringing banner while a panel is open). */
