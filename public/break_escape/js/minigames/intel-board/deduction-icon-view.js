@@ -423,15 +423,25 @@ function questsSection(q, handlers, st, rerender) {
     if (!q.rows.length) sec.appendChild(h('p', { class: 'ded-line ded-quests-empty', text: q.empty }));
     const list = h('ul', { class: 'ded-qrows' });
     for (const r of q.rows) {
-        const ticks = !r.ticks ? null : h('span', { class: 'ded-qticks', role: 'img', 'aria-label': r.progress }, (r.ticks || []).map((on, i) => h('span', { class: `ded-qtick${on ? ' is-on' : ''}`, 'data-step': String(i), text: '' })));
+        const closed = r.state === 'closed';
+        const ticks = !r.ticks ? null : h('span', { class: 'ded-qticks', role: 'img', 'aria-label': r.progress }, (r.ticks || []).map((on, i) => {
+            const lost = closed && !on;
+            return h('span', { class: `ded-qtick${on ? ' is-on' : ''}${lost ? ' is-closed' : ''}`, 'data-step': String(i), text: lost ? 'x' : '' });
+        }));
         const li = h('li', { class: `ded-qrow ded-qrow-${r.state}`, 'data-quest': r.id, 'data-state': r.state },
             headshot(r.id, handlers.social),
             h('div', { class: 'ded-qbody' },
                 h('p', { class: 'ded-qname', text: r.name }),
                 h('p', { class: 'ded-line ded-qwant', text: r.want || r.title }),
-                r.stepLabels ? h('ul', { class: 'ded-qsteps' }, r.stepLabels.map((lbl, i) => (lbl ? h('li', { class: `ded-qstep${r.ticks && r.ticks[i] ? ' is-on' : ''}`, 'data-step': String(i) },
-                    h('span', { class: 'ded-qstep-mark', 'aria-hidden': 'true', text: r.ticks && r.ticks[i] ? 'x' : 'o' }), h('span', { class: 'ded-qstep-text', text: lbl }),
-                    h('span', { class: 'ded-sr', text: ` ${r.ticks && r.ticks[i] ? 'done' : 'to do'}` })) : null))) : null,
+                r.stepLabels ? h('ul', { class: 'ded-qsteps' }, r.stepLabels.map((lbl, i) => {
+                    if (!lbl) return null;
+                    const on = !!(r.ticks && r.ticks[i]);
+                    const lost = closed && !on;
+                    return h('li', { class: `ded-qstep${on ? ' is-on' : ''}${lost ? ' is-closed' : ''}`, 'data-step': String(i) },
+                        h('span', { class: 'ded-qstep-mark', 'aria-hidden': 'true', text: on ? 'x' : lost ? 'x' : 'o' }),
+                        h('span', { class: 'ded-qstep-text', text: lbl }),
+                        h('span', { class: 'ded-sr', text: ` ${on ? 'done' : lost ? 'closed' : 'to do'}` }));
+                })) : null,
                 r.readyLine ? h('p', { class: 'ded-line ded-qready', text: r.readyLine }) : null),
             ticks,
             h('span', { class: 'ded-qstamps' }, r.stamps.map((x) => h('span', { class: `ded-qstamp ded-qstamp-${x.id}`, 'data-stamp': x.id, text: x.word }))));

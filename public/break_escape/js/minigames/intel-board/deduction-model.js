@@ -994,7 +994,9 @@ function buildQuestsPage({ ded, g, cv, info, social, questSteps, doomView, items
         const handed = g[`pq_${s}_handed`] === true || handedIds.includes(s);
         const taken = g[`pq_${s}_taken`] === true || handed;
         if (!taken) continue;
-        const who = info[s] || { id: s, name: (people[s] || {}).name || s, role: (people[s] || {}).role || '' };
+        // heading stays the person's name; with no suspect info and no people name, the quest title, then the raw id
+        const titled = typeof q.title === 'string' ? q.title : '';
+        const who = info[s] || { id: s, name: (people[s] || {}).name || titled || s, role: (people[s] || {}).role || '' };
         const t = Array.isArray(steps[s]) ? [steps[s][0] === true, steps[s][1] === true] : null;
         const stamps = questStampsFor(s, g, cv);
         const done = t ? t.filter(Boolean).length : null;
@@ -1011,7 +1013,7 @@ function buildQuestsPage({ ded, g, cv, info, social, questSteps, doomView, items
         else if (done === 2 && itemOk) state = 'ready';
         const stampWord = { circle: Q.stampCircle, helped: Q.stampHelped, beaten: Q.stampBeaten, wronged: Q.stampWronged };
         rows.push({
-            id: s, name: who.name || s, role: who.role || '', staff: !info[s], title: typeof q.title === 'string' ? q.title : '',
+            id: s, name: who.name || titled || s, role: who.role || '', staff: !info[s], title: titled,
             want: typeof q.want === 'string' ? q.want : '', ticks: t, state,
             // optional plain-words step names (scenario step.label via the public view); null when none is authored
             stepLabels: Array.isArray(q.stepLabels) && q.stepLabels.some((x) => typeof x === 'string' && x.trim())

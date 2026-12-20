@@ -149,3 +149,16 @@ test('a taken staff quest keeps its row while another member is accused, beaten 
         assert.equal(rows.find((r) => r.id === h).staff, true);
     }
 });
+
+test('a staff quest with no people name uses the quest title, then the raw id', () => {
+    const h = `${A}handler`;
+    const { social } = questsCase();
+    social.deduction.quests[h] = { title: 'Tip', want: 'Wants the phone checked', room: 'lobby' };
+    const named = (s) => M.buildDeductionModel(s, { [`pq_${h}_taken`]: true }, {}, {}).iconBoard.quests.rows.find((r) => r.id === h).name;
+    assert.equal(named(social), 'Tip');
+    social.deduction.quests[h] = { want: 'Wants the phone checked', room: 'lobby' };
+    assert.equal(named(social), h);
+    social.people = [...social.people, { id: h, name: 'Desk clerk', role: 'staff' }];
+    social.deduction.quests[h] = { title: 'Tip', want: 'Wants the phone checked', room: 'lobby' };
+    assert.equal(named(social), 'Desk clerk');
+});

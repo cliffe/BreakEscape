@@ -2657,3 +2657,28 @@ test('DL55: the TTS extractor does not read quest closedText (panel text, never 
   const barks = readFileSync(join(root, 'app/services/break_escape/scenario_bark_validator.rb'), 'utf8');
   assert.ok(!/closedText|\['quests'\]/.test(barks), 'scenario_bark_validator reads quests');
 });
+
+test('DL56: a quest key that is not in social.people, or has no name there, is an error', { skip }, () => {
+  const q = (id) => mut((j) => {
+    ded(j).quests = { [id]: { title: 'A favour', want: 'Bring the ledger' } };
+  });
+  const r = lintAll([
+    { json: q('ded_b_okoro') },                                          // 0 named person: quiet
+    { json: q('b_quest') },                                              // 1 key not in people
+    { json: mut((j) => {                                                 // 2 in people, blank name
+      j.social.people.push({ id: 'b_clerk', name: '  ', role: 'staff' });
+      ded(j).quests = { b_clerk: { title: 'A favour', want: 'Bring the ledger' } };
+    }) },
+    { json: mut((j) => {                                                 // 3 in people, no name key
+      j.social.people.push({ id: 'b_clerk', role: 'staff' });
+      ded(j).quests = { b_clerk: { title: 'A favour', want: 'Bring the ledger' } };
+    }) },
+    { json: B() },                                                       // 4 no quests: quiet
+  ]);
+  const dl56 = (iss) => iss.filter((s) => rule(s) === 56);
+  assert.deepEqual(dl56(r[0]), [], r[0].join('\n'));
+  assert.ok(dl56(r[1]).some((s) => s.includes("quest 'b_quest' is not in social.people") && s.includes('ERROR')), dl56(r[1]).join('\n'));
+  assert.ok(dl56(r[2]).some((s) => s.includes("quest 'b_clerk' has no social.people name") && s.includes('ERROR')), dl56(r[2]).join('\n'));
+  assert.ok(dl56(r[3]).some((s) => s.includes("quest 'b_clerk' has no social.people name") && s.includes('ERROR')), dl56(r[3]).join('\n'));
+  assert.deepEqual(dl56(r[4]), []);
+});
