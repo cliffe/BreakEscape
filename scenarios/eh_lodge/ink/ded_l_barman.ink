@@ -38,6 +38,7 @@ VAR kwame_lp_siobhan = false
 VAR kwame_met = false
 VAR kwame_ready_noted = false // the one-line thanks once both quest steps are ticked
 VAR kwame_till_asked = false
+VAR kwame_talk_bar_done = false // the "Busy night?" first telling was given (a reload keeps it, a knot read count would not)
 VAR kwame_printout_asked = false
 VAR lodge_bar_tabs_read = false // Synced scenario global (the player has picked up tonight's tab slip)
 VAR barman_trick_done = false // Synced scenario global (the card trick was tried and lost; Kwame keeps the slip and rings the AV desk)
@@ -98,7 +99,7 @@ Kwame Mensah: Get me back into it and I'll go through lost property with you, an
 -> topics
 
 = topics
-+ {not kwame_talk_bar or (lodge_bar_tabs_read and pq_ded_l_menon_taken and not barman_trick_done and not barman_trick_won and not ded_l_barman_reported and ded_l_barman_influence > -40 and not se_intel_lodge_menon_b)} [Busy night?] -> kwame_talk_bar
++ {not kwame_talk_bar_done or (lodge_bar_tabs_read and pq_ded_l_menon_taken and not barman_trick_done and not barman_trick_won and not ded_l_barman_reported and ded_l_barman_influence > -40 and not se_intel_lodge_menon_b)} [Busy night?] -> kwame_talk_bar
 + {(pq_ded_l_barman_tool or pq_ded_l_barman_handed) and not se_intel_lodge_hs_kwame_wrona_terrace} [Who stepped out when the tide bell went?] -> kwame_terrace
 + [Anything here worth a closer look?] -> kwame_glasses
 + {not kwame_till_asked} [What about the till?] -> kwame_till
@@ -120,7 +121,8 @@ Kwame Mensah: The till admin record. I print it when the shift changes. The pass
 -> hub.topics
 
 === kwame_talk_bar ===
-{ kwame_talk_bar == 1:
+{ not kwame_talk_bar_done:
+    ~ kwame_talk_bar_done = true
     Kwame Mensah: They're drinking like the sea is coming for them. The way the speaker talks, it might be.
     Kwame Mensah: The fridge is full, too. Gwen's orders.
     Kwame Mensah: I know every regular's drink, and what they carry in with them. Nobody gets the wrong glass at my bar.
