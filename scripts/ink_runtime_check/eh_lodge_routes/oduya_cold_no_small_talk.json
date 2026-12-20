@@ -1,0 +1,29 @@
+{
+ "steps": [
+  {
+   "note": "oduya: Cold hides small talk and the bag question (EH1 cold-talk)"
+  },
+  {
+   "set": {
+    "ded_l_oduya_influence": -45,
+    "ded_l_oduya_cold": true
+   }
+  },
+  {
+   "talk": "oduya",
+   "knot": "hub",
+   "picks": []
+  },
+  {
+   "notSaid": [
+    "book trade",
+    "lecture",
+    "dealer to a learned",
+    "briefcase"
+   ]
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

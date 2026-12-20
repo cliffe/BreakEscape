@@ -1,0 +1,33 @@
+{
+ "steps": [
+  {
+   "note": "oduya: Burned (and Cold) hides small talk"
+  },
+  {
+   "set": {
+    "ded_l_oduya_influence": -65,
+    "ded_l_oduya_cold": true,
+    "ded_l_oduya_burned": true
+   }
+  },
+  {
+   "talk": "oduya",
+   "knot": "hub",
+   "picks": []
+  },
+  {
+   "said": [
+    "nothing more to say"
+   ]
+  },
+  {
+   "notSaid": [
+    "book trade",
+    "briefcase"
+   ]
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}
