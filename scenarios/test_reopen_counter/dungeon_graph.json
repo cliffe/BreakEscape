@@ -1,0 +1,10 @@
+{
+  "scenario": "test_reopen_counter",
+  "start_room": "reopen_office",
+  "nodes": [
+
+  ],
+  "edges": [
+
+  ]
+}
