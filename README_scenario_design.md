@@ -2429,6 +2429,7 @@ All carry `{ npcId, knot }` and work as `eventPattern`s:
 - `phone_call_answered:<npcId>`: also on auto-answer and when a callback connects. Data adds `answerSeconds` and `callback` (true for a callback). A plain outgoing call (the button or `#place_call`, not a callback) emits none, so don't map a placed call's effects to it.
 - `phone_call_declined:<npcId>`: Decline, or Hang up from hold.
 - `phone_call_missed:<npcId>`: ring-out, the caller ringing off after the hold limit, or a reload.
+- `phone_call_hung_up:<npcId>`: the player ended a story call before its knot finished (End, back arrow, X or Esc), including a Call back dial, whatever `onHangUp` says. Not for a forced call.
 
 `conversation_closed:<npcId>` fires once when a call ends, including a call placed from, or answered over, that contact's own thread. The thread is a separate conversation: when the player later leaves it, the event fires again for the same contact. So a mapping on `conversation_closed:<npcId>` for a contact with a `call` entry or a `ring` can run once per call and once per thread visit. Give it `onceOnly: true` or a `condition` that stops the later runs. The validator warns when it has neither.
 
