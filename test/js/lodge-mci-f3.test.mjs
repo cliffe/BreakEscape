@@ -316,7 +316,13 @@ test('routes: no NPC cell route for Kwame, Gwen or Siobhan, and Wrona only on W;
             assert.deepEqual(x.closedBy, ['steward_trick_done'], `${x.cell}: the claim-ticket trick closes after a failed try`);
             continue;
         }
-        assert.ok(!['ded_l_secretary', 'ded_l_barman', 'ded_l_steward'].includes(x.id), `${x.cell}: no cell route for ${x.id}`);
+        // Kwame's card on Ravi (signature slice 9) pays Menon B, a cell Menon already gives by talk; it closes after a failed try, and the grant fires only after the dealt card is handed over in the same knot
+        if (x.id === 'ded_l_barman') {
+            assert.equal(x.cell, 'lodge_menon_b', 'the barman has a route only on Menon B');
+            assert.deepEqual(x.closedBy, ['barman_trick_done'], `${x.cell}: the card on Ravi closes after a failed try`);
+            continue;
+        }
+        assert.ok(!['ded_l_secretary', 'ded_l_steward'].includes(x.id), `${x.cell}: no cell route for ${x.id}`);
         // Menon's route is the batteries favour (signature slice 2), not a show-me: it closes on Cold or Burned.
         // Quayle and Hargreaves have a show-me route (B cell) and a signature-trick route (W cell); each also closes once the other is taken
         if (x.id === 'ded_l_menon') {

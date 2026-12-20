@@ -1,0 +1,52 @@
+{
+ "steps": [
+  {
+   "note": "barman: at the price the card works, the card is handed over and the won flag set; the cell is granted after the give, same knot"
+  },
+  {
+   "set": {
+    "lodge_bar_tabs_read": true,
+    "ded_l_barman_influence": 10
+   }
+  },
+  {
+   "talk": "barman",
+   "knot": "hub",
+   "picks": [
+    "Busy night",
+    "Ravi carries nothing"
+   ]
+  },
+  {
+   "said": [
+    "Nothing but cables",
+    "slides Ravi's card"
+   ]
+  },
+  {
+   "facts": [
+    "lodge_menon_b"
+   ]
+  },
+  {
+   "expect": {
+    "barman_trick_won": true,
+    "barman_trick_done": false,
+    "ded_l_barman_influence": 10
+   }
+  },
+  {
+   "talk": "barman",
+   "knot": "hub",
+   "picks": []
+  },
+  {
+   "notSaid": [
+    "Ravi carries nothing"
+   ]
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

@@ -1,0 +1,29 @@
+{
+ "steps": [
+  {
+   "note": "barman: with Menon's B cell already held the option is absent, so the trick never costs influence to pay nothing"
+  },
+  {
+   "set": {
+    "lodge_bar_tabs_read": true,
+    "ded_l_barman_influence": 10,
+    "se_intel_lodge_menon_b": true
+   }
+  },
+  {
+   "talk": "barman",
+   "knot": "hub",
+   "picks": [
+    "Busy night"
+   ]
+  },
+  {
+   "notSaid": [
+    "Ravi carries nothing"
+   ]
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

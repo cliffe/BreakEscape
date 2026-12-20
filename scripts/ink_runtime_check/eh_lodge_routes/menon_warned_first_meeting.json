@@ -1,0 +1,33 @@
+{
+ "steps": [
+  {
+   "note": "menon: Kwame's warning lands on a first meeting, once; the heard line does not play beside it"
+  },
+  {
+   "set": {
+    "lodge_menon_warned_kwame": true,
+    "ded_l_menon_heard": true
+   }
+  },
+  {
+   "talk": "menon",
+   "knot": "start",
+   "picks": [
+    "I'll let you get on"
+   ]
+  },
+  {
+   "said": [
+    "Mind the cables",
+    "rang the AV desk",
+    "Leave my kit alone"
+   ],
+   "notSaid": [
+    "I hear you've been asking about me"
+   ]
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

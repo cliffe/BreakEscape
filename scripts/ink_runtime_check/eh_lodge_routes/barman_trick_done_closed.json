@@ -1,0 +1,29 @@
+{
+ "steps": [
+  {
+   "note": "barman: after a failed try the option stays closed"
+  },
+  {
+   "set": {
+    "lodge_bar_tabs_read": true,
+    "ded_l_barman_influence": 10,
+    "barman_trick_done": true
+   }
+  },
+  {
+   "talk": "barman",
+   "knot": "hub",
+   "picks": [
+    "Busy night"
+   ]
+  },
+  {
+   "notSaid": [
+    "Ravi carries nothing"
+   ]
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

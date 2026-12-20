@@ -73,6 +73,8 @@ VAR se_intel_lodge_wrona_m = false // Synced scenario global
 VAR menon_met = false
 VAR lodge_menon_qpq = false // Synced scenario global (signature slice 2: his batteries came back while he was Friendly; a trigger sets it)
 VAR menon_qpq_seen = false // Synced scenario global (the thanks greeting has been given)
+VAR lodge_menon_warned_kwame = false // Synced scenario global (signature slice 9: Kwame rang the AV desk after a failed card trick; a trigger sets it)
+VAR menon_kwame_noted = false
 VAR se_intel_lodge_menon_b = false // Synced scenario global
 VAR menon_lure_heard = false
 VAR menon_caught = false
@@ -122,6 +124,7 @@ Ravi Menon: Hi! Ravi. I do the website, the projector, and anything with a plug.
 Ravi Menon: While you're here, a hand? My slides are on a stick in my laptop bag. The bag's locked, and so is the laptop. Could you get it out? #set_global:pq_ded_l_menon_taken:true
 { ded_l_menon_cascade_heard and not menon_cascade_noted and not ded_l_menon_burned: -> hub }
 { ded_l_menon_heard and not menon_heard_noted: -> hub }
+{ lodge_menon_warned_kwame and not menon_kwame_noted and not ded_l_menon_burned: -> hub }
 { lodge_menon_qpq and not menon_qpq_seen: -> hub }
 -> hub.topics
 
@@ -181,6 +184,15 @@ Ravi Menon: While you're here, a hand? My slides are on a stick in my laptop bag
     }
     Ravi Menon: Oh, you found that! Thanks, I'd given it up for lost.
     Ravi Menon: Sorry I was short with you earlier. #delivery: sheepish
+- lodge_menon_warned_kwame and not menon_kwame_noted:
+    // Signature slice 9: Kwame rang the AV desk after a failed card trick. Said once, here before the heard line, so neither the heard line nor the wary line takes this turn.
+    ~ menon_kwame_noted = true
+    ~ menon_heard_noted = true
+    { ded_l_menon_wary or ded_l_menon_influence <= -20:
+        ~ menon_cool_noted = true
+        ~ lodge_nar_cool = true
+    }
+    Ravi Menon: Kwame rang the AV desk. Says you've been guessing about my bag. Leave my kit alone. #delivery: cool
 - ded_l_menon_heard and not menon_heard_noted:
     ~ menon_heard_noted = true
     Ravi Menon: I hear you've been asking about me. You could just ask me. #delivery: a bit stung

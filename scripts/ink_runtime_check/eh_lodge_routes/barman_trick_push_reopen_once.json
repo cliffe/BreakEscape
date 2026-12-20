@@ -1,0 +1,43 @@
+{
+ "steps": [
+  {
+   "note": "barman: the push-granted -10 lands once; a reopen of the knot leaves influence alone"
+  },
+  {
+   "set": {
+    "lodge_bar_tabs_read": true,
+    "ded_l_barman_influence": 0,
+    "lodge_push_barman_trick": 1
+   }
+  },
+  {
+   "talk": "barman",
+   "knot": "hub",
+   "picks": [
+    "Busy night",
+    "Ravi carries nothing",
+    "Try anyway"
+   ]
+  },
+  {
+   "expect": {
+    "barman_trick_won": true,
+    "ded_l_barman_influence": -10
+   }
+  },
+  {
+   "talk": "barman",
+   "knot": "kwame_trick_push_ok",
+   "picks": []
+  },
+  {
+   "expect": {
+    "ded_l_barman_influence": -10
+   }
+  },
+  {
+   "maxRun": 9
+  }
+ ],
+ "influence": true
+}

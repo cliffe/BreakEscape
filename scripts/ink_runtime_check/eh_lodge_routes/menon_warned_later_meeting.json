@@ -1,0 +1,40 @@
+{
+ "steps": [
+  {
+   "note": "menon: Kwame's warning on a later greeting, then never again"
+  },
+  {
+   "set": {
+    "menon_met": true,
+    "lodge_menon_warned_kwame": true
+   }
+  },
+  {
+   "talk": "menon",
+   "knot": "hub",
+   "picks": [
+    "I'll let you get on"
+   ]
+  },
+  {
+   "said": [
+    "rang the AV desk"
+   ]
+  },
+  {
+   "talk": "menon",
+   "knot": "hub",
+   "picks": [
+    "I'll let you get on"
+   ]
+  },
+  {
+   "notSaid": [
+    "rang the AV desk"
+   ]
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

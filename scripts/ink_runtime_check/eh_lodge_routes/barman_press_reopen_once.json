@@ -1,0 +1,66 @@
+{
+ "steps": [
+  {
+   "note": "barman: a press costs 20 and counts one question; a reopen of the press knot changes nothing, and the next press still counts"
+  },
+  {
+   "set": {
+    "ded_l_barman_influence": 0
+   }
+  },
+  {
+   "talk": "barman",
+   "knot": "hub",
+   "picks": [
+    "Come on, Kwame",
+    "Someone here isn't"
+   ]
+  },
+  {
+   "expect": {
+    "ded_l_barman_influence": -20,
+    "ded_l_barman_questions": 1
+   }
+  },
+  {
+   "talk": "barman",
+   "knot": "kwame_press",
+   "picks": []
+  },
+  {
+   "expect": {
+    "ded_l_barman_influence": -20,
+    "ded_l_barman_questions": 1
+   }
+  },
+  {
+   "talk": "barman",
+   "knot": "kwame_press",
+   "picks": [],
+   "reload": true
+  },
+  {
+   "expect": {
+    "ded_l_barman_influence": -20,
+    "ded_l_barman_questions": 1
+   }
+  },
+  {
+   "talk": "barman",
+   "knot": "kwame_press_ask",
+   "picks": [
+    "Someone here isn't"
+   ]
+  },
+  {
+   "expect": {
+    "ded_l_barman_influence": -40,
+    "ded_l_barman_questions": 2
+   }
+  },
+  {
+   "maxRun": 9
+  }
+ ],
+ "influence": true
+}

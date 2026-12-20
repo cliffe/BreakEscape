@@ -39,6 +39,18 @@ VAR kwame_met = false
 VAR kwame_ready_noted = false // the one-line thanks once both quest steps are ticked
 VAR kwame_till_asked = false
 VAR kwame_printout_asked = false
+VAR lodge_bar_tabs_read = false // Synced scenario global (the player has picked up tonight's tab slip)
+VAR barman_trick_done = false // Synced scenario global (the card trick was tried and lost; Kwame keeps the slip and rings the AV desk)
+VAR barman_trick_won = false // Synced scenario global (the card trick worked; Kwame's card on Ravi was handed over)
+VAR se_intel_lodge_menon_b = false // Synced scenario global (Menon's B cell is held; the option hides so the trick never costs influence to pay nothing)
+VAR lodge_push_barman_trick = 0 // Synced scenario global (the card-trick push roll 1..100, rendered once per game)
+// Reopen once-guards (NPC-local): a person-chat reopen re-runs the knot top, and exit-and-talk-again is a fresh visit, so each
+// influence write sits behind a flag set on its first run. The press flag is cleared at the next press ask.
+VAR kwame_kind_counted = false
+VAR kwame_press_counted = false
+VAR kwame_press_band = 0
+VAR kwame_trick_lost_counted = false
+VAR kwame_trick_push_counted = false
 VAR pq_ded_l_barman_handed = false // server-written (hand-in landed)
 VAR pq_ded_l_barman_tool = false // Synced scenario global: set by the quest reward; opens the lost property and the terrace talk
 VAR pq_ded_l_barman_ready = false // Synced scenario global: both quest steps ticked and the item held (set before the chat opens)
@@ -91,6 +103,7 @@ Kwame Mensah: Get me back into it and I'll go through lost property with you, an
 + {not kwame_printout_asked} [What do you print at shift change?] -> kwame_printout
 + {(pq_ded_l_barman_tool or pq_ded_l_barman_handed) and not (kwame_lp_quayle and kwame_lp_menon and kwame_lp_oduya and kwame_lp_wrona and kwame_lp_hargreaves and kwame_lp_siobhan)} [Has anything been handed in?] -> kwame_lost_property
 + {pq_ded_l_barman_ready and not pq_ded_l_barman_handed} [I've got you back into the till.] -> kwame_hand_over
++ {lodge_bar_tabs_read and kwame_talk_bar and not barman_trick_done and not barman_trick_won and not ded_l_barman_reported and ded_l_barman_influence > -40 and not se_intel_lodge_menon_b} [Ravi carries nothing in that laptop bag but cables.] -> kwame_trick
 + {not ded_l_barman_kind_given} [Thanks for keeping everyone's glass full.] -> kwame_kind
 + {not ded_l_barman_reported} [Come on, Kwame. Who's been acting strangely?] -> kwame_press_ask
 + [I'll leave you to it.] -> kwame_leave
@@ -108,6 +121,7 @@ Kwame Mensah: The till admin record. I print it when the shift changes. The pass
 === kwame_talk_bar ===
 Kwame Mensah: They're drinking like the sea is coming for them. The way the speaker talks, it might be.
 Kwame Mensah: The fridge is full, too. Gwen's orders.
+Kwame Mensah: Forty members, and I keep a card on every one. Nobody gets the wrong glass at my bar.
 -> hub.topics
 
 === kwame_terrace ===
@@ -127,7 +141,10 @@ Kwame Mensah: Whatever's on them is from tonight. I polish the lot at closing, n
 
 === kwame_kind ===
 ~ ded_l_barman_kind_given = true
-~ se_influence(20, "kind_word")
+{ not kwame_kind_counted:
+    ~ kwame_kind_counted = true
+    ~ se_influence(20, "kind_word")
+}
 { ded_l_barman_reported:
     Kwame Mensah: Bit late for thanks. Still. Tea's on the house.
 - else:
@@ -136,6 +153,7 @@ Kwame Mensah: Whatever's on them is from tonight. I polish the lot at closing, n
 -> hub.topics
 
 === kwame_press_ask ===
+~ kwame_press_counted = false
 {
 - ded_l_barman_influence <= -40:
     Kwame Mensah: One more and I tell the committee who's asking questions. Then everyone knows, and things go missing. #delivery: low, deadly serious
@@ -152,10 +170,14 @@ Kwame Mensah: Forgotten already.
 -> hub.topics
 
 === kwame_press ===
-~ ded_l_barman_questions += 1
-~ temp band = se_influence(-20, "pressed")
+// Once-guarded: a reopen re-runs this knot top, and must not push twice.
+{ not kwame_press_counted:
+    ~ kwame_press_counted = true
+    ~ ded_l_barman_questions += 1
+    ~ kwame_press_band = se_influence(-20, "pressed")
+}
 // Band 3 is the report (the third push, T1): say so on the push itself. Otherwise the plain line.
-{ band >= 3:
+{ kwame_press_band >= 3:
     Kwame Mensah: That's it. The committee hears who's asking, tonight. #delivery: cold, final
     -> hub.topics
 }
@@ -173,6 +195,43 @@ Kwame Mensah: Forgotten already.
     ~ lodge_nar_hs_heard = true
     Narrator: Hearsay. Noted, unconfirmed.
 }
+-> hub.topics
+
+=== kwame_trick ===
+// The card on Ravi (signature slice 9). Priced at +10 influence, so the kind word (+20) comes first; below it is a push (Not yet / Try anyway).
+{ ded_l_barman_influence < 10: -> kwame_trick_price }
+-> kwame_trick_grant
+
+=== kwame_trick_price ===
+Kwame Mensah: What Ravi carries is between him and me.
++ [Not yet.] -> hub.topics
++ [Try anyway.] -> kwame_trick_push
+
+=== kwame_trick_push ===
+// The roll was rendered once at game creation; the gap between influence and the +10 price sets the odds.
+{ lodge_push_barman_trick <= push_odds(10 - ded_l_barman_influence): -> kwame_trick_push_ok }
+~ barman_trick_done = true
+{ not kwame_trick_lost_counted:
+    ~ kwame_trick_lost_counted = true
+    ~ se_influence(-20, "trick_failed")
+}
+Kwame Mensah: Nice try. Members' habits stay behind this bar. #set_global:barman_trick_done:true #delivery: flat
+Narrator: Kwame picks up the house phone and rings the AV desk.
+-> hub.topics
+
+=== kwame_trick_push_ok ===
+{ not kwame_trick_push_counted:
+    ~ kwame_trick_push_counted = true
+    ~ se_influence(-10, "push_granted")
+}
+Kwame Mensah: Go on, then. #delivery: reluctant
+-> kwame_trick_grant
+
+=== kwame_trick_grant ===
+// The card is dealt (roleSets.texts): the scene shows the fact. The give is gated on the tab slip being held.
+~ barman_trick_won = true
+Kwame Mensah: Nothing but cables? I keep a card on every regular. Here's his. Read it.
+Narrator: Kwame slides Ravi's card across the bar. You copy it into your notebook and slide it back. #give_item:notes:lodge_kwame_menon_card #grant_fact:lodge_menon_b #set_global:barman_trick_won:true
 -> hub.topics
 
 === kwame_lost_property ===
@@ -261,3 +320,11 @@ Kwame Mensah: Lost property's yours to go through. And ask me who went out at th
 === kwame_leave ===
 Kwame Mensah: Go easy. #exit_conversation
 -> hub.topics
+
+=== function push_odds(gap) ===
+// Odds (percent) by the gap between influence and the request's price: 5 or less 75, 6 to 15 50, more than 15 25.
+{
+- gap <= 5: ~ return 75
+- gap <= 15: ~ return 50
+- else: ~ return 25
+}

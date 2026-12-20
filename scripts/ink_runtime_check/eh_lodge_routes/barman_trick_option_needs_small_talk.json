@@ -1,0 +1,26 @@
+{
+ "steps": [
+  {
+   "note": "barman: before the small talk the option is absent"
+  },
+  {
+   "set": {
+    "lodge_bar_tabs_read": true,
+    "ded_l_barman_influence": 10
+   }
+  },
+  {
+   "talk": "barman",
+   "knot": "hub",
+   "picks": []
+  },
+  {
+   "notSaid": [
+    "Ravi carries nothing"
+   ]
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}
