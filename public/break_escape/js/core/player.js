@@ -1577,8 +1577,8 @@ function updatePlayerMouseMovement() {
     }
     if (!playerFollowingPath && !holdWalkActive && player.body.blocked.none === false) {
         // A contact after the replans are spent ends the walk short of the goal: say so, as a tap's
-        // stopped-short watcher does, rather than stand there silent. game.js skips its own copy
-        // when this one fired a moment ago.
+        // stopped-short watcher does, rather than stand there silent. The same text a tap's watcher
+        // raises moments later shows once (notifications.js findShownDuplicate).
         if (stalledStop) {
             window.__walkStopToastAt = performance.now();
             window.gameAlert?.("Can't reach it from here.", 'info', '', 2500, { low: true });

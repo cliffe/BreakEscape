@@ -3778,8 +3778,6 @@ function tapWalkBlocked(obj, opts) {
 let coveredTapRetried = false;
 function tapWalkStoppedShort(obj, opts) {
     if (opts?.coveredRetry && retryCoveredFarTap(obj)) return;
-    // player.js already said it when the straight walk's contact ended it (one toast, not two)
-    if (performance.now() - (window.__walkStopToastAt || -1e9) < 3000) return;
     window.gameAlert?.(npcBesidePlayer() ? "Someone's in the way." : "Can't reach it from here.", 'info', '', 2500, { low: true });
 }
 

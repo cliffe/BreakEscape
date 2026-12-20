@@ -83,6 +83,7 @@ test('player.js wiring: the shortcut uses directWalkNextLeg, replans carry throu
     const silentStop = src.indexOf('if (!playerFollowingPath && !holdWalkActive && player.body.blocked.none === false)');
     assert.ok(silentStop > 0 && stopBlock > silentStop, 'the toast is inside the contact stop');
     assert.match(src.slice(stopBlock, stopBlock + 300), /Can't reach it from here\./);
+    // the tap watcher's own toast reads the same, and the notification layer shows one copy
     const game = readFileSync(join(js, 'core/game.js'), 'utf8');
-    assert.match(game, /__walkStopToastAt \|\| -1e9\) < 3000\) return;/);
+    assert.match(game, /"Can't reach it from here\."/);
 });
