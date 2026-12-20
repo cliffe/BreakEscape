@@ -3321,6 +3321,44 @@ def check_lure_fields(json_data)
   issues
 end
 
+# Types whose handleObjectInteraction branch returns before the generic `locked === true`
+# check (public/break_escape/js/systems/interactions.js, around the lock test). A lock on
+# one of these is ignored in play. Left out: mail_terminal and ops_log_terminal (each
+# checks locked itself), container types that go through handleUnlock, inventory-only
+# tools (ble_scanner, bluetooth_scanner, fingerprint_kit, rfid_cloner, keycard, code_device)
+# whose world click still reaches the generic check, and phone (a desk phone still hits it).
+# Flags such as networkJack, wifiAp and wifiTwin also skip the check; they are not types.
+# The drift test in test/unit/validate_typed_lock_ignored_test.rb re-reads interactions.js.
+LOCK_IGNORED_OBJECT_TYPES = %w[
+  alarm_panel authenticator-device backup_recovery case-file cms_terminal command_board
+  coverage_decision_form drug_library_terminal emergency-button exercise-station
+  flag-station flag_station forensic_data_platform infusion_pump kiosk lab-workstation
+  launch-device lockpick lockpickset log_filter_terminal ncsc_brief
+  network-segmentation-map network_architecture network_link network_segmentation_map
+  notepad osint-workstation page-builder phone_friendface report-workstation rogue-ap
+  scada_historian shredder siem_dashboard sis_config_panel triage-workstation
+  vm-launcher vm_launcher warranty_checklist workstation
+].freeze
+
+def check_typed_lock_ignored(json_data)
+  issues = []
+  walk = lambda do |node, path|
+    case node
+    when Array then node.each_with_index { |n, i| walk.call(n, "#{path}[#{i}]") }
+    when Hash
+      type = node['type']
+      if node['locked'] == true && type.is_a?(String) && LOCK_IGNORED_OBJECT_TYPES.include?(type)
+        oid = node['id'].is_a?(String) && !node['id'].empty? ? node['id'] : path
+        issues << "⚠️ WARNING: object '#{oid}' (type '#{type}') has locked: true, " \
+                  "but the game ignores the lock for that type."
+      end
+      node.each { |k, v| walk.call(v, path.empty? ? k.to_s : "#{path}/#{k}") if v.is_a?(Hash) || v.is_a?(Array) }
+    end
+  end
+  walk.call(json_data, '')
+  issues
+end
+
 # A container with contents and no `locked` key, and a nested container the player cannot open.
 # The client reads a missing `locked` as a key lock (unlock-system.js), so a container that
 # means to be open must say `"locked": false`. Seven types already raise an error for this in
@@ -11625,6 +11663,7 @@ def run_validation(report, erb_path, schema_path, repo_root, options)
   run.call('check_combination_cryptex_locks') { check_combination_cryptex_locks(json_data) }
   run.call('check_dispenses_containers') { check_dispenses_containers(json_data) }
   run.call('check_lure_fields') { check_lure_fields(json_data) }
+  run.call('check_typed_lock_ignored') { check_typed_lock_ignored(json_data) }
   run.call('check_unopenable_containers') { check_unopenable_containers(json_data) }
   run.call('check_npc_held_containers') { check_npc_held_containers(json_data) }
   run.call('check_npc_held_locked_key') { check_npc_held_locked_key(json_data) }
