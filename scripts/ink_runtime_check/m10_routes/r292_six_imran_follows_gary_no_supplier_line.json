@@ -1,0 +1,34 @@
+{
+ "imports": {
+  "m02_completed": true
+ },
+ "steps": [
+  {
+   "note": "R5 t10 control: on the follows-Gary path HaX never said the phone line, so the supplier beat stays out."
+  },
+  {
+   "set": {
+    "outer_lock_open": true,
+    "database_outcome": "secured",
+    "console_choice": "stopped",
+    "ending": "arrest",
+    "imran_outcome": "talked_round"
+   }
+  },
+  {
+   "talk": "six",
+   "picks": [
+    "Go to Quintero",
+    "Go to Wendell",
+    "That's everyone",
+    "Put the phone",
+    "What did it cost"
+   ]
+  },
+  {
+   "notSaid": [
+    "Imran's supplier is still out there."
+   ]
+  }
+ ]
+}

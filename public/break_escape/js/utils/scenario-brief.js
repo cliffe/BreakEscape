@@ -9,7 +9,8 @@
 //                            scenarioBriefShown), so a reload doesn't reopen it.
 //                            A reload before it ever appeared still shows it.
 // The brief is added to the Notepad in every mode. A load that replays the credits raises no popup
-// (introduceScenario in helpers.js asks ui/load-gates.js willReplayCredits).
+// (introduceScenario in helpers.js asks ui/load-gates.js willReplayCredits), and neither does a
+// load after a KO Respawn (window.loadIsRespawn).
 
 /** Should the brief popup open on this load? */
 export function shouldShowBriefPopup(scenario, config = {}, gameState = {}) {

@@ -1,0 +1,38 @@
+{
+  "imports": {
+    "m05_recruiter_deal_accepted": true,
+    "m05_recruiter_deal_confessed": true
+  },
+  "globals": {
+    "noor_met": true,
+    "hax_confession_answer": "same_in_your_place"
+  },
+  "steps": [
+    {
+      "note": "t-N4: as r46 (deal accepted, Noor met) but the player confessed the deal to HaX in m05; the line needs no source, so the October-logs line must not play."
+    },
+    {
+      "talk": "debrief",
+      "picks": [
+        "It was in my pocket",
+        "No. Not about any of it",
+        "Hold it",
+        "The archive",
+        "Montana",
+        "Sign it",
+        "Just sign"
+      ]
+    },
+    {
+      "said": [
+        "Miss Haddad went home and rang her father",
+        "because of the names you sold"
+      ],
+      "notSaid": [
+        "Our logs say you gave it up",
+        "she does not know it",
+        "You never met her"
+      ]
+    }
+  ]
+}

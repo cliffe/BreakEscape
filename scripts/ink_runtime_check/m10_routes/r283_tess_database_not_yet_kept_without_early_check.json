@@ -1,0 +1,23 @@
+{
+ "steps": [
+  {
+   "note": "R5 m8: with no early check passed, the database menu still offers 'Not yet. I want to finish something.'"
+  },
+  {
+   "set": {
+    "tess_db_costs_said": true
+   }
+  },
+  {
+   "talk": "tesseract",
+   "knot": "database",
+   "picks": []
+  },
+  {
+   "said": [
+    "Wipe both.",
+    "Not yet. I want to finish something."
+   ]
+  }
+ ]
+}

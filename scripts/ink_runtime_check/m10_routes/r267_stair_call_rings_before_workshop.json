@@ -1,0 +1,17 @@
+{
+ "steps": [
+  {
+   "note": "PX R5 m5: the stair call still rings when the player has not yet gone down."
+  },
+  {
+   "set": {
+    "stair_open": true
+   }
+  },
+  {
+   "said": [
+    "@stair_call"
+   ]
+  }
+ ]
+}

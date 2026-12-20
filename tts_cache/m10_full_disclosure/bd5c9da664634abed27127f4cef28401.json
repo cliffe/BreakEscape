@@ -1,0 +1,13 @@
+{
+  "key": "bd5c9da664634abed27127f4cef28401",
+  "npc": "tunnel_guard",
+  "text": "That's more of you than they pay me for. I'm on my break.",
+  "voice": "Sadachbia",
+  "style": "Hired night security in a converted Montana bunker. Consistent General American accent throughout -- do not shift to any other accent. Bored, wary, paid not to ask questions.",
+  "language": "en-US",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m10_full_disclosure",
+  "source": "generate",
+  "generated": "2026-12-20",
+  "recorded_at": "2026-12-20T19:03:06Z"
+}

@@ -27,7 +27,8 @@ test('the handler tips teach Deduced after the first call, within 25 words a lin
     const stitch = ink.split('= deduced\n')[1].split('-> hub.choices')[0].trim().split('\n');
     assert.ok(stitch.length >= 1);
     for (const l of stitch) assert.ok(words(l) <= 25, l);
-    assert.match(ink, /\{ not deduced: -> deduced \}/);
+    assert.match(ink, /\{ not handler_tip_deduced_seen: -> deduced \}/); // a saved VAR, not a read count (survives reload)
+    assert.match(ink, /= deduced\n~ handler_tip_deduced_seen = true\n/);
     assert.doesNotMatch(ink, /Tidings is on it too/);
     assert.match(ink, /Some members post their dates on Tidings, on the library catalogue PC/);
 });

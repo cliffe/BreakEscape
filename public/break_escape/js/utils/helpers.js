@@ -34,8 +34,8 @@ export function introduceScenario() {
     // Add scenario brief as a regular note
     window.addNote("Mission Brief", gameScenario.scenario_brief, false);
 
-    // A KO Respawn reloads the page mid-mission; the brief is in the Notepad, so don't pop it up over the fight
-    if (popup && window.loadFollowsRespawn === true) {
+    // A KO Respawn reloads the page mid-mission (checkpoint or not); the brief is in the Notepad, so don't pop it up again
+    if (popup && (window.loadIsRespawn === true || window.loadFollowsRespawn === true)) {
         console.log('📋 Mission Brief popup skipped: this load follows a KO respawn (it is in the notepad)');
         return;
     }

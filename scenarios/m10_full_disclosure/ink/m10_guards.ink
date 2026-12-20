@@ -365,7 +365,7 @@ Victoria's man: Down on the grating, now!
 === hall_stand_down ===
 ~ hall_guards_stood_down = true
 Narrator: The raid team comes up the row behind you, weapons low.
-Guard: That's more of you than they pay me for. I didn't see anyone.
+Guard: That's more of you than they pay me for. I'm on my break.
 ~ grd_quiet = true
 #exit_conversation
 -> passed

@@ -1,0 +1,33 @@
+{
+ "steps": [
+  {
+   "note": "R5 t7: a miss with no talk ('volt_missed' alone) gets 'Still here. So's the shutter.', never 'I've told you all I know.'"
+  },
+  {
+   "set": {
+    "volt_missed": true
+   }
+  },
+  {
+   "talk": "voltage",
+   "picks": [
+    "Not yet"
+   ]
+  },
+  {
+   "talk": "voltage",
+   "picks": [
+    "Not yet"
+   ],
+   "reload": true
+  },
+  {
+   "said": [
+    "Still here. So's the shutter."
+   ],
+   "notSaid": [
+    "I've told you all I know."
+   ]
+  }
+ ]
+}

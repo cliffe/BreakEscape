@@ -7,6 +7,7 @@ INCLUDE m10_carryover_vars.ink
 VAR vos_l_quiet = false   // skip the re-entry line once after an exit
 VAR vos_l_seen = false    // the opener has played
 VAR vos_shock_said = false  // R4 m-3: "Who told you that" has played at the stand-aside pick; a re-pick skips it
+VAR vos_after_confirm = false // R5 t6: "Not yet." at the confirm was just said; the next menu hides "Give me a minute."
 VAR vos_card_thrown = false // U2: he has thrown his code card down as he was taken (a VAR so a reload keeps it)
 
 === start ===
@@ -61,15 +62,27 @@ Narrator: Fonoti is watching you from the lock.
 {outer_lock_open:
     -> vos_rest
 }
+// R5 t6: straight after "Then think. Not for long." the menu does not offer a second wait.
+~ temp skip_wait = vos_after_confirm
+~ vos_after_confirm = false
 + {vos_secret_known} [Your second buyer. The one you skim from.]
     // R4-M4: the pick opens the core door, so with Zero Day's share live he says
     // what that sends (and the player can wait) before it opens.
-    {(share_zero_day == "live" or share_zero_day == "traced") and not lock_warning_spoken:
+    // R5 m13: every live-share pick goes through the confirm. Already warned (HaX or Vos): one short line
+    // in place of the shock lines. A re-pick after "Not yet" (shock already said) goes straight to the confirm.
+    {
+    - (share_zero_day == "live" or share_zero_day == "traced") and not lock_warning_spoken:
         ~ lock_warning_said = true
         ~ lock_warning_spoken = true
         ~ vos_shock_said = true
         Pieter Vos: Who told you that. No. Don't. #delivery: after a pause, rattled
         Pieter Vos: If I go, the door opens and my delivery comes now instead of at four. Your business.
+        -> vos_stand_aside_confirm
+    - (share_zero_day == "live" or share_zero_day == "traced") and not vos_shock_said:
+        ~ vos_shock_said = true
+        Pieter Vos: You heard. I go, the door opens, the delivery comes now. #delivery: flat, resigned
+        -> vos_stand_aside_confirm
+    - share_zero_day == "live" or share_zero_day == "traced":
         -> vos_stand_aside_confirm
     }
     -> vos_stand_aside(vos_shock_said)
@@ -103,7 +116,7 @@ Narrator: Fonoti is watching you from the lock.
     -> vos_arrest
 + {not fonoti_ko and not lock_guard_stood_down and not nightshade_taken_in} [You're under arrest, Mr Vos. (Fonoti will fight you.)]
     -> vos_arrest
-+ [Give me a minute.]
++ { not skip_wait } [Give me a minute.]
     Pieter Vos: A minute. Not more. The order is timed, and so am I.
     ~ vos_l_quiet = true
     #exit_conversation
@@ -116,6 +129,7 @@ Narrator: Fonoti is watching you from the lock.
     -> vos_stand_aside(true)
 + [Not yet.]
     Pieter Vos: Then think. Not for long.
+    ~ vos_after_confirm = true
     -> vos_menu
 
 === vos_stand_aside(warned) ===

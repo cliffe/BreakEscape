@@ -44,17 +44,21 @@ VAR imran_names_said = false // R2-m6: the bench-log line has been said once on 
 }
 Imran Siddiqui: Read what's pinned over my bench. Then tell me which side's worse.
 + {casualty_sheet_read} [Someone corrected that sheet upwards, and he signed the old number.]
+    // R5 m14: only the two picks where he explains the sheet set the flag that completes the casualty task.
+    ~ imran_sheet_explained = true
     Imran Siddiqui: I saw the scribble. I thought it was somebody being clever.
     -> imran_margin
 + {not casualty_sheet_read} [I haven't read it yet. Tell me.]
-    Imran Siddiqui: Casualties. His own sums, in thousands. I build casings. Somebody else decides what goes in them.
+    ~ imran_sheet_explained = true
+    // R5 R2: this pick opens the sheet gates for Asante, Voltage and the Tesseract, so he says what those options name.
+    Imran Siddiqui: Casualties. His own sums, in thousands. Someone corrected them upwards and initialled it A.A. He signed his old number anyway.
+    Imran Siddiqui: I build casings. Somebody else decides what goes in them.
     -> imran_margin
 + [Whatever that sheet says, it's people. You'd be building it.]
     Imran Siddiqui: I build casings. Somebody else decides what goes in them.
     -> imran_margin
 
 = imran_margin
-~ imran_sheet_explained = true
 Imran Siddiqui: There's something else written in the margin, on a strip. Not plain English. Somebody here didn't like his sums either.
 ~ imran_heard = true
 -> imran_decide
@@ -99,7 +103,7 @@ agent_0x99: His phone has his supplier's number on it. Let him go and it goes wi
     -> imran_taken
 + [Give me a minute.]
     // F7 m1: the sheet he pointed at is the better thing to spend the minute on.
-    {casualty_sheet_read:
+    {casualty_sheet_read or imran_sheet_explained:
         Imran Siddiqui: Don't take long. Somebody'll ask why I've stopped soldering.
     - else:
         Imran Siddiqui: Read the sheet over my bench first. Then decide. Somebody'll ask why I've stopped soldering.

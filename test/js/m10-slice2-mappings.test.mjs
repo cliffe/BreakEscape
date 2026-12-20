@@ -44,7 +44,7 @@ test('hall sheet nudge is retired in place; exit mapping is appended last', () =
 
 test('door-log text lands on security_office entry, and the gallery jam fallback stays before the M16 sale mappings', () => {
     const maps = npcMappings('agent_0x99');
-    const desk = maps.find((l) => /That desk keeps a door log/.test(l));
+    const desk = maps.find((l) => /security office desk keeps a door log/.test(l));
     assert.ok(desk);
     assert.match(desk, /room_entered:security_office/);
     const jam = maps.find((l) => /The gallery jams my signal\. One room on your own/.test(l));

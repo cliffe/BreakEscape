@@ -1,0 +1,13 @@
+{
+  "key": "6d0f966adc3b4fcc46ae64f50c8f89f5",
+  "npc": "narrator",
+  "text": "He lets go of the dead key. His hands are empty.",
+  "voice": "Algenib",
+  "style": "Cinematic thriller narrator. Consistent British Received Pronunciation accent throughout -- do not shift to any other accent. Low, unhurried, grave. A Cold War bunker under Montana, and a man at a console who has been expecting you.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m10_full_disclosure",
+  "source": "generate",
+  "generated": "2026-12-20",
+  "recorded_at": "2026-12-20T19:03:43Z"
+}

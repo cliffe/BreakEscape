@@ -1,0 +1,13 @@
+{
+  "key": "70f4e413e51a97e116512f4ef8b2022b",
+  "npc": "farah_guard",
+  "text": "That's more of you than they pay me for. I'm on my break.",
+  "voice": "Zephyr",
+  "style": "Night-shift floor guard near the end of a long shift. Consistent General American accent throughout -- do not shift to any other accent. Tired and sharp.",
+  "language": "en-US",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m10_full_disclosure",
+  "source": "generate",
+  "generated": "2026-12-20",
+  "recorded_at": "2026-12-20T19:03:30Z"
+}

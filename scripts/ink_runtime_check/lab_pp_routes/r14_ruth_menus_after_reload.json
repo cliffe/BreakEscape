@@ -1,0 +1,21 @@
+{
+  "globals": {},
+  "steps": [
+    { "note": "Hear one route, one kit piece, one gadget and the letter, then a browser reload (VARs kept, visit counts 0): the spent options are not re-offered, the sticky ways back are." },
+    { "talk": "ruth", "knot": "start", "picks": ["So what am I actually proving", "Tell me about the keylogger", "OK, that's clear", "Walk me through the kit", "What's the hi-vis for", "And the gadgets", "The cloner and the cable", "Back to the rest of the kit", "OK, that's clear", "What are the ground rules", "Just the one letter", "OK, that's clear", "On my way."] },
+    { "talk": "ruth", "reload": "page", "knot": "hub", "picks": [] },
+    { "choices": { "has": ["Let's go back to the three routes.", "Let's go back to the kit.", "What are the ground rules?"], "lacks": ["So what am I actually proving?", "Walk me through the kit."] } },
+    { "talk": "ruth", "picks": ["Let's go back to the three routes."] },
+    { "choices": { "has": ["And dropping a device?", "Following staff through the door?"], "lacks": ["Tell me about the keylogger."] } },
+    { "talk": "ruth", "picks": ["And dropping a device", "Following staff through the door"] },
+    { "note": "Kit menu after the reload: the hi-vis piece is spent, the picks piece and the gadgets door are not." },
+    { "talk": "ruth", "picks": ["Let's go back to the kit."] },
+    { "choices": { "has": ["Any locks I need to deal with?", "And the gadgets?"], "lacks": ["What's the hi-vis for?"] } },
+    { "note": "Gadgets menu after the reload: the cloner is spent, the other two are not." },
+    { "talk": "ruth", "picks": ["And the gadgets?"] },
+    { "choices": { "has": ["What does the drop box do?", "And the rogue AP?"], "lacks": ["The cloner and the cable?"] } },
+    { "note": "Letter after the reload: spent; the sticky scope answer is still there." },
+    { "talk": "ruth", "picks": ["Back to the rest of the kit", "OK, that's clear", "What are the ground rules"] },
+    { "choices": { "has": ["What's off limits, and what's fair game?"], "lacks": ["Just the one letter?"] } }
+  ]
+}

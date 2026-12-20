@@ -1,0 +1,31 @@
+{
+ "steps": [
+  {
+   "note": "R5 m11: without hax_rest_promised the executed close keeps only the board text."
+  },
+  {
+   "set": {
+    "outer_lock_open": true,
+    "database_outcome": "secured",
+    "console_choice": "stopped",
+    "ending": "executed"
+   }
+  },
+  {
+   "talk": "six",
+   "picks": [
+    "Look at the screen",
+    "Say nothing",
+    "Say nothing"
+   ]
+  },
+  {
+   "said": [
+    "I'll be at the board. I don't know what I'll say."
+   ],
+   "notSaid": [
+    "I was going to tell you about the night he left."
+   ]
+  }
+ ]
+}
