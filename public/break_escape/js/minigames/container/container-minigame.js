@@ -2792,16 +2792,22 @@ export class ContainerMinigame extends MinigameScene {
             // room change): then the reader does not open over it. The return is cleared and the
             // notice said once.
             const here = window.MinigameFramework?.currentMinigame;
-            const stale = window.pendingContainerReturn !== state || !!(here && here !== this);
+            // The player's own X or Esc during the add (closedByPlayer) counts as stale too
+            const stale = window.pendingContainerReturn !== state || !!(here && here !== this)
+                || this.closedByPlayer === true;
             // 'busy' is this window itself on a first click; another minigame is `stale` above
             const why = stale ? null : window.containerReturnBlocked?.(null, true);
             const blocked = !!why && why !== 'busy';
             if (firstClick && !stale) this.complete(false);
-            if (takeSlot?.dataset) delete takeSlot.dataset.taking;
-            if (stale || blocked) {
+            const aborted = stale || blocked;
+            // A file already dropped from contents keeps its slot shut if this window stays open
+            if (takeSlot?.dataset && !(aborted && state.takenAtOpen)) delete takeSlot.dataset.taking;
+            if (aborted) {
                 if (window.pendingContainerReturn === state) window.pendingContainerReturn = null;
                 state.takeNoticeShown = true;
-                window.gameAlert?.(state.takeNotice, 'info', FILE_NOTICE_TITLE, 3000);
+                // The note's own notice was held back for the row this reader would have drawn
+                window.gameAlert?.([pageOpts?.notice, state.takeNotice].filter(Boolean).join(' · '),
+                    'info', FILE_NOTICE_TITLE, 3000);
                 return;
             }
         }

@@ -489,9 +489,9 @@ test('delta m3b: a blocked note -> file hand-off toasts both notices once, joine
     await click(0);
     log.addDelayMs = 250;
     nextBtn().click();
-    await settle(50);
+    await settle(300);       // the note's add answered and the file's add is out
     window.containerReturnBlocked = () => 'hit';
-    await settle(500);
+    await settle(400);
     delete window.containerReturnBlocked;
     assert.equal(log.fileOpens.length, 0);
     const said = log.alerts.filter(a => /rota\.txt/.test(a.m));

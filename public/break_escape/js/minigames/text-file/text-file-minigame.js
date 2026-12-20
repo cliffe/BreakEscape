@@ -444,7 +444,8 @@ export class TextFileMinigame extends MinigameScene {
         if (next) next.disabled = this._paging || at >= entries.length - 1;
         if (notice === undefined) return;
         if (this.pcMonitor) {
-            if (notice) this.notify(notice, !/^Failed/.test(notice), 4000);
+            // A joined notice ("Added ... · Failed ...") fails if any part of it did
+            if (notice) this.notify(notice, !/(^|·\s*)Failed/.test(notice), 4000);
             else {
                 const line = this.gameContainer.querySelector('.pc-file-message');
                 if (line) line.textContent = '';
