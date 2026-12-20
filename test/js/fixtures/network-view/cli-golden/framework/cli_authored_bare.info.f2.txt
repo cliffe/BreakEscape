@@ -3,5 +3,5 @@
 [head|Target: ]files01 (10.20.0.10), port 445, filehold
 [head|Finding: ]f2
 [head|Status: ]Unconfirmed
-[head|Risk: ]Out of date High
+[head|Risk: ]Unpatched High
 [head|Summary: ]The service reports an older build number.

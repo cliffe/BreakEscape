@@ -137,6 +137,17 @@ module BreakEscape
       { status: :ok, body: { steps: steps } }
     end
 
+    # POST deduction/reach (EH1 "gone quiet"). Read-only, takes no params, stores nothing: { quiet: [cell ids], closed: [cell ids, only when any], case: }.
+    # Cell ids only, the same for every role.
+    def do_deduction_reach!(_params)
+      return deduction_no_case unless deduction_case?
+
+      view = deduction_client_case
+      body = { quiet: view['quiet'] || [], case: view }
+      body[:closed] = view['closedCells'] if view['closedCells']
+      { status: :ok, body: body }
+    end
+
     private
 
     # The browser closes a reveal chat early by setting `pq_<quest>_seen`, so the quest_reveal action carries the

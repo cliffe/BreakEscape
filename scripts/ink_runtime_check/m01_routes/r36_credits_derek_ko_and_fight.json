@@ -1,0 +1,103 @@
+{
+ "steps": [
+  {
+   "note": "R36: credits after an unprovoked KO. An unprovoked KO overwrites final_choice with 'fight' and sets derek_ko_unprovoked, even after surrender or arrest; exactly one Derek row ('Knocked out') shows. A real fight shows only 'Neutralised'."
+  },
+  {
+   "set": {
+    "derek_confronted": true,
+    "derek_fight_triggered": false,
+    "derek_surrendered": false,
+    "derek_ko_unprovoked": true,
+    "final_choice": "fight"
+   }
+  },
+  {
+   "credits": true
+  },
+  {
+   "said": [
+    "DEREK LAWSON: Knocked out"
+   ],
+   "notSaid": [
+    "DEREK LAWSON: Neutralised",
+    "DEREK LAWSON: Surrendered",
+    "DEREK LAWSON: Arrested",
+    "DEREK LAWSON: Refused to cooperate",
+    "DEREK LAWSON: Exposed"
+   ]
+  },
+  {
+   "set": {
+    "derek_confronted": true,
+    "derek_fight_triggered": false,
+    "derek_surrendered": true,
+    "derek_ko_unprovoked": true,
+    "final_choice": "fight"
+   }
+  },
+  {
+   "credits": true
+  },
+  {
+   "said": [
+    "DEREK LAWSON: Knocked out"
+   ],
+   "notSaid": [
+    "DEREK LAWSON: Neutralised",
+    "DEREK LAWSON: Surrendered",
+    "DEREK LAWSON: Arrested",
+    "DEREK LAWSON: Refused to cooperate",
+    "DEREK LAWSON: Exposed"
+   ]
+  },
+  {
+   "set": {
+    "derek_confronted": true,
+    "derek_fight_triggered": false,
+    "derek_surrendered": false,
+    "derek_ko_unprovoked": true,
+    "final_choice": "fight"
+   }
+  },
+  {
+   "credits": true
+  },
+  {
+   "said": [
+    "DEREK LAWSON: Knocked out"
+   ],
+   "notSaid": [
+    "DEREK LAWSON: Neutralised",
+    "DEREK LAWSON: Surrendered",
+    "DEREK LAWSON: Arrested",
+    "DEREK LAWSON: Refused to cooperate",
+    "DEREK LAWSON: Exposed"
+   ]
+  },
+  {
+   "set": {
+    "derek_confronted": true,
+    "derek_fight_triggered": true,
+    "derek_surrendered": false,
+    "derek_ko_unprovoked": false,
+    "final_choice": "fight"
+   }
+  },
+  {
+   "credits": true
+  },
+  {
+   "said": [
+    "DEREK LAWSON: Neutralised"
+   ],
+   "notSaid": [
+    "DEREK LAWSON: Surrendered",
+    "DEREK LAWSON: Arrested",
+    "DEREK LAWSON: Refused to cooperate",
+    "DEREK LAWSON: Exposed",
+    "DEREK LAWSON: Knocked out"
+   ]
+  }
+ ]
+}
