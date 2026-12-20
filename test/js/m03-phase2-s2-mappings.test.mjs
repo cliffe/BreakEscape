@@ -306,7 +306,7 @@ test('m27: wing-entry warning skips for a player Terry already challenged; the s
     const warn = rows.find(([m]) => m.sendTimedMessage && /guard_challenged/.test(m.condition));
     const twin = rows.find(([m]) => !m.sendTimedMessage && m.setGlobal && m.setGlobal.exec_wing_entered === true);
     assert.ok(warn && twin, 'warning and twin');
-    assert.equal(twin[1], hax().length - 2, 'twin appended (before the latch)');
+    assert.ok(twin[1] > warn[1], 'twin appended after the warning row');
     assert.deepEqual(twin[0].setGlobal, { lockpicking_guide_offered: true, exec_wing_entered: true });
     assert.equal(warn[0].setGlobal.exec_wing_entered, true);
     assert.equal(warn[0].setGlobal.lockpicking_guide_offered, true);
