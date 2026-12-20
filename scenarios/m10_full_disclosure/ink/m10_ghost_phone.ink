@@ -116,6 +116,7 @@ You turned me down. Why?
 }
 I have a share of that database, two hours before the release. Five buyers want it, and one will use it on hospitals.
 It's my leaving fee. After tonight I'm gone, and nobody will find me.
+Somebody in that room should know before it goes, and I'd like to be talked out of it.
 agent_0x99: If Ghost sells, the release console can kill that share. It can only kill one share tonight.
 -> selling_menu
 
@@ -146,7 +147,6 @@ Not from you. You don't get to ask me about hospitals.
 ~ ghost_sale = "stopped"
 ~ ghost_call_done = true
 I've done a hospital once. I didn't like who I was after. #delivery: quietly, to nobody in particular
-No. I'd rather not leave on that. #delivery: a pause after the no
 I'm not selling. A clean exit, for once.
 -> ghost_close_und
 
