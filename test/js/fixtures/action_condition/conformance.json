@@ -1379,6 +1379,78 @@
     false,
     false
    ]
+  },
+  {
+   "condition": "globalVars.p === 'a\\\\'",
+   "wellFormed": true,
+   "globals": [
+    {
+     "p": "a\\"
+    },
+    {
+     "p": "a\\\\"
+    },
+    {
+     "p": "a"
+    },
+    {}
+   ],
+   "results": [
+    true,
+    false,
+    false,
+    false
+   ]
+  },
+  {
+   "condition": "globalVars.p === 'a\\'",
+   "wellFormed": true,
+   "globals": [
+    {
+     "p": "a\\"
+    },
+    {
+     "p": "a\\'"
+    },
+    {
+     "p": "a"
+    },
+    {}
+   ],
+   "results": [
+    true,
+    false,
+    false,
+    false
+   ]
+  },
+  {
+   "condition": "globalVars.p === 'a\\' && globalVars.q === 'b' || globalVars.p === 'a\\\\' && globalVars.q",
+   "wellFormed": true,
+   "globals": [
+    {
+     "p": "a\\",
+     "q": "b"
+    },
+    {
+     "p": "a\\",
+     "q": ""
+    },
+    {
+     "p": "a\\",
+     "q": true
+    },
+    {
+     "p": "a",
+     "q": "b"
+    }
+   ],
+   "results": [
+    true,
+    false,
+    true,
+    false
+   ]
   }
  ]
 }
