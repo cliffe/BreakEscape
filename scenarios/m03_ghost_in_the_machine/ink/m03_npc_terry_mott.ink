@@ -954,9 +954,14 @@ Terry Mott: Picks. Right. We're done talking. #delivery: properly angry now, his
 #display:guard-hostile
 ~ terry_menu_pending = "hear"
 #set_global:terry_menu_pending:hear
-Narrator: His hand comes off the radio.
-Terry Mott: Ms. Sterling signs my wages. She never said you could be in this wing after hours. #delivery: tight and still angry, but listening now, low and clipped, South London kept plain Every word clearly enunciated, his South London accent and age kept.
-Terry Mott: Leave now and I won't call it in. #delivery: grudging, quieter, the bargain offered once Every word clearly enunciated, his South London accent and age kept.
+// The bargain is only honest while he has not rung it in yet.
+{ guard_police_called:
+    Terry Mott: Too late for that. I've rung it in. Leave now, before they get here. #delivery: hard and tired, low and clipped, no bargain left in it Every word clearly enunciated, his South London accent and age kept.
+- else:
+    Narrator: His hand comes off the radio.
+    Terry Mott: Ms. Sterling signs my wages. She never said you could be in this wing after hours. #delivery: tight and still angry, but listening now, low and clipped Every word clearly enunciated, his South London accent and age kept.
+    Terry Mott: Leave now and I won't call it in. #delivery: grudging, quieter, the bargain offered once Every word clearly enunciated, his South London accent and age kept.
+}
 + [Alright, I'm going.]
     ~ ordered_out = true
     ~ threat_heard = true
