@@ -2844,9 +2844,9 @@ export class ContainerMinigame extends MinigameScene {
                 scenarioData: item,
                 name: item.type,
                 objectId: `temp_${Date.now()}`,
-                _readApplied: true,
                 ...this.childExtras(),
-                ...this.pcScreenExtras()
+                ...this.pcScreenExtras(),
+                _readApplied: true
             };
             
             // Delegate to main game's handler for viewing/reading items (notes, phone, files, etc.)
@@ -2934,9 +2934,9 @@ export class ContainerMinigame extends MinigameScene {
             scenarioData: item,
             name: item.type,
             objectId: `temp_${Date.now()}`,
-            _readApplied: true,
             ...this.childExtras(),
-            ...this.pcScreenExtras()
+            ...this.pcScreenExtras(),
+            _readApplied: true
         };
         if (handedDesktop) {
             tempSprite.desktopBackFrom = handedDesktop;

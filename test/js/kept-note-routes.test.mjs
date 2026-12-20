@@ -253,6 +253,10 @@ test('m1 container: a kept note taken from a container gets one "Picked up" toas
     assert.equal(toasts.filter(t => /notes/.test(t[0])).length, 0, 'not announced as a Notepad note');
     assert.equal(eventsOf().length, 1);
     assert.equal(window.gameState.notes.length, 0);
+    // The held copy is a new tray item: no read flag carries over from the container's hand-off.
+    handleObjectInteraction(window.inventory.items[0]);
+    await settle();
+    assert.equal(varEmits('sheet_read'), 2, 'a tray reopen of a container note fires once more');
 });
 
 // m2: give_item reward, NPC gift, reload restore, gameDisplay world note
