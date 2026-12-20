@@ -1,7 +1,7 @@
 // Re-talk bug: an in-person NPC whose knot ends `line / #exit_conversation / -> DONE` was
 // saved before the tag line was read (Esc, X or a reload right after the reply), so the
 // restored story had canContinue true. The next talk continued into the DONE and showed
-// "(End of conversation - press Space or ESC to exit)" and nothing else (m01 Fatima, live game 8153).
+// the end line and nothing else (m01 Fatima, live game 8153).
 // A resumed reopen with nothing left but the end now restarts the NPC's knot like any
 // other finished story, and the empty result's tags are dropped. The phone path
 // (_showRestoredThread) had the same gap.
@@ -36,7 +36,7 @@ globalThis.Audio = window.Audio = FakeAudio;
 globalThis.inkjs = createRequire(import.meta.url)(join(root, 'public/break_escape/assets/vendor/ink.js'));
 const imp = (rel) => import(pathToFileURL(join(js, rel)).href);
 
-const { PersonChatMinigame } = await imp('minigames/person-chat/person-chat-minigame.js');
+const { PersonChatMinigame, END_PROMPT } = await imp('minigames/person-chat/person-chat-minigame.js');
 const { resumedStoryHadOnlyTheEnd } = await imp('minigames/person-chat/person-chat-reopen.js');
 const { default: PhoneChatConversation } = await imp('minigames/phone-chat/phone-chat-conversation.js');
 const { PhoneChatMinigame } = await imp('minigames/phone-chat/phone-chat-minigame.js');
@@ -129,7 +129,7 @@ test('restartOnRetalk:false still shows the old end message (one-shot scenes unc
     conv.restoreState(await savedBeforeTheTagIsRead(fatimaJson, npc.id, npc));
     const { mg, shown } = reopenedChat({ conv, npc, restartOnRetalk: false });
     mg.showCurrentDialogue();
-    assert.deepEqual(shown.over, ['(End of conversation - press Space or ESC to exit)']);
+    assert.deepEqual(shown.over, [END_PROMPT]);
 });
 
 test('a first display (not a reopen) of an ended story is left alone', async () => {
