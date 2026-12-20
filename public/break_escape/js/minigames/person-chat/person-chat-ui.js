@@ -479,6 +479,16 @@ export default class PersonChatUI {
         
         // Reset continue button state
         this.hasContinued = false;
+        this.setContinueLabel('Skip');
+    }
+
+    /**
+     * Relabel the bottom button ("Skip" on a line, "Close" on the conversation-over line).
+     * @param {string} text - New label
+     */
+    setContinueLabel(text) {
+        const label = this.elements.continueButton?.querySelector('.person-chat-continue-label');
+        if (label) label.textContent = text;
     }
     
     /**
