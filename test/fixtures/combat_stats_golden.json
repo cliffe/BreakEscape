@@ -7455,6 +7455,13 @@
    "hostile": {},
    "defaultNpcs": []
   },
+  "test_reopen_counter": {
+   "fightDifficulty": "story",
+   "hostile": {},
+   "defaultNpcs": [
+    "reopen_ruth"
+   ]
+  },
   "test_reply_board": {
    "fightDifficulty": "story",
    "hostile": {},
