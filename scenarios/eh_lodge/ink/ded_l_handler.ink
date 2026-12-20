@@ -42,13 +42,13 @@ VAR pq_ded_l_hargreaves_handed = false
 VAR pq_ded_l_hargreaves_revealed = false
 VAR pq_ded_l_hargreaves_beaten = false
 VAR pq_ded_l_hargreaves_wronged = false
-// Written by the engine on every call (README_ink_best_practices "How the call came about")
-VAR call_answer_seconds = 0
 VAR handler_tip_talk_seen = false // the tips are saved VARs, not stitch read counts (a reload must not re-offer a spent tip)
 VAR handler_tip_forum_seen = false
 VAR handler_tip_key_seen = false
 VAR handler_tip_deduced_seen = false
 VAR handler_errands_told = false
+// Written by the engine on every call (README_ink_best_practices "How the call came about")
+VAR call_answer_seconds = 0
 VAR call_is_callback = false
 
 === function any_public ===
