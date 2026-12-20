@@ -162,9 +162,9 @@ check('landscape call: the latest call-subtitle is display:block and outranks th
     const shown = bySel(T + '.call-subtitle');
     assert.ok(shown && /display:\s*block/.test(shown.body));
     assert.ok(cmpSpec(spec(shown.selector), spec(baseHide.selector)) > 0, `${spec(shown.selector)} vs ${spec(baseHide.selector)}`);
-    // the older-subtitle rule beats the block rule, so only the latest shows
+    // the older-subtitle rule only dims: the whole call stays in the thread (scrollable)
     const older = bySel(T + '.call-subtitle:has(~ .call-subtitle)');
-    assert.ok(older && /display:\s*none/.test(older.body));
+    assert.ok(older && /opacity:\s*0\.65/.test(older.body) && !/display:\s*none/.test(older.body));
     assert.ok(cmpSpec(spec(older.selector), spec(shown.selector)) > 0);
 });
 check('landscape call: tells are hidden by a plain rule and :has() rules are split out (n1)', () => {
@@ -394,8 +394,9 @@ check('desktop-height call: the thread shows the latest subtitle plus the tell d
     assert.match(latest.body, /display:\s*block/);
     beats(CH + ' .messages-container > .call-subtitle', base);
     const older = D(CH + ' .messages-container > .call-subtitle:has(~ .call-subtitle)');
-    assert.match(older.body, /display:\s*none/);
-    assert.ok(cmpSpec(spec(older.selector), spec(latest.selector)) > 0, 'older-subtitle hide beats the latest-subtitle show');
+    assert.match(older.body, /opacity:\s*0\.65/);
+    assert.doesNotMatch(older.body, /display:\s*none/, 'earlier call lines stay visible');
+    assert.ok(cmpSpec(spec(older.selector), spec(latest.selector)) > 0, 'older-subtitle dim beats the latest-subtitle show');
     // appendTellBubbles adds the tell when the reply is scored, before the contact answers: it sits BEFORE the contact's line
     const before = CH + ':has(.se-chat-header) .messages-container > .pretext-tell:has(+ .call-subtitle:last-child)';
     const trailing = CH + ':has(.se-chat-header) .messages-container > .pretext-tell:last-child';
@@ -516,9 +517,9 @@ check('jsdom: in the real thread order (Dev, You, tell, Dev) the tell before Dev
     const tellSel = (D(CH + ':has(.se-chat-header) .messages-container > .pretext-tell:has(+ .call-subtitle:last-child), ' + CH + ':has(.se-chat-header) .messages-container > .pretext-tell:last-child')).selector;
     const hideSel = D(CH + ' .messages-container > .call-subtitle:has(~ .call-subtitle)').selector;
     assert.ok(d.getElementById('tell').matches(tellSel), 'the tell before Dev\'s latest line is shown');
-    assert.ok(d.getElementById('you').matches(hideSel), 'You is hidden');
-    assert.ok(d.getElementById('dev1').matches(hideSel), 'older Dev line is hidden');
-    assert.ok(!d.getElementById('dev2').matches(hideSel), 'Dev\'s latest line is not hidden');
+    assert.ok(d.getElementById('you').matches(hideSel), 'You is dimmed (still shown)');
+    assert.ok(d.getElementById('dev1').matches(hideSel), 'older Dev line is dimmed (still shown)');
+    assert.ok(!d.getElementById('dev2').matches(hideSel), 'Dev\'s latest line is not dimmed');
     assert.ok(!d.getElementById('you').matches(tellSel), 'the tell rule does not match a subtitle');
     const d2 = doc('<div class="phone-call-mode"><div id="conversation-view" class="call-has-choices"><div class="se-chat-header"></div><div class="messages-container"><div class="call-subtitle" id="dev"></div><div class="pretext-tell" id="tell"></div></div></div></div>');
     assert.ok(d2.getElementById('tell').matches(tellSel), 'a trailing tell shows');

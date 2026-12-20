@@ -1176,7 +1176,8 @@
     }
     .phone-call-mode #conversation-view.call-has-choices .messages-container > :not(.call-subtitle) { display: none; }
     .phone-call-mode #conversation-view.call-has-choices .messages-container > .call-subtitle { display: block; opacity: 1; }
-    .phone-call-mode #conversation-view.call-has-choices .messages-container > .call-subtitle:has(~ .call-subtitle) { display: none; }
+    .phone-call-mode #conversation-view.call-has-choices .messages-container > .call-subtitle:has(~ .call-subtitle) { opacity: 0.65; }
+    .phone-call-mode #conversation-view.call-has-choices .messages-container > :first-child { margin-top: 0; }
     .phone-call-mode #conversation-view.call-has-choices:has(.se-chat-header) .messages-container > .pretext-tell:has(+ .call-subtitle:last-child),
     .phone-call-mode #conversation-view.call-has-choices:has(.se-chat-header) .messages-container > .pretext-tell:last-child {
         display: block;
@@ -1602,13 +1603,14 @@
         overflow-y: auto;
         white-space: normal;
     }
-    /* Only the latest subtitle shows: tells and earlier lines are hidden. Three rules, so a browser
-       without :has() still hides the tells. The latest subtitle is display:block so it beats the
+    /* Every subtitle of the call stays in the thread (scroll up to re-read; earlier lines are dimmed).
+       Tells stay hidden. Three rules, so a browser without :has() still hides the tells. Subtitles are display:block so they beat the
        base "hide all but the last two children" rule: with two or more tells after the contact's
        line (a reopened pretext call) it would otherwise be hidden and the thread would go blank. */
     .phone-call-mode #conversation-view .messages-container > :not(.call-subtitle) { display: none; }
     .phone-call-mode #conversation-view .messages-container > .call-subtitle { display: block; opacity: 1; }
-    .phone-call-mode #conversation-view .messages-container > .call-subtitle:has(~ .call-subtitle) { display: none; }
+    .phone-call-mode #conversation-view .messages-container > .call-subtitle:has(~ .call-subtitle) { opacity: 0.65; }
+    .phone-call-mode #conversation-view .messages-container > :first-child { margin-top: 0; }
     /* Influence-bar calls: the newest tell, when it is the last child (it trails the contact's line),
        shows beneath it as compact teaching feedback. Older tells stay hidden and are display:none, so
        only the newest tell is in the accessibility tree. After a reply the thread shows "YOU: ..."
@@ -2075,8 +2077,9 @@
     flex: 0 0 auto;
     min-height: 110px;
     max-height: 190px;
-    overflow: hidden;
-    justify-content: flex-end;
+    overflow-x: hidden;
+    overflow-y: auto;
+    justify-content: flex-start;
     gap: 6px;
     padding: 12px 16px;
     background: rgba(0, 0, 0, 0.12);
@@ -2115,6 +2118,13 @@
     font-size: 16px;
     opacity: 0.5;
 }
+
+/* The whole call stays readable: every subtitle shows (after the rule above, same weight, so it
+   wins), earlier ones dimmed, the thread scrolls and sits at the bottom. margin-top:auto on the
+   first child bottom-aligns a short call and still lets a long one scroll to its first line. */
+.phone-call-mode .messages-container > .call-subtitle { display: block; }
+.phone-call-mode .messages-container > .call-subtitle:has(~ .call-subtitle) { opacity: 0.65; }
+.phone-call-mode .messages-container > :first-child { margin-top: auto; }
 
 /* Nobody types on a call */
 .phone-call-mode .typing-indicator {

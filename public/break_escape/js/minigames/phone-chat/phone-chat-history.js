@@ -46,6 +46,38 @@ export default class PhoneChatHistory {
     }
     
     /**
+     * A call's opening line that the thread already holds. A contact's home knot is preloaded
+     * into its thread, and a call that opens another knot (a ringer call's `ring_call`) says
+     * the same greeting again, so the history read "IT desk. How can I help?" twice. Looks
+     * for a not-yet-matched preloaded row in the thread's trailing run of preloaded rows
+     * with this text; a later row of any type (a missed call, a timed text, a bark) ends
+     * that run. When found the row is matched (once), marked read, and returned so the
+     * caller records nothing new. False when the thread has no such row, so a line that
+     * is the only copy is always written.
+     * @param {string} type - 'npc' for a contact's line; any other type never matches
+     * @param {string} text - the line as the story printed it
+     * @returns {Object|false} the claimed history row, or false
+     */
+    claimPreloadedRepeat(type, text) {
+        if (type !== 'npc') return false;
+        const want = String(text ?? '').trim();
+        if (!want) return false;
+        const rows = this.loadHistory();
+        let start = rows.length;
+        while (start > 0 && rows[start - 1] && rows[start - 1].preloaded === true) start--;
+        this._claimedPreloaded = this._claimedPreloaded || new Set();
+        for (let i = start; i < rows.length; i++) {
+            const row = rows[i];
+            if (row && row.type === 'npc' && !this._claimedPreloaded.has(row) && String(row.text).trim() === want) {
+                this._claimedPreloaded.add(row);
+                row.read = true;
+                return row;
+            }
+        }
+        return false;
+    }
+
+    /**
      * Add a message to the conversation history
      * @param {string} type - Message type ('npc' or 'player')
      * @param {string} text - Message text
