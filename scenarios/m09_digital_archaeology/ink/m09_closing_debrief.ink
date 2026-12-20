@@ -287,8 +287,8 @@ Director Magnus Netherton: Then I sign, and that is the night closed. Anything e
     // Warned back in October (m05's badge log runs 16 Sep to 6 Oct): she knew what she was on before tonight.
     Director Magnus Netherton: Miss Haddad went home at the end of her shift. She knew what list she was on before you arrived.
 - noor_met and m05_recruiter_deal_accepted:
-    // t14: the October deal did not take her off the list, so she is not "unaware".
-    Director Magnus Netherton: Miss Haddad went home and rang her father. She is still on the Recruiter's list, and the October deal did not take her off it.
+    // t14: in m05 the player sold the TalentStack list to the Recruiter; the cost lands here.
+    Director Magnus Netherton: Miss Haddad went home and rang her father. She is still on the Recruiter's list. You let that list go in October.
 - noor_met:
     Director Magnus Netherton: Miss Haddad went home and rang her father. She is still on the Recruiter's list, and she does not know it.
 // Playtest R1 C-m-6: a player who never met her hears who she is.
