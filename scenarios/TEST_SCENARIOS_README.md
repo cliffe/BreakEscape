@@ -239,11 +239,7 @@ Additional test scenarios to create:
 
 ## test_phone_calls (phone calls track, slice A2b onwards)
 
-Engine trial for incoming calls that ring. One office, levers that ring each caller, and a person NPC for the opening briefing and the debrief a call hands over to. 5. Deferred save: raise the lock-down with the chat open, reload the page with the chat still open (the Guard's warning is held, so it is not saved), raise it again, then close the chat. Expected: the Guard speaks once.
-
-The Guard has its own small ink (`ink/guard.ink`), so talking to the Guard does not offer the lock-down choices.
-
-Compile its ink with `scripts/compile-ink.sh test_phone_calls`. Start it with `--set skip_timed=false` to hear the timed caller; the opening briefing plays first and `caller_basic` rings 3 s after it closes.
+Engine trial for incoming calls that ring. One office, levers that ring each caller, and a person NPC for the opening briefing and the debrief a call hands over to. Compile its ink with `scripts/compile-ink.sh test_phone_calls`. Start it with `--set skip_timed=false` to hear the timed caller; the opening briefing plays first and `caller_basic` rings 3 s after it closes.
 
 | Contact | Shows |
 |---|---|
@@ -289,5 +285,8 @@ The bark half checks that a once-only bark counts as fired only when it is heard
 2. Still in the chat, choose "Say you were wrong, stand it down." (`alarm_armed` goes false), then "That's all." and close the chat. The held warning is stale on release and is dropped silently. Expected: no Guard bubble, and the once-only flag is given back.
 3. Talk to Dana again, raise the lock-down again and close the chat. Expected: the Guard says "Lock-down warning: stay clear of the east corridor." once.
 4. Talk to Dana a third time and raise it again. Expected: silence (the line was heard, so the flag is spent). Reload after step 3 and raise it again: still silent (saved when shown).
+5. Deferred save: in a fresh game, raise the lock-down with Dana's chat open, then reload the page with the chat still open. The Guard's warning was held, so it was not saved. Raise it again and close the chat. Expected: the Guard speaks once.
+
+The Guard has its own small ink (`ink/guard.ink`), so talking to the Guard does not offer the lock-down choices.
 
 Compile its ink with `scripts/compile-ink.sh test_timed_text_hold`. Unit cover: `test/js/bark-once-on-show.test.mjs`.
