@@ -13,7 +13,7 @@ import PhoneChatConversation from './phone-chat-conversation.js';
 import PhoneChatHistory from './phone-chat-history.js';
 import InkEngine from '../../systems/ink/ink-engine.js';
 import { attachPretext } from '../person-chat/person-chat-pretext.js';
-import { processGameActionTags, pushSetGlobalsToStory, isVerdictTag, pushDeductionGlobalsToStory, choiceAsksEnding, confirmEndingBeforeChoice } from '../helpers/chat-helpers.js';
+import { processGameActionTags, pushSetGlobalsToStory, isVerdictTag, pushDeductionGlobalsToStory, choiceAsksEnding, confirmEndingBeforeChoice, holdChoicesWhileAsking } from '../helpers/chat-helpers.js';
 import { partitionSlowTags } from '../person-chat/person-chat-pending-reply.js';
 import { classifyPhoneLine, displayPhoneLine, phoneStepLines } from './phone-chat-speaker.js';
 import { choiceIndexFromKey, menuShouldLapse, isKeepOpenTag } from './phone-chat-choices.js';
@@ -604,6 +604,7 @@ export class PhoneChatMinigame extends MinigameScene {
     async openConversation(npcId) {
         this._resetSkip();   // a skip pressed in the last thread must not carry into this one
         this._ringerFirstLineShown = false;
+        this._endingVisit = null;   // each thread or connected call is one visit: a "Keep going" elsewhere does not carry
         // The phone was closed before this ran (a deferred reopen, e.g. back from notes)
         if (!this.gameState.isActive) return;
         const npc = this.npcManager.getNPC(npcId);
@@ -1903,33 +1904,21 @@ export class PhoneChatMinigame extends MinigameScene {
         if (!choiceAsksEnding(askedTags)) return true;
         const asking = this.conversation;
         this._endingAsking = true;
-        this._dimChoicesWhileAsking(true);
+        this._holdChoicesWhileAsking(true);
         let endNow = true;
         try { endNow = await confirmEndingBeforeChoice(askedTags, undefined, (this._endingVisit ||= new Set())); }
-        finally { this._endingAsking = false; this._dimChoicesWhileAsking(false); }
+        finally { this._endingAsking = false; this._holdChoicesWhileAsking(false); }
         if (this.conversation !== asking || !this.isConversationActive) return false;
         return endNow ? true : 'kept';
     }
 
     /**
-     * While the ending warning is up, the call's choice buttons underneath are hidden and inert
-     * (aria-disabled, pointer-events none, visibility hidden, class ending-asking), and restored the moment the
-     * question is answered, whichever way.
+     * While the ending warning is up, the call's choice buttons underneath are held (hidden, inert,
+     * marked), and restored the moment the question is answered, whichever way. One rule shared with
+     * person chat (chat-helpers.js holdChoicesWhileAsking).
      */
-    _dimChoicesWhileAsking(on) {
-        const box = this.ui?.elements?.choicesContainer;
-        if (!box) return;
-        if (on) {
-            box.setAttribute('aria-disabled', 'true');
-            box.classList.add('ending-asking');
-            box.style.pointerEvents = 'none';
-            box.style.visibility = 'hidden';   // held, not dimmed: the warning never sits over a live call menu
-        } else {
-            box.removeAttribute('aria-disabled');
-            box.classList.remove('ending-asking');
-            box.style.pointerEvents = '';
-            box.style.visibility = '';
-        }
+    _holdChoicesWhileAsking(on) {
+        holdChoicesWhileAsking(this.ui?.elements?.choicesContainer, on);
     }
 
     /**
@@ -2389,6 +2378,7 @@ export class PhoneChatMinigame extends MinigameScene {
         this._ringback?.stop?.();
         this._ringback = null;
         window.phoneRinger?.outgoingConnected?.(npcId, this.params.ringerCall?.id);
+        this._endingVisit = null;   // a connected call is a new visit (openConversation resets too)
         this.openConversation(npcId);
     }
 

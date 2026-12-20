@@ -2214,6 +2214,12 @@ export class PersonChatMinigame extends MinigameScene {
         this._releaseOverlayHold?.();
         this._releaseOverlayHold = null;
         this._cleanedUp = true;
+        // Closed under its own ending question: answer it "Keep going", or a later "End the mission
+        // now" commits an ending whose choice this chat can no longer take (as phone chat's cleanup).
+        if (this._endingAsking) {
+            try { window.endingCheck?.dismissQuestion?.(); } catch (e) { /* best effort */ }
+            this._endingAsking = false;
+        }
         window.inkMinigameLaunch?.dropPending(); // a #trigger_minigame still waiting on this chat's line
 
         // A reply still waiting to be shown: apply its state tags now (the story is

@@ -242,12 +242,12 @@ test('m10: End the mission now takes the choice and restores the menu first', as
 
 const phSrc = readFileSync(join(js, 'minigames/phone-chat/phone-chat-minigame.js'), 'utf8');
 const pAsk = phSrc.match(/\n    async _askEndingBeforeChoice\(choiceIndex\) \{\n([\s\S]*?)\n    \}\n/);
-const pDim = phSrc.match(/\n    _dimChoicesWhileAsking\(on\) \{\n([\s\S]*?)\n    \}\n/);
+const pDim = phSrc.match(/\n    _holdChoicesWhileAsking\(on\) \{\n([\s\S]*?)\n    \}\n/);
 const pAside = phSrc.match(/\n    _setEndingChoicesAside\(askedIndex\) \{\n([\s\S]*?)\n    \}\n/);
 assert.ok(pAsk && pDim && pAside, 'phone chat methods found');
 const phoneAsk = new Function('choiceAsksEnding', 'confirmEndingBeforeChoice', 'window',
     `return async function (choiceIndex) {\n${pAsk[1]}\n};`)(H.choiceAsksEnding, H.confirmEndingBeforeChoice, window);
-const phoneDim = new Function(`return function (on) {\n${pDim[1]}\n};`)();
+const phoneDim = new Function('holdChoicesWhileAsking', `return function (on) {\n${pDim[1]}\n};`)(H.holdChoicesWhileAsking);
 const phoneAside = new Function(`return function (askedIndex) {\n${pAside[1]}\n};`)();
 
 function hax() {
@@ -263,7 +263,7 @@ function hax() {
         box, _endingAsking: false, isConversationActive: true,
         conversation: { engine: { story: { currentChoices: [{ tags: ['ending_check'] }, { tags: [] }] } } },
         ui: { elements: { choicesContainer: box } },
-        _askEndingBeforeChoice: phoneAsk, _dimChoicesWhileAsking: phoneDim, _setEndingChoicesAside: phoneAside,
+        _askEndingBeforeChoice: phoneAsk, _holdChoicesWhileAsking: phoneDim, _setEndingChoicesAside: phoneAside,
     };
 }
 
@@ -295,4 +295,72 @@ test('m01: a second ask in the same call visit does not warn again', async () =>
     await tick();
     assert.equal(overlay(), null);
     assert.equal(await p, true);
+});
+
+// ---- R1 fixes: the skipped repeat click is the agreement (B1) ----
+
+test('B1 early tag: after Keep going then the skipped repeat click, nothing is left to ask and the credits and aim triggers pass silently', async () => {
+    fresh();
+    const visit = new Set();
+    let p = H.confirmEndingBeforeChoice(['ending_check:early'], undefined, visit);
+    await tick();
+    clickButton('ending-check-keep');
+    assert.equal(await p, false);
+    assert.equal(window.endingCheck.needsAnswer(), true, 'Keep going alone records nothing');
+    p = H.confirmEndingBeforeChoice(['ending_check:early'], undefined, visit);
+    await tick();
+    assert.equal(overlay(), null);
+    assert.equal(await p, true);
+    assert.equal(window.endingCheck.needsAnswer(), false, 'the skip recorded the agreement');
+    assert.equal(window.gameState.globalVariables.__ending_committed, undefined, 'an early tag still commits nothing');
+    assert.deepEqual([...window.gameState.globalVariables.__ending_confirmed].sort(), ['opt_a', 'opt_b']);
+    // the later triggers: credits (scenario-music-events) and a concluding aim (objectives-manager) both gate on needsAnswer, then confirmEnding
+    assert.equal(await E.confirmEnding({ reason: 'credits' }), true);
+    assert.equal(overlay(), null, 'no warning over the credits');
+    assert.equal(await E.confirmEnding({ reason: 'aim' }, { exceptTaskId: 'aim_task' }), true);
+    assert.equal(overlay(), null, 'no warning at the concluding aim');
+});
+
+test('B1 plain tag: the skipped repeat click commits and records the agreement', async () => {
+    fresh();
+    const visit = new Set();
+    let p = H.confirmEndingBeforeChoice(['ending_check'], undefined, visit);
+    await tick();
+    clickButton('ending-check-keep');
+    await p;
+    assert.equal(await H.confirmEndingBeforeChoice(['ending_check'], undefined, visit), true);
+    assert.equal(window.endingCheck.needsAnswer(), false);
+    assert.ok(window.gameState.globalVariables.__ending_committed);
+});
+
+test('B1: a skip over blocking required work records nothing (it never skips)', async () => {
+    const visit = new Set(['opt_a']);
+    let confirmed = 0;
+    const checker = {
+        isAsking: () => false, needsAnswer: () => true, commit() {}, confirmOpen() { confirmed++; },
+        questionIds: () => ({ ids: ['opt_a'], blocked: true }), confirm: async () => false,
+    };
+    await H.confirmEndingBeforeChoice(['ending_check'], checker, visit);
+    assert.equal(confirmed, 0);
+});
+
+// ---- m3: a person chat closed under its own question ----
+
+test('m3: person chat cleanup answers the open question Keep going; a later End now commits nothing', async () => {
+    fresh();
+    const chat = tesseractChat();
+    chat.handleChoice(0);
+    await tick();
+    assert.ok(overlay());
+    const m = pcSrc.match(/(if \(this\._endingAsking\) \{\n\s+try \{ window\.endingCheck\?\.dismissQuestion[\s\S]*?\n        \})/);
+    assert.ok(m, 'person chat cleanup guard found');
+    assert.ok(pcSrc.indexOf(m[1]) > pcSrc.indexOf('    cleanup() {'), 'the guard sits in cleanup()');
+    chat.conversation = null;   // the chat closed
+    new Function(m[1]).call(chat);
+    await tick();
+    assert.equal(overlay(), null, 'the question is gone');
+    assert.equal(chat.box.style.visibility, '', 'menu restored');
+    assert.deepEqual(chat.taken, [], 'the choice was never taken');
+    assert.equal(window.gameState.globalVariables.__ending_committed, undefined);
+    assert.equal(window.endingCheck.needsAnswer(), true);
 });
