@@ -1828,7 +1828,8 @@ ops_escrow_bed4 = [
               "condition": "value === true",
               "onceOnly": true,
               "completeTask": "find_zds_invoice",
-              "sendTimedMessage": { "delay": 5000, "message": "Ghost kept an invoice in the same folder as that log. Zero Day Syndicate sold Ghost this hospital. Copy's in your kit." }
+              "_comment_m5": "R3 m5: waitUntilIdle holds the text while the player is still in the VM terminal or CyberChef, so it arrives once they are back in the building (engine #228; 120 s default cap).",
+              "sendTimedMessage": { "delay": 5000, "waitUntilIdle": true, "message": "Ghost kept an invoice in the same folder as that log. Zero Day Syndicate sold Ghost this hospital. Copy's in your kit." }
             },
             {
               "_comment": "ZDVM: Kim's safe holds a WhiteHat Security sales letter. Appended (indexed).",
