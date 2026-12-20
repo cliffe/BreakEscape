@@ -142,3 +142,10 @@ test('abort-call guard: m01_debrief_offered is declared, set on entering closing
     assert.equal(seg.match(/start_debrief_cutscene !== true/g).length, 7);
     assert.equal(seg.match(/start_debrief_cutscene !== true && globalVars\.m01_debrief_offered !== true/g).length, 7);
 });
+
+test('PX leg 9: Maya naming Shatter does not offer the report before the archive is read', () => {
+    const tipOnly = labels(hub({ talked_to_maya: true, discussed_operation: true, entropy_reveal_read: false }));
+    assert.ok(!tipOnly.some((l) => /I discovered what ENTROPY is planning/.test(l)), 'report offered on the tip alone');
+    const read = labels(hub({ talked_to_maya: true, discussed_operation: true, entropy_reveal_read: true }));
+    assert.ok(read.some((l) => /I discovered what ENTROPY is planning/.test(l)), 'report not offered after the archive');
+});

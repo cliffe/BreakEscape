@@ -170,7 +170,8 @@ They'll be a while, so finish up in there.
 + {entropy_reveal_read and operation_shatter_reported and player_launched_attack} [It went through. I'm ready to report.]
     #place_call:closing_debrief
     -> DONE
-+ {(entropy_reveal_read or (talked_to_maya and discussed_operation)) and not operation_shatter_reported} [I discovered what ENTROPY is planning - Operation Shatter]
+// Only once the archive is read: Maya's tip gives the name, not the plan the report goes on to describe (PX leg 9).
++ {entropy_reveal_read and not operation_shatter_reported} [I discovered what ENTROPY is planning - Operation Shatter]
     -> report_operation_shatter
 + {contingency_file_read and kevin_choice == "" and not framing_evidence_briefing.contingency} [Derek's framing Kevin. What do I do?]
     -> framing_evidence_briefing.contingency
@@ -313,11 +314,16 @@ Command: sudo -u otherusername bash gives you a shell as that user.
 === cyberchef_help ===
 ~ cyberchef_hint_given = true
 
-You've found encoded notes. Decode them in CyberChef, or with the command-line tools on the Kali desktop. The CyberChef guide has the steps.
+You've found encoded notes. Decode them in CyberChef, or with the command-line tools on the Kali desktop.
 
-For the base64 one: drag "From Base64" into the recipe. Paste the text and it decodes instantly.
+{
+- cyberchef_guide_hint_given:
+    The CyberChef guide has the steps.
+- else:
+    For the base64 one: drag "From Base64" into the recipe. Paste the text and it decodes instantly.
 
-For the one where the letters look scrambled but word lengths are right, that could be ROT13. Drag "ROT13" into the recipe.
+    For the one where the letters look scrambled but word lengths are right, that could be ROT13. Drag "ROT13" into the recipe.
+}
 
 + [Got it, CyberChef or Kali]
     Exactly. Good hunting.
@@ -411,16 +417,13 @@ Use it when a note looks like Base64 or a shift cipher. Start with the pattern, 
 // ================================================
 
 === general_advice ===
-Remember the mission priorities: gather evidence, identify operatives, minimise innocent casualties.
+Ask away.
+{not talked_to_maya:
+    Remember the mission priorities: gather evidence, identify operatives, minimise innocent casualties.
 
-Most people at Viral Dynamics are legitimate employees. We want ENTROPY, not collateral damage.
+    Most people at Viral Dynamics are legitimate employees. We want ENTROPY, not collateral damage.
+}
 
-+ {not entropy_reveal_read} [How do I know who's ENTROPY?]
-    Evidence correlation. Look for encrypted communications, connections to known cells, suspicious behaviour.
-    -> support_hub
-+ {entropy_reveal_read} [Who's ENTROPY?]
-    It's Derek. Focus on stopping the launch.
-    -> support_hub
 + [What now?]
     {
     - (player_aborted_attack or player_launched_attack) and operation_shatter_reported:
@@ -433,6 +436,19 @@ Most people at Viral Dynamics are legitimate employees. We want ENTROPY, not col
         You've got the proof. Confront Derek.
     - else:
         Derek's our primary suspect, but gather proof before confronting.
+    }
+    -> support_hub
++ {not entropy_reveal_read} [How do I know who's ENTROPY?]
+    Evidence correlation. Look for encrypted communications, connections to known cells, suspicious behaviour.
+    -> support_hub
++ {entropy_reveal_read} [Who's ENTROPY?]
+    {
+    - player_aborted_attack or player_launched_attack:
+        It was Derek. Focus on wrapping up.
+    - derek_confronted:
+        It was Derek. Now stop the launch.
+    - else:
+        It's Derek. Focus on stopping the launch.
     }
     -> support_hub
 + [What about Maya?]
@@ -463,16 +479,12 @@ Tell me. What exactly are they planning?
     -> shatter_casualties
 
 === shatter_casualties ===
-{player_name}, this is worse than we thought.
-
-Casualties? What do their projections say?
+I'm reading their projections now.
 
 -> shatter_reaction
 
 === shatter_reaction ===
-...Forty-two to eighty-five people. Calculated. Deliberate.
-
-They're mass murderers with spreadsheets.
+Forty-two to eighty-five people. Calculated. Deliberate.
 
 // Reported after the device was used: the briefing below would order a stop that is already over.
 {player_aborted_attack or player_launched_attack: -> shatter_reported_after_device}

@@ -1,0 +1,7 @@
+{
+ "steps": [
+  {"note": "R42 N6: abort completes Deactivate the Launch."},
+  {"event": "attack_aborted"},
+  {"tasks": {"deactivate_launch": "completed"}}
+ ]
+}

@@ -663,6 +663,9 @@
                   "delayMs": 1500,
                   "onceOnly": true,
                   "condition": "globalVars.player_launched_attack === true && !globalVars.kevin_ko && !globalVars.m01_kevin_launch_barked",
+                  "setGlobal": {
+                    "m01_kevin_launch_room_barked": true
+                  },
                   "eventPattern": "room_entered:it_room"
                 },
                 {
@@ -678,11 +681,12 @@
                   "bark": "Every phone in the building just went off. Who sends that?",
                   "delayMs": 4000,
                   "onceOnly": true,
-                  "condition": "value === true && !globalVars.kevin_ko",
+                  "condition": "value === true && !globalVars.kevin_ko && !globalVars.m01_kevin_launch_room_barked",
                   "setGlobal": {
                     "m01_kevin_launch_barked": true
                   },
-                  "eventPattern": "global_variable_changed:player_launched_attack"
+                  "eventPattern": "global_variable_changed:player_launched_attack",
+                  "whenPerceivable": true
                 }
               ],
               "globalVarOnKO": "kevin_ko",
@@ -964,11 +968,12 @@
                     "to": "reception_area"
                   },
                   "onceOnly": true,
-                  "condition": "globalVars.server_room_entered === true && !globalVars.entropy_reveal_read && !globalVars.derek_confronted && !globalVars.fatima_ko && !globalVars.m01_staff_hostile_alarm",
+                  "condition": "globalVars.server_room_entered === true && !globalVars.entropy_reveal_read && !globalVars.derek_confronted && !globalVars.fatima_ko && !globalVars.m01_staff_hostile_alarm && !globalVars.m01_player_in_break_room",
                   "setGlobal": {
                     "m01_floor_cleared": true
                   },
-                  "eventPattern": "room_entered:main_office_area"
+                  "eventPattern": "room_entered:main_office_area",
+                  "whenPerceivable": true
                 },
                 {
                   "condition": "globalVars.m01_floor_cleared === true",
@@ -982,6 +987,21 @@
                     "m01_staff_alarmed": true
                   },
                   "eventPattern": "global_variable_changed:m01_floor_cleared"
+                },
+                {
+                  "cooldown": 0,
+                  "setGlobal": {
+                    "m01_player_in_break_room": true
+                  },
+                  "eventPattern": "room_entered:break_room"
+                },
+                {
+                  "cooldown": 0,
+                  "condition": "data.roomId === 'main_office_area'",
+                  "setGlobal": {
+                    "m01_player_in_break_room": false
+                  },
+                  "eventPattern": "room_entered"
                 }
               ],
               "globalVarOnKO": "fatima_ko",
@@ -2281,7 +2301,7 @@
                 },
                 {
                   "onceOnly": true,
-                  "completeTask": "deactivate_launch",
+                  "skipTask": "deactivate_launch",
                   "eventPattern": "attack_launched",
                   "sendTimedMessage": {
                     "delay": 4000,
@@ -2490,7 +2510,7 @@
                   "eventPattern": "global_variable_changed:m01_floor_cleared",
                   "sendTimedMessage": {
                     "delay": 5000,
-                    "message": "Derek pulled the server room door logs ten minutes ago, then sent his colleagues home. He knows someone's in his systems. Keep moving."
+                    "message": "Derek's pulled the server room door logs, then sent his colleagues home. He knows someone's been in his systems. Keep moving."
                   }
                 },
                 {
@@ -2596,11 +2616,11 @@
                 },
                 {
                   "onceOnly": true,
-                  "condition": "value === true",
+                  "condition": "false",
                   "eventPattern": "global_variable_changed:derek_surrendered",
                   "sendTimedMessage": {
                     "delay": 3500,
-                    "message": "Backup has Derek. He came quietly."
+                    "message": "Backup's meeting Derek at the front. He's going quietly."
                   }
                 },
                 {
@@ -2609,7 +2629,7 @@
                   "condition": "value === true && !globalVars.m01_floor_cleared",
                   "eventPattern": "global_variable_changed:m01_derek_walk_seen",
                   "sendTimedMessage": {
-                    "message": "Derek pulled the server room door logs ten minutes ago. He knows someone's been in his systems. Keep moving."
+                    "message": "Derek's just pulled the server room door logs. He knows someone's been in his systems. Keep moving."
                   }
                 },
                 {

@@ -1,13 +1,13 @@
 {
-  "key": "104093113319013b77d813398c7be12f",
+  "key": "b86a1c356f803adeee93d39e2ee7e235",
   "npc": "maya_chen",
-  "text": "Patricia was piecing this together before they got rid of her. Whatever she found might still be here somewhere.",
+  "text": "Derek notices who goes where, so don't hang around.",
   "voice": "Leda",
   "style": "Content analyst in her late twenties. Speak with a consistent Chinese-American (California) accent throughout — do not shift to any other accent. Soft, mid-to-high pitch; quiet, hesitant pace. Nervous and concerned.",
   "language": "en-US",
   "model": "gemini-3.8-flash-tts",
   "scenario": "m01_first_contact",
-  "source": "batch",
-  "generated": "2026-10-09",
-  "recorded_at": "2026-10-09T12:10:01Z"
+  "source": "generate",
+  "generated": "2026-12-20",
+  "recorded_at": "2026-12-20T05:48:33Z"
 }

@@ -1,0 +1,9 @@
+{
+ "steps": [
+  {"note": "R40 N8: confrontation without the walk-on keeps the generic opener."},
+  {"set": {"entropy_reveal_read": true}},
+  {"talk": "derek", "picks": []},
+  {"said": ["Still auditing? You've been busy.", "I've been watching you"],
+   "notSaid": ["I said I'd want to know why you were in my server room"]}
+ ]
+}
