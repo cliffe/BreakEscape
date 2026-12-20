@@ -89,7 +89,7 @@ function sequentialHarness(story) {
         whenSessionOverlayClosed: async () => {},
         rememberNpcLine: () => {}, rememberShownText: () => {}, markClosedByExit: () => {},
         readingTimeMs: () => 0, advanceDelayMs: () => 0,
-        DIALOGUE_AUTO_ADVANCE_DELAY: 0
+        DIALOGUE_AUTO_ADVANCE_DELAY: 0, END_PROMPT: 'Tap Close or press Space to close.'
     };
     const next = [];
     const o = {
