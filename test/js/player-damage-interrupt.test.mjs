@@ -111,6 +111,7 @@ test('key, PIN and password failure toasts check minigameClosedByDamage', () => 
 // read. Attacks carry on (npc-attack-pause.test.mjs), so the phone is no shield.
 test('a hit leaves the phone open, with an HP notice that every hit refreshes', async () => {
     const { PHONE_HIT_NOTICE_MS } = await import(pathToFileURL(join(dir, 'interrupt.mjs')).href);
+    closeMinigameOnDamage(1, { framework: makeFramework(false) }); // an earlier hit: this is not the first hit of a fight (20 Dec 2026)
     const fw = makeFramework();
     fw.currentMinigame._sceneType = 'phone-chat';
     fw.currentMinigame.params = {};
@@ -155,6 +156,7 @@ function fakeDoc() {
 }
 
 test('a hit with the phone open shakes the frame and flashes a red edge, on top of the toast', () => {
+    closeMinigameOnDamage(1, { framework: makeFramework(false) }); // an earlier hit: this is not the first hit of a fight (20 Dec 2026)
     const doc = fakeDoc();
     const fw = makeFramework();
     const frame = doc.el();
@@ -188,6 +190,7 @@ test('a hit that leaves the player at or below 30% HP closes the phone, saying w
     const { PHONE_CLOSE_HP_FRACTION } = globalThis.__interrupt;
     assert.equal(PHONE_CLOSE_HP_FRACTION, 0.3);
     for (const [hp, closes] of [[31, false], [30, true], [12, true], [1, true]]) {
+        closeMinigameOnDamage(1, { framework: makeFramework(false) }); // not a first hit
         const fw = makeFramework();
         fw.currentMinigame._sceneType = 'phone-chat';
         fw.currentMinigame.params = {};
@@ -302,4 +305,151 @@ test('the hit is stamped before a forced call is closed, so the ringer sees it i
         closeMinigameOnDamage(5, { framework: fw, notify: () => {}, perfNow: 31000 });
         assert.equal(seen, 31000);
     });
+});
+
+// ---- First hit closes the phone (m09 PX postmerge238, 20 Dec 2026) -------------------------------
+
+function phoneFw(params = {}) {
+    const fw = makeFramework();
+    fw.currentMinigame._sceneType = 'phone-chat';
+    fw.currentMinigame.params = params;
+    return fw;
+}
+function panelFw(callParams) {
+    const fw = makeFramework();
+    fw.currentMinigame._sceneType = 'notes';
+    fw.currentMinigame.params = { returnTo: { sceneType: 'phone-chat', onOwnClose: true, _parentParams: callParams } };
+    return fw;
+}
+const quiet = (ms) => ({ framework: makeFramework(false), perfNow: ms });
+
+test('the first hit of a fight closes an open phone chat, with the under-attack notice', () => {
+    const { COMBAT_QUIET_MS } = globalThis.__interrupt;
+    closeMinigameOnDamage(1, quiet(100000));            // an earlier fight
+    const t = 100000 + COMBAT_QUIET_MS + 1;
+    const fw = phoneFw();
+    const notes = [];
+    assert.equal(closeMinigameOnDamage(4, { framework: fw, notify: (...a) => { notes.push(a); return null; }, hp: 96, maxHP: 100, perfNow: t }), true);
+    assert.deepEqual(fw.ended, [false], 'closed through complete(false)');
+    assert.equal(notes.length, 1);
+    assert.equal(notes[0][0], "You're under attack! HP 96/100. The phone closed so you can fight or run.");
+    assert.equal(notes[0][1], 'warning');
+});
+
+test('the very first hit of a session closes the phone too', async () => {
+    // A fresh copy of the module has no earlier hit stamp
+    const fresh = join(dir, 'fresh.mjs');
+    writeFileSync(fresh, readFileSync(src, 'utf8'));
+    const m = await import(pathToFileURL(fresh).href + '?fresh');
+    const fw = phoneFw();
+    assert.equal(m.closeMinigameOnDamage(4, { framework: fw, notify: () => null, hp: 90, maxHP: 100, perfNow: 500 }), true);
+    assert.deepEqual(fw.ended, [false]);
+});
+
+test('a second hit within COMBAT_QUIET_MS with the phone open keeps it open; a hit after a quiet gap closes it again', () => {
+    const { COMBAT_QUIET_MS } = globalThis.__interrupt;
+    closeMinigameOnDamage(1, quiet(200000));
+    const first = phoneFw();
+    closeMinigameOnDamage(4, { framework: first, notify: () => null, hp: 96, maxHP: 100, perfNow: 200000 + COMBAT_QUIET_MS + 10 });
+    assert.deepEqual(first.ended, [false], 'first hit closed it');
+    // The player reopens the phone; the next hit 2 s later leaves it open, with the held notice
+    const reopened = phoneFw();
+    const notes = [];
+    const later = 200000 + COMBAT_QUIET_MS + 10 + 2000;
+    assert.equal(closeMinigameOnDamage(4, { framework: reopened, notify: (...a) => { notes.push(a); return null; }, hp: 92, maxHP: 100, perfNow: later }), false);
+    assert.deepEqual(reopened.ended, [], 'later hit: still open');
+    assert.match(notes[0][0], /You're being hit! HP 92\/100\. Close the phone \(Esc\) to fight back\./);
+    // Just inside the window from the last hit: still open
+    const edge = phoneFw();
+    closeMinigameOnDamage(4, { framework: edge, notify: () => null, hp: 88, maxHP: 100, perfNow: later + COMBAT_QUIET_MS - 1 });
+    assert.deepEqual(edge.ended, []);
+    // A quiet gap of COMBAT_QUIET_MS since the last hit: a new fight, the phone closes
+    const again = phoneFw();
+    const notes2 = [];
+    closeMinigameOnDamage(4, { framework: again, notify: (...a) => { notes2.push(a); return null; }, hp: 84, maxHP: 100, perfNow: later + COMBAT_QUIET_MS - 1 + COMBAT_QUIET_MS });
+    assert.deepEqual(again.ended, [false]);
+    assert.match(notes2[0][0], /You're under attack!/);
+});
+
+test('the first hit removes a showing phone hit notice before the under-attack one', () => {
+    const { COMBAT_QUIET_MS } = globalThis.__interrupt;
+    closeMinigameOnDamage(1, quiet(300000));
+    const column = { children: [], removeChild(el) { this.children.splice(this.children.indexOf(el), 1); el.parentNode = null; } };
+    const notify = (...a) => { const el = { text: a[0], parentNode: column, shown: true, classList: { remove() { el.shown = false; } } }; column.children.push(el); return el; };
+    // A held hit leaves a notice up (a hit within the window, phone open)
+    closeMinigameOnDamage(1, quiet(300000 + COMBAT_QUIET_MS + 5));
+    closeMinigameOnDamage(4, { framework: phoneFw(), notify, hp: 80, maxHP: 100, perfNow: 300000 + COMBAT_QUIET_MS + 1000 });
+    assert.equal(column.children.length, 1);
+    assert.match(column.children[0].text, /being hit/);
+    const shown = column.children[0];
+    // A new fight starts after a quiet gap: the old notice is dismissed (slides out), the new one shows
+    closeMinigameOnDamage(4, { framework: phoneFw(), notify, hp: 76, maxHP: 100, perfNow: 300000 + 3 * COMBAT_QUIET_MS });
+    assert.ok(column.children.some(c => /under attack/.test(c.text)));
+    assert.equal(shown.shown, false, 'the old phone notice was dismissed first');
+});
+
+test('a panel (Notepad or Casebook) over a call closes the whole phone on the first hit, saying so', () => {
+    const { COMBAT_QUIET_MS } = globalThis.__interrupt;
+    closeMinigameOnDamage(1, quiet(400000));
+    const fw = panelFw({ ringerCall: { id: 'c' } });
+    const closes = [];
+    fw.currentMinigame.complete = function (s) { closes.push({ s, own: this.closedByPlayer === true }); fw.currentMinigame = null; };
+    const notes = [];
+    const r = closeMinigameOnDamage(4, { framework: fw, notify: (...a) => { notes.push(a); return null; }, hp: 90, maxHP: 100, perfNow: 400000 + COMBAT_QUIET_MS + 1 });
+    assert.equal(r, true);
+    assert.deepEqual(closes, [{ s: false, own: false }], 'a normal close: the call does not come straight back');
+    assert.match(notes[0][0], /You're under attack! HP 90\/100\. The phone closed/);
+});
+
+test('a phone cutscene is not closed by the first hit (nor given the phone notice)', () => {
+    const { COMBAT_QUIET_MS } = globalThis.__interrupt;
+    closeMinigameOnDamage(1, quiet(500000));
+    // Existing behaviour for a cutscene: it takes the normal close with "You were attacked!"
+    const fw = phoneFw({ cutscene: true });
+    const notes = [];
+    closeMinigameOnDamage(4, { framework: fw, notify: (...a) => { notes.push(a); return null; }, hp: 90, maxHP: 100, perfNow: 500000 + COMBAT_QUIET_MS + 1 });
+    assert.match(notes[0][0], /You were attacked!/);
+    assert.doesNotMatch(notes[0][0], /under attack/);
+    // A panel over a cutscene call: not given the under-attack notice either
+    const p = panelFw({ ringerCall: { id: 'c' }, cutscene: true });
+    const pn = [];
+    closeMinigameOnDamage(4, { framework: p, notify: (...a) => { pn.push(a); return null; }, hp: 90, maxHP: 100, perfNow: 500000 + 3 * COMBAT_QUIET_MS });
+    assert.doesNotMatch(pn[0]?.[0] ?? '', /under attack/);
+});
+
+test('the low-HP, KO and forced-call closes are unchanged on a first hit and a later hit', () => {
+    const { COMBAT_QUIET_MS } = globalThis.__interrupt;
+    closeMinigameOnDamage(1, quiet(600000));
+    let t = 600000 + COMBAT_QUIET_MS + 1;
+    // Low HP on a first hit: still the badly-hurt notice
+    const low = phoneFw(); const ln = [];
+    closeMinigameOnDamage(5, { framework: low, notify: (...a) => { ln.push(a); return null; }, hp: 20, maxHP: 100, perfNow: t });
+    assert.deepEqual(low.ended, [false]);
+    assert.match(ln[0][0], /badly hurt! HP 20\/100/);
+    // Low HP on a later hit: same
+    const low2 = phoneFw(); const ln2 = [];
+    closeMinigameOnDamage(5, { framework: low2, notify: (...a) => { ln2.push(a); return null; }, hp: 15, maxHP: 100, perfNow: t + 1000 });
+    assert.deepEqual(low2.ended, [false]);
+    assert.match(ln2[0][0], /badly hurt! HP 15\/100/);
+    // KO, first or later: closes, plain notice
+    const ko = phoneFw(); const kn = [];
+    closeMinigameOnDamage(50, { framework: ko, notify: (...a) => { kn.push(a); return null; }, ko: true, perfNow: t + 2000 });
+    assert.deepEqual(ko.ended, [false]);
+    assert.match(kn[0][0], /You were attacked!/);
+    // A forced call closes on a later hit (and on a first hit)
+    const forced = phoneFw({ disableClose: true });
+    assert.equal(closeMinigameOnDamage(5, { framework: forced, notify: () => null, hp: 90, maxHP: 100, perfNow: t + 3000 }), true);
+    assert.deepEqual(forced.ended, [false]);
+    const forced2 = phoneFw({ disableClose: true });
+    assert.equal(closeMinigameOnDamage(5, { framework: forced2, notify: () => null, hp: 90, maxHP: 100, perfNow: t + 3 * COMBAT_QUIET_MS }), true);
+    assert.deepEqual(forced2.ended, [false]);
+});
+
+test('a non-phone minigame is unaffected by the first-hit rule (the fingerprint reader stays open)', () => {
+    const { COMBAT_QUIET_MS } = globalThis.__interrupt;
+    closeMinigameOnDamage(1, quiet(700000));
+    const fw = makeFramework();
+    fw.currentMinigame._sceneType = 'fingerprint-reader';
+    assert.equal(closeMinigameOnDamage(4, { framework: fw, notify: () => null, hp: 90, maxHP: 100, perfNow: 700000 + COMBAT_QUIET_MS + 1 }), false);
+    assert.deepEqual(fw.ended, []);
 });

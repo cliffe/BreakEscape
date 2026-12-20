@@ -13,11 +13,20 @@
  *
  * Kept free of imports so it can be tested in isolation.
  *
- * The phone is the exception (m07 U12, 2026-10-17): a hit leaves it open, with
+ * The phone is the exception (m07 U12, 2026-10-17): a later hit leaves it open, with
  * a notice giving the HP left, so HaX's fight texts can be read mid-fight.
  * Hostile NPCs keep attacking while it is open (npc-attack-guard.js), so it is
  * no shield: the player pays for reading in hits, and Esc closes it to fight.
  * A knockout still closes it, so the KO screen isn't under the phone.
+ *
+ * The first hit closes the phone ("first hit closes the phone", m09 PX postmerge238, 20 Dec 2026).
+ * "First" means no earlier hit on the player within COMBAT_QUIET_MS. A phone chat that is open when
+ * a hostile NPC starts hitting (m09 "Grab his arm") showed only toasts, and a player who did not know
+ * about Esc died without seeing the threat. So the first hit closes the phone (or a Notepad or
+ * Casebook over a call) through the same complete(false) as the low-HP close, a call survives as it
+ * does on Esc, and the notice says "You're under attack!". Later hits in the same fight, with the
+ * phone reopened on purpose, keep the U12 behaviour above (it stays open; the low-HP close and the
+ * KO close still apply). A cutscene phone chat keeps its own behaviour.
  *
  * @param {number} amount - damage dealt (only amount > 0 counts)
  * @param {object} [deps] - overridable for tests; deps.ko: this hit knocked
@@ -311,9 +320,16 @@ export function closeMinigameOnDamage(amount, deps = {}) {
   lastHitAt = typeof deps.now === 'number' ? deps.now : Date.now();
 
   // Stamp first: the ringer reads it from inside the close below (a forced call's re-ring)
+  const prevHitAtMs = lastPlayerHitAtMs;
   lastPlayerHitAtMs = typeof deps.perfNow === 'number'
     ? deps.perfNow
     : (typeof performance !== 'undefined' ? performance.now() : null);
+  // The first hit of a fight: no earlier hit within COMBAT_QUIET_MS (judged against the previous stamp)
+  const gap = typeof lastPlayerHitAtMs === 'number' && typeof prevHitAtMs === 'number'
+    ? lastPlayerHitAtMs - prevHitAtMs : null;
+  const firstHit = typeof prevHitAtMs !== 'number'
+    ? typeof lastPlayerHitAtMs === 'number'
+    : gap !== null && (gap < 0 || gap >= COMBAT_QUIET_MS);
 
   // The knockout hit: the last "You're being hit! HP 1/100" notice goes now, not
   // 4 s later over the KO screen (m06 confirmation R4 M1)
@@ -332,7 +348,7 @@ export function closeMinigameOnDamage(amount, deps = {}) {
   // player can see the world and fight or run. A call survives: the phone's close keeps its
   // state, as an Esc does. Above that line the phone stays open with the in-frame signal.
   if (current._sceneType === 'phone-chat' && current.params?.cutscene !== true &&
-      current.params?.disableClose !== true && deps.ko !== true && !phoneHitIsLow(deps)) {
+      current.params?.disableClose !== true && deps.ko !== true && !firstHit && !phoneHitIsLow(deps)) {
     signalPhoneHit(current, deps);
     notifyPhoneHit(notify, deps);
     return false;
@@ -360,7 +376,7 @@ export function closeMinigameOnDamage(amount, deps = {}) {
   {
     const call = panelCall;
     if (panelOverCall && call.cutscene !== true && call.disableClose !== true &&
-        deps.ko !== true && !phoneHitIsLow(deps) && typeof current.complete === 'function') {
+        deps.ko !== true && !firstHit && !phoneHitIsLow(deps) && typeof current.complete === 'function') {
       try {
         current.closedByPlayer = true;
         current.complete(false);
@@ -377,7 +393,11 @@ export function closeMinigameOnDamage(amount, deps = {}) {
   // (also with the Notepad or Casebook open over a call: the call goes with the panel)
   const phoneClosedLow = (current._sceneType === 'phone-chat' || panelOverCall) &&
     deps.ko !== true && phoneHitIsLow(deps);
-  if (phoneClosedLow) dismissPhoneHitNotice();
+  // The first hit of a fight closes the phone the same way, saying it is under attack
+  const phoneClosedFirst = !phoneClosedLow && firstHit && deps.ko !== true &&
+    ((current._sceneType === 'phone-chat' && current.params?.cutscene !== true) ||
+     (panelOverCall && panelCall.cutscene !== true));
+  if (phoneClosedLow || phoneClosedFirst) dismissPhoneHitNotice();
 
   // Mark before closing: the failure callbacks run inside complete(false).
   lastDamageCloseAt = typeof deps.now === 'number' ? deps.now : Date.now();
@@ -396,12 +416,13 @@ export function closeMinigameOnDamage(amount, deps = {}) {
 
   try {
     if (typeof notify === 'function') {
-      if (phoneClosedLow) {
+      if (phoneClosedLow || phoneClosedFirst) {
         const health = deps.playerHealth ?? (typeof window !== 'undefined' ? window.playerHealth : null);
         const hp = deps.hp ?? health?.getHP?.();
         const maxHP = deps.maxHP ?? health?.getMaxHP?.();
         const left = Number.isFinite(hp) && Number.isFinite(maxHP) ? ` HP ${hp}/${maxHP}.` : '';
-        notify(`You're badly hurt!${left} The phone closed so you can fight or run.`, 'warning', '', 5000);
+        const lead = phoneClosedLow ? "You're badly hurt!" : "You're under attack!";
+        notify(`${lead}${left} The phone closed so you can fight or run.`, 'warning', '', 5000);
       } else {
         notify('You were attacked!', 'warning', '', 3000);
       }

@@ -1,6 +1,6 @@
 // A hit while the Notepad or Casebook is open over a call (player-damage-interrupt.js): over a
 // non-forced call it counts as the player's own close (the call comes back); a knock-out, a low-HP hit
-// or a hit over a forced call takes the normal route (the panel closes as a failure and the call is released).
+// a first hit of a fight or a hit over a forced call takes the normal route (the panel closes as a failure and the call is released).
 // Run with: node test/js/player-damage-panel-over-call.test.mjs
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -30,6 +30,8 @@ function over(callParams) {
 test('a hit on the panel over a non-forced call is the player\'s own close, with the hit notice', () => {
     const fw = over({ ringerCall: { id: 'c' } });
     const notes = [];
+    // An earlier hit of the same fight: the first hit closes the whole phone (20 Dec 2026, see the next tests)
+    closeMinigameOnDamage(10, { framework: { currentMinigame: null } });
     const r = closeMinigameOnDamage(10, { framework: fw, notify: (...a) => notes.push(a) });
     assert.equal(r, false);
     assert.deepEqual(fw.closes, [{ success: false, own: true }]);
