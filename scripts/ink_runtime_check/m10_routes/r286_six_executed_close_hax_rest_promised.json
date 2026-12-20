@@ -1,0 +1,36 @@
+{
+ "steps": [
+  {
+   "note": "R5 m11: on the executed ending, with the rest promised, HaX's van text names what the shot cost."
+  },
+  {
+   "set": {
+    "outer_lock_open": true,
+    "database_outcome": "secured",
+    "console_choice": "stopped",
+    "ending": "executed",
+    "hax_rest_promised": true
+   }
+  },
+  {
+   "talk": "six",
+   "picks": [
+    "Look at the screen",
+    "Say nothing",
+    "Say nothing"
+   ]
+  },
+  {
+   "said": [
+    "I was going to tell you about the night he left. Not now.",
+    "I'll be at the board. I don't know what I'll say."
+   ]
+  },
+  {
+   "expect": {
+    "six_done": true,
+    "closing_done": true
+   }
+  }
+ ]
+}

@@ -1,0 +1,26 @@
+{
+ "steps": [
+  {
+   "note": "R5 m8: once the early ending check was passed ('Go on now'), the database menu no longer offers 'Not yet. I want to finish something.'"
+  },
+  {
+   "set": {
+    "tess_db_costs_said": true,
+    "tess_early_passed": true
+   }
+  },
+  {
+   "talk": "tesseract",
+   "knot": "database",
+   "picks": []
+  },
+  {
+   "said": [
+    "Wipe both."
+   ],
+   "notSaid": [
+    "Not yet. I want to finish something."
+   ]
+  }
+ ]
+}
