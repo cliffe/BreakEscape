@@ -5,7 +5,7 @@
 {"room": "security_checkpoint"},
 {"talk": "guard", "knot": "on_lockpick_seen", "picks": []},
 {"expect": {"guard_caught": true, "cover_strained": true}},
-{"said": ["Go back out to the lobby and come in properly", "ringing whoever you say sent you", "The guard saw your picks"]},
+{"said": ["Go back out to the lobby and come in properly", "The guard saw your picks"]},
 {"room": "reception_lobby"},
 {"set": {"guard_grace": false}},
 {"room": "security_checkpoint"},

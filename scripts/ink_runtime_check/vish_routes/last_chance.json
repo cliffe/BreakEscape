@@ -1,0 +1,40 @@
+{
+ "globals": {},
+ "steps": [
+  {
+   "note": "Second refusal (one try left): the spoken last-chance line, back to the hub"
+  },
+  {
+   "answer": {
+    "helpdesk": "refused",
+    "tries": 1
+   }
+  },
+  {
+   "talk": "line",
+   "knot": "desk_call",
+   "picks": [
+    "password reset",
+    "everything"
+   ]
+  },
+  {
+   "said": [
+    "One more wrong answer and I close this request."
+   ]
+  },
+  {
+   "choices": {
+    "has": [
+     "password reset"
+    ]
+   }
+  },
+  {
+   "expect": {
+    "vish_tries_left": 1,
+    "vish_desk_burned": false
+   }
+  }
+ ]
+}

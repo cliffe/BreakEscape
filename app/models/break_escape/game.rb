@@ -1225,6 +1225,39 @@ module BreakEscape
       end
     end
 
+    # A pure read: is this NPC due an encounter record at conversation start (GET /ink)? True only
+    # when it is a String id, not yet met, and the scenario places it (npc_scenario_room_ids: minus
+    # npcs_removed, plus npcs_added, never an account-only NPC) in a room the player has reached:
+    # unlocked, the start room (room_unlocked? counts it) or the awareness world room. A route room
+    # (npcRouteRooms) does NOT count: it is served so an NPC can walk through, not because the
+    # player got there. The room comes from the scenario and server-written player_state, never the
+    # request. Known gap: a needs walker keeps its home roomId, so one whose home room is locked and
+    # who walks into the player's room is not recorded here; the room GET still records it.
+    def npc_talk_encounter_due?(npc_id)
+      return false unless npc_id.is_a?(String) && npc_id.present?
+      return false if Array(player_state['encounteredNPCs']).include?(npc_id)
+
+      npc_scenario_room_ids(npc_id).any? { |room_id| room_earned?(room_id) }
+    end
+
+    # Record the encounter when npc_talk_encounter_due?. Adds one id to the existing list (deduped)
+    # and its metAt, with one save; nothing is sent back. The caller holds the game lock and has
+    # re-read the row, so the check is repeated here. Answers true when it wrote.
+    def encounter_npc_at_talk!(npc_id)
+      return false unless npc_talk_encounter_due?(npc_id)
+
+      player_state['encounteredNPCs'] = [] unless player_state['encounteredNPCs'].is_a?(Array)
+      player_state['encounteredNPCs'] << npc_id
+      Rails.logger.info "[BreakEscape] 🎭 NPC ENCOUNTERED (at talk): #{npc_id}"
+      begin
+        note_npcs_met!([npc_id]) # metAt, as the room GET does; its own rescue so the record stands
+      rescue StandardError => e
+        Rails.logger.error "[BreakEscape] note_npcs_met! failed: #{e.message}"
+      end
+      save!
+      true
+    end
+
     # Merge the client's global variables. A null value deletes the key: the
     # client sends null for a global that no longer exists (the SIEM minigame
     # deletes its state key). Does not save!; the caller does.
@@ -1242,6 +1275,7 @@ module BreakEscape
       read_only = client_unwritable_global_names
       # P10-S2: mission_failed is sticky once the server has written it (player_state only: sync row)
       mission_failed_sticky = player_state.dig('deduction', 'missionFailed') == true || doom_mission_failed?
+      quest_closed_by = deduction_quest_closed_by_names
       variables.each do |key, value|
         next if mission_failed_sticky && key.to_s == 'mission_failed'
         if key.to_s == REVOKED_CARDS_GLOBAL
@@ -1263,6 +1297,9 @@ module BreakEscape
            globals[key.to_s] == true && value != true
           next
         end
+        # A personal quest's closedBy global is sticky-true the same way (vish R1 m1): once the server holds it as true,
+        # a sync cannot clear it and then hand the quest in. A sync may still set it.
+        next if quest_closed_by.include?(key.to_s) && globals[key.to_s] == true && value != true
         if read_only.include?(key.to_s)
           # The first sync after a load resends every global, imports included
           # and unchanged; only a changed value is worth a warning. A fresh game has no
@@ -3097,6 +3134,7 @@ module BreakEscape
         memoise_lure_globals!
         memoise_reset_mail_globals!
         memoise_helpdesk_burn_globals!
+        memoise_quest_closed_by_globals!
         return
       end
 
@@ -3112,6 +3150,7 @@ module BreakEscape
         seed_lure_globals!(scenario_data) # L2: an upgrade may have added or renamed a lure target
         seed_reset_mail_globals!(scenario_data)
         seed_helpdesk_burn_globals!(scenario_data)
+        seed_quest_closed_by_globals!(scenario_data)
         save!
       end
     end
@@ -9710,6 +9749,7 @@ module BreakEscape
         seed_lure_globals!(scenario_data) # LJ-B: the landed globals of serverJudge lures, only when there are any
         seed_reset_mail_globals!(scenario_data) # personal quests slice 2: the reset-opened mailbox globals, only when there are any
         seed_helpdesk_burn_globals!(scenario_data) # a desk's onFailGlobal, only when a desk names one
+        seed_quest_closed_by_globals!(scenario_data) # a personal quest's closedBy (sticky-true on sync), only when one names it
       end
     end
 

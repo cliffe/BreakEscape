@@ -1021,6 +1021,24 @@
     border-bottom: 2px solid #3a3a3a;
 }
 
+/* The PC's observations as a slim status line under the top strip (monitor desktops only) */
+.pc-desktop-status {
+    flex: 0 0 auto;
+    padding: 4px 8px;
+    background: #1c1c1c;
+    border-bottom: 2px solid #3a3a3a;
+    color: #ecf0f1;
+    font-family: 'GNF', monospace;
+    font-size: 16px;
+    line-height: 24px;
+    /* Wrapped, up to three lines (72px of text, 8px padding, 2px border), then it scrolls; never cut off */
+    white-space: normal;
+    overflow-wrap: anywhere;
+    max-height: 82px;
+    overflow-y: auto;
+    box-sizing: border-box;
+}
+
 .pc-desktop-topbar .desktop-account-bar {
     margin: 0;
     flex: 1 1 auto;

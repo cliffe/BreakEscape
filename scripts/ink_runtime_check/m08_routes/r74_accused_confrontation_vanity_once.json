@@ -1,0 +1,7 @@
+{ "steps": [
+{ "note": "PX R4 (N1): accused in public, Nightshade's opening gives the vanity line without restating the accusation; the accusation fact is said once, in the tipoff line." },
+{ "talk": "briefing" },
+{ "set": { "briefing_played": true, "named_on_evidence": true, "mole_identified": true, "all_flags_submitted": true, "nightshade_suspected": true, "accused_nightshade": true, "nightshade_tipped_off": true, "tipoff_source": "accused_nightshade" } },
+{ "talk": "confront", "picks": ["Face him"] },
+{ "said": ["Vanity, partly. I wanted to see how long you'd take."], "notSaid": ["you'd already decided", "across my desk"] }
+] }

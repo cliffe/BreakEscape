@@ -1,0 +1,6 @@
+{ "steps": [
+{ "note": "PX R2 slice 2 (m4): a face-first call does not hear 'clock, not the face' in the debrief." },
+{ "set": { "briefing_played": true, "named_on_evidence": true, "named_before_box": true, "mole_identified": true, "nightshade_instinct_first": true, "fate_decided": true, "nightshade_arrested": true, "deduction_closed": true } },
+{ "talk": "debrief", "picks": ["He's the crime", "Nothing more"] },
+{ "said": ["You told me it was him on instinct"], "notSaid": ["clock, not the face"] }
+] }

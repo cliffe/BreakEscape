@@ -1,0 +1,7 @@
+{ "steps": [
+{ "note": "PX R2 m29: the same held-then-KO still sends the confession text while the debrief has not started." },
+{ "set": { "held_at_choice": true, "tomb_gamma_location_known": true, "start_debrief_cutscene": false } },
+{ "ko": "nightshade_confrontation" },
+{ "said": ["You let him confess on tape, then put him down. No deal now: the police get him, the file and the recording."] },
+{ "expect": { "fate_decided": true, "nightshade_arrested": true, "nightshade_ko_after_confession": true, "held_at_choice": false } }
+] }

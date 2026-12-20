@@ -1,0 +1,7 @@
+{"steps":[
+{"note":"Minors mU6: the caught-picking guard sends the player out to come in properly and no longer promises a call nothing follows up."},
+{"set":{"briefing_played":true,"first_contact":false}},
+{"talk":"guard","knot":"on_lockpick_seen","picks":[]},
+{"said":["Go back out to the lobby and come in properly."]},
+{"notSaid":["ringing whoever you say sent you"]}
+]}

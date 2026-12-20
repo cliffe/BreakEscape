@@ -5,6 +5,8 @@
 // a toast's height is its data-h attribute (scaled by the zoom of the host it is cloned into).
 // Run with: node test/js/toast-over-panel-release.test.mjs
 import test from 'node:test';
+import { reapAfterTests } from './helpers/leftover-timers.mjs';
+reapAfterTests();
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';

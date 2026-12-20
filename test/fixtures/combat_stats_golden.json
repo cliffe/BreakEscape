@@ -5826,6 +5826,14 @@
     "hax"
    ]
   },
+  "test_ending_warning_once": {
+   "fightDifficulty": "story",
+   "hostile": {},
+   "defaultNpcs": [
+    "closer",
+    "hax"
+   ]
+  },
   "test_event_cascade": {
    "fightDifficulty": "story",
    "hostile": {},
@@ -6777,6 +6785,11 @@
    "defaultNpcs": [
     "quay_walker"
    ]
+  },
+  "test_pc_desktop_observations": {
+   "fightDifficulty": "story",
+   "hostile": {},
+   "defaultNpcs": []
   },
   "test_pc_desktop_return": {
    "fightDifficulty": "story",
@@ -7876,6 +7889,16 @@
    "fightDifficulty": "story",
    "hostile": {},
    "defaultNpcs": []
+  },
+  "test_vish_keys": {
+   "fightDifficulty": "story",
+   "hostile": {},
+   "defaultNpcs": [
+    "vish_clerk",
+    "vish_guard",
+    "vish_line",
+    "vish_owner"
+   ]
   },
   "test_voice_fx": {
    "fightDifficulty": "story",

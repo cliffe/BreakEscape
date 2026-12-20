@@ -1,0 +1,9 @@
+{
+  "display_name": "Test: Vish keys (triesLeftGlobal and closedBy)",
+  "description": "Test of two engine keys for social-engineering routes. A staff desk on the phone takes a reset request with three tries, says how many are left, and burns for good on the third wrong try. A burned desk closes the clerk's quest in the casebook and the server refuses its hand-in. The staff file note in the room holds the right answers. Nothing to solve.",
+  "difficulty_level": 1,
+  "collection": "test_scenarios",
+  "estimated_duration_minutes": 10,
+  "test_type": "vish_keys",
+  "test_objective": "Prove the helpdesk writes its tries-left count into a story global on each refusal, the call says a last-chance line at one try and burns at none, and a burn shows the clerk's casebook row closed with its closed text and makes the server refuse the hand-in, also after a reload and a sync"
+}

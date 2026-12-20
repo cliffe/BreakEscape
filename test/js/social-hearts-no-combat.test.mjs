@@ -2,6 +2,8 @@
 // awareness training room and the SIS games) until the player is actually hurt or knocked out.
 // Run with: node --test test/js/social-hearts-no-combat.test.mjs
 import test from 'node:test';
+import { reapAfterTests } from './helpers/leftover-timers.mjs';
+reapAfterTests();
 import assert from 'node:assert/strict';
 import { readFileSync, writeFileSync, mkdirSync, mkdtempSync } from 'node:fs';
 import { fileURLToPath, pathToFileURL } from 'node:url';

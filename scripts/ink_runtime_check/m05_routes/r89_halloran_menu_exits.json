@@ -1,0 +1,126 @@
+{
+ "steps": [
+  {
+   "note": "R89 (R4 N5): naming Halloran leaves a cost-free exit on both the why menu and the motive menu, before and after her vetting file is read. Nobody is accused, no influence is lost, no wrong reason is recorded."
+  },
+  {
+   "talk": "briefing",
+   "picks": [
+    "find out who sold",
+    "damage so far",
+    "Who's this going to",
+    "What's the mission",
+    "And the third",
+    "my cover",
+    "Who else will I meet",
+    "Anything else",
+    "Methodically",
+    "Any last advice"
+   ]
+  },
+  {
+   "set": {
+    "briefing_played": true
+   }
+  },
+  {
+   "talk": "patricia",
+   "picks": [
+    "Fill me in",
+    "Who has access",
+    "without tipping",
+    "find my own way"
+   ]
+  },
+  {
+   "read": "security_incident_log"
+  },
+  {
+   "talk": "owen",
+   "picks": [
+    "What can you tell me",
+    "That's useful",
+    "Lean over",
+    "Someone in this building is selling",
+    "23:47. Whose",
+    "That's everything"
+   ]
+  },
+  {
+   "talk": "patricia",
+   "picks": [
+    "I think I know who it is",
+    "Dr Ruth Halloran",
+    "Not yet. I want to check something first."
+   ]
+  },
+  {
+   "said": [
+    "Not yet. I want to check something first.",
+    "Do. I won't write a word until you're sure."
+   ],
+   "notSaid": [
+    "Read the log again"
+   ]
+  },
+  {
+   "expect": {
+    "halloran_accused": false,
+    "torres_reason_guessed": false
+   }
+  },
+  {
+   "talk": "patricia",
+   "picks": [
+    "I think I know who it is",
+    "Dr Ruth Halloran",
+    "Her spare is on the server hallway",
+    "I'd better read the files first."
+   ]
+  },
+  {
+   "said": [
+    "I'd better read the files first.",
+    "Do. I won't write a word until you're sure."
+   ],
+   "notSaid": [
+    "Not yet. I need to think it through."
+   ]
+  },
+  {
+   "expect": {
+    "halloran_accused": false,
+    "torres_reason_guessed": false
+   }
+  },
+  {
+   "set": {
+    "found_halloran_vetting": true
+   }
+  },
+  {
+   "talk": "patricia",
+   "picks": [
+    "I think I know who it is",
+    "Dr Ruth Halloran",
+    "Her spare is on the server hallway",
+    "Not yet. I need to think it through."
+   ]
+  },
+  {
+   "said": [
+    "Not yet. I need to think it through.",
+    "Do. I won't write a word until you're sure."
+   ],
+   "notSaid": [
+    "I'd better read the files first."
+   ]
+  },
+  {
+   "expect": {
+    "halloran_accused": false,
+    "torres_reason_guessed": false
+   }
+  }
+ ]
+}

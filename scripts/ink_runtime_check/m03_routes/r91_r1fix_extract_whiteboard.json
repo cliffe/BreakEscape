@@ -1,0 +1,22 @@
+{"steps":[
+{"note": "R1 fix m3: collected-extract reply. sterling_collected is a synced VAR in the phone ink; only an ink run shows it reaches the branch."},
+{"set": {"briefing_played": true, "night_confrontation_ready": true, "victoria_ko": true, "sterling_collected": true, "catalogue_seen": true, "victoria_choice_made": false, "sterling_gone": false}},
+{"talk": "phone", "knot": "extract_call", "picks": ["On my way"]},
+{"said": ["Come in."], "notSaid": ["Leave her to us.", "Good. Come in."]},
+{"set": {"sterling_collected": false, "victoria_choice_made": false, "extract_offered": false}},
+{"talk": "phone", "reload": true, "knot": "extract_call", "picks": ["On my way"]},
+{"said": ["Leave her to us."], "notSaid": ["Come in."]},
+{"note": "R1 fix m3: relay card call line."},
+{"set": {"victoria_ko": true, "victoria_fate": "ko"}},
+{"talk": "phone", "reload": true, "knot": "on_victoria_ko_card", "picks": ["Thanks"]},
+{"said": ["I've sent you a copy as well."]},
+{"note": "R1 fix m3 (t9): whiteboard_decoded sends the first safe-hint pick straight to the detail tier."},
+{"set": {"victoria_ko": false, "victoria_fate": "", "clone_call_done": true, "whiteboard_seen": true, "catalogue_seen": false, "whiteboard_decoded": true, "hint_safe_given": false, "hint_safe_detail_given": false, "mission_phase": "act2_infiltration", "reception_badge_cloned": true}},
+{"talk": "phone", "reload": true, "picks": ["wall safe", "I'll look"]},
+{"said": ["The code isn't on the board"], "notSaid": ["Decode the whiteboard first"]},
+{"expect": {"hint_safe_detail_given": true}},
+{"set": {"whiteboard_decoded": false, "hint_safe_given": false, "hint_safe_detail_given": false}},
+{"talk": "phone", "reload": true, "picks": ["wall safe", "I'll look"]},
+{"said": ["Decode the whiteboard first"], "notSaid": ["The code isn't on the board"]},
+{"maxRun": 9}
+]}

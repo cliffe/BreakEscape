@@ -4,6 +4,8 @@
 // copy take today's path; the in-use and switched-off answers still come first; a guest record
 // beside a remote copy is never offered.
 import test from 'node:test';
+import { reapAfterTests } from './helpers/leftover-timers.mjs';
+reapAfterTests();
 import assert from 'node:assert/strict';
 import { readFileSync, writeFileSync, mkdirSync, mkdtempSync, rmSync } from 'node:fs';
 import { fileURLToPath, pathToFileURL } from 'node:url';

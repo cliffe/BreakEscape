@@ -10,13 +10,14 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
+import { rubySync } from './helpers/ruby-preload.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '../..');
-const skip = spawnSync('ruby', ['--version']).status !== 0 && 'ruby not found';
+const skip = rubySync(['--version']).status !== 0 && 'ruby not found';
 const env = { ...process.env, LANG: 'C.UTF-8' };
 
 function ruby(body, scenario) {
-    const r = spawnSync('ruby', ['-e', `require ${JSON.stringify(join(root, 'scripts/validate_scenario.rb'))}\ndata = JSON.parse(STDIN.read)\n${body}`],
+    const r = rubySync(['-e', `require ${JSON.stringify(join(root, 'scripts/validate_scenario.rb'))}\ndata = JSON.parse(STDIN.read)\n${body}`],
         { input: JSON.stringify(scenario), encoding: 'utf8', env });
     assert.equal(r.status, 0, r.stderr);
     return JSON.parse(r.stdout.trim().split('\n').pop());
@@ -80,7 +81,7 @@ test('dungeon graph: a gate passed on pp_disguise is drawn as a server pass, a p
             s.globalVariables.door_credit = false;
             s.rooms.annex = { type: 'room_office', connections: { west: 'crypt' } };
             writeFileSync(join(dir, 'scenario.json.erb'), JSON.stringify(s));
-            const r = spawnSync('ruby', [join(root, 'scripts/generate_dungeon_graph.rb'), join(dir, 'scenario.json.erb')], { encoding: 'utf8', env });
+            const r = rubySync([join(root, 'scripts/generate_dungeon_graph.rb'), join(dir, 'scenario.json.erb')], { encoding: 'utf8', env });
             assert.equal(r.status, 0, r.stderr);
             const g = JSON.parse(readFileSync(join(dir, 'dungeon_graph.json'), 'utf8'));
             return g.nodes.find(n => n.id === 'door_vault')?.label || '';

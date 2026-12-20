@@ -6,10 +6,11 @@ import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
+import { rubySync } from './helpers/ruby-preload.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '../..');
 const env = { ...process.env, LANG: 'C.UTF-8' };
-const skip = spawnSync('ruby', ['--version']).status !== 0 && 'ruby not found';
+const skip = rubySync(['--version']).status !== 0 && 'ruby not found';
 
 let rendered = '';
 let sc = null;
@@ -17,7 +18,7 @@ if (!skip) {
   const script = `require ${JSON.stringify(join(root, 'scripts/validate_scenario.rb'))}
     sc = render_erb_to_json(${JSON.stringify(join(root, 'scenarios/m06_follow_the_money/scenario.json.erb'))})
     puts JSON.generate(sc)`;
-  const r = spawnSync('ruby', ['-e', script], { encoding: 'utf8', env, maxBuffer: 64 * 1024 * 1024 });
+  const r = rubySync(['-e', script], { encoding: 'utf8', env, maxBuffer: 64 * 1024 * 1024 });
   assert.equal(r.status, 0, r.stderr);
   rendered = r.stdout.trim().split('\n').pop();
   sc = JSON.parse(rendered);

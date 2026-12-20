@@ -3,6 +3,8 @@
 // backup-recovery-variants test builds the scene by hand). Base class is stubbed; clicks are real.
 // Run with: node --test test/js/backup-recovery-variants-real-init.test.mjs
 import test from 'node:test';
+import { reapAfterTests } from './helpers/leftover-timers.mjs';
+reapAfterTests();
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';

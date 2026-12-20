@@ -1,0 +1,15 @@
+{"steps":[
+{"note": "R1 fix m1: Danny knocked out and nobody else. No bystander line, no 'too'."},
+{"set": {"briefing_played": true, "handler_trust": 50, "danny_fate": "ko", "danny_ko": true, "guard_knocked_out": false, "receptionist_ko": false, "zainab_ko": false, "yusuf_ko": false, "wh_staff_attacked": false, "wh_staff_witnessed": false, "receptionist_attacked": false, "victoria_fate": "arrested", "victoria_choice_made": true}},
+{"talk": "debrief", "reload": true, "picks": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]},
+{"said": ["Danny Foster will remember last night."], "notSaid": ["never signed up for this", "remember it too", "Terry Mott will remember"]},
+{"note": "Danny and a bystander: the old pair stays."},
+{"set": {"receptionist_ko": true}},
+{"talk": "debrief", "reload": true, "picks": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]},
+{"said": ["never signed up for this", "Danny Foster will remember it too"]},
+{"note": "Bystander only: no Danny line."},
+{"set": {"danny_ko": false, "danny_fate": "left"}},
+{"talk": "debrief", "reload": true, "picks": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]},
+{"said": ["never signed up for this"], "notSaid": ["Danny Foster will remember"]},
+{"maxRun": 12}
+]}

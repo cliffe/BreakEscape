@@ -9,9 +9,10 @@ import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import { readFileSync } from 'node:fs';
+import { rubySync } from './helpers/ruby-preload.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '../..');
-const ruby = spawnSync('ruby', ['--version']);
+const ruby = rubySync(['--version']);
 const skip = ruby.status !== 0 && 'ruby not found';
 const env = { ...process.env, LANG: 'C.UTF-8' };
 
@@ -26,7 +27,7 @@ function issues(scenario, eventsRuby = EVENTS) {
     const script = `require ${JSON.stringify(join(root, 'scripts/validate_scenario.rb'))}
       events = ${eventsRuby}
       puts JSON.generate(check_log_rows(JSON.parse(STDIN.read), events: events))`;
-    const r = spawnSync('ruby', ['-e', script], { input: JSON.stringify(scenario), encoding: 'utf8', env });
+    const r = rubySync(['-e', script], { input: JSON.stringify(scenario), encoding: 'utf8', env });
     assert.equal(r.status, 0, r.stderr);
     return JSON.parse(r.stdout.trim().split('\n').pop());
 }
@@ -85,7 +86,7 @@ test('error: an empty events list, a bad name, an unknown event and an unknown p
 test('error: the shipped registry is empty at L1a, so any event is unknown', { skip }, () => {
     const script = `require ${JSON.stringify(join(root, 'scripts/validate_scenario.rb'))}
       puts JSON.generate(check_log_rows(JSON.parse(STDIN.read)))`;
-    const r = spawnSync('ruby', ['-e', script], { input: JSON.stringify(clean()), encoding: 'utf8', env });
+    const r = rubySync(['-e', script], { input: JSON.stringify(clean()), encoding: 'utf8', env });
     assert.equal(r.status, 0, r.stderr);
     assertHas(errors(JSON.parse(r.stdout.trim().split('\n').pop())), 'is not registered');
 });
@@ -213,7 +214,7 @@ test('error: where.places of a kind the validator cannot list is not refused (R1
       events = ${EVENTS}
       puts JSON.generate(check_log_rows(JSON.parse(STDIN.read), events: events, kinds: ${kinds}))`;
     const s = withSource({ where: { places: ['host:db_server', 'network:corp', 'door:nowhere'] } });
-    const r = spawnSync('ruby', ['-e', script], { input: JSON.stringify(s), encoding: 'utf8', env });
+    const r = rubySync(['-e', script], { input: JSON.stringify(s), encoding: 'utf8', env });
     assert.equal(r.status, 0, r.stderr);
     const out = errors(JSON.parse(r.stdout.trim().split('\n').pop()));
     assert.equal(out.length, 1, out.join('\n'));
@@ -261,7 +262,7 @@ test('schema: logSources is declared, closed, and every registered event passes 
     assert.equal(block.additionalProperties.additionalProperties, false);
     assert.equal(block.additionalProperties.properties.where.additionalProperties, false);
     const pattern = new RegExp(block.additionalProperties.properties.events.items.pattern);
-    const r = spawnSync('ruby', ['-e', `require 'json'; require ${JSON.stringify(join(root, 'lib/break_escape/ops_log_events.rb'))}
+    const r = rubySync(['-e', `require 'json'; require ${JSON.stringify(join(root, 'lib/break_escape/ops_log_events.rb'))}
       puts JSON.generate(BreakEscape::OpsLogEvents::EVENTS.keys)`], { encoding: 'utf8', env });
     assert.equal(r.status, 0, r.stderr);
     for (const name of JSON.parse(r.stdout.trim().split('\n').pop()).concat(['tst_door', 'signin_*', 'a_b9'])) {

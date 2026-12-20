@@ -1,0 +1,8 @@
+{"steps":[
+{"note":"Minors m11: HaX's recommendation is a plain Watch line, not 'if we detain him'."},
+{"set":{"briefing_played":true,"first_contact":false,"found_architects_fund":true}},
+{"talk":"phone","knot":"handler_recommendation","picks":[]},
+{"said":["Watch it. The payout is pre-signed, so we map every cell it reaches, and he can't pull it back."]},
+{"notSaid":["if we detain him","Watching still works"]},
+{"maxRun":9}
+]}

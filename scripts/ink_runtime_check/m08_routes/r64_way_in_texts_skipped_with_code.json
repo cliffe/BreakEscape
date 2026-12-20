@@ -1,0 +1,9 @@
+{ "steps": [
+{ "note": "PX R2 slice 2 (m5/m23): with the suite code already found, neither the way-in nor the safe text is sent; with the Director out cold and no code, the safe text is." },
+{ "holdTexts": true },
+{ "set": { "briefing_played": true, "suite_code_found": true } },
+{ "set": { "mole_identified": true } },
+{ "set": { "all_flags_submitted": true } },
+{ "drainTexts": true },
+{ "notSaid": ["Ask me if you need the way in", "Suite code's in the Director's safe"] }
+] }

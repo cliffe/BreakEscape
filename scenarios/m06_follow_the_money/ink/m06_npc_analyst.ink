@@ -166,7 +166,7 @@ Priya Raghavan: Big money through our mixer. Big round sums, always late in the 
 + [How would you follow money through a mixer?]
     -> mixer_matching
 
-+ {satoshi_confronted and not analyst_told} [It's over in Satoshi's office. You should know what you've been drawing.]
++ {satoshi_confronted and not analyst_told} [I've been in Satoshi's office. You should know what you've been drawing.]
     -> told_what_she_drew
 
 + [Thanks for your time.]

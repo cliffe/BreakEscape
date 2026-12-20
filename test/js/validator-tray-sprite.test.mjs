@@ -7,9 +7,10 @@ import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import { writeFileSync, mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
+import { rubySync } from './helpers/ruby-preload.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '../..');
-const ruby = spawnSync('ruby', ['--version']);
+const ruby = rubySync(['--version']);
 const skip = ruby.status !== 0 && 'ruby not found';
 
 function spriteErrors(objects) {
@@ -20,7 +21,7 @@ function spriteErrors(objects) {
             scenario_brief: 'x', startRoom: 'office',
             rooms: { office: { type: 'room_office', connections: {}, objects } }
         }));
-        const r = spawnSync('ruby', [join(root, 'scripts/validate_scenario.rb'), file, '--skip-ink', '--no-graph'],
+        const r = rubySync([join(root, 'scripts/validate_scenario.rb'), file, '--skip-ink', '--no-graph'],
             { encoding: 'utf8', cwd: root, env: { ...process.env, LANG: 'C.UTF-8' } });
         return `${r.stdout}\n${r.stderr}`.split('\n').filter(l => l.includes('inventory slot'));
     } finally { rmSync(dir, { recursive: true, force: true }); }

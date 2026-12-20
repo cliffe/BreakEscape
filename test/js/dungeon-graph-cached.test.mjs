@@ -9,6 +9,7 @@ import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
+import { rubySync } from './helpers/ruby-preload.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '../..');
 const PASSWORDS = ['Alex-Pass-1', 'Priya-Pass-2', 'Sam-Pass-3', 'Kemi-Pass-4'];
@@ -17,7 +18,7 @@ function graph(scenario) {
     const dir = mkdtempSync(join(tmpdir(), 'graph-cached-'));
     try {
         writeFileSync(join(dir, 'scenario.json.erb'), JSON.stringify(scenario));
-        const r = spawnSync('ruby', [join(root, 'scripts/generate_dungeon_graph.rb'), join(dir, 'scenario.json.erb')],
+        const r = rubySync([join(root, 'scripts/generate_dungeon_graph.rb'), join(dir, 'scenario.json.erb')],
             { encoding: 'utf8', env: { ...process.env, LANG: 'C.UTF-8' } });
         assert.equal(r.status, 0, r.stderr);
         const text = readFileSync(join(dir, 'dungeon_graph.json'), 'utf8');

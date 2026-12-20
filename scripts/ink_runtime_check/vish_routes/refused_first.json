@@ -1,0 +1,44 @@
+{
+ "globals": {},
+ "steps": [
+  {
+   "note": "First refusal: the plain line, back to the hub, no exit"
+  },
+  {
+   "answer": {
+    "helpdesk": "refused",
+    "tries": 2
+   }
+  },
+  {
+   "talk": "line",
+   "knot": "desk_call",
+   "picks": [
+    "password reset",
+    "everything"
+   ]
+  },
+  {
+   "said": [
+    "That doesn't match our records. Check your details and ring back."
+   ],
+   "notSaid": [
+    "One more wrong answer"
+   ]
+  },
+  {
+   "choices": {
+    "has": [
+     "password reset",
+     "Hang up"
+    ]
+   }
+  },
+  {
+   "expect": {
+    "vish_tries_left": 2,
+    "vish_desk_burned": false
+   }
+  }
+ ]
+}

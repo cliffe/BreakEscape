@@ -63,8 +63,12 @@ test('the world menu and the HUD label go through it (the far-object menu line i
     assert.match(label, /worldObservations\(t\.scenarioData, text, window\.pcSessions\)/);
 });
 
-test('the desktop and its taskbar no longer print the PC\'s observations', () => {
+test('the taskbar prints no observations; the desktop shows them in its status line only (see pc-desktop-observations.test.mjs)', () => {
     const src = readFileSync(join(js, 'minigames/container/container-minigame.js'), 'utf8');
     const desktop = src.slice(src.indexOf('createMonitorDesktopUI() {'), src.indexOf('sessionNoticesHtml() {'));
-    assert.doesNotMatch(desktop, /headerObservations|desktop-taskbar-note|pc-desktop-status/);
+    assert.doesNotMatch(desktop, /desktop-taskbar-note/);
+    // PC polish 1 still holds for a PC with a password or sign-in: the desktop follows worldObservations
+    assert.match(desktop, /lockType === 'login' \|\| lockType === 'password'\) \? '' : this\.headerObservations\(\)/);
+    const taskbar = readFileSync(join(js, 'utils/pc-taskbar.js'), 'utf8');
+    assert.doesNotMatch(taskbar, /observations/i, 'the taskbar never prints observations');
 });

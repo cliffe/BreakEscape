@@ -8,6 +8,7 @@ import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import { indexScenario, objectOf } from './helpers/lodge-route-audit.mjs';
+import { rubySync } from './helpers/ruby-preload.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '../..');
 const dataUrl = (file) => 'data:text/javascript;base64,' + Buffer.from(readFileSync(join(root, file), 'utf8')).toString('base64');
@@ -15,7 +16,7 @@ const { resolveObjectField, routeObjectHeld, ROUTE_HELD_TEXT } = await import(da
 const D = await import(dataUrl('public/break_escape/js/systems/social-deduction.js'));
 
 function render(name) {
-    const r = spawnSync('ruby', ['-rerb', '-e', 'srand(1); puts ERB.new(STDIN.read).result(binding)'],
+    const r = rubySync(['-rerb', '-e', 'srand(1); puts ERB.new(STDIN.read).result(binding)'],
         { input: readFileSync(join(root, `scenarios/${name}/scenario.json.erb`), 'utf8'), encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
     assert.equal(r.status, 0, r.stderr);
     return JSON.parse(r.stdout);

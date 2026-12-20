@@ -2,6 +2,8 @@
 // toast is not held back behind a summary (held-toast-burst review R1 m1).
 // Real notifications.js on jsdom. Run with: node test/js/held-toast-fold-timing.test.mjs
 import test from 'node:test';
+import { reapAfterTests } from './helpers/leftover-timers.mjs';
+reapAfterTests();
 import assert from 'node:assert/strict';
 import { pathToFileURL, fileURLToPath } from 'node:url';
 import { join, dirname } from 'node:path';
