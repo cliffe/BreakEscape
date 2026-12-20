@@ -1,0 +1,13 @@
+{
+  "key": "4a827e7182a5ec86c30c166e41a8c847",
+  "npc": "narrator",
+  "text": "After a moment he stands and leaves.",
+  "voice": "Algenib",
+  "style": "Cinematic noir detective voice over narrator.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m03_ghost_in_the_machine",
+  "source": "generate",
+  "generated": "2026-12-20",
+  "recorded_at": "2026-12-20T00:58:14Z"
+}
