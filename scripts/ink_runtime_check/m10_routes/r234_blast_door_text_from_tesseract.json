@@ -1,0 +1,17 @@
+{
+ "steps": [
+  {
+   "note": "PX R4 m20: when the blast door opens, one text from Tesseract reaches the player's phone, unless the player is already in the tunnel."
+  },
+  {
+   "set": {
+    "breach_open": true
+   }
+  },
+  {
+   "said": [
+    "Door's open, 0x00. Take your time."
+   ]
+  }
+ ]
+}

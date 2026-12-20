@@ -1,0 +1,22 @@
+{
+ "steps": [
+  {
+   "note": "PX R4 m6: the casualty-sheet task completes when Imran has explained the sheet, not only when the sheet is read."
+  },
+  {
+   "tasks": {
+    "read_the_casualty_sheet": "open"
+   }
+  },
+  {
+   "set": {
+    "imran_sheet_explained": true
+   }
+  },
+  {
+   "tasks": {
+    "read_the_casualty_sheet": "completed"
+   }
+  }
+ ]
+}

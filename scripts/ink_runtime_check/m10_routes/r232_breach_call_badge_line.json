@@ -1,0 +1,26 @@
+{
+ "steps": [
+  {
+   "note": "PX R4 m18: with no Nightshade and no held key, the breach call no longer says the door's reader logged the badge against HaX's own 'their desk sees only what I let it'. She says she let their desk log it."
+  },
+  {
+   "set": {
+    "nightshade_tethered": false,
+    "override_held": false
+   }
+  },
+  {
+   "talk": "phone",
+   "knot": "breach_call",
+   "picks": []
+  },
+  {
+   "said": [
+    "I've let their desk log your badge. They're expecting you."
+   ],
+   "notSaid": [
+    "Their desk logged it."
+   ]
+  }
+ ]
+}
