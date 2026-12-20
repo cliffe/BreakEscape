@@ -58,7 +58,8 @@ module BreakEscape
       out, status = run_script
       assert_equal 1, status
       assert_includes out, 'a secret appears at'
-      refute_includes out, PIN
+      # Line 1 prints the game and mission ids, which can contain PIN by chance (game 4821 did in CI, 20 Dec).
+      refute_includes out.lines.drop(1).join, PIN
     end
 
     # R1 m15: as.typed may be a password typed into the username box.
