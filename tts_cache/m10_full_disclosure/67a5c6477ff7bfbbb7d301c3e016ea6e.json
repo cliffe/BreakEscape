@@ -1,0 +1,13 @@
+{
+  "key": "67a5c6477ff7bfbbb7d301c3e016ea6e",
+  "npc": "narrator",
+  "text": "'I was going to tell you the rest. Not now.'",
+  "voice": "Algenib",
+  "style": "Cinematic thriller narrator. Consistent British Received Pronunciation accent throughout -- do not shift to any other accent. Low, unhurried, grave. A Cold War bunker under Montana, and a man at a console who has been expecting you.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m10_full_disclosure",
+  "source": "generate",
+  "generated": "2026-12-20",
+  "recorded_at": "2026-12-20T19:03:02Z"
+}

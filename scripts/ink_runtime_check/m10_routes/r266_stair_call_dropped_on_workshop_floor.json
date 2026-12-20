@@ -1,0 +1,20 @@
+{
+ "steps": [
+  {
+   "note": "PX R5 m5: HaX's stair call does not ring when the stair opens after the player is already on the workshop floor."
+  },
+  {
+   "enter": "workshop_floor"
+  },
+  {
+   "set": {
+    "stair_open": true
+   }
+  },
+  {
+   "notSaid": [
+    "@stair_call"
+   ]
+  }
+ ]
+}

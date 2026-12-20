@@ -1,0 +1,31 @@
+{
+ "steps": [
+  {
+   "note": "R5 t10: Imran sent home on his own menu path leaves his supplier out there; Netherton says so once at six."
+  },
+  {
+   "set": {
+    "outer_lock_open": true,
+    "database_outcome": "secured",
+    "console_choice": "stopped",
+    "ending": "arrest",
+    "imran_outcome": "talked_round"
+   }
+  },
+  {
+   "talk": "six",
+   "picks": [
+    "Go to Quintero",
+    "Go to Wendell",
+    "That's everyone",
+    "Put the phone",
+    "What did it cost"
+   ]
+  },
+  {
+   "said": [
+    "Imran's supplier is still out there. Only Imran has the number."
+   ]
+  }
+ ]
+}

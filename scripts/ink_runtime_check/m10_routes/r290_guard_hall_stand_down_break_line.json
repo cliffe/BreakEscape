@@ -1,0 +1,29 @@
+{
+ "steps": [
+  {
+   "note": "R5 t1: with the team behind the player the hall guard stands down with the new exit line."
+  },
+  {
+   "set": {
+    "hall_team_present": true
+   }
+  },
+  {
+   "talk": "guard",
+   "knot": "hall_a",
+   "picks": [
+    "Wave the team up"
+   ]
+  },
+  {
+   "said": [
+    "That's more of you than they pay me for. I'm on my break."
+   ]
+  },
+  {
+   "expect": {
+    "hall_guards_stood_down": true
+   }
+  }
+ ]
+}

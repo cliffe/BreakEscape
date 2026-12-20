@@ -1,0 +1,38 @@
+{
+ "steps": [
+  {
+   "note": "R5 m13: lock warning already spoken (HaX said it), share live: the secret pick still goes through the confirm, with one short line in place of the shock lines."
+  },
+  {
+   "set": {
+    "vos_secret_known": true,
+    "share_zero_day": "live",
+    "lock_warning_spoken": true
+   }
+  },
+  {
+   "talk": "vos",
+   "picks": [
+    "Your second buyer",
+    "Let him go"
+   ]
+  },
+  {
+   "said": [
+    "You heard. I go, the door opens, the delivery comes now.",
+    "Let him go.",
+    "The door is open."
+   ],
+   "notSaid": [
+    "Who told you that",
+    "my delivery comes now instead of at four"
+   ]
+  },
+  {
+   "expect": {
+    "vos_outcome": "stood_aside",
+    "vos_secret_used": true
+   }
+  }
+ ]
+}

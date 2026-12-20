@@ -1,0 +1,22 @@
+{
+ "steps": [
+  {
+   "note": "PX R5 m8: once flag 4 is heard (Seattle's count starts) the margin decode drops off the early ending-check list; before that it stays open."
+  },
+  {
+   "tasks": {
+    "decode_the_margin": "open"
+   }
+  },
+  {
+   "set": {
+    "flag4_heard": true
+   }
+  },
+  {
+   "tasks": {
+    "decode_the_margin": "skipped"
+   }
+  }
+ ]
+}

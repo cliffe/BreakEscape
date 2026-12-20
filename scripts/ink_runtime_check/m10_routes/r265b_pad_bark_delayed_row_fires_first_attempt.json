@@ -1,0 +1,35 @@
+{
+ "steps": [
+  {
+   "note": "PX R5 m1: the delayed row (the route driver ignores delayMs, so it fires on the first attempt) is what sets pad_bark_done on a PIN-cracker run, where pad_tries never passes 1. With the row deleted this route fails. Once it has played, the third-attempt row cannot also play."
+  },
+  {
+   "set": {
+    "lock_guard_known": true
+   }
+  },
+  {
+   "event": "door_unlock_attempt",
+   "data": { "connectedRoom": "core" }
+  },
+  {
+   "expect": {
+    "pad_bark_done": true,
+    "pad_tries": 1
+   }
+  },
+  {
+   "event": "door_unlock_attempt",
+   "data": { "connectedRoom": "core" }
+  },
+  {
+   "event": "door_unlock_attempt",
+   "data": { "connectedRoom": "core" }
+  },
+  {
+   "expect": {
+    "pad_tries": 2
+   }
+  }
+ ]
+}

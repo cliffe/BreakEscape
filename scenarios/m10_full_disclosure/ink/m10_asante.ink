@@ -50,7 +50,7 @@ Dr Abena Asante: Your face is on the wall in our security office. Don't touch my
     Dr Abena Asante: You'll read it anyway. Seattle goes first. Hospital systems before anything else.
     Dr Abena Asante: I don't hide my work. It's meant to be read.
     -> hall_menu
-+ {casualty_sheet_read and not asante_confirmed_sheet} [A.A. in the margin of his casualty sheet. That's you.]
++ {(casualty_sheet_read or imran_sheet_explained) and not asante_confirmed_sheet} [A.A. in the margin of his casualty sheet. That's you.]
     ~ asante_confirmed_sheet = true
     ~ asante_outcome = "talked"
     Dr Abena Asante: I corrected his sums. He thanked me. He signed the old number anyway. #delivery: a pause before the last sentence
