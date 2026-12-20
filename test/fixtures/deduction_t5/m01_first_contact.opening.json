@@ -1294,7 +1294,8 @@
       "found_casualty_projections": false,
       "operation_shatter_reported": false,
       "lockpicking_guide_requested": false,
-      "lockpicking_guide_hint_given": false
+      "lockpicking_guide_hint_given": false,
+      "m01_sarah_launch_room_barked": false
     },
     "show_scenario_brief": "on_resume",
     "characterSprites": [

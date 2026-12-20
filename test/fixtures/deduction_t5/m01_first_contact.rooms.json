@@ -966,8 +966,7 @@
                   "onceOnly": true,
                   "condition": "globalVars.server_room_entered === true && !globalVars.entropy_reveal_read && !globalVars.derek_confronted && !globalVars.fatima_ko && !globalVars.m01_staff_alarmed",
                   "setGlobal": {
-                    "m01_floor_cleared": true,
-                    "m01_staff_alarmed": true
+                    "m01_floor_cleared": true
                   },
                   "eventPattern": "room_entered:main_office_area"
                 },
@@ -975,6 +974,14 @@
                   "condition": "globalVars.m01_floor_cleared === true",
                   "setVisible": false,
                   "eventPattern": "room_entered:main_office_area"
+                },
+                {
+                  "onceOnly": true,
+                  "condition": "value === true",
+                  "setGlobal": {
+                    "m01_staff_alarmed": true
+                  },
+                  "eventPattern": "global_variable_changed:m01_floor_cleared"
                 }
               ],
               "globalVarOnKO": "fatima_ko",
@@ -1785,7 +1792,7 @@
                   "onceOnly": true,
                   "condition": "globalVars.player_launched_attack === true && !globalVars.sarah_ko && !globalVars.m01_sarah_launch_barked",
                   "setGlobal": {
-                    "m01_sarah_launch_barked": true
+                    "m01_sarah_launch_room_barked": true
                   },
                   "eventPattern": "room_entered:reception_area"
                 },
@@ -1802,7 +1809,7 @@
                   "bark": "My mum's just had an alert saying her hospital's closed. Is that real?",
                   "delayMs": 4000,
                   "onceOnly": true,
-                  "condition": "value === true && !globalVars.sarah_ko && !globalVars.m01_sarah_launch_barked",
+                  "condition": "value === true && !globalVars.sarah_ko && !globalVars.m01_sarah_launch_room_barked",
                   "setGlobal": {
                     "m01_sarah_launch_barked": true
                   },
