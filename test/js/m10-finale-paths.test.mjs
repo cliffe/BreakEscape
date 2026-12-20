@@ -100,7 +100,7 @@ test('seated: "You\'re under arrest." then Fire after the purge is off ends exec
     take(s, /^You're under arrest\.$/);
     drain(s);
     const out = takeEnding(s, /^Fire\.$/, 'executed', { checked: false });
-    assert.ok(out.lines.some((l) => /isn't a threat any more/.test(l)));
+    assert.ok(out.lines.some((l) => /He lets go of the dead key\. His hands are empty\./.test(l)));
 });
 
 test('seated: shoot him where he sits, then Do it, ends executed', () => {
