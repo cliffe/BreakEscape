@@ -66,3 +66,32 @@ test('a load that follows a KO respawn adds the brief to the Notepad but does no
     await new Promise(r => setTimeout(r, 700));
     assert.equal(again.briefs.length, 1);
 });
+
+test('a KO respawn with no checkpoint (loadIsRespawn only) adds the note but pops no brief; a plain load still pops it', async () => {
+    const brief = { show_scenario_brief: 'on_resume', scenario_brief: 'Get in, find the drive.' };
+    const a = setup(brief);
+    window.breakEscapeConfig = { hasProgress: true };
+    window.loadIsRespawn = true;
+    window.loadFollowsRespawn = false;
+    try {
+        introduceScenario();
+        assert.equal(a.notes.length, 1, 'note still added');
+        await new Promise(r => setTimeout(r, 700));
+        assert.deepEqual(a.briefs, []);
+    } finally { window.loadIsRespawn = false; }
+    const b = setup(brief);
+    window.breakEscapeConfig = { hasProgress: true };
+    window.loadIsRespawn = false;
+    window.loadFollowsRespawn = false;
+    introduceScenario();
+    await new Promise(r => setTimeout(r, 700));
+    assert.equal(b.briefs.length, 1);
+});
+
+test('game.js sets loadIsRespawn from the respawn mark, before the checkpoint flag', async () => {
+    const { readFileSync } = await import('node:fs');
+    const g = readFileSync(join(js, 'core/game.js'), 'utf8');
+    assert.match(g, /window\.loadIsRespawn = !!afterRespawn;/);
+    assert.ok(g.indexOf('const afterRespawn = peekRespawnMark()') < g.indexOf('window.loadIsRespawn = !!afterRespawn;'));
+    assert.ok(g.indexOf('window.loadIsRespawn = !!afterRespawn;') < g.indexOf('window.loadFollowsRespawn = !!respawnCheckpointFor'));
+});
