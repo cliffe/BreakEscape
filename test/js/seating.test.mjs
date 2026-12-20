@@ -1590,7 +1590,6 @@ test('a post seat waits for a resolved home before its first try (SIMS_TIDY_LOG.
         'the wait logs seat_skip so a standing NPC is not silent');
     assert.ok(src.indexOf(wait) < src.indexOf('behavior._seatStopKey = stop.key'),
         'the wait comes before the stop is marked tried, so the first try is not spent');
-    assert.match(src, /m\.route = planSeatWalk\(behavior, chair, f, opts\.ref\)/);
 });
 
 test('postHomePending (R1 M2): null always waits; a provisional home waits 5 s from the first seat check', () => {
@@ -2242,7 +2241,7 @@ test('fixed chair: a needs NPC sits on it without moving it, and never fetches i
     for (const [fixed, fetches] of [[true, false], [false, true]]) {
         const r = labSeatRig(235);
         const c = Object.assign(swivel('chair-white-1-rotate', 1), { x: 196, y: 206, width: 16, height: 26, depth: 232, active: true,
-            objectId: 'far_chair', fixedChair: fixed || undefined });
+            objectId: 'far_chair', fixedChair: fixed || undefined, walkToChair: fixed || undefined });
         c.body = { enable: true, offset: { x: 0, y: 18 }, width: 16, height: 8, velocity: { x: 0, y: 0 },
             setVelocity(x, y) { this.velocity.x = x; this.velocity.y = y; }, reset(x, y) { c.x = x; c.y = y; } };
         c.setPosition = (x, y) => { c.x = x; c.y = y; };

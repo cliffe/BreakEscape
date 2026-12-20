@@ -1694,7 +1694,7 @@ function fetchSkipDetail(roomId, ref, here, posts, behavior, now, pm) {
         let why = null;
         if (c.seat.kind !== 'swivel') why = 'not_swivel';
         else if (!c.obj.body) why = 'no_body';
-        else if (isFixed(c.obj)) why = 'fixed';
+        else if (isFixed(c.obj)) why = isWalkTo(c.obj) && c.d <= FIXED_WALK_RANGE && !fixedWalkClear(behavior.sprite, c, ref) ? 'fixed_unreachable' : 'fixed';
         else if (!free(c)) why = 'other_post';
         else if (behavior._fetchBadChairs?.has(key)) why = 'bad';
         else if (chairClaimedByOther(c.obj, behavior.npcId, now)) why = 'claimed';
@@ -2522,14 +2522,32 @@ export function needsSeatRef(feet, stop, home) {
  * nearer to it than to this NPC's own spot (`ref`). Nearest post wins, so a desk chair tucked in
  * 4 px from its own NPC's home cell and 35.9 px from a neighbour's post stays its own (test_needs_sims:
  * Sanjay stood beside his desk for good after his coffee turn-back, in the only corridor to Marek's
- * post; OFFICE_LIFE_STUCK_RETURN.md round 4).
+ * post; OFFICE_LIFE_STUCK_RETURN.md round 4). `range` is how near a post counts (the walk to a fixed
+ * chair uses FIXED_WALK_RANGE, so a far fixed chair that is a colleague's is theirs too).
  */
-export function chairAtOtherPost(foot, ref, posts) {
+export function chairAtOtherPost(foot, ref, posts, range = NEAR_CHAIR) {
     const mine = Math.hypot(foot.x - ref.x, foot.y - ref.y);
     return posts.some(p => {
         const d = Math.hypot(p.x - foot.x, p.y - foot.y);
-        return d < NEAR_CHAIR && d < mine;
+        return d < range && d < mine;
     });
+}
+
+/** Where a chair's sitter's feet land (the body's feet, or the seat's place when it has no body). */
+function chairFoot(c) { return c.obj.body ? bodyFeet(c.obj) : placeFoot(c.obj, c.seat, 0); }
+
+/** Whether a chair is one a needs NPC walks to from its post: fixed, with the Tiled `walkTo` property. */
+function isWalkTo(chair) { return isFixed(chair) && !!chair.walkToChair; }
+
+/**
+ * Whether the straight mount from `from` onto the fixed chair `c` is clear: it is the walk the mount
+ * stage makes (npcWalkTick, no route), so the test is the same line, ignoring the NPC and the chair.
+ * True with no scene (nothing to collide with).
+ */
+function fixedWalkClear(sprite, c, from) {
+    const scene = sprite?.scene;
+    if (!scene) return true;
+    return seatWalkClear((x, y) => walkBoxClear(scene, x, y, { ignore: [sprite, c.obj] }), from, chairFoot(c));
 }
 
 /**
@@ -2741,7 +2759,8 @@ function updateNeedsSeat(behavior, ns, playerPos) {
     if (toward && !obj) toward.homeFacing = ns?.home?.facing;
     // Chairs at another needs NPC's post are theirs, unless this is that spot too
     const posts = otherPosts(behavior.npcId).filter(p => Math.hypot(p.x - feet.x, p.y - feet.y) > NEAR_CHAIR);
-    const free = c => !chairAtOtherPost({ x: c.obj.x + c.obj.width / 2, y: c.obj.y + c.obj.height }, feet, posts);
+    const freeWithin = (c, range) => !chairAtOtherPost({ x: c.obj.x + c.obj.width / 2, y: c.obj.y + c.obj.height }, feet, posts, range);
+    const free = c => freeWithin(c, NEAR_CHAIR);
     const giveUp = () => {
         behavior._seatGaveUp = true;
         behavior._seatGaveUpAt = now;
@@ -2751,15 +2770,25 @@ function updateNeedsSeat(behavior, ns, playerPos) {
     };
     const pm = window.pathfindingManager;
     const here = bodyFeet(sprite);
-    const seatable = c => free(c) && (c.seat.kind === 'swivel' || isTargetSofa(c, obj) || staticFacesToward(c.seat, feet, toward));
-    // A fixed chair cannot come to the post, so the NPC goes to it: the nearest free one within
-    // FIXED_WALK_RANGE whose grab cell has a path (Siobhan's exec chair stands 45 to 85 px off her post)
-    const chairFoot = c => (c.obj.body ? bodyFeet(c.obj) : placeFoot(c.obj, c.seat, 0));
-    const near = chairsNear(behavior.roomId, feet.x, feet.y, NEAR_CHAIR).find(seatable)
-        || chairsNear(behavior.roomId, feet.x, feet.y, FIXED_WALK_RANGE)
-            .find(c => isFixed(c.obj) && seatable(c) && fetchGrabReachable(pm, here, fetchGrabCell(pm, chairFoot(c))));
+    const sittable = c => c.seat.kind === 'swivel' || isTargetSofa(c, obj) || staticFacesToward(c.seat, feet, toward);
+    const seatable = c => free(c) && sittable(c);
+    const fetchReachable = c => fetchGrabReachable(pm, here, fetchGrabCell(pm, bodyFeet(c.obj)));
+    // The chairs this NPC could fetch: swivel, loose, free, in range
+    const fetchCands = () => chairsNear(behavior.roomId, feet.x, feet.y, FETCH_RANGE)
+        .filter(c => c.seat.kind === 'swivel' && c.obj.body && !isFixed(c.obj) && free(c));
+    // The NPC's own loose chair, when a fetch could bring it now (it beats a walk to a fixed chair)
+    const ownFetchable = () => pref === 'fetch' && behavior._ownChairId && (!retry || postFetchRetryDue(stop, behavior._fetchTriedAt, now))
+        && !!pickFetchChair(fetchCands().filter(c => chairKey(c.obj) === behavior._ownChairId), behavior, now, fetchReachable);
+    // A fixed chair cannot come to the post, so a post NPC goes to a walkTo one: the nearest free one
+    // within FIXED_WALK_RANGE with a clear straight mount (Siobhan's exec chair stands 45 to 85 px off her post)
+    const nearPick = chairsNear(behavior.roomId, feet.x, feet.y, NEAR_CHAIR).find(seatable);
+    const walkPick = nearPick || !stop.post ? null : chairsNear(behavior.roomId, feet.x, feet.y, FIXED_WALK_RANGE)
+        .find(c => isWalkTo(c.obj) && freeWithin(c, FIXED_WALK_RANGE) && sittable(c) && fixedWalkClear(sprite, c, feet));
+    const walk = walkPick && !ownFetchable() ? walkPick : null;
+    const near = nearPick || walk;
     // The first try after the NPC appears in its room is made already in place: the chair is brought to
-    // the desk and the NPC sits, with no walk, push or tween (the world was busy before the player arrived)
+    // the desk and the NPC sits, with no walk, push or tween (the world was busy before the player arrived).
+    // Never onto a chair beyond NEAR_CHAIR: that would teleport the NPC up to FIXED_WALK_RANGE in view
     const fresh = !retry && spawnFresh(behavior, now);
     behavior._freshDone = true;
     if (near) {
@@ -2767,7 +2796,8 @@ function updateNeedsSeat(behavior, ns, playerPos) {
             if (!postRetryAllowed('seat', behavior._seatRetries)) return giveUp();
             behavior._seatRetries = (behavior._seatRetries || 0) + 1;
         }
-        if (fresh && seatInstant(behavior, near.obj, near.seat, { toward, needsStop: stop.key, ref: { x: feet.x, y: feet.y } })) return true;
+        if (walk) seatLog(behavior, 'seat_walk_fixed', { chair: chairKey(walk.obj), dist: Math.round(walk.d), fresh });
+        else if (fresh && seatInstant(behavior, near.obj, near.seat, { toward, needsStop: stop.key, ref: { x: feet.x, y: feet.y } })) return true;
         // Walk to the work cell, roll a swivel chair out to it and in to the desk front, walk onto the seat
         return startSeatMove(behavior, near.obj, near.seat, { toward, needsStop: stop.key, ref: { x: feet.x, y: feet.y } });
     }
@@ -2778,10 +2808,7 @@ function updateNeedsSeat(behavior, ns, playerPos) {
         return false;
     }
     if (retry && !postFetchRetryDue(stop, behavior._fetchTriedAt, now)) return false;
-    const fetchable = pickFetchChair(
-        chairsNear(behavior.roomId, feet.x, feet.y, FETCH_RANGE)
-            .filter(c => c.seat.kind === 'swivel' && c.obj.body && !isFixed(c.obj) && free(c)),
-        behavior, now, c => fetchGrabReachable(pm, here, fetchGrabCell(pm, bodyFeet(c.obj))));
+    const fetchable = pickFetchChair(fetchCands(), behavior, now, fetchReachable);
     if (!fetchable) {
         logSeatSkip(behavior, stop, 'no_fetchable_chair',
             () => fetchSkipDetail(behavior.roomId, feet, here, posts, behavior, now, pm));
