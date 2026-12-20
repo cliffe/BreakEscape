@@ -1,3 +1,4 @@
+# m01 rooms golden hand-edited (4 values, not re-recorded), 20 Dec 2026, on fix/m01-r3-minors: derek_lawson_walkon walkIn.from -> "hallway_east", its hide delayMs 6500 -> 5400, and the two HaX derek_confronted "dealt with" delays 1000 -> 6000.
 # m01 rooms golden hand-edited (1 string, not re-recorded), 20 Dec 2026, on fix/m01-r3-hax: retired derek_surrendered HaX row condition "false && value === true" -> "false".
 # Re-recorded (DEDUCTION_T5_WRITE=1), 12 Dec 2026, on sis-postdeploy-1212: the two sis01 credits lines now read "All four attack alerts escalated" (was "Critical alerts escalated"); those two strings only.
 # Provenance: the two sis01_healthcare goldens were re-recorded (DEDUCTION_T5_WRITE=1) at 3792eed43 after main
