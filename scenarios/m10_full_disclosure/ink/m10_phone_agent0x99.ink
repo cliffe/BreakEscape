@@ -97,12 +97,6 @@ VAR hax_open_said = false  // PX-m8: "Line stays open." once per thread
 // hub offers "[The backdoor.]" from flag 2, not only after the outer lock.
 // Hub gate: the backdoor waits until What's still live has been asked.
 + {flag2_submitted and backdoor_channel_live and not backdoor_closed and not hax_backdoor_asked and hax_live_asked and not hax_sleeper_busy() and not (power_room_entered and cut_by_hand and not gallery_shutter_cut)} [The backdoor.] -> backdoor_topic
-+ {flag2_submitted and not flag3_submitted and not hax_hatch_asked} [The hatch?] -> hatch_topic
-// Educational R1 (E-m6): concept steers for flags 1 and 4 (wording checked against the VM plan by the VM agent).
-+ {outer_lock_open and not flag4_submitted and not hax_box_asked} [His box.] -> box_topic
-// Puzzle chains P1: only once the cut has fallen to the player, so it never goes round Wendell's choice or Voltage's scene.
-+ {power_room_entered and cut_by_hand and not gallery_shutter_cut and phone_voice_is_hax and (flag3_submitted or hax_hatch_asked or not flag2_submitted or officer_out == "")} [Talk me through the shutter.] -> shutter_topic
-+ {clue_door_log and clue_bench_log and whodunit_live and not wren_at_core and accused == "" and not sleeper_closed} [I know who WREN is.] -> accuse
 // Alignment m12: recalls after the accusation, and gone once past the gallery stair.
 // PX-M8: Malhotra comes back only on the right name. Every accusation needs the bench log
 // already read, so the right name is the one piece of evidence still to bring.
@@ -112,6 +106,12 @@ VAR hax_open_said = false  // PX-m8: "Line stays open." once per thread
 + {officer_out == "arakawa" and clue_alibi and not gallery_open and signout_read and not (power_room_entered and cut_by_hand and not gallery_shutter_cut)} [Bring Arakawa back.] -> recall_arakawa
 + {officer_out == "vector" and clue_alibi and not gallery_open and signout_read and not (power_room_entered and cut_by_hand and not gallery_shutter_cut)} [Bring Vector back.] -> recall_vector
 + {officer_out == "phantom" and clue_alibi and not gallery_open and signout_read and not (power_room_entered and cut_by_hand and not gallery_shutter_cut)} [Bring Phantom back.] -> recall_phantom
++ {flag2_submitted and not flag3_submitted and not hax_hatch_asked} [The hatch?] -> hatch_topic
+// Educational R1 (E-m6): concept steers for flags 1 and 4 (wording checked against the VM plan by the VM agent).
++ {outer_lock_open and not flag4_submitted and not hax_box_asked} [His box.] -> box_topic
+// Puzzle chains P1: only once the cut has fallen to the player, so it never goes round Wendell's choice or Voltage's scene.
++ {power_room_entered and cut_by_hand and not gallery_shutter_cut and phone_voice_is_hax and (flag3_submitted or hax_hatch_asked or not flag2_submitted or officer_out == "")} [Talk me through the shutter.] -> shutter_topic
++ {clue_door_log and clue_bench_log and whodunit_live and not wren_at_core and accused == "" and not sleeper_closed} [I know who WREN is.] -> accuse
 // Hub gate: sleeper topics one at a time, door log then sign-out then ten past (r52 order).
 + {clue_bench_log and whodunit_live and not signout_read and (not clue_door_log or door_log_given or hax_alibi_told)} [Who signed for the case?] -> signout
 // Scenario design R3 ruling: the breakdown shows on m09 shortlist saves too (the shortlist sets clue_alibi at the aside).
