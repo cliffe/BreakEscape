@@ -159,14 +159,16 @@ function openCountPhrase(count) {
  * titles the objectives panel already shows (an active task in an active aim, through
  * listedTaskTitle); locked, finished, global: and evidence: items are counted or left out, and a
  * raw `missing` string is never shown. The promise that the mission ends once the work is done is
- * made only when every missing item is a task (the one-shot retry covers nothing else).
+ * made only when every missing item is a known task (the one-shot retry covers nothing else).
  * @param {string[]} missing - `missing` from the conclude answer ("task:<id>", "global:<name>", ...)
  * @param {object} [manager] - the objectives manager (defaults to window.objectivesManager)
  */
 export function refusedToastText(missing, manager = win()?.objectivesManager) {
     const items = Array.isArray(missing) ? missing : [];
     const taskIds = items.filter((m) => typeof m === 'string' && m.startsWith('task:')).map((m) => m.slice(5));
-    const allTasks = taskIds.length > 0 && taskIds.length === items.length;
+    // The retry arms only when every named task is one this client knows (scenario-music-events.js)
+    const allTasks = taskIds.length > 0 && taskIds.length === items.length
+        && taskIds.every((id) => !!manager?.taskIndex?.[id]);
     if (taskIds.length === 0) return 'There is still required work to finish. Check your objectives.';
     const aims = Array.isArray(manager?.aims) ? manager.aims : [];
     const titles = [];

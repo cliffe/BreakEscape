@@ -179,9 +179,7 @@ let _endingOwnsMusic = false;
 // The ending was held by "Keep going": nothing shows until the player ends it, so a deferred aim screen must.
 let _endingHeld = false;
 export function endingOwnsMusic() { return _endingOwnsMusic; }
-// The playlist|track the ending last asked the music for: a retried ending does not restart it.
-let _endingTrackStarted = null;
-export function _resetEndingMusicLock() { _endingOwnsMusic = false; _endingHeld = false; _endingTrackStarted = null; clearRefusedRetry(); }
+export function _resetEndingMusicLock() { _endingOwnsMusic = false; _endingHeld = false; clearRefusedRetry(); }
 
 /**
  * Reload of a concluded game: play the track the live ending played with these
@@ -336,7 +334,8 @@ function armRefusedRetry(entry, data, missing) {
     clearRefusedRetry();
     const tasks = (Array.isArray(missing) ? missing : []).filter(m => typeof m === 'string' && m.startsWith('task:')).map(m => m.slice(5));
     const ed = window.eventDispatcher;
-    if (!tasks.length || !ed?.on) return;
+    const known = window.objectivesManager?.taskIndex;
+    if (!tasks.length || !ed?.on || !tasks.every(id => known?.[id])) return;
     const retry = { entry, data, tasks, offs: [], poll: null, quietSince: 0 };
     _refusedRetry = retry;
     const listen = (name, fn) => { ed.on(name, fn); retry.offs.push(() => ed.off?.(name, fn)); };
@@ -368,7 +367,15 @@ async function fireRefusedRetry(retry) {
     retry.poll = null;
     const stillOurs = () => _refusedRetry === retry && !window.objectivesManager?._conclusionHandled && !_endingOwnsMusic;
     if (!stillOurs()) { if (_refusedRetry === retry) clearRefusedRetry(); return; }
-    const result2 = await concludeMission();
+    let result2;
+    try {
+        result2 = await concludeMission();
+    } catch (e) {
+        console.warn(`${TAG} Retried conclusion failed:`, e);
+        if (_refusedRetry === retry) clearRefusedRetry();
+        showNotYetToast([]);
+        return;
+    }
     // Something else ended the mission, or a fresh credits trigger took over, while the request was out
     if (!stillOurs()) { if (_refusedRetry === retry) clearRefusedRetry(); return; }
     clearRefusedRetry();
@@ -424,9 +431,12 @@ function playEntry(entry, data, opts = {}) {
 
     // ── Music playback ────────────────────────────────────────────────────────
     // A retried ending (knownResult) leaves its own track playing: asking again would restart it.
-    const trackKey = `${entry.playlist}|${entry.track || ''}`;
-    const alreadyPlaying = !!opts.knownResult && hasEnding && _endingTrackStarted === trackKey;
-    if (hasEnding && entry.playlist) _endingTrackStarted = trackKey;
+    // "Playing" is read from the controller: the music may have moved on, or the track ended, since the refusal.
+    let alreadyPlaying = false;
+    if (opts.knownResult && hasEnding && entry.playlist) {
+        const st = MusicController.getState?.();
+        alreadyPlaying = !!st?.playing && st.playlist === entry.playlist && (!entry.track || st.trackTitle === entry.track);
+    }
     if (alreadyPlaying) {
         console.log(`${TAG} Retried ending: '${entry.playlist}' already playing`);
     } else if (entry.track && entry.playlist) {
@@ -560,6 +570,7 @@ export function initScenarioMusicEvents(scenario) {
     // Remove any previously registered listeners from a prior call
     _cleanupFns.forEach(fn => fn());
     _cleanupFns = [];
+    clearRefusedRetry();
 
     const musicConfig = scenario?.music;
     if (!musicConfig?.events?.length) {

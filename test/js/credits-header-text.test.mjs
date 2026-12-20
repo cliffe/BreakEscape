@@ -58,7 +58,7 @@ test('the visualiser applies the header on every open, after the theme text', ()
 });
 
 test('a music-event credits entry passes its headerText to the visualiser', () => {
-    const fn = events.slice(events.indexOf('const openCredits = '), events.indexOf('.then((result) =>'));
+    const fn = events.slice(events.indexOf('const openCredits = '), events.indexOf(': concludeMission()).then((result) =>'));
     assert.match(fn, /headerText: {3}entry\.headerText/);
 });
 
@@ -80,6 +80,6 @@ test('the visualiser and music events wire statusText', () => {
     const fn = vis.slice(vis.indexOf('function _applyTheme(opts)'), vis.indexOf('function _applyScenarioOverlay'));
     assert.match(fn, /_statusText = nextCreditsText\(_statusText, opts, 'statusText'\)/);
     assert.ok(fn.indexOf('creditsStatus(_statusText, t?.status)') > fn.indexOf('_applyOverlayText(t)'));
-    const open = events.slice(events.indexOf('const openCredits = '), events.indexOf('.then((result) =>'));
+    const open = events.slice(events.indexOf('const openCredits = '), events.indexOf(': concludeMission()).then((result) =>'));
     assert.match(open, /statusText: {3}entry\.statusText/);
 });

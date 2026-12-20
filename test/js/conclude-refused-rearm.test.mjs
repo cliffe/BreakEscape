@@ -32,7 +32,7 @@ async function setup(results, { tasks = [task('t_flag', 'Submit the flag')], loc
     const dir = mkdtempSync(join(tmpdir(), 'conclude-rearm-'));
     writeFileSync(join(dir, 'package.json'), '{"type":"module"}\n');
     const put = (name, body) => { mkdirSync(dirname(join(dir, name)), { recursive: true }); writeFileSync(join(dir, name), body); };
-    put('music-controller.js', 'export default { playTrack(...a) { globalThis.__plays.push(a); }, switchPlaylist() {}, stopAfterCurrentTrack() {}, startDefault() {}, getState() { return {}; }, isLeader: false, context: null };');
+    put('music-controller.js', 'export default { playTrack(...a) { globalThis.__plays.push(a); globalThis.__state = { playing: true, trackTitle: a[0], playlist: a[1] }; }, switchPlaylist() {}, stopAfterCurrentTrack() {}, startDefault() {}, getState() { return globalThis.__state; }, isLeader: false, context: null };');
     put('closing-sequence.js', 'export const buildEndSequence = () => [{ text: "END" }]; export const replayEndingEntry = () => null;');
     put('ending-audio.js', 'export const playEndingMusic = () => null; export const whenEndingAudible = () => ({ ready: Promise.resolve() });');
     put('music-config.js', 'export const MUSIC_CONFIG = {};');
@@ -43,7 +43,7 @@ export const withScoreLine = (c) => c; export const withCaseClosedLine = (c) => 
     put('scenario-music-events.js', readFileSync(join(jsRoot, 'music/scenario-music-events.js'), 'utf8'));
     for (const rel of ['systems/ending-check.js', 'utils/display-dashes.js']) put(rel, readFileSync(join(jsRoot, rel), 'utf8'));
 
-    globalThis.__results = results; globalThis.__calls = 0; globalThis.__plays = [];
+    globalThis.__results = results; globalThis.__calls = 0; globalThis.__plays = []; globalThis.__state = {};
     const log = [];
     const ed = emitter();
     const index = Object.fromEntries([...tasks, ...lockedAim].map((t) => [t.taskId, t]));
@@ -195,5 +195,83 @@ test('7: toast wording: titles the panel shows, locked counted not named, no mis
     // nothing nameable (the task is hidden from the panel)
     const h = await setup([refusal(['task:zz'])]);
     h.ed.emit('end_now', {}); await settle();
-    assert.equal(h.toasts()[0].text, 'There is still required work to finish. Check your objectives; the mission ends once it is done.');
+    assert.equal(h.toasts()[0].text, 'There is still required work to finish. Check your objectives.');
+    assert.equal(h.ed.count('objective_task_completed:zz'), 0, 'unknown id: nothing armed');
+    // known but hidden from the panel (a locked task alone): the promise stays, the retry is armed
+    const k = await setup([refusal(['task:c'])], { lockedAim: [task('c', 'Secret')] });
+    k.ed.emit('end_now', {}); await settle();
+    assert.equal(k.toasts()[0].text, 'There is still required work to finish. Check your objectives; the mission ends once it is done.');
+    assert.equal(k.ed.count('objective_task_completed:c'), 1, 'armed');
+});
+
+test('8: a reconcile re-emit after the task is completed sends no retry', async () => {
+    const s = await setup([refusal(['task:t_flag']), { concluded: true, missing: [] }]);
+    s.ed.emit('end_now', {}); await settle();
+    finish(s.manager, 't_flag');
+    s.ed.emit('objective_task_completed:t_flag', { _reconcile: true });
+    await sleep(150); await settle();
+    assert.equal(globalThis.__calls, 1);
+    assert.ok(!s.log.includes('credits'));
+});
+
+test('9: two named tasks: the first completing does not retry, the second retries once', async () => {
+    const s = await setup([refusal(['task:a', 'task:b']), { concluded: true, missing: [] }], { tasks: [task('a', 'A'), task('b', 'B')] });
+    s.ed.emit('end_now', {}); await settle();
+    finish(s.manager, 'a');
+    s.ed.emit('objective_task_completed:a', {});
+    await sleep(120); await settle();
+    assert.equal(globalThis.__calls, 1);
+    finish(s.manager, 'b');
+    s.ed.emit('objective_task_completed:b', {});
+    await sleep(150); await settle();
+    assert.equal(globalThis.__calls, 2);
+    assert.equal(s.log.filter((l) => l === 'credits').length, 1);
+});
+
+test('10: the retry waits out the quiet hold after the clear moment', async () => {
+    const s = await setup([refusal(['task:t_flag']), { concluded: true, missing: [] }]);
+    s.ev._setRefusedRetryTiming({ quietMs: 200, pollMs: 5 });
+    s.ed.emit('end_now', {}); await settle();
+    finish(s.manager, 't_flag');
+    s.ed.emit('objective_task_completed:t_flag', {});
+    await sleep(120);
+    assert.equal(globalThis.__calls, 1, 'just under the hold: no conclude');
+    await sleep(150); await settle();
+    assert.equal(globalThis.__calls, 2, 'after the hold: one conclude');
+});
+
+test('11: a rejected retry request clears the retry and its poll, shows one toast, no second retry', async () => {
+    const s = await setup([refusal(['task:t_flag']), { concluded: true, missing: [] }]);
+    s.ed.emit('end_now', {}); await settle();
+    finish(s.manager, 't_flag');
+    window.stateSync.sync = async () => { throw new Error('offline'); };
+    s.ed.emit('objective_task_completed:t_flag', {});
+    await sleep(150); await settle();
+    assert.equal(globalThis.__calls, 1, 'the request never got out');
+    assert.equal(s.toasts().length, 2, 'the refusal toast and one for the failure');
+    assert.equal(s.ed.count('objective_task_completed:t_flag'), 0);
+    assert.equal(s.ed.count('minigame_ended'), 0);
+    window.stateSync.sync = async () => {};
+    s.ed.emit('objective_task_completed:t_flag', {}); s.ed.emit('minigame_ended', {});
+    await sleep(100); await settle();
+    assert.equal(globalThis.__calls, 1, 'no second retry');
+});
+
+test('12: music that moved on after the refusal: the retried ending asks for its track again', async () => {
+    const s = await setup([refusal(['task:t_flag']), { concluded: true, missing: [] }]);
+    s.ed.emit('end_now', {}); await settle();
+    globalThis.__state = { playing: true, playlist: 'office', trackTitle: 'Desk' };
+    finish(s.manager, 't_flag');
+    s.ed.emit('objective_task_completed:t_flag', {});
+    await sleep(150); await settle();
+    assert.equal(globalThis.__plays.length, 2);
+    assert.ok(s.log.includes('credits'));
+});
+
+test('13: initScenarioMusicEvents clears an armed retry', async () => {
+    const s = await setup([refusal(['task:t_flag'])]);
+    s.ed.emit('end_now', {}); await settle();
+    assert.equal(s.ed.count('objective_task_completed:t_flag'), 1);
+    s.ev.initScenarioMusicEvents({ music: { events: [ENTRY] } });
+    assert.equal(s.ed.count('objective_task_completed:t_flag'), 0);
 });
