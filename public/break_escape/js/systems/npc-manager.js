@@ -3,7 +3,6 @@
 // default export NPCManager
 import { isInLineOfSight, drawLOSCone, clearLOSCone, getNPCFacingDirection, losVisualSuppressed, losVisualOutOfRoom, losCatchSpent } from './npc-los.js';
 import { playerIsTalking, playerIsBusy } from './talk-busy.js';
-import { openDoorHearing } from './room-hearing.js';
 import { classifyPhoneLine, phoneStepLines } from '../minigames/phone-chat/phone-chat-speaker.js';
 
 // The InkEngine class, once imported: with it and the story cached, a knot bark builds the
@@ -2692,6 +2691,23 @@ export default class NPCManager {
   }
 
   /**
+   * Can a player in `playerRoom` hear a line spoken in `roomId` through an open door? Same rule as
+   * room-hearing.js openDoorHearing (a linked room whose doors are not shut), kept here as a few lines
+   * because a new static import in this file would have to go in every test harness copy list.
+   */
+  static _hearsThroughOpenDoor(roomId, playerRoom) {
+    const w = typeof window !== 'undefined' ? window : {};
+    if (!roomId || !playerRoom) return false;
+    if (roomId === playerRoom) return true;
+    const connections = w.gameScenario?.rooms?.[playerRoom]?.connections || {};
+    const linked = Object.values(connections).some(v => (Array.isArray(v) ? v : [v]).includes(roomId));
+    if (!linked) return false;
+    const shut = [playerRoom, roomId].some(r => (w.rooms?.[r]?.doorSprites || [])
+      .some(d => d && d.active !== false && d.doorProperties && d.doorProperties.connectedRoom === (r === playerRoom ? roomId : playerRoom) && !d.doorProperties.open));
+    return !shut;
+  }
+
+  /**
    * A bark whose once count waits for the show: bark-only, or a bark whose only other effect is a
    * setGlobal the mapping has opted to apply on show (applyOnShow).
    */
@@ -2780,7 +2796,7 @@ export default class NPCManager {
     const w = typeof window !== 'undefined' ? window : {};
     const here = w.currentPlayerRoom;
     if (!here || here === presenceRoom) return false;   // between rooms (null): not a lapse
-    if (openDoorHearing(presenceRoom, here, w.rooms, w.gameScenario?.rooms?.[here]?.connections) > 0) return false;
+    if (NPCManager._hearsThroughOpenDoor(presenceRoom, here)) return false;
     console.log(`⏭️ Presence bark of ${eventPattern} for ${npcId} dropped: the player left ${presenceRoom}`);
     reaction?.settle('lapse');
     life?.onDropped?.();
