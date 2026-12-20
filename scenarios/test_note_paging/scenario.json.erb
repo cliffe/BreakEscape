@@ -1,0 +1,215 @@
+{
+  "scenario_brief": "TEST: Note paging\n\nThe desk drawer holds four notes, a key and a locked cash box. Open a note from the drawer and use Prev and Next to page through the drawer's notes without closing each one. The bin holds a single note and the laptop two.",
+  "endGoal": "Use the Mission Terminal to finish.",
+  "startRoom": "test_room",
+  "objectives": [
+    {
+      "aimId": "read_memos",
+      "title": "Read the memos",
+      "description": "Read the three plain memos in the desk drawer.",
+      "status": "active",
+      "order": 0,
+      "tasks": [
+        {
+          "taskId": "collect_memos",
+          "title": "Read the memos",
+          "type": "collect_items",
+          "targetGroup": "paging_notes",
+          "targetCount": 3,
+          "currentCount": 0,
+          "showProgress": true,
+          "status": "active"
+        }
+      ]
+    },
+    {
+      "aimId": "complete_mission",
+      "title": "Complete the Mission",
+      "description": "Interact with the Mission Terminal.",
+      "status": "active",
+      "order": 1,
+      "missionConclusion": true,
+      "conclusionScreen": {
+        "type": "end_screen"
+      },
+      "tasks": [
+        {
+          "taskId": "activate_terminal",
+          "title": "Activate the Mission Terminal",
+          "type": "custom",
+          "status": "active"
+        }
+      ]
+    }
+  ],
+  "globalVariables": {
+    "paging_b_read": false
+  },
+  "rooms": {
+    "test_room": {
+      "type": "room_office",
+      "door_sign": "Test Room",
+      "connections": {},
+      "objects": [
+        {
+          "type": "suitcase",
+          "id": "desk_drawer",
+          "name": "Desk drawer",
+          "position": { "x": 2, "y": 4 },
+          "takeable": false,
+          "interactable": true,
+          "active": true,
+          "locked": false,
+          "observations": "Four notes, a small key and a locked cash box.",
+          "contents": [
+            {
+              "type": "notes",
+              "id": "memo_a",
+              "name": "Memo A",
+              "takeable": true,
+              "readable": true,
+              "collection_group": "paging_notes",
+              "text": "Memo A.\n\nThe first of four notes in the drawer. Plain test text.",
+              "observations": "Memo A of the drawer."
+            },
+            {
+              "type": "notes",
+              "id": "memo_b",
+              "name": "Memo B",
+              "takeable": true,
+              "readable": true,
+              "collection_group": "paging_notes",
+              "onRead": { "setVariable": { "paging_b_read": true } },
+              "text": "Memo B.\n\nOpening this note sets a variable, as a click on it does.",
+              "observations": "Memo B of the drawer."
+            },
+            {
+              "type": "notes",
+              "id": "receipt_c",
+              "name": "Receipt C",
+              "takeable": true,
+              "readable": true,
+              "addToNotes": false,
+              "text": "Receipt C.\n\nA kept note: it goes to the tray, not the Notepad.",
+              "observations": "Receipt C of the drawer."
+            },
+            {
+              "type": "notes",
+              "id": "memo_d",
+              "name": "Memo D",
+              "takeable": true,
+              "readable": true,
+              "collection_group": "paging_notes",
+              "text": "Memo D.\n\nThe last note in the drawer. Plain test text.",
+              "observations": "Memo D of the drawer."
+            },
+            {
+              "type": "key",
+              "id": "small_key",
+              "name": "Small key",
+              "takeable": true,
+              "opens_lock": "cash_box_key",
+              "observations": "A small key. It fits the cash box."
+            },
+            {
+              "type": "safe",
+              "id": "cash_box",
+              "name": "Cash box",
+              "takeable": false,
+              "locked": true,
+              "lockType": "key",
+              "requires": "cash_box_key",
+              "observations": "A locked cash box.",
+              "contents": [
+                {
+                  "type": "keycard",
+                  "id": "spare_card",
+                  "name": "Spare card",
+                  "takeable": true,
+                  "observations": "A flavour item for the cash box."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "bin",
+          "id": "paper_bin",
+          "name": "Paper bin",
+          "position": { "x": 6, "y": 4 },
+          "takeable": false,
+          "interactable": true,
+          "active": true,
+          "locked": false,
+          "observations": "A single note: no pager.",
+          "contents": [
+            {
+              "type": "notes",
+              "id": "bin_note",
+              "name": "Bin note",
+              "takeable": true,
+              "readable": true,
+              "text": "Bin note.\n\nThe only note in the bin.",
+              "observations": "The only note."
+            }
+          ]
+        },
+        {
+          "type": "laptop",
+          "id": "paging_laptop",
+          "name": "Laptop",
+          "position": { "x": 8, "y": 4 },
+          "takeable": false,
+          "interactable": true,
+          "active": true,
+          "locked": false,
+          "observations": "Two notes on a local desktop.",
+          "contents": [
+            {
+              "type": "notes",
+              "id": "laptop_note_1",
+              "name": "Laptop note 1",
+              "takeable": true,
+              "readable": true,
+              "text": "Laptop note 1.\n\nThe first note on the laptop's desktop.",
+              "observations": "Laptop note 1."
+            },
+            {
+              "type": "notes",
+              "id": "laptop_note_2",
+              "name": "Laptop note 2",
+              "takeable": true,
+              "readable": true,
+              "text": "Laptop note 2.\n\nThe second note on the laptop's desktop.",
+              "observations": "Laptop note 2."
+            }
+          ]
+        },
+        {
+          "type": "pc",
+          "id": "success_terminal",
+          "name": "Mission Terminal",
+          "position": { "x": 5, "y": 6 },
+          "takeable": false,
+          "interactable": true,
+          "active": true,
+          "observations": "Completes the test.",
+          "locked": false,
+          "triggerOnInteract": [
+            {
+              "type": "complete_task",
+              "taskId": "activate_terminal"
+            },
+            {
+              "type": "show_end_screen",
+              "outcome": "success",
+              "title": "MISSION COMPLETE",
+              "body": "<strong>Test passed.</strong>",
+              "buttonText": "Return to Missions"
+            }
+          ]
+        }
+      ]
+    }
+  }
+}
