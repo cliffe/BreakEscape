@@ -266,6 +266,7 @@ export default class NPCBarkSystem {
   showBark(payload = {}) {
     this._noteBark(payload);
     this._takeReaction(payload);
+    this._takeLifecycle(payload);
     this._pruneSettledQueued();
     // R2 m1: a reaction the end question's cap already expired is dropped, never played over the question
     if (payload.dueReaction?.settled) { this._reactionPayloads?.delete(payload); return null; }
@@ -323,6 +324,41 @@ export default class NPCBarkSystem {
   }
 
   /**
+   * Once-only commit. A mapping's bark may carry onShown() and onDropped() (npc-manager.js
+   * _barkLife): the mapping's once/maxTriggers count is spent only when the line is actually shown
+   * (or already in a thread the player can reopen), and given back when the bark is dropped
+   * unheard (stale on release, no text, not shown), so the event can fire it again. Whichever
+   * comes first wins; the other is then a no-op. A mission-over silence does neither.
+   * stillValid is wrapped here (not only for dueReaction payloads) so every stale drop releases.
+   */
+  _takeLifecycle(payload) {
+    if (!payload || payload.continuation === true) {
+      if (payload) { payload.onShown = undefined; payload.onDropped = undefined; }
+      return;
+    }
+    if (typeof payload.onShown !== 'function' && typeof payload.onDropped !== 'function') return;
+    if (payload._lifeWrapped) return;
+    payload._lifeWrapped = true;
+    if (typeof payload.stillValid === 'function') {
+      const inner = payload.stillValid;
+      payload.stillValid = (...a) => {
+        const ok = inner(...a);   // a throw propagates: the release policy keeps the bark
+        if (ok === false) this._lifeEnd(payload, 'dropped');
+        return ok;
+      };
+    }
+  }
+
+  /** Run the payload's onShown ('shown') or onDropped ('dropped') once; the first outcome stands. */
+  _lifeEnd(payload, how) {
+    if (!payload || payload._lifeDone) return;
+    const fn = how === 'shown' ? payload.onShown : payload.onDropped;
+    if (typeof payload.onShown !== 'function' && typeof payload.onDropped !== 'function') return;
+    payload._lifeDone = how;
+    try { if (typeof fn === 'function') fn(); } catch (e) { console.warn('[barks] once-only lifecycle callback failed', e); }
+  }
+
+  /**
    * B1: a bark carrying a due-reaction token (npc-manager.js _makeReactionToken). It claims the
    * token, wraps stillValid so every stale drop settles it, and is tracked until it is heard.
    * A continuation never carries one: the original's tracker alone settles the token.
@@ -348,6 +384,10 @@ export default class NPCBarkSystem {
   /** B1: settle the payload's due-reaction token, if it has one. */
   _settleReaction(payload, reason) {
     if (!payload) return;
+    // Once-only lifecycle: a line already in a phone thread counts as delivered; a stale or
+    // never-shown one is given back. 'silenced' (mission over) does neither.
+    if (reason === 'in thread' || reason === 'capped') this._lifeEnd(payload, 'shown');
+    else if (reason === 'stale' || reason === 'not shown') this._lifeEnd(payload, 'dropped');
     this._reactionPayloads?.delete(payload);
     payload.dueReaction?.settle?.(reason);
   }
@@ -737,6 +777,7 @@ export default class NPCBarkSystem {
       this._settleReaction(payload, 'not shown');
       return null;
     }
+    this._lifeEnd(payload, 'shown');   // past every drop check: the line is being shown
     const playSound = payload.playSound !== false; // Default true
     const followUp = typeof payload.followUp === 'string' && payload.followUp.trim() ? payload.followUp.trim() : null;
 
@@ -1022,7 +1063,7 @@ export default class NPCBarkSystem {
   _toastFollowUp(payload, hint) {
     if (!hint) return;
     this.showBark({ ...payload, message: hint, text: undefined, followUp: null, playSound: false, useTTS: false,
-      forceToast: true, stillValid: undefined, continuation: true, dueReaction: undefined, _reactionRender: undefined });
+      forceToast: true, stillValid: undefined, continuation: true, dueReaction: undefined, _reactionRender: undefined, onShown: undefined, onDropped: undefined });
   }
 
   _startAutoClose(el, ms) {
