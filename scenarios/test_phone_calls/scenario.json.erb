@@ -235,7 +235,7 @@
                 "untilAnswered": true
               },
               "cooldown": 0,
-              "delayMs": 3000,
+              "delayMs": 1400,
               "callLabel": "Patient"
             }
           ]
@@ -621,7 +621,7 @@
           "behavior": { "facePlayer": false },
           "eventMappings": [
             {
-              "_comment": "E2 repro: lever_leaver_walk starts this walk-out through the north door into the annex, and 3 s later (ring_patient_late) rings caller_patient, so the ring lands mid-walk. The walk must go on at full pace while the banner rings. lever_leaver_back walks her in again.",
+              "_comment": "E2 repro: lever_leaver_walk starts this walk-out through the north door into the annex, and 1.4 s later (ring_patient_late) rings caller_patient, so the ring lands mid-walk. The walk must go on at full pace while the banner rings. lever_leaver_back walks her in again.",
               "eventPattern": "leaver_go",
               "walkOut": { "to": "annex" },
               "cooldown": 0
@@ -1008,7 +1008,7 @@
             { "type": "emit_event", "event_name": "leaver_go" },
             { "type": "emit_event", "event_name": "ring_patient_late" }
           ],
-          "observations": "Lever: Leaver walks out through the north door while a call rings 3 s in (E2)"
+          "observations": "Lever: Leaver walks out through the north door while a call rings 1.4 s in (E2)"
         },
         {
           "type": "ups_cabinet1",
