@@ -6704,6 +6704,7 @@
     "walk_cleaner",
     "walk_clerk",
     "walk_courier",
+    "walk_far_leaver",
     "walk_inspector",
     "walk_porter"
    ]
