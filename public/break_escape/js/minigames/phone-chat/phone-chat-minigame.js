@@ -3102,6 +3102,20 @@ export class PhoneChatMinigame extends MinigameScene {
             return false;
         };
         if (!inPhone && (inOtherDialog(t) || inOtherDialog(document.activeElement))) return false;
+        // Nothing focused (body/html): a dialog or overlay shown over the call still owns the key. Shown
+        // as phone-ringer-dom.js isPaused() judges it (connected, no display:none up to the body), so a
+        // hidden overlay left in the DOM (credits, KO screen) does not block.
+        if ((t === document.body || t === document.documentElement) && document.querySelectorAll) {
+            const view = document.defaultView || window;
+            const shown = (el) => {
+                if (!el.isConnected) return false;
+                for (let n = el; n && n !== document.body; n = n.parentElement) {
+                    if (view.getComputedStyle(n).display === 'none') return false;
+                }
+                return true;
+            };
+            for (const m of document.querySelectorAll(modalSel)) if (!ownDialog(m) && shown(m)) return false;
+        }
         if (!inPhone && e.key !== 'Escape') {
             const isControl = t.closest
                 ? !!t.closest('button, a, [role="button"], summary') || (t.tagName !== 'CANVAS' && !!t.closest('[tabindex]:not([tabindex="-1"])'))

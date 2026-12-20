@@ -496,3 +496,58 @@ test('a focused canvas that carries tabindex counts', () => {
         assert.deepEqual(state.completed, [true]);
     } finally { tick.restore(); }
 });
+
+// ---- EH1 m1: nothing focused (target is body) with another dialog shown over the call ----
+
+// document.querySelectorAll answers the overlay list; each overlay has its own display, as the
+// ringer's shownOnScreen reads it through getComputedStyle.
+function withOverlays(overlays, fn) {
+    const saved = { qsa: document.querySelectorAll, view: document.defaultView };
+    document.querySelectorAll = () => overlays;
+    document.defaultView = { getComputedStyle: (n) => ({ display: n.display || 'block' }) };
+    try { fn(); } finally {
+        if (saved.qsa) document.querySelectorAll = saved.qsa; else delete document.querySelectorAll;
+        if (saved.view) document.defaultView = saved.view; else delete document.defaultView;
+    }
+}
+const overlay = (display) => ({ isConnected: true, display, parentElement: null, contains: () => false });
+
+test('Escape with body focused and the ending question (data-blocks-ring) shown is left to that dialog', () => {
+    const tick = clock();
+    try {
+        const { i, state } = textCall();
+        i._completeRingerCallWithBeat(true);
+        tick(100);
+        withOverlays([overlay('flex')], () => {
+            assert.equal(press('Escape', { target: document.body }), false, 'body target, overlay shown');
+            assert.equal(press('Escape', { target: document.documentElement }), false, 'html target too');
+        });
+        assert.deepEqual(state.completed, []);
+    } finally { tick.restore(); }
+});
+
+test('Escape with body focused and the overlay present but hidden still hangs up', () => {
+    const tick = clock();
+    try {
+        const { i, state } = textCall();
+        i._completeRingerCallWithBeat(true);
+        tick(100);
+        withOverlays([overlay('none')], () => {
+            assert.equal(press('Escape', { target: document.body }), true, 'a hidden credits / KO overlay does not block');
+        });
+        assert.deepEqual(state.completed, [true]);
+    } finally { tick.restore(); }
+});
+
+test('Escape with body focused and no other dialog hangs up (unchanged)', () => {
+    const tick = clock();
+    try {
+        const { i, state } = textCall();
+        i._completeRingerCallWithBeat(true);
+        tick(100);
+        withOverlays([], () => {
+            assert.equal(press('Escape', { target: document.body }), true);
+        });
+        assert.deepEqual(state.completed, [true]);
+    } finally { tick.restore(); }
+});
