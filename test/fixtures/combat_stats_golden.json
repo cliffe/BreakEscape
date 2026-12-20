@@ -5962,6 +5962,45 @@
     "sam"
    ]
   },
+  "test_hangup_callback": {
+   "fightDifficulty": "standard",
+   "hostile": {
+    "ambusher": {
+     "chaseSpeed": 90,
+     "fleeSpeed": 180,
+     "aggroDistance": 160,
+     "chaseRange": 400,
+     "pauseToAttack": true,
+     "leash": false,
+     "chaseAcrossRooms": false,
+     "startHostile": false,
+     "influenceThreshold": -50,
+     "fightStyle": null,
+     "maxHP": 100,
+     "currentHP": 100,
+     "startHP": null,
+     "attackDamage": 2,
+     "attackRange": 32,
+     "attackCooldown": 2000,
+     "attackDamageResolved": 2,
+     "bystander": false,
+     "poise": 25,
+     "staggerMs": 700,
+     "guardReactivity": 0.5,
+     "guardBreakAt": 30,
+     "restMs": 750,
+     "openAfterSwingMs": 700,
+     "glanceFloor": null
+    }
+   },
+   "defaultNpcs": [
+    "diff",
+    "final",
+    "held",
+    "owed",
+    "twin"
+   ]
+  },
   "test_hidden_hostiles": {
    "fightDifficulty": "standard",
    "hostile": {

@@ -419,6 +419,7 @@ The north-door tiles of `room_qdc_break`, `room_qdc_lab`, `room_qdc_security` an
 
 ## Hung-up forced story calls leave nothing to call back (MI1 m10, 17 Dec)
 When the player ends a forced story call early (End call, back arrow, X), the engine treats it as their own hang-up, not a missed call, so no Call back appears. If the call's choice is still owed, the story can stall until a reload (m10 Ghost, fixed per scenario with a `call` entry, as m05 return_contact does). Engine option: a forced call whose required knot did not finish always leaves a callback on that contact.
+IN PROGRESS (MI2, branch fix/forced-call-callback): an unfinished ringer call that the player hangs up now leaves a Call back that replays from its start knot, with `onHangUp: "none"` to opt out and a validator warning for calls that would repeat an effect.
 
 ## eh_lodge: clone Siobhan's card as a later errand (EH1, 17 Dec)
 Siobhan carries an rfidCard in eh_lodge, but the scenario has no cloner, so today the office door-log route is her PC's badge only. Her card is not dead data: the access loader copies it to creds.card, it gives her the implicit staff role, and rfid_identity_passes?, record_card_clone! and confirmable_clone_source all read it. A cloner trick on her (a pretext to get close, then a clone) fits the social engineering game. Possible later errand; not in round 4c.
@@ -464,10 +465,10 @@ m1: the preview and ink prefetch is not gated by `playerLoading`. m2: per-run ca
 ## feed_fact read follow-ups (EH lodge, opus55 R1 on 0ba1e2fdaf, 18 Dec)
 Since 0ba1e2fdaf a feed_fact quest step ticks only when the post was served and its `se_intel_<fact>` global is set (`EarnedFacts#feed_fact_read?`). Two older items: (1) `earned_fact_ids` still counts a served-but-unread feed fact as earned for the offline cracker, so "earned" means served there and read for quests; decide whether the cracker should also wait for the read. (2) Step logic is written twice, in `deduction_quest_step_ticked?` and `quest_evidence_met?`; fold them into one helper so a new step kind can't tick on one page and not the other.
 
-## Skip ignored for about 2 s on a fresh line (MS2, 18 Dec)
+## ~~Skip ignored for about 2 s on a fresh line (MS2, 18 Dec)~~ DONE on `eh1/talk-end-phone` (fixed by MS2: bf7437f9cb, e8de8ec785, d98dbf39b7)
 `person-chat-minigame.js` about line 1977: Skip does nothing until `pendingContinueCallback` is set, which happens only after the awaits at about 1950 and 1952. A player who presses Skip straight away sees no response. Fix (consider): remember a Skip pressed while the callback is null and apply it once the callback is set.
 
-## Talk ends on "press ESC to close" and Space does nothing (EH1, 18 Dec)
+## ~~Talk ends on "press ESC to close" and Space does nothing (EH1, 18 Dec)~~ DONE on `eh1/talk-end-phone` (Space by MS2; the touch prompt and Close label here)
 At the end of a conversation the prompt says to press ESC, but Space, which advances every other line, does nothing. Fix (consider): let Space (and tap) close the chat on its final line.
 
 ## Knot visit counts reset on reload (MI1 triage, 18 Dec; EH2 decision facts, 20 Dec)

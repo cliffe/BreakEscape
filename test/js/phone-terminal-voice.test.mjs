@@ -71,7 +71,7 @@ const phoneCloseLocked = noop, phoneEscapeAction = noop, FORCED_CALL_END_CLOSE_M
   displayPhoneLine = (type, text) => ({ type, text }), phoneStepLines = (t) => String(t || '').split('|').filter(Boolean), choiceIndexFromKey = () => -1,
   whenSessionOverlayClosed = () => Promise.resolve(), isVoicedCall = (p) => !!p && p.voiced === true,
   threadSpeaks = (...a) => globalThis.__threadSpeaks(...a),
-  phoneLineVoice = (...a) => globalThis.__phoneLineVoice(...a), outcomeLineVoice = noop, stepDeliveries = () => [], voicedCallKnots = () => new Set(),
+  phoneLineVoice = (...a) => globalThis.__phoneLineVoice(...a), outcomeLineVoice = noop, stepDeliveries = () => [], voicedCallKnots = () => new Set(), callUnfinished = () => false,
   callStartKnots = () => new Set(), callHomeKnot = () => 'start', deliveryFromTags = () => null, resolvePhoneApp = () => ({}),
   npcDmFields = () => ({}), profileLaunch = () => ({});
 `;

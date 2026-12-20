@@ -1,0 +1,260 @@
+// MI2: a story call the player hangs up before its knot finishes leaves the existing "Call back".
+// The ringer's side (finishCall with hungUpEarly, the same-knot yield, the onHangUp opt-out, the
+// once-queue rules, a reload) and callUnfinished's truth table. The minigame's real closeConversation
+// and the DOM adapter are phone-hangup-callback-dom.test.mjs. Run with plain node.
+import { readFileSync, writeFileSync, mkdtempSync } from 'node:fs';
+import { join, dirname } from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import { tmpdir } from 'node:os';
+import test from 'node:test';
+import assert from 'node:assert/strict';
+
+const here = dirname(fileURLToPath(import.meta.url));
+const js = join(here, '../../public/break_escape/js');
+const chat = join(js, 'minigames/phone-chat');
+const src = readFileSync(join(chat, 'phone-ringer.js'), 'utf8');
+const { createPhoneRinger, RING_TIMEOUT_MS } = await import('data:text/javascript;base64,' + Buffer.from(src).toString('base64'));
+
+// phone-call-voice.js has imports: copy it and its two dependencies to a temp dir (as finale-voiced-calls does)
+const dir = mkdtempSync(join(tmpdir(), 'hangup-callback-test-'));
+writeFileSync(join(dir, 'phone-chat-speaker.mjs'), readFileSync(join(chat, 'phone-chat-speaker.js'), 'utf8'));
+writeFileSync(join(dir, 'dialogue-pacing.mjs'), readFileSync(join(js, 'minigames/person-chat/dialogue-pacing.js'), 'utf8'));
+writeFileSync(join(dir, 'phone-call-voice.mjs'), readFileSync(join(chat, 'phone-call-voice.js'), 'utf8')
+    .replace("'./phone-chat-speaker.js'", "'./phone-chat-speaker.mjs'")
+    .replace("'../person-chat/dialogue-pacing.js'", "'./dialogue-pacing.mjs'"));
+const { callUnfinished } = await import(pathToFileURL(join(dir, 'phone-call-voice.mjs')).href);
+
+function setup(over = {}) {
+    let t = 1000;
+    let seq = 0;
+    let timers = [];
+    let deferred = [];
+    const clock = {
+        now: () => t,
+        setTimeout(fn, ms) { const id = ++seq; timers.push({ id, at: t + ms, fn }); return id; },
+        clearTimeout(id) { timers = timers.filter((x) => x.id !== id); },
+        defer: (f) => deferred.push(f),
+        flush() { const d = deferred; deferred = []; d.forEach((f) => f()); },
+        run(ms) {
+            let left = ms;
+            while (left > 0) {
+                const step = Math.min(250, left);
+                t += step; left -= step;
+                for (;;) {
+                    const due = timers.filter((x) => x.at <= t).sort((a, b) => a.at - b.at)[0];
+                    if (!due) break;
+                    timers = timers.filter((x) => x !== due);
+                    due.fn();
+                }
+                clock.flush();
+            }
+        },
+    };
+    const log = [];
+    const w = { openBlocked: false, ringBlocked: false, minigame: false, callOpen: false, ringerCallId: null,
+        covers: () => false, names: { ceo: 'The CEO' }, ...over };
+    const adapter = {
+        ringBlocked: () => w.ringBlocked, openBlocked: () => w.openBlocked,
+        conversationOpen: () => false, minigameOpen: () => w.minigame, knockedOut: () => false,
+        isPaused: () => false, lastHitAt: () => null, outgoingActive: () => false,
+        callMinigameOpen: () => w.callOpen, openCallId: () => w.ringerCallId,
+        openCall(offer, info) { w.callOpen = true; w.ringerCallId = info.ringerCall.id; log.push(['openCall', offer.knot, info]); return true; },
+        putAside: () => null, reopen() {}, dropDisplaced() {},
+        showBanner() {}, hideBanner() {}, showPill() {}, hidePill() {}, ringtone() {}, vibrate() {},
+        toast(text) { log.push(['toast', text]); },
+        displayName: (id) => w.names[id] || null,
+        emit(name, data) { log.push(['emit', name, data]); }, setGlobal() {},
+        savePendingCall(id, slot) { log.push(['saveSlot', id, slot ? JSON.parse(JSON.stringify(slot)) : null]); },
+        onOutcome(kind, o, extra) { log.push(['outcome', kind, o.npcId, extra]); },
+        voicemail() {}, callbackChanged(id) { log.push(['callbackChanged', id]); },
+        ringConditionHolds: () => true,
+        authoredCallCovers: (npcId, knot) => w.covers(npcId, knot),
+    };
+    const ringer = createPhoneRinger({ adapter, clock });
+    const all = (n) => log.filter((e) => e[0] === n);
+    const lastSlot = (id) => [...log].reverse().find((e) => e[0] === 'saveSlot' && e[1] === id)?.[2];
+    return { ringer, clock, log, w, all, lastSlot };
+}
+const offer = (extra = {}) => ({ npcId: 'ceo', knot: 'ring_call', callLabel: 'Boss', ...extra });
+const endCall = (s, info) => { const r = s.ringer.callEnded('ceo', { id: s.w.ringerCallId, ...info }); s.clock.flush(); s.w.callOpen = false; return r; };
+const answered = (s, extra) => {
+    s.ringer.offer(offer(extra));
+    s.ringer.answer('ceo');
+    s.clock.run(600);
+    assert.equal(s.ringer.stateOf('ceo'), 'connected');
+};
+const hungUp = { endedByCall: true, hungUpEarly: true };
+const emitted = (s, name) => s.all('emit').filter((e) => e[1] === name);
+const toasts = (s) => s.all('toast').map((e) => e[1]);
+
+test('1: hanging up an unfinished story call leaves a callback on its knot, one toast, an "ended" row and the hung-up event', () => {
+    const s = setup();
+    answered(s);
+    endCall(s, hungUp);
+    assert.deepEqual(s.ringer.callbackFor('ceo'), { knot: 'ring_call', callLabel: 'Boss' });
+    assert.deepEqual(toasts(s), ['Call ended early. Call The CEO back from the phone.']);
+    assert.equal(s.all('outcome').filter((e) => e[1] === 'ended').length, 1);
+    assert.equal(s.all('outcome').filter((e) => e[1] === 'missed').length, 0, 'no missed row: the row stays "Incoming call"');
+    assert.equal(emitted(s, 'phone_call_hung_up:ceo').length, 1);
+    assert.equal(emitted(s, 'phone_call_missed:ceo').length, 0);
+    assert.ok(s.all('callbackChanged').length >= 1, 'the open thread is told');
+    assert.equal(s.lastSlot('ceo').live.state, 'missed', 'saved as a pending callback');
+});
+
+test('2 and 3: an ordinary end, or a call whose story finished, leaves nothing', () => {
+    const a = setup();
+    answered(a);
+    endCall(a, { endedByCall: true });
+    assert.equal(a.ringer.callbackFor('ceo'), null);
+    assert.deepEqual(toasts(a), []);
+    assert.equal(emitted(a, 'phone_call_hung_up:ceo').length, 0);
+    const b = setup();
+    answered(b);
+    endCall(b, { callFinished: true });
+    assert.equal(b.ringer.callbackFor('ceo'), null);
+    const c = setup();
+    answered(c);
+    endCall(c, { callFinished: true, endedByCall: true });
+    assert.equal(c.ringer.callbackFor('ceo'), null);
+});
+
+test('4: missed, declined and rung-off calls leave what they always did', () => {
+    const a = setup();
+    a.ringer.offer(offer());
+    a.ringer.decline('ceo');
+    assert.equal(a.ringer.callbackFor('ceo').knot, 'ring_call');
+    assert.deepEqual(toasts(a), []);
+    const b = setup();
+    b.ringer.offer(offer());
+    b.clock.run(RING_TIMEOUT_MS + 500);
+    assert.equal(b.ringer.callbackFor('ceo').knot, 'ring_call');
+    assert.equal(emitted(b, 'phone_call_hung_up:ceo').length, 0);
+});
+
+test('5: an authored entry on the same knot yields (no engine callback); a different knot, or a false `when`, does not', () => {
+    const same = setup({ covers: (npc, knot) => knot === 'ring_call' });
+    answered(same);
+    endCall(same, hungUp);
+    assert.equal(same.ringer.callbackFor('ceo'), null, 'the entry\'s own "Call" is the way back');
+    assert.deepEqual(toasts(same), []);
+
+    // the adapter answers false when the entry's `when` fails: callback left
+    const whenFalse = setup({ covers: () => false });
+    answered(whenFalse);
+    endCall(whenFalse, hungUp);
+    assert.equal(whenFalse.ringer.callbackFor('ceo').knot, 'ring_call');
+
+    // an entry on a different knot: asked about the hung-up knot, not its own
+    const asked = [];
+    const other = setup({ covers: (npc, knot) => { asked.push(knot); return knot === 'support_call'; } });
+    answered(other);
+    endCall(other, hungUp);
+    assert.deepEqual(asked, ['ring_call']);
+    assert.equal(other.ringer.callbackFor('ceo').knot, 'ring_call', 'left on the hung-up knot');
+    assert.equal(toasts(other).length, 1);
+});
+
+test('6: a withheld call leaves nothing; a forced call is never hung up into a callback', () => {
+    const a = setup();
+    answered(a, { withheld: true });
+    endCall(a, hungUp);
+    assert.equal(a.ringer.callbackFor('ceo'), null);
+    assert.deepEqual(toasts(a), [], 'no toast when nothing was left');
+    const b = setup();
+    answered(b, { disableClose: true });
+    endCall(b, hungUp);
+    assert.equal(b.ringer.callbackFor('ceo'), null);
+    assert.equal(emitted(b, 'phone_call_hung_up:ceo').length, 0);
+});
+
+test('8: a saved hang-up callback comes back after a reload (dialling it is in the DOM file)', () => {
+    const s = setup();
+    answered(s);
+    endCall(s, hungUp);
+    const live = s.lastSlot('ceo').live;
+    const fresh = setup();
+    fresh.ringer.restoreCallback('ceo', live);
+    assert.equal(fresh.ringer.callbackFor('ceo').knot, 'ring_call');
+    assert.equal(fresh.lastSlot('ceo').live.state, 'missed');
+});
+
+test('9: a once offer hung up early, then a second once call missed: the first stays the head, the second queues behind it', () => {
+    const s = setup();
+    answered(s, { once: true });
+    endCall(s, hungUp);
+    assert.equal(s.ringer.callbackFor('ceo').knot, 'ring_call');
+    s.ringer.offer(offer({ once: true, knot: 'ring_two' }));
+    s.ringer.decline('ceo');
+    assert.equal(s.ringer.callbackFor('ceo').knot, 'ring_call', 'queue order unchanged');
+    s.ringer.dropCallback?.('ceo');
+});
+
+test('10: onHangUp "none" on the offer leaves nothing (the event still fires); it survives a save and restore', () => {
+    const s = setup();
+    answered(s, { onHangUp: 'none' });
+    assert.equal(s.lastSlot('ceo').live.onHangUp, 'none', 'saved for a restored offer');
+    endCall(s, hungUp);
+    assert.equal(s.ringer.callbackFor('ceo'), null);
+    assert.deepEqual(toasts(s), []);
+    assert.equal(emitted(s, 'phone_call_hung_up:ceo').length, 1);
+    // a default offer's save carries no onHangUp key
+    const d = setup();
+    d.ringer.offer(offer());
+    assert.equal(d.lastSlot('ceo').live.onHangUp, undefined);
+});
+
+test('11: when setCallback refuses (once queue full), no toast', () => {
+    const s = setup();
+    // fill the once queue: head plus 7 queued, as callbacks left by missed once calls
+    s.ringer.offer(offer({ once: true, knot: 'k0' }));
+    s.ringer.decline('ceo');
+    for (let n = 1; n < 8; n += 1) {
+        s.ringer.offer(offer({ once: true, knot: `k${n}` }));
+        s.ringer.decline('ceo');
+    }
+    s.log.length = 0;
+    answered(s, { once: true, knot: 'k_new' });
+    endCall(s, hungUp);
+    assert.deepEqual(toasts(s), [], 'nothing was left, so nothing is announced');
+    assert.equal(emitted(s, 'phone_call_hung_up:ceo').length, 1);
+});
+
+test('m3: hang up a once call, then miss a repeatable one from the same contact: the older callback is kept, the new miss is a missed row', () => {
+    const s = setup();
+    answered(s, { once: true });
+    endCall(s, hungUp);
+    assert.equal(s.ringer.callbackFor('ceo').knot, 'ring_call');
+    s.ringer.offer(offer({ knot: 'repeat_call' }));
+    s.clock.run(200);
+    s.ringer.decline('ceo');
+    assert.equal(s.ringer.callbackFor('ceo').knot, 'ring_call', 'the older once callback is kept');
+    assert.equal(s.all('outcome').filter((e) => e[1] === 'declined').length, 1, 'the new one is recorded as a missed/declined row');
+});
+
+// ---- callUnfinished -----------------------------------------------------------
+
+const story = (over = {}) => ({ canContinue: false, currentChoices: [], ...over });
+const knots = new Set(['ring_call', 'after']);
+const choice = (path) => ({ sourcePath: path });
+
+test('callUnfinished truth table', () => {
+    const base = { callKnots: knots, knot: null, flags: {} };
+    // choices pending inside the call
+    assert.equal(callUnfinished({ ...base, story: story({ currentChoices: [choice('ring_call.0.c-0')] }) }), true);
+    // choices pending, all of them exits (m04 HaX): still unfinished
+    assert.equal(callUnfinished({ ...base, story: story({ currentChoices: [choice('ring_call.0.c-0'), choice('ring_call.0.c-1')] }) }), true);
+    // mid-monologue: can continue, knot from the output stream
+    assert.equal(callUnfinished({ ...base, story: story({ canContinue: true }), knot: 'ring_call' }), true);
+    // the story's end
+    assert.equal(callUnfinished({ ...base, story: story() }), false);
+    // choices on the home knot (reset already, or a diverted story)
+    assert.equal(callUnfinished({ ...base, story: story({ currentChoices: [choice('start.0.c-0')] }) }), false);
+    // the finished gap, the exit beat, a no-answer dial
+    for (const flag of ['callFinished', 'callEndedPending', 'noAnswer']) {
+        assert.equal(callUnfinished({ ...base, story: story({ currentChoices: [choice('ring_call.0.c-0')] }), flags: { [flag]: true } }), false, flag);
+    }
+    // no story, no knots
+    assert.equal(callUnfinished({ ...base, story: null }), false);
+    assert.equal(callUnfinished({ story: story({ canContinue: true }), knot: 'ring_call' }), false);
+    assert.equal(callUnfinished({}), false);
+});

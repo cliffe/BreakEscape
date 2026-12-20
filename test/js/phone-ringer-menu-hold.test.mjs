@@ -41,7 +41,7 @@ const attachPretext = async () => null, processGameActionTags = noop, choiceAsks
   confirmEndingBeforeChoice = async () => true, partitionSlowTags = () => ({}), classifyPhoneLine = () => ({}),
   displayPhoneLine = () => ({}), phoneStepLines = () => [], choiceIndexFromKey = () => -1,
   whenSessionOverlayClosed = () => Promise.resolve(), isVoicedCall = () => false,
-  phoneLineVoice = noop, outcomeLineVoice = noop, stepDeliveries = () => [], voicedCallKnots = () => new Set(),
+  phoneLineVoice = noop, outcomeLineVoice = noop, stepDeliveries = () => [], voicedCallKnots = () => new Set(), callUnfinished = () => false,
   callStartKnots = () => new Set(), callHomeKnot = () => 'start', deliveryFromTags = () => null, resolvePhoneApp = () => ({}),
   npcDmFields = () => ({}), profileLaunch = () => ({}), phoneCloseLocked = () => false, phoneEscapeAction = () => 'close',
   FORCED_CALL_END_CLOSE_MS = 0, TERMINAL_CALL_END_READ_MS = 0, placeCallFromTags = noop, startRingback = noop,
