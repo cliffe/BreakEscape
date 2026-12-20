@@ -296,6 +296,10 @@ That's a miss, and it's on the record. Who was still inside that lab when the pl
 // Burst fix (1220): one bubble for what the audit says, then the timed text gives the next step.
 // The old "I'll put it..." and "You finish the chain." repeated what those texts and the scene show.
 In at 10:15, out at 11:43. Vector was gone by 10:32, and Phantom was on a plane. That's Nightshade. I trained with him. #verdict_close
+// Kept on the punched-and-standing route only: it is the cost of hitting him, said where it lands.
+{ not netherton_ko:
+    I'll put it in front of the Director myself. He won't take it from you tonight.
+}
 #exit_conversation
 -> DONE
 

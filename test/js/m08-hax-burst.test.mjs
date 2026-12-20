@@ -33,10 +33,12 @@ if (scenario) walk(scenario);
 const hax = () => npcs.find((n) => n.id === 'agent_0x99');
 const inkText = readFileSync(join(root, 'scenarios/m08_the_mole/ink/m08_phone_agent_0x99.json'), 'utf8');
 
-test('the KO-route naming is one bubble: no "You finish the chain" and no "put it in front" repeat', () => {
+test('the KO-route naming is one bubble: no "You finish the chain", no "when he can stand"; the standing route keeps its cost line', () => {
     assert.ok(inkText.includes("That's Nightshade. I trained with him."));
     assert.ok(!inkText.includes('You finish the chain'));
-    assert.ok(!inkText.includes("I'll put it in front of the Director"));
+    assert.ok(!inkText.includes('when he can stand'));
+    // Punched-and-standing route only (not netherton_ko): the cost of hitting him stays.
+    assert.ok(inkText.includes("He won't take it from you tonight."));
 });
 
 test('KO route, flags already in: one next-step text carries the chain, the table and the safe', { skip }, () => {
