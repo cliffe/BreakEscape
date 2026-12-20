@@ -2,7 +2,7 @@
 // OPTIMIZED: InkEngine caching, event listener cleanup, debug logging
 // default export NPCManager
 import { isInLineOfSight, drawLOSCone, clearLOSCone, getNPCFacingDirection, losVisualSuppressed, losVisualOutOfRoom, losCatchSpent } from './npc-los.js';
-import { playerIsTalking } from './talk-busy.js';
+import { playerIsTalking, playerIsBusy } from './talk-busy.js';
 import { classifyPhoneLine, phoneStepLines } from '../minigames/phone-chat/phone-chat-speaker.js';
 
 // The InkEngine class, once imported: with it and the story cached, a knot bark builds the
@@ -165,6 +165,10 @@ export default class NPCManager {
   static PHONE_SEQ_MAX = 1000000;
   // A delayMs mapping whose delay is up while a minigame is open checks again this often
   static DELAYED_MAPPING_RETRY_MS = 500;
+  // sendTimedMessage.waitUntilIdle: a text held this long past its due time is delivered anyway (maxWaitMs overrides)
+  static DEFAULT_WAIT_IDLE_MAX_MS = 120000;
+  /** maxWaitMs as stored: a positive whole number of ms, else null (the default cap applies). */
+  static normaliseMaxWaitMs(x) { const n = Math.round(Number(x)); return n > 0 ? n : null; }
   // Room preload (plan 15): how _holdForDormancy sorts an eventMapping's keys while its NPC's room sleeps. The S4
   // validator reads the same lists, so the two cannot drift.
   //  agency: what the player could see or hear; held until wake.
@@ -2557,7 +2561,9 @@ export default class NPCManager {
         phoneId: npc.phoneId,
         targetKnot: msgConfig.targetKnot || null,
         skipIfGlobal: msgConfig.skipIfGlobal || null,   // checked at delivery, not at the event
-        deliverWhileTalking: msgConfig.deliverWhileTalking === true
+        deliverWhileTalking: msgConfig.deliverWhileTalking === true,
+        waitUntilIdle: msgConfig.waitUntilIdle === true,
+        maxWaitMs: NPCManager.normaliseMaxWaitMs(msgConfig.maxWaitMs)
       });
       console.log(`📨 Scheduled timed message for ${npcId}: "${msgConfig.message}" (delay: ${msgConfig.delay}ms, targetKnot: ${msgConfig.targetKnot || 'default'})`);
     }
@@ -3254,7 +3260,7 @@ export default class NPCManager {
   // waitForEvent: Optional event name to wait for before delivering message (e.g., 'conversation_closed:briefing_cutscene')
   //               When set, the delay is applied AFTER the event fires, not from game start
   scheduleTimedMessage(opts) {
-    const { id, npcId, text, triggerTime, delay, phoneId, targetKnot, waitForEvent, skipIfGlobal, deliverWhileTalking } = opts;
+    const { id, npcId, text, triggerTime, delay, phoneId, targetKnot, waitForEvent, skipIfGlobal, deliverWhileTalking, waitUntilIdle, maxWaitMs } = opts;
 
     if (!npcId || !text) {
       console.error('[NPCManager] scheduleTimedMessage requires npcId and text');
@@ -3277,6 +3283,8 @@ export default class NPCManager {
       waitForEvent: waitForEvent || null,
       skipIfGlobal: skipIfGlobal || null,
       deliverWhileTalking: deliverWhileTalking === true,   // E1: exempt from holdTimedTextsWhileTalking
+      waitUntilIdle: waitUntilIdle === true,               // held while the player is busy (any minigame, chat, VM, modal)
+      maxWaitMs: NPCManager.normaliseMaxWaitMs(maxWaitMs),   // null: DEFAULT_WAIT_IDLE_MAX_MS
       triggerTime: waitForEvent ? null : actualDelay // Only set triggerTime if not waiting for event
     };
 
@@ -3507,9 +3515,14 @@ export default class NPCManager {
     // notes (not delivered, not marked, no pacing slot; it stays in timedMessages and the export) unless it
     // carries deliverWhileTalking. On close the next tick releases the queue in trigger order.
     const holding = window.gameScenario?.holdTimedTextsWhileTalking === true && playerIsTalking();
+    // `waitUntilIdle` texts: held while the player is busy (playerIsBusy), released on the first check after, or
+    // once held maxWaitMs (default 120 s) past their due time. Read only when such a text is due.
+    let busyRead;
+    const busy = () => (busyRead === undefined ? (busyRead = playerIsBusy()) : busyRead);
     const due = this.timedMessages
       .filter(m => m.triggerTime !== null && !m.delivered && elapsed >= m.triggerTime)
       .filter(m => !(holding && !m.deliverWhileTalking))
+      .filter(m => !this._heldForIdle(m, elapsed, busy))
       .sort((a, b) => a.triggerTime - b.triggerTime);
     for (const message of due) {
       const dropped = message.skipIfGlobal && this._skipGlobalSet(message.skipIfGlobal);
@@ -3533,6 +3546,25 @@ export default class NPCManager {
         conversation.delivered = true;
       }
     }
+  }
+
+  /**
+   * Is a due text held by its own `waitUntilIdle`? Unflagged texts never are. The cap counts from the
+   * due time (triggerTime). After a reload the cap restarts from the new due time, because remainingMs is
+   * the last synced snapshot; that is harmless, since a reload leaves the player idle (the Resume overlay
+   * is up and the held text arrives soon after they are idle again). At the cap the text is released
+   * even if the player is still busy. The cap does not override holdTimedTextsWhileTalking: that filter
+   * runs first, so with that scenario flag on, a chat still holds the text until it closes.
+   * @param {Object} m
+   * @param {number} elapsed ms since game start
+   * @param {() => boolean} busy lazy playerIsBusy()
+   * @returns {boolean}
+   */
+  _heldForIdle(m, elapsed, busy) {
+    if (!m.waitUntilIdle) return false;
+    const cap = NPCManager.normaliseMaxWaitMs(m.maxWaitMs) ?? NPCManager.DEFAULT_WAIT_IDLE_MAX_MS;
+    if (elapsed - m.triggerTime >= cap) return false;
+    return busy();
   }
 
   // Deliver a timed message (add to history and show bark)
@@ -3731,7 +3763,9 @@ export default class NPCManager {
         phoneId: m.phoneId,
         targetKnot: m.targetKnot || null,
         skipIfGlobal: m.skipIfGlobal || null,
-        ...(m.deliverWhileTalking ? { deliverWhileTalking: true } : {})
+        ...(m.deliverWhileTalking ? { deliverWhileTalking: true } : {}),
+        ...(m.waitUntilIdle ? { waitUntilIdle: true } : {}),
+        ...(m.waitUntilIdle && m.maxWaitMs ? { maxWaitMs: m.maxWaitMs } : {})
       });
     }
     // Restored NPC-level state not yet claimed by a registration still counts
@@ -3783,6 +3817,8 @@ export default class NPCManager {
         waitForEvent: null,
         skipIfGlobal: p.skipIfGlobal || null,
         deliverWhileTalking: p.deliverWhileTalking === true,
+        waitUntilIdle: p.waitUntilIdle === true,
+        maxWaitMs: NPCManager.normaliseMaxWaitMs(p.maxWaitMs),
         triggerTime
       });
       queued++;
