@@ -419,3 +419,113 @@ test('M1: a minigame opened during the add stays open, the return is cleared, on
     assert.equal(adds.length, 1, 'the file was taken once');
     assert.equal(log.alerts.filter(a => /Added a\.txt to inventory/.test(a.m)).length, 1, 'one toast');
 });
+
+// ---- Delta R1 -----------------------------------------------------------------------------------
+test('delta m1: note -> takeable file in a PC monitor with the add refused shows the error style', async () => {
+    const c = MIXED();
+    setup(c);
+    await openBox(c, { scenarioData: { id: 'laptop', name: 'Laptop', type: 'pc', locked: false } }, false, true);
+    const icons = () => [...document.querySelectorAll('.desktop-icon')];
+    icons()[icons().findIndex(e => /Memo A/.test(e.textContent))].click();
+    await settle(400);
+    log.refuseAdd = true;
+    nextBtn().click();
+    await settle(400);
+    const line = document.querySelector('.pc-file-message');
+    assert.match(line.textContent, /Added "Memo A" to your notes.*Failed to add rota\.txt/, 'the joined notice');
+    assert.ok(line.classList.contains('pc-file-message-error'), 'a failure in the joined notice is not styled as success');
+});
+
+test('delta m2a: a second press on the same file during the add adds it once', async () => {
+    const c = [file('f1', 'a.txt'), file('f2', 'b.txt')];
+    setup(c);
+    log.addDelayMs = 250;
+    await openBox(c);
+    slots()[0].click();
+    await settle(50);
+    slots()[0].click();
+    await settle(500);
+    assert.equal(adds.length, 1, 'one add');
+    assert.equal(log.fileOpens.length, 1, 'one reader');
+});
+
+test('delta m2b: a return blocked during the add opens no reader, clears the return, toasts once', async () => {
+    const c = [file('f1', 'a.txt'), file('f2', 'b.txt')];
+    setup(c);
+    log.addDelayMs = 250;
+    await openBox(c);
+    slots()[0].click();
+    await settle(50);
+    window.containerReturnBlocked = () => 'hit';
+    await settle(500);
+    delete window.containerReturnBlocked;
+    assert.equal(adds.length, 1);
+    assert.equal(log.fileOpens.length, 0, 'no reader');
+    assert.equal(window.pendingContainerReturn, null, 'the return is cleared');
+    assert.equal(log.alerts.filter(a => /Added a\.txt to inventory/.test(a.m)).length, 1, 'one toast');
+});
+
+test('delta m3: a stale note -> file hand-off toasts both notices once, joined', async () => {
+    const c = MIXED();
+    setup(c);
+    await openBox(c);
+    await click(0);
+    log.addDelayMs = 250;
+    nextBtn().click();
+    await settle(50);
+    window.startNotesMinigame({ scenarioData: { id: 'zz', type: 'notes', name: 'Other', text: 'Other text' } }, 'Other text', '');
+    await settle(500);
+    assert.equal(log.fileOpens.length, 0, 'no reader');
+    assert.equal(window.pendingContainerReturn, null);
+    const said = log.alerts.filter(a => /rota\.txt/.test(a.m));
+    assert.equal(said.length, 1, 'one toast');
+    assert.match(said[0].m, /Added "Memo A" to your notes\. · Added rota\.txt to inventory/);
+});
+
+test('delta m3b: a blocked note -> file hand-off toasts both notices once, joined', async () => {
+    const c = MIXED();
+    setup(c);
+    await openBox(c);
+    await click(0);
+    log.addDelayMs = 250;
+    nextBtn().click();
+    await settle(50);
+    window.containerReturnBlocked = () => 'hit';
+    await settle(500);
+    delete window.containerReturnBlocked;
+    assert.equal(log.fileOpens.length, 0);
+    const said = log.alerts.filter(a => /rota\.txt/.test(a.m));
+    assert.equal(said.length, 1);
+    assert.match(said[0].m, /Added "Memo A" to your notes\. · Added rota\.txt to inventory/);
+});
+
+test('delta N1: a file whose hand-back went stale while its container stayed open cannot be added again', async () => {
+    const c = [file('f1', 'a.txt'), file('f2', 'b.txt')];
+    setup(c);
+    log.addDelayMs = 250;
+    await openBox(c);
+    slots()[0].click();
+    await settle(40);
+    slots()[1].click();      // overwrites the return: the first add comes back stale, container still open
+    await settle(240);       // first add answered (~250ms), second still out
+    assert.equal(adds.length, 2);
+    slots()[0].click();
+    await settle(20);
+    assert.equal(adds.length, 2, 'a later click on the dropped file adds nothing');
+    await settle(400);
+});
+
+test('delta N2: X during the add is a stale close: no reader, one toast, return cleared', async () => {
+    const c = [file('f1', 'a.txt'), file('f2', 'b.txt')];
+    setup(c);
+    log.addDelayMs = 250;
+    await openBox(c);
+    slots()[0].click();
+    await settle(50);
+    current().closeByPlayer();
+    await settle(500);
+    assert.equal(log.fileOpens.length, 0, 'no reader opened after the player closed');
+    assert.equal(window.pendingContainerReturn, null, 'the return is cleared');
+    assert.equal(log.alerts.filter(a => /Added a\.txt to inventory/.test(a.m)).length, 1, 'one toast');
+    assert.equal(current(), null);
+});
