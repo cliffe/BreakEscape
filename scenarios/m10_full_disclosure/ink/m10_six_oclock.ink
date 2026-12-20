@@ -707,7 +707,7 @@ Director Magnus Netherton: Take 0x00 to the second van. Nobody talks to them bef
 }
 // R5 m11: "Ask me at six" is a cost of the shot on this ending.
 { hax_rest_promised:
-    Narrator: 'I was going to tell you about the night he left. Not now.'
+    Narrator: 'I was going to tell you the rest. Not now.'
 }
 #set_global:six_done:true
 #set_global:closing_done:true
