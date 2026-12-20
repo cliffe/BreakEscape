@@ -1,7 +1,7 @@
 {
-  "key": "8cc0c47fef735ffe9135babf4eddd8e4",
+  "key": "f677c7d4c101c33f303887809fc31843",
   "npc": "closing_debrief",
-  "text": "Miss Haddad went home and rang her father. She is still on the Recruiter's list, and you know why.",
+  "text": "Miss Haddad went home and rang her father. She is still on the Recruiter's list, because of the names you sold.",
   "voice": "Charon",
   "style": "SAFETYNET's director. Consistent British Received Pronunciation accent throughout -- do not shift to any other accent. Low, deliberate, unhurried. Tonight he can finally prove what he has suspected for months, and he will not say the name until he can; under the control is grief for two agents he sent.",
   "language": "en-GB",
@@ -9,5 +9,5 @@
   "scenario": "m09_digital_archaeology",
   "source": "generate",
   "generated": "2026-12-20",
-  "recorded_at": "2026-12-20T19:09:13Z"
+  "recorded_at": "2026-12-20T19:24:56Z"
 }
