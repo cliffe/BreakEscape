@@ -594,6 +594,23 @@ module ValidateOfficeLife
     end
   end
 
+  # A co-fired writer that cannot land before the bark shows. Two cheap cases: (1) it waits at least
+  # LATE_MARGIN_MS longer than the bark's mapping (delayMs plus barkDelay), longer than a held or
+  # displayed bubble lasts; (2) its condition needs a global the bark's mapping sets, and that mapping
+  # is onceOnly, so the writer can only fire after the bark's event has come and gone.
+  LATE_MARGIN_MS = 8000
+
+  def self.writes_too_late?(m, writer)
+    num = ->(v) { v.is_a?(Numeric) ? v : 0 }
+    return true if num.call(writer['delayMs']) - (num.call(m['delayMs']) + num.call(m['barkDelay'])) >= LATE_MARGIN_MS
+
+    own = m['setGlobal'].is_a?(Hash) ? m['setGlobal'].select { |_, v| v == true }.keys : []
+    m['onceOnly'] == true && writer['condition'].is_a?(String) && !writer['condition'].include?('||') &&
+      writer['condition'].split('&&').any? do |t|
+        own.any? { |k| t.strip.match?(/\A\(*\s*globalVars(?:\.#{Regexp.escape(k)}(?![A-Za-z0-9_])|\[\s*['"]#{Regexp.escape(k)}['"]\s*\])\s*(?:===?\s*true)?\s*\)*\z/) }
+      end
+  end
+
   def self.check_bark_chain(w, issues)
     nodes = w.mappings.map { |m, owner| { m: m, owner: owner, outs: mapping_outputs(m) } }
     # edge a -> b: a emits an event b listens on
@@ -614,6 +631,7 @@ module ValidateOfficeLife
       # { node index => path text }: breadth first, so each path is the shortest found
       reached = {}
       queue = []
+      same = {}   # co-fired siblings: the two timing rules below apply only to these
       add = lambda do |j, path|
         next if j == i || reached.key?(j)
 
@@ -621,7 +639,10 @@ module ValidateOfficeLife
         queue << j
       end
       nodes.each_index do |j|
-        add.call(j, 'fires on the same event') if co_fire?(m['eventPattern'], nodes[j][:m]['eventPattern'])
+        next unless co_fire?(m['eventPattern'], nodes[j][:m]['eventPattern'])
+
+        same[j] = true
+        add.call(j, 'fires on the same event')
       end
       edges[i].each { |j| add.call(j, "fired by this mapping's #{via.call(i, j)}") }
       # the chain this mapping is part of: every mapping that fires it, upward, and what each fires
@@ -651,7 +672,7 @@ module ValidateOfficeLife
       reads.each do |g|
         hits = reached.select do |j, _|
           sg = nodes[j][:m]['setGlobal']
-          sg.is_a?(Hash) && sg.key?(g) && !stays_true?(m['condition'], g, sg[g])
+          sg.is_a?(Hash) && sg.key?(g) && !stays_true?(m['condition'], g, sg[g]) && !(same[j] && writes_too_late?(m, nodes[j][:m]))
         end
         next if hits.empty?
 

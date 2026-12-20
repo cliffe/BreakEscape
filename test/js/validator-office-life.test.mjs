@@ -311,6 +311,16 @@ test('V3b chained: separate latches (the m01 fix) do not warn, nor does a write 
     assertHas(check(scenario({ npcs: [chainNpc([{ ...keep, condition: 'globalVars.open === true || globalVars.y' }]), chainNpc([{ eventPattern: 'npc_arrived:x', setGlobal: { open: true } }], 'o')] })), chainMsg('open'));
 });
 
+test('V3b chained: a sibling that waits much longer, or needs the bark mapping\'s own once-only write, cannot land first', { skip }, () => {
+    const bark = { eventPattern: 'npc_arrived:x', condition: '!globalVars.said', bark: 'Hello.', onceOnly: true, delayMs: 600, setGlobal: { seen: true } };
+    const late = { eventPattern: 'npc_arrived:x', delayMs: 11000, setGlobal: { said: true } };
+    assertNot(check(scenario({ npcs: [chainNpc([bark]), chainNpc([late], 'o')] })), chainWarn);
+    assertHas(check(scenario({ npcs: [chainNpc([bark]), chainNpc([{ ...late, delayMs: 2000 }], 'o')] })), chainMsg('said'));
+    const needs = { eventPattern: 'npc_arrived:x', condition: 'globalVars.seen === true && globalVars.other !== true', setGlobal: { said: true } };
+    assertNot(check(scenario({ npcs: [chainNpc([bark]), chainNpc([needs], 'o')] })), chainWarn);
+    assertHas(check(scenario({ npcs: [chainNpc([{ ...bark, onceOnly: false }]), chainNpc([needs], 'o')] })), chainMsg('said'));
+});
+
 test('V3b chained: a cycle of mappings terminates and still reports the writer', { skip }, () => {
     const bark = { eventPattern: 'global_variable_changed:b', condition: '!globalVars.said', bark: 'Hi.', setGlobal: { a: true } };
     const m1 = { eventPattern: 'global_variable_changed:a', setGlobal: { b: true } };
