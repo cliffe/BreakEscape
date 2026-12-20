@@ -1061,7 +1061,7 @@ credits_fragment = JSON.parse(<<~'JSON')
           ]
         },
         {
-          "name": "HALINA KOWALCZYK, 'WREN'",
+          "name": "'LANTERN' (WREN)",
           "clauses": [
             {
               "text": "Former breaching lead. Walked off the apron in Helena. Taken at the core.",
@@ -1259,7 +1259,7 @@ if File.exist?(credits_src)
 end
 safetynet_name = {
   'DIRECTOR MAGNUS NETHERTON' => 'DIRECTOR MAGNUS NETHERTON', 'AGENT HAX' => 'AGENT HAX',
-  'MARISOL QUINTERO' => "MARISOL QUINTERO, 'ANCHOR'", 'HALINA KOWALCZYK' => "HALINA KOWALCZYK, 'WREN'",
+  'MARISOL QUINTERO' => "MARISOL QUINTERO, 'ANCHOR'", 'HALINA KOWALCZYK' => "'LANTERN' (WREN)",
   'OFFICER DEV MALHOTRA' => 'OFFICER DEV MALHOTRA', 'OFFICER KENJI ARAKAWA' => 'OFFICER KENJI ARAKAWA',
   "AGENT 0x23 'VECTOR'" => "AGENT 0x23 'VECTOR'", "AGENT 0x88 'PHANTOM'" => "AGENT 0x88 'PHANTOM'"
 }
@@ -2042,7 +2042,7 @@ end
 <%# --- HaX's texts (texts/BARKS_AND_TEXTS.md; ids in the messages' order) --- %>
             { "eventPattern": "global_variable_changed:door_scene_done", "condition": "value === true && !globalVars.flag1_submitted && !globalVars.hax_jammed", "onceOnly": true, "sendTimedMessage": { "delay": 3000, "message": "Gate's yours. Field console first, it's slow to boot, then the terminal." } },
             <%# Teaching R2-m2: what the foothold bought, said when flag 1 goes in; the inner-door payoff still lands at the breach a room later. Kept to visibility, not door control. %>
-            { "eventPattern": "global_variable_changed:flag1_submitted", "condition": "value === true && !globalVars.hax_jammed", "onceOnly": true, "sendTimedMessage": { "delay": 1500, "message": "I'm in their monitoring. Their cameras and doors report here, and their desk sees only what I let it now." } },
+            { "eventPattern": "global_variable_changed:flag1_submitted", "condition": "value === true && !globalVars.hax_jammed", "onceOnly": true, "sendTimedMessage": { "delay": 1500, "message": "I'm in their monitoring. Their cameras and doors report here, and their desk sees only what I let it now.", "waitUntilIdle": true } },
             { "eventPattern": "global_variable_changed:flag1_submitted", "condition": "false", "onceOnly": true, "sendTimedMessage": { "delay": 6000, "message": "Whoever's in the power room runs your lights." } },
             { "eventPattern": "global_variable_changed:flag1_submitted", "condition": "false", "onceOnly": true, "sendTimedMessage": { "delay": 10500, "message": "The office keeps a door log. Their desk will read it now." } },
             <%# T-14: HaX volunteers the log's read, and the same mapping sets door_log_given (stage 7 B2-01; CONTRACT 1.4 door_log). %>
