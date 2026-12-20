@@ -1,0 +1,96 @@
+{
+ "steps": [
+  {
+   "note": "R90 (R4 N5, N6): the phone twins (Patricia's phone and HaX) carry the same cost-free exits and the same Switzerland wording on the motive menu."
+  },
+  {
+   "talk": "patricia_phone",
+   "knot": "phone_halloran_why",
+   "picks": [
+    "Not yet. I want to check something first."
+   ]
+  },
+  {
+   "said": [
+    "Do. I won't write a word until you're sure."
+   ]
+  },
+  {
+   "expect": {
+    "halloran_accused": false,
+    "torres_reason_guessed": false
+   }
+  },
+  {
+   "talk": "patricia_phone",
+   "knot": "phone_halloran_motive",
+   "picks": [
+    "I'd better read the files first."
+   ]
+  },
+  {
+   "said": [
+    "Do. I won't write a word until you're sure."
+   ],
+   "notSaid": [
+    "approached her at a conference"
+   ]
+  },
+  {
+   "set": {
+    "found_halloran_vetting": true
+   }
+  },
+  {
+   "talk": "patricia_phone",
+   "knot": "phone_halloran_motive",
+   "picks": [
+    "Not yet. I need to think it through."
+   ]
+  },
+  {
+   "said": [
+    "TalentStack approached her at a conference in Switzerland last September.",
+    "Do. I won't write a word until you're sure."
+   ],
+   "notSaid": [
+    "I'd better read the files first.",
+    "Her vetting file says a recruiter approached her"
+   ]
+  },
+  {
+   "talk": "phone",
+   "knot": "hax_halloran_why",
+   "picks": [
+    "Not yet. I want to check something first."
+   ]
+  },
+  {
+   "said": [
+    "Do. Ring me when it hangs together."
+   ]
+  },
+  {
+   "talk": "phone",
+   "knot": "hax_halloran_motive",
+   "picks": [
+    "Not yet. I need to think it through."
+   ]
+  },
+  {
+   "said": [
+    "TalentStack approached her at a conference in Switzerland last September.",
+    "Do. Ring me when it hangs together."
+   ],
+   "notSaid": [
+    "Her vetting file says a recruiter approached her"
+   ]
+  },
+  {
+   "expect": {
+    "halloran_accused": false,
+    "torres_reason_guessed": false
+   }
+  }
+ ]
+}

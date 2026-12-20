@@ -1,0 +1,13 @@
+{
+  "key": "57d2ada3fe18ed735d6c7bc696ac50c9",
+  "npc": "agent_nightshade",
+  "text": "Go on, then. Don't let me stop you.",
+  "voice": "Enceladus",
+  "style": "SAFETYNET's cryptographic-hardware analyst. Consistent British Received Pronunciation accent throughout -- do not shift to any other accent. Calm, precise, technically fluent; a colleague you trust. Tonight he is the mole, not yet unmasked, being interviewed by an agent he once taught: warm, unhurried, helpful to a fault. The only tell is that nothing rattles him -- in a building full of frightened people, he is serene.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m08_the_mole",
+  "source": "generate",
+  "generated": "2026-12-19",
+  "recorded_at": "2026-12-19T23:08:52Z"
+}

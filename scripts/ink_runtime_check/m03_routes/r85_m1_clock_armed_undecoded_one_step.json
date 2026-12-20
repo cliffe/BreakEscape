@@ -1,0 +1,7 @@
+{"steps":[
+{"note": "R1 m1: distcc last, Sterling alerted (clock armed), drive read but not decoded. The call must not send the player to decode; the one step is 'She's leaving. Move now.' Fails on main, which sends the player to decode."},
+{"set": {"briefing_played": true, "clone_call_done": true, "mission_phase": "act2_infiltration", "flag_distcc_submitted": true, "night_confrontation_ready": true, "draft_seen": false, "roster_seen": false, "usb_seen": true, "directive_decoded": false, "sterling_gone": false, "exec_wing_night": true, "danny_fate": "protected", "sterling_clock_armed": true}},
+{"talk": "phone", "knot": "m2_revelation_call", "picks": ["Direct chain", "I'll get everything"]},
+{"said": ["The logs point at a Phase 2.", "She's leaving. Move now."], "notSaid": ["Decode the drive", "Her office is next"]},
+{"maxRun": 9}
+]}

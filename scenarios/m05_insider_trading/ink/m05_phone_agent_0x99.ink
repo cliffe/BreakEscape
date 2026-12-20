@@ -598,19 +598,28 @@ Ruth. Why?
     Get Owen's door log first. Then ring me.
     #exit_conversation
     -> support_hub
+// N5 (R4): always-on cost-free exit.
++ [Not yet. I want to check something first.]
+    Do. Ring me when it hangs together.
+    #exit_conversation
+    -> support_hub
 
 === hax_halloran_motive ===
 {halloran_accused or torres_identified: -> support_hub}
 #speaker:agent_0x99
 + [She wants the research published, and the CEO blocked her.]
     -> hax_halloran_suspend
-+ [TalentStack sat with her in Zurich last September.]
++ {found_halloran_vetting} [TalentStack approached her at a conference in Switzerland last September.]
     -> hax_halloran_suspend
 + [The spare is hers. She wants the night log left unread.]
     -> hax_halloran_suspend
-+ {found_halloran_vetting} [Her vetting file says a recruiter approached her. They got to her.]
-    ~ torres_reason_guessed = true
-    She reported it herself within eleven days. That's a flag, not a sale.
+// N6 (R4): near-duplicate rejected option dropped. N5 (R4): always-on exits.
++ {not found_halloran_vetting} [I'd better read the files first.]
+    Do. Ring me when it hangs together.
+    #exit_conversation
+    -> support_hub
++ {found_halloran_vetting} [Not yet. I need to think it through.]
+    Do. Ring me when it hangs together.
     #exit_conversation
     -> support_hub
 
@@ -1199,7 +1208,7 @@ Ask me what you want to ask.
 // carries #ending_check itself, so the player is asked once, not twice.
 #complete_task:call_in_after_sweep
 {envelope_taken and not found_pipeline_list and not envelope_posted and not recruiter_deal_accepted:
-    You've got her envelope. Keep it shut till we're out.
+    You've got her envelope. Read it before I pull you out.
 }
 {not envelope_taken and not found_pipeline_list and not envelope_posted and not recruiter_deal_accepted:
     There's an envelope under the terminal keyboard nobody's opened.

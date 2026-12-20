@@ -100,9 +100,9 @@ test('picking up the personnel printout sets found_personnel_print, once, and a 
     assert.match(t.actions[0].message, /personnel printout is in your Notepad/);
 });
 
-// ---- findings 3 and 6: the two HaX mappings, on the right events (PX fix 1 appended five, then two PX R1 n4 texts) ----
+// ---- findings 3 and 6: the two HaX mappings, on the right events (PX fix 1 appended five, then two PX R1 n4 texts, then three PX R2 mappings, then one PX R3) ----
 test('the two blind-fix HaX mappings sit just before the PX fix 1 tail, on flag4_submitted and found_go_bag', { skip }, () => {
-    const [a, b] = hax().eventMappings.slice(-9, -7);
+    const [a, b] = hax().eventMappings.slice(-17, -15);
     assert.equal(a.eventPattern, 'global_variable_changed:flag4_submitted');
     assert.equal(a.onceOnly, true);
     assert.equal(a.sendTimedMessage.delay, 7000, 'clear of the 2000 ms flag-4 text');

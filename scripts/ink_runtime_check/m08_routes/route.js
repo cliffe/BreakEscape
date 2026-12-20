@@ -22,7 +22,11 @@
 //   {"tasks": {"task_id": "completed"|"unlocked"|"open"}}  assert task state as the mappings left it
 //   {"music": "trigger", "expect": "playlist"}  which playlist the music events pick now ("expect": null: none fires)
 //   {"credits": true}                        print the credits lines whose conditions hold now
-//   {"said": [...]} / {"notSaid": [...]}     substrings of lines, choices and texts since the last check
+//   {"said": [...]} / {"notSaid": [...]}     substrings of lines, choices, texts and barks since the last check
+//   {"wait": true}                           fire every pending delayed mapping, in due-time order
+//   {"wait": 45000}                          advance the route clock by that many ms and fire mappings due by then
+//   {"holdTexts": true}                      queue sendTimedMessage instead of delivering (board still open)
+//   {"drainTexts": true}                     deliver held texts; skipIfGlobal is re-checked now (drain after the board)
 //   {"backstops": {"expect": ["re-emit"|"hear"|"office-card"]}}  room-entry mappings that would fire
 // "reload": true restarts the story keeping every ink variable. "reload": "page" is a browser reload:
 // the story restarts with the synced scenario globals and every ink-local variable restored (the
@@ -101,6 +105,10 @@ function evalCond(cond, ctx) {
 // ---- the event dispatcher: runs every mapping on the pattern ----
 let depth = 0;
 const PENDING = [];
+let clock = 0;
+let pendingSeq = 0;
+// Story timers of 30 s or more wait for {"wait"}; shorter delayMs (barks, texts) still fire at once.
+const DELAY_PENDING_MS = 30000;
 function emit(pattern, ctx = {}) {
   if (depth > 20) { out(`   [emit depth exceeded at ${pattern}]`); return; }
   depth++;
@@ -109,11 +117,27 @@ function emit(pattern, ctx = {}) {
     if ((e.m.onceOnly || e.m.once) && e.fired) continue;
     if (!evalCond(e.m.condition, ctx)) continue;
     e.fired = true;
-    // long delayMs mappings (a minute or more) fire later; a route that does not {"wait": true} beat the timer (M8-1).
-    if (e.m.delayMs >= 60000) { PENDING.push({ e, ctx }); out(`      [mapping ${e.npc}: pending ${e.m.delayMs}ms]`); continue; }
+    // delayMs of 30 s or more fire later, in due-time order; a route that does not wait beat the timer (M8-1, 45 s tell).
+    if (e.m.delayMs >= DELAY_PENDING_MS) {
+      PENDING.push({ e, ctx, due: clock + e.m.delayMs, seq: pendingSeq++ });
+      out(`      [mapping ${e.npc}: pending ${e.m.delayMs}ms]`);
+      continue;
+    }
     act(e.npc, e.m);
   }
   depth--;
+}
+function flushPending(until) {
+  for (;;) {
+    PENDING.sort((a, b) => a.due - b.due || a.seq - b.seq);
+    const i = PENDING.findIndex(p => p.due <= until);
+    if (i < 0) break;
+    const { e, ctx, due } = PENDING.splice(i, 1)[0];
+    clock = due;
+    if (evalCond(e.m.condition, ctx)) act(e.npc, e.m);
+    else out(`      [mapping ${e.npc}: dropped, condition no longer holds]`);
+  }
+  if (until !== Infinity) clock = until;
 }
 function setGlobal(k, v, always) {
   if (IMPORTED.has(k)) { out(`   [FAIL: write to imported read-only global ${k}=${JSON.stringify(v)}]`); fail(); return; }
@@ -123,6 +147,12 @@ function setGlobal(k, v, always) {
   if (k === 'named_by_director' && v === true && old !== true && !G.deduction_closed) { G.deduction_outcome_agent_nightshade = G.deduction_outcome_agent_nightshade || 'right_guilty'; G.deduction_closed = true; out('      [trigger: Director named Nightshade, board closed]'); }
   if (old !== v || always) emit(`global_variable_changed:${k}`, { value: v, data: { name: k, value: v } });
 }
+let holdTexts = false;
+const HELD_TEXTS = [];
+function deliverText(npcId, t) {
+  if (t.skipIfGlobal && G[t.skipIfGlobal]) out(`      [text from ${npcId} skipped: ${t.skipIfGlobal}]`);
+  else out(`   [text ${npcId} +${t.delay}ms] ${t.message}`);
+}
 function act(npcId, m) {
   if (m.setGlobal) for (const [k, v] of Object.entries(m.setGlobal)) { out(`      [mapping ${npcId}: set ${k}=${JSON.stringify(v)}]`); setGlobal(k, v, true); }
   if (m.completeTask) { if (TASKS[m.completeTask] !== 'completed') out(`      [task: ${m.completeTask}]`); TASKS[m.completeTask] = 'completed'; }
@@ -131,9 +161,12 @@ function act(npcId, m) {
   if (m.setVisible) out(`      [${npcId} shown]`);
   if (m.sendTimedMessage) {
     const t = m.sendTimedMessage;
-    if (t.skipIfGlobal && G[t.skipIfGlobal]) out(`      [text from ${npcId} skipped: ${t.skipIfGlobal}]`);
-    else out(`   [text ${npcId} +${t.delay}ms] ${t.message}`);
+    // Engine: skipIfGlobal is checked at delivery, not at the event (npc-manager.js). A text held
+    // behind the case board is dropped on drain if start_debrief_cutscene is set by then.
+    if (holdTexts) { HELD_TEXTS.push({ npcId, t }); out(`      [text from ${npcId} held]`); }
+    else deliverText(npcId, t);
   }
+  if (m.bark) out(`   [bark ${npcId}] ${m.bark}`);
   if (m.conversationMode) out(`   [opens ${npcId} @${m.targetKnot || 'start'} (${m.conversationMode})]`);
 }
 // ---- items handed over by ink (#give_item) or picked up ----
@@ -194,9 +227,21 @@ for (const step of route.steps) {
     out(`   [${ok ? 'PASS' : 'FAIL'}] ${it.name} ${field} shows "${step.has}"${ok ? '' : ` (shows: ${String(shown).slice(0, 80)})`}`);
     continue;
   }
+  if (step.holdTexts) { holdTexts = true; out('   {holdTexts: sendTimedMessage queued until drain}'); continue; }
+  if (step.drainTexts) {
+    holdTexts = false;
+    out('   {drainTexts: held texts released; skipIfGlobal checked now}');
+    for (const h of HELD_TEXTS.splice(0)) deliverText(h.npcId, h.t);
+    continue;
+  }
   if (step.wait) {
-    out('   {wait: pending delayed mappings come due}');
-    while (PENDING.length) { const { e, ctx } = PENDING.shift(); if (evalCond(e.m.condition, ctx)) act(e.npc, e.m); else out(`      [mapping ${e.npc}: dropped, condition no longer holds]`); }
+    if (step.wait === true) {
+      out('   {wait: pending delayed mappings come due}');
+      flushPending(Infinity);
+    } else {
+      out(`   {wait: ${step.wait}ms}`);
+      flushPending(clock + step.wait);
+    }
     continue;
   }
   if (step.enter) { out(`   {enter ${step.enter}}`); emit(`room_entered:${step.enter}`, { data: { roomId: step.enter } }); continue; }
