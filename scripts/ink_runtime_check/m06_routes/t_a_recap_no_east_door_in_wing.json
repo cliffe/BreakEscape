@@ -1,0 +1,15 @@
+{"steps":[
+{"note":"t-a: with the badge, the recap still names the east door while the player is short of the wing. Once the minder has challenged them, the direction drops and the next step stays."},
+{"set":{"briefing_played":true,"first_contact":false,"guard_resolved":true,"found_architects_fund":true,"flag1_submitted":true,"flag2_submitted":true,"flag3_submitted":true,"flag4_submitted":true,"found_wallet_keys":true,"irina_exec_badge_given":true,"entered_data_center":true,"found_blockchain_evidence":true}},
+{"talk":"phone","picks":["Remind me where we are","I'm good for now"]},
+{"said":["You've the badge. East door of the data centre.","The minder's at Satoshi's door tonight"]},
+{"set":{"minder_challenged":true}},
+{"talk":"phone","picks":["Remind me where we are","I'm good for now"]},
+{"said":["You've the badge.","The minder's at Satoshi's door tonight"]},
+{"notSaid":["East door of the data centre"]},
+{"set":{"minder_passed":true}},
+{"talk":"phone","picks":["Remind me where we are","I'm good for now"]},
+{"said":["He's in the corner office. The wallet's your call in there."]},
+{"notSaid":["East door of the data centre","The minder's at Satoshi's door tonight"]},
+{"maxRun":9}
+]}
