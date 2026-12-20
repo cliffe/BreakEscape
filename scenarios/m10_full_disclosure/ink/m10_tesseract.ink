@@ -1472,7 +1472,8 @@ Director Magnus Netherton: Send ours to the vendors, and two operations go dark.
     -> cold_warning
 
 // Fewer than two points: the dangerous moment. His hand goes for the room purge
-// key and the ten seconds are a scenario timer (purge_disarm). The first pass sets
+// key. The visible ten seconds are a display-only timer (purge_reach); the hidden
+// purge_disarm sets purge_disarmed at 5 s, which clears the count. The first pass sets
 // tess_reaching; a reopen says "Ten seconds, Agent. Decide." or, after the disarm,
 // "Well, Agent?".
 === reach ===
