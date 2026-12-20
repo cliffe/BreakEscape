@@ -300,11 +300,12 @@ Unit cover: `test/js/phone-defer-combat.test.mjs` (the tests after "the last hos
 
 ## test_npc_walk_in_out case (j): far leaver, shut-door approach point (20 Dec 2026)
 A regression case for `goTo` in `npc-walk.js`. A walker leaving through a shut door first goes to a point one tile from the door, towards where she stands. For an NPC far off the door's axis that point fell in the wall band and snapped to the void behind the wall: "No path found", a stall, then a fade in place. `doorApproachPoint` now keeps the point on the room floor.
-1. Start a fresh game of `test_npc_walk_in_out`. The far leaver (Far Leaver) stands in the ward's bottom-right corner, about 15 tiles across from the store door (the door is at the left end of the north wall).
-2. Go north into the ward, do not open the store door, and press SEND FAR LEAVER.
-3. Expected: she walks along the floor to the store door, opens it, goes through and is hidden. She never crosses a wall or fades in place.
-4. Before the fix she stayed in the corner and faded where she stood (logs: `No path found`).
-5. No floor tile in reach (not reachable in this scenario): a `[npc-walk] ... no floor tile near the shut door` warning, and the old approach point is used.
+1. Start a game of `test_npc_walk_in_out` with the store unlocked, so the room behind the door is served: `tools/playtest/new-game.sh test_npc_walk_in_out --unlock walk_store`. The far leaver (Far Leaver) stands in the ward's bottom-right corner, about 15 tiles across from the store door (the door is at the left end of the north wall).
+2. Go north into the ward, do not open the store door, and press SEND FAR LEAVER. Stay mid-ward so the store is partly out of view.
+3. Expected: she walks along the floor to a point just below the door (about 76,-180), the door opens when she is near it, she goes through, the room becomes `walk_store`, and she is hidden once out of sight (`npc_left` with `how: "walked"`). She never crosses a wall or fades in place. In the recorded run this took about 10 s from the press.
+4. Before the fix (merge base ce578fdc79, same seed) she did not move at all: the approach point was in the wall band (76,-212), the walk was re-planned every 3 s from the corner, and after about 15 s she faded where she stood (`how: "walked"`, phase `fading`). In an earlier unseeded run on the same code she misrouted south-west into `walk_lobby` instead.
+5. Without `--unlock walk_store` the store is not served: she walks to the door and fades there (the doorway fade fallback). That is expected, not a failure.
+6. No reachable floor tile near the door (not reachable in this scenario): a `[npc-walk] ... no floor tile near the shut door` warning, and the old approach point is used.
 Unit cover: `test/js/npc-walk-door-approach.test.mjs`.
 
 ---
