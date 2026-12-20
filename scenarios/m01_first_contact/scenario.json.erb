@@ -1580,7 +1580,7 @@ password_hints = "Common passwords: Marketing123, Campaign2024, Viral_Dynamics_A
               "condition": "globalVars.m01_derek_walk_seen === true",
               "onceOnly": true, "delayMs": 5400,
               "setGlobal": { "m01_derek_walk_done": true },
-              "setVisible": false },
+              "walkOut": { "to": "break_room" } },
             { "_comment": "A5 (a) reload: a reload mid-walk saves the twin as visible at its start tile. Hide it again; m01_derek_walk_done is set so nothing replays.",
               "eventPattern": "game_loaded",
               "condition": "globalVars.m01_derek_walk_seen === true && globalVars.m01_derek_walk_done !== true",
@@ -1602,6 +1602,11 @@ password_hints = "Common passwords: Marketing123, Campaign2024, Viral_Dynamics_A
               "condition": "data.connectedRoom === 'break_room' && globalVars.m01_derek_walk_seen === true && globalVars.m01_derek_walk_done !== true",
               "onceOnly": true,
               "setGlobal": { "m01_derek_walk_done": true },
+              "setVisible": false },
+            { "_comment": "PX 10b-2: he now walks out through the break room door (walkOut above) instead of vanishing in view. m01_derek_walk_done is set as that walk starts, so the reload rows above no longer match a reload mid-walk; this one hides him on re-entry once the walk is done (a game_loaded row would never reach him: this room loads after that event). Appended last so no saved index moves.",
+              "eventPattern": "room_entered:main_office_area",
+              "condition": "globalVars.m01_derek_walk_done === true",
+              "cooldown": 0, "onceOnly": false,
               "setVisible": false }
           ]
         }
