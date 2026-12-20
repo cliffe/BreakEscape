@@ -1,0 +1,36 @@
+{
+  "imports": {
+    "m05_recruiter_deal_accepted": true
+  },
+  "globals": {
+    "noor_met": true,
+    "hax_confession_answer": "same_in_your_place"
+  },
+  "steps": [
+    {
+      "note": "R3 t14: archive topic after the October deal was accepted and Noor was met. In m05 the player sold the list; the line says so and the unaware line must not play."
+    },
+    {
+      "talk": "debrief",
+      "picks": [
+        "It was in my pocket",
+        "No. Not about any of it",
+        "Hold it",
+        "The archive",
+        "Montana",
+        "Sign it",
+        "Just sign"
+      ]
+    },
+    {
+      "said": [
+        "Miss Haddad went home and rang her father",
+        "You let that list go in October"
+      ],
+      "notSaid": [
+        "she does not know it",
+        "You never met her"
+      ]
+    }
+  ]
+}
