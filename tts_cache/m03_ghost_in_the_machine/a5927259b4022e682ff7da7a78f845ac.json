@@ -1,0 +1,13 @@
+{
+  "key": "a5927259b4022e682ff7da7a78f845ac",
+  "npc": "narrator",
+  "text": "You say nothing more. He looks at the photo, the folder, the phone.",
+  "voice": "Algenib",
+  "style": "Cinematic noir detective voice over narrator.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m03_ghost_in_the_machine",
+  "source": "generate",
+  "generated": "2026-12-20",
+  "recorded_at": "2026-12-20T00:58:10Z"
+}

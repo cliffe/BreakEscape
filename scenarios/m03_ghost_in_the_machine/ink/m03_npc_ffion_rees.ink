@@ -368,7 +368,7 @@ Narrator: She carries on straightening the sign-in sheet.
 ~ night_greeted = true
 Ffion Rees: Oh! You made me jump. I only came back for my charger.
 { sterling_collected:
-    Ffion Rees: Conference room's dark. What are you doing back this late?
+    Ffion Rees: Ms. Sterling's gone, I think. Conference room's dark. What are you doing back this late?
 - else:
     Ffion Rees: Is Ms. Sterling expecting you this late?
 }
@@ -404,7 +404,7 @@ Ffion Rees: Oh! You made me jump. I only came back for my charger.
     ~ hub_quiet = true
     #exit_conversation
     -> hub
-+ [Something like that. Night.]
++ [{sterling_collected:Forgot something. Night.|Something like that. Night.}]
     ~ ffion_night_story = "brushoff"
     #set_global:ffion_night_story:brushoff
     Ffion Rees: Right. Well. Suit yourself.

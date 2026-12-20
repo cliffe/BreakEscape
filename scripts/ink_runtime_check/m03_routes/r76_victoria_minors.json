@@ -16,7 +16,7 @@
 {"talk": "victoria", "reload": true, "knot": "start", "picks": []},
 {"said": ["Well?"], "notSaid": ["So decide what you actually want"]},
 {"talk": "victoria", "reload": "wipe", "knot": "confrontation_recruit", "picks": []},
-{"said": ["You've read the directive, so you know it's weeks"], "notSaid": ["you have the what"]},
+{"said": ["You've got my drive. Whatever's on it, I know which week"], "notSaid": ["you have the what"]},
 {"set": {"victoria_fate": "ko", "victoria_ko": true, "sterling_collected": false}},
 {"talk": "victoria", "reload": "wipe", "knot": "idle", "picks": []},
 {"said": ["She's still out cold"], "notSaid": ["She's out cold. Leave her"]},
