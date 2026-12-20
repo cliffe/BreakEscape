@@ -37,7 +37,7 @@ class PhoneChatConversation { static stepKnot() { return null; } static async wa
 const attachPretext = async () => null, processGameActionTags = noop, choiceAsksEnding = () => false,
   confirmEndingBeforeChoice = async () => true, partitionSlowTags = () => ({}),
   classifyPhoneLine = (type, text) => (/^You: /.test(text) ? { type: 'player', text: text.slice(5) } : { type, text }),
-  displayPhoneLine = () => ({}), phoneStepLines = () => [], choiceIndexFromKey = () => -1,
+  displayPhoneLine = () => ({}), phoneStepLines = (t) => (t ? [t] : []), choiceIndexFromKey = () => -1,
   whenSessionOverlayClosed = () => Promise.resolve(), isVoicedCall = (p) => !!p && p.voiced === true,
   phoneLineVoice = noop, outcomeLineVoice = noop, stepDeliveries = () => [], voicedCallKnots = () => new Set(),
   callStartKnots = () => new Set(), callHomeKnot = () => 'start', deliveryFromTags = () => null, resolvePhoneApp = () => ({}),
@@ -292,4 +292,211 @@ test('mid-typeout close by the player still keeps the untyped lines in the histo
     assert.deepEqual(state.flushed, ['Line two.', VERDICT]);
     c.tick(CALL_ENDED_BEAT_MS + 10);
     assert.deepEqual(state.completed, [true], 'the hang-up beat, not the read floor');
+});
+
+// ---- the real exit branches: handleChoice -> shouldExit tail, and the hold's keys, cleanup and caps ----
+
+function pressKey(key, target = globalThis.document.body) {
+    for (const l of [...docListeners]) if (l.type === 'keydown') l.fn({ key, target, preventDefault() {}, stopPropagation() {} });
+}
+
+/**
+ * Drive the real handleChoice with stubs only at the edges (ink, the UI, the typeout). `line` is the NPC
+ * line the exit batch shows (null: a silent exit choice); `choice` is the button text.
+ */
+async function takeExitChoice(c, { ringer = false, voiced = true, pretext = false, line = VERDICT, choice = '[Right.]',
+    look = 'handset', playing = false, stub = false } = {}) {
+    const { i, state } = minigame(c, { look, voiced, ringer, playing });
+    state.closed = 0;
+    i.isConversationActive = true;
+    i.conversation = { makeChoice: () => ({ text: line || '', tags: ['exit_conversation'], canContinue: false, choices: [], hasEnded: false }) };
+    if (pretext) i._pretext = {};
+    if (stub) i.params.stub = true;
+    i.ui = Object.assign(i.ui, {
+        fastForwardOpening: () => false, clearChoices() {}, addMessage() {}, isCallMode: look === 'handset',
+        elements: { choicesContainer: { querySelectorAll: () => [{ dataset: { text: choice }, hidden: false }] } }
+    });
+    i.history = { addMessage() {} };
+    i._stopOpening = () => {}; i.playMessageSent = () => {}; i._saveStoryStateFor = () => {};
+    i._fileLineTags = () => []; i._applyLineTags = () => {}; i._runLineTags = () => {}; i._withholdIfUndelivered = () => {};
+    i._endingKeptGoing = async () => false; i._setBatchBudget = () => {}; i._setRepliesCue = () => {};
+    i._pace = () => Promise.resolve(); i._scaledPause = (ms) => ms; i._resetSkip = () => {};
+    i._placeCallFromTags = () => false; i._startLookup = () => false; i._openReturnLaunch = () => false;
+    i._dropReturnLaunch = () => false; i._returnLaunchWaiting = () => false; i._leavePretextCall = () => {};
+    i._finishPretextCall = () => false; i._notifyConversationEnded = () => {}; i._releaseForcedCall = () => {};
+    i._tagOptions = () => ({});
+    i._stubExitStaysInPhone = () => stub;
+    i.closeConversation = () => { state.closed++; };
+    i._showStoryLine = async (m) => { i._markLineTyped(m); return true; };
+    await i.handleChoice(0);
+    return { i, state };
+}
+
+test('real exit branch: a voiced non-ringer call whose exit batch shows a line holds, a tap closes', async () => {
+    const c = clock();
+    const { i, state } = await takeExitChoice(c);
+    c.tick(CALL_LAST_LINE_HOLD_MS + 500);
+    assert.deepEqual(state.completed, [], 'held past the old instant close');
+    c.tick(VERDICT.length * 50);
+    assert.deepEqual(state.completed, [true], 'closed once the line could be read');
+    assert.equal(i._callEndedPending, true);
+});
+
+test('real exit branch (M1): a voiced non-ringer call whose exit batch shows no line closes at once', async () => {
+    const c = clock();
+    const { state } = await takeExitChoice(c, { line: null, choice: '[(Put the phone away.)]' });
+    assert.deepEqual(state.completed, [true], 'no timer wait: the old instant close');
+});
+
+test('real exit branch: a text thread closes at once, whatever the line', async () => {
+    const c = clock();
+    const { state } = await takeExitChoice(c, { voiced: false });
+    assert.deepEqual(state.completed, [true]);
+});
+
+test('real exit branch: a pretext call does not take the voiced hold', async () => {
+    const c = clock();
+    const { state } = await takeExitChoice(c, { pretext: true });
+    assert.deepEqual(state.completed, [true], 'its own path: the old instant complete');
+});
+
+test('real exit branch: a cosmetic stub exit stays in the phone and does not hold', async () => {
+    const c = clock();
+    const { state } = await takeExitChoice(c, { stub: true });
+    assert.equal(state.closed, 1);
+    assert.deepEqual(state.completed, []);
+    c.tick(10000);
+    assert.deepEqual(state.completed, [], 'no hold timer was armed');
+});
+
+test('real exit branch (ringer): a line then #exit_conversation holds the read floor', async () => {
+    const c = clock();
+    const { state } = await takeExitChoice(c, { ringer: true });
+    c.tick(CALL_LAST_LINE_HOLD_MS + 500);
+    assert.deepEqual(state.completed, []);
+    c.tick(VERDICT.length * 50);
+    assert.deepEqual(state.completed, [true]);
+});
+
+test('non-ringer hold waits for a playing clip, does not stop it, then holds (m3)', async () => {
+    const c = clock();
+    const { state } = await takeExitChoice(c, { playing: true });
+    c.tick(3000);
+    assert.equal(state.playing, true, 'the clip was not cut');
+    assert.deepEqual(state.completed, []);
+    state.playing = false;
+    c.tick(POLL + 10);
+    c.tick(CALL_LAST_LINE_HOLD_MS - 300);
+    assert.deepEqual(state.completed, [], 'a read hold after the clip');
+    c.tick(VERDICT.length * 50);
+    assert.deepEqual(state.completed, [true]);
+});
+
+test('key skip during the hold: Enter, Space and Escape each close at once', async () => {
+    for (const key of ['Enter', ' ', 'Escape']) {
+        const c = clock();
+        const { state } = await takeExitChoice(c);
+        c.tick(300);
+        pressKey(key);
+        assert.deepEqual(state.completed, [true], `${key} closes`);
+        assert.equal(docListeners.filter((l) => l.type === 'keydown').length, 0, 'listener removed');
+    }
+    const c = clock();
+    const { state } = await takeExitChoice(c);
+    pressKey('a');
+    assert.deepEqual(state.completed, [], 'other keys do nothing');
+    c.tick(10000);
+});
+
+test('cleanup during the hold clears the timers and listeners: nothing completes afterwards', async () => {
+    const c = clock();
+    const { i, state } = await takeExitChoice(c);
+    i._flushPendingMessages = () => {}; i._resetRingerCallOnTeardown = () => {};
+    i._callVoice.destroy = () => {}; i.ui.cleanup = () => {}; i.gameState = { isActive: true };
+    c.tick(500);
+    i.cleanup();
+    assert.equal(docListeners.filter((l) => l.type === 'keydown').length, 0, 'key listener removed');
+    c.tick(20000);
+    assert.deepEqual(state.completed, [], 'no complete() after cleanup');
+});
+
+test('cleanup while waiting for a clip clears the poll timer', async () => {
+    const c = clock();
+    const { i, state } = await takeExitChoice(c, { playing: true });
+    i._flushPendingMessages = () => {}; i._resetRingerCallOnTeardown = () => {};
+    i._callVoice.destroy = () => {}; i.ui.cleanup = () => {}; i.gameState = { isActive: true };
+    c.tick(400);
+    i.cleanup();
+    c.tick(30000);
+    assert.deepEqual(state.completed, []);
+});
+
+test('a stuck clip hits the 8 s cap and the call still closes (non-ringer and handset ringer)', async () => {
+    for (const ringer of [false, true]) {
+        const c = clock();
+        const { state } = await takeExitChoice(c, { ringer, playing: true });
+        c.tick(7900);   // the clip never ends: playing stays true until a close stops it
+        assert.deepEqual(state.completed, [], 'still waiting inside the cap');
+        c.tick(200);   // cap reached: the hold starts (and the clip is stopped only on close)
+        assert.deepEqual(state.completed, [], 'then the read hold');
+        c.tick(6100);
+        assert.deepEqual(state.completed, [true], `closed within cap + max hold (ringer ${ringer})`);
+    }
+});
+
+test('handset: CALL ENDED shows after the clip, not while it plays (m1)', async () => {
+    const c = clock();
+    const { i, state } = minigame(c, { playing: true });
+    let shown = 0;
+    i.ui.showCallEnded = () => { shown++; return true; };
+    i.ui.isCallMode = true;
+    i._beginBatch();
+    i._markLineTyped(VERDICT);
+    i._exitRingerCall();
+    c.tick(2000);
+    assert.equal(shown, 0, 'not while the clip plays');
+    state.playing = false;
+    c.tick(POLL + 10);
+    assert.equal(shown, 1, 'once the clip is over');
+    c.tick(VERDICT.length * 50);
+    assert.deepEqual(state.completed, [true]);
+});
+
+test('terminal look with a clip playing: waits for it, then the read beat; Enter closes (m2)', () => {
+    const c = clock();
+    const { i, state } = minigame(c, { look: 'terminal', playing: true });
+    i._beginBatch();
+    i._markLineTyped(VERDICT);
+    i._exitRingerCall();
+    c.tick(3000);
+    assert.equal(state.playing, true, 'the clip is not cut');
+    assert.deepEqual(state.completed, []);
+    state.playing = false;
+    c.tick(POLL + 10);
+    c.tick(TERMINAL_CALL_END_READ_MS - 500);
+    assert.deepEqual(state.completed, [], 'in the read beat');
+    pressKey('Enter');
+    assert.deepEqual(state.completed, [true], 'Enter closes the terminal read beat');
+
+    const c2 = clock();
+    const b = minigame(c2, { look: 'terminal' });
+    b.i._beginBatch();
+    b.i._markLineTyped(VERDICT);
+    b.i._exitRingerCall();
+    c2.tick(100);
+    pressKey(' ');
+    assert.deepEqual(b.state.completed, [true], 'Space too');
+});
+
+test('in combat the read floor is skipped: the old floor applies (m6)', () => {
+    const c = clock();
+    window.playerInCombat = () => true;
+    try {
+        const { i, state } = minigame(c);
+        i._beginBatch();
+        i._markLineTyped(VERDICT);
+        i._exitRingerCall();
+        c.tick(CALL_LAST_LINE_HOLD_MS + 50);
+        assert.deepEqual(state.completed, [true], 'closed on the old 1.5 s floor');
+    } finally { delete window.playerInCombat; }
 });
