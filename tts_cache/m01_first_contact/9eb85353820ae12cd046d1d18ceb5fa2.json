@@ -1,0 +1,13 @@
+{
+  "key": "9eb85353820ae12cd046d1d18ceb5fa2",
+  "npc": "narrator",
+  "text": "SAFETYNET backup arrives and restrains Derek Lawson. The launch device lies on the floor where he fell.",
+  "voice": "Algenib",
+  "style": "Cinematic noir detective voice over narrator.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m01_first_contact",
+  "source": "generate",
+  "generated": "2026-12-20",
+  "recorded_at": "2026-12-20T20:57:32Z"
+}

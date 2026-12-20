@@ -6,7 +6,7 @@
   {"said": ["So I'm a double agent now? Turn on The Architect", "I will never betray ENTROPY", "Derek waits for them with his arms folded", "Backup is on its way."],
    "notSaid": ["You think that hurts me? I WANT people to see this"]},
   {"expect": {"final_choice": "recruit", "derek_confronted": true, "derek_surrendered": false}},
-  {"set": {"derek_confronted": false}},
+  {"set": {"derek_confronted": false, "derek_choice_reached": false}},
   {"talk": "derek", "reload": true, "picks": ["I know what you're planning", "You're insane", "Why?", "Stop talking", "I'm exposing everything publicly", "Then the world will also see you in handcuffs"]},
   {"said": ["You think that hurts me? I WANT people to see this", "Fear is the first step to wisdom", "Not today", "The evidence upload completes"],
    "notSaid": ["So I'm a double agent now? Turn on The Architect", "I will never betray ENTROPY"]},
