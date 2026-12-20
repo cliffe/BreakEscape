@@ -202,6 +202,10 @@ module BreakEscape
       assert_equal 'quest closed', body['error']
       assert_nil game.reload.player_state.dig('deduction', 'quests')
       assert_equal ['pq_ross_gone'], game.player_state['serverQuestClosedByGlobals'], 'the memo neither grows nor rides the sync'
+
+      put sync_state_game_url(game), params: { serverQuestClosedByGlobals: [], globalVariables: {} }, as: :json
+      assert_response :success
+      assert_equal ['pq_ross_gone'], game.reload.player_state['serverQuestClosedByGlobals'], 'a client-sent copy is ignored'
     end
 
     test 'a game stored without the closedBy memo gets it on load, and a case without closedBy stores none' do
