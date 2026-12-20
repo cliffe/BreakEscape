@@ -93,7 +93,6 @@
           },
           "eventMappings": [
             { "eventPattern": "npc_left_post:owner", "setGlobal": { "away_owner": true } },
-            { "eventPattern": "npc_left_post:owner", "delayMs": 6000, "fireDuringMinigame": true, "onceOnly": true, "bark": "Coffee first, then the post." },
             { "eventPattern": "npc_returned_post:owner", "setGlobal": { "away_owner": false } },
             {
               "eventPattern": "npc_return_warning:owner",
@@ -101,7 +100,8 @@
               "cooldown": 20000,
               "overMinigame": true,
               "bark": "Right, that's done. Back to my desk."
-            }
+            },
+            { "eventPattern": "npc_left_post:owner", "delayMs": 6000, "fireDuringMinigame": true, "onceOnly": true, "bark": "Coffee first, then the post." }
           ]
         }
       ]
