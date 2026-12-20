@@ -1489,7 +1489,7 @@ export function gameDisplay(message, title = '', options = {}) {
     // NIS form). A different text still stacks, newest on top (game-display-escape test).
     const key = `${options?.html === true ? 'h' : 't'}\u0000${title}\u0000${message}`;
     for (const open of document.querySelectorAll('.game-display-dialog')) {
-        const shown = open.closest('.game-confirm-overlay');
+        const shown = open.closest('.game-display-overlay');
         if (shown && shown._gameDisplayKey === key && shown._gameDisplayDone) return shown._gameDisplayDone;
     }
     let settle;
@@ -1498,7 +1498,7 @@ export function gameDisplay(message, title = '', options = {}) {
         const html = options?.html === true;
         const overlay = document.createElement('div');
         // game-display-overlay marks the read-only popup: the incoming-call layer rises above it
-        // (phone-ring.css) and a call answered over it closes it (phone-ringer-dom.js putAside)
+        // (phone-ring.css) and a call that opens sets it aside (phone-ringer-dom.js putAside)
         overlay.className = 'game-confirm-overlay game-display-overlay';
         overlay._gameDisplayKey = key;
         overlay._gameDisplayDone = shownPromise;
@@ -1520,7 +1520,7 @@ export function gameDisplay(message, title = '', options = {}) {
         const closeBtn = overlay.querySelector('.game-modal-close');
         const previousFocus = document.activeElement;
         let done = false;
-        const unregister = registerModal(() => finish());
+        let unregister = registerModal(() => finish());
         const finish = () => {
             if (done) return;
             done = true;
@@ -1531,8 +1531,34 @@ export function gameDisplay(message, title = '', options = {}) {
             resolve();
         };
         closeBtn.addEventListener('click', finish);
-        // The popup's own close path (modal stack, hold release, focus restore), for a call answered over it
+        // The popup's own close path (modal stack, hold release, focus restore), for a popup that is dropped
         overlay._gameDisplayClose = finish;
+        // A call opening sets the popup aside: hidden and inert, out of the modal stack (Esc acts on the
+        // call) and no longer a .game-confirm-overlay (holds, the bark lanes and the focus trap ignore
+        // it), with its text and state kept. _gameDisplayRestore puts it back when the call ends.
+        overlay._gameDisplayAside = () => {
+            if (done || overlay.hasAttribute('data-call-aside')) return false;
+            unregister();
+            overlay.classList.remove('game-confirm-overlay');
+            overlay.setAttribute('data-call-aside', '');
+            overlay.setAttribute('inert', '');
+            overlay.setAttribute('aria-hidden', 'true');
+            overlay.style.display = 'none';
+            try { modalDialogClosed(); } catch (e) { /* a hold fault must never break the call */ }
+            return true;
+        };
+        overlay._gameDisplayRestore = () => {
+            if (done || !overlay.hasAttribute('data-call-aside')) return false;
+            overlay.removeAttribute('data-call-aside');
+            overlay.removeAttribute('inert');
+            overlay.removeAttribute('aria-hidden');
+            overlay.style.display = '';
+            overlay.classList.add('game-confirm-overlay');
+            unregister = registerModal(() => finish());
+            try { modalDialogOpened(); } catch (e) { /* a hold fault must never break the dialog */ }
+            try { closeBtn.focus(); } catch (e) { /* best effort */ }
+            return true;
+        };
         document.body.appendChild(overlay);
         try { modalDialogOpened(); } catch (e) { /* a hold fault must never break the dialog */ }
         try { closeBtn.focus(); } catch (e) { /* best effort */ }

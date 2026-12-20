@@ -224,7 +224,17 @@
 /* A read-only gameDisplay popup (z-index 3000) sits over the banner, so a tap on Answer would land on its
    backdrop and the call would ring out. While one is open the layer rises above it. A confirm question
    (a .game-confirm-overlay without game-display-overlay: two named buttons, the ending check) keeps
-   covering the ring as before, so the layer stays at 2300 whenever one is up. Answering closes the popup. */
-body:has(.game-display-overlay):not(:has(.game-confirm-overlay:not(.game-display-overlay))) #phone-ring-layer {
+   covering the ring as before, so the layer stays at 2300 whenever one is up. Answering sets the popup
+   aside (data-call-aside: hidden, and no longer a .game-confirm-overlay) until the call ends. */
+body:has(.game-display-overlay:not([data-call-aside])):not(:has(.game-confirm-overlay:not(.game-display-overlay))) #phone-ring-layer {
   z-index: 3100;
+}
+
+/* On a small screen (the phone UI breakpoints: 480px wide or 450px tall) the popup fills the view and its X
+   and title sit under the top-centre banner, so the banner drops to the bottom as under a tutorial step. */
+@media (max-width: 480px), (max-height: 450px) {
+  body:has(.game-display-overlay:not([data-call-aside])) #phone-ring-layer {
+    top: auto;
+    bottom: 16px;
+  }
 }

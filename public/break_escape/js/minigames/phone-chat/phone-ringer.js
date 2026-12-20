@@ -611,6 +611,8 @@ export function createPhoneRinger({ adapter, clock } = {}) {
         // An ending's conclude is pending: keep it until the server answers, so the phone does
         // not come back over the credits. suspend(false) reopens it, close() drops it (A3 R2 n1)
         if (suspended && !closed) { keptDisplaced.push(d); return; }
+        // A display popup set aside for the call comes back whatever else is blocking the phone; only the ending drops it
+        if (!closed) call('restorePopups', d);
         if (!closed && !call('openBlocked') && !hitWithin(HIT_QUIET_MS)) call('reopen', d);
         else dropDisplaced(d);
     }
@@ -736,6 +738,7 @@ export function createPhoneRinger({ adapter, clock } = {}) {
 
     /** Back to held with the call never on screen (row 19). */
     function backToHeld(o) {
+        if (o.displaced) call('restorePopups', o.displaced);
         o.state = 'held';
         o.opened = false;
         connecting = null;
@@ -797,6 +800,8 @@ export function createPhoneRinger({ adapter, clock } = {}) {
         // openCall may have re-entered (the call ended, the offer was dropped): act only if still ours.
         if (active !== o || o.state !== 'connected' || !connecting || connecting.id !== id) return;
         if (!opened) {
+            // The call never came up: the popups set aside for it come back at once (the retry sets them aside again)
+            if (o.displaced) call('restorePopups', o.displaced);
             // Row 19; a throw counts as a refusal. Give up on one that never clears (M3).
             if (!o.firstRefusalAt) o.firstRefusalAt = now();
             o.refusals += 1;
