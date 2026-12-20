@@ -1,7 +1,7 @@
 {
   "scenario_id": "test_hangup_callback",
   "scenario_name": "Test: hung-up call callback",
-  "scenario_brief": "TEST (MI2): hanging up a story call halfway leaves a Call back. One room, one phone, five levers. (a) Ring Owed, answer, hang up at the choice (End call or Esc): a toast and a Call back in Owed's thread. Dial it: the call replays from the top; pick an answer and the button goes (owed_done). (b) Ring Final (onHangUp none), hang up early: no Call back. (c) Ring Twin, hang up early: the same-knot call entry yields to the callback; dial Twin's second entry, hang up early: nothing is left for it. (d) Pull 'Held text thread', pick 'Wind him up.', then pull 'Ring held call' while he fights: the call is held and rings when the fight is quiet. Answer, hang up early: no Call back (mapping-level onHangUp none). See TEST_SCENARIOS_README.md.",
+  "scenario_brief": "TEST (MI2): hanging up a story call halfway leaves a Call back. One room, one phone, seven levers. (a) Ring Owed, answer, hang up at the choice (End call or Esc): a toast and a Call back in Owed's thread. Dial it: the call replays from the top; pick an answer and the button goes (owed_done). (b) Ring Final (onHangUp none), hang up early: no Call back. (c) Ring Twin, hang up early: the same-knot call entry yields to the callback. (e) Pull 'Open Diff's line', then 'Ring Diff': its ring knot differs from its one call entry. Answer, hang up early: a Call back for the ring knot; dial it and finish: Diff's own Call is back in the header. (d) Pull 'Held text thread', pick 'Wind him up.', then pull 'Ring held call' while he fights: the call is held and rings when the fight is quiet. Answer, hang up early: no Call back (mapping-level onHangUp none). See TEST_SCENARIOS_README.md.",
   "endGoal": "Engine test. No win condition.",
   "version": "1.0",
   "show_scenario_brief": "never",
@@ -16,7 +16,8 @@
     "spriteSheet": "female_hacker_hood_v2"
   },
   "globalVariables": {
-    "owed_done": false
+    "owed_done": false,
+    "diff_open": false
   },
   "startItemsInInventory": [
     {
@@ -28,6 +29,7 @@
         "owed",
         "final",
         "twin",
+        "diff",
         "held"
       ],
       "observations": "Your phone."
@@ -140,9 +142,36 @@
           "call": [
             {
               "knot": "twin_call"
-            },
+            }
+          ]
+        },
+        {
+          "id": "diff",
+          "displayName": "Diff",
+          "npcType": "phone",
+          "phoneId": "player_phone",
+          "storyPath": "scenarios/test_hangup_callback/ink/diff.json",
+          "avatar": "assets/characters/agent_hax_headshot.png",
+          "voice": {
+            "name": "Fenrir",
+            "style": "A calm phone contact. Consistent British accent. Short, even sentences.",
+            "language": "en-GB"
+          },
+          "currentKnot": "start",
+          "eventMappings": [
             {
-              "knot": "twin_other"
+              "_comment": "(e) The ring knot (diff_ring) differs from the one authored call entry (diff_other). Once diff_open is true the entry's Call shows; a hang-up on diff_ring leaves a Call back for diff_ring, and the entry's Call returns once that is dialled and finished.",
+              "eventPattern": "hit_diff",
+              "conversationMode": "phone-chat",
+              "targetKnot": "diff_ring",
+              "ring": true,
+              "cooldown": 0
+            }
+          ],
+          "call": [
+            {
+              "knot": "diff_other",
+              "when": "globalVars.diff_open === true"
             }
           ]
         },
@@ -233,7 +262,7 @@
               "event_name": "hit_twin"
             }
           ],
-          "observations": "Rings Twin (c): its ring knot is also a call entry."
+          "observations": "Rings Twin (c): its ring knot is also its call entry."
         },
         {
           "type": "ups_cabinet1",
@@ -270,6 +299,43 @@
             }
           ],
           "observations": "Rings Held's voiced call (d). During a fight it is held until the fight is quiet."
+        },
+        {
+          "type": "ups_cabinet1",
+          "id": "lever_diff_open",
+          "name": "Lever: Open Diff's line",
+          "position": {
+            "x": 6,
+            "y": 3
+          },
+          "takeable": false,
+          "interactable": true,
+          "triggerOnInteract": [
+            {
+              "type": "set_global",
+              "key": "diff_open",
+              "value": true
+            }
+          ],
+          "observations": "Sets diff_open (e): Diff's own Call (diff_other) shows in the phone header. Pull it before ringing Diff."
+        },
+        {
+          "type": "ups_cabinet1",
+          "id": "lever_diff",
+          "name": "Lever: Ring Diff",
+          "position": {
+            "x": 7,
+            "y": 3
+          },
+          "takeable": false,
+          "interactable": true,
+          "triggerOnInteract": [
+            {
+              "type": "emit_event",
+              "event_name": "hit_diff"
+            }
+          ],
+          "observations": "Rings Diff (e): its ring knot differs from its call entry. Hang up early."
         }
       ]
     }
