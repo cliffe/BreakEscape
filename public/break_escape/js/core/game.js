@@ -2850,7 +2850,7 @@ export async function create() {
                     candidates: nearClick.map(c => ({
                         label: c.label, id: c.entityId ?? null, kind: c.kind ?? null,
                         underTap: c.underTap ?? null, onObjectPixels: c.onObjectPixels ?? null, onObjectNear: c.onObjectNear ?? null,
-                        inBounds: c.inBounds ?? (c.isObject ? c.underTap : null), leavingNpc: c.leavingNpc ?? null, isNpc: !!c.isNpc
+                        inBounds: c.inBounds ?? (c.isObject ? c.underTap : null), leavingNpc: c.leavingNpc ?? null, isNpc: !!c.isNpc, frameOnly: c.frameOnly ?? null
                     })),
                     far: { objects: farObjects.map(o => o.scenarioData?.id || o.name || null), npcs: farNpcs.map(n => n.npcId || null) },
                     shown: nearbyInteractables.map(c => c.label)
@@ -3403,6 +3403,8 @@ function gatherInteractablesNearClick(worldX, worldY, tapObjectIds = [], tapTest
                     underTap: hitsBounds(sprite) && (npcOnFigure ? npcOnFigure(sprite) : true)
                         && !(npcCovered && npcCovered(sprite)),
                     inBounds: hitsBounds(sprite),
+                    // Only her empty frame box holds the tap, not the radial slop round her centre (tapPickList)
+                    frameOnly: ((sprite.x - worldX) ** 2 + (sprite.y - worldY) ** 2) > TAP_SLOP_SQ,
                     depth: sprite.depth || 0, inReach: true, kind: 'npc', entityId: sprite.npcId || null,
                     sprite,
                     onSelect: () => {

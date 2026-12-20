@@ -299,13 +299,30 @@ export function rfidReaderName(target) {
     return doorRefusalTitle(target, '') || target?.scenarioData?.name || '';
 }
 
+export const ACCESS_DENIED_LINE_MAX = 199;
+
+// One rule for the toast and the copier: plain text, 1 to 199 characters, no line break.
+// Anything else is dropped, so the engine's own sentence shows instead of a clipped line.
+function cleanDeniedLine(raw) {
+    if (typeof raw !== 'string') return '';
+    const line = raw.trim();
+    if (!line || line.length > ACCESS_DENIED_LINE_MAX || /[\r\n]/.test(line)) return '';
+    return line;
+}
+
+/** An object's own refusal line, cleaned, or '' when it has none or it breaks the rule. */
+export function rfidCustomDeniedLine(lockable) {
+    return cleanDeniedLine(lockable?.scenarioData?.accessDeniedLine);
+}
+
 /**
  * Why an access-list reader refused every card held, in the world's terms: no role or
  * person is named, only that the door keeps a list (by role, or by named people).
  * An object's own `accessDeniedLine` (plain text from the scenario) replaces the wording.
  */
 export function rfidAccessDeniedLine(access, type = 'door', customLine = '') {
-    if (typeof customLine === 'string' && customLine.trim()) return customLine.trim();
+    const custom = cleanDeniedLine(customLine);
+    if (custom) return custom;
     const what = type === 'door' ? 'door' : 'lock';
     const roles = access && Array.isArray(access.roles) && access.roles.length > 0;
     const people = access && Array.isArray(access.people) && access.people.length > 0;
@@ -1726,6 +1743,11 @@ export function handleUnlock(lockable, type, opts = {}) {
                 };
                 if (accessList) {
                     params.accessList = true;
+                    // The object's own refusal line, for refusals the server decides at the access
+                    // list. Not on STEP 1b (a `requires` refusal is decided locally, and the line
+                    // is written about the list).
+                    const deniedLine = rfidCustomDeniedLine(lockable);
+                    if (deniedLine) params.accessDeniedLine = deniedLine;
                     params.refusedKeycards = refusedKeycards;
                     params.requestAccess = (cardIds) => requestRfidAccessUnlock(lockable, type, cardIds);
                     // The copier was closed while the server was still answering, and the answer

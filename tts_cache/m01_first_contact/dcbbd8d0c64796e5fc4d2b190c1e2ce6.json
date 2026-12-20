@@ -1,0 +1,14 @@
+{
+  "key": "dcbbd8d0c64796e5fc4d2b190c1e2ce6",
+  "npc": "derek_lawson",
+  "text": "Back on your feet. Then let's finish this.",
+  "delivery": "calm, almost amused",
+  "voice": "Algieba",
+  "style": "Confident, slightly menacing corporate executive in his late forties. Speak with a consistent British Received Pronunciation accent throughout — do not shift to any other accent. Use a deep, authoritative voice at a measured pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m01_first_contact",
+  "source": "generate",
+  "generated": "2026-12-20",
+  "recorded_at": "2026-12-20T20:57:25Z"
+}

@@ -91,7 +91,7 @@
               "eventMappings": [
                 {
                   "onceOnly": true,
-                  "condition": "globalVars.derek_fight_triggered === true",
+                  "condition": "globalVars.derek_fight_triggered === true && globalVars.final_choice === 'fight'",
                   "targetKnot": "fight_outcome",
                   "eventPattern": "npc_ko:derek_lawson",
                   "conversationMode": "person-chat"

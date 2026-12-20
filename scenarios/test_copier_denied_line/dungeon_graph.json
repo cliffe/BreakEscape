@@ -1,0 +1,68 @@
+{
+  "scenario": "test_copier_denied_line",
+  "start_room": "lobby",
+  "nodes": [
+    {
+      "id": "lock_reader_lined",
+      "label": "Lined cabinet<br/>RFID lock",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "lock_reader_plain",
+      "label": "Plain cabinet<br/>RFID lock",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "lock_visitor_locker",
+      "label": "Visitor locker<br/>RFID lock",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "card_staff_sam_01",
+      "label": "Sam Okafor's badge<br/>(Sam Okafor)",
+      "kind": "key",
+      "optional": false
+    },
+    {
+      "id": "lobby",
+      "label": "Lobby",
+      "kind": "room",
+      "optional": false
+    }
+  ],
+  "edges": [
+    {
+      "from": "lobby",
+      "to": "lock_reader_lined",
+      "soft": false
+    },
+    {
+      "from": "lobby",
+      "to": "lock_reader_plain",
+      "soft": false
+    },
+    {
+      "from": "lobby",
+      "to": "lock_visitor_locker",
+      "soft": false
+    },
+    {
+      "from": "lobby",
+      "to": "card_staff_sam_01",
+      "soft": false
+    },
+    {
+      "from": "card_staff_sam_01",
+      "to": "lock_reader_lined",
+      "soft": false
+    },
+    {
+      "from": "card_staff_sam_01",
+      "to": "lock_reader_plain",
+      "soft": false
+    }
+  ]
+}

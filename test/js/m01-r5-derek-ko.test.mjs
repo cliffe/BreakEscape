@@ -1,0 +1,123 @@
+// m01 R5 (PX leg 10b-3): after the fight choice the player may be knocked out and respawn;
+// the reload restarts Derek's chat at start. It must resume at the decision with one line,
+// not replay the four menus, and the fight outcome must point at the dropped launch device.
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { dirname, join } from 'node:path';
+import { createRequire } from 'node:module';
+import test from 'node:test';
+import assert from 'node:assert/strict';
+
+const root = join(dirname(fileURLToPath(import.meta.url)), '../..');
+const require = createRequire(import.meta.url);
+const inkjs = require(join(root, 'public/break_escape/assets/vendor/ink.js'));
+const Story = inkjs.Story || (inkjs.default && inkjs.default.Story);
+const src = readFileSync(join(root, 'scenarios/m01_first_contact/ink/m01_derek_confrontation.json'), 'utf8').replace(/^﻿/, '');
+
+const REENTRY = "Back on your feet. Then let's finish this.";
+
+function drain(s) {
+    const lines = [];
+    while (s.canContinue) lines.push(s.Continue().trim());
+    return lines;
+}
+function open(vars) {
+    const s = new Story(src);
+    for (const [k, v] of Object.entries(vars)) s.variablesState[k] = v;
+    s.ChoosePathString('start');
+    return s;
+}
+
+test('Derek: fight flag set, reopening shows one line then the five-way decision', () => {
+    const s = open({ entropy_reveal_read: true, derek_fight_triggered: true });
+    const lines = drain(s);
+    assert.ok(lines.some(l => l.startsWith(REENTRY)), lines.join(' | '));
+    assert.ok(!lines.some(l => l.includes("I've been watching you")), lines.join(' | '));
+    assert.ok(!lines.some(l => l.includes('What happens now is up to you')), lines.join(' | '));
+    assert.equal(s.currentChoices.length, 5);
+});
+
+test('Derek: decision reached without a fight (saved VAR), a reload resumes with the neutral line, not the KO line', () => {
+    const s = open({ entropy_reveal_read: true, derek_choice_reached: true });
+    const lines = drain(s);
+    assert.ok(lines.some(l => l.startsWith("You came back. So, what's it to be?")), lines.join(' | '));
+    assert.ok(!lines.some(l => l.includes('Back on your feet')), lines.join(' | '));
+    assert.equal(s.currentChoices.length, 5);
+});
+
+test('Derek: a first visit still gets the opening, and reaching the decision records it', () => {
+    const s = open({ entropy_reveal_read: true });
+    const lines = drain(s);
+    assert.ok(!lines.some(l => l.startsWith(REENTRY)), lines.join(' | '));
+    assert.ok(lines.some(l => l.includes("I've been watching you")), lines.join(' | '));
+    assert.equal(s.variablesState.derek_choice_reached, false);
+    s.ChoosePathString('confrontation_choice');
+    drain(s);
+    assert.equal(s.variablesState.derek_choice_reached, true);
+});
+
+test('Derek: confronted still ends the chat at once, and the archive gate is unchanged', () => {
+    const done = open({ derek_confronted: true, derek_fight_triggered: true });
+    assert.deepEqual(drain(done).filter(Boolean), []);
+    const early = open({ entropy_reveal_read: false });
+    assert.ok(drain(early).some(l => l.includes('IT contractor')));
+});
+
+test('Derek: the fight outcome names the dropped launch device', () => {
+    const s = open({ entropy_reveal_read: true });
+    s.ChoosePathString('fight_outcome');
+    const lines = drain(s);
+    assert.ok(lines.some(l => l.includes('launch device lies on the floor')), lines.join(' | '));
+});
+
+// ---- credits rows and the fight_outcome mapping follow the final pick (m3) ----
+import { rubySync } from './helpers/ruby-preload.mjs';
+
+const skip = rubySync(['--version']).status !== 0 && 'ruby not found';
+
+function render() {
+    const script = `require 'json'; require ${JSON.stringify(join(root, 'lib/break_escape/scenario_binding'))}
+      puts BreakEscape::ScenarioBinding.render(File.read(${JSON.stringify(join(root, 'scenarios/m01_first_contact/scenario.json.erb'))}), {})`;
+    const r = rubySync(['-e', script], { encoding: 'utf8', env: { ...process.env, LANG: 'C.UTF-8' }, maxBuffer: 64 * 1024 * 1024 });
+    assert.equal(r.status, 0, r.stderr);
+    return JSON.parse(r.stdout);
+}
+function findRows(node, pred, out = []) {
+    if (Array.isArray(node)) node.forEach(n => findRows(n, pred, out));
+    else if (node && typeof node === 'object') { if (pred(node)) out.push(node); Object.values(node).forEach(n => findRows(n, pred, out)); }
+    return out;
+}
+const holds = (cond, g) => !cond || new Function('globalVars', `return !!(${cond});`)(g);
+
+function derekCredits(scenario, g) {
+    return findRows(scenario, r => typeof r.text === 'string' && r.text.startsWith('DEREK LAWSON:'))
+        .filter(r => holds(r.condition, g)).map(r => r.text.replace('DEREK LAWSON: ', '')).filter((t, i, a) => a.indexOf(t) === i);
+}
+function opensFightOutcome(scenario, g) {
+    const m = findRows(scenario, r => r.eventPattern === 'npc_ko:derek_lawson' && r.targetKnot === 'fight_outcome');
+    assert.equal(m.length, 1);
+    return holds(m[0].condition, g);
+}
+
+test('Derek credits and fight_outcome follow the final pick', { skip }, () => {
+    const sc = render();
+    // Fight, then beaten: Neutralised only.
+    const fight = { derek_fight_triggered: true, final_choice: 'fight', derek_confronted: true };
+    assert.deepEqual(derekCredits(sc, fight), ['Neutralised, in custody']);
+    assert.equal(opensFightOutcome(sc, fight), true);
+    // Fight, KO'd by Derek, respawn, then arrest: Arrested only, and a KO no longer opens fight_outcome.
+    const arrest = { derek_fight_triggered: true, final_choice: 'arrest', derek_confronted: true };
+    assert.deepEqual(derekCredits(sc, arrest), ['Arrested, in custody']);
+    assert.equal(opensFightOutcome(sc, { ...arrest, derek_confronted: false }), false);
+    // Fight, then surrender: Surrendered only.
+    const surrender = { derek_fight_triggered: true, final_choice: 'surrender', derek_surrendered: true, derek_confronted: true };
+    assert.deepEqual(derekCredits(sc, surrender), ['Surrendered, in custody']);
+    assert.equal(opensFightOutcome(sc, surrender), false);
+    // Fight, then recruit / expose: their own row only.
+    assert.deepEqual(derekCredits(sc, { derek_fight_triggered: true, final_choice: 'recruit', derek_confronted: true }), ['Refused to cooperate, in custody']);
+    assert.deepEqual(derekCredits(sc, { derek_fight_triggered: true, final_choice: 'expose', derek_confronted: true }), ['Exposed, in custody']);
+    // Unprovoked KO (A10 sets final_choice to fight without the fight flag): Knocked out only, no fight_outcome.
+    const unprovoked = { derek_ko_unprovoked: true, final_choice: 'fight', derek_confronted: true };
+    assert.deepEqual(derekCredits(sc, unprovoked), ['Knocked out, in custody']);
+    assert.equal(opensFightOutcome(sc, unprovoked), false);
+});

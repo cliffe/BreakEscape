@@ -1,0 +1,9 @@
+{
+  "display_name": "Test: Copier refusal line",
+  "description": "Test of the card copier at two filing cabinets with access lists: one carries an accessDeniedLine, one does not. Nothing to solve.",
+  "difficulty_level": 1,
+  "collection": "test_scenarios",
+  "estimated_duration_minutes": 5,
+  "test_type": "access_model",
+  "test_objective": "Prove a copy played back at an access-list reader with accessDeniedLine is refused with 'The clone works.' and the line, that the same reader's toast shows the line, and that a reader without the field keeps the engine's wording"
+}

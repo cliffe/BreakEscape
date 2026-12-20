@@ -45,7 +45,7 @@ for (const [spec, url] of Object.entries(stubs)) {
 globalThis.window = {};
 const {
     handleUnlock, getLockRequirementsForDoor, getLockRequirementsForItem,
-    heldRfidCardIds, hasRfidAccessList, rfidOpenedLine, rfidCardForId, rfidAccessUnlockResult, rfidAccessDeniedLine
+    heldRfidCardIds, hasRfidAccessList, rfidOpenedLine, rfidCardForId, rfidAccessUnlockResult, rfidAccessDeniedLine, rfidCustomDeniedLine, ACCESS_DENIED_LINE_MAX
 } = await import(dataUrl(src));
 
 // ── a stubbed browser ────────────────────────────────────────────────────────
@@ -564,4 +564,139 @@ test('the copier at a reader is told which reader it is', async () => {
     await settle();
     assert.equal(rfidStarts.length, 1);
     assert.equal(rfidStarts[0][2].readerName, 'Visitor room');
+});
+
+// ── accessDeniedLine reaches the copier (EH1) ───────────────────────────────
+const LINE = "This reader only takes staff badges.";
+const lined = (extra = {}) => object({ access: FINANCE, accessDeniedLine: `  ${LINE}  `, ...extra });
+
+test('rfidCustomDeniedLine: trimmed text of 1 to 199 characters, one line; anything else is empty', () => {
+    const of = (v) => rfidCustomDeniedLine({ scenarioData: { accessDeniedLine: v } });
+    assert.equal(ACCESS_DENIED_LINE_MAX, 199);
+    assert.equal(of(`  ${LINE} `), LINE);
+    assert.equal(of('x'.repeat(199)).length, 199);
+    for (const bad of ['x'.repeat(200), '', '   ', 'one\ntwo', 'one\rtwo', 7, null, undefined]) assert.equal(of(bad), '');
+    assert.equal(rfidCustomDeniedLine(null), '');
+    assert.equal(rfidCustomDeniedLine({}), '');
+});
+
+test('the toast: a 200-character line falls back to the default wording', () => {
+    assert.equal(rfidAccessDeniedLine({ roles: ['it'] }, 'object', 'x'.repeat(200)),
+        'None of your cards is cleared for this lock. It opens only for staff with the right access.');
+    assert.equal(rfidAccessDeniedLine({ roles: ['it'] }, 'object', 'one\ntwo'),
+        'None of your cards is cleared for this lock. It opens only for staff with the right access.');
+});
+
+test('the denied toast shows the object\'s line, and the default without one', async () => {
+    reset({ items: [keycard({ card_id: 'VISITOR-07' })], answer: refusal({ success: false }) });
+    handleUnlock(lined(), 'item');
+    await settle();
+    assert.equal(alerts.at(-1)[0], LINE);
+    reset({ items: [keycard({ card_id: 'VISITOR-07' })], answer: refusal({ success: false }) });
+    handleUnlock(object({ access: FINANCE, accessDeniedLine: 'x'.repeat(200) }), 'item');
+    await settle();
+    assert.match(alerts.at(-1)[0], /None of your cards is cleared for this lock/);
+});
+
+test('the copier is given the line: no keycard held (STEP 2)', async () => {
+    reset({ items: [cloner([{ card_id: 'DANA-1' }])] });
+    handleUnlock(lined(), 'item');
+    await settle();
+    assert.equal(rfidStarts.length, 1);
+    assert.equal(rfidStarts[0][2].accessDeniedLine, LINE, 'trimmed');
+});
+
+test('the copier is given the line: badges refused and copies saved, with no toast', async () => {
+    reset({ items: [keycard({ card_id: 'VISITOR-07' }), cloner([{ card_id: 'DANA-1' }])], answer: refusal({ success: false }) });
+    handleUnlock(lined(), 'item');
+    await settle();
+    assert.equal(rfidStarts.length, 1);
+    assert.equal(rfidStarts[0][2].accessDeniedLine, LINE);
+    assert.deepEqual(rfidStarts[0][2].refusedKeycards, ['VISITOR-07']);
+    assert.equal(alerts.length, 0, 'the copier says it, not a toast');
+});
+
+test('the copier is given no line on a mixed lock with a matching copy (STEP 1b): a requires refusal is local', async () => {
+    reset({ items: [cloner([{ card_id: 'DANA-1' }])] });
+    handleUnlock(lined({ requires: ['DANA-1'] }), 'item');
+    await settle();
+    assert.equal(rfidStarts.length, 1);
+    assert.equal(rfidStarts[0][2].accessList, undefined, 'STEP 1b opens with no access-list request');
+    assert.equal('accessDeniedLine' in rfidStarts[0][2], false, 'the line is about the list, so it is not carried');
+});
+
+test('the copier is given the line: an id-less keycard and an empty copier (last branch)', async () => {
+    reset({ items: [keycard({}), cloner([])] });
+    handleUnlock(lined(), 'item');
+    await settle();
+    assert.equal(rfidStarts.length, 1);
+    assert.equal(rfidStarts[0][2].accessDeniedLine, LINE);
+});
+
+test('the copier is given no line: none set, a 200-character line, a line break, a door, no access list', async () => {
+    const cases = [
+        ['none', object({ access: FINANCE })],
+        ['200 chars', object({ access: FINANCE, accessDeniedLine: 'x'.repeat(200) })],
+        ['line break', object({ access: FINANCE, accessDeniedLine: 'one\ntwo' })],
+        ['no access list', object({ requires: ['DANA-1'], accessDeniedLine: LINE })],
+    ];
+    for (const [label, target] of cases) {
+        reset({ items: [cloner([{ card_id: 'DANA-1' }])] });
+        handleUnlock(target, 'item');
+        await settle();
+        assert.equal(rfidStarts.length, 1, label);
+        assert.equal('accessDeniedLine' in rfidStarts[0][2], false, label);
+    }
+    reset({ items: [cloner([{ card_id: 'DANA-1' }])] });
+    handleUnlock(door({ access: FINANCE, accessDeniedLine: LINE }), 'door');
+    await settle();
+    assert.equal('accessDeniedLine' in rfidStarts[0][2], false, 'a door carries no scenarioData');
+});
+
+// The seam, end to end: the params a real handleUnlock hands to startRFIDMinigame go
+// into the real RFIDMinigame, and a refused copy shows the line (EH1 code R1 M).
+const miniImports = {
+    '../framework/base-minigame.js': 'export class MinigameScene { constructor(c, p) { this.params = p; } init() {} start() {} complete() {} cleanup() {} resolveEarlyClose(s) { return s; } markSuccessPending() {} holdSuccess() {} }',
+    './rfid-ui.js': 'export class RFIDUIRenderer {} export const clonerNameInSentence = () => "card copier";',
+    './rfid-data.js': 'export class RFIDDataManager {}',
+    './rfid-animations.js': 'export class RFIDAnimations {}',
+    './rfid-attacks.js': 'export class MIFAREAttackManager {}',
+    './rfid-protocols.js': 'export const detectProtocol = () => "EM4100";',
+};
+async function realCopier(params) {
+    let code = readFileSync(join(js, 'minigames/rfid/rfid-minigame.js'), 'utf8');
+    for (const [spec, body] of Object.entries(miniImports)) {
+        assert.ok(code.includes(`'${spec}'`), `rfid-minigame imports ${spec}`);
+        code = code.split(`'${spec}'`).join(`'${dataUrl(body)}'`);
+    }
+    const { RFIDMinigame } = await import(dataUrl(code));
+    const shown = [];
+    const m = new RFIDMinigame({}, params);
+    m.ui = { getScreen: () => null, showError: (title, detail) => shown.push([title, detail]), showSavedCards() {}, showTapInterface() {} };
+    m.animations = { showEmulationFailure() {}, showTapFailure() {}, cleanup() {} };
+    m.attackManager = { cleanup() {} };
+    m.gameState = { isActive: true };
+    return { m, shown };
+}
+
+test('seam: params from a real handleUnlock, into the real copier, show the line on a refused copy', async () => {
+    reset({ items: [cloner([{ card_id: 'DANA-1' }])], answer: refusal({ success: false }) });
+    handleUnlock(lined(), 'item');
+    await settle();
+    assert.equal(rfidStarts.length, 1);
+    const { m, shown } = await realCopier(rfidStarts[0][2]);
+    m.handleEmulate({ card_id: 'DANA-1', rfid_protocol: 'EM4100', name: "Dana's badge" });
+    await settle();
+    assert.deepEqual(shown, [['Card not accepted', `The clone works. ${LINE}`]]);
+    m.cleanup();
+});
+
+test('seam: the same real params on a mixed lock (STEP 1b) leave the engine sentence', async () => {
+    reset({ items: [cloner([{ card_id: 'DANA-1' }])] });
+    handleUnlock(lined({ requires: ['DANA-1'] }), 'item');
+    await settle();
+    const { m, shown } = await realCopier({ ...rfidStarts[0][2], requiredCardIds: ['OTHER'] });
+    m.handleEmulate({ card_id: 'DANA-1', rfid_protocol: 'EM4100', name: "Dana's badge" });
+    assert.deepEqual(shown, [['Card not accepted', "The clone works, but this reader doesn't take Dana's badge."]]);
+    m.cleanup();
 });

@@ -1,0 +1,130 @@
+{
+  "scenario_brief": "TEST: Copier refusal line\n\nOne room, two filing cabinets with card readers, both open only for staff. The left one has its own refusal line; the right one does not. Pick up the visitor card and the card copier, try both readers with the card, then copy the card and play the copy at both. Nothing to solve.",
+  "endGoal": "Test only: compare the two readers' refusals.",
+  "startRoom": "lobby",
+  "startPosition": { "x": 7, "y": 7 },
+  "needsDebugOverlay": true,
+
+  "rooms": {
+    "lobby": {
+      "type": "room_reception",
+      "door_sign": "Lobby",
+      "connections": {},
+      "objects": [
+        {
+          "type": "rfid_cloner",
+          "id": "card_copier",
+          "name": "Card copier",
+          "position": { "x": 2, "y": 5 },
+          "takeable": true,
+          "observations": "A handheld card copier. It reads a card and saves a copy it can play back at a reader."
+        },
+        {
+          "type": "keycard",
+          "id": "visitor_card",
+          "name": "Visitor card",
+          "card_id": "VIS-01",
+          "rfid_protocol": "EM4100",
+          "position": { "x": 5, "y": 5 },
+          "takeable": true,
+          "observations": "A visitor card from the front desk."
+        },
+        {
+          "type": "filing_cabinet",
+          "id": "reader_lined",
+          "name": "Lined cabinet",
+          "position": { "x": 4, "y": 3 },
+          "takeable": false,
+          "locked": true,
+          "lockType": "rfid",
+          "access": { "roles": ["staff"] },
+          "accessDeniedLine": "This reader only takes staff badges.",
+          "observations": "A filing cabinet with a card reader on the top drawer.",
+          "contents": [
+            {
+              "type": "notes1",
+              "id": "lined_note",
+              "name": "Lined cabinet note",
+              "takeable": true,
+              "readable": true,
+              "text": "The lined cabinet opened.",
+              "observations": "A note from the lined cabinet."
+            }
+          ]
+        },
+        {
+          "type": "filing_cabinet",
+          "id": "reader_plain",
+          "name": "Plain cabinet",
+          "position": { "x": 6, "y": 3 },
+          "takeable": false,
+          "locked": true,
+          "lockType": "rfid",
+          "access": { "roles": ["staff"] },
+          "observations": "A filing cabinet with a card reader on the top drawer.",
+          "contents": [
+            {
+              "type": "notes1",
+              "id": "plain_note",
+              "name": "Plain cabinet note",
+              "takeable": true,
+              "readable": true,
+              "text": "The plain cabinet opened.",
+              "observations": "A note from the plain cabinet."
+            }
+          ]
+        },
+        {
+          "type": "filing_cabinet",
+          "id": "visitor_locker",
+          "name": "Visitor locker",
+          "position": { "x": 8, "y": 3 },
+          "takeable": false,
+          "locked": true,
+          "lockType": "rfid",
+          "requires": ["VIS-01"],
+          "observations": "A small locker with a card reader. The visitor card opens it.",
+          "contents": [
+            {
+              "type": "notes1",
+              "id": "locker_note",
+              "name": "Visitor locker note",
+              "takeable": true,
+              "readable": true,
+              "text": "The visitor locker opened.",
+              "observations": "A note from the visitor locker."
+            }
+          ]
+        },
+        {
+          "type": "notes1",
+          "id": "sign_steps",
+          "name": "Sign: Test steps",
+          "position": { "x": 8, "y": 5 },
+          "takeable": false,
+          "readable": true,
+          "readDisplay": "gameDisplay",
+          "addToNotes": false,
+          "text": "1. Pick up the visitor card. Try both cabinets (the visitor locker is the one the card opens): the lined one shows its own line, the plain one the engine's wording.\n2. Pick up the card copier, open it, read the visitor card and save it.\n3. Try each cabinet again and play the copy back. The lined cabinet says the clone works and gives its line. The plain one says the clone works, but the reader doesn't take the card.",
+          "observations": "A sign with the test steps."
+        }
+      ],
+      "npcs": [
+        {
+          "id": "sam",
+          "displayName": "Sam Okafor",
+          "npcType": "person",
+          "position": { "x": 8, "y": 8 },
+          "spriteSheet": "male_office_worker_v2",
+          "spriteTalk": "assets/characters/male_office_worker_talk.png",
+          "spriteVisemes": "assets/characters/male_office_worker_visemes.png",
+          "behavior": { "facePlayer": false },
+          "role": "staff",
+          "creds": {
+            "card": { "name": "Sam Okafor's badge", "card_id": "STAFF-SAM-01", "rfid_protocol": "EM4100" }
+          }
+        }
+      ]
+    }
+  }
+}
