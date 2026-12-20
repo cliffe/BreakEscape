@@ -432,7 +432,7 @@ export const minigameBridge = {
     async pressKey(key, { holdMs = 60, shift = false } = {}) {
         // A read note or confirm dialog over the game takes Escape from the engine's modal
         // stack (ui/modal-stack.js), minigame or not.
-        const overlayEsc = key === 'Escape' && !!document.querySelector('.game-display-dialog, .game-confirm-dialog');
+        const overlayEsc = key === 'Escape' && !![...document.querySelectorAll('.game-display-dialog, .game-confirm-dialog')].some(d => !d.closest('[data-call-aside]'));
         if (!current() && !overlayEsc) return fail('no-active-minigame');
         keyDown(key, { shift });
         await sleep(holdMs);
@@ -650,11 +650,13 @@ export const minigameBridge = {
         // A gameDisplay modal (a read note, the NIS form) is a plain DOM overlay on top of
         // everything, not a minigame: close it the way a player does, with a click on its X.
         // It sits above any minigame, so it goes first; the game's own close logic is untouched.
-        const displayX = document.querySelector('.game-display-dialog .game-modal-close');
+        // A note set aside for a call (data-call-aside) is hidden: the call is what is open, not the note.
+        const liveDisplay = (sel) => [...document.querySelectorAll(sel)].find(e => !e.closest('[data-call-aside]')) || null;
+        const displayX = liveDisplay('.game-display-dialog .game-modal-close');
         if (displayX) {
             clickElement(displayX);
             await sleepFrames(2);
-            const stillOpen = !!document.querySelector('.game-display-dialog');
+            const stillOpen = !!liveDisplay('.game-display-dialog');
             const result = {
                 ok: !stillOpen,
                 closed: 'game-display',
