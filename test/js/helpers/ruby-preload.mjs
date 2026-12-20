@@ -45,6 +45,12 @@ const startupKey = (env, cwd) => JSON.stringify([cwdMatters(env) ? cwd : null,
 
 const servers = new Map(); // startupKey -> { dir, child, pid, dead, seq }
 export const stats = { warm: 0, cold: 0 };
+// Why each server that did not come up was given up on, with what it printed and its load error, for diagnosis.
+export const startFailures = [];
+const tail = (f) => { try { return readFileSync(f, 'utf8').slice(-2000); } catch { return ''; } };
+function noteFailure(s, why) {
+    startFailures.push({ why, failed: tail(join(s.dir, 'failed')), out: tail(join(s.dir, 'preload.out')), err: tail(join(s.dir, 'preload.err')) });
+}
 // For test/js/ruby-preload.test.mjs: the running servers' pids, so it can kill one and check the fallback.
 export const serverPids = () => [...servers.values()].filter((s) => !s.dead).map((s) => s.pid);
 
@@ -86,10 +92,15 @@ function waitReady(s) {
     while (!s.ready && !s.dead) {
         if (existsSync(join(s.dir, 'ready'))) {
             s.ready = true;
-            if (statSync(join(s.dir, 'preload.out')).size || statSync(join(s.dir, 'preload.err')).size) killServer(s);
+            if (statSync(join(s.dir, 'preload.out')).size || statSync(join(s.dir, 'preload.err')).size) {
+                noteFailure(s, 'printed while loading the validator'); killServer(s);
+            }
             break;
         }
-        if (existsSync(join(s.dir, 'failed')) || !alive(s.pid) || Date.now() > until) { killServer(s); break; }
+        if (existsSync(join(s.dir, 'failed')) || !alive(s.pid) || Date.now() > until) {
+            noteFailure(s, existsSync(join(s.dir, 'failed')) ? 'failed to load' : Date.now() > until ? 'not ready in time' : 'exited');
+            killServer(s); break;
+        }
         sleep(5);
     }
     return s.ready && !s.dead;

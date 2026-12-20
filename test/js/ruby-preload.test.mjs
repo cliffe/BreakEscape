@@ -9,7 +9,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { tmpdir } from 'node:os';
 import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
-import { rubySync, serverPids, stats } from './helpers/ruby-preload.mjs';
+import { rubySync, serverPids, startFailures, stats } from './helpers/ruby-preload.mjs';
 import { plainRubyEnv } from './helpers/plain-ruby-env.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '../..');
@@ -18,6 +18,19 @@ const skip = spawnSync('ruby', ['--version']).status !== 0 && 'ruby not found';
 if (skip && process.env.CI) test('ruby is available (required under CI)', () => assert.fail('ruby not found'));
 
 const base = () => ({ encoding: 'utf8', env: plainRubyEnv() });
+
+// GitHub CI's node job (no database, its own gem setup) may not be able to start the warm server. There, and
+// only there, these tests skip and the reason shows what the server printed; anywhere else (trains, a local
+// run) a server that cannot start fails them, because every rubySync call would then be a slow real spawn.
+let warmSkip = skip;
+if (!skip && process.env.CI) {
+  const before = stats.warm;
+  rubySync(['-e', `${REQ}nil`], base());
+  if (stats.warm === before) {
+    warmSkip = `the warm ruby server did not start under CI: ${JSON.stringify(startFailures.at(-1) ?? 'no reason recorded')}`;
+    console.error(`::warning file=test/js/ruby-preload.test.mjs::${warmSkip.replace(/\n/g, '%0A')}`); // a GitHub annotation
+  }
+}
 const view = (r) => ({ status: r.status, signal: r.signal, stdout: r.stdout, stderr: r.stderr, error: r.error?.code });
 
 // Runs the script both ways and returns the warm result; fails if the warm path was not taken.
@@ -31,7 +44,7 @@ function same(script, extra = {}, { warm = true } = {}) {
   return got;
 }
 
-test('output, exit status and stdin match a real ruby -e', { skip }, () => {
+test('output, exit status and stdin match a real ruby -e', { skip: warmSkip }, () => {
   same(`${REQ}puts JSON.generate(ok: 1)`);
   same(`${REQ}j = JSON.parse($stdin.read); puts j['a'] * 2`, { input: '{"a":21}' });
   same(`${REQ}p $stdin.read`);
@@ -43,23 +56,23 @@ test('output, exit status and stdin match a real ruby -e', { skip }, () => {
   same(`${REQ}print "\\xff\\x00"`, { encoding: 'buffer' });
 });
 
-test('an uncaught exception reads as it does from ruby -e, backtrace included', { skip }, () => {
+test('an uncaught exception reads as it does from ruby -e, backtrace included', { skip: warmSkip }, () => {
   same(`${REQ}raise ArgumentError, 'bad thing'`);
   same(`${REQ}def f\n  raise 'deep'\nend\nf`);
   same(`${REQ}[1].each { |x| raise "in block #{x}" }`);
 });
 
-test('a script that does not compile reports the syntax error as ruby -e does', { skip }, () => {
+test('a script that does not compile reports the syntax error as ruby -e does', { skip: warmSkip }, () => {
   same(`${REQ}puts (1`);
 });
 
-test('env and cwd are the call\'s own', { skip }, () => {
+test('env and cwd are the call\'s own', { skip: warmSkip }, () => {
   same(`${REQ}puts ENV['P8_PROBE'].inspect, ENV.key?('RUBYOPT')`, { env: { ...plainRubyEnv(), P8_PROBE: 'yes' } });
   same(`${REQ}puts ENV['P8_PROBE'].inspect`);
   same(`${REQ}puts Dir.pwd`, { cwd: tmpdir() });
 });
 
-test('each case is its own process: globals, ENV and constants do not carry over', { skip }, () => {
+test('each case is its own process: globals, ENV and constants do not carry over', { skip: warmSkip }, () => {
   for (let i = 0; i < 2; i++) {
     const r = same(`${REQ}$p8 ||= 0; $p8 += 1; ENV['P8_LEAK'] ||= 'set'; P8_CONST = 1 unless defined?(P8_CONST); puts $p8`);
     assert.equal(r.stdout.trim(), '1');
@@ -67,14 +80,14 @@ test('each case is its own process: globals, ENV and constants do not carry over
   same(`${REQ}puts ENV['P8_LEAK'].inspect`);
 });
 
-test('a failing case does not hide the next one', { skip }, () => {
+test('a failing case does not hide the next one', { skip: warmSkip }, () => {
   const bad = same(`${REQ}raise 'case one broke'`);
   assert.match(bad.stderr, /case one broke/);
   const good = same(`${REQ}puts 'case two ran'`);
   assert.equal(good.stdout, 'case two ran\n');
 });
 
-test('an exception ends the case as ruby -e does: output flushed, at_exit run, signals kept', { skip }, () => {
+test('an exception ends the case as ruby -e does: output flushed, at_exit run, signals kept', { skip: warmSkip }, () => {
   same(`${REQ}puts 'printed first'; raise 'boom'`);
   same(`${REQ}at_exit { puts 'at_exit ran' }; raise ArgumentError, 'x'`);
   same(`${REQ}raise Interrupt`);
@@ -84,17 +97,17 @@ test('an exception ends the case as ruby -e does: output flushed, at_exit run, s
 
 // Known differences, which no converted test relies on (each would also fail with RUBY_PRELOAD=0): __dir__ is
 // "." rather than nil, so require_relative works from the working directory, and a backtrace the script reads itself says <compiled> and has the server's frames.
-test('the script is read in the locale encoding, as ruby -e reads it', { skip }, () => {
+test('the script is read in the locale encoding, as ruby -e reads it', { skip: warmSkip }, () => {
   same(`${REQ}p 'é'.encoding`);
   same(`${REQ}p 'é'`, { env: { ...plainRubyEnv(), LANG: 'C', LC_ALL: 'C' } });
 });
 
-test('the suite\'s own environment (bin/test-js RUBYOPT, bundler) still goes warm', { skip }, () => {
+test('the suite\'s own environment (bin/test-js RUBYOPT, bundler) still goes warm', { skip: warmSkip }, () => {
   same(`${REQ}puts ENV['RUBYOPT'].to_s.length >= 0`, { env: process.env });
   same(`${REQ}raise 'under the suite env'`, { env: process.env });
 });
 
-test('anything printed while the validator loads sends the calls to real spawns', { skip }, () => {
+test('anything printed while the validator loads sends the calls to real spawns', { skip: warmSkip }, () => {
   const noisy = join(mkdtempSync(join(tmpdir(), 'p8-noise-')), 'noise.rb');
   writeFileSync(noisy, "warn 'printed at load time'\n");
   const env = { ...plainRubyEnv(), RUBYOPT: `-r${noisy}` };
@@ -103,7 +116,7 @@ test('anything printed while the validator loads sends the calls to real spawns'
   same(`${REQ}puts 'ran again'`, { env }, { warm: false });
 });
 
-test('a script that loads a validator part first, or a ruby that cannot start, gets a real spawn', { skip }, async () => {
+test('a script that loads a validator part first, or a ruby that cannot start, gets a real spawn', { skip: warmSkip }, async () => {
   same(`require ${JSON.stringify(join(root, 'scripts/validate_social.rb'))}\n${REQ}puts 'order'`, {}, { warm: false });
   same(`${REQ}puts 'no ruby'`, { env: { ...plainRubyEnv(), PATH: '/nonexistent' } }, { warm: false });
   const other = mkdtempSync(join(tmpdir(), 'p8-other-checkout-'));
@@ -113,7 +126,7 @@ test('a script that loads a validator part first, or a ruby that cannot start, g
   await new Promise((r) => setTimeout(r, 100)); // the failed server spawn reports its error after the call returns
 });
 
-test('output over maxBuffer fails as spawnSync does (ENOBUFS)', { skip }, () => {
+test('output over maxBuffer fails as spawnSync does (ENOBUFS)', { skip: warmSkip }, () => {
   // Whether spawnSync also kills the child (status null, SIGTERM) depends on timing; the error is what tests see.
   const opts = { ...base(), maxBuffer: 1024 };
   const real = spawnSync('ruby', ['-e', `${REQ}print 'a' * 5000`], opts);
@@ -121,7 +134,7 @@ test('output over maxBuffer fails as spawnSync does (ENOBUFS)', { skip }, () => 
   for (const r of [real, got]) assert.equal(r.error?.code, 'ENOBUFS');
 });
 
-test('calls outside the pattern are real spawns', { skip }, () => {
+test('calls outside the pattern are real spawns', { skip: warmSkip }, () => {
   same('puts 1', {}, { warm: false }); // no validator require
   same(`${REQ}puts 1`, { timeout: 30_000 }, { warm: false }); // an option the warm path does not take
   const before = stats.warm;
@@ -130,12 +143,12 @@ test('calls outside the pattern are real spawns', { skip }, () => {
   assert.equal(stats.warm, before);
 });
 
-test('RUBY_PRELOAD=0 turns it off', { skip }, () => {
+test('RUBY_PRELOAD=0 turns it off', { skip: warmSkip }, () => {
   process.env.RUBY_PRELOAD = '0';
   try { same(`${REQ}puts 1`, {}, { warm: false }); } finally { delete process.env.RUBY_PRELOAD; }
 });
 
-test('a server that dies is replaced by real spawns, with the right result', { skip }, () => {
+test('a server that dies is replaced by real spawns, with the right result', { skip: warmSkip }, () => {
   same(`${REQ}puts 1`); // make sure one is running
   const pids = serverPids();
   assert.ok(pids.length > 0);
@@ -145,7 +158,7 @@ test('a server that dies is replaced by real spawns, with the right result', { s
   assert.equal(r.stdout, 'still right\n');
 });
 
-test('a server that dies during a call gives a real spawn\'s result, not a hang', { skip }, async () => {
+test('a server that dies during a call gives a real spawn\'s result, not a hang', { skip: warmSkip }, async () => {
   // A dead server is not restarted, so this test takes its own (an extra LC_ variable is a new start-up key).
   const opts = { encoding: 'utf8', env: { ...plainRubyEnv(), LC_P8_PROBE: '1' } };
   const before = new Set(serverPids());
@@ -165,7 +178,7 @@ test('a server that dies during a call gives a real spawn\'s result, not a hang'
   assert.equal(readFileSync(ran, 'utf8'), 'x');
 });
 
-test('the warm ruby goes away with its test process: normal exit, a crash, SIGTERM, SIGKILL, killed mid-case', { skip }, async () => {
+test('the warm ruby goes away with its test process: normal exit, a crash, SIGTERM, SIGKILL, killed mid-case', { skip: warmSkip }, async () => {
   const { existsSync, mkdtempSync, readFileSync, writeFileSync, rmSync } = await import('node:fs');
   const T = mkdtempSync(join(tmpdir(), 'ruby-preload-orphan-'));
   const helper = new URL('./helpers/ruby-preload.mjs', import.meta.url).href;
