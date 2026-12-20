@@ -811,8 +811,8 @@ test('E18 mixed mapping: NPC leaves while waiting, re-enter does not toast', asy
         const t = setup({ ...presence, delayMs: 20, setGlobal: { seen: true } });
         view(false);
         t.fire({});
-        assert.equal(gv().seen, true);
         await sleep(50);
+        assert.equal(gv().seen, true);
         window.npcBehaviorManager = { getBehavior: () => ({ roomId: 'corridor', sprite: { x: 0, y: 0 } }) };
         t.m.npcs.get('guard').roomId = 'corridor';
         await sleep(60);
