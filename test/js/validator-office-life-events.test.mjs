@@ -12,9 +12,10 @@ import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import { readdirSync, readFileSync, statSync } from 'node:fs';
+import { rubySync } from './helpers/ruby-preload.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '../..');
-const ruby = spawnSync('ruby', ['--version']);
+const ruby = rubySync(['--version']);
 const skip = ruby.status !== 0 && 'ruby not found';
 
 const STEMS = ['npc_', 'workstation_', 'desk_phone_', 'magnet_', 'room_tone_', 'object_revealed', 'door_propped', 'item_'];
@@ -49,7 +50,7 @@ function lists() {
     const script = `require ${JSON.stringify(join(root, 'scripts/validate_office_life.rb'))}
       puts JSON.generate(prefixes: ValidateOfficeLife::OFFICE_LIFE_EVENT_PREFIXES,
         exclusions: ValidateOfficeLife::OFFICE_LIFE_EVENT_EXCLUSIONS, ignore: ValidateOfficeLife::OFFICE_LIFE_EVENT_IGNORE)`;
-    const r = spawnSync('ruby', ['-e', script], { encoding: 'utf8', env: { ...process.env, LANG: 'C.UTF-8' } });
+    const r = rubySync(['-e', script], { encoding: 'utf8', env: { ...process.env, LANG: 'C.UTF-8' } });
     assert.equal(r.status, 0, r.stderr);
     return JSON.parse(r.stdout.trim().split('\n').pop());
 }
@@ -85,7 +86,7 @@ test('every list entry is matched by at least one engine literal (no phantom nam
 test('the match rule: a prefix needs its underscore, an exact name allows only ":" after it', { skip }, () => {
     const script = `require ${JSON.stringify(join(root, 'scripts/validate_office_life.rb'))}
       puts JSON.generate(%w[npc_used npc_used:pc npc_used_phone npc_used_object npc_used_object:x npc_use_heard:x npc_ko:x item_dropped:usb item_picked_up npc_usedx].to_h { |n| [n, ValidateOfficeLife.office_life_event?(n)] })`;
-    const r = spawnSync('ruby', ['-e', script], { encoding: 'utf8', env: { ...process.env, LANG: 'C.UTF-8' } });
+    const r = rubySync(['-e', script], { encoding: 'utf8', env: { ...process.env, LANG: 'C.UTF-8' } });
     assert.equal(r.status, 0, r.stderr);
     assert.deepEqual(JSON.parse(r.stdout.trim()), {
         npc_used: true, 'npc_used:pc': true, npc_used_phone: true, npc_used_object: false, 'npc_used_object:x': false,

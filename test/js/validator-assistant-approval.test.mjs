@@ -13,7 +13,7 @@ import { dirname, join } from 'node:path';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '../..');
 const scenario = () => JSON.parse(readFileSync(join(root, 'scenarios/test_exercise_station/scenario.json.erb'), 'utf8'));
-const ruby = spawnSync('ruby', ['--version']);
+const ruby = rubySync(['--version']);
 const skip = ruby.status !== 0 && 'ruby not found';
 const env = { ...process.env, LANG: 'C.UTF-8' };
 
@@ -21,18 +21,19 @@ function check(json) {
   const script = `require ${JSON.stringify(join(root, 'scripts/validate_social.rb'))}
     json = JSON.parse(${JSON.stringify(JSON.stringify(json))})
     puts JSON.generate(ValidateSocial.check(json, repo_root: ${JSON.stringify(root)}))`;
-  const r = spawnSync('ruby', ['-e', script], { encoding: 'utf8', env });
+  const r = rubySync(['-e', script], { encoding: 'utf8', env });
   assert.equal(r.status, 0, r.stderr);
   return JSON.parse(r.stdout.trim().split('\n').pop());
 }
 // The schema is checked by the full validator script; run it on a temp copy.
 import { mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
+import { rubySync } from './helpers/ruby-preload.mjs';
 function schemaIssues(json) {
   const dir = mkdtempSync(join(tmpdir(), 'assist-approval-'));
   const file = join(dir, 'scenario.json');
   writeFileSync(file, JSON.stringify(json));
-  const r = spawnSync('ruby', [join(root, 'scripts/validate_scenario.rb'), file, '--skip-ink', '--no-graph'],
+  const r = rubySync([join(root, 'scripts/validate_scenario.rb'), file, '--skip-ink', '--no-graph'],
     { encoding: 'utf8', env, cwd: root });
   return r.stdout + r.stderr;
 }

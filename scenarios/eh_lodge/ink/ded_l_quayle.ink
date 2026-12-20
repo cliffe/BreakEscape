@@ -137,7 +137,8 @@ VAR se_intel_lodge_hargreaves_where = false // Synced scenario global
 { quayle_met or quayle_done(): -> hub }
 ~ quayle_met = true
 Prof. Harriet Quayle: Good evening. Harriet Quayle, chair of the Society. You'll be our prospective member. Do sit, if the chairs allow it.
-Prof. Harriet Quayle: While you're here, a favour? My slides are locked on the lectern laptop, and the helpdesk won't reset my password. Could you fetch them? #set_global:pq_ded_l_quayle_taken:true
+Prof. Harriet Quayle: While you're here, a favour? My slides are on the lectern laptop. Could you fetch them? #set_global:pq_ded_l_quayle_taken:true
+Prof. Harriet Quayle: I'm locked out. Siobhan only resets passwords over the phone, once I give her my staff number and line manager. I never remember either.
 { ded_l_quayle_cascade_heard and not quayle_cascade_noted and not ded_l_quayle_burned: -> hub }
 { ded_l_quayle_heard and not quayle_heard_noted: -> hub }
 -> hub.topics
@@ -235,15 +236,15 @@ Prof. Harriet Quayle: While you're here, a favour? My slides are locked on the l
 -> topics
 
 = topics
-+ {not quayle_lecture_heard} [How was the lecture?] -> quayle_talk_lecture
-+ {not quayle_society_heard} [How long have you been chair?] -> quayle_talk_society
-+ {not quayle_sea_heard} [Why does a learned society meet by the sea?] -> quayle_talk_sea
++ {not quayle_lecture_heard and not ded_l_quayle_cold and not quayle_went_cold} [How was the lecture?] -> quayle_talk_lecture
++ {not quayle_society_heard and not ded_l_quayle_cold and not quayle_went_cold} [How long have you been chair?] -> quayle_talk_society
++ {not quayle_sea_heard and not ded_l_quayle_cold and not quayle_went_cold} [Why does a learned society meet by the sea?] -> quayle_talk_sea
 + {not se_intel_lodge_quayle_have_1 and not ded_l_quayle_cold and not quayle_went_cold and not ded_l_quayle_show_refused and not quayle_trick_done and not quayle_trick_won} [What's in your cuff pocket?] -> quayle_show
 + {not quayle_ask_shut and not se_intel_lodge_hs_quayle_oduya_own_name and not ded_l_quayle_cold and not quayle_went_cold and not ded_l_quayle_gossip_refused} [Who here posts on the forum?] -> quayle_gossip
 + {ded_l_quayle_questions > 0 and not quayle_ask_shut and not ded_l_quayle_cold and not quayle_went_cold and quayle_ask_open()} [What do you make of the other members?] -> quayle_ask_about
 + {helpdesk_lodge_desk_result == "granted" and not quayle_login_noted and not pq_ded_l_quayle_handed} [Did you get into your laptop?] -> quayle_login
 + {lodge_quayle_book_seen and quayle_society_heard and not se_intel_lodge_quayle_w and not quayle_trick_done and not quayle_trick_won and not quayle_show_won and not ded_l_quayle_show_refused and not ded_l_quayle_cold and not quayle_went_cold and not quayle_done()} [I read your book. The chapter on the drowned parishes stayed with me.] -> quayle_trick
-+ {not quayle_bag} [What's in the handbag?] -> quayle_bag
++ {not quayle_bag and not ded_l_quayle_cold and not quayle_went_cold} [What's in the handbag?] -> quayle_bag
 + {pq_ded_l_quayle_ready and not pq_ded_l_quayle_handed and not quayle_done()} [I've brought your slides.] -> quayle_hand_over
 + {pq_ded_l_quayle_early and not quayle_early_told and not pq_ded_l_quayle_handed and not quayle_done()} [I've brought your slides.] -> quayle_early
 + [I'll let you get back to your book.] -> quayle_leave

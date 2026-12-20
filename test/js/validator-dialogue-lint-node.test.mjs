@@ -9,10 +9,11 @@ import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import { mkdtempSync, mkdirSync, writeFileSync, chmodSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
+import { rubySync } from './helpers/ruby-preload.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '../..');
 const VALIDATOR = join(root, 'scripts/validate_scenario.rb');
-const ruby = spawnSync('ruby', ['--version']);
+const ruby = rubySync(['--version']);
 const skip = ruby.status !== 0 && 'ruby not found';
 
 // A fake node that prints the given version.
@@ -28,7 +29,7 @@ function pick(env, home) {
   const script = `require ${JSON.stringify(VALIDATOR)}
 require 'json'
 puts JSON.generate(dialogue_lint_node(JSON.parse(${JSON.stringify(JSON.stringify(env))}), ${home ? JSON.stringify(home) : 'nil'}))`;
-  const r = spawnSync('ruby', ['-e', script], { encoding: 'utf8', env: { ...process.env, LANG: 'C.UTF-8' } });
+  const r = rubySync(['-e', script], { encoding: 'utf8', env: { ...process.env, LANG: 'C.UTF-8' } });
   assert.equal(r.status, 0, r.stderr);
   return JSON.parse(r.stdout.trim().split('\n').pop());
 }

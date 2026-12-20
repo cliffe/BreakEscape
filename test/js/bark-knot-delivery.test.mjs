@@ -6,6 +6,8 @@
 //  - npc-manager's knot bark puts the ink line's tags on the showBark payload.
 // Run with: bin/test-js test/js/bark-knot-delivery.test.mjs
 import test from 'node:test';
+import { reapAfterTests } from './helpers/leftover-timers.mjs';
+reapAfterTests();
 import assert from 'node:assert/strict';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { dirname, join } from 'node:path';

@@ -1,0 +1,11 @@
+{"steps":[
+{"note":"Minors m3: the guide reply only talks about the checkpoint door while the guard is still unresolved."},
+{"set":{"briefing_played":true,"first_contact":false,"lockpick_guide_offered":true,"guard_resolved":false}},
+{"talk":"phone","knot":"request_lockpick_guide","picks":[]},
+{"said":["Lockpicking guide sent.","The checkpoint door's a cheap lock."]},
+{"set":{"guard_resolved":true,"lockpick_guide_hint_given":false}},
+{"talk":"phone","knot":"request_lockpick_guide","picks":[]},
+{"said":["Lockpicking guide sent."]},
+{"notSaid":["The checkpoint door's a cheap lock"]},
+{"maxRun":9}
+]}

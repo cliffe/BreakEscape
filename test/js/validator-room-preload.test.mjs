@@ -9,6 +9,7 @@ import { readFileSync, writeFileSync, mkdtempSync } from 'node:fs';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { dirname, join } from 'node:path';
 import { tmpdir } from 'node:os';
+import { rubySync } from './helpers/ruby-preload.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = join(here, '../..');
@@ -16,13 +17,13 @@ const root = join(here, '../..');
 // needs it. None of these spawns pass a command-line -r, so the default-json clash that makes
 // validator-capture-log.test.mjs strip -rbundler/setup does not arise here.
 const PLAIN_RUBY_ENV = { ...process.env, LANG: 'C.UTF-8' };
-const skip = spawnSync('ruby', ['--version']).status !== 0 && 'ruby not found';
+const skip = rubySync(['--version']).status !== 0 && 'ruby not found';
 
 function rubyJson(expr, input) {
     const script = `require ${JSON.stringify(join(root, 'scripts/validate_room_preload.rb'))}
       data = JSON.parse(STDIN.read)
       puts JSON.generate(${expr})`;
-    const r = spawnSync('ruby', ['-e', script], { input: JSON.stringify(input ?? {}), encoding: 'utf8', env: PLAIN_RUBY_ENV });
+    const r = rubySync(['-e', script], { input: JSON.stringify(input ?? {}), encoding: 'utf8', env: PLAIN_RUBY_ENV });
     assert.equal(r.status, 0, r.stderr);
     return JSON.parse(r.stdout.trim().split('\n').pop());
 }
@@ -216,7 +217,7 @@ function rubyScenario(expr, input) {
     const script = `require ${JSON.stringify(join(root, 'scripts/validate_scenario.rb'))}
       data = JSON.parse(STDIN.read)
       puts JSON.generate(${expr})`;
-    const r = spawnSync('ruby', ['-e', script], { input: JSON.stringify(input), encoding: 'utf8', env: PLAIN_RUBY_ENV });
+    const r = rubySync(['-e', script], { input: JSON.stringify(input), encoding: 'utf8', env: PLAIN_RUBY_ENV });
     assert.equal(r.status, 0, r.stderr);
     return JSON.parse(r.stdout.trim().split('\n').pop());
 }
@@ -299,8 +300,8 @@ test('--preload-report lists fireOnlyWhenLoaded mappings with a lasting effect, 
 
 test('--preload-report runs from the validator and changes no exit code', { skip }, () => {
     // the real m05 scenario has no fireOnlyWhenLoaded in its start component; the flag must print its header and exit as without
-    const base = spawnSync('ruby', [join(root, 'scripts/validate_scenario.rb'), join(root, 'scenarios/m05_insider_trading/scenario.json.erb'), '--no-graph', '--skip-ink'], { encoding: 'utf8', env: PLAIN_RUBY_ENV });
-    const rep = spawnSync('ruby', [join(root, 'scripts/validate_scenario.rb'), join(root, 'scenarios/m05_insider_trading/scenario.json.erb'), '--no-graph', '--skip-ink', '--preload-report'], { encoding: 'utf8', env: PLAIN_RUBY_ENV });
+    const base = rubySync([join(root, 'scripts/validate_scenario.rb'), join(root, 'scenarios/m05_insider_trading/scenario.json.erb'), '--no-graph', '--skip-ink'], { encoding: 'utf8', env: PLAIN_RUBY_ENV });
+    const rep = rubySync([join(root, 'scripts/validate_scenario.rb'), join(root, 'scenarios/m05_insider_trading/scenario.json.erb'), '--no-graph', '--skip-ink', '--preload-report'], { encoding: 'utf8', env: PLAIN_RUBY_ENV });
     assert.equal(rep.status, base.status);
     assert.match(rep.stdout, /PRELOAD REPORT: \d+ fireOnlyWhenLoaded mapping/);
     assert.ok(!base.stdout.includes('PRELOAD REPORT'));
@@ -313,7 +314,7 @@ test('--preload-report on the CLI prints a positive line, names only, and change
     const dir = mkdtempSync(join(tmpdir(), 'preload-report-'));
     const file = join(dir, 'scenario.json.erb');
     writeFileSync(file, JSON.stringify(d));
-    const run = (...extra) => spawnSync('ruby', [join(root, 'scripts/validate_scenario.rb'), file, '--no-graph', '--skip-ink', ...extra], { encoding: 'utf8', env: PLAIN_RUBY_ENV });
+    const run = (...extra) => rubySync([join(root, 'scripts/validate_scenario.rb'), file, '--no-graph', '--skip-ink', ...extra], { encoding: 'utf8', env: PLAIN_RUBY_ENV });
     const base = run();
     const rep = run('--preload-report');
     assert.equal(rep.status, base.status);

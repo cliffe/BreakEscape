@@ -1,0 +1,10 @@
+{
+  "scenario": "test_call_third_party",
+  "start_room": "test_room",
+  "nodes": [
+
+  ],
+  "edges": [
+
+  ]
+}

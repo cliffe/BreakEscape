@@ -79,8 +79,9 @@ Narrator: Fonoti is watching you from the lock.
     ~ lock_guard_known = true
     #give_item:notes:vos_code_card
     Pieter Vos: His name is Fonoti, the big one at the lock end. This is my own copy. We never met.
-    {(share_zero_day == "live" or share_zero_day == "traced") and not lock_warning_said:
+    {(share_zero_day == "live" or share_zero_day == "traced") and not lock_warning_spoken:
         ~ lock_warning_said = true
+        ~ lock_warning_spoken = true
         Pieter Vos: Open that and my delivery comes now instead of at four. Your business.
     }
     Narrator: The card gets you through the door. He walks free, and his buyers go unnamed.

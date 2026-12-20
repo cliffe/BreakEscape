@@ -3,6 +3,8 @@
 // pagehide. A crash or hard close straight after the choice used to lose it.
 // Run with: node --test test/js/flag-station-choice-sync.test.mjs
 import test from 'node:test';
+import { reapAfterTests } from './helpers/leftover-timers.mjs';
+reapAfterTests();
 import assert from 'node:assert/strict';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { dirname, join } from 'node:path';

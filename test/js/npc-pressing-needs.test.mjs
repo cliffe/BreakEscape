@@ -13,6 +13,7 @@ import {
 } from '../../public/break_escape/js/systems/npc-action-icons.js';
 import { NPCNeedsSystem, NEEDS_TICK_MS, NOTICED_MS } from '../../public/break_escape/js/systems/npc-needs.js';
 import { makeWorld } from './fixtures/needs-stub-world.mjs';
+import { rubySync } from './helpers/ruby-preload.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '../..');
 
@@ -356,12 +357,12 @@ test('update: the avoidance bubble shows the face crop (native size) and the sto
 
 // ── validator ────────────────────────────────────────────────────────────
 
-const ruby = spawnSync('ruby', ['--version']);
+const ruby = rubySync(['--version']);
 test('validator: the old showNpcIntentBubbles name warns; every npc-* default icon file exists', { skip: ruby.status !== 0 && 'ruby not found' }, () => {
     const check = scenario => {
         const script = `require ${JSON.stringify(join(root, 'scripts/validate_npc_needs.rb'))}
           puts JSON.generate(ValidateNpcNeeds.check(JSON.parse(STDIN.read)))`;
-        const r = spawnSync('ruby', ['-e', script], { input: JSON.stringify(scenario), encoding: 'utf8', env: { ...process.env, LANG: 'C.UTF-8' } });
+        const r = rubySync(['-e', script], { input: JSON.stringify(scenario), encoding: 'utf8', env: { ...process.env, LANG: 'C.UTF-8' } });
         assert.equal(r.status, 0, r.stderr);
         return JSON.parse(r.stdout.trim().split('\n').pop());
     };

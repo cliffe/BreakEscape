@@ -12,6 +12,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { readFileSync, writeFileSync, mkdtempSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
+import { rubySync } from './helpers/ruby-preload.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '../..');
 const js = join(root, 'public/break_escape/js');
@@ -119,7 +120,7 @@ test('plain north/south pairs: every cell in exactly one fill', () => {
 // test_hstack_rooms is the repo's stacked-room scenario (11 and 21 wide sheets, see hstack-geometry-capture.mjs). m02, m04, m09 and
 // m10 hold no 11/16/21 wide room today (checked when this test was written), so they would add nothing.
 const SCENARIOS = { hstack: 'test_hstack_rooms' };
-const skip = spawnSync('ruby', ['-e', 'require "json"'], { encoding: 'utf8' }).status !== 0 ? 'ruby is not available' : false;
+const skip = rubySync(['-e', 'require "json"'], { encoding: 'utf8' }).status !== 0 ? 'ruby is not available' : false;
 let rendered = {};
 if (!skip) {
     const RENDER = `$PROGRAM_NAME = 'x'
@@ -131,7 +132,7 @@ ${JSON.stringify(Object.values(SCENARIOS))}.each do |d|
   out[d] = JSON.parse(BreakEscape::ScenarioBinding.render(File.read(File.join(${JSON.stringify(join(root, 'scenarios'))}, d, 'scenario.json.erb')), {}))
 end
 puts JSON.generate(out)`;
-    const r = spawnSync('ruby', ['-e', RENDER], { encoding: 'utf8', maxBuffer: 1 << 28, env: { ...process.env, LANG: 'C.UTF-8' } });
+    const r = rubySync(['-e', RENDER], { encoding: 'utf8', maxBuffer: 1 << 28, env: { ...process.env, LANG: 'C.UTF-8' } });
     if (r.status !== 0) throw new Error('ruby render failed: ' + r.stderr.slice(0, 500));
     rendered = JSON.parse(r.stdout.trim().split('\n').pop());
 }

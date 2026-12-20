@@ -874,14 +874,28 @@ export default class PhoneChatConversation {
         // (baseline) against what today's globals print (steps). The observer is detached so
         // neither run writes anything; the state is put back to syncedState afterwards.
         const pathOf = c => (c && (c.sourcePath || (c._sourcePath && c._sourcePath.toString()))) || '';
+        // Each run also records which declared game globals its `~` assignments touched and the
+        // value each held at the end of the run (inkjs reports every assignment to a non-null
+        // observer, even one that stores the same value). The real re-run uses these to tell a
+        // replayed assignment from a genuine one (see below).
         const dryRun = path => {
             const observer = story.variablesState.variableChangedEvent;
-            story.variablesState.variableChangedEvent = null;
+            let assigned = new Set();
+            story.variablesState.variableChangedEvent = name => { assigned.add(name); };
+            const writesOf = () => {
+                const out = {};
+                for (const name of assigned) {
+                    if (Object.prototype.hasOwnProperty.call(globalsBefore, name)) out[name] = story.variablesState[name];
+                }
+                assigned = new Set();
+                return out;
+            };
             try {
                 let baseline;
                 let baselineKey = null;
                 let baselineFirst = null;
                 let baselinePaths = [];
+                let baselineWrites = null;
                 try {
                     story.state.LoadJson(savedState);
                     story.ChoosePathString(path);
@@ -889,18 +903,22 @@ export default class PhoneChatConversation {
                     baselineKey = JSON.stringify((story.currentChoices || []).map(c => c.text));
                     baselineFirst = pathOf(story.currentChoices?.[0]);
                     baselinePaths = (story.currentChoices || []).map(pathOf);
+                    baselineWrites = writesOf();
                 } catch (e) {
                     console.warn(`⚠️ Baseline run of "${path}" failed; showing the whole re-run:`, e.message);
                     baseline = [];
                 }
+                assigned = new Set();
                 story.state.LoadJson(syncedState);
                 story.ChoosePathString(path);
                 const steps = PhoneChatConversation.collectSteps(story);
+                const writes = writesOf();
                 const choices = (story.currentChoices || []).map(c => c.text);
                 let common = 0;
                 while (common < steps.length && common < baseline.length &&
                        PhoneChatConversation.sameStep(steps[common], baseline[common])) common++;
                 return { path, steps, baseline, baselineKey, baselineFirst, baselinePaths, choices,
+                         baselineWrites, writes,
                          firstPath: pathOf(story.currentChoices?.[0]),
                          replayed: common, fresh: steps.length - common };
             } catch (e) {
@@ -937,9 +955,10 @@ export default class PhoneChatConversation {
         // choices is not the thread the player sat on).
         // Known limit: a statement before the choices in the `menu` stitch (`~ x++`) runs on
         // this reopen, because the re-run starts at the stitch, not past its prelude; its lines
-        // and tags are dropped as already seen. This is how any re-run from a stitch behaves,
-        // fallback or not: the prelude runs again on every later reopen that re-runs it (a
-        // changed global), so keep counters and other side effects out of a menu stitch's prelude.
+        // and tags are dropped as already seen. On a synced game global the write is a replay
+        // (the baseline run makes it too) and is undone; an ink-local VAR is not synced, so a
+        // prelude counter on one still counts again on every reopen that re-runs the stitch.
+        // Keep ink-local counters and other side effects out of a menu stitch's prelude.
         if (!chosen && !stitchEntry) {
             const menuEntry = this._reopenEntryPath(story, `${knot}.menu`);
             const viaMenu = menuEntry ? dryRun(menuEntry) : null;
@@ -1001,6 +1020,7 @@ export default class PhoneChatConversation {
                 full.baseline = [];
                 full.replayed = 0;
                 full.fresh = full.steps.length;
+                full.fromHome = true;
                 chosen = full;
             }
         }
@@ -1014,13 +1034,49 @@ export default class PhoneChatConversation {
                 /^(exit_conversation|end_conversation)$/i.test(String(t).split(':')[0].trim()));
             const showsSomething = viaHome && viaHome.steps.slice(viaHome.replayed)
                 .some(st => phoneStepLines(st.text, st.tags).length > 0 || closesPhone(st.tags));
-            if (showsSomething) chosen = viaHome;
+            if (showsSomething) {
+                viaHome.fromHome = true;
+                chosen = viaHome;
+            }
         }
         if (!chosen) return { renavigated: false };
         const path = chosen.path;
         const baseline = chosen.baseline;
 
-        // The real re-run, with the observer attached as for any continue
+        // The real re-run, with the observer attached as for any continue. Replay rule: a declared
+        // game global is a REPLAY when the baseline run (saved state, old globals) and this run (today's
+        // globals) both assign it and end it on the same value, and that value differs from the one
+        // the sync just brought in. The baseline run reproduces the path the player already walked to
+        // the saved choices, so an assignment that comes out the same whatever the new globals are is
+        // a statement the player has passed, run again (`~ helpdesk_lodge_desk_result = ""` above the
+        // #helpdesk_request tag, a knot-top `~ calls++`). Its observer writes are skipped and the
+        // story's copy is put back to the synced value, so the newer value (the form's result) wins.
+        // Any other write is genuine and goes through exactly as before: one whose value depends on
+        // the changed globals (the two runs end differently: `~ silent = other_flag`), or one the old
+        // run never made (`{not door_locked: ~ door_locked = true}` after the engine unlocked it),
+        // even when it restores the saved value. This needs no "moved since the save" test, so a
+        // second reopen after a form return (story already holds the result) is judged the same way.
+        // Home-knot runs (read-out, fallback) count as a fresh open, not a walked path: no replays.
+        // Known limit: inside the run, a line or choice condition after the replayed assignment reads
+        // the replayed value; only the end state is put back (choices that read it would be built
+        // from the old value, and recordChoiceGlobals below records the restored one).
+        const vs = story.variablesState;
+        const replayEnd = {};
+        if (!chosen.fromHome && chosen.baselineWrites && chosen.writes) {
+            for (const [name, end] of Object.entries(chosen.writes)) {
+                if (Object.prototype.hasOwnProperty.call(chosen.baselineWrites, name) &&
+                    chosen.baselineWrites[name] === end && vs[name] !== end) replayEnd[name] = end;
+            }
+        }
+        const replays = Object.keys(replayEnd);
+        const syncedValue = Object.fromEntries(replays.map(name => [name, vs[name]]));
+        const ownObserver = Object.prototype.hasOwnProperty.call(vs, 'variableChangedEvent') ? vs.variableChangedEvent : null;
+        if (replays.length > 0 && typeof ownObserver === 'function') {
+            vs.variableChangedEvent = (name, value) => {
+                if (replays.includes(name)) return;
+                return ownObserver.call(vs, name, value);
+            };
+        }
         let steps;
         try {
             story.state.LoadJson(syncedState);
@@ -1030,6 +1086,22 @@ export default class PhoneChatConversation {
             console.warn(`⚠️ Could not re-navigate to "${path}":`, e.message);
             try { story.state.LoadJson(syncedState); } catch (e2) { /* keep what we have */ }
             return { renavigated: false };
+        } finally {
+            if (replays.length > 0 && typeof ownObserver === 'function') vs.variableChangedEvent = ownObserver;
+        }
+        // Put back only a story copy still holding the replayed value: one that something else wrote
+        // into this story during the run (a broadcast from an event mapping) is newer and stays.
+        const replayedVars = replays.filter(name => vs[name] === replayEnd[name]);
+        if (replayedVars.length > 0) {
+            const hadOwn = Object.prototype.hasOwnProperty.call(vs, 'variableChangedEvent');
+            const observer = vs.variableChangedEvent;
+            vs.variableChangedEvent = null;
+            try {
+                for (const name of replayedVars) vs[name] = syncedValue[name];
+            } finally {
+                if (hadOwn) vs.variableChangedEvent = observer;
+                else delete vs.variableChangedEvent;
+            }
         }
 
         let replayed = 0;
@@ -1048,8 +1120,20 @@ export default class PhoneChatConversation {
         for (let i = replayed - 1; i >= 0 && phoneStepLines(steps[i].text, steps[i].tags).length === 0; i--) {
             carried.unshift(...steps[i].tags);
         }
+        // A fresh step identical to a later baseline step (taken in order) was already shown and its
+        // tags already fired: a changed line above it (`Status {other_flag}.`) does not make the
+        // #helpdesk_request below it new, so the form does not open a second time. The line still
+        // shows; only its tags are not processed again. This also mutes a tag-only step (a lone
+        // `#set_global:x:true`) that matches a later baseline step, even if the engine has changed
+        // `x` since: it fired when the player first walked it, as the common prefix's tags did.
+        let seenFrom = replayed;
         fresh.forEach(step => {
-            tags.push(...step.tags);
+            let seenAt = -1;
+            for (let j = seenFrom; j < baseline.length; j++) {
+                if (PhoneChatConversation.sameStep(step, baseline[j])) { seenAt = j; break; }
+            }
+            if (seenAt >= 0) seenFrom = seenAt + 1;
+            else tags.push(...step.tags);
             const stepLines = phoneStepLines(step.text, step.tags);
             messages.push(...stepLines);
             if (stepLines.length) {

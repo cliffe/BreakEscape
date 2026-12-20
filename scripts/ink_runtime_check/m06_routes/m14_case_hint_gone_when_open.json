@@ -1,0 +1,6 @@
+{"steps":[
+{"note":"M14: the topic retires once the signing case is open."},
+{"set":{"guard_resolved":true,"signing_case_tried":true,"signing_record_found":true}},
+{"talk":"phone","picks":["I'm good for now"]},
+{"notSaid":["signing case wants a thumbprint"]}
+]}

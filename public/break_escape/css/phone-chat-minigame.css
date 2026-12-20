@@ -1426,6 +1426,10 @@
     .phone-terminal-theme .conversation-view .choices-container:empty { min-height: 36px; }
     .phone-terminal-theme .phone-skip-hint { bottom: 8px; }
     .phone-terminal-theme .phone-skip-hint-cue { display: none; }
+    /* Voiced call: the call header row sits at about 96px here and the hint covered the speaker's
+       name and "(on the line)" (call-header proof r1b). The caption is at the top and the replies
+       area under it is empty while a line plays, so the hint goes to the bottom. */
+    .phone-voice-skip-hint { top: auto; bottom: 12px; }
     /* Social (DM) chat header on one row: the stacked name, handle and "View profile" button came to
        about 64px and grew the header to about 74px, which clipped the replies and hid the "more
        choices" cue. Name and button share the row (button 32px tall, inside the 36px headshot row);
@@ -1973,6 +1977,29 @@
 
 .phone-call-mode .npc-id-block {
     align-items: center;
+}
+
+/* A third party speaking on the caller's call: "(on the line)" under their name */
+.phone-call-mode .npc-on-line {
+    font-family: 'GNF', monospace;
+    font-size: 16px;
+    opacity: 0.65;
+    white-space: nowrap;
+    flex-shrink: 0;
+}
+
+/* The caller's handle and profile link belong to the caller, not to a third party on the line */
+.phone-call-mode .conversation-info[data-on-the-line] .npc-handle,
+.phone-call-mode .conversation-info[data-on-the-line] .npc-profile-link {
+    display: none;
+}
+
+/* A long third-party name truncates; "(on the line)" never wraps */
+.phone-call-mode .conversation-info[data-on-the-line] .npc-name {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
 }
 
 .phone-call-mode .call-caption {

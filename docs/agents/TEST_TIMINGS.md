@@ -90,6 +90,46 @@ the most time. 39 files take 30 s or more.
 | 19 | 55 | test/js/lodge-required-locks.test.mjs |
 | 20 | 55 | test/js/validator-npc-habits.test.mjs |
 
+## The ruby tier and the safety-net gate
+
+`tools/playtest/train-tier.sh` sorts a train whose every file is `*.rb` under `app/` (not `app/views`,
+`app/assets` or `app/javascript`) or `config/` (not `config/break_escape`) into the `ruby` tier. Any other
+file in the train makes it full. `train-check.sh` then runs the full check (server, games, the whole Rails
+suite, rubocop, the opened-state scan, smoke and kit tests) except:
+
+- JS step 2 runs only the tests `tools/playtest/scenario-tests.rb --ruby --base <train base> <files>` picks
+  at train time. It picks tests that name an `app/` or `config/` path, build one from pieces, start Rails
+  or Ruby that loads it, name an app class or the changed file, or reach a helper that does. Nothing is
+  listed by hand, so a new test that names `app/` is picked at once. The tier line ends `js-tests: N`.
+- shell-x and the corpus, mapdrift and ink-routes chain do not run (`ruby tier skipped:` line).
+
+The selector checks two facts on every run and exits 3 if one fails, which sends the train to full: no
+Ruby under `lib/` names an `app/` or `config/` path, and no engine JS does. The validator reads
+`app/**/*.rb` only as text for one SUGGESTION, so its users are left out when the change adds or removes
+no word that appears under `scenarios/`, `test/` or `planning_notes/` (a `note:` line says which). When
+they are in, a game.rb change picks 286 tests instead of 20.
+
+On main at de28672aeb a change to `app/models/break_escape/game.rb` picks 20 JS tests (186 file-seconds in
+the bot's js_timings, the longest 87 s); `games_controller.rb` picks 22. Live, on 19 Dec 2026 with bot trains running beside it, a clean
+game.rb train took 513 s wall: Rails 226 s, the 20 picked JS tests 93 s, smoke 72 s. The opened-state scan
+(257 s, started after Rails) now finishes last. The median of the last 10 green full trains on the bot was
+1065 s, so this is about half. The pick runs before the lock and adds about 27 s.
+
+The ruby tier runs only behind the safety-net gate. `TRAIN_TIER_GATE` names a file the merge bot writes
+atomically after its full checks of main, one line: `green|red <tested sha> <unix epoch> <run id>`. A line
+with the wrong field count, a status other than green or red, or a non-numeric epoch is unreadable; an
+epoch older than `TRAIN_TIER_GATE_MAX_AGE` seconds (default 93600, 26 h) is stale.
+
+| Gate | ruby | tts, docs, ink, scenario | light, full |
+| --- | --- | --- | --- |
+| green and fresh | ruby | as before | as before |
+| red and fresh | full | full | as before |
+| unset, missing, unreadable or stale | full | as before | as before |
+
+The summary's `gate:` line, after the tier line, gives the state and what it changed.
+`TRAIN_CHECK_PRINT_TIER=1 tools/playtest/train-check.sh <wt> <out> <port>` prints the tier and gate lines
+without taking the lock or running anything.
+
 ## Known environment failures on the dev VM (not caused by this change)
 
 - `kit-tests: test_office_kit` fails on the VM's Python 3.8, because the test uses `dict | dict`, which

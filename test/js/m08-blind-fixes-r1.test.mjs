@@ -8,6 +8,7 @@ import { dirname, join } from 'node:path';
 import { createRequire } from 'node:module';
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { rubySync } from './helpers/ruby-preload.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '../..');
 const require = createRequire(import.meta.url);
@@ -17,12 +18,12 @@ const dir = join(root, 'scenarios/m08_the_mole');
 const readInk = (n) => readFileSync(join(dir, 'ink', `${n}.json`), 'utf8').replace(/^﻿/, '');
 const readSrc = (n) => readFileSync(join(dir, 'ink', `${n}.ink`), 'utf8');
 
-const ruby = spawnSync('ruby', ['--version']);
+const ruby = rubySync(['--version']);
 const skip = ruby.status !== 0 && 'ruby not found';
 function render() {
     const script = `require 'json'; require ${JSON.stringify(join(root, 'lib/break_escape/scenario_binding'))}
       puts BreakEscape::ScenarioBinding.render(File.read(${JSON.stringify(join(dir, 'scenario.json.erb'))}), {})`;
-    const r = spawnSync('ruby', ['-e', script], { encoding: 'utf8', env: { ...process.env, LANG: 'C.UTF-8' }, maxBuffer: 64 * 1024 * 1024 });
+    const r = rubySync(['-e', script], { encoding: 'utf8', env: { ...process.env, LANG: 'C.UTF-8' }, maxBuffer: 64 * 1024 * 1024 });
     assert.equal(r.status, 0, r.stderr);
     return JSON.parse(r.stdout);
 }
@@ -100,9 +101,9 @@ test('picking up the personnel printout sets found_personnel_print, once, and a 
     assert.match(t.actions[0].message, /personnel printout is in your Notepad/);
 });
 
-// ---- findings 3 and 6: the two HaX mappings, on the right events (PX fix 1 appended five, then two PX R1 n4 texts) ----
+// ---- findings 3 and 6: the two HaX mappings, on the right events (PX fix 1 appended five, then two PX R1 n4 texts, then three PX R2 mappings, then one PX R3) ----
 test('the two blind-fix HaX mappings sit just before the PX fix 1 tail, on flag4_submitted and found_go_bag', { skip }, () => {
-    const [a, b] = hax().eventMappings.slice(-9, -7);
+    const [a, b] = hax().eventMappings.slice(-17, -15);
     assert.equal(a.eventPattern, 'global_variable_changed:flag4_submitted');
     assert.equal(a.onceOnly, true);
     assert.equal(a.sendTimedMessage.delay, 7000, 'clear of the 2000 ms flag-4 text');

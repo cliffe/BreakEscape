@@ -1,0 +1,11 @@
+{"steps":[
+{"note": "Leg 3 item 2: after a non-hostile trespass leave and the grace warning, the second return sighting opens hostile_confrontation, whose menu includes 'Wait, wait! Hear me out.' Ink guard_hostile is set here, but #hostile has not run, so this is the live police-threat menu, not a re-tap of a combat-hostile guard."},
+{"set": {"briefing_played": true, "victoria_card_cloned": true, "mission_phase": "act2_infiltration", "clone_call_done": true, "player_warned": true, "excuse_given": true, "guard_hostile": false, "ordered_out": false, "grace_given": false, "terry_menu_pending": "trespass", "idle_quiet": false}},
+{"talk": "terry", "knot": "trespass_warning", "picks": ["Alright, I'm going"]},
+{"expect": {"ordered_out": true, "guard_hostile": false}},
+{"talk": "terry", "reload": true, "knot": "on_sighted", "picks": ["Alright. I'm going"]},
+{"said": ["His hand stays off the radio", "Good. Out you go"]},
+{"talk": "terry", "reload": true, "knot": "on_sighted", "picks": []},
+{"said": ["I told you to leave. You didn't", "That's the police, then", "Wait, wait! Hear me out"], "notSaid": ["I warned you", "Don't even think about it"]},
+{"maxRun": 9}
+]}

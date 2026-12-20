@@ -11,6 +11,7 @@ import { spawnSync } from 'node:child_process';
 import { createRequire } from 'node:module';
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { rubySync } from './helpers/ruby-preload.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = process.env.BE_ROOT || join(here, '../..');
@@ -37,7 +38,7 @@ const play = (n, v, p) => run(open(n, v, p));
 const again = (s, path) => { s.ChoosePathString(path); return run(s); };
 
 // ---- rendered scenario and the real condition evaluator
-const sc = spawnSync('ruby', ['-e', `$stdout = File.open(File::NULL, 'w'); $stderr = File.open(File::NULL, 'w')
+const sc = rubySync(['-e', `$stdout = File.open(File::NULL, 'w'); $stderr = File.open(File::NULL, 'w')
   require ${JSON.stringify(join(root, 'scripts/validate_scenario.rb'))}
   json, = render_erb_to_json(${JSON.stringify(join(DIR, 'scenario.json.erb'))})
   STDOUT.puts JSON.generate(json)`], { encoding: 'utf8', maxBuffer: 1 << 26 });

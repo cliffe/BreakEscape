@@ -611,7 +611,7 @@
     },
     "lodge_foyer": {
       "type": "room_eh_lodge_foyer",
-      "doorStyle": "eh_lodge",
+      "doorStyle": "eh_lodge_sd2",
       "lighting": {
         "mode": "on",
         "panels": false,
@@ -1269,7 +1269,7 @@
     },
     "lodge_hall": {
       "type": "room_eh_lodge_hall",
-      "doorStyle": { "style": "default", "tint": "#b8946a" },
+      "doorStyle": { "style": "eh_lodge_sd2", "tint": "#b8946a" },
       "lighting": {
         "ambient": "#b6b2b8",
         "lights": [
@@ -3793,6 +3793,7 @@
       <%# T0: room_lodge_cloakroom (10x6, the stock archive's size, so the layout is unchanged). Every object claims its own slot (scripts/room_gen/lodge_rooms.py):
           the Umbrella and the Cane have their own sprites (lodge_gb_umbrella1, lodge_gb_cane1, stand-ins) so the favour items read as what they are. %>
       "type": "room_eh_lodge_cloakroom",
+      "doorStyle": "eh_lodge_sd2",
       <%# Lighting (lodge-light): one bare bulb on a motion sensor. Dark through the door; walking in switches it on with no tube strike
           (panels off). The bulb's pool comes in by variant on lodge_cloak_bulb (t_lodge_cloak_bulb, room_entered), because an extra light
           shows at 60% in a room that is off, and an unlit cloakroom with a glowing bulb would read wrong. %>
@@ -3999,7 +4000,7 @@
       <%# T0: room_lodge_sea_steps (10x10): a narrow wet stair down to a landing at the sea's edge, no objects. The sea route is terrace (E door) - sea steps (W door in, N door out)
           - culvert - undercroft (E door); the old loop through the undercroft's west edge is gone, and S0c proved this layout with every door pair aligned (check_door_alignment.py). %>
       "type": "room_eh_lodge_sea_steps",
-      "doorStyle": { "style": "eh_lodge_light", "tint": "#8a8f98" },
+      "doorStyle": { "style": "eh_lodge_light_sd2", "tint": "#8a8f98" },
       <%# Lighting (lodge-light): outdoors at night in a flat calm with fog on the water, so no ceiling panels and no motion sensor. The two wall
           torches throw small warm pools on the wet landing; the sea to the east gives off a pale, cold fog-and-moon glow, brightest in a band
           across the open water. %>
@@ -4036,7 +4037,7 @@
           terrace - sea steps - culvert - undercroft. The room is unlocked, so the server serves it at any time; it holds lore only, which is harmless. %>
       "type": "room_eh_lodge_culvert",
       "outdoor": { "openSides": ["east"] },
-      "doorStyle": { "style": "default", "tint": "#8a8f98" },
+      "doorStyle": { "style": "eh_lodge_sd2", "tint": "#8a8f98" },
       "lighting": {
         "mode": "motion",
         "panels": false,
@@ -4071,6 +4072,7 @@
       <%# LODGE_REDRESS_PLAN T0: 20x10 (room_lodge_undercroft, two 320 px sheet halves), Dagon in the middle (section 5). Lights re-laid on the new posts: the font
           (under Dagon), the robe hooks, the tide gate, and three pools along the floor. %>
       "type": "room_eh_lodge_undercroft",
+      "doorStyle": { "style": "eh_lodge_sd2", "tint": "#8a8f98" },
       "lighting": {
         "mode": "on",
         "panels": false,
@@ -6417,11 +6419,13 @@ CREDITS
           "want": "Bring Prof. Quayle her slides.",
           "room": "lodge_hall",
           "item": "lodge_q_slides",
+          "closedBy": "lodge_reset_burned",
+          "closedText": "Siobhan flagged the account. Quayle's reset is off the table.",
           "steps": [
             {
               "kind": "helpdesk_reset",
               "id": "ded_l_quayle",
-              "label": "Get her password reset"
+              "label": "Get her password reset (Siobhan's helpdesk line)"
             },
             {
               "kind": "unlocked",
@@ -7993,11 +7997,15 @@ CREDITS
   },
   "helpdesks": {
     "lodge_desk": {
-      "npc": "ded_l_secretary",
+      "npc": "ded_l_secretary_line",
+      "phoneLine": "ded_l_secretary_line",
+      "onFailGlobal": "lodge_reset_burned",
       "verify": "questions",
       "questions": ["staff_no", "manager"],
       "minCorrect": 2,
       "maxTries": 3,
+      "triesLeftGlobal": "lodge_reset_tries_left",
+      "_retired_lastTryWarning":"Last chance. Get it wrong again and I'll flag this account.",
       "resets": ["password"],
       "questionLabels": { "staff_no": "Staff number", "manager": "Line manager" }
     }
@@ -8013,6 +8021,8 @@ CREDITS
   "globalVariables": {
     "rite_call": 0,
     "helpdesk_lodge_desk_result": "",
+    "lodge_reset_burned": false,
+    "lodge_reset_tries_left": 3,
     "pq_report_failed": false,
     "pq_all_revealed": false,
     "pq_finale": false,

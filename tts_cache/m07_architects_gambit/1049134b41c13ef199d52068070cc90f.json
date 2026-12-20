@@ -1,0 +1,21 @@
+{
+  "key": "1049134b41c13ef199d52068070cc90f",
+  "npc": "the_architect",
+  "text": "You'll have the figures too. Then you'll know what your choice cost, and so will I.",
+  "voice": "Sadaltager",
+  "style": "ENTROPY's planner, a man in his sixties, on a handset he took without being invited. Deliberately unplaceable -- an educated, faintly mid-Atlantic English with every regional marker sanded off, which could be Western European or North American; keep it consistent throughout. Low pitch that never lifts; quiet, slow, deliberate pace with a lecturer's precision. Faintly amused. Nothing that happens tonight surprises him, including losing.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m07_architects_gambit",
+  "source": "generate",
+  "generated": "2026-12-19",
+  "recorded_at": "2026-12-19T21:44:04Z",
+  "voice_fx": {
+    "preset": "entropy-comms",
+    "recipe": "entropy-comms-b-2026-11-24",
+    "clean": "clean/1049134b41c13ef199d52068070cc90f.mp3",
+    "clean_md5": "f99a44653ad28675d4daffc1e4300c3d",
+    "baked_md5": "740d59f30ff6432a66bd89d469ef77e4",
+    "baked": "2026-12-19"
+  }
+}

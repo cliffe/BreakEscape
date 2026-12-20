@@ -1,0 +1,9 @@
+{
+  "display_name": "Test: ending warning once per visit",
+  "description": "Engine trial for R2-m5: the ending warning is asked once per conversation visit and never over a live choice menu. Person chat (two #ending_check:early choices) and a phone text that places an outgoing call with a Go ahead / Not yet menu.",
+  "difficulty_level": 1,
+  "collection": "test_scenarios",
+  "estimated_duration_minutes": 3,
+  "test_type": "ending_warning_once",
+  "test_objective": "Closer: pick Go on, then. The warning opens and the choice menu behind it is hidden. Keep going: the same menu is back, no line replayed. Pick Step away from the console first: no second warning. Leave and talk to the Closer again: the warning asks again. HaX: send the ready-for-debrief text, the call menu is hidden under the warning, Keep going leaves Not yet. live."
+}

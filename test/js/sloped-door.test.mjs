@@ -311,8 +311,9 @@ test('wall cut stays inside the door columns: a seam column outside the art is c
 test('cutClearCols: sd2 only, art-space [22,29], and sd2 is never drawn flipped (so the columns need no mirror)', () => {
     assert.deepEqual(ds.DOOR_STYLES.sd2.side.cutClearCols, [[22, 29]]);
     assert.deepEqual(ds.DOOR_STYLES.eh_lodge_sd2.side.cutClearCols, [[22, 29]]);
+    assert.deepEqual(ds.DOOR_STYLES.eh_lodge_light_sd2.side.cutClearCols, [[22, 29]]);
     for (const [name, st] of Object.entries(ds.DOOR_STYLES)) {
-        if (name === 'sd2' || name === 'eh_lodge_sd2') continue;
+        if (name === 'sd2' || name === 'eh_lodge_sd2' || name === 'eh_lodge_light_sd2') continue;
         assert.equal(st.side?.cutClearCols, undefined, `${name} has no cutClearCols`);
     }
     const src = readFileSync(new URL('../../public/break_escape/js/systems/doors.js', import.meta.url), 'utf8');
@@ -965,4 +966,21 @@ test('near: when no path to the spot can be planned the door opens at once (he n
     assert.equal(w.leafA.body.enable, false);
     assert.equal(g._pathRetryAfter, 1300);
     assert.equal(g.patrolTarget, null);
+});
+
+test('eh_lodge_light_sd2: the leaf and square use the light textures; the wall cut is the same as sd2\'s', () => {
+    const run = (style) => {
+        const w = buildWorld(PAIR, ['a', 'b'], style);
+        doors.buildDoorStyleParts('a'); doors.buildDoorStyleParts('b');
+        const [parts] = [...doors.doorwayStyleParts.values()];
+        return { leaf: sides('a')[0].key, square: parts.square.key, sloped: sides('a')[0].doorProperties.sloped,
+            cleared: JSON.stringify(w.scene.cleared.filter(c => String(c[0]).startsWith('sd2cut_'))) };
+    };
+    const light = run('eh_lodge_light_sd2'), oak = run('eh_lodge_sd2'), base = run('sd2');
+    assert.equal(light.sloped, true);
+    assert.equal(light.leaf, 'door_sd2_leaf_light');
+    assert.equal(light.square, 'door_sd2_square_light');
+    assert.equal(oak.square, 'door_sd2_square');
+    assert.equal(base.square, 'door_sd2_square');
+    assert.equal(light.cleared, base.cleared, 'the same cut profile and clear columns');
 });

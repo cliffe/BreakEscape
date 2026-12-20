@@ -30,6 +30,7 @@ import { existsSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { dirname, join } from 'node:path';
+import { rubySync } from './helpers/ruby-preload.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '../..');
 const FIXTURE = join(root, 'test/js/fixtures/ops_unchanged/pretext_verdicts.json');
@@ -139,7 +140,7 @@ function renderSpecs() {
         end
       end
       puts JSON.generate(out)`;
-    const r = spawnSync('ruby', ['-e', script], { encoding: 'utf8', env: { ...process.env, LANG: 'C.UTF-8' }, maxBuffer: 64 * 1024 * 1024 });
+    const r = rubySync(['-e', script], { encoding: 'utf8', env: { ...process.env, LANG: 'C.UTF-8' }, maxBuffer: 64 * 1024 * 1024 });
     assert.equal(r.status, 0, r.stderr);
     return JSON.parse(r.stdout.trim().split('\n').pop());
 }
@@ -185,7 +186,7 @@ for (const name of SCENARIOS) {
 // test renders each scenario's pretext specs the way the record path does (ruby ScenarioBinding, no
 // database, as the validator tests do) and requires them to equal the recorded ones.
 // Skipped only on a developer machine with no ruby. CI never skips: a missing ruby there fails the test.
-const rubyMissing = !process.env.CI && spawnSync('ruby', ['--version']).status !== 0 && 'ruby not found';
+const rubyMissing = !process.env.CI && rubySync(['--version']).status !== 0 && 'ruby not found';
 test('the recorded pretext specs match the scenarios as they are now', { skip: rubyMissing }, () => {
     const specs = renderSpecs();
     for (const name of SCENARIOS) {

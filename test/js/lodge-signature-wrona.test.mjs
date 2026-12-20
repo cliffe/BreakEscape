@@ -15,6 +15,7 @@ import { dirname, join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { plainRubyEnv } from './helpers/plain-ruby-env.mjs';
 import { workWorld, dana } from './fixtures/needs-work-world.mjs';
+import { rubySync } from './helpers/ruby-preload.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = join(here, '../..');
@@ -281,12 +282,12 @@ test('(e) data: new mappings are last, the bark mapping is bark-only, the route,
 });
 
 // ── (f) the validator ──
-const skip = spawnSync('ruby', ['--version']).status !== 0 && 'ruby not found';
+const skip = rubySync(['--version']).status !== 0 && 'ruby not found';
 test('(f) the needs validator raises nothing for the new needs.visit mapping', { skip }, () => {
     const script = `require ${JSON.stringify(join(root, 'scripts/validate_npc_needs.rb'))}
       data = JSON.parse(STDIN.read)
       puts JSON.generate(ValidateNpcNeeds.check(data))`;
-    const r = spawnSync('ruby', ['-e', script], { input: JSON.stringify(J), encoding: 'utf8', env: { ...plainRubyEnv(), LANG: 'C.UTF-8' }, maxBuffer: 1 << 28 });
+    const r = rubySync(['-e', script], { input: JSON.stringify(J), encoding: 'utf8', env: { ...plainRubyEnv(), LANG: 'C.UTF-8' }, maxBuffer: 1 << 28 });
     assert.equal(r.status, 0, r.stderr);
     const issues = JSON.parse(r.stdout.trim().split('\n').pop());
     const mine = issues.filter((i) => /needs\.visit|\bvisit\b/i.test(i) && /ded_l_wrona|ded_l_steward/.test(i));

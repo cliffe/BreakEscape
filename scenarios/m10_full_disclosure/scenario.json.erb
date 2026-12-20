@@ -1920,10 +1920,10 @@ end
             <%# Teaching R2-m3: what the container escape showed, said when flag 3 goes in. The kill config sits on the release host (recovered here); only Tesseract's core console can act on it, so "his console and nowhere else". %>
             { "eventPattern": "global_variable_changed:flag3_submitted", "condition": "value === true && !globalVars.hax_jammed", "onceOnly": true, "sendTimedMessage": { "delay": 2500, "message": "His kill config's on my screen. Six o'clock stops at his console and nowhere else. That's where we're going." } },
             <%# Dialogue R3 m4: one shutter text, first match wins (each sets shutter_text_sent): the stair open when flags 2 and 3 are in; a short "The hall's next." after a voice already said the shutter is dead (Vance, Elena, captured Voltage); otherwise as before. %>
-            <%# Dialogue R4 n4, scenario design R5 m1: when a voice has already said the shutter is dead (Vance, Elena, captured Voltage), the stair text drops it. Two &&-only mappings (the engine reads no || or brackets); the first to fire sets shutter_text_sent. %>
+            <%# Dialogue R4 n4, scenario design R5 m1: when a voice has already said the shutter is dead (Vance, Elena, captured Voltage), the stair text drops it. Two &&-only mappings (the engine reads no || or brackets); the first to fire sets shutter_text_sent. "Console first" fires only while hax_console_pending() holds for Zero Day's share (killed/out empty, share_zero_day live); a resale-only pending console gets the plain hall text, as && cannot express the ink's either-share test, and HaX's gallery_open_call still says "Console first. Then the stair." there. %>
             { "eventPattern": "global_variable_changed:gallery_shutter_cut", "condition": "value === true && globalVars.flag2_submitted === true && globalVars.flag3_submitted === true && globalVars.cut_step === 3 && !globalVars.phone_voice_is_hax && !globalVars.shutter_text_sent && !globalVars.hax_jammed", "onceOnly": true, "setGlobal": { "shutter_text_sent": true }, "sendTimedMessage": { "delay": 2500, "message": "The hall's next." } },
             { "eventPattern": "global_variable_changed:gallery_shutter_cut", "condition": "value === true && globalVars.flag2_submitted === true && globalVars.flag3_submitted === true && globalVars.voltage_outcome === 'by_hand' && !globalVars.shutter_text_sent && !globalVars.hax_jammed", "onceOnly": true, "setGlobal": { "shutter_text_sent": true }, "sendTimedMessage": { "delay": 2500, "message": "The hall's next." } },
-            { "eventPattern": "global_variable_changed:gallery_shutter_cut", "condition": "value === true && globalVars.flag2_submitted === true && globalVars.flag3_submitted === true && !globalVars.shutter_text_sent && !globalVars.hax_jammed", "onceOnly": true, "setGlobal": { "shutter_text_sent": true }, "sendTimedMessage": { "delay": 2500, "message": "Shutter's dead." } },
+            { "eventPattern": "global_variable_changed:gallery_shutter_cut", "condition": "value === true && globalVars.flag2_submitted === true && globalVars.flag3_submitted === true && globalVars.head_start_killed === '' && globalVars.head_start_out === '' && globalVars.share_zero_day === 'live' && !globalVars.shutter_text_sent && !globalVars.hax_jammed", "onceOnly": true, "setGlobal": { "shutter_text_sent": true }, "sendTimedMessage": { "delay": 2500, "message": "Shutter's dead. Console first, then the stair." } },
             { "eventPattern": "global_variable_changed:gallery_shutter_cut", "condition": "value === true && globalVars.cut_step === 3 && !globalVars.phone_voice_is_hax && !globalVars.shutter_text_sent && !globalVars.hax_jammed", "onceOnly": true, "setGlobal": { "shutter_text_sent": true }, "sendTimedMessage": { "delay": 2500, "message": "The hall's next." } },
             { "eventPattern": "global_variable_changed:gallery_shutter_cut", "condition": "value === true && globalVars.voltage_outcome === 'by_hand' && !globalVars.shutter_text_sent && !globalVars.hax_jammed", "onceOnly": true, "setGlobal": { "shutter_text_sent": true }, "sendTimedMessage": { "delay": 2500, "message": "The hall's next." } },
             { "eventPattern": "global_variable_changed:gallery_shutter_cut", "condition": "value === true && !globalVars.shutter_text_sent && !globalVars.hax_jammed", "onceOnly": true, "setGlobal": { "shutter_text_sent": true }, "sendTimedMessage": { "delay": 2500, "message": "Shutter's dead. The hall's next." } },
@@ -2170,7 +2170,12 @@ end
             { "eventPattern": "global_variable_changed:breach_open", "condition": "value === true && !globalVars.hax_jammed", "onceOnly": true, "sendTimedMessage": { "delay": 500, "message": "The blast door's unlocked. Go on through." } },
             { "eventPattern": "door_unlock_attempt", "condition": "data.connectedRoom === 'blast_tunnel' && globalVars.door_scene_done === true && globalVars.flag1_submitted === true && globalVars.pair_back === true && !globalVars.breach_go_said", "bark": "Take the call first." },
             <%# R2-m9: Voltage KO hint, moved from mid-list to the end so no saved once index moves. %>
-            { "eventPattern": "npc_ko:voltage_power", "condition": "globalVars.voltage_outcome !== 'stood_down_print' && globalVars.voltage_outcome !== 'talked_down'", "onceOnly": true, "actions": [ { "type": "hint", "title": "Power room", "message": "Voltage goes down against his own switchgear. You cuff him to the rail." } ] }
+            { "eventPattern": "npc_ko:voltage_power", "condition": "globalVars.voltage_outcome !== 'stood_down_print' && globalVars.voltage_outcome !== 'talked_down'", "onceOnly": true, "actions": [ { "type": "hint", "title": "Power room", "message": "Voltage goes down against his own switchgear. You cuff him to the rail." } ] },
+            <%# MS2 m10-wiring: RETIRED IN PLACE (fix R1 M1): fired on any KO. Replaced by the two attacker-gated mappings appended after it. %>
+            { "eventPattern": "player_ko", "condition": "false", "onceOnly": true, "sendTimedMessage": { "delay": 3000, "message": "That was Sterling's crew. Her deal never covered you. Get up and finish this." } },
+            <%# MS2 m10-wiring fix R1 M1: HaX says whose crew it was, gated on the attacker (data.cause.npcId, player-health.js normaliseDamageSource). One mapping per reinforcement (the engine reads no ||); hax_ko_text_sent is the shared once-flag. %>
+            { "eventPattern": "player_ko", "condition": "data.cause && data.cause.npcId === 'reinforcement_a' && !globalVars.hax_ko_text_sent && !globalVars.hax_jammed", "onceOnly": true, "setGlobal": { "hax_ko_text_sent": true }, "sendTimedMessage": { "delay": 1000, "message": "That was Sterling's crew. She sold you to Zero Day when you trusted her. Get up and finish this." } },
+            { "eventPattern": "player_ko", "condition": "data.cause && data.cause.npcId === 'reinforcement_b' && !globalVars.hax_ko_text_sent && !globalVars.hax_jammed", "onceOnly": true, "setGlobal": { "hax_ko_text_sent": true }, "sendTimedMessage": { "delay": 1000, "message": "That was Sterling's crew. She sold you to Zero Day when you trusted her. Get up and finish this." } }
           ]
         },
 <%# --- Nightshade (RL 2.1): the table on three branches, the van on the silent one. Each copy is its own NPC; all koImmune. door_branch(): shown = triple_agent && shown_file; unshown = triple_agent; arrested = arrested && !ko_before_fate; else silent. --- %>
@@ -2343,8 +2348,8 @@ end
           "id": "kowalczyk_van",
           "displayName": "Halina Kowalczyk 'Lantern'",
           "npcType": "person",
-          <%# Dressing R3: was (2, 4); off van one's bonnet, at its side. %>
-          "position": { "x": 2.2, "y": 4.6 },
+          <%# Dressing R3: was (2, 4); off van one's bonnet, at its side. MS2 m10-wiring: (2.2, 4.6) -> (2.2, 5.6) -> (1.5, 5.9) (fix R1 m3), against van two's north face (the briefing says "Against the second van"), about 48 px clear of hax_post; clear of Nightshade, Malhotra and the minder at its south door. %>
+          "position": { "x": 1.5, "y": 5.9 },
           "spriteSheet": "halina_kowalczyk",
           "spriteTalk": "assets/characters/halina_kowalczyk_talk.png",
           "spriteVisemes": "assets/characters/halina_kowalczyk_visemes.png",
@@ -2358,7 +2363,7 @@ end
             <%= after_end_json.('forward_post') %>
             { "eventPattern": "game_loaded", "condition": "globalVars.m09_recruiter_offer === 'taken' && !globalVars.closing_done", "setVisible": true }
           ],
-          "observations": "Kowalczyk in the second van, cuffed to the rail. She watches the table through the open door."
+          "observations": "Kowalczyk stands cuffed against the second van, watching the table."
         },
         {
           "id": "quintero_post",
@@ -4293,13 +4298,14 @@ not_tethered = '!globalVars.nightshade_tethered'
             { "eventPattern": "door_unlocked", "condition": "data.connectedRoom === 'core' && globalVars.ghost_gift === 'code' && !globalVars.fonoti_ko", "onceOnly": true, "bark": "Who gave out the code?" },
             { "eventPattern": "room_entered:gallery", "condition": "globalVars.imran_outcome === 'talked_round' && globalVars.gallery_camera_blinded === true && !globalVars.fonoti_ko", "onceOnly": true, "delayMs": 4000, "bark": "Where's Farah? She was on till six." },
             { "eventPattern": "conversation_closed:lock_guard", "condition": "globalVars.lock_guard_challenged === true", "targetKnot": "talk" },
-            <%# PX-M4r / PX-m29 (R2 minors): one lock warning at the keypad, said once (lock_warning_said). A follows the shift-code bark above; B and C play once he is known. The share test is split into three exclusive branches (zero_day live, traced, resale only) because conditions take no '||'. %>
-            { "eventPattern": "door_unlock_attempt", "condition": "data.connectedRoom === 'core' && !globalVars.lock_guard_known && !globalVars.fonoti_ko && !globalVars.outer_lock_open && !globalVars.lock_warning_said && globalVars.share_zero_day === 'live'", "onceOnly": true, "delayMs": 3500, "applyOnShow": true, "setGlobal": { "lock_warning_said": true, "lock_warning_spoken": true }, "bark": "And they told me that when that door opens, something gets sent out." },
-            { "eventPattern": "door_unlock_attempt", "condition": "data.connectedRoom === 'core' && !globalVars.lock_guard_known && !globalVars.fonoti_ko && !globalVars.outer_lock_open && !globalVars.lock_warning_said && globalVars.share_zero_day === 'traced'", "onceOnly": true, "delayMs": 3500, "applyOnShow": true, "setGlobal": { "lock_warning_said": true, "lock_warning_spoken": true }, "bark": "And they told me that when that door opens, something gets sent out." },
-            { "eventPattern": "door_unlock_attempt", "condition": "data.connectedRoom === 'core' && !globalVars.lock_guard_known && !globalVars.fonoti_ko && !globalVars.outer_lock_open && !globalVars.lock_warning_said && globalVars.share_zero_day !== 'live' && globalVars.share_zero_day !== 'traced' && globalVars.share_resale === 'live'", "onceOnly": true, "delayMs": 3500, "applyOnShow": true, "setGlobal": { "lock_warning_said": true, "lock_warning_spoken": true }, "bark": "And they told me that when that door opens, something gets sent out." },
-            { "eventPattern": "door_unlock_attempt", "condition": "data.connectedRoom === 'core' && globalVars.lock_guard_known === true && !globalVars.lock_guard_stood_down && !globalVars.lock_guard_challenged && !globalVars.fonoti_ko && !globalVars.outer_lock_open && !globalVars.lock_warning_said && globalVars.share_zero_day === 'live'", "onceOnly": true, "applyOnShow": true, "setGlobal": { "lock_warning_said": true, "lock_warning_spoken": true }, "bark": "Leave that pad alone. They told me that when that door opens, something gets sent out." },
-            { "eventPattern": "door_unlock_attempt", "condition": "data.connectedRoom === 'core' && globalVars.lock_guard_known === true && !globalVars.lock_guard_stood_down && !globalVars.lock_guard_challenged && !globalVars.fonoti_ko && !globalVars.outer_lock_open && !globalVars.lock_warning_said && globalVars.share_zero_day === 'traced'", "onceOnly": true, "applyOnShow": true, "setGlobal": { "lock_warning_said": true, "lock_warning_spoken": true }, "bark": "Leave that pad alone. They told me that when that door opens, something gets sent out." },
-            { "eventPattern": "door_unlock_attempt", "condition": "data.connectedRoom === 'core' && globalVars.lock_guard_known === true && !globalVars.lock_guard_stood_down && !globalVars.lock_guard_challenged && !globalVars.fonoti_ko && !globalVars.outer_lock_open && !globalVars.lock_warning_said && globalVars.share_zero_day !== 'live' && globalVars.share_zero_day !== 'traced' && globalVars.share_resale === 'live'", "onceOnly": true, "applyOnShow": true, "setGlobal": { "lock_warning_said": true, "lock_warning_spoken": true }, "bark": "Leave that pad alone. They told me that when that door opens, something gets sent out." },
+            <%# V3b latch fix: a bark must not read a global its own mapping sets (the condition is re-checked at show time, so the bubble was dropped). A to C (guard not yet known) set lock_warning_barked and read only lock_warning_said (set by ink); D to F (guard known) read both and set nothing. Each is onceOnly and the share branches are exclusive, so the warning is still heard once across all six. No spoken text changed. %>
+            <%# PX-M4r / PX-m29 (R2 minors): one lock warning at the keypad, said once. A follows the shift-code bark above; B and C play once he is known. The share test is split into three exclusive branches (zero_day live, traced, resale only) because conditions take no '||'. %>
+            { "eventPattern": "door_unlock_attempt", "condition": "data.connectedRoom === 'core' && !globalVars.lock_guard_known && !globalVars.fonoti_ko && !globalVars.outer_lock_open && !globalVars.lock_warning_said && globalVars.share_zero_day === 'live'", "onceOnly": true, "delayMs": 3500, "setGlobal": { "lock_warning_barked": true }, "bark": "And they told me that when that door opens, something gets sent out." },
+            { "eventPattern": "door_unlock_attempt", "condition": "data.connectedRoom === 'core' && !globalVars.lock_guard_known && !globalVars.fonoti_ko && !globalVars.outer_lock_open && !globalVars.lock_warning_said && globalVars.share_zero_day === 'traced'", "onceOnly": true, "delayMs": 3500, "setGlobal": { "lock_warning_barked": true }, "bark": "And they told me that when that door opens, something gets sent out." },
+            { "eventPattern": "door_unlock_attempt", "condition": "data.connectedRoom === 'core' && !globalVars.lock_guard_known && !globalVars.fonoti_ko && !globalVars.outer_lock_open && !globalVars.lock_warning_said && globalVars.share_zero_day !== 'live' && globalVars.share_zero_day !== 'traced' && globalVars.share_resale === 'live'", "onceOnly": true, "delayMs": 3500, "setGlobal": { "lock_warning_barked": true }, "bark": "And they told me that when that door opens, something gets sent out." },
+            { "eventPattern": "door_unlock_attempt", "condition": "data.connectedRoom === 'core' && globalVars.lock_guard_known === true && !globalVars.lock_guard_stood_down && !globalVars.lock_guard_challenged && !globalVars.fonoti_ko && !globalVars.outer_lock_open && !globalVars.lock_warning_said && !globalVars.lock_warning_barked && globalVars.share_zero_day === 'live'", "onceOnly": true,"bark": "Leave that pad alone. They told me that when that door opens, something gets sent out." },
+            { "eventPattern": "door_unlock_attempt", "condition": "data.connectedRoom === 'core' && globalVars.lock_guard_known === true && !globalVars.lock_guard_stood_down && !globalVars.lock_guard_challenged && !globalVars.fonoti_ko && !globalVars.outer_lock_open && !globalVars.lock_warning_said && !globalVars.lock_warning_barked && globalVars.share_zero_day === 'traced'", "onceOnly": true,"bark": "Leave that pad alone. They told me that when that door opens, something gets sent out." },
+            { "eventPattern": "door_unlock_attempt", "condition": "data.connectedRoom === 'core' && globalVars.lock_guard_known === true && !globalVars.lock_guard_stood_down && !globalVars.lock_guard_challenged && !globalVars.fonoti_ko && !globalVars.outer_lock_open && !globalVars.lock_warning_said && !globalVars.lock_warning_barked && globalVars.share_zero_day !== 'live' && globalVars.share_zero_day !== 'traced' && globalVars.share_resale === 'live'", "onceOnly": true,"bark": "Leave that pad alone. They told me that when that door opens, something gets sent out." },
             { "eventPattern": "door_unlock_attempt", "condition": "data.connectedRoom === 'core' && globalVars.lock_guard_known === true && !globalVars.lock_guard_stood_down && !globalVars.lock_guard_challenged && !globalVars.fonoti_ko && !globalVars.outer_lock_open && globalVars.share_zero_day !== 'live' && globalVars.share_zero_day !== 'traced' && globalVars.share_resale !== 'live'", "onceOnly": true, "bark": "Leave that pad alone." }
           ],
           "observations": "A big man walking the walkway slowly, a code card clipped to his belt."
@@ -4593,7 +4599,7 @@ not_tethered = '!globalVars.nightshade_tethered'
             { "eventPattern": "global_variable_changed:wren_down", "condition": "value === true && globalVars.ending === ''", "conversationMode": "person-chat", "targetKnot": "core_router", "delayMs": 1500 },
             { "eventPattern": "room_entered:core", "condition": "globalVars.wren_fight_lost === true && !globalVars.wren_down && globalVars.ending === ''", "conversationMode": "person-chat", "targetKnot": "core_router", "delayMs": 1500 },
             { "eventPattern": "room_entered:core", "condition": "globalVars.release_fired === true && !globalVars.tess_fired_said && globalVars.ending === '' && !globalVars.wren_fight_live", "conversationMode": "person-chat", "targetKnot": "core_router", "delayMs": 1500 },
-            { "eventPattern": "global_variable_changed:reach_late", "condition": "value === true && globalVars.ending === ''", "conversationMode": "person-chat", "targetKnot": "core_router" },
+            { "eventPattern": "global_variable_changed:reach_late", "condition": "false", "conversationMode": "person-chat", "targetKnot": "core_router" },
             <%# U19 / R1 M1: say the purge is off inside the open reach chat. Appended last. %>
             { "eventPattern": "global_variable_changed:purge_disarmed", "condition": "value === true && globalVars.ending === ''", "conversationMode": "person-chat", "targetKnot": "reach_purge_off" }
           ],
@@ -4880,10 +4886,10 @@ m10_imports.keys.each { |from| import_rows << { 'from' => from, 'completed' => "
     "cracker_rack_seen": false,
     "tess_loose": "",
     "shutter_text_sent": false,
+    "hax_ko_text_sent": false,
     "hax_lock_rule_told": false,
     "stair_toast_sent": false,
     "breach_go_said": false,
-    "wendell_funeral_said": false,
     "imran_sheet_explained": false,
     "tess_loose2_said": false,
     "trace_loss_told": false,
@@ -4930,7 +4936,7 @@ m10_imports.keys.each { |from| import_rows << { 'from' => from, 'completed' => "
     "at_keypad": false,
     "lock_guard_challenged": false,
     "lock_warning_said": false,
-    "lock_warning_spoken": false,
+    "lock_warning_barked": false,
     "kettle_guard_met": false,
     "wanted_photo_read": false,
     "lock_guard_known": false,
@@ -5075,14 +5081,10 @@ m10_imports.keys.each { |from| import_rows << { 'from' => from, 'completed' => "
       "startOnGlobal": "tess_reaching",
       "delayMs": 10000,
       "cancelOnGlobal": "ending",
-      "condition": "globalVars.ending === '' && !globalVars.purge_disarmed",
-      "setGlobal": { "reach_late": true },
-      "actions": [ { "type": "lighting_dip", "level": 0.2, "ms": 3000 } ]
+      "condition": "globalVars.ending === '' && !globalVars.purge_disarmed"
     },
     {
       "id": "purge_disarm",
-      "label": "PURGE OFF",
-      "showCountdown": false,
       "startOnGlobal": "tess_reaching",
       "delayMs": 5000,
       "cancelOnGlobal": "ending",

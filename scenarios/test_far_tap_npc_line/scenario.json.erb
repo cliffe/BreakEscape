@@ -1,0 +1,34 @@
+{
+  "scenario_id": "test_far_tap_npc_line",
+  "scenario_name": "Test: far tap past a standing NPC",
+  "scenario_brief": "Engine test for the far-tap replan (EH1). One open floor room with one standing NPC. Tap a floor point on the far side of her along a straight line: the direct walk meets her, stalls, replans round her and must arrive. Not a mission.",
+  "endGoal": "Engine test only.",
+  "startRoom": "line_floor",
+  "startPosition": {
+    "x": 8,
+    "y": 8
+  },
+  "rooms": {
+    "line_floor": {
+      "type": "room_lodge_undercroft",
+      "door_sign": "Open floor",
+      "connections": {},
+      "npcs": [
+        {
+          "id": "line_ruth",
+          "displayName": "Ruth Line",
+          "npcType": "person",
+          "position": {
+            "x": 5,
+            "y": 4
+          },
+          "spriteSheet": "ruth_adeyemi",
+          "storyPath": "scenarios/test_far_tap_npc_line/ink/reach_npc.ink.json",
+          "currentKnot": "start",
+          "_comment": "Standing still on open floor, on the straight line between the two tap points"
+        }
+      ],
+      "objects": []
+    }
+  }
+}

@@ -11,6 +11,7 @@ import { tmpdir } from 'node:os';
 import { spawnSync } from 'node:child_process';
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { rubySync } from './helpers/ruby-preload.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = join(here, '../..');
@@ -32,7 +33,7 @@ const script = `$stdout = File.open(File::NULL, 'w'); $stderr = File.open(File::
   require ${JSON.stringify(join(root, 'scripts/validate_scenario.rb'))}
   json, = render_erb_to_json(${JSON.stringify(join(DIR, 'scenario.json.erb'))})
   STDOUT.puts JSON.generate(json)`;
-const r = spawnSync('ruby', ['-e', script], { encoding: 'utf8', maxBuffer: 1 << 26 });
+const r = rubySync(['-e', script], { encoding: 'utf8', maxBuffer: 1 << 26 });
 assert.equal(r.status, 0, r.stderr);
 const SC = JSON.parse(r.stdout.trim().split('\n').pop());
 const findAll = (n, f, out = []) => {
@@ -78,6 +79,8 @@ test('flag 2 accepted: the global is set, find_zds_invoice completes, flag 4 tas
     assert.ok(msg, 'the invoice text is queued');
     const now = Date.now() - t.m.gameStartTime;
     assert.ok(Math.abs(msg.triggerTime - now - 5000) < 500, 'about 5 s after the event');
+    assert.equal(msg.waitUntilIdle, true, 'R3 m5: held until the player leaves the VM terminal or CyberChef');
+    assert.ok(!msg.maxWaitMs, 'default cap (no maxWaitMs)');
 });
 
 test('reconcile: the same event with _reconcile still sets the global and, through it, completes the aim task', async () => {

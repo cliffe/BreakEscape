@@ -1,0 +1,22 @@
+{
+  "key": "2023a8e836af7ad5db531f1d99fb2e9c",
+  "npc": "the_architect",
+  "text": "You found the real Austin numbers. Then you know Austin was the real target, and your team is in Washington.",
+  "delivery": "calm, unhurried, as though discussing the weather",
+  "voice": "Sadaltager",
+  "style": "ENTROPY's planner, a man in his sixties, on a handset he took without being invited. Deliberately unplaceable -- an educated, faintly mid-Atlantic English with every regional marker sanded off, which could be Western European or North American; keep it consistent throughout. Low pitch that never lifts; quiet, slow, deliberate pace with a lecturer's precision. Faintly amused. Nothing that happens tonight surprises him, including losing.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m07_architects_gambit",
+  "source": "generate",
+  "generated": "2026-12-19",
+  "recorded_at": "2026-12-19T21:43:28Z",
+  "voice_fx": {
+    "preset": "entropy-comms",
+    "recipe": "entropy-comms-b-2026-11-24",
+    "clean": "clean/2023a8e836af7ad5db531f1d99fb2e9c.mp3",
+    "clean_md5": "4467ca528ac6fb619dca0cef159a9fc6",
+    "baked_md5": "d449b665c476675118351f2d4fa4e3f5",
+    "baked": "2026-12-19"
+  }
+}

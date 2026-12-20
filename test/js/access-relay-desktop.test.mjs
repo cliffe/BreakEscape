@@ -64,6 +64,11 @@ const { PcSessions } = await imp('systems/pc-sessions.js');
 const { Keyring } = await imp('systems/keyring.js');
 const { ContainerMinigame, folderRouteQuery } = await imp('minigames/container/container-minigame.js');
 const { endedAssistMessage, RELAY_FOLDER_UNAVAILABLE_TEXT } = await imp('utils/remote-host-text.js');
+// unlock-system.js loads captures.js and conditional-text.js by dynamic import (keyring.js and remote-host-text.js
+// are imported above). Load them here, before any test: a module's first import reads it from disk, and under
+// load that read can outlast settle()'s few timer turns, so the sign-in screen opened after test 14's assertions had run.
+await imp('systems/captures.js');
+await imp('utils/conditional-text.js');
 
 const startAction = (id) => { document.querySelector('.pc-start-btn').click(); document.getElementById(`pc-start-${id}`).click(); };
 const settle = async (n = 4) => { for (let i = 0; i < n; i++) await new Promise(r => setTimeout(r, 0)); };

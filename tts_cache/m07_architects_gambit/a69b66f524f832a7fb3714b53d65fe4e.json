@@ -1,0 +1,13 @@
+{
+  "key": "a69b66f524f832a7fb3714b53d65fe4e",
+  "npc": "closing_debrief",
+  "text": "Agent, look at me. Eight point four million people have power. He planned for you. You still held the grid.",
+  "voice": "Charon",
+  "style": "SAFETYNET director reading a night that has already happened. Consistent British Received Pronunciation accent throughout -- do not shift to any other accent. Low, deliberate, unhurried even under a countdown. He does not raise his voice and he does not soften anything.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m07_architects_gambit",
+  "source": "generate",
+  "generated": "2026-12-19",
+  "recorded_at": "2026-12-19T21:44:32Z"
+}

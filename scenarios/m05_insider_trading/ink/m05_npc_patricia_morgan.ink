@@ -532,21 +532,35 @@ Patricia Morgan: Ruth. Why?
     ~ hub_quiet = true
     #exit_conversation
     -> hub
+// N5 (R4): an always-on exit, so a closed chat is never forced into a wrong reason.
++ [Not yet. I want to check something first.]
+    Patricia Morgan: Do. I won't write a word until you're sure.
+    ~ hub_quiet = true
+    #exit_conversation
+    -> hub
 
 === halloran_motive ===
 {halloran_accused or torres_identified: -> hub}
 #speaker:patricia_morgan
 + [She wants the research published, and the CEO blocked her.]
     -> accuse_halloran_suspend
-+ [TalentStack sat with her in Zurich last September.]
++ {found_halloran_vetting} [TalentStack approached her at a conference in Switzerland last September.]
     -> accuse_halloran_suspend
 + [The spare is hers. She wants the night log left unread.]
     -> accuse_halloran_suspend
-+ {found_halloran_vetting} [Her vetting file says a recruiter approached her. They got to her.]
-    ~ patricia_influence -= 1
-    #influence_decreased
-    Patricia Morgan: She reported it herself within eleven days. That's a flag, not a sale.
-    -> reason_wrong
+// N6 (R4): the near-duplicate "vetting file says a recruiter approached her"
+// option is dropped; it was rejected for the same fact the option above accepts.
+// N5 (R4): always-on exits, cost-free.
++ {not found_halloran_vetting} [I'd better read the files first.]
+    Patricia Morgan: Do. I won't write a word until you're sure.
+    ~ hub_quiet = true
+    #exit_conversation
+    -> hub
++ {found_halloran_vetting} [Not yet. I need to think it through.]
+    Patricia Morgan: Do. I won't write a word until you're sure.
+    ~ hub_quiet = true
+    #exit_conversation
+    -> hub
 
 === accuse_halloran_suspend ===
 {halloran_accused or torres_identified: -> hub}

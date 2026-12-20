@@ -8,9 +8,10 @@ import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
+import { rubySync } from './helpers/ruby-preload.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '../..');
-const ruby = spawnSync('ruby', ['--version']);
+const ruby = rubySync(['--version']);
 const skip = ruby.status !== 0 && 'ruby not found';
 const env = { ...process.env, LANG: 'C.UTF-8' };
 
@@ -21,7 +22,7 @@ function issues(scenario, built = BUILT) {
     const script = `require ${JSON.stringify(join(root, 'scripts/validate_scenario.rb'))}
       built = JSON.parse(${JSON.stringify(JSON.stringify(built))})
       puts JSON.generate(check_network_ops(JSON.parse(STDIN.read), built: built))`;
-    const r = spawnSync('ruby', ['-e', script], { input: JSON.stringify(scenario), encoding: 'utf8', env });
+    const r = rubySync(['-e', script], { input: JSON.stringify(scenario), encoding: 'utf8', env });
     assert.equal(r.status, 0, r.stderr);
     return JSON.parse(r.stdout.trim().split('\n').pop());
 }
@@ -125,7 +126,7 @@ test('not built: grants and needs.session on a weakness, techniques and techniqu
 test('the shipped table has N13, N14 and N15 built (steps 5, 8 and 13)', { skip }, () => {
     const script = `require ${JSON.stringify(join(root, 'scripts/validate_scenario.rb'))}
       puts JSON.generate(NETWORK_OPS_BUILT)`;
-    const r = spawnSync('ruby', ['-e', script], { encoding: 'utf8', env });
+    const r = rubySync(['-e', script], { encoding: 'utf8', env });
     assert.equal(r.status, 0, r.stderr);
     assert.deepEqual(JSON.parse(r.stdout.trim().split('\n').pop()), { N13: true, N14: true, N15: true });
 });
@@ -285,7 +286,7 @@ test('warning: a product that holds a real product name, as a whole word, any ca
 test('products: the injected list is used', { skip }, () => {
     const script = `require ${JSON.stringify(join(root, 'scripts/validate_scenario.rb'))}
       puts JSON.generate(check_network_ops(JSON.parse(STDIN.read), built: { 'N13' => true, 'N14' => true, 'N15' => true }, products: ['inkwell']))`;
-    const r = spawnSync('ruby', ['-e', script], { input: JSON.stringify(clean()), encoding: 'utf8', env });
+    const r = rubySync(['-e', script], { input: JSON.stringify(clean()), encoding: 'utf8', env });
     assert.equal(r.status, 0, r.stderr);
     assertHas(warnings(JSON.parse(r.stdout.trim().split('\n').pop())), "real product name 'inkwell'");
 });

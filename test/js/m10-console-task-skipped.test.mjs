@@ -9,6 +9,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { dirname, join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { JSDOM } from 'jsdom';
+import { rubySync } from './helpers/ruby-preload.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '../..');
 const js = join(root, 'public/break_escape/js');
@@ -17,7 +18,7 @@ const script = `require 'json'; require 'erb'
 require ${JSON.stringify(join(root, 'lib/break_escape/scenario_binding'))}
 b = BreakEscape::ScenarioBinding.new({}).get_binding
 puts ERB.new(File.read(${JSON.stringify(join(root, 'scenarios/m10_full_disclosure/scenario.json.erb'))})).result(b)`;
-const r = spawnSync('ruby', ['-e', script], { encoding: 'utf8', maxBuffer: 1 << 28 });
+const r = rubySync(['-e', script], { encoding: 'utf8', maxBuffer: 1 << 28 });
 const ruby = r.status === 0;
 const scenario = ruby ? JSON.parse(r.stdout) : null;
 

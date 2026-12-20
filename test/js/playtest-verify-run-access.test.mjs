@@ -7,6 +7,7 @@ import assert from 'node:assert/strict';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import { spawnSync } from 'node:child_process';
+import { rubySync } from './helpers/ruby-preload.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = join(here, '..', '..');
@@ -16,7 +17,7 @@ const root = join(here, '..', '..');
 const PLAIN_RUBY_ENV = { ...process.env, RUBYOPT: (process.env.RUBYOPT || '').replace(/-r\S*bundler\/setup\S*/g, '').trim() };
 
 function verify(args, playerState = {}, env = {}) {
-  const r = spawnSync('ruby', ['-r', join(here, 'fixtures', 'verify-run-stub.rb'), join(root, 'tools/playtest/verify-run.rb'), ...args],
+  const r = rubySync(['-r', join(here, 'fixtures', 'verify-run-stub.rb'), join(root, 'tools/playtest/verify-run.rb'), ...args],
     { env: { ...PLAIN_RUBY_ENV, STUB_FLAGS: '', STUB_PLAYER_STATE: JSON.stringify(playerState), ...env }, encoding: 'utf8' });
   return { status: r.status, out: r.stdout + r.stderr };
 }

@@ -41,7 +41,7 @@ export function makeValidate(probeName) {
             erbText = erbText.replace('scenarios/eh_lodge/ink/ded_l_wrona.json', `tmp/${probeName}/wrona_probe.json`);
         }
         writeFileSync(file, erbText);
-        const r = spawnSync('ruby', [join(root, 'scripts/validate_scenario.rb'), file], { encoding: 'utf8', cwd: root, env: { ...process.env, LANG: 'C.UTF-8' } });
+        const r = spawnSync('ruby', [join(root, 'scripts/validate_scenario.rb'), file, '--no-graph'], { encoding: 'utf8', cwd: root, env: { ...process.env, LANG: 'C.UTF-8' } });
         return (r.stdout + r.stderr).split('\n').filter((l) => l.includes('DL53'));
     };
 }

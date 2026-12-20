@@ -188,7 +188,7 @@ test('the panel lists held cards with name, summary and works-on line, and nothi
     assert.equal(a.querySelector('.network-technique-select').textContent, 'Factory defaults page');
     assert.equal(a.querySelector('.network-technique-summary').textContent, 'A page of factory sign-ins.');
     assert.equal(a.querySelector('.network-technique-works').textContent, 'Default login');
-    assert.equal(q('[data-technique="old_firmware"] .network-technique-works').textContent, 'Out of date · Brackley PrintPanel · versions 1.9, 2.0');
+    assert.equal(q('[data-technique="old_firmware"] .network-technique-works').textContent, 'Unpatched · Brackley PrintPanel · versions 1.9, 2.0');
     assert.equal(q('[data-techniques]').querySelector('.network-technique-use [data-action="use"]').disabled, true, 'Use waits for a pair');
     // fit is not in the DOM before Use: no finding or card element names the other
     const findingHtml = q('[data-finding="f1"]').outerHTML;

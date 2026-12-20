@@ -1,0 +1,13 @@
+{
+  "key": "919f9390cf7e5056587a9e7237596767",
+  "npc": "duty_guard_b",
+  "text": "That's the name on tonight's list. Go on, then. Fast.",
+  "voice": "Laomedeia",
+  "style": "Hired night security in a converted Montana bunker. Consistent General American accent throughout -- do not shift to any other accent. Flat, alert, paid not to ask questions.",
+  "language": "en-US",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m10_full_disclosure",
+  "source": "generate",
+  "generated": "2026-12-20",
+  "recorded_at": "2026-12-20T02:54:41Z"
+}

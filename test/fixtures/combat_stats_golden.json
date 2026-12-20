@@ -1574,7 +1574,8 @@
    "defaultNpcs": [
     "agent_0x99",
     "briefing_cutscene",
-    "closing_debrief_person"
+    "closing_debrief_person",
+    "derek_lawson_walkon"
    ]
   },
   "m02_ransomed_trust": {
@@ -5298,6 +5299,21 @@
     "tcw_guard"
    ]
   },
+  "test_call_over_popup": {
+   "fightDifficulty": "story",
+   "hostile": {},
+   "defaultNpcs": [
+    "caller"
+   ]
+  },
+  "test_call_third_party": {
+   "fightDifficulty": "story",
+   "hostile": {},
+   "defaultNpcs": [
+    "agent_0x99",
+    "agent_vector"
+   ]
+  },
   "test_calm_after_leash": {
    "fightDifficulty": "standard",
    "hostile": {
@@ -5639,9 +5655,75 @@
      "restMs": 1750,
      "openAfterSwingMs": 700,
      "glanceFloor": null
+    },
+    "ambusher": {
+     "chaseSpeed": 90,
+     "fleeSpeed": 180,
+     "aggroDistance": 160,
+     "chaseRange": 400,
+     "pauseToAttack": true,
+     "leash": false,
+     "chaseAcrossRooms": false,
+     "startHostile": false,
+     "influenceThreshold": -50,
+     "fightStyle": null,
+     "maxHP": 100,
+     "currentHP": 100,
+     "startHP": null,
+     "attackDamage": 4,
+     "attackRange": 32,
+     "attackCooldown": 2000,
+     "attackDamageResolved": 4,
+     "bystander": false,
+     "poise": 25,
+     "staggerMs": 700,
+     "guardReactivity": 0.5,
+     "guardBreakAt": 30,
+     "restMs": 750,
+     "openAfterSwingMs": 700,
+     "glanceFloor": null
     }
    },
-   "defaultNpcs": []
+   "defaultNpcs": [
+    "hotline",
+    "tipster"
+   ]
+  },
+  "test_combat_ko": {
+   "fightDifficulty": "standard",
+   "hostile": {
+    "ambusher": {
+     "chaseSpeed": 90,
+     "fleeSpeed": 180,
+     "aggroDistance": 120,
+     "chaseRange": 200,
+     "pauseToAttack": true,
+     "leash": false,
+     "chaseAcrossRooms": false,
+     "startHostile": true,
+     "influenceThreshold": -50,
+     "fightStyle": null,
+     "maxHP": 30,
+     "currentHP": 30,
+     "startHP": null,
+     "attackDamage": 4,
+     "attackRange": 32,
+     "attackCooldown": 2000,
+     "attackDamageResolved": 4,
+     "bystander": false,
+     "poise": 25,
+     "staggerMs": 700,
+     "guardReactivity": 0.5,
+     "guardBreakAt": 30,
+     "restMs": 750,
+     "openAfterSwingMs": 700,
+     "glanceFloor": null
+    }
+   },
+   "defaultNpcs": [
+    "chief",
+    "tipster"
+   ]
   },
   "test_complex_multidirection": {
    "fightDifficulty": "story",
@@ -5826,6 +5908,14 @@
     "hax"
    ]
   },
+  "test_ending_warning_once": {
+   "fightDifficulty": "story",
+   "hostile": {},
+   "defaultNpcs": [
+    "closer",
+    "hax"
+   ]
+  },
   "test_event_cascade": {
    "fightDifficulty": "story",
    "hostile": {},
@@ -5840,6 +5930,13 @@
    "hostile": {},
    "defaultNpcs": [
     "reed"
+   ]
+  },
+  "test_far_tap_npc_line": {
+   "fightDifficulty": "story",
+   "hostile": {},
+   "defaultNpcs": [
+    "line_ruth"
    ]
   },
   "test_finale_calls_credits": {
@@ -6778,6 +6875,11 @@
     "quay_walker"
    ]
   },
+  "test_pc_desktop_observations": {
+   "fightDifficulty": "story",
+   "hostile": {},
+   "defaultNpcs": []
+  },
   "test_pc_desktop_return": {
    "fightDifficulty": "story",
    "hostile": {},
@@ -6831,6 +6933,7 @@
     "caller_decline",
     "caller_forced",
     "caller_hold",
+    "caller_once",
     "caller_patient",
     "caller_popup",
     "caller_queue",
@@ -6844,6 +6947,7 @@
     "desk_line",
     "guard",
     "hidden_contact",
+    "leaver",
     "legacy_voiced",
     "texter",
     "timed_caller"
@@ -7396,6 +7500,13 @@
    "hostile": {},
    "defaultNpcs": []
   },
+  "test_reopen_counter": {
+   "fightDifficulty": "story",
+   "hostile": {},
+   "defaultNpcs": [
+    "reopen_ruth"
+   ]
+  },
   "test_reply_board": {
    "fightDifficulty": "story",
    "hostile": {},
@@ -7886,6 +7997,16 @@
    "fightDifficulty": "story",
    "hostile": {},
    "defaultNpcs": []
+  },
+  "test_vish_keys": {
+   "fightDifficulty": "story",
+   "hostile": {},
+   "defaultNpcs": [
+    "vish_clerk",
+    "vish_guard",
+    "vish_line",
+    "vish_owner"
+   ]
   },
   "test_voice_fx": {
    "fightDifficulty": "story",

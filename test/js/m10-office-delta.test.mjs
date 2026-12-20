@@ -10,14 +10,15 @@ import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { rubySync } from './helpers/ruby-preload.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '../..');
 const PLAIN_RUBY_ENV = { ...process.env, RUBYOPT: (process.env.RUBYOPT || '').replace(/-r\S*bundler\/setup\S*/g, '').trim() };
-const ruby = spawnSync('ruby', ['--version']);
+const ruby = rubySync(['--version']);
 const skip = ruby.status !== 0 && 'ruby not found';
 
 function render() {
-    const r = spawnSync('ruby', ['-I', join(root, 'lib'), '-rjson', '-e',
+    const r = rubySync(['-I', join(root, 'lib'), '-rjson', '-e',
         `require "break_escape/scenario_binding"; puts BreakEscape::ScenarioBinding.render(File.read(ARGV[0]), {})`,
         join(root, 'scenarios/m10_full_disclosure/scenario.json.erb')], { env: PLAIN_RUBY_ENV, cwd: root, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
     assert.equal(r.status, 0, r.stderr);

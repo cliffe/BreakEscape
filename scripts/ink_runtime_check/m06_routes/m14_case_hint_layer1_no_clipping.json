@@ -1,0 +1,7 @@
+{"steps":[
+{"note":"M14: layer 1 leaves the deduction to the player: his own print, from something he keeps close, and no clipping."},
+{"set":{"guard_resolved":true,"signing_case_tried":true}},
+{"talk":"phone","picks":["signing case wants a thumbprint","I'm good for now"]},
+{"said":["It's his own print it wants"]},
+{"notSaid":["press clipping","framed"]}
+]}

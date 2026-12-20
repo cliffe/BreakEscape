@@ -9,9 +9,10 @@ import { readFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
+import { rubySync } from './helpers/ruby-preload.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
-const skip = spawnSync('ruby', ['-e', 'require "json"'], { encoding: 'utf8' }).status !== 0 ? 'ruby is not available' : false;
+const skip = rubySync(['-e', 'require "json"'], { encoding: 'utf8' }).status !== 0 ? 'ruby is not available' : false;
 
 test('the stats golden matches the engine resolvers over every scenario', { skip }, async () => {
   const { dump, GOLDEN } = await import(join(here, '../../tools/combat-stats-dump.mjs'));

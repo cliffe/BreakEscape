@@ -1,0 +1,21 @@
+{
+  "key": "b8b96dbcc85bbff47462471cd1f7689e",
+  "npc": "the_architect",
+  "text": "You'll have to name all three, eventually, to your director, by morning.",
+  "voice": "Sadaltager",
+  "style": "ENTROPY's planner, a man in his sixties, on a handset he took without being invited. Deliberately unplaceable -- an educated, faintly mid-Atlantic English with every regional marker sanded off, which could be Western European or North American; keep it consistent throughout. Low pitch that never lifts; quiet, slow, deliberate pace with a lecturer's precision. Faintly amused. Nothing that happens tonight surprises him, including losing.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m07_architects_gambit",
+  "source": "generate",
+  "generated": "2026-12-19",
+  "recorded_at": "2026-12-19T21:43:41Z",
+  "voice_fx": {
+    "preset": "entropy-comms",
+    "recipe": "entropy-comms-b-2026-11-24",
+    "clean": "clean/b8b96dbcc85bbff47462471cd1f7689e.mp3",
+    "clean_md5": "2062f7d862901295bf9b7b4c9a88e9a9",
+    "baked_md5": "7b1939c69b714ff9e0faf646aaacf919",
+    "baked": "2026-12-19"
+  }
+}

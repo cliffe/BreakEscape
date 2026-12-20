@@ -13,11 +13,24 @@
  *
  * Kept free of imports so it can be tested in isolation.
  *
- * The phone is the exception (m07 U12, 2026-10-17): a hit leaves it open, with
+ * The phone is the exception (m07 U12, 2026-10-17): a later hit leaves it open, with
  * a notice giving the HP left, so HaX's fight texts can be read mid-fight.
  * Hostile NPCs keep attacking while it is open (npc-attack-guard.js), so it is
  * no shield: the player pays for reading in hits, and Esc closes it to fight.
  * A knockout still closes it, so the KO screen isn't under the phone.
+ *
+ * The first hit closes the phone ("first hit closes the phone", m09 PX postmerge238, 20 Dec 2026).
+ * A phone chat that is open when a hostile NPC starts hitting (m09 "Grab his arm") showed only toasts,
+ * and a player who did not know about Esc died without seeing the threat. So a phone (or a Notepad or
+ * Casebook over a call) that was opened in peace closes on the first hit, through the same complete(false)
+ * as the low-HP close, and the notice says "You're under attack!". "Opened in peace" is recorded when it
+ * opens (noteMinigameOpened: no hit on the player within COMBAT_QUIET_MS). One opened during a fight, on
+ * purpose, keeps the U12 behaviour above (it stays open, however slowly the hitter swings; the low-HP and
+ * KO closes still apply). A cutscene phone chat keeps its own behaviour.
+ *
+ * A call cut by that close is not lost. Esc ends a call as "End call", but a hit is not the player's
+ * choice, so the phone ringer (phone-ringer.js finishCall, hit-cut branch) holds an answered, non-forced
+ * call and rings it again from its knot once the fight is quiet, as it does for a forced call.
  *
  * @param {number} amount - damage dealt (only amount > 0 counts)
  * @param {object} [deps] - overridable for tests; deps.ko: this hit knocked
@@ -61,6 +74,8 @@ export function lastPlayerHitAtWall() {
 
 /** How long after the last hit on the player a fight still counts as on (performance clock ms). */
 export const COMBAT_QUIET_MS = 4000;
+/** A phone opened mid-fight counts as opened in peace again once the last hit on the player is this old. */
+export const OPENED_IN_FIGHT_EXPIRY_MS = COMBAT_QUIET_MS * 2.5;
 /** A chaser that stops chasing keeps the fight on this long (no flicker at the aggro edge). */
 export const COMBAT_LINGER_MS = 1500;
 /** A fight held only by a chaser that is getting nowhere (not reaching the player's room, not moving) stops counting after this long, and stays stopped for the rest of that run: the hit window then rules. */
@@ -75,6 +90,7 @@ let lastChaserAt = -Infinity;   // the last sample that saw a chaser
 let cappedRun = false;     // the cap has fired in this run; only a new run (a gap over the linger), a chaser newly reaching the player's room, or a room chaser that is making progress clears it
 const chaserAnchors = new Map();   // npcId -> { x, y, t } where that chaser's sprite was last anchored
 let roomIds = new Set();   // npcIds that were 'room' chasers in the last sample
+let lastChaserIds = new Set();   // npcIds of every chaser in the last sample that had any (a won fight ends the linger at once)
 const rangeSince = new Map();   // npcId -> when that hostile was first seen in range (hostileInRangeOfPlayer's cap)
 
 /** Forget the chase run, the linger, the latch and the anchors. Nothing in the game calls it (a new run clears them anyway, after any gap over the linger); it is for tests. */
@@ -84,6 +100,7 @@ export function resetCombatState() {
   cappedRun = false;
   chaserAnchors.clear();
   roomIds = new Set();
+  lastChaserIds = new Set();
   rangeSince.clear();
 }
 
@@ -173,12 +190,65 @@ function inAttackRange(behavior, deps) {
 }
 
 /**
+ * Is there no hostile NPC left that could land a hit on the player right now? Callers pass this
+ * only when nothing is chasing the player (any room), so what is left to check is an awake hostile
+ * in the player's room in any state (idle, winding up, resting between swings). One that is KO'd,
+ * hidden by a mapping, or dormant (a previewed room, as in anyHostilesAlive) does not count. A
+ * hostile left awake in another room does not either: to reach the player it has to start a chase,
+ * and collectChasers sees that on the next sample, so the hold returns the moment it does. With no
+ * hostile system or behaviours to ask, false, so the quiet window applies.
+ * @param {object} [deps] - overridable for tests: behaviors, hostileSystem, npcManager, playerRoom,
+ *   roomDormancy
+ */
+function noThreatInRoom(deps = {}) {
+  const w = typeof window !== 'undefined' ? window : {};
+  const hostile = deps.hostileSystem ?? w.npcHostileSystem;
+  const behaviors = deps.behaviors ?? w.npcBehaviorManager?.behaviors;
+  if (!hostile || !behaviors) return false;
+  const manager = deps.npcManager ?? w.npcManager;
+  const dormancy = deps.roomDormancy ?? w.roomDormancy;
+  const playerRoom = deps.playerRoom ?? w.currentPlayerRoom;
+  const list = typeof behaviors.values === 'function' ? behaviors.values() : behaviors;
+  for (const behavior of list) {
+    if (!behavior) continue;
+    const id = behavior.npcId;
+    try {
+      if (!hostile.isNPCHostile?.(id) || hostile.isNPCKO?.(id)) continue;
+      if (manager?.isHiddenByMapping?.(id)) continue;
+      if (dormancy?.isNpcDormant?.(id)) continue;
+      // An unplaced behaviour has roomId 'unknown' (npc-behavior.js): count it as here, not elsewhere.
+      const otherRoom = typeof playerRoom === 'string' && behavior.roomId && behavior.roomId !== 'unknown'
+        && behavior.roomId !== playerRoom;
+      if (otherRoom) continue;
+      return false;
+    } catch (err) { return false; }
+  }
+  return true;
+}
+
+/** Is every NPC that was chasing in the last sample now KO'd, hidden by a mapping or no longer hostile? True with none. */
+function chasersAllDown(deps = {}) {
+  const w = typeof window !== 'undefined' ? window : {};
+  const hostile = deps.hostileSystem ?? w.npcHostileSystem;
+  const manager = deps.npcManager ?? w.npcManager;
+  for (const id of lastChaserIds) {
+    try {
+      const up = hostile?.isNPCHostile?.(id) && !hostile.isNPCKO?.(id) && !manager?.isHiddenByMapping?.(id);
+      if (up) return false;
+    } catch (err) { return false; }
+  }
+  return true;
+}
+
+/**
  * True while the player is in a fight: a live hostile NPC is chasing the player, in any room (its
  * chase state covers the attack swing) or the player took a hit in the last COMBAT_QUIET_MS.
  * Scripted phone chats and calls wait on this (npc-manager.js _queueScriptedConversation,
  * phone-ringer-dom.js ringBlocked): a popup that locks the world mid-fight leaves the player
- * unable to fight or flee (m04 playtest). Three limits keep a hold from outlasting the fight:
- * a chaser has to be hostile, awake and in chase state (a hostile that gave up stops counting), the chase term
+ * unable to fight or flee (m04 playtest). These limits keep a hold from outlasting the fight:
+ * a chaser has to be hostile, awake and in chase state (a hostile that gave up stops counting), a won fight ends the
+ * hold at once (nothing chasing and no awake, visible, non-dormant hostile in the player's room: the hit window and
+ * the linger no longer apply, even if a hostile is left awake in another room), the chase term
  * lingers COMBAT_LINGER_MS after the last sighting so a leashed guard flipping at its edge does
  * not stutter the hold, and a chase that reaches the player (a chaser in the player's room that
  * can get to them) counts while it makes progress: it moves (net movement, see
@@ -227,6 +297,7 @@ export function playerInCombat(deps = {}) {
       }
     }
     roomIds = nowRoom;
+    lastChaserIds = present;
     // A chaser newly in the player's room, or one there that is closing or fighting, clears a latch
     if (roomProgress) { chaseRunStart = t; cappedRun = false; }
     else if (reachProgress && !cappedRun) chaseRunStart = t;
@@ -234,6 +305,14 @@ export function playerInCombat(deps = {}) {
     lastChaserAt = t;
   } else if (chaseRunStart && t - lastChaserAt > COMBAT_LINGER_MS) {
     chaseRunStart = 0;
+  }
+  // Nothing is chasing the player and no awake hostile is in the player's room: the quiet window
+  // and the linger are there to cover a fight still going, and none is. Every hit on the player
+  // comes from a hostile NPC, so with none able to reach them nothing can land another one.
+  // A chaser that merely flipped out of chase (a leashed guard at its edge) still gets the linger:
+  // it ends at once only if every chaser of the last sample is down, hidden or no longer hostile.
+  if (!chasers.length && noThreatInRoom(deps) && chasersAllDown(deps)) {
+    chaseRunStart = 0; lastChaserIds = new Set(); return false;
   }
   if (playerHitWithin(COMBAT_QUIET_MS, deps.now)) return true;
   if (!chaseRunStart) return false;
@@ -306,11 +385,25 @@ export function playerHitWithin(ms, now = (typeof performance !== 'undefined' ? 
   return d >= 0 && d < ms;
 }
 
+/**
+ * Record, as a minigame opens, whether a fight is on (the player was hit within COMBAT_QUIET_MS).
+ * closeMinigameOnDamage reads it: only a phone opened in peace closes on the first hit.
+ * Called by MinigameFramework.startMinigame (through window) for every minigame.
+ * @param {object} minigame
+ * @param {number} [now] - test seam (performance clock)
+ */
+export function noteMinigameOpened(minigame, now) {
+  if (!minigame || typeof minigame !== 'object') return false;
+  minigame._openedInFight = playerHitWithin(COMBAT_QUIET_MS, now);
+  return minigame._openedInFight;
+}
+
 export function closeMinigameOnDamage(amount, deps = {}) {
   if (typeof amount !== 'number' || !(amount > 0)) return false;
   lastHitAt = typeof deps.now === 'number' ? deps.now : Date.now();
 
-  // Stamp first: the ringer reads it from inside the close below (a forced call's re-ring)
+  const prevHitAtMs = lastPlayerHitAtMs;
+  // Stamp first: the ringer reads it from inside the close below (a forced call's re-ring, a hit-cut call)
   lastPlayerHitAtMs = typeof deps.perfNow === 'number'
     ? deps.perfNow
     : (typeof performance !== 'undefined' ? performance.now() : null);
@@ -325,14 +418,23 @@ export function closeMinigameOnDamage(amount, deps = {}) {
 
   const notify = deps.notify ?? (typeof window !== 'undefined' ? window.showNotification : null);
 
+  // The first hit: this phone or panel was opened in peace (see noteMinigameOpened). One opened during a
+  // fight stays open on later hits, whatever the gap between them.
+  // The mid-fight record expires: once the previous hit is OPENED_IN_FIGHT_EXPIRY_MS old, the fight is over
+  // and this hit opens a new one, so a phone left open after one fight closes on the first hit of the next.
+  const sinceLastHit = (typeof prevHitAtMs === 'number' && typeof lastPlayerHitAtMs === 'number')
+    ? lastPlayerHitAtMs - prevHitAtMs : 0;
+  const firstHit = current._openedInFight !== true || sinceLastHit >= OPENED_IN_FIGHT_EXPIRY_MS;
+
   // A forced call (disableClose) has no Esc, so it closes like any other minigame;
   // a re-ring mapping brings it back at the unanswered choice (finale F14)
   // A hit that leaves the player at or below PHONE_CLOSE_HP_FRACTION of max HP closes the phone
   // like any other minigame (complete(false), the same path as the forced call above), so the
-  // player can see the world and fight or run. A call survives: the phone's close keeps its
-  // state, as an Esc does. Above that line the phone stays open with the in-frame signal.
+  // player can see the world and fight or run. A call it cuts is held by the ringer and rings again
+  // after the fight. Above that line, on a phone opened during a fight, the phone stays open with the
+  // in-frame signal.
   if (current._sceneType === 'phone-chat' && current.params?.cutscene !== true &&
-      current.params?.disableClose !== true && deps.ko !== true && !phoneHitIsLow(deps)) {
+      current.params?.disableClose !== true && deps.ko !== true && !firstHit && !phoneHitIsLow(deps)) {
     signalPhoneHit(current, deps);
     notifyPhoneHit(notify, deps);
     return false;
@@ -360,7 +462,7 @@ export function closeMinigameOnDamage(amount, deps = {}) {
   {
     const call = panelCall;
     if (panelOverCall && call.cutscene !== true && call.disableClose !== true &&
-        deps.ko !== true && !phoneHitIsLow(deps) && typeof current.complete === 'function') {
+        deps.ko !== true && !firstHit && !phoneHitIsLow(deps) && typeof current.complete === 'function') {
       try {
         current.closedByPlayer = true;
         current.complete(false);
@@ -377,10 +479,20 @@ export function closeMinigameOnDamage(amount, deps = {}) {
   // (also with the Notepad or Casebook open over a call: the call goes with the panel)
   const phoneClosedLow = (current._sceneType === 'phone-chat' || panelOverCall) &&
     deps.ko !== true && phoneHitIsLow(deps);
-  if (phoneClosedLow) dismissPhoneHitNotice();
+  // The first hit of a fight closes the phone the same way, saying it is under attack
+  const phoneClosedFirst = !phoneClosedLow && firstHit && deps.ko !== true &&
+    ((current._sceneType === 'phone-chat' && current.params?.cutscene !== true) ||
+     (panelOverCall && panelCall.cutscene !== true));
+  if (phoneClosedLow || phoneClosedFirst) dismissPhoneHitNotice();
 
   // Mark before closing: the failure callbacks run inside complete(false).
   lastDamageCloseAt = typeof deps.now === 'number' ? deps.now : Date.now();
+
+  // A ringer call cut by this hit: tell the ringer so it holds the call and re-rings it after the fight
+  // (a one-shot latch that finishCall reads and clears; any other end of a call leaves it unset).
+  if ((current._sceneType === 'phone-chat' && current.params?.ringerCall) || panelOverCall) {
+    try { (deps.phoneRinger ?? (typeof window !== 'undefined' ? window.phoneRinger : null))?.noteHitCut?.(); } catch (e) { /* the call is then missed as before */ }
+  }
 
   try {
     if (typeof current.complete === 'function') {
@@ -396,12 +508,13 @@ export function closeMinigameOnDamage(amount, deps = {}) {
 
   try {
     if (typeof notify === 'function') {
-      if (phoneClosedLow) {
+      if (phoneClosedLow || phoneClosedFirst) {
         const health = deps.playerHealth ?? (typeof window !== 'undefined' ? window.playerHealth : null);
         const hp = deps.hp ?? health?.getHP?.();
         const maxHP = deps.maxHP ?? health?.getMaxHP?.();
         const left = Number.isFinite(hp) && Number.isFinite(maxHP) ? ` HP ${hp}/${maxHP}.` : '';
-        notify(`You're badly hurt!${left} The phone closed so you can fight or run.`, 'warning', '', 5000);
+        const lead = phoneClosedLow ? "You're badly hurt!" : "You're under attack!";
+        notify(`${lead}${left} The phone closed so you can fight or run.`, 'warning', '', 5000);
       } else {
         notify('You were attacked!', 'warning', '', 3000);
       }
@@ -564,6 +677,7 @@ if (typeof window !== 'undefined') {
   window.lastPlayerHitAt = lastPlayerHitAt;
   window.lastPlayerHitAtWall = lastPlayerHitAtWall;
   window.playerHitWithin = playerHitWithin;
+  window.noteMinigameOpened = noteMinigameOpened;
   window.playerInCombat = playerInCombat;
   window.playerHasChaser = playerHasChaser;
   window.playerInFight = playerInFight;
