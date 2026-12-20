@@ -5752,6 +5752,11 @@
     "sam"
    ]
   },
+  "test_credits_cyber_log": {
+   "fightDifficulty": "story",
+   "hostile": {},
+   "defaultNpcs": []
+  },
   "test_deduction_ko_fight": {
    "fightDifficulty": "standard",
    "hostile": {

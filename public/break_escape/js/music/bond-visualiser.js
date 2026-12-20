@@ -145,6 +145,7 @@ let _matrixIv  = null; // setInterval for matrix rain
 let _creditsTimerId   = null;  // setTimeout handle for credit sequencing
 let _creditsHideTimer = null;  // setTimeout handle for deferred display:none after fade
 let _creditsActive    = false;
+let _creditsOnScreen  = false; // the credits overlay is up: rolling, replaying or holding its last frame
 let _autoCloseOnEnd   = false; // close visualiser when musiccontroller:trackended fires
 let _disableClose     = false; // hide × and block Esc — for forced/cutscene contexts
 let _endNote          = null;  // a short result line (the score) kept in the STATUS row once the credits end
@@ -1692,6 +1693,7 @@ function _startCredits(lines, isReplay = false) {
     clearTimeout(_creditsHideTimer); // cancel any pending display:none from a prior _stopCredits
     _creditsHideTimer = null;
     _creditsActive = true;
+    _creditsOnScreen = true;
 
     // Show overlay — fully inline, no CSS class dependency
     overlay.style.cssText = [
@@ -1816,6 +1818,7 @@ function _showCreditsHold(text) {
 
 function _stopCredits() {
     _creditsActive = false;
+    _creditsOnScreen = false;
     _showReplay(false);
     _unwatchCreditsBand();
     clearTimeout(_creditsTimerId);
@@ -1891,6 +1894,10 @@ function _startLogTick() {
     _lastLogTime = 0;
     return setInterval(() => {
         if (!_open) return;
+        // A theme that echoes its credit lines into the log (logCredits) pauses the filler while the
+        // credits are on screen (the roll, a replay and the held last frame), so the log ends on the
+        // last credit and lines such as EVIDENCE PRESERVED never read as part of the scenario's report
+        if (_creditsOnScreen && _themeDef.logCredits) return;
         const now = performance.now();
         if (now - _lastLogTime >= 2800) {
             const msgs = _themeDef.logMessages;
@@ -2219,6 +2226,7 @@ function _close_overlay() {
     // Stop any credits immediately (no fade — overlay is closing anyway)
     _creditsHoldToken++;
     _creditsActive = false;
+    _creditsOnScreen = false;
     _unwatchCreditsBand();
     clearTimeout(_creditsTimerId);  _creditsTimerId  = null;
     clearTimeout(_creditsHideTimer); _creditsHideTimer = null;
