@@ -58,10 +58,18 @@ test('door-log text lands on security_office entry, and the gallery jam fallback
     assert.match(callFirst, /!globalVars\.breach_go_said/);
     assert.equal(maps.find((l) => /The purge is off\. He can't seal the room now/.test(l)), undefined);
     assert.equal(maps.find((l) => /global_variable_changed:purge_disarmed/.test(l)), undefined);
-    const last = maps[maps.length - 1];
-    assert.match(last, /npc_ko:voltage_power/);
+    // MS2 m10-wiring: the Voltage hint stays where it was; the player_ko texts (one retired in place, then one per reinforcement) are appended after it.
+    const vi = maps.findIndex((l) => /Voltage goes down against his own switchgear/.test(l));
+    assert.ok(vi >= 0);
+    const last = maps[vi];
     assert.match(last, /Voltage goes down against his own switchgear/);
     assert.match(last, /"onceOnly": true/);
+    const kos = maps.slice(vi + 1);
+    assert.equal(kos.length, 3);
+    assert.match(kos[0], /player_ko.*"condition": "false"/);
+    assert.match(kos[1], /data\.cause\.npcId === 'reinforcement_a'/);
+    assert.match(kos[2], /data\.cause\.npcId === 'reinforcement_b'/);
+    for (const k of kos.slice(1)) assert.match(k, /!globalVars\.hax_ko_text_sent && !globalVars\.hax_jammed/);
     const tess = npcMappings('tesseract');
     const purgeOff = tess.find((l) => /targetKnot": "reach_purge_off"/.test(l));
     assert.ok(purgeOff);
