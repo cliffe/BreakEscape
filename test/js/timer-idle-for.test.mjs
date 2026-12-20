@@ -19,7 +19,8 @@ globalThis.window = {
 };
 const applyUrl = dataUrl('export function applyActions() { return []; }');
 const dSrc = readFileSync(join(js, 'ui/scenario-timer-dispatcher.js'), 'utf8')
-    .split("'../systems/apply-actions.js'").join(`'${applyUrl}'`);
+    .split("'../systems/apply-actions.js'").join(`'${applyUrl}'`)
+    .split("'../utils/parse-literal.js'").join(`'${dataUrl(readFileSync(join(js, 'utils/parse-literal.js'), 'utf8'))}'`);
 const { ScenarioTimerDispatcher } = await import(dataUrl(dSrc));
 await import(join(js, 'utils/global-condition.js'));
 

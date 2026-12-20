@@ -19,7 +19,8 @@ globalThis.Phaser = { Math: { Distance: { Between: (a, b, c, d) => Math.hypot(c 
 globalThis.__hu = [];      // handleUnlock calls
 globalThis.__nsu = [];     // notifyServerUnlock calls
 const { DoorGates } = await import(dataUrl(readFileSync(join(js, 'systems/door-gates.js'), 'utf8')));
-await import(dataUrl(readFileSync(join(js, 'utils/global-condition.js'), 'utf8')));
+await import(dataUrl(readFileSync(join(js, 'utils/global-condition.js'), 'utf8')
+    .split("'./parse-literal.js'").join(`'${dataUrl(readFileSync(join(js, 'utils/parse-literal.js'), 'utf8'))}'`)));
 
 let src = readFileSync(join(js, 'systems/doors.js'), 'utf8');
 const stub = (spec, body) => { src = src.replace(`from '${spec}'`, `from '${dataUrl(body)}'`); };

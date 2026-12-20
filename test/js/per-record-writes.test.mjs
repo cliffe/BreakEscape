@@ -44,7 +44,8 @@ const load = async (file, extra) => {
          .split(`'../../utils/display-dashes.js'`).join(`'${dataUrl('export const displayDashes = (s) => s;')}'`)
          .split(`'../../utils/scroll-cue.js'`).join(`'${dataUrl('export const attachScrollCue = () => ({ update() {}, destroy() {}, cue: null });')}'`)
          .split(`'../../utils/escape-html.js'`).join(`'${dataUrl(readFileSync(join(js, 'utils/escape-html.js'), 'utf8'))}'`)
-         .split(`'../../utils/global-condition.js'`).join(`'${dataUrl(readFileSync(join(js, 'utils/global-condition.js'), 'utf8'))}'`)
+         .split(`'../../utils/global-condition.js'`).join(`'${dataUrl(readFileSync(join(js, 'utils/global-condition.js'), 'utf8')
+             .split(`'./parse-literal.js'`).join(`'${dataUrl(readFileSync(join(js, 'utils/parse-literal.js'), 'utf8'))}'`))}'`)
          .split(`'../../systems/global-writer.js'`).join(`'${WRITER}'`);
     return import(dataUrl(s));
 };

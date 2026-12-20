@@ -90,10 +90,11 @@ module BreakEscape
       when 'null' then nil
       when /\A-?\d+(?:\.\d+)?\z/ then token.include?('.') ? Float(token) : Integer(token, 10)
       else
-        # JS parseLiteral's /^['"](.*)['"]$/: `.` stops at a line break, so a quoted text holding
-        # one stays as the raw token, quotes and all
+        # Mirrors the shared utils/parse-literal.js, unescape included: /^['"](.*)['"]$/, where `.`
+        # stops at a line break (so a quoted text holding one stays as the raw token, quotes and
+        # all), then \' \" \\ unescaped inside the quotes
         m = token.match(/\A['"](.*)['"]\z/)
-        m ? m[1] : token
+        m ? m[1].gsub(/\\(['"\\])/, '\1') : token
       end
     end
 

@@ -14,7 +14,7 @@ export const EPISODE_STARTER_DEPS = [
     'systems/episode-starter.js', 'minigames/episode-runner/episode-model.js', 'minigames/episode-runner/desk-mode.js', 'systems/global-writer.js',
     'minigames/landing-page-builder/landing-page-model.js', 'minigames/landing-page-builder/landing-page-render.js',
     'minigames/inbox-triage/triage-messages.js', 'minigames/inbox-triage/triage-kinds.js', 'minigames/inbox-triage/triage-scoring.js', 'minigames/inbox-triage/triage-result.js',
-    'minigames/inbox-triage/triage-callback.js', 'minigames/inbox-triage/triage-flags.js', 'systems/phish-rules.js', 'utils/global-condition.js',
+    'minigames/inbox-triage/triage-callback.js', 'minigames/inbox-triage/triage-flags.js', 'systems/phish-rules.js', 'utils/global-condition.js', 'utils/parse-literal.js',
     'minigames/episode-runner/role-swap.js', 'systems/awareness-measure.js', 'minigames/mail-client/mail-reader.js', 'minigames/mail-client/mail-data.js',
     'utils/escape-html.js', 'utils/author-html.js'];
 

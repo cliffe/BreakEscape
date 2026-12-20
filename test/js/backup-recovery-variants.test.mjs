@@ -8,7 +8,7 @@ import { reapAfterTests } from './helpers/leftover-timers.mjs';
 reapAfterTests();
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { dirname, join } from 'node:path';
 import { JSDOM } from 'jsdom';
 
@@ -22,7 +22,7 @@ globalThis.window = { gameState: { globalVariables: {} }, inventory: { items: []
 let src = readFileSync(join(js, 'minigames/backup-recovery/backup-recovery-minigame.js'), 'utf8');
 src = src.split("'../framework/base-minigame.js'").join(`'${dataUrl('export class MinigameScene { constructor(c, p) { this.container = c; this.params = p; } markSuccessPending() {} addEventListener() {} }')}'`);
 src = src.split("'../../utils/display-dashes.js'").join(`'${dataUrl('export const displayDashes = (s) => s;')}'`);
-src = src.split("'../../utils/global-condition.js'").join(`'${dataUrl(readFileSync(join(js, 'utils/global-condition.js'), 'utf8'))}'`);
+src = src.split("'../../utils/global-condition.js'").join(`'${dataUrl(readFileSync(join(js, 'utils/global-condition.js'), 'utf8').split("'./parse-literal.js'").join(`'${pathToFileURL(join(js, 'utils/parse-literal.js')).href}'`))}'`);
 const { BackupRecoveryMinigame } = await import(dataUrl(src));
 
 const CHANGED = 'Ward 3 has changed. Read the routes again, then confirm.';

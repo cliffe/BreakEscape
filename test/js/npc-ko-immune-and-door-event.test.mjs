@@ -36,7 +36,8 @@ const actionsSrc = readFileSync(join(js, 'systems/apply-actions.js'), 'utf8')
     .split("'./social-intel.js'").join(`'${dataUrl('export function grantFact() {} export function readyToastText() { return ""; } export function readyToastTitle() { return ""; }')}'`);
 const { applyActions } = await import(dataUrl(actionsSrc));
 
-const { resolveObjectField } = await import(dataUrl(readFileSync(join(js, 'utils/conditional-text.js'), 'utf8')));
+const { resolveObjectField } = await import(dataUrl(readFileSync(join(js, 'utils/conditional-text.js'), 'utf8')
+    .split("'./parse-literal.js'").join(`'${dataUrl(readFileSync(join(js, 'utils/parse-literal.js'), 'utf8'))}'`)));
 
 const quiet = (fn) => { const l = console.log; console.log = () => {}; try { return fn(); } finally { console.log = l; } };
 

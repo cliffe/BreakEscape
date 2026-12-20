@@ -16,7 +16,7 @@ const dir = mkdtempSync(join(tmpdir(), 'ca19-caught-'));
 test.after(() => rmSync(dir, { recursive: true, force: true }));
 writeFileSync(join(dir, 'package.json'), '{"type":"module"}\n');
 for (const rel of [
-    'minigames/episode-runner/debrief-view.js', 'minigames/episode-runner/episode-model.js', 'utils/global-condition.js',
+    'minigames/episode-runner/debrief-view.js', 'minigames/episode-runner/episode-model.js', 'utils/global-condition.js', 'utils/parse-literal.js',
     'minigames/inbox-triage/triage-flags.js', 'minigames/inbox-triage/triage-kinds.js', 'minigames/inbox-triage/triage-callback.js',
     'minigames/landing-page-builder/landing-page-render.js', 'minigames/landing-page-builder/landing-page-model.js', 'minigames/inbox-triage/triage-scoring.js',
     'minigames/mail-client/mail-reader.js', 'minigames/mail-client/mail-data.js', 'utils/display-dashes.js', 'ui/influence-bar.js',

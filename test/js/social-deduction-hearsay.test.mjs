@@ -14,7 +14,7 @@ const root = join(here, '../..');
 const js = join(root, 'public/break_escape/js');
 const dir = mkdtempSync(join(tmpdir(), 'social-deduction-hearsay-'));
 writeFileSync(join(dir, 'package.json'), '{"type":"module"}\n');
-for (const rel of ['systems/social-deduction.js', 'systems/deduction-strings.js', 'utils/global-condition.js', 'minigames/intel-board/deduction-model.js']) {
+for (const rel of ['systems/social-deduction.js', 'systems/deduction-strings.js', 'utils/global-condition.js', 'utils/parse-literal.js', 'minigames/intel-board/deduction-model.js']) {
     mkdirSync(dirname(join(dir, rel)), { recursive: true });
     writeFileSync(join(dir, rel), readFileSync(join(js, rel), 'utf8'));
 }
