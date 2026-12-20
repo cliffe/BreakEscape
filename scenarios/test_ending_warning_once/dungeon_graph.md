@@ -4,7 +4,7 @@
 
 TEST: the ending warning is asked once per visit.
 
-Closer: "Go on, then." asks "Before the mission ends" (one optional task open) and the choice menu behind the dialog is hidden. Keep going brings the same menu back with no line replayed; "Step away from the console first." then goes ahead with no second dialog. Leave and talk again: it asks again. HaX (phone): "Operation resolved, I am ready for the debrief." places a call; the Go ahead / Not yet menu is hidden under the warning, and Keep going leaves "Not yet." live.
+Closer: "Go on, then." asks "Before you go on" (an early ask: one optional task open) and the choice menu behind the dialog is hidden. Finish them first brings the same menu back with no line replayed; "Step away from the console first." then goes ahead with no second dialog. Leave and talk again: it asks again. HaX (phone): "Operation resolved, I am ready for the debrief." places a call; the Go ahead / Not yet menu is hidden under the warning (a plain ask, "Before the mission ends"), and Keep going leaves "Not yet." live.
 
 ## Scenario Statistics
 
