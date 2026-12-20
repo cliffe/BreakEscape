@@ -2719,6 +2719,8 @@ export class ContainerMinigame extends MinigameScene {
 
         // Apply onRead.setVariable (or legacy onPickup.setVariable) when item is read/used.
         // onRead is preferred for non-takeable readable items; onPickup is kept as fallback.
+        // The container owns the read for its own clicks: the hand-off sprites below carry
+        // _readApplied so interactions.js does not fire it a second time.
         const readAction = item.onRead || item.onPickup;
         let deferredNoteEmit = false;
         if (readAction?.setVariable && window.gameState?.globalVariables) {
@@ -2842,6 +2844,7 @@ export class ContainerMinigame extends MinigameScene {
                 scenarioData: item,
                 name: item.type,
                 objectId: `temp_${Date.now()}`,
+                _readApplied: true,
                 ...this.childExtras(),
                 ...this.pcScreenExtras()
             };
@@ -2931,6 +2934,7 @@ export class ContainerMinigame extends MinigameScene {
             scenarioData: item,
             name: item.type,
             objectId: `temp_${Date.now()}`,
+            _readApplied: true,
             ...this.childExtras(),
             ...this.pcScreenExtras()
         };
