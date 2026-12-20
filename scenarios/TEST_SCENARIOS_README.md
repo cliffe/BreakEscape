@@ -291,8 +291,8 @@ One room. The player starts with the HUD phone (contact `tipster`). The `ambushe
 2. Punch him with F (real input, from the front) until he is down.
 3. Expected: the Chief's chat opens at once, inside the 4 s after his last hit. No "Chief wants to talk to you. It opens when the fight is over." toast and no "Tipster sent a message" one. The Tipster thread follows when the Chief's chat is closed.
 4. Before the fix (head d3dd8ec7b2), step 3 showed those toasts and held the chat for about 4 s after the last hit.
-Unit cover: `test/js/phone-defer-combat.test.mjs` (the last four tests). To check a hostile still up keeps the hold, add a second hostile in the unit test; no live case here.
-
+5. Hostile left up elsewhere: the rule is "nothing chasing you and no awake hostile in your room", so one left awake in another room does not hold the chat. No second hostile ships in the scenario (one room). To see it, after the game loads run in the console `npcHostileSystem.isNPCHostile = (o => id => id === 'ghost' || o(id))(npcHostileSystem.isNPCHostile.bind(npcHostileSystem)); npcBehaviorManager.behaviors.set('ghost', { npcId: 'ghost', currentState: 'idle', roomId: 'elsewhere', update() {} })`, then repeat steps 1 to 3: same result. A hostile awake in your own room, or one chasing you from anywhere, keeps the hold.
+Unit cover: `test/js/phone-defer-combat.test.mjs` (the tests after "the last hostile is knocked out").
 
 ---
 
