@@ -1,3 +1,4 @@
+# m01 rooms golden hand-edited (1 string, not re-recorded), 20 Dec 2026, on fix/m01-r3-hax: retired derek_surrendered HaX row condition "false && value === true" -> "false".
 # Re-recorded (DEDUCTION_T5_WRITE=1), 12 Dec 2026, on sis-postdeploy-1212: the two sis01 credits lines now read "All four attack alerts escalated" (was "Critical alerts escalated"); those two strings only.
 # Provenance: the two sis01_healthcare goldens were re-recorded (DEDUCTION_T5_WRITE=1) at 3792eed43 after main
 # commits 042f077cb, 7612444d3 (verdictToast), 296ec6138, fc1a2d7a1 (task split, lockedClickMessage) and

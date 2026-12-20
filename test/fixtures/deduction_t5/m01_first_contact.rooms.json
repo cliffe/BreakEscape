@@ -2616,7 +2616,7 @@
                 },
                 {
                   "onceOnly": true,
-                  "condition": "false && value === true",
+                  "condition": "false",
                   "eventPattern": "global_variable_changed:derek_surrendered",
                   "sendTimedMessage": {
                     "delay": 3500,
