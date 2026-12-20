@@ -2237,7 +2237,8 @@ test('fixed chair: a needs NPC sits on it without moving it, and never fetches i
         assert.ok(rig.behavior._seat, 'seated');
         assert.deepEqual({ x: chair.x, y: chair.y }, at, 'the chair did not move');
     } finally { rig.restore(); }
-    // fetch: only a fixed swivel chair 60 px from the home cell; a loose one would be fetched, a fixed one is skipped
+    // fetch: only a fixed swivel chair 60 px from the home cell; a loose one would be fetched, a fixed one
+    // is never fetched (it is walked to: FIXED_WALK_RANGE, test/js/seat-fixed-walk.test.mjs)
     for (const [fixed, fetches] of [[true, false], [false, true]]) {
         const r = labSeatRig(235);
         const c = Object.assign(swivel('chair-white-1-rotate', 1), { x: 196, y: 206, width: 16, height: 26, depth: 232, active: true,
@@ -2248,8 +2249,9 @@ test('fixed chair: a needs NPC sits on it without moving it, and never fetches i
         window.rooms = { open_plan: { objects: { far_chair: c } } };
         r.behavior.goToAndStay = (x, y) => { r.behavior._goToStayDest = { x, y }; };
         try {
-            assert.equal(seating.updateSeatedNPC(r.behavior, null), fetches, fixed ? 'fixed: not fetched' : 'loose: fetched');
+            assert.equal(seating.updateSeatedNPC(r.behavior, null), true, fixed ? 'fixed: walked to' : 'loose: fetched');
             assert.equal(!!r.behavior._fetch, fetches);
+            assert.equal(r.behavior._seatMove?.chair === c, fixed, 'a fixed chair gets a seat move');
         } finally { r.restore(); }
     }
 });

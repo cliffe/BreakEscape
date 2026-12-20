@@ -1718,6 +1718,15 @@ function fetchSkipDetail(roomId, ref, here, posts, behavior, now, pm) {
     return { seen: seen.length, rejected: shown.length ? shown.join(',') : undefined };
 }
 
+/**
+ * Detail for a no_near_chair line: the work spot (rounded) and the px to the nearest seat within
+ * FETCH_RANGE (null when none), so a live check reads the real gap between post and chair.
+ */
+function nearSkipDetail(roomId, ref) {
+    const seen = chairsNear(roomId, ref.x, ref.y, FETCH_RANGE);
+    return { ref: `${Math.round(ref.x)},${Math.round(ref.y)}`, nearest: seen.length ? Math.round(seen[0].d) : null };
+}
+
 /** End a seat move. Restores the NPC's body and the chair; the NPC stands where it got to. */
 function endSeatMove(behavior, reason = 'done') {
     const m = behavior._seatMove;
@@ -2244,6 +2253,7 @@ export function updateSeatedNPC(behavior, playerPos) {
 // Atlases without seated frames always stand.
 
 const NEAR_CHAIR = 36;      // px from the NPC's feet to a chair's foot to sit straight down
+const FIXED_WALK_RANGE = 96;  // px: a free fixed chair this near the post is walked to (it can't be fetched)
 const POST_SNAP = 48;       // px (1.5 tiles): at its post, an NPC this close to its home cell looks from there
 const FETCH_RANGE = 192;    // px to look for a chair to fetch
 const FETCH_TIMEOUT_MS = 15000;
@@ -2739,8 +2749,15 @@ function updateNeedsSeat(behavior, ns, playerPos) {
             { stop: stop.key, seatRetries: behavior._seatRetries || 0, fetchRetries: behavior._fetchRetries || 0 });
         return false;
     };
-    const near = chairsNear(behavior.roomId, feet.x, feet.y, NEAR_CHAIR)
-        .find(c => free(c) && (c.seat.kind === 'swivel' || isTargetSofa(c, obj) || staticFacesToward(c.seat, feet, toward)));
+    const pm = window.pathfindingManager;
+    const here = bodyFeet(sprite);
+    const seatable = c => free(c) && (c.seat.kind === 'swivel' || isTargetSofa(c, obj) || staticFacesToward(c.seat, feet, toward));
+    // A fixed chair cannot come to the post, so the NPC goes to it: the nearest free one within
+    // FIXED_WALK_RANGE whose grab cell has a path (Siobhan's exec chair stands 45 to 85 px off her post)
+    const chairFoot = c => (c.obj.body ? bodyFeet(c.obj) : placeFoot(c.obj, c.seat, 0));
+    const near = chairsNear(behavior.roomId, feet.x, feet.y, NEAR_CHAIR).find(seatable)
+        || chairsNear(behavior.roomId, feet.x, feet.y, FIXED_WALK_RANGE)
+            .find(c => isFixed(c.obj) && seatable(c) && fetchGrabReachable(pm, here, fetchGrabCell(pm, chairFoot(c))));
     // The first try after the NPC appears in its room is made already in place: the chair is brought to
     // the desk and the NPC sits, with no walk, push or tween (the world was busy before the player arrived)
     const fresh = !retry && spawnFresh(behavior, now);
@@ -2757,12 +2774,10 @@ function updateNeedsSeat(behavior, ns, playerPos) {
     // A retry fetches only at the post and at most once per fetch timeout (Tom in test_needs_sims stood
     // for good after his first fetch failed; OFFICE_LIFE_STUCK_RETURN.md round 5)
     if (pref !== 'fetch') {
-        if (stop.post) logSeatSkip(behavior, stop, 'no_near_chair');
+        if (stop.post) logSeatSkip(behavior, stop, 'no_near_chair', () => nearSkipDetail(behavior.roomId, feet));
         return false;
     }
     if (retry && !postFetchRetryDue(stop, behavior._fetchTriedAt, now)) return false;
-    const pm = window.pathfindingManager;
-    const here = bodyFeet(sprite);
     const fetchable = pickFetchChair(
         chairsNear(behavior.roomId, feet.x, feet.y, FETCH_RANGE)
             .filter(c => c.seat.kind === 'swivel' && c.obj.body && !isFixed(c.obj) && free(c)),
