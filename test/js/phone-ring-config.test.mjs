@@ -48,6 +48,17 @@ test('ring.callbackWhen: a non-empty string is carried; a blank or non-string wa
     assert.ok(d.warns.some((w) => w.includes('callbackWhen has no effect')), 'warns when onMissed is not callback');
 });
 
+test('ring.onHangUp: "callback" or "none" is carried; unset is left out (the mapping-level key can still apply); a bad value warns', () => {
+    const a = collect();
+    assert.equal(normaliseRing({ onHangUp: 'none' }, a.opts).onHangUp, 'none');
+    assert.equal(normaliseRing({ onHangUp: 'callback' }, a.opts).onHangUp, 'callback');
+    assert.equal(a.warns.length, 0);
+    assert.equal('onHangUp' in normaliseRing(true, a.opts), false);
+    const b = collect();
+    assert.equal('onHangUp' in normaliseRing({ onHangUp: 'sometimes' }, b.opts), false);
+    assert.equal(b.warns.length, 1);
+});
+
 test('ring.ringWhile: a non-empty string is carried; a blank or non-string warns (M1 R4)', () => {
     const a = collect();
     assert.equal(normaliseRing({ ringWhile: 'globalVars.esd_authorized !== true' }, a.opts).ringWhile, 'globalVars.esd_authorized !== true');

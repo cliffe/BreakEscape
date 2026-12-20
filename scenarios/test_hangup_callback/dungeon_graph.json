@@ -1,0 +1,10 @@
+{
+  "scenario": "test_hangup_callback",
+  "start_room": "office",
+  "nodes": [
+
+  ],
+  "edges": [
+
+  ]
+}

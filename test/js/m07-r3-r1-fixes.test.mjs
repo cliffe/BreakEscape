@@ -78,3 +78,19 @@ test('V3b: Okafor re-entry bark fires once, and the HaX staff-free text does not
   assert.equal(gwen.setGlobal, undefined, 'onceOnly covers it');
   assert.equal(evalCond(gwen.condition, { architect_contact: true, pritchard_red_barked: true, ops_staff_gone: false, gwen_ko: false }), false, 'not after the first-contact bark');
 });
+
+test('apply on show: the four red-screen latches are set when the line is heard, so a line dropped unheard leaves the re-entry fallback free', { skip }, () => {
+  const rows = [
+    ['adaeze_okafor', 'global_variable_changed:architect_contact', 'red_screen_barked'],
+    ['adaeze_okafor', 'room_entered:operations_floor', 'red_screen_reentry_barked'],
+    ['gwen_pritchard', 'global_variable_changed:architect_contact', 'pritchard_red_barked'],
+  ];
+  for (const [id, ev, latch] of rows) {
+    const m = npc(id).eventMappings.find((x) => x.eventPattern === ev && x.setGlobal?.[latch] === true && x.bark);
+    assert.ok(m, `${id} ${ev} sets ${latch}`);
+    assert.equal(m.applyOnShow, true, `${id} ${ev} applies on show`);
+  }
+  const elena = npcsOf(scenario).flatMap((n) => n.eventMappings || [])
+    .find((x) => x.eventPattern === 'global_variable_changed:architect_contact' && /in_server_room/.test(x.condition || '') && x.bark);
+  assert.equal(elena?.applyOnShow, true, 'Elena server-room line applies on show');
+});
