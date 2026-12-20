@@ -37,13 +37,16 @@ if (a[0] === 'run' && a[1] === 'list') {
   return gh;
 }
 
+// The script needs jq; hosts without it (some bot VMs) skip the jq-backed cases.
+const noJq = spawnSync('jq', ['--version']).status !== 0 ? 'jq not installed' : false;
+
 const run = (gh, args = []) =>
   spawnSync('bash', [script, ...args], { encoding: 'utf8', env: { ...process.env, CI_STATUS_GH: gh } });
 
 const r = (id, conclusion, sha, at = '2026-12-19T10:00:00Z') =>
   ({ databaseId: id, status: 'completed', conclusion, headSha: sha.padEnd(40, '0'), createdAt: at });
 
-test('green main and green PRs: exit 0, --quiet prints nothing', () => {
+test('green main and green PRs: exit 0, --quiet prints nothing', { skip: noJq }, () => {
   const gh = stub({ mainRuns: [r(3, 'success', 'aaa')], prs: [], branchRuns: {}, jobs: {}, logs: {} });
   const res = run(gh, ['--quiet']);
   assert.equal(res.status, 0, res.stderr);
@@ -51,7 +54,7 @@ test('green main and green PRs: exit 0, --quiet prints nothing', () => {
   assert.match(run(gh).stdout, /main: green at aaa/);
 });
 
-test('red main: first red commit, run count, failing job and files', () => {
+test('red main: first red commit, run count, failing job and files', { skip: noJq }, () => {
   const gh = stub({
     mainRuns: [
       { databaseId: 9, status: 'in_progress', conclusion: '', headSha: 'f'.repeat(40), createdAt: 'x' },
@@ -68,7 +71,7 @@ test('red main: first red commit, run count, failing job and files', () => {
   assert.match(res.stdout, /run: https:\/\/example\/runs\/8/);
 });
 
-test('PRs: skips green, marks failures new vs already red on main, notes drafts', () => {
+test('PRs: skips green, marks failures new vs already red on main, notes drafts', { skip: noJq }, () => {
   const gh = stub({
     mainRuns: [r(8, 'failure', 'ccc')],
     prs: [

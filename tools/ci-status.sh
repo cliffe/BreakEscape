@@ -23,6 +23,8 @@ case "${1:-}" in
   *) echo "usage: $0 [--quiet]" >&2; exit 2 ;;
 esac
 
+command -v jq >/dev/null 2>&1 || { echo "ci-status: jq is required" >&2; exit 2; }
+
 out=()
 say() { out+=("$*"); }
 
