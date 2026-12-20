@@ -145,6 +145,11 @@ module BreakEscape
         'closed' => rec['closed'] == true, 'retry' => rec['retry'] || 'none', 'disclosed' => disclosed,
         'finished' => rec['finished'] == true, 'favours' => Array(rec['favours']), 'outcomes' => outcomes, 'deduced' => deduced,
         'earned' => earned, 'fadedEarned' => earned.select { |id| deduction_cell_faded?(id) } }.tap do |view|
+        # EH1 "gone quiet": cell ids only, left out when empty so a case with nothing closed carries no new key
+        reach = deduction_reach_cells
+        view['quiet'] = reach[:quiet] if reach[:quiet].any?
+        # `closed` is already the case-closed flag, so the cell list is `closedCells`: every route closed, shown as "Out of reach"
+        view['closedCells'] = reach[:closed] if reach[:closed].any?
         if deduction_config&.dig('quests').is_a?(Hash) # personal quests (S4): handed ids; S5: accused members and the finale stamp (no role, no state)
           view['quests'] = Array(rec['quests'])
           view['accused'] = deduction_accused_members
@@ -960,6 +965,55 @@ module BreakEscape
       routes.all? { |r| r.is_a?(Hash) && Array(r['closedBy']).any? { |g| g.is_a?(String) && global_true?(g) } }
     end
 
+    # EH1 "gone quiet": the ids of the unheld, unfaded cells that have lost at least one route, sorted. A route is closed by
+    # the same tests the claim check uses: a `closedBy` global that is strictly true, or an npc route the server's own
+    # verdict record closed (wrongNameClosesTalk). A superset of "out of reach" on purpose: the browser shows the
+    # stronger state. Ids only: no route, NPC or global name leaves the server. Malformed data never raises.
+    def deduction_quiet_cells
+      deduction_reach_cells[:quiet]
+    end
+
+    # EH1: the unheld, unfaded cells where EVERY route is closed by the same test (including the NPC claim closure the
+    # browser cannot see). The casebook shows these as "Out of reach", never as quiet. Sorted ids.
+    def deduction_closed_cells
+      deduction_reach_cells[:closed]
+    end
+
+    # { quiet:, closed: } in one pass over the cells, so a caller that needs both walks the routes once.
+    def deduction_reach_cells
+      return { quiet: [], closed: [] } unless deduction_case?
+
+      facts = BreakEscape::DeductionRoutes.intel_facts(scenario_data)
+      held = deduction_earned_cells
+      quiet = []
+      closed = []
+      deduction_cell_ids.each do |id|
+        next if held.include?(id) || deduction_cell_faded?(id) || deduction_cell_faded_alt?(id)
+
+        routes = facts.dig(id, 'deduction', 'routes')
+        next unless routes.is_a?(Array) && routes.any?
+
+        shut = routes.map { |r| deduction_route_closed?(r) }
+        quiet << id if shut.any?
+        closed << id if shut.all?
+      end
+      { quiet: quiet.sort, closed: closed.sort }
+    end
+
+    # The browser's isFaded also reads `ded_faded:<id>`; honour both spellings so the two sides agree on a faded cell.
+    def deduction_cell_faded_alt?(id)
+      globals = player_state.is_a?(Hash) ? player_state['globalVariables'] : nil
+      globals.is_a?(Hash) && globals["ded_faded:#{id}"] == true
+    end
+
+    # Non-logging: the quiet/closed lists call this on every case view, so it must not write the claim path's log line.
+    def deduction_route_closed?(route)
+      return false unless route.is_a?(Hash)
+      return true if Array(route['closedBy']).any? { |g| g.is_a?(String) && global_true?(g) }
+
+      route['via'] == 'npc' && route['id'].is_a?(String) && npc_talk_closed?(route['id'])
+    end
+
     # The "Deduced" stamp (plan 11.8): { 'profiles', 'pick', 'profile' } for a rightly named suspect whose line holds
     # only by counting (a guess is open at the call, so it never qualifies; a knockout is no deduction), else nil.
     # The stamp names the pick when it is among the count lines, the first line when there is no pick, and nothing
@@ -1334,10 +1388,15 @@ module BreakEscape
     # Read from the server's own verdict record, never a client flag. A suspect id is its NPC's id. Physical
     # routes are unaffected.
     def npc_claim_closed?(npc_id)
-      return false unless wrong_name_closes_talk? && npc_wrongly_named?(npc_id)
+      return false unless npc_talk_closed?(npc_id)
 
       Rails.logger.info("[deduction] refused via npc claim: #{npc_id} was wrongly named (game #{id})")
       true
+    end
+
+    # The same test without the log line (the claim path logs; the read-only quiet/closed lists must not).
+    def npc_talk_closed?(npc_id)
+      wrong_name_closes_talk? && npc_wrongly_named?(npc_id)
     end
 
     def wrong_name_closes_talk?
