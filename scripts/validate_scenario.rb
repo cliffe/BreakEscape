@@ -3321,24 +3321,56 @@ def check_lure_fields(json_data)
   issues
 end
 
-# Types whose handleObjectInteraction branch returns before the generic `locked === true`
-# check (public/break_escape/js/systems/interactions.js, around the lock test). A lock on
-# one of these is ignored in play. Left out: mail_terminal and ops_log_terminal (each
-# checks locked itself), container types that go through handleUnlock, inventory-only
-# tools (ble_scanner, bluetooth_scanner, fingerprint_kit, rfid_cloner, keycard, code_device)
-# whose world click still reaches the generic check, and phone (a desk phone still hits it).
-# Flags such as networkJack, wifiAp and wifiTwin also skip the check; they are not types.
+# Objects whose handleObjectInteraction branch returns before the generic `locked === true`
+# check (public/break_escape/js/systems/interactions.js, :2025). A lock on one is ignored in
+# play. Left out on purpose: mail_terminal (:1349, :2034) and ops_log_terminal (:1779) test the
+# lock themselves, container types go through handleUnlock, and a non-takeable phone reaches
+# the generic check. The inventory-only tools (ble_scanner, bluetooth_scanner, fingerprint_kit,
+# rfid_cloner, keycard, code_device) return early only for an inventory copy (:1284, :1386,
+# :1460-1519), so a world click still reaches the check. A `startItemsInInventory` copy with
+# locked: true does skip it; that case is not warned about (no world copy to lock).
 # The drift test in test/unit/validate_typed_lock_ignored_test.rb re-reads interactions.js.
+# Types: the typed branches at interactions.js:1126-1889, PICKUP_ONLY_TYPES (:1324),
+# PICKUP_THEN_INTERACT_TYPES (:1338) and the minigame starters (:1609, BUILT_IN plus the
+# runtime registerMinigameStarter calls in helpdesk-request-minigame.js and capture-log-minigame.js).
 LOCK_IGNORED_OBJECT_TYPES = %w[
-  alarm_panel authenticator-device backup_recovery case-file cms_terminal command_board
-  coverage_decision_form drug_library_terminal emergency-button exercise-station
-  flag-station flag_station forensic_data_platform infusion_pump kiosk lab-workstation
-  launch-device lockpick lockpickset log_filter_terminal ncsc_brief
-  network-segmentation-map network_architecture network_link network_segmentation_map
-  notepad osint-workstation page-builder phone_friendface report-workstation rogue-ap
-  scada_historian shredder siem_dashboard sis_config_panel triage-workstation
-  vm-launcher vm_launcher warranty_checklist workstation
+  alarm_panel authenticator-device backup_recovery capture_log case-file cms_terminal
+  command_board coverage_decision_form drug_library_terminal emergency-button
+  exercise-station flag-station flag_station forensic_data_platform helpdesk_form
+  infusion_pump kiosk lab-workstation launch-device lockpick lockpickset
+  log_filter_terminal ncsc_brief network-segmentation-map network_architecture
+  network_link network_segmentation_map notepad osint-workstation page-builder
+  phone_friendface report-workstation rogue-ap scada_historian shredder siem_dashboard
+  sis_config_panel triage-workstation vm-launcher vm_launcher warranty_checklist workstation
 ].freeze
+# Types that skip the lock only when takeable: PICKUP_THEN_INTERACT_TYPES (interactions.js:1338-1380)
+# picks the object up with no lock test. mail_terminal has its own guard at :1349.
+LOCK_IGNORED_TAKEABLE_TYPES = %w[phone].freeze
+# Boolean flags whose branch returns first: networkJack (interactions.js:1092), wifiAp (:1099), wifiTwin (:1107).
+LOCK_IGNORED_FLAGS = %w[networkJack wifiAp wifiTwin].freeze
+# Ids matched by id rather than type: ehr_terminal (:1591), claims_management_system (:1638),
+# warranty_checklist (:1649), sis_config_panel (:1730).
+LOCK_IGNORED_IDS = %w[ehr_terminal claims_management_system warranty_checklist sis_config_panel].freeze
+# interactionType values matched before the lock: blockchain_explorer (:1660), shredded_document (:1671).
+LOCK_IGNORED_INTERACTION_TYPES = %w[blockchain_explorer shredded_document].freeze
+LOCK_IGNORED_REMEDY = 'Lock the room or a container that holds it, gate it with a condition ' \
+                      '(minigameData.requiresGlobal where the type supports it), or remove locked.'
+
+# Why the game ignores node's lock, as a list of short reasons (empty when it honours it).
+def lock_ignored_reasons(node)
+  reasons = []
+  type = node['type']
+  reasons << "type '#{type}'" if type.is_a?(String) && LOCK_IGNORED_OBJECT_TYPES.include?(type)
+  reasons << "a takeable '#{type}'" if node['takeable'] == true && LOCK_IGNORED_TAKEABLE_TYPES.include?(type)
+  LOCK_IGNORED_FLAGS.each { |flag| reasons << "#{flag}: true" if node[flag] == true }
+  reasons << "id '#{node['id']}'" if node['id'].is_a?(String) && LOCK_IGNORED_IDS.include?(node['id'])
+  if node['interactionType'].is_a?(String) && LOCK_IGNORED_INTERACTION_TYPES.include?(node['interactionType'])
+    reasons << "interactionType '#{node['interactionType']}'"
+  end
+  # interactions.js:1159, before every typed branch: a trigger fires and returns, locked or not.
+  reasons << 'a non-empty triggerOnInteract' if node['triggerOnInteract'].is_a?(Array) && !node['triggerOnInteract'].empty?
+  reasons
+end
 
 def check_typed_lock_ignored(json_data)
   issues = []
@@ -3346,11 +3378,11 @@ def check_typed_lock_ignored(json_data)
     case node
     when Array then node.each_with_index { |n, i| walk.call(n, "#{path}[#{i}]") }
     when Hash
-      type = node['type']
-      if node['locked'] == true && type.is_a?(String) && LOCK_IGNORED_OBJECT_TYPES.include?(type)
+      reasons = node['locked'] == true ? lock_ignored_reasons(node) : []
+      unless reasons.empty?
         oid = node['id'].is_a?(String) && !node['id'].empty? ? node['id'] : path
-        issues << "⚠️ WARNING: object '#{oid}' (type '#{type}') has locked: true, " \
-                  "but the game ignores the lock for that type."
+        issues << "⚠️ WARNING: object '#{oid}' has locked: true, but the game ignores the lock " \
+                  "because of #{reasons.join(' and ')}. #{LOCK_IGNORED_REMEDY}"
       end
       node.each { |k, v| walk.call(v, path.empty? ? k.to_s : "#{path}/#{k}") if v.is_a?(Hash) || v.is_a?(Array) }
     end
