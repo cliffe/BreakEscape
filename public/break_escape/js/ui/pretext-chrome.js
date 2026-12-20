@@ -106,7 +106,7 @@ function formatAsk(row, spec, at) {
     const bits = [];
     // "floor" alone did not read as a rule to a student (R2 F5); spell it out as the
     // influence the ask needs to be granted.
-    if (typeof ask.floor === 'number') bits.push(`needs ${ask.floor} or better`);
+    if (typeof ask.floor === 'number') bits.push(`needs influence ${ask.floor} or higher`);
     bits.push(`now at ${typeof at === 'number' ? at : 0}`);
     const sentence = spec?.tells?.ask?.[key];
     // An ask that opened a helpdesk form says it went through only once a request was answered
