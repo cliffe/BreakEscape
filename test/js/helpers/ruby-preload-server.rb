@@ -38,7 +38,11 @@ STDERR.flush
 fifo = File.open(File.join(dir, 'req'), File::RDWR)
 File.write(File.join(dir, 'ready'), Process.pid.to_s)
 
+# The test process may die without its exit handler (SIGKILL, SIGTERM, a timeout). Once it has exited this
+# process is re-parented, even while the dead parent waits as a zombie for its own parent to reap it.
 def parent_alive?(pid)
+  return false if Process.ppid != pid
+
   Process.kill(0, pid)
   true
 rescue Errno::ESRCH

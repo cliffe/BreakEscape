@@ -120,3 +120,42 @@ test('a server that dies during a call gives a real spawn\'s result, not a hang'
   assert.equal(r.stdout, 'finished\n');
   assert.equal(stats.cold - coldBefore, 1, 'the case was re-run as a real spawn');
 });
+
+test('the warm ruby goes away with its test process: normal exit, a crash, SIGTERM, SIGKILL', { skip }, async () => {
+  const { mkdtempSync, readFileSync, writeFileSync, rmSync } = await import('node:fs');
+  const T = mkdtempSync(join(tmpdir(), 'ruby-preload-orphan-'));
+  const helper = new URL('./helpers/ruby-preload.mjs', import.meta.url).href;
+  const gone = (pid) => {
+    try { process.kill(pid, 0); } catch { return true; }
+    try { return /^\S+ \(.*\) Z/s.test(readFileSync(`/proc/${pid}/stat`, 'utf8')); } catch { return true; }
+  };
+  try {
+    for (const end of ['exit', 'throw', 'SIGTERM', 'SIGKILL']) {
+      const script = join(T, `${end}.mjs`);
+      writeFileSync(script, `import { rubySync, serverPids } from ${JSON.stringify(helper)};
+const r = rubySync(['-e', ${JSON.stringify(`${REQ}puts 1`)}], { encoding: 'utf8' });
+if (r.stdout !== '1\\n') process.exit(9);
+console.log(JSON.stringify(serverPids()));
+if (${JSON.stringify(end)} === 'throw') throw new Error('crash on purpose');
+if (${JSON.stringify(end)}.startsWith('SIG')) setInterval(() => {}, 1000); // wait to be killed
+`);
+      const child = spawn(process.execPath, [script], { stdio: ['ignore', 'pipe', 'pipe'] });
+      let out = '';
+      const pids = await new Promise((resolveP, reject) => {
+        child.stdout.on('data', (d) => {
+          out += d;
+          if (out.includes('\n')) resolveP(JSON.parse(out.split('\n')[0]));
+        });
+        child.on('exit', () => setTimeout(() => (out.includes('\n') ? null : reject(new Error(`${end}: no pid line`))), 50));
+      });
+      assert.equal(pids.length, 1, `${end}: one server`);
+      if (end.startsWith('SIG')) child.kill(end);
+      await new Promise((r) => (child.exitCode !== null || child.signalCode !== null ? r() : child.on('exit', r)));
+      const until = Date.now() + 5000;
+      while (!gone(pids[0]) && Date.now() < until) await new Promise((r) => setTimeout(r, 100));
+      assert.ok(gone(pids[0]), `${end}: warm ruby ${pids[0]} still running after its test process ended`);
+    }
+  } finally {
+    rmSync(T, { recursive: true, force: true });
+  }
+});

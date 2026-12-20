@@ -10,7 +10,8 @@
 //   - a server that failed to start (a validator that does not load gives the real error), or died.
 // A script that does not compile is exec'd as a real `ruby -e` by the server.
 //
-// RUBY_PRELOAD=0 turns it off (every call is a real spawn), for comparing results.
+// RUBY_PRELOAD=0 turns it off (every call is a real spawn), for comparing results or if a train looks wrong.
+// RUBY_PRELOAD_STATS=1 prints how many calls went each way when the test process exits.
 // One server per interpreter environment (PATH, locale, RUBY*/GEM_*/BUNDLE* variables), because those
 // are fixed when ruby starts. It exits with the test process.
 
@@ -80,6 +81,7 @@ function serverFor(env, cwd) {
 }
 
 process.on('exit', () => {
+    if (process.env.RUBY_PRELOAD_STATS) process.stderr.write(`ruby-preload: ${stats.warm} warm, ${stats.cold} real spawns\n`);
     for (const s of servers.values()) {
         try { if (alive(s.pid)) process.kill(s.pid, 'SIGKILL'); } catch { /* gone */ }
         try { rmSync(s.dir, { recursive: true, force: true }); } catch { /* best effort */ }
