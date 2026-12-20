@@ -90,7 +90,7 @@ module BreakEscape
 
       ask(RIGHT)
       assert_response :unprocessable_entity, 'a burned desk stays shut, even for the right answers'
-      assert_equal 'unavailable', response.parsed_body['status']
+      assert_equal 'unavailable', response.parsed_body['reason']
       assert_not state.dig('accountResets', 'vish_owner')
     end
 
