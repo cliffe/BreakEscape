@@ -198,14 +198,18 @@ test('3. a stitch hub prelude is not repeated', async () => {
     assert.deepEqual(texts(e), ['Buy']);
 });
 
-test('4. a labelled gather choice reproduces; an unlabelled inner gather is kept', async () => {
+test('4. a rest under a gather the knot top does not reproduce is kept (no entry)', async () => {
     const e = await env(base);
     toChoices(e, 'g');
     pick(e, /Insult/);
     assert.equal(e.story.variablesState.cold, true);
     assert.deepEqual(texts(e), ['Insult', 'Leave']);
+    // inkjs cannot ChoosePathString into a gather ("g.lbl" is approximated to "g"), so a rest the
+    // knot top does not reproduce has no entry: kept, story untouched, cold not reset
+    const gBefore = e.story.state.ToJson();
     const r = reopen(e);
-    assert.equal(r.mode, 'unchanged');
+    assert.equal(r.mode, 'kept'); assert.equal(r.reason, 'no-entry');
+    assert.equal(e.story.state.ToJson(), gBefore);
     assert.equal(e.story.variablesState.cold, true, 'the knot top did not reset cold');
     assert.deepEqual(texts(e), ['Insult', 'Leave']);
     const h = await env(base);
