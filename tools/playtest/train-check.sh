@@ -194,10 +194,7 @@ cleanup() {
   if [ -n "${OPENED_PID:-}" ] && [ "$OPENED_PID" != beside ] && kill -0 "$OPENED_PID" 2>/dev/null; then kill "$OPENED_PID" 2>/dev/null || true; fi
   if [ -n "${SMOKE_PID:-}" ] && kill -0 "$SMOKE_PID" 2>/dev/null; then kill_tree "$SMOKE_PID"; fi
   if [ -n "${RAILS_PID:-}" ] && kill -0 "$RAILS_PID" 2>/dev/null; then kill_tree "$RAILS_PID"; fi
-  if [ -n "${CHAIN_PID:-}" ] && kill -0 "$CHAIN_PID" 2>/dev/null; then
-    for _c in $(pgrep -P "$CHAIN_PID" 2>/dev/null); do kill "$_c" 2>/dev/null || true; done
-    kill "$CHAIN_PID" 2>/dev/null || true
-  fi
+  if [ -n "${CHAIN_PID:-}" ] && kill -0 "$CHAIN_PID" 2>/dev/null; then kill_tree "$CHAIN_PID"; fi
   if [ -n "$SERVER_PID" ] && kill -0 "$SERVER_PID" 2>/dev/null; then
     kill "$SERVER_PID" 2>/dev/null
     for _ in 1 2 3 4 5 6 7 8 9 10; do kill -0 "$SERVER_PID" 2>/dev/null || break; sleep 1; done
