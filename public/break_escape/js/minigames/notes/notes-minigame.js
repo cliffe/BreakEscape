@@ -415,7 +415,10 @@ export class NotesMinigame extends MinigameScene {
         if (prev) prev.disabled = this._paging || at <= 0;
         if (next) next.disabled = this._paging || at >= entries.length - 1;
         const line = this.container.querySelector('.notes-pager-notice');
-        if (line && notice !== undefined) line.textContent = notice;
+        if (line && notice !== undefined) {
+            line.textContent = notice;
+            line.title = notice;
+        }
     }
 
     /** Move to the next or previous note of the container: a hand-off if unread, in place if read. */

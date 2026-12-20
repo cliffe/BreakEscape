@@ -414,6 +414,11 @@
     text-align: center;
     color: white;
     font-size: 16px;
+    line-height: 16px;
+    min-width: 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
 }
 .notes-pager-notice:empty { display: none; }
 
@@ -604,6 +609,25 @@
         height: calc(90vh - 12px);
         width: calc((90vh - 12px) * 165 / 205);
     }
+}
+
+/* The container row on a short landscape screen (proof 1: 180px, 6 lines beside the notebook).
+   Prev, counter and Next share one line, the notice sits under them on one line: 68px. The notes
+   row fills the gap left of the notebook (half the screen less half the page width); the text
+   reader's row spans its column. */
+@media (orientation: landscape) and (max-height: 640px) {
+    .notes-minigame-nav-container--container {
+        display: grid;
+        grid-template-columns: auto minmax(0, 1fr) auto;
+        gap: 8px;
+        align-items: center;
+        width: calc(50vw - (100vh - 12px) * 165 / 410 - 32px);
+        max-width: none;
+    }
+    .notes-minigame-nav-container--container.notes-pager-row--file { width: auto; margin: 0 8px 4px; }
+    .notes-minigame-nav-container--container .minigame-button.notes-minigame-nav-button { padding: 8px 6px; }
+    .notes-minigame-nav-container--container .notes-minigame-counter { min-width: 0; max-width: 100%; }
+    .notes-minigame-nav-container--container .notes-pager-notice { grid-column: 1 / -1; }
 }
 
 /* ── The note slip, stuck on the page (S7-notes, user pick 2026-11-15: torn) ────────────

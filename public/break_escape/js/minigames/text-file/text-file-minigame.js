@@ -453,7 +453,10 @@ export class TextFileMinigame extends MinigameScene {
             return;
         }
         const line = this.pagerRow.querySelector('.notes-pager-notice');
-        if (line) line.textContent = notice;
+        if (line) {
+            line.textContent = notice;
+            line.title = notice;
+        }
     }
 
     /** Move to the next or previous page of the container: a hand-off if unread, in place if read. */

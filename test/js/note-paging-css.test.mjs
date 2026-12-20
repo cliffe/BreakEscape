@@ -65,3 +65,18 @@ test('slice 2: the monitor row buttons have a 2px-border look and a 44px hit are
     assert.match(pc.slice(bat, pc.indexOf('}', bat)), /inset:\s*-6px -4px/);
     assert.match(pc, /\.pc-monitor button\.pc-os-btn \{[^}]*border:\s*2px solid/);
 });
+
+test('proof fixes: the notice is one line with an ellipsis, and short landscape gets the one-line grid row', () => {
+    const n = rule('.notes-pager-notice');
+    assert.match(n, /white-space:\s*nowrap/);
+    assert.match(n, /overflow:\s*hidden/);
+    assert.match(n, /text-overflow:\s*ellipsis/);
+    assert.match(n, /line-height:\s*16px/);
+    const at = css.indexOf('@media (orientation: landscape) and (max-height: 640px) {\n    .notes-minigame-nav-container--container {');
+    assert.notEqual(at, -1, 'landscape container-row block');
+    const block = css.slice(at, css.indexOf('\n}\n', at));
+    assert.match(block, /grid-template-columns:\s*auto minmax\(0, 1fr\) auto/);
+    assert.match(block, /width:\s*calc\(50vw/);
+    assert.match(block, /\.notes-pager-notice\s*\{\s*grid-column:\s*1 \/ -1/);
+    assert.doesNotMatch(block, /border-radius/);
+});
