@@ -192,6 +192,9 @@ module BreakEscape
       assert_not_includes met, 'wanderer'
       res = give_from('wanderer')
       assert_equal 422, res.status
+      # the "NPC not encountered" refusal, masked as an invented item while the home room is
+      # unreached (S4b R2 N2), so the answer does not name the NPC
+      assert_match(/Item not found in scenario/, res.parsed_body['message'])
       assert_not_includes Array(@game.reload.player_state['inventory']).map { |i| i['id'] }, 'wanderer_note'
     end
 
