@@ -5306,6 +5306,14 @@
     "caller"
    ]
   },
+  "test_call_third_party": {
+   "fightDifficulty": "story",
+   "hostile": {},
+   "defaultNpcs": [
+    "agent_0x99",
+    "agent_vector"
+   ]
+  },
   "test_calm_after_leash": {
    "fightDifficulty": "standard",
    "hostile": {
