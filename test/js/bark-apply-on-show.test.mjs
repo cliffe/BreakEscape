@@ -818,6 +818,12 @@ test('E16 exchange order: first off screen, second on screen waits, both show in
         assert.equal(document.body.textContent.includes('Bob line.'), false);
         view(true, { onCameraFor: () => true });
         await sleep(80);
+        assert.equal(said.includes('Ann line.'), true, 'Ann shows once heard');
+        assert.equal(said.includes('Bob line.'), false, 'Bob keeps the stagger after Ann shows');
+        const realNow = Date.now;
+        const shownAt = realNow();
+        Date.now = () => shownAt + 800;
+        try { await sleep(40); } finally { Date.now = realNow; }
         const log = (t.sys.barkLog || []).map(x => x.text);
         const iAnn = log.indexOf('Ann line.');
         const iBob = log.indexOf('Bob line.');
@@ -897,6 +903,39 @@ test('m1 cancel during an earshot wait gives the count back and does not stall a
         assert.equal(t.m.triggeredEvents.get('ann:room_entered:hall:0')?.count || 0, 0, 'Ann count back');
         await sleep(80);
         assert.equal(said.includes('Bob line.') || document.body.textContent.includes('Bob line.'), true, 'Bob is not stalled');
+        t.m._cancelDelayedMappings('bob');
+    });
+});
+
+test('m2 held later member keeps the authored stagger after the blocker shows', async () => {
+    await withPoll(async () => {
+        const a = { eventPattern: 'room_entered:hall', onceOnly: true, bark: 'Ann line.', cooldown: 0, barkDelay: 20 };
+        const b = { eventPattern: 'room_entered:hall', onceOnly: true, bark: 'Bob line.', cooldown: 0, barkDelay: 60 };
+        const t = setupPair(a, b);
+        view(true, { onCameraFor: (id) => id === 'bob' });
+        t.fire({});
+        await sleep(90);
+        assert.equal(said.includes('Bob line.'), false, 'Bob held while Ann waits');
+        const realNow = Date.now;
+        view(true, { onCameraFor: () => true });
+        const deadline = realNow() + 200;
+        while (!said.includes('Ann line.') && realNow() < deadline) await sleep(10);
+        assert.equal(said.includes('Ann line.'), true, 'Ann shows');
+        let shownAt = null;
+        for (const rec of t.m._earshotWaitBySeq.values()) {
+            for (const info of rec.values()) if (info.shownAt != null) shownAt = info.shownAt;
+        }
+        assert.equal(typeof shownAt, 'number', 'blocker stored shownAt');
+        assert.equal(said.includes('Bob line.'), false, 'Bob still waiting the stagger');
+        Date.now = () => shownAt + 799;
+        try {
+            await sleep(40);
+            assert.equal(said.includes('Bob line.'), false, 'before max(800, delay gap)');
+        } finally { Date.now = realNow; }
+        Date.now = () => shownAt + 800;
+        try { await sleep(40); } finally { Date.now = realNow; }
+        assert.equal(said.includes('Bob line.'), true, 'Bob shows after the stagger');
+        t.m._cancelDelayedMappings('ann');
         t.m._cancelDelayedMappings('bob');
     });
 });

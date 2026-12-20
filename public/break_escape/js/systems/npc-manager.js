@@ -173,6 +173,8 @@ export default class NPCManager {
   static DELAYED_MAPPING_RETRY_MS = 500;
   // Presence bark earshot wait: how often a presence bark that the player cannot see or hear is looked at again (_awaitEarshot). Tests lower it.
   static EARSHOT_POLL_MS = 500;
+  // Same value as REACTION_TAIL_MS in npc-barks.js: a held later exchange line waits at least this long after its blocker shows. No new import.
+  static EARSHOT_STAGGER_TAIL_MS = 800;
   // sendTimedMessage.waitUntilIdle: a text held this long past its due time is delivered anyway (maxWaitMs overrides)
   static DEFAULT_WAIT_IDLE_MAX_MS = 120000;
   /** maxWaitMs as stored: a positive whole number of ms, else null (the default cap applies). */
@@ -2971,10 +2973,14 @@ export default class NPCManager {
     if (!rec || rec.size === 0) return false;
     const myDelay = Number(life.barkDelay) || 0;
     const myKey = life.eventKey;
+    const now = Date.now();
     for (const [key, info] of rec) {
       if (key === myKey) continue;
       if (!members.has(key)) continue;
-      if (info.barkDelay < myDelay) return true;
+      if (!(info.barkDelay < myDelay)) continue;
+      if (info.shownAt == null) return true;
+      const gap = Math.max(NPCManager.EARSHOT_STAGGER_TAIL_MS, myDelay - info.barkDelay);
+      if (now < info.shownAt + gap) return true;
     }
     return false;
   }
@@ -2986,7 +2992,7 @@ export default class NPCManager {
     if (!members || !members.has(life.eventKey)) return;
     let rec = this._earshotWaitBySeq.get(seq);
     if (!rec) { rec = new Map(); this._earshotWaitBySeq.set(seq, rec); }
-    rec.set(life.eventKey, { barkDelay: Number(life.barkDelay) || 0 });
+    rec.set(life.eventKey, { barkDelay: Number(life.barkDelay) || 0, shownAt: null });
     for (const k of this._earshotWaitBySeq.keys()) if (k < seq - 8) this._earshotWaitBySeq.delete(k);
   }
 
@@ -2997,6 +3003,15 @@ export default class NPCManager {
     if (!rec) return;
     rec.delete(life.eventKey);
     if (rec.size === 0) this._earshotWaitBySeq.delete(seq);
+  }
+
+  /** Keep the wait record after a show so a later exchange member can keep the authored stagger. */
+  _markEarshotShown(life) {
+    const seq = life?.roomEnteredSeq;
+    if (seq == null || !life?.eventKey) return;
+    const rec = this._earshotWaitBySeq.get(seq);
+    const info = rec?.get(life.eventKey);
+    if (info) info.shownAt = Date.now();
   }
 
   /**
@@ -3059,7 +3074,7 @@ export default class NPCManager {
       try { valid = typeof stillValid !== 'function' || stillValid() !== false; } catch (e) { valid = true; }   // a throw keeps it, as the bark system does
       if (!valid) return drop('condition no longer holds');
       if (Date.now() - since > NPCManager.OWED_BARK_MAX_MS) return drop('the player never came within earshot');
-      if (!this._earshotHolds(npcId, presenceRoom, eventPattern, life)) { this._clearEarshotWait(life); show(); return; }
+      if (!this._earshotHolds(npcId, presenceRoom, eventPattern, life)) { this._markEarshotShown(life); show(); return; }
       arm();
     };
     arm();
