@@ -10,7 +10,7 @@
 {"set": {"found_blockchain_evidence": true, "flag1_submitted": true, "flag2_submitted": true, "flag3_submitted": true, "flag4_submitted": true, "found_wallet_keys": true, "found_architects_fund": true}},
 {"talk": "irina", "picks": ["Satoshi's wing", "That's all for now"]},
 {"talk": "phone", "picks": ["Remind me where we are", "I'm good for now"]},
-{"said": ["he has the key to Satoshi's door", "the FCA line won't open it"]},
+{"said": ["he's standing at Satoshi's door", "the FCA line won't open it"]},
 {"room": "executive_wing"},
 {"note": "S4b: the fund is found, so the stand-off is immediate; the player squares up (hostile)."},
 {"talk": "minder", "knot": "on_sighted", "picks": ["step aside, or I'll move you"]},
