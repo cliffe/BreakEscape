@@ -143,7 +143,7 @@ test('Kwame: topics H1 and H2 grant hearsay, not the old cells; the press grants
     assert.ok(/That's all I know/.test(p3.text), p3.text);
     // Kwame keeps his own model: wary -20, refuses -40, reports -60.
     assert.match(sc, /"id": "reports", "at": -60/);
-    assert.ok(!/ded_l_barman_cold|lodge_push_barman/.test(src('barman')), 'no push roll or cold flag for Kwame');
+    assert.ok(!/ded_l_barman_cold|lodge_push_barman(?!_trick)/.test(src('barman')), 'no push roll or cold flag for Kwame (the slice-9 card trick has its own roll)');
 });
 
 const q = (n) => (n.s === 'wrona' ? { ded_l_wrona_questions: 1 } : {});
@@ -310,7 +310,19 @@ test('routes: no NPC cell route for Kwame, Gwen or Siobhan, and Wrona only on W;
             assert.deepEqual(x.closedBy, ['ded_l_oduya_cold', 'oduya_trick_done', 'pq_ded_l_oduya_revealed', 'pq_ded_l_oduya_wronged'], `${x.cell}: the buyer pretext closes when Cold or after a failed try`);
             continue;
         }
-        assert.ok(!['ded_l_secretary', 'ded_l_barman', 'ded_l_steward'].includes(x.id), `${x.cell}: no cell route for ${x.id}`);
+        // Gwen's claim-ticket trick (signature slice 8) pays Oduya O, a cell Oduya already gives by talk, so no suspect gains a second own cell; the grant fires only after the dealt printout is handed over in the same knot
+        if (x.id === 'ded_l_steward') {
+            assert.equal(x.cell, 'lodge_oduya_o', 'the steward has a route only on Oduya O (a backup when her own pretext is burned)');
+            assert.deepEqual(x.closedBy, ['steward_trick_done'], `${x.cell}: the claim-ticket trick closes after a failed try`);
+            continue;
+        }
+        // Kwame's card on Ravi (signature slice 9) pays Menon B, a cell Menon already gives by talk; it closes after a failed try, and the grant fires only after the dealt card is handed over in the same knot
+        if (x.id === 'ded_l_barman') {
+            assert.equal(x.cell, 'lodge_menon_b', 'the barman has a route only on Menon B');
+            assert.deepEqual(x.closedBy, ['barman_trick_done'], `${x.cell}: the card on Ravi closes after a failed try`);
+            continue;
+        }
+        assert.ok(!['ded_l_secretary', 'ded_l_steward'].includes(x.id), `${x.cell}: no cell route for ${x.id}`);
         // Menon's route is the batteries favour (signature slice 2), not a show-me: it closes on Cold or Burned.
         // Quayle and Hargreaves have a show-me route (B cell) and a signature-trick route (W cell); each also closes once the other is taken
         if (x.id === 'ded_l_menon') {

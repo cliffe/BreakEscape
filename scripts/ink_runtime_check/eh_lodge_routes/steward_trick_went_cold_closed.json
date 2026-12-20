@@ -1,0 +1,45 @@
+{
+ "steps": [
+  {
+   "note": "steward: a push that takes her to Cold in this chat closes the option for the rest of it"
+  },
+  {
+   "set": {
+    "lodge_cloak_ticket_found": true,
+    "gwen_night_heard": true,
+    "ded_l_steward_influence": -25,
+    "lodge_push_steward_witness": 100,
+    "ded_l_steward_wary": true
+   }
+  },
+  {
+   "talk": "steward",
+   "knot": "hub",
+   "picks": [
+    "Did anyone slip out"
+   ]
+  },
+  {
+   "said": [
+    "Ask anyway"
+   ]
+  },
+  {
+   "talk": "steward",
+   "picks": [
+    "Ask anyway"
+   ]
+  },
+  {
+   "said": [
+    "won't say more"
+   ],
+   "notSaid": [
+    "Here's her ticket"
+   ]
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

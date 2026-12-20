@@ -1,0 +1,45 @@
+{
+ "steps": [
+  {
+   "note": "barman: with the slip read and Ravi met, Right. Thanks. leaves the bar-topic sub-choice, returns to the hub, and the trick stays available"
+  },
+  {
+   "set": {
+    "lodge_bar_tabs_read": true,
+    "ded_l_barman_influence": 0,
+    "pq_ded_l_menon_taken": true
+   }
+  },
+  {
+   "talk": "barman",
+   "knot": "hub",
+   "picks": [
+    "Busy night",
+    "Right. Thanks.",
+    "Busy night"
+   ]
+  },
+  {
+   "said": [
+    "what they carry in with them",
+    "Ravi carries nothing"
+   ],
+   "notSaid": [
+    "Funny thing to tell a barman",
+    "Cables? Not Ravi",
+    "Nice try"
+   ]
+  },
+  {
+   "expect": {
+    "barman_trick_won": false,
+    "barman_trick_done": false,
+    "ded_l_barman_influence": 0
+   }
+  },
+  {
+   "maxRun": 9
+  }
+ ],
+ "influence": true
+}
