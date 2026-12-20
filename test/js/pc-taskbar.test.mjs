@@ -8,6 +8,8 @@
 // pc-taskbar.js run against jsdom.
 // Run with: node test/js/pc-taskbar.test.mjs
 import test from 'node:test';
+import { reapAfterTests } from './helpers/leftover-timers.mjs';
+reapAfterTests();
 import assert from 'node:assert/strict';
 import { readFileSync, writeFileSync, mkdirSync, mkdtempSync } from 'node:fs';
 import { fileURLToPath, pathToFileURL } from 'node:url';

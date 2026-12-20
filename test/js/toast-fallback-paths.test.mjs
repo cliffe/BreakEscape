@@ -4,6 +4,8 @@
 // height is its data-h attribute.
 // Run with: node test/js/toast-fallback-paths.test.mjs
 import test, { mock } from 'node:test';
+import { reapAfterTests } from './helpers/leftover-timers.mjs';
+reapAfterTests();
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';

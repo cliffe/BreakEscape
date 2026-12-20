@@ -6,6 +6,8 @@
 // rfid-minigame.js and rfid-data.js run for real, with browser-only imports stubbed.
 // Run with: node test/js/rfid-clone-card.test.mjs
 import test from 'node:test';
+import { reapAfterTests } from './helpers/leftover-timers.mjs';
+reapAfterTests();
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -293,7 +295,11 @@ test('a chat clone the server refuses (403) emits no card_cloned, drops the save
     const m = minigameFrom(started[0][2]);
     m.complete = (ok) => completed.push(ok);
     const realSetTimeout = globalThis.setTimeout;
-    globalThis.setTimeout = (fn, ms) => realSetTimeout(fn, ms > 100 && ms < 4000 ? 0 : ms);
+    globalThis.setTimeout = (fn, ms) => {
+        const timer = realSetTimeout(fn, ms > 100 && ms < 4000 ? 0 : ms);
+        if (ms >= 4000) timer.unref?.();   // the toast's own 4 s lifetime must not hold the process after the file ends
+        return timer;
+    };
     try {
         m.handleSaveCard(started[0][2].cardToClone);
         await new Promise(r => realSetTimeout(r, 20));
