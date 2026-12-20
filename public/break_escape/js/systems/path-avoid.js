@@ -244,3 +244,31 @@ export function floorRingCells(rect, gridBounds) {
     }
     return out;
 }
+
+// ── Start inside an NPC's berth (far tap past a standing NPC) ───────────────
+
+/** Is cell (cx, cy) inside any of the berth boxes ({cx1, cy1, cx2, cy2}, inclusive)? */
+export function cellInBoxes(cx, cy, boxes) {
+    return !!boxes && boxes.some(b => cx >= b.cx1 && cx <= b.cx2 && cy >= b.cy1 && cy <= b.cy2);
+}
+
+/**
+ * Walkable cells outside every berth box near a start cell, nearest first. The player's search avoids
+ * every cell of a standing NPC's berth except the start cell itself, so a player pressed against her
+ * (inside the berth) has all eight neighbours avoided and EasyStar finds nothing. The search starts
+ * from the first of these the player can walk to instead. `isOpen(cx, cy)` says whether the world grid
+ * cell is walkable and on the grid.
+ * @returns {{cx:number, cy:number}[]}
+ */
+export function cellsOutsideBoxes(startCX, startCY, boxes, isOpen, maxRadius = 8) {
+    const out = [];
+    for (let dy = -maxRadius; dy <= maxRadius; dy++) {
+        for (let dx = -maxRadius; dx <= maxRadius; dx++) {
+            const cx = startCX + dx, cy = startCY + dy;
+            if (!isOpen(cx, cy) || cellInBoxes(cx, cy, boxes)) continue;
+            out.push({ cx, cy, d: dx * dx + dy * dy });
+        }
+    }
+    out.sort((a, b) => a.d - b.d);
+    return out.map(({ cx, cy }) => ({ cx, cy }));
+}

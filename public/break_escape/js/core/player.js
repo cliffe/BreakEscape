@@ -799,7 +799,9 @@ export function movePlayerToPoint(x, y, opts = null) {
     const replan = !!opts?.replan; // a stalled direct walk going through the grid once (R1 m4)
     if (!replan) { moveSerial++; lastMoveTarget = { x, y }; }
     if (!replan) window.seating?.onMoveIntent(); // a static chair: hop off first
-    playerLosOpts = opts?.avoidNpcs ? { avoidNpcs: true } : null;
+    // A stall replan routes round bodies (findWorldPath avoids NPCs), so its smoothing must not cut
+    // back through them either, whether or not the tap asked for NPC-aware line of sight.
+    playerLosOpts = (opts?.avoidNpcs || replan) ? { avoidNpcs: true } : null;
     directWalk = directWalkForMove(directWalk, replan);
     // A stall replan keeps the walk's own arrival (R2 m1); a fresh walk sets it.
     if (!replan) walkArrival = opts?.arrival > 0 ? Math.min(opts.arrival, ARRIVAL_THRESHOLD) : ARRIVAL_THRESHOLD;
@@ -905,6 +907,7 @@ export function movePlayerToPoint(x, y, opts = null) {
                             playerFollowingPath = false;
                             targetPoint = reachable;
                             isMoving = true;
+                            directWalk = directWalkNextLeg(directWalk); // a contact replans (capped) instead of stopping silently
                         }
                     }, true);
                 } else {
@@ -914,6 +917,7 @@ export function movePlayerToPoint(x, y, opts = null) {
                     playerFollowingPath = false;
                     targetPoint = snappedDest;
                     isMoving = true;
+                    directWalk = directWalkNextLeg(directWalk);
                 }
             }, true);
         }
@@ -922,6 +926,7 @@ export function movePlayerToPoint(x, y, opts = null) {
         playerFollowingPath = false;
         targetPoint = { x, y };
         isMoving = true;
+        directWalk = directWalkNextLeg(directWalk);
     }
 
     // Notify tutorial of movement

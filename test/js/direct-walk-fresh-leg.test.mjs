@@ -122,3 +122,24 @@ test('player.js wiring: helpers are used, and the engine adds no toast of its ow
     assert.doesNotMatch(src, /stalledStop/);
     assert.doesNotMatch(src, /Can't reach it from here/);
 });
+
+test('the silent fallbacks arm the stall watch and a replan smooths with NPC-aware line of sight', () => {
+    const src = readFileSync(join(js, 'core/player.js'), 'utf8');
+    // path2 empty, snapped-dest and grid-not-ready: three fallbacks that start a direct move
+    assert.equal((src.match(/directWalk = directWalkNextLeg\(directWalk\)/g) || []).length, 4, 'three fallbacks plus the LOS shortcut');
+    assert.match(src, /playerLosOpts = \(opts\?\.avoidNpcs \|\| replan\) \? \{ avoidNpcs: true \} : null;/);
+});
+
+test('fallback legs stay bounded by the cap: a replan whose fallback arms a leg ends in a stop', () => {
+    let st = directWalkForMove(null, false);
+    st.armed = true;
+    const clock = { now: 1000, dist: 300 };
+    let replans = 0, stopped = false;
+    for (let i = 0; i < 20 && !stopped; i++) {
+        const v = stallUntilVerdict(st, clock);
+        if (v === 'replan') { replans++; st = directWalkNextLeg(directWalkForMove(st, true)); } else { stopped = true; }
+        clock.dist -= 5;
+    }
+    assert.equal(stopped, true);
+    assert.equal(replans, DIRECT_WALK_MAX_REPLANS);
+});
