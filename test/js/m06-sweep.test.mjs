@@ -8,6 +8,7 @@ import { spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
+import { rubySync } from './helpers/ruby-preload.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '../..');
 const js = join(root, 'public/break_escape/js');
@@ -15,7 +16,7 @@ const env = { ...process.env, LANG: 'C.UTF-8' };
 const script = `require ${JSON.stringify(join(root, 'scripts/validate_scenario.rb'))}
   sc = render_erb_to_json(${JSON.stringify(join(root, 'scenarios/m06_follow_the_money/scenario.json.erb'))})
   puts JSON.generate(sc)`;
-const r = spawnSync('ruby', ['-e', script], { encoding: 'utf8', env, maxBuffer: 64 * 1024 * 1024 });
+const r = rubySync(['-e', script], { encoding: 'utf8', env, maxBuffer: 64 * 1024 * 1024 });
 assert.equal(r.status, 0, r.stderr);
 const sc = JSON.parse(r.stdout.trim().split('\n').pop());
 
@@ -79,7 +80,9 @@ test('HaX mappings: the S1-11 mapping is still the old tail; sweep mappings foll
     // PX R1 m15: daily report read setter, appended last.
     'item_picked_up:notes',
     // R2 M2: wing-reader refused latch, appended last.
-    'door_unlock_failed:executive_wing']);
+    'door_unlock_failed:executive_wing',
+    // M14: signing-case tried latch, appended last.
+    'biometric_scan']);
   const delta = tail.slice(18, 30);
   assert.equal(delta.length, 12);
   for (const m of delta) assert.ok(!/\|\|/.test(m.condition || ''), m.condition);

@@ -19,7 +19,7 @@ VAR scene_quiet = false
 // Friction round 2: one sentence a line (the old scene took about ten Skip clicks).
 { victoria_ko:
     // M15: a day KO is collected at closing, so she is not still on the floor at night.
-    Narrator: SAFETYNET collected her from the conference room before the building shut.
+    Narrator: A SAFETYNET team collected her quietly after the staff had gone.
     ~ sterling_collected = true
     #set_global:sterling_collected:true
 - else:

@@ -1,0 +1,13 @@
+{
+  "key": "f5144a0e39f33ca9c4d78084a0ee84dc",
+  "npc": "elena_rodriguez",
+  "text": "Control room door is CascadeWindow19, capitals as written.",
+  "voice": "Leda",
+  "style": "A grid engineer in her early thirties who helped build tonight's outage believing nobody would be hurt, and has just read otherwise. Consistent Californian American accent with Mexican-American Spanish inflection throughout -- do not shift to any other accent. Mid-range pitch. Frightened and entirely competent at the same time: the technical sentences come out steady and fast, the ones about herself do not.",
+  "language": "en-US",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m07_architects_gambit",
+  "source": "generate",
+  "generated": "2026-12-19",
+  "recorded_at": "2026-12-19T21:45:00Z"
+}

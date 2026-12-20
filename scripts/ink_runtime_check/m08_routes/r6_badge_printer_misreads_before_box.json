@@ -28,7 +28,7 @@
 { "note": "The tidy takes him time: it latches on the next room entry away from the lab and the break room (n6)." },
 { "enter": "main_lobby" },
 { "expect": { "audit_closed": true, "mole_identified": false, "deduction_wrong_calls": 2, "deduction_closed": false, "nightshade_tipped_off": true, "nightshade_tidied": true, "named_by_director": false } },
-{ "said": ["asking questions on this floor", "If he did not know we were looking"], "notSaid": ["Read the door against the minute, not the man"] },
+{ "said": ["I am taking the audit back", "If he did not know we were looking"], "notSaid": ["Read the door against the minute, not the man"] },
 { "talk": "phone", "picks": ["The Director's taken the audit off me", "Nothing right now"] },
 { "said": ["He'll put the name to it himself"] },
 { "look": "nightshade_go_bag", "has": "unzipped and empty" },

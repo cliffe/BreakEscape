@@ -1,0 +1,11 @@
+{"steps":[
+{"note":"Minors m2: in the data centre without the write-up, the fund hint names what the log needs instead of telling the player to go and 'get' it first; before the data centre the plain pointer stays."},
+{"set":{"briefing_played":true,"first_contact":false,"entered_data_center":false}},
+{"talk":"phone","knot":"fund_hint","picks":[]},
+{"said":["Get Priya's write-up first. It's in the lab east off the trading floor."]},
+{"set":{"entered_data_center":true}},
+{"talk":"phone","knot":"fund_hint","picks":[]},
+{"said":["The log needs Priya's deposits to match against. Her write-up is in the lab east off the trading floor."]},
+{"notSaid":["Get Priya's write-up first"]},
+{"maxRun":9}
+]}

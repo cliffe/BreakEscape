@@ -385,7 +385,7 @@ agent_0x99: If she's in that room, she means it. Get past her. Don't argue with 
     ~ neth_tunnel_said = true
     {
     - neth_kow_gone() and nightshade_tethered:
-        Director Magnus Netherton: We go when Quintero is back from the tunnel.
+        Director Magnus Netherton: We go when Quintero and the minder are back from the tunnel.
     - neth_kow_gone():
         Director Magnus Netherton: We go when Quintero and Arakawa are back from the tunnel.
     - else:

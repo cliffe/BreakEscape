@@ -12,6 +12,7 @@ import { tmpdir } from 'node:os';
 import { spawnSync } from 'node:child_process';
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { rubySync } from './helpers/ruby-preload.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = join(here, '../..');
@@ -34,7 +35,7 @@ const script = `$stdout = File.open(File::NULL, 'w'); $stderr = File.open(File::
   require ${JSON.stringify(join(root, 'scripts/validate_scenario.rb'))}
   json, = render_erb_to_json(File.join(${JSON.stringify(root)}, 'scenarios/m03_ghost_in_the_machine/scenario.json.erb'))
   STDOUT.puts JSON.generate(json)`;
-const r = spawnSync('ruby', ['-e', script], { encoding: 'utf8', maxBuffer: 1 << 26 });
+const r = rubySync(['-e', script], { encoding: 'utf8', maxBuffer: 1 << 26 });
 assert.equal(r.status, 0, r.stderr);
 const scenario = JSON.parse(r.stdout.trim().split('\n').pop());
 const NPCS = Object.fromEntries(Object.values(scenario.rooms).flatMap(rm => rm.npcs || []).map(n => [n.id, n]));
@@ -147,7 +148,7 @@ const PINNED = {
         "global_variable_changed:flag_ftp_submitted |  | night_confrontation_ready | -",
         "global_variable_changed:flag_http_submitted |  | night_confrontation_ready | -",
         "global_variable_changed:flag_distcc_submitted |  | night_confrontation_ready | -",
-        "global_variable_changed:night_confrontation_ready |  |  | msg",
+        "global_variable_changed:night_confrontation_ready |  | danny_pointer_sent | msg",
         "global_variable_changed:night_confrontation_ready |  |  | msg",
         "npc_ko:victoria_sterling |  | victoria_ko+victoria_fate | -",
         "npc_ko:victoria_sterling |  |  | -",
@@ -155,7 +156,7 @@ const PINNED = {
         "npc_ko:victoria_sterling |  |  | msg",
         "global_variable_changed:night_confrontation_ready |  |  | msg",
         "global_variable_changed:night_confrontation_ready |  |  | msg",
-        "global_variable_changed:revelation_heard |  |  | msg",
+        "global_variable_changed:revelation_heard |  | danny_pointer_sent | msg",
         "global_variable_changed:revelation_heard |  |  | msg",
         "global_variable_changed:revelation_heard |  |  | msg",
         "global_variable_changed:revelation_heard |  |  | msg",
@@ -466,7 +467,7 @@ test('R3 m3: closed before the ring, then tried the reader: the not-ringing vari
 test('M5: the recruit line does not leak Danny\'s statement and follows the new label', () => {
     const t = run('m03_npc_victoria.json', { danny_fate: 'protected', usb_seen: true }, 'confrontation_recruit').text;
     assert.ok(!/statement|sealed/.test(t));
-    assert.ok(t.includes("You've read the directive, so you know it's weeks. I know which week, and where."));
+    assert.ok(t.includes("You've got my drive. Whatever's on it, I know which week, and where."));
 });
 
 // ---- M8: the night task does not name Danny; the induction sheet carries the job id.

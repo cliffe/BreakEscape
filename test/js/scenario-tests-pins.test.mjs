@@ -7,6 +7,7 @@ import { mkdtempSync, mkdirSync, writeFileSync, copyFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { rubySync } from './helpers/ruby-preload.mjs';
 
 const REPO = join(dirname(fileURLToPath(import.meta.url)), '../..');
 
@@ -24,7 +25,7 @@ function repoWith(testText, extra = {}) {
     execFileSync('git', ['add', '-A'], { cwd: root });
     return root;
 }
-const pins = (root) => spawnSync('ruby', ['tools/playtest/scenario-tests.rb', '--pins'], { cwd: root, encoding: 'utf8' });
+const pins = (root) => rubySync(['tools/playtest/scenario-tests.rb', '--pins'], { cwd: root, encoding: 'utf8' });
 
 test('--pins reports a test that loads a helper by folder and a shared file name', () => {
     const r = pins(repoWith("const dir = 'scripts/kit_x';\nimport(join(dir, 'index.js'));\n"));
@@ -56,6 +57,6 @@ test('a load by a distinctive folder name and an interpolated file is picked, an
         'test/js/area.test.mjs': "for (const area of ['doom']) await import(join(root, 'scripts', `kit_area_x/${area}.rb`));\n",
     });
     assert.doesNotMatch(pins(root).stdout, /folder load the pick cannot follow/);
-    const pick = spawnSync('ruby', ['tools/playtest/scenario-tests.rb', 'alpha_one'], { cwd: root, encoding: 'utf8' });
+    const pick = rubySync(['tools/playtest/scenario-tests.rb', 'alpha_one'], { cwd: root, encoding: 'utf8' });
     assert.match(pick.stdout, /^test\/js\/area\.test\.mjs$/m, pick.stdout + pick.stderr);
 });

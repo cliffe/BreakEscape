@@ -16,10 +16,11 @@ import { messageClockText } from '../../systems/game-clock.js';
 import { hasHiddenChoicesBelow, numberedChoiceText } from './phone-chat-choices.js';
 import { createBottomPin } from './phone-chat-scroll.js';
 import { portraitFor } from '../../utils/portrait-variants.js';
+import { headshotCandidates } from '../../utils/npc-headshot.js';
 import { ChatInfluence } from '../../ui/pretext-chrome.js';
 import PhoneChatConversation from './phone-chat-conversation.js';
 import { npcDmFields, onAccentColour } from './phone-app.js';
-import { isPhoneCallMode, callLabelFor, formatCallDuration, callSubtitle, CALL_STATUS_HTML, CALL_SPEAKING_HTML, CALL_CONTROLS_HTML } from './phone-call-ui.js';
+import { isPhoneCallMode, callLabelFor, formatCallDuration, callSubtitle, callHeaderState, applyCallHeader, CALL_STATUS_HTML, CALL_SPEAKING_HTML, CALL_CONTROLS_HTML } from './phone-call-ui.js';
 
 import InkEngine from '../../systems/ink/ink-engine.js';
 import { escapeHtml as escHtml } from '../../utils/escape-html.js';
@@ -31,6 +32,15 @@ export function skipHintText() {
         if (w?.matchMedia?.('(pointer: coarse)')?.matches || w?.matchMedia?.('(hover: none)')?.matches) return 'Tap to skip';
     } catch (e) { /* fall through */ }
     return 'Space, Enter or click to skip';
+}
+
+/** Shown while a call that ended itself holds its last line open: a tap or key hangs up now. */
+export function hangUpHintText() {
+    try {
+        const w = globalThis.window;
+        if (w?.matchMedia?.('(pointer: coarse)')?.matches || w?.matchMedia?.('(hover: none)')?.matches) return 'Tap to hang up';
+    } catch (e) { /* fall through */ }
+    return 'Click or press Enter to hang up';
 }
 
 /** Shown on a voiced call after the first counted skip press: what a second press does. */
@@ -302,13 +312,17 @@ export default class PhoneChatUI {
         const { callNotesButton: notes, callCasebookButton: book, conversationView: view } = this.elements || {};
         if (!notes && !book) return;
         const bar = typeof document !== 'undefined' ? document.getElementById('call-status-bar') : null;
-        const barOff = !!bar && (bar.classList.contains('call-ended') || bar.classList.contains('call-dialling'));
         let state = typeof this.panelState === 'function' ? this.panelState() : 'ready';
+        // A call that closes itself keeps its buttons under CALL ENDED: 'busy' (disabled) until the exit
+        // line's clip is done, then 'hold' (live). Any other state under CALL ENDED is off.
+        const barOff = !!bar && (bar.classList.contains('call-dialling')
+            || (bar.classList.contains('call-ended') && state !== 'hold' && state !== 'busy'));
         if (barOff) state = 'off';
         if (state === 'ready' && view && !view.classList.contains('call-has-choices')) state = 'busy';
         const showBook = state !== 'off' && !!(typeof this.casebookHeld === 'function' && this.casebookHeld());
-        if (notes) { notes.hidden = state === 'off'; notes.disabled = state !== 'ready'; }
-        if (book) { book.hidden = !showBook; book.disabled = state !== 'ready'; }
+        const live = state === 'ready' || state === 'hold';
+        if (notes) { notes.hidden = state === 'off'; notes.disabled = !live; }
+        if (book) { book.hidden = !showBook; book.disabled = !live; }
         view?.classList.toggle('call-panel-buttons', state !== 'off');
         view?.classList.toggle('call-panel-casebook', showBook);
     }
@@ -342,6 +356,7 @@ export default class PhoneChatUI {
         const bar = document.getElementById('call-status-bar');
         const timer = this.elements?.callTimer;
         if (!this.isCallMode || !bar || !timer) return false;
+        this._revertCallHeaderToCaller();
         const shown = timer.textContent || '0:00';
         this.stopCallTimer();
         const label = bar.querySelector('.call-status-label');
@@ -449,6 +464,7 @@ export default class PhoneChatUI {
         const other = type === 'npc' ? otherSpeaker(text, contact, this._knownSpeakerNames(), this._knownSpeakerIds()) : null;
         const sub = callSubtitle(type, text, contact, other);
         if (!sub.text) return Promise.resolve();
+        this._followCallSpeaker(type, other);
         const line = document.createElement('div');
         line.className = `call-subtitle ${type}`;
         if (sub.speaker) {
@@ -465,6 +481,45 @@ export default class PhoneChatUI {
         this.elements.messagesContainer.appendChild(line);
         if (scrollToBottom) this.scrollToBottom(false);
         return Promise.resolve();
+    }
+
+    /**
+     * Keep the call header on whoever is speaking: a third party cutting in shows their
+     * headshot and name with "(on the line)", the caller's own line puts the caller back,
+     * player and Narrator lines leave it alone.
+     */
+    _followCallSpeaker(type, other) {
+        let speakerNpc = null;
+        if (other) {
+            const npcs = this.npcManager?.npcs;
+            if (other.id && this.npcManager?.getNPC) speakerNpc = this.npcManager.getNPC(other.id);
+            if (!speakerNpc && npcs && typeof npcs.values === 'function') {
+                const want = String(other.name || '').toLowerCase();
+                speakerNpc = Array.from(npcs.values()).find(n => String(n?.displayName || '').toLowerCase() === want) || null;
+            }
+            if (speakerNpc) speakerNpc = portraitFor(speakerNpc);
+        }
+        // No `avatar` (an in-person NPC): derive a headshot from the sprite sheet or portrait
+        const fallbacks = speakerNpc && !speakerNpc.avatar
+            ? headshotCandidates({ spriteSheet: speakerNpc.spriteSheet || null, portrait: speakerNpc.portrait || null })
+            : [];
+        this._applyCallHeaderState(callHeaderState(type, other, speakerNpc, fallbacks));
+    }
+
+    _applyCallHeaderState(state) {
+        const info = this.elements?.conversationHeader?.querySelector('.conversation-info');
+        applyCallHeader(info, state, (avatar) => {
+            if (avatar.startsWith('/') || avatar.startsWith('http')) return avatar;
+            return avatar.startsWith('assets/') ? `/break_escape/${avatar}` : `${ASSETS_PATH}/${avatar}`;
+        });
+    }
+
+    /** The player is answering the caller: put the caller's header back (choices up, call ended). */
+    _revertCallHeaderToCaller() {
+        if (!this.isCallMode) return;
+        const info = this.elements?.conversationHeader?.querySelector('.conversation-info');
+        if (!info?.dataset?.onTheLine) return;   // already on the caller
+        this._applyCallHeaderState({ kind: 'caller' });
     }
 
     /** The contact-list heading: "Messages", or the app's title (and logo). */
@@ -1225,7 +1280,10 @@ export default class PhoneChatUI {
                     if (!header) return;
                     header.dataset.band = String(band);
                     const img = header.querySelector('.conversation-avatar');
-                    if (img) img.dataset.band = String(band);
+                    if (!img) return;
+                    // A third party's headshot never takes the caller's tint: keep it for the caller's return
+                    if (header.querySelector('.conversation-info')?.dataset.onTheLine) img.dataset.callerBand = String(band);
+                    else img.dataset.band = String(band);
                 }
             });
         }
@@ -1421,7 +1479,7 @@ export default class PhoneChatUI {
         if (!hint) return;
         const choicesUp = this._choicesUp();
         hint.hidden = !(this.isTerminalTheme && this.currentView === 'conversation' && !choicesUp
-            && !this._overlayOpen && !this.incomingCallCoversThread()
+            && !this._hangUpHint && !this._overlayOpen && !this.incomingCallCoversThread()
             && (this.isTypewriting() || this._paceActive || this._clipPlaying));
     }
 
@@ -1447,8 +1505,9 @@ export default class PhoneChatUI {
         if (this.isTerminalTheme || !this.isCallMode) return;
         const host = this.container?.querySelector?.('.phone-screen') || this.container;
         if (!host) return;
-        let hint = host.querySelector('.phone-voice-skip-hint');
-        const show = !!this._voiceHintArmed && this.currentView === 'conversation' && !this._choicesUp()
+        let hint = host.querySelector('.phone-voice-skip-hint:not(.phone-hangup-hint)');
+        // The hang-up hint replaces it while a self-closing call holds (a press then hangs up, not skips)
+        const show = !!this._voiceHintArmed && !this._hangUpHint && this.currentView === 'conversation' && !this._choicesUp()
             && !this._overlayOpen && !this.incomingCallCoversThread();
         if (!show) { if (hint) hint.hidden = true; return; }
         if (!hint) {
@@ -1459,6 +1518,30 @@ export default class PhoneChatUI {
         }
         hint.textContent = this._voiceHintAgain ? voiceSkipAgainText() : skipHintText();
         hint.hidden = false;
+    }
+
+    /**
+     * A call that ended itself (#exit_conversation) holds its last line open: say that a tap or key
+     * hangs up now, in place of the skip hints. Any look (call screen, terminal, thread). Same pixel
+     * style as the voice skip hint. Text goes in with textContent; off removes the element.
+     */
+    setHangUpHint(on) {
+        this._hangUpHint = !!on;
+        const host = this.container?.querySelector?.('.phone-screen') || this.container;
+        let hint = host?.querySelector?.('.phone-hangup-hint') || null;
+        if (on && host) {
+            if (!hint) {
+                hint = document.createElement('div');
+                hint.className = 'phone-voice-skip-hint phone-hangup-hint';
+                hint.setAttribute('aria-hidden', 'true');
+                host.appendChild(hint);
+            }
+            hint.textContent = hangUpHintText();
+            hint.hidden = false;
+        } else if (hint) {
+            hint.remove();
+        }
+        this.syncSkipHint();
     }
 
     /** Finish the line being typed at once. Returns true if there was one. */
@@ -1731,7 +1814,11 @@ export default class PhoneChatUI {
             this.clearChoices();
             return;
         }
-        if (this.isCallMode) { this.elements.conversationView?.classList.add('call-has-choices'); this.syncPanelButtons(); }
+        if (this.isCallMode) {
+            this._revertCallHeaderToCaller();   // the player answers the caller, whoever spoke last
+            this.elements.conversationView?.classList.add('call-has-choices');
+            this.syncPanelButtons();
+        }
 
         const box = this.elements.choicesContainer;
         // Honour the hand-off only while focus has not gone anywhere else since the pick

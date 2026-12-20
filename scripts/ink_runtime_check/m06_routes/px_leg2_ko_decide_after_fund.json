@@ -1,0 +1,6 @@
+{"steps":[
+{"note":"PX m06 leg 2: once the fund is found after the KO, the fund-decision topic is offered and leads to the choice."},
+{"set":{"briefing_played":true,"guard_resolved":true,"flag3_submitted":true,"satoshi_ko":true,"found_architects_fund":true}},
+{"talk":"phone","picks":["ready to decide","Leave it running"]},
+{"said":["Which leaves the wallet to you"]}
+]}

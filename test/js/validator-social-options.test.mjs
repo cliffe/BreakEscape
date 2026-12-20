@@ -9,10 +9,11 @@ import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import { readFileSync } from 'node:fs';
+import { rubySync } from './helpers/ruby-preload.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '../..');
 const fx = join(root, 'test/js/fixtures/social_options');
-const ruby = spawnSync('ruby', ['--version']);
+const ruby = rubySync(['--version']);
 const skip = ruby.status !== 0 && 'ruby not found';
 const env = { ...process.env, LANG: 'C.UTF-8' };
 
@@ -29,7 +30,7 @@ function lint(json) {
   const script = `require ${JSON.stringify(join(root, 'scripts/validate_scenario.rb'))}
     j = JSON.parse($stdin.read)
     puts JSON.generate(ValidateSocial.check(j, repo_root: ${JSON.stringify(root)}, valid_item_types: nil))`;
-  const r = spawnSync('ruby', ['-e', script], { encoding: 'utf8', env, input: JSON.stringify(json) });
+  const r = rubySync(['-e', script], { encoding: 'utf8', env, input: JSON.stringify(json) });
   assert.equal(r.status, 0, r.stderr);
   return JSON.parse(r.stdout.trim().split('\n').pop());
 }
@@ -147,7 +148,7 @@ function neverRead(json) {
   const script = `require ${JSON.stringify(join(root, 'scripts/validate_scenario.rb'))}
     j = JSON.parse($stdin.read)
     puts JSON.generate(check_globals_never_read(j, ${JSON.stringify(root)}))`;
-  const r = spawnSync('ruby', ['-e', script], { encoding: 'utf8', env, input: JSON.stringify(json) });
+  const r = rubySync(['-e', script], { encoding: 'utf8', env, input: JSON.stringify(json) });
   assert.equal(r.status, 0, r.stderr);
   return JSON.parse(r.stdout.trim().split('\n').pop());
 }

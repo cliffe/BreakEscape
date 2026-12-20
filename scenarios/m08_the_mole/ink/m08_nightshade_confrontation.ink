@@ -100,18 +100,19 @@ Narrator: Root, and the access log. Cryptography Lab terminal 03, the plan open 
 }
 Narrator: Pinned beside it, the door audit. One row ringed in red: 0x47, in at 10:15, out at 11:43.
 Narrator: Nightshade lets you finish. He has read it already.
--> opening
+-> opening.handle
 
 === opening ===
 Agent 0x47 'Nightshade': You found it. Forty-seven minutes on the Portland plan, two days before you deployed. The planning login, my terminal, my mail.
+-> handle
+// R3 slice 3 (m6): a player who read the wall has just had the forty-seven minutes, so the wall route skips the line above.
+= handle
 Agent 0x47 'Nightshade': The handle they stripped off the Portland intercept was mine. I could have scrubbed it years ago.
 // Blind m08 finding 12: the one-option beats "(Say nothing.)" and "(Hold his gaze.)" are gone; the scene runs on.
 { accused_nightshade:
-    Agent 0x47 'Nightshade': You're wondering why I didn't. Because you'd already decided. I watched you do it, across my desk in the lab.
-    Agent 0x47 'Nightshade': Some part of me wanted it to be you who closed the loop. My student. You never did trust the quiet.
+    Agent 0x47 'Nightshade': You're wondering why I didn't. Vanity, partly. I wanted to see how long you'd take.
 - else:
     Agent 0x47 'Nightshade': You're wondering why I didn't. Some part of me wanted to be caught by someone who'd understand. I misjudged that, I think.
-    Agent 0x47 'Nightshade': You look at me like a stranger. Fair enough.
 }
 // PASS 3 (impl review M2): after his answer to "Why didn't you?", so the
 // question keeps its meaning.
@@ -122,10 +123,7 @@ Agent 0x47 'Nightshade': The handle they stripped off the Portland intercept was
     // Design C2 (N3): punched and left standing.
     Agent 0x47 'Nightshade': You hit me in my own lab and walked away. I've been deciding ever since whether that was nerves or a message.
 }
-{ named_on_evidence:
-    Agent 0x47 'Nightshade': The door log. I walked past that reader every morning since I joined and never once thought of it as a witness.
-}
-// PASS 4 (fix 10): its own block, so it plays alongside the door-log line.
+// PASS 4 (fix 10): its own block, so it plays alongside the KO or hostile line above.
 // The accusation is only on offer before he is named, so this is always early.
 // PASS 5 (M3): a tip-off now has a cost. If the locker was still untouched he
 // cleared it (nightshade_tidied); if the player had been in first, there was
@@ -153,6 +151,9 @@ Agent 0x47 'Nightshade': The handle they stripped off the Portland intercept was
     Agent 0x47 'Nightshade': You put ATHENA's avatar on the floor, and ATHENA logs to everyone with planning access. Including me. So I emptied my go-bag and wiped the file off the stick.
 - nightshade_tidied and tipoff_source == "breach":
     Agent 0x47 'Nightshade': ATHENA logs every door. You went into the server room, and I read the entry within minutes. So I emptied my go-bag and wiped the file off the stick.
+- nightshade_tidied and tipoff_source == "watch":
+    // R2 slice 2 (m25): a duty officer put down on the ops floor.
+    Agent 0x47 'Nightshade': You knocked a duty officer down on the ops floor. The watch log goes to all planning staff, and I'm one. So I emptied my go-bag and wiped the stick.
 - nightshade_tidied and tipoff_source == "director":
     Agent 0x47 'Nightshade': The Director went asking questions on my floor. I can count. So I emptied my go-bag and wiped the file off the stick.
 - nightshade_tidied:
@@ -173,12 +174,7 @@ Agent 0x47 'Nightshade': The handle they stripped off the Portland intercept was
         Agent 0x47 'Nightshade': And you printed the stick. Of course you did. I'd have told you nobody planted it, if you'd asked.
     }
 }
--> the_case
-
-// Blind m08 round 2: the one-option pick "It's over, Nightshade. Tell me why." is gone;
-// his candle line follows his speech directly.
-=== the_case ===
-Agent 0x47 'Nightshade': Order is a candle in a hurricane, and I stopped shielding the flame. God help me, it felt like honesty.
+// R3 slice 3 (m6): the closing "I stopped hiding what I am" line is cut; the opening runs straight into the first choice.
 -> hub
 
 === hub ===
@@ -194,15 +190,12 @@ Agent 0x47 'Nightshade': Order is a candle in a hurricane, and I stopped shieldi
     Agent 0x47 'Nightshade': Not with money. Money buys a coward. They look for the ones who've started to suspect it's all a delaying action.
     Agent 0x47 'Nightshade': Then they waited fifteen years. I doubt I was the only tired one they found.
     -> hub
-// PASS 4 (fix 11): the PIN cracker, held back since m03 "on his bench".
-+ { not asked_cracker } [The PIN device from St. Catherine's. It's still signed out to you.]
-    ~ asked_cracker = true
-    Agent 0x47 'Nightshade': Yes. I kept it, and every lock it could have opened in a minute you opened the long way. That was my choice, not an accident.
-    -> hub
+// R2 slice 2 (m13): the PIN-device question is gone. Its only source was a dossier line
+// the player may never have read.
 + { not asked_taught } [Netherton told me to learn mole-catching from you.]
     ~ asked_taught = true
     Agent 0x47 'Nightshade': He did. Every word I taught you was true. I just never said where I'd learned it.
-    Agent 0x47 'Nightshade': I'm glad it was my own lesson that caught me. Vanity, I know. It's the last one I've got.
+    Agent 0x47 'Nightshade': I'm glad it was my own lesson that caught me. I know how that sounds. It's the last lesson I've got.
     -> hub
 + { go_bag_lining_known and not nightshade_tidied and not asked_bag } [You had a flight to Montana the morning after Portland. Why are you still here?]
     ~ asked_bag = true
@@ -264,7 +257,7 @@ Narrator: The disposition screen is waiting, and so is Nightshade. Once it is en
     ~ nightshade_arrested = true
     -> lock_in ->
     Agent 0x47 'Nightshade': Clean. Predictable. I'd expect nothing else from you, and I mean that as a compliment.
-    Agent 0x47 'Nightshade': Enter it. I won't fight it. I know which of your catalogued weaknesses guard Tomb Gamma, and that goes into the cell with me. The court won't ask.
+    Agent 0x47 'Nightshade': Enter it. I won't fight it.
     -> aftermath
 + [No cell. A leash. Feed us ENTROPY, and pay it back an inch a day. #ending_check]
     #complete_task:decide_the_fate
@@ -273,7 +266,7 @@ Narrator: The disposition screen is waiting, and so is Nightshade. Once it is en
     -> lock_in ->
     ~ triple_agent_first_payment = true
     Agent 0x47 'Nightshade': You've grown a ruthless streak since I taught you. I approve, which should frighten you more than it does.
-    Agent 0x47 'Nightshade': First payment, then. Tomb Gamma's defences were chosen out of our own threat database. I know which entries. Ask me when you're standing at the door.
+    Agent 0x47 'Nightshade': First payment, then. Tomb Gamma's defences came out of our own threat database. I'll tell you which entries when you're at its door.
     Agent 0x47 'Nightshade': I'll be your ghost inside their machine, for exactly as long as it suits me. Never forget I told you that part. #set_global:triple_agent_first_payment:true
     -> aftermath
 + { not tomb_gamma_location_known } [Wait. There are things I haven't asked him yet.]
@@ -301,16 +294,15 @@ Narrator: The disposition screen is waiting, and so is Nightshade. Once it is en
 ->->
 
 === gamma_asked ===
-Agent 0x47 'Nightshade': You never asked where the database went. I thought that would be your first question.
-+ [Then tell me. Where is The Architect?]
-- Agent 0x47 'Nightshade': Tomb Gamma. You'll have it freely, because I'd like, just once, to be the one who tips the board over.
+// R2 slice 2 (m8): no one-option choice. He volunteers the place.
+Agent 0x47 'Nightshade': You never asked where the database went. Tomb Gamma. You'll have it freely, because I'd like, just once, to be the one who tips the board over.
 Agent 0x47 'Nightshade': Forty-seven point two-three-eight-two north, one-twelve point five-one-five-six west.
 Agent 0x47 'Nightshade': An old Cold War bunker in Montana. Everything they took from us went there, and so will you.
 ->->
 
 === gamma_withheld ===
-Agent 0x47 'Nightshade': You never asked where the database went, so the address stays with me.
-Agent 0x47 'Nightshade': Tomb Gamma is only a name in your file now. You'll have to find where it is yourself.
+Agent 0x47 'Nightshade': You never asked where the database went, so the address stays with me, and so does what I know of its defences. The court won't ask.
+Agent 0x47 'Nightshade': Tomb Gamma is only a name in your file now.
 ->->
 
 === aftermath ===
@@ -319,6 +311,9 @@ Agent 0x47 'Nightshade': Tomb Gamma is only a name in your file now. You'll have
     -> gamma_asked ->
 - nightshade_arrested and not tomb_gamma_location_known:
     -> gamma_withheld ->
+- nightshade_arrested:
+    // R2 slice 2 (m30): arrested after the Architect question. The cost is said here, once.
+    Agent 0x47 'Nightshade': Take the coordinates to Netherton. What I know of the defences goes into the cell with me, and the court won't ask.
 - else:
     Agent 0x47 'Nightshade': Take the coordinates to Netherton. Tomb Gamma won't wait for you to grieve me.
 }

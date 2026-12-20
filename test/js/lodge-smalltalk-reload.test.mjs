@@ -9,6 +9,7 @@ import { spawnSync } from 'node:child_process';
 import { readFileSync, existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
+import { rubySync } from './helpers/ruby-preload.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = join(here, '../..');
@@ -28,7 +29,7 @@ const SCOPE = {
 };
 
 const erb = readFileSync(join(root, 'scenarios/eh_lodge/scenario.json.erb'), 'utf8');
-const rendered = spawnSync('ruby', ['-rerb', '-e', 'srand(1); puts ERB.new(STDIN.read).result(binding)'], { input: erb, encoding: 'utf8', maxBuffer: 1 << 28 });
+const rendered = rubySync(['-rerb', '-e', 'srand(1); puts ERB.new(STDIN.read).result(binding)'], { input: erb, encoding: 'utf8', maxBuffer: 1 << 28 });
 assert.equal(rendered.status, 0, rendered.stderr);
 const globals = JSON.parse(rendered.stdout).globalVariables || {};
 
@@ -42,7 +43,8 @@ for (const [npc, topics] of Object.entries(SCOPE)) {
             assert.equal(lines[at + 1].trim(), `~ ${flag} = true`, 'first line of the knot sets the flag');
             const option = lines.find((l) => l.startsWith('+') && l.endsWith(`-> ${knot}`));
             assert.ok(option, 'hub option exists');
-            assert.ok(option.includes(`{not ${flag}}`), 'option gate uses the saved flag');
+            // Cold/Burned also hides the topic (EH1 cold-talk), so the saved flag may be followed by the cold gate.
+            assert.ok(option.includes(`{not ${flag}}`) || option.includes(`{not ${flag} and `), 'option gate uses the saved flag');
             assert.ok(!new RegExp(`\\b(not )?${knot}\\b[^\\]]*\\]`).test(option.split(']')[0]), 'no visit-count gate left in the option');
             // no condition anywhere reads the knot as a visit count
             for (const l of lines) if (/^\s*[+*{]|^\s*~/.test(l) && !l.includes(`-> ${knot}`)) assert.ok(!new RegExp(`[{ (]${knot}[ )}]`).test(l), `visit-count read of ${knot}: ${l}`);

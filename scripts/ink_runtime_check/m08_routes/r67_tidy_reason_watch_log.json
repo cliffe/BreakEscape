@@ -1,0 +1,7 @@
+{ "steps": [
+{ "note": "PX R2 slice 2 R1 fix (m25): tipped off by the watch log, Nightshade names the duty officer knocked down on the ops floor." },
+{"talk": "briefing"},
+{"set": {"briefing_played": true, "netherton_card_cloned": true, "netherton_card_taken": true, "netherton_hostile": true, "named_on_evidence": true, "mole_identified": true, "all_flags_submitted": true, "nightshade_suspected": true, "nightshade_tipped_off": true, "nightshade_tidied": true, "tipoff_source": "watch"}},
+{"talk": "confront", "picks": ["Face him", "Enough talk", "No deals"]},
+{"said": ["You knocked a duty officer down on the ops floor"], "notSaid": ["put a duty officer on the ops floor"]}
+] }

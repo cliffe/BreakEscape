@@ -7,6 +7,7 @@ import { readFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
+import { rubySync } from './helpers/ruby-preload.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '../..');
 
@@ -17,12 +18,12 @@ test('the scenario schema declares titleScreenName as a string of at most 80 cha
     assert.equal(p.maxLength, 80);
 });
 
-test('the validator knows titleScreenName as a top-level field', { skip: spawnSync('ruby', ['--version']).status !== 0 && 'ruby not found' }, () => {
+test('the validator knows titleScreenName as a top-level field', { skip: rubySync(['--version']).status !== 0 && 'ruby not found' }, () => {
     // The unknown-key check reads the schema (no hand list), so a declared field never warns.
     const script = `$PROGRAM_NAME = 'x'
 require ${JSON.stringify(join(root, 'scripts/validate_scenario.rb'))}
 puts JSON.generate(check_unknown_fields(JSON.parse(STDIN.read)))`;
-    const r = spawnSync('ruby', ['-e', script], { input: JSON.stringify({ titleScreenName: 'Title', rooms: {} }),
+    const r = rubySync(['-e', script], { input: JSON.stringify({ titleScreenName: 'Title', rooms: {} }),
         encoding: 'utf8', env: { ...process.env, LANG: 'C.UTF-8' } });
     assert.equal(r.status, 0, r.stderr);
     const issues = JSON.parse(r.stdout.trim().split('\n').pop());

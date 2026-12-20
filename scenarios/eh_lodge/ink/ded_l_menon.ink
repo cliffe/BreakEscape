@@ -218,13 +218,13 @@ Ravi Menon: While you're here, a hand? My slides are on a stick in my laptop bag
 -> topics
 
 = topics
-+ {not menon_lecture_heard} [How's the lecture going, from back here?] -> menon_talk_lecture
-+ {not menon_site_heard} [You run the Society's website?] -> menon_talk_site
-+ {not menon_doors_heard} [Did you put in the door system too?] -> menon_talk_doors
++ {not menon_lecture_heard and not ded_l_menon_cold and not menon_went_cold} [How's the lecture going, from back here?] -> menon_talk_lecture
++ {not menon_site_heard and not ded_l_menon_cold and not menon_went_cold} [You run the Society's website?] -> menon_talk_site
++ {not menon_doors_heard and not ded_l_menon_cold and not menon_went_cold} [Did you put in the door system too?] -> menon_talk_doors
 + {not se_intel_lodge_menon_online and not ded_l_menon_cold and not menon_went_cold and not ded_l_menon_show_refused} [Can I see how the forum works behind the scenes?] -> menon_show
 + {not menon_ask_shut and not se_intel_lodge_hs_menon_wrona_flask and not ded_l_menon_cold and not menon_went_cold and not ded_l_menon_gossip_refused} [Who here likes a drink on the quiet?] -> menon_gossip
 + {ded_l_menon_questions > 0 and not menon_ask_shut and not ded_l_menon_cold and not menon_went_cold and not pq_finale and menon_ask_open()} [What do you make of the other members?] -> menon_ask_about
-+ {not menon_bag} [What's in the laptop bag?] -> menon_bag
++ {not menon_bag and not ded_l_menon_cold and not menon_went_cold} [What's in the laptop bag?] -> menon_bag
 + {pq_ded_l_menon_ready and pq_ded_l_menon_taken and not pq_ded_l_menon_handed and not menon_done()} [I have your stick.] -> menon_hand_over
 + {pq_ded_l_menon_early and pq_ded_l_menon_taken and not pq_ded_l_menon_handed and not menon_done()} [I have your stick.] -> menon_early
 + [I'll let you get on.] -> menon_leave

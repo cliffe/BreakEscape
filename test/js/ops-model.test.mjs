@@ -202,17 +202,17 @@ test('accessTag: admin only from access "admin"; isTechniqueSession only from vi
 
 test('worksOnLine: class word, product, versions; a bare class is the class word alone; hostile text is passed through as text', () => {
     assert.equal(M.worksOnLine({ class: 'default_creds' }), 'Default login');
-    assert.equal(M.worksOnLine({ class: 'unpatched', product: 'Brackley ShareServe', versions: ['3.0', '3.1'] }), 'Out of date · Brackley ShareServe · versions 3.0, 3.1');
+    assert.equal(M.worksOnLine({ class: 'unpatched', product: 'Brackley ShareServe', versions: ['3.0', '3.1'] }), 'Unpatched · Brackley ShareServe · versions 3.0, 3.1');
     assert.equal(M.worksOnLine({ class: 'misconfig', product: 'P', versions: ['1'] }), 'Misconfigured · P · version 1');
     assert.equal(M.worksOnLine({ class: 'odd_class' }), 'odd_class');
     assert.equal(M.worksOnLine(null), '');
-    assert.equal(M.worksOnLine({ class: 'unpatched', product: 7, versions: 'x' }), 'Out of date');
+    assert.equal(M.worksOnLine({ class: 'unpatched', product: 7, versions: 'x' }), 'Unpatched');
 });
 
 test('techniqueList and lookups: id order, the face fields, the item id; a missing map is no cards', () => {
     const view = { techniques: { b: { name: 'B', worksOn: { class: 'unpatched' }, itemId: 'ib' }, a: { name: 'A', summary: 's', worksOn: { class: 'weak_auth' }, itemId: 'ia' }, bad: null } };
     assert.deepEqual(M.techniqueList(view).map(t => [t.id, t.name, t.summary, t.worksOn, t.itemId]),
-        [['a', 'A', 's', 'Weak sign-in', 'ia'], ['b', 'B', '', 'Out of date', 'ib']]);
+        [['a', 'A', 's', 'Weak sign-in', 'ia'], ['b', 'B', '', 'Unpatched', 'ib']]);
     assert.equal(M.techniqueItemId(view, 'a'), 'ia');
     assert.equal(M.techniqueItemId(view, 'nope'), null);
     assert.equal(M.techniqueItemId({ techniques: { x: { name: 'X', worksOn: {} } } }, 'x'), null, 'no item id to send');

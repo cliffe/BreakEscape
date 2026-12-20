@@ -8,10 +8,11 @@ import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import { wordCount, renderReport, ITEM_PANEL_BUDGET, DEBRIEF_BUDGET, listShells } from '../../tools/ca_text_budget.mjs';
+import { rubySync } from './helpers/ruby-preload.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '../..');
 const tool = join(root, 'tools/ca_text_budget.mjs');
-const skip = spawnSync('ruby', ['--version']).status !== 0 && 'ruby not found';
+const skip = rubySync(['--version']).status !== 0 && 'ruby not found';
 const run = (...args) => spawnSync('node', [tool, ...args], { encoding: 'utf8', cwd: root, env: { ...process.env, LANG: 'C.UTF-8' }, maxBuffer: 64 << 20 });
 
 // The slip-scene test shell comes with slice A1; until it has landed, the step-away shell has the same

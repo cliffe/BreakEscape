@@ -1,0 +1,9 @@
+{ "steps": [
+{ "note": "PX R2 slice 2 R1 fix (m4): the Director is out cold but the suite code is already held, so no safe text is sent." },
+{"holdTexts": true},
+{"set": {"briefing_played": true, "netherton_ko": true, "suite_code_found": true}},
+{"set": {"mole_identified": true}},
+{"set": {"all_flags_submitted": true}},
+{"drainTexts": true},
+{"notSaid": ["Suite code's in the Director's safe", "Ask me if you need the way in"]}
+] }

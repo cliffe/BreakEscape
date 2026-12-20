@@ -329,7 +329,8 @@ hax_maps << read_text("game_loaded", "globalVars.flag2_submitted && !globalVars.
 # backstops, which share one event, never stack toasts.
 hax_maps << { "eventPattern" => "global_variable_changed:flag2_submitted", "condition" => "value === true", "onceOnly" => true, "unlockTask" => "cross_reference_wren" }
 hax_maps << { "eventPattern" => "global_variable_changed:sleeper_shortlist", "condition" => "value === true", "onceOnly" => true, "completeTask" => "cross_reference_wren" }
-hax_maps << { "eventPattern" => "global_variable_changed:sleeper_named", "condition" => "value === true", "onceOnly" => true, "completeTask" => "cross_reference_wren" }
+# R4 m-N3: buying the name skips the box task (HaX's "Bought, not found" follows); no-op if the shortlist already completed it. Edited in place (mapping index).
+hax_maps << { "eventPattern" => "global_variable_changed:sleeper_named", "condition" => "value === true", "onceOnly" => true, "skipTask" => "cross_reference_wren" }
 hax_maps << { "eventPattern" => "global_variable_changed:printed_ledger_read", "condition" => "value === true && globalVars.flag2_submitted", "onceOnly" => true, "delayMs" => 500, "setGlobal" => { "ledger_page_seen" => true } }
 [["'arrested'", nil], ["'ko'", nil], ["'flagged'", nil], ["''", "globalVars.m02_completed && globalVars.m02_insider_asset_arrested"]].each do |fate, extra|
   cond = "value === true && globalVars.flag2_submitted && globalVars.m02_reeves_fate === #{fate}"
@@ -632,11 +633,11 @@ hax_maps << text_map("npc_ko:old_coyote",
                      msg_delay: 5000)
 # R2 m12 + m18, appended last (mapping indexes).
 # m12: one HaX line when the player walks out on Tran still wiping, tied to Sorensen's order (not during the Tomb Beta race).
-hax_maps << text_map("room_exited", "data.roomId === 'server_closet' && globalVars.tran_outcome === 'left' && !globalVars.beta_wipe_started",
+hax_maps << text_map("room_exited", "data.roomId === 'server_closet' && globalVars.tran_outcome === 'left' && globalVars.cage_opened && !globalVars.beta_wipe_started",
                      "Tran's still wiping the interview reels, on Sorensen's order. We lose more every minute.", msg_delay: 3000)
 # m18: the Harwick & Lowe pointer waits for the Recruiter's call to end with no name bought.
 hax_maps << text_map("global_variable_changed:deck_choice_made", "value === true && !globalVars.sleeper_shortlist && !globalVars.sleeper_named",
-                     "Harwick & Lowe's boxes are in the open stacks, by their bay label. The lid takes a file number.", delay: 12000, once: false)
+                     "Harwick & Lowe's boxes are in the open stacks, by their bay label. The lid takes a file number.", delay: 22000, once: false)
 
 rec_maps = []
 rec_maps << { "eventPattern" => "room_entered:restricted_cage", "setGlobal" => { "in_cage" => true }, "cooldown" => 0 }

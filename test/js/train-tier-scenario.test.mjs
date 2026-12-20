@@ -9,11 +9,13 @@ import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, realpathSync, rmSync, chmodSync, existsSync } from 'node:fs';
 import { tmpdir } from 'node:os';
+import { trainEnv } from './helpers/train-env.mjs';
+import { rubySync } from './helpers/ruby-preload.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const top = join(here, '..', '..');
-// Outer-train settings (tier, bases, the bot's TRAIN_CHECK_SKIP_* rerun flags) and node --test's NODE_TEST_CONTEXT (which switches the nested runner to binary output) stay out.
-const { TRAIN_CHECK_TIER: _t, TRAIN_TIER_BASE: _b, MAPDRIFT_BASE: _m, SHELL_X: _s, NODE_TEST_CONTEXT: _c, TRAIN_CHECK_SKIP_RAILS: _sr, TRAIN_CHECK_SKIP_JS: _sj, TRAIN_CHECK_SKIP_CORPUS: _sc, ...cleanEnv } = process.env;
+// The outer train's settings stay out of the nested train-check (helpers/train-env.mjs says which and why).
+const cleanEnv = trainEnv();
 const env = { ...cleanEnv, PATH: `${dirname(process.execPath)}:${process.env.PATH}` };
 let root, repo;
 
@@ -34,7 +36,7 @@ function tier(...files) {
     return r.stdout.trim();
 }
 function pick(...args) {
-    const r = spawnSync('ruby', ['tools/playtest/scenario-tests.rb', ...args], { cwd: repo, encoding: 'utf8' });
+    const r = rubySync(['tools/playtest/scenario-tests.rb', ...args], { cwd: repo, encoding: 'utf8' });
     assert.equal(r.status, 0, r.stderr);
     return r.stdout.trim().split('\n').filter(Boolean);
 }
@@ -107,12 +109,12 @@ test('scenario-tests.rb picks tests that name the id, walk scenarios/, or reach 
     assert.match(why, /^walk\ttest\/js\/all-scenarios\.test\.mjs$/m);
     // A test that names some other scenario and does not walk is left out.
     assert.ok(!pick('alpha_one').includes('test/js/other.test.mjs'));
-    assert.equal(spawnSync('ruby', ['tools/playtest/scenario-tests.rb'], { cwd: repo }).status, 2);
+    assert.equal(rubySync(['tools/playtest/scenario-tests.rb'], { cwd: repo }).status, 2);
 });
 
 test('scenario-tests.rb --pins holds on this checkout', () => {
     // A stale pin only costs time (the file counts as a walker again), but it should be re-read and updated.
-    const r = spawnSync('ruby', ['tools/playtest/scenario-tests.rb', '--pins'], { cwd: top, encoding: 'utf8' });
+    const r = rubySync(['tools/playtest/scenario-tests.rb', '--pins'], { cwd: top, encoding: 'utf8' });
     assert.equal(r.status, 0, r.stdout + r.stderr);
 });
 

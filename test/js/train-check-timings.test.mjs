@@ -7,11 +7,12 @@ import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, realpathSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
+import { trainEnv } from './helpers/train-env.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const tools = join(here, '..', '..', 'tools', 'playtest');
-// The nested train sorts itself against its own main: drop overrides exported for an outer train.
-const { TRAIN_CHECK_TIER: _t, TRAIN_TIER_BASE: _b, MAPDRIFT_BASE: _m, SHELL_X: _s, NODE_TEST_CONTEXT: _c, TRAIN_CHECK_SKIP_RAILS: _sr, TRAIN_CHECK_SKIP_JS: _sj, TRAIN_CHECK_SKIP_CORPUS: _sc, ...cleanEnv } = process.env;
+// The nested train sorts itself against its own main: the outer train's settings stay out (helpers/train-env.mjs).
+const cleanEnv = trainEnv();
 let root;
 
 function git(cwd, ...args) {

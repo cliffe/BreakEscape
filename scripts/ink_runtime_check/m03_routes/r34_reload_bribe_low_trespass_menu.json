@@ -5,6 +5,10 @@
 {"expect":{"terry_menu_pending":"trespass","guard_hostile":true}},
 {"talk":"terry","reload":"page","knot":"reopen_menu","picks":["I'm going"]},
 {"expect":{"terry_menu_pending":"none","guard_hostile":true,"ordered_out":true}},
+{"note":"PX-B (20 Dec): the first sighting is now the police line, not the fight and not the grace warning; the second is the fight."},
+{"talk":"terry","knot":"on_sighted","picks":[]},
+{"said":["calling the police"],"notSaid":["His hand stays off the radio","Right. I"]},
+{"expect":{"guard_police_called":true}},
 {"talk":"terry","knot":"on_sighted","picks":[]},
 {"said":["I warned you"],"notSaid":["His hand stays off the radio"]}
 ]}

@@ -1,0 +1,6 @@
+{ "steps": [
+{ "note": "PX R2 slice 2 R1 fix (m4): instinct-first and named after the box: the Director says the box gave him the times, and that he was told it was him already." },
+{"set": {"briefing_played": true, "named_on_evidence": true, "mole_identified": true, "nightshade_instinct_first": true, "found_access_logs": true, "fate_decided": true, "nightshade_arrested": true, "deduction_closed": true}},
+{"talk": "debrief", "picks": ["He's the crime", "Nothing more"]},
+{"said": ["after you had already told me it was him"], "notSaid": ["clock, not the face"]}
+] }

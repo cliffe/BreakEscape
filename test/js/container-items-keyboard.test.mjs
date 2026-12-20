@@ -6,6 +6,8 @@
  * Run: node --max-old-space-size=2048 test/js/container-items-keyboard.test.mjs
  */
 import test, { mock } from 'node:test';
+import { reapAfterTests } from './helpers/leftover-timers.mjs';
+reapAfterTests();
 import assert from 'node:assert/strict';
 import { readFileSync, writeFileSync, mkdirSync, mkdtempSync, rmSync } from 'node:fs';
 import { fileURLToPath, pathToFileURL } from 'node:url';

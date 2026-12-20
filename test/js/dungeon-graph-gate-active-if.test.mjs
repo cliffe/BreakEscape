@@ -8,9 +8,10 @@ import { mkdtempSync, writeFileSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
+import { rubySync } from './helpers/ruby-preload.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '../..');
-const skip = spawnSync('ruby', ['--version']).status !== 0 && 'ruby not found';
+const skip = rubySync(['--version']).status !== 0 && 'ruby not found';
 
 function graph(activeIf, { locked = false } = {}) {
     const dir = mkdtempSync(join(tmpdir(), 'graph-active-if-'));
@@ -26,7 +27,7 @@ function graph(activeIf, { locked = false } = {}) {
             }
         };
         writeFileSync(join(dir, 'scenario.json.erb'), JSON.stringify(sc));
-        const r = spawnSync('ruby', [join(root, 'scripts/generate_dungeon_graph.rb'), join(dir, 'scenario.json.erb')],
+        const r = rubySync([join(root, 'scripts/generate_dungeon_graph.rb'), join(dir, 'scenario.json.erb')],
             { encoding: 'utf8', env: { ...process.env, LANG: 'C.UTF-8' } });
         assert.equal(r.status, 0, r.stderr);
         return readFileSync(join(dir, 'dungeon_graph.json'), 'utf8') + readFileSync(join(dir, 'dungeon_graph.md'), 'utf8');

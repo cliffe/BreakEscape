@@ -92,7 +92,7 @@ class HelpdeskModelTest < ActiveSupport::TestCase
     assert_not HM.rule_met?(desk('questions' => []), {}, {})
   end
 
-  test 'forms carries the three keys and nothing else' do
+  test 'forms carries the three keys and nothing else (without triesLeftGlobal)' do
     hostile = scen('verify' => 'callback', 'resets' => %w[password], 'maxTries' => 2, 'minCorrect' => 1, 'secret' => 'x',
                    'questionLabels' => { 'a' => 'L' * 60, 'b' => 7, 'zzz' => 'not asked' })
     f = HM.forms(hostile)
@@ -101,6 +101,17 @@ class HelpdeskModelTest < ActiveSupport::TestCase
     assert_equal 'ria', f['it']['npc']
     assert_equal %w[password], f['it']['resets']
     assert_equal({ 'a' => 'L' * 40 }, f['it']['questionLabels'])
+  end
+
+  test 'forms adds triesLeftGlobal only on a desk that names one, and never the burn global' do
+    f = HM.forms(scen('triesLeftGlobal' => 'ria_tries', 'onFailGlobal' => 'ria_burned', 'lastTryWarning' => 'Last one.'))
+    assert_equal %w[npc questionLabels resets triesLeftGlobal], f['it'].keys.sort
+    assert_equal 'ria_tries', f['it']['triesLeftGlobal']
+    [nil, '', 7, ['x']].each do |bad|
+      assert_not_includes HM.forms(scen('triesLeftGlobal' => bad))['it'].keys, 'triesLeftGlobal'
+    end
+    assert_equal 'ria_tries', desk('triesLeftGlobal' => 'ria_tries')['triesLeftGlobal']
+    assert_nil desk['triesLeftGlobal']
   end
 
   test 'covers? per rule' do

@@ -4,6 +4,8 @@
 
 TEST (E7 follow-up): one room, one guard who starts hostile and stands his ground (he only wakes within about 40 px, and his hits do no damage). Answer 'No, I'll figure it out' to the tutorial prompt, walk up to him and tap him from the front: the 'past talking' toast also says how to punch, once. Tap him again: the plain toast. Reload: still no repeat. Answer 'Yes, show me' and finish the tutorial instead: the plain toast, never the hint. Nothing here unlocks anything.
 
+First hit closes the phone: you start with the HUD phone. Pull 'Lever: Text thread', pick 'Wind him up.' and the Ambusher turns hostile with the phone open. His first hit (4 HP) closes the phone with 'You're under attack! HP 96/100. The phone closed so you can fight or run.' Open the HUD phone yourself while he is still hitting: later hits leave it open ('You're being hit! ... Close the phone (Esc) to fight back.'). Voiced call: pull 'Lever: Ring the hotline', answer, pick 'Wind him up.': his first hit cuts the call, which is held (no missed call) and rings again once the fight is quiet. See TEST_SCENARIOS_README.md.
+
 ## Scenario Statistics
 
 | Metric | Value |
@@ -192,11 +194,22 @@ flowchart TD
   node_start --> office
 
   office("Office")
-  rc_npc_guard_1("Guard")
+  rc_lever_text_thread_1{"Lever: Text thread"}
+  rc_lever_ring_hotline_2{"Lever: Ring the hotline"}
+  rc_npc_guard_3("Guard")
+  rc_npc_ambusher_4("Ambusher")
+  rc_npc_tipster_5("Tipster")
+  rc_npc_hotline_6("Hotline")
 
-  office --> rc_npc_guard_1
+  office --> rc_lever_text_thread_1
+  office --> rc_lever_ring_hotline_2
+  office --> rc_npc_guard_3
+  office --> rc_npc_ambusher_4
+  office --> rc_npc_tipster_5
+  office --> rc_npc_hotline_6
 
   class office room
-  class rc_npc_guard_1 npc
+  class rc_lever_text_thread_1,rc_lever_ring_hotline_2 item
+  class rc_npc_guard_3,rc_npc_ambusher_4,rc_npc_tipster_5,rc_npc_hotline_6 npc
   class node_start start
 ```

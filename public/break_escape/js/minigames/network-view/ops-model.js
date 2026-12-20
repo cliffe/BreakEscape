@@ -172,7 +172,7 @@ export function applyScanAnswer(view, offer, answer) {
 /** The class words, one per class of section 0. A class not in the table is shown as sent. */
 export const CLASS_WORDS = Object.freeze({
     default_creds: 'Default login',
-    unpatched: 'Out of date',
+    unpatched: 'Unpatched',
     misconfig: 'Misconfigured',
     weak_auth: 'Weak sign-in',
     cleartext: 'Open traffic'
@@ -344,7 +344,7 @@ export function isTechniqueSession(session) {
     return !!session && typeof session === 'object' && session.via === 'technique';
 }
 
-/** "Out of date · Brackley ShareServe · versions 3.0, 3.1": what a card works on, from its `worksOn`. */
+/** "Unpatched · Brackley ShareServe · versions 3.0, 3.1": what a card works on, from its `worksOn`. */
 export function worksOnLine(worksOn) {
     const w = worksOn && typeof worksOn === 'object' ? worksOn : {};
     const versions = Array.isArray(w.versions) ? w.versions.filter(v => typeof v === 'string' && v) : [];
@@ -416,7 +416,7 @@ export function refusalLine(body) {
 // every skin says the same words. Each returns exactly the text Panels draws today.
 // ---------------------------------------------------------------------------------------------
 
-/** A finding's class and severity words, as Panels show them side by side: "Out of date High". */
+/** A finding's class and severity words, as Panels show them side by side: "Unpatched High". */
 export function findingLabel(finding) {
     return `${classWord(finding?.class)} ${severityWord(finding?.severity)}`;
 }

@@ -9,10 +9,11 @@ import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import { parseActionCondition } from '../../public/break_escape/js/utils/global-condition.js';
+import { rubySync } from './helpers/ruby-preload.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '../..');
 const env = { ...process.env, LANG: 'C.UTF-8' };
-const skip = spawnSync('ruby', ['--version']).status !== 0 && 'ruby not found';
+const skip = rubySync(['--version']).status !== 0 && 'ruby not found';
 // Say so in the run log: a skipped file otherwise reads as green in a count of files
 if (skip) console.error(`validator-action-condition: skipped, ${skip}`);
 
@@ -20,7 +21,7 @@ const ruby = (expr, input) => {
   const script = `require ${JSON.stringify(join(root, 'scripts/validate_scenario.rb'))}
     input = JSON.parse(STDIN.read)
     puts JSON.generate(${expr})`;
-  const r = spawnSync('ruby', ['-e', script], { input: JSON.stringify(input), encoding: 'utf8', env });
+  const r = rubySync(['-e', script], { input: JSON.stringify(input), encoding: 'utf8', env });
   assert.equal(r.status, 0, r.stderr);
   return JSON.parse(r.stdout.trim().split('\n').pop());
 };
@@ -127,7 +128,7 @@ test('the schema knows an action condition and wants a non-empty string', { skip
       require 'json-schema'
       schema = JSON.parse(File.read(${JSON.stringify(join(root, 'scripts/scenario-schema.json'))}))
       puts JSON.generate(JSON::Validator.fully_validate(schema, JSON.parse(STDIN.read), strict: false))`;
-    const r = spawnSync('ruby', ['-e', script], { input: JSON.stringify(json), encoding: 'utf8', env });
+    const r = rubySync(['-e', script], { input: JSON.stringify(json), encoding: 'utf8', env });
     assert.equal(r.status, 0, r.stderr);
     return JSON.parse(r.stdout.trim().split('\n').pop()).filter(e => /condition/.test(e));
   };

@@ -15,7 +15,7 @@ const here = dirname(fileURLToPath(import.meta.url));
 const js = join(here, '../../public/break_escape/js');
 const dir = mkdtempSync(join(tmpdir(), 'path-avoid-'));
 writeFileSync(join(dir, 'pa.mjs'), readFileSync(join(js, 'systems/path-avoid.js'), 'utf8'));
-const { AVOID_CELL_COST, prefersAvoid, avoidFootprint, collectAvoidRects, avoidCells, crossesAvoidRect, roomFloorRect, floorRingCells }
+const { AVOID_CELL_COST, prefersAvoid, avoidFootprint, collectAvoidRects, avoidCells, crossesAvoidRect, roomFloorRect, floorRingCells, cellInBoxes, cellsOutsideBoxes }
     = await import(pathToFileURL(join(dir, 'pa.mjs')).href);
 
 const STEP = 8;
@@ -159,6 +159,30 @@ test('straight-line shortcuts refuse to cross an avoided object', () => {
         'a route cell skirting the edge is not through it');
 });
 
+test('startAway: a start pressed against a body ignores it only when the line moves away or along', () => {
+    // Her body 18x10, feet 5px off the edge (the player is 18x10 too)
+    const body = [{ left: 160, top: 160, right: 178, bottom: 170 }];
+    const opt = { startAway: true };
+    const cases = [
+        // [start, end heading INTO her (must cross), end heading AWAY (must not)]
+        ['north', [169, 155], [169, 200], [169, 100]],
+        ['south', [169, 175], [169, 120], [169, 230]],
+        ['east', [183, 165], [130, 165], [240, 165]],
+        ['west', [155, 165], [210, 165], [100, 165]],
+    ];
+    for (const [side, [sx, sy], [ix, iy], [ax, ay]] of cases) {
+        assert.equal(crossesAvoidRect(sx, sy, ix, iy, body, opt), true, `${side}: heading in crosses`);
+        assert.equal(crossesAvoidRect(sx, sy, ax, ay, body, opt), false, `${side}: heading away is exempt`);
+        // without the option the old exemption holds only for the 6px cases (N, S), as before
+    }
+    assert.equal(crossesAvoidRect(169, 155, 169, 200, body), false, 'default: N start still exempt (carts, desks)');
+    assert.equal(crossesAvoidRect(169, 175, 169, 120, body), false, 'default: S start still exempt');
+    // along her edge from north: exempt (the normal is perpendicular to the line)
+    assert.equal(crossesAvoidRect(169, 155, 260, 155, body, opt), false, 'sliding along her north edge');
+    // a start inside the rect (overlap) never counts
+    assert.equal(crossesAvoidRect(169, 165, 169, 230, body, opt), false, 'start inside the rect');
+});
+
 // ── room leash rings (OFFICE_LIFE_PLAN 7.2, slice 2a; review m1) ─────────────
 
 // Three 4x4-tile rooms in a row on an open grid (no walls, the worst case): the middle room's
@@ -189,4 +213,35 @@ test('a ring without its corner cells leaks diagonally (the model matches EasySt
     const into = route(grid, new Map(), 15, 15, 17, 14, keys(cornerless));
     assert.ok(into, 'cornerless ring is crossed at a corner');
     assert.equal(route(grid, new Map(), 15, 15, 17, 14, keys(floorRingCells(middle, ringBounds))), null);
+});
+
+// Far tap past a standing NPC: a start cell inside her berth has every neighbour avoided.
+test('cellInBoxes is inclusive on every edge and false with no boxes', () => {
+    const boxes = [{ cx1: 264, cy1: 264, cx2: 271, cy2: 267 }];
+    assert.equal(cellInBoxes(264, 264, boxes), true);
+    assert.equal(cellInBoxes(271, 267, boxes), true);
+    assert.equal(cellInBoxes(272, 265, boxes), false);
+    assert.equal(cellInBoxes(270, 263, boxes), false);
+    assert.equal(cellInBoxes(270, 265, []), false);
+    assert.equal(cellInBoxes(270, 265, null), false);
+});
+
+test('cellsOutsideBoxes lists open cells outside every box, nearest first', () => {
+    const boxes = [{ cx1: 264, cy1: 264, cx2: 271, cy2: 267 }];
+    const open = (cx, cy) => cx >= 0 && cy >= 0 && cx < 400 && cy < 400;
+    const cells = cellsOutsideBoxes(270, 265, boxes, open);
+    assert.ok(cells.length > 0);
+    assert.ok(cells.every(c => !cellInBoxes(c.cx, c.cy, boxes)), 'none inside the berth');
+    assert.equal((cells[0].cx - 270) ** 2 + (cells[0].cy - 265) ** 2, 4, 'the nearest exits are two cells away (east or north of the berth)');
+    const d = c => (c.cx - 270) ** 2 + (c.cy - 265) ** 2;
+    for (let i = 1; i < cells.length; i++) assert.ok(d(cells[i - 1]) <= d(cells[i]), 'sorted by distance');
+});
+
+test('cellsOutsideBoxes skips blocked cells and gives nothing when the radius is all berth or wall', () => {
+    const boxes = [{ cx1: 0, cy1: 0, cx2: 20, cy2: 20 }];
+    assert.deepEqual(cellsOutsideBoxes(10, 10, boxes, () => true, 3), []);
+    const wallEast = (cx) => cx < 272;
+    const cells = cellsOutsideBoxes(270, 265, [{ cx1: 264, cy1: 264, cx2: 271, cy2: 267 }], wallEast);
+    assert.ok(cells.every(c => c.cx < 272), 'a blocked east side leaves only the other exits');
+    assert.ok(cells.length > 0);
 });

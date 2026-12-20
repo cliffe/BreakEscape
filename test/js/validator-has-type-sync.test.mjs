@@ -7,14 +7,15 @@ import { readFileSync, writeFileSync, mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { rubySync } from './helpers/ruby-preload.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const erb = join(root, 'scenarios/eh_lodge/scenario.json.erb');
-const skip = spawnSync('ruby', ['-v']).status !== 0;
+const skip = rubySync(['-v']).status !== 0;
 const WARN = /VAR has_key is read but never set/;
 
 function run(path) {
-  const r = spawnSync('ruby', [join(root, 'scripts/validate_scenario.rb'), path, '--no-graph'], { encoding: 'utf8', cwd: root, maxBuffer: 64 << 20 });
+  const r = rubySync([join(root, 'scripts/validate_scenario.rb'), path, '--no-graph'], { encoding: 'utf8', cwd: root, maxBuffer: 64 << 20 });
   return `${r.stdout}\n${r.stderr}`;
 }
 

@@ -9,13 +9,14 @@ import { readFileSync, writeFileSync, mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { rubySync } from './helpers/ruby-preload.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '../..');
 const script = `$stdout = File.open(File::NULL, 'w'); $stderr = File.open(File::NULL, 'w')
   require ${JSON.stringify(join(root, 'scripts/validate_scenario.rb'))}
   json, = render_erb_to_json(File.join(${JSON.stringify(root)}, 'scenarios/m03_ghost_in_the_machine/scenario.json.erb'))
   STDOUT.puts JSON.generate(json)`;
-const out = spawnSync('ruby', ['-e', script], { cwd: root, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
+const out = rubySync(['-e', script], { cwd: root, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
 const scenario = JSON.parse(out.stdout.slice(out.stdout.indexOf('{')));
 const npcs = Object.values(scenario.rooms).flatMap(r => r.npcs || []);
 const hax = npcs.find(n => n.id === 'agent_0x99');

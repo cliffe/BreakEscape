@@ -11,6 +11,7 @@ import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import { NPCNeedsSystem, requiredGlobalsHold } from '../../public/break_escape/js/systems/npc-needs.js';
 import { makeWorld } from './fixtures/needs-stub-world.mjs';
+import { rubySync } from './helpers/ruby-preload.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '../..');
 
@@ -51,7 +52,7 @@ test('stub: use 16 s with a 9.5 s stagger still yields a line', () => {
 const script = `require ${JSON.stringify(join(root, 'scripts/validate_scenario.rb'))}
   sc = render_erb_to_json(${JSON.stringify(join(root, 'scenarios/m06_follow_the_money/scenario.json.erb'))})
   puts JSON.generate(sc)`;
-const r = spawnSync('ruby', ['-e', script], { encoding: 'utf8', env: { ...process.env, LANG: 'C.UTF-8' }, maxBuffer: 64 * 1024 * 1024 });
+const r = rubySync(['-e', script], { encoding: 'utf8', env: { ...process.env, LANG: 'C.UTF-8' }, maxBuffer: 64 * 1024 * 1024 });
 assert.equal(r.status, 0, r.stderr);
 const sc = JSON.parse(r.stdout.trim().split('\n').pop());
 const npcs = [], objects = [];

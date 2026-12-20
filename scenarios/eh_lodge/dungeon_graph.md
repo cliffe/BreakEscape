@@ -164,7 +164,7 @@ flowchart TD
   crackpw_ded_l_barman{"Kwame Mensah password"}
   tech_forum_module{"Forum reset module"}
   cred_src_card_forum{"Field note: old forum builds"}
-  desk_lodge_desk_ded_l_quayle_password{"Siobhan Doyle<br/>resets password"}
+  desk_lodge_desk_ded_l_quayle_password{"Siobhan's desk line<br/>resets password"}
 
   door_lodge_office --> lodge_office
   door_lodge_cloakroom --> lodge_cloakroom
@@ -277,7 +277,7 @@ flowchart TD
   cred_src_card_forum --> tech_forum_module
   tech_forum_module --> weak_doorctl01_door_admin_old_firmware
   tech_forum_module --> weak_forum01_forum_web_old_build
-  lodge_office --> desk_lodge_desk_ded_l_quayle_password
+  lodge_quay --> desk_lodge_desk_ded_l_quayle_password
   desk_lodge_desk_ded_l_quayle_password -->|password reset| lock_lodge_portal_pc
 
   class door_lodge_office,door_lodge_cloakroom,door_lodge_vestry,door_lodge_sea_steps,door_lodge_undercroft,lock_lodge_menon_bag,lock_lodge_oduya_briefcase,lock_lodge_wrona_duffel,lock_lodge_quayle_handbag,lock_lodge_hargreaves_tote,lock_lodge_menon_flightcase,lock_lodge_library_drawer,lock_wrona_tablet_case,lock_lodge_relay_cabinet,lock_lectern_laptop,lock_lodge_portal_pc,lock_front_desk_pc,lock_lodge_key_safe,lock_lodge_av_laptop,lock_lodge_till,lock_wrona_tablet,lock_lodge_oduya_phone,lock_lodge_hargreaves_phone,lock_lodge_forum_pc,lock_lodge_doorctl_pc,lock_lodge_siobhan_pc,lock_lodge_door_log,jack_lodge_hall_jack,weak_doorctl01_door_admin_old_firmware,weak_forum01_forum_web_old_build,wifiap_lodge_guest_ap lock
@@ -430,7 +430,7 @@ flowchart TD
   crackpw_ded_l_barman{"Kwame Mensah password"}
   tech_forum_module{"Forum reset module"}
   cred_src_card_forum{"Field note: old forum builds"}
-  desk_lodge_desk_ded_l_quayle_password{"Siobhan Doyle<br/>resets password"}
+  desk_lodge_desk_ded_l_quayle_password{"Siobhan's desk line<br/>resets password"}
   aim_lodge_members_night{{"Members' Night"}}
   aim_lodge_stop_the_rite{{"Stop the rite"}}
 
@@ -545,7 +545,7 @@ flowchart TD
   cred_src_card_forum --> tech_forum_module
   tech_forum_module --> weak_doorctl01_door_admin_old_firmware
   tech_forum_module --> weak_forum01_forum_web_old_build
-  lodge_office --> desk_lodge_desk_ded_l_quayle_password
+  lodge_quay --> desk_lodge_desk_ded_l_quayle_password
   desk_lodge_desk_ded_l_quayle_password -->|password reset| lock_lodge_portal_pc
   door_lodge_undercroft -.-> aim_lodge_stop_the_rite
 

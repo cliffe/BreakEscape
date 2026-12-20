@@ -8,9 +8,10 @@ import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
+import { rubySync } from './helpers/ruby-preload.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '../..');
-const ruby = spawnSync('ruby', ['--version']);
+const ruby = rubySync(['--version']);
 const skip = ruby.status !== 0 && 'ruby not found';
 const env = { ...process.env, LANG: 'C.UTF-8' };
 
@@ -20,7 +21,7 @@ function lintJson(json, imports = null) {
     imports = ${imports ? `JSON.parse(${JSON.stringify(JSON.stringify(imports))})` : 'nil'}
     ctx = ValidateSocial::Context.new(json: json, repo_root: '.', social: json['social'], imports: imports)
     puts JSON.generate(ValidateSocial::Triage.check(ctx))`;
-  const r = spawnSync('ruby', ['-e', script], { encoding: 'utf8', env });
+  const r = rubySync(['-e', script], { encoding: 'utf8', env });
   assert.equal(r.status, 0, r.stderr);
   return JSON.parse(r.stdout.trim().split('\n').pop());
 }
@@ -173,7 +174,7 @@ test('comparison: shape, prePrefix, requireGlobal, a literal post prefix, and a 
 });
 
 test('the test_social_p7_channels fixture passes --strict-social with no social issue', { skip }, () => {
-  const r = spawnSync('ruby', [join(root, 'scripts/validate_scenario.rb'), 'scenarios/test_social_p7_channels/scenario.json.erb',
+  const r = rubySync([join(root, 'scripts/validate_scenario.rb'), 'scenarios/test_social_p7_channels/scenario.json.erb',
     '--strict-social', '--no-graph', '--skip-ink'], { encoding: 'utf8', env, cwd: root });
   assert.equal(r.status, 0, r.stdout + r.stderr);
   assert.equal(hits(r.stdout.split('\n'), /SOCIAL/), 0, r.stdout);

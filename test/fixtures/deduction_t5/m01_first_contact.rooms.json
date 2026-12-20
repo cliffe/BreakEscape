@@ -120,7 +120,7 @@
                 {
                   "cooldown": 0,
                   "onceOnly": false,
-                  "condition": "globalVars.derek_confronted === true && globalVars.final_choice !== 'arrest'",
+                  "condition": "globalVars.derek_confronted === true && globalVars.final_choice !== 'arrest' && globalVars.final_choice !== 'surrender'",
                   "setVisible": false,
                   "eventPattern": "room_entered"
                 },
@@ -137,6 +137,30 @@
                   "condition": "globalVars.derek_confronted === true && globalVars.final_choice === 'arrest'",
                   "setVisible": false,
                   "eventPattern": "room_entered:break_room"
+                },
+                {
+                  "bark": "I'll see myself out. Your people can meet me at the front door.",
+                  "delayMs": 600,
+                  "walkOut": {
+                    "to": "main_office_area"
+                  },
+                  "onceOnly": true,
+                  "condition": "value === true",
+                  "eventPattern": "global_variable_changed:derek_surrendered"
+                },
+                {
+                  "cooldown": 0,
+                  "onceOnly": false,
+                  "condition": "globalVars.derek_surrendered === true",
+                  "setVisible": false,
+                  "eventPattern": "room_entered:break_room"
+                },
+                {
+                  "delayMs": 4000,
+                  "onceOnly": true,
+                  "condition": "globalVars.derek_ko_unprovoked === true",
+                  "setVisible": false,
+                  "eventPattern": "npc_ko:derek_lawson"
                 }
               ],
               "globalVarOnKO": "derek_confronted",
@@ -159,11 +183,11 @@
             {
               "id": "break_room_notes_1",
               "name": "Break Room Calendar",
-              "text": "MARCH: VIRAL DYNAMICS\n\nFri 14 ✓  |  Sat 15 ✓  |  Sun 16\nMon 17 ✓  |  Tue 18 ✓  |  Wed 19 ✓\nThu 20 ✓  |  Fri 21 ✓  |  Sat 22\n\n► SUNDAY: 'LAUNCH'",
+              "text": "MARCH: VIRAL DYNAMICS\n\nFri 14 ✓  |  Sat 15 ✓  |  Sun 16\nMon 17 ✓  |  Tue 18 ✓  |  Wed 19 ✓ (Derek's birthday)\nThu 20 ✓  |  Fri 21 ✓  |  Sat 22\n\n► SUNDAY: 'LAUNCH'",
               "type": "notes",
               "readable": true,
               "takeable": false,
-              "observations": "Calendar with this coming Sunday marked 'LAUNCH' in Derek's handwriting"
+              "observations": "Calendar with this coming Sunday marked 'LAUNCH' in Derek's handwriting. Derek's birthday is marked on the calendar."
             },
             {
               "id": "break_room_bin_2",
@@ -350,7 +374,7 @@
                 {
                   "id": "derek_computer_content_2",
                   "name": "Personal Notes - Safe",
-                  "text": "Safe combo, my birthday (19th March). Keyed month first, then day (MMDD).",
+                  "text": "Safe combo: my birthday. Month first, then day (MMDD).",
                   "type": "text_file",
                   "readable": true,
                   "takeable": false,
@@ -492,7 +516,7 @@
             {
               "id": "derek_office_notes_5",
               "name": "Derek's Calendar",
-              "text": "DEREK LAWSON - PERSONAL CALENDAR\n\nToday: Client meeting (cover for this operation)\nTomorrow: Final coordination call with ZDS\nSunday: LAUNCH DAY - Operation Shatter goes live\n\nNote to self: Remember to activate Kevin contingency if audit finds anything. His fingerprints are already on the fake logs.",
+              "text": "DEREK LAWSON - PERSONAL CALENDAR\n\nToday: Client meeting (cover for this operation)\nTomorrow: Final coordination call with ZDS\nSunday: LAUNCH DAY - Operation Shatter goes live\n\nNote to self: Kevin's fingerprints are already on the fake logs.",
               "type": "notes",
               "readable": true,
               "takeable": true,
@@ -638,7 +662,7 @@
                   "bark": "Every phone in the building just went off. Who sends that?",
                   "delayMs": 1500,
                   "onceOnly": true,
-                  "condition": "globalVars.player_launched_attack === true && !globalVars.kevin_ko",
+                  "condition": "globalVars.player_launched_attack === true && !globalVars.kevin_ko && !globalVars.m01_kevin_launch_barked",
                   "eventPattern": "room_entered:it_room"
                 },
                 {
@@ -649,6 +673,16 @@
                   "eventPattern": "global_variable_changed:derek_confronted",
                   "whenPerceivable": true,
                   "fireOnlyWhenLoaded": true
+                },
+                {
+                  "bark": "Every phone in the building just went off. Who sends that?",
+                  "delayMs": 4000,
+                  "onceOnly": true,
+                  "condition": "value === true && !globalVars.kevin_ko",
+                  "setGlobal": {
+                    "m01_kevin_launch_barked": true
+                  },
+                  "eventPattern": "global_variable_changed:player_launched_attack"
                 }
               ],
               "globalVarOnKO": "kevin_ko",
@@ -925,15 +959,14 @@
                 },
                 {
                   "bark": "Derek's sending us home. Says the auditors want the floor to themselves.",
-                  "delayMs": 1500,
+                  "delayMs": 11000,
                   "walkOut": {
                     "to": "reception_area"
                   },
                   "onceOnly": true,
-                  "condition": "globalVars.server_room_entered === true && !globalVars.entropy_reveal_read && !globalVars.derek_confronted && !globalVars.fatima_ko && !globalVars.m01_staff_alarmed",
+                  "condition": "globalVars.server_room_entered === true && !globalVars.entropy_reveal_read && !globalVars.derek_confronted && !globalVars.fatima_ko && !globalVars.m01_staff_hostile_alarm",
                   "setGlobal": {
-                    "m01_floor_cleared": true,
-                    "m01_staff_alarmed": true
+                    "m01_floor_cleared": true
                   },
                   "eventPattern": "room_entered:main_office_area"
                 },
@@ -941,6 +974,14 @@
                   "condition": "globalVars.m01_floor_cleared === true",
                   "setVisible": false,
                   "eventPattern": "room_entered:main_office_area"
+                },
+                {
+                  "onceOnly": true,
+                  "condition": "value === true",
+                  "setGlobal": {
+                    "m01_staff_alarmed": true
+                  },
+                  "eventPattern": "global_variable_changed:m01_floor_cleared"
                 }
               ],
               "globalVarOnKO": "fatima_ko",
@@ -1048,7 +1089,7 @@
                     "to": "reception_area"
                   },
                   "onceOnly": true,
-                  "condition": "value === true && !globalVars.graham_ko",
+                  "condition": "value === true && !globalVars.graham_ko && !globalVars.entropy_reveal_read",
                   "eventPattern": "global_variable_changed:m01_floor_cleared"
                 },
                 {
@@ -1059,6 +1100,99 @@
               ],
               "globalVarOnKO": "graham_ko",
               "spriteVisemes": "assets/characters/graham_whitfield_visemes.png"
+            },
+            {
+              "id": "derek_lawson_walkon",
+              "voice": {
+                "name": "Algieba",
+                "style": "Confident, slightly menacing corporate executive in his late forties. Speak with a consistent British Received Pronunciation accent throughout — do not shift to any other accent. Use a deep, authoritative voice at a measured pace.",
+                "language": "en-GB"
+              },
+              "gender": "male",
+              "npcType": "person",
+              "behavior": {
+                "initiallyHidden": true
+              },
+              "position": {
+                "x": 8,
+                "y": 3
+              },
+              "storyPath": "scenarios/m01_first_contact/ink/m01_derek_walkon.json",
+              "displayName": "Derek Lawson",
+              "spriteSheet": "derek_lawson",
+              "spriteConfig": {
+                "idleFrameRate": 6,
+                "walkFrameRate": 10
+              },
+              "eventMappings": [
+                {
+                  "bark": "You've been in my server room. I'll want to know why.",
+                  "walkIn": {
+                    "to": {
+                      "x": 1,
+                      "y": 3
+                    },
+                    "from": {
+                      "x": 8,
+                      "y": 3,
+                      "room": "main_office_area"
+                    }
+                  },
+                  "delayMs": 600,
+                  "onceOnly": true,
+                  "condition": "globalVars.server_room_entered === true && !globalVars.derek_confronted && !globalVars.derek_fight_triggered && !globalVars.m01_floor_cleared && !globalVars.m01_derek_walk_done && !globalVars.m01_break_room_visited",
+                  "setGlobal": {
+                    "m01_derek_walk_seen": true
+                  },
+                  "eventPattern": "room_entered:main_office_area"
+                },
+                {
+                  "delayMs": 6500,
+                  "onceOnly": true,
+                  "condition": "globalVars.m01_derek_walk_seen === true",
+                  "setGlobal": {
+                    "m01_derek_walk_done": true
+                  },
+                  "setVisible": false,
+                  "eventPattern": "npc_arrived:derek_lawson_walkon"
+                },
+                {
+                  "cooldown": 0,
+                  "onceOnly": false,
+                  "condition": "globalVars.m01_derek_walk_seen === true && globalVars.m01_derek_walk_done !== true",
+                  "setGlobal": {
+                    "m01_derek_walk_done": true
+                  },
+                  "setVisible": false,
+                  "eventPattern": "game_loaded"
+                },
+                {
+                  "cooldown": 0,
+                  "onceOnly": false,
+                  "condition": "globalVars.m01_derek_walk_seen === true && globalVars.m01_derek_walk_done !== true",
+                  "setGlobal": {
+                    "m01_derek_walk_done": true
+                  },
+                  "setVisible": false,
+                  "eventPattern": "room_entered:main_office_area"
+                },
+                {
+                  "onceOnly": true,
+                  "setGlobal": {
+                    "m01_break_room_visited": true
+                  },
+                  "eventPattern": "room_entered:break_room"
+                },
+                {
+                  "onceOnly": true,
+                  "condition": "data.connectedRoom === 'break_room' && globalVars.m01_derek_walk_seen === true && globalVars.m01_derek_walk_done !== true",
+                  "setGlobal": {
+                    "m01_derek_walk_done": true
+                  },
+                  "setVisible": false,
+                  "eventPattern": "door_opened"
+                }
+              ]
             }
           ],
           "type": "room_office",
@@ -1656,7 +1790,10 @@
                   "bark": "My mum's just had an alert saying her hospital's closed. Is that real?",
                   "delayMs": 1500,
                   "onceOnly": true,
-                  "condition": "globalVars.player_launched_attack === true && !globalVars.sarah_ko",
+                  "condition": "globalVars.player_launched_attack === true && !globalVars.sarah_ko && !globalVars.m01_sarah_launch_barked",
+                  "setGlobal": {
+                    "m01_sarah_launch_room_barked": true
+                  },
                   "eventPattern": "room_entered:reception_area"
                 },
                 {
@@ -1667,6 +1804,17 @@
                   "eventPattern": "global_variable_changed:derek_confronted",
                   "whenPerceivable": true,
                   "fireOnlyWhenLoaded": true
+                },
+                {
+                  "bark": "My mum's just had an alert saying her hospital's closed. Is that real?",
+                  "delayMs": 4000,
+                  "onceOnly": true,
+                  "condition": "value === true && !globalVars.sarah_ko && !globalVars.m01_sarah_launch_room_barked",
+                  "setGlobal": {
+                    "m01_sarah_launch_barked": true
+                  },
+                  "eventPattern": "global_variable_changed:player_launched_attack",
+                  "whenPerceivable": true
                 }
               ],
               "globalVarOnKO": "sarah_ko",
@@ -1812,10 +1960,9 @@
                 },
                 {
                   "ring": {
-                    "onMissed": "callback",
-                    "untilAnswered": true
+                    "onMissed": "callback"
                   },
-                  "delayMs": 6000,
+                  "delayMs": 1500,
                   "onceOnly": true,
                   "callLabel": "SAFETYNET secure line",
                   "targetKnot": "first_ring",
@@ -1866,18 +2013,17 @@
                   "eventPattern": "room_entered:server_room",
                   "sendTimedMessage": {
                     "delay": 1000,
-                    "message": "You're in the server room. That Kali terminal is connected to ENTROPY's Operation Shatter infrastructure, a live attack server. Use what you've learned about Derek's username/passwords, and servers."
+                    "message": "You're in the server room. That Kali terminal is connected to ENTROPY's Operation Shatter infrastructure, a live attack server. Use the usernames and passwords you've found."
                   }
                 },
                 {
                   "onceOnly": true,
                   "condition": "data.objectType === 'vm-launcher'",
+                  "setGlobal": {
+                    "field_guide_offered": true
+                  },
                   "completeTask": "access_vm",
-                  "eventPattern": "object_interacted",
-                  "sendTimedMessage": {
-                    "delay": 800,
-                    "message": "That's your Kali terminal. You need to get in remotely. Check what you've found on Derek for the target details and credentials. Message me for the field guide."
-                  }
+                  "eventPattern": "object_interacted"
                 },
                 {
                   "onceOnly": true,
@@ -1888,7 +2034,7 @@
                   "eventPattern": "item_picked_up:notes",
                   "sendTimedMessage": {
                     "delay": 1500,
-                    "message": "Derek's password list. Save it to a file on the Kali, one password per line, and give it to Hydra with `-P passwords.txt`. Want the Linux and SSH field guide?"
+                    "message": "Derek's password list. Save it to a file on the Kali, one password per line, and give it to Hydra with `-P passwords.txt`."
                   }
                 },
                 {
@@ -1897,11 +2043,7 @@
                   "setGlobal": {
                     "field_guide_offered": true
                   },
-                  "eventPattern": "global_variable_changed:password_list_found",
-                  "sendTimedMessage": {
-                    "delay": 3000,
-                    "message": "This list could help in the server room. I've a field guide on Linux commands, SSH brute force and moving round the filesystem. Let me know if you want it."
-                  }
+                  "eventPattern": "global_variable_changed:password_list_found"
                 },
                 {
                   "onceOnly": true,
@@ -2121,10 +2263,11 @@
                 },
                 {
                   "onceOnly": true,
+                  "condition": "!globalVars.player_aborted_attack",
                   "eventPattern": "item_picked_up:launch-device",
                   "sendTimedMessage": {
                     "delay": 1500,
-                    "message": "You have the launch device. Abort the launch: the authorisation code is in the shatter account at `~/launch_code/launch_flag`. Enter it on the device to end this."
+                    "message": "You have the launch device. The authorisation code to abort the launch is in the shatter account on the server. Enter it on the device to end this."
                   }
                 },
                 {
@@ -2142,7 +2285,7 @@
                   "eventPattern": "attack_launched",
                   "sendTimedMessage": {
                     "delay": 4000,
-                    "message": "...I'm seeing reports. Hospital switchboards. Emergency lines flooded. The attack went through. Call me."
+                    "message": "...I'm seeing reports. Hospital switchboards. Emergency lines flooded. The attack went through. Open this thread and report to me."
                   }
                 },
                 {
@@ -2220,7 +2363,8 @@
                 {
                   "onceOnly": true,
                   "setGlobal": {
-                    "m01_staff_alarmed": true
+                    "m01_staff_alarmed": true,
+                    "m01_staff_hostile_alarm": true
                   },
                   "eventPattern": "npc_attacked:fatima_begum",
                   "sendTimedMessage": {
@@ -2231,7 +2375,8 @@
                 {
                   "onceOnly": true,
                   "setGlobal": {
-                    "m01_staff_alarmed": true
+                    "m01_staff_alarmed": true,
+                    "m01_staff_hostile_alarm": true
                   },
                   "eventPattern": "npc_attacked:graham_whitfield",
                   "sendTimedMessage": {
@@ -2243,7 +2388,8 @@
                   "onceOnly": true,
                   "condition": "value === true",
                   "setGlobal": {
-                    "m01_staff_alarmed": true
+                    "m01_staff_alarmed": true,
+                    "m01_staff_hostile_alarm": true
                   },
                   "eventPattern": "global_variable_changed:derek_fight_triggered"
                 },
@@ -2331,16 +2477,16 @@
                 },
                 {
                   "onceOnly": true,
-                  "condition": "globalVars.m01_abort_call_done === true && globalVars.start_debrief_cutscene !== true && globalVars.m01_debrief_offered !== true",
+                  "condition": "globalVars.m01_abort_call_done === true && globalVars.start_debrief_cutscene !== true && globalVars.m01_debrief_offered !== true && globalVars.operation_shatter_reported !== true",
                   "eventPattern": "conversation_closed:agent_0x99",
                   "sendTimedMessage": {
                     "delay": 2500,
-                    "message": "Call me when you're ready for the debrief. Take your time in there first."
+                    "message": "Report Operation Shatter to me first, then call for the debrief."
                   }
                 },
                 {
                   "onceOnly": true,
-                  "condition": "value === true",
+                  "condition": "value === true && !globalVars.m01_derek_walk_seen",
                   "eventPattern": "global_variable_changed:m01_floor_cleared",
                   "sendTimedMessage": {
                     "delay": 5000,
@@ -2455,6 +2601,33 @@
                   "sendTimedMessage": {
                     "delay": 3500,
                     "message": "Backup has Derek. He came quietly."
+                  }
+                },
+                {
+                  "delayMs": 7000,
+                  "onceOnly": true,
+                  "condition": "value === true && !globalVars.m01_floor_cleared",
+                  "eventPattern": "global_variable_changed:m01_derek_walk_seen",
+                  "sendTimedMessage": {
+                    "message": "Derek pulled the server room door logs ten minutes ago. He knows someone's been in his systems. Keep moving."
+                  }
+                },
+                {
+                  "delayMs": 1500,
+                  "onceOnly": true,
+                  "condition": "value === true && globalVars.contingency_file_read === true",
+                  "eventPattern": "global_variable_changed:kevin_accused",
+                  "sendTimedMessage": {
+                    "message": "You've read Derek's contingency plan. Kevin is the one being framed, not the one doing it."
+                  }
+                },
+                {
+                  "delayMs": 800,
+                  "onceOnly": true,
+                  "condition": "data.objectType === 'vm-launcher' && !globalVars.field_guide_requested",
+                  "eventPattern": "object_interacted",
+                  "sendTimedMessage": {
+                    "message": "That's your Kali terminal. You need to get in remotely. Check what you've found on Derek for the target details and credentials. Message me for the field guide."
                   }
                 }
               ],
@@ -2938,7 +3111,7 @@
           {
             "id": "derek_computer_content_2",
             "name": "Personal Notes - Safe",
-            "text": "Safe combo, my birthday (19th March). Keyed month first, then day (MMDD).",
+            "text": "Safe combo: my birthday. Month first, then day (MMDD).",
             "type": "text_file",
             "readable": true,
             "takeable": false,

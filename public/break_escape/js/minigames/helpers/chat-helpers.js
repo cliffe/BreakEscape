@@ -39,8 +39,18 @@ export function choiceAsksEndingEarly(tags) {
  * and the hub's choice rings it again. Resolves true at once when the choice has no such tag, nothing is open or the
  * module is not loaded. Resolves false at once, asking nothing, while the question is already
  * up for another trigger. A tag after the brackets keeps its old meaning (processGameActionTags).
+ *
+ * `visit` is the chat's own Set of task ids the player has already answered "Keep going" for in this
+ * visit (one conversation, thread or connected call; the caller resets it when a new one opens). When
+ * every open optional objective is in it, the question is not asked again: the repeat click is taken
+ * as the agreement, so it is recorded like "End the mission now" (checker.confirmOpen) and committed
+ * unless the tag is early. A question about blocking required work is never skipped.
+ *
+ * @param {Array} tags  the choice's ink tags
+ * @param {Object} [checker]  window.endingCheck (a test seam)
+ * @param {Set<string>|null} [visit]  task ids already kept this visit, or null to ask every time
  */
-export async function confirmEndingBeforeChoice(tags, checker = (typeof window !== 'undefined' ? window.endingCheck : null)) {
+export async function confirmEndingBeforeChoice(tags, checker = (typeof window !== 'undefined' ? window.endingCheck : null), visit = null) {
     if (!choiceAsksEnding(tags) || typeof checker?.confirm !== 'function') return true;
     const early = choiceAsksEndingEarly(tags);
     // The question is already up for another trigger (the credits, a mapped global): its
@@ -57,7 +67,41 @@ export async function confirmEndingBeforeChoice(tags, checker = (typeof window !
         if (!early) checker.commit?.('choice');
         return true;
     }
-    return !!(await checker.confirm(early ? { reason: 'choice-early', commit: false } : { reason: 'choice' }));
+    // Once per visit: `visit` is the chat's own Set of task ids the player already answered "Keep going"
+    // for. Asked again only when an objective is open that the player has not been told about this visit
+    // (m10 R2-m5: "Go on, then" and "Step away" both warned). A question about blocking required work
+    // is informational and never skipped.
+    const q = visit && typeof checker.questionIds === 'function' ? checker.questionIds() : null;
+    if (q && !q.blocked && q.ids.length > 0 && q.ids.every((id) => visit.has(id))) {
+        // The deliberate repeat click is the agreement, recorded as "End the mission now" records it
+        // (the same __ending_confirmed write), so the credits and a concluding aim do not ask again.
+        checker.confirmOpen?.();
+        if (!early) checker.commit?.('choice');
+        return true;
+    }
+    const endNow = !!(await checker.confirm(early ? { reason: 'choice-early', commit: false } : { reason: 'choice' }));
+    if (!endNow && q && !q.blocked) q.ids.forEach((id) => visit.add(id));
+    return endNow;
+}
+
+/**
+ * Hold a chat's choice buttons while the ending question is up: hidden, inert and marked
+ * (aria-disabled, class ending-asking), so the warning never sits over a live menu. Restored the
+ * moment the question is answered, either way. `box` is the choices container.
+ */
+export function holdChoicesWhileAsking(box, on) {
+    if (!box) return;
+    if (on) {
+        box.setAttribute('aria-disabled', 'true');
+        box.classList.add('ending-asking');
+        box.style.pointerEvents = 'none';
+        box.style.visibility = 'hidden';
+    } else {
+        box.removeAttribute('aria-disabled');
+        box.classList.remove('ending-asking');
+        box.style.pointerEvents = '';
+        box.style.visibility = '';
+    }
 }
 
 /**

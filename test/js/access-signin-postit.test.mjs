@@ -5,6 +5,8 @@
 // unlock-system.js and pc-sessions.js are imported for real, with browser-only imports stubbed.
 // Run with: node test/js/access-signin-postit.test.mjs
 import test from 'node:test';
+import { reapAfterTests } from './helpers/leftover-timers.mjs';
+reapAfterTests();
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
