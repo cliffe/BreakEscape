@@ -51,25 +51,45 @@ const filler = (theme) => {
 };
 const credits = Array.from({ length: 6 }, (_, i) => ({ text: `CREDIT LINE ${i + 1}` }));
 
-test('cyber theme: no filler log lines while the credits roll; filler resumes after the roll', () => {
+test('cyber theme: no filler log lines while the credits are on screen, held frame included', () => {
   window.gameScenario = { creditsTheme: 'cyber' };
   BondVisualiser.open({ credits, headerText: 'INCIDENT REVIEW' });
-  const before = filler('cyber');
-  // Six lines at ~3.45 s each: ~21 s of roll, about seven filler ticks at 2.8 s if unpaused
-  tick(18);
-  assert.ok(logText().some(t => t.includes('CREDIT LINE 3')), 'credit lines are echoed in the log');
-  assert.equal(filler('cyber') - before, 0, 'no filler while the credits roll');
-  tick(20);
-  assert.ok(logText().some(t => t.includes('CREDIT LINE 6')), 'the roll finished');
-  assert.ok(filler('cyber') - before >= 1, 'filler resumes after the roll');
-  BondVisualiser.close?.();
+  try {
+    const before = filler('cyber');
+    // Six lines at ~3.45 s each: ~21 s of roll, about seven filler ticks at 2.8 s if unpaused
+    tick(18);
+    assert.ok(logText().some(t => t.includes('CREDIT LINE 3')), 'credit lines are echoed in the log');
+    assert.equal(filler('cyber') - before, 0, 'no filler while the credits roll');
+    tick(20);
+    assert.ok(logText().some(t => t.includes('CREDIT LINE 6')), 'the roll finished');
+    tick(20);
+    assert.equal(filler('cyber') - before, 0, 'no filler while the last frame is held');
+    assert.match(logText().at(-1), /CREDIT LINE 6/, 'the log still ends on the last credit');
+  } finally {
+    BondVisualiser.close?.();
+  }
+});
+
+test('cyber theme: the filler runs again once the credits screen is closed and reopened without credits', () => {
+  window.gameScenario = { creditsTheme: 'cyber' };
+  BondVisualiser.open({ headerText: 'INCIDENT REVIEW' });
+  try {
+    const before = filler('cyber');
+    tick(12);
+    assert.ok(filler('cyber') - before >= 2, 'filler runs with no credits on screen');
+  } finally {
+    BondVisualiser.close?.();
+  }
 });
 
 test('a theme without logCredits keeps its filler during the roll', () => {
   window.gameScenario = {};
   BondVisualiser.open({ credits, headerText: 'CREDITS' });
-  const n0 = logText().length;
-  tick(12);
-  assert.ok(logText().length - n0 >= 2, 'ambient log lines keep coming');
-  BondVisualiser.close?.();
+  try {
+    const n0 = logText().length;
+    tick(12);
+    assert.ok(logText().length - n0 >= 2, 'ambient log lines keep coming');
+  } finally {
+    BondVisualiser.close?.();
+  }
 });
