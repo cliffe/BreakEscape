@@ -781,13 +781,6 @@
     display: none;
 }
 
-/* Short screens (800x480 and below): the call header row sits at about 96px and the hint covered
-   the speaker's name and "(on the line)" (call-header proof r1b). The caption is at the top here and
-   the replies area below it is empty while a line plays, so the hint goes to the bottom instead. */
-@media (max-height: 500px) {
-    .phone-voice-skip-hint { top: auto; bottom: 12px; }
-}
-
 /* Messages: strip bubbles, left-aligned text */
 .phone-terminal-theme .messages-container {
     background: #000;
@@ -1433,6 +1426,10 @@
     .phone-terminal-theme .conversation-view .choices-container:empty { min-height: 36px; }
     .phone-terminal-theme .phone-skip-hint { bottom: 8px; }
     .phone-terminal-theme .phone-skip-hint-cue { display: none; }
+    /* Voiced call: the call header row sits at about 96px here and the hint covered the speaker's
+       name and "(on the line)" (call-header proof r1b). The caption is at the top and the replies
+       area under it is empty while a line plays, so the hint goes to the bottom. */
+    .phone-voice-skip-hint { top: auto; bottom: 12px; }
     /* Social (DM) chat header on one row: the stacked name, handle and "View profile" button came to
        about 64px and grew the header to about 74px, which clipped the replies and hid the "more
        choices" cue. Name and button share the row (button 32px tall, inside the 36px headshot row);
