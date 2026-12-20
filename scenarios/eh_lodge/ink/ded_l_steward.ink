@@ -171,7 +171,7 @@ Gwen Pryce: Oh, and, love. The office mailed me about a new card system for the 
 -> topics
 
 = topics
-+ {not gwen_night_heard} [How's the night going?] -> gwen_talk_night
++ {not gwen_night_heard and not ded_l_steward_cold and not gwen_went_cold} [How's the night going?] -> gwen_talk_night
 + {not se_intel_lodge_hs_gwen_hargreaves_vestry and not ded_l_steward_cold and not gwen_went_cold and not ded_l_steward_witness_refused} [Did anyone slip out during the lecture?] -> gwen_witness
 + [Anything in lost property?] -> gwen_lost_property
 + {pq_ded_l_steward_ready and not pq_ded_l_steward_handed} [I read that cloakroom card mail for you.] -> gwen_hand_over
@@ -263,8 +263,12 @@ Gwen Pryce: Go on, then, love. #delivery: reluctant
 ->->
 
 === gwen_food ===
-Gwen Pryce: Kwame's fridge, behind the bar. Cake or pizza, and there's no end to it tonight.
-Gwen Pryce: Put it out near where folk are sitting. Anyone peckish will come for some.
+{ ded_l_steward_cold or gwen_went_cold:
+    Gwen Pryce: Kwame's fridge, behind the bar. Put it out where folk are sitting.
+- else:
+    Gwen Pryce: Kwame's fridge, behind the bar. Cake or pizza, and there's no end to it tonight.
+    Gwen Pryce: Put it out near where folk are sitting. Anyone peckish will come for some.
+}
 -> hub.topics
 
 === gwen_keys ===
@@ -283,7 +287,11 @@ Gwen Pryce: Put it out near where folk are sitting. Anyone peckish will come for
     Gwen Pryce: You've had the lot, love, and two of most. Nothing left in the box but fluff.
     -> hub.topics
 }
-Gwen Pryce: Lost property? Folk leave everything with me. Whose?
+{ ded_l_steward_cold or gwen_went_cold:
+    Gwen Pryce: Box is there. Whose is it?
+- else:
+    Gwen Pryce: Lost property? Folk leave everything with me. Whose?
+}
 -> gwen_lp_menu
 
 === gwen_lp_menu ===

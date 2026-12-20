@@ -7,15 +7,14 @@
    "set": {
     "lodge_hargreaves_pretext_ok": true,
     "ded_l_hargreaves_influence": -45,
-    "ded_l_hargreaves_cold": true
+    "ded_l_hargreaves_cold": true,
+    "hargreaves_thesis_heard": true
    }
   },
   {
    "talk": "hargreaves",
    "knot": "hub",
-   "picks": [
-    "studying"
-   ]
+   "picks": []
   },
   {
    "notSaid": [

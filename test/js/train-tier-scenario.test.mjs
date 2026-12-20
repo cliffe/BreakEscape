@@ -9,12 +9,13 @@ import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, realpathSync, rmSync, chmodSync, existsSync } from 'node:fs';
 import { tmpdir } from 'node:os';
+import { trainEnv } from './helpers/train-env.mjs';
 import { rubySync } from './helpers/ruby-preload.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const top = join(here, '..', '..');
-// Outer-train settings (tier, bases, the bot's TRAIN_CHECK_SKIP_* rerun flags) and node --test's NODE_TEST_CONTEXT (which switches the nested runner to binary output) stay out.
-const { TRAIN_CHECK_TIER: _t, TRAIN_TIER_BASE: _b, MAPDRIFT_BASE: _m, SHELL_X: _s, NODE_TEST_CONTEXT: _c, TRAIN_CHECK_SKIP_RAILS: _sr, TRAIN_CHECK_SKIP_JS: _sj, TRAIN_CHECK_SKIP_CORPUS: _sc, ...cleanEnv } = process.env;
+// The outer train's settings stay out of the nested train-check (helpers/train-env.mjs says which and why).
+const cleanEnv = trainEnv();
 const env = { ...cleanEnv, PATH: `${dirname(process.execPath)}:${process.env.PATH}` };
 let root, repo;
 

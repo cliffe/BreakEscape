@@ -7,13 +7,14 @@
    "set": {
     "lodge_harbour_name_seen": true,
     "ded_l_wrona_influence": -45,
-    "ded_l_wrona_cold": true
+    "ded_l_wrona_cold": true,
+    "wrona_job_heard": true
    }
   },
   {
    "talk": "wrona",
    "knot": "hub",
-   "picks": ["pilot actually"]
+   "picks": []
   },
   {
    "notSaid": [

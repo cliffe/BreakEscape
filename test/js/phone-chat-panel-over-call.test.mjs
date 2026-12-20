@@ -117,7 +117,8 @@ test('B2: each of dialling, ringing out, no answer, the post-story window and th
         const w = world();
         const p = phone({ [k]: k === '_dialTimer' ? 7 : (k === '_ringback' ? {} : true) });
         w.fw.currentMinigame = p;
-        assert.equal(panelState.call(p), 'off', k);
+        // The story-end gap (_callFinished alone) keeps the buttons visible but disabled: 'busy', not 'off'
+        assert.equal(panelState.call(p), k === '_callFinished' ? 'busy' : 'off', k);
         assert.equal(openPanel.call(p, 'notes'), false, k);
         assert.equal(w.calls.notes, undefined, k);
     }

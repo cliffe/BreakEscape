@@ -35,6 +35,15 @@ module BreakEscape
       end
     end
 
+    # EH1 "gone quiet": the cells with at least one closed route, from the same closing globals.
+    test 'the server lists the fixture quiet cells, sorted, a superset of the out-of-reach list' do
+      fixture['cases'].each do |c|
+        quiet = game_with(c['globals']).send(:deduction_quiet_cells) & fixture['intelFacts'].keys
+        assert_equal c['quiet'], quiet, c['name']
+        assert_empty c['outOfReach'] - c['quiet'], "#{c['name']}: out of reach is always quiet too"
+      end
+    end
+
     # The browser never holds an unearned cell's routes, so the skeleton carries each all-closable cell's gate names
     # and the client reads them against live globals. That reading must give the same list.
     test 'the skeleton gates, read against the globals, give the same out-of-reach list' do

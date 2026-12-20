@@ -1047,6 +1047,35 @@ test('casebook: an out-of-reach tile reads Out of reach, the card counts it, the
     assert.equal(s2.container.querySelector('[data-control="reach-line"]'), null);
 });
 
+test('casebook (EH1): a gone-quiet tile has the cap, the title, the aria label and the screen-reader text; out of reach and found beat it', async () => {
+    const c = pub([]);
+    c.caseView = { quiet: ['a_okafor_pass'] };
+    const { scene } = await open(c);
+    const t = tiles(scene, 'okafor').find((x) => x.dataset.state === 'quiet');
+    assert.ok(t, 'one quiet tile');
+    assert.match(t.getAttribute('aria-label'), /a source has gone quiet$/);
+    assert.equal(t.getAttribute('title'), t.getAttribute('aria-label'));
+    assert.equal(t.querySelector('.ded-cap-quiet').textContent, 'Gone quiet');
+    assert.equal(t.querySelector('.ded-q').textContent, '?');
+    assert.ok(t.querySelector('.ded-quiet-text').classList.contains('ded-sr'));
+    assert.equal(tiles(scene, 'okafor').filter((x) => x.dataset.state !== 'quiet' && x.querySelector('.ded-quiet-text')).length, 0, 'only quiet tiles carry it');
+    // the icon card has no progress sentence (the text board does, and the model test covers it): the tile carries the cue
+    assert.equal(scene.container.querySelector('[data-control="reach-line"]'), null, 'the footer does not count it');
+    // out of reach beats quiet
+    const o = pub([], (social) => {
+        social.intelFacts.a_okafor_pass = clone(FX.A.intelFacts.a_okafor_pass);
+        for (const r of social.intelFacts.a_okafor_pass.deduction.routes) r.closedBy = 'gate_x';
+    });
+    o.globals.gate_x = true;
+    o.caseView = { quiet: ['a_okafor_pass'] };
+    const { scene: s2 } = await open(o);
+    assert.equal(tiles(s2, 'okafor').filter((x) => x.dataset.state === 'quiet').length, 0);
+    assert.equal(tiles(s2, 'okafor').filter((x) => x.dataset.state === 'out').length, 1);
+    // nothing quiet: no tile in that state
+    const { scene: s3 } = await open(pub([]));
+    assert.equal(tiles(s3, 'okafor').filter((x) => x.dataset.state === 'quiet').length, 0);
+});
+
 test('casebook: leads list under the cards, a lead whose cell is held is tagged Already in your casebook and sorts last', async () => {
     const lead = (n, cellId) => ({ text: `Lead ${n}`, label: `Lead ${n}`, subject: 'ded_a_okafor', source: 'ask_about', leadFor: cellId });
     const c = pub(['a_okafor_pass', 'l_one', 'l_two'], (social) => {

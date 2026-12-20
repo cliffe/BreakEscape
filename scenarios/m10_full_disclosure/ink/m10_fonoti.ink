@@ -36,8 +36,9 @@ VAR fon_shift_used = false  // "Shift change" has been tried at the challenge
     ~ fon_card_given = true
     #give_item:notes:gallery_code_card
     Sione Fonoti: It does, huh. Okay. It's only a card. Here. #delivery: slowly after the first sentence, giving in
-    {(share_zero_day == "live" or share_zero_day == "traced" or share_resale == "live") and not lock_warning_said:
+    {(share_zero_day == "live" or share_zero_day == "traced" or share_resale == "live") and not lock_warning_spoken:
         ~ lock_warning_said = true
+        ~ lock_warning_spoken = true
         Sione Fonoti: One more thing. They told me that when this lock opens, something gets sent out. I don't know what.
     }
     -> talk
@@ -45,8 +46,9 @@ VAR fon_shift_used = false  // "Shift change" has been tried at the challenge
     ~ fon_card_given = true
     #give_item:notes:gallery_code_card
     Sione Fonoti: I don't know any Ghost. But I'd like to be off shift. Take it.
-    {(share_zero_day == "live" or share_zero_day == "traced" or share_resale == "live") and not lock_warning_said:
+    {(share_zero_day == "live" or share_zero_day == "traced" or share_resale == "live") and not lock_warning_spoken:
         ~ lock_warning_said = true
+        ~ lock_warning_spoken = true
         Sione Fonoti: One more thing. They told me that when this lock opens, something gets sent out. I don't know what.
     }
     -> talk
@@ -54,8 +56,9 @@ VAR fon_shift_used = false  // "Shift change" has been tried at the challenge
     ~ fon_card_given = true
     #give_item:notes:gallery_code_card
     Sione Fonoti: The lady in the good coat. She walked right past me. Here, then.
-    {(share_zero_day == "live" or share_zero_day == "traced" or share_resale == "live") and not lock_warning_said:
+    {(share_zero_day == "live" or share_zero_day == "traced" or share_resale == "live") and not lock_warning_spoken:
         ~ lock_warning_said = true
+        ~ lock_warning_spoken = true
         Sione Fonoti: One more thing. They told me that when this lock opens, something gets sent out. I don't know what.
     }
     -> talk
@@ -63,8 +66,9 @@ VAR fon_shift_used = false  // "Shift change" has been tried at the challenge
     ~ fon_card_given = true
     ~ lock_guard_stood_down = true  // puzzle chains P6
     Sione Fonoti: The Dutch guy. Figures. You've got his card, so you don't need mine. I'll stand over here.
-    {(share_zero_day == "live" or share_zero_day == "traced" or share_resale == "live") and not lock_warning_said:
+    {(share_zero_day == "live" or share_zero_day == "traced" or share_resale == "live") and not lock_warning_spoken:
         ~ lock_warning_said = true
+        ~ lock_warning_spoken = true
         Sione Fonoti: One more thing. They told me that when this lock opens, something gets sent out. I don't know what.
     }
     -> talk
@@ -97,8 +101,11 @@ VAR fon_shift_used = false  // "Shift change" has been tried at the challenge
     -> talk
 }
 Sione Fonoti: Hey. That's the core door. Who said you could open it?
-{(share_zero_day == "live" or share_zero_day == "traced" or share_resale == "live") and not lock_warning_said:
+// Gated on lock_warning_spoken, not lock_warning_said: his keypad bark is held under the PIN pad
+// and dropped once this challenge runs, but its flag is already set, so the warning would be lost.
+{(share_zero_day == "live" or share_zero_day == "traced" or share_resale == "live") and not lock_warning_spoken:
     ~ lock_warning_said = true
+    ~ lock_warning_spoken = true
     Sione Fonoti: They told me that when it opens, something gets sent out.
 }
 + [Shift change. Orders from upstairs.]

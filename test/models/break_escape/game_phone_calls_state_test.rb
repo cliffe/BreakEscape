@@ -293,5 +293,91 @@ module BreakEscape
       many = saved_live('setGlobalOnStart' => (1..25).to_h { |i| ["g#{i}", i] })
       assert_equal Game::MAX_PHONE_CALL_GLOBALS, many['setGlobalOnStart'].length
     end
+
+    # ---- R4 M1: once, fresh, queuedOnce and callbackMore reach the server and come back ----
+
+    test 'R4 M1: once, fresh, queuedOnce and callbackMore round trip' do
+      slot = saved_slot({
+        'forced' => [], 'live' => record('state' => 'queued', 'once' => true),
+        'queuedOnce' => [record('knot' => 'q1', 'state' => 'queued', 'once' => true),
+                         record('knot' => 'q2', 'state' => 'queued', 'fresh' => true)],
+        'callback' => record('state' => 'missed', 'once' => true),
+        'callbackMore' => [{ 'knot' => 'cb2', 'callLabel' => 'Boss', 'once' => true }, { 'knot' => 'cb3', 'once' => true }]
+      })
+      assert_equal true, slot['live']['once']
+      assert_equal true, slot['callback']['once']
+      assert_equal %w[q1 q2], slot['queuedOnce'].map { |r| r['knot'] }
+      assert_equal true, slot['queuedOnce'][0]['once']
+      assert_equal true, slot['queuedOnce'][1]['fresh']
+      assert_equal %w[cb2 cb3], slot['callbackMore'].map { |r| r['knot'] }
+      assert_equal 'Boss', slot['callbackMore'][0]['callLabel']
+      assert_equal true, slot['callbackMore'][0]['once']
+    end
+
+    test 'R4 M1: a slot of only queuedOnce still counts as the slot shape' do
+      slot = saved_slot({ 'queuedOnce' => [record('knot' => 'q1', 'state' => 'queued', 'once' => true)] })
+      assert_equal 'q1', slot['queuedOnce'][0]['knot']
+      refute slot.key?('knot')
+    end
+
+    test 'R4 M1: once and fresh must be booleans' do
+      live = saved_live('once' => 'yes', 'fresh' => 1)
+      refute live.key?('once')
+      refute live.key?('fresh')
+      live = saved_live('once' => false, 'fresh' => false)
+      assert_equal false, live['once']
+      assert_equal false, live['fresh']
+    end
+
+    test 'R4 M1: queuedOnce is capped at 8 and callbackMore at 7, in order' do
+      many = (1..40).map { |i| record('knot' => "q#{i}", 'state' => 'queued', 'once' => true) }
+      slot = saved_slot({ 'live' => record, 'queuedOnce' => many, 'callbackMore' => many })
+      assert_equal (1..8).map { |i| "q#{i}" }, slot['queuedOnce'].map { |r| r['knot'] }
+      assert_equal (1..7).map { |i| "q#{i}" }, slot['callbackMore'].map { |r| r['knot'] }
+    end
+
+    test 'R4 M1: junk in queuedOnce and callbackMore is dropped, good entries kept' do
+      junk = ['a b', "a\nb", 'x' * 5000, nil, 5, ['a'], { 'knot' => '<bad>' }, { 'knot' => { 'x' => 1 } }]
+      slot = saved_slot({ 'live' => record, 'queuedOnce' => junk + [record('knot' => 'good')], 'callbackMore' => junk + [{ 'knot' => 'ok' }] })
+      assert_equal ['good'], slot['queuedOnce'].map { |r| r['knot'] }
+      assert_equal ['ok'], slot['callbackMore'].map { |r| r['knot'] }
+      slot = saved_slot({ 'live' => record, 'queuedOnce' => 'x', 'callbackMore' => 7 })
+      refute slot.key?('queuedOnce')
+      refute slot.key?('callbackMore')
+    end
+
+    test 'R4 M1: a slot of only a non-list queuedOnce saves nothing' do
+      assert_nil saved_slot({ 'queuedOnce' => 'q1' })
+    end
+
+    test 'R4 M1: an old-shape slot without the new keys is unchanged' do
+      slot = saved_slot({ 'forced' => [record('disableClose' => true)], 'live' => record, 'callback' => record('state' => 'missed') })
+      assert_equal %w[forced live callback].sort, slot.keys.sort
+      refute slot['live'].key?('once')
+      refute slot['live'].key?('fresh')
+    end
+
+    test 'R4 M1: hostile arrays and nested junk are bounded and stripped' do
+      nested = { 'knot' => 'n', 'state' => { 'a' => [1] }, 'once' => { 'x' => 1 }, 'setGlobalOnStart' => { 'g' => { 'deep' => [1] } }, 'evil' => 'x' * 100_000 }
+      slot = saved_slot({ 'live' => record, 'queuedOnce' => Array.new(5000) { nested }, 'callbackMore' => Array.new(5000) { nested } })
+      assert_equal 8, slot['queuedOnce'].length
+      assert_equal 7, slot['callbackMore'].length
+      slot['queuedOnce'].each { |r| assert_equal({ 'knot' => 'n' }, r) }
+      assert_operator slot.to_json.bytesize, :<, 20_000
+    end
+
+    test 'R4 M1: the new fields survive a delta merge that changes the slot' do
+      save({ 'history' => [], 'pendingCall' => { 'live' => record } })
+      seq = @game.phone_sync_result[:seq]['dev']
+      pending = { 'forced' => [], 'live' => record('state' => 'queued', 'once' => true),
+                  'queuedOnce' => [record('knot' => 'q1', 'state' => 'queued', 'fresh' => true)],
+                  'callback' => record('state' => 'missed', 'once' => true),
+                  'callbackMore' => [{ 'knot' => 'cb2', 'once' => true }] }
+      @game.send(:merge_phone_state!, { 'dev' => { 'seq' => seq, 'pendingCall' => pending } })
+      got = @game.player_state.dig('phoneState', 'dev', 'pendingCall')
+      assert_equal true, got['live']['once']
+      assert_equal true, got['queuedOnce'][0]['fresh']
+      assert_equal 'cb2', got['callbackMore'][0]['knot']
+    end
   end
 end

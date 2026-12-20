@@ -5299,6 +5299,21 @@
     "tcw_guard"
    ]
   },
+  "test_call_over_popup": {
+   "fightDifficulty": "story",
+   "hostile": {},
+   "defaultNpcs": [
+    "caller"
+   ]
+  },
+  "test_call_third_party": {
+   "fightDifficulty": "story",
+   "hostile": {},
+   "defaultNpcs": [
+    "agent_0x99",
+    "agent_vector"
+   ]
+  },
   "test_calm_after_leash": {
    "fightDifficulty": "standard",
    "hostile": {
@@ -5640,9 +5655,39 @@
      "restMs": 1750,
      "openAfterSwingMs": 700,
      "glanceFloor": null
+    },
+    "ambusher": {
+     "chaseSpeed": 90,
+     "fleeSpeed": 180,
+     "aggroDistance": 160,
+     "chaseRange": 400,
+     "pauseToAttack": true,
+     "leash": false,
+     "chaseAcrossRooms": false,
+     "startHostile": false,
+     "influenceThreshold": -50,
+     "fightStyle": null,
+     "maxHP": 100,
+     "currentHP": 100,
+     "startHP": null,
+     "attackDamage": 4,
+     "attackRange": 32,
+     "attackCooldown": 2000,
+     "attackDamageResolved": 4,
+     "bystander": false,
+     "poise": 25,
+     "staggerMs": 700,
+     "guardReactivity": 0.5,
+     "guardBreakAt": 30,
+     "restMs": 750,
+     "openAfterSwingMs": 700,
+     "glanceFloor": null
     }
    },
-   "defaultNpcs": []
+   "defaultNpcs": [
+    "hotline",
+    "tipster"
+   ]
   },
   "test_complex_multidirection": {
    "fightDifficulty": "story",
@@ -6852,6 +6897,7 @@
     "caller_decline",
     "caller_forced",
     "caller_hold",
+    "caller_once",
     "caller_patient",
     "caller_popup",
     "caller_queue",

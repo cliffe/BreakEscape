@@ -7,15 +7,14 @@
    "set": {
     "lodge_quayle_book_seen": true,
     "ded_l_quayle_influence": -45,
-    "ded_l_quayle_cold": true
+    "ded_l_quayle_cold": true,
+    "quayle_society_heard": true
    }
   },
   {
    "talk": "quayle",
    "knot": "hub",
-   "picks": [
-    "chair"
-   ]
+   "picks": []
   },
   {
    "notSaid": [

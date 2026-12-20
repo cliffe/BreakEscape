@@ -12,7 +12,7 @@
 [note||     ]fixes pending: 2
 [note||     ][note|Finding: ]f1
 [note||     ][note|State: ]Unconfirmed
-[note||     ][note|Risk: ]Out of date High
+[note||     ][note|Risk: ]Unpatched High
 [note||_    ]The storage service is behind its published fixes.
 [note|| ][head|filehold-release-line:]
 [note||   ]Storage release line reported old
@@ -21,7 +21,7 @@
 [note||     ]label checked: yes
 [note||     ][note|Finding: ]f2
 [note||     ][note|State: ]Unconfirmed
-[note||     ][note|Risk: ]Out of date High
+[note||     ][note|Risk: ]Unpatched High
 [note||_    ]The service reports an older build number.
 [note|| ][head|filehold-link-setting:]
 [note||   ]Storage link setting left open

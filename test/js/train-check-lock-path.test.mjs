@@ -8,6 +8,7 @@ import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import { mkdtempSync, mkdirSync, writeFileSync, chmodSync, realpathSync, rmSync, existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { tmpdir } from 'node:os';
+import { trainEnv } from './helpers/train-env.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const script = join(here, '..', '..', 'tools', 'playtest', 'train-check.sh');
@@ -20,7 +21,7 @@ function git(cwd, ...args) {
     return r.stdout.trim();
 }
 function run(target, { env = {}, path = null } = {}) {
-    const e = { ...process.env };
+    const e = trainEnv();
     delete e.TESTS_LOCK; delete e.BUNDLE_PATH;
     Object.assign(e, { TRAIN_CHECK_PRINT_LOCK: '1' }, env);
     if (path) e.PATH = `${path}:${e.PATH}`;

@@ -15,6 +15,12 @@
 #                 tests tools/playtest/scenario-tests.rb picks for the ids. An id that runtime code, a test
 #                 fixture or the dummy app names goes to full, as does a deleted scenario, and a scenario
 #                 with ink or a named doc in the same train.
+#   ruby <why>    every file is engine Ruby: *.rb under app/ (not app/views, app/assets or app/javascript) or
+#                 under config/ (not config/break_escape). The line is "ruby <n> files: <a> app, <c> config".
+#                 A test naming the file does not send it to full: train-check.sh runs the whole Rails suite
+#                 and the JS tests tools/playtest/scenario-tests.rb --ruby picks (which include the tests
+#                 that name it), and only when the tier gate is green (see train-check.sh). Ruby with any
+#                 other file, light ones included, is full.
 #   full <why>    anything else, an empty list, or a non-ink, non-scenario file whose path or name a test mentions
 # A file counts as light or tts only when no test, script or tool names it (its path or its file name),
 # so a doc a test reads (the realism index, README_scenario_design.md) sends the train to the full check.
@@ -108,11 +114,21 @@ mentioned() {
   return 1
 }
 
+# Engine Ruby the ruby tier takes: app/**/*.rb outside views, assets and javascript, config/**/*.rb outside
+# config/break_escape (the realism catalog and its schema, which the validator reads).
+ruby_file() {
+  case "$1" in
+    app/views/*|app/assets/*|app/javascript/*|config/break_escape/*) return 1 ;;
+    app/*.rb|config/*.rb) return 0 ;;
+  esac
+  return 1
+}
+
 # A full verdict stops early: read the rest of stdin first, or a writer still sending a long list
 # (train-check.sh's printf under pipefail) dies of SIGPIPE and the tier is reported as failed.
 full() { echo "full $1"; cat >/dev/null; exit 0; }
 
-n=0; audio=0; video=0; handover=0; ink=0; scen=0; named=(); ids=()
+n=0; audio=0; video=0; handover=0; ink=0; scen=0; rb_app=0; rb_config=0; named=(); ids=()
 while IFS= read -r f; do
   [ -n "$f" ] || continue
   n=$((n + 1))
@@ -125,7 +141,13 @@ while IFS= read -r f; do
     *.md) if scenario_prose_doc "$f"; then kind=md
           elif [[ "$f" =~ $CODE_DIRS ]]; then full "$f is markdown in a code folder"; fi
           kind=md ;;
-    *) if [[ "$f" =~ $INK_FILE ]]; then kind=ink
+    *) if ruby_file "$f"; then
+         kind=ruby
+         # Ruby goes alone: a light file before it has already been counted.
+         [ $((n - 1)) -eq $((rb_app + rb_config)) ] || full "$f needs the full check"
+         # A ruby path gone from HEAD (deleted, or a rename's old side) may still be required elsewhere.
+         [ -f "$f" ] || full "$f is deleted or renamed"
+       elif [[ "$f" =~ $INK_FILE ]]; then kind=ink
        elif [[ "$f" =~ $SCENARIO_FILE ]]; then
          kind=scenario; id="${BASH_REMATCH[1]}"
          [ -f "$f" ] || full "$f is deleted or renamed"
@@ -139,7 +161,8 @@ while IFS= read -r f; do
   # full when a test or script names it (video tools stay exempt, as before), unless it is a
   # NAMED_DOCS doc whose mentions match its pin.
   # Scenario sources too: the scenario tier picks the tests that name the id or the path.
-  if [ "$kind" != video ] && [ "$kind" != ink ] && [ "$kind" != scenario ] && mentioned "$f"; then
+  # Ruby too: the ruby tier picks the tests that name the file.
+  if [ "$kind" != video ] && [ "$kind" != ink ] && [ "$kind" != scenario ] && [ "$kind" != ruby ] && mentioned "$f"; then
     if [ "$kind" = md ] && named_doc_ok "$f"; then named+=("$f")
     else full "$f is named by a test or script"; fi
   fi
@@ -147,9 +170,13 @@ while IFS= read -r f; do
   [ "$kind" = handover ] && handover=$((handover + 1))
   [ "$kind" = ink ] && ink=$((ink + 1))
   [ "$kind" = scenario ] && scen=$((scen + 1))
+  if [ "$kind" = ruby ]; then case "$f" in app/*) rb_app=$((rb_app + 1)) ;; *) rb_config=$((rb_config + 1)) ;; esac; fi
 done
 
 if [ "$n" -eq 0 ]; then echo "full no changed files against the base"; exit 0; fi
+rb=$((rb_app + rb_config))
+if [ "$rb" -gt 0 ] && [ "$rb" -ne "$n" ]; then echo "full ruby source with other files in one train"; exit 0; fi
+if [ "$rb" -gt 0 ]; then echo "ruby $n files: $rb_app app, $rb_config config"; exit 0; fi
 # Ink and a named doc in one train: rare, and neither tier runs the other's tests, so check it all.
 if [ "$ink" -gt 0 ] && [ "${#named[@]}" -gt 0 ]; then echo "full ink together with named docs: ${named[*]}"; exit 0; fi
 # A scenario with ink or a named doc: each tier runs only its own tests, so check it all.
