@@ -1891,6 +1891,9 @@ function _startLogTick() {
     _lastLogTime = 0;
     return setInterval(() => {
         if (!_open) return;
+        // A theme that echoes its credit lines into the log (logCredits) pauses the filler while they
+        // roll, so lines such as EVIDENCE PRESERVED never read as part of the scenario's own report
+        if (_creditsActive && _themeDef.logCredits) return;
         const now = performance.now();
         if (now - _lastLogTime >= 2800) {
             const msgs = _themeDef.logMessages;
