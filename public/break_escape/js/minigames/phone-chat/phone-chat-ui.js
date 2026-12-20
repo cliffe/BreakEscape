@@ -19,7 +19,7 @@ import { portraitFor } from '../../utils/portrait-variants.js';
 import { ChatInfluence } from '../../ui/pretext-chrome.js';
 import PhoneChatConversation from './phone-chat-conversation.js';
 import { npcDmFields, onAccentColour } from './phone-app.js';
-import { isPhoneCallMode, callLabelFor, formatCallDuration, callSubtitle, CALL_STATUS_HTML, CALL_SPEAKING_HTML, CALL_CONTROLS_HTML } from './phone-call-ui.js';
+import { isPhoneCallMode, callLabelFor, formatCallDuration, callSubtitle, callHeaderState, applyCallHeader, CALL_STATUS_HTML, CALL_SPEAKING_HTML, CALL_CONTROLS_HTML } from './phone-call-ui.js';
 
 import InkEngine from '../../systems/ink/ink-engine.js';
 import { escapeHtml as escHtml } from '../../utils/escape-html.js';
@@ -458,6 +458,7 @@ export default class PhoneChatUI {
         const other = type === 'npc' ? otherSpeaker(text, contact, this._knownSpeakerNames(), this._knownSpeakerIds()) : null;
         const sub = callSubtitle(type, text, contact, other);
         if (!sub.text) return Promise.resolve();
+        this._followCallSpeaker(type, other);
         const line = document.createElement('div');
         line.className = `call-subtitle ${type}`;
         if (sub.speaker) {
@@ -474,6 +475,29 @@ export default class PhoneChatUI {
         this.elements.messagesContainer.appendChild(line);
         if (scrollToBottom) this.scrollToBottom(false);
         return Promise.resolve();
+    }
+
+    /**
+     * Keep the call header on whoever is speaking: a third party cutting in shows their
+     * headshot and name with "(on the line)", the caller's own line puts the caller back,
+     * player and Narrator lines leave it alone.
+     */
+    _followCallSpeaker(type, other) {
+        let speakerNpc = null;
+        if (other) {
+            const npcs = this.npcManager?.npcs;
+            if (other.id && this.npcManager?.getNPC) speakerNpc = this.npcManager.getNPC(other.id);
+            if (!speakerNpc && npcs && typeof npcs.values === 'function') {
+                const want = String(other.name || '').toLowerCase();
+                speakerNpc = Array.from(npcs.values()).find(n => String(n?.displayName || '').toLowerCase() === want) || null;
+            }
+            if (speakerNpc) speakerNpc = portraitFor(speakerNpc);
+        }
+        const info = this.elements?.conversationHeader?.querySelector('.conversation-info');
+        applyCallHeader(info, callHeaderState(type, other, speakerNpc), (avatar) => {
+            if (avatar.startsWith('/') || avatar.startsWith('http')) return avatar;
+            return avatar.startsWith('assets/') ? `/break_escape/${avatar}` : `${ASSETS_PATH}/${avatar}`;
+        });
     }
 
     /** The contact-list heading: "Messages", or the app's title (and logo). */

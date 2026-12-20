@@ -1975,6 +1975,13 @@
     align-items: center;
 }
 
+/* A third party speaking on the caller's call: "(on the line)" under their name */
+.phone-call-mode .npc-on-line {
+    font-family: 'GNF', monospace;
+    font-size: 16px;
+    opacity: 0.65;
+}
+
 .phone-call-mode .call-caption {
     font-family: 'GNF', monospace;
     font-size: 16px;

@@ -267,6 +267,10 @@ Objects: `keypad_safe` (PIN 1234), `pick_case` (lockpick), `open_case` (containe
 
 Later slices add callback and voicemail (A6).
 
+## test_call_third_party
+
+One voiced call from Agent Vector (rings 2 s after load) with Agent HaX cutting in mid-call: the call header shows HaX's headshot and name with "(on the line)", then Vector again; You and Narrator lines leave it alone. Compile with `scripts/compile-ink.sh test_call_third_party`.
+
 ---
 
 ---

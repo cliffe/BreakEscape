@@ -56,6 +56,73 @@ export function callSubtitle(type, text, contact, other = null) {
     return { speaker: contact?.displayName || contact?.id || null, text: body };
 }
 
+/** Shown after the name when someone other than the caller speaks on the call. */
+export const ON_THE_LINE_TEXT = '(on the line)';
+
+/**
+ * What the call header should show for one line. Player and Narrator lines leave it as it
+ * is (null). A line from a third party the game knows ("Agent HaX:" cutting in on the
+ * Recruiter's call) shows that speaker; any other NPC line shows the caller. An unknown
+ * prefix never reaches `other` (otherSpeaker only matches registered characters), so it
+ * counts as the caller's line.
+ * @param {string} type - 'npc', 'player' or 'narrator' (after displayPhoneLine)
+ * @param {{name: string}|null} other - otherSpeaker() for this line, if any
+ * @param {{avatar?: string}|null} speakerNpc - the registered NPC for `other`, if found
+ * @returns {null|{kind: 'caller'}|{kind: 'other', name: string, avatar: string|null}}
+ */
+export function callHeaderState(type, other, speakerNpc = null) {
+    if (type !== 'npc') return null;
+    if (!other) return { kind: 'caller' };
+    return { kind: 'other', name: other.name, avatar: (speakerNpc && speakerNpc.avatar) || null };
+}
+
+/**
+ * Show a header state in the call header's `.conversation-info`: swap the portrait and the
+ * name in place, and add "(on the line)" for a third party. The caller's own portrait and
+ * name are remembered the first time they are swapped out and put back on 'caller'.
+ * Text goes in by textContent only.
+ * @param {Element|null} info - the header's `.conversation-info`
+ * @param {null|{kind: string, name?: string, avatar?: string|null}} state - from callHeaderState
+ * @param {(avatar: string) => string} [resolveSrc] - turns an avatar path into a URL
+ */
+export function applyCallHeader(info, state, resolveSrc = a => a) {
+    if (!info || !state) return;
+    const img = info.querySelector('.conversation-avatar');
+    const nameEl = info.querySelector('.npc-name');
+    if (nameEl && nameEl.dataset.callerName === undefined) nameEl.dataset.callerName = nameEl.textContent;
+    if (img && img.dataset.callerSrc === undefined) {
+        img.dataset.callerSrc = img.getAttribute('src') || '';
+        img.dataset.callerAlt = img.getAttribute('alt') || '';
+    }
+    let tag = info.querySelector('.npc-on-line');
+    if (state.kind === 'other') {
+        if (nameEl) nameEl.textContent = state.name;
+        if (img) {
+            if (state.avatar) {
+                img.setAttribute('src', resolveSrc(state.avatar));
+            } else {
+                img.setAttribute('src', img.dataset.callerSrc);   // no headshot: keep the caller's portrait
+            }
+            img.setAttribute('alt', state.name);
+        }
+        if (!tag && nameEl) {
+            tag = nameEl.ownerDocument.createElement('span');
+            tag.className = 'npc-on-line';
+            tag.textContent = ON_THE_LINE_TEXT;
+            nameEl.insertAdjacentElement('afterend', tag);
+        }
+        info.dataset.onTheLine = 'true';
+        return;
+    }
+    if (nameEl && nameEl.dataset.callerName !== undefined) nameEl.textContent = nameEl.dataset.callerName;
+    if (img && img.dataset.callerSrc !== undefined) {
+        img.setAttribute('src', img.dataset.callerSrc);
+        img.setAttribute('alt', img.dataset.callerAlt);
+    }
+    if (tag) tag.remove();
+    delete info.dataset.onTheLine;
+}
+
 /** Markup for the call screen's extra parts, added to the conversation view. */
 export const CALL_STATUS_HTML = `
     <div class="call-status-bar" id="call-status-bar">
