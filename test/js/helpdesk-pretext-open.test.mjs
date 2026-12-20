@@ -320,6 +320,10 @@ test('R3-CORE4: a refused form, then a granted one in the same call, marks only 
         const asks = window.gameState.globalVariables.pretext_it_line_call_state.log.filter((r) => r.kind === 'ask');
         assert.equal(asks.length, 2);
         assert.deepEqual(asks.map((r) => r.sent), [false, true], 'only the ask whose form was put through is marked');
+        const shown = formatPretextTells(window.gameState.globalVariables.pretext_it_line_call_state, window.gameScenario.social.pretextNpcs[0], 0).filter((l) => /^ASK /.test(l));
+        assert.match(shown[0], /^ASK OPENED /, 'the refused form still reads ASK OPENED');
+        assert.doesNotMatch(shown[0], /put the form through/);
+        assert.match(shown[1], /^ASK OK .*The desk put the form through\./);
     } finally {
         window.ApiClient.post = post;
         endAll();

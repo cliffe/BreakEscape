@@ -34,7 +34,7 @@ test('non-helpdesk granted ask: ASK OK plus the sentence', () => {
 test('refused and pending asks are unchanged, helpdesk or not', () => {
     assert.match(line({ result: 0 }), /^ASK REFUSED /);
     assert.match(line({ result: 2 }), /^ASK PENDING /);
-    assert.match(line({ result: 0, helpdesk: 'it_desk', sent: false }), /^ASK REFUSED /);
-    assert.match(line({ result: 'pending', helpdesk: 'it_desk', sent: false }), /^ASK PENDING /);
+    assert.equal(line({ result: 0, helpdesk: 'it_desk', sent: false }), line({ result: 0 }));
+    assert.equal(line({ result: 'pending', helpdesk: 'it_desk', sent: false }), line({ result: 2 }));
     assert.equal(line({ result: 0 }), 'ASK REFUSED  needs influence 10 or higher, now at 20. The desk said no.');
 });

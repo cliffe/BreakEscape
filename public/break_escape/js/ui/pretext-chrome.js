@@ -100,10 +100,11 @@ function formatAsk(row, spec, at) {
     const result = row.result;
     let label = 'ASK REFUSED';
     let key = 'refused';
-    // An ask that opened a helpdesk form is only done once the desk answers "granted" (row.sent)
-    const unsent = row.helpdesk && row.sent !== true;
-    if (result === 1 || result === 'granted') { label = unsent ? 'ASK OPENED' : 'ASK OK'; key = 'accepted'; }
+    if (result === 1 || result === 'granted') { label = 'ASK OK'; key = 'accepted'; }
     else if (result === 2 || result === 'pending') { label = 'ASK PENDING'; key = 'pending'; }
+    // A granted ask that opened a helpdesk form is only done once the desk answers "granted" (row.sent)
+    const unsent = key === 'accepted' && row.helpdesk && row.sent !== true;
+    if (unsent) label = 'ASK OPENED';
     const ask = spec?.asks?.[row.id] || {};
     const bits = [];
     // "floor" alone did not read as a rule to a student (R2 F5); spell it out as the
