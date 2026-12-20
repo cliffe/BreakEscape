@@ -112,6 +112,10 @@ export class NotesMinigame extends MinigameScene {
         this._shownKey = this.pager?.key || null;
         this._shownName = null;
         this._paging = false;
+        // The page as this reader shows it (text variants resolved by interactions.js): a later
+        // in-place move shows and matches this, not the item's raw text
+        const opened = this.pager?.session.entries.find(e => e.key === this.pager.key);
+        if (opened && this.originalNoteContent) opened.shownText = this.originalNoteContent;
     }
         /** Test bridge state (see MinigameScene.getTestState). */
     getTestState() {
@@ -441,10 +445,14 @@ export class NotesMinigame extends MinigameScene {
     /** A note already read in this session, shown again without closing anything. */
     showPagerEntry(entry) {
         let matched = false;
+        const shownText = entry.shownText ?? entry.text;
+        const prevBtn = this.container.querySelector('.notes-pager-prev');
+        const nextBtn = this.container.querySelector('.notes-pager-next');
+        const focusedBtn = [prevBtn, nextBtn].find(b => b && b === document.activeElement) || null;
         if (!entry.kept) {
             this.collectedNotes = this.getCollectedNotes();
             const index = this.collectedNotes.findIndex(n => n.title === entry.name
-                && String(n.text || '').split('\n\nObservation:')[0] === entry.text);
+                && String(n.text || '').split('\n\nObservation:')[0] === shownText);
             if (index !== -1) {
                 this.showsFiledPage = false;
                 this.navigateToNoteIndex(index);
@@ -464,10 +472,10 @@ export class NotesMinigame extends MinigameScene {
                 title.appendChild(span);
             }
             const text = this.container.querySelector('.notes-minigame-text');
-            if (text) text.innerHTML = renderNoteMarkdown(displayDashes(entry.text));
+            if (text) text.innerHTML = renderNoteMarkdown(displayDashes(shownText));
             const obs = this.container.querySelector('.notes-minigame-observation-container');
             if (obs) obs.style.display = 'none';
-            this.noteContent = entry.text;
+            this.noteContent = shownText;
             this.observationText = '';
             if (this._contentArea) this._contentArea.scrollTop = 0;
             this._syncMore();
@@ -476,6 +484,11 @@ export class NotesMinigame extends MinigameScene {
         this._shownName = entry.name;
         this._shownKey = entry.key;
         this.updatePagerRow('');
+        // At either end the button just used goes off: a keyboard player keeps the focus in the row
+        if (focusedBtn?.disabled) {
+            const other = focusedBtn === prevBtn ? nextBtn : prevBtn;
+            if (other && !other.disabled) other.focus({ preventScroll: true });
+        }
     }
 
     pagerKeydown(e) {

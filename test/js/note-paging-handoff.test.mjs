@@ -198,28 +198,110 @@ test('a local laptop (desktop mode) pages and X reopens the desktop', async () =
     next().click();
     await settle(300);
     assert.equal(counter(), '2 of 2 in Laptop');
-    assert.equal(log.sprites[1].pcScreen?.name, log.sprites[0].pcScreen?.name);
+    // The first reader sits in the laptop's monitor frame, and the handed-off one does too
+    assert.equal(log.sprites[0].pcScreen?.name, 'Laptop', 'the click gives the reader the monitor frame');
+    assert.deepEqual(log.sprites[1].pcScreen, log.sprites[0].pcScreen, 'the hand-off gives the same frame');
     await closeViewer();
     assert.equal(current()?._sceneType, 'container');
-    assert.ok(document.querySelector('.desktop-icon') || document.querySelector('.pc-monitor, .desktop-icons-area, .container-contents-grid'), 'the desktop is back');
+    assert.equal(current().desktopMode, true, 'the desktop is back, not a plain container');
+    assert.equal(document.querySelectorAll('.desktop-icon').length, 0, 'both notes were taken');
+});
+
+test('a direct second page call while closing makes no second hand-off and no stale close', async () => {
+    await openFirst();
+    const reader = current();
+    reader.pageContainer(1);
+    reader.pageContainer(1);
+    reader.pagerKeydown(new window.KeyboardEvent('keydown', { key: 'ArrowRight' }));
+    await settle(300);
+    assert.equal(counter(), '2 of 3 in Desk drawer');
+    assert.deepEqual(log.noteAdds, ['n1', 'n2']);
+    assert.equal(staleWarns(), 0, 'the guard stops a second complete()');
+});
+
+test('blocked by a room change: the note is taken and toasted once, nothing opens', async () => {
+    await openFirst();
+    next().click();
+    window.currentPlayerRoom = 'corridor';
+    await settle(300);
+    assert.deepEqual(log.noteAdds, ['n1']);
+    assert.deepEqual(log.announces, ['Memo A']);
+    assert.equal(current(), null, 'no reader and no container opened');
+});
+
+test('a note shown in place again shows the text its reader showed (variants resolved)', async () => {
+    const items = [note('n1', 'Memo A'), note('n2', 'Memo B')];
+    setup(items);
+    const plain = window.handleObjectInteraction;
+    // interactions.js opens the reader with the resolved text (textVariants), not item.text
+    window.handleObjectInteraction = (sprite) => {
+        if (sprite.scenarioData.id === 'n1') {
+            const d = sprite.scenarioData;
+            d.takeable = false; log.taken.add(d.id); log.noteAdds.push(d.id);
+            window.startNotesMinigame(sprite, 'Resolved variant of Memo A', '');
+            return;
+        }
+        plain(sprite);
+    };
+    await openBox(items);
+    slots()[0].click();
+    await settle(20);
+    next().click();
+    await settle(300);
+    prev().click();
+    assert.equal(document.querySelector('.notes-minigame-text').textContent.trim(), 'Resolved variant of Memo A');
+    assert.equal(current().getTestState().filed, false, 'matched to its Notepad page, so it stays editable');
+});
+
+test('keyboard focus stays in the row when an in-place move reaches an end', async () => {
+    await openFirst();
+    next().click();
+    await settle(300);
+    prev().focus();
+    prev().click(); // in place to note 1: Prev goes off
+    assert.equal(prev().disabled, true);
+    assert.equal(document.activeElement, next(), 'focus moved to Next');
 });
 
 test('a single note: no container row, the Notepad row as today', async () => {
     const items = [note('a', 'Memo A'), { ...KEY }];
     setup(items);
+    window.gameState.notes.push({ id: 'old', title: 'Earlier note', text: 'Held from before' });
     await openBox(items);
     slots()[0].click();
     await settle(20);
+    assert.equal(current()._sceneType, 'notes', 'the reader opened');
     assert.equal(row(), null);
+    assert.ok(document.querySelector('.notes-minigame-search'), 'the Notepad search row is there');
+    assert.equal(current().getTestState().pager, null);
 });
 
-test('network screen and sign-in desktop containers: no container row', async () => {
+// Off-cases: each must open the reader (so a missing row is not just a missing reader)
+async function clickFirstOff(item) {
     const items = [note('a', 'Memo A'), note('b', 'Memo B')];
     setup(items);
-    const share = { scenarioData: { id: 'sh1', name: 'Share', type: 'network_share', locked: false, networkShare: { footholdId: 'f1' } } };
-    await openBox(items, share);
-    const first = slots()[0] || document.querySelector('.desktop-icon');
-    first.click();
+    await openBox(items, item);
+    // These screens offer Open / Copy / Move first; Open is the click on the item
+    const box = current();
+    assert.equal(box.contents.length, 2, 'the container lists the notes');
+    box.handleInteractiveItem(box.contents[0], null);
     await settle(20);
-    assert.equal(row(), null);
+    assert.equal(current()?._sceneType, 'notes', 'the reader opened');
+    assert.equal(row(), null, 'no container row');
+    assert.equal(window.pendingContainerReturn?.pager, undefined, 'no paging session');
+}
+
+test('a network share: no container row', async () => {
+    await clickFirstOff({ scenarioData: { id: 'sh1', name: 'Share', type: 'network_share', locked: false, networkShare: { footholdId: 'f1' } } });
+});
+
+test('a folder that came from a PC (sourcePcId): no container row', async () => {
+    await clickFirstOff({ scenarioData: { id: 'fd1', name: 'Reports', type: 'folder', locked: false }, sourcePcId: 'pc9' });
+});
+
+test('a remote desktop network screen: no container row', async () => {
+    window.pcSessions = new Map([['pc7', { remote: true, footholdId: 'f2' }]]);
+    try {
+        await clickFirstOff({ scenarioData: { id: 'fd2', name: 'Remote folder', type: 'folder', locked: false }, sourcePcId: 'pc7' });
+    } finally { delete window.pcSessions; }
 });
