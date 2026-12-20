@@ -614,8 +614,8 @@ const vmSteps = createVmSteps({
      * Inspect or answer the ending-check overlay (systems/ending-check.js; "Before the mission ends", or
      * "Before you go on" for an early ask, whose buttons read "Go on now" / "Finish them first"):
      * {"cmd":"endingOverlay"} reports whether it is up and the open objectives it lists;
-     * {"cmd":"endingOverlay","action":"end"} clicks "End the mission now" (#ending-check-end);
-     * {"cmd":"endingOverlay","action":"keep"} clicks "Keep going" (#ending-check-keep).
+     * {"cmd":"endingOverlay","action":"end"} clicks #ending-check-end ("End the mission now", or "Go on now" when early);
+     * {"cmd":"endingOverlay","action":"keep"} clicks #ending-check-keep ("Keep going", or "Finish them first" when early).
      * The overlay now also appears outside a conversation (a mapping that opens the debrief
      * carries "endingCheck": true), so this command works whether or not a chat is open.
      */
