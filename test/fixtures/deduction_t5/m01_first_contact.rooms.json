@@ -1175,6 +1175,15 @@
                     "m01_break_room_visited": true
                   },
                   "eventPattern": "room_entered:break_room"
+                },
+                {
+                  "onceOnly": true,
+                  "condition": "data.connectedRoom === 'break_room' && globalVars.m01_derek_walk_seen === true && globalVars.m01_derek_walk_done !== true",
+                  "setGlobal": {
+                    "m01_derek_walk_done": true
+                  },
+                  "setVisible": false,
+                  "eventPattern": "door_opened"
                 }
               ]
             }
@@ -1775,6 +1784,9 @@
                   "delayMs": 1500,
                   "onceOnly": true,
                   "condition": "globalVars.player_launched_attack === true && !globalVars.sarah_ko && !globalVars.m01_sarah_launch_barked",
+                  "setGlobal": {
+                    "m01_sarah_launch_barked": true
+                  },
                   "eventPattern": "room_entered:reception_area"
                 },
                 {
@@ -1790,7 +1802,7 @@
                   "bark": "My mum's just had an alert saying her hospital's closed. Is that real?",
                   "delayMs": 4000,
                   "onceOnly": true,
-                  "condition": "value === true && !globalVars.sarah_ko",
+                  "condition": "value === true && !globalVars.sarah_ko && !globalVars.m01_sarah_launch_barked",
                   "setGlobal": {
                     "m01_sarah_launch_barked": true
                   },

@@ -618,6 +618,7 @@ password_hints = "Common passwords: Marketing123, Campaign2024, Viral_Dynamics_A
             { "_comment": "A15 (a): one-off reaction after the launch.",
               "eventPattern": "room_entered:reception_area", "onceOnly": true, "delayMs": 1500,
               "condition": "globalVars.player_launched_attack === true && !globalVars.sarah_ko && !globalVars.m01_sarah_launch_barked",
+              "setGlobal": { "m01_sarah_launch_barked": true },
               "bark": "My mum's just had an alert saying her hospital's closed. Is that real?" },
             { "_comment": "A9 (c) expose: the news is out. Waits until the player can see her; lost on reload (one-off).",
               "eventPattern": "global_variable_changed:derek_confronted",
@@ -626,7 +627,7 @@ password_hints = "Common passwords: Marketing123, Campaign2024, Viral_Dynamics_A
               "bark": "Derek's on the news. Our Derek." },
             { "_comment": "R2-U8: the launch reaction is heard when the player is near her, without having to re-enter reception. Same line as the room_entered mapping above; m01_sarah_launch_barked stops the second copy. Appended so saved-game indices hold.",
               "eventPattern": "global_variable_changed:player_launched_attack",
-              "condition": "value === true && !globalVars.sarah_ko",
+              "condition": "value === true && !globalVars.sarah_ko && !globalVars.m01_sarah_launch_barked",
               "onceOnly": true, "delayMs": 4000, "whenPerceivable": true,
               "setGlobal": { "m01_sarah_launch_barked": true },
               "bark": "My mum's just had an alert saying her hospital's closed. Is that real?" }
@@ -1580,7 +1581,13 @@ password_hints = "Common passwords: Marketing123, Campaign2024, Viral_Dynamics_A
             { "_comment": "A5 (a): a run that has been into the break room first gets no walk-on (the real Derek is already met there). Listens from here because this room is loaded before the break room can be.",
               "eventPattern": "room_entered:break_room",
               "onceOnly": true,
-              "setGlobal": { "m01_break_room_visited": true } }
+              "setGlobal": { "m01_break_room_visited": true } },
+            { "_comment": "A5 (a) R3 proof: a modal or HaX call banner pauses the walk, so a brisk player can open the break room door while the twin is still out, and the real Derek would be on screen with him. The moment the player opens that door from the main office, the twin goes (the rest of his line, if any, shows as a toast). Same pattern as m05's break-room hide.",
+              "eventPattern": "door_opened",
+              "condition": "data.connectedRoom === 'break_room' && globalVars.m01_derek_walk_seen === true && globalVars.m01_derek_walk_done !== true",
+              "onceOnly": true,
+              "setGlobal": { "m01_derek_walk_done": true },
+              "setVisible": false }
           ]
         }
       ],
