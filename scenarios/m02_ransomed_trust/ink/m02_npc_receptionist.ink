@@ -61,6 +61,17 @@ VAR reached_security_office = false // Synced scenario global: the player has be
 
 === start ===
 {not gave_key:
+    // R3 n5: a reload mid-opening resumes from the saved stage instead of replaying the
+    // introduction. 3 = log pick made, 2 = route pick made, 1 = first pick made.
+    {bernie_opening_stage >= 3:
+        -> offer_key
+    }
+    {bernie_opening_stage == 2:
+        -> the_struck_entry
+    }
+    {bernie_opening_stage == 1:
+        -> opening_again
+    }
     -> first_meeting
 }
 {cover_burned and not cover_restored:
@@ -104,6 +115,20 @@ Bernie Nwosu: If it's the vending machine, that's been broken since March. And i
         # influence_increased
         ~ bernie_opening_stage = 1
     }
+    -> route_human
+
+// R3 n5: the first-meeting question without the introduction, for a reload after the first pick.
+// The influence paid by that pick is guarded by bernie_opening_stage, so picking again pays nothing.
+=== opening_again ===
+Bernie Nwosu: Right. Go on, then. What is it you want?
+
+* [I'm the security consultant Dr. Kim called in. It's about the ransomware.]
+    -> route_consultant
+
+* [I need Dr. Kim. Where is she?]
+    -> route_demand
+
+* [You've been on this desk since it started, haven't you?]
     -> route_human
 
 // ===========================================

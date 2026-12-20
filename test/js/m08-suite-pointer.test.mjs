@@ -55,7 +55,8 @@ test('suite topic also shows before the flags are all in', () => {
 test('HaX chain-in text no longer says to walk straight in', () => {
     const erb = read('scenario.json.erb');
     assert.doesNotMatch(erb, /south of the Crypto Lab\. Finish it\./);
-    assert.match(erb, /behind a keypad\. Ask me if you need the way in\./);
+    assert.match(erb, /behind a keypad\."/); // R2 slice 2 (m5): the way-in text is its own guarded mapping
+    assert.match(erb, /"message": "Ask me if you need the way in\."/);
     const ink = read('ink/m08_phone_agent_0x99.ink');
     assert.match(ink, /Get the suite open first\./);
 });

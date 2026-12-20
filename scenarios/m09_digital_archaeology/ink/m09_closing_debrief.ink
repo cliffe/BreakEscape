@@ -254,9 +254,7 @@ Director Magnus Netherton: Then I sign, and that is the night closed. Anything e
     -> hub
 
 === the_archive ===
-// SA §7.1 order; Sorensen's and the legacy box's lines share a cap of two.
-// Noor, Victoria, the bins, Old Coyote and Tran sit outside it (R2 M12). Lost files get nothing.
-~ temp said = 0
+// SA §7.1 order. No cap: each line below is gated on its own state; lost files get nothing.
 // Playtest round 2 m-2: Victoria's m03 payoff, outside the two-line cap (like Noor's).
 { m03_victoria_fate == "recruited" and maintenance_code_used:
     Director Magnus Netherton: Sterling's people opened that gate for us. The first time we have used her. It will not be the last.
@@ -273,15 +271,12 @@ Director Magnus Netherton: Then I sign, and that is the night closed. Anything e
 }
 { sorensen_fate == "talked":
     Director Magnus Netherton: She wrote down every box she destroyed. She even got the numbers right.
-    ~ said = said + 1
 }
 { sorensen_fate == "ko":
     Director Magnus Netherton: Mrs Sorensen woke up asking for a lawyer. She has not said a word since.
-    ~ said = said + 1
 }
 { legacy_files_saved:
     Director Magnus Netherton: Eleven names. None of them ours. Tonight that is the best news I have.
-    ~ said = said + 1
 }
 {
 - noor_ko:
@@ -291,6 +286,9 @@ Director Magnus Netherton: Then I sign, and that is the night closed. Anything e
 - m05_found_pipeline_list and not m05_recruiter_deal_accepted:
     // Warned back in October (m05's badge log runs 16 Sep to 6 Oct): she knew what she was on before tonight.
     Director Magnus Netherton: Miss Haddad went home at the end of her shift. She knew what list she was on before you arrived.
+- noor_met and m05_recruiter_deal_accepted:
+    // t14: in m05 the player sold the TalentStack list to the Recruiter; the cost lands here.
+    Director Magnus Netherton: Miss Haddad went home and rang her father. She is still on the Recruiter's list. You let that list go in October.
 - noor_met:
     Director Magnus Netherton: Miss Haddad went home and rang her father. She is still on the Recruiter's list, and she does not know it.
 // Playtest R1 C-m-6: a player who never met her hears who she is.

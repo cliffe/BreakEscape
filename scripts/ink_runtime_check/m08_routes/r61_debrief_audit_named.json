@@ -1,0 +1,6 @@
+{ "steps": [
+{ "note": "PX R2 slice 2 (m4): named from the audit with no earlier instinct, the debrief keeps its clock line." },
+{ "set": { "briefing_played": true, "named_on_evidence": true, "named_before_box": true, "mole_identified": true, "fate_decided": true, "nightshade_arrested": true, "deduction_closed": true } },
+{ "talk": "debrief", "picks": ["He's the crime", "Nothing more"] },
+{ "said": ["clock, not the face"], "notSaid": ["on instinct"] }
+] }

@@ -355,7 +355,7 @@ Narrator: He moves like a man who's been trained. Block his swing, then hit him 
 {cover_friendly:
     Narrator: You close the relay. Behind you, unhurried, Graham Reeves steps between you and the door.
 - else:
-    Narrator: You close the relay. Behind you, unhurried, a man in a plain suit, who has stood by the relay all night, steps between you and the door.
+    Narrator: You close the relay. Behind you, unhurried, a man in a plain suit, who was by the relay when you came in, steps between you and the door.
 }
 
 Graham Reeves: You'd have left here thinking it was careless budgeting. It wasn't.
@@ -364,9 +364,7 @@ Graham Reeves: I'm the man who made sure it ran on schedule. Badge SC-4471. A fi
 
 Graham Reeves: And the telephone call, which I imagine cost you a good deal of your night.
 
-// Round 2: one reply for the player before he goes. Every answer ends the same way.
-* [You won't get far.]
-    Graham Reeves: I don't need far. I need the next hour, and everyone in this building is looking at a ward.
+// Round 2: one reply for the player before he goes. Every answer ends the same way. R3 n3 cut the "You won't get far." reply choice.
 * [Go for the door.]
     Narrator: He's closer to it than you are. He planned it that way.
 * [Say nothing.]

@@ -12,6 +12,12 @@ import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import { tmpdir } from 'node:os';
 
+// CI runners have no global git identity; the fixture repos commit via git().
+for (const [k, v] of Object.entries({
+  GIT_AUTHOR_NAME: 't', GIT_AUTHOR_EMAIL: 't@t',
+  GIT_COMMITTER_NAME: 't', GIT_COMMITTER_EMAIL: 't@t',
+})) process.env[k] ??= v;
+
 const here = dirname(fileURLToPath(import.meta.url));
 const tools = join(here, '..', '..', 'tools');
 
