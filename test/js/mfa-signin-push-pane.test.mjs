@@ -3,6 +3,8 @@
 // over a fake server; the live phone scene is a small stand-in.
 // Run with: bin/test-js test/js/mfa-signin-push-pane.test.mjs
 import test from 'node:test';
+import { reapAfterTests } from './helpers/leftover-timers.mjs';
+reapAfterTests();
 import assert from 'node:assert/strict';
 import { readFileSync, writeFileSync, mkdirSync, mkdtempSync } from 'node:fs';
 import { fileURLToPath, pathToFileURL } from 'node:url';

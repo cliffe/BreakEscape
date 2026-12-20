@@ -1,6 +1,8 @@
 // Personal quests, slice 6b: the Quests page in jsdom (key, rows, ticks, stamps, no verdict radios) and the gauge line.
 // Run with: node test/js/eh-pq-quests-page-view.test.mjs
 import test from 'node:test';
+import { reapAfterTests } from './helpers/leftover-timers.mjs';
+reapAfterTests();
 import assert from 'node:assert/strict';
 import { readFileSync, writeFileSync, mkdirSync, mkdtempSync } from 'node:fs';
 import { fileURLToPath, pathToFileURL } from 'node:url';
