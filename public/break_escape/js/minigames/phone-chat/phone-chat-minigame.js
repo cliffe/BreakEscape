@@ -1592,7 +1592,9 @@ export class PhoneChatMinigame extends MinigameScene {
         } else {
             this.history.addMessage(line.type, line.text, { read: true });
         }
-        if (line.type !== 'player') this._markLineTyped(line.text);   // read floor for #exit_conversation
+        // Read floor for #exit_conversation. Stamped at typed-out, before the clip plays: intended, the
+        // player has heard a voiced line by the time the clip ends, so only the 1.5 s floor is left then.
+        if (line.type !== 'player') this._markLineTyped(line.text);
         // The last line before a holding #exit_conversation has typed: a press during its clip hangs up
         // (typing is over, so the first press no longer only finishes the typeout). Disarmed by the
         // batch's _resetSkip, by the exit hold's arm (_clearCallHold) or by cleanup.
@@ -3221,7 +3223,8 @@ export class PhoneChatMinigame extends MinigameScene {
         let waited = 0;
         const poll = () => {
             if (!this.gameState?.isActive) return;
-            if (!this._callVoice?.tts?.isPlaying?.() || waited >= TERMINAL_CLIP_WAIT_CAP_MS) { fn(); return; }
+            // In a fight the phone is a liability: no wait for the clip, just the 1.5 s floor (_selfCloseHoldMs)
+            if (!this._callVoice?.tts?.isPlaying?.() || waited >= TERMINAL_CLIP_WAIT_CAP_MS || window.playerInCombat?.()) { fn(); return; }
             waited += TERMINAL_CLIP_POLL_MS;
             this._terminalClipTimer = setTimeout(poll, TERMINAL_CLIP_POLL_MS);
         };

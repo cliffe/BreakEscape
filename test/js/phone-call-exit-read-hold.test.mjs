@@ -800,3 +800,70 @@ test('Enter in a textarea (target or focus) does not hang up; Enter on the body 
     assert.deepEqual(state.completed, [true], 'Enter on the body hangs up');
     c.tick(10000);
 });
+
+// ---- EH2 20 Dec follow-ups ----
+
+test('a voiced exit line: after its clip ends the hold is the 1.5 s floor, not a fresh read time (intended)', async () => {
+    // The read deadline is stamped when the line finishes typing, before the clip plays (_showStoryLine).
+    // The player has heard the line, so a long clip uses up the read time and only the floor is left.
+    const c = clock();
+    const { i, state } = minigame(c);
+    i.ui = Object.assign(i.ui, {
+        showTypingIndicator() {}, hideTypingIndicator() {}, scrollToBottom() {},
+        addMessage: () => Promise.resolve(true)
+    });
+    i.history = { addMessage() {} };
+    i._pace = () => Promise.resolve();
+    i._speakCallLine = () => new Promise((resolve) => {
+        state.playing = true;
+        setTimeout(() => { state.playing = false; resolve(); }, 7000);   // longer than the 4.3 s read time of VERDICT
+    });
+    i._beginBatch();
+    const shown = i._showStoryLine(VERDICT, 0);
+    await flush();
+    c.tick(7000);
+    assert.equal(await shown, true);
+    assert.equal(i._selfCloseHoldMs(CALL_LAST_LINE_HOLD_MS), CALL_LAST_LINE_HOLD_MS, 'the hold after the clip is the floor');
+    i._exitRingerCall();
+    c.tick(CALL_LAST_LINE_HOLD_MS + 50);
+    assert.deepEqual(state.completed, [true], 'closed on the floor, with no fresh 50 ms a character');
+});
+
+test('combat clip wait: in a fight a non-ringer call does not wait for its clip, just the 1.5 s floor', async () => {
+    const c = clock();
+    window.playerInCombat = () => true;
+    try {
+        const { state } = await takeExitChoice(c, { playing: true });   // the clip never ends
+        c.tick(CALL_LAST_LINE_HOLD_MS + POLL + 50);
+        assert.deepEqual(state.completed, [true], 'closed on the floor with the clip still playing');
+    } finally { delete window.playerInCombat; }
+});
+
+test('combat clip wait: out of a fight the non-ringer call still waits for its clip', async () => {
+    const c = clock();
+    window.playerInCombat = () => false;
+    try {
+        const { state } = await takeExitChoice(c, { playing: true });
+        c.tick(CALL_LAST_LINE_HOLD_MS + POLL + 50);
+        assert.deepEqual(state.completed, [], 'still waiting for the clip');
+        state.playing = false;
+        c.tick(POLL + 10);
+        c.tick(CALL_LAST_LINE_HOLD_MS + VERDICT.length * 50);
+        assert.deepEqual(state.completed, [true], 'closes after the clip and the hold');
+    } finally { delete window.playerInCombat; }
+});
+
+test('combat clip wait: a fight that starts while the call waits for its clip ends the wait', async () => {
+    const c = clock();
+    let inFight = false;
+    window.playerInCombat = () => inFight;
+    try {
+        const { state } = await takeExitChoice(c, { playing: true });
+        c.tick(1000);
+        assert.deepEqual(state.completed, []);
+        inFight = true;
+        c.tick(POLL + 10);           // the next poll sees the fight
+        c.tick(CALL_LAST_LINE_HOLD_MS + 50);
+        assert.deepEqual(state.completed, [true]);
+    } finally { delete window.playerInCombat; }
+});
