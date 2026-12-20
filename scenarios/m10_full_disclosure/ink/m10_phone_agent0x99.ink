@@ -106,12 +106,12 @@ VAR hax_open_said = false  // PX-m8: "Line stays open." once per thread
 // Alignment m12: recalls after the accusation, and gone once past the gallery stair.
 // PX-M8: Malhotra comes back only on the right name. Every accusation needs the bench log
 // already read, so the right name is the one piece of evidence still to bring.
-// R2-m14: hatch stays while an officer is out; recalls wait until the hatch ask is done so the hub stays at five.
+// R2-m14: hatch stays while an officer is out. MS2 wiring: recalls no longer wait for the hatch ask (a player who skips it still gets them).
 + {officer_out == "malhotra" and sleeper_caught and not gallery_open and (signout_read or not clue_bench_log) and not (power_room_entered and cut_by_hand and not gallery_shutter_cut)} [Bring Malhotra back.] -> recall_malhotra
-+ {officer_out == "quintero" and clue_bench_log and not gallery_open and (flag3_submitted or hax_hatch_asked or not flag2_submitted) and signout_read and not (power_room_entered and cut_by_hand and not gallery_shutter_cut)} [Bring Quintero back.] -> recall_quintero
-+ {officer_out == "arakawa" and clue_alibi and not gallery_open and (flag3_submitted or hax_hatch_asked or not flag2_submitted) and signout_read and not (power_room_entered and cut_by_hand and not gallery_shutter_cut)} [Bring Arakawa back.] -> recall_arakawa
-+ {officer_out == "vector" and clue_alibi and not gallery_open and (flag3_submitted or hax_hatch_asked or not flag2_submitted) and signout_read and not (power_room_entered and cut_by_hand and not gallery_shutter_cut)} [Bring Vector back.] -> recall_vector
-+ {officer_out == "phantom" and clue_alibi and not gallery_open and (flag3_submitted or hax_hatch_asked or not flag2_submitted) and signout_read and not (power_room_entered and cut_by_hand and not gallery_shutter_cut)} [Bring Phantom back.] -> recall_phantom
++ {officer_out == "quintero" and clue_bench_log and not gallery_open and signout_read and not (power_room_entered and cut_by_hand and not gallery_shutter_cut)} [Bring Quintero back.] -> recall_quintero
++ {officer_out == "arakawa" and clue_alibi and not gallery_open and signout_read and not (power_room_entered and cut_by_hand and not gallery_shutter_cut)} [Bring Arakawa back.] -> recall_arakawa
++ {officer_out == "vector" and clue_alibi and not gallery_open and signout_read and not (power_room_entered and cut_by_hand and not gallery_shutter_cut)} [Bring Vector back.] -> recall_vector
++ {officer_out == "phantom" and clue_alibi and not gallery_open and signout_read and not (power_room_entered and cut_by_hand and not gallery_shutter_cut)} [Bring Phantom back.] -> recall_phantom
 // Hub gate: sleeper topics one at a time, door log then sign-out then ten past (r52 order).
 + {clue_bench_log and whodunit_live and not signout_read and (not clue_door_log or door_log_given or hax_alibi_told)} [Who signed for the case?] -> signout
 // Scenario design R3 ruling: the breakdown shows on m09 shortlist saves too (the shortlist sets clue_alibi at the aside).
