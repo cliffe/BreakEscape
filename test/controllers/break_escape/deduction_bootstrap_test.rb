@@ -51,6 +51,15 @@ module BreakEscape
       response.parsed_body
     end
 
+    # EH1 "gone quiet": the bootstrap case view carries the quiet cell ids only when a route has closed
+    test 'the bootstrap deductionCase has no quiet key at the start and lists the quiet cells once a closing global is true' do
+      assert_not bootstrap(case_game)['deductionCase'].key?('quiet')
+      view = bootstrap(case_game('globalVariables' => { 'gate_closed' => true }))['deductionCase']
+      assert_equal ['c_b_closed'], view['quiet']
+      assert_not_includes JSON.generate(view), 'gate_closed'
+      assert_not_includes JSON.generate(view), 'witness'
+    end
+
     REMOVED = %w[solution escalation onClose onEarn allowEarly].freeze
 
     test 'the public view drops every removed key and keeps the public ones as authored' do

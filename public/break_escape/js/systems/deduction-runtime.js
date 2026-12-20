@@ -70,7 +70,7 @@ const readValue = (raw) => {
 
 /** The client view of a case with nothing recorded (§5.14). */
 export function emptyCaseView() {
-    return { verdicts: {}, closed: false, retry: 'none', disclosed: false, finished: false, favours: [], outcomes: {}, deduced: {}, earned: [], fadedEarned: [] };
+    return { verdicts: {}, closed: false, retry: 'none', disclosed: false, finished: false, favours: [], outcomes: {}, deduced: {}, earned: [], fadedEarned: [], quiet: [], closedCells: [] };
 }
 
 /**
@@ -1799,6 +1799,33 @@ export function installDeductionRuntime({
             return questStepsCache;
         });
     }
+    // ---- "gone quiet" (EH1): the cells that have lost a route, as the server reads them -------------------------------
+    /**
+     * Flush the pending sync (so a refusal or trick global written in the chat just closed is on the server first), then
+     * ask which cells have gone quiet. Keeps only strings that are skeleton cell ids; on a failure or a timeout (questReadyMs)
+     * the old list stays. The browser computes nothing itself: it stores the server's list. Resolves the list.
+     */
+    function refreshReach() {
+        return enqueue(async () => {
+            let timer = null;
+            try {
+                const a = await Promise.race([
+                    (async () => { try { await window.stateSync?.sync?.(); } catch (e) { /* the timer retries it */ } return request('reach', {}); })(),
+                    new Promise((resolve) => { timer = setTimeout(() => resolve(null), questReadyMs); })
+                ]);
+                if (a && Array.isArray(a.quiet)) {
+                    const skeleton = isObj(deduction.skeleton) ? deduction.skeleton : null;
+                    const known = (f) => typeof f === 'string' && (!skeleton || Object.prototype.hasOwnProperty.call(skeleton, f));
+                    kase.quiet = a.quiet.filter(known);
+                    // `closed` (every route shut, the NPC claim closure included) is left out when empty: absent clears it
+                    kase.closedCells = Array.isArray(a.closed) ? a.closed.filter(known) : [];
+                }
+            } catch (e) { /* keep the last list */ }
+            clearTimeout(timer);
+            return [...(Array.isArray(kase.quiet) ? kase.quiet : [])];
+        });
+    }
+
     /**
      * Writes pq_<npc>_ready (a scenario global the ink reads) for one quest giver: true only when the server says both steps
      * are ticked and the quest item (if any) is in the inventory. It also writes pq_<npc>_early (item held, a step still open) for a quest that has an item. Role-neutral. Resolves the value, or null for a non-quest NPC.
@@ -2011,6 +2038,9 @@ export function installDeductionRuntime({
         refreshQuestSteps,
         syncQuestReady,
         questSteps: () => questStepsCache,
+        refreshReach,
+        quietCells: () => [...(Array.isArray(kase.quiet) ? kase.quiet : [])],
+        closedCells: () => [...(Array.isArray(kase.closedCells) ? kase.closedCells : [])],
         belowNow,
         recordVerdict,
         fightGate,
