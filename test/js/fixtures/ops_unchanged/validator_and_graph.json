@@ -5042,7 +5042,7 @@
         "33. ⚠️ WARNING: NPC 'maya_chen' need 'thirst' target 'office_cooler' is in locked room 'main_office_area'; the NPC cannot reach it until the door is open (the selector skips it until then).",
         "34. ⚠️ WARNING: phone calls: 'rooms/reception_area/npcs[2]' (agent_0x99) eventMappings[57]: ring.untilAnswered, but the call never reads call_answer_seconds; add a line for a long wait (plan 3.1, 2.11)",
         "35. ⚠️ WARNING: phone calls: 'rooms/reception_area/npcs[2]' (agent_0x99) eventMappings[58]: ring.untilAnswered, but the call never reads call_answer_seconds; add a line for a long wait (plan 3.1, 2.11)",
-        "36. ⚠️ WARNING: phone calls: 'rooms/reception_area/npcs[2]' (agent_0x99) a hung-up call leaves a Call back that replays its ring knot from the top. This contact has several ring knots, and a later ring replaces the callback: check that later ring knots route back to first_ring, after_abort. Fix: {call_is_callback: ...}, a sticky fallback choice, or ring.onHangUp: \"none\".",
+        "36. ⚠️ WARNING: phone calls: 'rooms/reception_area/npcs[2]' (agent_0x99) a hung-up call leaves a Call back that replays its ring knot from the top. This contact has several ring knots, and a later ring replaces the callback: check that the later ring knots (after_abort) route back to the call they replace. Fix: {call_is_callback: ...}, a sticky fallback choice, or ring.onHangUp: \"none\".",
         "37. ⚠️ WARNING: office life V4: needs NPC 'fatima_begum' can be attacked mid-walk (no disableAttacks, not koImmune) and the E1 attack probe has not passed. KO globals fatima_ko, KO tasks -, held items -.",
         "38. ⚠️ WARNING: office life V4: needs NPC 'graham_whitfield' can be attacked mid-walk (no disableAttacks, not koImmune) and the E1 attack probe has not passed. KO globals graham_ko, KO tasks -, held items -.",
         "39. ⚠️ WARNING: office life V4: needs NPC 'maya_chen' can be attacked mid-walk (no disableAttacks, not koImmune) and the E1 attack probe has not passed. KO globals maya_ko, KO tasks -, held items -.",
@@ -7570,6 +7570,13 @@
         "m01_first_contact"
       ],
       "reason": "phone calls: replay warning for hang-up callbacks (MI2, 3afbf062a5)",
+      "date": "2026-12-20"
+    },
+    {
+      "scenarios": [
+        "m01_first_contact"
+      ],
+      "reason": "phone calls: replay warning for hang-up callbacks (MI2)",
       "date": "2026-12-20"
     }
   ]
