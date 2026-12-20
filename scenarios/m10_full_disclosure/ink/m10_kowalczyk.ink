@@ -262,7 +262,9 @@ Halina Kowalczyk 'Lantern': Well. It was a good cracker. #delivery: flat on the 
     Narrator: Arakawa looks away.
 }
 Halina Kowalczyk 'Lantern': When did you know?
-+ {clue_bench_log} [When the cloner turned up in our case. Then your name on the sheet.]
++ {clue_bench_log and signout_read} [When the cloner turned up in our case. Then your name on the sheet.]
+    ~ kowalczyk_answer = "bench"
++ {clue_bench_log and not signout_read} [When the cloner turned up in our case.]
     ~ kowalczyk_answer = "bench"
 + [At the briefing. You laughed too easily.]
     ~ kowalczyk_answer = "briefing"

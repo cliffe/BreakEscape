@@ -1,0 +1,35 @@
+{
+ "steps": [
+  {
+   "note": "PX R4 m10: the door-log text is not sent while the Ghost call is still to come; it comes after the call is done and the player is in the security office."
+  },
+  {
+   "set": {
+    "flag1_submitted": true,
+    "whodunit_live": true,
+    "ghost_call_done": false
+   }
+  },
+  {
+   "enter": "security_office"
+  },
+  {
+   "notSaid": [
+    "That desk keeps a door log for the core level."
+   ]
+  },
+  {
+   "set": {
+    "ghost_call_done": true
+   }
+  },
+  {
+   "enter": "security_office"
+  },
+  {
+   "said": [
+    "That desk keeps a door log for the core level."
+   ]
+  }
+ ]
+}

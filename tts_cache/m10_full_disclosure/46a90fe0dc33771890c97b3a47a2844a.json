@@ -1,0 +1,13 @@
+{
+  "key": "46a90fe0dc33771890c97b3a47a2844a",
+  "npc": "voltage_van",
+  "text": "The agent from Albion. Your people brought me out of a cell for some wiring.",
+  "voice": "Alnilam",
+  "style": "Critical Mass field lieutenant, a former grid engineer in his mid-forties. Speak with a consistent South African English (Johannesburg) accent throughout -- do not shift to any other accent. Low, flat pitch; slow, clipped pace. Detached and contemptuous, barely looking up; nothing anyone says is new to him.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m10_full_disclosure",
+  "source": "generate",
+  "generated": "2026-12-20",
+  "recorded_at": "2026-12-20T17:32:21Z"
+}

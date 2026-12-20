@@ -73,22 +73,34 @@ test('seated (the reported path): "You\'re under arrest." then Hold fire ends in
     assert.ok(out.lines.some((l) => /holds out his wrists/.test(l)));
 });
 
-test('seated: Hold fire before the purge is off ends in arrest without fire_held', () => {
+// R4 M1: HaX asks the player to hold fire, so "Hold fire." is the compliant pick, never a stand-down.
+test('seated: Hold fire before the purge is off is compliant: arrest with fire_held', () => {
     const s = at('his_end', { exchange_1: 'miss', exchange_2: 'miss', exchange_3: 'miss' });
     drain(s);
     take(s, /^You're under arrest\.$/);
     drain(s);
     const out = takeEnding(s, /^Hold fire\.$/, 'arrest', { checked: false });
-    assert.equal(s.variablesState.fire_held, false);
-    assert.ok(out.lines.some((l) => /stand down too soon/.test(l)));
+    assert.equal(s.variablesState.fire_held, true);
+    assert.ok(out.lines.some((l) => /keep the gun on him/.test(l)));
+    assert.ok(!out.lines.some((l) => /stand down too soon/.test(l)));
 });
 
-test('seated: "You\'re under arrest." then Fire ends lethal', () => {
-    const s = at('his_end', SEATED);
+test('seated: "You\'re under arrest." then Fire, purge still live, ends lethal', () => {
+    const s = at('his_end', { exchange_1: 'miss', exchange_2: 'miss', exchange_3: 'miss' });
     drain(s);
     take(s, /^You're under arrest\.$/);
     drain(s);
     takeEnding(s, /^Fire\.$/, 'lethal', { checked: false });
+});
+
+// R4 M3: once HaX says the purge is off he is no threat, so Fire is an execution, not the lethal reach.
+test('seated: "You\'re under arrest." then Fire after the purge is off ends executed', () => {
+    const s = at('his_end', SEATED);
+    drain(s);
+    take(s, /^You're under arrest\.$/);
+    drain(s);
+    const out = takeEnding(s, /^Fire\.$/, 'executed', { checked: false });
+    assert.ok(out.lines.some((l) => /isn't a threat any more/.test(l)));
 });
 
 test('seated: shoot him where he sits, then Do it, ends executed', () => {

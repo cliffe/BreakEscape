@@ -489,13 +489,14 @@ I'll put it to Netherton.
     Director Magnus Netherton: Then I am a pair of hands short. Carry on.
 }
 // Scenario design R3 m2, R4 m4: where the recall comes from (Quintero's is the bench log).
+// PX R4 m25: accusing needs the bench log, so Quintero's old "go and read it" branch could never fire; it is gone.
+// The alibi topic waits on the sign-out topic, so HaX points at the sign-out first.
 {
-- hax_suspect == "quintero" and not clue_bench_log:
-    // Dialogue R5 m2: names the room and what reading it does.
-    The bench log in the workshop clears her. Once you've seen it, I can bring her back.
 // PX-M8: Malhotra clears only on the right name.
 - hax_suspect == "malhotra":
     He's back when you've named the right one.
+- not signout_read:
+    Ask me who signed for the case. That's how we clear them.
 - hax_suspect != "quintero" and clue_door_log and not clue_alibi:
     Ask me who was where at ten past. That's how we clear them.
 }
@@ -770,7 +771,7 @@ Director Magnus Netherton: Breach. Go.
 - override_held:
     It's read your badge. Your key kept it off their board. He knows. They don't.
 - else:
-    The door read your badge. Their desk logged it.
+    I've let their desk log your badge. They're expecting you.
 }
 -> hax_close_way
 
@@ -822,10 +823,8 @@ Stair's open. Workshop floor's below you.
     Sterling's still on the line. She has something on Vos.
 }
 At six, Netherton's sweep picks up anyone in the gallery you haven't dealt with.
-{
-- hax_console_pending():
-    Console first. Then the stair.
-- else:
+// PX R4 m2: no closing "console first" here; "That console's the sure way to stop it." has said it, and the tracker holds the task ahead of the stair.
+{not hax_console_pending():
     ~ hax_stair_told = true
     Stair, walkway, lock at the far end. The gallery jams my signal, so for one room you're on your own.
 }

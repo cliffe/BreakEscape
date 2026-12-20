@@ -25,7 +25,7 @@ VAR asan_shown = false     // she has shown the schedule
     -> hall_menu
 }
 ~ asan_seen = true
-Dr Abena Asante: You're the one off the office wall. Don't touch my console and we'll get on.
+Dr Abena Asante: Your face is on the wall in our security office. Don't touch my console and we'll get on.
 -> hall_menu
 
 === hall_menu ===

@@ -1,0 +1,28 @@
+{
+ "imports": {
+  "m03_victoria_fate": "escaped",
+  "m03_sterling_on_call_seen": true
+ },
+ "steps": [
+  {
+   "note": "R4-m24: the missed talk-down starts the fight with one narrated beat showing Victoria moving first."
+  },
+  {
+   "talk": "victoria",
+   "picks": [
+    "You don't want to do this"
+   ]
+  },
+  {
+   "said": [
+    "Don't analyse me.",
+    "She moves first, and the pistol comes up."
+   ]
+  },
+  {
+   "expect": {
+    "victoria_gallery": "avoided"
+   }
+  }
+ ]
+}

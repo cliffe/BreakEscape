@@ -68,7 +68,7 @@ test('gallery_open_call is at most five NPC lines on every branch', () => {
         assert.ok(lines.length <= 5, `${JSON.stringify(st)}: ${lines.length} lines`);
         if (!st.officer_out) {
             const pending = !st.head_start_killed;
-            if (pending) assert.ok(lines.some((l) => /Console first/.test(l)), `${JSON.stringify(st)}: console first`);
+            if (pending) assert.ok(!lines.some((l) => /Console first/.test(l)), `${JSON.stringify(st)}: no closing console-first line (PX R4 m2)`);
             else assert.ok(lines.some((l) => /The gallery jams my signal, so for one room you're on your own/.test(l)));
         }
         assert.ok(!lines.some((l) => /I'll be at the door/.test(l)));
