@@ -29,7 +29,7 @@ test('m1: the wordlist pickup sets its flag and sends no second HaX text about t
 
 test('m3: the corridor line no longer says the minder holds the key to the door', () => {
     assert.ok(!phone.includes('has the key to Satoshi'), 'key clause gone');
-    assert.ok(phone.includes("Tonight he's standing at Satoshi's door"), 'door line kept');
+    assert.ok(phone.includes("The minder's at Satoshi's door tonight"), 'door line kept');
 });
 
 test('m6: safe and plaque observations stop pointing at the code', () => {
