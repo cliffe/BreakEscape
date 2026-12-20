@@ -1973,9 +1973,9 @@ export class PersonChatMinigame extends MinigameScene {
                     console.log('🚪 Exit conversation tag detected after blocks - closing minigame');
                     markClosedByExit(this.npcId);
                     // Process game action tags (set_global, give_item, remove_npc, etc.) before closing.
-                    // PhoneChatConversation.processTags() fires exit_conversation synchronously during
-                    // continue(), ending the minigame before displayAccumulatedDialogue can process them.
-                    // Restore NPC context since the minigame teardown already cleared it.
+                    // This close skips displayAccumulatedDialogue, so the step's tags run here.
+                    // (PhoneChatConversation.processTags() handles only end_conversation, not exit.)
+                    // Set the NPC context for them in case it was already cleared.
                     if (nextLine.tags.length > 0) {
                         const prevNpcId = window.currentConversationNPCId;
                         window.currentConversationNPCId = this.npcId;
