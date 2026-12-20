@@ -143,7 +143,7 @@ test('Kwame: topics H1 and H2 grant hearsay, not the old cells; the press grants
     assert.ok(/That's all I know/.test(p3.text), p3.text);
     // Kwame keeps his own model: wary -20, refuses -40, reports -60.
     assert.match(sc, /"id": "reports", "at": -60/);
-    assert.ok(!/ded_l_barman_cold|lodge_push_barman/.test(src('barman')), 'no push roll or cold flag for Kwame');
+    assert.ok(!/ded_l_barman_cold|lodge_push_barman(?!_trick)/.test(src('barman')), 'no push roll or cold flag for Kwame (the slice-9 card trick has its own roll)');
 });
 
 const q = (n) => (n.s === 'wrona' ? { ded_l_wrona_questions: 1 } : {});

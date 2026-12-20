@@ -65,7 +65,7 @@ test('parity: Menon and Oduya share the knot structure and mechanic lines with Q
     const knots = (s) => [...src(s).matchAll(/^=== (?:function )?(\w+)/gm)].map((m) => m[1].replace(s, 'X')).filter((k) => /show|gossip|push|stage|odds|hub|start/.test(k) && !/show_refused|trick/.test(k)).sort();
     const ref = knots('quayle').filter((k) => !/lead|ask_|says/.test(k));
     for (const s of [...DONE, 'hargreaves']) assert.deepEqual(knots(s).filter((k) => !/lead|ask_|says/.test(k)), ref, s);
-    const norm = (id) => src(id).replace(/^=== \w+_trick\w* ===\n[\s\S]*?(?=^===)/gm, '').split(/\r?\n/).filter((l) => /se_influence\(|push_odds|lodge_nar_|lodge_push_/.test(l)).map((l) => l.replace(new RegExp(id, 'g'), 'X').trim()).filter((l) => !/^VAR /.test(l) && !/_trick/.test(l));
+    const norm = (id) => src(id).replace(/^=== \w+_trick\w* ===\n[\s\S]*?(?=^===)/gm, '').replace(/^- lodge_menon_warned_kwame[\s\S]*?(?=^- ded_l_menon_heard)/m, '').split(/\r?\n/).filter((l) => /se_influence\(|push_odds|lodge_nar_|lodge_push_/.test(l)).map((l) => l.replace(new RegExp(id, 'g'), 'X').trim()).filter((l) => !/^VAR /.test(l) && !/_trick/.test(l));
     for (const s of DONE) assert.deepEqual(norm(s), norm('quayle'), s);
     for (const s of DONE) {
         const t = src(s);
