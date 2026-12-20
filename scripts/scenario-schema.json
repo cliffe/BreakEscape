@@ -6978,6 +6978,14 @@
           "type": "boolean",
           "description": "With bark: show the line over an open minigame (lockpicking, a container) instead of holding it until the minigame closes. For a warning the player has to see in time, such as an owner about to come back (npc_return_warning). Absent: held, as for every other bark."
         },
+        "applyOnShow": {
+          "type": "boolean",
+          "description": "With bark or knot and setGlobal: the setGlobal applies when the bark is shown, not when the event fires, and a once count waits for the show too. A bark dropped unheard gives the count back. Only a bark or knot, a setGlobal and trigger limits or timing may be on the mapping (the validator refuses anything else). Absent: everything applies at fire."
+        },
+        "barkOffRoom": {
+          "type": "boolean",
+          "description": "On a room_entered:<room> bark of a person NPC standing in that room: still show it as an off-room toast if the player has left. Absent: the bark is dropped unheard when the player has left, and plays again when they come back."
+        },
         "fireOnlyWhenLoaded": {
           "type": "boolean",
           "description": "Validator opt-out, no effect in the game. An NPC outside the start room only listens once its room has loaded, so a global change, pickup, KO or objective event that fires earlier passes unheard, and the validator warns. Set true when missing the event is acceptable (a reaction that only matters if the player is in the room)."
