@@ -1584,11 +1584,12 @@ test('seatWalkWaypoints: drops points at the start and the spot, collapses strai
 test('a post seat waits for a resolved home before its first try (SIMS_TIDY_LOG.md item 3)', async () => {
     const { readFileSync } = await import('node:fs');
     const src = readFileSync(new URL('../../public/break_escape/js/systems/seating.js', import.meta.url), 'utf8');
-    const wait = 'if (postHomePending(stop, ns?.home, now, behavior._postWaitSince)) return false;';
+    const wait = 'if (postHomePending(stop, ns?.home, now, behavior._postWaitSince))';
     assert.ok(src.includes(wait));
+    assert.ok(src.includes("logSeatSkip(behavior, stop, 'post_home_wait')"),
+        'the wait logs seat_skip so a standing NPC is not silent');
     assert.ok(src.indexOf(wait) < src.indexOf('behavior._seatStopKey = stop.key'),
         'the wait comes before the stop is marked tried, so the first try is not spent');
-    assert.match(src, /m\.route = planSeatWalk\(behavior, chair, f, opts\.ref\)/);
 });
 
 test('postHomePending (R1 M2): null always waits; a provisional home waits 5 s from the first seat check', () => {
@@ -2235,19 +2236,21 @@ test('fixed chair: a needs NPC sits on it without moving it, and never fetches i
         assert.ok(rig.behavior._seat, 'seated');
         assert.deepEqual({ x: chair.x, y: chair.y }, at, 'the chair did not move');
     } finally { rig.restore(); }
-    // fetch: only a fixed swivel chair 60 px from the home cell; a loose one would be fetched, a fixed one is skipped
+    // fetch: only a fixed swivel chair 60 px from the home cell; a loose one would be fetched, a fixed one
+    // is never fetched (it is walked to: FIXED_WALK_RANGE, test/js/seat-fixed-walk.test.mjs)
     for (const [fixed, fetches] of [[true, false], [false, true]]) {
         const r = labSeatRig(235);
         const c = Object.assign(swivel('chair-white-1-rotate', 1), { x: 196, y: 206, width: 16, height: 26, depth: 232, active: true,
-            objectId: 'far_chair', fixedChair: fixed || undefined });
+            objectId: 'far_chair', fixedChair: fixed || undefined, walkToChair: fixed || undefined });
         c.body = { enable: true, offset: { x: 0, y: 18 }, width: 16, height: 8, velocity: { x: 0, y: 0 },
             setVelocity(x, y) { this.velocity.x = x; this.velocity.y = y; }, reset(x, y) { c.x = x; c.y = y; } };
         c.setPosition = (x, y) => { c.x = x; c.y = y; };
         window.rooms = { open_plan: { objects: { far_chair: c } } };
         r.behavior.goToAndStay = (x, y) => { r.behavior._goToStayDest = { x, y }; };
         try {
-            assert.equal(seating.updateSeatedNPC(r.behavior, null), fetches, fixed ? 'fixed: not fetched' : 'loose: fetched');
+            assert.equal(seating.updateSeatedNPC(r.behavior, null), true, fixed ? 'fixed: walked to' : 'loose: fetched');
             assert.equal(!!r.behavior._fetch, fetches);
+            assert.equal(r.behavior._seatMove?.chair === c, fixed, 'a fixed chair gets a seat move');
         } finally { r.restore(); }
     }
 });

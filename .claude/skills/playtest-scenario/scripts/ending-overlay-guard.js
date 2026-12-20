@@ -1,6 +1,6 @@
 /**
- * ending-overlay-guard.js: the "Before the mission ends" overlay (#ending-check-overlay)
- * answers "Keep going" on Escape, which holds the debrief. The harness must never let an
+ * ending-overlay-guard.js: the "Before the mission ends" overlay (#ending-check-overlay; an early
+ * ask reads "Before you go on", buttons "Finish them first" / "Go on now") answers "Keep going" on Escape, which holds the debrief. The harness must never let an
  * Escape-style close answer it by accident, and `brief` must report it as blocking UI.
  * Pure helpers, so node tests can load them without Playwright
  * (test/js/playtest-ending-overlay-guard.test.mjs).
@@ -11,7 +11,7 @@ const ENDING_OVERLAY_ID = 'ending-check-overlay';
 const REFUSAL = {
   ok: false,
   reason: 'ending-overlay-open',
-  hint: 'The "Before the mission ends" overlay is up and Escape would answer it "Keep going", '
+  hint: 'The ending-check overlay is up and Escape would answer it "Keep going" ("Finish them first" when early), '
     + 'holding the debrief. Answer it with {"cmd":"endingOverlay","action":"end"} or '
     + '{"cmd":"endingOverlay","action":"keep"}.'
 };

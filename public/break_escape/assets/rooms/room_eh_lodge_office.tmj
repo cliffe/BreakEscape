@@ -435,6 +435,11 @@
        "name": "fixed",
        "type": "bool",
        "value": true
+      },
+      {
+       "name": "walkTo",
+       "type": "bool",
+       "value": true
       }
      ]
     },
