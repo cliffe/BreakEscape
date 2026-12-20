@@ -1,0 +1,40 @@
+{
+ "steps": [
+  {
+   "note": "R5 m7: after Tesseract's tunnel text has shown (tess_text_sent), HaX's inner-door call opens with one line about it; without the text the call is unchanged."
+  },
+  {
+   "talk": "phone",
+   "knot": "inner_door_call",
+   "picks": [
+    "Got it"
+   ]
+  },
+  {
+   "said": [
+    "Inner door's on their monitoring. I've got it."
+   ],
+   "notSaid": [
+    "He's got your number."
+   ]
+  },
+  {
+   "set": {
+    "tess_text_sent": true
+   }
+  },
+  {
+   "talk": "phone",
+   "knot": "inner_door_call",
+   "picks": [
+    "Got it"
+   ]
+  },
+  {
+   "said": [
+    "He's got your number. Don't answer him.",
+    "Inner door's on their monitoring. I've got it."
+   ]
+  }
+ ]
+}

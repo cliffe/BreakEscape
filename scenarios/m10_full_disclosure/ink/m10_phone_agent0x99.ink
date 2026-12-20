@@ -34,6 +34,7 @@ VAR hax_suspect = ""
 VAR hax_last_warned = false  // PX slice 1c A: the second-name warning has been said
 VAR cut_ko_told = false   // M11: the KO narrator line was removed; kept for saved games
 VAR hax_open_said = false  // PX-m8: "Line stays open." once per thread
+VAR tess_text_sent = false  // R5 m7: set by the tesseract_phone mapping when the tunnel text is sent
 
 === function hax_guide_ready() ===
 ~ return (guide1_offered and not guide1_given and not flag1_submitted) or (guide2_offered and not guide2_given and not flag2_submitted) or (guide3_offered and not guide3_given and not flag3_submitted) or (guide4_offered and not guide4_given and not flag4_submitted)
@@ -154,7 +155,7 @@ VAR hax_open_said = false  // PX-m8: "Line stays open." once per thread
     The core. His box first. The access code's beside his terminal.
 // R2-m2: while the console still has a share to stop, it comes before the stair.
 - gallery_open and hax_console_pending():
-    The release console in the hall first. Then up the stair.
+    The console in the hall is your call. It kills their head start. The stair's the way on.
 - gallery_open:
     Up the stair. The lock's at the end.
     {not hax_stair_told:
@@ -495,8 +496,11 @@ I'll put it to Netherton.
 // PX-M8: Malhotra clears only on the right name.
 - hax_suspect == "malhotra":
     He's back when you've named the right one.
-- not signout_read:
+// R5 t9: the pointer names a topic the hub shows. The sign-out topic waits on the door log when the log was read while the phone was jammed.
+- not signout_read and (not clue_door_log or door_log_given or hax_alibi_told):
     Ask me who signed for the case. That's how we clear them.
+- not signout_read:
+    Tell me what the door log showed. That's how we clear them.
 - hax_suspect != "quintero" and clue_door_log and not clue_alibi:
     Ask me who was where at ten past. That's how we clear them.
 }
@@ -776,6 +780,10 @@ Director Magnus Netherton: Breach. Go.
 -> hax_close_way
 
 === inner_door_call ===
+// R5 m7: Tesseract's tunnel text has shown (tess_text_sent, set by the tesseract_phone mapping).
+{tess_text_sent:
+    He's got your number. Don't answer him.
+}
 Inner door's on their monitoring. I've got it.
 -> hax_close_got
 
@@ -807,7 +815,7 @@ Stair's open. Workshop floor's below you.
 === gallery_open_call ===
 // lint: call-knot
 {head_start_killed == "" and head_start_out == "":
-    Fifteen minutes to their head start.
+    Fifteen minutes to four. Sooner, if that lock opens first.
     {share_zero_day == "live" or share_zero_day == "traced" or share_resale == "live":
         That console's the sure way to stop it.
     }
@@ -852,64 +860,33 @@ At six, Netherton's sweep picks up anyone in the gallery you haven't dealt with.
 {gallery_shutter_cut:
     -> cut_call
 }
+// R5 m3: the key and the breaker are the player's own clicks on the isolator (erb mappings on object_interacted); this call is one line.
+~ cut_step = 1
 {
 - voltage_outcome == "ko":
-    Then it's us. The isolator's on the wall by the old board.
+    Then it's us. The isolator's on the wall by the old board. Key first, then the breaker.
 - else:
-    Then we cut it ourselves. The isolator's on the wall by the old board.
+    Then we cut it ourselves. The isolator's on the wall by the old board. Key first, then the breaker.
 }
-A key switch and a breaker row, labelled GALLERY SHUTTER.
-+ [I'm at it.]
-    ~ cut_step = 1
-    -> cut_step_1
-+ [Give me a minute.]
-    // Puzzle chains R2 n3: she rings back herself (the one-time re-ring on close).
-    // Dialogue R4 n1, puzzle chains R4 n1: the once-only close re-ring may be spent; the isolator click always rings (erb, cut_call on object_interacted).
-    Take a second. I'll ring when you're at the isolator.
-    #exit_conversation
-    -> DONE
+-> hax_close_way
 
 === cut_step_1 ===
 // Alignment R10-m2: a reopened step re-runs this knot, so a shutter cut meanwhile ends the call.
 {gallery_shutter_cut:
     -> cut_call
 }
-// Teaching R2-n4: local control before isolation.
-Turn the key a quarter. That takes the row off their board, so nobody upstairs can put it back.
-// Blind fix pass F4: the key turn is the player's act at the panel, said as one.
-+ [(Turn the key a quarter right.)]
-    ~ cut_step = 2
-    -> cut_step_2
-+ [Give me a minute.]
-    // Puzzle chains R3 n1, R4 n1: the isolator click always rings her.
-    Take it. Put your hand back on the key switch and I'll pick up.
-    #exit_conversation
-    -> DONE
+// Teaching R2-n4: local control before isolation. R5 m3: the turn is a click on the isolator, not a choice here.
+Turn the key a quarter right at the isolator. That takes the row off their board, so nobody upstairs can put it back.
+-> hax_close_way
 
 === cut_step_2 ===
 // Alignment R10-m2: a reopened step re-runs this knot, so a shutter cut meanwhile ends the call.
 {gallery_shutter_cut:
     -> cut_call
 }
-Top row. The third breaker from the left feeds the shutter.
--> cut_breakers
-
-=== cut_breakers ===
-// Alignment R10-m2: a reopened step re-runs this knot, so a shutter cut meanwhile ends the call.
-{gallery_shutter_cut:
-    -> cut_call
-}
-+ {not gallery_camera_blinded} [And the gallery camera?]
-    ~ gallery_camera_blinded = true
-    // Puzzle chains P9: a toggle under the row, as the isolator and the other voices have it.
-    The painted toggle under the row. Flick it down, and their monitor up there goes dark.
-    -> cut_breakers
-// Puzzle chains P2: the player pulls the breaker at the isolator (its click writes the cut); the call ends on the instruction.
-// Dialogue R3 m1: a question, so the instruction answers it.
-// Dialogue R4 m1: checks the breaker without inviting a list.
-+ [Just that one?]
-    Just that one. Go and pull it.
-    -> hax_close_got
+// R5 m3: the pull and the camera toggle are clicks on the isolator (erb), so this ends on the instruction. Nothing here sets gallery_camera_blinded now.
+Top row. The third breaker from the left feeds the shutter. Go and pull it.
+-> hax_close_got
 
 // Stage 9 final check (m09 CONTRACT §15 pattern): the phone closes ~3 ms after
 // the last line before #exit_conversation, so a call whose last line carries
