@@ -1,0 +1,13 @@
+{
+  "key": "028e79bc4f60b17f717295bc77dd4ef4",
+  "npc": "receptionist",
+  "text": "Right. The log. Have a proper look at this.",
+  "voice": "Despina",
+  "style": "Night reception coordinator, eleven years on this desk. South London / Multicultural London English accent throughout -- warm, quick, dry. Unflappable on the surface, running on fumes underneath.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m02_ransomed_trust",
+  "source": "generate",
+  "generated": "2026-12-20",
+  "recorded_at": "2026-12-20T16:50:58Z"
+}
