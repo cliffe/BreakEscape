@@ -1530,9 +1530,8 @@ export class PhoneChatMinigame extends MinigameScene {
             return false;
         }
         // Typed into the open thread, so already read (else the badge sticks after closing)
-        // A voiced call's greeting the thread already holds (the home knot's preloaded copy) is not
-        // written a second time; the call screen above has shown it. A text thread always records.
-        if (!(this.ui.isCallMode && this.history.claimPreloadedRepeat(line.type, raw))) {
+        // A call greeting the thread already holds (preloaded home-knot copy) is not recorded twice
+        if (!(this.ui.isCallMode && this.history.claimPreloadedRepeat?.(line.type, raw))) {
             this.history.addMessage(line.type, line.text, { read: true });
         }
         if (line.type !== 'player') this._markLineTyped(line.text);   // read floor for #exit_conversation
