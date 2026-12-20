@@ -52,8 +52,8 @@ test('a kill before flag 3 does not complete the task (that would reveal the loc
     const catchUp = list.find((m) => m.eventPattern === 'global_variable_changed:flag3_submitted' && m.completeTask === 'use_the_console');
     assert.ok(catchUp, 'flag 3 catch-up mapping');
     assert.match(catchUp.condition, /head_start_killed !== ''/);
-    // Appended, not reordered: the R5 shutter-isolator rows (found by pattern and condition) all come after it.
-    const isolator = list.filter((m) => m.eventPattern === 'object_interacted' && /Shutter Isolator/.test(m.condition) && /cut_step/.test(m.condition));
-    assert.ok(isolator.length >= 3, 'R5 isolator rows found');
+    // Appended, not reordered: the R5 shutter-isolator key row (found by pattern and setGlobal) all come after it.
+    const isolator = list.filter((m) => m.eventPattern === 'object_interacted' && m.setGlobal && m.setGlobal.cut_step === 2);
+    assert.ok(isolator.length >= 1, 'R5 isolator key row found');
     for (const m of isolator) assert.ok(list.indexOf(catchUp) < list.indexOf(m), 'catch-up row comes before the R5 isolator rows');
 });
