@@ -260,7 +260,7 @@ backup_plain = "SENT -- To: architect@entropy.onion  From: deep_state_drop. Pack
           { "text": "THE CASE: The door audit read to HaX. The Director would not have you in the room.", "style": "warning", "condition": "globalVars.named_by_hax && !globalVars.netherton_ko && !globalVars.audit_misread && !globalVars.hax_ko" },
           { "text": "THE CASE: The door audit read to HaX, the agent you knocked down. The Director would not have you in the room.", "style": "warning", "condition": "globalVars.named_by_hax && !globalVars.netherton_ko && !globalVars.audit_misread && globalVars.hax_ko" },
           { "text": "THE CASE: The door audit read to HaX, not on the first reading", "style": "warning", "condition": "globalVars.named_by_hax && globalVars.audit_misread && !globalVars.hax_ko" },
-          { "text": "THE CASE: The door audit read to HaX, not on the first reading, and after you had knocked her down", "style": "warning", "condition": "globalVars.named_by_hax && globalVars.audit_misread && globalVars.hax_ko" },
+          { "text": "THE CASE: The door audit read to HaX after you knocked her down, and not on the first reading", "style": "warning", "condition": "globalVars.named_by_hax && globalVars.audit_misread && globalVars.hax_ko" },
           { "text": "THE LOCKERS: Seen picking one. The off-duty agent told the floor.", "style": "warning", "condition": "globalVars.locker_seen_picked" },
           { "text": "NIGHTSHADE: Tipped off before he was named", "style": "warning", "condition": "globalVars.nightshade_tipped_off" },
           { "text": "YOUR FIRST CALL TO THE DIRECTOR: Vector (wrong, and corrected)", "style": "warning", "condition": "globalVars.suspect_theory === 'vector'" },
