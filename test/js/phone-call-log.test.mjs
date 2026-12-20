@@ -116,6 +116,8 @@ test('withheld callers: "Missed call: No caller ID" and "Call: No caller ID"', a
                 await w.advance(300);
                 assert.deepEqual(rows(w).map((m) => m.text), ['Call: No caller ID']);
             }
+            // The voicemail this world queued settles on the real event loop: let it finish before the world is restored
+            await w.settleVoicemails();
         } finally { w.restore(); }
     }
 });

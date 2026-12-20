@@ -237,6 +237,18 @@ export default class NPCBarkSystem {
         const m = mgrOf();
         return ours(m) && this._voicePlaying(m);
       },
+      // E1: the clip played to its end (not cut, not replaced by another line), and the voice bus
+      // was audible: a player who muted voices did not hear it (R1 m3)
+      finished: () => {
+        if (v.cancelled || v.state !== 'playing') return false;
+        const m = mgrOf();
+        if (!(ours(m) && m.audio && m.audio.ended === true)) return false;
+        try {
+          const s = window.MusicController?.getState?.();
+          if (s && (!(s.voiceVolume > 0) || !(s.masterVolume > 0))) return false;
+        } catch (e) { /* no mixer: counts as audible */ }
+        return true;
+      },
       cancel: () => { v.cancelled = true; stopIfOurs(); }
     };
     if (ttsPromise) {
@@ -970,12 +982,28 @@ export default class NPCBarkSystem {
    * at once, which stays until the voice ends.
    */
   _bubbleLeft(payload, rest, info, voice) {
-    if (voice && voice.live() && this._shouldDefer(payload)) {
+    // info.read: the page on screen had its reading time; lineRest / followRest: what is left of
+    // the line and of the follow-up (hints). Older callers pass only `rest`.
+    const read = info?.read === true;
+    const lineRest = typeof info?.lineRest === 'string' ? info.lineRest : rest;
+    const followRest = typeof info?.followRest === 'string' ? info.followRest : '';
+    const deferring = this._shouldDefer(payload);
+    if (voice && voice.live() && deferring) {
       // B1: bump the render number first, so the cancelled voice's tracker sees a newer render and settles nothing
       if (payload.dueReaction) {
         payload._reactionRender = (payload._reactionRender || 0) + 1;
         // the cancelled voice is silent now; the tracker that runs on release sets it true again
         payload.dueReaction.voicePlaying = false;
+      }
+      // R1 M1: the page was read and nothing of the line is left: the voice must not play on under
+      // the panel, and there is nothing to hold or replay. An unread hint still goes to a toast.
+      if (read && !lineRest) {
+        voice.cancel();
+        // R2 M1: nothing is held, so nothing else will settle a reaction token: the line was read
+        this._settleReaction(payload, 'heard');
+        console.debug('[barks] panel opened over a read bubble; voice stopped, nothing held:', payload.text || payload.message);
+        if (followRest) this._toastRemainder(payload, followRest, null);
+        return;
       }
       voice.cancel();
       console.debug('[barks] panel opened over a speaking bubble; line held with its voice:', payload.text || payload.message);
@@ -984,6 +1012,17 @@ export default class NPCBarkSystem {
       this._watchDialogHold();
       return;
     }
+    // E1: a line whose voice played to the end was heard in full, and shown in the bubble: not shown
+    // again as a toast. Its follow-up (a gate's hint) was never voiced, so that still goes.
+    // A panel that is open holds the rest for after it closes: the player has not seen it yet.
+    // Every unread hint goes, whole (R1 m1): the line part is what is dropped.
+    if (voice && voice.finished?.() && !deferring) {
+      if (!followRest) return;
+      this._toastRemainder(payload, followRest, null);
+      return;
+    }
+    // Nothing left to show (a read page, no hint): nothing to toast
+    if (!rest) return;
     this._toastRemainder(payload, rest, voice);
   }
 

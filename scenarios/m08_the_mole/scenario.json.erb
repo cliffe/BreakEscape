@@ -1086,7 +1086,7 @@ CREDITS
 <% else %>
             {
               "eventPattern": "npc_hostile_state_changed",
-              "condition": "data.npcId === '<%= id %>' && data.isHostile === true && data.restored !== true",
+              "condition": <%= ("data.npcId === '#{id}' && data.isHostile === true && data.restored !== true" + (id == "nightshade_confrontation" ? " && globalVars.held_at_choice !== true && globalVars.tomb_gamma_location_known !== true" : "")).to_json %>,
               "onceOnly": true,
               "sendTimedMessage": { "delay": 5500, "message": <%= (id == "nightshade_confrontation" ? "He won't talk now. Put him down. The door opens when it's over." : ((id == "background_analyst" ? "She won't talk to you while she's like this. Put her down or keep away: she's slower than you. " : "He won't talk to you while he's like this. Put him down or keep away: he's slower than you. ") + "Click open floor to get clear before you read your phone.")).to_json %> }
             },

@@ -288,6 +288,42 @@ Voiced call (`ink/hotline.ink`, a ringer call):
 
 Unit cover: `test/js/player-damage-interrupt.test.mjs` (first-hit section), `test/js/phone-ring-hit-cut.test.mjs` (the held call). No seed: nothing is random.
 
+## E1 and E2 cases (bubble remainder, ringing banner and walks)
+
+Added with branch `fix/bubble-toast-banner-walk`. Aims: a line said once is shown once, and the world does not freeze because a phone rings.
+
+### E1: a bubble line is shown once (`test_bark_bubbles`)
+
+Use the one-page bark. `test_bark_short` fires from the console with `window.eventDispatcher.emit('test_bark_short', {})`. It makes Dana say "Not with you behind me. Ask at reception." (8 words, one page: 2.4 s to read, and her bubble stays up about 5 s unvoiced) and Lee say a shorter line beside her; judge Dana's. Stand beside Lee (he is at 7,6) and in view of Dana (4,4), so you can open a chat with Lee within a second.
+
+How to look: the bubble layer's own log, `window.npcWorldBubbles.log.filter(e => e.npcId === 'dana' && e.event === 'remainder')`, has one entry per cut bubble. Its `text` is what was handed on to a toast: empty means the line had been read or heard, so nothing was toasted. Bark toasts are the `.npc-bark--speech` elements: `document.querySelectorAll('.npc-bark--speech')`. (The playtest harness `toasts` command reads `.notification` elements and does not see bark toasts, and `barkLog()` skips continuations: do not use either for this.)
+
+Keyless server (no voice):
+1. Read in full. Fire `test_bark_short`. Wait 3 s (past the 2.4 s read time, with the bubble still up), then open a chat with Lee. Expected: Dana's remainder log entry has empty `text`, and no `.npc-bark--speech` shows her line, during the chat or after it.
+2. Cut early. Fire it again (`test_bark_short` has no cooldown, so you can fire it at once), and open the chat with Lee within 1 s. Expected: the remainder entry holds the whole line; nothing shows over the chat; the line appears once as a toast after the chat closes. Open and close the chat again: no second toast.
+3. Walk away (left view). Unit-tested only (needs a two-room layout): `test_bark_bubbles` is one 320 px room, so Dana never leaves the camera and this step cannot be done by hand. Cover: `test/js/bubble-remainder-no-repeat.test.mjs`.
+
+Keyed server (voiced), as well:
+4. Read, voice still playing. Fire it, then open the chat with Lee between 2.5 s and 3 s after the bubble appears. The line counts as read at 2.4 s and the voice runs about 3.2 s (estimate: 400 ms a word plus the voice fetch), so the tester has about half a second. If the voice has already ended, you are testing the finished-voice path (no toast, nothing to cancel): fire it again and open the chat sooner. Expected: Dana's voice stops, nothing is queued to replay and nothing is toasted. Dana's voice must never play under Lee's.
+5. Cut early. Open the chat within 1 s. Expected: the voice stops, nothing shows over the chat, and when the chat closes Dana's whole line is said again in her bubble, voiced (not a toast).
+6. Heard in full, then left view. Unit-tested only (needs a two-room layout; same reason as step 3). Cover: `test/js/bubble-remainder-no-repeat.test.mjs`, including the rule that with the Voice slider at 0 the line is not counted as heard and is toasted if the bubble is cut before the read time.
+
+Unit cover: `test/js/bubble-remainder-no-repeat.test.mjs` (the pure rule, `update()`'s page stamp, and a panel opening over a read bubble with its voice still playing).
+
+### E2: a ringing banner does not stop a walk (`test_phone_calls`)
+
+This is a regression case, not a bug repro. The suspicion (E2) was that a call banner stalls NPC walks. It does not: a forced ring during Derek's walk-out on m01 left the walk unchanged (`tmp/handover/ms2/e1e2/E2_M01_RESULT.md`), and the same holds here (below). E2 was not reproduced.
+
+`leaver` (Nadia, at tile 2,7) walks out through the office's north door when `leaver_go` fires. `lever_leaver_walk` (south side, by Brute) emits `leaver_go` and `ring_patient_late` together, so the call from Caller Patient starts ringing 1.4 s later (`ring_patient_late`, `delayMs` 1400), about 1.5 s into her 2.5 s walk, and keeps ringing (no timeout). Decline or answer the earlier "Basic" call (it rings 3 s after the briefing closes) before you pull the lever: only one banner shows at a time, and Patient waits behind Basic. `lever_leaver_back` walks her in again. The annex room is never entered, so the server refuses it (403) and she walks to the shut door, opens it and fades beside it on the office floor (`npc_left:leaver`, `how: faded`).
+
+1. Pull `lever_leaver_walk`. Expected: Leaver stands for about 0.5 s, then walks for about 2.5 s (8 to 25 px per 250 ms; the faster steps are normal) to the door, arriving near (52,76) at about 3.0 s, and is gone by 3.5 s. The Caller Patient banner appears about 1.5 s after the pull, so it is up for the second half of the walk (ringing mid-walk). A stop after the banner appears and before she reaches the door would be the E2 bug.
+2. Decline or answer the call (it has no timeout, so deal with it before you pull the lever again), then pull `lever_leaver_back`. To test Answer mid-walk, pull `lever_leaver_walk` again after she is back and press Answer once the banner is up. An open call may hold the world as before; Leaver should still not stop at the first ring.
+3. Pull `lever_leaver_back`: she walks in from off screen.
+
+Her tile matters. A walker heading for a shut door first goes to a point one tile from the door, on the straight line towards where she stands (`npc-walk.js` `goTo`, about lines 591 to 609). From the old spot (8,8) that point fell in the north wall band, the nearest walkable cell was the void north of the wall, and she found no path and faded where she stood. From (2,7) the point lands on the floor beside the door.
+
+Live trace (position and banner every 250 ms, headless, keyless :3089, game 27726, Basic declined first): she set off at 0.5 s, and the banner was first seen in the 1.8 s sample and stayed up. She reached (53,77) at 3.0 s, faded and was gone by 3.5 s, with the banner up throughout. The control run without a ring (game 27697) took the same route and the same time to within one sample. See `tmp/handover/ms2/e1e2/FIX_R3_REPORT.md` and `FIX_R2_REPORT.md`.
+
 ## test_combat_ko: combat ends when the last hostile is knocked out (20 Dec 2026)
 
 One room. The player starts with the HUD phone (contact `tipster`). The `ambusher` is hostile at load (4 HP a hit every 2 s, 30 HP) and is the only hostile. Knocking him out fires `npc_ko:ambusher`, which has two mappings: the calm `chief` (x 2, y 4) opens a person-chat, and the `tipster` opens a phone thread.

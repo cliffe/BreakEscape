@@ -496,9 +496,17 @@ export function installPhoneRinger(win = window) {
             return false;
         },
         // player-damage-interrupt.js stamps every hit on the performance clock, the ringer's clock
+        // The quiet time after a hit only stands in for a fight still going. Within the hit window
+        // playerInCombat is false only when the fight is won (nothing chasing anywhere, no awake
+        // hostile in the room, every recent chaser down); then the last hit no longer holds a ring or
+        // re-ring, so a call held by a fight comes back as soon as the last attacker is down. The
+        // 1.5 s chaser linger never ends the hold early: a lingering chaser keeps the 4 s rule. Every hit on the player comes from an NPC
+        // (player-health.js damage callers), and with no hostile system to ask it stays in combat.
         lastHitAt: () => {
             const t = win.lastPlayerHitAt?.();
-            return typeof t === 'number' ? t : null;
+            if (typeof t !== 'number') return null;
+            if (typeof win.playerInCombat === 'function' && !win.playerInCombat()) return null;
+            return t;
         },
         outgoingActive: () => false,             // the ringer owns the outgoing call as its active offer (A5)
         callMinigameOpen() {

@@ -120,7 +120,7 @@
     "office": {
       "type": "room_office",
       "door_sign": "Phone Test Office",
-      "connections": {},
+      "connections": { "north": "annex" },
       "npcs": [
         {
           "id": "debrief_host",
@@ -224,6 +224,18 @@
                 "untilAnswered": true
               },
               "cooldown": 0,
+              "callLabel": "Patient"
+            },
+            {
+              "_comment": "E2 repro: lever_leaver_walk's ring, 3 s after the walk-out starts, so it lands mid-walk and not during her set-off.",
+              "eventPattern": "ring_patient_late",
+              "conversationMode": "phone-chat",
+              "targetKnot": "ring_call",
+              "ring": {
+                "untilAnswered": true
+              },
+              "cooldown": 0,
+              "delayMs": 1400,
               "callLabel": "Patient"
             }
           ]
@@ -593,6 +605,35 @@
           ]
         },
         {
+          "id": "leaver",
+          "displayName": "Nadia",
+          "npcType": "person",
+          "position": { "x": 2, "y": 7 },
+          "spriteSheet": "female_blowse_v2",
+          "spriteVisemes": "assets/characters/female_blowse_visemes.png",
+          "storyPath": "scenarios/test_phone_calls/ink/leaver.json",
+          "currentKnot": "start",
+          "voice": {
+            "name": "Aoede",
+            "style": "A hurried office worker. Consistent British accent.",
+            "language": "en-GB"
+          },
+          "behavior": { "facePlayer": false },
+          "eventMappings": [
+            {
+              "_comment": "E2 repro: lever_leaver_walk starts this walk-out through the north door into the annex, and 1.4 s later (ring_patient_late) rings caller_patient, so the ring lands mid-walk. The walk must go on at full pace while the banner rings. lever_leaver_back walks her in again.",
+              "eventPattern": "leaver_go",
+              "walkOut": { "to": "annex" },
+              "cooldown": 0
+            },
+            {
+              "eventPattern": "leaver_back",
+              "walkIn": { "from": "offscreen" },
+              "cooldown": 0
+            }
+          ]
+        },
+        {
           "id": "brute",
           "displayName": "Brute",
           "npcType": "person",
@@ -958,6 +999,29 @@
         },
         {
           "type": "ups_cabinet1",
+          "id": "lever_leaver_walk",
+          "name": "Lever: Leaver walks out while a call rings",
+          "position": { "x": 6, "y": 6 },
+          "takeable": false,
+          "interactable": true,
+          "triggerOnInteract": [
+            { "type": "emit_event", "event_name": "leaver_go" },
+            { "type": "emit_event", "event_name": "ring_patient_late" }
+          ],
+          "observations": "Lever: Leaver walks out through the north door while a call rings 1.4 s in (E2)"
+        },
+        {
+          "type": "ups_cabinet1",
+          "id": "lever_leaver_back",
+          "name": "Lever: Leaver walks back in",
+          "position": { "x": 3, "y": 6 },
+          "takeable": false,
+          "interactable": true,
+          "triggerOnInteract": [ { "type": "emit_event", "event_name": "leaver_back" } ],
+          "observations": "Lever: Leaver walks back in"
+        },
+        {
+          "type": "ups_cabinet1",
           "id": "lever_forced",
           "name": "Lever: Forced (auto-answers)",
           "position": { "x": 3, "y": 4 },
@@ -1099,6 +1163,12 @@
           "observations": "The lab-sheet popup."
         }
       ]
+    },
+    "annex": {
+      "type": "room_office",
+      "door_sign": "Annex (E2: the leaver's walk-out goes through the north door)",
+      "connections": { "south": "office" },
+      "objects": []
     }
   }
 }

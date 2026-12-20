@@ -1,0 +1,6 @@
+{"steps":[
+{"note":"PX m06 leg 2: after the KO call with no slot found, the fund-decision topic stays hidden (its only answer was Not yet, a dead loop)."},
+{"set":{"briefing_played":true,"guard_resolved":true,"flag3_submitted":true,"satoshi_ko":true}},
+{"talk":"phone","picks":["I'm good for now"]},
+{"notSaid":["ready to decide"]}
+]}

@@ -224,7 +224,9 @@ Everything after that is joining up the cells' money.
     -> exec_reader_help
 
 // M14 (PX R3): opt-in nudge for Satoshi's signing case, only once the player has tried it.
-+ {h_case() and n10() < 4} [His signing case wants a thumbprint.]
+// PX m06 leg 1: exempt from the four-topic cap, like the exec reader, so a player stuck
+// on the case always sees it. It still counts toward n10c for the topics below.
++ {h_case()} [His signing case wants a thumbprint.]
     -> case_help
 
 // PASS 3 P9: relayed copies, on request, only for what isn't picked up yet.
@@ -321,38 +323,31 @@ Try the other way first.
 === recap ===
 #speaker:agent_0x99
 // PX R1 M3: one unmet step in story order, plus a done-so-far count. No full list.
-{not guard_resolved:
-    Nothing done so far.
-}
-{guard_resolved and not recap_met_irina():
-    One step done so far.
-}
-{recap_met_irina() and not server_room_entered and not flag1_submitted:
-    Two steps done so far.
-}
-{(server_room_entered or flag1_submitted) and not flag3_submitted:
-    Three steps done so far.
-}
-{flag3_submitted and not found_architects_fund:
-    Four steps done so far.
-}
-{found_architects_fund and not satoshi_confronted and not satoshi_ko:
-    Five steps done so far.
-}
-{(satoshi_confronted or satoshi_ko) and not assets_decided:
-    Six steps done so far.
-}
-{assets_decided and not irina_fate_decided and not ready_to_extract:
-    Seven steps done so far.
-}
-{assets_decided and irina_fate_decided and not ready_to_extract:
-    Eight steps done so far.
-}
-{assets_decided and not irina_fate_decided and ready_to_extract:
-    That's the lot. Call me when you want bringing in. Volkova is still yours to decide.
-}
-{ready_to_extract and irina_fate_decided:
+// PX m06 leg 2: one chain, latest milestone first, so exactly one count prints
+// (out-of-order routes, such as Satoshi KO'd before the fund is found, used to print two).
+{
+- ready_to_extract and irina_fate_decided:
     That's the lot. Call me when you want bringing in.
+- assets_decided and ready_to_extract:
+    That's the lot. Call me when you want bringing in. Volkova is still yours to decide.
+- assets_decided and irina_fate_decided:
+    Eight steps done so far.
+- assets_decided:
+    Seven steps done so far.
+- satoshi_confronted or satoshi_ko:
+    Six steps done so far.
+- found_architects_fund:
+    Five steps done so far.
+- flag3_submitted:
+    Four steps done so far.
+- server_room_entered or flag1_submitted:
+    Three steps done so far.
+- recap_met_irina():
+    Two steps done so far.
+- guard_resolved:
+    One step done so far.
+- else:
+    Nothing done so far.
 }
 {not guard_resolved:
     You're FCA, on a routine visit. You want Dr Irina Volkova, the CTO, on the trading floor.
@@ -465,7 +460,8 @@ Try the other way first.
 === function h_bring ===
 ~ return ready_to_extract && not start_debrief_cutscene
 === function h_ko ===
-~ return satoshi_ko && not assets_decided
+// PX m06 leg 2: only once the fund is found; before that the KO call's lone "Not yet" is a dead loop.
+~ return satoshi_ko && found_architects_fund && not assets_decided
 === function h_net ===
 ~ return flag4_submitted && not reacted_network
 === function h_fund ===

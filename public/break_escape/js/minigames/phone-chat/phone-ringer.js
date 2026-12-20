@@ -34,7 +34,8 @@
  *     knockedOut()       the player is knocked out
  *     isPaused()         the session overlay, pause menu, a hidden tab or a visible
  *                        [data-blocks-ring] screen (the title screen, the Mission Brief)
- *     lastHitAt()        clock time of the last hit on the player, or null
+ *     lastHitAt()        clock time of the last hit on the player, or null (the DOM adapter
+ *                        also gives null once the fight is won, so the holds below end then)
  *     outgoingActive()   an outgoing call is dialling or connected (A5)
  *     callMinigameOpen() the connected call's minigame is the open minigame and not ending
  *     openCallId()       the open minigame's params.ringerCall.id, or null
@@ -954,7 +955,8 @@ export function createPhoneRinger({ adapter, clock } = {}) {
                 seconds: o.openedAt ? Math.max(0, Math.floor((now() - o.openedAt) / 1000)) : 0,
             });
         } else if (o.disableClose && !closed) {
-            // Row 26: rings again once there has been no hit for HIT_QUIET_MS. The popup it put
+            // Row 26: rings again once there has been no hit for HIT_QUIET_MS, or at once when the
+            // fight is won (lastHitAt goes null). The popup it put
             // aside stays in o.displaced, so it comes back when the call finally ends (R2 m2).
             o.rering = true;
             o.keep = true;
@@ -963,7 +965,7 @@ export function createPhoneRinger({ adapter, clock } = {}) {
         } else if (!o.disableClose && !closed && hitCut) {
             // M1: an answered call cut by a hit on the player (the phone closes on the first hit so the
             // player can fight or run). Not missed: no event, no row, no callback. Held like a forced call
-            // (row 26): it rings again once there has been no hit for HIT_QUIET_MS, from its knot. The popup it
+            // (row 26): it rings again once there has been no hit for HIT_QUIET_MS (or the fight is won), from its knot. The popup it
             // put aside stays in o.displaced and comes back when the call ends or is missed, as ever. If
             // the player ignores the re-ring, the ordinary missed rules apply. `keep` saves it with the
             // forced calls, so a reload brings it back (disableClose false marks it as this kind).
