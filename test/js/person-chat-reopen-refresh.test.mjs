@@ -204,11 +204,12 @@ test('4. a rest under a gather the knot top does not reproduce is kept (no entry
     pick(e, /Insult/);
     assert.equal(e.story.variablesState.cold, true);
     assert.deepEqual(texts(e), ['Insult', 'Leave']);
-    // inkjs cannot ChoosePathString into a gather ("g.lbl" is approximated to "g"), so a rest the
-    // knot top does not reproduce has no entry: kept, story untouched, cold not reset
+    // inkjs cannot ChoosePathString into a named gather ("g.lbl" is approximated to "g"), but it
+    // resolves the indexed container path exactly (R1 S2), so the rest is entered there: the
+    // knot top's `~ cold = false` does not run, and the conditions are re-checked
     const gBefore = e.story.state.ToJson();
     const r = reopen(e);
-    assert.equal(r.mode, 'kept'); assert.equal(r.reason, 'no-entry');
+    assert.equal(r.mode, 'unchanged'); assert.equal(r.result, null);
     assert.equal(e.story.state.ToJson(), gBefore);
     assert.equal(e.story.variablesState.cold, true, 'the knot top did not reset cold');
     assert.deepEqual(texts(e), ['Insult', 'Leave']);
@@ -218,8 +219,60 @@ test('4. a rest under a gather the knot top does not reproduce is kept (no entry
     assert.deepEqual(texts(h), ['Cold choice', 'Warm']);
     const before = h.story.state.ToJson();
     const k = reopen(h);
-    assert.equal(k.mode, 'kept'); assert.equal(k.reason, 'no-entry');
+    assert.equal(k.mode, 'unchanged');
     assert.equal(h.story.state.ToJson(), before, 'story untouched');
+});
+
+test('R1 S2. a labelled-gather rest re-checks its conditions: a flipped global refreshes the list', async () => {
+    const e = await env(compile(`VAR open = false
+VAR n = 0
+-> hub
+=== hub ===
+~ n += 1
+Boss: Welcome.
+- (topics)
++ [Ask] -> topics
++ {open} [Secret] -> topics
++ [Bye] -> DONE
+`));
+    toChoices(e, 'hub');
+    pick(e, /Ask/);
+    assert.deepEqual(texts(e), ['Ask', 'Bye']);
+    e.gs.open = true; // flipped elsewhere; the reopen syncs it into the story after the save
+    const r = reopen(e);
+    assert.equal(r.mode, 'refreshed', `${r.mode} ${r.reason}`);
+    assert.deepEqual(texts(e), ['Ask', 'Secret', 'Bye']);
+    assert.equal(e.story.variablesState.n, 1, 'the knot top did not run again');
+});
+
+test('R1 S1. an invisible default (* ->) is not shown as a blank button after a save/restore', async () => {
+    const e = await env(compile(`=== hub ===
+Boss: Hi.
++ [Ask] -> hub
+* ->
+  -> hub
+`));
+    toChoices(e, 'hub');
+    const r = reopen(e);
+    assert.ok(['unchanged', 'refreshed', 'kept'].includes(r.mode));
+    assert.deepEqual(texts(e), ['Ask']);
+    assert.deepEqual(r.result ? r.result.choices.map(c => c.text) : ['Ask'], ['Ask']);
+    // the restored story, loaded fresh as the chat does after a reload, also hides it
+    const f = await env(compile(`=== hub ===
+Boss: Hi.
++ [Ask] -> hub
+* ->
+  -> hub
+`));
+    toChoices(f, 'hub');
+    const saved = f.story.state.ToJson();
+    f.story.state.LoadJson(saved);
+    assert.equal(f.story.currentChoices.length, 2, 'inkjs itself loses the flag (the bug)');
+    const r2 = refreshReopenedChoices({ npcId: f.id, story: f.story, engine: f.engine, savedJson: saved, isGlobal: () => false });
+    assert.equal(f.story.currentChoices.length, 1);
+    assert.equal(f.story.currentChoices[0].index, 0);
+    f.story.ChooseChoiceIndex(0);
+    assert.ok(r2.mode);
 });
 
 test('5. a silent conditional write a changed global now makes is written once (changed)', async () => {

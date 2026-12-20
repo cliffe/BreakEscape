@@ -471,7 +471,21 @@ function displayResult(steps, choices, allowComplete) {
     return { text: lines.join('\n'), tags, choices, canContinue: false, hasEnded: false, displayOnly: true };
 }
 
-const mapChoices = story => (story.currentChoices || []).map((c, i) => ({ text: c.text, index: i, tags: Array.isArray(c.tags) ? c.tags.slice() : [] }));
+/**
+ * inkjs does not serialise a choice's isInvisibleDefault (`* ->`), so after a save/LoadJson the
+ * fallback comes back as a visible choice with empty text (m02 security guard reeves_vindicated:
+ * a blank numbered button). A real choice always has text, so mark every empty-text saved choice
+ * invisible again; the story then hides it and renumbers the rest, as it did before the save.
+ */
+export function hideBlankDefaults(story) {
+    try {
+        for (const c of story?.state?.currentChoices || []) {
+            if (!String(c.text || '').trim()) c.isInvisibleDefault = true;
+        }
+    } catch (e) { /* leave the choices as they are */ }
+}
+
+const mapChoices = story => { hideBlankDefaults(story); return (story.currentChoices || []).map((c, i) => ({ text: c.text, index: i, tags: Array.isArray(c.tags) ? c.tags.slice() : [] })); };
 const stubbed = (engine, fn) => (typeof engine?.withEffectfulExternalsStubbed === 'function' ? engine.withEffectfulExternalsStubbed(fn) : fn());
 
 /** True once the chat closed on an exit_conversation reply: the next visit is a fresh one. */
@@ -497,7 +511,13 @@ export const closedByExit = npcId => shownLines.get(npcId)?.exit === true;
  * @param {Function} [opts.isGlobal] - name => bool: the engine's global-variable test
  * @param {Function} [opts.isReadOnly] - name => bool: imported read-only globals are never written
  */
-export function refreshReopenedChoices({ npcId, story, engine, savedJson, isGlobal, isReadOnly }) {
+export function refreshReopenedChoices(opts) {
+    const out = refreshCore(opts);
+    hideBlankDefaults(opts?.story); // whatever the mode, the story ends on its choices: no blank fallback button
+    return out;
+}
+
+function refreshCore({ npcId, story, engine, savedJson, isGlobal, isReadOnly }) {
     const kept = reason => ({ mode: 'kept', reason, result: null, genuineGlobals: [] });
     if (!story?.state || !engine || !savedJson) return kept('no-story');
     const globalTest = typeof isGlobal === 'function' ? isGlobal : () => false;
@@ -533,6 +553,10 @@ export function refreshReopenedChoices({ npcId, story, engine, savedJson, isGlob
             const ids = parts.slice(1).filter(p => idRe.test(p));
             if (ids[0]) entries.push(`${parts[0]}.${ids[0]}`);
             if (ids[0] && ids[1]) entries.push(`${parts[0]}.${ids[0]}.${ids[1]}`);
+            // inkjs resolves an indexed container path ("hub.0.topics") exactly, and with no warning, where
+            // a named gather ("hub.topics") is only approximated: try the nearest prefixes of the saved
+            // choice's own path last, so the conditions re-check at a labelled gather or weave rest.
+            for (let k = parts.length - 1; k >= 2 && k >= parts.length - 3; k--) entries.push(parts.slice(0, k).join('.'));
             const tried = new Set();
             let entry = null;
             let B = null;

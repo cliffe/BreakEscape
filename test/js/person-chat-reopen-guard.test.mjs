@@ -204,6 +204,8 @@ async function guardStory(file, stats) {
                 assert.fail(`${rel} ${entry}: reopen ${pass + 1} (${r.mode}) changed the story state at ${p}: saved ...${saved.slice(Math.max(0, p - 60), p + 100)} | now ...${now.slice(Math.max(0, p - 60), p + 100)}`);
             }
             if (r.mode === 'kept') stats.kept[r.reason] = (stats.kept[r.reason] || 0) + 1; else stats.unchanged++;
+            // R1 S1: inkjs forgets an invisible default across a save, so no blank button may reach the player
+            assert.ok((story.currentChoices || []).every(c => String(c.text || '').trim()), `${rel} ${entry}: a blank choice shown after reopen ${pass + 1}`);
         }
         assert.equal(observed, 0, `${rel} ${entry}: observer fired on reopen`);
         assert.equal(extCalls.length, 0, `${rel} ${entry}: an external ran on reopen`);
