@@ -1,0 +1,40 @@
+{
+ "steps": [
+  {
+   "note": "menon: a wary Menon still says the warned line, not the wary greeting, and the generic Cool narrator is spent"
+  },
+  {
+   "set": {
+    "menon_met": true,
+    "lodge_menon_warned_kwame": true,
+    "ded_l_menon_wary": true,
+    "ded_l_menon_influence": -25
+   }
+  },
+  {
+   "talk": "menon",
+   "knot": "hub",
+   "picks": [
+    "I'll let you get on"
+   ]
+  },
+  {
+   "said": [
+    "Kwame rang me"
+   ],
+   "notSaid": [
+    "a bit less attention",
+    "Oh. You again",
+    "You'd pushed too hard"
+   ]
+  },
+  {
+   "expect": {
+    "lodge_nar_cool": true
+   }
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

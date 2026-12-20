@@ -1,0 +1,29 @@
+{
+ "steps": [
+  {
+   "note": "barman: holding the slip is not enough; until Ravi has been met the bar topic ends on the hub and offers no trick"
+  },
+  {
+   "set": {
+    "lodge_bar_tabs_read": true,
+    "pq_ded_l_menon_taken": false,
+    "ded_l_barman_influence": 10
+   }
+  },
+  {
+   "talk": "barman",
+   "knot": "hub",
+   "picks": [
+    "Busy night"
+   ]
+  },
+  {
+   "notSaid": [
+    "Ravi carries nothing"
+   ]
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}
