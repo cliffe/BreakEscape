@@ -9,6 +9,7 @@ import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, realpathSync, rmSync, chmodSync, existsSync } from 'node:fs';
 import { tmpdir } from 'node:os';
+import { createServer } from 'node:net';
 import { trainEnv } from './helpers/train-env.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -101,13 +102,27 @@ console.log('SHELL-X-CHECK ok');
 });
 after(() => { rmSync(root, { recursive: true, force: true }); });
 
+// A free port per run, never one a stream's proof server uses.
+const RESERVED_PORTS = new Set([3000, 3001, 3085, 3086, 3098, 3995, 3997]);
+async function freePort() {
+    for (;;) {
+        const port = await new Promise((res, rej) => {
+            const srv = createServer();
+            srv.on('error', rej);
+            srv.listen(0, '127.0.0.1', () => { const p = srv.address().port; srv.close(() => res(p)); });
+        });
+        if (!RESERVED_PORTS.has(port)) return port;
+    }
+}
+
 // Runs the full tier with the stubs; returns the exit code, summary, and each event's time.
 async function train(env = {}) {
     n += 1;
     const out = join(root, `out${n}`);
     const orderLog = join(root, `order${n}.log`);
     writeFileSync(orderLog, '');
-    const child = spawn('bash', [join(repo, 'tools/playtest/train-check.sh'), repo, out, String(3990 + n)], {
+    const port = String(await freePort());
+    const child = spawn('bash', [join(repo, 'tools/playtest/train-check.sh'), repo, out, port], {
         stdio: ['ignore', 'ignore', 'pipe'],
         env: {
             ...cleanEnv, PATH: `${stubs}:${process.env.PATH}`, RUBY: join(stubs, 'ruby-stub'), BUNDLE_PATH: join(root, 'gems'),
@@ -131,7 +146,7 @@ async function train(env = {}) {
 // The summary lines in order, from "tier" to the verdict, with timings blanked.
 const lines = (sum) => sum.split('\n').filter((l) => /^(order|rails|js exit|Failed|smoke|opened-scan|RED|GREEN)/.test(l)).map((l) => l.replace(/\(\d+s\)/, '(Ns)'));
 
-// Each run has its own repo port, out dir and log, so the runs go side by side (they mostly sleep).
+// Each run has its own free repo port, out dir and log, so the runs go side by side (they mostly sleep).
 describe('train-check order', { concurrency: true }, () => {
 test('by default Rails and smoke run beside JS, and the opened-state scan waits for Rails', async () => {
     const { status, sum, at } = await train();
