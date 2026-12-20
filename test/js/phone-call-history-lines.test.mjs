@@ -216,6 +216,237 @@ test('openConversation treats a voiced non-ringer mapping as a call screen', () 
     assert.match(mgSrc, /this\.params\.callViewFrom = history\.length/);
 });
 
+// ---- real open / hang-up / typeout (S4, S5) ----
+const OPEN_INJECT = ['PhoneChatHistory', 'PhoneChatConversation', 'isVoicedCall', 'voicedCallKnots',
+    'callStartKnots', 'callHomeKnot', 'attachPretext', 'processGameActionTags'];
+
+function asyncMethod(name, deps) {
+    const m = mgSrc.match(new RegExp(`\\n    async ${name}\\(([^)]*)\\) \\{\\n([\\s\\S]*?)\\n    \\}\\n`));
+    assert.ok(m, `${name} found`);
+    const factory = new Function(...OPEN_INJECT, `return async function (${m[1]}) {\n${m[2]}\n};`);
+    return factory(...OPEN_INJECT.map(k => deps[k]));
+}
+
+function syncMethod(name) {
+    const m = mgSrc.match(new RegExp(`\\n    ${name}\\(([^)]*)\\) \\{\\n([\\s\\S]*?)\\n    \\}\\n`));
+    assert.ok(m, `${name} found`);
+    return new Function(`return function (${m[1]}) {\n${m[2]}\n};`)();
+}
+
+const closeConversation = syncMethod('closeConversation');
+const isVoicedCall = (p) => p && p.voiced === true;
+
+/**
+ * Drive the real openConversation, _drawOpenedHistory, closeConversation and _showStoryLine.
+ * continueStory types `opening` the way a new call knot does; a restored first open speaks
+ * without typing (showCurrentChoices).
+ */
+function callHarness({ stores, npcs, params, opening = GREETING }) {
+    const view = [];
+    class Conv {
+        constructor(npcId) { this.npcId = npcId; this.engine = { story: {} }; }
+        static async waitForPreload() {}
+        static isPreloadedOpening(npc, knot, hist) {
+            return !!(npc && knot && npc.storyState && npc.preloadedKnot === knot &&
+                hist.length > 0 && hist.every(m => m.preloaded));
+        }
+        async loadStory() { this.storyJson = { root: [] }; return true; }
+        restoreState() { return true; }
+        goToEntryKnot() {}
+        goToKnot() {}
+        syncItemsToInk() {}
+        reopenWithCurrentGlobals() { return { renavigated: false }; }
+        getCurrentState() { return { choices: [{ text: 'Hi' }], canContinue: false, hasEnded: false }; }
+    }
+    const deps = {
+        PhoneChatHistory, PhoneChatConversation: Conv,
+        isVoicedCall, voicedCallKnots: () => [],
+        callStartKnots: () => [], callHomeKnot: () => 'start',
+        attachPretext: async () => null, processGameActionTags() {},
+    };
+    const ui = {
+        isCallMode: isVoicedCall(params) && params.theme !== 'terminal',
+        isTerminalTheme: params.theme === 'terminal',
+        elements: { messagesContainer: {} },
+        showConversation() { view.length = 0; },
+        showContactList() {},
+        addMessages(rows) { for (const r of rows) view.push(r.text); },
+        async addMessage(type, text) { view.push(text); },
+        showTypingIndicator() {}, hideTypingIndicator() {}, scrollToBottom() {},
+        showNotification() {}, cancelOpening() {},
+    };
+    const mgr = {
+        getNPC: (id) => npcs[id],
+        getConversationHistory: (id) => stores[id],
+        addMessage: (id, type, text, meta = {}) => { stores[id].push({ type, text, ...meta }); },
+    };
+    const mg = {
+        params: { ...params },
+        gameState: { isActive: true },
+        phoneId: 'player_phone',
+        npcManager: mgr,
+        inkEngine: {},
+        ui,
+        view,
+        stores,
+        _resetSkip() {},
+        _refreshCallButton() {},
+        _beginSocialRun() {},
+        _runOpeningTags() {},
+        _replayLastLineAfterPanel() {},
+        saveStoryState() {},
+        _watchChoiceGlobals() {},
+        _flushPendingMessages() {},
+        _endSocialRun() {},
+        _emitConversationClosed() {},
+        _stopDial() {},
+        _pace: () => Promise.resolve(),
+        _pendingNpcMessages: [],
+        _typeoutRun: 0,
+        _markLineTyped() {},
+        _speakCallLine: async () => {},
+        _speakPreloadedOpening: async () => {},
+        _terminalSpeaks() { return false; },
+        showCurrentChoices() {},
+        continueStory() { this._linePromise = this._showStoryLine(opening, 0); },
+        _showRestoredThread(npc, npcId, conversationHistory) {
+            const onlyPreloaded = conversationHistory.every(msg => msg.preloaded);
+            this.showCurrentChoices();
+            if (onlyPreloaded && npc.voiced === true && isVoicedCall(this.params) && !this._pretext?.resuming) {
+                this._speakPreloadedOpening(conversationHistory);
+            }
+        },
+    };
+    mg.openConversation = asyncMethod('openConversation', deps);
+    mg._drawOpenedHistory = drawOpenedHistory;
+    mg.closeConversation = closeConversation;
+    Object.assign(mg, lifted);
+    return mg;
+}
+
+async function openAndType(mg, npcId) {
+    mg._linePromise = null;
+    await mg.openConversation(npcId);
+    if (mg._linePromise) await mg._linePromise;
+}
+
+test('S4: after a non-ringer hang-up, opening another contact draws that contact\'s thread', async () => {
+    globalThis.window = { breakEscapeConfig: { gameId: 1 }, npcConversationStateManager: null };
+    const stores = {
+        desk: [
+            { type: 'npc', text: 'Old desk text.', read: true },
+            { type: 'npc', text: GREETING, preloaded: true, read: true },
+            { type: 'player', text: 'Need a reset.', read: true },
+        ],
+        hax: [{ type: 'npc', text: 'HaX here.', preloaded: true, read: false }],
+    };
+    const npcs = {
+        desk: { id: 'desk', displayName: 'IT desk', storyPath: 'd.json', currentKnot: 'call', storyState: 'saved', voiced: true },
+        hax: { id: 'hax', displayName: 'HaX', storyPath: 'h.json', currentKnot: 'start', storyState: 'saved', preloadedKnot: 'start', voiced: true },
+    };
+    const mg = callHarness({
+        stores, npcs,
+        params: { voiced: true, npcId: 'desk', startKnot: 'call', phoneId: 'player_phone' },
+    });
+    await openAndType(mg, 'desk');
+    const deskFrom = mg.params.callViewFrom;
+    assert.ok(typeof deskFrom === 'number', 'the first call records where its view starts');
+    mg.closeConversation();
+    await openAndType(mg, 'hax');
+    assert.notEqual(mg.params.callViewFrom, deskFrom,
+        'the second contact does not reuse the first call\'s index');
+    assert.ok(mg.view.includes('HaX here.'),
+        `the second contact's thread is drawn, got ${JSON.stringify(mg.view)}`);
+});
+
+test('S4: a form return of the same call still redraws this call\'s rows', () => {
+    const history = [
+        { type: 'npc', text: 'Old text from yesterday.', read: false },
+        { type: 'npc', text: GREETING, preloaded: true, read: true },
+        { type: 'player', text: 'I need an account reset.', read: true },
+    ];
+    const drawn = [];
+    const mg = {
+        params: { voiced: true, npcId: 'desk', callViewFrom: 1 },
+        ui: { isTerminalTheme: false, addMessages(rows) { drawn.push(rows.map(r => r.text)); } },
+        conversation: {},
+        history: { markAllRead() { throw new Error('call screen must not mark the whole thread read'); } },
+        phoneId: 'player_phone',
+        _terminalSpeaks() { return false; },
+    };
+    drawOpenedHistory.call(mg, history, {
+        conversationHistory: history.filter(m => m.type !== 'call'),
+        wasPreloadedFirstOpen: false, explicitStartKnot: null,
+        callScreenOnly: true, conversation: mg.conversation,
+    });
+    assert.deepEqual(drawn, [[GREETING, 'I need an account reset.']]);
+});
+
+test('S5: a non-ringer first open shows the preloaded greeting once on screen and in the history', async () => {
+    globalThis.window = { breakEscapeConfig: { gameId: 1 }, npcConversationStateManager: null };
+    const stores = {
+        desk: [{ type: 'npc', text: GREETING, preloaded: true, read: false }],
+    };
+    const npcs = {
+        desk: {
+            id: 'desk', displayName: 'IT desk', storyPath: 'd.json', currentKnot: 'call',
+            storyState: 'saved', preloadedKnot: 'start', voiced: true,
+        },
+    };
+    const mg = callHarness({
+        stores, npcs,
+        params: { voiced: true, npcId: 'desk', startKnot: 'call', phoneId: 'player_phone' },
+        opening: GREETING,
+    });
+    await openAndType(mg, 'desk');
+    assert.equal(mg.view.filter(t => t === GREETING).length, 1,
+        `the greeting shows once on the call screen, got ${JSON.stringify(mg.view)}`);
+    assert.equal(stores.desk.filter(r => r.text === GREETING).length, 1,
+        'the greeting is in the history once');
+});
+
+test('S5: a ringer first open still types the greeting once and draws nothing from history', async () => {
+    globalThis.window = { breakEscapeConfig: { gameId: 1 }, npcConversationStateManager: null };
+    const stores = {
+        desk: [{ type: 'npc', text: GREETING, preloaded: true, read: false }],
+    };
+    const npcs = {
+        desk: {
+            id: 'desk', displayName: 'IT desk', storyPath: 'd.json', currentKnot: 'ring_call',
+            storyState: 'saved', preloadedKnot: 'start', voiced: true,
+        },
+    };
+    const mg = callHarness({
+        stores, npcs,
+        params: { voiced: true, ringerCall: { id: 'c1' }, npcId: 'desk', startKnot: 'ring_call', phoneId: 'player_phone' },
+        opening: GREETING,
+    });
+    await openAndType(mg, 'desk');
+    assert.deepEqual(mg.view, [GREETING]);
+    assert.equal(stores.desk.filter(r => r.text === GREETING).length, 1);
+});
+
+test('S5: a plain text thread still draws its history and is not a call screen', async () => {
+    globalThis.window = { breakEscapeConfig: { gameId: 1 }, npcConversationStateManager: null };
+    const stores = {
+        desk: [
+            { type: 'npc', text: 'Old desk text.', read: true },
+            { type: 'npc', text: GREETING, preloaded: true, read: false },
+        ],
+    };
+    const npcs = {
+        desk: { id: 'desk', displayName: 'IT desk', storyPath: 'd.json', currentKnot: 'start', storyState: 'saved', voiced: false },
+    };
+    const mg = callHarness({
+        stores, npcs,
+        params: { npcId: 'desk', phoneId: 'player_phone' },
+    });
+    mg.ui.isCallMode = false;
+    mg.continueStory = () => {};
+    await mg.openConversation('desk');
+    assert.deepEqual(mg.view, ['Old desk text.', GREETING]);
+});
+
 // ---- the call view keeps the lines (CSS) ----
 const css = readFileSync(join(root, 'public/break_escape/css/phone-chat-minigame.css'), 'utf8');
 const rules = [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].map(m => ({ sel: m[1].trim().replace(/^\/\*[\s\S]*?\*\/\s*/, ''), body: m[2] }));

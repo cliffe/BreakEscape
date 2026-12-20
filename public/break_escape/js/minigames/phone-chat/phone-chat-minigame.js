@@ -714,16 +714,17 @@ export class PhoneChatMinigame extends MinigameScene {
         // terminal rather than dumping them at once; genuine returning-visit history, and
         // every non-terminal contact, still draws instantly (see addMessages).
         // A call screen shows only this call's lines: old texts and earlier calls stay in
-        // the thread. A ringer call types its opening live, so a first open draws nothing
-        // from history; a voiced mapping without a ring draws the trailing preloaded
-        // opening (spoken next by _speakPreloadedOpening). params.callViewFrom is the
-        // history index of this call's first row, kept across a form or panel return so
-        // the lines already spoken come back. The terminal look used to keep drawing the
-        // whole thread (A2b); a live call then opened on old voicemail rows.
+        // the thread. A ringer call, and a voiced mapping that starts a new knot, type the
+        // opening live, so a first open draws nothing from history. A restore that will
+        // speak the preloaded opening (_speakPreloadedOpening) draws that trailing run.
+        // params.callViewFrom is the history index of this call's first row, kept across a
+        // form or panel return so the lines already spoken come back. Hang-up clears it
+        // so the next contact is not drawn from a stale index. The terminal look used to
+        // keep drawing the whole thread (A2b); a live call then opened on old voicemail rows.
         const callScreenOnly = !!safeParams.ringerCall
             || (isVoicedCall(safeParams) && safeParams.theme !== 'terminal');
         if (callScreenOnly && this.params && this.params.callViewFrom == null) {
-            if (safeParams.ringerCall) {
+            if (safeParams.ringerCall || explicitStartKnot) {
                 this.params.callViewFrom = history.length;
             } else {
                 let from = history.length;
@@ -1433,7 +1434,9 @@ export class PhoneChatMinigame extends MinigameScene {
             ? (msg) => this._speakFirstOpenLine(msg, unreadNpc, conversation) : null;
         const stale = () => this.conversation !== conversation;
         if (callScreenOnly) {
-            // First ringer open: callViewFrom is history.length, so this slice is empty.
+            // First open of a ringer call, or of a voiced mapping that starts a new knot:
+            // callViewFrom is history.length, so this slice is empty and the opening types
+            // live. A restore that speaks the preloaded opening draws that trailing run.
             // A return (form, panel) keeps the earlier index and redraws this call's lines.
             const from = this.params?.callViewFrom;
             const rows = (typeof from === 'number' && from < history.length) ? history.slice(from) : [];
@@ -3510,6 +3513,9 @@ export class PhoneChatMinigame extends MinigameScene {
         this._flushPendingMessages();
         this._callVoice?.stop();   // a voiced call's line stops with the thread
         this.ui?.cancelOpening?.();   // Back mid-opening: the typeout stops here, the cut-off line is not heard
+        // This call's view index belongs to the call that just ended. The next contact
+        // (or a later reopen) must not slice its thread from a stale position.
+        if (this.params) this.params.callViewFrom = null;
         if (this._callEndedPending) {
             // A second End or Esc during the "Call ended" beat closes it at once: a self-closing call's
             // clip wait or hold, and the handset's hang-up beat (the player can always end a call).
