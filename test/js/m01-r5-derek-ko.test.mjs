@@ -116,4 +116,8 @@ test('Derek credits and fight_outcome follow the final pick', { skip }, () => {
     // Fight, then recruit / expose: their own row only.
     assert.deepEqual(derekCredits(sc, { derek_fight_triggered: true, final_choice: 'recruit', derek_confronted: true }), ['Refused to cooperate, in custody']);
     assert.deepEqual(derekCredits(sc, { derek_fight_triggered: true, final_choice: 'expose', derek_confronted: true }), ['Exposed, in custody']);
+    // Unprovoked KO (A10 sets final_choice to fight without the fight flag): Knocked out only, no fight_outcome.
+    const unprovoked = { derek_ko_unprovoked: true, final_choice: 'fight', derek_confronted: true };
+    assert.deepEqual(derekCredits(sc, unprovoked), ['Knocked out, in custody']);
+    assert.equal(opensFightOutcome(sc, unprovoked), false);
 });
