@@ -51,11 +51,11 @@ test('(a) every ink line the slice adds is at most 30 words', () => {
 
 test('(b) data: the talk route, the surviving trigger route, globals, roll and synced vars', () => {
     const routes = J.social.intelFacts.lodge_oduya_o.deduction.routes;
-    const talk = routes.filter((x) => x.via === 'npc');
+    const talk = routes.filter((x) => x.via === 'npc' && x.id === 'ded_l_oduya');
     assert.equal(talk.length, 1);
     assert.ok(talk[0].id === 'ded_l_oduya' && /^Talk: /.test(talk[0].place) && talk[0].room === 'lodge_bar');
     assert.deepEqual(talk[0].closedBy, ['ded_l_oduya_cold', 'oduya_trick_done', 'pq_ded_l_oduya_revealed', 'pq_ded_l_oduya_wronged']);
-    assert.equal(routes.length, 2);
+    assert.equal(routes.length, 3);
     assert.ok(routes.some((x) => x.via === 'trigger' && x.id === 't_lodge_pq_oduya_o'), 'the quest route is untouched');
     for (const k of ['oduya_trick_done', 'oduya_trick_won']) assert.equal(J.globalVariables[k], false, k);
     assert.ok(J.globalVariables.lodge_push_oduya_trick >= 1 && J.globalVariables.lodge_push_oduya_trick <= 100);

@@ -1,0 +1,30 @@
+{
+ "steps": [
+  {
+   "note": "barman: once he has reported, the option is closed"
+  },
+  {
+   "set": {
+    "lodge_bar_tabs_read": true,
+    "ded_l_barman_influence": 10,
+    "ded_l_barman_reported": true,
+    "pq_ded_l_menon_taken": true
+   }
+  },
+  {
+   "talk": "barman",
+   "knot": "hub",
+   "picks": [
+    "Busy night"
+   ]
+  },
+  {
+   "notSaid": [
+    "Ravi carries nothing"
+   ]
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

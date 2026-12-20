@@ -49,7 +49,7 @@ VAR grace_given = false
 VAR next_step_said = false
 VAR threat_heard = false // set once he has said "I won't be asking" / "I'm not talking"; second_warning owns the break
 // Round 3/4 (blind m03 leg 3, M1; R1 M3): which of his two last-chance menus is on screen
-// ("confront" = the police one, "trespass" = run past / attack), "none" when none. It is a synced
+// ("confront" = the police one, "trespass" = run past / attack, "hear" = the Hear-me-out bargain), "none" when none. It is a synced
 // scenario GLOBAL, written with #set_global on the line before the menu (a delta, one short string,
 // never re-sent whole) so it reaches the server at once: NPC-local ink variables are only saved
 // after a choice, so a reload at the FIRST menu would lose a local one. Every exit from a menu sets
@@ -268,6 +268,9 @@ Terry Mott: Next time, I ring it in. #delivery: cold and final, flat and low, no
         ~ lie_caught = true
     }
     -> trespass_warning
+}
+{ terry_menu_pending == "hear":
+    -> hear_me_out
 }
 -> start
 
@@ -852,8 +855,7 @@ Narrator: The guard reaches for his radio.
     #exit_conversation
     -> guard_idle
 * [Wait, wait! Hear me out.]
-    Terry Mott: No more talking. You're trespassing. #delivery: angry and sharp, cutting the player off, hard and raised and clipped Every word clearly enunciated, his South London accent and age kept.
-    -> trespass_warning
+    -> hear_me_out
 * [Okay, okay. I'm leaving now.]
     // Leg 3 (20 Dec): police-called and ordered-out land with the choice, not after the click-through.
     #set_global:guard_police_called:true
@@ -936,11 +938,62 @@ Terry Mott: Picks. Right. We're done talking. #delivery: properly angry now, his
     ~ idle_quiet = true
     #exit_conversation
     -> guard_idle
-// PX-C: "Back off" was the only choice. A second spoken option reuses the confrontation's "hear me out"
-// reply and the last-chance menu behind it (leave, run or attack), so the player has a real call to make.
-// Once only (*): trespass_warning's own choices are once-only, so a sticky entry would loop it empty.
+// PX-C: "Back off" was the only choice. A second spoken option opens the Hear-me-out bargain
+// (leave, run or attack), so the player has a real call to make.
+// Once only (*): hear_me_out's run and attack choices are once-only, so a sticky entry would loop it empty.
 * {mission_phase == "act2_infiltration" and guard_hostile} [Wait, wait! Hear me out.]
-    Terry Mott: No more talking. You're trespassing. #delivery: angry and sharp, cutting the player off, hard and raised and clipped Every word clearly enunciated, his South London accent and age kept.
-    -> trespass_warning
+    -> hear_me_out
 + {mission_phase == "act2_infiltration" and not guard_hostile} [Talk to the guard]
     -> start
+
+// PX m03 leg 4: "Hear me out" used to repeat the trespass ultimatum. He gives a reason, takes his
+// hand off the radio, and leaving from here does not set guard_police_called (HaX's cover text
+// and the next-sighting police line both read that flag). Leave still sets the same ordered-out
+// state as trespass_warning's "Alright, I'm going."
+=== hear_me_out ===
+#speaker:npc
+// He has turned the player away: sightings resume (guard_waved_on) and no earlier wave-on counts as a believed lie (guard_lie_believed).
+#set_global:guard_waved_on:false
+#set_global:guard_lie_believed:false
+#display:guard-hostile
+~ terry_menu_pending = "hear"
+#set_global:terry_menu_pending:hear
+// The bargain is only honest while he has not rung it in yet.
+{ guard_police_called:
+    Terry Mott: Too late for that. I've rung it in. Leave now, before they get here. #delivery: hard and tired, low and clipped, no bargain left in it Every word clearly enunciated, his South London accent and age kept.
+- else:
+    Narrator: His hand comes off the radio.
+    Terry Mott: Ms. Sterling signs my wages. She never said you could be in this wing after hours. #delivery: tight and still angry, but listening now, low and clipped Every word clearly enunciated, his South London accent and age kept.
+    Terry Mott: Leave now and I won't call it in. #delivery: grudging, quieter, the bargain offered once Every word clearly enunciated, his South London accent and age kept.
+}
++ [Alright, I'm going.]
+    ~ ordered_out = true
+    ~ threat_heard = true
+    ~ terry_menu_pending = "none"
+    #set_global:terry_ordered_out:true
+    #set_global:terry_menu_pending:none
+    Terry Mott: Good. Off you go. I see you in here again, I'm not talking. #delivery: curt and still angry, grudging on Good, then a hard warning with clipped, aggressive edges Every word clearly enunciated, his South London accent and age kept.
+    Narrator: He steps aside, torch on you, and waits for you to go.
+    -> next_step_note ->
+    ~ idle_quiet = true
+    #exit_conversation
+    -> guard_idle
+* [Try to run past the guard]
+    ~ terry_menu_pending = "none"
+    #set_global:terry_menu_pending:none
+    Terry Mott: HEY! STOP! #delivery: a sudden full-throated shout, loud and harsh, startled and furious, each word barked Every word clearly enunciated, his South London accent and age kept.
+    { not sterling_alerted and victoria_fate == "" and not sterling_gone:
+        Terry Mott: Ms. Sterling, it's Terry. Someone's in the exec wing. #delivery: urgent and breathless into his phone, low and hurried, speaking while he moves Every word clearly enunciated, his South London accent and age kept.
+        #set_global:sterling_alerted:true
+    }
+    #hostile:terry_mott
+    ~ idle_quiet = true
+    #exit_conversation
+    -> guard_idle
+* [Attack the guard]
+    ~ terry_menu_pending = "none"
+    #set_global:terry_menu_pending:none
+    #hostile:terry_mott
+    ~ idle_quiet = true
+    #exit_conversation
+    -> guard_idle

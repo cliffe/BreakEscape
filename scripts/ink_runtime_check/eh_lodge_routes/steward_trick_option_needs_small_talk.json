@@ -1,0 +1,37 @@
+{
+ "steps": [
+  {
+   "note": "steward: with the ticket but before the small talk the option is not offered, and the hook line is the cue"
+  },
+  {
+   "set": {
+    "lodge_cloak_ticket_found": true,
+    "ded_l_steward_influence": 5
+   }
+  },
+  {
+   "talk": "steward",
+   "knot": "hub",
+   "picks": []
+  },
+  {
+   "notSaid": [
+    "Here's her ticket"
+   ]
+  },
+  {
+   "talk": "steward",
+   "picks": [
+    "How's the night going"
+   ]
+  },
+  {
+   "said": [
+    "No ticket, no coat"
+   ]
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}
