@@ -1225,6 +1225,39 @@ module BreakEscape
       end
     end
 
+    # A pure read: is this NPC due an encounter record at conversation start (GET /ink)? True only
+    # when it is a String id, not yet met, and the scenario places it (npc_scenario_room_ids: minus
+    # npcs_removed, plus npcs_added, never an account-only NPC) in a room the player has reached:
+    # unlocked, the start room (room_unlocked? counts it) or the awareness world room. A route room
+    # (npcRouteRooms) does NOT count: it is served so an NPC can walk through, not because the
+    # player got there. The room comes from the scenario and server-written player_state, never the
+    # request. Known gap: a needs walker keeps its home roomId, so one whose home room is locked and
+    # who walks into the player's room is not recorded here; the room GET still records it.
+    def npc_talk_encounter_due?(npc_id)
+      return false unless npc_id.is_a?(String) && npc_id.present?
+      return false if Array(player_state['encounteredNPCs']).include?(npc_id)
+
+      npc_scenario_room_ids(npc_id).any? { |room_id| room_earned?(room_id) }
+    end
+
+    # Record the encounter when npc_talk_encounter_due?. Adds one id to the existing list (deduped)
+    # and its metAt, with one save; nothing is sent back. The caller holds the game lock and has
+    # re-read the row, so the check is repeated here. Answers true when it wrote.
+    def encounter_npc_at_talk!(npc_id)
+      return false unless npc_talk_encounter_due?(npc_id)
+
+      player_state['encounteredNPCs'] = [] unless player_state['encounteredNPCs'].is_a?(Array)
+      player_state['encounteredNPCs'] << npc_id
+      Rails.logger.info "[BreakEscape] 🎭 NPC ENCOUNTERED (at talk): #{npc_id}"
+      begin
+        note_npcs_met!([npc_id]) # metAt, as the room GET does; its own rescue so the record stands
+      rescue StandardError => e
+        Rails.logger.error "[BreakEscape] note_npcs_met! failed: #{e.message}"
+      end
+      save!
+      true
+    end
+
     # Merge the client's global variables. A null value deletes the key: the
     # client sends null for a global that no longer exists (the SIEM minigame
     # deletes its state key). Does not save!; the caller does.
