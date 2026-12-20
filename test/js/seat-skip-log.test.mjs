@@ -31,7 +31,7 @@ function skipRig({ feetX = 235, chairs = {}, home = undefined, rec = {}, texture
     };
     window.npcManager = { getNPC: id => (id === 'pierce' ? { needsHome: 'staff_pc_2', ...rec } : null) };
     window.rooms = { open_plan: { objects: chairs } };
-    window.game = { textures: { get: () => ({ has: name => name === 'sit_south_frame_000' || true }) } };
+    window.game = { textures: { get: () => ({ has: () => true }) } };
     window.pathfindingManager = null;
     const restore = () => { for (const [k, v] of Object.entries(saved)) window[k] = v; };
     return { sprite, behavior, ns, log, restore, pc };
@@ -53,7 +53,7 @@ test('postHomePending: a post with no home logs one seat_skip post_home_wait, no
     const rig = skipRig({ home: null });
     try {
         for (let i = 0; i < 8; i++) {
-            window.npcNeedsSystem.clockMs = i * 50;
+            window.npcNeedsSystem.clockMs = i * 1000;
             assert.equal(seating.updateSeatedNPC(rig.behavior, null), false, 'still waiting for the home');
         }
         const got = skips(rig.log);
@@ -184,4 +184,223 @@ test('no sit frames, pref stand, and pref near with no chair each log their own 
         assert.equal(seating.updateSeatedNPC(near.behavior, null), false);
         assert.equal(skips(near.log)[0]?.reason, 'no_near_chair');
     } finally { near.restore(); }
+});
+
+// ---- R1 fixes (SEAT_REVIEW_R1.md m1 to m7, N2, N3)
+
+function bodied(id, extra = {}) {
+    return swivelFar(id, Object.assign({
+        body: { offset: { x: 0, y: 0 }, width: 16, height: 10 },
+        displayOriginX: 0, displayOriginY: 0, scaleX: 1, scaleY: 1
+    }, extra));
+}
+
+function blockedPm(counter) {
+    return {
+        worldGridBounds: { step: 8 }, worldPathfinder: {},
+        findWorldPath(x, y, gx, gy, cb) { counter.n++; cb([]); }
+    };
+}
+
+test('m1/m7c: the skip detail is not recomputed once the reason is logged', () => {
+    const counter = { n: 0 };
+    const rig = skipRig({ chairs: { far: bodied('far') } });
+    window.pathfindingManager = blockedPm(counter);
+    try {
+        window.npcNeedsSystem.clockMs = 0;
+        seating.updateSeatedNPC(rig.behavior, null);
+        const first = counter.n;
+        assert.equal(skips(rig.log).length, 1);
+        assert.match(String(skips(rig.log)[0].rejected), /far:unreachable/, 'unreachable detail branch');
+        window.npcNeedsSystem.clockMs = 4000;
+        seating.updateSeatedNPC(rig.behavior, null);
+        assert.equal(skips(rig.log).length, 1, 'still one line');
+        assert.equal(counter.n - first, 1, 'the retry only pays for pickFetchChair, not the detail scan');
+    } finally { rig.restore(); }
+});
+
+test('m7d: claimed and other_post detail branches', () => {
+    const claimed = bodied('c1', { fetchedBy: 'colleague', fetchedAt: 0 });
+    const rig = skipRig({ chairs: { c1: claimed } });
+    try {
+        seating.updateSeatedNPC(rig.behavior, null);
+        assert.match(String(skips(rig.log)[0].rejected), /c1:claimed/);
+    } finally { rig.restore(); }
+
+    const rig2 = skipRig({ chairs: { c2: bodied('c2') } });
+    window.npcNeedsSystem.states.set('colleague', { npcId: 'colleague', home: { x: 204, y: 300 } });
+    try {
+        seating.updateSeatedNPC(rig2.behavior, null);
+        assert.match(String(skips(rig2.log)[0].rejected), /c2:other_post/);
+    } finally { rig2.restore(); }
+});
+
+test('m6: chairs chairsNear drops (held by a colleague, no free place) show as reasons', () => {
+    const held = bodied('held', { seatedBy: 'colleague' });
+    const sofa = { x: 190, y: 270, width: 64, height: 30, depth: 300, active: true, objectId: 'sofa',
+        texture: { key: 'leather_sofa1' }, _places: { 0: 'a', 1: 'b' } };
+    const rig = skipRig({ chairs: { held, sofa } });
+    try {
+        seating.updateSeatedNPC(rig.behavior, null);
+        const got = skips(rig.log)[0];
+        assert.equal(got.seen, 0);
+        assert.match(String(got.rejected), /held:held_by_colleague/);
+        assert.match(String(got.rejected), /sofa:no_place/);
+    } finally { rig.restore(); }
+});
+
+test('N2/N3: rejected is capped with +N, and a keyless chair is looked up by its raw key', () => {
+    const chairs = {};
+    for (let i = 0; i < 12; i++) chairs[`m${i}`] = swivelFar(`m${i}`, { x: 196 + i });
+    const rig = skipRig({ chairs });
+    try {
+        seating.updateSeatedNPC(rig.behavior, null);
+        const r = String(skips(rig.log)[0].rejected);
+        assert.equal(r.split(',').length, 9, '8 entries and a +N tail');
+        assert.match(r, /\+4$/);
+    } finally { rig.restore(); }
+
+    const keyless = bodied(undefined, { objectId: undefined, texture: {} });
+    const rig2 = skipRig({ chairs: { k: keyless } });
+    rig2.behavior._fetchBadChairs = new Set([undefined]);
+    try {
+        seating.updateSeatedNPC(rig2.behavior, null);
+        assert.match(String(skips(rig2.log)[0].rejected), /\?:bad/, 'same lookup key as pickFetchChair');
+    } finally { rig2.restore(); }
+});
+
+test('m2: no_near_chair and pref_stand log only at a post stop', () => {
+    const near = skipRig({ chairs: {} });
+    near.pc.affordance.seat = 'near';
+    near.ns.atPost = false;
+    near.ns.mode = 'job';
+    near.ns.job = { kind: 'use', phase: 'using', targetId: 'staff_pc_2', need: 'work' };
+    try {
+        window.npcNeedsSystem.states.get('pierce').home = { x: 204, y: 172, roomId: 'open_plan', objectId: 'other_desk' };
+        window.npcManager.getNPC = () => ({ needsHome: 'other_desk' });
+        seating.updateSeatedNPC(near.behavior, null);
+        assert.equal(skips(near.log).filter(e => e.reason === 'no_near_chair').length, 0, 'no line away from the post');
+    } finally { near.restore(); }
+
+    const stand = skipRig({ chairs: {}, rec: { seated: false } });
+    stand.ns.atPost = false;
+    stand.ns.mode = 'job';
+    stand.ns.job = { kind: 'use', phase: 'using', targetId: 'staff_pc_2', need: 'work' };
+    try {
+        window.npcManager.getNPC = () => ({ needsHome: 'other_desk', seated: false });
+        seating.updateSeatedNPC(stand.behavior, null);
+        assert.equal(skips(stand.log).filter(e => e.reason === 'pref_stand').length, 0);
+    } finally { stand.restore(); }
+});
+
+test('m3: post_home_wait logs only once the home is still missing after 5 s', () => {
+    const rig = skipRig({ home: null });
+    try {
+        for (const t of [0, 1000, 4900]) {
+            window.npcNeedsSystem.clockMs = t;
+            seating.updateSeatedNPC(rig.behavior, null);
+        }
+        assert.equal(skips(rig.log).length, 0, 'no line during the timed wait');
+        for (const t of [5000, 6000, 9000]) {
+            window.npcNeedsSystem.clockMs = t;
+            seating.updateSeatedNPC(rig.behavior, null);
+        }
+        assert.equal(skips(rig.log).length, 1, 'one line once the wait overruns');
+        assert.equal(skips(rig.log)[0].reason, 'post_home_wait');
+    } finally { rig.restore(); }
+});
+
+test('m7a: a new stop lets the same reason log again; m7b: KO or hostile clears the reason', () => {
+    const rig = skipRig({ chairs: {} });
+    try {
+        seating.updateSeatedNPC(rig.behavior, null);
+        assert.equal(skips(rig.log).length, 1);
+        // KO for one tick, then back: same stop key, but the reason was cleared
+        window.npcNeedsSystem.world.npcStatus = () => ({ ko: true });
+        window.npcNeedsSystem.clockMs = 4000;
+        seating.updateSeatedNPC(rig.behavior, null);
+        window.npcNeedsSystem.world.npcStatus = () => ({});
+        window.npcNeedsSystem.clockMs = 8000;
+        seating.updateSeatedNPC(rig.behavior, null);
+        assert.equal(skips(rig.log).length, 2, 'KO cleared the stored reason');
+        window.npcNeedsSystem.world.npcStatus = () => ({ hostile: true });
+        window.npcNeedsSystem.clockMs = 12000;
+        seating.updateSeatedNPC(rig.behavior, null);
+        window.npcNeedsSystem.world.npcStatus = () => ({});
+        window.npcNeedsSystem.clockMs = 16000;
+        seating.updateSeatedNPC(rig.behavior, null);
+        assert.equal(skips(rig.log).length, 3, 'hostile cleared the stored reason');
+        // A different stop key: the same reason logs again
+        rig.pc.id = 'staff_pc_3';
+        window.npcNeedsSystem.world.getObject = id => (id === 'staff_pc_3' ? rig.pc : null);
+        window.npcManager.getNPC = () => ({ needsHome: 'staff_pc_3' });
+        rig.ns.home = { x: 204, y: 172, roomId: 'open_plan', objectId: 'staff_pc_3' };
+        window.npcNeedsSystem.clockMs = 20000;
+        seating.updateSeatedNPC(rig.behavior, null);
+        const got = skips(rig.log);
+        assert.equal(got.length, 4, 'new stop key logs the same reason again');
+        assert.equal(got[3].stop, 'at:staff_pc_3');
+    } finally { rig.restore(); }
+});
+
+test('m4: starting a fetch clears the stored reason, so a later failure logs its new reason', () => {
+    const chair = bodied('c1', { fetchedBy: 'colleague', fetchedAt: 0 });
+    const rig = skipRig({ chairs: { c1: chair } });
+    rig.behavior.goToAndStay = () => true;
+    try {
+        seating.updateSeatedNPC(rig.behavior, null);
+        assert.match(String(skips(rig.log)[0].rejected), /c1:claimed/);
+        window.npcNeedsSystem.clockMs = 70000;   // the claim has lapsed
+        seating.updateSeatedNPC(rig.behavior, null);
+        assert.ok(rig.behavior._fetch, 'fetch started');
+        assert.equal(rig.behavior._seatSkipReason, undefined, 'the fetch attempt cleared the reason');
+        // the fetch ends no_path: chair bad-listed, reservation gone
+        rig.behavior._fetch = null;
+        delete chair.seatedBy;
+        rig.behavior._fetchBadChairs = new Set(['c1']);
+        rig.behavior.isMoving = false;
+        rig.behavior._goToStayDest = null;
+        window.npcNeedsSystem.clockMs = 90000;   // past the 15 s fetch retry gap
+        seating.updateSeatedNPC(rig.behavior, null);
+        const got = skips(rig.log);
+        assert.equal(got.length, 2);
+        assert.match(String(got[1].rejected), /c1:bad/);
+    } finally { rig.restore(); }
+});
+
+test('m4: starting a seat move clears the stored reason', () => {
+    const chair = { x: 192, y: 160, width: 16, height: 26, depth: 186, active: true, objectId: 'pierce_chair',
+        texture: { key: 'aw_chair_north_charcoal1' }, scenarioData: { id: 'pierce_chair' } };
+    const rig = skipRig({ chairs: {} });
+    try {
+        seating.updateSeatedNPC(rig.behavior, null);
+        assert.equal(rig.behavior._seatSkipReason, 'no_fetchable_chair');
+        window.rooms.open_plan.objects.pierce_chair = chair;
+        window.npcNeedsSystem.clockMs = 4000;
+        assert.equal(seating.updateSeatedNPC(rig.behavior, { x: 320, y: 191 }), true);
+        assert.ok(rig.behavior._seatMove, 'seat move under way');
+        assert.equal(rig.behavior._seatSkipReason, undefined);
+    } finally { rig.restore(); }
+});
+
+test('m5: a mount-stage seatNPC refusal logs seat_move_end seat_refused', () => {
+    const chair = { x: 192, y: 160, width: 16, height: 26, depth: 186, active: true, objectId: 'pierce_chair',
+        texture: { key: 'aw_chair_north_charcoal1' }, scenarioData: { id: 'pierce_chair' } };
+    const rig = skipRig({ chairs: { pierce_chair: chair } });
+    try {
+        window.npcNeedsSystem.clockMs = 4000;
+        rig.behavior._seatStopKey = 'at:staff_pc_2';
+        seating.updateSeatedNPC(rig.behavior, { x: 320, y: 191 });
+        assert.ok(rig.behavior._seatMove, 'seat move under way');
+        chair.seatedBy = 'colleague';   // the place is taken before the mount
+        for (let i = 0; i < 60 && rig.behavior._seatMove; i++) {
+            const v = rig.sprite.body.velocity;
+            rig.sprite.x += v.x * 0.05; rig.sprite.y += v.y * 0.05;
+            seating.updateSeatedNPC(rig.behavior, { x: 320, y: 191 });
+        }
+        assert.ok(!rig.behavior._seat, 'not seated');
+        const end = rig.log.find(e => e.ev === 'seat_move_end' && e.reason === 'seat_refused');
+        assert.ok(end, 'seat_move_end seat_refused written');
+        assert.equal(end.stage, 'mount');
+    } finally { rig.restore(); }
 });
