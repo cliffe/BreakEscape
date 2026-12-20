@@ -98,6 +98,7 @@ const actionsUrl = dataUrl(readFileSync(join(js, 'systems/apply-actions.js'), 'u
     .split("'./global-writer.js'").join(`'${dataUrl('export function writeGlobal() {}')}'`)
     .split("'./social-intel.js'").join(`'${dataUrl('export function grantFact() {} export function readyToastText() { return ""; } export function readyToastTitle() { return ""; }')}'`));
 const { ScenarioTimerDispatcher } = await import(dataUrl(readFileSync(join(js, 'ui/scenario-timer-dispatcher.js'), 'utf8')
+    .split("'../utils/parse-literal.js'").join(`'${dataUrl(readFileSync(join(js, 'utils/parse-literal.js'), 'utf8'))}'`)
     .split("'../systems/apply-actions.js'").join(`'${actionsUrl}'`)));
 const { GameClock } = await import(pathToFileURL(join(js, 'systems/game-clock.js')));
 

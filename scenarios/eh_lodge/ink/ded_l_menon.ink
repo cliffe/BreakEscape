@@ -32,6 +32,7 @@ VAR pq_ded_l_menon_beaten = false
 VAR pq_ded_l_menon_wronged = false
 VAR lodge_lure_forum_landed = false // Synced scenario global (P5: the lure's landing, read for one line only)
 VAR ded_l_menon_questions = 0
+VAR menon_bag_asked = false // NPC-local, saved with their variables: the bag refusal was heard (a reload keeps it, a knot read count would not)
 VAR menon_lecture_heard = false // NPC-local, saved with their variables: this small-talk topic was heard (a reload keeps it, a knot read count would not)
 VAR menon_site_heard = false // NPC-local, saved with their variables: this small-talk topic was heard (a reload keeps it, a knot read count would not)
 VAR menon_doors_heard = false // NPC-local, saved with their variables: this small-talk topic was heard (a reload keeps it, a knot read count would not)
@@ -236,7 +237,7 @@ Ravi Menon: While you're here, a hand? My slides are on a stick in my laptop bag
 + {not se_intel_lodge_menon_online and not ded_l_menon_cold and not menon_went_cold and not ded_l_menon_show_refused} [Can I see how the forum works behind the scenes?] -> menon_show
 + {not menon_ask_shut and not se_intel_lodge_hs_menon_wrona_flask and not ded_l_menon_cold and not menon_went_cold and not ded_l_menon_gossip_refused} [Who here likes a drink on the quiet?] -> menon_gossip
 + {ded_l_menon_questions > 0 and not menon_ask_shut and not ded_l_menon_cold and not menon_went_cold and not pq_finale and menon_ask_open()} [What do you make of the other members?] -> menon_ask_about
-+ {not menon_bag and not ded_l_menon_cold and not menon_went_cold} [What's in the laptop bag?] -> menon_bag
++ {not menon_bag_asked and not ded_l_menon_cold and not menon_went_cold} [What's in the laptop bag?] -> menon_bag
 + {pq_ded_l_menon_ready and pq_ded_l_menon_taken and not pq_ded_l_menon_handed and not menon_done()} [I have your stick.] -> menon_hand_over
 + {pq_ded_l_menon_early and pq_ded_l_menon_taken and not pq_ded_l_menon_handed and not menon_done()} [I have your stick.] -> menon_early
 + [I'll let you get on.] -> menon_leave
@@ -398,6 +399,7 @@ Ravi Menon: Oh, fine. Since you're so keen. #delivery: reluctant
 ->->
 
 === menon_bag ===
+~ menon_bag_asked = true
 Ravi Menon: The laptop bag? Work stuff. Volunteer work stuff, which is worse. Not showing you, sorry.
 -> hub.topics
 

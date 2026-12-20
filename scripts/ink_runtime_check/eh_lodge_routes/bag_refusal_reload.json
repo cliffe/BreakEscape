@@ -1,0 +1,95 @@
+{
+ "steps": [
+  {
+   "note": "visit-count gates -> saved VARs: each suspect's bag refusal is heard once; after a page reload the bag option is not offered again"
+  },
+  {
+   "talk": "hargreaves",
+   "picks": [
+    "in the tote"
+   ]
+  },
+  {
+   "said": [
+    "it's a mess and it's private"
+   ]
+  },
+  {
+   "talk": "hargreaves",
+   "reload": "page",
+   "picks": []
+  },
+  {
+   "notSaid": [
+    "in the tote"
+   ]
+  },
+  {
+   "talk": "menon",
+   "picks": [
+    "in the laptop bag"
+   ]
+  },
+  {
+   "said": [
+    "Not showing you, sorry"
+   ]
+  },
+  {
+   "talk": "menon",
+   "reload": "page",
+   "picks": []
+  },
+  {
+   "notSaid": [
+    "in the laptop bag"
+   ]
+  },
+  {
+   "talk": "oduya",
+   "picks": [
+    "trace them",
+    "in the briefcase"
+   ]
+  },
+  {
+   "said": [
+    "A dealer never opens her case"
+   ]
+  },
+  {
+   "talk": "oduya",
+   "reload": "page",
+   "picks": []
+  },
+  {
+   "notSaid": [
+    "in the briefcase"
+   ]
+  },
+  {
+   "talk": "wrona",
+   "picks": [
+    "in the duffel"
+   ]
+  },
+  {
+   "said": [
+    "A pilot's business"
+   ]
+  },
+  {
+   "talk": "wrona",
+   "reload": "page",
+   "picks": []
+  },
+  {
+   "notSaid": [
+    "in the duffel"
+   ]
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

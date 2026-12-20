@@ -30,13 +30,14 @@ const copy = (src, name, fix = s => s) => writeFileSync(join(dir, name), fix(rea
 copy('systems/npc-los.js', 'npc-los.mjs');
 copy('systems/talk-busy.js', 'talk-busy.mjs');
 copy('minigames/phone-chat/phone-chat-speaker.js', 'phone-chat-speaker.mjs');
-copy('systems/npc-manager.js', 'npc-manager.mjs', s => s.replace("'./npc-los.js'", "'./npc-los.mjs'").replace("'./talk-busy.js'", "'./talk-busy.mjs'")
+copy('utils/parse-literal.js', 'parse-literal.mjs');
+copy('systems/npc-manager.js', 'npc-manager.mjs', s => s.replace("'../utils/parse-literal.js'", "'./parse-literal.mjs'").replace("'./npc-los.js'", "'./npc-los.mjs'").replace("'./talk-busy.js'", "'./talk-busy.mjs'")
     .replace("'../minigames/phone-chat/phone-chat-speaker.js'", "'./phone-chat-speaker.mjs'"));
 copy('systems/ink/ink-engine.js', 'ink-engine.mjs');
 copy('minigames/phone-chat/phone-chat-conversation.js', 'phone-chat-conversation.mjs',
     s => s.replace("'./phone-chat-speaker.js'", "'./phone-chat-speaker.mjs'"));
 copy('utils/room-display-name.js', 'room-display-name.mjs');
-copy('utils/global-condition.js', 'global-condition.mjs');
+copy('utils/global-condition.js', 'global-condition.mjs', s => s.replace("'./parse-literal.js'", "'./parse-literal.mjs'"));
 copy('utils/portrait-variants.js', 'portrait-variants.mjs', s => s.replace("'./global-condition.js'", "'./global-condition.mjs'"));
 copy('systems/combat-input.js', 'combat-input.mjs');
 copy('minigames/helpers/chat-helpers.js', 'chat-helpers.mjs',

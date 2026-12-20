@@ -49,7 +49,7 @@ put('systems/inventory.js',
     'export async function addToInventory() { return { ok: true }; }\n' +
     'export function removeFromInventory() {}\n' +
     'export function inventoryImageKey(d) { return (typeof d?.sprite === "string" && d.sprite) || d?.type; }\n');
-for (const rel of ['utils/locked-hint.js', 'utils/conditional-text.js', 'systems/global-writer.js', 'systems/captures.js',
+for (const rel of ['utils/locked-hint.js', 'utils/conditional-text.js', 'utils/parse-literal.js', 'systems/global-writer.js', 'systems/captures.js',
     'utils/remote-host-text.js', 'utils/compromise-bolt.js',
     'systems/unlock-system.js', 'systems/pc-sessions.js', 'systems/mfa-client.js', 'systems/helpdesk-client.js', 'utils/sync-before-fetch.js', 'systems/keyring.js', 'systems/network-links.js',
     'minigames/framework/base-minigame.js', 'minigames/container/container-item-image.js',

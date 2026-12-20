@@ -95,9 +95,9 @@ test('the old instance never continues after the close', async () => {
 
 test('the display path stops after a TTS await when the chat closed meanwhile', () => {
     const body = src.slice(src.indexOf('async displayDialogueBlocksSequentially'));
-    const play = body.indexOf('await this.ttsManager.play');
+    const play = body.indexOf('this.ttsManager.play(');
     assert.ok(play > 0);
-    assert.match(body.slice(play, play + 400), /if \(this\._cleanedUp\) return;/);
+    assert.match(body.slice(play, play + 700), /if \(this\._cleanedUp \|\| this\._lineSeq !== mySeq\) return;/);
     assert.match(body.slice(0, 900), /if \(this\._cleanedUp\) return;/, 'and on entry');
 });
 

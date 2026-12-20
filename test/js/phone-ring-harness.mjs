@@ -21,7 +21,9 @@ const copy = (from, to, fix = (s) => s) => writeFileSync(join(dir, to), fix(read
 copy(join(sys, 'npc-los.js'), 'npc-los.mjs');
 copy(join(sys, 'talk-busy.js'), 'talk-busy.mjs');
 copy(join(chat, 'phone-chat-speaker.js'), 'phone-chat-speaker.mjs');
-copy(join(sys, 'npc-manager.js'), 'npc-manager.mjs', (s) => s.replace("'./npc-los.js'", "'./npc-los.mjs'")
+copy(join(sys, '../utils/parse-literal.js'), 'parse-literal.mjs');
+copy(join(sys, 'npc-manager.js'), 'npc-manager.mjs', (s) => s.replace("'../utils/parse-literal.js'", "'./parse-literal.mjs'")
+    .replace("'./npc-los.js'", "'./npc-los.mjs'")
     .replace("'./talk-busy.js'", "'./talk-busy.mjs'")
     .replace("'../minigames/phone-chat/phone-chat-speaker.js'", "'./phone-chat-speaker.mjs'"));
 copy(join(chat, 'phone-ringer.js'), 'phone-ringer.mjs');

@@ -20,7 +20,8 @@ let src = readFileSync(join(js, 'minigames/forensic-data-platform/forensic-data-
 src = src.split(`'../framework/base-minigame.js'`).join(`'${base}'`)
          .split(`'../../utils/display-dashes.js'`).join(`'${dataUrl('export const displayDashes = (s) => s;')}'`)
          .split(`'../../utils/escape-html.js'`).join(`'${dataUrl(readFileSync(join(js, 'utils/escape-html.js'), 'utf8'))}'`)
-         .split(`'../../utils/global-condition.js'`).join(`'${dataUrl(readFileSync(join(js, 'utils/global-condition.js'), 'utf8'))}'`)
+         .split(`'../../utils/global-condition.js'`).join(`'${dataUrl(readFileSync(join(js, 'utils/global-condition.js'), 'utf8')
+             .split("'./parse-literal.js'").join(`'${dataUrl(readFileSync(join(js, 'utils/parse-literal.js'), 'utf8'))}'`))}'`)
          .split(`'../../systems/global-writer.js'`).join(`'${dataUrl(WRITE_GLOBAL_STUB)}'`);
 const { ForensicDataPlatformMinigame } = await import(dataUrl(src));
 

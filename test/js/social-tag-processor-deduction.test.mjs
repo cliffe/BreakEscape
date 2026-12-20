@@ -26,7 +26,8 @@ copy('utils/escape-html.js', 'escape-html.mjs');
 copy('utils/display-dashes.js', 'display-dashes.mjs');
 copy('utils/author-html.js', 'author-html.mjs',
     s => s.replace("'./escape-html.js'", "'./escape-html.mjs'").replace("'./display-dashes.js'", "'./display-dashes.mjs'"));
-copy('utils/conditional-text.js', 'conditional-text.mjs');
+copy('utils/parse-literal.js', 'parse-literal.mjs');
+copy('utils/conditional-text.js', 'conditional-text.mjs', s => s.replace("'./parse-literal.js'", "'./parse-literal.mjs'"));
 copy('systems/apply-actions.js', 'apply-actions.mjs',
     s => s.replace("'../utils/display-dashes.js'", "'./display-dashes.mjs'")
         .replace("'../utils/conditional-text.js'", "'./conditional-text.mjs'")
@@ -34,7 +35,7 @@ copy('systems/apply-actions.js', 'apply-actions.mjs',
         .replace("'./global-writer.js'", "'./global-writer.mjs'")
         .replace("'./social-intel.js'", "'./social-intel.mjs'"));
 copy('utils/room-display-name.js', 'room-display-name.mjs');
-copy('utils/global-condition.js', 'global-condition.mjs');
+copy('utils/global-condition.js', 'global-condition.mjs', s => s.replace("'./parse-literal.js'", "'./parse-literal.mjs'"));
 copy('utils/portrait-variants.js', 'portrait-variants.mjs', s => s.replace("'./global-condition.js'", "'./global-condition.mjs'"));
 copy('systems/combat-input.js', 'combat-input.mjs');
 const chatSrc = readFileSync(join(js, 'minigames/helpers/chat-helpers.js'), 'utf8');
