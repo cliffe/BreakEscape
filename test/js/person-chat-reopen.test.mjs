@@ -131,7 +131,7 @@ test('echo: a story that ends or throws mid-replay is restored, not blanked', ()
     assert.equal(drainReopenEcho({ npcId: 'receptionist', engine: f.engine, story: f.story }), null);
 });
 
-test('echo: shown lines ignore whitespace, accumulate in order and keep the newest 40', () => {
+test('echo: shown lines ignore whitespace, accumulate in order and keep the newest 200', () => {
     forgetShownText();
     rememberShownText('r', 'Line one.');
     rememberShownText('r', '  Line   two. ');
@@ -140,11 +140,11 @@ test('echo: shown lines ignore whitespace, accumulate in order and keep the newe
     assert.equal(matchesShownTail('r', [{ t: 'Line two.', g: '' }, { t: 'Line one.', g: '' }]), false, 'order matters');
     assert.equal(matchesShownTail('r', [{ t: 'Line three.', g: '' }]), false);
     assert.equal(matchesShownTail('r', []), false);
-    for (let i = 0; i < 50; i++) rememberShownText('r', `Line ${i}.`);
+    for (let i = 0; i < 250; i++) rememberShownText('r', `Line ${i}.`);
     assert.equal(matchesShownTail('r', [{ t: 'Line 3.', g: '' }]), false);
-    assert.equal(matchesShownTail('r', [{ t: 'Line 49.', g: '' }]), true);
+    assert.equal(matchesShownTail('r', [{ t: 'Line 249.', g: '' }]), true);
     forgetShownText('r');
-    assert.equal(matchesShownTail('r', [{ t: 'Line 49.', g: '' }]), false);
+    assert.equal(matchesShownTail('r', [{ t: 'Line 249.', g: '' }]), false);
 });
 
 // ---- B1: a cycling return greeting is not swallowed ----

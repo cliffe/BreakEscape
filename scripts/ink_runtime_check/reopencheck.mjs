@@ -15,15 +15,16 @@
 //   missions.json: { "<mission dir>": { globals: {...}, npcs: [{id, npcType, storyPath, currentKnot}] } }
 //   (rendered from each scenario.json.erb; see the command in the E10/E13 report)
 
-import { readFileSync, writeFileSync, mkdtempSync } from 'node:fs';
+import { readFileSync, writeFileSync, mkdtempSync, mkdirSync } from 'node:fs';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { dirname, join } from 'node:path';
-import { tmpdir } from 'node:os';
 import { createRequire } from 'node:module';
 
 const REPO = join(dirname(fileURLToPath(import.meta.url)), '../..');
 const js = join(REPO, 'public/break_escape/js');
-const tmp = mkdtempSync(join(tmpdir(), 'reopencheck-'));
+// Module copies go under the checkout's own (gitignored) tmp/, never the system temp dir
+mkdirSync(join(REPO, 'tmp'), { recursive: true });
+const tmp = mkdtempSync(join(REPO, 'tmp', 'reopencheck-'));
 writeFileSync(join(tmp, 'ink-engine.mjs'), readFileSync(join(js, 'systems/ink/ink-engine.js'), 'utf8'));
 writeFileSync(join(tmp, 'phone-chat-speaker.mjs'), readFileSync(join(js, 'minigames/phone-chat/phone-chat-speaker.js'), 'utf8'));
 writeFileSync(join(tmp, 'pcc.mjs'), readFileSync(join(js, 'minigames/phone-chat/phone-chat-conversation.js'), 'utf8')
@@ -37,12 +38,206 @@ const { default: InkEngine } = await import(pathToFileURL(join(tmp, 'ink-engine.
 const { default: PCC } = await import(pathToFileURL(join(tmp, 'pcc.mjs')).href);
 
 const [, , missionsFile, ...only] = process.argv;
-const missions = JSON.parse(readFileSync(missionsFile, 'utf8'));
 const WALKS = 60, STEPS = 30;
 
 let seed = 12345;
 const rand = () => { seed = (seed * 1103515245 + 12345) & 0x7fffffff; return seed / 0x7fffffff; };
 const pick = arr => arr[Math.floor(rand() * arr.length)];
+
+// ---------------------------------------------------------------------------------------------
+// --person <scenario dir>...: the person-chat reopen (refreshReopenedChoices) against the old path.
+// Every compiled ink with a sibling .ink in the given scenario dirs; no missions.json needed.
+// At each resting choice point some globals move forward, then the story is reopened two ways:
+// the old path (re-run the owning knot with everything live) and the helper. Reported per run:
+//   errors; choice lists that differ from the old path (expected only where the old knot top changed a
+//   gating var); writes the old path made that the helper did not; `changed` reopens with their genuine
+//   vars; `kept` counts by reason.
+// Usage: node reopencheck.mjs --person scenarios/m0* scenarios/eh_lodge ...
+// ---------------------------------------------------------------------------------------------
+async function personMode(dirs) {
+  const { readdirSync, existsSync } = await import('node:fs');
+  writeFileSync(join(tmp, 'reopen.mjs'), readFileSync(join(js, 'minigames/person-chat/person-chat-reopen.js'), 'utf8'));
+  const R = await import(pathToFileURL(join(tmp, 'reopen.mjs')).href);
+  const { refreshReopenedChoices, snapVars, collectSteps, choiceOwnerKnot, rememberShownText, forgetShownText, closedByExit } = R;
+  const totals = { inks: 0, reopens: 0, errors: 0, choiceDiffs: 0, oldOnlyWrites: 0, changed: 0, refreshed: 0, unchanged: 0, kept: {}, phoneSkipped: 0, postExit: 0 };
+  const diffClasses = {}; // class -> { n, samples: [] } for choice lists that differ with no old-path write
+  // What the engine's isGlobalVariable would say: scenario-declared globals (missions.json, where the mission is
+  // listed) or the global_ prefix; for a scenario missions.json lacks (eh_lodge, labs), a VAR whose own comment says "synced global".
+  const meta = JSON.parse(readFileSync(join(dirname(fileURLToPath(import.meta.url)), 'missions.json'), 'utf8'));
+  const phoneStories = new Set();
+  const scenarioGlobals = new Map();
+  for (const [mission, data] of Object.entries(meta)) {
+    scenarioGlobals.set(mission, new Set(Object.keys(data.globals || {})));
+    for (const n of data.npcs || []) if (n.npcType === 'phone' && n.storyPath) phoneStories.add(n.storyPath);
+  }
+  const sharedVars = new Map();
+  const diffs = [];
+  const oldOnly = new Map();
+  const changedVars = new Map();
+  const errorList = [];
+  const files = [];
+  for (const d of dirs) {
+    const abs = d.startsWith('/') ? d : join(REPO, d);
+    const inkDir = join(abs, 'ink');
+    if (!existsSync(inkDir)) continue;
+    for (const f of readdirSync(inkDir).sort()) {
+      if (f.endsWith('.json') && !f.endsWith('.ink.json') && existsSync(join(inkDir, f.replace(/\.json$/, '.ink')))) files.push(join(inkDir, f));
+    }
+  }
+  for (const file of files) {
+    const sc = file.split('/').slice(-3, -2)[0];
+    if (scenarioGlobals.has(sc)) continue;
+    const seen = sharedVars.get(sc) || new Map();
+    // an ink that says so in its own VAR comment ("// Synced scenario global", "synced global") declares a global;
+    // the same name in several NPC inks is NOT enough (hub_quiet is ink-local in every one of them)
+    for (const m of readFileSync(file.replace(/\.json$/, '.ink'), 'utf8').matchAll(/^VAR\s+(\w+)[^\n]*?\/\/[^\n]*synced[^\n]*global/gim)) seen.set(m[1], 2);
+    sharedVars.set(sc, seen);
+  }
+  const load = async (text, id) => { const e = new InkEngine(id); e.loadStory(text); e.story.onError = () => {}; return e; };
+  const entriesOf = story => {
+    const out = [];
+    for (const [k, c] of story.mainContentContainer.namedContent) {
+      if (k === 'global decl') continue;
+      out.push(k);
+      if (c.namedOnlyContent) for (const sk of c.namedOnlyContent.keys()) out.push(`${k}.${sk}`);
+    }
+    return out;
+  };
+  for (const file of files) {
+    const rel = file.slice(REPO.length + 1);
+    const text = readFileSync(file, 'utf8').replace(/^﻿/, '');
+    let probe;
+    try { probe = await load(text, 'probe'); } catch (e) { errorList.push(`${rel}: load: ${e.message}`); totals.errors++; continue; }
+    if (phoneStories.has(rel)) { totals.phoneSkipped++; continue; } // person-chat never runs a phone ink
+    const sc = file.split('/').slice(-3, -2)[0];
+    const declared = scenarioGlobals.get(sc);
+    const shared = sharedVars.get(sc);
+    const isGlobal = n => n.startsWith('global_') || (declared ? declared.has(n) : (shared?.get(n) || 0) >= 2);
+    const allNames = Object.keys(snapVars(probe.story));
+    const names = allNames.filter(isGlobal); // only these are synced from the game; the rest are ink-local and stay as saved
+    const mutable = names.filter(n => ['boolean', 'number'].includes(typeof snapVars(probe.story)[n]));
+    const entries = entriesOf(probe.story);
+    totals.inks++;
+    for (let w = 0; w < WALKS; w++) {
+      const id = `rc_${totals.inks}`;
+      let eng;
+      try { eng = await load(text, id); } catch (e) { totals.errors++; errorList.push(`${rel}: load: ${e.message}`); break; }
+      let story = eng.story;
+      forgetShownText(id);
+      const gs = snapVars(story); // the "synced" values the player's game holds
+      const note = steps => { for (const s of steps) if (s.text && s.text.trim()) rememberShownText(id, s.text, s.tags); };
+      try {
+        const entry = (w === 0 && entries.includes('start')) ? 'start' : pick(entries);
+        story.ChoosePathString(entry);
+        note(collectSteps(story, 60).steps);
+      } catch (e) { continue; }
+      for (let s = 0; s < STEPS; s++) {
+        story = eng.story;
+        if (!story.currentChoices.length || (story.state.callStack?.depth ?? 1) > 1) break;
+        // a rest right after an #exit_conversation: the game marks closedByExit and takes a fresh visit, the helper never runs
+        if (closedByExit(id)) { totals.postExit++; break; }
+        const n = 1 + Math.floor(rand() * 3);
+        const moved = new Set();
+        for (let i = 0; i < n && mutable.length; i++) {
+          const g = pick(mutable);
+          gs[g] = typeof gs[g] === 'boolean' ? true : gs[g] + 1;
+          moved.add(g);
+        }
+        void story.currentChoices;
+        let saved;
+        try { saved = story.state.ToJson(); } catch (e) {
+          // inkjs cannot serialise this walk's state (a forced global it cannot wrap): skip the walk, report it
+          totals.unsavable = (totals.unsavable || 0) + 1;
+          if (!totals.unsavableFirst) totals.unsavableFirst = `${rel}: ${String(e.message).slice(0, 80)} (forced: ${[...moved].join(',')})`;
+          break;
+        }
+        // the old path: restore, sync, re-run the owning knot with everything live
+        let oldChoices = null, oldWrites = [];
+        try {
+          const o = await load(text, 'old');
+          o.story.state.LoadJson(saved);
+          for (const g of names) if (g in gs) o.story.variablesState[g] = gs[g];
+          const pre = snapVars(o.story);
+          const knot = choiceOwnerKnot(o.story);
+          if (knot) { o.story.ChoosePathString(knot); collectSteps(o.story, 60); }
+          oldChoices = o.story.currentChoices.map(c => c.text);
+          const post = snapVars(o.story);
+          oldWrites = names.filter(g => !Object.is(pre[g], post[g]));
+        } catch (e) { /* the old path cannot run from here: nothing to compare */ }
+        // the helper, on a fresh load as the minigame does (restore, sync, then the helper)
+        const n2 = await load(text, `${id}n`);
+        n2.story.state.LoadJson(saved);
+        for (const g of names) if (g in gs) n2.story.variablesState[g] = gs[g];
+        const pre2 = snapVars(n2.story);
+        let r;
+        try {
+          r = refreshReopenedChoices({ npcId: id, story: n2.story, engine: n2, savedJson: saved, isGlobal });
+        } catch (e) { totals.errors++; errorList.push(`${rel}: helper threw: ${e.message}`); break; }
+        totals.reopens++;
+        if (r.mode === 'kept') totals.kept[r.reason] = (totals.kept[r.reason] || 0) + 1;
+        else totals[r.mode] = (totals[r.mode] || 0) + 1;
+        const post2 = snapVars(n2.story);
+        const newWrites = names.filter(g => !Object.is(pre2[g], post2[g]));
+        const newChoices = n2.story.currentChoices.map(c => c.text);
+        if (r.mode === 'changed') for (const g of r.genuineGlobals || []) changedVars.set(`${rel}:${g}`, (changedVars.get(`${rel}:${g}`) || 0) + 1);
+        if (oldChoices && JSON.stringify(oldChoices) !== JSON.stringify(newChoices)) {
+          totals.choiceDiffs++;
+          const knot = choiceOwnerKnot(n2.story) || '?';
+          const gating = oldWrites.filter(g => !moved.has(g));
+          const line = `${rel} @${knot}: old ${JSON.stringify(oldChoices).slice(0, 120)} new ${JSON.stringify(newChoices).slice(0, 120)}${gating.length ? ` (old knot top wrote ${gating.join(', ')})` : ' (NO old write: check)'}`;
+          diffs.push(line);
+          if (!gating.length) {
+            // Z: a blank button (a defect); B: the helper kept the saved list (positional: the old path jumped to the knot top);
+            // E: the helper entered the rest and the list still differs from the old knot-top run (positional); F: not explained
+            const cls = (oldChoices.concat(newChoices)).some(t => !String(t).trim()) ? 'Z blank choice'
+                : r.mode === 'kept' ? `B kept (${r.reason})` : 'E entered, list differs from the knot-top run';
+            const c = diffClasses[cls] || (diffClasses[cls] = { n: 0, samples: [] });
+            c.n++;
+            if (c.samples.length < 4) c.samples.push(line);
+          }
+        }
+        for (const g of oldWrites) {
+          if (moved.has(g) || newWrites.includes(g)) continue;
+          totals.oldOnlyWrites++;
+          oldOnly.set(`${rel}:${g}`, (oldOnly.get(`${rel}:${g}`) || 0) + 1);
+        }
+        // carry on from the helper's story, as the player would
+        eng = n2;
+        story = n2.story;
+        if (r.result) note([{ text: r.result.text, tags: r.result.tags }]);
+        if (!story.currentChoices.length) break;
+        try {
+          story.ChooseChoiceIndex(Math.floor(rand() * story.currentChoices.length));
+          note(collectSteps(story, 60).steps);
+          const now = snapVars(story);
+          for (const g of names) if (!moved.has(g) && !Object.is(now[g], gs[g])) gs[g] = now[g];
+        } catch (e) { break; }
+      }
+    }
+  }
+  const top = (m, k = 12) => [...m.entries()].sort((a, b) => b[1] - a[1]).slice(0, k).map(([key, c]) => `   ${c}x ${key}`);
+  quiet(`\n== --person: ${totals.inks} inks, ${totals.reopens} reopens`);
+  quiet(`   modes: unchanged ${totals.unchanged}, refreshed ${totals.refreshed}, changed ${totals.changed}, kept ${JSON.stringify(totals.kept)}`);
+  quiet(`   errors: ${totals.errors}`);
+  quiet(`   walks skipped because inkjs could not save the state: ${totals.unsavable || 0}${totals.unsavableFirst ? ` (first: ${totals.unsavableFirst})` : ''}`);
+  errorList.slice(0, 10).forEach(e => quiet(`   ERROR ${e}`));
+  quiet(`   choice lists that differ from the old path: ${totals.choiceDiffs} (expected only where the old knot top wrote a gating var)`);
+  const noWrite = diffs.filter(d => d.includes('NO old write'));
+  quiet(`   of those, with no old-path write to explain them: ${noWrite.length}`);
+  quiet(`   skipped: ${totals.phoneSkipped} phone inks; ${totals.postExit} rests right after an exit (closedByExit: a fresh visit, no helper)`);
+  for (const [cls, c] of Object.entries(diffClasses).sort((a, b) => b[1].n - a[1].n)) {
+    quiet(`   class ${cls}: ${c.n}`);
+    c.samples.forEach(s => quiet(`      DIFF ${s}`));
+  }
+  quiet(`   writes the old path made that the helper did not: ${totals.oldOnlyWrites} (top vars)`);
+  top(oldOnly).forEach(l => quiet(l));
+  quiet(`   changed reopens by genuine var (top):`);
+  top(changedVars).forEach(l => quiet(l));
+  process.exit(totals.errors ? 1 : 0);
+}
+
+if (missionsFile === '--person') await personMode(only);
+const missions = JSON.parse(readFileSync(missionsFile, 'utf8'));
 
 const sync = story => {
   for (const [k, v] of Object.entries(window.gameState.globalVariables)) {
