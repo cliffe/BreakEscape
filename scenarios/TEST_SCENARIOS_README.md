@@ -298,6 +298,15 @@ One room. The player starts with the HUD phone (contact `tipster`). The `ambushe
 5. Hostile left up elsewhere: the rule is "nothing chasing you and no awake hostile in your room", so one left awake in another room does not hold the chat. No second hostile ships in the scenario (one room). To see it, after the game loads run in the console `npcHostileSystem.isNPCHostile = (o => id => id === 'ghost' || o(id))(npcHostileSystem.isNPCHostile.bind(npcHostileSystem)); npcBehaviorManager.behaviors.set('ghost', { npcId: 'ghost', currentState: 'idle', roomId: 'elsewhere', update() {} })`, then repeat steps 1 to 3: same result. A hostile awake in your own room, or one chasing you from anywhere, keeps the hold.
 Unit cover: `test/js/phone-defer-combat.test.mjs` (the tests after "the last hostile is knocked out").
 
+## test_npc_walk_in_out case (j): far leaver, shut-door approach point (20 Dec 2026)
+A regression case for `goTo` in `npc-walk.js`. A walker leaving through a shut door first goes to a point one tile from the door, towards where she stands. For an NPC far off the door's axis that point fell in the wall band and snapped to the void behind the wall: "No path found", a stall, then a fade in place. `doorApproachPoint` now keeps the point on the room floor.
+1. Start a fresh game of `test_npc_walk_in_out`. The far leaver (Far Leaver) stands in the ward's bottom-left corner.
+2. Go north into the ward, do not open the store door, and press SEND FAR LEAVER.
+3. Expected: she walks along the floor to the store door, opens it, goes through and is hidden. She never crosses a wall or fades in place.
+4. Before the fix she stayed in the corner and faded where she stood (logs: `No path found`).
+5. No floor tile in reach (not reachable in this scenario): a `[npc-walk] ... no floor tile near the shut door` warning, and the old approach point is used.
+Unit cover: `test/js/npc-walk-door-approach.test.mjs`.
+
 ---
 
 ---
