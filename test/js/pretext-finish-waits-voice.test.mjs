@@ -105,7 +105,7 @@ for (const shape of ['person', 'phone', 'phone-ui']) {
     test(`${shape}: no card while the voice plays, card once it ends (main: card at once)`, async () => {
         const { mg, handle, voice } = await chat({ shape });
         voice.playing = true;
-        mg.showConversationOverMessage('(Conversation ended - press ESC to close)');
+        mg.showConversationOverMessage('(Conversation ended - press Space or ESC to close)');
         assert.equal(handle.finished, true);
         assert.equal(mg.gameResult.outcome, 'walked_away', 'gameResult is final at once');
         await sleep(100);
@@ -153,8 +153,8 @@ test('a repeat showConversationOverMessage and the 2 s disableClose close leave 
     const { mg, voice, rec } = await chat();
     voice.playing = true;
     mg.showConversationOverMessage('first');
-    mg.showConversationOverMessage('(Conversation ended - press ESC to close)');
-    assert.ok(!rec.shown.some((t) => /press ESC/.test(t)), 'no ESC line on a pretext');
+    mg.showConversationOverMessage('(Conversation ended - press Space or ESC to close)');
+    assert.ok(!rec.shown.some((t) => /press Space or ESC/.test(t)), 'no ESC line on a pretext');
     await sleep(2300);
     assert.deepEqual(rec.completes, [], 'the 2 s auto-close did not run');
     assert.equal(card(), null, 'still waiting');
@@ -277,7 +277,7 @@ test('phone back button during the outcome line: voice stopped, card drawn withi
 test('showConversationOverMessage on a finished pretext never shows the ESC line', () => {
     const shown = [];
     const stub = { _pretext: { finished: true, finish() { throw new Error('no second finish'); } }, ui: { showDialogue: (t) => shown.push(t) }, params: { disableClose: true }, gameState: { isActive: true }, complete() { shown.push('complete'); } };
-    PersonChatMinigame.prototype.showConversationOverMessage.call(stub, '(Conversation ended - press ESC to close)');
+    PersonChatMinigame.prototype.showConversationOverMessage.call(stub, '(Conversation ended - press Space or ESC to close)');
     assert.deepEqual(shown, []);
 });
 

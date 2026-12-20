@@ -1,5 +1,5 @@
 // m01 deploy-gate blocker B1 (game 9857): talk to Derek early, reload, read the archive,
-// talk to Derek: "(End of conversation - press ESC to exit)" every time, so confront_derek
+// talk to Derek: "(End of conversation - press Space or ESC to exit)" every time, so confront_derek
 // could not start. The server keeps an NPC's ink variables, never a story position; on load
 // importNpcInkVariables seeds a variables-only state, and person-chat skipped the restart
 // because Derek has restartOnRetalk:false, leaving a story with no position.
@@ -46,7 +46,7 @@ const fatimaJson = inkText('scenarios/m01_first_contact/ink/m01_npc_fatima_begum
 
 const OPENING = 'Still auditing? You\'ve been busy.';
 const STALE = 'Oh, you must be the IT contractor. Security audit, right?';
-const END = '(End of conversation - press ESC to exit)';
+const END = '(End of conversation - press Space or ESC to exit)';
 
 // The m01 globals Derek's ink reads (scenario globalVariables)
 function setGlobals(values) {

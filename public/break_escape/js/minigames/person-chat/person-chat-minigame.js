@@ -103,6 +103,10 @@ export class PersonChatMinigame extends MinigameScene {
         this.lastResult = null; // Store last continue() result for choice handling
         this.isClickThroughMode = false; // If true, player must click to advance between dialogue lines (starts in AUTO mode)
         this.pendingContinueCallback = null; // Callback waiting for player click in click-through mode
+        this._lineSeq = 0; // One per line shown by displayDialogueBlocksSequentially
+        this._awaitingAdvanceSeq = null; // The line that is shown but not yet scheduled to advance
+        this._skipQueuedFor = null; // A Skip pressed on that line before it was scheduled
+        this._conversationOverAt = 0; // When the final "Conversation ended" line went up (0 = not up)
         this.isProcessingDialogue = false; // PHASE 0: State locking to prevent race conditions during dialogue advancement
         this.pendingKnotJump = null; // Knot to jump to after current dialogue sequence completes
         this.isResumedConversation = false; // Saved story state restored this session (a reopen)
@@ -427,6 +431,18 @@ export class PersonChatMinigame extends MinigameScene {
      * Auto-advance (audio-based timing) remains active for subsequent lines.
      */
     handleContinueButtonClick() {
+        // On the final line there is nothing to advance: Space, Continue or a tap closes,
+        // after a beat so a held or fast-skipping Space cannot close it unseen.
+        if (this._conversationOverAt && !this.pendingContinueCallback && this.ui.getChoiceButtons().length === 0) {
+            if (Date.now() - this._conversationOverAt < 400) return;
+            if (this.params.disableClose === true) {
+                if (this.gameState.isActive) this.complete(true);
+            } else {
+                this.closeByPlayer();
+            }
+            return;
+        }
+
         // Stop TTS for the current line
         if (this.ttsManager) this.ttsManager.stop();
 
@@ -441,8 +457,14 @@ export class PersonChatMinigame extends MinigameScene {
             const callback = this.pendingContinueCallback;
             this.pendingContinueCallback = null;
             callback();
+        } else if (this._awaitingAdvanceSeq != null && this._awaitingAdvanceSeq === this._lineSeq) {
+            // The line is up but its advance is not scheduled yet (voice still loading):
+            // remember the Skip for scheduleDialogueAdvance.
+            this._skipQueuedFor = this._lineSeq;
         }
-    }    /**
+    }
+
+    /**
      * Toggle between automatic timing and click-through mode
      */
     toggleClickThroughMode() {
@@ -470,9 +492,25 @@ export class PersonChatMinigame extends MinigameScene {
      * @param {number} delay - Delay in milliseconds (ignored in click-through mode)
      */
     scheduleDialogueAdvance(callback, delay = DIALOGUE_AUTO_ADVANCE_DELAY) {
+        // A Skip pressed while this line was waiting for its voice runs the advance at once
+        const skipNow = this._skipQueuedFor != null && this._skipQueuedFor === this._lineSeq
+            && this._awaitingAdvanceSeq === this._lineSeq;
+        this._skipQueuedFor = null;
+        this._awaitingAdvanceSeq = null;
+
         // Always store the callback function itself
         this.pendingContinueCallback = callback;
-        
+
+        if (skipNow) {
+            if (this.autoAdvanceTimer) {
+                clearTimeout(this.autoAdvanceTimer);
+                this.autoAdvanceTimer = null;
+            }
+            this.pendingContinueCallback = null;
+            callback();
+            return;
+        }
+
         if (this.isClickThroughMode) {
             // In click-through mode, wait for button click to execute callback
             console.log(`⏱️ scheduleDialogueAdvance: Stored callback for click-through mode`);
@@ -844,7 +882,7 @@ export class PersonChatMinigame extends MinigameScene {
                 // Reached on re-talk to a restartOnRetalk:false NPC whose story had ended in
                 // this session, or whose restarted ink ends at once (a guard on a synced
                 // global, e.g. m01 Derek after the confrontation, once reloaded).
-                this.showConversationOverMessage('(End of conversation - press ESC to exit)');
+                this.showConversationOverMessage('(End of conversation - press Space or ESC to exit)');
                 console.log('🏁 Story has reached an end point');
                 return;
             }
@@ -1638,7 +1676,7 @@ export class PersonChatMinigame extends MinigameScene {
                     if (this.inkEngine && this.inkEngine.story) {
                         npcConversationStateManager.saveNPCState(this.npcId, this.inkEngine.story);
                     }
-                    this.showConversationOverMessage('(Conversation ended - press ESC to close)');
+                    this.showConversationOverMessage('(Conversation ended - press Space or ESC to close)');
                     console.log('🏁 Story has reached an end point');
                 } else if (result.canContinue) {
                     // No text but more content available - get next line
@@ -1670,7 +1708,7 @@ export class PersonChatMinigame extends MinigameScene {
                     if (this.inkEngine && this.inkEngine.story) {
                         npcConversationStateManager.saveNPCState(this.npcId, this.inkEngine.story);
                     }
-                    this.showConversationOverMessage('(Conversation ended - press ESC to close)');
+                    this.showConversationOverMessage('(Conversation ended - press Space or ESC to close)');
                     console.log('🏁 Story has reached an end point');
                 } else if (result.canContinue) {
                     // No visible text but more content available - get next line
@@ -1871,7 +1909,7 @@ export class PersonChatMinigame extends MinigameScene {
                     if (this.inkEngine && this.inkEngine.story) {
                         npcConversationStateManager.saveNPCState(this.npcId, this.inkEngine.story);
                     }
-                    this.showConversationOverMessage('(Conversation ended - press ESC to close)');
+                    this.showConversationOverMessage('(Conversation ended - press Space or ESC to close)');
                     console.log('🏁 Story has reached an end point');
                 }, 1000);
             } else if (originalResult.choices && originalResult.choices.length > 0) {
@@ -1947,7 +1985,7 @@ export class PersonChatMinigame extends MinigameScene {
                     if (this.inkEngine && this.inkEngine.story) {
                         npcConversationStateManager.saveNPCState(this.npcId, this.inkEngine.story);
                     }
-                    this.showConversationOverMessage('(Conversation ended - press ESC to close)');
+                    this.showConversationOverMessage('(Conversation ended - press Space or ESC to close)');
                     console.log('🏁 Story has reached an end point');
                     if (this._inkLaunchWaiting(nextLine.tags)) window.inkMinigameLaunch.flush();
                 }
@@ -2004,6 +2042,9 @@ export class PersonChatMinigame extends MinigameScene {
             block.isNarrator || false, // isNarrator
             block.narratorCharacter || null // narratorCharacter
         );
+        this._lineSeq++;
+        this._awaitingAdvanceSeq = this._lineSeq;
+        this._conversationOverAt = 0;
         rememberNpcLine(this.npcId, { text: line, speaker: block.speaker, isNarrator: block.isNarrator });
 
         // Auto-advance delay: TTS audio duration if there is audio, else a reading-time
@@ -2041,7 +2082,9 @@ export class PersonChatMinigame extends MinigameScene {
             // Voice starts when the session-resume overlay closes, not under it
             await whenSessionOverlayClosed();
             if (this._cleanedUp || !this.ttsManager) return;
-            const audioDuration = await this.ttsManager.play(ttsSpeakerId, ttsText, { delivery });
+            // A Skip already queued for this line: no voice, the line advances from it
+            const skipQueued = this._skipQueuedFor === this._lineSeq;
+            const audioDuration = skipQueued ? null : await this.ttsManager.play(ttsSpeakerId, ttsText, { delivery });
             // Closed while the line was playing: nothing may advance from here
             if (this._cleanedUp) return;
             // Audio length + buffer; null (no key, fetch or load failure) uses the estimate
@@ -2083,7 +2126,7 @@ export class PersonChatMinigame extends MinigameScene {
                 if (this.inkEngine && this.inkEngine.story) {
                     npcConversationStateManager.saveNPCState(this.npcId, this.inkEngine.story);
                 }
-                this.showConversationOverMessage('(Conversation ended - press ESC to close)');
+                this.showConversationOverMessage('(Conversation ended - press Space or ESC to close)');
                 console.log('🏁 Story has reached an end point');
                 return;
             }
@@ -2136,7 +2179,7 @@ export class PersonChatMinigame extends MinigameScene {
                         if (this.inkEngine && this.inkEngine.story) {
                             npcConversationStateManager.saveNPCState(this.npcId, this.inkEngine.story);
                         }
-                        this.showConversationOverMessage('(Conversation ended - press ESC to close)');
+                        this.showConversationOverMessage('(Conversation ended - press Space or ESC to close)');
                         console.log('🏁 Story has reached an end point');
                     } else {
                         // No text but story isn't ended - wait a bit and show message
@@ -2144,7 +2187,7 @@ export class PersonChatMinigame extends MinigameScene {
                         if (this.inkEngine && this.inkEngine.story) {
                             npcConversationStateManager.saveNPCState(this.npcId, this.inkEngine.story);
                         }
-                        this.showConversationOverMessage('(No more dialogue available - press ESC to close)');
+                        this.showConversationOverMessage('(No more dialogue available - press Space or ESC to close)');
                     }
                 }), readingTimeMs(result.text));
             }
@@ -2170,6 +2213,7 @@ export class PersonChatMinigame extends MinigameScene {
             return;
         }
         this.ui.showDialogue(message, 'system');
+        this._conversationOverAt = Date.now();
         if (this.params.disableClose === true) {
             // Not under the session-resume overlay: the closing line stays up until Resume
             whenSessionOverlayClosed().then(() => setTimeout(() => {

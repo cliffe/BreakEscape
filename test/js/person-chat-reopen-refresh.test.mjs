@@ -577,7 +577,7 @@ test('eh_lodge: resting points inside a tunnel are kept and write nothing (count
 });
 
 // BE0's m01 report: a re-tap about 1 s after a goodbye (`line / #exit_conversation / -> DONE`) opened on
-// "(End of conversation - press ESC to exit)". The deterministic half: at every point in the exit the saved
+// "(End of conversation - press Space or ESC to exit)". The deterministic half: at every point in the exit the saved
 // story must restart and greet, and the closed-by-exit mark must keep the refresh helper out of it.
 test('quick re-tap after #exit_conversation / DONE: restarts and greets at each save point', async () => {
     const json = compile(`VAR settled = false
