@@ -210,3 +210,46 @@ test('interactions.js passes pagerKey into the text-file params', () => {
     const src = readFileSync(new URL('../../public/break_escape/js/systems/interactions.js', import.meta.url), 'utf8');
     assert.match(src, /pagerKey:\s*sprite\.pagerKey\s*\|\|\s*null/);
 });
+
+test('world close: a notice the reader never showed is toasted once', async () => {
+    const f = file('rota', 'rota.txt');
+    setup([f]);
+    await openBox([f]);
+    await click(0);
+    assert.equal(log.alerts.filter(a => /rota\.txt/.test(a.m)).length, 0);
+    window.pendingContainerReturn.takeNoticeShown = false;   // as if the reader had not drawn it
+    await closeViewer();
+    await settle(300);
+    assert.equal(slots().length, 0, 'no empty list reopened');
+    assert.equal(log.alerts.filter(a => /Added rota\.txt to inventory/.test(a.m)).length, 1, 'one toast');
+    assert.equal(adds.length, 1);
+});
+
+test('PC monitor: a file taken at open pages in .pc-file-pager, notice on the monitor line, X returns to the desktop', async () => {
+    const c = MIXED();
+    setup(c);
+    const pcItem = { scenarioData: { id: 'laptop', name: 'Laptop', type: 'pc', locked: false } };
+    await openBox(c, pcItem, false, true);
+    assert.ok(document.querySelector('.pc-monitor'), 'the desktop draws a monitor');
+    const entries = [...document.querySelectorAll('.desktop-icon')];
+    assert.ok(entries.length >= 2, 'the desktop lists the items');
+    const idx = entries.findIndex(e => /rota/.test(e.textContent));
+    entries[idx].click();
+    await settle(400);
+    assert.ok(current().pcScreen, 'the reader is on the monitor');
+    const row = document.querySelector('.pc-file-pager');
+    assert.ok(row, 'paging row in the monitor');
+    assert.equal(document.querySelector('.notes-pager-file-row, .notes-pager-row--file'), null, 'not the free-standing row');
+    assert.match(row.textContent, /of 3/);
+    assert.match(document.querySelector('.pc-file-message').textContent, /Added rota\.txt to inventory/);
+    assert.equal(adds.length, 1);
+    nextBtn().click();
+    await settle(400);
+    assert.equal(fileName(), 'notice.txt');
+    assert.ok(document.querySelector('.pc-file-pager'), 'row still in the monitor after a hand-off');
+    assert.equal(adds.length, 1);
+    await closeViewer();
+    await settle(400);
+    assert.ok(document.querySelector('.pc-monitor'), 'X goes back to the desktop');
+    assert.equal(current()?._sceneType, 'container');
+});
