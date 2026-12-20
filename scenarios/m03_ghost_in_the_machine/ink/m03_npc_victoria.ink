@@ -872,7 +872,7 @@ Victoria Sterling: A desk instead of a cell. Fine.
     // R1 fix (M5): she only knows the player has met him, not what he said to SAFETYNET.
     Victoria Sterling: And Foster. Whatever he's told you, he keeps quiet now, or I'm no use to you.
 }
-Victoria Sterling: You've got my drive. Whatever's on it, I know which week, and where.
+Victoria Sterling: {usb_seen:You've got my drive. Whatever's on it, I know which week, and where.|You've seen what I keep. Whatever it says, I know which week, and where.}
 Narrator: She lets the bag slide off her shoulder onto the desk.
 Victoria Sterling: I don't have the Architect's name. Nobody does. But I have the comms protocol and the rails the money moves on.
 Victoria Sterling: Some of what they bought from me is already installed.
