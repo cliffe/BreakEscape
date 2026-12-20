@@ -348,9 +348,13 @@ test('R5 t16/t17: drive read but undecoded when Danny settles holds the pointer;
     }
     assert.equal(fires('agent_0x99', send, evt(true), { last_move_held: true, victoria_fate: '' }), true);
     for (const i of [holdClose, holdKo]) assert.equal(fires('agent_0x99', i, {}, { ...ok, sterling_pointer_texted: true }), false, 'S2: already pointed, no hold');
-    // t17: the close and KO pointer rows no longer repeat "Everything's off their network"
-    for (const m of hax().filter((m) => (m.eventPattern === 'conversation_closed:danny_foster' || m.eventPattern === 'npc_ko:danny_foster') && m.sendTimedMessage && /last move/.test(m.sendTimedMessage.message))) {
+    // t17: the close and KO pointer rows no longer repeat "Everything's off their network".
+    // R2 N-a: all six senders (draft, roster, usb x close, KO) set sterling_pointer_texted, so any of them blocks a later hold.
+    const senders = hax().filter((m) => (m.eventPattern === 'conversation_closed:danny_foster' || m.eventPattern === 'npc_ko:danny_foster') && m.sendTimedMessage && /last move/.test(m.sendTimedMessage.message));
+    assert.equal(senders.length, 6, 'three close and three KO senders');
+    for (const m of senders) {
         assert.equal(m.sendTimedMessage.message, "She's your last move.");
+        assert.equal(m.setGlobal && m.setGlobal.sterling_pointer_texted, true, 'S2: every sender sets sterling_pointer_texted');
     }
 });
 test('PX-A: Danny exposed or left, then knocked out with the FTP flag: one "sale" text on that route, not two', () => {

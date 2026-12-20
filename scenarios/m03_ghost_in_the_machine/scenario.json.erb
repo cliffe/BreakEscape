@@ -1805,7 +1805,7 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
               "setGlobal": { "last_move_held": true }
             },
             {
-              "_comment": "R1 t2: after the held decode, the pointer to Sterling. On the not-distcc-last route the latch never sets, because revelation_heard fires before night_confrontation_ready. Appended last.",
+              "_comment": "R1 t2: after the held decode, the pointer to Sterling. On the not-distcc-last route the latch never sets, because revelation_heard fires before night_confrontation_ready. m03 polish R1 (S1): yields to last_move_held_short, whose decode row (appended last) sends the short text. Appended last.",
               "eventPattern": "global_variable_changed:directive_decoded",
               "condition": "value === true && globalVars.last_move_held === true && globalVars.last_move_held_short !== true && globalVars.victoria_ko !== true && globalVars.victoria_fate === '' && globalVars.sterling_gone !== true && globalVars.sterling_clock_armed !== true && globalVars.debrief_played !== true",
               "onceOnly": true,
