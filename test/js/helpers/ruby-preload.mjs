@@ -61,6 +61,7 @@ function alive(pid) {
 // The server leads its own process group, so a case still running in a fork goes with it.
 function killServer(s) {
     s.dead = true;
+    if (s.reaped) return; // its pid, and so its group id, may belong to someone else by now
     try { process.kill(-s.pid, 'SIGKILL'); } catch { /* gone */ }
 }
 
@@ -76,7 +77,7 @@ function startServer(env, cwd) {
     child.unref();
     const s = { dir, child, pid: child.pid, dead: !child.pid || !existsSync(join(dir, 'req')), seq: 0 };
     child.on('error', () => { s.dead = true; }); // ruby not found: real spawns report it
-    child.on('exit', () => { s.dead = true; });
+    child.on('exit', () => { s.dead = true; s.reaped = true; });
     return s;
 }
 
@@ -109,10 +110,14 @@ process.on('exit', () => {
     }
 });
 
-// The first scripts/ file the script requires must be the validator: a script that requires one of its parts
-// first is checking that the part loads on its own, which a warm server cannot show.
-const requiresValidator = (script) => typeof script === 'string'
-    && /^validate_scenario(?:\.rb)?$/.test(/require(?:_relative)?\s*\(?\s*["'][^"']*scripts\/([^"']+)["']/.exec(script)?.[1] ?? '');
+// The first scripts/ file the script requires must be this checkout's validator, the one the server loaded: a
+// script that requires one of its parts first is checking that the part loads on its own, which a warm server
+// cannot show, and another checkout's copy would load beside this one.
+const requiresValidator = (script) => {
+    if (typeof script !== 'string') return false;
+    const path = /require\s*\(?\s*["']([^"']*scripts\/[^"']+)["']/.exec(script)?.[1];
+    return path === PRELOAD || path === PRELOAD.replace(/\.rb$/, '');
+};
 
 function eligible(args, opts) {
     if (process.env.RUBY_PRELOAD === '0') return false;

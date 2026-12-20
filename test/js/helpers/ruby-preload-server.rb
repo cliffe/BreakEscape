@@ -23,6 +23,7 @@
 # a rescued exception) says <compiled> for the top frame and goes on into this server's frames. An uncaught
 # exception's message is trimmed and relabelled to read exactly as ruby -e prints it.
 
+require 'fileutils'
 require 'json'
 
 dir, parent_pid, preload = ARGV
@@ -56,6 +57,40 @@ rescue Errno::EPERM
   true
 end
 
+# The test process is gone without its exit handler (a signal or a timeout), so nothing else removes DIR or
+# stops a case still running. The client starts this server as its own process group's leader.
+def exit_orphaned(dir, case_pid = nil)
+  FileUtils.rm_rf(dir)
+  Process.kill('KILL', case_pid) if case_pid
+  Process.kill('KILL', -Process.pid) if Process.getpgrp == Process.pid
+  exit!(0)
+end
+
+# Wait for the case, but go if the test process does: a case that hangs must not keep this server alive.
+def wait_case(pid, dir, parent_pid)
+  polls = 0
+  loop do
+    done = Process.wait2(pid, Process::WNOHANG)
+    return done[1] if done
+
+    sleep 0.002
+    polls += 1
+    exit_orphaned(dir, pid) if (polls % 500).zero? && !parent_alive?(parent_pid)
+  end
+end
+
+# ruby -e prints the cause chain too: trim the server's frames from each, as for the exception itself.
+def trim_backtrace(err, here, seen = {})
+  return if err.nil? || seen[err.object_id]
+
+  seen[err.object_id] = true
+  bt = err.backtrace || []
+  bt = bt.first([bt.size - here, 1].max)
+  # A compiled iseq's top frame is labelled <compiled>; ruby -e calls it <main>.
+  err.set_backtrace(bt.map { |l| l.start_with?('-e:') ? l.sub('<compiled>', '<main>') : l })
+  trim_backtrace(err.cause, here, seen)
+end
+
 def run_child(dir, id, req)
   out = File.join(dir, "#{id}.out")
   err = File.join(dir, "#{id}.err")
@@ -79,10 +114,7 @@ def run_child(dir, id, req)
   rescue Exception => e # rubocop:disable Lint/RescueException -- trim the server's frames, then re-raise
     raise if e.is_a?(SystemExit)
 
-    here = caller_locations(0).size
-    bt = (e.backtrace || []).first([(e.backtrace || []).size - here, 1].max)
-    # A compiled iseq's top frame is labelled <compiled>; ruby -e calls it <main>.
-    e.set_backtrace(bt.map { |l| l.start_with?('-e:') ? l.sub('<compiled>', '<main>') : l })
+    trim_backtrace(e, caller_locations(0).size)
     # Leaving the fork block hands it to ruby's own top-level handling, as at the end of a ruby -e script:
     # the same error message, at_exit handlers, flushed output, and death by the signal for a SignalException.
     raise e
@@ -92,8 +124,7 @@ end
 loop do
   ready = IO.select([fifo], nil, nil, 1)
   unless ready
-    break unless parent_alive?(parent_pid)
-
+    exit_orphaned(dir) unless parent_alive?(parent_pid)
     next
   end
   id = fifo.gets&.strip
@@ -102,7 +133,7 @@ loop do
 
   req = JSON.parse(File.read(File.join(dir, "#{id}.json")))
   pid = fork { run_child(dir, id, req) }
-  _, st = Process.wait2(pid)
+  st = wait_case(pid, dir, parent_pid)
   sig = st.signaled? ? Signal.signame(st.termsig) : nil
   tmp = File.join(dir, "#{id}.status.tmp")
   File.write(tmp, JSON.generate(status: st.exitstatus, signal: sig && "SIG#{sig}"))

@@ -8,7 +8,7 @@ import { spawn, spawnSync } from 'node:child_process';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { tmpdir } from 'node:os';
-import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { rubySync, serverPids, stats } from './helpers/ruby-preload.mjs';
 import { plainRubyEnv } from './helpers/plain-ruby-env.mjs';
 
@@ -79,6 +79,7 @@ test('an exception ends the case as ruby -e does: output flushed, at_exit run, s
   same(`${REQ}at_exit { puts 'at_exit ran' }; raise ArgumentError, 'x'`);
   same(`${REQ}raise Interrupt`);
   same(`${REQ}Process.kill(:TERM, $$); sleep 1`);
+  same(`${REQ}def f; raise 'first'; end\nbegin; f; rescue; raise ArgumentError, 'second'; end`);
 });
 
 // Known differences, which no converted test relies on (each would also fail with RUBY_PRELOAD=0): __dir__ is
@@ -105,6 +106,10 @@ test('anything printed while the validator loads sends the calls to real spawns'
 test('a script that loads a validator part first, or a ruby that cannot start, gets a real spawn', { skip }, async () => {
   same(`require ${JSON.stringify(join(root, 'scripts/validate_social.rb'))}\n${REQ}puts 'order'`, {}, { warm: false });
   same(`${REQ}puts 'no ruby'`, { env: { ...plainRubyEnv(), PATH: '/nonexistent' } }, { warm: false });
+  const other = mkdtempSync(join(tmpdir(), 'p8-other-checkout-'));
+  mkdirSync(join(other, 'scripts'));
+  writeFileSync(join(other, 'scripts/validate_scenario.rb'), "puts 'the other copy'\n");
+  same(`require ${JSON.stringify(join(other, 'scripts/validate_scenario.rb'))}\nputs 1`, {}, { warm: false });
   await new Promise((r) => setTimeout(r, 100)); // the failed server spawn reports its error after the call returns
 });
 
@@ -160,8 +165,8 @@ test('a server that dies during a call gives a real spawn\'s result, not a hang'
   assert.equal(readFileSync(ran, 'utf8'), 'x');
 });
 
-test('the warm ruby goes away with its test process: normal exit, a crash, SIGTERM, SIGKILL', { skip }, async () => {
-  const { mkdtempSync, readFileSync, writeFileSync, rmSync } = await import('node:fs');
+test('the warm ruby goes away with its test process: normal exit, a crash, SIGTERM, SIGKILL, killed mid-case', { skip }, async () => {
+  const { existsSync, mkdtempSync, readFileSync, writeFileSync, rmSync } = await import('node:fs');
   const T = mkdtempSync(join(tmpdir(), 'ruby-preload-orphan-'));
   const helper = new URL('./helpers/ruby-preload.mjs', import.meta.url).href;
   const gone = (pid) => {
@@ -169,13 +174,14 @@ test('the warm ruby goes away with its test process: normal exit, a crash, SIGTE
     try { return /^\S+ \(.*\) Z/s.test(readFileSync(`/proc/${pid}/stat`, 'utf8')); } catch { return true; }
   };
   try {
-    for (const end of ['exit', 'throw', 'SIGTERM', 'SIGKILL']) {
+    for (const end of ['exit', 'throw', 'SIGTERM', 'SIGKILL', 'mid-case']) {
       const script = join(T, `${end}.mjs`);
       writeFileSync(script, `import { rubySync, serverPids } from ${JSON.stringify(helper)};
 const r = rubySync(['-e', ${JSON.stringify(`${REQ}puts 1`)}], { encoding: 'utf8' });
 if (r.stdout !== '1\\n') process.exit(9);
 console.log(JSON.stringify(serverPids()));
 if (${JSON.stringify(end)} === 'throw') throw new Error('crash on purpose');
+if (${JSON.stringify(end)} === 'mid-case') rubySync(['-e', ${JSON.stringify(`${REQ}sleep 60`)}]); // killed during this
 if (${JSON.stringify(end)}.startsWith('SIG')) setInterval(() => {}, 1000); // wait to be killed
 `);
       const child = spawn(process.execPath, [script], { stdio: ['ignore', 'pipe', 'pipe'] });
@@ -188,11 +194,21 @@ if (${JSON.stringify(end)}.startsWith('SIG')) setInterval(() => {}, 1000); // wa
         child.on('exit', () => setTimeout(() => (out.includes('\n') ? null : reject(new Error(`${end}: no pid line`))), 50));
       });
       assert.equal(pids.length, 1, `${end}: one server`);
-      if (end.startsWith('SIG')) child.kill(end);
+      // ruby server.rb DIR PARENT PRELOAD; after 'exit' or 'throw' the server may already be gone.
+      let dir = null;
+      try { dir = readFileSync(`/proc/${pids[0]}/cmdline`, 'utf8').split('\0')[2]; } catch { /* gone */ }
+      if (end === 'mid-case') await new Promise((r) => setTimeout(r, 500));
+      if (end.startsWith('SIG') || end === 'mid-case') child.kill(end === 'mid-case' ? 'SIGKILL' : end);
+      if (end.startsWith('SIG')) assert.ok(dir, `${end}: the server's dir`);
       await new Promise((r) => (child.exitCode !== null || child.signalCode !== null ? r() : child.on('exit', r)));
       const until = Date.now() + 5000;
       while (!gone(pids[0]) && Date.now() < until) await new Promise((r) => setTimeout(r, 100));
       assert.ok(gone(pids[0]), `${end}: warm ruby ${pids[0]} still running after its test process ended`);
+      const groupGone = () => { try { process.kill(-pids[0], 0); return false; } catch { return true; } };
+      while (!groupGone() && Date.now() < until) await new Promise((r) => setTimeout(r, 100));
+      assert.ok(groupGone(), `${end}: a case of warm ruby ${pids[0]} still running`);
+      while (dir && existsSync(dir) && Date.now() < until) await new Promise((r) => setTimeout(r, 100));
+      assert.ok(!dir || !existsSync(dir), `${end}: ${dir} left behind`);
     }
   } finally {
     rmSync(T, { recursive: true, force: true });
