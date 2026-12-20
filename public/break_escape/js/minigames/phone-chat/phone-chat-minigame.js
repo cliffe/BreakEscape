@@ -1509,7 +1509,7 @@ export class PhoneChatMinigame extends MinigameScene {
         }
         // Typed into the open thread, so already read (else the badge sticks after closing)
         this.history.addMessage(line.type, line.text, { read: true });
-        if (line.type !== 'player') this._markLineTyped(line.text);
+        if (line.type !== 'player') this._markLineTyped?.(line.text);   // read floor for #exit_conversation
         if (together) {
             // In the history now: off the pending list while the clip finishes, as _speakCallLine does
             const pending = this._pendingNpcMessages;
