@@ -253,3 +253,24 @@ test('PC monitor: a file taken at open pages in .pc-file-pager, notice on the mo
     assert.ok(document.querySelector('.pc-monitor'), 'X goes back to the desktop');
     assert.equal(current()?._sceneType, 'container');
 });
+
+// ---- Code R1 M1: the add's server round trip -------------------------------------------------
+test('M1: a minigame opened during the add stays open, the return is cleared, one toast', async () => {
+    const c = [file('f1', 'a.txt'), file('f2', 'b.txt')];
+    setup(c);
+    log.addDelayMs = 250;
+    await openBox(c);
+    slots()[0].click();
+    await settle(50);
+    assert.ok(current(), 'the container stays open while the add is out');
+    window.startNotesMinigame({ scenarioData: { id: 'zz', type: 'notes', name: 'Other', text: 'Other text' } }, 'Other text', '');
+    await settle(50);
+    const other = current();
+    assert.ok(other && other !== undefined);
+    await settle(500);
+    assert.equal(current(), other, 'the other minigame is still the open one');
+    assert.equal(log.fileOpens.length, 0, 'the reader did not open over it');
+    assert.equal(window.pendingContainerReturn, null, 'the return is cleared');
+    assert.equal(adds.length, 1, 'the file was taken once');
+    assert.equal(log.alerts.filter(a => /Added a\.txt to inventory/.test(a.m)).length, 1, 'one toast');
+});

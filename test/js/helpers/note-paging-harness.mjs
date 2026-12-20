@@ -35,6 +35,7 @@ put('systems/inventory.js',
     'export async function addToInventory(sprite) {\n' +
     '  adds.push(sprite);\n' +
     '  const L = globalThis.window && globalThis.window.__harnessLog; const d = sprite && sprite.scenarioData;\n' +
+    '  if (L && L.addDelayMs) await new Promise(r => setTimeout(r, L.addDelayMs));\n' +
     '  if (L && L.refuseAdd) return { ok: false, reason: "refused" };\n' +
     '  if (L && d && !/^notes\\d*$/.test(d.type)) { L.taken.add(d.id); L.events.push("item_picked_up:" + d.type); }\n' +
     '  return { ok: true, reason: "added" };\n}\n' +
@@ -82,11 +83,11 @@ const { TextFileMinigame, returnToTextFileAfterNotes } = textMod;
 export const settle = async (ms = 250) => { await new Promise(r => setTimeout(r, ms)); };
 export const note = (id, name, extra = {}) => ({ type: 'notes', id, name, takeable: true, readable: true, text: `Text of ${name}`, ...extra });
 
-export const log = { fetches: [], alerts: [], events: [], taken: new Set(), noteAdds: [], sounds: [], announces: [], returnsToChat: 0, fetchDelayMs: 0, sprites: [], fileOpens: [], refuseAdd: false };
+export const log = { fetches: [], alerts: [], events: [], taken: new Set(), noteAdds: [], sounds: [], announces: [], returnsToChat: 0, fetchDelayMs: 0, addDelayMs: 0, sprites: [], fileOpens: [], refuseAdd: false };
 
 /** Reset the world; serverContents is what the fake server lists (minus what was registered as taken). */
 export function setup(serverContents) {
-    Object.assign(log, { fetches: [], alerts: [], events: [], taken: new Set(), noteAdds: [], sounds: [], announces: [], returnsToChat: 0, sprites: [], fileOpens: [], refuseAdd: false });
+    Object.assign(log, { fetches: [], alerts: [], events: [], taken: new Set(), noteAdds: [], sounds: [], announces: [], returnsToChat: 0, addDelayMs: 0, sprites: [], fileOpens: [], refuseAdd: false });
     window.__harnessLog = log;
     warns.length = 0;
     adds.length = 0;

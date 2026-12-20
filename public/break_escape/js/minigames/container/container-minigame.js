@@ -2734,6 +2734,14 @@ export class ContainerMinigame extends MinigameScene {
      * from another reader of the paging session.
      */
     async openFileReader(item, itemElement, pageOpts = null) {
+        // The first click keeps this window open while the add is out; a second press inside the
+        // round trip would add the file twice (takeItem has the same guard)
+        const firstClick = !pageOpts;
+        const takeSlot = firstClick && item.takeable === true ? (itemElement?.parentElement || null) : null;
+        if (takeSlot?.dataset) {
+            if (takeSlot.dataset.taking) return;
+            takeSlot.dataset.taking = '1';
+        }
         const state = {
             ...this.readerState(item, itemElement),
             itemToTake: null, readerItemId: item.id || null, readerName: item.name,
@@ -2758,7 +2766,7 @@ export class ContainerMinigame extends MinigameScene {
         }
         this.exitReason = 'item';
         window.pendingContainerReturn = state;
-        if (!pageOpts) this.complete(false);
+        if (firstClick && item.takeable !== true) this.complete(false);
 
         if (item.takeable === true) {
             state.takenAtOpen = item;
@@ -2776,6 +2784,24 @@ export class ContainerMinigame extends MinigameScene {
                 state.takeNotice = `Failed to add ${name} to inventory`;
             }
             if (state.pager) state.pager.notice = state.takeNotice;
+
+            // The round trip is over. Something else may have opened, or the return been taken
+            // by another close, while it was out (a mapping on item_picked_up, a knockout, a
+            // room change): then the reader does not open over it. The return is cleared and the
+            // notice said once.
+            const here = window.MinigameFramework?.currentMinigame;
+            const stale = window.pendingContainerReturn !== state || !!(here && here !== this);
+            // 'busy' is this window itself on a first click; another minigame is `stale` above
+            const why = stale ? null : window.containerReturnBlocked?.(null, true);
+            const blocked = !!why && why !== 'busy';
+            if (firstClick && !stale) this.complete(false);
+            if (takeSlot?.dataset) delete takeSlot.dataset.taking;
+            if (stale || blocked) {
+                if (window.pendingContainerReturn === state) window.pendingContainerReturn = null;
+                state.takeNoticeShown = true;
+                window.gameAlert?.(state.takeNotice, 'info', FILE_NOTICE_TITLE, 3000);
+                return;
+            }
         }
 
         const sprite = {
