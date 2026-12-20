@@ -1162,19 +1162,21 @@ password_hints = "Common passwords: Marketing123, Campaign2024, Viral_Dynamics_A
             },
             {
               "eventPattern": "global_variable_changed:derek_confronted",
+              "_comment": "R3 minor: 6000 ms, not 1000, so on the arrest and surrender routes the text lands after Derek's walk-out (he starts 600 ms after the flag) and not over the start of it.",
               "condition": "value === true && globalVars.entropy_reveal_read === true && globalVars.m01_derek_ko !== true",
               "onceOnly": true,
               "sendTimedMessage": {
-                "delay": 1000,
+                "delay": 6000,
                 "message": "Derek's dealt with, and ENTROPY's full picture is in your hands. Use the launch device, then call me for debrief."
               }
             },
             {
               "eventPattern": "global_variable_changed:derek_confronted",
+              "_comment": "R3 minor: 6000 ms, not 1000: see the mapping above.",
               "condition": "value === true && !globalVars.entropy_reveal_read && globalVars.m01_derek_ko !== true",
               "onceOnly": true,
               "sendTimedMessage": {
-                "delay": 1000,
+                "delay": 6000,
                 "message": "Derek's dealt with. You still need to access the ENTROPY encrypted archive in the server room: the full picture is in there. Finish that, then call me."
               }
             },
@@ -1566,12 +1568,12 @@ password_hints = "Common passwords: Marketing123, Campaign2024, Viral_Dynamics_A
               "condition": "globalVars.server_room_entered === true && !globalVars.derek_confronted && !globalVars.derek_fight_triggered && !globalVars.m01_floor_cleared && !globalVars.m01_derek_walk_done && !globalVars.m01_break_room_visited",
               "onceOnly": true, "delayMs": 600,
               "setGlobal": { "m01_derek_walk_seen": true },
-              "walkIn": { "from": { "room": "main_office_area", "x": 8, "y": 3 }, "to": { "x": 1, "y": 3 } },
+              "walkIn": { "from": "hallway_east", "to": { "x": 1, "y": 3 } },
               "bark": "You've been in my server room. I'll want to know why." },
-            { "_comment": "A5 (a): the line has had time to play, so he goes. Hidden at the tile, still in the main office. 6500 ms: the voiced line is about 4.3 s and its bubble stays 0.8 s after the audio; hiding him sooner cut the bubble and the engine showed the rest as a toast (R2 proof).",
+            { "_comment": "A5 (a): the line has had time to play, so he goes. Hidden at the tile, still in the main office. 5400 ms (was 6500, a 1.4 s dead wait in the R3 grading): the voiced line is about 4.3 s and its bubble stays 0.8 s after the audio, so 5.1 s is the floor; hiding him sooner cuts the bubble and the engine shows the rest as a toast (R2 proof). R3 minor: he now walks in from the hallway_east room (string `from`), not a main-office tile, so a player coming in by the IT room door sees him start well away (the tile put him about 110 px off).",
               "eventPattern": "npc_arrived:derek_lawson_walkon",
               "condition": "globalVars.m01_derek_walk_seen === true",
-              "onceOnly": true, "delayMs": 6500,
+              "onceOnly": true, "delayMs": 5400,
               "setGlobal": { "m01_derek_walk_done": true },
               "setVisible": false },
             { "_comment": "A5 (a) reload: a reload mid-walk saves the twin as visible at its start tile. Hide it again; m01_derek_walk_done is set so nothing replays.",
