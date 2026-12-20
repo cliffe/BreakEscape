@@ -1,0 +1,130 @@
+{
+  "scenario_id": "test_ending_warning_once",
+  "scenario_name": "Test: ending warning once per visit",
+  "scenario_brief": "TEST: the ending warning is asked once per visit.\n\nCloser: \"Go on, then.\" asks \"Before the mission ends\" (one optional task open) and the choice menu behind the dialog is hidden. Keep going brings the same menu back with no line replayed; \"Step away from the console first.\" then goes ahead with no second dialog. Leave and talk again: it asks again. HaX (phone): \"Operation resolved, I am ready for the debrief.\" places a call; the Go ahead / Not yet menu is hidden under the warning, and Keep going leaves \"Not yet.\" live.",
+  "endGoal": "Demo only: finish the Closer's debrief.",
+  "startRoom": "office",
+  "startPosition": {
+    "x": 5,
+    "y": 6
+  },
+  "globalVariables": {
+    "wrapped": false
+  },
+  "objectives": [
+    {
+      "_comment": "The mission's conclusion. Without a missionConclusion aim the server refuses /conclude, and the engine clears the commit again. The debrief sets wrapped before the credits.",
+      "aimId": "wrap_up",
+      "title": "Wrap up",
+      "description": "Talk to the Closer.",
+      "status": "active",
+      "order": 1,
+      "missionConclusion": true,
+      "concludeRequires": {
+        "globals": [
+          "wrapped"
+        ]
+      },
+      "conclusionScreen": {
+        "type": "success",
+        "title": "Probe done",
+        "body": "The warning held once."
+      },
+      "tasks": []
+    },
+    {
+      "_comment": "One optional task stays open so the early ask has something to warn about.",
+      "aimId": "extras",
+      "title": "Extras",
+      "description": "Nothing to solve.",
+      "status": "active",
+      "order": 0,
+      "optional": true,
+      "tasks": [
+        {
+          "taskId": "look_around",
+          "title": "Optional: look around the office",
+          "type": "custom",
+          "status": "active"
+        }
+      ]
+    }
+  ],
+  "music": {
+    "events": [
+      {
+        "_comment": "The Closer's debrief closes: credits roll over live gameplay with the Guard still in the room.",
+        "trigger": "conversation_closed:closer",
+        "condition": "globalVars.wrapped === true",
+        "playlist": "victory",
+        "autoStop": true,
+        "fade": true,
+        "credits": [
+          {
+            "text": "MISSION COMPLETE",
+            "style": "title"
+          },
+          {
+            "text": "ENDING WARNING ONCE",
+            "style": "subtitle"
+          },
+          {
+            "text": "THE CLOSER: FILE CLOSED",
+            "style": "entry"
+          }
+        ]
+      }
+    ]
+  },
+  "rooms": {
+    "office": {
+      "type": "room_office",
+      "door_sign": "Office",
+      "connections": {},
+      "npcs": [
+        {
+          "id": "closer",
+          "displayName": "Closer",
+          "npcType": "person",
+          "position": {
+            "x": 5,
+            "y": 4
+          },
+          "spriteSheet": "female_security_guard_v2",
+          "storyPath": "scenarios/test_ending_warning_once/ink/closer.json",
+          "currentKnot": "start"
+        },
+        {
+          "id": "hax",
+          "displayName": "HaX",
+          "npcType": "phone",
+          "storyPath": "scenarios/test_ending_warning_once/ink/hax.json",
+          "avatar": "assets/characters/agent_hax_headshot.png",
+          "phoneId": "player_phone",
+          "currentKnot": "start",
+          "voice": {
+            "name": "Aoede",
+            "style": "Intelligence handler",
+            "language": "en-GB"
+          },
+          "call": {
+            "knot": "debrief_call"
+          }
+        }
+      ],
+      "objects": []
+    }
+  },
+  "startItemsInInventory": [
+    {
+      "type": "phone",
+      "name": "Your Phone",
+      "takeable": true,
+      "phoneId": "player_phone",
+      "npcIds": [
+        "hax"
+      ],
+      "observations": "Your phone. HaX is in the contacts."
+    }
+  ]
+}

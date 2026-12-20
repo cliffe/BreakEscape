@@ -5826,6 +5826,14 @@
     "hax"
    ]
   },
+  "test_ending_warning_once": {
+   "fightDifficulty": "story",
+   "hostile": {},
+   "defaultNpcs": [
+    "closer",
+    "hax"
+   ]
+  },
   "test_event_cascade": {
    "fightDifficulty": "story",
    "hostile": {},

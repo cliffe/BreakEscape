@@ -1,0 +1,10 @@
+{
+  "scenario": "test_ending_warning_once",
+  "start_room": "office",
+  "nodes": [
+
+  ],
+  "edges": [
+
+  ]
+}
