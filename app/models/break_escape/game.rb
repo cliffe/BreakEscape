@@ -1236,6 +1236,12 @@ module BreakEscape
     # room_earned? test): one whose home room is locked, talked to in a leash room the player has
     # reached, is recorded. The leash comes from the scenario only (NpcFrustration#own_npc_leash),
     # never the request or client player_state.
+    # Limits: only an NPC the engine actually walks has a leash here (a non-empty `needs` or
+    # `interests` block, as npc-needs.js register() asks; `needsRooms` alone moves nothing). A room
+    # in `needsAvoidRooms` is never entered, so it is not counted. A walker with no `needsRooms`
+    # allow-list (unleashed, or a deny-list only) is NOT covered: it can roam anywhere, so the old
+    # home-room rule still applies to it. A walker moved by a scenario event keeps the leash of its
+    # scenario entry (see the walker-moved test).
     def npc_talk_encounter_due?(npc_id)
       return false unless npc_id.is_a?(String) && npc_id.present?
       return false if Array(player_state['encounteredNPCs']).include?(npc_id)
@@ -1244,7 +1250,20 @@ module BreakEscape
       return true if placed.any? { |room_id| room_earned?(room_id) }
       return false if placed.empty? # removed, account-only or unknown: no leash either
 
-      Array(own_npc_leash(npc_id)).any? { |room_id| room_earned?(room_id) }
+      walker_leash_rooms(npc_id).any? { |room_id| room_earned?(room_id) }
+    end
+
+    # The rooms a needs walker can be met in: its scenario `needsRooms` minus `needsAvoidRooms`, and
+    # only when the NPC has a non-empty `needs` or `interests` block (else the engine never walks it).
+    def walker_leash_rooms(npc_id)
+      npc = scenario_room_npc(npc_id)
+      return [] unless npc.is_a?(Hash)
+
+      walks = %w[needs interests].any? { |key| npc[key].is_a?(Hash) && npc[key].any? }
+      return [] unless walks
+
+      avoid = npc['needsAvoidRooms'].is_a?(Array) ? npc['needsAvoidRooms'] : []
+      Array(own_npc_leash(npc_id)) - avoid
     end
 
     # Record the encounter when npc_talk_encounter_due?. Adds one id to the existing list (deduped)
@@ -2637,8 +2656,9 @@ module BreakEscape
     # takes it only for an NPC the player can have fought: one standing in a scenario room (no
     # headless record, and not npcType "phone": a phone NPC listed in a room, such as m03's
     # handler holding a keycard, has no sprite to fight), met (its room was served to the player: track_npc_encounters,
-    # which only runs for a room the player may enter), and not koImmune. A hostile NPC follows
-    # the player through doors, but it is met first, in its own room. Used by every KO record
+    # which only runs for a room the player may enter; or, for a needs walker, talked to in a
+    # reached needsRooms leash room: npc_talk_encounter_due?), and not koImmune. A hostile NPC follows
+    # the player through doors, but it is met first, in its own room or its leash. Used by every KO record
     # (update_npc_state!, merge_npc_hostility!, an in-room KO drop) and by every reader.
     def npc_ko_claimable?(npc_id)
       return false unless npc_id.is_a?(String) && !npc_id.empty?
@@ -6477,7 +6497,8 @@ module BreakEscape
     # F19: an NPC eventMapping with `unlockDoor: "<room_id>"` (or a list) lets that
     # NPC open the door through the 'npc' unlock path when the mapping fires. Three
     # layers (SERVER_TRUST_FIX_PLAN.md S4): the mapping is the permission; the
-    # encounter (the NPC's room was served to the player, or a headless email record,
+    # encounter (the NPC's room was served to the player, a needs walker's leash room was
+    # reached and it was talked to there, or a headless email record,
     # as validate_npc_unlock asks) is the sanity check; the room's npcUnlockRequires,
     # read in validate_unlock, is the hard check. Every mapping stays: the server
     # keys mappings by index, and a never-firing one is still the permission.

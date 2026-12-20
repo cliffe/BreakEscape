@@ -3894,8 +3894,8 @@ module BreakEscape
     # GET /ink is what a conversation start fetches. The room GET records the encounter too, but a
     # form POST made straight after a talk can beat it (a race under load), so a helpdesk saw the desk
     # NPC as never met. Record it here, only when the player has reached the NPC's scenario room
-    # (unlocked, the start room or the awareness world room; never a route room) and the NPC is not
-    # yet met (Game#npc_talk_encounter_due?). GET /ink is not in with_game_lock (it is hit often by
+    # (unlocked, the start room or the awareness world room; never a route room), or a room of a
+    # needs walker's needsRooms leash, and the NPC is not yet met (Game#npc_talk_encounter_due?). GET /ink is not in with_game_lock (it is hit often by
     # barks, chatter and mail polling), so the whole eligibility check, a pure read, runs before the
     # lock and the lock is taken only when a write is due; with_lock reloads the row and the check
     # is repeated under it. Never stops the story loading.

@@ -247,6 +247,11 @@ app/models/break_escape/game.rb#strip_delivered_from_ko_npcs!:
   why: only removes held entries from the NPCs in a room answer, which runs before an
     account-only NPC is dropped whole from that answer; it adds nothing and reads no scenario
     record
+app/models/break_escape/game.rb#walker_leash_rooms:
+  action: keep
+  why: looks one NPC up by an id the server holds, only after npc_talk_encounter_due? has
+    found it placed in a room (npc_scenario_room_ids drops an account-only NPC, so it
+    answers with no leash for one)
 app/models/break_escape/helpdesk_access.rb#helpdesk_keyring_entries:
   action: keep
   why: reads accounts or an authored record; an account-only account is an account

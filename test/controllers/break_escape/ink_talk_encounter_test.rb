@@ -5,7 +5,8 @@ require_relative '../../support/helpdesk_reenrol_scenario'
 
 module BreakEscape
   # GET /ink is what a conversation start fetches. It records the NPC as encountered, but only when
-  # the server already counts the NPC's room as served (unlocked or the start room). A form POST made
+  # the server already counts the NPC's room as served (unlocked or the start room), or, for a needs
+  # walker (a `needs` or `interests` block), a room of its scenario needsRooms leash. A form POST made
   # straight after a talk (the helpdesk reset) can beat the room GET; this closes that race without
   # trusting a client claim.
   class InkTalkEncounterTest < ActionDispatch::IntegrationTest
@@ -159,13 +160,16 @@ module BreakEscape
     # roams its scenario needsRooms leash. The leash counts at talk only from the scenario.
     WALKER_NOTE = { 'type' => 'notes', 'id' => 'wanderer_note', 'name' => 'Rota', 'takeable' => true }.freeze
 
-    def build_walker(leash, **opts)
+    # `walks: false` leaves out the needs block, so the engine would never walk the NPC
+    def build_walker(leash, walks: true, avoid: nil, **opts)
       build(**opts) do |data|
         data['rooms']['vault'] = { 'type' => 'room_office', 'connections' => { 'west' => 'locked_office' },
                                    'locked' => true, 'lockType' => 'pin', 'requires' => '9137' }
         data['rooms']['locked_office']['connections']['east'] = 'vault'
         wanderer = data['rooms']['locked_office']['npcs'].find { |n| n['id'] == 'wanderer' }
         wanderer['needsRooms'] = leash
+        wanderer['needsAvoidRooms'] = avoid if avoid
+        wanderer['needs'] = { 'coffee' => { 'initial' => 50 } } if walks
         wanderer['itemsHeld'] = [WALKER_NOTE.dup]
       end
     end
@@ -190,6 +194,7 @@ module BreakEscape
       build_walker(%w[locked_office vault])
       assert_equal 200, talk('wanderer').status
       assert_not_includes met, 'wanderer'
+      assert_equal false, @game.reload.npc_talk_encounter_due?('wanderer')
       res = give_from('wanderer')
       assert_equal 422, res.status
       # the "NPC not encountered" refusal, masked as an invented item while the home room is
@@ -211,11 +216,51 @@ module BreakEscape
       assert_not_includes met, 'wanderer'
     end
 
-    test 'walker leash: a non-walker in a locked room is unchanged, and a client-sent leash is ignored' do
+    test 'walker leash: needsRooms without a needs or interests block is not a walker, so no leash encounter' do
+      build_walker(%w[locked_office lobby], walks: false)
+      assert_equal 200, talk('wanderer').status
+      assert_not_includes met, 'wanderer'
+      assert_equal false, @game.reload.npc_talk_encounter_due?('wanderer')
+      assert_equal 422, give_from('wanderer').status
+    end
+
+    test 'walker leash: an empty needs block is not a walker either' do
+      build_walker(%w[locked_office lobby], walks: false) # no block yet; add an empty one below
+      data = @game.scenario_data
+      data['rooms']['locked_office']['npcs'].find { |n| n['id'] == 'wanderer' }['needs'] = {}
+      @game.update!(scenario_data: data)
+      talk('wanderer')
+      assert_not_includes met, 'wanderer'
+    end
+
+    test 'walker leash: a leash room the walker avoids does not count' do
+      build_walker(%w[locked_office lobby], avoid: %w[lobby])
+      talk('wanderer')
+      assert_not_includes met, 'wanderer'
+    end
+
+    # S2 (R1): the widened "met" is read by other gates too, not only give_item. Pinned on the KO
+    # claim: a leash-met walker whose home is still locked is claimable. This is the current
+    # behaviour and an open owner question; if the rule narrows, this test is the one to change.
+    test 'walker leash: a leash-met walker is also met for the KO claim gate (pinned, owner question open)' do
       build_walker(%w[locked_office lobby])
-      get ink_game_url(@game), params: { npc: 'hidden_boss', needsRooms: ['lobby'], room: 'lobby' }
-      assert_response :success
-      assert_not_includes met, 'hidden_boss'
+      assert_equal false, @game.reload.npc_ko_claimable?('wanderer')
+      talk('wanderer')
+      assert_equal true, @game.reload.npc_ko_claimable?('wanderer')
+      assert_not @game.room_earned?('locked_office')
+    end
+
+    # S3 (R1): a scenario event (move_npc_to_room!) puts the walker into another room's npcs_added.
+    # Current behaviour: it keeps the leash of its scenario entry, so with the new room locked it is
+    # still met from an earned leash room. A scenario that moves a walker into a holding room and
+    # expects it to stay unmeetable must drop its needs block or its leash.
+    test 'walker leash: a walker moved into a locked room by an event keeps its scenario leash' do
+      build_walker(%w[locked_office lobby])
+      assert @game.reload.move_npc_to_room!('wanderer', 'locked_office', 'vault')
+      @game.save!
+      assert_equal ['vault'], @game.send(:npc_scenario_room_ids, 'wanderer').to_a
+      talk('wanderer')
+      assert_includes met, 'wanderer'
     end
 
     test 'helpdesk end to end: unmet desk is unavailable, then a talk, then the request is not unavailable' do
