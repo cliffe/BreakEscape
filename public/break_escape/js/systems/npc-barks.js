@@ -237,6 +237,12 @@ export default class NPCBarkSystem {
         const m = mgrOf();
         return ours(m) && this._voicePlaying(m);
       },
+      // E1: the clip played to its end (not cut, not replaced by another line)
+      finished: () => {
+        if (v.cancelled || v.state !== 'playing') return false;
+        const m = mgrOf();
+        return !!(ours(m) && m.audio && m.audio.ended === true);
+      },
       cancel: () => { v.cancelled = true; stopIfOurs(); }
     };
     if (ttsPromise) {
@@ -983,6 +989,14 @@ export default class NPCBarkSystem {
       // A minigame drains the queue when it closes; a dialog does not, so its watch releases it
       this._watchDialogHold();
       return;
+    }
+    // E1: a line whose voice played to the end was heard in full, and shown in the bubble: not shown
+    // again as a toast. Its follow-up (a gate's hint) was never voiced, so that still goes.
+    // A panel that is open holds the rest for after it closes: the player has not seen it yet.
+    if (voice && voice.finished?.() && !this._shouldDefer(payload)) {
+      const hint = typeof payload.followUp === 'string' ? payload.followUp.trim() : '';
+      if (!hint || !rest || !displayDashes(rest).includes(displayDashes(hint))) return;
+      rest = displayDashes(hint);
     }
     this._toastRemainder(payload, rest, voice);
   }

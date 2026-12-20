@@ -472,6 +472,25 @@ export function hintsLeft(st) {
 
 const wordsIn = (s) => String(s).split(/\s+/).filter(Boolean).length;
 
+// E1: a page on screen this long, a word at a time, has had a fair read (200 words a minute, the
+// toast's own pace, without its 3 s notice allowance: the bubble is over the speaker's head).
+export const PAGE_READ_MS_PER_WORD = 300;
+
+/**
+ * Pure: has the page on screen had its reading time? Then a cut-short bubble does not hand it on
+ * as a toast, which would show the player the same line twice. A page counts from the frame it
+ * was first drawn (st.shownAt, for page st.shownPage), so a bubble that never got a place shows
+ * nothing and its line still goes to the toast. Only line pages count: a follow-up (a gate's
+ * hint) is always handed on whole.
+ */
+export function pageWasRead(st, nowMs) {
+    if (!st || !Array.isArray(st.pages)) return false;
+    const n = st.linePages ?? st.pages.length;
+    const page = st.page || 0;
+    if (page >= n || !st.pages[page] || st.shownPage !== page || !(st.shownAt >= 0)) return false;
+    return nowMs - st.shownAt >= wordsIn(st.pages[page]) * PAGE_READ_MS_PER_WORD;
+}
+
 /** Pure: each page's share of `totalMs` by word count, at least `minMs` a page. */
 export function pageTimes(pages, totalMs, minMs = PAGE_MIN_MS) {
     const counts = pages.map(wordsIn);
@@ -977,7 +996,9 @@ export class NpcWorldBubbles {
         if (!st) return;
         // On a follow-up page: the whole follow-up, not its tail from a mid-sentence break (R4 n1)
         const n = st.linePages ?? st.pages.length;
-        const rest = pagesText(st.pages.slice(st.page < n ? st.page : n));
+        // E1: the page on screen, if it has had its reading time, is not shown again as a toast
+        const read = pageWasRead(st, this.now());
+        const rest = pagesText(st.pages.slice(st.page < n ? (read ? st.page + 1 : st.page) : n));
         this._end(npcId, why, { handOn: false });
         this._note(npcId, 'remainder', { page: st.page, text: rest });
         if (rest) { try { st.onRemainder?.(rest, { why, page: st.page }); } catch (e) { /* never break a frame */ } }
@@ -1139,6 +1160,9 @@ export class NpcWorldBubbles {
             const depth = bubbleDepth();   // follows lighting on or off (R4 n2)
             if (bb.box.depth !== depth) bb.box.setDepth(depth);
             bb.box.setPosition(pos.x, pos.y).setVisible(true);
+            // E1: when this page was first drawn, for pageWasRead
+            const drawn = bark ? this.says.get(id) : null;
+            if (drawn && drawn.shownPage !== drawn.page) { drawn.shownPage = drawn.page; drawn.shownAt = this.now(); }
             bb.box.setAlpha(faint ? FAINT_ALPHA : 1);   // D34: a faint line reads as background
             // m8: the speaker's action icon and thought bubble go in the same frame as the bubble
             // shows (the icon layer updates before this pass)
