@@ -147,9 +147,9 @@ const LINES = [
     ['helpdesk.blocked', null, 'The desk is not taking requests for that account. Try again in 4 minutes.'],
     ['helpdesk.blocked', { 'body.retryIn': 61 }, 'The desk is not taking requests for that account. Try again in 2 minutes.'],
     ['helpdesk.blocked', { 'body.retryIn': 30 }, 'The desk is not taking requests for that account. Try again in 1 minute.'],
-    ['helpdesk.unavailable', null, 'The desk cannot take this request now.'],
-    ['helpdesk.not_found', null, 'The request could not be sent.'],
-    ['helpdesk.bad_request', null, 'The request could not be sent.']
+    ['helpdesk.unavailable', null, 'The desk will not take this request now. You may need to meet whoever runs it first.'],
+    ['helpdesk.not_found', null, 'The request did not go through. Try again. If it keeps happening, reload the game.'],
+    ['helpdesk.bad_request', null, 'The request did not go through. Try again. If it keeps happening, reload the game.']
 ];
 for (const [name, patch, line] of LINES) {
     test(`result line for ${name}${patch ? ' ' + JSON.stringify(patch) : ''}`, async () => {
@@ -217,18 +217,18 @@ test('hostile labels and a hostile password render as text', async () => {
 
 test('a desk with no form, or a client that fails, shows the last line', async () => {
     const { container: c, scene } = open(fakeClient({ formMap: {} }));
-    assert.equal(lineOf(c), 'The request could not be sent.');
+    assert.equal(lineOf(c), 'The request did not go through. Try again. If it keeps happening, reload the game.');
     assert.equal(c.querySelector('.hr-send'), null);
     assert.equal(scene.getTestState().helpdeskRequest.hasForm, false);
     const none = open(null);
-    assert.equal(lineOf(none.container), 'The request could not be sent.');
+    assert.equal(lineOf(none.container), 'The request did not go through. Try again. If it keeps happening, reload the game.');
     const bad = fakeClient({});
     bad.send = async () => { throw new Error('network'); };
     const { container: c2 } = open(bad);
     type(c2, '.hr-username input', 'v.lind');
     c2.querySelector('.hr-send').click();
     await settle();
-    assert.equal(lineOf(c2), 'The request could not be sent.');
+    assert.equal(lineOf(c2), 'The request did not go through. Try again. If it keeps happening, reload the game.');
 });
 
 test('resultLine tolerates a missing or odd body', () => {
