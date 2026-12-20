@@ -1,0 +1,15 @@
+{
+  "scenario": "test_vish_keys",
+  "start_room": "front_office",
+  "nodes": [
+    {
+      "id": "log_helpdesk_audit",
+      "label": "Helpdesk audit<br/>helpdesk_request, account_password_reset",
+      "kind": "note",
+      "optional": false
+    }
+  ],
+  "edges": [
+
+  ]
+}
