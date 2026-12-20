@@ -38,7 +38,7 @@
 { "expect": { "mole_identified": false } },
 { "talk": "phone", "picks": ["Nightshade.", "Nothing right now"] },
 { "expect": { "mole_identified": true, "named_by_hax": true } },
-{ "said": ["Phantom was on a plane", "Nightshade. I trained with him", "Security have walked him down"] },
+{ "said": ["Phantom was on a plane", "Nightshade. I trained with him", "Security have walked him down", "The suite code's in his safe"], "notSaid": ["You finish the chain", "when he can stand", "Suite code's in the Director's safe"] },
 { "tasks": { "name_the_mole": "completed" } },
 { "unlocked": ["confront_the_mole"] },
 { "talk": "phone", "picks": ["Nothing right now"] },

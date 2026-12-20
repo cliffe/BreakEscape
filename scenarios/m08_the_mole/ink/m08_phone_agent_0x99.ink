@@ -293,14 +293,9 @@ That's a miss, and it's on the record. Who was still inside that lab when the pl
 #complete_task:name_the_mole
 #set_global:named_by_hax:true
 #set_global:mole_identified:true
-In at 10:15, out at 11:43. Vector was gone by 10:32, and Phantom was on a plane. #verdict_close
-Nightshade. I trained with him.
-{ - netherton_ko:
-    I'll put it in front of the Director when he can stand.
-- else:
-    I'll put it in front of the Director myself. He won't take it from you tonight.
-}
-You finish the chain.
+// Burst fix (1220): one bubble for what the audit says, then the timed text gives the next step.
+// The old "I'll put it..." and "You finish the chain." repeated what those texts and the scene show.
+In at 10:15, out at 11:43. Vector was gone by 10:32, and Phantom was on a plane. That's Nightshade. I trained with him. #verdict_close
 #exit_conversation
 -> DONE
 

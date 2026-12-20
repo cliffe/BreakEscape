@@ -36,7 +36,7 @@
 { "talk": "phone", "picks": ["I can name the leak", "Nightshade.", "Nothing right now"] },
 { "expect": { "mole_identified": true, "named_by_hax": true } },
 { "tasks": { "name_the_mole": "completed" } },
-{ "said": ["I'll put it in front of the Director myself. He won't take it from you tonight", "Whole chain's in, and it has a name"], "notSaid": ["when he can stand", "Security have walked him down"] },
+{ "said": ["Nightshade. I trained with him", "Whole chain's in, and it has a name"], "notSaid": ["I'll put it in front of the Director", "You finish the chain", "when he can stand", "Security have walked him down"] },
 { "talk": "phone", "picks": ["It's really Nightshade", "Nothing right now"] },
 { "said": ["Get the suite open first. He's waiting at the table. I'll be fine"] },
 { "read": "nightshade_personnel_record" },
