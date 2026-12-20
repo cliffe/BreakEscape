@@ -51,6 +51,6 @@ test('m13: the sweep-finished text no longer promises a bring-in the player may 
 
 test('t2 (R1): the KO call keeps "Not Ghost Protocol." only on the no-fund-call branch', () => {
     const ko = phoneInk.slice(phoneInk.indexOf('=== on_satoshi_ko'));
-    const branch = ko.slice(ko.indexOf('{not reacted_fund:'), ko.indexOf('}', ko.indexOf('{not reacted_fund:')));
+    const branch = ko.slice(ko.indexOf('{not reacted_fund and not ghost_told:'), ko.indexOf('}', ko.indexOf('{not reacted_fund and not ghost_told:')));
     assert.match(branch, /Satoshi's Ghost, the Crypto Anarchists' leader\. Not Ghost Protocol\./);
 });

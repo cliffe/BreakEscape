@@ -1,0 +1,10 @@
+{"steps":[
+{"note":"R5 t5: ring-back call declined ('Not yet'), then the identity file is read and the hub offers Bring me in: the clock is not repeated."},
+{"set": {"briefing_played": true}},
+{"talk": "phone", "knot": "extract_call", "picks": ["Not yet"]},
+{"said": ["twenty minutes out"]},
+{"set": {"architect_identity_found": true}},
+{"talk": "phone", "picks": ["Bring me in"]},
+{"said": ["Police are close now, so whatever you leave is their evidence."], "notSaid": ["twenty minutes out"]},
+{"maxRun": 9}
+]}
