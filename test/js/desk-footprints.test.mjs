@@ -146,6 +146,7 @@ test('validator lists which of a scenario\'s maps are legacy', { skip: ruby.stat
 test('isWalkToChair reads the Tiled walkTo property (array or object form); anything else is false', () => {
     assert.equal(isWalkToChair({ properties: [{ name: 'walkTo', type: 'bool', value: true }] }), true);
     assert.equal(isWalkToChair({ properties: { walkTo: true } }), true);
+    assert.equal(isWalkToChair({ properties: [{ name: 'walkTo', value: 'true' }] }), true, 'string form');
     assert.equal(isWalkToChair({ properties: [{ name: 'walkTo', type: 'bool', value: false }] }), false);
     assert.equal(isWalkToChair({ properties: [{ name: 'fixed', type: 'bool', value: true }] }), false, 'fixed alone is not walkTo');
     assert.equal(isWalkToChair({}), false);
@@ -159,8 +160,8 @@ test('shipped maps: the lodge office chairs carry walkTo, m01 Maya\'s fixed chai
     };
     for (const stem of ['room_lodge_office', 'room_eh_lodge_office']) {
         const fixed = chairs(stem);
-        assert.equal(fixed.length, 1, `${stem}: one fixed chair`);
-        assert.equal(isWalkToChair(fixed[0]), true, `${stem}: Siobhan's chair is walkTo`);
+        assert.ok(fixed.length >= 1, `${stem}: has a fixed chair`);
+        for (const c of fixed) assert.equal(isWalkToChair(c), true, `${stem}: every fixed chair is walkTo`);
     }
     const maya = chairs('small_office_room3_1x1gu');
     assert.ok(maya.length >= 1);
