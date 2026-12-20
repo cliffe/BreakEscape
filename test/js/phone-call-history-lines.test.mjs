@@ -533,6 +533,78 @@ test('item 1: a redial or new ringer open with callViewFrom unset draws none of 
     assert.deepEqual(mg.view, [GREETING]);
 });
 
+test('S2: a resumed forced call redraws this call\'s earlier NPC lines, including the last question, and none from earlier calls', async () => {
+    globalThis.window = { breakEscapeConfig: { gameId: 1 }, npcConversationStateManager: null };
+    const QUESTION = 'What is the asset tag?';
+    const stores = {
+        desk: [
+            { type: 'npc', text: 'Old desk text.', read: true },
+            { type: 'npc', text: 'Need a reset last week.', read: true },
+            { type: 'call', callEvent: 'incoming', text: 'Incoming call, 0:12', read: true },
+            { type: 'npc', text: GREETING, read: true },
+            { type: 'player', text: 'Need a reset.', read: true },
+            { type: 'npc', text: QUESTION, read: true },
+        ],
+    };
+    const npcs = {
+        desk: {
+            id: 'desk', displayName: 'IT desk', storyPath: 'd.json', currentKnot: 'ring_call',
+            storyState: 'saved', preloadedKnot: 'start', voiced: true,
+        },
+    };
+    const mg = callHarness({
+        stores, npcs,
+        params: {
+            voiced: true, ringerCall: { id: 'c2' }, npcId: 'desk',
+            startKnot: null, resume: true, phoneId: 'player_phone',
+        },
+        opening: GREETING,
+    });
+    await mg.openConversation('desk');
+    assert.equal(mg.view.includes('Old desk text.'), false,
+        `resume must not draw an earlier call, got ${JSON.stringify(mg.view)}`);
+    assert.equal(mg.view.includes('Need a reset last week.'), false,
+        `resume must not draw lines from before this call, got ${JSON.stringify(mg.view)}`);
+    assert.equal(mg.view.includes('Incoming call, 0:12'), false,
+        `resume must not draw the previous call row, got ${JSON.stringify(mg.view)}`);
+    assert.ok(mg.view.includes(GREETING),
+        `resume must redraw this call's greeting, got ${JSON.stringify(mg.view)}`);
+    assert.ok(mg.view.includes(QUESTION),
+        `resume must redraw the last question, got ${JSON.stringify(mg.view)}`);
+    assert.deepEqual(mg.view, [GREETING, 'Need a reset.', QUESTION]);
+});
+
+test('S2: a non-resume ringer open still starts at history.length and draws none of this call\'s stored rows', async () => {
+    globalThis.window = { breakEscapeConfig: { gameId: 1 }, npcConversationStateManager: null };
+    const stores = {
+        desk: [
+            { type: 'npc', text: 'Old desk text.', read: true },
+            { type: 'call', callEvent: 'incoming', text: 'Incoming call, 0:12', read: true },
+            { type: 'npc', text: GREETING, read: true },
+            { type: 'npc', text: 'What is the asset tag?', read: true },
+        ],
+    };
+    const npcs = {
+        desk: {
+            id: 'desk', displayName: 'IT desk', storyPath: 'd.json', currentKnot: 'ring_call',
+            storyState: 'saved', preloadedKnot: 'start', voiced: true,
+        },
+    };
+    const mg = callHarness({
+        stores, npcs,
+        params: { voiced: true, ringerCall: { id: 'c3' }, npcId: 'desk', startKnot: 'ring_call', phoneId: 'player_phone' },
+        opening: GREETING,
+    });
+    const stored = stores.desk.length;
+    await openAndType(mg, 'desk');
+    assert.equal(mg.params.callViewFrom, stored,
+        'a fresh ringer open starts at history.length');
+    assert.equal(mg.view.includes('Old desk text.'), false);
+    assert.equal(mg.view.includes('What is the asset tag?'), false,
+        `a new ringer call must not redraw stored rows, got ${JSON.stringify(mg.view)}`);
+    assert.deepEqual(mg.view, [GREETING]);
+});
+
 test('item 1: line-728 on a fresh voiced reopen with no ringer and no start knot shows the thread once the player has spoken', async () => {
     globalThis.window = { breakEscapeConfig: { gameId: 1 }, npcConversationStateManager: null };
     const stores = {
@@ -567,21 +639,26 @@ test('N2: a text-mode open marks the greeting read; the next call still claims i
     await say(mg, GREETING);
     assert.equal(store.filter(r => r.text === GREETING).length, 1,
         'the call claims the read preloaded greeting instead of writing a second copy');
-    assert.equal(store[0].claimed, true, 'the claimed row carries its own flag, independent of read');
+    assert.equal(store.length, 1, 'after markAllRead the next call writes no second greeting row');
+    const reclaim = new PhoneChatHistory('it_desk', {
+        getConversationHistory: () => store,
+        addMessage: (id, type, text, meta = {}) => { store.push({ type, text, ...meta }); },
+    });
+    assert.equal(reclaim.claimPreloadedRepeat('npc', GREETING), store[0],
+        'the claim returns the same greeting row');
 });
 
 test('N2: claim still matches a trailing preloaded row after markAllRead, and a hang-up after the greeting lets the next call reclaim it', async () => {
     const { h, store } = make([{ type: 'npc', text: GREETING, preloaded: true, read: false }]);
     const first = h.claimPreloadedRepeat('npc', GREETING);
-    assert.ok(first, 'first call claims the greeting');
-    assert.equal(store[0].claimed, true);
+    assert.equal(first, store[0], 'first call claims the greeting row');
     h.markAllRead();
     const nextHistory = new PhoneChatHistory('it_desk', {
         getConversationHistory: () => store,
         addMessage: (id, type, text, meta = {}) => { store.push({ type, text, ...meta }); },
     });
     const again = nextHistory.claimPreloadedRepeat('npc', GREETING);
-    assert.ok(again, 'hang-up straight after the greeting lets the next call reclaim the same row');
+    assert.equal(again, store[0], 'hang-up straight after the greeting lets the next call reclaim the same row');
     assert.equal(store.length, 1);
 });
 
@@ -614,7 +691,31 @@ test('N3: close mid-greeting flushes by claiming the preloaded row, not appendin
     assert.equal(await typing, false);
     assert.equal(store.filter(r => r.text === GREETING).length, 1,
         `flush must claim the preloaded greeting, got ${JSON.stringify(store.map(r => r.text))}`);
-    assert.equal(store[0].claimed, true);
+    assert.equal(store.length, 1, 'flush writes no second greeting row');
+    const reclaim = new PhoneChatHistory('it_desk', {
+        getConversationHistory: () => store,
+        addMessage: (id, type, text, meta = {}) => { store.push({ type, text, ...meta }); },
+    });
+    assert.equal(reclaim.claimPreloadedRepeat('npc', GREETING), store[0],
+        'the flush claim returns the same greeting row');
+});
+
+test('N1: flush claim leaves an unseen preloaded greeting unread', () => {
+    const { h, store } = make([{ type: 'npc', text: GREETING, preloaded: true, read: false }]);
+    const { mg } = fakeCall({ history: h, store });
+    mg._flushPendingMessages = flushPending;
+    mg._pendingNpcMessages = [GREETING];
+    mg._flushPendingMessages();
+    assert.equal(store.length, 1, 'flush claims the preloaded greeting instead of appending a copy');
+    assert.equal(store[0].read, false, 'a greeting that never showed stays unread');
+    assert.equal(h.getUnreadCount(), 1, 'the unread badge still counts the unseen greeting');
+});
+
+test('N1: a live claim still marks the shown greeting read', () => {
+    const { h, store } = make([{ type: 'npc', text: GREETING, preloaded: true, read: false }]);
+    const claimed = h.claimPreloadedRepeat('npc', GREETING);
+    assert.equal(claimed, store[0]);
+    assert.equal(store[0].read, true, 'a greeting that showed is marked read');
 });
 
 test('N3: flush still writes a later pending line that is not the preloaded greeting', () => {
@@ -624,7 +725,8 @@ test('N3: flush still writes a later pending line that is not the preloaded gree
     mg._pendingNpcMessages = [GREETING, 'Fill in the form.'];
     mg._flushPendingMessages();
     assert.deepEqual(store.map(r => r.text), [GREETING, 'Fill in the form.']);
-    assert.equal(store[0].claimed, true);
+    assert.equal(store.filter(r => r.text === GREETING).length, 1,
+        'flush claims the greeting and still writes the later line');
 });
 
 test('S5: a plain text thread still draws its history and is not a call screen', async () => {

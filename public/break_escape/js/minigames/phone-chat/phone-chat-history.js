@@ -53,15 +53,16 @@ export default class PhoneChatHistory {
      * with this text; a later row of any type (a missed call, a timed text, a bark) ends
      * that run. The match does not look at `read`: a text-mode open marks the greeting
      * read (`markAllRead`) and the next call must still claim it. When found the row is
-     * matched (once), marked read, given `claimed: true` (its own flag, independent of
-     * `read`), and returned so the caller records nothing new. A later PhoneChatHistory
+     * matched (once), marked read unless `markRead` is false, and returned so the caller
+     * records nothing new. A later PhoneChatHistory
      * (hang-up, then another call) can reclaim the same trailing row. False when the
      * thread has no such row, so a line that is the only copy is always written.
      * @param {string} type - 'npc' for a contact's line; any other type never matches
      * @param {string} text - the line as the story printed it
+     * @param {{ markRead?: boolean }} [opts] - `markRead: false` leaves the row's read flag
      * @returns {Object|false} the claimed history row, or false
      */
-    claimPreloadedRepeat(type, text) {
+    claimPreloadedRepeat(type, text, { markRead = true } = {}) {
         if (type !== 'npc') return false;
         const want = String(text ?? '').trim();
         if (!want) return false;
@@ -73,8 +74,7 @@ export default class PhoneChatHistory {
             const row = rows[i];
             if (row && row.type === 'npc' && !this._claimedPreloaded.has(row) && String(row.text).trim() === want) {
                 this._claimedPreloaded.add(row);
-                row.claimed = true;
-                row.read = true;
+                if (markRead) row.read = true;
                 return row;
             }
         }
