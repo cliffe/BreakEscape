@@ -35,6 +35,7 @@ async function cutByHit(w) {
     await w.advance(700);
     assert.equal(w.ringer.stateOf('caller'), 'connected');
     hitAt = w.win.performance.now();
+    w.ringer.noteHitCut();                // player-damage-interrupt.js tells the ringer just before the close
     endCall(w, {});                       // the damage close: complete(false), no own-path flag
     await w.advance(200);
     return { p, hit: () => { hitAt = w.win.performance.now(); } };
@@ -124,5 +125,74 @@ test('a call that ends by the player\'s own close is not held, and a forced call
         endCall(w, {});
         await w.advance(200);
         assert.equal(emitted(w, 'phone_call_missed:caller'), 1, 'closed by something else: row 32 as before');
+    } finally { w.restore(); }
+});
+
+async function answered(w) {
+    let hitAt = null;
+    w.win.lastPlayerHitAt = () => hitAt;
+    w.nm._handleEventMapping('caller', 'room_entered', ringConfig(), {});
+    await w.advance(300);
+    w.click('.incoming-call-answer');
+    await w.advance(700);
+    assert.equal(w.ringer.stateOf('caller'), 'connected');
+    return { stamp: () => { hitAt = w.win.performance.now(); } };
+}
+
+test('End call within 100 ms of a hit stamp is the player\'s own end: row 25, not held', async () => {
+    const w = makeWorld({ npcs: [npc] });
+    try {
+        const { stamp } = await answered(w);
+        stamp();
+        await w.advance(50);
+        endCall(w);                           // _endedByCall: the End call button
+        await w.advance(5000);
+        assert.equal(w.ringer.stateOf('caller') === 'ringing', false, 'no re-ring');
+        assert.equal(w.calls.started.length, 1);
+        assert.equal(emitted(w, 'phone_call_missed:caller'), 0, 'an own end is no missed call');
+    } finally { w.restore(); }
+});
+
+test('a hit during the Call-ended beat (story finished, close pending) is not held either', async () => {
+    const w = makeWorld({ npcs: [npc] });
+    try {
+        const { stamp } = await answered(w);
+        stamp();
+        await w.advance(50);
+        w.ringer.noteHitCut();                // even if the damage close fires the latch, the own flags win
+        endCall(w, { _endedByCall: true, _callFinished: true });
+        await w.advance(5000);
+        assert.equal(w.ringer.stateOf('caller') === 'ringing', false);
+        assert.equal(w.calls.started.length, 1);
+        assert.equal(emitted(w, 'phone_call_missed:caller'), 0);
+    } finally { w.restore(); }
+});
+
+test('the latch is one-shot: it does not turn a later, unrelated close into a hold', async () => {
+    const w = makeWorld({ npcs: [npc] });
+    try {
+        await answered(w);
+        w.ringer.noteHitCut();                // set, but nothing ends the call
+        await w.advance(5000);
+        endCall(w, {});                       // closed by something else, long after
+        await w.advance(200);
+        assert.equal(emitted(w, 'phone_call_missed:caller'), 1, 'row 32 as before');
+    } finally { w.restore(); }
+});
+
+test('a hit while a call is still ringing (unanswered) holds nothing: it rings out and is missed as today', async () => {
+    const w = makeWorld({ npcs: [npc] });
+    try {
+        let hitAt = null;
+        w.win.lastPlayerHitAt = () => hitAt;
+        w.nm._handleEventMapping('caller', 'room_entered', ringConfig(), {});
+        await w.advance(300);
+        assert.equal(w.ringer.stateOf('caller'), 'ringing');
+        hitAt = w.win.performance.now();
+        await w.advance(500);
+        assert.equal(w.ringer.stateOf('caller'), 'ringing', 'still the same ring, not held');
+        await w.advance(21000);
+        assert.equal(emitted(w, 'phone_call_missed:caller'), 1);
+        assert.equal(w.calls.started.length, 0);
     } finally { w.restore(); }
 });

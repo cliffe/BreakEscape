@@ -74,6 +74,8 @@ export function lastPlayerHitAtWall() {
 
 /** How long after the last hit on the player a fight still counts as on (performance clock ms). */
 export const COMBAT_QUIET_MS = 4000;
+/** A phone opened mid-fight counts as opened in peace again once the last hit on the player is this old. */
+export const OPENED_IN_FIGHT_EXPIRY_MS = COMBAT_QUIET_MS * 2.5;
 /** A chaser that stops chasing keeps the fight on this long (no flicker at the aggro edge). */
 export const COMBAT_LINGER_MS = 1500;
 /** A fight held only by a chaser that is getting nowhere (not reaching the player's room, not moving) stops counting after this long, and stays stopped for the rest of that run: the hit window then rules. */
@@ -336,6 +338,7 @@ export function closeMinigameOnDamage(amount, deps = {}) {
   if (typeof amount !== 'number' || !(amount > 0)) return false;
   lastHitAt = typeof deps.now === 'number' ? deps.now : Date.now();
 
+  const prevHitAtMs = lastPlayerHitAtMs;
   // Stamp first: the ringer reads it from inside the close below (a forced call's re-ring, a hit-cut call)
   lastPlayerHitAtMs = typeof deps.perfNow === 'number'
     ? deps.perfNow
@@ -353,7 +356,11 @@ export function closeMinigameOnDamage(amount, deps = {}) {
 
   // The first hit: this phone or panel was opened in peace (see noteMinigameOpened). One opened during a
   // fight stays open on later hits, whatever the gap between them.
-  const firstHit = current._openedInFight !== true;
+  // The mid-fight record expires: once the previous hit is OPENED_IN_FIGHT_EXPIRY_MS old, the fight is over
+  // and this hit opens a new one, so a phone left open after one fight closes on the first hit of the next.
+  const sinceLastHit = (typeof prevHitAtMs === 'number' && typeof lastPlayerHitAtMs === 'number')
+    ? lastPlayerHitAtMs - prevHitAtMs : 0;
+  const firstHit = current._openedInFight !== true || sinceLastHit >= OPENED_IN_FIGHT_EXPIRY_MS;
 
   // A forced call (disableClose) has no Esc, so it closes like any other minigame;
   // a re-ring mapping brings it back at the unanswered choice (finale F14)
@@ -416,6 +423,12 @@ export function closeMinigameOnDamage(amount, deps = {}) {
 
   // Mark before closing: the failure callbacks run inside complete(false).
   lastDamageCloseAt = typeof deps.now === 'number' ? deps.now : Date.now();
+
+  // A ringer call cut by this hit: tell the ringer so it holds the call and re-rings it after the fight
+  // (a one-shot latch that finishCall reads and clears; any other end of a call leaves it unset).
+  if ((current._sceneType === 'phone-chat' && current.params?.ringerCall) || panelOverCall) {
+    try { (deps.phoneRinger ?? (typeof window !== 'undefined' ? window.phoneRinger : null))?.noteHitCut?.(); } catch (e) { /* the call is then missed as before */ }
+  }
 
   try {
     if (typeof current.complete === 'function') {
