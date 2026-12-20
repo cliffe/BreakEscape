@@ -1,0 +1,30 @@
+{
+ "steps": [
+  {
+   "note": "R5 m9: a missed second exchange no longer opens the third with 'Then let me tell you who pays.'; the third reply varies from the 'I asked...' formula."
+  },
+  {
+   "set": {
+    "exchange_1": "miss",
+    "exchange_2": "miss"
+   }
+  },
+  {
+   "talk": "tesseract",
+   "knot": "exch_3",
+   "picks": [
+    "Hundreds die at six"
+   ]
+  },
+  {
+   "said": [
+    "When I taught, I let students fail and explained afterwards.",
+    "Call me what you like. You still haven't said who does it instead."
+   ],
+   "notSaid": [
+    "Then let me tell you who pays.",
+    "I asked who does the hurting."
+   ]
+  }
+ ]
+}

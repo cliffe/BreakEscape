@@ -1,0 +1,41 @@
+{
+ "steps": [
+  {
+   "note": "R5 t6: 'Not yet.' at the confirm gets 'Then think. Not for long.' and the menu that follows does not offer 'Give me a minute.' again."
+  },
+  {
+   "set": {
+    "vos_secret_known": true,
+    "share_zero_day": "live"
+   }
+  },
+  {
+   "talk": "vos",
+   "picks": [
+    "Your second buyer"
+   ]
+  },
+  {
+   "said": [
+    "Let him go.",
+    "Not yet."
+   ]
+  },
+  {
+   "talk": "vos",
+   "picks": [
+    "Not yet"
+   ]
+  },
+  {
+   "said": [
+    "Then think. Not for long.",
+    "Your second buyer",
+    "You're under arrest, Mr Vos."
+   ],
+   "notSaid": [
+    "Give me a minute."
+   ]
+  }
+ ]
+}

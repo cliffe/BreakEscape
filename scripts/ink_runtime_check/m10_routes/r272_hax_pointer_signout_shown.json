@@ -1,0 +1,33 @@
+{
+ "steps": [
+  {
+   "note": "R5 t9: with the door log already given, the sign-out topic is on the hub, so the pointer still says 'Ask me who signed for the case.'"
+  },
+  {
+   "set": {
+    "whodunit_live": true,
+    "clue_door_log": true,
+    "clue_bench_log": true,
+    "door_log_given": true,
+    "hax_alibi_told": false,
+    "signout_read": false
+   }
+  },
+  {
+   "talk": "phone",
+   "knot": "accuse",
+   "picks": [
+    "Arakawa",
+    "Yes. Them."
+   ]
+  },
+  {
+   "said": [
+    "Ask me who signed for the case. That's how we clear them."
+   ],
+   "notSaid": [
+    "Tell me what the door log showed."
+   ]
+  }
+ ]
+}

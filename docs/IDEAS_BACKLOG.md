@@ -80,6 +80,10 @@ From the phone call mode (2026-11-03; call screen built in 0b078e12), found but 
 - **A call button on a phone contact** (user, 2026-11-03; M). Today tapping a contact always opens the text thread at its `currentKnot`; a call only starts from an event mapping or `timedConversation` with `voiced: true`, or from the pretext card (a desk phone's `callId`, judged calls only). Add a contact-level `phoneCall: { knot, callLabel, requiresGlobal }` that shows a pixel-art handset button (PixelLab, at 2x) on the contact row once the global is set; it opens the same thread as a voiced call at `knot`, and tapping the row still texts. Needs call mode to switch per opening rather than when the phone UI is built, `callStartKnots` to include `phoneCall.knot` so its lines are voiced, and a validator check that the knot exists. Open question: one call per contact, or a list of calls each with its own condition (a different call per mission stage)? Text and call modes share one story, one history and one ink state; a call is an opening of the thread flagged `voiced`, and its lines read back as bubbles afterwards.
 - **A call that diverts into the contact's home hub stays on the call screen** (S). The lines stop being voiced once the ink reaches the home knot, but the call screen stays up. End the call there (back to the contact list or the text thread), or have the validator ask call knots to finish with `#exit_conversation` or `-> END`.
 
+From the person-chat one-line END fix (2026-12-20), found but not built:
+- **A person-chat that opens on tags alone and ends shows "End of conversation"** (S). An opening step with no text, such as `#exit_conversation` then `-> DONE`, skips its tags and shows the end message. Running tags there risks a double run on a reopen, where `spentOnReopen` already flushes them, so it needs its own reopen test. No scenario does this today.
+- **The all-blocks exit close in person-chat skips `markClosedByExit`** (S). The close after the last block (person-chat-minigame.js, near the end of `displayDialogueBlocksSequentially`) doesn't call it, unlike the single-block path. Check whether a re-talk after such a close reopens at the right knot.
+
 From seating (systems/seating.js, 2026-11-05):
 
 - **Standing on a chair reaches high things** (user, 2026-11-05; M). Today standing on a chair (Space from sitting) is cosmetic. Objects marked high (a top shelf, a ceiling tile, a vent, a note pinned high on a wall) could be reachable only while standing on a chair, or let the player see over a partition. Rolling a swivel chair over to stand on it would make it a small puzzle.
@@ -465,8 +469,47 @@ Since 0ba1e2fdaf a feed_fact quest step ticks only when the post was served and 
 ## Talk ends on "press ESC to close" and Space does nothing (EH1, 18 Dec)
 At the end of a conversation the prompt says to press ESC, but Space, which advances every other line, does nothing. Fix (consider): let Space (and tap) close the chat on its final line.
 
-## Knot visit counts reset on reload (MI1 triage, 18 Dec)
-The server saves ink variables only, so a `first_meeting` gate based on visit counts replays the first meeting after a reload. MI1 is fixing about 14 gates in m03 to m09 with a saved VAR (tmp/handover/missions/proofs/visitcount_gates/TRIAGE.md). m01, the eh_lodge, the labs, SIS and CA were not checked. Alternative (consider): the engine saves visit counts itself, sent as deltas so player_state does not grow (see the delta-sync rule).
+## Knot visit counts reset on reload (MI1 triage, 18 Dec; EH2 decision facts, 20 Dec)
+The server saves ink VARs only, so after a reload every visit count in a person-chat story reads 0. That re-opens visit-count gates (a first meeting or a spent beat replays), brings back once-only `*` choices and restarts `{a|b}`, `{&}`, `{~}` and `{!}` sequences. Phone chats are not affected: they already save the whole `story.state.ToJson()` (`game.rb:7731`).
+
+**Per-site fixes, done or in flight.**
+- MI1 fixed about 14 gates in m03 to m09 (tmp/handover/missions/proofs/visitcount_gates/TRIAGE.md).
+- EH2 fixed 3 gates in m01, 2 in the lab_physical_pentest briefing, and the barman, handler and bag gates in eh_lodge (tmp/handover/eh-art/work/visitgates/TRIAGE.md).
+- SIS, CA and the other labs have no visit-count gates.
+
+**Owner decision: (A) the engine saves visit counts, or (B) a saved VAR per site.** The facts are in tmp/handover/eh-art/work/visitgates/ENGINE_FACTS.md.
+
+**Scale.** Counts are lines from a grep, ±15%.
+
+| Group | Once-only `*` choices | Sequence lines |
+|---|---|---|
+| m01 to m09 | 466 | 61 |
+| m10 | 4 | 17 |
+| eh_lodge | 0 | 8 |
+| SIS | 131 | 16 |
+| CA | 2 | 0 |
+
+A sample of 10 put about 30% of `*` choices in a hub the player returns to. That gives roughly 180 that can come back after a reload (range 40 to 390).
+
+**Option A: the engine saves visit counts.**
+- Storage: `player_state` is jsonb with no size cap on the model (`test/dummy/db/schema.rb:43`, `game.rb:48-50`), so no migration is needed. It does need a new section with:
+  - its own byte cap,
+  - a merge method beside `merge_npc_ink_variables!` (`game.rb:7667`),
+  - a bootstrap line beside `games_controller.rb:433`.
+- Delta shape: a new keyed section `npcVisitCounts`, `{ npcId: { "<ink path>": n, "$t": turnIdx } }`, sent only for paths that changed. It reuses `KEYED_SECTIONS` (`state-sync.js:49-52`) and deep-merges per NPC on the server.
+- Size: about 10 to 30 KB for a whole mission, carried once at bootstrap, and 50 to 300 B per conversation turn.
+- Risks:
+  - Ink paths change when ink is edited (a renamed knot or a reordered choice index), so stale counts could wrongly hide or re-show a choice. The fix is to stamp a story hash per NPC and drop the counts on mismatch, which overlaps the `npcStoryState` idea above.
+  - Person-chat reopen splices counters back on purpose (`person-chat-reopen.js:620`), and `person-chat-event-start.js:6` relies on counts being reset.
+  - It writes inkjs internals (`state.visitCounts`, `turnIndices`), not yet checked as writable.
+  - Ink route pins and proofs that assume a fresh story would shift.
+  - Games saved before the change keep today's behaviour.
+
+**Option B: a saved VAR per site.**
+- About 180 hub once-only choices, about 100 sequence lines (each rewritten as a conditional on a counter VAR) and 5 `TURNS()` lines (m06 Irina) need a counter. That is a few hundred VARs.
+- A `{~}` shuffle cannot be made deterministic this way.
+- It adds an authoring rule that nothing checks: never rely on a visit count, `TURNS()`, a `*` in a hub the player returns to, or a sequence for state that must survive a reload. A validator check would be needed to hold it.
+- Each VAR is a scalar in `npcInkVariables` and already syncs as a delta.
 
 ## m10 server_hall: player stuck once in proof A, not reproduced in 3 tries (MI1, 19 Dec)
 Game 26309, proof tmp/handover/missions/proofs/m10_s2_proofA/RESULT.md ("Check 2"). After Victoria's men chased the player into server_hall, the player was stuck by the rack at the top wall beside sealed_hatch: clicks reported walked, keys crept 4 to 14 px, body.velocity.y -150 with no movement, and KO-ing both men did not free it. The hatch has no body, knockback clamps and clears, and test/js/npc-corner-pin.test.mjs rules out hostile NPCs pinning the player. Not reproduced in two live tries (tmp/handover/missions/proofs/m10_s2_wedge/REPORT.md) and one node test (tmp/handover/missions/proofs/npc_pin/REPORT.md). If it recurs: capture body.blocked/touching/embedded and every body within 64 px before moving.
@@ -477,6 +520,8 @@ m04's lost race (Bank B venting) should feel like a disaster in the room: the ow
 ## KO respawn goes back through the title screen (MS2, MI1, 18 Dec)
 After a knockout, Respawn sometimes routes the player through the title screen instead of waking them near the fight (seen in MS2's S8 proofs and in MI1's lost-WREN-fight run, where Quintero's lose line was also hidden). The respawn itself lands in the right place afterwards, but the detour breaks the moment and repeats the opening.
 Fix (consider): trace which path the Respawn button takes after resetHostilesForRespawn and keep it inside the running scene; add a live proof that KOs, respawns and checks no title-screen frame is shown and the NPC's lose line plays.
+Traced (MI2, 20 Dec, tmp/handover/mi2/ko_title/PLAN.md): Respawn is a full page reload by design, and the title card shows on every load. It skips its click only on a combat.respawnCheckpoint boot that kept the user gesture. The Mission Brief also popped up again after a non-checkpoint respawn; that is fixed (window.loadIsRespawn, fix/ko-respawn-skip-title). The lose line was delayed behind the card and the brief, not lost. In m10 it waits longer: after ko_power_passed the checkpoint wakes the player in power_room, and the lose scene fires on room_entered:core only when they walk back. A checkpoint entry {room: core, whenGlobal: wren_fight_lost} was passed to MI1 for after R5.
+DECIDED (BE0, 20 Dec): the title card stays on respawn. Its click lets music and voice start in Firefox and Safari (S4 M2, commit 5c879d8f8e). Dropping it would silence a voiced game until the first key press. Don't reopen this without a manual Firefox and Safari check of audio after a respawn with no card.
 
 ## m01: Derek's launch device should count down in the fight (PX m01 findings A5 (c), 19 Dec)
 On the fight path Derek turns hostile but never reaches for the launch device, so the stakes he talks about never show. Option (c) from `tmp/handover/story-grading/m01_FINDINGS.md`: on `derek_fight_triggered`, the device starts a visible countdown (texted or on the scenario timer) that stops when Derek is knocked out. Options (a) and (b) went into the m01 fix batch; (c) needs engine support and tests first.

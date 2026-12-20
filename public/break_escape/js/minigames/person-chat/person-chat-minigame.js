@@ -886,6 +886,16 @@ export class PersonChatMinigame extends MinigameScene {
                     return;
                 }
 
+                // The opening continue() printed a line and ended (a one-line knot then `-> END` or
+                // `-> DONE`, e.g. eh_lodge's doorman). Show it through the normal block display, which
+                // runs its tags, voices it and then closes on #exit_conversation or shows the end
+                // message; going straight to the message dropped the line.
+                if (result.text && result.text.trim()) {
+                    console.log('🏁 Story ends after this line - showing it before the end message');
+                    this.displayAccumulatedDialogue(result);
+                    return;
+                }
+
                 // Otherwise, it's an unexpected END - save state and show manual exit message
                 // Player should press ESC to exit and return to hub
                 if (this.inkEngine && this.inkEngine.story) {

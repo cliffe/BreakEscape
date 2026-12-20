@@ -1,0 +1,14 @@
+{
+  "key": "33fee9fba18a081852a2da74d43e82bb",
+  "npc": "vos",
+  "text": "You heard. I go, the door opens, the delivery comes now.",
+  "delivery": "flat, resigned",
+  "voice": "Schedar",
+  "style": "Zero Day's broker, fifties, from Rotterdam. Consistent Dutch-accented English throughout -- do not shift to any other accent. Flat, courteous, unhurried; everything is a delivery date.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m10_full_disclosure",
+  "source": "generate",
+  "generated": "2026-12-20",
+  "recorded_at": "2026-12-20T19:03:26Z"
+}
