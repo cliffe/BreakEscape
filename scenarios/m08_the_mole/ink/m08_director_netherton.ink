@@ -521,8 +521,12 @@ Director Magnus Netherton: {suite_code}. It is in your notes now, Agent. #give_i
 
 === done ===
 // PASS 5 (B1): the naming can now happen here, so the sign-off follows it.
-{ mole_identified:
+// m08 real-tap minor: once he has taken the audit back he no longer asks the agent for a name.
+{
+- mole_identified:
     Director Magnus Netherton: Go. Finish the chain. I want it all in front of him.
+- audit_closed:
+    Director Magnus Netherton: Go. Bring me the box's logs and I will do the rest.
 - else:
     Director Magnus Netherton: Go. Whoever it is was one of us this morning. Bring me a name I can prove.
 }
