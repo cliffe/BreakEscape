@@ -246,6 +246,12 @@ test('V3b: a bark whose condition reads a global its own mapping sets warns; a d
         eventMappings: [{ eventPattern: 'npc_arrived:x', condition: 'globalVars.walk === true', setGlobal: { walk: false } }] }] })), 'V3b');   // no bark: not at risk
 });
 
+test('V3b: applyOnShow mappings are exempt (the write happens when the bark shows)', { skip }, () => {
+    const s = scenario({ npcs: [{ id: 'still', displayName: 'S', npcType: 'person', position: { x: 1, y: 1 },
+        eventMappings: [{ eventPattern: 'npc_arrived:x', condition: 'globalVars.walk === true', setGlobal: { walk: false }, bark: 'Hello there.', applyOnShow: true }] }] });
+    assertNot(check(s), 'V3b');
+});
+
 // ── V4 ─────────────────────────────────────────────────────────────────────────────────────
 
 test('V4: an attackable needs NPC in a campaign mission warns; disableAttacks and koImmune clear it', { skip }, () => {

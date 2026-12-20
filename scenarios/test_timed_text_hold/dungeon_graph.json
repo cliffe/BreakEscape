@@ -2,9 +2,24 @@
   "scenario": "test_timed_text_hold",
   "start_room": "test_room",
   "nodes": [
-
+    {
+      "id": "test_room",
+      "label": "Test Room",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "annex",
+      "label": "Annex",
+      "kind": "room",
+      "optional": false
+    }
   ],
   "edges": [
-
+    {
+      "from": "test_room",
+      "to": "annex",
+      "soft": false
+    }
   ]
 }

@@ -17,8 +17,8 @@ Once-only bark (bark-once-on-show): in the chat choose "Say the lock-down is on.
 | VM flag challenges | 0 |
 | Physical locks | 0 |
 | AND-gate convergences | 0 |
-| Rooms | 0 |
-| Puzzle graph nodes / edges | 0 / 0 |
+| Rooms | 2 |
+| Puzzle graph nodes / edges | 2 / 1 |
 | Story graph nodes / edges | 1 / 0 |
 
 ## Critical Path
@@ -74,9 +74,11 @@ flowchart TD
   node_start --> test_room
 
   test_room("Test Room")
+  annex("Annex")
 
+  test_room --> annex
 
-  class test_room room
+  class test_room,annex room
   class node_start start
 ```
 
@@ -133,12 +135,14 @@ flowchart TD
   node_start(("▶"))
   node_start --> test_room
 
-  aim_read_texts{{"Read the Texts"}}
   test_room("Test Room")
+  annex("Annex")
+  aim_read_texts{{"Read the Texts"}}
 
+  test_room --> annex
 
+  class test_room,annex room
   class aim_read_texts aim
-  class test_room room
   class node_start start
 ```
 
@@ -168,9 +172,11 @@ flowchart TD
   node_start --> test_room
 
   test_room("Test Room")
+  annex("Annex")
 
+  test_room --> annex
 
-  class test_room room
+  class test_room,annex room
   class node_start start
 ```
 
@@ -200,18 +206,24 @@ flowchart TD
   node_start --> test_room
 
   test_room("Test Room")
+  annex("Annex")
   rc_obj1_1{"Instructions"}
   rc_npc_dana_2("Dana")
   rc_npc_guard_3("Guard")
-  rc_npc_agent_hax_4("Agent HaX")
+  rc_npc_marshal_4("Marshal")
+  rc_npc_agent_hax_5("Agent HaX")
+  rc_npc_warden_6("Warden")
 
+  test_room --> annex
   test_room --> rc_obj1_1
   test_room --> rc_npc_dana_2
   test_room --> rc_npc_guard_3
-  test_room --> rc_npc_agent_hax_4
+  test_room --> rc_npc_marshal_4
+  test_room --> rc_npc_agent_hax_5
+  annex --> rc_npc_warden_6
 
-  class test_room room
+  class test_room,annex room
   class rc_obj1_1 item
-  class rc_npc_dana_2,rc_npc_guard_3,rc_npc_agent_hax_4 npc
+  class rc_npc_dana_2,rc_npc_guard_3,rc_npc_marshal_4,rc_npc_agent_hax_5,rc_npc_warden_6 npc
   class node_start start
 ```
