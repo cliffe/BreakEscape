@@ -15,15 +15,16 @@
 //   missions.json: { "<mission dir>": { globals: {...}, npcs: [{id, npcType, storyPath, currentKnot}] } }
 //   (rendered from each scenario.json.erb; see the command in the E10/E13 report)
 
-import { readFileSync, writeFileSync, mkdtempSync } from 'node:fs';
+import { readFileSync, writeFileSync, mkdtempSync, mkdirSync } from 'node:fs';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { dirname, join } from 'node:path';
-import { tmpdir } from 'node:os';
 import { createRequire } from 'node:module';
 
 const REPO = join(dirname(fileURLToPath(import.meta.url)), '../..');
 const js = join(REPO, 'public/break_escape/js');
-const tmp = mkdtempSync(join(tmpdir(), 'reopencheck-'));
+// Module copies go under the checkout's own (gitignored) tmp/, never the system temp dir
+mkdirSync(join(REPO, 'tmp'), { recursive: true });
+const tmp = mkdtempSync(join(REPO, 'tmp', 'reopencheck-'));
 writeFileSync(join(tmp, 'ink-engine.mjs'), readFileSync(join(js, 'systems/ink/ink-engine.js'), 'utf8'));
 writeFileSync(join(tmp, 'phone-chat-speaker.mjs'), readFileSync(join(js, 'minigames/phone-chat/phone-chat-speaker.js'), 'utf8'));
 writeFileSync(join(tmp, 'pcc.mjs'), readFileSync(join(js, 'minigames/phone-chat/phone-chat-conversation.js'), 'utf8')
@@ -57,8 +58,19 @@ async function personMode(dirs) {
   const { readdirSync, existsSync } = await import('node:fs');
   writeFileSync(join(tmp, 'reopen.mjs'), readFileSync(join(js, 'minigames/person-chat/person-chat-reopen.js'), 'utf8'));
   const R = await import(pathToFileURL(join(tmp, 'reopen.mjs')).href);
-  const { refreshReopenedChoices, snapVars, collectSteps, choiceOwnerKnot, rememberShownText, forgetShownText } = R;
-  const totals = { inks: 0, reopens: 0, errors: 0, choiceDiffs: 0, oldOnlyWrites: 0, changed: 0, refreshed: 0, unchanged: 0, kept: {} };
+  const { refreshReopenedChoices, snapVars, collectSteps, choiceOwnerKnot, rememberShownText, forgetShownText, closedByExit } = R;
+  const totals = { inks: 0, reopens: 0, errors: 0, choiceDiffs: 0, oldOnlyWrites: 0, changed: 0, refreshed: 0, unchanged: 0, kept: {}, phoneSkipped: 0, postExit: 0 };
+  const diffClasses = {}; // class -> { n, samples: [] } for choice lists that differ with no old-path write
+  // What the engine's isGlobalVariable would say: scenario-declared globals (missions.json, where the mission is
+  // listed) or the global_ prefix; for a scenario missions.json lacks (eh_lodge, labs), a VAR whose own comment says "synced global".
+  const meta = JSON.parse(readFileSync(join(dirname(fileURLToPath(import.meta.url)), 'missions.json'), 'utf8'));
+  const phoneStories = new Set();
+  const scenarioGlobals = new Map();
+  for (const [mission, data] of Object.entries(meta)) {
+    scenarioGlobals.set(mission, new Set(Object.keys(data.globals || {})));
+    for (const n of data.npcs || []) if (n.npcType === 'phone' && n.storyPath) phoneStories.add(n.storyPath);
+  }
+  const sharedVars = new Map();
   const diffs = [];
   const oldOnly = new Map();
   const changedVars = new Map();
@@ -71,6 +83,15 @@ async function personMode(dirs) {
     for (const f of readdirSync(inkDir).sort()) {
       if (f.endsWith('.json') && !f.endsWith('.ink.json') && existsSync(join(inkDir, f.replace(/\.json$/, '.ink')))) files.push(join(inkDir, f));
     }
+  }
+  for (const file of files) {
+    const sc = file.split('/').slice(-3, -2)[0];
+    if (scenarioGlobals.has(sc)) continue;
+    const seen = sharedVars.get(sc) || new Map();
+    // an ink that says so in its own VAR comment ("// Synced scenario global", "synced global") declares a global;
+    // the same name in several NPC inks is NOT enough (hub_quiet is ink-local in every one of them)
+    for (const m of readFileSync(file.replace(/\.json$/, '.ink'), 'utf8').matchAll(/^VAR\s+(\w+)[^\n]*?\/\/[^\n]*synced[^\n]*global/gim)) seen.set(m[1], 2);
+    sharedVars.set(sc, seen);
   }
   const load = async (text, id) => { const e = new InkEngine(id); e.loadStory(text); e.story.onError = () => {}; return e; };
   const entriesOf = story => {
@@ -87,7 +108,13 @@ async function personMode(dirs) {
     const text = readFileSync(file, 'utf8').replace(/^﻿/, '');
     let probe;
     try { probe = await load(text, 'probe'); } catch (e) { errorList.push(`${rel}: load: ${e.message}`); totals.errors++; continue; }
-    const names = Object.keys(snapVars(probe.story));
+    if (phoneStories.has(rel)) { totals.phoneSkipped++; continue; } // person-chat never runs a phone ink
+    const sc = file.split('/').slice(-3, -2)[0];
+    const declared = scenarioGlobals.get(sc);
+    const shared = sharedVars.get(sc);
+    const isGlobal = n => n.startsWith('global_') || (declared ? declared.has(n) : (shared?.get(n) || 0) >= 2);
+    const allNames = Object.keys(snapVars(probe.story));
+    const names = allNames.filter(isGlobal); // only these are synced from the game; the rest are ink-local and stay as saved
     const mutable = names.filter(n => ['boolean', 'number'].includes(typeof snapVars(probe.story)[n]));
     const entries = entriesOf(probe.story);
     totals.inks++;
@@ -107,6 +134,8 @@ async function personMode(dirs) {
       for (let s = 0; s < STEPS; s++) {
         story = eng.story;
         if (!story.currentChoices.length || (story.state.callStack?.depth ?? 1) > 1) break;
+        // a rest right after an #exit_conversation: the game marks closedByExit and takes a fresh visit, the helper never runs
+        if (closedByExit(id)) { totals.postExit++; break; }
         const n = 1 + Math.floor(rand() * 3);
         const moved = new Set();
         for (let i = 0; i < n && mutable.length; i++) {
@@ -142,7 +171,7 @@ async function personMode(dirs) {
         const pre2 = snapVars(n2.story);
         let r;
         try {
-          r = refreshReopenedChoices({ npcId: id, story: n2.story, engine: n2, savedJson: saved, isGlobal: () => true });
+          r = refreshReopenedChoices({ npcId: id, story: n2.story, engine: n2, savedJson: saved, isGlobal });
         } catch (e) { totals.errors++; errorList.push(`${rel}: helper threw: ${e.message}`); break; }
         totals.reopens++;
         if (r.mode === 'kept') totals.kept[r.reason] = (totals.kept[r.reason] || 0) + 1;
@@ -155,7 +184,17 @@ async function personMode(dirs) {
           totals.choiceDiffs++;
           const knot = choiceOwnerKnot(n2.story) || '?';
           const gating = oldWrites.filter(g => !moved.has(g));
-          diffs.push(`${rel} @${knot}: old ${JSON.stringify(oldChoices).slice(0, 120)} new ${JSON.stringify(newChoices).slice(0, 120)}${gating.length ? ` (old knot top wrote ${gating.join(', ')})` : ' (NO old write: check)'}`);
+          const line = `${rel} @${knot}: old ${JSON.stringify(oldChoices).slice(0, 120)} new ${JSON.stringify(newChoices).slice(0, 120)}${gating.length ? ` (old knot top wrote ${gating.join(', ')})` : ' (NO old write: check)'}`;
+          diffs.push(line);
+          if (!gating.length) {
+            // Z: a blank button (a defect); B: the helper kept the saved list (positional: the old path jumped to the knot top);
+            // E: the helper entered the rest and the list still differs from the old knot-top run (positional); F: not explained
+            const cls = (oldChoices.concat(newChoices)).some(t => !String(t).trim()) ? 'Z blank choice'
+                : r.mode === 'kept' ? `B kept (${r.reason})` : 'E entered, list differs from the knot-top run';
+            const c = diffClasses[cls] || (diffClasses[cls] = { n: 0, samples: [] });
+            c.n++;
+            if (c.samples.length < 4) c.samples.push(line);
+          }
         }
         for (const g of oldWrites) {
           if (moved.has(g) || newWrites.includes(g)) continue;
@@ -185,7 +224,11 @@ async function personMode(dirs) {
   quiet(`   choice lists that differ from the old path: ${totals.choiceDiffs} (expected only where the old knot top wrote a gating var)`);
   const noWrite = diffs.filter(d => d.includes('NO old write'));
   quiet(`   of those, with no old-path write to explain them: ${noWrite.length}`);
-  noWrite.slice(0, 15).forEach(d => quiet(`   DIFF ${d}`));
+  quiet(`   skipped: ${totals.phoneSkipped} phone inks; ${totals.postExit} rests right after an exit (closedByExit: a fresh visit, no helper)`);
+  for (const [cls, c] of Object.entries(diffClasses).sort((a, b) => b[1].n - a[1].n)) {
+    quiet(`   class ${cls}: ${c.n}`);
+    c.samples.forEach(s => quiet(`      DIFF ${s}`));
+  }
   quiet(`   writes the old path made that the helper did not: ${totals.oldOnlyWrites} (top vars)`);
   top(oldOnly).forEach(l => quiet(l));
   quiet(`   changed reopens by genuine var (top):`);
