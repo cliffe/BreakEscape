@@ -919,26 +919,26 @@ CREDITS
               "eventPattern": "global_variable_changed:netherton_ko",
               "condition": "value === true && globalVars.mole_identified !== true && globalVars.found_badge_audit !== true",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 4500, "message": "With the Director down, I'm who you bring the name to." }
+              "sendTimedMessage": { "delay": 4500, "message": "With the Director down, I'm who you bring the name to.", "skipIfGlobal": "mole_identified" }
             },
             {
               "eventPattern": "global_variable_changed:netherton_ko",
               "condition": "value === true && globalVars.mole_identified !== true && globalVars.found_badge_audit === true",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 4500, "message": "With the Director down, I'm who you bring the name to. Read me the door audit when you're ready." }
+              "sendTimedMessage": { "delay": 4500, "message": "With the Director down, I'm who you bring the name to. Read me the door audit when you're ready.", "skipIfGlobal": "mole_identified" }
             },
             {
               "eventPattern": "global_variable_changed:found_badge_audit",
               "condition": "value === true && globalVars.netherton_ko === true && globalVars.mole_identified !== true",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 2000, "message": "That's the door audit. With the Director out cold, you read it to me: the door against the minute the plan was opened. Call me when you've got both." }
+              "sendTimedMessage": { "delay": 2000, "message": "That's the door audit. With the Director out cold, you read it to me: the door against the minute the plan was opened. Call me when you've got both.", "skipIfGlobal": "mole_identified" }
             },
             {
               "_comment": "PASS 5 (design C1, D1): the same for a Director who was punched and left standing (hostile, won't talk).",
               "eventPattern": "global_variable_changed:found_badge_audit",
               "condition": "value === true && globalVars.netherton_hostile === true && globalVars.netherton_ko !== true && globalVars.mole_identified !== true",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 2000, "message": "That's the door audit. The Director won't hear it from you. Read it to me: the door against the minute the plan was opened. Call me when you've got both." }
+              "sendTimedMessage": { "delay": 2000, "message": "That's the door audit. The Director won't hear it from you. Read it to me: the door against the minute the plan was opened. Call me when you've got both.", "skipIfGlobal": "mole_identified" }
             },
             {
               "eventPattern": "global_variable_changed:mole_identified",
@@ -960,7 +960,7 @@ CREDITS
             },
             {
               "eventPattern": "global_variable_changed:<%= ev %>",
-              "condition": "value === true && globalVars.<%= other %> === true && globalVars.netherton_ko === true",
+              "condition": "value === true && globalVars.<%= other %> === true && globalVars.netherton_ko === true && globalVars.suite_code_found === true",
               "onceOnly": true,
               "sendTimedMessage": { "delay": <%= ev == 'all_flags_submitted' ? 6000 : 10000 %>, "message": "Whole chain's in. Security have walked him down to the interrogation room. The Director's still out cold, so it's your call." }
             },
@@ -1508,11 +1508,11 @@ CREDITS
               "eventPattern": "global_variable_changed:all_flags_submitted",
               "condition": "value === true && globalVars.mole_identified === true && globalVars.netherton_ko === true && globalVars.suite_code_found !== true",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 7500, "message": "Suite code's in the Director's safe." } },
+              "sendTimedMessage": { "delay": 7500, "message": "Whole chain's in. Security have walked him down to the interrogation room. The Director's still out cold, so it's your call. The suite code's in his safe." } },
             { "eventPattern": "global_variable_changed:mole_identified",
               "condition": "value === true && globalVars.all_flags_submitted === true && globalVars.netherton_ko === true && globalVars.suite_code_found !== true",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 11500, "message": "Suite code's in the Director's safe." } }
+              "sendTimedMessage": { "delay": 11500, "message": "Whole chain's in. Security have walked him down to the interrogation room. The Director's still out cold, so it's your call. The suite code's in his safe." } }
           ],
           "itemsHeld": [
             { "type": "lab-workstation", "id": "m08_recon_field_guide", "name": "SAFETYNET Field Guide: Reconnaissance and Network Mapping", "takeable": true, "labUrl": "https://cliffe.github.io/HacktivityLabSheets/labs/safetynet/reconnaissance-and-network-mapping/" },

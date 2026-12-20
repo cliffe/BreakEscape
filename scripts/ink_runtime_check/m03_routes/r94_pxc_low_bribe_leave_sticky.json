@@ -1,0 +1,11 @@
+{"steps":[
+{"note":"R1 fix B1: PX-C on the low-bribe route without a state wipe. Low bribe -> trespass_warning -> 'I'm going' spends that choice; tapping him later and picking 'Wait, wait' must still offer a way out (the leave choice is sticky), so the player is never left with only run and attack."},
+{"set":{"briefing_played":true,"victoria_card_cloned":true,"mission_phase":"act2_infiltration","clone_call_done":true,"ordered_out":false,"guard_hostile":false,"idle_quiet":false,"grace_given":false,"lie_caught":false,"guard_told_safetynet":false,"bribe_accepted":false,"bribe_offered":false,"guard_police_called":false,"terry_menu_pending":"none"}},
+{"talk":"terry","knot":"offer_bribe","picks":["A hundred quid","I'm going"]},
+{"expect":{"terry_menu_pending":"none","guard_hostile":true,"ordered_out":true}},
+{"note":"tap on him afterwards: parked menu, then the second spoken option, then the leave choice is still there"},
+{"talk":"terry","knot":"guard_idle","picks":["Wait, wait","I'm going"]},
+{"said":["Don't even think about it.","No more talking. You're trespassing.","Leave now, or I'm calling the police","Off you go."]},
+{"expect":{"terry_menu_pending":"none","ordered_out":true}},
+{"maxRun":9}
+]}
