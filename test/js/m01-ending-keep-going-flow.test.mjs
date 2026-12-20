@@ -86,7 +86,7 @@ function callInstance(w) {
         complete(ok) { w.fw.endMinigame(ok); },
         handleChoice: lift('handleChoice'),
         _askEndingBeforeChoice: lift('_askEndingBeforeChoice', { choiceAsksEnding: H.choiceAsksEnding, confirmEndingBeforeChoice: H.confirmEndingBeforeChoice }),
-        _dimChoicesWhileAsking: lift('_dimChoicesWhileAsking'),
+        _holdChoicesWhileAsking: lift('_holdChoicesWhileAsking', { holdChoicesWhileAsking: H.holdChoicesWhileAsking }),
         _forcedCallHasOnlyEndingChoices: lift('_forcedCallHasOnlyEndingChoices', { phoneCloseLocked: (p) => p?.disableClose === true, choiceAsksEnding: H.choiceAsksEnding }),
         _exitRingerCall: lift('_exitRingerCall'),
         _completeRingerCallWithBeat: lift('_completeRingerCallWithBeat', { CALL_ENDED_BEAT_MS: 900, CALL_LAST_LINE_HOLD_MS: 1500, TERMINAL_CALL_END_READ_MS: 2600 }),
@@ -197,5 +197,104 @@ test('incoming call over the hub thread, Keep going: phone closed, the hub threa
         assert.equal(w.fw.currentMinigame, call, 'the call is still the open minigame');
         assert.equal(w.calls.started.length, startedBefore, 'nothing new opened');
         assert.equal(w.ringer.callActive(), true, 'the call is still in progress');
+    } finally { w.restore(); }
+});
+
+// ---- R1 fixes (R2-m5): the real handleChoice on a ringer call, the visit set, and the phone closing under the question ----
+
+async function connectedCall(w) {
+    E._resetEndingCheck();
+    w.win.gameState = w.win.gameState || { globalVariables: {} };
+    w.win.objectivesManager = optional;
+    openPhone(w, 'agent_0x99');
+    w.ringer.placeCall('agent_0x99', { knot: 'debrief_call' });
+    const call = w.fw.currentMinigame;
+    w.ringer.outgoingConnected('agent_0x99', call.params.ringerCall.id);
+    await w.advance(1000);
+    const { log } = callInstance(w);
+    return { call, log };
+}
+
+test('ringer call: Keep going leaves "Go ahead" visible (no set-aside), and the repeat click is taken unasked and recorded as the agreement (B1, m2)', async () => {
+    const w = makeWorld({ npcs: [{ ...hub, call: [{ knot: 'debrief_call' }] }] });
+    try {
+        const { call } = await connectedCall(w);
+        let aside = 0;
+        call._setEndingChoicesAside = () => { aside++; };
+        let pending = call.handleChoice(0);
+        await tick();
+        clickButton('ending-check-keep');
+        await pending;
+        assert.equal(aside, 0, 'on a call the asked choice stays visible (only a text thread sets it aside)');
+        assert.equal(window.endingCheck.needsAnswer(), true, 'Keep going records nothing');
+        pending = call.handleChoice(0).catch(() => {});
+        await tick();
+        assert.equal(document.getElementById(E.ENDING_CHECK_ID), null, 'no second warning in the same call visit');
+        await pending;
+        assert.equal(window.endingCheck.needsAnswer(), false, 'the repeat click is the agreement: the credits and a concluding aim find nothing to ask');
+        // the later triggers, run for real
+        assert.equal(await E.confirmEnding({ reason: 'credits' }), true);
+        assert.equal(await E.confirmEnding({ reason: 'aim' }, { exceptTaskId: 'x' }), true);
+        assert.equal(document.getElementById(E.ENDING_CHECK_ID), null);
+    } finally { w.restore(); }
+});
+
+test('a connected call or a reopened thread is a new visit: the visit set is reset (m1)', async () => {
+    const connect = lift('_connectOutgoing');
+    const self = {
+        _endingVisit: new Set(['opt_a']), params: { ringerCall: { id: 1 } }, _ringback: null,
+        openConversation() { self.seenVisit = self._endingVisit; },
+    };
+    {
+        const prev = globalThis.window;
+        globalThis.window = { phoneRinger: { outgoingConnected() {} } };
+        try { connect.call(self, 'agent_0x99'); } finally { globalThis.window = prev; }
+    }
+    assert.equal(self.seenVisit, null, 'an outgoing call connecting starts a fresh visit');
+    // openConversation resets before anything else can return early
+    const open = lift('openConversation');
+    const thread = { _endingVisit: new Set(['opt_a']), _resetSkip() {}, gameState: { isActive: false } };
+    await open.call(thread, 'agent_0x99');
+    assert.equal(thread._endingVisit, null, 'opening a thread starts a fresh visit');
+});
+
+test('a Keep going in one thread does not silence another: the second thread asks again (m1)', async () => {
+    const w = makeWorld({ npcs: [{ ...hub, call: [{ knot: 'debrief_call' }] }] });
+    try {
+        const { call } = await connectedCall(w);
+        const pending = call.handleChoice(0);
+        await tick();
+        clickButton('ending-check-keep');
+        await pending;
+        assert.ok(call._endingVisit.size > 0, 'the visit remembers the Keep going');
+        call._endingVisit = null;   // what openConversation / _connectOutgoing do
+        call.handleChoice(0).catch(() => {});
+        await tick();
+        assert.ok(document.getElementById(E.ENDING_CHECK_ID), 'a new visit asks again');
+        clickButton('ending-check-keep');
+        await tick();
+    } finally { w.restore(); }
+});
+
+test('the phone closing under the question: it is answered Keep going, the menu is restored, the choice is not taken, and a later End now commits nothing (m2)', async () => {
+    const w = makeWorld({ npcs: [{ ...hub, call: [{ knot: 'debrief_call' }] }] });
+    try {
+        const { call, log } = await connectedCall(w);
+        const box = call.ui.elements.choicesContainer;
+        const pending = call.handleChoice(0);
+        await tick();
+        assert.ok(document.getElementById(E.ENDING_CHECK_ID));
+        assert.equal(box.attrs['aria-disabled'], 'true');
+        // cleanup()'s own guard block, lifted from source, as the phone closes
+        const m = phoneSrc.match(/(if \(this\._endingAsking\) \{\n\s+try \{ window\.endingCheck\?\.dismissQuestion[\s\S]*?\n        \})/);
+        assert.ok(m, 'cleanup guard found');
+        call.conversation = null;   // cleanup() nulls the conversation
+        new Function(m[1]).call(call);
+        await pending;
+        assert.equal(document.getElementById(E.ENDING_CHECK_ID), null, 'the question is gone');
+        assert.equal(box.attrs['aria-disabled'], undefined, 'the menu is restored');
+        assert.equal(log.made, 0, 'the choice was never taken');
+        assert.equal(window.gameState?.globalVariables?.__ending_committed, undefined, 'nothing committed');
+        assert.equal(window.endingCheck.needsAnswer(), true, 'nothing agreed either');
     } finally { w.restore(); }
 });
