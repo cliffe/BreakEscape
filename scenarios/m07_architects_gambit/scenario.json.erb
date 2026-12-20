@@ -1292,14 +1292,14 @@ scada_password = "CascadeWindow19"
             {
               "_comment": "C-2 retired 2026-12-19: Hollis fight tips no longer fire on the hostile event. Held until the fight is over or the player leaves the checkpoint. Kept so later eventMappings keep their index.",
               "eventPattern": "npc_hostile_state_changed",
-              "condition": "false",
+              "condition": "value === true && value !== true",
               "onceOnly": true,
               "setGlobal": { "fight_tip_sent": true }
             },
             {
               "_comment": "C-2 retired 2026-12-19: see the mapping above. The live Hollis tips are appended last on this NPC.",
               "eventPattern": "npc_hostile_state_changed",
-              "condition": "false",
+              "condition": "value === true && value !== true",
               "onceOnly": true
             },
             {
@@ -1417,7 +1417,7 @@ scada_password = "CascadeWindow19"
             {
               "_comment": "RETIRED (condition false; M3). The plant-door text piled onto Elena's turn. Replacement rows are appended last: after Elena's chat closes and the redirect is settled, or on entering the control room.",
               "eventPattern": "room_entered:server_room",
-              "condition": "false",
+              "condition": "value === true && value !== true",
               "onceOnly": true,
               "setGlobal": { "lockpicking_guide_offered": true },
               "sendTimedMessage": { "delay": 9000, "message": "Plant door, south side of this hall, is a keyed lock. There's a key on the ops floor, but your picks will open it. Want the lockpicking guide?" }
@@ -1453,7 +1453,7 @@ scada_password = "CascadeWindow19"
             {
               "_comment": "RETIRED (condition false; replaced by the two rows appended last, split on breakers_lost). Blind m07 minor 3: the abort console prints a take-able confirmation, and the countdown stopping was the only sign it had worked. HaX says so the moment the abort lands. Two rows, disjoint on countdown_expired.",
               "eventPattern": "global_variable_changed:grid_saved",
-              "condition": "false",
+              "condition": "value === true && value !== true",
               "onceOnly": true,
               "sendTimedMessage": { "delay": 900, "message": "Abort accepted. The sequence is cancelled and the transformers are holding. You stopped it." }
             },
@@ -1558,7 +1558,7 @@ scada_password = "CascadeWindow19"
             {
               "_comment": "S3-W9 retired 2026-12-19: the old T-10 generator-hall text named a second place for the same event as the Park vault text. Kept so later eventMappings keep their index.",
               "eventPattern": "global_variable_changed:park_cut_started",
-              "condition": "false",
+              "condition": "value === true && value !== true",
               "onceOnly": true
             },
             {
@@ -1887,7 +1887,7 @@ scada_password = "CascadeWindow19"
             {
               "_comment": "M3: plant-door offer after Elena's chat and a settled redirect. m7: retired; the text landed at the control-room keypad. Control-room entry still releases it.",
               "eventPattern": "conversation_closed:elena_rodriguez",
-              "condition": "false",
+              "condition": "value === true && value !== true",
               "onceOnly": true,
               "setGlobal": { "lockpicking_guide_offered": true },
               "sendTimedMessage": { "delay": 2500, "message": "Plant door, south side of this hall, is a keyed lock. There's a key on the ops floor, but your picks will open it. Want the lockpicking guide?" }
@@ -1895,7 +1895,7 @@ scada_password = "CascadeWindow19"
             {
               "_comment": "m7: retired; Elena's close settles the redirect in the same pass, so this was the Elena-close release.",
               "eventPattern": "global_variable_changed:redirect_settled",
-              "condition": "false",
+              "condition": "value === true && value !== true",
               "onceOnly": true,
               "setGlobal": { "lockpicking_guide_offered": true },
               "sendTimedMessage": { "delay": 2500, "message": "Plant door, south side of this hall, is a keyed lock. There's a key on the ops floor, but your picks will open it. Want the lockpicking guide?" }
@@ -1970,11 +1970,11 @@ scada_password = "CascadeWindow19"
               "sendTimedMessage": { "delay": 800, "message": "Mercer's off the console. Police are on the gate." }
             },
             {
-              "_comment": "m15: sheet already read, so do not repeat the PIN. Twin of the ops-floor RFID row, appended last.",
+              "_comment": "m15: sheet already read, so do not repeat the PIN. Twin of the ops-floor RFID row, appended last. PX t13: also marks the reader text sent, so a later renewal_signoff_read re-emit cannot send it twice.",
               "eventPattern": "room_entered:operations_floor",
               "condition": "!globalVars.badge_obtained && globalVars.renewal_signoff_read === true && !globalVars.rfid_guide_offered",
               "onceOnly": true,
-              "setGlobal": { "rfid_guide_offered": true },
+              "setGlobal": { "rfid_guide_offered": true, "rfid_pin_text_sent": true },
               "sendTimedMessage": { "delay": 9500, "message": "Server hall door, far side of this floor, wants a server-zone badge. Hollis has one, or his badge station prints them. RFID guide?" }
             },
             {
