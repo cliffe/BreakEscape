@@ -1941,14 +1941,45 @@ test('once callback: a repeatable call that is then missed does not overwrite it
     assert.equal(t.ringer.callbackFor('ceo'), null, 'rows 1 and 7 still clear a repeatable callback');
 });
 
-test('once callback: two once calls both missed, the later callback wins; the same knot ringing again clears it', () => {
+test('once callback (N1): two once calls both missed, the earlier callback is kept; the same knot ringing again clears it', () => {
     const s = setup();
     s.ringer.offer(offer({ knot: 'a1', once: true }));
     s.ringer.offer(offer({ knot: 'a2', once: true }));
     s.clock.advance(2 * (RING_TIMEOUT_MS + TICK_MS));
-    assert.equal(s.ringer.callbackFor('ceo')?.knot, 'a2');
-    assert.equal(s.ringer.offer(offer({ knot: 'a2', once: true })), 'ringing');
+    assert.equal(s.ringer.callbackFor('ceo')?.knot, 'a1', 'a later once callback never overwrites the earlier one');
+    assert.equal(s.ringer.offer(offer({ knot: 'a1', once: true })), 'ringing');
     assert.equal(s.ringer.callbackFor('ceo'), null, 'a ring on the callback\'s own knot clears it');
+});
+
+test('once callback (N1): a restored once callback is not overwritten by a once miss of another knot', () => {
+    const s = setup();
+    assert.equal(s.ringer.restoreCallback('ceo', { knot: 'a1', once: true }), 'kept');
+    s.ringer.missedOffline('ceo', { knot: 'a2', state: 'ringing', once: true });
+    assert.equal(s.ringer.callbackFor('ceo')?.knot, 'a1');
+});
+
+test('row 4 (N4): a latch the new offer writes to the same value is not restored; other keys still are', () => {
+    const s = setup({}, (adapter, ctx) => { adapter.restoreGlobals = (m) => ctx.log.push(['restoreGlobals', m]); });
+    s.ringer.offer(offer({ knot: 'k1', ringSetGlobalRestore: { shared: { wrote: true, prev: false }, own: { wrote: 1, prev: 0 } } }));
+    assert.equal(s.ringer.offer(offer({ knot: 'k2', ringSetGlobalRestore: { shared: { wrote: true, prev: true } } })), 'replaced');
+    assert.deepEqual(s.last('restoreGlobals')[1], { own: { wrote: 1, prev: 0 } });
+    const t = setup({}, (adapter, ctx) => { adapter.restoreGlobals = (m) => ctx.log.push(['restoreGlobals', m]); });
+    t.ringer.offer(offer({ knot: 'k1', ringSetGlobalRestore: { shared: { wrote: true, prev: false } } }));
+    assert.equal(t.ringer.offer(offer({ knot: 'k2', ringSetGlobalRestore: { shared: { wrote: true, prev: true } } })), 'replaced');
+    assert.equal(t.count('restoreGlobals'), 0, 'nothing left to restore');
+});
+
+test('N5: dialling a once callback keeps once on the outgoing call; a restored queued once offer keeps callbackWhen', () => {
+    const s = setup();
+    s.ringer.restoreCallback('ceo', { knot: 'a1', once: true, callbackWhen: 'cond' });
+    assert.equal(s.ringer.dial('ceo', { knot: 'a1' }, { callback: true, dial: { when: null } }), 'dialling');
+    assert.equal(s.ringer.current().once, true);
+    assert.equal(s.ringer.current().callbackWhen, 'cond');
+    const t = setup();
+    t.ringer.restoreQueuedOnce('ceo', [{ knot: 'b1', once: true, callbackWhen: 'cond' }]);
+    t.clock.advance(60000 + 10 * TICK_MS);
+    t.clock.advance(RING_TIMEOUT_MS + TICK_MS);
+    assert.equal(t.ringer.callbackFor('ceo')?.callbackWhen, 'cond');
 });
 
 test('once callback: a callback dialled on the first knot leaves the second call queued behind it', () => {

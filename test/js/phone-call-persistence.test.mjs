@@ -193,7 +193,7 @@ test('row 27: a forced call and a non-forced one for the same contact: the force
     let w2;
     try {
         await ring(w, { disableClose: true });
-        w.nm._handleEventMapping('caller', 'room_entered', { ...ringConfig(), knot: 'plain_call', handlerIndex: 1 }, {});
+        w.nm._handleEventMapping('caller', 'room_entered', { ...ringConfig(), knot: 'plain_call', handlerIndex: 1, once: false }, {});   // repeatable: a never-rung once offer is re-queued instead (N1)
         await w.advance(300);
         const saved = saveOf(w);
         assert.equal(saved.caller.pendingCall.forced.length, 1);

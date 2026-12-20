@@ -157,7 +157,7 @@ export function createPhoneRinger({ adapter, clock } = {}) {
     /** { id, npcId, answerSeconds, isCallback } from just before startMinigame to the call's end (2.11). */
     let connecting = null;
     /**
-     * Pending callbacks, one per contact (A6, plan 2.6): { knot, callLabel }. What a missed call
+     * Pending callbacks, one per contact (A6, plan 2.6): { knot, callLabel, once?, callbackWhen? }. What a missed call
      * leaves when onMissed is "callback". The ringer owns them so every slot it saves carries them
      * (A4 R2 n5) and a reload hands them back through restoreCallback.
      */
@@ -572,10 +572,11 @@ export function createPhoneRinger({ adapter, clock } = {}) {
         const rec = { knot, callLabel: typeof callLabel === 'string' && callLabel ? callLabel : null };
         if (typeof callbackWhen === 'string' && callbackWhen) rec.callbackWhen = callbackWhen;
         // A callback left by a onceOnly call is kept by later calls (startRinging) and not overwritten
-        // by a repeatable missed call. Two once callbacks: the later one wins.
+        // by a repeatable missed call, nor by a later once callback: the earlier one wins (its content is
+        // still unheard; the later one's offer was never answered either, but only one callback fits).
         if (once === true) rec.once = true;
         const prev = callbacks.get(npcId);
-        if (prev && prev.once && !rec.once) return;
+        if (prev && prev.once && (!rec.once || prev.knot !== knot)) return;
         callbacks.set(npcId, rec);
         syncSave(npcId);
         call('callbackChanged', npcId);
@@ -1129,7 +1130,16 @@ export function createPhoneRinger({ adapter, clock } = {}) {
             // R1 m2: the replaced offer never rang to its end: put its mapping's latch back, as the
             // quiet ringWhile drop does, so a self-latching call can fire again. restoreGlobals writes
             // back only a key still holding what that ring wrote.
-            if (existing.ringSetGlobalRestore) call('restoreGlobals', existing.ringSetGlobalRestore);
+            // N4: not a key the new offer writes to the same value (a latch shared by twin mappings): the
+            // caller wrote the new latch before offering, so restoring it would undo the new call's own.
+            if (existing.ringSetGlobalRestore) {
+                const mineNew = raw.ringSetGlobalRestore && typeof raw.ringSetGlobalRestore === 'object' ? raw.ringSetGlobalRestore : {};
+                const undo = {};
+                for (const [k, v] of Object.entries(existing.ringSetGlobalRestore)) {
+                    if (!(mineNew[k] && v && mineNew[k].wrote === v.wrote)) undo[k] = v;
+                }
+                if (Object.keys(undo).length) call('restoreGlobals', undo);
+            }
             replace(existing, makeOffer(raw));                           // row 4
             run();
             return 'replaced';
@@ -1198,6 +1208,12 @@ export function createPhoneRinger({ adapter, clock } = {}) {
         const o = makeOffer({ npcId, knot: entry.knot, callLabel: entry.callLabel });
         o.direction = 'outgoing';
         o.callbackDial = !!o_.callback;
+        // N5: a dialled callback keeps what the stored one was, so a cut-off call leaves it as it was
+        const cbRec = o.callbackDial ? callbacks.get(npcId) : null;
+        if (cbRec && cbRec.knot === entry.knot) {
+            o.once = cbRec.once === true;
+            if (cbRec.callbackWhen) o.callbackWhen = cbRec.callbackWhen;
+        }
         o.state = 'connected';
         o.opened = true;
         o.started = true;
