@@ -1158,7 +1158,7 @@ export class PhoneChatMinigame extends MinigameScene {
         this._setRepliesCue(lastResult, accumulatedTags);
 
         // Display accumulated NPC messages one at a time with typing indicator.
-        const exitLineAt = this._exitHoldsAfter(accumulatedTags) ? lastSpokenIndex(accumulatedMessages) : -1;
+        const exitLineAt = this._exitHoldsAfter?.(accumulatedTags) ? lastSpokenIndex(accumulatedMessages) : -1;
         for (let i = 0; i < accumulatedMessages.length; i++) {
             const message = accumulatedMessages[i];
             if (!message.trim()) { this._runLineTags(filed[i], npcId, conversation); continue; }
@@ -1168,7 +1168,8 @@ export class PhoneChatMinigame extends MinigameScene {
                 ? 0
                 : this._scaledPause(TYPING_DELAY_MS);
             if (this.params?.ringerCall) this._ringerFirstLineShown = true;
-            if (!(await this._showStoryLine(message, typingWait, deliveries?.[i] || null, { exitLine: i === exitLineAt }))) {
+            this._exitLineNext = i === exitLineAt;
+            if (!(await this._showStoryLine(message, typingWait, deliveries?.[i] || null))) {
                 this._applyLineTags(laterTags(i), npcId, conversation);   // closed: the unshown lines' tags still run
                 this._resetSkip(batch);
                 return;
@@ -1272,6 +1273,7 @@ export class PhoneChatMinigame extends MinigameScene {
         this._voiceSkipPresses = 0;   // the voiced-call press count is per batch too
         this.ui?.setVoiceSkipHint?.(false);
         this._paceWake?.();   // a wait left running by a closed thread ends now
+        this._disarmExitClipPress?.();   // the exit line's hang-up press ends with its batch
         this.ui?.setInstantType?.(false);
         // A batch left early (thread closed or swapped) must not leave its typing rate or cue behind
         this.ui?.setBlockChars?.(0);
@@ -1472,7 +1474,10 @@ export class PhoneChatMinigame extends MinigameScene {
      * @param {string|null} [delivery] - the line's #delivery: note, spoken on a voiced call
      * @returns {Promise<boolean>} false if the conversation was closed meanwhile
      */
-    async _showStoryLine(raw, typingDelayMs, delivery = null, { exitLine = false } = {}) {
+    async _showStoryLine(raw, typingDelayMs, delivery = null) {
+        // Set by the batch loop just before this call: the last line before a holding #exit_conversation
+        const exitLine = this._exitLineNext === true;
+        this._exitLineNext = false;
         // A thread closed (or swapped for another contact) during the await is no longer
         // this typeout's: its untyped lines were flushed to the right history on close
         const run = this._typeoutRun;
@@ -1518,23 +1523,19 @@ export class PhoneChatMinigame extends MinigameScene {
         this.history.addMessage(line.type, line.text, { read: true });
         if (line.type !== 'player') this._markLineTyped(line.text);   // read floor for #exit_conversation
         // The last line before a holding #exit_conversation has typed: a press during its clip hangs up
-        // (typing is over, so the first press no longer only finishes the typeout)
-        const exitClip = exitLine && (together || speaks);
-        if (exitClip) this._armExitClipPress();
-        try {
-            if (together) {
-                // In the history now: off the pending list while the clip finishes, as _speakCallLine does
-                const pending = this._pendingNpcMessages;
-                const mine = pending && pending[0] === raw.trim() ? pending.shift() : null;
-                await clip;
-                if (mine !== null && stillOurs() && this._pendingNpcMessages === pending) pending.unshift(mine);
-            } else if (speaks) {
-                // A voiced call speaks the line now and the next one waits for it (F17). Already
-                // in the history, so a close mid-line must not flush it again: always true here.
-                await this._speakCallLine(line, raw, { delivery });
-            }
-        } finally {
-            if (exitClip) this._disarmExitClipPress();
+        // (typing is over, so the first press no longer only finishes the typeout). Disarmed by the
+        // batch's _resetSkip, by the exit hold's arm (_clearCallHold) or by cleanup.
+        if (exitLine && (together || speaks)) this._armExitClipPress();
+        if (together) {
+            // In the history now: off the pending list while the clip finishes, as _speakCallLine does
+            const pending = this._pendingNpcMessages;
+            const mine = pending && pending[0] === raw.trim() ? pending.shift() : null;
+            await clip;
+            if (mine !== null && stillOurs() && this._pendingNpcMessages === pending) pending.unshift(mine);
+        } else if (speaks) {
+            // A voiced call speaks the line now and the next one waits for it (F17). Already
+            // in the history, so a close mid-line must not flush it again: always true here.
+            await this._speakCallLine(line, raw, { delivery });
         }
         return true;
     }
@@ -2264,12 +2265,12 @@ export class PhoneChatMinigame extends MinigameScene {
         // Display accumulated NPC messages one at a time with typing indicator.
         this._setBatchBudget(accumulatedMessages, TYPING_DELAY_MS, INTER_MESSAGE_MS);
         this._setRepliesCue(lastResult, accumulatedTags);
-        const exitLineAt = this._exitHoldsAfter(accumulatedTags, { afterChoice: true }) ? lastSpokenIndex(accumulatedMessages) : -1;
+        const exitLineAt = this._exitHoldsAfter?.(accumulatedTags, { afterChoice: true }) ? lastSpokenIndex(accumulatedMessages) : -1;
         for (let i = 0; i < accumulatedMessages.length; i++) {
             const message = accumulatedMessages[i];
             if (!message.trim()) { this._runLineTags(lineTags[i], npcId, conversation); continue; }
-            if (!(await this._showStoryLine(message, this._scaledPause(TYPING_DELAY_MS), accumulatedDeliveries[i] || null,
-                { exitLine: i === exitLineAt }))) {
+            this._exitLineNext = i === exitLineAt;
+            if (!(await this._showStoryLine(message, this._scaledPause(TYPING_DELAY_MS), accumulatedDeliveries[i] || null))) {
                 this._applyLineTags(laterTags(i), npcId, conversation);   // closed: the unshown lines' tags still run
                 this._resetSkip(batch);
                 return;
