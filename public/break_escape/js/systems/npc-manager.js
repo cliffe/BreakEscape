@@ -1705,7 +1705,10 @@ export default class NPCManager {
     // A barkDelay timer cancelled by a room discard or an NPC re-register never spoke, and its
     // listeners are gone until the NPC registers again: give the once-only flag back so the line
     // is not lost. destroy() ends the manager, so it releases nothing.
-    if (!destroying && lives) for (const [key, life] of lives) if (pending.has(key)) { try { life.onDropped?.(); } catch (e) { console.warn('[NPCManager] bark release failed', e); } }
+    if (lives) for (const [key, life] of lives) if (pending.has(key)) {
+      this._clearEarshotWait(life);
+      if (!destroying) { try { life.onDropped?.(); } catch (e) { console.warn('[NPCManager] bark release failed', e); } }
+    }
   }
 
   /** Remove the event-mapping listeners registered for an NPC (see registerNPC). */
@@ -5271,6 +5274,7 @@ export default class NPCManager {
     this._clearLOSVisualizations();
     this.stopTimedMessages();
     for (const npcId of [...new Set([...this._delayedMappings.keys(), ...this._dueMarks.keys(), ...this._reactionTokens.keys()])]) this._cancelDelayedMappings(npcId, { destroying: true });
+    this._earshotWaitBySeq.clear();
     clearTimeout(this._scriptedCallTimer);
     this._scriptedCallTimer = null;
     this._scriptedCallQueue = [];

@@ -884,6 +884,23 @@ test('M1 two NPCs with delayMs and barkDelay 0: the on-camera line shows at once
     });
 });
 
+test('m1 cancel during an earshot wait gives the count back and does not stall a sibling', async () => {
+    await withPoll(async () => {
+        const a = { eventPattern: 'room_entered:hall', onceOnly: true, bark: 'Ann line.', cooldown: 0, barkDelay: 20 };
+        const b = { eventPattern: 'room_entered:hall', onceOnly: true, bark: 'Bob line.', cooldown: 0, barkDelay: 60 };
+        const t = setupPair(a, b);
+        view(true, { onCameraFor: (id) => id === 'bob' });
+        t.fire({});
+        await sleep(90);
+        assert.equal(said.includes('Bob line.'), false, 'Bob held while Ann waits');
+        t.m._cancelDelayedMappings('ann');
+        assert.equal(t.m.triggeredEvents.get('ann:room_entered:hall:0')?.count || 0, 0, 'Ann count back');
+        await sleep(80);
+        assert.equal(said.includes('Bob line.') || document.body.textContent.includes('Bob line.'), true, 'Bob is not stalled');
+        t.m._cancelDelayedMappings('bob');
+    });
+});
+
 test('E18 mixed mapping: NPC leaves while waiting, re-enter does not toast', async () => {
     await withPoll(async () => {
         const t = setup({ ...presence, delayMs: 20, setGlobal: { seen: true } });
