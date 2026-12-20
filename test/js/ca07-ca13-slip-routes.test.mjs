@@ -457,8 +457,9 @@ for (const sh of SHELLS) {
     });
 
     // The live reopen: an X-close at the question saves the story at its choices; person-chat resumes the saved story and
-    // re-enters the knot that owns the choices (person-chat-minigame.js "Re-navigating to current knot"), which is
-    // ca13_send, not ca13_visit. So the visit lines are not replayed and the player lands on the question.
+    // refreshes the choices with refreshReopenedChoices (person-chat-reopen.js): dry runs of the knot that owns them,
+    // ca13_send, not ca13_visit. So the visit lines are not replayed and the player lands on the question. This test
+    // drives inkjs directly with ChoosePathString, which is what the helper's dry run does.
     test('ca13: real reopen path: after an X-close the saved story resumes at the question, the visit lines do not replay', { skip }, () => {
         const s = new Story(grahamJson);
         for (const [k, v] of Object.entries({ kit_ca13_out: true, kit_ca13_asked: true, kit_key_caught: false })) s.variablesState[k] = v;
