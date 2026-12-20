@@ -107,6 +107,7 @@ let toasts;
 let readers = [];
 let serverContents;
 let dispatcher;
+let varEvents = []; // names of global_variable_changed:* emits
 let refuseIds = new Set(); // ids the fake server holds without takeable: it refuses their add, as games_controller does
 
 function makeDispatcher() {
@@ -115,6 +116,7 @@ function makeDispatcher() {
         on(name, cb) { listeners.set(name, [...(listeners.get(name) || []), cb]); },
         off(name, cb) { listeners.set(name, (listeners.get(name) || []).filter(f => f !== cb)); },
         emit(name, data) {
+            if (name.startsWith('global_variable_changed:')) varEvents.push(name);
             if (name.startsWith('item_picked_up')) { events.push({ name, data }); order.push(`event:${name}`); }
             (listeners.get(name) || []).slice().forEach(cb => cb(data));
         }
@@ -122,7 +124,7 @@ function makeDispatcher() {
 }
 
 function reset({ gameId = 7, answers = ['ok'] } = {}) {
-    readers = []; order = []; events = []; posts = []; plan = [...answers]; toasts = [];
+    readers = []; order = []; events = []; varEvents = []; posts = []; plan = [...answers]; toasts = [];
     refuseIds = new Set(); globalThis.__uiSoundLog = [];
     serverContents = [];
     dispatcher = makeDispatcher();
@@ -186,6 +188,7 @@ const slots = () => document.querySelectorAll('#inventory-container .inventory-s
 const KEPT = (extra = {}) => ({ type: 'notes', id: 'k1', name: 'Handover sheet', text: 'Pages', readable: true, takeable: true, addToNotes: false, ...extra });
 const keptWorld = (extra = {}) => ({ objectId: 'k1', name: 'notes', scenarioData: KEPT(extra) });
 const READ = { onRead: { setVariable: { sheet_read: true } } };
+const varEmits = (n) => varEvents.filter(e => e === 'global_variable_changed:' + n).length;
 const eventsOf = () => events.filter(e => e.name === 'item_picked_up:notes');
 
 // M1: the real handler path
@@ -202,16 +205,19 @@ test('M1 world: a kept note taken in the world opens a filed page, fills one slo
     assert.equal(eventsOf().length, 1, 'one item_picked_up');
     assert.equal(window.gameState.notes.length, 0, 'nothing in the Notepad');
     assert.equal(window.gameState.globalVariables.sheet_read, true, 'onRead ran once');
+    assert.equal(varEmits('sheet_read'), 1, 'one emit for the world read');
 });
 
 test('M1 world: re-reading the held kept note from the tray opens the filed page again, adds nothing', async () => {
     reset();
-    handleObjectInteraction(keptWorld());
+    handleObjectInteraction(keptWorld(READ));
     await settle();
     const held = window.inventory.items[0];
     readers.length = 0; toasts.length = 0;
+    assert.equal(varEmits('sheet_read'), 1);
     handleObjectInteraction(held);
     await settle();
+    assert.equal(varEmits('sheet_read'), 2, 'a tray reopen fires its read once more, not twice');
     assert.equal(readers.length, 1);
     assert.equal(readers[0][5], false);
     assert.equal(slots(), 1);
@@ -241,6 +247,7 @@ test('m1 container: a kept note taken from a container gets one "Picked up" toas
     await settle();
     assert.equal(slots(), 1);
     assert.equal(posts.length, 1, 'the return does not add again');
+    assert.equal(varEmits('sheet_read'), 1, 'one emit for the container click');
     assert.equal(toasts.filter(t => /Already in inventory/.test(t[0])).length, 0);
     assert.equal(toasts.filter(t => /Picked up/.test(t[0])).length, 1, JSON.stringify(toasts));
     assert.equal(toasts.filter(t => /notes/.test(t[0])).length, 0, 'not announced as a Notepad note');
