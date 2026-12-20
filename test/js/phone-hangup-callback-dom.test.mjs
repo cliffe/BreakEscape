@@ -11,7 +11,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { tmpdir } from 'node:os';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { makeWorld } from './phone-ring-harness.mjs';
+import { makeWorld, NPCManager } from './phone-ring-harness.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const js = join(here, '../../public/break_escape/js');
@@ -404,4 +404,109 @@ test('t2: a Call back dial hung up early fires phone_call_hung_up', async () => 
             assert.equal(w.dispatcher.emitted.filter(([n]) => n === 'phone_call_hung_up:caller').length, 1);
         } finally { w.restore(); }
     }
+});
+
+// ---- MI2 polish: the toast's Call back, one toast per call, callKnot in the saved thread ----------
+
+/** Record every showNotification call whole: [text, type, title, duration, options]. */
+function withToastCalls(w) {
+    const calls = [];
+    w.win.showNotification = (...args) => { calls.push(args); return null; };
+    return calls;
+}
+const TOAST_TEXT = 'Call ended early. Call Caller One back from the phone.';
+
+test('MI2-3 the "Call ended early" toast carries a Call back action that dials the callback, once', async () => {
+    const w = makeWorld({ npcs: [npc] });
+    try {
+        const calls = withToastCalls(w);
+        await ringAnswerEnd(w, HUNG);
+        assert.equal(calls.length, 1);
+        const [text, , , , options] = calls[0];
+        assert.equal(text, TOAST_TEXT, 'text unchanged');
+        assert.equal(options?.action?.label, 'Call back');
+        assert.equal(typeof options?.staleIf, 'function');
+        assert.equal(options.staleIf(), false, 'the callback is still pending');
+        openPhone(w);
+        const started = w.calls.started.length;
+        options.action.onPress();
+        assert.equal(w.ringer.stateOf('caller'), 'connected', 'one tap dials the callback');
+        assert.equal(w.calls.started.length, started + 1);
+        assert.equal(options.staleIf(), true, 'a used callback makes a held copy stale');
+        w.ringer.outgoingConnected('caller', w.calls.started.at(-1).params.ringerCall.id);
+        assert.doesNotThrow(() => options.action.onPress(), 'a second press does nothing');
+        assert.equal(w.calls.started.length, started + 1);
+    } finally { w.restore(); }
+});
+
+test('MI2-3 the toast action does nothing, and does not throw, when the phone cannot open', async () => {
+    const w = makeWorld({ npcs: [npc] });
+    try {
+        const calls = withToastCalls(w);
+        await ringAnswerEnd(w, HUNG);
+        assert.equal(calls[0][4]?.action?.label, 'Call back', 'the toast has the action');
+        const { onPress } = calls[0][4].action;
+        // A live call refuses a dial (a second callback hung up while another call is connected)
+        w.nm._handleEventMapping('caller', 'room_entered', cfg({ cooldown: 0 }), {});
+        await w.advance(300);
+        w.click('.incoming-call-answer');
+        await w.advance(800);
+        const started = w.calls.started.length;
+        assert.doesNotThrow(() => onPress());
+        assert.equal(w.calls.started.length, started, 'nothing dialled');
+    } finally { w.restore(); }
+});
+
+test('MI2-4 two finishes reported for one call id give one toast', async () => {
+    const w = makeWorld({ npcs: [npc] });
+    try {
+        const toasts = withToasts(w);
+        await ringAnswerEnd(w, HUNG);
+        const id = w.calls.started.at(-1).params.ringerCall.id;
+        w.ringer.callEnded('caller', { id, endedByCall: true, hungUpEarly: true });
+        await w.advance(100);
+        assert.equal(toasts.length, 1);
+    } finally { w.restore(); }
+});
+
+test('MI2-4 two quick hang-ups of two calls on one contact leave one visible toast', async () => {
+    const w = makeWorld({ npcs: [npc] });
+    const savedDoc = globalThis.document;
+    globalThis.document = w.win.document;   // an earlier test in this file leaves a stub document
+    try {
+        const { showNotification, removeNotification } = await import(pathToFileURL(join(js, 'systems/notifications.js')).href);
+        const box = w.win.document.createElement('div');
+        box.id = 'notification-container';
+        w.win.document.body.appendChild(box);
+        // Only the renderer: the module's other globals (a toast hold on every call open) are not this test's subject
+        for (const k of ['holdRecentNotifications', 'expectPanelWithin', 'gameAlert', 'gameDisplay', 'gameConfirm', 'gameConfirmOpen']) delete w.win[k];
+        w.win.showNotification = showNotification;
+        w.win.removeNotification = removeNotification;
+        const visible = () => [...w.win.document.querySelectorAll('.notification')]
+            .filter((el) => !el._toast?.closing && el.style.display !== 'none' && el.textContent.includes('Call ended early'));
+        await ringAnswerEnd(w, HUNG);
+        assert.equal(visible().length, 1);
+        openPhone(w);
+        assert.equal(w.ringer.placeCall('caller', {}), true);
+        w.ringer.outgoingConnected('caller', w.calls.started.at(-1).params.ringerCall.id);
+        Object.assign(w.fw.currentMinigame, HUNG);
+        w.fw.endMinigame(true);
+        await w.advance(100);
+        assert.equal(visible().length, 1, visible().map((el) => el.textContent).join(' | '));
+    } finally { globalThis.document = savedDoc; w.restore(); }
+});
+
+test('MI2-1 callKnot survives the saved thread: knot-name characters, 64 at most, else dropped', () => {
+    const w = makeWorld({ npcs: [npc] });
+    try {
+        const row = (callKnot) => ({ type: 'npc', text: 'Line', read: true, callKnot });
+        const kept = (v) => w.nm._phoneRowsFrom([row(v)])[0].callKnot;
+        assert.equal(kept('ring_call'), 'ring_call');
+        assert.equal(kept('hub.call_2'), 'hub.call_2');
+        assert.equal(kept('a'.repeat(64)), 'a'.repeat(64));
+        for (const bad of ['a'.repeat(65), 'has space', '<b>x</b>', 'with-dash', '', 7, true, null, ['ring_call'], { k: 1 }]) {
+            assert.equal(kept(bad), undefined, `dropped ${JSON.stringify(bad)}`);
+        }
+        assert.ok(NPCManager.PHONE_MESSAGE_FIELDS.includes('callKnot'));
+    } finally { w.restore(); }
 });
