@@ -93,3 +93,36 @@ test('KO screen and credits are display:none until shown, so the marker never ho
     assert.match(src('ui/game-over-screen.js'), /display: none;\s*justify-content: center/);
     assert.match(readFileSync(join(jsRoot, '../css/bond-visualiser.css'), 'utf8'), /#bv-credits-overlay \{\s*display: none;/);
 });
+
+// Behaviour twin of the check above. The KO screen and credits are built inside a class / behind
+// Phaser, so a stand-in element with the same marker and the same display:none-until-shown CSS is
+// put in front of the real ringer: hidden it does not hold a ring, shown it does, hidden again it lets go.
+test('a data-blocks-ring element at display:none lets a ring run out; shown it holds the ring; hidden again it releases it', async () => {
+    const w = makeWorld({ npcs: [npc] });
+    try {
+        const doc = w.win.document;
+        const el = doc.createElement('div');
+        el.id = 'game-over-screen';
+        el.setAttribute('data-blocks-ring', '');
+        el.style.display = 'none';
+        doc.body.appendChild(el);
+
+        w.nm._handleEventMapping('caller', 'door_unlock_attempt', ringConfig, {});
+        await w.advance(RING_WINDOW + 1000);
+        assert.equal(w.ringer.stateOf('caller'), null, 'hidden: the ring ran out');
+        assert.equal(missed(w), 1);
+
+        el.style.display = 'flex';
+        w.nm._handleEventMapping('caller', 'door_unlock_attempt', { ...ringConfig, once: false }, {});
+        await w.advance(30000);
+        assert.equal(w.ringer.stateOf('caller'), 'ringing', 'shown: the ring is held past its window');
+        assert.equal(missed(w), 1, 'not swallowed while shown');
+
+        el.style.display = 'none';
+        await w.advance(RING_WINDOW - 1500);
+        assert.equal(w.ringer.stateOf('caller'), 'ringing', 'hidden again: the full window is left');
+        await w.advance(3000);
+        assert.equal(w.ringer.stateOf('caller'), null, 'then it runs out');
+        assert.equal(missed(w), 2);
+    } finally { w.restore(); }
+});

@@ -823,8 +823,8 @@ test('a voiced exit line: after its clip ends the hold is the 1.5 s floor, not a
     await flush();
     c.tick(7000);
     assert.equal(await shown, true);
-    assert.equal(i._selfCloseHoldMs(CALL_LAST_LINE_HOLD_MS), CALL_LAST_LINE_HOLD_MS, 'the hold after the clip is the floor');
     i._exitRingerCall();
+    assert.equal(i._selfCloseHoldMs(CALL_LAST_LINE_HOLD_MS), CALL_LAST_LINE_HOLD_MS, 'the hold after the clip is the floor');
     c.tick(CALL_LAST_LINE_HOLD_MS + 50);
     assert.deepEqual(state.completed, [true], 'closed on the floor, with no fresh 50 ms a character');
 });
@@ -864,6 +864,46 @@ test('combat clip wait: a fight that starts while the call waits for its clip en
         inFight = true;
         c.tick(POLL + 10);           // the next poll sees the fight
         c.tick(CALL_LAST_LINE_HOLD_MS + 50);
+        assert.deepEqual(state.completed, [true]);
+    } finally { delete window.playerInCombat; }
+});
+
+// ---- R1 m2: the combat clip skip is for a non-ringer story call's exit wait only ----
+
+test('in combat a handset ringer call still waits for its clip (not cut, CALL ENDED after it)', () => {
+    const c = clock();
+    window.playerInCombat = () => true;
+    try {
+        const { i, state } = minigame(c, { playing: true });
+        i._beginBatch();
+        i._markLineTyped(VERDICT);
+        i._exitRingerCall();
+        c.tick(5000);
+        assert.equal(state.playing, true, 'the clip was not stopped');
+        assert.deepEqual(state.completed, []);
+        state.playing = false;
+        c.tick(POLL + 10);
+        c.tick(CALL_LAST_LINE_HOLD_MS - 300);
+        assert.deepEqual(state.completed, [], 'read beat after the clip');
+        c.tick(400);
+        assert.deepEqual(state.completed, [true]);
+    } finally { delete window.playerInCombat; }
+});
+
+test('in combat a terminal-look call still waits for its clip (not cut at once)', () => {
+    const c = clock();
+    window.playerInCombat = () => true;
+    try {
+        const { i, state } = minigame(c, { look: 'terminal', playing: true });
+        i._beginBatch();
+        i._markLineTyped(VERDICT);
+        i._exitRingerCall();
+        c.tick(3000);
+        assert.equal(state.playing, true, 'the clip is not cut');
+        assert.deepEqual(state.completed, []);
+        state.playing = false;
+        c.tick(POLL + 10);
+        c.tick(TERMINAL_CALL_END_READ_MS + 100);
         assert.deepEqual(state.completed, [true]);
     } finally { delete window.playerInCombat; }
 });

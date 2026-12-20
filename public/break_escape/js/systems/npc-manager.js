@@ -1660,9 +1660,12 @@ export default class NPCManager {
           return;
         }
       }
-      // A start that comes back null (startMinigame refused, e.g. in the instant of a KO) must not
-      // lose the conversation: onStart is held back, and the conversation goes back to its place to
-      // wait for the next pump tick. A beforeOpen drop never reaches onStart, so it stays dropped.
+      // A start that comes back null is a refusal. One in the instant of a KO, or from another minigame
+      // winning the race, is transient: onStart is held back and the conversation goes back to its place
+      // for the next pump tick. A KO-time refusal is not counted; any other counts, and the third
+      // failed start drops the conversation, so a broken one never blocks the queue behind it. A
+      // beforeOpen drop never reaches onStart, so it stays dropped. The put-back keeps only the
+      // validity recheck: the rest of beforeOpen (latches, globals) has already run for this conversation.
       const open = (c, run) => {
         const wasHeld = c.combatHeld;
         let failed = false;
@@ -1672,7 +1675,16 @@ export default class NPCManager {
         this.saveHeldConversations();
         run({ ...c, onStart: (started) => { if (started) onStart?.(started); else failed = true; } });
         if (!failed) return;
+        if (!window.playerIsKnockedOut?.()) {
+          c._startFails = (c._startFails || 0) + 1;
+          if (c._startFails >= 3) {
+            console.warn(`📵 ${c.sceneType} for ${c.npcId} (${c.label}) dropped: ${c._startFails} failed starts`);
+            if (this._scriptedCallQueue.length) this._pumpScriptedCallQueue();
+            return;
+          }
+        }
         c.combatHeld = wasHeld;
+        c.beforeOpen = c.recheck ? () => (c.recheck() === false ? false : undefined) : null;
         this._scriptedCallQueue.splice(Math.min(at, this._scriptedCallQueue.length), 0, c);
         this.saveHeldConversations();
         this._pumpScriptedCallQueue();

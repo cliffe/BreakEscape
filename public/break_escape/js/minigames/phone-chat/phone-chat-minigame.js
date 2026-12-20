@@ -2892,7 +2892,7 @@ export class PhoneChatMinigame extends MinigameScene {
         if (this._callVoice?.tts?.isPlaying?.()) {
             // A clip still playing: let it finish (not cut), then the read hold; a tap, End, back or Esc closes at once
             this._armCallCloseNow({ click: true });
-            this._waitForCallClipThen(hold);
+            this._waitForCallClipThen(hold, { skipInCombat: true });
         } else hold();
     }
 
@@ -3093,10 +3093,23 @@ export class PhoneChatMinigame extends MinigameScene {
         const t = e.target;
         if (!t) return false;
         // Any target counts unless it is a text field: no element focused (body/html), the phone, or a
-        // focused canvas or HUD element all hang up. A focused button or link outside the phone keeps
-        // its own Enter and Space.
+        // focused canvas or HUD element all hang up. Two things never count, Escape included: a key in
+        // another dialog above the phone (its own keys), and, for Enter and Space, a control outside
+        // the phone (button, link, role=button, summary, a tabindex stop), which keeps its own action.
         const inPhone = t === document.body || t === document.documentElement || this.container?.contains?.(t);
-        if (!inPhone && e.key !== 'Escape' && /^(BUTTON|A)$/i.test(t.tagName || '')) return false;
+        const modalSel = '[role="dialog"], [aria-modal="true"], [data-blocks-ring]';
+        const ownDialog = (m) => m === this.container || m.contains?.(this.container) || this.container?.contains?.(m);
+        const inOtherDialog = (n) => {
+            for (let m = n?.closest?.(modalSel); m; m = m.parentElement?.closest?.(modalSel)) if (!ownDialog(m)) return true;
+            return false;
+        };
+        if (!inPhone && (inOtherDialog(t) || inOtherDialog(document.activeElement))) return false;
+        if (!inPhone && e.key !== 'Escape') {
+            const isControl = t.closest
+                ? !!t.closest('button, a, [role="button"], summary') || (t.tagName !== 'CANVAS' && !!t.closest('[tabindex]:not([tabindex="-1"])'))
+                : /^(BUTTON|A|SUMMARY)$/i.test(t.tagName || '');
+            if (isControl) return false;
+        }
         const isField = (n) => !!n && (n.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/i.test(n.tagName || ''));
         // Focus can sit in a field while the key's target is the body: typing there is not a hang-up
         if (isField(t) || isField(document.activeElement)) return false;
@@ -3222,12 +3235,13 @@ export class PhoneChatMinigame extends MinigameScene {
     }
 
     /** Sweep item 10: run `fn` once the call's last clip has finished (or the wait cap is hit). */
-    _waitForCallClipThen(fn) {
+    _waitForCallClipThen(fn, { skipInCombat = false } = {}) {
         let waited = 0;
         const poll = () => {
             if (!this.gameState?.isActive) return;
-            // In a fight the phone is a liability: no wait for the clip, just the 1.5 s floor (_selfCloseHoldMs)
-            if (!this._callVoice?.tts?.isPlaying?.() || waited >= TERMINAL_CLIP_WAIT_CAP_MS || window.playerInCombat?.()) { fn(); return; }
+            // skipInCombat (a non-ringer story call's exit wait only): in a fight the phone is a liability,
+            // so no wait for the clip, just the 1.5 s floor (_selfCloseHoldMs). Ringer and terminal waits keep the clip.
+            if (!this._callVoice?.tts?.isPlaying?.() || waited >= TERMINAL_CLIP_WAIT_CAP_MS || (skipInCombat && window.playerInCombat?.())) { fn(); return; }
             waited += TERMINAL_CLIP_POLL_MS;
             this._terminalClipTimer = setTimeout(poll, TERMINAL_CLIP_POLL_MS);
         };

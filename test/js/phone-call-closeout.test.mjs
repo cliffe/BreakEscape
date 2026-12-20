@@ -436,3 +436,63 @@ test('Enter or Space on a focused button or link outside the phone is that contr
         assert.deepEqual(state.completed, []);
     } finally { tick.restore(); }
 });
+
+// ---- R1 m3: keys meant for another dialog, or an outside control, never hang up the phone ----
+
+// A target as the browser gives it: closest() answers the selectors the handler asks about.
+function fakeEl({ tagName = 'DIV', role = null, tabindex = null, dialog = false } = {}) {
+    const dialogEl = dialog ? { contains: () => false, parentElement: null, closest() { return this; } } : null;
+    const el = {
+        inside: false, tagName, parentElement: null,
+        closest(sel) {
+            const parts = sel.split(',').map((s) => s.trim());
+            if (parts.includes('[role="dialog"]') && dialogEl) return dialogEl;
+            if (parts.includes('button') && (tagName === 'BUTTON' || tagName === 'A' || role === 'button')) return el;
+            if (parts.some((p) => p.startsWith('[tabindex]')) && tabindex !== null && tabindex !== '-1') return el;
+            return null;
+        },
+    };
+    return el;
+}
+
+test('Escape on the ending question\'s button (inside an aria-modal dialog above the phone) is left to the dialog', () => {
+    const tick = clock();
+    try {
+        const { i, state } = textCall();
+        i._completeRingerCallWithBeat(true);
+        tick(100);
+        for (const key of ['Escape', 'Enter', ' ']) {
+            assert.equal(press(key, { target: fakeEl({ tagName: 'BUTTON', dialog: true }) }), false, key);
+            assert.equal(swallowed, false, `${key} not swallowed`);
+        }
+        assert.equal(press('Escape', { target: fakeEl({ tagName: 'DIV', dialog: true }) }), false, 'a non-control in the dialog too');
+        assert.deepEqual(state.completed, []);
+        assert.equal(press('Escape'), true, 'the phone\'s own Escape still closes');
+    } finally { tick.restore(); }
+});
+
+test('Enter and Space on an outside role=button div (or tabindex stop) are that control\'s own; a focused canvas still counts', () => {
+    const tick = clock();
+    try {
+        const { i, state } = textCall();
+        i._completeRingerCallWithBeat(true);
+        tick(100);
+        for (const key of ['Enter', ' ']) {
+            assert.equal(press(key, { target: fakeEl({ role: 'button' }) }), false, `${key} on role=button`);
+            assert.equal(press(key, { target: fakeEl({ tabindex: '0' }) }), false, `${key} on tabindex=0`);
+        }
+        assert.deepEqual(state.completed, []);
+        assert.equal(press('Escape', { target: fakeEl({ role: 'button' }) }), true, 'Escape on a HUD button still hangs up');
+    } finally { tick.restore(); }
+});
+
+test('a focused canvas that carries tabindex counts', () => {
+    const tick = clock();
+    try {
+        const { i, state } = textCall();
+        i._completeRingerCallWithBeat(true);
+        tick(100);
+        assert.equal(press('Enter', { target: fakeEl({ tagName: 'CANVAS', tabindex: '0' }) }), true);
+        assert.deepEqual(state.completed, [true]);
+    } finally { tick.restore(); }
+});
