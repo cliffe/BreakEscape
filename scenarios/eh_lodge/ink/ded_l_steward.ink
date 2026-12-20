@@ -271,7 +271,7 @@ Narrator: Gwen takes the ticket and pins it to the board behind her desk.
     ~ gwen_push_new = before - 10
     ~ gwen_push_owed = true
 }
-Gwen Pryce: Oh, go on, love. Just this once. #delivery: reluctant
+Gwen Pryce: Oh, all right, love. A ticket's a ticket. #delivery: reluctant
 -> gwen_trick_grant
 
 === gwen_trick_grant ===
