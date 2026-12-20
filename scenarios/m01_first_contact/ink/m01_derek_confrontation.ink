@@ -276,7 +276,7 @@ But know this. Even if you stop Operation Shatter here, the idea doesn't die. Th
 + [I'm exposing everything publicly. Let the world see what you are.]
     ~ final_choice = "expose"
     -> choice_expose
-+ {found_casualty_projections} [You know it's over. Drop the device. Surrender.]
++ [You know it's over. Drop the device. Surrender.]
     ~ final_choice = "surrender"
     -> choice_surrender
 
