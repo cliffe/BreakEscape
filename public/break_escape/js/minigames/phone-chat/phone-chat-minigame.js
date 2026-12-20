@@ -1905,15 +1905,15 @@ export class PhoneChatMinigame extends MinigameScene {
         this._endingAsking = true;
         this._dimChoicesWhileAsking(true);
         let endNow = true;
-        try { endNow = await confirmEndingBeforeChoice(askedTags); }
+        try { endNow = await confirmEndingBeforeChoice(askedTags, undefined, (this._endingVisit ||= new Set())); }
         finally { this._endingAsking = false; this._dimChoicesWhileAsking(false); }
         if (this.conversation !== asking || !this.isConversationActive) return false;
         return endNow ? true : 'kept';
     }
 
     /**
-     * While the ending warning is up, the call's choice buttons underneath are dimmed and inert
-     * (aria-disabled, pointer-events none, class ending-asking), and restored the moment the
+     * While the ending warning is up, the call's choice buttons underneath are hidden and inert
+     * (aria-disabled, pointer-events none, visibility hidden, class ending-asking), and restored the moment the
      * question is answered, whichever way.
      */
     _dimChoicesWhileAsking(on) {
@@ -1923,12 +1923,12 @@ export class PhoneChatMinigame extends MinigameScene {
             box.setAttribute('aria-disabled', 'true');
             box.classList.add('ending-asking');
             box.style.pointerEvents = 'none';
-            box.style.opacity = '0.4';
+            box.style.visibility = 'hidden';   // held, not dimmed: the warning never sits over a live call menu
         } else {
             box.removeAttribute('aria-disabled');
             box.classList.remove('ending-asking');
             box.style.pointerEvents = '';
-            box.style.opacity = '';
+            box.style.visibility = '';
         }
     }
 

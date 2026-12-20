@@ -17,7 +17,7 @@ import PersonChatUI from './person-chat-ui.js';
 import PhoneChatConversation from '../phone-chat/phone-chat-conversation.js'; // Reuse phone-chat conversation logic
 import InkEngine from '../../systems/ink/ink-engine.js';
 import { attachPretext } from './person-chat-pretext.js';
-import { processGameActionTags, pushSetGlobalsToStory, isVerdictTag, pushDeductionGlobalsToStory, determineSpeaker as determineSpeakerFromTags, choiceAsksEnding, choiceAsksEndingEarly, confirmEndingBeforeChoice } from '../helpers/chat-helpers.js';
+import { processGameActionTags, pushSetGlobalsToStory, isVerdictTag, pushDeductionGlobalsToStory, determineSpeaker as determineSpeakerFromTags, choiceAsksEnding, choiceAsksEndingEarly, confirmEndingBeforeChoice, holdChoicesWhileAsking } from '../helpers/chat-helpers.js';
 import { splitReplyTags, partitionSlowTags, tagAction } from './person-chat-pending-reply.js';
 import npcConversationStateManager from '../../systems/npc-conversation-state.js';
 import TTSManager from '../../systems/tts-manager.js';
@@ -1190,17 +1190,27 @@ export class PersonChatMinigame extends MinigameScene {
             return false;
         }
         this._endingAsking = true;
+        // The menu is held (hidden, inert) while the question is up, and comes back as it was on
+        // "Keep going": nothing was taken, so no line is replayed (R2-m5).
+        this._holdChoicesWhileAsking?.(true);
         const lastResult = this.lastResult;
-        confirmEndingBeforeChoice(asked.tags).then((endNow) => {
+        confirmEndingBeforeChoice(asked.tags, undefined, (this._endingVisit ||= new Set())).then((endNow) => {
             this._endingAsking = false;
+            this._holdChoicesWhileAsking?.(false);
             // The chat closed, or moved on, while the question was up
             if (!endNow || !this.conversation || this.lastResult !== lastResult) return;
             this.handleChoice(choiceIndex, { endingAnswered: true });
         }).catch((e) => {
             this._endingAsking = false;
+            this._holdChoicesWhileAsking?.(false);
             console.error('❌ Ending check before a choice failed:', e);
         });
         return true;
+    }
+
+    /** Hide and disable the choice buttons while the ending question is up (chat-helpers.js holdChoicesWhileAsking). */
+    _holdChoicesWhileAsking(on) {
+        holdChoicesWhileAsking(this.ui?.elements?.choicesContainer, on);
     }
 
     /**
