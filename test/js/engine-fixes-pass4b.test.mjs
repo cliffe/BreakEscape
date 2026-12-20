@@ -116,7 +116,8 @@ test('scenario text sinks run through displayDashes; matching and stored text do
         assert.match(src(p), /import \{ displayDashes \} from '[./]+\/utils\/display-dashes\.js'/, p);
     }
     const text = src('minigames/text-file/text-file-minigame.js');
-    assert.match(text, /let content = displayDashes\(this\.textFileData\.fileContent\)/);
+    // formatFileContent takes the page's text (a paged file passes its own); the file's text is the default
+    assert.match(text, /formatFileContent\(text = this\.textFileData\.fileContent\) \{\s*(?:\/\/[^\n]*\s*)*let content = displayDashes\(text\)/);
     assert.match(text, /textArea\.value = this\.textFileData\.fileContent;/, 'clipboard copy keeps the original');
     const container = src('minigames/container/container-minigame.js');
     assert.match(container, /itemImg\.alt = item\.name;/, 'alt text keeps the raw name');

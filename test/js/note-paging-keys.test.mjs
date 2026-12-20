@@ -93,3 +93,25 @@ test('a reader whose return was cleared makes no hand-off and does not throw', a
     assert.deepEqual(log.noteAdds, ['n1']);
     await closeViewer();
 });
+
+// ---- Slice 2: the text reader --------------------------------------------------------------
+const FILES = () => [note('n1', 'Memo A'), { type: 'text_file', id: 'f1', name: 'rota.txt', takeable: true, text: 'Text of rota' }];
+const readerName = () => current().getTestState().fileName;
+
+test('text reader: ArrowRight pages note to file, a repeat is ignored, focus lands on Prev', async () => {
+    await openFirst(FILES());
+    key('ArrowRight', document, { repeat: true });
+    await settle(150);
+    assert.equal(counter(), '1 of 2 in Desk drawer', 'a held key does not page');
+    key('ArrowRight');
+    key('ArrowRight');
+    await settle(400);
+    assert.equal(readerName(), 'rota.txt');
+    assert.equal(counter(), '2 of 2 in Desk drawer');
+    assert.equal(next().disabled, true);
+    assert.equal(document.activeElement, prev(), 'the last page: the other button takes focus');
+    key('ArrowLeft');
+    await settle(400);
+    assert.equal(readerName(), 'Memo A');
+    assert.equal(document.activeElement, next(), 'back on the first page: Next takes focus');
+});

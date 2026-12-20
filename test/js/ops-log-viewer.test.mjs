@@ -525,7 +525,9 @@ function openFrom(self, item) {
     const win = { handleObjectInteraction: (sp) => handed.push(sp), gameAlert() {}, keyring: null };
     const handle = realMethod('handleInteractiveItem', {
         window: win, HELPDESK_FORM_TYPE: 'helpdesk_form', notepadCount: () => 0, scrollingAncestor: () => null, iconFocusMark: () => null,
-        isNetworkScreenContainer: () => false, armNetworkReturn() {}, scheduleNetworkReturnCheck() {}
+        isNetworkScreenContainer: () => false, armNetworkReturn() {}, scheduleNetworkReturnCheck() {},
+        // the items opened here are minigame terminals, never text files or notes, so the paging helpers stay off
+        isPageableFile: () => false, isPageableNote: () => false, pagerAllowed: () => false
     });
     handle.call(screen(self), item, null);
     assert.equal(handed.length, 1, 'one stand-in handed to handleObjectInteraction');

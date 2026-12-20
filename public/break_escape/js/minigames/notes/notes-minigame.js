@@ -49,6 +49,22 @@ export function containerPagerText(pos, total, name) {
 }
 
 /**
+ * Fills the container row's counter: "N of M" in a span that never shrinks, " in <name>" in a
+ * second span that takes the ellipsis. textContent reads as containerPagerText; title holds it whole.
+ */
+export function setPagerCounter(counter, pos, total, name) {
+    const full = containerPagerText(pos, total, name);
+    const count = document.createElement('span');
+    count.className = 'notes-pager-count';
+    count.textContent = `${pos + 1} of ${total}`;
+    const where = document.createElement('span');
+    where.className = 'notes-pager-where';
+    where.textContent = ` in ${name}`;
+    counter.replaceChildren(count, where);
+    counter.title = full;
+}
+
+/**
  * Where Next (dir 1) or Previous (-1) goes from the note shown, in a paging session: the entry
  * and whether it needs a hand-off (unread) or shows in place (read). Null at either end; there
  * is no wrap-around. Pure.
@@ -409,13 +425,16 @@ export class NotesMinigame extends MinigameScene {
         const entries = this.pager.session.entries;
         const at = this.pagerIndex();
         const counter = this.container.querySelector('.notes-pager-counter');
-        if (counter) counter.textContent = containerPagerText(at, entries.length, this.pager.session.containerName);
+        if (counter) setPagerCounter(counter, at, entries.length, this.pager.session.containerName);
         const prev = this.container.querySelector('.notes-pager-prev');
         const next = this.container.querySelector('.notes-pager-next');
         if (prev) prev.disabled = this._paging || at <= 0;
         if (next) next.disabled = this._paging || at >= entries.length - 1;
         const line = this.container.querySelector('.notes-pager-notice');
-        if (line && notice !== undefined) line.textContent = notice;
+        if (line && notice !== undefined) {
+            line.textContent = notice;
+            line.title = notice;
+        }
     }
 
     /** Move to the next or previous note of the container: a hand-off if unread, in place if read. */
@@ -449,7 +468,7 @@ export class NotesMinigame extends MinigameScene {
         const prevBtn = this.container.querySelector('.notes-pager-prev');
         const nextBtn = this.container.querySelector('.notes-pager-next');
         const focusedBtn = [prevBtn, nextBtn].find(b => b && b === document.activeElement) || null;
-        if (!entry.kept) {
+        if (!entry.kept && entry.kind !== 'file') {
             this.collectedNotes = this.getCollectedNotes();
             const index = this.collectedNotes.findIndex(n => n.title === entry.name
                 && String(n.text || '').split('\n\nObservation:')[0] === shownText);
@@ -472,7 +491,14 @@ export class NotesMinigame extends MinigameScene {
                 title.appendChild(span);
             }
             const text = this.container.querySelector('.notes-minigame-text');
-            if (text) text.innerHTML = renderNoteMarkdown(displayDashes(shownText));
+            if (text && entry.kind === 'file') {
+                // File text is literal: no markdown, line breaks kept (css pre-wrap)
+                const body = document.createElement('div');
+                body.className = 'notes-pager-file';
+                body.textContent = displayDashes(shownText);
+                text.innerHTML = '';
+                text.appendChild(body);
+            } else if (text) text.innerHTML = renderNoteMarkdown(displayDashes(shownText));
             const obs = this.container.querySelector('.notes-minigame-observation-container');
             if (obs) obs.style.display = 'none';
             this.noteContent = shownText;
