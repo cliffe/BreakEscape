@@ -2850,7 +2850,7 @@ export async function create() {
                     candidates: nearClick.map(c => ({
                         label: c.label, id: c.entityId ?? null, kind: c.kind ?? null,
                         underTap: c.underTap ?? null, onObjectPixels: c.onObjectPixels ?? null, onObjectNear: c.onObjectNear ?? null,
-                        inBounds: c.inBounds ?? (c.isObject ? c.underTap : null), leavingNpc: c.leavingNpc ?? null, isNpc: !!c.isNpc
+                        inBounds: c.inBounds ?? (c.isObject ? c.underTap : null), leavingNpc: c.leavingNpc ?? null, isNpc: !!c.isNpc, frameOnly: c.frameOnly ?? null
                     })),
                     far: { objects: farObjects.map(o => o.scenarioData?.id || o.name || null), npcs: farNpcs.map(n => n.npcId || null) },
                     shown: nearbyInteractables.map(c => c.label)

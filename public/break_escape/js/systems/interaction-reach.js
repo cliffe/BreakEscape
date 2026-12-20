@@ -156,43 +156,6 @@ export const DOOR_AIM_MARGIN_DEG = 20;
 export const DOOR_OBJECT_AIMED_DEG = 15;
 /** A door is measured to its anchor, the object to its nearest part, so the door may be this much further and still count as the nearer. Applies to every door direction: fixture scenes 14 and 37 are north doors 2 to 6 px further than the object. */
 export const DOOR_NEARER_SLACK_PX = 16;
-/** Two objects aimed within this many degrees of each other are a near-tie: the nearer one takes E (the farther was picked only by aim). */
-export const AIM_TIE_DEG = 6;
-/** Feet inside an object's footprint, or within this many px of it, count as standing on it (it beats a farther object picked by aim). */
-export const STAND_ON_PX = 4;
-/** A footprint longer than this (a rug, a floor mat) is not "stood on": walking across it says nothing about intent. */
-export const STAND_ON_MAX_PX = 64;
-
-/** Whether `feet` are inside `obj`'s footprint (top-left or centred origin), grown by STAND_ON_PX. Unrotated props of STAND_ON_MAX_PX or less only. */
-export function feetOnObject(feet, obj) {
-    const w = obj?.displayWidth ?? obj?.width ?? 0;
-    const h = obj?.displayHeight ?? obj?.height ?? 0;
-    if (!(w > 0 && h > 0) || w > STAND_ON_MAX_PX || h > STAND_ON_MAX_PX || obj.rotation) return false;
-    if (!Number.isFinite(obj.x) || !Number.isFinite(obj.y)) return false;
-    const left = obj.x - (obj.originX ?? 0.5) * w;
-    const top = obj.y - (obj.originY ?? 0.5) * h;
-    return feet.x >= left - STAND_ON_PX && feet.x <= left + w + STAND_ON_PX
-        && feet.y >= top - STAND_ON_PX && feet.y <= top + h + STAND_ON_PX;
-}
-
-/**
- * Among the scored object picks, the one E should take instead of `best` (an object): the nearest object the feet
- * stand on, when `best` is not one (the feet are in it, so no other object is nearer to them); else the nearest
- * object aimed within AIM_TIE_DEG of `best` when it is nearer. A pick carrying the seat penalty (`penalised`)
- * never takes it from an unpenalised one.
- * Returns `best` itself when nothing displaces it.
- */
-export function preferStandingOrNearer(best, objPicks) {
-    if (!best || best.kind !== 'object') return best;
-    const ok = (p) => !p.penalised || best.penalised;
-    const byDist = (a, b) => a.dist - b.dist || a.score - b.score;
-    if (!best.standing) {
-        const standing = objPicks.filter(p => p.standing && ok(p)).sort(byDist)[0];
-        if (standing) return standing;
-    }
-    const tied = objPicks.filter(p => ok(p) && p.aimAngle <= best.aimAngle + AIM_TIE_DEG && p.dist < best.dist).sort(byDist)[0];
-    return tied || best;
-}
 
 /** Facing angle in degrees (right 0, down 90) for a player.direction; an unknown direction faces down. */
 export function directionAngle(dir) {
@@ -638,7 +601,6 @@ export function pickInteractable(player, deps) {
     let bestPc = null;
     let bestPcScore = Infinity;
     let bestFacedDoor = null;
-    const objPicks = []; // every scored scenario object, for preferStandingOrNearer
     let bestNpc = null; // the best NPC apart: a better-aimed colleague beats the PC even when a mug scored best overall
     let bestNpcScore = Infinity;
     const seatedOn = W().seating?.currentSeat?.() || null;
@@ -669,7 +631,6 @@ export function pickInteractable(player, deps) {
         if (target && !npcSprite && W().seating?.isSeat(target) && !sofaFreePlaceWins(target)) score += sofaSitterTalkFirst(target) ? SOFA_SITTER_PENALTY : SEAT_PENALTY;
         if (npcSprite && npcGivesWay(player, npcSprite, inReachIds)) score += SEAT_PENALTY; // so does someone walking away (q55 d)
         const pick = { kind, target: entity, objX: aim.x, objY: aim.y, fromX: aim.fromX, fromY: aim.fromY, score, dist, aimAngle };
-        if (kind === 'object' && target && !npcSprite) { pick.standing = feetOnObject(footOf(player), target); pick.penalised = score > aimAngle * 1000 + dist; objPicks.push(pick); }
         // The nearest door in front of the player, kept apart: it takes E from an object that is no nearer (below)
         if (kind === 'door' && aimAngle <= DOOR_FACED_DEG && (!bestFacedDoor || dist < bestFacedDoor.dist)) bestFacedDoor = pick;
         if (isSeatedDeskPc(seatedOn, npcSprite ? null : target, aimAngle) && score < bestPcScore) { bestPcScore = score; bestPc = pick; }
@@ -733,7 +694,6 @@ export function pickInteractable(player, deps) {
     // NPCs last, once every object in reach is known (inReachIds)
     npcsToConsider.forEach(sprite => consider('npc', sprite.x, sprite.y, INTERACTION_RANGE_SQ, sprite));
 
-    best = preferStandingOrNearer(best, objPicks); // the object under the feet, or the nearer of a near-tie, over one picked only by aim
     if (bestPc) best = seatedPcWins(bestPcScore, bestNpcScore) ? bestPc : bestNpc; // the PC, or the NPC that is better aimed than it
     // A door the player faces and stands nearest to is what E opens, not a prop behind or beside it that scored a
     // few degrees better (the ca12 studio east door against the kiosk). Only against a plain object: a person, or
