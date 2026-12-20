@@ -377,7 +377,11 @@ Narrator: Netherton comes down the line of vans with a tablet under his arm.
 + [What did it cost, sir?]
 + [(Let him talk.)]
 -
-{ ending == "lethal":
+{ ending == "lethal" and purge_disarmed:
+    Director Magnus Netherton: The purge was already off. I will put that first.
+    Director Magnus Netherton: The cells have gone quiet since. They have a martyr now. Quiet is worse.
+}
+{ ending == "lethal" and not purge_disarmed:
     Director Magnus Netherton: He reached. I will put that first.
     Director Magnus Netherton: The cells have gone quiet since. They have a martyr now. Quiet is worse.
 }

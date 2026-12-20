@@ -1490,13 +1490,19 @@ Director Magnus Netherton: Send ours to the vendors, and two operations go dark.
 }
 - (choose)
 + [Fire.]
+    // R4 M3: once HaX has the purge off he is no threat, so Fire is an execution.
+    { purge_disarmed:
+        ~ media_story_ran = true
+        ~ ending = "executed"
+        -> reach_executed
+    }
     ~ media_story_ran = m07_completed and m07_team_assignment != "fracture"
     ~ ending = "lethal"
     -> ending_lethal
 + [Hold fire.]
-    // U19: before HaX has the purge off, standing down lets him reach the key.
+    // R4 M1: Hold fire is what HaX asked for (gun still on him, finger off the trigger).
     { not purge_disarmed:
-        -> reach_early
+        -> reach_hold
     }
     ~ fire_held = true
     ~ media_story_ran = m07_completed and m07_team_assignment != "fracture"
@@ -1511,17 +1517,19 @@ Director Magnus Netherton: Send ours to the vendors, and two operations go dark.
 agent_0x99: Purge is off. He can't seal the room now. Your call.
 -> reach.choose
 
-// U19: stood down before the purge was off. The key turns, HaX holds the doors, he is arrested.
-=== reach_early ===
+// R4 M1: Hold fire before the purge is off. The gun stays on him, HaX gets the purge off, arrest.
+=== reach_hold ===
+~ fire_held = true
 ~ media_story_ran = m07_completed and m07_team_assignment != "fracture"
 ~ ending = "arrest"
-Narrator: You stand down too soon. He turns the key, and the blast doors start to close. #lighting_dip:0.2
-agent_0x99: I've got the doors. Hold on.
-agent_0x99: They've stopped. He's done.
-Narrator: He takes his hand off the key and holds out his wrists.
-~ tess_quiet = true
-#exit_conversation
--> parked
+Narrator: You keep the gun on him and your finger off the trigger. His hand stays on the key.
+agent_0x99: Purge is off. He can't seal the room.
+-> ending_arrest
+
+// R4 M3: Fire after HaX said the purge is off. He was no longer a threat.
+=== reach_executed ===
+Narrator: The purge is off. His hand is on a dead key, and he isn't a threat any more.
+-> ending_executed
 
 // MC §6.6 steps 2-4, word for word.
 === cold_warning ===

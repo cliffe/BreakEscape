@@ -1,7 +1,7 @@
 {
  "steps": [
   {
-   "note": "U19: Hold fire before purge_disarmed takes reach_early: stand down too soon, arrest, fire_held stays false."
+   "note": "R4 M1: Hold fire before purge_disarmed is the compliant option (gun stays on him); arrest with fire_held true."
   },
   {
    "set": {
@@ -62,27 +62,27 @@
   },
   {
    "said": [
-    "You stand down too soon. He turns the key, and the blast doors start to close.",
-    "I've got the doors. Hold on.",
-    "They've stopped. He's done.",
-    "He takes his hand off the key and holds out his wrists.",
+    "You keep the gun on him and your finger off the trigger.",
+    "Purge is off. He can't seal the room.",
+    "That's it. He's done.",
+    "He takes his hand off the key and looks at it.",
     "His hand goes under the console to a second key.",
     "You have ten seconds.",
     "I'm on the purge controls. Keep your gun on him. Don't stand down till I say it's off."
    ],
    "notSaid": [
+    "You stand down too soon",
+    "blast doors start to close",
     "You fire.",
     "I'll sign under you.",
     "Feed's dead",
-    "That's it. He's done.",
-    "Then he holds out his wrists.",
-    "The lights drop to emergency red"
+    "A courtroom, then"
    ]
   },
   {
    "expect": {
     "ending": "arrest",
-    "fire_held": false,
+    "fire_held": true,
     "tess_reaching": true
    }
   }

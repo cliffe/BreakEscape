@@ -1,0 +1,41 @@
+{
+ "steps": [
+  {
+   "note": "R4 M3: Fire after HaX says the purge is off is an execution, not the lethal reach."
+  },
+  {
+   "set": {
+    "tess_reaching": true,
+    "purge_disarmed": true
+   }
+  },
+  {
+   "talk": "tesseract",
+   "knot": "reach_purge_off",
+   "picks": [
+    "Fire"
+   ]
+  },
+  {
+   "said": [
+    "Purge is off. He can't seal the room now. Your call.",
+    "He isn't a threat any more",
+    "He is still looking at you when you fire."
+   ],
+   "notSaid": [
+    "His hand is on the purge key",
+    "He falls against the console",
+    "I'll sign under you",
+    "That's it. He's done."
+   ]
+  },
+  {
+   "expect": {
+    "ending": "executed",
+    "fire_held": false,
+    "tess_reaching": true,
+    "purge_disarmed": true
+   }
+  }
+ ]
+}
