@@ -6,5 +6,5 @@
   TRN-0000-0102
 [head|Finding: ]f1
 [head|Status: ]Confirmed
-[head|Risk: ]Out of date High
+[head|Risk: ]Unpatched High
 [head|Summary: ]The storage service is behind its published fixes.
