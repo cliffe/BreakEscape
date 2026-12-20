@@ -4308,7 +4308,7 @@ export default class NPCManager {
     const keepCallback = live && live.state === 'missed' && !heldVoicemail;
     // N1: a onceOnly offer that never rang (saved as queued, e.g. restored by an earlier reload) is not
     // missed: it goes back in the queue, ahead of the other queued ones, so a second reload loses nothing.
-    const liveQueuedOnce = !!live && live.state === 'queued' && live.once === true && !heldVoicemail && !keepCallback;
+    const liveQueuedOnce = !!live && live.state === 'queued' && (live.once === true || live.fresh === true) && !heldVoicemail && !keepCallback;
     npc.pendingCall = null;
     for (const vm of voicemails) {
       Promise.resolve(this.runVoicemail(npc.id, vm.knot, { withheld: vm.withheld, quiet: true })).catch(() => {});
@@ -4319,6 +4319,9 @@ export default class NPCManager {
       callback.callbackWhen = callback.callbackWhen || this._ringCallbackWhenFor(npc, callback.knot) || undefined;
       ringer.restoreCallback?.(npc.id, callback);
     }
+    // R3 m1: the later once callbacks (the head is restored first, below or above), earliest first
+    const callbackMore = (Array.isArray(slot.callbackMore) ? slot.callbackMore : [])
+      .filter(e => e && typeof e.knot === 'string' && e.knot);
     if (heldVoicemail) {
       // handled above
     } else if (keepCallback) {
@@ -4336,6 +4339,9 @@ export default class NPCManager {
       // would be offered everywhere instead of only where its ring says.
       live.callbackWhen = live.callbackWhen || this._ringCallbackWhenFor(npc, live.knot) || undefined;
       ringer.missedOffline?.(npc.id, live);
+    }
+    for (const e of callbackMore) {
+      ringer.restoreCallback?.(npc.id, { ...e, once: true, callbackWhen: this._ringCallbackWhenFor(npc, e.knot) || undefined });
     }
     // Other onceOnly calls that were waiting behind the live one (their trigger is already saved):
     // ring them again in order. After the callback above, which restoreCallback needs first.

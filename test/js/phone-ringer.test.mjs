@@ -1948,7 +1948,7 @@ test('once callback (N1): two once calls both missed, the earlier callback is ke
     s.clock.advance(2 * (RING_TIMEOUT_MS + TICK_MS));
     assert.equal(s.ringer.callbackFor('ceo')?.knot, 'a1', 'a later once callback never overwrites the earlier one');
     assert.equal(s.ringer.offer(offer({ knot: 'a1', once: true })), 'ringing');
-    assert.equal(s.ringer.callbackFor('ceo'), null, 'a ring on the callback\'s own knot clears it');
+    assert.equal(s.ringer.callbackFor('ceo')?.knot, 'a2', 'a ring on the callback\'s own knot clears it; the later once call becomes the callback (R3 m1)');
 });
 
 test('once callback (N1): a restored once callback is not overwritten by a once miss of another knot', () => {

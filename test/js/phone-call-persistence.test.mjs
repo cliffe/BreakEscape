@@ -200,7 +200,7 @@ test('row 27: a forced call and a non-forced one for the same contact: the force
         w2 = await reload(saved);
         await loaded(w2, 100);
         assert.equal(w2.ringer.stateOf('caller'), 'queued');
-        assert.equal(rows(w2).length, saved.caller.pendingCall.live ? 1 : 0);
+        assert.equal(rows(w2).length, 0, 'a never-rung repeatable behind a forced call is re-queued, not missed (R3)');
     } finally { w.restore(); w2?.restore(); }
 });
 
@@ -385,5 +385,27 @@ test('m2: a slot restored from the server and cleared by the reload resume is se
         const entry = w2.nm.exportPhoneState({ onlyChanged: true }).caller;
         // A6: the ringing slot is replaced by the callback the miss leaves
         assert.equal(entry.pendingCall.live.state, 'missed');
+    } finally { w.restore(); w2?.restore(); }
+});
+
+test('R3 m3: a once call queued behind a forced call across a reload: the forced call rings first, the once call follows, not missed', async () => {
+    const w = makeWorld({ npcs: [npc] });
+    let w2;
+    try {
+        await ring(w, { disableClose: true });
+        w.nm._handleEventMapping('caller', 'room_entered', { ...ringConfig(), knot: 'once_call', handlerIndex: 1 }, {});   // once: true
+        await w.advance(300);
+        const saved = saveOf(w);
+        assert.equal(saved.caller.pendingCall.forced.length, 1);
+        assert.equal(saved.caller.pendingCall.live.knot, 'once_call');
+        w2 = await reload(saved);
+        await loaded(w2, 100);
+        assert.equal(w2.ringer.stateOf('caller'), 'queued');
+        await w2.advance(12000);
+        assert.equal(w2.ringer.current()?.knot, 'ring_call', 'the forced call rings first');
+        assert.deepEqual(events(w2, 'phone_call_missed'), []);
+        assert.equal(rows(w2).length, 0);
+        assert.equal(w2.ringer.queueLength(), 1, 'the once call waits behind it');
+        assert.equal(w2.ringer.callbackFor('caller'), null);
     } finally { w.restore(); w2?.restore(); }
 });

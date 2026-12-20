@@ -108,6 +108,8 @@ export const AUTO_ANSWER_MS = 6000;
 export const RERING_AFTER_LOAD_MS = 3000;
 /** At most this many queued onceOnly offers per contact go into the save slot (synced state stays bounded). */
 export const ONCE_SAVE_MAX = 8;
+/** R3 m1: once callbacks kept per contact (the head one included). */
+export const CALLBACK_ONCE_MAX = 8;
 export const HIT_QUIET_MS = 4000;
 export const HOLD_MAX_MS = 90000;
 /** Sweep item 9: the longest a queued or ringing offer is held by an active tutorial step, in unpaused time. */
@@ -162,6 +164,12 @@ export function createPhoneRinger({ adapter, clock } = {}) {
      * (A4 R2 n5) and a reload hands them back through restoreCallback.
      */
     const callbacks = new Map();
+    /**
+     * R3 m1: once callbacks queued behind the head one, per contact, earliest first: { knot, callLabel, once, callbackWhen? }.
+     * Only ever holds entries while the head in `callbacks` is a once callback (a repeatable one never displaces
+     * a once one). Head plus these stay within CALLBACK_ONCE_MAX. Dialling or clearing the head promotes the next.
+     */
+    const onceMore = new Map();
     // A voicemail that has not run yet (held behind the contact's open thread, or loading): npcId -> [{ knot, withheld }].
     // Saved in the slot as a missed call that owes a voicemail, so a reload still delivers it (A6 R1 M1).
     const voicemails = new Map();
@@ -278,6 +286,8 @@ export function createPhoneRinger({ adapter, clock } = {}) {
             opening: o.opening,
             answerSeconds: o.answerSeconds,
             once: o.once || undefined,
+            // A repeatable that never rang: a reload keeps it queued (npc-manager liveQueuedOnce) instead of missing it
+            fresh: !o.once && !o.started && o.state === 'queued' ? true : undefined,
             // A call that never rang has not applied this yet; a restored one must (R5 M2).
             setGlobalOnStart: o.started ? undefined : o.setGlobalOnStart || undefined,
         };
@@ -315,9 +325,12 @@ export function createPhoneRinger({ adapter, clock } = {}) {
         if (forced.length || best || cb || vms.length) {
             slot = { forced: forced.map(record) };
             if (best) slot.live = record(best);
-            const onceMore = mine.filter((o) => !o.keep && o.once && o !== best
+            // Every queued, never-rung, non-forced offer behind the best one, once or repeatable, in play order
+            // (R3: a repeatable behind a ringing once call was lost on reload). The field keeps its old name.
+            const queuedMore = mine.filter((o) => !o.keep && o !== best
+                && (o.once || (!o.started && o.state === 'queued'))
                 && !(o === active && o.state === 'connected'));
-            if (onceMore.length) slot.queuedOnce = onceMore.slice(0, ONCE_SAVE_MAX).map(record);
+            if (queuedMore.length) slot.queuedOnce = queuedMore.slice(0, ONCE_SAVE_MAX).map(record);
             // Every voicemail still to run, in arrival order, beside whatever else the contact has (A6 R2 M1).
             if (vms.length) slot.voicemails = vms.map((v) => ({ knot: v.knot, withheld: v.withheld || undefined }));
             // A pending callback is saved as a live record with state "missed" (2.7) when it is alone. With
@@ -326,6 +339,9 @@ export function createPhoneRinger({ adapter, clock } = {}) {
             if (cb) {
                 const rec = { knot: cb.knot, state: 'missed', onMissed: 'callback', callLabel: cb.callLabel || undefined, once: cb.once || undefined };
                 if (best || vms.length) slot.callback = rec; else slot.live = rec;
+                // R3 m1: the later once callbacks, rebuilt each save and capped; an old save has none
+                const more = (onceMore.get(npcId) || []).slice(0, CALLBACK_ONCE_MAX - 1);
+                if (more.length) slot.callbackMore = more.map((m) => ({ knot: m.knot, callLabel: m.callLabel || undefined, once: true }));
             }
         }
         call('savePendingCall', npcId, slot);
@@ -488,7 +504,8 @@ export function createPhoneRinger({ adapter, clock } = {}) {
         // dials a stale knot and a contact never has two callbacks. A callback left by a onceOnly call
         // stays (it is the only way back to that content); it goes when this offer is on its knot.
         const cb = callbacks.get(o.npcId);
-        if (!cb || !cb.once || cb.knot === o.knot) dropCallback(o.npcId);
+        if (!cb || !cb.once) dropCallback(o.npcId);
+        else dropCallbackKnot(o.npcId, o.knot);
         save(o);
     }
 
@@ -561,7 +578,27 @@ export function createPhoneRinger({ adapter, clock } = {}) {
     /** Forget a contact's callback without saving (the caller saves). Tells the adapter when one was there. */
     function dropCallback(npcId) {
         if (!callbacks.delete(npcId)) return false;
+        // R3 m1: the next once callback, if any, becomes the callback
+        const more = onceMore.get(npcId);
+        if (more && more.length) callbacks.set(npcId, more.shift());
+        if (!more || !more.length) onceMore.delete(npcId);
         call('callbackChanged', npcId);
+        return true;
+    }
+
+    /**
+     * R3 m1: forget the contact's callback entries on one knot (the head or a later once one). The head going
+     * promotes the next. A later entry going leaves the head alone. Returns whether anything went.
+     */
+    function dropCallbackKnot(npcId, knot) {
+        const cb = callbacks.get(npcId);
+        if (!cb) return false;
+        if (cb.knot === knot) return dropCallback(npcId);
+        const more = onceMore.get(npcId);
+        const i = more ? more.findIndex((m) => m.knot === knot) : -1;
+        if (i < 0) return false;
+        more.splice(i, 1);
+        if (!more.length) onceMore.delete(npcId);
         return true;
     }
 
@@ -576,7 +613,19 @@ export function createPhoneRinger({ adapter, clock } = {}) {
         // still unheard; the later one's offer was never answered either, but only one callback fits).
         if (once === true) rec.once = true;
         const prev = callbacks.get(npcId);
-        if (prev && prev.once && (!rec.once || prev.knot !== knot)) return;
+        if (prev && prev.once && !rec.once) return;
+        if (prev && prev.once && prev.knot !== knot) {
+            // R3 m1: a second once call missed: queue it behind the head (earliest first, deduped by knot, capped)
+            const more = onceMore.get(npcId) || [];
+            const at = more.findIndex((m) => m.knot === knot);
+            if (at >= 0) more[at] = rec;
+            else if (more.length + 1 < CALLBACK_ONCE_MAX) more.push(rec);
+            else return;
+            onceMore.set(npcId, more);
+            syncSave(npcId);
+            return;
+        }
+        if (!prev || !prev.once) onceMore.delete(npcId);
         callbacks.set(npcId, rec);
         syncSave(npcId);
         call('callbackChanged', npcId);
@@ -1261,8 +1310,10 @@ export function createPhoneRinger({ adapter, clock } = {}) {
         // still owed its event.
         if (o.displaced && o.displaced.kind === 'phone') o.displaced.callOpened = true;
         // A callback connecting clears it (2.6) and counts as answered (3.4)
+        // R3 m1: the call's own knot is answered, so any callback entry on it is stale (the head promotes the next)
+        const staleGone = dropCallbackKnot(npcId, o.knot);
         if (o.callbackDial) {
-            dropCallback(npcId);
+            if (!staleGone) dropCallback(npcId);
             call('emit', `phone_call_answered:${npcId}`, eventData(o, { answerSeconds: 0, callback: true }));
         }
         for (const q of queue.slice()) {
@@ -1454,7 +1505,7 @@ export function createPhoneRinger({ adapter, clock } = {}) {
         for (const e of recs.slice(0, ONCE_SAVE_MAX)) {
             if (!e || typeof e.knot !== 'string' || !e.knot) continue;
             if ([active, ...queue].some((x) => x && x.npcId === npcId && x.knot === e.knot)) continue;
-            const o = makeOffer({ ...e, disableClose: false, npcId, once: true, ringMs: 0 });
+            const o = makeOffer({ ...e, disableClose: false, npcId, once: e.once !== false && e.fresh !== true, ringMs: 0 });
             o.notBefore = now() + RERING_AFTER_LOAD_MS;
             queue.push(o);
             n++;

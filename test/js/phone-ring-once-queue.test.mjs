@@ -150,3 +150,35 @@ test('a maxTriggers ring mapping counts as once: a later call from the contact q
         assert.equal(w.ringer.queueLength(), 1);
     } finally { w.restore(); }
 });
+
+test('R3: a once call ringing and a repeatable queued behind it: a reload makes the once call a callback and rings the repeatable', async () => {
+    const w = makeWorld({ npcs: [hax] });
+    let w2; let w3;
+    try {
+        w.nm._handleEventMapping('agent_0x99', 'global_variable_changed:gallery_open', call('gallery_open_call', { onceOnly: true }), {});
+        w.nm._handleEventMapping('agent_0x99', 'room_entered:power_room', call('later_call', { handlerIndex: 1 }), {});
+        await w.advance(1000);
+        assert.equal(w.ringer.current()?.knot, 'gallery_open_call');
+        const slot = saveOf(w).agent_0x99.pendingCall;
+        assert.deepEqual(slot.queuedOnce.map((r) => r.knot), ['later_call'], 'the repeatable is saved too');
+        assert.notEqual(slot.queuedOnce[0].once, true, 'and keeps its repeatable flag');
+        w2 = makeWorld({ npcs: [hax] });
+        w2.nm.restorePhoneState(saveOf(w));
+        w2.dispatcher.emit('game_loaded', {});
+        await w2.advance(100);
+        assert.equal(w2.ringer.callbackFor('agent_0x99')?.knot, 'gallery_open_call', 'the once call is a missed callback');
+        assert.equal(w2.ringer.stateOf('agent_0x99'), 'queued', 'the repeatable is queued again');
+        // its trigger firing again is deduped by knot (row 3), not rung twice
+        w2.nm._handleEventMapping('agent_0x99', 'room_entered:power_room', call('later_call', { handlerIndex: 1 }), {});
+        assert.equal(w2.ringer.queueLength(), 1);
+        // a second reload before it rings still keeps it
+        w3 = makeWorld({ npcs: [hax] });
+        w3.nm.restorePhoneState(saveOf(w2));
+        w3.dispatcher.emit('game_loaded', {});
+        await w3.advance(100);
+        assert.equal(w3.ringer.stateOf('agent_0x99'), 'queued');
+        await w3.advance(4000);
+        assert.equal(w3.ringer.current()?.knot, 'later_call', 'the repeatable rings');
+        assert.equal(w3.ringer.callbackFor('agent_0x99')?.knot, 'gallery_open_call');
+    } finally { w.restore(); w2?.restore(); w3?.restore(); }
+});
