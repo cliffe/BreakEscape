@@ -593,6 +593,35 @@
           ]
         },
         {
+          "id": "leaver",
+          "displayName": "Leaver",
+          "npcType": "person",
+          "position": { "x": 8, "y": 8 },
+          "spriteSheet": "female_blowse_v2",
+          "spriteVisemes": "assets/characters/female_blowse_visemes.png",
+          "storyPath": "scenarios/test_phone_calls/ink/guard.json",
+          "currentKnot": "start",
+          "voice": {
+            "name": "Aoede",
+            "style": "A hurried office worker. Consistent British accent.",
+            "language": "en-GB"
+          },
+          "behavior": { "facePlayer": false },
+          "eventMappings": [
+            {
+              "_comment": "E2 repro: lever_leaver_walk starts this walk-out and rings caller_patient at once. The walk must go on at full pace while the banner rings. lever_leaver_back walks her in again.",
+              "eventPattern": "leaver_go",
+              "walkOut": { "to": { "room": "office", "x": 2, "y": 2 } },
+              "cooldown": 0
+            },
+            {
+              "eventPattern": "leaver_back",
+              "walkIn": { "from": "offscreen" },
+              "cooldown": 0
+            }
+          ]
+        },
+        {
           "id": "brute",
           "displayName": "Brute",
           "npcType": "person",
@@ -955,6 +984,29 @@
           "interactable": true,
           "triggerOnInteract": [ { "type": "emit_event", "event_name": "ring_hold" } ],
           "observations": "Lever: Hold (rings in 8 s)"
+        },
+        {
+          "type": "ups_cabinet1",
+          "id": "lever_leaver_walk",
+          "name": "Lever: Leaver walks out while a call rings",
+          "position": { "x": 6, "y": 6 },
+          "takeable": false,
+          "interactable": true,
+          "triggerOnInteract": [
+            { "type": "emit_event", "event_name": "leaver_go" },
+            { "type": "emit_event", "event_name": "ring_patient" }
+          ],
+          "observations": "Lever: Leaver walks out while a call rings (E2)"
+        },
+        {
+          "type": "ups_cabinet1",
+          "id": "lever_leaver_back",
+          "name": "Lever: Leaver walks back in",
+          "position": { "x": 3, "y": 6 },
+          "takeable": false,
+          "interactable": true,
+          "triggerOnInteract": [ { "type": "emit_event", "event_name": "leaver_back" } ],
+          "observations": "Lever: Leaver walks back in"
         },
         {
           "type": "ups_cabinet1",

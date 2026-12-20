@@ -284,6 +284,30 @@ Voiced call (`ink/hotline.ink`, a ringer call):
 
 Unit cover: `test/js/player-damage-interrupt.test.mjs` (first-hit section), `test/js/phone-ring-hit-cut.test.mjs` (the held call). No seed: nothing is random.
 
+## E1 and E2 cases (bubble remainder, ringing banner and walks)
+
+Added with branch `fix/bubble-toast-banner-walk`. Aims: a line said once is shown once, and the world does not freeze because a phone rings.
+
+### E1: a bubble line is shown once (`test_bark_bubbles`)
+
+Dana's `test_bark_long` bark is a three-sentence line (about 30 words, so a reading time of about 9 s). Fire it from the console with `window.eventDispatcher.emit('test_bark_long', {})`. Use a keyed server for the voiced runs, or the keyless one and judge the text only.
+
+1. Read in full. Stand in the hall in view of Dana. Fire the bark and wait until the bubble has been on screen for 10 s or its voice has ended, whichever is later. Then open a chat with Lee (or the notes popup) so the bubble is cut. Expected: no toast repeats Dana's line.
+2. Cut early. Fire the bark again (after its cooldown) and open the chat or popup within 1 s of the bubble appearing. Expected: the remainder of the line appears once, as a toast, after the chat closes. Open and close the chat again: it does not toast a second time.
+3. Walk away. Fire the bark, then walk out of Dana's view after 10 s with the line on screen. Expected: no toast.
+
+Unit cover: `test/js/bubble-remainder-no-repeat.test.mjs`. In the playtest harness, the `toasts` command lists what was shown.
+
+### E2: a ringing banner does not stop a walk (`test_phone_calls`)
+
+`leaver` is an NPC who walks out across the office when `leaver_go` fires. `lever_leaver_walk` (south side, by Brute) emits `leaver_go` and `ring_patient` together, so the call from Caller Patient rings (no timeout) while she walks. `lever_leaver_back` walks her in again.
+
+1. Pull `lever_leaver_walk`. Expected: Leaver stands for about 2 s (her walk set-off, the same with no ring), then walks to the north-west corner at her usual pace (about 15 to 18 px per 250 ms) the whole time the banner rings, then fades. The banner stays until you Answer or Decline. A stop after she has set off, while the banner rings, is the E2 bug.
+2. Repeat with Answer pressed mid-walk. An open call may hold the world as before; Leaver should still not stop at the first ring.
+3. Pull `lever_leaver_back`: she walks in from off screen.
+
+Trace on the current engine (position every 250 ms, ring at 1.5 s): the walk keeps its pace through the ring. Nothing pauses it: `isVmContextActive()` stayed false, the document had focus. See `tmp/handover/ms2/e1e2/IMPL_REPORT.md`.
+
 ---
 
 ---
