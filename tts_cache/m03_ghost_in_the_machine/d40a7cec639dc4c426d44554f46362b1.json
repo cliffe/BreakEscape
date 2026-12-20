@@ -1,0 +1,13 @@
+{
+  "key": "d40a7cec639dc4c426d44554f46362b1",
+  "npc": "narrator",
+  "text": "His hand comes off the radio.",
+  "voice": "Algenib",
+  "style": "Cinematic noir detective voice over narrator.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m03_ghost_in_the_machine",
+  "source": "generate",
+  "generated": "2026-12-20",
+  "recorded_at": "2026-12-20T12:21:11Z"
+}

@@ -14,6 +14,6 @@
 {"note": "PX-C: the parked 'Don't even think about it.' menu has a second spoken option leading back to the last-chance menu"},
 {"set": {"guard_hostile": true, "ordered_out": true, "guard_police_called": true, "idle_quiet": false, "terry_menu_pending": "none"}},
 {"talk": "terry", "reload": "wipe", "knot": "guard_idle", "picks": ["Wait, wait", "Alright, I'm going"]},
-{"said": ["Don't even think about it.", "No more talking. You're trespassing.", "Leave now, or I'm calling the police"]},
+{"said": ["Don't even think about it.", "Too late for that. I've rung it in."], "notSaid": ["No more talking. You're trespassing.", "I'm giving you one chance", "Leave now and I won't call it in"]},
 {"maxRun": 9}
 ]}

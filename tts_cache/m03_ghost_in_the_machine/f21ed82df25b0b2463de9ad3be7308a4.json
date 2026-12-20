@@ -1,0 +1,14 @@
+{
+  "key": "f21ed82df25b0b2463de9ad3be7308a4",
+  "npc": "terry_mott",
+  "text": "Ms. Sterling signs my wages. She never said you could be in this wing after hours.",
+  "delivery": "tight and still angry, but listening now, low and clipped Every word clearly enunciated, his South London accent and age kept.",
+  "voice": "Algieba",
+  "style": "Contract security guard in his fifties. Speak with a consistent South London / Estuary English accent throughout -- do not shift to any other accent. Low, slightly gravelly pitch; slow, flat pace. Tired, dry and procedural; not stupid, and not paid enough to be a hero.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m03_ghost_in_the_machine",
+  "source": "generate",
+  "generated": "2026-12-20",
+  "recorded_at": "2026-12-20T12:21:15Z"
+}
