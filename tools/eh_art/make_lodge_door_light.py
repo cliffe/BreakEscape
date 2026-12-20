@@ -25,8 +25,8 @@ ROOT = os.path.join(HERE, '..', '..')
 TILES = os.path.join(ROOT, 'public', 'break_escape', 'assets', 'tiles')
 
 # oak colour -> light-base colour. Absent from the map on purpose (kept as is): outlines (14,10,7), (10,7,5), (6,4,3),
-# the iron (46,44,50) and the iron highlight (104,100,108).
-KEEP = [(14, 10, 7), (10, 7, 5), (6, 4, 3), (46, 44, 50), (104, 100, 108)]
+# the iron (46,44,50), the iron highlight (104,100,108) and the sd2 wedge tint (0,0,0 at 30%, make_sd2_wedge.py).
+KEEP = [(14, 10, 7), (10, 7, 5), (6, 4, 3), (46, 44, 50), (104, 100, 108), (0, 0, 0)]
 WOOD = {
     (28, 19, 14): (112, 86, 64),     # seams, worn base
     (27, 18, 13): (110, 84, 62),     # sd2 leaf edge shade

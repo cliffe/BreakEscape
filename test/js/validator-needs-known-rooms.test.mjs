@@ -6,15 +6,16 @@ import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
+import { rubySync } from './helpers/ruby-preload.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '../..');
-const ruby = spawnSync('ruby', ['--version']);
+const ruby = rubySync(['--version']);
 const opts = { skip: ruby.status !== 0 && 'ruby not found' };
 
 function check(scenario) {
     const script = `require ${JSON.stringify(join(root, 'scripts/validate_npc_needs.rb'))}
       puts JSON.generate(ValidateNpcNeeds.check(JSON.parse(STDIN.read)))`;
-    const r = spawnSync('ruby', ['-e', script], { input: JSON.stringify(scenario), encoding: 'utf8', env: { ...process.env, LANG: 'C.UTF-8' } });
+    const r = rubySync(['-e', script], { input: JSON.stringify(scenario), encoding: 'utf8', env: { ...process.env, LANG: 'C.UTF-8' } });
     assert.equal(r.status, 0, r.stderr);
     return JSON.parse(r.stdout.trim().split('\n').pop());
 }
@@ -225,7 +226,7 @@ test('shape: needsKnownRooms must be an object of non-empty lists', opts, () => 
 });
 
 test('the real scenario test_needs_open_room: 0 errors, no unknown-field warning, known room not warned', opts, () => {
-    const r = spawnSync('ruby', [join(root, 'scripts/validate_scenario.rb'), join(root, 'scenarios/test_needs_open_room/scenario.json.erb'), '--skip-ink', '--no-graph'],
+    const r = rubySync([join(root, 'scripts/validate_scenario.rb'), join(root, 'scenarios/test_needs_open_room/scenario.json.erb'), '--skip-ink', '--no-graph'],
         { encoding: 'utf8', env: { ...process.env, LANG: 'C.UTF-8' } });
     assert.equal(r.status, 0, r.stdout);
     assert.match(r.stdout, /0 errors/);

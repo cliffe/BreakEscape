@@ -4,6 +4,8 @@
 // none of them is covered by the other backup-recovery tests.
 // Run with: node --test test/js/backup-recovery-variants.test.mjs
 import test from 'node:test';
+import { reapAfterTests } from './helpers/leftover-timers.mjs';
+reapAfterTests();
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';

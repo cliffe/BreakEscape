@@ -7,9 +7,11 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
+import { pathToFileURL } from 'node:url';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const src = readFileSync(join(here, '../../public/break_escape/js/minigames/phone-chat/phone-chat-minigame.js'), 'utf8');
+const H = await import(pathToFileURL(join(here, '../../public/break_escape/js/minigames/helpers/chat-helpers.js')).href);
 const m = src.match(/\n    async _endingKeptGoing\(([^)]*)\) \{\n([\s\S]*?)\n    \}\n/);
 assert.ok(m, '_endingKeptGoing found');
 const gate = new Function(`return async function (${m[1]}) {\n${m[2]}\n};`)();
@@ -47,7 +49,7 @@ function makeAsk(confirmResult) {
 function ctx() {
     const conversation = { engine: { story: { currentChoices: [{ tags: ['ending_check'] }] } } };
     const dims = [];
-    return { conversation, isConversationActive: true, _endingAsking: false, dims, _dimChoicesWhileAsking(on) { dims.push(on); } };
+    return { conversation, isConversationActive: true, _endingAsking: false, dims, _holdChoicesWhileAsking(on) { dims.push(on); } };
 }
 test('A38: the choices are dimmed while the question is up and restored after, on every answer', async () => {
     for (const answer of [true, false]) {
@@ -61,10 +63,10 @@ test('A38: the choices are dimmed while the question is up and restored after, o
     await throws.call(c, 0).catch(() => {});
     assert.equal(c.dims[c.dims.length - 1], false, 'restored even if the question throws');
 });
-const dim = src.match(/\n    _dimChoicesWhileAsking\(([^)]*)\) \{\n([\s\S]*?)\n    \}\n/);
-test('A38: _dimChoicesWhileAsking sets and clears aria-disabled, pointer-events and opacity', () => {
-    assert.ok(dim, '_dimChoicesWhileAsking found');
-    const fn = new Function(`return function (${dim[1]}) {\n${dim[2]}\n};`)();
+const dim = src.match(/\n    _holdChoicesWhileAsking\(([^)]*)\) \{\n([\s\S]*?)\n    \}\n/);
+test('A38: _holdChoicesWhileAsking sets and clears aria-disabled and pointer-events (the shared helper)', () => {
+    assert.ok(dim, '_holdChoicesWhileAsking found');
+    const fn = new Function('holdChoicesWhileAsking', `return function (${dim[1]}) {\n${dim[2]}\n};`)(H.holdChoicesWhileAsking);
     const attrs = {};
     const el = {
         style: {}, classList: { toggle() {}, add() {}, remove() {} },

@@ -1026,7 +1026,7 @@ That's the last decision tonight.
     -> doors_nudge ->
 }
 {scanning_guide_offered and not field_kit_connected and not flag_ssh_submitted:
-    Plug your field kit into the spare network port in the server room. Nothing else in the building reaches the backup server.
+    The spare port's on the back wall. Nothing else in the building reaches the backup server.
     -> support_hub
 }
 {scanning_guide_offered and not flag_ssh_submitted:
@@ -1062,7 +1062,7 @@ That's the last decision tonight.
     -> support_hub
 }
 {restore_manifest_obtained and not ransom_decision_made and offline_keys_recovered and not ghost_key_material_obtained and flag_ghost_log_submitted:
-    Offline keys and a restore point: eight hours to the wards. Ghost's key drive is in the open lockbox. Take it and it's four.
+    Offline keys and a restore point: eight hours to the wards. Four with Ghost's key drive.
     -> support_hub
 }
 {restore_manifest_obtained and not ransom_decision_made and offline_keys_recovered:

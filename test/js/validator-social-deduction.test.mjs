@@ -14,11 +14,12 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { dirname, join } from 'node:path';
 import { existsSync, readFileSync, writeFileSync, mkdtempSync, mkdirSync, cpSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
+import { rubySync } from './helpers/ruby-preload.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '../..');
 const FIX = 'test/js/fixtures/social_deduction';
 const load = (name) => JSON.parse(readFileSync(join(root, FIX, name, 'scenario.json'), 'utf8'));
-const ruby = spawnSync('ruby', ['--version']);
+const ruby = rubySync(['--version']);
 const skip = ruby.status !== 0 && 'ruby not found';
 const env = { ...process.env, LANG: 'C.UTF-8' };
 
@@ -50,7 +51,7 @@ function lintAll(cases) {
     const script = `require ${JSON.stringify(join(root, 'scripts/validate_scenario.rb'))}
       out = JSON.parse($stdin.read).map { |c| ValidateSocial.check(c['json'], repo_root: c['root'], valid_item_types: nil, scenario_dir: c['dir']) }
       puts JSON.generate(out)`;
-    const r = spawnSync('ruby', ['-e', script], { encoding: 'utf8', env, input: JSON.stringify(input), maxBuffer: 64 << 20 });
+    const r = rubySync(['-e', script], { encoding: 'utf8', env, input: JSON.stringify(input), maxBuffer: 64 << 20 });
     assert.equal(r.status, 0, r.stderr);
     return JSON.parse(r.stdout.trim().split('\n').pop());
   } finally {
@@ -783,7 +784,7 @@ test('mirror: check_gated_door_credit counts a case global as server-owned only 
   const run = (scenario) => {
     const script = `require ${JSON.stringify(join(root, 'scripts/validate_scenario.rb'))}
       puts JSON.generate(check_gated_door_credit(JSON.parse(STDIN.read)))`;
-    const r = spawnSync('ruby', ['-e', script], { input: JSON.stringify(scenario), encoding: 'utf8', env });
+    const r = rubySync(['-e', script], { input: JSON.stringify(scenario), encoding: 'utf8', env });
     assert.equal(r.status, 0, r.stderr);
     return JSON.parse(r.stdout.trim().split('\n').pop());
   };
@@ -800,7 +801,7 @@ test('mirror: the dungeon graph labels a gate on deduction_solved a server pass 
     const dir = mkdtempSync(join(tmpdir(), 'ded-graph-'));
     try {
       writeFileSync(join(dir, 'scenario.json.erb'), JSON.stringify(scenario));
-      const r = spawnSync('ruby', [join(root, 'scripts/generate_dungeon_graph.rb'), join(dir, 'scenario.json.erb')], { encoding: 'utf8', env });
+      const r = rubySync([join(root, 'scripts/generate_dungeon_graph.rb'), join(dir, 'scenario.json.erb')], { encoding: 'utf8', env });
       assert.equal(r.status, 0, r.stderr);
       const g = JSON.parse(readFileSync(join(dir, 'dungeon_graph.json'), 'utf8'));
       return (g.nodes.find((n) => n.id === 'door_staff') || {}).label || '';
@@ -1150,7 +1151,7 @@ test('trust/ is clean; DL12 trust cases, DL14 verdict kind, DL9(c) and DL10 on i
 
 const T = () => load('trust');
 const rubyEval = (script) => {
-  const r = spawnSync('ruby', ['-e', `require ${JSON.stringify(join(root, 'scripts/validate_scenario.rb'))}\n${script}`],
+  const r = rubySync(['-e', `require ${JSON.stringify(join(root, 'scripts/validate_scenario.rb'))}\n${script}`],
     { encoding: 'utf8', env, maxBuffer: 64 << 20 });
   assert.equal(r.status, 0, r.stderr);
   return JSON.parse(r.stdout.trim().split('\n').pop());
@@ -1477,7 +1478,7 @@ test('X8: a deduction cell routed by the case is not "granted by nothing"; witho
 // no schema error under social.deduction and no unknown-key warning on a deduction list.
 test('F15: scenarios/test_social_deduction_{a,b,c,d} raise no deduction error under --strict-social', { skip }, () => {
   for (const x of ['a', 'b', 'c', 'd']) {
-    const r = spawnSync('ruby', [join(root, 'scripts/validate_scenario.rb'), join(root, `scenarios/test_social_deduction_${x}/scenario.json.erb`), '--no-graph', '--strict-social'],
+    const r = rubySync([join(root, 'scripts/validate_scenario.rb'), join(root, `scenarios/test_social_deduction_${x}/scenario.json.erb`), '--no-graph', '--strict-social'],
       { encoding: 'utf8', env, maxBuffer: 64 << 20 });
     const lines = `${r.stdout}\n${r.stderr}`.split('\n');
     const bad = lines.filter((l) => (l.includes('❌') && /DL\d+:|social\/deduction|#\/social\/deduction/.test(l)) ||
@@ -1792,7 +1793,7 @@ test('X12 G15: beyond_close counts a room stakes.onClose unlocks', { skip }, () 
     ctx = ValidateSocial::Context.new(json: j, repo_root: ${JSON.stringify(root)})
     d = ValidateSocial::Deduction::Data.new(ctx, j['social']['deduction'])
     puts JSON.generate(ValidateSocial::Deduction.beyond_close(d).to_a)`;
-  const r = spawnSync('ruby', ['-e', script], { encoding: 'utf8', env, input: JSON.stringify(j) });
+  const r = rubySync(['-e', script], { encoding: 'utf8', env, input: JSON.stringify(j) });
   assert.equal(r.status, 0, r.stderr);
   assert.deepEqual(JSON.parse(r.stdout.trim().split('\n').pop()), ['b_vault']);
 });
@@ -1808,7 +1809,7 @@ test('G15 on the lodge (PQ 7e): the lodge has no stakes.onClose now (go-below re
     end
     with = run.call(j)
     puts JSON.generate([with, j['social']['deduction']['stakes'].key?('onClose')])`;
-  const r = spawnSync('ruby', ['-e', script], { encoding: 'utf8', env });
+  const r = rubySync(['-e', script], { encoding: 'utf8', env });
   assert.equal(r.status, 0, r.stderr);
   assert.deepEqual(JSON.parse(r.stdout.trim().split('\n').pop()), [[], false]);
 });
@@ -1886,7 +1887,7 @@ test('X18 DL38: a trigger route with no traceable room and no explicit room is a
     const script = `$PROGRAM_NAME = 'x'
 require ${JSON.stringify(join(root, 'scripts/validate_scenario.rb'))}
 puts JSON.generate(check_references(JSON.parse(STDIN.read)).map(&:to_s))`;
-    const r = spawnSync('ruby', ['-e', script], { encoding: 'utf8', env, input: JSON.stringify(j) });
+    const r = rubySync(['-e', script], { encoding: 'utf8', env, input: JSON.stringify(j) });
     assert.equal(r.status, 0, r.stderr);
     return JSON.parse(r.stdout.trim().split('\n').pop());
   };
@@ -2009,7 +2010,7 @@ test('X22: an NPC in a player starter sprite is an error in every scenario, dedu
 require ${JSON.stringify(join(root, 'scripts/validate_scenario.rb'))}
 cases = JSON.parse($stdin.read)
 puts JSON.generate({ out: cases.map { |c| check_recurring_bugs(c, ${JSON.stringify(root)}).select { |i| i.include?('player starter avatar') } }, list: PLAYER_STARTER_SPRITES })`;
-  const r = spawnSync('ruby', ['-e', script], { encoding: 'utf8', env,
+  const r = rubySync(['-e', script], { encoding: 'utf8', env,
     input: JSON.stringify([sc('male_hacker_hood_v2', true), sc('female_hacker_hood', false), sc('female_office_worker_v2', true)]) });
   assert.equal(r.status, 0, r.stderr);
   const { out, list } = JSON.parse(r.stdout.trim().split('\n').pop());
@@ -2587,4 +2588,72 @@ test('DL54: holdDebriefUntil names must be declared globals (or global_*); a nam
   assert.deepEqual(dl54(r[6]), []);
   // the key changes nothing else
   assert.deepEqual(r[1], lintAll([{ json: B() }])[0]);
+});
+
+test('DL55: a quest closedBy needs closedText and a declared boolean global (initial false); closedText is plain panel text', { skip }, () => {
+  const q = (quest, globals = { b_pq_closed: false }) => mut((j) => {
+    Object.assign(j.globalVariables, globals);
+    ded(j).quests = { b_quest: { title: 'A favour', want: 'Bring the ledger', ...quest } };
+  });
+  const r = lintAll([
+    { json: q({ closedBy: 'b_pq_closed', closedText: 'She left with the ledger. That chance is gone.' }) }, // 0 good
+    { json: q({ closedBy: 'b_pq_closed' }) },                                                   // 1 no closedText
+    { json: q({ closedText: 'Gone.' }) },                                                       // 2 closedText alone
+    { json: q({ closedBy: 'b_pq_missing', closedText: 'Gone.' }) },                             // 3 undeclared
+    { json: q({ closedBy: 'b_pq_closed', closedText: 'Gone.' }, { b_pq_closed: true }) },        // 4 initial true
+    { json: q({ closedBy: 'b_pq_closed', closedText: 'Gone <b>now</b>.' }) },                   // 5 markup
+    { json: q({ closedBy: 'b_pq_closed', closedText: 'Gone {name}.' }) },                       // 6 braces
+    { json: q({ closedBy: 'b_pq_closed', closedText: 'x'.repeat(201) }) },                      // 7 too long
+    { json: q({ closedBy: 7, closedText: 'Gone.' }) },                                          // 8 not a name
+    { json: q({}) },                                                                            // 9 neither key: quiet
+  ]);
+  const dl55 = (iss) => iss.filter((s) => rule(s) === 55);
+  const hasErr = (i, frag) => assert.ok(dl55(r[i]).some((s) => s.includes(frag) && s.includes('ERROR')), `${i}: ${frag}\n${dl55(r[i]).join('\n')}`);
+  assert.deepEqual(dl55(r[0]), [], r[0].filter((s) => rule(s) === 55).join('\n'));
+  hasErr(1, 'closedBy needs a closedText');
+  hasErr(2, 'closedText needs a closedBy global');
+  hasErr(3, "closedBy 'b_pq_missing' is not declared");
+  hasErr(4, 'must be a boolean global with initial value false');
+  hasErr(5, 'closedText must be plain text');
+  hasErr(6, 'closedText must be plain text');
+  hasErr(7, 'closedText is 201 characters; keep it to 200');
+  hasErr(8, 'closedBy must be the name of a declared global');
+  assert.deepEqual(dl55(r[9]), []);
+});
+
+test('DL55: closedBy on countsToGate quests warns when fewer than gate countsToGate quests cannot close', { skip }, () => {
+  const g = { b_a_gone: false, b_b_gone: false };
+  const q = (gate, quests) => mut((j) => {
+    Object.assign(j.globalVariables, g);
+    ded(j).gate = gate;
+    ded(j).quests = {};
+    for (const [id, extra] of Object.entries(quests)) ded(j).quests[id] = { title: 'A favour', want: 'Bring the ledger', ...extra };
+  });
+  const shut = (name) => ({ countsToGate: true, closedBy: name, closedText: 'Gone.' });
+  const plain = { countsToGate: true };
+  const r = lintAll([
+    { json: q(2, { qa: shut('b_a_gone'), qb: plain }) },                     // 0 one sure quest, gate 2: warn
+    { json: q(2, { qa: shut('b_a_gone'), qb: plain, qc: plain }) },          // 1 two sure quests: quiet
+    { json: q(1, { qa: shut('b_a_gone'), qb: shut('b_b_gone') }) },          // 2 every counting quest can close: warn
+    { json: q(2, { qa: { closedBy: 'b_a_gone', closedText: 'Gone.' }, qb: plain }) }, // 3 closedBy quest does not count: quiet
+    { json: q(2, { qa: plain, qb: plain }) },                                // 4 no closedBy: quiet
+  ]);
+  const dl55 = (iss) => iss.filter((s) => rule(s) === 55);
+  const warned = (i) => dl55(r[i]).filter((s) => s.includes('count to the gate'));
+  assert.equal(warned(0).length, 1, dl55(r[0]).join('\n'));
+  assert.ok(!warned(0)[0].includes('ERROR'), 'a warning, not an error');
+  assert.ok(warned(0)[0].includes("'qa'") && warned(0)[0].includes('leaving 1') && warned(0)[0].includes('gate 2'), warned(0)[0]);
+  assert.deepEqual(warned(1), []);
+  assert.equal(warned(2).length, 1);
+  assert.ok(warned(2)[0].includes('leaving 0'), warned(2)[0]);
+  assert.deepEqual(warned(3), []);
+  assert.deepEqual(warned(4), []);
+  for (const i of [0, 1, 2, 3, 4]) assert.ok(!dl55(r[i]).some((s) => s.includes('ERROR')), `${i}\n${dl55(r[i]).join('\n')}`);
+});
+
+test('DL55: the TTS extractor does not read quest closedText (panel text, never spoken)', { skip }, () => {
+  const src = readFileSync(join(root, 'app/services/break_escape/tts_line_extractor.rb'), 'utf8');
+  assert.ok(!/closedText|\['quests'\]/.test(src), 'tts_line_extractor reads quests');
+  const barks = readFileSync(join(root, 'app/services/break_escape/scenario_bark_validator.rb'), 'utf8');
+  assert.ok(!/closedText|\['quests'\]/.test(barks), 'scenario_bark_validator reads quests');
 });

@@ -238,10 +238,11 @@ Director Magnus Netherton: It is your find. You decide. I will sign whichever.
     }
     -> spine
 // NP1 m16: a way out before the signing. Sets nothing: report_done and the
-// credits only come from the spine, and the room_entered backstop reopens
-// this debrief (restart at start, ink VARs kept) until report_done is set.
+// credits only come from the spine. R2 M8: debrief_minute stops the room_entered
+// backstop; only a reload (game_loaded mapping, ink VARs kept); otherwise HaX's Bring me in is the way back.
 + [Give me a minute, sir.]
-    Director Magnus Netherton: Walk back through any door when you are ready. HaX can bring you in as well.
+    #set_global:debrief_minute:true
+    Director Magnus Netherton: Take your minute. Tell HaX when you are ready to be brought in.
     #exit_conversation
     -> DONE
 
@@ -253,9 +254,7 @@ Director Magnus Netherton: Then I sign, and that is the night closed. Anything e
     -> hub
 
 === the_archive ===
-// SA §7.1 order; at most two lines, the first two that apply. Sorensen's and
-// Tran's "left", and lost files, get nothing; Noor always has a line.
-~ temp said = 0
+// SA §7.1 order. No cap: each line below is gated on its own state; lost files get nothing.
 // Playtest round 2 m-2: Victoria's m03 payoff, outside the two-line cap (like Noor's).
 { m03_victoria_fate == "recruited" and maintenance_code_used:
     Director Magnus Netherton: Sterling's people opened that gate for us. The first time we have used her. It will not be the last.
@@ -272,15 +271,12 @@ Director Magnus Netherton: Then I sign, and that is the night closed. Anything e
 }
 { sorensen_fate == "talked":
     Director Magnus Netherton: She wrote down every box she destroyed. She even got the numbers right.
-    ~ said = said + 1
 }
 { sorensen_fate == "ko":
     Director Magnus Netherton: Mrs Sorensen woke up asking for a lawyer. She has not said a word since.
-    ~ said = said + 1
 }
 { legacy_files_saved:
     Director Magnus Netherton: Eleven names. None of them ours. Tonight that is the best news I have.
-    ~ said = said + 1
 }
 {
 - noor_ko:
@@ -290,34 +286,31 @@ Director Magnus Netherton: Then I sign, and that is the night closed. Anything e
 - m05_found_pipeline_list and not m05_recruiter_deal_accepted:
     // Warned back in October (m05's badge log runs 16 Sep to 6 Oct): she knew what she was on before tonight.
     Director Magnus Netherton: Miss Haddad went home at the end of her shift. She knew what list she was on before you arrived.
+- noor_met and m05_recruiter_deal_accepted:
+    // t14: in m05 the player sold the TalentStack list to the Recruiter; the cost lands here.
+    Director Magnus Netherton: Miss Haddad went home and rang her father. She is still on the Recruiter's list. Our logs say you gave it up in October.
 - noor_met:
-    Director Magnus Netherton: Miss Haddad went home and rang her father. She is still on a list, and she does not know she is on it.
+    Director Magnus Netherton: Miss Haddad went home and rang her father. She is still on the Recruiter's list, and she does not know it.
 // Playtest R1 C-m-6: a player who never met her hears who she is.
 - else:
-    Director Magnus Netherton: The clerk on the front desk went home and rang her father. Noor Haddad. She is on one of the Recruiter's lists, and she does not know it.
+    Director Magnus Netherton: There was a clerk on the front desk, Noor Haddad. You never met her. She is on one of the Recruiter's lists.
 }
-{ said < 2 and old_coyote_ko:
-    Director Magnus Netherton: You put the night guard down. I asked you not to.
-    ~ said = said + 1
+// R2 m-2: one Coyote line a route. KO wins over told; a KO with cover given merges into one line.
+{
+- old_coyote_ko and old_coyote_cover_given:
+    Director Magnus Netherton: You put the night guard down. He starts his lineman's course a week late.
+- old_coyote_ko:
+    Director Magnus Netherton: You put the night guard down. That was not the job.
+- old_coyote_told:
+    Director Magnus Netherton: Your night guard sat in his truck until it was over, as you told him. He went to his lineman's course this morning.
 }
-{ said < 2 and (old_coyote_told or (old_coyote_ko and old_coyote_cover_given)):
-    // "He" names the guard: either line can follow any other. KO wins over told.
-    { old_coyote_ko:
-        Director Magnus Netherton: Your night guard wants to climb power lines for a living. He will. Not this week.
-    - else:
-        Director Magnus Netherton: Your night guard sat in his truck until it was over, as you told him. He went to his lineman's course this morning.
-    }
-    ~ said = said + 1
-}
-{ said < 2:
-    {
-    - tran_outcome == "talked":
-        Director Magnus Netherton: Tran left on foot. His handler is being watched, and knows it.
-    - tran_outcome == "ko":
-        Director Magnus Netherton: The police have Tran in custody. He has asked for a lawyer and a phone charger.
-    - tran_hostile and tran_outcome == "left":
-        Director Magnus Netherton: Tran is still loose. He came at you in the server closet.
-    }
+{
+- tran_outcome == "talked":
+    Director Magnus Netherton: Tran left on foot. His handler is being watched, and knows it.
+- tran_outcome == "ko":
+    Director Magnus Netherton: The police have Tran in custody. He has asked for a lawyer and a phone charger.
+- tran_hostile and tran_outcome == "left":
+    Director Magnus Netherton: Tran is still loose. He came at you in the server closet.
 }
 -> hub
 

@@ -718,8 +718,8 @@ in_this_operation = lambda do |ending|
   ])
   people << person.('WENDELL BRIGGS', [
     cl.('Rang his mate Dale. Dale stayed home.', "!globalVars.m04_voltage_captured && !globalVars.m04_voltage_escaped && globalVars.wendell_outcome === 'told'"),
-    cl.('Floored at his own panel. Dale walked into the raid.', "!globalVars.m04_voltage_captured && !globalVars.m04_voltage_escaped && globalVars.wendell_outcome === 'ko'", w),
-    cl.('Never told. Dale walked into the raid at shift change.', '!globalVars.m04_voltage_captured && !globalVars.m04_voltage_escaped'),
+    cl.('Floored at his own panel. His relief, Dale, walked into the raid.', "!globalVars.m04_voltage_captured && !globalVars.m04_voltage_escaped && globalVars.wendell_outcome === 'ko'", w),
+    cl.('Never told. His relief, Dale, walked into the raid at shift change.', '!globalVars.m04_voltage_captured && !globalVars.m04_voltage_escaped'),
     cl.('Kept his head down at the far panel.', 'globalVars.m04_voltage_escaped === true && !globalVars.m04_static_left'),
     cl.('Kept his head down at the far panel.', 'globalVars.m04_voltage_escaped === true && globalVars.m04_static_left_alone === true')
   ])
@@ -934,7 +934,7 @@ credits_fragment = JSON.parse(<<~'JSON')
           ]
         },
         {
-          "name": "AGENT 0x2D 'ANCHOR'",
+          "name": "MARISOL QUINTERO, 'ANCHOR'",
           "clauses": [
             {
               "text": "Raid lead. Put on the floor by her own agent. On her feet by Friday, and asking questions.",
@@ -1111,7 +1111,7 @@ credits_fragment = JSON.parse(<<~'JSON')
           ]
         },
         {
-          "name": "AGENT 0x2D 'ANCHOR'",
+          "name": "MARISOL QUINTERO, 'ANCHOR'",
           "clauses": [
             {
               "text": "Raid lead. Put on the floor by her own agent. On her feet by Friday, and asking questions.",
@@ -1259,7 +1259,7 @@ if File.exist?(credits_src)
 end
 safetynet_name = {
   'DIRECTOR MAGNUS NETHERTON' => 'DIRECTOR MAGNUS NETHERTON', 'AGENT HAX' => 'AGENT HAX',
-  'MARISOL QUINTERO' => "AGENT 0x2D 'ANCHOR'", 'HALINA KOWALCZYK' => "HALINA KOWALCZYK, 'WREN'",
+  'MARISOL QUINTERO' => "MARISOL QUINTERO, 'ANCHOR'", 'HALINA KOWALCZYK' => "HALINA KOWALCZYK, 'WREN'",
   'OFFICER DEV MALHOTRA' => 'OFFICER DEV MALHOTRA', 'OFFICER KENJI ARAKAWA' => 'OFFICER KENJI ARAKAWA',
   "AGENT 0x23 'VECTOR'" => "AGENT 0x23 'VECTOR'", "AGENT 0x88 'PHANTOM'" => "AGENT 0x88 'PHANTOM'"
 }
@@ -1695,8 +1695,8 @@ end
             { "eventPattern": "global_variable_changed:gate_console_used", "condition": "value === true && globalVars.door_scene_done === true && !globalVars.split_started", "conversationMode": "person-chat", "targetKnot": "split_line", "delayMs": 1500 },
             { "eventPattern": "game_loaded", "condition": "globalVars.door_scene_done === true && globalVars.gate_console_used === true && !globalVars.split_started", "conversationMode": "person-chat", "targetKnot": "split_line", "delayMs": 2000 },
             { "eventPattern": "door_unlock_attempt", "condition": "data.connectedRoom === 'blast_tunnel' && globalVars.door_scene_done === true && globalVars.gate_console_used === true && !globalVars.split_started", "conversationMode": "person-chat", "targetKnot": "split_line", "delayMs": 1500, "cooldown": 0 },
-            <%# After the split line, a click starts at his router again, never at split_line (targetKnot alone only moves currentKnot). %>
-            { "eventPattern": "conversation_closed:director_netherton", "condition": "globalVars.split_started === true", "targetKnot": "start" }
+            <%# R2-m1: retired in place (knot bark of the hub opener after every close); no saved once index moves. A later click replays split_line, which now diverts to the hub when split_started. %>
+            { "eventPattern": "conversation_closed:director_netherton", "condition": "false", "targetKnot": "start" }
           ],
           "observations": "Director Netherton at the folding table, coat buttoned to the throat, reading the map as if it might change."
         },
@@ -1770,7 +1770,8 @@ end
             { "eventPattern": "room_entered:<%= room %>", "cooldown": 0, "condition": "globalVars.hax_jammed === true", "setGlobal": { "hax_jammed": false } },
 <% end %>
 <% end %>
-            { "eventPattern": "global_variable_changed:hax_jammed", "condition": "value === false && !globalVars.outer_lock_open", "onceOnly": true, "sendTimedMessage": { "delay": 1500, "message": "Lost you up there. I'm back." } },
+            <%# R2-m7 / M1: retired in place (the core return is tess:arrival); no saved once index moves. %>
+            { "eventPattern": "global_variable_changed:hax_jammed", "condition": "false", "onceOnly": true, "sendTimedMessage": { "delay": 1500, "message": "Lost you up there. I'm back." } },
 <%# --- The clock's story steps (OT 6), each forward-only --------------------- %>
             <%# Impl R1 minor 12: 02:00 on the second of door_scene_done and gate_console_used (OT 6 L348), so it shows before the split line; split_started stays as a backstop. 02:10 waits for Arakawa standing (OT L349). %>
             { "eventPattern": "global_variable_changed:door_scene_done", "condition": "value === true && globalVars.gate_console_used === true && globalVars.raid_clock < 't0200'", "setGlobal": { "raid_clock": "t0200" } },
@@ -1811,10 +1812,11 @@ end
 <%# --- The breach (OT 4.1): door_scene_done && flag1 && pair_back. ---------- %>
 <% breach = "globalVars.door_scene_done === true && globalVars.flag1_submitted === true && globalVars.pair_back === true && !globalVars.breach_open" %>
 <% %w[door_scene_done flag1_submitted pair_back].each do |half| %>
-            { "eventPattern": "global_variable_changed:<%= half %>", "condition": "value === true && <%= breach %>", "unlockDoor": "blast_tunnel", "delayMs": 1500 },
+            <%# PX-m6: retired in place; unlock waits for Breach. Go. (appended last). %>
+            { "eventPattern": "global_variable_changed:<%= half %>", "condition": "false", "unlockDoor": "blast_tunnel", "delayMs": 1500 },
 <% end %>
-            { "eventPattern": "game_loaded", "condition": "<%= breach %>", "unlockDoor": "blast_tunnel", "delayMs": 1500 },
-            { "eventPattern": "door_unlock_attempt", "condition": "data.connectedRoom === 'blast_tunnel' && <%= breach %>", "unlockDoor": "blast_tunnel", "cooldown": 0 },
+            { "eventPattern": "game_loaded", "condition": "false", "unlockDoor": "blast_tunnel", "delayMs": 1500 },
+            { "eventPattern": "door_unlock_attempt", "condition": "data.connectedRoom === 'blast_tunnel' && globalVars.breach_go_said === true && !globalVars.breach_open", "unlockDoor": "blast_tunnel", "cooldown": 0 },
             { "eventPattern": "door_unlocked_by_npc", "condition": "data.roomId === 'blast_tunnel' && data.npcId === 'agent_0x99' && !globalVars.breach_open", "setGlobal": { "breach_open": true } },
             { "eventPattern": "door_unlock_attempt", "condition": "data.connectedRoom === 'blast_tunnel' && !globalVars.door_scene_done", "bark": "Netherton won't call it till the table's settled." },
             { "eventPattern": "door_unlock_attempt", "condition": "data.connectedRoom === 'blast_tunnel' && globalVars.door_scene_done === true && !globalVars.flag1_submitted", "bark": "Their monitoring first. Then we go." },
@@ -1830,9 +1832,10 @@ end
 <% end %>
             { "eventPattern": "global_variable_changed:breach_open", "condition": "value === true && !globalVars.nightshade_tethered && !globalVars.override_held", "setGlobal": { "breach_announced": true } },
             <%# Engine fight hold (fix/phone-defer-combat): this voiced call, offered while a hostile is chasing the player (any room) or the player was hit in the last few seconds, is held by the ringer (playerInCombat) and rings once the fight is over, so no scenario global is needed. A Respawn or F5 mid-fight turns the held unforced call into a missed one; the game_loaded mapping below rings it again, and breach_call_done (set by the call) stops any later ring. %>
-            { "eventPattern": "global_variable_changed:breach_open", "condition": "value === true && !globalVars.hax_jammed", "onceOnly": true, "conversationMode": "phone-chat", "targetKnot": "breach_call", "voiced": true, "ring": { "onMissed": "callback", "callbackWhen": "!globalVars.hax_jammed && !globalVars.breach_call_done", "ringWhile": "!globalVars.hax_jammed && !globalVars.breach_call_done" }, "delayMs": 4000 },
+            <%# PX-m6: retired in place; the call now rings when the last breach half lands, before the door opens. %>
+            { "eventPattern": "global_variable_changed:breach_open", "condition": "false", "onceOnly": true, "conversationMode": "phone-chat", "targetKnot": "breach_call", "voiced": true, "ring": { "onMissed": "callback", "callbackWhen": "!globalVars.hax_jammed && !globalVars.breach_call_done", "ringWhile": "!globalVars.hax_jammed && !globalVars.breach_call_done" }, "delayMs": 4000 },
             <%# Backstop for a breach call a reload lost: a Respawn or an F5 turns the unanswered call into a missed one, so game_loaded rings it again until HaX has given it (breach_call_done). Not onceOnly, so a second reload mid-fight cannot lose it; the ringer drops a duplicate offer for the same knot. %>
-            { "eventPattern": "game_loaded", "condition": "globalVars.breach_open === true && !globalVars.breach_call_done && !globalVars.hax_jammed", "conversationMode": "phone-chat", "targetKnot": "breach_call", "voiced": true, "ring": { "onMissed": "callback", "callbackWhen": "!globalVars.hax_jammed && !globalVars.breach_call_done", "ringWhile": "!globalVars.hax_jammed && !globalVars.breach_call_done" }, "delayMs": 3000 },
+            { "eventPattern": "game_loaded", "condition": "false", "conversationMode": "phone-chat", "targetKnot": "breach_call", "voiced": true, "ring": { "onMissed": "callback", "callbackWhen": "!globalVars.hax_jammed && !globalVars.breach_call_done", "ringWhile": "!globalVars.hax_jammed && !globalVars.breach_call_done" }, "delayMs": 3000 },
             <%# Blind fix R2 M1/m2: a hall guard who turns hostile by any route is engaged, which ends the repeat challenge. %>
             { "eventPattern": "npc_hostile_state_changed", "condition": "data.npcId === 'hall_guard_a' && data.isHostile === true", "setGlobal": { "hall_a_engaged": true } },
             { "eventPattern": "npc_hostile_state_changed", "condition": "data.npcId === 'hall_guard_b' && data.isHostile === true", "setGlobal": { "hall_b_engaged": true } },
@@ -1904,7 +1907,7 @@ end
             { "eventPattern": "fingerprint_collected:voltage", "condition": "data.objectId === 'bypass_panel' && !globalVars.m04_voltage_escaped && !globalVars.hax_jammed", "onceOnly": true, "sendTimedMessage": { "delay": 1500, "message": "Every fitter's been at that panel. Nothing there to follow up." } },
             { "eventPattern": "fingerprint_collected:voltage", "condition": "data.objectId === 'bypass_panel' && globalVars.m04_voltage_escaped === true && !globalVars.voltage_print_lifted", "setGlobal": { "voltage_print_lifted": true } },
             <%# Regression fix pass m-3: no call opens during the Voltage fight; it rings once the fight is over (power_fight_over). %>
-            { "eventPattern": "global_variable_changed:power_fight_over", "condition": "value === true && globalVars.cut_by_hand === true && globalVars.phone_voice_is_hax === true && !globalVars.gallery_shutter_cut && !globalVars.hax_jammed", "onceOnly": true, "conversationMode": "phone-chat", "targetKnot": "cut_call", "voiced": true, "delayMs": 1500 },
+            { "eventPattern": "global_variable_changed:power_fight_over", "condition": "value === true && globalVars.cut_by_hand === true && globalVars.phone_voice_is_hax === true && !globalVars.gallery_shutter_cut && !globalVars.hax_jammed", "onceOnly": true, "conversationMode": "phone-chat", "targetKnot": "cut_call", "voiced": true, "delayMs": 3500 },
             { "eventPattern": "global_variable_changed:cut_by_hand", "condition": "value === true && globalVars.phone_voice_is_hax === true && !globalVars.gallery_shutter_cut && !globalVars.hax_jammed && !globalVars.power_fight_on", "conversationMode": "phone-chat", "targetKnot": "cut_call", "voiced": true, "delayMs": 1500 },
             { "eventPattern": "room_entered:power_room", "condition": "globalVars.cut_by_hand === true && !globalVars.gallery_shutter_cut && globalVars.phone_voice_is_hax === true && !globalVars.hax_jammed && !globalVars.power_fight_on", "conversationMode": "phone-chat", "targetKnot": "cut_call", "voiced": true, "delayMs": 1500, "cooldown": 0 },
             <%# Scenario design R1 m3: the isolator itself starts the by-hand cut with the phone voice. %>
@@ -1917,10 +1920,10 @@ end
             <%# Teaching R2-m3: what the container escape showed, said when flag 3 goes in. The kill config sits on the release host (recovered here); only Tesseract's core console can act on it, so "his console and nowhere else". %>
             { "eventPattern": "global_variable_changed:flag3_submitted", "condition": "value === true && !globalVars.hax_jammed", "onceOnly": true, "sendTimedMessage": { "delay": 2500, "message": "His kill config's on my screen. Six o'clock stops at his console and nowhere else. That's where we're going." } },
             <%# Dialogue R3 m4: one shutter text, first match wins (each sets shutter_text_sent): the stair open when flags 2 and 3 are in; a short "The hall's next." after a voice already said the shutter is dead (Vance, Elena, captured Voltage); otherwise as before. %>
-            <%# Dialogue R4 n4, scenario design R5 m1: when a voice has already said the shutter is dead (Vance, Elena, captured Voltage), the stair text drops it. Two &&-only mappings (the engine reads no || or brackets); the first to fire sets shutter_text_sent. %>
-            { "eventPattern": "global_variable_changed:gallery_shutter_cut", "condition": "value === true && globalVars.flag2_submitted === true && globalVars.flag3_submitted === true && globalVars.cut_step === 3 && !globalVars.phone_voice_is_hax && !globalVars.shutter_text_sent && !globalVars.hax_jammed", "onceOnly": true, "setGlobal": { "shutter_text_sent": true }, "sendTimedMessage": { "delay": 2500, "message": "The stair's open." } },
-            { "eventPattern": "global_variable_changed:gallery_shutter_cut", "condition": "value === true && globalVars.flag2_submitted === true && globalVars.flag3_submitted === true && globalVars.voltage_outcome === 'by_hand' && !globalVars.shutter_text_sent && !globalVars.hax_jammed", "onceOnly": true, "setGlobal": { "shutter_text_sent": true }, "sendTimedMessage": { "delay": 2500, "message": "The stair's open." } },
-            { "eventPattern": "global_variable_changed:gallery_shutter_cut", "condition": "value === true && globalVars.flag2_submitted === true && globalVars.flag3_submitted === true && !globalVars.shutter_text_sent && !globalVars.hax_jammed", "onceOnly": true, "setGlobal": { "shutter_text_sent": true }, "sendTimedMessage": { "delay": 2500, "message": "Shutter's dead. The stair's open." } },
+            <%# Dialogue R4 n4, scenario design R5 m1: when a voice has already said the shutter is dead (Vance, Elena, captured Voltage), the stair text drops it. Two &&-only mappings (the engine reads no || or brackets); the first to fire sets shutter_text_sent. "Console first" fires only while hax_console_pending() holds for Zero Day's share (killed/out empty, share_zero_day live); a resale-only pending console gets the plain hall text, as && cannot express the ink's either-share test, and HaX's gallery_open_call still says "Console first. Then the stair." there. %>
+            { "eventPattern": "global_variable_changed:gallery_shutter_cut", "condition": "value === true && globalVars.flag2_submitted === true && globalVars.flag3_submitted === true && globalVars.cut_step === 3 && !globalVars.phone_voice_is_hax && !globalVars.shutter_text_sent && !globalVars.hax_jammed", "onceOnly": true, "setGlobal": { "shutter_text_sent": true }, "sendTimedMessage": { "delay": 2500, "message": "The hall's next." } },
+            { "eventPattern": "global_variable_changed:gallery_shutter_cut", "condition": "value === true && globalVars.flag2_submitted === true && globalVars.flag3_submitted === true && globalVars.voltage_outcome === 'by_hand' && !globalVars.shutter_text_sent && !globalVars.hax_jammed", "onceOnly": true, "setGlobal": { "shutter_text_sent": true }, "sendTimedMessage": { "delay": 2500, "message": "The hall's next." } },
+            { "eventPattern": "global_variable_changed:gallery_shutter_cut", "condition": "value === true && globalVars.flag2_submitted === true && globalVars.flag3_submitted === true && globalVars.head_start_killed === '' && globalVars.head_start_out === '' && globalVars.share_zero_day === 'live' && !globalVars.shutter_text_sent && !globalVars.hax_jammed", "onceOnly": true, "setGlobal": { "shutter_text_sent": true }, "sendTimedMessage": { "delay": 2500, "message": "Shutter's dead. Console first, then the stair." } },
             { "eventPattern": "global_variable_changed:gallery_shutter_cut", "condition": "value === true && globalVars.cut_step === 3 && !globalVars.phone_voice_is_hax && !globalVars.shutter_text_sent && !globalVars.hax_jammed", "onceOnly": true, "setGlobal": { "shutter_text_sent": true }, "sendTimedMessage": { "delay": 2500, "message": "The hall's next." } },
             { "eventPattern": "global_variable_changed:gallery_shutter_cut", "condition": "value === true && globalVars.voltage_outcome === 'by_hand' && !globalVars.shutter_text_sent && !globalVars.hax_jammed", "onceOnly": true, "setGlobal": { "shutter_text_sent": true }, "sendTimedMessage": { "delay": 2500, "message": "The hall's next." } },
             { "eventPattern": "global_variable_changed:gallery_shutter_cut", "condition": "value === true && !globalVars.shutter_text_sent && !globalVars.hax_jammed", "onceOnly": true, "setGlobal": { "shutter_text_sent": true }, "sendTimedMessage": { "delay": 2500, "message": "Shutter's dead. The hall's next." } },
@@ -1941,7 +1944,7 @@ end
             { "eventPattern": "game_loaded", "condition": "globalVars.flag2_submitted === true && globalVars.backdoor_channel_live === true && !globalVars.backdoor_closed", "unlockTask": "close_the_backdoor" },
             { "eventPattern": "global_variable_changed:backdoor_closed", "condition": "value === true", "onceOnly": true, "completeTask": "close_the_backdoor" },
             { "eventPattern": "global_variable_changed:flag2_submitted", "condition": "false", "onceOnly": true, "sendTimedMessage": { "delay": 2500, "message": "Their head start is set for four. It actually goes the moment you open the outer lock." } },
-            { "eventPattern": "global_variable_changed:flag2_submitted", "condition": "value === true && !globalVars.hax_jammed", "onceOnly": true, "sendTimedMessage": { "delay": 7500, "message": "That's what's in the first share: infusion pumps at a hospital group, dispatch software for a whole county, a water utility's controllers.", "skipIfGlobal": "hax_jammed" } },
+            { "eventPattern": "global_variable_changed:flag2_submitted", "condition": "value === true && !globalVars.hax_jammed", "onceOnly": true, "sendTimedMessage": { "delay": 7500, "message": "The cells get an early copy at four: infusion pumps at a hospital group, dispatch software for a whole county, a water utility's controllers.", "skipIfGlobal": "hax_jammed" } },
             { "eventPattern": "global_variable_changed:flag2_submitted", "condition": "false", "onceOnly": true, "sendTimedMessage": { "delay": 12500, "message": "That's enough of that. You've got the rest on screen.", "skipIfGlobal": "hax_jammed" } },
             <%# Playtest B-03: hall_team_present is re-derived on every entry. HaX registers at boot, so this runs before the hall's raid copies set it true. %>
             { "eventPattern": "room_entered:server_hall", "cooldown": 0, "setGlobal": { "hall_team_present": false } },
@@ -2055,9 +2058,10 @@ end
             { "eventPattern": "global_variable_changed:arakawa_call_done", "condition": "value === true && globalVars.m03_guard_bribed === true && !globalVars.breach_open && !globalVars.hax_jammed", "onceOnly": true, "sendTimedMessage": { "delay": 4000, "message": "Finance want to know about five hundred pounds and a security guard in Cardiff. I've never been so pleased to fill in a form." } },
             <%# T-22: on the accusation itself, late enough to read as news from the road (one event, so it can't repeat per room). %>
             { "eventPattern": "global_variable_changed:officer_out", "condition": "value === 'arakawa' && !globalVars.hax_jammed", "onceOnly": true, "sendTimedMessage": { "delay": 20000, "message": "Sheriff's asking who the road's closed for. Netherton's told him to wait.", "skipIfGlobal": "hax_jammed" } },
-            { "eventPattern": "room_entered:workshop_floor", "condition": "!globalVars.casualty_sheet_read && !globalVars.hax_jammed", "onceOnly": true, "sendTimedMessage": { "delay": 4000, "message": "That's his sheet. Read it.", "skipIfGlobal": "casualty_sheet_read" } },
-            { "eventPattern": "global_variable_changed:casualty_sheet_read", "condition": "value === true && !globalVars.margin_note_read && !globalVars.hax_jammed", "onceOnly": true, "sendTimedMessage": { "delay": 2500, "message": "There's something written in the margin. Not plain English.", "skipIfGlobal": "margin_note_read" } },
-            { "eventPattern": "global_variable_changed:casualty_sheet_read", "condition": "value === true && !globalVars.margin_note_read && !globalVars.hax_jammed", "onceOnly": true, "sendTimedMessage": { "delay": 7500, "message": "Copy just the code.", "skipIfGlobal": "margin_note_read" } },
+            { "eventPattern": "room_entered:workshop_floor", "condition": "!globalVars.casualty_sheet_read && !globalVars.imran_sheet_explained && !globalVars.hax_jammed", "onceOnly": true, "sendTimedMessage": { "delay": 4000, "message": "Imran's sheet over the bench. Read it.", "skipIfGlobal": "imran_sheet_explained" } },
+            <%# PX-m20: retired in place (echoed Imran's margin line); no saved once index moves. %>
+            { "eventPattern": "global_variable_changed:casualty_sheet_read", "condition": "false", "onceOnly": true, "sendTimedMessage": { "delay": 2500, "message": "There's something written in the margin. Not plain English.", "skipIfGlobal": "margin_note_read" } },
+            { "eventPattern": "global_variable_changed:casualty_sheet_read", "condition": "value === true && !globalVars.margin_note_read && !globalVars.hax_jammed", "onceOnly": true, "sendTimedMessage": { "delay": 7500, "message": "Copy just the encoded strip into your kit, not the whole sheet.", "skipIfGlobal": "margin_note_read" } },
             <%# Educational R1 E-m7: once the cracker's source is known, steer towards the keypad's own evidence (the outer lock stays a PIN lock). %>
             { "eventPattern": "global_variable_changed:sleeper_caught", "condition": "value === true && globalVars.workshop_entered === true && !globalVars.cracker_text_sent && !globalVars.outer_lock_open && !globalVars.hax_jammed", "onceOnly": true, "setGlobal": { "cracker_text_sent": true }, "sendTimedMessage": { "delay": 6000, "message": "Her cracker matches the rack in the workshop. I wouldn't trust it at his door. The worn keys and the rota will get you in.", "skipIfGlobal": "outer_lock_open" } },
             <%# Scenario design R2 m1: T-59 needs the bench in the player's world, so never during the briefing on a taken save. The twin speaks on entering the workshop when the sleeper was caught earlier; cracker_text_sent keeps it to once. %>
@@ -2089,7 +2093,8 @@ end
 <%# The head start has gone and the console was never used: the console can do nothing now, so the optional task is skipped (not completed, no credit) and drops out of the ending warning. Appended last so no saved once index moves. %>
             { "eventPattern": "global_variable_changed:head_start_out", "condition": "value !== '' && !globalVars.head_start_killed", "onceOnly": true, "skipTask": "use_the_console" },
 <%# Blind m10 m1: the blast door is unlocked from the net with no sound or toast, and an unlocked door that is not yet pushed open gives no cue. HaX says so once, a beat after the breach. Appended last so no saved once index moves. %>
-            { "eventPattern": "global_variable_changed:breach_open", "condition": "value === true && !globalVars.hax_jammed", "onceOnly": true, "sendTimedMessage": { "delay": 2500, "message": "The blast door's unlocked. Go on through." } },
+            <%# PX-m6: retired in place (landed after the player was through, before Breach. Go.). %>
+            { "eventPattern": "global_variable_changed:breach_open", "condition": "false", "onceOnly": true, "sendTimedMessage": { "delay": 2500, "message": "The blast door's unlocked. Go on through." } },
 <%# Blind m10 minors (p3 m): the decode task closed only when the model file was read, so a decoded strip and an unlocked terminal left it open. Password accepted on the terminal also closes it. Appended last. %>
             { "eventPattern": "item_unlocked", "condition": "data.itemId === 'model_terminal'", "onceOnly": true, "completeTask": "decode_the_margin" },
 <%# W8 (S1w): HaX marks the first batch going out, once. The game_loaded twin, flagged by hax_seattle_said, covers a release that fires while HaX is jammed or across a reload. Appended last so no saved once index moves. %>
@@ -2106,7 +2111,7 @@ end
             { "eventPattern": "game_loaded", "condition": "<%= ghost_gate %>", "unlockDoor": "gallery", "delayMs": 1500 },
             { "eventPattern": "door_unlock_attempt", "condition": "data.connectedRoom === 'gallery' && <%= ghost_gate %>", "unlockDoor": "gallery", "cooldown": 0 },
 <%# S5 G3 (06_s5_gallery): a state-neutral confirmation the stair has opened, shown however it opened and independent of HaX (jammed on the walkway). Appended last so no saved once index moves. %>
-            { "eventPattern": "global_variable_changed:gallery_open", "condition": "value === true", "onceOnly": true, "actions": [ { "type": "hint", "title": "Gallery stair", "message": "Stair's open." } ] },
+            { "eventPattern": "global_variable_changed:gallery_open", "condition": "value === true && globalVars.head_start_killed !== '' && !globalVars.stair_toast_sent", "onceOnly": true, "setGlobal": { "stair_toast_sent": true }, "actions": [ { "type": "hint", "title": "Gallery stair", "message": "Stair's open." } ] },
 <%# S5 G4 (06_s5_gallery): once the flags are in and the shutter is cut, if Ghost was refused in m02 and his second call is unanswered the stair is his to release, so point the player at the ringing phone. The cut term keeps it clear of the shutter bark above. Appended last so no saved once index moves. %>
             { "eventPattern": "door_unlock_attempt", "condition": "data.connectedRoom === 'gallery' && globalVars.flag2_submitted === true && globalVars.flag3_submitted === true && globalVars.gallery_shutter_cut === true && globalVars.m02_ghost_deal_refused === true && !globalVars.ghost_second_done", "bark": "Ghost's on your phone. Answer it." },
 <%# KO checkpoint: the fights sit on or past the power room, so a KO after the first entry wakes the player there (combat.respawnCheckpoint) instead of at the forward post. Appended last (the server keys mappings by index). HaX is always loaded, so the entry is seen from any room. %>
@@ -2119,8 +2124,8 @@ end
             { "eventPattern": "npc_hostile_state_changed", "cooldown": 0, "condition": "data.npcId === 'darren_price' && data.isHostile === false && data.reset === true", "setGlobal": { "fp_darren_struck": false } },
             { "eventPattern": "npc_hostile_state_changed", "cooldown": 0, "condition": "data.npcId === 'sofia_marchetti' && data.isHostile === false && data.reset === true", "setGlobal": { "fp_sofia_struck": false } },
 <%# m10 call friction: Ghost-handset text, moved from the retired object_interacted pair above. Delivered once Ghost's call has closed, so it never lands inside HaX's stair call. Appended last so no saved once index moves. %>
-            { "eventPattern": "conversation_closed:ghost_phone", "condition": "globalVars.ghost_call_done === true && !globalVars.m02_ghost_deal_accepted && !globalVars.m02_ghost_deal_refused && !globalVars.hax_jammed", "onceOnly": true, "sendTimedMessage": { "delay": 500, "message": "That was Ghost on the handset, after one last sale before they leave. The stair's next.", "skipIfGlobal": "hax_jammed" } },
-            { "eventPattern": "conversation_closed:ghost_phone", "condition": "globalVars.ghost_call_done === true && globalVars.m02_ghost_deal_accepted === true && !globalVars.m02_exposed_hospital && !globalVars.hax_jammed", "onceOnly": true, "sendTimedMessage": { "delay": 500, "message": "That was Ghost on the handset, after one last sale before they leave. The stair's next.", "skipIfGlobal": "hax_jammed" } },
+            { "eventPattern": "conversation_closed:ghost_phone", "condition": "globalVars.ghost_call_done === true && !globalVars.m02_ghost_deal_accepted && !globalVars.m02_ghost_deal_refused && globalVars.ghost_sale !== 'stopped' && !globalVars.hax_jammed", "onceOnly": true, "sendTimedMessage": { "delay": 500, "message": "That was Ghost on the handset, after one last sale before they leave. The stair's next.", "skipIfGlobal": "hax_jammed" } },
+            { "eventPattern": "conversation_closed:ghost_phone", "condition": "globalVars.ghost_call_done === true && globalVars.m02_ghost_deal_accepted === true && !globalVars.m02_exposed_hospital && globalVars.ghost_sale !== 'stopped' && !globalVars.hax_jammed", "onceOnly": true, "sendTimedMessage": { "delay": 500, "message": "That was Ghost on the handset, after one last sale before they leave. The stair's next.", "skipIfGlobal": "hax_jammed" } },
 <%# Blind 1218 F4: closing the Kowalczyk choice with X left the player in the room with no pointer. HaX says so, plainly, once the chat is shut with the choice still open. A fight started (wren_fight_live), a finished fight or a Quintero take (wren_at_core) are all excluded. Appended last so no saved once index moves. %>
             { "eventPattern": "conversation_closed:tesseract", "condition": "globalVars.wren_entering === true && !globalVars.wren_at_core && !globalVars.wren_fight_live && !globalVars.wren_down && !globalVars.wren_fight_lost && !globalVars.release_fired", "cooldown": 20000, "sendTimedMessage": { "delay": 1500, "message": "Kowalczyk's at the key, and you haven't answered. Talk to Tesseract again. You have to deal with her.", "skipIfGlobal": "wren_at_core" } },
 <%# Blind 1218 F2c: name_the_sleeper closed when WREN walked in unnamed. The ink says so; this skips the optional alibi check, which can no longer matter. Appended last. %>
@@ -2132,10 +2137,10 @@ end
             { "eventPattern": "global_variable_changed:sleeper_closed", "condition": "value === true", "onceOnly": true, "skipTask": "name_the_sleeper" },
             { "eventPattern": "global_variable_changed:sleeper_closed", "condition": "value === true", "onceOnly": true, "skipTask": "check_the_alibis" },
 <%# PX-M4 (a): Ghost stopping sale frees the console for Zero Day's share. Delay clears the existing Ghost-handset text. Appended last. %>
-            { "eventPattern": "conversation_closed:ghost_phone", "condition": "globalVars.ghost_sale === 'stopped' && globalVars.head_start_out === '' && globalVars.share_zero_day === 'live' && !globalVars.hax_jammed", "onceOnly": true, "sendTimedMessage": { "delay": 8000, "message": "Ghost's out. That frees the console for Zero Day's share. Kill it before you open the outer lock.", "skipIfGlobal": "hax_jammed" } },
+            { "eventPattern": "conversation_closed:ghost_phone", "condition": "globalVars.ghost_sale === 'stopped' && globalVars.head_start_out === '' && globalVars.share_zero_day === 'live' && !globalVars.hax_jammed", "onceOnly": true, "setGlobal": { "hax_lock_rule_told": true }, "sendTimedMessage": { "delay": 1500, "message": "Ghost has stopped selling. That frees the console for Zero Day's share. Their head start goes the moment you open the outer lock, not at four. The stair's next.", "skipIfGlobal": "hax_jammed" } },
 <%# PX-M4 (a): the outer-lock warning now lands on hall entry (flag 2's copy above is retired in place). Twin on flag 2 if the player is already in the hall. Appended last. %>
-            { "eventPattern": "room_entered:server_hall", "condition": "globalVars.flag2_submitted === true && !globalVars.hax_jammed", "onceOnly": true, "sendTimedMessage": { "delay": 4500, "message": "Their head start is set for four. It actually goes the moment you open the outer lock.", "skipIfGlobal": "hax_jammed" } },
-            { "eventPattern": "global_variable_changed:flag2_submitted", "condition": "value === true && globalVars.server_hall_entered === true && !globalVars.hax_jammed", "onceOnly": true, "sendTimedMessage": { "delay": 4500, "message": "Their head start is set for four. It actually goes the moment you open the outer lock.", "skipIfGlobal": "hax_jammed" } },
+            { "eventPattern": "room_entered:server_hall", "condition": "globalVars.flag2_submitted === true && !globalVars.hax_lock_rule_told && !globalVars.hax_jammed", "onceOnly": true, "sendTimedMessage": { "delay": 4500, "message": "Their head start is set for four. It actually goes the moment you open the outer lock.", "skipIfGlobal": "hax_jammed" } },
+            { "eventPattern": "global_variable_changed:flag2_submitted", "condition": "value === true && globalVars.server_hall_entered === true && !globalVars.hax_lock_rule_told && !globalVars.hax_jammed", "onceOnly": true, "sendTimedMessage": { "delay": 4500, "message": "Their head start is set for four. It actually goes the moment you open the outer lock.", "skipIfGlobal": "hax_jammed" } },
 <%# Slice 1 proof B: the two-strike close also settles the sleeper aim's log tasks, so the aim closes instead of sitting open with nothing to do. skipTask ignores a task already done. Appended last. %>
             { "eventPattern": "global_variable_changed:sleeper_closed", "condition": "value === true", "onceOnly": true, "skipTask": "read_the_door_log" },
             { "eventPattern": "global_variable_changed:sleeper_closed", "condition": "value === true", "onceOnly": true, "skipTask": "read_the_bench_log" },
@@ -2148,7 +2153,29 @@ end
 <%# M16: a sale burns a traced share; HaX names the cost once the jam is off. Appended last. %>
             { "eventPattern": "conversation_closed:victoria_gallery", "condition": "globalVars.victoria_sold === true && globalVars.share_zero_day === 'traced'", "onceOnly": true, "setGlobal": { "share_zero_day": "released", "trace_burnt": true } },
             { "eventPattern": "global_variable_changed:trace_burnt", "condition": "value === true && !globalVars.hax_jammed", "onceOnly": true, "sendTimedMessage": { "delay": 2500, "message": "Sterling sold us on her way out. Zero Day know we're at the lock, and they've dropped the route we were tracing." } },
-            { "eventPattern": "conversation_closed:victoria_gallery", "condition": "globalVars.victoria_sold === true && globalVars.share_zero_day === 'released' && !globalVars.trace_burnt && !globalVars.hax_jammed", "onceOnly": true, "sendTimedMessage": { "delay": 2500, "message": "Sterling sold us on her way out. Zero Day know we're at the lock, and their copy went out with nobody following it." } }
+            { "eventPattern": "conversation_closed:victoria_gallery", "condition": "globalVars.victoria_sold === true && globalVars.share_zero_day === 'released' && !globalVars.trace_burnt && !globalVars.hax_jammed", "onceOnly": true, "sendTimedMessage": { "delay": 2500, "message": "Sterling sold us on her way out. Zero Day know we're at the lock, and their copy went out with nobody following it." } },
+            <%# R2-m2: stair toast waits while a share is still live and the console unused. &&-only twins; stair_toast_sent keeps it to once. Appended last. %>
+            { "eventPattern": "global_variable_changed:gallery_open", "condition": "value === true && globalVars.head_start_out !== '' && !globalVars.stair_toast_sent", "onceOnly": true, "setGlobal": { "stair_toast_sent": true }, "actions": [ { "type": "hint", "title": "Gallery stair", "message": "Stair's open." } ] },
+            { "eventPattern": "global_variable_changed:gallery_open", "condition": "value === true && globalVars.share_zero_day !== 'live' && globalVars.share_resale !== 'live' && !globalVars.stair_toast_sent", "onceOnly": true, "setGlobal": { "stair_toast_sent": true }, "actions": [ { "type": "hint", "title": "Gallery stair", "message": "Stair's open." } ] },
+            { "eventPattern": "global_variable_changed:head_start_killed", "condition": "value !== '' && globalVars.gallery_open === true && !globalVars.stair_toast_sent", "onceOnly": true, "setGlobal": { "stair_toast_sent": true }, "actions": [ { "type": "hint", "title": "Gallery stair", "message": "Stair's open." } ] },
+            { "eventPattern": "global_variable_changed:head_start_out", "condition": "value !== '' && globalVars.gallery_open === true && !globalVars.stair_toast_sent", "onceOnly": true, "setGlobal": { "stair_toast_sent": true }, "actions": [ { "type": "hint", "title": "Gallery stair", "message": "Stair's open." } ] },
+            { "eventPattern": "global_variable_changed:share_zero_day", "condition": "value !== 'live' && globalVars.share_resale !== 'live' && globalVars.gallery_open === true && !globalVars.stair_toast_sent", "onceOnly": true, "setGlobal": { "stair_toast_sent": true }, "actions": [ { "type": "hint", "title": "Gallery stair", "message": "Stair's open." } ] },
+            { "eventPattern": "global_variable_changed:share_resale", "condition": "value !== 'live' && globalVars.share_zero_day !== 'live' && globalVars.gallery_open === true && !globalVars.stair_toast_sent", "onceOnly": true, "setGlobal": { "stair_toast_sent": true }, "actions": [ { "type": "hint", "title": "Gallery stair", "message": "Stair's open." } ] },
+            <%# PX-m6: ring breach_call when the last half lands; unlock and the door text wait for Breach. Go. Appended last. %>
+            { "eventPattern": "global_variable_changed:door_scene_done", "condition": "value === true && globalVars.door_scene_done === true && globalVars.flag1_submitted === true && globalVars.pair_back === true && !globalVars.breach_call_done && !globalVars.hax_jammed", "onceOnly": true, "conversationMode": "phone-chat", "targetKnot": "breach_call", "voiced": true, "ring": { "onMissed": "callback", "callbackWhen": "!globalVars.hax_jammed && !globalVars.breach_call_done", "ringWhile": "!globalVars.hax_jammed && !globalVars.breach_call_done" }, "delayMs": 1500 },
+            { "eventPattern": "global_variable_changed:flag1_submitted", "condition": "value === true && globalVars.door_scene_done === true && globalVars.flag1_submitted === true && globalVars.pair_back === true && !globalVars.breach_call_done && !globalVars.hax_jammed", "onceOnly": true, "conversationMode": "phone-chat", "targetKnot": "breach_call", "voiced": true, "ring": { "onMissed": "callback", "callbackWhen": "!globalVars.hax_jammed && !globalVars.breach_call_done", "ringWhile": "!globalVars.hax_jammed && !globalVars.breach_call_done" }, "delayMs": 1500 },
+            { "eventPattern": "global_variable_changed:pair_back", "condition": "value === true && globalVars.door_scene_done === true && globalVars.flag1_submitted === true && globalVars.pair_back === true && !globalVars.breach_call_done && !globalVars.hax_jammed", "onceOnly": true, "conversationMode": "phone-chat", "targetKnot": "breach_call", "voiced": true, "ring": { "onMissed": "callback", "callbackWhen": "!globalVars.hax_jammed && !globalVars.breach_call_done", "ringWhile": "!globalVars.hax_jammed && !globalVars.breach_call_done" }, "delayMs": 1500 },
+            { "eventPattern": "game_loaded", "condition": "globalVars.door_scene_done === true && globalVars.flag1_submitted === true && globalVars.pair_back === true && !globalVars.breach_call_done && !globalVars.hax_jammed", "conversationMode": "phone-chat", "targetKnot": "breach_call", "voiced": true, "ring": { "onMissed": "callback", "callbackWhen": "!globalVars.hax_jammed && !globalVars.breach_call_done", "ringWhile": "!globalVars.hax_jammed && !globalVars.breach_call_done" }, "delayMs": 3000 },
+            { "eventPattern": "game_loaded", "condition": "globalVars.breach_go_said === true && !globalVars.breach_open", "unlockDoor": "blast_tunnel", "delayMs": 1500 },
+            { "eventPattern": "global_variable_changed:breach_open", "condition": "value === true && !globalVars.hax_jammed", "onceOnly": true, "sendTimedMessage": { "delay": 500, "message": "The blast door's unlocked. Go on through." } },
+            { "eventPattern": "door_unlock_attempt", "condition": "data.connectedRoom === 'blast_tunnel' && globalVars.door_scene_done === true && globalVars.flag1_submitted === true && globalVars.pair_back === true && !globalVars.breach_go_said", "bark": "Take the call first." },
+            <%# R2-m9: Voltage KO hint, moved from mid-list to the end so no saved once index moves. %>
+            { "eventPattern": "npc_ko:voltage_power", "condition": "globalVars.voltage_outcome !== 'stood_down_print' && globalVars.voltage_outcome !== 'talked_down'", "onceOnly": true, "actions": [ { "type": "hint", "title": "Power room", "message": "Voltage goes down against his own switchgear. You cuff him to the rail." } ] },
+            <%# MS2 m10-wiring: RETIRED IN PLACE (fix R1 M1): fired on any KO. Replaced by the two attacker-gated mappings appended after it. %>
+            { "eventPattern": "player_ko", "condition": "false", "onceOnly": true, "sendTimedMessage": { "delay": 3000, "message": "That was Sterling's crew. Her deal never covered you. Get up and finish this." } },
+            <%# MS2 m10-wiring fix R1 M1: HaX says whose crew it was, gated on the attacker (data.cause.npcId, player-health.js normaliseDamageSource). One mapping per reinforcement (the engine reads no ||); hax_ko_text_sent is the shared once-flag. %>
+            { "eventPattern": "player_ko", "condition": "data.cause && data.cause.npcId === 'reinforcement_a' && !globalVars.hax_ko_text_sent && !globalVars.hax_jammed", "onceOnly": true, "setGlobal": { "hax_ko_text_sent": true }, "sendTimedMessage": { "delay": 1000, "message": "That was Sterling's crew. She sold you to Zero Day when you trusted her. Get up and finish this." } },
+            { "eventPattern": "player_ko", "condition": "data.cause && data.cause.npcId === 'reinforcement_b' && !globalVars.hax_ko_text_sent && !globalVars.hax_jammed", "onceOnly": true, "setGlobal": { "hax_ko_text_sent": true }, "sendTimedMessage": { "delay": 1000, "message": "That was Sterling's crew. She sold you to Zero Day when you trusted her. Get up and finish this." } }
           ]
         },
 <%# --- Nightshade (RL 2.1): the table on three branches, the van on the silent one. Each copy is its own NPC; all koImmune. door_branch(): shown = triple_agent && shown_file; unshown = triple_agent; arrested = arrested && !ko_before_fate; else silent. --- %>
@@ -2321,8 +2348,8 @@ end
           "id": "kowalczyk_van",
           "displayName": "Halina Kowalczyk 'Lantern'",
           "npcType": "person",
-          <%# Dressing R3: was (2, 4); off van one's bonnet, at its side. %>
-          "position": { "x": 2.2, "y": 4.6 },
+          <%# Dressing R3: was (2, 4); off van one's bonnet, at its side. MS2 m10-wiring: (2.2, 4.6) -> (2.2, 5.6) -> (1.5, 5.9) (fix R1 m3), against van two's north face (the briefing says "Against the second van"), about 48 px clear of hax_post; clear of Nightshade, Malhotra and the minder at its south door. %>
+          "position": { "x": 1.5, "y": 5.9 },
           "spriteSheet": "halina_kowalczyk",
           "spriteTalk": "assets/characters/halina_kowalczyk_talk.png",
           "spriteVisemes": "assets/characters/halina_kowalczyk_visemes.png",
@@ -2336,7 +2363,7 @@ end
             <%= after_end_json.('forward_post') %>
             { "eventPattern": "game_loaded", "condition": "globalVars.m09_recruiter_offer === 'taken' && !globalVars.closing_done", "setVisible": true }
           ],
-          "observations": "Kowalczyk in the second van, cuffed to the rail. She watches the table through the open door."
+          "observations": "Kowalczyk stands cuffed against the second van, watching the table."
         },
         {
           "id": "quintero_post",
@@ -3101,7 +3128,9 @@ not_tethered = '!globalVars.nightshade_tethered'
           "los": { "enabled": false },
           "eventMappings": [
             <%= after_end_json.('blast_tunnel') %>
-            { "eventPattern": "room_entered:blast_tunnel", "condition": "globalVars.nightshade_tethered === true && !globalVars.closing_done", "setVisible": true }
+            { "eventPattern": "room_entered:blast_tunnel", "condition": "globalVars.nightshade_tethered === true && !globalVars.closing_done", "setVisible": true },
+            <%# PX-m16 (R2 minors): on the tether he turns and challenges; the kettle knot sets kettle_guard_met. %>
+            { "eventPattern": "room_entered:blast_tunnel", "condition": "globalVars.nightshade_tethered === true && !globalVars.closing_done && !globalVars.kettle_guard_met", "conversationMode": "person-chat", "targetKnot": "kettle", "delayMs": 2500 }
           ],
           "observations": "The guard at the kettle, his back to the tunnel, waiting for it to boil."
         }
@@ -3281,6 +3310,7 @@ not_tethered = '!globalVars.nightshade_tethered'
           "takeable": false,
           "readable": true,
           "readDisplay": "gameDisplay",
+          "onRead": { "setVariable": { "wanted_photo_read": true } },
           "position": "as-type:notice_board",
           "observations": "Your photo, pinned among the shift notes, taken somewhere you didn't know there was a camera. Under it, in a neat, sloping hand: 0x00: to the core. Do not detain.",
           "observationVariants": [
@@ -3698,7 +3728,7 @@ not_tethered = '!globalVars.nightshade_tethered'
           "behavior": { "initiallyHidden": true, "hostile": { "chaseSpeed": 90, "attackDamage": 6, "pauseToAttack": true } },
           "eventMappings": [
             <%# Puzzle chains R2 n2: he watches the player pull the breaker he was asked not to touch. %>
-            { "eventPattern": "global_variable_changed:gallery_shutter_cut", "condition": "value === true && globalVars.wendell_outcome === 'worked_round' && globalVars.cut_step === 3", "onceOnly": true, "bark": "Your funeral. I didn't see a thing." },
+            { "eventPattern": "global_variable_changed:gallery_shutter_cut", "condition": "value === true && globalVars.wendell_outcome === 'worked_round' && globalVars.cut_step === 3 && !globalVars.wendell_funeral_said", "onceOnly": true, "setGlobal": { "wendell_funeral_said": true }, "bark": "Your funeral. I didn't see a thing." },
             <%# Scenario design R1 m3: a click on the isolator before anyone has asked him. %>
             { "eventPattern": "object_interacted", "condition": "data.objectName === 'Shutter Isolator' && globalVars.cut_step !== 2 && !globalVars.m04_voltage_escaped && !globalVars.m04_voltage_captured && !globalVars.gallery_shutter_cut && !globalVars.cut_by_hand && globalVars.wendell_outcome !== 'told' && globalVars.wendell_outcome !== 'worked_round'", "bark": "Hands off my panel. Ask, if you want a breaker." },
             <%= after_end_json.('power_room') %>
@@ -4267,7 +4297,15 @@ not_tethered = '!globalVars.nightshade_tethered'
             { "eventPattern": "door_unlock_attempt", "condition": "data.connectedRoom === 'core' && !globalVars.lock_guard_known && !globalVars.fonoti_ko", "onceOnly": true, "bark": "That takes the shift code. It's on my card, and it stays there." },
             { "eventPattern": "door_unlocked", "condition": "data.connectedRoom === 'core' && globalVars.ghost_gift === 'code' && !globalVars.fonoti_ko", "onceOnly": true, "bark": "Who gave out the code?" },
             { "eventPattern": "room_entered:gallery", "condition": "globalVars.imran_outcome === 'talked_round' && globalVars.gallery_camera_blinded === true && !globalVars.fonoti_ko", "onceOnly": true, "delayMs": 4000, "bark": "Where's Farah? She was on till six." },
-            { "eventPattern": "conversation_closed:lock_guard", "condition": "globalVars.lock_guard_challenged === true", "targetKnot": "talk" }
+            { "eventPattern": "conversation_closed:lock_guard", "condition": "globalVars.lock_guard_challenged === true", "targetKnot": "talk" },
+            <%# PX-M4r / PX-m29 (R2 minors): one lock warning at the keypad, said once (lock_warning_said). A follows the shift-code bark above; B and C play once he is known. The share test is split into three exclusive branches (zero_day live, traced, resale only) because conditions take no '||'. %>
+            { "eventPattern": "door_unlock_attempt", "condition": "data.connectedRoom === 'core' && !globalVars.lock_guard_known && !globalVars.fonoti_ko && !globalVars.outer_lock_open && !globalVars.lock_warning_said && globalVars.share_zero_day === 'live'", "onceOnly": true, "delayMs": 3500, "setGlobal": { "lock_warning_said": true }, "bark": "And they told me that when that door opens, something gets sent out." },
+            { "eventPattern": "door_unlock_attempt", "condition": "data.connectedRoom === 'core' && !globalVars.lock_guard_known && !globalVars.fonoti_ko && !globalVars.outer_lock_open && !globalVars.lock_warning_said && globalVars.share_zero_day === 'traced'", "onceOnly": true, "delayMs": 3500, "setGlobal": { "lock_warning_said": true }, "bark": "And they told me that when that door opens, something gets sent out." },
+            { "eventPattern": "door_unlock_attempt", "condition": "data.connectedRoom === 'core' && !globalVars.lock_guard_known && !globalVars.fonoti_ko && !globalVars.outer_lock_open && !globalVars.lock_warning_said && globalVars.share_zero_day !== 'live' && globalVars.share_zero_day !== 'traced' && globalVars.share_resale === 'live'", "onceOnly": true, "delayMs": 3500, "setGlobal": { "lock_warning_said": true }, "bark": "And they told me that when that door opens, something gets sent out." },
+            { "eventPattern": "door_unlock_attempt", "condition": "data.connectedRoom === 'core' && globalVars.lock_guard_known === true && !globalVars.lock_guard_stood_down && !globalVars.lock_guard_challenged && !globalVars.fonoti_ko && !globalVars.outer_lock_open && !globalVars.lock_warning_said && globalVars.share_zero_day === 'live'", "onceOnly": true, "setGlobal": { "lock_warning_said": true }, "bark": "Leave that pad alone. They told me that when that door opens, something gets sent out." },
+            { "eventPattern": "door_unlock_attempt", "condition": "data.connectedRoom === 'core' && globalVars.lock_guard_known === true && !globalVars.lock_guard_stood_down && !globalVars.lock_guard_challenged && !globalVars.fonoti_ko && !globalVars.outer_lock_open && !globalVars.lock_warning_said && globalVars.share_zero_day === 'traced'", "onceOnly": true, "setGlobal": { "lock_warning_said": true }, "bark": "Leave that pad alone. They told me that when that door opens, something gets sent out." },
+            { "eventPattern": "door_unlock_attempt", "condition": "data.connectedRoom === 'core' && globalVars.lock_guard_known === true && !globalVars.lock_guard_stood_down && !globalVars.lock_guard_challenged && !globalVars.fonoti_ko && !globalVars.outer_lock_open && !globalVars.lock_warning_said && globalVars.share_zero_day !== 'live' && globalVars.share_zero_day !== 'traced' && globalVars.share_resale === 'live'", "onceOnly": true, "setGlobal": { "lock_warning_said": true }, "bark": "Leave that pad alone. They told me that when that door opens, something gets sent out." },
+            { "eventPattern": "door_unlock_attempt", "condition": "data.connectedRoom === 'core' && globalVars.lock_guard_known === true && !globalVars.lock_guard_stood_down && !globalVars.lock_guard_challenged && !globalVars.fonoti_ko && !globalVars.outer_lock_open && globalVars.share_zero_day !== 'live' && globalVars.share_zero_day !== 'traced' && globalVars.share_resale !== 'live'", "onceOnly": true, "bark": "Leave that pad alone." }
           ],
           "observations": "A big man walking the walkway slowly, a code card clipped to his belt."
         },
@@ -4560,7 +4598,9 @@ not_tethered = '!globalVars.nightshade_tethered'
             { "eventPattern": "global_variable_changed:wren_down", "condition": "value === true && globalVars.ending === ''", "conversationMode": "person-chat", "targetKnot": "core_router", "delayMs": 1500 },
             { "eventPattern": "room_entered:core", "condition": "globalVars.wren_fight_lost === true && !globalVars.wren_down && globalVars.ending === ''", "conversationMode": "person-chat", "targetKnot": "core_router", "delayMs": 1500 },
             { "eventPattern": "room_entered:core", "condition": "globalVars.release_fired === true && !globalVars.tess_fired_said && globalVars.ending === '' && !globalVars.wren_fight_live", "conversationMode": "person-chat", "targetKnot": "core_router", "delayMs": 1500 },
-            { "eventPattern": "global_variable_changed:reach_late", "condition": "value === true && globalVars.ending === ''", "conversationMode": "person-chat", "targetKnot": "core_router" }
+            { "eventPattern": "global_variable_changed:reach_late", "condition": "false", "conversationMode": "person-chat", "targetKnot": "core_router" },
+            <%# U19 / R1 M1: say the purge is off inside the open reach chat. Appended last. %>
+            { "eventPattern": "global_variable_changed:purge_disarmed", "condition": "value === true && globalVars.ending === ''", "conversationMode": "person-chat", "targetKnot": "reach_purge_off" }
           ],
           "observations": "A man in his sixties at the key console, one hand resting beside a key under a hinged cover. He looks up as if you were expected, which you were."
         },
@@ -4845,6 +4885,12 @@ m10_imports.keys.each { |from| import_rows << { 'from' => from, 'completed' => "
     "cracker_rack_seen": false,
     "tess_loose": "",
     "shutter_text_sent": false,
+    "hax_ko_text_sent": false,
+    "hax_lock_rule_told": false,
+    "stair_toast_sent": false,
+    "breach_go_said": false,
+    "wendell_funeral_said": false,
+    "imran_sheet_explained": false,
     "tess_loose2_said": false,
     "trace_loss_told": false,
     "hax_seattle_said": false,
@@ -4889,6 +4935,10 @@ m10_imports.keys.each { |from| import_rows << { 'from' => from, 'completed' => "
     "hax_stair_told": false,
     "at_keypad": false,
     "lock_guard_challenged": false,
+    "lock_warning_said": false,
+    "lock_warning_spoken": false,
+    "kettle_guard_met": false,
+    "wanted_photo_read": false,
     "lock_guard_known": false,
     "gallery_rota_read": false,
     "core_greeted": false,
@@ -4988,6 +5038,7 @@ m10_imports.keys.each { |from| import_rows << { 'from' => from, 'completed' => "
     "wren_fight_lost": false,
     "tess_reaching": false,
     "reach_late": false,
+    "purge_disarmed": false,
     "ghost_second_done": false,
     "ghost_second": "",
 <%# --- THE CLOSE'S FIVE STRINGS (S6 §3.1) --- %>
@@ -5030,9 +5081,15 @@ m10_imports.keys.each { |from| import_rows << { 'from' => from, 'completed' => "
       "startOnGlobal": "tess_reaching",
       "delayMs": 10000,
       "cancelOnGlobal": "ending",
+      "condition": "globalVars.ending === '' && !globalVars.purge_disarmed"
+    },
+    {
+      "id": "purge_disarm",
+      "startOnGlobal": "tess_reaching",
+      "delayMs": 5000,
+      "cancelOnGlobal": "ending",
       "condition": "globalVars.ending === ''",
-      "setGlobal": { "reach_late": true },
-      "actions": [ { "type": "lighting_dip", "level": 0.2, "ms": 3000 } ]
+      "setGlobal": { "purge_disarmed": true }
     }
   ]
 }

@@ -7,9 +7,10 @@ import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
+import { rubySync } from './helpers/ruby-preload.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '../..');
-const ruby = spawnSync('ruby', ['--version']);
+const ruby = rubySync(['--version']);
 const skip = ruby.status !== 0 && 'ruby not found';
 
 const PASSWORD = 'Biscuit2019';
@@ -17,7 +18,7 @@ const PASSWORD = 'Biscuit2019';
 function issues(scenario) {
     const script = `require ${JSON.stringify(join(root, 'scripts/validate_network.rb'))}
       puts JSON.generate(check_network_model(JSON.parse(STDIN.read)))`;
-    const r = spawnSync('ruby', ['-e', script], {
+    const r = rubySync(['-e', script], {
         input: JSON.stringify(scenario), encoding: 'utf8', env: { ...process.env, LANG: 'C.UTF-8' }
     });
     assert.equal(r.status, 0, r.stderr);
@@ -645,7 +646,7 @@ function validatorRun(scenario, call) {
     const script = `require ${JSON.stringify(join(root, 'scripts/validate_scenario.rb'))}
       data = JSON.parse(STDIN.read)
       puts JSON.generate(${call})`;
-    const r = spawnSync('ruby', ['-e', script], {
+    const r = rubySync(['-e', script], {
         input: JSON.stringify(scenario), encoding: 'utf8', env: { ...process.env, LANG: 'C.UTF-8' }
     });
     assert.equal(r.status, 0, r.stderr);
@@ -828,7 +829,7 @@ test('panelOf: a panel port that is not a networkJack is refused, and the textur
     assertNot(errors(issues(panelScenario(o => { o[2].sprite = 'x'; }))), "'sprite' or 'type'");
 });
 test('the full validator reports no unknown errors on test_access_devices', () => {
-    const r = spawnSync('ruby', ['scripts/validate_scenario.rb', 'scenarios/test_access_devices/scenario.json.erb', '--skip-ink', '--no-graph'], {
+    const r = rubySync(['scripts/validate_scenario.rb', 'scenarios/test_access_devices/scenario.json.erb', '--skip-ink', '--no-graph'], {
         cwd: root, encoding: 'utf8', env: { ...process.env, LANG: 'C.UTF-8' }
     });
     assert.equal(r.status, 0, r.stderr + r.stdout.slice(-2000));
@@ -836,7 +837,7 @@ test('the full validator reports no unknown errors on test_access_devices', () =
     assert.match(r.stdout, /Result: (0 errors|(\d+) errors \(\2 known\))/);
 });
 test('the full validator reports no unknown errors on demo_access_tour', () => {
-    const r = spawnSync('ruby', ['scripts/validate_scenario.rb', 'scenarios/demo_access_tour/scenario.json.erb', '--skip-ink', '--no-graph'], {
+    const r = rubySync(['scripts/validate_scenario.rb', 'scenarios/demo_access_tour/scenario.json.erb', '--skip-ink', '--no-graph'], {
         cwd: root, encoding: 'utf8', env: { ...process.env, LANG: 'C.UTF-8' }
     });
     assert.equal(r.status, 0, r.stderr + r.stdout.slice(-2000));

@@ -58,7 +58,7 @@ test('directWalkStall: blocked samples wait, then replan once; after that a cont
     assert.equal(directWalkStall(after, { blocked: true, dist: 80, now: t0 + 400 }), 'stop');
 });
 
-test('player.js: the LOS shortcut arms the direct-walk stall watch, carrying replanned across', () => {
+test('player.js: the LOS shortcut arms the direct-walk stall watch as a fresh leg (replan count capped per tap)', () => {
     const src = readFileSync(join(js, 'core/player.js'), 'utf8');
-    assert.match(src, /playerFollowingPath = false;(?:\s*\/\/[^\n]*)*\s*directWalk = \{ armed: true, hist: \[\], replanned: directWalk\.replanned \};/);
+    assert.match(src, /playerFollowingPath = false;(?:\s*\/\/[^\n]*)*\s*directWalk = directWalkNextLeg\(directWalk\);/);
 });

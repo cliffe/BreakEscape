@@ -9,15 +9,16 @@ import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
+import { rubySync } from './helpers/ruby-preload.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '../..');
-const ruby = spawnSync('ruby', ['--version']);
+const ruby = rubySync(['--version']);
 const skip = ruby.status !== 0 && 'ruby not found';
 
 function run(fn, scenario) {
     const script = `require ${JSON.stringify(join(root, 'scripts/validate_scenario.rb'))}
       puts JSON.generate(${fn}(JSON.parse(STDIN.read)))`;
-    const r = spawnSync('ruby', ['-e', script], {
+    const r = rubySync(['-e', script], {
         input: JSON.stringify(scenario), encoding: 'utf8', env: { ...process.env, LANG: 'C.UTF-8' }
     });
     assert.equal(r.status, 0, r.stderr);
@@ -178,7 +179,7 @@ test('a grant content type with no sprite is reported', { skip }, () => {
     const s = { ...scenario({ type: 'pc', id: 'r', hasContents: true, contents: [{ type: 'no_such_sprite_xyz', name: 'a' }] }, { a: { type: 'room_office', connections: {} } }), startRoom: 'a' };
     const script = `require ${JSON.stringify(join(root, 'scripts/validate_scenario.rb'))}
       puts JSON.generate(check_common_issues(JSON.parse(STDIN.read), %w[pc text_file]))`;
-    const r = spawnSync('ruby', ['-e', script], { input: JSON.stringify(s), encoding: 'utf8', env: { ...process.env, LANG: 'C.UTF-8' } });
+    const r = rubySync(['-e', script], { input: JSON.stringify(s), encoding: 'utf8', env: { ...process.env, LANG: 'C.UTF-8' } });
     assert.equal(r.status, 0, r.stderr);
     const out = JSON.parse(r.stdout.trim().split('\n').pop());
     assert.ok(out.some(w => /timers\[0\]\/actions\[0\]\/item\/contents\[0\]' has type 'no_such_sprite_xyz'/.test(w)), out.join('\n'));

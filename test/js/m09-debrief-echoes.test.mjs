@@ -31,11 +31,11 @@ function run(path, vars = {}) {
 
 const THANKS = 'Director Magnus Netherton: You thanked her for her cracker. Good. Go on thanking her.';
 const TOLD = "Director Magnus Netherton: Your night guard sat in his truck until it was over, as you told him. He went to his lineman's course this morning.";
-const KO = 'Director Magnus Netherton: Your night guard wants to climb power lines for a living. He will. Not this week.';
+const KO = 'Director Magnus Netherton: You put the night guard down. He starts his lineman\'s course a week late.';
 const LETTERS = "Director Magnus Netherton: Teresa Villanueva left Butte before midnight with two of Arakawa's people. The letters did that.";
 const DEREK = "Director Magnus Netherton: Mr Lawson's file is with Analysis. The letters went in the feed. Without the letters we have no date and nothing to put in front of her.";
 const COPY = "Director Magnus Netherton: Nightshade's copy went in the feed. The original is still with Analysis.";
-const ORDER = "Director Magnus Netherton: You put the night guard down. I asked you not to.";
+const ORDER = "Director Magnus Netherton: You put the night guard down. That was not the job.";
 const CLOSER = 'Director Magnus Netherton: We take her at the briefing';
 
 test('Lantern thanks: only warm with sleeper_named, and the closer stays last', () => {
@@ -62,18 +62,14 @@ test('old_coyote: told plays only when not knocked out; KO wins', () => {
     assert.ok(!none.includes(TOLD) && !none.includes(KO) && !none.includes(ORDER));
 });
 
-test('old_coyote: the two-line cap holds', () => {
+test('old_coyote: outside the Sorensen/legacy cap (R2 M12)', () => {
     const spoken = (l) => l.filter((x) => x.startsWith('Director Magnus Netherton:') && !x.includes('Ask me what you need'));
-    // Noor always speaks (1), so told is the second line.
     const alone = run('the_archive', { old_coyote_told: true });
     assert.ok(alone.includes(TOLD));
     assert.equal(spoken(alone).length, 2);
-    // Sorensen talked + legacy saved fill the cap (Noor sits outside it): told and KO drop.
-    for (const v of [{ old_coyote_told: true, sorensen_fate: 'talked', legacy_files_saved: true },
-        { old_coyote_ko: true, sorensen_fate: 'talked', legacy_files_saved: true }]) {
-        const l = run('the_archive', v);
-        assert.ok(!l.includes(TOLD) && !l.includes(KO) && !l.includes(ORDER), JSON.stringify(v));
-    }
+    // Sorensen talked + legacy saved no longer silence the guard.
+    assert.ok(run('the_archive', { old_coyote_told: true, sorensen_fate: 'talked', legacy_files_saved: true }).includes(TOLD));
+    assert.ok(run('the_archive', { old_coyote_ko: true, sorensen_fate: 'talked', legacy_files_saved: true }).includes(ORDER));
 });
 
 test('hatch bins: letters and derek_file arms, outside the cap', () => {

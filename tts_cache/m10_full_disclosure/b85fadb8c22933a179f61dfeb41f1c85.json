@@ -1,0 +1,13 @@
+{
+  "key": "b85fadb8c22933a179f61dfeb41f1c85",
+  "npc": "mercer",
+  "text": "I took it to the energy committees four times. Four times it was costed and declined. So somebody does this.",
+  "voice": "Iapetus",
+  "style": "An engineer in his late fifties who costed the deaths himself and signed the page. Consistent General American accent, Pacific Northwest, throughout -- do not shift to any other accent. Low-to-mid pitch; professorial and unhurried, a lecturer's cadence. Never defensive, because he does not think he is being accused of anything he has not already conceded.",
+  "language": "en-US",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m10_full_disclosure",
+  "source": "generate",
+  "generated": "2026-12-19",
+  "recorded_at": "2026-12-19T20:44:20Z"
+}

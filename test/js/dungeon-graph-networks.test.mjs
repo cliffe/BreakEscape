@@ -10,16 +10,17 @@ import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
+import { rubySync } from './helpers/ruby-preload.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '../..');
-const ruby = spawnSync('ruby', ['--version']);
+const ruby = rubySync(['--version']);
 const skip = ruby.status !== 0 && 'ruby not found';
 
 function graph(scenario) {
     const dir = mkdtempSync(join(tmpdir(), 'graph-networks-'));
     try {
         writeFileSync(join(dir, 'scenario.json.erb'), JSON.stringify(scenario));
-        const r = spawnSync('ruby', [join(root, 'scripts/generate_dungeon_graph.rb'), join(dir, 'scenario.json.erb')],
+        const r = rubySync([join(root, 'scripts/generate_dungeon_graph.rb'), join(dir, 'scenario.json.erb')],
             { encoding: 'utf8', env: { ...process.env, LANG: 'C.UTF-8' } });
         assert.equal(r.status, 0, r.stderr);
         const raw = readFileSync(join(dir, 'dungeon_graph.json'), 'utf8');
@@ -505,7 +506,7 @@ function run(scenario, env = {}) {
     const dir = mkdtempSync(join(tmpdir(), 'graph-networks-'));
     try {
         writeFileSync(join(dir, 'scenario.json.erb'), JSON.stringify(scenario));
-        const r = spawnSync('ruby', [join(root, 'scripts/generate_dungeon_graph.rb'), join(dir, 'scenario.json.erb')],
+        const r = rubySync([join(root, 'scripts/generate_dungeon_graph.rb'), join(dir, 'scenario.json.erb')],
             { encoding: 'utf8', env: { ...process.env, LANG: 'C.UTF-8', ...env } });
         const written = ['html', 'md', 'json'].filter(ext => existsSync(join(dir, `dungeon_graph.${ext}`)));
         return { status: r.status, stdout: r.stdout, stderr: r.stderr, written };
@@ -704,7 +705,7 @@ test('a stop deletes the graph files an earlier run left, and says so', { skip }
         sc.rooms.lobby.npcs[0].displayName = `Lena ${PSK}`;
         writeFileSync(join(dir, 'scenario.json.erb'), JSON.stringify(sc));
         for (const ext of ['html', 'md', 'json']) writeFileSync(join(dir, `dungeon_graph.${ext}`), `OLD GRAPH ${PSK}`);
-        const r = spawnSync('ruby', [join(root, 'scripts/generate_dungeon_graph.rb'), join(dir, 'scenario.json.erb')],
+        const r = rubySync([join(root, 'scripts/generate_dungeon_graph.rb'), join(dir, 'scenario.json.erb')],
             { encoding: 'utf8', env: { ...process.env, LANG: 'C.UTF-8', DUNGEON_GRAPH_TEST_NO_SCRUB: '1' } });
         assert.equal(r.status, 3);
         assert.match(r.stderr, /the old dungeon_graph\.html, dungeon_graph\.md, dungeon_graph\.json were deleted/);
@@ -720,7 +721,7 @@ test('the validator strips the test switch, and counts a key stop or a graph abo
         const src = join(root, 'scenarios/test_access_networks');
         for (const f of ['scenario.json.erb', 'mission.json']) writeFileSync(join(dir, f), readFileSync(join(src, f)));
         spawnSync('cp', ['-r', join(src, 'ink'), dir]);
-        const validate = (args, env = {}) => spawnSync('ruby', [...args, join(root, 'scripts/validate_scenario.rb'), join(dir, 'scenario.json.erb')],
+        const validate = (args, env = {}) => rubySync([...args, join(root, 'scripts/validate_scenario.rb'), join(dir, 'scenario.json.erb')],
             { encoding: 'utf8', env: { ...process.env, LANG: 'C.UTF-8', ...env } });
         let r = validate([], { DUNGEON_GRAPH_TEST_NO_SCRUB: '1' });
         assert.equal(r.status, 0, r.stdout + r.stderr);
@@ -833,7 +834,7 @@ test('the Written: lines name the folder scrubbed', { skip }, () => {
         const dir = join(parent, `mission-${PSK}`);
         mkdirSync(dir);
         writeFileSync(join(dir, 'scenario.json.erb'), JSON.stringify(keyed(PSK)));
-        const r = spawnSync('ruby', [join(root, 'scripts/generate_dungeon_graph.rb'), join(dir, 'scenario.json.erb')],
+        const r = rubySync([join(root, 'scripts/generate_dungeon_graph.rb'), join(dir, 'scenario.json.erb')],
             { encoding: 'utf8', env: { ...process.env, LANG: 'C.UTF-8' } });
         assert.equal(r.status, 0, r.stderr);
         assert.match(r.stdout, /Written: .*mission-WIFI_KEY_HIDDEN\/dungeon_graph\.html/, 'positive control');

@@ -1,0 +1,19 @@
+{
+ "steps": [
+  {
+   "note": "PX-m24: the tunnel guard says the door read the name out."
+  },
+  {
+   "talk": "guard",
+   "knot": "tunnel",
+   "picks": [
+    "They're expecting 0x00"
+   ]
+  },
+  {
+   "said": [
+    "That's the name on tonight's list. Go on, then. Fast."
+   ]
+  }
+ ]
+}

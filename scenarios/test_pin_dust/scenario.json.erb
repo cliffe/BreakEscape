@@ -41,6 +41,45 @@
           "observations": "Clamps over a keypad and reads how many digits are right, and how many are right but in the wrong place."
         },
         {
+          "_comment": "M14 (readerRefusalText) test pair: two biometric cases side by side. With no prints lifted, case_reader_custom shows its own refusal text and case_reader_default shows the engine's generic one.",
+          "type": "briefcase",
+          "id": "case_reader_custom",
+          "name": "Case (custom refusal)",
+          "position": { "x": 2, "y": 6 },
+          "takeable": false,
+          "locked": true,
+          "lockType": "biometric",
+          "requires": "Test Owner",
+          "requiresSample": true,
+          "readerRefusalText": "The reader stays red. It wants the owner's thumb.",
+          "observations": "A slim case with a thumb reader. Its refusal text is set in the scenario."
+        },
+        {
+          "type": "briefcase",
+          "id": "case_reader_default",
+          "name": "Case (default refusal)",
+          "position": { "x": 3, "y": 6 },
+          "takeable": false,
+          "locked": true,
+          "lockType": "biometric",
+          "requires": "Test Owner",
+          "requiresSample": true,
+          "observations": "A slim case with a thumb reader. It shows the engine's generic refusal."
+        },
+        {
+          "type": "notes",
+          "id": "owner_print_note",
+          "name": "Owner's Memo",
+          "position": { "x": 4, "y": 6 },
+          "takeable": false,
+          "readable": true,
+          "hasFingerprint": true,
+          "fingerprintOwner": "Test Owner",
+          "fingerprintDifficulty": "easy",
+          "text": "Memo handled by the Test Owner.",
+          "observations": "A memo with a clear thumbprint on it. The print source for the two cases beside it."
+        },
+        {
           "type": "safe",
           "id": "wall_safe",
           "name": "Wall safe",

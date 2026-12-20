@@ -2,7 +2,7 @@
 {"note": "M15: day KO of Sterling is collected at closing; Ffion does not ask if she is expecting you. Fail-first."},
 {"set": {"victoria_ko": true, "reception_badge_cloned": false}},
 {"talk": "night", "picks": []},
-{"said": ["SAFETYNET collected her"], "notSaid": ["nobody will find her before the building shuts"]},
+{"said": ["team collected her quietly"], "notSaid": ["nobody will find her before the building shuts"]},
 {"set": {"mission_phase": "act2_infiltration", "badge_received": true, "victoria_fate": "ko", "clone_call_done": true, "sterling_collected": true}},
 {"talk": "ffion", "reload": true, "picks": []},
 {"notSaid": ["Is Ms. Sterling expecting you this late?"]},

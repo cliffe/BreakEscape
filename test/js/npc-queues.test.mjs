@@ -13,6 +13,7 @@ import {
 import { pickIconEntry } from '../../public/break_escape/js/systems/npc-action-icons.js';
 import { makeWorld } from './fixtures/needs-stub-world.mjs';
 import { makeSimsWorld, SIMS_SEED } from './fixtures/needs-sims-world.mjs';
+import { rubySync } from './helpers/ruby-preload.mjs';
 
 const wantsCoffee = (initial = 20) => ({ caffeine: { decayPerMin: 1, urgentAt: 50, initial, jitterPct: 0 } });
 const machine = (extra = {}, queue = { cells: [{ dx: -1, dy: 1 }, { dx: -2, dy: 1 }] }) => ({
@@ -278,11 +279,11 @@ test('sims day: the log matches the day without queues until the first queue for
 // ── validator ────────────────────────────────────────────────────────────
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '../..');
-const skip = spawnSync('ruby', ['--version']).status !== 0 && 'ruby not found';
+const skip = rubySync(['--version']).status !== 0 && 'ruby not found';
 function needsCheck(scenario) {
     const script = `require ${JSON.stringify(join(root, 'scripts/validate_npc_needs.rb'))}
       puts JSON.generate(ValidateNpcNeeds.check(JSON.parse(STDIN.read)))`;
-    const r = spawnSync('ruby', ['-e', script], { input: JSON.stringify(scenario), encoding: 'utf8', env: { ...process.env, LANG: 'C.UTF-8' } });
+    const r = rubySync(['-e', script], { input: JSON.stringify(scenario), encoding: 'utf8', env: { ...process.env, LANG: 'C.UTF-8' } });
     assert.equal(r.status, 0, r.stderr);
     return JSON.parse(r.stdout.trim().split('\n').pop());
 }

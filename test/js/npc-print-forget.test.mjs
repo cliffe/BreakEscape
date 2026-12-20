@@ -16,6 +16,7 @@ import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import { NPCNeedsSystem } from '../../public/break_escape/js/systems/npc-needs.js';
 import { makeSimsWorld, addCopierBeat, SIMS_SEED } from './fixtures/needs-sims-world.mjs';
+import { rubySync } from './helpers/ruby-preload.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '../..');
 const TPS = 4;   // needs ticks per second
@@ -351,7 +352,7 @@ function validate(npcPatch, { copier = {}, mappings = [] } = {}) {
     const f = join(dir, 'scenario.json');
     writeFileSync(f, JSON.stringify(scen));
     const script = `require 'json'; require ${JSON.stringify(join(root, 'scripts/validate_npc_needs.rb'))}; puts ValidateNpcNeeds.check(JSON.parse(File.read(ARGV[0])))`;
-    const r = spawnSync('ruby', ['-e', script, f], { encoding: 'utf8', env: { ...process.env, LANG: 'C.UTF-8' } });
+    const r = rubySync(['-e', script, f], { encoding: 'utf8', env: { ...process.env, LANG: 'C.UTF-8' } });
     assert.equal(r.status, 0, r.stderr);
     return r.stdout;
 }

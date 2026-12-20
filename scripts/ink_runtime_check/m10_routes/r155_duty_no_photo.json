@@ -1,0 +1,21 @@
+{
+ "steps": [
+  {
+   "note": "PX-m19: without the photo note read, the duty guard's 'Read what it says' choice is absent; the warning route stays open."
+  },
+  {
+   "talk": "guard",
+   "knot": "duty",
+   "picks": []
+  },
+  {
+   "said": [
+    "You're the face on the wall.",
+    "You don't want to do this."
+   ],
+   "notSaid": [
+    "Read what it says under the photo."
+   ]
+  }
+ ]
+}

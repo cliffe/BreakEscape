@@ -22,7 +22,7 @@
   },
   {
    "said": [
-    "Malhotra runs my relay. If you're wrong, I lose it till you can clear him.",
+    "Malhotra runs my relay. If you're wrong, I lose it till you name the right one.",
     "That's my relay gone. When the gallery opens, you'll lose me halfway through.",
     "He's back when you've named the right one."
    ],
@@ -53,11 +53,12 @@
   },
   {
    "said": [
-    "One more name, and that's the last one I act on tonight.",
-    "Arakawa holds the county for us. If you're wrong, the sheriff starts asking questions.",
+    "One more name. If you're wrong, I stop working WREN tonight.",
     "That's two. I'm not pulling anyone else off the line tonight. WREN stays unnamed."
    ],
    "notSaid": [
+    "Arakawa holds the county for us. If you're wrong, the sheriff starts asking questions.",
+    "One more name, and that's the last one I act on tonight.",
     "Not while Malhotra's in the van. One wrong name at a time.",
     "Officer Arakawa, back to the post."
    ]
@@ -87,6 +88,16 @@
   {
    "notSaid": [
     "I know who WREN is"
+   ]
+  },
+  {
+   "talk": "kowalczyk",
+   "picks": []
+  },
+  {
+   "notSaid": [
+    "[choice] Before you go. You're WREN.",
+    "[choice] You're WREN."
    ]
   }
  ]

@@ -185,6 +185,7 @@ function fakeMinigame({ voiced, tts }) {
             async addMessage(type, text) { log.push(['drawn', type, text]); }
         },
         history: { addMessage(type, text) { log.push(['history', type, text]); } },
+        _markLineTyped() {},   // the exit read floor is not under test here
         addEventListener(el, ev, fn) { clicks.push(fn); },
         // As _presentOutput / handleChoice: pending list, one line at a time, shift after each
         async present(lines) {

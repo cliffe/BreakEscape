@@ -1,0 +1,13 @@
+{
+  "key": "0d30f980877e776ea74b873ca3ecffe0",
+  "npc": "irina_volkova",
+  "text": "Badges. Trading floor for staff, this one for my office, executive badges for Satoshi's wing.",
+  "voice": "Kore",
+  "style": "Brilliant academic cryptographer, mid-thirties, Moscow-educated and ten years in British academia, guarded and precise. Speak with a consistent light Russian accent in fluent English throughout — do not shift to any other accent. Low-to-mid pitch; measured pace. Dry and tightly controlled.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m06_follow_the_money",
+  "source": "generate",
+  "generated": "2026-12-19",
+  "recorded_at": "2026-12-19T20:12:14Z"
+}

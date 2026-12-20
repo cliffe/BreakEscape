@@ -31,6 +31,7 @@ VAR found_pamphlet = false
 VAR found_medical_bills = false
 VAR found_torres_journal = false
 VAR found_vetting_file = false
+VAR found_stand_down_email = false // Synced scenario global: the CEO's stand-down email is in the notes
 VAR found_manifest = false
 VAR found_upload_schedule = false
 VAR found_pipeline_list = false
@@ -97,6 +98,7 @@ VAR why_retry = false // Local: a partial answer was given in this reason menu, 
 VAR envelope_posted = false // Synced scenario global: Torres posted the TalentStack envelope on the turn route
 VAR recruiter_deal_accepted = false // Synced scenario global: the player took the Recruiter's envelope deal
 VAR upload_drive_pulled = false // Synced scenario global: the upload drive has been pulled; set by m05_torres_confrontation
+VAR envelope_taken = false // Synced scenario global: the player holds the TalentStack envelope; set on pickup
 VAR hax_lethal_pushed = false // Local (OC3): HaX has already asked once for an ambulance on the lethal path
 
 // Field-guide exposure flags. Each _offered is set by an eventMapping when
@@ -192,14 +194,14 @@ VAR confrontation_advice_given = false
 #speaker:agent_0x99
 ~ exposure_call_heard = true
 
-Going public burns your cover. I hope it was worth it.
+I hope it was worth it.
 
 -> exposure_call_choices
 
 === exposure_call_choices ===
 // lint: call-knot
 + [The programme needed to be seen.]
-    It's seen. So are you. Patricia's phone hasn't stopped, and the Director will want a word.
+    It will be. So will you. Patricia's phone won't stop once the story runs.
     #exit_conversation
     -> DONE
 + [I know what it cost.]
@@ -577,14 +579,28 @@ Ruth. Why?
     Ruth. Her spare, on the server hallway in the small hours.
     And why would Ruth sell?
     -> hax_halloran_motive
-+ [She runs the team. She'd know how.]
++ [Her own badge came in after seven on the nights the spare was used.]
     ~ torres_reason_guessed = true
-    So would half the lab. Come back when you have more than a job title.
+    Her own badge never comes in after seven. Read the log again.
     #exit_conversation
     -> support_hub
-+ [She's been fighting the CEO over the research.]
++ [Ben Ashworth's badge is on the server hallway those same nights.]
     ~ torres_reason_guessed = true
-    That's an argument, not evidence. Come back when you're sure.
+    Ben is on that log one evening, on his own badge. That isn't Ruth.
+    #exit_conversation
+    -> support_hub
++ {found_door_log} [Her spare was swiped on the 23rd. She's the one carrying it.]
+    ~ torres_reason_guessed = true
+    Her spare. Not her hand on it. Who else could carry it?
+    #exit_conversation
+    -> support_hub
++ {not found_door_log} [I can't prove the timing yet. Owen prints the door log.]
+    Get Owen's door log first. Then ring me.
+    #exit_conversation
+    -> support_hub
+// N5 (R4): always-on cost-free exit.
++ [Not yet. I want to check something first.]
+    Do. Ring me when it hangs together.
     #exit_conversation
     -> support_hub
 
@@ -593,10 +609,19 @@ Ruth. Why?
 #speaker:agent_0x99
 + [She wants the research published, and the CEO blocked her.]
     -> hax_halloran_suspend
-+ [TalentStack sat with her in Zurich last September.]
++ {found_halloran_vetting} [TalentStack approached her at a conference in Switzerland last September.]
     -> hax_halloran_suspend
 + [The spare is hers. She wants the night log left unread.]
     -> hax_halloran_suspend
+// N6 (R4): near-duplicate rejected option dropped. N5 (R4): always-on exits.
++ {not found_halloran_vetting} [I'd better read the files first.]
+    Do. Ring me when it hangs together.
+    #exit_conversation
+    -> support_hub
++ {found_halloran_vetting} [Not yet. I need to think it through.]
+    Do. Ring me when it hangs together.
+    #exit_conversation
+    -> support_hub
 
 === hax_halloran_suspend ===
 {halloran_accused or torres_identified: -> support_hub}
@@ -633,9 +658,14 @@ If she's the wrong name, the right one has just watched Security move. Be sure a
 // ends the call.
 === hax_case_why ===
 {torres_identified: -> support_hub}
-+ [He's the cryptography lead. He'd know how.]
++ {recruiter_contacted_player} [The Recruiter rang me tonight. She'd have rung him the same way.]
     ~ torres_reason_guessed = true
-    That's how anyone on that team could. I asked why him.
+    Maybe. That's how she works, not why he said yes.
+    #exit_conversation
+    -> support_hub
++ {found_stand_down_email or found_vetting_file} [The CEO stood your investigation down. Someone senior is covering for him.]
+    ~ torres_reason_guessed = true
+    That's why nobody caught him. I asked why he did it.
     #exit_conversation
     -> support_hub
 + {found_medical_bills or found_vetting_file} [Money. His wife's treatment isn't covered, and he's borrowed against the house.]
@@ -645,11 +675,6 @@ If she's the wrong name, the right one has just watched Security move. Be sure a
     }
     Money. And the proof it's leaving?
     -> hax_case_proof
-+ {heard_tin_story} [Lisa says he looks like he hasn't slept.]
-    ~ torres_reason_guessed = true
-    That's a mood, not a motive.
-    #exit_conversation
-    -> support_hub
 + {found_torres_journal} [His own journal. He knows what it costs, and he's doing it anyway.]
     {hax_proof_given:
         In his own hand, and you've shown me how. That's both.
@@ -657,6 +682,10 @@ If she's the wrong name, the right one has just watched Security move. Be sure a
     }
     In his own hand. And the proof it's leaving?
     -> hax_case_proof
++ {not found_stand_down_email and not found_vetting_file} [I need to put it together properly first.]
+    Do. Ring me when it hangs together.
+    #exit_conversation
+    -> support_hub
 
 === hax_case_proof ===
 {torres_identified: -> support_hub}
@@ -752,30 +781,23 @@ The data centre door just logged his print. He's at the upload terminal.
 + {why_retry} [That's all I have for now.]
     -> support_hub
 
-+ {found_door_log} [His badge is on the server hallway those nights.]
++ [His badge is on the server hallway those nights.]
     ~ torres_reason_guessed = true
     Read it again. His badge never touches the server hallway. Hers does.
     #exit_conversation
     -> support_hub
-+ {torres_strain_heard} [His wife's ill, and he's been staying late.]
++ {found_door_log} [Ben's badge is in the log on the 24th. He's the one going in.]
     ~ torres_reason_guessed = true
-    Half that building has someone ill at home. That's not evidence.
+    Once, at eight, on his own card. That's not the pattern.
     #exit_conversation
     -> support_hub
++ {found_door_log} [His badge comes in the front door six minutes before her spare. Every night.]
+    -> hax_log_reason_right
 + {halloran_questioned} [Halloran puts him in her lab after hours, and the spare is the lab's.]
     Her word, about her own badge. Enough to look, not to act.
     -> hax_partial_retry
-+ {found_door_log} [His badge comes in the front door six minutes before her spare. Every night.]
-    -> hax_log_reason_right
-+ {found_medical_bills or found_vetting_file} [He's borrowed against the house.]
-    You've got why. I need proof it's leaving the building: the server room, the portal, the data centre.
-    -> hax_partial_retry
-+ {has_exfil()} [The staging manifest is his work, and the spare opens on his nights.]
-    You can see it leaving, and it's his. Now find me why.
-    -> hax_partial_retry
-+ [He runs the upload window. Nobody else can push the last package.]
-    ~ torres_reason_guessed = true
-    So would seven others. Not evidence.
++ {not found_door_log} [I can't prove the timing yet. Owen prints the door log.]
+    Not yet, then. Owen has the log. Ring me with what's on it.
     #exit_conversation
     -> support_hub
 
@@ -956,7 +978,7 @@ What are you doing with him?
 #speaker:agent_0x99
 {not hax_lethal_pushed:
     ~ hax_lethal_pushed = true
-    He's bleeding out. Get an ambulance, or leave him.
+    Twenty minutes and he lives. Ring it in.
 }
 -> post_ko_lethal_push_choices
 
@@ -972,7 +994,7 @@ What are you doing with him?
         Calling it now. Patricia will ring the police. Keep his airway clear.
     }
     -> post_ko_safety_net_sweep
-+ [I'm leaving him. He's not my problem.]
++ [I said leave him.]
     #complete_task:make_critical_choice
     ~ final_choice = "combat_lethal"
     ...Understood. I'll note the time.
@@ -981,14 +1003,13 @@ What are you doing with him?
 // Struggling run A (D1): Torres is hostile and the player backs off. Security
 // (or, with Patricia down, the night desk and the police) takes him; the
 // breaker stops the upload at 99. The cost: nobody talked to him, so no deal
-// and no turn; the debrief and the credits say so. torres_called_in hides him
-// (scenario mappings) and #remove_npc takes his sprite and health bar off the scene for good. Re-checks the fate first, so a reopen replays nothing.
+// and no turn; the debrief and the credits say so. The vault guard walks in
+// and takes Torres out; he stays visible until that walk-in. Re-checks the fate first, so a reopen replays nothing.
 === call_in_security ===
 {final_choice != "": -> support_hub}
 #speaker:agent_0x99
 ~ torres_called_in = true
 ~ torres_hostile = false
-#remove_npc:david_torres
 ~ torres_arrested = true
 #complete_task:confront_torres
 #complete_task:make_critical_choice
@@ -1186,7 +1207,10 @@ Ask me what you want to ask.
 // (it is optional, so the ending check must not list it as open), and "Bring me in"
 // carries #ending_check itself, so the player is asked once, not twice.
 #complete_task:call_in_after_sweep
-{not found_pipeline_list and not envelope_posted and not recruiter_deal_accepted:
+{envelope_taken and not found_pipeline_list and not envelope_posted and not recruiter_deal_accepted:
+    You've got her envelope. Read it before I pull you out.
+}
+{not envelope_taken and not found_pipeline_list and not envelope_posted and not recruiter_deal_accepted:
     There's an envelope under the terminal keyboard nobody's opened.
 }
 {not found_upload_schedule:
@@ -1204,10 +1228,6 @@ Ask me what you want to ask.
 // lint: call-knot
 + [Bring me in. #ending_check]
     -> extract_go
-+ [Keep going.]
-    Fine. Ring me when you're done.
-    #exit_conversation
-    -> DONE
 + [Not yet. I'm still looking.]
     // R2 (m5): left to die, he is still on the floor beside the desk.
     {final_choice == "combat_lethal":

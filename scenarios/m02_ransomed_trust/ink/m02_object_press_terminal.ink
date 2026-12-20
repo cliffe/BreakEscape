@@ -89,6 +89,9 @@ VAR menu_quiet = false
 // decision_menu now; `pending` says which confirm is on screen ("", "upload", "quiet"), is part of
 // the saved state, and decision_menu prints the matching warning on every pass.
 VAR pending = ""
+// Which confirm's full warning has been printed (m28): a reopen or a re-run on the same confirm
+// shows only its header line, so the warning is never printed twice. Cleared when a confirm opens.
+VAR warned = ""
 
 === start ===
 #speaker:computer
@@ -300,13 +303,20 @@ This screen does not refresh while it is open. Step away from the relay, wait a 
 {not restore_aftermath_shown:
     -> relay_locked_aftermath
 }
-// The warning goes first, then the status, so a reopen on a confirm screen replays the warning
-// the player already read and adds only a status line that has changed.
+// The warning goes first, then the status. The full warning prints once per confirm; a reopen or
+// a re-run on the same confirm shows its header and the one fact that cannot be undone (kept in case
+// the earlier thread is not on screen after a reload), plus any status line that has changed (m28).
 {
-- pending == "upload":
+- pending == "upload" and warned != "upload":
+    ~ warned = "upload"
     -> confirm_upload ->
-- pending == "quiet":
+- pending == "upload":
+    CONFIRM SEND? A send cannot be recalled. #speaker:computer
+- pending == "quiet" and warned != "quiet":
+    ~ warned = "quiet"
     -> confirm_stay_quiet ->
+- pending == "quiet":
+    CONFIRM: SEND NOTHING? The bundle is cleared and cannot be reloaded. #speaker:computer
 }
 {menu_quiet:
     ~ menu_quiet = false
@@ -316,11 +326,13 @@ This screen does not refresh while it is open. Step away from the relay, wait a 
 
 + {pending == ""} [Send it. The trusts and the press get everything.]
     ~ pending = "upload"
+    ~ warned = ""
     ~ menu_quiet = true
     -> decision_menu
 
 + {pending == ""} [Send nothing. It stays inside the hospital.]
     ~ pending = "quiet"
+    ~ warned = ""
     ~ menu_quiet = true
     -> decision_menu
 

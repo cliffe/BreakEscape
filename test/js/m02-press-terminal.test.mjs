@@ -9,6 +9,7 @@ import { dirname, join } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { rubySync } from './helpers/ruby-preload.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = join(here, '../..');
@@ -20,7 +21,7 @@ const script = `$stdout = File.open(File::NULL, 'w'); $stderr = File.open(File::
   require ${JSON.stringify(join(root, 'scripts/validate_scenario.rb'))}
   json, = render_erb_to_json(${JSON.stringify(ERB)})
   STDOUT.puts JSON.generate(json)`;
-const r = spawnSync('ruby', ['-e', script], { encoding: 'utf8', maxBuffer: 1 << 26 });
+const r = rubySync(['-e', script], { encoding: 'utf8', maxBuffer: 1 << 26 });
 assert.equal(r.status, 0, r.stderr);
 const SC = JSON.parse(r.stdout.trim().split('\n').pop());
 const findAll = (n, pred, out = []) => { if (Array.isArray(n)) n.forEach(x => findAll(x, pred, out)); else if (n && typeof n === 'object') { if (pred(n)) out.push(n); Object.values(n).forEach(x => findAll(x, pred, out)); } return out; };
@@ -168,7 +169,7 @@ test('S10c: a reopen at decision_menu reprints the ward status as it is now; lea
     assert.ok(re.filter(Boolean).length <= 9);
 });
 
-test('reopen: the confirm warning is part of decision_menu, owns no choices of its own, and every pass repeats it', () => {
+test('reopen: the confirm warning is part of decision_menu, owns no choices of its own, and a rerun keeps the short header', () => {
     const p = press({ ...ROUTE.escrow });
     p.s.ChooseChoiceIndex(p.choices.findIndex(c => /Send it\. The trusts/.test(c)));
     const first = []; while (p.s.canContinue) first.push(p.s.Continue().trim());
@@ -180,7 +181,9 @@ test('reopen: the confirm warning is part of decision_menu, owns no choices of i
     p.s.variablesState['patient_bed2_deceased'] = true;
     p.s.ChoosePathString('decision_menu');
     const re = []; while (p.s.canContinue) re.push(p.s.Continue().trim());
-    assert.ok(re.includes('CONFIRM SEND?'), 'the warning shows on every pass');
+    // R3 m28: the full warning prints once; a rerun shows only the header with the irreversible fact
+    assert.ok(re.includes('CONFIRM SEND? A send cannot be recalled.'), re.join('|'));
+    assert.ok(!re.some(l => /43 other trusts/.test(l)), 'the full warning is not repeated');
     assert.ok(p.s.currentChoices.some(c => /Confirmed\. Send it all/.test(c.text)));
 });
 

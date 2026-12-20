@@ -1,0 +1,6 @@
+{ "steps": [
+{ "note": "PX R4 (m27): after an out-loud accusation the debrief carries the accusation lines and never the 'did not earn' line." },
+{ "set": { "briefing_played": true, "suspect_theory": "vector", "accused_vector": true, "named_on_evidence": true, "mole_identified": true, "fate_decided": true, "nightshade_arrested": true, "deduction_closed": true } },
+{ "talk": "debrief", "picks": ["He's the crime", "It was the job"] },
+{ "said": ["You accused Vector to his face"], "notSaid": ["suspicion he did not earn"] }
+] }

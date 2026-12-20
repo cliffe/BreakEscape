@@ -21,6 +21,7 @@ VAR neth_tether_seen = false
 VAR neth_sign_asked = false
 VAR neth_plans_asked = false
 VAR neth_tunnel_said = false
+VAR neth_questions_said = false // R2-m1: "Questions, Agent?" once; later visits open on the topics
 
 // FA row 112's arms, read from the imports so the briefing doesn't race the
 // game_loaded mappings that write vector_on_team and phantom_on_team.
@@ -259,7 +260,7 @@ Director Magnus Netherton: Whoever it is wants the same room you do. Find them b
 // route is group A's at 06:00.
 === aside_taken ===
 Narrator: Netherton and HaX walk you to the van end. Kowalczyk sits in the back of the second van, cuffed.
-Director Magnus Netherton: She was the one the ledger meant. If there is a second, it does not show one. Watch anyway.
+Director Magnus Netherton: She was the one the ledger meant. If the ledger has a second name, I haven't found it. Watch anyway.
 Narrator: At the van window, Kowalczyk turns her head.
 Halina Kowalczyk 'Lantern': When did you know?
 + [In Helena. The Recruiter sold me your name.]
@@ -293,7 +294,10 @@ agent_0x99: If she's in that room, she means it. Get past her. Don't argue with 
 // PX-M1: the console fact is HaX's one text after the door scene, not an in-person line here.
 // Scenario design R2 m4: on the silent branch Netherton asks his question now.
 { neth_branch == "silent":
-    agent_0x99: Nightshade's in the van.
+    // R2-t1: on a cold start Netherton has already said "He is in the van."
+    { m08_completed:
+        agent_0x99: Nightshade's in the van.
+    }
     -> tether
 }
 ~ neth_quiet = true
@@ -344,12 +348,18 @@ agent_0x99: If she's in that room, she means it. Get past her. Don't argue with 
 // Opened by his mapping on the second of door_scene_done and gate_console_used.
 // Kowalczyk off the team: Quintero goes with a minder (§5.8 10-11).
 === split_line ===
+// R2-m1: a later click starts here again (currentKnot stays on this knot), so a replay goes to the hub.
+{ split_started:
+    -> hub
+}
 ~ split_started = true
 {
+- neth_kow_gone() and nightshade_tethered:
+    Director Magnus Netherton: Quintero, take a minder. The service tunnel.
 - neth_kow_gone():
-    Director Magnus Netherton: Quintero, take a minder. The service tunnel. Go.
+    Director Magnus Netherton: Quintero, take Arakawa. The service tunnel.
 - else:
-    Director Magnus Netherton: Quintero, Kowalczyk. The service tunnel. Go.
+    Director Magnus Netherton: Quintero, Kowalczyk. The service tunnel.
 }
 ~ neth_quiet = true
 #exit_conversation
@@ -373,10 +383,21 @@ agent_0x99: If she's in that room, she means it. Get past her. Don't argue with 
     Director Magnus Netherton: I am on the net. You do not need to come up here for me.
 - door_scene_done and flag1_submitted and not neth_tunnel_said:
     ~ neth_tunnel_said = true
-    Director Magnus Netherton: We go when the pair are back from the tunnel.
+    {
+    - neth_kow_gone() and nightshade_tethered:
+        Director Magnus Netherton: We go when Quintero and the minder are back from the tunnel.
+    - neth_kow_gone():
+        Director Magnus Netherton: We go when Quintero and Arakawa are back from the tunnel.
+    - else:
+        Director Magnus Netherton: We go when Quintero and Kowalczyk are back from the tunnel.
+    }
+- door_scene_done and neth_questions_said:
+    ~ neth_questions_said = true
 - door_scene_done and flag1_submitted:
+    ~ neth_questions_said = true
     Director Magnus Netherton: Questions, Agent?
 - door_scene_done:
+    ~ neth_questions_said = true
     Director Magnus Netherton: Questions, Agent? Then the gate.
 - else:
     Director Magnus Netherton: The table first. Then the gate.

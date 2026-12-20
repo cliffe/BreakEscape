@@ -1,0 +1,37 @@
+{
+ "globals": {},
+ "steps": [
+  {
+   "note": "Right answers: the reset is granted and the call ends"
+  },
+  {
+   "answer": {
+    "helpdesk": "granted"
+   }
+  },
+  {
+   "talk": "line",
+   "knot": "desk_call",
+   "picks": [
+    "password reset",
+    "everything"
+   ]
+  },
+  {
+   "said": [
+    "The reset has gone through"
+   ]
+  },
+  {
+   "expect": {
+    "vish_desk_burned": false,
+    "vish_reset_done": true
+   }
+  },
+  {
+   "tasks": {
+    "get_reset": true
+   }
+  }
+ ]
+}

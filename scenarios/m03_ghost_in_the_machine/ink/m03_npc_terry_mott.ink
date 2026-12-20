@@ -88,6 +88,7 @@ VAR odd_hours_said = false
     #display:guard-hostile
     // Pass 2 blind fixes 2: after a lockpick catch he never told them to leave.
     Terry Mott: {ordered_out:I told you to leave.|Not another word.} I'm calling the police. #delivery: hard and frustrated, his patience gone, clipped and aggressive but not shouting Every word clearly enunciated, his South London accent and age kept.
+    #set_global:guard_police_called:true
     ~ idle_quiet = true
     #exit_conversation
     -> guard_idle
@@ -372,7 +373,7 @@ Terry Mott: Next time, I ring it in. #delivery: cold and final, flat and low, no
     - ffion_night_story == "sterling":
         ~ guard_influence = guard_influence + 10
         # influence_increased
-        Terry Mott: Ffion said she was expecting you. Still nobody told me.
+        Terry Mott: Still nobody told me.
     - day_greeted:
         // D4-3: calls back his afternoon "she'd have told me. She hasn't."
         ~ guard_influence = guard_influence + 5

@@ -81,7 +81,9 @@
   },
   {
    "said": [
-    "Ten minutes before your team is too committed to move",
+    "Ten minutes before your team is too committed to move"
+   ],
+   "notSaid": [
     "You can still move your team"
    ]
   },

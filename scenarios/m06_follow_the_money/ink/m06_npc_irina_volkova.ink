@@ -74,6 +74,9 @@ VAR architect_identity_found = false // file taken from the safe (PASS 4 fix 3)
 VAR executive_safe_opened = false // safe opened, file may still be inside
 VAR read_settlement_log = false      // settlement log picked up (round 2, M3)
 VAR traced_fund_slot = false         // settlement tracer solved (M6: show-the-trace route)
+VAR tracer_matched_ransom = false    // synced: one of the three tracer matches (R3 m7)
+VAR tracer_matched_zeroday = false
+VAR tracer_matched_social = false
 VAR flag2_submitted = false          // story pass: the drop-site paid out the Ledger Hold Log
 VAR irina_ledger_leverage = false    // story pass: synced; she was turned with her own holds (debrief)
 VAR exchange_infiltrated = false // Synced scenario global: set by HaX when her first chat closes (M1)
@@ -125,7 +128,14 @@ Dr. Irina Volkova: Back again. What do you need?
 
 === heard_arrest ===
 #speaker:irina_volkova
-Dr. Irina Volkova: The police went up to his wing. I heard the lift.
+// R3 n3: a player who first meets her after the arrest skips first_meeting_scene, so the task completes here too.
+#complete_task:meet_irina
+// R3 R2 m1: a KO brings security, not police, until the call-in.
+{satoshi_ko:
+    Dr. Irina Volkova: Security ran to his wing. They say he's on the floor.
+- else:
+    Dr. Irina Volkova: I saw the police go through to his wing.
+}
 Dr. Irina Volkova: Is it true? The fund, the cells.
 + [Yes. It's all in the file.]
     ~ irina_heard_arrest = true
@@ -362,7 +372,7 @@ Dr. Irina Volkova: Every flagged transaction comes to me personally. I review it
 #speaker:irina_volkova
 ~ badge_discussion = true
 
-Dr. Irina Volkova: Badges. Trading floor for staff, this one for my office, executive badges for the top floor.
+Dr. Irina Volkova: Badges. Trading floor for staff, this one for my office, executive badges for Satoshi's wing.
 
 Dr. Irina Volkova: Four years round my neck. The badges are the one part of our security I'd defend. #delivery: a touch of pride
 
@@ -608,9 +618,9 @@ Narrator: You put your SAFETYNET credentials on the desk.
     // The settlement log never names ENTROPY, so that route gets its own line.
     + {found_blockchain_evidence and not shown_casualties} [These three ENTROPY deposits went through your mixer.]
         -> show_trace_to_irina
-    + {not found_blockchain_evidence and traced_fund_slot and not shown_casualties} [I matched three deposits through your mixer.]
+    + {not found_blockchain_evidence and not shown_casualties and (traced_fund_slot or (tracer_matched_ransom and tracer_matched_zeroday and tracer_matched_social))} [I matched three deposits through your mixer.]
         -> show_trace_to_irina
-    + {not found_blockchain_evidence and not traced_fund_slot and read_settlement_log and not shown_casualties} [Your settlement log shows the flagged deposits, and your override.]
+    + {not found_blockchain_evidence and not traced_fund_slot and not (tracer_matched_ransom and tracer_matched_zeroday and tracer_matched_social) and read_settlement_log and not shown_casualties} [Your settlement log shows the flagged deposits, and your override.]
         -> show_trace_to_irina
     // Review minor 1: a real alternative. Giving her time can turn her.
     // Scenario design R2 (n2): once she's had time, the player can still back
@@ -644,14 +654,14 @@ Narrator: You put your SAFETYNET credentials on the desk.
 {found_blockchain_evidence:
     Narrator: You show her Priya's write-up: three ENTROPY deposits in, and out through her mixer.
 - else:
-    {traced_fund_slot:
+    {traced_fund_slot or (tracer_matched_ransom and tracer_matched_zeroday and tracer_matched_social):
         Narrator: You show her the tracer: three deposits matched through her mixer.
     - else:
         Narrator: You show her the settlement log: mixer credits, and her override on the flagged deposits.
     }
 }
 #speaker:irina_volkova
-{found_blockchain_evidence or traced_fund_slot:
+{found_blockchain_evidence or traced_fund_slot or (tracer_matched_ransom and tracer_matched_zeroday and tracer_matched_social):
     Dr. Irina Volkova: Those three went through my mixer. I flagged them, and then I let them go.
 - else:
     Dr. Irina Volkova: Those flagged deposits went through my mixer. I signed the override, and then I let them go.

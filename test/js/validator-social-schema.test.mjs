@@ -11,10 +11,11 @@ import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import { readFileSync, writeFileSync, mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
+import { rubySync } from './helpers/ruby-preload.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '../..');
 const base = JSON.parse(readFileSync(join(root, 'test/js/fixtures/social_schema/base.json'), 'utf8'));
-const ruby = spawnSync('ruby', ['--version']);
+const ruby = rubySync(['--version']);
 const skip = ruby.status !== 0 && 'ruby not found';
 const env = { ...process.env, LANG: 'C.UTF-8' };
 
@@ -91,7 +92,7 @@ function schemaRun(list) {
       { social: social, other: other }
     end
     puts JSON.generate(out)`;
-  const r = spawnSync('ruby', ['-e', script], { encoding: 'utf8', env, input: JSON.stringify(list), maxBuffer: 64 << 20 });
+  const r = rubySync(['-e', script], { encoding: 'utf8', env, input: JSON.stringify(list), maxBuffer: 64 << 20 });
   assert.equal(r.status, 0, r.stderr);
   return JSON.parse(r.stdout.trim().split('\n').pop());
 }
@@ -150,7 +151,7 @@ test('the CLI: a social typo prints as a social error, and fails the run with or
     const file = join(dir, 'scenario.json.erb');
     writeFileSync(file, JSON.stringify(j));
     writeFileSync(join(dir, 'mission.json'), JSON.stringify({ display_name: 'Schema fixture', description: 'Test only', difficulty_level: 1 }));
-    const run = (...flags) => spawnSync('ruby', [join(root, 'scripts/validate_scenario.rb'), file,
+    const run = (...flags) => rubySync([join(root, 'scripts/validate_scenario.rb'), file,
       '--no-graph', '--skip-ink', '--no-lint', ...flags], { encoding: 'utf8', env, cwd: root });
     const strict = run('--strict-social');
     assert.equal(strict.status, 1, strict.stdout + strict.stderr);
@@ -271,7 +272,7 @@ test('a shredder or shredded_document object: minigameData has a schema (no "no 
       const file = join(dir, 'scenario.json.erb');
       writeFileSync(file, JSON.stringify(j));
       writeFileSync(join(dir, 'mission.json'), JSON.stringify({ display_name: 'Schema fixture', description: 'Test only', difficulty_level: 1 }));
-      return spawnSync('ruby', [join(root, 'scripts/validate_scenario.rb'), file, '--no-graph', '--skip-ink', '--no-lint'],
+      return rubySync([join(root, 'scripts/validate_scenario.rb'), file, '--no-graph', '--skip-ink', '--no-lint'],
         { encoding: 'utf8', env, cwd: root }).stdout;
     };
     const md = { documentTitle: 'Memo', content: 'One two three four five six', stripCount: 4, allowRotation: false, successMessage: 'Done', stateWrites: { onComplete: 'shredded_done' } };

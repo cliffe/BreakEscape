@@ -6,10 +6,11 @@ import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
+import { rubySync } from './helpers/ruby-preload.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '../..');
 const env = { ...process.env, LANG: 'C.UTF-8' };
-const skip = spawnSync('ruby', ['--version']).status !== 0 && 'ruby not found';
+const skip = rubySync(['--version']).status !== 0 && 'ruby not found';
 
 let rendered = '';
 let sc = null;
@@ -17,7 +18,7 @@ if (!skip) {
   const script = `require ${JSON.stringify(join(root, 'scripts/validate_scenario.rb'))}
     sc = render_erb_to_json(${JSON.stringify(join(root, 'scenarios/m06_follow_the_money/scenario.json.erb'))})
     puts JSON.generate(sc)`;
-  const r = spawnSync('ruby', ['-e', script], { encoding: 'utf8', env, maxBuffer: 64 * 1024 * 1024 });
+  const r = rubySync(['-e', script], { encoding: 'utf8', env, maxBuffer: 64 * 1024 * 1024 });
   assert.equal(r.status, 0, r.stderr);
   rendered = r.stdout.trim().split('\n').pop();
   sc = JSON.parse(rendered);
@@ -34,7 +35,6 @@ const NEW = [
   'frozen tonight or left to pay out under watch',
   'look at whose name is on the holds',
   'the spare executive badge',
-  'Executive Lift and Stairs',
   'The FCA line is dead now.',
 ];
 const OLD = ['tomorrow night', 'Cold Storage Recovery Keys', 'The financial database account also drives the door controllers', 'Signed: 4 Aug', '4 August', 'Phase 2 Funding', 'watched for weeks', 'Carried since Albion',
@@ -75,4 +75,8 @@ test('HaX minder mappings: old one stops once the fund is found, new one appende
   assert.ok(maps.indexOf(fresh) > maps.indexOf(old), 'appended after the old mapping');
   // Later slices keep appending after it; it must stay after the mapping it complements.
   assert.ok(maps.indexOf(fresh) >= maps.length - 80, 'still in the appended tail');
+});
+
+test('executive wing door sign names the wing, not a lift', { skip }, () => {
+  assert.equal(sc.rooms.executive_wing.door_sign, 'Executive Wing');
 });

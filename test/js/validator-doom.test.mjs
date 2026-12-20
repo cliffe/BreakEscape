@@ -81,6 +81,19 @@ test('a top-level trigger on doom_threshold:<id> raises no doom issue and no tri
   assert.deepEqual(issues.filter((s) => s.startsWith('❌') && /doom_threshold:steps|on_steps/.test(s)), []);
 });
 
+// Lint every case of a list in one Ruby process, once. Returns a getter so a Ruby crash (or a mutate that throws)
+// fails each case with the reason, instead of failing the whole file at load.
+function batchCases(cases) {
+  if (skip) return () => [];
+  let out;
+  try {
+    out = lintAll(cases.map(([, , mutate]) => { const j = clone(); mutate(j); return j; }));
+  } catch (e) {
+    out = { error: e.message };
+  }
+  return () => out;
+}
+
 // [rule, name, mutate, expected message fragment]
 const errCases = [
   [1, 'doom not an object', (j) => { j.doom = 5; }, 'must be an object'],
@@ -135,14 +148,15 @@ const errCases = [
   [12, 'only opener unreachable', (j) => { j.doom.thresholds[0].at = 100; j.doom.sources = { bell_rung: { amount: 1, reason: 'x' } }; j.doom.drift.perMinute = 0.1; j.doom.drift.until = 20; }, 'can never open'],
   [20, 'split-gated target', (j) => { j.rooms.hall.doors = [{ connectedRoom: 'culvert', gate: { openFor: ['guard'], playerMayPassIf: 'briefed' } }]; j.rooms.hall.objects.push({ type: 'rfid_cloner', name: 'Cloner' }); }, 'split gated'],
 ];
-for (const [n, name, mutate, frag] of errCases) {
+const errCasesIssues = batchCases(errCases);
+errCases.forEach(([n, name, , frag], i) => {
   test(`DB${n} error: ${name}`, { skip }, () => {
-    const j = clone();
-    mutate(j);
-    const hit = errs(lint(j), n);
-    assert.ok(hit.some((s) => s.includes(frag)), `${frag}\n${JSON.stringify(lint(j).filter((s) => /DOOM:/.test(s)), null, 1)}`);
+    const issues = errCasesIssues();
+    assert.ok(Array.isArray(issues[i]), `case '${name}' was not linted: ${issues.error}`);
+    const hit = errs(issues[i], n);
+    assert.ok(hit.some((s) => s.includes(frag)), `${frag}\n${JSON.stringify(issues[i].filter((s) => /DOOM:/.test(s)), null, 1)}`);
   });
-}
+});
 
 const warnCases = [
   [4, 'a fall in a client-run list', (j) => { j.doom.sources.ward = { amount: -5, reason: 'Lamp' }; j.rooms.hall.objects[0].triggerOnInteract[0].source = 'ward'; }, 'client-run'],
@@ -170,14 +184,15 @@ const warnCases = [
   [11, 'a band label over 8 characters', (j) => { j.doom.display = { format: 'band', bands: [{ from: 0, label: 'Ankle deep' }] }; }, 'shows 8'],
   [20, 'sole opener of a key room when a lockpick exists', (j) => { j.rooms.culvert.lockType = 'key'; j.rooms.hall.objects.push({ type: 'lockpick', name: 'Pick', takeable: true }); }, 'lockpick'],
 ];
-for (const [n, name, mutate, frag] of warnCases) {
+const warnCasesIssues = batchCases(warnCases);
+warnCases.forEach(([n, name, , frag], i) => {
   test(`DB${n} warning: ${name}`, { skip }, () => {
-    const j = clone();
-    mutate(j);
-    const hit = warns(lint(j), n);
-    assert.ok(hit.some((s) => s.includes(frag)), `${frag}\n${JSON.stringify(lint(j).filter((s) => /DOOM:/.test(s)), null, 1)}`);
+    const issues = warnCasesIssues();
+    assert.ok(Array.isArray(issues[i]), `case '${name}' was not linted: ${issues.error}`);
+    const hit = warns(issues[i], n);
+    assert.ok(hit.some((s) => s.includes(frag)), `${frag}\n${JSON.stringify(issues[i].filter((s) => /DOOM:/.test(s)), null, 1)}`);
   });
-}
+});
 
 test('DB19: a well-formed statsWhen raises nothing', { skip }, () => {
   const j = clone();
@@ -275,7 +290,8 @@ test('M1 DB10: a leak from a suspect list added to the shared one is caught', { 
     onWrongGuilty: [verdictAdd('right_call')],
     suspects: { a: { onRightGuilty: [verdictAdd('right_call')] } },
   } } };
-  assert.ok(errs(lint(j), 10).some((s) => s.includes('for a')), JSON.stringify(lint(j)));
+  const issues = lint(j);
+  assert.ok(errs(issues, 10).some((s) => s.includes('for a')), JSON.stringify(issues));
 });
 
 test('M1 DB15: the shared and the suspect lists add up before the right and wrong costs compare', { skip }, () => {
@@ -285,7 +301,8 @@ test('M1 DB15: the shared and the suspect lists add up before the right and wron
     onWrongGuilty: [{ type: 'doom_add', source: 'wrong_call' }],
     suspects: { a: { onWrongGuilty: [{ type: 'doom_add', source: 'right_call' }] } },
   } } };
-  assert.ok(!warns(lint(j), 15).some((s) => s.includes('for a')), JSON.stringify(lint(j)));
+  const issues = lint(j);
+  assert.ok(!warns(issues, 15).some((s) => s.includes('for a')), JSON.stringify(issues));
 });
 
 const closeConfirm = () => ({ type: 'confirm_action', text: 'Close?', cancelLabel: 'Wait', onConfirm: [{ type: 'verdict_close' }] });
@@ -314,7 +331,8 @@ for (const [name, pass, mutate] of [
     const j = clone();
     mutate(j);
     j.rooms.hall.doors = [{ connectedRoom: 'culvert', gate: { openFor: ['guard'], playerMayPassIf: pass } }];
-    assert.ok(errs(lint(j), 20).some((s) => s.includes('split gated')), JSON.stringify(lint(j)));
+    const issues = lint(j);
+    assert.ok(errs(issues, 20).some((s) => s.includes('split gated')), JSON.stringify(issues));
   });
 }
 
@@ -333,7 +351,8 @@ for (const [name, pass, mutate] of [
     const j = clone();
     j.rooms.hall.doors = [{ connectedRoom: 'culvert', gate: { openFor: ['guard'], playerMayPassIf: pass } }];
     mutate(j);
-    assert.ok(errs(lint(j), 20).some((s) => s.includes('split gated')), JSON.stringify(lint(j)));
+    const issues = lint(j);
+    assert.ok(errs(issues, 20).some((s) => s.includes('split gated')), JSON.stringify(issues));
   });
 }
 
@@ -383,7 +402,8 @@ test("m2 DB12: another threshold's unlock_door counts only when that threshold i
   j.doom.drift.perMinute = 0.1;
   j.doom.drift.until = 20;
   j.doom.thresholds[1] = { id: 'flood', at: 90, label: 'Flood', actions: [{ type: 'unlock_door', room_id: 'culvert' }] };
-  assert.ok(errs(lint(j), 12).some((s) => s.includes('can never open')), JSON.stringify(lint(j)));
+  const issues = lint(j);
+  assert.ok(errs(issues, 12).some((s) => s.includes('can never open')), JSON.stringify(issues));
 });
 
 test('m3 DB8: a confirm set_global read by concludeRequires.globals warns', { skip }, () => {
@@ -392,7 +412,8 @@ test('m3 DB8: a confirm set_global read by concludeRequires.globals warns', { sk
   j.doom.thresholds[1].actions.push({ type: 'confirm_action', text: 'Sure?', cancelLabel: 'No', onConfirm: [{ type: 'set_global', key: 'chose', value: true }] });
   assert.deepEqual(warns(lint(j), 8), []);
   j.objectives = [{ aimId: 'a', concludeRequires: { globals: ['chose'] } }];
-  assert.ok(warns(lint(j), 8).some((s) => s.includes('`chose`')), JSON.stringify(lint(j)));
+  const issues = lint(j);
+  assert.ok(warns(issues, 8).some((s) => s.includes('`chose`')), JSON.stringify(issues));
 });
 
 test('m4: author notes (_ keys) and ink comments are not scanned', { skip }, () => {
@@ -432,12 +453,14 @@ test('m5 DB18: a source in a deduction list and in an ink tag is an error', { sk
   const j = withNpc(clone(), 'story');
   j.rooms.hall.objects = [];
   j.social = { deduction: { suspects: ['a'], stakes: { onWrongGuilty: [{ type: 'doom_add', source: 'bell_rung', at: 'verdict' }] } } };
-  assert.ok(errs(lint(j), 18).length >= 1, JSON.stringify(lint(j)));
+  const issues = lint(j);
+  assert.ok(errs(issues, 18).length >= 1, JSON.stringify(issues));
 });
 
 test('m5 DB8: ink that assigns doom_level, importGlobals and a deduction doom_add check', { skip }, () => {
   const j = withNpc(clone(), 'story_assign');
-  assert.ok(errs(lint(j), 8).some((s) => s.includes('ink in story_assign.ink')), JSON.stringify(lint(j)));
+  const issues = lint(j);
+  assert.ok(errs(issues, 8).some((s) => s.includes('ink in story_assign.ink')), JSON.stringify(issues));
   const k = clone();
   k.importGlobals = [{ from: 'm01_x', as: 'doom_level' }];
   assert.ok(errs(lint(k), 8).some((s) => s.includes('importGlobals')));
@@ -483,7 +506,8 @@ test('H-m4 DB18: a source at the top of a deduction list and in its onConfirm is
   j.social = { deduction: { suspects: ['a'], stakes: { onWrongGuilty: [
     { type: 'doom_add', source: 'bell_rung', at: 'verdict' },
     { type: 'confirm_action', text: 'Sure?', cancelLabel: 'No', onConfirm: [{ type: 'doom_add', source: 'bell_rung' }] }] } } };
-  assert.ok(errs(lint(j), 18).length >= 1, JSON.stringify(lint(j)));
+  const issues = lint(j);
+  assert.ok(errs(issues, 18).length >= 1, JSON.stringify(issues));
 });
 test('H-m4 DB18: a source only in an onConfirm is client-run, so no overlap error', { skip }, () => {
   const j = clone();
@@ -510,14 +534,15 @@ const db21 = [
   ['unlock_object crossed by a client-run source', (j) => { j.doom.thresholds[1].actions = [{ type: 'unlock_object', object_id: 'x' }]; j.doom.thresholds[1].at = 60; j.doom.sources.alarm = { amount: 50, reason: 'Alarm' }; }, 'unlock_object'],
   ['complete_task crossed by a client-run source', (j) => { j.doom.thresholds[1].actions = [{ type: 'complete_task', taskId: 't' }]; j.doom.sources.alarm = { amount: 50, reason: 'Alarm' }; }, 'complete_task'],
 ];
-for (const [name, mutate, frag] of db21) {
+const db21Issues = batchCases(db21.map(([name, mutate, frag]) => [21, name, mutate, frag]));
+db21.forEach(([name, , frag], i) => {
   test(`DB21 error: ${name}`, { skip }, () => {
-    const j = clone();
-    mutate(j);
-    const hit = errs(lint(j), 21);
-    assert.ok(hit.some((s) => s.includes(frag)), JSON.stringify(lint(j).filter((s) => /DOOM:/.test(s)), null, 1));
+    const issues = db21Issues();
+    assert.ok(Array.isArray(issues[i]), `case '${name}' was not linted: ${issues.error}`);
+    const hit = errs(issues[i], 21);
+    assert.ok(hit.some((s) => s.includes(frag)), JSON.stringify(issues[i].filter((s) => /DOOM:/.test(s)), null, 1));
   });
-}
+});
 test('DB21 credit: the same source named in a deduction list is serverOnly, so it is not counted', { skip }, () => {
   const j = clone();
   j.doom.sources.alarm = { amount: 60, reason: 'Alarm' };

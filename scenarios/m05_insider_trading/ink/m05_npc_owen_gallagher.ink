@@ -405,7 +405,7 @@ Owen Gallagher: Board bought it because you can't write a thumb on a sticky note
 #speaker:owen_gallagher
 ~ lockbox_code_given = true
 Owen Gallagher: It's the same as my badge number. Don't make me say it.
-Owen Gallagher: I know. It's on every swipe log I print. It's on my to-do list, right under changing that portal login.
+Owen Gallagher: The code's on the log I print. Ask me before it changes.
 -> hub
 
 // PASS 4 (whodunnit). The give tag sits on the first line; the local flag
@@ -441,6 +441,9 @@ Narrator: He prints the log and hands it over. It goes into your notes as the Af
     #give_item:keycard:torres_office_keycard
     {halloran_accused:
         Owen Gallagher: Patricia had me pull Ruth's badge. Now she wants you in David's office. What's going on?
+        #speaker:narrator
+        Narrator: You tell him he's better off not knowing yet.
+        #speaker:owen_gallagher
     - else:
         Owen Gallagher: Yeah, Patricia messaged. On her authority, she said.
     }

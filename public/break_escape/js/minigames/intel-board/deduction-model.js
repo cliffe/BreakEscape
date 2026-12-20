@@ -990,8 +990,13 @@ function buildQuestsPage({ ded, g, cv, info, social, questSteps, doomView, items
         const t = Array.isArray(steps[s]) ? [steps[s][0] === true, steps[s][1] === true] : null;
         const stamps = questStampsFor(s, g, cv);
         const done = t ? t.filter(Boolean).length : null;
+        // the quest's own closedBy global (story-set, e.g. the chance went with a scene): the server refuses that hand-in too
+        const closedByStory = typeof q.closedBy === 'string' && q.closedBy !== '' && g[q.closedBy] === true;
         // a burned or accused member's hand-in is refused by the server, so the row reads closed (plan 4.5)
-        const shut = !handed && !stamps.length && (moodOf(g, s) === 'burned' || isAccused(cv, s) || over);
+        const shut = !handed && !stamps.length && (moodOf(g, s) === 'burned' || isAccused(cv, s) || over || closedByStory);
+        // closed by the story: the scenario's closedText says why, in place of the bare "Closed." (plain text, the view sets textContent)
+        const closedLine = shut && closedByStory && typeof q.closedText === 'string' && q.closedText.trim()
+            ? q.closedText.trim().slice(0, 200) : Q.closed;
         const itemOk = !(typeof q.item === 'string' && q.item) || (Array.isArray(itemsHeld) && itemsHeld.includes(q.item));
         let state = 'open';
         if (handed || stamps.length || shut) state = 'closed';
@@ -1004,7 +1009,7 @@ function buildQuestsPage({ ded, g, cv, info, social, questSteps, doomView, items
             stepLabels: Array.isArray(q.stepLabels) && q.stepLabels.some((x) => typeof x === 'string' && x.trim())
                 ? [0, 1].map((i) => (typeof q.stepLabels[i] === 'string' ? q.stepLabels[i].trim() : '')) : null,
             progress: handed ? Q.handed : done === null ? '' : done === 2 ? Q.stepsDone : done === 1 ? Q.stepsSome : Q.stepsNone,
-            readyLine: state === 'ready' ? Q.ready : shut ? Q.closed : (!handed && !stamps.length && done === 2 ? Q.bring : null),
+            readyLine: state === 'ready' ? Q.ready : shut ? closedLine : (!handed && !stamps.length && done === 2 ? Q.bring : null),
             stamps: stamps.map((id) => ({ id, word: stampWord[id] }))
         });
     }

@@ -9,6 +9,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { dirname, join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { JSDOM } from 'jsdom';
+import { rubySync } from './helpers/ruby-preload.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '../..');
 const js = join(root, 'public/break_escape/js');
@@ -17,7 +18,7 @@ const script = `require 'json'; require 'erb'
 require ${JSON.stringify(join(root, 'lib/break_escape/scenario_binding'))}
 b = BreakEscape::ScenarioBinding.new({}).get_binding
 puts ERB.new(File.read(${JSON.stringify(join(root, 'scenarios/m10_full_disclosure/scenario.json.erb'))})).result(b)`;
-const r = spawnSync('ruby', ['-e', script], { encoding: 'utf8', maxBuffer: 1 << 28 });
+const r = rubySync(['-e', script], { encoding: 'utf8', maxBuffer: 1 << 28 });
 const ruby = r.status === 0;
 const scenario = ruby ? JSON.parse(r.stdout) : null;
 
@@ -37,14 +38,20 @@ test('a head_start_out mapping skips use_the_console, only if the console was ne
     const completeIdx = list.findIndex((m) => m.completeTask === 'use_the_console');
     const skipIdx = list.findIndex((m) => m.skipTask === 'use_the_console');
     assert.ok(skipIdx > completeIdx, 'skip mapping appended after the existing ones');
-    // Later appends (the blast-door text, the decode-task close, then the W8 release batch and the V2b
-    // vos_outcome withdrawal) all sit after it, in append order; only appends, so saved indices hold.
-    const breachIdx = list.findIndex((m) => m.eventPattern === 'global_variable_changed:breach_open'
-        && /The blast door's unlocked/.test(m.sendTimedMessage?.message ?? ''));
+    // Later appends (the retired blast-door text, the decode-task close, then the W8 release batch, the V2b
+    // vos_outcome withdrawal, and the live PX-m6 breach_open send) all sit after it, in append order.
+    const retiredIdx = list.findIndex((m) => m.eventPattern === 'global_variable_changed:breach_open'
+        && /The blast door's unlocked/.test(m.sendTimedMessage?.message ?? '') && m.condition === 'false');
     const decodeIdx = list.findIndex((m) => m.eventPattern === 'item_unlocked' && m.completeTask === 'decode_the_margin');
-    assert.ok(breachIdx > skipIdx, 'blast-door text appended after the skip mapping');
-    assert.ok(decodeIdx > breachIdx, 'decode close appended after the blast-door text');
+    assert.ok(retiredIdx > skipIdx, 'retired blast-door text stays after the skip mapping');
+    assert.ok(decodeIdx > retiredIdx, 'decode close appended after the retired blast-door text');
     assert.equal(list[decodeIdx].onceOnly, true);
+    const liveIdx = list.findIndex((m) => m.eventPattern === 'global_variable_changed:breach_open'
+        && /The blast door's unlocked/.test(m.sendTimedMessage?.message ?? '') && m.condition !== 'false');
+    assert.ok(liveIdx > decodeIdx, 'live blast-door text is the last breach_open send');
+    assert.equal(list[liveIdx].sendTimedMessage.delay, 500);
+    assert.equal(list.filter((m) => m.eventPattern === 'global_variable_changed:breach_open'
+        && /The blast door's unlocked/.test(m.sendTimedMessage?.message ?? '')).length, 2);
     const m = list[skipIdx];
     assert.equal(m.eventPattern, 'global_variable_changed:head_start_out');
     assert.equal(m.onceOnly, true);

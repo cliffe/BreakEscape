@@ -9,6 +9,7 @@ import { dirname, join } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { rubySync } from './helpers/ruby-preload.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = join(here, '../..');
@@ -21,7 +22,7 @@ const script = `$stdout = File.open(File::NULL, 'w'); $stderr = File.open(File::
   require ${JSON.stringify(join(root, 'scripts/validate_scenario.rb'))}
   json, = render_erb_to_json(${JSON.stringify(ERB)})
   STDOUT.puts JSON.generate(json)`;
-const r = spawnSync('ruby', ['-e', script], { encoding: 'utf8', maxBuffer: 1 << 26 });
+const r = rubySync(['-e', script], { encoding: 'utf8', maxBuffer: 1 << 26 });
 assert.equal(r.status, 0, r.stderr);
 const SC = JSON.parse(r.stdout.trim().split('\n').pop());
 const findAll = (n, pred, out = []) => { if (Array.isArray(n)) n.forEach(x => findAll(x, pred, out)); else if (n && typeof n === 'object') { if (pred(n)) out.push(n); Object.values(n).forEach(x => findAll(x, pred, out)); } return out; };
@@ -130,6 +131,35 @@ test('5. the confirm choice names the word to Ghost only when Ghost\'s keys ran 
     }
     const both = relay({ ...ROUTE.ghost, ghost_deal_accepted: true, ghost_keys_used: true }, 'do_stay_quiet');
     assert.doesNotMatch(both.text, /INCOMING/);
+});
+
+// 5b (R3 m28)
+test('5b. each confirm prints its full warning once; a re-run on the same confirm shows only the header', () => {
+    for (const [choice, head, body] of [
+        ['Send nothing. It stays inside the hospital.', 'CONFIRM: SEND NOTHING?', /stay inside the hospital/],
+        ['Send it. The trusts and the press get everything.', 'CONFIRM SEND?', /43 other trusts/],
+    ]) {
+        const p = relay(ROUTE.combined, 'decision_menu');
+        p.s.ChooseChoiceIndex(p.choices.indexOf(choice));
+        const first = []; while (p.s.canContinue) first.push(p.s.Continue().trim());
+        assert.ok(first.some(l => l.startsWith(head)), head);
+        assert.ok(first.some(l => body.test(l)), `${head}: full warning on the first pass`);
+        // A reopen, or the phone re-running decision_menu after a global changed.
+        p.s.ChoosePathString('decision_menu');
+        const again = []; while (p.s.canContinue) { const t = p.s.Continue().trim(); if (t) again.push(t); }
+        assert.ok(again.some(l => l.startsWith(head)), `${head}: header kept on a re-run`);
+        assert.ok(!again.some(l => body.test(l)), `${head}: warning not reprinted`);
+        assert.ok(again.some(l => l.startsWith(head) && /cannot be (recalled|reloaded)/.test(l)), `${head}: header keeps what cannot be undone`);
+        assert.ok(p.s.currentChoices.some(c => c.text.startsWith('Confirmed.')), 'confirm still offered');
+        // Not yet, then the same choice again: a fresh confirm prints the warning again.
+        p.s.ChooseChoiceIndex(p.s.currentChoices.findIndex(c => c.text.startsWith('Not yet.')));
+        while (p.s.canContinue) p.s.Continue();
+        p.s.ChoosePathString('decision_menu');
+        while (p.s.canContinue) p.s.Continue();
+        p.s.ChooseChoiceIndex(p.s.currentChoices.findIndex(c => c.text === choice));
+        const fresh = []; while (p.s.canContinue) fresh.push(p.s.Continue().trim());
+        assert.ok(fresh.some(l => body.test(l)), `${head}: warning again on a fresh confirm`);
+    }
 });
 
 // 6
@@ -364,7 +394,7 @@ test('15. the ambush narration says what the player just did (close the relay) a
         assert.doesNotMatch(p.text, /transmission|terminal/i);
     }
     // PX fix m2: a player who never met him is not told his name.
-    assert.match(play('m02_npc_asset', 'press_terminal_ambush', {}).text, /a man in a plain suit, who has stood by the relay all night/);
+    assert.match(play('m02_npc_asset', 'press_terminal_ambush', {}).text, /a man in a plain suit, who was by the relay when you came in/);
 });
 
 // the guard from the plan for 3A-T1 / 3A-T2 lives in m02-press-terminal.test.mjs

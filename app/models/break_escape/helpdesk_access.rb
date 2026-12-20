@@ -75,7 +75,7 @@ module BreakEscape
       return helpdesk_refusal(:not_found, 'not_found') unless desk
 
       npc_id = desk['npc']
-      return helpdesk_refusal(:unprocessable_entity, 'unavailable') unless helpdesk_npc_serving?(npc_id)
+      return helpdesk_refusal(:unprocessable_entity, 'unavailable') unless helpdesk_npc_serving?(npc_id, desk)
       return helpdesk_refusal(:unprocessable_entity, 'unavailable') unless helpdesk_pc_open?(pc_id)
       return helpdesk_refusal(:unprocessable_entity, 'unavailable') unless desk['resets'].include?(what.to_s)
       # A burned desk (its tries were used up on a wrong answer) never serves again; judged from the
@@ -117,7 +117,8 @@ module BreakEscape
       end
     end
 
-    # The bootstrap's helpdeskForms: per desk npc, resets, questionLabels. nil with no desk.
+    # The bootstrap's helpdeskForms: per desk npc, resets, questionLabels (and triesLeftGlobal when
+    # set). nil with no desk.
     def helpdesk_forms_for_client
       HelpdeskModel.forms(scenario_data)
     end
@@ -162,12 +163,29 @@ module BreakEscape
     end
 
     # The desk's NPC exists, has been met and is not recorded as knocked out
-    def helpdesk_npc_serving?(npc_id)
+    def helpdesk_npc_serving?(npc_id, desk = {})
       npc = npc_id.is_a?(String) ? scenario_room_npc(npc_id) : nil
       return false unless npc
       return false if AccessIdentities.account_only?(npc) # S5c: an account with no person behind it serves no desk
+      return false if npc_ko_record_present?(npc_id)
 
-      Array(player_state['encounteredNPCs']).include?(npc_id) && !npc_ko_record_present?(npc_id)
+      Array(player_state['encounteredNPCs']).include?(npc_id) || helpdesk_phone_line_reachable?(desk['phoneLine'])
+    end
+
+    # Opt-in (desk 'phoneLine'): a desk rung by phone is reachable without meeting its person when
+    # the player could place the call. Read from the scenario file and from rooms the server has
+    # already served, never from phoneState (a client claim). A line that is not a phone-type NPC
+    # of the scenario, or that no reachable phone lists, is not reachable. Phones nested inside
+    # containers are not looked at. Which phones list the line is HelpdeskModel.phone_line_sources
+    # (the same rule the validator runs). A phone in an npcRouteRooms room does not count: that
+    # room is only served so an NPC can walk through it, and dialling a phone is an object action,
+    # which GATED_DOOR §3.6 refuses there until the room is promoted. room_earned? leaves it out.
+    def helpdesk_phone_line_reachable?(line)
+      return false unless scenario_room_npc(line)&.dig('npcType') == 'phone'
+
+      HelpdeskModel.phone_line_sources(scenario_data, line).any? do |room_id|
+        room_id.nil? || room_earned?(room_id)
+      end
     end
 
     # No pc_id: no session needed. With one: a sign-in PC with an open, unlocked session record.

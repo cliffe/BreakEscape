@@ -43,6 +43,8 @@ VAR directive_guessed = false
 // M12b/OC4: set when CyberChef output contains the decoded directive.
 VAR directive_read = false
 VAR exec_wing_entered = false
+// m45: Search Sterling's Office unlocks when this is true (night wing entry, or the night turn after a day office visit).
+VAR exec_wing_night = false
 // Round 2 (P1-25..P1-28, P1-37): premises and retire conditions for the hints.
 VAR clone_read_dropped = false
 VAR sterling_on_call_seen = false
@@ -51,6 +53,8 @@ VAR guard_attacking = false
 // Pass 5 (P3-7): a day KO of Sterling changes the recap.
 VAR victoria_ko = false
 VAR sterling_gone = false // Synced scenario global
+VAR sterling_collected = false // Synced scenario global: day-KO Sterling collected by the team (m40)
+VAR whiteboard_decoded = false // Synced scenario global (t9)
 VAR sterling_clock_armed = false // Synced scenario global
 // Pass 5 (P3-19): synced, so the hub can re-offer calls whose text the player missed.
 VAR revelation_heard = false
@@ -209,7 +213,7 @@ VAR said_guard_unseen = false
 === hint_confrontation ===
 #speaker:agent_0x99
 ~ hint_confrontation_given = true
-The deal needs the drive. She came ready to run.
+If you want a deal, bring the drive from her desk. She's packed to run, so stay between her and the door.
 + [Understood]
     -> hub
 
@@ -314,7 +318,7 @@ He goes down if you fight him, but it goes on the record and it ends any claim t
 
 === hint_safe ===
 #speaker:agent_0x99
-{ not hint_safe_given:
+{ not hint_safe_given and not whiteboard_decoded:
     ~ hint_safe_given = true
     Decode the whiteboard first. It says where the new code went.
 - else:
@@ -545,7 +549,7 @@ There it is. The ProFTPD backdoor, line item on invoice ZDS-2024-0847. Twenty-fi
 And a line under it: "Target Selection Consultation", ten thousand. They chose the hospital for Ghost.
 Target line: St. Catherine's Regional. Sable's sign-off on the approval.{ not sable_named: That's Sterling's name on their side.}
 St. Catherine's had the buyer's invoice. Now we have the seller's ledger, and a case with a name.
-I'm sending the ledger to Command tonight. Sable's approval is signed with one letter: A.
+I'm sending the ledger to Command tonight. Above her sign-off there's one more: a single letter, A. The Architect.
 -> m2_revelation_choices
 
 // Pass 3c: choices live in text-free knots. When the phone reopens with changed
@@ -568,10 +572,18 @@ I'm sending the ledger to Command tonight. Sable's approval is signed with one l
 // lint: call-knot
 #speaker:agent_0x99
 { not (usb_seen or lore_directive_found):
-    The logs point at a Phase 2. We get ahead of it once the paper trail is in.
+    { sterling_clock_armed:
+        The logs point at a Phase 2.
+    - else:
+        The logs point at a Phase 2. We get ahead of it once the paper trail is in.
+    }
 - else:
-    { directive_decoded:
+    {
+    - directive_decoded:
         And it lines up with the directive you read me. Phase 2 has a supplier, and now a ledger.
+    - night_confrontation_ready and (sterling_clock_armed or danny_fate == ""):
+        // R1 m1/t3: a running clock or an open Danny already gives the end-of-call step; no second pointer.
+        The logs point at a Phase 2.
     - else:
         And the logs point at a Phase 2. Decode the drive and tell me.
     }
@@ -599,8 +611,13 @@ I'm sending the ledger to Command tonight. Sable's approval is signed with one l
     - sterling_gone:
         Finish up. Sterling's gone, so take what evidence you can before you leave.
     - sterling_clock_armed:
-        Get to the conference room. Her car's waiting.
-    - not (draft_seen or roster_seen or usb_seen):
+        // m45: the car text already names the conference room, in either order. Add urgency, not the place.
+        She's leaving. Move now.
+    - danny_fate == "":
+        // m45: Danny is still open, so the timed text is the one next step. Name no place here.
+        I'll send you the next name.
+    - not (draft_seen or roster_seen or usb_seen) and exec_wing_night and not victoria_ko:
+        // m46/t14: a KO'd Sterling gets the "Finish your sweep" text instead, so the call adds no second pointer.
         Her office is next. The paper trail's in there.
 }
 #exit_conversation
@@ -673,7 +690,7 @@ Base64 first, then whatever's under it. Message me when it reads.
 ~ relay_card_sent = true
 Well. That's one way to end a job interview.
 Her card came off when she went down. Pick it up.
-Either card opens the server room tonight.
+I've sent you a copy as well. Either one opens the server room tonight.
 // Pass 5 (R1-1): say what to do next, not only what's in the kit.
 // Pass 2 blind fixes: say that the hallway ends the day (testers didn't know).
 Step out into the main hallway before anyone finds her. That ends the day.
@@ -712,7 +729,7 @@ Sending the copy again. Check your kit.
     Good. Walk out when you're ready. The team's outside.
 }
 { not catalogue_seen:
-    The server room safe's still shut, for one.
+    Before you go: the server room safe's still shut.
 }
 -> extract_choices
 
@@ -738,7 +755,11 @@ Sending the copy again. Check your kit.
 #speaker:agent_0x99
 #set_global:victoria_choice_made:true
 ~ victoria_choice_made = true
-Leave her to us.
+{ sterling_collected:
+    Come in.
+- else:
+    Leave her to us.
+}
 #exit_conversation
 -> DONE
 
@@ -749,6 +770,6 @@ Leave her to us.
 #set_global:victoria_choice_made:true
 #skip_task:victoria_choice_made
 ~ victoria_choice_made = true
-She's in the wind. We've got enough to charge her.
+She's gone. We've got enough to charge her.
 #exit_conversation
 -> DONE

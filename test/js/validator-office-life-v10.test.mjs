@@ -7,17 +7,18 @@ import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
+import { rubySync } from './helpers/ruby-preload.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '../..');
-const ruby = spawnSync('ruby', ['--version']);
+const ruby = rubySync(['--version']);
 const skip = ruby.status !== 0 && 'ruby not found';
-const haveSchema = spawnSync('ruby', ['-e', "require 'json-schema'"], { encoding: 'utf8' }).status === 0;
+const haveSchema = rubySync(['-e', "require 'json-schema'"], { encoding: 'utf8' }).status === 0;
 
 // V10 on an in-memory scenario object.
 function check(scenario) {
     const script = `require ${JSON.stringify(join(root, 'scripts/validate_office_life.rb'))}
       puts JSON.generate(ValidateOfficeLife.check_v10(JSON.parse(STDIN.read)))`;
-    const r = spawnSync('ruby', ['-e', script], { input: JSON.stringify(scenario), encoding: 'utf8', env: { ...process.env, LANG: 'C.UTF-8' } });
+    const r = rubySync(['-e', script], { input: JSON.stringify(scenario), encoding: 'utf8', env: { ...process.env, LANG: 'C.UTF-8' } });
     assert.equal(r.status, 0, r.stderr);
     return JSON.parse(r.stdout.trim().split('\n').pop());
 }
@@ -36,7 +37,7 @@ function checkFile(relPath, { render = false } = {}) {
            require ${JSON.stringify(join(root, 'scripts/validate_office_life.rb'))}
            j = JSON.parse(BreakEscape::ScenarioBinding.render(File.read(${JSON.stringify(abs)}), {}))
            puts JSON.generate(ValidateOfficeLife.check_v10(j))`;
-    const r = spawnSync('ruby', ['-e', script], { encoding: 'utf8', env: { ...process.env, LANG: 'C.UTF-8' } });
+    const r = rubySync(['-e', script], { encoding: 'utf8', env: { ...process.env, LANG: 'C.UTF-8' } });
     assert.equal(r.status, 0, r.stderr);
     // The render path loads the full validator, which prints to stdout, so its result is on stderr.
     return JSON.parse((render ? r.stderr : r.stdout).trim().split('\n').pop());

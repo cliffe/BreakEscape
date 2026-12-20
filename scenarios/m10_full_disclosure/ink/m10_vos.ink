@@ -6,6 +6,7 @@ INCLUDE m10_carryover_vars.ink
 
 VAR vos_l_quiet = false   // skip the re-entry line once after an exit
 VAR vos_l_seen = false    // the opener has played
+VAR vos_card_thrown = false  // U2: he has thrown his code card down as he was taken (a VAR so a reload keeps it)
 
 === start ===
 -> gallery
@@ -62,14 +63,9 @@ Narrator: Fonoti is watching you from the lock.
 + {vos_secret_known} [Your second buyer. The one you skim from.]
     ~ vos_secret_used = true
     ~ vos_outcome = "stood_aside"
-    // Read the share before the door opens: opening it sets a live share to "released" at once (proof C, 19 Dec).
-    ~ temp resale_going = share_resale == "live"
     // Alignment R12-m3: the unlock rides the reply's first line.
     #unlock_door:core
     Pieter Vos: Who told you that. No. Don't. The door is open. #delivery: after a pause, rattled
-    {resale_going:
-        Pieter Vos: Their share went out when that opened.
-    }
     Pieter Vos: The order goes with me, and so do I. I'm leaving.
     // Regression fix pass n-4: the trace's cost, said at the pick.
     {head_start_killed == "trace":
@@ -83,11 +79,16 @@ Narrator: Fonoti is watching you from the lock.
     ~ lock_guard_known = true
     #give_item:notes:vos_code_card
     Pieter Vos: His name is Fonoti, the big one at the lock end. This is my own copy. We never met.
+    {(share_zero_day == "live" or share_zero_day == "traced") and not lock_warning_spoken:
+        ~ lock_warning_said = true
+        ~ lock_warning_spoken = true
+        Pieter Vos: Open that and my delivery comes now instead of at four. Your business.
+    }
     Narrator: The card gets you through the door. He walks free, and his buyers go unnamed.
     ~ vos_l_quiet = true
     #exit_conversation
     -> vos_rest
-+ {not vos_secret_known} [No.]
++ {not vos_secret_known} [No. (No card from him. You find another way in.)]
     ~ vos_outcome = "refused"
     {head_start_killed == "zero_day" or share_zero_day == "stopped":
         Pieter Vos: Then find another way through. My delivery was cancelled, so I have time.
@@ -114,15 +115,11 @@ Narrator: Fonoti is watching you from the lock.
 === vos_arrest ===
 ~ vos_outcome = "arrested_here"
 ~ lock_guard_known = true
-#give_item:notes:vos_code_card
 Pieter Vos: Arrest. On whose warrant?
 {fonoti_ko or lock_guard_stood_down or nightshade_taken_in:
     Narrator: He looks to the lock. Nobody comes.
     Pieter Vos: No one, then. Fine. Take me. You still won't get my buyers.
-    Narrator: He sets the briefcase down and holds out his wrists.
-    ~ vos_l_quiet = true
-    #exit_conversation
-    -> vos_rest
+    -> vos_taken
 - else:
     Pieter Vos: Fonoti. This one wants to arrest me. #delivery: calling across to the lock
     Narrator: Fonoti comes off the wall with his hand on his baton. Vos steps in behind him.
@@ -133,7 +130,24 @@ Pieter Vos: Arrest. On whose warrant?
         -> vos_rest
 }
 
+// U2 (OC6): he throws the card down as he is taken. After the Fonoti fight
+// this plays on the next talk; before the lock opens only.
+=== vos_taken ===
+~ vos_card_thrown = true
+{not outer_lock_open:
+    #give_item:notes:vos_code_card
+    Narrator: He throws his code card down on the grating. You pick it up.
+}
+Narrator: He sets the briefcase down and holds out his wrists.
+~ vos_l_quiet = true
+#exit_conversation
+-> vos_rest
+
 === vos_rest ===
+{vos_outcome == "arrested_here" and not vos_card_thrown and (fonoti_ko or lock_guard_stood_down or nightshade_taken_in):
+    Pieter Vos: Nobody left to call. Fine. Take me.
+    -> vos_taken
+}
 {vos_l_quiet:
     ~ vos_l_quiet = false
 - else:
@@ -156,6 +170,10 @@ Pieter Vos: Arrest. On whose warrant?
         }
     }
 }
++ {vos_outcome == "refused" and not outer_lock_open and (fonoti_ko or lock_guard_stood_down or nightshade_taken_in)} [You're under arrest, Mr Vos.]
+    -> vos_arrest
++ {vos_outcome == "refused" and not outer_lock_open and not fonoti_ko and not lock_guard_stood_down and not nightshade_taken_in} [You're under arrest, Mr Vos. (Fonoti will fight you.)]
+    -> vos_arrest
 + [Goodbye, Mr Vos.]
     {vos_outcome == "arrested_here":
         // F1: the closed route said in one plain line.

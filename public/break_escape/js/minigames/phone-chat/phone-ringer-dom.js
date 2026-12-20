@@ -51,6 +51,9 @@ export function installPhoneRinger(win = window) {
         return true;
     };
     const nm = () => win.npcManager;
+    // Display popups a call set aside, and which descriptor owns each (a newer descriptor takes them over)
+    let asidePopups = [];
+    const popupOwner = new WeakMap();
     const openMinigame = () => {
         const m = fw()?.currentMinigame;
         return m && !m._ending ? m : null;
@@ -408,8 +411,20 @@ export function installPhoneRinger(win = window) {
         if (last !== undefined && t - last < HELD_TOAST_AGAIN_MS) return;
         heldRingToasted.set(npcId, t);
         try {
-            const name = nm()?.getNPC?.(npcId)?.displayName || npcId;
-            win.showNotification?.(`${name} is calling. It rings when the fight is over.`, 'info', 'Incoming', 4000);
+            const shownName = (id) => nm()?.getNPC?.(id)?.displayName || id;
+            const name = shownName(npcId);
+            // Stale once no call from a contact shown under this name is waiting in the queue (it rang, was
+            // answered or went): a toast held behind a panel is then dropped, not replayed after the call
+            // (notifications.js staleIf). Matched by name, not id: the hold keeps one toast for identical
+            // text, which two contacts with one display name share (m08's two agent_0x99 records), so it
+            // stays until neither is queued. Read lazily: `ringer` is set up below.
+            const staleIf = () => {
+                const ids = new Set([npcId]);
+                for (const id of (nm()?.npcs?.keys?.() || [])) if (shownName(id) === name) ids.add(id);
+                for (const id of ids) if (ringer.hasQueued(id)) return false;
+                return true;
+            };
+            win.showNotification?.(`${name} is calling. It rings when the fight is over.`, 'info', 'Incoming', 4000, { staleIf });
         } catch (e) { /* cosmetic */ }
     }
 
@@ -463,6 +478,9 @@ export function installPhoneRinger(win = window) {
         // times out as usual)
         ringHidden(npcId) {
             if (popupOpen()) return true;
+            // A confirm question (two named buttons) covers the ring: the ring waits for the answer
+            // instead of timing out behind it. A display popup does not: the banner shows over it.
+            if (doc.querySelector('.game-confirm-overlay:not(.game-display-overlay)')) return true;
             return adapter.minigameOpen(npcId) && !yieldsToCall(openMinigame());
         },
         knockedOut,
@@ -552,6 +570,44 @@ export function installPhoneRinger(win = window) {
         // attribute: openLabWorkstation compares the property, and a different string would reload
         // the sheet and lose its scroll position.
         putAside(npcId) {
+            // Read-only gameDisplay popups (a note, an observation, a panel hint) are set aside, not closed:
+            // hidden and inert with their state, and back when the call ends (reopen, restorePopups). A
+            // confirm question is not one (no game-display-overlay class) and is never touched here.
+            const fresh = [];
+            for (const o of Array.from(doc.querySelectorAll('.game-display-overlay:not([data-call-aside])'))) {
+                try { if (o._gameDisplayAside?.()) fresh.push(o); } catch (err) { console.error('phone ringer: setting a display popup aside failed', err); }
+            }
+            const d = adapter.putAsideRest(npcId);
+            if (!fresh.length && !d) return null;
+            // Popups still aside from an earlier descriptor move to this newer one (the older is given up)
+            const all = [...asidePopups.filter((el) => el.isConnected && !fresh.includes(el)), ...fresh];
+            const out = d || { kind: 'popups' };
+            out.popups = all;
+            asidePopups = all;
+            for (const el of all) popupOwner.set(el, out);
+            return out;
+        },
+        // Put back the display popups a descriptor set aside (only those it still owns), in their original order.
+        restorePopups(d) {
+            if (!d?.popups) return;
+            for (const el of d.popups) {
+                if (popupOwner.get(el) !== d) continue;
+                popupOwner.delete(el);
+                asidePopups = asidePopups.filter((x) => x !== el);
+                try { if (el.isConnected) el._gameDisplayRestore?.(); } catch (err) { console.error('phone ringer: restoring a display popup failed', err); }
+            }
+        },
+        // The call will not return them (the ending started): close what the descriptor still owns.
+        closePopups(d) {
+            if (!d?.popups) return;
+            for (const el of d.popups) {
+                if (popupOwner.get(el) !== d) continue;
+                popupOwner.delete(el);
+                asidePopups = asidePopups.filter((x) => x !== el);
+                try { el._gameDisplayClose?.(); } catch (err) { console.error('phone ringer: closing a display popup failed', err); }
+            }
+        },
+        putAsideRest(npcId) {
             // Row 10: close the player's phone with _closingForCall (its cleanup then emits no
             // conversation_closed for the thread it was on) and remember its screen
             const phone = hostPhone(npcId);
@@ -610,7 +666,9 @@ export function installPhoneRinger(win = window) {
         },
         // A3 R1 M1: a descriptor that will not come back. A phone closed for a call skipped its thread's
         // conversation_closed; it is emitted here, once, for the thread it was on (not for the list).
-        dropDisplaced(d) {
+        dropDisplaced(d, { closing = false } = {}) {
+            // Only the ending closes the note; any other drop (a hit, something else open) gives it back
+            if (closing) adapter.closePopups(d); else adapter.restorePopups(d);
             if (d?.kind !== 'phone' || !d.thread) return;
             // A call placed from, or answered over, the same contact's own thread: when that call
             // actually opened its own phone-chat, it already emitted conversation_closed for this
@@ -625,6 +683,12 @@ export function installPhoneRinger(win = window) {
         // Rows 11, 25: the popup comes back as it was, unless something else is open by then
         reopen(d) {
             if (!d) return;
+            adapter.reopenSurface(d);
+            // After the reopen, so the note is on top of the phone, lab or laptop and holds the focus (its X)
+            adapter.restorePopups(d);
+        },
+        reopenSurface(d) {
+            if (d.kind === 'popups') return;
             if (openMinigame() || popupOpen()) { adapter.dropDisplaced(d); return; }
             if (d.kind === 'laptop') win.openCryptoWorkstation?.();
             else if (d.kind === 'lab') win.openLabWorkstation?.(d.src);

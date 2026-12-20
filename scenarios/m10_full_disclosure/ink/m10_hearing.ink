@@ -31,12 +31,12 @@ Agent HaX: The database is gone. All he has left is what's in his head.
 === fortyseven ===
 {
 - m09_recruiter_secret == "kept":
-    Agent HaX: Before they call you. The forty-seven names. Tell me properly, and then it's done.
+    Agent HaX: Before they call you. The Recruiter's list. Tell me properly, and then it's done.
     + [(Tell her properly.)]
         Narrator: You tell her all of it, quietly. She doesn't interrupt.
         -> the_rest
 - m09_recruiter_secret == "denied":
-    Agent HaX: Before they call you. The forty-seven names. You told me she was fishing. Tell me what she actually said.
+    Agent HaX: Before they call you. The Recruiter's list. You told me she was fishing. Tell me what she actually said.
     + [(Tell her the truth.)]
         Narrator: You tell her. She doesn't look at you until you've finished.
         Agent HaX: Don't do that to me again.

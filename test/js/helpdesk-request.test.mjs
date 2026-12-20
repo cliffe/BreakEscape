@@ -20,7 +20,8 @@ for (const rel of [
     'minigames/helpdesk-request/helpdesk-request-minigame.js',
     'systems/minigame-registry.js', 'systems/exercise-station-starter.js', 'systems/global-writer.js',
     'minigames/framework/minigame-manager.js', 'minigames/framework/base-minigame.js',
-    'minigames/framework/social-overlay.js', 'utils/display-dashes.js', 'utils/escape-html.js', 'utils/author-html.js', 'ui/modal-stack.js'
+    'minigames/framework/social-overlay.js', 'utils/display-dashes.js', 'utils/escape-html.js', 'utils/author-html.js', 'ui/modal-stack.js',
+    'systems/helpdesk-client.js'
 ]) {
     mkdirSync(dirname(join(dir, rel)), { recursive: true });
     writeFileSync(join(dir, rel), readFileSync(join(js, rel), 'utf8'));
@@ -362,4 +363,51 @@ test('a send that rejects shows the failed line and frees the form without waiti
     await settle();
     assert.equal(lineOf(c), TEXT.failed);
     assert.equal(c.querySelector('.hr-send').disabled, false);
+});
+
+// vish R1 n3: the real cancel path. The form is filled in and closed without sending, through the real helpdesk
+// client on a desk with triesLeftGlobal: no request goes out and no global or event is written. The control sends
+// the same form and does write the global, so the wiring under test is live.
+test('triesLeftGlobal: a filled-in form closed without sending writes no global (and a sent one does)', async () => {
+    const H = await load('systems/helpdesk-client.js');
+    const formMap = forms();
+    formMap.it_desk = { ...formMap.it_desk, triesLeftGlobal: 'ria_tries_left' };
+    const requests = [];
+    const globals = [];
+    const events = [];
+    H.reset();
+    H.configure({
+        forms: formMap,
+        request: async (path, body) => {
+            requests.push([path, body]);
+            throw Object.assign(new Error('refused'), { status: 422, body: answerWith('helpdesk.refused', { 'body.triesLeft': 2 }).body });
+        },
+        emit: (n) => events.push(n),
+        setGlobal: (n, v) => globals.push({ n, v }),
+        onGranted() {}
+    });
+    window.helpdeskClient = H;
+    try {
+        const run = async (submit) => {
+            document.body.innerHTML = '';
+            const results = [];
+            await FW.startMinigame('helpdesk-request', null, { deskId: 'it_desk', disableClose: true, requiresKeyboardInput: true, onComplete: (ok, r) => results.push([ok, r]) });
+            const c = FW.currentMinigame.container;
+            type(c, '.hr-username input', 'v.dunne');
+            if (submit) { c.querySelector('form').dispatchEvent(new window.Event('submit', { cancelable: true })); await settle(); await settle(); }
+            c.querySelector('[aria-label="Close"]').click();
+            await settle();
+            assert.equal(results.length, 1, 'the form closed');
+        };
+        await run(false);
+        assert.deepEqual(requests, [], 'cancel sends nothing');
+        assert.deepEqual(globals, [], 'cancel writes no global');
+        assert.deepEqual(events, [], 'cancel emits no event');
+        await run(true);
+        assert.equal(requests.length, 1, 'control: the sent form reaches the client');
+        assert.deepEqual(globals.find((g) => g.n === 'ria_tries_left'), { n: 'ria_tries_left', v: 2 }, 'control: a refusal writes it');
+    } finally {
+        H.reset();
+        delete window.helpdeskClient;
+    }
 });

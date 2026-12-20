@@ -9,16 +9,17 @@ import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
+import { rubySync } from './helpers/ruby-preload.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = join(here, '../..');
-const skip = spawnSync('ruby', ['--version']).status !== 0 && 'ruby not found';
+const skip = rubySync(['--version']).status !== 0 && 'ruby not found';
 
 function render() {
     const script = `require ${JSON.stringify(join(root, 'scripts/validate_scenario.rb'))}
       d, _ = render_erb_to_json(${JSON.stringify(join(root, 'scenarios/m05_insider_trading/scenario.json.erb'))}, {}, include_rendered: true)
       puts JSON.generate(d)`;
-    const r = spawnSync('ruby', ['-e', script], { encoding: 'utf8', env: { ...process.env, LANG: 'C.UTF-8' }, maxBuffer: 64 * 1024 * 1024 });
+    const r = rubySync(['-e', script], { encoding: 'utf8', env: { ...process.env, LANG: 'C.UTF-8' }, maxBuffer: 64 * 1024 * 1024 });
     assert.equal(r.status, 0, r.stderr);
     return JSON.parse(r.stdout.trim().split('\n').pop());
 }
@@ -74,7 +75,7 @@ test('torres_seen: the sighting plays once and a twin hides him afterwards', { s
     assert.deepEqual(walkIn.walkIn, { from: 'open_office_area' });
     assert.ok(scenario.rooms.open_office_area, 'the walk-in source is a real room');
     assert.equal(arrived.eventPattern, 'npc_arrived:torres_seen');
-    assert.equal(arrived.bark, 'Evening.');
+    assert.equal(arrived.bark, 'Afternoon.');
     assert.deepEqual(arrived.walkOut, { to: 'server_hallway' });
     assert.ok(scenario.rooms.server_hallway, 'the walk-out target is a real room');
     assert.equal(left.eventPattern, 'npc_left:torres_seen');
@@ -99,10 +100,10 @@ test('escalation fires once on the first server_room entry and moves the clock b
     assert.equal(m.onceOnly, true);
     assert.deepEqual(m.setGlobal, { escalation_fired: true });
     assert.equal(m.sendTimedMessage.delay, 4000);
-    assert.equal(m.sendTimedMessage.message, "The upload started early. It still ends at half eight.");
+    assert.equal(m.sendTimedMessage.message, "He's started the upload early. Half eight and it's done.");
     assert.ok(m.sendTimedMessage.message.split(/\s+/).length <= 25);
     assert.ok(!m.condition, 'tests nothing it sets');
-    assert.ok(i >= hax.length - 42, 'appended near the tail (S3, the S6 exposure ring, five office-life struck mappings, five slice B1 mappings, 24 slice B2 mappings and two MI2 backstops come later)');
+    assert.ok(i >= hax.length - 50, 'appended near the tail (S3, the S6 exposure ring, five office-life struck mappings, five slice B1 mappings, 24 slice B2 mappings, two MI2 backstops and the R2 twins come later)');
     const anchors = scenario.gameClock.anchors;
     assert.equal(anchors.length, 6);
     const last = anchors[anchors.length - 1];
@@ -196,8 +197,8 @@ test('post-fate ring: once on final_choice, a twin for a reload, one Patricia te
     assert.equal(pat.length, 7);
     const expect = {
         'arrest:false': 'Security have him. He didn\'t say a word. Thank you.',
-        'turn_double_agent:false': "He's walked out the front. I'm trusting you on this.",
-        'public_exposure:false': "It'll be out by the end of the week. Every desk here will know.",
+        'turn_double_agent:false': "I've told the police to stand down. Your call.",
+        'public_exposure:false': "Police are on their way for David.",
         'arrest:true': 'Security have him. Ring your people.',
     };
     for (const [k, text] of Object.entries(expect)) {
@@ -275,7 +276,7 @@ test('no em dashes or clock times in the new player-facing texts', { skip }, () 
     const rec = maps('recruiter');
     const pat = maps('patricia_phone');
     const msgs = [...hax, ...rec, ...pat].map(m => m.sendTimedMessage?.message).filter(Boolean)
-        .filter(t => /upload started early|TalentStack\. Nice|Security have him|walked out the front|It'll be out|Going public|CEO's office/.test(t));
+        .filter(t => /started the upload early|TalentStack\. Nice|Security have him|told the police to stand down|Police are on their way|Going public|CEO's office/.test(t));
     assert.ok(msgs.length >= 7);
     for (const t of msgs) assert.doesNotMatch(t, /[–—]/);
 });

@@ -822,10 +822,12 @@ if [ "${TRAIN_CHECK_SKIP_RAILS:-0}" != 1 ] && [ -f "$OPENED_TEST" ]; then
 fi
 
 # ---- steps 4, 4b, 4c: run (files only; results are reported further down, in the original order) ----
+# The scenarios the corpus step runs: the one list both run_corpus and corpus_complete use.
+corpus_scenarios() { ls scenarios/*/scenario.json.erb; }
 run_corpus() {
   rm -f "$OUT/corpus_fails.txt"
   # $OUT travels as $2, never spliced into the command string.
-  ls scenarios/*/scenario.json.erb | xargs -P 3 -I{} bash -c '
+  corpus_scenarios | xargs -P 3 -I{} bash -c '
     f="$1"; out="$2"; d=$(basename "$(dirname "$f")")
     LANG=C.UTF-8 "$TC_RUBY" scripts/validate_scenario.rb "$f" --no-graph > "$out/v_$d.txt" 2>&1 || echo "FAIL $f" >> "$out/corpus_fails.txt"
   ' _ {} "$OUT"
@@ -928,6 +930,21 @@ else
   echo "opened-scan FAILED: $OPENED_TEST is missing" >> "$SUM"; RED+=("opened-scan test file missing")
 fi
 
+# Completeness: if xargs or its subshell dies part way, unrun scenarios write no FAIL line. A scenario
+# counts as validated only when its v_<dir>.txt holds the validator's closing "Result:" line. Y is the
+# corpus_scenarios list the step ran (it has no skip list). Appends to $SUM and RED.
+corpus_complete() {
+  local out="$1" f d total=0 done_n=0
+  while IFS= read -r f; do
+    d=$(basename "$(dirname "$f")"); total=$((total + 1))
+    grep -q '^Result:' "$out/v_$d.txt" 2>/dev/null && done_n=$((done_n + 1))
+  done < <(corpus_scenarios)
+  if [ "$done_n" -ne "$total" ]; then
+    local msg="corpus incomplete: $done_n of $total scenarios validated (possible infra failure, e.g. OOM; re-run before blaming the PR)"
+    echo "$msg" >> "$SUM"; RED+=("$msg")
+  fi
+}
+
 # ---- 4. validator corpus (three at a time; ran beside JS when overlap is on) ----
 if [ "$TIER" = ruby ]; then
   echo "ruby tier skipped: the JS tests it did not pick, shell-x, validator corpus, mapdrift and ink-routes (no scenario, ink, engine JS or validator file is in the train)" >> "$SUM"
@@ -939,6 +956,7 @@ else
   echo "corpus fails $cf of $(ls scenarios/*/scenario.json.erb | wc -l) $(secs_of corpus)" >> "$SUM"
   [ -f "$OUT/corpus_fails.txt" ] && sort "$OUT/corpus_fails.txt" >> "$SUM"
   [ "$cf" -ne 0 ] && RED+=("corpus fails $cf")
+  corpus_complete "$OUT"
   report_validator_errors
 fi
 

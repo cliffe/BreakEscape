@@ -15,14 +15,16 @@
    "said": [
     "keys to the 999 dispatch network",
     "thirty to forty-five people die",
-    "Owen Gallagher in IT holds the spare cards, so he's your first lead",
+    "Owen Gallagher in IT holds the spare cards",
     "bring me a name with proof",
     "You have four hours",
     "drop-site terminal in the server room",
     "I'm on the phone throughout",
-    "Patricia Morgan's expecting you. Go."
+    "Your contact, Patricia Morgan, is expecting you. Go."
    ],
    "notSaid": [
+    "Your contact is Chief Security Officer",
+    "Agent HaX: Patricia Morgan's expecting you",
     "Last thing. How are you going to play it?",
     "Keep the number with you"
    ]

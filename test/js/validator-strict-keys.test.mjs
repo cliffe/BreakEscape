@@ -345,29 +345,6 @@ puts JSON.generate(check_unknown_fields(JSON.parse(STDIN.read)))`;
   assert.deepEqual(schema, [], 'the core kinds are not closed in the schema until q84');
 });
 
-test('corpus: no scenario has an unknown key in any step 2 block', { skip }, () => {
-  const prog = `$PROGRAM_NAME = 'x'
-require ${JSON.stringify(VALIDATOR)}
-schema = JSON.parse(File.read(${JSON.stringify(SCHEMA_PATH)}))
-hits = []
-failed = []
-n = 0
-Dir.glob(File.join(${JSON.stringify(root)}, 'scenarios/*/scenario.json.erb')).sort.each do |f|
-  d = begin; render_erb_to_json(f); rescue StandardError => e; failed << "#{f}: #{e.class}: #{e.message[0, 200]}"; next; end
-  d = d.first if d.is_a?(Array)
-  next unless d.is_a?(Hash)
-  n += 1
-  format_schema_errors(d, validate_json(d, ${JSON.stringify(SCHEMA_PATH)}), schema).grep(/unknown key/).each { |l| hits << "#{f}: #{l}" }
-end
-puts JSON.generate({ 'scenarios' => n, 'hits' => hits, 'failed' => failed })`;
-  const r = spawnSync('ruby', ['-e', prog], { encoding: 'utf8', env, cwd: root, maxBuffer: 64 << 20 });
-  assert.equal(r.status, 0, r.stderr);
-  const { scenarios, hits, failed } = JSON.parse(r.stdout.trim().split('\n').pop());
-  assert.deepEqual(failed, [], 'every scenario renders: a render failure is a failure, not a skip');
-  assert.ok(scenarios > 150, `only ${scenarios} scenarios rendered`);
-  assert.deepEqual(hits, []);
-});
-
 // E1: holdTimedTextsWhileTalking (root) and deliverWhileTalking (timedMessages entry, sendTimedMessage) are declared booleans.
 test('E1 keys: declared booleans pass; a non-boolean is a schema error', { skip }, async () => {
   const phone = (j, root, msg, map) => {

@@ -547,7 +547,7 @@ architects_fund_document = "THE ARCHITECT'S FUND - STRATEGIC ALLOCATION\n\nCUSTO
     },
     {
       "aimId": "breach_executive_wing",
-      "title": "Reach The Top Floor",
+      "title": "Reach The Executive Wing",
       "description": "Get the spare executive badge signed out to Irina and get through to the CEO's office.",
       "status": "locked",
       "unlockCondition": { "aimCompleted": "map_financial_network" },
@@ -868,6 +868,7 @@ architects_fund_document = "THE ARCHITECT'S FUND - STRATEGIC ALLOCATION\n\nCUSTO
     "minder_ko": false,
     "minder_challenged": false,
     "signing_record_found": false,
+    "signing_case_tried": false,
     "console_tripped": false,
     "console_warned": false,
     "at_console": false,
@@ -1274,8 +1275,7 @@ architects_fund_document = "THE ARCHITECT'S FUND - STRATEGIC ALLOCATION\n\nCUSTO
               "eventPattern": "item_picked_up:text_file",
               "condition": "data.itemId === 'm06_password_dictionary' && globalVars.found_password_lists !== true",
               "onceOnly": true,
-              "setGlobal": { "found_password_lists": true },
-              "sendTimedMessage": { "delay": 1500, "message": "Good. Her list is the words people here pick for their doors.", "skipIfGlobal": "server_room_entered" }
+              "setGlobal": { "found_password_lists": true }
             },
             {
               "eventPattern": "item_picked_up:text_file",
@@ -1311,7 +1311,7 @@ architects_fund_document = "THE ARCHITECT'S FUND - STRATEGIC ALLOCATION\n\nCUSTO
               "eventPattern": "global_variable_changed:server_passphrase_known",
               "condition": "value === true",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 1200, "message": "That's their house rule for door passphrases. Volkova keeps the list of words her people pick." }
+              "sendTimedMessage": { "delay": 1200, "message": "That's their house rule for door passphrases. Volkova's audit list shows which words her people pick." }
             },
             {
               "_comment": "Backstop: a player who guesses the passphrase still ticks the task. Pass 5 regression M4: server_room_entered retires the recap's door lines once the door is open.",
@@ -1427,18 +1427,20 @@ architects_fund_document = "THE ARCHITECT'S FUND - STRATEGIC ALLOCATION\n\nCUSTO
               "condition": "value === true && globalVars.irina_ko !== true",
               "onceOnly": true,
               "setGlobal": { "fund_debrief_available": true },
-              "sendTimedMessage": { "delay": 1500, "message": "$12.8M, six cells, and the release fires inside seventy-two hours. Call me about it. The spare executive badge was signed out to Volkova. She's on the trading floor." }
+              "sendTimedMessage": { "delay": 1500, "message": "Call me about the fund. The spare executive badge was signed out to Volkova. She's on the trading floor." }
             },
             {
               "eventPattern": "global_variable_changed:found_architects_fund",
               "condition": "value === true && globalVars.irina_ko === true",
               "onceOnly": true,
               "setGlobal": { "fund_debrief_available": true },
-              "sendTimedMessage": { "delay": 1500, "message": "$12.8M, six cells, and the release fires in 72 hours. Call me. The spare executive badge was Volkova's. Check where she went down, or ask me for a copy." }
+              "sendTimedMessage": { "delay": 1500, "message": "Call me about the fund. The spare executive badge was Volkova's. Check where she went down, or ask me for a copy." }
             },
-            <%# Blind run A (2026-10-16, R2) / R2 m-2: a refusal at the executive wing
-                reader tells the player to message HaX; the hub option is the one telling
-                of who holds the spare. Split on the fund and on irina_ko (&&-only conditions). %>
+            <%# Blind run A (2026-10-16, R2) / R2 m-2 / R3 n1: before the fund a refusal
+                tells the player to message HaX (the hub option is the one telling of who
+                holds the spare). After the fund that hub option is hidden, so the toast
+                names Volkova, and points at a copy if she cannot help. Split on the fund
+                and on irina_ko (&&-only conditions). %>
             {
               "eventPattern": "door_unlock_failed:executive_wing",
               "condition": "globalVars.irina_exec_badge_given !== true && globalVars.found_architects_fund !== true",
@@ -1450,13 +1452,13 @@ architects_fund_document = "THE ARCHITECT'S FUND - STRATEGIC ALLOCATION\n\nCUSTO
               "eventPattern": "door_unlock_failed:executive_wing",
               "condition": "globalVars.irina_exec_badge_given !== true && globalVars.found_architects_fund === true && globalVars.irina_ko !== true",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 800, "message": "Reader says no. Message me if you want the why." }
+              "sendTimedMessage": { "delay": 800, "message": "Reader says no. The spare executive badge was signed out to Volkova. Ask her for it." }
             },
             {
               "eventPattern": "door_unlock_failed:executive_wing",
               "condition": "globalVars.irina_exec_badge_given !== true && globalVars.found_architects_fund === true && globalVars.irina_ko === true",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 800, "message": "Reader says no. Message me if you want the why." }
+              "sendTimedMessage": { "delay": 800, "message": "Reader says no. Volkova had the spare. Check where she went down, or ask me for a copy." }
             },
             {
               "_comment": "PASS 3 playtest: was a forced phone-chat open (conversationMode phone-chat) that took over the screen after the KO, and its text ignored a fate already settled. Now three timed texts split on her fate (conditions are &&-only); each sets the same globals the relay knot used to. meet_irina comes from taskOnKO. The debrief opens on the next UI close or room entry, as before.",
@@ -1839,7 +1841,7 @@ architects_fund_document = "THE ARCHITECT'S FUND - STRATEGIC ALLOCATION\n\nCUSTO
               "condition": "<%= ready %> && globalVars.architect_identity_found !== true && globalVars.executive_safe_opened === true",
               "setGlobal": { "ready_to_extract": true },
               "unlockTask": "call_in_after_sweep",
-              "sendTimedMessage": { "delay": 13500, "message": "Money's settled, backend's done. Look round, then call me and I'll bring you in." },
+              "sendTimedMessage": { "delay": 13500, "message": "Backend's done. Call me when you're ready to leave." },
               "onceOnly": true
             }<%= pat == triggers.last ? "" : "," %>
 <% end %>
@@ -2032,6 +2034,13 @@ architects_fund_document = "THE ARCHITECT'S FUND - STRATEGIC ALLOCATION\n\nCUSTO
               "condition": "globalVars.irina_exec_badge_given !== true",
               "onceOnly": false,
               "setGlobal": { "exec_reader_refused": true }
+            },
+            {
+              "_comment": "M14 (PX R3): latch that the player has tried Satoshi's signing case (any scan, with or without a lift), so HaX's opt-in case hint waits until then. Appended last (index rule).",
+              "eventPattern": "biometric_scan",
+              "condition": "data.targetId === 'satoshi_signing_case'",
+              "onceOnly": true,
+              "setGlobal": { "signing_case_tried": true }
             }
           ]
         },
@@ -3029,7 +3038,7 @@ architects_fund_document = "THE ARCHITECT'S FUND - STRATEGIC ALLOCATION\n\nCUSTO
           "fire_alarm_point": [{ "intensity": 0 }]
         }
       },
-      "door_sign": "Executive Lift and Stairs",
+      "door_sign": "Executive Wing",
       "locked": true,
       "lockType": "rfid",
       "requires": "executive_badge",
@@ -3301,7 +3310,7 @@ architects_fund_document = "THE ARCHITECT'S FUND - STRATEGIC ALLOCATION\n\nCUSTO
           "takeable": true,
           "readable": true,
           "text": "THE SUPPLY CLOCK\n\nTwenty-one million coins. No more, ever.\nThe last one is mined in 2140.\n\nPresented to S.N. II, founder, HashChain Exchange.\n\"The only year that matters is the one the money stops.\"",
-          "observations": "A brass desk plaque Satoshi keeps where he can see it. It names the year the last bitcoin is mined.",
+          "observations": "A brass desk plaque about the supply of bitcoin.",
           "puzzle_graph_optional": true
         },
         {
@@ -3316,6 +3325,7 @@ architects_fund_document = "THE ARCHITECT'S FUND - STRATEGIC ALLOCATION\n\nCUSTO
           "lockType": "biometric",
           "requires": "Satoshi Nakamoto II",
           "requiresSample": true,
+          "readerRefusalText": "The reader stays red. It's enrolled to one thumb, and you've no lift of his.",
           "observations": "A slim aluminium case on the desk with a thumb reader in the lid. It holds the hardware device he signs releases with. Only one thumb opens it.",
           "puzzle_graph_role": "container",
           "puzzle_graph_optional": true,
@@ -3342,7 +3352,7 @@ architects_fund_document = "THE ARCHITECT'S FUND - STRATEGIC ALLOCATION\n\nCUSTO
           "lockType": "pin",
           "requires": "2140",
           "takeable": false,
-          "observations": "Four-digit executive safe. A man this pleased with himself picks a number that means something to him.",
+          "observations": "Four-digit executive safe.",
           "puzzle_graph_role": "container",
           "puzzle_graph_optional": true,
           "contents": [
