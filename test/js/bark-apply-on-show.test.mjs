@@ -1120,3 +1120,58 @@ test('E18 mixed mapping: NPC leaves while waiting, re-enter does not toast', asy
         assert.equal(said.length, 0);
     });
 });
+
+test('m4 a superseded wait ends its pending count: two fires of a maxTriggers 3 mapping export 2 once the second shows', async () => {
+    await withPoll(async () => {
+        NPCManager.EARSHOT_POLL_MS = 200;
+        const t = setup({ eventPattern: 'room_entered:hall', bark: LINE, cooldown: 0, delayMs: 20, maxTriggers: 3 });
+        view(false);
+        t.fire({});
+        await sleep(50);
+        assert.equal(t.m.triggeredEvents.get(t.key).pendingBarks, 1, 'first fire pending');
+        window.currentPlayerRoom = 'hall';
+        t.fire({});
+        await sleep(40);
+        assert.equal(t.m.triggeredEvents.get(t.key).pendingBarks, 1, 'the superseded wait no longer counts');
+        view(true);
+        await sleep(450);
+        assert.deepEqual(said, [LINE], 'shows once');
+        const rec = t.m.triggeredEvents.get(t.key);
+        assert.equal(rec.pendingBarks, 0, 'nothing stuck pending');
+        assert.equal(rec.count, 2);
+        assert.deepEqual(t.m.exportTriggeredEvents(), { [t.key]: 2 }, 'both fires are spent in the export');
+        t.m._cancelDelayedMappings('guard');
+    });
+});
+
+test('m2b barkDelay gap above the floor: a 20 ms then 2000 ms pair holds the later line to shownAt + 1980', async () => {
+    await withPoll(async () => {
+        const a = { eventPattern: 'room_entered:hall', onceOnly: true, bark: 'Ann line.', cooldown: 0, barkDelay: 20 };
+        const b = { eventPattern: 'room_entered:hall', onceOnly: true, bark: 'Bob line.', cooldown: 0, barkDelay: 2000 };
+        const t = setupPair(a, b);
+        view(true, { onCameraFor: (id) => id === 'bob' });
+        t.fire({});
+        await sleep(2100);   // Bob's own 2000 ms barkDelay timer runs out first, then he waits behind Ann
+        assert.equal(said.includes('Bob line.'), false, 'Bob held while Ann waits');
+        const realNow = Date.now;
+        view(true, { onCameraFor: () => true });
+        const deadline = realNow() + 200;
+        while (!said.includes('Ann line.') && realNow() < deadline) await sleep(10);
+        assert.equal(said.includes('Ann line.'), true, 'Ann shows');
+        let shownAt = null;
+        for (const rec of t.m._earshotWaitBySeq.values()) {
+            for (const info of rec.values()) if (info.shownAt != null) shownAt = info.shownAt;
+        }
+        assert.equal(typeof shownAt, 'number', 'blocker stored shownAt');
+        Date.now = () => shownAt + 1979;
+        try {
+            await sleep(40);
+            assert.equal(said.includes('Bob line.'), false, 'still held at the gap minus 1 ms, past the 800 ms floor');
+        } finally { Date.now = realNow; }
+        Date.now = () => shownAt + 1980;
+        try { await sleep(40); } finally { Date.now = realNow; }
+        assert.equal(said.includes('Bob line.'), true, 'Bob shows at the 1980 ms gap');
+        t.m._cancelDelayedMappings('ann');
+        t.m._cancelDelayedMappings('bob');
+    });
+});

@@ -2743,6 +2743,13 @@ export default class NPCManager {
         const t = this.triggeredEvents.get(eventKey);
         if (barkDeferred && t && !t.noPersist) t.persist = true;
       },
+      // A fresh fire of a repeating mapping replaced this wait: it is no longer pending, and the count stays
+      // (the newer fire owns the line), so the export is not held back by a wait nothing will end
+      onSuperseded: () => {
+        if (ended) return;
+        ended = 'dropped';
+        endPending();
+      },
       // keepCooldown: a knot that gave no text or failed rolls the count back but keeps lastTime, so the
       // cooldown still stops it re-running its knot on every event (n1)
       onDropped: ({ keepCooldown = false } = {}) => {
@@ -3050,6 +3057,7 @@ export default class NPCManager {
       pending.delete(live.timerKey);
     }
     lives?.delete(live.timerKey);
+    live.life?.onSuperseded?.();
     this._clearEarshotWait(live.life);
     this._earshotLiveByKey.delete(eventKey);
   }
