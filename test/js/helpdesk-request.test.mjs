@@ -147,7 +147,7 @@ const LINES = [
     ['helpdesk.blocked', null, 'The desk is not taking requests for that account. Try again in 4 minutes.'],
     ['helpdesk.blocked', { 'body.retryIn': 61 }, 'The desk is not taking requests for that account. Try again in 2 minutes.'],
     ['helpdesk.blocked', { 'body.retryIn': 30 }, 'The desk is not taking requests for that account. Try again in 1 minute.'],
-    ['helpdesk.unavailable', null, 'The desk is not taking requests right now. Speak to whoever runs it, and check this computer is not locked.'],
+    ['helpdesk.unavailable', null, 'The desk will not take this request now. If you have not met whoever runs it, or this computer is locked, sort that first.'],
     ['helpdesk.not_found', null, 'The request did not go through. Try again. If it keeps happening, reload the game.'],
     ['helpdesk.bad_request', null, 'The request did not go through. Try again. If it keeps happening, reload the game.']
 ];
