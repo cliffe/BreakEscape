@@ -1,0 +1,377 @@
+// MI2: the real adapter and the real minigame for a hung-up story call. The adapter's end hook carries
+// hungUpEarly to the ringer, the same-knot yield reads the contact's `call` entries, the onHangUp opt-out
+// reaches the ringer through phoneRinger.offer (ring objects built as npc-manager builds them), a Call
+// back dial hung up early leaves the callback again, a reload restores it. Then PhoneChatMinigame's real
+// closeConversation (End, Esc) sets _hungUpEarly and not in the finished gap or the exit beat.
+// The ringer-only cases are phone-hangup-callback.test.mjs. Run with plain node.
+import './helpers/phaser-alive-fs.mjs';
+import { readFileSync, writeFileSync, mkdtempSync } from 'node:fs';
+import { join, dirname } from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import { tmpdir } from 'node:os';
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { makeWorld } from './phone-ring-harness.mjs';
+
+const here = dirname(fileURLToPath(import.meta.url));
+const js = join(here, '../../public/break_escape/js');
+const chat = join(js, 'minigames/phone-chat');
+const dataUrl = (s) => 'data:text/javascript;base64,' + Buffer.from(s).toString('base64');
+
+// ---- the adapter and ringer, in a jsdom world ------------------------------------------------
+
+const npc = { id: 'caller', displayName: 'Caller One' };
+const cfg = (extra = {}) => ({ handlerIndex: 0, knot: 'ring_call', conversationMode: 'phone-chat', ring: true, cooldown: 0, callLabel: 'Caller', ...extra });
+const loaded = async (w, ms = 50) => { w.dispatcher.emit('game_loaded', {}); await w.advance(ms); };
+const HUNG = { _endedByCall: true, _hungUpEarly: true };
+
+function withToasts(w) {
+    const toasts = [];
+    w.win.showNotification = (text) => toasts.push(text);
+    return toasts;
+}
+function openPhone(w, thread = 'caller') {
+    const mg = {
+        _sceneType: 'phone-chat', _ending: false, phoneId: 'player_phone', gameState: { isActive: true },
+        params: { phoneId: 'player_phone', title: 'Phone', npcId: thread },
+        currentNPCId: thread, showIncomingCall() {}, hideIncomingCall() {}, _refreshCallButton() {},
+        callReopenState() { const p = { ...this.params }; delete p._closingForCall; return { params: p, thread: this.currentNPCId || null }; },
+    };
+    w.fw.currentMinigame = mg;
+    w.win.phoneRinger.registerPhone(mg);
+    return mg;
+}
+/** Ring `caller` from a mapping, answer it, and end the connected call with `flags`. */
+async function ringAnswerEnd(w, flags, mapping = {}) {
+    w.nm._handleEventMapping('caller', 'room_entered', cfg(mapping), {});
+    await w.advance(300);
+    w.click('.incoming-call-answer');
+    await w.advance(800);
+    assert.equal(w.ringer.stateOf('caller'), 'connected');
+    Object.assign(w.fw.currentMinigame, flags);
+    w.fw.endMinigame(true);
+    await w.advance(100);
+}
+
+test('the adapter carries hungUpEarly: a callback, one toast, the header "Call back", no missed row', async () => {
+    const w = makeWorld({ npcs: [npc] });
+    try {
+        const toasts = withToasts(w);
+        await ringAnswerEnd(w, HUNG);
+        assert.equal(w.ringer.callbackFor('caller').knot, 'ring_call');
+        assert.deepEqual(toasts, ['Call ended early. Call Caller One back from the phone.']);
+        const rows = (w.nm.conversationHistory.get('caller') || []).filter((m) => m.type === 'call').map((m) => m.text);
+        assert.ok(!rows.includes('Missed call'), JSON.stringify(rows));
+        assert.equal(w.ringer.callButtonFor('caller', openPhone(w)).kind, 'callback');
+        assert.ok(w.dispatcher.emitted.some(([n]) => n === 'phone_call_hung_up:caller'));
+    } finally { w.restore(); }
+});
+
+test('an ordinary End (no hungUpEarly) leaves nothing', async () => {
+    const w = makeWorld({ npcs: [npc] });
+    try {
+        const toasts = withToasts(w);
+        await ringAnswerEnd(w, { _endedByCall: true });
+        assert.equal(w.ringer.callbackFor('caller'), null);
+        assert.deepEqual(toasts, []);
+    } finally { w.restore(); }
+});
+
+test('5: a `call` entry on the same knot yields; on a different knot the callback wins, and the entry\'s "Call" returns once it is dialled', async () => {
+    const same = makeWorld({ npcs: [{ ...npc, call: { knot: 'ring_call' } }] });
+    try {
+        withToasts(same);
+        await ringAnswerEnd(same, HUNG);
+        assert.equal(same.ringer.callbackFor('caller'), null);
+        assert.equal(same.ringer.callButtonFor('caller', openPhone(same)).kind, 'connect');
+    } finally { same.restore(); }
+
+    const hidden = makeWorld({ npcs: [{ ...npc, call: { knot: 'ring_call', button: false } }] });
+    try {
+        withToasts(hidden);
+        await ringAnswerEnd(hidden, HUNG);
+        assert.equal(hidden.ringer.callbackFor('caller').knot, 'ring_call', 'a button:false entry never covers');
+    } finally { hidden.restore(); }
+
+    const whenFalse = makeWorld({ npcs: [{ ...npc, call: { knot: 'ring_call', when: 'globalVars.never' } }] });
+    try {
+        withToasts(whenFalse);
+        await ringAnswerEnd(whenFalse, HUNG);
+        assert.equal(whenFalse.ringer.callbackFor('caller').knot, 'ring_call');
+    } finally { whenFalse.restore(); }
+
+    const other = makeWorld({ npcs: [{ ...npc, call: { knot: 'support_call' } }] });
+    try {
+        withToasts(other);
+        await ringAnswerEnd(other, HUNG);
+        assert.equal(other.ringer.callbackFor('caller').knot, 'ring_call');
+        const phone = openPhone(other);
+        assert.equal(other.ringer.callButtonFor('caller', phone).kind, 'callback', 'one button, the callback first');
+        assert.equal(other.ringer.placeCall('caller', {}), true);
+        const p = other.calls.started.at(-1).params;
+        other.ringer.outgoingConnected('caller', p.ringerCall.id);
+        Object.assign(other.fw.currentMinigame, { _endedByCall: true, _callFinished: true });
+        other.fw.endMinigame(true);
+        await other.advance(100);
+        assert.equal(other.ringer.callbackFor('caller'), null);
+        assert.equal(other.ringer.callButtonFor('caller', openPhone(other)).kind, 'connect', 'the entry\'s Call is back');
+    } finally { other.restore(); }
+});
+
+test('7: a Call back dial hung up early leaves the callback again; a plain entry dial hung up early leaves none', async () => {
+    const w = makeWorld({ npcs: [npc] });
+    try {
+        const toasts = withToasts(w);
+        await ringAnswerEnd(w, { _endedByCall: false });   // row 32: a plain miss-style callback
+        assert.ok(w.ringer.callbackFor('caller'));
+        openPhone(w);
+        assert.equal(w.ringer.placeCall('caller', {}), true);
+        const p = w.calls.started.at(-1).params;
+        w.ringer.outgoingConnected('caller', p.ringerCall.id);
+        assert.equal(w.ringer.callbackFor('caller'), null, 'cleared at connect');
+        Object.assign(w.fw.currentMinigame, HUNG);
+        w.fw.endMinigame(true);
+        await w.advance(100);
+        assert.equal(w.ringer.callbackFor('caller').knot, 'ring_call', 'left again');
+        assert.deepEqual(toasts, ['Call ended early. Call Caller One back from the phone.']);
+    } finally { w.restore(); }
+
+    const e = makeWorld({ npcs: [{ ...npc, call: { knot: 'desk_call' } }] });
+    try {
+        const toasts = withToasts(e);
+        openPhone(e);
+        assert.equal(e.ringer.placeCall('caller', {}), true);
+        const p = e.calls.started.at(-1).params;
+        e.ringer.outgoingConnected('caller', p.ringerCall.id);
+        Object.assign(e.fw.currentMinigame, HUNG);
+        e.fw.endMinigame(true);
+        await e.advance(100);
+        assert.equal(e.ringer.callbackFor('caller'), null);
+        assert.deepEqual(toasts, []);
+    } finally { e.restore(); }
+});
+
+test('8: a reload with the hang-up callback pending brings "Call back" back, and dialling clears it', async () => {
+    const a = makeWorld({ npcs: [npc] });
+    let slot;
+    try {
+        withToasts(a);
+        await ringAnswerEnd(a, HUNG);
+        slot = JSON.parse(JSON.stringify(a.nm.getNPC('caller').pendingCall));
+        assert.equal(slot.live.state, 'missed');
+    } finally { a.restore(); }
+    const b = makeWorld({ npcs: [npc] });
+    try {
+        b.nm.restorePhoneState({ caller: { history: [], currentKnot: 'start', pendingCall: slot } });
+        await loaded(b);
+        assert.equal(b.ringer.callbackFor('caller').knot, 'ring_call');
+        assert.equal(b.ringer.callButtonFor('caller', openPhone(b)).kind, 'callback');
+        assert.equal(b.ringer.placeCall('caller', {}), true);
+        b.ringer.outgoingConnected('caller', b.calls.started.at(-1).params.ringerCall.id);
+        assert.equal(b.ringer.callbackFor('caller'), null);
+    } finally { b.restore(); }
+});
+
+test('10: onHangUp "none" reaches the ringer through phoneRinger.offer, on a ring object and as a mapping-level key', async () => {
+    const cases = {
+        'ring.onHangUp': { ring: { onHangUp: 'none' } },
+        'ring: true with a mapping-level key': { ring: true, onHangUp: 'none' },
+        // as npc-manager builds a voiced mapping held by a fight: a ring object with no onHangUp
+        'a held call (ring built without the key)': { ring: { ringWhile: 'globalVars.pending', untilAnswered: true }, onHangUp: 'none' },
+    };
+    for (const [name, extra] of Object.entries(cases)) {
+        const w = makeWorld({ npcs: [npc] });
+        try {
+            const toasts = withToasts(w);
+            w.win.gameState.globalVariables.pending = true;
+            w.win.phoneRinger.offer({ npcId: 'caller', knot: 'ring_call', callLabel: 'Caller', ...extra });
+            await w.advance(300);
+            w.click('.incoming-call-answer');
+            await w.advance(800);
+            Object.assign(w.fw.currentMinigame, HUNG);
+            w.fw.endMinigame(true);
+            await w.advance(100);
+            assert.equal(w.ringer.callbackFor('caller'), null, name);
+            assert.deepEqual(toasts, [], name);
+        } finally { w.restore(); }
+    }
+    // the default, and ring.onHangUp winning over a mapping-level value
+    for (const extra of [{ ring: true }, { ring: { onHangUp: 'callback' }, onHangUp: 'none' }]) {
+        const w = makeWorld({ npcs: [npc] });
+        try {
+            withToasts(w);
+            w.win.phoneRinger.offer({ npcId: 'caller', knot: 'ring_call', callLabel: 'Caller', ...extra });
+            await w.advance(300);
+            w.click('.incoming-call-answer');
+            await w.advance(800);
+            Object.assign(w.fw.currentMinigame, HUNG);
+            w.fw.endMinigame(true);
+            await w.advance(100);
+            assert.equal(w.ringer.callbackFor('caller').knot, 'ring_call', JSON.stringify(extra));
+        } finally { w.restore(); }
+    }
+});
+
+// ---- the real minigame: closeConversation ----------------------------------------------------
+
+const docListeners = {};
+const voiceDir = mkdtempSync(join(tmpdir(), 'hangup-dom-test-'));
+writeFileSync(join(voiceDir, 'phone-chat-speaker.mjs'), readFileSync(join(chat, 'phone-chat-speaker.js'), 'utf8'));
+writeFileSync(join(voiceDir, 'dialogue-pacing.mjs'), readFileSync(join(js, 'minigames/person-chat/dialogue-pacing.js'), 'utf8'));
+writeFileSync(join(voiceDir, 'phone-call-voice.mjs'), readFileSync(join(chat, 'phone-call-voice.js'), 'utf8')
+    .replace("'./phone-chat-speaker.js'", "'./phone-chat-speaker.mjs'")
+    .replace("'../person-chat/dialogue-pacing.js'", "'./dialogue-pacing.mjs'"));
+const voice = await import(pathToFileURL(join(voiceDir, 'phone-call-voice.mjs')).href);
+const lock = await import(dataUrl(readFileSync(join(chat, 'phone-call-lock.js'), 'utf8')));
+globalThis.__stubs = { lock, voice };
+const header = `
+const S = globalThis.__stubs;
+const { phoneCloseLocked, phoneEscapeAction, FORCED_CALL_END_CLOSE_MS, TERMINAL_CALL_END_READ_MS } = S.lock;
+const { callUnfinished, voicedCallKnots } = S.voice;
+class MinigameScene { constructor(c, p) { this.container = c; this.params = p; } addEventListener() {} cleanup() {} }
+class PhoneChatUI {} class PhoneChatHistory {} class InkEngine {} class PhoneCallVoice {} class TTSManager {}
+class PhoneChatConversation { static stepKnot(story) { return story && story.__knot ? story.__knot : null; } static async waitForPreload() {} static isPreloadedOpening() { return false; } }
+const attachPretext = async () => null, processGameActionTags = noop, choiceAsksEnding = () => false,
+  confirmEndingBeforeChoice = async () => true, partitionSlowTags = () => ({}), classifyPhoneLine = () => ({}),
+  displayPhoneLine = () => ({}), phoneStepLines = () => [], choiceIndexFromKey = () => -1,
+  whenSessionOverlayClosed = () => Promise.resolve(), isVoicedCall = (p) => p && p.voiced === true,
+  phoneLineVoice = noop, outcomeLineVoice = noop, stepDeliveries = () => [],
+  callStartKnots = () => new Set(), callHomeKnot = () => 'start', deliveryFromTags = () => null, resolvePhoneApp = () => ({}),
+  npcDmFields = () => ({}), profileLaunch = () => ({}), savedCallPositionFinished = () => false;
+function noop() {}
+`;
+const mgSrc = readFileSync(join(chat, 'phone-chat-minigame.js'), 'utf8').replace(/^import [\s\S]*?;\s*$/gm, '');
+globalThis.document = {
+    body: { tagName: 'BODY' }, documentElement: { tagName: 'HTML' },
+    addEventListener(t, fn) { (docListeners[t] ||= new Set()).add(fn); },
+    removeEventListener(t, fn) { docListeners[t]?.delete(fn); },
+};
+const { PhoneChatMinigame } = await import(dataUrl(header + mgSrc));
+
+function fakeClock() {
+    let now = 0; let seq = 0; let timers = [];
+    const realSet = globalThis.setTimeout; const realClear = globalThis.clearTimeout;
+    globalThis.setTimeout = (fn, ms) => { const id = ++seq; timers.push({ id, at: now + (ms || 0), fn }); return id; };
+    globalThis.clearTimeout = (id) => { timers = timers.filter((t) => t.id !== id); };
+    const tick = (ms) => {
+        now += ms;
+        for (;;) {
+            const due = timers.filter((t) => t.at <= now).sort((a, b) => a.at - b.at)[0];
+            if (!due) break;
+            timers = timers.filter((t) => t !== due);
+            due.fn();
+        }
+    };
+    tick.restore = () => { globalThis.setTimeout = realSet; globalThis.clearTimeout = realClear; };
+    return tick;
+}
+
+/** A connected ringer call parked at `choicePath` (a story choice's sourcePath) or mid-monologue (`knot`). */
+function liveCall({ choicePath = 'ring_call.0.c-0', knot = null, canContinue = false, flags = {} } = {}) {
+    const state = { completed: [], moved: [] };
+    const story = { canContinue, currentChoices: choicePath ? [{ sourcePath: choicePath }] : [], __knot: knot };
+    const i = Object.create(PhoneChatMinigame.prototype);
+    i.params = { ringerCall: { id: 'c1' }, npcId: 'caller' };
+    i.gameState = { isActive: true };
+    i.currentNPCId = 'caller';
+    i.conversation = {
+        engine: { story }, callKnots: new Set(['ring_call', 'after']),
+        goToKnot: (k) => state.moved.push(k), settleOnSeenLines() {},
+    };
+    i.npcManager = { getNPC: () => ({ homeKnot: 'start' }), getConversationHistory: () => [] };
+    i.complete = (v) => { state.completed.push(v); i.gameState.isActive = false; i._clearCallHold?.(); };
+    i.ui = { showCallEnded: () => false, cancelOpening() {} };
+    i._callVoice = { stop() {}, tts: { isPlaying: () => false } };
+    i.container = { addEventListener() {}, removeEventListener() {}, contains: () => true };
+    i._resetSkip = () => {}; i._flushPendingMessages = () => {};
+    i._endSocialRun = () => {}; i._emitConversationClosed = () => {}; i._saveStoryStateFor = () => {};
+    i._escapeDecisions = new WeakMap();
+    Object.assign(i, flags);
+    return { i, state };
+}
+
+test('12: End on a ringer call parked at a call-knot choice sets _hungUpEarly before the story is reset home', () => {
+    const tick = fakeClock();
+    try {
+        const { i, state } = liveCall();
+        i.closeConversation();
+        assert.equal(i._hungUpEarly, true);
+        assert.equal(i._endedByCall, true);
+        assert.deepEqual(state.moved, ['start'], 'the reset still runs');
+        tick(1000);
+        assert.deepEqual(state.completed, [true]);
+    } finally { tick.restore(); }
+});
+
+test('12: Esc on the same call is End call, and sets it too; mid-monologue counts', () => {
+    const tick = fakeClock();
+    try {
+        const { i } = liveCall();
+        let prevented = false;
+        i.handleKeyPress({ key: 'Escape', repeat: false, preventDefault() { prevented = true; } });
+        assert.equal(prevented, true);
+        assert.equal(i._hungUpEarly, true);
+        const mid = liveCall({ choicePath: null, canContinue: true, knot: 'ring_call' });
+        mid.i.closeConversation();
+        assert.equal(mid.i._hungUpEarly, true);
+    } finally { tick.restore(); }
+});
+
+test('12: the flag reaches the ringer through the real end hook (a minigame with _hungUpEarly set by closeConversation)', async () => {
+    const tick = fakeClock();
+    const w = makeWorld({ npcs: [npc] });
+    try {
+        withToasts(w);
+        w.nm._handleEventMapping('caller', 'room_entered', cfg(), {});
+        await w.advance(300);
+        w.click('.incoming-call-answer');
+        await w.advance(800);
+        const call = w.fw.currentMinigame;
+        const { i } = liveCall();
+        i.params.ringerCall = call.params.ringerCall;
+        i.closeConversation();
+        Object.assign(call, { _endedByCall: i._endedByCall, _hungUpEarly: i._hungUpEarly });
+        w.fw.endMinigame(true);
+        await w.advance(100);
+        assert.equal(w.ringer.callbackFor('caller').knot, 'ring_call');
+    } finally { w.restore(); tick.restore(); }
+});
+
+test('13: in the finished gap, or during the "Call ended" exit beat, it is not an early hang-up', () => {
+    const tick = fakeClock();
+    try {
+        const gap = liveCall({ flags: { _callFinished: true } });
+        gap.i.closeConversation();
+        assert.equal(gap.i._hungUpEarly, false);
+        const beat = liveCall({ flags: { _callEndedPending: true } });
+        beat.i._callCloseNow = () => {};
+        beat.i.closeConversation();
+        assert.ok(!beat.i._hungUpEarly, 'the early return leaves it unset');
+        const noAnswer = liveCall({ flags: { _noAnswer: true } });
+        noAnswer.i.closeConversation();
+        assert.equal(noAnswer.i._hungUpEarly, false);
+    } finally { tick.restore(); }
+});
+
+test('14: a story already reset to the home knot, or at its end, is not an early hang-up', () => {
+    const tick = fakeClock();
+    try {
+        const home = liveCall({ choicePath: 'start.0.c-0' });
+        home.i.closeConversation();
+        assert.equal(home.i._hungUpEarly, false);
+        const ended = liveCall({ choicePath: null });
+        ended.i.closeConversation();
+        assert.equal(ended.i._hungUpEarly, false);
+    } finally { tick.restore(); }
+});
+
+test('a non-ringer thread closes as before: _hungUpEarly is false', () => {
+    const tick = fakeClock();
+    try {
+        const { i } = liveCall();
+        i.params = { npcId: 'caller' };
+        i.ui = { showContactList() {}, cancelOpening() {} };
+        i.closeConversation();
+        assert.equal(i._hungUpEarly, false);
+    } finally { tick.restore(); }
+});
