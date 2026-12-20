@@ -347,7 +347,7 @@ Narrator: You call in SAFETYNET backup. Derek doesn't resist. He's too confident
 
 === arrest_outcome ===
 // R3: the narrator line comes before the tags, so it shows before the close
-Narrator: Backup is minutes out. Derek isn't going anywhere.
+Narrator: Backup is minutes out.
 #set_global:derek_confronted:true
 #give_item:launch-device
 #exit_conversation

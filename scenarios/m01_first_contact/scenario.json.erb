@@ -1492,9 +1492,9 @@ password_hints = "Common passwords: Marketing123, Campaign2024, Viral_Dynamics_A
               "eventPattern": "global_variable_changed:m01_floor_cleared", "condition": "value === true", "onceOnly": true,
               "setGlobal": { "m01_staff_alarmed": true } },
             { "_comment": "R3 N3: player presence for the floor-clear mapping. whenPerceivable alone let her line play in the break room in front of the real Derek (she is visible through the doorway, proof A). Mapping conditions cannot read the player's room, so this latch holds it; a false condition at fire does not use up onceOnly, and the next main-office entry reschedules it. Break room connects only to main office and conference room. Appended so saved-game indices hold.",
-              "eventPattern": "room_entered:break_room", "setGlobal": { "m01_player_in_break_room": true } },
-            { "_comment": "R3 N3: back in the main office clears the presence latch. Appended so saved-game indices hold.",
-              "eventPattern": "room_entered:main_office_area", "setGlobal": { "m01_player_in_break_room": false } }
+              "eventPattern": "room_entered:break_room", "cooldown": 0, "setGlobal": { "m01_player_in_break_room": true } },
+            { "_comment": "R3 N3: back in the main office clears the presence latch. Generic room_entered is emitted before room_entered:main_office_area, so the latch is clear when the floor-clear mapping checks its condition at schedule time (proof C: on the specific event the latch was still set and the line never scheduled). cooldown 0: a quick in-out inside the default 5 s cooldown must still set and clear. Appended so saved-game indices hold.",
+              "eventPattern": "room_entered", "condition": "data.roomId === 'main_office_area'", "cooldown": 0, "setGlobal": { "m01_player_in_break_room": false } }
           ]
         },
         {

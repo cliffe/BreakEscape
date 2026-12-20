@@ -989,16 +989,19 @@
                   "eventPattern": "global_variable_changed:m01_floor_cleared"
                 },
                 {
+                  "cooldown": 0,
                   "setGlobal": {
                     "m01_player_in_break_room": true
                   },
                   "eventPattern": "room_entered:break_room"
                 },
                 {
+                  "cooldown": 0,
+                  "condition": "data.roomId === 'main_office_area'",
                   "setGlobal": {
                     "m01_player_in_break_room": false
                   },
-                  "eventPattern": "room_entered:main_office_area"
+                  "eventPattern": "room_entered"
                 }
               ],
               "globalVarOnKO": "fatima_ko",
