@@ -515,6 +515,17 @@ test('delta N1: a file whose hand-back went stale while its container stayed ope
     await settle(400);
 });
 
+test('delta N3: the focus request is spent once the reader has used it', async () => {
+    const c = MIXED();
+    setup(c);
+    await openBox(c);
+    await click(1);
+    key('ArrowRight');
+    await settle(400);
+    assert.equal(fileName(), 'notice.txt');
+    assert.equal(current().getTestState().pager.focus, null, 'a later redraw does not steal focus again');
+});
+
 test('delta N2: X during the add is a stale close: no reader, one toast, return cleared', async () => {
     const c = [file('f1', 'a.txt'), file('f2', 'b.txt')];
     setup(c);
