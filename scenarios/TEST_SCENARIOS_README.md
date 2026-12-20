@@ -398,3 +398,12 @@ Presence barks from out of view. The Long Hall (west of the Store) is twice the 
 12. In a fresh game, enter, wait 5 s by the door, then leave to the Store and come back and walk over. Expected: no toast at any point; the bubble shows once when the Caller comes into view.
 
 Compile its ink with `scripts/compile-ink.sh test_timed_text_hold`. Unit cover: `test/js/bark-once-on-show.test.mjs`.
+
+## test_hangup_callback: a hung-up story call leaves a Call back (MI2)
+
+One room, the HUD phone (contacts `owed`, `final`, `twin`, `held`) and five levers on the north wall (x 1 to 5, y 3). Compile its ink with `scripts/compile-ink.sh test_hangup_callback`.
+
+- **Owed** (a): ring it, answer, End call or Esc at the choice. A toast and a "Call back" appear. Dial it: the call replays from `owed_call`; either choice sets `owed_done` and the button clears (`callbackWhen`).
+- **Final** (b): `ring.onHangUp: "none"`. Hang up early: no Call back.
+- **Twin** (c): the ring knot `twin_call` is also an authored `call` entry, next to `twin_other`. Hang up `twin_call` early: the same-knot entry yields to the callback. Dial `twin_other` and hang up early: no ring callback for it.
+- **Held** (d): "Held text thread", pick "Wind him up.", then "Ring held call" during the fight. The voiced call is held, rings when the fight is quiet, and has a mapping-level `onHangUp: "none"`: no Call back.
