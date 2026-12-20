@@ -633,7 +633,7 @@ password_hints = "Common passwords: Marketing123, Campaign2024, Viral_Dynamics_A
               "setGlobal": { "m01_sarah_launch_barked": true },
               "bark": "My mum's just had an alert saying her hospital's closed. Is that real?" },
             { "_comment": "R4: player presence for the launch card. whenPerceivable alone counted reception as perceivable from the main office camera, so her line showed as a toast while she was elsewhere. This latch holds the player's room (mapping conditions cannot read it); mapping 3 reads it, and a false condition at fire leaves onceOnly unspent, so the room_entered mapping above still gives the line on the next entry. Same pattern as m01_player_in_break_room. Appended so saved-game indices hold.",
-              "eventPattern": "room_entered:reception_area", "cooldown": 0, "setGlobal": { "m01_player_in_reception": true } },
+              "eventPattern": "room_entered", "condition": "data.roomId === 'reception_area'", "cooldown": 0, "setGlobal": { "m01_player_in_reception": true } },
             { "_comment": "R4: leaving reception clears the presence latch. Generic room_entered, as for the break room latch. cooldown 0 so a quick in-out still sets and clears.",
               "eventPattern": "room_entered", "condition": "data.roomId !== 'reception_area'", "cooldown": 0, "setGlobal": { "m01_player_in_reception": false } }
           ],
@@ -2057,7 +2057,7 @@ password_hints = "Common passwords: Marketing123, Campaign2024, Viral_Dynamics_A
               "setGlobal": { "m01_kevin_launch_barked": true },
               "bark": "Every phone in the building just went off. Who sends that?" },
             { "_comment": "R4: player presence for the launch card, as for Sarah (m01_player_in_reception). Appended so saved-game indices hold.",
-              "eventPattern": "room_entered:it_room", "cooldown": 0, "setGlobal": { "m01_player_in_it_room": true } },
+              "eventPattern": "room_entered", "condition": "data.roomId === 'it_room'", "cooldown": 0, "setGlobal": { "m01_player_in_it_room": true } },
             { "_comment": "R4: leaving the IT room clears the presence latch.",
               "eventPattern": "room_entered", "condition": "data.roomId !== 'it_room'", "cooldown": 0, "setGlobal": { "m01_player_in_it_room": false } }
           ],

@@ -4903,7 +4903,7 @@
       "graphHtmlHash": "02177eb9ea4abf1f0a9f927ac60a56d70cea3ea12478bc8a885bb4444267294f"
     },
     "m01_first_contact": {
-      "sourceHash": "91fb9c97da808ae5ab3a6f09a695a174f604925c820afe467a4f0a92a87154e1",
+      "sourceHash": "78ee307a91b13f340dfcf82759f2ed01b2f481683f0c84cce29f98cf079c1410",
       "validatorExit": 0,
       "validator": [
         "Validating scenario: <scenarios>/m01_first_contact/scenario.json.erb",
@@ -4953,7 +4953,7 @@
         "  transition (1):",
         "    WARN  <scenarios>/m01_first_contact/ink/m01_npc_kevin.ink:556  \"overall\"  | You've identified some key issues. A few things we see diffe...",
         "  exit-no-reply (1):",
-        "    WARN  <scenarios>/m01_first_contact/ink/m01_npc_maya.ink:49  the player's words show as their own bubble and the chat closes with no answer; give the NPC a one-line reply before the exit  | Not here. I'll come to your office.",
+        "    WARN  <scenarios>/m01_first_contact/ink/m01_npc_maya.ink:54  the player's words show as their own bubble and the chat closes with no answer; give the NPC a one-line reply before the exit  | Not here. I'll come to your office.",
         "",
         "Checking objective task wiring...",
         "⚠️ Found 17 objective wiring warning(s):",
@@ -7548,6 +7548,13 @@
         "m02_ransomed_trust"
       ],
       "reason": "V3b chain check narrowed; the chain warnings removed again",
+      "date": "2026-12-20"
+    },
+    {
+      "scenarios": [
+        "m01_first_contact"
+      ],
+      "reason": "m01 R4 minors: Maya reopen line shifts an existing warning line 49 to 54",
       "date": "2026-12-20"
     }
   ]

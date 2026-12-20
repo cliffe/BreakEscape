@@ -32,7 +32,8 @@ for (const [id, room, latch, roomBarked] of [
         assert.equal(cond(launch, { value: true, globals: g({}) }), false, 'elsewhere: does not');
         assert.equal(cond(launch, { value: true, globals: g({ [latch]: true, [roomBarked]: true }) }), false, 'room mapping already gave it');
         const enter = maps[maps.length - 2], leave = maps[maps.length - 1];
-        assert.equal(enter.eventPattern, `room_entered:${room}`);
+        assert.equal(enter.eventPattern, 'room_entered');
+        assert.equal(cond(enter, { data: { roomId: room } }), true); assert.equal(cond(enter, { data: { roomId: 'x' } }), false);
         assert.deepEqual(enter.setGlobal, { [latch]: true });
         assert.equal(leave.eventPattern, 'room_entered');
         assert.deepEqual(leave.setGlobal, { [latch]: false });
