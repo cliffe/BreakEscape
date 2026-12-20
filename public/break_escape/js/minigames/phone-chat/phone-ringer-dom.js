@@ -564,6 +564,12 @@ export function installPhoneRinger(win = window) {
         // attribute: openLabWorkstation compares the property, and a different string would reload
         // the sheet and lose its scroll position.
         putAside(npcId) {
+            // A read-only gameDisplay popup (a note, an observation) closes through its own close path:
+            // modal stack, hold release and focus restore all run. Re-interacting shows it again. A
+            // confirm question is not one (it has no game-display-overlay class) and is never closed here.
+            for (const o of Array.from(doc.querySelectorAll('.game-display-overlay'))) {
+                try { o._gameDisplayClose?.(); } catch (err) { console.error('phone ringer: closing a display popup failed', err); }
+            }
             // Row 10: close the player's phone with _closingForCall (its cleanup then emits no
             // conversation_closed for the thread it was on) and remember its screen
             const phone = hostPhone(npcId);

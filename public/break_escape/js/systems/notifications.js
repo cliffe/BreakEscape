@@ -1497,7 +1497,9 @@ export function gameDisplay(message, title = '', options = {}) {
     new Promise(resolve => {
         const html = options?.html === true;
         const overlay = document.createElement('div');
-        overlay.className = 'game-confirm-overlay';
+        // game-display-overlay marks the read-only popup: the incoming-call layer rises above it
+        // (phone-ring.css) and a call answered over it closes it (phone-ringer-dom.js putAside)
+        overlay.className = 'game-confirm-overlay game-display-overlay';
         overlay._gameDisplayKey = key;
         overlay._gameDisplayDone = shownPromise;
         overlay.innerHTML = `
@@ -1529,6 +1531,8 @@ export function gameDisplay(message, title = '', options = {}) {
             resolve();
         };
         closeBtn.addEventListener('click', finish);
+        // The popup's own close path (modal stack, hold release, focus restore), for a call answered over it
+        overlay._gameDisplayClose = finish;
         document.body.appendChild(overlay);
         try { modalDialogOpened(); } catch (e) { /* a hold fault must never break the dialog */ }
         try { closeBtn.focus(); } catch (e) { /* best effort */ }
