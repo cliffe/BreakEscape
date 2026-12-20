@@ -116,9 +116,15 @@ test('#ending_check:early: End now records agreement and leaves __ending_committ
     const p = H.confirmEndingBeforeChoice(['ending_check:early']);
     await tick();
     assert.ok(document.getElementById(E.ENDING_CHECK_ID), 'the popup is up');
-    // Nothing has ended yet, so the intro must not claim the mission is done (m10 proof A)
+    // Nothing has ended yet, so the dialog must not claim the mission is done or ending (m10 proof A, R4 m6)
     assert.equal(document.querySelector('.ending-check-intro').textContent,
-        'The mission is about to end. 2 optional objectives are still open:');
+        "There's no coming back once you go on. 2 optional objectives are still open:");
+    assert.equal(document.querySelector('.ending-check-heading').textContent, 'Before you go on');
+    assert.equal(document.querySelector('.ending-check-ask').textContent, 'Finish them first, or go on now?');
+    assert.deepEqual([...document.querySelectorAll('.ending-check-buttons button')].map((b) => [b.id, b.textContent]),
+        [['ending-check-keep', 'Finish them first'], ['ending-check-end', 'Go on now']]);
+    assert.equal(document.getElementById('ending-check-close').getAttribute('aria-label'), 'Finish them first');
+    assert.doesNotMatch(document.getElementById(E.ENDING_CHECK_ID).textContent, /mission/i, 'no word of the mission ending');
     clickButton('ending-check-end');
     assert.equal(await p, true);
     assert.deepEqual(window.gameState.globalVariables.__ending_confirmed, ['opt_a', 'opt_b']);
