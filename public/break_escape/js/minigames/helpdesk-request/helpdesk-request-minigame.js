@@ -33,8 +33,8 @@ export const TEXT = Object.freeze({
     grantedMfa: 'Sign-in approvals now come to your phone.',
     refused: 'The desk could not verify you. Tries left: {n}.',
     blocked: 'The desk is not taking requests for that account. Try again in {n} {minutes}.',
-    unavailable: 'The desk cannot take this request now.',
-    failed: 'The request could not be sent.'
+    unavailable: 'The desk is not taking requests right now. Speak to whoever runs it, and check this computer is not locked.',
+    failed: 'The request did not go through. Try again. If it keeps happening, reload the game.'
 });
 
 const win = () => (typeof window !== 'undefined' ? window : {});
