@@ -321,6 +321,13 @@ test('V3b chained: a sibling that waits much longer, or needs the bark mapping\'
     assertHas(check(scenario({ npcs: [chainNpc([{ ...bark, onceOnly: false }]), chainNpc([needs], 'o')] })), chainMsg('said'));
 });
 
+test('V3b chained: siblings that test one event field against different values never fire together', { skip }, () => {
+    const bark = { eventPattern: 'object_interacted', condition: "data.objectId === 'door_a' && !globalVars.said", bark: 'Hello.' };
+    const other = { eventPattern: 'object_interacted', condition: "data.objectId === 'door_b'", setGlobal: { said: true } };
+    assertNot(check(scenario({ npcs: [chainNpc([bark]), chainNpc([other], 'o')] })), chainWarn);
+    assertHas(check(scenario({ npcs: [chainNpc([bark]), chainNpc([{ ...other, condition: "data.objectId === 'door_a'" }], 'o')] })), chainMsg('said'));
+});
+
 test('V3b chained: a cycle of mappings terminates and still reports the writer', { skip }, () => {
     const bark = { eventPattern: 'global_variable_changed:b', condition: '!globalVars.said', bark: 'Hi.', setGlobal: { a: true } };
     const m1 = { eventPattern: 'global_variable_changed:a', setGlobal: { b: true } };

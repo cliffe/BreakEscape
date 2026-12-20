@@ -594,14 +594,30 @@ module ValidateOfficeLife
     end
   end
 
-  # A co-fired writer that cannot land before the bark shows. Two cheap cases: (1) it waits at least
+  # A co-fired writer that cannot land before the bark shows. Three cheap cases: (1) it waits at least
   # LATE_MARGIN_MS longer than the bark's mapping (delayMs plus barkDelay), longer than a held or
   # displayed bubble lasts; (2) its condition needs a global the bark's mapping sets, and that mapping
-  # is onceOnly, so the writer can only fire after the bark's event has come and gone.
+  # is onceOnly, so the writer can only fire after the bark's event has come and gone; (3) the two
+  # conditions test one event field against different literals, so they never fire on the same event.
   LATE_MARGIN_MS = 8000
+
+  # Two conditions that cannot both hold for one event: a top-level && term in each tests the same
+  # event field (data.x) against different string literals.
+  def self.data_exclusive?(a, b)
+    eq = lambda do |c|
+      c = c.to_s
+      c.include?('||') ? {} : c.split('&&').each_with_object({}) do |t, h|
+        h[Regexp.last_match(1)] = Regexp.last_match(2) if t.strip =~ /\A\(*\s*data\.([A-Za-z0-9_.]+)\s*===?\s*['"]([^'"]*)['"]\s*\)*\z/
+      end
+    end
+    ea = eq.call(a)
+    eb = eq.call(b)
+    ea.any? { |k, v| eb.key?(k) && eb[k] != v }
+  end
 
   def self.writes_too_late?(m, writer)
     num = ->(v) { v.is_a?(Numeric) ? v : 0 }
+    return true if data_exclusive?(m['condition'], writer['condition'])
     return true if num.call(writer['delayMs']) - (num.call(m['delayMs']) + num.call(m['barkDelay'])) >= LATE_MARGIN_MS
 
     own = m['setGlobal'].is_a?(Hash) ? m['setGlobal'].select { |_, v| v == true }.keys : []
