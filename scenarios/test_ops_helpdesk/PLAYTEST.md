@@ -126,9 +126,9 @@ The saved connection has no foothold: its only route is from a PC you are signed
 - See: a preparation card first. Title "Prepare the call", "Calling: IT service line", "Nothing on the board yet." and the button "Make the call", enabled with nothing held.
 2. Click "Make the call". The call menu shows "1. Request a reset" and "2. Hang up".
 3. Click "Request a reset". Ink says "Right, here is the form."; about a second later the form "IT request form" opens over the call (desk `it_desk`, no PC).
-- See: the form opens once. Close it without sending (the "×" Close): back in the same call. The call's ask line reads "ASK OK needs -30 or better, now at 0." with no "The desk put the form through.", the `helpdesk_it_desk_result` global stays empty, no request is in the audit log, and hanging up shows no "You got what you came for." (the ask is not done).
+- See: the form opens once. Close it without sending (the "×" Close): back in the same call. The call's ask line reads "ASK OPENED needs influence -30 or higher, now at 0." with no "The desk put the form through.", the `helpdesk_it_desk_result` global stays empty, no request is in the audit log, and hanging up shows no "You got what you came for." (the ask is not done).
 4. Hang up, make the call again, open the form and send the same granted request as beat 3.
-- See: the answer line and the `helpdesk_it_desk_result` global set; after the form closes the ask line reads "ASK OK ... The desk put the form through." and hanging up shows "You got what you came for.".
+- See: the answer line and the `helpdesk_it_desk_result` global set; after the form closes the ask line reads "ASK OK needs influence -30 or higher, ... The desk put the form through." and hanging up shows "You got what you came for.".
 
 ### 14. Refused, then stopped
 1. Walk to the Service Desk. Click Ria Vance. Choose "Ask for an account reset". Ria says "Fill in the form and I will look at it." and the "IT request form" opens over the chat.
