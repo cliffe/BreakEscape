@@ -5842,6 +5842,13 @@
     "reed"
    ]
   },
+  "test_far_tap_npc_line": {
+   "fightDifficulty": "story",
+   "hostile": {},
+   "defaultNpcs": [
+    "line_ruth"
+   ]
+  },
   "test_finale_calls_credits": {
    "fightDifficulty": "story",
    "hostile": {},
