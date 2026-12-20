@@ -22,7 +22,7 @@ import { openModalCount } from '../../ui/modal-stack.js';
 import { displayDashes } from '../../utils/display-dashes.js';
 import { escapeHtml } from '../../utils/escape-html.js';
 import { phoneCloseLocked, phoneEscapeAction, FORCED_CALL_END_CLOSE_MS, TERMINAL_CALL_END_READ_MS } from './phone-call-lock.js';
-import { isVoicedCall, threadSpeaks, phoneLineVoice, outcomeLineVoice, PhoneCallVoice, stepDeliveries, voicedCallKnots, callStartKnots, callHomeKnot, savedCallPositionFinished } from './phone-call-voice.js';
+import { isVoicedCall, threadSpeaks, phoneLineVoice, outcomeLineVoice, PhoneCallVoice, stepDeliveries, voicedCallKnots, callUnfinished, callStartKnots, callHomeKnot, savedCallPositionFinished } from './phone-call-voice.js';
 import TTSManager from '../../systems/tts-manager.js';
 import { deliveryFromTags } from '../../systems/tts-delivery.js';
 import { resolvePhoneApp, npcDmFields, profileLaunch } from './phone-app.js';
@@ -2813,6 +2813,18 @@ export class PhoneChatMinigame extends MinigameScene {
         }, FORCED_CALL_END_CLOSE_MS));
     }
 
+    /** True when the live call's story is still inside its call knots (see callUnfinished). */
+    _callUnfinishedNow() {
+        const story = this.conversation?.engine?.story;
+        if (!story) return false;
+        return callUnfinished({
+            story,
+            callKnots: this.conversation.callKnots,
+            knot: PhoneChatConversation.stepKnot(story),
+            flags: { callFinished: this._callFinished, callEndedPending: this._callEndedPending, noAnswer: this._noAnswer },
+        });
+    }
+
     /**
      * A ringer call has ended: leave its story on the home knot, so the thread never shows the
      * call's choices as texts (plan 2.5, "Story position after a call"). Runs synchronously while
@@ -3551,7 +3563,7 @@ export class PhoneChatMinigame extends MinigameScene {
     closeConversation() {
         console.log('🔙 Closing conversation');
         this._resetSkip();
-        if (this._pretext) return this._leavePretextCall();
+        if (this._pretext) return this._leavePretextCall();   // not a ringer call: returns before _hungUpEarly
 
         this._flushPendingMessages();
         this._callVoice?.stop();   // a voiced call's line stops with the thread
@@ -3567,6 +3579,9 @@ export class PhoneChatMinigame extends MinigameScene {
         }
         this._stopDial?.();        // End while dialling hangs up before anyone answers
         const ringer = !!this.params?.ringerCall;
+        // The hang-up left the call's knot unfinished (the ringer leaves a "Call back"). Worked out
+        // while the story is loaded and still on the call, before the reset moves it home.
+        this._hungUpEarly = ringer && !this._endedByNpc && this._callUnfinishedNow();
         if (ringer) this._resetAfterRingerCall();   // while the story is loaded, before it is cleared
         this._endSocialRun();      // one run per open conversation (00 §8)
         this._emitConversationClosed(this.currentNPCId);

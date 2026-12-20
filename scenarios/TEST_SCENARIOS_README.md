@@ -398,3 +398,13 @@ Presence barks from out of view. The Long Hall (west of the Store) is twice the 
 12. In a fresh game, enter, wait 5 s by the door, then leave to the Store and come back and walk over. Expected: no toast at any point; the bubble shows once when the Caller comes into view.
 
 Compile its ink with `scripts/compile-ink.sh test_timed_text_hold`. Unit cover: `test/js/bark-once-on-show.test.mjs`.
+
+## test_hangup_callback: a hung-up story call leaves a Call back (MI2)
+
+One room, the HUD phone (contacts `owed`, `final`, `twin`, `held`, `diff`) and seven levers on the north wall (x 1 to 7, y 3). Compile its ink with `scripts/compile-ink.sh test_hangup_callback`.
+
+- **Owed** (a): ring it, answer, End call or Esc at the choice. A toast and a "Call back" appear. Dial it: the call replays from `owed_call`; either choice sets `owed_done` and the button clears (`callbackWhen`).
+- **Final** (b): `ring.onHangUp: "none"`. Hang up early: no Call back.
+- **Twin** (c): the ring knot `twin_call` is also its one authored `call` entry. Hang up `twin_call` early: no engine Call back and no toast; the authored "Call" for `twin_call` is the way back (the callback yields to the same-knot entry while its `when` holds).
+- **Held** (d): "Held text thread", pick "Wind him up.", then "Ring held call" during the fight. The voiced call is held, rings when the fight is quiet, and has a mapping-level `onHangUp: "none"`: no Call back.
+- **Diff** (e): the ring knot `diff_ring` differs from its one authored `call` entry (`diff_other`, shown while `diff_open` is true). Pull "Open Diff's line" (x 6), then "Ring Diff" (x 7), answer, End call at the choice. A toast and a "Call back" appear for `diff_ring`; Diff's own "Call" is not shown beside it. Dial the Call back and pick either answer: the header shows Diff's own "Call" (`diff_other`) again. With `diff_open` still false, the Call back is the only button; once it has been dialled, the header shows Diff's "Call", which rings out with no answer (a gated entry's default `unavailable: "no_answer"`).
