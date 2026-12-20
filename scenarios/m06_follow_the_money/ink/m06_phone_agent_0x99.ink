@@ -425,7 +425,7 @@ Try the other way first.
                         - else:
                             You've the badge. East door of the data centre.
                             {not minder_passed and not minder_ko and not minder_fighting and not minder_walked and not resolve_aim_open:
-                                Satoshi keeps a minder on that corridor. The minder's at his door tonight, and the FCA line won't open it.
+                                Satoshi keeps a minder on that corridor. The minder's at Satoshi's door tonight, and the FCA line won't open it.
                                 {irina_recruited and not irina_ko:
                                     Volkova's word will get you past him.
                                 }
