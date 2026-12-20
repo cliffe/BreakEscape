@@ -1591,7 +1591,10 @@ export default class NPCManager {
   _heldMappingStillValid(npcId, eventPattern, config, eventData, ctx = {}) {
     const npc = this.getNPC(npcId);
     if (!npc || this.npcs?.has?.(npcId) === false) return false;
-    if (this.isHiddenByMapping?.(npcId)) return false;
+    // Hidden after it was queued drops it. Hidden already at queue time does not: an npc_left chat
+    // for an NPC who has just walked out is meant to open with him hidden, and the unheld path
+    // opens it without a hidden check at all.
+    if (this.isHiddenByMapping?.(npcId) && !ctx.wasHidden) return false;
     const hs = window.npcHostileSystem;
     if (npc.npcType === 'person' && !ctx.ownKO) {
       if (hs?.isNPCKO?.(npcId)) return false;
@@ -2685,6 +2688,8 @@ export default class NPCManager {
     // event is exempt: m01 Derek and m05 Torres open their KO scene from it.
     // What a conversation held by a fight carries (_deferForCombat): the re-check at open, and the
     // exemption for the NPC's own knock-out scene
+    // Hidden state when the chat is queued (see _heldMappingStillValid)
+    const wasHidden = this.isHiddenByMapping?.(npcId) === true;
     const heldCtx = {
       combatExempt: ownKOEvent,
       // Names the mapping, so a reload can rebuild this conversation (saveHeldConversations)
@@ -2692,7 +2697,7 @@ export default class NPCManager {
       heldKey: isRing ? null : { npcId, eventPattern, handlerIndex: config.handlerIndex, at: ctx.heldAt || Date.now(), once: !!config.once },
       undoTrigger,
       recheck: () => this._heldMappingStillValid(npcId, eventPattern, config, eventData,
-        { ownKO: ownKOEvent, wasHostile, ownWrites, skipCondition: ctx.resumed === true })
+        { ownKO: ownKOEvent, wasHostile, wasHidden, ownWrites, skipCondition: ctx.resumed === true })
     };
     if ((config.conversationMode === 'person-chat' || config.conversationMode === 'video-call') &&
         npc.npcType === 'person') {

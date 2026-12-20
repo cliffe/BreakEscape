@@ -134,6 +134,58 @@ test('an auto-challenge (dropIfBusy) met on the VM is dropped, not queued', asyn
     assert.equal(m._scriptedCallQueue.length, 0);
 });
 
+// R2 M-A: the real recheck. _openMappingConversation builds it (heldCtx.recheck), _deferForCombat
+// wraps beforeOpen with it, and it runs when the held chat reaches the front of the queue.
+function mappingSetup() {
+    const s = setup();
+    s.m.npcs.set('torres', { id: 'torres', npcType: 'person', isVisible: true });
+    const config = { conversationMode: 'person-chat', knot: 'vault_scene', handlerIndex: 6 };
+    const open = () => s.m._openMappingConversation('torres', s.m.getNPC('torres'), 'npc_left:torres', config,
+        { npcId: 'torres' }, { ownKOEvent: false, wasHostile: false, ownWrites: {}, isRing: false, ringSetGlobalRestore: null,
+            persistOnClose: () => {}, eventKey: 'k' });
+    return { ...s, open };
+}
+
+test('an npc_left chat for an NPC hidden by hideAndHome is held on the station, then opens on release', async () => {
+    const { m, opened, framework, open } = mappingSetup();
+    m.recordNpcVisibility('torres', false);            // what hideAndHome does as he walks out
+    assert.equal(m.isHiddenByMapping('torres'), true);
+    framework.currentMinigame = { _sceneType: 'flag-station' };
+    open();
+    await wait(120);
+    assert.equal(chatsOpened(opened), 0, 'held while the station is open');
+    assert.equal(m._scriptedCallQueue.length, 1);
+    assert.equal(typeof m._scriptedCallQueue[0].recheck, 'function', 'it carries the real recheck');
+    framework.currentMinigame = null;
+    await wait(150);
+    assert.equal(chatsOpened(opened), 1, 'opens with him hidden, as the unheld path does');
+});
+
+test('an NPC hidden by a mapping after the chat was queued is still dropped', async () => {
+    const { m, opened, framework, open } = mappingSetup();
+    framework.currentMinigame = { _sceneType: 'flag-station' };
+    open();
+    await wait(60);
+    assert.equal(m._scriptedCallQueue.length, 1);
+    m.recordNpcVisibility('torres', false);            // a setVisible mapping hides him during the wait
+    framework.currentMinigame = null;
+    await wait(150);
+    assert.equal(chatsOpened(opened), 0, 'dropped at open');
+    assert.equal(m._scriptedCallQueue.length, 0);
+});
+
+test('a chat held by a fight for an NPC hidden before it was queued opens after the fight (same direction only)', async () => {
+    const { m, opened, open } = mappingSetup();
+    m.recordNpcVisibility('torres', false);
+    window.playerInCombat = () => true;
+    open();
+    await wait(80);
+    assert.equal(chatsOpened(opened), 0);
+    window.playerInCombat = () => false;
+    await wait(150);
+    assert.equal(chatsOpened(opened), 1);
+});
+
 test('playerInCombat and fightIsOver are not touched by the VM hold', async () => {
     I.resetCombatState();
     const { m, framework } = setup();

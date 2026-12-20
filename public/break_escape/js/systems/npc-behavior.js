@@ -364,6 +364,8 @@ export class NPCBehaviorManager {
             // A previewed room does not move or patrol. A walk-in walker (never an out-walk: those hide at once in a dormant room) that spawned in such a room is the
             // actor, not an occupant (plan 6): it must tick to reach the door, and the door it opens wakes the room.
             // Without this it stood frozen until the player opened that door (m05 torres_seen, proof-103 run 10).
+            // On the VM this skip still applies to an exempt walk-OUT in a dormant room: it is not ticked
+            // (it hides at once in the walk tick, which runs below for it), so it needs no movement update.
             if (window.roomDormancy?.isNpcDormant?.(npcId) && !(behavior._walk?.dir === 'in' && !behavior._walk.done)) continue;
             // On the VM an exempt walker runs only the movement it needs, not the full update
             // (no personal-space steering, home push or wake hold)

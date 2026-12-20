@@ -553,6 +553,25 @@ test('R13: a scripted walk-out keeps walking with the launch device open; patrol
     delete window.player;
 });
 
+test('R2 n1: a walk stuck in the fading phase (its fade never resolved) is ended by the tick', async () => {
+    const w = walkWorld();
+    const b = w.addNpc('fader', { visible: true, at: { x: 160, y: 160 } });
+    b.updateScriptedWalk = () => {}; b.update = () => {};
+    w.manager.walkNPCOut('fader', { to: 'dock' });
+    await flush();
+    const walk = w.manager.walks.get('fader');
+    assert.ok(walk && !walk.done, 'the walk is running');
+    walk.phase = 'fading';          // as fadeOutAndEnd leaves it when the fade promise never settles
+    walk.fadingAt = walk.startedAt;
+    w.advance(1000);
+    w.manager._walkTick(0, { x: 0, y: 0 });
+    assert.ok(!walk.done, 'a recent fade is left to finish');
+    w.advance(5000);
+    w.manager._walkTick(0, { x: 0, y: 0 });
+    assert.ok(walk.done, 'a fade stuck past its length is ended');
+    assert.equal(w.manager.walks.has('fader'), false, 'and leaves the walks map');
+});
+
 test('R13: isVmSceneOpen is the launcher or a flag station only (not blur, a hidden tab or the overlay)', () => {
     const fw = (type, ending) => ({ currentMinigame: type ? { _sceneType: type, _ending: ending } : null });
     assert.equal(vmPause.isVmSceneOpen({ framework: fw('vm-launcher') }), true);
