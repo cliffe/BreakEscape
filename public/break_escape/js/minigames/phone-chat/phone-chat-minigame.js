@@ -1590,7 +1590,10 @@ export class PhoneChatMinigame extends MinigameScene {
                 }
             }
         } else {
-            this.history.addMessage(line.type, line.text, { read: true });
+            // A replayed call (Call back, a re-ring after a hit) writes a line once: the earlier attempt's copy goes
+            const callKnot = this._callKnotForRecord();
+            if (callKnot && this._isCallReplay()) this.history.supersedeEarlierAttempt?.(line.type, line.text, callKnot);
+            this.history.addMessage(line.type, line.text, { read: true, ...(callKnot ? { callKnot } : {}) });
         }
         if (line.type !== 'player') this._markLineTyped(line.text);   // read floor for #exit_conversation
         // The last line before a holding #exit_conversation has typed: a press during its clip hangs up
@@ -3472,6 +3475,26 @@ export class PhoneChatMinigame extends MinigameScene {
     }
     
     /**
+     * The call knot to tag a recorded row with: a ringer call's opening knot, else null (a text thread
+     * or a call with no knot records untagged rows, which a replay never touches).
+     * @returns {string|null}
+     */
+    _callKnotForRecord() {
+        const knot = this.params?.ringerCall?.knot;
+        return typeof knot === 'string' && knot ? knot : null;
+    }
+
+    /**
+     * Is this ringer call a replay of one the player cut short? A Call back dial (`callback`) or a
+     * forced call that re-rings after a hit (`replay`). A plain re-dial keeps both copies of a line.
+     * @returns {boolean}
+     */
+    _isCallReplay() {
+        const rc = this.params?.ringerCall;
+        return !!rc && (rc.callback === true || rc.replay === true);
+    }
+
+    /**
      * The story runs ahead of the typeout: its tags and global changes are applied before the
      * first message appears. If the phone is closed (or the contact list reopened) before the
      * messages have all been typed, put the rest in the thread and save the story position now.
@@ -3502,7 +3525,9 @@ export class PhoneChatMinigame extends MinigameScene {
                 }
                 return;
             }
-            this.npcManager.addMessage(this.currentNPCId, 'npc', raw);
+            const callKnot = this._callKnotForRecord();
+            if (callKnot && this._isCallReplay()) this.history?.supersedeEarlierAttempt?.(line.type, line.text, callKnot);
+            this.npcManager.addMessage(this.currentNPCId, 'npc', raw, callKnot ? { callKnot } : {});
         });
         const npc = this.npcManager.getNPC(this.currentNPCId);
         if (npc && this.conversation) npc.storyState = this.conversation.saveState();

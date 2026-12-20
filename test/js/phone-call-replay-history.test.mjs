@@ -48,7 +48,8 @@ function method(head, name) {
 }
 const lifted = new Function('deps', `
     const { classifyPhoneLine, whenSessionOverlayClosed, isVoicedCall } = deps;
-    return { ${method('async ', '_showStoryLine')}, ${method('', '_flushPendingMessages')} };
+    return { ${method('async ', '_showStoryLine')}, ${method('', '_flushPendingMessages')},
+        ${method('', '_callKnotForRecord')}, ${method('', '_isCallReplay')} };
 `)({
     classifyPhoneLine: speaker.classifyPhoneLine,
     whenSessionOverlayClosed: async () => {},

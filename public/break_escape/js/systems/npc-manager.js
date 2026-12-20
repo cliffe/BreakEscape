@@ -207,7 +207,10 @@ export default class NPCManager {
   static MAX_PHONE_SCALAR_KEY_CHARS = 100;
   // gameTime: elapsed game ms when the message arrived (window.gameClock), so its
   // shown time stays put across reopen and reload (messageClockText in game-clock.js)
-  static PHONE_MESSAGE_FIELDS = ['type', 'text', 'timestamp', 'gameTime', 'read', 'isBark', 'timed', 'preloaded', 'deliveryTags', 'callEvent'];
+  // callKnot: the call knot a call-recorded row came from, so a replay can find the earlier copy.
+  // Knot-name characters only, as game.rb keeps it (PHONE_CALL_KNOT_FORMAT)
+  static PHONE_CALL_KNOT_FORMAT = /^[A-Za-z0-9_.]{1,64}$/;
+  static PHONE_MESSAGE_FIELDS = ['type', 'text', 'timestamp', 'gameTime', 'read', 'isBark', 'timed', 'preloaded', 'deliveryTags', 'callEvent', 'callKnot'];
 
   // Code-point helpers (SYNC_DELTAS_PLAN 2.1). Ruby's String#length and [0, n]
   // count code points; JavaScript's length and slice count UTF-16 units, so a
@@ -4679,6 +4682,9 @@ export default class NPCManager {
             case 'callEvent':
               if (typeof value === 'string' && C.PHONE_CALL_EVENTS.includes(value)) copy.callEvent = value;
               break;
+            case 'callKnot':
+              if (typeof value === 'string' && C.PHONE_CALL_KNOT_FORMAT.test(value)) copy.callKnot = value;
+              break;
             case 'deliveryTags': {
               // clean_phone_delivery_tags: strings within the cap, no control characters but tab and newlines
               if (!Array.isArray(value)) break;
@@ -4806,6 +4812,7 @@ export default class NPCManager {
             if (msg[field] !== undefined) copy[field] = msg[field];
           }
           copy.read = !!msg.read;
+          if (copy.callKnot !== undefined && !(typeof copy.callKnot === 'string' && NPCManager.PHONE_CALL_KNOT_FORMAT.test(copy.callKnot))) delete copy.callKnot;
           // A preloaded call opening's note tags: plain strings only, as the server keeps them
           if (copy.deliveryTags !== undefined) {
             const tags = Array.isArray(copy.deliveryTags)

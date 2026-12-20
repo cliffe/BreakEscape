@@ -82,6 +82,35 @@ export default class PhoneChatHistory {
     }
 
     /**
+     * A replayed call says lines again that an earlier attempt of the same knot already wrote
+     * (a call hung up early, then Call back or a re-ring after a hit). The thread is a call log, so
+     * the earlier copy goes and the new one is written where the replay is. Removes the latest earlier
+     * row with this type, text and callKnot that is not a preloaded row (a row with no callKnot, a text
+     * or a preload, never matches). The row is spliced out of the live thread, so the phone state is
+     * flagged to go to the server whole.
+     * @param {string} type - row type ('npc' or 'player')
+     * @param {string} text - the line as recorded
+     * @param {string} knot - the call knot the line was recorded under
+     * @returns {boolean} true when a row was removed
+     */
+    supersedeEarlierAttempt(type, text, knot) {
+        if (typeof knot !== 'string' || !knot) return false;
+        const want = String(text ?? '').trim();
+        if (!want) return false;
+        const rows = this.loadHistory();
+        for (let i = rows.length - 1; i >= 0; i--) {
+            const row = rows[i];
+            if (row && row.type === type && row.callKnot === knot && row.preloaded !== true
+                && String(row.text).trim() === want) {
+                rows.splice(i, 1);
+                this.npcManager._phoneNeedsWhole?.add?.(this.npcId);
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
      * Add a message to the conversation history
      * @param {string} type - Message type ('npc' or 'player')
      * @param {string} text - Message text

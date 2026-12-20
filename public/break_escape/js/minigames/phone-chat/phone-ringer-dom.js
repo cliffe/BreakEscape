@@ -555,7 +555,8 @@ export function installPhoneRinger(win = window) {
                     voiced: true,
                     callLabel: offer.callLabel || null,
                     showCancel: false,
-                    ringerCall: { id, direction: info.ringerCall.direction, callback: !!info.ringerCall.callback },
+                    ringerCall: { id, direction: info.ringerCall.direction, callback: !!info.ringerCall.callback,
+                        knot: offer.knot || null, replay: !!offer.heldByHit },
                     // An outgoing call: the entry's `when` is checked as it connects (A5)
                     ...(outgoing ? { dial: { when: info.dial?.when || null, callback: !!info.ringerCall.callback } } : {})
                 });
