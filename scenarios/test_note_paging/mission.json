@@ -1,0 +1,9 @@
+{
+  "display_name": "Test: Note paging",
+  "description": "One room with a desk drawer holding four notes (one kept), a key and a locked cash box, a bin with one note, and a laptop with two notes. For checking that Prev/Next in a container's note reader pages through the container's notes without closing each one.",
+  "difficulty_level": 1,
+  "collection": "test_scenarios",
+  "estimated_duration_minutes": 1,
+  "test_type": "note_paging",
+  "test_objective": "Verify a note opened from a container shows a Prev/Next row that pages the container's notes, fires what a click fires for each, and returns to the container on X"
+}
