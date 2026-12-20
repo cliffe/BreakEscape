@@ -204,7 +204,9 @@ Kevin Park: I've set up a Kali Linux workstation in there for you. Use it for th
 + [I'll keep investigating. Thanks for the help.]
     #exit_conversation
     Kevin Park: No problem. And seriously, if you find anything, let me know. I need to know I'm not going crazy.
-    -> hub
+    // Ends the story (not -> hub): -> hub ran on to the hub choices in the same step, so the reopen
+    // showed this goodbye as its recap (R2 proof). A finished story restarts at start, which greets.
+    -> DONE
 
 // ================================================
 // GET LOCKPICKS
