@@ -1,0 +1,21 @@
+{
+  "key": "e72b15f68ee5f99d160836c2ea2aa68b",
+  "npc": "the_architect",
+  "text": "I know the names of everyone who chose tonight. I'm keeping the list.",
+  "voice": "Sadaltager",
+  "style": "ENTROPY's planner, a man in his sixties, on a handset he took without being invited. Deliberately unplaceable -- an educated, faintly mid-Atlantic English with every regional marker sanded off, which could be Western European or North American; keep it consistent throughout. Low pitch that never lifts; quiet, slow, deliberate pace with a lecturer's precision. Faintly amused. Nothing that happens tonight surprises him, including losing.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m07_architects_gambit",
+  "source": "generate",
+  "generated": "2026-12-19",
+  "recorded_at": "2026-12-19T21:43:19Z",
+  "voice_fx": {
+    "preset": "entropy-comms",
+    "recipe": "entropy-comms-b-2026-11-24",
+    "clean": "clean/e72b15f68ee5f99d160836c2ea2aa68b.mp3",
+    "clean_md5": "86c50bb2828616dbfda898f07469a03e",
+    "baked_md5": "3fe49405c68a97d879b6edb9f3f8c489",
+    "baked": "2026-12-19"
+  }
+}
