@@ -9,6 +9,7 @@ import { dirname, join } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { rubySync } from './helpers/ruby-preload.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = join(here, '../..');
@@ -21,7 +22,7 @@ const script = `$stdout = File.open(File::NULL, 'w'); $stderr = File.open(File::
   require ${JSON.stringify(join(root, 'scripts/validate_scenario.rb'))}
   json, = render_erb_to_json(${JSON.stringify(ERB)})
   STDOUT.puts JSON.generate(json)`;
-const r = spawnSync('ruby', ['-e', script], { encoding: 'utf8', maxBuffer: 1 << 26 });
+const r = rubySync(['-e', script], { encoding: 'utf8', maxBuffer: 1 << 26 });
 assert.equal(r.status, 0, r.stderr);
 const SC = JSON.parse(r.stdout.trim().split('\n').pop());
 const findAll = (n, pred, out = []) => { if (Array.isArray(n)) n.forEach(x => findAll(x, pred, out)); else if (n && typeof n === 'object') { if (pred(n)) out.push(n); Object.values(n).forEach(x => findAll(x, pred, out)); } return out; };
@@ -393,7 +394,7 @@ test('15. the ambush narration says what the player just did (close the relay) a
         assert.doesNotMatch(p.text, /transmission|terminal/i);
     }
     // PX fix m2: a player who never met him is not told his name.
-    assert.match(play('m02_npc_asset', 'press_terminal_ambush', {}).text, /a man in a plain suit, who has stood by the relay all night/);
+    assert.match(play('m02_npc_asset', 'press_terminal_ambush', {}).text, /a man in a plain suit, who was by the relay when you came in/);
 });
 
 // the guard from the plan for 3A-T1 / 3A-T2 lives in m02-press-terminal.test.mjs

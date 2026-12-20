@@ -1,0 +1,80 @@
+{
+  "scenario_brief": "Fixture for test/unit/playtest_flag_lock_test.rb: a rewardless launch-device and a rewarded flag-station, each with a flag-locked safe taking the same flag.",
+  "startRoom": "lab",
+  "flags": { "pxvm": <%= vm_flags_json('pxvm', ['flag{a}', 'flag{b}']) %> },
+  "objectives": [
+    {
+      "aimId": "fixture_aim",
+      "title": "Fixture aim",
+      "status": "active",
+      "order": 0,
+      "tasks": [
+        {
+          "taskId": "fixture_task",
+          "title": "Submit the archive flag",
+          "type": "submit_flags",
+          "targetFlags": ["pxvm:flag_1"],
+          "targetCount": 1,
+          "currentCount": 0,
+          "status": "active"
+        }
+      ]
+    }
+  ],
+  "rooms": {
+    "lab": {
+      "type": "room_office",
+      "connections": {},
+      "objects": [
+        {
+          "type": "launch-device",
+          "id": "fixture_launcher",
+          "name": "Fixture Launcher",
+          "acceptsVms": ["pxvm"],
+          "flags": ["pxvm:flag_1"],
+          "observations": "A launch device with no flagRewards"
+        },
+        {
+          "type": "safe",
+          "id": "fixture_archive",
+          "name": "Fixture Archive",
+          "takeable": false,
+          "locked": true,
+          "lockType": "flag",
+          "requires": "pxvm:flag_1",
+          "completesTask": "fixture_task",
+          "observations": "Flag-locked, same flag as the launcher"
+        },
+        {
+          "type": "flag-station",
+          "id": "fixture_station",
+          "name": "Fixture Station",
+          "acceptsVms": ["pxvm"],
+          "flags": ["pxvm:flag_2"],
+          "flagRewards": [{ "type": "set_global", "key": "fixture_flag2_done", "value": true }],
+          "observations": "A station with a set_global reward"
+        },
+        {
+          "type": "safe",
+          "id": "fixture_vault",
+          "name": "Fixture Vault",
+          "takeable": false,
+          "locked": true,
+          "lockType": "flag",
+          "requires": "pxvm:flag_2",
+          "observations": "Flag-locked, same flag as the rewarded station"
+        },
+        {
+          "type": "safe",
+          "id": "fixture_other",
+          "name": "Fixture Other Safe",
+          "takeable": false,
+          "locked": true,
+          "lockType": "pin",
+          "requires": "0000",
+          "observations": "Not flag-locked, must stay shut"
+        }
+      ]
+    }
+  }
+}

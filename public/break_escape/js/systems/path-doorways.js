@@ -209,8 +209,43 @@ export function directWalkStall(st, { blocked, dist, now }, { windowMs = DIRECT_
     while (h.length > 1 && h[1].t <= now - windowMs) h.shift();
     if (st.replanned) return blocked ? 'stop' : 'ok';
     const elapsed = now - h[0].t;
-    if (elapsed >= windowMs && h[0].d - dist < share * speed * elapsed / 1000) { st.replanned = true; return 'replan'; }
+    if (elapsed >= windowMs && h[0].d - dist < share * speed * elapsed / 1000) {
+        st.replanned = true;
+        st.replans = (st.replans || 0) + 1;
+        return 'replan';
+    }
     return blocked ? 'wait' : 'ok';
+}
+
+/** Stall replans one tap may spend across all its straight legs (the cap that keeps a fresh leg's reset from looping). */
+export const DIRECT_WALK_MAX_REPLANS = 3;
+
+/**
+ * The stall watch for a fresh straight leg (the line-of-sight shortcut after a replan routed through the
+ * grid). The replan belongs to the leg that stalled, not to the rest of the tap: carrying `replanned: true`
+ * made the next contact on the new leg 'stop' the walk with no message (far-tap hop, EH1). A new leg gets
+ * its own replan until the tap has spent DIRECT_WALK_MAX_REPLANS in all, then it behaves as before.
+ */
+export function directWalkNextLeg(st, max = DIRECT_WALK_MAX_REPLANS) {
+    const replans = st?.replans || 0;
+    return { armed: true, hist: [], replanned: replans >= max, replans };
+}
+
+/**
+ * The stall-watch state a movePlayerToPoint call starts with. A fresh tap starts at zero replans; a
+ * replan (opts.replan) is the same tap, so it carries the count the stalled leg just raised.
+ */
+export function directWalkForMove(prev, replan) {
+    return { armed: false, hist: [], replanned: !!replan, replans: replan ? (prev?.replans || 0) : 0 };
+}
+
+/**
+ * Line-of-sight options for the shortcut check while following a route. After the tap has replanned the
+ * route was built round bodies, so the shortcut must not cut back through them (the fresh leg would walk
+ * straight into the NPC the replan avoided). The first leg keeps the walk's own options.
+ */
+export function shortcutLosOpts(st, losOpts) {
+    return (st?.replans || 0) > 0 ? { ...(losOpts || {}), avoidNpcs: true } : losOpts;
 }
 
 /**

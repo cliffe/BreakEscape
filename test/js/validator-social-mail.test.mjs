@@ -12,10 +12,11 @@ import { fileURLToPath } from 'node:url';
 import { dirname, join, relative } from 'node:path';
 import { readdirSync, readFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
+import { rubySync } from './helpers/ruby-preload.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '../..');
 const fx = join(root, 'test/js/fixtures/social_mail/scenarios');
-const ruby = spawnSync('ruby', ['--version']);
+const ruby = rubySync(['--version']);
 const skip = ruby.status !== 0 && 'ruby not found';
 const env = { ...process.env, LANG: 'C.UTF-8' };
 
@@ -45,13 +46,13 @@ function lint(scenario) {
     j, = render_erb_to_json(${JSON.stringify(join(fx, scenario, 'scenario.json.erb'))}, {}, include_rendered: true)
     imports = prepare_carry_over_globals(j)
     puts JSON.generate(ValidateSocial.check(j, repo_root: ${JSON.stringify(root)}, valid_item_types: Set.new(${JSON.stringify(TYPES)}), imports: imports))`;
-  const r = spawnSync('ruby', ['-e', script], { encoding: 'utf8', env });
+  const r = rubySync(['-e', script], { encoding: 'utf8', env });
   assert.equal(r.status, 0, r.stderr);
   return JSON.parse(r.stdout.trim().split('\n').pop());
 }
 
 function cli(scenario, ...flags) {
-  return spawnSync('ruby', [join(root, 'scripts/validate_scenario.rb'),
+  return rubySync([join(root, 'scripts/validate_scenario.rb'),
     join(fx, scenario, 'scenario.json.erb'), '--no-graph', '--skip-ink', '--no-lint', ...flags],
   { encoding: 'utf8', env, cwd: root });
 }
@@ -70,13 +71,13 @@ test('a board that does not declare se_board_state is flagged (N-1)', { skip }, 
                'intelFacts' => { 'f' => { 'text' => 't', 'subject' => 'h' } } } }
     ctx = ValidateSocial::Context.new(json: json, repo_root: '.', social: json['social'])
     puts JSON.generate(ValidateSocial::Board.check(ctx))`;
-  const r = spawnSync('ruby', ['-e', script], { encoding: 'utf8', env });
+  const r = rubySync(['-e', script], { encoding: 'utf8', env });
   assert.equal(r.status, 0, r.stderr);
   const out = JSON.parse(r.stdout.trim().split('\n').pop());
   assert.ok(out.some((s) => /se_board_state/.test(s)), 'missing se_board_state is flagged');
   // Declaring it clears the error.
   const script2 = script.replace("'target_ready_h' => false", "'target_ready_h' => false, 'se_board_state' => {}");
-  const r2 = spawnSync('ruby', ['-e', script2], { encoding: 'utf8', env });
+  const r2 = rubySync(['-e', script2], { encoding: 'utf8', env });
   assert.equal(r2.status, 0, r2.stderr);
   const out2 = JSON.parse(r2.stdout.trim().split('\n').pop());
   assert.ok(!out2.some((s) => /se_board_state/.test(s)), 'declaring se_board_state clears it');
@@ -87,7 +88,7 @@ test('without a social key the mail and board lints do not run', { skip }, () =>
   const script = `require ${JSON.stringify(join(root, 'scripts/validate_social.rb'))}
     ctx = ValidateSocial::Context.new(json: {}, repo_root: '.', social: nil)
     puts JSON.generate([ValidateSocial::Mail.check(ctx), ValidateSocial::Board.check(ctx)])`;
-  const r = spawnSync('ruby', ['-e', script], { encoding: 'utf8', env });
+  const r = rubySync(['-e', script], { encoding: 'utf8', env });
   assert.equal(r.status, 0, r.stderr);
   assert.deepEqual(JSON.parse(r.stdout.trim().split('\n').pop()), [[], []]);
 });
@@ -219,7 +220,7 @@ test('00 §10a: mailbox and seeded message ids hold no dot (mailState keys are m
     social = JSON.parse(${JSON.stringify(JSON.stringify(social))})
     ctx = ValidateSocial::Context.new(json: { 'social' => social }, repo_root: '.', valid_item_types: Set.new, imports: {}, social: social)
     puts JSON.generate(ValidateSocial::Mail.check(ctx))`;
-  const r = spawnSync('ruby', ['-e', script], { encoding: 'utf8', env });
+  const r = rubySync(['-e', script], { encoding: 'utf8', env });
   assert.equal(r.status, 0, r.stderr);
   const issues = JSON.parse(r.stdout.trim().split('\n').pop());
   const dotted = issues.filter(s => /contains a dot/.test(s));
@@ -264,7 +265,7 @@ function mailCall(expr, social, json = {}) {
     json = JSON.parse(${JSON.stringify(JSON.stringify(j))})
     ctx = ValidateSocial::Context.new(json: json, repo_root: ${JSON.stringify(root)}, valid_item_types: Set.new, imports: {}, social: social)
     puts JSON.generate(${expr})`;
-  const r = spawnSync('ruby', ['-e', script], { encoding: 'utf8', env });
+  const r = rubySync(['-e', script], { encoding: 'utf8', env });
   assert.equal(r.status, 0, r.stderr);
   return JSON.parse(r.stdout.trim().split('\n').pop());
 }
@@ -432,7 +433,7 @@ test('factorStrings: senderTrust takes a mismatch state; other factors do not (l
   const run = (fs) => {
     const script = `require ${JSON.stringify(join(root, 'scripts/validate_social.rb'))}
       puts JSON.generate(ValidateSocial::Mail.factor_strings(JSON.parse(${JSON.stringify(JSON.stringify(fs))}), 'fs'))`;
-    const r = spawnSync('ruby', ['-e', script], { encoding: 'utf8', env });
+    const r = rubySync(['-e', script], { encoding: 'utf8', env });
     assert.equal(r.status, 0, r.stderr);
     return JSON.parse(r.stdout.trim().split('\n').pop());
   };
@@ -449,7 +450,7 @@ test('replies.byChoice: template ids are checked against social.templates and re
   const run = (target, tpls) => {
     const script = `require ${JSON.stringify(join(root, 'scripts/validate_social.rb'))}
       puts JSON.generate(ValidateSocial::Mail.target_replies(JSON.parse(${JSON.stringify(JSON.stringify(target))}), JSON.parse(${JSON.stringify(JSON.stringify(tpls))}), 'social.phishTargets[t]'))`;
-    const r = spawnSync('ruby', ['-e', script], { encoding: 'utf8', env });
+    const r = rubySync(['-e', script], { encoding: 'utf8', env });
     assert.equal(r.status, 0, r.stderr);
     return JSON.parse(r.stdout.trim().split('\n').pop());
   };

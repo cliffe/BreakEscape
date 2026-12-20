@@ -33,6 +33,15 @@ export function skipHintText() {
     return 'Space, Enter or click to skip';
 }
 
+/** Shown while a call that ended itself holds its last line open: a tap or key hangs up now. */
+export function hangUpHintText() {
+    try {
+        const w = globalThis.window;
+        if (w?.matchMedia?.('(pointer: coarse)')?.matches || w?.matchMedia?.('(hover: none)')?.matches) return 'Tap to hang up';
+    } catch (e) { /* fall through */ }
+    return 'Click or press Enter to hang up';
+}
+
 /** Shown on a voiced call after the first counted skip press: what a second press does. */
 export function voiceSkipAgainText() {
     try {
@@ -1421,7 +1430,7 @@ export default class PhoneChatUI {
         if (!hint) return;
         const choicesUp = this._choicesUp();
         hint.hidden = !(this.isTerminalTheme && this.currentView === 'conversation' && !choicesUp
-            && !this._overlayOpen && !this.incomingCallCoversThread()
+            && !this._hangUpHint && !this._overlayOpen && !this.incomingCallCoversThread()
             && (this.isTypewriting() || this._paceActive || this._clipPlaying));
     }
 
@@ -1447,8 +1456,9 @@ export default class PhoneChatUI {
         if (this.isTerminalTheme || !this.isCallMode) return;
         const host = this.container?.querySelector?.('.phone-screen') || this.container;
         if (!host) return;
-        let hint = host.querySelector('.phone-voice-skip-hint');
-        const show = !!this._voiceHintArmed && this.currentView === 'conversation' && !this._choicesUp()
+        let hint = host.querySelector('.phone-voice-skip-hint:not(.phone-hangup-hint)');
+        // The hang-up hint replaces it while a self-closing call holds (a press then hangs up, not skips)
+        const show = !!this._voiceHintArmed && !this._hangUpHint && this.currentView === 'conversation' && !this._choicesUp()
             && !this._overlayOpen && !this.incomingCallCoversThread();
         if (!show) { if (hint) hint.hidden = true; return; }
         if (!hint) {
@@ -1459,6 +1469,30 @@ export default class PhoneChatUI {
         }
         hint.textContent = this._voiceHintAgain ? voiceSkipAgainText() : skipHintText();
         hint.hidden = false;
+    }
+
+    /**
+     * A call that ended itself (#exit_conversation) holds its last line open: say that a tap or key
+     * hangs up now, in place of the skip hints. Any look (call screen, terminal, thread). Same pixel
+     * style as the voice skip hint. Text goes in with textContent; off removes the element.
+     */
+    setHangUpHint(on) {
+        this._hangUpHint = !!on;
+        const host = this.container?.querySelector?.('.phone-screen') || this.container;
+        let hint = host?.querySelector?.('.phone-hangup-hint') || null;
+        if (on && host) {
+            if (!hint) {
+                hint = document.createElement('div');
+                hint.className = 'phone-voice-skip-hint phone-hangup-hint';
+                hint.setAttribute('aria-hidden', 'true');
+                host.appendChild(hint);
+            }
+            hint.textContent = hangUpHintText();
+            hint.hidden = false;
+        } else if (hint) {
+            hint.remove();
+        }
+        this.syncSkipHint();
     }
 
     /** Finish the line being typed at once. Returns true if there was one. */

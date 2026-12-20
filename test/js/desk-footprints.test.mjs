@@ -8,6 +8,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
+import { rubySync } from './helpers/ruby-preload.mjs';
 import { mapProperty, deskBoxModeFor, deskBoxOf, legacyTableBox, tableBodyBox }
     from '../../public/break_escape/js/systems/desk-footprints.js';
 
@@ -119,13 +120,13 @@ test('no shipped room map opts in except the desk seating test room', () => {
     assert.deepEqual(opted.filter((f) => !allowed.has(f)), []);
 });
 
-const ruby = spawnSync('ruby', ['--version']);
+const ruby = rubySync(['--version']);
 test('validator reads the same fixture maps as mapProperty', { skip: ruby.status !== 0 && 'ruby not found' }, () => {
     const names = ['map_props_array.json', 'map_props_object.json', 'map_props_none.json', 'map_props_other.json', 'map_props_legacy_value.json'];
     const script = `require ${JSON.stringify(join(root, 'scripts/validate_scenario.rb'))}
       names = JSON.parse(STDIN.read)
       puts JSON.generate(names.map { |n| tiled_map_property(JSON.parse(File.read(File.join(${JSON.stringify(fixtures)}, n))), 'deskBoxes') })`;
-    const r = spawnSync('ruby', ['-e', script], { input: JSON.stringify(names), encoding: 'utf8', env: { ...process.env, LANG: 'C.UTF-8' } });
+    const r = rubySync(['-e', script], { input: JSON.stringify(names), encoding: 'utf8', env: { ...process.env, LANG: 'C.UTF-8' } });
     assert.equal(r.status, 0, r.stderr);
     const rb = JSON.parse(r.stdout.trim().split('\n').pop());
     assert.deepEqual(rb, names.map((n) => mapProperty(fixture(n), 'deskBoxes')));
@@ -135,7 +136,7 @@ test('validator lists which of a scenario\'s maps are legacy', { skip: ruby.stat
     const scenario = { rooms: { a: { type: 'room_office' }, b: { type: 'room_test_desk_seating' }, c: { type: 'room_office' } } };
     const script = `require ${JSON.stringify(join(root, 'scripts/validate_scenario.rb'))}
       puts JSON.generate(desk_box_maps(JSON.parse(STDIN.read), ${JSON.stringify(root)}))`;
-    const r = spawnSync('ruby', ['-e', script], { input: JSON.stringify(scenario), encoding: 'utf8', env: { ...process.env, LANG: 'C.UTF-8' } });
+    const r = rubySync(['-e', script], { input: JSON.stringify(scenario), encoding: 'utf8', env: { ...process.env, LANG: 'C.UTF-8' } });
     assert.equal(r.status, 0, r.stderr);
     const out = JSON.parse(r.stdout.trim().split('\n').pop());
     assert.deepEqual(out.legacy, ['room_office']);

@@ -329,7 +329,8 @@ hax_maps << read_text("game_loaded", "globalVars.flag2_submitted && !globalVars.
 # backstops, which share one event, never stack toasts.
 hax_maps << { "eventPattern" => "global_variable_changed:flag2_submitted", "condition" => "value === true", "onceOnly" => true, "unlockTask" => "cross_reference_wren" }
 hax_maps << { "eventPattern" => "global_variable_changed:sleeper_shortlist", "condition" => "value === true", "onceOnly" => true, "completeTask" => "cross_reference_wren" }
-hax_maps << { "eventPattern" => "global_variable_changed:sleeper_named", "condition" => "value === true", "onceOnly" => true, "completeTask" => "cross_reference_wren" }
+# R4 m-N3: buying the name skips the box task (HaX's "Bought, not found" follows); no-op if the shortlist already completed it. Edited in place (mapping index).
+hax_maps << { "eventPattern" => "global_variable_changed:sleeper_named", "condition" => "value === true", "onceOnly" => true, "skipTask" => "cross_reference_wren" }
 hax_maps << { "eventPattern" => "global_variable_changed:printed_ledger_read", "condition" => "value === true && globalVars.flag2_submitted", "onceOnly" => true, "delayMs" => 500, "setGlobal" => { "ledger_page_seen" => true } }
 [["'arrested'", nil], ["'ko'", nil], ["'flagged'", nil], ["''", "globalVars.m02_completed && globalVars.m02_insider_asset_arrested"]].each do |fate, extra|
   cond = "value === true && globalVars.flag2_submitted && globalVars.m02_reeves_fate === #{fate}"

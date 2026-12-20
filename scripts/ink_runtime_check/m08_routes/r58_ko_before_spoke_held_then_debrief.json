@@ -1,0 +1,9 @@
+{ "steps": [
+{ "note": "PX R2 m2: the KO-before-he-spoke text is held, then dropped when start_debrief_cutscene is set before drain." },
+{ "holdTexts": true },
+{ "ko": "nightshade_confrontation" },
+{ "expect": { "fate_decided": true, "nightshade_ko_before_fate": true } },
+{ "set": { "start_debrief_cutscene": true } },
+{ "drainTexts": true },
+{ "notSaid": ["You put him down before he'd say his piece"] }
+] }

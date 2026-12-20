@@ -497,6 +497,9 @@ export function preload() {
     // Sloped lodge door (door style sd2): a 32x64 leaf (5 frames) and its square block
     this.load.spritesheet('door_sd2_leaf', 'tiles/door_sd2_leaf.png', { frameWidth: 32, frameHeight: 64 });
     this.load.image('door_sd2_square', 'tiles/door_sd2_square.png');
+    // Light-base sloped door (door style eh_lodge_light_sd2): sd2's masks on pale wood, made by tools/eh_art/make_lodge_door_light.py
+    this.load.spritesheet('door_sd2_leaf_light', 'tiles/door_sd2_leaf_light.png', { frameWidth: 32, frameHeight: 64 });
+    this.load.image('door_sd2_square_light', 'tiles/door_sd2_square_light.png');
     // Eldritch Hacker lodge oak N/S door (door styles eh_lodge and eh_lodge_sd2): six 32x64 frames, the layout of door_sheet
     this.load.spritesheet('door_eh_lodge_ns', 'tiles/door_eh_lodge_ns.png', { frameWidth: 32, frameHeight: 64 });
     // Light-base variant (door style eh_lodge_light), the same layout, made by tools/eh_art/make_lodge_door_light.py

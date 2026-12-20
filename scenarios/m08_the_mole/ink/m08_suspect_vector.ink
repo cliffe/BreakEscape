@@ -53,7 +53,7 @@ Agent 0x23 'Vector': I've run the inference on myself and it's not flattering. A
     - mole_identified:
         Agent 0x23 'Vector': You again. Nobody's watching me any more, so I take it you've got your man.
     - accused_vector and not apologised:
-        Agent 0x23 'Vector': You again. Sorry, or cuffs?
+        Agent 0x23 'Vector': You again. Have you checked the logs yet?
     - else:
         Agent 0x23 'Vector': {&You again. Come to cross me off, or add me back on?|Back. Still boring, I promise.}
     }

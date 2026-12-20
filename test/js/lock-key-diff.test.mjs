@@ -9,9 +9,10 @@ import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, rmSync, utimesSync } from 'node:fs';
 import { tmpdir } from 'node:os';
+import { rubySync } from './helpers/ruby-preload.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '../..');
-const ruby = spawnSync('ruby', ['--version']);
+const ruby = rubySync(['--version']);
 const skip = ruby.status !== 0 && 'ruby not found';
 const tool = join(root, 'scripts/lock_key_diff.rb');
 const env = { ...process.env, LANG: 'C.UTF-8' };
@@ -62,7 +63,7 @@ function fixture(fn) {
             const later = new Date(Date.now() + 2000);
             utimesSync(gj, later, later);
         };
-        const run = (...args) => spawnSync('ruby', [tool, erb, ...args], { encoding: 'utf8', env });
+        const run = (...args) => rubySync([tool, erb, ...args], { encoding: 'utf8', env });
         fn({ dir, erb, gj, base, write, run });
     } finally { rmSync(dir, { recursive: true, force: true }); }
 }
@@ -575,7 +576,7 @@ test('corpus: every required task of m01 to m10 has a requiredContent room', { s
         [File.basename(File.dirname(erb)), LockKeyDiff.required_task_ids(sc).map { |t| t['taskId'] } - placed]
       end
       STDOUT.puts JSON.generate(out)`;
-    const r = spawnSync('ruby', ['-e', script], { encoding: 'utf8', env, maxBuffer: 1 << 26 });
+    const r = rubySync(['-e', script], { encoding: 'utf8', env, maxBuffer: 1 << 26 });
     assert.equal(r.status, 0, r.stderr);
     const out = JSON.parse(r.stdout.trim().split('\n').pop());
     assert.equal(Object.keys(out).length, 10, Object.keys(out).join(', '));

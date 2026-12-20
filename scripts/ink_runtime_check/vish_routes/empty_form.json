@@ -1,0 +1,33 @@
+{
+ "globals": {},
+ "steps": [
+  {
+   "note": "Form left empty: a no-bother line, back to the hub"
+  },
+  {
+   "answer": {
+    "helpdesk": ""
+   }
+  },
+  {
+   "talk": "line",
+   "knot": "desk_call",
+   "picks": [
+    "password reset",
+    "everything"
+   ]
+  },
+  {
+   "said": [
+    "No bother"
+   ]
+  },
+  {
+   "choices": {
+    "has": [
+     "password reset"
+    ]
+   }
+  }
+ ]
+}

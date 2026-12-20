@@ -8,15 +8,16 @@ import { spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
+import { rubySync } from './helpers/ruby-preload.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '../..');
-const ruby = spawnSync('ruby', ['--version']);
+const ruby = rubySync(['--version']);
 const skip = ruby.status !== 0 && 'ruby not found';
 
 function render() {
     const script = `require 'json'; require ${JSON.stringify(join(root, 'lib/break_escape/scenario_binding'))}
       puts BreakEscape::ScenarioBinding.render(File.read(${JSON.stringify(join(root, 'scenarios/m08_the_mole/scenario.json.erb'))}), {})`;
-    const r = spawnSync('ruby', ['-e', script], { encoding: 'utf8', env: { ...process.env, LANG: 'C.UTF-8' }, maxBuffer: 64 * 1024 * 1024 });
+    const r = rubySync(['-e', script], { encoding: 'utf8', env: { ...process.env, LANG: 'C.UTF-8' }, maxBuffer: 64 * 1024 * 1024 });
     assert.equal(r.status, 0, r.stderr);
     return JSON.parse(r.stdout);
 }
@@ -51,8 +52,8 @@ test('the five bystander latches are declared false', { skip }, () => {
 });
 
 const hax = () => npc('agent_0x99').eventMappings;
-// The USB-decode texts (m08-friction), the two blind-fix texts, the five PX fix 1 texts and the two PX R1 n4 next-step texts sit after the delta block, so the delta tail ends eleven before the last.
-const tail = () => hax().slice(-25, -11);
+// The USB-decode texts (m08-friction), the two blind-fix texts, the five PX fix 1 texts, the two PX R1 n4 next-step texts and the three PX R2 mappings sit after the delta block, so the delta tail ends fourteen before the last.
+const tail = () => hax().slice(-33, -19);
 
 test('HaX last fourteen mappings: ten latches, two watch texts, two setters, in order', { skip }, () => {
     const t = tail();
@@ -92,7 +93,7 @@ test('HaX last fourteen mappings: ten latches, two watch texts, two setters, in 
 test('the new mappings are HaX last entries, after the locker-breach mapping', { skip }, () => {
     const m = hax();
     const lockerIdx = m.findIndex((x) => x.eventPattern === 'global_variable_changed:locker_breach_logged');
-    assert.equal(lockerIdx, m.length - 26);
+    assert.equal(lockerIdx, m.length - 34);
 });
 
 const credits = () => all((o) => typeof o.text === 'string' && typeof o.condition === 'string' && /_hostile/.test(o.condition)).map(({ o }) => o);

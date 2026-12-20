@@ -8,9 +8,10 @@ import { mkdtempSync, mkdirSync, writeFileSync, rmSync, existsSync } from 'node:
 import { tmpdir } from 'node:os';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
+import { rubySync } from './helpers/ruby-preload.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '../..');
-const ruby = spawnSync('ruby', ['--version']);
+const ruby = rubySync(['--version']);
 const skip = ruby.status !== 0 && 'ruby not found';
 
 function fixture(lamps) {
@@ -34,7 +35,7 @@ function output(lamps) {
     const file = join(sdir, 'scenario.json.erb');
     writeFileSync(file, JSON.stringify(fixture(lamps)));
     writeFileSync(join(sdir, 'mission.json'), JSON.stringify({ display_name: 'F', description: 'F.', difficulty_level: 1, secgen_scenario: null }));
-    const r = spawnSync('ruby', [join(root, 'scripts/validate_scenario.rb'), file, '--no-graph', '--no-lint', '--skip-ink', '--no-known-failures'],
+    const r = rubySync([join(root, 'scripts/validate_scenario.rb'), file, '--no-graph', '--no-lint', '--skip-ink', '--no-known-failures'],
       { encoding: 'utf8', env: { ...process.env, LANG: 'C.UTF-8' }, cwd: root });
     return { status: r.status, stdout: r.stdout || '', stderr: r.stderr || '' };
   } finally { rmSync(dir, { recursive: true, force: true }); }

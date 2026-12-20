@@ -36,13 +36,13 @@ test('PIN device: briefing carries no line, the dossier does, no choice credits 
     const ink = read('ink/m08_director_netherton.ink');
     assert.doesNotMatch(ink, /ATHENA says he never signed/);
     assert.doesNotMatch(ink, /ATHENA's log has his PIN device/);
-    assert.match(ink, /Too calm, and his PIN device is still signed out/);
+    assert.match(ink, /Nightshade. Too calm. Too steady./); // R2 slice 2 (m13): the PIN clause had no source
     const brief = read('ink/m08_opening_briefing.ink');
     assert.doesNotMatch(brief, /PIN device/);
     assert.match(ERB, /Flag: a PIN device signed out since St\. Catherine's, never returned/);
     const conf = read('ink/m08_nightshade_confrontation.ink');
     assert.doesNotMatch(conf, /ATHENA still has it signed out/);
-    assert.match(conf, /It's still signed out to you/);
+    assert.doesNotMatch(conf, /signed out to you/); // R2 slice 2 (m13)
 });
 
 test('early tells no longer name the lab or the ideology', () => {

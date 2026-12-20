@@ -100,6 +100,9 @@ test('B1: words for the non-visual path give no count and no verdict', () => {
 test('B1: every same-class decoy differs from the lift, whatever skip was needed', () => {
     const names = ['Jesse Tran', 'Noor Haddad', 'Owen Gallagher', 'Voltage', 'Cipher', 'Bob', 'Relay', 'Alice', 'Static', 'Security Guard', 'David Torres', 'Robert Vance'];
     let n = 0;
+    // generatePrint is seeded per (owner, pattern), so the 36 decoy prints are deterministic: build each once.
+    const decoys = new Map();
+    for (const nm of names) for (const dp of ['loop', 'whorl', 'arch']) decoys.set(`${nm}|${dp}`, generatePrint({ owner: nm, pattern: dp }));
     for (const owner of ['Margaret Sorensen', 'David Torres', 'Alice', 'Static']) {
         const pattern = patternForOwner(owner);
         for (const obj of ['a', 'b', 'c', 'mug_1']) {
@@ -109,7 +112,7 @@ test('B1: every same-class decoy differs from the lift, whatever skip was needed
                 const { lift: lm } = F.pickLiftMarks(lift, card, count);
                 const liftF = F.featuresOf(lift, lm);
                 for (const nm of names) for (const dp of ['loop', 'whorl', 'arch']) {
-                    const d = generatePrint({ owner: nm, pattern: dp });
+                    const d = decoys.get(`${nm}|${dp}`);
                     const marks = F.pickDecoyMarks(liftF, d, count);
                     if (dp === pattern && lm.length) { assert.equal(F.compareFeatures(liftF, F.featuresOf(d, marks)).match, false, `${owner}/${obj}/${nm}/${dp}`); n++; }
                 }

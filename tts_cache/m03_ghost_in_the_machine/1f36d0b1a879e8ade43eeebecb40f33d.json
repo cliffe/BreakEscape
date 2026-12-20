@@ -1,0 +1,13 @@
+{
+  "key": "1f36d0b1a879e8ade43eeebecb40f33d",
+  "npc": "narrator",
+  "text": "A SAFETYNET team collected her quietly after the staff had gone.",
+  "voice": "Algenib",
+  "style": "Cinematic noir detective voice over narrator.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m03_ghost_in_the_machine",
+  "source": "generate",
+  "generated": "2026-12-20",
+  "recorded_at": "2026-12-20T00:57:40Z"
+}

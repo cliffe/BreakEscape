@@ -1,0 +1,7 @@
+{"steps":[
+{"note": "m46 t14 control: Sterling not KO'd, same state. The call still points at her office (one pointer)."},
+{"set": {"briefing_played": true, "clone_call_done": true, "mission_phase": "act2_infiltration", "flag_distcc_submitted": true, "night_confrontation_ready": true, "danny_fate": "protected", "draft_seen": false, "roster_seen": false, "usb_seen": false, "sterling_clock_armed": false, "sterling_gone": false, "victoria_ko": false, "exec_wing_night": true}},
+{"talk": "phone", "knot": "m2_revelation_call", "picks": ["Direct chain", "I'll get everything"]},
+{"said": ["Her office is next. The paper trail's in there."], "notSaid": ["I'll send you the next name", "Get to the conference room", "She's leaving. Move now."]},
+{"maxRun": 9}
+]}

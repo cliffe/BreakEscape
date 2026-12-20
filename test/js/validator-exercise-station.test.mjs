@@ -10,10 +10,11 @@ import { readFileSync, mkdtempSync, mkdirSync, writeFileSync, rmSync } from 'nod
 import { tmpdir } from 'node:os';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
+import { rubySync } from './helpers/ruby-preload.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '../..');
 const scenario = () => JSON.parse(readFileSync(join(root, 'scenarios/test_exercise_station/scenario.json.erb'), 'utf8'));
-const ruby = spawnSync('ruby', ['--version']);
+const ruby = rubySync(['--version']);
 const skip = ruby.status !== 0 && 'ruby not found';
 const env = { ...process.env, LANG: 'C.UTF-8' };
 
@@ -21,7 +22,7 @@ function check(json) {
   const script = `require ${JSON.stringify(join(root, 'scripts/validate_social.rb'))}
     json = JSON.parse(${JSON.stringify(JSON.stringify(json))})
     puts JSON.generate(ValidateSocial.check(json, repo_root: ${JSON.stringify(root)}))`;
-  const r = spawnSync('ruby', ['-e', script], { encoding: 'utf8', env });
+  const r = rubySync(['-e', script], { encoding: 'utf8', env });
   assert.equal(r.status, 0, r.stderr);
   return JSON.parse(r.stdout.trim().split('\n').pop());
 }
@@ -220,7 +221,7 @@ test('the schema accepts showIf and feedback on both chip kinds and rejects a ba
     json = JSON.parse(${JSON.stringify(JSON.stringify(json))})
     puts JSON.generate(JSON::Validator.fully_validate(schema, json, strict: false))`;
   const errors = (json) => {
-    const r = spawnSync('ruby', ['-e', script(json)], { encoding: 'utf8', env });
+    const r = rubySync(['-e', script(json)], { encoding: 'utf8', env });
     assert.equal(r.status, 0, r.stderr);
     return JSON.parse(r.stdout.trim().split('\n').pop());
   };
@@ -243,7 +244,7 @@ test('the schema accepts showIf and feedback on both chip kinds and rejects a ba
 });
 
 test('the CLI accepts the fixture and the schema knows the new keys', { skip }, () => {
-  const run = (path) => spawnSync('ruby', ['scripts/validate_scenario.rb', path, '--strict-social', '--no-graph', '--skip-ink'],
+  const run = (path) => rubySync(['scripts/validate_scenario.rb', path, '--strict-social', '--no-graph', '--skip-ink'],
     { cwd: root, encoding: 'utf8', env });
   const clean = run('scenarios/test_exercise_station/scenario.json.erb');
   assert.equal(clean.status, 0, clean.stdout + clean.stderr);
@@ -259,7 +260,7 @@ test('the schema rejects a bad exercise, a bad openMinigame and a bad videoCall'
     json = JSON.parse(${JSON.stringify(JSON.stringify(json))})
     puts JSON.generate(JSON::Validator.fully_validate(schema, json, strict: false))`;
   const errors = (json) => {
-    const r = spawnSync('ruby', ['-e', script(json)], { encoding: 'utf8', env });
+    const r = rubySync(['-e', script(json)], { encoding: 'utf8', env });
     assert.equal(r.status, 0, r.stderr);
     return JSON.parse(r.stdout.trim().split('\n').pop());
   };
@@ -337,7 +338,7 @@ test('an ink #trigger_minigame:exercise-station tag checks the picked_ globals, 
       mutate(sc);
       const script = `require ${JSON.stringify(join(root, 'scripts/validate_scenario.rb'))}
         puts JSON.generate(check_recurring_bugs(JSON.parse(STDIN.read), ${JSON.stringify(repo)}))`;
-      const r = spawnSync('ruby', ['-e', script], { input: JSON.stringify(sc), encoding: 'utf8', env });
+      const r = rubySync(['-e', script], { input: JSON.stringify(sc), encoding: 'utf8', env });
       assert.equal(r.status, 0, r.stderr);
       return JSON.parse(r.stdout.trim().split('\n').pop()).filter((m) => /picked_/.test(m));
     } finally {
@@ -374,7 +375,7 @@ test('the schema accepts prefilled on both chip kinds and rejects a non-boolean'
     json = JSON.parse(${JSON.stringify(JSON.stringify(json))})
     puts JSON.generate(JSON::Validator.fully_validate(schema, json, strict: false))`;
   const errors = (json) => {
-    const r = spawnSync('ruby', ['-e', script(json)], { encoding: 'utf8', env });
+    const r = rubySync(['-e', script(json)], { encoding: 'utf8', env });
     assert.equal(r.status, 0, r.stderr);
     return JSON.parse(r.stdout.trim().split('\n').pop());
   };

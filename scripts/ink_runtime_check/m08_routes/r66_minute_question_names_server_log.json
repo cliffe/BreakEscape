@@ -1,0 +1,8 @@
+{ "steps": [
+{ "note": "PX R2 slice 2 R1 fix (m20): with the box's root log in hand and no timeline read, the Director's minute question points at the server log." },
+{"talk": "briefing"},
+{"set": {"briefing_played": true, "found_badge_audit": true, "found_access_logs": true, "nightshade_audit_confirmed": true}},
+{"talk": "netherton", "picks": ["Say it", "I'm ready"]},
+{"talk": "netherton", "picks": ["I can name the leak", "Nightshade."]},
+{"said": ["The server log has it"], "notSaid": ["break room has it"]}
+] }
