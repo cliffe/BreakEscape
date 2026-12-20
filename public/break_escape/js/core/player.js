@@ -14,7 +14,7 @@ import {
 } from '../utils/constants.js';
 import { ensureCharacterTexture } from '../systems/character-textures.js';
 import { playerTalkPath, syncScenarioPlayer } from '../utils/player-avatar.js';
-import { insertDoorwayWaypoints, directWalkStall, directWalkNextLeg, walkNoProgressArrived, doorCatchVelocity } from '../systems/path-doorways.js';
+import { insertDoorwayWaypoints, directWalkStall, directWalkNextLeg, directWalkForMove, shortcutLosOpts, walkNoProgressArrived, doorCatchVelocity } from '../systems/path-doorways.js';
 import { openModalCount } from '../ui/modal-stack.js';
 
 export let player = null;
@@ -800,7 +800,7 @@ export function movePlayerToPoint(x, y, opts = null) {
     if (!replan) { moveSerial++; lastMoveTarget = { x, y }; }
     if (!replan) window.seating?.onMoveIntent(); // a static chair: hop off first
     playerLosOpts = opts?.avoidNpcs ? { avoidNpcs: true } : null;
-    directWalk = { armed: false, hist: [], replanned: replan, replans: replan ? (directWalk.replans || 0) : 0 };
+    directWalk = directWalkForMove(directWalk, replan);
     // A stall replan keeps the walk's own arrival (R2 m1); a fresh walk sets it.
     if (!replan) walkArrival = opts?.arrival > 0 ? Math.min(opts.arrival, ARRIVAL_THRESHOLD) : ARRIVAL_THRESHOLD;
     const worldBounds = gameRef.physics.world.bounds;
@@ -1415,15 +1415,15 @@ function updatePlayerMouseMovement() {
     if (playerFollowingPath && playerFinalGoal && !pinnedAhead) {
         const pm  = window.pathfindingManager;
         if (pm && pm.hasPlayerLineOfSight(px, py, playerFinalGoal.x, playerFinalGoal.y,
-                [targetPoint, ...playerPath.slice(playerPathIndex)], playerLosOpts)) {
+                [targetPoint, ...playerPath.slice(playerPathIndex)], shortcutLosOpts(directWalk, playerLosOpts))) {
             targetPoint = playerFinalGoal;
             playerFinalGoal = null;
             playerPath = [];
             playerPathIndex = 0;
             playerFollowingPath = false;
             // The straight leg now gets the stall watch too: a moving NPC's contact waits, then
-            // replans once, instead of ending the walk with a toast
-            // (a fresh leg gets its own replan; the tap's total is capped, see directWalkNextLeg)
+            // replans, instead of ending the walk. A fresh leg gets its own replan; the tap's total is
+            // capped (directWalkNextLeg), and the tap watchers say why if it still stops short.
             directWalk = directWalkNextLeg(directWalk);
             if (window.pathfindingDebug) console.log(`✂️ LOS shortcut to final goal (${targetPoint.x.toFixed(0)},${targetPoint.y.toFixed(0)})`);
         }
@@ -1559,9 +1559,8 @@ function updatePlayerMouseMovement() {
     // A straight walk from movePlayerToPoint first watches for a stall: line of sight was checked
     // once, against fixed bodies, and a chair turns solid when its sitter mounts (R1 m4). With
     // under a third of the free-walk gain over DIRECT_WALK_STALL_MS (wall time, so a 360 Hz display is no different) it replans through the grid
-    // once; blocked on one axis while sliding along a wall still gains ground, so that walk goes on.
-    // After the replan a contact stops it as before.
-    let stalledStop = false;
+    // (up to DIRECT_WALK_MAX_REPLANS per tap); blocked on one axis while sliding along a wall still gains ground, so that walk goes on.
+    // Once the replans are spent a contact stops it as before; the tap watchers explain the stop.
     if (!playerFollowingPath && !holdWalkActive && directWalk.armed) {
         const verdict = directWalkStall(directWalk, { blocked: player.body.blocked.none === false, dist: Math.sqrt(distanceSq), now: gameRef?.loop?.time ?? performance.now() }, { speed: MOVEMENT_SPEED });
         if (verdict === 'wait') return;
@@ -1573,15 +1572,8 @@ function updatePlayerMouseMovement() {
             movePlayerToPoint(goal.x, goal.y, { avoidNpcs: !!playerLosOpts?.avoidNpcs, replan: true });
             return;
         }
-        stalledStop = verdict === 'stop' && distanceSq > ARRIVAL_THRESHOLD * ARRIVAL_THRESHOLD;
     }
     if (!playerFollowingPath && !holdWalkActive && player.body.blocked.none === false) {
-        // A contact after the replans are spent ends the walk short of the goal: say so, as a tap's
-        // stopped-short watcher does, rather than stand there silent. The same text a tap's watcher
-        // raises moments later shows once (notifications.js findShownDuplicate).
-        if (stalledStop) {
-            window.gameAlert?.("Can't reach it from here.", 'info', '', 2500, { low: true });
-        }
         isMoving = false;
         playerPath = [];
         playerPathIndex = 0;

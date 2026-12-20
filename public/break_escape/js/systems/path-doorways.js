@@ -232,6 +232,23 @@ export function directWalkNextLeg(st, max = DIRECT_WALK_MAX_REPLANS) {
 }
 
 /**
+ * The stall-watch state a movePlayerToPoint call starts with. A fresh tap starts at zero replans; a
+ * replan (opts.replan) is the same tap, so it carries the count the stalled leg just raised.
+ */
+export function directWalkForMove(prev, replan) {
+    return { armed: false, hist: [], replanned: !!replan, replans: replan ? (prev?.replans || 0) : 0 };
+}
+
+/**
+ * Line-of-sight options for the shortcut check while following a route. After the tap has replanned the
+ * route was built round bodies, so the shortcut must not cut back through them (the fresh leg would walk
+ * straight into the NPC the replan avoided). The first leg keeps the walk's own options.
+ */
+export function shortcutLosOpts(st, losOpts) {
+    return (st?.replans || 0) > 0 ? { ...(losOpts || {}), avoidNpcs: true } : losOpts;
+}
+
+/**
  * The tight arrival's no-progress stop (movePlayerToPoint opts.arrival, R2 m2). A walk with an arrival radius
  * under the normal one can sit inside one frame step at 30 fps or less (7.5px a frame at the 20 fps headless
  * throttle), so the feet overshoot and re-aim for ever. It ends once the distance to the FINAL target stops

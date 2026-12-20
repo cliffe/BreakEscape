@@ -1,12 +1,12 @@
 // Far-tap `replanned` carry-over (EH1): the line-of-sight shortcut after a stall replan starts a fresh
 // straight leg. It used to inherit replanned:true, so the next contact on that leg returned 'stop' and
-// ended the walk silently. A fresh leg now gets its own replan, capped per tap, and a final stop says so.
+// ended the walk silently. A fresh leg now gets its own replan, capped per tap; the tap watchers explain a final stop.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { directWalkStall, directWalkNextLeg, DIRECT_WALK_MAX_REPLANS, DIRECT_WALK_STALL_MS }
+import { directWalkStall, directWalkNextLeg, directWalkForMove, shortcutLosOpts, DIRECT_WALK_MAX_REPLANS, DIRECT_WALK_STALL_MS }
     from '../../public/break_escape/js/systems/path-doorways.js';
 
 const js = join(dirname(fileURLToPath(import.meta.url)), '../../public/break_escape/js');
@@ -73,17 +73,52 @@ test('a free walk never touches the count, and a hitch with free motion afterwar
     assert.ok(DIRECT_WALK_STALL_MS > 0);
 });
 
-test('player.js wiring: the shortcut uses directWalkNextLeg, replans carry through a replan call, a final stop toasts', () => {
+test('a fresh tap resets the count to 0; a replan carries it', () => {
+    const spent = { armed: true, hist: [], replanned: true, replans: 2 };
+    const fresh = directWalkForMove(spent, false);
+    assert.equal(fresh.replans, 0);
+    assert.equal(fresh.replanned, false);
+    assert.equal(fresh.armed, false);
+    const carried = directWalkForMove(spent, true);
+    assert.equal(carried.replans, 2);
+    assert.equal(carried.replanned, true);
+    assert.equal(directWalkForMove(undefined, true).replans, 0);
+});
+
+test('the real chain: stall, rebuild through directWalkForMove, shortcut leg, stall ... ends at the cap, count never lost', () => {
+    let st = directWalkForMove(null, false);
+    st.armed = true;
+    const clock = { now: 1000, dist: 300 };
+    let replans = 0, stopped = false;
+    for (let i = 0; i < 20 && !stopped; i++) {
+        const v = stallUntilVerdict(st, clock);
+        if (v === 'replan') {
+            replans++;
+            assert.equal(st.replans, replans, 'the stall raised the count on the live object');
+            st = directWalkForMove(st, true);          // movePlayerToPoint({ replan: true })
+            assert.equal(st.replans, replans, 'the rebuild carries it');
+            st = directWalkNextLeg(st);                // the LOS shortcut leg
+        } else { assert.equal(v, 'stop'); stopped = true; }
+        clock.dist -= 10;
+    }
+    assert.equal(stopped, true);
+    assert.equal(replans, DIRECT_WALK_MAX_REPLANS);
+});
+
+test('after a replan the shortcut avoids NPC bodies; the first leg keeps the walk options', () => {
+    assert.equal(shortcutLosOpts({ replans: 0 }, null), null);
+    assert.deepEqual(shortcutLosOpts({ replans: 0 }, { avoidNpcs: true }), { avoidNpcs: true });
+    assert.deepEqual(shortcutLosOpts({ replans: 1 }, null), { avoidNpcs: true });
+    assert.deepEqual(shortcutLosOpts({ replans: 2 }, { avoidNpcs: true }), { avoidNpcs: true });
+    assert.equal(shortcutLosOpts(undefined, null), null);
+});
+
+test('player.js wiring: helpers are used, and the engine adds no toast of its own', () => {
     const src = readFileSync(join(js, 'core/player.js'), 'utf8');
+    assert.match(src, /directWalk = directWalkForMove\(directWalk, replan\);/);
     assert.match(src, /directWalk = directWalkNextLeg\(directWalk\);/);
+    assert.match(src, /shortcutLosOpts\(directWalk, playerLosOpts\)/);
     assert.doesNotMatch(src, /replanned: directWalk\.replanned/);
-    assert.match(src, /replanned: replan, replans: replan \? \(directWalk\.replans \|\| 0\) : 0/);
-    assert.match(src, /stalledStop = verdict === 'stop'/);
-    const stopBlock = src.indexOf('if (stalledStop) {');
-    const silentStop = src.indexOf('if (!playerFollowingPath && !holdWalkActive && player.body.blocked.none === false)');
-    assert.ok(silentStop > 0 && stopBlock > silentStop, 'the toast is inside the contact stop');
-    assert.match(src.slice(stopBlock, stopBlock + 300), /Can't reach it from here\./);
-    // the tap watcher's own toast reads the same, and the notification layer shows one copy
-    const game = readFileSync(join(js, 'core/game.js'), 'utf8');
-    assert.match(game, /"Can't reach it from here\."/);
+    assert.doesNotMatch(src, /stalledStop/);
+    assert.doesNotMatch(src, /Can't reach it from here/);
 });
