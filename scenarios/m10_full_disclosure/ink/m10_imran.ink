@@ -44,9 +44,12 @@ VAR imran_names_said = false // R2-m6: the bench-log line has been said once on 
 }
 Imran Siddiqui: Read what's pinned over my bench. Then tell me which side's worse.
 + {casualty_sheet_read} [Someone corrected that sheet upwards, and he signed the old number.]
+    // R5 m14: only the two picks where he explains the sheet set the flag that completes the casualty task.
+    ~ imran_sheet_explained = true
     Imran Siddiqui: I saw the scribble. I thought it was somebody being clever.
     -> imran_margin
 + {not casualty_sheet_read} [I haven't read it yet. Tell me.]
+    ~ imran_sheet_explained = true
     Imran Siddiqui: Casualties. His own sums, in thousands. I build casings. Somebody else decides what goes in them.
     -> imran_margin
 + [Whatever that sheet says, it's people. You'd be building it.]
@@ -54,7 +57,6 @@ Imran Siddiqui: Read what's pinned over my bench. Then tell me which side's wors
     -> imran_margin
 
 = imran_margin
-~ imran_sheet_explained = true
 Imran Siddiqui: There's something else written in the margin, on a strip. Not plain English. Somebody here didn't like his sums either.
 ~ imran_heard = true
 -> imran_decide

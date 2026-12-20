@@ -377,10 +377,7 @@ Narrator: Netherton comes down the line of vans with a tablet under his arm.
 + [What did it cost, sir?]
 + [(Let him talk.)]
 -
-{ ending == "lethal" and purge_disarmed:
-    Director Magnus Netherton: The purge was already off. I will put that first.
-    Director Magnus Netherton: The cells have gone quiet since. They have a martyr now. Quiet is worse.
-}
+// R5 t5: the "purge was already off" branch is gone; Fire after the disarm now ends executed, so lethal is never disarmed.
 { ending == "lethal" and not purge_disarmed:
     Director Magnus Netherton: He reached. I will put that first.
     Director Magnus Netherton: The cells have gone quiet since. They have a martyr now. Quiet is worse.
@@ -408,6 +405,9 @@ Narrator: Netherton comes down the line of vans with a tablet under his arm.
 // The head start, the bait's catch and the trace. Shared with the executed
 // ending, which hears the same numbers.
 === numbers_core ===
+// R5 t10: the cost of "Go home. Keep your phone." (HaX said it at the bench). Only where Imran's own menu was used:
+// on the follows-Gary path Gary's pick writes talked_round and HaX never said it.
+~ temp imran_own = not (m02_completed and not m02_gary_protected and not m02_exposed_hospital and not gary_ko and gary_outcome != "ko")
 {
 - head_start_out == "both":
     Director Magnus Netherton: Two cells have it. We will be finding out which entries for a year.
@@ -423,6 +423,9 @@ Narrator: Netherton comes down the line of vans with a tablet under his arm.
 }
 { share_zero_day == "traced":
     Director Magnus Netherton: We followed Zero Day's share. Four buyers, and one of them was careless.
+}
+{ imran_outcome == "talked_round" and imran_own:
+    Director Magnus Netherton: Imran's supplier is still out there. His number went home with him.
 }
 // R36 (VM weave): HaX names the night's own technical arc once, for every ending that hears the numbers.
 { ending != "executed":
@@ -701,6 +704,10 @@ Director Magnus Netherton: Take 0x00 to the second van. Nobody talks to them bef
     Narrator: In the van, your phone lights three times. Two numbers with no name, which you don't open. Then HaX.
 - else:
     Narrator: In the van, your phone lights twice. A number with no name, which you don't open. Then HaX.
+}
+// R5 m11: "Ask me at six" is a cost of the shot on this ending.
+{ hax_rest_promised:
+    Narrator: 'I was going to tell you about the night he left. Not now.'
 }
 #set_global:six_done:true
 #set_global:closing_done:true

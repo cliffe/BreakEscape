@@ -18,6 +18,7 @@ VAR tess_recap_said = false // L3-3: the which-answers-landed recap is said once
 VAR tess_bridge = false     // true only on the first pass through exch_bridge
 VAR tess_count_said = false // I6: HaX says once that Seattle's count keeps running on an excursion
 VAR tess_console_said = false // I19: the console argument is said once, a reopen gets "Well?"
+VAR tess_early_passed = false // R5 m8: set on the two early-check picks; the engine lets them through only once the player has answered "Go on now"
 
 === start ===
 -> core_router
@@ -266,7 +267,9 @@ agent_0x99: Our vault's line is open from here, so whatever you decide reaches o
 // Early: "End the mission now" records the open objectives as agreed but commits nothing, so a
 // WREN fight still to come keeps its hostile; the later #ending_check choices find nothing to ask.
 + [Go on, then. #ending_check:early]
+    ~ tess_early_passed = true
 + [Step away from the console first. #ending_check:early]
+    ~ tess_early_passed = true
     Dr Adrian Tesseract: No. But I'll keep my hand where you can see it.
 + [Not yet. I want to finish something.]
     // Dialogue R2 m1 / scenario design R2 n1: not "I'll keep." twice; reuses his arrival line.
@@ -756,8 +759,6 @@ Dr Adrian Tesseract: That's the price again. I've moved on to why.
     Dr Adrian Tesseract: Then I'm late. Someone still has to do it.
 - exchange_2 == "record":
     Dr Adrian Tesseract: Then it can be done without bodies. Someone still has to make them do it.
-- else:
-    Dr Adrian Tesseract: Then let me tell you who pays.
 }
 Dr Adrian Tesseract: When I taught, I let students fail and explained afterwards. Tonight there's no afterwards, and I'd rather the blame was mine than yours.
 { m07_architect_echo_heard:
@@ -787,7 +788,7 @@ Dr Adrian Tesseract: Last. Who does the hurting, if not me?
 + [Hundreds die at six. That makes you a murderer.]
     ~ exchange_3 = "miss"
     -> ko_sting ->
-    Dr Adrian Tesseract: Call me what you like. I asked who does the hurting.
+    Dr Adrian Tesseract: Call me what you like. You still haven't said who does it instead.
     -> exch_3_done
 // slot 2: HaX, by her answer in Helena > plain decoy
 + { speaker } [HaX. You're on speaker.]
@@ -1335,7 +1336,8 @@ Director Magnus Netherton: Then nobody has it, and nobody fixes anything either.
     ~ media_story_ran = m07_completed and m07_team_assignment != "fracture"
     ~ ending = "scorched"
     -> ending_scorched
-+ [Not yet. I want to finish something.]
+// R5 m8: hidden once the early ending check was answered "Go on now"; the warning said there is no coming back.
++ { not tess_early_passed } [Not yet. I want to finish something.]
     Dr Adrian Tesseract: I'll be here.
     -> loose_ends(true) ->
     { not tess_count_said and not release_stopped and not release_fired:
@@ -1522,7 +1524,7 @@ Director Magnus Netherton: Send ours to the vendors, and two operations go dark.
 { ending != "" or not tess_reaching:
     -> core_router
 }
-agent_0x99: Purge is off. He can't seal the room now. Your call.
+agent_0x99: Purge is off. He can't hurt anyone now. Take him in.
 -> reach.choose
 
 // R4 M1: Hold fire before the purge is off. The gun stays on him, HaX gets the purge off, arrest.
@@ -1536,7 +1538,7 @@ agent_0x99: Purge is off. He can't seal the room.
 
 // R4 M3: Fire after HaX said the purge is off. He was no longer a threat.
 === reach_executed ===
-Narrator: The purge is off. He lets go of the dead key. His hands are empty, and he isn't a threat any more.
+Narrator: He lets go of the dead key. His hands are empty.
 -> ending_executed
 
 // MC §6.6 steps 2-4, word for word.
@@ -1566,6 +1568,7 @@ Narrator: His hands are empty and in plain sight. He isn't moving. If you fire n
     agent_0x99: That's it. He's done. #delivery: a breath out before the last sentence, relief
     Narrator: He takes his hand off the key and looks at it.
     Dr Adrian Tesseract: Ninety-nine.
+    Dr Adrian Tesseract: I wanted to see if you'd let them shoot. #delivery: after a pause, conceding, quieter
     Narrator: Then he holds out his wrists.
 - else:
     Narrator: He holds out his wrists before anyone asks.

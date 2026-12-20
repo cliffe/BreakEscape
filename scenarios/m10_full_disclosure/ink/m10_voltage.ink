@@ -221,7 +221,7 @@ Voltage (Critical Mass): Breaker row. Third from the left is the shutter. Leave 
 }
 {volt_e_seen:
     // R4-t9: "told you all I know" only once a talk has happened.
-    {volt_talk > 0 or volt_missed:
+    {volt_talk > 0:
         Voltage (Critical Mass): {&You came back. I've told you all I know. Go.|Still here. So's the shutter.}
     - else:
         Voltage (Critical Mass): Still here. So's the shutter.
