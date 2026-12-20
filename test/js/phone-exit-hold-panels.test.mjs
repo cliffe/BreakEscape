@@ -295,8 +295,10 @@ test('hold return: no story load, line replayed once, CALL ENDED with the same t
     // The new phone: params from the parent plus returnTo.params, as _startReturnTo merges them
     const m = reopened(c, { ...rp });
     const { i, state, timerEl } = m;
-    assert.equal(state.added.length, 1);
-    assert.equal(state.added[0][1], LINE, 'the last NPC line, once');
+    assert.equal(state.added.length, 2, 'the player choice line, then the exit line');
+    assert.equal(state.added[0][0], 'player');
+    assert.equal(state.added[0][1], 'Hi');
+    assert.equal(state.added[1][1], LINE, 'the last NPC line, once');
     assert.equal(i._endedByCall, true);
     assert.equal(i._noReopen, true, 'carried');
     assert.equal(i._callFinished, true, 'carried');
@@ -346,6 +348,35 @@ test('hold return: a call that is not ended still syncs the panel buttons', () =
     const m = minigame(c, { params: { panelReturn: true } });
     m.i._resumeExitHold([{ type: 'npc', text: LINE }]);   // exitHoldReturn absent: ended false
     assert.deepEqual(m.state.states, ['hold']);
+});
+
+// Return carries the player's last choice line back (subtitle only)
+test('hold return: the player line just before the exit line shows first, unvoiced, hold timing unchanged', () => {
+    const c = clock();
+    const longChoice = 'I would like to ask about the access logs from last Tuesday night, if that is all right. '.repeat(5);
+    const history = [{ type: 'npc', text: 'Earlier.' }, { type: 'player', text: longChoice }, { type: 'npc', text: 'No.' }];
+    const voiced = [];
+    const m = minigame(c, { params: { panelReturn: true, exitHoldReturn: { ended: true, noReopen: true, callFinished: true, timerText: '0:42' } } });
+    m.i.reopenWithCurrentGlobals = () => { throw new Error('story reloaded'); };
+    m.i._callVoice.speak = (...a) => { voiced.push(a); };
+    m.i._callVoice.tts.speak = (...a) => { voiced.push(a); };
+    m.i._resumeExitHold(history);
+    assert.deepEqual(m.state.added.map((a) => [a[0], a[1]]), [['player', longChoice], ['npc', 'No.']], 'player first, then the exit line');
+    assert.deepEqual(voiced, [], 'the player line is not voiced');
+    // Same hold as with the exit line alone: the 3 s floor, the long player line adds nothing
+    c.tick(1);
+    c.tick(2900);
+    assert.deepEqual(m.state.completed, [], '3 s floor on return');
+    c.tick(200);
+    assert.deepEqual(m.state.completed, [true], 'completes at the exit-line time, not a longer one');
+});
+
+test('hold return: with no player line before the exit line, only the exit line shows', () => {
+    const c = clock();
+    const none = reopened(c, {}, [{ type: 'npc', text: 'Hello.' }, { type: 'npc', text: LINE }]);
+    assert.deepEqual(none.state.added.map((a) => [a[0], a[1]]), [['npc', LINE]]);
+    const first = reopened(c, {}, [{ type: 'npc', text: LINE }]);
+    assert.deepEqual(first.state.added.map((a) => [a[0], a[1]]), [['npc', LINE]]);
 });
 
 // 9
@@ -541,8 +572,9 @@ test('real path: hold, Notepad note via addNote, X, _startReturnTo, openConversa
     assert.equal(second.i.params.exitHoldReturn, null, 'the merged exitHoldReturn was consumed by the real branch');
     assert.equal(second.i.params.suspended, false);
     assert.equal(second.i._noReopen, true); assert.equal(second.i._callFinished, true);
-    assert.equal(second.state.added.length, 1);
-    assert.equal(second.state.added[0][1], LINE);
+    assert.equal(second.state.added.length, 2);
+    assert.equal(second.state.added[0][1], 'Hi', 'the player choice line comes back first');
+    assert.equal(second.state.added[1][1], LINE);
     assert.ok(barClasses.has('call-ended'));
     assert.equal(second.timerEl.textContent, '0:42');
     assert.equal(window.gameState.notes.length, 1);

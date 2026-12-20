@@ -2950,8 +2950,8 @@ export class PhoneChatMinigame extends MinigameScene {
     /**
      * Back from the Notepad or the Casebook that was opened during an ended call's read hold
      * (params.exitHoldReturn, from _openPanelOverCall). The call is over and its story already rests on
-     * the home knot, so nothing is loaded: the call screen is rebuilt as it was (the exit line as a
-     * subtitle, CALL ENDED with the same time), the ringer flags are carried, and the hold is armed
+     * the home knot, so nothing is loaded: the call screen is rebuilt as it was (the player's last
+     * choice line, if one came just before, then the exit line, both as subtitles, CALL ENDED with the same time), the ringer flags are carried, and the hold is armed
      * again for at least RETURN_HOLD_MIN_MS. The press that closed the panel must not hang up this
      * screen, so the tap listeners arm on the next tick.
      */
@@ -2964,8 +2964,19 @@ export class PhoneChatMinigame extends MinigameScene {
         this._exitReadFloor = true;
         if (er.noReopen) this._noReopen = true;
         if (er.callFinished) this._callFinished = true;
-        const last = [...(conversationHistory || [])].reverse().find(m => m && m.type === 'npc' && m.text);
+        const history = conversationHistory || [];
+        let lastIdx = -1;
+        for (let k = history.length - 1; k >= 0; k--) {
+            if (history[k] && history[k].type === 'npc' && history[k].text) { lastIdx = k; break; }
+        }
+        const last = lastIdx >= 0 ? history[lastIdx] : undefined;
         if (last && this.ui?.isCallMode) {
+            // The player's choice just before the exit line comes back first, as a subtitle only: not
+            // voiced, not counted as typed, so the hold below is still timed on the exit line alone
+            const before = lastIdx > 0 ? history[lastIdx - 1] : null;
+            if (before && before.type === 'player' && before.text) {
+                this.ui.addMessage('player', before.text, true, before);
+            }
             this.ui.addMessage('npc', last.text, true, last);   // a subtitle only: nothing is spoken
             this._markLineTyped(last.text);
         }
