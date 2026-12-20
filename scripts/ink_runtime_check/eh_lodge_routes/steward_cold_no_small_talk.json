@@ -1,0 +1,26 @@
+{
+ "steps": [
+  {
+   "note": "steward: Cold hides small talk and the bag question (EH1 cold-talk)"
+  },
+  {
+   "set": {
+    "ded_l_steward_influence": -45,
+    "ded_l_steward_cold": true
+   }
+  },
+  {
+   "talk": "steward",
+   "knot": "hub",
+   "picks": []
+  },
+  {
+   "notSaid": [
+    "How's the night going"
+   ]
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}
