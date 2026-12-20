@@ -393,7 +393,7 @@ Apply on show and presence barks (`applyOnShow`, room-entry barks). The Marshal 
 
 Presence barks from out of view. The Long Hall (west of the Store) is twice the width of a normal room. The Caller stands at its far west end with a `room_entered:long_hall` bark (`delayMs: 3000`, `whenInView`, `onceOnly`, `applyOnShow` setting `caller_heard`). Read `window.gameState.globalVariables.caller_heard` before and after each step.
 9. Enter the Long Hall from the Store and stay by the door for 10 s. Expected: no bubble and no toast; `caller_heard` stays false.
-10. Walk west towards the Caller. Expected: once the Caller is on screen and within about 15 tiles, the bubble "Over here, by the far wall." shows once and `caller_heard` becomes true.
+10. Walk west towards the Caller. Expected: in a 1280x720 window, once the Caller is on screen (about 9–10 tiles away) and you are within 480 px, the bubble "Over here, by the far wall." shows once and `caller_heard` becomes true.
 11. Leave and come back. Expected: silence.
 12. In a fresh game, enter, wait 5 s by the door, then leave to the Store and come back and walk over. Expected: no toast at any point; the bubble shows once when the Caller comes into view.
 
