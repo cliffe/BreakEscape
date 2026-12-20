@@ -427,6 +427,36 @@
           ]
         },
         {
+          "id": "caller_once",
+          "displayName": "Caller Once",
+          "npcType": "phone",
+          "phoneId": "player_phone",
+          "storyPath": "scenarios/test_phone_calls/ink/caller_once.json",
+          "avatar": "assets/characters/agent_hax_headshot.png",
+          "voice": {
+            "name": "Kore",
+            "style": "A calm, businesslike phone contact. Consistent British accent. Short, even sentences.",
+            "language": "en-GB"
+          },
+          "currentKnot": "start",
+          "eventMappings": [
+            {
+              "eventPattern": "ring_once",
+              "conversationMode": "phone-chat",
+              "targetKnot": "once_call",
+              "ring": { "onMissed": "callback" },
+              "onceOnly": true
+            },
+            {
+              "eventPattern": "ring_once",
+              "conversationMode": "phone-chat",
+              "targetKnot": "later_call",
+              "ring": true,
+              "cooldown": 0
+            }
+          ]
+        },
+        {
           "id": "timed_caller",
           "displayName": "Timed Caller",
           "npcType": "phone",
@@ -861,6 +891,24 @@
             }
           ],
           "observations": "Lever: Replace (old then new)"
+        },
+        {
+          "type": "ups_cabinet1",
+          "id": "lever_once",
+          "name": "Lever: Once-only call, then a second",
+          "position": {
+            "x": 8,
+            "y": 4
+          },
+          "takeable": false,
+          "interactable": true,
+          "triggerOnInteract": [
+            {
+              "type": "emit_event",
+              "event_name": "ring_once"
+            }
+          ],
+          "observations": "Lever: Once-only call, then a second"
         },
         {
           "type": "ups_cabinet1",

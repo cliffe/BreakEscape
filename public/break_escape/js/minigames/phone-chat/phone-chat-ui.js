@@ -312,13 +312,17 @@ export default class PhoneChatUI {
         const { callNotesButton: notes, callCasebookButton: book, conversationView: view } = this.elements || {};
         if (!notes && !book) return;
         const bar = typeof document !== 'undefined' ? document.getElementById('call-status-bar') : null;
-        const barOff = !!bar && (bar.classList.contains('call-ended') || bar.classList.contains('call-dialling'));
         let state = typeof this.panelState === 'function' ? this.panelState() : 'ready';
+        // A call that closes itself keeps its buttons under CALL ENDED: 'busy' (disabled) until the exit
+        // line's clip is done, then 'hold' (live). Any other state under CALL ENDED is off.
+        const barOff = !!bar && (bar.classList.contains('call-dialling')
+            || (bar.classList.contains('call-ended') && state !== 'hold' && state !== 'busy'));
         if (barOff) state = 'off';
         if (state === 'ready' && view && !view.classList.contains('call-has-choices')) state = 'busy';
         const showBook = state !== 'off' && !!(typeof this.casebookHeld === 'function' && this.casebookHeld());
-        if (notes) { notes.hidden = state === 'off'; notes.disabled = state !== 'ready'; }
-        if (book) { book.hidden = !showBook; book.disabled = state !== 'ready'; }
+        const live = state === 'ready' || state === 'hold';
+        if (notes) { notes.hidden = state === 'off'; notes.disabled = !live; }
+        if (book) { book.hidden = !showBook; book.disabled = !live; }
         view?.classList.toggle('call-panel-buttons', state !== 'off');
         view?.classList.toggle('call-panel-casebook', showBook);
     }

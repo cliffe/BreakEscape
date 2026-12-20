@@ -35,7 +35,8 @@ function toastStub() {
     el.classList = { remove: (c) => el.classes.delete(c) };
     return { el, parent };
 }
-const phone = () => ({ currentMinigame: { _sceneType: 'phone-chat', params: {}, complete() {} } });
+// Opened during a fight: a phone opened in peace closes on the first hit (player-damage-interrupt.js)
+const phone = () => ({ currentMinigame: { _sceneType: 'phone-chat', _openedInFight: true, params: {}, complete() {} } });
 const wait = (ms) => new Promise(r => setTimeout(r, ms));
 
 test('m06 M1: the knockout hit takes the phone hit notice down', async () => {

@@ -1,0 +1,29 @@
+{
+ "steps": [
+  {
+   "note": "hargreaves: Cold hides small talk and the bag question (EH1 cold-talk)"
+  },
+  {
+   "set": {
+    "ded_l_hargreaves_influence": -45,
+    "ded_l_hargreaves_cold": true
+   }
+  },
+  {
+   "talk": "hargreaves",
+   "knot": "hub",
+   "picks": []
+  },
+  {
+   "notSaid": [
+    "studying",
+    "Why did you join",
+    "make of the lodge",
+    "tote"
+   ]
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

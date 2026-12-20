@@ -43,7 +43,8 @@ for (const [npc, topics] of Object.entries(SCOPE)) {
             assert.equal(lines[at + 1].trim(), `~ ${flag} = true`, 'first line of the knot sets the flag');
             const option = lines.find((l) => l.startsWith('+') && l.endsWith(`-> ${knot}`));
             assert.ok(option, 'hub option exists');
-            assert.ok(option.includes(`{not ${flag}}`), 'option gate uses the saved flag');
+            // Cold/Burned also hides the topic (EH1 cold-talk), so the saved flag may be followed by the cold gate.
+            assert.ok(option.includes(`{not ${flag}}`) || option.includes(`{not ${flag} and `), 'option gate uses the saved flag');
             assert.ok(!new RegExp(`\\b(not )?${knot}\\b[^\\]]*\\]`).test(option.split(']')[0]), 'no visit-count gate left in the option');
             // no condition anywhere reads the knot as a visit count
             for (const l of lines) if (/^\s*[+*{]|^\s*~/.test(l) && !l.includes(`-> ${knot}`)) assert.ok(!new RegExp(`[{ (]${knot}[ )}]`).test(l), `visit-count read of ${knot}: ${l}`);

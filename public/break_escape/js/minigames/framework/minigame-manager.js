@@ -188,6 +188,8 @@ export const MinigameFramework = {
             throw err;
         }
         this.currentMinigame._sceneType = sceneType;
+        // Whether a fight is on as it opens: a phone opened in peace closes on the first hit (player-damage-interrupt.js)
+        try { window.noteMinigameOpened?.(this.currentMinigame); } catch (e) { /* the hit close then treats it as opened in peace */ }
         // The player's phone pose for a phone-style minigame (systems/player-poses.js)
         try { window.playerPoses?.onMinigameStart?.(sceneType, params, this.currentMinigame); } catch (e) { /* cosmetic */ }
         this._updateBarkLayer();

@@ -14,7 +14,7 @@ const top = join(here, '..', '..');
 // The nested trains sort themselves against their own main: drop overrides exported for an outer train.
 // node --test sets NODE_TEST_CONTEXT=child-v8 in its children; a nested bin/test-js that inherits it prints
 // binary v8 output, so the summary gets no Files:/Failed: lines. Drop it too.
-const { TRAIN_CHECK_TIER: _t, TRAIN_TIER_BASE: _b, MAPDRIFT_BASE: _m, SHELL_X: _s, NODE_TEST_CONTEXT: _c, TRAIN_CHECK_SKIP_RAILS: _sr, TRAIN_CHECK_SKIP_JS: _sj, TRAIN_CHECK_SKIP_CORPUS: _sc, ...cleanEnv } = process.env;
+const { TRAIN_CHECK_TIER: _t, TRAIN_TIER_BASE: _b, MAPDRIFT_BASE: _m, SHELL_X: _s, NODE_TEST_CONTEXT: _c, TRAIN_CHECK_SKIP_RAILS: _sr, TRAIN_CHECK_SKIP_JS: _sj, TRAIN_CHECK_SKIP_CORPUS: _sc, TRAIN_TIER_GATE: _g, TRAIN_TIER_GATE_MAX_AGE: _ga, ...cleanEnv } = process.env;
 const env = { ...cleanEnv, PATH: `${dirname(process.execPath)}:${process.env.PATH}` };
 let root, repo;
 

@@ -96,7 +96,7 @@ test('phone-chat wiring: Esc, the back arrow and every story end honour disableC
 
 test('a hit closes a forced call (no Esc to fight back), but leaves an ordinary phone open', () => {
     let closed = 0;
-    const phone = (params) => ({ _sceneType: 'phone-chat', params, complete() { closed++; } });
+    const phone = (params) => ({ _sceneType: 'phone-chat', _openedInFight: true, params, complete() { closed++; } });
     const framework = (current) => ({ currentMinigame: current, forceCloseMinigame() {} });
     assert.equal(damage.closeMinigameOnDamage(5, { framework: framework(phone({})), notify: () => {} }), false);
     assert.equal(closed, 0);

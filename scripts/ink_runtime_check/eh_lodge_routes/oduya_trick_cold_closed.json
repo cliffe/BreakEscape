@@ -7,13 +7,14 @@
    "set": {
     "se_intel_lodge_oduya_trade": true,
     "ded_l_oduya_influence": -45,
-    "ded_l_oduya_cold": true
+    "ded_l_oduya_cold": true,
+    "oduya_trade_heard": true
    }
   },
   {
    "talk": "oduya",
    "knot": "hub",
-   "picks": ["book trade"]
+   "picks": []
   },
   {
    "notSaid": [
