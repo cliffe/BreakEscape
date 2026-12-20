@@ -70,10 +70,11 @@ module BreakEscape
       assert_equal true, @game.reload.player_state['serverClones'][EXEC_CARD_ID]['uidOnly']
     end
 
-    test 'an NPC not yet encountered, or not cloneable, is refused' do
+    test 'an NPC with no met record in a reached room is recorded at the clone (Gap B); one not cloneable is refused' do
       build('inventory' => [CLONER.dup], 'encounteredNPCs' => [])
       clone_card(JAKE_CARD_ID, npc_id: 'jake')
-      assert_response :forbidden
+      assert_response :success
+      assert_includes @game.reload.player_state['encounteredNPCs'], 'jake'
 
       data = AccessModelScenario.routes_scenario
       data['rooms']['finance']['npcs'].find { |n| n['id'] == 'jake' }['cloneable'] = false

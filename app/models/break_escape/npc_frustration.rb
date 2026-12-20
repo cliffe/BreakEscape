@@ -151,8 +151,8 @@ module BreakEscape
     def complete_npc_workaround!(npc_id:, index:, hand:, dropped: false, heard: false, room_id: nil, cut: false)
       npc_id = npc_id.to_s
       npc = scenario_room_npc(npc_id)
-      # 1. NPC known
-      return { status: :forbidden, body: { 'error' => 'unknown hand-over' } } unless npc && Array(player_state['encounteredNPCs']).include?(npc_id)
+      # 1. NPC known (Gap B: a player hand-over repairs a dropped met write; report_one! does not)
+      return { status: :forbidden, body: { 'error' => 'unknown hand-over' } } unless npc && npc_met_or_record!(npc_id)
 
       index = strict_int(index)
       hand = strict_int(hand)

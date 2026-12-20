@@ -3948,7 +3948,8 @@ module BreakEscape
           end
         end
 
-        @game.player_state['encounteredNPCs'] = (@game.player_state['encounteredNPCs'] + new_npcs).uniq
+        previous = @game.player_state['encounteredNPCs']
+        @game.player_state['encounteredNPCs'] = (previous + new_npcs).uniq
         # slice 9.2: metAt for an NPC that can fail. Its own rescue, so a resolver fault never
         # costs the encounter record (review R1 m4).
         begin
@@ -3956,7 +3957,16 @@ module BreakEscape
         rescue => e
           Rails.logger.error "[BreakEscape] note_npcs_met! failed: #{e.message}"
         end
-        @game.save!
+        # Gap B (R1 m4): a savepoint, so a real Postgres error in this write cannot abort the
+        # room GET's transaction (the response, the auto-unlock). A failed write is logged with
+        # the NPCs left unrecorded; the give, conversation, KO, clone and hand-over paths repair it.
+        begin
+          ActiveRecord::Base.transaction(requires_new: true) { @game.save! }
+        rescue StandardError => e
+          @game.player_state['encounteredNPCs'] = previous
+          Rails.logger.error "[BreakEscape] encounter write failed, left unrecorded: #{new_npcs.join(', ')} (#{e.class}: #{e.message})"
+          return
+        end
         # Code review R5 m1: the payload was composed before these NPCs were met, so a KO'd one
         # (an old save with a KO and no met record) is listed now, on this load
         room_data['npcs'] = @game.with_ko_drop_pending(room_data['npcs'], only: new_npcs)
@@ -4734,7 +4744,10 @@ module BreakEscape
             return "Item not found in scenario: #{echo_cut(item_type)}" unless npc_gate_open?(found_item, npc_id)
 
             @game.encounter_npc!(npc_id)
-          else
+          elsif !npc_gate_open?(found_item, npc_id) || !@game.npc_met_or_record!(npc_id)
+            # Gap B: a dropped room-GET write is repaired here, but only after the gate (a
+            # refused give writes nothing) and only by the unchanged due rule, so an NPC in an
+            # unreached room is still refused (and masked by take_error_in_unreached_room?)
             error_msg = "NPC not encountered: #{echo_cut(npc_id)}"
             Rails.logger.warn "[BreakEscape] #{error_msg}"
             return error_msg

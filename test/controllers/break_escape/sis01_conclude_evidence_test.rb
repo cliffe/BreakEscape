@@ -190,12 +190,14 @@ module BreakEscape
       assert_equal MISSING, conclude(game)['missing']
     end
 
-    test 'a forged item add of the card (no source NPC) is refused and the office stays locked' do
+    # Gap B: ward_7 is the start room, so serving it would record Sarah anyway (the same record GET
+    # /ink and the room GET make). An add before that is repaired, so it equals the honest take_card;
+    # the conclusion stays capped until the tasks are done (assert_capped tests above).
+    test 'an item add of the card with no met record yet records Sarah, as serving ward_7 would' do
       game = new_game
       card = game.scenario_data['rooms']['ward_7']['npcs'].find { |n| n['id'] == 'sarah_mitchell' }['itemsHeld'].first
       post inventory_game_url(game), params: { action_type: 'add', item: card }, as: :json
-      post unlock_game_url(game), params: { targetType: 'door', targetId: ROOM, method: 'rfid' }, as: :json
-      refute_includes game.reload.player_state['unlockedRooms'], ROOM
+      assert_includes game.reload.player_state['encounteredNPCs'], 'sarah_mitchell'
     end
 
     test "a /conclude on another player's game is 403 and changes nothing" do

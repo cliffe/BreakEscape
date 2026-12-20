@@ -56,11 +56,21 @@ module BreakEscape
     end
 
     test 'an NPC the player has not met cannot give, even when named as the source' do
-      game = create_game(encountered: [])
+      game = create_game(encountered: [], patricia_unreached: true)
       post inventory_game_url(game), params: { action_type: 'add', item: NPC_EMAIL, source_npc_id: 'patricia' }, as: :json
 
       assert_response :unprocessable_entity
-      assert_match(/NPC not encountered/, response.parsed_body['message'])
+      # her room is unreached, so the refusal is the masked one (take_error_in_unreached_room?)
+      assert_match(/Item not found in scenario/, response.parsed_body['message'])
+      assert_not_includes game.reload.player_state['encounteredNPCs'], 'patricia'
+    end
+
+    test 'an unmet NPC in a reached room is recorded at the give (Gap B repair) and gives' do
+      game = create_game(encountered: [])
+      post inventory_game_url(game), params: { action_type: 'add', item: NPC_EMAIL, source_npc_id: 'patricia' }, as: :json
+
+      assert_response :success, response.body
+      assert_includes game.reload.player_state['encounteredNPCs'], 'patricia'
     end
 
     test 'ItemIdentity.addressed_by? uses the name only for items without an id' do
@@ -92,7 +102,9 @@ module BreakEscape
     end
 
     test 'an item not yet held, with no source NPC, is still validated (the unmet copy refuses)' do
-      game = create_game(irina_items: [NPC_EMAIL], encountered: %w[irina])
+      # her copy comes first in room order and carries a closed gate, so it is not repaired (Gap B)
+      gated = NPC_EMAIL.merge('giveRequires' => { 'holding' => 'never_held' })
+      game = create_game(patricia_items: [gated], irina_items: [NPC_EMAIL], encountered: %w[irina])
 
       post inventory_game_url(game), params: { action_type: 'add', item: NPC_EMAIL }, as: :json
 
@@ -101,12 +113,12 @@ module BreakEscape
     end
 
     test 'a held item given again by a named NPC is still validated against that NPC' do
-      game = create_game(irina_items: [NPC_EMAIL], encountered: %w[irina], inventory: [NPC_EMAIL])
+      game = create_game(irina_items: [NPC_EMAIL], encountered: %w[irina], inventory: [NPC_EMAIL], patricia_unreached: true)
 
       post inventory_game_url(game), params: { action_type: 'add', item: NPC_EMAIL, source_npc_id: 'patricia' }, as: :json
 
       assert_response :unprocessable_entity
-      assert_match(/NPC not encountered: patricia/, response.parsed_body['message'])
+      assert_match(/Item not found in scenario|NPC not encountered: patricia/, response.parsed_body['message'])
     end
 
     # ---- E22 -----------------------------------------------------------------
@@ -174,7 +186,10 @@ module BreakEscape
     end
 
     def create_game(patricia_items: [NPC_EMAIL], irina_items: [], cabinet_items: [CABINET_EMAIL],
-                    encountered: %w[patricia irina], extra_npcs: [], inventory: [])
+                    encountered: %w[patricia irina], extra_npcs: [], inventory: [], patricia_unreached: false)
+      # patricia_unreached: she stands in a locked, unvisited room, so the Gap B repair (an NPC due
+      # in a reached room is recorded at the give) does not cover her and the give stays refused
+      patricia = { 'id' => 'patricia', 'npcType' => 'person', 'itemsHeld' => patricia_items.map(&:deep_dup) }
       scenario = {
         'startRoom' => 'lobby',
         'rooms' => {
@@ -185,12 +200,16 @@ module BreakEscape
                 'locked' => true, 'lockType' => 'key', 'requires' => 'x', 'contents' => cabinet_items.map(&:deep_dup) }
             ],
             'npcs' => [
-              { 'id' => 'patricia', 'npcType' => 'person', 'itemsHeld' => patricia_items.map(&:deep_dup) },
+              *(patricia_unreached ? [] : [patricia]),
               { 'id' => 'irina', 'npcType' => 'person', 'itemsHeld' => irina_items.map(&:deep_dup) }
             ] + extra_npcs
           }
         }
       }
+      if patricia_unreached
+        scenario['rooms']['vault'] = { 'type' => 'room_office', 'locked' => true, 'lockType' => 'pin', 'requires' => '1234',
+                                       'connections' => {}, 'npcs' => [patricia] }
+      end
       state = {
         'currentRoom' => 'lobby', 'unlockedRooms' => ['lobby'], 'unlockedObjects' => [], 'inventory' => inventory.map(&:deep_dup),
         'encounteredNPCs' => encountered, 'globalVariables' => {}, 'notes' => [], 'health' => 100,

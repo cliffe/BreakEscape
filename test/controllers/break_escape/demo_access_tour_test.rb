@@ -438,13 +438,14 @@ module BreakEscape
       refute unlocked?('comms_cupboard')
     end
 
-    test 'a clone of Lorna\'s card is refused for a person who has not been met' do
+    # Gap B: Lorna is in a reached room, so a missing met record is repaired at the clone
+    test 'a clone of Lorna\'s card with no met record records her and the clone is taken' do
       @game.reload
       @game.player_state['encounteredNPCs'] = PEOPLE - ['lorna']
       @game.save!
       hold_cloner
-      refute clone_card(lorna_card_id, 'lorna')['recorded']
-      assert_refused rfid('comms_cupboard', [lorna_card_id])
+      assert clone_card(lorna_card_id, 'lorna')['recorded']
+      assert_includes @game.reload.player_state['encounteredNPCs'], 'lorna'
     end
 
     test 'the meeting room opens with the VISITOR-07 card and refuses a card without that id' do
