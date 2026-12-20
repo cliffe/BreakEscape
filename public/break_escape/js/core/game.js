@@ -2438,7 +2438,7 @@ export async function create() {
     // The Mission Brief popup (introduceScenario) must not reopen after ANY KO Respawn, checkpoint or not
     window.loadIsRespawn = !!afterRespawn;
     // Only a respawn that boots into combat.respawnCheckpoint counts here: others behave as a plain load.
-    // (Read by the title card to skip its Continue? click; the title card keeps its click otherwise.)
+    // (Read by the title card to skip its Continue? click, and by helpers.js introduceScenario; the card keeps its click otherwise.)
     window.loadFollowsRespawn = !!respawnCheckpointFor(gameScenario, window.gameState?.globalVariables, afterRespawn);
     // KO wake grace: hostile NPCs hold their attacks for a few seconds after every Respawn (npc-attack-guard.js).
     // The clock starts in the update loop once no minigame blocks attacks.
