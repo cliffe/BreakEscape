@@ -241,8 +241,9 @@ module BreakEscape
 
     # S2 (R1): the widened "met" is read by other gates too, not only give_item. Pinned on the KO
     # claim: a leash-met walker whose home is still locked is claimable. This is the current
-    # behaviour and an open owner question; if the rule narrows, this test is the one to change.
-    test 'walker leash: a leash-met walker is also met for the KO claim gate (pinned, owner question open)' do
+    # behaviour EH1 approved (20 Dec): leash-met unlocks every encounter gate. If the rule narrows,
+    # this test is the one to change.
+    test 'walker leash: a leash-met walker is also met for the KO claim gate' do
       build_walker(%w[locked_office lobby])
       assert_equal false, @game.reload.npc_ko_claimable?('wanderer')
       talk('wanderer')
