@@ -43,7 +43,8 @@
     }
   ],
   "globalVariables": {
-    "paging_b_read": false
+    "paging_b_read": false,
+    "paging_txt_read": false
   },
   "rooms": {
     "test_room": {
@@ -163,7 +164,7 @@
           "interactable": true,
           "active": true,
           "locked": false,
-          "observations": "Two notes on a local desktop.",
+          "observations": "Two notes and a text file on a local desktop.",
           "contents": [
             {
               "type": "notes",
@@ -182,6 +183,16 @@
               "readable": true,
               "text": "Laptop note 2.\n\nThe second note on the laptop's desktop.",
               "observations": "Laptop note 2."
+            },
+            {
+              "type": "text_file",
+              "id": "paging_readme",
+              "name": "readme.txt",
+              "takeable": false,
+              "readable": true,
+              "text": "Readme.\n\nA plain text file on the laptop's desktop.",
+              "observations": "A text file.",
+              "onRead": { "setVariable": { "paging_txt_read": true } }
             }
           ]
         },
