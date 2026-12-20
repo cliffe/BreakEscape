@@ -1158,20 +1158,20 @@ test('accessDeniedLine: without it, or with a bad one, the engine\'s sentences s
     } finally { globalThis.setTimeout = realTimeout; }
 });
 
-test('accessDeniedLine: a wrong card or copy on a requires reader (a mixed lock) uses the line too', () => {
+test('accessDeniedLine: a wrong card or copy on a requires reader (a mixed lock) keeps the engine sentences', () => {
     holdTimers();
     try {
         const g = makeGame({ mode: 'unlock', requiredCardIds: ['VISITOR-07'], availableCards: [], accessDeniedLine: LINE });
         g.gameState = { isActive: true };
         g.handleCardTap(staffBadge());
         assert.match(titleOf()._html, /Access Denied/);
-        assert.equal(detailOf().textContent, LINE);
+        assert.equal(detailOf().textContent, 'Staff badge is not the card this reader wants.', 'a local refusal is not about the list');
         endHold();
         g.handleEmulate(dana());
         assert.match(titleOf()._html, /Card not accepted/);
-        assert.equal(detailOf().textContent, `The clone works. ${LINE}`);
+        assert.equal(detailOf().textContent, "The clone works, but this reader doesn't take Dana's badge.");
         endHold();
-        // no line: today's strings
+        // no line: the same strings
         const plain = makeGame({ mode: 'unlock', requiredCardIds: ['VISITOR-07'], availableCards: [] });
         plain.gameState = { isActive: true };
         plain.handleCardTap(staffBadge());

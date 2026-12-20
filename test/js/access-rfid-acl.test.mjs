@@ -616,13 +616,13 @@ test('the copier is given the line: badges refused and copies saved, with no toa
     assert.equal(alerts.length, 0, 'the copier says it, not a toast');
 });
 
-test('the copier is given the line: a mixed lock with a matching copy (STEP 1b)', async () => {
+test('the copier is given no line on a mixed lock with a matching copy (STEP 1b): a requires refusal is local', async () => {
     reset({ items: [cloner([{ card_id: 'DANA-1' }])] });
     handleUnlock(lined({ requires: ['DANA-1'] }), 'item');
     await settle();
     assert.equal(rfidStarts.length, 1);
     assert.equal(rfidStarts[0][2].accessList, undefined, 'STEP 1b opens with no access-list request');
-    assert.equal(rfidStarts[0][2].accessDeniedLine, LINE);
+    assert.equal('accessDeniedLine' in rfidStarts[0][2], false, 'the line is about the list, so it is not carried');
 });
 
 test('the copier is given the line: an id-less keycard and an empty copier (last branch)', async () => {
@@ -653,8 +653,50 @@ test('the copier is given no line: none set, a 200-character line, a line break,
     assert.equal('accessDeniedLine' in rfidStarts[0][2], false, 'a door carries no scenarioData');
 });
 
-test('seam: the copier reads the same key the handler sets', () => {
-    const copier = readFileSync(join(js, 'minigames/rfid/rfid-minigame.js'), 'utf8');
-    assert.match(copier, /params\.accessDeniedLine/);
-    assert.match(readFileSync(join(js, 'systems/unlock-system.js'), 'utf8'), /params\.accessDeniedLine = /);
+// The seam, end to end: the params a real handleUnlock hands to startRFIDMinigame go
+// into the real RFIDMinigame, and a refused copy shows the line (EH1 code R1 M).
+const miniImports = {
+    '../framework/base-minigame.js': 'export class MinigameScene { constructor(c, p) { this.params = p; } init() {} start() {} complete() {} cleanup() {} resolveEarlyClose(s) { return s; } markSuccessPending() {} holdSuccess() {} }',
+    './rfid-ui.js': 'export class RFIDUIRenderer {} export const clonerNameInSentence = () => "card copier";',
+    './rfid-data.js': 'export class RFIDDataManager {}',
+    './rfid-animations.js': 'export class RFIDAnimations {}',
+    './rfid-attacks.js': 'export class MIFAREAttackManager {}',
+    './rfid-protocols.js': 'export const detectProtocol = () => "EM4100";',
+};
+async function realCopier(params) {
+    let code = readFileSync(join(js, 'minigames/rfid/rfid-minigame.js'), 'utf8');
+    for (const [spec, body] of Object.entries(miniImports)) {
+        assert.ok(code.includes(`'${spec}'`), `rfid-minigame imports ${spec}`);
+        code = code.split(`'${spec}'`).join(`'${dataUrl(body)}'`);
+    }
+    const { RFIDMinigame } = await import(dataUrl(code));
+    const shown = [];
+    const m = new RFIDMinigame({}, params);
+    m.ui = { getScreen: () => null, showError: (title, detail) => shown.push([title, detail]), showSavedCards() {}, showTapInterface() {} };
+    m.animations = { showEmulationFailure() {}, showTapFailure() {}, cleanup() {} };
+    m.attackManager = { cleanup() {} };
+    m.gameState = { isActive: true };
+    return { m, shown };
+}
+
+test('seam: params from a real handleUnlock, into the real copier, show the line on a refused copy', async () => {
+    reset({ items: [cloner([{ card_id: 'DANA-1' }])], answer: refusal({ success: false }) });
+    handleUnlock(lined(), 'item');
+    await settle();
+    assert.equal(rfidStarts.length, 1);
+    const { m, shown } = await realCopier(rfidStarts[0][2]);
+    m.handleEmulate({ card_id: 'DANA-1', rfid_protocol: 'EM4100', name: "Dana's badge" });
+    await settle();
+    assert.deepEqual(shown, [['Card not accepted', `The clone works. ${LINE}`]]);
+    m.cleanup();
+});
+
+test('seam: the same real params on a mixed lock (STEP 1b) leave the engine sentence', async () => {
+    reset({ items: [cloner([{ card_id: 'DANA-1' }])] });
+    handleUnlock(lined({ requires: ['DANA-1'] }), 'item');
+    await settle();
+    const { m, shown } = await realCopier({ ...rfidStarts[0][2], requiredCardIds: ['OTHER'] });
+    m.handleEmulate({ card_id: 'DANA-1', rfid_protocol: 'EM4100', name: "Dana's badge" });
+    assert.deepEqual(shown, [['Card not accepted', "The clone works, but this reader doesn't take Dana's badge."]]);
+    m.cleanup();
 });

@@ -22,6 +22,14 @@ import { detectProtocol } from './rfid-protocols.js';
 // A refused card stays on screen this long, or until the player taps the screen (5 s, as
 // long as the shortest error toast: PHYSICAL_PENTEST_FEEDBACK_PLAN_ENGINE.md 7).
 export const DENIAL_HOLD_MS = 5000;
+// A refusal that carries the scenario's own line is held longer, to be read: 60 ms a
+// character of the detail, at most 12 s. A tap still ends it.
+export const DENIAL_HOLD_MAX_MS = 12000;
+export const DENIAL_READ_MS_PER_CHAR = 60;
+export function denialHoldMs(detail, hasScenarioLine) {
+    if (!hasScenarioLine || typeof detail !== 'string') return DENIAL_HOLD_MS;
+    return Math.min(DENIAL_HOLD_MAX_MS, Math.max(DENIAL_HOLD_MS, detail.length * DENIAL_READ_MS_PER_CHAR));
+}
 
 /** The toast after a copy is saved: what was copied, and where it is used. */
 export function savedCardConfirmation(cardData) {
@@ -74,9 +82,12 @@ export class RFIDMinigame extends MinigameScene {
         this.accessList = params.accessList === true && typeof params.requestAccess === 'function';
         this._accessPending = false;
         // The reader's own refusal line (an object's `accessDeniedLine`), plain text, replaces the
-        // engine's "this reader doesn't take that card" sentence. Same 1-199 rule as the handler.
+        // engine's "this reader doesn't take that card" sentence, but only where the server
+        // decides at the access list: the line is written about that list, so a local `requires`
+        // refusal (a mixed lock) keeps the engine's sentence. Same 1-199 rule as unlock-system.js
+        // (ACCESS_DENIED_LINE_MAX; not imported, so the minigame stays free of the unlock system).
         const deniedLine = typeof params.accessDeniedLine === 'string' ? params.accessDeniedLine.trim() : '';
-        this.accessDeniedLine = deniedLine && deniedLine.length <= 199 && !/[\r\n]/.test(deniedLine) ? deniedLine : null;
+        this.accessDeniedLine = this.accessList && deniedLine && deniedLine.length <= 199 && !/[\r\n]/.test(deniedLine) ? deniedLine : null;
         // The lock has a second step (set by startRFIDMinigame from the lock's data): a read or a
         // played-back copy says only that the card was read, not that anything opened
         this.secondStep = params.secondStep === true;
@@ -291,7 +302,7 @@ export class RFIDMinigame extends MinigameScene {
         };
         this._denial = {
             screen, onTap, onKey,
-            timer: setTimeout(finish, DENIAL_HOLD_MS),
+            timer: setTimeout(finish, denialHoldMs(detail, !!this.accessDeniedLine && typeof detail === 'string' && detail.includes(this.accessDeniedLine))),
             // Listen from the next tick, so the click (or Enter) that tapped the card doesn't count
             armTimer: setTimeout(() => {
                 if (done || !screen) return;

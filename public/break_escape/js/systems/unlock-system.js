@@ -1741,12 +1741,13 @@ export function handleUnlock(lockable, type, opts = {}) {
                         }, 100);
                     }
                 };
-                // The object's own refusal line, for the copier's refusals at an access list.
-                // Set here, not under accessList, so STEP 1b on a mixed lock carries it too.
-                const deniedLine = hasRfidAccessList(lockRequirements) ? rfidCustomDeniedLine(lockable) : '';
-                if (deniedLine) params.accessDeniedLine = deniedLine;
                 if (accessList) {
                     params.accessList = true;
+                    // The object's own refusal line, for refusals the server decides at the access
+                    // list. Not on STEP 1b (a `requires` refusal is decided locally, and the line
+                    // is written about the list).
+                    const deniedLine = rfidCustomDeniedLine(lockable);
+                    if (deniedLine) params.accessDeniedLine = deniedLine;
                     params.refusedKeycards = refusedKeycards;
                     params.requestAccess = (cardIds) => requestRfidAccessUnlock(lockable, type, cardIds);
                     // The copier was closed while the server was still answering, and the answer
