@@ -153,6 +153,8 @@ They'll be a while, so finish up in there.
     Good. Well done.
     #exit_conversation
     -> DONE
++ {operation_shatter_reported} [Debrief now]
+    -> closing_debrief
 
 // ================================================
 // SUPPORT HUB (General Help)
@@ -179,7 +181,7 @@ They'll be a while, so finish up in there.
 // Guide requests sit below the story options, so a skimming player meets the plot first.
 + {lockpicking_guide_offered and not lockpicking_guide_hint_given} [Send me the lockpicking field guide]
     -> request_lockpicking_guide
-+ {field_guide_offered and not field_guide_hint_given} [I'd like that ops manual]
++ {field_guide_offered and not field_guide_hint_given} [Send me the Linux field guide]
     -> request_field_guide
 + {priv_esc_guide_offered and not priv_esc_guide_hint_given and not sudo_flag_submitted} [I need the privilege escalation guide]
     -> request_priv_esc_guide
@@ -311,9 +313,9 @@ Command: sudo -u otherusername bash gives you a shell as that user.
 === cyberchef_help ===
 ~ cyberchef_hint_given = true
 
-You've found encoded notes. Both can be decoded in CyberChef, or using the commandline tools on the Kali desktop.
+You've found encoded notes. Decode them in CyberChef, or with the command-line tools on the Kali desktop. The CyberChef guide has the steps.
 
-If you have found a CyberChef workstation. For the base64 one: drag "From Base64" into the recipe. Paste the text and it decodes instantly.
+For the base64 one: drag "From Base64" into the recipe. Paste the text and it decodes instantly.
 
 For the one where the letters look scrambled but word lengths are right, that could be ROT13. Drag "ROT13" into the recipe.
 
@@ -413,8 +415,11 @@ Remember the mission priorities: gather evidence, identify operatives, minimise 
 
 Most people at Viral Dynamics are legitimate employees. We want ENTROPY, not collateral damage.
 
-+ [How do I know who's ENTROPY?]
++ {not entropy_reveal_read} [How do I know who's ENTROPY?]
     Evidence correlation. Look for encrypted communications, connections to known cells, suspicious behaviour.
+    -> support_hub
++ {entropy_reveal_read} [Who's ENTROPY?]
+    It's Derek. Focus on stopping the launch.
     -> support_hub
 + [What now?]
     {
@@ -460,12 +465,9 @@ Tell me. What exactly are they planning?
 === shatter_casualties ===
 {player_name}, this is worse than we thought.
 
-How bad are we talking?
+Casualties? What do their projections say?
 
-+ [Their own projections: 42 to 85 deaths in the first 24 hours]
-    -> shatter_reaction
-+ [They've calculated acceptable casualties. Vulnerable demographic cohorts paired with crafted misinformation, and blind trust in emergency channels so millions move at once.]
-    -> shatter_reaction
+-> shatter_reaction
 
 === shatter_reaction ===
 ...Forty-two to eighty-five people. Calculated. Deliberate.
@@ -475,16 +477,10 @@ They're mass murderers with spreadsheets.
 // Reported after the device was used: the briefing below would order a stop that is already over.
 {player_aborted_attack or player_launched_attack: -> shatter_reported_after_device}
 
-{player_name}, listen carefully. Your mission just changed priority.
-
 -> updated_objectives
 
 === updated_objectives ===
-New priority objective: Stop Operation Shatter before deployment.
-
-Find the complete documentation: target lists, message templates, deployment systems.
-
-Gather proof of Derek's involvement. And shut down their attack infrastructure before those messages go out.
+New priority: stop Operation Shatter before those messages go out, and get proof Derek is behind it.
 
 + [What about those 42 to 85 people?]
     -> people_at_stake
@@ -504,8 +500,6 @@ People in the segments ENTROPY treated as statistics, and everyone downstream wh
 
 Good work discovering this. Now we know what we're dealing with.
 
-Message me if you need support. We're on the clock now.
-
 #exit_conversation
 -> support_hub
 
@@ -517,7 +511,7 @@ Message me if you need support. We're on the clock now.
 - else:
     And those alerts went out. Everything you've just told me goes into the response.
 }
-Call me when you're ready for the debrief.
+Debrief's ready when you are.
 #exit_conversation
 -> support_hub
 

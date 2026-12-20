@@ -38,7 +38,7 @@ module BreakEscape
                                         :npc_frustration, :npc_workaround, :feed_post, :friendface_phone, :wear, :pin_dust, :dispense, :se_landing_page, :se_phish_send, :se_lure_send,
                                         :helpdesk_request, # S8b unit 13
                                         :deduction_fact, # P10-S1
-                                        :deduction_verdict, :deduction_close, :deduction_retry, :deduction_favour, :deduction_quest, :deduction_quest_steps, # P10-S2; quest: personal quests S4; quest_steps: S6b read-only
+                                        :deduction_verdict, :deduction_close, :deduction_retry, :deduction_favour, :deduction_quest, :deduction_quest_steps, :deduction_reach, # P10-S2; quest: personal quests S4; quest_steps: S6b read-only
                                         :deduction_finish, # P10-S3
                                         :deduction_accuse, :deduction_settle, :deduction_go_below, :deduction_report_in, :deduction_rite, # personal quests S5; rite: S6c read-only
                                         :doom_add] # doom bar (doom_tick takes the narrow row, below)
@@ -2332,6 +2332,11 @@ module BreakEscape
     # Evidence is role-free, so the answer is the same for a cultist's quest and an innocent's.
     def deduction_quest_steps
       deduction_answer(:do_deduction_quest_steps!, [])
+    end
+
+    # POST /games/:id/deduction/reach (EH1): read-only, the cells that have "gone quiet", ids only, for the casebook.
+    def deduction_reach
+      deduction_answer(:do_deduction_reach!, [])
     end
 
     # POST /games/:id/deduction/finish { endingConfirmed } (P10-S3, deduction plan §5.14 "Finish"): every

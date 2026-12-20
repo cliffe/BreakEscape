@@ -126,7 +126,10 @@ test('person-chat and phone-chat route portraits through portraitFor', () => {
     assert.match(ui, /new PersonChatPortraits\(\s*this\.game,\s*this\.resolvePortraitCharacter\(this\.npc\)/);
     assert.match(ui, /setPortraitVariant\(npcId, name\)/);
     const phone = readFileSync(join(js, 'minigames/phone-chat/phone-chat-ui.js'), 'utf8');
-    assert.equal((phone.match(/portraitFor\(/g) || []).length, 2, 'contact list and conversation header');
+    // Third call site: the voice-call header follows a third-party speaker
+    // ("Agent HaX (on the line)") and must show that speaker's KO/variant portrait.
+    assert.equal((phone.match(/portraitFor\(/g) || []).length, 3, 'contact list, conversation header and call-header speaker');
+    assert.match(phone, /if \(speakerNpc\) speakerNpc = portraitFor\(speakerNpc\)/);
 });
 
 test('a variant that swaps the visemes drops the base gesture sheet unless it brings its own', () => {

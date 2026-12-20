@@ -37,7 +37,9 @@ export const OVERRIDABLE_KEYS = [
     // mistakes-cost plan 6.3: hearsay pencils on the board and the debrief's lie lines
     'hearsayHeard', 'hearsayPencil', 'hearsayInked', 'hearsayStruck', 'hearsayHeading', 'hearsayLie',
     // mistakes-cost plan 8: the mood pip, out-of-reach cells and counts, leads you already hold, the debrief's reach line
-    'moodFriendly', 'moodCool', 'moodCold', 'moodBurned', 'moodWary', 'moodRefuses', 'moodReported', 'moodLabel', 'outOfReach', 'cardOutOfReach', 'footerReach', 'alreadyInCasebook', 'leadsHeading', 'witnessesHeading', 'debriefOutOfReach', 'tileOutOfReach'
+    'moodFriendly', 'moodCool', 'moodCold', 'moodBurned', 'moodWary', 'moodRefuses', 'moodReported', 'moodLabel', 'outOfReach', 'cardOutOfReach', 'footerReach', 'alreadyInCasebook', 'leadsHeading', 'witnessesHeading', 'debriefOutOfReach', 'tileOutOfReach',
+    // EH1: a cell that has lost a route (no number, no route named)
+    'quietShort', 'tileQuiet', 'cellQuiet', 'cardQuiet'
 ];
 
 const TABLE = {
@@ -214,6 +216,10 @@ const TABLE = {
     outOfReach: 'Out of reach',
     tileOutOfReach: '<slot label>: out of reach',
     cardOutOfReach: ' <k> out of reach.',
+    quietShort: 'Gone quiet',
+    tileQuiet: '<slot label>: not found yet, a source has gone quiet',
+    cellQuiet: 'Gone quiet',
+    cardQuiet: ' A source has gone quiet.',
     footerReach: 'Found <n> of <total>. Out of reach: <k>.',
     alreadyInCasebook: 'Already in your casebook',
     leadsHeading: 'Leads',

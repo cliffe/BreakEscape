@@ -6,5 +6,5 @@
   TRN-0000-0002
 [head|Finding: ]f2
 [head|Status: ]Confirmed
-[head|Risk: ]Out of date Medium
+[head|Risk: ]Unpatched Medium
 [head|Summary: ]Summary for f2.

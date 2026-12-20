@@ -3,7 +3,7 @@
   {"note": "R23: the phone hub's hint tiers for the VM chain. With no progress only general advice shows; each tier opens on its gate (server room, SSH flag, Linux flag) and the later tier stays hidden until then."},
   {"talk": "phone", "knot": "support_hub", "picks": ["I'm good for now"]},
   {"said": ["[choice] Got any general advice", "Copy that. I'm a message away"],
-   "notSaid": ["[choice] SSH brute force help", "[choice] Linux navigation tips", "[choice] Privilege escalation guidance", "[choice] Lockpicking guidance", "[choice] I'd like that ops manual"]},
+   "notSaid": ["[choice] SSH brute force help", "[choice] Linux navigation tips", "[choice] Privilege escalation guidance", "[choice] Lockpicking guidance", "[choice] Send me the Linux field guide"]},
   {"enter": "server_room"},
   {"talk": "phone", "knot": "support_hub", "reload": true, "picks": ["SSH brute force help", "username", "I'm good for now"]},
   {"said": ["[choice] SSH brute force help", "SSH brute force uses Hydra", "The login name is derek, all lower case", "Copy that. I'm a message away"],

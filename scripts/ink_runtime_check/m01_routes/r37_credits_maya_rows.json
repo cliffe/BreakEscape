@@ -1,0 +1,87 @@
+{
+ "steps": [
+  {
+   "note": "R37: credits Maya rows. Not contacted if she was never met; Identity protected or compromised once met; Removed (and no other Maya row) when she was knocked out."
+  },
+  {
+   "set": {
+    "maya_ko": false,
+    "talked_to_maya": false,
+    "maya_identity_protected": true
+   }
+  },
+  {
+   "credits": true
+  },
+  {
+   "said": [
+    "MAYA CHEN: Not contacted"
+   ],
+   "notSaid": [
+    "MAYA CHEN: Identity protected",
+    "MAYA CHEN: Identity compromised",
+    "MAYA CHEN: Removed"
+   ]
+  },
+  {
+   "set": {
+    "maya_ko": false,
+    "talked_to_maya": true,
+    "maya_identity_protected": true
+   }
+  },
+  {
+   "credits": true
+  },
+  {
+   "said": [
+    "MAYA CHEN: Identity protected"
+   ],
+   "notSaid": [
+    "MAYA CHEN: Not contacted",
+    "MAYA CHEN: Identity compromised",
+    "MAYA CHEN: Removed"
+   ]
+  },
+  {
+   "set": {
+    "maya_ko": false,
+    "talked_to_maya": true,
+    "maya_identity_protected": false
+   }
+  },
+  {
+   "credits": true
+  },
+  {
+   "said": [
+    "MAYA CHEN: Identity compromised"
+   ],
+   "notSaid": [
+    "MAYA CHEN: Not contacted",
+    "MAYA CHEN: Identity protected",
+    "MAYA CHEN: Removed"
+   ]
+  },
+  {
+   "set": {
+    "maya_ko": true,
+    "talked_to_maya": true,
+    "maya_identity_protected": true
+   }
+  },
+  {
+   "credits": true
+  },
+  {
+   "said": [
+    "MAYA CHEN: Removed"
+   ],
+   "notSaid": [
+    "MAYA CHEN: Not contacted",
+    "MAYA CHEN: Identity protected",
+    "MAYA CHEN: Identity compromised"
+   ]
+  }
+ ]
+}
