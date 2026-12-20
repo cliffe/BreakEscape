@@ -1,0 +1,45 @@
+{
+ "steps": [
+  {
+   "note": "barman: with the slip read and Ravi met, Right. Thanks. leaves the glasses sub-choice, returns to the hub, and the trick stays available"
+  },
+  {
+   "set": {
+    "lodge_bar_tabs_read": true,
+    "ded_l_barman_influence": 0,
+    "pq_ded_l_menon_taken": true
+   }
+  },
+  {
+   "talk": "barman",
+   "knot": "hub",
+   "picks": [
+    "Anything here worth a closer look",
+    "Right. Thanks.",
+    "Anything here worth a closer look"
+   ]
+  },
+  {
+   "said": [
+    "Glasses. Nobody's cleared",
+    "Ravi carries nothing"
+   ],
+   "notSaid": [
+    "Funny thing to tell a barman",
+    "Cables? Not Ravi",
+    "Nice try"
+   ]
+  },
+  {
+   "expect": {
+    "barman_trick_won": false,
+    "barman_trick_done": false,
+    "ded_l_barman_influence": 0
+   }
+  },
+  {
+   "maxRun": 9
+  }
+ ],
+ "influence": true
+}

@@ -31,6 +31,36 @@ const knot = (src, name) => {
     const j = src.indexOf('\n===', i + 5);
     return src.slice(i, j < 0 ? undefined : j);
 };
+const braceBlock = (src, from) => {
+    const start = src.indexOf('{', from);
+    assert.ok(start >= 0, 'guard opening');
+    let depth = 0;
+    for (let j = start; j < src.length; j++) {
+        if (src[j] === '{') depth++;
+        else if (src[j] === '}') {
+            depth--;
+            if (depth === 0) return { start, end: j + 1, text: src.slice(start, j + 1) };
+        }
+    }
+    assert.fail('unclosed guard');
+};
+const guardBlocks = (src, marker) => {
+    const blocks = [];
+    let from = 0;
+    while (from < src.length) {
+        const i = src.indexOf(marker, from);
+        if (i < 0) break;
+        const b = braceBlock(src, i);
+        blocks.push(b);
+        from = b.end;
+    }
+    return blocks;
+};
+const withoutBlocks = (src, blocks) => {
+    let out = src;
+    for (const b of [...blocks].reverse()) out = out.slice(0, b.start) + out.slice(b.end);
+    return out;
+};
 const allNpcs = Object.values(J.rooms).flatMap((r) => r.npcs || []);
 const kwame = allNpcs.find((n) => n.id === 'ded_l_barman');
 const trig = (id) => J.triggers.find((x) => x.id === id);
@@ -245,6 +275,17 @@ test('FIX1: Menon\'s warning is checked before his Cold greeting; Gwen\'s trick 
     const hub = knot(menonInk, 'hub');
     assert.ok(hub.indexOf('- lodge_menon_warned_kwame and not menon_kwame_noted:') < hub.indexOf('- ded_l_menon_cold:'));
     const gwen = readFileSync(join(root, 'scenarios/eh_lodge/ink/ded_l_steward.ink'), 'utf8');
-    assert.match(knot(gwen, 'gwen_trick_push'), /not gwen_trick_lost_counted|fresh/);
-    assert.match(knot(gwen, 'gwen_trick_push_ok'), /not gwen_trick_push_counted/);
+    const lost = knot(gwen, 'gwen_trick_push');
+    const freshBlocks = guardBlocks(lost, '{ fresh:');
+    assert.ok(freshBlocks.length >= 1, 'fresh guard present');
+    assert.ok(freshBlocks.some((b) => b.text.includes('se_influence(-20')), 'failure influence sits inside a fresh guard');
+    assert.ok(freshBlocks.some((b) => b.text.includes('-> gwen_stage_after(before - 20)')), 'stage-after sits inside a fresh guard');
+    const lostOutside = withoutBlocks(lost, freshBlocks);
+    assert.ok(!lostOutside.includes('gwen_stage_after'), 'stage-after is not outside the fresh guards');
+    assert.ok(!lostOutside.includes('se_influence(-20'), 'failure influence is not outside the fresh guards');
+    const granted = knot(gwen, 'gwen_trick_push_ok');
+    const counted = guardBlocks(granted, '{ not gwen_trick_push_counted:');
+    assert.equal(counted.length, 1, 'push_granted once-guard');
+    assert.ok(counted[0].text.includes('se_influence(-10'), 'push_granted influence sits inside the counted guard');
+    assert.ok(!withoutBlocks(granted, counted).includes('se_influence(-10'), 'push_granted influence is not outside the counted guard');
 });
