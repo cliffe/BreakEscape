@@ -1,0 +1,53 @@
+{
+ "steps": [
+  {
+   "note": "steward: a lost roll costs 20, she keeps the ticket, no page, the option is gone"
+  },
+  {
+   "set": {
+    "lodge_cloak_ticket_found": true,
+    "gwen_night_heard": true,
+    "ded_l_steward_influence": 0,
+    "lodge_push_steward_trick": 100
+   }
+  },
+  {
+   "talk": "steward",
+   "knot": "hub",
+   "picks": [
+    "Here's her ticket",
+    "Try anyway"
+   ]
+  },
+  {
+   "said": [
+    "She'll fetch her own bag",
+    "pins it to the board"
+   ],
+   "notSaid": [
+    "wrong bag"
+   ]
+  },
+  {
+   "expect": {
+    "steward_trick_done": true,
+    "steward_trick_won": false,
+    "ded_l_steward_influence": -20
+   }
+  },
+  {
+   "talk": "steward",
+   "knot": "hub",
+   "picks": []
+  },
+  {
+   "notSaid": [
+    "Here's her ticket"
+   ]
+  },
+  {
+   "maxRun": 9
+  }
+ ],
+ "influence": true
+}

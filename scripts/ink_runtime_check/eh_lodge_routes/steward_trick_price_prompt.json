@@ -1,0 +1,37 @@
+{
+ "steps": [
+  {
+   "note": "steward: below the price she asks for more, and Not yet leaves everything as it was"
+  },
+  {
+   "set": {
+    "lodge_cloak_ticket_found": true,
+    "gwen_night_heard": true,
+    "ded_l_steward_influence": 0
+   }
+  },
+  {
+   "talk": "steward",
+   "knot": "hub",
+   "picks": [
+    "Here's her ticket",
+    "Not yet"
+   ]
+  },
+  {
+   "said": [
+    "came for it herself"
+   ]
+  },
+  {
+   "expect": {
+    "steward_trick_won": false,
+    "steward_trick_done": false,
+    "ded_l_steward_influence": 0
+   }
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

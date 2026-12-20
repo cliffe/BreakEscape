@@ -1,0 +1,52 @@
+{
+ "steps": [
+  {
+   "note": "steward: at the price the ticket works, the page is handed over and the won flag set; the ink never grants the cell"
+  },
+  {
+   "set": {
+    "lodge_cloak_ticket_found": true,
+    "gwen_night_heard": true,
+    "ded_l_steward_influence": 5
+   }
+  },
+  {
+   "talk": "steward",
+   "knot": "hub",
+   "picks": [
+    "Here's her ticket"
+   ]
+  },
+  {
+   "said": [
+    "Number fourteen",
+    "wrong bag"
+   ]
+  },
+  {
+   "noFacts": [
+    "lodge_hargreaves_o"
+   ]
+  },
+  {
+   "expect": {
+    "steward_trick_won": true,
+    "steward_trick_done": false,
+    "ded_l_steward_influence": 5
+   }
+  },
+  {
+   "talk": "steward",
+   "knot": "hub",
+   "picks": []
+  },
+  {
+   "notSaid": [
+    "Here's her ticket"
+   ]
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

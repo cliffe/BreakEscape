@@ -1,0 +1,26 @@
+{
+ "steps": [
+  {
+   "note": "steward: without the cloakroom ticket the option is not offered"
+  },
+  {
+   "set": {
+    "gwen_night_heard": true,
+    "ded_l_steward_influence": 5
+   }
+  },
+  {
+   "talk": "steward",
+   "knot": "hub",
+   "picks": []
+  },
+  {
+   "notSaid": [
+    "Here's her ticket"
+   ]
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}
