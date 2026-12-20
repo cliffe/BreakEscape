@@ -230,11 +230,5 @@ body:has(.game-display-overlay:not([data-call-aside])):not(:has(.game-confirm-ov
   z-index: 3100;
 }
 
-/* On a small screen (the phone UI breakpoints: 480px wide or 450px tall) the popup fills the view and its X
-   and title sit under the top-centre banner, so the banner drops to the bottom as under a tutorial step. */
-@media (max-width: 480px), (max-height: 450px) {
-  body:has(.game-display-overlay:not([data-call-aside])) #phone-ring-layer {
-    top: auto;
-    bottom: 16px;
-  }
-}
+/* Where the banner sits over the popup is placed by hud-lanes.js (placeRingLayer: measureMinigame lists
+   the popup's title and X, ringLayerSpot moves the banner clear of them, at any size or --hud-zoom). */

@@ -1,6 +1,6 @@
 // A ringing call is answerable while a read-only gameDisplay popup is open (m10: the popup's 3000
 // backdrop swallowed the tap on Answer and the call rang out). The ring layer rises above a display
-// popup (phone-ring.css, a small screen drops it to the bottom), stays under a confirm question (the ring
+// popup (phone-ring.css); hud-lanes.js places it clear of the note's title and X, stays under a confirm question (the ring
 // then waits). Any call that opens sets display popups aside (hidden, inert, out of the Esc stack) and
 // restores them when the call ends or never opens; Decline leaves them alone. Real phone-ringer-dom.js,
 // phone-ringer.js and notifications.js. The :has() selectors are checked as CSS text only (no layout in
@@ -46,13 +46,66 @@ test('css: the ring layer rises above a display popup and yields to a confirm qu
     assert.match(css, /#phone-ring-layer \{[^}]*z-index:\s*2300/, 'the base layer is unchanged');
 });
 
-test('m2: on a small screen the banner over a display popup sits at the bottom', () => {
-    const m = css.match(/@media \(max-width: 480px\), \(max-height: 450px\) \{\s*(body:has\([^{]*#phone-ring-layer)\s*\{([^}]*)\}/);
-    assert.ok(m, 'a small-screen rule exists with the phone UI breakpoints');
-    assert.match(m[1], /game-display-overlay:not\(\[data-call-aside\]\)/);
-    assert.match(m[2], /top:\s*auto/);
-    assert.match(m[2], /bottom:\s*16px/);
-    assert.equal(/@media[^{]*\{\s*body:has[^{]*\{[^}]*z-index/.test(css), false, 'the media rule does not touch z-index');
+test('m1: no raw @media copy; the banner spot comes from hud-lanes (title and X boxes)', () => {
+    assert.equal(/@media[^{]*\{\s*body:has\([^{]*#phone-ring-layer/.test(css), false, 'no breakpoint copy in phone-ring.css');
+});
+
+// A real-sized note: the dialog's top is 116 HUD px x zoom (hud.css, 90 when <= 500 tall); X top-right, title top-left.
+function noteBoxes(vw, vh, zoom) {
+    const top = (vh <= 500 ? 90 : 116) * zoom;
+    const half = Math.min(vw / 2 - 8, 360 * zoom);
+    const left = vw / 2 - half, right = vw / 2 + half;
+    return {
+        x: { left: right - 52 * zoom, top: top + 4 * zoom, right: right - 4 * zoom, bottom: top + 52 * zoom },
+        title: { left: left + 20 * zoom, top: top + 14 * zoom, right: right - 60 * zoom, bottom: top + 44 * zoom },
+    };
+}
+function stubRects(doc, vw, vh, zoom) {
+    const b = noteBoxes(vw, vh, zoom);
+    const rect = (o) => ({ ...o, width: o.right - o.left, height: o.bottom - o.top, x: o.left, y: o.top });
+    const all = doc.querySelectorAll('.game-display-overlay, .game-display-title, .game-modal-close');
+    for (const el of all) {
+        const r = el.classList.contains('game-modal-close') ? b.x : el.classList.contains('game-display-title') ? b.title
+            : { left: 0, top: 0, right: vw, bottom: vh };
+        el.getBoundingClientRect = () => rect(r);
+    }
+}
+const { measureMinigame, ringLayerSpot } = await import(pathToFileURL(join(eng, 'ui/hud-lanes.js')));
+
+test('m1: the banner clears the note title and X at 451-500 tall, below zoom 1, and on a phone', async () => {
+    const { w, gameDisplay } = await setup();
+    try {
+        const doc = w.win.document;
+        const shown = gameDisplay('Read me', 'A note');
+        for (const [vw, vh, zoom] of [[1400, 1000, 1], [390, 844, 1], [800, 480, 1], [1000, 451, 1], [1000, 500, 1], [1200, 700, 0.75], [1400, 1000, 0.5]]) {
+            stubRects(doc, vw, vh, zoom);
+            const mg = measureMinigame(doc, w.win);
+            assert.equal(mg.titles.length, 2, `title and X measured at ${vw}x${vh} z${zoom}`);
+            assert.equal(mg.xs.length, 1);
+            const size = { width: 360, height: 112 };
+            const spot = ringLayerSpot({ vw, vh, size, titles: mg.titles, controls: mg.controls, frame: mg.frame, lane: null });
+            const overlap = mg.titles.some((r) => spot.left < r.right && r.left < spot.left + size.width && spot.top < r.bottom && r.top < spot.top + size.height);
+            assert.equal(overlap, false, `no overlap at ${vw}x${vh} z${zoom} (spot ${spot.name} ${spot.top})`);
+        }
+        doc.querySelector('.game-modal-close').click();
+        await shown;
+    } finally { w.restore(); }
+});
+
+test('m1: a note set aside for a call is not measured', async () => {
+    const { w, gameDisplay } = await setup();
+    try {
+        const doc = w.win.document;
+        const shown = gameDisplay('Read me', 'A note');
+        stubRects(doc, 1400, 1000, 1);
+        const el = overlays(w)[0];
+        el._gameDisplayAside();
+        assert.equal(measureMinigame(doc, w.win).titles.length, 0);
+        el._gameDisplayRestore();
+        assert.equal(measureMinigame(doc, w.win).titles.length, 2);
+        el.querySelector('.game-modal-close').click();
+        await shown;
+    } finally { w.restore(); }
 });
 
 test('a display popup carries the marker class; a confirm overlay does not', async () => {
@@ -287,4 +340,88 @@ test('m3: a display popup does not pause the ring (the banner shows over it)', a
         w.win.document.querySelector('.game-modal-close')?.click();
         await shown;
     } finally { w.restore(); }
+});
+
+const bridgeSrc = (f) => readFileSync(join(here, '../../public/break_escape/js/systems/test-bridge', f), 'utf8');
+
+test('m2: the test bridge ignores a note set aside for a call', async () => {
+    const { w, gameDisplay } = await setup();
+    try {
+        const doc = w.win.document;
+        const shown = gameDisplay('Read me', 'A note');
+        const idx = bridgeSrc('index.js');
+        const fnSrc = idx.slice(idx.indexOf('function textOverlayOpen()'));
+        const textOverlayOpen = new Function('document', `${fnSrc.slice(0, fnSrc.indexOf('\n}\n') + 3)}; return textOverlayOpen;`)(doc);
+        assert.equal(textOverlayOpen(), true, 'a live note counts');
+        const el = overlays(w)[0];
+        el._gameDisplayAside();
+        assert.equal(textOverlayOpen(), false, 'a note set aside does not');
+        const mg = bridgeSrc('minigames.js');
+        assert.match(mg, /liveDisplay\('\.game-display-dialog \.game-modal-close'\)/, 'minigame.close() skips an aside note');
+        assert.match(mg, /closest\('\[data-call-aside\]'\)/);
+        el._gameDisplayRestore();
+        el.querySelector('.game-modal-close').click();
+        await shown;
+    } finally { w.restore(); }
+});
+
+test('m3: a hit that ends the call (row 32) gives the note back, not closes it', async () => {
+    const { w, gameDisplay } = await setup();
+    try {
+        const shown = gameDisplay('Read me', 'A note');
+        w.nm._handleEventMapping('caller', 'room_entered', ringConfig(), {});
+        await w.advance(300);
+        w.click('.incoming-call-answer');
+        await w.advance(700);
+        assert.equal(asideState(overlays(w)[0]).aside, true);
+        w.fw.startMinigame('lockpicking', null, {});      // the call ends without its own flags (closed by something else)
+        await w.advance(400);
+        assert.equal(overlays(w).length, 1, 'the note was not closed');
+        assert.equal(asideState(overlays(w)[0]).aside, false, 'it is back');
+        overlays(w)[0].querySelector('.game-modal-close').click();
+        await shown;
+    } finally { w.restore(); }
+});
+
+test('m4: after a call over the phone, the note is restored after the phone reopens: on top, focus on its X', async () => {
+    const { w, gameDisplay } = await setup();
+    try {
+        const doc = w.win.document;
+        const order = [];
+        const phone = {
+            _sceneType: 'phone-chat', _ending: false, phoneId: 'player_phone', gameState: { isActive: true },
+            params: { phoneId: 'player_phone', title: 'Phone' }, currentNPCId: null, panel: null,
+            showIncomingCall(view) { this.panel = view; }, hideIncomingCall() { this.panel = null; },
+            callReopenState() { const p = { ...this.params }; delete p._closingForCall; return { params: p, thread: null }; },
+        };
+        w.fw.currentMinigame = phone;
+        w.win.phoneRinger.registerPhone(phone);
+        const shown = gameDisplay('Read me', 'A note');
+        w.nm._handleEventMapping('caller', 'room_entered', ringConfig(), {});
+        await w.advance(300);
+        phone.panel.onAnswer();
+        await w.advance(700);
+        assert.equal(asideState(overlays(w)[0]).aside, true, 'the note is aside during the call');
+        const realStart = w.fw.startMinigame;
+        w.fw.startMinigame = function (type, c, params) {
+            if (type === 'phone-chat') {
+                order.push(['phone-reopen', overlays(w)[0].hasAttribute('data-call-aside')]);
+                const b = doc.createElement('button'); b.id = 'phone-btn'; doc.body.appendChild(b); b.focus();   // the reopened phone takes focus
+            }
+            return realStart.call(this, type, c, params);
+        };
+        endCall(w);
+        await w.advance(900);
+        assert.deepEqual(order[0], ['phone-reopen', true], 'the note was still aside when the phone reopened');
+        const el = overlays(w)[0];
+        assert.equal(asideState(el).aside, false, 'then the note came back');
+        assert.equal(doc.activeElement, el.querySelector('.game-modal-close'), 'focus is on the note X, not the phone');
+        el.querySelector('.game-modal-close').click();
+        await shown;
+    } finally { w.restore(); }
+});
+
+test('t2: a refusal after the ending started does not restore a note the ending closes', async () => {
+    const src = readFileSync(join(jsRoot, 'minigames/phone-chat/phone-ringer.js'), 'utf8');
+    assert.match(src, /if \(o\.displaced && !closed\) call\('restorePopups', o\.displaced\);/);
 });

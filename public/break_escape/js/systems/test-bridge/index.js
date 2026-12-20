@@ -877,7 +877,8 @@ async function clearTransientUi() {
 
 /** True while a gameDisplay (read note, sign, plaque) or gameConfirm dialog is in the DOM. */
 function textOverlayOpen() {
-    return !!document.querySelector('.game-display-dialog, .game-confirm-dialog');
+    // A note set aside while a call is open (data-call-aside) is hidden and does not count
+    return [...document.querySelectorAll('.game-display-dialog, .game-confirm-dialog')].some(d => !d.closest('[data-call-aside]'));
 }
 
 function blockedByMinigame() {

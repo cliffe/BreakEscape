@@ -666,8 +666,9 @@ export function installPhoneRinger(win = window) {
         },
         // A3 R1 M1: a descriptor that will not come back. A phone closed for a call skipped its thread's
         // conversation_closed; it is emitted here, once, for the thread it was on (not for the list).
-        dropDisplaced(d) {
-            adapter.closePopups(d);
+        dropDisplaced(d, { closing = false } = {}) {
+            // Only the ending closes the note; any other drop (a hit, something else open) gives it back
+            if (closing) adapter.closePopups(d); else adapter.restorePopups(d);
             if (d?.kind !== 'phone' || !d.thread) return;
             // A call placed from, or answered over, the same contact's own thread: when that call
             // actually opened its own phone-chat, it already emitted conversation_closed for this
@@ -682,7 +683,11 @@ export function installPhoneRinger(win = window) {
         // Rows 11, 25: the popup comes back as it was, unless something else is open by then
         reopen(d) {
             if (!d) return;
+            adapter.reopenSurface(d);
+            // After the reopen, so the note is on top of the phone, lab or laptop and holds the focus (its X)
             adapter.restorePopups(d);
+        },
+        reopenSurface(d) {
             if (d.kind === 'popups') return;
             if (openMinigame() || popupOpen()) { adapter.dropDisplaced(d); return; }
             if (d.kind === 'laptop') win.openCryptoWorkstation?.();
