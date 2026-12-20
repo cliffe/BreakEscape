@@ -1,0 +1,7 @@
+{ "steps": [
+{ "note": "R3 slice 3 (t1): asking for access before seeing any suspect gets one line, not three 'You have not seen X' lines." },
+{ "talk": "briefing" },
+{ "set": { "briefing_played": true } },
+{ "talk": "netherton", "picks": ["Say it", "I'll need access"] },
+{ "said": ["You have not seen any of them yet."], "notSaid": ["You have not seen Vector", "You have not seen Phantom", "You have not seen Nightshade"] }
+] }

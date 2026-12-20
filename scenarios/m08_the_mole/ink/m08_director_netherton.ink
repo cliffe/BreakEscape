@@ -209,6 +209,11 @@ Director Magnus Netherton: Already? Say it. Not for the file. For me. Who is you
 { interviews_done(): -> access_offer }
 // R2 slice 2 (t1): fixed wording (voiceable); one lead line, then who is left.
 Director Magnus Netherton: Not yet. I want all three to have seen you on the floor before anyone sees you at the server room.
+// R3 slice 3 (t1): none seen yet is one line, not three.
+{ not (vector_interviewed or vector_ko or vector_hostile) and not (phantom_interviewed or phantom_ko or phantom_hostile) and not (nightshade_interviewed or nightshade_ko or nightshade_hostile):
+    Director Magnus Netherton: You have not seen any of them yet.
+    -> back
+}
 { not (vector_interviewed or vector_ko or vector_hostile):
     Director Magnus Netherton: You have not seen Vector.
 }
