@@ -1,0 +1,29 @@
+{
+ "steps": [
+  {
+   "note": "wrona: Cold hides small talk and the bag question (EH1 cold-talk)"
+  },
+  {
+   "set": {
+    "ded_l_wrona_influence": -45,
+    "ded_l_wrona_cold": true
+   }
+  },
+  {
+   "talk": "wrona",
+   "knot": "hub",
+   "picks": []
+  },
+  {
+   "notSaid": [
+    "pilot actually",
+    "working tonight",
+    "pipe in your pocket",
+    "duffel"
+   ]
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

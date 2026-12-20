@@ -11,6 +11,8 @@
 #   checkout is the parent of `git rev-parse --git-common-dir`, which works on old and new git)
 #   TRAIN_CHECK_PRINT_LOCK=1 tools/playtest/train-check.sh ...   (dry mode: checks the arguments, prints
 #   TESTS_LOCK=<path or none> and BUNDLE_PATH=<value or (unset)>, exits 0; no lock, server or test)
+#   TRAIN_CHECK_PRINT_TIER=1 tools/playtest/train-check.sh ...   (dry mode: prints the tier and gate lines
+#   the run would use, after the gate and the ruby tier's JS pick, exits 0; no lock, server or test)
 #
 # First it sorts the changed files (main...HEAD; TRAIN_TIER_BASE overrides main) with train-tier.sh:
 #   light  only markdown that no test or script names, and tools/video/ files: no lock, server or
@@ -34,8 +36,28 @@
 #          walk scenarios/, or reach a helper that does), plus the tts checks when there is audio. No
 #          server, smoke, shell-x, rubocop, validator corpus or kit tests; ids the server, the engine,
 #          the smoke games or a Rails fixture use are full (train-tier.sh).
+#   ruby   only *.rb under app/ (not app/views, app/assets or app/javascript) or config/ (not
+#          config/break_escape): the full check below, Rails suite, rubocop, server, games, smoke,
+#          opened-state scan and kit tests included, except that JS step 2 runs only the tests
+#          tools/playtest/scenario-tests.rb --ruby picks at train time (tests that name an app/ or config/
+#          path, start Rails, or reach a helper that does; the tier line ends "js-tests: N") and shell-x and
+#          the 4/4b/4c chain do not run. Needs a fresh green gate (below); if the gate is not green and
+#          fresh, or the pick fails or picks nothing, the train runs full.
 #   full   anything else: everything below. TRAIN_CHECK_TIER=full forces it.
-# The summary's "tier" line says which ran and why. A light, tts, docs, ink or scenario GREEN lands like a full one.
+# The summary's "tier" line says which ran and why. A light, tts, docs, ink, scenario or ruby GREEN lands like a full one.
+#
+# The safety-net gate. TRAIN_TIER_GATE names a file holding one line:
+#   green|red <tested sha> <unix epoch> <run id>
+# The merge bot writes it atomically after its full checks of main; the run id can be B57 (a train) or M3 (a
+# main-only check), so its form is not restricted. This script reads it only through the env var. A file
+# that is not exactly one LF-ended line (a CR, a second or blank line), a line with the wrong field count, a
+# status other than green or red, a tested sha that is not 40 lower-case hex, or a non-numeric epoch is unreadable. It is stale
+# when the epoch is more than TRAIN_TIER_GATE_MAX_AGE seconds old (default 93600, 26 h).
+#   ruby                      runs only when the gate is set, readable, green and fresh; otherwise full.
+#   tts, docs, ink, scenario  run full when the gate says red (fresh); unset, missing, unreadable or stale
+#                             gates leave them as before.
+#   light, full               not affected.
+# The summary's "gate:" line, after the tier line, gives the gate's state and what it changed.
 #
 # For a full check, under the lock it records HEAD, starts a keyless server from the worktree
 # on <port>, makes games for m01_first_contact, sis01_healthcare and sis02_energy, then runs:
@@ -151,17 +173,96 @@ fi
 # tts: light files plus voice audio (tts_cache/); the tests that name tts_cache, under the lock.
 # ink: ink files, optionally with light or tts files; the ink checks below, under the lock.
 # scenario: scenario.json.erb files, optionally with light or tts files; the scenario checks below, under the lock.
+# ruby: app/ and config/ Ruby only; the full check with the picked JS tests, when the gate is green and fresh.
 # full: everything below. TRAIN_CHECK_TIER=full forces the full check.
 TIER_BASE="${TRAIN_TIER_BASE:-main}"
-TIER_FILES="$(git -C "$WT" diff --name-only "$TIER_BASE...HEAD" 2>/dev/null)" || TIER_FILES=""
+TIER_FILES="$(git -C "$WT" diff --no-renames --name-only "$TIER_BASE...HEAD" 2>/dev/null)" || TIER_FILES=""
 case "${TRAIN_CHECK_TIER:-auto}" in
   full) TIER=full; TIER_WHY="TRAIN_CHECK_TIER=full" ;;
   auto)
     TIER_LINE="$(printf '%s\n' "$TIER_FILES" | (cd "$WT" && bash "$WT/tools/playtest/train-tier.sh"))" || TIER_LINE="full tier script failed"
     TIER="${TIER_LINE%% *}"; TIER_WHY="${TIER_LINE#* }"
-    case "$TIER" in light|tts|docs|ink|scenario|full) ;; *) TIER=full; TIER_WHY="unreadable tier line: $TIER_LINE" ;; esac ;;
+    case "$TIER" in light|tts|docs|ink|scenario|ruby|full) ;; *) TIER=full; TIER_WHY="unreadable tier line: $TIER_LINE" ;; esac ;;
   *) echo "TRAIN_CHECK_TIER must be auto or full" >&2; exit 2 ;;
 esac
+# ---- safety-net gate (TRAIN_TIER_GATE; contract in the header) ----
+# GATE_STATE: unset, missing, unreadable, stale, red or green. Read only through the env var.
+GATE_MAX_AGE="${TRAIN_TIER_GATE_MAX_AGE:-93600}"
+GATE_STATE=unset; GATE_WHY="TRAIN_TIER_GATE is not set"
+if [ -n "${TRAIN_TIER_GATE:-}" ]; then
+  if [ ! -f "$TRAIN_TIER_GATE" ] || [ ! -r "$TRAIN_TIER_GATE" ]; then
+    GATE_STATE=missing; GATE_WHY="no readable file at TRAIN_TIER_GATE"
+  else
+    GATE_TEXT="$(head -c 4096 "$TRAIN_TIER_GATE" 2>/dev/null)" || GATE_TEXT=""
+    GATE_F=(); read -r -a GATE_F <<< "${GATE_TEXT%%$'\n'*}"
+    GATE_EPOCH="${GATE_F[2]:-}"
+    if [[ "$GATE_TEXT" == *$'\r'* ]]; then
+      GATE_STATE=unreadable; GATE_WHY="the gate file has a carriage return (CRLF)"
+    elif [ -z "$GATE_TEXT" ] || [[ "$GATE_TEXT" == *$'\n'* ]] || [ "$(wc -l < "$TRAIN_TIER_GATE")" -gt 1 ]; then
+      GATE_STATE=unreadable; GATE_WHY="the gate file is not exactly one line"
+    elif [ "${#GATE_F[@]}" -ne 4 ]; then
+      GATE_STATE=unreadable; GATE_WHY="the gate line has ${#GATE_F[@]} fields, not 4"
+    elif [ "${GATE_F[0]}" != green ] && [ "${GATE_F[0]}" != red ]; then
+      GATE_STATE=unreadable; GATE_WHY="the gate status is neither green nor red"
+    elif ! [[ "${GATE_F[1]}" =~ ^[0-9a-f]{40}$ ]]; then
+      GATE_STATE=unreadable; GATE_WHY="the gate's tested sha is not 40 hex characters"
+    elif ! [[ "$GATE_EPOCH" =~ ^[0-9]{1,12}$ ]]; then
+      GATE_STATE=unreadable; GATE_WHY="the gate epoch is not a number"
+    elif ! [[ "$GATE_MAX_AGE" =~ ^[0-9]{1,12}$ ]]; then
+      GATE_STATE=unreadable; GATE_WHY="TRAIN_TIER_GATE_MAX_AGE is not a number"
+    else
+      GATE_AGE=$(( $(date +%s) - 10#$GATE_EPOCH ))
+      GATE_ID="${GATE_F[0]} ${GATE_F[1]:0:10} run ${GATE_F[3]}, ${GATE_AGE}s old"
+      if [ "$GATE_AGE" -lt -300 ]; then
+        GATE_STATE=unreadable; GATE_WHY="the gate epoch is in the future ($GATE_ID)"
+      elif [ "$GATE_AGE" -gt $(( 10#$GATE_MAX_AGE )) ]; then
+        GATE_STATE=stale; GATE_WHY="$GATE_ID, over ${GATE_MAX_AGE}s"
+      else
+        GATE_STATE="${GATE_F[0]}"; GATE_WHY="$GATE_ID"
+      fi
+    fi
+  fi
+fi
+GATE_LINE="gate: $GATE_STATE ($GATE_WHY)"
+case "$TIER" in
+  ruby)
+    if [ "$GATE_STATE" != green ]; then
+      GATE_LINE="gate: $GATE_STATE ($GATE_WHY); the ruby tier needs a fresh green gate, so this train runs full"
+      TIER=full; TIER_WHY="gate $GATE_STATE, was ruby $TIER_WHY"
+    fi ;;
+  tts|docs|ink|scenario)
+    if [ "$GATE_STATE" = red ]; then
+      GATE_LINE="gate: red ($GATE_WHY); main's last full check failed, so this $TIER train runs full"
+      TIER_WHY="gate red, was $TIER $TIER_WHY"; TIER=full
+    fi ;;
+esac
+# ---- ruby tier: pick the JS tests that can read the changed app/ and config/ Ruby, at train time ----
+# tools/playtest/scenario-tests.rb --ruby greps test/, scripts/, tools/ and bin/ for paths, runs-Rails lines,
+# app class names, the changed files' names and the helpers that reach them (no fixed list). Its two audited
+# facts (lib/ and the engine JS name no app/ or config/ path) are checked each run; any failure runs full.
+RUBY_JS=(); RUBY_PICK_RC=""
+rm -f "$OUT/ruby_tests.txt" "$OUT/ruby_tests.err"
+if [ "$TIER" = ruby ]; then
+  mapfile -t RUBY_FILES <<< "$TIER_FILES"
+  if (cd "$WT" && "$TC_RUBY" tools/playtest/scenario-tests.rb --ruby --base "$TIER_BASE" "${RUBY_FILES[@]}") > "$OUT/ruby_tests.txt" 2> "$OUT/ruby_tests.err"; then
+    mapfile -t RUBY_JS < <(grep -E '^test/js/.*\.test\.mjs$' "$OUT/ruby_tests.txt")
+  else
+    RUBY_PICK_RC=$?
+  fi
+  if [ -n "${RUBY_PICK_RC:-}" ]; then
+    TIER_WHY="the ruby tier's JS pick failed (exit $RUBY_PICK_RC, ruby_tests.err: $(grep -v '^note:' "$OUT/ruby_tests.err" | head -1)), was ruby $TIER_WHY"
+    TIER=full
+  elif [ "${#RUBY_JS[@]}" -eq 0 ]; then
+    # Every app/ and config/ file is reached by some JS test, so an empty pick means the picker broke.
+    TIER_WHY="the ruby tier's JS pick failed (it picked no JS test), was ruby $TIER_WHY"
+    TIER=full
+  else
+    TIER_WHY="$TIER_WHY; js-tests: ${#RUBY_JS[@]}"
+  fi
+fi
+if [ "${TRAIN_CHECK_PRINT_TIER:-0}" = 1 ]; then
+  echo "tier $TIER: $TIER_WHY"; echo "$GATE_LINE"; grep -sE '^note:' "$OUT/ruby_tests.err"; exit 0
+fi
 # A light train uses no test database, so it neither waits for nor holds the shared lock.
 [ "$TIER" = light ] && TESTS_LOCK=none && LIGHT_NOLOCK=1
 
@@ -230,6 +331,8 @@ HEAD0="$(git rev-parse HEAD)"
 echo "HEAD $HEAD0" > "$SUM"
 [ "${NOLOCK_WARN:-0}" = 1 ] && echo "WARNING: TESTS_LOCK=none, test database not serialised" >> "$SUM"
 echo "tier $TIER: $TIER_WHY" >> "$SUM"
+echo "$GATE_LINE" >> "$SUM"
+[ -s "$OUT/ruby_tests.err" ] && grep -E '^note:' "$OUT/ruby_tests.err" >> "$SUM"
 
 # HEAD, tree and stray-file checks, then the verdict line; exits.
 finish() {
@@ -696,10 +799,14 @@ case "${SHELL_X:-auto}" in
   always) SHELLX_WHY="SHELL_X=always" ;;
   never) SHELLX_NEEDED=0; SHELLX_WHY="SHELL_X=never" ;;
   *)
-    SHELLX_HITS="$(git diff --name-only main...HEAD 2>/dev/null | grep -cE "$SHELLX_PATHS")"
-    if [ "${SHELLX_HITS:-0}" -gt 0 ]; then SHELLX_WHY="$SHELLX_HITS UI file(s) changed against main"
-    else SHELLX_NEEDED=0; SHELLX_WHY="no UI file changed against main"; fi ;;
+    SHELLX_HITS="$(printf '%s\n' "$TIER_FILES" | grep -cE "$SHELLX_PATHS")"
+    # No changed-file list (an unresolvable base) means we cannot tell, so run it.
+    if [ -z "$TIER_FILES" ]; then SHELLX_WHY="no changed-file list against $TIER_BASE, running to be safe"
+    elif [ "${SHELLX_HITS:-0}" -gt 0 ]; then SHELLX_WHY="$SHELLX_HITS UI file(s) changed against $TIER_BASE"
+    else SHELLX_NEEDED=0; SHELLX_WHY="no UI file changed against $TIER_BASE"; fi ;;
 esac
+# The ruby tier holds only app/ and config/ Ruby outside app/views, so no UI file is in it.
+if [ "$TIER" = ruby ] && [ "${SHELL_X:-auto}" != always ]; then SHELLX_NEEDED=0; SHELLX_WHY="ruby tier, no UI file in the train"; fi
 if [ "$SHELLX_NEEDED" = 1 ] && [ "${TRAIN_CHECK_SKIP_JS:-0}" != 1 ] && [ -n "${GAME[m01_first_contact]:-}" ]; then
   T_SHELLX="$(date +%s)"
   rm -f "$OUT/shellx.done"
@@ -848,7 +955,12 @@ start_smoke_beside() {
 }
 
 # ---- 2. JS ----
-if [ "${TRAIN_CHECK_SKIP_JS:-0}" = 1 ]; then
+# The ruby tier runs only the JS tests scenario-tests.rb --ruby picked (RUBY_JS), and not the corpus chain.
+if [ "$TIER" = ruby ] && [ "${TRAIN_CHECK_SKIP_JS:-0}" != 1 ]; then
+  # Same env as the full JS step, so js_timings.tsv is written. An empty pick has already gone full.
+  TEST_JS_TIMINGS="$OUT/js_timings.tsv" MERGE_BATCH=1 SHELL_X_SEPARATE=1 \
+    run_js_files js -j "${TRAIN_CHECK_JS_JOBS:-8}" "${RUBY_JS[@]}"
+elif [ "${TRAIN_CHECK_SKIP_JS:-0}" = 1 ]; then
   echo "js SKIPPED" >> "$SUM"; SKIPPED+=(js)
   start_chain_if_safe
 else
@@ -944,7 +1056,9 @@ corpus_complete() {
 }
 
 # ---- 4. validator corpus (three at a time; ran beside JS when overlap is on) ----
-if [ "${TRAIN_CHECK_SKIP_CORPUS:-0}" = 1 ]; then
+if [ "$TIER" = ruby ]; then
+  echo "ruby tier skipped: the JS tests it did not pick, shell-x, validator corpus, mapdrift and ink-routes (no scenario, ink, engine JS or validator file is in the train)" >> "$SUM"
+elif [ "${TRAIN_CHECK_SKIP_CORPUS:-0}" = 1 ]; then
   echo "corpus SKIPPED" >> "$SUM"; SKIPPED+=(corpus)
 else
   if [ "$OVERLAP" = 1 ]; then join_chain; else timed corpus run_corpus; fi
@@ -959,7 +1073,9 @@ fi
 # ---- 4b. eventMappings index drift against the train base (main) ----
 # Once-only records are keyed npc:pattern:handlerIndex, so a mapping inserted or removed before
 # existing ones re-fires saved games' once-only texts. Appends and content edits pass.
-if [ "${TRAIN_CHECK_SKIP_CORPUS:-0}" = 1 ]; then
+if [ "$TIER" = ruby ]; then
+  :
+elif [ "${TRAIN_CHECK_SKIP_CORPUS:-0}" = 1 ]; then
   echo "mapdrift SKIPPED" >> "$SUM"; SKIPPED+=(mapdrift)
 else
   if [ "$OVERLAP" = 1 ]; then rc="$(cat "$OUT/mapdrift.rc" 2>/dev/null || echo 99)"; else timed mapdrift run_mapdrift; rc="$(cat "$OUT/mapdrift.rc" 2>/dev/null || echo 99)"; fi
@@ -968,7 +1084,9 @@ else
 fi
 
 # ---- 4c. ink route pins (scripts/ink_runtime_check/m*_routes) ----
-if [ "${TRAIN_CHECK_SKIP_CORPUS:-0}" = 1 ]; then
+if [ "$TIER" = ruby ]; then
+  :
+elif [ "${TRAIN_CHECK_SKIP_CORPUS:-0}" = 1 ]; then
   echo "ink-routes SKIPPED" >> "$SUM"; SKIPPED+=(ink-routes)
 else
   if [ "$OVERLAP" != 1 ]; then timed ink_routes run_ink_routes; fi

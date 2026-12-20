@@ -67,3 +67,25 @@ test('a call that was connected at the reload leaves its callback with callbackW
         assert.equal(cb.callbackWhen, 'globalVars.esd_authorized !== true', 'callbackWhen is recovered for a connected call too');
     } finally { w.restore(); }
 });
+
+test('R4 m1: saved callbacks [A, B] and a live call X that was ringing reload as [A, B, X]', () => {
+    const slot = {
+        forced: [],
+        live: { knot: 'x_ring', state: 'ringing', onMissed: 'callback', once: true },
+        callback: { knot: 'a_ring', state: 'missed', onMissed: 'callback', once: true },
+        callbackMore: [{ knot: 'b_ring', once: true }],
+    };
+    const w = makeWorld({ npcs: [{ id: 'hax', displayName: 'HaX', eventMappings: [], pendingCall: structuredClone(slot) }] });
+    try {
+        w.nm.resumePendingCalls();
+        assert.equal(w.ringer.callbackFor('hax').knot, 'a_ring', 'A stays the head');
+        const saved = w.nm.npcs?.get?.('hax')?.pendingCall || w.win.__savedSlots?.hax;
+        const out = saved || null;
+        if (out) {
+            const order = [out.callback || out.live, ...(out.callbackMore || [])].map((e) => e.knot);
+            assert.deepEqual(order, ['a_ring', 'b_ring', 'x_ring']);
+        } else {
+            assert.fail('no saved slot to read the order from');
+        }
+    } finally { w.restore(); }
+});

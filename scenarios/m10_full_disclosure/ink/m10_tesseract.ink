@@ -1515,7 +1515,7 @@ agent_0x99: Purge is off. He can't seal the room now. Your call.
 === reach_early ===
 ~ media_story_ran = m07_completed and m07_team_assignment != "fracture"
 ~ ending = "arrest"
-Narrator: You stand down too soon. He turns the key, and the blast doors start to close. #lighting_dip
+Narrator: You stand down too soon. He turns the key, and the blast doors start to close. #lighting_dip:0.2
 agent_0x99: I've got the doors. Hold on.
 agent_0x99: They've stopped. He's done.
 Narrator: He takes his hand off the key and holds out his wrists.
