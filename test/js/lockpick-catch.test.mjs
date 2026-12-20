@@ -38,8 +38,19 @@ const { ToolManager } = await import(toolUrl);
 
 function makeDispatcher() {
     const emitted = [];
-    return { emitted, on() {}, off() {}, emit(name, data) { emitted.push({ name, data }); } };
+    const listeners = new Map();
+    return {
+        emitted,
+        on(name, fn) { if (!listeners.has(name)) listeners.set(name, []); listeners.get(name).push(fn); },
+        off(name, fn) { listeners.set(name, (listeners.get(name) || []).filter((f) => f !== fn)); },
+        emit(name, data) {
+            emitted.push({ name, data });
+            for (const fn of listeners.get(name) || []) fn(data);
+        },
+    };
 }
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+async function afterHintWait() { await wait(1100); }
 
 // A guard who sees the whole room (LOS disabled = sees everything) and catches picks.
 function setup({ guardRoom = 'checkpoint' } = {}) {
@@ -51,6 +62,7 @@ function setup({ guardRoom = 'checkpoint' } = {}) {
         eventMappings: [{ eventPattern: 'lockpick_used_in_view', conversationMode: 'person-chat', targetKnot: 'caught' }],
     });
     window.npcManager = m;
+    window.eventDispatcher = dispatcher;
     window.player = { x: 10, y: 10 };
     return dispatcher;
 }
@@ -138,11 +150,14 @@ test('first catch shows one narrator hint; a second catch is silent', async () =
     const a = { scenarioData: { id: 'bag_a' }, roomId: 'checkpoint' };
     const b = { scenarioData: { id: 'bag_b' }, roomId: 'checkpoint' };
     assert.equal(catchLockpickInView(a)?.id, 'guard');
+    assert.equal(shown.length, 0, 'hint waits: chat may still be opening');
+    await afterHintWait();
     assert.equal(shown.length, 1);
     assert.equal(shown[0][0], CATCH_HINT);
     assert.match(CATCH_HINT, /watching/i);
     assert.match(CATCH_HINT, /look away/i);
     assert.equal(catchLockpickInView(b)?.id, 'guard');
+    await afterHintWait();
     assert.equal(shown.length, 1);
     delete window.gameAlert;
 });
@@ -159,6 +174,7 @@ async function catchTwice(scenario) {
     const b = { scenarioData: { id: 'bag_b' }, roomId: 'checkpoint' };
     assert.equal(catchLockpickInView(a)?.id, 'guard');
     assert.equal(catchLockpickInView(b)?.id, 'guard');
+    await afterHintWait();
     delete window.gameAlert;
     delete window.gameScenario;
     return shown;
@@ -205,6 +221,7 @@ test('no hint when nobody catches the pick, and the hint is not spent by it', as
     assert.equal(shown.length, 0);
     setup();
     assert.equal(catchLockpickInView({ doorProperties: { roomId: 'checkpoint', connectedRoom: 'x' } })?.id, 'guard');
+    await afterHintWait();
     assert.equal(shown.length, 1);
     delete window.gameAlert;
 });
@@ -268,3 +285,41 @@ test('a catch conditioned on the lock only fires for that lock; the other pick g
         assert.equal(story.variablesState.$('gary_cabinet_permission'), true);
     });
 }
+
+test('catch hint waits while the catch chat is open, then shows on minigame_ended', async () => {
+    const { resetCatchHint, CATCH_HINT } = await import(catchUrl);
+    resetCatchHint();
+    const shown = [];
+    window.gameAlert = (...args) => shown.push(args);
+    const d = setup();
+    window.currentPlayerRoom = 'checkpoint';
+    window.MinigameFramework = { currentMinigame: { _sceneType: 'person-chat' } };
+    assert.equal(catchLockpickInView({ scenarioData: { id: 'bag_chat' }, roomId: 'checkpoint' })?.id, 'guard');
+    await afterHintWait();
+    assert.equal(shown.length, 0, 'hint stays off the open catch chat');
+    window.MinigameFramework = { currentMinigame: null };
+    d.emit('minigame_ended', { conversationEnded: true });
+    assert.equal(shown.length, 1);
+    assert.equal(shown[0][0], CATCH_HINT);
+    delete window.gameAlert;
+    delete window.MinigameFramework;
+    delete window.currentPlayerRoom;
+});
+
+test('catch hint is dropped if the player has left the room when the chat closes', async () => {
+    const { resetCatchHint } = await import(catchUrl);
+    resetCatchHint();
+    const shown = [];
+    window.gameAlert = (...args) => shown.push(args);
+    const d = setup();
+    window.currentPlayerRoom = 'checkpoint';
+    window.MinigameFramework = { currentMinigame: { _sceneType: 'person-chat' } };
+    assert.equal(catchLockpickInView({ scenarioData: { id: 'bag_left' }, roomId: 'checkpoint' })?.id, 'guard');
+    window.currentPlayerRoom = 'reception_lobby';
+    window.MinigameFramework = { currentMinigame: null };
+    d.emit('minigame_ended', { conversationEnded: true });
+    assert.equal(shown.length, 0);
+    delete window.gameAlert;
+    delete window.MinigameFramework;
+    delete window.currentPlayerRoom;
+});
