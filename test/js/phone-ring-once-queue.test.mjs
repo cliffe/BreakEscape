@@ -50,3 +50,66 @@ test('two repeatable calls: the later still replaces the earlier', async () => {
         assert.equal(w.ringer.queueLength(), 0);
     } finally { w.restore(); }
 });
+
+const saveOf = (w) => JSON.parse(JSON.stringify(w.nm.exportPhoneState()));
+
+test('a missed onceOnly call keeps its callback while the second call rings, and the save holds both', async () => {
+    const w = makeWorld({ npcs: [hax] });
+    try {
+        w.nm._handleEventMapping('agent_0x99', 'global_variable_changed:gallery_open', call('gallery_open_call', { onceOnly: true }), {});
+        w.nm._handleEventMapping('agent_0x99', 'room_entered:power_room', call('cut_call', { onceOnly: true, handlerIndex: 1 }), {});
+        await w.advance(1000);
+        const slot = saveOf(w).agent_0x99.pendingCall;
+        assert.equal(slot.live.knot, 'gallery_open_call');
+        assert.deepEqual(slot.queuedOnce.map((r) => r.knot), ['cut_call']);
+        await w.advance(RING_TIMEOUT_MS + 1000);
+        assert.equal(w.ringer.current()?.knot, 'cut_call');
+        assert.equal(w.ringer.callbackFor('agent_0x99')?.knot, 'gallery_open_call', 'the first call can still be called back');
+        assert.equal(saveOf(w).agent_0x99.pendingCall.callback.knot, 'gallery_open_call');
+    } finally { w.restore(); }
+});
+
+test('a reload with a onceOnly call ringing and a second queued: the first is a callback, the second rings again', async () => {
+    const w = makeWorld({ npcs: [hax] });
+    let w2;
+    try {
+        w.nm._handleEventMapping('agent_0x99', 'global_variable_changed:gallery_open', call('gallery_open_call', { onceOnly: true }), {});
+        w.nm._handleEventMapping('agent_0x99', 'room_entered:power_room', call('cut_call', { onceOnly: true, handlerIndex: 1 }), {});
+        await w.advance(1000);
+        const saved = saveOf(w);
+        w2 = makeWorld({ npcs: [hax] });
+        w2.nm.restorePhoneState(saved);
+        w2.dispatcher.emit('game_loaded', {});
+        await w2.advance(100);
+        assert.equal(w2.ringer.callbackFor('agent_0x99')?.knot, 'gallery_open_call');
+        assert.equal(w2.ringer.stateOf('agent_0x99'), 'queued', 'the second call waits out the load delay');
+        await w2.advance(4000);
+        assert.equal(w2.ringer.current()?.knot, 'cut_call', 'and then rings');
+        assert.equal(w2.ringer.callbackFor('agent_0x99')?.knot, 'gallery_open_call');
+    } finally { w.restore(); w2?.restore(); }
+});
+
+test('a timedConversation ring call is not replaced by a mapping ring call for the contact', async () => {
+    const w = makeWorld({ npcs: [hax] });
+    try {
+        w.nm.scheduleTimedConversation({ npcId: 'agent_0x99', targetKnot: 'opening_call', delay: 0, ring: true, opening: true });
+        const conv = w.nm.timedConversations[0];
+        conv.delivered = true;
+        w.nm._deliverTimedConversation(conv);
+        w.nm._handleEventMapping('agent_0x99', 'room_entered:power_room', call('cut_call'), {});
+        await w.advance(1000);
+        assert.equal(w.ringer.current()?.knot, 'opening_call');
+        assert.equal(w.ringer.queueLength(), 1);
+    } finally { w.restore(); }
+});
+
+test('a maxTriggers ring mapping counts as once: a later call from the contact queues behind it', async () => {
+    const w = makeWorld({ npcs: [hax] });
+    try {
+        w.nm._handleEventMapping('agent_0x99', 'global_variable_changed:gallery_open', call('gallery_open_call', { maxTriggers: 1 }), {});
+        w.nm._handleEventMapping('agent_0x99', 'room_entered:power_room', call('cut_call'), {});
+        await w.advance(1000);
+        assert.equal(w.ringer.current()?.knot, 'gallery_open_call');
+        assert.equal(w.ringer.queueLength(), 1);
+    } finally { w.restore(); }
+});

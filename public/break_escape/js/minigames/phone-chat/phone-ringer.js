@@ -106,6 +106,8 @@ export const RING_TIMEOUT_MS = 20000;
 export const UNTIL_ANSWERED_NUDGE_MS = 10000;
 export const AUTO_ANSWER_MS = 6000;
 export const RERING_AFTER_LOAD_MS = 3000;
+/** At most this many queued onceOnly offers per contact go into the save slot (synced state stays bounded). */
+export const ONCE_SAVE_MAX = 8;
 export const HIT_QUIET_MS = 4000;
 export const HOLD_MAX_MS = 90000;
 /** Sweep item 9: the longest a queued or ringing offer is held by an active tutorial step, in unpaused time. */
@@ -275,6 +277,7 @@ export function createPhoneRinger({ adapter, clock } = {}) {
             callLabel: o.callLabel,
             opening: o.opening,
             answerSeconds: o.answerSeconds,
+            once: o.once || undefined,
             // A call that never rang has not applied this yet; a restored one must (R5 M2).
             setGlobalOnStart: o.started ? undefined : o.setGlobalOnStart || undefined,
         };
@@ -287,13 +290,16 @@ export function createPhoneRinger({ adapter, clock } = {}) {
 
     /**
      * One saved slot per contact (2.7). R5 M2: the slot is
-     *   { forced: [record, ...], live: record }
+     *   { forced: [record, ...], live: record, queuedOnce: [record, ...] }
      * `forced` holds every forced (`keep`) offer of the contact in play order (the active one,
      * then the queue), so nothing is lost across a reload with two forced calls queued. `live` is
      * the contact's single most live non-forced offer (connected, then ringing or held, then
-     * queued) and is left out when there is none. The whole slot is null when the contact has
+     * queued) and is left out when there is none. `queuedOnce` holds the contact's other non-forced
+     * onceOnly offers (a second one waiting behind the first, row 4), in play order and capped at
+     * ONCE_SAVE_MAX: their trigger is already persisted, so a reload must not lose them; an old save
+     * without it loads as before. The whole slot is null when the contact has
      * no offer. Plain JSON. restore() re-queues the forced entries; A4 turns `live` into a
-     * missed call.
+     * missed call; restoreQueuedOnce() rings the `queuedOnce` entries again, in order.
      */
     function syncSave(npcId) {
         const mine = [];
@@ -309,13 +315,16 @@ export function createPhoneRinger({ adapter, clock } = {}) {
         if (forced.length || best || cb || vms.length) {
             slot = { forced: forced.map(record) };
             if (best) slot.live = record(best);
+            const onceMore = mine.filter((o) => !o.keep && o.once && o !== best
+                && !(o === active && o.state === 'connected'));
+            if (onceMore.length) slot.queuedOnce = onceMore.slice(0, ONCE_SAVE_MAX).map(record);
             // Every voicemail still to run, in arrival order, beside whatever else the contact has (A6 R2 M1).
             if (vms.length) slot.voicemails = vms.map((v) => ({ knot: v.knot, withheld: v.withheld || undefined }));
             // A pending callback is saved as a live record with state "missed" (2.7) when it is alone. With
             // a live offer or a held voicemail it is saved beside them as `callback` (A6 R2 M1); a reload
             // turns the offer into its own outcome (row 7 and 27) and hands the callback back.
             if (cb) {
-                const rec = { knot: cb.knot, state: 'missed', onMissed: 'callback', callLabel: cb.callLabel || undefined };
+                const rec = { knot: cb.knot, state: 'missed', onMissed: 'callback', callLabel: cb.callLabel || undefined, once: cb.once || undefined };
                 if (best || vms.length) slot.callback = rec; else slot.live = rec;
             }
         }
@@ -476,8 +485,10 @@ export function createPhoneRinger({ adapter, clock } = {}) {
             if (o.setGlobalOnStart) call('setGlobal', o.setGlobalOnStart);
         }
         // Rows 1 and 7: a new offer ringing clears the contact's callback, so the call button never
-        // dials a stale knot and a contact never has two callbacks
-        dropCallback(o.npcId);
+        // dials a stale knot and a contact never has two callbacks. A callback left by a onceOnly call
+        // stays (it is the only way back to that content); it goes when this offer is on its knot.
+        const cb = callbacks.get(o.npcId);
+        if (!cb || !cb.once || cb.knot === o.knot) dropCallback(o.npcId);
         save(o);
     }
 
@@ -554,18 +565,24 @@ export function createPhoneRinger({ adapter, clock } = {}) {
         return true;
     }
 
-    function setCallback(npcId, knot, callLabel, callbackWhen) {
+    function setCallback(npcId, knot, callLabel, callbackWhen, once) {
         // callbackWhen is kept in memory only, and only when set: syncSave writes just
         // { knot, state, onMissed, callLabel } (2.7), so the save is unchanged and a reload restores
         // the callback with no condition (the re-check then passes, as before item 7).
         const rec = { knot, callLabel: typeof callLabel === 'string' && callLabel ? callLabel : null };
         if (typeof callbackWhen === 'string' && callbackWhen) rec.callbackWhen = callbackWhen;
+        // A callback left by a onceOnly call is kept by later calls (startRinging) and not overwritten
+        // by a repeatable missed call. Two once callbacks: the later one wins.
+        if (once === true) rec.once = true;
+        const prev = callbacks.get(npcId);
+        if (prev && prev.once && !rec.once) return;
         callbacks.set(npcId, rec);
         syncSave(npcId);
         call('callbackChanged', npcId);
     }
 
-    /** True while an offer of this contact is ringing, held or connected: a callback would be stale beside it. */
+    /** True while an offer of this contact is ringing, held or connected: a callback would be stale beside it
+     *  (a onceOnly call's callback is the exception: startRinging keeps it, see rows 1 and 7). */
     function contactLive(npcId) {
         return !!active && active.npcId === npcId;
     }
@@ -580,13 +597,13 @@ export function createPhoneRinger({ adapter, clock } = {}) {
     function leaveMissed(o, { answered = false, quiet = false } = {}) {
         if (!o || !o.npcId || !o.knot || o.disableClose) return;
         if (!answered && o.onMissed === 'voicemail' && o.voicemailKnot) {
-            dropCallback(o.npcId);
+            if (!(callbacks.get(o.npcId) || {}).once) dropCallback(o.npcId);
             syncSave(o.npcId);
             call('voicemail', o, { quiet });
             return;
         }
         if (o.withheld || contactLive(o.npcId)) return;
-        setCallback(o.npcId, o.knot, o.callLabel, o.callbackWhen);
+        setCallback(o.npcId, o.knot, o.callLabel, o.callbackWhen, o.once);
     }
 
     /** A voicemail is waiting to run for this contact (held or loading): the slot carries it until releaseVoicemail. */
@@ -855,7 +872,7 @@ export function createPhoneRinger({ adapter, clock } = {}) {
             o.displaced = null;
             finishOffer(o);
             // A callback that connected and was then cut off by something else is left again (A6)
-            if (!own && o.callbackDial && o.connectedAt && !o.noAnswer && !contactLive(o.npcId)) setCallback(o.npcId, o.knot, o.callLabel, o.callbackWhen);
+            if (!own && o.callbackDial && o.connectedAt && !o.noAnswer && !contactLive(o.npcId)) setCallback(o.npcId, o.knot, o.callLabel, o.callbackWhen, o.once);
             if (o.noAnswer) call('onOutcome', 'no_answer', o);
             else if (o.connectedAt) call('onOutcome', 'ended', o, { displaced: !!reopenWhat, seconds: connectedFor });
         } else if (own) {
@@ -1092,7 +1109,7 @@ export function createPhoneRinger({ adapter, clock } = {}) {
         // The trigger is persisted by the caller before this (see the header), not here.
         // A forced offer is never replaced, from the moment it is offered until it ends (R4 M1):
         // a new offer for the contact queues behind it (row 5) and the same knot is dropped
-        // (row 3). Row 4 replaces only the contact's ringing, held or queued non-forced offer.
+        // (row 3). Row 4 replaces only the contact's ringing, held or queued repeatable non-forced offer.
         // The protection is the `keep` flag, set in makeOffer for a forced offer and in restore(),
         // whatever state the call is in (queued, ringing, held, connected, requeued by rows 23/24).
         // R5 M1: a knot already forced for this contact (any of its live offers, first or not) is
@@ -1109,6 +1126,10 @@ export function createPhoneRinger({ adapter, clock } = {}) {
         // never replaced: the new offer queues behind it instead (m10: two HaX calls due at once).
         const existing = open.find((x) => !x.once);
         if (existing) {
+            // R1 m2: the replaced offer never rang to its end: put its mapping's latch back, as the
+            // quiet ringWhile drop does, so a self-latching call can fire again. restoreGlobals writes
+            // back only a key still holding what that ring wrote.
+            if (existing.ringSetGlobalRestore) call('restoreGlobals', existing.ringSetGlobalRestore);
             replace(existing, makeOffer(raw));                           // row 4
             run();
             return 'replaced';
@@ -1399,8 +1420,31 @@ export function createPhoneRinger({ adapter, clock } = {}) {
         if (closed || typeof npcId !== 'string' || !npcId || !rec || typeof rec.knot !== 'string' || !rec.knot) return 'refused';
         if (contactLive(npcId) || queue.some((q) => q.npcId === npcId)) return 'dropped';
         setCallback(npcId, rec.knot, rec.callLabel,
-            typeof rec.callbackWhen === 'string' && rec.callbackWhen ? rec.callbackWhen : undefined);
+            typeof rec.callbackWhen === 'string' && rec.callbackWhen ? rec.callbackWhen : undefined,
+            rec.once === true);
         return 'kept';
+    }
+
+    /**
+     * A reload: the contact's saved `queuedOnce` offers (onceOnly calls that were waiting behind
+     * another, never rung) are offered again in saved order, RERING_AFTER_LOAD_MS from now. Call
+     * restoreCallback first (it refuses while the contact has a queued offer). Not forced, so row 3
+     * drops a repeat knot and nothing is persisted. Returns how many were queued.
+     */
+    function restoreQueuedOnce(npcId, recs) {
+        if (closed || typeof npcId !== 'string' || !npcId || !Array.isArray(recs)) return 0;
+        advance();
+        let n = 0;
+        for (const e of recs.slice(0, ONCE_SAVE_MAX)) {
+            if (!e || typeof e.knot !== 'string' || !e.knot) continue;
+            if ([active, ...queue].some((x) => x && x.npcId === npcId && x.knot === e.knot)) continue;
+            const o = makeOffer({ ...e, disableClose: false, npcId, once: true, ringMs: 0 });
+            o.notBefore = now() + RERING_AFTER_LOAD_MS;
+            queue.push(o);
+            n++;
+        }
+        if (n) { syncSave(npcId); run(); }
+        return n;
     }
 
     /**
@@ -1416,6 +1460,7 @@ export function createPhoneRinger({ adapter, clock } = {}) {
             voicemailKnot: typeof rec.voicemailKnot === 'string' ? rec.voicemailKnot : null,
             withheld: !!rec.withheld, callLabel: typeof rec.callLabel === 'string' ? rec.callLabel : null,
             callbackWhen: typeof rec.callbackWhen === 'string' && rec.callbackWhen ? rec.callbackWhen : undefined,
+            once: rec.once === true,
             disableClose: false,
         }, { answered: rec.state === 'connected', quiet: true });
         return true;
@@ -1454,6 +1499,7 @@ export function createPhoneRinger({ adapter, clock } = {}) {
         callbackFor,
         clearStaleCallback,
         restoreCallback,
+        restoreQueuedOnce,
         holdVoicemail,
         releaseVoicemail,
         missedOffline,

@@ -40,7 +40,7 @@ test('Decline leaves a "Missed call" row, a pending callback and the saved slot;
     try {
         await ringAndDecline(w);
         assert.deepEqual(rows(w), ['Missed call']);
-        assert.deepEqual(w.ringer.callbackFor('caller'), { knot: 'ring_call', callLabel: 'Caller' });
+        assert.deepEqual(w.ringer.callbackFor('caller'), { knot: 'ring_call', callLabel: 'Caller', once: true });
         assert.equal(w.nm.getNPC('caller').pendingCall.live.state, 'missed');
         const phone = openPhone(w);
         assert.deepEqual(w.ringer.callButtonFor('caller', phone), { label: 'Call back', ariaLabel: 'Call Caller One back', kind: 'callback' });
@@ -128,9 +128,9 @@ test('a callback wins over the call block: the button reads "Call back" and dial
 test('a new offer ringing clears the callback and the button (row 7)', async () => {
     const w = makeWorld({ npcs: [npc] });
     try {
-        await ringAndDecline(w);
+        await ringAndDecline(w, { once: false });
         assert.ok(w.ringer.callbackFor('caller'));
-        w.nm._handleEventMapping('caller', 'room_entered', cfg({ knot: 'ring_again', handlerIndex: 1 }), {});
+        w.nm._handleEventMapping('caller', 'room_entered', cfg({ knot: 'ring_again', handlerIndex: 1, once: false }), {});
         await w.advance(300);
         assert.equal(w.ringer.callbackFor('caller'), null);
         assert.equal(w.ringer.callButtonFor('caller', openPhone(w)), null);
@@ -148,7 +148,7 @@ test('a callback survives a reload: the button and call_is_callback come back, a
         w2 = makeWorld({ npcs: [npc] });
         w2.nm.restorePhoneState(saved);
         await loaded(w2);
-        assert.deepEqual(w2.ringer.callbackFor('caller'), { knot: 'ring_call', callLabel: 'Caller' });
+        assert.deepEqual(w2.ringer.callbackFor('caller'), { knot: 'ring_call', callLabel: 'Caller', once: true });
         assert.equal(w2.ringer.callButtonFor('caller', openPhone(w2)).label, 'Call back');
         assert.deepEqual(events(w2, 'phone_call_'), []);
         assert.equal(rows(w2).length, 1, 'the saved row, no new one');

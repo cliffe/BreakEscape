@@ -13,7 +13,7 @@ const dataUrl = (s) => 'data:text/javascript;base64,' + Buffer.from(s).toString(
 const R = await import(dataUrl(src));
 const {
     createPhoneRinger, RING_TIMEOUT_MS, UNTIL_ANSWERED_NUDGE_MS, AUTO_ANSWER_MS,
-    HIT_QUIET_MS, HOLD_MAX_MS, RETRY_OPEN_MS, SCRIPTED_CALL_START_MS, TICK_MS, RERING_AFTER_LOAD_MS, CALL_GONE_AFTER_MS,
+    HIT_QUIET_MS, HOLD_MAX_MS, ONCE_SAVE_MAX, RETRY_OPEN_MS, SCRIPTED_CALL_START_MS, TICK_MS, RERING_AFTER_LOAD_MS, CALL_GONE_AFTER_MS,
 } = R;
 
 // ---- fakes -------------------------------------------------------------------------
@@ -1899,4 +1899,163 @@ test('waiting pill: clears on answer, decline and miss', () => {
         const showsAfter = s.log.slice(s.log.lastIndexOf(s.last('hidePill'))).filter((e) => e[0] === 'showPill' && e[1].waiting);
         assert.equal(showsAfter.length, 0, `${how}: no waiting pill again`);
     }
+});
+
+// ---- R1 fixes: onceOnly offers across a miss, a decline, a reload and a hold ---------------------
+
+test('once callback: a missed onceOnly call keeps its callback when the queued second call starts ringing', () => {
+    const s = setup();
+    s.ringer.offer(offer({ knot: 'gallery', once: true }));
+    s.ringer.offer(offer({ knot: 'cut', once: true }));
+    s.clock.advance(RING_TIMEOUT_MS + TICK_MS);
+    assert.equal(s.ringer.current().knot, 'cut');
+    const cb = s.ringer.callbackFor('ceo');
+    assert.equal(cb?.knot, 'gallery', 'the callback is the first call');
+    assert.equal(cb.once, true);
+    assert.equal(s.last('saveSlot')[2].callback?.knot, 'gallery');
+    assert.equal(s.last('saveSlot')[2].callback?.once, true);
+});
+
+test('once callback: a declined onceOnly call keeps its callback while the second call rings', () => {
+    const s = setup();
+    s.ringer.offer(offer({ knot: 'gallery', once: true }));
+    s.ringer.offer(offer({ knot: 'cut', once: true }));
+    assert.equal(s.ringer.decline('ceo'), true);
+    assert.equal(s.ringer.current().knot, 'cut');
+    assert.equal(s.ringer.callbackFor('ceo')?.knot, 'gallery');
+});
+
+test('once callback: a repeatable call that is then missed does not overwrite it; a repeatable callback is still cleared', () => {
+    const s = setup();
+    s.ringer.offer(offer({ knot: 'gallery', once: true }));
+    s.ringer.offer(offer({ knot: 'cut' }));
+    s.clock.advance(RING_TIMEOUT_MS + TICK_MS);     // gallery missed, cut rings
+    s.clock.advance(RING_TIMEOUT_MS + TICK_MS);     // cut missed
+    assert.equal(s.ringer.current(), null);
+    assert.equal(s.ringer.callbackFor('ceo')?.knot, 'gallery', 'the once callback survives the repeatable miss');
+    const t = setup();
+    t.ringer.offer(offer({ knot: 'k1' }));
+    t.clock.advance(RING_TIMEOUT_MS + TICK_MS);
+    assert.equal(t.ringer.callbackFor('ceo')?.knot, 'k1');
+    t.ringer.offer(offer({ knot: 'k2' }));
+    assert.equal(t.ringer.callbackFor('ceo'), null, 'rows 1 and 7 still clear a repeatable callback');
+});
+
+test('once callback: two once calls both missed, the later callback wins; the same knot ringing again clears it', () => {
+    const s = setup();
+    s.ringer.offer(offer({ knot: 'a1', once: true }));
+    s.ringer.offer(offer({ knot: 'a2', once: true }));
+    s.clock.advance(2 * (RING_TIMEOUT_MS + TICK_MS));
+    assert.equal(s.ringer.callbackFor('ceo')?.knot, 'a2');
+    assert.equal(s.ringer.offer(offer({ knot: 'a2', once: true })), 'ringing');
+    assert.equal(s.ringer.callbackFor('ceo'), null, 'a ring on the callback\'s own knot clears it');
+});
+
+test('once callback: a callback dialled on the first knot leaves the second call queued behind it', () => {
+    const s = setup();
+    s.ringer.offer(offer({ knot: 'gallery', once: true }));
+    s.ringer.offer(offer({ knot: 'cut', once: true }));
+    s.clock.advance(RING_TIMEOUT_MS + TICK_MS);
+    const cb = s.ringer.callbackFor('ceo');
+    assert.equal(s.ringer.dial('ceo', { knot: cb.knot, callLabel: cb.callLabel }, { callback: true, dial: { when: null } }), 'dialling');
+    assert.equal(s.ringer.queueLength(), 1, 'the cut call waits');
+    assert.equal(s.ringer.current().direction, 'outgoing');
+});
+
+test('save: two onceOnly offers are both in the slot; a reload rings the second after the missed first', () => {
+    const s = setup();
+    s.ringer.offer(offer({ knot: 'gallery', once: true }));
+    s.ringer.offer(offer({ knot: 'cut', once: true }));
+    const slot = s.last('saveSlot')[2];
+    assert.equal(slot.live.knot, 'gallery');
+    assert.equal(slot.live.once, true);
+    assert.deepEqual(slot.queuedOnce.map((r) => r.knot), ['cut']);
+    assert.equal(JSON.parse(JSON.stringify(slot)).queuedOnce[0].once, true);
+    // a fresh ringer, as after a reload: callback first, then the queued once offers
+    const t = setup();
+    t.ringer.missedOffline('ceo', slot.live);
+    assert.equal(t.ringer.restoreQueuedOnce('ceo', slot.queuedOnce), 1);
+    assert.equal(t.ringer.callbackFor('ceo')?.knot, 'gallery');
+    assert.equal(t.ringer.stateOf('ceo'), 'queued', 'rings after the load delay');
+    t.clock.advance(RERING_AFTER_LOAD_MS + TICK_MS);
+    assert.equal(t.ringer.current().knot, 'cut');
+    assert.equal(t.ringer.callbackFor('ceo')?.knot, 'gallery', 'the once callback is still there');
+    assert.equal(t.ringer.restoreQueuedOnce('ceo', slot.queuedOnce), 0, 'a repeat knot is dropped');
+});
+
+test('save: queuedOnce keeps play order, is capped, and an old slot without it loads', () => {
+    const s = setup({ ringBlocked: true });
+    for (let i = 0; i < 14; i++) s.ringer.offer(offer({ knot: `k${i}`, once: true }));
+    const slot = s.last('saveSlot')[2];
+    assert.equal(slot.queuedOnce.length, ONCE_SAVE_MAX);
+    assert.deepEqual(slot.queuedOnce.slice(0, 2).map((r) => r.knot), ['k1', 'k2']);
+    const t = setup();
+    assert.equal(t.ringer.restoreQueuedOnce('ceo', undefined), 0);
+    assert.equal(t.ringer.restoreQueuedOnce('ceo', [{ nope: 1 }, null]), 0);
+});
+
+test('save: a callback saved with a once call restores as a once callback', () => {
+    const s = setup();
+    s.ringer.offer(offer({ knot: 'gallery', once: true }));
+    s.clock.advance(RING_TIMEOUT_MS + TICK_MS);
+    const live = s.last('saveSlot')[2].live;
+    assert.equal(live.state, 'missed');
+    assert.equal(live.once, true);
+    const t = setup();
+    assert.equal(t.ringer.restoreCallback('ceo', live), 'kept');
+    assert.equal(t.ringer.callbackFor('ceo').once, true);
+});
+
+test('row 4, once: a held onceOnly call keeps its hold and answerSeconds; a second call queues behind it', () => {
+    const s = setup({ minigameOpen: true, openBlocked: true });
+    s.ringer.offer(offer({ knot: 'gallery', once: true }));
+    s.clock.advance(5000);
+    s.ringer.answer('ceo');
+    assert.equal(s.ringer.stateOf('ceo'), 'held');
+    assert.equal(s.ringer.offer(offer({ knot: 'cut' })), 'queued');
+    assert.equal(s.ringer.current().knot, 'gallery');
+    assert.equal(s.ringer.current().state, 'held');
+    assert.equal(s.ringer.queueLength(), 1);
+});
+
+test('rows 23, 24: two onceOnly offers, the ringing one sent back by a conversation stays ahead of the other', () => {
+    const s = setup();
+    s.ringer.offer(offer({ knot: 'gallery', once: true }));
+    s.ringer.offer(offer({ knot: 'cut', once: true }));
+    s.clock.advance(4000);
+    s.w.ringBlocked = true; s.w.conversationOpen = true;
+    s.ringer.onMinigameStarted(); s.clock.flush();
+    assert.equal(s.ringer.stateOf('ceo'), 'queued');
+    assert.equal(s.ringer.queueLength(), 2);
+    s.w.ringBlocked = false; s.w.conversationOpen = false;
+    s.ringer.onMinigameEnded(); s.clock.flush();
+    assert.equal(s.ringer.current().knot, 'gallery', 'the first call goes first, then the second');
+    assert.equal(s.ringer.current().ringMs, 4000);
+    assert.equal(s.ringer.queueLength(), 1);
+});
+
+test('row 4 (m2): replacing a repeatable offer puts its mapping\'s latch back; a once offer is not replaced, so nothing is restored', () => {
+    const s = setup({}, (adapter, ctx) => { adapter.restoreGlobals = (m) => ctx.log.push(['restoreGlobals', m]); });
+    const latch = { x_called: { wrote: true, prev: false } };
+    s.ringer.offer(offer({ knot: 'k1', ringSetGlobalRestore: latch }));
+    assert.equal(s.ringer.offer(offer({ knot: 'k2' })), 'replaced');
+    assert.deepEqual(s.last('restoreGlobals')[1], latch);
+    const t = setup({}, (adapter, ctx) => { adapter.restoreGlobals = (m) => ctx.log.push(['restoreGlobals', m]); });
+    t.ringer.offer(offer({ knot: 'k1', once: true, ringSetGlobalRestore: latch }));
+    assert.equal(t.ringer.offer(offer({ knot: 'k2' })), 'queued');
+    assert.equal(t.count('restoreGlobals'), 0);
+});
+
+test('forced vs row 4: a forced offer replaces a repeatable offer; a onceOnly one is kept, and the forced call rings after it (or pre-empts an untilAnswered one)', () => {
+    const s = setup();
+    s.ringer.offer(offer({ knot: 'k1' }));
+    assert.equal(s.ringer.offer(offer({ knot: 'finale', disableClose: true })), 'replaced');
+    assert.equal(s.ringer.queueLength(), 0);
+    const t = setup();
+    t.ringer.offer(offer({ knot: 'gallery', once: true }));
+    assert.equal(t.ringer.offer(offer({ knot: 'finale', disableClose: true })), 'queued');
+    assert.equal(t.ringer.current().knot, 'gallery', 'the once call keeps ringing');
+    t.clock.advance(RING_TIMEOUT_MS + TICK_MS);
+    assert.equal(t.ringer.current().knot, 'finale', 'the forced call rings once it has rung out');
+    assert.equal(t.ringer.callbackFor('ceo')?.knot, 'gallery', 'and the once call can be called back');
 });

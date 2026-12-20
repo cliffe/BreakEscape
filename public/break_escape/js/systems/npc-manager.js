@@ -2917,7 +2917,8 @@ export default class NPCManager {
             recheckOnStart: !!(heldAsCall && config.disableClose),
             disableClose: config.disableClose || false,
             // A onceOnly call is never replaced by a later call from the contact; that one queues (row 4)
-            once: !!(config.onceOnly || config.once),
+            // (maxTriggers counts the same: its trigger is persisted, so a lost call may never come round)
+            once: !!(config.onceOnly || config.once || config.maxTriggers),
             resume: config.resume === true,
             callLabel: config.callLabel || null,
             // The opt-in `ring.ringWhile` (normalised in the ringer adapter) is re-checked while the
@@ -4332,6 +4333,11 @@ export default class NPCManager {
       live.callbackWhen = live.callbackWhen || this._ringCallbackWhenFor(npc, live.knot) || undefined;
       ringer.missedOffline?.(npc.id, live);
     }
+    // Other onceOnly calls that were waiting behind the live one (their trigger is already saved):
+    // ring them again in order. After the callback above, which restoreCallback needs first.
+    const queuedOnce = (Array.isArray(slot.queuedOnce) ? slot.queuedOnce : [])
+      .filter(e => e && typeof e.knot === 'string' && e.knot);
+    if (queuedOnce.length) ringer.restoreQueuedOnce?.(npc.id, queuedOnce);
     if (forced.length) {
       const outcome = ringer.restore(npc.id, { forced });
       console.log(`[NPCManager] Restored ${forced.length} forced call(s) for ${npc.id}: ${outcome}`);
