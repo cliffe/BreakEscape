@@ -254,7 +254,7 @@ Boss: Hi.
 `));
     toChoices(e, 'hub');
     const r = reopen(e);
-    assert.ok(['unchanged', 'refreshed', 'kept'].includes(r.mode));
+    assert.equal(r.mode, 'unchanged');
     assert.deepEqual(texts(e), ['Ask']);
     assert.deepEqual(r.result ? r.result.choices.map(c => c.text) : ['Ask'], ['Ask']);
     // the restored story, loaded fresh as the chat does after a reload, also hides it
@@ -450,7 +450,38 @@ test('7. ded_l_hargreaves: a flipped global at hub.topics shows the narrator lin
     assert.equal(reopen(e).mode, 'unchanged');
 });
 
-test('R1 barman deferred se_influence: a reopen never charges (the dry-run stub returns 0); the next fresh visit charges once', async () => {
+test('R2 deferred knot-top charge: a reopen never charges; the next fresh visit charges once', async () => {
+    // A silent charge at the top of the knot, behind a global that flips while the chat is closed. The rest is
+    // not behind a sticky choice, so a stray real call during a reopen would show up in the spy.
+    const e = await env(compile(`EXTERNAL charge(d)
+VAR owed = false
+VAR alarm = false
+=== function charge(d) ===
+~ return 0
+=== hub ===
+{ owed:
+    ~ temp b = charge(-10)
+}
+Boss: Hello.
++ {alarm} [Alarm ask] -> hub
++ [Ask] -> hub
+`));
+    const charges = [];
+    e.engine.bindExternalFunction('charge', d => { charges.push(d); return 0; });
+    toChoices(e, 'hub');
+    assert.deepEqual(charges, [], 'nothing owed on the first visit');
+    e.gs.owed = true; e.gs.alarm = true; // while the chat was closed
+    for (let i = 0; i < 3; i++) {
+        const r = reopen(e);
+        assert.ok(['refreshed', 'changed', 'unchanged'].includes(r.mode), r.mode);
+    }
+    assert.ok(texts(e).includes('Alarm ask'), 'the reopen showed the changed topics');
+    assert.deepEqual(charges, [], 'reopening never charges (the dry run stubs the external)');
+    pick(e, /^Ask$/); // a fresh visit: the knot top runs for real
+    assert.deepEqual(charges, [-10], 'the deferred charge lands on the next fresh visit, once');
+});
+
+test('R1 barman: a reopen never charges se_influence (the dry-run stub returns 0); the next press charges again', async () => {
     // ded_l_barman.ink kwame_press: `~ temp band = se_influence(-20, "pressed")`. Inside a dry run every effectful
     // external is stubbed to 0, so a change seen only through that return value is not picked up and no charge is made.
     // The charge is not lost: it is made by the real call when the player takes the topic again (a fresh visit).
@@ -478,7 +509,7 @@ test('R1 barman deferred se_influence: a reopen never charges (the dry-run stub 
     assert.deepEqual(e.spy.se, [[-20, 'pressed'], [-20, 'pressed']], 'the deferred charge lands on the next fresh visit, once');
 });
 
-test('reopen keeps hargreaves_went_cold:the cold-gated topics stay shut over two reopens', async () => {
+test('reopen keeps hargreaves_went_cold: the cold-gated topics stay shut over two reopens', async () => {
     const coldGated = [/join the Society/, /make of the lodge/, /in the tote/];
     // control: the old path (re-run the knot top) clears went_cold and reopens the topics
     const control = await hargreavesAtTopics();

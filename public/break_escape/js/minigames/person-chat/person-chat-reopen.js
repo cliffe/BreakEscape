@@ -60,7 +60,8 @@ export function forgetNpcLine(npcId) {
  */
 // A knot that repeats an early line on every entry only counts as an echo while that line is still in the
 // log: a long chat that pushed it out fell back to a display-only recap (R1 N2). 200 short strings per NPC
-// per page load cover the longest shipped chats; lowering it again brings the N2 cosmetic cost back.
+// per page load are well above what a normal chat shows; the longest shipped chat was not measured, so treat
+// 200 as a generous margin, not a proven bound. Lowering it again brings the N2 cosmetic cost back.
 const MAX_SHOWN = 200;
 const MAX_STEPS = 60;
 const shownLines = new Map(); // npcId -> { list: [{ t, g }], exit: boolean }
@@ -533,6 +534,7 @@ function refreshCore({ npcId, story, engine, savedJson, isGlobal, isReadOnly }) 
     let trouble = false;
     const runFrom = (from, entry) => {
         story.state.LoadJson(from);
+        hideBlankDefaults(story);
         if (entry) story.ChoosePathString(entry);
         const { steps, overflow } = collectSteps(story, MAX_STEPS);
         const cs = story.currentChoices || [];
@@ -549,6 +551,7 @@ function refreshCore({ npcId, story, engine, savedJson, isGlobal, isReadOnly }) 
         withObserverDetached(story, () => stubbed(engine, () => {
             const s = snapVars(story);
             story.state.LoadJson(savedJson);
+            hideBlankDefaults(story); // the load drops the invisible-default flag; without this the saved list has a blank entry
             const savedChoices = (story.currentChoices || []).map(c => c.text);
             const savedFirst = sourceOf((story.currentChoices || [])[0]);
             const o = snapVars(story);
@@ -618,6 +621,7 @@ function refreshCore({ npcId, story, engine, savedJson, isGlobal, isReadOnly }) 
             if (k in sj) nj[k] = sj[k]; else delete nj[k];
         }
         story.state.LoadJson(JSON.stringify(nj));
+        hideBlankDefaults(story);
         // set back to the synced value: inside the detached region, so the writes are silent
         withObserverDetached(story, () => {
             for (const nm of names) {
