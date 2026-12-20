@@ -107,20 +107,19 @@ test('D9: a mid-knot reopen without the flag shows nothing new (the old topic li
     assert.equal(story.canContinue, false, 'story left resting on the same choices');
 });
 
-test('D9: with reopenRefreshesHub the hub is re-entered once and shows its current line', async () => {
+test('D9: with reopenRefreshesHub the hub shows its current line display-only (no second real hub entry)', async () => {
     resetWindow({ stage_two: false });
     const saved = await closeOnTopicsLastLine();
     window.gameState.globalVariables.stage_two = true;
-    const { conv, story, resumedMidKnot, first } = await reopenPersonChat(saved);
-    const knot = refreshHubAfterMidKnotReopen({ optedIn: true, resumedMidKnot, result: first, story });
-    assert.equal(knot, 'hub');
-    const second = conv.continue();
-    assert.equal(second.text.trim(), 'Ruth: Stage two now. Go to the workstation.');
-    assert.deepEqual(second.tags, ['complete_task:stage_one_seen', 'complete_task:stage_two_seen'], 'the hub re-check runs as on any hub pass');
-    assert.deepEqual(second.choices.map(c => c.text), ['Tell me about the topic.', 'Bye.']);
-    assert.equal(story.variablesState.quiet, false);
-    assert.equal(reopenContextLine({ isReopen: true, result: second, remembered: { text: 'x', speaker: 'ruth' } }), null,
-        'no context line once the hub has spoken');
+    const { story, resumedMidKnot, first } = await reopenPersonChat(saved);
+    const before = story.state.ToJson();
+    const display = refreshHubAfterMidKnotReopen({ optedIn: true, resumedMidKnot, result: first, story });
+    assert.equal(display.text, 'Ruth: Stage two now. Go to the workstation.');
+    assert.deepEqual(display.tags, [], 'presentation tags only');
+    assert.deepEqual(display.actionTags, ['complete_task:stage_one_seen', 'complete_task:stage_two_seen'], 'the hub re-check still reaches the tag path (idempotent)');
+    assert.equal(story.state.ToJson(), before, 'story left resting on the same choices, nothing re-run');
+    assert.equal(story.canContinue, false);
+    assert.deepEqual(story.currentChoices.map(c => c.text), ['Tell me about the topic.', 'Bye.']);
 });
 
 test('D9: a choice-point reopen is untouched even when opted in (it is already re-navigated)', async () => {
