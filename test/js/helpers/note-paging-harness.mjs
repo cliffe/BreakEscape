@@ -32,7 +32,12 @@ put('utils/display-dashes.js', 'export function displayDashes(s) { return s; }\n
 put('utils/conditional-text.js', 'export function resolveObjectField(o, f, d) { return (o && o[f] != null) ? o[f] : d; }\n');
 put('systems/inventory.js',
     'export const adds = [];\n' +
-    'export async function addToInventory(sprite) { adds.push(sprite); return { ok: true, reason: "added" }; }\n' +
+    'export async function addToInventory(sprite) {\n' +
+    '  adds.push(sprite);\n' +
+    '  const L = globalThis.window && globalThis.window.__harnessLog; const d = sprite && sprite.scenarioData;\n' +
+    '  if (L && L.refuseAdd) return { ok: false, reason: "refused" };\n' +
+    '  if (L && d && !/^notes\\d*$/.test(d.type)) { L.taken.add(d.id); L.events.push("item_picked_up:" + d.type); }\n' +
+    '  return { ok: true, reason: "added" };\n}\n' +
     'export function removeFromInventory() {}\n' +
     'export function inventoryImageKey(d) { return (typeof d?.sprite === "string" && d.sprite) || d?.type; }\n');
 for (const rel of ['utils/escape-html.js', 'utils/more-below.js', 'utils/computer-keywords.js', 'utils/pc-monitor.js',
@@ -40,7 +45,7 @@ for (const rel of ['utils/escape-html.js', 'utils/more-below.js', 'utils/compute
     'utils/sync-before-fetch.js', 'utils/note-markdown.js', 'utils/test-state-text.js',
     'minigames/container/container-item-image.js', 'minigames/framework/base-minigame.js',
     'minigames/container/container-minigame.js', 'minigames/container/cached-accounts-panel.js', 'minigames/network-view/ops-model.js', 'systems/pc-sessions.js', 'systems/mfa-client.js', 'systems/helpdesk-client.js',
-    'minigames/framework/minigame-manager.js', 'minigames/notes/notes-minigame.js',
+    'minigames/framework/minigame-manager.js', 'minigames/notes/notes-minigame.js', 'minigames/text-file/text-file-minigame.js',
     'systems/test-bridge/minigames.js', 'systems/test-bridge/input.js', 'utils/overlay-open.js']) copy(rel);
 put('systems/test-bridge/log.js', 'export const logAction = () => {};\n');
 put('systems/test-bridge/state.js',
@@ -68,18 +73,21 @@ const imp = (rel) => import(pathToFileURL(join(dir, rel)));
 export const containerMod = await imp('minigames/container/container-minigame.js');
 export const notesMod = await imp('minigames/notes/notes-minigame.js');
 export const { MinigameFramework } = await imp('minigames/framework/minigame-manager.js');
-export const { adds } = await imp('systems/inventory.js');
+export const { adds, addToInventory: stubAdd } = await imp('systems/inventory.js');
 const { ContainerMinigame, returnToContainerAfterNotes, startContainerMinigame, lastNoteClosesToWorld } = containerMod;
 const { NotesMinigame, startNotesMinigame } = notesMod;
+export const textMod = await imp('minigames/text-file/text-file-minigame.js');
+const { TextFileMinigame, returnToTextFileAfterNotes } = textMod;
 
 export const settle = async (ms = 250) => { await new Promise(r => setTimeout(r, ms)); };
 export const note = (id, name, extra = {}) => ({ type: 'notes', id, name, takeable: true, readable: true, text: `Text of ${name}`, ...extra });
 
-export const log = { fetches: [], alerts: [], events: [], taken: new Set(), noteAdds: [], sounds: [], announces: [], returnsToChat: 0, fetchDelayMs: 0, sprites: [] };
+export const log = { fetches: [], alerts: [], events: [], taken: new Set(), noteAdds: [], sounds: [], announces: [], returnsToChat: 0, fetchDelayMs: 0, sprites: [], fileOpens: [], refuseAdd: false };
 
 /** Reset the world; serverContents is what the fake server lists (minus what was registered as taken). */
 export function setup(serverContents) {
-    Object.assign(log, { fetches: [], alerts: [], events: [], taken: new Set(), noteAdds: [], sounds: [], announces: [], returnsToChat: 0, sprites: [] });
+    Object.assign(log, { fetches: [], alerts: [], events: [], taken: new Set(), noteAdds: [], sounds: [], announces: [], returnsToChat: 0, sprites: [], fileOpens: [], refuseAdd: false });
+    window.__harnessLog = log;
     warns.length = 0;
     adds.length = 0;
     document.body.innerHTML = '';
@@ -88,6 +96,8 @@ export function setup(serverContents) {
     MinigameFramework.mainGameScene = {};
     MinigameFramework.registerScene('container', ContainerMinigame);
     MinigameFramework.registerScene('notes', NotesMinigame);
+    MinigameFramework.registerScene('text-file', TextFileMinigame);
+    window.returnToTextFileAfterNotes = returnToTextFileAfterNotes;
     window.MinigameFramework = MinigameFramework;
     window.pendingContainerReturn = null;
     window.pendingTextFileReturn = null;
@@ -119,6 +129,7 @@ export function setup(serverContents) {
     // interactions.js for a readable note: take it (registers it) and open the viewer
     window.handleObjectInteraction = (sprite) => {
         const d = sprite.scenarioData;
+        if (d.type === 'text_file') { routeTextFile(sprite); return; }
         if (d.takeable) { d.takeable = false; log.taken.add(d.id); log.noteAdds.push(d.id); log.events.push(`item_picked_up:${d.type}`); }
         // a kept or filed note opens as a filed page (autoAddToNotes false), as interactions.js does
         const kept = d.addToNotes === false || !!d.storeIn;
@@ -126,6 +137,28 @@ export function setup(serverContents) {
         if (kept) window.startNotesMinigame(sprite, d.text, d.observations || '', null, false, false);
         else window.startNotesMinigame(sprite, d.text, d.observations || '');
     };
+}
+
+/** interactions.js for a text_file (2127-2184): the read action unless applied, the reader, then the take of a takeable one. */
+function routeTextFile(sprite) {
+    const d = sprite.scenarioData;
+    const act = d.onRead || d.onPickup;
+    if (!sprite._readApplied && act?.setVariable) {
+        for (const [name, value] of Object.entries(act.setVariable)) {
+            window.gameState.globalVariables[name] = value;
+            log.events.push(`global_variable_changed:${name}`);
+        }
+    }
+    log.fileOpens.push(sprite);
+    MinigameFramework.startMinigame('text-file', null, {
+        title: `Text File - ${d.name}`, fileName: d.name, itemId: d.id || null, fileContent: d.text,
+        fileType: d.fileType || 'text', observations: d.observations || '', lockable: sprite,
+        pagerKey: sprite.pagerKey || null, source: d.source || 'Unknown Source', onComplete: () => {}
+    });
+    if (d.takeable) {
+        d.takeable = false;
+        Promise.resolve(stubAdd(sprite)).then(res => { if (res && res.ok === false) d.takeable = true; });
+    }
 }
 
 export const current = () => MinigameFramework.currentMinigame;
