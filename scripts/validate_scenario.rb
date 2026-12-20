@@ -3321,6 +3321,77 @@ def check_lure_fields(json_data)
   issues
 end
 
+# Objects whose handleObjectInteraction branch returns before the generic `locked === true`
+# check (public/break_escape/js/systems/interactions.js, handleObjectInteraction). A lock on
+# one is ignored in play. Left out on purpose: mail_terminal and ops_log_terminal test the
+# lock themselves, container types go through handleUnlock, and a non-takeable phone reaches
+# the generic check. The inventory-only tools (ble_scanner, bluetooth_scanner, fingerprint_kit,
+# rfid_cloner, keycard, code_device) return early only for an inventory copy, so a world click
+# still reaches the check. A `startItemsInInventory` copy with locked: true does skip it; that
+# case is not warned about (no world copy to lock).
+# The drift test in test/unit/validate_typed_lock_ignored_test.rb re-reads interactions.js.
+# Types: the typed branches in handleObjectInteraction, its PICKUP_ONLY_TYPES and
+# PICKUP_THEN_INTERACT_TYPES sets, and the minigame starters (BUILT_IN in minigame-registry.js
+# plus the runtime registerMinigameStarter calls in helpdesk-request-minigame.js and
+# capture-log-minigame.js).
+LOCK_IGNORED_OBJECT_TYPES = %w[
+  alarm_panel authenticator-device backup_recovery capture_log case-file cms_terminal
+  command_board coverage_decision_form drug_library_terminal emergency-button
+  exercise-station flag-station flag_station forensic_data_platform helpdesk_form
+  infusion_pump kiosk lab-workstation launch-device lockpick lockpickset
+  log_filter_terminal ncsc_brief network-segmentation-map network_architecture
+  network_link network_segmentation_map notepad osint-workstation page-builder
+  phone_friendface report-workstation rogue-ap scada_historian shredder siem_dashboard
+  sis_config_panel triage-workstation vm-launcher vm_launcher warranty_checklist workstation
+].freeze
+# Types that skip the lock only when takeable: the PICKUP_THEN_INTERACT_TYPES branch in
+# handleObjectInteraction picks the object up with no lock test. mail_terminal has its own guard there.
+LOCK_IGNORED_TAKEABLE_TYPES = %w[phone].freeze
+# Boolean flags whose branch in handleObjectInteraction returns first (network-links.js owns the click).
+LOCK_IGNORED_FLAGS = %w[networkJack wifiAp wifiTwin].freeze
+# Ids matched by id rather than type in handleObjectInteraction, before the generic lock check.
+LOCK_IGNORED_IDS = %w[ehr_terminal claims_management_system warranty_checklist sis_config_panel].freeze
+# interactionType values matched in handleObjectInteraction before the generic lock check.
+LOCK_IGNORED_INTERACTION_TYPES = %w[blockchain_explorer shredded_document].freeze
+LOCK_IGNORED_REMEDY = 'Lock the room or a container that holds it, gate it with a condition ' \
+                      '(minigameData.requiresGlobal where the type supports it), or remove locked.'
+
+# Why the game ignores node's lock, as a list of short reasons (empty when it honours it).
+def lock_ignored_reasons(node)
+  reasons = []
+  type = node['type']
+  reasons << "type '#{type}'" if type.is_a?(String) && LOCK_IGNORED_OBJECT_TYPES.include?(type)
+  reasons << "a takeable '#{type}'" if node['takeable'] == true && LOCK_IGNORED_TAKEABLE_TYPES.include?(type)
+  LOCK_IGNORED_FLAGS.each { |flag| reasons << "#{flag}: true" if node[flag] == true }
+  reasons << "id '#{node['id']}'" if node['id'].is_a?(String) && LOCK_IGNORED_IDS.include?(node['id'])
+  if node['interactionType'].is_a?(String) && LOCK_IGNORED_INTERACTION_TYPES.include?(node['interactionType'])
+    reasons << "interactionType '#{node['interactionType']}'"
+  end
+  # handleObjectInteraction, before every typed branch: hasTriggerOnInteract is Array.isArray, so
+  # any array (even an empty one) fires and returns, locked or not.
+  reasons << 'a triggerOnInteract array' if node['triggerOnInteract'].is_a?(Array)
+  reasons
+end
+
+def check_typed_lock_ignored(json_data)
+  issues = []
+  walk = lambda do |node, path|
+    case node
+    when Array then node.each_with_index { |n, i| walk.call(n, "#{path}[#{i}]") }
+    when Hash
+      reasons = node['locked'] == true ? lock_ignored_reasons(node) : []
+      unless reasons.empty?
+        oid = node['id'].is_a?(String) && !node['id'].empty? ? node['id'] : path
+        issues << "⚠️ WARNING: object '#{oid}' has locked: true, but the game ignores the lock " \
+                  "because of #{reasons.join(' and ')}. #{LOCK_IGNORED_REMEDY}"
+      end
+      node.each { |k, v| walk.call(v, path.empty? ? k.to_s : "#{path}/#{k}") if v.is_a?(Hash) || v.is_a?(Array) }
+    end
+  end
+  walk.call(json_data, '')
+  issues
+end
+
 # A container with contents and no `locked` key, and a nested container the player cannot open.
 # The client reads a missing `locked` as a key lock (unlock-system.js), so a container that
 # means to be open must say `"locked": false`. Seven types already raise an error for this in
@@ -11625,6 +11696,7 @@ def run_validation(report, erb_path, schema_path, repo_root, options)
   run.call('check_combination_cryptex_locks') { check_combination_cryptex_locks(json_data) }
   run.call('check_dispenses_containers') { check_dispenses_containers(json_data) }
   run.call('check_lure_fields') { check_lure_fields(json_data) }
+  run.call('check_typed_lock_ignored') { check_typed_lock_ignored(json_data) }
   run.call('check_unopenable_containers') { check_unopenable_containers(json_data) }
   run.call('check_npc_held_containers') { check_npc_held_containers(json_data) }
   run.call('check_npc_held_locked_key') { check_npc_held_locked_key(json_data) }
