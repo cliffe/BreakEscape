@@ -1,4 +1,4 @@
-// m08 R2 slice 3: shorter Darkside wait, analyst bark in view, fight opener, no unused words.
+// m08 R2 slice 3: shorter Darkside wait, analyst bark in view, fight opener.
 // Run with: node test/js/m08-r2-slice3.test.mjs
 import test from 'node:test';
 import assert from 'node:assert/strict';

@@ -3,5 +3,5 @@
 { "talk": "briefing" },
 { "set": { "briefing_played": true } },
 { "talk": "netherton", "picks": ["Say it", "I'll need access"] },
-{ "said": ["You have not seen any of them yet."], "notSaid": ["You have not seen Vector", "You have not seen Phantom", "You have not seen Nightshade"] }
+{ "said": ["So far, none of them has."], "notSaid": ["You have not seen Vector", "You have not seen Phantom", "You have not seen Nightshade"] }
 ] }
