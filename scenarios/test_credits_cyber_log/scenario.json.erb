@@ -1,0 +1,68 @@
+{
+  "scenario_brief": "TEST: Cyber credits log\n\nRead the Incident Close-out note to roll the cyber-theme credits. While the credit lines roll, the review log on the left echoes them and shows no filler lines (EVIDENCE PRESERVED and the like). The filler comes back once the roll ends.",
+  "endGoal": "Read the Incident Close-out note.",
+  "startRoom": "test_room",
+  "creditsTheme": "cyber",
+
+  "globalVariables": {
+    "closeout_read": false
+  },
+
+  "objectives": [
+    {
+      "aimId": "close_incident",
+      "title": "Close the Incident",
+      "description": "Read the close-out note.",
+      "status": "active",
+      "order": 0,
+      "missionConclusion": true,
+      "conclusionScreen": { "type": "bond_visualiser" },
+      "tasks": [
+        { "taskId": "read_closeout", "title": "Read the close-out note", "type": "custom", "status": "active" }
+      ]
+    }
+  ],
+
+  "music": {
+    "events": [
+      {
+        "trigger": "global_variable_changed:closeout_read",
+        "condition": "value === true",
+        "playlist": "victory",
+        "autoStop": true,
+        "fade": true,
+        "credits": [
+          { "text": "INCIDENT CLOSED", "style": "title" },
+          { "text": "CYBER CREDITS LOG TEST", "style": "subtitle" },
+          { "section": "REVIEW", "lines": [
+            { "text": "Phishing email reported within the hour." },
+            { "text": "Compromised account reset." },
+            { "text": "Backups checked and restored." },
+            { "text": "Lessons shared with the team." }
+          ] }
+        ]
+      }
+    ]
+  },
+
+  "rooms": {
+    "test_room": {
+      "type": "room_office",
+      "door_sign": "Test Room",
+      "connections": {},
+      "npcs": [],
+      "objects": [
+        {
+          "type": "notes",
+          "name": "Incident Close-out",
+          "position": { "x": 3, "y": 3 },
+          "takeable": false,
+          "readable": true,
+          "text": "Incident closed. Reading this note rolls the credits.",
+          "observations": "A printed close-out note.",
+          "onRead": { "setVariable": { "closeout_read": true } }
+        }
+      ]
+    }
+  }
+}
