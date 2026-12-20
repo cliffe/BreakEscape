@@ -4903,7 +4903,7 @@
       "graphHtmlHash": "02177eb9ea4abf1f0a9f927ac60a56d70cea3ea12478bc8a885bb4444267294f"
     },
     "m01_first_contact": {
-      "sourceHash": "cc7233a252af1f3cc8558e38d33cef95c938e2dd7553b318e2e4f35f51b90e20",
+      "sourceHash": "182596e9961bb9aff5f9e51da38a7ff82c73f8d205693bd2702ef902a2f75e50",
       "validatorExit": 0,
       "validator": [
         "Validating scenario: <scenarios>/m01_first_contact/scenario.json.erb",
@@ -4932,7 +4932,7 @@
         "Checking ink files...",
         "⚠️ Found 1 ink file warning(s):",
         "",
-        "1. 💡 SUGGESTION: 'scenarios/m01_first_contact/ink/m01_phone_agent0x99.ink' line 300: 'Command:' looks like a speaker prefix but matches no NPC. If it is a label (e.g. 'Command: nmap ...') this is fine and renders as written; if it is meant to be dialogue, use the NPC's exact displayName.",
+        "1. 💡 SUGGESTION: 'scenarios/m01_first_contact/ink/m01_phone_agent0x99.ink' line 301: 'Command:' looks like a speaker prefix but matches no NPC. If it is a label (e.g. 'Command: nmap ...') this is fine and renders as written; if it is meant to be dialogue, use the NPC's exact displayName.",
         "",
         "DIALOGUE LINT (scripts/ink_runtime_check/dialoguelint.mjs; advisory, does not affect the result)",
         "⚠️ WARNING: 10 dialogue lint finding(s)",
@@ -5048,9 +5048,9 @@
         "39. ⚠️ WARNING: office life V4: needs NPC 'maya_chen' can be attacked mid-walk (no disableAttacks, not koImmune) and the E1 attack probe has not passed. KO globals maya_ko, KO tasks -, held items -.",
         "40. ⚠️ WARNING: event 'conversation_closed:agent_0x99' can send timed texts less than 4 s apart that fire together: agent_0x99 @1500 ms \"Now get a feel for the place. Check \" + agent_0x99 @2500 ms \"Report Operation Shatter to me first\". Their toasts stack and the first is gone before it can be read. Space them 4-6 s apart, or fold them into one message.",
         "41. 💡 SUGGESTION: global 'derek_notes_read' is set (/rooms/reception_area/npcs[2]/eventMappings[22]/setGlobal) but nothing reads it: no condition, skipIfGlobal, global_variable_changed mapping, credit or music condition, objective field or ink VAR read mentions it. Either use it (gate a line, a credit or a hub choice on it) or drop the setter so it doesn't look like it matters (m05 mission_priority, m08 witness_heard).",
-        "42. 💡 SUGGESTION: global 'lockpicking_guide_requested' is set (scenarios/m01_first_contact/ink/m01_phone_agent0x99.ink:340) but nothing reads it: no condition, skipIfGlobal, global_variable_changed mapping, credit or music condition, objective field or ink VAR read mentions it. Either use it (gate a line, a credit or a hub choice on it) or drop the setter so it doesn't look like it matters (m05 mission_priority, m08 witness_heard).",
-        "43. 💡 SUGGESTION: global 'priv_esc_guide_requested' is set (scenarios/m01_first_contact/ink/m01_phone_agent0x99.ink:382) but nothing reads it: no condition, skipIfGlobal, global_variable_changed mapping, credit or music condition, objective field or ink VAR read mentions it. Either use it (gate a line, a credit or a hub choice on it) or drop the setter so it doesn't look like it matters (m05 mission_priority, m08 witness_heard).",
-        "44. 💡 SUGGESTION: global 'cyberchef_guide_requested' is set (scenarios/m01_first_contact/ink/m01_phone_agent0x99.ink:400) but nothing reads it: no condition, skipIfGlobal, global_variable_changed mapping, credit or music condition, objective field or ink VAR read mentions it. Either use it (gate a line, a credit or a hub choice on it) or drop the setter so it doesn't look like it matters (m05 mission_priority, m08 witness_heard).",
+        "42. 💡 SUGGESTION: global 'lockpicking_guide_requested' is set (scenarios/m01_first_contact/ink/m01_phone_agent0x99.ink:341) but nothing reads it: no condition, skipIfGlobal, global_variable_changed mapping, credit or music condition, objective field or ink VAR read mentions it. Either use it (gate a line, a credit or a hub choice on it) or drop the setter so it doesn't look like it matters (m05 mission_priority, m08 witness_heard).",
+        "43. 💡 SUGGESTION: global 'priv_esc_guide_requested' is set (scenarios/m01_first_contact/ink/m01_phone_agent0x99.ink:383) but nothing reads it: no condition, skipIfGlobal, global_variable_changed mapping, credit or music condition, objective field or ink VAR read mentions it. Either use it (gate a line, a credit or a hub choice on it) or drop the setter so it doesn't look like it matters (m05 mission_priority, m08 witness_heard).",
+        "44. 💡 SUGGESTION: global 'cyberchef_guide_requested' is set (scenarios/m01_first_contact/ink/m01_phone_agent0x99.ink:401) but nothing reads it: no condition, skipIfGlobal, global_variable_changed mapping, credit or music condition, objective field or ink VAR read mentions it. Either use it (gate a line, a credit or a hub choice on it) or drop the setter so it doesn't look like it matters (m05 mission_priority, m08 witness_heard).",
         "45. 💡 SUGGESTION: global 'derek_knows_safetynet' is set (scenarios/m01_first_contact/ink/m01_derek_confrontation.ink:57) but nothing reads it: no condition, skipIfGlobal, global_variable_changed mapping, credit or music condition, objective field or ink VAR read mentions it. Either use it (gate a line, a credit or a hub choice on it) or drop the setter so it doesn't look like it matters (m05 mission_priority, m08 witness_heard).",
         "46. 💡 SUGGESTION: credits section \"EVIDENCE\" (/music/events[6]/credits) has 5 entries and every one is conditional, with no unconditional fallback line. If no condition holds the heading prints over nothing (m05 Recruiter). Add an unconditional line, or make sure the conditions cover every path.",
         "47. 💡 SUGGESTION: credits section \"EVIDENCE\" (/music/events[7]/credits) has 5 entries and every one is conditional, with no unconditional fallback line. If no condition holds the heading prints over nothing (m05 Recruiter). Add an unconditional line, or make sure the conditions cover every path.",
