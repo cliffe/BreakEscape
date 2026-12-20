@@ -268,3 +268,52 @@ test('debrief: a settling clue that is still in reach adds no line', () => {
     const d = debriefB({}, (social) => { for (const r of social.intelFacts.b_lindqvist_access.deduction.routes) r.closedBy = 'gate_x'; });
     assert.equal(d.cards.find((c) => c.id === 'ded_b_lindqvist').outOfReachLine, null);
 });
+
+// ---- EH1 "gone quiet": the server's `quiet` list marks an unheld cell; no counts, no route names ----------------------
+const iconTile = (m, state) => m.iconBoard.rows.find((r) => r.suspect === 'ded_a_okafor').tiles.find((t) => t.state === state);
+
+test('a cell in the case view quiet list is a gone-quiet tile, cell line and card sentence, with no digit added', () => {
+    const fact = 'a_okafor_pass';
+    const base = build(FA, []);
+    const m = build(FA, [], { cv: { quiet: [fact] } });
+    assert.equal(cell(m, fact).quiet, true);
+    assert.equal(cell(m, fact).state, 'hidden');
+    assert.equal(cell(m, fact).text, 'Not found. A source has gone quiet.');
+    assert.match(cell(m, fact).aria, /A source has gone quiet\.$/);
+    assert.match(okafor(m).progressLine, /\. A source has gone quiet\.$/);
+    assert.equal(okafor(m).progressLine.replace(' A source has gone quiet.', ''), okafor(base).progressLine, 'only the sentence is added');
+    const tile = iconTile(m, 'quiet');
+    assert.ok(tile, 'one tile is quiet');
+    assert.equal(tile.short, 'Gone quiet');
+    assert.match(tile.aria, /a source has gone quiet$/);
+    assert.equal(m.reachLine, null, 'the footer does not count quiet cells');
+    assert.ok(m.suspects.filter((s) => s.id !== 'ded_a_okafor').every((s) => !/quiet/.test(s.progressLine)));
+});
+
+test('quiet loses to found, destroyed and out of reach', () => {
+    const fact = 'a_okafor_pass';
+    const held = build(FA, [fact], { cv: { quiet: [fact] } });
+    assert.equal(cell(held, fact).state, 'shown');
+    assert.ok(!iconTile(held, 'quiet'), 'a held cell is found, not quiet');
+    assert.doesNotMatch(okafor(held).progressLine, /quiet/);
+    const gone = build(FA, [], { globals: { [`deduction_faded_${fact}`]: true }, cv: { quiet: [fact] } });
+    assert.equal(cell(gone, fact).state, 'destroyed');
+    assert.ok(!iconTile(gone, 'quiet'));
+    const out = build(FA, [], { globals: { gate_x: true }, mutate: close(fact), cv: { quiet: [fact] } });
+    assert.equal(cell(out, fact).text, 'Out of reach');
+    assert.ok(iconTile(out, 'out') && !iconTile(out, 'quiet'));
+    assert.doesNotMatch(okafor(out).progressLine, /quiet/);
+});
+
+test('a quiet entry that is not a string, or not a cell, marks nothing; a second entry changes nothing on screen', () => {
+    const fact = 'a_okafor_pass';
+    const bad = build(FA, [], { cv: { quiet: [7, null, { a: 1 }, 'not_a_cell'] } });
+    assert.ok(!iconTile(bad, 'quiet'));
+    assert.doesNotMatch(okafor(bad).progressLine, /quiet/);
+    assert.doesNotThrow(() => build(FA, [], { cv: { quiet: 'a_okafor_pass' } }));
+    assert.ok(!iconTile(build(FA, [], { cv: { quiet: 'a_okafor_pass' } }), 'quiet'), 'a string is not a list');
+    const other = Object.keys(FX.A.intelFacts).find((f) => f !== fact && cell(build(FA, [], {}), f));
+    const one = build(FA, [], { cv: { quiet: [fact] } });
+    const two = build(FA, [], { cv: { quiet: [fact, ...(other ? [other] : [])] } });
+    assert.equal(okafor(two).progressLine, okafor(one).progressLine, 'no count on the card');
+});

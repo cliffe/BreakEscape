@@ -145,6 +145,9 @@ module BreakEscape
         'closed' => rec['closed'] == true, 'retry' => rec['retry'] || 'none', 'disclosed' => disclosed,
         'finished' => rec['finished'] == true, 'favours' => Array(rec['favours']), 'outcomes' => outcomes, 'deduced' => deduced,
         'earned' => earned, 'fadedEarned' => earned.select { |id| deduction_cell_faded?(id) } }.tap do |view|
+        # EH1 "gone quiet": cell ids only, left out when empty so a case with nothing closed carries no new key
+        quiet = deduction_quiet_cells
+        view['quiet'] = quiet if quiet.any?
         if deduction_config&.dig('quests').is_a?(Hash) # personal quests (S4): handed ids; S5: accused members and the finale stamp (no role, no state)
           view['quests'] = Array(rec['quests'])
           view['accused'] = deduction_accused_members
@@ -958,6 +961,30 @@ module BreakEscape
       return false unless routes.is_a?(Array) && routes.any?
 
       routes.all? { |r| r.is_a?(Hash) && Array(r['closedBy']).any? { |g| g.is_a?(String) && global_true?(g) } }
+    end
+
+    # EH1 "gone quiet": the ids of the unheld, unfaded cells that have lost at least one route, sorted. A route is closed by
+    # the same tests the claim check uses: a `closedBy` global that is strictly true, or an npc route the server's own
+    # verdict record closed (wrongNameClosesTalk). A superset of "out of reach" on purpose: the browser shows the
+    # stronger state. Ids only: no route, NPC or global name leaves the server. Malformed data never raises.
+    def deduction_quiet_cells
+      return [] unless deduction_case?
+
+      facts = BreakEscape::DeductionRoutes.intel_facts(scenario_data)
+      held = deduction_earned_cells
+      deduction_cell_ids.select do |id|
+        next false if held.include?(id) || deduction_cell_faded?(id)
+
+        routes = facts.dig(id, 'deduction', 'routes')
+        routes.is_a?(Array) && routes.any? { |r| deduction_route_closed?(r) }
+      end.sort
+    end
+
+    def deduction_route_closed?(route)
+      return false unless route.is_a?(Hash)
+      return true if Array(route['closedBy']).any? { |g| g.is_a?(String) && global_true?(g) }
+
+      route['via'] == 'npc' && route['id'].is_a?(String) && npc_claim_closed?(route['id'])
     end
 
     # The "Deduced" stamp (plan 11.8): { 'profiles', 'pick', 'profile' } for a rightly named suspect whose line holds

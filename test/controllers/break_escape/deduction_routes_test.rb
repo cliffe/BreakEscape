@@ -1037,5 +1037,74 @@ module BreakEscape
       s['social'].delete('deduction')
       assert_equal %w[c_a_motive plain_fact], game_for(s).earned_fact_ids & %w[c_a_motive plain_fact]
     end
+
+    # ---- EH1 "gone quiet": POST deduction/reach (read-only, cell ids only) ----
+    def reach(game, body = {})
+      post deduction_reach_game_url(game), params: body, as: :json
+      response.parsed_body
+    end
+
+    test 'reach answers the quiet cell ids and the case view; extra body params change nothing and nothing is stored' do
+      game = game_for(DeductionCaseScenario.scenario.deep_dup, 'globalVariables' => { 'gate_closed' => true })
+      before = game.reload.player_state.to_json
+      answer = reach(game, quiet: ['c_a_motive'], fact: 'c_a_motive', routes: [{ 'id' => 'x' }], via: 'npc')
+      assert_response :ok
+      assert_equal ['c_b_closed'], answer['quiet']
+      assert_equal ['c_b_closed'], answer.dig('case', 'quiet')
+      assert_equal before, game.reload.player_state.to_json, 'a read: nothing is saved'
+    end
+
+    test 'reach lists nothing and the case view has no quiet key when no route is closed' do
+      answer = reach(game_for(DeductionCaseScenario.scenario.deep_dup))
+      assert_response :ok
+      assert_equal [], answer['quiet']
+      assert_not answer['case'].key?('quiet')
+    end
+
+    test 'reach never names a route, an npc, a closing global or a place: cell ids only' do
+      game = game_for(DeductionCaseScenario.scenario.deep_dup, 'globalVariables' => { 'gate_closed' => true })
+      reach(game)
+      text = response.body
+      %w[t_desk witness gate_closed the\ desk the\ cabinet route closedBy via].each { |leak| assert_not_includes text, leak, leak }
+      assert_equal %w[case quiet], response.parsed_body.keys.sort
+    end
+
+    test 'reach on another player\'s game is refused as quest_steps is, and an unauthenticated call is refused' do
+      theirs = DeductionCaseScenario.create(break_escape_missions(:ceo_exfil), break_escape_demo_users(:other_user),
+                                            state: { 'globalVariables' => { 'gate_closed' => true } },
+                                            scenario: DeductionCaseScenario.scenario.deep_dup)
+      post deduction_reach_game_url(theirs), params: {}, as: :json
+      assert_response :forbidden
+      assert_no_match(/quiet/, response.body)
+      GamesController.define_method(:current_player) { nil }
+      post deduction_reach_game_url(theirs), params: {}, as: :json
+      assert_response :forbidden
+      assert_no_match(/quiet/, response.body)
+    ensure
+      GamesController.remove_method(:current_player) if GamesController.instance_methods(false).include?(:current_player)
+    end
+
+    test 'reach answers a managing role on its own game the same as a player, and a hostile body is ignored' do
+      @player.update!(role: 'account_manager')
+      game = game_for(DeductionCaseScenario.scenario.deep_dup, 'globalVariables' => { 'gate_closed' => true })
+      post deduction_reach_game_url(game), params: { quiet: { '$ne' => 1 }, routes: 'x', closedBy: [nil, 7] }, as: :json
+      assert_response :ok
+      assert_equal ['c_b_closed'], response.parsed_body['quiet']
+    end
+
+    test 'reach on a game without a case answers no case, like the other read routes' do
+      game = game_for(flag_scenario(with_case: false))
+      assert_equal({ 'error' => 'no case' }, reach(game))
+      assert_response :not_found
+      assert_nil game.reload.player_state['deduction']
+    end
+
+    test 'reach with malformed routes in the scenario answers ok and lists nothing' do
+      sc = DeductionCaseScenario.scenario.deep_dup
+      sc['social']['intelFacts']['c_b_closed']['deduction']['routes'] = [nil, 'x', { 'closedBy' => 7 }]
+      answer = reach(game_for(sc, 'globalVariables' => { 'gate_closed' => true }))
+      assert_response :ok
+      assert_equal [], answer['quiet']
+    end
   end
 end

@@ -738,6 +738,18 @@ export class DeductionBoard {
         }).catch(() => {}).finally(() => { setTimeout(() => { this._stepsAsked = false; }, 2000); });
     }
 
+    /** "Gone quiet" (EH1): ask which cells have lost a route, at most once per 2 s, redraw only when the list changed. */
+    _askReach() {
+        const rt = this.runtime;
+        if (!rt || typeof rt.refreshReach !== 'function' || this._reachAsked) return;
+        this._reachAsked = true;
+        const read = () => JSON.stringify(typeof rt.quietCells === 'function' ? rt.quietCells() : null);
+        const before = read();
+        Promise.resolve(rt.refreshReach()).then(() => {
+            if (read() !== before && this.view === 'board' && this.body && this.body.isConnected !== false) this.render();
+        }).catch(() => {}).finally(() => { setTimeout(() => { this._reachAsked = false; }, 2000); });
+    }
+
     render() {
         const key = this._focusKey();
         // The rebuild empties the body, which would drop the scroll position: keep it across re-renders of the
@@ -759,6 +771,7 @@ export class DeductionBoard {
             });
             this._askQuestSteps();
         }
+        if (this.view === 'board') this._askReach();
         this.model = this.M.buildDeductionModel(this.social, this.scene.globals, cv, opts);
         // The intro stays for this visit once shown: dropping it on the first mark would move every row up.
         if (this.model.introLine) this._intro = this.model.introLine;

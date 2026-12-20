@@ -220,5 +220,74 @@ module BreakEscape
       assert_not view['stakes'].key?('twistNote')
       assert_not_includes view.to_json, 'Secret closing.'
     end
+
+    # ---- EH1 "gone quiet": deduction_quiet_cells and the case view's `quiet` key ----
+    def quiet_game(globals = {}, earned = [], mutate = nil)
+      sc = case_scenario
+      mutate&.call(sc['social']['intelFacts'])
+      game = create(sc)
+      game.player_state['globalVariables'] = (game.player_state['globalVariables'] || {}).merge(globals)
+      game.player_state['deduction'] = (game.player_state['deduction'] || {}).merge('earned' => earned) if earned.any?
+      game
+    end
+
+    test 'quiet cells: none closed lists nothing and the case view leaves the key out' do
+      game = quiet_game
+      assert_equal [], game.send(:deduction_quiet_cells)
+      assert_not game.send(:deduction_client_case).key?('quiet')
+    end
+
+    test 'quiet cells: a closed route lists its cell; the case view carries the sorted ids and nothing else about it' do
+      game = quiet_game({ 'gate_closed' => true })
+      assert_equal ['c_b_closed'], game.send(:deduction_quiet_cells)
+      assert_equal ['c_b_closed'], game.send(:deduction_client_case)['quiet']
+      assert_equal({ status: :ok, body: { quiet: ['c_b_closed'], case: game.send(:deduction_client_case) } }, game.do_deduction_reach!({ 'quiet' => ['x'] }))
+    end
+
+    test 'quiet cells: Cold rearm (the global back to false) drops the cell' do
+      game = quiet_game({ 'gate_closed' => true })
+      assert_equal ['c_b_closed'], game.send(:deduction_quiet_cells)
+      game.player_state['globalVariables']['gate_closed'] = false
+      assert_equal [], game.send(:deduction_quiet_cells)
+    end
+
+    test 'quiet cells: a held cell and a faded cell are never listed' do
+      assert_equal [], quiet_game({ 'gate_closed' => true }, ['c_b_closed']).send(:deduction_quiet_cells)
+      assert_equal [], quiet_game({ 'gate_closed' => true, 'deduction_faded_c_b_closed' => true }).send(:deduction_quiet_cells)
+    end
+
+    test 'quiet cells: only a strictly true global closes (a string, a number or a truthy value does not)' do
+      ['true', 1, 'yes', {}].each do |v|
+        assert_equal [], quiet_game({ 'gate_closed' => v }).send(:deduction_quiet_cells), v.inspect
+      end
+    end
+
+    test 'quiet cells: an npc route the server closed after a wrong naming lists the cell with no global set' do
+      game = quiet_game
+      game.stub(:npc_claim_closed?, ->(id) { id == 'witness' }) do
+        assert_equal %w[c_a_said c_b_closed], game.send(:deduction_quiet_cells)
+      end
+    end
+
+    test 'quiet cells: malformed routes and gates never raise and never list' do
+      bad = lambda do |facts|
+        facts['c_a_motive']['deduction']['routes'] = 'desk'
+        facts['c_a_means']['deduction']['routes'] = [nil, 'x', { 'via' => 'object' }, { 'closedBy' => 7 }, { 'closedBy' => [nil, 3, { 'a' => 1 }] }]
+        facts['c_a_said']['deduction']['routes'] = [{ 'via' => 'npc', 'id' => 7, 'closedBy' => {} }]
+        facts['c_b_office']['deduction'] = { 'suspect' => 'ded_b', 'clue' => 'clue_office' }
+        facts['c_b_closed']['deduction']['routes'] = { 'closedBy' => 'gate_closed' }
+      end
+      game = quiet_game({ 'gate_closed' => true, '7' => true }, [], bad)
+      assert_nothing_raised { game.send(:deduction_quiet_cells) }
+      assert_equal [], game.send(:deduction_quiet_cells)
+      assert_nothing_raised { game.do_deduction_reach!({}) }
+    end
+
+    test 'quiet cells: a non-deduction game answers no case and never raises' do
+      game = DeductionCaseScenario.create(break_escape_missions(:ceo_exfil), break_escape_demo_users(:test_user),
+                                          scenario: DeductionCaseScenario.scenario.deep_dup.tap { |sc| sc['social'].delete('deduction') })
+      assert_equal [], game.send(:deduction_quiet_cells)
+      assert_equal :not_found, game.do_deduction_reach!({})[:status]
+    end
   end
 end
