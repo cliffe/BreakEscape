@@ -274,15 +274,17 @@ Talk to Dana at once and stay in the chat. About 5 seconds in, a text from Agent
   test_room("Test Room")
   rc_obj1_1{"Instructions"}
   rc_npc_dana_2("Dana")
-  rc_npc_agent_hax_3("Agent HaX")
+  rc_npc_guard_3("Guard")
+  rc_npc_agent_hax_4("Agent HaX")
 
   test_room --> rc_obj1_1
   test_room --> rc_npc_dana_2
-  test_room --> rc_npc_agent_hax_3
+  test_room --> rc_npc_guard_3
+  test_room --> rc_npc_agent_hax_4
 
   class test_room room
   class rc_obj1_1 item
-  class rc_npc_dana_2,rc_npc_agent_hax_3 npc
+  class rc_npc_dana_2,rc_npc_guard_3,rc_npc_agent_hax_4 npc
   class node_start start`
     };
     const rendered = {};

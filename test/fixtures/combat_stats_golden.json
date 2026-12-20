@@ -7939,7 +7939,8 @@
    "hostile": {},
    "defaultNpcs": [
     "agent_0x99",
-    "dana"
+    "dana",
+    "guard"
    ]
   },
   "test_timed_text_wait_idle": {

@@ -6,6 +6,8 @@ TEST: Timed text hold
 
 Talk to Dana at once and stay in the chat. About 5 seconds in, a text from Agent HaX comes due: it must not appear while the chat is open, and arrives within a couple of seconds of closing it. At 10 seconds a second text, marked deliverWhileTalking, arrives mid-chat as usual. Expected order after closing: HaX's held text (the urgent one is already in the thread).
 
+Once-only bark (bark-once-on-show): in the chat choose "Say the lock-down is on." (the Guard's once-only warning is raised, but held while the chat is open), then "Say you were wrong, stand it down." and close the chat. The warning is stale on release and must NOT be burned. Talk to Dana again, raise the lock-down again and close the chat: the Guard now says the warning, once. Raising it a third time stays silent.
+
 ## Scenario Statistics
 
 | Metric | Value |
@@ -200,14 +202,16 @@ flowchart TD
   test_room("Test Room")
   rc_obj1_1{"Instructions"}
   rc_npc_dana_2("Dana")
-  rc_npc_agent_hax_3("Agent HaX")
+  rc_npc_guard_3("Guard")
+  rc_npc_agent_hax_4("Agent HaX")
 
   test_room --> rc_obj1_1
   test_room --> rc_npc_dana_2
-  test_room --> rc_npc_agent_hax_3
+  test_room --> rc_npc_guard_3
+  test_room --> rc_npc_agent_hax_4
 
   class test_room room
   class rc_obj1_1 item
-  class rc_npc_dana_2,rc_npc_agent_hax_3 npc
+  class rc_npc_dana_2,rc_npc_guard_3,rc_npc_agent_hax_4 npc
   class node_start start
 ```
