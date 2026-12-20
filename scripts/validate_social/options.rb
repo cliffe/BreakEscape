@@ -326,6 +326,7 @@ module ValidateSocial
         return ["❌ ERROR: SOCIAL: #{path} accessDeniedLine must be a non-empty string (got #{type_name(line)}); " \
                 "the engine drops anything else and shows its default refusal"]
       end
+      line = line.strip # the engine trims before it measures
       return ["❌ ERROR: SOCIAL: #{path} accessDeniedLine is #{line.length} chars; keep it under 200"] if line.length >= 200
       return ["❌ ERROR: SOCIAL: #{path} accessDeniedLine must be plain text (no markup characters)"] if line.match?(/[<>`*\[\]]/)
       if line.match?(/[[:cntrl:]]/)
@@ -334,6 +335,11 @@ module ValidateSocial
 
       denied_line_warnings(obj, path, line, names)
     end
+
+    # Words that are a title or article, not a name, when they open a display name or are an id.
+    # (Under 3 characters is skipped as well.) JS twin of the 199 limit: ACCESS_DENIED_LINE_MAX
+    # in public/break_escape/js/systems/unlock-system.js (this check's 200 is that plus one).
+    NAME_STOPWORDS = %w[the a an mr mrs ms miss dr sir lady lord brother sister father mother rev prof].freeze
 
     # Only an rfid reader with an access list reads the line; and it ships to the client, so it
     # should describe the reader, not who is on its list.
@@ -344,7 +350,9 @@ module ValidateSocial
       end
 
       listed = Array(access['people']).select { |id| id.is_a?(String) }
-      words = (listed + listed.flat_map { |id| names[id] || [] }).sort_by { |w| -w.length }
+      words = (listed + listed.flat_map { |id| names[id] || [] })
+              .reject { |w| w.length < 3 || NAME_STOPWORDS.include?(w.downcase.delete('.')) }
+              .sort_by { |w| -w.length }
       hit = words.find { |w| line.match?(/\b#{Regexp.escape(w)}\b/i) }
       return [] unless hit
 

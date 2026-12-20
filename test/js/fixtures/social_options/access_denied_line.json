@@ -17,6 +17,33 @@
             "x": 2,
             "y": 2
           }
+        },
+        {
+          "id": "night_porter",
+          "displayName": "The Night Porter",
+          "npcType": "person",
+          "position": {
+            "x": 3,
+            "y": 3
+          }
+        },
+        {
+          "id": "dr_menon",
+          "displayName": "Dr Ada Menon",
+          "npcType": "person",
+          "position": {
+            "x": 3,
+            "y": 3
+          }
+        },
+        {
+          "id": "morgan_lee",
+          "displayName": "Morgan Lee",
+          "npcType": "person",
+          "position": {
+            "x": 3,
+            "y": 3
+          }
         }
       ],
       "objects": [
@@ -171,6 +198,58 @@
             ]
           },
           "accessDeniedLine": "This reader only takes staff badges."
+        },
+        {
+          "type": "filing_cabinet",
+          "id": "title_the",
+          "name": "title_the",
+          "locked": true,
+          "lockType": "rfid",
+          "access": {
+            "people": [
+              "night_porter"
+            ]
+          },
+          "accessDeniedLine": "The reader keeps its own list."
+        },
+        {
+          "type": "filing_cabinet",
+          "id": "title_dr",
+          "name": "title_dr",
+          "locked": true,
+          "lockType": "rfid",
+          "access": {
+            "people": [
+              "dr_menon"
+            ]
+          },
+          "accessDeniedLine": "Dr visits are by appointment."
+        },
+        {
+          "type": "filing_cabinet",
+          "id": "firstname",
+          "name": "firstname",
+          "locked": true,
+          "lockType": "rfid",
+          "access": {
+            "people": [
+              "morgan_lee"
+            ]
+          },
+          "accessDeniedLine": "Morgan is not getting in here."
+        },
+        {
+          "type": "filing_cabinet",
+          "id": "padded",
+          "name": "padded",
+          "locked": true,
+          "lockType": "rfid",
+          "access": {
+            "people": [
+              "dana"
+            ]
+          },
+          "accessDeniedLine": "  xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx  "
         }
       ]
     },
