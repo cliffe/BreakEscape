@@ -929,7 +929,13 @@ export function installNpcWalk(manager, env = {}) {
             if (!ok) continue;
             if (pass === 'hook') openByHook(w, d);
             const p2 = E.pfm();
-            const search = (start) => bfsOutOfView({ grid: p2?.worldGrid, gridBounds: p2?.worldGridBounds, start, roomBounds: roomBounds(d.far), ...vo });
+            // Floor cells only, as the walk-in spawn search (chooseSpawn pick): from the seam beside a shut door the
+            // search can climb the far room's wall band to a walkable cell no body can reach (goto-floor R1 live
+            // trace: she opened the door, then stalled for good on a goal in the store's north wall).
+            const search = (start) => {
+                const args = { grid: p2?.worldGrid, gridBounds: p2?.worldGridBounds, start, roomBounds: roomBounds(d.far), avoidWalls: true, ...vo };
+                return bfsOutOfView({ ...args, clear: 1 }) || bfsOutOfView(args);
+            };
             let cell = search(d.mouth);
             let ds = null;   // doorStart only when the mouth finds nothing
             if (!cell) { ds = doorStart(d, near); cell = ds.far && search(ds.far); }

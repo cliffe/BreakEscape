@@ -188,3 +188,37 @@ test('walkNPCOut, no floor in the room: the wiring warns and still walks (no fre
     assert.ok(b.moves[0], 'still makes a move');
     assert.ok(warns.some(m => /no floor tile near the shut door/.test(m)), `warned: ${warns.join(' | ')}`);
 });
+
+// ── The far end of the walk: the goal beyond a shut door must be on the far room's floor ──
+// ca12 seam geometry: walls x 280-303 (hall) and 336-359 (dock) round a walkable seam x 304-335, the door lane
+// (y 144-175) blocked across both walls while the door is shut. The out-of-view search starts at the snapped
+// door mouth, which is in the seam; without avoidWalls it stops on the seam itself (live trace, test_npc_walk_in_out
+// case j: the goal was a cell in the store's north wall band, so after the door opened she never moved).
+test('walkNPCOut through a shut door whose mouth is a seam pocket: the real move goes to the far room floor, not the seam', async () => {
+    const w = world({ closed: true });
+    const g = w.pfm.worldGrid;
+    for (let cy = 0; cy < g.length; cy++) for (let cx = 0; cx < g[cy].length; cx++) {
+        const x = cx * 8;
+        const lane = cy >= 18 && cy <= 21 && x >= 280 && x < 360;
+        if ((x >= 280 && x < 304) || (x >= 336 && x < 360) || lane) g[cy][cx] = 1;
+    }
+    w.pfm.findNearestWalkableWorldCell = (x, y) => {
+        let best = null, bd = Infinity;
+        for (let cy = 0; cy < g.length; cy++) for (let cx = 0; cx < g[cy].length; cx++) {
+            if (g[cy][cx] !== 0) continue;
+            const px = cx * 8 + 4, py = cy * 8 + 4, d = Math.hypot(px - x, py - y);
+            if (d < bd) { bd = d; best = { x: px, y: py }; }
+        }
+        return best;
+    };
+    const b = w.addNpc('guard', { visible: true, at: { x: 200, y: 160 } });
+    const p = w.manager.walkNPCOut('guard', { to: 'dock' });
+    await flush(); await flush();
+    assert.equal(w.manager.walks.get('guard').how, 'walked');
+    b.arrive();   // the approach to the shut door: the walker opens it and makes the real move
+    const real = b.moves.at(-1);
+    const dock = w.pfm.roomBounds.get('dock');
+    assert.ok(inRoomFloor(dock, real.x, real.y), `goal (${real.x},${real.y}) is on the dock floor`);
+    assert.ok(!(real.x >= 304 && real.x < 336), 'not in the seam');
+    void p;
+});
