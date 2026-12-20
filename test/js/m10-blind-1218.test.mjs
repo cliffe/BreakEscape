@@ -175,7 +175,7 @@ test('F2b: both "Not yet" replies name the open optional work, or say nothing is
 });
 
 test('F2c: when WREN walks in unnamed, HaX says the naming task is closed, and the alibi check is skipped', () => {
-    assert.match(TESS_INK, /Too late to name her ourselves, so that closes it\./);
+    assert.match(TESS_INK, /We never named her\. She named herself\./);
     const hax = npcMappings('agent_0x99');
     const skip = hax.find((l) => /global_variable_changed:wren_at_core/.test(l) && /"skipTask": "check_the_alibis"/.test(l));
     assert.ok(skip, 'alibi-check skip mapping present');
