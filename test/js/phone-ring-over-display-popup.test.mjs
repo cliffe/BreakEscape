@@ -401,6 +401,8 @@ async function noteThenHitCut(w, gameDisplay) {
     w.ringer.noteHitCut();
     endCall(w, {});                       // the damage close
     await w.advance(900);
+    assert.equal(asideState(el).aside, true, 'the hit-cut hold keeps the note aside');
+    assert.equal(el.style.display, 'none');
     return { el, shown, isSettled: () => settled, hit: () => { hitAt = w.win.performance.now(); } };
 }
 const stillAside = (w, el, isSettled, why) => {
