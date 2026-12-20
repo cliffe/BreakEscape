@@ -525,14 +525,15 @@ module ValidateOfficeLife
   end
 
   # V3b, chained. The same re-check drops a bark when a global its condition reads is written before
-  # the bark shows, not only by its own mapping. Three paths are followed (the engine's own, from
-  # npc-manager.js _handleEventMapping): a mapping on the same event (co-fired: the bark can be held or
-  # delayed past it); a mapping reached from this one through what it emits (setGlobal fires
+  # the bark shows, not only by its own mapping. Two paths are followed (the engine's own, from
+  # npc-manager.js _handleEventMapping): what this mapping emits, followed transitively (setGlobal fires
   # global_variable_changed:<key>, emitEvent its event, completeTask objective_task_completed and
-  # objective_task_completed:<id>, skipTask objective_task_skipped, unlockDoor door_unlocked_by_npc),
-  # followed transitively; and a mapping fired by the chain this one is itself part of (the mappings that
-  # emit this one's event, what else fires on their events, and everything they fire in turn). A visited set ends cycles. Not followed:
-  # ink writes, door or object scripts and anything else outside eventMappings.
+  # objective_task_completed:<id>, skipTask objective_task_skipped, unlockDoor door_unlocked_by_npc);
+  # and co-fired mappings on the same event whose top-level && terms are a subset of this one's, with
+  # what they emit in turn. A visited set ends cycles. Not followed: a mapping's `actions` list (no
+  # scenario uses one to write a global yet), ink writes, door or object scripts and anything else
+  # outside eventMappings. Equal-delay ordering (bare room_entered before room_entered:<room>, exact
+  # listeners before wildcards, array order) is not modelled, so such a writer still warns.
   def self.event_matches?(listener, event)
     return false unless listener.is_a?(String) && event.is_a?(String)
 
@@ -596,10 +597,6 @@ module ValidateOfficeLife
       end
     end
   end
-
-  # A co-fired writer whose condition clashes with the bark's (one event field or global tested against
-  # different literals, or true against false) never fires on the same event. Timing is judged in
-  # check_bark_chain.
 
   # Two conditions that cannot both hold at once: a top-level && term in each tests the same event
   # field (data.x) or global against different string/number literals, or one needs a global true and
@@ -771,7 +768,7 @@ module ValidateOfficeLife
 
         hits = reached.select do |j, item|
           sg = nodes[j][:m]['setGlobal']
-          sg.is_a?(Hash) && sg.key?(g) && item[:time] >= start && !stays_true?(m['condition'], g, sg[g])
+          sg.is_a?(Hash) && sg.key?(g) && !stays_true?(m['condition'], g, sg[g])
         end
         next if hits.empty?
 
