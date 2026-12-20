@@ -1,0 +1,13 @@
+{"steps":[
+{"note":"t-b: on a fresh run the first recap gives the FCA and guard cover. A second recap in the same sitting does not repeat it. I'm good for now does not reprint it either."},
+{"set":{"briefing_played":true}},
+{"talk":"phone","picks":["I'll message if I need you"]},
+{"talk":"phone","picks":["Remind me where we are"]},
+{"said":["You're FCA, on a routine visit.","There's a guard on the checkpoint."]},
+{"talk":"phone","picks":["Remind me where we are","I'm good for now"]},
+{"said":["Nothing done so far.","Copy that. I'm on the thread."]},
+{"notSaid":["You're FCA, on a routine visit.","There's a guard on the checkpoint."]},
+{"talk":"phone","reload":"page","picks":["Remind me where we are","I'm good for now"]},
+{"said":["You're FCA, on a routine visit.","There's a guard on the checkpoint."]},
+{"maxRun":9}
+]}
