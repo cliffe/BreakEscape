@@ -781,6 +781,13 @@
     display: none;
 }
 
+/* Short screens (800x480 and below): the call header row sits at about 96px and the hint covered
+   the speaker's name and "(on the line)" (call-header proof r1b). The caption is at the top here and
+   the replies area below it is empty while a line plays, so the hint goes to the bottom instead. */
+@media (max-height: 500px) {
+    .phone-voice-skip-hint { top: auto; bottom: 12px; }
+}
+
 /* Messages: strip bubbles, left-aligned text */
 .phone-terminal-theme .messages-container {
     background: #000;

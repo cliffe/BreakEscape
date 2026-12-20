@@ -159,7 +159,7 @@ import { headshotCandidates } from './npc-headshot.mjs';
 const noop = () => {};
 const displayDashes = (s) => s, messageClockText = () => '9:41', ASSETS_PATH = '/break_escape/assets';
 const portraitFor = (n) => n, npcDmFields = () => ({}), onAccentColour = noop;
-class TTSManager {} class MusicController {} class ChatInfluence {} class PhoneChatConversation {} class InkEngine {}
+class TTSManager {} class MusicController {} class ChatInfluence { constructor(opts) { this.opts = opts; } } class PhoneChatConversation {} class InkEngine {}
 const hasHiddenChoicesBelow = noop, numberedChoiceText = (t) => t, createBottomPin = () => ({ destroy: noop, pin: noop }),
   escHtml = (s) => s;
 `;
@@ -174,6 +174,7 @@ const cast = [
     hax,
     { id: 'agent_0x99', displayName: 'Agent 0x99', avatar: 'assets/npc/avatars/x99.png' },
     { id: 'desk_guard', displayName: 'Desk Guard', spriteSheet: 'guard_sprite' },   // no avatar: derive
+    { id: 'night_porter', displayName: 'Night Porter' },   // no avatar, no sprite: nothing to show
 ];
 const placeholderCaller = { id: 'ghost', displayName: 'The Ghost' };   // no avatar at all
 
@@ -267,6 +268,48 @@ test('glue: m3, a caller with a placeholder div gets an img for the headshot and
     assert.equal(hdr().querySelector('.conversation-avatar'), null);
     assert.ok(hdr().querySelector('.conversation-avatar-placeholder'));
     assert.equal(nameOf(hdr()), 'The Ghost');
+});
+
+test('glue: R2 m-A, placeholder caller then a third party with no headshot: placeholder back, no empty img', () => {
+    const u = ui({ caller: placeholderCaller });
+    say(u, 'Agent HaX: Do not sign that.');
+    assert.ok(hdr().querySelector('.conversation-avatar'));
+    say(u, 'Night Porter: Who is this?');
+    assert.equal(nameOf(hdr()), 'Night Porter');
+    assert.equal(tagOf(hdr()), ON_THE_LINE_TEXT);
+    assert.equal(hdr().querySelector('.conversation-avatar'), null);
+    assert.ok(hdr().querySelector('.conversation-avatar-placeholder'));
+    say(u, 'Back with me.');
+    assert.equal(nameOf(hdr()), 'The Ghost');
+    assert.ok(hdr().querySelector('.conversation-avatar-placeholder'));
+});
+
+test('glue: R2 m-A, placeholder caller and every headshot URL fails: placeholder back, not a broken img', () => {
+    const u = ui({ caller: placeholderCaller });
+    say(u, 'Desk Guard: Evening.');
+    const img = hdr().querySelector('.conversation-avatar');
+    assert.ok(img);
+    for (let i = 0; i < 5 && img.onerror; i++) img.onerror();
+    assert.equal(hdr().querySelector('.conversation-avatar'), null);
+    assert.ok(hdr().querySelector('.conversation-avatar-placeholder'));
+    assert.equal(nameOf(hdr()), 'Desk Guard');
+    say(u, 'Back with me.');
+    assert.equal(nameOf(hdr()), 'The Ghost');
+    assert.ok(hdr().querySelector('.conversation-avatar-placeholder'));
+});
+
+test('glue: R2 t-A, the real onBand hook tints the caller, never a third party on the line', () => {
+    const u = ui();
+    const onBand = u._social().opts.onBand;
+    onBand(2);
+    assert.equal(hdr().querySelector('.conversation-avatar').dataset.band, '2');
+    say(u, 'Agent HaX: Do not sign that.');
+    onBand(3);
+    const img = hdr().querySelector('.conversation-avatar');
+    assert.equal(img.dataset.band, undefined);
+    assert.equal(img.dataset.callerBand, '3');
+    say(u, 'Back to business.');
+    assert.equal(hdr().querySelector('.conversation-avatar').dataset.band, '3');
 });
 
 test('glue: t8, a third party headshot takes no influence band; the caller gets it back', () => {

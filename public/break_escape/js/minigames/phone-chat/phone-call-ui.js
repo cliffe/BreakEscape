@@ -77,6 +77,16 @@ export function callHeaderState(type, other, speakerNpc = null, fallbacks = []) 
     return { kind: 'other', name: other.name, avatar: (speakerNpc && speakerNpc.avatar) || null, fallbacks: fallbacks || [] };
 }
 
+/** Put a placeholder caller's div back in place of the img swapped in for a third party. True if it did. */
+function restoreCallerPlaceholder(info, img) {
+    if (img.dataset.swapped !== 'true' || !info._callerPlaceholder) return false;
+    img.onerror = null;
+    img.insertAdjacentElement('beforebegin', info._callerPlaceholder);
+    img.remove();
+    info._callerPlaceholder = null;
+    return true;
+}
+
 /**
  * Show a header state in the call header's `.conversation-info`: swap the portrait and the
  * name in place, and add "(on the line)" for a third party. The caller's own portrait and
@@ -129,9 +139,10 @@ export function applyCallHeader(info, state, resolveSrc = a => a) {
                     if (i < urls.length) { img.setAttribute('src', urls[i]); return; }
                     img.onerror = null;
                     if (img.dataset.callerSrc) img.setAttribute('src', img.dataset.callerSrc);   // none loaded: the caller's portrait
+                    else restoreCallerPlaceholder(info, img);   // caller had none either: no broken image
                 };
                 img.setAttribute('src', urls[0]);
-            } else {
+            } else if (!restoreCallerPlaceholder(info, img)) {
                 img.setAttribute('src', img.dataset.callerSrc);   // no headshot: keep the caller's portrait
             }
             img.setAttribute('alt', state.name);
@@ -148,10 +159,8 @@ export function applyCallHeader(info, state, resolveSrc = a => a) {
     if (nameEl && nameEl.dataset.callerName !== undefined) nameEl.textContent = nameEl.dataset.callerName;
     if (img) {
         img.onerror = null;
-        if (img.dataset.swapped === 'true' && info._callerPlaceholder) {
-            img.insertAdjacentElement('beforebegin', info._callerPlaceholder);
-            img.remove();
-            info._callerPlaceholder = null;
+        if (restoreCallerPlaceholder(info, img)) {
+            // the caller had no portrait: its placeholder is back
         } else if (img.dataset.callerSrc !== undefined) {
             img.setAttribute('src', img.dataset.callerSrc);
             img.setAttribute('alt', img.dataset.callerAlt);
