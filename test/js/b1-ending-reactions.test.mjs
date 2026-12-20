@@ -16,7 +16,7 @@ for (const rel of ['systems/ending-check.js', 'ui/success-screen.js', 'utils/dis
     'systems/episode-starter.js', 'minigames/episode-runner/episode-model.js', 'systems/global-writer.js',
     'minigames/landing-page-builder/landing-page-model.js', 'minigames/landing-page-builder/landing-page-render.js',
     'minigames/inbox-triage/triage-messages.js', 'minigames/inbox-triage/triage-kinds.js', 'minigames/inbox-triage/triage-scoring.js',
-    'minigames/inbox-triage/triage-callback.js', 'minigames/inbox-triage/triage-flags.js', 'systems/phish-rules.js', 'utils/global-condition.js',
+    'minigames/inbox-triage/triage-callback.js', 'minigames/inbox-triage/triage-flags.js', 'systems/phish-rules.js', 'utils/global-condition.js', 'utils/parse-literal.js',
     'minigames/episode-runner/role-swap.js', 'systems/awareness-measure.js', 'minigames/mail-client/mail-reader.js', 'minigames/mail-client/mail-data.js',
     'utils/escape-html.js', 'utils/author-html.js']) {
     mkdirSync(dirname(join(dir, rel)), { recursive: true });

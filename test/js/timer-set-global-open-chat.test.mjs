@@ -13,7 +13,8 @@ const writes = [];
 globalThis.window = { gameState: { globalVariables: { c: '' } }, eventDispatcher: { on() {}, off() {}, emit() {} },
     stateSync: { writeGlobal: (n, v, o) => writes.push([n, v, o]) } };
 const applyUrl = dataUrl('export function applyActions() { return []; }');
-const src = readFileSync(join(js, 'ui/scenario-timer-dispatcher.js'), 'utf8').split("'../systems/apply-actions.js'").join(`'${applyUrl}'`);
+const src = readFileSync(join(js, 'ui/scenario-timer-dispatcher.js'), 'utf8').split("'../systems/apply-actions.js'").join(`'${applyUrl}'`)
+    .split("'../utils/parse-literal.js'").join(`'${dataUrl(readFileSync(join(js, 'utils/parse-literal.js'), 'utf8'))}'`);
 const { ScenarioTimerDispatcher } = await import(dataUrl(src));
 const quiet = (fn) => { const s = console.log; console.log = () => {}; try { return fn(); } finally { console.log = s; } };
 

@@ -227,7 +227,8 @@ globalThis.window = {
     },
 };
 const applyUrl = dataUrl('export function applyActions() { return []; }');
-const dispSrc = readFileSync(join(js, 'ui/scenario-timer-dispatcher.js'), 'utf8').split("'../systems/apply-actions.js'").join(`'${applyUrl}'`);
+const dispSrc = readFileSync(join(js, 'ui/scenario-timer-dispatcher.js'), 'utf8').split("'../systems/apply-actions.js'").join(`'${applyUrl}'`)
+  .split("'../utils/parse-literal.js'").join(`'${dataUrl(readFileSync(join(js, 'utils/parse-literal.js'), 'utf8'))}'`);
 const { ScenarioTimerDispatcher } = await import(dataUrl(dispSrc));
 const realDateNow = Date.now; // the world() below swaps Date.now for its own clock
 after(() => { Date.now = realDateNow; });

@@ -22,7 +22,8 @@ const dir = mkdtempSync(join(tmpdir(), 'chat-set-variable-own-story-'));
 const copy = (src, name, fix = (s) => s) => writeFileSync(join(dir, name), fix(readFileSync(join(js, src), 'utf8')));
 
 copy('utils/room-display-name.js', 'room-display-name.mjs');
-copy('utils/global-condition.js', 'global-condition.mjs');
+copy('utils/parse-literal.js', 'parse-literal.mjs');
+copy('utils/global-condition.js', 'global-condition.mjs', (s) => s.replace("'./parse-literal.js'", "'./parse-literal.mjs'"));
 copy('utils/portrait-variants.js', 'portrait-variants.mjs', (s) => s.replace("'./global-condition.js'", "'./global-condition.mjs'"));
 copy('systems/combat-input.js', 'combat-input.mjs');
 copy('minigames/helpers/chat-helpers.js', 'chat-helpers.mjs',

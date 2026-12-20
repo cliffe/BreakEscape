@@ -139,7 +139,9 @@ test('a doom scenario without drift starts no interval and one with drift starts
 // ---- DT11: the ink tag and the action in a scenario without doom -------------------------------------------
 test('DT11: #doom_add:x in a chat with no doom block warns and does nothing else', async () => {
     reset({ NPCGameBridge: {} });
-    for (const f of ['room-display-name', 'global-condition']) copy(`utils/${f}.js`, `${f}.mjs`);
+    copy('utils/parse-literal.js', 'parse-literal.mjs');
+    copy('utils/room-display-name.js', 'room-display-name.mjs');
+    copy('utils/global-condition.js', 'global-condition.mjs', (s) => s.replace("'./parse-literal.js'", "'./parse-literal.mjs'"));
     copy('utils/portrait-variants.js', 'portrait-variants.mjs', (s) => s.replace("'./global-condition.js'", "'./global-condition.mjs'"));
     copy('systems/combat-input.js', 'combat-input.mjs');
     copy('minigames/helpers/chat-helpers.js', 'chat-helpers.mjs', (s) => s

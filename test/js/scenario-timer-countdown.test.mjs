@@ -16,7 +16,8 @@ const dataUrl = (src) => 'data:text/javascript;base64,' + Buffer.from(src).toStr
 globalThis.window = { gameState: { globalVariables: {} } };
 
 let src = readFileSync(join(js, 'ui/scenario-timer.js'), 'utf8');
-src = src.split("'../utils/display-dashes.js'").join(`'${dataUrl('export const displayDashes = (s) => s;')}'`);
+src = src.split("'../utils/display-dashes.js'").join(`'${dataUrl('export const displayDashes = (s) => s;')}'`)
+    .split("'../utils/parse-literal.js'").join(`'${dataUrl(readFileSync(join(js, 'utils/parse-literal.js'), 'utf8'))}'`);
 const { formatTimerCountdown, ScenarioTimerUI } = await import(dataUrl(src));
 
 test('timers without countdownHours still show mm:ss', () => {

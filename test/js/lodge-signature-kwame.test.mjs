@@ -152,7 +152,8 @@ const copy = (src, name, fix = (s) => s) => writeFileSync(join(dir, name), fix(r
 copy('systems/npc-conversation-state.js', 'npc-conversation-state.mjs');
 copy('systems/global-writer.js', 'global-writer.mjs');
 copy('systems/social-influence.js', 'social-influence.mjs', (s) => s.replace("'./global-writer.js'", "'./global-writer.mjs'"));
-copy('utils/global-condition.js', 'global-condition.mjs');
+copy('utils/parse-literal.js', 'parse-literal.mjs');
+copy('utils/global-condition.js', 'global-condition.mjs', (s) => s.replace("'./parse-literal.js'", "'./parse-literal.mjs'"));
 copy('systems/scenario-triggers.js', 'scenario-triggers.mjs',
     (s) => s.replace("'../utils/global-condition.js'", "'./global-condition.mjs'").replace("'./global-writer.js'", "'./global-writer.mjs'"));
 const quiet = (fn) => {
