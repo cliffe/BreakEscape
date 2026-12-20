@@ -1,0 +1,25 @@
+{
+ "steps": [
+  {
+   "note": "PX R4 m20 (R1 M-1): one text from Tesseract reaches the player's phone when they walk into the blast tunnel. Opening the door alone sends nothing."
+  },
+  {
+   "set": {
+    "breach_open": true
+   }
+  },
+  {
+   "notSaid": [
+    "You're through, Agent."
+   ]
+  },
+  {
+   "event": "room_entered:blast_tunnel"
+  },
+  {
+   "said": [
+    "You're through, Agent. Take your time."
+   ]
+  }
+ ]
+}

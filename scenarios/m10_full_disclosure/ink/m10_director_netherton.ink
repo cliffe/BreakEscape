@@ -20,6 +20,7 @@ VAR neth_end_quiet = false   // neth_after / neth_dead only
 VAR neth_tether_seen = false
 VAR neth_sign_asked = false
 VAR neth_plans_asked = false
+VAR neth_ns_asked = false // R4-t5: the Nightshade topic is offered once per visit (the answer changes with the night)
 VAR neth_tunnel_said = false
 VAR neth_questions_said = false // R2-m1: "Questions, Agent?" once; later visits open on the topics
 
@@ -259,7 +260,7 @@ Director Magnus Netherton: Whoever it is wants the same room you do. Find them b
 // Recruiter sold the name on the phone. Same value, bench; her reply on this
 // route is group A's at 06:00.
 === aside_taken ===
-Narrator: Netherton and HaX walk you to the van end. Kowalczyk sits in the back of the second van, cuffed.
+Narrator: Netherton and HaX walk you to the van end. Kowalczyk watches from the back of the second van.
 Director Magnus Netherton: She was the one the ledger meant. If the ledger has a second name, I haven't found it. Watch anyway.
 Narrator: At the van window, Kowalczyk turns her head.
 Halina Kowalczyk 'Lantern': When did you know?
@@ -372,6 +373,7 @@ agent_0x99: If she's in that room, she means it. Get past her. Don't argue with 
 === hub ===
 {ending == "joined": -> neth_dead}
 {ending != "": -> neth_after}
+~ neth_ns_asked = false
 {
 - neth_quiet:
     ~ neth_quiet = false
@@ -411,7 +413,8 @@ agent_0x99: If she's in that room, she means it. Get past her. Don't argue with 
     ~ neth_plans_asked = true
     Director Magnus Netherton: Drawn in 1962. Whatever he built since is not on them.
     -> hub.topics
-+ [What about Nightshade?]
++ {not neth_ns_asked} [What about Nightshade?]
+    ~ neth_ns_asked = true
     -> neth_nightshade
 + [Back to it.]
     Director Magnus Netherton: Carry on.

@@ -1,0 +1,42 @@
+{
+ "steps": [
+  {
+   "note": "PX R4 M2: the release-console task now sits in Reach The Core, so a kill made before flag 3 must not complete it (that would reveal the locked aim early); flag 3 catches it up."
+  },
+  {
+   "set": {
+    "flag1_submitted": true,
+    "flag2_submitted": true,
+    "share_zero_day": "live"
+   }
+  },
+  {
+   "enter": "server_hall"
+  },
+  {
+   "tasks": {
+    "use_the_console": "open"
+   }
+  },
+  {
+   "set": {
+    "head_start_killed": "zero_day"
+   }
+  },
+  {
+   "tasks": {
+    "use_the_console": "open"
+   }
+  },
+  {
+   "set": {
+    "flag3_submitted": true
+   }
+  },
+  {
+   "tasks": {
+    "use_the_console": "completed"
+   }
+  }
+ ]
+}

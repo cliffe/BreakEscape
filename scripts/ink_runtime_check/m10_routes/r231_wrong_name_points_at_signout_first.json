@@ -1,0 +1,32 @@
+{
+ "steps": [
+  {
+   "note": "PX R4 m25: after a wrong name HaX points at the sign-out first, because 'who was where at ten past' stays hidden until the sign-out is read. Once it is read, the pointer is the alibi topic."
+  },
+  {
+   "set": {
+    "clue_door_log": true,
+    "clue_bench_log": true,
+    "whodunit_live": true,
+    "whodunit_open": true,
+    "door_log_given": true
+   }
+  },
+  {
+   "talk": "phone",
+   "picks": [
+    "I know who WREN is",
+    "Arakawa",
+    "Yes. Them."
+   ]
+  },
+  {
+   "said": [
+    "Ask me who signed for the case."
+   ],
+   "notSaid": [
+    "Ask me who was where at ten past."
+   ]
+  }
+ ]
+}

@@ -1140,7 +1140,7 @@
         ],
         "title": "Close the Case",
         "status": "locked",
-        "description": "Operation Shatter is deactivated. File your debrief and close the mission.",
+        "description": "Operation Shatter is over, one way or the other. File your debrief and close the mission.",
         "unlockCondition": {
           "aimsCompleted": [
             "deactivate_the_launch"
@@ -1282,6 +1282,7 @@
       "campaign_materials_taken": false,
       "derek_office_locked_seen": false,
       "doc_it_security_concerns": false,
+      "m01_player_in_break_room": false,
       "priv_esc_guide_requested": false,
       "security_audit_completed": false,
       "cyberchef_guide_requested": false,
@@ -1296,6 +1297,7 @@
       "operation_shatter_reported": false,
       "lockpicking_guide_requested": false,
       "lockpicking_guide_hint_given": false,
+      "m01_kevin_launch_room_barked": false,
       "m01_sarah_launch_room_barked": false
     },
     "show_scenario_brief": "on_resume",

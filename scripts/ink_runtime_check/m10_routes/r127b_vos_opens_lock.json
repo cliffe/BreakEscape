@@ -13,11 +13,13 @@
   {
    "talk": "vos",
    "picks": [
-    "Your second buyer"
+    "Your second buyer",
+    "Let him go"
    ]
   },
   {
    "said": [
+    "my delivery comes now instead of at four",
     "The door is open."
    ],
    "notSaid": [

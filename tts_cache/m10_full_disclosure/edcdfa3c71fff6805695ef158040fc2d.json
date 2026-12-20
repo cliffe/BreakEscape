@@ -1,0 +1,13 @@
+{
+  "key": "edcdfa3c71fff6805695ef158040fc2d",
+  "npc": "vos",
+  "text": "If I go, the door opens and my delivery comes now instead of at four. Your business.",
+  "voice": "Schedar",
+  "style": "Zero Day's broker, fifties, from Rotterdam. Consistent Dutch-accented English throughout -- do not shift to any other accent. Flat, courteous, unhurried; everything is a delivery date.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m10_full_disclosure",
+  "source": "generate",
+  "generated": "2026-12-20",
+  "recorded_at": "2026-12-20T17:32:57Z"
+}

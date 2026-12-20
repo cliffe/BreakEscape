@@ -1,0 +1,37 @@
+{
+ "steps": [
+  {
+   "note": "PX R4 m-3: after 'Not yet.' a re-pick of the stand-aside option must not replay Vos's shock line; he just opens the door."
+  },
+  {
+   "set": {
+    "vos_secret_known": true,
+    "share_zero_day": "live"
+   }
+  },
+  {
+   "talk": "vos",
+   "picks": [
+    "Your second buyer",
+    "Not yet",
+    "Your second buyer"
+   ]
+  },
+  {
+   "said": [
+    "Who told you that. No. Don't.",
+    "Then think.",
+    "The door is open."
+   ],
+   "notSaid": [
+    "Who told you that. No. Don't. The door is open."
+   ]
+  },
+  {
+   "expect": {
+    "vos_outcome": "stood_aside",
+    "vos_secret_used": true
+   }
+  }
+ ]
+}

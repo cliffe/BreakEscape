@@ -61,7 +61,7 @@ VAR volt_missed = false     // escaped: a miss ended the talk
 }
 ~ volt_c_seen = true
 Narrator: The van team has walked Voltage down in cuffs. He's already reading the switchgear.
-Voltage (Critical Mass): Albion's agent. Your people brought me out of a cell for some wiring.
+Voltage (Critical Mass): The agent from Albion. Your people brought me out of a cell for some wiring.
 Voltage (Critical Mass): A new feed cable-tied onto a board from 1962. It'll hold. Just.
 Voltage (Critical Mass): Let me do it. It's quicker. Or do it yourself, and I'll tell you which one's the gallery camera.
 -> captured_menu
@@ -220,11 +220,16 @@ Voltage (Critical Mass): Breaker row. Third from the left is the shutter. Leave 
     -> escaped_menu
 }
 {volt_e_seen:
-    Voltage (Critical Mass): {&You came back. I've told you all I know. Go.|Still here. So's the shutter.}
+    // R4-t9: "told you all I know" only once a talk has happened.
+    {volt_talk > 0 or volt_missed:
+        Voltage (Critical Mass): {&You came back. I've told you all I know. Go.|Still here. So's the shutter.}
+    - else:
+        Voltage (Critical Mass): Still here. So's the shutter.
+    }
     -> escaped_menu
 }
 ~ volt_e_seen = true
-Voltage (Critical Mass): Albion's agent. You came a long way to stand in my power room.
+Voltage (Critical Mass): The agent from Albion. You came a long way to stand in my power room.
 {m04_static_left and not m04_static_left_alone:
     ENTROPY Operative 'Static': Voltage. Company.
 }

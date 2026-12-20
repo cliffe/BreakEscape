@@ -48,9 +48,10 @@ test('F1: the gallery job sheet no longer carries the outer-lock code and points
     assert.doesNotMatch(block.slice(0, 1800), /puzzle_graph_unlocks[^\n]*outer_lock/);
 });
 
-test('F1: the Vos deal is labelled the easy route with its moral cost, and the line says he walks free', () => {
+test('F1: the Vos deal is labelled the easy route with its moral cost, and Vos says it once (R4-m3: no narrator restatement)', () => {
     assert.match(VOS_INK, /\[Deal\. \(Easiest way in\. Vos walks, and his name stays off your report\.\)\]/);
-    assert.match(VOS_INK, /He walks free, and his buyers go unnamed\./);
+    assert.match(VOS_INK, /My name stays off whatever you write tonight, and so do my buyers\./);
+    assert.doesNotMatch(VOS_INK, /He walks free, and his buyers go unnamed\./);
 });
 
 test('F6: vos_named is set only when the player arrested or knocked out Vos; credits branch on the real state', () => {
@@ -174,7 +175,7 @@ test('F2b: both "Not yet" replies name the open optional work, or say nothing is
 });
 
 test('F2c: when WREN walks in unnamed, HaX says the naming task is closed, and the alibi check is skipped', () => {
-    assert.match(TESS_INK, /Too late to name her ourselves, so that closes it\./);
+    assert.match(TESS_INK, /We never named her\. She named herself\./);
     const hax = npcMappings('agent_0x99');
     const skip = hax.find((l) => /global_variable_changed:wren_at_core/.test(l) && /"skipTask": "check_the_alibis"/.test(l));
     assert.ok(skip, 'alibi-check skip mapping present');

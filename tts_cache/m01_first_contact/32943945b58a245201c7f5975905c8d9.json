@@ -1,0 +1,13 @@
+{
+  "key": "32943945b58a245201c7f5975905c8d9",
+  "npc": "maya_chen",
+  "text": "Derek's office first, then the server room.",
+  "voice": "Leda",
+  "style": "Content analyst in her late twenties. Speak with a consistent Chinese-American (California) accent throughout — do not shift to any other accent. Soft, mid-to-high pitch; quiet, hesitant pace. Nervous and concerned.",
+  "language": "en-US",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m01_first_contact",
+  "source": "generate",
+  "generated": "2026-12-20",
+  "recorded_at": "2026-12-20T06:02:52Z"
+}

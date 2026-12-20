@@ -58,6 +58,15 @@ export const END_LABEL = 'End the mission now';
 export const KEEP_LABEL = 'Keep going';
 export const PANEL_BUTTON_LABEL = 'End the mission';
 
+// An early ask (#ending_check:early) ends nothing: the story goes on (m10's fight and two decisions
+// still follow), and only the open objectives are left behind. So it never says the mission is ending
+// (m10 R4 m6). The button ids stay ending-check-keep / ending-check-end, so drivers keep working.
+export const EARLY_HEADING = 'Before you go on';
+export const EARLY_LEAD = "There's no coming back once you go on.";
+export const EARLY_ASK = 'Finish them first, or go on now?';
+export const EARLY_KEEP_LABEL = 'Finish them first';
+export const EARLY_END_LABEL = 'Go on now';
+
 export const CA_HEADING = 'Episode complete';
 export const CA_BODY = "Look around and talk to anyone you like before you go. End the episode when you're ready.";
 export const CA_END_LABEL = 'End the episode';
@@ -79,12 +88,12 @@ const win = () => (typeof window !== 'undefined' ? window : null);
 
 /**
  * The sentence above the list: "You have done what the mission needs. 2 optional objectives are still open:".
- * An early ask (commit: false, put before the final choice) has not ended anything yet, so it says the
- * mission is about to end instead.
+ * An early ask (commit: false, put before the final choice) has not ended anything yet, so it says only
+ * that the player cannot come back for them (EARLY_LEAD).
  */
 export function introText(count, early = false) {
     const noun = count === 1 ? '1 optional objective is still open' : `${count} optional objectives are still open`;
-    const lead = early ? 'The mission is about to end.' : 'You have done what the mission needs.';
+    const lead = early ? EARLY_LEAD : 'You have done what the mission needs.';
     return `${lead} ${noun}:`;
 }
 
@@ -920,6 +929,8 @@ export function heldEndingLabel() {
 
 function openModal(open, done, copy = null, early = false, blocked = null) {
     const doc = document;
+    // Required work still open keeps its own wording: nothing can go on from there either way.
+    early = early && !blocked;
     const overlay = doc.createElement('div');
     overlay.id = ENDING_CHECK_ID;
     overlay.className = 'ending-check-overlay';
@@ -938,14 +949,15 @@ function openModal(open, done, copy = null, early = false, blocked = null) {
     closeBtn.type = 'button';
     closeBtn.id = 'ending-check-close';
     closeBtn.className = 'game-modal-close';
-    closeBtn.setAttribute('aria-label', copy?.single ? 'Close' : (copy?.keep || KEEP_LABEL));
+    const keepLabel = copy?.keep || (early ? EARLY_KEEP_LABEL : KEEP_LABEL);
+    closeBtn.setAttribute('aria-label', copy?.single ? 'Close' : keepLabel);
     closeBtn.textContent = '\u00d7';
     dialog.appendChild(closeBtn);
 
     const title = doc.createElement('h1');
     title.id = 'ending-check-title';
     title.className = 'game-display-title ending-check-heading';
-    title.textContent = displayDashes(copy?.heading || HEADING);
+    title.textContent = displayDashes(copy?.heading || (early ? EARLY_HEADING : HEADING));
     dialog.appendChild(title);
 
     // Everything between the title and the buttons scrolls inside the frame.
@@ -1020,7 +1032,7 @@ function openModal(open, done, copy = null, early = false, blocked = null) {
 
     const ask = doc.createElement('p');
     ask.className = 'ending-check-ask game-confirm-message';
-    ask.textContent = 'End the mission now, or keep going?';
+    ask.textContent = early ? EARLY_ASK : 'End the mission now, or keep going?';
     if (!copy && !blocked) content.appendChild(ask);
 
     const row = doc.createElement('div');
@@ -1052,12 +1064,12 @@ function openModal(open, done, copy = null, early = false, blocked = null) {
         return b;
     };
     // Keep going is first and has the focus: Enter or Esc never ends the mission by accident.
-    const keep = copy?.single ? null : button('ending-check-keep', copy?.keep || KEEP_LABEL, true, false);
+    const keep = copy?.single ? null : button('ending-check-keep', keepLabel, true, false);
     // Required work open: no way to end from here, only "Keep going" (and the X)
     const endBtn = blocked ? null
         : copy?.single
             ? button(copy.endId || 'ending-check-end', copy.end || END_LABEL, true, true, () => copy.onPrimary?.())
-            : button('ending-check-end', copy?.end || END_LABEL, false, true);
+            : button('ending-check-end', copy?.end || (early ? EARLY_END_LABEL : END_LABEL), false, true);
     closeBtn.addEventListener('click', () => finish(false));
     dialog.appendChild(row);
     doc.body.appendChild(overlay);

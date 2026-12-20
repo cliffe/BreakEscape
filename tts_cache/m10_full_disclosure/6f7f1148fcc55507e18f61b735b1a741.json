@@ -1,0 +1,13 @@
+{
+  "key": "6f7f1148fcc55507e18f61b735b1a741",
+  "npc": "imran",
+  "text": "I run the bench here. My last firm's board ignored our safety report. You'd have taken this job too.",
+  "voice": "Puck",
+  "style": "Hospital IT technician turned bench hand, twenty-six, British-Pakistani. Consistent Birmingham accent throughout -- do not shift to any other accent. Quick and bitter; clever, sacked, and sure the other side is no worse.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m10_full_disclosure",
+  "source": "generate",
+  "generated": "2026-12-20",
+  "recorded_at": "2026-12-20T17:32:38Z"
+}

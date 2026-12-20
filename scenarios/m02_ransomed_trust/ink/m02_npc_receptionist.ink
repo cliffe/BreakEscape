@@ -67,6 +67,8 @@ VAR reached_security_office = false // Synced scenario global: the player has be
         -> offer_key
     }
     {bernie_opening_stage == 2:
+        // Spoken lead-in on resume only, so a reload does not open cold on narration (PX n5 check)
+        Bernie Nwosu: Right. The log. Have a proper look at this.
         -> the_struck_entry
     }
     {bernie_opening_stage == 1:

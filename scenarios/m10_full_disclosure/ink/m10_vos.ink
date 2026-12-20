@@ -6,7 +6,8 @@ INCLUDE m10_carryover_vars.ink
 
 VAR vos_l_quiet = false   // skip the re-entry line once after an exit
 VAR vos_l_seen = false    // the opener has played
-VAR vos_card_thrown = false  // U2: he has thrown his code card down as he was taken (a VAR so a reload keeps it)
+VAR vos_shock_said = false  // R4 m-3: "Who told you that" has played at the stand-aside pick; a re-pick skips it
+VAR vos_card_thrown = false // U2: he has thrown his code card down as he was taken (a VAR so a reload keeps it)
 
 === start ===
 -> gallery
@@ -61,19 +62,17 @@ Narrator: Fonoti is watching you from the lock.
     -> vos_rest
 }
 + {vos_secret_known} [Your second buyer. The one you skim from.]
-    ~ vos_secret_used = true
-    ~ vos_outcome = "stood_aside"
-    // Alignment R12-m3: the unlock rides the reply's first line.
-    #unlock_door:core
-    Pieter Vos: Who told you that. No. Don't. The door is open. #delivery: after a pause, rattled
-    Pieter Vos: The order goes with me, and so do I. I'm leaving.
-    // Regression fix pass n-4: the trace's cost, said at the pick.
-    {head_start_killed == "trace":
-        Pieter Vos: If you were waiting to see who collects it, you will be waiting a long time.
+    // R4-M4: the pick opens the core door, so with Zero Day's share live he says
+    // what that sends (and the player can wait) before it opens.
+    {(share_zero_day == "live" or share_zero_day == "traced") and not lock_warning_spoken:
+        ~ lock_warning_said = true
+        ~ lock_warning_spoken = true
+        ~ vos_shock_said = true
+        Pieter Vos: Who told you that. No. Don't. #delivery: after a pause, rattled
+        Pieter Vos: If I go, the door opens and my delivery comes now instead of at four. Your business.
+        -> vos_stand_aside_confirm
     }
-    ~ vos_l_quiet = true
-    #exit_conversation
-    -> vos_rest
+    -> vos_stand_aside(vos_shock_said)
 + {not vos_secret_known} [Deal. (Easiest way in. Vos walks, and his name stays off your report.)]
     ~ vos_outcome = "bought"
     ~ lock_guard_known = true
@@ -84,7 +83,7 @@ Narrator: Fonoti is watching you from the lock.
         ~ lock_warning_spoken = true
         Pieter Vos: Open that and my delivery comes now instead of at four. Your business.
     }
-    Narrator: The card gets you through the door. He walks free, and his buyers go unnamed.
+    Narrator: The card gets you through the door.
     ~ vos_l_quiet = true
     #exit_conversation
     -> vos_rest
@@ -109,6 +108,34 @@ Narrator: Fonoti is watching you from the lock.
     ~ vos_l_quiet = true
     #exit_conversation
     -> gallery
+
+// R4-M4: the warned stood-aside pick. He has said the share goes with the door;
+// the player lets him go (the door opens) or holds off.
+=== vos_stand_aside_confirm ===
++ [Let him go.]
+    -> vos_stand_aside(true)
++ [Not yet.]
+    Pieter Vos: Then think. Not for long.
+    -> vos_menu
+
+=== vos_stand_aside(warned) ===
+~ vos_secret_used = true
+~ vos_outcome = "stood_aside"
+// Alignment R12-m3: the unlock rides the reply's first line.
+#unlock_door:core
+{warned:
+    Pieter Vos: The door is open. #delivery: flat, resigned
+- else:
+    Pieter Vos: Who told you that. No. Don't. The door is open. #delivery: after a pause, rattled
+}
+Pieter Vos: The order goes with me, and so do I. I'm leaving.
+// Regression fix pass n-4: the trace's cost, said at the pick.
+{head_start_killed == "trace":
+    Pieter Vos: If you were waiting to see who collects it, you will be waiting a long time.
+}
+~ vos_l_quiet = true
+#exit_conversation
+-> vos_rest
 
 // The arrest. Fonoti on his feet: a beat where they square up, then the fight
 // (the beat ends on one reply so the player reads it before the first hit).
