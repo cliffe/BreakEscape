@@ -121,7 +121,7 @@
             {
               "text": "DEREK LAWSON: Neutralised, in custody",
               "style": "entry",
-              "condition": "globalVars.derek_fight_triggered && !globalVars.derek_ko_unprovoked"
+              "condition": "globalVars.final_choice === 'fight' && !globalVars.derek_ko_unprovoked"
             },
             {
               "text": "DEREK LAWSON: Surrendered, in custody",
@@ -131,7 +131,7 @@
             {
               "text": "DEREK LAWSON: Arrested, in custody",
               "style": "entry",
-              "condition": "globalVars.derek_confronted && globalVars.final_choice === 'arrest' && !globalVars.derek_fight_triggered && !globalVars.derek_surrendered && !globalVars.derek_ko_unprovoked"
+              "condition": "globalVars.derek_confronted && globalVars.final_choice === 'arrest' && !globalVars.derek_surrendered && !globalVars.derek_ko_unprovoked"
             },
             {
               "text": "DEREK LAWSON: Refused to cooperate, in custody",
@@ -312,7 +312,7 @@
             {
               "text": "DEREK LAWSON: Neutralised, in custody",
               "style": "entry",
-              "condition": "globalVars.derek_fight_triggered && !globalVars.derek_ko_unprovoked"
+              "condition": "globalVars.final_choice === 'fight' && !globalVars.derek_ko_unprovoked"
             },
             {
               "text": "DEREK LAWSON: Surrendered, in custody",
@@ -322,7 +322,7 @@
             {
               "text": "DEREK LAWSON: Arrested, in custody",
               "style": "entry",
-              "condition": "globalVars.derek_confronted && globalVars.final_choice === 'arrest' && !globalVars.derek_fight_triggered && !globalVars.derek_surrendered && !globalVars.derek_ko_unprovoked"
+              "condition": "globalVars.derek_confronted && globalVars.final_choice === 'arrest' && !globalVars.derek_surrendered && !globalVars.derek_ko_unprovoked"
             },
             {
               "text": "DEREK LAWSON: Refused to cooperate, in custody",

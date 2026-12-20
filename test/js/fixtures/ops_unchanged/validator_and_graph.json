@@ -4903,7 +4903,7 @@
       "graphHtmlHash": "02177eb9ea4abf1f0a9f927ac60a56d70cea3ea12478bc8a885bb4444267294f"
     },
     "m01_first_contact": {
-      "sourceHash": "c9bb141199e1f360627e658c58bd02d4c63a695237e1871e7c2b1f1e233bff3a",
+      "sourceHash": "b59120707e6bb51872943c552ca8b9f4c9a6edeefde1aa44a7b5478bbd0c1144",
       "validatorExit": 0,
       "validator": [
         "Validating scenario: <scenarios>/m01_first_contact/scenario.json.erb",
@@ -4938,7 +4938,7 @@
         "⚠️ WARNING: 10 dialogue lint finding(s)",
         "  Totals by rule: not-x-but-y=2 inflated=2 blank-reentry=2 you-after-choice=1 banned-word=1 transition=1 exit-no-reply=1",
         "  not-x-but-y (2):",
-        "    WARN  <scenarios>/m01_first_contact/ink/m01_derek_confrontation.ink:223  \"That's not murder. That\"  | Sixty deaths to save tens of thousands per year. That's not ...",
+        "    WARN  <scenarios>/m01_first_contact/ink/m01_derek_confrontation.ink:235  \"That's not murder. That\"  | Sixty deaths to save tens of thousands per year. That's not ...",
         "    WARN  <scenarios>/m01_first_contact/ink/m01_npc_kevin.ink:659  \"That's not me questioning it. That\"  | The report has a \"HEADER MISMATCH DETECTED\" flag. That's not...",
         "  inflated (2):",
         "    WARN  <scenarios>/m01_first_contact/ink/m01_npc_kevin.ink:182  \"Let me know if you need anything\"  | Sure. Let me know if you need anything else.",
@@ -4947,7 +4947,7 @@
         "    CHECK <scenarios>/m01_first_contact/ink/m01_npc_kevin.ink:279  the chat parks at \"hub\" and a re-talk re-enters it, but it prints nothing before its choices. Add a re-entry line for better context, skipped once aft...  | -> hub",
         "    CHECK <scenarios>/m01_first_contact/ink/m01_npc_sarah.ink:83  the chat parks at \"hub\" and a re-talk re-enters it, but it prints nothing before its choices. Add a re-entry line for better context, skipped once aft...  | -> hub",
         "  you-after-choice (1):",
-        "    CHECK <scenarios>/m01_first_contact/ink/m01_derek_confrontation.ink:289  choice is verbal; fold the words into the choice  | No lawyers. No trials. No platform for your twisted philosop...",
+        "    CHECK <scenarios>/m01_first_contact/ink/m01_derek_confrontation.ink:303  choice is verbal; fold the words into the choice  | No lawyers. No trials. No platform for your twisted philosop...",
         "  banned-word (1):",
         "    WARN  <scenarios>/m01_first_contact/ink/m01_npc_kevin.ink:318  \"enhanced\"  | At first he seemed normal. Then he started requesting \"enhan...",
         "  transition (1):",
@@ -4956,7 +4956,7 @@
         "    WARN  <scenarios>/m01_first_contact/ink/m01_npc_maya.ink:56  the player's words show as their own bubble and the chat closes with no answer; give the NPC a one-line reply before the exit  | Not here. I'll come to your office.",
         "",
         "Checking objective task wiring...",
-        "⚠️ Found 17 objective wiring warning(s):",
+        "⚠️ Found 16 objective wiring warning(s):",
         "",
         "1. ⚠️ WARNING: NPC 'agent_0x99' (room 'reception_area') has 2 eventMappings for 'door_unlock_attempt' (indices 7, 61), of which onceOnly handler(s) at index 7, 61 can pass at the same time as another handler on the same pair (including two with identical conditions). Each onceOnly handler now fires independently the first time its own condition is met — if these are meant to be mutually exclusive alternatives, make their conditions disjoint; if they are kept apart by globals that can never be true together, declare those in the scenario's top-level \"mutuallyExclusiveGlobals\"; if firing together is intended, ignore this warning.",
         "",
@@ -4989,8 +4989,6 @@
         "15. ⚠️ WARNING: NPC 'graham_whitfield' (room 'main_office_area') has 2 eventMappings for 'room_entered:main_office_area' (indices 0, 6), of which onceOnly handler(s) at index 0 can pass at the same time as another handler on the same pair (including two with identical conditions). Each onceOnly handler now fires independently the first time its own condition is met — if these are meant to be mutually exclusive alternatives, make their conditions disjoint; if they are kept apart by globals that can never be true together, declare those in the scenario's top-level \"mutuallyExclusiveGlobals\"; if firing together is intended, ignore this warning.",
         "",
         "16. ⚠️ WARNING: NPC 'derek_lawson_walkon' (room 'main_office_area') has 3 eventMappings for 'room_entered:main_office_area' (indices 0, 3, 6), of which onceOnly handler(s) at index 0 can pass at the same time as another handler on the same pair (including two with identical conditions). Each onceOnly handler now fires independently the first time its own condition is met — if these are meant to be mutually exclusive alternatives, make their conditions disjoint; if they are kept apart by globals that can never be true together, declare those in the scenario's top-level \"mutuallyExclusiveGlobals\"; if firing together is intended, ignore this warning.",
-        "",
-        "17. ⚠️ WARNING: NPC 'derek_lawson' (room 'break_room') has 2 eventMappings for 'npc_ko:derek_lawson' (indices 0, 9), of which onceOnly handler(s) at index 0, 9 can pass at the same time as another handler on the same pair (including two with identical conditions). Each onceOnly handler now fires independently the first time its own condition is met — if these are meant to be mutually exclusive alternatives, make their conditions disjoint; if they are kept apart by globals that can never be true together, declare those in the scenario's top-level \"mutuallyExclusiveGlobals\"; if firing together is intended, ignore this warning.",
         "",
         "",
         "Checking room layout geometry...",
@@ -5051,11 +5049,11 @@
         "42. 💡 SUGGESTION: global 'lockpicking_guide_requested' is set (scenarios/m01_first_contact/ink/m01_phone_agent0x99.ink:344) but nothing reads it: no condition, skipIfGlobal, global_variable_changed mapping, credit or music condition, objective field or ink VAR read mentions it. Either use it (gate a line, a credit or a hub choice on it) or drop the setter so it doesn't look like it matters (m05 mission_priority, m08 witness_heard).",
         "43. 💡 SUGGESTION: global 'priv_esc_guide_requested' is set (scenarios/m01_first_contact/ink/m01_phone_agent0x99.ink:386) but nothing reads it: no condition, skipIfGlobal, global_variable_changed mapping, credit or music condition, objective field or ink VAR read mentions it. Either use it (gate a line, a credit or a hub choice on it) or drop the setter so it doesn't look like it matters (m05 mission_priority, m08 witness_heard).",
         "44. 💡 SUGGESTION: global 'cyberchef_guide_requested' is set (scenarios/m01_first_contact/ink/m01_phone_agent0x99.ink:404) but nothing reads it: no condition, skipIfGlobal, global_variable_changed mapping, credit or music condition, objective field or ink VAR read mentions it. Either use it (gate a line, a credit or a hub choice on it) or drop the setter so it doesn't look like it matters (m05 mission_priority, m08 witness_heard).",
-        "45. 💡 SUGGESTION: global 'derek_knows_safetynet' is set (scenarios/m01_first_contact/ink/m01_derek_confrontation.ink:57) but nothing reads it: no condition, skipIfGlobal, global_variable_changed mapping, credit or music condition, objective field or ink VAR read mentions it. Either use it (gate a line, a credit or a hub choice on it) or drop the setter so it doesn't look like it matters (m05 mission_priority, m08 witness_heard).",
+        "45. 💡 SUGGESTION: global 'derek_knows_safetynet' is set (scenarios/m01_first_contact/ink/m01_derek_confrontation.ink:69) but nothing reads it: no condition, skipIfGlobal, global_variable_changed mapping, credit or music condition, objective field or ink VAR read mentions it. Either use it (gate a line, a credit or a hub choice on it) or drop the setter so it doesn't look like it matters (m05 mission_priority, m08 witness_heard).",
         "46. 💡 SUGGESTION: credits section \"EVIDENCE\" (/music/events[6]/credits) has 5 entries and every one is conditional, with no unconditional fallback line. If no condition holds the heading prints over nothing (m05 Recruiter). Add an unconditional line, or make sure the conditions cover every path.",
         "47. 💡 SUGGESTION: credits section \"EVIDENCE\" (/music/events[7]/credits) has 5 entries and every one is conditional, with no unconditional fallback line. If no condition holds the heading prints over nothing (m05 Recruiter). Add an unconditional line, or make sure the conditions cover every path.",
         "48. ⚠️ WARNING: 'scenarios/m01_first_contact/ink/m01_closing_debrief.ink:26': VAR kevin_choice is assigned in this ink (line 62) and is also scenario global 'kevin_choice', which scenarios/m01_first_contact/ink/m01_npc_kevin.ink also sets. The engine syncs an ink VAR to the global of the same name, so if this ink means its own flag the two overwrite each other (m03 guard_hostile, P1-38). Rename the ink VAR if it is a different thing; if it is the scenario's global, say so in a comment on the VAR's line or directly above it (e.g. \"// Synced scenario global\").",
-        "49. ⚠️ WARNING: 'scenarios/m01_first_contact/ink/m01_derek_confrontation.ink:12': VAR final_choice is assigned in this ink (line 269, 272, 275) and is also scenario global 'final_choice', which /rooms/reception_area/npcs[2]/eventMappings[65]/setGlobal also sets. The engine syncs an ink VAR to the global of the same name, so if this ink means its own flag the two overwrite each other (m03 guard_hostile, P1-38). Rename the ink VAR if it is a different thing; if it is the scenario's global, say so in a comment on the VAR's line or directly above it (e.g. \"// Synced scenario global\").",
+        "49. ⚠️ WARNING: 'scenarios/m01_first_contact/ink/m01_derek_confrontation.ink:12': VAR final_choice is assigned in this ink (line 283, 286, 289) and is also scenario global 'final_choice', which /rooms/reception_area/npcs[2]/eventMappings[65]/setGlobal also sets. The engine syncs an ink VAR to the global of the same name, so if this ink means its own flag the two overwrite each other (m03 guard_hostile, P1-38). Rename the ink VAR if it is a different thing; if it is the scenario's global, say so in a comment on the VAR's line or directly above it (e.g. \"// Synced scenario global\").",
         "",
         "ℹ Office-life sync budget (V8): heard_ globals 2/8; office-life onceOnly mappings 1/10; small keys 3/64",
         "",
@@ -5066,7 +5064,7 @@
         "ℹ Desk boxes: legacy in 11 map(s) (hall_1x2gu, room_break, room_it, room_meeting, room_office, room_reception, room_servers, small_office_room1_1x1gu, small_office_room2_1x1gu, small_office_room3_1x1gu, small_room_storage_1x1gu); footprint in 0",
         "",
         "✓ Validation complete!",
-        "Result: 0 errors (0 known), 37 warnings",
+        "Result: 0 errors (0 known), 36 warnings",
         ""
       ],
       "graphExit": 0,
@@ -7569,7 +7567,14 @@
       "scenarios": [
         "m01_first_contact"
       ],
-      "reason": "phone calls: replay warning for hang-up callbacks (MI2, 3afbf062a5)",
+      "reason": "m01 R5 Derek KO (7475c876e5)",
+      "date": "2026-12-20"
+    },
+    {
+      "scenarios": [
+        "m01_first_contact"
+      ],
+      "reason": "m01 R5 Derek KO (23bb304641)",
       "date": "2026-12-20"
     },
     {

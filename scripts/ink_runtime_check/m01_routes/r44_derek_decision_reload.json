@@ -1,0 +1,13 @@
+{
+ "steps": [
+  {"note": "R5 round 2 (M1, t3): the player reaches Derek's decision, closes the chat without choosing and the page reloads. No fight happened. The saved ink-local derek_choice_reached (restored by the 'page' reload) resumes the menu with the neutral line, not 'Back on your feet', which is only true after a KO."},
+  {"set": {"entropy_reveal_read": true}},
+  {"talk": "derek", "picks": ["I've seen the casualty projections", "You wrote those numbers yourself", "I don't need to hear this"]},
+  {"said": ["What happens now is up to you"], "notSaid": ["You came back", "Back on your feet"]},
+  {"expect": {"derek_fight_triggered": false, "derek_confronted": false}},
+  {"talk": "derek", "reload": "page", "picks": ["You know it's over. Drop the device. Surrender."]},
+  {"said": ["You came back. So, what's it to be?", "Derek sets down the launch device"],
+   "notSaid": ["Back on your feet", "I've been watching you, you know", "What happens now is up to you"]},
+  {"expect": {"final_choice": "surrender", "derek_surrendered": true, "derek_confronted": true}}
+ ]
+}

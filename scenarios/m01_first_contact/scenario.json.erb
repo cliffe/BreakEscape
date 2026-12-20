@@ -135,9 +135,9 @@ password_hints = "Common passwords: Marketing123, Campaign2024, Viral_Dynamics_A
           { "text": "PARTIAL: Forensics team recovering additional files", "style": "entry", "condition": "!globalVars.found_casualty_projections && !globalVars.found_target_database" },
           { "text": "" },
           { "text": "── PERSONNEL ──",                           "style": "section-header" },
-          { "text": "DEREK LAWSON: Neutralised, in custody",                                 "style": "entry",   "condition": "globalVars.derek_fight_triggered && !globalVars.derek_ko_unprovoked" },
+          { "text": "DEREK LAWSON: Neutralised, in custody",                                 "style": "entry",   "condition": "globalVars.final_choice === 'fight' && !globalVars.derek_ko_unprovoked" },
           { "text": "DEREK LAWSON: Surrendered, in custody",                                 "style": "entry",   "condition": "globalVars.derek_surrendered && !globalVars.derek_ko_unprovoked" },
-          { "text": "DEREK LAWSON: Arrested, in custody",                                    "style": "entry",   "condition": "globalVars.derek_confronted && globalVars.final_choice === 'arrest' && !globalVars.derek_fight_triggered && !globalVars.derek_surrendered && !globalVars.derek_ko_unprovoked" },
+          { "text": "DEREK LAWSON: Arrested, in custody",                                    "style": "entry",   "condition": "globalVars.derek_confronted && globalVars.final_choice === 'arrest' && !globalVars.derek_surrendered && !globalVars.derek_ko_unprovoked" },
           { "text": "DEREK LAWSON: Refused to cooperate, in custody",                        "style": "entry",   "condition": "globalVars.final_choice === 'recruit' && !globalVars.derek_ko_unprovoked" },
           { "text": "DEREK LAWSON: Exposed, in custody",                                     "style": "entry",   "condition": "globalVars.final_choice === 'expose' && !globalVars.derek_ko_unprovoked" },
           { "text": "DEREK LAWSON: Knocked out, in custody",                                 "style": "entry",   "condition": "globalVars.derek_ko_unprovoked" },
@@ -1811,7 +1811,7 @@ password_hints = "Common passwords: Marketing123, Campaign2024, Viral_Dynamics_A
           "eventMappings": [
             {
               "eventPattern": "npc_ko:derek_lawson",
-              "condition": "globalVars.derek_fight_triggered === true",
+              "condition": "globalVars.derek_fight_triggered === true && globalVars.final_choice === 'fight'",
               "conversationMode": "person-chat",
               "targetKnot": "fight_outcome",
               "onceOnly": true
