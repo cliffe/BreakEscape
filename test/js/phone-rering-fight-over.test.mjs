@@ -21,7 +21,7 @@ const ringConfig = (extra = {}) => ({
 beforeEach(() => I.resetCombatState());
 
 /** An answered call, hit and cut off, with the real hit stamp and the real fight measure wired onto the window. */
-async function cutByRealHit(w, fight) {
+async function cutByRealHit(w, fight, attackers = {}) {
     const clock = () => w.win.performance.now();
     const deps = () => ({
         behaviors: fight.behaviors, hostileSystem: fight.hostileSystem, playerRoom: 'r1', now: clock(),
@@ -34,6 +34,7 @@ async function cutByRealHit(w, fight) {
     w.click('.incoming-call-answer');
     await w.advance(700);
     assert.equal(w.ringer.stateOf('caller'), 'connected');
+    for (const [id, b] of Object.entries(attackers)) fight.behaviors.set(id, b);   // the attacker arrives mid-call
     // The hit: stamp it as player-health.js does (the stamp comes before the close), then the close
     I.closeMinigameOnDamage(10, { framework: {}, notify: () => {}, perfNow: clock() });
     w.win.playerInCombat();               // a held ring samples the fight each tick; the first sample sees the chaser
@@ -53,8 +54,7 @@ test('(a) the last attacker is knocked out: the held call rings again at once, n
     try {
         const ko = [];
         const fight = world(ko);
-        fight.behaviors.set('guard', guard());
-        await cutByRealHit(w, fight);
+        await cutByRealHit(w, fight, { guard: guard() });
         await w.advance(1000);
         assert.notEqual(w.ringer.stateOf('caller'), 'ringing', 'the guard is still on the player: held');
         ko.push('guard');                 // the player drops the last attacker, about 1.2 s after the hit
@@ -68,8 +68,7 @@ test('(b) a hostile still chasing, or still awake in the room, keeps the call he
     const w = makeWorld({ npcs: [{ ...npc, storyState: '{"saved":1}' }] });
     try {
         const fight = world();
-        fight.behaviors.set('guard', guard());
-        await cutByRealHit(w, fight);
+        await cutByRealHit(w, fight, { guard: guard() });
         await w.advance(3000);
         assert.notEqual(w.ringer.stateOf('caller'), 'ringing', 'chasing: held');
         // It stops chasing but stands in the room: still a threat, the hit window holds
@@ -89,8 +88,7 @@ test('(c) a chaser that only dropped out of chase (alive, in another room) does 
     const w = makeWorld({ npcs: [{ ...npc, storyState: '{"saved":1}' }] });
     try {
         const fight = world();
-        fight.behaviors.set('guard', guard());
-        await cutByRealHit(w, fight);
+        await cutByRealHit(w, fight, { guard: guard() });
         await w.advance(500);
         // The leashed guard flips to patrol out of the player's room: no threat in the room, but it is
         // still up, so the fight is not over by the KO measure and the 4 s from the hit still holds
