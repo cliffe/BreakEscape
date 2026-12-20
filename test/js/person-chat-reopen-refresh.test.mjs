@@ -1,0 +1,440 @@
+// Person-chat reopen refresh: a reopen that rests on saved choices re-evaluates them without
+// replaying the knot top (no repeated writes, no repeated tags), and writes only what a changed
+// global genuinely changed. Run with: node --test test/js/person-chat-reopen-refresh.test.mjs
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { createRequire } from 'node:module';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import { dirname, join } from 'node:path';
+import { readFileSync, writeFileSync, mkdtempSync, readdirSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { spawnSync } from 'node:child_process';
+
+const here = dirname(fileURLToPath(import.meta.url));
+const root = join(here, '../..');
+const dir = mkdtempSync(join(tmpdir(), 'person-chat-reopen-refresh-'));
+writeFileSync(join(dir, 'reopen.mjs'), readFileSync(join(root, 'public/break_escape/js/minigames/person-chat/person-chat-reopen.js'), 'utf8'));
+writeFileSync(join(dir, 'ink-engine.mjs'), readFileSync(join(root, 'public/break_escape/js/systems/ink/ink-engine.js'), 'utf8'));
+globalThis.inkjs = createRequire(import.meta.url)(join(root, 'public/break_escape/assets/vendor/ink.js'));
+const R = await import(pathToFileURL(join(dir, 'reopen.mjs')).href);
+const { default: InkEngine } = await import(pathToFileURL(join(dir, 'ink-engine.mjs')).href);
+const { refreshReopenedChoices, reopenHubDisplay, closedByExit, rememberShownText, forgetShownText, markClosedByExit, snapVars } = R;
+
+let n = 0;
+function compile(src) {
+    const d = mkdtempSync(join(dir, 'fx-'));
+    writeFileSync(join(d, 's.ink'), src);
+    const r = spawnSync(join(root, 'bin/inklecate'), ['-o', join(d, 's.json'), join(d, 's.ink')], { encoding: 'utf8' });
+    assert.equal(r.status, 0, r.stdout + r.stderr);
+    return JSON.parse(readFileSync(join(d, 's.json'), 'utf8').replace(/^﻿/, ''));
+}
+
+/** A story with a fake gameState and a global observer that mimics NCS (counts writes and requestSoon calls). */
+async function env(json, { locals = [], id = `npc${n++}` } = {}) {
+    const engine = new InkEngine(id);
+    await engine.loadStory(json);
+    const story = engine.story;
+    const globals = new Set(Object.keys(snapVars(story)).filter(k => !locals.includes(k)));
+    const gs = {};
+    for (const k of globals) gs[k] = snapVars(story)[k];
+    const spy = { calls: [], soon: 0 };
+    story.variablesState.variableChangedEvent = (name, val) => {
+        if (!globals.has(name)) return;
+        const v = val?.valueObject ?? val;
+        if (gs[name] === v) return;
+        gs[name] = v; spy.calls.push(name); spy.soon++;
+    };
+    forgetShownText(id);
+    return { engine, story, globals, gs, spy, id };
+}
+const sync = e => { for (const k of e.globals) e.story.variablesState[k] = e.gs[k]; };
+function toChoices(e, from) {
+    if (from) e.story.ChoosePathString(from);
+    let r;
+    do {
+        r = e.engine.continue();
+        if (r.text && r.text.trim()) rememberShownText(e.id, r.text, r.tags);
+    } while (!r.choices.length && r.canContinue);
+    return r;
+}
+function pick(e, re) {
+    const i = e.story.currentChoices.findIndex(c => re.test(c.text));
+    assert.ok(i >= 0, `choice ${re} present`);
+    e.story.ChooseChoiceIndex(i);
+    return toChoices(e);
+}
+/** Close and reopen: save, sync the globals, call the helper (as person-chat-minigame does). */
+function reopen(e) {
+    const savedJson = e.story.state.ToJson();
+    sync(e);
+    return refreshReopenedChoices({ npcId: e.id, story: e.story, engine: e.engine, savedJson, isGlobal: k => e.globals.has(k) });
+}
+const texts = e => e.story.currentChoices.map(c => c.text);
+/** The old path: re-navigate to the choice owner knot and run it for real, observer attached. */
+function oldReopen(e) {
+    const knot = R.choiceOwnerKnot(e.story);
+    sync(e);
+    e.story.ChoosePathString(knot);
+    do { e.engine.continue(); } while (e.story.canContinue);
+}
+
+const BASE = `VAR counter = 0
+VAR flag = false
+VAR alarm = false
+VAR trust = 50
+VAR visits_here = 0
+VAR cold = false
+VAR seen = false
+VAR gate = false
+-> top
+=== top ===
+~ counter += 10
+Boss: Hello. #influence_increased
++ {flag} [Secret ask] -> done
++ [Ask] -> done
+=== done ===
+Boss: Fine.
+-> top
+=== shop ===
+= menu
+~ visits_here += 1
+Clerk: Welcome.
++ [Buy] -> shop.menu
++ {flag} [Special] -> shop.menu
+=== g ===
+~ cold = false
+Intro.
+- (lbl)
++ {not cold} [Chat] Nice. -> lbl
++ [Insult]
+  ~ cold = true
+  Ouch. -> lbl
++ [Leave] -> DONE
+=== h ===
+~ cold = true
++ [Ask] Reply.
+-
++ {cold} [Cold choice] -> DONE
++ [Warm] -> DONE
+=== sil ===
+{alarm:
+  ~ trust -= 10
+}
+Guard: Hi.
++ [Ok] -> sil
+=== nl ===
+Boss: Greeting.
+{flag:
+  Boss: New line. #set_global:seen:true
+}
+Boss: Tail. #give_item:x
++ [Ok] -> nl
+=== bool ===
+~ seen = true
+Clerk: Hmm.
++ {gate} [Gated] -> bool
++ [Plain] -> bool
+=== boolN ===
+{flag:
+  ~ seen = true
+}
+Clerk: Hmm.
++ [Plain] -> boolN
+=== tun ===
+-> t ->
+Back.
+-> DONE
+=== t ===
+Tunnel text.
++ [Go] ->->
+=== shuf ===
+{~Alpha|Beta|Gamma|Delta}
++ [Again] -> shuf
+=== bye ===
+{&Bye one.|Bye two.|Bye three.}
++ [Again] -> bye
+=== hubline ===
+~ counter += 1
+Hub: Pick. #speaker:npc #complete_task:one
++ [A] -> hubline
+`;
+const base = compile(BASE);
+
+test('1. knot-top write and tag run once over three reopens (unchanged)', async () => {
+    const e = await env(base);
+    toChoices(e, 'top');
+    assert.equal(e.gs.counter, 10);
+    const calls0 = e.spy.calls.length;
+    for (let i = 0; i < 3; i++) {
+        const r = reopen(e);
+        assert.equal(r.mode, 'unchanged'); assert.equal(r.result, null);
+    }
+    assert.equal(e.gs.counter, 10);
+    assert.equal(e.story.variablesState.counter, 10);
+    assert.equal(e.spy.calls.length, calls0);
+    assert.equal(e.spy.soon, 1, 'only the first visit synced');
+});
+
+test('2. a gated choice appears when its flag flips; nothing is written (refreshed)', async () => {
+    const e = await env(base);
+    toChoices(e, 'top');
+    const soon = e.spy.soon;
+    e.gs.flag = true;
+    const r = reopen(e);
+    assert.equal(r.mode, 'refreshed');
+    assert.deepEqual(texts(e), ['Secret ask', 'Ask']);
+    assert.equal(e.gs.counter, 10);
+    assert.equal(e.story.variablesState.counter, 10);
+    assert.equal(e.spy.soon, soon);
+    assert.equal(reopen(e).mode, 'unchanged');
+});
+
+test('3. a stitch hub prelude is not repeated', async () => {
+    const e = await env(base);
+    toChoices(e, 'shop');
+    assert.equal(e.story.variablesState.visits_here, 1);
+    for (let i = 0; i < 2; i++) assert.equal(reopen(e).mode, 'unchanged');
+    assert.equal(e.story.variablesState.visits_here, 1);
+    assert.deepEqual(texts(e), ['Buy']);
+});
+
+test('4. a labelled gather choice reproduces; an unlabelled inner gather is kept', async () => {
+    const e = await env(base);
+    toChoices(e, 'g');
+    pick(e, /Insult/);
+    assert.equal(e.story.variablesState.cold, true);
+    assert.deepEqual(texts(e), ['Insult', 'Leave']);
+    const r = reopen(e);
+    assert.equal(r.mode, 'unchanged');
+    assert.equal(e.story.variablesState.cold, true, 'the knot top did not reset cold');
+    assert.deepEqual(texts(e), ['Insult', 'Leave']);
+    const h = await env(base);
+    toChoices(h, 'h');
+    pick(h, /Ask/);
+    assert.deepEqual(texts(h), ['Cold choice', 'Warm']);
+    const before = h.story.state.ToJson();
+    const k = reopen(h);
+    assert.equal(k.mode, 'kept'); assert.equal(k.reason, 'no-entry');
+    assert.equal(h.story.state.ToJson(), before, 'story untouched');
+});
+
+test('5. a silent conditional write a changed global now makes is written once (changed)', async () => {
+    const e = await env(base);
+    toChoices(e, 'sil');
+    const soon = e.spy.soon;
+    e.gs.alarm = true;
+    const r = reopen(e);
+    assert.equal(r.mode, 'changed');
+    assert.deepEqual(r.genuineGlobals, ['trust']);
+    assert.equal(e.gs.trust, 40);
+    assert.deepEqual(e.spy.calls, ['trust']);
+    assert.equal(e.spy.soon, soon + 1);
+    assert.equal(reopen(e).mode, 'unchanged');
+    assert.equal(e.gs.trust, 40);
+});
+
+test('6. a new line a changed global prints comes with its tags once; the tail tags do not re-fire', async () => {
+    const e = await env(base);
+    toChoices(e, 'nl');
+    e.gs.flag = true;
+    const r = reopen(e);
+    assert.equal(r.mode, 'changed');
+    assert.match(r.result.text, /New line\./);
+    assert.doesNotMatch(r.result.text, /Greeting|Tail/);
+    assert.deepEqual(r.result.tags, ['set_global:seen:true']);
+    assert.equal(r.result.tags.some(t => /give_item/.test(t)), false);
+    assert.deepEqual(r.result.choices.map(c => c.text), ['Ok']);
+    rememberShownText(e.id, r.result.text, r.result.tags);
+    const again = reopen(e);
+    assert.equal(again.mode, 'unchanged');
+    assert.equal(again.result, null);
+});
+
+test('B1. an unrelated boolean flipped elsewhere is refreshed; one the knot writes only now is changed', async () => {
+    const e = await env(base);
+    toChoices(e, 'bool');
+    e.story.variablesState.seen = true;
+    e.gs.gate = true;
+    const r = reopen(e);
+    assert.equal(r.mode, 'refreshed');
+    assert.deepEqual(texts(e), ['Gated', 'Plain']);
+    const f = await env(base);
+    toChoices(f, 'boolN');
+    assert.equal(f.gs.seen, false);
+    f.gs.flag = true;
+    const c = reopen(f);
+    assert.equal(c.mode, 'changed');
+    assert.deepEqual(c.genuineGlobals, ['seen']);
+    assert.equal(f.gs.seen, true);
+});
+
+test('8. a choice resting inside a tunnel is kept untouched, and the pick returns to the caller', async () => {
+    const e = await env(base);
+    toChoices(e, 'tun');
+    const before = e.story.state.ToJson();
+    const r = reopen(e);
+    assert.equal(r.mode, 'kept'); assert.equal(r.reason, 'tunnel');
+    assert.equal(e.story.state.ToJson(), before);
+    e.story.ChooseChoiceIndex(0);
+    const out = e.engine.continue();
+    assert.match(out.text, /Back\./);
+});
+
+test('10. a chat closed by exit is never refreshed (fresh visit)', () => {
+    forgetShownText('quitter');
+    rememberShownText('quitter', 'Boss: Bye.', ['exit_conversation']);
+    assert.equal(closedByExit('quitter'), true);
+    forgetShownText('walker');
+    rememberShownText('walker', 'Boss: Bye.', []);
+    assert.equal(closedByExit('walker'), false);
+    markClosedByExit('walker');
+    assert.equal(closedByExit('walker'), true);
+});
+
+test('11. display-only hub: presentation and complete_task tags only, story position unchanged', async () => {
+    const e = await env(base);
+    toChoices(e, 'hubline');
+    const before = e.story.state.ToJson();
+    const d = reopenHubDisplay({ story: e.story, engine: e.engine });
+    assert.match(d.text, /Hub: Pick\./);
+    assert.deepEqual(d.tags, ['speaker:npc']);
+    assert.deepEqual(d.actionTags, ['complete_task:one']);
+    assert.equal(e.story.state.ToJson(), before);
+    assert.equal(e.story.variablesState.counter, 1);
+});
+
+test('12. a shuffle pick is the same after a refreshed reopen (random state kept)', async () => {
+    const e = await env(base);
+    toChoices(e, 'shuf');
+    e.gs.flag = true;
+    sync(e);
+    const ref = e.story.state.ToJson();
+    const r = reopen(e);
+    assert.ok(['unchanged', 'refreshed'].includes(r.mode));
+    pick(e, /Again/);
+    const afterReopen = e.engine.currentText;
+    // the next draw continues the saved sequence: the same one a never-reopened story gives
+    e.story.state.LoadJson(ref);
+    pick(e, /Again/);
+    assert.equal(afterReopen, e.engine.currentText);
+});
+
+test('F1. a knot that prints a new line on every entry (ca12_bye) shows it display-only, no tags', async () => {
+    const e = await env(base);
+    toChoices(e, 'bye');
+    const r = reopen(e);
+    assert.equal(r.mode, 'unchanged');
+    assert.ok(r.result && r.result.displayOnly === true);
+    assert.match(r.result.text, /Bye two\./);
+    assert.deepEqual(r.result.tags, []);
+    assert.deepEqual(r.result.choices.map(c => c.text), ['Again']);
+});
+
+test('error: an ink error in the look-ahead leaves the story as it was (kept)', async () => {
+    const j = compile('VAR n = 0\n-> a\n=== a ===\n~ n += 1\nHi.\n+ [Go] -> a\n');
+    const e = await env(j);
+    toChoices(e, 'a');
+    const r = refreshReopenedChoices({ npcId: e.id, story: e.story, engine: e.engine, savedJson: null });
+    assert.equal(r.mode, 'kept');
+});
+
+// ---- eh_lodge, pinned with the shipped ded_l_hargreaves.json -----------------------------------
+const lodgeDir = join(root, 'scenarios/eh_lodge/ink');
+const loadLodge = name => JSON.parse(readFileSync(join(lodgeDir, `${name}.json`), 'utf8').replace(/^﻿/, ''));
+async function hargreavesAtTopics() {
+    const e = await env(loadLodge('ded_l_hargreaves'), { locals: ['hargreaves_went_cold', 'hargreaves_push_owed'] });
+    e.spy.se = [];
+    e.engine.bindExternalFunction('se_influence', (...a) => { e.spy.se.push(a); return 0; });
+    let r = toChoices(e, 'start');
+    for (let i = 0; i < 6 && !e.story.currentChoices.some(c => /studying/.test(c.text)); i++) {
+        if (!r.choices.length) break;
+        e.story.ChooseChoiceIndex(0);
+        r = toChoices(e);
+    }
+    pick(e, /studying/);
+    return e;
+}
+
+test('7. ded_l_hargreaves: a flipped global at hub.topics shows the narrator line once and spends nothing', async () => {
+    const e = await hargreavesAtTopics();
+    const infl = e.gs.ded_l_hargreaves_influence;
+    const seCalls = e.spy.se.length;
+    const soon = e.spy.soon;
+    e.gs.ded_hs_struck = true;
+    const r = reopen(e);
+    assert.equal(r.mode, 'changed');
+    assert.equal((r.result.text.match(/What you'd been told/g) || []).length, 1);
+    assert.equal(e.spy.se.length, seCalls, 'no se_influence call in the reopen');
+    assert.equal(e.gs.ded_l_hargreaves_influence, infl);
+    assert.deepEqual(e.spy.calls.filter(c => /influence/.test(c)), []);
+    assert.ok(e.spy.soon - soon <= 1, 'one genuine global at most');
+    rememberShownText(e.id, r.result.text, r.result.tags);
+    assert.equal(reopen(e).mode, 'unchanged');
+});
+
+test('reopen keeps hargreaves_went_cold: the cold-gated topics stay shut over two reopens', async () => {
+    const coldGated = [/join the Society/, /make of the lodge/, /in the tote/];
+    // control: the old path (re-run the knot top) clears went_cold and reopens the topics
+    const control = await hargreavesAtTopics();
+    control.story.variablesState.hargreaves_went_cold = true;
+    control.story.ChoosePathString('hub.topics'); toChoices(control);
+    assert.equal(coldGated.some(re => texts(control).some(t => re.test(t))), false, 'shut before the reopen');
+    oldReopen(control);
+    assert.equal(control.story.variablesState.hargreaves_went_cold, false, 'the old path reset it');
+
+    const e = await hargreavesAtTopics();
+    const se0 = e.spy.se.length;
+    e.story.variablesState.hargreaves_went_cold = true;
+    e.story.ChoosePathString('hub.topics'); toChoices(e);
+    assert.equal(coldGated.some(re => texts(e).some(t => re.test(t))), false);
+    for (let i = 0; i < 2; i++) {
+        const r = reopen(e);
+        assert.equal(r.mode, 'unchanged', `reopen ${i + 1}`);
+        assert.equal(e.story.variablesState.hargreaves_went_cold, true, `still cold after reopen ${i + 1}`);
+        for (const re of coldGated) assert.equal(texts(e).some(t => re.test(t)), false, `${re} stays hidden after reopen ${i + 1}`);
+    }
+    assert.equal(e.spy.se.length, se0, 'no se_influence call in either reopen');
+});
+
+// ---- every eh_lodge resting point: a tunnel rest is kept, writes nothing ------------------------
+test('eh_lodge: resting points inside a tunnel are kept and write nothing (count pinned)', async () => {
+    let tunnelRests = 0;
+    let restPoints = 0;
+    for (const f of readdirSync(lodgeDir).filter(f => /^ded_l_.*\.json$/.test(f))) {
+        const json = loadLodge(f.replace(/\.json$/, ''));
+        const e = await env(json);
+        const seen = new Set();
+        const queue = [];
+        const start = (() => { try { e.story.ChoosePathString('start'); } catch (err) { return null; } return true; })();
+        if (!start) continue;
+        queue.push(e.story.state.ToJson());
+        let guard = 0;
+        while (queue.length && guard++ < 120) {
+            e.story.state.LoadJson(queue.shift());
+            let steps = 0;
+            try { while (e.story.canContinue && steps++ < 200) e.story.Continue(); } catch (err) { continue; }
+            const cs = e.story.currentChoices;
+            if (!cs.length) continue;
+            const sig = cs.map(c => c.sourcePath + c.text).join('|');
+            if (seen.has(sig)) continue;
+            seen.add(sig);
+            restPoints++;
+            const depth = e.story.state.callStack.depth;
+            const inTunnel = depth > 1 || cs.some(c => (c.threadAtGeneration?.callstack?.length ?? 1) > 1);
+            const here = e.story.state.ToJson();
+            if (inTunnel) {
+                tunnelRests++;
+                const r = refreshReopenedChoices({ npcId: e.id, story: e.story, engine: e.engine, savedJson: here, isGlobal: k => e.globals.has(k) });
+                assert.equal(r.mode, 'kept', `${f} tunnel rest`);
+                assert.equal(e.story.state.ToJson(), here);
+            }
+            for (let i = 0; i < cs.length; i++) {
+                e.story.state.LoadJson(here);
+                e.story.ChooseChoiceIndex(i);
+                queue.push(e.story.state.ToJson());
+            }
+        }
+    }
+    assert.ok(restPoints > 20, `walked ${restPoints} resting points`);
+    assert.equal(tunnelRests, 0, 'a new ded_l_* tunnel rest shows up here');
+});
