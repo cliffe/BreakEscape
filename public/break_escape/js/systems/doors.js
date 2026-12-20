@@ -117,6 +117,17 @@ function slopedDecisionFor(roomId, doorInfo, tint, style) {
             fmt.reason = `${sc.rooms[ownerId].type}: tileset texture '${missing.key}' is not loaded`;
         }
     }
+    // The leaf and square sheets of the style (and the sd2 pair the cut profile is read from) must be loaded: otherwise
+    // the doorway would draw a missing-texture box, so the door draws flat
+    if (fmt.ok) {
+        const sp = partsFor(style, 'side');
+        const sd2 = ds.DOOR_STYLES?.sd2?.side;
+        const absent = [sp?.sheet, sp?.square, sd2?.leaf, sd2?.square].filter(Boolean).find(k => !gameRef?.textures?.exists?.(k));
+        if (absent) {
+            fmt.ok = false;
+            fmt.reason = `sloped door texture '${absent}' is not loaded`;
+        }
+    }
     const res = ds.slopedEligible({
         shared: doorInfo.shared === true,
         doorYA: y,
@@ -923,7 +934,8 @@ export function createDoorSpritesForRoom(roomId, position, fullRoomData = null) 
         try {
             doorSprite = gameRef.add.sprite(doorX, doorY, doorTexture);
             // Set the initial frame (frame 0 = closed)
-            // Shut (frame 0) like any door; a sloped leaf swings open with door_sd2_open when the door opens (S6b)
+            // Start on the shut frame (closedFrame, 0 by default); a sloped leaf is opened later by the open-door code
+            // (around line 2110), which plays the style's openAnim
             doorSprite.setFrame(doorAxisParts.closedFrame || 0);
             // Apply horizontal flip for west-facing doors
             if (flipX) {
@@ -2108,8 +2120,8 @@ function createAnimatedDoorOnOppositeSide(roomId, fromRoomId, direction, doorWor
 
     try {
         if (isSideDoor && sloped) {
-            // A sloped doorway: the same leaf swings open (door_sd2_open, frames 1-4 of the sheet) and rests on the open
-            // frame. It never flips. The square and wall cut already stand (buildDoorStyleParts) and stay.
+            // A sloped doorway: the same leaf plays the style's openAnim (door_sd2_open for sd2, frames 1-4 of the
+            // sheet) and rests on its last frame; with no animation registered it is set to openFrame. It never flips. The square and wall cut already stand (buildDoorStyleParts) and stay.
             animatedDoorSprite = gameRef.add.sprite(animatedDoorX, animatedDoorY, parts.sheet);
             animatedDoorSprite.setOrigin(0.5, 0.75);
             applyDoorTint(animatedDoorSprite, parts.tint);
