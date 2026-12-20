@@ -1660,13 +1660,27 @@ export default class NPCManager {
           return;
         }
       }
+      // A start that comes back null (startMinigame refused, e.g. in the instant of a KO) must not
+      // lose the conversation: onStart is held back, and the conversation goes back to its place to
+      // wait for the next pump tick. A beforeOpen drop never reaches onStart, so it stays dropped.
+      const open = (c, run) => {
+        const wasHeld = c.combatHeld;
+        let failed = false;
+        const onStart = c.onStart;
+        this._scriptedCallQueue.splice(at, 1);
+        c.combatHeld = false;   // left the hold: a copy re-queued later is not saved or deduped as fight-held
+        this.saveHeldConversations();
+        run({ ...c, onStart: (started) => { if (started) onStart?.(started); else failed = true; } });
+        if (!failed) return;
+        c.combatHeld = wasHeld;
+        this._scriptedCallQueue.splice(Math.min(at, this._scriptedCallQueue.length), 0, c);
+        this.saveHeldConversations();
+        this._pumpScriptedCallQueue();
+      };
       const head = this._scriptedCallQueue[at];
       if (framework && !this._scriptedCallBusy() && framework.currentMinigame &&
           head.interrupt && !head.dropIfBusy && !window.playerIsKnockedOut?.()) {
-        this._scriptedCallQueue.splice(at, 1);
-        head.combatHeld = false;   // left the hold: a copy re-queued later is not saved or deduped as fight-held
-        this.saveHeldConversations();
-        this._interruptAndOpen(head, 'the open minigame (queued call)');
+        open(head, (c) => this._interruptAndOpen(c, 'the open minigame (queued call)'));
         return;
       }
       if (!framework || this._scriptedCallBusy() || framework.currentMinigame ||
@@ -1674,11 +1688,11 @@ export default class NPCManager {
         this._scriptedCallTimer = setTimeout(tick, NPCManager.SCRIPTED_CALL_RETRY_MS);
         return;
       }
-      const conv = this._scriptedCallQueue.splice(at, 1)[0];
-      conv.combatHeld = false;   // left the hold: a copy re-queued later is not saved or deduped as fight-held
-      this.saveHeldConversations();
-      this._scriptedCall = { npcId: conv.npcId, minigame: null };
-      this._openScriptedConversation(conv);
+      const conv = this._scriptedCallQueue[at];
+      open(conv, (c) => {
+        this._scriptedCall = { npcId: c.npcId, minigame: null };
+        this._openScriptedConversation(c);
+      });
     };
     this._scriptedCallTimer = setTimeout(tick, NPCManager.SCRIPTED_CALL_RETRY_MS);
   }
