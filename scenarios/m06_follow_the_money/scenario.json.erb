@@ -869,6 +869,7 @@ architects_fund_document = "THE ARCHITECT'S FUND - STRATEGIC ALLOCATION\n\nCUSTO
     "minder_challenged": false,
     "signing_record_found": false,
     "signing_case_tried": false,
+    "hax_cover_said": false,
     "console_tripped": false,
     "console_warned": false,
     "at_console": false,
@@ -1183,7 +1184,7 @@ architects_fund_document = "THE ARCHITECT'S FUND - STRATEGIC ALLOCATION\n\nCUSTO
               "eventPattern": "conversation_closed:opening_briefing_npc",
               "onceOnly": true,
               "completeTask": "receive_briefing",
-              "sendTimedMessage": { "delay": 3000, "message": "You're FCA on a routine visit. You want Dr Irina Volkova, the CTO: trading floor, through the checkpoint. There's a guard. You've an appointment, so act like it." }
+              "sendTimedMessage": { "delay": 3000, "skipIfGlobal": "hax_cover_said", "message": "You're FCA on a routine visit. You want Dr Irina Volkova, the CTO: trading floor, through the checkpoint. There's a guard. You've an appointment, so act like it." }
             },
             {
               "eventPattern": "room_entered:reception_lobby",

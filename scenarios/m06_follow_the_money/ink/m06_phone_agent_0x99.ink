@@ -105,6 +105,7 @@ VAR minder_walked = false        // Synced scenario global (struggling run A, S1
 VAR minder_challenged = false    // Synced scenario global (round 2, R2-m7): the minder has turned the player back; they are in the wing
 VAR resolve_aim_open = false     // Synced scenario global (puzzle chains m5): the player has been in Satoshi's office
 VAR satoshi_office_entered = false // Synced scenario global: first entry to Satoshi's office
+VAR hax_cover_said = false      // Synced scenario global (PX m06 leg 3 t-b): the recap gave the FCA cover; the briefing-close text skips
 VAR signing_record_found = false // Synced scenario global (puzzle chains D2): the signing case is open
 VAR server_room_entered = false   // Synced scenario global (regression M4): the server room door is open
 VAR ghost_told = false         // local: the Satoshi's Ghost / Ghost Protocol clarification has been spoken
@@ -352,12 +353,11 @@ Try the other way first.
     Nothing done so far.
 }
 {not guard_resolved:
-    // First recap this sitting gives the cover. A later recap in the same sitting does not.
-    // Visit counts reset on reload, so the reload backstop still speaks it.
-    {recap == 1:
-        You're FCA, on a routine visit. You want Dr Irina Volkova, the CTO, on the trading floor.
-        There's a guard on the checkpoint. You've an appointment, so act like it.
-    }
+    // PX m06 leg 3 t-b: hax_cover_said stops the briefing-close timed text
+    // (skipIfGlobal, checked at delivery) repeating this cover in the thread.
+    ~ hax_cover_said = true
+    You're FCA, on a routine visit. You want Dr Irina Volkova, the CTO, on the trading floor.
+    There's a guard on the checkpoint. You've an appointment, so act like it.
 - else:
     {not recap_met_irina():
         Volkova's office is west off the trading floor, on RFID.
