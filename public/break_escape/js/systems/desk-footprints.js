@@ -43,6 +43,17 @@ export function isFixedChair(tiledObj) {
 }
 
 /**
+ * Whether a fixed Tiled chair is one a needs NPC walks to from its post: object property
+ * `walkTo` = true. Without it a fixed chair keeps its old behaviour (only a sitter already
+ * beside it sits; m01 Maya's chair is fixed just to keep it out of the door column).
+ * @param {object} tiledObj - the Tiled object (properties array or plain object)
+ */
+export function isWalkToChair(tiledObj) {
+    const v = mapProperty(tiledObj, 'walkTo');
+    return v === true || v === 'true';
+}
+
+/**
  * The physics a wheeled chair gets: loose by default, immovable with no bounce when fixed. A fixed
  * chair keeps the drag as a safety net: immovable only stops bodies pushing it, so any velocity a
  * stray code path gave it would otherwise never decay. seating.js and player-combat.js also skip it.
