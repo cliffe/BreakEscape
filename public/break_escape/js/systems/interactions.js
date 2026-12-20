@@ -2161,6 +2161,8 @@ export function handleObjectInteraction(sprite) {
                 fileType: data.fileType || 'text',
                 observations: resolvedObservations,
                 lockable: sprite,
+                // The paging session's key for this file, when a container opened it
+                pagerKey: sprite.pagerKey || null,
                 source: data.source || 'Unknown Source',
                 onComplete: (success, result) => {
                     console.log('Text file minigame completed:', success, result);

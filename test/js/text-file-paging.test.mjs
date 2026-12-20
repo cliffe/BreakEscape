@@ -20,5 +20,7 @@ test('D1: a click on a single takeable file opens the reader and takes it once',
     assert.equal(count('item_picked_up:text_file'), 1);
     assert.equal(log.fileOpens[0]._readApplied, true);
     assert.equal(log.fileOpens[0].scenarioData.takeable, false, 'interactions.js must not take it a second time');
-    assert.equal(warns.length, 0, warns.join('|'));
+    // the harness has no main game scene, so the framework says so on every open
+    const stray = warns.filter(w => !/Cannot disable main game input/.test(w));
+    assert.equal(stray.length, 0, stray.join('|'));
 });
