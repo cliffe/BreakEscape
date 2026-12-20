@@ -2,7 +2,7 @@
 // OPTIMIZED: InkEngine caching, event listener cleanup, debug logging
 // default export NPCManager
 import { isInLineOfSight, drawLOSCone, clearLOSCone, getNPCFacingDirection, losVisualSuppressed, losVisualOutOfRoom, losCatchSpent } from './npc-los.js';
-import { playerIsTalking } from './talk-busy.js';
+import { playerIsTalking, playerIsBusy } from './talk-busy.js';
 import { classifyPhoneLine, phoneStepLines } from '../minigames/phone-chat/phone-chat-speaker.js';
 
 // The InkEngine class, once imported: with it and the story cached, a knot bark builds the
@@ -165,6 +165,10 @@ export default class NPCManager {
   static PHONE_SEQ_MAX = 1000000;
   // A delayMs mapping whose delay is up while a minigame is open checks again this often
   static DELAYED_MAPPING_RETRY_MS = 500;
+  // sendTimedMessage.waitUntilIdle: a text held this long past its due time is delivered anyway (maxWaitMs overrides)
+  static DEFAULT_WAIT_IDLE_MAX_MS = 120000;
+  /** maxWaitMs as stored: a positive whole number of ms, else null (the default cap applies). */
+  static normaliseMaxWaitMs(x) { const n = Math.round(Number(x)); return n > 0 ? n : null; }
   // Room preload (plan 15): how _holdForDormancy sorts an eventMapping's keys while its NPC's room sleeps. The S4
   // validator reads the same lists, so the two cannot drift.
   //  agency: what the player could see or hear; held until wake.
@@ -284,6 +288,8 @@ export default class NPCManager {
     this._timedMessageSeq = 0; // ids for mapping texts (see exportTimedMessages)
     this._savedPhoneState = new Map(); // npcId -> saved phone thread, applied when the NPC registers
     this._delayedMappings = new Map(); // npcId -> Map(eventKey -> timer id) for mappings with delayMs
+    this._barkOwed = new Map();        // eventKey -> fn(eventData): a bark of a mixed mapping dropped unheard, owed on its next event
+    this._delayedBarkLives = new Map(); // npcId -> Map(timer key -> life): barkDelay timers whose cancel releases the once-only flag (m4)
     this._delayedBarkSeq = 0;          // key counter for barkDelay timers kept in _delayedMappings
     this._dueMarks = new Map();        // npcId -> Set(eventKey): bark mappings parked behind a minigame (B1)
     this._reactionTokens = new Map();  // npcId -> Set(token): reactions fired and not yet seen and heard (B1)
@@ -1672,13 +1678,19 @@ export default class NPCManager {
   }
 
   /** Cancel an NPC's pending delayMs mappings and barkDelay barks. */
-  _cancelDelayedMappings(npcId) {
+  _cancelDelayedMappings(npcId, { destroying = false } = {}) {
     this._delayedNow?.delete(npcId);
     this._clearReactions(npcId, 'cancelled');
+    const lives = this._delayedBarkLives.get(npcId);
+    this._delayedBarkLives.delete(npcId);
     const pending = this._delayedMappings.get(npcId);
     if (!pending) return;
     for (const timer of pending.values()) clearTimeout(timer);
     this._delayedMappings.delete(npcId);
+    // A barkDelay timer cancelled by a room discard or an NPC re-register never spoke, and its
+    // listeners are gone until the NPC registers again: give the once-only flag back so the line
+    // is not lost. destroy() ends the manager, so it releases nothing.
+    if (!destroying && lives) for (const [key, life] of lives) if (pending.has(key)) { try { life.onDropped?.(); } catch (e) { console.warn('[NPCManager] bark release failed', e); } }
   }
 
   /** Remove the event-mapping listeners registered for an NPC (see registerNPC). */
@@ -1920,7 +1932,7 @@ export default class NPCManager {
    * hold keeps its bark. Timers live with the NPC's delayMs timers, so _cancelDelayedMappings
    * (NPC re-registered or removed, manager destroyed) cancels them too.
    */
-  _delayBark(npcId, delayMs, show, stillValid, reaction = null) {
+  _delayBark(npcId, delayMs, show, stillValid, reaction = null, life = null) {
     if (!(delayMs > 0)) { show(stillValid); return; }
     reaction?.claim();   // B1: this timer lives in _delayedMappings, so a cancel settles the token
     const where = () => {
@@ -1942,10 +1954,15 @@ export default class NPCManager {
       if (now.hidden && !before.hidden) return 'NPC hidden';
       return null;
     };
+    if (life) {
+      if (!this._delayedBarkLives.has(npcId)) this._delayedBarkLives.set(npcId, new Map());
+      this._delayedBarkLives.get(npcId).set(key, life);
+    }
     pending.set(key, setTimeout(() => {
       pending.delete(key);
+      this._delayedBarkLives.get(npcId)?.delete(key);
       const reason = lapse(true);
-      if (reason) { console.log(`⏭️ Delayed bark for ${npcId} dropped: ${reason}`); reaction?.settle('lapse'); return; }
+      if (reason) { console.log(`⏭️ Delayed bark for ${npcId} dropped: ${reason}`); reaction?.settle('lapse'); life?.onDropped?.(); return; }
       show(() => {
         const why = lapse(false);
         if (why) console.log(`⏭️ Held delayed bark for ${npcId} is stale: ${why}`);
@@ -2123,6 +2140,17 @@ export default class NPCManager {
     const check = stateOnly
       ? { fire: true, eventKey: `${npcId}:${eventPattern}:${config.handlerIndex}`, triggered: { count: 0, lastTime: 0 }, now: Date.now() }
       : this._mappingWouldFire(npcId, eventPattern, config, eventData);
+    // A bark of a mixed mapping (bark plus other actions) that was dropped unheard is owed: when the
+    // event next comes and the once-only or maxTriggers check alone stops the mapping, the bark runs
+    // again by itself. The other actions have run once and are not repeated.
+    if (!check.fire && !stateOnly && !eventData?._endingConfirmed && this._barkOwed.has(check.eventKey)
+        && /^(once-only|max triggers)/.test(check.reason || '') && this._conditionHolds(npcId, config, eventData)) {
+      const owed = this._barkOwed.get(check.eventKey);
+      this._barkOwed.delete(check.eventKey);
+      console.log(`💬 ${eventPattern} for ${npcId}: re-running the bark dropped unheard`);
+      owed(eventData);
+      return;
+    }
     if (!check.fire && !eventData?._endingConfirmed) {
       console.log(`⏭️ Skipping ${eventPattern} for ${npcId}: ${check.reason}`, eventData);
       return;
@@ -2211,7 +2239,14 @@ export default class NPCManager {
     // and chat, or during the chat replays the walk once, instead of losing the chat. It is saved
     // when the chat closes (_persistTriggerOnClose -> _flushWalkChain).
     const deferWalk = !isRing && !opensConversation && !opensMinigame && this._deferWalkChain(npcId, npc, config, eventKey);
-    if ((config.once || config.maxTriggers) && ((!opensConversation && !opensMinigame) || isRing) && !deferWalk) triggered.persist = true;
+    // A bark mapping is saved only once its line is shown (_barkLife onShown): a bark held behind a popup
+    // and dropped must leave the mapping free to fire again, in this session and after a reload.
+    // Bark-only mappings only: a mixed mapping (bark plus setGlobal, actions, captures...) is saved at fire,
+    // so a reload can never run its other effects twice. Residue we accept: if the player reloads while
+    // such a bark is still owed (held, or dropped unheard), the bark is lost; its effects are not repeated.
+    const barkDeferred = !!(config.once || config.maxTriggers) && !stateOnly && !opensConversation && !opensMinigame && !isRing &&
+      !deferWalk && NPCManager.speaksBark(config, npc, this.barkSystem) && NPCManager.isBarkOnly(config);
+    if ((config.once || config.maxTriggers) && ((!opensConversation && !opensMinigame) || isRing) && !deferWalk && !barkDeferred) triggered.persist = true;
     // The ask-cue restore mapping is never saved (it runs again at every load, so its count would only grow)
     if (config.askCueQuiet && eventPattern === 'game_loaded') { triggered.persist = false; triggered.noPersist = true; }
     if (!stateOnly) this.triggeredEvents.set(eventKey, triggered);
@@ -2557,7 +2592,9 @@ export default class NPCManager {
         phoneId: npc.phoneId,
         targetKnot: msgConfig.targetKnot || null,
         skipIfGlobal: msgConfig.skipIfGlobal || null,   // checked at delivery, not at the event
-        deliverWhileTalking: msgConfig.deliverWhileTalking === true
+        deliverWhileTalking: msgConfig.deliverWhileTalking === true,
+        waitUntilIdle: msgConfig.waitUntilIdle === true,
+        maxWaitMs: NPCManager.normaliseMaxWaitMs(msgConfig.maxWaitMs)
       });
       console.log(`📨 Scheduled timed message for ${npcId}: "${msgConfig.message}" (delay: ${msgConfig.delay}ms, targetKnot: ${msgConfig.targetKnot || 'default'})`);
     }
@@ -2588,9 +2625,116 @@ export default class NPCManager {
     // The conversation a mapping opens, if it opens one (see _openMappingConversation)
     if (this._openMappingConversation(npcId, npc, eventPattern, config, eventData,
         { ownKOEvent, wasHostile, ownWrites, isRing, ringSetGlobalRestore, persistOnClose, eventKey,
-          prevLastTime, heldAsCall, knotMove })) return;
+          prevLastTime, heldAsCall, knotMove })) {
+      if (barkDeferred && !triggered.noPersist) triggered.persist = true;   // not a bark after all: saved as before
+      return;
+    }
 
 
+    // The bark, if the mapping has one. Its once-only count is spent when the line is shown and given
+    // back when it is dropped unheard (_barkLife).
+    this._speakMappingBark(npcId, npc, eventPattern, config, eventData, reaction,
+      stateOnly ? null : this._barkLife({ npcId, npc, eventPattern, config, eventKey, now, prevLastTime, barkDeferred }));
+
+    console.log(`[NPCManager] Event '${eventPattern}' triggered for NPC '${npcId}' → knot '${config.knot}'`);
+    };
+    if (walkInPending) {
+      // B1: the speech tail owns the reaction token from here
+      reaction?.claim();
+      // A cancelled walk-in (a walk-out took over) says nothing
+      walkInPending.then((how) => { if (how !== 'cancelled') speak(); else reaction?.settle('cancelled'); })
+        .catch((e) => { console.warn(`⚠️ walkIn ${npcId} failed, speaking now`, e); speak(); });
+      return;
+    }
+    speak();
+  }
+  
+
+  /**
+   * Does this mapping answer with a bark that the bark system will take (text, or a knot with a story)?
+   * Static so the persist decision in _handleEventMapping and the bark itself judge it the same way.
+   */
+  static speaksBark(config, npc, barkSystem) {
+    return !!(barkSystem && config && (config.bark || config.message || (config.knot && npc?.storyPath)));
+  }
+
+  /** The mapping's `condition` read against this event now (true when it has none). */
+  _conditionHolds(npcId, config, eventData) {
+    const condition = config && config.condition;
+    if (!condition) return true;
+    try {
+      if (typeof condition === 'function') return !!condition(eventData, this.getNPC(npcId));
+      return !!safeEvaluateCondition(condition, eventData);
+    } catch (e) { return false; }
+  }
+
+  /**
+   * Once-only commit for a mapping's bark. onShown spends the count (saves it to the server when the
+   * mapping is once/maxTriggers); onDropped, run when the bark is dropped unheard (stale on release,
+   * no text, a lapsed delay), gives it back.
+   *  - Bark-only mapping (no setGlobal, completeTask, actions or other effect, no askCue): the trigger
+   *    count and lastTime are rolled back, so the next event fires the mapping again whole.
+   *  - Mixed mapping (a bark plus other effects): its other effects have run once and must not repeat,
+   *    so the count stays and the bark alone is owed (_barkOwed); the next event that only the
+   *    once-only/maxTriggers check stops runs the bark again, and nothing else.
+   * Only the delta of one integer count per mapping key moves, so the synced export stays bounded.
+   */
+  _barkLife({ npcId, npc, eventPattern, config, eventKey, now, prevLastTime, barkDeferred }) {
+    if (!NPCManager.speaksBark(config, npc, this.barkSystem)) return null;
+    const barkOnly = NPCManager.isBarkOnly(config);
+    // m1: a deferred bark counts as pending until it is shown or dropped; the export holds back pending
+    // counts (exportTriggeredEvents), so the server never has a count for a line nobody heard.
+    // One integer on the trigger record, not a list.
+    let ended = false;
+    const endPending = () => {
+      if (ended) return false;
+      ended = true;
+      const t = this.triggeredEvents.get(eventKey);
+      if (barkDeferred && t && t.pendingBarks > 0) t.pendingBarks--;
+      return true;
+    };
+    { const t0 = this.triggeredEvents.get(eventKey); if (barkDeferred && t0) t0.pendingBarks = (t0.pendingBarks || 0) + 1; }
+    const life = {
+      onShown: () => {
+        if (!endPending()) return;
+        this._barkOwed.delete(eventKey);
+        const t = this.triggeredEvents.get(eventKey);
+        if (barkDeferred && t && !t.noPersist) t.persist = true;
+      },
+      // keepCooldown: a knot that gave no text or failed rolls the count back but keeps lastTime, so the
+      // cooldown still stops it re-running its knot on every event (n1)
+      onDropped: ({ keepCooldown = false } = {}) => {
+        if (!endPending()) return;
+        if (barkOnly) {
+          const t = this.triggeredEvents.get(eventKey);
+          if (!t || !(t.count > 0)) return;
+          t.count--;
+          if (!keepCooldown && t.lastTime === now) t.lastTime = prevLastTime || 0;
+          console.log(`↩️ Bark of ${eventPattern} for ${npcId} dropped unheard: trigger released`);
+          return;
+        }
+        this._barkOwed.set(eventKey, (ed) => this._speakMappingBark(npcId, npc, eventPattern, config, ed, null, life));
+        console.log(`↩️ Bark of ${eventPattern} for ${npcId} dropped unheard: owed on the next event`);
+      }
+    };
+    return life;
+  }
+
+  /** True when the bark is the mapping's only effect (see _barkLife). */
+  static isBarkOnly(config) {
+    const { agency, idempotent, repeating } = NPCManager.DORMANCY_KEYS;
+    const other = [...idempotent, ...repeating, ...agency.filter(k => !['knot', 'bark'].includes(k))];
+    return !other.some(k => {
+      const v = config[k];
+      return v !== undefined && v !== null && v !== false && !(Array.isArray(v) && v.length === 0);
+    });
+  }
+
+  /**
+   * Show the mapping's bark: text given directly, or the text of an ink knot. `life` (_barkLife) carries
+   * the once-only commit and release; null for a held state-only run and for no bark.
+   */
+  _speakMappingBark(npcId, npc, eventPattern, config, eventData, reaction, life) {
     // If bark text is provided, show it directly
     if (this.barkSystem && (config.bark || config.message)) {
       const barkText = config.bark || config.message;
@@ -2626,11 +2770,13 @@ export default class NPCManager {
           dueReaction: reaction || undefined,
           // Opt-in per mapping: a warning the player must see while a minigame is open (the owner
           // coming back), shown over it instead of held until it closes. Absent: held, as ever.
-          ...(config.overMinigame === true ? { overMinigame: true } : {})
+          ...(config.overMinigame === true ? { overMinigame: true } : {}),
+          // Once-only: spent when shown, given back when dropped unheard (npc-barks.js _takeLifecycle)
+          ...(life ? { onShown: life.onShown, onDropped: life.onDropped } : {})
         });
       };
 
-      this._delayBark(npcId, config.barkDelay, fireBark, this._barkStillValid(npcId, config, eventData), reaction);
+      this._delayBark(npcId, config.barkDelay, fireBark, this._barkStillValid(npcId, config, eventData), reaction, life);
     }
     // Otherwise, if we have a knot, load the Ink story and get the text
     else if (this.barkSystem && config.knot && npc.storyPath) {
@@ -2646,23 +2792,10 @@ export default class NPCManager {
         ? null
         : () => (inTime ? this._markAnsweredInView(npcId, eventData) : null);
       this._delayBark(npcId, config.barkDelay,
-        (valid) => this._showBarkFromKnot(npcId, npc, config.knot, eventPattern, valid, onText, reaction), stillValid, reaction);
+        (valid) => this._showBarkFromKnot(npcId, npc, config.knot, eventPattern, valid, onText, reaction, life), stillValid, reaction, life);
       inTime = false;
     }
-    
-    console.log(`[NPCManager] Event '${eventPattern}' triggered for NPC '${npcId}' → knot '${config.knot}'`);
-    };
-    if (walkInPending) {
-      // B1: the speech tail owns the reaction token from here
-      reaction?.claim();
-      // A cancelled walk-in (a walk-out took over) says nothing
-      walkInPending.then((how) => { if (how !== 'cancelled') speak(); else reaction?.settle('cancelled'); })
-        .catch((e) => { console.warn(`⚠️ walkIn ${npcId} failed, speaking now`, e); speak(); });
-      return;
-    }
-    speak();
   }
-  
 
   /**
    * The conversation an event mapping opens (person-chat, video-call or phone-chat), queued for
@@ -2993,7 +3126,7 @@ export default class NPCManager {
   }
 
   // Load Ink story, navigate to knot, and show the text as a bark
-  async _showBarkFromKnot(npcId, npc, knotName, eventPattern, stillValid, onText = null, reaction = null) {
+  async _showBarkFromKnot(npcId, npc, knotName, eventPattern, stillValid, onText = null, reaction = null, life = null) {
     reaction?.claim();   // before the first await, so an uncached story load leaves it claimed (B1)
     try {
       // OPTIMIZATION: Fetch story from cache (ours or the room loader's: R4 n3) or network
@@ -3074,15 +3207,18 @@ export default class NPCManager {
           stillValid,
           eventPattern,
           followUp: answered?.followUp || null,
-          dueReaction: reaction || undefined
+          dueReaction: reaction || undefined,
+          ...(life ? { onShown: life.onShown, onDropped: life.onDropped } : {})
         });
       } else {
         console.warn(`⚠️ No text found in knot: ${knotName}`);
         reaction?.settle('no text');
+        life?.onDropped?.({ keepCooldown: true });
       }
     } catch (error) {
       console.error(`❌ Error loading bark from knot ${knotName}:`, error);
       reaction?.settle('error');
+      life?.onDropped?.({ keepCooldown: true });
     }
   }
 
@@ -3163,7 +3299,10 @@ export default class NPCManager {
   exportTriggeredEvents() {
     const out = {};
     for (const [key, triggered] of this.triggeredEvents) {
-      if (triggered.persist && !triggered.noPersist && triggered.count > 0) out[key] = triggered.count;
+      if (!triggered.persist || triggered.noPersist) continue;
+      // pendingBarks: fired barks not shown yet (m1); the server never holds a count for a line nobody heard
+      const n = triggered.count - (triggered.pendingBarks || 0);
+      if (n > 0) out[key] = n;
     }
     return out;
   }
@@ -3254,7 +3393,7 @@ export default class NPCManager {
   // waitForEvent: Optional event name to wait for before delivering message (e.g., 'conversation_closed:briefing_cutscene')
   //               When set, the delay is applied AFTER the event fires, not from game start
   scheduleTimedMessage(opts) {
-    const { id, npcId, text, triggerTime, delay, phoneId, targetKnot, waitForEvent, skipIfGlobal, deliverWhileTalking } = opts;
+    const { id, npcId, text, triggerTime, delay, phoneId, targetKnot, waitForEvent, skipIfGlobal, deliverWhileTalking, waitUntilIdle, maxWaitMs } = opts;
 
     if (!npcId || !text) {
       console.error('[NPCManager] scheduleTimedMessage requires npcId and text');
@@ -3277,6 +3416,8 @@ export default class NPCManager {
       waitForEvent: waitForEvent || null,
       skipIfGlobal: skipIfGlobal || null,
       deliverWhileTalking: deliverWhileTalking === true,   // E1: exempt from holdTimedTextsWhileTalking
+      waitUntilIdle: waitUntilIdle === true,               // held while the player is busy (any minigame, chat, VM, modal)
+      maxWaitMs: NPCManager.normaliseMaxWaitMs(maxWaitMs),   // null: DEFAULT_WAIT_IDLE_MAX_MS
       triggerTime: waitForEvent ? null : actualDelay // Only set triggerTime if not waiting for event
     };
 
@@ -3507,9 +3648,14 @@ export default class NPCManager {
     // notes (not delivered, not marked, no pacing slot; it stays in timedMessages and the export) unless it
     // carries deliverWhileTalking. On close the next tick releases the queue in trigger order.
     const holding = window.gameScenario?.holdTimedTextsWhileTalking === true && playerIsTalking();
+    // `waitUntilIdle` texts: held while the player is busy (playerIsBusy), released on the first check after, or
+    // once held maxWaitMs (default 120 s) past their due time. Read only when such a text is due.
+    let busyRead;
+    const busy = () => (busyRead === undefined ? (busyRead = playerIsBusy()) : busyRead);
     const due = this.timedMessages
       .filter(m => m.triggerTime !== null && !m.delivered && elapsed >= m.triggerTime)
       .filter(m => !(holding && !m.deliverWhileTalking))
+      .filter(m => !this._heldForIdle(m, elapsed, busy))
       .sort((a, b) => a.triggerTime - b.triggerTime);
     for (const message of due) {
       const dropped = message.skipIfGlobal && this._skipGlobalSet(message.skipIfGlobal);
@@ -3533,6 +3679,25 @@ export default class NPCManager {
         conversation.delivered = true;
       }
     }
+  }
+
+  /**
+   * Is a due text held by its own `waitUntilIdle`? Unflagged texts never are. The cap counts from the
+   * due time (triggerTime). After a reload the cap restarts from the new due time, because remainingMs is
+   * the last synced snapshot; that is harmless, since a reload leaves the player idle (the Resume overlay
+   * is up and the held text arrives soon after they are idle again). At the cap the text is released
+   * even if the player is still busy. The cap does not override holdTimedTextsWhileTalking: that filter
+   * runs first, so with that scenario flag on, a chat still holds the text until it closes.
+   * @param {Object} m
+   * @param {number} elapsed ms since game start
+   * @param {() => boolean} busy lazy playerIsBusy()
+   * @returns {boolean}
+   */
+  _heldForIdle(m, elapsed, busy) {
+    if (!m.waitUntilIdle) return false;
+    const cap = NPCManager.normaliseMaxWaitMs(m.maxWaitMs) ?? NPCManager.DEFAULT_WAIT_IDLE_MAX_MS;
+    if (elapsed - m.triggerTime >= cap) return false;
+    return busy();
   }
 
   // Deliver a timed message (add to history and show bark)
@@ -3731,7 +3896,9 @@ export default class NPCManager {
         phoneId: m.phoneId,
         targetKnot: m.targetKnot || null,
         skipIfGlobal: m.skipIfGlobal || null,
-        ...(m.deliverWhileTalking ? { deliverWhileTalking: true } : {})
+        ...(m.deliverWhileTalking ? { deliverWhileTalking: true } : {}),
+        ...(m.waitUntilIdle ? { waitUntilIdle: true } : {}),
+        ...(m.waitUntilIdle && m.maxWaitMs ? { maxWaitMs: m.maxWaitMs } : {})
       });
     }
     // Restored NPC-level state not yet claimed by a registration still counts
@@ -3783,6 +3950,8 @@ export default class NPCManager {
         waitForEvent: null,
         skipIfGlobal: p.skipIfGlobal || null,
         deliverWhileTalking: p.deliverWhileTalking === true,
+        waitUntilIdle: p.waitUntilIdle === true,
+        maxWaitMs: NPCManager.normaliseMaxWaitMs(p.maxWaitMs),
         triggerTime
       });
       queued++;
@@ -4675,7 +4844,7 @@ export default class NPCManager {
   destroy() {
     this._clearLOSVisualizations();
     this.stopTimedMessages();
-    for (const npcId of [...new Set([...this._delayedMappings.keys(), ...this._dueMarks.keys(), ...this._reactionTokens.keys()])]) this._cancelDelayedMappings(npcId);
+    for (const npcId of [...new Set([...this._delayedMappings.keys(), ...this._dueMarks.keys(), ...this._reactionTokens.keys()])]) this._cancelDelayedMappings(npcId, { destroying: true });
     clearTimeout(this._scriptedCallTimer);
     this._scriptedCallTimer = null;
     this._scriptedCallQueue = [];

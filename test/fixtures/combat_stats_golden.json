@@ -7500,6 +7500,13 @@
    "hostile": {},
    "defaultNpcs": []
   },
+  "test_reopen_counter": {
+   "fightDifficulty": "story",
+   "hostile": {},
+   "defaultNpcs": [
+    "reopen_ruth"
+   ]
+  },
   "test_reply_board": {
    "fightDifficulty": "story",
    "hostile": {},
@@ -7939,7 +7946,15 @@
    "hostile": {},
    "defaultNpcs": [
     "agent_0x99",
-    "dana"
+    "dana",
+    "guard"
+   ]
+  },
+  "test_timed_text_wait_idle": {
+   "fightDifficulty": "story",
+   "hostile": {},
+   "defaultNpcs": [
+    "agent_0x99"
    ]
   },
   "test_timer_system": {

@@ -694,9 +694,11 @@ Terry Mott: What do you need from me?
 
 === ask_shift ===
 #speaker:npc
-~ topic_shift = true
-~ guard_influence = guard_influence + 5
-# influence_increased
+{ not topic_shift:
+    ~ topic_shift = true
+    ~ guard_influence = guard_influence + 5
+    # influence_increased
+}
 Terry Mott: {asked_knock_off:Told you this afternoon. On till six.|Double shift tonight. On till six.} Quiet, most nights.
 { guard_suspicious:
     Terry Mott: Though tonight's been more eventful than usual.
@@ -746,9 +748,11 @@ Terry Mott: I do my rounds. Doors, windows, anyone where they shouldn't be. Like
 
 === ask_building ===
 #speaker:npc
-~ topic_building = true
-~ guard_influence = guard_influence + 5
-# influence_increased
+{ not topic_building:
+    ~ topic_building = true
+    ~ guard_influence = guard_influence + 5
+    # influence_increased
+}
 Terry Mott: It's an office, mate. Reception, conference rooms, a hallway, more offices.
 Terry Mott: Server room's at the far end of the main hallway. The executive wing's east, where we're standing.
 { guard_influence >= 15:

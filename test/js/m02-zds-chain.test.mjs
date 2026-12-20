@@ -79,6 +79,8 @@ test('flag 2 accepted: the global is set, find_zds_invoice completes, flag 4 tas
     assert.ok(msg, 'the invoice text is queued');
     const now = Date.now() - t.m.gameStartTime;
     assert.ok(Math.abs(msg.triggerTime - now - 5000) < 500, 'about 5 s after the event');
+    assert.equal(msg.waitUntilIdle, true, 'R3 m5: held until the player leaves the VM terminal or CyberChef');
+    assert.ok(!msg.maxWaitMs, 'default cap (no maxWaitMs)');
 });
 
 test('reconcile: the same event with _reconcile still sets the global and, through it, completes the aim task', async () => {
