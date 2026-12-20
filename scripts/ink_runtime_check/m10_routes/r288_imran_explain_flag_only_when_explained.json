@@ -1,0 +1,24 @@
+{
+ "steps": [
+  {
+   "note": "R5 m14: the pick that explains nothing ('Whatever that sheet says...') no longer sets imran_sheet_explained; the task still completes by reading the sheet itself."
+  },
+  {
+   "talk": "imran",
+   "picks": [
+    "Whatever that sheet says"
+   ]
+  },
+  {
+   "said": [
+    "I build casings. Somebody else decides what goes in them.",
+    "There's something else written in the margin"
+   ]
+  },
+  {
+   "expect": {
+    "imran_sheet_explained": false
+   }
+  }
+ ]
+}

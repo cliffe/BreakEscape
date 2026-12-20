@@ -1,7 +1,7 @@
 {
  "steps": [
   {
-   "note": "R4-M4: the stood-aside pick opens the core door, so with Zero Day's share live Vos says what it sends first. Backing out leaves the door shut; a second pick (already warned) goes straight through."
+   "note": "R4-M4: the stood-aside pick opens the core door, so with Zero Day's share live Vos says what it sends first. Backing out leaves the door shut; a second pick (already warned) skips the shock and goes to the confirm again (R5 m13)."
   },
   {
    "set": {
@@ -37,7 +37,8 @@
   {
    "talk": "vos",
    "picks": [
-    "Your second buyer"
+    "Your second buyer",
+    "Let him go"
    ]
   },
   {

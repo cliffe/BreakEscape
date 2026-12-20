@@ -1,0 +1,33 @@
+{
+ "steps": [
+  {
+   "note": "R5 m10: on the hold-fire branch, after 'Ninety-nine.' Tesseract names the test."
+  },
+  {
+   "set": {
+    "tess_reaching": true,
+    "purge_disarmed": true
+   }
+  },
+  {
+   "talk": "tesseract",
+   "knot": "reach_purge_off",
+   "picks": [
+    "Hold fire"
+   ]
+  },
+  {
+   "said": [
+    "Ninety-nine.",
+    "I wanted to see if you'd let them shoot.",
+    "Then he holds out his wrists."
+   ]
+  },
+  {
+   "expect": {
+    "ending": "arrest",
+    "fire_held": true
+   }
+  }
+ ]
+}
