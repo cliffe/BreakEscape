@@ -1584,8 +1584,10 @@ test('seatWalkWaypoints: drops points at the start and the spot, collapses strai
 test('a post seat waits for a resolved home before its first try (SIMS_TIDY_LOG.md item 3)', async () => {
     const { readFileSync } = await import('node:fs');
     const src = readFileSync(new URL('../../public/break_escape/js/systems/seating.js', import.meta.url), 'utf8');
-    const wait = 'if (postHomePending(stop, ns?.home, now, behavior._postWaitSince)) return false;';
+    const wait = 'if (postHomePending(stop, ns?.home, now, behavior._postWaitSince))';
     assert.ok(src.includes(wait));
+    assert.ok(src.includes("logSeatSkip(behavior, stop, 'post_home_wait')"),
+        'the wait logs seat_skip so a standing NPC is not silent');
     assert.ok(src.indexOf(wait) < src.indexOf('behavior._seatStopKey = stop.key'),
         'the wait comes before the stop is marked tried, so the first try is not spent');
     assert.match(src, /m\.route = planSeatWalk\(behavior, chair, f, opts\.ref\)/);
