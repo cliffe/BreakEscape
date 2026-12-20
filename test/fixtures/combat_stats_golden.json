@@ -7947,6 +7947,7 @@
    "hostile": {},
    "defaultNpcs": [
     "agent_0x99",
+    "caller",
     "dana",
     "guard",
     "marshal",
