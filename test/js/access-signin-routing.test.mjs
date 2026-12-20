@@ -7,6 +7,8 @@
 // unlock-system.js is imported for real, with its browser-only imports stubbed.
 // Run with: node test/js/access-signin-routing.test.mjs
 import test from 'node:test';
+import { reapAfterTests } from './helpers/leftover-timers.mjs';
+reapAfterTests();
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';

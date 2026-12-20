@@ -1,0 +1,21 @@
+{
+  "key": "367a9388eba53ddc5ece4fcbf7da0f1c",
+  "npc": "the_architect",
+  "text": "Mercer would give you his figure and defend it to your face.",
+  "voice": "Sadaltager",
+  "style": "ENTROPY's planner, a man in his sixties, on a handset he took without being invited. Deliberately unplaceable -- an educated, faintly mid-Atlantic English with every regional marker sanded off, which could be Western European or North American; keep it consistent throughout. Low pitch that never lifts; quiet, slow, deliberate pace with a lecturer's precision. Faintly amused. Nothing that happens tonight surprises him, including losing.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m07_architects_gambit",
+  "source": "generate",
+  "generated": "2026-12-19",
+  "recorded_at": "2026-12-19T21:43:06Z",
+  "voice_fx": {
+    "preset": "entropy-comms",
+    "recipe": "entropy-comms-b-2026-11-24",
+    "clean": "clean/367a9388eba53ddc5ece4fcbf7da0f1c.mp3",
+    "clean_md5": "1239dee35ae442cee435bcde48c8dcea",
+    "baked_md5": "28df6e954120ae98d009c50ce5bc4b76",
+    "baked": "2026-12-19"
+  }
+}

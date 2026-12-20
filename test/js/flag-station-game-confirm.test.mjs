@@ -3,6 +3,8 @@
 // click while the dialog is open opens nothing; closing it leaves the buttons usable.
 // Run with: node --test test/js/flag-station-game-confirm.test.mjs
 import test from 'node:test';
+import { reapAfterTests } from './helpers/leftover-timers.mjs';
+reapAfterTests();
 import assert from 'node:assert/strict';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { dirname, join } from 'node:path';

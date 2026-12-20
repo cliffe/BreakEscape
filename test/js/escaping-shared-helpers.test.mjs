@@ -7,6 +7,8 @@
 // The real modules run against jsdom.
 // Run with: node test/js/escaping-shared-helpers.test.mjs
 import test from 'node:test';
+import { reapAfterTests } from './helpers/leftover-timers.mjs';
+reapAfterTests();
 import assert from 'node:assert/strict';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { dirname, join } from 'node:path';

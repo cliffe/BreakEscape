@@ -177,11 +177,11 @@
   },
   {
    "said": [
-    "Ten minutes before your team is too committed to move",
-    "You've found the discrepancy",
-    "You can still move your team"
+    "You've found the discrepancy"
    ],
    "notSaid": [
+    "You can still move your team",
+    "Ten minutes before your team is too committed to move",
     "The door closed behind you"
    ]
   },

@@ -1,0 +1,9 @@
+{ "steps": [
+{ "note": "PX R2 m32: once the mole is named, or the fate is decided, a later room entry does not tidy the locker." },
+{ "set": { "nightshade_tipped_off": true, "tipoff_source": "accused_nightshade", "mole_identified": true } },
+{ "enter": "operations_floor" },
+{ "expect": { "nightshade_tidied": false } },
+{ "set": { "mole_identified": false, "fate_decided": true } },
+{ "enter": "main_lobby" },
+{ "expect": { "nightshade_tidied": false } }
+] }

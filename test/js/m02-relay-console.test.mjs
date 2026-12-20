@@ -393,7 +393,7 @@ test('15. the ambush narration says what the player just did (close the relay) a
         assert.doesNotMatch(p.text, /transmission|terminal/i);
     }
     // PX fix m2: a player who never met him is not told his name.
-    assert.match(play('m02_npc_asset', 'press_terminal_ambush', {}).text, /a man in a plain suit, who has stood by the relay all night/);
+    assert.match(play('m02_npc_asset', 'press_terminal_ambush', {}).text, /a man in a plain suit, who was by the relay when you came in/);
 });
 
 // the guard from the plan for 3A-T1 / 3A-T2 lives in m02-press-terminal.test.mjs

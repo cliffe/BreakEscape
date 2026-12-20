@@ -8,7 +8,7 @@ import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
-import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from 'node:fs';
+import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '../..');
@@ -26,6 +26,8 @@ if (ruby.status !== 0 && process.env.CI) {
 const tmpDirs = [];
 test.after(() => { for (const d of tmpDirs) rmSync(d, { recursive: true, force: true }); });
 
+const compiled = new Map(); // ink text -> compiled JSON
+
 // Write ink sources (name -> text) under a scratch base dir and compile each.
 function buildInk(inks) {
     const base = mkdtempSync(join(tmpdir(), 'pc-'));
@@ -34,9 +36,17 @@ function buildInk(inks) {
     mkdirSync(dir, { recursive: true });
     for (const [name, text] of Object.entries(inks)) {
         writeFileSync(join(dir, `${name}.ink`), text);
-        const r = spawnSync(inklecate, ['-o', join(dir, `${name}.json`), join(dir, `${name}.ink`)], { encoding: 'utf8' });
-        assert.equal(r.status, 0, `ink ${name} failed to compile:\n${r.stdout}\n${r.stderr}`);
-        assert.ok(!/ERROR/.test(r.stdout + r.stderr), `ink ${name}:\n${r.stdout}${r.stderr}`);
+        // The compile is deterministic and the ink is standalone: compile each distinct text once, reuse the JSON.
+        // (a text that INCLUDEs another file also depends on the other texts, so its key is the whole set)
+        const key = /INCLUDE/.test(text) ? `${name}\0${JSON.stringify(inks)}` : text;
+        if (!compiled.has(key)) {
+            const r = spawnSync(inklecate, ['-o', join(dir, `${name}.json`), join(dir, `${name}.ink`)], { encoding: 'utf8' });
+            assert.equal(r.status, 0, `ink ${name} failed to compile:\n${r.stdout}\n${r.stderr}`);
+            assert.ok(!/ERROR/.test(r.stdout + r.stderr), `ink ${name}:\n${r.stdout}${r.stderr}`);
+            compiled.set(key, readFileSync(join(dir, `${name}.json`), 'utf8'));
+        } else {
+            writeFileSync(join(dir, `${name}.json`), compiled.get(key));
+        }
     }
     return base;
 }

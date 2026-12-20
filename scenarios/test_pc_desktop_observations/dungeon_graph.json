@@ -1,0 +1,10 @@
+{
+  "scenario": "test_pc_desktop_observations",
+  "start_room": "test_room",
+  "nodes": [
+
+  ],
+  "edges": [
+
+  ]
+}

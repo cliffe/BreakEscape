@@ -34,6 +34,8 @@ VAR found_access_logs = false
 // the conversation and every exit comes through back, so the hub's re-entry
 // line plays only on a re-talk (a reopen lands on hub, not start).
 VAR hub_quiet = false
+// R2 slice 2 (m2): the exit line differs on a second visit.
+VAR left_before = false
 
 === start ===
 { nightshade_interviewed: -> hub }
@@ -124,10 +126,14 @@ Agent 0x47 'Nightshade': I'll be here when you come back. I've nowhere else to b
 -> back
 
 === leave ===
-{ accused_nightshade:
-    Agent 0x47 'Nightshade': Close the door gently. The whole floor's listening now.
+{
+- left_before:
+    Agent 0x47 'Nightshade': Mind the door. I'm not going anywhere.
+- accused_nightshade:
+    Agent 0x47 'Nightshade': Go on, then. Don't let me stop you.
 - else:
     Agent 0x47 'Nightshade': Come back when you can prove something. I'll be right here. I always am.
 }
+~ left_before = true
 #exit_conversation
 -> back

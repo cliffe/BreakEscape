@@ -1,0 +1,8 @@
+{
+ "globals": { "cover_friendly": false },
+ "steps": [
+  { "note": "r93 (R3 t2/n3): the ambush Narrator line says the man was by the relay when the player came in, and the three-way reply is down to two choices." },
+  { "talk": "asset", "knot": "press_terminal_ambush" },
+  { "said": ["who was by the relay when you came in"], "notSaid": ["stood by the relay all night", "I don't need far", "You won't get far"] }
+ ]
+}

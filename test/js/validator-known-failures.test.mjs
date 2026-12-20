@@ -361,3 +361,31 @@ test('exceptions: the real payload_scan_exceptions file parses to a JSON array',
   const list = existsSync(EXCEPTIONS) ? JSON.parse(readFileSync(EXCEPTIONS, 'utf8')) : null;
   assert.ok(Array.isArray(list), 'payload_scan_exceptions.json must be a JSON array');
 });
+
+// ── what the list may never hold ───────────────────────────────────────────────────────────────
+// The train's corpus step and scenario tier rely on an unknown-key schema error (and a DL53 error)
+// turning them RED; train-check.sh drops "(known:" lines from the unknown count, so listing either
+// would silence it. The list cannot name them.
+const FORBIDDEN_MATCH = [/unknown key/i, /DL53/i];
+export function forbiddenMatchProblems(list) {
+  const problems = [];
+  list.forEach((e, i) => {
+    for (const field of ['match', 'pattern']) {
+      const text = e && e[field];
+      if (typeof text !== 'string') continue;
+      for (const re of FORBIDDEN_MATCH) {
+        if (re.test(text)) problems.push(`entry ${i} (${e.scenario}): ${field} '${text}' names ${re.source}, which may never be listed`);
+      }
+    }
+  });
+  return problems;
+}
+
+test('no known-failures entry may list an unknown-key or DL53 error', () => {
+  assert.deepEqual(forbiddenMatchProblems(entries), []);
+  // The guard itself: both patterns, in either field, any case, are caught.
+  assert.equal(forbiddenMatchProblems([{ ...good, match: "schema: unknown key 'PSK'" }]).length, 1);
+  assert.equal(forbiddenMatchProblems([{ ...good, match: 'Unknown Key' }]).length, 1);
+  assert.equal(forbiddenMatchProblems([{ ...good, match: 'DL53: dialogue' }]).length, 1);
+  assert.equal(forbiddenMatchProblems([{ ...good, match: 'x', pattern: 'dl53' }]).length, 1);
+});
