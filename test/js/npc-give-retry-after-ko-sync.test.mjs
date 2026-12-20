@@ -26,7 +26,7 @@ const swap = (src) => src
     .split("'../config/combat-config.js'").join(`'${dataUrl(read('config/combat-config.js'))}'`)
     .split("'./interaction-walls.js'").join(`'${dataUrl(read('systems/interaction-walls.js'))}'`)
     .split("'../events/combat-events.js'").join(`'${dataUrl(read('events/combat-events.js'))}'`)
-    .split("'../utils/global-condition.js'").join(`'${dataUrl(read('utils/global-condition.js'))}'`)
+    .split("'../utils/global-condition.js'").join(`'${dataUrl(read('utils/global-condition.js').replace("'./parse-literal.js'", `'${new URL('../../public/break_escape/js/utils/parse-literal.js', import.meta.url).href}'`))}'`)
     .split("'./hostile-config.js'").join(`'${dataUrl(read('systems/hostile-config.js'))}'`)
     .split("'./glancing-hits.js'").join(`'data:text/javascript;base64,${Buffer.from(process.getBuiltinModule('fs').readFileSync(new URL('../../public/break_escape/js/systems/glancing-hits.js', import.meta.url), 'utf8')).toString('base64')}'`)
     .split("'./hostile-phases.js'").join(`'data:text/javascript;base64,${Buffer.from(process.getBuiltinModule('fs').readFileSync(new URL('../../public/break_escape/js/systems/hostile-phases.js', import.meta.url), 'utf8')).toString('base64')}'`)

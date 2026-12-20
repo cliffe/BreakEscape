@@ -1594,6 +1594,7 @@ function startSeatMove(behavior, chair, seat, opts) {
                 stage: null, ticks: 0, still: 0 };
     sprite.body.immovable = false; // an immovable body walks through walls
     sprite.body.setVelocity(0, 0);
+    if (opts.needsStop) clearSeatSkip(behavior);   // a new attempt: a later failure logs its own reason
     behavior._seatMove = m;
     if (seat.kind === 'swivel') {
         chair.seatedBy = behavior.npcId; // reserved
@@ -1648,6 +1649,82 @@ function startMount(behavior, m) {
 function seatLog(behavior, ev, extra = {}) {
     const f = behavior?.sprite?.body ? bodyFeet(behavior.sprite) : null;
     window.npcNeedsSystem?._log?.(behavior.npcId, ev, { ...extra, x: f ? Math.round(f.x) : undefined, y: f ? Math.round(f.y) : undefined });
+}
+
+const SEAT_SKIP_REJECTED_MAX = 8;   // chairs named in one seat_skip detail, then "+N"
+
+/** Drop the last seat_skip reason: the NPC sat, or this stop is over. */
+function clearSeatSkip(behavior) {
+    if (!behavior) return;
+    behavior._seatSkipReason = undefined;
+    behavior._seatSkipStop = undefined;
+}
+
+/**
+ * One seat_skip per NPC per stop per reason. A standing NPC writes a single line, never one a frame.
+ * A new stop (or a sit, a fetch or seat move starting, KO, hostile), clears the stored reason and
+ * lets the same reason log again. Only one reason is kept per stop, so reasons that alternate would
+ * log on every switch; none does today (`pref` is fixed per stop, gave_up_for_good is terminal).
+ * `extra` may be a function: it runs only when the line is actually written (the detail scan
+ * costs a chair walk and path checks).
+ */
+function logSeatSkip(behavior, stop, reason, extra = {}) {
+    const key = stop?.key ?? null;
+    if (behavior._seatSkipStop !== key) {
+        behavior._seatSkipStop = key;
+        behavior._seatSkipReason = undefined;
+    }
+    if (behavior._seatSkipReason === reason) return;
+    behavior._seatSkipReason = reason;
+    const detail = typeof extra === 'function' ? extra() : extra;
+    seatLog(behavior, 'seat_skip', { reason, stop: key || undefined, ...detail });
+}
+
+/**
+ * Why a fetch found no chair: how many seats chairsNear saw in FETCH_RANGE, and the first
+ * reject reason for each (no body, fixed, other post, claimed, unreachable). Cheap: the same
+ * list the fetch already walks.
+ */
+function fetchSkipDetail(roomId, ref, here, posts, behavior, now, pm) {
+    const seen = chairsNear(roomId, ref.x, ref.y, FETCH_RANGE);
+    const free = c => !chairAtOtherPost({ x: c.obj.x + c.obj.width / 2, y: c.obj.y + c.obj.height }, ref, posts);
+    const parts = [];
+    for (const c of seen) {
+        const key = chairKey(c.obj);   // the raw key, as pickFetchChair looks it up
+        let why = null;
+        if (c.seat.kind !== 'swivel') why = 'not_swivel';
+        else if (!c.obj.body) why = 'no_body';
+        else if (isFixed(c.obj)) why = isWalkTo(c.obj) && c.d <= FIXED_WALK_RANGE && !fixedWalkClear(behavior.sprite, c, ref) ? 'fixed_unreachable' : 'fixed';
+        else if (!free(c)) why = 'other_post';
+        else if (behavior._fetchBadChairs?.has(key)) why = 'bad';
+        else if (chairClaimedByOther(c.obj, behavior.npcId, now)) why = 'claimed';
+        else if (!fetchGrabReachable(pm, here, fetchGrabCell(pm, bodyFeet(c.obj)))) why = 'unreachable';
+        if (why) parts.push(`${key || '?'}:${why}`);
+    }
+    // Chairs chairsNear leaves out: a reservation held by another NPC (or leaked), no free place
+    const room = window.rooms?.[roomId];
+    for (const obj of Object.values(room?.objects || {})) {
+        if (!obj.active) continue;
+        const seat = seatSpec(obj);
+        if (!seat) continue;
+        const held = !!obj.seatedBy;
+        if (!held && freePlaces(obj, seat, ref).length) continue;
+        const f = placeFoot(obj, seat, 0);
+        if (Math.hypot(f.x - ref.x, f.y - ref.y) > FETCH_RANGE) continue;
+        parts.push(`${chairKey(obj) || '?'}:${held ? `held_by_${obj.seatedBy}` : 'no_place'}`);
+    }
+    const shown = parts.slice(0, SEAT_SKIP_REJECTED_MAX);
+    if (parts.length > shown.length) shown.push(`+${parts.length - shown.length}`);
+    return { seen: seen.length, rejected: shown.length ? shown.join(',') : undefined };
+}
+
+/**
+ * Detail for a no_near_chair line: the work spot (rounded) and the px to the nearest seat within
+ * FETCH_RANGE (null when none), so a live check reads the real gap between post and chair.
+ */
+function nearSkipDetail(roomId, ref) {
+    const seen = chairsNear(roomId, ref.x, ref.y, FETCH_RANGE);
+    return { ref: `${Math.round(ref.x)},${Math.round(ref.y)}`, nearest: seen.length ? Math.round(seen[0].d) : null };
 }
 
 /** End a seat move. Restores the NPC's body and the chair; the NPC stands where it got to. */
@@ -1714,7 +1791,9 @@ function advanceSeatMove(behavior) {
             }
             const { chair, opts } = m;
             endSeatMove(behavior); // walking body back, reservation off: seatNPC takes the place
-            return seatNPC(behavior, chair, { toward: opts.toward, facing: opts.toward?.homeFacing, facePlayer: false, needsStop: opts.needsStop, standAt: opts.ref });
+            const ok = seatNPC(behavior, chair, { toward: opts.toward, facing: opts.toward?.homeFacing, facePlayer: false, needsStop: opts.needsStop, standAt: opts.ref });
+            if (!ok) seatLog(behavior, 'seat_move_end', { reason: 'seat_refused', stage: 'mount' });
+            return ok;
         }
         case 'step': {
             const r = npcWalkTick(behavior, m, m.target);
@@ -1769,6 +1848,7 @@ export function seatNPC(behavior, chair, opts = {}) {
     behavior.direction = COMPASS_TO_PLAYER[facing];
     poseSprite(sprite, chair, seat, facing, placeIdx);
     fitSeatedBody(sprite, behavior._seat);
+    if (opts.needsStop) clearSeatSkip(behavior);
     window.eventDispatcher?.emit?.('npc_sat', { npcId: behavior.npcId, objectId: chair.objectId, facing });
     return true;
 }
@@ -2173,6 +2253,7 @@ export function updateSeatedNPC(behavior, playerPos) {
 // Atlases without seated frames always stand.
 
 const NEAR_CHAIR = 36;      // px from the NPC's feet to a chair's foot to sit straight down
+const FIXED_WALK_RANGE = 96;  // px: a free fixed chair this near the post is walked to (it can't be fetched)
 const POST_SNAP = 48;       // px (1.5 tiles): at its post, an NPC this close to its home cell looks from there
 const FETCH_RANGE = 192;    // px to look for a chair to fetch
 const FETCH_TIMEOUT_MS = 15000;
@@ -2441,14 +2522,32 @@ export function needsSeatRef(feet, stop, home) {
  * nearer to it than to this NPC's own spot (`ref`). Nearest post wins, so a desk chair tucked in
  * 4 px from its own NPC's home cell and 35.9 px from a neighbour's post stays its own (test_needs_sims:
  * Sanjay stood beside his desk for good after his coffee turn-back, in the only corridor to Marek's
- * post; OFFICE_LIFE_STUCK_RETURN.md round 4).
+ * post; OFFICE_LIFE_STUCK_RETURN.md round 4). `range` is how near a post counts (the walk to a fixed
+ * chair uses FIXED_WALK_RANGE, so a far fixed chair that is a colleague's is theirs too).
  */
-export function chairAtOtherPost(foot, ref, posts) {
+export function chairAtOtherPost(foot, ref, posts, range = NEAR_CHAIR) {
     const mine = Math.hypot(foot.x - ref.x, foot.y - ref.y);
     return posts.some(p => {
         const d = Math.hypot(p.x - foot.x, p.y - foot.y);
-        return d < NEAR_CHAIR && d < mine;
+        return d < range && d < mine;
     });
+}
+
+/** Where a chair's sitter's feet land (the body's feet, or the seat's place when it has no body). */
+function chairFoot(c) { return c.obj.body ? bodyFeet(c.obj) : placeFoot(c.obj, c.seat, 0); }
+
+/** Whether a chair is one a needs NPC walks to from its post: fixed, with the Tiled `walkTo` property. */
+function isWalkTo(chair) { return isFixed(chair) && !!chair.walkToChair; }
+
+/**
+ * Whether the straight mount from `from` onto the fixed chair `c` is clear: it is the walk the mount
+ * stage makes (npcWalkTick, no route), so the test is the same line, ignoring the NPC and the chair.
+ * True with no scene (nothing to collide with).
+ */
+function fixedWalkClear(sprite, c, from) {
+    const scene = sprite?.scene;
+    if (!scene) return true;
+    return seatWalkClear((x, y) => walkBoxClear(scene, x, y, { ignore: [sprite, c.obj] }), from, chairFoot(c));
 }
 
 /**
@@ -2545,6 +2644,7 @@ function updateNeedsSeat(behavior, ns, playerPos) {
         behavior._seatGiveUpExpiries = 0;
         behavior._seatRetries = 0;
         behavior._fetchRetries = 0;
+        clearSeatSkip(behavior);
         // Swivel: face the work, the player while they talk, a colleague speaking nearby, or now
         // and then a glance round (slice 21); the roll and the swivel wait while the NPC is busy
         const sys = window.npcNeedsSystem;
@@ -2599,7 +2699,7 @@ function updateNeedsSeat(behavior, ns, playerPos) {
         return true;
     }
 
-    if (!stop || status.ko || status.hostile) { behavior._seatStopKey = null; return false; }
+    if (!stop || status.ko || status.hostile) { behavior._seatStopKey = null; clearSeatSkip(behavior); return false; }
     if (behavior.isMoving || behavior._goToStayDest) return false;
     // Never start a stop mid-conversation: a chat that hangs up a call brings the home stop back as a
     // fresh one, and the NPC stays where it stands until the chat closes
@@ -2608,7 +2708,11 @@ function updateNeedsSeat(behavior, ns, playerPos) {
     // At the post, the first try waits (a while) for the home cell: a provisional home is the
     // spawn feet, which can sit against a desk (SIMS_TIDY_LOG.md item 3)
     if (stop.post && behavior._postWaitKey !== stop.key) { behavior._postWaitKey = stop.key; behavior._postWaitSince = now; }
-    if (postHomePending(stop, ns?.home, now, behavior._postWaitSince)) return false;
+    if (postHomePending(stop, ns?.home, now, behavior._postWaitSince)) {
+        // Only a home still missing after the wait (a provisional one stops pending at the limit)
+        if (!ns?.home && now - (behavior._postWaitSince ?? now) >= POST_HOME_WAIT_MS) logSeatSkip(behavior, stop, 'post_home_wait');
+        return false;
+    }
     // Tried at this stop already: elsewhere that's final; at the post, try again now and then
     const retry = behavior._seatStopKey === stop.key;
     if (retry && !postSeatRetryDue(stop, behavior._seatTriedAt, now)) return false;
@@ -2619,12 +2723,16 @@ function updateNeedsSeat(behavior, ns, playerPos) {
         behavior._seatGaveUp = false;
         behavior._seatGaveUpAt = undefined;   // never outlives the flag it dates
         behavior._seatGiveUpExpiries = 0;
+        clearSeatSkip(behavior);
     }
     if (retry && behavior._seatGaveUp) {
         const job = window.npcNeedsSystem?.states?.get?.(behavior.npcId)?.job;
         const since = behavior._seatGaveUpAt ?? now;
         if (now - since < SEAT_GIVE_UP_MS && !(job && job.startedAt > since)) return false;
-        if ((behavior._seatGiveUpExpiries || 0) >= SEAT_GIVE_UP_EXPIRIES) return false;   // for good at this stop
+        if ((behavior._seatGiveUpExpiries || 0) >= SEAT_GIVE_UP_EXPIRIES) {
+            logSeatSkip(behavior, stop, 'gave_up_for_good');
+            return false;   // for good at this stop
+        }
         // The give-up has expired: the seat retries start over, the fetch count does not (R3 m4)
         behavior._seatGiveUpExpiries = (behavior._seatGiveUpExpiries || 0) + 1;
         behavior._seatRetries = 0;
@@ -2632,12 +2740,18 @@ function updateNeedsSeat(behavior, ns, playerPos) {
     }
     behavior._seatStopKey = stop.key;
     behavior._seatTriedAt = now;
-    if (!hasSitFrames(sprite.texture.key)) return false;
+    if (!hasSitFrames(sprite.texture.key)) {
+        logSeatSkip(behavior, stop, 'no_sit_frames');
+        return false;
+    }
 
     const obj = needsObject(stop.targetId);
     const npcRec = window.npcManager?.getNPC?.(behavior.npcId);
     const pref = seatPreference(obj, npcRec, stop);
-    if (pref === 'stand') return false;
+    if (pref === 'stand') {
+        if (stop.post) logSeatSkip(behavior, stop, 'pref_stand');   // standing at a coffee machine is no news
+        return false;
+    }
     const feet = needsSeatRef(bodyFeet(sprite), stop, ns.home);
     // No object to face (a coordinate home): the home's own `facing`, when it has one
     const toward = facePointFor(obj, feet) || (stop.post ? homeFacingPoint(feet, ns?.home?.facing) : null);
@@ -2645,7 +2759,8 @@ function updateNeedsSeat(behavior, ns, playerPos) {
     if (toward && !obj) toward.homeFacing = ns?.home?.facing;
     // Chairs at another needs NPC's post are theirs, unless this is that spot too
     const posts = otherPosts(behavior.npcId).filter(p => Math.hypot(p.x - feet.x, p.y - feet.y) > NEAR_CHAIR);
-    const free = c => !chairAtOtherPost({ x: c.obj.x + c.obj.width / 2, y: c.obj.y + c.obj.height }, feet, posts);
+    const freeWithin = (c, range) => !chairAtOtherPost({ x: c.obj.x + c.obj.width / 2, y: c.obj.y + c.obj.height }, feet, posts, range);
+    const free = c => freeWithin(c, NEAR_CHAIR);
     const giveUp = () => {
         behavior._seatGaveUp = true;
         behavior._seatGaveUpAt = now;
@@ -2653,10 +2768,27 @@ function updateNeedsSeat(behavior, ns, playerPos) {
             { stop: stop.key, seatRetries: behavior._seatRetries || 0, fetchRetries: behavior._fetchRetries || 0 });
         return false;
     };
-    const near = chairsNear(behavior.roomId, feet.x, feet.y, NEAR_CHAIR)
-        .find(c => free(c) && (c.seat.kind === 'swivel' || isTargetSofa(c, obj) || staticFacesToward(c.seat, feet, toward)));
+    const pm = window.pathfindingManager;
+    const here = bodyFeet(sprite);
+    const sittable = c => c.seat.kind === 'swivel' || isTargetSofa(c, obj) || staticFacesToward(c.seat, feet, toward);
+    const seatable = c => free(c) && sittable(c);
+    const fetchReachable = c => fetchGrabReachable(pm, here, fetchGrabCell(pm, bodyFeet(c.obj)));
+    // The chairs this NPC could fetch: swivel, loose, free, in range
+    const fetchCands = () => chairsNear(behavior.roomId, feet.x, feet.y, FETCH_RANGE)
+        .filter(c => c.seat.kind === 'swivel' && c.obj.body && !isFixed(c.obj) && free(c));
+    // The NPC's own loose chair, when a fetch could bring it now (it beats a walk to a fixed chair)
+    const ownFetchable = () => pref === 'fetch' && behavior._ownChairId && (!retry || postFetchRetryDue(stop, behavior._fetchTriedAt, now))
+        && !!pickFetchChair(fetchCands().filter(c => chairKey(c.obj) === behavior._ownChairId), behavior, now, fetchReachable);
+    // A fixed chair cannot come to the post, so a post NPC goes to a walkTo one: the nearest free one
+    // within FIXED_WALK_RANGE with a clear straight mount (Siobhan's exec chair stands 45 to 85 px off her post)
+    const nearPick = chairsNear(behavior.roomId, feet.x, feet.y, NEAR_CHAIR).find(seatable);
+    const walkPick = nearPick || !stop.post ? null : chairsNear(behavior.roomId, feet.x, feet.y, FIXED_WALK_RANGE)
+        .find(c => isWalkTo(c.obj) && freeWithin(c, FIXED_WALK_RANGE) && sittable(c) && fixedWalkClear(sprite, c, feet));
+    const walk = walkPick && !ownFetchable() ? walkPick : null;
+    const near = nearPick || walk;
     // The first try after the NPC appears in its room is made already in place: the chair is brought to
-    // the desk and the NPC sits, with no walk, push or tween (the world was busy before the player arrived)
+    // the desk and the NPC sits, with no walk, push or tween (the world was busy before the player arrived).
+    // Never onto a chair beyond NEAR_CHAIR: that would teleport the NPC up to FIXED_WALK_RANGE in view
     const fresh = !retry && spawnFresh(behavior, now);
     behavior._freshDone = true;
     if (near) {
@@ -2664,20 +2796,24 @@ function updateNeedsSeat(behavior, ns, playerPos) {
             if (!postRetryAllowed('seat', behavior._seatRetries)) return giveUp();
             behavior._seatRetries = (behavior._seatRetries || 0) + 1;
         }
-        if (fresh && seatInstant(behavior, near.obj, near.seat, { toward, needsStop: stop.key, ref: { x: feet.x, y: feet.y } })) return true;
+        if (walk) seatLog(behavior, 'seat_walk_fixed', { chair: chairKey(walk.obj), dist: Math.round(walk.d), fresh });
+        else if (fresh && seatInstant(behavior, near.obj, near.seat, { toward, needsStop: stop.key, ref: { x: feet.x, y: feet.y } })) return true;
         // Walk to the work cell, roll a swivel chair out to it and in to the desk front, walk onto the seat
         return startSeatMove(behavior, near.obj, near.seat, { toward, needsStop: stop.key, ref: { x: feet.x, y: feet.y } });
     }
     // A retry fetches only at the post and at most once per fetch timeout (Tom in test_needs_sims stood
     // for good after his first fetch failed; OFFICE_LIFE_STUCK_RETURN.md round 5)
-    if (pref !== 'fetch' || (retry && !postFetchRetryDue(stop, behavior._fetchTriedAt, now))) return false;
-    const pm = window.pathfindingManager;
-    const here = bodyFeet(sprite);
-    const fetchable = pickFetchChair(
-        chairsNear(behavior.roomId, feet.x, feet.y, FETCH_RANGE)
-            .filter(c => c.seat.kind === 'swivel' && c.obj.body && !isFixed(c.obj) && free(c)),
-        behavior, now, c => fetchGrabReachable(pm, here, fetchGrabCell(pm, bodyFeet(c.obj))));
-    if (!fetchable) return false; // work standing
+    if (pref !== 'fetch') {
+        if (stop.post) logSeatSkip(behavior, stop, 'no_near_chair', () => nearSkipDetail(behavior.roomId, feet));
+        return false;
+    }
+    if (retry && !postFetchRetryDue(stop, behavior._fetchTriedAt, now)) return false;
+    const fetchable = pickFetchChair(fetchCands(), behavior, now, fetchReachable);
+    if (!fetchable) {
+        logSeatSkip(behavior, stop, 'no_fetchable_chair',
+            () => fetchSkipDetail(behavior.roomId, feet, here, posts, behavior, now, pm));
+        return false; // work standing
+    }
     if (retry) {
         if (!postRetryAllowed('fetch', behavior._fetchRetries)) return giveUp();
         behavior._fetchRetries = (behavior._fetchRetries || 0) + 1;
@@ -2720,6 +2856,7 @@ export function startFetch(behavior, chair, spot, toward, stopKey) {
                         until: Date.now() + FETCH_TIMEOUT_MS, issued: false,
                         lastX: me.x, lastY: me.y, movedAt: Date.now() };
     chair.seatedBy = behavior.npcId; // reserved
+    clearSeatSkip(behavior);   // a new attempt: a later failure logs its own reason
     const pm = window.pathfindingManager;
     const grab = fetchGrabCell(pm, foot);
     moveNeeds(behavior, grab.x, grab.y);

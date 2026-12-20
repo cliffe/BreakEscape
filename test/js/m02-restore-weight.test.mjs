@@ -6,7 +6,7 @@
 // sit with the strike world in m02-ghost-strike.test.mjs.
 // Run with: node --test test/js/m02-restore-weight.test.mjs
 import { readFileSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { dirname, join } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import test from 'node:test';
@@ -42,7 +42,8 @@ const BOARD = one(n => n.name === 'Emergency Ops Board' && Array.isArray(n.textV
 
 globalThis.window = { gameState: { globalVariables: {} } };
 const dataUrl = src => 'data:text/javascript;base64,' + Buffer.from(src).toString('base64');
-const globalCondition = readFileSync(join(js, 'utils/global-condition.js'), 'utf8');
+const globalCondition = readFileSync(join(js, 'utils/global-condition.js'), 'utf8')
+    .replace("'./parse-literal.js'", `'${pathToFileURL(join(js, 'utils/parse-literal.js')).href}'`);
 let src = readFileSync(join(js, 'minigames/backup-recovery/backup-recovery-minigame.js'), 'utf8');
 src = src.split("'../framework/base-minigame.js'").join(`'${dataUrl('export class MinigameScene {}')}'`);
 src = src.split("'../../utils/display-dashes.js'").join(`'${dataUrl('export const displayDashes = (s) => s;')}'`);

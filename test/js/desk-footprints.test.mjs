@@ -9,7 +9,7 @@ import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import { rubySync } from './helpers/ruby-preload.mjs';
-import { mapProperty, deskBoxModeFor, deskBoxOf, legacyTableBox, tableBodyBox }
+import { mapProperty, deskBoxModeFor, deskBoxOf, legacyTableBox, tableBodyBox, isWalkToChair }
     from '../../public/break_escape/js/systems/desk-footprints.js';
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -86,7 +86,7 @@ test('tableBodyBox: legacy is today\'s box exactly; footprint only with data', (
 
 test('rooms.js: both table body sites go through applyTableBody with the room mode', () => {
     const src = readFileSync(join(root, 'public/break_escape/js/core/rooms.js'), 'utf8');
-    assert.match(src, /import \{ deskBoxModeFor, tableBodyBox, isFixedChair, chairMotion \} from '\.\.\/systems\/desk-footprints\.js';/);
+    assert.match(src, /import \{ deskBoxModeFor, tableBodyBox, isFixedChair, isWalkToChair, chairMotion \} from '\.\.\/systems\/desk-footprints\.js';/);
     assert.equal((src.match(/applyTableBody\((tableSprite|sprite), rooms\[roomId\]\?\.deskBoxes\)/g) || []).length, 2);
     assert.match(src, /deskBoxes: deskBoxModeFor\(map, typeof window !== 'undefined' \? window\.__deskBoxes : undefined\)/);
     assert.doesNotMatch(src, /collisionHeight = tableHeight \/ 4/, 'the old inline box is gone');
@@ -141,4 +141,29 @@ test('validator lists which of a scenario\'s maps are legacy', { skip: ruby.stat
     const out = JSON.parse(r.stdout.trim().split('\n').pop());
     assert.deepEqual(out.legacy, ['room_office']);
     assert.deepEqual(out.footprint, ['room_test_desk_seating']);
+});
+
+test('isWalkToChair reads the Tiled walkTo property (array or object form); anything else is false', () => {
+    assert.equal(isWalkToChair({ properties: [{ name: 'walkTo', type: 'bool', value: true }] }), true);
+    assert.equal(isWalkToChair({ properties: { walkTo: true } }), true);
+    assert.equal(isWalkToChair({ properties: [{ name: 'walkTo', value: 'true' }] }), true, 'string form');
+    assert.equal(isWalkToChair({ properties: [{ name: 'walkTo', type: 'bool', value: false }] }), false);
+    assert.equal(isWalkToChair({ properties: [{ name: 'fixed', type: 'bool', value: true }] }), false, 'fixed alone is not walkTo');
+    assert.equal(isWalkToChair({}), false);
+    assert.equal(isWalkToChair(null), false);
+});
+
+test('shipped maps: the lodge office chairs carry walkTo, m01 Maya\'s fixed chair does not', () => {
+    const chairs = (stem) => {
+        const map = JSON.parse(readFileSync(join(root, 'public/break_escape/assets/rooms', `${stem}.json`), 'utf8'));
+        return map.layers.flatMap((l) => l.objects || []).filter((o) => mapProperty(o, 'fixed') === true);
+    };
+    for (const stem of ['room_lodge_office', 'room_eh_lodge_office']) {
+        const fixed = chairs(stem);
+        assert.ok(fixed.length >= 1, `${stem}: has a fixed chair`);
+        for (const c of fixed) assert.equal(isWalkToChair(c), true, `${stem}: every fixed chair is walkTo`);
+    }
+    const maya = chairs('small_office_room3_1x1gu');
+    assert.ok(maya.length >= 1);
+    for (const c of maya) assert.equal(isWalkToChair(c), false, 'Maya\'s chair keeps its old behaviour');
 });

@@ -18,7 +18,8 @@ const { createRouteStub } = await import('./fixtures/social_deduction/route-stub
 // ---- T3: import every new module in a bare context ---------------------------------------------------
 const keysBefore = Object.keys(globalThis).sort().join();
 const writerUrl = dataUrl(read('systems/global-writer.js'));
-const condUrl = dataUrl(read('utils/global-condition.js'));
+const condUrl = dataUrl(read('utils/global-condition.js')
+    .split("'./parse-literal.js'").join(`'${dataUrl(read('utils/parse-literal.js'))}'`));
 const evalUrl = dataUrl(read('systems/social-deduction.js'));
 const stringsUrl = dataUrl(read('systems/deduction-strings.js'));
 const idleUrl = dataUrl(read('systems/player-idle.js'));

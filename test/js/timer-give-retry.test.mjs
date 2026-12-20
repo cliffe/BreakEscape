@@ -28,7 +28,8 @@ const actionsUrl = dataUrl(readFileSync(join(js, 'systems/apply-actions.js'), 'u
     .split("'./social-intel.js'").join(`'${dataUrl('export function grantFact() {} export function readyToastText() { return ""; } export function readyToastTitle() { return ""; }')}'`));
 const { applyActions } = await import(actionsUrl);
 const dispatcherSrc = readFileSync(join(js, 'ui/scenario-timer-dispatcher.js'), 'utf8')
-    .split("'../systems/apply-actions.js'").join(`'${actionsUrl}'`);
+    .split("'../systems/apply-actions.js'").join(`'${actionsUrl}'`)
+    .split("'../utils/parse-literal.js'").join(`'${dataUrl(readFileSync(join(js, 'utils/parse-literal.js'), 'utf8'))}'`);
 const { ScenarioTimerDispatcher } = await import(dataUrl(dispatcherSrc));
 // The real strict evaluator for action conditions (it publishes window.evaluateActionCondition)
 await import(join(js, 'utils/global-condition.js'));

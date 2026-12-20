@@ -28,7 +28,7 @@ if (mode === 'ca12') {
     step(run + ':click', { r: await ev(t => window.__test.minigame.clickText(t), 'Not to worry') });
     // the story ends, 1 s later the finish runs
     const seen = [];
-    for (let i = 0; i < 16; i++) { await sleep(500); seen.push({ ms: Date.now() - t0, card: await card(), open: !!(await ev(() => window.MinigameFramework.currentMinigame?._pretext)), over: await ev(() => /press ESC/.test(document.body.innerText)) }); }
+    for (let i = 0; i < 16; i++) { await sleep(500); seen.push({ ms: Date.now() - t0, card: await card(), open: !!(await ev(() => window.MinigameFramework.currentMinigame?._pretext)), over: await ev(() => /ESC to (close|exit)/.test(document.body.innerText)) }); }
     step(run + ':during', { seen: seen.filter((_, i) => i % 2 === 0) });
     await L.shot(run + '_1_while_held');
     if (run === 'held') { await ev(() => { window.__held = false; }); const t1 = Date.now(); await waitFor(card, 5000); step('held:released', { cardAfterMs: Date.now() - t1, card: await card() }); }

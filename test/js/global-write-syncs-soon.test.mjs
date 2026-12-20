@@ -20,11 +20,12 @@ const copy = (src, name, fix = (s) => s) => writeFileSync(join(dir, name), fix(r
 const toMjs = (s) => s.replace(/'\.\/(api-client|config)\.js'/g, "'./$1.mjs'");
 copy('systems/global-writer.js', 'global-writer.mjs');
 copy('systems/npc-events.js', 'npc-events.mjs');
-copy('utils/global-condition.js', 'global-condition.mjs');
+copy('utils/parse-literal.js', 'parse-literal.mjs');
+copy('utils/global-condition.js', 'global-condition.mjs', (s) => s.replace("'./parse-literal.js'", "'./parse-literal.mjs'"));
 copy('systems/scenario-triggers.js', 'scenario-triggers.mjs',
     (s) => s.replace("'../utils/global-condition.js'", "'./global-condition.mjs'").replace("'./global-writer.js'", "'./global-writer.mjs'"));
 copy('ui/scenario-timer-dispatcher.js', 'scenario-timer-dispatcher.mjs',
-    (s) => s.replace("'../systems/apply-actions.js'", "'./stub-apply-actions.mjs'"));
+    (s) => s.replace("'../systems/apply-actions.js'", "'./stub-apply-actions.mjs'").replace("'../utils/parse-literal.js'", "'./parse-literal.mjs'"));
 writeFileSync(join(dir, 'stub-apply-actions.mjs'), 'export const applyActions = () => {};\n');
 copy('config.js', 'config.mjs');
 copy('api-client.js', 'api-client.mjs', toMjs);

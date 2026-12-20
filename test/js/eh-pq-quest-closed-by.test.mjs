@@ -13,7 +13,7 @@ const here = dirname(fileURLToPath(import.meta.url));
 const js = join(here, '../../public/break_escape/js');
 const dir = mkdtempSync(join(tmpdir(), 'eh-pq-quest-closed-by-'));
 writeFileSync(join(dir, 'package.json'), '{"type":"module"}\n');
-for (const rel of ['systems/social-deduction.js', 'systems/deduction-strings.js', 'utils/global-condition.js',
+for (const rel of ['systems/social-deduction.js', 'systems/deduction-strings.js', 'utils/global-condition.js', 'utils/parse-literal.js',
     'minigames/intel-board/deduction-model.js', 'minigames/intel-board/deduction-view.js',
     'minigames/intel-board/deduction-icon-view.js', 'minigames/intel-board/icon-art.js', 'utils/npc-headshot.js',
     'systems/doom-model.js', 'minigames/framework/base-minigame.js', 'minigames/framework/social-overlay.js', 'ui/modal-stack.js',

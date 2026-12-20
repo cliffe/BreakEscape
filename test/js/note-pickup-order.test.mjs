@@ -36,7 +36,8 @@ put('ui/info-label.js', 'export function setHudLabel() {} export function clearH
 for (const rel of ['systems/forced-minigame-guard.js', 'systems/consumables.js', 'systems/inventory.js']) copy(rel);
 
 // interactions.js (real), its other imports stubbed
-const condText = readFileSync(join(js, 'utils/conditional-text.js'), 'utf8');
+const condText = readFileSync(join(js, 'utils/conditional-text.js'), 'utf8')
+    .replace("'./parse-literal.js'", `'${pathToFileURL(join(js, 'utils/parse-literal.js')).href}'`);
 const reqHint = readFileSync(join(js, 'systems/requires-item-hint.js'), 'utf8')
     .split("'../utils/conditional-text.js'").join(`'${dataUrl(condText)}'`);
 const stubs = {
@@ -86,6 +87,7 @@ for (const rel of ['utils/escape-html.js', 'utils/more-below.js', 'utils/compute
 put('systems/npc-los.js', readFileSync(join(js, 'systems/npc-los.js'), 'utf8'));
 put('systems/talk-busy.js', readFileSync(join(js, 'systems/talk-busy.js'), 'utf8'));
 put('minigames/phone-chat/phone-chat-speaker.js', readFileSync(join(js, 'minigames/phone-chat/phone-chat-speaker.js'), 'utf8'));
+put('utils/parse-literal.js', readFileSync(join(js, 'utils/parse-literal.js'), 'utf8'));
 copy('systems/npc-manager.js');
 
 const dom = new JSDOM('<!doctype html><body></body>', { pretendToBeVisual: true });
@@ -101,6 +103,7 @@ const { ContainerMinigame, returnToContainerAfterNotes } = cm;
 // ---- scripted world ----
 let order;           // what happened, in order
 let events;          // item_picked_up events
+let varEvents;       // names of global_variable_changed:* emits
 let posts;           // POST /inventory requests
 let plan;            // answers for the next POSTs: 'ok' | 'refuse' | 'throw' (last one repeats)
 let toasts;
@@ -114,6 +117,7 @@ function makeDispatcher() {
         on(name, cb) { listeners.set(name, [...(listeners.get(name) || []), cb]); },
         off(name, cb) { listeners.set(name, (listeners.get(name) || []).filter(f => f !== cb)); },
         emit(name, data) {
+            if (name.startsWith('global_variable_changed:')) varEvents.push(name);
             if (name.startsWith('item_picked_up')) { events.push({ name, data }); order.push(`event:${name}`); }
             (listeners.get(name) || []).slice().forEach(cb => cb(data));
         }
@@ -121,7 +125,7 @@ function makeDispatcher() {
 }
 
 function reset({ gameId = 7, answers = ['ok'] } = {}) {
-    order = []; events = []; posts = []; plan = [...answers]; toasts = [];
+    order = []; events = []; varEvents = []; posts = []; plan = [...answers]; toasts = [];
     refuseIds = new Set(); globalThis.__uiSoundLog = [];
     serverContents = [];
     dispatcher = makeDispatcher();
@@ -163,6 +167,7 @@ function reset({ gameId = 7, answers = ['ok'] } = {}) {
 }
 const settle = (ms = 20) => new Promise(r => setTimeout(r, ms));
 const notes = () => events.filter(e => e.name === 'item_picked_up:notes');
+const varEmits = (n) => varEvents.filter(e => e === 'global_variable_changed:' + n).length;
 
 const worldNote = (extra = {}) => ({
     objectId: 'n1', name: 'notes',
@@ -457,4 +462,86 @@ test('m3: the same mapping does not fire for a note whose add was refused', asyn
     handleObjectInteraction(worldNote());
     await settle(900);
     assert.equal(started.length, 0, JSON.stringify(started.map(a=>a.slice(0,2))));
+});
+
+// ---- one read, one setVariable: the container owns the read for its own clicks ----
+
+test('read once: a takeable container note emits its variable once (the container, not the hand-off too)', async () => {
+    reset();
+    const mg = await openContainer([VIEW(SETVAR)]);
+    await viewAndClose(mg, mg.contents[0]);
+    assert.equal(varEmits('rota_read'), 1);
+});
+
+test('read once: a non-takeable container note emits its variable once', async () => {
+    reset();
+    const mg = await openContainer([VIEW({ takeable: false, ...SETVAR })]);
+    await viewAndClose(mg, mg.contents[0]);
+    assert.equal(varEmits('rota_read'), 1);
+});
+
+test('read once: the same non-takeable container note read twice emits twice (no once-ever latch)', async () => {
+    reset();
+    for (let click = 1; click <= 2; click++) {
+        const mg = await openContainer([VIEW({ takeable: false, ...SETVAR })]);
+        await viewAndClose(mg, mg.contents[0]);
+        assert.equal(varEmits('rota_read'), click, `click ${click}`);
+    }
+});
+
+test('read once: a gameDisplay note with onRead emits once; with only onPickup it still emits once', async () => {
+    for (const [label, extra] of [['onRead', SETVAR], ['onPickup', { onPickup: { setVariable: { rota_read: true } } }]]) {
+        reset();
+        const closers = [];
+        window.gameDisplay = () => new Promise(res => closers.push(res));
+        const mg = await openContainer([VIEW({ readDisplay: 'gameDisplay', takeable: false, ...extra })]);
+        mg.handleInteractiveItem(mg.contents[0], slotEl());
+        await settle();
+        closers[0]?.();
+        await settle(250);
+        assert.equal(varEmits('rota_read'), 1, label);
+        delete window.gameDisplay;
+    }
+});
+
+test('read once: a non-takeable text_file in a container emits its onRead once', async () => {
+    reset();
+    const mg = await openContainer([{ type: 'text_file', id: 'tf1', name: 'readme.txt', text: 'hi', takeable: false, onRead: { setVariable: { txt_read: true } } }]);
+    mg.handleInteractiveItem(mg.contents[0], slotEl());
+    await settle();
+    assert.equal(varEmits('txt_read'), 1);
+});
+
+test('read once: a takeable text_file in a container emits once (takeItem route)', async () => {
+    reset();
+    document.body.insertAdjacentHTML('beforeend', '<div id="inventory-container"><div id="inventory-container-slots"></div></div>');
+    const mg = await openContainer([{ type: 'text_file', id: 'tf2', name: 'log.txt', text: 'hi', takeable: true, onRead: { setVariable: { txt2_read: true } } }]);
+    mg.handleInteractiveItem(mg.contents[0], slotEl());
+    await settle();
+    assert.equal(varEmits('txt2_read'), 1);
+});
+
+test('read once: a top-level minigameId item in a container emits its onRead once', async () => {
+    reset();
+    const mg = await openContainer([{ type: 'gadget', id: 'g1', name: 'Gadget', minigameId: 'some_game', takeable: false, ...SETVAR }]);
+    mg.handleInteractiveItem(mg.contents[0], slotEl());
+    await settle();
+    assert.equal(varEmits('rota_read'), 1);
+});
+
+test('read once: Open from the desktop transfer dialog (openFileInPlace) still fires once, from interactions', async () => {
+    reset();
+    const mg = await openContainer([{ type: 'text_file', id: 'tf3', name: 'open.txt', text: 'hi', takeable: false, onRead: { setVariable: { open_read: true } } }]);
+    mg.openFileInPlace(mg.contents[0]);
+    await settle();
+    assert.equal(varEmits('open_read'), 1);
+});
+
+test('read once: a world click on a non-takeable note fires on every click (twice for two)', async () => {
+    reset();
+    const s = worldNote({ takeable: false, ...SETVAR });
+    handleObjectInteraction(s);
+    handleObjectInteraction(s);
+    await settle();
+    assert.equal(varEmits('rota_read'), 2);
 });
