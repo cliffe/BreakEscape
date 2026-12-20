@@ -8,6 +8,8 @@ Talk to Dana at once and stay in the chat. About 5 seconds in, a text from Agent
 
 Once-only bark (bark-once-on-show): in the chat choose "Say the lock-down is on." (the Guard's once-only warning is raised, but held while the chat is open), then "Say you were wrong, stand it down." and close the chat. The warning is stale on release and must NOT be burned. Talk to Dana again, raise the lock-down again and close the chat: the Guard now says the warning, once. Raising it a third time stays silent.
 
+Presence bark earshot: the Long Hall is west of the Store. The Caller stands at the far west end. Enter from the Store and stay by the door: no bubble and no toast. Walk west until the Caller is on screen: the bubble shows once.
+
 ## Scenario Statistics
 
 | Metric | Value |
@@ -17,8 +19,8 @@ Once-only bark (bark-once-on-show): in the chat choose "Say the lock-down is on.
 | VM flag challenges | 0 |
 | Physical locks | 0 |
 | AND-gate convergences | 0 |
-| Rooms | 3 |
-| Puzzle graph nodes / edges | 3 / 2 |
+| Rooms | 4 |
+| Puzzle graph nodes / edges | 4 / 3 |
 | Story graph nodes / edges | 1 / 0 |
 
 ## Critical Path
@@ -76,11 +78,13 @@ flowchart TD
   test_room("Test Room")
   annex("Annex")
   store("Store")
+  long_hall("Long Hall")
 
   test_room --> annex
   test_room --> store
+  store --> long_hall
 
-  class test_room,annex,store room
+  class test_room,annex,store,long_hall room
   class node_start start
 ```
 
@@ -140,12 +144,14 @@ flowchart TD
   test_room("Test Room")
   annex("Annex")
   store("Store")
+  long_hall("Long Hall")
   aim_read_texts{{"Read the Texts"}}
 
   test_room --> annex
   test_room --> store
+  store --> long_hall
 
-  class test_room,annex,store room
+  class test_room,annex,store,long_hall room
   class aim_read_texts aim
   class node_start start
 ```
@@ -178,11 +184,13 @@ flowchart TD
   test_room("Test Room")
   annex("Annex")
   store("Store")
+  long_hall("Long Hall")
 
   test_room --> annex
   test_room --> store
+  store --> long_hall
 
-  class test_room,annex,store room
+  class test_room,annex,store,long_hall room
   class node_start start
 ```
 
@@ -214,24 +222,28 @@ flowchart TD
   test_room("Test Room")
   annex("Annex")
   store("Store")
+  long_hall("Long Hall")
   rc_obj1_1{"Instructions"}
   rc_npc_dana_2("Dana")
   rc_npc_guard_3("Guard")
   rc_npc_marshal_4("Marshal")
   rc_npc_agent_hax_5("Agent HaX")
   rc_npc_warden_6("Warden")
+  rc_npc_caller_7("Caller")
 
   test_room --> annex
   test_room --> store
+  store --> long_hall
   test_room --> rc_obj1_1
   test_room --> rc_npc_dana_2
   test_room --> rc_npc_guard_3
   test_room --> rc_npc_marshal_4
   test_room --> rc_npc_agent_hax_5
   annex --> rc_npc_warden_6
+  long_hall --> rc_npc_caller_7
 
-  class test_room,annex,store room
+  class test_room,annex,store,long_hall room
   class rc_obj1_1 item
-  class rc_npc_dana_2,rc_npc_guard_3,rc_npc_marshal_4,rc_npc_agent_hax_5,rc_npc_warden_6 npc
+  class rc_npc_dana_2,rc_npc_guard_3,rc_npc_marshal_4,rc_npc_agent_hax_5,rc_npc_warden_6,rc_npc_caller_7 npc
   class node_start start
 ```
