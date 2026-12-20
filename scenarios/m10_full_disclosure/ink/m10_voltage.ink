@@ -243,12 +243,12 @@ Voltage (Critical Mass): The shutter stays live until he says otherwise. Say wha
     Voltage (Critical Mass): I'm not going to argue with my own thumb. #delivery: flatly
     agent_0x99: I said at Albion it'd be waiting. It was.
     -> stand_down
-+ {casualty_sheet_read and not volt_missed and volt_talk == 0} [You check sums for a living. His casualty sheet is wrong.]
++ {(casualty_sheet_read or imran_sheet_explained) and not volt_missed and volt_talk == 0} [You check sums for a living. His casualty sheet is wrong.]
     ~ volt_talk = 1
     Voltage (Critical Mass): I know. I know my figures to one decimal place. This one's wrong by a thousand.
     Voltage (Critical Mass): I found it in March. I said nothing.
     -> escaped_menu
-+ {casualty_sheet_read and not volt_missed and volt_talk == 0} [People die whatever the sums say.]
++ {(casualty_sheet_read or imran_sheet_explained) and not volt_missed and volt_talk == 0} [People die whatever the sums say.]
     ~ volt_missed = true
     Voltage (Critical Mass): Don't tell me about sums.
     -> escaped_menu

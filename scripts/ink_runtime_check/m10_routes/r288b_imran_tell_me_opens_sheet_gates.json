@@ -1,0 +1,64 @@
+{
+ "steps": [
+  {
+   "note": "R5 R1 m14: 'I haven't read it yet. Tell me.' sets imran_sheet_explained and completes the casualty task, so every later check that asks whether the player knows the sheet accepts it as well as casualty_sheet_read."
+  },
+  {
+   "talk": "imran",
+   "picks": [
+    "I haven't read it yet"
+   ]
+  },
+  {
+   "expect": {
+    "imran_sheet_explained": true,
+    "casualty_sheet_read": false
+   }
+  },
+  {
+   "tasks": {
+    "read_the_casualty_sheet": "completed"
+   }
+  },
+  {
+   "talk": "imran",
+   "knot": "imran_menu",
+   "picks": [
+    "Give me a minute"
+   ]
+  },
+  {
+   "said": [
+    "Don't take long."
+   ]
+  },
+  {
+   "talk": "asante",
+   "picks": [
+    "A.A. in the margin"
+   ]
+  },
+  {
+   "said": [
+    "I corrected his sums."
+   ]
+  },
+  {
+   "expect": {
+    "asante_confirmed_sheet": true
+   }
+  },
+  {
+   "talk": "voltage",
+   "knot": "escaped_menu",
+   "picks": [
+    "You check sums for a living"
+   ]
+  },
+  {
+   "said": [
+    "I found it in March."
+   ]
+  }
+ ]
+}

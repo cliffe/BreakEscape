@@ -569,13 +569,13 @@ Dr Adrian Tesseract: Is the price worth paying?
     Dr Adrian Tesseract: I knew. #delivery: after a pause, conceding, quieter
     -> bridge_in
 // Scenario design R1 m4: the correction can be cited only by a player who read the sheet; otherwise slot 2 is a decoy.
-+ { casualty_sheet_read and not (margin_note_read or asante_confirmed_sheet) } [Someone corrected your sheet upwards, and you signed your old number under it.]
++ { (casualty_sheet_read or imran_sheet_explained) and not (margin_note_read or asante_confirmed_sheet) } [Someone corrected your sheet upwards, and you signed your old number under it.]
     ~ exchange_1 = "rebuttal"
     -> exch_1_sting ->
     -> first_landed ->
     Dr Adrian Tesseract: I signed it.
     -> bridge_in
-+ { not casualty_sheet_read and not (margin_note_read or asante_confirmed_sheet) } [Your figure's a guess dressed up as sums. Nobody can know that.]
++ { not (casualty_sheet_read or imran_sheet_explained) and not (margin_note_read or asante_confirmed_sheet) } [Your figure's a guess dressed up as sums. Nobody can know that.]
     ~ exchange_1 = "miss"
     -> exch_1_sting ->
     Dr Adrian Tesseract: I can. I did the sums. You didn't read them.

@@ -101,7 +101,7 @@ agent_0x99: His phone has his supplier's number on it. Let him go and it goes wi
     -> imran_taken
 + [Give me a minute.]
     // F7 m1: the sheet he pointed at is the better thing to spend the minute on.
-    {casualty_sheet_read:
+    {casualty_sheet_read or imran_sheet_explained:
         Imran Siddiqui: Don't take long. Somebody'll ask why I've stopped soldering.
     - else:
         Imran Siddiqui: Read the sheet over my bench first. Then decide. Somebody'll ask why I've stopped soldering.

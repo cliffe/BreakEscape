@@ -425,7 +425,7 @@ Narrator: Netherton comes down the line of vans with a tablet under his arm.
     Director Magnus Netherton: We followed Zero Day's share. Four buyers, and one of them was careless.
 }
 { imran_outcome == "talked_round" and imran_own:
-    Director Magnus Netherton: Imran's supplier is still out there. His number went home with him.
+    Director Magnus Netherton: Imran's supplier is still out there. Only Imran has the number.
 }
 // R36 (VM weave): HaX names the night's own technical arc once, for every ending that hears the numbers.
 { ending != "executed":

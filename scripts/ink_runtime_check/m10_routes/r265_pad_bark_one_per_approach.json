@@ -1,7 +1,7 @@
 {
  "steps": [
   {
-   "note": "PX R5 m1: the delayed first-attempt bark and the third-attempt row share pad_bark_done. A challenged guard plays neither; a three-attempt run through the third-attempt row sets the flag so the delayed row (which tests it at show time) is dropped."
+   "note": "PX R5 m1: the delayed first-attempt bark and the third-attempt row share pad_bark_done. A challenged guard plays neither; a three-attempt run through the third-attempt row sets the flag so the delayed row (which tests it when it fires) is dropped."
   },
   {
    "set": {
