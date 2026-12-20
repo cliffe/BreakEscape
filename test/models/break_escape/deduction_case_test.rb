@@ -283,10 +283,11 @@ module BreakEscape
       assert_equal [], hidden.send(:deduction_closed_cells)
       assert_not hidden.send(:deduction_client_case).key?('quiet')
       told = named_wrong_game(disclosed: true)
-      assert_equal %w[c_a_said], told.send(:deduction_quiet_cells)
-      assert_equal %w[c_a_said], told.send(:deduction_closed_cells), 'its only route is the closed npc one'
-      assert_equal %w[c_a_said], told.send(:deduction_client_case)['closedCells']
-      assert_equal %w[c_a_said], named_wrong_game(disclosed: false, reveal: 'now').send(:deduction_quiet_cells), 'reveal now tells the grade at once'
+      # c_b_closed's only route is also an npc route on the witness, so both cells are shut
+      assert_equal %w[c_a_said c_b_closed], told.send(:deduction_quiet_cells)
+      assert_equal %w[c_a_said c_b_closed], told.send(:deduction_closed_cells), 'their only routes are the closed npc one'
+      assert_equal %w[c_a_said c_b_closed], told.send(:deduction_client_case)['closedCells']
+      assert_equal %w[c_a_said c_b_closed], named_wrong_game(disclosed: false, reveal: 'now').send(:deduction_quiet_cells), 'reveal now tells the grade at once'
     end
 
     test 'quiet cells: without wrongNameClosesTalk a wrong naming closes nothing' do
@@ -298,9 +299,9 @@ module BreakEscape
     test 'quiet cells: a cell with one closed route and one open route is quiet but not closed' do
       mutate = ->(facts) { facts['c_a_said']['deduction']['routes'] << { 'via' => 'object', 'id' => 'desk', 'place' => 'the desk' } }
       game = named_wrong_game(disclosed: true, mutate: mutate)
-      assert_equal %w[c_a_said], game.send(:deduction_quiet_cells)
-      assert_equal [], game.send(:deduction_closed_cells)
-      assert_not game.send(:deduction_client_case).key?('closedCells')
+      assert_equal %w[c_a_said c_b_closed], game.send(:deduction_quiet_cells)
+      assert_equal %w[c_b_closed], game.send(:deduction_closed_cells), 'c_a_said still has its desk route'
+      assert_equal %w[c_b_closed], game.send(:deduction_client_case)['closedCells']
     end
 
     test 'quiet cells: listing them writes no claim log line, the claim path still does' do
