@@ -163,15 +163,15 @@ Agent HaX: But you did. And those people will never know how close they came.
 // ================================================
 
 === evidence_review ===
-Agent HaX: Let's review what you recovered.
-
-Agent HaX: But first, the way you got there matters. You got onto their operative's account, escalated to the infrastructure account running Operation Shatter, and pulled its keys.
+Agent HaX: The way you got there matters. You got onto their operative's account, escalated to the infrastructure account running Operation Shatter, and pulled its keys.
 
 {player_launched_attack:
     Agent HaX: That chain is what will convict him.
 - else:
     Agent HaX: That's the chain that stopped this.
 }
+
+Agent HaX: Now, what you recovered.
 
 {found_casualty_projections && found_target_database:
     -> evidence_complete
@@ -401,7 +401,7 @@ Agent HaX: You had the authority. The operation succeeded. I'm noting the loss.
     {player_launched_attack:
         Agent HaX: The attack went through and Maya is gone. That's two losses. Hold both of them.
     - else:
-        Agent HaX: And it did. Keep that in proportion: you stopped 42 to 85 people from dying.
+        Agent HaX: And it did. Keep that in proportion: you stopped the deaths in those projections.
         Agent HaX: But we lost Maya's intelligence. That gap shows up in the next mission.
     }
     -> kevin_frame_discussion
@@ -437,7 +437,7 @@ Agent HaX: You had the authority. The operation succeeded. I'm noting the loss.
     {player_launched_attack:
         Agent HaX: The attack still went through. Both things are true: Kevin's removal was costly, and we still failed the people in those projections.
     - else:
-        Agent HaX: You stopped something that would have killed 42 to 85 people. Keep that in perspective.
+        Agent HaX: You stopped something that would have killed people. Keep that in perspective.
     }
     -> security_audit_review
 
@@ -475,13 +475,13 @@ Agent HaX: That was risky. If he'd panicked, if Derek had noticed...
 + [He deserved to know]
     {
     - kevin_advice == "calm":
-        Agent HaX: He did. He kept his head down, and when investigators found Derek's fake logs, Kevin walked them through every forgery. His career is intact.
+        Agent HaX: He did. He kept his head down. When investigators find Derek's fake logs, Kevin will be able to walk them through every forgery.
     - kevin_advice == "document":
-        Agent HaX: He did. He wrote everything down that afternoon. When the forged logs surfaced, his timeline was already with a lawyer.
+        Agent HaX: He did. He wrote everything down this afternoon. When the forged logs surface, his timeline will already be with a lawyer.
     - else:
-        Agent HaX: He did. When the forged logs surfaced, he was ready for them.
+        Agent HaX: He did. When the forged logs surface, he'll be ready for them.
     }
-    Agent HaX: His life isn't ruined. Because you took five minutes to be decent.
+    Agent HaX: His life won't be ruined. Because you took five minutes to be decent.
     -> kevin_outcome_positive
 + [I couldn't just let Derek destroy him]
     Agent HaX: You're right. Kevin didn't ask to be part of this. He helped you because he's a good person.
@@ -761,7 +761,7 @@ Agent HaX: He's not cooperating. Fanatics rarely do.
 {player_launched_attack:
     Agent HaX: He'll spend decades in prison explaining why the people who died were acceptable losses for his ideology.
 - else:
-    Agent HaX: He'll spend decades in prison explaining why 42 to 85 deaths would have been "educational."
+    Agent HaX: He'll spend decades in prison explaining why 42 to 85 deaths would have been 'educational.'
 }
 
 + [Will the charges stick?]
@@ -938,7 +938,7 @@ Agent HaX: Whoever they are, they've built an organisation of fanatics.
     {player_launched_attack:
         Agent HaX: Today, ENTROPY showed what they're willing to do. We know the cost now. We don't let it happen again.
     - else:
-        Agent HaX: Today, you stood between ENTROPY and the 42 to 85 people they'd sacrifice.
+        Agent HaX: Today, you stood between ENTROPY and the people they'd sacrifice.
     }
     -> mission_end
 

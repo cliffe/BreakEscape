@@ -204,7 +204,7 @@ Kevin Park: I've set up a Kali Linux workstation in there for you. Use it for th
 + [I'll keep investigating. Thanks for the help.]
     Kevin Park: No problem. And seriously, if you find anything, let me know. I need to know I'm not going crazy.
     #exit_conversation
-    -> hub
+    -> start
 
 // ================================================
 // GET LOCKPICKS

@@ -197,29 +197,13 @@ But no one actually DEMONSTRATES it. No one shows what happens when you target h
 
 We're going to prove, conclusively, undeniably, that digital trust is a lie. That every message you receive could be fake. That nothing is secure.
 
-+ [By killing innocent people.]
-    -> evil_monologue_part2
++ [Forty-two to eighty-five dead. You call that education?]
+    -> evil_monologue_part3
 + [You're just terrorists with a philosophy degree.]
-    -> evil_monologue_part2
+    -> derek_final_philosophy
 + [Stop talking. This is over.]
     -> confrontation_choice
 + [I'm not here to debate philosophy with you.]
-    -> confrontation_choice
-
-=== evil_monologue_part2 ===
-The people we picked believe any alert that looks official. They forward before they read.
-
-They're not innocent. They're negligent. They've outsourced their critical thinking to systems that can be manipulated.
-
-We're teaching them, all of them, that trust is dangerous. Verify everything. Question everything. Or die.
-
-+ [Some of them WILL die. That's murder.]
-    -> evil_monologue_part3
-+ [Who signed off on this? The Architect?]
-    -> architect_reference
-+ [Enough. I've heard enough.]
-    -> confrontation_choice
-+ [You don't get to finish that sentence.]
     -> confrontation_choice
 
 // ================================================
@@ -292,7 +276,7 @@ But know this. Even if you stop Operation Shatter here, the idea doesn't die. Th
 + [I'm exposing everything publicly. Let the world see what you are.]
     ~ final_choice = "expose"
     -> choice_expose
-+ [You know it's over. Drop the device. Surrender.]
++ {found_casualty_projections} [You know it's over. Drop the device. Surrender.]
     ~ final_choice = "surrender"
     -> choice_surrender
 
@@ -479,7 +463,6 @@ But hear me: ENTROPY doesn't end with me. The Architect planned for this.
 #set_global:derek_confronted:true
 #set_global:derek_surrendered:true
 #give_item:launch-device
-#remove_npc
 #exit_conversation
 Narrator: Derek's hands are empty. SAFETYNET backup is called. The launch device is yours.
 -> END
