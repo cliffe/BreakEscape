@@ -184,7 +184,9 @@ Maya Chen: Derek's the operations lead. He built the target lists, wrote the fak
 + [I need to keep investigating]
     #exit_conversation
     Maya Chen: Be careful. Derek's paranoid. If he suspects you're onto him, he won't just walk away.
-    -> hub
+    // Ends the story (not -> hub): -> hub ran on to the hub choices in the same step, so the reopen
+    // showed this goodbye as its recap (same shape as Kevin's A31). A finished story restarts at start, which greets.
+    -> DONE
 
 // ================================================
 // PATRICIA STORY
@@ -219,9 +221,7 @@ Maya Chen: They didn't even let her take her briefcase. It's still in her office
 === tactical_advice ===
 {maya_away: -> not_here}
 ~ maya_settled = false
-Maya Chen: Derek's office and the server room. Derek notices who goes where, so don't hang around.
-
-Maya Chen: Patricia was piecing this together before they got rid of her. Whatever she found might still be here somewhere.
+Maya Chen: Derek notices who goes where, so don't hang around.
 
 + [That's a lot to do]
     Maya Chen: Operation Shatter launches Sunday. We don't have much time.
@@ -230,4 +230,5 @@ Maya Chen: Patricia was piecing this together before they got rid of her. Whatev
     #exit_conversation
     Maya Chen: Good luck. And... thank you. For coming.
     Maya Chen: I was starting to think no one cared about stopping this.
-    -> hub
+    // Same goodbye shape as the hub close: -> DONE so a reopen greets.
+    -> DONE

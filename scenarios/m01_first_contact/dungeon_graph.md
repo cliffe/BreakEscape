@@ -9,7 +9,7 @@ Infiltrate Viral Dynamics Media to investigate suspected ENTROPY operations. Gat
 | Metric | Value |
 |---|---|
 | Story aims | 10 |
-| Total tasks | 29 (5 optional) |
+| Total tasks | 30 (5 optional) |
 | VM flag challenges | 4 |
 | Physical locks | 13 |
 | AND-gate convergences | 3 |

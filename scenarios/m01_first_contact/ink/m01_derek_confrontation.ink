@@ -20,6 +20,7 @@ VAR architect_letter_taken = false // Synced scenario global (A8): true once the
 
 // Entropy archive access — true once player reads ENTROPY Network Architecture
 VAR entropy_reveal_read = false
+VAR m01_derek_walk_seen = false // Synced scenario global: Derek's walk-on twin was seen in the main office
 
 // VM flags — still tracked for debrief scoring, not used as confrontation gate
 VAR ssh_flag_submitted = false
@@ -45,7 +46,7 @@ VAR sudo_flag_submitted = false
 // confront_derek is NOT completed here: opening the confrontation is not the confrontation.
 // Each outcome sets derek_confronted, and the scenario's mapping on that global completes the task.
 
-Still auditing? You've been busy.
+{m01_derek_walk_seen: I said I'd want to know why you were in my server room. | Still auditing? You've been busy.}
 
 I've been watching you, you know. The lockpicking. The server access. The files you've been copying.
 
