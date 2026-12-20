@@ -307,6 +307,27 @@ test('6. a new line a changed global prints comes with its tags once; the tail t
     assert.equal(again.result, null);
 });
 
+test('R1 S3. an identical tagged line between a changed opener and a changed closer does not re-fire its action tag', async () => {
+    const e = await env(compile(`VAR flag = false
+=== s ===
+{flag:
+  Boss: Opener. #speaker:npc
+}
+Boss: Middle. #give_item:key #speaker:npc
+{flag:
+  Boss: Closer. #set_global:seen:true
+}
++ [Ok] -> s
+`));
+    toChoices(e, 's');
+    e.gs.flag = true;
+    const r = reopen(e);
+    assert.equal(r.mode, 'changed');
+    assert.match(r.result.text, /Opener/); assert.match(r.result.text, /Closer/);
+    assert.equal(r.result.tags.some(t => /give_item/.test(t)), false, 'give_item ran when Middle was first shown');
+    assert.ok(r.result.tags.includes('set_global:seen:true'), 'the new closer keeps its own tag');
+});
+
 test('B1. an unrelated boolean flipped elsewhere is refreshed; one the knot writes only now is changed', async () => {
     const e = await env(base);
     toChoices(e, 'bool');

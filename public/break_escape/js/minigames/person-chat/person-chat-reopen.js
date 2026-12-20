@@ -648,9 +648,15 @@ function refreshCore({ npcId, story, engine, savedJson, isGlobal, isReadOnly }) 
         sameStep(N.steps[N.steps.length - 1 - q], B.steps[B.steps.length - 1 - q])) q++;
     const fresh = N.steps.slice(p, N.steps.length - q);
     const texts = fresh.map(st => st.text.trim()).filter(Boolean);
+    // Prefix/suffix trimming leaves an identical step that sits between two changed ones in `fresh`
+    // (conditional opener, tagged line, conditional close). Its text is a repeat but its action tags
+    // (give_item, complete_task, unlock, set_global...) already ran: keep only presentation tags there.
+    const freshTags = st => (B.steps.some(b => sameStep(st, b))
+        ? st.tags.filter(t => PRESENTATION_RE.test(String(t).trim()))
+        : st.tags);
     const result = {
         text: texts.join('\n'),
-        tags: fresh.flatMap(st => st.tags),
+        tags: fresh.flatMap(freshTags),
         choices: mapChoices(story),
         canContinue: story.canContinue,
         hasEnded: false
