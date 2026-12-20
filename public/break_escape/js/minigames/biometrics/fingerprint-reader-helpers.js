@@ -19,6 +19,15 @@ export const FIELD_NOTES = [
 export const NO_SAMPLES_MESSAGE =
     "This reader needs a fingerprint. You haven't lifted any prints yet.";
 
+/**
+ * Text for the "no prints lifted yet" refusal. A lockable can set readerRefusalText in its scenario
+ * data to speak in the fiction; plain text only (the caller passes it to gameAlert as it does the default).
+ */
+export function noSamplesText(lockable) {
+    const custom = lockable?.scenarioData?.readerRefusalText;
+    return typeof custom === 'string' && custom.trim() ? custom : NO_SAMPLES_MESSAGE;
+}
+
 export function percent(quality) {
     return Math.round((Number(quality) || 0) * 100);
 }

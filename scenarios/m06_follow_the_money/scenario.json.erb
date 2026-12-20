@@ -868,6 +868,7 @@ architects_fund_document = "THE ARCHITECT'S FUND - STRATEGIC ALLOCATION\n\nCUSTO
     "minder_ko": false,
     "minder_challenged": false,
     "signing_record_found": false,
+    "signing_case_tried": false,
     "console_tripped": false,
     "console_warned": false,
     "at_console": false,
@@ -2034,6 +2035,13 @@ architects_fund_document = "THE ARCHITECT'S FUND - STRATEGIC ALLOCATION\n\nCUSTO
               "condition": "globalVars.irina_exec_badge_given !== true",
               "onceOnly": false,
               "setGlobal": { "exec_reader_refused": true }
+            },
+            {
+              "_comment": "M14 (PX R3): latch that the player has tried Satoshi's signing case (any scan, with or without a lift), so HaX's opt-in case hint waits until then. Appended last (index rule).",
+              "eventPattern": "biometric_scan",
+              "condition": "data.targetId === 'satoshi_signing_case'",
+              "onceOnly": true,
+              "setGlobal": { "signing_case_tried": true }
             }
           ]
         },
@@ -3318,6 +3326,7 @@ architects_fund_document = "THE ARCHITECT'S FUND - STRATEGIC ALLOCATION\n\nCUSTO
           "lockType": "biometric",
           "requires": "Satoshi Nakamoto II",
           "requiresSample": true,
+          "readerRefusalText": "The reader stays red. It's enrolled to one thumb, and you've no lift of his.",
           "observations": "A slim aluminium case on the desk with a thumb reader in the lid. It holds the hardware device he signs releases with. Only one thumb opens it.",
           "puzzle_graph_role": "container",
           "puzzle_graph_optional": true,
