@@ -959,7 +959,7 @@
                 },
                 {
                   "bark": "Derek's sending us home. Says the auditors want the floor to themselves.",
-                  "delayMs": 1500,
+                  "delayMs": 9000,
                   "walkOut": {
                     "to": "reception_area"
                   },
@@ -1108,7 +1108,7 @@
               },
               "position": {
                 "x": 8,
-                "y": 2
+                "y": 3
               },
               "storyPath": "scenarios/m01_first_contact/ink/m01_derek_walkon.json",
               "displayName": "Derek Lawson",
@@ -1123,15 +1123,15 @@
                   "walkIn": {
                     "to": {
                       "x": 1,
-                      "y": 2
+                      "y": 3
                     },
                     "from": {
                       "x": 8,
-                      "y": 2,
+                      "y": 3,
                       "room": "main_office_area"
                     }
                   },
-                  "delayMs": 2200,
+                  "delayMs": 600,
                   "onceOnly": true,
                   "condition": "globalVars.server_room_entered === true && !globalVars.derek_confronted && !globalVars.derek_fight_triggered && !globalVars.m01_floor_cleared && !globalVars.m01_derek_walk_done && !globalVars.m01_break_room_visited",
                   "setGlobal": {
