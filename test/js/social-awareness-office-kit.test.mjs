@@ -313,7 +313,7 @@ test('kit conformance: pools, quiet gate, mappings and kiosk text in every shell
 // _comment: engine-ignored note, used by retired-in-place slots that keep later once-only indices.
 // A3 slip scenes: these shells gate the 45 s tail on a caught key and add a 75 s tail_slip timer for the slip run
 const SLIP_TAIL = new Set(['ca02', 'ca09', 'ca10', 'ca13']);   // A3 genrearm: ca10 joined, then ca13 (t_tail_slip, 75 s)
-const ALLOWED_MAPPING_FIELDS = ['_comment', 'eventPattern', 'condition', 'onceOnly', 'delayMs', 'setGlobal', 'bark', 'knot', 'targetKnot', 'needs', 'patrolOverride', 'setVisible', 'walkIn', 'walkOut', 'whenPerceivable', 'whenInView', 'fireDuringMinigame', 'askCue', 'askCueMs', 'askCueUntil', 'askCueQuiet', 'askCueAwayGlobal', 'askCueAwayPx', 'unlockTask', 'unlockAim', 'completeTask', 'skipTask'];
+const ALLOWED_MAPPING_FIELDS = ['_comment', 'eventPattern', 'condition', 'onceOnly', 'delayMs', 'setGlobal', 'bark', 'knot', 'targetKnot', 'needs', 'patrolOverride', 'setVisible', 'walkIn', 'walkOut', 'whenPerceivable', 'whenInView', 'fireDuringMinigame', 'applyOnShow', 'askCue', 'askCueMs', 'askCueUntil', 'askCueQuiet', 'askCueAwayGlobal', 'askCueAwayPx', 'unlockTask', 'unlockAim', 'completeTask', 'skipTask'];
 // Bark gates. The ask bark (a targetKnot bark on there, and its game_loaded re-arm copy) does not read kit_quiet in a
 // shell with the done backstop: reopening and closing the debrief sets kit_quiet false, which would drop the ask.
 // It reads !done and an empty choice instead. A follow-through bark on the answer reads !done and may keep or drop
@@ -404,7 +404,8 @@ test('kit chain: a bark\'s condition never reads a global its own mapping sets (
     for (const { m, who } of allKitMappings(sc)) {
       if (!m.bark) continue;
       barks += 1;
-      const own = Object.keys(m.setGlobal || {});
+      // applyOnShow sets the latch when the line shows and counts it as the line's own write (README, applyOnShow)
+      const own = m.applyOnShow === true ? [] : Object.keys(m.setGlobal || {});
       const clash = globalsRead(m.condition).filter((g) => own.includes(g));
       assert.deepEqual(clash, [], `${name}: ${who} bark on ${m.eventPattern} reads ${clash} which its own mapping sets`);
     }
