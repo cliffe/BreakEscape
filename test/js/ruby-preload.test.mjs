@@ -8,6 +8,7 @@ import { spawn, spawnSync } from 'node:child_process';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { tmpdir } from 'node:os';
+import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { rubySync, serverPids, stats } from './helpers/ruby-preload.mjs';
 import { plainRubyEnv } from './helpers/plain-ruby-env.mjs';
 
@@ -73,6 +74,40 @@ test('a failing case does not hide the next one', { skip }, () => {
   assert.equal(good.stdout, 'case two ran\n');
 });
 
+test('an exception ends the case as ruby -e does: output flushed, at_exit run, signals kept', { skip }, () => {
+  same(`${REQ}puts 'printed first'; raise 'boom'`);
+  same(`${REQ}at_exit { puts 'at_exit ran' }; raise ArgumentError, 'x'`);
+  same(`${REQ}raise Interrupt`);
+  same(`${REQ}Process.kill(:TERM, $$); sleep 1`);
+});
+
+// Known differences, which no converted test relies on (each would also fail with RUBY_PRELOAD=0): __dir__ is
+// "." rather than nil, so require_relative works from the working directory, and a backtrace the script reads itself says <compiled> and has the server's frames.
+test('the script is read in the locale encoding, as ruby -e reads it', { skip }, () => {
+  same(`${REQ}p 'é'.encoding`);
+  same(`${REQ}p 'é'`, { env: { ...plainRubyEnv(), LANG: 'C', LC_ALL: 'C' } });
+});
+
+test('the suite\'s own environment (bin/test-js RUBYOPT, bundler) still goes warm', { skip }, () => {
+  same(`${REQ}puts ENV['RUBYOPT'].to_s.length >= 0`, { env: process.env });
+  same(`${REQ}raise 'under the suite env'`, { env: process.env });
+});
+
+test('anything printed while the validator loads sends the calls to real spawns', { skip }, () => {
+  const noisy = join(mkdtempSync(join(tmpdir(), 'p8-noise-')), 'noise.rb');
+  writeFileSync(noisy, "warn 'printed at load time'\n");
+  const env = { ...plainRubyEnv(), RUBYOPT: `-r${noisy}` };
+  const r = same(`${REQ}puts 'ran'`, { env }, { warm: false });
+  assert.match(r.stderr, /printed at load time/);
+  same(`${REQ}puts 'ran again'`, { env }, { warm: false });
+});
+
+test('a script that loads a validator part first, or a ruby that cannot start, gets a real spawn', { skip }, async () => {
+  same(`require ${JSON.stringify(join(root, 'scripts/validate_social.rb'))}\n${REQ}puts 'order'`, {}, { warm: false });
+  same(`${REQ}puts 'no ruby'`, { env: { ...plainRubyEnv(), PATH: '/nonexistent' } }, { warm: false });
+  await new Promise((r) => setTimeout(r, 100)); // the failed server spawn reports its error after the call returns
+});
+
 test('output over maxBuffer fails as spawnSync does (ENOBUFS)', { skip }, () => {
   // Whether spawnSync also kills the child (status null, SIGTERM) depends on timing; the error is what tests see.
   const opts = { ...base(), maxBuffer: 1024 };
@@ -105,7 +140,7 @@ test('a server that dies is replaced by real spawns, with the right result', { s
   assert.equal(r.stdout, 'still right\n');
 });
 
-test('a server that dies during a call gives a real spawn\'s result, not a hang', { skip }, () => {
+test('a server that dies during a call gives a real spawn\'s result, not a hang', { skip }, async () => {
   // A dead server is not restarted, so this test takes its own (an extra LC_ variable is a new start-up key).
   const opts = { encoding: 'utf8', env: { ...plainRubyEnv(), LC_P8_PROBE: '1' } };
   const before = new Set(serverPids());
@@ -115,10 +150,14 @@ test('a server that dies during a call gives a real spawn\'s result, not a hang'
   // Kill it while the next call is waiting on it; spawn returns at once and the kill runs while this call blocks.
   spawn('sh', ['-c', `sleep 0.5; kill -9 ${pid}`], { detached: true, stdio: 'ignore' }).unref();
   const coldBefore = stats.cold;
-  const r = rubySync(['-e', `${REQ}sleep 2; puts 'finished'`], opts);
+  const ran = join(mkdtempSync(join(tmpdir(), 'p8-ran-')), 'ran');
+  const r = rubySync(['-e', `${REQ}sleep 2; File.write(${JSON.stringify(ran)}, 'x', mode: 'a'); puts 'finished'`], opts);
   assert.equal(r.status, 0);
   assert.equal(r.stdout, 'finished\n');
   assert.equal(stats.cold - coldBefore, 1, 'the case was re-run as a real spawn');
+  // The fork that was running the case goes with its server, so the case ran once, not twice at the same time.
+  await new Promise((res) => setTimeout(res, 500));
+  assert.equal(readFileSync(ran, 'utf8'), 'x');
 });
 
 test('the warm ruby goes away with its test process: normal exit, a crash, SIGTERM, SIGKILL', { skip }, async () => {

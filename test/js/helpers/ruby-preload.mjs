@@ -7,16 +7,18 @@
 // Anything outside that pattern goes to a real spawnSync, unchanged:
 //   - args other than exactly ['-e', script], or a script that does not require validate_scenario.rb;
 //   - options other than env, cwd, input, encoding and maxBuffer (a timeout, stdio, shell...);
-//   - a server that failed to start (a validator that does not load gives the real error), or died.
+//   - a script that requires another scripts/*.rb before validate_scenario.rb (it is checking load order);
+//   - a server that failed to start (a validator that does not load gives the real error), printed anything
+//     while loading the validator (a warning a real spawn would show in every case), or died.
 // A script that does not compile is exec'd as a real `ruby -e` by the server.
 //
 // RUBY_PRELOAD=0 turns it off (every call is a real spawn), for comparing results or if a train looks wrong.
 // RUBY_PRELOAD_STATS=1 prints how many calls went each way when the test process exits.
-// One server per interpreter environment (PATH, locale, RUBY*/GEM_*/BUNDLE* variables), because those
-// are fixed when ruby starts. It exits with the test process.
+// One server per interpreter environment (PATH, locale, RUBY*/GEM_*/BUNDLE*/BE_ISEQ_CACHE* variables), because
+// those are fixed when ruby starts. It exits with the test process.
 
 import { spawn, spawnSync } from 'node:child_process';
-import { closeSync, existsSync, mkdtempSync, openSync, readFileSync, rmSync, writeFileSync, writeSync, constants as fsc } from 'node:fs';
+import { closeSync, existsSync, mkdtempSync, openSync, readFileSync, rmSync, statSync, writeFileSync, writeSync, constants as fsc } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -35,7 +37,7 @@ const sleep = (ms) => Atomics.wait(sleeper, 0, 0, ms);
 // and RUBYLIB or -I may name relative paths, so then the working directory is part of the key too and the server
 // starts there. bin/test-js's own RUBYOPT (-r<absolute path to the iseq cache hook>) does not depend on it.
 const startupVar = (k) => k === 'PATH' || k === 'HOME' || k === 'LANG' || k.startsWith('LC_') || k.startsWith('RUBY')
-    || k.startsWith('GEM_') || k.startsWith('BUNDLE') || k === 'RBENV_VERSION';
+    || k.startsWith('GEM_') || k.startsWith('BUNDLE') || k === 'RBENV_VERSION' || k.startsWith('BE_ISEQ_CACHE');
 const cwdMatters = (env) => 'RUBYLIB' in env || Object.keys(env).some((k) => k.startsWith('BUNDLE'))
     || /bundler|-I|-r\s*[^\s/]/.test(env.RUBYOPT ?? '');
 const startupKey = (env, cwd) => JSON.stringify([cwdMatters(env) ? cwd : null,
@@ -48,17 +50,32 @@ export const serverPids = () => [...servers.values()].filter((s) => !s.dead).map
 
 // A server that died is a zombie until node reaps it, and node cannot reap while a call blocks it here, so
 // kill(pid, 0) alone would call it alive and the call would wait for ever. /proc says Z for a zombie.
+// Without /proc (macOS), ps gives the same state letter.
+const hasProc = existsSync('/proc/self/stat');
 function alive(pid) {
     try { process.kill(pid, 0); } catch (e) { if (e.code !== 'EPERM') return false; }
+    if (!hasProc) return !/^Z/.test(spawnSync('ps', ['-o', 'stat=', '-p', String(pid)], { encoding: 'utf8' }).stdout ?? '');
     try { return readFileSync(`/proc/${pid}/stat`, 'utf8').replace(/^.*\) /s, '')[0] !== 'Z'; } catch { return true; }
+}
+
+// The server leads its own process group, so a case still running in a fork goes with it.
+function killServer(s) {
+    s.dead = true;
+    try { process.kill(-s.pid, 'SIGKILL'); } catch { /* gone */ }
 }
 
 function startServer(env, cwd) {
     const dir = mkdtempSync(join(tmpdir(), 'ruby-preload-'));
     spawnSync('mkfifo', [join(dir, 'req')]);
-    const child = spawn('ruby', [SERVER, dir, String(process.pid), PRELOAD], { env, stdio: 'ignore', cwd: cwdMatters(env) ? cwd : root });
+    // Anything the server prints while loading goes to these files; waitReady checks they are empty.
+    const out = openSync(join(dir, 'preload.out'), 'w');
+    const err = openSync(join(dir, 'preload.err'), 'w');
+    const child = spawn('ruby', [SERVER, dir, String(process.pid), PRELOAD],
+        { env, stdio: ['ignore', out, err], cwd: cwdMatters(env) ? cwd : root, detached: true });
+    closeSync(out); closeSync(err);
     child.unref();
-    const s = { dir, child, pid: child.pid, dead: !existsSync(join(dir, 'req')), seq: 0 };
+    const s = { dir, child, pid: child.pid, dead: !child.pid || !existsSync(join(dir, 'req')), seq: 0 };
+    child.on('error', () => { s.dead = true; }); // ruby not found: real spawns report it
     child.on('exit', () => { s.dead = true; });
     return s;
 }
@@ -66,8 +83,12 @@ function startServer(env, cwd) {
 function waitReady(s) {
     const until = Date.now() + STARTUP_MS;
     while (!s.ready && !s.dead) {
-        if (existsSync(join(s.dir, 'ready'))) { s.ready = true; break; }
-        if (existsSync(join(s.dir, 'failed')) || !alive(s.pid) || Date.now() > until) { s.dead = true; break; }
+        if (existsSync(join(s.dir, 'ready'))) {
+            s.ready = true;
+            if (statSync(join(s.dir, 'preload.out')).size || statSync(join(s.dir, 'preload.err')).size) killServer(s);
+            break;
+        }
+        if (existsSync(join(s.dir, 'failed')) || !alive(s.pid) || Date.now() > until) { killServer(s); break; }
         sleep(5);
     }
     return s.ready && !s.dead;
@@ -83,13 +104,15 @@ function serverFor(env, cwd) {
 process.on('exit', () => {
     if (process.env.RUBY_PRELOAD_STATS) process.stderr.write(`ruby-preload: ${stats.warm} warm, ${stats.cold} real spawns\n`);
     for (const s of servers.values()) {
-        try { if (alive(s.pid)) process.kill(s.pid, 'SIGKILL'); } catch { /* gone */ }
+        if (s.pid) killServer(s);
         try { rmSync(s.dir, { recursive: true, force: true }); } catch { /* best effort */ }
     }
 });
 
+// The first scripts/ file the script requires must be the validator: a script that requires one of its parts
+// first is checking that the part loads on its own, which a warm server cannot show.
 const requiresValidator = (script) => typeof script === 'string'
-    && /require(?:_relative)?\s*\(?\s*["'][^"']*scripts\/validate_scenario(?:\.rb)?["']/.test(script);
+    && /^validate_scenario(?:\.rb)?$/.test(/require(?:_relative)?\s*\(?\s*["'][^"']*scripts\/([^"']+)["']/.exec(script)?.[1] ?? '');
 
 function eligible(args, opts) {
     if (process.env.RUBY_PRELOAD === '0') return false;
@@ -104,11 +127,11 @@ function warmRun(s, script, opts, env) {
     if (opts.input !== undefined && opts.input !== null) { stdin = f('in'); writeFileSync(stdin, opts.input); }
     writeFileSync(f('json'), JSON.stringify({ script, env, cwd: opts.cwd ? resolve(opts.cwd) : process.cwd(), stdin }));
     let fd;
-    try { fd = openSync(join(s.dir, 'req'), fsc.O_WRONLY | fsc.O_NONBLOCK); } catch { s.dead = true; return null; }
+    try { fd = openSync(join(s.dir, 'req'), fsc.O_WRONLY | fsc.O_NONBLOCK); } catch { killServer(s); return null; }
     try { writeSync(fd, `${id}\n`); } finally { closeSync(fd); }
     let n = 0;
     while (!existsSync(f('status'))) {
-        if (++n % 20 === 0 && !alive(s.pid)) { s.dead = true; return null; }
+        if (++n % 20 === 0 && !alive(s.pid)) { killServer(s); return null; }
         sleep(n < 50 ? 1 : 5);
     }
     const st = JSON.parse(readFileSync(f('status'), 'utf8'));

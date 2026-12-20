@@ -17,6 +17,11 @@
 #
 # A script that does not compile is handed to a real `ruby -e` (exec in the child), so syntax errors read
 # exactly as they always have. The server exits when its parent (the node test process) goes away.
+#
+# Known differences from ruby -e: __dir__ is "." rather than nil (so require_relative resolves from the working
+# directory where ruby -e raises "cannot infer basepath"), and a backtrace the script reads itself (caller,
+# a rescued exception) says <compiled> for the top frame and goes on into this server's frames. An uncaught
+# exception's message is trimmed and relabelled to read exactly as ruby -e prints it.
 
 require 'json'
 
@@ -59,27 +64,28 @@ def run_child(dir, id, req)
   $stdin.reopen(req['stdin'] || File::NULL)
   STDOUT.reopen(out, 'w')
   STDERR.reopen(err, 'w')
+  STDERR.sync = true # as in a fresh ruby
   $0 = '-e'
   ARGV.replace([])
-  script = req['script']
+  # ruby -e reads its script in the locale's encoding (LANG is part of the server's key, so it matches the call's).
+  script = req['script'].dup.force_encoding(Encoding.find('locale'))
   begin
     iseq = RubyVM::InstructionSequence.compile(script, '-e', '-e', 1)
   rescue SyntaxError
-    exec('ruby', '-e', script)
+    exec('ruby', '-e', req['script'])
   end
   begin
     iseq.eval
-  rescue SystemExit
-    raise
-  rescue Exception => e # rubocop:disable Lint/RescueException -- report it the way ruby -e would
+  rescue Exception => e # rubocop:disable Lint/RescueException -- trim the server's frames, then re-raise
+    raise if e.is_a?(SystemExit)
+
     here = caller_locations(0).size
     bt = (e.backtrace || []).first([(e.backtrace || []).size - here, 1].max)
     # A compiled iseq's top frame is labelled <compiled>; ruby -e calls it <main>.
-    bt = bt.map { |l| l.start_with?('-e:') ? l.sub('<compiled>', '<main>') : l }
-    e.set_backtrace(bt)
-    STDERR.print e.full_message(highlight: false, order: :top)
-    STDERR.flush
-    exit! 1
+    e.set_backtrace(bt.map { |l| l.start_with?('-e:') ? l.sub('<compiled>', '<main>') : l })
+    # Leaving the fork block hands it to ruby's own top-level handling, as at the end of a ruby -e script:
+    # the same error message, at_exit handlers, flushed output, and death by the signal for a SignalException.
+    raise e
   end
 end
 
