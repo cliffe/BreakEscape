@@ -71,7 +71,12 @@ export function world({ locked = false, closed = false, annex = false, dockLoade
         isDormant: (id) => w.dormant.has(id),
         now: () => clock,
         wait: (ms) => { clock += ms; return Promise.resolve(); },
-        fade: (sprite, to) => { fades.push(to); sprite.alpha = to; return Promise.resolve(); }
+        // w.holdFades = true: a fade stays running until w.releaseFades() (a real fade takes WALK_FADE_MS)
+        fade: (sprite, to) => {
+            fades.push(to); sprite.alpha = to;
+            if (!w.holdFades) return Promise.resolve();
+            return new Promise(r => w.pendingFades.push(r));
+        }
     };
     const manager = {
         behaviors: new Map(),
@@ -83,6 +88,7 @@ export function world({ locked = false, closed = false, annex = false, dockLoade
     };
     const w = {
         emits, fades, rooms, pfm, npcs, npcManager, visibility, manager, loads, opened, view, player: null,
+        holdFades: false, pendingFades: [], releaseFades() { w.pendingFades.splice(0).forEach(r => r()); },
         dockLoadsOnRequest: true, dormant: new Set(), openedOpts: [], doorSprite,
         get syncs() { return syncs; },
         get clock() { return clock; },

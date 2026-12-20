@@ -71,11 +71,10 @@ test('guard: a hidden walk-in that reaches its timeout is cancelled, not placed 
     const b = w.addNpc('derek');
     const p = w.manager.walkNPCIn('derek', { from: 'dock' });
     await flush();
-    const before = { ...b.sprite.body.center };
     w.manager.setNPCVisible('derek', false);
     w.advance(WALK_DEFAULT_TIMEOUT_MS + 100); tick(w); await flush();
     assert.equal(await p, 'cancelled');
-    assert.deepEqual(b.sprite.body.center, before, 'not moved to the target');
+    assert.deepEqual(b.sprite.body.center, { x: 160, y: 160 }, 'sent home (m1), not left mid path');
     assert.equal(named(w, 'npc_arrived:derek').length, 0);
     assert.equal(b.sprite.visible, false);
 });
@@ -188,4 +187,174 @@ test('C: the instant branch logs its reason', async () => {
     try { assert.equal(await w.manager.walkNPCOut('derek', { to: 'dock' }), 'instant'); }
     finally { console.log = old; }
     assert.ok(lines.some(l => /hidden at once \(dormant room\)/.test(l)), lines.join('\n'));
+});
+
+// ── R1 fixes (M1, M2, m1, m2, m3, m4) ────────────────────────────────────────
+
+const HOME = { x: 160, y: 160 };
+
+test('M1: a hide on camera mid walk-in fades him out: cancelled at once, no arrival, hidden when the fade ends', async () => {
+    const w = world();
+    const b = w.addNpc('derek');
+    const p = w.manager.walkNPCIn('derek', { from: 'dock' });
+    await flush();
+    b.sprite.body.reset(200, 150);                      // squeezed into the hall, on camera
+    w.holdFades = true;
+    assert.equal(w.manager.cancelWalk('derek'), 'fading');
+    assert.equal(await p, 'cancelled', 'the walk ends at once, so a held line is dropped');
+    assert.equal(w.manager.walks.has('derek'), false);
+    assert.deepEqual(w.fades.slice(-1), [0], 'faded out');
+    assert.equal(b.sprite.visible, true, 'still on screen while the fade runs');
+    assert.equal(w.npcManager.isHiddenByMapping('derek'), true, 'recorded hidden at the cut');
+    assert.equal(named(w, 'npc_arrived:derek').length, 0);
+    w.releaseFades(); await flush();
+    assert.equal(b.sprite.visible, false, 'hidden once the fade is over');
+    assert.equal(named(w, 'npc_left:derek').length, 0, 'a walk-in has no npc_left');
+    assert.equal(named(w, 'npc_arrived:derek').length, 0);
+});
+
+test('M1: off camera the walk-in cancel is instant: cancelled, no fade', async () => {
+    const w = world();
+    const b = w.addNpc('derek');
+    const p = w.manager.walkNPCIn('derek', { from: 'dock' });
+    await flush();
+    const fadesBefore = w.fades.length;
+    assert.equal(w.manager.cancelWalk('derek'), 'cancelled');
+    assert.equal(await p, 'cancelled');
+    assert.equal(w.fades.length, fadesBefore);
+    assert.equal(b.sprite.visible, true, 'the caller (npc-manager) hides it');
+});
+
+test('m1: a cancelled walk-in leaves the body at home in its home room', async () => {
+    const w = world();
+    const b = w.addNpc('derek');
+    const p = w.manager.walkNPCIn('derek', { from: 'dock' });
+    await flush();
+    assert.equal(b.roomId, 'dock', 'spawned in the far room');
+    w.manager.cancelWalk('derek');
+    w.manager.setNPCVisible('derek', false);            // what npc-manager does next
+    await p;
+    assert.deepEqual(b.sprite.body.center, HOME);
+    assert.equal(b.roomId, 'hall');
+    assert.equal(w.npcs.get('derek').roomId, 'hall');
+});
+
+test('m1: after an on-camera cancel the body and room are home once the fade is over', async () => {
+    const w = world();
+    const b = w.addNpc('derek');
+    w.manager.walkNPCIn('derek', { from: 'dock' });
+    await flush();
+    b.sprite.body.reset(200, 150);
+    w.holdFades = true;
+    w.manager.cancelWalk('derek');
+    w.releaseFades(); await flush();
+    assert.deepEqual(b.sprite.body.center, HOME);
+    assert.equal(b.roomId, 'hall');
+});
+
+test('M1: a walk started during the fade is not hidden by the late finish', async () => {
+    const w = world();
+    const b = w.addNpc('derek');
+    w.manager.walkNPCIn('derek', { from: 'dock' });
+    await flush();
+    b.sprite.body.reset(200, 150);
+    w.holdFades = true;
+    w.manager.cancelWalk('derek');
+    w.holdFades = false;
+    w.manager.setNPCVisible('derek', true);             // something shows him again
+    w.releaseFades(); await flush();
+    assert.equal(b.sprite.visible, true);
+});
+
+test('m2: a hide during the walk-out exit search starts no leg and leaves him fading', async () => {
+    const w = world();
+    const b = w.addNpc('derek', { visible: true });
+    w.holdFades = true;
+    const p = w.manager.walkNPCOut('derek', { to: 'dock' });   // exit search pending (phase choosing)
+    assert.equal(w.manager.cancelWalk('derek'), 'fading');
+    await flush(); await flush();
+    assert.equal(b.moves.length, 0, 'no leg started behind the fade');
+    w.releaseFades();
+    assert.equal(await p, 'faded');
+    assert.equal(b.sprite.visible, false);
+    assert.equal(named(w, 'npc_left:derek').length, 1);
+});
+
+test('m3: a hostile walker is hidden at once on a walk-in cancel, never faded', async () => {
+    const w = world();
+    const b = w.addNpc('derek');
+    w.setHostile({ isNPCHostile: () => true, isNPCKO: () => false });
+    const p = w.manager.walkNPCIn('derek', { from: 'dock' });
+    await flush();
+    b.sprite.body.reset(200, 150);
+    w.holdFades = true;
+    assert.equal(w.manager.cancelWalk('derek'), 'cancelled');
+    assert.equal(await p, 'cancelled');
+    assert.equal(w.pendingFades.length, 0);
+});
+
+test('m3: a hostile walking out is hidden at once with npc_left, no fade', async () => {
+    const w = world();
+    const b = w.addNpc('derek', { visible: true });
+    w.setHostile({ isNPCHostile: () => true, isNPCKO: () => false });
+    w.holdFades = true;                                 // a hostile's own walk-out fades in place; a hide row must not wait for it
+    const p = w.manager.walkNPCOut('derek', { to: 'dock' });
+    await flush();
+    assert.equal(w.pendingFades.length, 1, 'fading in place');
+    assert.equal(w.manager.cancelWalk('derek'), 'left');
+    assert.equal(b.sprite.visible, false, 'hidden at once');
+    assert.equal(named(w, 'npc_left:derek').length, 1);
+    w.releaseFades();
+    await p; await flush();
+    assert.equal(named(w, 'npc_left:derek').length, 1, 'the late fade does not repeat it');
+});
+
+test('m3: a KO hostile is not treated as hostile (fades on camera)', async () => {
+    const w = world();
+    const b = w.addNpc('derek');
+    w.setHostile({ isNPCHostile: () => true, isNPCKO: () => true });
+    w.manager.walkNPCIn('derek', { from: 'dock' });
+    await flush();
+    b.sprite.body.reset(200, 150);
+    assert.equal(w.manager.cancelWalk('derek'), 'fading');
+});
+
+test('m4: after a hide that ends a walk-out out of view, npc_left runs once and nothing hides him again', async () => {
+    const w = world();
+    const b = w.addNpc('derek', { visible: true });
+    const m = withManager(w);
+    let hides = 0;
+    const real = w.manager.setNPCVisible.bind(w.manager);
+    w.manager.setNPCVisible = (id, v) => { if (v === false) hides++; real(id, v); };
+    m._setupEventMappings('derek', [{ eventPattern: 'room_entered:hall', cooldown: 0, setVisible: false }]);
+    const p = w.manager.walkNPCOut('derek', { to: 'dock' });
+    await flush();
+    w.view = FAR_VIEW;
+    window.eventDispatcher.emit('room_entered:hall', { roomId: 'hall' });
+    await p;
+    assert.equal(hides, 1, 'hideAndHome hid him; the mapping handler did not hide again');
+    assert.equal(named(w, 'npc_left:derek').length, 1);
+    assert.equal(b.sprite.visible, false);
+});
+
+test('M2: a walk-in that ends by timeout sets homePosition to the target', async () => {
+    const w = world();
+    const b = w.addNpc('derek');
+    b.homePosition = { x: 10, y: 10 };                  // stale: the original home
+    const p = w.manager.walkNPCIn('derek', { from: 'dock' });
+    await flush();
+    w.advance(WALK_DEFAULT_TIMEOUT_MS + 100); tick(w); await flush();
+    await p;
+    assert.deepEqual(b.sprite.body.center, HOME);
+    assert.deepEqual(b.homePosition, HOME);
+});
+
+test('M2: a walk-in spawned at its target (immediate finish) sets homePosition to the target', async () => {
+    const w = world();
+    const b = w.addNpc('derek');
+    b.homePosition = { x: 10, y: 10 };
+    const p = w.manager.walkNPCIn('derek', { from: { x: 5, y: 5 } });
+    await flush();
+    await p;
+    assert.deepEqual(b.homePosition, HOME);
 });

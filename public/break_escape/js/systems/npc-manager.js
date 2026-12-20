@@ -2459,8 +2459,10 @@ export default class NPCManager {
       // A walk-out on camera fades where it stands instead of blinking out; the fade hides it.
       const cut = !visible && typeof window.npcBehaviorManager.cancelWalk === 'function'
         ? window.npcBehaviorManager.cancelWalk(npcId) : null;
+      // 'fading': the walk's fade hides it. 'left': hideAndHome already hid it and emitted npc_left, so a
+      // second hide here could override an npc_left mapping that shows or walks it in.
       if (cut === 'fading') this.recordNpcVisibility(npcId, false, { persistOnly: true });
-      else window.npcBehaviorManager.setNPCVisible(npcId, visible);
+      else if (cut !== 'left') window.npcBehaviorManager.setNPCVisible(npcId, visible);
       console.log(`👁️ setVisible: ${npcId} → ${visible ? 'VISIBLE' : 'HIDDEN'}`);
     }
 

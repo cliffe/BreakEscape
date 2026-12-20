@@ -777,7 +777,11 @@ export function installNpcWalk(manager, env = {}) {
             sprite.setAlpha?.(0);
             E.fade(sprite, 1, WALK_FADE_MS);
         }
-        if (!target || dist(spawn, target) < 4) { finishIn(w, w.how); return; }
+        if (!target || dist(spawn, target) < 4) {
+            if (target) behavior.homePosition = { x: target.x, y: target.y };   // see onTimeout
+            finishIn(w, w.how);
+            return;
+        }
         w.phase = 'walking';
         w.resume = () => goTo(w, target.x, target.y, inGoOpts(w));
         w.resume();
@@ -884,6 +888,24 @@ export function installNpcWalk(manager, env = {}) {
         emit(`npc_left:${id}`, { npcId: id, to, how });
     }
 
+    /** Body back at home, in its home room, as hideAndHome leaves it (a cancelled walk-in stops mid path, in the spawn room). */
+    function sendHome(w) {
+        const { behavior, id } = w;
+        const home = homeWorld(id, behavior);
+        if (home && behavior.sprite) placeBody(behavior.sprite, home.x, home.y);
+        setRoom(w, w.homeRoom);
+        if (home) behavior.homePosition = { x: home.x, y: home.y };
+    }
+
+    /** The fade of a walk-in cancelled on camera is over: hide it, unless something showed it or started a walk meanwhile. */
+    function finishCancelledIn(w) {
+        const { behavior, id } = w;
+        if (walks.has(id) || !E.npcManager()?.isHiddenByMapping?.(id)) return;
+        manager.setNPCVisible(id, false);
+        if (behavior.sprite?.body) behavior.sprite.body.enable = false;
+        sendHome(w);
+    }
+
     function fadeOutAndEnd(w, how) {
         if (w.done || w.phase === 'fading') return;
         w.phase = 'fading';
@@ -900,6 +922,9 @@ export function installNpcWalk(manager, env = {}) {
         w.behavior.cancelMove?.();
         E.fade(sprite, 0, WALK_FADE_MS).then(() => hideAndHome(w, how));
     }
+
+    /** Over, or fading out (a hide cut the walk while an async exit search was running): start nothing more. */
+    const stopped = (w) => w.done || w.phase === 'fading';
 
     async function chooseExit(w, ov = {}) {
         const { opts, behavior } = w;
@@ -924,10 +949,10 @@ export function installNpcWalk(manager, env = {}) {
         for (const d of doors) {
             if (!fallback) fallback = d;
             const pass = await doorPassable(w, d);
-            if (w.done) return null;
+            if (stopped(w)) return null;
             if (!pass) continue;
             const ok = await ensureLoaded(d.far, w);
-            if (w.done) return null;
+            if (stopped(w)) return null;
             if (!ok) continue;
             if (pass === 'hook') openByHook(w, d);
             const p2 = E.pfm();
@@ -950,7 +975,7 @@ export function installNpcWalk(manager, env = {}) {
     }
 
     function beginOut(w, exit) {
-        if (w.done || !exit) return;
+        if (stopped(w) || !exit) return;
         if (exit.fadeInPlace) { fadeOutAndEnd(w, 'faded'); return; }
         startOutLeg(w, exit);
     }
@@ -1002,7 +1027,7 @@ export function installNpcWalk(manager, env = {}) {
                 return;
             }
             const exit = await chooseExit(w, { near: room, here: p, exclude: new Set(room !== w.homeRoom ? [w.homeRoom] : []), ignoreTo: true });
-            if (w.done) return;
+            if (stopped(w)) return;
             if (exit && !exit.fadeInPlace && exit.how === 'walked') {
                 log(`${w.id}: re-planning through the door to ${exit.farRoom} (${w.replans})`);
                 startOutLeg(w, exit);
@@ -1088,6 +1113,7 @@ export function installNpcWalk(manager, env = {}) {
         if (w.dir !== 'in' || !E.npcManager()?.isHiddenByMapping?.(w.id)) return false;
         log(`${w.id}: walk-in hidden by a mapping, cancelled (no arrival)`);
         w.behavior.cancelMove?.();
+        sendHome(w);
         endWalk(w, 'cancelled');
         return true;
     }
@@ -1100,16 +1126,33 @@ export function installNpcWalk(manager, env = {}) {
     function cancelWalk(id) {
         const w = walks.get(id);
         if (!w || w.done) return null;
-        if (w.dir === 'in') {
-            log(`${id}: walk-in cancelled by a hide (no arrival)`);
-            w.behavior.cancelMove?.();
-            endWalk(w, 'cancelled');
-            return 'cancelled';
-        }
-        if (w.phase === 'fading') return 'fading';
         const sprite = w.behavior.sprite;
         const p = bodyPos(w.behavior);
-        if (sprite?.visible && inView(p.x, p.y, sprite)) {
+        const hs = E.hostile();
+        // A hostile is hidden at once: setNPCVisible(false) calls off its attack and wind-up, and a fade would let them land
+        const hostile = !!(hs?.isNPCHostile?.(id) && !hs?.isNPCKO?.(id));
+        const onCamera = !hostile && sprite?.visible && inView(p.x, p.y, sprite);
+        if (w.dir === 'in') {
+            w.behavior.cancelMove?.();
+            endWalk(w, 'cancelled');   // no arrival, and the held line is dropped
+            if (onCamera) {
+                log(`${id}: walk-in cancelled by a hide on camera (no arrival), fading out`);
+                E.npcManager()?.recordNpcVisibility?.(id, false, { persistOnly: true });
+                E.requestSync();
+                E.fade(sprite, 0, WALK_FADE_MS).then(() => finishCancelledIn(w));
+                return 'fading';
+            }
+            log(`${id}: walk-in cancelled by a hide (no arrival)`);
+            sendHome(w);   // the caller hides it
+            return 'cancelled';
+        }
+        if (hostile) {
+            log(`${id}: walk-out cut short by a hide on a hostile, hidden at once`);
+            hideAndHome(w, w.how === 'walked' ? 'walked' : 'faded');
+            return 'left';
+        }
+        if (w.phase === 'fading') return 'fading';
+        if (onCamera) {
             log(`${id}: walk-out cut short by a hide, fading where it stands`);
             w.behavior.cancelMove?.();
             fadeOutAndEnd(w, 'faded');
@@ -1133,6 +1176,7 @@ export function installNpcWalk(manager, env = {}) {
         const shown = inView(t.x, t.y, sprite);
         placeBody(sprite, t.x, t.y);
         setRoom(w, w.homeRoom);
+        behavior.homePosition = { x: t.x, y: t.y };   // as goToAndStay does on arrival: the home push must not drag him back
         if (shown) { sprite.setAlpha?.(0); E.fade(sprite, 1, WALK_FADE_MS); }
         finishIn(w, shown ? 'faded' : 'instant');
     }
