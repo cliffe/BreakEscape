@@ -128,7 +128,10 @@ test('callers set the expectation before the toast', () => {
     const clearAt = block.indexOf('window.clearExpectedPanel?.()', noReopen);
     const toastAt = block.indexOf('window.announceNoteAdded?.(containerState.itemToTake.name)', noReopen);
     assert.ok(clearAt > noReopen && toastAt > clearAt && clearAt < block.indexOf('} else if (noteNotice)', noReopen), 'a route that reopens nothing clears the expectation before its toast');
-    const fallback = block.slice(block.lastIndexOf('} else {'));
+    // The note fallback branch (the file-notice block after it has its own else)
+    const fallbackAt = block.indexOf('// No text helper loaded');
+    assert.ok(fallbackAt > noReopen, 'the no-helper fallback branch is found');
+    const fallback = block.slice(fallbackAt, block.indexOf('}', fallbackAt));
     assert.ok(fallback.indexOf('expectPanelWithin?.(1000)') > 0 && fallback.indexOf('expectPanelWithin') < fallback.indexOf('announceNoteAdded'), 'the fallback toast waits for the reopened window');
     assert.ok(!/gameAlert\(`\$\{containerState\.itemToTake\.name\} has been noted`/.test(container), 'the old "has been noted" toast is gone');
     assert.match(read('minigames/framework/minigame-manager.js'), /clearExpectedPanel/);

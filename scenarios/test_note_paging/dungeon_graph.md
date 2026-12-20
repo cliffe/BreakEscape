@@ -10,14 +10,14 @@ The desk drawer holds four notes, a key and a locked cash box. Open a note from 
 
 | Metric | Value |
 |---|---|
-| Story aims | 2 |
-| Total tasks | 2 (0 optional) |
+| Story aims | 3 |
+| Total tasks | 3 (0 optional) |
 | VM flag challenges | 0 |
 | Physical locks | 1 |
 | AND-gate convergences | 0 |
 | Rooms | 1 |
 | Puzzle graph nodes / edges | 2 / 1 |
-| Story graph nodes / edges | 2 / 0 |
+| Story graph nodes / edges | 3 / 0 |
 
 ## Critical Path
 
@@ -104,10 +104,11 @@ flowchart TD
   classDef start     fill:#003322,stroke:#00ffaa,color:#00ffaa
 
   aim_read_memos{{"Read the memos"}}
+  aim_take_files{{"Take a file"}}
   aim_complete_mission{{"Complete the Mission"}}
 
 
-  class aim_read_memos,aim_complete_mission aim
+  class aim_read_memos,aim_take_files,aim_complete_mission aim
 ```
 
 ## Story + Puzzle (Integrated)
@@ -138,13 +139,14 @@ flowchart TD
   lock_cash_box["Cash box<br/>Key lock"]
   test_room("Test Room")
   aim_read_memos{{"Read the memos"}}
+  aim_take_files{{"Take a file"}}
   aim_complete_mission{{"Complete the Mission"}}
 
   test_room --> lock_cash_box
 
   class lock_cash_box lock
   class test_room room
-  class aim_read_memos,aim_complete_mission aim
+  class aim_read_memos,aim_take_files,aim_complete_mission aim
   class node_start start
 ```
 
@@ -220,7 +222,16 @@ flowchart TD
   rc_laptop_note_1_12{"Laptop note 1"}
   rc_laptop_note_2_13{"Laptop note 2"}
   rc_paging_readme_14{"readme.txt"}
-  rc_success_terminal_15{"Mission Terminal"}
+  rc_laptop_log_15{"laptop_log.txt"}
+  rc_filing_tray_16[["Filing tray"]]
+  rc_memo_e_17{"Memo E"}
+  rc_tray_rota_18{"rota.txt"}
+  rc_tray_notice_19{"notice.txt"}
+  rc_tray_key_20{"Tray key"}
+  rc_office_pc_21[["Office PC"]]
+  rc_pc_file_1_22{"pc_file_1.txt"}
+  rc_pc_file_2_23{"pc_file_2.txt"}
+  rc_success_terminal_24{"Mission Terminal"}
 
   test_room --> rc_desk_drawer_1
   rc_desk_drawer_1 --> rc_memo_a_2
@@ -236,10 +247,19 @@ flowchart TD
   rc_paging_laptop_11 --> rc_laptop_note_1_12
   rc_paging_laptop_11 --> rc_laptop_note_2_13
   rc_paging_laptop_11 --> rc_paging_readme_14
-  test_room --> rc_success_terminal_15
+  rc_paging_laptop_11 --> rc_laptop_log_15
+  test_room --> rc_filing_tray_16
+  rc_filing_tray_16 --> rc_memo_e_17
+  rc_filing_tray_16 --> rc_tray_rota_18
+  rc_filing_tray_16 --> rc_tray_notice_19
+  rc_filing_tray_16 --> rc_tray_key_20
+  test_room --> rc_office_pc_21
+  rc_office_pc_21 --> rc_pc_file_1_22
+  rc_office_pc_21 --> rc_pc_file_2_23
+  test_room --> rc_success_terminal_24
 
   class test_room room
-  class rc_desk_drawer_1,rc_cash_box_7,rc_paper_bin_9,rc_paging_laptop_11 container
-  class rc_memo_a_2,rc_memo_b_3,rc_receipt_c_4,rc_memo_d_5,rc_small_key_6,rc_spare_card_8,rc_bin_note_10,rc_laptop_note_1_12,rc_laptop_note_2_13,rc_paging_readme_14,rc_success_terminal_15 item
+  class rc_desk_drawer_1,rc_cash_box_7,rc_paper_bin_9,rc_paging_laptop_11,rc_filing_tray_16,rc_office_pc_21 container
+  class rc_memo_a_2,rc_memo_b_3,rc_receipt_c_4,rc_memo_d_5,rc_small_key_6,rc_spare_card_8,rc_bin_note_10,rc_laptop_note_1_12,rc_laptop_note_2_13,rc_paging_readme_14,rc_laptop_log_15,rc_memo_e_17,rc_tray_rota_18,rc_tray_notice_19,rc_tray_key_20,rc_pc_file_1_22,rc_pc_file_2_23,rc_success_terminal_24 item
   class node_start start
 ```

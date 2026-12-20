@@ -39,6 +39,34 @@ export function pcScreenOf(params) {
     };
 }
 
+// The container row's counter and the paging target are repeated from notes-minigame.js
+// (no shared module, slice 2 R1 N1); test/js/text-file-paging.test.mjs checks both copies agree
+export function containerPagerText(pos, total, name) {
+    return `${pos + 1} of ${total} in ${name}`;
+}
+
+// Two spans: "N of M" never shrinks, " in <name>" takes the ellipsis; title holds the whole text
+function setPagerCounter(counter, pos, total, name) {
+    const count = document.createElement('span');
+    count.className = 'notes-pager-count';
+    count.textContent = `${pos + 1} of ${total}`;
+    const where = document.createElement('span');
+    where.className = 'notes-pager-where';
+    where.textContent = ` in ${name}`;
+    counter.replaceChildren(count, where);
+    counter.title = containerPagerText(pos, total, name);
+}
+
+export function pagerTarget(session, fromKey, dir) {
+    const entries = session?.entries || [];
+    const at = entries.findIndex(e => e.key === fromKey);
+    const entry = at === -1 ? null : entries[at + dir];
+    return entry ? { entry, handoff: !entry.read } : null;
+}
+
+// The title of the toast for a file taken as it opened (container-minigame.js says the same)
+const FILE_NOTICE_TITLE = 'Item Added';
+
 export class TextFileMinigame extends MinigameScene {
     // The X sits inside the frame (MinigameScene.closeInsideFrame)
     static closeInsideFrame = true;
@@ -62,6 +90,33 @@ export class TextFileMinigame extends MinigameScene {
         // (UX slice 2c R3 M2), as a maximised window like the share's folder window
         this.pcScreen = pcScreenOf(safeParams);
         this.pcMonitor = null;
+
+        // Paging through the container this file was opened from: only for the reader that the
+        // container's own click (or hand-off) opened, found by the session's key for this file
+        const back = window.pendingContainerReturn;
+        this.pager = safeParams.pagerKey && back?.pager?.key === safeParams.pagerKey
+            && back.pager.session?.entries?.length >= 2 ? back.pager : null;
+        // After the Notepad detour the page shown may not be the one the session opened on
+        this._shownKey = this.pager ? (safeParams.shownKey || this.pager.key) : null;
+        this._paging = false;
+        this.pagerRow = null;
+        // The page as this reader shows it, so a later in-place move to this entry matches it
+        const opened = this.pager?.session.entries.find(e => e.key === this._shownKey);
+        if (opened) { opened.shownText = this.textFileData.fileContent; opened.shownObs = this.textFileData.observations; }
+        // The take notice a container left for this file (a file taken as it opened)
+        // A per-open token stands for the click when the file has no id and no session
+        this.readerToken = safeParams.readerToken || null;
+        this.returnState = TextFileMinigame.readerReturn(back, safeParams.itemId, this.pager, this.readerToken) ? back : null;
+    }
+
+    /** Test bridge state (see MinigameScene.getTestState). */
+    getTestState() {
+        return {
+            ...super.getTestState(),
+            fileName: this.textFileData.fileName,
+            pager: this.pagerState(),
+            takeNotice: this.returnState?.takeNotice || ''
+        };
     }
     
     init() {
@@ -187,6 +242,14 @@ export class TextFileMinigame extends MinigameScene {
         `;
         this.fileContent = this.gameContainer.querySelector('#file-content');
         this.copyBtn = this.gameContainer.querySelector('#copy-btn');
+        if (this.pager) {
+            // Inside the window's frame, between the text and the status bar
+            const row = document.createElement('div');
+            row.className = 'pc-file-pager notes-pager-row';
+            this.fillPagerRow(row, 'pc-os-btn');
+            this.fileContent.after(row);
+            this.pagerRow = row;
+        }
         // The PC's taskbar under the window (UX slice 6, critique E11): the account stays in
         // view, and the start panel leads back to the desktop. Loaded when needed, as the
         // note's drag is, so a reader outside a PC never pulls it in.
@@ -269,8 +332,9 @@ export class TextFileMinigame extends MinigameScene {
             this._notifyTimer = setTimeout(() => { if (line.textContent === text) line.textContent = ''; }, duration);
             return;
         }
-        if (ok) this.showSuccess(text, false, duration);
-        else this.showFailure(text, false, duration);
+        // Notices carry scenario file names: plain text, never HTML
+        if (ok) this.showSuccess(escapeHtml(text), false, duration);
+        else this.showFailure(text, false, duration, { plainText: true });
     }
 
     setupTextFileInterface() {
@@ -320,6 +384,15 @@ export class TextFileMinigame extends MinigameScene {
         this.fileContent = document.getElementById('file-content');
         this.copyBtn = document.getElementById('copy-btn');
         this.selectAllBtn = document.getElementById('select-all-btn');
+        if (this.pager) {
+            // In the shell's column straight under the window, as the notes reader's row is
+            const row = document.createElement('div');
+            row.className = 'notes-minigame-nav-container notes-minigame-nav-container--container notes-pager-row notes-pager-row--file';
+            this.fillPagerRow(row, 'minigame-button notes-minigame-nav-button');
+            if (this.gameContainer?.after) this.gameContainer.after(row);
+            else this.container.appendChild(row);
+            this.pagerRow = row;
+        }
         
         // Get window control references
         this.closeBtn = this.gameContainer.querySelector('.window-control.close');
@@ -327,9 +400,190 @@ export class TextFileMinigame extends MinigameScene {
         this.maximizeBtn = this.gameContainer.querySelector('.window-control.maximize');
     }
     
-    formatFileContent() {
+    // The container row: Prev, "2 of 4 in Filing tray", Next, and a line for the notice
+    fillPagerRow(row, buttonClass) {
+        row.setAttribute('role', 'group');
+        row.setAttribute('aria-label', `Pages in ${this.pager.session.containerName}`);
+        const mkButton = (cls, text, dir) => {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = `${buttonClass} ${cls}`;
+            btn.textContent = text;
+            // detail 0 is a key press (Enter, Space) on the focused button: focus follows it
+            btn.addEventListener('click', (e) => this.pageContainer(dir, e.detail === 0));
+            return btn;
+        };
+        row.appendChild(mkButton('notes-pager-prev', '< Prev', -1));
+        const counter = document.createElement('div');
+        counter.className = 'notes-minigame-counter notes-pager-counter';
+        row.appendChild(counter);
+        row.appendChild(mkButton('notes-pager-next', 'Next >', 1));
+        if (!this.pcMonitor) {
+            const notice = document.createElement('div');
+            notice.className = 'notes-pager-notice';
+            notice.setAttribute('aria-live', 'polite');
+            row.appendChild(notice);
+        }
+    }
+
+    pagerIndex() {
+        return this.pager ? this.pager.session.entries.findIndex(e => e.key === this._shownKey) : -1;
+    }
+
+    pagerState() {
+        if (!this.pager || !this.pagerRow) return null;
+        const prev = this.pagerRow.querySelector('.notes-pager-prev');
+        const next = this.pagerRow.querySelector('.notes-pager-next');
+        const line = this.pcMonitor ? this.gameContainer.querySelector('.pc-file-message') : this.pagerRow.querySelector('.notes-pager-notice');
+        return {
+            index: this.pagerIndex(), total: this.pager.session.entries.length,
+            containerName: this.pager.session.containerName,
+            prevEnabled: !!prev && !prev.disabled, nextEnabled: !!next && !next.disabled,
+            notice: line?.textContent || ''
+        };
+    }
+
+    /** Counter, button states and (when given) the notice line. */
+    updatePagerRow(notice) {
+        if (!this.pager || !this.pagerRow) return;
+        const entries = this.pager.session.entries;
+        const at = this.pagerIndex();
+        const counter = this.pagerRow.querySelector('.notes-pager-counter');
+        if (counter) setPagerCounter(counter, at, entries.length, this.pager.session.containerName);
+        const prev = this.pagerRow.querySelector('.notes-pager-prev');
+        const next = this.pagerRow.querySelector('.notes-pager-next');
+        if (prev) prev.disabled = this._paging || at <= 0;
+        if (next) next.disabled = this._paging || at >= entries.length - 1;
+        if (notice === undefined) return;
+        if (this.pcMonitor) {
+            // A joined notice ("Added ... · Failed ...") fails if any part of it did
+            if (notice) this.notify(notice, !/(^|·\s*)Failed/.test(notice), 4000);
+            else {
+                const line = this.gameContainer.querySelector('.pc-file-message');
+                if (line) line.textContent = '';
+            }
+            return;
+        }
+        const line = this.pagerRow.querySelector('.notes-pager-notice');
+        if (line) {
+            line.textContent = notice;
+            line.title = notice;
+        }
+    }
+
+    /** Move to the next or previous page of the container: a hand-off if unread, in place if read. */
+    pageContainer(dir, fromKey = false) {
+        if (!this.pager || this._paging) return;
+        const target = pagerTarget(this.pager.session, this._shownKey, dir);
+        if (!target) return;
+        if (!target.handoff) {
+            this.showPagerEntry(target.entry);
+            return;
+        }
+        const back = window.pendingContainerReturn;
+        if (!back || back.pager !== this.pager) {
+            // The return was cleared or replaced: nothing to hand over to
+            this._paging = true;
+            this.updatePagerRow('Paging ended');
+            return;
+        }
+        back.pageTo = target.entry.key;
+        back.pager.focus = fromKey ? (dir > 0 ? 'next' : 'prev') : null;
+        this._paging = true;
+        this.updatePagerRow();
+        // Closes as the X does: the return takes this page, then the container opens the next
+        this.closeByPlayer();
+    }
+
+    /** A page already read in this session, shown again without closing anything or firing anything. */
+    showPagerEntry(entry) {
+        const prevBtn = this.pagerRow?.querySelector('.notes-pager-prev');
+        const nextBtn = this.pagerRow?.querySelector('.notes-pager-next');
+        const focusedBtn = [prevBtn, nextBtn].find(b => b && b === document.activeElement) || null;
+        const text = entry.shownText ?? entry.text ?? '';
+        const obs = entry.shownObs ?? entry.observations ?? '';
+        // Copy and Add to Notepad act on the page shown
+        this.textFileData = {
+            ...this.textFileData,
+            fileName: entry.name || 'Unknown File',
+            itemId: entry.item?.id || null,
+            fileContent: text,
+            fileType: entry.kind === 'file' ? (entry.item?.fileType || 'text') : 'text',
+            observations: obs
+        };
+        const title = displayDashes(this.textFileData.fileName);
+        const h3 = this.headerElement?.querySelector?.('h3');
+        if (h3) {
+            const icon = h3.querySelector('img');
+            h3.textContent = '';
+            if (icon) h3.appendChild(icon);
+            h3.append(title);
+        }
+        for (const sel of ['.window-title', '.file-name', '.share-folder-path']) {
+            const el = this.gameContainer.querySelector(sel);
+            if (el) el.textContent = title;
+        }
+        const type = this.gameContainer.querySelector('.file-type');
+        if (type) type.textContent = String(this.textFileData.fileType).toUpperCase();
+        const size = this.gameContainer.querySelector('.file-size');
+        if (size) size.textContent = this.getFileSize();
+        if (this.fileContent) {
+            this.fileContent.innerHTML = this.formatFileContent(text);
+            this.fileContent.scrollTop = 0;
+        }
+        this.setObservations(obs);
+        // A note page is already in the Notepad or the tray
+        const addBtn = this.gameContainer.querySelector('#minigame-notebook');
+        if (addBtn) addBtn.style.display = entry.kind === 'note' ? 'none' : '';
+        this._shownKey = entry.key;
+        this.updatePagerRow('');
+        // At either end the button just used goes off: a keyboard player keeps the focus in the row
+        if (focusedBtn?.disabled) {
+            const other = focusedBtn === prevBtn ? nextBtn : prevBtn;
+            if (other && !other.disabled) other.focus({ preventScroll: true });
+        }
+    }
+
+    // The observations under the text, added, changed or removed for the page shown
+    setObservations(obs) {
+        if (this.pcMonitor) {
+            let bar = this.gameContainer.querySelector('.pc-file-status');
+            if (!obs) { bar?.remove(); return; }
+            if (!bar) {
+                bar = document.createElement('div');
+                bar.className = 'share-folder-status pc-file-status pixel-scroll';
+                (this.pagerRow || this.fileContent).after(bar);
+            }
+            bar.textContent = displayDashes(obs);
+            return;
+        }
+        let box = this.gameContainer.querySelector('.file-observations');
+        if (!obs) { box?.remove(); return; }
+        if (!box) {
+            box = document.createElement('div');
+            box.className = 'file-observations';
+            box.innerHTML = `<h4><img src="/break_escape/assets/icons/copy-sm.png" alt="Clipboard" class="icon-small"> Observations:</h4><p></p>`;
+            this.gameContainer.querySelector('.text-file-container')?.appendChild(box);
+        }
+        const p = box.querySelector('p');
+        if (p) p.textContent = displayDashes(obs);
+    }
+
+    // After a hand-off the old reader and its focused button are gone: the new one takes the focus
+    focusPagerButton() {
+        if (!this.pager?.focus || !this.pagerRow) return;
+        const prev = this.pagerRow.querySelector('.notes-pager-prev');
+        const next = this.pagerRow.querySelector('.notes-pager-next');
+        let want = this.pager.focus === 'prev' ? prev : next;
+        if (want?.disabled) want = want === prev ? next : prev;
+        if (want && !want.disabled) want.focus({ preventScroll: true });
+        // Used once: a later reopen (the Notepad detour) must not pull focus to the row
+        this.pager.focus = null;
+    }
+
+    formatFileContent(text = this.textFileData.fileContent) {
         // Format the file content for display
-        let content = displayDashes(this.textFileData.fileContent);
+        let content = displayDashes(text);
         
         // Escape HTML characters
         content = escapeHtml(content);
@@ -401,7 +655,17 @@ export class TextFileMinigame extends MinigameScene {
     
     handleKeyPress(event) {
         if (!this.gameState.isActive) return;
-        
+
+        // Left and Right page through the container's files and notes, as the buttons do
+        if (this.pager && (event.key === 'ArrowLeft' || event.key === 'ArrowRight')) {
+            if (event.repeat || event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return;
+            const el = event.target;
+            if (el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.isContentEditable)) return;
+            event.preventDefault();
+            this.pageContainer(event.key === 'ArrowRight' ? 1 : -1, true);
+            return;
+        }
+
         // Handle Ctrl+A for select all
         if (event.ctrlKey && event.key === 'a') {
             event.preventDefault();
@@ -552,6 +816,10 @@ export class TextFileMinigame extends MinigameScene {
                 observations: this.textFileData.observations,
                 source: this.textFileData.source,
                 pcScreen: this.pcScreen,
+                // The paging row comes back with the reader (the container's return survives the detour)
+                pagerKey: this.pager?.key || null,
+                shownKey: this._shownKey,
+                readerToken: this.readerToken,
                 params: this.params
             };
 
@@ -591,6 +859,44 @@ export class TextFileMinigame extends MinigameScene {
         console.log("Text file minigame started");
         console.log("File:", this.textFileData.fileName);
         console.log("Content length:", this.textFileData.fileContent.length);
+
+        // The take notice for a file taken as it opened: in the paging row, or one line for a
+        // single file. Said once (takeNoticeShown), and not again when the Notepad detour reopens
+        const rs = this.returnState;
+        const pending = !this.params?.fromNotepad && rs?.takeNotice && !rs.takeNoticeShown ? rs.takeNotice : '';
+        if (this.pager) {
+            const line = this.params?.fromNotepad ? undefined : (this.pager.notice || pending);
+            this.updatePagerRow(line);
+            // The row line may also carry a note's "added to Notepad" notice before this one
+            if (pending && line && line.includes(pending)) rs.takeNoticeShown = true;
+            this.focusPagerButton();
+        }
+        if (pending && !rs.takeNoticeShown) {
+            this.notify(pending, !/^Failed/.test(pending), 4000);
+            rs.takeNoticeShown = true;
+        }
+    }
+
+    /**
+     * Whether `back` (window.pendingContainerReturn) is the return of the click that opened
+     * this very reader: the same paging session, or the same file id as the container recorded
+     * (a file taken as it opened is no longer among its contents), or the per-open token the
+     * container put on the sprite (a file with no id). Never null against null.
+     */
+    static readerReturn(back, itemId = null, pager = null, token = null) {
+        if (!back) return false;
+        if (token && back.readerToken === token) return true;
+        if (itemId && back.readerItemId && back.readerItemId === itemId) return true;
+        return !!(pager && back.pager === pager);
+    }
+
+    // A take notice nobody was shown (the reader closed some way the container does not reopen
+    // from): one toast, once
+    toastUnshownNotice() {
+        const rs = this.returnState;
+        if (!rs?.takeNotice || rs.takeNoticeShown) return;
+        rs.takeNoticeShown = true;
+        window.gameAlert?.(rs.takeNotice, 'info', FILE_NOTICE_TITLE, 3000);
     }
     
     /**
@@ -600,8 +906,11 @@ export class TextFileMinigame extends MinigameScene {
      * the file is matched by id, so a world file that only shares the name does not match
      * (review R1 n2); without one (an older caller), by name.
      */
-    static cameFrom(back, fileName, itemId = null) {
+    static cameFrom(back, fileName, itemId = null, pager = null, token = null) {
         if (!back?.containerItem || !Array.isArray(back.contents)) return false;
+        // A file taken as it opened is no longer among the contents: the container's record of
+        // the click (readerItemId, readerToken) or the paging session's object stands for it
+        if (TextFileMinigame.readerReturn(back, itemId, pager, token)) return true;
         if (itemId) return back.contents.some(item => item && item.id === itemId);
         return back.contents.some(item => item && item.name === fileName);
     }
@@ -617,6 +926,7 @@ export class TextFileMinigame extends MinigameScene {
         // A network screen's trip lands as that screen's own close would: a remote desktop
         // back to the network view (or the world, for a trip started at the session).
         if (this.closeWholePc === true && !window.pendingTextFileReturn) {
+            this.toastUnshownNotice();
             const back = window.pendingContainerReturn;
             window.pendingContainerReturn = null;
             window.pendingPhoneReturn = null;
@@ -646,6 +956,7 @@ export class TextFileMinigame extends MinigameScene {
                 && window.isNetworkScreenContainer(back.containerItem)) {
                 window.pendingContainerReturn = null;
                 window.pendingPhoneReturn = null;
+                this.toastUnshownNotice();
                 if (!ownClose) return;
                 setTimeout(() => {
                     if (blocked(arm)) return;
@@ -656,20 +967,22 @@ export class TextFileMinigame extends MinigameScene {
             // Any other container (a desk drawer, a PC's file list, an NPC's items) reopens
             // too, as the notes viewer does, so a second file is one click away (lab
             // playtest fixes). If something else has opened by then, the return is dropped.
-            if (ownClose && TextFileMinigame.cameFrom(back, this.textFileData.fileName, this.textFileData.itemId)
+            if (ownClose && TextFileMinigame.cameFrom(back, this.textFileData.fileName, this.textFileData.itemId, this.pager, this.readerToken)
                 && typeof window.returnToContainerAfterNotes === 'function') {
                 window.pendingPhoneReturn = null;
                 window.expectPanelWithin?.(1000); // held toasts wait for the container (F13, engine F24)
                 setTimeout(() => {
-                    if (window.pendingContainerReturn !== back) return;
+                    if (window.pendingContainerReturn !== back) { this.toastUnshownNotice(); return; }
                     if (blocked(arm)) {
                         window.pendingContainerReturn = null;
+                        this.toastUnshownNotice();
                         return;
                     }
                     window.returnToContainerAfterNotes();
                 }, 100);
                 return;
             }
+            this.toastUnshownNotice();
             window.pendingContainerReturn = null;
             window.pendingPhoneReturn = null;
         }
@@ -698,6 +1011,10 @@ export function returnToTextFileAfterNotes() {
                 observations: textFileState.observations,
                 source: textFileState.source,
                 pcScreen: textFileState.pcScreen || null,
+                pagerKey: textFileState.pagerKey || null,
+                shownKey: textFileState.shownKey || null,
+                readerToken: textFileState.readerToken || null,
+                fromNotepad: true,
                 onComplete: (success, result) => {
                     console.log('Text file minigame completed:', success, result);
                 }
