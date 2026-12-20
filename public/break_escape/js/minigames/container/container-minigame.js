@@ -3336,7 +3336,8 @@ export function returnToContainerAfterNotes({ reopen = true } = {}) {
         // This ensures items already in inventory are filtered out
         startContainerMinigame(
             containerState.containerItem,
-            null, // Don't pass contents - let it reload from server
+            // An NPC item list has no server record to reload from: it reopens with what is left
+            containerState.npcOptions ? containerState.contents : null,
             containerState.isTakeable,
             // A network screen keeps its desktop layout (a share from the view has no PC
             // sprite to auto-detect it from); others auto-detect or use npcOptions
