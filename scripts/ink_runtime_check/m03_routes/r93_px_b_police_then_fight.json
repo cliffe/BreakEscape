@@ -1,5 +1,5 @@
 {"steps":[
-{"note": "PX-B (m03 polish 20 Dec): after a low bribe and 'Alright, I'm going' the state is guard_hostile + ordered_out. The first sighting plays the police line (start's guard_hostile branch) and sets guard_police_called; only the next sighting is the fight. Before the fix the first sighting went straight to 'Right. I warned you.' and #hostile."},
+{"note": "PX-B (m03 polish 20 Dec): after a low bribe and 'Alright, I'm going' the state is guard_hostile + ordered_out. The first sighting plays the police line (start's guard_hostile branch) and sets guard_police_called; only the next sighting is the fight. Before the fix the first sighting went straight to the fight line and #hostile."},
 {"set": {"briefing_played": true, "victoria_card_cloned": true, "mission_phase": "act2_infiltration", "clone_call_done": true, "player_warned": true, "excuse_given": true, "guard_hostile": true, "ordered_out": true, "guard_police_called": false, "terry_menu_pending": "none", "idle_quiet": false}},
 {"talk": "terry", "reload": "wipe", "knot": "on_sighted", "picks": []},
 {"said": ["I told you to leave. I'm calling the police."], "notSaid": ["I warned you"]},

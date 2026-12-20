@@ -923,7 +923,8 @@ Terry Mott: Picks. Right. We're done talking. #delivery: properly angry now, his
     -> guard_idle
 // PX-C: "Back off" was the only choice. A second spoken option reuses the confrontation's "hear me out"
 // reply and the last-chance menu behind it (leave, run or attack), so the player has a real call to make.
-+ {mission_phase == "act2_infiltration" and guard_hostile} [Wait, wait! Hear me out.]
+// Once only (*): trespass_warning's own choices are once-only, so a sticky entry would loop it empty.
+* {mission_phase == "act2_infiltration" and guard_hostile} [Wait, wait! Hear me out.]
     Terry Mott: No more talking. You're trespassing. #delivery: angry and sharp, cutting the player off, hard and raised and clipped Every word clearly enunciated, his South London accent and age kept.
     -> trespass_warning
 + {mission_phase == "act2_infiltration" and not guard_hostile} [Talk to the guard]
