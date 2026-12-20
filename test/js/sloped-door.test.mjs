@@ -491,9 +491,11 @@ test('a missing tileset texture draws the door flat (decision step) and buildWal
 });
 
 test('slopedDecisionFor: sloped textures present gives sloped; a missing leaf or square sheet gives flat with a warning', () => {
-    for (const missingKey of [null, 'door_sd2_square', 'door_sd2_leaf']) {
+    const cases = [['sd2', null], ['sd2', 'door_sd2_square'], ['sd2', 'door_sd2_leaf'],
+        ['eh_lodge_light_sd2', null], ['eh_lodge_light_sd2', 'door_sd2_square_light']];
+    for (const [style, missingKey] of cases) {
         warnings.length = 0;
-        const w = buildWorld(PAIR, [], 'sd2');
+        const w = buildWorld(PAIR, [], style);
         w.scene.textures.exists = (k) => k !== missingKey;
         w.add('a'); w.add('b');
         const sloped = sides('a').every(s => s.doorProperties.sloped === true);

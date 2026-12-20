@@ -933,9 +933,8 @@ export function createDoorSpritesForRoom(roomId, position, fullRoomData = null) 
         let doorSprite;
         try {
             doorSprite = gameRef.add.sprite(doorX, doorY, doorTexture);
-            // Set the initial frame (frame 0 = closed)
-            // Start on the shut frame (closedFrame, 0 by default); a sloped leaf is opened later by the open-door code
-            // (around line 2110), which plays the style's openAnim
+            // Start on the shut frame (closedFrame, 0 by default); a sloped leaf is opened later by
+            // createAnimatedDoorOnOppositeSide, which plays the style's openAnim (or sets openFrame)
             doorSprite.setFrame(doorAxisParts.closedFrame || 0);
             // Apply horizontal flip for west-facing doors
             if (flipX) {
@@ -2121,7 +2120,8 @@ function createAnimatedDoorOnOppositeSide(roomId, fromRoomId, direction, doorWor
     try {
         if (isSideDoor && sloped) {
             // A sloped doorway: the same leaf plays the style's openAnim (door_sd2_open for sd2, frames 1-4 of the
-            // sheet) and rests on its last frame; with no animation registered it is set to openFrame. It never flips. The square and wall cut already stand (buildDoorStyleParts) and stay.
+            // sheet) and rests on its last frame; with no animation registered it is set to openFrame. It never flips.
+            // The square and wall cut already stand (buildDoorStyleParts) and stay.
             animatedDoorSprite = gameRef.add.sprite(animatedDoorX, animatedDoorY, parts.sheet);
             animatedDoorSprite.setOrigin(0.5, 0.75);
             applyDoorTint(animatedDoorSprite, parts.tint);
