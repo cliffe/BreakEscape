@@ -47,7 +47,9 @@ module BreakEscape
       desk = scenario_data['helpdesks']['lodge_desk']
       assert_equal LINE, desk['npc']
       assert_equal 3, desk['maxTries']
-      assert_equal "Last chance. Get it wrong again and I'll flag this account.", desk['lastTryWarning']
+      assert_nil desk['lastTryWarning'] # the last-try line is Siobhan's ink now, keyed on the tries-left global
+      assert_equal 'lodge_reset_tries_left', desk['triesLeftGlobal']
+      assert_equal 3, scenario_data['globalVariables']['lodge_reset_tries_left']
       assert_equal %w[staff_no manager], desk['questions']
     end
 
@@ -80,7 +82,7 @@ module BreakEscape
       assert_response :unprocessable_entity
       assert_equal 'refused', response.parsed_body['reason']
       assert_equal 1, response.parsed_body['triesLeft']
-      assert_equal "Last chance. Get it wrong again and I'll flag this account.", response.parsed_body['warning']
+      assert_nil response.parsed_body['warning']
       refute Game.find(game.id).player_state.dig('globalVariables', 'lodge_reset_burned')
       call_desk(game, wrong)
       assert_response :unprocessable_entity
