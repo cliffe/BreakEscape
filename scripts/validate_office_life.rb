@@ -99,6 +99,7 @@ module ValidateOfficeLife
     issues = []
     check_npc_arrived(w, issues)                         # V3
     check_bark_self_cancel(w, issues)                    # V3b
+    check_bark_chain(w, issues)                          # V3b (chained)
     check_chatter_repeats(w, issues)                     # V7
     check_pool_credentials(w, issues)                    # V11
     check_pool_gates(w, issues)                          # V12
@@ -521,6 +522,267 @@ module ValidateOfficeLife
                 "condition reads #{clash.sort.join(', ')}, which the same mapping sets. The condition is re-checked while the bark " \
                 'shows or waits, so the bubble is dropped as stale; move the write to another mapping or drop the term.'
     end
+  end
+
+  # V3b, chained. The same re-check drops a bark when a global its condition reads is written before
+  # the bark shows, not only by its own mapping. Two paths are followed (the engine's own, from
+  # npc-manager.js _handleEventMapping): what this mapping emits, followed transitively (setGlobal fires
+  # global_variable_changed:<key>, emitEvent its event, completeTask objective_task_completed and
+  # objective_task_completed:<id>, skipTask objective_task_skipped, unlockDoor door_unlocked_by_npc);
+  # and co-fired mappings on the same event whose top-level && terms are a subset of this one's, with
+  # what they emit in turn. A visited set ends cycles. Not followed: a mapping's `actions` list (no
+  # scenario uses one to write a global yet), ink writes, door or object scripts and anything else
+  # outside eventMappings. Equal-delay ordering (bare room_entered before room_entered:<room>, exact
+  # listeners before wildcards, array order) is not modelled, so such a writer still warns.
+  def self.event_matches?(listener, event)
+    return false unless listener.is_a?(String) && event.is_a?(String)
+
+    listener == event || (listener.end_with?('*') && event.start_with?(listener.chomp('*')))
+  end
+
+  # Two patterns can fire on the same event (a listener ending * matches a prefix). One room entry emits
+  # both room_entered and room_entered:<room> (core/rooms.js, two emits, the bare one first), so those
+  # two fire together as well.
+  def self.co_fire?(a, b)
+    return false unless a.is_a?(String) && b.is_a?(String)
+    return true if (a == 'room_entered' && b.start_with?('room_entered:')) || (b == 'room_entered' && a.start_with?('room_entered:'))
+
+    a == b || event_matches?(a, b.chomp('*')) || event_matches?(b, a.chomp('*'))
+  end
+
+  # Events a mapping emits when it fires, with what it does to make each.
+  def self.mapping_outputs(m)
+    out = names(m['setGlobal']).map { |k| ["global_variable_changed:#{k}", "setGlobal #{k}"] }
+    out << [m['emitEvent'], "emitEvent #{m['emitEvent']}"] if m['emitEvent'].is_a?(String)
+    names(m['completeTask']).each { |t| out << ['objective_task_completed', "completeTask #{t}"] << ["objective_task_completed:#{t}", "completeTask #{t}"] }
+    out << ['objective_task_skipped', 'skipTask'] unless names(m['skipTask']).empty?
+    out << ['door_unlocked_by_npc', 'unlockDoor'] unless names(m['unlockDoor']).empty?
+    out
+  end
+
+  def self.map_label(m, owner)
+    "'#{m['eventPattern']}'#{owner ? " on '#{owner}'" : ''}"
+  end
+
+  def self.literal(src)
+    case src.strip
+    when 'true' then [true]
+    when 'false' then [false]
+    when 'null' then [nil]
+    when /\A-?\d+(?:\.\d+)?\z/ then [src.strip.include?('.') ? src.strip.to_f : src.strip.to_i]
+    when /\A'([^']*)'\z/, /\A"([^"]*)"\z/ then [Regexp.last_match(1)]
+    end
+  end
+
+  # true only when we can tell that a condition still holds after `g` is set to `value`: no ||, and every
+  # && term that reads g is a simple test (truthy, !, ===, !==, ==, !=) that the value passes.
+  def self.stays_true?(cond, g, value)
+    c = cond.to_s
+    return false if c.include?('||')
+
+    reads = c.split('&&').select { |t| globals_in(t).include?(g) }
+    return false if reads.empty?
+
+    ref = "globalVars(?:\\.#{Regexp.escape(g)}(?![A-Za-z0-9_])|\\[\\s*['\"]#{Regexp.escape(g)}['\"]\\s*\\])"
+    truthy = !(value.nil? || value == false || value == 0 || value == '')
+    reads.all? do |t|
+      t = t.strip.sub(/\A\(+/, '').sub(/\)+\z/, '').strip
+      if t =~ /\A#{ref}\z/ then truthy
+      elsif t =~ /\A!\s*#{ref}\z/ then !truthy
+      elsif t =~ /\A#{ref}\s*(===?|!==?)\s*(.+)\z/ && (lit = literal(Regexp.last_match(2)))
+        eq = value == lit[0]
+        Regexp.last_match(1).start_with?('!') ? !eq : eq
+      else
+        false
+      end
+    end
+  end
+
+  # Two conditions that cannot both hold at once: a top-level && term in each tests the same event
+  # field (data.x) or global against different string/number literals, or one needs a global true and
+  # the other false. Conditions with || are not judged.
+  def self.cond_facts(cond)
+    c = cond.to_s
+    return {} if c.include?('||')
+
+    c.split('&&').each_with_object({}) do |t, h|
+      t = t.strip.sub(/\A\(+/, '').sub(/\)+\z/, '').strip
+      ref = '((?:data|globalVars)\\.[A-Za-z0-9_.]+|globalVars\\[\\s*[\'"][A-Za-z0-9_]+[\'"]\\s*\\])'
+      if t =~ /\A#{ref}\s*===?\s*(.+)\z/ && (lit = literal(Regexp.last_match(2)))
+        h[Regexp.last_match(1)] = [:eq, lit[0]]
+      elsif t =~ /\A#{ref}\s*!==?\s*(.+)\z/ && (lit = literal(Regexp.last_match(2)))
+        h[Regexp.last_match(1)] = [:ne, lit[0]]
+      elsif t =~ /\A!\s*#{ref}\z/
+        h[Regexp.last_match(1)] = [:falsy]
+      elsif t =~ /\A#{ref}\z/
+        h[Regexp.last_match(1)] = [:truthy]
+      end
+    end
+  end
+
+  def self.facts_clash?(x, y)
+    return false if x.nil? || y.nil?
+
+    falsy = ->(v) { v.nil? || v == false || v == 0 || v == '' }
+    case [x[0], y[0]]
+    when %i[eq eq] then x[1] != y[1]
+    when %i[eq ne], %i[ne eq] then x[1] == y[1]
+    when %i[eq falsy] then !falsy.call(x[1])
+    when %i[falsy eq] then !falsy.call(y[1])
+    when %i[eq truthy] then falsy.call(x[1])
+    when %i[truthy eq] then falsy.call(y[1])
+    when %i[truthy falsy], %i[falsy truthy] then true
+    else false
+    end
+  end
+
+  def self.data_exclusive?(a, b)
+    fa = cond_facts(a)
+    fb = cond_facts(b)
+    fa.any? { |k, v| facts_clash?(v, fb[k]) }
+  end
+
+  def self.writes_too_late?(m, writer)
+    data_exclusive?(m['condition'], writer['condition'])
+  end
+
+  # unlockDoor "R" emits door_unlocked_by_npc with roomId R: a listener that tests data.roomId against
+  # another room is not reached.
+  def self.unlock_room_ok?(from, event, to)
+    return true unless event == 'door_unlocked_by_npc' && from['unlockDoor']
+
+    rooms = Array(from['unlockDoor']).map(&:to_s)
+    want = cond_facts(to['condition'])['data.roomId']
+    !(want && want[0] == :eq && !rooms.include?(want[1].to_s))
+  end
+
+  # How long a bark stays on screen (bark-lifetime.js barkLifetimeMs): 3000 ms plus 300 per word, clamped
+  # to 5000..20000. A knot or message bark has no text here, so it gets the longest.
+  def self.bark_lifetime_ms(m)
+    return 20_000 unless m['bark'].is_a?(String)
+
+    [[3000 + (300 * m['bark'].split.size), 5000].max, 20_000].min
+  end
+
+  # The globalVars facts of a condition, keyed "globalVars.name" (bracket form folded in). data.* facts
+  # belong to one event, so they are not carried to a mapping on another.
+  def self.global_facts(cond)
+    cond_facts(cond).each_with_object({}) do |(k, v), h|
+      key = k.sub(/\AglobalVars\[\s*['"]([A-Za-z0-9_]+)['"]\s*\]\z/, 'globalVars.\1')
+      h[key] = v if key.start_with?('globalVars.')
+    end
+  end
+
+  # What is known to hold after a mapping with this setGlobal has fired.
+  def self.facts_after(facts, set_global)
+    out = facts.dup
+    names(set_global).each do |k|
+      v = set_global.is_a?(Hash) ? set_global[k] : nil
+      if v.nil? || [true, false].include?(v) || v.is_a?(String) || v.is_a?(Numeric)
+        out["globalVars.#{k}"] = [:eq, v]
+      else
+        out.delete("globalVars.#{k}")
+      end
+    end
+    out
+  end
+
+  def self.delay_ms(m)
+    m['delayMs'].is_a?(Numeric) ? m['delayMs'] : 0
+  end
+
+  # Terms of a condition that has no ||, else nil (an || is not judged).
+  def self.and_terms(cond)
+    return [] if cond.nil?
+    return nil if cond.to_s.include?('||')
+
+    cond.to_s.split('&&').map { |t| t.strip.sub(/\A\(+/, '').sub(/\)+\z/, '').gsub(/\s+/, '') }.reject(&:empty?)
+  end
+
+  # The chain walk. Times are ms after the event: M fires at its delayMs, its bark shows barkDelay later
+  # and stays one lifetime. A write lands in that window or it does nothing to the bark: before M's own
+  # delay is up the writer is a gate (M never fires), after the bark is gone nothing is lost.
+  def self.check_bark_chain(w, issues)
+    nodes = w.mappings.map { |m, owner| { m: m, owner: owner, outs: mapping_outputs(m) } }
+    # edge a -> b: a emits an event b listens on
+    edges = nodes.map do |a|
+      nodes.each_index.select { |j| a[:outs].any? { |ev, _| event_matches?(nodes[j][:m]['eventPattern'], ev) && unlock_room_ok?(a[:m], ev, nodes[j][:m]) } }
+    end
+    via = lambda do |a, b|
+      nodes[a][:outs].find { |ev, _| event_matches?(nodes[b][:m]['eventPattern'], ev) }&.last
+    end
+    nodes.each_with_index do |n, i|
+      m = n[:m]
+      shows = %w[bark message knot].any? { |k| m[k].is_a?(String) } && !m['conversationMode']
+      next unless shows && m['condition'].is_a?(String) && m['eventPattern'].is_a?(String)
+
+      reads = globals_in(m['condition']).uniq
+      next if reads.empty?
+
+      start = delay_ms(m)
+      window_end = start + num_or0(m['barkDelay']) + bark_lifetime_ms(m)
+      m_terms = and_terms(m['condition'])
+      m_facts = global_facts(m['condition'])
+      # { node => { time:, path: } }, taken in time order so each node keeps its earliest path
+      reached = {}
+      pending = []
+      nodes.each_index do |j|
+        next if j == i || !co_fire?(m['eventPattern'], nodes[j][:m]['eventPattern'])
+
+        sib = nodes[j][:m]
+        # only a sibling that fires whenever M does: its && terms are a subset of M's
+        s_terms = and_terms(sib['condition'])
+        next if s_terms.nil? || m_terms.nil? || !(s_terms - m_terms).empty?
+        next if writes_too_late?(m, sib)
+        # it lands before M's own delay is up, so M never fires
+        next if delay_ms(sib) < start
+
+        pending << { j: j, time: delay_ms(sib), path: 'fires on the same event', facts: m_facts }
+      end
+      after_m = facts_after(m_facts, m['setGlobal'])
+      edges[i].each do |j|
+        pending << { j: j, time: start + delay_ms(nodes[j][:m]), path: "fired by this mapping's #{via.call(i, j)}", facts: after_m }
+      end
+      until pending.empty?
+        item = pending.min_by.with_index { |p, idx| [p[:time], idx] }
+        pending.delete_at(pending.index { |p| p.equal?(item) })
+        j = item[:j]
+        next if j == i || reached.key?(j) || item[:time] >= window_end
+
+        cur = nodes[j][:m]
+        # a mapping whose condition clashes with what the path has made true cannot fire
+        c_facts = global_facts(cur['condition'])
+        next if c_facts.any? { |k, v| facts_clash?(item[:facts][k], v) }
+
+        reached[j] = item
+        facts = facts_after(c_facts.merge(item[:facts]), cur['setGlobal'])
+        edges[j].each do |k|
+          pending << { j: k, time: item[:time] + delay_ms(nodes[k][:m]),
+                       path: "#{item[:path]}, then fired by #{map_label(cur, nodes[j][:owner])} (#{via.call(j, k)})", facts: facts }
+        end
+      end
+
+      own = m['setGlobal'].is_a?(Hash) ? m['setGlobal'].keys : []
+      reads.each do |g|
+        next if own.include?(g) # the direct check already reports this one
+
+        hits = reached.select do |j, item|
+          sg = nodes[j][:m]['setGlobal']
+          sg.is_a?(Hash) && sg.key?(g) && !stays_true?(m['condition'], g, sg[g])
+        end
+        next if hits.empty?
+
+        shown = hits.first(3).map { |j, item| "#{map_label(nodes[j][:m], nodes[j][:owner])} (#{item[:path]})" }
+        more = hits.size > 3 ? " and #{hits.size - 3} more" : ''
+        issues << "⚠️ WARNING: office life V3b: eventMapping #{map_label(m, n[:owner])} has a bark whose condition reads #{g}, " \
+                  "which may be written before the bark shows by #{shown.join('; ')}#{more}. The condition is re-checked while the bark " \
+                  'shows or waits, so the bubble may be dropped as stale; give the bark its own latch (a global only it reads) or drop the term.'
+      end
+    end
+  end
+
+  def self.num_or0(v)
+    v.is_a?(Numeric) ? v : 0
   end
 
   # ── V4 ──────────────────────────────────────────────────────────────────────────────────────
