@@ -1,7 +1,7 @@
 {
   "scenario_id": "test_combat_hint",
   "scenario_name": "Test: combat hint after a declined tutorial",
-  "scenario_brief": "TEST (E7 follow-up): one room, one guard who starts hostile and stands his ground (he only wakes within about 40 px, and his hits do no damage). Answer 'No, I'll figure it out' to the tutorial prompt, walk up to him and tap him from the front: the 'past talking' toast also says how to punch, once. Tap him again: the plain toast. Reload: still no repeat. Answer 'Yes, show me' and finish the tutorial instead: the plain toast, never the hint. Nothing here unlocks anything.",
+  "scenario_brief": "TEST (E7 follow-up): one room, one guard who starts hostile and stands his ground (he only wakes within about 40 px, and his hits do no damage). Answer 'No, I'll figure it out' to the tutorial prompt, walk up to him and tap him from the front: the 'past talking' toast also says how to punch, once. Tap him again: the plain toast. Reload: still no repeat. Answer 'Yes, show me' and finish the tutorial instead: the plain toast, never the hint. Nothing here unlocks anything.\n\nFirst hit closes the phone: you start with the HUD phone. Pull 'Lever: Text thread', pick 'Wind him up.' and the Ambusher turns hostile with the phone open. His first hit (4 HP) closes the phone with 'You're under attack! HP 96/100. The phone closed so you can fight or run.' Open the HUD phone yourself while he is still hitting: later hits leave it open ('You're being hit! ... Close the phone (Esc) to fight back.'). Voiced call: pull 'Lever: Ring the hotline', answer, pick 'Wind him up.': his first hit cuts the call, which is held (no missed call) and rings again once the fight is quiet. See TEST_SCENARIOS_README.md.",
   "endGoal": "Engine test. No win condition.",
   "version": "1.0",
   "show_scenario_brief": "never",
@@ -15,6 +15,17 @@
   },
 
   "globalVariables": {},
+
+  "startItemsInInventory": [
+    {
+      "type": "phone",
+      "name": "Your Phone",
+      "takeable": true,
+      "phoneId": "player_phone",
+      "npcIds": ["tipster", "hotline"],
+      "observations": "The HUD phone: open it mid-fight to check that a phone opened during a fight stays open on later hits."
+    }
+  ],
 
   "rooms": {
     "office": {
@@ -33,9 +44,87 @@
           "behavior": {
             "hostile": { "startHostile": true, "leash": true, "aggroDistance": 40, "chaseRange": 60, "chaseSpeed": 30, "attackDamage": 0, "attackCooldown": 3000 }
           }
+        },
+        {
+          "id": "ambusher",
+          "displayName": "Ambusher",
+          "npcType": "person",
+          "gender": "male",
+          "_comment": "First-hit-closes-the-phone probe. Calm until the tipster's thread turns him hostile (#hostile:ambusher), as m09's Tran turns on 'Grab his arm'. Hits for 4 every 2 s.",
+          "position": { "x": 8, "y": 6 },
+          "spriteSheet": "male_security_guard_v2",
+          "storyPath": "scenarios/ink/generic-npc.json",
+          "currentKnot": "start",
+          "behavior": {
+            "hostile": { "chaseSpeed": 90, "attackDamage": 4, "attackCooldown": 2000, "pauseToAttack": true }
+          }
+        },
+        {
+          "id": "tipster",
+          "displayName": "Tipster",
+          "npcType": "phone",
+          "phoneId": "player_phone",
+          "storyPath": "scenarios/test_combat_hint/ink/tipster.json",
+          "currentKnot": "start",
+          "eventMappings": [
+            {
+              "_comment": "The 'Text thread' lever (or window.eventDispatcher.emit('hit_phone_call')) opens the thread. Pick 'Wind him up.' with the phone open: the ambusher turns hostile and his first hit closes the phone.",
+              "eventPattern": "hit_phone_call",
+              "conversationMode": "phone-chat",
+              "targetKnot": "start",
+              "cooldown": 0
+            }
+          ]
+        },
+        {
+          "id": "hotline",
+          "displayName": "Hotline",
+          "npcType": "phone",
+          "phoneId": "player_phone",
+          "storyPath": "scenarios/test_combat_hint/ink/hotline.json",
+          "avatar": "assets/characters/agent_hax_headshot.png",
+          "voice": {
+            "name": "Kore",
+            "style": "A calm, businesslike phone contact. Consistent British accent. Short, even sentences.",
+            "language": "en-GB"
+          },
+          "currentKnot": "start",
+          "eventMappings": [
+            {
+              "_comment": "The 'Ring the hotline' lever rings a voiced call (a ringer call). Answer, pick 'Wind him up.': his first hit cuts the call; it is held and rings again after the fight, not missed.",
+              "eventPattern": "hit_call_ring",
+              "conversationMode": "phone-chat",
+              "targetKnot": "ring_call",
+              "ring": true,
+              "voiced": true,
+              "cooldown": 0,
+              "callLabel": "Hotline"
+            }
+          ]
         }
       ],
-      "objects": []
+      "objects": [
+        {
+          "type": "ups_cabinet1",
+          "id": "lever_text_thread",
+          "name": "Lever: Text thread",
+          "position": { "x": 2, "y": 3 },
+          "takeable": false,
+          "interactable": true,
+          "triggerOnInteract": [{ "type": "emit_event", "event_name": "hit_phone_call" }],
+          "observations": "Lever: opens the Tipster text thread on the phone."
+        },
+        {
+          "type": "ups_cabinet1",
+          "id": "lever_ring_hotline",
+          "name": "Lever: Ring the hotline",
+          "position": { "x": 3, "y": 3 },
+          "takeable": false,
+          "interactable": true,
+          "triggerOnInteract": [{ "type": "emit_event", "event_name": "hit_call_ring" }],
+          "observations": "Lever: rings the Hotline, a voiced call."
+        }
+      ]
     }
   }
 }

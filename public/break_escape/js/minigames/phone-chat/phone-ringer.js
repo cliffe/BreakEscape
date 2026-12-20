@@ -108,6 +108,8 @@ export const UNTIL_ANSWERED_NUDGE_MS = 10000;
 export const AUTO_ANSWER_MS = 6000;
 export const RERING_AFTER_LOAD_MS = 3000;
 export const HIT_QUIET_MS = 4000;
+/** The hit-cut latch (noteHitCut) counts for a call end this soon after it was set; a stale one is ignored. */
+export const HIT_CUT_MS = 1000;
 export const HOLD_MAX_MS = 90000;
 /** Sweep item 9: the longest a queued or ringing offer is held by an active tutorial step, in unpaused time. */
 export const TUTORIAL_HOLD_MS = 20000;
@@ -173,6 +175,10 @@ export function createPhoneRinger({ adapter, clock } = {}) {
     let ringtoneOn = false;
 
     // ---- small helpers -------------------------------------------------------------
+
+    // Set by noteHitCut just before the damage close ends a ringer call (player-damage-interrupt.js)
+    let hitCutAt = null;
+    function noteHitCut() { hitCutAt = now(); }
 
     const isPaused = () => !!call('isPaused');
     const hitWithin = (ms) => {
@@ -469,7 +475,8 @@ export function createPhoneRinger({ adapter, clock } = {}) {
             o.rering = false;
             o.ringMs = 0;
             o.nextNudge = RING_TIMEOUT_MS;
-            o.resumeCall = true;
+            // A call cut by a hit starts again from its knot (its story was reset in the close)
+            o.resumeCall = !o.heldByHit;
         }
         o.saveAs = null;
         if (!o.started) {
@@ -834,20 +841,23 @@ export function createPhoneRinger({ adapter, clock } = {}) {
      */
     function callEnded(npcId, info) {
         advance();
+        // The one-shot hit-cut latch: read and cleared by every end report, so it cannot reach a later call
+        const hitCut = hitCutAt !== null && now() - hitCutAt >= 0 && now() - hitCutAt < HIT_CUT_MS;
+        hitCutAt = null;
         const o = active;
         if (!o || o.npcId !== npcId || o.state !== 'connected') return false;
         // Only the end of the call this ringer opened counts (M6): a stale or duplicate
         // report, or one for another phone-chat of the contact, is ignored.
         if (!info || !connecting || info.id !== connecting.id) return false;
         if (o.direction === 'outgoing') o.noAnswer = !!info.noAnswer;
-        return finishCall(o, !!(info.endedByCall || info.callFinished), info.noReopen === true);
+        return finishCall(o, !!(info.endedByCall || info.callFinished), info.noReopen === true, hitCut);
     }
 
     /**
      * The connected call is over (an end report, or the M2 backstop with own = false).
      * Own-path: row 25. Not own: row 26 for a forced call, row 32 otherwise.
      */
-    function finishCall(o, own, noReopen = false) {
+    function finishCall(o, own, noReopen = false, hitCut = false) {
         connecting = null;
         o.goneSince = 0;
         let reopenWhat = null;
@@ -881,6 +891,18 @@ export function createPhoneRinger({ adapter, clock } = {}) {
             // aside stays in o.displaced, so it comes back when the call finally ends (R2 m2).
             o.rering = true;
             o.keep = true;
+            o.opened = false;
+            requeueHead(o, 'connected');
+        } else if (!o.disableClose && !closed && hitCut) {
+            // M1: an answered call cut by a hit on the player (the phone closes on the first hit so the
+            // player can fight or run). Not missed: no event, no row, no callback. Held like a forced call
+            // (row 26): it rings again once there has been no hit for HIT_QUIET_MS, from its knot. The popup it
+            // put aside stays in o.displaced and comes back when the call ends or is missed, as ever. If
+            // the player ignores the re-ring, the ordinary missed rules apply. `keep` saves it with the
+            // forced calls, so a reload brings it back (disableClose false marks it as this kind).
+            o.rering = true;
+            o.keep = true;
+            o.heldByHit = true;
             o.opened = false;
             requeueHead(o, 'connected');
         } else if (o.disableClose) {
@@ -1291,8 +1313,11 @@ export function createPhoneRinger({ adapter, clock } = {}) {
         let first = null;
         for (const e of entries) {
             if (mine().some((x) => x.knot === e.knot)) continue;
-            const o = makeOffer({ ...e, disableClose: true, npcId, ringMs: 0 });
+            // disableClose false in the record: an answered ordinary call held by a hit (finishCall)
+            const heldByHit = e.disableClose === false;
+            const o = makeOffer({ ...e, disableClose: !heldByHit, npcId, ringMs: 0 });
             o.keep = true;
+            o.heldByHit = heldByHit;
             o.restored = true;
             o.notBefore = now() + RERING_AFTER_LOAD_MS;
             if (e.state !== 'queued') {
@@ -1440,6 +1465,7 @@ export function createPhoneRinger({ adapter, clock } = {}) {
         decline,
         hangUp,
         callEnded,
+        noteHitCut,
         close,
         suspend,
         tick() { advance(); run(); },
