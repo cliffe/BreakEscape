@@ -210,6 +210,44 @@
     image-rendering: pixelated;
 }
 
+/* The paging row of a file in the monitor (container note paging, slice 2): inside the window's
+   frame, between the text and the status bar. The buttons are 32px tall; ::before extends the
+   tap area to 44px, and the 8px gap stops neighbouring areas overlapping. */
+.pc-monitor .pc-file-pager {
+    flex: 0 0 auto;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 4px 8px;
+    background: #22303c;
+    border-bottom: 2px solid #3a3a3a;
+}
+.pc-monitor .pc-file-pager button.pc-os-btn {
+    position: relative;
+    min-width: 76px;
+    min-height: 32px;
+    box-sizing: border-box;
+}
+.pc-monitor .pc-file-pager button.pc-os-btn::before {
+    content: '';
+    position: absolute;
+    inset: -6px -4px;
+}
+.pc-monitor .pc-file-pager button.pc-os-btn:disabled { opacity: 0.5; cursor: default; }
+.pc-monitor .pc-file-pager .notes-pager-counter {
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    text-align: center;
+    font-family: 'GNF', monospace;
+    font-size: 16px;
+    line-height: 24px;
+    color: #dde6ee;
+}
+
 [data-ui-theme] .pc-monitor button.pc-os-btn {
     border-style: solid;
     border-width: var(--ui-small-button-px);

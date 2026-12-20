@@ -449,7 +449,7 @@ export class NotesMinigame extends MinigameScene {
         const prevBtn = this.container.querySelector('.notes-pager-prev');
         const nextBtn = this.container.querySelector('.notes-pager-next');
         const focusedBtn = [prevBtn, nextBtn].find(b => b && b === document.activeElement) || null;
-        if (!entry.kept) {
+        if (!entry.kept && entry.kind !== 'file') {
             this.collectedNotes = this.getCollectedNotes();
             const index = this.collectedNotes.findIndex(n => n.title === entry.name
                 && String(n.text || '').split('\n\nObservation:')[0] === shownText);
@@ -472,7 +472,14 @@ export class NotesMinigame extends MinigameScene {
                 title.appendChild(span);
             }
             const text = this.container.querySelector('.notes-minigame-text');
-            if (text) text.innerHTML = renderNoteMarkdown(displayDashes(shownText));
+            if (text && entry.kind === 'file') {
+                // File text is literal: no markdown, line breaks kept (css pre-wrap)
+                const body = document.createElement('div');
+                body.className = 'notes-pager-file';
+                body.textContent = displayDashes(shownText);
+                text.innerHTML = '';
+                text.appendChild(body);
+            } else if (text) text.innerHTML = renderNoteMarkdown(displayDashes(shownText));
             const obs = this.container.querySelector('.notes-minigame-observation-container');
             if (obs) obs.style.display = 'none';
             this.noteContent = shownText;

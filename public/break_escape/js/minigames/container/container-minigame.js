@@ -466,6 +466,7 @@ export function startPagerSession(contents, item, owner) {
         entries.push({
             key: pagerKey(it, ordinal), item: it, name: it.name,
             text: isFile ? resolveObjectField(it, 'text', '') : it.text,
+            observations: isFile ? String(resolveObjectField(it, 'observations', '') || '') : '',
             kind: isFile ? 'file' : 'note', takeable: isFile ? it.takeable === true : undefined,
             kept: !isFile && (it.addToNotes === false || !!it.storeIn), read: false
         });
