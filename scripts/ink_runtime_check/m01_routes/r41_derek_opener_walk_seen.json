@@ -1,7 +1,7 @@
 {
  "steps": [
   {"note": "R41 N8: after the walk-on, Derek collects the promise from the floor."},
-  {"set": {"entropy_reveal_read": true, "m01_derek_walk_seen": true}},
+  {"set": {"entropy_reveal_read": true, "m01_derek_walk_heard": true}},
   {"talk": "derek", "picks": []},
   {"said": ["I said I'd want to know why you were in my server room.", "I've been watching you"],
    "notSaid": ["Still auditing? You've been busy."]}

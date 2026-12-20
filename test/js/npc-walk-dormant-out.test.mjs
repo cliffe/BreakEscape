@@ -1,15 +1,17 @@
 // Room preload R5 m1: walkNPCOut on an NPC in a dormant preview room takes the same instant path a plain
 // game takes for an NPC in an unloaded room (hide at once, npc_left how 'instant'), with no walk, no door
 // opened and nothing woken. A walk-in from a dormant room is unchanged (it still walks and ticks).
-// Real installNpcWalk (stub world helper). Run with: node --test test/js/npc-walk-dormant-out.test.mjs
+// m01 R6: off camera only. A dormant walker on camera fades where it stands instead (npc-walk-hide-cancel).
+// Real installNpcWalk (stub world helper). Run with: node test/js/npc-walk-dormant-out.test.mjs
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { world, flush } from './helpers/npc-walk-world.mjs';
 
 const left = (w, id) => w.emits.filter(e => e.name === `npc_left:${id}`);
+const OFF_CAMERA = { x: 2000, y: 2000, width: 300, height: 320 };   // a dormant preview room is normally off screen
 
 test('out-walk from a dormant room: instant hide, npc_left instant, no walk, no door, no wake', async () => {
-    const w = world({ closed: true });
+    const w = world({ closed: true, view: OFF_CAMERA });
     const b = w.addNpc('guard', { visible: true });
     w.dormant.add('guard');
     const how = await w.manager.walkNPCOut('guard', { to: 'dock' });
@@ -26,7 +28,7 @@ test('out-walk from a dormant room: instant hide, npc_left instant, no walk, no 
 });
 
 test('same state and events as the plain path for an unloaded NPC (no behaviour registered)', async () => {
-    const dormant = world({ closed: true });
+    const dormant = world({ closed: true, view: OFF_CAMERA });
     dormant.addNpc('guard', { visible: true });
     dormant.dormant.add('guard');
     await dormant.manager.walkNPCOut('guard', { to: 'dock' });
