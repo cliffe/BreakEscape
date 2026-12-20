@@ -638,7 +638,7 @@ hax_maps << text_map("room_exited", "data.roomId === 'server_closet' && globalVa
 # m18: the Harwick & Lowe pointer waits for the Recruiter's call to end with no name bought.
 hax_maps << text_map("global_variable_changed:deck_choice_made", "value === true && !globalVars.sleeper_shortlist && !globalVars.sleeper_named",
                      "Harwick & Lowe's boxes are in the open stacks, by their bay label. The lid takes a file number.", delay: 22000, once: false)
-hax_maps << { "_comment" => "t-N5: player is already at the cabinet; drop the late print pointer.", "eventPattern" => "biometric_scan", "condition" => "data.targetId === 'plan_cabinet'", "onceOnly" => true, "setGlobal" => { "plan_cabinet_opened" => true } }
+hax_maps << { "_comment" => "t-N5: the cabinet accepted the player's print; drop the late print pointer. Accepted only: a player scanning with no print or the wrong one still needs the stamp hint.", "eventPattern" => "biometric_scan", "condition" => "data.targetId === 'plan_cabinet' && data.result === 'accepted'", "onceOnly" => true, "setGlobal" => { "plan_cabinet_opened" => true } }
 
 rec_maps = []
 rec_maps << { "eventPattern" => "room_entered:restricted_cage", "setGlobal" => { "in_cage" => true }, "cooldown" => 0 }
