@@ -561,8 +561,9 @@
         {
           "_kitKey": "chg_ca19_done_restart_waiting_monday",
           "eventPattern": "global_variable_changed:kit_ca19_done",
-          "condition": "value === true && globalVars.kit_ca19_out === true && globalVars.kit_ca19_restart_choice === 'monday'",
+          "condition": "value === true && globalVars.kit_ca19_out === true && globalVars.kit_ca19_restart_choice === 'monday' && !globalVars.kit_ca19_restart_said",
           "onceOnly": true,
+          "applyOnShow": true,
           "delayMs": 2500,
           "setGlobal": {
             "kit_ca19_restart_said": true
@@ -572,8 +573,9 @@
         {
           "_kitKey": "chg_ca19_done_restart_waiting_silent",
           "eventPattern": "global_variable_changed:kit_ca19_done",
-          "condition": "value === true && globalVars.kit_ca19_out === true && globalVars.kit_ca19_restart_choice === 'silent'",
+          "condition": "value === true && globalVars.kit_ca19_out === true && globalVars.kit_ca19_restart_choice === 'silent' && !globalVars.kit_ca19_restart_said",
           "onceOnly": true,
+          "applyOnShow": true,
           "delayMs": 2500,
           "setGlobal": {
             "kit_ca19_restart_said": true
