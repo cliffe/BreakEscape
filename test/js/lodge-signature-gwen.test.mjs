@@ -84,6 +84,6 @@ test('the ticket sits in the foyer, apart from the hatch and the other foyer obj
     assert.ok(Math.hypot(t.position.x - gwen.position.x, t.position.y - gwen.position.y) >= 3, 'three tiles from the hatch');
     for (const o of foyer.objects) {
         if (o === t || !o.position) continue;
-        assert.ok(Math.hypot(t.position.x - o.position.x, t.position.y - o.position.y) >= 0.9, `clear of ${o.id}`);
+        assert.ok(Math.hypot(t.position.x - o.position.x, t.position.y - o.position.y) >= 1.1, `clear of ${o.id}`);
     }
 });
