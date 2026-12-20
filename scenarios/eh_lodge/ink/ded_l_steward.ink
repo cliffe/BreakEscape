@@ -266,7 +266,7 @@ Gwen Pryce: Go on, then, love. #delivery: reluctant
 // The page in the bag is dealt (roleSets.texts): the scene shows the fact, she does not say it. The give is gated on the ticket being held.
 ~ steward_trick_won = true
 Gwen Pryce: Number fourteen. One canvas bag, coming up.
-Narrator: She passes Mei Lin's bag through the hatch. On top sits a page printed from the Society forum. You copy it into your notebook, say it's the wrong bag, and hand it back. #give_item:notes:lodge_hatch_printout #set_global:steward_trick_won:true
+Narrator: She passes Mei Lin's bag through the hatch. On top sits a page printed from the Society forum. You copy it into your notebook, say it's the wrong bag, and hand it back. #give_item:notes:lodge_hatch_printout #grant_fact:lodge_hargreaves_o #set_global:steward_trick_won:true
 -> gwen_push_close
 
 // What a push changed: one narrator beat per stage, once per evening. `new` is the influence it left, worked out

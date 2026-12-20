@@ -1,7 +1,7 @@
 {
  "steps": [
   {
-   "note": "steward: at the price the ticket works, the page is handed over and the won flag set; the ink never grants the cell"
+   "note": "steward: at the price the ticket works, the page is handed over and the won flag set; the cell is granted after the give, same knot"
   },
   {
    "set": {
@@ -24,7 +24,7 @@
    ]
   },
   {
-   "noFacts": [
+   "facts": [
     "lodge_hargreaves_o"
    ]
   },

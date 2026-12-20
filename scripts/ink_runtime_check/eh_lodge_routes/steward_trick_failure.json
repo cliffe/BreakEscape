@@ -29,6 +29,11 @@
    ]
   },
   {
+   "noFacts": [
+    "lodge_hargreaves_o"
+   ]
+  },
+  {
    "expect": {
     "steward_trick_done": true,
     "steward_trick_won": false,

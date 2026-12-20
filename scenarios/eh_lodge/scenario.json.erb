@@ -3087,8 +3087,8 @@
           "name": "Cloakroom ticket",
           "sprite": "checklist",
           "takeable": true,
-          "position": { "x": 5.6, "y": 6.4 },
-          "observations": "Cloakroom No. 14. One canvas bag. M. L. Hargreaves. Dropped on the library floor by the reading tables."
+          "position": { "x": 6.2, "y": 5.0 },
+          "observations": "Cloakroom No. 14. One canvas bag. M. L. Hargreaves. Dropped on the library floor by the tables."
         },
         {
           "type": "notes",
@@ -5466,7 +5466,7 @@ CREDITS
               "place": "the zoomed photo's upload details on Hargreaves's phone",
               "room": "lodge_library"
             },
-            { "via": "trigger", "id": "t_lodge_hatch_hargreaves_o", "place": "Foyer: Mei Lin's bag at the cloak hatch", "room": "lodge_foyer", "closedBy": ["steward_trick_done"] }
+            { "via": "npc", "id": "ded_l_steward", "place": "Foyer: Mei Lin's bag at the cloak hatch", "room": "lodge_foyer", "closedBy": ["steward_trick_done"] }
           ]
         }
       },
@@ -10370,7 +10370,7 @@ CREDITS
       "actions": [ { "type": "hint", "title": "Your handler", "message": "It's down. Shut that gate before it remembers how to get up." } ]
     },
     { "id": "t_lodge_cloak_ticket_found", "on": "item_picked_up:checklist", "where": { "itemId": "lodge_cloak_ticket" }, "once": true, "actions": [ { "type": "set_global", "key": "lodge_cloak_ticket_found", "value": true } ] },
-    { "id": "t_lodge_hatch_hargreaves_o", "on": "item_picked_up:notes", "condition": "!globalVars.steward_trick_done", "where": { "itemId": "lodge_hatch_printout" }, "once": true, "actions": [ { "type": "grant_fact", "fact": "lodge_hargreaves_o" }, { "type": "remove_item", "item": "lodge_cloak_ticket" } ] },
+    { "id": "t_lodge_hatch_hargreaves_o", "on": "item_picked_up:notes", "condition": "!globalVars.steward_trick_done", "where": { "itemId": "lodge_hatch_printout" }, "once": true, "actions": [ { "type": "remove_item", "item": "lodge_cloak_ticket" } ] },
     { "id": "t_lodge_gwen_keeps_ticket", "on": "global_variable_changed:steward_trick_done", "where": { "value": true }, "once": true, "actions": [ { "type": "remove_item", "item": "lodge_cloak_ticket" } ] },
     { "id": "t_lodge_coat_quayle","on": "item_picked_up:notes", "where": { "itemId": "lodge_coat_quayle" }, "once": true, "actions": [ { "type": "grant_fact", "fact": "lodge_quayle_b" } ] },
     { "id": "t_lodge_coat_oduya", "on": "item_picked_up:notes", "where": { "itemId": "lodge_coat_oduya" }, "once": true, "actions": [ { "type": "grant_fact", "fact": "lodge_oduya_b" } ] },
