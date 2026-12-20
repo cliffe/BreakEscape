@@ -224,7 +224,9 @@ Everything after that is joining up the cells' money.
     -> exec_reader_help
 
 // M14 (PX R3): opt-in nudge for Satoshi's signing case, only once the player has tried it.
-+ {h_case() and n10() < 4} [His signing case wants a thumbprint.]
+// PX m06 leg 1: exempt from the four-topic cap, like the exec reader, so a player stuck
+// on the case always sees it. It still counts toward n10c for the topics below.
++ {h_case()} [His signing case wants a thumbprint.]
     -> case_help
 
 // PASS 3 P9: relayed copies, on request, only for what isn't picked up yet.
