@@ -69,7 +69,7 @@ Wendell Briggs: There. Key's turned, breaker's down. That shutter won't move aga
 -> wendell_dale
 
 === wendell_dale ===
-Wendell Briggs: Dale's on the next shift, and he's got grandkids. I'll ring the hall and send the whole crew home.
+Wendell Briggs: Dale's on the next shift, and he's got grandkids. I'll call the hall and send the whole crew home.
 ~ wend_quiet = true
 #exit_conversation
 -> wendell_rest
