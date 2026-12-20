@@ -4,6 +4,8 @@
 // timed toast pauses on hover and focus. Real notifications.js on jsdom.
 // Run with: bin/test-js test/js/toast-pileup.test.mjs
 import test from 'node:test';
+import { reapAfterTests } from './helpers/leftover-timers.mjs';
+reapAfterTests();
 import assert from 'node:assert/strict';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { dirname, join } from 'node:path';

@@ -109,18 +109,23 @@ function formsObject() {
     return g && typeof g === 'object' ? g : null;
 }
 
-/** The desk's form, { npc, resets, questionLabels }, or null when there is none. */
+/**
+ * The desk's form, { npc, resets, questionLabels }, plus triesLeftGlobal when the desk names one,
+ * or null when there is none.
+ */
 export function formFor(deskId) {
     const all = formsObject();
     if (!all || typeof deskId !== 'string' || !Object.prototype.hasOwnProperty.call(all, deskId)) return null;
     const f = all[deskId];
     if (!f || typeof f !== 'object' || Array.isArray(f)) return null;
-    return {
+    const form = {
         npc: typeof f.npc === 'string' ? f.npc : '',
         resets: Array.isArray(f.resets) ? f.resets.filter(r => typeof r === 'string') : [],
         questionLabels: f.questionLabels && typeof f.questionLabels === 'object' && !Array.isArray(f.questionLabels)
             ? { ...f.questionLabels } : {}
     };
+    if (typeof f.triesLeftGlobal === 'string' && f.triesLeftGlobal) form.triesLeftGlobal = f.triesLeftGlobal;
+    return form;
 }
 
 function resultOf(status, body) {
@@ -157,6 +162,15 @@ export async function send({ deskId, username, what, answers, pcId } = {}) {
     if ((result === 'granted' || result === 'refused') && body && body.globals && typeof body.globals === 'object') {
         for (const [name, value] of Object.entries(body.globals)) {
             try { setGlobal(name, value); } catch (e) { console.warn('[helpdesk-client] global not written', e); }
+        }
+    }
+    // A desk with triesLeftGlobal (opt in): a refusal's tries left (per desk and typed username,
+    // counted by the server) goes into that story global, before the result global and the events,
+    // so the desk NPC's dialogue can say how many tries remain.
+    if (result === 'refused' && typeof deskId === 'string' && deskId && Number.isInteger(body.triesLeft)) {
+        const triesGlobal = formFor(deskId)?.triesLeftGlobal;
+        if (triesGlobal) {
+            try { setGlobal(triesGlobal, body.triesLeft); } catch (e) { console.warn('[helpdesk-client] global not written', e); }
         }
     }
     if (result === 'refused' && typeof deskId === 'string' && deskId && typeof body.warning === 'string' && body.warning) {

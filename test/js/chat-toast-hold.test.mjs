@@ -4,6 +4,8 @@
 // Complete shows with the line that earns it (m09 F10).
 // Run with: bin/test-js test/js/chat-toast-hold.test.mjs
 import test from 'node:test';
+import { reapAfterTests } from './helpers/leftover-timers.mjs';
+reapAfterTests();
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';

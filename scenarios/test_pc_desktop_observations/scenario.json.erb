@@ -1,0 +1,59 @@
+{
+  "scenario_brief": "Open the three PCs and check the status line under the top of each desktop.",
+  "endGoal": "Look at the desktops.",
+  "startRoom": "test_room",
+
+  "rooms": {
+    "test_room": {
+      "type": "room_office",
+      "door_sign": "Test Room",
+      "connections": {},
+      "objects": [
+        {
+          "type": "pc",
+          "id": "desk_with_note",
+          "name": "Danny's PC",
+          "position": { "x": 2, "y": 4 },
+          "takeable": false,
+          "interactable": true,
+          "active": true,
+          "locked": false,
+          "hasContents": true,
+          "observations": "Danny's workstation. A half-eaten sandwich sits beside the keyboard.",
+          "contents": [
+            { "id": "dwn_readme", "type": "text_file", "name": "readme.txt", "takeable": false, "readable": true, "text": "Nothing to see here." }
+          ]
+        },
+        {
+          "type": "pc",
+          "id": "desk_long_note",
+          "name": "Records PC",
+          "position": { "x": 5, "y": 4 },
+          "takeable": false,
+          "interactable": true,
+          "active": true,
+          "locked": false,
+          "hasContents": true,
+          "observations": "The records terminal for the east wing. Its screen is dimmed and a sticky label on the bezel reads 'do not power off during backups', with a coffee ring stain over the last word.",
+          "contents": [
+            { "id": "dln_readme", "type": "text_file", "name": "backup_log.txt", "takeable": false, "readable": true, "text": "Backups run nightly." }
+          ]
+        },
+        {
+          "type": "pc",
+          "id": "desk_no_note",
+          "name": "Spare PC",
+          "position": { "x": 8, "y": 4 },
+          "takeable": false,
+          "interactable": true,
+          "active": true,
+          "locked": false,
+          "hasContents": true,
+          "contents": [
+            { "id": "dnn_readme", "type": "text_file", "name": "spare.txt", "takeable": false, "readable": true, "text": "A spare machine." }
+          ]
+        }
+      ]
+    }
+  }
+}

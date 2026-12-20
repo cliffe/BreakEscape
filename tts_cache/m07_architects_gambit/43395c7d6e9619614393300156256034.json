@@ -1,0 +1,21 @@
+{
+  "key": "43395c7d6e9619614393300156256034",
+  "npc": "the_architect",
+  "text": "The window's shut. Your team is committed now, wherever you left it.",
+  "voice": "Sadaltager",
+  "style": "ENTROPY's planner, a man in his sixties, on a handset he took without being invited. Deliberately unplaceable -- an educated, faintly mid-Atlantic English with every regional marker sanded off, which could be Western European or North American; keep it consistent throughout. Low pitch that never lifts; quiet, slow, deliberate pace with a lecturer's precision. Faintly amused. Nothing that happens tonight surprises him, including losing.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m07_architects_gambit",
+  "source": "generate",
+  "generated": "2026-12-19",
+  "recorded_at": "2026-12-19T21:43:23Z",
+  "voice_fx": {
+    "preset": "entropy-comms",
+    "recipe": "entropy-comms-b-2026-11-24",
+    "clean": "clean/43395c7d6e9619614393300156256034.mp3",
+    "clean_md5": "1fa0091a44aacc1e9768f7ac94e78fff",
+    "baked_md5": "8a674ea90491fee6133cf37e0b18fb78",
+    "baked": "2026-12-19"
+  }
+}

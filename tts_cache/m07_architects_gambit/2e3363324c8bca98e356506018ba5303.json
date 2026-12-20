@@ -1,0 +1,13 @@
+{
+  "key": "2e3363324c8bca98e356506018ba5303",
+  "npc": "narrator",
+  "text": "He is out cold on the floor by the console.",
+  "voice": "Algenib",
+  "style": "Cinematic thriller narrator. Consistent British Received Pronunciation accent throughout -- do not shift to any other accent. Low, unhurried, grave. A building full of machinery that is about to be used against people.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m07_architects_gambit",
+  "source": "generate",
+  "generated": "2026-12-19",
+  "recorded_at": "2026-12-19T21:45:07Z"
+}

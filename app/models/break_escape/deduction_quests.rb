@@ -117,6 +117,7 @@ module BreakEscape
       return deduction_quest_refusal('finale') if deduction_finale?
       return deduction_quest_refusal('accused') if deduction_accusations.key?(s) # an accusation closes the quest, for either role
       return deduction_quest_refusal('case closed') if rec['closed'] == true
+      return deduction_quest_refusal('quest closed') if deduction_quest_closed_by_story?(quest)
       return deduction_quest_refusal('not offered') unless deduction_favour_offered?(s, quest)
       return deduction_quest_refusal('steps') unless deduction_quest_steps(s).all?
 
@@ -144,6 +145,57 @@ module BreakEscape
       return action unless action.is_a?(Hash) && action['type'] == 'quest_reveal'
 
       action.merge('quest' => suspect)
+    end
+
+    # A quest's `closedBy` global is true in the server's copy of the globals: the story closed the quest (the panel
+    # shows its closedText), so a hand-in is refused even when a client still offers it.
+    def deduction_quest_closed_by_story?(quest)
+      name = quest['closedBy']
+      return false unless name.is_a?(String) && !name.empty?
+
+      globals = player_state['globalVariables']
+      globals.is_a?(Hash) && globals[name] == true
+    end
+
+    # The quests' `closedBy` global names in a scenario ([] without any). Bounded by authorship.
+    def self.closed_by_names_in(data)
+      quests = data.is_a?(Hash) ? data.dig('social', 'deduction', 'quests') : nil
+      return [] unless quests.is_a?(Hash)
+
+      quests.values.filter_map { |q| q['closedBy'] if q.is_a?(Hash) && q['closedBy'].is_a?(String) && !q['closedBy'].empty? }.uniq
+    end
+
+    # The quests' `closedBy` global names. Sticky-true in merge_global_variables!: once the server holds one as true, a
+    # client sync cannot clear it, so a story-closed quest stays closed (vish R1 m1). sync_state's narrow load has no
+    # scenario_data, so the list is memoised into player_state at creation like serverHelpdeskBurnGlobals: written
+    # once, only for a scenario that names one, never sent by or to a sync.
+    def deduction_quest_closed_by_names
+      names = player_state.is_a?(Hash) ? player_state['serverQuestClosedByGlobals'] : nil
+      return names.grep(String) if names.is_a?(Array)
+      return [] unless has_attribute?(:scenario_data) && scenario_data.is_a?(Hash) && player_state.is_a?(Hash)
+
+      found = DeductionQuests.closed_by_names_in(scenario_data)
+      player_state['serverQuestClosedByGlobals'] = found unless found.empty?
+      found
+    end
+
+    # Writes the memo once for a game stored without it (called from ensure_current_format!), under the row lock,
+    # only when a quest names a closedBy.
+    def memoise_quest_closed_by_globals!
+      return unless has_attribute?(:scenario_data) && scenario_data.is_a?(Hash) && player_state.is_a?(Hash)
+      return if player_state['serverQuestClosedByGlobals'].is_a?(Array)
+      return if DeductionQuests.closed_by_names_in(scenario_data).empty?
+
+      with_lock do
+        reload
+        seed_quest_closed_by_globals!(scenario_data) unless player_state['serverQuestClosedByGlobals'].is_a?(Array)
+        save!
+      end
+    end
+
+    def seed_quest_closed_by_globals!(data)
+      found = DeductionQuests.closed_by_names_in(data)
+      player_state['serverQuestClosedByGlobals'] = found unless found.empty?
     end
 
     def deduction_quest_refusal(error)

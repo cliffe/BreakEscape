@@ -4,6 +4,8 @@
 // the newest 3 plus one "+N earlier updates" toast. Warnings and errors are never folded.
 // Run with: node --test test/js/held-toast-burst.test.mjs
 import test from 'node:test';
+import { reapAfterTests } from './helpers/leftover-timers.mjs';
+reapAfterTests();
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
