@@ -1,0 +1,9 @@
+{
+  "display_name": "Test: Call rings over a text popup",
+  "description": "Test of the incoming-call banner over a read-only text popup. Read the note by the wall straight away; the caller rings 8 seconds after the game loads. Answer must take a real tap and close the popup, and Decline must leave it open. Nothing to solve.",
+  "difficulty_level": 1,
+  "collection": "test_scenarios",
+  "estimated_duration_minutes": 2,
+  "test_type": "call_over_popup",
+  "test_objective": "Prove a ringing call can be answered or declined with a real tap while a text popup is open, and that Answer closes the popup"
+}
