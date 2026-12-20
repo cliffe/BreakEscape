@@ -43,6 +43,23 @@ export function noteCounterText(index, total, filtered = false) {
     return `${filtered ? 'Match' : 'Note'} ${index + 1} of ${total}`;
 }
 
+/** The container row's counter: position (0-based), total and the container's name. Pure. */
+export function containerPagerText(pos, total, name) {
+    return `${pos + 1} of ${total} in ${name}`;
+}
+
+/**
+ * Where Next (dir 1) or Previous (-1) goes from the note shown, in a paging session: the entry
+ * and whether it needs a hand-off (unread) or shows in place (read). Null at either end; there
+ * is no wrap-around. Pure.
+ */
+export function pagerTarget(session, fromKey, dir) {
+    const entries = session?.entries || [];
+    const at = entries.findIndex(e => e.key === fromKey);
+    const entry = at === -1 ? null : entries[at + dir];
+    return entry ? { entry, handoff: !entry.read } : null;
+}
+
 export class NotesMinigame extends MinigameScene {
     // The X sits inside the frame (MinigameScene.closeInsideFrame)
     static closeInsideFrame = true;
@@ -86,12 +103,22 @@ export class NotesMinigame extends MinigameScene {
         // page is shown, and it is not one of the collected notes, so no counter or search row.
         this.showsFiledPage = !this.autoAddToNotes && (params.navigateToNote === null || params.navigateToNote === undefined);
         this.searchTerm = '';
+
+        // Paging through the notes of the container this note was opened from: only for the
+        // reader that the container's own click opened (the return is for this very note)
+        const back = window.pendingContainerReturn;
+        this.pager = back?.pager && back.itemToTake === this.item?.scenarioData
+            && back.pager.session?.entries?.length >= 2 ? back.pager : null;
+        this._shownKey = this.pager?.key || null;
+        this._shownName = null;
+        this._paging = false;
     }
         /** Test bridge state (see MinigameScene.getTestState). */
     getTestState() {
         return {
             ...super.getTestState(),
-            noteName: this.item?.scenarioData?.name || null,
+            noteName: this._shownName || this.item?.scenarioData?.name || null,
+            pager: this.pagerState(),
             ...cappedText('noteContent', this.noteContent || '', NOTE_LIMIT),
             observationText: String(this.observationText || '').slice(0, 1000),
             noteIndex: this.showsFiledPage ? 0 : this.currentNoteIndex,
@@ -282,8 +309,18 @@ export class NotesMinigame extends MinigameScene {
         }
         (window.requestAnimationFrame || setTimeout)(() => this._syncMore());
 
-        // Create navigation buttons container (only if navigation is not hidden)
-        if (!this.params.hideNavigation && !this.showsFiledPage) {
+        // A note opened from a container pages through the container's notes instead: its own
+        // row, whatever kind of page this is. The Notepad's search and paging stay in the Notepad.
+        if (this.pager) {
+            const row = document.createElement('div');
+            row.className = 'notes-minigame-nav-container notes-minigame-nav-container--container notes-pager-row';
+            row.setAttribute('role', 'group');
+            row.setAttribute('aria-label', `Notes in ${this.pager.session.containerName}`);
+            this.fillContainerNav(row);
+            this.placeNav(row);
+            this.updatePagerRow(this.pager.notice || '');
+            this.addEventListener(document, 'keydown', (e) => this.pagerKeydown(e));
+        } else if (!this.params.hideNavigation && !this.showsFiledPage) {
             const navContainer = document.createElement('div');
             navContainer.className = 'notes-minigame-nav-container';
             // Search, Previous, Next and the counter, when there is more than one note
@@ -323,6 +360,141 @@ export class NotesMinigame extends MinigameScene {
         noteCounter.className = 'notes-minigame-counter';
         noteCounter.textContent = this.counterText();
         navContainer.appendChild(noteCounter);
+    }
+
+    // The container row: Prev, "2 of 4 in Suitcase", Next, and a line for the last note added
+    fillContainerNav(row) {
+        const mkButton = (cls, text, dir) => {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = `minigame-button notes-minigame-nav-button ${cls}`;
+            btn.textContent = text;
+            // detail 0 is a key press (Enter, Space) on the focused button: focus follows it
+            btn.addEventListener('click', (e) => this.pageContainer(dir, e.detail === 0));
+            return btn;
+        };
+        row.appendChild(mkButton('notes-pager-prev', '< Prev', -1));
+        const counter = document.createElement('div');
+        counter.className = 'notes-minigame-counter notes-pager-counter';
+        row.appendChild(counter);
+        row.appendChild(mkButton('notes-pager-next', 'Next >', 1));
+        const notice = document.createElement('div');
+        notice.className = 'notes-pager-notice';
+        notice.setAttribute('aria-live', 'polite');
+        row.appendChild(notice);
+    }
+
+    pagerIndex() {
+        return this.pager ? this.pager.session.entries.findIndex(e => e.key === this._shownKey) : -1;
+    }
+
+    pagerState() {
+        if (!this.pager) return null;
+        const prev = this.container.querySelector('.notes-pager-prev');
+        const next = this.container.querySelector('.notes-pager-next');
+        return {
+            index: this.pagerIndex(), total: this.pager.session.entries.length,
+            containerName: this.pager.session.containerName,
+            prevEnabled: !!prev && !prev.disabled, nextEnabled: !!next && !next.disabled,
+            notice: this.container.querySelector('.notes-pager-notice')?.textContent || ''
+        };
+    }
+
+    updatePagerRow(notice) {
+        if (!this.pager) return;
+        const entries = this.pager.session.entries;
+        const at = this.pagerIndex();
+        const counter = this.container.querySelector('.notes-pager-counter');
+        if (counter) counter.textContent = containerPagerText(at, entries.length, this.pager.session.containerName);
+        const prev = this.container.querySelector('.notes-pager-prev');
+        const next = this.container.querySelector('.notes-pager-next');
+        if (prev) prev.disabled = this._paging || at <= 0;
+        if (next) next.disabled = this._paging || at >= entries.length - 1;
+        const line = this.container.querySelector('.notes-pager-notice');
+        if (line && notice !== undefined) line.textContent = notice;
+    }
+
+    /** Move to the next or previous note of the container: a hand-off if unread, in place if read. */
+    pageContainer(dir, fromKey = false) {
+        if (!this.pager || this._paging) return;
+        const target = pagerTarget(this.pager.session, this._shownKey, dir);
+        if (!target) return;
+        if (!target.handoff) {
+            this.showPagerEntry(target.entry);
+            return;
+        }
+        const back = window.pendingContainerReturn;
+        if (!back || back.pager !== this.pager) {
+            // The return was cleared or replaced: nothing to hand over to
+            this._paging = true;
+            this.updatePagerRow();
+            return;
+        }
+        back.pageTo = target.entry.key;
+        back.pager.focus = fromKey ? (dir > 0 ? 'next' : 'prev') : null;
+        this._paging = true;
+        this.updatePagerRow();
+        // Closes as the X does: the return takes this note, then the container opens the next
+        this.closeByPlayer();
+    }
+
+    /** A note already read in this session, shown again without closing anything. */
+    showPagerEntry(entry) {
+        let matched = false;
+        if (!entry.kept) {
+            this.collectedNotes = this.getCollectedNotes();
+            const index = this.collectedNotes.findIndex(n => n.title === entry.name
+                && String(n.text || '').split('\n\nObservation:')[0] === entry.text);
+            if (index !== -1) {
+                this.showsFiledPage = false;
+                this.navigateToNoteIndex(index);
+                const obs = this.container.querySelector('.notes-minigame-observation-container');
+                if (obs) obs.style.display = '';
+                matched = true;
+            }
+        }
+        if (!matched) {
+            this.showsFiledPage = true;
+            const title = this.container.querySelector('.notes-minigame-title');
+            if (title) {
+                title.innerHTML = '';
+                title.className = 'notes-minigame-title';
+                const span = document.createElement('span');
+                span.textContent = displayDashes(entry.name);
+                title.appendChild(span);
+            }
+            const text = this.container.querySelector('.notes-minigame-text');
+            if (text) text.innerHTML = renderNoteMarkdown(displayDashes(entry.text));
+            const obs = this.container.querySelector('.notes-minigame-observation-container');
+            if (obs) obs.style.display = 'none';
+            this.noteContent = entry.text;
+            this.observationText = '';
+            if (this._contentArea) this._contentArea.scrollTop = 0;
+            this._syncMore();
+        }
+        this.playPageTurnSound();
+        this._shownName = entry.name;
+        this._shownKey = entry.key;
+        this.updatePagerRow('');
+    }
+
+    pagerKeydown(e) {
+        if (!this.pager || (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight')) return;
+        if (e.repeat || e.ctrlKey || e.metaKey || e.altKey || e.shiftKey) return;
+        const el = e.target;
+        if (el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.isContentEditable)) return;
+        e.preventDefault();
+        this.pageContainer(e.key === 'ArrowRight' ? 1 : -1, true);
+    }
+
+    // After a hand-off the old reader and its focused button are gone: the new one takes the focus
+    focusPagerButton() {
+        if (!this.pager?.focus) return;
+        const prev = this.container.querySelector('.notes-pager-prev');
+        const next = this.container.querySelector('.notes-pager-next');
+        let want = this.pager.focus === 'prev' ? prev : next;
+        if (want?.disabled) want = want === prev ? next : prev;
+        if (want && !want.disabled) want.focus({ preventScroll: true });
     }
 
     counterText() {
@@ -582,6 +754,7 @@ export class NotesMinigame extends MinigameScene {
     }
     
     updateCounter() {
+        if (this.pager) return; // the container row has its own counter (updatePagerRow)
         const noteCounter = this.container.querySelector('.notes-minigame-counter');
         if (noteCounter) {
             noteCounter.textContent = this.counterText();
@@ -591,6 +764,7 @@ export class NotesMinigame extends MinigameScene {
     }
     
     updateNavigation() {
+        if (this.pager) return; // the container row stays whatever page is shown
         // Check if navigation container exists
         let navContainer = this.container.querySelector('.notes-minigame-nav-container');
         
@@ -821,13 +995,15 @@ export class NotesMinigame extends MinigameScene {
         // A filed page stays as init drew it: updating would swap it for note 1
         if (this.showsFiledPage) {
             this.updateNavigation();
+            this.focusPagerButton();
             return;
         }
-        
+
         // Always update the UI to show the current note, even if no note was added
         this.updateDisplayedNote();
         this.updateCounter();
         this.updateNavigation();
+        this.focusPagerButton();
     }
     
     complete(success) {

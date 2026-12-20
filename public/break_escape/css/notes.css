@@ -385,6 +385,35 @@
     border: 4px solid rgba(255,255,255,0.3);
 }
 
+/* Container row: Prev, "2 of 4 in Suitcase", Next and the last-added line, for a note opened
+   from a container. Pixel-art frame: 2px borders, square corners, 44px tap targets. */
+.notes-minigame-nav-container--container .minigame-button.notes-minigame-nav-button {
+    border: 2px solid #7f8c8d;
+    border-radius: 0;
+    min-width: 44px;
+    min-height: 44px;
+    box-sizing: border-box;
+}
+.notes-minigame-nav-container--container .notes-minigame-counter {
+    border: 2px solid rgba(255,255,255,0.3);
+    border-radius: 0;
+    min-height: 44px;
+    box-sizing: border-box;
+    max-width: 14em;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    display: block;
+    line-height: 28px;
+}
+.notes-pager-notice {
+    flex-basis: 100%;
+    text-align: center;
+    color: white;
+    font-size: 14px;
+}
+.notes-pager-notice:empty { display: none; }
+
 
 /* Edit interface styles */
 .notes-minigame-edit-textarea {
@@ -526,6 +555,8 @@
         position: absolute; left: auto; right: 24px; bottom: 16px; transform: none; margin: 0;
     }
     .notes-minigame-nav-container { position: absolute; left: 24px; bottom: 16px; transform: none; flex-wrap: wrap; max-width: 28%; margin: 0; justify-content: flex-start; }
+    .notes-minigame-nav-container--container { max-width: 28%; }
+    .notes-minigame-nav-container--container .notes-minigame-counter { max-width: 100%; }
 }
 
 

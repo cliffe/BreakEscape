@@ -75,11 +75,11 @@ const { NotesMinigame, startNotesMinigame } = notesMod;
 export const settle = async (ms = 250) => { await new Promise(r => setTimeout(r, ms)); };
 export const note = (id, name, extra = {}) => ({ type: 'notes', id, name, takeable: true, readable: true, text: `Text of ${name}`, ...extra });
 
-export const log = { fetches: [], alerts: [], events: [], taken: new Set(), noteAdds: [], sounds: [], announces: [], returnsToChat: 0, fetchDelayMs: 0 };
+export const log = { fetches: [], alerts: [], events: [], taken: new Set(), noteAdds: [], sounds: [], announces: [], returnsToChat: 0, fetchDelayMs: 0, sprites: [] };
 
 /** Reset the world; serverContents is what the fake server lists (minus what was registered as taken). */
 export function setup(serverContents) {
-    Object.assign(log, { fetches: [], alerts: [], events: [], taken: new Set(), noteAdds: [], sounds: [], announces: [], returnsToChat: 0 });
+    Object.assign(log, { fetches: [], alerts: [], events: [], taken: new Set(), noteAdds: [], sounds: [], announces: [], returnsToChat: 0, sprites: [] });
     warns.length = 0;
     adds.length = 0;
     document.body.innerHTML = '';
@@ -104,7 +104,6 @@ export function setup(serverContents) {
     window.clearExpectedPanel = () => {};
     window.lastNoteClosesToWorld = lastNoteClosesToWorld;
     window.playUISound = (s) => { log.sounds.push(s); };
-    window.addNote = (title, text) => { window.gameState.notes.push({ title, text }); return { title }; };
     window.eventDispatcher = { emit(name, data) { log.events.push(name); }, on() {}, off() {} };
     window.returnToContainerAfterNotes = returnToContainerAfterNotes;
     window.startNotesMinigame = startNotesMinigame;
@@ -121,7 +120,11 @@ export function setup(serverContents) {
     window.handleObjectInteraction = (sprite) => {
         const d = sprite.scenarioData;
         if (d.takeable) { d.takeable = false; log.taken.add(d.id); log.noteAdds.push(d.id); log.events.push(`item_picked_up:${d.type}`); }
-        window.startNotesMinigame(sprite, d.text, d.observations || '', { pcScreen: sprite.pcScreen });
+        // a kept or filed note opens as a filed page (autoAddToNotes false), as interactions.js does
+        const kept = d.addToNotes === false || !!d.storeIn;
+        log.sprites.push(sprite);
+        if (kept) window.startNotesMinigame(sprite, d.text, d.observations || '', null, false, false);
+        else window.startNotesMinigame(sprite, d.text, d.observations || '');
     };
 }
 
