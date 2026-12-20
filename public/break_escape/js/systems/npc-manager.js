@@ -2754,7 +2754,7 @@ export default class NPCManager {
         this._markExchangeShown(roomEnteredSeq, eventKey);
         this._barkOwed.delete(eventKey);
         // applyOnShow: the global is written now, before the persist flag, so it and the count go in the same sync
-        if (config.applyOnShow) this._applyMappingSetGlobal(npcId, config, eventData, {});
+        if (config.applyOnShow) Object.assign(life.ownWrites, this._applyMappingSetGlobal(npcId, config, eventData, {}).ownWrites);
         const t = this.triggeredEvents.get(eventKey);
         if (barkDeferred && t && !t.noPersist) t.persist = true;
       },
