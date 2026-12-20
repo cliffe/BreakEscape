@@ -11,10 +11,10 @@
 [note||     ][note|Risk: ]Default login Medium
 [note||_    ]Summary for f1.
 [note|| ][head|web-unpatched:]
-[note||   ]Out of date Low on web
+[note||   ]Unpatched Low on web
 [note||     ][note|Finding: ]f2
 [note||     ][note|State: ]Unconfirmed
-[note||     ][note|Risk: ]Out of date Low
+[note||     ][note|Risk: ]Unpatched Low
 [note||_    ]Summary for f2.
 [note|| ][head|web-default-creds:]
 [note||   ]Default login High on web

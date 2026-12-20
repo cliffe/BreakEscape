@@ -57,6 +57,9 @@ VAR threat_heard = false // set once he has said "I won't be asking" / "I'm not 
 // (los.challengeOnSight resumeEvent) and reopen_menu puts the same menu back, instead of on_sighted
 // turning him hostile.
 VAR terry_menu_pending = "none" // Synced scenario global
+// PX-B: synced scenario global, set by #set_global where he threatens or calls the police. on_sighted reads it
+// so the call is made once, on the first sighting after he ordered the player out.
+VAR guard_police_called = false // Synced scenario global
 // m9: after he waves the player on, the next talk is "Still here?", not "You again."
 VAR just_waved_on = false
 // m21: the Sterling excuse already said she keeps odd hours.
@@ -89,6 +92,7 @@ VAR odd_hours_said = false
     // Pass 2 blind fixes 2: after a lockpick catch he never told them to leave.
     Terry Mott: {ordered_out:I told you to leave.|Not another word.} I'm calling the police. #delivery: hard and frustrated, his patience gone, clipped and aggressive but not shouting Every word clearly enunciated, his South London accent and age kept.
     #set_global:guard_police_called:true
+    ~ guard_police_called = true
     ~ idle_quiet = true
     #exit_conversation
     -> guard_idle
@@ -167,6 +171,15 @@ VAR odd_hours_said = false
 }
 { mission_phase != "act2_infiltration":
     -> guard_idle
+}
+// PX-B (m03 polish, 20 Dec): a low bribe sets guard_hostile and then, after "I'm going", ordered_out, so
+// the first sighting used to skip the police line in start (reachable only by a root restore, never
+// by a tap, which parks at guard_idle) and go straight to a fight. The first sighting after he has
+// ordered the player out now plays start's "I told you to leave. I'm calling the police." and sets
+// guard_police_called (HaX covers the call); the next sighting is the fight below. The leave exit of
+// hostile_confrontation sets the flag already, so that route goes straight to the fight as before.
+{ guard_hostile and ordered_out and not guard_police_called:
+    -> start
 }
 { guard_hostile:
     #display:guard-hostile
@@ -774,7 +787,9 @@ Terry Mott: Ms. Sterling? She's the boss. Signs my wages, never learnt my name. 
 ~ terry_menu_pending = "trespass"
 #set_global:terry_menu_pending:trespass
 Terry Mott: I'm giving you one chance. Leave now, or I'm calling the police. #delivery: frustrated and aggressive, firm and raised, a hard ultimatum with real menace behind it Every word clearly enunciated, his South London accent and age kept.
-* [Alright, I'm going.]
+// R1 fix B1: sticky (+) so this menu always has a way out, whether it was reached from the PX-C "hear me
+// out" choice after an earlier "I'm going" or by any other entry. The body is idempotent and ends the chat.
++ [Alright, I'm going.]
     Terry Mott: Good. Off you go. I see you in here again, I'm not talking. #delivery: curt and still angry, grudging on Good, then a hard warning with clipped, aggressive edges Every word clearly enunciated, his South London accent and age kept.
     Narrator: He steps aside, torch on you, and waits for you to go. #set_global:terry_ordered_out:true
     ~ threat_heard = true
@@ -835,6 +850,7 @@ Narrator: The guard reaches for his radio.
 * [Okay, okay. I'm leaving now.]
     Terry Mott: Then go. Slowly. Back the way you came. #delivery: tight and wary, low and clipped, the radio still in his hand Every word clearly enunciated, his South London accent and age kept.
     #set_global:guard_police_called:true
+    ~ guard_police_called = true
     ~ terry_menu_pending = "none"
     #set_global:terry_menu_pending:none
     Narrator: He steps aside, torch on you, and waits for you to go. #set_global:terry_ordered_out:true
@@ -911,5 +927,11 @@ Terry Mott: Picks. Right. We're done talking. #delivery: properly angry now, his
     ~ idle_quiet = true
     #exit_conversation
     -> guard_idle
+// PX-C: "Back off" was the only choice. A second spoken option reuses the confrontation's "hear me out"
+// reply and the last-chance menu behind it (leave, run or attack), so the player has a real call to make.
+// Once only (*): trespass_warning's own choices are once-only, so a sticky entry would loop it empty.
+* {mission_phase == "act2_infiltration" and guard_hostile} [Wait, wait! Hear me out.]
+    Terry Mott: No more talking. You're trespassing. #delivery: angry and sharp, cutting the player off, hard and raised and clipped Every word clearly enunciated, his South London accent and age kept.
+    -> trespass_warning
 + {mission_phase == "act2_infiltration" and not guard_hostile} [Talk to the guard]
     -> start

@@ -1,0 +1,9 @@
+{
+  "display_name": "Test: Call Third Party",
+  "description": "Engine trial (call header follows the speaker): Agent Vector rings; Agent HaX cuts in on the call, so the header shows HaX with (on the line), then Vector again.",
+  "difficulty_level": 1,
+  "collection": "test_scenarios",
+  "estimated_duration_minutes": 2,
+  "test_type": "call_third_party",
+  "test_objective": "Voiced call: a line from a second NPC shows that NPC's headshot and name with (on the line) in the call header; the caller's next line puts the caller back; You and Narrator lines leave the header alone"
+}

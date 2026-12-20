@@ -268,6 +268,10 @@ Objects: `keypad_safe` (PIN 1234), `pick_case` (lockpick), `open_case` (containe
 
 Later slices add callback and voicemail (A6).
 
+## test_call_third_party
+
+One voiced call from Agent Vector (rings 2 s after load) with Agent HaX cutting in mid-call: the call header shows HaX's headshot and name with "(on the line)", then Vector again; You and Narrator lines leave it alone. Compile with `scripts/compile-ink.sh test_call_third_party`.
+
 ## test_combat_hint: first hit closes the phone (20 Dec 2026)
 
 Added to `test_combat_hint` (one room; the `guard` there is untouched). The player starts with the HUD phone (`Your Phone`, contacts `tipster` and `hotline`). A calm `ambusher` (4 HP a hit every 2 s, chase speed 90, not hostile at load) turns hostile when a thread or call picks "Wind him up." (`#hostile:ambusher`, as m09's "Grab his arm"). Two levers on the north wall start the cases, no console needed: "Lever: Text thread" (x 2, y 3) and "Lever: Ring the hotline" (x 3, y 3).
@@ -283,6 +287,16 @@ Voiced call (`ink/hotline.ink`, a ringer call):
 3. Once there has been no hit for 4 s the Hotline rings again, from its knot. Answer it to carry on; ignore it and the usual missed-call rules apply (missed row, callback). A reload while it is held rings it again.
 
 Unit cover: `test/js/player-damage-interrupt.test.mjs` (first-hit section), `test/js/phone-ring-hit-cut.test.mjs` (the held call). No seed: nothing is random.
+
+## test_combat_ko: combat ends when the last hostile is knocked out (20 Dec 2026)
+
+One room. The player starts with the HUD phone (contact `tipster`). The `ambusher` is hostile at load (4 HP a hit every 2 s, 30 HP) and is the only hostile. Knocking him out fires `npc_ko:ambusher`, which has two mappings: the calm `chief` (x 2, y 4) opens a person-chat, and the `tipster` opens a phone thread.
+1. Start the scenario. Walk towards the Ambusher until he comes for you and lands a hit (HP drops below 100).
+2. Punch him with F (real input, from the front) until he is down.
+3. Expected: the Chief's chat opens at once, inside the 4 s after his last hit. No "Chief wants to talk to you. It opens when the fight is over." toast and no "Tipster sent a message" one. The Tipster thread follows when the Chief's chat is closed.
+4. Before the fix (head d3dd8ec7b2), step 3 showed those toasts and held the chat for about 4 s after the last hit.
+5. Hostile left up elsewhere: the rule is "nothing chasing you and no awake hostile in your room", so one left awake in another room does not hold the chat. No second hostile ships in the scenario (one room). To see it, after the game loads run in the console `npcHostileSystem.isNPCHostile = (o => id => id === 'ghost' || o(id))(npcHostileSystem.isNPCHostile.bind(npcHostileSystem)); npcBehaviorManager.behaviors.set('ghost', { npcId: 'ghost', currentState: 'idle', roomId: 'elsewhere', update() {} })`, then repeat steps 1 to 3: same result. A hostile awake in your own room, or one chasing you from anywhere, keeps the hold.
+Unit cover: `test/js/phone-defer-combat.test.mjs` (the tests after "the last hostile is knocked out").
 
 ---
 

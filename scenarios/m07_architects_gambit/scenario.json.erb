@@ -2063,7 +2063,7 @@ scada_password = "CascadeWindow19"
             {
               "_comment": "m3: re-entry after staff have gone. Adaeze is hidden, so HaX names the empty floor.",
               "eventPattern": "room_entered:operations_floor",
-              "condition": "globalVars.architect_contact && !globalVars.red_screen_barked && globalVars.ops_staff_gone === true",
+              "condition": "globalVars.architect_contact && !globalVars.red_screen_barked && !globalVars.red_screen_reentry_barked && globalVars.ops_staff_gone === true",
               "onceOnly": true,
               "setGlobal": { "red_screen_barked": true },
               "sendTimedMessage": { "delay": 800, "message": "Every screen on the floor is red. Nobody is at the desks." }
@@ -2622,7 +2622,7 @@ scada_password = "CascadeWindow19"
             { "eventPattern": "room_entered:operations_floor", "condition": "globalVars.ops_staff_gone === true && globalVars.adaeze_ko !== true", "onceOnly": true, "setVisible": false },
             { "eventPattern": "door_opened", "condition": "data.connectedRoom === 'operations_floor' && globalVars.ops_staff_gone === true && globalVars.adaeze_ko !== true", "onceOnly": true, "setVisible": false },
             { "_comment": "S3-I9: the ops floor goes red when the Architect makes first contact. M5: only while the player is still on this floor.", "eventPattern": "global_variable_changed:architect_contact", "condition": "value === true && !globalVars.ops_staff_gone && !globalVars.adaeze_ko && globalVars.in_operations_floor", "onceOnly": true, "setGlobal": { "red_screen_barked": true }, "bark": "Every screen just went red.", "barkDelay": 1500 },
-            { "_comment": "M5: if contact landed after the player left, bark on the next ops-floor entry. m3: staff-free variant is the HaX text appended last.", "eventPattern": "room_entered:operations_floor", "condition": "globalVars.architect_contact && !globalVars.red_screen_barked && !globalVars.ops_staff_gone && !globalVars.adaeze_ko", "onceOnly": true, "setGlobal": { "red_screen_barked": true }, "bark": "Every screen just went red.", "barkDelay": 800 }
+            { "_comment": "M5: if contact landed after the player left, bark on the next ops-floor entry. m3: staff-free variant is the HaX text appended last. V3b: latches red_screen_reentry_barked, not the red_screen_barked its condition reads (the show-time recheck would drop it).", "eventPattern": "room_entered:operations_floor", "condition": "globalVars.architect_contact && !globalVars.red_screen_barked && !globalVars.ops_staff_gone && !globalVars.adaeze_ko", "onceOnly": true, "setGlobal": { "red_screen_reentry_barked": true }, "bark": "Every screen just went red.", "barkDelay": 800 }
           ]
         },
         {
@@ -2658,7 +2658,7 @@ scada_password = "CascadeWindow19"
             { "eventPattern": "room_entered:operations_floor", "condition": "globalVars.ops_staff_gone === true && globalVars.gwen_ko !== true", "onceOnly": true, "setVisible": false },
             { "eventPattern": "door_opened", "condition": "data.connectedRoom === 'operations_floor' && globalVars.ops_staff_gone === true && globalVars.gwen_ko !== true", "onceOnly": true, "setVisible": false },
             { "_comment": "S3-I9: Pritchard reacts to the Architect contact, as Okafor does. M5: only while the player is still on this floor.", "eventPattern": "global_variable_changed:architect_contact", "condition": "value === true && !globalVars.ops_staff_gone && !globalVars.gwen_ko && globalVars.in_operations_floor", "onceOnly": true, "setGlobal": { "pritchard_red_barked": true }, "bark": "That isn't ours. Nobody touch anything.", "barkDelay": 4500 },
-            { "_comment": "M5: Pritchard's reply if contact landed after the player left.", "eventPattern": "room_entered:operations_floor", "condition": "globalVars.architect_contact && !globalVars.pritchard_red_barked && !globalVars.ops_staff_gone && !globalVars.gwen_ko", "onceOnly": true, "setGlobal": { "pritchard_red_barked": true }, "bark": "That isn't ours. Nobody touch anything.", "barkDelay": 2800 }
+            { "_comment": "M5: Pritchard's reply if contact landed after the player left. V3b: no setGlobal; onceOnly covers it, and a latch its condition reads would drop it at show time.", "eventPattern": "room_entered:operations_floor", "condition": "globalVars.architect_contact && !globalVars.pritchard_red_barked && !globalVars.ops_staff_gone && !globalVars.gwen_ko", "onceOnly": true, "bark": "That isn't ours. Nobody touch anything.", "barkDelay": 2800 }
           ]
         }
       ],
@@ -3625,6 +3625,7 @@ scada_password = "CascadeWindow19"
     "elena_chat_closed": false,
     "redirect_settled": false,
     "red_screen_barked": false,
+    "red_screen_reentry_barked": false,
     "pritchard_red_barked": false,
     "park_cut_hint_sent": false,
     "backup_cut_told": false,
