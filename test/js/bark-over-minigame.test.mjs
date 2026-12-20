@@ -88,6 +88,43 @@ test('overMinigame does not wait behind a bark already held for the open minigam
     assert.match(shown[0].textContent, /Not my door/);
 });
 
+test('overMinigame: the bark held earlier is still released after the minigame closes', async () => {
+    const sys = barkSystem();
+    sys.showBark(payload({ message: 'Held first.' }));
+    sys.showBark(payload({ message: 'Not my door.', overMinigame: true }));
+    await sleep(60);
+    window.MinigameFramework = { currentMinigame: null, holdsBarks: () => false };
+    document.querySelectorAll('.npc-bark').forEach((e) => e.remove());
+    sys.drainDeferredBarks();
+    await sleep(200);
+    assert.equal(sys.deferredBarkQueue.length, 0, 'held bark left the queue');
+    assert.match(document.body.textContent, /Held first/);
+});
+
+test('overMinigame: mid-release with no minigame holding barks, it joins the end of the queue', async () => {
+    const sys = barkSystem();
+    window.MinigameFramework = { currentMinigame: null, holdsBarks: () => false };
+    sys.isDrainingDeferred = true;
+    sys.deferredBarkQueue.push(payload({ message: 'Already waiting.' }));
+    sys.showBark(payload({ message: 'Late warning.', overMinigame: true }));
+    await sleep(60);
+    assert.equal(sys.deferredBarkQueue.length, 2);
+    assert.match(sys.deferredBarkQueue[1].message, /Late warning/);
+    assert.equal(document.querySelectorAll('.npc-bark').length, 0);
+    sys.isDrainingDeferred = false;
+});
+
+test('overMinigame: person-chat open with a bark already held, it is held too', async () => {
+    const sys = barkSystem();
+    window.currentConversationMinigameType = 'person-chat';
+    sys.showBark(payload({ message: 'Held first.' }));
+    sys.showBark(payload({ message: 'Not my door.', overMinigame: true }));
+    await sleep(60);
+    assert.equal(sys.deferredBarkQueue.length, 2);
+    assert.equal(document.querySelectorAll('.npc-bark').length, 0);
+    window.currentConversationMinigameType = null;
+});
+
 test('npc-manager passes the flag only when a mapping sets it true, and the lane is lifted in the CSS', () => {
     const mgr = readFileSync(join(js, 'systems/npc-manager.js'), 'utf8');
     assert.match(mgr, /overMinigame: mapping\.overMinigame === true/);

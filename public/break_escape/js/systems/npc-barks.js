@@ -317,7 +317,11 @@ export default class NPCBarkSystem {
     // A continuation (the rest of a bubble that lost its place, or its unread hint) belongs to
     // the line on screen now: only an open panel holds it, never the line it continues
     // (it was queued behind that line's own voice and showed after it ended).
-    const queueHolds = !payload.continuation && (this.isDrainingDeferred || this.deferredBarkQueue.length > 0);
+    // An overMinigame bark never waits behind barks held only because a minigame is open: it is
+    // shown at once (a warning about that minigame is no use after it closes). Once the minigame
+    // has closed it joins the end of the line as usual, and a chat, dialog or call still holds it.
+    const overMinigameNow = !!payload.overMinigame && !!window.MinigameFramework?.holdsBarks?.() && !this._shouldDefer(payload);
+    const queueHolds = !payload.continuation && !overMinigameNow && (this.isDrainingDeferred || this.deferredBarkQueue.length > 0);
     if (this._shouldDefer(payload) || queueHolds) {
       console.log('💬 conversation/minigame open — deferring bark:', payload.text || payload.message);
       this._dropWhenThreadRead(payload);
