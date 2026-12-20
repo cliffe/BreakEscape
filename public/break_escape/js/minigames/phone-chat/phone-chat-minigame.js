@@ -2975,11 +2975,21 @@ export class PhoneChatMinigame extends MinigameScene {
             // The call timer restarts with the screen: show the time the call ended at
             const timer = this.ui?.elements?.callTimer;
             if (timer && er.timerText) timer.textContent = er.timerText;
+        } else {
+            this.ui?.syncPanelButtons?.();   // the state is 'hold': the buttons follow it
         }
         this._callEndedPending = true;
+        // End / X in the one tick before the hold arms hang up (the tap listeners arm after it, so the
+        // press that closed the panel cannot reach them; closeConversation reads this closer)
+        this._callCloseNow = () => {
+            this._callVoice?.stop();
+            if (this.gameState?.isActive) this.complete(true);
+        };
         const arm = () => {
             if (!this.gameState?.isActive || this._ending) return;
-            this._holdCallOpenThenClose(Math.max(RETURN_HOLD_MIN_MS, this._selfCloseHoldMs(CALL_LAST_LINE_HOLD_MS)));
+            // In a fight the phone is attackable (npc-attack-guard): the normal hold, no 3 s floor
+            const ms = this._selfCloseHoldMs(CALL_LAST_LINE_HOLD_MS);
+            this._holdCallOpenThenClose(window.playerInCombat?.() ? ms : Math.max(RETURN_HOLD_MIN_MS, ms));
         };
         setTimeout(arm, 0);
     }

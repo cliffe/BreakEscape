@@ -36,7 +36,7 @@ const header = `
 const S = globalThis.__stubs;
 const { phoneCloseLocked, phoneEscapeAction, FORCED_CALL_END_CLOSE_MS, TERMINAL_CALL_END_READ_MS } = S.lock;
 class MinigameScene { constructor(c, p) { this.container = c; this.params = p; } addEventListener() {} cleanup() {} }
-class PhoneChatUI {} class PhoneChatHistory {} class InkEngine {} class PhoneCallVoice {} class TTSManager {}
+class PhoneChatUI {} class PhoneChatHistory { loadHistory() { return S.historyRows || []; } } class InkEngine {} class PhoneCallVoice {} class TTSManager {}
 class PhoneChatConversation { static stepKnot() { return null; } static async waitForPreload() {} static isPreloadedOpening() { return false; } }
 const attachPretext = async () => null, processGameActionTags = noop, choiceAsksEnding = () => false,
   confirmEndingBeforeChoice = async () => true, partitionSlowTags = () => ({}),
@@ -176,8 +176,7 @@ test('clip: buttons are visible but disabled while the exit clip plays, enabled 
     startedWith(i);
     i._exitRingerCall();
     assert.equal(i._panelState(), 'busy', 'clip playing');
-    barClasses.add('call-ended');   // as showCallEnded would once the clip is over; here: the bar during the clip is not ended
-    barClasses.delete('call-ended');
+    assert.ok(!barClasses.has('call-ended'), 'the bar during the clip is not yet CALL ENDED');
     const b = buttons('busy');
     assert.equal(b.notes.hidden, false); assert.equal(b.notes.disabled, true, 'shown, not clickable');
     state.playing = false;
@@ -278,11 +277,10 @@ function reopened(c, over = {}, history = [{ type: 'player', text: 'Hi' }, { typ
 }
 
 // 7 (reviewer change 5: the note typed in Notepad is saved, with the call-state checks)
-test('hold return: no story load, line replayed once, CALL ENDED with the same time, hold re-armed, note saved', async () => {
+test('hold return: no story load, line replayed once, CALL ENDED with the same time, hold re-armed', async () => {
     const c = clock();
     // The first instance, in its hold, opens Notepad; the "Notepad" saves what is typed
     const first = minigame(c);
-    const savedNotes = [];
     window.startNotesMinigame = (...a) => { first.state.notes = a; window.MinigameFramework.currentMinigame = { other: true }; };
     window.MinigameFramework.currentMinigame = first.i;
     first.i._noReopen = true; first.i._callFinished = true;
@@ -291,14 +289,12 @@ test('hold return: no story load, line replayed once, CALL ENDED with the same t
     barClasses.add('call-ended');
     first.timerEl.textContent = '0:42';
     assert.equal(first.i._openPanelOverCall('notes'), true);
-    savedNotes.push('Siobhan refused the reset');   // typed in Notepad and saved by its own close
     first.i._clearCallHold();                         // the framework's cleanup of the old phone
     barClasses.clear();
     const rp = first.state.notes[6].returnTo.params;
     // The new phone: params from the parent plus returnTo.params, as _startReturnTo merges them
     const m = reopened(c, { ...rp });
     const { i, state, timerEl } = m;
-    assert.deepEqual(savedNotes, ['Siobhan refused the reset'], 'the note is saved');
     assert.equal(state.added.length, 1);
     assert.equal(state.added[0][1], LINE, 'the last NPC line, once');
     assert.equal(i._endedByCall, true);
@@ -323,8 +319,7 @@ test('hold return: the closing Esc/click does not hang up (listeners arm next ti
     const c = clock();
     const { i, state } = reopened(c);
     assert.equal(state.listeners.length, 0, 'no listeners yet: the press that closed the panel cannot reach them');
-    i.closeConversation();   // End / Esc in the same tick: nothing to close yet
-    state.tap();
+    state.tap();   // the closing click, same tick: no listener to take it
     assert.deepEqual(state.completed, []);
     c.tick(1);
     assert.ok(state.listeners.some((l) => l.type === 'click'), 'armed on the next tick');
@@ -332,6 +327,25 @@ test('hold return: the closing Esc/click does not hang up (listeners arm next ti
     assert.deepEqual(state.completed, [true], 'a later tap hangs up');
     c.tick(60000);
     assert.deepEqual(state.completed, [true], 'once');
+});
+
+// R1 finding 4: End / X in the one tick before the hold arms hangs up (it used to do nothing)
+test('hold return: End or X in the tick before the hold arms hangs up, once', () => {
+    const c = clock();
+    const { i, state } = reopened(c);
+    i.closeConversation();
+    assert.deepEqual(state.completed, [true], 'hung up at once');
+    c.tick(60000);
+    assert.deepEqual(state.completed, [true], 'the armed hold does not complete it a second time');
+    assert.equal(c.pending(), 0, 'no hold timer left');
+});
+
+// R1 finding 3: not ended: the buttons are synced even without showCallEnded
+test('hold return: a call that is not ended still syncs the panel buttons', () => {
+    const c = clock();
+    const m = minigame(c, { params: { panelReturn: true } });
+    m.i._resumeExitHold([{ type: 'npc', text: LINE }]);   // exitHoldReturn absent: ended false
+    assert.deepEqual(m.state.states, ['hold']);
 });
 
 // 9
@@ -363,6 +377,30 @@ test('hold return: the re-armed hold lasts at least 3 s (reviewer change 3) and 
     assert.deepEqual(first.state.completed, []);
     c.tick(200);
     assert.deepEqual(first.state.completed, [true], 'first hold unchanged');
+});
+
+// R1 finding 1: in a fight the phone is attackable, so the return hold has no 3 s floor
+test('hold return: in combat the re-armed hold is the normal hold, out of combat the 3 s floor', () => {
+    const run = (inCombat) => {
+        const c = clock();
+        window.playerInCombat = () => inCombat;
+        const { state } = reopened(c, {}, [{ type: 'npc', text: 'No.' }]);
+        c.tick(1);
+        c.tick(1400);
+        const early = [...state.completed];
+        c.tick(200);   // 1.6 s after the arm
+        const at16 = [...state.completed];
+        c.tick(1600);  // 3.2 s
+        return { early, at16, at32: [...state.completed] };
+    };
+    try {
+        const fight = run(true);
+        assert.deepEqual(fight.early, [], 'not before 1.5 s');
+        assert.deepEqual(fight.at16, [true], 'closed at the normal 1.5 s hold in combat');
+        const calm = run(false);
+        assert.deepEqual(calm.at16, [], 'out of combat: still holding at 1.6 s');
+        assert.deepEqual(calm.at32, [true], 'closed after the 3 s floor');
+    } finally { delete window.playerInCombat; }
 });
 
 // 10
@@ -444,4 +482,76 @@ test('R3: after X the re-armed hold completes exactly once, also after a second 
     assert.deepEqual(m2.state.completed, [true]);
     assert.deepEqual(m.state.completed, [], 'the first instance never completed');
     window.MinigameFramework.currentMinigame = null;
+});
+
+// R1 finding 2: the real return path. Real code: _openPanelOverCall (returnTo built), the manager's
+// _startReturnTo (params merge, lifted from minigame-manager.js), openConversation (the exitHoldReturn
+// branch, history load, the early return before any story load) and window.addNote (lifted from
+// notes-minigame.js: the note goes through the store the Notepad reads). Stubbed: the framework's
+// startMinigame (builds the recording phone), the Notepad's own UI (it just calls addNote), the phone's
+// history/conversation/UI classes, _drawOpenedHistory. init() and start() are not run: openConversation is
+// what they call, and it is entered directly.
+test('real path: hold, Notepad note via addNote, X, _startReturnTo, openConversation rebuilds the ended call', async () => {
+    const liftObj = (source, name) => {
+        const m = source.match(new RegExp(`\\n    ${name}\\(([^)]*)\\) \\{\\n([\\s\\S]*?)\\n    \\},?\\n`));
+        assert.ok(m, `${name} found`);
+        return new Function(`return function (${m[1]}) {\n${m[2]}\n};`)();
+    };
+    const mgrSrc = readFileSync(join(here, '../../public/break_escape/js/minigames/framework/minigame-manager.js'), 'utf8');
+    const notesSrc = readFileSync(join(here, '../../public/break_escape/js/minigames/notes/notes-minigame.js'), 'utf8');
+    const addNoteSrc = notesSrc.match(/window\.addNote = function[\s\S]*?\n\};\n/)[0];
+    const c = clock();
+    window.gameState = { notes: [] };
+    new Function('window', 'nextNoteId', addNoteSrc)(window, () => 7);
+    const fw = { currentMinigame: null, isNormalExit: liftObj(mgrSrc, 'isNormalExit'), _startReturnTo: liftObj(mgrSrc, '_startReturnTo') };
+    window.MinigameFramework = fw;
+    const first = minigame(c);
+    fw.currentMinigame = first.i;
+    first.i._noReopen = true; first.i._callFinished = true;
+    startedWith(first.i);
+    first.i._exitRingerCall();
+    barClasses.add('call-ended');
+    first.timerEl.textContent = '0:42';
+    let returnTo = null;
+    window.startNotesMinigame = (sd, a, b, idx, x, y, opts) => { returnTo = opts.returnTo; fw.currentMinigame = { notepad: true }; };
+    assert.equal(first.i._openPanelOverCall('notes'), true);
+    returnTo._parentParams = first.i.params;   // what the manager records when it starts the Notepad
+    // The player types in the Notepad: the note goes through the global the Notepad itself uses
+    window.addNote('Desk call', 'Siobhan refused the reset');
+    first.i._clearCallHold();   // the framework ends the old phone
+    barClasses.clear();
+    fw.currentMinigame = null;   // the Notepad has closed
+    let second = null;
+    fw.startMinigame = (type, _x, params) => {
+        assert.equal(type, 'phone-chat');
+        second = minigame(c, { params });
+        second.i.ui.showConversation = () => {};
+        second.i.ui.showCallEnded = function () { barClasses.add('call-ended'); this.syncPanelButtons(); return true; };
+        second.i._refreshCallButton = () => {};
+        second.i._drawOpenedHistory = () => {};
+        second.i.reopenWithCurrentGlobals = () => { throw new Error('story reloaded'); };
+        second.i.showCurrentChoices = () => { throw new Error('choices shown'); };
+        fw.currentMinigame = second.i;
+        return second.i;
+    };
+    globalThis.__stubs.historyRows = [{ type: 'player', text: 'Hi' }, { type: 'npc', text: LINE }];
+    assert.ok(fw._startReturnTo(returnTo, true, {}), 'the manager reopened the phone');
+    await second.i.openConversation('desk');
+    delete globalThis.__stubs.historyRows;
+    assert.equal(second.i.params.exitHoldReturn, null, 'the merged exitHoldReturn was consumed by the real branch');
+    assert.equal(second.i.params.suspended, false);
+    assert.equal(second.i._noReopen, true); assert.equal(second.i._callFinished, true);
+    assert.equal(second.state.added.length, 1);
+    assert.equal(second.state.added[0][1], LINE);
+    assert.ok(barClasses.has('call-ended'));
+    assert.equal(second.timerEl.textContent, '0:42');
+    assert.equal(window.gameState.notes.length, 1);
+    assert.equal(window.gameState.notes[0].text, 'Siobhan refused the reset', 'the note is in the Notepad store');
+    assert.deepEqual(first.state.completed, [], 'the suspended phone never completed');
+    c.tick(1);
+    c.tick(exitLineReadMs(LINE.length) + 200);
+    assert.deepEqual(second.state.completed, [true], 'the rebuilt phone completes once');
+    c.tick(120000);
+    assert.deepEqual(second.state.completed, [true]);
+    barClasses.clear(); fw.currentMinigame = null;
 });
