@@ -101,3 +101,46 @@ test('t15 KO: no pointer when the Danny text was never sent, or Sterling is alre
     assert.equal(sterling(koEvent(g)), 0, JSON.stringify(bad));
   }
 });
+
+// R1 fix S2: a pointer already sent (draft or roster read, then close or KO) must not be followed by a second
+// one from the t16 hold after the drive is read and decoded. Exactly one "last move" text in total.
+const lastMoves = (arr) => arr.filter((t) => /last move/.test(t)).length;
+for (const first of ['close', 'ko']) {
+  for (const second of ['close', 'ko']) {
+    test(`S2: pointer sent on ${first} with the draft seen, drive read undecoded, ${second} again, decode: one last-move text in total`, () => {
+      spent.clear();
+      const g = baseG({ revelation_heard: true, night_confrontation_ready: true, draft_seen: true });
+      let total = 0;
+      fire(g, 'global_variable_changed:night_confrontation_ready', { value: true });
+      g.danny_fate = 'exposed';
+      const evt1 = first === 'close' ? 'conversation_closed:danny_foster' : 'npc_ko:danny_foster';
+      total += lastMoves(fire(g, evt1));
+      assert.equal(total, 1, 'the pointer went out');
+      assert.equal(g.sterling_pointer_texted, true);
+      g.usb_seen = true;
+      total += lastMoves(fire(g, second === 'close' ? 'conversation_closed:danny_foster' : 'npc_ko:danny_foster'));
+      g.directive_decoded = true;
+      total += lastMoves(fire(g, 'global_variable_changed:directive_decoded', { value: true }));
+      assert.equal(total, 1);
+    });
+  }
+}
+test('S1: drive read undecoded at Danny\'s close, then the decode: one text, the short "She\'s your last move." only', () => {
+  spent.clear();
+  const g = baseG({ revelation_heard: true, night_confrontation_ready: true, usb_seen: true, danny_pointer_sent: true, danny_fate: 'exposed' });
+  const closeMsgs = fire(g, 'conversation_closed:danny_foster');
+  assert.equal(lastMoves(closeMsgs), 0, 'held at the close');
+  assert.equal(g.last_move_held_short, true);
+  g.directive_decoded = true;
+  const msgs = fire(g, 'global_variable_changed:directive_decoded', { value: true });
+  assert.deepEqual(msgs, ["She's your last move."]);
+});
+// R1 fix N5: closing Danny's chat before choosing his fate must not latch the pointer away.
+test('N5: close with no fate chosen sends nothing and does not latch; the later close after the choice sends the pointer', () => {
+  spent.clear();
+  const g = baseG({ revelation_heard: true, night_confrontation_ready: true, draft_seen: true, danny_pointer_sent: true, danny_fate: '' });
+  assert.equal(sterling(fire(g, 'conversation_closed:danny_foster')), 0);
+  assert.notEqual(g.sterling_pointer_sent, true, 'no latch');
+  g.danny_fate = 'exposed';
+  assert.equal(sterling(fire(g, 'conversation_closed:danny_foster')), 1);
+});
