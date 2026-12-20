@@ -44,6 +44,11 @@ VAR pq_ded_l_hargreaves_beaten = false
 VAR pq_ded_l_hargreaves_wronged = false
 // Written by the engine on every call (README_ink_best_practices "How the call came about")
 VAR call_answer_seconds = 0
+VAR handler_tip_talk_seen = false // the tips are saved VARs, not stitch read counts (a reload must not re-offer a spent tip)
+VAR handler_tip_forum_seen = false
+VAR handler_tip_key_seen = false
+VAR handler_tip_deduced_seen = false
+VAR handler_errands_told = false
 VAR call_is_callback = false
 
 === function any_public ===
@@ -158,43 +163,48 @@ Opening the way down. Go when you're ready, and not before.
 // Follows progress: the tips run in order, but once any member has been handed in, revealed or fought, the
 // opening "start by talking" tip is stale, so it drops talk but keeps forum, then the key, then the errands.
 { any_public():
-    { not forum: -> forum }
-    { not key: -> key }
-    { not deduced: -> deduced }
+    { not handler_tip_forum_seen: -> forum }
+    { not handler_tip_key_seen: -> key }
+    { not handler_tip_deduced_seen: -> deduced }
     -> errands
 }
-{ not talk: -> talk }
-{ not forum: -> forum }
-{ not key: -> key }
+{ not handler_tip_talk_seen: -> talk }
+{ not handler_tip_forum_seen: -> forum }
+{ not handler_tip_key_seen: -> key }
 -> errands
 
 = talk
+~ handler_tip_talk_seen = true
 Start by talking. Ask members about themselves first. Once they're chatting, they'll tell you about each other.
 -> hub.choices
 
 = forum
+~ handler_tip_forum_seen = true
 The catalogue PC in the library has the forum. Who posts, and under what name.
 Kwame and Gwen see everything. Bartenders and stewards always do.
 Ask people to show you things. What you see counts. What they claim doesn't.
 -> hub.choices
 
 = key
+~ handler_tip_key_seen = true
 Bags, phones and the secretary's office hold the rest. Each takes a little work.
 Read the key on the board closely. Most of its lines want two signs, and half a line proves nothing.
 -> hub.choices
 
 = deduced
+~ handler_tip_deduced_seen = true
 If a line needs two signs, and nobody else can hold the second one, that person is Deduced. The board stamps them.
 -> hub.choices
 
 = errands
-{ errands > 1:
+{ handler_errands_told:
     You've had all my wisdom. Check each member against the board before a hand-in. The rest is in their pockets.
     -> hub.choices
 }
 An errand pays off differently by member. An honest member helps you back.
 Do one for a cultist and they unmask, and the tide rises.
 Hold each of them up against the key. That's all my wisdom.
+~ handler_errands_told = true
 -> hub.choices
 
 === kit_menu ===

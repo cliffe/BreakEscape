@@ -1,0 +1,32 @@
+{
+ "steps": [
+  {
+   "note": "visit-count gate -> saved VAR: Busy night? is told once; a page reload (visit counts reset, VARs kept) does not offer or replay it"
+  },
+  {
+   "talk": "barman",
+   "picks": [
+    "Busy night"
+   ]
+  },
+  {
+   "said": [
+    "drinking like the sea"
+   ]
+  },
+  {
+   "talk": "barman",
+   "reload": "page",
+   "picks": []
+  },
+  {
+   "notSaid": [
+    "Busy night?",
+    "drinking like the sea"
+   ]
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}
