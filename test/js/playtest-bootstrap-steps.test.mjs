@@ -152,6 +152,8 @@ test('isGameConfirm: deduction and doom confirms are left alone; tutorial, resum
     assert.equal(isGameConfirm(rite, doom), true);
     assert.equal(isGameConfirm({ text: 'Start a fight with X?', buttons: btn('Not yet', 'Fight') }, ded), true);
     assert.equal(isGameConfirm({ id: 'ending-check-overlay', text: 'Before the mission ends', buttons: btn('Keep going', 'End the mission now') }, ded), true);
+    assert.equal(isGameConfirm({ id: 'ending-check-overlay', text: 'Before you go on', buttons: btn('Finish them first', 'Go on now') }, ded), true);
+    assert.equal(isGameConfirm({ id: 'ending-check-overlay', text: 'Before you go on', buttons: btn('Finish them first', 'Go on now') }, none), false);
     // no deduction runtime and no doom bar: never a game confirm, whatever the buttons say
     assert.equal(isGameConfirm(rite, none), false);
     assert.equal(isGameConfirm({ id: 'ending-check-overlay', text: 'Before the mission ends', buttons: btn('Keep going', 'End the mission now') }, none), false);
