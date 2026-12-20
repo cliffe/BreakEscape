@@ -7,10 +7,11 @@ import { spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { dirname, join } from 'node:path';
+import { rubySync } from './helpers/ruby-preload.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '../..');
 const SCHEMA = join(root, 'scripts/scenario-schema.json');
-const ruby = spawnSync('ruby', ['--version']);
+const ruby = rubySync(['--version']);
 const skip = ruby.status !== 0 && 'ruby not found';
 const schema = JSON.parse(readFileSync(SCHEMA, 'utf8'));
 const dedProps = schema.definitions.socialDeduction.properties;
@@ -21,7 +22,7 @@ require 'json'
 require 'json-schema'
 schema = JSON.parse(File.read(${JSON.stringify(SCHEMA)}))
 puts JSON.generate(JSON::Validator.fully_validate(schema, JSON.parse(STDIN.read), strict: false))`;
-  const r = spawnSync('ruby', ['-e', script], { input: JSON.stringify(doc), encoding: 'utf8', env: { ...process.env, LANG: 'C.UTF-8' } });
+  const r = rubySync(['-e', script], { input: JSON.stringify(doc), encoding: 'utf8', env: { ...process.env, LANG: 'C.UTF-8' } });
   assert.equal(r.status, 0, r.stderr);
   return JSON.parse(r.stdout.trim().split('\n').pop());
 };

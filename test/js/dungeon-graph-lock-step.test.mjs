@@ -9,9 +9,10 @@ import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
+import { rubySync } from './helpers/ruby-preload.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '../..');
-const ruby = spawnSync('ruby', ['--version']);
+const ruby = rubySync(['--version']);
 const skip = ruby.status !== 0 && 'ruby not found';
 
 function graph(scenario, files = {}) {
@@ -20,7 +21,7 @@ function graph(scenario, files = {}) {
         writeFileSync(join(dir, 'scenario.json.erb'), JSON.stringify(scenario));
         if (Object.keys(files).length) mkdirSync(join(dir, 'ink'));
         for (const [name, body] of Object.entries(files)) writeFileSync(join(dir, 'ink', name), body);
-        const r = spawnSync('ruby', [join(root, 'scripts/generate_dungeon_graph.rb'), join(dir, 'scenario.json.erb')],
+        const r = rubySync([join(root, 'scripts/generate_dungeon_graph.rb'), join(dir, 'scenario.json.erb')],
             { encoding: 'utf8', env: { ...process.env, LANG: 'C.UTF-8' } });
         assert.equal(r.status, 0, r.stderr);
         const text = readFileSync(join(dir, 'dungeon_graph.json'), 'utf8');

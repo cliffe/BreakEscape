@@ -10,10 +10,11 @@ import { fileURLToPath } from 'node:url';
 import { dirname, join, relative } from 'node:path';
 import { writeFileSync, mkdtempSync, rmSync, mkdirSync, readdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';
+import { rubySync } from './helpers/ruby-preload.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '../..');
 const VALIDATOR = join(root, 'scripts/validate_scenario.rb');
-const ruby = spawnSync('ruby', ['--version']);
+const ruby = rubySync(['--version']);
 const skip = ruby.status !== 0 && 'ruby not found';
 const env = { ...process.env, LANG: 'C.UTF-8' };
 
@@ -79,9 +80,9 @@ function run(json, { flags = ['--skip-ink'], known = null, prelude = null, files
       args.push('--no-known-failures');
     }
     const r = prelude
-      ? spawnSync('ruby', ['-e', `require ${JSON.stringify(VALIDATOR)}\n${prelude}\nARGV.replace(${JSON.stringify(args)})\nmain`],
+      ? rubySync(['-e', `require ${JSON.stringify(VALIDATOR)}\n${prelude}\nARGV.replace(${JSON.stringify(args)})\nmain`],
         { encoding: 'utf8', env, cwd: root })
-      : spawnSync('ruby', [VALIDATOR, ...args], { encoding: 'utf8', env, cwd: root });
+      : rubySync([VALIDATOR, ...args], { encoding: 'utf8', env, cwd: root });
     return { status: r.status, out: r.stdout || '', err: r.stderr || '', left: readdirSync(sdir) };
   } finally {
     rmSync(dir, { recursive: true, force: true });
@@ -231,7 +232,7 @@ test('a broken known-failures file is an error, never a silent pass', { skip }, 
     mkdirSync(sdir);
     writeFileSync(join(sdir, 'scenario.json.erb'), JSON.stringify(scenario()));
     writeFileSync(join(sdir, 'mission.json'), JSON.stringify({ display_name: 'F', description: 'F.', difficulty_level: 1, secgen_scenario: null }));
-    const r = spawnSync('ruby', [VALIDATOR, join(sdir, 'scenario.json.erb'), '--no-graph', '--skip-ink', '--known-failures', kf],
+    const r = rubySync([VALIDATOR, join(sdir, 'scenario.json.erb'), '--no-graph', '--skip-ink', '--known-failures', kf],
       { encoding: 'utf8', env, cwd: root });
     assert.equal(r.status, 1, r.stdout);
     assert.match(r.stdout, /❌ ERROR: known-failures list could not run/);

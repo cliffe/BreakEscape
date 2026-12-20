@@ -20,17 +20,18 @@ import { spawnSync } from 'node:child_process';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join, extname } from 'node:path';
+import { rubySync } from './helpers/ruby-preload.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '../..');
 const VALIDATOR = join(root, 'scripts/validate_scenario.rb');
-const ruby = spawnSync('ruby', ['--version']);
+const ruby = rubySync(['--version']);
 const skip = ruby.status !== 0 && 'ruby not found';
 
 const unknownFields = (scenario) => {
   const script = `$PROGRAM_NAME = 'x'
 require ${JSON.stringify(VALIDATOR)}
 puts JSON.generate(check_unknown_fields(JSON.parse(STDIN.read)))`;
-  const r = spawnSync('ruby', ['-e', script], { input: JSON.stringify(scenario), encoding: 'utf8', env: { ...process.env, LANG: 'C.UTF-8' } });
+  const r = rubySync(['-e', script], { input: JSON.stringify(scenario), encoding: 'utf8', env: { ...process.env, LANG: 'C.UTF-8' } });
   assert.equal(r.status, 0, r.stderr);
   return JSON.parse(r.stdout.trim().split('\n').pop())
     .filter((w) => /unknown field '|not recognized in the schema/.test(w));
@@ -286,7 +287,7 @@ puts JSON.generate(cases.map { |a| JSON::Validator.fully_validate(doc, a).size }
     { type: 'hint', item: 'key_id' },
     { type: 'hint', message: 'x' },
   ];
-  const r = spawnSync('ruby', ['-e', script], { input: JSON.stringify(cases), encoding: 'utf8', env: { ...process.env, LANG: 'C.UTF-8' } });
+  const r = rubySync(['-e', script], { input: JSON.stringify(cases), encoding: 'utf8', env: { ...process.env, LANG: 'C.UTF-8' } });
   assert.equal(r.status, 0, r.stderr);
   const n = JSON.parse(r.stdout.trim().split('\n').pop());
   assert.deepEqual(n.map((x) => x > 0), [false, true, true, false, false, true, false]);
@@ -312,7 +313,7 @@ puts JSON.generate(cases.map { |(ref, a)| JSON::Validator.fully_validate({ 'defi
     ['flagReward', { type: 'grant_facts', facts: ['f'] }],
     ['flagReward', { type: 'grant_facts', facts: 'f' }], // review R2-1: the server withholds only an array
   ];
-  const r = spawnSync('ruby', ['-e', script], { input: JSON.stringify(cases), encoding: 'utf8', env: { ...process.env, LANG: 'C.UTF-8' } });
+  const r = rubySync(['-e', script], { input: JSON.stringify(cases), encoding: 'utf8', env: { ...process.env, LANG: 'C.UTF-8' } });
   assert.equal(r.status, 0, r.stderr);
   const n = JSON.parse(r.stdout.trim().split('\n').pop());
   assert.deepEqual(n.map((x) => x > 0), [false, false, true, true, false, false, true]);
@@ -354,7 +355,7 @@ puts JSON.generate(cases.map { |a| JSON::Validator.fully_validate({ 'definitions
     { type: 'grant_facts', facts: [1] },
     { type: 'deduction_tamper', facts: 'f' },
   ];
-  const r = spawnSync('ruby', ['-e', script], { input: JSON.stringify(cases), encoding: 'utf8', env: { ...process.env, LANG: 'C.UTF-8' } });
+  const r = rubySync(['-e', script], { input: JSON.stringify(cases), encoding: 'utf8', env: { ...process.env, LANG: 'C.UTF-8' } });
   assert.equal(r.status, 0, r.stderr);
   const n = JSON.parse(r.stdout.trim().split('\n').pop()).map((x) => x > 0);
   assert.deepEqual(n, [false, true, true, true, false]);
@@ -374,7 +375,7 @@ puts JSON.generate(cases.map { |a| JSON::Validator.fully_validate({ 'definitions
     { type: 'grant_facts', facts: ['f'], place: 'the log', route: 0 },
     { type: 'grant_fact', fact: 'f', route: 1 },
   ];
-  const r = spawnSync('ruby', ['-e', script], { input: JSON.stringify(cases), encoding: 'utf8', env: { ...process.env, LANG: 'C.UTF-8' } });
+  const r = rubySync(['-e', script], { input: JSON.stringify(cases), encoding: 'utf8', env: { ...process.env, LANG: 'C.UTF-8' } });
   assert.equal(r.status, 0, r.stderr);
   assert.deepEqual(JSON.parse(r.stdout.trim().split('\n').pop()), [0, 0, 0]);
 });

@@ -8,6 +8,7 @@ import { dirname, join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { spawnSync } from 'node:child_process';
 import { JSDOM } from 'jsdom';
+import { rubySync } from './helpers/ruby-preload.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = join(here, '../..');
@@ -94,7 +95,7 @@ test('a voicePanel entry keeps its heading', () => {
 });
 
 // ---- validator and schema ----
-const ruby = spawnSync('ruby', ['--version']);
+const ruby = rubySync(['--version']);
 const skip = ruby.status !== 0 && 'ruby not found';
 const env = { ...process.env, LANG: 'C.UTF-8' };
 const fx = JSON.parse(readFileSync(join(root, 'test/js/fixtures/social_awareness/clean_full.json'), 'utf8'));
@@ -104,7 +105,7 @@ function lint(json) {
       json = JSON.parse(${JSON.stringify(JSON.stringify(json))})
       ctx = ValidateSocial::Context.new(json: json, repo_root: '.', social: json['social'], imports: json['importGlobals'])
       puts JSON.generate(ValidateSocial::Awareness.check(ctx))`;
-    const r = spawnSync('ruby', ['-e', script], { encoding: 'utf8', env });
+    const r = rubySync(['-e', script], { encoding: 'utf8', env });
     assert.equal(r.status, 0, r.stderr);
     return JSON.parse(r.stdout.trim().split('\n').pop());
 }
@@ -113,7 +114,7 @@ function schemaErrors(json) {
       JSON::Validator.use_multi_json = false
       social, other = ValidateSocial.split_schema_errors(validate_json(JSON.parse($stdin.read), ${JSON.stringify(join(root, 'scripts/scenario-schema.json'))}))
       puts JSON.generate(social + other)`;
-    const r = spawnSync('ruby', ['-e', script], { encoding: 'utf8', env, input: JSON.stringify(json), maxBuffer: 64 << 20 });
+    const r = rubySync(['-e', script], { encoding: 'utf8', env, input: JSON.stringify(json), maxBuffer: 64 << 20 });
     assert.equal(r.status, 0, r.stderr);
     return JSON.parse(r.stdout.trim().split('\n').pop());
 }

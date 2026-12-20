@@ -6,10 +6,11 @@ import { spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
+import { rubySync } from './helpers/ruby-preload.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '../..');
 const scenario = () => JSON.parse(readFileSync(join(root, 'scenarios/ca07_voice_ceo/scenario.json.erb'), 'utf8'));
-const skip = spawnSync('ruby', ['--version']).status !== 0 && 'ruby not found';
+const skip = rubySync(['--version']).status !== 0 && 'ruby not found';
 const env = { ...process.env, LANG: 'C.UTF-8' };
 const clone = (o) => JSON.parse(JSON.stringify(o));
 
@@ -17,7 +18,7 @@ function check(json) {
   const script = `require ${JSON.stringify(join(root, 'scripts/validate_social.rb'))}
     json = JSON.parse(${JSON.stringify(JSON.stringify(json))})
     puts JSON.generate(ValidateSocial.check(json, repo_root: ${JSON.stringify(root)}))`;
-  const r = spawnSync('ruby', ['-e', script], { encoding: 'utf8', env });
+  const r = rubySync(['-e', script], { encoding: 'utf8', env });
   assert.equal(r.status, 0, r.stderr);
   return JSON.parse(r.stdout.trim().split("\n").pop());
 }
