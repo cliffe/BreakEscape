@@ -2745,7 +2745,8 @@ export class ContainerMinigame extends MinigameScene {
         const state = {
             ...this.readerState(item, itemElement),
             itemToTake: null, readerItemId: item.id || null, readerName: item.name,
-            takenAtOpen: null, takeNotice: '', takeNoticeShown: false
+            takenAtOpen: null, takeNotice: '', takeNoticeShown: false,
+            readerToken: {}
         };
         let session = pageOpts?.session || null;
         if (!session && pagerAllowed(this)) {
@@ -2783,7 +2784,8 @@ export class ContainerMinigame extends MinigameScene {
                 window.playUISound?.('reject');
                 state.takeNotice = `Failed to add ${name} to inventory`;
             }
-            if (state.pager) state.pager.notice = state.takeNotice;
+            // A note's "added to Notepad" line on a note-to-file hand-off stays beside this one
+            if (state.pager) state.pager.notice = [pageOpts?.notice, state.takeNotice].filter(Boolean).join(' · ');
 
             // The round trip is over. Something else may have opened, or the return been taken
             // by another close, while it was out (a mapping on item_picked_up, a knockout, a
@@ -2811,7 +2813,8 @@ export class ContainerMinigame extends MinigameScene {
             ...this.childExtras(),
             ...this.pcScreenExtras(),
             _readApplied: true,
-            pagerKey: entry?.key || null
+            pagerKey: entry?.key || null,
+            readerToken: state.readerToken
         };
         if (window.handleObjectInteraction) {
             window.handleObjectInteraction(sprite);

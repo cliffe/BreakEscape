@@ -154,7 +154,7 @@ function routeTextFile(sprite) {
     MinigameFramework.startMinigame('text-file', null, {
         title: `Text File - ${d.name}`, fileName: d.name, itemId: d.id || null, fileContent: d.text,
         fileType: d.fileType || 'text', observations: d.observations || '', lockable: sprite,
-        pagerKey: sprite.pagerKey || null, source: d.source || 'Unknown Source', onComplete: () => {}
+        pagerKey: sprite.pagerKey || null, readerToken: sprite.readerToken || null, source: d.source || 'Unknown Source', onComplete: () => {}
     });
     if (d.takeable) {
         d.takeable = false;

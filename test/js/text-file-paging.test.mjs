@@ -54,6 +54,7 @@ test('note -> Next -> takeable file: row, notice, one add, one read, no fetch', 
     assert.equal(rowCounter(), '2 of 3 in Desk drawer');
     const st = current().getTestState();
     assert.match(st.pager.notice, /Added rota\.txt to inventory/);
+    assert.match(st.pager.notice, /Added "Memo A" to your notes/, 'the note\'s notice is kept beside the file\'s (code R1 m1)');
     assert.equal(adds.length, 1);
     assert.equal(count('item_picked_up:text_file'), 1);
     assert.equal(count('global_variable_changed:rota_read'), 1, 'onRead fired once');
@@ -118,9 +119,13 @@ test('taking the last file closes to the world with one toast', async () => {
     await click(0);
     nextBtn().click();
     await settle(400);
+    const fetches = log.fetches.length;
     await closeViewer();
     await settle(300);
     assert.equal(slots().length, 0, 'no empty list reopened');
+    assert.equal(current(), null, 'nothing is open: the player is in the world');
+    assert.equal(log.fetches.length, fetches, 'no container fetch on the way out');
+    assert.equal(window.pendingContainerReturn, null, 'the return is spent');
     assert.equal(adds.length, 2, 'both files taken, once each');
     assert.equal(log.alerts.filter(a => /second\.txt/.test(a.m)).length, 0, 'the reader showed the notice, so no toast follows');
 });
@@ -134,20 +139,40 @@ test('a single takeable file: the plain reader says the notice once', async () =
     assert.equal(window.pendingContainerReturn.takeNoticeShown, true);
     const toasts = log.alerts.filter(a => /rota\.txt/.test(a.m));
     assert.equal(toasts.length, 0, 'no toast while the reader showed it');
+    // what the player sees: the success line drawn in the reader (code R1 m6)
+    assert.match(document.querySelector('.minigame-success-message')?.textContent || '', /Added rota\.txt to inventory/);
 });
 
-test('blocked return: the file is taken, the notice is toasted once', async () => {
+test('blocked return, notice shown in the row: no reopen, no fetch, no second notice', async () => {
     const c = [file('f1', 'a.txt'), file('f2', 'b.txt')];
     setup(c);
     await openBox(c);
-    window.containerReturnBlocked = () => 'busy';
     await click(0);
-    // the notice was shown in the row; a blocked close adds no second one
+    const fetches = log.fetches.length;
+    window.containerReturnBlocked = () => 'hit';   // set after the click: the add itself ran
     await closeViewer();
     await settle(300);
     delete window.containerReturnBlocked;
     assert.equal(adds.length, 1);
+    assert.equal(slots().length, 0, 'the container stayed shut');
+    assert.equal(current(), null);
+    assert.equal(log.fetches.length, fetches, 'nothing was reloaded');
+    assert.equal(window.pendingContainerReturn, null);
     assert.equal(log.alerts.filter(a => /a\.txt/.test(a.m)).length, 0, 'shown in the row, so no toast');
+});
+
+test('blocked return, notice never shown: the file is taken and the notice toasted once', async () => {
+    const c = [file('f1', 'a.txt'), file('f2', 'b.txt')];
+    setup(c);
+    await openBox(c);
+    await click(0);
+    window.pendingContainerReturn.takeNoticeShown = false;   // as if the reader had not drawn it
+    window.containerReturnBlocked = () => 'hit';
+    await closeViewer();
+    await settle(300);
+    delete window.containerReturnBlocked;
+    assert.equal(slots().length, 0, 'the container stayed shut');
+    assert.equal(log.alerts.filter(a => /Added a\.txt to inventory/.test(a.m)).length, 1, 'one toast');
 });
 
 test('failed add: the file stays in the list and the row says so', async () => {
@@ -181,13 +206,17 @@ test('Notepad detour from a file keeps the paging row at the same index', async 
     assert.equal(fileName(), 'notice.txt', 'Next still hands off after the detour');
 });
 
-test('off-cases: a PC folder file is taken silently, with no reader and no row', async () => {
+test('off-cases: a file in a PC folder offers Open/Copy/Move, with no reader, no row and no take', async () => {
     const c = [file('f1', 'a.txt'), file('f2', 'b.txt')];
     setup(c);
     await openBox(c, { scenarioData: { id: 'fold', name: 'Folder', type: 'suitcase', locked: false }, sourcePcId: 'pc1' });
     await click(0);
     assert.equal(log.fileOpens.length, 0);
     assert.equal(document.querySelector('.notes-pager-row'), null);
+    // (a file from a PC folder is not a silent take: the transfer dialog asks first)
+    assert.ok(document.querySelector('.desktop-transfer-dialog'), 'the transfer dialog is what the click did');
+    assert.equal(adds.length, 0, 'nothing is taken before the player chooses');
+    assert.equal(current()._sceneType, 'container', 'the container is still the open window');
 });
 
 test('cameFrom: a stale return never matches a file with no id, and null never equals null', () => {
@@ -254,6 +283,49 @@ test('PC monitor: a file taken at open pages in .pc-file-pager, notice on the mo
     await settle(400);
     assert.ok(document.querySelector('.pc-monitor'), 'X goes back to the desktop');
     assert.equal(current()?._sceneType, 'container');
+});
+
+// ---- Code R1 m3, N2, N5 ------------------------------------------------------------------------
+test('m3: a refused add in the monitor shows in the error style', async () => {
+    const c = MIXED();
+    setup(c);
+    log.refuseAdd = true;
+    await openBox(c, { scenarioData: { id: 'laptop', name: 'Laptop', type: 'pc', locked: false } }, false, true);
+    const icons = [...document.querySelectorAll('.desktop-icon')];
+    icons[icons.findIndex(e => /rota/.test(e.textContent))].click();
+    await settle(400);
+    const line = document.querySelector('.pc-file-message');
+    assert.match(line.textContent, /Failed to add rota\.txt/);
+    assert.ok(line.classList.contains('pc-file-message-error'), 'error style, not success');
+});
+
+test('N5, N2: the row is labelled "Pages in", and says so when paging is dead', async () => {
+    const c = MIXED();
+    setup(c);
+    await openBox(c);
+    await click(1);
+    assert.match(document.querySelector('.notes-pager-row').getAttribute('aria-label'), /^Pages in Desk drawer$/);
+    window.pendingContainerReturn = null;   // the return was cleared under the reader
+    nextBtn().click();
+    await settle(50);
+    assert.equal(document.querySelector('.notes-pager-notice').textContent, 'Paging ended');
+    assert.ok(nextBtn().disabled && prevBtn().disabled, 'both buttons are off');
+});
+
+// ---- Code R1 m2: a lone takeable file with no id --------------------------------------------
+test('m2: a lone id-less takeable file keeps its notice and X returns to the container', async () => {
+    const lone = { type: 'text_file', name: 'lone.txt', takeable: true, text: 'Text of lone.txt' };
+    const c = [lone, { type: 'key', id: 'k1', name: 'Brass key', takeable: true }];
+    setup(c);
+    await openBox(c);
+    await click(0);
+    assert.equal(adds.length, 1);
+    assert.match(current().getTestState().takeNotice, /Added lone\.txt to inventory/, 'the reader knows its return');
+    await closeViewer();
+    await settle(300);
+    assert.equal(current()?._sceneType, 'container', 'X goes back to the container, not the world');
+    assert.equal(slots().length, 1, 'only the key is left');
+    assert.equal(log.alerts.filter(a => /lone\.txt/.test(a.m)).length, 0, 'the reader showed the notice, so no toast follows');
 });
 
 // ---- Code R1 M2: NPC mode (D1 drops from what the NPC holds) ------------------------------------

@@ -92,7 +92,9 @@ export class TextFileMinigame extends MinigameScene {
         const opened = this.pager?.session.entries.find(e => e.key === this._shownKey);
         if (opened) { opened.shownText = this.textFileData.fileContent; opened.shownObs = this.textFileData.observations; }
         // The take notice a container left for this file (a file taken as it opened)
-        this.returnState = TextFileMinigame.readerReturn(back, safeParams.itemId, this.pager) ? back : null;
+        // A per-open token stands for the click when the file has no id and no session
+        this.readerToken = safeParams.readerToken || null;
+        this.returnState = TextFileMinigame.readerReturn(back, safeParams.itemId, this.pager, this.readerToken) ? back : null;
     }
 
     /** Test bridge state (see MinigameScene.getTestState). */
@@ -388,7 +390,7 @@ export class TextFileMinigame extends MinigameScene {
     // The container row: Prev, "2 of 4 in Filing tray", Next, and a line for the notice
     fillPagerRow(row, buttonClass) {
         row.setAttribute('role', 'group');
-        row.setAttribute('aria-label', `Files in ${this.pager.session.containerName}`);
+        row.setAttribute('aria-label', `Pages in ${this.pager.session.containerName}`);
         const mkButton = (cls, text, dir) => {
             const btn = document.createElement('button');
             btn.type = 'button';
@@ -441,7 +443,7 @@ export class TextFileMinigame extends MinigameScene {
         if (next) next.disabled = this._paging || at >= entries.length - 1;
         if (notice === undefined) return;
         if (this.pcMonitor) {
-            if (notice) this.notify(notice, true, 4000);
+            if (notice) this.notify(notice, !/^Failed/.test(notice), 4000);
             else {
                 const line = this.gameContainer.querySelector('.pc-file-message');
                 if (line) line.textContent = '';
@@ -465,7 +467,7 @@ export class TextFileMinigame extends MinigameScene {
         if (!back || back.pager !== this.pager) {
             // The return was cleared or replaced: nothing to hand over to
             this._paging = true;
-            this.updatePagerRow();
+            this.updatePagerRow('Paging ended');
             return;
         }
         back.pageTo = target.entry.key;
@@ -558,6 +560,8 @@ export class TextFileMinigame extends MinigameScene {
         let want = this.pager.focus === 'prev' ? prev : next;
         if (want?.disabled) want = want === prev ? next : prev;
         if (want && !want.disabled) want.focus({ preventScroll: true });
+        // Used once: a later reopen (the Notepad detour) must not pull focus to the row
+        this.pager.focus = null;
     }
 
     formatFileContent(text = this.textFileData.fileContent) {
@@ -798,6 +802,7 @@ export class TextFileMinigame extends MinigameScene {
                 // The paging row comes back with the reader (the container's return survives the detour)
                 pagerKey: this.pager?.key || null,
                 shownKey: this._shownKey,
+                readerToken: this.readerToken,
                 params: this.params
             };
 
@@ -845,7 +850,8 @@ export class TextFileMinigame extends MinigameScene {
         if (this.pager) {
             const line = this.params?.fromNotepad ? undefined : (this.pager.notice || pending);
             this.updatePagerRow(line);
-            if (pending && line === pending) rs.takeNoticeShown = true;
+            // The row line may also carry a note's "added to Notepad" notice before this one
+            if (pending && line && line.includes(pending)) rs.takeNoticeShown = true;
             this.focusPagerButton();
         }
         if (pending && !rs.takeNoticeShown) {
@@ -857,10 +863,12 @@ export class TextFileMinigame extends MinigameScene {
     /**
      * Whether `back` (window.pendingContainerReturn) is the return of the click that opened
      * this very reader: the same paging session, or the same file id as the container recorded
-     * (a file taken as it opened is no longer among its contents). Never null against null.
+     * (a file taken as it opened is no longer among its contents), or the per-open token the
+     * container put on the sprite (a file with no id). Never null against null.
      */
-    static readerReturn(back, itemId = null, pager = null) {
+    static readerReturn(back, itemId = null, pager = null, token = null) {
         if (!back) return false;
+        if (token && back.readerToken === token) return true;
         if (itemId && back.readerItemId && back.readerItemId === itemId) return true;
         return !!(pager && back.pager === pager);
     }
@@ -881,11 +889,11 @@ export class TextFileMinigame extends MinigameScene {
      * the file is matched by id, so a world file that only shares the name does not match
      * (review R1 n2); without one (an older caller), by name.
      */
-    static cameFrom(back, fileName, itemId = null, pager = null) {
+    static cameFrom(back, fileName, itemId = null, pager = null, token = null) {
         if (!back?.containerItem || !Array.isArray(back.contents)) return false;
         // A file taken as it opened is no longer among the contents: the container's record of
-        // the click (readerItemId) or the paging session's object stands for it
-        if (TextFileMinigame.readerReturn(back, itemId, pager)) return true;
+        // the click (readerItemId, readerToken) or the paging session's object stands for it
+        if (TextFileMinigame.readerReturn(back, itemId, pager, token)) return true;
         if (itemId) return back.contents.some(item => item && item.id === itemId);
         return back.contents.some(item => item && item.name === fileName);
     }
@@ -942,7 +950,7 @@ export class TextFileMinigame extends MinigameScene {
             // Any other container (a desk drawer, a PC's file list, an NPC's items) reopens
             // too, as the notes viewer does, so a second file is one click away (lab
             // playtest fixes). If something else has opened by then, the return is dropped.
-            if (ownClose && TextFileMinigame.cameFrom(back, this.textFileData.fileName, this.textFileData.itemId, this.pager)
+            if (ownClose && TextFileMinigame.cameFrom(back, this.textFileData.fileName, this.textFileData.itemId, this.pager, this.readerToken)
                 && typeof window.returnToContainerAfterNotes === 'function') {
                 window.pendingPhoneReturn = null;
                 window.expectPanelWithin?.(1000); // held toasts wait for the container (F13, engine F24)
@@ -988,6 +996,7 @@ export function returnToTextFileAfterNotes() {
                 pcScreen: textFileState.pcScreen || null,
                 pagerKey: textFileState.pagerKey || null,
                 shownKey: textFileState.shownKey || null,
+                readerToken: textFileState.readerToken || null,
                 fromNotepad: true,
                 onComplete: (success, result) => {
                     console.log('Text file minigame completed:', success, result);
