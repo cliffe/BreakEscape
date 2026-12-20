@@ -705,3 +705,98 @@ test('combat: a tap during the exit clip still hangs up at once; untapped keeps 
         assert.deepEqual(b.state.completed, [true], 'the old floor in a fight');
     } finally { delete window.playerInCombat; }
 });
+
+// ---- hang-up listeners leave controls and text fields alone (reviewer condition) ----
+
+/** A click target: `matches` is the set of selectors the element "is inside" (closest). */
+function el(tag, { id = '', inside = [] } = {}) {
+    return { tagName: tag.toUpperCase(), id, closest: (sel) => (inside.some((s) => sel.includes(s)) ? {} : null) };
+}
+const BUTTON = 'button, a';   // the generic control selector matches by its first token here
+const notepad = () => el('button', { id: 'call-notes-button', inside: [BUTTON] });
+const casebook = () => el('button', { id: 'call-casebook-button', inside: [BUTTON] });
+const endBtn = () => el('button', { id: 'call-end-button', inside: [BUTTON, '#call-end-button'] });
+const backBtn = () => el('button', { id: 'back-button', inside: [BUTTON, '#back-button'] });
+const closeX = () => el('button', { id: 'minigame-close', inside: [BUTTON, '#minigame-close'] });
+const panel = () => el('div');
+
+/** Deliver a click with a target to every container click listener; report whether it was stopped. */
+function clickOn(state, target) {
+    const log = { stopped: false, prevented: false };
+    const e = { target, stopPropagation() { log.stopped = true; }, preventDefault() { log.prevented = true; } };
+    for (const fn of [...state.clicks]) fn(e);
+    return log;
+}
+
+function holdingCall() {
+    const c = clock();
+    const { i, state } = minigame(c);
+    i._beginBatch();
+    i._markLineTyped(VERDICT);
+    i._exitRingerCall();
+    c.tick(300);
+    return { c, i, state };
+}
+
+test('a Notepad or Casebook click during the hold does not hang up and is not stopped', () => {
+    for (const make of [notepad, casebook]) {
+        const { c, state } = holdingCall();
+        const log = clickOn(state, make());
+        assert.deepEqual(state.completed, [], 'still open');
+        assert.equal(log.stopped, false, 'not stopped, so the control gets it');
+        assert.equal(log.prevented, false, 'not prevented');
+        c.tick(VERDICT.length * 50);
+        assert.deepEqual(state.completed, [true], 'the hold still ends on its own');
+    }
+});
+
+test('a plain panel click still hangs up; so do End, back and the X', () => {
+    for (const make of [panel, endBtn, backBtn, closeX]) {
+        const { state } = holdingCall();
+        const log = clickOn(state, make());
+        assert.deepEqual(state.completed, [true], `${make.name} closes`);
+        assert.equal(log.stopped, true);
+    }
+});
+
+test('a click on a field during the hold is left alone', () => {
+    const { state } = holdingCall();
+    clickOn(state, el('textarea', { inside: [BUTTON] }));
+    assert.deepEqual(state.completed, []);
+});
+
+test('exit clip press: a Notepad click does not hang up or stop the clip; a panel click does', async () => {
+    const c = clock();
+    const { state } = startVoicedExit(c, { ringer: true });
+    await flush();
+    state.finishTyping();
+    await flush();
+    const log = clickOn(state, notepad());
+    assert.equal(log.stopped, false);
+    assert.equal(state.playing, true, 'the clip keeps playing');
+    assert.equal(state.clicks.length, 1, 'press still armed');
+    const log2 = clickOn(state, panel());
+    assert.equal(log2.stopped, true);
+    await flush();
+    await state.done;
+    assert.deepEqual(state.completed, [true]);
+});
+
+test('Enter in a textarea (target or focus) does not hang up; Enter on the body does', () => {
+    const { state, c } = holdingCall();
+    pressKey('Enter', { tagName: 'TEXTAREA' });
+    pressKey('Escape', { tagName: 'TEXTAREA' });
+    assert.deepEqual(state.completed, [], 'target is a text field');
+    globalThis.document.activeElement = { tagName: 'TEXTAREA' };
+    pressKey('Enter');
+    pressKey('Escape');
+    pressKey(' ');
+    assert.deepEqual(state.completed, [], 'focus is in a text field while the key lands on the body');
+    globalThis.document.activeElement = { tagName: 'DIV', isContentEditable: true };
+    pressKey('Enter');
+    assert.deepEqual(state.completed, [], 'contenteditable');
+    globalThis.document.activeElement = undefined;
+    pressKey('Enter');
+    assert.deepEqual(state.completed, [true], 'Enter on the body hangs up');
+    c.tick(10000);
+});

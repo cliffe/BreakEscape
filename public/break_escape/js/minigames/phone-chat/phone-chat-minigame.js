@@ -2928,8 +2928,23 @@ export class PhoneChatMinigame extends MinigameScene {
         // No element focused (the usual case in play) puts the key on body/html, which counts as ours
         const noFocus = t === document.body || t === document.documentElement;
         if (!t || !(noFocus || this.container?.contains?.(t))) return false;
-        if (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/i.test(t.tagName || '')) return false;
+        const isField = (n) => !!n && (n.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/i.test(n.tagName || ''));
+        // Focus can sit in a field while the key's target is the body: typing there is not a hang-up
+        if (isField(t) || isField(document.activeElement)) return false;
         return true;
+    }
+
+    /**
+     * Whether a click during the exit hold / exit clip means "hang up". One rule for every hang-up
+     * click listener. A click on any control (button, link, role=button, input, textarea, select) is
+     * the control's own business (the Notepad and Casebook buttons, a field), so it is not taken and the
+     * caller must not stop or prevent it. The phone's own End call, back arrow and X still hang up.
+     */
+    _isHangUpClickTarget(e) {
+        const t = e?.target;
+        if (!t?.closest) return true;   // no element to judge: a plain tap on the panel
+        if (!t.closest('button, a, [role="button"], input, textarea, select')) return true;
+        return !!t.closest('#back-button, #call-end-button, #minigame-close');
     }
 
     /**
@@ -2948,7 +2963,11 @@ export class PhoneChatMinigame extends MinigameScene {
         this._callCloseNow = finish;
         const target = this.container;
         if (click) {
-            const onClick = (e) => { e?.stopPropagation?.(); finish(); };
+            const onClick = (e) => {
+                if (!this._isHangUpClickTarget(e)) return;   // Notepad, Casebook, fields: the control acts
+                e?.stopPropagation?.();
+                finish();
+            };
             const onKey = (e) => {
                 if (!this._isHangUpKey(e)) return;
                 e.preventDefault?.();
@@ -2983,7 +3002,7 @@ export class PhoneChatMinigame extends MinigameScene {
             this._disarmExitClipPress();
             this._callVoice?.stop();
         };
-        const onClick = (e) => press(e);
+        const onClick = (e) => { if (this._isHangUpClickTarget(e)) press(e); };
         const onKey = (e) => { if (this._isHangUpKey(e)) press(e); };
         target?.addEventListener?.('click', onClick, true);
         document.addEventListener('keydown', onKey, true);
