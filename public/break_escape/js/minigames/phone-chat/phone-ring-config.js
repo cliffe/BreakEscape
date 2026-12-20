@@ -122,7 +122,7 @@ export function normaliseRing(raw, opts) {
         else warn(`ring.onHangUp must be "callback" or "none", got ${JSON.stringify(src.onHangUp)}; using "callback"`);
     }
 
-    return { onMissed, voicemailKnot, withheld, untilAnswered, callbackWhen, ringWhile, onHangUp };
+    return { onMissed, voicemailKnot, withheld, untilAnswered, callbackWhen, ringWhile, ...(onHangUp ? { onHangUp } : {}) };
 }
 
 /**
