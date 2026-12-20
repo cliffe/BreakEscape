@@ -171,7 +171,7 @@ Gwen Pryce: Oh, and, love. The office mailed me about a new card system for the 
 -> topics
 
 = topics
-+ {not gwen_night_heard} [How's the night going?] -> gwen_talk_night
++ {not gwen_night_heard and not ded_l_steward_cold and not gwen_went_cold} [How's the night going?] -> gwen_talk_night
 + {not se_intel_lodge_hs_gwen_hargreaves_vestry and not ded_l_steward_cold and not gwen_went_cold and not ded_l_steward_witness_refused} [Did anyone slip out during the lecture?] -> gwen_witness
 + [Anything in lost property?] -> gwen_lost_property
 + {pq_ded_l_steward_ready and not pq_ded_l_steward_handed} [I read that cloakroom card mail for you.] -> gwen_hand_over
