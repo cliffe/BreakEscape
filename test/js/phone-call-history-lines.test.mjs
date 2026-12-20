@@ -359,27 +359,80 @@ test('S4: after a non-ringer hang-up, opening another contact draws that contact
         `the second contact's thread is drawn, got ${JSON.stringify(mg.view)}`);
 });
 
-test('S4: a form return of the same call still redraws this call\'s rows', () => {
-    const history = [
-        { type: 'npc', text: 'Old text from yesterday.', read: false },
-        { type: 'npc', text: GREETING, preloaded: true, read: true },
-        { type: 'player', text: 'I need an account reset.', read: true },
-    ];
-    const drawn = [];
-    const mg = {
-        params: { voiced: true, npcId: 'desk', callViewFrom: 1 },
-        ui: { isTerminalTheme: false, addMessages(rows) { drawn.push(rows.map(r => r.text)); } },
-        conversation: {},
-        history: { markAllRead() { throw new Error('call screen must not mark the whole thread read'); } },
-        phoneId: 'player_phone',
-        _terminalSpeaks() { return false; },
+test('S4: after hang-up, reopening the same voiced contact shows the earlier call', async () => {
+    globalThis.window = { breakEscapeConfig: { gameId: 1 }, npcConversationStateManager: null };
+    const stores = {
+        desk: [{ type: 'npc', text: GREETING, preloaded: true, read: false }],
     };
-    drawOpenedHistory.call(mg, history, {
-        conversationHistory: history.filter(m => m.type !== 'call'),
-        wasPreloadedFirstOpen: false, explicitStartKnot: null,
-        callScreenOnly: true, conversation: mg.conversation,
+    const npcs = {
+        desk: {
+            id: 'desk', displayName: 'IT desk', storyPath: 'd.json', currentKnot: 'call',
+            storyState: 'saved', preloadedKnot: 'start', voiced: true,
+        },
+    };
+    const mg = callHarness({
+        stores, npcs,
+        params: { voiced: true, npcId: 'desk', startKnot: 'call', phoneId: 'player_phone' },
+        opening: GREETING,
     });
-    assert.deepEqual(drawn, [[GREETING, 'I need an account reset.']]);
+    await openAndType(mg, 'desk');
+    stores.desk.push({ type: 'player', text: 'I need an account reset.', read: true });
+    mg.closeConversation();
+    await openAndType(mg, 'desk');
+    assert.ok(mg.view.length > 0, `reopening the same contact must not draw an empty call screen, got ${JSON.stringify(mg.view)}`);
+    assert.ok(mg.view.includes(GREETING) || mg.view.includes('I need an account reset.'),
+        `the earlier call is readable on reopen, got ${JSON.stringify(mg.view)}`);
+});
+
+test('S4: a form return of the same call still redraws this call\'s rows', async () => {
+    globalThis.window = { breakEscapeConfig: { gameId: 1 }, npcConversationStateManager: null };
+    const stores = {
+        desk: [
+            { type: 'npc', text: 'Old text from yesterday.', read: false },
+            { type: 'npc', text: GREETING, preloaded: true, read: true },
+        ],
+    };
+    const npcs = {
+        desk: {
+            id: 'desk', displayName: 'IT desk', storyPath: 'd.json', currentKnot: 'call',
+            storyState: 'saved', preloadedKnot: 'start', voiced: true,
+        },
+    };
+    const first = callHarness({
+        stores, npcs,
+        params: { voiced: true, npcId: 'desk', startKnot: 'call', phoneId: 'player_phone' },
+        opening: GREETING,
+    });
+    first._sceneType = 'phone-chat';
+    await openAndType(first, 'desk');
+    stores.desk.push({ type: 'player', text: 'I need an account reset.', read: true });
+    const keptFrom = first.params.callViewFrom;
+    assert.ok(typeof keptFrom === 'number', 'the live call recorded its view index');
+
+    const launchSrc = readFileSync(join(root, 'public/break_escape/js/systems/ink-minigame-launch.js'), 'utf8');
+    const reopenMatch = launchSrc.match(/function chatReopenParams\(chat\) \{[\s\S]*?\n\}/);
+    assert.ok(reopenMatch, 'chatReopenParams found');
+    const chatReopenParams = new Function(`${reopenMatch[0]}; return chatReopenParams;`)();
+    const returnTo = { sceneType: 'phone-chat', params: chatReopenParams(first) };
+
+    const mgrSrc = readFileSync(join(root, 'public/break_escape/js/minigames/framework/minigame-manager.js'), 'utf8');
+    const startMatch = mgrSrc.match(/\n    _startReturnTo\(([^)]*)\) \{\n([\s\S]*?)\n    \},?\n/);
+    assert.ok(startMatch, '_startReturnTo found');
+    const startReturnTo = new Function(`return function (${startMatch[1]}) {\n${startMatch[2]}\n};`)();
+    returnTo._parentParams = first.params;   // minigame-manager records the suspended parent params
+    let reopenedParams = null;
+    const fw = {
+        currentMinigame: null,
+        isNormalExit: () => true,
+        startMinigame(type, _c, params) { reopenedParams = params; return { type, params }; },
+    };
+    assert.ok(startReturnTo.call(fw, returnTo, true, {}), 'the manager reopened the phone');
+    assert.equal(reopenedParams.callViewFrom, keptFrom, 'return keeps this call\'s view index');
+
+    const second = callHarness({ stores, npcs, params: reopenedParams, opening: GREETING });
+    await second.openConversation('desk');
+    assert.deepEqual(second.view, [GREETING, 'I need an account reset.']);
+    assert.equal(stores.desk[0].read, false, 'the old text stays unread');
 });
 
 test('S5: a non-ringer first open shows the preloaded greeting once on screen and in the history', async () => {

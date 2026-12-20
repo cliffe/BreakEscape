@@ -719,8 +719,10 @@ export class PhoneChatMinigame extends MinigameScene {
         // speak the preloaded opening (_speakPreloadedOpening) draws that trailing run.
         // params.callViewFrom is the history index of this call's first row, kept across a
         // form or panel return so the lines already spoken come back. Hang-up clears it
-        // so the next contact is not drawn from a stale index. The terminal look used to
-        // keep drawing the whole thread (A2b); a live call then opened on old voicemail rows.
+        // so the next open is not drawn from a stale index. An ordinary reopen of the same
+        // voiced contact (startKnot already used) shows the thread if the player has spoken.
+        // The terminal look used to keep drawing the whole thread (A2b); a live call then
+        // opened on old voicemail rows.
         const callScreenOnly = !!safeParams.ringerCall
             || (isVoicedCall(safeParams) && safeParams.theme !== 'terminal');
         if (callScreenOnly && this.params && this.params.callViewFrom == null) {
@@ -729,6 +731,13 @@ export class PhoneChatMinigame extends MinigameScene {
             } else {
                 let from = history.length;
                 while (from > 0 && history[from - 1]?.preloaded === true) from--;
+                // Ordinary reopen after hang-up: startKnot has already been used, so this
+                // is not a new call. If the player has spoken, the trailing-preload scan
+                // lands at history.length and would draw an empty call screen. Show the
+                // thread, as a text reopen would.
+                if (from === history.length && history.some(m => m && m.preloaded !== true && m.type !== 'call' && !m.isBark && !m.timed)) {
+                    from = 0;
+                }
                 this.params.callViewFrom = from;
             }
         }
