@@ -24,7 +24,8 @@ const mappings = [];
     Object.values(o).forEach(walk);
   }
 })(sc);
-const fund = mappings.filter((m) => m.eventPattern === 'global_variable_changed:found_architects_fund');
+// The minder page and patrol mappings also listen to this event; the HaX fund texts are the ones that open the call.
+const fund = mappings.filter((m) => m.eventPattern === 'global_variable_changed:found_architects_fund' && m.setGlobal?.fund_debrief_available === true);
 // eslint-disable-next-line no-new-func
 const holds = (m, value, globalVars) => new Function('value', 'globalVars', `return (${m.condition});`)(value, globalVars);
 
