@@ -201,6 +201,17 @@ const { handleObjectInteraction, tryInteractWithNearest } = await import(dataUrl
 // The tracker interactions.js reads (its own copy of interaction-reach.js sets it on load;
 // the copy loaded further down for the unit tests replaces window.walkAwayTracker)
 const interactionsTracker = window.walkAwayTracker;
+// Loaded here, before the first test that calls into interactions.js. notifications.js sets
+// window.expectPanelWithin when it is evaluated; node:test starts running registered tests while a later
+// top-level await is still pending, so an import left to the middle of the file could finish (load-dependent)
+// partway through the pick-up-then-open test and overwrite its stub of that function.
+// notifications.js, real, with its imports (copy list: keep in step with its import lines)
+const notifDir = join(dir, 'notif');
+for (const f of ['utils/display-dashes.js', 'utils/overlay-open.js', 'ui/modal-stack.js', 'systems/notifications.js']) {
+    mkdirSync(dirname(join(notifDir, f)), { recursive: true });
+    writeFileSync(join(notifDir, f), readFileSync(join(js, f), 'utf8'));
+}
+const notif = await import(pathToFileURL(join(notifDir, 'systems/notifications.js')).href);
 const roomSprite = (data, x = 100, y = 120) => ({ name: data.type, objectId: data.id, x, y, active: true, visible: true,
     interactable: true, scenarioData: data, texture: { key: data.type }, frame: { name: '__BASE', cutWidth: 32, cutHeight: 24 } });
 const settle = () => new Promise(r => setTimeout(r, 0));
@@ -623,14 +634,6 @@ test('pick-up-then-open: the branch expects the panel before the add, for the ph
         }
     } finally { calls.push = realPush; delete window.expectPanelWithin; }
 });
-
-// notifications.js, real, with its imports (copy list: keep in step with its import lines)
-const notifDir = join(dir, 'notif');
-for (const f of ['utils/display-dashes.js', 'utils/overlay-open.js', 'ui/modal-stack.js', 'systems/notifications.js']) {
-    mkdirSync(dirname(join(notifDir, f)), { recursive: true });
-    writeFileSync(join(notifDir, f), readFileSync(join(js, f), 'utf8'));
-}
-const notif = await import(pathToFileURL(join(notifDir, 'systems/notifications.js')).href);
 
 test('pickup toast raised before the tool opens: hidden while it is open, shown once after it closes (fast and slow answers)', async () => {
     // Drain what the previous test left: a pickup toast ("Work phone") held for a panel that never
