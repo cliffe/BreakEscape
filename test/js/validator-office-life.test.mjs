@@ -328,6 +328,16 @@ test('V3b chained: siblings that test one event field against different values n
     assertHas(check(scenario({ npcs: [chainNpc([bark]), chainNpc([{ ...other, condition: "data.objectId === 'door_a'" }], 'o')] })), chainMsg('said'));
 });
 
+test('V3b chained: siblings whose conditions test one global against different values, or true against false, never fire together', { skip }, () => {
+    const bark = { eventPattern: 'npc_arrived:x', condition: "globalVars.mode === 'a' && !globalVars.said", bark: 'Hello.' };
+    const w = (cond) => chainNpc([{ eventPattern: 'npc_arrived:x', condition: cond, setGlobal: { said: true } }], 'o');
+    assertNot(check(scenario({ npcs: [chainNpc([bark]), w("globalVars.mode === 'b'")] })), chainWarn);
+    assertNot(check(scenario({ npcs: [chainNpc([bark]), w("globalVars.mode !== 'a'")] })), chainWarn);
+    assertNot(check(scenario({ npcs: [chainNpc([{ ...bark, condition: '!globalVars.gate && !globalVars.said' }]), w('globalVars.gate === true')] })), chainWarn);
+    assertHas(check(scenario({ npcs: [chainNpc([bark]), w("globalVars.mode === 'a'")] })), chainMsg('said'));
+    assertHas(check(scenario({ npcs: [chainNpc([bark]), w("globalVars.other === 'b'")] })), chainMsg('said'));
+});
+
 test('V3b chained: a cycle of mappings terminates and still reports the writer', { skip }, () => {
     const bark = { eventPattern: 'global_variable_changed:b', condition: '!globalVars.said', bark: 'Hi.', setGlobal: { a: true } };
     const m1 = { eventPattern: 'global_variable_changed:a', setGlobal: { b: true } };

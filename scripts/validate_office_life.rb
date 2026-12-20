@@ -601,18 +601,48 @@ module ValidateOfficeLife
   # conditions test one event field against different literals, so they never fire on the same event.
   LATE_MARGIN_MS = 8000
 
-  # Two conditions that cannot both hold for one event: a top-level && term in each tests the same
-  # event field (data.x) against different string literals.
-  def self.data_exclusive?(a, b)
-    eq = lambda do |c|
-      c = c.to_s
-      c.include?('||') ? {} : c.split('&&').each_with_object({}) do |t, h|
-        h[Regexp.last_match(1)] = Regexp.last_match(2) if t.strip =~ /\A\(*\s*data\.([A-Za-z0-9_.]+)\s*===?\s*['"]([^'"]*)['"]\s*\)*\z/
+  # Two conditions that cannot both hold at once: a top-level && term in each tests the same event
+  # field (data.x) or global against different string/number literals, or one needs a global true and
+  # the other false. Conditions with || are not judged.
+  def self.cond_facts(cond)
+    c = cond.to_s
+    return {} if c.include?('||')
+
+    c.split('&&').each_with_object({}) do |t, h|
+      t = t.strip.sub(/\A\(+/, '').sub(/\)+\z/, '').strip
+      ref = '((?:data|globalVars)\\.[A-Za-z0-9_.]+|globalVars\\[\\s*[\'"][A-Za-z0-9_]+[\'"]\\s*\\])'
+      if t =~ /\A#{ref}\s*===?\s*(.+)\z/ && (lit = literal(Regexp.last_match(2)))
+        h[Regexp.last_match(1)] = [:eq, lit[0]]
+      elsif t =~ /\A#{ref}\s*!==?\s*(.+)\z/ && (lit = literal(Regexp.last_match(2)))
+        h[Regexp.last_match(1)] = [:ne, lit[0]]
+      elsif t =~ /\A!\s*#{ref}\z/
+        h[Regexp.last_match(1)] = [:falsy]
+      elsif t =~ /\A#{ref}\z/
+        h[Regexp.last_match(1)] = [:truthy]
       end
     end
-    ea = eq.call(a)
-    eb = eq.call(b)
-    ea.any? { |k, v| eb.key?(k) && eb[k] != v }
+  end
+
+  def self.facts_clash?(x, y)
+    return false if x.nil? || y.nil?
+
+    falsy = ->(v) { v.nil? || v == false || v == 0 || v == '' }
+    case [x[0], y[0]]
+    when %i[eq eq] then x[1] != y[1]
+    when %i[eq ne], %i[ne eq] then x[1] == y[1]
+    when %i[eq falsy] then !falsy.call(x[1])
+    when %i[falsy eq] then !falsy.call(y[1])
+    when %i[eq truthy] then falsy.call(x[1])
+    when %i[truthy eq] then falsy.call(y[1])
+    when %i[truthy falsy], %i[falsy truthy] then true
+    else false
+    end
+  end
+
+  def self.data_exclusive?(a, b)
+    fa = cond_facts(a)
+    fb = cond_facts(b)
+    fa.any? { |k, v| facts_clash?(v, fb[k]) }
   end
 
   def self.writes_too_late?(m, writer)
