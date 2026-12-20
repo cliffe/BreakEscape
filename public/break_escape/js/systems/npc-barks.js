@@ -343,7 +343,7 @@ export default class NPCBarkSystem {
       const inner = payload.stillValid;
       payload.stillValid = (...a) => {
         const ok = inner(...a);   // a throw propagates: the release policy keeps the bark
-        if (ok === false) this._lifeEnd(payload, 'dropped');
+        if (ok === false) this._lifeEnd(payload, this._hasPersistentCopy(payload) ? 'shown' : 'dropped');   // a phone thread already holds the line: not lost
         return ok;
       };
     }
@@ -387,7 +387,8 @@ export default class NPCBarkSystem {
     // Once-only lifecycle: a line already in a phone thread counts as delivered; a stale or
     // never-shown one is given back. 'silenced' (mission over) does neither.
     if (reason === 'in thread' || reason === 'capped') this._lifeEnd(payload, 'shown');
-    else if (reason === 'stale' || reason === 'not shown') this._lifeEnd(payload, 'dropped');
+    else if (reason === 'stale') this._lifeEnd(payload, this._hasPersistentCopy(payload) ? 'shown' : 'dropped');   // already in a phone thread: not lost
+    else if (reason === 'not shown') this._lifeEnd(payload, 'dropped');
     this._reactionPayloads?.delete(payload);
     payload.dueReaction?.settle?.(reason);
   }
@@ -774,6 +775,7 @@ export default class NPCBarkSystem {
     // Checked again here: a queued or released bark can reach this after its thread opened
     if (this._shownInOpenThread(payload)) {
       console.debug('[barks] dropped, already in the open thread:', text);
+      this._lifeEnd(payload, 'shown');   // the text is on screen in the thread: heard, never released
       this._settleReaction(payload, 'not shown');
       return null;
     }

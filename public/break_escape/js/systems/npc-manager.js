@@ -289,6 +289,7 @@ export default class NPCManager {
     this._savedPhoneState = new Map(); // npcId -> saved phone thread, applied when the NPC registers
     this._delayedMappings = new Map(); // npcId -> Map(eventKey -> timer id) for mappings with delayMs
     this._barkOwed = new Map();        // eventKey -> fn(eventData): a bark of a mixed mapping dropped unheard, owed on its next event
+    this._delayedBarkLives = new Map(); // npcId -> Map(timer key -> life): barkDelay timers whose cancel releases the once-only flag (m4)
     this._delayedBarkSeq = 0;          // key counter for barkDelay timers kept in _delayedMappings
     this._dueMarks = new Map();        // npcId -> Set(eventKey): bark mappings parked behind a minigame (B1)
     this._reactionTokens = new Map();  // npcId -> Set(token): reactions fired and not yet seen and heard (B1)
@@ -1656,13 +1657,19 @@ export default class NPCManager {
   }
 
   /** Cancel an NPC's pending delayMs mappings and barkDelay barks. */
-  _cancelDelayedMappings(npcId) {
+  _cancelDelayedMappings(npcId, { destroying = false } = {}) {
     this._delayedNow?.delete(npcId);
     this._clearReactions(npcId, 'cancelled');
+    const lives = this._delayedBarkLives.get(npcId);
+    this._delayedBarkLives.delete(npcId);
     const pending = this._delayedMappings.get(npcId);
     if (!pending) return;
     for (const timer of pending.values()) clearTimeout(timer);
     this._delayedMappings.delete(npcId);
+    // A barkDelay timer cancelled by a room discard or an NPC re-register never spoke, and its
+    // listeners are gone until the NPC registers again: give the once-only flag back so the line
+    // is not lost. destroy() ends the manager, so it releases nothing.
+    if (!destroying && lives) for (const [key, life] of lives) if (pending.has(key)) { try { life.onDropped?.(); } catch (e) { console.warn('[NPCManager] bark release failed', e); } }
   }
 
   /** Remove the event-mapping listeners registered for an NPC (see registerNPC). */
@@ -1926,8 +1933,13 @@ export default class NPCManager {
       if (now.hidden && !before.hidden) return 'NPC hidden';
       return null;
     };
+    if (life) {
+      if (!this._delayedBarkLives.has(npcId)) this._delayedBarkLives.set(npcId, new Map());
+      this._delayedBarkLives.get(npcId).set(key, life);
+    }
     pending.set(key, setTimeout(() => {
       pending.delete(key);
+      this._delayedBarkLives.get(npcId)?.delete(key);
       const reason = lapse(true);
       if (reason) { console.log(`⏭️ Delayed bark for ${npcId} dropped: ${reason}`); reaction?.settle('lapse'); life?.onDropped?.(); return; }
       show(() => {
@@ -2208,8 +2220,11 @@ export default class NPCManager {
     const deferWalk = !isRing && !opensConversation && !opensMinigame && this._deferWalkChain(npcId, npc, config, eventKey);
     // A bark mapping is saved only once its line is shown (_barkLife onShown): a bark held behind a popup
     // and dropped must leave the mapping free to fire again, in this session and after a reload.
+    // Bark-only mappings only: a mixed mapping (bark plus setGlobal, actions, captures...) is saved at fire,
+    // so a reload can never run its other effects twice. Residue we accept: if the player reloads while
+    // such a bark is still owed (held, or dropped unheard), the bark is lost; its effects are not repeated.
     const barkDeferred = !!(config.once || config.maxTriggers) && !stateOnly && !opensConversation && !opensMinigame && !isRing &&
-      !deferWalk && NPCManager.speaksBark(config, npc, this.barkSystem);
+      !deferWalk && NPCManager.speaksBark(config, npc, this.barkSystem) && NPCManager.isBarkOnly(config);
     if ((config.once || config.maxTriggers) && ((!opensConversation && !opensMinigame) || isRing) && !deferWalk && !barkDeferred) triggered.persist = true;
     // The ask-cue restore mapping is never saved (it runs again at every load, so its count would only grow)
     if (config.askCueQuiet && eventPattern === 'game_loaded') { triggered.persist = false; triggered.noPersist = true; }
@@ -2646,18 +2661,34 @@ export default class NPCManager {
   _barkLife({ npcId, npc, eventPattern, config, eventKey, now, prevLastTime, barkDeferred }) {
     if (!NPCManager.speaksBark(config, npc, this.barkSystem)) return null;
     const barkOnly = NPCManager.isBarkOnly(config);
+    // m1: a deferred bark counts as pending until it is shown or dropped; the export holds back pending
+    // counts (exportTriggeredEvents), so the server never has a count for a line nobody heard.
+    // One integer on the trigger record, not a list.
+    let ended = false;
+    const endPending = () => {
+      if (ended) return false;
+      ended = true;
+      const t = this.triggeredEvents.get(eventKey);
+      if (barkDeferred && t && t.pendingBarks > 0) t.pendingBarks--;
+      return true;
+    };
+    { const t0 = this.triggeredEvents.get(eventKey); if (barkDeferred && t0) t0.pendingBarks = (t0.pendingBarks || 0) + 1; }
     const life = {
       onShown: () => {
+        if (!endPending()) return;
         this._barkOwed.delete(eventKey);
         const t = this.triggeredEvents.get(eventKey);
         if (barkDeferred && t && !t.noPersist) t.persist = true;
       },
-      onDropped: () => {
+      // keepCooldown: a knot that gave no text or failed rolls the count back but keeps lastTime, so the
+      // cooldown still stops it re-running its knot on every event (n1)
+      onDropped: ({ keepCooldown = false } = {}) => {
+        if (!endPending()) return;
         if (barkOnly) {
           const t = this.triggeredEvents.get(eventKey);
           if (!t || !(t.count > 0)) return;
           t.count--;
-          if (t.lastTime === now) t.lastTime = prevLastTime || 0;
+          if (!keepCooldown && t.lastTime === now) t.lastTime = prevLastTime || 0;
           console.log(`↩️ Bark of ${eventPattern} for ${npcId} dropped unheard: trigger released`);
           return;
         }
@@ -3155,12 +3186,12 @@ export default class NPCManager {
       } else {
         console.warn(`⚠️ No text found in knot: ${knotName}`);
         reaction?.settle('no text');
-        life?.onDropped?.();
+        life?.onDropped?.({ keepCooldown: true });
       }
     } catch (error) {
       console.error(`❌ Error loading bark from knot ${knotName}:`, error);
       reaction?.settle('error');
-      life?.onDropped?.();
+      life?.onDropped?.({ keepCooldown: true });
     }
   }
 
@@ -3241,7 +3272,10 @@ export default class NPCManager {
   exportTriggeredEvents() {
     const out = {};
     for (const [key, triggered] of this.triggeredEvents) {
-      if (triggered.persist && !triggered.noPersist && triggered.count > 0) out[key] = triggered.count;
+      if (!triggered.persist || triggered.noPersist) continue;
+      // pendingBarks: fired barks not shown yet (m1); the server never holds a count for a line nobody heard
+      const n = triggered.count - (triggered.pendingBarks || 0);
+      if (n > 0) out[key] = n;
     }
     return out;
   }
@@ -4765,7 +4799,7 @@ export default class NPCManager {
   destroy() {
     this._clearLOSVisualizations();
     this.stopTimedMessages();
-    for (const npcId of [...new Set([...this._delayedMappings.keys(), ...this._dueMarks.keys(), ...this._reactionTokens.keys()])]) this._cancelDelayedMappings(npcId);
+    for (const npcId of [...new Set([...this._delayedMappings.keys(), ...this._dueMarks.keys(), ...this._reactionTokens.keys()])]) this._cancelDelayedMappings(npcId, { destroying: true });
     clearTimeout(this._scriptedCallTimer);
     this._scriptedCallTimer = null;
     this._scriptedCallQueue = [];

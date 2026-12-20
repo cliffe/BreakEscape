@@ -239,7 +239,11 @@ Additional test scenarios to create:
 
 ## test_phone_calls (phone calls track, slice A2b onwards)
 
-Engine trial for incoming calls that ring. One office, levers that ring each caller, and a person NPC for the opening briefing and the debrief a call hands over to. Compile its ink with `scripts/compile-ink.sh test_phone_calls`. Start it with `--set skip_timed=false` to hear the timed caller; the opening briefing plays first and `caller_basic` rings 3 s after it closes.
+Engine trial for incoming calls that ring. One office, levers that ring each caller, and a person NPC for the opening briefing and the debrief a call hands over to. 5. Deferred save: raise the lock-down with the chat open, reload the page with the chat still open (the Guard's warning is held, so it is not saved), raise it again, then close the chat. Expected: the Guard speaks once.
+
+The Guard has its own small ink (`ink/guard.ink`), so talking to the Guard does not offer the lock-down choices.
+
+Compile its ink with `scripts/compile-ink.sh test_phone_calls`. Start it with `--set skip_timed=false` to hear the timed caller; the opening briefing plays first and `caller_basic` rings 3 s after it closes.
 
 | Contact | Shows |
 |---|---|
