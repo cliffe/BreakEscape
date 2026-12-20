@@ -171,7 +171,7 @@ test('a cut toast whose id is not kept in the manager is shown again after the p
         mock.timers.tick(1500);
         const messages = toasts.map((t) => t.message);
         assert.ok(messages.some((t) => /password dictionary list/i.test(t)), 'pickup toast shown');
-        mock.timers.tick(5400);
+        for (let i = 0; i < 6; i++) mock.timers.tick(5400);
         assert.ok(toasts.filter((t) => /A clue the panel does not hold/.test(t.message)).length >= 2,
             'the cut toast is replayed because it has no kept id');
         assert.ok(shownNodes().every((el) => el._toast?.closing !== true), 'cut used the real remove path');

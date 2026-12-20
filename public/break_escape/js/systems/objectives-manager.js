@@ -2883,6 +2883,12 @@ export class ObjectivesManager {
    */
   showDesktopToast(show, alwaysQueue = false, meta = {}) {
     const waiting = this._doneToasts?.waiting?.length > 0;
+    // A pickup wave keeps its own toasts on the queue so the task still shows
+    // before its aim-complete, even when the waiting line is empty.
+    if (this._pickupToastWave === true) {
+      ObjectivesManager.prototype.queueDesktopToast.call(this, show, meta);
+      return;
+    }
     if (!alwaysQueue && (!waiting || ObjectivesManager.prototype.isEpisodeToastQueue.call(this))) { show(); return; }
     ObjectivesManager.prototype.queueDesktopToast.call(this, show, meta);
   }

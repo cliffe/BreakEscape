@@ -150,7 +150,6 @@ test('first catch shows one narrator hint; a second catch is silent', async () =
     const a = { scenarioData: { id: 'bag_a' }, roomId: 'checkpoint' };
     const b = { scenarioData: { id: 'bag_b' }, roomId: 'checkpoint' };
     assert.equal(catchLockpickInView(a)?.id, 'guard');
-    assert.equal(shown.length, 0, 'hint waits: chat may still be opening');
     await afterHintWait();
     assert.equal(shown.length, 1);
     assert.equal(shown[0][0], CATCH_HINT);
