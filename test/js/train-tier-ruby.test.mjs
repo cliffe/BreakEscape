@@ -249,18 +249,26 @@ test('the gate: red sends the ink, scenario and tts tiers to full; unset, stale 
     git(repo, 'checkout', '-q', 'main');
 });
 
-test('train-check.sh: a ruby train runs Rails, rubocop, server, smoke and kit tests plus only the picked JS', () => {
-    branch('train/ruby-ok', () => put('app/models/break_escape/game.rb', GAME + '# edited\n'));
-    const { r, sum, rails } = train('ruby-ok', { TRAIN_TIER_GATE: gateFile(`green ${SHA} ${now() - 60} B57\n`) });
+// Both step orders: Rails and smoke beside the picked JS (the default; the floor is pinned so the host's memory
+// does not decide), and the old order (both switches at 0).
+for (const [label, order, orderEnv] of [
+    ['beside js', /^order: rails beside js, opened-scan after rails; smoke beside js /m, { TRAIN_CHECK_RAILS_BESIDE_MIN_MB: '0', TRAIN_CHECK_OVERLAP_MIN_MB: '0' }],
+    ['before js', /^order: rails before js; smoke after js /m, { TRAIN_CHECK_RAILS_BESIDE_JS: '0', TRAIN_CHECK_SMOKE_BESIDE_JS: '0' }],
+]) test(`train-check.sh: a ruby train runs Rails, rubocop, server, smoke and kit tests plus only the picked JS (rails ${label})`, () => {
+    const name = `ruby-ok-${label.replace(' ', '-')}`;
+    branch(`train/${name}`, () => put('app/models/break_escape/game.rb', GAME + '# edited\n'));
+    const { r, sum, rails } = train(name, { TRAIN_TIER_GATE: gateFile(`green ${SHA} ${now() - 60} B57\n`), ...orderEnv });
     assert.equal(r.status, 0, sum + r.stderr);
     assert.match(sum, /^tier ruby: 1 files: 1 app, 0 config; js-tests: 3$/m);
     assert.match(sum, /^gate: green /m);
     assert.match(sum, new RegExp(`^server pid \\d+ on :${port} `, 'm'));
+    assert.match(sum, order);
     assert.match(sum, /^rails exit 0: 3 runs, /m);
+    assert.ok(sum.indexOf('\nrails exit') < sum.indexOf('\njs exit'), 'the Rails line comes before the JS line');
     assert.match(sum, /^opened-scan exit 0: /m);
     assert.match(sum, /^js exit 0: Files: 3 passed, 0 failed, 3 total/m);
     // L1: the ruby JS step runs with the full step's env, so bin/test-js writes js_timings.tsv.
-    assert.ok(existsSync(join(root, 'out-ruby_ok', 'js_timings.tsv')), 'js_timings.tsv written');
+    assert.ok(existsSync(join(root, `out-${name.replace(/\W/g, '_')}`, 'js_timings.tsv')), 'js_timings.tsv written');
     assert.match(sum, /^shell-x not needed: ruby tier, no UI file in the train$/m);
     assert.match(sum, /^rubocop exit 0: /m);
     assert.match(sum, /^smoke exit 0: TRAIN-SMOKE 3 games ok/m);
