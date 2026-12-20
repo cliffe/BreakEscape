@@ -1,5 +1,5 @@
 {
-  "scenario_brief": "TEST: Away timing and the return warning\n\nA throwaway engine test, nothing to solve. The owner at the desk is thirsty, so she walks to the coffee station on the far side of the room. awayTiming stretches her time away to 20 seconds and, 5 seconds before she turns for home, she says one line (npc_return_warning). That line is shown over an open lockpick minigame (overMinigame) when you are picking the filing cabinet, and is not sent when you wait in the annex to the north, out of earshot.",
+  "scenario_brief": "TEST: Away timing and the return warning\n\nA throwaway engine test, nothing to solve. The owner at the desk is thirsty, so she walks to the coffee station on the far side of the room. awayTiming stretches her time away to 20 seconds and, 5 seconds before she turns for home, she says one line (npc_return_warning). That line is shown over an open lockpick minigame (overMinigame) when you are picking the filing cabinet, and is not sent when you wait in the annex to the north, out of earshot. Six seconds after she leaves she says a plain line, held while you pick; the warning still shows over the lockpick rather than queueing behind it.",
   "endGoal": "Engine test only.",
   "startRoom": "test_room",
   "startPosition": { "x": 5, "y": 6 },
@@ -100,7 +100,8 @@
               "cooldown": 20000,
               "overMinigame": true,
               "bark": "Right, that's done. Back to my desk."
-            }
+            },
+            { "eventPattern": "npc_left_post:owner", "delayMs": 6000, "fireDuringMinigame": true, "onceOnly": true, "bark": "Coffee first, then the post." }
           ]
         }
       ]
