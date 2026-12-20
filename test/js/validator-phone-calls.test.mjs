@@ -626,7 +626,7 @@ test('MI2 replay warning: one aggregated warning per contact, with the later-rin
     assertHas(quiet, 'check that the later ring knots (support_call) route back to');
     // one ring knot that is safe: nothing
     assert.deepEqual(replayWarn(check({ eventMappings: [ringMap()] })), []);
-    // opted-out knots drop out of the routing list
+    // a later ring knot opted out with onHangUp "none" is still named in the routing list
     const part = replayWarn(check({ eventMappings: [ringMap(), ringMap({ eventPattern: 'go2', targetKnot: 'support_call', ring: { onHangUp: 'none' } })] }));
     assertHas(part, 'later ring knots (support_call) route back');
 });
