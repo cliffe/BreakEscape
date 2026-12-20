@@ -31,8 +31,8 @@ test('Oduya O has a steward npc route closed by a failed try; Hargreaves O is ba
     assert.ok(r, 'steward route');
     assert.deepEqual(r.closedBy, ['steward_trick_done']);
     assert.equal(r.room, 'lodge_foyer');
-    assert.equal(J.social.intelFacts.lodge_oduya_o.deduction.routes.length, 1);
-    assert.ok(!J.social.intelFacts.lodge_oduya_o.deduction.routes.some((x) => x.id === 'ded_l_steward'));
+    assert.equal(J.social.intelFacts.lodge_hargreaves_o.deduction.routes.length, 1);
+    assert.ok(!J.social.intelFacts.lodge_hargreaves_o.deduction.routes.some((x) => x.id === 'ded_l_steward'));
 });
 
 test('the fact is granted after the give, in the success knot only', () => {
@@ -52,7 +52,8 @@ test('a lost roll sets the done flag and never reaches the grant knot', () => {
     // the loss branch ends before the grant: the only divert to the grant knot is on the won branch
     const lossStart = lost.indexOf('steward_trick_done = true');
     assert.ok(!lost.slice(lossStart).includes('-> gwen_trick_grant'), 'loss branch does not divert to the grant');
-    assert.match(ink, /\{[^}\n]*not steward_trick_done[^}\n]*\}[^\n]*\not se_intel_lodge_oduya_o[^}\n]*\}[^\n]*\[I've come for Delphine Oduya's bag/);
+    assert.match(ink, /\{[^}\n]*not steward_trick_done[^}\n]*\}[^\n]*\[I've come for Delphine Oduya's bag/);
+    assert.match(ink, /not se_intel_lodge_oduya_o\}[^\n]*\[I've come for Delphine Oduya's bag/);
 });
 
 test('the trigger takes the ticket and grants nothing; Gwen keeps it on a failed try', () => {
@@ -80,7 +81,7 @@ test('the ticket sits in the foyer, apart from the hatch and the other foyer obj
     const foyer = J.rooms.lodge_foyer;
     const t = foyer.objects.find((o) => o.id === 'lodge_cloak_ticket');
     assert.ok(t, 'ticket in the foyer');
-    assert.ok(!Object.values(J.rooms).some((r) => r.id !== 'lodge_foyer' && (r.objects || []).some((o) => o.id === 'lodge_cloak_ticket')), 'only in the foyer');
+    assert.ok(!Object.entries(J.rooms).some(([k, r]) => k !== 'lodge_foyer' && (r.objects || []).some((o) => o.id === 'lodge_cloak_ticket')), 'only in the foyer');
     assert.ok(Math.hypot(t.position.x - gwen.position.x, t.position.y - gwen.position.y) >= 3, 'three tiles from the hatch');
     for (const o of foyer.objects) {
         if (o === t || !o.position) continue;
