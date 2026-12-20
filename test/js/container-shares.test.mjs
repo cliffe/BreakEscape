@@ -363,6 +363,15 @@ test('R1 n2: cameFrom matches the file by id when it has one, so a world file wi
     assert.equal(TextFileMinigame.cameFrom(null, 'scan_0412.pdf', 'inbox_letter'), false);
 });
 
+test('slice 2: cameFrom with a pager session matches a file taken at open (no longer in contents)', (t) => {
+    if (!TextFileMinigame) { t.skip('text-file minigame did not load here'); return; }
+    const pager = { key: 'p1' };
+    const back = { containerItem: { scenarioData: { id: 'cabinet' } }, contents: [], readerItemId: 'inbox_letter', pager };
+    assert.equal(TextFileMinigame.cameFrom(back, 'scan_0412.pdf', 'inbox_letter', pager), true);
+    assert.equal(TextFileMinigame.cameFrom(back, 'scan_0412.pdf', 'lobby_scan', null), false, 'another file, no session');
+    assert.equal(TextFileMinigame.cameFrom(back, 'scan_0412.pdf', 'lobby_scan', { key: 'p2' }), false, 'another session');
+});
+
 test('R2 n3: Open on a type with text but no reader (not a text file or readable note) arms no return', async (t) => {
     if (!TextFileMinigame) { t.skip('text-file minigame did not load here'); return; }
     setup();

@@ -28,6 +28,41 @@ test('isPageableNote: notes yes; unreadable, empty, locked, game display, files,
     assert.equal(isPageableNote(null), false);
 });
 
+const { isPageableFile, isPageableItem } = containerMod;
+const file = (id, name, extra = {}) => ({ type: 'text_file', id, name, takeable: true, text: `Text of ${name}`, ...extra });
+
+test('isPageableFile: takeable, non-takeable and text-variant files yes; empty, locked, withheld, display, minigame no', () => {
+    assert.equal(isPageableFile(file('f', 'F')), true);
+    assert.equal(isPageableFile(file('f', 'F', { takeable: false })), true);
+    assert.equal(isPageableFile({ ...file('f', 'F'), text: undefined, textVariants: undefined }), false);
+    assert.equal(isPageableFile(file('f', 'F', { text: '' })), false);
+    assert.equal(isPageableFile(file('f', 'F', { locked: true })), false);
+    assert.equal(isPageableFile(file('f', 'F', { textWithheld: true })), false);
+    assert.equal(isPageableFile(file('f', 'F', { readDisplay: 'gameDisplay' })), false);
+    assert.equal(isPageableFile(file('f', 'F', { minigameId: 'm' })), false);
+    assert.equal(isPageableFile(note('a', 'A')), false, 'a note is not a file');
+    assert.equal(isPageableFile({ type: 'phone', text: 'x', name: 'p' }), false);
+    assert.equal(isPageableFile(null), false);
+});
+
+test('isPageableItem and mixed sessions: kind and takeable per entry; a note plus a phone makes no session', () => {
+    assert.equal(isPageableItem(note('a', 'A')), true);
+    assert.equal(isPageableItem(file('f', 'F')), true);
+    assert.equal(isPageableItem({ type: 'key', name: 'k' }), false);
+    const n = note('a', 'A'), f = file('f', 'F'), g = file('g', 'G', { takeable: false });
+    const s = startPagerSession([n, f, g], f, owner('Tray'));
+    assert.deepEqual(s.entries.map(e => [e.key, e.kind, e.takeable]), [['a', 'note', undefined], ['f', 'file', true], ['g', 'file', false]]);
+    const phone = { type: 'phone', id: 'p', name: 'P', text: 'x', readable: true };
+    assert.equal(startPagerSession([n, phone], n, owner()), null, 'one pageable only');
+});
+
+test('pagerHandoff accepts a file entry', () => {
+    const n = note('a', 'A'), f = file('f', 'F');
+    const s = startPagerSession([n, f], n, owner());
+    s.entries[0].read = true;
+    assert.equal(pagerHandoff({ pageTo: 'f', pager: { session: s }, contents: [n, f] }, true), s.entries[1]);
+});
+
 test('startPagerSession: null when the clicked item is not pageable or fewer than two are', () => {
     const a = note('a', 'A'), b = note('b', 'B'), key = { type: 'key', id: 'k', name: 'K' };
     assert.equal(startPagerSession([a, b, key], key, owner()), null, 'clicked item not pageable');

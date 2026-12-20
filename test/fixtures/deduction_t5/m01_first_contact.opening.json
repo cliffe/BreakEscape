@@ -1265,6 +1265,7 @@
       "found_target_database": false,
       "framing_evidence_seen": false,
       "launch_code_submitted": false,
+      "m01_player_in_it_room": false,
       "player_aborted_attack": false,
       "architect_letter_taken": false,
       "confrontation_approach": "",
@@ -1276,6 +1277,7 @@
       "whiteboard_cipher_seen": false,
       "cyberchef_guide_offered": false,
       "m01_kevin_launch_barked": false,
+      "m01_player_in_reception": false,
       "m01_sarah_launch_barked": false,
       "m01_staff_hostile_alarm": false,
       "maya_identity_protected": true,
@@ -1300,6 +1302,7 @@
       "m01_kevin_launch_room_barked": false,
       "m01_sarah_launch_room_barked": false
     },
+    "closedToastOnSkip": true,
     "show_scenario_brief": "on_resume",
     "characterSprites": [
       "kevin_park",

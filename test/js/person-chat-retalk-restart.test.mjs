@@ -139,7 +139,11 @@ test('a first display (not a reopen) of an ended story is left alone', async () 
     const { mg, shown } = reopenedChat({ conv, npc });
     mg.isResumedConversation = false;
     mg.showCurrentDialogue();
-    assert.equal(shown.over.length, 1);
+    // Not restarted. The step is tags alone (#exit_conversation), so it goes to the display path to run
+    // them and close (person-chat-tag-gaps.test.mjs); it used to stop at the end message, tags unrun.
+    assert.equal(shown.over.length, 0);
+    assert.equal(shown.accumulated.length, 1, 'the tags-only step is handed to the display path');
+    assert.equal(shown.accumulated[0].trim(), '', 'not the restarted knot');
 });
 
 test('Nurse Raval: the same restart on a second NPC, and a restart that ends again does not loop', async () => {

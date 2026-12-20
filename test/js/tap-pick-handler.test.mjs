@@ -2614,3 +2614,44 @@ test('handler cov1: a second block after the retry keeps the ordinary toast', ()
     assert.ok(w.log.some(l => l.startsWith('alert:')), 'the second block toasts: ' + w.log.join());
     assert.equal(w.pendingTapUse.get(), null);
 });
+
+// ── Siobhan's desk (eh_lodge): an NPC not under the tap does not join a pick beside a prop ──
+// PC (126,64) 28x23 and keyboard (120,89) 40x15, top-left origins; she sits at (131,96), figure 121..141 x 78..118
+const lodgeDesk = (player = { x: 157, y: 78 }) => {
+    const pc = sprite('pc', 126, 64, 28, 23, { depth: 108 });
+    const dock = sprite('dock', 120, 89, 40, 15, { depth: 109 });
+    const siobhan = npc('siobhan', 131, 96, { depth: 100 });
+    return { pc, dock, w: world({ player, objects: [pc, dock], npcs: [siobhan] }) };
+};
+const menuLabels = (w) => (w.state.lastMenu || []).map(c => c.label);
+
+test('handler lodge desk: a tap beside the PC, on no pixel and off her figure, lists the PC and keyboard, not Siobhan', () => {
+    const { w } = lodgeDesk();
+    w.tap(116, 62);
+    assert.deepEqual(menuLabels(w).sort(), ['dock', 'pc']);
+});
+
+test('handler lodge desk: a tap on her figure keeps the shared menu with the keyboard over her (D5)', () => {
+    const { w } = lodgeDesk();
+    w.tap(131, 92);                              // her head, under the keyboard's top edge
+    assert.deepEqual(menuLabels(w).sort(), ['dock', 'siobhan']);
+});
+
+test('handler lodge desk: a tap within her radial slop but off her figure still lists her with the props', () => {
+    const { w } = lodgeDesk();
+    w.tap(112, 96);                              // 21 px from her centre, beside the keyboard's end
+    assert.deepEqual(menuLabels(w).sort(), ['dock', 'siobhan']);
+});
+
+test('handler lodge desk: a tap on bare floor beside her, no prop near it, still talks to her', () => {
+    const { w } = lodgeDesk();
+    w.tap(150, 125);
+    assert.deepEqual(w.log, ['talk:siobhan']);
+});
+
+test('handler lodge desk: a far tap on the PC walks to the PC, not to her', () => {
+    const { pc, w } = lodgeDesk({ x: 176, y: 160 });
+    w.tap(140, 70);
+    assert.ok(walkedTo(w.log) && !w.log.some(l => l.startsWith('talk') || l.startsWith('menu')), w.log.join());
+    assert.equal(w.pendingTapUse.get()?.obj, pc);
+});

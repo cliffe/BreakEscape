@@ -37,7 +37,12 @@ VAR m01_kevin_met = false
 }
 {met_maya:
     {maya_away: -> not_here}
-    Maya Chen: Is it safe to talk? #delivery: low and wary
+    // R4: once she has revealed herself the wary first-meeting line is stale; she is past asking if it is safe.
+    {revealed_informant:
+        Maya Chen: Anything new? Keep your voice down. #delivery: low, glancing at the door
+    - else:
+        Maya Chen: Is it safe to talk? #delivery: low and wary
+    }
     -> hub
 }
 

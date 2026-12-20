@@ -7603,12 +7603,12 @@
           "type": "string",
           "description": "Operational mode for launch-device items (e.g., 'launch-abort')"
         },
-        "onAbort": {"x-id-map": false, "properties": { "setGlobal": { "type": "object", "additionalProperties": true, "x-id-map": true }, "emitEvent": {"type": "string", "description": "An event to emit when the launch is aborted (flag-station-minigame.js)."} }, 
+        "onAbort": {"x-id-map": false, "properties": { "setGlobal": { "type": "object", "additionalProperties": true, "x-id-map": true }, "emitEvent": {"type": "string", "description": "An event to emit when the launch is aborted (flag-station-minigame.js)."}, "dismissBarksFrom": {"type": "string", "description": "An NPC id whose toasts on screen close when the choice is made (flag-station-minigame.js)."} }, 
           "type": "object",
           "description": "Actions to fire when launch is aborted",
           "additionalProperties": true
         },
-        "onLaunch": {"x-id-map": false, "properties": { "setGlobal": { "type": "object", "additionalProperties": true, "x-id-map": true }, "emitEvent": {"type": "string", "description": "An event to emit on launch (flag-station-minigame.js)."} }, 
+        "onLaunch": {"x-id-map": false, "properties": { "setGlobal": { "type": "object", "additionalProperties": true, "x-id-map": true }, "emitEvent": {"type": "string", "description": "An event to emit on launch (flag-station-minigame.js)."}, "dismissBarksFrom": {"type": "string", "description": "An NPC id whose toasts on screen close when the choice is made (flag-station-minigame.js)."} }, 
           "type": "object",
           "description": "Actions to fire when launch is confirmed",
           "additionalProperties": true
