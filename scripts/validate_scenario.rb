@@ -3322,17 +3322,18 @@ def check_lure_fields(json_data)
 end
 
 # Objects whose handleObjectInteraction branch returns before the generic `locked === true`
-# check (public/break_escape/js/systems/interactions.js, :2025). A lock on one is ignored in
-# play. Left out on purpose: mail_terminal (:1349, :2034) and ops_log_terminal (:1779) test the
+# check (public/break_escape/js/systems/interactions.js, handleObjectInteraction). A lock on
+# one is ignored in play. Left out on purpose: mail_terminal and ops_log_terminal test the
 # lock themselves, container types go through handleUnlock, and a non-takeable phone reaches
 # the generic check. The inventory-only tools (ble_scanner, bluetooth_scanner, fingerprint_kit,
-# rfid_cloner, keycard, code_device) return early only for an inventory copy (:1284, :1386,
-# :1460-1519), so a world click still reaches the check. A `startItemsInInventory` copy with
-# locked: true does skip it; that case is not warned about (no world copy to lock).
+# rfid_cloner, keycard, code_device) return early only for an inventory copy, so a world click
+# still reaches the check. A `startItemsInInventory` copy with locked: true does skip it; that
+# case is not warned about (no world copy to lock).
 # The drift test in test/unit/validate_typed_lock_ignored_test.rb re-reads interactions.js.
-# Types: the typed branches at interactions.js:1126-1889, PICKUP_ONLY_TYPES (:1324),
-# PICKUP_THEN_INTERACT_TYPES (:1338) and the minigame starters (:1609, BUILT_IN plus the
-# runtime registerMinigameStarter calls in helpdesk-request-minigame.js and capture-log-minigame.js).
+# Types: the typed branches in handleObjectInteraction, its PICKUP_ONLY_TYPES and
+# PICKUP_THEN_INTERACT_TYPES sets, and the minigame starters (BUILT_IN in minigame-registry.js
+# plus the runtime registerMinigameStarter calls in helpdesk-request-minigame.js and
+# capture-log-minigame.js).
 LOCK_IGNORED_OBJECT_TYPES = %w[
   alarm_panel authenticator-device backup_recovery capture_log case-file cms_terminal
   command_board coverage_decision_form drug_library_terminal emergency-button
@@ -3343,15 +3344,14 @@ LOCK_IGNORED_OBJECT_TYPES = %w[
   phone_friendface report-workstation rogue-ap scada_historian shredder siem_dashboard
   sis_config_panel triage-workstation vm-launcher vm_launcher warranty_checklist workstation
 ].freeze
-# Types that skip the lock only when takeable: PICKUP_THEN_INTERACT_TYPES (interactions.js:1338-1380)
-# picks the object up with no lock test. mail_terminal has its own guard at :1349.
+# Types that skip the lock only when takeable: the PICKUP_THEN_INTERACT_TYPES branch in
+# handleObjectInteraction picks the object up with no lock test. mail_terminal has its own guard there.
 LOCK_IGNORED_TAKEABLE_TYPES = %w[phone].freeze
-# Boolean flags whose branch returns first: networkJack (interactions.js:1092), wifiAp (:1099), wifiTwin (:1107).
+# Boolean flags whose branch in handleObjectInteraction returns first (network-links.js owns the click).
 LOCK_IGNORED_FLAGS = %w[networkJack wifiAp wifiTwin].freeze
-# Ids matched by id rather than type: ehr_terminal (:1591), claims_management_system (:1638),
-# warranty_checklist (:1649), sis_config_panel (:1730).
+# Ids matched by id rather than type in handleObjectInteraction, before the generic lock check.
 LOCK_IGNORED_IDS = %w[ehr_terminal claims_management_system warranty_checklist sis_config_panel].freeze
-# interactionType values matched before the lock: blockchain_explorer (:1660), shredded_document (:1671).
+# interactionType values matched in handleObjectInteraction before the generic lock check.
 LOCK_IGNORED_INTERACTION_TYPES = %w[blockchain_explorer shredded_document].freeze
 LOCK_IGNORED_REMEDY = 'Lock the room or a container that holds it, gate it with a condition ' \
                       '(minigameData.requiresGlobal where the type supports it), or remove locked.'
@@ -3367,8 +3367,9 @@ def lock_ignored_reasons(node)
   if node['interactionType'].is_a?(String) && LOCK_IGNORED_INTERACTION_TYPES.include?(node['interactionType'])
     reasons << "interactionType '#{node['interactionType']}'"
   end
-  # interactions.js:1159, before every typed branch: a trigger fires and returns, locked or not.
-  reasons << 'a non-empty triggerOnInteract' if node['triggerOnInteract'].is_a?(Array) && !node['triggerOnInteract'].empty?
+  # handleObjectInteraction, before every typed branch: hasTriggerOnInteract is Array.isArray, so
+  # any array (even an empty one) fires and returns, locked or not.
+  reasons << 'a triggerOnInteract array' if node['triggerOnInteract'].is_a?(Array)
   reasons
 end
 

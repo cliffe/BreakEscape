@@ -85,11 +85,38 @@ class ValidateTypedLockIgnoredTest < ActiveSupport::TestCase
     assert_match(/triggerOnInteract/, issues.first)
   end
 
-  test 'an empty triggerOnInteract gives no warning' do
+  test 'an empty triggerOnInteract array also warns (the engine tests Array.isArray only)' do
     issues = check_typed_lock_ignored(scenario([
       { 'id' => 'lever', 'type' => 'object', 'locked' => true, 'triggerOnInteract' => [] }
     ]))
+    assert_equal 1, issues.size
+    assert_match(/lever/, issues.first)
+    assert_match(/triggerOnInteract/, issues.first)
+  end
+
+  test 'a missing or non-array triggerOnInteract gives no warning' do
+    issues = check_typed_lock_ignored(scenario([
+      { 'id' => 'a', 'type' => 'object', 'locked' => true },
+      { 'id' => 'b', 'type' => 'object', 'locked' => true, 'triggerOnInteract' => nil }
+    ]))
     assert_empty issues
+  end
+
+  test 'flag, id and interactionType early returns in interactions.js are in the validator lists' do
+    conds = engine_top_level_conditions
+    flags = conds.flat_map { |c| c.scan(/scenarioData\.(\w+) === true/).flatten }
+    ids = conds.flat_map { |c| c.scan(/scenarioData\.id === ["']([^"']+)["']/).flatten }
+    kinds = conds.flat_map { |c| c.scan(/scenarioData\.interactionType === ["']([^"']+)["']/).flatten }
+    assert_empty LOCK_IGNORED_FLAGS - flags, 'LOCK_IGNORED_FLAGS has a flag the engine no longer branches on'
+    assert_empty LOCK_IGNORED_IDS - ids, 'LOCK_IGNORED_IDS has an id the engine no longer branches on'
+    assert_empty LOCK_IGNORED_INTERACTION_TYPES - kinds, 'LOCK_IGNORED_INTERACTION_TYPES is stale'
+    # The engine side: any other flag, id or interactionType branch needs adding to the validator.
+    # Flags are limited to the three network ones named here plus any new `*Ap`/`*Twin`/`*Jack` name.
+    unknown_flags = flags.grep(/\A(?:network|wifi)\w*\z/) - LOCK_IGNORED_FLAGS
+    assert_empty unknown_flags, "interactions.js branches on flags the validator does not list: #{unknown_flags.inspect}"
+    assert_empty ids - LOCK_IGNORED_IDS, "interactions.js branches on ids the validator does not list: #{(ids - LOCK_IGNORED_IDS).inspect}"
+    assert_empty kinds - LOCK_IGNORED_INTERACTION_TYPES,
+                 "interactions.js branches on interactionTypes the validator does not list: #{(kinds - LOCK_IGNORED_INTERACTION_TYPES).inspect}"
   end
 
   test 'ignored ids warn even when the type is plain' do
@@ -205,6 +232,39 @@ class ValidateTypedLockIgnoredTest < ActiveSupport::TestCase
     end
 
     types.uniq.sort
+  end
+
+  # The condition text of every if-statement directly in the function body, before the
+  # generic lock check, with comments blanked.
+  def engine_top_level_conditions
+    src = File.read(INTERACTIONS)
+    start = src.index('export function handleObjectInteraction')
+    stop = start && src.index(GENERIC_LOCK_CHECK, start)
+    raise "could not find handleObjectInteraction or #{GENERIC_LOCK_CHECK.inspect}: update GENERIC_LOCK_CHECK" unless start && stop
+
+    region = src[start...stop].gsub(%r{//[^\n]*}) { |c| ' ' * c.size }
+    depth = 0
+    depth_at = region.each_char.map do |ch|
+      depth += 1 if ch == '{'
+      here = depth
+      depth -= 1 if ch == '}'
+      here
+    end
+    conds = []
+    region.scan(/if\s*\(/) do
+      m = Regexp.last_match
+      next unless depth_at[m.begin(0)] == 1
+
+      open = m.end(0) - 1
+      level = 0
+      close = (open...region.size).find do |i|
+        level += 1 if region[i] == '('
+        level -= 1 if region[i] == ')'
+        level.zero?
+      end
+      conds << region[open..close]
+    end
+    conds
   end
 
   def registry_built_in_types
