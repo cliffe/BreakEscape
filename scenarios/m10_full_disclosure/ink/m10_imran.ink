@@ -40,7 +40,7 @@ VAR imran_names_said = false // R2-m6: the bench-log line has been said once on 
 - m02_completed:
     Imran Siddiqui: I wrote to the board before the inquiry. Nobody answered. You'd have taken this job too.
 - else:
-    Imran Siddiqui: We told the board, in writing. Nobody read it. You'd have taken this job too.
+    Imran Siddiqui: I run the bench here. My last firm's board ignored our safety report. You'd have taken this job too.
 }
 Imran Siddiqui: Read what's pinned over my bench. Then tell me which side's worse.
 + {casualty_sheet_read} [Someone corrected that sheet upwards, and he signed the old number.]

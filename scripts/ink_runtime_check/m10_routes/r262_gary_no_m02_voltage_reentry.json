@@ -1,0 +1,52 @@
+{
+ "steps": [
+  {
+   "note": "R4-m27: without m02, HaX does not recall St. Catherine's at Gary's bench and says who he is instead."
+  },
+  {
+   "talk": "gary",
+   "picks": [
+    "I'm listening"
+   ]
+  },
+  {
+   "said": [
+    "Gary Whitlock ran IT at a hospital that sacked him after an inquiry."
+   ],
+   "notSaid": [
+    "At St. Catherine's I asked you"
+   ]
+  },
+  {
+   "note": "R4-t9: Voltage's first return, before any talk, does not claim he has said it all."
+  },
+  {
+   "talk": "voltage",
+   "picks": [
+    "Not yet"
+   ]
+  },
+  {
+   "talk": "voltage",
+   "picks": [
+    "Not yet"
+   ],
+   "reload": true
+  },
+  {
+   "talk": "voltage",
+   "picks": [
+    "Not yet"
+   ],
+   "reload": true
+  },
+  {
+   "said": [
+    "Still here. So's the shutter."
+   ],
+   "notSaid": [
+    "I've told you all I know."
+   ]
+  }
+ ]
+}

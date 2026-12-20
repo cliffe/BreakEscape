@@ -200,8 +200,10 @@ Victoria Sterling: If I walk out of here, I walk out owing nobody. Including you
     -> gallery_rest
 + [You don't want to do this, Victoria.]
     ~ vic_missed = true
-    #hostile:victoria_threat
     Victoria Sterling: Don't analyse me.
+    // R4-m24: she moves first, so the fight reads as her act.
+    #hostile:victoria_threat
+    Narrator: She moves first, and the pistol comes up.
     ~ vic_quiet = true
     #exit_conversation
     -> threat_missed

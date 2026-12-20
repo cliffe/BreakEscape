@@ -36,10 +36,10 @@ VAR hpost_end_quiet = false   // post_after / post_dead only, so an in-raid exit
     Agent HaX: I did, and I meant it. Six o'clock. If we're both still standing, you'll get the rest.
     ~ hpost_quiet = true
     -> hub
-+ {not breach_open and not hpost_rest_asked and not m09_completed} [You knew him well?]
++ {not breach_open and not hpost_rest_asked and not m09_completed} [What happened when he left?]
     ~ hpost_rest_asked = true
     ~ hax_rest_promised = true
-    Agent HaX: He trained me. When he left, there was a conversation I've never told anyone about.
+    Agent HaX: When he left, there was a conversation I've never told anyone about.
     Agent HaX: Ask me at six. I'll tell you then.
     ~ hpost_quiet = true
     -> hub
