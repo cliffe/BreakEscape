@@ -4,11 +4,13 @@
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { note, setup, openBox, settle, current, slots, log, adds, warns } from './helpers/note-paging-harness.mjs';
+import { note, setup, openBox, BOX, settle, current, slots, log, adds, warns } from './helpers/note-paging-harness.mjs';
 
 const file = (id, name, extra = {}) => ({ type: 'text_file', id, name, takeable: true, text: `Text of ${name}`, ...extra });
 const count = (name) => log.events.filter(e => e === name).length;
 const click = async (i) => { slots()[i].click(); await settle(300); };
+// a list slot's name is the aria-label on its parent (the image has no text)
+const names = () => slots().map(s => s.parentElement.getAttribute('aria-label') || '');
 
 test('D1: a click on a single takeable file opens the reader and takes it once', async () => {
     const f = file('rota', 'rota.txt');
@@ -102,9 +104,9 @@ test('X from a file reader: one fetch, the rest listed, the notice said once', a
     await closeViewer();
     await settle(300);
     assert.equal(log.fetches.length - fetches, 1);
-    const names = slots().map(s => s.textContent);
-    assert.equal(names.length, 2, 'the taken file is gone from the list');
-    assert.ok(!names.some(n => /rota/.test(n)));
+    assert.equal(names().length, 2, 'the taken file is gone from the list');
+    assert.ok(names().some(n => /notice/.test(n)), 'the helper reads real names');
+    assert.ok(!names().some(n => /rota/.test(n)));
     const again = [...log.alerts.map(a => a.m), document.body.textContent].join('|').match(/Added rota\.txt to inventory/g) || [];
     assert.equal(again.length, 0, 'said once, in the reader, not again on the reopened list');
 });
@@ -252,6 +254,65 @@ test('PC monitor: a file taken at open pages in .pc-file-pager, notice on the mo
     await settle(400);
     assert.ok(document.querySelector('.pc-monitor'), 'X goes back to the desktop');
     assert.equal(current()?._sceneType, 'container');
+});
+
+// ---- Code R1 M2: NPC mode (D1 drops from what the NPC holds) ------------------------------------
+const NPC = { mode: 'npc', npcId: 'npc1', npcDisplayName: 'Nina', npcAvatar: null };
+const openNpc = async (items) => {
+    const held = [...items];
+    window.npcManager = { getNPC: (id) => (id === 'npc1' ? { itemsHeld: held } : null) };
+    // as npc-game-bridge showNPCInventory opens it: no `locked:false`, so the list is the one passed
+    const pseudo = { scenarioData: { name: "Nina's Items", type: 'npc_inventory' }, name: 'NPC Inventory', objectId: 'npc_container_npc1' };
+    window.pendingConversationReturn = { npcId: 'npc1', type: 'person-chat' };
+    window.startContainerMinigame(pseudo, items, false, null, NPC);
+    await settle(20);
+    return held;
+};
+const changed = () => log.events.filter(e => e === 'npc_items_changed').length;
+
+test('NPC mode: ok add drops the file once, a refused add keeps it, X returns to the list then the chat', async () => {
+    const c = [file('f1', 'a.txt'), file('f2', 'b.txt'), note('n1', 'Memo A')];
+    setup(c);
+    const held = await openNpc(c);
+    const fetches = log.fetches.length;
+    await click(0);
+    assert.equal(adds.length, 1);
+    assert.equal(held.length, 2, 'spliced from itemsHeld once');
+    assert.equal(changed(), 1, 'one npc_items_changed');
+    await closeViewer();
+    await settle(300);
+    assert.equal(slots().length, 2);
+    assert.ok(names().some(n => /b\.txt/.test(n)), 'the helper reads real names');
+    assert.ok(!names().some(n => /a\.txt/.test(n)), 'the taken file is not listed');
+    assert.equal(log.fetches.length, fetches, 'an NPC list reopens with no server fetch');
+    // a refused add
+    log.refuseAdd = true;
+    await click(0);
+    assert.equal(held.length, 2, 'a refused add holds on to the file');
+    assert.equal(changed(), 1, 'no second event');
+    await closeViewer();
+    await settle(300);
+    assert.equal(slots().length, 2, 'the refused file is still listed');
+    assert.ok(names().some(n => /b\.txt/.test(n)));
+    // X from the list goes back to the conversation
+    current().complete(false);
+    await settle(300);
+    assert.equal(log.returnsToChat, 1);
+    delete window.npcManager;
+});
+
+test('NPC mode: paging note to file inside the NPC list takes the file once', async () => {
+    const c = [note('n1', 'Memo A'), file('f1', 'a.txt')];
+    setup(c);
+    const held = await openNpc(c);
+    await click(0);
+    nextBtn().click();
+    await settle(400);
+    assert.equal(fileName(), 'a.txt');
+    assert.equal(adds.length, 1);
+    assert.equal(changed(), 1);
+    assert.ok(!held.includes(c[1]), 'the file left what the NPC holds');
+    delete window.npcManager;
 });
 
 // ---- Code R1 M1: the add's server round trip -------------------------------------------------
