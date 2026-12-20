@@ -995,7 +995,7 @@ function buildQuestsPage({ ded, g, cv, info, social, questSteps, doomView, items
         const taken = g[`pq_${s}_taken`] === true || handed;
         if (!taken) continue;
         // heading stays the person's name; with no suspect info and no people name, the quest title, then the raw id
-        const titled = typeof q.title === 'string' ? q.title : '';
+        const titled = typeof q.title === 'string' ? q.title.trim() : '';
         const who = info[s] || { id: s, name: (people[s] || {}).name || titled || s, role: (people[s] || {}).role || '' };
         const t = Array.isArray(steps[s]) ? [steps[s][0] === true, steps[s][1] === true] : null;
         const stamps = questStampsFor(s, g, cv);
@@ -1015,6 +1015,8 @@ function buildQuestsPage({ ded, g, cv, info, social, questSteps, doomView, items
         rows.push({
             id: s, name: who.name || titled || s, role: who.role || '', staff: !info[s], title: titled,
             want: typeof q.want === 'string' ? q.want : '', ticks: t, state,
+            // strike lost steps only when closedBy fired and the quest was not handed in (Helped must never look failed)
+            lost: closedByStory && !handed,
             // optional plain-words step names (scenario step.label via the public view); null when none is authored
             stepLabels: Array.isArray(q.stepLabels) && q.stepLabels.some((x) => typeof x === 'string' && x.trim())
                 ? [0, 1].map((i) => (typeof q.stepLabels[i] === 'string' ? q.stepLabels[i].trim() : '')) : null,

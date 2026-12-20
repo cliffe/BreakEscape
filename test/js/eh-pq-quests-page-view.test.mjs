@@ -316,7 +316,7 @@ test('a closed row strikes an unticked step and reads closed; a ticked step stay
     assert.equal(ticksV[0].textContent, '');
     assert.equal(ticksV[1].classList.contains('is-on'), false);
     assert.equal(ticksV[1].classList.contains('is-closed'), true);
-    assert.equal(ticksV[1].textContent, 'x');
+    assert.equal(ticksV[1].textContent, '-');
     const stepsV = [...rowV.querySelectorAll('.ded-qstep')];
     assert.equal(stepsV[0].classList.contains('is-on'), true);
     assert.equal(stepsV[0].classList.contains('is-closed'), false);
@@ -324,7 +324,7 @@ test('a closed row strikes an unticked step and reads closed; a ticked step stay
     assert.equal(stepsV[0].querySelector('.ded-sr').textContent.trim(), 'done');
     assert.equal(stepsV[1].classList.contains('is-on'), false);
     assert.equal(stepsV[1].classList.contains('is-closed'), true);
-    assert.equal(stepsV[1].querySelector('.ded-qstep-mark').textContent, 'x');
+    assert.equal(stepsV[1].querySelector('.ded-qstep-mark').textContent, '-');
     assert.equal(stepsV[1].querySelector('.ded-sr').textContent.trim(), 'closed');
     const rowO = scene.container.querySelector(`.ded-qrow[data-quest="${O}"]`);
     assert.equal(rowO.dataset.state, 'open');
@@ -336,4 +336,24 @@ test('a closed row strikes an unticked step and reads closed; a ticked step stay
     assert.equal(stepsO[1].classList.contains('is-closed'), false);
     assert.equal(stepsO[1].querySelector('.ded-qstep-mark').textContent, 'o');
     assert.equal(stepsO[1].querySelector('.ded-sr').textContent.trim(), 'to do');
+});
+
+test('a handed Helped row with an unticked held step shows no strike and no closed mark', async () => {
+    const f = questsFx((d) => { d.quests[V].stepLabels = ['Sign in at the desk', 'Keep the key']; });
+    const { social, globals } = pub(['a_okafor_pass'], null, f);
+    globals[`pq_${V}_taken`] = true; globals[`pq_${V}_handed`] = true;
+    const { scene, rt } = await open({ social, globals, caseView: { quests: [V] } });
+    rt.steps = { [V]: [true, false] };
+    scene._deduction.render();
+    const row = scene.container.querySelector(`.ded-qrow[data-quest="${V}"]`);
+    assert.equal(row.dataset.state, 'closed');
+    assert.deepEqual([...row.querySelectorAll('.ded-qstamp')].map((x) => x.textContent), ['Helped']);
+    const ticks = [...row.querySelectorAll('.ded-qtick')];
+    assert.equal(ticks[0].classList.contains('is-on'), true);
+    assert.equal(ticks[1].classList.contains('is-closed'), false);
+    assert.equal(ticks[1].textContent, '');
+    const steps = [...row.querySelectorAll('.ded-qstep')];
+    assert.equal(steps[1].classList.contains('is-closed'), false);
+    assert.equal(steps[1].querySelector('.ded-qstep-mark').textContent, 'o');
+    assert.equal(steps[1].querySelector('.ded-sr').textContent.trim(), 'to do');
 });

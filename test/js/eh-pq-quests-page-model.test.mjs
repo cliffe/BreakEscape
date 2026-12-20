@@ -161,4 +161,7 @@ test('a staff quest with no people name uses the quest title, then the raw id', 
     social.people = [...social.people, { id: h, name: 'Desk clerk', role: 'staff' }];
     social.deduction.quests[h] = { title: 'Tip', want: 'Wants the phone checked', room: 'lobby' };
     assert.equal(named(social), 'Desk clerk');
+    social.people = social.people.filter((p) => p.id !== h);
+    social.deduction.quests[h] = { title: '  ', want: 'Wants the phone checked', room: 'lobby' };
+    assert.equal(named(social), h);
 });
