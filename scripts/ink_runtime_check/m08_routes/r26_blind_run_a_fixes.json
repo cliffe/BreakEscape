@@ -29,7 +29,7 @@
 { "said": ["Yes, that row's right", "It doesn't say what anyone did at the bench"], "notSaid": ["Get root on the box"] },
 { "expect": { "nightshade_audit_confirmed": true } },
 { "talk": "netherton", "picks": ["I can name the leak", "Vector.", "I'm ready"] },
-{ "said": ["Before it opened. Was he there when it did?"] },
+{ "said": ["Read it again"] },
 { "expect": { "audit_misread": true, "named_on_evidence": false } },
 { "talk": "netherton", "picks": ["I can name the leak", "Nightshade.", "10:38", "I'm ready"] },
 { "expect": { "named_on_evidence": true, "mole_identified": true } },

@@ -237,7 +237,6 @@ backup_plain = "SENT -- To: architect@entropy.onion  From: deep_state_drop. Pack
           { "text": "HIS FIRST PAYMENT: which of our own catalogued weaknesses guard Tomb Gamma, owed on arrival", "style": "entry", "condition": "globalVars.nightshade_triple_agent && globalVars.triple_agent_first_payment" },
           { "text": "TOMB GAMMA: Coordinates given up in the interrogation room: Montana", "style": "entry", "condition": "globalVars.tomb_gamma_location_known" },
           { "text": "TOMB GAMMA: Named, not located: the coordinate is still in Nightshade's head", "style": "warning", "condition": "!globalVars.tomb_gamma_location_known" },
-          { "text": "THE CASE FILE: Closed.", "style": "entry" },
           { "text": "" },
           { "text": "── THE SUSPECTS ──", "style": "section-header" },
           { "text": "VECTOR: Accused to his face, then cleared by the logs", "style": "warning", "condition": "globalVars.accused_vector && !globalVars.vector_apologised && !globalVars.vector_ko" },
@@ -256,17 +255,16 @@ backup_plain = "SENT -- To: architect@entropy.onion  From: deep_state_drop. Pack
           { "text": "THE CASE: Named from the door audit and the root logs", "style": "entry", "condition": "globalVars.named_on_evidence && !globalVars.named_before_box && !globalVars.audit_misread" },
           { "text": "THE CASE: Named from the door audit, not on the first reading", "style": "entry", "condition": "globalVars.named_on_evidence && globalVars.audit_misread" },
           { "text": "THE CASE: Two wrong names. The Director read the door audit himself.", "style": "warning", "condition": "globalVars.audit_closed && !globalVars.named_by_hax" },
-          { "text": "THE CASE: The door audit read to HaX, with the Director on his floor", "style": "warning", "condition": "globalVars.named_by_hax && globalVars.netherton_ko && !globalVars.audit_misread" },
+          { "text": "THE CASE: The door audit read to HaX, with the Director out cold", "style": "warning", "condition": "globalVars.named_by_hax && globalVars.netherton_ko && !globalVars.audit_misread" },
           { "text": "THE CASE: The door audit read to HaX. The Director would not have you in the room.", "style": "warning", "condition": "globalVars.named_by_hax && !globalVars.netherton_ko && !globalVars.audit_misread" },
           { "text": "THE CASE: The door audit read to HaX, not on the first reading", "style": "warning", "condition": "globalVars.named_by_hax && globalVars.audit_misread" },
           { "text": "THE LOCKERS: Seen picking one. The off-duty agent told the floor.", "style": "warning", "condition": "globalVars.locker_seen_picked" },
           { "text": "NIGHTSHADE: Tipped off before he was named", "style": "warning", "condition": "globalVars.nightshade_tipped_off" },
           { "text": "YOUR FIRST CALL TO THE DIRECTOR: Vector (wrong, and corrected)", "style": "warning", "condition": "globalVars.suspect_theory === 'vector'" },
           { "text": "YOUR FIRST CALL TO THE DIRECTOR: Phantom (wrong, and corrected)", "style": "warning", "condition": "globalVars.suspect_theory === 'phantom'" },
-          { "text": "THE SUSPECTS: Vector, Phantom and Nightshade.", "style": "entry" },
           { "text": "" },
           { "text": "── RECOVERED ──", "style": "section-header" },
-          { "text": "SEALED PSYCH EVALUATION: Read. The warning was in writing a year ago.", "style": "entry", "condition": "globalVars.found_nightshade_profile" },
+          { "text": "SEALED PSYCH EVALUATION: Taken from the Director's safe. The warning was in writing a year ago.", "style": "entry", "condition": "globalVars.found_nightshade_profile" },
           { "text": "'DEEP STATE' RECRUITMENT BRIEF: Recovered from his locker", "style": "entry", "condition": "globalVars.found_deep_state_manual" },
           { "text": "GO-BAG: Packed nine days ago. Never used.", "style": "entry", "condition": "globalVars.go_bag_lining_known && !globalVars.nightshade_tidied" },
           { "text": "GO-BAG: Emptied the night you tipped him off", "style": "warning", "condition": "globalVars.found_go_bag && globalVars.nightshade_tidied" },
@@ -276,7 +274,6 @@ backup_plain = "SENT -- To: architect@entropy.onion  From: deep_state_drop. Pack
           { "text": "THE SERVER ROOM: A badge off SAFETYNET's own visitor printer", "style": "entry", "condition": "globalVars.badge_cloned" },
           { "text": "THE SERVER ROOM: The Netherton Keycard, picked up off his office floor", "style": "warning", "condition": "globalVars.netherton_card_taken && !globalVars.netherton_card_cloned" },
           { "text": "GLOBAL THREAT DATABASE: Confirmed stolen during the four-site night", "style": "warning", "condition": "globalVars.database_theft_understood" },
-          { "text": "THE ARCHIVE: In the case file.", "style": "entry" },
           { "text": "" },
           { "text": "── THE BOX ──", "style": "section-header" },
           { "text": "THE REPOSITORY BROWSER: Ours, never patched, open without a password", "style": "entry" },
@@ -922,7 +919,7 @@ CREDITS
               "eventPattern": "global_variable_changed:netherton_ko",
               "condition": "value === true && globalVars.mole_identified !== true && globalVars.found_badge_audit !== true",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 4500, "message": "With the Director down, I'm who you bring the name to. Get the door audit from the archives first, then read it to me." }
+              "sendTimedMessage": { "delay": 4500, "message": "With the Director down, I'm who you bring the name to." }
             },
             {
               "eventPattern": "global_variable_changed:netherton_ko",
@@ -934,7 +931,7 @@ CREDITS
               "eventPattern": "global_variable_changed:found_badge_audit",
               "condition": "value === true && globalVars.netherton_ko === true && globalVars.mole_identified !== true",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 2000, "message": "That's the door audit. With the Director on his floor, you read it to me: the door against the minute the plan was opened. Call me when you've got both." }
+              "sendTimedMessage": { "delay": 2000, "message": "That's the door audit. With the Director out cold, you read it to me: the door against the minute the plan was opened. Call me when you've got both." }
             },
             {
               "_comment": "PASS 5 (design C1, D1): the same for a Director who was punched and left standing (hostile, won't talk).",
@@ -959,13 +956,13 @@ CREDITS
               "eventPattern": "global_variable_changed:<%= ev %>",
               "condition": "value === true && globalVars.<%= other %> === true && globalVars.netherton_ko !== true",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": <%= ev == 'all_flags_submitted' ? 6000 : 10000 %>, "message": "Whole chain's in, and it has a name. He's in the interrogation room, south of the Crypto Lab, behind a keypad. Ask me if you need the way in." }
+              "sendTimedMessage": { "delay": <%= ev == 'all_flags_submitted' ? 6000 : 10000 %>, "message": "Whole chain's in, and it has a name. He's in the interrogation room, south of the Crypto Lab, behind a keypad." }
             },
             {
               "eventPattern": "global_variable_changed:<%= ev %>",
               "condition": "value === true && globalVars.<%= other %> === true && globalVars.netherton_ko === true",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": <%= ev == 'all_flags_submitted' ? 6000 : 10000 %>, "message": "Whole chain's in. Security have walked him down to the interrogation room. The Director's still on his floor, so it's your call. Suite code's in his safe." }
+              "sendTimedMessage": { "delay": <%= ev == 'all_flags_submitted' ? 6000 : 10000 %>, "message": "Whole chain's in. Security have walked him down to the interrogation room. The Director's still out cold, so it's your call." }
             },
 <% end %>
 <%# Design C1 (D1): "Give him the person" is wrong with the Director down or
@@ -1078,7 +1075,7 @@ CREDITS
               "eventPattern": "npc_hostile_state_changed",
               "condition": "data.npcId === 'director_netherton' && data.isHostile === true && data.restored !== true && globalVars.mole_identified !== true",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 5500, "message": "He won't talk like this. Bring me the door audit. He's slower and stays in his office: get clear before you read your phone. Click open floor to walk." }
+              "sendTimedMessage": { "delay": 5500, "message": "He won't talk like this. Bring me the door audit from the Security Archives. He's slow and stays put: get clear, then read your phone. Click open floor to walk." }
             },
             {
               "eventPattern": "npc_hostile_state_changed",
@@ -1259,7 +1256,7 @@ CREDITS
               "eventPattern": "conversation_closed:director_netherton",
               "condition": "globalVars.brief_taken === true && globalVars.vector_seen !== true && globalVars.phantom_seen !== true && globalVars.nightshade_seen !== true",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 2000, "message": "See all three before you try the server room." }
+              "sendTimedMessage": { "delay": 2000, "message": "Vector's on the operations floor, Phantom's in Intel Analysis and Nightshade's in the Crypto Lab. Speak to all three before you try the server room." }
             },
 <%# PASS 5 (alignment C2, J4): the go-bag reads as any agent's holdall until
     he is named. Once he is named, a player who read it earlier hears what was
@@ -1279,7 +1276,7 @@ CREDITS
               "eventPattern": "room_entered:server_room",
               "onceOnly": true,
               "setGlobal": { "recon_guide_offered": true, "server_room_entered": true },
-              "sendTimedMessage": { "delay": 2500, "message": "You're on their internal network. The plan was opened from inside, and this is where our access logs live. Map it before you touch anything. Want the recon guide?" }
+              "sendTimedMessage": { "delay": 2500, "message": "You're on SAFETYNET's own internal network. The plan was opened from inside, and this is where our access logs live. Map it before you touch anything. Want the recon guide?" }
             },
 <%# Design C1 (m2): the archives_entered latch (room_entered:security_archives)
     is gone: read_the_archives now completes on found_badge_audit, and nothing
@@ -1496,7 +1493,26 @@ CREDITS
               "eventPattern": "global_variable_changed:server_room_entered",
               "condition": "value === true && globalVars.locker_breach_logged === true && globalVars.mole_identified !== true && globalVars.nightshade_tipped_off !== true && globalVars.nightshade_ko !== true",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 7000, "message": "ATHENA logged your route too. Same clock, it hasn't reset." } }
+              "sendTimedMessage": { "delay": 7000, "message": "ATHENA logged your route too. Same clock, it hasn't reset." } },
+<%# R2 slice 2 (m5, m23): the way-in offer and the safe pointer, only while the player does not already hold the code. Appended last (index rule). %>
+            { "_comment": "R2 slice 2 m5: the way-in offer, for a naming where the code has not come to the player yet (Netherton says it aloud after a door-audit naming, and the card read sets suite_code_found).",
+              "eventPattern": "global_variable_changed:all_flags_submitted",
+              "condition": "value === true && globalVars.mole_identified === true && globalVars.netherton_ko !== true && globalVars.suite_code_found !== true && globalVars.named_on_evidence !== true",
+              "onceOnly": true,
+              "sendTimedMessage": { "delay": 7500, "message": "Ask me if you need the way in." } },
+            { "eventPattern": "global_variable_changed:mole_identified",
+              "condition": "value === true && globalVars.all_flags_submitted === true && globalVars.netherton_ko !== true && globalVars.suite_code_found !== true && globalVars.named_on_evidence !== true",
+              "onceOnly": true,
+              "sendTimedMessage": { "delay": 11500, "message": "Ask me if you need the way in." } },
+            { "_comment": "R2 slice 2 m23: with the Director out cold the code is in his safe; not said once the card has been read.",
+              "eventPattern": "global_variable_changed:all_flags_submitted",
+              "condition": "value === true && globalVars.mole_identified === true && globalVars.netherton_ko === true && globalVars.suite_code_found !== true",
+              "onceOnly": true,
+              "sendTimedMessage": { "delay": 7500, "message": "Suite code's in the Director's safe." } },
+            { "eventPattern": "global_variable_changed:mole_identified",
+              "condition": "value === true && globalVars.all_flags_submitted === true && globalVars.netherton_ko === true && globalVars.suite_code_found !== true",
+              "onceOnly": true,
+              "sendTimedMessage": { "delay": 11500, "message": "Suite code's in the Director's safe." } }
           ],
           "itemsHeld": [
             { "type": "lab-workstation", "id": "m08_recon_field_guide", "name": "SAFETYNET Field Guide: Reconnaissance and Network Mapping", "takeable": true, "labUrl": "https://cliffe.github.io/HacktivityLabSheets/labs/safetynet/reconnaissance-and-network-mapping/" },
@@ -3278,6 +3294,7 @@ CREDITS
 
 <%# --- Investigation / player theory (autonomy layer) --------------------- %>
     "suspect_theory": "",
+    "nightshade_instinct_first": false,
     "vector_alibi_known": false,
     "phantom_alibi_known": false,
     "nightshade_suspected": false,
