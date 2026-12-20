@@ -11,6 +11,8 @@ VAR derek_showed_remorse = false   // Spoiler: he won't
 VAR heard_reasoning = false        // true once Derek has given his reasoning (the monologue); gates "You've heard my reasoning"
 VAR final_choice = ""              // arrest, recruit, expose
 VAR derek_confronted = false // Synced scenario global: the confrontation with Derek is over; also set by his globalVarOnKO
+VAR derek_fight_triggered = false // Synced scenario global: the fight choice was made (a KO Respawn reloads the chat from start, so this brings it back to the decision)
+VAR derek_choice_reached = false // Saved flag: the decision menu has been shown at least once (VARs survive a reload, the story position does not)
 
 // External variables
 VAR player_name = "Agent 0x00"
@@ -37,6 +39,12 @@ VAR sudo_flag_submitted = false
 // (the server keeps no story position), so the synced global guards the replay.
 {derek_confronted:
     -> END
+}
+// R5: the decision was reached and the fight (or a reload) sent the player back here. Resume at
+// the menu with one line, not the four menus again.
+{derek_choice_reached or derek_fight_triggered:
+    Back on your feet. Then let's finish this. #delivery: calm, almost amused
+    -> confrontation_choice.menu
 }
 // Check if player has accessed the ENTROPY encrypted archive (has the full picture)
 {not entropy_reveal_read:
@@ -259,12 +267,14 @@ In ten years, when no one falls for phishing because Operation Shatter taught th
 // ================================================
 
 === confrontation_choice ===
+~ derek_choice_reached = true
 So. Here we are. What happens now is up to you.
 
 This is the launch device. It fires on schedule unless someone stops it. #delivery: calm, almost amused
 
 But know this. Even if you stop Operation Shatter here, the idea doesn't die. There are other cells. Other believers. Other architects of the inevitable.
 
+- (menu)
 + [I'm taking you down. Now.] #color:red
     ~ final_choice = "fight"
     -> choice_fight
@@ -318,7 +328,7 @@ Derek Lawson: You think... you think this changes anything? #delivery: coughing,
 I'm a martyr now. ENTROPY will remember this. The Architect will remember.
 
 #speaker:narrator
-Narrator: SAFETYNET backup arrives and restrains Derek Lawson.
+Narrator: SAFETYNET backup arrives and restrains Derek Lawson. The launch device lies on the floor where he fell.
 
 ~ derek_confronted = true
 #remove_npc

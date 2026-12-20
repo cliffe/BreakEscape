@@ -7,7 +7,7 @@
    "notSaid": ["Derek sets down the launch device", "Derek doesn't resist"]},
   {"expect": {"final_choice": "fight", "derek_fight_triggered": true, "derek_confronted": false, "derek_surrendered": false}},
   {"talk": "derek", "knot": "fight_outcome"},
-  {"said": ["I'm a martyr now", "SAFETYNET backup arrives and restrains Derek Lawson"]},
+  {"said": ["I'm a martyr now", "SAFETYNET backup arrives and restrains Derek Lawson", "The launch device lies on the floor where he fell"]},
   {"expect": {"derek_confronted": true}}
  ]
 }
