@@ -1283,3 +1283,24 @@ test('B4c E follow-up: a leaving NPC under the tap does not make E drop the stan
     const finalList = withoutLeavingNpcsIfObjects(withoutChairsIfOthers(tapPickList([a, b, kettle], [])));
     assert.deepEqual(finalList.map(x => x.label), ['B', 'Kettle'], 'a chooser of B and the kettle, never the kettle alone');
 });
+
+// ── Siobhan's desk: an NPC that only her empty frame box holds does not join a pick beside a prop ──
+test('tapPickList: an NPC whose figure is not under the tap and who is past the radial slop (frameOnly) leaves a pick with a prop', () => {
+    const pc = { label: 'PC', isObject: true, underTap: false, onObjectPixels: false };
+    const dock = { label: 'Keyboard', isObject: true, underTap: false, onObjectPixels: false };
+    const her = { label: 'Siobhan', isNpc: true, underTap: false, inBounds: true, frameOnly: true };
+    assert.deepEqual(tapPickList([her, dock, pc], []).map(c => c.label), ['Keyboard', 'PC']);
+});
+
+test('tapPickList: the same NPC stays when she has no prop beside her, is within the radial slop, or is under the tap', () => {
+    const pc = { label: 'PC', isObject: true, underTap: false, onObjectPixels: false };
+    const her = { label: 'Siobhan', isNpc: true, underTap: false, inBounds: true, frameOnly: true };
+    assert.deepEqual(tapPickList([her], []).map(c => c.label), ['Siobhan'], 'floor near her: she is the pick');
+    assert.deepEqual(tapPickList([{ ...her, frameOnly: false }, pc], []).map(c => c.label), ['Siobhan', 'PC'], 'inside the radial slop');
+    assert.deepEqual(tapPickList([{ ...her, underTap: true }, pc], []).map(c => c.label), ['Siobhan'], 'her figure drops a prop only near the tap (the mirror rule)');
+});
+
+test('tapPickList: a far object under the tap still drops a frame-only NPC (guard)', () => {
+    const her = { label: 'Siobhan', isNpc: true, underTap: false, inBounds: true, frameOnly: true };
+    assert.deepEqual(tapPickList([her], [{ id: 'pc' }]), []);
+});
