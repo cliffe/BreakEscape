@@ -7,7 +7,7 @@
 //  - the debrief shows "The Leeds deposit" paragraph for exactly one path (none when unrecorded).
 // Run with: node --test test/js/ca07-trust-consequence.test.mjs
 import { readFileSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { dirname, join } from 'node:path';
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -241,7 +241,7 @@ test('both "on the line" barks stop once the call is answered (kit_ca07_call_cho
     const src = readFileSync(join(here, '../../public/break_escape/js/systems/npc-manager.js'), 'utf8');
     const start = src.indexOf('function safeEvaluateCondition(');
     const end = src.indexOf('\n}\n', start) + 3;
-    const mod = await import(`data:text/javascript;base64,${Buffer.from(`${src.slice(start, end)}\nexport { safeEvaluateCondition };`).toString('base64')}`);
+    const mod = await import(`data:text/javascript;base64,${Buffer.from(`import { parseLiteral } from '${pathToFileURL(join(here, '../../public/break_escape/js/utils/parse-literal.js')).href}';\n${src.slice(start, end)}\nexport { safeEvaluateCondition };`).toString('base64')}`);
     const kitMaps = [];
     (function walk(o) {
         if (Array.isArray(o)) o.forEach(walk);

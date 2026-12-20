@@ -30,6 +30,7 @@ copy('utils/escape-html.js');
 copy('utils/more-below.js');
 copy('utils/author-html.js');
 copy('utils/conditional-text.js');
+copy('utils/parse-literal.js');
 copy('systems/global-writer.js');
 copy('utils/remote-host-text.js');
 copy('utils/sync-before-fetch.js');

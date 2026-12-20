@@ -15,7 +15,8 @@ globalThis.window = {};
 const src = readFileSync(join(js, 'systems/door-gates.js'), 'utf8');
 assert.equal((src.match(/^\s*import\s/gm) || []).length, 1, 'door-gates.js imports only the phaser-alive helper (phaser-alive-fs.mjs points it at a data URL)');
 const { DoorGates, normaliseGate } = await import(dataUrl(src));
-await import(dataUrl(readFileSync(join(js, 'utils/global-condition.js'), 'utf8')));   // sets window.parseActionCondition
+await import(dataUrl(readFileSync(join(js, 'utils/global-condition.js'), 'utf8')
+    .split("'./parse-literal.js'").join(`'${dataUrl(readFileSync(join(js, 'utils/parse-literal.js'), 'utf8'))}'`)));   // sets window.parseActionCondition
 assert.equal(typeof window.parseActionCondition, 'function');
 
 // A side doorway on the boundary x = 532 at y = 100: hall (west room) east sprite at x = 516,

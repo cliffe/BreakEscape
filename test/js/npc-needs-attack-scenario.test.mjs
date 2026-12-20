@@ -102,7 +102,8 @@ writeFileSync(join(tmp, 'phone-chat-speaker.mjs'),
 writeFileSync(join(tmp, 'npc-manager.mjs'),
     readFileSync(join(sysDir, 'npc-manager.js'), 'utf8')
         .replace("'./npc-los.js'", "'./npc-los.mjs'").replace("'./talk-busy.js'", "'./talk-busy.mjs'")
-        .replace("'../minigames/phone-chat/phone-chat-speaker.js'", "'./phone-chat-speaker.mjs'"));
+        .replace("'../minigames/phone-chat/phone-chat-speaker.js'", "'./phone-chat-speaker.mjs'")
+        .replace("'../utils/parse-literal.js'", JSON.stringify(new URL('../../public/break_escape/js/utils/parse-literal.js', import.meta.url).href)));
 
 globalThis.window = { gameState: { globalVariables: { ...scenario.globalVariables } } };
 const { default: NPCManager } = await import(pathToFileURL(join(tmp, 'npc-manager.mjs')).href);

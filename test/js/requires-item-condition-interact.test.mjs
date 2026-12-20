@@ -17,7 +17,8 @@ const dir = mkdtempSync(join(tmpdir(), 'ric-'));
 writeFileSync(join(dir, 'package.json'), '{"type":"module"}\n');
 function dataUrl(src) { return 'data:text/javascript,' + encodeURIComponent(src).replace(/'/g, '%27'); }
 
-const condText = readFileSync(join(js, 'utils/conditional-text.js'), 'utf8');
+const condText = readFileSync(join(js, 'utils/conditional-text.js'), 'utf8')
+  .split("'./parse-literal.js'").join(`'${dataUrl(readFileSync(join(js, 'utils/parse-literal.js'), 'utf8'))}'`);
 const reqHint = readFileSync(join(js, 'systems/requires-item-hint.js'), 'utf8')
   .split("'../utils/conditional-text.js'").join(`'${dataUrl(condText)}'`);
 const stubs = {

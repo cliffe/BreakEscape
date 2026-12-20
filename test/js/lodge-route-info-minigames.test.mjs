@@ -25,7 +25,7 @@ const files = [
     ...readdirSync(join(js, 'minigames/mail-client')).filter((f) => f.endsWith('.js')).map((f) => `minigames/mail-client/${f}`),
     'minigames/ops-log/ops-log-minigame.js', 'minigames/ops-log/ops-log-rows.js',
     'minigames/framework/base-minigame.js', 'minigames/framework/social-overlay.js',
-    'utils/display-dashes.js', 'utils/escape-html.js', 'utils/author-html.js', 'utils/conditional-text.js', 'ui/modal-stack.js',
+    'utils/display-dashes.js', 'utils/escape-html.js', 'utils/author-html.js', 'utils/conditional-text.js', 'utils/parse-literal.js', 'ui/modal-stack.js',
     'systems/global-writer.js', 'systems/social-intel.js', 'systems/phish-rules.js', 'systems/mail-ink.js',
     'systems/se-lure-send-client.js', 'systems/social-influence.js', 'ui/influence-bar.js', 'systems/captures.js', 'minigames/landing-page-builder/landing-page-model.js'
 ];

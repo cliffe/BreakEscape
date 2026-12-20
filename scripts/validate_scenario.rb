@@ -2643,7 +2643,7 @@ def check_objectives_wiring(json_data, base_dir)
       n = Float(t) rescue nil
       next n if n && t != ''
       m = t.match(/^['"](.*)['"]$/)
-      next m[1] if m
+      next m[1].gsub(/\\(['"\\])/, '\1') if m
       t
     end
 
@@ -8197,7 +8197,7 @@ end
 # globalVars.x with ===, !==, >, <, >= or <= and a true/false/null/number/quoted literal.
 # With '||' or parentheses it quietly reads the first globalVars name, so a bad condition
 # can refuse the use for good. Returns a description of the problem, or nil.
-ITEM_CONDITION_TERM = /\A(!\s*globalVars\.\w+|globalVars\.\w+(\s*(===|!==|>=|<=|>|<)\s*(true|false|null|-?\d+(\.\d+)?|'[^'"]*'|"[^'"]*"))?)\z/
+ITEM_CONDITION_TERM = /\A(!\s*globalVars\.\w+|globalVars\.\w+(\s*(===|!==|>=|<=|>|<)\s*(true|false|null|-?\d+(\.\d+)?|'(?:\\['"\\]|[^'"])*'|"(?:\\['"\\]|[^'"])*"))?)\z/
 def item_condition_problem(condition)
   return 'is not a string' unless condition.is_a?(String)
   return 'is empty' if condition.strip.empty?

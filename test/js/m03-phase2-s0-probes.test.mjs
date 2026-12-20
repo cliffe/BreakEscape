@@ -14,9 +14,9 @@ const quiet = (fn) => { const s = [console.log, console.warn]; console.log = con
 
 globalThis.window = { gameState: { globalVariables: {} }, eventDispatcher: { on() {}, off() {}, emit() {} } };
 const applyUrl = dataUrl('export function applyActions() { return []; }');
-const { ScenarioTimerDispatcher } = await import(dataUrl(readFileSync(join(js, 'ui/scenario-timer-dispatcher.js'), 'utf8').split("'../systems/apply-actions.js'").join(`'${applyUrl}'`)));
+const { ScenarioTimerDispatcher } = await import(dataUrl(readFileSync(join(js, 'ui/scenario-timer-dispatcher.js'), 'utf8').split("'../utils/parse-literal.js'").join(`'${pathToFileURL(join(js, 'utils/parse-literal.js')).href}'`).split("'../systems/apply-actions.js'").join(`'${applyUrl}'`)));
 await import(join(js, 'utils/global-condition.js'));
-const { ScenarioTimerUI } = await import(dataUrl(readFileSync(join(js, 'ui/scenario-timer.js'), 'utf8').split("'../utils/display-dashes.js'").join(`'${dataUrl('export const displayDashes = (s) => s;')}'`)));
+const { ScenarioTimerUI } = await import(dataUrl(readFileSync(join(js, 'ui/scenario-timer.js'), 'utf8').split("'../utils/parse-literal.js'").join(`'${pathToFileURL(join(js, 'utils/parse-literal.js')).href}'`).split("'../utils/display-dashes.js'").join(`'${dataUrl('export const displayDashes = (s) => s;')}'`)));
 
 const SALE = { id: 'next_site_sale', label: 'NEXT HOSPITAL SALE', delayMs: 1200000, startOnGlobal: 'next_site_start', cancelOnGlobal: 'next_site_cancel', condition: 'globalVars.debrief_played !== true', showCountdown: true, setGlobal: { next_site_sold: true } };
 const LEAVE = { id: 'sterling_leaves', label: 'STERLING LEAVING', delayMs: 480000, startOnGlobal: 'sterling_start', condition: 'globalVars.debrief_played !== true', showCountdown: true, setGlobal: { sterling_gone: true } };
