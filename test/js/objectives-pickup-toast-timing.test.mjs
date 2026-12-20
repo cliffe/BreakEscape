@@ -81,7 +81,7 @@ function manager() {
 const tick = () => new Promise((r) => setImmediate(r));
 
 test('m06 wordlist pickup: meet_irina held the queue; the pickup toast shows after 1.5 s, not 5.4 s', async () => {
-    mock.timers.enable({ apis: ['setTimeout'] });
+    mock.timers.enable({ apis: ['setTimeout', 'Date'] });
     try {
         const m = manager();
         await m.completeTask('meet_irina');
@@ -115,7 +115,7 @@ test('m06 wordlist pickup: meet_irina held the queue; the pickup toast shows aft
 });
 
 test('m09 burst: three task toasts in one tick still keep the 5400 ms gap', () => {
-    mock.timers.enable({ apis: ['setTimeout'] });
+    mock.timers.enable({ apis: ['setTimeout', 'Date'] });
     try {
         toasts.length = 0;
         const m = new ObjectivesManager({ on() {}, emit() {} });
@@ -133,7 +133,7 @@ test('m09 burst: three task toasts in one tick still keep the 5400 ms gap', () =
 });
 
 test('a cut toast whose words are not in the panel or notes is shown again after the pickup toast', async () => {
-    mock.timers.enable({ apis: ['setTimeout'] });
+    mock.timers.enable({ apis: ['setTimeout', 'Date'] });
     try {
         const m = manager();
         window.objectivesPanel = { content: { textContent: '' }, foldToast: () => false };
