@@ -124,6 +124,7 @@ module ValidateSocial
       issues.concat(dl53(d))
       issues.concat(dl54(d))
       issues.concat(dl55(d))
+      issues.concat(dl56(d))
       issues
     end
 
@@ -482,6 +483,22 @@ module ValidateSocial
         issues << err("DL1: guiltyCount must be a whole number from 0 to #{d.suspects.size} (the number of suspects)")
       end
       issues
+    end
+
+    # DL56: the Quests row heading is the person's name, so every key in social.deduction.quests must be in
+    # social.people and carry a name there. A missing entry (or a blank name) would otherwise show the raw id.
+    def self.dl56(d)
+      quests = d.ded['quests']
+      return [] unless quests.is_a?(Hash)
+
+      quests.each_key.with_object([]) do |id, out|
+        person = d.people[id]
+        if person.nil?
+          out << err("DL56: quest '#{id}' is not in social.people")
+        elsif !text?(person['name'])
+          out << err("DL56: quest '#{id}' has no social.people name")
+        end
+      end
     end
 
     def self.dl2(d)

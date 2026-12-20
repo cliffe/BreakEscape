@@ -51,6 +51,7 @@ test('closedBy true shuts the row (never Ready) and shows closedText in place of
     const social = questsCase({ closedBy: 'venn_gone', closedText: TEXT });
     const r = row(social, { [`pq_${V}_taken`]: true, venn_gone: true }, ready);
     assert.equal(r.state, 'closed');
+    assert.equal(r.lost, true);
     assert.equal(r.readyLine, TEXT);
 });
 
@@ -81,6 +82,7 @@ test('a handed quest stays handed after closedBy turns true (the stamp wins, no 
     const r = row(social, { [`pq_${V}_taken`]: true, [`pq_${V}_handed`]: true, venn_gone: true }, ready);
     assert.notEqual(r.readyLine, TEXT);
     assert.equal(r.progress, Q.handed);
+    assert.equal(r.lost, false);
 });
 
 // closedText rendering (textContent, no markup) is tested through the real Quests page in eh-pq-quests-page-view.test.mjs.
