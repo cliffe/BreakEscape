@@ -1,0 +1,19 @@
+{"steps":[
+{"note": "PX-B (m03 polish 20 Dec): after a low bribe and 'Alright, I'm going' the state is guard_hostile + ordered_out. The first sighting plays the police line (start's guard_hostile branch) and sets guard_police_called; only the next sighting is the fight. Before the fix the first sighting went straight to 'Right. I warned you.' and #hostile."},
+{"set": {"briefing_played": true, "victoria_card_cloned": true, "mission_phase": "act2_infiltration", "clone_call_done": true, "player_warned": true, "excuse_given": true, "guard_hostile": true, "ordered_out": true, "guard_police_called": false, "terry_menu_pending": "none", "idle_quiet": false}},
+{"talk": "terry", "reload": "wipe", "knot": "on_sighted", "picks": []},
+{"said": ["I told you to leave. I'm calling the police."], "notSaid": ["I warned you"]},
+{"expect": {"guard_police_called": true}},
+{"note": "second sighting: the fight"},
+{"talk": "terry", "reload": true, "knot": "on_sighted", "picks": []},
+{"said": ["Right. I warned you."], "notSaid": ["calling the police"]},
+{"note": "hostile_confrontation leave exit already set guard_police_called: that route goes straight to the fight, as before"},
+{"set": {"guard_police_called": true, "guard_hostile": true, "ordered_out": true, "idle_quiet": false}},
+{"talk": "terry", "reload": "wipe", "knot": "on_sighted", "picks": []},
+{"said": ["Right. I warned you."], "notSaid": ["I told you to leave"]},
+{"note": "PX-C: the parked 'Don't even think about it.' menu has a second spoken option leading back to the last-chance menu"},
+{"set": {"guard_hostile": true, "ordered_out": true, "guard_police_called": true, "idle_quiet": false, "terry_menu_pending": "none"}},
+{"talk": "terry", "reload": "wipe", "knot": "guard_idle", "picks": ["Wait, wait", "Alright, I'm going"]},
+{"said": ["Don't even think about it.", "No more talking. You're trespassing.", "Leave now, or I'm calling the police"]},
+{"maxRun": 9}
+]}
