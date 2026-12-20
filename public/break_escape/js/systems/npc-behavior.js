@@ -314,14 +314,21 @@ export class NPCBehaviorManager {
     update(time, delta) {
         // R13: while the player is on the VM (vm-context-pause.js), NPCs hold still.
         // Read through window so this file keeps no extra import.
+        // A scripted walk-in or walk-out (npc-walk.js, started by a mapping or ink) is not frozen:
+        // the freeze keeps NPCs from reaching a player who is at the VM, and a staff member walking
+        // out of the scene (an arrest) is no threat. Opening the launch device at the arrest used to
+        // stop Derek mid-walk until it closed. Patrols, chases and hostile or KO'd NPCs stay frozen.
+        let vmWalkers = null;
         if (typeof window !== 'undefined' && window.isVmContextActive?.()) {
+            vmWalkers = this._vmScriptedWalkers();
             if (!this._vmPaused) {
                 this._vmPaused = true;
-                this.freezeAll();
+                this.freezeAll(vmWalkers);
             }
-            return;
+            if (!vmWalkers.size) return;
+        } else {
+            this._vmPaused = false;
         }
-        this._vmPaused = false;
 
         // Throttle updates to every 50ms for performance
         if (time - this.lastUpdate < this.updateInterval) {
@@ -341,8 +348,9 @@ export class NPCBehaviorManager {
             y: player.body?.center.y ?? player.y
         };
 
-        this._tickStartWhen();
+        if (!vmWalkers) this._tickStartWhen();
         for (const [npcId, behavior] of this.behaviors) {
+            if (vmWalkers && !vmWalkers.has(npcId)) continue;   // on the VM: only scripted walkers tick
             // A previewed room does not move or patrol. A walk-in walker (never an out-walk: those hide at once in a dormant room) that spawned in such a room is the
             // actor, not an occupant (plan 6): it must tick to reach the door, and the door it opens wakes the room.
             // Without this it stood frozen until the player opened that door (m05 torres_seen, proof-103 run 10).
@@ -355,13 +363,30 @@ export class NPCBehaviorManager {
     }
 
     /**
+     * NPCs mid scripted walk-in or walk-out (npc-walk.js sets behavior._walk), which the VM
+     * freeze leaves alone. A hostile or KO'd NPC is never one.
+     * @returns {Set<string>} npc ids
+     */
+    _vmScriptedWalkers() {
+        const ids = new Set();
+        for (const [npcId, behavior] of this.behaviors) {
+            const w = behavior?._walk;
+            if (!w || w.done) continue;
+            if (window.npcHostileSystem?.isNPCHostile?.(npcId) || window.npcHostileSystem?.isNPCKO?.(npcId)) continue;
+            ids.add(npcId);
+        }
+        return ids;
+    }
+
+    /**
      * Stand every NPC still: velocity 0 and the idle animation. Skipping behaviour
      * updates alone leaves each NPC with its last velocity, and it slides on.
      * @returns {number} how many NPCs were stopped
      */
-    freezeAll() {
+    freezeAll(except = null) {
         let n = 0;
         for (const behavior of this.behaviors.values()) {
+            if (except?.has(behavior?.npcId)) continue;
             const sprite = behavior?.sprite;
             if (!sprite?.body || isGone(sprite)) continue;
             try {

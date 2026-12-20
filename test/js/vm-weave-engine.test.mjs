@@ -423,6 +423,65 @@ test('R13: NPC behaviour updates stop and NPCs stand still while on the VM, then
     delete window.player;
 });
 
+test('R13: a scripted walk-out keeps walking with the launch device open; patrols and hostiles stay frozen', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'vm-weave-walk-'));
+    writeFileSync(join(dir, 'constants-stub.mjs'), 'export const TILE_SIZE = 32;');
+    writeFileSync(join(dir, 'pathfinding-stub.mjs'), 'export class NPCPathfindingManager {}');
+    writeFileSync(join(dir, 'combat-config.mjs'), readFileSync(join(js, 'config/combat-config.js'), 'utf8'));
+    writeFileSync(join(dir, 'npc-chase-leash.mjs'), readFileSync(join(js, 'systems/npc-chase-leash.js'), 'utf8'));
+    writeFileSync(join(dir, 'hostile-config.mjs'), readFileSync(join(js, 'systems/hostile-config.js'), 'utf8'));
+    writeFileSync(join(dir, 'fight-styles.mjs'), readFileSync(join(js, 'systems/fight-styles.js'), 'utf8'));
+    writeFileSync(join(dir, 'npc-behavior.mjs'), readFileSync(join(js, 'systems/npc-behavior.js'), 'utf8')
+        .replace("'../utils/constants.js'", "'./constants-stub.mjs'")
+        .replace("'./npc-pathfinding.js'", "'./pathfinding-stub.mjs'")
+        .replace("'../config/combat-config.js'", "'./combat-config.mjs'")
+        .replace("'./hostile-config.js'", "'./hostile-config.mjs'")
+        .replace("'./npc-chase-leash.js'", "'./npc-chase-leash.mjs'")
+        .replace("'./fight-styles.js'", "'./fight-styles.mjs'"));
+    const log = console.log; console.log = () => {};
+    const { default: mod } = await import(pathToFileURL(join(dir, 'npc-behavior.mjs')).href);
+    console.log = log;
+
+    const calls = [];
+    const mk = (id, extra = {}) => ({
+        npcId: id, direction: 'down', isMoving: true,
+        sprite: { body: { setVelocity: (x, y) => calls.push([id, 'vel', x, y]) } },
+        playAnimation: (state, d) => calls.push([id, 'anim', state, d]),
+        update: () => calls.push([id, 'update']),
+        ...extra,
+    });
+    const derek = mk('derek', { _walk: { dir: 'out', done: false } });
+    const guard = mk('guard');
+    const brute = mk('brute', { _walk: { dir: 'in', done: false } });   // a walker, but hostile
+    const mgr = Object.create(mod.NPCBehaviorManager.prototype);
+    Object.assign(mgr, {
+        behaviors: new Map([['derek', derek], ['guard', guard], ['brute', brute]]),
+        updateInterval: 50, lastUpdate: 0,
+        _walkTick: () => calls.push(['walkTick']),
+    });
+    window.player = { x: 0, y: 0 };
+    window.npcHostileSystem = { isNPCHostile: (id) => id === 'brute', isNPCKO: () => false };
+    window.isVmContextActive = () => true;
+
+    mgr.update(1000, 16);
+    assert.ok(calls.some(c => c[0] === 'derek' && c[1] === 'update'), 'the walk-out ticks');
+    assert.ok(calls.some(c => c[0] === 'walkTick'), 'the walk state machine ticks');
+    assert.ok(!calls.some(c => c[0] === 'derek' && c[1] === 'vel'), 'the walker is not stood still');
+    assert.ok(!calls.some(c => c[0] === 'guard' && c[1] === 'update'), 'a patrolling NPC does not tick');
+    assert.ok(!calls.some(c => c[0] === 'brute' && c[1] === 'update'), 'a hostile walker does not tick');
+    assert.ok(calls.some(c => c[0] === 'guard' && c[1] === 'vel'), 'the patroller is stood still');
+    assert.ok(calls.some(c => c[0] === 'brute' && c[1] === 'vel'), 'the hostile is stood still');
+
+    // the walk ends mid-pause: back to a full freeze, nothing ticks
+    derek._walk.done = true;
+    calls.length = 0;
+    mgr.update(2000, 16);
+    assert.deepEqual(calls, [], 'no walkers left: nothing ticks');
+    delete window.isVmContextActive;
+    delete window.npcHostileSystem;
+    delete window.player;
+});
+
 test('R13: the game loop skips sight challenges while on the VM', () => {
     const src = readFileSync(join(js, 'core/game.js'), 'utf8');
     assert.match(src, /if \(!window\.isVmContextActive\?\.\(\)\) \{\s*sightChallengeWatcher\.update/);
