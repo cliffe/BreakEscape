@@ -420,7 +420,7 @@ Try the other way first.
                         - else:
                             You've the badge. East door of the data centre.
                             {not minder_passed and not minder_ko and not minder_fighting and not minder_walked and not resolve_aim_open:
-                                He keeps a minder on that corridor. Tonight he's standing at Satoshi's door, and the FCA line won't open it.
+                                He keeps a minder on that corridor. The minder's at Satoshi's door tonight, and the FCA line won't open it.
                                 {irina_recruited and not irina_ko:
                                     Volkova's word will get you past him.
                                 }
@@ -846,7 +846,7 @@ Rebuilt from the reader logs. Sent. East door of the data centre.
 }
 He's down. Extraction's on its way for him.
 {not reacted_fund:
-    For the file, that's Satoshi's Ghost, the Crypto Anarchists' leader.
+    For the file, that's Satoshi's Ghost, the Crypto Anarchists' leader. Not Ghost Protocol.
 }
 {found_architects_fund:
     {

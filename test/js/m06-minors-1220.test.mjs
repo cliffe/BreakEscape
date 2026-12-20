@@ -49,6 +49,8 @@ test('m13: the sweep-finished text no longer promises a bring-in the player may 
     assert.ok(erb.includes("Backend's done. Call me when you're ready to leave."));
 });
 
-test('t2: Ghost Protocol is disambiguated once in the fund call, not again on the KO call', () => {
-    assert.equal(phoneInk.split('Not Ghost Protocol').length - 1, 1);
+test('t2 (R1): the KO call keeps "Not Ghost Protocol." only on the no-fund-call branch', () => {
+    const ko = phoneInk.slice(phoneInk.indexOf('=== on_satoshi_ko'));
+    const branch = ko.slice(ko.indexOf('{not reacted_fund:'), ko.indexOf('}', ko.indexOf('{not reacted_fund:')));
+    assert.match(branch, /Satoshi's Ghost, the Crypto Anarchists' leader\. Not Ghost Protocol\./);
 });
