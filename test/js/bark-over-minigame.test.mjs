@@ -98,7 +98,10 @@ test('overMinigame: the bark held earlier is still released after the minigame c
     sys.drainDeferredBarks();
     await sleep(200);
     assert.equal(sys.deferredBarkQueue.length, 0, 'held bark left the queue');
-    assert.match(document.body.textContent, /Held first/);
+    const after = [...document.querySelectorAll('.npc-bark')];
+    assert.equal(after.length, 1, 'the held bark is shown once, the warning not again');
+    assert.match(after[0].textContent, /Held first/);
+    assert.doesNotMatch(after[0].textContent, /Not my door/);
 });
 
 test('overMinigame: mid-release with no minigame holding barks, it joins the end of the queue', async () => {
@@ -111,6 +114,83 @@ test('overMinigame: mid-release with no minigame holding barks, it joins the end
     assert.equal(sys.deferredBarkQueue.length, 2);
     assert.match(sys.deferredBarkQueue[1].message, /Late warning/);
     assert.equal(document.querySelectorAll('.npc-bark').length, 0);
+    sys.isDrainingDeferred = false;
+});
+
+// Stub a bark's voice end with a promise the test resolves
+function stubVoice(sys, controls) {
+    sys._voiceEnd = (npcId, started) => {
+        const c = controls.shift();
+        return c ? c.promise : Promise.resolve(false);
+    };
+}
+const control = () => { let resolve; const promise = new Promise((r) => { resolve = r; }); return { promise, resolve }; };
+
+test('overMinigame voice: held barks wait for the warning\'s voice, then the pause, before they play', async () => {
+    const sys = barkSystem();
+    const warn = control();
+    stubVoice(sys, [warn]);
+    sys.showBark(payload({ message: 'Held first.', npcId: 'x' }));
+    sys.showBark(payload({ message: 'Not my door.', overMinigame: true }));
+    await sleep(60);
+    window.MinigameFramework = { currentMinigame: null, holdsBarks: () => false };
+    document.querySelectorAll('.npc-bark').forEach((e) => e.remove());
+    sys.drainDeferredBarks();
+    await sleep(500);
+    assert.equal(document.querySelectorAll('.npc-bark').length, 0, 'nothing plays while the warning still speaks');
+    assert.equal(sys.deferredBarkQueue.length, 1);
+    warn.resolve(true);
+    await sleep(150);
+    assert.equal(document.querySelectorAll('.npc-bark').length, 0, 'the pause after the voice is kept');
+    await sleep(400);
+    assert.equal(sys.deferredBarkQueue.length, 0);
+    assert.match(document.body.textContent, /Held first/);
+});
+
+test('overMinigame voice: a warning with no voice adds no wait before the release', async () => {
+    const sys = barkSystem();
+    sys.showBark(payload({ message: 'Held first.' }));
+    sys.showBark(payload({ message: 'Not my door.', overMinigame: true }));
+    await sleep(60);
+    window.MinigameFramework = { currentMinigame: null, holdsBarks: () => false };
+    document.querySelectorAll('.npc-bark').forEach((e) => e.remove());
+    sys.drainDeferredBarks();
+    await sleep(100);
+    assert.match(document.body.textContent, /Held first/);
+});
+
+test('overMinigame: release under way with a minigame open, the warning waits for the release\'s voice, not the queue', async () => {
+    const sys = barkSystem();
+    const held = control();
+    stubVoice(sys, [held]);
+    // a release is waiting on held bark B's voice; a minigame has reopened
+    sys.isDrainingDeferred = true;
+    sys._releaseVoiceEnd = held.promise;
+    sys.deferredBarkQueue.push(payload({ message: 'Rest of the queue.' }));
+    sys.showBark(payload({ message: 'Not my door.', overMinigame: true }));
+    await sleep(500);
+    assert.equal(document.querySelectorAll('.npc-bark').length, 0, 'warning does not talk over the release voice');
+    assert.equal(sys.barkQueue.length, 0);
+    held.resolve(true);
+    await sleep(150);
+    assert.equal(document.querySelectorAll('.npc-bark').length, 0, 'pause kept');
+    await sleep(400);
+    const shown = [...document.querySelectorAll('.npc-bark')];
+    assert.equal(shown.length, 1);
+    assert.match(shown[0].textContent, /Not my door/);
+    assert.equal(sys.deferredBarkQueue.length, 1, 'the warning did not go behind the queue, nor release it');
+    sys.isDrainingDeferred = false;
+});
+
+test('overMinigame: release under way with a minigame open and no voice waiting, it shows at once', async () => {
+    const sys = barkSystem();
+    sys.isDrainingDeferred = true;
+    sys.deferredBarkQueue.push(payload({ message: 'Rest of the queue.' }));
+    sys.showBark(payload({ message: 'Not my door.', overMinigame: true }));
+    await sleep(60);
+    const shown = [...document.querySelectorAll('.npc-bark')];
+    assert.equal(shown.length, 1);
+    assert.match(shown[0].textContent, /Not my door/);
     sys.isDrainingDeferred = false;
 });
 
