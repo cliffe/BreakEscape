@@ -1,4 +1,5 @@
 require 'test_helper'
+require 'minitest/mock'
 require_relative '../../support/deduction_case_scenario'
 
 # P10-S2, plan §11.9 "Server-written globals" and "The sync row" at model level (the request-level
