@@ -4127,6 +4127,7 @@ export default class NPCManager {
       .filter(m => m.triggerTime !== null && !m.delivered && elapsed >= m.triggerTime)
       .filter(m => !(holding && !m.deliverWhileTalking))
       .filter(m => !this._heldForIdle(m, elapsed, busy))
+      .filter(m => !this._heldForCall(m, elapsed))
       .sort((a, b) => a.triggerTime - b.triggerTime);
     for (const message of due) {
       const dropped = message.skipIfGlobal && this._skipGlobalSet(message.skipIfGlobal);
@@ -4169,6 +4170,21 @@ export default class NPCManager {
     const cap = NPCManager.normaliseMaxWaitMs(m.maxWaitMs) ?? NPCManager.DEFAULT_WAIT_IDLE_MAX_MS;
     if (elapsed - m.triggerTime >= cap) return false;
     return busy();
+  }
+
+  /**
+   * Is a due text held because its contact's call is connected? The text would land between two lines of
+   * the call in the same thread, so it waits and goes out on the first tick after the call, in trigger
+   * order. A text with `deliverWhileTalking` is exempt. Bounded like `waitUntilIdle`: past
+   * DEFAULT_WAIT_IDLE_MAX_MS from its due time it is delivered anyway.
+   * @param {Object} m
+   * @param {number} elapsed ms since game start
+   * @returns {boolean}
+   */
+  _heldForCall(m, elapsed) {
+    if (m.deliverWhileTalking) return false;
+    if (elapsed - m.triggerTime >= NPCManager.DEFAULT_WAIT_IDLE_MAX_MS) return false;
+    return window.phoneRinger?.stateOf?.(m.npcId) === 'connected';
   }
 
   // Deliver a timed message (add to history and show bark)
