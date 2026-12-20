@@ -115,7 +115,13 @@ async function personMode(dirs) {
           moved.add(g);
         }
         void story.currentChoices;
-        const saved = story.state.ToJson();
+        let saved;
+        try { saved = story.state.ToJson(); } catch (e) {
+          // inkjs cannot serialise this walk's state (a forced global it cannot wrap): skip the walk, report it
+          totals.unsavable = (totals.unsavable || 0) + 1;
+          if (!totals.unsavableFirst) totals.unsavableFirst = `${rel}: ${String(e.message).slice(0, 80)} (forced: ${[...moved].join(',')})`;
+          break;
+        }
         // the old path: restore, sync, re-run the owning knot with everything live
         let oldChoices = null, oldWrites = [];
         try {
@@ -174,6 +180,7 @@ async function personMode(dirs) {
   quiet(`\n== --person: ${totals.inks} inks, ${totals.reopens} reopens`);
   quiet(`   modes: unchanged ${totals.unchanged}, refreshed ${totals.refreshed}, changed ${totals.changed}, kept ${JSON.stringify(totals.kept)}`);
   quiet(`   errors: ${totals.errors}`);
+  quiet(`   walks skipped because inkjs could not save the state: ${totals.unsavable || 0}${totals.unsavableFirst ? ` (first: ${totals.unsavableFirst})` : ''}`);
   errorList.slice(0, 10).forEach(e => quiet(`   ERROR ${e}`));
   quiet(`   choice lists that differ from the old path: ${totals.choiceDiffs} (expected only where the old knot top wrote a gating var)`);
   const noWrite = diffs.filter(d => d.includes('NO old write'));
