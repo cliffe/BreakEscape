@@ -433,7 +433,7 @@ Try the other way first.
                                     }
                                     Or show him the casualty line on the fund, or fight him.
                                 - else:
-                                    He's in the corner office. The wallet is your call once you're in.
+                                    He's in the corner office. The wallet's your call in there.
                                 }
                             - else:
                                 You've the badge. East door of the data centre.

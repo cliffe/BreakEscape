@@ -9,7 +9,7 @@
 {"notSaid":["East door of the data centre"]},
 {"set":{"minder_passed":true}},
 {"talk":"phone","picks":["Remind me where we are","I'm good for now"]},
-{"said":["He's in the corner office. The wallet is your call once you're in."]},
+{"said":["He's in the corner office. The wallet's your call in there."]},
 {"notSaid":["East door of the data centre","The minder's at Satoshi's door tonight"]},
 {"maxRun":9}
 ]}
