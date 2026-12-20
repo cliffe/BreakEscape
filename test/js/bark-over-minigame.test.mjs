@@ -76,6 +76,18 @@ test('overMinigame does not push through a person-chat: that still holds the bar
     window.currentConversationMinigameType = null;
 });
 
+test('overMinigame does not wait behind a bark already held for the open minigame (m10 R5 case 1)', async () => {
+    const sys = barkSystem();
+    sys.showBark(payload({ message: 'Held first.' }));
+    sys.showBark(payload({ message: 'Not my door.', overMinigame: true }));
+    await sleep(60);
+    assert.equal(sys.deferredBarkQueue.length, 1, 'only the plain bark stays held');
+    const shown = [...document.querySelectorAll('.npc-bark')];
+    assert.equal(shown.length, 1);
+    assert.ok(shown[0].classList.contains('npc-bark--over-minigame'));
+    assert.match(shown[0].textContent, /Not my door/);
+});
+
 test('npc-manager passes the flag only when a mapping sets it true, and the lane is lifted in the CSS', () => {
     const mgr = readFileSync(join(js, 'systems/npc-manager.js'), 'utf8');
     assert.match(mgr, /overMinigame: mapping\.overMinigame === true/);
