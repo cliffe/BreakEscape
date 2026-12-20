@@ -513,6 +513,8 @@ export default class PhoneChatUI {
     /** The player is answering the caller: put the caller's header back (choices up, call ended). */
     _revertCallHeaderToCaller() {
         if (!this.isCallMode) return;
+        const info = this.elements?.conversationHeader?.querySelector('.conversation-info');
+        if (!info?.dataset?.onTheLine) return;   // already on the caller
         this._applyCallHeaderState({ kind: 'caller' });
     }
 
