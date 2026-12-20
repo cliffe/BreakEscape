@@ -686,6 +686,8 @@ module ValidateOfficeLife
       end
       nodes.each_index do |j|
         next unless co_fire?(m['eventPattern'], nodes[j][:m]['eventPattern'])
+        # a sibling whose condition clashes with this one never fires with it, nor does anything it would fire
+        next if j != i && data_exclusive?(m['condition'], nodes[j][:m]['condition'])
 
         same[j] = true
         add.call(j, 'fires on the same event')
