@@ -71,10 +71,10 @@ VAR pitch_heard = false  // Dialogue C1 (D6-21): the full freeze-or-watch pitch 
         -> opening_choices
     }
 
-    #speaker:narrator
-    Narrator: A man in his early forties leans on the front of an executive desk. The Bitcoin whitepaper hangs framed behind him, level with his own head.
     {transfer_started:
+        #speaker:narrator
         Narrator: A laptop on the desk is open to a transfer window, a bar crawling across it.
+        #speaker:satoshi
     }
 
     // Pass 5 A3: the cover pays off either way, and differently.
@@ -86,9 +86,9 @@ VAR pitch_heard = false  // Dialogue C1 (D6-21): the full freeze-or-watch pitch 
     }
     {
     - cover_strained:
-        Satoshi Nakamoto II: SAFETYNET, right? So you've worked out what this place is for.
+        Satoshi Nakamoto II: SAFETYNET, right?
     - else:
-        Satoshi Nakamoto II: The check came back clean. It doesn't matter. You came for the money.
+        Satoshi Nakamoto II: You came for the money.
     }
     {executive_safe_opened:
         Satoshi Nakamoto II: You've been in my safe. Find what you wanted?
@@ -150,8 +150,7 @@ VAR pitch_heard = false  // Dialogue C1 (D6-21): the full freeze-or-watch pitch 
 #speaker:narrator
 Narrator: For the first time since you walked in, he stops smiling.
 #speaker:satoshi
-Satoshi Nakamoto II: Nobody says that name in this building.
-Satoshi Nakamoto II: Yes. Satoshi's Ghost. The Crypto Anarchists answer to me, and The Architect's money answers to my signature.
+Satoshi Nakamoto II: Nobody says that name in this building. Yes. Satoshi's Ghost. The Crypto Anarchists answer to me.
 Satoshi Nakamoto II: "Nakamoto the Second" is for the brochure. The Ghost is who pays for things.
 -> casualties_discussion
 
@@ -164,12 +163,10 @@ Satoshi Nakamoto II: "Nakamoto the Second" is for the brochure. The Ghost is who
 ~ shown_evidence = true
 
 {found_architects_fund:
-    Satoshi Nakamoto II: You mapped the network. Impressive.
+    Satoshi Nakamoto II: You mapped the network. HashChain is ENTROPY's bank. Every cell.
 - else:
-    Satoshi Nakamoto II: You've seen enough of my exchange to guess.
+    Satoshi Nakamoto II: You've seen enough of my exchange to guess. HashChain is ENTROPY's bank. Every cell.
 }
-
-Satoshi Nakamoto II: Sure. HashChain is ENTROPY's bank. Every cell.
 
 Satoshi Nakamoto II: You'd call it laundering. I call it financial freedom for people who need it most.
 
@@ -188,9 +185,7 @@ Satoshi Nakamoto II: You'd call it laundering. I call it financial freedom for p
 ~ shown_evidence = true
 
 {found_architects_fund:
-    Satoshi Nakamoto II: You found the allocation.
-
-    Satoshi Nakamoto II: Three hundred and fifty to six hundred, across every operation. The cells' own estimates. Yes.
+    Satoshi Nakamoto II: Three hundred and fifty to six hundred, across every operation. The cells' own estimates.
 - else:
     Satoshi Nakamoto II: You haven't seen the numbers. I have. They're smaller than you'd think.
 }
@@ -215,9 +210,7 @@ Satoshi Nakamoto II: Your side freezes a country's reserves and the hospitals ru
 === calculated_cruelty ===
 #speaker:satoshi
 
-Satoshi Nakamoto II: We costed it so it stays small. That's what a number is for.
-
-Satoshi Nakamoto II: The Architect calls them lessons. I just pay the invoices.
+Satoshi Nakamoto II: We costed it so it stays small. The Architect calls them lessons. I just pay the invoices.
 
 -> ideology_discussion
 
@@ -241,9 +234,7 @@ Satoshi Nakamoto II: Whoever controls the money controls the people. We'd like n
 === terrorism_rebuttal ===
 #speaker:satoshi
 
-Satoshi Nakamoto II: The system's going to fall anyway. I'd rather it fell on a schedule.
-
-Satoshi Nakamoto II: Look, every crash so far, the banks got rescued and everybody else got the bill. This time I'd like to choose who pays.
+Satoshi Nakamoto II: The system's going to fall anyway. Every crash so far, the banks got rescued and everybody else got the bill.
 
 -> philosophy_challenge
 
@@ -274,9 +265,7 @@ Satoshi Nakamoto II: Maybe. You wouldn't be the first to tell me. #delivery: amu
 === criminal_accusation ===
 #speaker:satoshi
 
-Satoshi Nakamoto II: By whose law? The one your agency reads my mail under?
-
-Satoshi Nakamoto II: I don't accept it. You knew that walking in.
+Satoshi Nakamoto II: By whose law? The one your agency reads my mail under? I don't accept it.
 
 -> philosophy_challenge
 
@@ -289,8 +278,6 @@ Satoshi Nakamoto II: I don't accept it. You knew that walking in.
 
 Satoshi Nakamoto II: You won't agree. You work for the people who'd lose the most if I'm right.
 
-Satoshi Nakamoto II: So. You've found the network. What are you going to do with it?
-
 -> choice_presentation
 
 // ===========================================
@@ -301,17 +288,14 @@ Satoshi Nakamoto II: So. You've found the network. What are you going to do with
 #speaker:satoshi
 
 // Dialogue C1 (D6-43): entered only when she's turned; the else branch was unreachable.
-Satoshi Nakamoto II: You showed her the numbers and she folded.
-Satoshi Nakamoto II: She wanted the privacy without the customers. Most people do.
+Satoshi Nakamoto II: You showed her the numbers and she folded. She wanted the privacy without the customers.
 
 -> choice_presentation
 
 === irina_conflict ===
 #speaker:satoshi
 
-Satoshi Nakamoto II: She built it for an idea and doesn't like what the idea costs.
-
-Satoshi Nakamoto II: Most people want the freedom and none of the bookkeeping.
+Satoshi Nakamoto II: She built it for an idea and doesn't like what the idea costs. Most people want the freedom and none of the bookkeeping.
 
 {not irina_recruited and not irina_arrested and not irina_ko:
     Satoshi Nakamoto II: Did you try her conscience? I'd love to know which way she went.
