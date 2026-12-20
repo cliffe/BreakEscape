@@ -1574,7 +1574,8 @@
    "defaultNpcs": [
     "agent_0x99",
     "briefing_cutscene",
-    "closing_debrief_person"
+    "closing_debrief_person",
+    "derek_lawson_walkon"
    ]
   },
   "m02_ransomed_trust": {
