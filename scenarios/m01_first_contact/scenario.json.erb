@@ -1316,7 +1316,7 @@ password_hints = "Common passwords: Marketing123, Campaign2024, Viral_Dynamics_A
               "sendTimedMessage": { "delay": 2000, "message": "Check-in resolved. She's got nothing to do with any of this." } },
             { "_comment": "A9 (c) surrender: says what he gave up, after the 1000 ms 'Derek's dealt with' text. R3: retired (condition never true; kept so saved-game indices hold). Derek's own bark and the narrator line already say backup is meeting him, and it was the third HaX text in 10 s (proof B2).",
               "eventPattern": "global_variable_changed:derek_surrendered",
-              "condition": "false && value === true", "onceOnly": true,
+              "condition": "false", "onceOnly": true,
               "sendTimedMessage": { "delay": 3500, "message": "Backup's meeting Derek at the front. He's going quietly." } },
             { "_comment": "R2 A5 T1: Derek's walk-on twin (main office) has been seen, so he knows the server room was entered. Text thread, not voiced; true whether or not the player saw the walk. Appended so saved-game indices hold.",
               "eventPattern": "global_variable_changed:m01_derek_walk_seen",
