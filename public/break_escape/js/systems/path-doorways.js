@@ -209,8 +209,26 @@ export function directWalkStall(st, { blocked, dist, now }, { windowMs = DIRECT_
     while (h.length > 1 && h[1].t <= now - windowMs) h.shift();
     if (st.replanned) return blocked ? 'stop' : 'ok';
     const elapsed = now - h[0].t;
-    if (elapsed >= windowMs && h[0].d - dist < share * speed * elapsed / 1000) { st.replanned = true; return 'replan'; }
+    if (elapsed >= windowMs && h[0].d - dist < share * speed * elapsed / 1000) {
+        st.replanned = true;
+        st.replans = (st.replans || 0) + 1;
+        return 'replan';
+    }
     return blocked ? 'wait' : 'ok';
+}
+
+/** Stall replans one tap may spend across all its straight legs (the cap that keeps a fresh leg's reset from looping). */
+export const DIRECT_WALK_MAX_REPLANS = 3;
+
+/**
+ * The stall watch for a fresh straight leg (the line-of-sight shortcut after a replan routed through the
+ * grid). The replan belongs to the leg that stalled, not to the rest of the tap: carrying `replanned: true`
+ * made the next contact on the new leg 'stop' the walk with no message (far-tap hop, EH1). A new leg gets
+ * its own replan until the tap has spent DIRECT_WALK_MAX_REPLANS in all, then it behaves as before.
+ */
+export function directWalkNextLeg(st, max = DIRECT_WALK_MAX_REPLANS) {
+    const replans = st?.replans || 0;
+    return { armed: true, hist: [], replanned: replans >= max, replans };
 }
 
 /**
