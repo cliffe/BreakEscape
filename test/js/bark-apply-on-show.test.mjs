@@ -325,27 +325,30 @@ test('parity: _openDoorAdjacent matches openDoorHearing on the same fixtures', (
     check('lounge', 'office', openRooms);
     check('store', 'office', openRooms);
     assert.equal(NPCManager.DOOR_HEARING_FAR, CHATTER_FAR);
+    // Same player point and NPC point as npc-needs-chatter.js _distance: body.center, else x/y; NPC sprite.x/y
+    window.player = { x: 1, y: 2, body: { center: { x: 10, y: 20 } } };
+    window.npcBehaviorManager = { getBehavior: () => ({ sprite: { x: 40, y: 60 } }) };
+    const want = Math.hypot(10 - 40, 20 - 60);
+    assert.equal(NPCManager._npcPlayerDistance('guard'), want, 'uses body.center and sprite.x/y');
+    window.player = { x: 10, y: 20 };
+    assert.equal(NPCManager._npcPlayerDistance('guard'), want, 'falls back to player.x/y like chatter');
+    window.npcBehaviorManager = { getBehavior: () => ({ roomId: 'hall' }) };
+    assert.equal(NPCManager._npcPlayerDistance('guard'), null, 'missing sprite: no distance');
 });
 
 test('shown mixed bark is not re-owed by a late onDropped', async () => {
     const mixed = { ...presence, barkDelay: 20, setGlobal: { seen: true } };
     const t = setup(mixed);
+    let captured = null;
+    const orig = t.sys.showBark.bind(t.sys);
+    t.sys.showBark = (payload) => { captured = payload; return orig(payload); };
     t.fire({});
     await sleep(70);
     assert.equal(heard(t.sys), 1);
-    const life = [...(t.m._delayedBarkLives?.get('guard')?.values() || [])][0];
-    // The delay has ended; settle through the mapping's last life by dropping after show via a second fire
-    t.fire({});
-    await sleep(20);
-    assert.equal(heard(t.sys), 1, 'once only, not replayed');
-    // Directly: a life that already showed ignores onDropped
-    const rec = t.m.triggeredEvents.get(t.key);
-    const fake = t.m._barkLife({ npcId: 'guard', npc: t.m.getNPC('guard'), eventPattern: presence.eventPattern, config: t.m._buildMappingConfig(mixed, 0), eventKey: t.key, now: Date.now(), prevLastTime: 0, barkDeferred: false, eventData: {}, ownWrites: { seen: { wrote: true, prev: undefined } } });
-    fake.onShown();
-    fake.onDropped();
+    assert.equal(typeof captured?.onDropped, 'function', 'the real life is on the bark payload');
+    captured.onDropped();
     assert.equal(t.m._barkOwed.has(t.key), false, 'shown line is not re-owed');
-    assert.equal(rec.count, 1);
-    void life;
+    assert.equal(t.m.triggeredEvents.get(t.key).count, 1);
 });
 
 test('self-latch mixed mapping: owed line still shows after a presence drop', async () => {
@@ -393,6 +396,101 @@ test('staggered exchange: nothing heard replays from the start; a partial hear t
     leave();
     await sleep(50);
     assert.equal(document.body.textContent.includes('Second line.'), true, 'remainder toasts rather than replaying a fragment later');
+});
+
+function setupPair(mapA, mapB, { roomB = 'hall' } = {}) {
+    document.body.innerHTML = '';
+    window.gameState = { globalVariables: {} };
+    window.MinigameFramework = { currentMinigame: null };
+    window.currentConversationMinigameType = null;
+    window.npcWorldBubbles = null;
+    window.phoneRinger = null;
+    const disp = makeDispatcher();
+    const sys = new NPCBarkSystem(null);
+    const m = new NPCManager(disp, sys);
+    sys.npcManager = m;
+    window.npcManager = m;
+    sys.init();
+    sys.playBarkSound = () => {};
+    const a = { id: 'ann', npcType: 'person', displayName: 'Ann', roomId: 'hall', storyPath: 'ann.json', eventMappings: [mapA] };
+    const b = { id: 'bob', npcType: 'person', displayName: 'Bob', roomId: roomB, storyPath: 'bob.json', eventMappings: [mapB] };
+    m.npcs.set('ann', a);
+    m.npcs.set('bob', b);
+    window.currentPlayerRoom = 'hall';
+    window.lastPlayerRoom = 'hall';
+    window.roomDormancy = null;
+    window.gameScenario = { rooms: {} };
+    window.rooms = {};
+    window.player = { x: 0, y: 0 };
+    window.npcBehaviorManager = { getBehavior: (id) => ({ roomId: id === 'bob' ? roomB : 'hall', sprite: { x: 0, y: 0 } }) };
+    m._setupEventMappings('ann', [mapA]);
+    m._setupEventMappings('bob', [mapB]);
+    return { m, sys, disp, fire: (d = {}) => disp.emit(mapA.eventPattern, d) };
+}
+
+test('two unrelated NPCs on one entry: each line replays alone, with no toast', async () => {
+    const a = { eventPattern: 'room_entered:hall', onceOnly: true, bark: 'Ann line.', cooldown: 0, barkDelay: 30 };
+    const b = { eventPattern: 'room_entered:hall', onceOnly: true, bark: 'Bob line.', cooldown: 0, barkDelay: 30 };
+    const t = setupPair(a, b);
+    t.fire({});
+    leave();
+    await sleep(80);
+    assert.equal(document.body.textContent.includes('Ann line.'), false, 'Ann not toasted');
+    assert.equal(document.body.textContent.includes('Bob line.'), false, 'Bob not toasted');
+    assert.equal(t.m.triggeredEvents.get('ann:room_entered:hall:0')?.count || 0, 0);
+    assert.equal(t.m.triggeredEvents.get('bob:room_entered:hall:0')?.count || 0, 0);
+    window.currentPlayerRoom = 'hall';
+    window.lastPlayerRoom = 'hall';
+    t.fire({});
+    await sleep(80);
+    assert.equal(document.body.textContent.includes('Ann line.'), true);
+    assert.equal(document.body.textContent.includes('Bob line.'), true);
+});
+
+test('an exchange part-heard on visit 1: the remainder toasts; visit 2 after a full drop replays from the start', async () => {
+    const a = { eventPattern: 'room_entered:hall', bark: 'Ann line.', cooldown: 0, barkDelay: 20 };
+    const b = { eventPattern: 'room_entered:hall', bark: 'Bob line.', cooldown: 0, barkDelay: 50 };
+    const t = setupPair(a, b);
+    t.fire({});
+    await sleep(35);
+    assert.equal(document.body.textContent.includes('Ann line.'), true, 'first line heard');
+    leave();
+    await sleep(50);
+    assert.equal(document.body.textContent.includes('Bob line.'), true, 'remainder toasts');
+    // fresh visit 2 after a full drop: nothing from visit 1 counts as heard
+    document.body.innerHTML = '';
+    window.currentPlayerRoom = 'hall';
+    window.lastPlayerRoom = 'hall';
+    t.fire({});
+    leave();
+    await sleep(90);
+    assert.equal(document.body.textContent.includes('Ann line.'), false, 'visit 2 full drop: no toast');
+    assert.equal(document.body.textContent.includes('Bob line.'), false);
+    window.currentPlayerRoom = 'hall';
+    window.lastPlayerRoom = 'hall';
+    t.fire({});
+    await sleep(90);
+    assert.equal(document.body.textContent.includes('Ann line.'), true, 'whole exchange from the start');
+    assert.equal(document.body.textContent.includes('Bob line.'), true);
+});
+
+test('missing NPC sprite through an open door: not in earshot, line owed and replays', async () => {
+    const t = setup({ ...presence, barkDelay: 20 });
+    t.fire({});
+    window.currentPlayerRoom = 'corridor';
+    window.lastPlayerRoom = 'corridor';
+    openJoin();
+    window.player = { x: 100, y: 0 };
+    window.npcBehaviorManager = { getBehavior: () => ({ roomId: 'hall' }) };
+    await sleep(70);
+    assert.equal(heard(t.sys), 0, 'missing sprite is not earshot');
+    assert.equal(t.m.triggeredEvents.get(t.key).count, 0, 'line given back, not lost');
+    window.currentPlayerRoom = 'hall';
+    window.lastPlayerRoom = 'hall';
+    window.npcBehaviorManager = { getBehavior: () => ({ roomId: 'hall', sprite: { x: 0, y: 0 } }) };
+    t.fire({});
+    await sleep(70);
+    assert.equal(heard(t.sys), 1, 'owed line plays on return');
 });
 
 function knotNpc(t, calls, text) {

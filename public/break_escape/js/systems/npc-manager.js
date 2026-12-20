@@ -293,6 +293,8 @@ export default class NPCManager {
     this._barkOwed = new Map();        // eventKey -> { at, run(eventData, presenceRoom) }: a bark of a mixed mapping dropped unheard, owed on its next event
     this._delayedBarkLives = new Map(); // npcId -> Map(timer key -> life): barkDelay timers whose cancel releases the once-only flag (m4)
     this._delayedBarkSeq = 0;          // key counter for barkDelay timers kept in _delayedMappings
+    this._roomEnteredSeq = 0;          // one number per room_entered dispatch, stamped on its eventData
+    this._exchangeBySeq = new Map();   // seq -> { room, members: Map(eventKey -> { npcId, barkDelay, shown }) }
     this._dueMarks = new Map();        // npcId -> Set(eventKey): bark mappings parked behind a minigame (B1)
     this._reactionTokens = new Map();  // npcId -> Set(token): reactions fired and not yet seen and heard (B1)
     this._reactionSeq = 0;
@@ -929,6 +931,7 @@ export default class NPCManager {
       console.log(`  📌 Registering listener for event: ${eventPattern} → ${config.knot}`);
 
       const listener = (eventData) => {
+        this._stampRoomEnteredDispatch(eventPattern, eventData);
         if (config.delayMs > 0) {
           this._scheduleDelayedMapping(npcId, eventPattern, config, eventData);
           return;
@@ -2115,6 +2118,7 @@ export default class NPCManager {
 
   // Handle when a mapped event fires
   _handleEventMapping(npcId, eventPattern, config, eventData, reaction = null) {
+    this._stampRoomEnteredDispatch(eventPattern, eventData);
     console.log(`🎯 Event triggered: ${eventPattern} for NPC: ${npcId}`, eventData);
     
     const npc = this.getNPC(npcId);
@@ -2694,6 +2698,7 @@ export default class NPCManager {
   _barkLife({ npcId, npc, eventPattern, config, eventKey, now, prevLastTime, barkDeferred, eventData, ownWrites }) {
     if (!NPCManager.speaksBark(config, npc, this.barkSystem)) return null;
     const barkOnly = NPCManager.defersToShow(config);
+    const roomEnteredSeq = eventData?._roomEnteredSeq ?? null;
     // m1: a deferred bark counts as pending until it is shown or dropped; the export holds back pending
     // counts (exportTriggeredEvents), so the server never has a count for a line nobody heard.
     // One integer on the trigger record, not a list.
@@ -2706,10 +2711,13 @@ export default class NPCManager {
     { const t0 = this.triggeredEvents.get(eventKey); if (barkDeferred && t0) t0.pendingBarks = (t0.pendingBarks || 0) + 1; }
     const life = {
       ownWrites: ownWrites || {},
+      roomEnteredSeq,
+      eventKey,
       onShown: () => {
         if (ended) return;
         ended = 'shown';
         endPending();
+        this._markExchangeShown(roomEnteredSeq, eventKey);
         this._barkOwed.delete(eventKey);
         // applyOnShow: the global is written now, before the persist flag, so it and the count go in the same sync
         if (config.applyOnShow) this._applyMappingSetGlobal(npcId, config, eventData, {});
@@ -2878,7 +2886,7 @@ export default class NPCManager {
     if (NPCManager._hearsThroughOpenDoor(presenceRoom, here, npcId)) return false;
     // A staggered room-entry exchange: if a sibling line already played, the rest toast rather than
     // replaying a fragment; if none played, they drop and the whole exchange starts again on return.
-    if (this._exchangeRemainderHeard(eventPattern)) return false;
+    if (this._exchangeRemainderHeard(eventPattern, life)) return false;
     console.log(`⏭️ Presence bark of ${eventPattern} for ${npcId} dropped: the player left ${presenceRoom}`);
     reaction?.settle('lapse');
     life?.onDropped?.();
@@ -2886,24 +2894,59 @@ export default class NPCManager {
   }
 
   /**
-   * True when this room_entered event has more than one bark-only barkDelay mapping and at least
-   * one of them has already been shown. Remaining lines then keep the off-room toast.
+   * Stamp one sequence number on a room_entered dispatch. delayMs re-entry keeps the original
+   * eventData, so every mapping that fires from that emit shares the number.
    */
-  _exchangeRemainderHeard(eventPattern) {
-    if (typeof eventPattern !== 'string' || !eventPattern.startsWith('room_entered:')) return false;
-    let siblings = 0, shown = 0;
-    for (const [id, other] of this.npcs) {
-      const maps = this._normalizeEventMappings(other?.eventMappings);
-      maps.forEach((m, i) => {
-        if (!m || m.eventPattern !== eventPattern || !(Number(m.barkDelay) > 0)) return;
-        const cfg = this._buildMappingConfig(m, i);
-        if (!NPCManager.isBarkOnly(cfg) || !NPCManager.speaksBark(cfg, other, this.barkSystem)) return;
-        siblings++;
-        const t = this.triggeredEvents.get(`${id}:${eventPattern}:${i}`);
-        if (t && t.count > 0 && !(t.pendingBarks > 0)) shown++;
-      });
+  _stampRoomEnteredDispatch(eventPattern, eventData) {
+    if (typeof eventPattern !== 'string' || !eventPattern.startsWith('room_entered:')) return;
+    if (!eventData || typeof eventData !== 'object') return;
+    if (eventData._roomEnteredSeq == null) eventData._roomEnteredSeq = ++this._roomEnteredSeq;
+  }
+
+  /**
+   * Record a bark-only presence bark that actually fired on this dispatch. Condition failures
+   * never reach here, so they are not grouped.
+   */
+  _noteExchangeMember(eventData, room, npcId, eventPattern, config) {
+    const seq = eventData?._roomEnteredSeq;
+    if (seq == null || !room || !(Number(config?.barkDelay) > 0)) return;
+    if (!NPCManager.isBarkOnly(config)) return;
+    let rec = this._exchangeBySeq.get(seq);
+    if (!rec) {
+      rec = { room, members: new Map() };
+      this._exchangeBySeq.set(seq, rec);
+      for (const k of this._exchangeBySeq.keys()) if (k < seq - 8) this._exchangeBySeq.delete(k);
     }
-    return siblings > 1 && shown > 0;
+    const eventKey = `${npcId}:${eventPattern}:${config.handlerIndex}`;
+    rec.members.set(eventKey, { npcId, barkDelay: Number(config.barkDelay), shown: false, eventKey });
+  }
+
+  _markExchangeShown(seq, eventKey) {
+    const member = seq != null ? this._exchangeBySeq.get(seq)?.members.get(eventKey) : null;
+    if (member) member.shown = true;
+  }
+
+  /**
+   * True when this line is the remainder of a staggered room-entry exchange from the same
+   * dispatch, and a sibling of that dispatch has already been shown. Grouping needs all of:
+   * (a) the same dispatch sequence; (b) every member NPC still in the room the event names;
+   * (c) more than one distinct barkDelay. Heard does not carry over from an earlier visit.
+   */
+  _exchangeRemainderHeard(eventPattern, life) {
+    if (typeof eventPattern !== 'string' || !eventPattern.startsWith('room_entered:')) return false;
+    const seq = life?.roomEnteredSeq;
+    if (seq == null) return false;
+    const rec = this._exchangeBySeq.get(seq);
+    if (!rec) return false;
+    const room = eventPattern.slice('room_entered:'.length);
+    const w = typeof window !== 'undefined' ? window : {};
+    const members = [...rec.members.values()].filter(m => {
+      const npcRoom = w.npcBehaviorManager?.getBehavior?.(m.npcId)?.roomId ?? this.getNPC(m.npcId)?.roomId ?? null;
+      return npcRoom === room;
+    });
+    const delays = new Set(members.map(m => m.barkDelay));
+    if (members.length < 2 || delays.size < 2) return false;
+    return members.some(m => m.shown);
   }
 
   /**
@@ -2911,6 +2954,7 @@ export default class NPCManager {
    * the once-only commit and release; null for a held state-only run and for no bark.
    */
   _speakMappingBark(npcId, npc, eventPattern, config, eventData, reaction, life, presenceRoom = null) {
+    if (presenceRoom) this._noteExchangeMember(eventData, presenceRoom, npcId, eventPattern, config);
     // If bark text is provided, show it directly
     if (this.barkSystem && (config.bark || config.message)) {
       const barkText = config.bark || config.message;
