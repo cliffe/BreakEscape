@@ -647,7 +647,7 @@ torres_journal_excerpt = "Met the Recruiter again. Debt relief plus a standing r
     },
     {
       "aimId": "hold_the_line",
-      "_comment": "M9: one visible task. The other eight stay locked, optional, endingCheck false, still scored, so a wrong accusation still drops the same task share. Clean fate completes all nine (completeTask unhides the eight as completed). Accusation skips only the visible task.",
+      "_comment": "M9: one visible task. The other eight stay locked, optional, endingCheck false, still scored, so a wrong accusation still drops the same task share. Clean fate completes all nine (completeTask unhides the eight as completed), so their titles are outcomes that are true on a clean close, never steps the player did not take (PX N3, 20 Dec). Accusation skips only the visible task.",
       "title": "Keep the Case Clean",
       "description": "Close the case without harming an innocent",
       "status": "locked",
@@ -655,14 +655,14 @@ torres_journal_excerpt = "Met the Recruiter again. Debt relief plus a standing r
       "unlockCondition": { "globalVariable": "fate_decided", "equals": true },
       "tasks": [
         { "taskId": "no_wrong_suspension", "title": "Close the case without harming an innocent", "type": "custom", "status": "active" },
-        { "taskId": "halloran_left_in_post", "title": "Leave Dr Halloran in post", "type": "custom", "status": "locked", "optional": true, "endingCheck": false },
-        { "taskId": "accusation_held_to_evidence", "title": "Hold the accusation to the evidence", "type": "custom", "status": "locked", "optional": true, "endingCheck": false },
-        { "taskId": "wrong_name_not_acted_on", "title": "Keep Security off a wrong name", "type": "custom", "status": "locked", "optional": true, "endingCheck": false },
-        { "taskId": "halloran_access_kept", "title": "Leave Dr Halloran's access in place", "type": "custom", "status": "locked", "optional": true, "endingCheck": false },
-        { "taskId": "security_not_sent_on_halloran", "title": "Keep Security from walking Dr Halloran back", "type": "custom", "status": "locked", "optional": true, "endingCheck": false },
-        { "taskId": "rotation_windows_kept", "title": "Keep the rotation windows in the building", "type": "custom", "status": "locked", "optional": true, "endingCheck": false },
-        { "taskId": "east_region_window_kept", "title": "Keep the East of England window from going", "type": "custom", "status": "locked", "optional": true, "endingCheck": false },
-        { "taskId": "upload_stopped_before_window_loss", "title": "Stop the upload before a region is lost", "type": "custom", "status": "locked", "optional": true, "endingCheck": false }
+        { "taskId": "halloran_left_in_post", "title": "Dr Halloran still in post", "type": "custom", "status": "locked", "optional": true, "endingCheck": false },
+        { "taskId": "accusation_held_to_evidence", "title": "The accusation matched the evidence", "type": "custom", "status": "locked", "optional": true, "endingCheck": false },
+        { "taskId": "wrong_name_not_acted_on", "title": "Security never acted on a wrong name", "type": "custom", "status": "locked", "optional": true, "endingCheck": false },
+        { "taskId": "halloran_access_kept", "title": "Dr Halloran's access untouched", "type": "custom", "status": "locked", "optional": true, "endingCheck": false },
+        { "taskId": "security_not_sent_on_halloran", "title": "Security never walked Dr Halloran out", "type": "custom", "status": "locked", "optional": true, "endingCheck": false },
+        { "taskId": "rotation_windows_kept", "title": "Rotation windows still in the building", "type": "custom", "status": "locked", "optional": true, "endingCheck": false },
+        { "taskId": "east_region_window_kept", "title": "East of England window still held", "type": "custom", "status": "locked", "optional": true, "endingCheck": false },
+        { "taskId": "upload_stopped_before_window_loss", "title": "Upload stopped with every region held", "type": "custom", "status": "locked", "optional": true, "endingCheck": false }
       ]
     }
   ],
