@@ -107,7 +107,7 @@ VAR hax_open_said = false  // PX-m8: "Line stays open." once per thread
 // PX-M8: Malhotra comes back only on the right name. Every accusation needs the bench log
 // already read, so the right name is the one piece of evidence still to bring.
 // R2-m14: hatch stays while an officer is out; recalls wait until the hatch ask is done so the hub stays at five.
-+ {officer_out == "malhotra" and sleeper_caught and not gallery_open and (flag3_submitted or hax_hatch_asked or not flag2_submitted) and (signout_read or not clue_bench_log) and not (power_room_entered and cut_by_hand and not gallery_shutter_cut)} [Bring Malhotra back.] -> recall_malhotra
++ {officer_out == "malhotra" and sleeper_caught and not gallery_open and (signout_read or not clue_bench_log) and not (power_room_entered and cut_by_hand and not gallery_shutter_cut)} [Bring Malhotra back.] -> recall_malhotra
 + {officer_out == "quintero" and clue_bench_log and not gallery_open and (flag3_submitted or hax_hatch_asked or not flag2_submitted) and signout_read and not (power_room_entered and cut_by_hand and not gallery_shutter_cut)} [Bring Quintero back.] -> recall_quintero
 + {officer_out == "arakawa" and clue_alibi and not gallery_open and (flag3_submitted or hax_hatch_asked or not flag2_submitted) and signout_read and not (power_room_entered and cut_by_hand and not gallery_shutter_cut)} [Bring Arakawa back.] -> recall_arakawa
 + {officer_out == "vector" and clue_alibi and not gallery_open and (flag3_submitted or hax_hatch_asked or not flag2_submitted) and signout_read and not (power_room_entered and cut_by_hand and not gallery_shutter_cut)} [Bring Vector back.] -> recall_vector

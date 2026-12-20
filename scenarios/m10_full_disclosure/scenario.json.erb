@@ -1923,7 +1923,7 @@ end
             <%# Dialogue R4 n4, scenario design R5 m1: when a voice has already said the shutter is dead (Vance, Elena, captured Voltage), the stair text drops it. Two &&-only mappings (the engine reads no || or brackets); the first to fire sets shutter_text_sent. %>
             { "eventPattern": "global_variable_changed:gallery_shutter_cut", "condition": "value === true && globalVars.flag2_submitted === true && globalVars.flag3_submitted === true && globalVars.cut_step === 3 && !globalVars.phone_voice_is_hax && !globalVars.shutter_text_sent && !globalVars.hax_jammed", "onceOnly": true, "setGlobal": { "shutter_text_sent": true }, "sendTimedMessage": { "delay": 2500, "message": "The hall's next." } },
             { "eventPattern": "global_variable_changed:gallery_shutter_cut", "condition": "value === true && globalVars.flag2_submitted === true && globalVars.flag3_submitted === true && globalVars.voltage_outcome === 'by_hand' && !globalVars.shutter_text_sent && !globalVars.hax_jammed", "onceOnly": true, "setGlobal": { "shutter_text_sent": true }, "sendTimedMessage": { "delay": 2500, "message": "The hall's next." } },
-            { "eventPattern": "global_variable_changed:gallery_shutter_cut", "condition": "value === true && globalVars.flag2_submitted === true && globalVars.flag3_submitted === true && !globalVars.shutter_text_sent && !globalVars.hax_jammed", "onceOnly": true, "setGlobal": { "shutter_text_sent": true }, "sendTimedMessage": { "delay": 2500, "message": "Shutter's dead." } },
+            { "eventPattern": "global_variable_changed:gallery_shutter_cut", "condition": "value === true && globalVars.flag2_submitted === true && globalVars.flag3_submitted === true && !globalVars.shutter_text_sent && !globalVars.hax_jammed", "onceOnly": true, "setGlobal": { "shutter_text_sent": true }, "sendTimedMessage": { "delay": 2500, "message": "Shutter's dead. Console first, then the stair." } },
             { "eventPattern": "global_variable_changed:gallery_shutter_cut", "condition": "value === true && globalVars.cut_step === 3 && !globalVars.phone_voice_is_hax && !globalVars.shutter_text_sent && !globalVars.hax_jammed", "onceOnly": true, "setGlobal": { "shutter_text_sent": true }, "sendTimedMessage": { "delay": 2500, "message": "The hall's next." } },
             { "eventPattern": "global_variable_changed:gallery_shutter_cut", "condition": "value === true && globalVars.voltage_outcome === 'by_hand' && !globalVars.shutter_text_sent && !globalVars.hax_jammed", "onceOnly": true, "setGlobal": { "shutter_text_sent": true }, "sendTimedMessage": { "delay": 2500, "message": "The hall's next." } },
             { "eventPattern": "global_variable_changed:gallery_shutter_cut", "condition": "value === true && !globalVars.shutter_text_sent && !globalVars.hax_jammed", "onceOnly": true, "setGlobal": { "shutter_text_sent": true }, "sendTimedMessage": { "delay": 2500, "message": "Shutter's dead. The hall's next." } },
@@ -2170,7 +2170,9 @@ end
             { "eventPattern": "global_variable_changed:breach_open", "condition": "value === true && !globalVars.hax_jammed", "onceOnly": true, "sendTimedMessage": { "delay": 500, "message": "The blast door's unlocked. Go on through." } },
             { "eventPattern": "door_unlock_attempt", "condition": "data.connectedRoom === 'blast_tunnel' && globalVars.door_scene_done === true && globalVars.flag1_submitted === true && globalVars.pair_back === true && !globalVars.breach_go_said", "bark": "Take the call first." },
             <%# R2-m9: Voltage KO hint, moved from mid-list to the end so no saved once index moves. %>
-            { "eventPattern": "npc_ko:voltage_power", "condition": "globalVars.voltage_outcome !== 'stood_down_print' && globalVars.voltage_outcome !== 'talked_down'", "onceOnly": true, "actions": [ { "type": "hint", "title": "Power room", "message": "Voltage goes down against his own switchgear. You cuff him to the rail." } ] }
+            { "eventPattern": "npc_ko:voltage_power", "condition": "globalVars.voltage_outcome !== 'stood_down_print' && globalVars.voltage_outcome !== 'talked_down'", "onceOnly": true, "actions": [ { "type": "hint", "title": "Power room", "message": "Voltage goes down against his own switchgear. You cuff him to the rail." } ] },
+            <%# MS2 m10-wiring: Victoria's reinforcements (same globals as their setVisible) knock the player out; HaX says whose crew it was. Appended last. The wren fight KO is excluded by wren_fight_live. %>
+            { "eventPattern": "player_ko", "condition": "globalVars.victoria_gallery === 'trusted' && globalVars.share_zero_day !== 'stopped' && !globalVars.nightshade_taken_in && !globalVars.closing_done && !globalVars.wren_fight_live && !globalVars.wren_fight_lost", "onceOnly": true, "sendTimedMessage": { "delay": 3000, "message": "That was Sterling's crew. Her deal never covered you. Get up and finish this." } }
           ]
         },
 <%# --- Nightshade (RL 2.1): the table on three branches, the van on the silent one. Each copy is its own NPC; all koImmune. door_branch(): shown = triple_agent && shown_file; unshown = triple_agent; arrested = arrested && !ko_before_fate; else silent. --- %>
@@ -2343,8 +2345,8 @@ end
           "id": "kowalczyk_van",
           "displayName": "Halina Kowalczyk 'Lantern'",
           "npcType": "person",
-          <%# Dressing R3: was (2, 4); off van one's bonnet, at its side. %>
-          "position": { "x": 2.2, "y": 4.6 },
+          <%# Dressing R3: was (2, 4); off van one's bonnet, at its side. MS2 m10-wiring: (2.2, 4.6) -> (2.2, 5.6), against van two's north face (the briefing says "Against the second van"); clear of Nightshade, Malhotra and the minder at its south door. %>
+          "position": { "x": 2.2, "y": 5.6 },
           "spriteSheet": "halina_kowalczyk",
           "spriteTalk": "assets/characters/halina_kowalczyk_talk.png",
           "spriteVisemes": "assets/characters/halina_kowalczyk_visemes.png",
@@ -4593,7 +4595,7 @@ not_tethered = '!globalVars.nightshade_tethered'
             { "eventPattern": "global_variable_changed:wren_down", "condition": "value === true && globalVars.ending === ''", "conversationMode": "person-chat", "targetKnot": "core_router", "delayMs": 1500 },
             { "eventPattern": "room_entered:core", "condition": "globalVars.wren_fight_lost === true && !globalVars.wren_down && globalVars.ending === ''", "conversationMode": "person-chat", "targetKnot": "core_router", "delayMs": 1500 },
             { "eventPattern": "room_entered:core", "condition": "globalVars.release_fired === true && !globalVars.tess_fired_said && globalVars.ending === '' && !globalVars.wren_fight_live", "conversationMode": "person-chat", "targetKnot": "core_router", "delayMs": 1500 },
-            { "eventPattern": "global_variable_changed:reach_late", "condition": "value === true && globalVars.ending === ''", "conversationMode": "person-chat", "targetKnot": "core_router" },
+            { "eventPattern": "global_variable_changed:reach_late", "condition": "false", "conversationMode": "person-chat", "targetKnot": "core_router" },
             <%# U19 / R1 M1: say the purge is off inside the open reach chat. Appended last. %>
             { "eventPattern": "global_variable_changed:purge_disarmed", "condition": "value === true && globalVars.ending === ''", "conversationMode": "person-chat", "targetKnot": "reach_purge_off" }
           ],
@@ -5068,25 +5070,15 @@ m10_imports.keys.each { |from| import_rows << { 'from' => from, 'completed' => "
       "actions": [ { "type": "lighting_dip", "level": 0.2, "ms": 3000 } ]
     },
     {
-      "id": "purge_reach",
+      "id": "purge_disarm",
       "label": "PURGE",
       "showCountdown": true,
-      "startOnGlobal": "tess_reaching",
-      "delayMs": 10000,
-      "cancelOnGlobal": "ending",
-      "condition": "globalVars.ending === '' && !globalVars.purge_disarmed",
-      "setGlobal": { "reach_late": true },
-      "actions": [ { "type": "lighting_dip", "level": 0.2, "ms": 3000 } ]
-    },
-    {
-      "id": "purge_disarm",
-      "label": "PURGE OFF",
-      "showCountdown": false,
       "startOnGlobal": "tess_reaching",
       "delayMs": 5000,
       "cancelOnGlobal": "ending",
       "condition": "globalVars.ending === ''",
-      "setGlobal": { "purge_disarmed": true }
+      "setGlobal": { "purge_disarmed": true },
+      "actions": [ { "type": "lighting_dip", "level": 0.2, "ms": 3000 } ]
     }
   ]
 }

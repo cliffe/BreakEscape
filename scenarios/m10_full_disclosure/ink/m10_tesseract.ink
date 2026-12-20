@@ -768,7 +768,7 @@ Dr Adrian Tesseract: That's the price again. I've moved on to why.
 - else:
     Dr Adrian Tesseract: Then let me tell you who pays.
 }
-Dr Adrian Tesseract: I taught rooms of twenty, once. Let it hurt afterwards, not during.
+Dr Adrian Tesseract: I taught rooms of twenty, once.
 { m07_architect_echo_heard:
     agent_0x99: You heard him say that on your handset.
 }
@@ -1409,9 +1409,6 @@ Director Magnus Netherton: Send ours to the vendors, and two operations go dark.
 // The cold choice is always last, and "Lower the weapon." removes it.
 // ===========================================
 === his_end ===
-{ reach_late:
-    -> reach_ran_out
-}
 { tess_reaching:
     -> reach
 }
@@ -1462,7 +1459,6 @@ Director Magnus Netherton: Send ours to the vendors, and two operations go dark.
 
 === end_menu_seated ===
 { release_fired and not tess_fired_said: -> first_city_gone }
-{ reach_late: -> reach_ran_out }
 { tess_menu:
     ~ tess_menu = false
 - else:
@@ -1476,13 +1472,10 @@ Director Magnus Netherton: Send ours to the vendors, and two operations go dark.
     -> cold_warning
 
 // Fewer than two points: the dangerous moment. His hand goes for the room purge
-// key and the ten seconds are a scenario timer (purge_reach). The first pass sets
+// key and the ten seconds are a scenario timer (purge_disarm). The first pass sets
 // tess_reaching; a reopen says "Ten seconds, Agent. Decide." or, after the disarm,
 // "Well, Agent?".
 === reach ===
-{ reach_late:
-    -> reach_ran_out
-}
 {
 - tess_reaching and purge_disarmed:
     Dr Adrian Tesseract: Well, Agent?
@@ -1496,16 +1489,10 @@ Director Magnus Netherton: Send ours to the vendors, and two operations go dark.
 }
 - (choose)
 + [Fire.]
-    { reach_late:
-        -> reach_too_late
-    }
     ~ media_story_ran = m07_completed and m07_team_assignment != "fracture"
     ~ ending = "lethal"
     -> ending_lethal
 + [Hold fire.]
-    { reach_late:
-        -> reach_too_late
-    }
     // U19: before HaX has the purge off, standing down lets him reach the key.
     { not purge_disarmed:
         -> reach_early
@@ -1522,27 +1509,6 @@ Director Magnus Netherton: Send ours to the vendors, and two operations go dark.
 }
 agent_0x99: Purge is off. He can't seal the room now. Your call.
 -> reach.choose
-
-// The ten seconds ran out with no pick. The scenario's reach_late mapping jumps an
-// open chat here (core_router lands here too on a reopen), so the Fire / Hold fire
-// menu never outlives its ten seconds. No ending check here (F3): "You're under arrest."
-// asked it before the reach scene began.
-=== reach_ran_out ===
-Narrator: Ten seconds. His hand tightens on the key.
-+ [Brace.]
-    -> reach_too_late
-
-// The ten seconds ran out: the purge goes, HaX holds the doors, he is arrested.
-=== reach_too_late ===
-~ media_story_ran = m07_completed and m07_team_assignment != "fracture"
-~ ending = "arrest"
-Narrator: You take too long. The key turns. The lights drop to emergency red, and the blast doors start to close.
-agent_0x99: I've got the doors. Hold on.
-agent_0x99: They've stopped. He's done.
-Narrator: In the emergency light he takes his hand off the key and holds out his wrists.
-~ tess_quiet = true
-#exit_conversation
--> parked
 
 // U19: stood down before the purge was off. The key turns, HaX holds the doors, he is arrested.
 === reach_early ===
