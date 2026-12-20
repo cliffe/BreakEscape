@@ -728,7 +728,43 @@ export function installPhoneRinger(win = window) {
         vibrate() {
             try { win.soundManager?.play?.('phone_vibrate'); } catch (e) { /* ignore */ }
         },
-        toast(text) { win.showNotification?.(text, 'info', 'Phone'); },
+        // opts (an action button, a staleIf) go to the notification; without them the call keeps its 3 args
+        toast(text, opts) {
+            if (opts) win.showNotification?.(text, 'info', 'Phone', 5000, opts);
+            else win.showNotification?.(text, 'info', 'Phone');
+        },
+        /**
+         * The toast's "Call back" (MI2): dial the contact's pending callback from wherever the player is.
+         * The phone already on that contact's thread just dials; a closed phone opens on the thread first
+         * (the way a bark tap opens it) and dials once it is up. Does nothing when the callback is gone, a
+         * minigame, scene or knock-out stands in the way, or the phone is open on another contact.
+         */
+        callBack(npcId) {
+            if (!liveCallback(npcId)) return;
+            const open = openMinigame();
+            if (open) {
+                if (hostPhone(npcId) && open.currentNPCId === npcId) win.phoneRinger?.placeCall?.(npcId, {});
+                return;
+            }
+            const npc = nm()?.getNPC?.(npcId);
+            if (!npc || npc.callId || popupOpen() || sceneActive() || knockedOut() || !fw()?.startMinigame) return;
+            const dial = () => { if (liveCallback(npcId)) win.phoneRinger?.placeCall?.(npcId, {}); };
+            const go = () => {
+                fw().startMinigame('phone-chat', null, {
+                    npcId,
+                    npcName: npc.displayName || npcId,
+                    avatar: npc.avatar,
+                    inkStoryPath: npc.storyPath,
+                    startKnot: null,
+                    phoneId: npc.phoneId,
+                    theme: npc.phoneTheme,
+                    onInit: () => setTimeout(dial, 0),
+                });
+            };
+            try {
+                if (win.playerPoses?.openWithPhoneLead) win.playerPoses.openWithPhoneLead(go); else go();
+            } catch (err) { console.error('phone ringer: opening the phone for a callback failed', err); }
+        },
         // A story call ended early leaves no engine callback when a visible hand-made `call` entry on the
         // same knot applies now: that entry's "Call" is the way back (a different knot does not count)
         authoredCallCovers(npcId, knot) {

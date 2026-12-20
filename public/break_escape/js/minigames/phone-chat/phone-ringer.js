@@ -65,7 +65,9 @@
  *     showPill(view) / hidePill()       the hold pill
  *     ringtone(on)       start or stop the looped ringtone
  *     vibrate()          one vibrate (the untilAnswered nudge)
- *     toast(text)        a short notification
+ *     toast(text, opts)  a short notification; opts { action: { label, onPress }, staleIf } adds a button
+ *     callBack(npcId)    the toast's Call back: open the phone on the contact's thread if closed, then dial the
+ *                        pending callback; nothing when the phone cannot open or the callback is gone
  *     displayName(npcId) the contact's display name, for the toast
  *     emit(name, data)   an engine event, name complete ("phone_call_missed:ceo")
  *     setGlobal(map)     apply a `setGlobalOnStart`
@@ -172,6 +174,9 @@ export function createPhoneRinger({ adapter, clock } = {}) {
      * (A4 R2 n5) and a reload hands them back through restoreCallback.
      */
     const callbacks = new Map();
+    /** Call ids already toasted "Call ended early", per contact (bounded): one toast per call. */
+    const toastedCalls = new Map();
+    const TOASTED_CALLS_KEPT = 20;
     /**
      * R3 m1: once callbacks queued behind the head one, per contact, earliest first: { knot, callLabel, once, callbackWhen? }.
      * Only ever holds entries while the head in `callbacks` is a once callback (a repeatable one never displaces
@@ -676,11 +681,22 @@ export function createPhoneRinger({ adapter, clock } = {}) {
     }
 
     /** The toast for a call ended early that left a Call back; only shown when a callback was set. */
-    function toastCallEndedEarly(o) {
+    function toastCallEndedEarly(o, callId) {
+        // One toast per call (a second finish report for the same call id adds none)
+        if (callId !== undefined && callId !== null) {
+            let ids = toastedCalls.get(o.npcId);
+            if (!ids) toastedCalls.set(o.npcId, ids = new Set());
+            if (ids.has(callId)) return;
+            ids.add(callId);
+            if (ids.size > TOASTED_CALLS_KEPT) ids.delete(ids.values().next().value);
+        }
         const name = call('displayName', o.npcId);
         call('toast', name
             ? `Call ended early. Call ${name} back from the phone.`
-            : 'Call ended early. Call back from the phone.');
+            : 'Call ended early. Call back from the phone.',
+        // The phone has usually closed itself by now: the button opens it on the thread and dials
+        { action: { label: 'Call back', onPress: () => { call('callBack', o.npcId); } },
+            staleIf: () => !callbacks.get(o.npcId) });
     }
 
     /** A voicemail is waiting to run for this contact (held or loading): the slot carries it until releaseVoicemail. */
@@ -944,6 +960,7 @@ export function createPhoneRinger({ adapter, clock } = {}) {
      * Own-path: row 25. Not own: row 26 for a forced call, row 32 otherwise.
      */
     function finishCall(o, own, noReopen = false, hitCut = false, hungUpEarly = false) {
+        const callId = connecting ? connecting.id : null;   // read before it is cleared: the toast is once per call
         connecting = null;
         o.goneSince = 0;
         let reopenWhat = null;
@@ -963,7 +980,7 @@ export function createPhoneRinger({ adapter, clock } = {}) {
             // (the event fires for every such hang-up, as for a first call, whatever onHangUp says)
             else if (own && hungUpEarly && o.callbackDial && o.connectedAt && !o.noAnswer) {
                 call('emit', `phone_call_hung_up:${o.npcId}`, eventData(o));
-                if (!contactLive(o.npcId) && setCallback(o.npcId, o.knot, o.callLabel, o.callbackWhen, o.once)) toastCallEndedEarly(o);
+                if (!contactLive(o.npcId) && setCallback(o.npcId, o.knot, o.callLabel, o.callbackWhen, o.once)) toastCallEndedEarly(o, callId);
             }
             if (o.noAnswer) call('onOutcome', 'no_answer', o);
             else if (o.connectedAt) call('onOutcome', 'ended', o, { displaced: !!reopenWhat, seconds: connectedFor });
@@ -983,7 +1000,7 @@ export function createPhoneRinger({ adapter, clock } = {}) {
             if (hungUpEarly && !o.disableClose) {
                 call('emit', `phone_call_hung_up:${o.npcId}`, eventData(o));
                 if (o.onHangUp !== 'none' && !closed && !call('authoredCallCovers', o.npcId, o.knot)
-                    && leaveMissed(o, { answered: true })) toastCallEndedEarly(o);
+                    && leaveMissed(o, { answered: true })) toastCallEndedEarly(o, callId);
             }
         } else if (o.disableClose && !closed) {
             // Row 26: rings again once there has been no hit for HIT_QUIET_MS, or at once when the
