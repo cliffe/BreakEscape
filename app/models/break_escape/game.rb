@@ -1231,13 +1231,20 @@ module BreakEscape
     # unlocked, the start room (room_unlocked? counts it) or the awareness world room. A route room
     # (npcRouteRooms) does NOT count: it is served so an NPC can walk through, not because the
     # player got there. The room comes from the scenario and server-written player_state, never the
-    # request. Known gap: a needs walker keeps its home roomId, so one whose home room is locked and
-    # who walks into the player's room is not recorded here; the room GET still records it.
+    # request. A needs walker keeps its home roomId while it roams its scenario `needsRooms` leash, so
+    # a walker the scenario still places somewhere is also due when any leash room is earned (the same
+    # room_earned? test): one whose home room is locked, talked to in a leash room the player has
+    # reached, is recorded. The leash comes from the scenario only (NpcFrustration#own_npc_leash),
+    # never the request or client player_state.
     def npc_talk_encounter_due?(npc_id)
       return false unless npc_id.is_a?(String) && npc_id.present?
       return false if Array(player_state['encounteredNPCs']).include?(npc_id)
 
-      npc_scenario_room_ids(npc_id).any? { |room_id| room_earned?(room_id) }
+      placed = npc_scenario_room_ids(npc_id)
+      return true if placed.any? { |room_id| room_earned?(room_id) }
+      return false if placed.empty? # removed, account-only or unknown: no leash either
+
+      Array(own_npc_leash(npc_id)).any? { |room_id| room_earned?(room_id) }
     end
 
     # Record the encounter when npc_talk_encounter_due?. Adds one id to the existing list (deduped)

@@ -155,6 +155,66 @@ module BreakEscape
       assert_equal stamp, @game.reload.updated_at
     end
 
+    # Needs walker leash (eh_lodge ded_l_secretary shape): the walker's home room is locked, and it
+    # roams its scenario needsRooms leash. The leash counts at talk only from the scenario.
+    WALKER_NOTE = { 'type' => 'notes', 'id' => 'wanderer_note', 'name' => 'Rota', 'takeable' => true }.freeze
+
+    def build_walker(leash, **opts)
+      build(**opts) do |data|
+        data['rooms']['vault'] = { 'type' => 'room_office', 'connections' => { 'west' => 'locked_office' },
+                                   'locked' => true, 'lockType' => 'pin', 'requires' => '9137' }
+        data['rooms']['locked_office']['connections']['east'] = 'vault'
+        wanderer = data['rooms']['locked_office']['npcs'].find { |n| n['id'] == 'wanderer' }
+        wanderer['needsRooms'] = leash
+        wanderer['itemsHeld'] = [WALKER_NOTE.dup]
+      end
+    end
+
+    def give_from(npc)
+      post inventory_game_url(@game), params: { action_type: 'add', item: WALKER_NOTE, source_npc_id: npc }, as: :json
+      response
+    end
+
+    test 'walker leash: a locked-home walker talked to with an earned leash room is recorded, then can give' do
+      build_walker(%w[locked_office lobby])
+      assert_not @game.reload.room_earned?('locked_office')
+      assert_equal 200, talk('wanderer').status
+      assert_includes met, 'wanderer'
+      assert_equal 1, met.count('wanderer')
+      res = give_from('wanderer')
+      assert_equal 200, res.status, res.body
+      assert_includes @game.reload.player_state['inventory'].map { |i| i['id'] }, 'wanderer_note'
+    end
+
+    test 'walker leash: no earned leash room records nothing and the give is still refused' do
+      build_walker(%w[locked_office vault])
+      assert_equal 200, talk('wanderer').status
+      assert_not_includes met, 'wanderer'
+      res = give_from('wanderer')
+      assert_equal 422, res.status
+      assert_not_includes Array(@game.reload.player_state['inventory']).map { |i| i['id'] }, 'wanderer_note'
+    end
+
+    test 'walker leash: a route room in the leash does not count' do
+      build_walker(%w[locked_office vault], state: { 'npcRouteRooms' => ['vault'] })
+      talk('wanderer')
+      assert_not_includes met, 'wanderer'
+    end
+
+    test 'walker leash: a walker removed from its home room gets no leash encounter' do
+      build_walker(%w[locked_office lobby],
+                   state: { 'room_states' => { 'locked_office' => { 'npcs_removed' => ['wanderer'] } } })
+      talk('wanderer')
+      assert_not_includes met, 'wanderer'
+    end
+
+    test 'walker leash: a non-walker in a locked room is unchanged, and a client-sent leash is ignored' do
+      build_walker(%w[locked_office lobby])
+      get ink_game_url(@game), params: { npc: 'hidden_boss', needsRooms: ['lobby'], room: 'lobby' }
+      assert_response :success
+      assert_not_includes met, 'hidden_boss'
+    end
+
     test 'helpdesk end to end: unmet desk is unavailable, then a talk, then the request is not unavailable' do
       build
       body = ask

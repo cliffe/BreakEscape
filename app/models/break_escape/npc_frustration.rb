@@ -438,6 +438,8 @@ module BreakEscape
       room.is_a?(Hash) && (room['locked'] != true || room_unlocked?(room_id))
     end
 
+    # The NPC's scenario `needsRooms` leash (String room ids), or nil. Also read by
+    # Game#npc_talk_encounter_due? for a needs walker's talk encounter.
     def own_npc_leash(npc_id)
       list = scenario_room_npc(npc_id)&.dig('needsRooms')
       list.is_a?(Array) ? list.select { |r| r.is_a?(String) } : nil
