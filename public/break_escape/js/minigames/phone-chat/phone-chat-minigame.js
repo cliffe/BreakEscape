@@ -3091,9 +3091,12 @@ export class PhoneChatMinigame extends MinigameScene {
         if (!e || e.repeat) return false;   // a held key must not close it early (as for Esc)
         if (!(e.key === 'Enter' || e.key === ' ' || e.key === 'Escape')) return false;
         const t = e.target;
-        // No element focused (the usual case in play) puts the key on body/html, which counts as ours
-        const noFocus = t === document.body || t === document.documentElement;
-        if (!t || !(noFocus || this.container?.contains?.(t))) return false;
+        if (!t) return false;
+        // Any target counts unless it is a text field: no element focused (body/html), the phone, or a
+        // focused canvas or HUD element all hang up. A focused button or link outside the phone keeps
+        // its own Enter and Space.
+        const inPhone = t === document.body || t === document.documentElement || this.container?.contains?.(t);
+        if (!inPhone && e.key !== 'Escape' && /^(BUTTON|A)$/i.test(t.tagName || '')) return false;
         const isField = (n) => !!n && (n.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/i.test(n.tagName || ''));
         // Focus can sit in a field while the key's target is the body: typing there is not a hang-up
         if (isField(t) || isField(document.activeElement)) return false;

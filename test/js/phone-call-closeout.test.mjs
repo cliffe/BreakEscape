@@ -206,7 +206,7 @@ test('a repeated Enter keydown (key held) does not close the hold early', () => 
     } finally { tick.restore(); }
 });
 
-test('a key typed in an input, or outside the phone, is not swallowed and does not close the call', () => {
+test('a key typed in a text field, inside the phone or out, is not swallowed and does not close the call', () => {
     const tick = clock();
     try {
         const { i, state } = textCall();
@@ -214,8 +214,8 @@ test('a key typed in an input, or outside the phone, is not swallowed and does n
         tick(100);
         const cases = [
             { inside: true, tagName: 'INPUT' }, { inside: true, tagName: 'TEXTAREA' }, { inside: true, tagName: 'SELECT' },
-            { inside: true, tagName: 'DIV', isContentEditable: true }, { inside: false, tagName: 'DIV' },
-        ];
+            { inside: true, tagName: 'DIV', isContentEditable: true }, { inside: false, tagName: 'INPUT' },
+        ];   // (a non-field target outside the phone now counts: see the close-out nits below)
         for (const target of cases) {
             assert.equal(press('Enter', { target }), false, 'no preventDefault');
             assert.equal(swallowed, false, 'no stopPropagation');
@@ -377,4 +377,62 @@ test('an unanswered ring still logs exactly one "Missed call"', async () => {
         await w.advance(30000);
         assert.deepEqual(callRows(w).map((m) => m.text), ['Missed call']);
     } finally { w.restore(); }
+});
+
+// ---- EH2 20 Dec close-out nits: the hold-to-close key counts any target that is not a text field ----
+
+test('a repeated Escape keydown (key held) does not close the hold early; a fresh Escape does', () => {
+    const tick = clock();
+    try {
+        const { i, state } = textCall();
+        i._completeRingerCallWithBeat(true);
+        tick(100);
+        assert.equal(press('Escape', { repeat: true }), false, 'a repeat is left alone');
+        assert.deepEqual(state.completed, []);
+        assert.equal(press('Escape'), true, 'a fresh press closes');
+        assert.deepEqual(state.completed, [true]);
+    } finally { tick.restore(); }
+});
+
+test('a focused canvas or HUD element outside the phone still counts: Enter, Space and Escape close the hold', () => {
+    for (const target of [{ inside: false, tagName: 'CANVAS' }, { inside: false, tagName: 'DIV' }, { inside: false, tagName: 'SPAN' }]) {
+        for (const key of ['Enter', ' ', 'Escape']) {
+            const tick = clock();
+            try {
+                const { i, state } = textCall();
+                i._completeRingerCallWithBeat(true);
+                tick(100);
+                assert.equal(press(key, { target }), true, `${key} on ${target.tagName} is consumed`);
+                assert.deepEqual(state.completed, [true], `${key} on ${target.tagName} closes`);
+            } finally { tick.restore(); }
+        }
+    }
+});
+
+test('a contenteditable target does not count, inside the phone or out', () => {
+    const tick = clock();
+    try {
+        const { i, state } = textCall();
+        i._completeRingerCallWithBeat(true);
+        tick(100);
+        for (const inside of [true, false]) {
+            assert.equal(press('Escape', { target: { inside, tagName: 'DIV', isContentEditable: true } }), false);
+            assert.equal(swallowed, false, 'not swallowed');
+        }
+        assert.deepEqual(state.completed, []);
+    } finally { tick.restore(); }
+});
+
+test('Enter or Space on a focused button or link outside the phone is that control\'s own business', () => {
+    const tick = clock();
+    try {
+        const { i, state } = textCall();
+        i._completeRingerCallWithBeat(true);
+        tick(100);
+        for (const tagName of ['BUTTON', 'A']) for (const key of ['Enter', ' ']) {
+            assert.equal(press(key, { target: { inside: false, tagName } }), false, `${key} on ${tagName}`);
+            assert.equal(swallowed, false);
+        }
+        assert.deepEqual(state.completed, []);
+    } finally { tick.restore(); }
 });
