@@ -81,3 +81,20 @@ test('applyChoiceConfig dismisses before it emits the choice event', () => {
     try { fn.call({}, { dismissBarksFrom: 'agent_0x99', emitEvent: 'attack_launched' }); } finally { delete globalThis.window; }
     assert.deepEqual(order.slice(0, 2), ['dismiss:agent_0x99', 'emit:attack_launched']);
 });
+
+test('walk-on Derek walks out through the break room, and a re-entry row hides him once that walk is done', () => {
+    const n = npc('derek_lawson_walkon');
+    assert.ok(n, 'walk-on found');
+    const maps = n.eventMappings;
+    const arrived = maps.find((m) => m.eventPattern === 'npc_arrived:derek_lawson_walkon');
+    assert.deepEqual(arrived.walkOut, { to: 'break_room' });
+    assert.equal(arrived.setVisible, undefined, 'no vanish in view');
+    assert.equal(arrived.setGlobal.m01_derek_walk_done, true);
+    const last = maps[maps.length - 1];
+    assert.equal(last.eventPattern, 'room_entered:main_office_area');
+    assert.equal(last.setVisible, false);
+    assert.equal(cond(last, { globals: { m01_derek_walk_done: true } }), true);
+    assert.equal(cond(last, { globals: { m01_derek_walk_done: false } }), false);
+    assert.ok(!maps.some((m) => m.eventPattern === 'game_loaded' && /m01_derek_walk_done === true/.test(m.condition || '')),
+        'no game_loaded row for a finished walk: this room loads after that event');
+});
