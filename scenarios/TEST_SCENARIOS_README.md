@@ -405,5 +405,5 @@ One room, the HUD phone (contacts `owed`, `final`, `twin`, `held`) and five leve
 
 - **Owed** (a): ring it, answer, End call or Esc at the choice. A toast and a "Call back" appear. Dial it: the call replays from `owed_call`; either choice sets `owed_done` and the button clears (`callbackWhen`).
 - **Final** (b): `ring.onHangUp: "none"`. Hang up early: no Call back.
-- **Twin** (c): the ring knot `twin_call` is also an authored `call` entry, next to `twin_other`. Hang up `twin_call` early: the same-knot entry yields to the callback. Dial `twin_other` and hang up early: no ring callback for it.
+- **Twin** (c): the ring knot `twin_call` is also an authored `call` entry, next to `twin_other`. Hang up `twin_call` early: no engine Call back and no toast; the authored "Call" for `twin_call` is the way back (the callback yields to the same-knot entry while its `when` holds). Dial `twin_other` and hang up early: no ring callback for it.
 - **Held** (d): "Held text thread", pick "Wind him up.", then "Ring held call" during the fight. The voiced call is held, rings when the fight is quiet, and has a mapping-level `onHangUp: "none"`: no Call back.
