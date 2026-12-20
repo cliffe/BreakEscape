@@ -338,3 +338,21 @@ test('M1: a read bubble with an unread hint over a panel: voice stops, only the 
     assert.deepEqual(sys.deferredBarkQueue.map(p => p.message), [HINT], 'the hint, and not the line, is held for after the panel');
     delete window.MinigameFramework.holdsBarks;
 });
+
+// R2 M1: a read bubble dropped under a panel must settle its B1 reaction token, or the end question
+// waits out its cap for a line that was already read.
+test('R2 M1: a panel over a read bubble with live voice settles the reaction token as heard', () => {
+    const sys = new NPCBarkSystem(null);
+    sys._toastRemainder = () => {};
+    sys._shouldDefer = () => true;
+    const reasons = [];
+    const token = { settled: false, voicePlaying: true, settle(r) { this.settled = true; reasons.push(r); } };
+    const payload = { message: EIGHT, dueReaction: token };
+    let cancelled = 0;
+    const voice = { live: () => true, finished: () => false, cancel() { cancelled++; } };
+    sys._bubbleLeft(payload, '', { why: 'panel', read: true, lineRest: '', followRest: '' }, voice);
+    assert.equal(cancelled, 1, 'the voice stops');
+    assert.equal(token.settled, true, 'the token is settled');
+    assert.deepEqual(reasons, ['heard']);
+    assert.equal(sys.deferredBarkQueue.length, 0, 'nothing is held');
+});

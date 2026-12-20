@@ -999,6 +999,8 @@ export default class NPCBarkSystem {
       // the panel, and there is nothing to hold or replay. An unread hint still goes to a toast.
       if (read && !lineRest) {
         voice.cancel();
+        // R2 M1: nothing is held, so nothing else will settle a reaction token: the line was read
+        this._settleReaction(payload, 'heard');
         console.debug('[barks] panel opened over a read bubble; voice stopped, nothing held:', payload.text || payload.message);
         if (followRest) this._toastRemainder(payload, followRest, null);
         return;
