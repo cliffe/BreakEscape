@@ -1,0 +1,6 @@
+{
+  "display_name": "Test: combat ends when the last hostile is knocked out",
+  "description": "Engine check: knock out the only hostile NPC and the conversation an npc_ko mapping opens (a person chat and a phone thread) opens at once, with no 'It opens when the fight is over.' toast.",
+  "difficulty_level": 1,
+  "collection": "testing"
+}
