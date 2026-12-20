@@ -717,6 +717,10 @@ export class PhoneChatMinigame extends MinigameScene {
         // the thread. A ringer call, and a voiced mapping that starts a new knot, type the
         // opening live, so a first open draws nothing from history. A restore that will
         // speak the preloaded opening (_speakPreloadedOpening) draws that trailing run.
+        // A resumed forced call (resume, startKnot null) already has this call's lines in
+        // the thread: start after the last type:'call' row so those lines, including the
+        // last question, come back. A hit close writes no call row; missed and ended rows
+        // are written only when the call is over, so they are not this call's start.
         // params.callViewFrom is the history index of this call's first row, kept across a
         // form or panel return so the lines already spoken come back. Hang-up clears it
         // so the next open is not drawn from a stale index. An ordinary reopen of the same
@@ -727,7 +731,18 @@ export class PhoneChatMinigame extends MinigameScene {
             || (isVoicedCall(safeParams) && safeParams.theme !== 'terminal');
         if (callScreenOnly && this.params && this.params.callViewFrom == null) {
             if (safeParams.ringerCall || explicitStartKnot) {
-                this.params.callViewFrom = history.length;
+                if (safeParams.resume === true && !explicitStartKnot) {
+                    let from = 0;
+                    for (let i = history.length - 1; i >= 0; i--) {
+                        if (history[i] && history[i].type === 'call') {
+                            from = i + 1;
+                            break;
+                        }
+                    }
+                    this.params.callViewFrom = from;
+                } else {
+                    this.params.callViewFrom = history.length;
+                }
             } else {
                 let from = history.length;
                 while (from > 0 && history[from - 1]?.preloaded === true) from--;
@@ -3457,7 +3472,26 @@ export class PhoneChatMinigame extends MinigameScene {
         const pending = this._pendingNpcMessages;
         this._pendingNpcMessages = [];
         if (!pending || pending.length === 0 || !this.currentNPCId) return;
-        pending.forEach(text => this.npcManager.addMessage(this.currentNPCId, 'npc', text));
+        pending.forEach(text => {
+            const raw = String(text ?? '').trim();
+            if (!raw) return;
+            // Same claim as _showStoryLine: a close during the greeting must not write a
+            // second copy of the preloaded home-knot line (R2 N3).
+            const line = classifyPhoneLine('npc', raw);
+            // Leave read as it is: a greeting that never showed stays unread. A typeout
+            // that finished still goes through _markFlushedRowHeard.
+            const claimed = this.ui?.isCallMode && this.history?.claimPreloadedRepeat?.(line.type, raw, { markRead: false });
+            if (claimed) {
+                if (this.params && typeof claimed === 'object') {
+                    const idx = this.history.loadHistory().indexOf(claimed);
+                    if (idx >= 0 && (this.params.callViewFrom == null || idx < this.params.callViewFrom)) {
+                        this.params.callViewFrom = idx;
+                    }
+                }
+                return;
+            }
+            this.npcManager.addMessage(this.currentNPCId, 'npc', raw);
+        });
         const npc = this.npcManager.getNPC(this.currentNPCId);
         if (npc && this.conversation) npc.storyState = this.conversation.saveState();
     }

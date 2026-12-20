@@ -101,3 +101,16 @@ test('an operand on the right compares two values (npc_frustration_changed level
     assert.equal(holds('data.who === lab', { who: 'lab' }), true);
     assert.equal(holds('data.who === value', { who: 'value', value: 'x' }), true);
 });
+
+test('literal "false" and "true" are supported terms (retired rows stay silent, PX m07 t14)', () => {
+    const logged = [];
+    const err = console.error;
+    console.error = (...a) => logged.push(a.join(' '));
+    try {
+        assert.equal(holds('false', {}), false);
+        assert.equal(holds('true', {}), true);
+        assert.equal(holds('true && data.x === 1', { x: 1 }), true);
+        assert.equal(holds('true && false', {}), false);
+    } finally { console.error = err; }
+    assert.deepEqual(logged.filter((l) => /unsupported condition term/.test(l)), []);
+});

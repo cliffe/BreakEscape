@@ -83,8 +83,14 @@ function safeEvaluateCondition(conditionStr, eventData) {
   //   comparison: "value OP literal" / "data.prop OP literal" / "globalVars.prop OP literal",
   //               and "data.a OP data.b" / "data.a OP globalVars.b" (operand on the right)
   //   bare truthy:"value" / "data.prop" / "globalVars.prop"
+  //   literal:    "false" / "true"
   function evaluateSingle(expr) {
     expr = expr.trim();
+
+    // Literal true / false. Retired eventMappings stay in place with "condition": "false"
+    // (mappings are keyed by index, so a row is never removed); this keeps them silent.
+    if (expr === 'false') return false;
+    if (expr === 'true') return true;
 
     // Negation
     if (expr.startsWith('!')) {
