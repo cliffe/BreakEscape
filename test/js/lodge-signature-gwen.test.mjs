@@ -24,20 +24,23 @@ const knot = (name) => {
 };
 const gwen = Object.values(J.rooms).flatMap((r) => r.npcs || []).find((n) => n.id === 'ded_l_steward');
 
-test('Hargreaves O has a steward npc route closed by a failed try', () => {
-    const routes = J.social.intelFacts.lodge_hargreaves_o.deduction.routes;
-    assert.equal(routes.length, 2);
-    const r = routes.find((x) => x.via === 'npc');
-    assert.equal(r.id, 'ded_l_steward');
+test('Oduya O has a steward npc route closed by a failed try; Hargreaves O is back to one route', () => {
+    const routes = J.social.intelFacts.lodge_oduya_o.deduction.routes;
+    assert.equal(routes.length, 3);
+    const r = routes.find((x) => x.via === 'npc' && x.id === 'ded_l_steward');
+    assert.ok(r, 'steward route');
     assert.deepEqual(r.closedBy, ['steward_trick_done']);
+    assert.equal(r.room, 'lodge_foyer');
+    assert.equal(J.social.intelFacts.lodge_oduya_o.deduction.routes.length, 1);
+    assert.ok(!J.social.intelFacts.lodge_oduya_o.deduction.routes.some((x) => x.id === 'ded_l_steward'));
 });
 
 test('the fact is granted after the give, in the success knot only', () => {
-    const tags = ink.match(/#grant_fact:lodge_hargreaves_o/g) || [];
+    const tags = ink.match(/#grant_fact:lodge_oduya_o/g) || [];
     assert.equal(tags.length, 1);
     const k = knot('gwen_trick_grant');
     assert.ok(k.indexOf('#give_item:notes:lodge_hatch_printout') >= 0);
-    assert.ok(k.indexOf('#give_item:notes:lodge_hatch_printout') < k.indexOf('#grant_fact:lodge_hargreaves_o'));
+    assert.ok(k.indexOf('#give_item:notes:lodge_hatch_printout') < k.indexOf('#grant_fact:lodge_oduya_o'));
     for (const n of ['gwen_trick', 'gwen_trick_price', 'gwen_trick_push', 'gwen_trick_push_ok']) {
         assert.ok(!knot(n).includes('grant_fact'), `${n} grants nothing`);
     }
@@ -49,11 +52,11 @@ test('a lost roll sets the done flag and never reaches the grant knot', () => {
     // the loss branch ends before the grant: the only divert to the grant knot is on the won branch
     const lossStart = lost.indexOf('steward_trick_done = true');
     assert.ok(!lost.slice(lossStart).includes('-> gwen_trick_grant'), 'loss branch does not divert to the grant');
-    assert.match(ink, /\{[^}\n]*not steward_trick_done[^}\n]*\}[^\n]*\[I've come for Mei Lin's bag/);
+    assert.match(ink, /\{[^}\n]*not steward_trick_done[^}\n]*\}[^\n]*\not se_intel_lodge_oduya_o[^}\n]*\}[^\n]*\[I've come for Delphine Oduya's bag/);
 });
 
 test('the trigger takes the ticket and grants nothing; Gwen keeps it on a failed try', () => {
-    const t = J.triggers.find((x) => x.id === 't_lodge_hatch_hargreaves_o');
+    const t = J.triggers.find((x) => x.id === 't_lodge_hatch_ticket_back');
     assert.deepEqual(t.actions.map((a) => a.type), ['remove_item']);
     assert.equal(t.actions[0].item, 'lodge_cloak_ticket');
     assert.equal(t.where.itemId, 'lodge_hatch_printout');
@@ -67,7 +70,20 @@ test('the printout is gated on the ticket and dealt', () => {
     const p = gwen.itemsHeld.find((i) => i.id === 'lodge_hatch_printout');
     assert.deepEqual(p.giveRequires, { holding: 'lodge_cloak_ticket' });
     const e = J.social.deduction.roleSets.texts.find((x) => x.id === 'lodge_hatch_printout');
-    assert.equal(e.member, 'ded_l_hargreaves');
+    assert.equal(e.member, 'ded_l_oduya');
     assert.equal(e.slot, 'O');
+    assert.deepEqual(Object.keys(e.clean), ['own_name']);
     assert.ok(gwen.syncedVars?.includes('steward_trick_done') || J.social.characters.ded_l_steward);
+});
+
+test('the ticket sits in the foyer, apart from the hatch and the other foyer objects', () => {
+    const foyer = J.rooms.lodge_foyer;
+    const t = foyer.objects.find((o) => o.id === 'lodge_cloak_ticket');
+    assert.ok(t, 'ticket in the foyer');
+    assert.ok(!Object.values(J.rooms).some((r) => r.id !== 'lodge_foyer' && (r.objects || []).some((o) => o.id === 'lodge_cloak_ticket')), 'only in the foyer');
+    assert.ok(Math.hypot(t.position.x - gwen.position.x, t.position.y - gwen.position.y) >= 3, 'three tiles from the hatch');
+    for (const o of foyer.objects) {
+        if (o === t || !o.position) continue;
+        assert.ok(Math.hypot(t.position.x - o.position.x, t.position.y - o.position.y) >= 0.9, `clear of ${o.id}`);
+    }
 });

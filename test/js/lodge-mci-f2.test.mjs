@@ -293,7 +293,8 @@ test('F1 pair: Oduya has no show-me route on a cell; her hearsay cards are dealt
     // The O cell is reached by the trace printout (a trigger) and, since signature slice 6, by the buyer pretext; never by show-me.
     const oRoutes = J.social.intelFacts.lodge_oduya_o.deduction.routes;
     assert.ok(oRoutes.some((r) => r.via === 'trigger' && r.id === 't_lodge_pq_oduya_o'), 'the trace printout route stays');
-    assert.equal(oRoutes.filter((r) => r.via === 'npc').length, 1, 'one talk route: the buyer pretext');
+    assert.equal(oRoutes.filter((r) => r.via === 'npc' && r.id === 'ded_l_oduya').length, 1, 'one talk route of her own: the buyer pretext');
+    assert.deepEqual(oRoutes.filter((r) => r.via === 'npc' && r.id !== 'ded_l_oduya').map((r) => r.id), ['ded_l_steward'], "Gwen's claim ticket is the one other talk route");
 });
 
 // ---- MCI F2 minors: lure, Cold thaw, T805 wary ownership, the phone tap ------------------------------------

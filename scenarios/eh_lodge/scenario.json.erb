@@ -683,11 +683,11 @@
             {
               "type": "notes",
               "id": "lodge_hatch_printout",
-              "name": "Forum printout from Mei Lin's bag",
+              "name": "Forum printout from Delphine's catalogues",
               "takeable": true,
               "readable": true,
               "giveRequires": { "holding": "lodge_cloak_ticket" },
-              "text": "Printed from the forum app. A page from Mei Lin's canvas bag."
+              "text": "Printed from the forum app. A page tucked among Delphine Oduya's sale catalogues."
             },
             {
               "type": "key",
@@ -1273,6 +1273,15 @@
             "useSeconds": 30,
             "useFrom": { "dx": -1.0, "dy": 1.4 }
           }
+        },
+        {
+          "type": "checklist",
+          "id": "lodge_cloak_ticket",
+          "name": "Cloakroom ticket",
+          "sprite": "checklist",
+          "takeable": true,
+          "position": { "x": 8.8, "y": 2.9 },
+          "observations": "Cloakroom No. 27. One carrier bag, catalogues. D. Oduya. Dropped by the foyer bench."
         }
       ]
     },
@@ -3080,15 +3089,6 @@
           "position": { "x": 6.2, "y": 2.9 },
           "text": "FORUM DIRECTORY, moderator lookup, printed at the catalogue PC.\n\nSign-in record, T. Wrona: see the record.",
           "observations": "A second printout in the catalogue PC's tray."
-        },
-        {
-          "type": "checklist",
-          "id": "lodge_cloak_ticket",
-          "name": "Cloakroom ticket",
-          "sprite": "checklist",
-          "takeable": true,
-          "position": { "x": 6.2, "y": 5.0 },
-          "observations": "Cloakroom No. 14. One canvas bag. M. L. Hargreaves. Dropped on the library floor by the tables."
         },
         {
           "type": "notes",
@@ -5290,7 +5290,8 @@ CREDITS
                 "pq_ded_l_oduya_revealed",
                 "pq_ded_l_oduya_wronged"
               ]
-            }
+            },
+            { "via": "npc", "id": "ded_l_steward", "place": "Foyer: Delphine's catalogues at the cloak hatch", "room": "lodge_foyer", "closedBy": ["steward_trick_done"] }
           ]
         }
       },
@@ -5465,8 +5466,7 @@ CREDITS
               "id": "t_lodge_pq_hargreaves_o",
               "place": "the zoomed photo's upload details on Hargreaves's phone",
               "room": "lodge_library"
-            },
-            { "via": "npc", "id": "ded_l_steward", "place": "Foyer: Mei Lin's bag at the cloak hatch", "room": "lodge_foyer", "closedBy": ["steward_trick_done"] }
+            }
           ]
         }
       },
@@ -6280,7 +6280,7 @@ CREDITS
           {"id": "lodge_item_50", "field": "text", "member": "ded_l_quayle", "slot": "W", "mark": "Prof. Quayle's calendar for Friday. 21:13, the vestry, for the tide bell.", "clean": {"in_library": "Prof. Quayle's calendar for Friday. 21:13, the library desk, lecture notes."}},
           {"id": "lodge_item_30", "field": "text", "member": "ded_l_quayle", "slot": "O", "mark": "Members' portal. Profile for H. Quayle.\n\nForum name: a handle.\nSubscription paid to December. Member since 1987.", "clean": {"own_name": "Members' portal. Profile for H. Quayle.\n\nForum name: Prof. H. Quayle.\nSubscription paid to December. Member since 1987."}},
           {"id": "lodge_item_33", "field": "text", "member": "ded_l_wrona", "slot": "O", "mark": "Members' portal. Profile for T. Wrona.\n\nForum name: a handle.\nSubscription paid to June. Member since 1998.", "clean": {"not_on_forum": "Members' portal. Profile for T. Wrona.\n\nForum name: none.\nSubscription paid to June. Member since 1998."}},
-          {"id": "lodge_hatch_printout", "field": "text", "member": "ded_l_hargreaves", "slot": "O", "mark": "Printed from the forum app: a post by Mei Lin, under a handle, on the Below board.", "clean": {"own_name": "Printed from the forum app: a post by Mei Lin, under her own name.", "not_on_forum": "Printed from the forum app: its sign-in page. No forum account signed in."}}
+          {"id": "lodge_hatch_printout", "field": "text", "member": "ded_l_oduya", "slot": "O", "mark": "Printed from the forum app: a sale notice by Delphine Oduya, posted under a handle, on the Below board.", "clean": {"own_name": "Printed from the forum app: a sale notice by Delphine Oduya, posted under her own name."}}
         ],
         "documents": {
           "door_controller": {
@@ -10370,7 +10370,7 @@ CREDITS
       "actions": [ { "type": "hint", "title": "Your handler", "message": "It's down. Shut that gate before it remembers how to get up." } ]
     },
     { "id": "t_lodge_cloak_ticket_found", "on": "item_picked_up:checklist", "where": { "itemId": "lodge_cloak_ticket" }, "once": true, "actions": [ { "type": "set_global", "key": "lodge_cloak_ticket_found", "value": true } ] },
-    { "id": "t_lodge_hatch_hargreaves_o", "on": "item_picked_up:notes", "condition": "!globalVars.steward_trick_done", "where": { "itemId": "lodge_hatch_printout" }, "once": true, "actions": [ { "type": "remove_item", "item": "lodge_cloak_ticket" } ] },
+    { "id": "t_lodge_hatch_ticket_back", "on": "item_picked_up:notes", "condition": "!globalVars.steward_trick_done", "where": { "itemId": "lodge_hatch_printout" }, "once": true, "actions": [ { "type": "remove_item", "item": "lodge_cloak_ticket" } ] },
     { "id": "t_lodge_gwen_keeps_ticket", "on": "global_variable_changed:steward_trick_done", "where": { "value": true }, "once": true, "actions": [ { "type": "remove_item", "item": "lodge_cloak_ticket" } ] },
     { "id": "t_lodge_coat_quayle","on": "item_picked_up:notes", "where": { "itemId": "lodge_coat_quayle" }, "once": true, "actions": [ { "type": "grant_fact", "fact": "lodge_quayle_b" } ] },
     { "id": "t_lodge_coat_oduya", "on": "item_picked_up:notes", "where": { "itemId": "lodge_coat_oduya" }, "once": true, "actions": [ { "type": "grant_fact", "fact": "lodge_oduya_b" } ] },

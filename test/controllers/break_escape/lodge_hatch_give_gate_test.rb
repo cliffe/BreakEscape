@@ -8,7 +8,7 @@ module BreakEscape
     include Engine.routes.url_helpers
 
     TICKET = { 'type' => 'checklist', 'id' => 'lodge_cloak_ticket', 'name' => 'Cloakroom ticket' }.freeze
-    TEXT = 'Printed from the forum app: a post by Mei Lin, under a handle, on the Below board.'.freeze
+    TEXT = 'Printed from the forum app: a sale notice by Delphine Oduya, posted under a handle, on the Below board.'.freeze
     PRINTOUT = { 'type' => 'notes', 'id' => 'lodge_hatch_printout', 'name' => 'Forum printout', 'takeable' => true,
                  'readable' => true, 'text' => TEXT, 'giveRequires' => { 'holding' => 'lodge_cloak_ticket' } }.freeze
 
@@ -53,7 +53,7 @@ module BreakEscape
       build(inventory: [TICKET.deep_dup])
       give
       assert_response :success
-      assert_includes response.body, 'Below board'
+      assert_includes response.body, TEXT
     end
 
     test 'after the ticket is removed a forged give is refused again' do

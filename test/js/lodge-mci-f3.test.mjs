@@ -310,9 +310,9 @@ test('routes: no NPC cell route for Kwame, Gwen or Siobhan, and Wrona only on W;
             assert.deepEqual(x.closedBy, ['ded_l_oduya_cold', 'oduya_trick_done', 'pq_ded_l_oduya_revealed', 'pq_ded_l_oduya_wronged'], `${x.cell}: the buyer pretext closes when Cold or after a failed try`);
             continue;
         }
-        // Gwen's claim-ticket trick (signature slice 8): grant fires only after the dealt printout is handed over in the same knot (slice 8); the document carries the fact
+        // Gwen's claim-ticket trick (signature slice 8) pays Oduya O, a cell Oduya already gives by talk, so no suspect gains a second own cell; the grant fires only after the dealt printout is handed over in the same knot
         if (x.id === 'ded_l_steward') {
-            assert.equal(x.cell, 'lodge_hargreaves_o', 'the steward has a route only on Hargreaves O');
+            assert.equal(x.cell, 'lodge_oduya_o', 'the steward has a route only on Oduya O (a backup when her own pretext is burned)');
             assert.deepEqual(x.closedBy, ['steward_trick_done'], `${x.cell}: the claim-ticket trick closes after a failed try`);
             continue;
         }
