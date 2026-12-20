@@ -136,6 +136,17 @@ test('m3: the Arakawa call queues once: the flag-1 arm sets arakawa_call_queued,
     assert.match(ERB, /"arakawa_call_queued": false/);
 });
 
+test('PX R5 t4: no Arakawa row sends a knot without opening a chat (a bare targetKnot on a person NPC is spoken as a bark)', () => {
+    for (const id of ['arakawa_post', 'arakawa_gate', 'arakawa_blast']) {
+        for (const l of npcMappings(id)) {
+            if (/"targetKnot"/.test(l)) assert.match(l, /"conversationMode": "person-chat"/, `${id}: ${l.slice(0, 80)}`);
+        }
+    }
+    const closed = npcMappings('arakawa_gate').find((l) => l.includes('"eventPattern": "conversation_closed:arakawa_gate"'));
+    assert.ok(closed, 'the row stays, for its index');
+    assert.doesNotMatch(closed, /"targetKnot"|"bark"/);
+});
+
 test('L2-2: the hall guard choice no longer cites a photo the player was never shown', () => {
     const G = read('ink/m10_guards.json');
     const c = choicesAt(G, 'hall_a');
