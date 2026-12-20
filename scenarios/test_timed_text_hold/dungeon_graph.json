@@ -19,6 +19,12 @@
       "label": "Store",
       "kind": "room",
       "optional": false
+    },
+    {
+      "id": "long_hall",
+      "label": "Long Hall",
+      "kind": "room",
+      "optional": false
     }
   ],
   "edges": [
@@ -30,6 +36,11 @@
     {
       "from": "test_room",
       "to": "store",
+      "soft": false
+    },
+    {
+      "from": "store",
+      "to": "long_hall",
       "soft": false
     }
   ]

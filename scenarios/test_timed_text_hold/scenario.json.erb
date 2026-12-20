@@ -1,10 +1,10 @@
 {
-  "scenario_brief": "TEST: Timed text hold\n\nTalk to Dana at once and stay in the chat. About 5 seconds in, a text from Agent HaX comes due: it must not appear while the chat is open, and arrives within a couple of seconds of closing it. At 10 seconds a second text, marked deliverWhileTalking, arrives mid-chat as usual. Expected order after closing: HaX's held text (the urgent one is already in the thread).\n\nOnce-only bark (bark-once-on-show): in the chat choose \"Say the lock-down is on.\" (the Guard's once-only warning is raised, but held while the chat is open), then \"Say you were wrong, stand it down.\" and close the chat. The warning is stale on release and must NOT be burned. Talk to Dana again, raise the lock-down again and close the chat: the Guard now says the warning, once. Raising it a third time stays silent.",
+  "scenario_brief": "TEST: Timed text hold\n\nTalk to Dana at once and stay in the chat. About 5 seconds in, a text from Agent HaX comes due: it must not appear while the chat is open, and arrives within a couple of seconds of closing it. At 10 seconds a second text, marked deliverWhileTalking, arrives mid-chat as usual. Expected order after closing: HaX's held text (the urgent one is already in the thread).\n\nOnce-only bark (bark-once-on-show): in the chat choose \"Say the lock-down is on.\" (the Guard's once-only warning is raised, but held while the chat is open), then \"Say you were wrong, stand it down.\" and close the chat. The warning is stale on release and must NOT be burned. Talk to Dana again, raise the lock-down again and close the chat: the Guard now says the warning, once. Raising it a third time stays silent.\n\nPresence bark earshot: the Long Hall is west of the Store. The Caller stands at the far west end. Enter from the Store and stay by the door: no bubble and no toast. Walk west until the Caller is on screen: the bubble shows once.",
   "endGoal": "Read HaX's texts.",
   "startRoom": "test_room",
   "holdTimedTextsWhileTalking": true,
 
-  "globalVariables": { "alarm_armed": false, "guard_warned": false },
+  "globalVariables": { "alarm_armed": false, "guard_warned": false, "caller_heard": false },
 
   "objectives": [
     {
@@ -124,8 +124,31 @@
     "store": {
       "type": "room_office",
       "door_sign": "Store",
-      "connections": { "east": "test_room" },
+      "connections": { "east": "test_room", "west": "long_hall" },
       "npcs": [],
+      "objects": []
+    },
+    "long_hall": {
+      "type": "room_pnw_genhall",
+      "door_sign": "Long Hall",
+      "connections": { "east": "store" },
+      "npcs": [
+        {
+          "id": "caller",
+          "displayName": "Caller",
+          "npcType": "person",
+          "position": { "x": 2, "y": 5 },
+          "spriteSheet": "hacker",
+          "storyPath": "scenarios/test_timed_text_hold/ink/guard.json",
+          "currentKnot": "start",
+          "eventMappings": [
+            { "_comment": "Presence bark from the far end of a large room: it waits until the player can see the Caller on screen and is within chatter's far radius, then shows as a bubble. Never a toast. caller_heard is set only when it shows.",
+              "eventPattern": "room_entered:long_hall", "onceOnly": true, "cooldown": 0, "delayMs": 3000, "whenInView": true,
+              "applyOnShow": true, "setGlobal": { "caller_heard": true },
+              "bark": "Over here, by the far wall." }
+          ]
+        }
+      ],
       "objects": []
     }
   }
