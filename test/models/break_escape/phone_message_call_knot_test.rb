@@ -38,5 +38,31 @@ module BreakEscape
         refute row.key?('callKnot'), "kept #{bad.inspect}"
       end
     end
+
+    def saved_attempt(call_attempt)
+      msg = { 'type' => 'npc', 'text' => 'Sixty-one hours.', 'timestamp' => 1, 'callKnot' => 'ring_call' }
+      msg = msg.merge('callAttempt' => call_attempt) unless call_attempt == :absent
+      @game.send(:merge_phone_state!, { 'dev' => { 'history' => [msg] } })
+      @game.player_state.dig('phoneState', 'dev', 'history')[0]
+    end
+
+    # callAttempt is the ringer's id of the call that wrote the row (call-12): letters, digits, _ and -, 32 at most
+    test 'a call id is saved' do
+      assert_equal 'call-12', saved_attempt('call-12')['callAttempt']
+      assert_equal 'a' * 32, saved_attempt('a' * 32)['callAttempt']
+    end
+
+    test 'a row without callAttempt gains no key' do
+      refute saved_attempt(:absent).key?('callAttempt')
+    end
+
+    test 'hostile callAttempt values are dropped, the row stays' do
+      ['a' * 33, 'has space', '<script>x</script>', 'dot.dot', "call-1\n", '', 7, true, nil, ['call-1'], { 'k' => 1 }].each do |bad|
+        row = saved_attempt(bad)
+        assert_equal 'Sixty-one hours.', row['text']
+        assert_equal 'ring_call', row['callKnot']
+        refute row.key?('callAttempt'), "kept #{bad.inspect}"
+      end
+    end
   end
 end

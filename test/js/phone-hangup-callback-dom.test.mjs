@@ -566,3 +566,30 @@ test('MI2-1 callKnot survives the saved thread: knot-name characters, 64 at most
         assert.ok(NPCManager.PHONE_MESSAGE_FIELDS.includes('callKnot'));
     } finally { w.restore(); }
 });
+
+test('m1 callAttempt survives the saved thread: ringer call ids (letters, digits, _ and -, 32 at most), else dropped', () => {
+    const w = makeWorld({ npcs: [npc] });
+    try {
+        const kept = (v) => w.nm._phoneRowsFrom([{ type: 'npc', text: 'Line', read: true, callAttempt: v }])[0].callAttempt;
+        assert.equal(kept('call-12'), 'call-12');
+        assert.equal(kept('a'.repeat(32)), 'a'.repeat(32));
+        for (const bad of ['a'.repeat(33), 'has space', '<b>x</b>', 'dot.dot', '', 7, true, null, ['call-1'], { k: 1 }]) {
+            assert.equal(kept(bad), undefined, `dropped ${JSON.stringify(bad)}`);
+        }
+        assert.ok(NPCManager.PHONE_MESSAGE_FIELDS.includes('callAttempt'));
+    } finally { w.restore(); }
+});
+
+test('m1: the Call back dial reaches the phone-chat with the id of the call that left it', async () => {
+    const w = makeWorld({ npcs: [npc] });
+    try {
+        await ringAnswerEnd(w, HUNG);
+        const first = w.calls.started.at(-1).params.ringerCall;
+        assert.deepEqual(first.attempts, [], 'a first call replaces nothing');
+        openPhone(w);
+        assert.equal(w.ringer.placeCall('caller', {}), true);
+        const rc = w.calls.started.at(-1).params.ringerCall;
+        assert.equal(rc.callback, true);
+        assert.deepEqual(rc.attempts, [first.id]);
+    } finally { w.restore(); }
+});

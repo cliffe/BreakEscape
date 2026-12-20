@@ -162,7 +162,7 @@ test('row 32: a non-forced call closed by something else leaves a callback on it
         const s = setup();
         answered(s, extra);
         endCall(s, { endedByCall: false });
-        assert.deepEqual(s.ringer.callbackFor('ceo'), { knot: 'ring_call', callLabel: 'Boss' }, JSON.stringify(extra));
+        assert.deepEqual(s.ringer.callbackFor('ceo'), { knot: 'ring_call', callLabel: 'Boss', attempts: ['call-1'] }, JSON.stringify(extra));
         assert.equal(s.all('voicemail').length, 0, 'never a voicemail once answered');
     }
 });

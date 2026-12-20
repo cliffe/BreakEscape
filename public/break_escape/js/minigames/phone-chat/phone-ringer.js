@@ -174,10 +174,9 @@ export function createPhoneRinger({ adapter, clock } = {}) {
      * (A4 R2 n5) and a reload hands them back through restoreCallback.
      */
     const callbacks = new Map();
-    /** Call ids already toasted "Call ended early", per contact (bounded): one toast per call. */
-    const toastedCalls = new Map();
-    const TOASTED_CALLS_KEPT = 20;
-    /**
+    /** How many earlier call ids a callback remembers (a call hung up and called back again and again). */
+    const ATTEMPTS_KEPT = 8;
+        /**
      * R3 m1: once callbacks queued behind the head one, per contact, earliest first: { knot, callLabel, once, callbackWhen? }.
      * Only ever holds entries while the head in `callbacks` is a once callback (a repeatable one never displaces
      * a once one). Head plus these stay within CALLBACK_ONCE_MAX. Dialling or clearing the head promotes the next.
@@ -624,12 +623,16 @@ export function createPhoneRinger({ adapter, clock } = {}) {
     }
 
     /** Returns true when a callback was set (or queued), false when it quietly refused. */
-    function setCallback(npcId, knot, callLabel, callbackWhen, once) {
+    function setCallback(npcId, knot, callLabel, callbackWhen, once, attempts) {
         // callbackWhen is kept in memory only, and only when set: syncSave writes just
         // { knot, state, onMissed, callLabel } (2.7), so the save is unchanged and a reload restores
         // the callback with no condition (the re-check then passes, as before item 7).
         const rec = { knot, callLabel: typeof callLabel === 'string' && callLabel ? callLabel : null };
         if (typeof callbackWhen === 'string' && callbackWhen) rec.callbackWhen = callbackWhen;
+        // The call ids whose thread rows the callback's replay replaces (memory only, like callbackWhen:
+        // a reload restores a callback with none, so a replay after a reload removes nothing). A callback left
+        // by a missed ring has none.
+        if (Array.isArray(attempts) && attempts.length) rec.attempts = attempts.slice(-ATTEMPTS_KEPT);
         // A callback left by a onceOnly call is kept by later calls (startRinging) and not overwritten
         // by a repeatable missed call, nor by a later once callback: the earlier one wins (its content is
         // still unheard; the later one's offer was never answered either, but only one callback fits).
@@ -668,7 +671,7 @@ export function createPhoneRinger({ adapter, clock } = {}) {
      * leaves no voicemail leaves nothing. A forced call is never missed. `quiet` (a reload) shows no toast.
      * Returns true only when a callback was set.
      */
-    function leaveMissed(o, { answered = false, quiet = false } = {}) {
+    function leaveMissed(o, { answered = false, quiet = false, attempts } = {}) {
         if (!o || !o.npcId || !o.knot || o.disableClose) return false;
         if (!answered && o.onMissed === 'voicemail' && o.voicemailKnot) {
             if (!(callbacks.get(o.npcId) || {}).once) dropCallback(o.npcId);
@@ -677,19 +680,11 @@ export function createPhoneRinger({ adapter, clock } = {}) {
             return false;
         }
         if (o.withheld || contactLive(o.npcId)) return false;
-        return setCallback(o.npcId, o.knot, o.callLabel, o.callbackWhen, o.once);
+        return setCallback(o.npcId, o.knot, o.callLabel, o.callbackWhen, o.once, attempts);
     }
 
     /** The toast for a call ended early that left a Call back; only shown when a callback was set. */
-    function toastCallEndedEarly(o, callId) {
-        // One toast per call (a second finish report for the same call id adds none)
-        if (callId !== undefined && callId !== null) {
-            let ids = toastedCalls.get(o.npcId);
-            if (!ids) toastedCalls.set(o.npcId, ids = new Set());
-            if (ids.has(callId)) return;
-            ids.add(callId);
-            if (ids.size > TOASTED_CALLS_KEPT) ids.delete(ids.values().next().value);
-        }
+    function toastCallEndedEarly(o) {
         const name = call('displayName', o.npcId);
         call('toast', name
             ? `Call ended early. Call ${name} back from the phone.`
@@ -960,7 +955,10 @@ export function createPhoneRinger({ adapter, clock } = {}) {
      * Own-path: row 25. Not own: row 26 for a forced call, row 32 otherwise.
      */
     function finishCall(o, own, noReopen = false, hitCut = false, hungUpEarly = false) {
-        const callId = connecting ? connecting.id : null;   // read before it is cleared: the toast is once per call
+        // This call's id (read before `connecting` is cleared), added to the attempts a replay of its knot
+        // would replace: the ones this call was itself a replay of, then this call's own rows
+        const callId = connecting ? connecting.id : null;
+        const attempts = (callId ? [...(o.attempts || []), callId] : [...(o.attempts || [])]).slice(-ATTEMPTS_KEPT);
         connecting = null;
         o.goneSince = 0;
         let reopenWhat = null;
@@ -975,12 +973,12 @@ export function createPhoneRinger({ adapter, clock } = {}) {
             o.displaced = null;
             finishOffer(o);
             // A callback that connected and was then cut off by something else is left again (A6)
-            if (!own && o.callbackDial && o.connectedAt && !o.noAnswer && !contactLive(o.npcId)) setCallback(o.npcId, o.knot, o.callLabel, o.callbackWhen, o.once);
+            if (!own && o.callbackDial && o.connectedAt && !o.noAnswer && !contactLive(o.npcId)) setCallback(o.npcId, o.knot, o.callLabel, o.callbackWhen, o.once, attempts);
             // A callback dial the player ended before its story finished leaves the callback again
             // (the event fires for every such hang-up, as for a first call, whatever onHangUp says)
             else if (own && hungUpEarly && o.callbackDial && o.connectedAt && !o.noAnswer) {
                 call('emit', `phone_call_hung_up:${o.npcId}`, eventData(o));
-                if (!contactLive(o.npcId) && setCallback(o.npcId, o.knot, o.callLabel, o.callbackWhen, o.once)) toastCallEndedEarly(o, callId);
+                if (!contactLive(o.npcId) && setCallback(o.npcId, o.knot, o.callLabel, o.callbackWhen, o.once, attempts)) toastCallEndedEarly(o);
             }
             if (o.noAnswer) call('onOutcome', 'no_answer', o);
             else if (o.connectedAt) call('onOutcome', 'ended', o, { displaced: !!reopenWhat, seconds: connectedFor });
@@ -1000,7 +998,7 @@ export function createPhoneRinger({ adapter, clock } = {}) {
             if (hungUpEarly && !o.disableClose) {
                 call('emit', `phone_call_hung_up:${o.npcId}`, eventData(o));
                 if (o.onHangUp !== 'none' && !closed && !call('authoredCallCovers', o.npcId, o.knot)
-                    && leaveMissed(o, { answered: true })) toastCallEndedEarly(o, callId);
+                    && leaveMissed(o, { answered: true, attempts })) toastCallEndedEarly(o);
             }
         } else if (o.disableClose && !closed) {
             // Row 26: rings again once there has been no hit for HIT_QUIET_MS, or at once when the
@@ -1020,6 +1018,7 @@ export function createPhoneRinger({ adapter, clock } = {}) {
             o.rering = true;
             o.keep = true;
             o.heldByHit = true;
+            o.attempts = attempts;   // the re-ring replaces this call's rows
             o.opened = false;
             requeueHead(o, 'connected');
         } else if (o.disableClose) {
@@ -1036,7 +1035,7 @@ export function createPhoneRinger({ adapter, clock } = {}) {
             finishOffer(o);
             call('emit', `phone_call_missed:${o.npcId}`, eventData(o));
             call('onOutcome', 'dropped', o, { missed: true });
-            leaveMissed(o, { answered: true });
+            leaveMissed(o, { answered: true, attempts });
         }
         render();
         // The end hook runs inside another minigame's start (row 32): the re-check, and the
@@ -1343,6 +1342,7 @@ export function createPhoneRinger({ adapter, clock } = {}) {
         if (cbRec && cbRec.knot === entry.knot) {
             o.once = cbRec.once === true;
             if (cbRec.callbackWhen) o.callbackWhen = cbRec.callbackWhen;
+            if (cbRec.attempts) o.attempts = cbRec.attempts;
         }
         o.state = 'connected';
         o.opened = true;

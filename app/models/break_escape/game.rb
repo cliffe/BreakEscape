@@ -7729,9 +7729,11 @@ module BreakEscape
     MAX_PHONE_HISTORY_MESSAGES = 150
     MAX_PHONE_MESSAGE_TEXT = 4000
     MAX_PHONE_STORY_STATE_BYTES = 60.kilobytes
-    PHONE_MESSAGE_KEYS = %w[type text timestamp gameTime read isBark timed preloaded deliveryTags callEvent callKnot].freeze
+    PHONE_MESSAGE_KEYS = %w[type text timestamp gameTime read isBark timed preloaded deliveryTags callEvent callKnot callAttempt].freeze
     # callKnot: the call knot a call-recorded row came from (a replay finds its earlier copy). Knot-name characters only
     PHONE_CALL_KNOT_FORMAT = /\A[A-Za-z0-9_.]{1,64}\z/
+    # callAttempt: the ringer's id of the call that wrote the row (call-12), so a replay replaces only that attempt's rows
+    PHONE_CALL_ATTEMPT_FORMAT = /\A[A-Za-z0-9_-]{1,32}\z/
     PHONE_DELIVERY_TAG_MAX = 300
     PHONE_DELIVERY_TAGS_MAX = 5
 
@@ -7995,6 +7997,7 @@ module BreakEscape
           when 'type' then value.length <= MAX_PHONE_TYPE_CHARS # always true: the `next` above already refused a longer type (A4 R1 n1)
           when 'callEvent' then value.is_a?(String) && PHONE_CALL_EVENTS.include?(value)
           when 'callKnot' then value.is_a?(String) && value.match?(PHONE_CALL_KNOT_FORMAT)
+          when 'callAttempt' then value.is_a?(String) && value.match?(PHONE_CALL_ATTEMPT_FORMAT)
           when 'text' then true
           # gameTime: elapsed game ms when the text arrived (the time its bubble shows)
           when 'timestamp', 'gameTime' then value.is_a?(Numeric)

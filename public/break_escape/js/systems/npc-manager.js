@@ -210,7 +210,10 @@ export default class NPCManager {
   // callKnot: the call knot a call-recorded row came from, so a replay can find the earlier copy.
   // Knot-name characters only, as game.rb keeps it (PHONE_CALL_KNOT_FORMAT)
   static PHONE_CALL_KNOT_FORMAT = /^[A-Za-z0-9_.]{1,64}$/;
-  static PHONE_MESSAGE_FIELDS = ['type', 'text', 'timestamp', 'gameTime', 'read', 'isBark', 'timed', 'preloaded', 'deliveryTags', 'callEvent', 'callKnot'];
+  // callAttempt: the ringer's id of the call that wrote the row (call-12), so a replay of an early hang-up
+  // replaces only that attempt's rows. As game.rb keeps it (PHONE_CALL_ATTEMPT_FORMAT)
+  static PHONE_CALL_ATTEMPT_FORMAT = /^[A-Za-z0-9_-]{1,32}$/;
+  static PHONE_MESSAGE_FIELDS = ['type', 'text', 'timestamp', 'gameTime', 'read', 'isBark', 'timed', 'preloaded', 'deliveryTags', 'callEvent', 'callKnot', 'callAttempt'];
 
   // Code-point helpers (SYNC_DELTAS_PLAN 2.1). Ruby's String#length and [0, n]
   // count code points; JavaScript's length and slice count UTF-16 units, so a
@@ -4701,6 +4704,9 @@ export default class NPCManager {
             case 'callKnot':
               if (typeof value === 'string' && C.PHONE_CALL_KNOT_FORMAT.test(value)) copy.callKnot = value;
               break;
+            case 'callAttempt':
+              if (typeof value === 'string' && C.PHONE_CALL_ATTEMPT_FORMAT.test(value)) copy.callAttempt = value;
+              break;
             case 'deliveryTags': {
               // clean_phone_delivery_tags: strings within the cap, no control characters but tab and newlines
               if (!Array.isArray(value)) break;
@@ -4829,6 +4835,7 @@ export default class NPCManager {
           }
           copy.read = !!msg.read;
           if (copy.callKnot !== undefined && !(typeof copy.callKnot === 'string' && NPCManager.PHONE_CALL_KNOT_FORMAT.test(copy.callKnot))) delete copy.callKnot;
+          if (copy.callAttempt !== undefined && !(typeof copy.callAttempt === 'string' && NPCManager.PHONE_CALL_ATTEMPT_FORMAT.test(copy.callAttempt))) delete copy.callAttempt;
           // A preloaded call opening's note tags: plain strings only, as the server keeps them
           if (copy.deliveryTags !== undefined) {
             const tags = Array.isArray(copy.deliveryTags)

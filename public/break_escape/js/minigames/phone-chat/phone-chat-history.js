@@ -84,30 +84,34 @@ export default class PhoneChatHistory {
     /**
      * A replayed call says lines again that an earlier attempt of the same knot already wrote
      * (a call hung up early, then Call back or a re-ring after a hit). The thread is a call log, so
-     * the earlier copy goes and the new one is written where the replay is. Removes the latest earlier
-     * row with this type, text and callKnot that is not a preloaded row (a row with no callKnot, a text
-     * or a preload, never matches). The row is spliced out of the live thread, so the phone state is
-     * flagged to go to the server whole.
+     * the earlier copy goes and the new one is written where the replay is. Removes the latest row
+     * with this type, text and callKnot that belongs to one of the named attempts (its `callAttempt`),
+     * so the replay's own rows (another attempt id) and another call on the same knot are never
+     * candidates, and a row with no tag (a text, a preload) never matches. With no attempt named
+     * (a callback left by a missed ring, or one restored after a reload) nothing is removed. The row
+     * is spliced out of the live thread, so the phone state is flagged to go to the server whole.
      * @param {string} type - row type ('npc' or 'player')
      * @param {string} text - the line as recorded
      * @param {string} knot - the call knot the line was recorded under
-     * @returns {boolean} true when a row was removed
+     * @param {string[]|string} attempts - call id(s) of the attempt(s) that left the callback
+     * @returns {number} the index the row had before it was removed, or -1 when none was
      */
-    supersedeEarlierAttempt(type, text, knot) {
-        if (typeof knot !== 'string' || !knot) return false;
+    supersedeEarlierAttempt(type, text, knot, attempts) {
+        const ids = (Array.isArray(attempts) ? attempts : [attempts]).filter(a => typeof a === 'string' && a);
+        if (typeof knot !== 'string' || !knot || ids.length === 0) return -1;
         const want = String(text ?? '').trim();
-        if (!want) return false;
+        if (!want) return -1;
         const rows = this.loadHistory();
         for (let i = rows.length - 1; i >= 0; i--) {
             const row = rows[i];
-            if (row && row.type === type && row.callKnot === knot && row.preloaded !== true
-                && String(row.text).trim() === want) {
+            if (row && row.type === type && row.callKnot === knot && ids.includes(row.callAttempt)
+                && row.preloaded !== true && String(row.text).trim() === want) {
                 rows.splice(i, 1);
                 this.npcManager._phoneNeedsWhole?.add?.(this.npcId);
-                return true;
+                return i;
             }
         }
-        return false;
+        return -1;
     }
 
     /**

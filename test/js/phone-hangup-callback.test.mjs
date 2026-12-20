@@ -91,7 +91,7 @@ test('1: hanging up an unfinished story call leaves a callback on its knot, one 
     const s = setup();
     answered(s);
     endCall(s, hungUp);
-    assert.deepEqual(s.ringer.callbackFor('ceo'), { knot: 'ring_call', callLabel: 'Boss' });
+    assert.deepEqual(s.ringer.callbackFor('ceo'), { knot: 'ring_call', callLabel: 'Boss', attempts: ['call-1'] });
     assert.deepEqual(toasts(s), ['Call ended early. Call The CEO back from the phone.']);
     assert.equal(s.all('outcome').filter((e) => e[1] === 'ended').length, 1);
     assert.equal(s.all('outcome').filter((e) => e[1] === 'missed').length, 0, 'no missed row: the row stays "Incoming call"');
@@ -257,4 +257,35 @@ test('callUnfinished truth table', () => {
     assert.equal(callUnfinished({ ...base, story: null }), false);
     assert.equal(callUnfinished({ story: story({ canContinue: true }), knot: 'ring_call' }), false);
     assert.equal(callUnfinished({}), false);
+});
+
+// ---- MI2 fix round 1 (m1): the callback names the call that left it ------------------------------
+
+test('m1: a hung-up call leaves a callback that names its call id; a missed ring names none', () => {
+    const a = setup();
+    answered(a);
+    endCall(a, hungUp);
+    assert.deepEqual(a.ringer.callbackFor('ceo').attempts, ['call-1']);
+    const b = setup();
+    b.ringer.offer(offer());
+    b.ringer.decline('ceo');
+    assert.equal(b.ringer.callbackFor('ceo').attempts, undefined, 'nothing was heard: nothing to replace');
+});
+
+test('m1: dialling the callback passes its attempts to the call, and a second hang-up adds the dial\'s own id', () => {
+    const s = setup();
+    answered(s);
+    endCall(s, hungUp);
+    const cb = s.ringer.callbackFor('ceo');
+    assert.equal(s.ringer.dial('ceo', { knot: cb.knot, callLabel: cb.callLabel }, { callback: true }), 'dialling');
+    s.ringer.outgoingConnected('ceo', s.w.ringerCallId);
+    endCall(s, hungUp);
+    assert.deepEqual(s.ringer.callbackFor('ceo').attempts, ['call-1', 'call-2']);
+});
+
+test('m1: a reloaded callback has no attempts (a replay after a reload removes nothing)', () => {
+    const s = setup();
+    assert.equal(s.ringer.restoreCallback('ceo', { knot: 'ring_call', callLabel: 'Boss' }), 'kept');
+    assert.equal(s.ringer.callbackFor('ceo').attempts, undefined);
+    assert.equal(JSON.stringify(s.lastSlot('ceo')).includes('attempts'), false, 'attempts are not saved');
 });

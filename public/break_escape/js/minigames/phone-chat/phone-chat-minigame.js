@@ -1591,9 +1591,8 @@ export class PhoneChatMinigame extends MinigameScene {
             }
         } else {
             // A replayed call (Call back, a re-ring after a hit) writes a line once: the earlier attempt's copy goes
-            const callKnot = this._callKnotForRecord();
-            if (callKnot && this._isCallReplay()) this.history.supersedeEarlierAttempt?.(line.type, line.text, callKnot);
-            this.history.addMessage(line.type, line.text, { read: true, ...(callKnot ? { callKnot } : {}) });
+            this._supersedeForReplay(line.type, line.text);
+            this.history.addMessage(line.type, line.text, { read: true, ...this._callRowTags() });
         }
         if (line.type !== 'player') this._markLineTyped(line.text);   // read floor for #exit_conversation
         // The last line before a holding #exit_conversation has typed: a press during its clip hangs up
@@ -2195,7 +2194,8 @@ export class PhoneChatMinigame extends MinigameScene {
 
             // Display player's choice as a message
             this.ui.addMessage('player', choiceText);
-            this.history.addMessage('player', choiceText, { choice: choiceIndex });
+            this._supersedeForReplay('player', choiceText);
+            this.history.addMessage('player', choiceText, { choice: choiceIndex, ...this._callRowTags() });
         }
 
         // Clear choices
@@ -3267,7 +3267,10 @@ export class PhoneChatMinigame extends MinigameScene {
     _keepOutputAfterTeardown(npcId, conversation, messages, tags) {
         console.log(`📱 Phone closed by the story's own output; keeping ${messages.length} line(s) for ${npcId}`);
         if (npcId && this.npcManager) {
-            messages.filter(m => m && m.trim()).forEach(m => this.npcManager.addMessage(npcId, 'npc', m.trim()));
+            messages.filter(m => m && m.trim()).forEach(m => {
+                this._supersedeForReplay('npc', m.trim());
+                this.npcManager.addMessage(npcId, 'npc', m.trim(), this._callRowTags());
+            });
         }
         this._saveStoryStateFor(npcId, conversation);
         if (window.updatePhoneBadge && this.phoneId) window.updatePhoneBadge(this.phoneId);
@@ -3485,6 +3488,35 @@ export class PhoneChatMinigame extends MinigameScene {
     }
 
     /**
+     * The tags a call-recorded row carries: the call knot and this call's id (`callAttempt`), so a later
+     * replay can find exactly these rows. Empty for a text thread or a call with no knot.
+     * @returns {{callKnot?: string, callAttempt?: string}}
+     */
+    _callRowTags() {
+        const callKnot = this._callKnotForRecord();
+        if (!callKnot) return {};
+        const id = this.params?.ringerCall?.id;
+        return typeof id === 'string' && id ? { callKnot, callAttempt: id } : { callKnot };
+    }
+
+    /**
+     * Before a replayed call writes a row (an NPC line or the player's choice), remove the earlier
+     * attempt's copy: only rows of the attempts that left this callback (ringerCall.attempts). Anything
+     * stored as an index into the thread (params.callViewFrom) that sat after the removed row moves up
+     * one, so it still points at the same row.
+     * @param {string} type - 'npc' or 'player'
+     * @param {string} text - the line as it will be recorded
+     */
+    _supersedeForReplay(type, text) {
+        const callKnot = this._callKnotForRecord();
+        if (!callKnot || !this._isCallReplay()) return;
+        const removed = this.history?.supersedeEarlierAttempt?.(type, text, callKnot, this.params.ringerCall.attempts) ?? -1;
+        if (removed >= 0 && typeof this.params.callViewFrom === 'number' && removed < this.params.callViewFrom) {
+            this.params.callViewFrom -= 1;
+        }
+    }
+
+    /**
      * Is this ringer call a replay of one the player cut short? A Call back dial (`callback`) or a
      * forced call that re-rings after a hit (`replay`). A plain re-dial keeps both copies of a line.
      * @returns {boolean}
@@ -3525,9 +3557,8 @@ export class PhoneChatMinigame extends MinigameScene {
                 }
                 return;
             }
-            const callKnot = this._callKnotForRecord();
-            if (callKnot && this._isCallReplay()) this.history?.supersedeEarlierAttempt?.(line.type, line.text, callKnot);
-            this.npcManager.addMessage(this.currentNPCId, 'npc', raw, callKnot ? { callKnot } : {});
+            this._supersedeForReplay(line.type, line.text);
+            this.npcManager.addMessage(this.currentNPCId, 'npc', raw, this._callRowTags());
         });
         const npc = this.npcManager.getNPC(this.currentNPCId);
         if (npc && this.conversation) npc.storyState = this.conversation.saveState();
