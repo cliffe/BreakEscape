@@ -9,6 +9,7 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import { spawnSync } from 'node:child_process';
+import { rubySync } from './helpers/ruby-preload.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '../..');
 const js = join(root, 'public/break_escape/js');
@@ -19,7 +20,7 @@ const script = `$stdout = File.open(File::NULL, 'w'); $stderr = File.open(File::
   require ${JSON.stringify(join(root, 'scripts/validate_scenario.rb'))}
   json, = render_erb_to_json(File.join(${JSON.stringify(root)}, 'scenarios/m03_ghost_in_the_machine/scenario.json.erb'))
   STDOUT.puts JSON.generate(json)`;
-const out = spawnSync('ruby', ['-e', script], { cwd: root, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
+const out = rubySync(['-e', script], { cwd: root, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
 const sc = JSON.parse(out.stdout.slice(out.stdout.indexOf('{')));
 
 globalThis.window = { gameState: { globalVariables: {} } };

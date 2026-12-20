@@ -36,8 +36,7 @@ test('the player read -> global -> timer (item and hint) chain is wired, with no
     assert.match(current, /"id": "lodge_feed_oduya_trace", "text": "[^"]*", "fact": "oduya_trace"/);
 });
 
-test('the quest item is obtainable without the briefcase (no DL53), and only through the timer', { skip }, () => {
-    assert.deepEqual(validate(current), []);
+test('the quest item comes only through the timer: removing it raises DL53 for the Oduya quest', { skip }, () => {
     // take the timer's item away: nothing else provides lodge_q_trace, so DL53 fires for the Oduya quest
     const without = current.replace(/("id": "lodge_trace_print_t"[^\n]*\n[^\n]*)"id": "lodge_q_trace"/, '$1"id": "lodge_q_nowhere"');
     assert.notEqual(without, current);

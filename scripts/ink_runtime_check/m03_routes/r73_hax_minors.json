@@ -19,7 +19,7 @@
 {"talk": "phone", "picks": ["Sterling's computer", "I'll look"]},
 {"notSaid": ["wall safe's a different code"]},
 {"talk": "phone", "knot": "m2_revelation_call", "picks": []},
-{"said": ["That's Sterling's name on their side", "Sable's approval is signed with one letter: A"], "notSaid": ["The Architect signed off this sale too", "same mark as the Architect"]},
+{"said": ["That's Sterling's name on their side", "one more: a single letter, A. The Architect"], "notSaid": ["The Architect signed off this sale too", "same mark as the Architect"]},
 {"set": {"sable_named": true, "revelation_heard": false}},
 {"talk": "phone", "reload": "wipe", "knot": "m2_revelation_call", "picks": []},
 {"notSaid": ["That's Sterling's name on their side"]},

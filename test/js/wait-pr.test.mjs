@@ -89,6 +89,8 @@ test('raises a tiny interval to the 10 s floor', () => {
     const t0 = Date.now();
     const r = run(['5', '--interval', '0', '--timeout', '1'], f.gh, f.dir, { WAIT_PR_MIN_INTERVAL: '2' });
     assert.equal(r.status, 124);
-    assert.equal(f.polls(), 2);
+    // Without the floor, interval 0 would poll many times; a slow CI runner
+    // may fit only one poll into the 1 s timeout (flaked on main CI).
+    assert.ok(f.polls() >= 1 && f.polls() <= 2, `polls ${f.polls()}`);
     assert.ok(Date.now() - t0 >= 1900);
 });

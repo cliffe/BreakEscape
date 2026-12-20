@@ -6,14 +6,15 @@ import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import { readFileSync } from 'node:fs';
+import { rubySync } from './helpers/ruby-preload.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '../..');
-const skip = spawnSync('ruby', ['--version']).status !== 0 && 'ruby not found';
+const skip = rubySync(['--version']).status !== 0 && 'ruby not found';
 
 function check(objects, extra = {}) {
     const script = `require ${JSON.stringify(join(root, 'scripts/validate_scenario.rb'))}
       puts JSON.generate(check_unopenable_containers(JSON.parse(STDIN.read)))`;
-    const r = spawnSync('ruby', ['-e', script], {
+    const r = rubySync(['-e', script], {
         input: JSON.stringify({ rooms: { r1: { objects } }, ...extra }), encoding: 'utf8',
         env: { ...process.env, LANG: 'C.UTF-8' }
     });
@@ -83,7 +84,7 @@ test('R1-B3: a nested briefcase with no locked key warns', { skip }, () => {
 test('R2-2: every type interactions.js dispatches to its own screen is in OWN_SCREEN_TYPES', { skip }, () => {
     const script = `require ${JSON.stringify(join(root, 'scripts/validate_scenario.rb'))}
       puts JSON.generate(OWN_SCREEN_TYPES)`;
-    const r = spawnSync('ruby', ['-e', script], { encoding: 'utf8', env: { ...process.env, LANG: 'C.UTF-8' } });
+    const r = rubySync(['-e', script], { encoding: 'utf8', env: { ...process.env, LANG: 'C.UTF-8' } });
     assert.equal(r.status, 0, r.stderr);
     const listed = new Set(JSON.parse(r.stdout.trim().split('\n').pop()));
     for (const t of ['cms_terminal', 'warranty_checklist', 'shredder', 'flag-station', 'network_segmentation_map',

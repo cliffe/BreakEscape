@@ -316,6 +316,11 @@ Ruth. Why?
     Then get it from him and come back. I'm not naming anyone on a hunch.
     #exit_conversation
     -> DONE
+// N5 (R4): always-on cost-free exit.
++ [Not yet. I want to check something first.]
+    Do. I won't write a word until you're sure.
+    #exit_conversation
+    -> DONE
 
 === phone_halloran_motive ===
 // lint: call-knot
@@ -324,13 +329,17 @@ Ruth. Why?
 #speaker:patricia_morgan
 + [She wants the research published, and the CEO blocked her.]
     -> phone_halloran_suspend
-+ [TalentStack sat with her in Zurich last September.]
++ {found_halloran_vetting} [TalentStack approached her at a conference in Switzerland last September.]
     -> phone_halloran_suspend
 + [The spare is hers. She wants the night log left unread.]
     -> phone_halloran_suspend
-+ {found_halloran_vetting} [Her vetting file says a recruiter approached her. They got to her.]
-    ~ torres_reason_guessed = true
-    She reported it herself within eleven days. That's a flag, not a sale.
+// N6 (R4): near-duplicate rejected option dropped. N5 (R4): always-on exits.
++ {not found_halloran_vetting} [I'd better read the files first.]
+    Do. I won't write a word until you're sure.
+    #exit_conversation
+    -> DONE
++ {found_halloran_vetting} [Not yet. I need to think it through.]
+    Do. I won't write a word until you're sure.
     #exit_conversation
     -> DONE
 

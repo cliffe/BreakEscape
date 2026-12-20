@@ -16,10 +16,11 @@ import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import { readFileSync } from 'node:fs';
+import { rubySync } from './helpers/ruby-preload.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '../..');
 const fx = join(root, 'test/js/fixtures/social_landing');
-const ruby = spawnSync('ruby', ['--version']);
+const ruby = rubySync(['--version']);
 const skip = ruby.status !== 0 && 'ruby not found';
 const env = { ...process.env, LANG: 'C.UTF-8' };
 
@@ -46,7 +47,7 @@ function lint(scenario, { raw = null, whole = false } = {}) {
     ? 'ValidateSocial.check(json, repo_root: ' + JSON.stringify(root) + ", raw: input['raw'])"
     : 'ValidateSocial::Landing.check(ctx)'}
     puts JSON.generate(out)`;
-  const r = spawnSync('ruby', ['-e', script], { encoding: 'utf8', env, input: JSON.stringify({ json: scenario, raw: rawText }) });
+  const r = rubySync(['-e', script], { encoding: 'utf8', env, input: JSON.stringify({ json: scenario, raw: rawText }) });
   assert.equal(r.status, 0, r.stderr);
   return JSON.parse(r.stdout.trim().split('\n').pop());
 }
@@ -61,7 +62,7 @@ function lintOsint(scenario, { raw = null } = {}) {
     ctx = ValidateSocial::Context.new(json: json, repo_root: ${JSON.stringify(root)},
                                       social: json['social'], imports: json['importGlobals'], raw: input['raw'])
     puts JSON.generate(ValidateSocial::Osint.check(ctx))`;
-  const r = spawnSync('ruby', ['-e', script], { encoding: 'utf8', env, input: JSON.stringify({ json: scenario, raw: rawText }) });
+  const r = rubySync(['-e', script], { encoding: 'utf8', env, input: JSON.stringify({ json: scenario, raw: rawText }) });
   assert.equal(r.status, 0, r.stderr);
   return JSON.parse(r.stdout.trim().split('\n').pop());
 }
@@ -127,7 +128,7 @@ test('a homograph with more than one non-ASCII letter, or a non-confusable lette
 // ---- punycode browserDomain -------------------------------------------------------
 
 test('the punycode encoder matches xn--ledgerwll-m0h; a wrong or missing browserDomain fails', { skip }, () => {
-  const puny = spawnSync('ruby', ['-e',
+  const puny = rubySync(['-e',
     `require ${JSON.stringify(join(root, 'scripts/validate_social.rb'))}; print ValidateSocial::Landing.punycode_host("ledgerw\\u0435ll.example")`],
   { encoding: 'utf8', env });
   assert.equal(puny.status, 0, puny.stderr);

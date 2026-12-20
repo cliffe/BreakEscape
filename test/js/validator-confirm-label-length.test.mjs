@@ -10,10 +10,11 @@ import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import { writeFileSync, mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
+import { rubySync } from './helpers/ruby-preload.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '../..');
 const VALIDATOR = join(root, 'scripts/validate_scenario.rb');
-const ruby = spawnSync('ruby', ['--version']);
+const ruby = rubySync(['--version']);
 const skip = ruby.status !== 0 && 'ruby not found';
 
 function run(objects) {
@@ -26,7 +27,7 @@ function run(objects) {
   };
   const file = join(dir, 'scenario.json.erb');
   writeFileSync(file, JSON.stringify(j, null, 2));
-  const r = spawnSync('ruby', [VALIDATOR, file, '--no-graph', '--skip-ink'], { encoding: 'utf8', env: { ...process.env, LANG: 'C.UTF-8' } });
+  const r = rubySync([VALIDATOR, file, '--no-graph', '--skip-ink'], { encoding: 'utf8', env: { ...process.env, LANG: 'C.UTF-8' } });
   rmSync(dir, { recursive: true, force: true });
   return r.stdout + r.stderr;
 }

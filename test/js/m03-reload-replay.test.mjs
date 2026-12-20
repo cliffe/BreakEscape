@@ -155,7 +155,7 @@ test('Victoria clone_check_1: a mid-read reload does not offer the influence cho
 test('Victoria clone_check_2: flattery cannot raise influence twice after a mid-read reload', () => {
     const s = victoriaReadyToClone();
     pick(s, 'What do the students find hardest?');
-    pick(s, 'determine pricing');
+    pick(s, 'zero-day go for');
     pick(s, "Knowing who'll pay for it is rarer");
     const inf = s.variablesState.$('victoria_influence');
     // Reload after the flattery pick: the read has completed, so the hub must not
@@ -170,7 +170,7 @@ test('Victoria clone_check_2: flattery cannot raise influence twice after a mid-
     if (choices(reloaded).some(c => c.includes('Keep her talking about the lab'))) {
         pick(reloaded, 'Keep her talking about the lab');
         if (choices(reloaded).some(c => c.includes('find hardest'))) pick(reloaded, 'What do the students find hardest?');
-        if (choices(reloaded).some(c => c.includes('determine pricing'))) pick(reloaded, 'determine pricing');
+        if (choices(reloaded).some(c => c.includes('zero-day go for'))) pick(reloaded, 'zero-day go for');
         assert.ok(!choices(reloaded).some(c => c.includes("Knowing who'll pay")),
             `flattery re-offered mid-read: ${JSON.stringify(choices(reloaded))}`);
         assert.equal(reloaded.variablesState.$('victoria_influence'), inf);
@@ -180,14 +180,14 @@ test('Victoria clone_check_2: flattery cannot raise influence twice after a mid-
 test('Victoria clone_check_2: reload on the check_2 menu does not farm flattery', () => {
     const s = victoriaReadyToClone();
     pick(s, 'What do the students find hardest?');
-    pick(s, 'determine pricing');
+    pick(s, 'zero-day go for');
     assert.ok(choices(s).some(c => c.includes("Knowing who'll pay for it is rarer")));
     pick(s, "Knowing who'll pay for it is rarer");
     const afterFirst = s.variablesState.$('victoria_influence');
     // Rebuild the mid-check_2 state: take the read up to the check_2 menu, save, reload.
     const mid = victoriaReadyToClone();
     pick(mid, 'What do the students find hardest?');
-    pick(mid, 'determine pricing');
+    pick(mid, 'zero-day go for');
     const infAtMenu = mid.variablesState.$('victoria_influence');
     const reloaded = pageReload('victoria_sterling', VIC, mid, VIC_GLOBALS);
     pick(reloaded, 'Keep her talking about the lab');
@@ -201,7 +201,7 @@ test('Victoria clone_check_2: reload on the check_2 menu does not farm flattery'
     if (choices(again).some(c => c.includes('Keep her talking about the lab'))) {
         pick(again, 'Keep her talking about the lab');
         if (choices(again).some(c => c.includes('find hardest'))) pick(again, 'What do the students find hardest?');
-        if (choices(again).some(c => c.includes('determine pricing'))) pick(again, 'determine pricing');
+        if (choices(again).some(c => c.includes('zero-day go for'))) pick(again, 'zero-day go for');
         assert.ok(!choices(again).some(c => c.includes("Knowing who'll pay")));
     }
     assert.equal(again.variablesState.$('victoria_influence'), afterFirst);

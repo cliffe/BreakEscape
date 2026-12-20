@@ -15,12 +15,13 @@ import {
     EXCHANGE_MAX_MS, EXCHANGE_LINE_MAX_MS, CHAT_BASE_MS, CHAT_PER_CHAR_MS, CHAT_GAP_MS
 } from '../../public/break_escape/js/systems/npc-needs.js';
 import { makeWorld } from './fixtures/needs-stub-world.mjs';
+import { rubySync } from './helpers/ruby-preload.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '../..');
-const skipRuby = spawnSync('ruby', ['--version']).status !== 0 && 'ruby not found';
+const skipRuby = rubySync(['--version']).status !== 0 && 'ruby not found';
 const ruby = (body, input = '') => {
     const script = `require ${JSON.stringify(join(root, 'scripts/validate_npc_needs.rb'))}\n${body}`;
-    const r = spawnSync('ruby', ['-e', script], { input, encoding: 'utf8', env: { ...process.env, LANG: 'C.UTF-8' } });
+    const r = rubySync(['-e', script], { input, encoding: 'utf8', env: { ...process.env, LANG: 'C.UTF-8' } });
     assert.equal(r.status, 0, r.stderr);
     return JSON.parse(r.stdout.trim().split('\n').pop());
 };

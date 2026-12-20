@@ -12,10 +12,11 @@ import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import { readFileSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
+import { rubySync } from './helpers/ruby-preload.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '../..');
 const fx = join(root, 'test/js/fixtures/social_osint');
-const ruby = spawnSync('ruby', ['--version']);
+const ruby = rubySync(['--version']);
 const skip = ruby.status !== 0 && 'ruby not found';
 const env = { ...process.env, LANG: 'C.UTF-8' };
 
@@ -41,7 +42,7 @@ function lint(scenario, { raw = null, whole = false } = {}) {
     ? "ValidateSocial.check(json, repo_root: " + JSON.stringify(root) + ")"
     : 'ValidateSocial::Osint.check(ctx)'}
     puts JSON.generate(out)`;
-  const r = spawnSync('ruby', ['-e', script], { encoding: 'utf8', env, input: JSON.stringify({ json: scenario, raw }) });
+  const r = rubySync(['-e', script], { encoding: 'utf8', env, input: JSON.stringify({ json: scenario, raw }) });
   assert.equal(r.status, 0, r.stderr);
   return JSON.parse(r.stdout.trim().split('\n').pop());
 }
@@ -271,7 +272,7 @@ test('ask-about: a tip with source ask_about granted by an ink tag passes; one g
 
 // ASK_ABOUT_PLAN 5: the real eh_lodge scenario prints no award-path error or warning for its ten lead tips.
 test('eh_lodge: the real validator run prints no DL18 or DL39 line for the lodge_lead_* facts', { skip }, () => {
-  const r = spawnSync('ruby', [join(root, 'scripts/validate_scenario.rb'), join(root, 'scenarios/eh_lodge/scenario.json.erb')], { encoding: 'utf8', env });
+  const r = rubySync([join(root, 'scripts/validate_scenario.rb'), join(root, 'scenarios/eh_lodge/scenario.json.erb')], { encoding: 'utf8', env });
   const out = `${r.stdout}\n${r.stderr}`;
   assert.equal(r.status, 0, `the validator ran to completion\n${out.slice(-2000)}`);
   assert.match(out, /^Result: 0 errors\b/m, 'the validator printed its result line with no errors');
@@ -285,7 +286,7 @@ test('ink_lines: a /* inside a // comment does not swallow the lines after it', 
   writeFileSync(f, 'a // see /* here\nb #grant_fact:x\n/* c\nd */ e\n');
   const code = `require ${JSON.stringify(join(root, "scripts/validate_social.rb"))}; ` +
     `puts ValidateSocial.ink_lines(ARGV[0]).map { |l, i| "#{i + 1}:#{l.chomp}" }`;
-  const r = spawnSync('ruby', ['-e', code, f], { encoding: 'utf8', env });
+  const r = rubySync(['-e', code, f], { encoding: 'utf8', env });
   assert.equal(r.status, 0, r.stderr);
   assert.deepEqual(r.stdout.trim().split('\n'), ['1:a // see /* here', '2:b #grant_fact:x', '3:', '4: e']);
 });

@@ -15,6 +15,7 @@ import { readFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { rubySync } from './helpers/ruby-preload.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '../..');
 const js = join(root, 'public/break_escape/js');
@@ -38,7 +39,7 @@ const SIX = [
 ];
 const EXPECTED_DOOR_COUNTS = { m02: 16, m04: 8, m09: 10, m10: 12 };
 
-const skip = spawnSync('ruby', ['-e', 'require "json"'], { encoding: 'utf8' }).status !== 0 ? 'ruby is not available' : false;
+const skip = rubySync(['-e', 'require "json"'], { encoding: 'utf8' }).status !== 0 ? 'ruby is not available' : false;
 
 const mk = () => new Proxy(function () {}, { get: (t, k) => k === Symbol.toPrimitive ? () => 0 : mk(), apply: () => mk(), construct: () => mk() });
 globalThis.window = globalThis;
@@ -61,7 +62,7 @@ end
 puts JSON.generate(out)`;
 let rendered = {};
 if (!skip) {
-    const r = spawnSync('ruby', ['-e', RENDER], { encoding: 'utf8', maxBuffer: 1 << 28, env: { ...process.env, LANG: 'C.UTF-8' } });
+    const r = rubySync(['-e', RENDER], { encoding: 'utf8', maxBuffer: 1 << 28, env: { ...process.env, LANG: 'C.UTF-8' } });
     if (r.status !== 0) throw new Error('ruby render failed: ' + r.stderr.slice(0, 500));
     rendered = JSON.parse(r.stdout.trim().split('\n').pop());
 }

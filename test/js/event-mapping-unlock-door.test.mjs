@@ -12,6 +12,7 @@ import { tmpdir } from 'node:os';
 import { spawnSync } from 'node:child_process';
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { rubySync } from './helpers/ruby-preload.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = join(here, '../..');
@@ -151,7 +152,7 @@ test('the bridge (E-Gate R3 m1): a retry of this page\'s own unlock announces on
     }
 });
 
-const ruby = spawnSync('ruby', ['--version']);
+const ruby = rubySync(['--version']);
 test('validator: unlockDoor is a known mapping field and its rooms must exist',
     { skip: ruby.status !== 0 && 'ruby not found' }, () => {
         const scenario = {
@@ -170,7 +171,7 @@ test('validator: unlockDoor is a known mapping field and its rooms must exist',
         };
         const script = `require ${JSON.stringify(join(root, 'scripts/validate_scenario.rb'))}
       puts JSON.generate(check_unknown_fields(JSON.parse(STDIN.read)))`;
-        const r = spawnSync('ruby', ['-e', script], { input: JSON.stringify(scenario), encoding: 'utf8', env: { ...process.env, LANG: 'C.UTF-8' } });
+        const r = rubySync(['-e', script], { input: JSON.stringify(scenario), encoding: 'utf8', env: { ...process.env, LANG: 'C.UTF-8' } });
         assert.equal(r.status, 0, r.stderr);
         const issues = JSON.parse(r.stdout.trim().split('\n').pop()).filter(s => s.includes('eventMappings'));
         assert.ok(!issues.some(s => s.includes("unknown field 'unlockDoor'")), issues.join('\n'));

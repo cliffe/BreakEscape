@@ -16,6 +16,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { dirname, join } from 'node:path';
 import { tmpdir } from 'node:os';
 import * as A from './helpers/lodge-route-audit.mjs';
+import { rubySync } from './helpers/ruby-preload.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = join(here, '../..');
@@ -33,7 +34,7 @@ const D = await import(pathToFileURL(join(dir, 'systems/social-deduction.js')).h
 // Kernel.rand and locals today, so the structure is the same. If a later slice calls a binding helper this fails with a
 // message that says so.
 function render(file) {
-    const r = spawnSync('ruby', ['-rerb', '-e', 'srand(1); puts ERB.new(STDIN.read).result(binding)'],
+    const r = rubySync(['-rerb', '-e', 'srand(1); puts ERB.new(STDIN.read).result(binding)'],
         { input: readFileSync(file, 'utf8'), encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
     if (r.error) assert.fail(`ruby is needed on PATH to render the lodge ERB (${r.error.message})`);
     if (r.status !== 0 && /undefined (local variable or )?method [`'‘]?(\w+)/.test(r.stderr)) {

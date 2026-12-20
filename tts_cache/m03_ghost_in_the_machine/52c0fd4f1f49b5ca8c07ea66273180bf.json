@@ -1,0 +1,13 @@
+{
+  "key": "52c0fd4f1f49b5ca8c07ea66273180bf",
+  "npc": "victoria_sterling",
+  "text": "You've got my drive. Whatever's on it, I know which week, and where.",
+  "voice": "Despina",
+  "style": "CEO and former conference speaker, late forties. Speak with a consistent British Received Pronunciation accent throughout -- do not shift to any other accent. Smooth, low-to-mid pitch; unhurried, polished pace. Cool, precise and amused; never raises her voice, because she has never needed to.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m03_ghost_in_the_machine",
+  "source": "generate",
+  "generated": "2026-12-20",
+  "recorded_at": "2026-12-20T00:57:45Z"
+}

@@ -85,7 +85,7 @@ Cover = what the character believes the player is.
 - Start: the two payments, HashChain, the Crypto Anarchists, Satoshi ("True believer. Nobody turns him."), Irina's profile ("She might turn"), the cover and its weakness ("It won't survive a phone call to the FCA"), "a wallet every cell draws on", and the clock only as "The wallets we watch have gone quiet" (`brief`). Kit: picks, RFID cloner, print kit; "No PIN cracker this time" (transcript).
 - Learns with the player, by gates: Irina's first close (`exchange_infiltrated`); Priya's write-up (`blockchain_debrief_available`, `phone:on_blockchain_discovered` "TalentStack's $847,000 and six advances"); the fund and its signer (`phone:on_architects_fund_discovered` "Satoshi's Ghost ... Not Ghost Protocol"); flag 4 (`phone:on_network_complete` "the recovery keys are in your kit"); each decision (timed texts in `sc`); Tesseract's name ("Tesseract. ...Bring that page out with you").
 - Says the 72-hour figure only after the fund is found (`sc` "$12.8M in the wallet, six cells, seventy-two hours"; `phone:coordinated_attack`).
-- Will not choose: "The call's yours." Recommends watching: "Watching still works if we detain him. The payout's pre-signed." (`phone:handler_recommendation`).
+- Will not choose: "The call's yours." Recommends watching: "Watch it. The payout is pre-signed, so we map every cell it reaches, and he can't pull it back." (`phone:handler_recommendation`).
 - Can rebuild Irina's office and executive badges "from the reader logs" and send her wordlist once she is KO'd or taken (`phone:relay_*`).
 - Debrief: knows every outcome; was one of Tesseract's students (`debrief:personal_connection`).
 

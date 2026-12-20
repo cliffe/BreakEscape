@@ -1,0 +1,7 @@
+{ "steps": [
+{ "note": "R3 slice 3 (m6): a player who read the wall does not hear the forty-seven minutes again; the opening starts at the handle line and runs into the hub with no candle line." },
+{ "talk": "briefing" },
+{ "set": { "briefing_played": true, "named_on_evidence": true, "mole_identified": true, "all_flags_submitted": true, "nightshade_suspected": true } },
+{ "talk": "confront", "picks": ["Read the wall"] },
+{ "said": ["The handle they stripped off the Portland intercept was mine."], "notSaid": ["Forty-seven minutes on the Portland plan", "I stopped hiding what I am"] }
+] }

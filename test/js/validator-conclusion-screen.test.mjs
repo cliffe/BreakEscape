@@ -11,9 +11,10 @@ import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import { writeFileSync, mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
+import { rubySync } from './helpers/ruby-preload.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '../..');
-const ruby = spawnSync('ruby', ['--version']);
+const ruby = rubySync(['--version']);
 const skip = ruby.status !== 0 && 'ruby not found';
 const env = { ...process.env, LANG: 'C.UTF-8' };
 
@@ -45,7 +46,7 @@ function validate(json) {
     writeFileSync(join(dir, 'mission.json'), JSON.stringify({
       display_name: 'Fixture', description: 'Fixture.', difficulty_level: 1, secgen_scenario: null
     }));
-    const r = spawnSync('ruby', [join(root, 'scripts/validate_scenario.rb'), join(dir, 'scenario.json'),
+    const r = rubySync([join(root, 'scripts/validate_scenario.rb'), join(dir, 'scenario.json'),
       '--skip-ink', '--no-graph'], { encoding: 'utf8', env, cwd: root });
     return (r.stdout || '') + (r.stderr || '');
   } finally {

@@ -1,0 +1,11 @@
+{ "steps": [
+{ "note": "PX R2 t2: once the mole is named, ATHENA's tell and Nightshade's lab bark do not fire, even on the first lobby or lab entry after the 45 s latch." },
+{ "enter": "server_room" },
+{ "wait": 45000 },
+{ "expect": { "route_log_requested": true } },
+{ "set": { "mole_identified": true } },
+{ "enter": "main_lobby" },
+{ "notSaid": ["courtesy notice"] },
+{ "enter": "cryptography_lab" },
+{ "notSaid": ["Server room had a visitor"] }
+] }

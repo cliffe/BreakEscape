@@ -2,7 +2,7 @@
 {"note": "Round 6 Terry minors: t5 Ffion line, m21 odd hours once, m9 Still here after wave-on, m20 wages seed, m23 police leave setter."},
 {"set": {"briefing_played": true, "victoria_card_cloned": true, "mission_phase": "act2_infiltration", "clone_call_done": true, "ffion_night_story": "sterling"}},
 {"talk": "terry", "knot": "start", "picks": ["Sterling asked me"]},
-{"said": ["Ffion said she was expecting you"], "notSaid": ["Ffion said the same"]},
+{"said": ["Still nobody told me"], "notSaid": ["Ffion said the same"]},
 {"note": "m21: odd hours already said, so the next line is only Which files?"},
 {"set": {"ffion_night_story": "", "player_warned": false, "excuse_given": false, "guard_suspicious": false, "day_greeted": false, "odd_hours_said": false, "just_waved_on": false, "idle_quiet": false}},
 {"talk": "terry", "reload": "wipe", "knot": "start", "picks": ["Sterling asked me", "enrolment forms"]},

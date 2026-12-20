@@ -9,6 +9,7 @@ import { dirname, join } from 'node:path';
 import { mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { spawnSync } from 'node:child_process';
+import { rubySync } from './helpers/ruby-preload.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = join(here, '..', '..');
@@ -126,7 +127,7 @@ function verify(logLines, flags) {
   const dir = mkdtempSync(join(tmpdir(), 'verify-run-'));
   const log = join(dir, 'session.jsonl');
   writeFileSync(log, logLines.map(l => JSON.stringify(l)).join('\n') + '\n');
-  const r = spawnSync('ruby', ['-r', join(here, 'fixtures', 'verify-run-stub.rb'), join(root, 'tools/playtest/verify-run.rb'), '--log', log, '1'],
+  const r = rubySync(['-r', join(here, 'fixtures', 'verify-run-stub.rb'), join(root, 'tools/playtest/verify-run.rb'), '--log', log, '1'],
     { env: { ...PLAIN_RUBY_ENV, STUB_FLAGS: flags }, encoding: 'utf8' });
   return { status: r.status, out: r.stdout + r.stderr };
 }

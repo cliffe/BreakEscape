@@ -33,10 +33,11 @@ import { cpSync, existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, sta
 import { tmpdir } from 'node:os';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
+import { rubySync } from './helpers/ruby-preload.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '../..');
 const FIXTURE = join(root, 'test/js/fixtures/ops_unchanged/validator_and_graph.json');
-const skip = spawnSync('ruby', ['--version']).status !== 0 && 'ruby not found';
+const skip = rubySync(['--version']).status !== 0 && 'ruby not found';
 
 const NETWORK_SCENARIOS = ['test_access_networks', 'test_access_devices', 'test_access_keyring', 'test_author_notes',
     'demo_access_tour', 'lab_physical_pentest', 'ca20_remote_and_mobile_working', 'ca20_remote_and_mobile_working_defend'];
