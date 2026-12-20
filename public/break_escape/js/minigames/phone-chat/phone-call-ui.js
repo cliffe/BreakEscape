@@ -68,26 +68,29 @@ export const ON_THE_LINE_TEXT = '(on the line)';
  * @param {string} type - 'npc', 'player' or 'narrator' (after displayPhoneLine)
  * @param {{name: string}|null} other - otherSpeaker() for this line, if any
  * @param {{avatar?: string}|null} speakerNpc - the registered NPC for `other`, if found
- * @returns {null|{kind: 'caller'}|{kind: 'other', name: string, avatar: string|null}}
+ * @param {string[]} [fallbacks] - headshot URLs to try when the NPC has no `avatar`
+ * @returns {null|{kind: 'caller'}|{kind: 'other', name: string, avatar: string|null, fallbacks: string[]}}
  */
-export function callHeaderState(type, other, speakerNpc = null) {
+export function callHeaderState(type, other, speakerNpc = null, fallbacks = []) {
     if (type !== 'npc') return null;
     if (!other) return { kind: 'caller' };
-    return { kind: 'other', name: other.name, avatar: (speakerNpc && speakerNpc.avatar) || null };
+    return { kind: 'other', name: other.name, avatar: (speakerNpc && speakerNpc.avatar) || null, fallbacks: fallbacks || [] };
 }
 
 /**
  * Show a header state in the call header's `.conversation-info`: swap the portrait and the
  * name in place, and add "(on the line)" for a third party. The caller's own portrait and
- * name are remembered the first time they are swapped out and put back on 'caller'.
- * Text goes in by textContent only.
+ * name are remembered the first time they are swapped out and put back on 'caller'. A caller
+ * with no portrait (a placeholder div) gets an img swapped in for a third party's headshot
+ * and the placeholder put back after. The caller's influence tint (data-band) stays off a
+ * third party's headshot. Text goes in by textContent only.
  * @param {Element|null} info - the header's `.conversation-info`
- * @param {null|{kind: string, name?: string, avatar?: string|null}} state - from callHeaderState
+ * @param {null|{kind: string, name?: string, avatar?: string|null, fallbacks?: string[]}} state - from callHeaderState
  * @param {(avatar: string) => string} [resolveSrc] - turns an avatar path into a URL
  */
 export function applyCallHeader(info, state, resolveSrc = a => a) {
     if (!info || !state) return;
-    const img = info.querySelector('.conversation-avatar');
+    let img = info.querySelector('.conversation-avatar');
     const nameEl = info.querySelector('.npc-name');
     if (nameEl && nameEl.dataset.callerName === undefined) nameEl.dataset.callerName = nameEl.textContent;
     if (img && img.dataset.callerSrc === undefined) {
@@ -96,10 +99,38 @@ export function applyCallHeader(info, state, resolveSrc = a => a) {
     }
     let tag = info.querySelector('.npc-on-line');
     if (state.kind === 'other') {
+        const urls = [];
+        if (state.avatar) urls.push(resolveSrc(state.avatar));
+        for (const u of state.fallbacks || []) if (u && !urls.includes(u)) urls.push(u);
         if (nameEl) nameEl.textContent = state.name;
+        if (!img && urls.length) {
+            const holder = info.querySelector('.conversation-avatar-placeholder');
+            if (holder) {
+                img = info.ownerDocument.createElement('img');
+                img.className = 'conversation-avatar';
+                img.dataset.callerSrc = '';
+                img.dataset.callerAlt = '';
+                img.dataset.swapped = 'true';
+                holder.insertAdjacentElement('beforebegin', img);
+                holder.remove();
+                info._callerPlaceholder = holder;
+            }
+        }
         if (img) {
-            if (state.avatar) {
-                img.setAttribute('src', resolveSrc(state.avatar));
+            if (img.dataset.band !== undefined) {
+                img.dataset.callerBand = img.dataset.band;
+                delete img.dataset.band;
+            }
+            img.onerror = null;
+            if (urls.length) {
+                let i = 0;
+                img.onerror = () => {
+                    i++;
+                    if (i < urls.length) { img.setAttribute('src', urls[i]); return; }
+                    img.onerror = null;
+                    if (img.dataset.callerSrc) img.setAttribute('src', img.dataset.callerSrc);   // none loaded: the caller's portrait
+                };
+                img.setAttribute('src', urls[0]);
             } else {
                 img.setAttribute('src', img.dataset.callerSrc);   // no headshot: keep the caller's portrait
             }
@@ -115,9 +146,20 @@ export function applyCallHeader(info, state, resolveSrc = a => a) {
         return;
     }
     if (nameEl && nameEl.dataset.callerName !== undefined) nameEl.textContent = nameEl.dataset.callerName;
-    if (img && img.dataset.callerSrc !== undefined) {
-        img.setAttribute('src', img.dataset.callerSrc);
-        img.setAttribute('alt', img.dataset.callerAlt);
+    if (img) {
+        img.onerror = null;
+        if (img.dataset.swapped === 'true' && info._callerPlaceholder) {
+            img.insertAdjacentElement('beforebegin', info._callerPlaceholder);
+            img.remove();
+            info._callerPlaceholder = null;
+        } else if (img.dataset.callerSrc !== undefined) {
+            img.setAttribute('src', img.dataset.callerSrc);
+            img.setAttribute('alt', img.dataset.callerAlt);
+            if (img.dataset.callerBand !== undefined) {
+                img.dataset.band = img.dataset.callerBand;
+                delete img.dataset.callerBand;
+            }
+        }
     }
     if (tag) tag.remove();
     delete info.dataset.onTheLine;

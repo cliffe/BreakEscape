@@ -145,3 +145,150 @@ test('no header or no state is a no-op', () => {
     applyCallHeader(info, null, resolve);
     assert.equal(nameOf(info), 'The Recruiter');
 });
+
+// ---------------------------------------------------------------------------------------------
+// R1 t7: the real PhoneChatUI glue (_addCallSubtitle -> _followCallSpeaker, addChoices,
+// showCallEnded), run on JSDOM with the real speaker, call-ui and headshot modules.
+// ---------------------------------------------------------------------------------------------
+writeFileSync(join(dir, 'npc-headshot.mjs'), readFileSync(join(here, '../../public/break_escape/js/utils/npc-headshot.js'), 'utf8'));
+const uiSrc = readFileSync(join(js, 'phone-chat-ui.js'), 'utf8').replace(/^import [\s\S]*?;\s*$/gm, '');
+const stubs = `
+import { displayPhoneLine, otherSpeaker } from './phone-chat-speaker.mjs';
+import { isPhoneCallMode, callLabelFor, formatCallDuration, callSubtitle, callHeaderState, applyCallHeader, CALL_STATUS_HTML, CALL_SPEAKING_HTML, CALL_CONTROLS_HTML } from './phone-call-ui.mjs';
+import { headshotCandidates } from './npc-headshot.mjs';
+const noop = () => {};
+const displayDashes = (s) => s, messageClockText = () => '9:41', ASSETS_PATH = '/break_escape/assets';
+const portraitFor = (n) => n, npcDmFields = () => ({}), onAccentColour = noop;
+class TTSManager {} class MusicController {} class ChatInfluence {} class PhoneChatConversation {} class InkEngine {}
+const hasHiddenChoicesBelow = noop, numberedChoiceText = (t) => t, createBottomPin = () => ({ destroy: noop, pin: noop }),
+  escHtml = (s) => s;
+`;
+writeFileSync(join(dir, 'phone-chat-ui.mjs'), stubs + uiSrc);
+const uidom = new JSDOM('<!doctype html><body></body>');
+globalThis.window = uidom.window;
+globalThis.document = uidom.window.document;
+const PhoneChatUI = (await import(pathToFileURL(join(dir, 'phone-chat-ui.mjs')).href)).default;
+
+const cast = [
+    recruiter,
+    hax,
+    { id: 'agent_0x99', displayName: 'Agent 0x99', avatar: 'assets/npc/avatars/x99.png' },
+    { id: 'desk_guard', displayName: 'Desk Guard', spriteSheet: 'guard_sprite' },   // no avatar: derive
+];
+const placeholderCaller = { id: 'ghost', displayName: 'The Ghost' };   // no avatar at all
+
+function ui({ caller = recruiter, callMode = true } = {}) {
+    document.body.innerHTML = `<div id="c"><div id="conversation-view"><div class="conversation-header"><div class="conversation-info">
+        ${caller.avatar ? `<img class="conversation-avatar" src="/break_escape/${caller.avatar}" alt="${caller.displayName}">`
+            : '<div class="conversation-avatar-placeholder">P</div>'}
+        <span class="npc-name">${caller.displayName}</span></div></div>
+        <div class="messages-container"></div><div class="choices-container"></div></div></div>`;
+    const u = Object.create(PhoneChatUI.prototype);
+    u.isCallMode = callMode; u.isTerminalTheme = false; u.currentView = 'conversation';
+    u.currentNPCId = caller.id;
+    u.npcManager = { npcs: new Map(cast.concat([caller]).map(n => [n.id, n])), getNPC(id) { return this.npcs.get(id) || null; } };
+    u.elements = {
+        conversationHeader: document.querySelector('.conversation-header'),
+        conversationView: document.getElementById('conversation-view'),
+        messagesContainer: document.querySelector('.messages-container'),
+        choicesContainer: document.querySelector('.choices-container'),
+    };
+    u.syncPanelButtons = () => {}; u.syncSkipHint = () => {}; u.scrollToBottom = () => {};
+    u.updateChoicesScrollCue = () => {}; u.stopCallTimer = () => {};
+    return u;
+}
+const hdr = () => document.querySelector('.conversation-info');
+const say = (u, text) => u.addMessage('npc', text, false);
+
+test('glue: an id-prefixed line ("agent_0x99:") shows that NPC, caller line puts the caller back', () => {
+    const u = ui();
+    say(u, 'agent_0x99: Hang up now.');
+    assert.equal(nameOf(hdr()), 'Agent 0x99');
+    assert.match(srcOf(hdr()), /x99\.png$/);
+    assert.equal(tagOf(hdr()), ON_THE_LINE_TEXT);
+    say(u, 'As I was saying.');
+    assert.equal(nameOf(hdr()), 'The Recruiter');
+    assert.equal(tagOf(hdr()), null);
+});
+
+test('glue: the display name matches case-insensitively', () => {
+    const u = ui();
+    say(u, 'AGENT HAX: Do not sign that.');
+    assert.equal(nameOf(hdr()), 'Agent HaX');
+    assert.match(srcOf(hdr()), /hax\.png$/);
+});
+
+test('glue: a third party with no avatar gets a headshot derived from the sprite sheet', () => {
+    const u = ui();
+    say(u, 'Desk Guard: Evening.');
+    assert.equal(nameOf(hdr()), 'Desk Guard');
+    assert.equal(srcOf(hdr()), '/break_escape/assets/characters/guard_sprite_headshot.png');
+});
+
+test('glue: a derived headshot that fails to load falls back to the caller portrait', () => {
+    const u = ui();
+    say(u, 'Desk Guard: Evening.');
+    const img = hdr().querySelector('.conversation-avatar');
+    img.onerror();
+    assert.equal(srcOf(hdr()), '/break_escape/assets/npc/avatars/recruiter.png');
+});
+
+test('glue: M1, choices up puts the caller back; a later third-party line sets it again', () => {
+    const u = ui();
+    say(u, 'Agent HaX: Do not sign that.');
+    assert.equal(nameOf(hdr()), 'Agent HaX');
+    u.addChoices([{ text: 'I will think about it.' }]);
+    assert.equal(nameOf(hdr()), 'The Recruiter');
+    assert.equal(srcOf(hdr()), '/break_escape/assets/npc/avatars/recruiter.png');
+    assert.equal(tagOf(hdr()), null);
+    assert.equal(hdr().dataset.onTheLine, undefined);
+    say(u, 'Agent HaX: Last chance.');
+    assert.equal(nameOf(hdr()), 'Agent HaX');
+});
+
+test('glue: m2, the Call ended freeze shows the caller, never a third party', () => {
+    const u = ui();
+    document.body.insertAdjacentHTML('beforeend', '<div id="call-status-bar"><span class="call-status-label">ON CALL</span></div>');
+    u.elements.callTimer = { textContent: '0:42' };
+    say(u, 'Agent HaX: Do not sign that.');
+    assert.equal(nameOf(hdr()), 'Agent HaX');
+    assert.equal(u.showCallEnded(), true);
+    assert.equal(nameOf(hdr()), 'The Recruiter');
+    assert.equal(tagOf(hdr()), null);
+});
+
+test('glue: m3, a caller with a placeholder div gets an img for the headshot and the placeholder back after', () => {
+    const u = ui({ caller: placeholderCaller });
+    assert.equal(hdr().querySelector('.conversation-avatar'), null);
+    say(u, 'Agent HaX: Do not sign that.');
+    assert.match(srcOf(hdr()), /hax\.png$/);
+    assert.equal(hdr().querySelector('.conversation-avatar-placeholder'), null);
+    say(u, 'Back with me.');
+    assert.equal(hdr().querySelector('.conversation-avatar'), null);
+    assert.ok(hdr().querySelector('.conversation-avatar-placeholder'));
+    assert.equal(nameOf(hdr()), 'The Ghost');
+});
+
+test('glue: t8, a third party headshot takes no influence band; the caller gets it back', () => {
+    const u = ui();
+    const img = hdr().querySelector('.conversation-avatar');
+    img.dataset.band = '2';
+    say(u, 'Agent HaX: Do not sign that.');
+    assert.equal(img.dataset.band, undefined);
+    say(u, 'Back with me.');
+    assert.equal(img.dataset.band, '2');
+});
+
+test('glue: m6, the handle and View profile button are hidden by CSS while a third party is on the line', () => {
+    const css = readFileSync(join(here, '../../public/break_escape/css/phone-chat-minigame.css'), 'utf8');
+    assert.match(css, /\.conversation-info\[data-on-the-line\] \.npc-handle,[\s\S]*?\.npc-profile-link\s*\{\s*display:\s*none/);
+    assert.match(css, /\.npc-on-line\s*\{[^}]*white-space:\s*nowrap[^}]*flex-shrink:\s*0/);
+});
+
+test('glue: outside call mode the header is untouched', () => {
+    const u = ui({ callMode: false });
+    say(u, 'Agent HaX: Do not sign that.');
+    assert.equal(nameOf(hdr()), 'The Recruiter');
+    assert.equal(tagOf(hdr()), null);
+    assert.equal(u._revertCallHeaderToCaller(), undefined);
+});

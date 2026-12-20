@@ -1980,6 +1980,22 @@
     font-family: 'GNF', monospace;
     font-size: 16px;
     opacity: 0.65;
+    white-space: nowrap;
+    flex-shrink: 0;
+}
+
+/* The caller's handle and profile link belong to the caller, not to a third party on the line */
+.phone-call-mode .conversation-info[data-on-the-line] .npc-handle,
+.phone-call-mode .conversation-info[data-on-the-line] .npc-profile-link {
+    display: none;
+}
+
+/* A long third-party name truncates; "(on the line)" never wraps */
+.phone-call-mode .conversation-info[data-on-the-line] .npc-name {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
 }
 
 .phone-call-mode .call-caption {

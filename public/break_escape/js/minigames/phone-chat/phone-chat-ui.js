@@ -16,6 +16,7 @@ import { messageClockText } from '../../systems/game-clock.js';
 import { hasHiddenChoicesBelow, numberedChoiceText } from './phone-chat-choices.js';
 import { createBottomPin } from './phone-chat-scroll.js';
 import { portraitFor } from '../../utils/portrait-variants.js';
+import { headshotCandidates } from '../../utils/npc-headshot.js';
 import { ChatInfluence } from '../../ui/pretext-chrome.js';
 import PhoneChatConversation from './phone-chat-conversation.js';
 import { npcDmFields, onAccentColour } from './phone-app.js';
@@ -351,6 +352,7 @@ export default class PhoneChatUI {
         const bar = document.getElementById('call-status-bar');
         const timer = this.elements?.callTimer;
         if (!this.isCallMode || !bar || !timer) return false;
+        this._revertCallHeaderToCaller();
         const shown = timer.textContent || '0:00';
         this.stopCallTimer();
         const label = bar.querySelector('.call-status-label');
@@ -493,11 +495,25 @@ export default class PhoneChatUI {
             }
             if (speakerNpc) speakerNpc = portraitFor(speakerNpc);
         }
+        // No `avatar` (an in-person NPC): derive a headshot from the sprite sheet or portrait
+        const fallbacks = speakerNpc && !speakerNpc.avatar
+            ? headshotCandidates({ spriteSheet: speakerNpc.spriteSheet || null, portrait: speakerNpc.portrait || null })
+            : [];
+        this._applyCallHeaderState(callHeaderState(type, other, speakerNpc, fallbacks));
+    }
+
+    _applyCallHeaderState(state) {
         const info = this.elements?.conversationHeader?.querySelector('.conversation-info');
-        applyCallHeader(info, callHeaderState(type, other, speakerNpc), (avatar) => {
+        applyCallHeader(info, state, (avatar) => {
             if (avatar.startsWith('/') || avatar.startsWith('http')) return avatar;
             return avatar.startsWith('assets/') ? `/break_escape/${avatar}` : `${ASSETS_PATH}/${avatar}`;
         });
+    }
+
+    /** The player is answering the caller: put the caller's header back (choices up, call ended). */
+    _revertCallHeaderToCaller() {
+        if (!this.isCallMode) return;
+        this._applyCallHeaderState({ kind: 'caller' });
     }
 
     /** The contact-list heading: "Messages", or the app's title (and logo). */
@@ -1258,7 +1274,10 @@ export default class PhoneChatUI {
                     if (!header) return;
                     header.dataset.band = String(band);
                     const img = header.querySelector('.conversation-avatar');
-                    if (img) img.dataset.band = String(band);
+                    if (!img) return;
+                    // A third party's headshot never takes the caller's tint: keep it for the caller's return
+                    if (header.querySelector('.conversation-info')?.dataset.onTheLine) img.dataset.callerBand = String(band);
+                    else img.dataset.band = String(band);
                 }
             });
         }
@@ -1789,7 +1808,11 @@ export default class PhoneChatUI {
             this.clearChoices();
             return;
         }
-        if (this.isCallMode) { this.elements.conversationView?.classList.add('call-has-choices'); this.syncPanelButtons(); }
+        if (this.isCallMode) {
+            this._revertCallHeaderToCaller();   // the player answers the caller, whoever spoke last
+            this.elements.conversationView?.classList.add('call-has-choices');
+            this.syncPanelButtons();
+        }
 
         const box = this.elements.choicesContainer;
         // Honour the hand-off only while focus has not gone anywhere else since the pick
