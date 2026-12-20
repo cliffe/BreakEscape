@@ -122,9 +122,9 @@ test('tells use the 06 §4.4 lines: delta, band, mark, and the authored reason',
     assert.equal(lines[2], '-10  CALM  ? Floor. She has no way to check this.');
     assert.equal(lines[3], '-10  CALM  ! Urgency. Helpdesk staff are trained to slow down when pushed.');
     assert.equal(lines[4], '+20  CALM  ! Shared detail. A real detail she can confirm builds trust.');
-    assert.equal(lines[5], 'ASK OK  needs -30 or better, now at -10. Low-stakes: she would tell any new starter this.');
-    assert.equal(lines[6], 'ASK PENDING  needs -20 or better, now at -20. She wants to verify you first.');
-    assert.equal(lines[7], 'ASK REFUSED  needs -20 or better, now at -20. She needs more before doing this.');
+    assert.equal(lines[5], 'ASK OK  needs influence -30 or higher, now at -10. Low-stakes: she would tell any new starter this.');
+    assert.equal(lines[6], 'ASK PENDING  needs influence -20 or higher, now at -20. She wants to verify you first.');
+    assert.equal(lines[7], 'ASK REFUSED  needs influence -20 or higher, now at -20. She needs more before doing this.');
 });
 
 test('E12 F3: a still-pending ask reads the current influence, not the value when it was made', () => {
@@ -138,7 +138,7 @@ test('E12 F3: a still-pending ask reads the current influence, not the value whe
     };
     const lines = formatPretextTells(session, priyaSpec, -60);
     // The pending ask shows "now at -60" (current), not "-10" (its walked-back historical value).
-    assert.equal(lines[0], 'ASK PENDING  needs -20 or better, now at -60. She wants to verify you first.');
+    assert.equal(lines[0], 'ASK PENDING  needs influence -20 or higher, now at -60. She wants to verify you first.');
     // A resolved ask still walks back: refused-at is the influence it resolved at.
     const resolved = {
         log: [
@@ -147,7 +147,7 @@ test('E12 F3: a still-pending ask reads the current influence, not the value whe
         ]
     };
     const r = formatPretextTells(resolved, priyaSpec, -45);
-    assert.match(r[0], /ASK REFUSED {2}needs -20 or better, now at -20\./);
+    assert.match(r[0], /ASK REFUSED {2}needs influence -20 or higher, now at -20\./);
 });
 
 test('assessment mode keeps the number and the band, and prints the category line', () => {
