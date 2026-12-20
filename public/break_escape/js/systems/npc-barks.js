@@ -350,12 +350,12 @@ export default class NPCBarkSystem {
   }
 
   /** Run the payload's onShown ('shown') or onDropped ('dropped') once; the first outcome stands. */
-  _lifeEnd(payload, how) {
+  _lifeEnd(payload, how, opts) {
     if (!payload || payload._lifeDone) return;
     const fn = how === 'shown' ? payload.onShown : payload.onDropped;
     if (typeof payload.onShown !== 'function' && typeof payload.onDropped !== 'function') return;
     payload._lifeDone = how;
-    try { if (typeof fn === 'function') fn(); } catch (e) { console.warn('[barks] once-only lifecycle callback failed', e); }
+    try { if (typeof fn === 'function') fn(opts); } catch (e) { console.warn('[barks] once-only lifecycle callback failed', e); }
   }
 
   /**
@@ -382,13 +382,13 @@ export default class NPCBarkSystem {
   }
 
   /** B1: settle the payload's due-reaction token, if it has one. */
-  _settleReaction(payload, reason) {
+  _settleReaction(payload, reason, opts) {
     if (!payload) return;
     // Once-only lifecycle: a line already in a phone thread counts as delivered; a stale or
     // never-shown one is given back. 'silenced' (mission over) does neither.
     if (reason === 'in thread' || reason === 'capped') this._lifeEnd(payload, 'shown');
     else if (reason === 'stale') this._lifeEnd(payload, this._hasPersistentCopy(payload) ? 'shown' : 'dropped');   // already in a phone thread: not lost
-    else if (reason === 'not shown') this._lifeEnd(payload, 'dropped');
+    else if (reason === 'not shown') this._lifeEnd(payload, 'dropped', opts);
     this._reactionPayloads?.delete(payload);
     payload.dueReaction?.settle?.(reason);
   }
@@ -770,7 +770,7 @@ export default class NPCBarkSystem {
     // "Name:" prefix naming the NPC, which the popup already shows and TTS would read out
     const contact = (npcId && this.npcManager?.getNPC?.(npcId)) || { id: npcId, displayName: npcName };
     const text = phoneBarkText(payload.text || payload.message || '', contact);
-    if (!text) this._settleReaction(payload, 'not shown');
+    if (!text) this._settleReaction(payload, 'not shown', { keepCooldown: true });   // the knot already ran: keep its cooldown (n-C)
     if (!text) return null;
     // Checked again here: a queued or released bark can reach this after its thread opened
     if (this._shownInOpenThread(payload)) {

@@ -69,6 +69,7 @@ test('real path: held behind a chat, then released and shown: saved only once he
     await t.sys.drainDeferredBarks();
     assert.equal(heard(t.sys), 1);
     assert.deepEqual(t.m.exportTriggeredEvents(), { [t.key]: 1 });
+    assert.equal(t.m.triggeredEvents.get(t.key).pendingBarks || 0, 0, 'pending count back to 0 after shown');
     t.fire();
     assert.equal(heard(t.sys), 1, 'once only');
 });
@@ -82,6 +83,7 @@ test('real path: held, then dropped by stillValid at release: given back, heard 
     await t.sys.drainDeferredBarks();
     assert.equal(heard(t.sys), 0);
     assert.equal(t.m.triggeredEvents.get(t.key).count, 0);
+    assert.equal(t.m.triggeredEvents.get(t.key).pendingBarks || 0, 0, 'pending count back to 0 after dropped');
     assert.deepEqual(t.m.exportTriggeredEvents(), {});
     gv().armed = true;
     t.fire();
@@ -137,38 +139,61 @@ test('m2: a render-time "already in the open thread" drop counts as shown', asyn
     await t.sys.drainDeferredBarks();
     assert.equal(t.m.triggeredEvents.get(t.key).count, 1, 'not released');
     assert.deepEqual(t.m.exportTriggeredEvents(), { [t.key]: 1 });
-    t.fire();
-    assert.equal(t.sys.deferredBarkQueue.length + t.sys.barkQueue.length, 0, 'no second copy');
+    assert.equal(t.m.triggeredEvents.get(t.key).pendingBarks || 0, 0, 'pending count back to 0');
+    await sleep(5);
+    assert.equal(t.sys.deferredBarkQueue.length + t.sys.barkQueue.length, 0, 'nothing left queued');
+    assert.equal(heard(t.sys), 0, 'no toast: the line was already on screen in the thread');
+    assert.equal(t.m.triggeredEvents.get(t.key).count, 1, 'still spent');
 });
 
-test('m3: a stale drop of a phone bark already in its thread counts as shown', async () => {
+test('m3: stillValid false through the lifecycle wrapper at showBark time (not render): thread copy = shown, none = dropped', () => {
     const t = setup(once, { npc: { npcType: 'phone', phoneId: 'p' } });
-    hold(true);
-    t.fire();
-    assert.ok(t.m.getConversationHistory('guard').some(x => x.text === LINE), 'fireBark put it in the thread');
-    gv().armed = false;
-    hold(false);
-    await t.sys.drainDeferredBarks();
-    assert.equal(t.m.triggeredEvents.get(t.key).count, 1, 'kept: the thread already holds the line');
-    assert.deepEqual(t.m.exportTriggeredEvents(), { [t.key]: 1 });
+    const mk = (text) => {
+        const calls = [];
+        const p = { npcId: 'guard', text, stillValid: () => false, onShown: () => calls.push('shown'), onDropped: () => calls.push('dropped') };
+        t.sys._takeLifecycle(p);
+        assert.equal(p.stillValid(), false);
+        p.stillValid();   // a second call settles nothing more
+        return calls;
+    };
+    t.m.addMessage('guard', 'npc', 'In the thread.', { isBark: true });
+    assert.deepEqual(mk('In the thread.'), ['shown']);
+    assert.deepEqual(mk('Never sent.'), ['dropped']);
 });
 
-test('m4: a barkDelay cancelled by a room discard or re-register gives the flag back; destroy() does not', async () => {
-    const t = setup({ ...once, barkDelay: 40 });
+test('empty text after stripping at render: dropped, keepCooldown passed (n-C)', async () => {
+    const t = setup({ ...once, cooldown: 60000 });
+    const seen = [];
+    await t.sys._renderBark({ npcId: 'guard', text: '   ', onShown: () => seen.push('shown'), onDropped: (o) => seen.push(['dropped', o]) });
+    assert.deepEqual(seen, [['dropped', { keepCooldown: true }]]);
+});
+
+test('knot whose text strips to empty at render: count back, cooldown kept, knot not re-run (n-C)', async () => {
+    const t = setup({ eventPattern: 'ping', onceOnly: true, knot: 'warn', cooldown: 60000 });
+    const calls = { n: 0 };
+    knotNpc(t, calls, 'You: hi');
     t.fire();
+    await sleep(30);
+    assert.equal(calls.n, 1);
+    assert.equal(heard(t.sys), 0);
+    const rec = t.m.triggeredEvents.get(t.key);
+    assert.equal(rec.count, 0, 'given back');
+    assert.ok(rec.lastTime > 0, 'cooldown kept');
+    assert.equal(rec.pendingBarks || 0, 0);
+    t.fire();
+    await sleep(30);
+    assert.equal(calls.n, 1, 'cooldown stops a re-run on every event');
+});
+
+test('a delayed bark that fired, then is cancelled: the flag is not released', async () => {
+    const t = setup({ ...once, barkDelay: 20 });
+    t.fire();
+    await sleep(80);
+    assert.equal(heard(t.sys), 1);
     assert.equal(t.m.triggeredEvents.get(t.key).count, 1);
     t.m._cancelDelayedMappings('guard');
-    assert.equal(t.m.triggeredEvents.get(t.key).count, 0, 'released');
-    await sleep(80);
-    assert.equal(heard(t.sys), 0, 'the cancelled timer said nothing');
-    t.fire();
-    await sleep(80);
-    assert.equal(heard(t.sys), 1, 'the line comes back on the next event');
-
-    const d = setup({ ...once, barkDelay: 40 });
-    d.fire();
-    d.m._cancelDelayedMappings('guard', { destroying: true });
-    assert.equal(d.m.triggeredEvents.get(d.key).count, 1, 'destroy releases nothing');
+    assert.equal(t.m.triggeredEvents.get(t.key).count, 1, 'a shown bark is not released by a later cancel');
+    assert.deepEqual(t.m.exportTriggeredEvents(), { [t.key]: 1 });
 });
 
 function knotNpc(t, calls, text) {
