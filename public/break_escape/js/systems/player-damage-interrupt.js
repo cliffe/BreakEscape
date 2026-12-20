@@ -90,6 +90,7 @@ let lastChaserAt = -Infinity;   // the last sample that saw a chaser
 let cappedRun = false;     // the cap has fired in this run; only a new run (a gap over the linger), a chaser newly reaching the player's room, or a room chaser that is making progress clears it
 const chaserAnchors = new Map();   // npcId -> { x, y, t } where that chaser's sprite was last anchored
 let roomIds = new Set();   // npcIds that were 'room' chasers in the last sample
+let lastChaserIds = new Set();   // npcIds of every chaser in the last sample that had any (a won fight ends the linger at once)
 const rangeSince = new Map();   // npcId -> when that hostile was first seen in range (hostileInRangeOfPlayer's cap)
 
 /** Forget the chase run, the linger, the latch and the anchors. Nothing in the game calls it (a new run clears them anyway, after any gap over the linger); it is for tests. */
@@ -99,6 +100,7 @@ export function resetCombatState() {
   cappedRun = false;
   chaserAnchors.clear();
   roomIds = new Set();
+  lastChaserIds = new Set();
   rangeSince.clear();
 }
 
@@ -188,31 +190,52 @@ function inAttackRange(behavior, deps) {
 }
 
 /**
- * Has every hostile NPC in the game been knocked out (or hidden by a mapping)? True only when at
- * least one hostile NPC exists and none is awake and visible, anywhere (other rooms included: one
- * still up elsewhere keeps the fight on). With no hostile NPC at all, or no way to tell, false, so
- * a hit from some other source keeps its quiet window.
- * @param {object} [deps] - overridable for tests: behaviors, hostileSystem, npcManager
+ * Is there no hostile NPC left that could land a hit on the player right now? Callers pass this
+ * only when nothing is chasing the player (any room), so what is left to check is an awake hostile
+ * in the player's room in any state (idle, winding up, resting between swings). One that is KO'd,
+ * hidden by a mapping, or dormant (a previewed room, as in anyHostilesAlive) does not count. A
+ * hostile left awake in another room does not either: to reach the player it has to start a chase,
+ * and collectChasers sees that on the next sample, so the hold returns the moment it does. With no
+ * hostile system or behaviours to ask, false, so the quiet window applies.
+ * @param {object} [deps] - overridable for tests: behaviors, hostileSystem, npcManager, playerRoom,
+ *   roomDormancy
  */
-function fightIsOver(deps = {}) {
+function noThreatInRoom(deps = {}) {
   const w = typeof window !== 'undefined' ? window : {};
   const hostile = deps.hostileSystem ?? w.npcHostileSystem;
   const behaviors = deps.behaviors ?? w.npcBehaviorManager?.behaviors;
   if (!hostile || !behaviors) return false;
   const manager = deps.npcManager ?? w.npcManager;
+  const dormancy = deps.roomDormancy ?? w.roomDormancy;
+  const playerRoom = deps.playerRoom ?? w.currentPlayerRoom;
   const list = typeof behaviors.values === 'function' ? behaviors.values() : behaviors;
-  let fought = false;
   for (const behavior of list) {
     if (!behavior) continue;
     const id = behavior.npcId;
     try {
-      const ko = !!hostile.isNPCKO?.(id);
-      if (!ko && !hostile.isNPCHostile?.(id)) continue;
-      fought = true;
-      if (!ko && !manager?.isHiddenByMapping?.(id)) return false;
+      if (!hostile.isNPCHostile?.(id) || hostile.isNPCKO?.(id)) continue;
+      if (manager?.isHiddenByMapping?.(id)) continue;
+      if (dormancy?.isNpcDormant?.(id)) continue;
+      const otherRoom = typeof playerRoom === 'string' && behavior.roomId && behavior.roomId !== playerRoom;
+      if (otherRoom) continue;
+      return false;
     } catch (err) { return false; }
   }
-  return fought;
+  return true;
+}
+
+/** Is every NPC that was chasing in the last sample now KO'd, hidden by a mapping or no longer hostile? True with none. */
+function chasersAllDown(deps = {}) {
+  const w = typeof window !== 'undefined' ? window : {};
+  const hostile = deps.hostileSystem ?? w.npcHostileSystem;
+  const manager = deps.npcManager ?? w.npcManager;
+  for (const id of lastChaserIds) {
+    try {
+      const up = hostile?.isNPCHostile?.(id) && !hostile.isNPCKO?.(id) && !manager?.isHiddenByMapping?.(id);
+      if (up) return false;
+    } catch (err) { return false; }
+  }
+  return true;
 }
 
 /**
@@ -220,8 +243,10 @@ function fightIsOver(deps = {}) {
  * chase state covers the attack swing) or the player took a hit in the last COMBAT_QUIET_MS.
  * Scripted phone chats and calls wait on this (npc-manager.js _queueScriptedConversation,
  * phone-ringer-dom.js ringBlocked): a popup that locks the world mid-fight leaves the player
- * unable to fight or flee (m04 playtest). Three limits keep a hold from outlasting the fight:
- * a chaser has to be hostile, awake and in chase state (a hostile that gave up stops counting), the chase term
+ * unable to fight or flee (m04 playtest). These limits keep a hold from outlasting the fight:
+ * a chaser has to be hostile, awake and in chase state (a hostile that gave up stops counting), a won fight ends the
+ * hold at once (nothing chasing and no awake, visible, non-dormant hostile in the player's room: the hit window and
+ * the linger no longer apply, even if a hostile is left awake in another room), the chase term
  * lingers COMBAT_LINGER_MS after the last sighting so a leashed guard flipping at its edge does
  * not stutter the hold, and a chase that reaches the player (a chaser in the player's room that
  * can get to them) counts while it makes progress: it moves (net movement, see
@@ -270,6 +295,7 @@ export function playerInCombat(deps = {}) {
       }
     }
     roomIds = nowRoom;
+    lastChaserIds = present;
     // A chaser newly in the player's room, or one there that is closing or fighting, clears a latch
     if (roomProgress) { chaseRunStart = t; cappedRun = false; }
     else if (reachProgress && !cappedRun) chaseRunStart = t;
@@ -278,10 +304,14 @@ export function playerInCombat(deps = {}) {
   } else if (chaseRunStart && t - lastChaserAt > COMBAT_LINGER_MS) {
     chaseRunStart = 0;
   }
-  // The last hostile is down (or hidden): the quiet window and the linger are there to cover a
-  // fight still going, and none is. Every hit on the player comes from a hostile NPC, so with
-  // none left standing nothing can land another one.
-  if (!chasers.length && fightIsOver(deps)) { chaseRunStart = 0; return false; }
+  // Nothing is chasing the player and no awake hostile is in the player's room: the quiet window
+  // and the linger are there to cover a fight still going, and none is. Every hit on the player
+  // comes from a hostile NPC, so with none able to reach them nothing can land another one.
+  // A chaser that merely flipped out of chase (a leashed guard at its edge) still gets the linger:
+  // it ends at once only if every chaser of the last sample is down, hidden or no longer hostile.
+  if (!chasers.length && noThreatInRoom(deps) && chasersAllDown(deps)) {
+    chaseRunStart = 0; lastChaserIds = new Set(); return false;
+  }
   if (playerHitWithin(COMBAT_QUIET_MS, deps.now)) return true;
   if (!chaseRunStart) return false;
   if (t - lastChaserAt > COMBAT_LINGER_MS) return false;
