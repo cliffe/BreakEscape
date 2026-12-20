@@ -543,3 +543,7 @@ After #191 (d7ada15a83).
 
 ## Other: EH2 batch (EH2, 19 Dec)
 - **Golden capture churn (unverified on main 19 Dec).** Unrelated branches had to recapture the core_eh_lodge golden. #121 made the capture stable; later churn is not checked. Fix (consider): note which fields change on the next recapture and drop them from the golden.
+
+## Phone exit-wait follow-ups: EH2 batch (EH2, 20 Dec)
+- **Voiced exit lines get the floor, not the read time.** For a voiced call the read deadline is stamped when the line finishes typing (`phone-chat-minigame.js:1512`), before the clip plays (`:1522`), so after the clip the hold is usually only the 1.5 s floor. That may be right, since the player heard the line; no test pins it either way. Fix (consider): decide, then add a test for the chosen behaviour.
+- **Combat clip wait on non-ringer calls.** In combat the hold drops to the old 1.5 s floor, but a non-ringer call still waits for its clip, up to the 8 s cap (`:2778-2782`). A tap closes it. Fix (consider): skip or shorten the clip wait while `window.playerInCombat()` is true, with a test.

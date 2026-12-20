@@ -167,11 +167,13 @@ test('person chat: Keep going takes nothing; End the mission now takes the choic
     clickButton('ending-check-keep');
     await tick(); await tick();
     assert.deepEqual(chat.taken, [], 'Keep going: the story is not moved');
-    chat.handleChoice(0);
+    // A new visit (R2-m5: the same visit does not ask twice, ending-warning-once.test.mjs) asks again
+    const chat2 = personChat(tagged);
+    chat2.handleChoice(0);
     await tick();
     clickButton('ending-check-end');
     await tick(); await tick();
-    assert.deepEqual(chat.taken, [0]);
+    assert.deepEqual(chat2.taken, [0]);
     // Nothing optional open: taken at once, with no popup
     fresh();
     window.objectivesManager = manager([]);
@@ -211,13 +213,14 @@ test('phone chat: asks before showing the player line or calling makeChoice', as
         `return async function (choiceIndex) {\n${pm[1]}\n};`)(H.choiceAsksEnding, H.confirmEndingBeforeChoice);
     fresh();
     window.objectivesManager = manager(['opt_a']);
-    const phone = { isConversationActive: true, _dimChoicesWhileAsking() {}, conversation: { engine: { story: { currentChoices: [{ tags: ['ending_check'] }, { tags: [] }] } } } };
+    const phone = { isConversationActive: true, _holdChoicesWhileAsking() {}, conversation: { engine: { story: { currentChoices: [{ tags: ['ending_check'] }, { tags: [] }] } } } };
     assert.equal(await gate.call(phone, 1), true, 'untagged: taken');
     let p = gate.call(phone, 0);
     await tick();
     clickButton('ending-check-keep');
     assert.equal(await p, 'kept', 'Keep going: not taken, reported as kept (a ringer call hangs up)');
-    p = gate.call(phone, 0);
+    const phone2 = { ...phone, _endingVisit: undefined };   // a new visit asks again
+    p = gate.call(phone2, 0);
     await tick();
     clickButton('ending-check-end');
     assert.equal(await p, true, 'End the mission now: taken');

@@ -11,6 +11,7 @@ import { dirname, join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { spawnSync } from 'node:child_process';
 import { JSDOM } from 'jsdom';
+import { rubySync } from './helpers/ruby-preload.mjs';
 
 // batch 13 item 6: the no-ticks confirm prompt is on by default now. These tests predate it and
 // press Confirm once expecting a lock, so their sets pin it off unless they name it themselves.
@@ -394,14 +395,14 @@ test('debriefAfter: a full or defend-only episode has a debrief after defend; a 
 
 // ── validator ─────────────────────────────────────────────────────────────────
 
-const ruby = spawnSync('ruby', ['--version']);
+const ruby = rubySync(['--version']);
 const skip = ruby.status !== 0 && 'ruby not found';
 function lintJson(json) {
     const script = `require ${JSON.stringify(join(root, 'scripts/validate_social.rb'))}
     json = JSON.parse(${JSON.stringify(JSON.stringify(json))})
     ctx = ValidateSocial::Context.new(json: json, repo_root: '.', social: json['social'], imports: nil)
     puts JSON.generate(ValidateSocial::Triage.check(ctx))`;
-    const r = spawnSync('ruby', ['-e', script], { encoding: 'utf8', env: { ...process.env, LANG: 'C.UTF-8' } });
+    const r = rubySync(['-e', script], { encoding: 'utf8', env: { ...process.env, LANG: 'C.UTF-8' } });
     assert.equal(r.status, 0, r.stderr);
     return JSON.parse(r.stdout.trim().split('\n').pop());
 }

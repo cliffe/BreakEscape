@@ -10,10 +10,11 @@ import { fileURLToPath } from 'node:url';
 import { dirname, join, relative } from 'node:path';
 import { readdirSync, readFileSync, existsSync } from 'node:fs';
 import { createHash } from 'node:crypto';
+import { rubySync } from './helpers/ruby-preload.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '../..');
 const fx = join(root, 'test/js/fixtures/social_framework/scenarios');
-const ruby = spawnSync('ruby', ['--version']);
+const ruby = rubySync(['--version']);
 const skip = ruby.status !== 0 && 'ruby not found';
 const env = { ...process.env, LANG: 'C.UTF-8' };
 
@@ -47,13 +48,13 @@ function lint(scenario, types = []) {
     imports = prepare_carry_over_globals(j)
     types = ${types === null ? 'nil' : `Set.new(${JSON.stringify(types)})`}
     puts JSON.generate(ValidateSocial.check(j, repo_root: ${JSON.stringify(root)}, valid_item_types: types, imports: imports))`;
-  const r = spawnSync('ruby', ['-e', script], { encoding: 'utf8', env });
+  const r = rubySync(['-e', script], { encoding: 'utf8', env });
   assert.equal(r.status, 0, r.stderr);
   return JSON.parse(r.stdout.trim().split('\n').pop());
 }
 
 function cli(scenario, ...flags) {
-  const r = spawnSync('ruby', [join(root, 'scripts/validate_scenario.rb'),
+  const r = rubySync([join(root, 'scripts/validate_scenario.rb'),
     join(fx, scenario, 'scenario.json.erb'), '--no-graph', '--skip-ink', '--no-lint', ...flags],
   { encoding: 'utf8', env, cwd: root });
   return r;
@@ -168,7 +169,7 @@ test('each area has a stub file returning an empty list', { skip }, () => {
   const script = `require ${JSON.stringify(join(root, 'scripts/validate_social.rb'))}
     ctx = ValidateSocial::Context.new(json: {}, repo_root: '.', social: {})
     puts JSON.generate(ValidateSocial::AREAS.map { |a| [a.name, a.check(ctx)] })`;
-  const r = spawnSync('ruby', ['-e', script], { encoding: 'utf8', env });
+  const r = rubySync(['-e', script], { encoding: 'utf8', env });
   assert.equal(r.status, 0, r.stderr);
   const areas = JSON.parse(r.stdout.trim().split('\n').pop());
   assert.deepEqual(areas.map(a => a[0].split('::')[1]),

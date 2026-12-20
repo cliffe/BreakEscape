@@ -391,6 +391,18 @@ export function dismissEndingQuestion() {
 }
 
 /**
+ * What a question asked now would list: the open optional task ids, and whether required work
+ * blocks the ending (then the question is the "cannot end yet" kind). A chat remembers the ids it
+ * has had a "Keep going" for, so one visit asks about the same objectives once
+ * (chat-helpers.js confirmEndingBeforeChoice).
+ */
+export function endingQuestionIds(deps = {}) {
+    const blocked = !!blockingRequired(deps).blocked;
+    const ids = openOptionalObjectives(deps.manager).map((o) => o.taskId);
+    return { ids, blocked };
+}
+
+/**
  * Draw the player's eye back to the open question (a choice clicked, or its number pressed,
  * while it is up): focus "Keep going" and pulse the frame. Returns whether it is up.
  */
@@ -1095,6 +1107,7 @@ if (typeof window !== 'undefined') {
         endHeld: endHeldEnding,
         needsAnswer: endingNeedsAnswer,
         isAsking: endingIsAsking,
+        questionIds: endingQuestionIds,
         dismissQuestion: dismissEndingQuestion,
         nudge: nudgeEndingCheck,
         openOptional: openOptionalObjectives,

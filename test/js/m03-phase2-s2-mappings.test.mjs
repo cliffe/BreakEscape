@@ -9,6 +9,7 @@ import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { countWords } from '../../scripts/ink_runtime_check/dialoguelint.mjs';
+import { rubySync } from './helpers/ruby-preload.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '../..');
 const js = join(root, 'public/break_escape/js');
@@ -19,7 +20,7 @@ const script = `$stdout = File.open(File::NULL, 'w'); $stderr = File.open(File::
   require ${JSON.stringify(join(root, 'scripts/validate_scenario.rb'))}
   json, = render_erb_to_json(File.join(${JSON.stringify(root)}, 'scenarios/m03_ghost_in_the_machine/scenario.json.erb'))
   STDOUT.puts JSON.generate(json)`;
-const out = spawnSync('ruby', ['-e', script], { cwd: root, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
+const out = rubySync(['-e', script], { cwd: root, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
 const sc = JSON.parse(out.stdout.slice(out.stdout.indexOf('{')));
 
 globalThis.window = { gameState: { globalVariables: {} }, eventDispatcher: { on() {}, off() {}, emit() {} } };
@@ -37,6 +38,10 @@ const ev = (cond, data, g) => { window.gameState.globalVariables = { ...base(), 
 const M = (npc, i) => npcs[npc].eventMappings[i];
 const fires = (npc, i, data, g = {}) => { const m = M(npc, i); return m.condition === undefined || ev(m.condition, data, g); };
 const evt = (value, extra = {}) => ({ value, ...extra });
+// Pins by pattern and message, so a later appended row cannot shift them.
+const hax = () => npcs.agent_0x99.eventMappings;
+const haxAt = (pred, what) => { const i = hax().findIndex(pred); assert.ok(i >= 0, what); return i; };
+const lastMoveTwin = (re) => haxAt((m) => m.eventPattern === 'global_variable_changed:revelation_heard' && m.sendTimedMessage && /last move/.test(m.sendTimedMessage.message) && re.test(m.condition), String(re));
 
 // counts: the base commit had these list sizes; every addition is at the end
 const OLD = { agent_0x99: 67, closing_debrief: 14, terry_mott: 2, victoria_sterling: 2, danny_foster: 1 };
@@ -54,7 +59,10 @@ const OLD = { agent_0x99: 67, closing_debrief: 14, terry_mott: 2, victoria_sterl
 // m45 (19 Dec) appended HaX 102 (office pointer after Danny's chat closes, when the call left Danny open).
 // m45 correction (19 Dec) appended HaX 103 (same office pointer on npc_ko:danny_foster) and the office_pointer_sent latch.
 // R1 fixes (19 Dec) appended HaX 104-105 (last_move_held latch on revelation_heard; held last-move text after the decode).
-const NEW = { agent_0x99: 39, closing_debrief: 9, terry_mott: 14, victoria_sterling: 4, danny_foster: 4 };
+// R4 (20 Dec) appended HaX 106-108 (t15 Sterling pointer on Danny's close, one per read state) and HaX 109 (m27 silent twin of the wing-entry warning).
+// R4 R1 fix (20 Dec) appended HaX 110 (sterling_pointer_sent latch, set after the three t15 rows on the same close).
+// R4 KO residual (20 Dec) appended HaX 111-113 (t15 Sterling pointer on npc_ko:danny_foster, one per read state) and HaX 114 (KO latch).
+const NEW = { agent_0x99: 48, closing_debrief: 9, terry_mott: 14, victoria_sterling: 4, danny_foster: 4 };
 
 test('lists grew only at the end by the planned counts', () => {
     for (const [id, n] of Object.entries(OLD)) assert.equal(npcs[id].eventMappings.length, n + NEW[id], id);
@@ -175,26 +183,26 @@ test('HaX revelation_heard texts: no one is sent to an empty conference room', (
         assert.equal(fires('agent_0x99', i, evt(true), { ...g, sterling_clock_armed: true }), false);
     }
     assert.equal(fires('agent_0x99', 42, evt(true), { night_confrontation_ready: true, danny_fate: 'left' }), false, 'office unread: the call already pointed at her office');
-    const last = npcs.agent_0x99.eventMappings.length;
-    for (const i of [last - 6, last - 5]) {
+    const rosterI = lastMoveTwin(/roster_seen === true/), usbI = lastMoveTwin(/usb_seen === true/);
+    for (const i of [rosterI, usbI]) {
         assert.equal(M('agent_0x99', i).eventPattern, 'global_variable_changed:revelation_heard');
         assert.match(M('agent_0x99', i).sendTimedMessage.message, /She's your last move/);
     }
     const settled = { night_confrontation_ready: true, danny_fate: 'left' };
-    assert.equal(fires('agent_0x99', last - 6, evt(true), { ...settled, roster_seen: true }), true);
-    assert.equal(fires('agent_0x99', last - 6, evt(true), { ...settled, roster_seen: true, draft_seen: true }), false);
-    assert.equal(fires('agent_0x99', last - 5, evt(true), { ...settled, usb_seen: true, directive_decoded: true }), true);
-    assert.equal(fires('agent_0x99', last - 5, evt(true), { ...settled, usb_seen: true }), false, 't11: drive not decoded, the call asks for the decode and the text stays quiet');
-    assert.equal(fires('agent_0x99', last - 5, evt(true), { ...settled, usb_seen: true, directive_decoded: true, roster_seen: true }), true, 't1: decoded drive sends the text whatever else was read');
-    assert.equal(fires('agent_0x99', last - 6, evt(true), { ...settled, roster_seen: true, usb_seen: true }), false, 't1: roster read, drive undecoded: the call asks for the decode');
+    assert.equal(fires('agent_0x99', rosterI, evt(true), { ...settled, roster_seen: true }), true);
+    assert.equal(fires('agent_0x99', rosterI, evt(true), { ...settled, roster_seen: true, draft_seen: true }), false);
+    assert.equal(fires('agent_0x99', usbI, evt(true), { ...settled, usb_seen: true, directive_decoded: true }), true);
+    assert.equal(fires('agent_0x99', usbI, evt(true), { ...settled, usb_seen: true }), false, 't11: drive not decoded, the call asks for the decode and the text stays quiet');
+    assert.equal(fires('agent_0x99', usbI, evt(true), { ...settled, usb_seen: true, directive_decoded: true, roster_seen: true }), true, 't1: decoded drive sends the text whatever else was read');
+    assert.equal(fires('agent_0x99', rosterI, evt(true), { ...settled, roster_seen: true, usb_seen: true }), false, 't1: roster read, drive undecoded: the call asks for the decode');
     const draftI = npcs.agent_0x99.eventMappings.findIndex((m) => m.eventPattern === 'global_variable_changed:revelation_heard' && m.sendTimedMessage && /last move/.test(m.sendTimedMessage.message) && /draft_seen === true/.test(m.condition));
     assert.ok(draftI >= 0);
     assert.equal(fires('agent_0x99', draftI, evt(true), { ...settled, draft_seen: true }), true);
     assert.equal(fires('agent_0x99', draftI, evt(true), { ...settled, draft_seen: true, usb_seen: true }), false, 't1: draft read, drive undecoded');
 });
 test('t2: a held last-move text follows the decode, once', () => {
-    const last = npcs.agent_0x99.eventMappings.length;
-    const hold = last - 2, send = last - 1;
+    const hold = haxAt((m) => m.eventPattern === 'global_variable_changed:revelation_heard' && m.setGlobal && m.setGlobal.last_move_held === true, 'hold');
+    const send = haxAt((m) => m.eventPattern === 'global_variable_changed:directive_decoded' && m.sendTimedMessage && /last move/.test(m.sendTimedMessage.message), 'send');
     assert.equal(M('agent_0x99', hold).eventPattern, 'global_variable_changed:revelation_heard');
     assert.deepEqual(M('agent_0x99', hold).setGlobal, { last_move_held: true });
     assert.equal(M('agent_0x99', send).eventPattern, 'global_variable_changed:directive_decoded');
@@ -213,7 +221,7 @@ test('t2: a held last-move text follows the decode, once', () => {
     assert.equal(fires('agent_0x99', send, evt(true), { last_move_held: true, victoria_fate: '', victoria_ko: true }), false);
 });
 test('m45: office pointer after Danny closes, only when the office aim is unlocked and the paper trail is unread', () => {
-    const i = npcs.agent_0x99.eventMappings.length - 4;
+    const i = haxAt((m) => m.eventPattern === 'conversation_closed:danny_foster' && m.setGlobal && m.setGlobal.office_pointer_sent === true, 'm45 chat');
     const m = M('agent_0x99', i);
     assert.equal(m.eventPattern, 'conversation_closed:danny_foster');
     assert.match(m.sendTimedMessage.message, /Her office is next/);
@@ -228,8 +236,8 @@ test('m45: office pointer after Danny closes, only when the office aim is unlock
     assert.equal(fires('agent_0x99', i, {}, { ...ok, office_pointer_sent: true }), false);
 });
 test('m45: Danny KO still sends the office pointer, and the latch stops a second send', () => {
-    const chat = npcs.agent_0x99.eventMappings.length - 4;
-    const ko = npcs.agent_0x99.eventMappings.length - 3;
+    const chat = haxAt((m) => m.eventPattern === 'conversation_closed:danny_foster' && m.setGlobal && m.setGlobal.office_pointer_sent === true, 'm45 chat');
+    const ko = haxAt((m) => m.eventPattern === 'npc_ko:danny_foster' && m.setGlobal && m.setGlobal.office_pointer_sent === true, 'm45 ko');
     const m = M('agent_0x99', ko);
     assert.equal(m.eventPattern, 'npc_ko:danny_foster');
     assert.match(m.sendTimedMessage.message, /Her office is next/);
@@ -242,6 +250,79 @@ test('m45: Danny KO still sends the office pointer, and the latch stops a second
     assert.equal(fires('agent_0x99', ko, {}, { ...ok, revelation_heard: false }), false);
     assert.equal(fires('agent_0x99', ko, {}, { ...ok, office_pointer_sent: true }), false);
     assert.equal(fires('agent_0x99', chat, {}, { ...ok, danny_fate: 'ko', office_pointer_sent: true }), false, 'chat close after KO does not send again');
+});
+
+test('t15: Sterling pointer on Danny\'s close, one per read state, none off-route, latched after the first send', () => {
+    const rows = hax().map((m, i) => [m, i]).filter(([m]) => m.eventPattern === 'conversation_closed:danny_foster' && m.sendTimedMessage && /She's your last move/.test(m.sendTimedMessage.message));
+    assert.equal(rows.length, 3, 'draft, roster and usb rows');
+    const ok = { danny_pointer_sent: true, revelation_heard: true, night_confrontation_ready: true, danny_fate: 'exposed', victoria_fate: '' };
+    const states = { draft: { draft_seen: true }, roster: { roster_seen: true }, usb: { usb_seen: true } };
+    for (const [name, read] of Object.entries(states)) {
+        const g = { ...ok, ...read };
+        const hits = rows.filter(([, i]) => fires('agent_0x99', i, {}, g));
+        assert.equal(hits.length, 1, `${name}: exactly one t15 row`);
+        const i = hits[0][1];
+        for (const bad of [{ danny_pointer_sent: false }, { sterling_clock_armed: true }, { victoria_fate: 'escaped' }, { victoria_ko: true }, { sterling_gone: true }, { debrief_played: true }, { danny_fate: '' }, { sterling_pointer_sent: true }]) {
+            assert.equal(fires('agent_0x99', i, {}, { ...g, ...bad }), false, `${name}: ${JSON.stringify(bad)}`);
+        }
+    }
+    // Danny's text names him only on the distcc-last call; no read state at all: no t15 row
+    assert.equal(rows.filter(([, i]) => fires('agent_0x99', i, {}, ok)).length, 0, 'nothing read: the m45 office pointer is the step');
+    // m45 office pointer fires on a read-nothing close; t15 rows stay out of its way
+    const m45 = haxAt((m) => m.eventPattern === 'conversation_closed:danny_foster' && m.setGlobal && m.setGlobal.office_pointer_sent === true, 'm45');
+    const g45 = { ...ok, exec_wing_night: true };
+    assert.equal(fires('agent_0x99', m45, {}, g45), true);
+    assert.equal(rows.filter(([, i]) => fires('agent_0x99', i, {}, g45)).length, 0);
+});
+test('t15 latch: a second close with exposed Danny cannot send a second Sterling pointer', () => {
+    const latch = haxAt((m) => m.setGlobal && m.setGlobal.sterling_pointer_sent === true, 'latch');
+    const mm = hax();
+    assert.equal(sc.globalVariables.sterling_pointer_sent, false);
+    assert.equal(mm.slice(latch + 1).every((m) => m.eventPattern === 'npc_ko:danny_foster'), true, 'only the KO twins and KO latch come after it');
+    const senders = mm.map((m, i) => [m, i]).filter(([m]) => m.eventPattern === 'conversation_closed:danny_foster' && m.sendTimedMessage && /She's your last move/.test(m.sendTimedMessage.message)).map(([, i]) => i);
+    assert.ok(senders.every((i) => i < latch), 'every sender runs before the setter (array order)');
+    // Replay the engine: rows in array order, onceOnly spent, setGlobal applied at once.
+    const g = { danny_pointer_sent: true, revelation_heard: true, night_confrontation_ready: true, danny_fate: 'exposed', victoria_fate: '', roster_seen: true };
+    const spent = new Set(); let sent = 0;
+    const close = () => { for (let i = 0; i < mm.length; i++) {
+        const m = mm[i]; if (m.eventPattern !== 'conversation_closed:danny_foster' || spent.has(i)) continue;
+        if (!fires('agent_0x99', i, {}, g)) continue;
+        if (m.onceOnly) spent.add(i);
+        if (m.setGlobal) Object.assign(g, m.setGlobal);
+        if (m.sendTimedMessage && /last move/.test(m.sendTimedMessage.message)) sent++;
+    } };
+    close(); assert.equal(sent, 1, 'first close sends once');
+    assert.equal(g.sterling_pointer_sent, true);
+    g.draft_seen = true; g.roster_seen = false; close();
+    g.usb_seen = true; close();
+    assert.equal(sent, 1, 're-talk after another read sends nothing more');
+    // A first close with nothing read latches too: the m45 office pointer was the step.
+    const h = { danny_pointer_sent: true, danny_fate: 'exposed' };
+    assert.equal(fires('agent_0x99', latch, {}, h), true);
+    assert.equal(fires('agent_0x99', latch, {}, { ...h, danny_pointer_sent: false }), false);
+    assert.equal(fires('agent_0x99', latch, {}, { ...h, danny_fate: '' }), false);
+    assert.equal(fires('agent_0x99', latch, {}, { ...h, debrief_played: true }), false);
+});
+test('m27: wing-entry warning skips for a player Terry already challenged; the silent twin keeps the two globals', () => {
+    const rows = hax().map((m, i) => [m, i]).filter(([m]) => m.eventPattern === 'room_entered:executive_wing_hallway');
+    const warn = rows.find(([m]) => m.sendTimedMessage && /guard_challenged/.test(m.condition));
+    const twin = rows.find(([m]) => !m.sendTimedMessage && m.setGlobal && m.setGlobal.exec_wing_entered === true);
+    assert.ok(warn && twin, 'warning and twin');
+    assert.ok(twin[1] > warn[1], 'twin appended after the warning row');
+    assert.deepEqual(twin[0].setGlobal, { lockpicking_guide_offered: true, exec_wing_entered: true });
+    assert.equal(warn[0].setGlobal.exec_wing_entered, true);
+    assert.equal(warn[0].setGlobal.lockpicking_guide_offered, true);
+    const g = { clone_call_done: true };
+    assert.equal(fires('agent_0x99', warn[1], {}, { ...g, guard_challenged: false }), true);
+    assert.equal(fires('agent_0x99', twin[1], {}, { ...g, guard_challenged: false }), false);
+    assert.equal(fires('agent_0x99', warn[1], {}, { ...g, guard_challenged: true }), false);
+    assert.equal(fires('agent_0x99', twin[1], {}, { ...g, guard_challenged: true }), true);
+    assert.equal(fires('agent_0x99', twin[1], {}, { ...g, guard_challenged: true, debrief_played: true }), false);
+});
+test('m44/t2: Danny walk-out car text stays quiet once Sterling\'s clock is armed', () => {
+    const i = haxAt((m) => m.eventPattern === 'conversation_closed:danny_foster' && m.sendTimedMessage && /walk out the front/.test(m.sendTimedMessage.message), 'walk-out text');
+    assert.equal(fires('agent_0x99', i, {}, { danny_fate: 'left' }), true);
+    assert.equal(fires('agent_0x99', i, {}, { danny_fate: 'left', sterling_clock_armed: true }), false);
 });
 
 test('m46: the Danny pointer texts wait out Sterling\'s clock; the car text carries the step', () => {
@@ -619,7 +700,7 @@ test('chain: the lie, 20 s, Sterling alerted, the clock armed by the fourth flag
     assert.equal(r.globals.sterling_alerted, true);
     assert.deepEqual(r.walked.map(x => x[1]), ['out', 'in']);
     assert.equal(r.globals.sterling_clock_armed, false, 'alert first: the fourth flag has not landed');
-    assert.ok(r.texts().some(x => /Once the flags are in/.test(x)));
+    assert.ok(r.texts().some(x => /engine running\. I think it's for Sterling/.test(x)));
     r.set('night_confrontation_ready', true);
     assert.equal(r.globals.sterling_clock_armed, true);
     r.tick(21000 + 7 * MIN); assert.equal(r.globals.sterling_gone, false);

@@ -16,11 +16,11 @@
 {"note": "Danny protect route: coat line"},
 {"set": {"danny_fate": ""}},
 {"talk": "danny", "knot": "protect_done", "picks": []},
-{"said": ["He takes his coat off the chair and leaves."]},
+{"said": ["He picks up a box file and the photo from the desk, and leaves."]},
 {"note": "HaX: the escaped call-in sets the fate before the choice"},
 {"set": {"victoria_fate": "", "victoria_choice_made": false, "night_confrontation_ready": true, "sterling_gone": true}},
 {"talk": "phone", "knot": "extract_call", "picks": ["On my way"]},
-{"said": ["She's in the wind. We've got enough to charge her."], "notSaid": ["Leave her to us."]},
+{"said": ["She's gone. We've got enough to charge her."], "notSaid": ["Leave her to us."]},
 {"expect": {"victoria_fate": "escaped", "victoria_choice_made": true}},
 {"maxRun": 9}
 ]}

@@ -1275,8 +1275,7 @@ architects_fund_document = "THE ARCHITECT'S FUND - STRATEGIC ALLOCATION\n\nCUSTO
               "eventPattern": "item_picked_up:text_file",
               "condition": "data.itemId === 'm06_password_dictionary' && globalVars.found_password_lists !== true",
               "onceOnly": true,
-              "setGlobal": { "found_password_lists": true },
-              "sendTimedMessage": { "delay": 1500, "message": "Good. Her list is the words people here pick for their doors.", "skipIfGlobal": "server_room_entered" }
+              "setGlobal": { "found_password_lists": true }
             },
             {
               "eventPattern": "item_picked_up:text_file",
@@ -1312,7 +1311,7 @@ architects_fund_document = "THE ARCHITECT'S FUND - STRATEGIC ALLOCATION\n\nCUSTO
               "eventPattern": "global_variable_changed:server_passphrase_known",
               "condition": "value === true",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 1200, "message": "That's their house rule for door passphrases. Volkova keeps the list of words her people pick." }
+              "sendTimedMessage": { "delay": 1200, "message": "That's their house rule for door passphrases. Volkova's audit list shows which words her people pick." }
             },
             {
               "_comment": "Backstop: a player who guesses the passphrase still ticks the task. Pass 5 regression M4: server_room_entered retires the recap's door lines once the door is open.",
@@ -1428,14 +1427,14 @@ architects_fund_document = "THE ARCHITECT'S FUND - STRATEGIC ALLOCATION\n\nCUSTO
               "condition": "value === true && globalVars.irina_ko !== true",
               "onceOnly": true,
               "setGlobal": { "fund_debrief_available": true },
-              "sendTimedMessage": { "delay": 1500, "message": "$12.8M, six cells, and the release fires inside seventy-two hours. Call me about it. The spare executive badge was signed out to Volkova. She's on the trading floor." }
+              "sendTimedMessage": { "delay": 1500, "message": "Call me about the fund. The spare executive badge was signed out to Volkova. She's on the trading floor." }
             },
             {
               "eventPattern": "global_variable_changed:found_architects_fund",
               "condition": "value === true && globalVars.irina_ko === true",
               "onceOnly": true,
               "setGlobal": { "fund_debrief_available": true },
-              "sendTimedMessage": { "delay": 1500, "message": "$12.8M, six cells, and the release fires in 72 hours. Call me. The spare executive badge was Volkova's. Check where she went down, or ask me for a copy." }
+              "sendTimedMessage": { "delay": 1500, "message": "Call me about the fund. The spare executive badge was Volkova's. Check where she went down, or ask me for a copy." }
             },
             <%# Blind run A (2026-10-16, R2) / R2 m-2 / R3 n1: before the fund a refusal
                 tells the player to message HaX (the hub option is the one telling of who
@@ -1842,7 +1841,7 @@ architects_fund_document = "THE ARCHITECT'S FUND - STRATEGIC ALLOCATION\n\nCUSTO
               "condition": "<%= ready %> && globalVars.architect_identity_found !== true && globalVars.executive_safe_opened === true",
               "setGlobal": { "ready_to_extract": true },
               "unlockTask": "call_in_after_sweep",
-              "sendTimedMessage": { "delay": 13500, "message": "Money's settled, backend's done. Look round, then call me and I'll bring you in." },
+              "sendTimedMessage": { "delay": 13500, "message": "Backend's done. Call me when you're ready to leave." },
               "onceOnly": true
             }<%= pat == triggers.last ? "" : "," %>
 <% end %>
@@ -3311,7 +3310,7 @@ architects_fund_document = "THE ARCHITECT'S FUND - STRATEGIC ALLOCATION\n\nCUSTO
           "takeable": true,
           "readable": true,
           "text": "THE SUPPLY CLOCK\n\nTwenty-one million coins. No more, ever.\nThe last one is mined in 2140.\n\nPresented to S.N. II, founder, HashChain Exchange.\n\"The only year that matters is the one the money stops.\"",
-          "observations": "A brass desk plaque Satoshi keeps where he can see it. It names the year the last bitcoin is mined.",
+          "observations": "A brass desk plaque about the supply of bitcoin.",
           "puzzle_graph_optional": true
         },
         {
@@ -3353,7 +3352,7 @@ architects_fund_document = "THE ARCHITECT'S FUND - STRATEGIC ALLOCATION\n\nCUSTO
           "lockType": "pin",
           "requires": "2140",
           "takeable": false,
-          "observations": "Four-digit executive safe. A man this pleased with himself picks a number that means something to him.",
+          "observations": "Four-digit executive safe.",
           "puzzle_graph_role": "container",
           "puzzle_graph_optional": true,
           "contents": [

@@ -279,7 +279,7 @@ Agent HaX: Sterling's in the wind.
     - else:
         Agent HaX: She left before you got to her. Our car watched her go.
     }
-    Agent HaX: No warrant, orders to stay covert. That's the cost: no interview, no arrest, no deal.
+    Agent HaX: We couldn't stop her: no warrant, and orders to stay covert. That's the cost: no interview, no arrest, no deal.
 - else:
     Agent HaX: Our car watched her go. No warrant, and orders to stay covert.
 }
@@ -377,7 +377,7 @@ Agent HaX: We've got the case, and Sable's name is on the sale.
 { danny_fate == "protected":
     // D2-7 / weakest line #16: what he did, not a verdict on him. Pays off the photo.
     // D3-14: he rang in, so "came in by himself" and the credit stay true.
-    Agent HaX: Danny took your offer. He rang us from his desk, and our car had him before midnight.
+    Agent HaX: Danny took your offer. He rang us from his desk, and our car had him within the hour.
     Agent HaX: He brought a box file and the photo off his desk, and he hasn't stopped talking since.
     { player_approach == "diplomatic":
         Agent HaX: You gave him a way out. He noticed.
@@ -400,7 +400,7 @@ Agent HaX: We've got the case, and Sable's name is on the sale.
         Agent HaX: He thought she'd answer for it. He asked me this morning if she still would. I said "not yet".
     }
     { victoria_fate == "ko":
-        Agent HaX: He asked if she was going to wake up in a cell. I told him that's the plan.
+        Agent HaX: He asked if she'd end up in a cell. I told him that's the plan.
     }
     -> danny_reply_protected
 }
@@ -411,7 +411,6 @@ Agent HaX: We've got the case, and Sable's name is on the sale.
         Agent HaX: You held him to it. I won't argue.
     }
     Agent HaX: He'll likely serve time. The deception's real and he's cooperating, so less than he fears.
-    Agent HaX: He'll talk, through a solicitor, in his own time.
     { defended_danny:
         Agent HaX: His solicitor's heard the part of the comms log where you told Sterling what drawing that survey had cost him. She'll use it. It won't change the charge.
     }
@@ -426,7 +425,7 @@ Agent HaX: We've got the case, and Sable's name is on the sale.
 }
 { danny_fate == "left":
     Agent HaX: Danny.
-    Agent HaX: Our car saw him walk out at ten past eleven. Then nothing.
+    Agent HaX: Our car saw him walk out the front. Then nothing.
     Agent HaX: He hasn't called. His phone's been off since last night and he's not at home.
     { player_approach == "cautious":
         Agent HaX: You let him choose. He chose to switch his phone off.
@@ -624,10 +623,19 @@ Agent HaX: {reception_badge_cloned or victoria_card_cloned or draft_seen or rost
 // Pass 5 (R1-3): no praise for a clean job when bystanders were knocked out.
 { handler_trust >= 50 and (receptionist_ko or guard_knocked_out or danny_ko or danny_fate == "ko" or zainab_ko or yusuf_ko or wh_staff_attacked or wh_staff_witnessed or receptionist_attacked):
     // D5-16: no "we'll need you soon" tails; the closing line says what's next.
-    { danny_scene_opened or danny_fate != "":
-        Agent HaX: Terry Mott will remember it. So will Danny Foster.
+    { guard_knocked_out:
+        Agent HaX: Terry Mott will remember last night.
     - else:
-        Agent HaX: Terry Mott will remember it.
+        { receptionist_ko or zainab_ko or yusuf_ko or wh_staff_attacked or wh_staff_witnessed or receptionist_attacked:
+            Agent HaX: Some people who never signed up for this will remember last night.
+        }
+    }
+    { danny_ko or danny_fate == "ko":
+        { guard_knocked_out or receptionist_ko or zainab_ko or yusuf_ko or wh_staff_attacked or wh_staff_witnessed or receptionist_attacked:
+            Agent HaX: Danny Foster will remember it too.
+        - else:
+            Agent HaX: Danny Foster will remember last night.
+        }
     }
 - else:
     // Pass 5 round 2: "saw the people in it" only for a player who met Danny.

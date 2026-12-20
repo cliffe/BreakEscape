@@ -1,0 +1,9 @@
+{"steps":[
+{"note":"R5 t2: fund call first (says it), then the KO call (reacted_fund set by the watch recommendation): heard once, not twice. KO call is checked with reacted_fund still false to prove the ghost_told flag does the work."},
+{"set": {"briefing_played": true, "found_architects_fund": true}},
+{"talk": "phone", "knot": "on_architects_fund_discovered", "picks": ["Look at the projection line"]},
+{"said": ["Not Ghost Protocol, the other name on that page."]},
+{"talk": "phone", "knot": "on_satoshi_ko", "picks": []},
+{"notSaid": ["Not Ghost Protocol"]},
+{"maxRun": 9}
+]}

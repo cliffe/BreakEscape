@@ -8,7 +8,7 @@
 {"room":"blockchain_lab"},
 {"talk":"analyst","picks":["I'll find Dr Volkova"]},
 {"talk":"analyst","picks":["Thanks for your time"]},
-{"notSaid":["It's over in Satoshi's office"]},
+{"notSaid":["I've been in Satoshi's office"]},
 {"set":{"found_blockchain_evidence":true,"flag1_submitted":true,"flag2_submitted":true,"flag3_submitted":true,"flag4_submitted":true,"found_wallet_keys":true}},
 {"room":"server_room"},
 {"room":"data_center"},
@@ -27,10 +27,10 @@
 {"talk":"satoshi","picks":["Satoshi's Ghost","Nothing justifies this","Privacy has honest uses","I'm freezing it","Better that than","I'm not debating"]},
 { "said": ["At least you're honest about the trade-off"] },
 {"room":"blockchain_lab"},
-{"talk":"analyst","picks":["It's over in Satoshi's office","You flagged it"]},
+{"talk":"analyst","picks":["I've been in Satoshi's office","You flagged it"]},
 {"said":["I flagged it to the one person paid to bury it"]},
 {"expect":{"analyst_told":true}},
 {"talk":"analyst","picks":["Thanks for your time"]},
-{"notSaid":["It's over in Satoshi's office"]},
+{"notSaid":["I've been in Satoshi's office"]},
 {"maxRun":9}
 ]}

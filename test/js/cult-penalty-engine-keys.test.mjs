@@ -15,6 +15,12 @@ import { dirname, join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { shimAim } from './helpers/aim-shim.mjs';
 
+// The engine's emoji progress lines (console.log/info) are muted: under `node --test`
+// they can corrupt the runner's IPC framing ("Unable to deserialize cloned data"), a
+// false failure. Warnings and errors still print. Set TEST_VERBOSE=1 by hand to see
+// everything (bin/test-js -v does not set it).
+if (!process.env.TEST_VERBOSE) console.log = console.info = () => {};
+
 const here = dirname(fileURLToPath(import.meta.url));
 const root = join(here, '../..');
 const js = join(root, 'public/break_escape/js');

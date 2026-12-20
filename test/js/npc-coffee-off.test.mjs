@@ -17,6 +17,7 @@ import {
 } from '../../public/break_escape/js/systems/npc-needs.js';
 import { makeWorld } from './fixtures/needs-stub-world.mjs';
 import { runSimsDay } from './fixtures/needs-sims-world.mjs';
+import { rubySync } from './helpers/ruby-preload.mjs';
 
 const T = 32;
 const coffee = (initial = 90) => ({ caffeine: { decayPerMin: 1, urgentAt: 50, initial } });
@@ -254,13 +255,13 @@ test('the sims day (no offWhen anywhere) is byte-identical', () => {
 
 // ── validator ──────────────────────────────────────────────────────────────
 
-const ruby = spawnSync('ruby', ['--version']);
+const ruby = rubySync(['--version']);
 test('validator: offWhen names a declared global that some object sets; a hint with no title in a needs scenario', { skip: ruby.status !== 0 && 'ruby not found' }, () => {
     const root = join(dirname(fileURLToPath(import.meta.url)), '../..');
     const check = scenario => {
         const script = `require ${JSON.stringify(join(root, 'scripts/validate_npc_needs.rb'))}
           puts JSON.generate(ValidateNpcNeeds.check(JSON.parse(STDIN.read)))`;
-        const r = spawnSync('ruby', ['-e', script], { input: JSON.stringify(scenario), encoding: 'utf8', env: { ...process.env, LANG: 'C.UTF-8' } });
+        const r = rubySync(['-e', script], { input: JSON.stringify(scenario), encoding: 'utf8', env: { ...process.env, LANG: 'C.UTF-8' } });
         assert.equal(r.status, 0, r.stderr);
         return JSON.parse(r.stdout.trim().split('\n').pop());
     };

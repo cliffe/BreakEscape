@@ -12,9 +12,10 @@ import { mkdtempSync, writeFileSync, copyFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
+import { rubySync } from './helpers/ruby-preload.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '../..');
-const ruby = spawnSync('ruby', ['--version']);
+const ruby = rubySync(['--version']);
 const skip = ruby.status !== 0 && 'ruby not found';
 
 // Render the real m01 to JSON through the validator's own ERB path.
@@ -22,7 +23,7 @@ function renderM01() {
     const script = `require ${JSON.stringify(join(root, 'scripts/validate_scenario.rb'))}
       d, _ = render_erb_to_json(${JSON.stringify(join(root, 'scenarios/m01_first_contact/scenario.json.erb'))}, {}, include_rendered: true)
       puts JSON.generate(d)`;
-    const r = spawnSync('ruby', ['-e', script], { encoding: 'utf8', env: { ...process.env, LANG: 'C.UTF-8' }, maxBuffer: 64 * 1024 * 1024 });
+    const r = rubySync(['-e', script], { encoding: 'utf8', env: { ...process.env, LANG: 'C.UTF-8' }, maxBuffer: 64 * 1024 * 1024 });
     assert.equal(r.status, 0, r.stderr);
     return JSON.parse(r.stdout.trim().split('\n').pop());
 }
@@ -32,7 +33,7 @@ function validateFull(scenario) {
     const dir = mkdtempSync(join(tmpdir(), 'm01-six-slips-'));
     writeFileSync(join(dir, 'scenario.json.erb'), JSON.stringify(scenario, null, 2));
     copyFileSync(join(root, 'scenarios/m01_first_contact/mission.json'), join(dir, 'mission.json'));
-    const r = spawnSync('ruby', [join(root, 'scripts/validate_scenario.rb'), join(dir, 'scenario.json.erb'), '--no-graph', '--skip-ink'],
+    const r = rubySync([join(root, 'scripts/validate_scenario.rb'), join(dir, 'scenario.json.erb'), '--no-graph', '--skip-ink'],
         { encoding: 'utf8', env: { ...process.env, LANG: 'C.UTF-8' }, maxBuffer: 64 * 1024 * 1024 });
     return r.stdout || '';
 }

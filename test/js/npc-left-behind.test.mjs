@@ -14,6 +14,7 @@ import { dirname, join } from 'node:path';
 import { NPCNeedsSystem, NEEDS_TICK_MS, requiredGlobalsHold, createEngineWorld } from '../../public/break_escape/js/systems/npc-needs.js';
 import { makeWorld } from './fixtures/needs-stub-world.mjs';
 import { makeSimsWorld, runSimsDay, addLeftBehind, SIMS_SEED } from './fixtures/needs-sims-world.mjs';
+import { rubySync } from './helpers/ruby-preload.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '../..');
 const TICKS_PER_MIN = 240;
@@ -274,12 +275,12 @@ test('adapter: reload with it showing: stowRevealedSlots files it', () => {
 
 // ── validator ───────────────────────────────────────────────────────────────
 
-const ruby = spawnSync('ruby', ['--version']);
+const ruby = rubySync(['--version']);
 const skip = ruby.status !== 0 && 'ruby not found';
 function check(scenario) {
     const script = `require ${JSON.stringify(join(root, 'scripts/validate_npc_needs.rb'))}
       puts JSON.generate(ValidateNpcNeeds.check(JSON.parse(STDIN.read)))`;
-    const r = spawnSync('ruby', ['-e', script], { input: JSON.stringify(scenario), encoding: 'utf8', env: { ...process.env, LANG: 'C.UTF-8' } });
+    const r = rubySync(['-e', script], { input: JSON.stringify(scenario), encoding: 'utf8', env: { ...process.env, LANG: 'C.UTF-8' } });
     assert.equal(r.status, 0, r.stderr);
     return JSON.parse(r.stdout.trim().split('\n').pop());
 }
@@ -313,7 +314,7 @@ test('validator: owner, chance range, own global, read in place', { skip }, () =
 });
 
 test('validator: test_needs_sims has no errors and lists Tom\'s badge', { skip }, () => {
-    const r = spawnSync('ruby', [join(root, 'scripts/validate_scenario.rb'), join(root, 'scenarios/test_needs_sims/scenario.json.erb')], { encoding: 'utf8', env: { ...process.env, LANG: 'C.UTF-8' } });
+    const r = rubySync([join(root, 'scripts/validate_scenario.rb'), join(root, 'scenarios/test_needs_sims/scenario.json.erb')], { encoding: 'utf8', env: { ...process.env, LANG: 'C.UTF-8' } });
     const out = r.stdout + r.stderr;
     assert.ok(!/❌ ERROR/.test(out), out.split('\n').filter(l => l.includes('ERROR')).join('\n'));
     assert.ok(out.includes("Left-behind item 'tom_badge' (tom, chance 0.7)"));

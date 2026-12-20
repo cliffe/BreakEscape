@@ -8,15 +8,16 @@ import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import { cpSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
+import { rubySync } from './helpers/ruby-preload.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '../..');
-const ruby = spawnSync('ruby', ['--version']);
+const ruby = rubySync(['--version']);
 
 test('story gates become edges and give a critical path', { skip: ruby.status !== 0 && 'ruby not found' }, () => {
   const dir = mkdtempSync(join(tmpdir(), 'story-gates-'));
   try {
     cpSync(join(root, 'test/js/fixtures/story_gates'), dir, { recursive: true });
-    const r = spawnSync('ruby', [join(root, 'scripts/generate_dungeon_graph.rb'), join(dir, 'scenario.json.erb')],
+    const r = rubySync([join(root, 'scripts/generate_dungeon_graph.rb'), join(dir, 'scenario.json.erb')],
       { encoding: 'utf8', env: { ...process.env, LANG: 'C.UTF-8' } });
     assert.equal(r.status, 0, r.stderr);
     // task -> mapping sets phase -> scene opens on phase -> scene close sets night_falls

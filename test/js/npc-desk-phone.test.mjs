@@ -16,6 +16,7 @@ import {
     NPCNeedsSystem, NEEDS_TICK_MS, RING_MS, PICKUP_MS, EXCHANGE_MAX_MS, CALL_GAP_MS, exchangeLineMs, requiredGlobalsHold
 } from '../../public/break_escape/js/systems/npc-needs.js';
 import { makeWorld } from './fixtures/needs-stub-world.mjs';
+import { rubySync } from './helpers/ruby-preload.mjs';
 
 const T = 32;
 const calm = () => ({ thirst: { decayPerMin: 0.1, urgentAt: 20, initial: 95 } });
@@ -440,12 +441,12 @@ test('chatter voice: cancel stops the line in flight, skips that NPC\'s queued l
 // ── validator ──────────────────────────────────────────────────────────────
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '../..');
-const ruby = spawnSync('ruby', ['--version']);
+const ruby = rubySync(['--version']);
 const validate = (scenario) => {
     const script = `require ${JSON.stringify(join(root, 'scripts/validate_npc_needs.rb'))}
 require 'json'
 puts ValidateNpcNeeds.check(JSON.parse($stdin.read)).join("\\n")`;
-    const r = spawnSync('ruby', ['-e', script], { input: JSON.stringify(scenario), encoding: 'utf8', env: { ...process.env, LANG: 'C.UTF-8' } });
+    const r = rubySync(['-e', script], { input: JSON.stringify(scenario), encoding: 'utf8', env: { ...process.env, LANG: 'C.UTF-8' } });
     return r.stdout.split('\n').filter(Boolean);
 };
 const vScen = ({ phone = {}, tom = {}, amara = {}, presets = true, chatter = {} } = {}) => ({
