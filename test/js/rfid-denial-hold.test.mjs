@@ -55,7 +55,7 @@ const events = [];
 globalThis.window = { lockRef: (d) => d?.card_id, eventDispatcher: { emit: (n, d) => events.push([n, d]) } };
 globalThis.document = { createElement: mk };
 
-const { RFIDMinigame, DENIAL_HOLD_MS } = await import(url);
+const { RFIDMinigame, DENIAL_HOLD_MS, DENIAL_HOLD_MAX_MS, denialHoldMs } = await import(url);
 const unlockSrc = readFileSync(src('systems/unlock-system.js'), 'utf8');
 
 function setup(params = {}) {
@@ -78,6 +78,58 @@ const tapScreen = (screen) => (screen.listeners.click || []).slice().forEach(f =
 const wrongCard = { scenarioData: { name: 'Staff Access Badge', card_id: 'staff_badge' } };
 
 test('hold is 5 s', () => assert.equal(DENIAL_HOLD_MS, 5000));
+
+// A refusal that shows the scenario's own line is held long enough to read: 60 ms a character
+// of the detail, at least 5 s, at most 12 s. Without the line the hold is 5 s as ever.
+const flush = () => new Promise(r => setImmediate(r));
+async function listRefusal(line, emulated) {
+    const { m, calls, screen } = setup({ accessList: true, requestAccess: async () => ({ outcome: 'denied', response: {} }), accessDeniedLine: line });
+    m.gameState = { isActive: true };
+    if (emulated) m.handleEmulate({ name: 'Visitor', card_id: 'visitor', rfid_protocol: 'EM4100' });
+    else m.handleCardTap({ scenarioData: { name: 'Visitor', card_id: 'visitor' } });
+    await flush();
+    return { m, calls, screen };
+}
+const holdOf = async (line, emulated, expectMs) => {
+    const { calls } = await listRefusal(line, emulated);
+    const before = calls.length;
+    advance(expectMs - 1);
+    assert.equal(calls.length, before, `still showing at ${expectMs - 1} ms`);
+    advance(1);
+    assert.ok(calls.length > before, `ends at ${expectMs} ms`);
+};
+
+test('denialHoldMs: no line is 5 s; a short line is 5 s; a long one scales; capped at 12 s', () => {
+    assert.equal(denialHoldMs('anything long '.repeat(40), false), DENIAL_HOLD_MS);
+    assert.equal(denialHoldMs('x'.repeat(36), true), 5000);
+    assert.equal(denialHoldMs('x'.repeat(100), true), 6000);
+    assert.equal(denialHoldMs('x'.repeat(216), true), 12000, '216 chars would be 12960 ms');
+    assert.equal(DENIAL_HOLD_MAX_MS, 12000);
+});
+
+test('an access-list refusal with a short line holds 5 s', async () => {
+    await holdOf('This reader only takes staff badges.', false, 5000);
+});
+
+test('an access-list refusal with a 199-character line holds to the cap (a copy adds 17 characters)', async () => {
+    await holdOf('x'.repeat(199), false, 11940);      // 199 * 60
+    timers = [];
+    await holdOf('x'.repeat(199), true, 12000);       // 216 * 60 = 12960, capped
+});
+
+test('an access-list refusal with no line, or another refusal, holds 5 s', async () => {
+    await holdOf(undefined, false, 5000);
+    timers = [];
+    await holdOf(undefined, true, 5000);
+});
+
+test('a tap still dismisses a long-line refusal', async () => {
+    const { calls, screen } = await listRefusal('x'.repeat(199), false);
+    advance(0);
+    const before = calls.length;
+    tapScreen(screen);
+    assert.ok(calls.length > before, 'back to the card list on a tap');
+});
 
 test('a wrong physical card: denial holds past the old 3 s, returns at 5 s', () => {
     const { m, calls, screen } = setup();

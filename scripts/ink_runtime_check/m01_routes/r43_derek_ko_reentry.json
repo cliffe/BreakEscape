@@ -1,0 +1,10 @@
+{
+ "steps": [
+  {"note": "R5 Derek KO: the player chose to fight, was knocked out and respawned (hostility reset, chat reloaded from start). Reopening Derek resumes at the decision with one line, not the four menus. The fight flag is set directly so the log holds nothing from an earlier talk."},
+  {"set": {"entropy_reveal_read": true, "derek_fight_triggered": true, "final_choice": "fight"}},
+  {"talk": "derek", "picks": ["You know it's over. Drop the device. Surrender."]},
+  {"said": ["Back on your feet. Then let's finish this.", "Derek sets down the launch device"],
+   "notSaid": ["I've been watching you, you know", "Between 42 and 85 people will die", "Here we are. What happens now is up to you", "Such a neutral word"]},
+  {"expect": {"final_choice": "surrender", "derek_surrendered": true, "derek_confronted": true}}
+ ]
+}
