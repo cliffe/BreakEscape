@@ -299,16 +299,24 @@ One room. The player starts with the HUD phone (contact `tipster`). The `ambushe
 Unit cover: `test/js/phone-defer-combat.test.mjs` (the tests after "the last hostile is knocked out").
 
 
-## test_npc_walk_in_out: a flag station open during a walk-out (20 Dec 2026)
+## test_npc_walk_in_out: a flag station open during a walk (20 Dec 2026)
 
-The ward holds a flag station (`walk_flag_station`, a VM context). A VM context freezes NPCs (R13), except an NPC on a scripted walk-in or walk-out.
+The ward holds a flag station, the last object in `walk_ward` (after `walk_notice`, so earlier object indices do not shift): id `walk_flag_station`, it accepts the test VM `walk_test_vm` (declared in the scenario's top-level `flags`) and has no real flag, so there is nothing to submit. It exists only to be a VM context. A VM context freezes NPCs (R13), with one exception: an NPC on a scripted walk-OUT keeps walking while a VM launcher or flag station is open. Walk-ins stay frozen. Blur, a hidden tab and the VM Controls overlay freeze everything, walk-outs included.
 
+Walk-out finishes:
 1. Start `test_npc_walk_in_out`, go to the ward (north door).
 2. Press SEND PORTER. The porter barks, then walks out to the store 2 s later.
-3. Within 0.5 s of the walk starting, open the flag station.
+3. Within 1 to 2 s of pressing it (the walk is a few seconds long), open the flag station.
 4. Expected: the porter keeps walking and leaves while the flag station is open. Any patrolling NPC would stand still until it closes.
 5. Before the fix (ce578fdc79) he froze mid-walk until the device closed (m01 arrest, Derek).
-Unit cover: `test/js/vm-weave-engine.test.mjs` ("a scripted walk-out keeps walking with the launch device open").
+
+Walk-in stays frozen:
+1. With the walk-in cases not yet triggered (start a fresh game), press CALL CLERK, then open the flag station at once.
+2. Expected: the clerk does not appear or move while the station is open (nobody walks up to a player at a terminal). Close the station and he walks in.
+
+Held chat: any scripted chat that a walk triggers (a person-chat on `npc_left` / `npc_arrived`, as in m05's vault chain) waits while a station is open and opens after it closes. This scenario has the inspector (f): pick up the notice, then open the station before he arrives. His chat opens only after you close the station.
+
+Unit cover: `test/js/vm-weave-engine.test.mjs` ("a scripted walk-out keeps walking with the launch device open", "isVmSceneOpen is the launcher or a flag station only") and `test/js/vm-hold-scripted-chat.test.mjs`.
 
 ---
 

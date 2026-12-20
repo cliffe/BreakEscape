@@ -314,20 +314,30 @@ export class NPCBehaviorManager {
     update(time, delta) {
         // R13: while the player is on the VM (vm-context-pause.js), NPCs hold still.
         // Read through window so this file keeps no extra import.
-        // A scripted walk-in or walk-out (npc-walk.js, started by a mapping or ink) is not frozen:
-        // the freeze keeps NPCs from reaching a player who is at the VM, and a staff member walking
-        // out of the scene (an arrest) is no threat. Opening the launch device at the arrest used to
-        // stop Derek mid-walk until it closed. Patrols, chases and hostile or KO'd NPCs stay frozen.
+        // One exception: a scripted walk-OUT (npc-walk.js, started by a mapping or ink) finishes while
+        // an in-game VM scene (launcher or flag station) is open. A staff member leaving is no threat
+        // to a player at a terminal, and opening the launch device at the arrest used to stop Derek
+        // mid-walk until it closed. Not for walk-ins, not on blur, a hidden tab or the VM Controls
+        // overlay (the player is not watching the game), and never for patrols, chases or hostile or
+        // KO'd NPCs. Each paused frame re-freezes anyone who left the set, and only the exempt
+        // walkers tick (see _vmScriptedWalkers, updateScriptedWalk and the _walkTick filter below).
         let vmWalkers = null;
         if (typeof window !== 'undefined' && window.isVmContextActive?.()) {
             vmWalkers = this._vmScriptedWalkers();
             if (!this._vmPaused) {
                 this._vmPaused = true;
                 this.freezeAll(vmWalkers);
+            } else if (this._vmExempt?.size) {
+                // Left the set mid-pause (turned hostile, KO'd, its walk ended): stand it still now
+                for (const id of this._vmExempt) {
+                    if (!vmWalkers.has(id)) this._freezeOne(this.behaviors.get(id));
+                }
             }
+            this._vmExempt = vmWalkers;
             if (!vmWalkers.size) return;
         } else {
             this._vmPaused = false;
+            this._vmExempt = null;
         }
 
         // Throttle updates to every 50ms for performance
@@ -355,27 +365,49 @@ export class NPCBehaviorManager {
             // actor, not an occupant (plan 6): it must tick to reach the door, and the door it opens wakes the room.
             // Without this it stood frozen until the player opened that door (m05 torres_seen, proof-103 run 10).
             if (window.roomDormancy?.isNpcDormant?.(npcId) && !(behavior._walk?.dir === 'in' && !behavior._walk.done)) continue;
-            behavior.update(time, delta, playerPos);
+            // On the VM an exempt walker runs only the movement it needs, not the full update
+            // (no personal-space steering, home push or wake hold)
+            if (vmWalkers) behavior.updateScriptedWalk(time, delta);
+            else behavior.update(time, delta, playerPos);
         }
         // NPC walk-in/walk-out (systems/npc-walk.js installs it). A hidden NPC's update
-        // never runs, so the walk state machine ticks here, in the manager.
-        this._walkTick?.(time, playerPos);
+        // never runs, so the walk state machine ticks here, in the manager. On the VM only the
+        // exempt walks tick: a frozen walker must not run its stall clock (respawn teleport,
+        // npc_arrived on timeout).
+        this._walkTick?.(time, playerPos, vmWalkers);
     }
 
     /**
-     * NPCs mid scripted walk-in or walk-out (npc-walk.js sets behavior._walk), which the VM
-     * freeze leaves alone. A hostile or KO'd NPC is never one.
+     * NPCs mid scripted walk-OUT (npc-walk.js sets behavior._walk) that the VM freeze leaves alone,
+     * and only while an in-game VM scene (launcher or flag station) is open. A hostile or KO'd NPC
+     * is never one. Empty for blur, a hidden tab and the VM Controls overlay.
      * @returns {Set<string>} npc ids
      */
     _vmScriptedWalkers() {
         const ids = new Set();
+        if (!window.isVmSceneOpen?.()) return ids;
         for (const [npcId, behavior] of this.behaviors) {
             const w = behavior?._walk;
-            if (!w || w.done) continue;
+            if (!w || w.done || w.dir !== 'out') continue;
             if (window.npcHostileSystem?.isNPCHostile?.(npcId) || window.npcHostileSystem?.isNPCKO?.(npcId)) continue;
             ids.add(npcId);
         }
         return ids;
+    }
+
+    /** Stand one NPC still: velocity 0 and the idle animation. */
+    _freezeOne(behavior) {
+        const sprite = behavior?.sprite;
+        if (!sprite?.body || isGone(sprite)) return false;
+        try {
+            sprite.body.setVelocity(0, 0);
+            behavior.isMoving = false;
+            const ko = window.npcHostileSystem?.isNPCKO?.(behavior.npcId);
+            if (!ko && behavior.direction) behavior.playAnimation('idle', behavior.direction);
+            return true;
+        } catch (err) {
+            return false;   // one bad sprite must not stop the rest
+        }
     }
 
     /**
@@ -387,17 +419,7 @@ export class NPCBehaviorManager {
         let n = 0;
         for (const behavior of this.behaviors.values()) {
             if (except?.has(behavior?.npcId)) continue;
-            const sprite = behavior?.sprite;
-            if (!sprite?.body || isGone(sprite)) continue;
-            try {
-                sprite.body.setVelocity(0, 0);
-                behavior.isMoving = false;
-                const ko = window.npcHostileSystem?.isNPCKO?.(behavior.npcId);
-                if (!ko && behavior.direction) behavior.playAnimation('idle', behavior.direction);
-                n++;
-            } catch (err) {
-                // one bad sprite must not stop the rest
-            }
+            if (this._freezeOne(behavior)) n++;
         }
         return n;
     }
@@ -1166,6 +1188,23 @@ export class NPCBehavior {
         } catch (error) {
             console.error(`❌ Error validating multi-room route for ${this.npcId}:`, error);
             merged.patrol.multiRoom = false;
+        }
+    }
+
+    /**
+     * The minimum a scripted walker needs to keep moving while the VM freeze holds everyone else
+     * (NPCBehaviorManager.update): its room, the wall check and the path-follow. No personal-space
+     * steering, home push, wake hold or facing the player. Only for a walk the manager exempted.
+     */
+    updateScriptedWalk(time, delta) {
+        try {
+            if (!this.sprite || !this.sprite.body || isGone(this.sprite) || !this.sprite.body.enable) return;
+            this.updateCurrentRoom();
+            this.checkAndEscapeWall(time);
+            if (this.config?.patrol?.enabled) this.executeState('patrol', time, delta, null);
+            this.updateDepth();
+        } catch (error) {
+            console.error(`❌ Scripted walk update error for ${this.npcId}:`, error);
         }
     }
 

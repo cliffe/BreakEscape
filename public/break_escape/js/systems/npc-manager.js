@@ -1189,7 +1189,9 @@ export default class NPCManager {
     // Mid-fight a conversation does not take over the screen: it waits in the queue until the
     // fight is over (_combatHold). An auto-challenge is stale by then, so it is dropped (it
     // re-fires on the next sighting). The player's own phone never comes through here.
-    if (this._combatHold(conv)) {
+    // The same wait while the player is on the VM (_vmHold): a walk's npc_left / npc_arrived
+    // follow-on must not replace the launcher or flag station they have open.
+    if (this._combatHold(conv) || this._vmHold()) {
       if (conv.dropIfBusy || conv.dropInFight) {
         this._dropForCombat(conv);
         return;
@@ -1229,7 +1231,7 @@ export default class NPCManager {
         // stale and re-fires on the next sighting; a scripted conversation is DEFERRED
         // to the queue so it is not lost.
         // A fight started during the start delay: wait for it to end
-        if (this._combatHold(conv)) {
+        if (this._combatHold(conv) || this._vmHold()) {
           this._scriptedCall = null;
           if (conv.dropIfBusy || conv.dropInFight) {
             this._dropForCombat(conv);
@@ -1387,6 +1389,17 @@ export default class NPCManager {
     try { return !!window.playerInCombat?.(); } catch (e) { return false; }
   }
 
+  /**
+   * True while the player is on the VM (window.isVmContextActive, systems/vm-context-pause.js: the
+   * launcher or a flag station is open, the VM Controls overlay is up, or the tab or window is out
+   * of focus). A scripted conversation waits it out, as it waits out a fight, and opens when the
+   * context ends. This sits beside _combatHold, not inside it: playerInCombat() and fightIsOver()
+   * are unchanged, and a voiced call still goes to the ringer on _combatHold alone.
+   */
+  _vmHold() {
+    try { return !!window.isVmContextActive?.(); } catch (e) { return false; }
+  }
+
   /** An auto-challenge met a fight: dropped, and its sighting is re-armed so it fires after the fight. */
   _dropForCombat(conv) {
     try { conv.onDrop?.(); } catch (e) { /* cosmetic */ }
@@ -1414,7 +1427,8 @@ export default class NPCManager {
     const what = kind === 'call' ? 'is calling'
       : kind === 'message' ? 'sent a message' : 'wants to talk to you';
     const staleIf = () => !this._scriptedCallQueue.some(q => q.combatHeld && q.heldToastKind === kind && shownName(q.npcId) === name);
-    try { window.showNotification?.(`${name} ${what}. It opens when the fight is over.`, 'info', 'Incoming', 4000, { staleIf }); } catch (e) { /* cosmetic */ }
+    const when = this._combatHold() ? 'the fight is over' : 'you are off the VM';
+    try { window.showNotification?.(`${name} ${what}. It opens when ${when}.`, 'info', 'Incoming', 4000, { staleIf }); } catch (e) { /* cosmetic */ }
   }
 
   /**
@@ -1434,7 +1448,7 @@ export default class NPCManager {
       console.log(`📵 ${conv.sceneType} for ${conv.npcId} (${conv.label}) dropped: the same one is already waiting out the fight`);
       return;
     }
-    console.log(`📵 ${conv.sceneType} for ${conv.npcId} (${conv.label}) deferred: the player is in combat`);
+    console.log(`📵 ${conv.sceneType} for ${conv.npcId} (${conv.label}) deferred: the player is ${this._combatHold(conv) ? 'in combat' : 'on the VM'}`);
     conv.combatHeld = true;
     if (typeof conv.recheck === 'function' && !conv.recheckWrapped) {
       const inner = conv.beforeOpen;
@@ -1620,6 +1634,10 @@ export default class NPCManager {
       // A fight holds the line, but a conversation exempt from it (an NPC's own knock-out scene)
       // goes ahead of the held ones; the held ones keep their order
       let at = 0;
+      if (this._vmHold()) {   // on the VM nothing opens, not even a combat-exempt scene
+        this._scriptedCallTimer = setTimeout(tick, NPCManager.SCRIPTED_CALL_RETRY_MS);
+        return;
+      }
       if (this._combatHold()) {
         at = this._scriptedCallQueue.findIndex(q => q.combatExempt);
         if (at < 0) {

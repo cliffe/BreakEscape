@@ -16,6 +16,7 @@ import { readFileSync, writeFileSync, mkdtempSync, mkdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { spawnSync } from 'node:child_process';
 import { rubySync } from './helpers/ruby-preload.mjs';
+import { world as walkWorld, flush } from './helpers/npc-walk-world.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const js = join(here, '../../public/break_escape/js');
@@ -442,44 +443,133 @@ test('R13: a scripted walk-out keeps walking with the launch device open; patrol
     const { default: mod } = await import(pathToFileURL(join(dir, 'npc-behavior.mjs')).href);
     console.log = log;
 
+    // The REAL walk state machine (npc-walk.js, on the shared stub world) under the real manager update.
+    // Behaviours are the world's stubs plus the calls the manager makes on them.
+    const w = walkWorld();
     const calls = [];
-    const mk = (id, extra = {}) => ({
-        npcId: id, direction: 'down', isMoving: true,
-        sprite: { body: { setVelocity: (x, y) => calls.push([id, 'vel', x, y]) } },
-        playAnimation: (state, d) => calls.push([id, 'anim', state, d]),
-        update: () => calls.push([id, 'update']),
-        ...extra,
-    });
-    const derek = mk('derek', { _walk: { dir: 'out', done: false } });
-    const guard = mk('guard');
-    const brute = mk('brute', { _walk: { dir: 'in', done: false } });   // a walker, but hostile
+    const dress = (id, at) => {
+        const b = w.addNpc(id, { visible: true, at });
+        b.direction = 'down'; b.isMoving = true;
+        b.sprite.body.setVelocity = (x, y) => calls.push([id, 'vel', x, y]);
+        b.playAnimation = (s, d) => calls.push([id, 'anim', s, d]);
+        b.updateScriptedWalk = () => calls.push([id, 'walkUpdate']);
+        b.update = () => calls.push([id, 'update']);
+        return b;
+    };
+    const derek = dress('derek', { x: 160, y: 160 });
+    const guard = dress('guard', { x: 100, y: 100 });
+    const kod = dress('kod', { x: 120, y: 120 });
+    const brute = dress('brute', { x: 140, y: 140 });
+    // walk-outs that start while no VM context is open (normal play)
+    w.manager.walkNPCOut('derek', { to: 'dock' });
+    w.manager.walkNPCOut('kod', { to: 'dock' });
+    await flush();
+    // a walk-in far from the player, to be frozen by the VM scene
+    const wi = dress('walkin', { x: 160, y: 160 });
+    wi.sprite.visible = false; wi.sprite.alpha = 0; wi.sprite.body.enable = false;   // hidden until it walks in
+    w.manager.walkNPCIn('walkin', { from: 'dock' });
+    await flush();
+    assert.equal(derek._walk?.dir, 'out');
+    assert.equal(wi._walk?.dir, 'in');
+    assert.equal(w.manager.walks.get('walkin').phase, 'walking');
+
     const mgr = Object.create(mod.NPCBehaviorManager.prototype);
     Object.assign(mgr, {
-        behaviors: new Map([['derek', derek], ['guard', guard], ['brute', brute]]),
+        behaviors: w.manager.behaviors,
         updateInterval: 50, lastUpdate: 0,
-        _walkTick: () => calls.push(['walkTick']),
+        _walkTick: w.manager._walkTick,   // the real one
+        _tickStartWhen: () => {},
     });
+    let sceneOpen = true, ctx = true, hostile = new Set(), ko = new Set();
     window.player = { x: 0, y: 0 };
-    window.npcHostileSystem = { isNPCHostile: (id) => id === 'brute', isNPCKO: () => false };
-    window.isVmContextActive = () => true;
+    window.npcHostileSystem = { isNPCHostile: (id) => hostile.has(id), isNPCKO: (id) => ko.has(id) };
+    window.isVmContextActive = () => ctx;
+    window.isVmSceneOpen = () => sceneOpen;
+    const step = (t) => { w.advance(1100); mgr.update(t, 16); };
+    const cancels = () => ({ derek: derek.cancels, guard: guard.cancels, kod: kod.cancels, brute: brute.cancels, walkin: wi.cancels });
 
-    mgr.update(1000, 16);
-    assert.ok(calls.some(c => c[0] === 'derek' && c[1] === 'update'), 'the walk-out ticks');
-    assert.ok(calls.some(c => c[0] === 'walkTick'), 'the walk state machine ticks');
-    assert.ok(!calls.some(c => c[0] === 'derek' && c[1] === 'vel'), 'the walker is not stood still');
-    assert.ok(!calls.some(c => c[0] === 'guard' && c[1] === 'update'), 'a patrolling NPC does not tick');
-    assert.ok(!calls.some(c => c[0] === 'brute' && c[1] === 'update'), 'a hostile walker does not tick');
-    assert.ok(calls.some(c => c[0] === 'guard' && c[1] === 'vel'), 'the patroller is stood still');
-    assert.ok(calls.some(c => c[0] === 'brute' && c[1] === 'vel'), 'the hostile is stood still');
+    // 1) flag station open: the walk-out walks, everyone else is stood still, and no frozen walk ticks
+    hostile.add('brute'); ko.add('kod');
+    step(1000);
+    assert.ok(calls.some(c => c[0] === 'derek' && c[1] === 'walkUpdate'), 'the walk-out moves (movement update only)');
+    assert.ok(!calls.some(c => c[0] === 'derek' && (c[1] === 'update' || c[1] === 'vel')), 'no full behaviour update, not stood still');
+    for (const id of ['guard', 'kod', 'brute', 'walkin']) {
+        assert.ok(calls.some(c => c[0] === id && c[1] === 'vel'), `${id} is stood still`);
+        assert.ok(!calls.some(c => c[0] === id && (c[1] === 'update' || c[1] === 'walkUpdate')), `${id} does not tick`);
+    }
+    // 2) long past the 3 s stall limit with nobody moving: a frozen walk never stalls, respawns or arrives
+    const before = cancels();
+    const emitsBefore = w.emits.length;
+    for (let t = 2000; t <= 8000; t += 1000) step(t);
+    assert.equal(wi.cancels, before.walkin, 'the frozen walk-in did not stall (no re-issue or respawn)');
+    assert.equal(wi.moves.length, 1, 'the walk-in issued no further move');
+    assert.deepEqual(w.emits.slice(emitsBefore).filter(e => e.name === 'npc_arrived:walkin'), [], 'a frozen walk-in never fires npc_arrived');
+    assert.equal(w.manager.walks.get('walkin')?.stalls || 0, 0, 'its stall clock did not run');
+    assert.equal(w.manager.walks.get('kod')?.stalls || 0, 0, 'nor a KO\'d walker\'s');
+    // the exempt walk-out did tick (its stall clock ran: its stub body never moved)
+    assert.ok((w.manager.walks.get('derek')?.stalls || 0) >= 1 || !w.manager.walks.has('derek'), 'the exempt walk-out ticked');
 
-    // the walk ends mid-pause: back to a full freeze, nothing ticks
-    derek._walk.done = true;
+    // 3) a walker that leaves the exempt set mid-pause is stood still at once
+    const d2 = dress('d2', { x: 90, y: 90 });
+    w.manager.walkNPCOut('d2', { to: 'dock' });
+    await flush();
     calls.length = 0;
-    mgr.update(2000, 16);
-    assert.deepEqual(calls, [], 'no walkers left: nothing ticks');
+    step(9000);
+    assert.ok(calls.some(c => c[0] === 'd2' && c[1] === 'walkUpdate'), 'd2 walks while exempt');
+    assert.ok(!calls.some(c => c[0] === 'd2' && c[1] === 'vel'));
+    hostile.add('d2');   // turns hostile mid-pause
+    calls.length = 0;
+    step(10000);
+    assert.ok(calls.some(c => c[0] === 'd2' && c[1] === 'vel' && c[2] === 0 && c[3] === 0), 're-frozen: velocity zeroed');
+    assert.ok(!calls.some(c => c[0] === 'd2' && c[1] === 'walkUpdate'), 'no longer ticks');
+    const d2Cancels = d2.cancels;
+    for (let t = 11000; t <= 16000; t += 1000) step(t);
+    assert.equal(d2.cancels, d2Cancels, 'its stall clock stopped with it');
+
+    // 4) the walk ends mid-pause: it is stood still, then nothing is left to tick
+    hostile.delete('d2');
+    derek._walk.done = true; w.manager.walks.get('derek') && (w.manager.walks.get('derek').done = true);
+    calls.length = 0;
+    step(17000);
+    assert.ok(calls.some(c => c[0] === 'derek' && c[1] === 'vel'), 'the finished walker is stood still');
+    // ... and d2 (not hostile any more) is exempt again
+    assert.ok(calls.some(c => c[0] === 'd2' && c[1] === 'walkUpdate'));
+
+    // 5) blur, hidden tab or the VM Controls overlay (no scene open): nothing ticks, walk-outs included
+    sceneOpen = false;
+    calls.length = 0;
+    step(18000);
+    assert.ok(!calls.some(c => c[1] === 'walkUpdate' || c[1] === 'update'), 'no NPC ticks on blur or the overlay');
+    assert.ok(calls.some(c => c[0] === 'd2' && c[1] === 'vel'), 'the walk-out is stood still too');
+
+    // 6) off the VM everything runs
+    ctx = false;
+    calls.length = 0;
+    step(19000);
+    assert.ok(calls.some(c => c[0] === 'guard' && c[1] === 'update'), 'resumes');
     delete window.isVmContextActive;
+    delete window.isVmSceneOpen;
     delete window.npcHostileSystem;
     delete window.player;
+});
+
+test('R13: isVmSceneOpen is the launcher or a flag station only (not blur, a hidden tab or the overlay)', () => {
+    const fw = (type, ending) => ({ currentMinigame: type ? { _sceneType: type, _ending: ending } : null });
+    assert.equal(vmPause.isVmSceneOpen({ framework: fw('vm-launcher') }), true);
+    assert.equal(vmPause.isVmSceneOpen({ framework: fw('flag-station') }), true);
+    assert.equal(vmPause.isVmSceneOpen({ framework: fw('flag-station', true) }), false, 'closing');
+    assert.equal(vmPause.isVmSceneOpen({ framework: fw('person-chat') }), false);
+    assert.equal(vmPause.isVmSceneOpen({ framework: fw(null) }), false);
+    // the same states that make isVmContextActive true are not a scene
+    const off = { framework: fw(null), vmControlsWidget: { isOpen: true }, document: { hidden: true }, blurred: true };
+    assert.equal(vmPause.isVmContextActive(off), true);
+    assert.equal(vmPause.isVmSceneOpen(off), false);
+});
+
+test('R13: the manager source exempts walk-outs only, on the scene signal', () => {
+    const src = readFileSync(join(js, 'systems/npc-behavior.js'), 'utf8');
+    assert.match(src, /if \(!window\.isVmSceneOpen\?\.\(\)\) return ids;/);
+    assert.match(src, /w\.dir !== 'out'/);
 });
 
 test('R13: the game loop skips sight challenges while on the VM', () => {

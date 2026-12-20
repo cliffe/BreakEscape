@@ -1084,11 +1084,15 @@ export function installNpcWalk(manager, env = {}) {
         b.repathAroundPlayer();
     }
 
-    function tick() {
+    // only: while the player is on the VM (npc-behavior.js update), the set of walk ids that may
+    // tick. Any other walk is frozen, so its stall clock must not run either: a stall would
+    // respawn it and a timeout would end it with npc_arrived. null = every walk (normal play).
+    function tick(_time, _playerPos, only = null) {
         if (!walks.size) return;
         const now = E.now();
         for (const w of [...walks.values()]) {
             if (w.done) continue;
+            if (only && !only.has(w.id)) continue;
             if (now - w.startedAt > w.timeoutMs && w.phase !== 'fading') { onTimeout(w); continue; }
             if (w.phase !== 'walking') continue;
             openDoorsNear(w);
