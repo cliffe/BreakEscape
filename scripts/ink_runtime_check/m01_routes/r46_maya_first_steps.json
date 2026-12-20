@@ -1,0 +1,8 @@
+{
+ "steps": [
+  {"note": "R46 R1-2/R1-3: What should I do first? names the rooms when Where's the evidence? was not asked, and the I'll get started goodbye leaves maya_settled true (her conversation_closed routine needs it)."},
+  {"talk": "maya", "picks": ["You seem nervous", "SAFETYNET sent me", "Tell me everything", "When does it launch", "What should I do first", "I'll get started"]},
+  {"said": ["Derek's office first, then the server room.", "Derek notices who goes where", "Good luck. And... thank you"]},
+  {"expect": {"maya_settled": true}}
+ ]
+}

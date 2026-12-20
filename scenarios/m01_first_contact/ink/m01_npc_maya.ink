@@ -48,7 +48,8 @@ VAR m01_kevin_met = false
 Maya Chen: Is it safe to talk? #delivery: low and wary
 + [Not here. I'll come to your office.]
     #exit_conversation
-    -> hub
+    // -> DONE, as the other goodbyes: -> hub came straight back here and left this line as the reopen recap.
+    -> DONE
 
 // ================================================
 // FIRST MEETING
@@ -156,7 +157,7 @@ Maya Chen: He's ENTROPY. Part of a cell called "Social Fabric."
 
 Maya Chen: Derek's the operations lead. He built the target lists, wrote the fake messages, coordinated with their technical people.
 
-+ [Where's the evidence?]
++ (asked_evidence) [Where's the evidence?]
     Maya Chen: I've overheard and glimpsed so much, but haven't dared to gather physical evidence. But I'm sure it's there. Derek's sloppy. He thinks he's untouchable.
     Maya Chen: If you can get into his office, I'd start there. And the server room: that's where the real infrastructure lives.
     -> hub
@@ -184,7 +185,9 @@ Maya Chen: Derek's the operations lead. He built the target lists, wrote the fak
 + [I need to keep investigating]
     #exit_conversation
     Maya Chen: Be careful. Derek's paranoid. If he suspects you're onto him, he won't just walk away.
-    -> hub
+    // Ends the story (not -> hub): -> hub ran on to the hub choices in the same step, so the reopen
+    // showed this goodbye as its recap (same shape as Kevin's A31). A finished story restarts at start, which greets.
+    -> DONE
 
 // ================================================
 // PATRICIA STORY
@@ -219,15 +222,20 @@ Maya Chen: They didn't even let her take her briefcase. It's still in her office
 === tactical_advice ===
 {maya_away: -> not_here}
 ~ maya_settled = false
-Maya Chen: Derek's office and the server room. Derek notices who goes where, so don't hang around.
+// R1-3: the rooms are named here only if "Where's the evidence?" did not already name them (P2-9).
+{not derek_intel.asked_evidence:
+    Maya Chen: Derek's office first, then the server room.
+}
+Maya Chen: Derek notices who goes where, so don't hang around.
 
-Maya Chen: Patricia was piecing this together before they got rid of her. Whatever she found might still be here somewhere.
-
-+ [That's a lot to do]
++ [How long have we got?]
     Maya Chen: Operation Shatter launches Sunday. We don't have much time.
     -> hub
 + [I'll get started]
     #exit_conversation
     Maya Chen: Good luck. And... thank you. For coming.
     Maya Chen: I was starting to think no one cared about stopping this.
-    -> hub
+    // Same goodbye shape as the hub close: -> DONE so a reopen greets. maya_settled is set here because
+    // hub (which sets it) is skipped, and her conversation_closed routine needs it (R1-2).
+    ~ maya_settled = true
+    -> DONE

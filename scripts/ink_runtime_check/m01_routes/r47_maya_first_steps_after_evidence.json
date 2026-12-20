@@ -1,0 +1,8 @@
+{
+ "steps": [
+  {"note": "R47 R1-3: after Where's the evidence? named Derek's office and the server room, What should I do first? gives only the warning (P2-9: no re-tell)."},
+  {"talk": "maya", "picks": ["You seem nervous", "SAFETYNET sent me", "Tell me everything", "When does it launch", "What can you tell me about Derek", "Where's the evidence", "What should I do first", "How long have we got"]},
+  {"said": ["If you can get into his office, I'd start there", "Derek notices who goes where", "Operation Shatter launches Sunday"],
+   "notSaid": ["Derek's office first, then the server room."]}
+ ]
+}
