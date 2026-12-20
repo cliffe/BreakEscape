@@ -311,6 +311,7 @@ function lineMinigame(params) {
         ui: { showTypingIndicator() {}, hideTypingIndicator() {}, scrollToBottom() {}, async addMessage() {} },
         history: { addMessage() {} },
         _markLineTyped() {},   // the exit read floor is not under test here
+        _callKnotForRecord() { return null; }, _isCallReplay() { return false; },   // the replay dedupe (MI2) is in phone-call-replay-history.test.mjs
         async _speakCallLine(line, raw, opts) { spoken.push({ raw, opts }); }
     };
     mg._showStoryLine = method('_showStoryLine', deps);

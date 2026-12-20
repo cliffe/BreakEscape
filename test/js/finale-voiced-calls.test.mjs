@@ -186,6 +186,7 @@ function fakeMinigame({ voiced, tts }) {
         },
         history: { addMessage(type, text) { log.push(['history', type, text]); } },
         _markLineTyped() {},   // the exit read floor is not under test here
+        _callKnotForRecord() { return null; }, _isCallReplay() { return false; },   // the replay dedupe (MI2) is in phone-call-replay-history.test.mjs
         addEventListener(el, ev, fn) { clicks.push(fn); },
         // As _presentOutput / handleChoice: pending list, one line at a time, shift after each
         async present(lines) {
@@ -256,7 +257,7 @@ test('an ordinary phone conversation is not voiced', async () => {
 
 test('wiring: lines redrawn on a reopen are not voiced; close stops and teardown destroys the voice', () => {
     // Only _showStoryLine voices; the history redraw (addMessages) does not go through it
-    assert.match(mgSrc, /const speaks = line\.type === 'npc' && \(isVoicedCall\(this\.params\)[\s\S]{0,2300}this\.history\.addMessage\(line\.type, line\.text, \{ read: true \}\);[\s\S]{0,1200}await this\._speakCallLine\(line, raw, \{ delivery \}\);\n\s+\}\n\s+return true;/);
+    assert.match(mgSrc, /const speaks = line\.type === 'npc' && \(isVoicedCall\(this\.params\)[\s\S]{0,2800}this\.history\.addMessage\(line\.type, line\.text, \{ read: true(?:, \.\.\.\(callKnot \? \{ callKnot \} : \{\}\))? \}\);[\s\S]{0,1200}await this\._speakCallLine\(line, raw, \{ delivery \}\);\n\s+\}\n\s+return true;/);
     assert.match(mgSrc, /closeConversation\(\) \{[\s\S]{0,200}this\._flushPendingMessages\(\);\n\s+this\._callVoice\?\.stop\(\);/);
     assert.match(mgSrc, /cleanup\(\) \{[\s\S]{0,900}this\._callVoice\?\.destroy\(\);\n\s+this\._callVoice = null;/);
     assert.equal((mgSrc.match(/_speakCallLine\(/g) || []).length, 5, 'one definition, the two typeout calls (beside the typeout in a terminal, after it elsewhere), the preloaded opening and the terminal first-open line');
