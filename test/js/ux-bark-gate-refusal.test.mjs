@@ -7,6 +7,8 @@
 // The real NPC manager, bark system, bubble layer and doors.js (its other imports stubbed).
 // Run with: bin/test-js test/js/ux-bark-gate-refusal.test.mjs
 import test from 'node:test';
+import { reapAfterTests } from './helpers/leftover-timers.mjs';
+reapAfterTests();
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath, pathToFileURL } from 'node:url';

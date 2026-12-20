@@ -3,6 +3,8 @@
 // held exactly as before. Used for the eh_lodge owner's return warning (npc_return_warning).
 // Run with: node --test test/js/bark-over-minigame.test.mjs
 import test, { after } from 'node:test';
+import { reapAfterTests } from './helpers/leftover-timers.mjs';
+reapAfterTests();
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath, pathToFileURL } from 'node:url';
