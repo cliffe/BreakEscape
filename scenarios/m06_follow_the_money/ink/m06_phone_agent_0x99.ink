@@ -420,8 +420,7 @@ Try the other way first.
                         - else:
                             You've the badge. East door of the data centre.
                             {not minder_passed and not minder_ko and not minder_fighting and not minder_walked and not resolve_aim_open:
-                                He keeps a minder on that corridor, and he has the key to Satoshi's door.
-                                Tonight he's standing at it, and the FCA line won't open it.
+                                He keeps a minder on that corridor. Tonight he's standing at Satoshi's door, and the FCA line won't open it.
                                 {irina_recruited and not irina_ko:
                                     Volkova's word will get you past him.
                                 }
@@ -693,7 +692,7 @@ Or watch it. We map every cell that draws on it, and the money reaches them.
 === handler_recommendation ===
 // lint: call-knot
 Your call. If you want mine:
-Watching still works if we detain him. The payout's pre-signed. We keep it quiet until it's gone.
+Watch it. The payout is pre-signed, so we map every cell it reaches, and he can't pull it back.
 ~ reacted_fund = true
 #exit_conversation
 -> DONE
@@ -735,7 +734,11 @@ That's the vault account.
 === fund_hint ===
 #speaker:agent_0x99
 {not found_blockchain_evidence:
-    Get Priya's write-up first. It's in the lab east off the trading floor.
+    {entered_data_center:
+        The log needs Priya's deposits to match against. Her write-up is in the lab east off the trading floor.
+    - else:
+        Get Priya's write-up first. It's in the lab east off the trading floor.
+    }
     -> hub
 }
 ~ fund_hint_level += 1
@@ -843,7 +846,7 @@ Rebuilt from the reader logs. Sent. East door of the data centre.
 }
 He's down. Extraction's on its way for him.
 {not reacted_fund:
-    For the file, that's Satoshi's Ghost, the Crypto Anarchists' leader. Not Ghost Protocol.
+    For the file, that's Satoshi's Ghost, the Crypto Anarchists' leader.
 }
 {found_architects_fund:
     {
@@ -979,7 +982,9 @@ Which one?
 #set_variable:lockpick_guide_hint_given=true
 #give_item:lab-workstation:m06_lockpicking_field_guide
 Lockpicking guide sent.
-The checkpoint door's a cheap lock. The guard's the hard part. Pick while his back's turned.
+{not guard_resolved:
+    The checkpoint door's a cheap lock. The guard's the hard part. Pick while his back's turned.
+}
 -> hub
 
 === request_cracking_guide ===
