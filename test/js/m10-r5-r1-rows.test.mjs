@@ -64,3 +64,13 @@ test('isolator click chain: key, pull, toggle, arm rows with their conditions', 
     assert.ok(toggle.i < arm.i, 'the toggle row must come before the arm row');
     assert.ok(key.i < toggle.i);
 });
+
+test('first pad warnings show over the pad, so they never hold the delayed bark behind them', () => {
+    const firstWarnings = lines.filter((l) => /^\s*\{ "eventPattern": "door_unlock_attempt"/.test(l)
+        && /globalVars\.lock_guard_known === true/.test(l) && /Leave that pad alone\./.test(l)).map(parse);
+    assert.equal(firstWarnings.length, 4);
+    for (const m of firstWarnings) {
+        assert.equal(m.overMinigame, true);
+        assert.equal(m.delayMs, undefined);
+    }
+});
