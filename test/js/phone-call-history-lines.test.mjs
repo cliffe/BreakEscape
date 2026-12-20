@@ -52,7 +52,7 @@ const lifted = new Function('deps', `
     isVoicedCall: (p) => p && p.voiced === true,
 });
 
-function fakeCall({ history, isCallMode = true, params = {} }) {
+function fakeCall({ history, isCallMode = true, params = {}, store = null }) {
     const drawn = [];
     const mg = Object.assign({
         params: { voiced: isCallMode, ...params },
@@ -61,7 +61,10 @@ function fakeCall({ history, isCallMode = true, params = {} }) {
         _pace: () => Promise.resolve(),
         _pendingNpcMessages: [],
         currentNPCId: 'it_desk',
-        npcManager: { getNPC: () => ({ id: 'it_desk', displayName: 'IT desk' }) },
+        npcManager: {
+            getNPC: () => ({ id: 'it_desk', displayName: 'IT desk' }),
+            addMessage: (id, type, text, meta = {}) => { if (store) store.push({ type, text, ...meta }); },
+        },
         ui: {
             isCallMode,
             isTerminalTheme: false,
@@ -71,6 +74,7 @@ function fakeCall({ history, isCallMode = true, params = {} }) {
         },
         history,
         _markLineTyped() {},
+        _markFlushedRowHeard() {},
         _speakCallLine: async () => {},
         _terminalSpeaks() { return false; },
     }, lifted);
@@ -477,6 +481,150 @@ test('S5: a ringer first open still types the greeting once and draws nothing fr
     await openAndType(mg, 'desk');
     assert.deepEqual(mg.view, [GREETING]);
     assert.equal(stores.desk.filter(r => r.text === GREETING).length, 1);
+});
+
+// ---- leftovers: reload, N2 claim flag, N3 flush ----
+const gameSrc = readFileSync(join(root, 'public/break_escape/js/core/game.js'), 'utf8');
+const nmSrc = readFileSync(join(root, 'public/break_escape/js/systems/npc-manager.js'), 'utf8');
+const persistSrc = readFileSync(join(here, 'phone-call-persistence.test.mjs'), 'utf8');
+const ringerSrc = readFileSync(join(root, 'public/break_escape/js/minigames/phone-chat/phone-ringer.js'), 'utf8');
+const flushMatch = mgSrc.match(/\n    _flushPendingMessages\(\) \{\n([\s\S]*?)\n    \}\n/);
+assert.ok(flushMatch, '_flushPendingMessages found');
+const flushPending = new Function('classifyPhoneLine', `return function () {\n${flushMatch[1]}\n};`)(speaker.classifyPhoneLine);
+
+test('item 1: a reload never leaves a call open; load restores phone state and does not reopen phone-chat', () => {
+    assert.match(gameSrc, /window\.npcManager\?\.restorePhoneState\?\.\(gameScenario\.savedPhoneState/);
+    assert.match(gameSrc, /window\.eventDispatcher\.emit\('game_loaded'/);
+    assert.doesNotMatch(gameSrc, /startMinigame\(['"]phone-chat['"]/);
+    assert.match(nmSrc, /Forced calls ring again through phoneRinger\.restore\(\)/);
+    assert.match(nmSrc, /A non-forced call that was queued,\s*\n\s*\* ringing, held or connected is missed/);
+    assert.match(ringerSrc, /An outgoing call is the player's own and never saved: a reload mid-call is no missed call/);
+    assert.match(persistSrc, /a non-forced call saved while \$\{state\} is missed after a reload/);
+    assert.match(persistSrc, /a forced call rings again RERING_AFTER_LOAD_MS after game_loaded and opens with resume/);
+});
+
+test('item 1: a redial or new ringer open with callViewFrom unset draws none of the old thread', async () => {
+    globalThis.window = { breakEscapeConfig: { gameId: 1 }, npcConversationStateManager: null };
+    const stores = {
+        desk: [
+            { type: 'npc', text: 'Old desk text.', read: true },
+            { type: 'npc', text: GREETING, preloaded: true, read: true },
+            { type: 'player', text: 'Need a reset.', read: true },
+            { type: 'call', callEvent: 'incoming', text: 'Incoming call, 0:12', read: true },
+        ],
+    };
+    const npcs = {
+        desk: {
+            id: 'desk', displayName: 'IT desk', storyPath: 'd.json', currentKnot: 'ring_call',
+            storyState: 'saved', preloadedKnot: 'start', voiced: true,
+        },
+    };
+    const mg = callHarness({
+        stores, npcs,
+        params: { voiced: true, ringerCall: { id: 'c2' }, npcId: 'desk', startKnot: 'ring_call', phoneId: 'player_phone' },
+        opening: GREETING,
+    });
+    assert.equal(mg.params.callViewFrom, undefined, 'a fresh load has no saved callViewFrom');
+    await openAndType(mg, 'desk');
+    assert.equal(mg.view.includes('Old desk text.'), false,
+        `a new call must not draw the old thread, got ${JSON.stringify(mg.view)}`);
+    assert.equal(mg.view.includes('Need a reset.'), false,
+        `a new call must not draw the previous call, got ${JSON.stringify(mg.view)}`);
+    assert.deepEqual(mg.view, [GREETING]);
+});
+
+test('item 1: line-728 on a fresh voiced reopen with no ringer and no start knot shows the thread once the player has spoken', async () => {
+    globalThis.window = { breakEscapeConfig: { gameId: 1 }, npcConversationStateManager: null };
+    const stores = {
+        desk: [
+            { type: 'npc', text: 'Old desk text.', read: true },
+            { type: 'npc', text: GREETING, preloaded: true, read: true },
+            { type: 'player', text: 'Need a reset.', read: true },
+        ],
+    };
+    const npcs = {
+        desk: {
+            id: 'desk', displayName: 'IT desk', storyPath: 'd.json', currentKnot: 'call',
+            storyState: 'saved', preloadedKnot: 'start', voiced: true,
+        },
+    };
+    const mg = callHarness({
+        stores, npcs,
+        params: { voiced: true, npcId: 'desk', phoneId: 'player_phone' },
+    });
+    mg.continueStory = () => {};
+    await mg.openConversation('desk');
+    assert.equal(mg.params.callViewFrom, 0, 'ordinary reopen after speech falls back to the whole thread');
+    assert.ok(mg.view.includes('Old desk text.'),
+        `ordinary reopen draws the thread, got ${JSON.stringify(mg.view)}`);
+});
+
+test('N2: a text-mode open marks the greeting read; the next call still claims it', async () => {
+    const { h, store } = make([{ type: 'npc', text: GREETING, preloaded: true, read: false }]);
+    h.markAllRead();
+    assert.equal(store[0].read, true, 'text-mode open marks the greeting read');
+    const { mg } = fakeCall({ history: h, params: { callViewFrom: 1 }, store });
+    await say(mg, GREETING);
+    assert.equal(store.filter(r => r.text === GREETING).length, 1,
+        'the call claims the read preloaded greeting instead of writing a second copy');
+    assert.equal(store[0].claimed, true, 'the claimed row carries its own flag, independent of read');
+});
+
+test('N2: claim still matches a trailing preloaded row after markAllRead, and a hang-up after the greeting lets the next call reclaim it', async () => {
+    const { h, store } = make([{ type: 'npc', text: GREETING, preloaded: true, read: false }]);
+    const first = h.claimPreloadedRepeat('npc', GREETING);
+    assert.ok(first, 'first call claims the greeting');
+    assert.equal(store[0].claimed, true);
+    h.markAllRead();
+    const nextHistory = new PhoneChatHistory('it_desk', {
+        getConversationHistory: () => store,
+        addMessage: (id, type, text, meta = {}) => { store.push({ type, text, ...meta }); },
+    });
+    const again = nextHistory.claimPreloadedRepeat('npc', GREETING);
+    assert.ok(again, 'hang-up straight after the greeting lets the next call reclaim the same row');
+    assert.equal(store.length, 1);
+});
+
+test('N2: after a call adds real rows the next call records its greeting normally', async () => {
+    const { h, store } = make([{ type: 'npc', text: GREETING, preloaded: true, read: false }]);
+    const { mg } = fakeCall({ history: h, store });
+    await say(mg, GREETING);
+    await say(mg, 'You: I need an account reset.');
+    const nextHistory = new PhoneChatHistory('it_desk', {
+        getConversationHistory: () => store,
+        addMessage: (id, type, text, meta = {}) => { store.push({ type, text, ...meta }); },
+    });
+    assert.equal(nextHistory.claimPreloadedRepeat('npc', GREETING), false,
+        'a later row ends the trailing preloaded run');
+});
+
+test('N3: close mid-greeting flushes by claiming the preloaded row, not appending a copy', async () => {
+    const { h, store } = make([{ type: 'npc', text: GREETING, preloaded: true, read: false }]);
+    const { mg } = fakeCall({ history: h, params: { callViewFrom: 1 }, store });
+    mg._flushPendingMessages = flushPending;
+    let release;
+    mg.ui.addMessage = () => new Promise((resolve) => { release = resolve; });
+    mg._pendingNpcMessages = [GREETING];
+    const typing = mg._showStoryLine(GREETING, 0);
+    for (let i = 0; i < 20 && !release; i++) await Promise.resolve();
+    assert.ok(release, 'the greeting typeout is in flight');
+    mg.isConversationActive = false;
+    mg._flushPendingMessages();
+    release(true);
+    assert.equal(await typing, false);
+    assert.equal(store.filter(r => r.text === GREETING).length, 1,
+        `flush must claim the preloaded greeting, got ${JSON.stringify(store.map(r => r.text))}`);
+    assert.equal(store[0].claimed, true);
+});
+
+test('N3: flush still writes a later pending line that is not the preloaded greeting', () => {
+    const { h, store } = make([{ type: 'npc', text: GREETING, preloaded: true, read: false }]);
+    const { mg } = fakeCall({ history: h, store });
+    mg._flushPendingMessages = flushPending;
+    mg._pendingNpcMessages = [GREETING, 'Fill in the form.'];
+    mg._flushPendingMessages();
+    assert.deepEqual(store.map(r => r.text), [GREETING, 'Fill in the form.']);
+    assert.equal(store[0].claimed, true);
 });
 
 test('S5: a plain text thread still draws its history and is not a call screen', async () => {

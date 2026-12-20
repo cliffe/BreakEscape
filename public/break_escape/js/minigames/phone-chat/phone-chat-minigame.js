@@ -3457,7 +3457,24 @@ export class PhoneChatMinigame extends MinigameScene {
         const pending = this._pendingNpcMessages;
         this._pendingNpcMessages = [];
         if (!pending || pending.length === 0 || !this.currentNPCId) return;
-        pending.forEach(text => this.npcManager.addMessage(this.currentNPCId, 'npc', text));
+        pending.forEach(text => {
+            const raw = String(text ?? '').trim();
+            if (!raw) return;
+            // Same claim as _showStoryLine: a close during the greeting must not write a
+            // second copy of the preloaded home-knot line (R2 N3).
+            const line = classifyPhoneLine('npc', raw);
+            const claimed = this.ui?.isCallMode && this.history?.claimPreloadedRepeat?.(line.type, raw);
+            if (claimed) {
+                if (this.params && typeof claimed === 'object') {
+                    const idx = this.history.loadHistory().indexOf(claimed);
+                    if (idx >= 0 && (this.params.callViewFrom == null || idx < this.params.callViewFrom)) {
+                        this.params.callViewFrom = idx;
+                    }
+                }
+                return;
+            }
+            this.npcManager.addMessage(this.currentNPCId, 'npc', raw);
+        });
         const npc = this.npcManager.getNPC(this.currentNPCId);
         if (npc && this.conversation) npc.storyState = this.conversation.saveState();
     }
