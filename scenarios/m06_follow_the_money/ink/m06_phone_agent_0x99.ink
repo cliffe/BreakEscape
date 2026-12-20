@@ -649,6 +649,8 @@ Look who signed it. Satoshi's Ghost. The Crypto Anarchists' leader, and the man 
 {not ghost_told:
     Not Ghost Protocol, the other name on that page. They're one of the cells being paid.
     ~ ghost_told = true
+- else:
+    Ghost Protocol, the other name on that page, is one of the cells being paid.
 }
 -> on_fund_choices
 
