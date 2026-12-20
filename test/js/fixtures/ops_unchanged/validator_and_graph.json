@@ -4903,7 +4903,7 @@
       "graphHtmlHash": "02177eb9ea4abf1f0a9f927ac60a56d70cea3ea12478bc8a885bb4444267294f"
     },
     "m01_first_contact": {
-      "sourceHash": "5f05e7da4253bdd62befd3c4539b6e452562e5ba86e342d154b1eb19a5771a8e",
+      "sourceHash": "eb830ff8a6c84bcc48452286090cf254738090062ba7e49ab2c50d5257cf64d2",
       "validatorExit": 0,
       "validator": [
         "Validating scenario: <scenarios>/m01_first_contact/scenario.json.erb",
@@ -7562,6 +7562,13 @@
         "m01_first_contact"
       ],
       "reason": "m01 R4 item 7: walk-on twin walkOut and re-entry guard (980b164a23)",
+      "date": "2026-12-20"
+    },
+    {
+      "scenarios": [
+        "m01_first_contact"
+      ],
+      "reason": "m01 R4 R1 fixes: walk-on walkOut to hallway_east, npc_left row, abort text skipIfGlobal (8ee12d6925)",
       "date": "2026-12-20"
     }
   ]

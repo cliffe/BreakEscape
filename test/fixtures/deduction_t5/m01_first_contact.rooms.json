@@ -1183,13 +1183,10 @@
                 {
                   "delayMs": 5400,
                   "walkOut": {
-                    "to": "break_room"
+                    "to": "hallway_east"
                   },
                   "onceOnly": true,
                   "condition": "globalVars.m01_derek_walk_seen === true",
-                  "setGlobal": {
-                    "m01_derek_walk_done": true
-                  },
                   "eventPattern": "npc_arrived:derek_lawson_walkon"
                 },
                 {
@@ -1234,6 +1231,14 @@
                   "condition": "globalVars.m01_derek_walk_done === true",
                   "setVisible": false,
                   "eventPattern": "room_entered:main_office_area"
+                },
+                {
+                  "onceOnly": true,
+                  "condition": "globalVars.m01_derek_walk_seen === true",
+                  "setGlobal": {
+                    "m01_derek_walk_done": true
+                  },
+                  "eventPattern": "npc_left:derek_lawson_walkon"
                 }
               ]
             }
@@ -2326,7 +2331,8 @@
                   "eventPattern": "item_picked_up:launch-device",
                   "sendTimedMessage": {
                     "delay": 1500,
-                    "message": "You have the launch device. The authorisation code to abort the launch is in the shatter account on the server. Enter it on the device to end this."
+                    "message": "You have the launch device. The authorisation code to abort the launch is in the shatter account on the server. Enter it on the device to end this.",
+                    "skipIfGlobal": "ready_for_debrief"
                   }
                 },
                 {
