@@ -173,6 +173,51 @@ test('row 4 (★): a different knot replaces a ringing call and restarts its rin
     assert.equal(s.ringer.stateOf('ceo'), null);
 });
 
+test('row 4, once: a onceOnly ringing call is not replaced; the new call queues and rings after it', () => {
+    const s = setup();
+    assert.equal(s.ringer.offer(offer({ knot: 'gallery', once: true })), 'ringing');
+    s.clock.advance(1500);
+    assert.equal(s.ringer.offer(offer({ knot: 'cut' })), 'queued');
+    assert.equal(s.ringer.current().knot, 'gallery');
+    assert.equal(s.ringer.queueLength(), 1);
+    // the first rings out to a missed call; then the second rings
+    s.clock.advance(RING_TIMEOUT_MS + TICK_MS);
+    assert.equal(s.ringer.stateOf('ceo'), 'ringing');
+    assert.equal(s.ringer.current().knot, 'cut');
+    assert.equal(s.ringer.queueLength(), 0);
+});
+
+test('row 4, once: a onceOnly queued call keeps its place; a second offer queues behind it', () => {
+    const s = setup({ ringBlocked: true });
+    s.ringer.offer(offer({ knot: 'k1', once: true }));
+    assert.equal(s.ringer.offer(offer({ knot: 'k2', once: true })), 'queued');
+    assert.equal(s.ringer.queueLength(), 2);
+    s.w.ringBlocked = false;
+    s.ringer.tick();
+    assert.equal(s.ringer.current().knot, 'k1');
+});
+
+test('row 4, once: a repeatable call behind a onceOnly one is still replaced, and row 3 still drops a repeat knot', () => {
+    const s = setup({ ringBlocked: true });
+    s.ringer.offer(offer({ knot: 'k1', once: true }));
+    s.ringer.offer(offer({ knot: 'k2' }));
+    assert.equal(s.ringer.offer(offer({ knot: 'k3' })), 'replaced');
+    assert.equal(s.ringer.queueLength(), 2);
+    assert.equal(s.ringer.offer(offer({ knot: 'k1' })), 'dropped', 'row 3 for the onceOnly knot');
+    assert.equal(s.ringer.offer(offer({ knot: 'k3' })), 'dropped', 'row 3 for the queued knot');
+    s.w.ringBlocked = false;
+    s.ringer.tick();
+    assert.equal(s.ringer.current().knot, 'k1');
+});
+
+test('row 4, once: a onceOnly offer still replaces a repeatable one', () => {
+    const s = setup();
+    s.ringer.offer(offer({ knot: 'T1' }));
+    assert.equal(s.ringer.offer(offer({ knot: 'T5', once: true })), 'replaced');
+    assert.equal(s.ringer.current().knot, 'T5');
+    assert.equal(s.ringer.queueLength(), 0);
+});
+
 test('row 4 (★): replacing a queued call keeps its place in the queue', () => {
     const s = setup({ ringBlocked: true });
     s.ringer.offer({ npcId: 'a', knot: 'k1' });

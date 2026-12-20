@@ -2916,6 +2916,8 @@ export default class NPCManager {
               : (config.ring || true),
             recheckOnStart: !!(heldAsCall && config.disableClose),
             disableClose: config.disableClose || false,
+            // A onceOnly call is never replaced by a later call from the contact; that one queues (row 4)
+            once: !!(config.onceOnly || config.once),
             resume: config.resume === true,
             callLabel: config.callLabel || null,
             // The opt-in `ring.ringWhile` (normalised in the ringer adapter) is re-checked while the
@@ -3609,6 +3611,7 @@ export default class NPCManager {
         ring: conversation.ring,
         disableClose: conversation.disableClose === true,
         callLabel: conversation.callLabel || null,
+        once: true,   // a timedConversation is delivered once
         opening: true,
         setGlobalOnStart: conversation.setGlobalOnStart ? { [conversation.setGlobalOnStart]: true } : null
       });

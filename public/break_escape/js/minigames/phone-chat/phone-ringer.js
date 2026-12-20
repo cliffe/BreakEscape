@@ -1073,13 +1073,15 @@ export function createPhoneRinger({ adapter, clock } = {}) {
             restored: false,
             direction: 'incoming',
             connectedAt: 0,
+            once: !!raw.once,   // from a onceOnly trigger: row 4 never replaces it
             keep: forced,       // R4 M1: a forced offer is protected from the moment it is offered, until it ends
         };
     }
 
     /**
      * Offer a call. Returns 'ringing', 'queued', 'dropped' (row 3), 'replaced' (row 4)
-     * or 'refused' (closed, or malformed).
+     * or 'refused' (closed, or malformed). `raw.once` marks an offer from a onceOnly trigger:
+     * row 4 never replaces it, and a later offer for the contact queues behind it.
      */
     function offer(raw) {
         if (!raw || typeof raw.npcId !== 'string' || typeof raw.knot !== 'string' || !raw.npcId || !raw.knot) {
@@ -1099,10 +1101,14 @@ export function createPhoneRinger({ adapter, clock } = {}) {
         if (mine.some((x) => x.keep && x.knot === raw.knot)) return 'dropped';
         if (!raw.disableClose && active && active.npcId === raw.npcId && active.state === 'connected'
             && active.knot === raw.knot) return 'dropped';
-        const existing = queue.find((x) => x.npcId === raw.npcId && !x.keep)
-            || (active && active.npcId === raw.npcId && !active.keep && active.state !== 'connected' ? active : null);
+        // The contact's offers row 4 may act on: not forced, and not the call on the line right now.
+        const open = mine.filter((x) => !x.keep && !(x === active && x.state === 'connected'));
+        if (open.some((x) => x.knot === raw.knot)) return 'dropped';    // row 3
+        // Row 4 replaces only an offer from a repeatable trigger, which comes round again. An offer
+        // from a onceOnly trigger has no later chance (its trigger is already persisted), so it is
+        // never replaced: the new offer queues behind it instead (m10: two HaX calls due at once).
+        const existing = open.find((x) => !x.once);
         if (existing) {
-            if (existing.knot === raw.knot) return 'dropped';           // row 3
             replace(existing, makeOffer(raw));                           // row 4
             run();
             return 'replaced';
