@@ -82,7 +82,7 @@ import { NPCPathfindingManager } from '../systems/npc-pathfinding.js';
 import NPCSpriteManager from '../systems/npc-sprites.js';
 import { resolveObjectField } from '../utils/conditional-text.js';
 import { drinkableCupName, isObjectConsumed } from '../systems/consumables.js';
-import { deskBoxModeFor, tableBodyBox, isFixedChair, chairMotion } from '../systems/desk-footprints.js';
+import { deskBoxModeFor, tableBodyBox, isFixedChair, isWalkToChair, chairMotion } from '../systems/desk-footprints.js';
 import { blockFor, bodyOfBlock } from '../systems/seat-box.js';
 import { chooseAmbient } from '../systems/ambient-choice.js';
 import { createRefusalMemo, isKnownLocked } from '../systems/room-load-refusals.js';
@@ -3231,6 +3231,7 @@ export function createRoom(roomId, roomData, position) {
                     if ((imageName.startsWith('chair-') && !imageName.startsWith('chair-waiting')) || rotateMatch || staticSwivel) {
                         sprite.hasWheels = true;
                         sprite.fixedChair = isFixedChair(obj);   // Tiled property fixed = true: never shoved
+                        sprite.walkToChair = isWalkToChair(obj); // Tiled property walkTo = true: a needs NPC walks to it
 
                         // Check if this is a swivel prop (rotating chair, crash cart, wheelchair)
                         if (rotateMatch || staticSwivel) {

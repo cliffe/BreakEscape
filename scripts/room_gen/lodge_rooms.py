@@ -344,7 +344,7 @@ def room_lodge_office():
     y 70-150; locked RFID; motion light): one private desk (placeholder baize-top desk) along the
     back wall with her PC, keyboard and mug on it (x 100, 140, 180: 40 px apart), the drawer
     pedestal at its east end (x 212, clear of the E lane), her fixed chair south of the PC where she sits
-    (home within 25 px, straight line clear), the booking sheet on a small side table outside her
+    (a walkTo chair: she walks to it from her home, 45 to 84 px; straight line clear), the booking sheet on a small side table outside her
     frame, the door controller on the back wall by the E door, a key cabinet, sash window and
     filing cabinet. Only an E door (lane x 228-288, y 64-118: bare). Nothing is south of the office.
 
@@ -367,8 +367,8 @@ def room_lodge_office():
     _slot(r, "pc4", 4.5, 2.5, table=True)                        # Siobhan's keyboard (sprite keyboard2)
     _slot(r, "notes6", 5.55, 2.2, table=True)                    # Mug (sprite coffee_cups1)
     _slot(r, "safe2", 6.63, 2.2)                                 # Siobhan's desk drawer (sprite lodge_gb_pedestal1)
-    # her chair: fixed, where she sits
-    r.item("chair-exec-rotate5", 112.0, 164.0, fixed=True)
+    # her chair: fixed (never shoved), and walkTo: she walks to it from her post (seating.js FIXED_WALK_RANGE)
+    r.item("chair-exec-rotate5", 112.0, 164.0, fixed=True, walkTo=True)
     # the booking sheet on a small side table, outside her frame
     _table(r, "smalldesk2", 196, 132, depth=20)
     _slot(r, "notes1", 6.3, 4.2, table=True)                     # Booking sheet
