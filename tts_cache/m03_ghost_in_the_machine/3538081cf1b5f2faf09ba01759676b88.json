@@ -1,0 +1,13 @@
+{
+  "key": "3538081cf1b5f2faf09ba01759676b88",
+  "npc": "narrator",
+  "text": "The nameplate on the door says Danny Foster.",
+  "voice": "Algenib",
+  "style": "Cinematic noir detective voice over narrator.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m03_ghost_in_the_machine",
+  "source": "generate",
+  "generated": "2026-12-20",
+  "recorded_at": "2026-12-20T00:57:57Z"
+}

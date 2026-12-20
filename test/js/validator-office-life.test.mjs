@@ -10,16 +10,17 @@ import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
+import { rubySync } from './helpers/ruby-preload.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '../..');
-const ruby = spawnSync('ruby', ['--version']);
+const ruby = rubySync(['--version']);
 const skip = ruby.status !== 0 && 'ruby not found';
 const env = { ...process.env, LANG: 'C.UTF-8' };
 
 function call(scenario, expr) {
     const script = `$stdout = File.open(File::NULL, 'w'); require ${JSON.stringify(join(root, 'scripts/validate_scenario.rb'))}
       $stdout = STDOUT; json = JSON.parse(STDIN.read); puts JSON.generate(${expr})`;
-    const r = spawnSync('ruby', ['-e', script], { input: JSON.stringify(scenario), encoding: 'utf8', env });
+    const r = rubySync(['-e', script], { input: JSON.stringify(scenario), encoding: 'utf8', env });
     assert.equal(r.status, 0, r.stderr);
     return JSON.parse(r.stdout.trim().split('\n').pop());
 }
@@ -104,7 +105,7 @@ test('V1: --office-summary prints the section; without it nothing', { skip }, ()
         mkdirSync(join(dir, 'ol_fixture'));
         const erb = join(dir, 'ol_fixture', 'scenario.json.erb');
         writeFileSync(erb, JSON.stringify(scenario()));
-        const run = (...flags) => spawnSync('ruby', [join(root, 'scripts/validate_scenario.rb'), erb, '--no-graph', '--skip-ink', '--no-lint', '--no-known-failures', ...flags], { encoding: 'utf8', env }).stdout;
+        const run = (...flags) => rubySync([join(root, 'scripts/validate_scenario.rb'), erb, '--no-graph', '--skip-ink', '--no-lint', '--no-known-failures', ...flags], { encoding: 'utf8', env }).stdout;
         assert.match(run('--office-summary'), /OFFICE-LIFE SUMMARY \(V1\): 1 NPC\(s\)\n {2}gary \(office\)/);
         assert.doesNotMatch(run(), /OFFICE-LIFE SUMMARY/);
     } finally { rmSync(dir, { recursive: true, force: true }); }
@@ -272,7 +273,7 @@ function validate(s, flags = []) {
         mkdirSync(join(dir, 'ol_fixture'));
         const erb = join(dir, 'ol_fixture', 'scenario.json.erb');
         writeFileSync(erb, JSON.stringify(s));
-        const r = spawnSync('ruby', [join(root, 'scripts/validate_scenario.rb'), erb, '--no-graph', '--skip-ink', '--no-lint', '--no-known-failures', ...flags], { encoding: 'utf8', env });
+        const r = rubySync([join(root, 'scripts/validate_scenario.rb'), erb, '--no-graph', '--skip-ink', '--no-lint', '--no-known-failures', ...flags], { encoding: 'utf8', env });
         return r.stdout.split('\n').filter(l => l.includes('office life V5'));
     } finally { rmSync(dir, { recursive: true, force: true }); }
 }
@@ -444,7 +445,7 @@ function corpus(ids, opts) {
         [id, ValidateOfficeLife.check(json, ${opts})]
       end
       STDOUT.puts JSON.generate(out)`;
-    const r = spawnSync('ruby', ['-e', script], { encoding: 'utf8', env, maxBuffer: 1 << 26 });
+    const r = rubySync(['-e', script], { encoding: 'utf8', env, maxBuffer: 1 << 26 });
     assert.equal(r.status, 0, r.stderr);
     return JSON.parse(r.stdout.trim().split('\n').pop());
 }
@@ -464,7 +465,7 @@ test('corpus: m09 counts no office-life onceOnly mapping and m02 counts its pilo
           require ${JSON.stringify(join(root, 'scripts/validate_scenario.rb'))}
           json = render_erb_to_json(File.join(${JSON.stringify(root)}, 'scenarios', '${id}', 'scenario.json.erb'))
           STDOUT.puts JSON.generate(ValidateOfficeLife.sync_budget(ValidateOfficeLife::World.build(json)))`;
-        const r = spawnSync('ruby', ['-e', script], { encoding: 'utf8', env, maxBuffer: 1 << 26 });
+        const r = rubySync(['-e', script], { encoding: 'utf8', env, maxBuffer: 1 << 26 });
         assert.equal(r.status, 0, r.stderr);
         const rows = JSON.parse(r.stdout.trim().split('\n').pop());
         assert.deepEqual(rows.find(([k]) => k === 'office-life onceOnly mappings'), ['office-life onceOnly mappings', want, 10], id);

@@ -7,17 +7,18 @@ import { spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
+import { rubySync } from './helpers/ruby-preload.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '../..');
 const env = { ...process.env, LANG: 'C.UTF-8' };
-const skip = spawnSync('ruby', ['--version']).status !== 0 && 'ruby not found';
+const skip = rubySync(['--version']).status !== 0 && 'ruby not found';
 if (skip) console.error(`validator-play-sound: skipped, ${skip}`);
 
 const ruby = (expr, input) => {
   const script = `require ${JSON.stringify(join(root, 'scripts/validate_scenario.rb'))}
     input = JSON.parse(STDIN.read)
     puts JSON.generate(${expr})`;
-  const r = spawnSync('ruby', ['-e', script], { input: JSON.stringify(input), encoding: 'utf8', env });
+  const r = rubySync(['-e', script], { input: JSON.stringify(input), encoding: 'utf8', env });
   assert.equal(r.status, 0, r.stderr);
   return JSON.parse(r.stdout.trim().split('\n').pop());
 };

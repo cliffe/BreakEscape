@@ -11,6 +11,7 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import * as D from '../../public/break_escape/js/systems/social-deduction.js';
+import { rubySync } from './helpers/ruby-preload.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '../..');
 const FILE = join(root, 'test/js/fixtures/social_deduction/conformance.json');
@@ -40,7 +41,7 @@ out = JSON.parse(File.read(ARGV[0])).map do |c|
 end
 puts JSON.generate(out)`;
 
-const run = spawnSync('ruby', ['-e', SCRIPT, FILE], { encoding: 'utf8', env, maxBuffer: 64 * 1024 * 1024 });
+const run = rubySync(['-e', SCRIPT, FILE], { encoding: 'utf8', env, maxBuffer: 64 * 1024 * 1024 });
 
 test('ruby runs the port over the conformance file', () => {
     assert.ok(!run.error, `ruby not found or failed to start: ${run.error && run.error.message}`);

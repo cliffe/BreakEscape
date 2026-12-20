@@ -13,10 +13,11 @@ import { dirname, join } from 'node:path';
 import { mkdtempSync, writeFileSync, readdirSync, readFileSync, rmSync, chmodSync, mkdirSync, existsSync, symlinkSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { plainRubyEnv } from './helpers/plain-ruby-env.mjs';
+import { rubySync } from './helpers/ruby-preload.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '../..');
 const HOOK = join(root, 'tools/ruby-iseq-cache.rb');
-const skip = spawnSync('ruby', ['--version']).status !== 0 && 'ruby not found';
+const skip = rubySync(['--version']).status !== 0 && 'ruby not found';
 
 // A child env with only this test's hook settings (bin/test-js's own RUBYOPT and cache dir removed).
 function envFor(cacheDir, extra = {}) {
@@ -26,7 +27,7 @@ function envFor(cacheDir, extra = {}) {
   return { ...env, LANG: 'C.UTF-8', ...extra };
 }
 function rb(args, env, opts = {}) {
-  const r = spawnSync('ruby', args, { encoding: 'utf8', env, maxBuffer: 64 << 20, ...opts });
+  const r = rubySync(args, { encoding: 'utf8', env, maxBuffer: 64 << 20, ...opts });
   return { status: r.status, stdout: r.stdout, stderr: r.stderr };
 }
 const entries = (d) => (existsSync(d) ? readdirSync(d).filter((n) => !n.endsWith('.tmp')) : []);

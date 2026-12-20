@@ -9,9 +9,10 @@ import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
+import { rubySync } from './helpers/ruby-preload.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '../..');
-const ruby = spawnSync('ruby', ['--version']);
+const ruby = rubySync(['--version']);
 
 const ransom = { organisation: 'Org', ransomAmount: '1', groupName: 'G', walletAddress: 'w', extraLines: ['x'] };
 const pc = (id, lockType, minigameData) => ({ type: 'pc', id, name: id, takeable: false, locked: !!lockType, ...(lockType && { lockType }), minigameData });
@@ -40,7 +41,7 @@ test('minigameData is checked against every schema that matches the object',
   { skip: ruby.status !== 0 && 'ruby not found' }, () => {
     const script = `require ${JSON.stringify(join(root, 'scripts/validate_scenario.rb'))}
       puts JSON.generate(check_unknown_fields(JSON.parse(STDIN.read)))`;
-    const r = spawnSync('ruby', ['-e', script], { input: JSON.stringify(scenario), encoding: 'utf8', env: { ...process.env, LANG: 'C.UTF-8' } });
+    const r = rubySync(['-e', script], { input: JSON.stringify(scenario), encoding: 'utf8', env: { ...process.env, LANG: 'C.UTF-8' } });
     assert.equal(r.status, 0, r.stderr);
     const issues = JSON.parse(r.stdout.trim().split('\n').pop()).filter(s => s.includes('minigameData'));
     const of = (id) => issues.filter(s => s.includes(`(${id})`));

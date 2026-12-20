@@ -9,10 +9,11 @@ import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import { writeFileSync, mkdtempSync, rmSync, mkdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';
+import { rubySync } from './helpers/ruby-preload.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '../..');
 const VALIDATOR = join(root, 'scripts/validate_scenario.rb');
-const ruby = spawnSync('ruby', ['--version']);
+const ruby = rubySync(['--version']);
 const skip = ruby.status !== 0 && 'ruby not found';
 const env = { ...process.env, LANG: 'C.UTF-8' };
 
@@ -44,7 +45,7 @@ function run(mappings) {
     }));
     writeFileSync(join(sdir, 'mission.json'), JSON.stringify({
       display_name: 'Fixture', description: 'Fixture.', difficulty_level: 1, secgen_scenario: null }));
-    const r = spawnSync('ruby', [VALIDATOR, file, '--no-graph', '--no-lint', '--skip-ink', '--no-known-failures'],
+    const r = rubySync([VALIDATOR, file, '--no-graph', '--no-lint', '--skip-ink', '--no-known-failures'],
       { env, cwd: root, encoding: 'utf8', maxBuffer: 64 << 20 });
     return r.stdout.split('\n').filter((l) => l.includes('no visible effect'));
   } finally {

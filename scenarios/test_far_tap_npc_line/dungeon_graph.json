@@ -1,0 +1,10 @@
+{
+  "scenario": "test_far_tap_npc_line",
+  "start_room": "line_floor",
+  "nodes": [
+
+  ],
+  "edges": [
+
+  ]
+}

@@ -15,6 +15,7 @@ import { dirname, join } from 'node:path';
 import { readFileSync, writeFileSync, mkdtempSync, mkdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { spawnSync } from 'node:child_process';
+import { rubySync } from './helpers/ruby-preload.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const js = join(here, '../../public/break_escape/js');
@@ -507,7 +508,7 @@ test('R14: the music event uses the offline ending and queues the retry', () => 
 });
 
 // ── R29 ──────────────────────────────────────────────────────────────────────
-const ruby = spawnSync('ruby', ['--version']);
+const ruby = rubySync(['--version']);
 test('R29: the validator warns on a VM flag the ending does not depend on', { skip: ruby.status !== 0 && 'ruby not found' }, () => {
     const scenario = {
         flags: { box: { flag_1: 'flag{a}', flag_2: 'flag{b}', flag_3: 'flag{c}', flag_4: 'flag{d}' } },
@@ -534,7 +535,7 @@ test('R29: the validator warns on a VM flag the ending does not depend on', { sk
     };
     const script = `require ${JSON.stringify(join(repo, 'scripts/validate_scenario.rb'))}
       puts JSON.generate(check_vm_flags_load_bearing(JSON.parse(STDIN.read)))`;
-    const r = spawnSync('ruby', ['-e', script], { input: JSON.stringify(scenario), encoding: 'utf8', env: { ...process.env, LANG: 'C.UTF-8' } });
+    const r = rubySync(['-e', script], { input: JSON.stringify(scenario), encoding: 'utf8', env: { ...process.env, LANG: 'C.UTF-8' } });
     assert.equal(r.status, 0, r.stderr);
     const issues = JSON.parse(r.stdout.trim().split('\n').pop());
     assert.equal(issues.length, 1, issues.join('\n'));
@@ -544,6 +545,6 @@ test('R29: the validator warns on a VM flag the ending does not depend on', { sk
 
     // the same flag through a gate task is fine
     scenario.objectives[0].concludeRequires.tasksCompleted.push('t2');
-    const r2 = spawnSync('ruby', ['-e', script], { input: JSON.stringify(scenario), encoding: 'utf8', env: { ...process.env, LANG: 'C.UTF-8' } });
+    const r2 = rubySync(['-e', script], { input: JSON.stringify(scenario), encoding: 'utf8', env: { ...process.env, LANG: 'C.UTF-8' } });
     assert.deepEqual(JSON.parse(r2.stdout.trim().split('\n').pop()), []);
 });

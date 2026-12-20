@@ -1,0 +1,4 @@
+{"globals":{},"steps":[{"note":"Talking to Nell takes the quest and ticks the talked step"},
+{"talk":"clerk","picks":["Goodbye"]},
+{"said":["Kit is locked out"]},
+{"expect":{"pq_vish_talked":true,"pq_vish_clerk_taken":true}}]}

@@ -32,6 +32,7 @@ VAR rest_quiet = false
 { danny_scene_opened:
     -> the_question
 }
+Narrator: The nameplate on the door says Danny Foster.
 Narrator: The office is small and lived-in. A framed photo faces the chair. On the screen, a folder is still open: "St. Catherine's Regional -- Infrastructure Assessment".
 Narrator: A man is sitting in the dark with his coat on, as if he has been about to leave for hours and hasn't managed it. He doesn't startle.
 Danny Foster: You're not one of ours. I'd know you.
@@ -77,7 +78,7 @@ Danny Foster: I did the work. Careful work. And then the ransomware came in thro
 === the_question ===
 #speaker:danny_foster
 ~ danny_evidence_seen = true
-Danny Foster: When I worked it out, I went to her. She told me I was paranoid. Then she gave me a raise and called me essential.
+Danny Foster: Once I understood, I went to her. She told me I was paranoid. Then she gave me a raise and called me essential.
 Danny Foster: She was buying my silence and I was letting her. Look what it bought.
 Danny Foster: Now there's a stranger in my office at night, and I'm trying to explain the map.
 Danny Foster: So. What happens now?
@@ -140,7 +141,7 @@ Danny Foster: Take them. Get them patched before she sells the next one.
 === protect_done ===
 #speaker:danny_foster
 Narrator: He reaches for his phone with a hand that isn't quite steady, and for the first time he looks like he might sleep.
-Narrator: He takes his coat off the chair and leaves.
+Narrator: He picks up a box file and the photo from the desk, and leaves.
 ~ danny_fate = "protected"
 #set_global:danny_fate:protected
 #complete_task:danny_choice_made
@@ -160,8 +161,8 @@ Narrator: He doesn't argue.
 
 === left_done ===
 #speaker:danny_foster
-Narrator: You leave him with the photo, the open folder and the phone.
-Narrator: After a moment he takes his coat and leaves.
+Narrator: You say nothing more. He looks at the photo, the folder, the phone.
+Narrator: After a moment he stands and leaves.
 ~ danny_fate = "left"
 #set_global:danny_fate:left
 #complete_task:danny_choice_made

@@ -309,6 +309,7 @@ function lineMinigame(params) {
         params, isConversationActive: true, _typeoutRun: 1, currentNPCId: 'agent',
         ui: { showTypingIndicator() {}, hideTypingIndicator() {}, scrollToBottom() {}, async addMessage() {} },
         history: { addMessage() {} },
+        _markLineTyped() {},   // the exit read floor is not under test here
         async _speakCallLine(line, raw, opts) { spoken.push({ raw, opts }); }
     };
     mg._showStoryLine = method('_showStoryLine', deps);

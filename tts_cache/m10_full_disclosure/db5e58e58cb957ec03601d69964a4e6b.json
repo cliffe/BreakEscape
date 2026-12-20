@@ -1,0 +1,13 @@
+{
+  "key": "db5e58e58cb957ec03601d69964a4e6b",
+  "npc": "farah_guard",
+  "text": "That's the name on tonight's list. Go on, then. Fast.",
+  "voice": "Zephyr",
+  "style": "Night-shift floor guard near the end of a long shift. Consistent General American accent throughout -- do not shift to any other accent. Tired and sharp.",
+  "language": "en-US",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m10_full_disclosure",
+  "source": "generate",
+  "generated": "2026-12-20",
+  "recorded_at": "2026-12-20T02:54:50Z"
+}

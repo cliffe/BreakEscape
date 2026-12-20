@@ -11,12 +11,13 @@ import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import { readFileSync, writeFileSync, mkdtempSync, mkdirSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
+import { rubySync } from './helpers/ruby-preload.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '../..');
 const good = JSON.parse(readFileSync(join(root, 'test/js/fixtures/social_triggers/good/scenario.json.erb'), 'utf8'));
 const goodMission = readFileSync(join(root, 'test/js/fixtures/social_triggers/good/mission.json'), 'utf8');
 const table = JSON.parse(readFileSync(join(root, 'scripts/action_key_table.json'), 'utf8')).actions;
-const ruby = spawnSync('ruby', ['--version']);
+const ruby = rubySync(['--version']);
 const skip = ruby.status !== 0 && 'ruby not found';
 const env = { ...process.env, LANG: 'C.UTF-8' };
 
@@ -33,7 +34,7 @@ function lintAll(list, repoRoot = root) {
   const script = `require ${JSON.stringify(join(root, 'scripts/validate_scenario.rb'))}
     out = JSON.parse($stdin.read).map { |j| ValidateSocial.check(j, repo_root: ${JSON.stringify(repoRoot)}, valid_item_types: nil) }
     puts JSON.generate(out)`;
-  const r = spawnSync('ruby', ['-e', script], { encoding: 'utf8', env, input: JSON.stringify(list), maxBuffer: 64 << 20 });
+  const r = rubySync(['-e', script], { encoding: 'utf8', env, input: JSON.stringify(list), maxBuffer: 64 << 20 });
   assert.equal(r.status, 0, r.stderr);
   return JSON.parse(r.stdout.trim().split('\n').pop());
 }
@@ -232,7 +233,7 @@ function cli(mutate, ...flags) {
     mutate(j);
     writeFileSync(join(dir, 'scenario.json.erb'), JSON.stringify(j));
     writeFileSync(join(dir, 'mission.json'), goodMission);
-    return spawnSync('ruby', [join(root, 'scripts/validate_scenario.rb'), join(dir, 'scenario.json.erb'),
+    return rubySync([join(root, 'scripts/validate_scenario.rb'), join(dir, 'scenario.json.erb'),
       '--no-graph', '--skip-ink', '--no-lint', ...flags], { encoding: 'utf8', env, cwd: root });
   } finally {
     rmSync(dir, { recursive: true, force: true });
@@ -332,7 +333,7 @@ test("a top-level trigger's condition may use '||' (no generic '||' warning); a 
     puts JSON.generate({ 'or' => check_or_in_global_conditions(j), 'limits' => check_engine_limits(j) })`;
   const j = clone();
   j.triggers[0].condition = 'globalVars.a && globalVars.b || !globalVars.c';
-  const r = spawnSync('ruby', ['-e', script], { encoding: 'utf8', env, input: JSON.stringify(j), maxBuffer: 64 << 20 });
+  const r = rubySync(['-e', script], { encoding: 'utf8', env, input: JSON.stringify(j), maxBuffer: 64 << 20 });
   assert.equal(r.status, 0, r.stderr);
   const out = JSON.parse(r.stdout.trim().split('\n').pop());
   assert.deepEqual(out.or.filter((s) => s.includes('triggers[')), []);
@@ -448,7 +449,7 @@ test('DL16: where_matcher? accepts exactly { prefix: non-empty string } and { pr
   const script = `require ${JSON.stringify(join(root, 'scripts/validate_scenario.rb'))}
     out = JSON.parse($stdin.read).map { |v| ValidateSocial::Triggers.where_matcher?(v) }
     puts JSON.generate(out)`;
-  const r = spawnSync('ruby', ['-e', script], { encoding: 'utf8', env, input: JSON.stringify(probe) });
+  const r = rubySync(['-e', script], { encoding: 'utf8', env, input: JSON.stringify(probe) });
   assert.equal(r.status, 0, r.stderr);
   assert.deepEqual(JSON.parse(r.stdout.trim().split('\n').pop()), [true, false, false, true, true, false, false, false, false, false, false]);
 });

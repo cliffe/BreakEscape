@@ -1,0 +1,7 @@
+{ "steps": [
+{ "note": "R3 slice 3 (m6): a player who faces him without reading the wall still gets the case line, then the handle line; the candle line is gone." },
+{ "talk": "briefing" },
+{ "set": { "briefing_played": true, "named_on_evidence": true, "mole_identified": true, "all_flags_submitted": true, "nightshade_suspected": true } },
+{ "talk": "confront", "picks": ["Face him"] },
+{ "said": ["Forty-seven minutes on the Portland plan", "The handle they stripped off the Portland intercept was mine."], "notSaid": ["I stopped hiding what I am"] }
+] }

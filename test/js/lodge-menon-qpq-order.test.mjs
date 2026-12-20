@@ -12,6 +12,7 @@ import { readFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
+import { rubySync } from './helpers/ruby-preload.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '../..');
 const js = join(root, 'public/break_escape/js');
@@ -26,7 +27,7 @@ const modSrc = read('systems/scenario-triggers.js')
 const { installScenarioTriggers } = await import(dataUrl(modSrc));
 const { default: Dispatcher } = await import(dataUrl(read('systems/npc-events.js')));
 
-const r = spawnSync('ruby', ['-rerb', '-e', 'srand(1); puts ERB.new(STDIN.read).result(binding)'],
+const r = rubySync(['-rerb', '-e', 'srand(1); puts ERB.new(STDIN.read).result(binding)'],
     { input: readFileSync(join(root, 'scenarios/eh_lodge/scenario.json.erb'), 'utf8'), encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
 assert.equal(r.status, 0, r.stderr);
 const sc = JSON.parse(r.stdout);

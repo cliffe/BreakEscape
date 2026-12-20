@@ -836,6 +836,16 @@ export function measureMinigame(doc, win, cursor = null) {
     const fr = shownRect(pop.querySelector('.laptop-screen'));
     if (fr) grow(fr);
   }
+  // A read-only gameDisplay popup (a note, a sign): its title and X are what a ringing banner must
+  // keep off, at any screen size or --hud-zoom. One set aside for a call (data-call-aside) is hidden.
+  for (const ov of doc.querySelectorAll('.game-display-overlay:not([data-call-aside])')) {
+    if (!shownRect(ov)) continue;
+    for (const t of ov.querySelectorAll('.game-display-title')) { const r = shownRect(t); if (r) titles.push(boxOf(r)); }
+    for (const x of ov.querySelectorAll('.game-modal-close')) {
+      const r = shownRect(x);
+      if (r) { titles.push(boxOf(r)); xs.push(boxOf(r)); }
+    }
+  }
   return { titles, texts, xs, controls, canvases, frame };
 }
 

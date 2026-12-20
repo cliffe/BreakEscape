@@ -10,6 +10,7 @@ import { dirname, join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { spawnSync } from 'node:child_process';
 import { JSDOM } from 'jsdom';
+import { rubySync } from './helpers/ruby-preload.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = join(here, '../..');
@@ -166,7 +167,7 @@ test('a client opened with the starter params behaves as the object says', () =>
 
 // ---- validator and schema -------------------------------------------------------------------------
 
-const ruby = spawnSync('ruby', ['--version']);
+const ruby = rubySync(['--version']);
 const skip = ruby.status !== 0 && 'ruby not found';
 function lint(md) {
     const json = { social: social(), rooms: { r: { objects: [{ type: 'mail_terminal', name: 'PC', minigameData: md }] } } };
@@ -174,7 +175,7 @@ function lint(md) {
     json = JSON.parse(${JSON.stringify(JSON.stringify(json))})
     ctx = ValidateSocial::Context.new(json: json, repo_root: '.', social: json['social'], imports: [])
     puts JSON.generate(ValidateSocial::Mail.mail_terminals(ctx))`;
-    const r = spawnSync('ruby', ['-e', script], { encoding: 'utf8', env: { ...process.env, LANG: 'C.UTF-8' } });
+    const r = rubySync(['-e', script], { encoding: 'utf8', env: { ...process.env, LANG: 'C.UTF-8' } });
     assert.equal(r.status, 0, r.stderr);
     return JSON.parse(r.stdout.trim().split('\n').pop());
 }

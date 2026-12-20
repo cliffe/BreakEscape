@@ -1,0 +1,8 @@
+{ "steps": [
+{ "note": "PX R2 slice 2 R1 fix (m30): arrested after the player asked where the database went, the cost is said once in his closing line." },
+{"talk": "briefing"},
+{"set": {"briefing_played": true, "netherton_card_cloned": true, "netherton_card_taken": true, "netherton_hostile": true, "named_on_evidence": true, "mole_identified": true, "all_flags_submitted": true, "nightshade_suspected": true}},
+{"talk": "confront", "picks": ["Face him", "four attacks were cover", "Then where did it go", "time to decide", "No deals"]},
+{"expect": {"nightshade_arrested": true, "tomb_gamma_location_known": true}},
+{"said": ["What I know of the defences goes into the cell with me"], "notSaid": ["so the address stays with me", "Tomb Gamma won't wait for you to grieve me"]}
+] }

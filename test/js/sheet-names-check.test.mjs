@@ -7,6 +7,7 @@ import { spawnSync } from 'node:child_process';
 import { mkdirSync, writeFileSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { rubySync } from './helpers/ruby-preload.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const repo = resolve(here, '..', '..');
@@ -93,7 +94,7 @@ function snapshot(dir) {
 }
 
 function run(args, extraEnv = {}) {
-    return spawnSync('ruby', [SCRIPT, ...args], {
+    return rubySync([SCRIPT, ...args], {
         cwd: repo,
         encoding: 'utf8',
         env: { ...process.env, ...extraEnv },

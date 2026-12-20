@@ -5298,6 +5298,13 @@
     "tcw_guard"
    ]
   },
+  "test_call_over_popup": {
+   "fightDifficulty": "story",
+   "hostile": {},
+   "defaultNpcs": [
+    "caller"
+   ]
+  },
   "test_calm_after_leash": {
    "fightDifficulty": "standard",
    "hostile": {
@@ -5826,6 +5833,14 @@
     "hax"
    ]
   },
+  "test_ending_warning_once": {
+   "fightDifficulty": "story",
+   "hostile": {},
+   "defaultNpcs": [
+    "closer",
+    "hax"
+   ]
+  },
   "test_event_cascade": {
    "fightDifficulty": "story",
    "hostile": {},
@@ -5840,6 +5855,13 @@
    "hostile": {},
    "defaultNpcs": [
     "reed"
+   ]
+  },
+  "test_far_tap_npc_line": {
+   "fightDifficulty": "story",
+   "hostile": {},
+   "defaultNpcs": [
+    "line_ruth"
    ]
   },
   "test_finale_calls_credits": {
@@ -7881,6 +7903,16 @@
    "fightDifficulty": "story",
    "hostile": {},
    "defaultNpcs": []
+  },
+  "test_vish_keys": {
+   "fightDifficulty": "story",
+   "hostile": {},
+   "defaultNpcs": [
+    "vish_clerk",
+    "vish_guard",
+    "vish_line",
+    "vish_owner"
+   ]
   },
   "test_voice_fx": {
    "fightDifficulty": "story",

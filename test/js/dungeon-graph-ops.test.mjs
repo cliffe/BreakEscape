@@ -10,9 +10,10 @@ import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import { copyFileSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
+import { rubySync } from './helpers/ruby-preload.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '../..');
-const ruby = spawnSync('ruby', ['--version']);
+const ruby = rubySync(['--version']);
 const skip = ruby.status !== 0 && 'ruby not found';
 const SCENARIO = join(root, 'scenarios/test_ops_access/scenario.json.erb');
 
@@ -22,7 +23,7 @@ function generate(source) {
     try {
         const file = join(dir, 'scenario.json.erb');
         if (typeof source === 'string') copyFileSync(source, file); else writeFileSync(file, JSON.stringify(source));
-        const r = spawnSync('ruby', [join(root, 'scripts/generate_dungeon_graph.rb'), file],
+        const r = rubySync([join(root, 'scripts/generate_dungeon_graph.rb'), file],
             { encoding: 'utf8', env: { ...process.env, LANG: 'C.UTF-8' } });
         assert.equal(r.status, 0, r.stderr);
         const g = JSON.parse(readFileSync(join(dir, 'dungeon_graph.json'), 'utf8'));
@@ -102,7 +103,7 @@ test('no label carries a password', { skip }, () => {
 });
 
 test('two technique ids that fold to one node id get two nodes and a warning, never one shared node', { skip }, () => {
-    const sc = JSON.parse(spawnSync('ruby', ['-e', `require "json"; puts JSON.generate(JSON.parse(File.read(ARGV[0])))`, SCENARIO], { encoding: 'utf8' }).stdout);
+    const sc = JSON.parse(rubySync(['-e', `require "json"; puts JSON.generate(JSON.parse(File.read(ARGV[0])))`, SCENARIO], { encoding: 'utf8' }).stdout);
     sc.techniques = {
         'release-notes': { name: 'Release dash', worksOn: { class: 'unpatched' } },
         release_notes: { name: 'Release score', worksOn: { class: 'misconfig' } }

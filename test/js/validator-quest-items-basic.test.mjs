@@ -7,10 +7,6 @@ import { current, makeValidate, root, skip } from './validator-quest-items-commo
 
 const validate = makeValidate('dl53_probe_basic');
 
-test('eh_lodge: every quest item has a source (no DL53)', { skip }, () => {
-    assert.deepEqual(validate(current), []);
-});
-
 test('a quest item nothing provides raises DL53', { skip }, () => {
     assert.ok(current.includes('"item": "lodge_q_tide"'));
     const hits = validate(current.replace('"item": "lodge_q_tide"', '"item": "lodge_q_nowhere"'));

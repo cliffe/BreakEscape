@@ -9,10 +9,11 @@ import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import { readFileSync } from 'node:fs';
+import { rubySync } from './helpers/ruby-preload.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '../..');
 const fx = join(root, 'test/js/fixtures/social_osint');
-const ruby = spawnSync('ruby', ['--version']);
+const ruby = rubySync(['--version']);
 const skip = ruby.status !== 0 && 'ruby not found';
 const env = { ...process.env, LANG: 'C.UTF-8' };
 const clean = () => JSON.parse(readFileSync(join(fx, 'so_clean.json'), 'utf8'));
@@ -22,7 +23,7 @@ function lint(scenario, area) {
     json = JSON.parse($stdin.read)
     ctx = ValidateSocial::Context.new(json: json, repo_root: ${JSON.stringify(root)}, social: json['social'], imports: json['importGlobals'])
     puts JSON.generate(ValidateSocial::${area}.check(ctx))`;
-  const r = spawnSync('ruby', ['-e', script], { encoding: 'utf8', env, input: JSON.stringify(scenario) });
+  const r = rubySync(['-e', script], { encoding: 'utf8', env, input: JSON.stringify(scenario) });
   assert.equal(r.status, 0, r.stderr);
   return JSON.parse(r.stdout.trim().split('\n').pop());
 }
