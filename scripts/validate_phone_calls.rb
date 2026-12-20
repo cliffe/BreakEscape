@@ -14,7 +14,13 @@ require 'json'
 require 'set'
 
 module ValidatePhoneCalls
-  RING_KEYS = %w[onMissed voicemailKnot withheld untilAnswered callbackWhen ringWhile].freeze
+  RING_KEYS = %w[onMissed voicemailKnot withheld untilAnswered callbackWhen ringWhile onHangUp].freeze
+  ON_HANGUP = %w[callback none].freeze
+  # Tags whose handlers do not check for a repeat: a Call back replaying the knot from the top runs them again.
+  REPLAY_TAG = /(?<!\\)#\s*(give_item|influence_\w+|send_email|add_note|doom_add|trigger_minigame|helpdesk_request|deduction_favour)\b/.freeze
+  REPLAY_ASSIGN = /\A\s*~.*(?:\+=|-=)/.freeze
+  # {once...}, {stopping:/cycle:/shuffle:, {&a|b} {!a|b} {~a|b}, or a bare {a|b} (no colon: a conditional has one)
+  REPLAY_SEQUENCE = /\{\s*(?:once|stopping|cycle|shuffle)\b|\{[^{}:]*\|[^{}:]*\}|\{[&!~][^{}:]*\}/.freeze
   CALL_KEYS = %w[knot when unavailable button].freeze
   ON_MISSED = %w[callback voicemail].freeze
   UNAVAILABLE = %w[no_answer hidden].freeze
@@ -278,7 +284,17 @@ module ValidatePhoneCalls
     tc = npc['timedConversation']
     rings << { cfg: tc, where: 'timedConversation', mapping: false } if tc.is_a?(Hash) && ring_present?(tc)
 
+    # A mapping-level onHangUp (the only place a fight-held voiced call has one): value checked here for every
+    # mapping; the ring loop below reads it for ring mappings
+    Array(npc['eventMappings']).each_with_index do |m, i|
+      next unless m.is_a?(Hash) && m.key?('onHangUp')
+
+      err.call("eventMappings[#{i}]: onHangUp must be \"callback\" or \"none\", got #{m['onHangUp'].inspect}") unless ON_HANGUP.include?(m['onHangUp'])
+      warn.call("eventMappings[#{i}]: onHangUp has no effect on a forced call (disableClose), which cannot be hung up") if m['disableClose'] == true && !ring_present?(m)
+    end
+
     ring_starts = []
+    replay_candidates = []
     ring_callback = false
     voicemail_knots = []
     rings.each do |r|
@@ -382,7 +398,21 @@ module ValidatePhoneCalls
         end
       end
 
+      # onHangUp: ring.onHangUp wins; a mapping-level value covers a call with no ring object (a fight-held voiced call)
+      hang = nil
+      if src.key?('onHangUp')
+        if ON_HANGUP.include?(src['onHangUp'])
+          hang = src['onHangUp']
+        else
+          err.call("#{where}: ring.onHangUp must be \"callback\" or \"none\", got #{src['onHangUp'].inspect}")
+        end
+      end
+      hang ||= cfg['onHangUp'] if ON_HANGUP.include?(cfg['onHangUp'])
+      warn.call("#{where}: onHangUp has no effect on a forced call (disableClose), which cannot be hung up") if (src.key?('onHangUp') || cfg.key?('onHangUp')) && forced
+      warn.call("#{where}: onHangUp has no effect on a withheld call, which is never rung back") if (src.key?('onHangUp') || cfg.key?('onHangUp')) && withheld && !forced
+
       target = cfg['targetKnot'] || cfg['knot']
+      replay_candidates << knot_name(target) if target.is_a?(String) && !target.empty? && !forced && !withheld && hang != 'none'
       if !(target.is_a?(String) && !target.empty?) && !voiced
         # The engine falls back to the thread's current knot (npc-manager.js: targetKnot || knot || currentKnot),
         # so the call would open on the text hub, and the audio extractor adds no start knot for it.
@@ -415,6 +445,13 @@ module ValidatePhoneCalls
         speaks = source.each_with_index.any? { |line, i| reach.include?(knot_at[i]) && line.sub(%r{(^|\s)//.*\z}, '').strip.downcase.start_with?('voice:') }
         warn.call("ring.voicemailKnot \"#{vm}\" produces no voice: line (it only sets variables); a lines-less voicemail on a contact the player never texts is overwritten by the intro preload (review A6 n-e, plan 2.6)") unless speaks
       end
+    end
+
+    # A hung-up call leaves a "Call back" that replays the ring knot from the top (MI2). One warning per
+    # contact: the ring knots that would repeat an effect, and (several ring knots) the later-ring check.
+    if source && named
+      replay = replay_message(replay_candidates.uniq, ring_starts.uniq, source, named)
+      warn.call(replay) if replay
     end
 
     # ---- contact `call` entries ----
@@ -542,6 +579,42 @@ module ValidatePhoneCalls
     issues.concat(call_me_checks(npc, path, source, named, home)) unless call_contact || voiced
 
     issues
+  end
+
+  # What a knot does before its first choice that a second run would repeat: names of the rules hit
+  def replay_hits(source, knot)
+    hits = []
+    knot_at = knot_of_lines(source)
+    source.each_with_index do |line, i|
+      next unless knot_at[i] == knot
+      next if line.strip.match?(/\A={2,}/)
+
+      code = line.sub(%r{(^|\s)//.*\z}, '')
+      break if code.strip.match?(/\A[*+]/)
+
+      code.scan(REPLAY_TAG) { |m| hits << "##{m[0]} tag" }
+      hits << '+=/-= assignment' if code.match?(REPLAY_ASSIGN)
+      hits << '{once}/sequence text' if code.match?(REPLAY_SEQUENCE)
+    end
+    hits.uniq
+  end
+
+  def replay_message(candidates, ring_starts, source, named)
+    parts = []
+    candidates.each do |k|
+      next unless named[k].is_a?(Array)
+
+      hits = replay_hits(source, k)
+      parts << "#{k} (#{hits.join(', ')})" unless hits.empty?
+    end
+    several = ring_starts.size > 1 && !candidates.empty?
+    return nil if parts.empty? && !several
+
+    msg = +"a hung-up call leaves a Call back that replays its ring knot from the top."
+    msg << " Repeats before the first choice: #{parts.join('; ')}." unless parts.empty?
+    msg << " This contact has several ring knots, and a later ring replaces the callback: check that later ring knots route back to #{candidates.join(', ')}." if several
+    msg << ' Fix: {call_is_callback: ...}, a sticky fallback choice, or ring.onHangUp: "none".'
+    msg
   end
 
   def var_hint(source, name)
