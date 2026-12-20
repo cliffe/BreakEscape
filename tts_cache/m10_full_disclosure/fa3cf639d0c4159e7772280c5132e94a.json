@@ -1,0 +1,13 @@
+{
+  "key": "fa3cf639d0c4159e7772280c5132e94a",
+  "npc": "wendell",
+  "text": "Dale's on the next shift, and he's got grandkids. I'll call the hall and send the whole crew home.",
+  "voice": "Algieba",
+  "style": "Power-room technician, sixty-three, white Montanan. Consistent rural Montana American accent throughout -- do not shift to any other accent. Slow, laconic, low; a man who has kept old machines running for forty years and asks no questions about who pays.",
+  "language": "en-US",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m10_full_disclosure",
+  "source": "generate",
+  "generated": "2026-12-20",
+  "recorded_at": "2026-12-20T02:54:45Z"
+}

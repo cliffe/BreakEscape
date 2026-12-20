@@ -877,7 +877,8 @@ async function clearTransientUi() {
 
 /** True while a gameDisplay (read note, sign, plaque) or gameConfirm dialog is in the DOM. */
 function textOverlayOpen() {
-    return !!document.querySelector('.game-display-dialog, .game-confirm-dialog');
+    // A note set aside while a call is open (data-call-aside) is hidden and does not count
+    return [...document.querySelectorAll('.game-display-dialog, .game-confirm-dialog')].some(d => !d.closest('[data-call-aside]'));
 }
 
 function blockedByMinigame() {
@@ -980,6 +981,10 @@ function placeNpcBodyAt(sprite, x, y) {
     if (!sprite || !Number.isFinite(x) || !Number.isFinite(y)) return false;
     const body = sprite.body;
     if (body) {
+        // body.reset() moves the sprite but leaves body.center stale until the next physics step
+        // (checkAndHandleHomePush resets her home mid-update). Re-sync the body to the sprite first,
+        // or the offset below is computed from the old centre and she lands tens of px off the pin.
+        body.updateFromGameObject?.();
         const cx = body.center?.x ?? sprite.x;
         const cy = body.center?.y ?? sprite.y;
         const sx = sprite.x + (x - cx);
@@ -998,12 +1003,31 @@ function placeNpcBodyAt(sprite, x, y) {
     return true;
 }
 
+// A pinned NPC is "home" at her pin. Otherwise a stationary NPC pinned away from her spawn is
+// judged pushed (NPCBehavior.checkAndHandleHomePush), starts a walk home, and a finished walk
+// resets her body onto the spawn: she shows there for a frame, and a tap can hit her frame box.
+function holdNpcHome(id, pin) {
+    const behavior = window.npcBehaviorManager?.getBehavior?.(id);
+    if (!behavior) return;
+    if (!('home' in pin)) pin.home = behavior.homePosition ? { x: behavior.homePosition.x, y: behavior.homePosition.y } : null;
+    if (behavior.homePosition) behavior.homePosition = { x: pin.x, y: pin.y };
+    if (behavior.returningHome) behavior.returningHome = false;
+}
+
 function applyNpcPins() {
     for (const [id, pin] of npcPins) {
+        holdNpcHome(id, pin);
         const sprite = npcSpriteById(id);
         if (sprite) placeNpcBodyAt(sprite, pin.x, pin.y);
         window.npcBehaviorManager?.cancelMove?.(id);
     }
+}
+
+function releaseNpcPin(id, pin) {
+    const behavior = window.npcBehaviorManager?.getBehavior?.(id);
+    if (behavior && pin?.home) behavior.homePosition = pin.home;
+    // cancelMove (every pin tick) switches the authored patrol off; hand it back
+    window.npcBehaviorManager?.resumePatrol?.(id);
 }
 
 function hookNpcPinUpdates() {
@@ -1102,7 +1126,10 @@ const bridge = {
         if (!Number.isFinite(x) || !Number.isFinite(y)) return { ok: false, reason: 'bad-point' };
         const sprite = npcSpriteById(id);
         if (!sprite) return { ok: false, reason: 'no-npc', id };
-        npcPins.set(id, { x, y });
+        const held = npcPins.get(id);
+        const pin = held ? Object.assign(held, { x, y }) : { x, y };
+        npcPins.set(id, pin);
+        holdNpcHome(id, pin);
         window.npcBehaviorManager?.cancelMove?.(id);
         placeNpcBodyAt(sprite, x, y);
         startNpcPinLoop();
@@ -1115,19 +1142,16 @@ const bridge = {
 
     /** Release a pin set by pinNpc. unpinNpc() with no id releases every pin. */
     unpinNpc(id) {
-        const restore = (npcId) => {
-            // cancelMove (every pin tick) switches the authored patrol off; hand it back
-            window.npcBehaviorManager?.resumePatrol?.(npcId);
-        };
         if (id) {
+            const pin = npcPins.get(id);
             const had = npcPins.delete(id);
-            if (had) restore(id);
+            if (had) releaseNpcPin(id, pin);
             return { ok: true, id, released: had };
         }
-        const ids = [...npcPins.keys()];
+        const held = [...npcPins];
         npcPins.clear();
-        for (const npcId of ids) restore(npcId);
-        return { ok: true, released: ids.length };
+        for (const [npcId, pin] of held) releaseNpcPin(npcId, pin);
+        return { ok: true, released: held.length };
     },
 
     /** The live pin for an NPC, or null. */

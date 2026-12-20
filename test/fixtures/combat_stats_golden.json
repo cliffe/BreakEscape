@@ -5298,6 +5298,13 @@
     "tcw_guard"
    ]
   },
+  "test_call_over_popup": {
+   "fightDifficulty": "story",
+   "hostile": {},
+   "defaultNpcs": [
+    "caller"
+   ]
+  },
   "test_calm_after_leash": {
    "fightDifficulty": "standard",
    "hostile": {
@@ -5848,6 +5855,13 @@
    "hostile": {},
    "defaultNpcs": [
     "reed"
+   ]
+  },
+  "test_far_tap_npc_line": {
+   "fightDifficulty": "story",
+   "hostile": {},
+   "defaultNpcs": [
+    "line_ruth"
    ]
   },
   "test_finale_calls_credits": {

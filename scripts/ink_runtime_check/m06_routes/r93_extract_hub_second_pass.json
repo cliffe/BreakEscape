@@ -1,0 +1,10 @@
+{"steps":[
+{"note":"R5 t5: ring-back call declined ('Not yet'), then the identity file is read and the hub offers Bring me in: the clock is not repeated."},
+{"set": {"briefing_played": true, "found_blockchain_evidence": true, "flag1_submitted": true, "flag2_submitted": true, "flag3_submitted": true, "flag4_submitted": true, "found_wallet_keys": true, "found_architects_fund": true, "assets_decided": true, "monitoring_enabled": true, "satoshi_confronted": true, "ready_to_extract": true}},
+{"talk": "phone", "knot": "extract_call", "picks": ["Not yet"]},
+{"said": ["twenty minutes out"]},
+{"set": {"architect_identity_found": true}},
+{"talk": "phone", "knot": "hub", "picks": ["Bring me in"]},
+{"said": ["Police are close now, so whatever you leave is their evidence."], "notSaid": ["twenty minutes out"]},
+{"maxRun": 9}
+]}

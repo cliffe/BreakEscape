@@ -105,6 +105,7 @@ VAR minder_walked = false        // Synced scenario global (struggling run A, S1
 VAR resolve_aim_open = false     // Synced scenario global (puzzle chains m5): the player has been in Satoshi's office
 VAR signing_record_found = false // Synced scenario global (puzzle chains D2): the signing case is open
 VAR server_room_entered = false   // Synced scenario global (regression M4): the server room door is open
+VAR ghost_told = false         // local: the Satoshi's Ghost / Ghost Protocol clarification has been spoken
 VAR extract_offered = false   // local: the call-in was offered once (survives reload; visit counts do not)
 VAR exchange_infiltrated = false // Synced scenario global: Irina's first conversation closed
 VAR irina_guidance_asked = false // local: "How do I play Volkova?" already taken
@@ -182,7 +183,11 @@ Everything after that is joining up the cells' money.
     #place_call:extract_call
     -> DONE
 + {h_bring() and architect_identity_found} [I'm done here. Bring me in. #ending_check]
-    The rest of the police are twenty minutes out, so whatever you leave is their evidence. Round the back; they'll flash the headlights twice.
+    {extract_offered:
+        Police are close now, so whatever you leave is their evidence. Round the back; they'll flash the headlights twice.
+    - else:
+        The rest of the police are twenty minutes out, so whatever you leave is their evidence. Round the back; they'll flash the headlights twice.
+    }
     #complete_task:call_in_after_sweep
     -> extract_go
 
@@ -420,7 +425,7 @@ Try the other way first.
                         - else:
                             You've the badge. East door of the data centre.
                             {not minder_passed and not minder_ko and not minder_fighting and not minder_walked and not resolve_aim_open:
-                                He keeps a minder on that corridor. The minder's at Satoshi's door tonight, and the FCA line won't open it.
+                                Satoshi keeps a minder on that corridor. The minder's at Satoshi's door tonight, and the FCA line won't open it.
                                 {irina_recruited and not irina_ko:
                                     Volkova's word will get you past him.
                                 }
@@ -641,7 +646,12 @@ I've got it in front of me.
     $12.8 million still in the wallet, pending for six cells. The advances have already gone.
 }
 Look who signed it. Satoshi's Ghost. The Crypto Anarchists' leader, and the man in the corner office in the executive wing.
-Not Ghost Protocol, the other name on that page. They're one of the cells being paid.
+{not ghost_told:
+    Not Ghost Protocol, the other name on that page. They're one of the cells being paid.
+    ~ ghost_told = true
+- else:
+    Ghost Protocol, the other name on that page, is one of the cells being paid.
+}
 -> on_fund_choices
 
 === on_fund_choices ===
@@ -675,7 +685,7 @@ And they've called it "The Architect's Masterpiece".
 }
 Which leaves you a choice.
 Freeze it, and the balances stop tonight. They'll know we were here the moment we do.
-Or watch it. We map every cell that draws on it, and the money reaches them.
+Or watch it. Every cell that draws on it shows itself, and the money reaches them.
 -> critical_choice_choices
 
 === critical_choice_choices ===
@@ -845,8 +855,9 @@ Rebuilt from the reader logs. Sent. East door of the data centre.
     -> hub
 }
 He's down. Extraction's on its way for him.
-{not reacted_fund:
+{not reacted_fund and not ghost_told:
     For the file, that's Satoshi's Ghost, the Crypto Anarchists' leader. Not Ghost Protocol.
+    ~ ghost_told = true
 }
 {found_architects_fund:
     {

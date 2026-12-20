@@ -102,6 +102,8 @@ test('bridge: pinNpc holds the body at the given feet and unpinNpc releases it',
         let npcPinRaf = 0;
         ${bridgeFn('npcSpriteById')}
         ${bridgeFn('placeNpcBodyAt')}
+        ${bridgeFn('holdNpcHome')}
+        ${bridgeFn('releaseNpcPin')}
         ${bridgeFn('applyNpcPins')}
         ${bridgeFn('hookNpcPinUpdates')}
         ${bridgeFn('tickNpcPins')}
