@@ -102,7 +102,7 @@ Gary Whitlock: That casing on the rack. I had one of those behind my server cabi
 {m02_completed:
     agent_0x99: At St. Catherine's I asked you not to be the fifth person to treat him as an overhead. He's had a few more since.
 - else:
-    agent_0x99: Gary Whitlock ran IT at a hospital that sacked him after an inquiry. Don't be the fifth person to treat him as an overhead.
+    agent_0x99: Gary Whitlock ran IT at a hospital that sacked him after an inquiry. Everyone since has treated him as an overhead. Don't.
 }
 Gary Whitlock: Seven warnings, nobody listened. You're listening now?
 + [I'm listening.]

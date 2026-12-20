@@ -1061,7 +1061,7 @@ credits_fragment = JSON.parse(<<~'JSON')
           ]
         },
         {
-          "name": "'LANTERN' (WREN)",
+          "name": "HALINA KOWALCZYK, 'LANTERN' (WREN)",
           "clauses": [
             {
               "text": "Former breaching lead. Walked off the apron in Helena. Taken at the core.",
@@ -1259,7 +1259,7 @@ if File.exist?(credits_src)
 end
 safetynet_name = {
   'DIRECTOR MAGNUS NETHERTON' => 'DIRECTOR MAGNUS NETHERTON', 'AGENT HAX' => 'AGENT HAX',
-  'MARISOL QUINTERO' => "MARISOL QUINTERO, 'ANCHOR'", 'HALINA KOWALCZYK' => "'LANTERN' (WREN)",
+  'MARISOL QUINTERO' => "MARISOL QUINTERO, 'ANCHOR'", 'HALINA KOWALCZYK' => "HALINA KOWALCZYK, 'LANTERN' (WREN)",
   'OFFICER DEV MALHOTRA' => 'OFFICER DEV MALHOTRA', 'OFFICER KENJI ARAKAWA' => 'OFFICER KENJI ARAKAWA',
   "AGENT 0x23 'VECTOR'" => "AGENT 0x23 'VECTOR'", "AGENT 0x88 'PHANTOM'" => "AGENT 0x88 'PHANTOM'"
 }
@@ -2138,7 +2138,7 @@ end
             { "eventPattern": "global_variable_changed:sleeper_closed", "condition": "value === true", "onceOnly": true, "skipTask": "name_the_sleeper" },
             { "eventPattern": "global_variable_changed:sleeper_closed", "condition": "value === true", "onceOnly": true, "skipTask": "check_the_alibis" },
 <%# PX-M4 (a): Ghost stopping sale frees the console for Zero Day's share. Delay clears the existing Ghost-handset text. Appended last. %>
-            { "eventPattern": "conversation_closed:ghost_phone", "condition": "globalVars.ghost_sale === 'stopped' && globalVars.head_start_out === '' && globalVars.share_zero_day === 'live' && !globalVars.hax_jammed", "onceOnly": true, "setGlobal": { "hax_lock_rule_told": true }, "sendTimedMessage": { "delay": 1500, "message": "Ghost has stopped selling. That frees the console. Their head start goes when you open the outer lock, not at four. The stair down to the workshop's next.", "skipIfGlobal": "hax_jammed" } },
+            { "eventPattern": "conversation_closed:ghost_phone", "condition": "globalVars.ghost_sale === 'stopped' && globalVars.head_start_out === '' && globalVars.share_zero_day === 'live' && !globalVars.hax_jammed", "onceOnly": true, "setGlobal": { "hax_lock_rule_told": true }, "sendTimedMessage": { "delay": 1500, "message": "Ghost's stopped selling. The console's free for Zero Day's share. Their head start goes when you open the outer lock, not at four. Workshop stair next.", "skipIfGlobal": "hax_jammed" } },
 <%# PX-M4 (a): the outer-lock warning now lands on hall entry (flag 2's copy above is retired in place). Twin on flag 2 if the player is already in the hall. Appended last. %>
             { "eventPattern": "room_entered:server_hall", "condition": "globalVars.flag2_submitted === true && !globalVars.hax_lock_rule_told && !globalVars.hax_jammed", "onceOnly": true, "sendTimedMessage": { "delay": 4500, "message": "Their head start is set for four. It actually goes the moment you open the outer lock.", "skipIfGlobal": "hax_jammed" } },
             { "eventPattern": "global_variable_changed:flag2_submitted", "condition": "value === true && globalVars.server_hall_entered === true && !globalVars.hax_lock_rule_told && !globalVars.hax_jammed", "onceOnly": true, "sendTimedMessage": { "delay": 4500, "message": "Their head start is set for four. It actually goes the moment you open the outer lock.", "skipIfGlobal": "hax_jammed" } },
@@ -2698,7 +2698,7 @@ end
           "currentKnot": "start",
           "voice": <%= voice.(:tesseract) %>,
           "eventMappings": [
-            { "eventPattern": "global_variable_changed:breach_open", "condition": "value === true && !globalVars.blast_tunnel_entered", "onceOnly": true, "sendTimedMessage": { "delay": 9000, "message": "Door's open, 0x00. Take your time.", "skipIfGlobal": "blast_tunnel_entered" } }
+            { "eventPattern": "room_entered:blast_tunnel", "onceOnly": true, "sendTimedMessage": { "delay": 1500, "message": "You're through, Agent. Take your time." } }
           ]
         },
 <%# --- The closing scenes (OT 4.7): hidden person NPCs, each opened by its own mapping. Every closing mapping carries !closing_done and onceOnly; game_loaded backstops re-open a scene whose last line hasn't run. --- %>
@@ -4329,7 +4329,7 @@ not_tethered = '!globalVars.nightshade_tethered'
             { "eventPattern": "door_unlock_attempt", "condition": "data.connectedRoom === 'core' && globalVars.lock_guard_known === true && !globalVars.lock_guard_stood_down && !globalVars.lock_guard_challenged && !globalVars.fonoti_ko && !globalVars.outer_lock_open && !globalVars.lock_warning_said && !globalVars.lock_warning_barked && globalVars.share_zero_day !== 'live' && globalVars.share_zero_day !== 'traced' && globalVars.share_resale === 'live'", "onceOnly": true, "applyOnShow": true, "setGlobal": { "lock_warning_spoken": true }, "bark": "Leave that pad alone. They told me that when that door opens, something gets sent out." },
             { "eventPattern": "door_unlock_attempt", "condition": "data.connectedRoom === 'core' && globalVars.lock_guard_known === true && !globalVars.lock_guard_stood_down && !globalVars.lock_guard_challenged && !globalVars.fonoti_ko && !globalVars.outer_lock_open && globalVars.share_zero_day !== 'live' && globalVars.share_zero_day !== 'traced' && globalVars.share_resale !== 'live'", "onceOnly": true, "bark": "Leave that pad alone." },
             <%# PX R4 m19: he warns, then stands by through a whole cracker run. A second bark on the third attempt at the pad. pad_tries counts the attempts; the three mappings run in reverse so one attempt moves the count once (each setGlobal lands before the next condition is read). Appended last so no saved once index moves. %>
-            { "eventPattern": "door_unlock_attempt", "condition": "data.connectedRoom === 'core' && globalVars.pad_tries === 2 && !globalVars.fonoti_ko && !globalVars.lock_guard_stood_down && !globalVars.outer_lock_open", "cooldown": 0, "onceOnly": true, "setGlobal": { "pad_tries": 3 }, "bark": "Not my door. They pay me to watch the stair." },
+            { "eventPattern": "door_unlock_attempt", "condition": "data.connectedRoom === 'core' && globalVars.pad_tries === 2 && globalVars.lock_guard_known === true && !globalVars.fonoti_ko && !globalVars.lock_guard_stood_down && !globalVars.outer_lock_open", "cooldown": 0, "onceOnly": true, "setGlobal": { "pad_tries": 3 }, "bark": "Not my door. They pay me to watch the stair." },
             { "eventPattern": "door_unlock_attempt", "condition": "data.connectedRoom === 'core' && globalVars.pad_tries === 1", "cooldown": 0, "setGlobal": { "pad_tries": 2 } },
             { "eventPattern": "door_unlock_attempt", "condition": "data.connectedRoom === 'core' && globalVars.pad_tries === 0", "cooldown": 0, "setGlobal": { "pad_tries": 1 } }
           ],

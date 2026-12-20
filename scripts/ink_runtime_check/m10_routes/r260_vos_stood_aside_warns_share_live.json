@@ -42,10 +42,11 @@
   },
   {
    "said": [
-    "Who told you that. No. Don't. The door is open."
+    "The door is open."
    ],
    "notSaid": [
-    "my delivery comes now instead of at four"
+    "my delivery comes now instead of at four",
+    "Who told you that"
    ]
   },
   {

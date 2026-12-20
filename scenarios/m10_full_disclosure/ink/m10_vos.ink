@@ -6,7 +6,8 @@ INCLUDE m10_carryover_vars.ink
 
 VAR vos_l_quiet = false   // skip the re-entry line once after an exit
 VAR vos_l_seen = false    // the opener has played
-VAR vos_card_thrown = false  // U2: he has thrown his code card down as he was taken (a VAR so a reload keeps it)
+VAR vos_shock_said = false  // R4 m-3: "Who told you that" has played at the stand-aside pick; a re-pick skips it
+VAR vos_card_thrown = false // U2: he has thrown his code card down as he was taken (a VAR so a reload keeps it)
 
 === start ===
 -> gallery
@@ -66,11 +67,12 @@ Narrator: Fonoti is watching you from the lock.
     {(share_zero_day == "live" or share_zero_day == "traced") and not lock_warning_spoken:
         ~ lock_warning_said = true
         ~ lock_warning_spoken = true
+        ~ vos_shock_said = true
         Pieter Vos: Who told you that. No. Don't. #delivery: after a pause, rattled
         Pieter Vos: If I go, the door opens and my delivery comes now instead of at four. Your business.
         -> vos_stand_aside_confirm
     }
-    -> vos_stand_aside(false)
+    -> vos_stand_aside(vos_shock_said)
 + {not vos_secret_known} [Deal. (Easiest way in. Vos walks, and his name stays off your report.)]
     ~ vos_outcome = "bought"
     ~ lock_guard_known = true

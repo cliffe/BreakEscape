@@ -472,10 +472,10 @@ Yard-staff globals (office-life delta): `fp_staff_upset` (set by a hit on Darren
 
 ## R4 changes (20 Dec, PX review R4, group B: scenario file and phone texts)
 - M2, recommended call (was owner): a player could take the stair before the console, and the core's "use the console" step then sat behind the stair in the task list. `use_the_console` is now the first optional task of Reach The Core and completes on flag 3. A catch-up mapping completes it for a game that had already passed that point. HaX's "Console first. Then the stair." is cut from the call, since the task list now carries the order.
-- m20, recommended call: the blast door opening is told by the Tesseract in person, by text, through a silent phone contact `tesseract_phone` (ink `m10_tesseract_phone.ink`, no voiced lines): "Door's open, 0x00. Take your time."
-- m19, recommended call: Fonoti answers the third wrong try at the pad ("Not my door. They pay me to watch the stair."), counted by the global `pad_tries`.
+- m20, recommended call: the blast door opening is told by the Tesseract in person, by text, through a silent phone contact `tesseract_phone` (ink `m10_tesseract_phone.ink`, no voiced lines): "You're through, Agent. Take your time." The text arrives when the player enters the blast tunnel (`room_entered:blast_tunnel`, 1.5 s delay), not when the door opens.
+- m19, recommended call: Fonoti answers the third wrong try at the pad ("Not my door. They pay me to watch the stair."), counted by the global `pad_tries`. The count is per approach to the pad (each try at the locked door), not per PIN guess. It plays only once the guard is known (`lock_guard_known`), so it never follows the earlier "That takes the shift code" bark.
 - m6: the casualty-sheet task completes when Imran explains the sheet (`imran_sheet_explained`), so explaining it in person counts as reading it.
-- t7: the credits list LANTERN as "'LANTERN' (WREN)", in the scenario and in credits_sections.json.
+- t7: the credits list LANTERN as "HALINA KOWALCZYK, 'LANTERN' (WREN)", in the scenario and in credits_sections.json.
 - m8 to m11: the blast-tunnel bark skips once `blast_tunnel_entered` is set; the stair toasts wait for `!gallery_entered && !outer_lock_open`; the door-log text waits for Ghost's call to end (a twin row fires on closing the ghost_phone conversation); HaX's stair line is "The stair down to the workshop's next.", and the Ghost-out text is cut to the 30-word cap.
 - m18: the escort line is "I've let their desk log your badge. They're expecting you."
 - m25: "Ask me who signed for the case. That's how we clear them." The dead Quintero branch is gone.

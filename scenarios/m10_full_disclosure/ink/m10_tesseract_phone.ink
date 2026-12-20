@@ -1,6 +1,6 @@
 INCLUDE m10_carryover_vars.ink
 // m10 Full Disclosure: Dr Adrian Tesseract as a phone contact (PX R4 m20).
-// US English. Phone NPC tesseract_phone. He only sends the one timed text when the blast door
+// UK English. Phone NPC tesseract_phone. He only sends the one timed text when the blast door
 // opens (scenario.json.erb); there is no call. Home knot `start` is silent.
 
 === start ===
