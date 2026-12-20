@@ -372,15 +372,16 @@ test('PX-A: Danny exposed or left, then knocked out with the FTP flag: one "sale
         assert.match(s[0], /no site list tonight\. The sale still goes ahead/, 'other routes keep the original text');
     }
 });
-test('m27: wing-entry warning skips for a player Terry already challenged; the silent twin keeps the two globals', () => {
+test('m27: wing-entry warning skips for a player Terry already challenged; the twin keeps the two globals and the same guide offer', () => {
     const rows = hax().map((m, i) => [m, i]).filter(([m]) => m.eventPattern === 'room_entered:executive_wing_hallway');
-    const warn = rows.find(([m]) => m.sendTimedMessage && /guard_challenged/.test(m.condition));
-    const twin = rows.find(([m]) => !m.sendTimedMessage && m.setGlobal && m.setGlobal.exec_wing_entered === true);
+    const warn = rows.find(([m]) => m.sendTimedMessage && /guard_challenged !== true/.test(m.condition || ''));
+    const twin = rows.find(([m]) => m.sendTimedMessage && /guard_challenged === true/.test(m.condition || '') && m.setGlobal && m.setGlobal.exec_wing_entered === true);
     assert.ok(warn && twin, 'warning and twin');
     assert.ok(twin[1] > warn[1], 'twin appended after the warning row');
     assert.deepEqual(twin[0].setGlobal, { lockpicking_guide_offered: true, exec_wing_entered: true });
     assert.equal(warn[0].setGlobal.exec_wing_entered, true);
     assert.equal(warn[0].setGlobal.lockpicking_guide_offered, true);
+    assert.equal(twin[0].sendTimedMessage.message, warn[0].sendTimedMessage.message);
     const g = { clone_call_done: true };
     assert.equal(fires('agent_0x99', warn[1], {}, { ...g, guard_challenged: false }), true);
     assert.equal(fires('agent_0x99', twin[1], {}, { ...g, guard_challenged: false }), false);
