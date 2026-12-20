@@ -51,13 +51,14 @@ case "$1 $2" in
     sleep "\${RAILS_SECS:-2}"
     [ "\${RAILS_DIE:-0}" = 1 ] && kill -9 "$PPID"
     ${log('rails-end')}
-    echo "3 runs, 3 assertions, \${RAILS_RC:-0} failures, 0 errors, 0 skips"
+    [ "\${RAILS_NORUNS:-0}" = 1 ] || echo "3 runs, 3 assertions, \${RAILS_RC:-0} failures, 0 errors, 0 skips"
     exit "\${RAILS_RC:-0}" ;;
   "test test/models/break_escape/payload_scan_opened_state_test.rb")
     ${log('opened-start')}
     sleep 1
+    [ "\${OPENED_DIE:-0}" = 1 ] && kill -9 "$PPID"
     ${log('opened-end')}
-    echo "1 runs, 1 assertions, 0 failures, 0 errors, 0 skips"; exit 0 ;;
+    echo "1 runs, 1 assertions, \${OPENED_RC:-0} failures, 0 errors, 0 skips"; exit "\${OPENED_RC:-0}" ;;
 esac
 echo "unexpected bin/rails $*" >&2; exit 64
 `, true);
@@ -81,6 +82,14 @@ process.exit(fail ? 1 : 0);
     // The validator corpus, mapdrift (both through $RUBY), ink routes and kit tests: quick passes.
     put(stubs, 'ruby-stub', '#!/usr/bin/env bash\ncase "$1" in *check_mapping_index_drift.rb) echo "MAPDRIFT-CHECK 0 scenarios, 0 failures";; esac\nexit 0\n', true);
     put(repo, 'tools/run-ink-routes.sh', '#!/usr/bin/env bash\necho "ink-routes exit 0: 0 routes, 0 failed"\n', true);
+    // The shell-x check (SHELL_X=always): drives the m01 game, as smoke does.
+    put(repo, 'tools/playtest/shell-x-check.mjs', `import { appendFileSync } from 'node:fs';
+const log = (e) => appendFileSync(process.env.ORDER_LOG, \`\${Date.now()} \${e}\\n\`);
+log('shellx-start');
+await new Promise((r) => setTimeout(r, 1500));
+log('shellx-end');
+console.log('SHELL-X-CHECK ok');
+`);
     put(repo, 'scenarios/s1/scenario.json.erb', '{}');
     for (const t of ['test_kit_ledger', 'test_office_kit', 'test_proof5']) put(repo, `planning_notes/phishing_and_social_engineering/awareness/${t}.py`, '');
     put(repo, 'test/models/break_escape/payload_scan_opened_state_test.rb', '# stub');
@@ -102,7 +111,7 @@ async function train(env = {}) {
         stdio: ['ignore', 'ignore', 'pipe'],
         env: {
             ...cleanEnv, PATH: `${stubs}:${process.env.PATH}`, RUBY: join(stubs, 'ruby-stub'), BUNDLE_PATH: join(root, 'gems'),
-            TESTS_LOCK: join(root, `tests${n}.lock`), TRAIN_CHECK_TIER: 'full', SHELL_X: 'never', TRAIN_CHECK_OVERLAP_MIN_MB: '0',
+            TESTS_LOCK: join(root, `tests${n}.lock`), TRAIN_CHECK_TIER: 'full', SHELL_X: 'never', TRAIN_CHECK_OVERLAP_MIN_MB: '0', TRAIN_CHECK_RAILS_BESIDE_MIN_MB: '0',
             ORDER_LOG: orderLog, ...env,
         },
     });
@@ -175,6 +184,42 @@ test('a background Rails job that dies fails closed: rails exit 99 and the scan 
     assert.match(sum, /^rails exit 99: /m);
     assert.match(sum, /^opened-scan FAILED: did not start/m);
     assert.match(sum, /^RED: rails exit 99; opened-scan did not start$/m);
+});
+
+test('an opened-state scan failure beside JS is RED', async () => {
+    const { status, sum } = await train({ OPENED_RC: '1' });
+    assert.equal(status, 1, sum);
+    assert.match(sum, /^opened-scan exit 1: 1 runs, 1 assertions, 1 failures/m);
+    assert.match(sum, /^RED: opened-scan exit 1$/m);
+});
+
+test('a background job that dies during the opened-state scan fails closed: opened-scan exit 99', async () => {
+    const { status, sum } = await train({ OPENED_DIE: '1' });
+    assert.equal(status, 1, sum);
+    assert.match(sum, /^rails exit 0: /m);
+    assert.match(sum, /^RED: opened-scan exit 99$/m);
+});
+
+test('a Rails exit 0 with no runs line is RED', async () => {
+    const { status, sum } = await train({ RAILS_NORUNS: '1' });
+    assert.equal(status, 1, sum);
+    assert.match(sum, /^RED: rails exit 0 with no runs line$/m);
+});
+
+test('with shell-x running, smoke still runs beside JS but only after shell-x ends (both drive m01)', async () => {
+    const { status, sum, at } = await train({ SHELL_X: 'always', JS_SECS: '4' });
+    assert.equal(status, 0, sum);
+    assert.match(sum, /^order: rails beside js, opened-scan after rails; smoke beside js, after shell-x /m);
+    assert.ok(at['smoke-start'] >= at['shellx-end'], `smoke starts after shell-x ends: ${JSON.stringify(at)}`);
+    assert.ok(at['smoke-start'] < at['js-end'], `smoke still beside js: ${JSON.stringify(at)}`);
+    assert.match(sum, /^shell-x exit 0 \(SHELL_X=always\): SHELL-X-CHECK ok/m);
+});
+
+test('under the Rails memory floor Rails runs before JS, and smoke stays beside it', async () => {
+    const { status, sum, at } = await train({ TRAIN_CHECK_RAILS_BESIDE_MIN_MB: '99999999' });
+    assert.equal(status, 0, sum);
+    assert.match(sum, /^order: rails before js; smoke beside js \(MemAvailable \d+ MB, floor 0 MB; Rails beside JS needs 99999999 MB\)$/m);
+    assert.ok(at['rails-end'] <= at['js-start'], JSON.stringify(at));
 });
 
 test('Rails still runs and reports when it outlasts JS', async () => {

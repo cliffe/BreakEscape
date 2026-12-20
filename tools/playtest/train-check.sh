@@ -53,7 +53,9 @@
 # only needs the server and games already up. Every step keeps its own summary line and RED, in the order
 # above. TRAIN_CHECK_RAILS_BESIDE_JS=0 runs Rails before JS and TRAIN_CHECK_SMOKE_BESIDE_JS=0 runs smoke
 # after JS, as before; TRAIN_CHECK_OVERLAP=0 or MemAvailable under TRAIN_CHECK_OVERLAP_MIN_MB does both.
-# The summary's "order:" line says which ran.
+# Rails also needs MemAvailable of TRAIN_CHECK_RAILS_BESIDE_MIN_MB (default 16384) to run beside JS. When the
+# shell-x check runs, smoke waits for it to finish (both drive the m01 game). A Rails exit 0 with no
+# "N runs" line is RED. The summary's "order:" line says which ran.
 #   4. the scenario validator over every scenarios/*/scenario.json.erb (v_<scenario>.txt)
 #   4b. tools/check_mapping_index_drift.rb main: eventMappings inserted or removed before existing ones
 #      (shifts once-only keys) is RED; skipped with the corpus (mapdrift.txt; MAPDRIFT_BASE overrides main)
@@ -179,15 +181,19 @@ JS_TMP=""
 RED=()
 SKIPPED=()
 declare -A GAME
+# Kills a background job of ours and every process under it, deepest first (Rails' parallel workers
+# are grandchildren of the job and hold the tests lock's fd 9 until they exit).
+kill_tree() {
+  local _c
+  for _c in $(pgrep -P "$1" 2>/dev/null); do kill_tree "$_c"; done
+  kill "$1" 2>/dev/null || true
+}
 cleanup() {
-  if [ -n "${SHELLX_PID:-}" ] && kill -0 "$SHELLX_PID" 2>/dev/null; then kill "$SHELLX_PID" 2>/dev/null || true; fi
+  if [ -n "${SHELLX_PID:-}" ] && kill -0 "$SHELLX_PID" 2>/dev/null; then kill_tree "$SHELLX_PID"; fi
   if [ -n "${RUBOCOP_PID:-}" ] && kill -0 "$RUBOCOP_PID" 2>/dev/null; then kill "$RUBOCOP_PID" 2>/dev/null || true; fi
   if [ -n "${OPENED_PID:-}" ] && [ "$OPENED_PID" != beside ] && kill -0 "$OPENED_PID" 2>/dev/null; then kill "$OPENED_PID" 2>/dev/null || true; fi
-  if [ -n "${SMOKE_PID:-}" ] && kill -0 "$SMOKE_PID" 2>/dev/null; then kill "$SMOKE_PID" 2>/dev/null || true; fi
-  if [ -n "${RAILS_PID:-}" ] && kill -0 "$RAILS_PID" 2>/dev/null; then
-    for _c in $(pgrep -P "$RAILS_PID" 2>/dev/null); do kill "$_c" 2>/dev/null || true; done
-    kill "$RAILS_PID" 2>/dev/null || true
-  fi
+  if [ -n "${SMOKE_PID:-}" ] && kill -0 "$SMOKE_PID" 2>/dev/null; then kill_tree "$SMOKE_PID"; fi
+  if [ -n "${RAILS_PID:-}" ] && kill -0 "$RAILS_PID" 2>/dev/null; then kill_tree "$RAILS_PID"; fi
   if [ -n "${CHAIN_PID:-}" ] && kill -0 "$CHAIN_PID" 2>/dev/null; then
     for _c in $(pgrep -P "$CHAIN_PID" 2>/dev/null); do kill "$_c" 2>/dev/null || true; done
     kill "$CHAIN_PID" 2>/dev/null || true
@@ -699,7 +705,10 @@ case "${SHELL_X:-auto}" in
 esac
 if [ "$SHELLX_NEEDED" = 1 ] && [ "${TRAIN_CHECK_SKIP_JS:-0}" != 1 ] && [ -n "${GAME[m01_first_contact]:-}" ]; then
   T_SHELLX="$(date +%s)"
-  node "$TOOLS/shell-x-check.mjs" --port "$PORT" --game "${GAME[m01_first_contact]}" > "$OUT/shellx.txt" 2>&1 &
+  rm -f "$OUT/shellx.done"
+  # shellx.done marks the end for a smoke run started beside JS: both drive the m01 game, so smoke waits.
+  { node "$TOOLS/shell-x-check.mjs" --port "$PORT" --game "${GAME[m01_first_contact]}" > "$OUT/shellx.txt" 2>&1
+    _rc=$?; : > "$OUT/shellx.done"; exit "$_rc"; } &
   SHELLX_PID=$!
 fi
 
@@ -725,11 +734,17 @@ if [ "${TRAIN_CHECK_SKIP_JS:-0}" != 1 ]; then
   elif [ "$ORDER_AVAIL" -lt "$ORDER_MIN" ]; then ORDER_WHY="MemAvailable ${ORDER_AVAIL} MB is under ${ORDER_MIN} MB"
   else
     ORDER_WHY="MemAvailable ${ORDER_AVAIL} MB, floor ${ORDER_MIN} MB"
-    [ "${TRAIN_CHECK_SKIP_RAILS:-0}" != 1 ] && [ "${TRAIN_CHECK_RAILS_BESIDE_JS:-1}" != 0 ] && RAILS_BESIDE=1
+    # Rails' workers beside bin/test-js need more room than the chain and smoke do.
+    ORDER_RAILS_MIN="${TRAIN_CHECK_RAILS_BESIDE_MIN_MB:-16384}"
+    if [ "${TRAIN_CHECK_SKIP_RAILS:-0}" != 1 ] && [ "${TRAIN_CHECK_RAILS_BESIDE_JS:-1}" != 0 ]; then
+      if [ "$ORDER_AVAIL" -ge "$ORDER_RAILS_MIN" ]; then RAILS_BESIDE=1
+      else ORDER_WHY="$ORDER_WHY; Rails beside JS needs ${ORDER_RAILS_MIN} MB"; fi
+    fi
     [ "${TRAIN_CHECK_SMOKE_BESIDE_JS:-1}" != 0 ] && SMOKE_BESIDE=1
   fi
   if [ "$RAILS_BESIDE" = 1 ]; then ORDER_LINE="rails beside js, opened-scan after rails"; else ORDER_LINE="rails before js"; fi
-  if [ "$SMOKE_BESIDE" = 1 ]; then ORDER_LINE="$ORDER_LINE; smoke beside js"; else ORDER_LINE="$ORDER_LINE; smoke after js"; fi
+  if [ "$SMOKE_BESIDE" = 1 ] && [ -n "$SHELLX_PID" ]; then ORDER_LINE="$ORDER_LINE; smoke beside js, after shell-x"
+  elif [ "$SMOKE_BESIDE" = 1 ]; then ORDER_LINE="$ORDER_LINE; smoke beside js"; else ORDER_LINE="$ORDER_LINE; smoke after js"; fi
   echo "order: $ORDER_LINE ($ORDER_WHY)" >> "$SUM"
 fi
 # Parallel workers on break_escape_test-<n> (test/test_helper.rb guards the names); 1 runs it in one process.
@@ -744,7 +759,9 @@ run_opened_scan() {
 report_rails() {
   echo "rails exit $1: $(grep -E '^[0-9]+ runs, ' "$OUT/rails.txt" | tail -1) $(secs_of rails)" >> "$SUM"
   bash "$TOOLS/rails-timings.sh" "$OUT/rails.txt" > "$OUT/rails_timings.tsv" 2>/dev/null || true
-  [ "$1" -ne 0 ] && RED+=("rails exit $1")
+  if [ "$1" -ne 0 ]; then RED+=("rails exit $1")
+  elif ! grep -qE '^[0-9]+ runs, ' "$OUT/rails.txt"; then RED+=("rails exit 0 with no runs line")
+  fi
 }
 # Beside JS: Rails, then the opened-state scan, in one background job. Each writes its exit code to a file;
 # a missing file (the job died) reads as exit 99, so it fails closed.
@@ -816,10 +833,18 @@ join_chain() { if [ "$OVERLAP" = 1 ]; then wait "$CHAIN_PID" 2>/dev/null; CHAIN_
 # ---- 3, started early: smoke beside the JS step (results are reported at step 3) ----
 SMOKE_ARGS=()
 for m in m01_first_contact sis01_healthcare sis02_energy; do [ -n "${GAME[$m]:-}" ] && SMOKE_ARGS+=(--game "${GAME[$m]}"); done
+# Smoke and shell-x both drive the m01 game, so when shell-x is running smoke waits for its shellx.done
+# (or for the job to end) before it starts; smoke.t0 records the real start for the summary's timing.
 start_smoke_beside() {
   [ "${#SMOKE_ARGS[@]}" -gt 0 ] || return 0
-  T_SMOKE="$(date +%s)"
-  node "$TOOLS/train-smoke.mjs" --port "$PORT" "${SMOKE_ARGS[@]}" > "$OUT/smoke.txt" 2>&1 &
+  rm -f "$OUT/smoke.t0"
+  (
+    if [ -n "$SHELLX_PID" ]; then
+      while [ ! -e "$OUT/shellx.done" ] && kill -0 "$SHELLX_PID" 2>/dev/null; do sleep 1; done
+    fi
+    date +%s > "$OUT/smoke.t0"
+    exec node "$TOOLS/train-smoke.mjs" --port "$PORT" "${SMOKE_ARGS[@]}" > "$OUT/smoke.txt" 2>&1
+  ) &
   SMOKE_PID=$!
 }
 
@@ -868,6 +893,7 @@ echo "rubocop exit $rc: $(grep -E 'files? inspected' "$OUT/rubocop.txt" | tail -
 if [ "${#SMOKE_ARGS[@]}" -gt 0 ]; then
   if [ -n "$SMOKE_PID" ]; then
     wait "$SMOKE_PID"; rc=$?; SMOKE_PID=""
+    T_SMOKE="$(cat "$OUT/smoke.t0" 2>/dev/null || date +%s)"
   else
     T_SMOKE="$(date +%s)"
     node "$TOOLS/train-smoke.mjs" --port "$PORT" "${SMOKE_ARGS[@]}" > "$OUT/smoke.txt" 2>&1; rc=$?
