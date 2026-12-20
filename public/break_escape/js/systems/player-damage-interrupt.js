@@ -216,7 +216,9 @@ function noThreatInRoom(deps = {}) {
       if (!hostile.isNPCHostile?.(id) || hostile.isNPCKO?.(id)) continue;
       if (manager?.isHiddenByMapping?.(id)) continue;
       if (dormancy?.isNpcDormant?.(id)) continue;
-      const otherRoom = typeof playerRoom === 'string' && behavior.roomId && behavior.roomId !== playerRoom;
+      // An unplaced behaviour has roomId 'unknown' (npc-behavior.js): count it as here, not elsewhere.
+      const otherRoom = typeof playerRoom === 'string' && behavior.roomId && behavior.roomId !== 'unknown'
+        && behavior.roomId !== playerRoom;
       if (otherRoom) continue;
       return false;
     } catch (err) { return false; }

@@ -686,6 +686,14 @@ test('playerInCombat: an idle awake hostile in the player room keeps the fight o
     assert.equal(I.playerInCombat(roomDeps([mole], [], t0 + 1000)), true, 'resting between swings, hit window holds');
 });
 
+test('playerInCombat: a hostile with roomId unknown (never placed) counts as in the player room', () => {
+    I.resetCombatState();
+    const t0 = 8.15e9;
+    hit(t0);
+    const ghost = { npcId: 'ghost', currentState: 'idle', roomId: 'unknown' };
+    assert.equal(I.playerInCombat(roomDeps([ghost], [], t0 + 1000)), true, 'unknown is not elsewhere');
+});
+
 test('playerInCombat: a hostile left in another room that starts a chase holds the fight again', () => {
     I.resetCombatState();
     const t0 = 8.2e9;
@@ -697,7 +705,7 @@ test('playerInCombat: a hostile left in another room that starts a chase holds t
     assert.equal(I.playerInCombat(roomDeps([mole, thug], ['mole'], t0 + 1100, { canReach: () => true })), true, 'now a chaser');
 });
 
-test('playerInCombat: an awake koImmune hostile in the room keeps the fight on', () => {
+test('playerInCombat: koImmune needs no branch: an awake hostile in the room keeps the fight on', () => {
     I.resetCombatState();
     const t0 = 8.3e9;
     hit(t0);
