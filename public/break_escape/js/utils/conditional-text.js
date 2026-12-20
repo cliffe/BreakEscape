@@ -10,19 +10,7 @@
  * - compound with &&
  */
 
-function parseLiteral(token) {
-    const t = String(token ?? '').trim();
-    if (t === 'true') return true;
-    if (t === 'false') return false;
-    if (t === 'null') return null;
-
-    const num = Number(t);
-    if (!Number.isNaN(num) && t !== '') return num;
-
-    const strMatch = t.match(/^['"](.*)['"]$/);
-    if (strMatch) return strMatch[1];
-    return t;
-}
+import { parseLiteral } from './parse-literal.js';
 
 function evaluateSingleCondition(expr, globalVars) {
     const trimmed = expr.trim();

@@ -20,7 +20,8 @@ copy('systems/npc-los.js', 'npc-los.mjs');
 copy('systems/talk-busy.js', 'talk-busy.mjs');
 copy('minigames/phone-chat/phone-chat-speaker.js', 'phone-chat-speaker.mjs');
 copy('systems/npc-manager.js', 'npc-manager.mjs', s => s.replace("'./npc-los.js'", "'./npc-los.mjs'").replace("'./talk-busy.js'", "'./talk-busy.mjs'")
-    .replace("'../minigames/phone-chat/phone-chat-speaker.js'", "'./phone-chat-speaker.mjs'"));
+    .replace("'../minigames/phone-chat/phone-chat-speaker.js'", "'./phone-chat-speaker.mjs'")
+    .replace("'../utils/parse-literal.js'", JSON.stringify(new URL('../../public/break_escape/js/utils/parse-literal.js', import.meta.url).href)));
 copy('systems/ink/ink-engine.js', 'ink-engine.mjs');
 copy('minigames/phone-chat/phone-chat-conversation.js', 'phone-chat-conversation.mjs',
     s => s.replace("'./phone-chat-speaker.js'", "'./phone-chat-speaker.mjs'"));

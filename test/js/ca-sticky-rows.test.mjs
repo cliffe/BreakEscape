@@ -16,7 +16,7 @@ const css = join(here, '../../public/break_escape/css');
 const dir = mkdtempSync(join(tmpdir(), 'ca-sticky-'));
 writeFileSync(join(dir, 'package.json'), '{"type":"module"}\n');
 for (const rel of [
-    'minigames/episode-runner/flip-view.js', 'utils/global-condition.js', 'minigames/episode-runner/debrief-view.js',
+    'minigames/episode-runner/flip-view.js', 'utils/global-condition.js', 'utils/parse-literal.js','minigames/episode-runner/debrief-view.js',
     'minigames/inbox-triage/triage-flags.js', 'minigames/inbox-triage/triage-kinds.js', 'minigames/inbox-triage/triage-callback.js',
     'minigames/landing-page-builder/landing-page-render.js', 'minigames/landing-page-builder/landing-page-model.js', 'minigames/inbox-triage/triage-scoring.js',
     'minigames/mail-client/mail-reader.js', 'minigames/mail-client/mail-data.js', 'utils/display-dashes.js', 'ui/influence-bar.js',

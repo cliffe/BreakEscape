@@ -4,7 +4,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { dirname, join } from 'node:path';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '../..');
@@ -22,7 +22,8 @@ globalThis.window = { gameState: { globalVariables: {} }, eventDispatcher: bus }
 globalThis.__hints = [];
 const applyUrl = dataUrl('export function applyActions(a) { for (const x of a) globalThis.__hints.push(x.message); return []; }');
 const src = readFileSync(join(js, 'ui/scenario-timer-dispatcher.js'), 'utf8')
-    .split("'../systems/apply-actions.js'").join(`'${applyUrl}'`);
+    .split("'../systems/apply-actions.js'").join(`'${applyUrl}'`)
+    .split("'../utils/parse-literal.js'").join(`'${pathToFileURL(join(js, 'utils/parse-literal.js')).href}'`);
 const { ScenarioTimerDispatcher } = await import(dataUrl(src));
 await import(join(js, 'utils/global-condition.js'));
 

@@ -479,11 +479,12 @@ test('requiresItemCondition and its hints are known fields, with no issues on a 
 });
 
 test('a requiresItemCondition the evaluator would mis-read is an error', { skip }, () => {
-    for (const bad of ['globalVars.a || globalVars.b', '(globalVars.a)', 'globalVars.a == true', 'globalVars.a === true && nonsense', 'globalVars.a.includes("x")', '']) {
+    for (const bad of ['globalVars.a || globalVars.b', '(globalVars.a)', 'globalVars.a == true', 'globalVars.a === true && nonsense', 'globalVars.a.includes("x")', "globalVars.name === 'O'Brien'", '']) {
         const out = validatorIssues('check_engine_limits', withCondition({ requiresItemCondition: bad }));
         assertHas(errors(out), "requiresItemCondition'");
     }
-    for (const good of ['globalVars.a', '!globalVars.a', "globalVars.a === 'x' && !globalVars.b", 'globalVars.n >= 3', 'globalVars.a !== null']) {
+    for (const good of ['globalVars.a', '!globalVars.a', "globalVars.a === 'x' && !globalVars.b", 'globalVars.n >= 3', 'globalVars.a !== null',
+        "globalVars.name === 'O\\'Brien'", 'globalVars.say === "say \\"hi\\""', "globalVars.dir === 'C:\\\\dir'"]) {
         const out = validatorIssues('check_engine_limits', withCondition({ requiresItemCondition: good }));
         assert.ok(!has(errors(out), "requiresItemCondition'"), `${good}: ${out.join('\n')}`);
     }

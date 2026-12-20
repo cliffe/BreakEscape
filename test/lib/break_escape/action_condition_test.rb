@@ -15,7 +15,7 @@ module BreakEscape
       FILE['cases'].each do |c|
         cond = c['condition']
         assert_equal c['wellFormed'], ActionCondition.well_formed?(cond), "well formed: #{cond.inspect}"
-        FILE['globals'].each_with_index do |g, i|
+        (c['globals'] || FILE['globals']).each_with_index do |g, i|
           assert_equal c['results'][i], ActionCondition.evaluate(cond, g), "#{cond.inspect} under #{g.inspect}"
         end
       end

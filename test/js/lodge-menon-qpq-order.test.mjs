@@ -19,7 +19,7 @@ const js = join(root, 'public/break_escape/js');
 const dataUrl = (src) => 'data:text/javascript;base64,' + Buffer.from(src).toString('base64');
 const read = (p) => readFileSync(join(js, p), 'utf8');
 
-const condUrl = dataUrl(read('utils/global-condition.js'));
+const condUrl = dataUrl(read('utils/global-condition.js').split("'./parse-literal.js'").join(`'${dataUrl(read('utils/parse-literal.js'))}'`));
 const writerUrl = dataUrl(read('systems/global-writer.js'));
 const modSrc = read('systems/scenario-triggers.js')
     .split("'../utils/global-condition.js'").join(`'${condUrl}'`)

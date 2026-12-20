@@ -1,4 +1,5 @@
 import { displayDashes } from '../utils/display-dashes.js';
+import { parseLiteral } from '../utils/parse-literal.js';
 
 // add/remove only (the test doubles have no classList.toggle)
 const setHeldClass = (el, on) => on ? el.classList?.add('scenario-timer-clock--held') : el.classList?.remove('scenario-timer-clock--held');
@@ -317,20 +318,6 @@ class ScenarioTimerUI {
    * @returns {boolean} Evaluation result
    */
   _evaluateCondition(condition, globalVars) {
-    // Helper: parse a literal value (string, number, boolean, null)
-    const parseLiteral = (token) => {
-      const t = token.trim();
-      if (t === 'true') return true;
-      if (t === 'false') return false;
-      if (t === 'null') return null;
-      const num = Number(t);
-      if (!isNaN(num) && t !== '') return num;
-      // String literal: "value" or 'value'
-      const strMatch = t.match(/^['"](.*)['"]$/);
-      if (strMatch) return strMatch[1];
-      return t;
-    };
-
     // Helper: evaluate a single condition (no &&)
     const evaluateSingleCondition = (expr) => {
       expr = expr.trim();

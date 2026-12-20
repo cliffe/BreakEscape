@@ -20,7 +20,7 @@ const here = dirname(fileURLToPath(import.meta.url));
 const js = join(here, '../../public/break_escape/js');
 const dir = mkdtempSync(join(tmpdir(), 'ending-check-persist-'));
 writeFileSync(join(dir, 'package.json'), '{"type":"module"}\n');
-for (const rel of ['systems/ending-check.js', 'utils/display-dashes.js',
+for (const rel of ['systems/ending-check.js', 'utils/display-dashes.js', 'utils/parse-literal.js',
     'systems/npc-los.js', 'systems/talk-busy.js', 'minigames/phone-chat/phone-chat-speaker.js']) {
     mkdirSync(dirname(join(dir, rel)), { recursive: true });
     writeFileSync(join(dir, rel), readFileSync(join(js, rel), 'utf8'));
