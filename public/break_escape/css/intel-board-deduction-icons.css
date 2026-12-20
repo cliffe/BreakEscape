@@ -515,9 +515,10 @@
 .ded-root .ded-icons .ded-cell-out { background-image: url('../assets/icons/deduction/tile-unknown.png') !important; }
 .ded-root .ded-icons .ded-cell-out::after { content: ''; position: absolute; left: 4px; right: 4px; top: calc(50% - 2px); height: 4px; pointer-events: none; background: var(--ded-accent); }
 
-/* casebook (EH1): the gone-quiet tile. The question mark stays; a broken 2px line under it, square ends, no radius. */
+/* casebook (EH1): the gone-quiet tile. The question mark stays; a 2px badge below it, 4px dashes on a 4px gap from hard-stop
+   gradient stops (the same pixels in every browser), at integer offsets, square ends, no radius. */
 .ded-root .ded-icons .ded-cell-quiet { background-image: url('../assets/icons/deduction/tile-unknown.png') !important; }
-.ded-root .ded-icons .ded-cell-quiet::after { content: ''; position: absolute; left: 4px; right: 4px; top: calc(50% - 1px); height: 0; pointer-events: none; border-top: 2px dashed var(--ded-accent); }
+.ded-root .ded-icons .ded-cell-quiet::after { content: ''; position: absolute; left: 4px; right: 4px; top: auto; bottom: 6px; height: 2px; pointer-events: none; background: repeating-linear-gradient(90deg, var(--ded-accent) 0 4px, transparent 4px 8px); }
 
 /* ---- the Quests page (personal quests, plan 4.2): one row per taken quest, step ticks, stamps, the gate line ---- */
 .ded-root .ded-quests { margin: 8px 0; padding: 8px; border: 2px solid var(--ded-edge); background: var(--ded-paper); color: var(--ded-ink); box-sizing: border-box; }

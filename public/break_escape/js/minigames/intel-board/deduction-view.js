@@ -743,7 +743,7 @@ export class DeductionBoard {
         const rt = this.runtime;
         if (!rt || typeof rt.refreshReach !== 'function' || this._reachAsked) return;
         this._reachAsked = true;
-        const read = () => JSON.stringify(typeof rt.quietCells === 'function' ? rt.quietCells() : null);
+        const read = () => JSON.stringify([typeof rt.quietCells === 'function' ? rt.quietCells() : null, typeof rt.closedCells === 'function' ? rt.closedCells() : null]);
         const before = read();
         Promise.resolve(rt.refreshReach()).then(() => {
             if (read() !== before && this.view === 'board' && this.body && this.body.isConnected !== false) this.render();

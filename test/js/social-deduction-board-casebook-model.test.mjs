@@ -278,16 +278,28 @@ test('a cell in the case view quiet list is a gone-quiet tile, cell line and car
     const m = build(FA, [], { cv: { quiet: [fact] } });
     assert.equal(cell(m, fact).quiet, true);
     assert.equal(cell(m, fact).state, 'hidden');
-    assert.equal(cell(m, fact).text, 'Not found. A source has gone quiet.');
-    assert.match(cell(m, fact).aria, /A source has gone quiet\.$/);
+    assert.equal(cell(m, fact).text, 'Gone quiet');
+    assert.match(cell(m, fact).aria, /: Gone quiet$/);
     assert.match(okafor(m).progressLine, /\. A source has gone quiet\.$/);
     assert.equal(okafor(m).progressLine.replace(' A source has gone quiet.', ''), okafor(base).progressLine, 'only the sentence is added');
     const tile = iconTile(m, 'quiet');
     assert.ok(tile, 'one tile is quiet');
     assert.equal(tile.short, 'Gone quiet');
-    assert.match(tile.aria, /a source has gone quiet$/);
+    assert.match(tile.aria, /not found yet, a source has gone quiet$/);
     assert.equal(m.reachLine, null, 'the footer does not count quiet cells');
     assert.ok(m.suspects.filter((s) => s.id !== 'ded_a_okafor').every((s) => !/quiet/.test(s.progressLine)));
+});
+
+test('a cell in the server closedCells list is out of reach, never quiet, even when it is also listed quiet', () => {
+    const fact = 'a_okafor_pass';
+    const m = build(FA, [], { cv: { quiet: [fact], closedCells: [fact] } });
+    assert.equal(cell(m, fact).quiet, false);
+    assert.equal(cell(m, fact).outOfReach, true);
+    assert.equal(cell(m, fact).text, 'Out of reach');
+    assert.ok(!iconTile(m, 'quiet'));
+    assert.equal(iconTile(m, 'out').short, 'Out of reach');
+    assert.match(m.reachLine, /Out of reach: 1/);
+    assert.ok(!/quiet/.test(okafor(m).progressLine));
 });
 
 test('quiet loses to found, destroyed and out of reach', () => {

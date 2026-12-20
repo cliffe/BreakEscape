@@ -241,7 +241,9 @@ module BreakEscape
       game = quiet_game({ 'gate_closed' => true })
       assert_equal ['c_b_closed'], game.send(:deduction_quiet_cells)
       assert_equal ['c_b_closed'], game.send(:deduction_client_case)['quiet']
-      assert_equal({ status: :ok, body: { quiet: ['c_b_closed'], case: game.send(:deduction_client_case) } }, game.do_deduction_reach!({ 'quiet' => ['x'] }))
+      # its only route is closed, so the cell is also listed `closed` (the casebook shows it as out of reach)
+      assert_equal({ status: :ok, body: { quiet: ['c_b_closed'], closed: ['c_b_closed'], case: game.send(:deduction_client_case) } }, game.do_deduction_reach!({ 'quiet' => ['x'] }))
+      assert_equal ['c_b_closed'], game.send(:deduction_client_case)['closedCells']
     end
 
     test 'quiet cells: Cold rearm (the global back to false) drops the cell' do
@@ -262,11 +264,60 @@ module BreakEscape
       end
     end
 
-    test 'quiet cells: an npc route the server closed after a wrong naming lists the cell with no global set' do
-      game = quiet_game
-      game.stub(:npc_claim_closed?, ->(id) { id == 'witness' }) do
-        assert_equal %w[c_a_said c_b_closed], game.send(:deduction_quiet_cells)
+    # A real-path wrong naming (slice K): wrongNameClosesTalk, a wrong_guilty verdict on the witness, and the grade told or not.
+    def named_wrong_game(disclosed:, reveal: 'end', mutate: nil)
+      sc = case_scenario
+      sc['social']['deduction']['stakes']['wrongNameClosesTalk'] = true
+      sc['social']['deduction']['verdicts']['reveal'] = reveal
+      mutate&.call(sc['social']['intelFacts'])
+      game = create(sc)
+      game.player_state['deduction'] = (game.player_state['deduction'] || {}).merge(
+        'verdicts' => { 'witness' => { 'value' => 'guilty', 'outcome' => 'wrong_guilty' } }, 'disclosed' => disclosed
+      )
+      game
+    end
+
+    test 'quiet cells: a hidden wrong_guilty grade is never an oracle; once disclosed the npc route closes the cell' do
+      hidden = named_wrong_game(disclosed: false)
+      assert_equal [], hidden.send(:deduction_quiet_cells), 'the grade is not told yet'
+      assert_equal [], hidden.send(:deduction_closed_cells)
+      assert_not hidden.send(:deduction_client_case).key?('quiet')
+      told = named_wrong_game(disclosed: true)
+      assert_equal %w[c_a_said], told.send(:deduction_quiet_cells)
+      assert_equal %w[c_a_said], told.send(:deduction_closed_cells), 'its only route is the closed npc one'
+      assert_equal %w[c_a_said], told.send(:deduction_client_case)['closedCells']
+      assert_equal %w[c_a_said], named_wrong_game(disclosed: false, reveal: 'now').send(:deduction_quiet_cells), 'reveal now tells the grade at once'
+    end
+
+    test 'quiet cells: without wrongNameClosesTalk a wrong naming closes nothing' do
+      game = named_wrong_game(disclosed: true)
+      game.scenario_data['social']['deduction']['stakes'].delete('wrongNameClosesTalk')
+      assert_equal [], game.send(:deduction_quiet_cells)
+    end
+
+    test 'quiet cells: a cell with one closed route and one open route is quiet but not closed' do
+      mutate = ->(facts) { facts['c_a_said']['deduction']['routes'] << { 'via' => 'object', 'id' => 'desk', 'place' => 'the desk' } }
+      game = named_wrong_game(disclosed: true, mutate: mutate)
+      assert_equal %w[c_a_said], game.send(:deduction_quiet_cells)
+      assert_equal [], game.send(:deduction_closed_cells)
+      assert_not game.send(:deduction_client_case).key?('closedCells')
+    end
+
+    test 'quiet cells: listing them writes no claim log line, the claim path still does' do
+      game = named_wrong_game(disclosed: true)
+      lines = []
+      Rails.logger.stub(:info, ->(msg = nil, *) { lines << msg.to_s }) do
+        game.send(:deduction_quiet_cells)
+        game.send(:deduction_client_case)
+        game.do_deduction_reach!({})
+        assert_empty lines.grep(/refused via npc claim/), 'a read must not log a refused claim'
+        assert game.send(:npc_claim_closed?, 'witness')
+        assert_equal 1, lines.grep(/refused via npc claim/).size
       end
+    end
+
+    test 'quiet cells: a cell faded under either spelling is never listed' do
+      assert_equal [], quiet_game({ 'gate_closed' => true, 'ded_faded:c_b_closed' => true }).send(:deduction_quiet_cells)
     end
 
     test 'quiet cells: malformed routes and gates never raise and never list' do

@@ -70,7 +70,7 @@ const readValue = (raw) => {
 
 /** The client view of a case with nothing recorded (§5.14). */
 export function emptyCaseView() {
-    return { verdicts: {}, closed: false, retry: 'none', disclosed: false, finished: false, favours: [], outcomes: {}, deduced: {}, earned: [], fadedEarned: [], quiet: [] };
+    return { verdicts: {}, closed: false, retry: 'none', disclosed: false, finished: false, favours: [], outcomes: {}, deduced: {}, earned: [], fadedEarned: [], quiet: [], closedCells: [] };
 }
 
 /**
@@ -1815,7 +1815,10 @@ export function installDeductionRuntime({
                 ]);
                 if (a && Array.isArray(a.quiet)) {
                     const skeleton = isObj(deduction.skeleton) ? deduction.skeleton : null;
-                    kase.quiet = a.quiet.filter((f) => typeof f === 'string' && (!skeleton || Object.prototype.hasOwnProperty.call(skeleton, f)));
+                    const known = (f) => typeof f === 'string' && (!skeleton || Object.prototype.hasOwnProperty.call(skeleton, f));
+                    kase.quiet = a.quiet.filter(known);
+                    // `closed` (every route shut, the NPC claim closure included) is left out when empty: absent clears it
+                    kase.closedCells = Array.isArray(a.closed) ? a.closed.filter(known) : [];
                 }
             } catch (e) { /* keep the last list */ }
             clearTimeout(timer);
@@ -2037,6 +2040,7 @@ export function installDeductionRuntime({
         questSteps: () => questStepsCache,
         refreshReach,
         quietCells: () => [...(Array.isArray(kase.quiet) ? kase.quiet : [])],
+        closedCells: () => [...(Array.isArray(kase.closedCells) ? kase.closedCells : [])],
         belowNow,
         recordVerdict,
         fightGate,

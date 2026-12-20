@@ -28,7 +28,7 @@ const { default: Dispatcher } = await import(dataUrl(read('systems/npc-events.js
 
 const clone = (v) => JSON.parse(JSON.stringify(v));
 
-function setup({ answer, fail = false, hangMs = 0, questReadyMs = 2500 } = {}) {
+function setup({ answer, fail = false, hangMs = 0, hangFn = null, questReadyMs = 2500 } = {}) {
     const scenario = clone({ social: FIX.social });
     scenario.social.deduction.skeleton = { cell_a: { suspect: 's', slot: 'x' }, cell_b: { suspect: 's', slot: 'y' } };
     const order = [];
@@ -43,7 +43,8 @@ function setup({ answer, fail = false, hangMs = 0, questReadyMs = 2500 } = {}) {
         async post(endpoint, body) {
             order.push(endpoint);
             posts.push({ endpoint, body: clone(body) });
-            if (hangMs) await new Promise((r) => setTimeout(r, hangMs));
+            const wait = hangFn ? hangFn() : hangMs;
+            if (wait) await new Promise((r) => setTimeout(r, wait));
             if (fail) throw new Error('down');
             return answer(body);
         }
@@ -65,19 +66,49 @@ test('refreshReach syncs first, posts no body, and stores only skeleton cell ids
 });
 
 test('a failed request keeps the old list; a hung one is cut at questReadyMs and keeps it too', async () => {
-    let n = 0;
-    const t = setup({ answer: () => (n++ === 0 ? { quiet: ['cell_a'] } : { quiet: [] }) });
+    // one runtime: the first call answers with a list, the later ones fail, then hang
+    let mode = 'ok';
+    let hang = false;
+    const t = setup({
+        answer: () => { if (mode === 'fail') throw new Error('down'); return { quiet: ['cell_a'], closed: ['cell_b'] }; },
+        hangFn: () => hang ? 400 : 0, questReadyMs: 30
+    });
     await t.rt.refreshReach();
     assert.deepEqual(t.rt.quietCells(), ['cell_a']);
+    assert.deepEqual(t.rt.closedCells(), ['cell_b']);
+    mode = 'fail';
+    assert.deepEqual(await t.rt.refreshReach(), ['cell_a'], 'a failed request keeps the list');
+    assert.deepEqual(t.rt.quietCells(), ['cell_a']);
+    assert.deepEqual(t.rt.closedCells(), ['cell_b']);
+    mode = 'ok';
+    hang = true;
+    const t0 = Date.now();
+    assert.deepEqual(await t.rt.refreshReach(), ['cell_a'], 'a hung request keeps the list');
+    assert.ok(Date.now() - t0 < 250, 'did not wait for the hung request');
+    assert.deepEqual(t.rt.closedCells(), ['cell_b']);
     t.rt.uninstall();
     const f = setup({ answer: () => ({ quiet: ['cell_a'] }), fail: true });
     assert.deepEqual(await f.rt.refreshReach(), [], 'nothing known, nothing shown');
     f.rt.uninstall();
-    const h = setup({ answer: () => ({ quiet: ['cell_a'] }), hangMs: 300, questReadyMs: 30 });
-    const t0 = Date.now();
-    assert.deepEqual(await h.rt.refreshReach(), []);
-    assert.ok(Date.now() - t0 < 250, 'did not wait for the hung request');
-    h.rt.uninstall();
+});
+
+test('a later answer without a quiet or closed list clears them (a Cold rearm or an earned cell)', async () => {
+    let n = 0;
+    const t = setup({ answer: () => (n++ === 0 ? { quiet: ['cell_a'], closed: ['cell_b'], case: { quiet: ['cell_a'], closedCells: ['cell_b'] } } : { quiet: [], case: {} }) });
+    await t.rt.refreshReach();
+    assert.deepEqual(t.rt.quietCells(), ['cell_a']);
+    assert.deepEqual(t.rt.closedCells(), ['cell_b']);
+    await t.rt.refreshReach();
+    assert.deepEqual(t.rt.quietCells(), []);
+    assert.deepEqual(t.rt.closedCells(), []);
+    // an answer that carries a case with no quiet key at all (the server leaves it out) also clears a held list
+    n = 0;
+    await t.rt.refreshReach();
+    assert.deepEqual(t.rt.quietCells(), ['cell_a']);
+    n = 5;
+    await t.rt.refreshReach();
+    assert.deepEqual(t.rt.quietCells(), []);
+    t.rt.uninstall();
 });
 
 test('an answer without a quiet list changes nothing; the list is a copy, not the runtime own array', async () => {

@@ -320,8 +320,8 @@ function tileEl(t, i, s, model, st, rerender, fitIdx) {
         b.setAttribute('title', t.aria);
         b.append(h('span', { class: 'ded-q', 'aria-hidden': 'true', text: '?' }), h('span', { class: 'ded-cap ded-cap-out', 'aria-hidden': 'true', text: t.short || 'out' }), sr('ded-out-text', t.aria));
     } else if (t.state === 'quiet') {
-        // gone quiet: a route to it has closed but the cell is not out of reach. The question mark stays, with a broken line
-        // under it (CSS) and the words in the cap, the tooltip and the DOM text
+        // gone quiet: a route to it has closed but the cell is not out of reach. The question mark stays, with a hard-stop
+        // dashed badge below the glyph (CSS) and the words in the cap, the tooltip and the DOM text
         b.setAttribute('title', t.aria);
         b.append(h('span', { class: 'ded-q', 'aria-hidden': 'true', text: '?' }), h('span', { class: 'ded-cap ded-cap-quiet', 'aria-hidden': 'true', text: t.short || 'quiet' }), sr('ded-quiet-text', t.aria));
     } else {

@@ -145,6 +145,9 @@ export function buildDeductionModel(social, globals, caseView, { allowSubmit = f
     const nouns = nounsOf(ded);
     // EH1 "gone quiet": the server's list of cells that lost a route; strings only, nothing else is read
     const quietSet = new Set(Array.isArray(cv.quiet) ? cv.quiet.filter((f) => typeof f === 'string') : []);
+    // and the cells where every route is shut (the NPC claim closure too, which the browser cannot read): shown as out of reach
+    const closedSet = new Set(Array.isArray(cv.closedCells) ? cv.closedCells.filter((f) => typeof f === 'string') : []);
+    const outOf = (fact) => cellOutOfReach(g, intel, fact, skel) || closedSet.has(fact);
     const info = suspectInfo(ded, peopleOf(social));
     const clues = ded.clues || {};
     const slots = Array.isArray(ded.slots) ? ded.slots : [];
@@ -178,7 +181,7 @@ export function buildDeductionModel(social, globals, caseView, { allowSubmit = f
     progress.line = fillString(progress.total === 1 ? S.progressOne : S.progressMany, { n: progress.found, total: progress.total });
     // every cell not held and out of reach, for the footer's count. A destroyed cell is not "out of reach" (the card
     // says "destroyed" for it), so the footer and the card use the same rule.
-    const outOfReachN = cellList.filter((c) => !held.has(c.fact) && !isFaded(g, c.fact) && cellOutOfReach(g, intel, c.fact, skel)).length;
+    const outOfReachN = cellList.filter((c) => !held.has(c.fact) && !isFaded(g, c.fact) && outOf(c.fact)).length;
     progress.outOfReach = outOfReachN;
     const reachLine = outOfReachN > 0 ? fillString(S.footerReach, { n: progress.found, total: progress.total, k: outOfReachN }) : null;
     const people0 = peopleOf(social);
@@ -248,7 +251,7 @@ export function buildDeductionModel(social, globals, caseView, { allowSubmit = f
                 if (!isHeld) {
                     const state = fadedNow ? 'destroyed' : 'hidden';
                     const text = fadedNow ? S.cellDestroyed : S.cellHidden;
-                    const out = !fadedNow && cellOutOfReach(g, intel, c.fact, skel);
+                    const out = !fadedNow && outOf(c.fact);
                     // precedence: found > destroyed > out of reach > gone quiet > unknown
                     const quiet = !fadedNow && !out && quietSet.has(c.fact);
                     const outText = out ? S.outOfReach : quiet ? S.cellQuiet : text;
@@ -266,8 +269,8 @@ export function buildDeductionModel(social, globals, caseView, { allowSubmit = f
         }));
         const foundN = own.filter((c) => held.has(c.fact)).length;
         const destroyedN = own.filter((c) => !held.has(c.fact) && isFaded(g, c.fact)).length;
-        const quietN = own.filter((c) => !held.has(c.fact) && !isFaded(g, c.fact) && !cellOutOfReach(g, intel, c.fact, skel) && quietSet.has(c.fact)).length;
-        const outN = own.filter((c) => !held.has(c.fact) && !isFaded(g, c.fact) && cellOutOfReach(g, intel, c.fact, skel)).length;
+        const quietN = own.filter((c) => !held.has(c.fact) && !isFaded(g, c.fact) && !outOf(c.fact) && quietSet.has(c.fact)).length;
+        const outN = own.filter((c) => !held.has(c.fact) && !isFaded(g, c.fact) && outOf(c.fact)).length;
         const ev = evals[s];
         const decidable = ev.status !== D.STATUS.OPEN;
         const nudge = decidable && nudgeOn && !locked && !closed;

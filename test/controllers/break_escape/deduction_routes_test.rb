@@ -1051,6 +1051,7 @@ module BreakEscape
       assert_response :ok
       assert_equal ['c_b_closed'], answer['quiet']
       assert_equal ['c_b_closed'], answer.dig('case', 'quiet')
+      assert_equal ['c_b_closed'], answer['closed'], 'its only route is closed'
       assert_equal before, game.reload.player_state.to_json, 'a read: nothing is saved'
     end
 
@@ -1059,6 +1060,8 @@ module BreakEscape
       assert_response :ok
       assert_equal [], answer['quiet']
       assert_not answer['case'].key?('quiet')
+      assert_not answer.key?('closed')
+      assert_not answer['case'].key?('closedCells')
     end
 
     test 'reach never names a route, an npc, a closing global or a place: cell ids only' do
@@ -1066,7 +1069,7 @@ module BreakEscape
       reach(game)
       text = response.body
       %w[t_desk witness gate_closed the\ desk the\ cabinet route closedBy via].each { |leak| assert_not_includes text, leak, leak }
-      assert_equal %w[case quiet], response.parsed_body.keys.sort
+      assert_equal %w[case closed quiet], response.parsed_body.keys.sort
     end
 
     test 'reach on another player\'s game is refused as quest_steps is, and an unauthenticated call is refused' do
