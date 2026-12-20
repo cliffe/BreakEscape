@@ -2027,7 +2027,7 @@
       "graphHtmlHash": "4f43936fe4ad542cc678f1899c5ec65e12e199cb832eb819bfb3554c82dfdd01"
     },
     "ca20_remote_and_mobile_working": {
-      "sourceHash": "bddca217eae602873dc93ff4f83f167cbd55b759cf4d76d98965baa8cab0a248",
+      "sourceHash": "652b107be3316294aa00548c8fd4609f1f286e925283dd1d5d0006fa1893b671",
       "validatorExit": 0,
       "validator": [
         "Validating scenario: <scenarios>/ca20_remote_and_mobile_working/scenario.json.erb",
@@ -2091,7 +2091,7 @@
         "Checking for common issues...",
         "Checking recommended fields...",
         "✓ Schema validation passed!",
-        "⚠️ Found 41 issue(s) and suggestion(s):",
+        "⚠️ Found 45 issue(s) and suggestion(s):",
         "",
         "1. ✅ GOOD PRACTICE: Scenario uses event-driven cutscene architecture with 6 person-chat cutscene(s). Ensure corresponding phone NPCs use #set_global tags to trigger these cutscenes",
         "2. ✅ GOOD PRACTICE: Scenario uses the music system — dynamic music changes based on in-game events significantly enhance immersion.",
@@ -2129,11 +2129,15 @@
         "34. ℹ️ NPC needs kit_fatima_begum.thirst: T1 = 0.5 min to first use, P = 1.67 min between uses (via 'kit_vending', restores 70).",
         "35. ℹ️ NPC needs kit_chidi_okeke.thirst: T1 = 0.33 min to first use, P = 1.67 min between uses (via 'kit_vending', restores 70).",
         "36. ⚠️ WARNING: phone calls: 'rooms/training_room/npcs[3]' (lorna_easton) eventMappings[0]: ring.untilAnswered, but the call never reads call_answer_seconds; add a line for a long wait (plan 3.1, 2.11)",
-        "37. 💡 SUGGESTION: global 'kit_attack_done' is set (/rooms/training_room/npcs[0]/eventMappings[2]/setGlobal) but nothing reads it: no condition, skipIfGlobal, global_variable_changed mapping, credit or music condition, objective field or ink VAR read mentions it. Either use it (gate a line, a credit or a hub choice on it) or drop the setter so it doesn't look like it matters (m05 mission_priority, m08 witness_heard).",
-        "38. 💡 SUGGESTION: global 'ca20_trap_on' is set (/rooms/training_room/npcs[0]/eventMappings[6]/setGlobal) but nothing reads it: no condition, skipIfGlobal, global_variable_changed mapping, credit or music condition, objective field or ink VAR read mentions it. Either use it (gate a line, a credit or a hub choice on it) or drop the setter so it doesn't look like it matters (m05 mission_priority, m08 witness_heard).",
-        "39. 💡 SUGGESTION: global 'ca20_laptop_left_lit' is set (/rooms/training_room/npcs[0]/eventMappings[19]/setGlobal) but nothing reads it: no condition, skipIfGlobal, global_variable_changed mapping, credit or music condition, objective field or ink VAR read mentions it. Either use it (gate a line, a credit or a hub choice on it) or drop the setter so it doesn't look like it matters (m05 mission_priority, m08 witness_heard).",
-        "40. 💡 SUGGESTION: global 'ca20_outside' is set (/rooms/training_room/npcs[0]/eventMappings[22]/setGlobal) but nothing reads it: no condition, skipIfGlobal, global_variable_changed mapping, credit or music condition, objective field or ink VAR read mentions it. Either use it (gate a line, a credit or a hub choice on it) or drop the setter so it doesn't look like it matters (m05 mission_priority, m08 witness_heard).",
-        "41. ⚠️ WARNING: 'scenarios/ca20_remote_and_mobile_working/ink/lorna_easton.ink:11': VAR ca20_call_pick is assigned in this ink (line 33, 44, 56) and is also scenario global 'ca20_call_pick', which /rooms/training_room/npcs[3]/eventMappings[1]/setGlobal and /rooms/training_room/npcs[3]/eventMappings[2]/setGlobal also set. The engine syncs an ink VAR to the global of the same name, so if this ink means its own flag the two overwrite each other (m03 guard_hostile, P1-38). Rename the ink VAR if it is a different thing; if it is the scenario's global, say so in a comment on the VAR's line or directly above it (e.g. \"// Synced scenario global\").",
+        "37. ⚠️ WARNING: office life V3b: eventMapping 'global_variable_changed:ca20_trap_dud' on 'zainab_hussain' has a bark whose condition reads ca20_trap_caught, which may be written before the bark shows by 'global_variable_changed:ca20_jun_seated' on 'zainab_hussain' (fires on the same event as 'global_variable_changed:ca20_jun_seated' on 'zainab_hussain', which fires this mapping); 'room_entered:cafe' on 'zainab_hussain' (fires on the same event as 'room_entered:cafe' on 'zainab_hussain', which fires this mapping). The condition is re-checked while the bark shows or waits, so the bubble may be dropped as stale; give the bark its own latch (a global only it reads) or drop the term.",
+        "38. ⚠️ WARNING: office life V3b: eventMapping 'global_variable_changed:ca20_laptop_read' on 'zainab_hussain' has a bark whose condition reads ca20_cafe_done, which may be written before the bark shows by 'global_variable_changed:ca20_laptop_hold' on 'zainab_hussain' (fires on the same event as 'workstation_owner_left:player_laptop' on 'zainab_hussain', which fires this mapping, then fired by 'workstation_owner_left:player_laptop' on 'cafe_barista' (setGlobal ca20_laptop_hold)); 'global_variable_changed:ca20_laptop_hold' on 'cafe_barista' (fires on the same event as 'workstation_owner_left:player_laptop' on 'zainab_hussain', which fires this mapping, then fired by 'workstation_owner_left:player_laptop' on 'cafe_barista' (setGlobal ca20_laptop_hold)). The condition is re-checked while the bark shows or waits, so the bubble may be dropped as stale; give the bark its own latch (a global only it reads) or drop the term.",
+        "39. ⚠️ WARNING: office life V3b: eventMapping 'global_variable_changed:ca20_call_due' on 'cafe_barista' has a bark whose condition reads ca20_cafe_done, which may be written before the bark shows by 'global_variable_changed:ca20_laptop_hold' on 'zainab_hussain' (fires on the same event as 'conversation_closed:cafe_barista' on 'cafe_barista', which fires this mapping, then fired by 'conversation_closed:cafe_barista' on 'cafe_barista' (setGlobal ca20_laptop_hold)); 'global_variable_changed:ca20_laptop_hold' on 'cafe_barista' (fires on the same event as 'conversation_closed:cafe_barista' on 'cafe_barista', which fires this mapping, then fired by 'conversation_closed:cafe_barista' on 'cafe_barista' (setGlobal ca20_laptop_hold)). The condition is re-checked while the bark shows or waits, so the bubble may be dropped as stale; give the bark its own latch (a global only it reads) or drop the term.",
+        "40. ⚠️ WARNING: office life V3b: eventMapping 'global_variable_changed:ca20_laptop_pick' on 'graham_whitfield' has a bark whose condition reads ca20_cafe_done, which may be written before the bark shows by 'global_variable_changed:ca20_laptop_hold' on 'zainab_hussain' (fires on the same event as 'workstation_owner_left:player_laptop' on 'zainab_hussain', which fires this mapping, then fired by 'workstation_owner_left:player_laptop' on 'cafe_barista' (setGlobal ca20_laptop_hold)); 'global_variable_changed:ca20_laptop_hold' on 'cafe_barista' (fires on the same event as 'workstation_owner_left:player_laptop' on 'zainab_hussain', which fires this mapping, then fired by 'workstation_owner_left:player_laptop' on 'cafe_barista' (setGlobal ca20_laptop_hold)). The condition is re-checked while the bark shows or waits, so the bubble may be dropped as stale; give the bark its own latch (a global only it reads) or drop the term.",
+        "41. 💡 SUGGESTION: global 'kit_attack_done' is set (/rooms/training_room/npcs[0]/eventMappings[2]/setGlobal) but nothing reads it: no condition, skipIfGlobal, global_variable_changed mapping, credit or music condition, objective field or ink VAR read mentions it. Either use it (gate a line, a credit or a hub choice on it) or drop the setter so it doesn't look like it matters (m05 mission_priority, m08 witness_heard).",
+        "42. 💡 SUGGESTION: global 'ca20_trap_on' is set (/rooms/training_room/npcs[0]/eventMappings[6]/setGlobal) but nothing reads it: no condition, skipIfGlobal, global_variable_changed mapping, credit or music condition, objective field or ink VAR read mentions it. Either use it (gate a line, a credit or a hub choice on it) or drop the setter so it doesn't look like it matters (m05 mission_priority, m08 witness_heard).",
+        "43. 💡 SUGGESTION: global 'ca20_laptop_left_lit' is set (/rooms/training_room/npcs[0]/eventMappings[19]/setGlobal) but nothing reads it: no condition, skipIfGlobal, global_variable_changed mapping, credit or music condition, objective field or ink VAR read mentions it. Either use it (gate a line, a credit or a hub choice on it) or drop the setter so it doesn't look like it matters (m05 mission_priority, m08 witness_heard).",
+        "44. 💡 SUGGESTION: global 'ca20_outside' is set (/rooms/training_room/npcs[0]/eventMappings[22]/setGlobal) but nothing reads it: no condition, skipIfGlobal, global_variable_changed mapping, credit or music condition, objective field or ink VAR read mentions it. Either use it (gate a line, a credit or a hub choice on it) or drop the setter so it doesn't look like it matters (m05 mission_priority, m08 witness_heard).",
+        "45. ⚠️ WARNING: 'scenarios/ca20_remote_and_mobile_working/ink/lorna_easton.ink:11': VAR ca20_call_pick is assigned in this ink (line 33, 44, 56) and is also scenario global 'ca20_call_pick', which /rooms/training_room/npcs[3]/eventMappings[1]/setGlobal and /rooms/training_room/npcs[3]/eventMappings[2]/setGlobal also set. The engine syncs an ink VAR to the global of the same name, so if this ink means its own flag the two overwrite each other (m03 guard_hostile, P1-38). Rename the ink VAR if it is a different thing; if it is the scenario's global, say so in a comment on the VAR's line or directly above it (e.g. \"// Synced scenario global\").",
         "",
         "ℹ Office-life sync budget (V8): office-life onceOnly mappings 3/10; small keys 3/64",
         "",
@@ -2144,7 +2148,7 @@
         "ℹ Desk boxes: legacy in 3 map(s) (hall_1x2gu, room_aw_tarrowby, room_ca20_cafe); footprint in 0",
         "",
         "✓ Validation complete!",
-        "Result: 0 errors (0 known), 22 warnings",
+        "Result: 0 errors (0 known), 26 warnings",
         ""
       ],
       "graphExit": 0,
@@ -3107,7 +3111,7 @@
       "graphHtmlHash": "de715f00a2bfcb71533e240d359f2f47dbf7e7cb6e96da0aeeec42cdbd0a2ff9"
     },
     "ca03_helpdesk_reset": {
-      "sourceHash": "41cad28dc7ac2773ecd7651302aa28c5eaacde42f1f24914bb6120f7d2febe1e",
+      "sourceHash": "9216ab06e5733f21f3fd26808a5d9b4936f5af4b62c7f2ef269547a0e70245e3",
       "validatorExit": 0,
       "validator": [
         "Validating scenario: <scenarios>/ca03_helpdesk_reset/scenario.json.erb",
@@ -3155,7 +3159,7 @@
         "Checking for common issues...",
         "Checking recommended fields...",
         "✓ Schema validation passed!",
-        "⚠️ Found 37 issue(s) and suggestion(s):",
+        "⚠️ Found 42 issue(s) and suggestion(s):",
         "",
         "1. ✅ GOOD PRACTICE: Scenario uses the music system — dynamic music changes based on in-game events significantly enhance immersion.",
         "2. 💡 SUGGESTION: Consider adding VM launcher terminals (type: 'vm-launcher') for hacking challenges. See scenarios/m01_first_contact/scenario.json.erb (server_room) for example",
@@ -3190,10 +3194,15 @@
         "31. ⚠️ WARNING: 'scenarios/_office_kit/ink/niamh_doherty_ambient.ink': VAR kit_ca16_done is read but never set (no '~ kit_ca16_done = …', and no scenario global of that name to sync in), so every condition on it is fixed at false. Set it where it should change, or test the variable that actually changes.",
         "32. ℹ️ NPC needs kit_anjali_rao.thirst: T1 = 1500.0 min to first use, P = 5000.0 min between uses (via 'kit_cooler', restores 70).",
         "33. ℹ️ NPC needs kit_niamh_doherty.thirst: T1 = 0.17 min to first use, P = 1.67 min between uses (via 'kit_cooler', restores 70).",
-        "34. 💡 SUGGESTION: global 'leila_reset_granted' is set (/social/pretextNpcs[0]/asks/reset_password/grants/setGlobal) but nothing reads it: no condition, skipIfGlobal, global_variable_changed mapping, credit or music condition, objective field or ink VAR read mentions it. Either use it (gate a line, a credit or a hub choice on it) or drop the setter so it doesn't look like it matters (m05 mission_priority, m08 witness_heard).",
-        "35. 💡 SUGGESTION: global 'kit_attack_done' is set (/rooms/training_room/npcs[0]/eventMappings[3]/setGlobal) but nothing reads it: no condition, skipIfGlobal, global_variable_changed mapping, credit or music condition, objective field or ink VAR read mentions it. Either use it (gate a line, a credit or a hub choice on it) or drop the setter so it doesn't look like it matters (m05 mission_priority, m08 witness_heard).",
-        "36. ⚠️ SOCIAL: awarenessEpisode: stepAway beat 'found_stick': strings.stepAway names no room and no NPC from this scenario; the learner is not told where to go (the engine's generic copy would show if it is missing)",
-        "37. ⚠️ SOCIAL: awarenessEpisode: stepAway beat 'found_stick': no eventMapping on episode_step_away has an unlockTask; the objective list stays empty while the learner is out in the room (recipe: ca06 read_parking_notice)",
+        "34. ⚠️ WARNING: office life V3b: eventMapping 'npc_arrived:kit_anjali_rao' on 'kit_anjali_rao' has a bark whose condition reads kit_ca03_choice, which may be written before the bark shows by 'global_variable_changed:kit_ca03_done' on 'darren_price' (fired by this mapping's setGlobal kit_ca03_there, then fired by 'global_variable_changed:kit_ca03_there' on 'darren_price' (setGlobal kit_ca03_done)). The condition is re-checked while the bark shows or waits, so the bubble may be dropped as stale; give the bark its own latch (a global only it reads) or drop the term.",
+        "35. ⚠️ WARNING: office life V3b: eventMapping 'global_variable_changed:kit_ca03_there' on 'kit_anjali_rao' has a bark whose condition reads kit_ca03_done, which may be written before the bark shows by 'global_variable_changed:kit_ca03_there' on 'darren_price' (fired by 'npc_arrived:kit_anjali_rao' on 'kit_anjali_rao' (setGlobal kit_ca03_there), the same chain); 'global_variable_changed:kit_ca03_choice' on 'darren_price' (fired by 'npc_arrived:kit_anjali_rao' on 'kit_anjali_rao' (setGlobal kit_ca03_there), the same chain, then fired by 'global_variable_changed:kit_ca03_there' on 'darren_price' (setGlobal kit_ca03_done), then fired by 'global_variable_changed:kit_ca03_done' on 'darren_price' (setGlobal kit_ca03_choice)); 'global_variable_changed:kit_ca03_choice' on 'darren_price' (fired by 'npc_arrived:kit_anjali_rao' on 'kit_anjali_rao' (setGlobal kit_ca03_there), the same chain, then fired by 'global_variable_changed:kit_ca03_there' on 'darren_price' (setGlobal kit_ca03_done), then fired by 'global_variable_changed:kit_ca03_done' on 'darren_price' (setGlobal kit_ca03_choice)). The condition is re-checked while the bark shows or waits, so the bubble may be dropped as stale; give the bark its own latch (a global only it reads) or drop the term.",
+        "36. ⚠️ WARNING: office life V3b: eventMapping 'global_variable_changed:kit_ca03_there' on 'kit_anjali_rao' has a bark whose condition reads kit_ca03_choice, which may be written before the bark shows by 'global_variable_changed:kit_ca03_done' on 'darren_price' (fired by 'npc_arrived:kit_anjali_rao' on 'kit_anjali_rao' (setGlobal kit_ca03_there), the same chain, then fired by 'global_variable_changed:kit_ca03_there' on 'darren_price' (setGlobal kit_ca03_done)). The condition is re-checked while the bark shows or waits, so the bubble may be dropped as stale; give the bark its own latch (a global only it reads) or drop the term.",
+        "37. ⚠️ WARNING: office life V3b: eventMapping 'global_variable_changed:kit_ca03_there' on 'kit_anjali_rao' has a bark whose condition reads kit_ca03_choice, which may be written before the bark shows by 'global_variable_changed:kit_ca03_done' on 'darren_price' (fired by 'npc_arrived:kit_anjali_rao' on 'kit_anjali_rao' (setGlobal kit_ca03_there), the same chain, then fired by 'global_variable_changed:kit_ca03_there' on 'darren_price' (setGlobal kit_ca03_done)). The condition is re-checked while the bark shows or waits, so the bubble may be dropped as stale; give the bark its own latch (a global only it reads) or drop the term.",
+        "38. ⚠️ WARNING: office life V3b: eventMapping 'global_variable_changed:kit_ca03_there' on 'kit_anjali_rao' has a bark whose condition reads kit_ca03_done, which may be written before the bark shows by 'global_variable_changed:kit_ca03_there' on 'darren_price' (fired by 'npc_arrived:kit_anjali_rao' on 'kit_anjali_rao' (setGlobal kit_ca03_there), the same chain); 'global_variable_changed:kit_ca03_choice' on 'darren_price' (fired by 'npc_arrived:kit_anjali_rao' on 'kit_anjali_rao' (setGlobal kit_ca03_there), the same chain, then fired by 'global_variable_changed:kit_ca03_there' on 'darren_price' (setGlobal kit_ca03_done), then fired by 'global_variable_changed:kit_ca03_done' on 'darren_price' (setGlobal kit_ca03_choice)); 'global_variable_changed:kit_ca03_choice' on 'darren_price' (fired by 'npc_arrived:kit_anjali_rao' on 'kit_anjali_rao' (setGlobal kit_ca03_there), the same chain, then fired by 'global_variable_changed:kit_ca03_there' on 'darren_price' (setGlobal kit_ca03_done), then fired by 'global_variable_changed:kit_ca03_done' on 'darren_price' (setGlobal kit_ca03_choice)). The condition is re-checked while the bark shows or waits, so the bubble may be dropped as stale; give the bark its own latch (a global only it reads) or drop the term.",
+        "39. 💡 SUGGESTION: global 'leila_reset_granted' is set (/social/pretextNpcs[0]/asks/reset_password/grants/setGlobal) but nothing reads it: no condition, skipIfGlobal, global_variable_changed mapping, credit or music condition, objective field or ink VAR read mentions it. Either use it (gate a line, a credit or a hub choice on it) or drop the setter so it doesn't look like it matters (m05 mission_priority, m08 witness_heard).",
+        "40. 💡 SUGGESTION: global 'kit_attack_done' is set (/rooms/training_room/npcs[0]/eventMappings[3]/setGlobal) but nothing reads it: no condition, skipIfGlobal, global_variable_changed mapping, credit or music condition, objective field or ink VAR read mentions it. Either use it (gate a line, a credit or a hub choice on it) or drop the setter so it doesn't look like it matters (m05 mission_priority, m08 witness_heard).",
+        "41. ⚠️ SOCIAL: awarenessEpisode: stepAway beat 'found_stick': strings.stepAway names no room and no NPC from this scenario; the learner is not told where to go (the engine's generic copy would show if it is missing)",
+        "42. ⚠️ SOCIAL: awarenessEpisode: stepAway beat 'found_stick': no eventMapping on episode_step_away has an unlockTask; the objective list stays empty while the learner is out in the room (recipe: ca06 read_parking_notice)",
         "",
         "⚠️ Found 6 missing recommended field(s):",
         "",
@@ -3207,7 +3216,7 @@
         "ℹ Desk boxes: legacy in 1 map(s) (room_aw_quayholt); footprint in 0",
         "",
         "✓ Validation complete!",
-        "Result: 0 errors (0 known), 8 warnings",
+        "Result: 0 errors (0 known), 13 warnings",
         ""
       ],
       "graphExit": 0,
@@ -3221,7 +3230,7 @@
       "graphHtmlHash": "651a960a79a052f66b24188b7dca91baa70f5625b8d23b66739d843b6ab389b2"
     },
     "ca12_visitor_tailgater": {
-      "sourceHash": "06708e1b4a143706dfc7869cbed74a53e422d0ba2322de00f0e7ba15049fff11",
+      "sourceHash": "d377d6b17e370cae2eaf4d2134ab389134b2fffe2e35a5344e8a09a377819d40",
       "validatorExit": 0,
       "validator": [
         "Validating scenario: <scenarios>/ca12_visitor_tailgater/scenario.json.erb",
@@ -3272,7 +3281,7 @@
         "Checking for common issues...",
         "Checking recommended fields...",
         "✓ Schema validation passed!",
-        "⚠️ Found 27 issue(s) and suggestion(s):",
+        "⚠️ Found 28 issue(s) and suggestion(s):",
         "",
         "1. ⚠️ WARNING: 'rooms/lobby/npcs[1]/eventMappings[1]' is a person-chat cutscene but has no 'background' property. Person-chat cutscenes should have a background image for better visual presentation (e.g., 'assets/backgrounds/hq1.png')",
         "2. ⚠️ WARNING: 'rooms/lobby/npcs[1]/eventMappings[3]' is a person-chat cutscene but has no 'background' property. Person-chat cutscenes should have a background image for better visual presentation (e.g., 'assets/backgrounds/hq1.png')",
@@ -3299,8 +3308,9 @@
         "23. ⚠️ WARNING: 'scenarios/_office_kit/ink/julian_sallow_ambient.ink': VAR kit_ca04_vm_caught is read but never set (no '~ kit_ca04_vm_caught = …', and no scenario global of that name to sync in), so every condition on it is fixed at false. Set it where it should change, or test the variable that actually changes.",
         "24. ℹ️ NPC needs kit_thandiwe_moyo.rest: T1 = 5000.0 min to first use, P = 5000.0 min between uses (via 'kit_sofa', restores 70).",
         "25. ℹ️ NPC needs kit_julian_sallow.rest: T1 = 0.5 min to first use, P = 1.67 min between uses (via 'kit_sofa', restores 70).",
-        "26. 💡 SUGGESTION: global 'kit_attack_done' is set (/rooms/training_room/npcs[0]/eventMappings[3]/setGlobal) but nothing reads it: no condition, skipIfGlobal, global_variable_changed mapping, credit or music condition, objective field or ink VAR read mentions it. Either use it (gate a line, a credit or a hub choice on it) or drop the setter so it doesn't look like it matters (m05 mission_priority, m08 witness_heard).",
-        "27. 💡 SUGGESTION: global 'ca12_door_cue' is set (/rooms/training_room/npcs[0]/eventMappings[25]/setGlobal) but nothing reads it: no condition, skipIfGlobal, global_variable_changed mapping, credit or music condition, objective field or ink VAR read mentions it. Either use it (gate a line, a credit or a hub choice on it) or drop the setter so it doesn't look like it matters (m05 mission_priority, m08 witness_heard).",
+        "26. ⚠️ WARNING: office life V3b: eventMapping 'global_variable_changed:kit_ca12_visitor_there' on 'kit_camila_ospina' has a bark whose condition reads kit_ca12_done, which may be written before the bark shows by 'npc_arrived:kit_camila_ospina' on 'kit_camila_ospina' (fires on the same event as 'npc_arrived:kit_camila_ospina' on 'kit_camila_ospina', which fires this mapping); 'npc_arrived:kit_camila_ospina' on 'kit_camila_ospina' (fires on the same event as 'npc_arrived:kit_camila_ospina' on 'kit_camila_ospina', which fires this mapping); 'npc_arrived:kit_camila_ospina' on 'kit_camila_ospina' (fires on the same event as 'npc_arrived:kit_camila_ospina' on 'kit_camila_ospina', which fires this mapping). The condition is re-checked while the bark shows or waits, so the bubble may be dropped as stale; give the bark its own latch (a global only it reads) or drop the term.",
+        "27. 💡 SUGGESTION: global 'kit_attack_done' is set (/rooms/training_room/npcs[0]/eventMappings[3]/setGlobal) but nothing reads it: no condition, skipIfGlobal, global_variable_changed mapping, credit or music condition, objective field or ink VAR read mentions it. Either use it (gate a line, a credit or a hub choice on it) or drop the setter so it doesn't look like it matters (m05 mission_priority, m08 witness_heard).",
+        "28. 💡 SUGGESTION: global 'ca12_door_cue' is set (/rooms/training_room/npcs[0]/eventMappings[25]/setGlobal) but nothing reads it: no condition, skipIfGlobal, global_variable_changed mapping, credit or music condition, objective field or ink VAR read mentions it. Either use it (gate a line, a credit or a hub choice on it) or drop the setter so it doesn't look like it matters (m05 mission_priority, m08 witness_heard).",
         "",
         "ℹ Office-life sync budget (V8): workstation globals 3/24; office-life onceOnly mappings 3/10; small keys 6/64",
         "",
@@ -3311,7 +3321,7 @@
         "ℹ Desk boxes: legacy in 2 map(s) (room_aw_merrin_lobby, room_aw_merrin_sallow); footprint in 0",
         "",
         "✓ Validation complete!",
-        "Result: 0 errors (0 known), 10 warnings",
+        "Result: 0 errors (0 known), 11 warnings",
         ""
       ],
       "graphExit": 0,
@@ -5681,7 +5691,7 @@
       "graphHtmlHash": "beb8799b9e2e39d05c6fe1422594f7ef5e88a137a247702721a8d3bdfb453f3e"
     },
     "m02_ransomed_trust": {
-      "sourceHash": "f73ca907dc5f431791e9793192c572c2e1c40843ef67f0dd1e8b2556f2c46ee3",
+      "sourceHash": "ac2250f46f0576d552a3c0b49542a00dc743a090ac6213f5d8c65e7ea7325015",
       "validatorExit": 1,
       "validator": [
         "Validating scenario: <scenarios>/m02_ransomed_trust/scenario.json.erb",
@@ -5806,7 +5816,7 @@
         "Checking for common issues...",
         "Checking recommended fields...",
         "✓ Schema validation passed!",
-        "⚠️ Found 35 issue(s) and suggestion(s):",
+        "⚠️ Found 36 issue(s) and suggestion(s):",
         "",
         "1. ⚠️ WARNING: 'rooms/office_corridor/npcs[0]/eventMappings[0]' is a person-chat cutscene without 'onceOnly: true'. Cutscenes typically should only trigger once. Add 'onceOnly: true' unless you want the cutscene to repeat",
         "2. ⚠️ WARNING: 2 items all point to the same unlock target 'vm_launcher_rooting_for_a_win' — multiple solution paths exist. Sources: [rooms/it_department/objects[6], startItemsInInventory[2]]. If one path is intentionally optional, add puzzle_graph_optional: true to that item. Otherwise this may allow players to bypass a challenge.",
@@ -5832,17 +5842,18 @@
         "22. ℹ️ NPC needs hodan_warsame.caffeine: T1 = 6.0 min to first use, P = 8.0 min between uses (via 'staff_boiler', restores 40).",
         "23. ℹ️ NPC needs hodan_warsame.thirst: T1 = 11.67 min to first use, P = 13.33 min between uses (via 'staff_cooler', restores 40).",
         "24. ℹ️ Printing NPCs for 'it_photocopier': 1 (gary_whitlock) for 1 slot(s); a forgotten print holds its slot until a reload, or until a print finds the pool full and recycles it (an empty pool prints only cosmetic copies).",
-        "25. ⚠️ WARNING: office life V4: needs NPC 'gary_whitlock' can be attacked mid-walk (no disableAttacks, not koImmune) and the E1 attack probe has not passed. KO globals gary_ko, KO tasks talk_to_gary, held items keycard,gary_contractor_lanyard.",
-        "26. ⚠️ WARNING: office life V4: needs NPC 'ernesto_bautista' can be attacked mid-walk (no disableAttacks, not koImmune) and the E1 attack probe has not passed. KO globals ernesto_bautista_ko, KO tasks -, held items -.",
-        "27. ⚠️ WARNING: office life V4: needs NPC 'hodan_warsame' can be attacked mid-walk (no disableAttacks, not koImmune) and the E1 attack probe has not passed. KO globals hodan_warsame_ko, KO tasks -, held items -.",
-        "28. ⚠️ WARNING: event 'global_variable_changed:restore_aftermath_shown' can send timed texts less than 4 s apart that fire together: agent_0x99 @2000 ms \"Ward 3's desk isn't answering. Word \" + agent_0x99 @2000 ms \"Ward 3's desk isn't answering. Word \"; agent_0x99 @2000 ms \"Ward 3 just rang. Bay B's lost one o\" + agent_0x99 @2000 ms \"Ward 3 just rang. Bay B's lost one o\". Their toasts stack and the first is gone before it can be read. Space them 4-6 s apart, or fold them into one message.",
-        "29. ⚠️ WARNING: event 'global_variable_changed:ghost_strike_go' can send timed texts less than 4 s apart that fire together: ghost @3000 ms \"You pulled my lead before I could us\" + ghost @2000 ms \"You read my log. Ward 3 was next. Yo\"; ghost @3000 ms \"You pulled my lead before I could us\" + ghost @2000 ms \"You read my log. Ward 3 was next. Yo\" (and 1 more pair). Their toasts stack and the first is gone before it can be read. Space them 4-6 s apart, or fold them into one message.",
-        "30. 💡 SUGGESTION: global 'ghost_pharmacy_relocked' is set (scenarios/m02_ransomed_trust/ink/m02_object_press_terminal.ink:432) but nothing reads it: no condition, skipIfGlobal, global_variable_changed mapping, credit or music condition, objective field or ink VAR read mentions it. Either use it (gate a line, a credit or a hub choice on it) or drop the setter so it doesn't look like it matters (m05 mission_priority, m08 witness_heard).",
-        "31. 💡 SUGGESTION: credits section \"DECISION\" (/music/events[6]/credits) has 8 entries and every one is conditional, with no unconditional fallback line. If no condition holds the heading prints over nothing (m05 Recruiter). Add an unconditional line, or make sure the conditions cover every path.",
-        "32. ❌ ERROR: importGlobals[0]: source mission 'm01_first_contact' not found (no m01_first_contact/scenario.json.erb next to this mission).",
-        "33. ❌ ERROR: importGlobals[1]: source mission 'm01_first_contact' not found (no m01_first_contact/scenario.json.erb next to this mission).",
-        "34. ❌ ERROR: importGlobals[2]: source mission 'm01_first_contact' not found (no m01_first_contact/scenario.json.erb next to this mission).",
-        "35. ❌ ERROR: importGlobals[3]: source mission 'm01_first_contact' not found (no m01_first_contact/scenario.json.erb next to this mission).",
+        "25. ⚠️ WARNING: office life V3b: eventMapping 'room_entered:office_corridor' on 'security_guard_patrol' has a bark whose condition reads mission_complete, which may be written before the bark shows by 'room_entered:office_corridor' on 'closing_debrief_trigger' (fires on the same event). The condition is re-checked while the bark shows or waits, so the bubble may be dropped as stale; give the bark its own latch (a global only it reads) or drop the term.",
+        "26. ⚠️ WARNING: office life V4: needs NPC 'gary_whitlock' can be attacked mid-walk (no disableAttacks, not koImmune) and the E1 attack probe has not passed. KO globals gary_ko, KO tasks talk_to_gary, held items keycard,gary_contractor_lanyard.",
+        "27. ⚠️ WARNING: office life V4: needs NPC 'ernesto_bautista' can be attacked mid-walk (no disableAttacks, not koImmune) and the E1 attack probe has not passed. KO globals ernesto_bautista_ko, KO tasks -, held items -.",
+        "28. ⚠️ WARNING: office life V4: needs NPC 'hodan_warsame' can be attacked mid-walk (no disableAttacks, not koImmune) and the E1 attack probe has not passed. KO globals hodan_warsame_ko, KO tasks -, held items -.",
+        "29. ⚠️ WARNING: event 'global_variable_changed:restore_aftermath_shown' can send timed texts less than 4 s apart that fire together: agent_0x99 @2000 ms \"Ward 3's desk isn't answering. Word \" + agent_0x99 @2000 ms \"Ward 3's desk isn't answering. Word \"; agent_0x99 @2000 ms \"Ward 3 just rang. Bay B's lost one o\" + agent_0x99 @2000 ms \"Ward 3 just rang. Bay B's lost one o\". Their toasts stack and the first is gone before it can be read. Space them 4-6 s apart, or fold them into one message.",
+        "30. ⚠️ WARNING: event 'global_variable_changed:ghost_strike_go' can send timed texts less than 4 s apart that fire together: ghost @3000 ms \"You pulled my lead before I could us\" + ghost @2000 ms \"You read my log. Ward 3 was next. Yo\"; ghost @3000 ms \"You pulled my lead before I could us\" + ghost @2000 ms \"You read my log. Ward 3 was next. Yo\" (and 1 more pair). Their toasts stack and the first is gone before it can be read. Space them 4-6 s apart, or fold them into one message.",
+        "31. 💡 SUGGESTION: global 'ghost_pharmacy_relocked' is set (scenarios/m02_ransomed_trust/ink/m02_object_press_terminal.ink:432) but nothing reads it: no condition, skipIfGlobal, global_variable_changed mapping, credit or music condition, objective field or ink VAR read mentions it. Either use it (gate a line, a credit or a hub choice on it) or drop the setter so it doesn't look like it matters (m05 mission_priority, m08 witness_heard).",
+        "32. 💡 SUGGESTION: credits section \"DECISION\" (/music/events[6]/credits) has 8 entries and every one is conditional, with no unconditional fallback line. If no condition holds the heading prints over nothing (m05 Recruiter). Add an unconditional line, or make sure the conditions cover every path.",
+        "33. ❌ ERROR: importGlobals[0]: source mission 'm01_first_contact' not found (no m01_first_contact/scenario.json.erb next to this mission).",
+        "34. ❌ ERROR: importGlobals[1]: source mission 'm01_first_contact' not found (no m01_first_contact/scenario.json.erb next to this mission).",
+        "35. ❌ ERROR: importGlobals[2]: source mission 'm01_first_contact' not found (no m01_first_contact/scenario.json.erb next to this mission).",
+        "36. ❌ ERROR: importGlobals[3]: source mission 'm01_first_contact' not found (no m01_first_contact/scenario.json.erb next to this mission).",
         "",
         "ℹ Office-life sync budget (V8): heard_ globals 3/8; reveal and left-behind globals 1/6; office-life onceOnly mappings 2/10; office-life items 1/4; small keys 6/64",
         "",
@@ -5854,7 +5865,7 @@
         "ℹ Desk boxes: legacy in 13 map(s) (room_hospital_hall, room_hospital_hall_waiting, room_hospital_hall_ward, room_hospital_meeting, room_hospital_office_cto, room_hospital_office_it, room_hospital_office_security, room_hospital_reception, room_hospital_servers, room_hospital_staff, room_hospital_storage_1x1gu, room_hospital_waiting_1x1gu, room_hospital_ward); footprint in 0",
         "",
         "✓ Validation complete!",
-        "Result: 4 errors (0 known), 45 warnings",
+        "Result: 4 errors (0 known), 46 warnings",
         ""
       ],
       "graphExit": 0,
@@ -7518,6 +7529,16 @@
       ],
       "reason": "S2 fix r1: m02 ink and credits edits (fix/m02-story-s2)",
       "date": "2026-12-18"
+    },
+    {
+      "scenarios": [
+        "ca03_helpdesk_reset",
+        "ca12_visitor_tailgater",
+        "ca20_remote_and_mobile_working",
+        "m02_ransomed_trust"
+      ],
+      "reason": "V3b now follows chained barks that cancel themselves (validate_office_life.rb check_bark_chain, branch fix/bark-self-cancel-v3b); scenario folders unchanged",
+      "date": "2026-12-20"
     }
   ]
 }
