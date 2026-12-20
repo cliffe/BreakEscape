@@ -1,0 +1,9 @@
+{
+  "display_name": "Test: PC desktop observations",
+  "description": "One room with three unlocked monitor-style PCs: one with observations, one with a long observation, one with none. For checking the status line on the desktop.",
+  "difficulty_level": 1,
+  "collection": "test_scenarios",
+  "estimated_duration_minutes": 1,
+  "test_type": "pc_desktop_observations",
+  "test_objective": "Verify a monitor-style PC desktop shows the PC's observations in a status line, and none when the PC has none"
+}

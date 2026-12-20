@@ -6778,6 +6778,11 @@
     "quay_walker"
    ]
   },
+  "test_pc_desktop_observations": {
+   "fightDifficulty": "story",
+   "hostile": {},
+   "defaultNpcs": []
+  },
   "test_pc_desktop_return": {
    "fightDifficulty": "story",
    "hostile": {},

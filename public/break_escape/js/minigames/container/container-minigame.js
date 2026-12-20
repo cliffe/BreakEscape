@@ -1744,16 +1744,24 @@ export class ContainerMinigame extends MinigameScene {
     
     /**
      * The desktop on the monitor's screen (UX slices 2c and 6): a top strip only for a claimed
-     * or remote session's notice, the icons on the wallpaper, and
+     * or remote session's notice, a slim status line with the PC's observations (only when it
+     * has some), the icons on the wallpaper, and
      * the taskbar with Start, the account and the computer name (utils/pc-taskbar.js). The PC's
      * name is on the bezel's top strip and the post-it on the frame.
      */
     createMonitorDesktopUI() {
         const notices = this.sessionNoticesHtml();
+        // The world menu's rule (utils/pc-observations.js worldObservations): a PC with a password
+        // or sign-in drops its observations once unlocked, as they describe the lock ("password
+        // locked", m01 Derek's PC, PC polish 1). This desktop only shows unlocked, so such a PC
+        // shows none; a PC with no lock keeps them.
+        const lockType = this.containerItem?.scenarioData?.lockType;
+        const observations = (lockType === 'login' || lockType === 'password') ? '' : this.headerObservations();
         this.gameContainer.innerHTML = `
             <div class="container-minigame desktop-mode pc-desktop">
                 ${notices ? `<div class="pc-desktop-topbar">${notices}
                 </div>` : ''}
+                ${observations ? `<div class="pc-desktop-status pixel-scroll">${escapeHtml(displayDashes(observations))}</div>` : ''}
                 <div class="desktop-background pixel-scroll">
                     <div class="desktop-icons" id="desktop-icons">
                         <!-- Desktop icons will be populated here -->
