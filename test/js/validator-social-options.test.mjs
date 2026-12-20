@@ -132,7 +132,7 @@ test('accessDeniedLine: bad values are errors; unused, door-level and list-namin
   const json = load('access_denied_line');
   assert.equal(json.social, undefined);
   const issues = lint(json).filter((s) => s.includes('accessDeniedLine'));
-  for (const id of ['good', 'clean', 'quiet', 'title_the', 'title_dr', 'padded']) has(issues, new RegExp(`objects\\[${json.rooms.office.objects.findIndex((o) => o.id === id)}\\]`), 0);
+  for (const id of ['good', 'clean', 'quiet', 'title_the', 'title_dr', 'role_word_quiet', 'padded']) has(issues, new RegExp(`objects\\[${json.rooms.office.objects.findIndex((o) => o.id === id)}\\]`), 0);
   const at = (id) => `/rooms/office/objects\\[${json.rooms.office.objects.findIndex((o) => o.id === id)}\\]`;
   has(issues, new RegExp(`❌.*${at('num')} accessDeniedLine must be a non-empty string \\(got a number\\)`));
   has(issues, new RegExp(`❌.*${at('blank')} accessDeniedLine must be a non-empty string \\(got an empty string\\)`));
@@ -145,9 +145,11 @@ test('accessDeniedLine: bad values are errors; unused, door-level and list-namin
   has(issues, new RegExp(`⚠️.*${at('namesid')} accessDeniedLine names who is on the list \\("dana"\\)`));
   has(issues, new RegExp(`⚠️.*${at('firstname')} accessDeniedLine names who is on the list \\("Morgan"\\)`));
   has(issues, new RegExp(`⚠️.*${at('firstname_titled')} accessDeniedLine names who is on the list \\("Ada"\\)`));
+  has(issues, new RegExp(`⚠️.*${at('surname_titled')} accessDeniedLine names who is on the list \\("Dr Menon"\\)`));
+  has(issues, new RegExp(`⚠️.*${at('role_titled')} accessDeniedLine names who is on the list \\("Rao"\\)`));
   has(issues, /⚠️.*\/rooms\/yard accessDeniedLine is never shown: doors do not read it/);
   has(issues, /⚠️.*\/rooms\/yard\/doors\[0\] accessDeniedLine is never shown: doors do not read it/);
-  assert.equal(issues.length, 13, issues.join('\n'));
+  assert.equal(issues.length, 15, issues.join('\n'));
 });
 
 test('a scenario without the options raises none of these lints', { skip }, () => {

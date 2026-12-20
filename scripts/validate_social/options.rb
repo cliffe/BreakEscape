@@ -297,16 +297,20 @@ module ValidateSocial
       issues
     end
 
-    # NPC id => [display name, first name], for the "names who is on the list" check. The first
-    # name is the first word that is not a title ("Dr Ada Menon" gives "Ada", not "Dr").
+    # NPC id => the ways a line might name them, for the "names who is on the list" check: the
+    # display name, its first word of 3+ chars that is not a title ("Dr Ada Menon" gives "Ada",
+    # "Inspector Rao" gives "Rao"), and title plus surname for a titled name ("Dr Menon").
     def self.npc_names(json)
       names = {}
       ValidateSocial.npc_records(json).each do |n|
         next unless n['id'].is_a?(String)
 
         full = n['displayName'].is_a?(String) ? n['displayName'].strip : ''
-        first = full.split.find { |w| w.length >= 3 && !NAME_STOPWORDS.include?(w.downcase.delete('.')) }.to_s
-        names[n['id']] = [full, first].reject(&:empty?).uniq
+        words = full.split
+        title = ->(w) { NAME_TITLES.include?(w.downcase.delete('.')) }
+        first = words.find { |w| w.length >= 3 && !title.call(w) }.to_s
+        titled = words.length > 2 && title.call(words.first) && words.first.downcase != 'the'
+        names[n['id']] = [full, first, titled ? "#{words.first} #{words.last}" : ''].reject(&:empty?).uniq
       end
       names
     end
@@ -342,6 +346,10 @@ module ValidateSocial
     # (Under 3 characters is skipped as well.) JS twin of the 199 limit: ACCESS_DENIED_LINE_MAX
     # in public/break_escape/js/systems/unlock-system.js (this check's 200 is that plus one).
     NAME_STOPWORDS = %w[the a an mr mrs ms miss dr sir lady lord brother sister father mother rev prof].freeze
+    # Titles skipped when picking the name word (a one-word displayName such as "Director" is still
+    # matched whole, because the filter in denied_line_warnings uses NAME_STOPWORDS only).
+    NAME_TITLES = (NAME_STOPWORDS + %w[mx professor doctor inspector officer agent director chief nurse
+                                       captain detective sergeant constable reverend dame]).freeze
 
     # Only an rfid reader with an access list reads the line; and it ships to the client, so it
     # should describe the reader, not who is on its list.
