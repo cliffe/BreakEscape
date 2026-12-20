@@ -68,12 +68,9 @@ function setup(mapping, { npc = {}, globals = { armed: true }, mappings = null }
     return { m, sys, disp, key: `guard:${pat}:0`, fire: (d = {}) => disp.emit(pat, d) };
 }
 
-const applied = { eventPattern: 'ping', onceOnly: true, bark: LINE, cooldown: 0, condition: 'globalVars.armed', applyOnShow: true, setGlobal: { heard: true } };
-
 const ownLatch = { eventPattern: 'ping', onceOnly: true, cooldown: 0, applyOnShow: true, bark: LINE,
     condition: 'globalVars.armed && !globalVars.said', setGlobal: { said: true } };
-const onScreen = () => [...document.querySelectorAll('*')].some((el) => el.children.length === 0 && el.textContent.includes(LINE) && !el.closest('[class]')?._removing);
-const valid = (sys) => [...document.querySelectorAll('*')].filter((el) => typeof el._stillValid === 'function').map((el) => el._stillValid());
+const valid = () => [...document.querySelectorAll('*')].filter((el) => typeof el._stillValid === 'function').map((el) => el._stillValid());
 
 test('1 own latch, held then shown: still valid on screen after its own write', async () => {
     const t = setup(ownLatch);
@@ -83,9 +80,9 @@ test('1 own latch, held then shown: still valid on screen after its own write', 
     await t.sys.drainDeferredBarks();
     assert.equal(heard(t.sys), 1);
     assert.equal(gv().said, true, 'latch applied on show');
-    assert.deepEqual(valid(t.sys), [true], 'its own write does not make it stale');
+    assert.deepEqual(valid(), [true], 'its own write does not make it stale');
     t.sys._dropStaleVisibleBarks();
-    assert.deepEqual(valid(t.sys), [true]);
+    assert.deepEqual(valid(), [true]);
     assert.equal(heard(t.sys), 1, 'a chat closing does not close it');
 });
 
@@ -95,7 +92,7 @@ test('2 own latch, shown at once: still valid on screen after its own write', as
     await sleep(5);
     assert.equal(heard(t.sys), 1);
     assert.equal(gv().said, true);
-    assert.deepEqual(valid(t.sys), [true]);
+    assert.deepEqual(valid(), [true]);
 });
 
 test('3 a real change by something else still makes it stale', async () => {
@@ -103,5 +100,13 @@ test('3 a real change by something else still makes it stale', async () => {
     t.fire();
     await sleep(5);
     gv().armed = false;
-    assert.deepEqual(valid(t.sys), [false], 'another global changing still counts');
+    assert.deepEqual(valid(), [false], 'another global changing still counts');
+});
+
+test('4 someone else writing a different value to the latch still makes it stale', async () => {
+    const t = setup(ownLatch);
+    t.fire();
+    await sleep(5);
+    gv().said = 'overwritten';
+    assert.deepEqual(valid(), [false], 'only the value the line itself wrote counts as its own');
 });
