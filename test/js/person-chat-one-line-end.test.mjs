@@ -142,8 +142,8 @@ test('a story that ENDs with no text still shows the end message straight away',
 test('a one-line knot with #exit_conversation then DONE (eh_lodge doorman) shows its line, then closes', async () => {
     mock.timers.enable({ apis: ['setTimeout', 'setInterval', 'Date'] });
     try {
-        world();
-        const json = inkFrom('-> start\n=== start ===\nDana Price: Members only below. #exit_conversation\n-> DONE\n');
+        const events = world();
+        const json = inkFrom('VAR door_said = false\n-> start\n=== start ===\nDana Price: Members only below. #set_global:door_said:true #exit_conversation\n-> DONE\n');
         const { mg, shown, over } = await chat(json, 'start', 'dana_exit');
         const closed = [];
         mg.complete = (v) => closed.push({ v, shownBefore: shown.length });
@@ -153,5 +153,7 @@ test('a one-line knot with #exit_conversation then DONE (eh_lodge doorman) shows
         assert.equal(over.length, 0, 'no "End of conversation" message');
         assert.equal(closed.length, 1, 'the exit tag closes the chat once');
         assert.ok(closed[0].shownBefore >= 1, 'after the line');
+        assert.equal(events.filter(e => e[0] === 'global_variable_changed:door_said').length, 1,
+            `the line's tags run exactly once (events: ${JSON.stringify(events)})`);
     } finally { mock.timers.reset(); }
 });
