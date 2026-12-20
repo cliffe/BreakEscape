@@ -1520,7 +1520,8 @@ export function gameDisplay(message, title = '', options = {}) {
         const closeBtn = overlay.querySelector('.game-modal-close');
         const previousFocus = document.activeElement;
         let done = false;
-        let unregister = registerModal(() => finish());
+        const register = () => registerModal(() => finish());
+        let unregister = register();
         const finish = () => {
             if (done) return;
             done = true;
@@ -1554,7 +1555,7 @@ export function gameDisplay(message, title = '', options = {}) {
             overlay.removeAttribute('aria-hidden');
             overlay.style.display = '';
             overlay.classList.add('game-confirm-overlay');
-            unregister = registerModal(() => finish());
+            unregister = register();
             try { modalDialogOpened(); } catch (e) { /* a hold fault must never break the dialog */ }
             try { closeBtn.focus(); } catch (e) { /* best effort */ }
             return true;
