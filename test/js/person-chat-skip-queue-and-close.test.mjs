@@ -21,7 +21,7 @@ function method(name, params = {}) {
 const schedule = method('scheduleDialogueAdvance', {
     DIALOGUE_AUTO_ADVANCE_DELAY: 3000, isSessionOverlayShowing: () => false, onSessionOverlayClosed: () => () => {}
 });
-const skip = method('handleContinueButtonClick');
+const skip = method('handleContinueButtonClick', { LINE_PRESS_GUARD_MS: 280 });
 
 // A fake chat. showLine() is what displayDialogueBlocksSequentially does right after it shows a line.
 function chat(extra = {}) {
@@ -41,11 +41,12 @@ function chat(extra = {}) {
     return self;
 }
 const realSetTimeout = global.setTimeout;
+const realClearTimeout = global.clearTimeout;
 function withFakeTimers(fn) {
     const armed = [];
     global.setTimeout = (f, d) => { armed.push({ f, d }); return armed.length; };
     global.clearTimeout = () => {};
-    try { return fn(armed); } finally { global.setTimeout = realSetTimeout; }
+    try { return fn(armed); } finally { global.setTimeout = realSetTimeout; global.clearTimeout = realClearTimeout; }
 }
 
 test('a Skip pressed before the line is scheduled runs its advance at once, with no timer', () => withFakeTimers((armed) => {
@@ -118,14 +119,99 @@ test('a schedule with no line shown at all does not turn a press into a skip', (
     assert.equal(armed.length, 1);
 }));
 
-test('the voice is not started for a line whose Skip is already queued', () => {
-    const at = src.indexOf('await whenSessionOverlayClosed();\n            if (this._cleanedUp || !this.ttsManager) return;');
-    assert.ok(at > 0, 'voice start found');
-    const block = src.slice(at, src.indexOf('advanceDelayMs(line, audioDuration)', at));
-    const play = block.indexOf('this.ttsManager.play(');
-    assert.ok(play > 0);
-    assert.match(block.slice(0, play), /_skipQueuedFor\s*===\s*this\._lineSeq/, 'play() is guarded by the queued skip');
-    assert.match(block, /\?\s*null\s*:\s*await this\.ttsManager\.play/, 'audioDuration stays null when skipped');
+// ---- the real line flow: displayDialogueBlocksSequentially + the real scheduleDialogueAdvance / handleContinueButtonClick ----
+// (jsdom + the real module, a fake `this` on the real prototype, a fake ttsManager whose play() resolves on demand)
+import { JSDOM } from 'jsdom';
+import { pathToFileURL } from 'node:url';
+const dom = new JSDOM('<!doctype html><body></body>', { pretendToBeVisual: true });
+globalThis.window = dom.window;
+globalThis.document = dom.window.document;
+const anything = () => new Proxy(function () {}, {
+    get: (_t, k) => (k === Symbol.toPrimitive ? () => 0 : k === 'then' ? undefined : anything()),
+    apply: () => anything(), construct: () => anything()
+});
+globalThis.AudioContext = window.AudioContext = function () { return anything(); };
+globalThis.Audio = window.Audio = function () { return anything(); };
+const { PersonChatMinigame } = await import(pathToFileURL(process.env.PC_SRC || join(here, '../../public/break_escape/js/minigames/person-chat/person-chat-minigame.js')).href);
+const flush = () => new Promise(r => setImmediate(r));
+
+async function realFlow(fn) {
+    const realNow = Date.now; let clock = 1_000_000;
+    Date.now = () => clock;
+    const armed = [];
+    global.setTimeout = (f, d) => { armed.push({ f, d }); return armed.length; };
+    global.clearTimeout = () => {};
+    try {
+        const shown = [], plays = [], stops = [];
+        const self = Object.create(PersonChatMinigame.prototype);
+        Object.assign(self, {
+            _cleanedUp: false, _lineSeq: 0, _awaitingAdvanceSeq: null, _skipQueuedFor: null, _lineShownAt: 0,
+            _skipWake: null, _conversationOverAt: 0, isClickThroughMode: false, pendingContinueCallback: null,
+            autoAdvanceTimer: null, params: {}, gameState: { isActive: true }, npcId: 'n', npc: { displayName: 'N' },
+            characters: {}, isProcessingDialogue: false,
+            ui: { showDialogue: (t) => shown.push(t), getChoiceButtons: () => [] },
+            ttsManager: {
+                stop: () => stops.push(clock),
+                preload() {},
+                play(_id, text, opts) { return new Promise(res => plays.push({ text, opts, res })); }
+            }
+        });
+        const blocks = [{ speaker: 'n', text: 'one\ntwo\nthree\nfour' }];
+        const start = () => self.displayDialogueBlocksSequentially(blocks, {}, 0, 0, '');
+        await fn({ self, shown, plays, stops, armed, start, tick: (ms) => { clock += ms; }, flush });
+    } finally {
+        Date.now = realNow; global.setTimeout = realSetTimeout; global.clearTimeout = realClearTimeout;
+    }
+}
+
+test('a second press just after a new line appears does not skip that line', () => realFlow(async (t) => {
+    t.start(); await t.flush();
+    t.plays[0].res(1000); await t.flush();          // line 1 voiced, advance scheduled
+    assert.equal(t.armed.length, 1);
+    t.tick(3000); t.self.handleContinueButtonClick();   // press 1: shows line 2
+    assert.equal(t.shown.length, 2);
+    t.tick(80); t.self.handleContinueButtonClick();     // press 2, 80 ms later: meant for line 1
+    await t.flush();
+    t.plays[1].res(1000); await t.flush();          // line 2's voice starts
+    assert.equal(t.shown.length, 2, 'line 2 is not skipped');
+    assert.equal(t.armed.length, 2, 'line 2 armed its own advance');
+    t.tick(400); t.self.handleContinueButtonClick();    // a deliberate press later does skip it
+    assert.equal(t.shown.length, 3);
+}));
+
+test('a Skip pressed while the voice is loading advances at once, cuts the voice and skips exactly one line', () => realFlow(async (t) => {
+    t.start(); await t.flush();
+    assert.equal(t.plays.length, 1, 'line 1 voice requested');
+    t.tick(500); t.self.handleContinueButtonClick();    // play() still pending
+    await t.flush();
+    assert.equal(t.shown.length, 2, 'advanced before play() resolved');
+    assert.ok(t.stops.length >= 1, 'the voice was stopped');
+    assert.equal(t.plays[0].opts.cancelled(), true, 'a clip still loading is dropped unplayed');
+    t.plays[0].res(null); await t.flush();            // the stale load finishes
+    assert.equal(t.shown.length, 2, 'the stale flow advances nothing more');
+    t.plays[1].res(1000); await t.flush();
+    assert.equal(t.shown.length, 2, 'line 2 is not skipped');
+    assert.equal(t.armed.length, 1, 'line 2 armed its own advance');
+}));
+
+test('a flow made stale by a newer line returns without using up a skip or running its callback', () => realFlow(async (t) => {
+    t.start(); await t.flush();                        // line 1 waiting on play()
+    t.self.pendingContinueCallback = null;
+    t.self.displayDialogueBlocksSequentially([{ speaker: 'n', text: 'jump\nmore' }], {}, 0, 0, '');   // a knot jump shows another line
+    await t.flush();
+    t.tick(500); t.self.handleContinueButtonClick();    // press aimed at the jumped-to line
+    t.plays[0].res(1000); await t.flush();            // the old flow wakes up
+    assert.ok(!t.shown.includes('one\ntwo'), 'the old flow showed nothing');
+}));
+
+test('a held Space is one press: repeats neither close the chat nor reach the player', () => {
+    const onKey = method('onChatKeydown');
+    const c = { gameState: { isActive: true }, calls: 0, ui: { getChoiceButtons: () => [] }, handleContinueButtonClick() { c.calls++; } };
+    const ev = (repeat) => { const r = { key: ' ', code: 'Space', repeat, target: { tagName: 'DIV' }, stopped: 0, prevented: 0 }; r.preventDefault = () => r.prevented++; r.stopPropagation = () => r.stopped++; return r; };
+    const a = ev(false), b = ev(true);
+    onKey.call(c, a); onKey.call(c, b);
+    assert.equal(c.calls, 1);
+    assert.deepEqual([b.prevented, b.stopped], [1, 1], 'the repeat is still swallowed');
 });
 
 // ---- the final line ----

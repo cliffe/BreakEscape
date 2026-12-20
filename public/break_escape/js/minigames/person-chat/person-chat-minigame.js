@@ -31,6 +31,7 @@ import { displayDashes } from '../../utils/display-dashes.js';
 
 // Auto-advance timing: readingTimeMs()/advanceDelayMs() in dialogue-pacing.js; this is only the scheduleDialogueAdvance default
 const DIALOGUE_AUTO_ADVANCE_DELAY = 5000; // Default delay in milliseconds for new dialogue text (5 seconds)
+const LINE_PRESS_GUARD_MS = 280; // A Skip/Space this soon after a line appears is ignored (it was for the line before)
 const DIALOGUE_END_DELAY = 1000; // Delay in milliseconds for ending conversations (1 second)
 
 export class PersonChatMinigame extends MinigameScene {
@@ -106,6 +107,8 @@ export class PersonChatMinigame extends MinigameScene {
         this._lineSeq = 0; // One per line shown by displayDialogueBlocksSequentially
         this._awaitingAdvanceSeq = null; // The line that is shown but not yet scheduled to advance
         this._skipQueuedFor = null; // A Skip pressed on that line before it was scheduled
+        this._lineShownAt = 0; // When that line went up: a press this soon after is for the line before it
+        this._skipWake = null; // Resolves the line's voice wait when a Skip is queued against it
         this._conversationOverAt = 0; // When the final "Conversation ended" line went up (0 = not up)
         this.isProcessingDialogue = false; // PHASE 0: State locking to prevent race conditions during dialogue advancement
         this.pendingKnotJump = null; // Knot to jump to after current dialogue sequence completes
@@ -345,6 +348,8 @@ export class PersonChatMinigame extends MinigameScene {
             if (e.key === ' ' || e.code === 'Space') {
                 e.preventDefault();
                 e.stopPropagation();
+                // A held Space is one press: it must not close the chat, nor reach player.js and jump
+                if (e.repeat) return;
                 // With choices on screen (a confirm, a hand-in) Space picks nothing and closes nothing:
                 // a choice is a click or a number key. It still cuts a voice line short (PQ S8 U2)
                 if (this.ui.getChoiceButtons().length > 0) {
@@ -443,6 +448,10 @@ export class PersonChatMinigame extends MinigameScene {
             return;
         }
 
+        // A press this soon after a line appeared was meant for the line before it (a double
+        // tap, or a press landing as the auto-advance fired): it must not skip a line unseen
+        if (Date.now() - this._lineShownAt < LINE_PRESS_GUARD_MS) return;
+
         // Stop TTS for the current line
         if (this.ttsManager) this.ttsManager.stop();
 
@@ -461,6 +470,10 @@ export class PersonChatMinigame extends MinigameScene {
             // The line is up but its advance is not scheduled yet (voice still loading):
             // remember the Skip for scheduleDialogueAdvance.
             this._skipQueuedFor = this._lineSeq;
+            // End the voice wait now; the voice itself is dropped through play()'s cancelled check
+            const wake = this._skipWake;
+            this._skipWake = null;
+            if (wake) wake();
         }
     }
 
@@ -2043,7 +2056,9 @@ export class PersonChatMinigame extends MinigameScene {
             block.narratorCharacter || null // narratorCharacter
         );
         this._lineSeq++;
-        this._awaitingAdvanceSeq = this._lineSeq;
+        const mySeq = this._lineSeq;
+        this._lineShownAt = Date.now();
+        this._awaitingAdvanceSeq = mySeq;
         this._conversationOverAt = 0;
         rememberNpcLine(this.npcId, { text: line, speaker: block.speaker, isNarrator: block.isNarrator });
 
@@ -2080,13 +2095,23 @@ export class PersonChatMinigame extends MinigameScene {
             // per continue(), so the result's tags are this line's (TtsLineExtractor agrees).
             const delivery = deliveryFromTags(originalResult?.tags);
             // Voice starts when the session-resume overlay closes, not under it
+            // Every await below ends with a check that this flow still owns the line: a knot jump
+            // or a newer display leaves it stale, and it must not use up a skip or run its callback
+            const skipped = new Promise(resolve => { this._skipWake = resolve; });
             await whenSessionOverlayClosed();
-            if (this._cleanedUp || !this.ttsManager) return;
-            // A Skip already queued for this line: no voice, the line advances from it
-            const skipQueued = this._skipQueuedFor === this._lineSeq;
-            const audioDuration = skipQueued ? null : await this.ttsManager.play(ttsSpeakerId, ttsText, { delivery });
+            if (this._cleanedUp || !this.ttsManager || this._lineSeq !== mySeq) return;
+            // A Skip queued while the voice loads or plays ends the wait at once; cancelled() drops
+            // the clip if it is still loading, and the press already stopped one that was playing
+            const audioDuration = await Promise.race([
+                this.ttsManager.play(ttsSpeakerId, ttsText, {
+                    delivery,
+                    cancelled: () => this._cleanedUp || this._lineSeq !== mySeq || this._skipQueuedFor === mySeq
+                }),
+                skipped.then(() => null)
+            ]);
             // Closed while the line was playing: nothing may advance from here
-            if (this._cleanedUp) return;
+            if (this._cleanedUp || this._lineSeq !== mySeq) return;
+            this._skipWake = null;
             // Audio length + buffer; null (no key, fetch or load failure) uses the estimate
             advanceDelay = advanceDelayMs(line, audioDuration);
 
