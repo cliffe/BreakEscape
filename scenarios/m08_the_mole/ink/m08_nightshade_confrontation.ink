@@ -100,10 +100,13 @@ Narrator: Root, and the access log. Cryptography Lab terminal 03, the plan open 
 }
 Narrator: Pinned beside it, the door audit. One row ringed in red: 0x47, in at 10:15, out at 11:43.
 Narrator: Nightshade lets you finish. He has read it already.
--> opening
+-> opening.handle
 
 === opening ===
 Agent 0x47 'Nightshade': You found it. Forty-seven minutes on the Portland plan, two days before you deployed. The planning login, my terminal, my mail.
+-> handle
+// R3 slice 3 (m6): a player who read the wall has just had the forty-seven minutes, so the wall route skips the line above.
+= handle
 Agent 0x47 'Nightshade': The handle they stripped off the Portland intercept was mine. I could have scrubbed it years ago.
 // Blind m08 finding 12: the one-option beats "(Say nothing.)" and "(Hold his gaze.)" are gone; the scene runs on.
 { accused_nightshade:
@@ -171,12 +174,7 @@ Agent 0x47 'Nightshade': The handle they stripped off the Portland intercept was
         Agent 0x47 'Nightshade': And you printed the stick. Of course you did. I'd have told you nobody planted it, if you'd asked.
     }
 }
--> the_case
-
-// Blind m08 round 2: the one-option pick "It's over, Nightshade. Tell me why." is gone;
-// his candle line follows his speech directly.
-=== the_case ===
-Agent 0x47 'Nightshade': I stopped hiding what I am. God help me, it felt like honesty.
+// R3 slice 3 (m6): the closing "I stopped hiding what I am" line is cut; the opening runs straight into the first choice.
 -> hub
 
 === hub ===

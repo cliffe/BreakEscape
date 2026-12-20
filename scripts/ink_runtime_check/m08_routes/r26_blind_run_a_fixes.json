@@ -40,7 +40,7 @@
 { "enter": "interrogation_room" },
 { "said": ["[opens nightshade_confrontation"] },
 { "talk": "confront", "picks": ["Read the wall", "What happens to you now", "No deals"] },
-{ "said": ["Behind him the evidence wall is lit", "forty-seven minutes on the Portland plan", "Okafor's evaluation, with the Director's seal", "One row ringed in red", "You found it"] },
+{ "said": ["Behind him the evidence wall is lit", "Okafor's evaluation, with the Director's seal", "One row ringed in red", "The handle they stripped off the Portland intercept"], "notSaid": ["You found it"] },
 { "expect": { "nightshade_arrested": true, "fate_decided": true } },
 { "maxRun": 11 }
 ]

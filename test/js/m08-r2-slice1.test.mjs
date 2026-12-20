@@ -31,7 +31,7 @@ const words = (s) => s.trim().split(/\s+/).length;
 test('ATHENA tell names a planning-access account, not a terminal or a person', { skip }, () => {
     const bark = npc('receptionist_ai').eventMappings.find((m) => m.bark && /courtesy notice/.test(m.bark));
     assert.ok(bark, 'ATHENA tell mapping');
-    assert.equal(bark.bark, 'Agent, a courtesy notice. Your server-room entry has just been read, on a planning-access account.');
+    assert.equal(bark.bark, 'Agent, a courtesy notice. Your server-room entry has been read from a planning-access account.');
     assert.doesNotMatch(bark.bark, /terminal 03|Nightshade|Vector|Phantom/i);
     for (const term of ['route_log_requested === true', 'mole_identified !== true', 'route_log_pulled !== true', 'nightshade_tipped_off !== true']) {
         assert.ok(bark.condition.includes(term), term);
