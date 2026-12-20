@@ -2994,10 +2994,13 @@ export default class NPCManager {
   }
 
   /**
-   * Person room_entered bark whose speaker is no longer in the named room (walkOut, patrol,
-   * hidden is handled separately). Drop, never toast, never owe.
+   * Person room_entered bark that began as a presence fire, whose speaker is no longer in the
+   * named room (walkOut, patrol; hidden is handled separately). Drop, never toast, never owe
+   * for that fire. A person already in another room is not a presence fire: they keep the
+   * off-room toast (#301, README).
    */
-  _presenceSpeakerGone(npcId, npc, eventPattern, config, reaction, life) {
+  _presenceSpeakerGone(npcId, npc, eventPattern, config, reaction, life, presenceRoom = null) {
+    if (!(presenceRoom || life?.presence)) return false;
     if (npc?.npcType !== 'person' || config?.barkOffRoom) return false;
     if (typeof eventPattern !== 'string' || !eventPattern.startsWith('room_entered:')) return false;
     const room = eventPattern.slice('room_entered:'.length);
@@ -3127,6 +3130,7 @@ export default class NPCManager {
    * the once-only commit and release; null for a held state-only run and for no bark.
    */
   _speakMappingBark(npcId, npc, eventPattern, config, eventData, reaction, life, presenceRoom = null) {
+    if (presenceRoom && life) life.presence = presenceRoom;
     if (presenceRoom) this._noteExchangeMember(eventData, presenceRoom, npcId, eventPattern, config);
     // If bark text is provided, show it directly
     if (this.barkSystem && (config.bark || config.message)) {
@@ -3138,7 +3142,7 @@ export default class NPCManager {
 
       const fireBark = (stillValid) => {
         if (this._presenceLapsed(npcId, presenceRoom, eventPattern, reaction, life)) return;
-        if (this._presenceSpeakerGone(npcId, npc, eventPattern, config, reaction, life)) return;
+        if (this._presenceSpeakerGone(npcId, npc, eventPattern, config, reaction, life, presenceRoom)) return;
         // Same room, but the player cannot see or hear the speaker (off camera or beyond chatter's far radius):
         // wait, unshown and unspent, rather than toast from nowhere (MI1, m08 analyst). The due-reaction token is
         // let go: the end question must not wait on a line that may never come.
@@ -3199,7 +3203,7 @@ export default class NPCManager {
       this._delayBark(npcId, config.barkDelay,
         (valid) => {
           if (this._presenceLapsed(npcId, presenceRoom, eventPattern, reaction, life)) return;
-          if (this._presenceSpeakerGone(npcId, npc, eventPattern, config, reaction, life)) return;
+          if (this._presenceSpeakerGone(npcId, npc, eventPattern, config, reaction, life, presenceRoom)) return;
           const go = () => this._showBarkFromKnot(npcId, npc, config.knot, eventPattern, valid, onText, reaction, life,
             this._earshotHooks(npcId, presenceRoom, eventPattern, life));
           // Same earshot wait as the text path; the knot's ink runs only when the line can be heard

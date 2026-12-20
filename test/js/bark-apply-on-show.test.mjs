@@ -652,7 +652,7 @@ test('E7 mixed presence', async () => {
     });
 });
 
-test('E8 NPC walks out during the wait; re-enter: no toast, no bubble', async () => {
+test('E8 NPC walks out during the wait; re-enter with NPC back in hall: bubble', async () => {
     await withPoll(async () => {
         const t = setup({ ...presence, delayMs: 20 });
         view(false);
@@ -666,10 +666,47 @@ test('E8 NPC walks out during the wait; re-enter: no toast, no bubble', async ()
         assert.equal(t.m.triggeredEvents.get(t.key)?.count || 0, 0);
         window.currentPlayerRoom = 'hall';
         window.lastPlayerRoom = 'hall';
+        window.npcBehaviorManager = { getBehavior: () => ({ roomId: 'hall', sprite: { x: 0, y: 0 } }) };
+        t.m.npcs.get('guard').roomId = 'hall';
+        view(true);
         t.fire({});
         await sleep(60);
-        assert.equal(heard(t.sys), 0, 're-enter: no toast');
-        assert.equal(said.length, 0, 're-enter: no bubble');
+        assert.deepEqual(said, [LINE], 're-enter with NPC back: bubble');
+        t.m._cancelDelayedMappings('guard');
+    });
+});
+
+test('E8b NPC still away on re-entry: old off-room toast', async () => {
+    await withPoll(async () => {
+        const t = setup({ ...presence, delayMs: 20 });
+        view(false);
+        t.fire({});
+        await sleep(50);
+        window.npcBehaviorManager = { getBehavior: () => ({ roomId: 'corridor', sprite: { x: 0, y: 0 } }) };
+        t.m.npcs.get('guard').roomId = 'corridor';
+        await sleep(60);
+        assert.equal(t.m.triggeredEvents.get(t.key)?.count || 0, 0);
+        window.currentPlayerRoom = 'hall';
+        window.lastPlayerRoom = 'hall';
+        t.fire({});
+        await sleep(60);
+        assert.equal(heard(t.sys), 1, 'NPC still away: old toast');
+        assert.equal(said.length, 0);
+        t.m._cancelDelayedMappings('guard');
+    });
+});
+
+test('B1 person NPC in another room: room_entered fire still toasts', async () => {
+    await withPoll(async () => {
+        const t = setup({ ...presence, delayMs: 20 });
+        t.m.npcs.get('guard').roomId = 'corridor';
+        window.npcBehaviorManager = { getBehavior: () => ({ roomId: 'corridor', sprite: { x: 0, y: 0 } }) };
+        view(false);
+        t.fire({});
+        await sleep(60);
+        assert.equal(heard(t.sys), 1, 'off-room person keeps the toast');
+        assert.equal(said.length, 0);
+        assert.deepEqual(t.m.exportTriggeredEvents(), { [t.key]: 1 });
         t.m._cancelDelayedMappings('guard');
     });
 });
