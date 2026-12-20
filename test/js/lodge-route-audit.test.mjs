@@ -84,8 +84,8 @@ test('the audit finds the model it expects in eh_lodge', () => {
     assert.deepEqual(result.tampers.both.cold, []);
 });
 
-test('MCI F3: Kwame has no talk route on any cell, so word_out and both hands have no route of his to close', () => {
-    for (const c of result.ix.cells) assert.ok(!c.routes.some((r) => r.via === 'npc' && r.id === 'ded_l_barman'), `${c.id}: no Kwame route`);
+test('MCI F3: Kwame has no talk route on any cell (only the slice-9 card trick on Menon B), so word_out and both hands have no route of his to close', () => {
+    for (const c of result.ix.cells) assert.ok(!c.routes.some((r) => r.via === 'npc' && r.id === 'ded_l_barman' && c.id !== 'lodge_menon_b'), `${c.id}: no Kwame route`);
     const none = A.closures(result.ix).find((c) => c.id === 'none');
     for (const [name, tamper] of Object.entries(result.tampers)) assert.equal(A.makeHand(name, tamper, none).cold.has('ded_l_barman'), false, name);
 });

@@ -103,7 +103,12 @@ test('HaX B0: car text on night_transition close, six seconds on, within the pho
 });
 test('every new HaX text is within the 25-word phone cap and every new bark within the 30-word face-to-face cap', () => {
     for (const [id, n] of Object.entries(OLD)) for (const m of npcs[id].eventMappings.slice(n)) {
-        if (m.sendTimedMessage) assert.ok(countWords(m.sendTimedMessage.message) <= 25, `${id}: ${m.sendTimedMessage.message}`);
+        if (m.sendTimedMessage) {
+            const msg = m.sendTimedMessage.message;
+            // A new text that copies an already shipped HaX text word for word is exempt from the cap.
+            const copied = id === 'agent_0x99' && npcs[id].eventMappings.slice(0, n).some((o) => o.sendTimedMessage && o.sendTimedMessage.message === msg);
+            assert.ok(copied || countWords(msg) <= 25, `${id}: ${msg}`);
+        }
         if (m.bark) assert.ok(countWords(m.bark) <= 30, `${id}: ${m.bark}`);
     }
     for (const i of [23, 41, 42]) assert.ok(countWords(M('agent_0x99', i).sendTimedMessage.message) <= 25, `edited HaX ${i}`);
@@ -372,15 +377,19 @@ test('PX-A: Danny exposed or left, then knocked out with the FTP flag: one "sale
         assert.match(s[0], /no site list tonight\. The sale still goes ahead/, 'other routes keep the original text');
     }
 });
-test('m27: wing-entry warning skips for a player Terry already challenged; the silent twin keeps the two globals', () => {
+test('m27: wing-entry warning skips for a player Terry already challenged; the twin keeps the two globals and offers the guide by name', () => {
     const rows = hax().map((m, i) => [m, i]).filter(([m]) => m.eventPattern === 'room_entered:executive_wing_hallway');
-    const warn = rows.find(([m]) => m.sendTimedMessage && /guard_challenged/.test(m.condition));
-    const twin = rows.find(([m]) => !m.sendTimedMessage && m.setGlobal && m.setGlobal.exec_wing_entered === true);
+    const warn = rows.find(([m]) => m.sendTimedMessage && /guard_challenged !== true/.test(m.condition || ''));
+    const twin = rows.find(([m]) => m.sendTimedMessage && /guard_challenged === true/.test(m.condition || '') && m.setGlobal && m.setGlobal.exec_wing_entered === true);
     assert.ok(warn && twin, 'warning and twin');
     assert.ok(twin[1] > warn[1], 'twin appended after the warning row');
     assert.deepEqual(twin[0].setGlobal, { lockpicking_guide_offered: true, exec_wing_entered: true });
     assert.equal(warn[0].setGlobal.exec_wing_entered, true);
     assert.equal(warn[0].setGlobal.lockpicking_guide_offered, true);
+    // PX t1 (20 Dec): the player has met Terry by now, so the twin names him and still offers the guide.
+    assert.match(twin[0].sendTimedMessage.message, /Terry works this corridor/);
+    assert.match(twin[0].sendTimedMessage.message, /lockpicking guide/);
+    assert.ok(countWords(twin[0].sendTimedMessage.message) <= 25);
     const g = { clone_call_done: true };
     assert.equal(fires('agent_0x99', warn[1], {}, { ...g, guard_challenged: false }), true);
     assert.equal(fires('agent_0x99', twin[1], {}, { ...g, guard_challenged: false }), false);

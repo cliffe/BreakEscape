@@ -1,0 +1,13 @@
+{
+  "key": "ad0e70eedc835ca000e5d1614f82cc6f",
+  "npc": "satoshi_nakamoto",
+  "text": "You've seen enough of my exchange to guess. HashChain is ENTROPY's bank. Every cell.",
+  "voice": "Umbriel",
+  "style": "Charismatic ideologue and exchange founder in his early forties, entirely unrepentant. Speak with a consistent American West Coast (San Francisco) accent throughout — do not shift to any other accent. Warm, mid-low pitch; calm, unhurried pace. Faintly amused, as if the conversation is going exactly the way he expected.",
+  "language": "en-US",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m06_follow_the_money",
+  "source": "generate",
+  "generated": "2026-12-20",
+  "recorded_at": "2026-12-20T12:44:21Z"
+}

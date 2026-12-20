@@ -490,6 +490,25 @@ test('a missing tileset texture draws the door flat (decision step) and buildWal
     } finally { console.error = savedError; }
 });
 
+test('slopedDecisionFor: sloped textures present gives sloped; a missing leaf or square sheet gives flat with a warning', () => {
+    const cases = [['sd2', null], ['sd2', 'door_sd2_square'], ['sd2', 'door_sd2_leaf'],
+        ['eh_lodge_light_sd2', null], ['eh_lodge_light_sd2', 'door_sd2_square_light']];
+    for (const [style, missingKey] of cases) {
+        warnings.length = 0;
+        const w = buildWorld(PAIR, [], style);
+        w.scene.textures.exists = (k) => k !== missingKey;
+        w.add('a'); w.add('b');
+        const sloped = sides('a').every(s => s.doorProperties.sloped === true);
+        if (missingKey === null) {
+            assert.ok(sloped, 'textures present: sloped as before');
+            assert.equal(warnings.length, 0, warnings.join('|'));
+        } else {
+            assert.ok(sides('a').every(s => s.doorProperties.sloped !== true), `${missingKey} missing: flat`);
+            assert.ok(warnings.some(x => x.includes(`'${missingKey}' is not loaded`) && /draws flat/.test(x)), warnings.join('|'));
+        }
+    }
+});
+
 test('a failed wall cut leaves no stray square and no canvas, and a retry builds exactly one set', () => {
     const w = buildWorld(PAIR, ['a', 'b']);
     const realDraw = w.scene.textures.createCanvas;

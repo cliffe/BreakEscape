@@ -66,5 +66,29 @@ module BreakEscape
         assert_equal DeductionDealer.cell_state(deal, 'ded_l_quayle', 'O') == :mark, byline.include?('as a handle'), "seed #{seed} byline: #{byline}"
       end
     end
+
+    test 'every deal writes Gwen\'s hatch printout from Oduya\'s own O value' do
+      (1..120).each do |seed|
+        data = dealt(seed)
+        deal = data.dig('social', 'deduction', 'roleSets', 'dealt')
+        printout = DeductionDealer.find_by_id(data, 'lodge_hatch_printout', skip: nil)['text']
+        state = DeductionDealer.cell_state(deal, 'ded_l_oduya', 'O')
+        assert_equal state == :mark, printout.include?('under a handle'), "seed #{seed} printout: #{printout}"
+        assert_equal state != :mark, printout.include?('her own name'), "seed #{seed} printout: #{printout}"
+        assert_no_match(/Quayle|Menon|Ravi|Wrona|Hargreaves|Mei Lin/, printout)
+      end
+    end
+
+    test 'every deal writes Kwame\'s card from Menon\'s own B value' do
+      (1..120).each do |seed|
+        data = dealt(seed)
+        deal = data.dig('social', 'deduction', 'roleSets', 'dealt')
+        card = DeductionDealer.find_by_id(data, 'lodge_kwame_menon_card', skip: nil)['text']
+        state = DeductionDealer.cell_state(deal, 'ded_l_menon', 'B')
+        assert_equal state == :mark, card.include?('Codex leaf'), "seed #{seed} card: #{card}"
+        assert_equal state != :mark, card.include?('hip flask'), "seed #{seed} card: #{card}"
+        assert_no_match(/Quayle|Oduya|Wrona|Hargreaves|Mei Lin/, card)
+      end
+    end
   end
 end
