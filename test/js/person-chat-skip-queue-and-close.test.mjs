@@ -186,12 +186,37 @@ test('a Skip pressed while the voice is loading advances at once, cuts the voice
     await t.flush();
     assert.equal(t.shown.length, 2, 'advanced before play() resolved');
     assert.ok(t.stops.length >= 1, 'the voice was stopped');
-    assert.equal(t.plays[0].opts.cancelled(), true, 'a clip still loading is dropped unplayed');
+    assert.equal(t.plays[0].opts.cancelled(), true, 'a clip still loading is dropped unplayed (read after the schedule ran)');
     t.plays[0].res(null); await t.flush();            // the stale load finishes
     assert.equal(t.shown.length, 2, 'the stale flow advances nothing more');
     t.plays[1].res(1000); await t.flush();
     assert.equal(t.shown.length, 2, 'line 2 is not skipped');
     assert.equal(t.armed.length, 1, 'line 2 armed its own advance');
+}));
+
+test('a Skip on a voiced last line keeps its late-loading voice silent after the advance runs into choices', () => realFlow(async (t) => {
+    t.self.displayDialogueBlocksSequentially = PersonChatMinigame.prototype.displayDialogueBlocksSequentially;
+    const blocks = [{ speaker: 'n', text: 'only' }];
+    t.self.showCurrentDialogue = () => {};
+    let choicesShown = 0;
+    // the continuation after the last line shows choices: _lineSeq does not change
+    const real = t.self.displayDialogueBlocksSequentially;
+    t.self.displayDialogueBlocksSequentially = function (b, r, bi, li, acc) {
+        if (li >= 1) { choicesShown++; return; }
+        return real.call(this, b, r, bi, li, acc);
+    };
+    t.self.displayDialogueBlocksSequentially(blocks, {}, 0, 0, '');
+    await t.flush();
+    assert.equal(t.plays.length, 1, 'the last line asked for its voice');
+    const seq = t.self._lineSeq;
+    t.tick(500); t.self.handleContinueButtonClick();    // Skip while the fetch is pending
+    await t.flush();
+    assert.equal(choicesShown, 1, 'the advance ran into the choices');
+    assert.equal(t.self._lineSeq, seq, 'the choices left _lineSeq unchanged');
+    // the fetch finishes: play() would now start audio, and asks cancelled() first
+    assert.equal(t.plays[0].opts.cancelled(), true, 'the skipped line stays silent');
+    t.plays[0].res(1000); await t.flush();
+    assert.equal(choicesShown, 1, 'nothing advances twice');
 }));
 
 test('a flow made stale by a newer line returns without using up a skip or running its callback', () => realFlow(async (t) => {

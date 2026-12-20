@@ -2097,7 +2097,8 @@ export class PersonChatMinigame extends MinigameScene {
             // Voice starts when the session-resume overlay closes, not under it
             // Every await below ends with a check that this flow still owns the line: a knot jump
             // or a newer display leaves it stale, and it must not use up a skip or run its callback
-            const skipped = new Promise(resolve => { this._skipWake = resolve; });
+            let wasSkipped = false; // set by this line's own Skip; never cleared, so a late-loading clip stays silent
+            const skipped = new Promise(resolve => { this._skipWake = () => { wasSkipped = true; resolve(); }; });
             await whenSessionOverlayClosed();
             if (this._cleanedUp || !this.ttsManager || this._lineSeq !== mySeq) return;
             // A Skip queued while the voice loads or plays ends the wait at once; cancelled() drops
@@ -2105,7 +2106,7 @@ export class PersonChatMinigame extends MinigameScene {
             const audioDuration = await Promise.race([
                 this.ttsManager.play(ttsSpeakerId, ttsText, {
                     delivery,
-                    cancelled: () => this._cleanedUp || this._lineSeq !== mySeq || this._skipQueuedFor === mySeq
+                    cancelled: () => this._cleanedUp || this._lineSeq !== mySeq || this._skipQueuedFor === mySeq || wasSkipped
                 }),
                 skipped.then(() => null)
             ]);
