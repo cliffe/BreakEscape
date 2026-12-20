@@ -20,11 +20,11 @@ function npcMappings(npcId) {
 }
 
 test('combat.respawnCheckpoint is a list: the power room gated by ko_power_passed, then the core gated by wren_fight_lost (last wins)', () => {
-    assert.match(ERB, /"combat": \{ "respawnCheckpoint": \[ \{ "room": "power_room", "x": 3.5, "y": 3, "whenGlobal": "ko_power_passed" \}, \{ "room": "core", "x": 2.5, "y": 3.5, "whenGlobal": "wren_fight_lost" \} \] \}/);
+    assert.match(ERB, /"combat": \{ "respawnCheckpoint": \[ \{ "room": "power_room", "x": 3.5, "y": 3, "whenGlobal": "ko_power_passed" \}, \{ "room": "core", "x": 3.5, "y": 3.5, "whenGlobal": "wren_fight_lost" \} \] \}/);
     assert.match(ERB, /"ko_power_passed": false,/);
     assert.match(ERB, /"wren_fight_lost": false,/);
     // The engine picks the last entry whose global holds, so a KO after the WREN loss wakes in the core.
-    const spec = [{ room: 'power_room', x: 3.5, y: 3, whenGlobal: 'ko_power_passed' }, { room: 'core', x: 2.5, y: 3.5, whenGlobal: 'wren_fight_lost' }];
+    const spec = [{ room: 'power_room', x: 3.5, y: 3, whenGlobal: 'ko_power_passed' }, { room: 'core', x: 3.5, y: 3.5, whenGlobal: 'wren_fight_lost' }];
     const scenario = { combat: { respawnCheckpoint: spec }, rooms: { power_room: {}, core: {} } };
     assert.equal(respawnCheckpointFor(scenario, { ko_power_passed: true, wren_fight_lost: false }, true).room, 'power_room');
     assert.equal(respawnCheckpointFor(scenario, { ko_power_passed: true, wren_fight_lost: true }, true).room, 'core');

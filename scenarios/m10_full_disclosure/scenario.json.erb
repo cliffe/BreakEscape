@@ -1364,7 +1364,7 @@ end
   "startRoom": "forward_post",
   <%# KO wake tile (3.5, 3): 1.8+ tiles from quintero_pr (2, 4) and voltage_power (5, 4), clear of the west switchgear and the back-wall fixtures, 3.5 tiles from the west door. %>
   <%# After losing to WREN (wren_fight_lost) a KO wakes the player in the core, west side (2.5, 3.5), 5+ tiles from Kowalczyk at (8, 5-6) and Tesseract at (6, 4). The last entry whose whenGlobal holds wins, so this one is listed last. %>
-  "combat": { "respawnCheckpoint": [ { "room": "power_room", "x": 3.5, "y": 3, "whenGlobal": "ko_power_passed" }, { "room": "core", "x": 2.5, "y": 3.5, "whenGlobal": "wren_fight_lost" } ] },
+  "combat": { "respawnCheckpoint": [ { "room": "power_room", "x": 3.5, "y": 3, "whenGlobal": "ko_power_passed" }, { "room": "core", "x": 3.5, "y": 3.5, "whenGlobal": "wren_fight_lost" } ] },
   "officePresets": true,
   "roomTone": true,
   "roomToneTypes": { "room_m10_hall": "server", "room_m10_power": "server" },
@@ -2140,7 +2140,7 @@ end
             { "eventPattern": "global_variable_changed:sleeper_closed", "condition": "value === true", "onceOnly": true, "skipTask": "name_the_sleeper" },
             { "eventPattern": "global_variable_changed:sleeper_closed", "condition": "value === true", "onceOnly": true, "skipTask": "check_the_alibis" },
 <%# PX-M4 (a): Ghost stopping sale frees the console for Zero Day's share. Delay clears the existing Ghost-handset text. Appended last. %>
-            { "eventPattern": "conversation_closed:ghost_phone", "condition": "globalVars.ghost_sale === 'stopped' && globalVars.head_start_out === '' && globalVars.share_zero_day === 'live' && !globalVars.hax_jammed", "onceOnly": true, "setGlobal": { "hax_lock_rule_told": true }, "sendTimedMessage": { "delay": 1500, "message": "Ghost's stopped selling. The console's free for Zero Day's share. Their head start goes at four, or the moment that lock opens. Workshop stair next.", "skipIfGlobal": "hax_jammed" } },
+            { "eventPattern": "conversation_closed:ghost_phone", "condition": "globalVars.ghost_sale === 'stopped' && globalVars.head_start_out === '' && globalVars.share_zero_day === 'live' && !globalVars.hax_jammed", "onceOnly": true, "setGlobal": { "hax_lock_rule_told": true }, "sendTimedMessage": { "delay": 1500, "message": "Ghost's stopped selling. The console's free for Zero Day's share. Their head start goes at four, or the moment you open the outer lock. Workshop stair next.", "skipIfGlobal": "hax_jammed" } },
 <%# PX-M4 (a): the outer-lock warning now lands on hall entry (flag 2's copy above is retired in place). Twin on flag 2 if the player is already in the hall. Appended last. %>
             { "eventPattern": "room_entered:server_hall", "condition": "globalVars.flag2_submitted === true && !globalVars.hax_lock_rule_told && !globalVars.hax_jammed", "onceOnly": true, "sendTimedMessage": { "delay": 4500, "message": "Their head start is set for four. It actually goes the moment you open the outer lock.", "skipIfGlobal": "hax_jammed" } },
             { "eventPattern": "global_variable_changed:flag2_submitted", "condition": "value === true && globalVars.server_hall_entered === true && !globalVars.hax_lock_rule_told && !globalVars.hax_jammed", "onceOnly": true, "sendTimedMessage": { "delay": 4500, "message": "Their head start is set for four. It actually goes the moment you open the outer lock.", "skipIfGlobal": "hax_jammed" } },
