@@ -69,6 +69,11 @@ export function exitHoldMs(mark, now, floorMs) {
     const left = mark && Number.isFinite(mark.deadline) ? mark.deadline - now : 0;
     return Math.round(Math.min(Math.max(floorMs, left), Math.max(floorMs, EXIT_READ_MAX_MS)));
 }
+/** Index of a batch's last non-blank line (the exit line whose clip a press hangs up), or -1. */
+export function lastSpokenIndex(messages) {
+    for (let i = (messages?.length || 0) - 1; i >= 0; i--) if (String(messages[i] ?? '').trim()) return i;
+    return -1;
+}
 /** Sweep item 10: while a terminal-look call's last clip is still playing, poll this often, up to the cap. */
 const TERMINAL_CLIP_POLL_MS = 200;
 const TERMINAL_CLIP_WAIT_CAP_MS = 8000;
@@ -1153,6 +1158,7 @@ export class PhoneChatMinigame extends MinigameScene {
         this._setRepliesCue(lastResult, accumulatedTags);
 
         // Display accumulated NPC messages one at a time with typing indicator.
+        const exitLineAt = this._exitHoldsAfter(accumulatedTags) ? lastSpokenIndex(accumulatedMessages) : -1;
         for (let i = 0; i < accumulatedMessages.length; i++) {
             const message = accumulatedMessages[i];
             if (!message.trim()) { this._runLineTags(filed[i], npcId, conversation); continue; }
@@ -1162,7 +1168,7 @@ export class PhoneChatMinigame extends MinigameScene {
                 ? 0
                 : this._scaledPause(TYPING_DELAY_MS);
             if (this.params?.ringerCall) this._ringerFirstLineShown = true;
-            if (!(await this._showStoryLine(message, typingWait, deliveries?.[i] || null))) {
+            if (!(await this._showStoryLine(message, typingWait, deliveries?.[i] || null, { exitLine: i === exitLineAt }))) {
                 this._applyLineTags(laterTags(i), npcId, conversation);   // closed: the unshown lines' tags still run
                 this._resetSkip(batch);
                 return;
@@ -1253,6 +1259,7 @@ export class PhoneChatMinigame extends MinigameScene {
      */
     _beginBatch() {
         this._exitReadMark = null;   // the read floor counts only this batch's lines
+        this._exitTapClose = false;   // a hang-up press belongs to the batch it was made in
         this._resetSkip();
         return this._skipBatch;
     }
@@ -1465,7 +1472,7 @@ export class PhoneChatMinigame extends MinigameScene {
      * @param {string|null} [delivery] - the line's #delivery: note, spoken on a voiced call
      * @returns {Promise<boolean>} false if the conversation was closed meanwhile
      */
-    async _showStoryLine(raw, typingDelayMs, delivery = null) {
+    async _showStoryLine(raw, typingDelayMs, delivery = null, { exitLine = false } = {}) {
         // A thread closed (or swapped for another contact) during the await is no longer
         // this typeout's: its untyped lines were flushed to the right history on close
         const run = this._typeoutRun;
@@ -1510,16 +1517,24 @@ export class PhoneChatMinigame extends MinigameScene {
         // Typed into the open thread, so already read (else the badge sticks after closing)
         this.history.addMessage(line.type, line.text, { read: true });
         if (line.type !== 'player') this._markLineTyped(line.text);   // read floor for #exit_conversation
-        if (together) {
-            // In the history now: off the pending list while the clip finishes, as _speakCallLine does
-            const pending = this._pendingNpcMessages;
-            const mine = pending && pending[0] === raw.trim() ? pending.shift() : null;
-            await clip;
-            if (mine !== null && stillOurs() && this._pendingNpcMessages === pending) pending.unshift(mine);
-        } else if (speaks) {
-            // A voiced call speaks the line now and the next one waits for it (F17). Already
-            // in the history, so a close mid-line must not flush it again: always true here.
-            await this._speakCallLine(line, raw, { delivery });
+        // The last line before a holding #exit_conversation has typed: a press during its clip hangs up
+        // (typing is over, so the first press no longer only finishes the typeout)
+        const exitClip = exitLine && (together || speaks);
+        if (exitClip) this._armExitClipPress();
+        try {
+            if (together) {
+                // In the history now: off the pending list while the clip finishes, as _speakCallLine does
+                const pending = this._pendingNpcMessages;
+                const mine = pending && pending[0] === raw.trim() ? pending.shift() : null;
+                await clip;
+                if (mine !== null && stillOurs() && this._pendingNpcMessages === pending) pending.unshift(mine);
+            } else if (speaks) {
+                // A voiced call speaks the line now and the next one waits for it (F17). Already
+                // in the history, so a close mid-line must not flush it again: always true here.
+                await this._speakCallLine(line, raw, { delivery });
+            }
+        } finally {
+            if (exitClip) this._disarmExitClipPress();
         }
         return true;
     }
@@ -2249,10 +2264,12 @@ export class PhoneChatMinigame extends MinigameScene {
         // Display accumulated NPC messages one at a time with typing indicator.
         this._setBatchBudget(accumulatedMessages, TYPING_DELAY_MS, INTER_MESSAGE_MS);
         this._setRepliesCue(lastResult, accumulatedTags);
+        const exitLineAt = this._exitHoldsAfter(accumulatedTags, { afterChoice: true }) ? lastSpokenIndex(accumulatedMessages) : -1;
         for (let i = 0; i < accumulatedMessages.length; i++) {
             const message = accumulatedMessages[i];
             if (!message.trim()) { this._runLineTags(lineTags[i], npcId, conversation); continue; }
-            if (!(await this._showStoryLine(message, this._scaledPause(TYPING_DELAY_MS), accumulatedDeliveries[i] || null))) {
+            if (!(await this._showStoryLine(message, this._scaledPause(TYPING_DELAY_MS), accumulatedDeliveries[i] || null,
+                { exitLine: i === exitLineAt }))) {
                 this._applyLineTags(laterTags(i), npcId, conversation);   // closed: the unshown lines' tags still run
                 this._resetSkip(batch);
                 return;
@@ -2851,7 +2868,9 @@ export class PhoneChatMinigame extends MinigameScene {
             // #exit_conversation ran, so the last line of every Architect call showed for under 50 ms
             // (M6 R1 M2). Hold a read beat before closing; where the last clip is still playing, let it
             // finish first (the read beat then covers the unvoiced narration after it).
-            this._armCallCloseNow({ click: false });   // End / back / Esc close at once, even while the clip plays
+            // End / back / Esc close at once, even while the clip plays; on #exit_conversation a tap,
+            // click, Enter or Space does too (the story's end keeps its plain read beat)
+            this._armCallCloseNow({ click: !!this._exitReadFloor });
             const closeAfterBeat = () => {
                 this._callVoice?.stop();
                 // On #exit_conversation the beat runs until the last line can be read, and a click on the
@@ -2889,35 +2908,34 @@ export class PhoneChatMinigame extends MinigameScene {
      * Keep the phone open for `holdMs` so the NPC's last line can be read, then close. A click on the
      * phone panel or Enter/Space/Escape closes at once. The X button is separate and unchanged.
      * Stopping the clip on close is safe: `_callVoice.stop()` is a no-op when nothing plays.
+     * A press during the exit line's clip (_armExitClipPress) already asked to hang up: close now.
      */
     _holdCallOpenThenClose(holdMs) {
         const finish = this._armCallCloseNow({ click: true });
+        if (this._exitTapClose) { finish(); return; }
         this._callHoldTimer = setTimeout(finish, holdMs);
-        const onKey = (e) => {
-            if (!e || e.repeat) return;   // a held key must not close it early (as for Esc)
-            if (!(e.key === 'Enter' || e.key === ' ' || e.key === 'Escape')) return;
-            // Only keys meant for this phone: not typing elsewhere, not another window's keys
-            const t = e.target;
-            // No element focused (the usual case in play) puts the key on body/html, which counts as ours
-            const noFocus = t === document.body || t === document.documentElement;
-            if (!t || !(noFocus || this.container?.contains?.(t))) return;
-            if (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/i.test(t.tagName || '')) return;
-            e.preventDefault?.();
-            e.stopPropagation?.();
-            finish();
-        };
-        document.addEventListener('keydown', onKey, true);
-        const off = this._callHoldOff;
-        this._callHoldOff = () => {
-            off?.();
-            document.removeEventListener('keydown', onKey, true);
-        };
+    }
+
+    /**
+     * Enter, Space or Escape meant for this phone (not a repeat, not typing in a field, not another
+     * window's keys). Used by the self-close hold and the exit line's clip.
+     */
+    _isHangUpKey(e) {
+        if (!e || e.repeat) return false;   // a held key must not close it early (as for Esc)
+        if (!(e.key === 'Enter' || e.key === ' ' || e.key === 'Escape')) return false;
+        const t = e.target;
+        // No element focused (the usual case in play) puts the key on body/html, which counts as ours
+        const noFocus = t === document.body || t === document.documentElement;
+        if (!t || !(noFocus || this.container?.contains?.(t))) return false;
+        if (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/i.test(t.tagName || '')) return false;
+        return true;
     }
 
     /**
      * Arm "close the phone now" for a self-closing call: End / back arrow / Esc (closeConversation) call
-     * `_callCloseNow` while the call waits for its last clip or sits in the hold. With `click`, a click on
-     * the phone panel does the same. Returns the closure, which is safe to call twice.
+     * `_callCloseNow` while the call waits for its last clip or sits in the hold. With `click`, a click
+     * (tap) on the phone panel and Enter/Space/Escape do the same, and the "hang up" hint shows.
+     * Returns the closure, which is safe to call twice.
      */
     _armCallCloseNow({ click = false } = {}) {
         this._clearCallHold();
@@ -2930,10 +2948,77 @@ export class PhoneChatMinigame extends MinigameScene {
         const target = this.container;
         if (click) {
             const onClick = (e) => { e?.stopPropagation?.(); finish(); };
+            const onKey = (e) => {
+                if (!this._isHangUpKey(e)) return;
+                e.preventDefault?.();
+                e.stopPropagation?.();
+                finish();
+            };
             target?.addEventListener?.('click', onClick, true);
-            this._callHoldOff = () => target?.removeEventListener?.('click', onClick, true);
+            document.addEventListener('keydown', onKey, true);
+            this._callHoldOff = () => {
+                target?.removeEventListener?.('click', onClick, true);
+                document.removeEventListener('keydown', onKey, true);
+            };
+            this._showHangUpHint(true);
         }
         return finish;
+    }
+
+    /**
+     * The exit line has typed and its clip is about to play, on a call that will hold after it
+     * (_exitHoldsAfter): a tap, click, Enter, Space or Escape now means "hang up", not "skip the clip".
+     * The press stops the clip (the line's speak() returns at once) and sets `_exitTapClose`, so the
+     * exit tail that runs next closes with no hold (_holdCallOpenThenClose). Disarmed when the clip ends
+     * (_showStoryLine), by _clearCallHold (any arm, cleanup) and on the press itself.
+     */
+    _armExitClipPress() {
+        this._disarmExitClipPress();
+        const target = this.container;
+        const press = (e) => {
+            e?.preventDefault?.();
+            e?.stopPropagation?.();
+            this._exitTapClose = true;
+            this._disarmExitClipPress();
+            this._callVoice?.stop();
+        };
+        const onClick = (e) => press(e);
+        const onKey = (e) => { if (this._isHangUpKey(e)) press(e); };
+        target?.addEventListener?.('click', onClick, true);
+        document.addEventListener('keydown', onKey, true);
+        this._exitClipOff = () => {
+            target?.removeEventListener?.('click', onClick, true);
+            document.removeEventListener('keydown', onKey, true);
+        };
+        this._showHangUpHint(true);
+    }
+
+    _disarmExitClipPress() {
+        if (!this._exitClipOff) return;
+        this._exitClipOff();
+        this._exitClipOff = null;
+        // the hold that follows shows it again; a batch that does not hold (a diverted exit) must not keep it
+        if (!this._callHoldOff) this._showHangUpHint(false);
+    }
+
+    _showHangUpHint(on) {
+        if (!on && !this._hangUpHintShown) return;
+        this._hangUpHintShown = !!on;
+        this.ui?.setHangUpHint?.(!!on);
+    }
+
+    /**
+     * Will this batch's #exit_conversation hold the call open after its last line (so a press during
+     * that line's clip should hang up)? Ringer calls always; after a choice, a voiced call that is
+     * not a pretext call too (_holdVoicedCallExit). Not when the batch dials, looks up or opens a
+     * minigame instead (those run before the exit check).
+     */
+    _exitHoldsAfter(tags, { afterChoice = false } = {}) {
+        const list = (tags || []).map(t => String(t));
+        if (!list.some(t => t.includes('exit_conversation'))) return false;
+        if (list.some(t => /place_call|lookup\s*:|trigger_minigame|helpdesk_request/i.test(t))) return false;
+        if (this.params?.ringerCall) return true;
+        return afterChoice && isVoicedCall(this.params) && !this._pretext;
     }
 
     _clearCallHold() {
@@ -2941,6 +3026,8 @@ export class PhoneChatMinigame extends MinigameScene {
         if (this._terminalClipTimer) { clearTimeout(this._terminalClipTimer); this._terminalClipTimer = null; }
         if (this._terminalReadTimer) { clearTimeout(this._terminalReadTimer); this._terminalReadTimer = null; }
         if (this._callHoldOff) { this._callHoldOff(); this._callHoldOff = null; }
+        if (this._exitClipOff) { this._exitClipOff(); this._exitClipOff = null; }
+        this._showHangUpHint(false);
         this._callCloseNow = null;
     }
 

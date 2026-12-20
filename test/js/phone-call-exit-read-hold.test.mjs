@@ -47,7 +47,7 @@ function noop() {}
 `;
 const src = readFileSync(join(chat, 'phone-chat-minigame.js'), 'utf8').replace(/^import [\s\S]*?;\s*$/gm, '');
 const mod = await import(dataUrl(header + src));
-const { PhoneChatMinigame, exitLineReadMs, exitHoldMs, EXIT_READ_MAX_MS } = mod;
+const { PhoneChatMinigame, exitLineReadMs, exitHoldMs, EXIT_READ_MAX_MS, lastSpokenIndex } = mod;
 
 const VERDICT = "That doesn't match our records. I'm not resetting anything, and I'm noting this call.";
 
@@ -87,6 +87,16 @@ function minigame(c, { look = 'handset', voiced = true, ringer = true, playing =
         contains: () => false
     };
     state.tap = () => { for (const fn of [...clicks]) fn({ stopPropagation() {} }); };
+    state.clicks = clicks;
+    // A tap as the browser delivers it: the phone's capture listeners first, then (unless one stopped
+    // it) the thread's own click handler (`thread`: the typeout / clip skip press)
+    state.tapThrough = (thread) => {
+        let stopped = false;
+        const e = { stopPropagation() { stopped = true; }, preventDefault() {} };
+        for (const fn of [...clicks]) fn(e);
+        if (!stopped) thread?.(e);
+        return stopped;
+    };
     i.complete = (v) => { state.completed.push(v); i.gameState.isActive = false; };
     i.ui = { showCallEnded: () => look === 'handset', syncPanelButtons() {}, showContactList() {} };
     i._callVoice = { stop() { state.playing = false; }, skip() { state.playing = false; }, tts: { isPlaying: () => state.playing } };
@@ -304,7 +314,13 @@ function pressKey(key, target = globalThis.document.body) {
  * Drive the real handleChoice with stubs only at the edges (ink, the UI, the typeout). `line` is the NPC
  * line the exit batch shows (null: a silent exit choice); `choice` is the button text.
  */
-async function takeExitChoice(c, { ringer = false, voiced = true, pretext = false, line = VERDICT, choice = '[Right.]',
+async function takeExitChoice(c, opts = {}) {
+    const { i, state } = setupExitChoice(c, opts);
+    await i.handleChoice(0);
+    return { i, state };
+}
+
+function setupExitChoice(c, { ringer = false, voiced = true, pretext = false, line = VERDICT, choice = '[Right.]',
     look = 'handset', playing = false, stub = false } = {}) {
     const { i, state } = minigame(c, { look, voiced, ringer, playing });
     state.closed = 0;
@@ -328,7 +344,6 @@ async function takeExitChoice(c, { ringer = false, voiced = true, pretext = fals
     i._stubExitStaysInPhone = () => stub;
     i.closeConversation = () => { state.closed++; };
     i._showStoryLine = async (m) => { i._markLineTyped(m); return true; };
-    await i.handleChoice(0);
     return { i, state };
 }
 
@@ -498,5 +513,195 @@ test('in combat the read floor is skipped: the old floor applies (m6)', () => {
         i._exitRingerCall();
         c.tick(CALL_LAST_LINE_HOLD_MS + 50);
         assert.deepEqual(state.completed, [true], 'closed on the old 1.5 s floor');
+    } finally { delete window.playerInCombat; }
+});
+
+// ---- FIX2 (proof 2): a press during the exit line's clip hangs up; the hold says so ----
+// The real handleChoice and the real _showStoryLine: the line types out (until the typeout finishes or
+// a press skips it), then its clip plays (until it ends or is stopped), then the exit tail runs.
+
+function startVoicedExit(c, opts = {}) {
+    const { i, state } = setupExitChoice(c, opts);
+    delete i._showStoryLine;   // the real one from the prototype
+    state.stops = 0; state.hints = []; state.typing = false; state.threadPresses = 0;
+    let finishTyping = null;
+    Object.assign(i.ui, {
+        showTypingIndicator() {}, hideTypingIndicator() {}, scrollToBottom() {},
+        isTerminalTheme: opts.look === 'terminal',
+        addMessage: () => new Promise((res) => { state.typing = true; finishTyping = () => { state.typing = false; res(true); }; }),
+        isTypewriting: () => state.typing,
+        skipTypewriter: () => { if (!state.typing) return false; finishTyping(); return true; },
+        setHangUpHint: (on) => state.hints.push(on)
+    });
+    state.finishTyping = () => finishTyping?.();
+    state.hintOn = () => state.hints.length > 0 && state.hints[state.hints.length - 1] === true;
+    i._speakCallLine = () => new Promise((res) => {
+        state.playing = true;
+        state.endClip = () => { state.playing = false; state.endClip = null; res(); };
+    });
+    i._callVoice.stop = () => { state.stops++; state.playing = false; state.endClip?.(); };
+    i._callVoice.skip = i._callVoice.stop;
+    Object.defineProperty(i._callVoice, 'active', { get: () => state.playing });
+    state.done = i.handleChoice(0);
+    return { i, state };
+}
+const keydowns = () => docListeners.filter((l) => l.type === 'keydown').length;
+
+test('lastSpokenIndex and _exitHoldsAfter: which line, and which exits hold', () => {
+    assert.equal(lastSpokenIndex(['a', 'b', '  ', '']), 1);
+    assert.equal(lastSpokenIndex(['', ' ']), -1);
+    assert.equal(lastSpokenIndex([]), -1);
+    const c = clock();
+    const r = minigame(c, { ringer: true }).i;
+    assert.equal(r._exitHoldsAfter(['exit_conversation']), true, 'ringer, either path');
+    assert.equal(r._exitHoldsAfter(['speaker:x']), false, 'no exit tag');
+    assert.equal(r._exitHoldsAfter(['exit_conversation', 'place_call:bob']), false, 'dials instead');
+    const v = minigame(c, { ringer: false, voiced: true }).i;
+    assert.equal(v._exitHoldsAfter(['exit_conversation']), false, 'voiced non-ringer: only after a choice');
+    assert.equal(v._exitHoldsAfter(['exit_conversation'], { afterChoice: true }), true);
+    v._pretext = {};
+    assert.equal(v._exitHoldsAfter(['exit_conversation'], { afterChoice: true }), false, 'pretext keeps its own close');
+    const t = minigame(c, { ringer: false, voiced: false }).i;
+    assert.equal(t._exitHoldsAfter(['exit_conversation'], { afterChoice: true }), false, 'text thread closes at once anyway');
+});
+
+test('a tap during the exit line\'s clip hangs up at once and stops the clip (non-ringer, ringer handset, ringer terminal)', async () => {
+    for (const opts of [{}, { ringer: true }, { ringer: true, look: 'terminal' }]) {
+        const c = clock();
+        const { state } = startVoicedExit(c, opts);
+        await flush();
+        state.finishTyping();
+        await flush();
+        assert.equal(state.playing, true, 'the exit clip plays');
+        assert.equal(state.hintOn(), true, 'the hang-up hint is up during the clip');
+        c.tick(1160);   // proof 2's tap: 1.16 s after the line typed, mid-clip
+        const stopped = state.tapThrough(() => { state.threadPresses++; });
+        assert.equal(stopped, true, 'the phone took the tap');
+        assert.equal(state.threadPresses, 0, 'not also counted as a clip skip press');
+        await flush();
+        await state.done;
+        assert.deepEqual(state.completed, [true], `closed at once (${JSON.stringify(opts)})`);
+        assert.equal(state.playing, false, 'the clip stopped');
+        assert.ok(state.stops >= 1, 'stopped through _callVoice.stop');
+        assert.equal(keydowns(), 0, 'key listener removed');
+        assert.equal(state.clicks.length, 0, 'click listener removed');
+        assert.equal(state.hintOn(), false, 'hint gone on close');
+        c.tick(20000);
+        assert.deepEqual(state.completed, [true], 'no second complete()');
+    }
+});
+
+test('Enter, Space and Escape during the exit clip hang up at once; other keys leave the clip playing', async () => {
+    for (const key of ['Enter', ' ', 'Escape']) {
+        const c = clock();
+        const { state } = startVoicedExit(c, { ringer: true });
+        await flush();
+        state.finishTyping();
+        await flush();
+        pressKey(key);
+        await flush();
+        assert.deepEqual(state.completed, [true], `${JSON.stringify(key)} hangs up`);
+        assert.equal(state.playing, false);
+        assert.equal(keydowns(), 0, 'key listener removed');
+    }
+    const c = clock();
+    const { state } = startVoicedExit(c, { ringer: true });
+    await flush();
+    state.finishTyping();
+    await flush();
+    pressKey('a');
+    await flush();
+    assert.equal(state.playing, true, 'another key does nothing');
+    assert.deepEqual(state.completed, []);
+    state.endClip();   // the clip ends by itself: the usual read hold follows, the hint stays up
+    await flush();
+    assert.equal(state.hintOn(), true, 'hint up during the hold');
+    c.tick(VERDICT.length * 50 + 10);
+    assert.deepEqual(state.completed, [true]);
+    assert.equal(state.hintOn(), false, 'hint gone once the hold closes');
+    assert.equal(keydowns(), 0);
+});
+
+test('a first tap while the exit line types only finishes the typeout; a tap after it hangs up', async () => {
+    const c = clock();
+    const { i, state } = startVoicedExit(c, { look: 'terminal' });
+    await flush();
+    assert.equal(state.typing, true, 'the line is typing');
+    assert.equal(state.clicks.length, 0, 'no hang-up listener while it types');
+    assert.equal(keydowns(), 0);
+    const stopped = state.tapThrough(() => i._onSkipPress());   // the terminal thread's own click handler
+    assert.equal(stopped, false, 'the thread handled it');
+    assert.equal(state.typing, false, 'the typeout finished');
+    await flush();
+    assert.deepEqual(state.completed, [], 'the first tap did not close the call');
+    assert.equal(state.playing, true, 'the clip plays after the typed line, as before');
+    state.tapThrough(() => i._onSkipPress());
+    await flush();
+    await state.done;
+    assert.deepEqual(state.completed, [true], 'the tap after the typeout hangs up');
+    assert.equal(state.playing, false);
+});
+
+test('a non-exit line\'s clip keeps the old skip press (no hang-up listener)', async () => {
+    const c = clock();
+    const { i, state } = setupExitChoice(c);
+    delete i._showStoryLine;
+    i.ui = Object.assign(i.ui, {
+        showTypingIndicator() {}, hideTypingIndicator() {}, scrollToBottom() {},
+        addMessage: () => Promise.resolve(true), setHangUpHint() { throw new Error('no hint for a plain line'); }
+    });
+    let started = 0;
+    i._speakCallLine = () => { started++; return Promise.resolve(); };
+    i._beginBatch();
+    assert.equal(await i._showStoryLine('Hello.', 0, null), true);
+    assert.equal(started, 1);
+    assert.equal(state.clicks.length, 0);
+    assert.equal(keydowns(), 0);
+});
+
+test('the hint shows during the hold and goes on cleanup; nothing outlives cleanup', async () => {
+    for (const phase of ['clip', 'hold']) {
+        const c = clock();
+        const { i, state } = startVoicedExit(c);
+        i._flushPendingMessages = () => {}; i._resetRingerCallOnTeardown = () => {};
+        i._callVoice.destroy = () => {}; i.ui.cleanup = () => {}; i.gameState = { isActive: true };
+        await flush();
+        state.finishTyping();
+        await flush();
+        if (phase === 'hold') { state.endClip(); await flush(); }
+        assert.equal(state.hintOn(), true, `hint up (${phase})`);
+        const endClip = state.endClip;
+        i.cleanup();
+        assert.equal(state.hintOn(), false, `hint gone on cleanup (${phase})`);
+        assert.equal(keydowns(), 0, 'key listener removed');
+        assert.equal(state.clicks.length, 0, 'click listener removed');
+        endClip?.();   // the clip's promise settles after teardown
+        await flush();
+        c.tick(30000);
+        assert.deepEqual(state.completed, [], `no complete() after cleanup (${phase})`);
+    }
+});
+
+test('combat: a tap during the exit clip still hangs up at once; untapped keeps the old floor', async () => {
+    window.playerInCombat = () => true;
+    try {
+        const c = clock();
+        const { state } = startVoicedExit(c, { ringer: true });
+        await flush();
+        state.finishTyping();
+        await flush();
+        state.tap();
+        await flush();
+        assert.deepEqual(state.completed, [true]);
+
+        const c2 = clock();
+        const b = startVoicedExit(c2, { ringer: true });
+        await flush();
+        b.state.finishTyping();
+        await flush();
+        b.state.endClip();
+        await flush();
+        c2.tick(Math.max(CALL_ENDED_BEAT_MS, CALL_LAST_LINE_HOLD_MS) + 20);
+        assert.deepEqual(b.state.completed, [true], 'the old floor in a fight');
     } finally { delete window.playerInCombat; }
 });
