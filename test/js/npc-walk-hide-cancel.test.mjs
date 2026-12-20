@@ -266,6 +266,64 @@ test('M1: a walk started during the fade is not hidden by the late finish', asyn
     assert.equal(b.sprite.visible, true);
 });
 
+// ── delta m1-m3: the cancelled walk-in's fade is tracked ──────────────────────
+
+async function cancelledOnCamera() {
+    const w = world();
+    const b = w.addNpc('derek');
+    const p = w.manager.walkNPCIn('derek', { from: 'dock' });
+    await flush();
+    b.sprite.body.reset(200, 150);                      // on camera, mid path
+    w.holdFades = true;
+    assert.equal(w.manager.cancelWalk('derek'), 'fading');
+    return { w, b, p };
+}
+
+test('delta m1: a show during the cancelled-in fade kills it, so he does not end visible at alpha 0', async () => {
+    const { w, b } = await cancelledOnCamera();
+    w.holdFades = false;
+    w.manager.setNPCVisible('derek', true);
+    assert.equal(w.stoppedFades, 1, 'the fade was killed');
+    w.releaseFades(); await flush();
+    assert.equal(b.sprite.visible, true);
+    assert.equal(b.sprite.alpha, 1);
+});
+
+test('delta m1: a new walk-in during the fade kills it and he ends at full alpha', async () => {
+    const { w, b } = await cancelledOnCamera();
+    w.manager.walkNPCIn('derek', { from: 'dock' });
+    assert.equal(w.stoppedFades, 1, 'the fade was killed at the walk start');
+    await flush();
+    w.releaseFades(); await flush();
+    assert.equal(b.sprite.alpha, 1);
+    assert.equal(b.sprite.visible, true);
+});
+
+test('delta m2: a second hide during the cancelled-in fade returns fading and does not blink him', async () => {
+    const { w, b } = await cancelledOnCamera();
+    assert.equal(w.manager.cancelWalk('derek'), 'fading');
+    assert.equal(b.sprite.visible, true, 'still on screen');
+    assert.equal(w.pendingFades.length, 1, 'the one fade, not restarted');
+    w.releaseFades(); await flush();
+    assert.equal(b.sprite.visible, false, 'hidden when the fade ends');
+    assert.equal(w.manager.cancelWalk('derek'), null, 'nothing to cut once it is over');
+});
+
+test('delta m3: his home is parked where he stands during the fade, then sent home', async () => {
+    const { w, b } = await cancelledOnCamera();
+    const at = b.sprite.body.center;
+    assert.deepEqual(b.homePosition, { x: at.x, y: at.y }, 'no walk home while fading');
+    w.releaseFades(); await flush();
+    assert.deepEqual(b.homePosition, HOME);
+});
+
+test('delta m3: a show during the fade puts his real home back', async () => {
+    const { w, b } = await cancelledOnCamera();
+    w.holdFades = false;
+    w.manager.setNPCVisible('derek', true);
+    assert.deepEqual(b.homePosition, HOME);
+});
+
 test('m2: a hide during the walk-out exit search starts no leg and leaves him fading', async () => {
     const w = world();
     const b = w.addNpc('derek', { visible: true });

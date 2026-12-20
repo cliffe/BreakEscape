@@ -435,7 +435,8 @@ function makeEnv(manager, env) {
         requestSync: () => w.stateSync?.requestSoon?.(),
         now: () => Date.now(),
         wait: (ms) => new Promise(r => setTimeout(r, ms)),
-        fade: (sprite, to, ms) => new Promise((resolve) => {
+        stopFade: (sprite) => { if (sprite) scene()?.tweens?.killTweensOf?.(sprite); },
+        fade:(sprite, to, ms) => new Promise((resolve) => {
             const tweens = scene()?.tweens;
             if (!sprite || !tweens?.add) { sprite?.setAlpha?.(to); resolve(); return; }
             tweens.killTweensOf?.(sprite);
@@ -457,6 +458,8 @@ export function installNpcWalk(manager, env = {}) {
     const walks = new Map();
     manager.walks = walks;
     manager._walkEnv = E;
+    // npcId -> the walk-in a hide cancelled on camera, while its fade-out runs (see cancelWalk)
+    const cancelledIn = new Map();
 
     const log = (...a) => console.log('🚶‍➡️ [npc-walk]', ...a);
 
@@ -572,7 +575,22 @@ export function installNpcWalk(manager, env = {}) {
         E.openDoorForNpc(d.sprite, w.id, { passedByHook: true });
     }
 
+    /**
+     * Something showed the NPC or started a new walk while a cancelled walk-in's fade-out was running: kill
+     * the fade (it would end him at alpha 0 though shown) and put back the home the cancel parked.
+     */
+    function dropCancelledFade(id) {
+        const c = cancelledIn.get(id);
+        if (!c) return;
+        cancelledIn.delete(id);
+        const { behavior } = c.w;
+        E.stopFade?.(behavior.sprite);
+        behavior.sprite?.setAlpha?.(1);
+        if (c.home) behavior.homePosition = c.home;
+    }
+
     function startWalk(id, dir, opts, behavior) {
+        dropCancelledFade(id);
         let resolve;
         const promise = new Promise(r => { resolve = r; });
         const w = {
@@ -900,6 +918,8 @@ export function installNpcWalk(manager, env = {}) {
     /** The fade of a walk-in cancelled on camera is over: hide it, unless something showed it or started a walk meanwhile. */
     function finishCancelledIn(w) {
         const { behavior, id } = w;
+        if (cancelledIn.get(id)?.w !== w) return;   // killed: something showed him or started a walk
+        cancelledIn.delete(id);
         if (walks.has(id) || !E.npcManager()?.isHiddenByMapping?.(id)) return;
         manager.setNPCVisible(id, false);
         if (behavior.sprite?.body) behavior.sprite.body.enable = false;
@@ -1125,6 +1145,7 @@ export function installNpcWalk(manager, env = {}) {
      */
     function cancelWalk(id) {
         const w = walks.get(id);
+        if (!w && cancelledIn.has(id)) return 'fading';   // a second hide mid-fade must not blink him out
         if (!w || w.done) return null;
         const sprite = w.behavior.sprite;
         const p = bodyPos(w.behavior);
@@ -1139,6 +1160,10 @@ export function installNpcWalk(manager, env = {}) {
                 log(`${id}: walk-in cancelled by a hide on camera (no arrival), fading out`);
                 E.npcManager()?.recordNpcVisibility?.(id, false, { persistOnly: true });
                 E.requestSync();
+                // Park his home where he stands until sendHome, or the home push turns him round to walk while he fades
+                const home = w.behavior.homePosition ? { ...w.behavior.homePosition } : null;
+                w.behavior.homePosition = { x: p.x, y: p.y };
+                cancelledIn.set(id, { w, home });
                 E.fade(sprite, 0, WALK_FADE_MS).then(() => finishCancelledIn(w));
                 return 'fading';
             }
@@ -1285,6 +1310,14 @@ export function installNpcWalk(manager, env = {}) {
         }
     }
 
+    // A show ends a cancelled walk-in's fade (npc-manager and the walks both come through here)
+    const baseSetNPCVisible = manager.setNPCVisible;
+    if (typeof baseSetNPCVisible === 'function') {
+        manager.setNPCVisible = function (id, visible, ...rest) {
+            if (visible) dropCancelledFade(id);
+            return baseSetNPCVisible.call(this, id, visible, ...rest);
+        };
+    }
     manager.walkNPCIn = walkNPCIn;
     manager.walkNPCOut = walkNPCOut;
     manager.isWalkingOut = (id) => walks.get(id)?.dir === 'out';

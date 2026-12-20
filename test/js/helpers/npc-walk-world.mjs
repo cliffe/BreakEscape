@@ -75,7 +75,17 @@ export function world({ locked = false, closed = false, annex = false, dockLoade
         fade: (sprite, to) => {
             fades.push(to); sprite.alpha = to;
             if (!w.holdFades) return Promise.resolve();
-            return new Promise(r => w.pendingFades.push(r));
+            // a held fade ends on its target alpha when released, unless stopFade killed it first (as a real tween)
+            return new Promise(r => {
+                const rel = () => { sprite.alpha = to; r(); };
+                rel.sprite = sprite;
+                w.pendingFades.push(rel);
+            });
+        },
+        stopFade: (sprite) => {
+            const i = w.pendingFades.findIndex(f => f.sprite === sprite);
+            if (i >= 0) w.pendingFades.splice(i, 1);
+            w.stoppedFades++;
         }
     };
     const manager = {
@@ -88,7 +98,7 @@ export function world({ locked = false, closed = false, annex = false, dockLoade
     };
     const w = {
         emits, fades, rooms, pfm, npcs, npcManager, visibility, manager, loads, opened, view, player: null,
-        holdFades: false, pendingFades: [], releaseFades() { w.pendingFades.splice(0).forEach(r => r()); },
+        holdFades: false, pendingFades: [], stoppedFades: 0, releaseFades() { w.pendingFades.splice(0).forEach(r => r()); },
         dockLoadsOnRequest: true, dormant: new Set(), openedOpts: [], doorSprite,
         get syncs() { return syncs; },
         get clock() { return clock; },
