@@ -41,14 +41,16 @@
                     "setGlobal": {
                       "ready_for_debrief": true,
                       "player_aborted_attack": true
-                    }
+                    },
+                    "dismissBarksFrom": "agent_0x99"
                   },
                   "onLaunch": {
                     "emitEvent": "attack_launched",
                     "setGlobal": {
                       "ready_for_debrief": true,
                       "player_launched_attack": true
-                    }
+                    },
+                    "dismissBarksFrom": "agent_0x99"
                   },
                   "takeable": true,
                   "acceptsVms": [
@@ -681,12 +683,28 @@
                   "bark": "Every phone in the building just went off. Who sends that?",
                   "delayMs": 4000,
                   "onceOnly": true,
-                  "condition": "value === true && !globalVars.kevin_ko && !globalVars.m01_kevin_launch_room_barked",
+                  "condition": "value === true && !globalVars.kevin_ko && !globalVars.m01_kevin_launch_room_barked && globalVars.m01_player_in_it_room === true",
                   "setGlobal": {
                     "m01_kevin_launch_barked": true
                   },
                   "eventPattern": "global_variable_changed:player_launched_attack",
                   "whenPerceivable": true
+                },
+                {
+                  "cooldown": 0,
+                  "condition": "data.roomId === 'it_room'",
+                  "setGlobal": {
+                    "m01_player_in_it_room": true
+                  },
+                  "eventPattern": "room_entered"
+                },
+                {
+                  "cooldown": 0,
+                  "condition": "data.roomId !== 'it_room'",
+                  "setGlobal": {
+                    "m01_player_in_it_room": false
+                  },
+                  "eventPattern": "room_entered"
                 }
               ],
               "globalVarOnKO": "kevin_ko",
@@ -1164,12 +1182,14 @@
                 },
                 {
                   "delayMs": 5400,
+                  "walkOut": {
+                    "to": "break_room"
+                  },
                   "onceOnly": true,
                   "condition": "globalVars.m01_derek_walk_seen === true",
                   "setGlobal": {
                     "m01_derek_walk_done": true
                   },
-                  "setVisible": false,
                   "eventPattern": "npc_arrived:derek_lawson_walkon"
                 },
                 {
@@ -1207,6 +1227,13 @@
                   },
                   "setVisible": false,
                   "eventPattern": "door_opened"
+                },
+                {
+                  "cooldown": 0,
+                  "onceOnly": false,
+                  "condition": "globalVars.m01_derek_walk_done === true",
+                  "setVisible": false,
+                  "eventPattern": "room_entered:main_office_area"
                 }
               ]
             }
@@ -1825,12 +1852,28 @@
                   "bark": "My mum's just had an alert saying her hospital's closed. Is that real?",
                   "delayMs": 4000,
                   "onceOnly": true,
-                  "condition": "value === true && !globalVars.sarah_ko && !globalVars.m01_sarah_launch_room_barked",
+                  "condition": "value === true && !globalVars.sarah_ko && !globalVars.m01_sarah_launch_room_barked && globalVars.m01_player_in_reception === true",
                   "setGlobal": {
                     "m01_sarah_launch_barked": true
                   },
                   "eventPattern": "global_variable_changed:player_launched_attack",
                   "whenPerceivable": true
+                },
+                {
+                  "cooldown": 0,
+                  "condition": "data.roomId === 'reception_area'",
+                  "setGlobal": {
+                    "m01_player_in_reception": true
+                  },
+                  "eventPattern": "room_entered"
+                },
+                {
+                  "cooldown": 0,
+                  "condition": "data.roomId !== 'reception_area'",
+                  "setGlobal": {
+                    "m01_player_in_reception": false
+                  },
+                  "eventPattern": "room_entered"
                 }
               ],
               "globalVarOnKO": "sarah_ko",
