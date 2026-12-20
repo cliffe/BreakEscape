@@ -730,7 +730,8 @@ module ValidateOfficeLife
       reads.each do |g|
         hits = reached.select do |j, _|
           sg = nodes[j][:m]['setGlobal']
-          sg.is_a?(Hash) && sg.key?(g) && !stays_true?(m['condition'], g, sg[g]) && !(same[j] && writes_too_late?(m, nodes[j][:m]))
+          sg.is_a?(Hash) && sg.key?(g) && !stays_true?(m['condition'], g, sg[g]) && !(same[j] && writes_too_late?(m, nodes[j][:m])) &&
+            !facts_clash?(cond_facts(m['condition'])["globalVars.#{g}"], cond_facts(nodes[j][:m]['condition'])["globalVars.#{g}"])
         end
         next if hits.empty?
 

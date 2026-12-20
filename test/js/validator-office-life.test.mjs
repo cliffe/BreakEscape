@@ -338,6 +338,13 @@ test('V3b chained: siblings whose conditions test one global against different v
     assertHas(check(scenario({ npcs: [chainNpc([bark]), w("globalVars.other === 'b'")] })), chainMsg('said'));
 });
 
+test('V3b chained: a writer that needs the global to hold a value the bark\'s condition rules out cannot fire while the bark is valid', { skip }, () => {
+    const bark = { eventPattern: 'global_variable_changed:go', condition: "globalVars.outcome === 'ko'", bark: 'Hello.' };
+    const w = (cond) => chainNpc([{ eventPattern: 'global_variable_changed:go', condition: cond, setGlobal: { outcome: 'avoided' } }], 'o');
+    assertNot(check(scenario({ npcs: [chainNpc([bark]), w("globalVars.outcome === ''")] })), chainWarn);
+    assertHas(check(scenario({ npcs: [chainNpc([bark]), w("globalVars.other === ''")] })), chainMsg('outcome'));
+});
+
 test('V3b chained: a cycle of mappings terminates and still reports the writer', { skip }, () => {
     const bark = { eventPattern: 'global_variable_changed:b', condition: '!globalVars.said', bark: 'Hi.', setGlobal: { a: true } };
     const m1 = { eventPattern: 'global_variable_changed:a', setGlobal: { b: true } };
