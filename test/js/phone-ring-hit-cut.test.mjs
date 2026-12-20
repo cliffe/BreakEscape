@@ -180,6 +180,22 @@ test('the latch is one-shot: it does not turn a later, unrelated close into a ho
     } finally { w.restore(); }
 });
 
+test('a close by something else within 1 s of an unrelated hit stamp, with no noteHitCut, is row 32 (missed), not held', async () => {
+    const w = makeWorld({ npcs: [npc] });
+    try {
+        const { stamp } = await answered(w);
+        stamp();                              // an unrelated hit just landed
+        await w.advance(300);
+        endCall(w, {});                       // another minigame replaces the call: complete(false), no latch
+        await w.advance(200);
+        assert.equal(emitted(w, 'phone_call_missed:caller'), 1, 'missed, not held');
+        assert.equal(w.ringer.callbackFor('caller')?.knot, 'ring_call', 'callback left');
+        await w.advance(5000);
+        assert.equal(w.ringer.stateOf('caller') === 'ringing', false, 'no hold re-ring');
+        assert.equal(w.calls.started.length, 1);
+    } finally { w.restore(); }
+});
+
 test('a hit while a call is still ringing (unanswered) holds nothing: it rings out and is missed as today', async () => {
     const w = makeWorld({ npcs: [npc] });
     try {
