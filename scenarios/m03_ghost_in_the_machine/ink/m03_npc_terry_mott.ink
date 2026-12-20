@@ -216,6 +216,8 @@ Narrator: The torch finds you again. His hand stays off the radio. This time.
 Terry Mott: Nobody gets through this wing tonight unless I've a reason to let them, or a reason not to look. #delivery: tight and controlled, low and flat, measured and quiet, a last warning Every word clearly enunciated, his South London accent and age kept.
 Terry Mott: Next time, I ring it in. #delivery: cold and final, flat and low, no shouting, each word measured Every word clearly enunciated, his South London accent and age kept.
 * [Alright. I'm going.]
+    // Leg 3 (20 Dec): obeying state first, so a chat closed on this choice still counts as leaving.
+    ~ ordered_out = true
     Terry Mott: Good. Out you go. #delivery: curt and grudging, low and clipped, relieved but not showing it Every word clearly enunciated, his South London accent and age kept.
     -> next_step_note ->
     ~ idle_quiet = true
@@ -786,13 +788,18 @@ Terry Mott: I'm giving you one chance. Leave now, or I'm calling the police. #de
 // R1 fix B1: sticky (+) so this menu always has a way out, whether it was reached from the PX-C "hear me
 // out" choice after an earlier "I'm going" or by any other entry. The body is idempotent and ends the chat.
 + [Alright, I'm going.]
-    Terry Mott: Good. Off you go. I see you in here again, I'm not talking. #delivery: curt and still angry, grudging on Good, then a hard warning with clipped, aggressive edges Every word clearly enunciated, his South London accent and age kept.
-    Narrator: He steps aside, torch on you, and waits for you to go. #set_global:terry_ordered_out:true
+    // Leg 3 (20 Dec): set the obeying state as soon as the choice is taken. The spoken lines
+    // used to carry it, so a chat closed early or a sighting after the first reply left
+    // ordered_out unset: a non-hostile leave fell through to start, and a low-bribe leave
+    // (guard_hostile already true) skipped the police line and went straight to the fight.
+    ~ ordered_out = true
     ~ threat_heard = true
     ~ terry_menu_pending = "none"
+    #set_global:terry_ordered_out:true
     #set_global:terry_menu_pending:none
+    Terry Mott: Good. Off you go. I see you in here again, I'm not talking. #delivery: curt and still angry, grudging on Good, then a hard warning with clipped, aggressive edges Every word clearly enunciated, his South London accent and age kept.
+    Narrator: He steps aside, torch on you, and waits for you to go.
     -> next_step_note ->
-    ~ ordered_out = true
     ~ idle_quiet = true
     #exit_conversation
     -> guard_idle
@@ -844,14 +851,16 @@ Narrator: The guard reaches for his radio.
     Terry Mott: No more talking. You're trespassing. #delivery: angry and sharp, cutting the player off, hard and raised and clipped Every word clearly enunciated, his South London accent and age kept.
     -> trespass_warning
 * [Okay, okay. I'm leaving now.]
-    Terry Mott: Then go. Slowly. Back the way you came. #delivery: tight and wary, low and clipped, the radio still in his hand Every word clearly enunciated, his South London accent and age kept.
+    // Leg 3 (20 Dec): police-called and ordered-out land with the choice, not after the click-through.
     #set_global:guard_police_called:true
     ~ guard_police_called = true
     ~ terry_menu_pending = "none"
     #set_global:terry_menu_pending:none
-    Narrator: He steps aside, torch on you, and waits for you to go. #set_global:terry_ordered_out:true
-    -> next_step_note ->
+    #set_global:terry_ordered_out:true
     ~ ordered_out = true
+    Terry Mott: Then go. Slowly. Back the way you came. #delivery: tight and wary, low and clipped, the radio still in his hand Every word clearly enunciated, his South London accent and age kept.
+    Narrator: He steps aside, torch on you, and waits for you to go.
+    -> next_step_note ->
     ~ idle_quiet = true
     #exit_conversation
     -> guard_idle
