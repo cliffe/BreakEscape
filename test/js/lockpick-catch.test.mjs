@@ -2,7 +2,7 @@
 // in the key minigame (m02 DESIGN_REVIEW finding 1: a player holding any key skipped it).
 // Run with: node --test test/js/lockpick-catch.test.mjs
 import './helpers/phaser-alive-fs.mjs';
-import test from 'node:test';
+import test, { mock } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, writeFileSync, mkdtempSync } from 'node:fs';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -38,8 +38,19 @@ const { ToolManager } = await import(toolUrl);
 
 function makeDispatcher() {
     const emitted = [];
-    return { emitted, on() {}, off() {}, emit(name, data) { emitted.push({ name, data }); } };
+    const listeners = new Map();
+    return {
+        emitted,
+        on(name, fn) { if (!listeners.has(name)) listeners.set(name, []); listeners.get(name).push(fn); },
+        off(name, fn) { listeners.set(name, (listeners.get(name) || []).filter((f) => f !== fn)); },
+        emit(name, data) {
+            emitted.push({ name, data });
+            for (const fn of listeners.get(name) || []) fn(data);
+        },
+    };
 }
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+async function afterHintWait() { await wait(1100); }
 
 // A guard who sees the whole room (LOS disabled = sees everything) and catches picks.
 function setup({ guardRoom = 'checkpoint' } = {}) {
@@ -51,6 +62,7 @@ function setup({ guardRoom = 'checkpoint' } = {}) {
         eventMappings: [{ eventPattern: 'lockpick_used_in_view', conversationMode: 'person-chat', targetKnot: 'caught' }],
     });
     window.npcManager = m;
+    window.eventDispatcher = dispatcher;
     window.player = { x: 10, y: 10 };
     return dispatcher;
 }
@@ -138,11 +150,13 @@ test('first catch shows one narrator hint; a second catch is silent', async () =
     const a = { scenarioData: { id: 'bag_a' }, roomId: 'checkpoint' };
     const b = { scenarioData: { id: 'bag_b' }, roomId: 'checkpoint' };
     assert.equal(catchLockpickInView(a)?.id, 'guard');
+    await afterHintWait();
     assert.equal(shown.length, 1);
     assert.equal(shown[0][0], CATCH_HINT);
     assert.match(CATCH_HINT, /watching/i);
     assert.match(CATCH_HINT, /look away/i);
     assert.equal(catchLockpickInView(b)?.id, 'guard');
+    await afterHintWait();
     assert.equal(shown.length, 1);
     delete window.gameAlert;
 });
@@ -159,6 +173,7 @@ async function catchTwice(scenario) {
     const b = { scenarioData: { id: 'bag_b' }, roomId: 'checkpoint' };
     assert.equal(catchLockpickInView(a)?.id, 'guard');
     assert.equal(catchLockpickInView(b)?.id, 'guard');
+    await afterHintWait();
     delete window.gameAlert;
     delete window.gameScenario;
     return shown;
@@ -205,6 +220,7 @@ test('no hint when nobody catches the pick, and the hint is not spent by it', as
     assert.equal(shown.length, 0);
     setup();
     assert.equal(catchLockpickInView({ doorProperties: { roomId: 'checkpoint', connectedRoom: 'x' } })?.id, 'guard');
+    await afterHintWait();
     assert.equal(shown.length, 1);
     delete window.gameAlert;
 });
@@ -268,3 +284,178 @@ test('a catch conditioned on the lock only fires for that lock; the other pick g
         assert.equal(story.variablesState.$('gary_cabinet_permission'), true);
     });
 }
+
+test('catch hint waits while the catch chat is open, then shows on minigame_ended', async () => {
+    const { resetCatchHint, CATCH_HINT } = await import(catchUrl);
+    resetCatchHint();
+    const shown = [];
+    window.gameAlert = (...args) => shown.push(args);
+    const d = setup();
+    window.currentPlayerRoom = 'checkpoint';
+    window.MinigameFramework = { currentMinigame: { _sceneType: 'person-chat' } };
+    assert.equal(catchLockpickInView({ scenarioData: { id: 'bag_chat' }, roomId: 'checkpoint' })?.id, 'guard');
+    await afterHintWait();
+    assert.equal(shown.length, 0, 'hint stays off the open catch chat');
+    window.MinigameFramework = { currentMinigame: null };
+    d.emit('minigame_ended', { conversationEnded: true });
+    assert.equal(shown.length, 1);
+    assert.equal(shown[0][0], CATCH_HINT);
+    delete window.gameAlert;
+    delete window.MinigameFramework;
+    delete window.currentPlayerRoom;
+});
+
+test('catch hint is dropped if the player has left the room when the chat closes', async () => {
+    const { resetCatchHint, CATCH_HINT } = await import(catchUrl);
+    resetCatchHint();
+    const shown = [];
+    window.gameAlert = (...args) => shown.push(args);
+    const d = setup();
+    window.currentPlayerRoom = 'checkpoint';
+    window.MinigameFramework = { currentMinigame: { _sceneType: 'person-chat' } };
+    assert.equal(catchLockpickInView({ scenarioData: { id: 'bag_left' }, roomId: 'checkpoint' })?.id, 'guard');
+    window.currentPlayerRoom = 'reception_lobby';
+    window.MinigameFramework = { currentMinigame: null };
+    d.emit('minigame_ended', { conversationEnded: true });
+    assert.equal(shown.length, 0);
+    // Dropping for the room does not spend the once-per-game flag
+    window.currentPlayerRoom = 'checkpoint';
+    window.npcManager._scriptedCall = null;
+    window.npcManager._scriptedCallQueue = [];
+    window.npcManager._scriptedCallTimer = null;
+    assert.equal(catchLockpickInView({ scenarioData: { id: 'bag_left_again' }, roomId: 'checkpoint' })?.id, 'guard');
+    window.MinigameFramework = { currentMinigame: null };
+    window.npcManager._scriptedCall = null;
+    window.npcManager._scriptedCallQueue = [];
+    d.emit('minigame_ended', { conversationEnded: true });
+    await afterHintWait();
+    assert.equal(shown.length, 1);
+    assert.equal(shown[0][0], CATCH_HINT);
+    delete window.gameAlert;
+    delete window.MinigameFramework;
+    delete window.currentPlayerRoom;
+});
+
+test('catch hint stays down while a combat hold keeps the catch chat from opening', async () => {
+    const { resetCatchHint, CATCH_HINT } = await import(catchUrl);
+    resetCatchHint();
+    const shown = [];
+    window.gameAlert = (...args) => shown.push(args);
+    const d = setup();
+    window.currentPlayerRoom = 'checkpoint';
+    window.playerInCombat = () => true;
+    assert.equal(catchLockpickInView({ scenarioData: { id: 'bag_fight' }, roomId: 'checkpoint' })?.id, 'guard');
+    await afterHintWait();
+    assert.equal(shown.length, 0, 'hint waits out the combat hold');
+    window.playerInCombat = () => false;
+    window.npcManager._scriptedCall = null;
+    window.npcManager._scriptedCallQueue = [];
+    window.npcManager._scriptedCallTimer = null;
+    d.emit('minigame_ended', { conversationEnded: true });
+    await afterHintWait();
+    assert.equal(shown.length, 1);
+    assert.equal(shown[0][0], CATCH_HINT);
+    delete window.gameAlert;
+    delete window.playerInCombat;
+    delete window.currentPlayerRoom;
+});
+
+test('catch hint stays down while a VM hold keeps the catch chat from opening', async () => {
+    const { resetCatchHint, CATCH_HINT } = await import(catchUrl);
+    resetCatchHint();
+    const shown = [];
+    window.gameAlert = (...args) => shown.push(args);
+    setup();
+    window.currentPlayerRoom = 'checkpoint';
+    window.isVmContextActive = () => true;
+    assert.equal(catchLockpickInView({ scenarioData: { id: 'bag_vm' }, roomId: 'checkpoint' })?.id, 'guard');
+    await afterHintWait();
+    assert.equal(shown.length, 0, 'hint waits out the VM hold');
+    window.isVmContextActive = () => false;
+    window.npcManager._scriptedCall = null;
+    window.npcManager._scriptedCallQueue = [];
+    window.npcManager._scriptedCallTimer = null;
+    await afterHintWait();
+    assert.equal(shown.length, 1);
+    assert.equal(shown[0][0], CATCH_HINT);
+    delete window.gameAlert;
+    delete window.isVmContextActive;
+    delete window.currentPlayerRoom;
+});
+
+test('catch hint gives up after 30 s of pending, without spending the once-per-game flag', async () => {
+    const { resetCatchHint, CATCH_HINT, CATCH_HINT_GIVE_UP_MS } = await import(catchUrl);
+    resetCatchHint();
+    mock.timers.enable({ apis: ['setTimeout', 'Date'] });
+    try {
+        const shown = [];
+        window.gameAlert = (...args) => shown.push(args);
+        setup();
+        window.currentPlayerRoom = 'checkpoint';
+        window.playerInCombat = () => true;
+        assert.equal(catchLockpickInView({ scenarioData: { id: 'bag_stuck' }, roomId: 'checkpoint' })?.id, 'guard');
+        mock.timers.tick(CATCH_HINT_GIVE_UP_MS - 1);
+        assert.equal(shown.length, 0, 'hint still waiting just before 30 s');
+        mock.timers.tick(1);
+        mock.timers.tick(500);
+        assert.equal(shown.length, 0, 'stuck hold gives up without painting');
+        window.playerInCombat = () => false;
+        window.npcManager._scriptedCall = null;
+        window.npcManager._scriptedCallQueue = [];
+        window.npcManager._scriptedCallTimer = null;
+        assert.equal(catchLockpickInView({ scenarioData: { id: 'bag_stuck_later' }, roomId: 'checkpoint' })?.id, 'guard');
+        mock.timers.tick(500);
+        assert.equal(shown.length, 1, 'a later catch can still show the hint');
+        assert.equal(shown[0][0], CATCH_HINT);
+    } finally {
+        mock.timers.reset();
+        delete window.gameAlert;
+        delete window.playerInCombat;
+        delete window.currentPlayerRoom;
+    }
+});
+
+test('two catches in a row paint the hint once', async () => {
+    const { resetCatchHint, CATCH_HINT } = await import(catchUrl);
+    resetCatchHint();
+    const shown = [];
+    window.gameAlert = (...args) => shown.push(args);
+    setup();
+    window.currentPlayerRoom = 'checkpoint';
+    assert.equal(catchLockpickInView({ scenarioData: { id: 'bag_one' }, roomId: 'checkpoint' })?.id, 'guard');
+    assert.equal(catchLockpickInView({ scenarioData: { id: 'bag_two' }, roomId: 'checkpoint' })?.id, 'guard');
+    await afterHintWait();
+    assert.equal(shown.length, 1);
+    assert.equal(shown[0][0], CATCH_HINT);
+    delete window.gameAlert;
+    delete window.currentPlayerRoom;
+});
+
+test('a chat opening 500 ms after a catch holds the hint until it closes', async () => {
+    const { resetCatchHint, CATCH_HINT } = await import(catchUrl);
+    resetCatchHint();
+    mock.timers.enable({ apis: ['setTimeout', 'Date'] });
+    try {
+        const shown = [];
+        window.gameAlert = (...args) => shown.push(args);
+        const d = setup();
+        window.currentPlayerRoom = 'checkpoint';
+        window.MinigameFramework = { currentMinigame: null };
+        assert.equal(catchLockpickInView({ scenarioData: { id: 'bag_late_chat' }, roomId: 'checkpoint' })?.id, 'guard');
+        mock.timers.tick(499);
+        assert.equal(shown.length, 0, 'hint waits the scripted-call delay');
+        window.MinigameFramework = { currentMinigame: { _sceneType: 'person-chat' } };
+        mock.timers.tick(1);
+        mock.timers.tick(500);
+        assert.equal(shown.length, 0, 'hint stays off the chat that opened at 500 ms');
+        window.MinigameFramework = { currentMinigame: null };
+        d.emit('minigame_ended', { conversationEnded: true });
+        assert.equal(shown.length, 1);
+        assert.equal(shown[0][0], CATCH_HINT);
+    } finally {
+        mock.timers.reset();
+        delete window.gameAlert;
+        delete window.MinigameFramework;
+        delete window.currentPlayerRoom;
+    }
+});

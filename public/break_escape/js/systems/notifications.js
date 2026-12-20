@@ -1723,6 +1723,7 @@ window.shownToastCount = () => shownToasts(document.getElementById('notification
 
 // Export for global access
 window.showNotification = showNotification;
+window.removeNotification = removeNotification;
 window.gameAlert = gameAlert;
 window.gameDisplay = gameDisplay;
 window.gameConfirm = gameConfirm;
