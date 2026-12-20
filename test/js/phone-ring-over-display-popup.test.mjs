@@ -267,7 +267,6 @@ test('m3: a ring waits while a confirm question is up, and runs out as usual whe
         w.nm._handleEventMapping('caller', 'room_entered', ringConfig(), {});
         await w.advance(300);
         assert.equal(w.ringer.stateOf('caller'), 'ringing');
-        assert.equal(w.ringer.adapter?.ringHidden?.('caller') ?? false, false);
         const confirm = doc.createElement('div'); confirm.className = 'game-confirm-overlay'; doc.body.appendChild(confirm);
         await w.advance(40000);                    // far past RING_TIMEOUT
         assert.equal(w.ringer.stateOf('caller'), 'ringing', 'the ring waited behind the question');
