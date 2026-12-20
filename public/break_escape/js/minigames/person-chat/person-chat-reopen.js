@@ -49,7 +49,7 @@ export function forgetNpcLine(npcId) {
  * prints lines before its choices prints them all again: the player saw and heard
  * them a moment ago, and hears the same lines twice.
  *
- * Every line displayed is remembered per NPC, per page load, in order (newest 40), with
+ * Every line displayed is remembered per NPC, per page load, in order (newest MAX_SHOWN), with
  * the game tags that came with it. A reopen is an echo only when running the knot
  * forward in silence yields exactly the most recent lines shown, in order, with the same
  * tags, and nothing else (no extra tag-only step, no exit). The caller then shows the
@@ -58,7 +58,10 @@ export function forgetNpcLine(npcId) {
  * global now prints, a tag that differs) is real content and plays as normal.
  * A chat that closed on an exit_conversation reply never echoes: the next visit greets.
  */
-const MAX_SHOWN = 40;
+// A knot that repeats an early line on every entry only counts as an echo while that line is still in the
+// log: a long chat that pushed it out fell back to a display-only recap (R1 N2). 200 short strings per NPC
+// per page load cover the longest shipped chats; lowering it again brings the N2 cosmetic cost back.
+const MAX_SHOWN = 200;
 const MAX_STEPS = 60;
 const shownLines = new Map(); // npcId -> { list: [{ t, g }], exit: boolean }
 const normLine = l => String(l).replace(/\s+/g, ' ').trim();
@@ -539,6 +542,9 @@ function refreshCore({ npcId, story, engine, savedJson, isGlobal, isReadOnly }) 
     let plan = null;
     const prevOnError = story.onError;
     try {
+        // onError also receives inkjs warnings, not only errors: any message (even a harmless approximation
+        // warning for a named-gather path) counts as trouble, so that entry is skipped or the reopen is kept.
+        // Deliberately conservative: a wrong refresh would write state, a kept reopen only shows the saved list.
         story.onError = () => { trouble = true; };
         withObserverDetached(story, () => stubbed(engine, () => {
             const s = snapVars(story);
