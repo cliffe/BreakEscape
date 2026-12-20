@@ -361,7 +361,12 @@ export default class NPCBarkSystem {
    * end of the held line (a warning about a closed minigame is stale); otherwise it shows.
    */
   async _overWhenQuiet(payload) {
+    // dismissBarksFrom must reach a bark waiting here: it is in neither queue yet
+    const waiting = this._overWaiting ??= new Set();
+    waiting.add(payload);
     await this._waitForQuiet();
+    waiting.delete(payload);
+    if (payload._dismissed) return;
     if (this.silenced) { this._settleReaction(payload, 'silenced'); return; }
     const minigameHolds = !!window.MinigameFramework?.holdsBarks?.();
     if (this._shouldDefer(payload) || !minigameHolds) {
@@ -714,6 +719,12 @@ export default class NPCBarkSystem {
     let n = 0;
     for (const el of this._barkEls()) {
       if (!el._removing && el._npcId === npcId) { this._removeBark(el); n++; }
+    }
+    for (const p of this._overWaiting || []) {
+      if (p?.npcId !== npcId || p._dismissed) continue;
+      p._dismissed = true;
+      this._settleReaction(p, 'dismissed');
+      n++;
     }
     for (const q of [this.deferredBarkQueue, this.barkQueue]) {
       if (!q || !q.some(p => p?.npcId === npcId)) continue;

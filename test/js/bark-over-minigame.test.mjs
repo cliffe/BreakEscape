@@ -227,6 +227,21 @@ test('overMinigame: a person-chat opening during the wait sends the warning to t
     window.currentConversationMinigameType = null;
 });
 
+test('overMinigame: dismissBarksFrom drops a warning still waiting for quiet (it is in neither queue)', async () => {
+    const sys = barkSystem();
+    const w0 = control();
+    stubVoice(sys, [w0]);
+    sys.showBark(payload({ message: 'First warning.', npcId: 'w0', overMinigame: true }));
+    sys.showBark(payload({ message: 'Late warning.', npcId: 'w', overMinigame: true }));
+    await sleep(60);
+    assert.equal(sys.dismissBarksFrom('w'), 1);
+    w0.resolve(true);
+    await sleep(600);
+    assert.ok(!shownText(/Late warning/), 'a dismissed warning never shows');
+    assert.equal(sys.deferredBarkQueue.length, 0);
+    assert.equal(sys.barkQueue.length, 0);
+});
+
 test('overMinigame: the minigame closing during the wait puts the warning in the queue, released after the voice', async () => {
     const sys = barkSystem();
     const w0 = control();
