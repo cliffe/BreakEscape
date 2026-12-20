@@ -146,8 +146,40 @@ export function openOptionalObjectives(manager = win()?.objectivesManager) {
 /** The sentence above the list when required work is still open: the mission cannot end yet. */
 export function blockedIntroText(count) {
     if (count === 0) return 'The mission is not done yet. There is still work to finish.';
-    const noun = count === 1 ? '1 required objective is still open' : `${count} required objectives are still open`;
-    return `The mission is not done yet. ${noun}:`;
+    return `The mission is not done yet. ${openCountPhrase(count)}:`;
+}
+
+/** "1 required objective is still open" / "N required objectives are still open" (the blocked overlay and the refusal toast share it). */
+function openCountPhrase(count) {
+    return count === 1 ? '1 required objective is still open' : `${count} required objectives are still open`;
+}
+
+/**
+ * The "Not Yet" toast when the server refused the ending (scenario-music-events.js). Names only
+ * titles the objectives panel already shows (an active task in an active aim, through
+ * listedTaskTitle); locked, finished, global: and evidence: items are counted or left out, and a
+ * raw `missing` string is never shown. The promise that the mission ends once the work is done is
+ * made only when every missing item is a task (the one-shot retry covers nothing else).
+ * @param {string[]} missing - `missing` from the conclude answer ("task:<id>", "global:<name>", ...)
+ * @param {object} [manager] - the objectives manager (defaults to window.objectivesManager)
+ */
+export function refusedToastText(missing, manager = win()?.objectivesManager) {
+    const items = Array.isArray(missing) ? missing : [];
+    const taskIds = items.filter((m) => typeof m === 'string' && m.startsWith('task:')).map((m) => m.slice(5));
+    const allTasks = taskIds.length > 0 && taskIds.length === items.length;
+    if (taskIds.length === 0) return 'There is still required work to finish. Check your objectives.';
+    const aims = Array.isArray(manager?.aims) ? manager.aims : [];
+    const titles = [];
+    for (const id of taskIds) {
+        const task = manager?.taskIndex?.[id];
+        if (!task || task.status !== 'active') continue;
+        const aim = aims.find((a) => a && (a.tasks || []).includes(task));
+        if (aim?.status === 'active') titles.push(plainTitle(listedTaskTitle(task)));
+    }
+    if (titles.length === 0) {
+        return `There is still required work to finish. ${allTasks ? 'Check your objectives; the mission ends once it is done.' : 'Check your objectives.'}`;
+    }
+    return `${openCountPhrase(taskIds.length)}: ${titles.join('; ')}. ${allTasks ? 'The mission ends once they are done.' : 'Check your objectives.'}`;
 }
 
 /**
@@ -1124,6 +1156,7 @@ if (typeof window !== 'undefined') {
         nudge: nudgeEndingCheck,
         openOptional: openOptionalObjectives,
         blockingRequired,
+        refusedToastText,
         enabled: endingCheckEnabled,
         registerRebuilder: registerHoldRebuilder,
         restoreHeld: restoreHeldEnding,
