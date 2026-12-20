@@ -1,0 +1,13 @@
+{
+  "key": "1f31d6c2f5944d35aa857e164846e246",
+  "npc": "six_oclock",
+  "text": "Imran's supplier is still out there. Only Imran has the number.",
+  "voice": "Charon",
+  "style": "Cinematic thriller. Consistent British Received Pronunciation accent throughout -- do not shift to any other accent. Low, deliberate, unhurried. SAFETYNET's director, running a raid from a folding table in the Montana cold; he does not raise his voice and he does not soften anything, and under the control this one is personal.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m10_full_disclosure",
+  "source": "generate",
+  "generated": "2026-12-20",
+  "recorded_at": "2026-12-20T19:02:58Z"
+}

@@ -1,7 +1,7 @@
 // Re-talk bug: an in-person NPC whose knot ends `line / #exit_conversation / -> DONE` was
 // saved before the tag line was read (Esc, X or a reload right after the reply), so the
 // restored story had canContinue true. The next talk continued into the DONE and showed
-// "(End of conversation - press ESC to exit)" and nothing else (m01 Fatima, live game 8153).
+// "(End of conversation - press Space or ESC to exit)" and nothing else (m01 Fatima, live game 8153).
 // A resumed reopen with nothing left but the end now restarts the NPC's knot like any
 // other finished story, and the empty result's tags are dropped. The phone path
 // (_showRestoredThread) had the same gap.
@@ -129,7 +129,7 @@ test('restartOnRetalk:false still shows the old end message (one-shot scenes unc
     conv.restoreState(await savedBeforeTheTagIsRead(fatimaJson, npc.id, npc));
     const { mg, shown } = reopenedChat({ conv, npc, restartOnRetalk: false });
     mg.showCurrentDialogue();
-    assert.deepEqual(shown.over, ['(End of conversation - press ESC to exit)']);
+    assert.deepEqual(shown.over, ['(End of conversation - press Space or ESC to exit)']);
 });
 
 test('a first display (not a reopen) of an ended story is left alone', async () => {

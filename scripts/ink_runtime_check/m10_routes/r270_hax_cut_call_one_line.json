@@ -1,0 +1,65 @@
+{
+ "steps": [
+  {
+   "note": "R5 m3: HaX's by-hand cut call is one line pointing at the isolator and no longer offers the key or the camera as phone choices. cut_step_0 sets cut_step 1; a re-ring at step 1 is one reminder line; at step 2 it ends on the pull, with no camera question (the key, the breaker and the toggle are clicks on the isolator)."
+  },
+  {
+   "set": {
+    "cut_by_hand": true,
+    "phone_voice_is_hax": true
+   }
+  },
+  {
+   "talk": "phone",
+   "knot": "cut_call",
+   "picks": [
+    "On my way"
+   ]
+  },
+  {
+   "said": [
+    "Then we cut it ourselves. The isolator's on the wall by the old board. Key first, then the breaker."
+   ],
+   "notSaid": [
+    "Give me a minute",
+    "And the gallery camera"
+   ]
+  },
+  {
+   "talk": "phone",
+   "knot": "cut_call",
+   "picks": [
+    "On my way"
+   ]
+  },
+  {
+   "said": [
+    "Turn the key a quarter right at the isolator."
+   ],
+   "notSaid": [
+    "Then we cut it ourselves."
+   ]
+  },
+  {
+   "set": {
+    "cut_step": 2
+   }
+  },
+  {
+   "talk": "phone",
+   "knot": "cut_call",
+   "picks": [
+    "Got it"
+   ]
+  },
+  {
+   "said": [
+    "The third breaker from the left feeds the shutter. Go and pull it."
+   ],
+   "notSaid": [
+    "And the gallery camera",
+    "Just that one"
+   ]
+  }
+ ]
+}

@@ -36,7 +36,8 @@ put('ui/info-label.js', 'export function setHudLabel() {} export function clearH
 for (const rel of ['systems/forced-minigame-guard.js', 'systems/consumables.js', 'systems/inventory.js']) copy(rel);
 
 // interactions.js (real), its other imports stubbed
-const condText = readFileSync(join(js, 'utils/conditional-text.js'), 'utf8');
+const condText = readFileSync(join(js, 'utils/conditional-text.js'), 'utf8')
+  .split("'./parse-literal.js'").join(`'${dataUrl(readFileSync(join(js, 'utils/parse-literal.js'), 'utf8'))}'`);
 const reqHint = readFileSync(join(js, 'systems/requires-item-hint.js'), 'utf8')
     .split("'../utils/conditional-text.js'").join(`'${dataUrl(condText)}'`);
 const stubs = {

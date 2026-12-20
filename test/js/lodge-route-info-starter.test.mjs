@@ -41,7 +41,7 @@ const started = [];
 window.MinigameFramework = { mainGameScene: {}, startMinigame: (name, scene, params) => started.push({ name, params }) };
 window.gameState = { globalVariables: {} };
 
-const ctSrc = read('utils/conditional-text.js');
+const ctSrc = read('utils/conditional-text.js').split("'./parse-literal.js'").join(`'${dataUrl(read('utils/parse-literal.js'))}'`);
 const real = await import(withCt(ctSrc));
 const ct = await import(dataUrl(ctSrc));
 const PREVIEW = 'The hall laptop. Its sign-in log may show where people were.';

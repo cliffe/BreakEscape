@@ -46,7 +46,7 @@ The HUD clock starts at 01:45 and moves on anchors set by `raid_clock` (`sc` gam
 | 03:00 | First entry to `workshop_floor` sets t0300 | same, `room_entered:workshop_floor` |
 | 03:15 | First entry to `power_room` sets t0315 | same, `room_entered:power_room` |
 | 03:30 | First entry to `server_hall` sets t0330 | same, `room_entered:server_hall`; forward-only, so entering the hall first jumps to 03:30 and later rooms cannot pull it back. `gameClock` anchors mirror it (`sc` about lines 1332-1335) |
-| 03:45 | Gallery door open; HaX: "Fifteen minutes to their head start." | raid_clock t0345 on gallery_open; `hax:gallery_open_call` |
+| 03:45 | Gallery door open; HaX: "Fifteen minutes to four. Sooner, if that lock opens first." | raid_clock t0345 on gallery_open; `hax:gallery_open_call` |
 | 04:00 | Head start goes (or not) when the outer lock opens | raid_clock t0400 on head_start_out; `vos:vos_rest` "My delivery came at four." |
 | 05:00 to 05:30 | Operations pay out or go dark; couriers go at half five (surrender) | `six:secured_cell`, `six:dark_ops`, `six:van` |
 | 05:55 | Ending chosen at the core | anchor `ending !== ''` |
@@ -147,7 +147,7 @@ Starts: trained Tesseract's student; "the rest" is held for six (haxp sets hax_r
 | Arrival (S4 review): Tesseract says what went ("Nothing went out at four." on none); HaX does not repeat it. On a trace her one line adds "I'm on Zero Day's share."; the same line carries "...back" and "Get on his box. His clock starts when you do". `hax:what_went_out` ("Both shares went at four.") stays for the optional ask | head_start_out; share_zero_day | `tess:arrival` |
 | Backdoor: fourteen or forty-seven million | m07_team_redirected | `hax:backdoor_topic` |
 | Hatch, monitoring, box: where the kill config and the access code sit (no values) | flag states, outer_lock_open | `hax:hatch_topic`, `hax:monitor_topic`, `hax:box_topic` |
-| "Fifteen minutes to their head start." (03:45). "That console's the sure way to stop it." only if a share is live or traced. While the console is pending: "Console first. Then the stair." The stair toast waits until the console is no longer pending. Sweep: "At six, Netherton's sweep picks up anyone in the gallery you haven't dealt with." | gallery_open, no head_start_out; sure-way line also needs share_zero_day live or traced, or share_resale live | `hax:gallery_open_call`; `sc` gallery_open toast |
+| "Fifteen minutes to four. Sooner, if that lock opens first." (03:45). "That console's the sure way to stop it." only if a share is live or traced. While the console is pending: "Console first. Then the stair." The stair toast waits until the console is no longer pending. Sweep: "At six, Netherton's sweep picks up anyone in the gallery you haven't dealt with." | gallery_open, no head_start_out; sure-way line also needs share_zero_day live or traced, or share_resale live | `hax:gallery_open_call`; `sc` gallery_open toast |
 | Ghost-out text: "Ghost's stopped selling. The console's free for Zero Day's share. Their head start goes when you open the outer lock, not at four. Workshop stair next." Sets hax_lock_rule_told. The "one last sale" texts skip when ghost_sale is stopped | ghost_sale stopped, head_start_out empty, share_zero_day live | `sc` conversation_closed:ghost_phone |
 | Hall-entry text: "Their head start is set for four. It actually goes the moment you open the outer lock." Skipped once hax_lock_rule_told | flag2_submitted; hall entry, or flag 2 while already in the hall; not hax_lock_rule_told | `sc` room_entered:server_hall; flag2_submitted twin |
 | Lock warning, said once (lock_warning_said): Vos on Deal "Open that and my delivery comes now instead of at four."; Fonoti on a card handover or his challenge ("They told me that when this lock opens, something gets sent out."; the challenge has similar wording), or a Fonoti bark at the keypad. Victoria's trusted_sells "Their share went out when that opened." is after the fact. Vos's secret path no longer mentions the share | a live or traced share (Vos: share_zero_day live or traced) | `vos:vos_menu` Deal; `fon:talk`, `fon:challenge`; `sc` lock_guard barks; `vic:trusted_sells` |
@@ -398,7 +398,7 @@ Yard-staff globals (office-life delta): `fp_staff_upset` (set by a hit on Darren
 1. "The forty-seven" (`six:fortyseven_*`, `hear:fortyseven`). Digest C read it as the forty-seven million backdoor systems. It is the Recruiter's forty-seven names, gated on m09_recruiter_secret ("kept"/"denied"), matching `tess:case_recruiter` "Forty-seven names". Digest wrong; no fix. But the same number names two things in one mission (47 million systems and 47 names). Suggest: keep, or change the backdoor figure so "the forty-seven" is unambiguous. Minor. Resolved R2: six/hearing now say "the Recruiter's list".
 2. Casualty sheet "his" vs "your". `tess:case` "You never read his sheet" is HaX to the player about Tesseract's sheet; the object says "His casualty sheet" (`sc` casualty_sheet observations). "your sheet" is the player to Tesseract (`tess:exch_1_menu`). Looks only; no fix.
 3. Kenji is Arakawa: `arak` speaker tag "Officer Kenji Arakawa"; `kow:post` and `kow:card_4` now say "Arakawa" (S4 B01, B02), so the lie points at a name the player knows.
-4. Gallery call time: confirmed 03:45 (gallery_open sets raid_clock t0345; `hax:gallery_open_call` "Fifteen minutes to their head start"). Consistent.
+4. Gallery call time: confirmed 03:45 (gallery_open sets raid_clock t0345; `hax:gallery_open_call` "Fifteen minutes to four"). Consistent.
 5. Clock zone: one clock, UTC (`arak:gate`). Montana appears only as place. Local Montana time would be evening at 06:00 UTC, yet `six:opening` reads like dawn-ish night work ("Go and get warm", floodlights) and Arakawa "I'll open the road at seven" (`arak:end_rest`) uses an unstated clock. Minor; owner call on whether to state "UTC" once more at the close.
 6. `head_start_out == "none"` (`six:scorched_close`): digest C said no setter. Setter exists (`sc` outer_lock_open mapping, both shares stopped). Digest wrong; no fix. But `six:numbers_core` has no "none" branch and falls to "The cells got nothing at four." which is right for none.
 7. Nightshade "has been moved. I cannot reach him." (`six:dark_ops`, needs not m09_nightshade_shown_file) vs Nightshade at the van window (`six:van`, nightshade_taken_in, set only on the shown branch which needs the shown file, `cv:door_branch`). Exclusive. Looks only.
@@ -480,3 +480,53 @@ Yard-staff globals (office-life delta): `fp_staff_upset` (set by a hit on Darren
 - m18: the escort line is "I've let their desk log your badge. They're expecting you."
 - m25: "Ask me who signed for the case. That's how we clear them." The dead Quintero branch is gone.
 - Not in this PR: m17 (the isolator choices need their own slice) and t2 (Arakawa's in-person line).
+
+## R5 changes (20 Dec, PX review R5)
+
+Owner calls taken by MI1: m2 rewords HaX and leaves the HUD unchanged; m8 is data only, with no ending-check.js change; the m10 and m11 lines are in; t10 is a line at six, with credits unchanged. m3's Vance, Elena and Voltage cuts still run from their phone menus (follow-up PR). t4: the conversation_closed:arakawa_gate row no longer sets a knot, so gate_rest is never sent as a text.
+
+### Group A: scenario file timings and conditions
+
+- m1 Fonoti: one "Not my door. They pay me to watch the stair." bark per approach. New delayed row (6 s after the first door_unlock_attempt at the core pad, onceOnly, `fireDuringMinigame` and `overMinigame`, so it plays over the open keypad or PIN cracker; no applyOnShow, which the validator bars beside fireDuringMinigame) covers a PIN-cracker run; the old third-attempt row stays for a hand-keyed run. Both test `!lock_guard_challenged` (added to the old row) and share `pad_bark_done`, so they cannot both play. Same `lock_guard_known` gate as before. New global `pad_bark_done`.
+- m5 HaX stair call: not rung (or called back) once `workshop_entered`. The stair task and her earlier text still carry it.
+- m6 door-log text: "The security office desk keeps a door log for the core level. It'll open for you now." Delay 6000 to 2000 on both mappings (room entry, and Ghost handset close), so it lands in the office. Owner-visible trade: the engine has no current-room condition for texts, so the fix is timing, not a room test.
+- m8 ending check: `decode_the_margin` is skipped when flag 4 is heard (Seattle's count starts) unless the note was already read or the release stopped. Skipped is permanent; the decode is no longer offered in the early list or later. Owner call taken as stated. Last row in HaX's list.
+- t2 "Where's Farah? She was on till six." (Fonoti, and the monitor guard's twin line): needs `!core_entered`. Not a true "player in gallery" test (no such term in conditions); covers the reported case (player through to the core). A player who goes back down the stair first can still hear it from the gallery guard's room.
+- t3 HaX "The gallery jams my signal. One room on your own.": delay 1500 to 300 so it lands on gallery entry before Vos's chat opens.
+- t4: the `conversation_closed:arakawa_gate` row no longer sets a knot, so `gate_rest` ("Holding the gate. Nothing's come up the road.") is spoken in person, never sent as a text.
+
+### Group B: HaX phone and texts
+
+- m2 (owner call: reword HaX, no HUD change). HaX now says the console is the player's choice: where-are-we rung and the "Shutter's dead" text read "The console's your call. It kills their head start. The stair's the way on." The gallery_open_call keeps "That console's the sure way to stop it."
+- m3. The by-hand cut by HaX's voice is now the player's own clicks on the Shutter Isolator: HaX's call (cut_step_0) is one line, sets cut_step 1 and points at the isolator. Click 1 (cut_step 1) turns the key (cut_step 2), click 2 pulls the breaker (existing mapping, cut_step 3 and gallery_shutter_cut), click 3 throws the camera toggle (gallery_camera_blinded). The isolator's text after the pull now shows "GALLERY CAMERA: ON" so the toggle is discoverable; HaX no longer tells the player about it (opt-in discovery). New global isolator_armed (erb only) stops the pull's own click throwing the toggle: the pull row runs first in agent_0x99's list and the arm row last, so the pull's click arms it and the next click throws it. The order of those rows is part of the design (test/js/m10-r5-r1-rows.test.mjs). "Where you pulled it" is now true: the player pulled it.
+  - Not changed: m10_vance_phone.ink and m10_elena_phone.ink still run the same key/camera menu on the phone for their cuts; Voltage's talk-through (m10_voltage.ink) sets cut_step 1 and 2 in his own ink. The new key-click mapping requires phone_voice_is_hax, so those flows are untouched. They need the same treatment in a follow-up if consistency matters.
+- m4. gallery_open_call: "Fifteen minutes to four. Sooner, if that lock opens first."
+- m5. No ink change. The stair call keeps its line; group A adds the room condition.
+- m7. tesseract_phone's tunnel text mapping now sets tess_text_sent (erb global plus HaX ink VAR). inner_door_call opens with "He's got your number. Don't answer him." when it is set.
+- t9. accuse_wrong pointer tests the same condition as the hub's sign-out topic; otherwise "Tell me what the door log showed. That's how we clear them."
+
+### Group C: ink
+
+- m8: "Not yet. I want to finish something." in Tesseract's database_menu is hidden once the early check was answered "Go on now" (or "Step away first"). Ink cannot read the engine's `__ending_confirmed`, so a file-local `tess_early_passed` is set on the two early-check picks.
+- m9: exch_3 no longer opens with "Then let me tell you who pays." before a blame line. The third rebuttal now reads "Call me what you like. You still haven't said who does it instead."
+- m10: hold-fire ending, after "Ninety-nine.", Tesseract says "I wanted to see if you'd let them shoot."
+- m11: executed close, with `hax_rest_promised` set, the van text says "I was going to tell you the rest. Not now." (the dialogue review cut "about the night he left", because the Helena pick also sets the flag).
+- m12: HaX's purge-off line is "Purge is off. He can't hurt anyone now. Take him in." reach_executed keeps one narrator line: "He lets go of the dead key. His hands are empty."
+- m13: every live-share secret pick in Vos goes through `vos_stand_aside_confirm`. If `lock_warning_spoken` is already true and the shock was not said, he says "You heard. I go, the door opens, the delivery comes now." `vos_shock_said` and r263 behaviour kept.
+- m14: `imran_sheet_explained` is set only in the two explaining picks ("Whatever that sheet says" no longer sets it). It completes `read_the_casualty_sheet`, as does reading the sheet. Every later check of "the player understands the sheet" accepts either: Imran's "Give me a minute", HaX's server-hall nudge, Voltage's two sums picks, Asante's margin pick and Tesseract's slot-2 rebuttal test `casualty_sheet_read or imran_sheet_explained`. So "I haven't read it yet. Tell me." opens them too.
+- m15: Gary tech_1 default: "Gary Whitlock. He ran a hospital's IT, and people have treated him as an overhead for years. Don't."
+- t1: hall guard exit: "That's more of you than they pay me for. I'm on my break."
+- t5: dead Netherton branch "The purge was already off." deleted.
+- t6: after Vos's "Not yet." the "Give me a minute." pick is hidden for one menu pass, so he is not asked twice.
+- t7: Voltage's "I've told you all I know" only when `volt_talk > 0`.
+- t8: Victoria: "She brings the pistol up." `#hostile:victoria_threat` stays before it.
+- t10: at six, Netherton: "Imran's supplier is still out there. Only Imran has the number."
+
+### Owner calls and reasons
+
+- m8 flag: a player with nothing open at the early check also loses "Not yet", because the choice proceeded. Accepted: nothing was left to finish.
+- m13 re-pick: the short line plays only when `vos_shock_said` is false, so "Not yet" then re-pick does not repeat the shock.
+- m14: first fixed by narrowing the flag; R1 then widened the later checks to accept either flag, so the task and its gates agree.
+- t10: limited to Imran's own menu (`imran_own`). On the follows-Gary path Gary's pick writes talked_round and HaX never said the phone line, so the cost beat would have no setup.
+- t8: wording only. `exch_3_plain`'s "I asked who does the hurting." left alone: the brief names only the third rebuttal.
+- Test change: test/js/m10-finale-paths.test.mjs now asserts the narrator line, since the old "isn't a threat any more" text is gone.

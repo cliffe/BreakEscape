@@ -20,13 +20,13 @@ test('the file holds the grammar\'s good and bad forms', () => {
     assert.ok(DATA.cases.length >= 60);
     assert.ok(DATA.cases.filter((c) => c.wellFormed).length >= 30);
     assert.ok(DATA.cases.filter((c) => !c.wellFormed).length >= 25);
-    for (const c of DATA.cases) assert.equal(c.results.length, DATA.globals.length, JSON.stringify(c.condition));
+    for (const c of DATA.cases) assert.equal(c.results.length, (c.globals || DATA.globals).length, JSON.stringify(c.condition));
 });
 
 test('the JS evaluator matches every case', () => {
     for (const c of DATA.cases) {
         assert.equal(parseActionCondition(c.condition) !== null, c.wellFormed, `parse ${JSON.stringify(c.condition)}`);
-        DATA.globals.forEach((g, i) => assert.equal(evaluateActionCondition(c.condition, g), c.results[i], `${JSON.stringify(c.condition)} under ${JSON.stringify(g)}`));
+        (c.globals || DATA.globals).forEach((g, i) => assert.equal(evaluateActionCondition(c.condition, g), c.results[i], `${JSON.stringify(c.condition)} under ${JSON.stringify(g)}`));
     }
 });
 
@@ -34,7 +34,7 @@ test('the Ruby port matches every case', () => {
     const script = `require 'json'
 require ${JSON.stringify(join(root, 'lib/break_escape/action_condition.rb'))}
 d = JSON.parse(File.read(ARGV[0]))
-puts JSON.generate(d['cases'].map { |c| { 'wf' => BreakEscape::ActionCondition.well_formed?(c['condition']), 'r' => d['globals'].map { |g| BreakEscape::ActionCondition.evaluate(c['condition'], g) } } })`;
+puts JSON.generate(d['cases'].map { |c| { 'wf' => BreakEscape::ActionCondition.well_formed?(c['condition']), 'r' => (c['globals'] || d['globals']).map { |g| BreakEscape::ActionCondition.evaluate(c['condition'], g) } } })`;
     const r = rubySync(['-e', script, FILE], { encoding: 'utf8', env: { ...process.env, LANG: 'C.UTF-8' } });
     assert.ok(!r.error, `ruby not found: ${r.error && r.error.message}`);
     assert.equal(r.status, 0, r.stderr);

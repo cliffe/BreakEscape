@@ -14,15 +14,18 @@
 //        node tools/combat-stats-dump.mjs --check    exit 1 if the golden differs
 import { readFileSync, writeFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { dirname, join } from 'node:path';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const js = join(root, 'public/break_escape/js');
 export const GOLDEN = join(root, 'test/fixtures/combat_stats_golden.json');
 
-// These modules import nothing, so a data: URL of the source loads them without a package type.
-const load = (rel) => import('data:text/javascript;base64,' + Buffer.from(readFileSync(join(js, rel), 'utf8')).toString('base64'));
+// These modules import nothing (bar global-condition's './parse-literal.js', pointed at the real file), so a
+// data: URL of the source loads them without a package type.
+const parseLiteralUrl = pathToFileURL(join(js, 'utils/parse-literal.js')).href;
+const load = (rel) => import('data:text/javascript;base64,' + Buffer.from(readFileSync(join(js, rel), 'utf8')
+    .split("'./parse-literal.js'").join(`'${parseLiteralUrl}'`)).toString('base64'));
 const { parseHostileConfig, configuredHostileStats, createHostileState, resolveFightDifficulty, scenarioAuthorsHostiles } = await load('systems/hostile-config.js');
 const { resolveFightStyle, resolvePoise, resolveStaggerMs, restAfterSwing, resolveGuardReactivity, resolveGuardBreakAt } = await load('systems/fight-styles.js');
 const { COMBAT_CONFIG } = await load('config/combat-config.js');

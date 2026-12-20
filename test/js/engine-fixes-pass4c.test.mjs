@@ -32,19 +32,24 @@ async function load(rel, imports = {}) {
     return import(dataUrl(src));
 }
 
-const conditionUrl = dataUrl(readFileSync(join(js, 'utils/global-condition.js'), 'utf8'));
+const parseLiteralUrl = dataUrl(readFileSync(join(js, 'utils/parse-literal.js'), 'utf8'));
+const conditionUrl = dataUrl(readFileSync(join(js, 'utils/global-condition.js'), 'utf8')
+    .split("'./parse-literal.js'").join(`'${parseLiteralUrl}'`));
 const { GameClock, parseGameClockStart } = await load('systems/game-clock.js');
 const { ScenarioTimerDispatcher } = await load('ui/scenario-timer-dispatcher.js', {
-    '../systems/apply-actions.js': dataUrl('export function applyActions() {}')
+    '../systems/apply-actions.js': dataUrl('export function applyActions() {}'),
+    '../utils/parse-literal.js': parseLiteralUrl
 });
 const { ScenarioTimerUI } = await load('ui/scenario-timer.js', {
-    '../utils/display-dashes.js': dataUrl('export const displayDashes = (s) => s;')
+    '../utils/display-dashes.js': dataUrl('export const displayDashes = (s) => s;'),
+    '../utils/parse-literal.js': parseLiteralUrl
 });
 const timeline = await load('minigames/command-board/command-board-timeline.js', {
     '../../utils/global-condition.js': conditionUrl
 });
 const { startEventConversation } = await load('minigames/person-chat/person-chat-event-start.js');
 const { default: NPCManager } = await load('systems/npc-manager.js', {
+    '../utils/parse-literal.js': parseLiteralUrl,
     './npc-los.js': dataUrl(readFileSync(join(js, 'systems/npc-los.js'), 'utf8')),
     './talk-busy.js': dataUrl(readFileSync(join(js, 'systems/talk-busy.js'), 'utf8')),
     '../minigames/phone-chat/phone-chat-speaker.js':

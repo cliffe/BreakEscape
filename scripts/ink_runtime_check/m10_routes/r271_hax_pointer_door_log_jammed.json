@@ -1,0 +1,33 @@
+{
+ "steps": [
+  {
+   "note": "R5 t9: after a wrong name, HaX's pointer names the hub topic that is on screen. Door log read while the phone was jammed (door_log_given false, alibi not told): the sign-out topic is hidden, so she says 'Tell me what the door log showed.'"
+  },
+  {
+   "set": {
+    "whodunit_live": true,
+    "clue_door_log": true,
+    "clue_bench_log": true,
+    "door_log_given": false,
+    "hax_alibi_told": false,
+    "signout_read": false
+   }
+  },
+  {
+   "talk": "phone",
+   "knot": "accuse",
+   "picks": [
+    "Arakawa",
+    "Yes. Them."
+   ]
+  },
+  {
+   "said": [
+    "Tell me what the door log showed. That's how we clear them."
+   ],
+   "notSaid": [
+    "Ask me who signed for the case."
+   ]
+  }
+ ]
+}

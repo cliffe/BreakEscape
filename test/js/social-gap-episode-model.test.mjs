@@ -16,7 +16,7 @@ const dir = mkdtempSync(join(tmpdir(), 'social-gap-episode-model-'));
 mkdirSync(join(dir, 'minigames/episode-runner'), { recursive: true });
 mkdirSync(join(dir, 'minigames/landing-page-builder'), { recursive: true });
 mkdirSync(join(dir, 'utils'), { recursive: true });
-for (const f of ['utils/global-condition.js', 'minigames/episode-runner/episode-model.js', 'minigames/landing-page-builder/landing-page-model.js']) {
+for (const f of ['utils/global-condition.js', 'utils/parse-literal.js', 'minigames/episode-runner/episode-model.js', 'minigames/landing-page-builder/landing-page-model.js']) {
     writeFileSync(join(dir, f), readFileSync(join(js, f), 'utf8'));
 }
 const M = await import(pathToFileURL(join(dir, 'minigames/episode-runner/episode-model.js')).href);

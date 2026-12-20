@@ -1,4 +1,5 @@
 import { applyActions } from '../systems/apply-actions.js';
+import { parseLiteral } from '../utils/parse-literal.js';
 
 /**
  * ScenarioTimerDispatcher - Manages timer execution for scenario events
@@ -605,20 +606,6 @@ class ScenarioTimerDispatcher {
    * @returns {boolean} Evaluation result
    */
   _evaluateCondition(condition, globalVars) {
-    // Helper: parse a literal value (string, number, boolean, null)
-    const parseLiteral = (token) => {
-      const t = token.trim();
-      if (t === 'true') return true;
-      if (t === 'false') return false;
-      if (t === 'null') return null;
-      const num = Number(t);
-      if (!isNaN(num) && t !== '') return num;
-      // String literal: "value" or 'value'
-      const strMatch = t.match(/^['"](.*)['"]$/);
-      if (strMatch) return strMatch[1];
-      return t;
-    };
-
     // Helper: evaluate a single condition (no &&)
     const evaluateSingleCondition = (expr) => {
       expr = expr.trim();

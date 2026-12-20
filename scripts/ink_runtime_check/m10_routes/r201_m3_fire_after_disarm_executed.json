@@ -18,11 +18,12 @@
   },
   {
    "said": [
-    "Purge is off. He can't seal the room now. Your call.",
-    "He isn't a threat any more",
+    "Purge is off. He can't hurt anyone now. Take him in.",
+    "He lets go of the dead key. His hands are empty.",
     "He is still looking at you when you fire."
    ],
    "notSaid": [
+    "The purge is off. He lets go",
     "His hand is on the purge key",
     "He falls against the console",
     "I'll sign under you",

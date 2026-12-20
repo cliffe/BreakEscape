@@ -7,12 +7,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { dirname, join } from 'node:path';
 
 const js = join(dirname(fileURLToPath(import.meta.url)), '../../public/break_escape/js');
 const dataUrl = (src) => 'data:text/javascript;base64,' + Buffer.from(src).toString('base64');
 const read = (p) => readFileSync(join(js, p), 'utf8');
+const condTextSrc = () => read('utils/conditional-text.js').split("'./parse-literal.js'").join(`'${pathToFileURL(join(js, 'utils/parse-literal.js')).href}'`);
 
 globalThis.window = { gameState: { globalVariables: {} }, eventDispatcher: { on() {}, off() {}, emit() {} } };
 const grantStub = `export function grantFact(id) {
@@ -25,7 +26,7 @@ const { applyActions } = await import(dataUrl(read('systems/apply-actions.js')
     .split("'../utils/display-dashes.js'").join(`'${dataUrl('export const displayDashes = (s) => s;')}'`)
     .split("'../utils/escape-html.js'").join(`'${dataUrl('export const escapeHtml = (s) => String(s == null ? "" : s);')}'`)
     .split("'../utils/author-html.js'").join(`'${dataUrl('export const authorHtml = (s) => String(s == null ? "" : s);')}'`)
-    .split("'../utils/conditional-text.js'").join(`'${dataUrl(read('utils/conditional-text.js'))}'`)
+    .split("'../utils/conditional-text.js'").join(`'${dataUrl(condTextSrc())}'`)
     .split("'./global-writer.js'").join(`'${dataUrl('export function writeGlobal() {}')}'`)
     .split("'./social-intel.js'").join(`'${dataUrl(grantStub)}'`)));
 
@@ -198,7 +199,7 @@ async function interactionsHarness() {
     const { tmpdir } = await import('node:os');
     const { pathToFileURL } = await import('node:url');
     const url = (src) => 'data:text/javascript,' + encodeURIComponent(src).replace(/'/g, '%27');
-    const condText = read('utils/conditional-text.js');
+    const condText = condTextSrc();
     const reqHint = read('systems/requires-item-hint.js').split("'../utils/conditional-text.js'").join(`'${url(condText)}'`);
     const stubs = {
         '../utils/constants.js': 'export const INTERACTION_RANGE=0, INTERACTION_RANGE_SQ=0, INTERACTION_CHECK_INTERVAL=0, DOOR_INTERACTION_RANGE_SQ=0; export function overlayDepth(){return 0;} export function overheadLift(){return 0;}',
