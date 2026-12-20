@@ -761,7 +761,7 @@ Dr Adrian Tesseract: That's the price again. I've moved on to why.
 }
 Dr Adrian Tesseract: When I taught, I let students fail and explained afterwards. Tonight there's no afterwards, and I'd rather the blame was mine than yours.
 { m07_architect_echo_heard:
-    agent_0x99: Same words he used on your handset. Let it hurt afterwards, not during.
+    agent_0x99: He put it shorter on your handset. Let it hurt afterwards, not during.
 }
 { m09_hax_confession_answer == "should_have_told":
     agent_0x99: My agent told me I should have told them about you. They were right.
