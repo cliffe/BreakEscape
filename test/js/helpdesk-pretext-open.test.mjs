@@ -183,7 +183,8 @@ test('a form closed without sending leaves the ask not done: no "put the form th
     assert.deepEqual(state.grantedAsks, []);
     assert.equal(P.outcomeFor(state), 'walked_away');
     const shown = formatPretextTells(state, window.gameScenario.social.pretextNpcs[0], 0).join(' ');
-    assert.match(shown, /ASK OK/, 'the judge still said the influence was enough');
+    assert.match(shown, /ASK OPENED/, 'the form was opened, not answered');
+    assert.doesNotMatch(shown, /ASK OK/);
     assert.doesNotMatch(shown, /put the form through/);
     assert.equal(window.gameState.globalVariables.helpdesk_it_desk_result, '');
     await until(() => hangUp(), 'the Hang up choice');
@@ -319,6 +320,10 @@ test('R3-CORE4: a refused form, then a granted one in the same call, marks only 
         const asks = window.gameState.globalVariables.pretext_it_line_call_state.log.filter((r) => r.kind === 'ask');
         assert.equal(asks.length, 2);
         assert.deepEqual(asks.map((r) => r.sent), [false, true], 'only the ask whose form was put through is marked');
+        const shown = formatPretextTells(window.gameState.globalVariables.pretext_it_line_call_state, window.gameScenario.social.pretextNpcs[0], 0).filter((l) => /^ASK /.test(l));
+        assert.match(shown[0], /^ASK OPENED /, 'the refused form still reads ASK OPENED');
+        assert.doesNotMatch(shown[0], /put the form through/);
+        assert.match(shown[1], /^ASK OK .*The desk put the form through\./);
     } finally {
         window.ApiClient.post = post;
         endAll();
