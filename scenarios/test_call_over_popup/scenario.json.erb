@@ -1,0 +1,56 @@
+<%# Test: a call rings while a read-only text popup is open. One room, one note, one caller. %>
+{
+  "scenario_brief": "Test scenario. Read the note at once: the popup is open when the caller rings (8 s after load). Answer must take a real tap and close the popup. Nothing to solve.",
+  "endGoal": "Answer the call.",
+  "startRoom": "front_office",
+  "startPosition": { "x": 5, "y": 6 },
+  "gameClock": { "start": "09:00", "rate": 1 },
+  "startItemsInInventory": [
+    {
+      "type": "phone",
+      "name": "Your phone",
+      "takeable": true,
+      "phoneId": "player_phone",
+      "npcIds": ["caller"],
+      "observations": "Your own phone."
+    }
+  ],
+  "rooms": {
+    "front_office": {
+      "type": "room_office",
+      "door_sign": "Front office",
+      "connections": {},
+      "objects": [
+        {
+          "type": "notes1",
+          "id": "ring_test_note",
+          "name": "Test note",
+          "position": { "x": 4, "y": 3 },
+          "takeable": false,
+          "readable": true,
+          "readDisplay": "gameDisplay",
+          "addToNotes": false,
+          "text": "Leave this note open. A call is about to ring over it.",
+          "observations": "A note on the wall."
+        }
+      ],
+      "npcs": [
+        {
+          "id": "caller",
+          "displayName": "Ring Caller",
+          "npcType": "phone",
+          "phoneId": "player_phone",
+          "avatar": "assets/npc/avatars/npc_neutral.png",
+          "storyPath": "scenarios/test_call_over_popup/ink/caller.json",
+          "currentKnot": "start",
+          "timedConversation": {
+            "delay": 8000,
+            "waitForEvent": "game_loaded",
+            "targetKnot": "ring_call",
+            "ring": true
+          }
+        }
+      ]
+    }
+  }
+}
