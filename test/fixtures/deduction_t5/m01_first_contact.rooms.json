@@ -1110,6 +1110,7 @@
                 "x": 8,
                 "y": 2
               },
+              "storyPath": "scenarios/m01_first_contact/ink/m01_derek_walkon.json",
               "displayName": "Derek Lawson",
               "spriteSheet": "derek_lawson",
               "spriteConfig": {
@@ -1118,7 +1119,7 @@
               },
               "eventMappings": [
                 {
-                  "bark": "You've been in my server room.",
+                  "bark": "You've been in my server room. I'll want to know why.",
                   "walkIn": {
                     "to": {
                       "x": 1,

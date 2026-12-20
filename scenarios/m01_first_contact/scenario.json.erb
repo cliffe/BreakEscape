@@ -1533,7 +1533,7 @@ password_hints = "Common passwords: Marketing123, Campaign2024, Viral_Dynamics_A
           ]
         },
         {
-          "_comment": "R2 A5: Derek's walk-on twin. The real Derek lives in the break room, whose mappings do not exist until the player opens that room, so a brisk run never sees him react to the server room. This twin lives here, starts hidden (behavior.initiallyHidden, npc-sprites.js), has no storyPath (so it has no conversation to open, and is never given a globalVarOnKO, needs, chatter or exchange), walks in from the hallway_east door tile to the tile beside the break room door, says one line, then hides. It never enters the break room, so two Dereks are never on screen together. Same sprite, name and voice as derek_lawson, so the voiced line shares his clip. Excluded from the office-life casts on purpose.",
+          "_comment": "R2 A5: Derek's walk-on twin. The real Derek lives in the break room, whose mappings do not exist until the player opens that room, so a brisk run never sees him react to the server room. This twin lives here, starts hidden (behavior.initiallyHidden, npc-sprites.js), has a one-line storyPath (m01_derek_walkon.ink, 'Not now.') so a tap mid-walk opens a short chat instead of a failed-conversation panel, and is never given a globalVarOnKO, needs, chatter or exchange, walks in from the hallway_east door tile to the tile beside the break room door, says one line, then hides. It never enters the break room, so two Dereks are never on screen together. Same sprite, name and voice as derek_lawson, so the voiced line shares his clip. Excluded from the office-life casts on purpose.",
           "id": "derek_lawson_walkon",
           "displayName": "Derek Lawson",
           "npcType": "person",
@@ -1549,6 +1549,7 @@ password_hints = "Common passwords: Marketing123, Campaign2024, Viral_Dynamics_A
             "style": "Confident, slightly menacing corporate executive in his late forties. Speak with a consistent British Received Pronunciation accent throughout — do not shift to any other accent. Use a deep, authoritative voice at a measured pace.",
             "language": "en-GB"
           },
+          "storyPath": "scenarios/m01_first_contact/ink/m01_derek_walkon.json",
           "behavior": { "initiallyHidden": true },
           "eventMappings": [
             { "_comment": "A5 (a): after the server room, back in the main office, Derek walks in at the hallway_east door tile and crosses to the break room door tile, saying his line on arrival (the engine holds a walkIn mapping's bark until arrival). delayMs 2200 lets Fatima's floor-cleared beat (1500 ms) run first and set m01_floor_cleared, which then suppresses this. m01_derek_walk_seen is set when the beat fires, before the walk; the reload hides below set m01_derek_walk_done, which this condition reads, so a reload mid-walk does not replay it (the condition cannot read walk_seen itself: it is written by this mapping, and the engine re-checks the condition while the bark waits). m01_break_room_visited: a run that has already seen the break room gets no walk-on.",
@@ -1557,7 +1558,7 @@ password_hints = "Common passwords: Marketing123, Campaign2024, Viral_Dynamics_A
               "onceOnly": true, "delayMs": 2200,
               "setGlobal": { "m01_derek_walk_seen": true },
               "walkIn": { "from": { "room": "main_office_area", "x": 8, "y": 2 }, "to": { "x": 1, "y": 2 } },
-              "bark": "You've been in my server room." },
+              "bark": "You've been in my server room. I'll want to know why." },
             { "_comment": "A5 (a): the line has had time to play, so he goes. Hidden at the tile, still in the main office.",
               "eventPattern": "npc_arrived:derek_lawson_walkon",
               "condition": "globalVars.m01_derek_walk_seen === true",
