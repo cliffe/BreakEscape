@@ -4,6 +4,8 @@
 // held queue instead of showing over the panel.
 // Run with: node test/js/toast-queue.test.mjs
 import test from 'node:test';
+import { reapAfterTests } from './helpers/leftover-timers.mjs';
+reapAfterTests();
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';

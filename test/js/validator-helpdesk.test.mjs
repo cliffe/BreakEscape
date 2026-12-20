@@ -442,3 +442,32 @@ test('warning: a lastTryWarning on a desk with maxTries 1 can never show; none f
     desk(sc).maxTries = 3;
     assert.ok(!has(warnings(issues(sc)), 'can never show'));
 });
+
+// --- triesLeftGlobal: a declared number global the browser writes a refusal's triesLeft into ---
+
+test('triesLeftGlobal must name a declared number global that is not an onFailGlobal', { skip }, () => {
+    let sc = base();
+    sc.globalVariables = { ria_tries_left: 3 };
+    desk(sc).triesLeftGlobal = 'ria_tries_left';
+    assert.deepEqual(errors(issues(sc)), []);
+    sc = base();
+    desk(sc).triesLeftGlobal = 'ria_tries_left';
+    assertHas(errors(issues(sc)), "triesLeftGlobal 'ria_tries_left' is not declared in globalVariables");
+    sc = base();
+    sc.globalVariables = { ria_tries_left: false };
+    desk(sc).triesLeftGlobal = 'ria_tries_left';
+    assertHas(errors(issues(sc)), "triesLeftGlobal 'ria_tries_left' must be a number global with a whole-number initial value");
+    sc = base();
+    desk(sc).triesLeftGlobal = 7;
+    assertHas(errors(issues(sc)), 'triesLeftGlobal must be the name of a declared global');
+    sc = base();
+    sc.globalVariables = { desk_burned: false };
+    desk(sc).onFailGlobal = 'desk_burned';
+    desk(sc).triesLeftGlobal = 'desk_burned';
+    assertHas(errors(issues(sc)), "triesLeftGlobal 'desk_burned' is also an onFailGlobal");
+});
+
+test('schema: triesLeftGlobal is a known desk key', { skip }, () => {
+    const schema = JSON.parse(spawnSync('cat', [join(root, 'scripts/scenario-schema.json')], { encoding: 'utf8' }).stdout);
+    assert.equal(schema.properties.helpdesks.additionalProperties.properties.triesLeftGlobal.type, 'string');
+});

@@ -117,7 +117,8 @@ module BreakEscape
       end
     end
 
-    # The bootstrap's helpdeskForms: per desk npc, resets, questionLabels. nil with no desk.
+    # The bootstrap's helpdeskForms: per desk npc, resets, questionLabels (and triesLeftGlobal when
+    # set). nil with no desk.
     def helpdesk_forms_for_client
       HelpdeskModel.forms(scenario_data)
     end
