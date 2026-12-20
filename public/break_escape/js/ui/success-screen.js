@@ -218,6 +218,7 @@ function openNow(opts, deps) {
     overlay.setAttribute('role', 'dialog');
     overlay.setAttribute('aria-modal', 'true');
     overlay.setAttribute('aria-labelledby', 'success-screen-title');
+    overlay.setAttribute('data-blocks-ring', '');   // no call rings over the success screen
     overlay.style.cssText = [
         'position:fixed', 'top:0', 'left:0', 'width:100%', 'height:100%',
         'background:rgba(0,0,0,0.88)',

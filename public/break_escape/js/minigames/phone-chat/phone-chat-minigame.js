@@ -1592,7 +1592,7 @@ export class PhoneChatMinigame extends MinigameScene {
         } else {
             this.history.addMessage(line.type, line.text, { read: true });
         }
-        if (line.type !== 'player') this._markLineTyped(line.text);   // read floor for #exit_conversation
+        if (line.type !== 'player') this._markLineTyped(line.text);   // read floor; voiced floor kept (test)
         // The last line before a holding #exit_conversation has typed: a press during its clip hangs up
         // (typing is over, so the first press no longer only finishes the typeout). Disarmed by the
         // batch's _resetSkip, by the exit hold's arm (_clearCallHold) or by cleanup.
@@ -2890,7 +2890,7 @@ export class PhoneChatMinigame extends MinigameScene {
         if (this._callVoice?.tts?.isPlaying?.()) {
             // A clip still playing: let it finish (not cut), then the read hold; a tap, End, back or Esc closes at once
             this._armCallCloseNow({ click: true });
-            this._waitForCallClipThen(hold);
+            this._waitForCallClipThen(hold, { skipInCombat: true });
         } else hold();
     }
 
@@ -3089,9 +3089,39 @@ export class PhoneChatMinigame extends MinigameScene {
         if (!e || e.repeat) return false;   // a held key must not close it early (as for Esc)
         if (!(e.key === 'Enter' || e.key === ' ' || e.key === 'Escape')) return false;
         const t = e.target;
-        // No element focused (the usual case in play) puts the key on body/html, which counts as ours
-        const noFocus = t === document.body || t === document.documentElement;
-        if (!t || !(noFocus || this.container?.contains?.(t))) return false;
+        if (!t) return false;
+        // Any target counts unless it is a text field: no element focused (body/html), the phone, or a
+        // focused canvas or HUD element all hang up. Two things never count, Escape included: a key in
+        // another dialog above the phone (its own keys), and, for Enter and Space, a control outside
+        // the phone (button, link, role=button, summary, a tabindex stop), which keeps its own action.
+        const inPhone = t === document.body || t === document.documentElement || this.container?.contains?.(t);
+        const modalSel = '[role="dialog"], [aria-modal="true"], [data-blocks-ring]';
+        const ownDialog = (m) => m === this.container || m.contains?.(this.container) || this.container?.contains?.(m);
+        const inOtherDialog = (n) => {
+            for (let m = n?.closest?.(modalSel); m; m = m.parentElement?.closest?.(modalSel)) if (!ownDialog(m)) return true;
+            return false;
+        };
+        if (!inPhone && (inOtherDialog(t) || inOtherDialog(document.activeElement))) return false;
+        // Nothing focused (body/html): a dialog or overlay shown over the call still owns the key. Shown
+        // as phone-ringer-dom.js isPaused() judges it (connected, no display:none up to the body), so a
+        // hidden overlay left in the DOM (credits, KO screen) does not block.
+        if ((t === document.body || t === document.documentElement) && document.querySelectorAll) {
+            const view = document.defaultView || window;
+            const shown = (el) => {
+                if (!el.isConnected) return false;
+                for (let n = el; n && n !== document.body; n = n.parentElement) {
+                    if (view.getComputedStyle(n).display === 'none') return false;
+                }
+                return true;
+            };
+            for (const m of document.querySelectorAll(modalSel)) if (!ownDialog(m) && shown(m)) return false;
+        }
+        if (!inPhone && e.key !== 'Escape') {
+            const isControl = t.closest
+                ? !!t.closest('button, a, [role="button"], summary') || (t.tagName !== 'CANVAS' && !!t.closest('[tabindex]:not([tabindex="-1"])'))
+                : /^(BUTTON|A|SUMMARY)$/i.test(t.tagName || '');
+            if (isControl) return false;
+        }
         const isField = (n) => !!n && (n.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/i.test(n.tagName || ''));
         // Focus can sit in a field while the key's target is the body: typing there is not a hang-up
         if (isField(t) || isField(document.activeElement)) return false;
@@ -3217,11 +3247,13 @@ export class PhoneChatMinigame extends MinigameScene {
     }
 
     /** Sweep item 10: run `fn` once the call's last clip has finished (or the wait cap is hit). */
-    _waitForCallClipThen(fn) {
+    _waitForCallClipThen(fn, { skipInCombat = false } = {}) {
         let waited = 0;
         const poll = () => {
             if (!this.gameState?.isActive) return;
-            if (!this._callVoice?.tts?.isPlaying?.() || waited >= TERMINAL_CLIP_WAIT_CAP_MS) { fn(); return; }
+            // skipInCombat (a non-ringer story call's exit wait only): in a fight the phone is a liability,
+            // so no wait for the clip, just the 1.5 s floor (_selfCloseHoldMs). Ringer and terminal waits keep the clip.
+            if (!this._callVoice?.tts?.isPlaying?.() || waited >= TERMINAL_CLIP_WAIT_CAP_MS || (skipInCombat && window.playerInCombat?.())) { fn(); return; }
             waited += TERMINAL_CLIP_POLL_MS;
             this._terminalClipTimer = setTimeout(poll, TERMINAL_CLIP_POLL_MS);
         };
