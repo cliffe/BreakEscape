@@ -64,10 +64,27 @@ test('dismissBarksFrom closes only that contact\'s toasts', () => {
     const fn = method(js('systems/npc-barks.js'), 'dismissBarksFrom', '  ');
     const a = { _npcId: 'agent_0x99' }, b = { _npcId: 'other' }, c = { _npcId: 'agent_0x99', _removing: true };
     const removed = [];
-    const sys = { _barkEls: () => [a, b, c], _removeBark: (el) => { removed.push(el); el._removing = true; } };
-    assert.equal(fn.call(sys, 'agent_0x99'), 1);
+    const held = { npcId: 'agent_0x99', text: 'held' }, otherHeld = { npcId: 'other' }, queued = { npcId: 'agent_0x99' };
+    const deferred = [held, otherHeld], barkQueue = [queued];
+    const settled = [];
+    const sys = { _barkEls: () => [a, b, c], _removeBark: (el) => { removed.push(el); el._removing = true; },
+        deferredBarkQueue: deferred, barkQueue, _settleReaction: (p, why) => settled.push([p, why]) };
+    assert.equal(fn.call(sys, 'agent_0x99'), 3, 'one toast, one held, one queued');
     assert.deepEqual(removed, [a]);
+    assert.equal(sys.deferredBarkQueue, deferred, 'filtered in place: a running release holds this array');
+    assert.deepEqual(deferred, [otherHeld]);
+    assert.deepEqual(barkQueue, []);
+    assert.deepEqual(settled, [[held, 'dismissed'], [queued, 'dismissed']]);
     assert.equal(fn.call(sys, null), 0);
+});
+
+test('the abort-code text is skipped at delivery once the device has launched or aborted', () => {
+    const hax = npc('agent_0x99');
+    const row = hax.eventMappings.find((m) => m.eventPattern === 'item_picked_up:launch-device' && m.sendTimedMessage);
+    assert.equal(row.sendTimedMessage.skipIfGlobal, 'ready_for_debrief');
+    const dev = npcsOf(scenario).flatMap((n) => n.itemsHeld || []).find((i) => i.type === 'launch-device');
+    assert.equal(dev.onLaunch.setGlobal.ready_for_debrief, true);
+    assert.equal(dev.onAbort.setGlobal.ready_for_debrief, true);
 });
 
 test('applyChoiceConfig dismisses before it emits the choice event', () => {
@@ -82,19 +99,23 @@ test('applyChoiceConfig dismisses before it emits the choice event', () => {
     assert.deepEqual(order.slice(0, 2), ['dismiss:agent_0x99', 'emit:attack_launched']);
 });
 
-test('walk-on Derek walks out through the break room, and a re-entry row hides him once that walk is done', () => {
+test('walk-on Derek walks back out to hallway_east, never into the break room; the walk is done only when he has left', () => {
     const n = npc('derek_lawson_walkon');
     assert.ok(n, 'walk-on found');
     const maps = n.eventMappings;
     const arrived = maps.find((m) => m.eventPattern === 'npc_arrived:derek_lawson_walkon');
-    assert.deepEqual(arrived.walkOut, { to: 'break_room' });
+    assert.deepEqual(arrived.walkOut, { to: 'hallway_east' });
     assert.equal(arrived.setVisible, undefined, 'no vanish in view');
-    assert.equal(arrived.setGlobal.m01_derek_walk_done, true);
-    const last = maps[maps.length - 1];
-    assert.equal(last.eventPattern, 'room_entered:main_office_area');
-    assert.equal(last.setVisible, false);
-    assert.equal(cond(last, { globals: { m01_derek_walk_done: true } }), true);
-    assert.equal(cond(last, { globals: { m01_derek_walk_done: false } }), false);
-    assert.ok(!maps.some((m) => m.eventPattern === 'game_loaded' && /m01_derek_walk_done === true/.test(m.condition || '')),
-        'no game_loaded row for a finished walk: this room loads after that event');
+    assert.equal(arrived.setGlobal, undefined, 'walk_done is not set as the walk starts, so the door and reload guards stay live');
+    assert.ok(!maps.some((m) => m.walkOut?.to === 'break_room' || m.walkIn?.to === 'break_room'), 'never into the room the real Derek is in');
+    const left = maps[maps.length - 1];
+    assert.equal(left.eventPattern, 'npc_left:derek_lawson_walkon');
+    assert.deepEqual(left.setGlobal, { m01_derek_walk_done: true });
+    const reentry = maps[maps.length - 2];
+    assert.equal(reentry.eventPattern, 'room_entered:main_office_area');
+    assert.equal(reentry.setVisible, false);
+    assert.equal(cond(reentry, { globals: { m01_derek_walk_done: true } }), true);
+    assert.equal(cond(reentry, { globals: { m01_derek_walk_done: false } }), false);
+    const door = maps.find((m) => m.eventPattern === 'door_opened');
+    assert.equal(cond(door, { data: { connectedRoom: 'break_room' }, globals: { m01_derek_walk_seen: true } }), true, 'door guard live mid-walk');
 });

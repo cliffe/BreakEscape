@@ -1089,6 +1089,7 @@ password_hints = "Common passwords: Marketing123, Campaign2024, Viral_Dynamics_A
               "onceOnly": true,
               "sendTimedMessage": {
                 "delay": 1500,
+                "skipIfGlobal": "ready_for_debrief",
                 "message": "You have the launch device. The authorisation code to abort the launch is in the shatter account on the server. Enter it on the device to end this."
               }
             },
@@ -1575,12 +1576,11 @@ password_hints = "Common passwords: Marketing123, Campaign2024, Viral_Dynamics_A
               "setGlobal": { "m01_derek_walk_seen": true },
               "walkIn": { "from": "hallway_east", "to": { "x": 1, "y": 3 } },
               "bark": "You've been in my server room. I'll want to know why." },
-            { "_comment": "A5 (a): the line has had time to play, so he goes. Hidden at the tile, still in the main office. 5400 ms (was 6500, a 1.4 s dead wait in the R3 grading): the voiced line is about 4.3 s and its bubble stays 0.8 s after the audio, so 5.1 s is the floor; hiding him sooner cuts the bubble and the engine shows the rest as a toast (R2 proof). R3 minor: he now walks in from the hallway_east room (string `from`), not a main-office tile, so a player coming in by the IT room door sees him start well away (the tile put him about 110 px off).",
+            { "_comment": "A5 (a): the line has had time to play, so he goes. Hidden at the tile, still in the main office. 5400 ms (was 6500, a 1.4 s dead wait in the R3 grading): the voiced line is about 4.3 s and its bubble stays 0.8 s after the audio, so 5.1 s is the floor; hiding him sooner cuts the bubble and the engine shows the rest as a toast (R2 proof). R3 minor: he now walks in from the hallway_east room (string `from`), not a main-office tile, so a player coming in by the IT room door sees him start well away (the tile put him about 110 px off). R4 (PX 10b-2, R1 M1): he walks back out the way he came (walkOut to hallway_east) instead of vanishing at the tile; never into the break room, where the real Derek stands. m01_derek_walk_done is set when the walk ends (npc_left row, last), so the reload and door guards below cover the walk out too.",
               "eventPattern": "npc_arrived:derek_lawson_walkon",
               "condition": "globalVars.m01_derek_walk_seen === true",
               "onceOnly": true, "delayMs": 5400,
-              "setGlobal": { "m01_derek_walk_done": true },
-              "walkOut": { "to": "break_room" } },
+              "walkOut": { "to": "hallway_east" } },
             { "_comment": "A5 (a) reload: a reload mid-walk saves the twin as visible at its start tile. Hide it again; m01_derek_walk_done is set so nothing replays.",
               "eventPattern": "game_loaded",
               "condition": "globalVars.m01_derek_walk_seen === true && globalVars.m01_derek_walk_done !== true",
@@ -1603,11 +1603,16 @@ password_hints = "Common passwords: Marketing123, Campaign2024, Viral_Dynamics_A
               "onceOnly": true,
               "setGlobal": { "m01_derek_walk_done": true },
               "setVisible": false },
-            { "_comment": "PX 10b-2: he now walks out through the break room door (walkOut above) instead of vanishing in view. m01_derek_walk_done is set as that walk starts, so the reload rows above no longer match a reload mid-walk; this one hides him on re-entry once the walk is done (a game_loaded row would never reach him: this room loads after that event). Appended last so no saved index moves.",
+            { "_comment": "PX 10b-2: once his walk out is done he stays hidden on every later entry to this room (a game_loaded row would never reach him: this room loads after that event). Appended last so no saved index moves.",
               "eventPattern": "room_entered:main_office_area",
               "condition": "globalVars.m01_derek_walk_done === true",
               "cooldown": 0, "onceOnly": false,
-              "setVisible": false }
+              "setVisible": false },
+            { "_comment": "R4 R1 M1: the walk out to hallway_east has ended and the engine has hidden him; mark the walk done here, not as it starts, so the door_opened and reload guards above stay live for the whole walk. Appended last.",
+              "eventPattern": "npc_left:derek_lawson_walkon",
+              "condition": "globalVars.m01_derek_walk_seen === true",
+              "onceOnly": true,
+              "setGlobal": { "m01_derek_walk_done": true } }
           ]
         }
       ],

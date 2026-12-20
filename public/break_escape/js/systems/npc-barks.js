@@ -641,13 +641,26 @@ export default class NPCBarkSystem {
   /**
    * Close the toasts on screen from one contact. For a text that has done its job: HaX's abort-code
    * card stayed up for its full reading time after the player pressed Launch or Abort on the device
-   * (m01 R4 PX), a card telling them to do what they have just done.
+   * (m01 R4 PX), a card telling them to do what they have just done. Queued and held payloads
+   * from that contact go too (m01 R4 R1 m1: a card held while the device was open showed after
+   * the press), in place, since a running release holds the deferred array. A phone contact's
+   * text is still in its thread, so nothing is lost.
    */
   dismissBarksFrom(npcId) {
     if (!npcId) return 0;
     let n = 0;
     for (const el of this._barkEls()) {
       if (!el._removing && el._npcId === npcId) { this._removeBark(el); n++; }
+    }
+    for (const q of [this.deferredBarkQueue, this.barkQueue]) {
+      if (!q || !q.some(p => p?.npcId === npcId)) continue;
+      const kept = q.filter(p => {
+        if (p?.npcId !== npcId) return true;
+        this._settleReaction(p, 'dismissed');
+        n++;
+        return false;
+      });
+      q.splice(0, q.length, ...kept);
     }
     return n;
   }
