@@ -1174,7 +1174,7 @@
                   },
                   "delayMs": 600,
                   "onceOnly": true,
-                  "condition": "globalVars.server_room_entered === true && !globalVars.derek_confronted && !globalVars.derek_fight_triggered && !globalVars.m01_floor_cleared && !globalVars.m01_derek_walk_done && !globalVars.m01_break_room_visited",
+                  "condition": "globalVars.server_room_entered === true && !globalVars.derek_confronted && !globalVars.derek_fight_triggered && !globalVars.m01_derek_walk_done && !globalVars.m01_break_room_visited",
                   "setGlobal": {
                     "m01_derek_walk_seen": true
                   },
@@ -1249,6 +1249,14 @@
                   },
                   "setVisible": false,
                   "eventPattern": "room_entered"
+                },
+                {
+                  "onceOnly": true,
+                  "condition": "globalVars.m01_derek_walk_seen === true",
+                  "setGlobal": {
+                    "m01_derek_walk_heard": true
+                  },
+                  "eventPattern": "npc_arrived:derek_lawson_walkon"
                 }
               ]
             }

@@ -4903,7 +4903,7 @@
       "graphHtmlHash": "02177eb9ea4abf1f0a9f927ac60a56d70cea3ea12478bc8a885bb4444267294f"
     },
     "m01_first_contact": {
-      "sourceHash": "dff1a0dea67e74afa042c5cc6b45a4302a0160d155872921bf988b7bc5bae996",
+      "sourceHash": "9e9508b7ddba48a9a9cab5abd9d9c008fd187df54a95b62b12bd84a3752ec550",
       "validatorExit": 0,
       "validator": [
         "Validating scenario: <scenarios>/m01_first_contact/scenario.json.erb",
@@ -4956,7 +4956,7 @@
         "    WARN  <scenarios>/m01_first_contact/ink/m01_npc_maya.ink:56  the player's words show as their own bubble and the chat closes with no answer; give the NPC a one-line reply before the exit  | Not here. I'll come to your office.",
         "",
         "Checking objective task wiring...",
-        "⚠️ Found 16 objective wiring warning(s):",
+        "⚠️ Found 17 objective wiring warning(s):",
         "",
         "1. ⚠️ WARNING: NPC 'agent_0x99' (room 'reception_area') has 2 eventMappings for 'door_unlock_attempt' (indices 7, 61), of which onceOnly handler(s) at index 7, 61 can pass at the same time as another handler on the same pair (including two with identical conditions). Each onceOnly handler now fires independently the first time its own condition is met — if these are meant to be mutually exclusive alternatives, make their conditions disjoint; if they are kept apart by globals that can never be true together, declare those in the scenario's top-level \"mutuallyExclusiveGlobals\"; if firing together is intended, ignore this warning.",
         "",
@@ -4989,6 +4989,8 @@
         "15. ⚠️ WARNING: NPC 'graham_whitfield' (room 'main_office_area') has 2 eventMappings for 'room_entered:main_office_area' (indices 0, 6), of which onceOnly handler(s) at index 0 can pass at the same time as another handler on the same pair (including two with identical conditions). Each onceOnly handler now fires independently the first time its own condition is met — if these are meant to be mutually exclusive alternatives, make their conditions disjoint; if they are kept apart by globals that can never be true together, declare those in the scenario's top-level \"mutuallyExclusiveGlobals\"; if firing together is intended, ignore this warning.",
         "",
         "16. ⚠️ WARNING: NPC 'derek_lawson_walkon' (room 'main_office_area') has 3 eventMappings for 'room_entered:main_office_area' (indices 0, 3, 6), of which onceOnly handler(s) at index 0 can pass at the same time as another handler on the same pair (including two with identical conditions). Each onceOnly handler now fires independently the first time its own condition is met — if these are meant to be mutually exclusive alternatives, make their conditions disjoint; if they are kept apart by globals that can never be true together, declare those in the scenario's top-level \"mutuallyExclusiveGlobals\"; if firing together is intended, ignore this warning.",
+        "",
+        "17. ⚠️ WARNING: NPC 'derek_lawson_walkon' (room 'main_office_area') has 2 eventMappings for 'npc_arrived:derek_lawson_walkon' (indices 1, 9), of which onceOnly handler(s) at index 1, 9 can pass at the same time as another handler on the same pair (including two with identical conditions). Each onceOnly handler now fires independently the first time its own condition is met — if these are meant to be mutually exclusive alternatives, make their conditions disjoint; if they are kept apart by globals that can never be true together, declare those in the scenario's top-level \"mutuallyExclusiveGlobals\"; if firing together is intended, ignore this warning.",
         "",
         "",
         "Checking room layout geometry...",
@@ -5063,7 +5065,7 @@
         "ℹ Desk boxes: legacy in 11 map(s) (hall_1x2gu, room_break, room_it, room_meeting, room_office, room_reception, room_servers, small_office_room1_1x1gu, small_office_room2_1x1gu, small_office_room3_1x1gu, small_room_storage_1x1gu); footprint in 0",
         "",
         "✓ Validation complete!",
-        "Result: 0 errors (0 known), 35 warnings",
+        "Result: 0 errors (0 known), 36 warnings",
         ""
       ],
       "graphExit": 0,
@@ -7581,6 +7583,13 @@
         "m01_first_contact"
       ],
       "reason": "m01 R6 walk-on leave rows + HaX date hint",
+      "date": "2026-12-20"
+    },
+    {
+      "scenarios": [
+        "m01_first_contact"
+      ],
+      "reason": "m01 R6 walk_heard row",
       "date": "2026-12-20"
     }
   ]
