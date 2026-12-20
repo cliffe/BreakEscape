@@ -1,7 +1,7 @@
 {
   "scenario_id": "test_combat_hint",
   "scenario_name": "Test: combat hint after a declined tutorial",
-  "scenario_brief": "TEST (E7 follow-up): one room, one guard who starts hostile and stands his ground (he only wakes within about 40 px, and his hits do no damage). Answer 'No, I'll figure it out' to the tutorial prompt, walk up to him and tap him from the front: the 'past talking' toast also says how to punch, once. Tap him again: the plain toast. Reload: still no repeat. Answer 'Yes, show me' and finish the tutorial instead: the plain toast, never the hint. Nothing here unlocks anything.",
+  "scenario_brief": "TEST (E7 follow-up): one room, one guard who starts hostile and stands his ground (he only wakes within about 40 px, and his hits do no damage). Answer 'No, I'll figure it out' to the tutorial prompt, walk up to him and tap him from the front: the 'past talking' toast also says how to punch, once. Tap him again: the plain toast. Reload: still no repeat. Answer 'Yes, show me' and finish the tutorial instead: the plain toast, never the hint. Nothing here unlocks anything.\n\nFirst hit closes the phone: run window.eventDispatcher.emit('hit_phone_call') to open the Tipster thread, pick 'Wind him up.' and the Ambusher turns hostile with the phone still open. His first hit (4 HP) closes the phone with 'You're under attack! HP 96/100. The phone closed so you can fight or run.' Reopen the phone (emit again) while he is still hitting: the next hit within 4 s leaves it open ('You're being hit! ... Close the phone (Esc) to fight back.').",
   "endGoal": "Engine test. No win condition.",
   "version": "1.0",
   "show_scenario_brief": "never",
@@ -33,6 +33,37 @@
           "behavior": {
             "hostile": { "startHostile": true, "leash": true, "aggroDistance": 40, "chaseRange": 60, "chaseSpeed": 30, "attackDamage": 0, "attackCooldown": 3000 }
           }
+        },
+        {
+          "id": "ambusher",
+          "displayName": "Ambusher",
+          "npcType": "person",
+          "gender": "male",
+          "_comment": "First-hit-closes-the-phone probe. Calm until the tipster's thread turns him hostile (#hostile:ambusher), as m09's Tran turns on 'Grab his arm'. Hits for 4 every 2 s.",
+          "position": { "x": 8, "y": 6 },
+          "spriteSheet": "male_security_guard_v2",
+          "storyPath": "scenarios/ink/generic-npc.json",
+          "currentKnot": "start",
+          "behavior": {
+            "hostile": { "chaseSpeed": 90, "attackDamage": 4, "attackCooldown": 2000, "pauseToAttack": true }
+          }
+        },
+        {
+          "id": "tipster",
+          "displayName": "Tipster",
+          "npcType": "phone",
+          "phoneId": "player_phone",
+          "storyPath": "scenarios/test_combat_hint/ink/tipster.json",
+          "currentKnot": "start",
+          "eventMappings": [
+            {
+              "_comment": "Run window.eventDispatcher.emit('hit_phone_call') to open the thread. Pick 'Wind him up.' with the phone open: the ambusher turns hostile and his first hit closes the phone.",
+              "eventPattern": "hit_phone_call",
+              "conversationMode": "phone-chat",
+              "targetKnot": "start",
+              "cooldown": 0
+            }
+          ]
         }
       ],
       "objects": []

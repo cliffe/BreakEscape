@@ -267,11 +267,15 @@
 
   office("Office")
   rc_npc_guard_1("Guard")
+  rc_npc_ambusher_2("Ambusher")
+  rc_npc_tipster_3("Tipster")
 
   office --> rc_npc_guard_1
+  office --> rc_npc_ambusher_2
+  office --> rc_npc_tipster_3
 
   class office room
-  class rc_npc_guard_1 npc
+  class rc_npc_guard_1,rc_npc_ambusher_2,rc_npc_tipster_3 npc
   class node_start start`
     };
     const rendered = {};

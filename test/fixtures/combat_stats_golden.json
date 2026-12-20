@@ -5639,9 +5639,38 @@
      "restMs": 1750,
      "openAfterSwingMs": 700,
      "glanceFloor": null
+    },
+    "ambusher": {
+     "chaseSpeed": 90,
+     "fleeSpeed": 180,
+     "aggroDistance": 160,
+     "chaseRange": 400,
+     "pauseToAttack": true,
+     "leash": false,
+     "chaseAcrossRooms": false,
+     "startHostile": false,
+     "influenceThreshold": -50,
+     "fightStyle": null,
+     "maxHP": 100,
+     "currentHP": 100,
+     "startHP": null,
+     "attackDamage": 4,
+     "attackRange": 32,
+     "attackCooldown": 2000,
+     "attackDamageResolved": 4,
+     "bystander": false,
+     "poise": 25,
+     "staggerMs": 700,
+     "guardReactivity": 0.5,
+     "guardBreakAt": 30,
+     "restMs": 750,
+     "openAfterSwingMs": 700,
+     "glanceFloor": null
     }
    },
-   "defaultNpcs": []
+   "defaultNpcs": [
+    "tipster"
+   ]
   },
   "test_complex_multidirection": {
    "fightDifficulty": "story",

@@ -267,6 +267,17 @@ Objects: `keypad_safe` (PIN 1234), `pick_case` (lockpick), `open_case` (containe
 
 Later slices add callback and voicemail (A6).
 
+## test_combat_hint: first hit closes the phone (20 Dec 2026)
+
+Added to `test_combat_hint` (one room; the `guard` there is untouched). The `tipster` phone contact (`ink/tipster.ink`) and a calm `ambusher` (4 HP a hit every 2 s, chase speed 90, not hostile at load).
+
+1. In the console run `window.eventDispatcher.emit('hit_phone_call')`: the Tipster thread opens in the phone.
+2. Pick "Wind him up." with the phone open: `#hostile:ambusher` turns him hostile mid-chat, as m09's "Grab his arm" does.
+3. His first hit closes the phone with "You're under attack! HP 96/100. The phone closed so you can fight or run." (The phone does not hold off his attacks: the open phone chat is attackable.)
+4. Emit `hit_phone_call` again to reopen it while he is still hitting: the next hit, within 4 s (COMBAT_QUIET_MS) of the last, leaves it open with the shake, the red edge and "You're being hit! ... Close the phone (Esc) to fight back." Stay away from him for 4 s or more and the next hit closes the phone again.
+
+Unit cover: `test/js/player-damage-interrupt.test.mjs` (first-hit section). No seed: nothing is random.
+
 ---
 
 ---
