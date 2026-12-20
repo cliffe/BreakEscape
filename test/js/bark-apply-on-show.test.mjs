@@ -843,6 +843,47 @@ test('E17 exchange order: first dropped because the player leaves, second does n
     });
 });
 
+test('M1 two NPCs with delayMs and barkDelay 0: the on-camera line shows at once', async () => {
+    await withPoll(async () => {
+        document.body.innerHTML = '';
+        window.gameState = { globalVariables: {} };
+        window.MinigameFramework = { currentMinigame: null };
+        window.currentConversationMinigameType = null;
+        window.npcWorldBubbles = null;
+        window.phoneRinger = null;
+        const disp = makeDispatcher();
+        const sys = new NPCBarkSystem(null);
+        const m = new NPCManager(disp, sys);
+        sys.npcManager = m;
+        window.npcManager = m;
+        sys.init();
+        sys.playBarkSound = () => {};
+        const dummy = { eventPattern: 'ping', bark: 'Unused.', cooldown: 0 };
+        const aMap = { eventPattern: 'room_entered:hall', onceOnly: true, bark: 'Ann line.', cooldown: 0, delayMs: 20 };
+        const bMap = { eventPattern: 'room_entered:hall', onceOnly: true, bark: 'Bob line.', cooldown: 0, delayMs: 40 };
+        const a = { id: 'ann', npcType: 'person', displayName: 'Ann', roomId: 'hall', storyPath: 'ann.json', eventMappings: [dummy, aMap] };
+        const b = { id: 'bob', npcType: 'person', displayName: 'Bob', roomId: 'hall', storyPath: 'bob.json', eventMappings: [bMap] };
+        m.npcs.set('ann', a);
+        m.npcs.set('bob', b);
+        window.currentPlayerRoom = 'hall';
+        window.lastPlayerRoom = 'hall';
+        window.roomDormancy = null;
+        window.gameScenario = { rooms: {} };
+        window.rooms = {};
+        window.player = { x: 0, y: 0 };
+        window.npcBehaviorManager = { getBehavior: () => ({ roomId: 'hall', sprite: { x: 0, y: 0 } }) };
+        m._setupEventMappings('ann', [dummy, aMap]);
+        m._setupEventMappings('bob', [bMap]);
+        view(true, { onCameraFor: (id) => id === 'bob' });
+        disp.emit('room_entered:hall', {});
+        await sleep(80);
+        assert.equal(said.includes('Bob line.'), true, 'on-camera delayMs line is not held by the other NPC');
+        assert.equal(said.includes('Ann line.'), false, 'off-camera line still waits');
+        m._cancelDelayedMappings('ann');
+        m._cancelDelayedMappings('bob');
+    });
+});
+
 test('E18 mixed mapping: NPC leaves while waiting, re-enter does not toast', async () => {
     await withPoll(async () => {
         const t = setup({ ...presence, delayMs: 20, setGlobal: { seen: true } });

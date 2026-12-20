@@ -2958,19 +2958,20 @@ export default class NPCManager {
     return !this._exchangeRemainderHeard(eventPattern, life);
   }
 
-  /** Earlier member of this dispatch still waiting for earshot (same _roomEnteredSeq, lower barkDelay/order). */
+  /** Earlier member of this dispatch's exchange still waiting for earshot (same _roomEnteredSeq, strictly lower barkDelay). */
   _earlierExchangeWaiting(life) {
     const seq = life?.roomEnteredSeq;
-    if (seq == null) return false;
+    if (seq == null || !life?.eventKey) return false;
+    const members = this._exchangeBySeq.get(seq)?.members;
+    if (!members || !members.has(life.eventKey)) return false;
     const rec = this._earshotWaitBySeq.get(seq);
     if (!rec || rec.size === 0) return false;
     const myDelay = Number(life.barkDelay) || 0;
-    const myOrder = Number(life.order) || 0;
     const myKey = life.eventKey;
     for (const [key, info] of rec) {
       if (key === myKey) continue;
+      if (!members.has(key)) continue;
       if (info.barkDelay < myDelay) return true;
-      if (info.barkDelay === myDelay && info.order < myOrder) return true;
     }
     return false;
   }
@@ -2978,9 +2979,11 @@ export default class NPCManager {
   _markEarshotWait(life) {
     const seq = life?.roomEnteredSeq;
     if (seq == null || !life?.eventKey) return;
+    const members = this._exchangeBySeq.get(seq)?.members;
+    if (!members || !members.has(life.eventKey)) return;
     let rec = this._earshotWaitBySeq.get(seq);
     if (!rec) { rec = new Map(); this._earshotWaitBySeq.set(seq, rec); }
-    rec.set(life.eventKey, { barkDelay: Number(life.barkDelay) || 0, order: Number(life.order) || 0 });
+    rec.set(life.eventKey, { barkDelay: Number(life.barkDelay) || 0 });
     for (const k of this._earshotWaitBySeq.keys()) if (k < seq - 8) this._earshotWaitBySeq.delete(k);
   }
 
