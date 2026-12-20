@@ -1559,6 +1559,9 @@ def check_unknown_fields(json_data)
               warnings << "⚠️ WARNING: '#{mapping_path}/overMinigame' has no bark, so there is nothing to show over the minigame."
             end
           end
+          if mapping.key?('barkOffRoom') && mapping['barkOffRoom'] != true && mapping['barkOffRoom'] != false
+            warnings << "❌ ERROR: '#{mapping_path}/barkOffRoom' must be true or false."
+          end
           # applyOnShow: the mapping's setGlobal applies when its bark is shown. Only a bark and a setGlobal may be
           # on the mapping, so a reload with the bark still held can fire it again safely (npc-manager.js _applyMappingSetGlobal)
           if mapping.key?('applyOnShow')

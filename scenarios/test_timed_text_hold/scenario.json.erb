@@ -34,7 +34,7 @@
     "test_room": {
       "type": "room_office",
       "door_sign": "Test Room",
-      "connections": { "east": "annex" },
+      "connections": { "east": "annex", "west": "store" },
       "npcs": [
         {
           "id": "dana",
@@ -119,6 +119,13 @@
           ]
         }
       ],
+      "objects": []
+    },
+    "store": {
+      "type": "room_office",
+      "door_sign": "Store",
+      "connections": { "east": "test_room" },
+      "npcs": [],
       "objects": []
     }
   }

@@ -36,4 +36,11 @@ class ValidateApplyOnShowTest < ActiveSupport::TestCase
   test 'a mapping without the flag is not mentioned' do
     assert_empty found(GOOD.reject { |k, _| k == 'applyOnShow' }.merge('completeTask' => 't1'))
   end
+
+  test 'barkOffRoom must be a boolean' do
+    sc = { 'startRoom' => 'r', 'rooms' => { 'r' => { 'objects' => [], 'npcs' => [{ 'id' => 'n1', 'npcType' => 'person', 'eventMappings' => [{ 'eventPattern' => 'room_entered:r', 'bark' => 'Hi.', 'barkOffRoom' => 'yes' }] }] } } }
+    out = check_unknown_fields(sc).grep(/barkOffRoom/)
+    assert_equal 1, out.size
+    assert_match(/ERROR.*barkOffRoom.*true or false/, out.first)
+  end
 end

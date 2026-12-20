@@ -1887,13 +1887,13 @@ export default class NPCManager {
    * once-only and cooldown are not re-checked: the handler has already fired for this bark.
    * @returns {Function|undefined} undefined when the bark has no conditions
    */
-  _barkStillValid(npcId, config, eventData) {
+  _barkStillValid(npcId, config, eventData, ownWrites) {
     const condition = config && config.condition;
     if (!condition) return undefined;
-    return () => {
+    return () => this._evalWithOwnPrev(ownWrites, () => {
       if (typeof condition === 'function') return !!condition(eventData, this.getNPC(npcId));
       return !!safeEvaluateCondition(condition, eventData);
-    };
+    });
   }
 
   /**
@@ -2122,6 +2122,10 @@ export default class NPCManager {
       console.warn(`⚠️ NPC ${npcId} not found`);
       return;
     }
+
+    // applyOnShow: a reconciliation re-announce must not spend the mapping. Nothing is shown, so the
+    // count stays at 0 and the next live event can still fire it.
+    if (config.applyOnShow && eventData?._reconcile) return;
     
     // A lockpick catch is addressed to the one NPC who saw it (lockpick-catch.js
     // names it). Every other NPC with a lockpick_used_in_view mapping ignores it,
@@ -2149,7 +2153,8 @@ export default class NPCManager {
     // event next comes and the once-only or maxTriggers check alone stops the mapping, the bark runs
     // again by itself. The other actions have run once and are not repeated.
     if (!check.fire && !stateOnly && !eventData?._endingConfirmed && this._barkOwed.has(check.eventKey)
-        && /^(once-only|max triggers)/.test(check.reason || '') && this._conditionHolds(npcId, config, eventData)) {
+        && /^(once-only|max triggers)/.test(check.reason || '')
+        && this._conditionHolds(npcId, config, eventData, this._barkOwed.get(check.eventKey).ownWrites)) {
       const owed = this._barkOwed.get(check.eventKey);
       this._barkOwed.delete(check.eventKey);
       if (Date.now() - owed.at <= NPCManager.OWED_BARK_MAX_MS) {
@@ -2267,10 +2272,8 @@ export default class NPCManager {
     // own latch does not block its twin (or the same trigger later) for a ring that never happened.
     // Keep what the mapping wrote too, so the restore can skip a key something else has since changed.
     const wasHostile = !!window.npcHostileSystem?.isNPCHostile?.(npcId);
-    // applyOnShow: the global waits for the bark to be shown (_barkLife onShown). A reconciliation re-announce
-    // does nothing for such a mapping. A knot with no story to speak it applies now (with a warning), so a
-    // progression latch is never stranded behind a line that cannot show.
-    if (config.applyOnShow && eventData?._reconcile) return;
+    // applyOnShow: the global waits for the bark to be shown (_barkLife onShown). A knot with no story to
+    // speak it applies now (with a warning), so a progression latch is never stranded behind a line that cannot show.
     let applyNow = true;
     if (config.applyOnShow && !stateOnly) {
       if (NPCManager.speaksBark(config, npc, this.barkSystem)) applyNow = false;
@@ -2620,7 +2623,7 @@ export default class NPCManager {
     // The bark, if the mapping has one. Its once-only count is spent when the line is shown and given
     // back when it is dropped unheard (_barkLife).
     this._speakMappingBark(npcId, npc, eventPattern, config, eventData, reaction,
-      stateOnly ? null : this._barkLife({ npcId, npc, eventPattern, config, eventKey, now, prevLastTime, barkDeferred, eventData }),
+      stateOnly ? null : this._barkLife({ npcId, npc, eventPattern, config, eventKey, now, prevLastTime, barkDeferred, eventData, ownWrites }),
       NPCManager.presenceRoom(npcId, npc, eventPattern, config));
 
     console.log(`[NPCManager] Event '${eventPattern}' triggered for NPC '${npcId}' → knot '${config.knot}'`);
@@ -2646,13 +2649,35 @@ export default class NPCManager {
   }
 
   /** The mapping's `condition` read against this event now (true when it has none). */
-  _conditionHolds(npcId, config, eventData) {
+  _conditionHolds(npcId, config, eventData, ownWrites) {
     const condition = config && config.condition;
     if (!condition) return true;
     try {
-      if (typeof condition === 'function') return !!condition(eventData, this.getNPC(npcId));
-      return !!safeEvaluateCondition(condition, eventData);
+      return this._evalWithOwnPrev(ownWrites, () => {
+        if (typeof condition === 'function') return !!condition(eventData, this.getNPC(npcId));
+        return !!safeEvaluateCondition(condition, eventData);
+      });
     } catch (e) { return false; }
+  }
+
+  /**
+   * Read a condition with this mapping's own setGlobal writes put back for the moment, so a latch
+   * the mapping itself set at fire cannot block its own owed or held line (same restore as
+   * _heldMappingStillValid).
+   */
+  _evalWithOwnPrev(ownWrites, fn) {
+    const globals = window.gameState?.globalVariables;
+    const saved = [];
+    try {
+      if (globals && ownWrites) {
+        for (const [k, w] of Object.entries(ownWrites)) {
+          if (w && globals[k] === w.wrote) { saved.push([k, globals[k]]); globals[k] = w.prev; }
+        }
+      }
+      return fn();
+    } finally {
+      if (globals) for (const [k, v] of saved) globals[k] = v;
+    }
   }
 
   /**
@@ -2666,24 +2691,25 @@ export default class NPCManager {
    *    once-only/maxTriggers check stops runs the bark again, and nothing else.
    * Only the delta of one integer count per mapping key moves, so the synced export stays bounded.
    */
-  _barkLife({ npcId, npc, eventPattern, config, eventKey, now, prevLastTime, barkDeferred, eventData }) {
+  _barkLife({ npcId, npc, eventPattern, config, eventKey, now, prevLastTime, barkDeferred, eventData, ownWrites }) {
     if (!NPCManager.speaksBark(config, npc, this.barkSystem)) return null;
     const barkOnly = NPCManager.defersToShow(config);
     // m1: a deferred bark counts as pending until it is shown or dropped; the export holds back pending
     // counts (exportTriggeredEvents), so the server never has a count for a line nobody heard.
     // One integer on the trigger record, not a list.
-    let ended = false;
+    let ended = null;   // null | 'shown' | 'dropped'
+    let owedAt = null;  // first drop time; a re-drop keeps it so the 180 s expiry is not refreshed
     const endPending = () => {
-      if (ended) return false;
-      ended = true;
       const t = this.triggeredEvents.get(eventKey);
       if (barkDeferred && t && t.pendingBarks > 0) t.pendingBarks--;
-      return true;
     };
     { const t0 = this.triggeredEvents.get(eventKey); if (barkDeferred && t0) t0.pendingBarks = (t0.pendingBarks || 0) + 1; }
     const life = {
+      ownWrites: ownWrites || {},
       onShown: () => {
-        if (!endPending()) return;
+        if (ended) return;
+        ended = 'shown';
+        endPending();
         this._barkOwed.delete(eventKey);
         // applyOnShow: the global is written now, before the persist flag, so it and the count go in the same sync
         if (config.applyOnShow) this._applyMappingSetGlobal(npcId, config, eventData, {});
@@ -2693,7 +2719,10 @@ export default class NPCManager {
       // keepCooldown: a knot that gave no text or failed rolls the count back but keeps lastTime, so the
       // cooldown still stops it re-running its knot on every event (n1)
       onDropped: ({ keepCooldown = false } = {}) => {
-        const first = endPending();
+        // A line that was shown is never re-owed, even if a late onDropped arrives
+        if (ended === 'shown') return;
+        const first = ended !== 'dropped';
+        if (first) { ended = 'dropped'; endPending(); }
         // A mixed mapping's owed bark that drops again (an owed re-run lapsed) is owed again, until it expires
         if (!first && barkOnly) return;
         if (barkOnly) {
@@ -2704,7 +2733,8 @@ export default class NPCManager {
           console.log(`↩️ Bark of ${eventPattern} for ${npcId} dropped unheard: trigger released`);
           return;
         }
-        this._barkOwed.set(eventKey, { at: Date.now(), run: (ed, room) => this._speakMappingBark(npcId, npc, eventPattern, config, ed, null, life, room) });
+        if (owedAt == null) owedAt = Date.now();
+        this._barkOwed.set(eventKey, { at: owedAt, ownWrites: life.ownWrites, run: (ed, room) => this._speakMappingBark(npcId, npc, eventPattern, config, ed, null, life, room) });
         console.log(`↩️ Bark of ${eventPattern} for ${npcId} dropped unheard: owed on the next event`);
       }
     };
@@ -2712,11 +2742,11 @@ export default class NPCManager {
   }
 
   /**
-   * Can a player in `playerRoom` hear a line spoken in `roomId` through an open door? Same rule as
-   * room-hearing.js openDoorHearing (a linked room whose doors are not shut), kept here as a few lines
-   * because a new static import in this file would have to go in every test harness copy list.
+   * Same door rule as room-hearing.js openDoorHearing (a linked room whose doors are not shut), kept
+   * here as a few lines because a new static import in this file would have to go in every test
+   * harness copy list. Keep in step with room-hearing.js.
    */
-  static _hearsThroughOpenDoor(roomId, playerRoom) {
+  static _openDoorAdjacent(roomId, playerRoom) {
     const w = typeof window !== 'undefined' ? window : {};
     if (!roomId || !playerRoom) return false;
     if (roomId === playerRoom) return true;
@@ -2726,6 +2756,34 @@ export default class NPCManager {
     const shut = [playerRoom, roomId].some(r => (w.rooms?.[r]?.doorSprites || [])
       .some(d => d && d.active !== false && d.doorProperties && d.doorProperties.connectedRoom === (r === playerRoom ? roomId : playerRoom) && !d.doorProperties.open));
     return !shut;
+  }
+
+  /**
+   * Chatter's far radius (room-hearing.js CHATTER_FAR): beyond this a neighbouring-room line is at
+   * the floor volume. Inlined for the same harness reason as _openDoorAdjacent.
+   */
+  static DOOR_HEARING_FAR = 480;
+
+  /** Distance from the player to the NPC sprite, or null when either is missing. Same measure as chatter. */
+  static _npcPlayerDistance(npcId) {
+    const w = typeof window !== 'undefined' ? window : {};
+    const sprite = w.npcBehaviorManager?.getBehavior?.(npcId)?.sprite;
+    const pl = w.player;
+    if (!sprite || !pl) return null;
+    const p = pl.body?.center || { x: pl.x, y: pl.y };
+    if (!Number.isFinite(p?.x) || !Number.isFinite(sprite.x)) return null;
+    return Math.hypot(p.x - sprite.x, p.y - sprite.y);
+  }
+
+  /**
+   * Heard through an open door: the player is in a room joined to the NPC's room by an open door,
+   * AND within chatter's far radius of the speaker. A used door alone is not enough.
+   */
+  static _hearsThroughOpenDoor(roomId, playerRoom, npcId) {
+    if (!NPCManager._openDoorAdjacent(roomId, playerRoom)) return false;
+    if (roomId === playerRoom) return true;
+    const d = NPCManager._npcPlayerDistance(npcId);
+    return Number.isFinite(d) && d <= NPCManager.DOOR_HEARING_FAR;
   }
 
   /**
@@ -2815,13 +2873,37 @@ export default class NPCManager {
   _presenceLapsed(npcId, presenceRoom, eventPattern, reaction, life) {
     if (!presenceRoom) return false;
     const w = typeof window !== 'undefined' ? window : {};
-    const here = w.currentPlayerRoom;
-    if (!here || here === presenceRoom) return false;   // between rooms (null): not a lapse
-    if (NPCManager._hearsThroughOpenDoor(presenceRoom, here)) return false;
+    const here = w.currentPlayerRoom || w.lastPlayerRoom;
+    if (!here || here === presenceRoom) return false;   // between rooms with no last room: not a lapse
+    if (NPCManager._hearsThroughOpenDoor(presenceRoom, here, npcId)) return false;
+    // A staggered room-entry exchange: if a sibling line already played, the rest toast rather than
+    // replaying a fragment; if none played, they drop and the whole exchange starts again on return.
+    if (this._exchangeRemainderHeard(eventPattern)) return false;
     console.log(`⏭️ Presence bark of ${eventPattern} for ${npcId} dropped: the player left ${presenceRoom}`);
     reaction?.settle('lapse');
     life?.onDropped?.();
     return true;
+  }
+
+  /**
+   * True when this room_entered event has more than one bark-only barkDelay mapping and at least
+   * one of them has already been shown. Remaining lines then keep the off-room toast.
+   */
+  _exchangeRemainderHeard(eventPattern) {
+    if (typeof eventPattern !== 'string' || !eventPattern.startsWith('room_entered:')) return false;
+    let siblings = 0, shown = 0;
+    for (const [id, other] of this.npcs) {
+      const maps = this._normalizeEventMappings(other?.eventMappings);
+      maps.forEach((m, i) => {
+        if (!m || m.eventPattern !== eventPattern || !(Number(m.barkDelay) > 0)) return;
+        const cfg = this._buildMappingConfig(m, i);
+        if (!NPCManager.isBarkOnly(cfg) || !NPCManager.speaksBark(cfg, other, this.barkSystem)) return;
+        siblings++;
+        const t = this.triggeredEvents.get(`${id}:${eventPattern}:${i}`);
+        if (t && t.count > 0 && !(t.pendingBarks > 0)) shown++;
+      });
+    }
+    return siblings > 1 && shown > 0;
   }
 
   /**
@@ -2871,7 +2953,7 @@ export default class NPCManager {
         });
       };
 
-      this._delayBark(npcId, config.barkDelay, fireBark, this._barkStillValid(npcId, config, eventData), reaction, life);
+      this._delayBark(npcId, config.barkDelay, fireBark, this._barkStillValid(npcId, config, eventData, life?.ownWrites), reaction, life);
     }
     // Otherwise, if we have a knot, load the Ink story and get the text
     else if (this.barkSystem && config.knot && npc.storyPath) {
@@ -2881,7 +2963,7 @@ export default class NPCManager {
       // knot has given text, and only while this call has not yet returned (story already
       // loaded): marked any later, the sender has already shown its own notification (R2 m4).
       // A delayed bark never marks it (with no delay _delayBark shows at once, in time).
-      const stillValid = this._barkStillValid(npcId, config, eventData);
+      const stillValid = this._barkStillValid(npcId, config, eventData, life?.ownWrites);
       let inTime = true;
       const onText = Number(config.barkDelay) > 0
         ? null

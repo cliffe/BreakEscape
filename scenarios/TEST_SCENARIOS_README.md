@@ -389,6 +389,6 @@ Apply on show and presence barks (`applyOnShow`, room-entry barks). The Marshal 
 
 6. Raise the lock-down in Dana's chat: `guard_warned` stays false while the chat is open. Close the chat: the Marshal says "Alarm is armed. Nobody leaves the floor." and `guard_warned` becomes true.
 7. In a fresh game, raise it with the chat open, reload with the chat still open, raise it again, close the chat. Expected: the Marshal warns once and `guard_warned` becomes true.
-8. Enter the Annex and leave within 6 s: no bark and no toast. Come back and wait 6 s: the Warden speaks once. Because a presence bark waits again on every return, a player who darts in and out never hears it. That is intended for ambient lines. `"barkOffRoom": true` on a mapping keeps the old off-room toast.
+8. Enter the Annex and leave within 6 s, then go through the Test Room into the Store (two rooms from the Warden, out of earshot): no bark and no toast. Come back to the Annex and wait 6 s: the Warden speaks once. Standing in the Test Room just outside an opened Annex door, within chatter's far radius of the Warden, still counts as heard. Because a presence bark waits again on every return, a player who darts in and out never hears it. That is intended for ambient lines. `"barkOffRoom": true` on a mapping keeps the old off-room toast.
 
 Compile its ink with `scripts/compile-ink.sh test_timed_text_hold`. Unit cover: `test/js/bark-once-on-show.test.mjs`.

@@ -3728,7 +3728,7 @@ not_tethered = '!globalVars.nightshade_tethered'
           "behavior": { "initiallyHidden": true, "hostile": { "chaseSpeed": 90, "attackDamage": 6, "pauseToAttack": true } },
           "eventMappings": [
             <%# Puzzle chains R2 n2: he watches the player pull the breaker he was asked not to touch. %>
-            { "eventPattern": "global_variable_changed:gallery_shutter_cut", "condition": "value === true && globalVars.wendell_outcome === 'worked_round' && globalVars.cut_step === 3 && !globalVars.wendell_funeral_said", "onceOnly": true, "applyOnShow": true, "setGlobal": { "wendell_funeral_said": true }, "bark": "Your funeral. I didn't see a thing." },
+            { "eventPattern": "global_variable_changed:gallery_shutter_cut", "condition": "value === true && globalVars.wendell_outcome === 'worked_round' && globalVars.cut_step === 3", "onceOnly": true, "bark": "Your funeral. I didn't see a thing." },
             <%# Scenario design R1 m3: a click on the isolator before anyone has asked him. %>
             { "eventPattern": "object_interacted", "condition": "data.objectName === 'Shutter Isolator' && globalVars.cut_step !== 2 && !globalVars.m04_voltage_escaped && !globalVars.m04_voltage_captured && !globalVars.gallery_shutter_cut && !globalVars.cut_by_hand && globalVars.wendell_outcome !== 'told' && globalVars.wendell_outcome !== 'worked_round'", "bark": "Hands off my panel. Ask, if you want a breaker." },
             <%= after_end_json.('power_room') %>

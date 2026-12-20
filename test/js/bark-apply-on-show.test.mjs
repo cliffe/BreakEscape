@@ -23,6 +23,7 @@ globalThis.AudioContext = window.AudioContext = function AudioContext() { return
 const imp = (rel) => import(pathToFileURL(join(js, rel)).href);
 const NPCBarkSystem = (await imp('systems/npc-barks.js')).default;
 const NPCManager = (await imp('systems/npc-manager.js')).default;
+const { openDoorHearing, CHATTER_FAR } = await imp('systems/room-hearing.js');
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 function makeDispatcher() {
@@ -53,11 +54,15 @@ function setup(mapping, { npc = {}, globals = { armed: true }, mappings = null }
     window.npcManager = m;
     sys.init();
     sys.playBarkSound = () => {};
-    m.npcs.set('guard', { id: 'guard', npcType: 'person', displayName: 'Guard', roomId: 'hall', storyPath: 'guard.json', ...npc });
+    const guard = { id: 'guard', npcType: 'person', displayName: 'Guard', roomId: 'hall', storyPath: 'guard.json', eventMappings: mappings || [mapping], ...npc };
+    m.npcs.set('guard', guard);
     window.currentPlayerRoom = 'hall';
+    window.lastPlayerRoom = 'hall';
     window.roomDormancy = null;
     window.gameScenario = { rooms: {} };
     window.rooms = {};
+    window.player = { x: 0, y: 0 };
+    window.npcBehaviorManager = { getBehavior: () => ({ roomId: 'hall', sprite: { x: 0, y: 0 } }) };
     m._setupEventMappings('guard', mappings || [mapping]);
     const pat = (mappings ? mappings[0] : mapping).eventPattern;
     return { m, sys, disp, key: `guard:${pat}:0`, fire: (d = {}) => disp.emit(pat, d) };
@@ -147,7 +152,7 @@ test('6 applyOnShow plus _reconcile eventData: nothing runs', async () => {
     await sleep(5);
     assert.equal(gv().heard, undefined);
     assert.equal(heard(t.sys), 0);
-    assert.equal(t.m.triggeredEvents.get(t.key)?.count || 0, 1, 'the count is not what this guards');
+    assert.equal(t.m.triggeredEvents.get(t.key)?.count || 0, 0, 'reconcile must not spend an applyOnShow mapping');
 });
 
 test('7 default mapping (no flag) with bark and setGlobal: global at fire, saved at fire', async () => {
@@ -159,7 +164,15 @@ test('7 default mapping (no flag) with bark and setGlobal: global at fire, saved
 });
 
 const presence = { eventPattern: 'room_entered:hall', onceOnly: true, bark: LINE, cooldown: 0 };
-const leave = () => { window.currentPlayerRoom = 'corridor'; };
+const leave = () => { window.currentPlayerRoom = 'corridor'; window.lastPlayerRoom = 'corridor'; };
+const openJoin = () => {
+    window.gameScenario = { rooms: { corridor: { connections: { east: 'hall' } }, hall: { connections: { west: 'corridor' } } } };
+    window.rooms = { corridor: { doorSprites: [] }, hall: { doorSprites: [] } };
+};
+const place = (px, nx = 0) => {
+    window.player = { x: px, y: 0 };
+    window.npcBehaviorManager = { getBehavior: () => ({ roomId: 'hall', sprite: { x: nx, y: 0 } }) };
+};
 
 test('8 presence bark-only with delayMs: the player leaves inside the delay: no bark, no toast, count back; re-entry plays it', async () => {
     const t = setup({ ...presence, delayMs: 40 });
@@ -245,22 +258,35 @@ test('11 not presence: a global trigger with the player elsewhere is still an of
     leave();
     await sleep(70);
     assert.equal(heard(t2.sys), 1, 'barkOffRoom: toast as before');
-    // door hearing: the corridor joins the hall by an open door
+    // door hearing: open door AND within chatter's far radius
     const t3 = setup({ ...presence, barkDelay: 20 });
     t3.fire({});
     window.currentPlayerRoom = 'corridor';
-    window.gameScenario = { rooms: { corridor: { connections: { east: 'hall' } } } };
-    window.rooms = { corridor: { doorSprites: [] }, hall: { doorSprites: [] } };
+    window.lastPlayerRoom = 'corridor';
+    openJoin();
+    place(100);
     await sleep(70);
-    assert.equal(heard(t3.sys), 1, 'heard through the open door: counts as heard, not dropped');
+    assert.equal(heard(t3.sys), 1, 'heard through the open door within earshot: counts as heard, not dropped');
     // shut door: dropped
     const t4 = setup({ ...presence, barkDelay: 20 });
     t4.fire({});
     window.currentPlayerRoom = 'corridor';
+    window.lastPlayerRoom = 'corridor';
     window.gameScenario = { rooms: { corridor: { connections: { east: 'hall' } } } };
     window.rooms = { corridor: { doorSprites: [{ doorProperties: { connectedRoom: 'hall', open: false } }] }, hall: { doorSprites: [] } };
+    place(100);
     await sleep(70);
     assert.equal(heard(t4.sys), 0);
+    // used door, player beyond CHATTER_FAR: dropped
+    const t5 = setup({ ...presence, barkDelay: 20 });
+    t5.fire({});
+    window.currentPlayerRoom = 'corridor';
+    window.lastPlayerRoom = 'corridor';
+    openJoin();
+    place(CHATTER_FAR + 40);
+    await sleep(70);
+    assert.equal(heard(t5.sys), 0, 'open door beyond earshot is dropped');
+    assert.equal(t5.m.triggeredEvents.get(t5.key).count, 0);
 });
 
 test('12 dormancy: an applyOnShow mapping on a dormant NPC sets nothing until it wakes and shows', async () => {
@@ -275,6 +301,98 @@ test('12 dormancy: an applyOnShow mapping on a dormant NPC sets nothing until it
     await sleep(10);
     assert.equal(heard(t.sys), 1);
     assert.equal(gv().heard, true);
+});
+
+test('parity: _openDoorAdjacent matches openDoorHearing on the same fixtures', () => {
+    const conn = { west: 'kitchen', east: ['lounge'] };
+    const shutRooms = { office: { doorSprites: [{ active: true, doorProperties: { connectedRoom: 'kitchen', open: false } }] }, kitchen: { doorSprites: [] } };
+    const openRooms = { office: { doorSprites: [] }, kitchen: { doorSprites: [] } };
+    const flagged = { office: { doorSprites: [{ active: true, doorProperties: { connectedRoom: 'kitchen', open: true } }] } };
+    const otherSide = { office: { doorSprites: [] }, kitchen: { doorSprites: [{ active: true, doorProperties: { connectedRoom: 'office', open: false } }] } };
+    const inactive = { office: { doorSprites: [{ active: false, doorProperties: { connectedRoom: 'kitchen', open: false } }] }, kitchen: { doorSprites: [] } };
+    window.gameScenario = { rooms: { office: { connections: conn } } };
+    const check = (roomId, playerRoom, rooms) => {
+        window.rooms = rooms;
+        const want = openDoorHearing(roomId, playerRoom, rooms, conn) > 0;
+        assert.equal(NPCManager._openDoorAdjacent(roomId, playerRoom), want, `${roomId} from ${playerRoom}`);
+    };
+    check('office', 'office', shutRooms);
+    check('kitchen', 'office', shutRooms);
+    check('kitchen', 'office', openRooms);
+    check('kitchen', 'office', flagged);
+    check('kitchen', 'office', otherSide);
+    check('kitchen', 'office', inactive);
+    check('lounge', 'office', openRooms);
+    check('store', 'office', openRooms);
+    assert.equal(NPCManager.DOOR_HEARING_FAR, CHATTER_FAR);
+});
+
+test('shown mixed bark is not re-owed by a late onDropped', async () => {
+    const mixed = { ...presence, barkDelay: 20, setGlobal: { seen: true } };
+    const t = setup(mixed);
+    t.fire({});
+    await sleep(70);
+    assert.equal(heard(t.sys), 1);
+    const life = [...(t.m._delayedBarkLives?.get('guard')?.values() || [])][0];
+    // The delay has ended; settle through the mapping's last life by dropping after show via a second fire
+    t.fire({});
+    await sleep(20);
+    assert.equal(heard(t.sys), 1, 'once only, not replayed');
+    // Directly: a life that already showed ignores onDropped
+    const rec = t.m.triggeredEvents.get(t.key);
+    const fake = t.m._barkLife({ npcId: 'guard', npc: t.m.getNPC('guard'), eventPattern: presence.eventPattern, config: t.m._buildMappingConfig(mixed, 0), eventKey: t.key, now: Date.now(), prevLastTime: 0, barkDeferred: false, eventData: {}, ownWrites: { seen: { wrote: true, prev: undefined } } });
+    fake.onShown();
+    fake.onDropped();
+    assert.equal(t.m._barkOwed.has(t.key), false, 'shown line is not re-owed');
+    assert.equal(rec.count, 1);
+    void life;
+});
+
+test('self-latch mixed mapping: owed line still shows after a presence drop', async () => {
+    const mixed = { ...presence, barkDelay: 25, setGlobal: { asked: true }, condition: '!globalVars.asked' };
+    const t = setup(mixed, { globals: {} });
+    t.fire({});
+    assert.equal(gv().asked, true, 'latch at fire');
+    leave();
+    await sleep(70);
+    assert.equal(heard(t.sys), 0);
+    window.currentPlayerRoom = 'hall';
+    window.lastPlayerRoom = 'hall';
+    t.fire({});
+    await sleep(70);
+    assert.equal(heard(t.sys), 1, 'own latch does not block the owed show');
+});
+
+test('currentPlayerRoom null falls back to lastPlayerRoom', async () => {
+    const t = setup({ ...presence, barkDelay: 20 });
+    t.fire({});
+    window.currentPlayerRoom = null;
+    window.lastPlayerRoom = 'corridor';
+    await sleep(70);
+    assert.equal(heard(t.sys), 0, 'judged by the last room, which is not the presence room');
+});
+
+test('staggered exchange: nothing heard replays from the start; a partial hear toasts the rest', async () => {
+    const a = { eventPattern: 'room_entered:hall', onceOnly: true, bark: LINE, cooldown: 0, barkDelay: 20 };
+    const b = { eventPattern: 'room_entered:hall', onceOnly: true, bark: 'Second line.', cooldown: 0, barkDelay: 50 };
+    const t = setup(null, { mappings: [a, b] });
+    t.fire({});
+    leave();
+    await sleep(90);
+    assert.equal(heard(t.sys), 0, 'none heard: both dropped');
+    window.currentPlayerRoom = 'hall';
+    window.lastPlayerRoom = 'hall';
+    t.fire({});
+    await sleep(90);
+    assert.equal(heard(t.sys), 1);
+    assert.equal(document.body.textContent.includes('Second line.'), true, 'whole exchange from the start');
+    const t2 = setup(null, { mappings: [a, b] });
+    t2.fire({});
+    await sleep(35);
+    assert.equal(heard(t2.sys), 1, 'first line heard');
+    leave();
+    await sleep(50);
+    assert.equal(document.body.textContent.includes('Second line.'), true, 'remainder toasts rather than replaying a fragment later');
 });
 
 function knotNpc(t, calls, text) {
