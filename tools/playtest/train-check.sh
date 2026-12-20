@@ -43,12 +43,17 @@
 #      only when the train changes a UI path (SHELLX_PATHS below, compared with main...HEAD); otherwise
 #      the summary says "shell-x not needed". SHELL_X=always or SHELL_X=never overrides.
 #   0b. bin/rubocop (the CI lint job), in the background beside step 1; any offence is RED (rubocop.txt)
-#   1. the Rails suite                      (rails.txt)
+#   1. the Rails suite                      (rails.txt), in the background beside step 2 (below)
 #   1b. RUN_OPENED_SCAN=1 test/models/break_escape/payload_scan_opened_state_test.rb, after step 1 and
 #      in the background beside steps 2 and 3 (the only other test-database user is step 1); a
 #      missing file is RED, so a rename cannot switch the scan off (opened_scan.txt)
 #   2. MERGE_BATCH=1 SHELL_X_SEPARATE=1 bin/test-js -j $TRAIN_CHECK_JS_JOBS (default 8)   (js.txt)
-#   3. tools/playtest/train-smoke.mjs       (smoke.txt)
+#   3. tools/playtest/train-smoke.mjs       (smoke.txt), in the background beside step 2 (below)
+# Steps 1 and 3 run beside the JS step 2 (TO1): the JS suite never opens the test database, and smoke
+# only needs the server and games already up. Every step keeps its own summary line and RED, in the order
+# above. TRAIN_CHECK_RAILS_BESIDE_JS=0 runs Rails before JS and TRAIN_CHECK_SMOKE_BESIDE_JS=0 runs smoke
+# after JS, as before; TRAIN_CHECK_OVERLAP=0 or MemAvailable under TRAIN_CHECK_OVERLAP_MIN_MB does both.
+# The summary's "order:" line says which ran.
 #   4. the scenario validator over every scenarios/*/scenario.json.erb (v_<scenario>.txt)
 #   4b. tools/check_mapping_index_drift.rb main: eventMappings inserted or removed before existing ones
 #      (shifts once-only keys) is RED; skipped with the corpus (mapdrift.txt; MAPDRIFT_BASE overrides main)
@@ -177,7 +182,12 @@ declare -A GAME
 cleanup() {
   if [ -n "${SHELLX_PID:-}" ] && kill -0 "$SHELLX_PID" 2>/dev/null; then kill "$SHELLX_PID" 2>/dev/null || true; fi
   if [ -n "${RUBOCOP_PID:-}" ] && kill -0 "$RUBOCOP_PID" 2>/dev/null; then kill "$RUBOCOP_PID" 2>/dev/null || true; fi
-  if [ -n "${OPENED_PID:-}" ] && kill -0 "$OPENED_PID" 2>/dev/null; then kill "$OPENED_PID" 2>/dev/null || true; fi
+  if [ -n "${OPENED_PID:-}" ] && [ "$OPENED_PID" != beside ] && kill -0 "$OPENED_PID" 2>/dev/null; then kill "$OPENED_PID" 2>/dev/null || true; fi
+  if [ -n "${SMOKE_PID:-}" ] && kill -0 "$SMOKE_PID" 2>/dev/null; then kill "$SMOKE_PID" 2>/dev/null || true; fi
+  if [ -n "${RAILS_PID:-}" ] && kill -0 "$RAILS_PID" 2>/dev/null; then
+    for _c in $(pgrep -P "$RAILS_PID" 2>/dev/null); do kill "$_c" 2>/dev/null || true; done
+    kill "$RAILS_PID" 2>/dev/null || true
+  fi
   if [ -n "${CHAIN_PID:-}" ] && kill -0 "$CHAIN_PID" 2>/dev/null; then
     for _c in $(pgrep -P "$CHAIN_PID" 2>/dev/null); do kill "$_c" 2>/dev/null || true; done
     kill "$CHAIN_PID" 2>/dev/null || true
@@ -207,6 +217,12 @@ since_file() {
   [ "$end" -lt "$1" ] && end="$1"
   echo "($(( end - $1 ))s)"
 }
+# Runs a step and writes its seconds to <outdir>/<name>.secs (the overlapped chain reports them later).
+# Returns the step's own exit code.
+timed() { local n="$1" t0 rc; shift; t0="$(date +%s)"; "$@"; rc=$?; echo $(( $(date +%s) - t0 )) > "$OUT/$n.secs"; return "$rc"; }
+secs_of() { echo "($(cat "$OUT/$1.secs" 2>/dev/null || echo '?')s)"; }
+# Memory: MemAvailable in MB (0 if unreadable, which falls back to serial).
+mem_avail_mb() { awk '/^MemAvailable:/ { printf "%d", $2 / 1024; f = 1 } END { if (!f) print 0 }' /proc/meminfo 2>/dev/null; }
 HEAD0="$(git rev-parse HEAD)"
 echo "HEAD $HEAD0" > "$SUM"
 [ "${NOLOCK_WARN:-0}" = 1 ] && echo "WARNING: TESTS_LOCK=none, test database not serialised" >> "$SUM"
@@ -692,26 +708,73 @@ T_RUBOCOP="$(date +%s)"
 RBENV_VERSION=2.7.8 bin/rubocop --format simple > "$OUT/rubocop.txt" 2>&1 &
 RUBOCOP_PID=$!
 
-# ---- 1. Rails ----
+# ---- 1. Rails, before the JS step or beside it ----
+# The JS suite never opens the test database (CI's node job has none; the test/js files that name bin/rails
+# stub it), so by default the Rails suite runs in the background beside step 2 and the smoke step 3 runs beside
+# step 2 as well, on the server and games already up. The opened-state scan still starts only when the Rails
+# suite has finished: it is the only other test-database user. Each step keeps its own summary line and its
+# own RED, reported in the same order as before. TRAIN_CHECK_RAILS_BESIDE_JS=0 runs Rails before JS again,
+# TRAIN_CHECK_SMOKE_BESIDE_JS=0 runs smoke after JS again, and TRAIN_CHECK_OVERLAP=0 does both (as well as
+# the corpus chain); so does MemAvailable under TRAIN_CHECK_OVERLAP_MIN_MB. The summary's "order:" line says which.
+OPENED_PID=""; RAILS_PID=""; SMOKE_PID=""
+OPENED_TEST=test/models/break_escape/payload_scan_opened_state_test.rb
+RAILS_BESIDE=0; SMOKE_BESIDE=0
+if [ "${TRAIN_CHECK_SKIP_JS:-0}" != 1 ]; then
+  ORDER_AVAIL="$(mem_avail_mb)"; ORDER_MIN="${TRAIN_CHECK_OVERLAP_MIN_MB:-6144}"
+  if [ "${TRAIN_CHECK_OVERLAP:-1}" = 0 ]; then ORDER_WHY="TRAIN_CHECK_OVERLAP=0"
+  elif [ "$ORDER_AVAIL" -lt "$ORDER_MIN" ]; then ORDER_WHY="MemAvailable ${ORDER_AVAIL} MB is under ${ORDER_MIN} MB"
+  else
+    ORDER_WHY="MemAvailable ${ORDER_AVAIL} MB, floor ${ORDER_MIN} MB"
+    [ "${TRAIN_CHECK_SKIP_RAILS:-0}" != 1 ] && [ "${TRAIN_CHECK_RAILS_BESIDE_JS:-1}" != 0 ] && RAILS_BESIDE=1
+    [ "${TRAIN_CHECK_SMOKE_BESIDE_JS:-1}" != 0 ] && SMOKE_BESIDE=1
+  fi
+  if [ "$RAILS_BESIDE" = 1 ]; then ORDER_LINE="rails beside js, opened-scan after rails"; else ORDER_LINE="rails before js"; fi
+  if [ "$SMOKE_BESIDE" = 1 ]; then ORDER_LINE="$ORDER_LINE; smoke beside js"; else ORDER_LINE="$ORDER_LINE; smoke after js"; fi
+  echo "order: $ORDER_LINE ($ORDER_WHY)" >> "$SUM"
+fi
+# Parallel workers on break_escape_test-<n> (test/test_helper.rb guards the names); 1 runs it in one process.
+# Verbose, so every test prints "Class#test = <s> s = <result>"; rails_timings.tsv sums those per file.
+run_rails_suite() {
+  RBENV_VERSION=2.7.8 BE_TEST_WORKERS="${TRAIN_CHECK_RAILS_WORKERS:-8}" bin/rails test -v > "$OUT/rails.txt" 2>&1
+}
+run_opened_scan() {
+  RUN_OPENED_SCAN=1 RBENV_VERSION=2.7.8 bin/rails test "$OPENED_TEST" > "$OUT/opened_scan.txt" 2>&1
+}
+# $1 the suite's exit code; its seconds are in rails.secs.
+report_rails() {
+  echo "rails exit $1: $(grep -E '^[0-9]+ runs, ' "$OUT/rails.txt" | tail -1) $(secs_of rails)" >> "$SUM"
+  bash "$TOOLS/rails-timings.sh" "$OUT/rails.txt" > "$OUT/rails_timings.tsv" 2>/dev/null || true
+  [ "$1" -ne 0 ] && RED+=("rails exit $1")
+}
+# Beside JS: Rails, then the opened-state scan, in one background job. Each writes its exit code to a file;
+# a missing file (the job died) reads as exit 99, so it fails closed.
+start_rails_beside() {
+  rm -f "$OUT/rails.rc" "$OUT/rails.secs" "$OUT/opened_scan.rc" "$OUT/opened_scan.t0"
+  (
+    timed rails run_rails_suite; echo "$?" > "$OUT/rails.rc.tmp" && mv "$OUT/rails.rc.tmp" "$OUT/rails.rc"
+    if [ -f "$OPENED_TEST" ]; then
+      date +%s > "$OUT/opened_scan.t0"
+      run_opened_scan; echo "$?" > "$OUT/opened_scan.rc"
+    fi
+  ) &
+  RAILS_PID=$!
+}
+# Waits for the Rails suite only (not the opened-state scan after it), then reports it.
+join_rails() {
+  while [ ! -f "$OUT/rails.rc" ] && kill -0 "$RAILS_PID" 2>/dev/null; do sleep 1; done
+  report_rails "$(cat "$OUT/rails.rc" 2>/dev/null || echo 99)"
+}
+
 if [ "${TRAIN_CHECK_SKIP_RAILS:-0}" = 1 ]; then
   echo "rails SKIPPED" >> "$SUM"; SKIPPED+=(rails)
-else
-  # Parallel workers on break_escape_test-<n> (test/test_helper.rb guards the names); 1 runs it in one process.
-  # Verbose, so every test prints "Class#test = <s> s = <result>"; rails_timings.tsv sums those per file.
-  t0="$(date +%s)"
-  RBENV_VERSION=2.7.8 BE_TEST_WORKERS="${TRAIN_CHECK_RAILS_WORKERS:-8}" bin/rails test -v > "$OUT/rails.txt" 2>&1; rc=$?
-  echo "rails exit $rc: $(grep -E '^[0-9]+ runs, ' "$OUT/rails.txt" | tail -1) $(since "$t0")" >> "$SUM"
-  bash "$TOOLS/rails-timings.sh" "$OUT/rails.txt" > "$OUT/rails_timings.tsv" 2>/dev/null || true
-  [ "$rc" -ne 0 ] && RED+=("rails exit $rc")
-fi
-
-# ---- 1b. opened-state payload scan, in the background beside steps 2 and 3 ----
-OPENED_PID=""
-OPENED_TEST=test/models/break_escape/payload_scan_opened_state_test.rb
-if [ "${TRAIN_CHECK_SKIP_RAILS:-0}" != 1 ] && [ -f "$OPENED_TEST" ]; then
-  T_OPENED="$(date +%s)"
-  RUN_OPENED_SCAN=1 RBENV_VERSION=2.7.8 bin/rails test "$OPENED_TEST" > "$OUT/opened_scan.txt" 2>&1 &
-  OPENED_PID=$!
+elif [ "$RAILS_BESIDE" = 0 ]; then
+  timed rails run_rails_suite; report_rails "$?"
+  # ---- 1b. opened-state payload scan, in the background beside steps 2 and 3 ----
+  if [ -f "$OPENED_TEST" ]; then
+    T_OPENED="$(date +%s)"
+    run_opened_scan &
+    OPENED_PID=$!
+  fi
 fi
 
 # ---- steps 4, 4b, 4c: run (files only; results are reported further down, in the original order) ----
@@ -731,11 +794,6 @@ run_ink_routes() {
   tools/run-ink-routes.sh "$WT" > "$OUT/ink_routes.txt" 2>&1
   echo $? > "$OUT/ink_routes.rc"
 }
-# Runs a step and writes its seconds to <outdir>/<name>.secs (the overlapped chain reports them later).
-timed() { local n="$1" t0; shift; t0="$(date +%s)"; "$@"; echo $(( $(date +%s) - t0 )) > "$OUT/$n.secs"; }
-secs_of() { echo "($(cat "$OUT/$1.secs" 2>/dev/null || echo '?')s)"; }
-# Memory: MemAvailable in MB (0 if unreadable, which falls back to serial).
-mem_avail_mb() { awk '/^MemAvailable:/ { printf "%d", $2 / 1024; f = 1 } END { if (!f) print 0 }' /proc/meminfo 2>/dev/null; }
 # Starts the background chain beside the JS step unless memory is low or overlap is switched off.
 CHAIN_PID=""; OVERLAP=0
 start_chain_if_safe() {
@@ -755,6 +813,16 @@ start_chain_if_safe() {
 # A step's files were not produced if the chain died: wait, then the reporting below reads the files as usual.
 join_chain() { if [ "$OVERLAP" = 1 ]; then wait "$CHAIN_PID" 2>/dev/null; CHAIN_PID=""; fi; }
 
+# ---- 3, started early: smoke beside the JS step (results are reported at step 3) ----
+SMOKE_ARGS=()
+for m in m01_first_contact sis01_healthcare sis02_energy; do [ -n "${GAME[$m]:-}" ] && SMOKE_ARGS+=(--game "${GAME[$m]}"); done
+start_smoke_beside() {
+  [ "${#SMOKE_ARGS[@]}" -gt 0 ] || return 0
+  T_SMOKE="$(date +%s)"
+  node "$TOOLS/train-smoke.mjs" --port "$PORT" "${SMOKE_ARGS[@]}" > "$OUT/smoke.txt" 2>&1 &
+  SMOKE_PID=$!
+}
+
 # ---- 2. JS ----
 if [ "${TRAIN_CHECK_SKIP_JS:-0}" = 1 ]; then
   echo "js SKIPPED" >> "$SUM"; SKIPPED+=(js)
@@ -765,12 +833,17 @@ else
   # so disk-clean.test.mjs fails when OUT is in either. Removed on exit (trap), path recorded in the summary.
   JS_TMP="$(mktemp -d "${TRAIN_CHECK_TMP_BASE:-/tmp}/be-train-js.XXXXXX")"
   echo "js tmpdir: $JS_TMP" >> "$SUM"
+  [ "$RAILS_BESIDE" = 1 ] && start_rails_beside
+  [ "$SMOKE_BESIDE" = 1 ] && start_smoke_beside
   start_chain_if_safe
-  t0="$(date +%s)"
-  TMPDIR="$JS_TMP" TEST_JS_TIMINGS="$OUT/js_timings.tsv" MERGE_BATCH=1 SHELL_X_SEPARATE=1 bin/test-js -j "${TRAIN_CHECK_JS_JOBS:-8}" > "$OUT/js.txt" 2>&1; rc=$?
-  echo "js exit $rc: $(grep -E '^Files: ' "$OUT/js.txt" | tail -1) $(since "$t0")" >> "$SUM"
+  rm -f "$OUT/js.secs"; t0="$(date +%s)"
+  TMPDIR="$JS_TMP" TEST_JS_TIMINGS="$OUT/js_timings.tsv" MERGE_BATCH=1 SHELL_X_SEPARATE=1 bin/test-js -j "${TRAIN_CHECK_JS_JOBS:-8}" > "$OUT/js.txt" 2>&1; js_rc=$?
+  echo $(( $(date +%s) - t0 )) > "$OUT/js.secs"
+  # The Rails line keeps its place before the JS line.
+  [ "$RAILS_BESIDE" = 1 ] && join_rails
+  echo "js exit $js_rc: $(grep -E '^Files: ' "$OUT/js.txt" | tail -1) $(secs_of js)" >> "$SUM"
   grep -E '^Failed: ' "$OUT/js.txt" >> "$SUM" || true
-  [ "$rc" -ne 0 ] && RED+=("js exit $rc")
+  [ "$js_rc" -ne 0 ] && RED+=("js exit $js_rc")
 fi
 
 # ---- shell X result (started at step 0) ----
@@ -791,22 +864,36 @@ wait "$RUBOCOP_PID"; rc=$?
 echo "rubocop exit $rc: $(grep -E 'files? inspected' "$OUT/rubocop.txt" | tail -1) $(since_file "$T_RUBOCOP" "$OUT/rubocop.txt")" >> "$SUM"
 [ "$rc" -ne 0 ] && RED+=("rubocop exit $rc (see rubocop.txt; bin/rubocop -a fixes safe layout offences)")
 
-# ---- 3. smoke ----
-SMOKE_ARGS=()
-for m in m01_first_contact sis01_healthcare sis02_energy; do [ -n "${GAME[$m]:-}" ] && SMOKE_ARGS+=(--game "${GAME[$m]}"); done
+# ---- 3. smoke (already running when it started beside JS) ----
 if [ "${#SMOKE_ARGS[@]}" -gt 0 ]; then
-  t0="$(date +%s)"
-  node "$TOOLS/train-smoke.mjs" --port "$PORT" "${SMOKE_ARGS[@]}" > "$OUT/smoke.txt" 2>&1; rc=$?
-  echo "smoke exit $rc: $(grep -E '^TRAIN-SMOKE ' "$OUT/smoke.txt" | tail -1) $(since "$t0")" >> "$SUM"
+  if [ -n "$SMOKE_PID" ]; then
+    wait "$SMOKE_PID"; rc=$?; SMOKE_PID=""
+  else
+    T_SMOKE="$(date +%s)"
+    node "$TOOLS/train-smoke.mjs" --port "$PORT" "${SMOKE_ARGS[@]}" > "$OUT/smoke.txt" 2>&1; rc=$?
+  fi
+  echo "smoke exit $rc: $(grep -E '^TRAIN-SMOKE ' "$OUT/smoke.txt" | tail -1) $(since_file "$T_SMOKE" "$OUT/smoke.txt")" >> "$SUM"
   grep -E '^SMOKE .* FAIL' "$OUT/smoke.txt" >> "$SUM" || true
   [ "$rc" -ne 0 ] && RED+=("smoke exit $rc")
 else
   echo "smoke FAILED: no games to boot" >> "$SUM"; RED+=("smoke: no games")
 fi
 
-# ---- opened-state scan result (started at step 1b) ----
-if [ -n "$OPENED_PID" ]; then
-  wait "$OPENED_PID"; rc=$?
+# ---- opened-state scan result (started at step 1b, or after Rails in the background job) ----
+OPENED_NOSTART=""
+if [ -n "$RAILS_PID" ]; then
+  wait "$RAILS_PID" 2>/dev/null; RAILS_PID=""
+  if [ -f "$OUT/opened_scan.t0" ]; then
+    T_OPENED="$(cat "$OUT/opened_scan.t0")"; OPENED_PID=beside
+  elif [ -f "$OPENED_TEST" ]; then
+    OPENED_NOSTART=1
+  fi
+fi
+if [ -n "$OPENED_NOSTART" ]; then
+  echo "opened-scan FAILED: did not start (the background Rails job ended early)" >> "$SUM"; RED+=("opened-scan did not start")
+elif [ -n "$OPENED_PID" ]; then
+  if [ "$OPENED_PID" = beside ]; then rc="$(cat "$OUT/opened_scan.rc" 2>/dev/null || echo 99)"; else wait "$OPENED_PID"; rc=$?; fi
+  OPENED_PID=""
   echo "opened-scan exit $rc: $(grep -E '^[0-9]+ runs, ' "$OUT/opened_scan.txt" | tail -1) $(since_file "$T_OPENED" "$OUT/opened_scan.txt")" >> "$SUM"
   [ "$rc" -ne 0 ] && RED+=("opened-scan exit $rc")
   grep -qE ', [1-9][0-9]* skips' "$OUT/opened_scan.txt" && RED+=("opened-scan skipped tests")
