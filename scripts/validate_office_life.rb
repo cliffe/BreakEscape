@@ -657,11 +657,21 @@ module ValidateOfficeLife
       end
   end
 
+  # unlockDoor "R" emits door_unlocked_by_npc with roomId R: a listener that tests data.roomId against
+  # another room is not reached.
+  def self.unlock_room_ok?(from, event, to)
+    return true unless event == 'door_unlocked_by_npc' && from['unlockDoor']
+
+    rooms = Array(from['unlockDoor']).map(&:to_s)
+    want = cond_facts(to['condition'])['data.roomId']
+    !(want && want[0] == :eq && !rooms.include?(want[1].to_s))
+  end
+
   def self.check_bark_chain(w, issues)
     nodes = w.mappings.map { |m, owner| { m: m, owner: owner, outs: mapping_outputs(m) } }
     # edge a -> b: a emits an event b listens on
     edges = nodes.map do |a|
-      nodes.each_index.select { |j| a[:outs].any? { |ev, _| event_matches?(nodes[j][:m]['eventPattern'], ev) } }
+      nodes.each_index.select { |j| a[:outs].any? { |ev, _| event_matches?(nodes[j][:m]['eventPattern'], ev) && unlock_room_ok?(a[:m], ev, nodes[j][:m]) } }
     end
     via = lambda do |a, b|
       nodes[a][:outs].find { |ev, _| event_matches?(nodes[b][:m]['eventPattern'], ev) }&.last
