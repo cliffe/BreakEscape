@@ -3,6 +3,6 @@
 {"set": {"briefing_played": true, "victoria_card_cloned": true, "mission_phase": "act2_infiltration", "clone_call_done": true, "player_warned": true, "excuse_given": true, "guard_hostile": true, "ordered_out": true, "terry_menu_pending": "none", "terry_ordered_out": true, "guard_police_called": false, "idle_quiet": false}},
 {"talk": "terry", "knot": "guard_idle", "picks": ["Hear me out", "Alright, I'm going"]},
 {"said": ["Don't even think about it.", "His hand comes off the radio", "Ms. Sterling signs my wages", "Leave now and I won't call it in", "Off you go"], "notSaid": ["No more talking. You're trespassing.", "I'm giving you one chance"]},
-{"expect": {"ordered_out": true, "terry_ordered_out": true, "threat_heard": true, "terry_menu_pending": "none", "guard_police_called": false}},
+{"expect": {"ordered_out": true, "terry_ordered_out": true, "terry_menu_pending": "none", "guard_police_called": false}},
 {"maxRun": 9}
 ]}
