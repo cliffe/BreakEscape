@@ -497,25 +497,42 @@ Narrator: Netherton comes down the line of vans with a tablet under his arm.
 
 // Disclosed: the first two operations on MC §6.5's list go dark, each with
 // its own fixed line (the same test order as the core's database knot).
+=== function op_live(k) ===
+// R4 m23: the one test for which operations go dark. The same function sits in m10_tesseract.ink
+// (database_ops), so the core's list and the six o'clock count cannot disagree. Keep the two copies identical.
+{
+- k == "sterling":
+    ~ return m03_victoria_fate == "recruited" and (victoria_gallery == "confronted" or victoria_gallery == "refused" or (victoria_gallery == "trusted" and (head_start_killed == "zero_day" or victoria_sold)))
+- k == "nightshade":
+    ~ return m08_nightshade_triple_agent and not m09_nightshade_shown_file
+- k == "torres":
+    ~ return m05_final_choice == "turn_double_agent"
+- k == "hashchain":
+    ~ return m06_monitoring_enabled
+- k == "cm":
+    ~ return m09_completed and not m09_albion_notified
+}
+~ return false
+
 === dark_ops ===
 ~ temp n = 0
-{ m03_victoria_fate == "recruited" and (victoria_gallery == "confronted" or victoria_gallery == "refused" or (victoria_gallery == "trusted" and head_start_killed == "zero_day") or (victoria_gallery == "trusted" and victoria_sold)):
+{ op_live("sterling"):
     ~ n = n + 1
     Director Magnus Netherton: Sterling's line went dead.
 }
-{ n < 2 and m08_nightshade_triple_agent and not m09_nightshade_shown_file:
+{ n < 2 and op_live("nightshade"):
     ~ n = n + 1
     Director Magnus Netherton: Nightshade has been moved. I cannot reach him.
 }
-{ n < 2 and m05_final_choice == "turn_double_agent":
+{ n < 2 and op_live("torres"):
     ~ n = n + 1
     Director Magnus Netherton: Torres stopped sending.
 }
-{ n < 2 and m06_monitoring_enabled:
+{ n < 2 and op_live("hashchain"):
     ~ n = n + 1
     Director Magnus Netherton: The HashChain tags dropped.
 }
-{ n < 2 and m09_completed and not m09_albion_notified:
+{ n < 2 and op_live("cm"):
     ~ n = n + 1
     Director Magnus Netherton: The Critical Mass watch went blind.
 }

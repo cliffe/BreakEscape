@@ -215,17 +215,8 @@ Dr Adrian Tesseract: Seattle's gone. The other cities wait for six, or for you.
 // SE §3.1 "As flag 4 lands"; MC §6.1. HaX inside his conversation. Opened by
 // his own mapping on flag4_submitted, or on a walk-up after a reload.
 === flag4_lines ===
-// Educational R1: HaX tells the player about the notice; no line promises a file on his box.
-// VM gating F13 (supersedes the Educational R1 rewording): the unsent notice is a story artefact on the core host.
-// Scenario design R5 m2: a player who sent the notice in m09 is told so.
-{
-- m09_completed and m09_albion_notified:
-    agent_0x99: The notice from Helena is on his box. Nine years he sat on it. You sent it.
-- m09_completed:
-    agent_0x99: The notice from Helena is on his box. Nine years, and never sent.
-- else:
-    agent_0x99: He argued for the vendor nine years ago and lost. The notice he wrote to the vendor is on his box, and he never sent it.
-}
+// R4 m7: HaX's unsent-notice line is cut from this stack (five lines at the first tap). The notice is a story artefact
+// on the core host; it pays off in the debate ("You wrote the notice and kept it") and in the database costs.
 // Pace (blind 1218 round 3): no "Only try?" / "Understood." stop. The console limit and the vault line are said once, in plain words.
 agent_0x99: I'm on his box. I can try to kill the release feed, but I can't see what he's wired behind his console.
 ~ flag4_heard = true
@@ -255,7 +246,7 @@ agent_0x99: Our vault's line is open from here, so whatever you decide reaches o
 {
 - not tess_warned:
     ~ tess_warned = true
-    Dr Adrian Tesseract: All four. Good. Now it's my turn. Once I begin, I finish tonight, in this room. If there's something you'd like to see to first, go. I'll wait. #delivery: polite only as a threat; no warmth, no amusement; every word measured and final
+    Dr Adrian Tesseract: All four. Good. Now it's my turn. Once I begin, I finish tonight, in this room. If there's something you'd like to see to first, go. Seattle won't wait. I will. #delivery: polite only as a threat; no warmth, no amusement; every word measured and final
     // Scenario design R2 M1: one loose end, WREN (or the log that names her). PX-M9: the backdoor is said once,
     // with its cost, at his console (console knot); the ending warning on "Go on" lists it here too.
     {
@@ -503,13 +494,13 @@ agent_0x99: Ghost wasn't wrong about the problem. I said so then. Wrong about th
 }
 {
 - m09_recruiter_secret == "kept":
-    Dr Adrian Tesseract: You heard the receipt in Helena, Ninety-nine. Your agent never explained it, did they.
+    Dr Adrian Tesseract: You heard the Recruiter's receipt in Helena, Ninety-nine. Your agent never told you whose names were on it.
     agent_0x99: I'll deal with that when this is done.
 - m09_recruiter_secret == "told" or m09_recruiter_secret == "confessed":
     Dr Adrian Tesseract: The Recruiter's list, Ninety-nine. Your agent...
     agent_0x99: They told me. Next.
 - m09_recruiter_secret == "denied":
-    Dr Adrian Tesseract: You heard the receipt in Helena, Ninety-nine. The Recruiter's list, and your agent kept every name on it from you.
+    Dr Adrian Tesseract: You heard the Recruiter's receipt in Helena, Ninety-nine. It was her list, and your agent kept every name on it from you.
     agent_0x99: Agent, you told me the Recruiter was fishing.
 }
 {
@@ -768,11 +759,10 @@ Dr Adrian Tesseract: That's the price again. I've moved on to why.
 - else:
     Dr Adrian Tesseract: Then let me tell you who pays.
 }
-Dr Adrian Tesseract: I taught rooms of twenty, once. Let it hurt afterwards, not during.
+Dr Adrian Tesseract: When I taught, I let students fail and explained afterwards. Tonight there's no afterwards, and I'd rather the blame was mine than yours.
 { m07_architect_echo_heard:
     agent_0x99: You heard him say that on your handset.
 }
-Dr Adrian Tesseract: Not this time. Better me than you.
 { m09_hax_confession_answer == "should_have_told":
     agent_0x99: My agent told me I should have told them about you. They were right.
 }
@@ -930,7 +920,7 @@ Dr Adrian Tesseract: That's my argument. The key is yours to use or not.
 // I7 (PA A48 a): the cost of "Stop it" is said before the menu, once.
 // PX-M9: the one backdoor line in this beat, with its cost and its fix.
 ~ temp bd_said = false
-{ backdoor_channel_live and not backdoor_closed and partial_release != "published":
+{ backdoor_channel_live and not backdoor_closed and partial_release == "none":
     ~ bd_said = true
     agent_0x99: If you stop him now, his backdoor's queue goes out. The hall console still closes it.
 }
@@ -942,7 +932,8 @@ Dr Adrian Tesseract: That's my argument. The key is yours to use or not.
 // PX-M9: the "Still open" recap names only what HaX has not just said (the backdoor line above,
 // or WREN at his "I'll wait").
 === last_chance(bd_said) ===
-~ temp bd = backdoor_channel_live and not backdoor_closed and partial_release != "published"
+// R4 m21: "none" is the default; stop_lands sets small or large when the queue goes, publish sets published.
+~ temp bd = backdoor_channel_live and not backdoor_closed and partial_release == "none"
 ~ temp wr = whodunit_live and not wren_held and not kowalczyk_ko and not wren_at_core and accused == "" and officer_out == ""
 ~ temp bd_new = bd and not bd_said
 ~ temp wr_new = wr and tess_loose != "wren"
@@ -1170,7 +1161,7 @@ Halina Kowalczyk 'Lantern': Adrian.
 - m09_deck_pulled == "alpha_tapes":
     ~ quintero_enters_core = true
     ~ wren_at_core = true
-    Narrator: Quintero is already through the lock. She has Kowalczyk's wrist before it reaches the key.
+    Narrator: Quintero is already through the lock. She has Kowalczyk's wrist before it reaches the key. The readout has stopped.
     -> wren_react ->
     -> core_router
 - else:
@@ -1243,7 +1234,7 @@ Narrator: Kowalczyk is still coming for the key.
 === wren_react ===
 { not sleeper_caught:
     // Blind 1218 F2c: the naming task closes here, and the player is told (merged into the first line: the route run-length cap is 9).
-    agent_0x99: Kowalczyk. Too late to name her ourselves, so that closes it.
+    agent_0x99: Kowalczyk. We never named her. She named herself.
     agent_0x99: I sent her mum flowers. #delivery: quietly
 }
 ->->
@@ -1251,7 +1242,7 @@ Narrator: Kowalczyk is still coming for the key.
 // Blind 1218 F2a/F2b: what optional work is still open, in plain words. Used before
 // the clock-stopping choice (silent when nothing is open) and by both "Not yet" replies.
 === loose_ends(say_none) ===
-~ temp bd = backdoor_channel_live and not backdoor_closed and partial_release != "published"
+~ temp bd = backdoor_channel_live and not backdoor_closed and partial_release == "none"
 ~ temp wr = whodunit_live and not wren_held and not kowalczyk_ko and not wren_at_core and accused == "" and officer_out == ""
 {
 - bd and wr:
@@ -1365,26 +1356,43 @@ Director Magnus Netherton: Then nobody has it, and nobody fixes anything either.
 // HashChain tags, (4) the Critical Mass watch (named by m04's branch), (5) the
 // order-book watch (every save), (6) the Zero Day tap (gone only when 1 holds).
 // 5 always applies, so the first two are always one of these pairs.
+=== function op_live(k) ===
+// R4 m23: the one test for which operations go dark. The same function sits in m10_six_oclock.ink
+// (dark_ops), so the core's list and the six o'clock count cannot disagree. Keep the two copies identical.
+{
+- k == "sterling":
+    ~ return m03_victoria_fate == "recruited" and (victoria_gallery == "confronted" or victoria_gallery == "refused" or (victoria_gallery == "trusted" and (head_start_killed == "zero_day" or victoria_sold)))
+- k == "nightshade":
+    ~ return m08_nightshade_triple_agent and not m09_nightshade_shown_file
+- k == "torres":
+    ~ return m05_final_choice == "turn_double_agent"
+- k == "hashchain":
+    ~ return m06_monitoring_enabled
+- k == "cm":
+    ~ return m09_completed and not m09_albion_notified
+}
+~ return false
+
 === database_ops ===
 ~ temp n = 0
 Director Magnus Netherton: Send ours to the vendors, and two operations go dark.
-{ m03_victoria_fate == "recruited" and (victoria_gallery == "confronted" or victoria_gallery == "refused" or (victoria_gallery == "trusted" and head_start_killed == "zero_day")):
+{ op_live("sterling"):
     ~ n = n + 1
     Director Magnus Netherton: The watch on Sterling.
 }
-{ n < 2 and m08_nightshade_triple_agent and not m09_nightshade_shown_file:
+{ n < 2 and op_live("nightshade"):
     ~ n = n + 1
     Director Magnus Netherton: Nightshade's channel.
 }
-{ n < 2 and m05_final_choice == "turn_double_agent":
+{ n < 2 and op_live("torres"):
     ~ n = n + 1
     Director Magnus Netherton: Torres's channel.
 }
-{ n < 2 and m06_monitoring_enabled:
+{ n < 2 and op_live("hashchain"):
     ~ n = n + 1
     Director Magnus Netherton: The HashChain tags.
 }
-{ n < 2 and m09_completed and not m09_albion_notified:
+{ n < 2 and op_live("cm"):
     ~ n = n + 1
     {
     - m04_voltage_escaped:
