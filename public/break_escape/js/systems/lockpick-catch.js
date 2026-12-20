@@ -27,9 +27,9 @@ const recentCatches = new WeakMap();
 // A scenario can change it with the top-level field `catchHint`: absent keeps this line,
 // false shows no toast, a string replaces the line (plain text: gameAlert sets text with textContent unless options.html is passed, and none is).
 export const CATCH_HINT = "Someone's watching. Wait until they look away.";
-// Chat for a catch opens after NPCManager.SCRIPTED_CALL_START_MS (500). Wait a beat
-// longer so a hint is not painted, then covered, when that chat arrives.
-export const CATCH_HINT_WAIT_MS = 1000;
+// Chat for a catch opens after NPCManager.SCRIPTED_CALL_START_MS (500). Poll the
+// real chat/hold state so a hint is not painted, then covered, when that chat arrives.
+export const CATCH_HINT_WAIT_MS = 500;
 let catchHintShown = false;
 let catchHintTimer = null;
 let catchHintOff = null;
@@ -46,6 +46,23 @@ function catchChatOpen() {
     return m._sceneType === 'person-chat' || m._sceneType === 'phone-chat'
         || m.params?.returnTo?.sceneType === 'person-chat';
 }
+/** True while a catch chat is open, queued, or held (combat, VM, call queue, ending modal). */
+function catchChatPending() {
+    if (catchChatOpen()) return true;
+    const npc = window.npcManager;
+    if (npc) {
+        try { if (npc.scriptedConversationActive?.()) return true; } catch { /* ignore */ }
+        if (npc._scriptedCall) return true;
+        if (npc._scriptedCallQueue?.length) return true;
+        if (npc._scriptedCallTimer) return true;
+        try { if (npc._combatHold?.()) return true; } catch { /* ignore */ }
+        try { if (npc._vmHold?.()) return true; } catch { /* ignore */ }
+        try { if (npc._endingModalOpen?.()) return true; } catch { /* ignore */ }
+    }
+    try { if (window.playerInCombat?.()) return true; } catch { /* ignore */ }
+    try { if (window.isVmContextActive?.()) return true; } catch { /* ignore */ }
+    return false;
+}
 function catchHintDispatcher() {
     return window.eventDispatcher || window.npcManager?.eventDispatcher || null;
 }
@@ -54,10 +71,9 @@ function presentCatchHint(text) {
 }
 function showCatchHintOnce() {
     if (catchHintShown) return;
-    catchHintShown = true;
     try {
         const setting = window.gameScenario?.catchHint;
-        if (setting === false) return;
+        if (setting === false) { catchHintShown = true; return; }
         const text = typeof setting === 'string' && setting.length > 0 ? setting : CATCH_HINT;
         const roomAtCatch = window.currentPlayerRoom;
         const disp = catchHintDispatcher();
@@ -69,26 +85,32 @@ function showCatchHintOnce() {
             if (catchHintTimer) { clearTimeout(catchHintTimer); catchHintTimer = null; }
             if (catchHintOff) { catchHintOff(); catchHintOff = null; }
             if (!show) return;
-            // The player left the room, or a later catch already spent the hint
+            // Left the room: drop the hint without spending the once-per-game flag
             if (roomAtCatch && window.currentPlayerRoom && window.currentPlayerRoom !== roomAtCatch) return;
+            catchHintShown = true;
             presentCatchHint(text);
         };
-        const onEnded = () => {
-            if (catchChatOpen()) return;
+        const consider = () => {
+            catchHintTimer = null;
+            if (gen !== catchHintGen || settled) return;
+            if (catchChatPending()) {
+                catchHintTimer = setTimeout(consider, CATCH_HINT_WAIT_MS);
+                catchHintTimer?.unref?.();
+                return;
+            }
             finish(true);
         };
+        const onEnded = () => { consider(); };
         if (disp?.on) {
             disp.on('minigame_ended', onEnded);
             catchHintOff = () => disp.off?.('minigame_ended', onEnded);
         }
-        const consider = () => {
-            catchHintTimer = null;
-            if (catchChatOpen()) return; // wait for minigame_ended
-            finish(true);
-        };
-        if (catchChatOpen()) return;
-        catchHintTimer = setTimeout(consider, CATCH_HINT_WAIT_MS);
-        catchHintTimer?.unref?.();
+        if (catchChatPending()) {
+            catchHintTimer = setTimeout(consider, CATCH_HINT_WAIT_MS);
+            catchHintTimer?.unref?.();
+            return;
+        }
+        finish(true);
     } catch { /* a toast must never undo the catch */ }
 }
 

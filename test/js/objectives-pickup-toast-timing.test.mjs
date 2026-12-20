@@ -4,29 +4,43 @@
 // Run with: bin/test-js test/js/objectives-pickup-toast-timing.test.mjs
 import test, { mock } from 'node:test';
 import { shimAim } from './helpers/aim-shim.mjs';
+import { reapAfterTests } from './helpers/leftover-timers.mjs';
+reapAfterTests();
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
+import { JSDOM } from 'jsdom';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = join(here, '../..');
-const src = readFileSync(join(root, 'public/break_escape/js/systems/objectives-manager.js'), 'utf8');
+const js = join(root, 'public/break_escape/js');
+const src = readFileSync(join(js, 'systems/objectives-manager.js'), 'utf8');
 const dataUrl = (s) => 'data:text/javascript;base64,' + Buffer.from(s).toString('base64');
 const erb = readFileSync(join(root, 'scenarios/m06_follow_the_money/scenario.json.erb'), 'utf8');
 
-globalThis.window = { gameState: { globalVariables: {} } };
-globalThis.document = { querySelector: () => null, getElementById: () => null };
+globalThis.window = new JSDOM('<!doctype html><body><div id="notification-container"></div></body>').window;
+globalThis.document = window.document;
+const N = await import(dataUrl(readFileSync(join(js, 'systems/notifications.js'), 'utf8')
+    .split("'../utils/display-dashes.js'").join(`'${dataUrl('export const displayDashes = (s) => s;')}'`)
+    .split("'../ui/modal-stack.js'").join(`'${dataUrl('export const registerModal = () => () => {};')}'`)
+    .split("'../utils/overlay-open.js'").join(`'${dataUrl('export const fullScreenPanelOpen = () => false;')}'`)));
+
 const toasts = [];
-window.gameAlert = (message, type, title) => {
-    const el = { nodeType: 1, style: {}, message, type, title };
-    toasts.push({ message, type, title, el });
+let chimes = 0;
+const innerAlert = window.gameAlert;
+window.gameAlert = (message, type, title, duration, options) => {
+    const el = innerAlert(message, type, title, duration, options);
+    toasts.push({ message, type, title, el, at: Date.now() });
     return el;
 };
-const removed = [];
-window.removeNotification = (el) => { removed.push(el); };
+window.playUISound = () => { chimes++; };
 
 const { ObjectivesManager } = await import(dataUrl(shimAim(src)));
+
+function shownNodes() {
+    return N.shownToasts(document.getElementById('notification-container'));
+}
 
 // Real m06 titles and ids from scenario.json.erb objectives (establish_cover, access_backend_systems).
 function m06Aims() {
@@ -62,9 +76,16 @@ function m06Aims() {
     ];
 }
 
-function manager() {
+function resetDom() {
     toasts.length = 0;
-    removed.length = 0;
+    chimes = 0;
+    const box = document.getElementById('notification-container');
+    if (box) box.replaceChildren();
+    N.clearWaitingToasts();
+}
+
+function manager() {
+    resetDom();
     window.gameState = { globalVariables: {}, objectives: null };
     window.breakEscapeConfig = {};
     window.gameScenario = {};
@@ -80,7 +101,12 @@ function manager() {
 
 const tick = () => new Promise((r) => setImmediate(r));
 
-test('m06 wordlist pickup: meet_irina held the queue; the pickup toast shows after 1.5 s, not 5.4 s', async () => {
+test('notifications.js puts removeNotification on window', () => {
+    assert.equal(typeof window.removeNotification, 'function');
+    assert.equal(window.removeNotification, N.removeNotification);
+});
+
+test('m06 wordlist pickup: the pickup toast jumps the backlog and shows after 1.5 s', async () => {
     mock.timers.enable({ apis: ['setTimeout', 'Date'] });
     try {
         const m = manager();
@@ -88,6 +114,7 @@ test('m06 wordlist pickup: meet_irina held the queue; the pickup toast shows aft
         await tick();
         assert.ok(toasts.length >= 1, 'meet_irina raises at least its task toast');
         const beforePickup = toasts.length;
+        const started = Date.now();
         m.handleItemPickup({
             itemType: 'text_file',
             itemId: 'm06_password_dictionary',
@@ -100,15 +127,11 @@ test('m06 wordlist pickup: meet_irina held the queue; the pickup toast shows aft
         mock.timers.tick(1499);
         assert.equal(toasts.length, beforePickup, 'current toast still has its 1.5 s');
         mock.timers.tick(1);
-        assert.ok(toasts.length > beforePickup, 'queue advances once the current toast has had 1.5 s');
-        // Earlier meet_irina / aim toasts keep their order; each gets 1.5 s while the pickup toast waits
-        for (let i = 0; i < 6 && !toasts.some((t) => /password dictionary list/i.test(t.message)); i++) {
-            mock.timers.tick(1500);
-        }
         assert.ok(toasts.some((t) => /password dictionary list/i.test(t.message)),
-            'pickup task toast shows without waiting the full 5400 ms behind each earlier toast');
-        const pickupAt = toasts.findIndex((t) => /password dictionary list/i.test(t.message));
-        assert.ok(pickupAt >= beforePickup, 'order is unchanged: earlier toasts still come first');
+            'pickup toast shows once the current toast has had 1.5 s');
+        const pickup = toasts.find((t) => /password dictionary list/i.test(t.message));
+        assert.ok(pickup.at - started <= 1500, 'pickup toast lands within 1.5 s of the action');
+        assert.ok(shownNodes().length <= N.MAX_SHOWN_TOASTS, 'cut toast left the shown count');
     } finally {
         mock.timers.reset();
     }
@@ -117,7 +140,7 @@ test('m06 wordlist pickup: meet_irina held the queue; the pickup toast shows aft
 test('m09 burst: three task toasts in one tick still keep the 5400 ms gap', () => {
     mock.timers.enable({ apis: ['setTimeout', 'Date'] });
     try {
-        toasts.length = 0;
+        resetDom();
         const m = new ObjectivesManager({ on() {}, emit() {} });
         m.showTaskCompleteNotification({ title: 'One' });
         m.showTaskCompleteNotification({ title: 'Two' });
@@ -132,11 +155,10 @@ test('m09 burst: three task toasts in one tick still keep the 5400 ms gap', () =
     }
 });
 
-test('a cut toast whose words are not in the panel or notes is shown again after the pickup toast', async () => {
+test('a cut toast whose id is not kept in the manager is shown again after the pickup wave', async () => {
     mock.timers.enable({ apis: ['setTimeout', 'Date'] });
     try {
         const m = manager();
-        window.objectivesPanel = { content: { textContent: '' }, foldToast: () => false };
         m.showTaskCompleteNotification({ title: 'A clue the panel does not hold' });
         assert.equal(toasts.length, 1);
         m.handleItemPickup({
@@ -151,9 +173,110 @@ test('a cut toast whose words are not in the panel or notes is shown again after
         assert.ok(messages.some((t) => /password dictionary list/i.test(t)), 'pickup toast shown');
         mock.timers.tick(5400);
         assert.ok(toasts.filter((t) => /A clue the panel does not hold/.test(t.message)).length >= 2,
-            'the cut toast is replayed because its text was not kept');
-        assert.ok(removed.length >= 1, 'the current toast was taken down before the next showed');
+            'the cut toast is replayed because it has no kept id');
+        assert.ok(shownNodes().every((el) => el._toast?.closing !== true), 'cut used the real remove path');
     } finally {
         mock.timers.reset();
     }
+});
+
+test('a cut task-done toast whose id is completed in the manager is not replayed', async () => {
+    mock.timers.enable({ apis: ['setTimeout', 'Date'] });
+    try {
+        const m = manager();
+        await m.completeTask('meet_irina');
+        await tick();
+        const meetLines = toasts.filter((t) => /Introduce yourself to Dr. Irina Volkova/i.test(t.message)).length;
+        assert.ok(meetLines >= 1);
+        m.handleItemPickup({
+            itemType: 'text_file',
+            itemId: 'm06_password_dictionary',
+            itemName: 'Password Dictionary List',
+        });
+        await tick();
+        await tick();
+        mock.timers.tick(1500);
+        for (let i = 0; i < 8; i++) mock.timers.tick(5400);
+        assert.equal(
+            toasts.filter((t) => /Introduce yourself to Dr. Irina Volkova/i.test(t.message)).length,
+            meetLines,
+            'kept task-done toast is not replayed',
+        );
+    } finally {
+        mock.timers.reset();
+    }
+});
+
+test('repro backlog: pickup jumps four queued toasts, no duplicate lines, no duplicate chimes', () => {
+    mock.timers.enable({ apis: ['setTimeout', 'Date'] });
+    try {
+        resetDom();
+        const m = new ObjectivesManager({ on() {}, emit() {} });
+        m.taskIndex = {
+            task_a: { taskId: 'task_a', title: 'Task A', status: 'completed' },
+            task_b: { taskId: 'task_b', title: 'Task B', status: 'completed' },
+            pick: { taskId: 'pick', title: 'Pick it up', status: 'completed' },
+        };
+        m.aimIndex = {
+            aim_one: { aimId: 'aim_one', title: 'Aim One', status: 'completed' },
+            aim_two: { aimId: 'aim_two', title: 'Aim Two', status: 'active' },
+        };
+        m.showTaskCompleteNotification({ taskId: 'task_a', title: 'Task A' });
+        m.showTaskCompleteNotification({ taskId: 'task_b', title: 'Task B' });
+        m.showAimCompleteNotification({ aimId: 'aim_one', title: 'Aim One', tasks: [] });
+        m.showAimUnlockedNotification({ aimId: 'aim_two', title: 'Aim Two', status: 'active', tasks: [] });
+        const started = Date.now();
+        m._pickupWaveId = 1;
+        m._pickupToastWave = true;
+        m.showTaskCompleteNotification({ taskId: 'pick', title: 'Pick it up' });
+        m._pickupToastWave = false;
+        mock.timers.tick(1500);
+        const pickup = toasts.find((t) => /Pick it up/.test(t.message));
+        assert.ok(pickup, 'pickup toast shown');
+        assert.ok(pickup.at - started <= 1500, 'pickup toast within 1.5 s of a backlog of 4');
+        for (let i = 0; i < 12; i++) mock.timers.tick(5400);
+        const messages = toasts.map((t) => t.message);
+        assert.equal(messages.filter((t) => /Task A/.test(t)).length, 1, 'Task A once');
+        assert.equal(messages.filter((t) => /Task B/.test(t)).length, 1, 'Task B once');
+        assert.equal(messages.filter((t) => /Aim One/.test(t)).length, 1, 'Aim One once');
+        assert.equal(messages.filter((t) => /Aim Two/.test(t)).length, 1, 'Aim Two once');
+        assert.equal(messages.filter((t) => /Pick it up/.test(t)).length, 1, 'pickup once');
+        // Task A, Task B, Aim One and the pickup each chime once. New Objective does not chime.
+        assert.equal(chimes, 4, 'no duplicate chimes');
+        const pickupAt = messages.findIndex((t) => /Pick it up/.test(t));
+        const taskBAt = messages.findIndex((t) => /Task B/.test(t));
+        assert.ok(pickupAt < taskBAt, 'pickup wave jumps ahead of older waiting toasts');
+        assert.ok(taskBAt < messages.findIndex((t) => /Aim One/.test(t)), 'older waiting toasts keep their order');
+    } finally {
+        mock.timers.reset();
+    }
+});
+
+test('a pickup wave does not cut its own later toast at 1.5 s', () => {
+    mock.timers.enable({ apis: ['setTimeout', 'Date'] });
+    try {
+        resetDom();
+        const m = new ObjectivesManager({ on() {}, emit() {} });
+        m._pickupWaveId = 1;
+        m._pickupToastWave = true;
+        m.showTaskCompleteNotification({ taskId: 'pick', title: 'Pick it up' });
+        m.showAimCompleteNotification({ aimId: 'aim_pick', title: 'Pickup Aim', tasks: [] });
+        m._pickupToastWave = false;
+        assert.equal(toasts.length, 1);
+        mock.timers.tick(1500);
+        assert.equal(toasts.length, 1, 'own aim-complete does not cut the pickup task toast');
+        mock.timers.tick(3900);
+        assert.equal(toasts.length, 2);
+        assert.match(toasts[1].message, /Pickup Aim/);
+    } finally {
+        mock.timers.reset();
+    }
+});
+
+test('completeTask clears a pickup mark on an early return', async () => {
+    const m = manager();
+    m._pickupCompleteIds = new Set(['meet_irina']);
+    m.taskIndex.meet_irina.status = 'completed';
+    await m.completeTask('meet_irina');
+    assert.equal(m._pickupCompleteIds.has('meet_irina'), false);
 });

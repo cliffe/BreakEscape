@@ -1654,7 +1654,12 @@ export class ObjectivesManager {
     // drops the unlock hook's record after every exit of the body. The body marks `completing`
     // before its first await, so the synchronous mark is unchanged.
     try { return await this._completeTask(taskId, opts); }
-    finally { this._forgetMissedIfIdle(); }
+    finally {
+      this._forgetMissedIfIdle();
+      // Pickup marks the id before completeTask. Early returns never reach
+      // _completeTaskLocally, so clear it here unless that completion is still in flight.
+      if (this.taskIndex[taskId]?.status !== 'completing') this._pickupCompleteIds?.delete(taskId);
+    }
   }
 
   async _completeTask(taskId, opts = {}) {
@@ -1968,6 +1973,7 @@ export class ObjectivesManager {
     const fromPickup = this._pickupCompleteIds?.has(taskId) === true;
     if (fromPickup) {
       this._pickupCompleteIds.delete(taskId);
+      this._pickupWaveId = (this._pickupWaveId || 0) + 1;
       this._pickupToastWave = true;
     }
     // A save the conclusion's final drain makes runs over the credits: its unlock toasts and the
@@ -2733,10 +2739,21 @@ export class ObjectivesManager {
    * (callers invoke it that way). The chime belongs in `show`, so it plays when the toast does.
    */
   queueDesktopToast(show, meta = {}) {
-    if (!this._doneToasts) this._doneToasts = { waiting: [], busy: false, timer: null, shownAt: 0, current: null, el: null };
+    if (!this._doneToasts) this._doneToasts = { waiting: [], busy: false, timer: null, shownAt: 0, current: null, el: null, replays: [] };
     const q = this._doneToasts;
     const playerAction = meta.playerAction === true || this._pickupToastWave === true;
-    q.waiting.push({ show, playerAction, text: meta.text || '', title: meta.title || '' });
+    const wave = playerAction ? (this._pickupWaveId || 1) : 0;
+    q.waiting.push({
+      show,
+      playerAction,
+      wave,
+      kind: meta.kind || null,
+      id: meta.id ?? null,
+      text: meta.text || '',
+      title: meta.title || '',
+    });
+    // A pickup wave jumps ahead of older waiting toasts; within the wave the raise order stays.
+    if (playerAction) ObjectivesManager.prototype._promotePickupWave.call(this, wave);
     if (q.busy) {
       if (playerAction) ObjectivesManager.prototype._expediteDoneToast.call(this);
       return;
@@ -2753,7 +2770,12 @@ export class ObjectivesManager {
     if (!q) return;
     if (q.timer) { clearTimeout(q.timer); q.timer = null; }
     const entry = q.waiting.shift();
-    if (!entry) { q.busy = false; q.current = null; q.el = null; return; }
+    if (!entry) {
+      q.busy = false; q.current = null; q.el = null;
+      ObjectivesManager.prototype._flushReplaysAfterWave.call(this, null);
+      if (q.waiting.length) ObjectivesManager.prototype._pumpDoneToasts.call(this);
+      return;
+    }
     q.busy = true;
     q.current = entry;
     q.shownAt = Date.now();
@@ -2761,13 +2783,47 @@ export class ObjectivesManager {
     const gap = ObjectivesManager.prototype._doneToastGap.call(this);
     q.timer = setTimeout(() => ObjectivesManager.prototype._pumpDoneToasts.call(this), gap);   // the override is for tests
     q.timer?.unref?.();
-    if (q.waiting.some((e) => e.playerAction)) ObjectivesManager.prototype._expediteDoneToast.call(this);
+    ObjectivesManager.prototype._flushReplaysAfterWave.call(this, q.current?.wave);
+    // Expedite only for a later pickup wave, never for the current wave's own later toasts.
+    if (q.waiting.some((e) => e.playerAction && e.wave !== q.current?.wave)) {
+      ObjectivesManager.prototype._expediteDoneToast.call(this);
+    }
   }
 
-  /** A pickup toast is waiting: let the current one finish a 1.5 s read, then advance. Order stays. */
+  /** Move this pickup wave to the front of the waiting line, keeping its raise order. */
+  _promotePickupWave(wave) {
+    const q = this._doneToasts;
+    if (!q) return;
+    const mine = [];
+    const rest = [];
+    for (const e of q.waiting) {
+      if (e.playerAction && e.wave === wave) mine.push(e);
+      else rest.push(e);
+    }
+    q.waiting = mine.concat(rest);
+    ObjectivesManager.prototype._flushReplaysAfterWave.call(this, wave);
+  }
+
+  /** Replays of cut toasts sit immediately after the player-action wave, in cut order. */
+  _flushReplaysAfterWave(wave) {
+    const q = this._doneToasts;
+    if (!q?.replays?.length) return;
+    const replays = q.replays;
+    q.replays = [];
+    let idx = -1;
+    for (let i = 0; i < q.waiting.length; i++) {
+      if (q.waiting[i].playerAction && (!wave || q.waiting[i].wave === wave)) idx = i;
+    }
+    if (idx >= 0) q.waiting.splice(idx + 1, 0, ...replays);
+    else if (q.current?.playerAction && (!wave || q.current.wave === wave)) q.waiting.unshift(...replays);
+    else q.waiting.push(...replays);
+  }
+
+  /** A pickup toast is waiting: let the current one finish a 1.5 s read, then advance. */
   _expediteDoneToast() {
     const q = this._doneToasts;
     if (!q?.busy) return;
+    if (q.current?.playerAction && !q.waiting.some((e) => e.playerAction && e.wave !== q.current.wave)) return;
     const minMs = this._doneToastMinMs ?? TASK_DONE_TOAST_MIN_MS;
     const gap = ObjectivesManager.prototype._doneToastGap.call(this);
     if (gap <= minMs) return;
@@ -2793,25 +2849,30 @@ export class ObjectivesManager {
         else if (el.style) el.style.display = 'none';
       } catch { /* a toast cut must never undo the pickup */ }
     }
-    // BE0: a cut toast whose words are not kept in the objectives panel or notes is shown again
-    // after the player's action toast, so nothing the player needs is lost.
+    // BE0: a cut toast the panel does not already hold is shown again after the pickup wave.
     if (el && cur && !ObjectivesManager.prototype._doneToastKept.call(this, cur)) {
-      const replay = { show: cur.show, playerAction: false, text: cur.text, title: cur.title };
-      const idx = q.waiting.findIndex((e) => e.playerAction);
-      if (idx >= 0) q.waiting.splice(idx + 1, 0, replay);
-      else q.waiting.push(replay);
+      if (!q.replays) q.replays = [];
+      q.replays.push({
+        show: cur.show,
+        playerAction: false,
+        wave: 0,
+        kind: cur.kind || null,
+        id: cur.id ?? null,
+        text: cur.text,
+        title: cur.title,
+      });
     }
   }
 
+  /** Kept by identity: task done, aim done or new aim whose id is in the manager with matching status. */
   _doneToastKept(entry) {
-    const needle = String(entry?.text || '').replace(/^[✓🏆]\s*/, '').split('\n')[0].trim();
-    if (!needle) return true;
-    const panelText = window.objectivesPanel?.content?.textContent
-      || window.objectivesPanel?.container?.textContent || '';
-    if (panelText.includes(needle)) return true;
-    const notesText = window.notesPanel?.content?.textContent
-      || document?.getElementById?.('notes-content')?.textContent || '';
-    return !!(notesText && notesText.includes(needle));
+    const kind = entry?.kind;
+    const id = entry?.id;
+    if (!id) return false;
+    if (kind === 'task') return this.taskIndex?.[id]?.status === 'completed';
+    if (kind === 'aim') return this.aimIndex?.[id]?.status === 'completed';
+    if (kind === 'newAim') return this.aimIndex?.[id]?.status === 'active';
+    return false;
   }
 
   /**
@@ -2843,7 +2904,7 @@ export class ObjectivesManager {
       // overEpisode: an episode kiosk stays open for the whole episode, so a hold until it closes put
       // a Write-half tick about ten minutes late (ca07 blind run, 07-p3)
       return window.gameAlert?.(`✓ ${doneText}`, 'success', 'Task Complete', 5000, { overEpisode: true });
-    }, true, { text: `✓ ${doneText}`, title: 'Task Complete' });
+    }, true, { text: `✓ ${doneText}`, title: 'Task Complete', kind: 'task', id: task.taskId || null });
   }
 
   /**
@@ -2972,7 +3033,7 @@ export class ObjectivesManager {
       const more = tasks.length > MAX_LISTED ? ` and ${tasks.length - MAX_LISTED} more` : '';
       ObjectivesManager.prototype.showDesktopToast.call(this, () => window.gameAlert(`${headline}: ${names}${more}`, 'info', 'Objective Updated', 5000, {
         staleIf: () => !tasks.some(t => t.status === 'active'),
-      }), false, { text: `${headline}: ${names}${more}`, title: 'Objective Updated' });
+      }), false, { text: `${headline}: ${names}${more}`, title: 'Objective Updated', kind: 'unlock', id: tasks[0]?.taskId || null });
     }
   }
 
@@ -2985,7 +3046,7 @@ export class ObjectivesManager {
     if (window.gameAlert) {
       ObjectivesManager.prototype.showDesktopToast.call(this, () => window.gameAlert(`New Task: ${task.title}`, 'info', 'Objective Updated', 5000, {
         staleIf: () => task.status !== 'active',
-      }), false, { text: `New Task: ${task.title}`, title: 'Objective Updated' });
+      }), false, { text: `New Task: ${task.title}`, title: 'Objective Updated', kind: 'unlock', id: task.taskId || null });
     }
   }
   
@@ -2998,7 +3059,7 @@ export class ObjectivesManager {
         window.gameAlert?.(`Aim closed: ${aim.title}`, 'info', '', 5000, { brief: true, overEpisode: true });
         return;
       }
-      ObjectivesManager.prototype.showDesktopToast.call(this, () => window.gameAlert?.(`${aim.title} (a task was skipped)`, 'info', 'Objective Closed', 5000, { overEpisode: true }), false, { text: `${aim.title} (a task was skipped)`, title: 'Objective Closed' });
+      ObjectivesManager.prototype.showDesktopToast.call(this, () => window.gameAlert?.(`${aim.title} (a task was skipped)`, 'info', 'Objective Closed', 5000, { overEpisode: true }), false, { text: `${aim.title} (a task was skipped)`, title: 'Objective Closed', kind: 'aim', id: aim.aimId || null });
       return;
     }
     // A phone: as for a task, a short line (the pill moves on to the next aim)
@@ -3010,7 +3071,7 @@ export class ObjectivesManager {
     ObjectivesManager.prototype.showDesktopToast.call(this, () => {
       if (window.playUISound) window.playUISound('objective_complete');
       return window.gameAlert?.(`🏆 ${aim.title}`, 'success', 'Objective Complete!', 5000, { overEpisode: true });
-    }, false, { text: `🏆 ${aim.title}`, title: 'Objective Complete!' });
+    }, false, { text: `🏆 ${aim.title}`, title: 'Objective Complete!', kind: 'aim', id: aim.aimId || null });
   }
   
   showAimUnlockedNotification(aim) {
@@ -3025,7 +3086,7 @@ export class ObjectivesManager {
         // with no active task for another reason (later tasks still locked) stays fresh.
         staleIf: () => aim.status !== 'active'
           || (aim.tasks.some(t => t.status === 'completing') && !aim.tasks.some(t => t.status === 'active')),
-      }), false, { text: `New Objective: ${aim.title}`, title: 'Mission Updated' });
+      }), false, { text: `New Objective: ${aim.title}`, title: 'Mission Updated', kind: 'newAim', id: aim.aimId || null });
     }
   }
   
