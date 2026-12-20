@@ -45,6 +45,18 @@ export function containerPagerText(pos, total, name) {
     return `${pos + 1} of ${total} in ${name}`;
 }
 
+// Two spans: "N of M" never shrinks, " in <name>" takes the ellipsis; title holds the whole text
+function setPagerCounter(counter, pos, total, name) {
+    const count = document.createElement('span');
+    count.className = 'notes-pager-count';
+    count.textContent = `${pos + 1} of ${total}`;
+    const where = document.createElement('span');
+    where.className = 'notes-pager-where';
+    where.textContent = ` in ${name}`;
+    counter.replaceChildren(count, where);
+    counter.title = containerPagerText(pos, total, name);
+}
+
 export function pagerTarget(session, fromKey, dir) {
     const entries = session?.entries || [];
     const at = entries.findIndex(e => e.key === fromKey);
@@ -437,7 +449,7 @@ export class TextFileMinigame extends MinigameScene {
         const entries = this.pager.session.entries;
         const at = this.pagerIndex();
         const counter = this.pagerRow.querySelector('.notes-pager-counter');
-        if (counter) counter.textContent = containerPagerText(at, entries.length, this.pager.session.containerName);
+        if (counter) setPagerCounter(counter, at, entries.length, this.pager.session.containerName);
         const prev = this.pagerRow.querySelector('.notes-pager-prev');
         const next = this.pagerRow.querySelector('.notes-pager-next');
         if (prev) prev.disabled = this._paging || at <= 0;

@@ -49,6 +49,22 @@ export function containerPagerText(pos, total, name) {
 }
 
 /**
+ * Fills the container row's counter: "N of M" in a span that never shrinks, " in <name>" in a
+ * second span that takes the ellipsis. textContent reads as containerPagerText; title holds it whole.
+ */
+export function setPagerCounter(counter, pos, total, name) {
+    const full = containerPagerText(pos, total, name);
+    const count = document.createElement('span');
+    count.className = 'notes-pager-count';
+    count.textContent = `${pos + 1} of ${total}`;
+    const where = document.createElement('span');
+    where.className = 'notes-pager-where';
+    where.textContent = ` in ${name}`;
+    counter.replaceChildren(count, where);
+    counter.title = full;
+}
+
+/**
  * Where Next (dir 1) or Previous (-1) goes from the note shown, in a paging session: the entry
  * and whether it needs a hand-off (unread) or shows in place (read). Null at either end; there
  * is no wrap-around. Pure.
@@ -409,7 +425,7 @@ export class NotesMinigame extends MinigameScene {
         const entries = this.pager.session.entries;
         const at = this.pagerIndex();
         const counter = this.container.querySelector('.notes-pager-counter');
-        if (counter) counter.textContent = containerPagerText(at, entries.length, this.pager.session.containerName);
+        if (counter) setPagerCounter(counter, at, entries.length, this.pager.session.containerName);
         const prev = this.container.querySelector('.notes-pager-prev');
         const next = this.container.querySelector('.notes-pager-next');
         if (prev) prev.disabled = this._paging || at <= 0;

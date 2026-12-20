@@ -404,10 +404,22 @@
     box-sizing: border-box;
     max-width: 14em;
     overflow: hidden;
-    text-overflow: ellipsis;
     white-space: nowrap;
-    display: block;
+    display: flex;
+    padding: 0 6px;
     line-height: 28px;
+}
+/* "N of M" is always whole; only " in <container name>" takes the ellipsis. The leading space
+   of the name survives because white-space is pre. */
+.notes-pager-count {
+    flex: 0 0 auto;
+}
+.notes-pager-where {
+    flex: 0 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: pre;
 }
 .notes-pager-notice {
     flex-basis: 100%;
@@ -618,15 +630,16 @@
 @media (orientation: landscape) and (max-height: 640px) {
     .notes-minigame-nav-container--container {
         display: grid;
-        grid-template-columns: auto minmax(0, 1fr) auto;
-        gap: 8px;
+        grid-template-columns: auto minmax(calc(7ch + 16px), 1fr) auto;
+        gap: 4px;
         align-items: center;
         width: calc(50vw - (100vh - 12px) * 165 / 410 - 32px);
         max-width: none;
     }
-    .notes-minigame-nav-container--container.notes-pager-row--file { width: auto; margin: 0 8px 4px; }
-    .notes-minigame-nav-container--container .minigame-button.notes-minigame-nav-button { padding: 8px 6px; }
-    .notes-minigame-nav-container--container .notes-minigame-counter { min-width: 0; max-width: 100%; }
+    .notes-minigame-nav-container--container.notes-pager-row--file { width: auto; margin: 0 8px 4px; gap: 8px; }
+    .notes-minigame-nav-container--container .minigame-button.notes-minigame-nav-button { padding: 8px 4px; }
+    /* the counter keeps room for a whole "N of M" (the name takes the ellipsis) */
+    .notes-minigame-nav-container--container .notes-minigame-counter { min-width: calc(7ch + 16px); max-width: 100%; }
     .notes-minigame-nav-container--container .notes-pager-notice { grid-column: 1 / -1; }
 }
 
