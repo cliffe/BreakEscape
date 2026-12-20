@@ -82,6 +82,9 @@ test('Next hands off to the second note with a click\'s events and no container 
     assert.deepEqual(log.noteAdds, ['n1', 'n2'], 'each note taken once, the double tap made one hand-off');
     assert.equal(containerFetches(), fetchesBefore, 'no container fetch between pages');
     assert.equal(count('global_variable_changed:paging_b_read'), plainVar);
+    assert.equal(count('global_variable_changed:paging_b_read'), 1, 'one emit for the hand-off onto Memo B');
+    assert.equal(log.sprites.length, 2, 'a sprite for the click and one for the hand-off');
+    assert.ok(log.sprites.every(sp => sp._readApplied === true), 'both carry the container-read flag, so interactions.js does not fire it again');
     assert.equal(count('item_picked_up:notes'), 2);
     assert.equal(drawerSounds(), drawerBefore, 'no drawer sound');
     assert.deepEqual(log.announces, [], 'no Note Added toast');
@@ -89,6 +92,18 @@ test('Next hands off to the second note with a click\'s events and no container 
     assert.equal(staleWarns(), 0, 'no stale complete() warning');
     assert.match(document.querySelector('.notes-pager-notice').textContent, /Memo A/);
     assert.ok(!log.noteAdds.includes('k1') && !log.noteAdds.includes('lb1'), 'the key and the box were never taken');
+});
+
+test('Previous back onto a read note adds no variable emit', async () => {
+    await openFirst();
+    next().click();
+    await settle(300);
+    const before = count('global_variable_changed:paging_b_read');
+    assert.equal(before, 1);
+    prev().click();
+    await settle(50);
+    assert.equal(title(), 'Memo A');
+    assert.equal(count('global_variable_changed:paging_b_read'), before);
 });
 
 test('Prev shows a read note in place, Next walks on to the kept note as a filed page', async () => {

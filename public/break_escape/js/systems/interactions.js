@@ -1934,6 +1934,8 @@ export function handleObjectInteraction(sprite) {
     
     // Skip range check for inventory items
     const isInventoryItem = window.inventory && window.inventory.items.includes(sprite);
+    // A container click already ran onRead/onPickup (container-minigame.js handleInteractiveItem)
+    const readApplied = sprite?._readApplied === true;
     if (!isInventoryItem) {
         // Check if player is in range
         const player = window.player;
@@ -2128,7 +2130,7 @@ export function handleObjectInteraction(sprite) {
         // Fire onRead.setVariable, or onPickup when there is no onRead (as notes do).
         // A takeable file is also taken below, so onPickup is its pickup action.
         const readAction = data.onRead || data.onPickup;
-        if (readAction?.setVariable && window.gameState?.globalVariables) {
+        if (!readApplied && readAction?.setVariable && window.gameState?.globalVariables) {
             Object.entries(readAction.setVariable).forEach(([varName, value]) => {
                 const oldValue = window.gameState.globalVariables[varName];
                 window.gameState.globalVariables[varName] = value;
@@ -2223,7 +2225,7 @@ export function handleObjectInteraction(sprite) {
             // Process onRead.setVariable for notes items (e.g. whiteboard_cipher_seen)
             // Also accept onPickup.setVariable as a fallback (defensive — onRead is canonical)
             const notesReadAction = data.onRead || data.onPickup;
-            if (notesReadAction?.setVariable && window.gameState?.globalVariables) {
+            if (!readApplied && notesReadAction?.setVariable && window.gameState?.globalVariables) {
                 Object.entries(notesReadAction.setVariable).forEach(([varName, value]) => {
                     const oldValue = window.gameState.globalVariables[varName];
                     window.gameState.globalVariables[varName] = value;
@@ -2391,7 +2393,7 @@ export function handleObjectInteraction(sprite) {
     }
 
     // onRead: generic handler for any item type not already handled by a dedicated branch
-    if (data.onRead?.setVariable && window.gameState?.globalVariables) {
+    if (!readApplied && data.onRead?.setVariable && window.gameState?.globalVariables) {
         Object.entries(data.onRead.setVariable).forEach(([varName, value]) => {
             const oldValue = window.gameState.globalVariables[varName];
             window.gameState.globalVariables[varName] = value;

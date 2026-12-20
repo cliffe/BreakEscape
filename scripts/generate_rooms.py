@@ -2388,12 +2388,15 @@ class _Uni:
         self.tables.append(t)
         return t
 
-    def item(self, name, x, y, layer="items", fixed=False):
+    def item(self, name, x, y, layer="items", fixed=False, walkTo=False):
         """fixed=True on a wheeled chair writes the Tiled property fixed=true: the chair never
-        gets shoved while empty (rooms.js isFixedChair)."""
+        gets shoved while empty (rooms.js isFixedChair). walkTo=True (with fixed) also writes
+        walkTo=true: a needs NPC whose post is within ~96 px walks to it (desk-footprints isWalkToChair)."""
         o = make_obj("objects", name, x, y, self._next())
         if fixed:
             o["properties"] = [{"name": "fixed", "type": "bool", "value": True}]
+            if walkTo:
+                o["properties"].append({"name": "walkTo", "type": "bool", "value": True})
         getattr(self, layer).append(o)
 
     def on(self, table, name, x_frac, surface_frac, layer="table_items"):
