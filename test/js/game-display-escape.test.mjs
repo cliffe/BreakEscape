@@ -71,8 +71,9 @@ const stubDoc = {
     querySelector: (sel) => {
         const present = [...(globalThis.__overlay ? ['game-display-dialog'] : []), ...(globalThis.__confirm ? ['game-confirm-dialog'] : [])];
         const hit = sel.split(',').map(x => x.trim().replace(/^\./, '')).find(c => present.includes(c));
-        return hit ? { className: hit } : null;
+        return hit ? { className: hit, closest: () => null } : null;
     },
+    querySelectorAll(sel) { const h = this.querySelector(sel); return h ? [h] : []; },
     elementsFromPoint: () => [],
     body: {}
 };
