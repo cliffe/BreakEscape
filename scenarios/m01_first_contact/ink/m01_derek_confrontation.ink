@@ -346,11 +346,11 @@ Narrator: You call in SAFETYNET backup. Derek doesn't resist. He's too confident
 -> arrest_outcome
 
 === arrest_outcome ===
-#speaker:narrator
+// R3: the narrator line comes before the tags, so it shows before the close
+Narrator: Backup is minutes out. Derek isn't going anywhere.
 #set_global:derek_confronted:true
 #give_item:launch-device
 #exit_conversation
-Narrator: Backup is minutes out. Derek isn't going anywhere.
 -> END
 
 // ================================================
@@ -377,11 +377,11 @@ Narrator: You call in SAFETYNET backup. Derek waits for them with his arms folde
 -> recruit_outcome
 
 === recruit_outcome ===
-#speaker:narrator
+// R3: the narrator line comes before the tags, so it shows before the close
+Narrator: Backup is on its way.
 #set_global:derek_confronted:true
 #give_item:launch-device
 #exit_conversation
-Narrator: Backup is on its way.
 -> END
 
 // ================================================
@@ -420,13 +420,13 @@ Narrator: You begin compiling the evidence for public release while calling in b
 -> expose_outcome
 
 === expose_outcome ===
-#speaker:narrator
+// R3: the narrator line comes before the tags, so it shows before the close (B2: a line after #exit_conversation never displayed)
+Narrator: The evidence upload completes. SAFETYNET backup arrives. Derek Lawson is in custody.
 #set_global:derek_confronted:true
 #give_item:launch-device
 #set_global:maya_identity_protected:false
 #remove_npc
 #exit_conversation
-Narrator: The evidence upload completes. SAFETYNET backup arrives. Derek Lawson is in custody.
 -> END
 
 // ================================================
@@ -460,10 +460,10 @@ But hear me: ENTROPY doesn't end with me. The Architect planned for this.
 -> surrender_outcome
 
 === surrender_outcome ===
-#speaker:narrator
+// R3: the narrator line comes before the tags, so it shows before the close (B2: a line after #exit_conversation never displayed)
+Narrator: Derek's hands are empty. SAFETYNET backup is called. The launch device is yours.
 #set_global:derek_confronted:true
 #set_global:derek_surrendered:true
 #give_item:launch-device
 #exit_conversation
-Narrator: Derek's hands are empty. SAFETYNET backup is called. The launch device is yours.
 -> END

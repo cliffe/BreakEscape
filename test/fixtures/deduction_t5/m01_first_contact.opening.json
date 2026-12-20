@@ -1282,6 +1282,7 @@
       "campaign_materials_taken": false,
       "derek_office_locked_seen": false,
       "doc_it_security_concerns": false,
+      "m01_player_in_break_room": false,
       "priv_esc_guide_requested": false,
       "security_audit_completed": false,
       "cyberchef_guide_requested": false,

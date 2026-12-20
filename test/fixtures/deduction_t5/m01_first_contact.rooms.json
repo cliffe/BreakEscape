@@ -968,7 +968,7 @@
                     "to": "reception_area"
                   },
                   "onceOnly": true,
-                  "condition": "globalVars.server_room_entered === true && !globalVars.entropy_reveal_read && !globalVars.derek_confronted && !globalVars.fatima_ko && !globalVars.m01_staff_hostile_alarm",
+                  "condition": "globalVars.server_room_entered === true && !globalVars.entropy_reveal_read && !globalVars.derek_confronted && !globalVars.fatima_ko && !globalVars.m01_staff_hostile_alarm && !globalVars.m01_player_in_break_room",
                   "setGlobal": {
                     "m01_floor_cleared": true
                   },
@@ -987,6 +987,18 @@
                     "m01_staff_alarmed": true
                   },
                   "eventPattern": "global_variable_changed:m01_floor_cleared"
+                },
+                {
+                  "setGlobal": {
+                    "m01_player_in_break_room": true
+                  },
+                  "eventPattern": "room_entered:break_room"
+                },
+                {
+                  "setGlobal": {
+                    "m01_player_in_break_room": false
+                  },
+                  "eventPattern": "room_entered:main_office_area"
                 }
               ],
               "globalVarOnKO": "fatima_ko",
@@ -2601,7 +2613,7 @@
                 },
                 {
                   "onceOnly": true,
-                  "condition": "value === true",
+                  "condition": "false && value === true",
                   "eventPattern": "global_variable_changed:derek_surrendered",
                   "sendTimedMessage": {
                     "delay": 3500,

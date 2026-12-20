@@ -4903,7 +4903,7 @@
       "graphHtmlHash": "02177eb9ea4abf1f0a9f927ac60a56d70cea3ea12478bc8a885bb4444267294f"
     },
     "m01_first_contact": {
-      "sourceHash": "a31e35e67e52fe8a29bca572d6fe3f05bae9a46f1d56b151e997a88511ee31fd",
+      "sourceHash": "24ef8b5fd21d859b9e52ee380b03db863820fa18b0ed259d6b6bc7d2c53364bc",
       "validatorExit": 0,
       "validator": [
         "Validating scenario: <scenarios>/m01_first_contact/scenario.json.erb",
@@ -4984,7 +4984,7 @@
         "",
         "13. ⚠️ WARNING: NPC 'agent_0x99' (room 'reception_area') has 3 eventMappings for 'objective_task_completed:meet_kevin' (indices 69, 70, 71), of which onceOnly handler(s) at index 69, 70, 71 can pass at the same time as another handler on the same pair (including two with identical conditions). Each onceOnly handler now fires independently the first time its own condition is met — if these are meant to be mutually exclusive alternatives, make their conditions disjoint; if they are kept apart by globals that can never be true together, declare those in the scenario's top-level \"mutuallyExclusiveGlobals\"; if firing together is intended, ignore this warning.",
         "",
-        "14. ⚠️ WARNING: NPC 'fatima_begum' (room 'main_office_area') has 4 eventMappings for 'room_entered:main_office_area' (indices 0, 4, 5, 6), of which onceOnly handler(s) at index 0, 5 can pass at the same time as another handler on the same pair (including two with identical conditions). Each onceOnly handler now fires independently the first time its own condition is met — if these are meant to be mutually exclusive alternatives, make their conditions disjoint; if they are kept apart by globals that can never be true together, declare those in the scenario's top-level \"mutuallyExclusiveGlobals\"; if firing together is intended, ignore this warning.",
+        "14. ⚠️ WARNING: NPC 'fatima_begum' (room 'main_office_area') has 5 eventMappings for 'room_entered:main_office_area' (indices 0, 4, 5, 6, 9), of which onceOnly handler(s) at index 0, 5 can pass at the same time as another handler on the same pair (including two with identical conditions). Each onceOnly handler now fires independently the first time its own condition is met — if these are meant to be mutually exclusive alternatives, make their conditions disjoint; if they are kept apart by globals that can never be true together, declare those in the scenario's top-level \"mutuallyExclusiveGlobals\"; if firing together is intended, ignore this warning.",
         "",
         "15. ⚠️ WARNING: NPC 'graham_whitfield' (room 'main_office_area') has 2 eventMappings for 'room_entered:main_office_area' (indices 0, 6), of which onceOnly handler(s) at index 0 can pass at the same time as another handler on the same pair (including two with identical conditions). Each onceOnly handler now fires independently the first time its own condition is met — if these are meant to be mutually exclusive alternatives, make their conditions disjoint; if they are kept apart by globals that can never be true together, declare those in the scenario's top-level \"mutuallyExclusiveGlobals\"; if firing together is intended, ignore this warning.",
         "",
