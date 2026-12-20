@@ -1,0 +1,11 @@
+{
+  "globals": {},
+  "steps": [
+    { "note": "Hear one route and one kit piece, then a browser reload (VARs kept, visit counts 0): the spent options are not re-offered, the sticky ways back are." },
+    { "talk": "ruth", "knot": "start", "picks": ["So what am I actually proving", "Tell me about the keylogger", "OK, that's clear", "Walk me through the kit", "What's the hi-vis for", "OK, that's clear", "On my way."] },
+    { "talk": "ruth", "reload": "page", "knot": "hub", "picks": [] },
+    { "choices": { "has": ["Let's go back to the three routes.", "Let's go back to the kit."], "lacks": ["So what am I actually proving?", "Walk me through the kit."] } },
+    { "talk": "ruth", "picks": ["Let's go back to the three routes."] },
+    { "choices": { "has": ["And dropping a device?", "Following staff through the door?"], "lacks": ["Tell me about the keylogger."] } }
+  ]
+}

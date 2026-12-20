@@ -64,6 +64,9 @@ VAR derek_office_locked_seen = false
 // New variables for moral choice tracking
 VAR kevin_accused = false
 VAR contingency_file_read = false
+// Saved flags: stitch visit counts reset on reload, VARs do not
+VAR framing_contingency_briefed = false
+VAR framing_planted_briefed = false
 
 // Game world state — set by engine via globalVars
 VAR has_lockpick = false
@@ -173,9 +176,9 @@ They'll be a while, so finish up in there.
 // Only once the archive is read: Maya's tip gives the name, not the plan the report goes on to describe (PX leg 9).
 + {entropy_reveal_read and not operation_shatter_reported} [I discovered what ENTROPY is planning - Operation Shatter]
     -> report_operation_shatter
-+ {contingency_file_read and kevin_choice == "" and not framing_evidence_briefing.contingency} [Derek's framing Kevin. What do I do?]
++ {contingency_file_read and kevin_choice == "" and not framing_contingency_briefed} [Derek's framing Kevin. What do I do?]
     -> framing_evidence_briefing.contingency
-+ {framing_evidence_seen and not contingency_file_read and kevin_choice == "" and not framing_evidence_briefing.planted} [These files point at Kevin. Do I trust them?]
++ {framing_evidence_seen and not contingency_file_read and kevin_choice == "" and not framing_planted_briefed} [These files point at Kevin. Do I trust them?]
     -> framing_evidence_briefing.planted
 + {derek_office_locked_seen and not derek_office_entered} [Derek's office is locked, how do I get in?]
     -> event_derek_office_locked
@@ -555,6 +558,7 @@ Or there might be a spare key somewhere. Poke around the other offices.
 
 === framing_evidence_briefing ===
 = planted
+~ framing_planted_briefed = true
 #speaker:agent_0x99
 
 Read those files carefully, {player_name}. Not just the content, the details around it.
@@ -570,6 +574,7 @@ Who filed what. Who signed off. Whether the headers actually match what they cla
         -> support_hub
 
 = contingency
+~ framing_contingency_briefed = true
 #speaker:agent_0x99
 
 Warn him, or leave it for the investigators.

@@ -1,0 +1,9 @@
+{
+ "steps": [
+  {"note": "R47b: after a browser reload the 'Where's the evidence?' choice count is 0 but maya_evidence_asked is saved, so What should I do first? still gives only the warning (no same-NPC re-tell)."},
+  {"talk": "maya", "picks": ["You seem nervous", "SAFETYNET sent me", "Tell me everything", "When does it launch", "What can you tell me about Derek", "Where's the evidence"]},
+  {"talk": "maya", "reload": "page", "knot": "hub", "picks": ["What should I do first", "How long have we got"]},
+  {"said": ["Derek notices who goes where", "Operation Shatter launches Sunday"],
+   "notSaid": ["Derek's office first, then the server room."]}
+ ]
+}
