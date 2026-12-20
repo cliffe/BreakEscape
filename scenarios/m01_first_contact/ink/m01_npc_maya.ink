@@ -219,7 +219,7 @@ Maya Chen: They didn't even let her take her briefcase. It's still in her office
 === tactical_advice ===
 {maya_away: -> not_here}
 ~ maya_settled = false
-Maya Chen: Move carefully. Derek notices things.
+Maya Chen: Derek's office and the server room. Derek notices who goes where, so don't hang around.
 
 Maya Chen: Patricia was piecing this together before they got rid of her. Whatever she found might still be here somewhere.
 
