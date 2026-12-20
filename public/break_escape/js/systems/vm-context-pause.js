@@ -29,6 +29,22 @@ let windowBlurred = false;
 let listening = false;
 
 /**
+ * True only while an in-game VM scene is open: the VM launcher or a flag station (the launch
+ * device is one). Unlike isVmContextActive it is false for a blurred window, a hidden tab and the
+ * VM Controls overlay, where the player cannot see the game at all. npc-behavior.js lets a
+ * scripted walk-OUT finish on this signal (an arrest walk-out with the launch device open), and
+ * npc-manager.js holds mapping chats on isVmContextActive so they never replace the scene.
+ * @param {object} [deps] - overridable for tests: framework
+ * @returns {boolean}
+ */
+export function isVmSceneOpen(deps = {}) {
+  const w = typeof window !== 'undefined' ? window : {};
+  const framework = 'framework' in deps ? deps.framework : w.MinigameFramework;
+  const current = framework?.currentMinigame;
+  return !!(current && !current._ending && VM_CONTEXT_SCENES.has(current._sceneType));
+}
+
+/**
  * True while the player is in the VM context (see above).
  * @param {object} [deps] - overridable for tests: framework, vmControlsWidget, document, blurred
  * @returns {boolean}
@@ -73,6 +89,7 @@ export function initVmContextPause(deps = {}) {
   });
 
   w.isVmContextActive = () => isVmContextActive();
+  w.isVmSceneOpen = () => isVmSceneOpen();
 }
 
 /** For tests: forget the focus state. */

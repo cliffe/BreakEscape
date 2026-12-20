@@ -24,6 +24,7 @@ import { TILE_SIZE, PATHFINDING_STEP, VISUAL_TOP_TILES } from '../utils/constant
 
 export const WALK_DEFAULT_TIMEOUT_MS = 20000;
 export const WALK_FADE_MS = 400;
+export const WALK_FADE_STUCK_MS = 3000;   // a fade-out this much past its length is stuck: end the walk
 export const WALK_VIEW_MARGIN = TILE_SIZE;
 export const WALK_LOAD_WAIT_MS = 3000;
 // In a preload game the walk's preview joins the paced build queue behind the planner's previews (one build per
@@ -886,6 +887,7 @@ export function installNpcWalk(manager, env = {}) {
     function fadeOutAndEnd(w, how) {
         if (w.done || w.phase === 'fading') return;
         w.phase = 'fading';
+        w.fadingAt = E.now();
         const sprite = w.behavior.sprite;
         const p = bodyPos(w.behavior);
         if (!inView(p.x, p.y, sprite)) {
@@ -1150,12 +1152,22 @@ export function installNpcWalk(manager, env = {}) {
         b.repathAroundPlayer();
     }
 
-    function tick() {
+    // only: while the player is on the VM (npc-behavior.js update), the set of walk ids that may
+    // tick. Any other walk is frozen, so its stall clock must not run either: a stall would
+    // respawn it and a timeout would end it with npc_arrived. null = every walk (normal play).
+    function tick(_time, _playerPos, only = null) {
         if (!walks.size) return;
         const now = E.now();
         for (const w of [...walks.values()]) {
             if (w.done) continue;
-            if (now - w.startedAt > w.timeoutMs && w.phase !== 'fading') { onTimeout(w); continue; }
+            if (only && !only.has(w.id)) continue;
+            // The timeout skips a fading walk (the fade ends it). If the fade never resolves (its
+            // sprite or tween went away), end the walk here so it cannot stay in the walks map for good.
+            if (w.phase === 'fading') {
+                if (w.fadingAt != null && now - w.fadingAt > WALK_FADE_MS + WALK_FADE_STUCK_MS) hideAndHome(w, w.how);
+                continue;
+            }
+            if (now - w.startedAt > w.timeoutMs) { onTimeout(w); continue; }
             if (w.phase !== 'walking') continue;
             openDoorsNear(w);
             const here = bodyPos(w.behavior);

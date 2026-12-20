@@ -87,10 +87,12 @@ test('gives up with exit 3 when gh fails 15 times in a row', () => {
 test('raises a tiny interval to the 10 s floor', () => {
     const f = fakeGh('MERGED abc', 1000);
     const t0 = Date.now();
-    const r = run(['5', '--interval', '0', '--timeout', '1'], f.gh, f.dir, { WAIT_PR_MIN_INTERVAL: '2' });
+    const r = run(['5', '--interval', '0', '--timeout', '2'], f.gh, f.dir, { WAIT_PR_MIN_INTERVAL: '2' });
     assert.equal(r.status, 124);
-    // Without the floor, interval 0 would poll many times; a slow CI runner
-    // may fit only one poll into the 1 s timeout (flaked on main CI).
+    // Without the floor, interval 0 would poll many times. With it, one poll, a 2 s sleep, then a second
+    // poll that times out (only one, if the first poll alone took over a second on a loaded runner).
+    // wait-pr.sh counts the timeout in whole seconds (date +%s), so a 1 s timeout could pass in a few ms
+    // when the first poll crossed a second boundary (B93); with 2 s, exit 124 means over a second has passed.
     assert.ok(f.polls() >= 1 && f.polls() <= 2, `polls ${f.polls()}`);
-    assert.ok(Date.now() - t0 >= 1900);
+    assert.ok(Date.now() - t0 >= 1000, `elapsed ${Date.now() - t0} ms`);
 });
