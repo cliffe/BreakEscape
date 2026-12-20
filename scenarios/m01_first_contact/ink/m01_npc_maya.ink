@@ -48,7 +48,8 @@ VAR m01_kevin_met = false
 Maya Chen: Is it safe to talk? #delivery: low and wary
 + [Not here. I'll come to your office.]
     #exit_conversation
-    -> hub
+    // -> DONE, as the other goodbyes: -> hub came straight back here and left this line as the reopen recap.
+    -> DONE
 
 // ================================================
 // FIRST MEETING

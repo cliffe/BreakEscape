@@ -2277,7 +2277,6 @@
                 },
                 {
                   "onceOnly": true,
-                  "skipTask": "report_launch",
                   "completeTask": "deactivate_launch",
                   "eventPattern": "attack_aborted",
                   "sendTimedMessage": {
@@ -2288,7 +2287,6 @@
                 {
                   "onceOnly": true,
                   "skipTask": "deactivate_launch",
-                  "completeTask": "report_launch",
                   "eventPattern": "attack_launched",
                   "sendTimedMessage": {
                     "delay": 4000,

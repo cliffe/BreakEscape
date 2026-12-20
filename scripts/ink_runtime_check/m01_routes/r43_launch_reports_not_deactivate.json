@@ -1,7 +1,7 @@
 {
  "steps": [
-  {"note": "R43 N6: launch completes Report the launch to Agent HaX and skips Deactivate the Launch, so the aim can still finish without a false deactivate tick."},
+  {"note": "R43 N6: launch skips Deactivate the Launch (no false tick); a skipped task settles the aim, so Close the Case still unlocks."},
   {"event": "attack_launched"},
-  {"tasks": {"report_launch": "completed", "deactivate_launch": "skipped"}}
+  {"tasks": {"deactivate_launch": "skipped"}}
  ]
 }

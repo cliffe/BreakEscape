@@ -488,12 +488,6 @@ password_hints = "Common passwords: Marketing123, Campaign2024, Viral_Dynamics_A
           "title": "Deactivate the Launch",
           "type": "manual",
           "status": "active"
-        },
-        {
-          "taskId": "report_launch",
-          "title": "Report the launch to Agent HaX",
-          "type": "manual",
-          "status": "active"
         }
       ]
     },
@@ -1097,7 +1091,6 @@ password_hints = "Common passwords: Marketing123, Campaign2024, Viral_Dynamics_A
               "eventPattern": "attack_aborted",
               "onceOnly": true,
               "completeTask": "deactivate_launch",
-              "skipTask": "report_launch",
               "sendTimedMessage": {
                 "delay": 2000,
                 "message": "Abort confirmed. Operation Shatter is dead. Both codes secured."
@@ -1106,7 +1099,7 @@ password_hints = "Common passwords: Marketing123, Campaign2024, Viral_Dynamics_A
             {
               "eventPattern": "attack_launched",
               "onceOnly": true,
-              "completeTask": "report_launch",
+              "_comment": "N6: the launch skips Deactivate the Launch (struck through, never ticked); a skipped task settles the aim, so Close the Case still unlocks.",
               "skipTask": "deactivate_launch",
               "sendTimedMessage": {
                 "delay": 4000,

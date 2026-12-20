@@ -1,7 +1,7 @@
 {
  "steps": [
-  {"note": "R42 N6: abort completes Deactivate the Launch and skips the launch-report task."},
+  {"note": "R42 N6: abort completes Deactivate the Launch."},
   {"event": "attack_aborted"},
-  {"tasks": {"deactivate_launch": "completed", "report_launch": "skipped"}}
+  {"tasks": {"deactivate_launch": "completed"}}
  ]
 }

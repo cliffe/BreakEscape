@@ -1118,12 +1118,6 @@
             "title": "Deactivate the Launch",
             "status": "active",
             "taskId": "deactivate_launch"
-          },
-          {
-            "type": "manual",
-            "title": "Report the launch to Agent HaX",
-            "status": "active",
-            "taskId": "report_launch"
           }
         ],
         "title": "Deactivate the Launch",
