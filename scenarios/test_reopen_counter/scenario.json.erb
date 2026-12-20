@@ -1,0 +1,50 @@
+{
+  "scenario_id": "test_reopen_counter",
+  "scenario_name": "Test: reopen counter",
+  "scenario_brief": "Engine test: close a chat with X and reopen it; the knot-top write must run once.",
+  "endGoal": "Talk to Ruth, close the chat and reopen it three times.",
+  "startRoom": "reopen_office",
+  "startPosition": { "x": 8, "y": 8 },
+  "globalVariables": {
+    "reopen_counter": 0,
+    "reopen_gate": false
+  },
+  "rooms": {
+    "reopen_office": {
+      "type": "room_office",
+      "door_sign": "Reopen office",
+      "connections": {},
+      "npcs": [
+        {
+          "id": "reopen_ruth",
+          "displayName": "Ruth",
+          "npcType": "person",
+          "position": { "x": 5, "y": 4 },
+          "spriteSheet": "ruth_adeyemi",
+          "storyPath": "scenarios/test_reopen_counter/ink/reopen_npc.json",
+          "currentKnot": "start",
+          "eventMappings": [
+            {
+              "eventPattern": "item_picked_up:notes",
+              "condition": "data.itemId === 'reopen_token'",
+              "onceOnly": true,
+              "setGlobal": { "reopen_gate": true }
+            }
+          ],
+          "_comment": "Person NPC. start runs talk_top, which writes reopen_counter += 10. The gated hub choice needs reopen_gate."
+        }
+      ],
+      "objects": [
+        {
+          "type": "notes",
+          "id": "reopen_token",
+          "name": "Desk token",
+          "takeable": true,
+          "interactable": true,
+          "position": { "x": 8, "y": 3 },
+          "observations": "A numbered desk token. Ruth asked for it."
+        }
+      ]
+    }
+  }
+}

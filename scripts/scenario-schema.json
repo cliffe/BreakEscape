@@ -7127,7 +7127,9 @@
             "message": { "type": "string" },
             "targetKnot": { "type": "string" },
             "skipIfGlobal": { "type": "string" },
-            "deliverWhileTalking": { "type": "boolean", "description": "E1: with the root holdTimedTextsWhileTalking, deliver this text even while a chat is open (countdowns, fail-state warnings). Absent: the text is held until the chat closes." }
+            "deliverWhileTalking": { "type": "boolean", "description": "E1: with the root holdTimedTextsWhileTalking, deliver this text even while a chat is open (countdowns, fail-state warnings). Absent: the text is held until the chat closes." },
+            "waitUntilIdle": { "type": "boolean", "default": false, "description": "Opt in: hold this text while the player is busy (any open minigame, a chat, notes, the VM context, a modal) and deliver it on the first check after they are idle. Absent: delivered on time as before." },
+            "maxWaitMs": { "type": "integer", "minimum": 1, "default": 120000, "description": "With waitUntilIdle: hard cap. Once the text has been due this long it is delivered even if the player is still busy (default 120000). It does not override holdTimedTextsWhileTalking." }
           }
         },
         "sendEmail": {

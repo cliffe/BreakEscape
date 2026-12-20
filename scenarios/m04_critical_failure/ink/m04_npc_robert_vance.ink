@@ -39,6 +39,7 @@ VAR vance_quiet = false
 VAR vance_more_asked = false
 VAR vance_priority_asked = false   // local: "What should I be doing?" was asked once (survives reload; visit counts do not)
 VAR vance_commits_seen = false     // local: the commit choices have been shown once (survives reload; visit counts do not)
+VAR vance_reveal_counted = false   // local: the reveal's +30 trust counted once (a reopen must not farm it)
 // Round 2: the workshop-card step in vance_priority.
 VAR server_room_reached = false
 VAR relay_card_cloned = false
@@ -584,8 +585,11 @@ Alright. You've got my attention. What's this really about?
 === vance_early_reveal ===
 #speaker:robert_vance
 
-~ vance_trust_level += 30
-# influence_increased
+{ not vance_reveal_counted:
+    ~ vance_reveal_counted = true
+    ~ vance_trust_level += 30
+    # influence_increased
+}
 
 Narrator: You drop the cover and tell him who you work for. ENTROPY operatives are inside his facility, and his battery storage is the target.
 

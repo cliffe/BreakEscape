@@ -334,6 +334,26 @@ One room. The player starts with the HUD phone (contact `tipster`). The `ambushe
 5. Hostile left up elsewhere: the rule is "nothing chasing you and no awake hostile in your room", so one left awake in another room does not hold the chat. No second hostile ships in the scenario (one room). To see it, after the game loads run in the console `npcHostileSystem.isNPCHostile = (o => id => id === 'ghost' || o(id))(npcHostileSystem.isNPCHostile.bind(npcHostileSystem)); npcBehaviorManager.behaviors.set('ghost', { npcId: 'ghost', currentState: 'idle', roomId: 'elsewhere', update() {} })`, then repeat steps 1 to 3: same result. A hostile awake in your own room, or one chasing you from anywhere, keeps the hold.
 Unit cover: `test/js/phone-defer-combat.test.mjs` (the tests after "the last hostile is knocked out").
 
+
+## test_npc_walk_in_out: a flag station open during a walk (20 Dec 2026)
+
+The ward holds a flag station, the last object in `walk_ward` (after `walk_notice`, so earlier object indices do not shift): id `walk_flag_station`, it accepts the test VM `walk_test_vm` (declared in the scenario's top-level `flags`) and has no real flag, so there is nothing to submit. It exists only to be a VM context. A VM context freezes NPCs (R13), with one exception: an NPC on a scripted walk-OUT keeps walking while a VM launcher or flag station is open. Walk-ins stay frozen. Blur, a hidden tab and the VM Controls overlay freeze everything, walk-outs included.
+
+Walk-out finishes:
+1. Start `test_npc_walk_in_out`, go to the ward (north door).
+2. Press SEND PORTER. The porter barks, then walks out to the store 2 s later.
+3. Within 1 to 2 s of pressing it (the walk is a few seconds long), open the flag station.
+4. Expected: the porter keeps walking and leaves while the flag station is open. Any patrolling NPC would stand still until it closes.
+5. Before the fix (ce578fdc79) he froze mid-walk until the device closed (m01 arrest, Derek).
+
+Walk-in stays frozen:
+1. With the walk-in cases not yet triggered (start a fresh game), press CALL CLERK, then open the flag station at once.
+2. Expected: the clerk does not appear or move while the station is open (nobody walks up to a player at a terminal). Close the station and he walks in.
+
+Held chat: any scripted chat that a walk triggers (a person-chat on `npc_left` / `npc_arrived`, as in m05's vault chain) waits while a station is open and opens after it closes. The inspector (f) shows the walk-in half: pick up the notice, close the notice, then open the station before he arrives. He stays frozen, so his arrival chat opens only after you close the station. With no station open the chat opens as he arrives. This scenario cannot show the walk-out half (a chat that waits after the walker has left), because the only walk-out (porter) has no chat and the station is not in the chamber where the talker's `npc_left` chat runs. That half is covered by `test/js/vm-hold-scripted-chat.test.mjs`. Open the station only after the notice has closed: while the notice is open the station will not open.
+
+Unit cover: `test/js/vm-weave-engine.test.mjs` ("a scripted walk-out keeps walking with the launch device open", "isVmSceneOpen is the launcher or a flag station only") and `test/js/vm-hold-scripted-chat.test.mjs`.
+
 ---
 
 ---
@@ -341,3 +361,19 @@ Unit cover: `test/js/phone-defer-combat.test.mjs` (the tests after "the last hos
 **Last Updated**: 2025-11-16
 **Grid System Version**: 2.0
 **Compatible with**: New grid-based room layout system
+
+## test_timed_text_hold (held texts, and once-only barks held behind a chat)
+
+One room, Dana (person), the Guard (person) and Agent HaX's phone. The phone half checks that a timed text due mid-chat waits for the chat to close (`holdTimedTextsWhileTalking`) and that a `deliverWhileTalking` text arrives on time.
+
+The bark half checks that a once-only bark counts as fired only when it is heard (bark-once-on-show). The Guard has one `onceOnly` mapping on `global_variable_changed:alarm_armed` (condition `globalVars.alarm_armed`), set by Dana's ink:
+
+1. Talk to Dana, choose "Say the lock-down is on." The Guard's warning is raised but held, because the chat is open.
+2. Still in the chat, choose "Say you were wrong, stand it down." (`alarm_armed` goes false), then "That's all." and close the chat. The held warning is stale on release and is dropped silently. Expected: no Guard bubble, and the once-only flag is given back.
+3. Talk to Dana again, raise the lock-down again and close the chat. Expected: the Guard says "Lock-down warning: stay clear of the east corridor." once.
+4. Talk to Dana a third time and raise it again. Expected: silence (the line was heard, so the flag is spent). Reload after step 3 and raise it again: still silent (saved when shown).
+5. Deferred save: in a fresh game, raise the lock-down with Dana's chat open, then reload the page with the chat still open. The Guard's warning was held, so it was not saved. Raise it again and close the chat. Expected: the Guard speaks once.
+
+The Guard has its own small ink (`ink/guard.ink`), so talking to the Guard does not offer the lock-down choices.
+
+Compile its ink with `scripts/compile-ink.sh test_timed_text_hold`. Unit cover: `test/js/bark-once-on-show.test.mjs`.
