@@ -1580,7 +1580,6 @@ function updatePlayerMouseMovement() {
         // stopped-short watcher does, rather than stand there silent. The same text a tap's watcher
         // raises moments later shows once (notifications.js findShownDuplicate).
         if (stalledStop) {
-            window.__walkStopToastAt = performance.now();
             window.gameAlert?.("Can't reach it from here.", 'info', '', 2500, { low: true });
         }
         isMoving = false;
