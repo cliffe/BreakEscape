@@ -383,6 +383,114 @@ test('m3: a hit that ends the call (row 32) gives the note back, not closes it',
     } finally { w.restore(); }
 });
 
+// A call cut by the first hit (MS2 hit-cut path) is held; the note it set aside stays aside until the call finally ends.
+const missed = (w) => w.dispatcher.emitted.filter(([n]) => n === 'phone_call_missed:caller').length;
+async function noteThenHitCut(w, gameDisplay) {
+    let hitAt = null;
+    w.win.lastPlayerHitAt = () => hitAt;
+    let settled = false;
+    const shown = gameDisplay('Read me', 'A note');
+    shown.then(() => { settled = true; });
+    w.nm._handleEventMapping('caller', 'room_entered', ringConfig(), {});
+    await w.advance(300);
+    w.click('.incoming-call-answer');
+    await w.advance(700);
+    const el = overlays(w)[0];
+    assert.equal(asideState(el).aside, true, 'the note is aside during the call');
+    hitAt = w.win.performance.now();
+    w.ringer.noteHitCut();
+    endCall(w, {});                       // the damage close
+    await w.advance(900);
+    return { el, shown, isSettled: () => settled, hit: () => { hitAt = w.win.performance.now(); } };
+}
+const stillAside = (w, el, isSettled, why) => {
+    assert.equal(overlays(w).length, 1, `${why}: still one overlay`);
+    assert.equal(overlays(w)[0], el, `${why}: the same note`);
+    const s = asideState(el);
+    assert.equal(s.aside, true, `${why}: aside`);
+    assert.equal(s.hidden, true, `${why}: hidden`);
+    assert.equal(isSettled(), false, `${why}: its promise is pending`);
+};
+
+test('m5: a hit-cut call is held, not missed, and the note stays aside during the fight', async () => {
+    const { w, gameDisplay } = await setup();
+    try {
+        const { el, shown, isSettled } = await noteThenHitCut(w, gameDisplay);
+        assert.equal(missed(w), 0, 'no phone_call_missed');
+        stillAside(w, el, isSettled, 'right after the hit');
+        await w.advance(2500);
+        stillAside(w, el, isSettled, 'mid-fight');
+        assert.equal(w.ringer.stateOf('caller') === 'ringing', false, 'quiet time not over');
+        await w.advance(2000);
+        assert.equal(w.ringer.stateOf('caller'), 'ringing', 're-rings after the quiet time');
+        stillAside(w, el, isSettled, 'while it re-rings');
+        // clean up: answer and end
+        w.click('.incoming-call-answer'); await w.advance(700); await endIt(w);
+        el.querySelector('.game-modal-close').click();
+        await shown;
+    } finally { w.restore(); }
+});
+
+test('m5: re-ring answered and ended normally: the same note comes back once, focus on X, closing resolves it', async () => {
+    const { w, gameDisplay } = await setup();
+    try {
+        const { el, shown, isSettled } = await noteThenHitCut(w, gameDisplay);
+        await w.advance(4500);
+        assert.equal(w.ringer.stateOf('caller'), 'ringing');
+        w.click('.incoming-call-answer');
+        await w.advance(700);
+        stillAside(w, el, isSettled, 'during the second call');
+        await endIt(w);
+        assert.equal(overlays(w).length, 1, 'one note, not two');
+        assert.equal(overlays(w)[0], el, 'the same element');
+        assert.deepEqual(asideState(el), { aside: false, hidden: false, inert: false, confirmClass: true });
+        assert.equal(w.win.document.activeElement, el.querySelector('.game-modal-close'), 'focus on its X');
+        assert.equal(isSettled(), false);
+        el.querySelector('.game-modal-close').click();
+        await shown;
+        assert.equal(isSettled(), true);
+        assert.equal(popups(w), 0);
+        assert.equal(missed(w), 0);
+    } finally { w.restore(); }
+});
+
+test('m5: re-ring ignored (missed path): the note comes back once, not twice', async () => {
+    const { w, gameDisplay } = await setup();
+    try {
+        const { el, shown } = await noteThenHitCut(w, gameDisplay);
+        await w.advance(4500);
+        assert.equal(w.ringer.stateOf('caller'), 'ringing');
+        await w.advance(21000);
+        assert.equal(missed(w), 1, 'missed once');
+        assert.equal(overlays(w).length, 1, 'one note, not two');
+        assert.equal(overlays(w)[0], el);
+        assert.equal(asideState(el).aside, false, 'it is back');
+        assert.equal(w.win.document.querySelectorAll('.game-display-dialog').length, 1);
+        el.querySelector('.game-modal-close').click();
+        await shown;
+        assert.equal(popups(w), 0);
+    } finally { w.restore(); }
+});
+
+test('m5: a second hit while held restarts the quiet time and the note stays aside, not dropped', async () => {
+    const { w, gameDisplay } = await setup();
+    try {
+        const { el, shown, isSettled, hit } = await noteThenHitCut(w, gameDisplay);
+        await w.advance(3000);
+        hit();                               // another hit
+        await w.advance(3500);
+        assert.equal(w.ringer.stateOf('caller') === 'ringing', false, 'quiet time restarted');
+        stillAside(w, el, isSettled, 'after the second hit');
+        await w.advance(1000);
+        assert.equal(w.ringer.stateOf('caller'), 'ringing');
+        stillAside(w, el, isSettled, 'at the re-ring');
+        w.click('.incoming-call-answer'); await w.advance(700); await endIt(w);
+        assert.equal(asideState(overlays(w)[0]).aside, false, 'back when the call finally ends');
+        el.querySelector('.game-modal-close').click();
+        await shown;
+    } finally { w.restore(); }
+});
+
 test('m4: after a call over the phone, the note is restored after the phone reopens: on top, focus on its X', async () => {
     const { w, gameDisplay } = await setup();
     try {
