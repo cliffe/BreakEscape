@@ -21,7 +21,7 @@ const ringConfig = (extra = {}) => ({
 beforeEach(() => I.resetCombatState());
 
 /** An answered call, hit and cut off, with the real hit stamp and the real fight measure wired onto the window. */
-async function cutByRealHit(w, fight, attackers = {}) {
+async function cutByRealHit(w, fight, attackers = {}, { presample = true } = {}) {
     const clock = () => w.win.performance.now();
     const deps = () => ({
         behaviors: fight.behaviors, hostileSystem: fight.hostileSystem, playerRoom: 'r1', now: clock(),
@@ -37,7 +37,7 @@ async function cutByRealHit(w, fight, attackers = {}) {
     for (const [id, b] of Object.entries(attackers)) fight.behaviors.set(id, b);   // the attacker arrives mid-call
     // The hit: stamp it as player-health.js does (the stamp comes before the close), then the close
     I.closeMinigameOnDamage(10, { framework: {}, notify: () => {}, perfNow: clock() });
-    w.win.playerInCombat();               // a held ring samples the fight each tick; the first sample sees the chaser
+    if (presample) w.win.playerInCombat();   // a held ring samples the fight each tick; the first sample sees the chaser
     w.ringer.noteHitCut();
     endCall(w, {});
     await w.advance(200);
@@ -100,6 +100,20 @@ test('(c) a chaser that only dropped out of chase (alive, in another room) does 
         }), true, 'combat measure still true inside the quiet window');
         assert.notEqual(w.ringer.stateOf('caller'), 'ringing', 'held while the quiet time runs');
         await w.advance(2500);
+        assert.equal(w.ringer.stateOf('caller'), 'ringing', 'rings once the 4 s have passed');
+    } finally { w.restore(); }
+});
+
+test('(d) no fight sample before the hit, attacker awake but not chasing in the room: held for the quiet time', async () => {
+    // In the game nothing samples the fight during a connected call, so the first sample comes
+    // after the cut. A hostile standing in the room (mid-swing, between swings) still holds.
+    const w = makeWorld({ npcs: [{ ...npc, storyState: '{"saved":1}' }] });
+    try {
+        const fight = world();
+        await cutByRealHit(w, fight, { guard: guard({ currentState: 'idle' }) }, { presample: false });
+        await w.advance(3000);
+        assert.notEqual(w.ringer.stateOf('caller'), 'ringing', 'awake hostile in the room: held');
+        await w.advance(1500);
         assert.equal(w.ringer.stateOf('caller'), 'ringing', 'rings once the 4 s have passed');
     } finally { w.restore(); }
 });

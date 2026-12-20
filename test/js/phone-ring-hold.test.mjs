@@ -414,6 +414,7 @@ test('R1 M2: the real player-damage-interrupt publishes window.lastPlayerHitAt; 
         assert.equal(typeof w.win.lastPlayerHitAt, 'function', 'the module publishes window.lastPlayerHitAt');
         // The adapter also asks window.playerInCombat whether the fight is over. The module reads the real
         // performance clock; in the game that is the ringer's clock, here the ringer runs on the fake one.
+        assert.equal(typeof w.win.playerInCombat, 'function', 'the module publishes window.playerInCombat');
         w.win.playerInCombat = () => mod.playerInCombat({ now: w.win.performance.now() });
         w.click('.incoming-call-answer');
         await w.advance(100);
