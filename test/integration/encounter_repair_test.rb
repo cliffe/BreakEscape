@@ -113,10 +113,19 @@ module BreakEscape
       response.status
     end
 
-    # a hand-over the player has made and not yet spent, so only the met record stands in the way
+    # An artificial seed: an honest run cannot hold a `handed` record without the met record (the
+    # hand-over needs the NPC met), so this only pins the belt-and-braces repair: with every other
+    # check passed, only the met record stands in the way.
     def seed_handed(npc)
       state = @game.reload.player_state
       state['npcFrustration'] = { npc => { 'handed' => { '0' => { 'hand' => 1, 'time' => Time.now.to_f - 600 } } } }
+      @game.update!(player_state: state)
+    end
+
+    # the last spent hand-over (a drop), with no `handed` record: only the replay branch can answer it
+    def seed_last_spent(npc)
+      state = @game.reload.player_state
+      state['npcFrustration'] = { npc => { 'lastSpent' => { '0' => { 'hand' => 1, 'done' => false } } } }
       @game.update!(player_state: state)
     end
 
@@ -162,6 +171,25 @@ module BreakEscape
       seed_handed('clerk')
       assert_equal 200, hand_over('clerk')
       assert_includes met, 'clerk'
+    end
+
+    # The replay of the last spent hand-over answers only an NPC already met, so a forged repeat for
+    # an unmet NPC in a reached room (the repair would be due) is refused and records nothing.
+    test 'a replay of a spent hand-over for an unmet NPC in a reached room is refused and records nothing' do
+      build
+      drop_write_for('clerk')
+      seed_last_spent('clerk')
+      assert_equal 403, hand_over('clerk')
+      assert_not_includes met, 'clerk'
+    end
+
+    test 'the same replay for a met NPC gets the replay answer (200, dropped)' do
+      build
+      get room_game_url(@game, room_id: 'lobby')
+      assert_includes met, 'clerk'
+      seed_last_spent('clerk')
+      assert_equal 200, hand_over('clerk')
+      assert_equal true, response.parsed_body['dropped']
     end
 
     test 'a hand-over refused for another reason (no handed record) writes no met record' do
