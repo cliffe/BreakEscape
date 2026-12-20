@@ -53,7 +53,8 @@ const OLD = { agent_0x99: 67, closing_debrief: 14, terry_mott: 2, victoria_sterl
 // R2 m1 (19 Dec) appended HaX 100-101 (roster and usb twins of the distcc-last Danny-settled text; mapping conditions have no ||).
 // m45 (19 Dec) appended HaX 102 (office pointer after Danny's chat closes, when the call left Danny open).
 // m45 correction (19 Dec) appended HaX 103 (same office pointer on npc_ko:danny_foster) and the office_pointer_sent latch.
-const NEW = { agent_0x99: 37, closing_debrief: 9, terry_mott: 14, victoria_sterling: 4, danny_foster: 4 };
+// R1 fixes (19 Dec) appended HaX 104-105 (last_move_held latch on revelation_heard; held last-move text after the decode).
+const NEW = { agent_0x99: 39, closing_debrief: 9, terry_mott: 14, victoria_sterling: 4, danny_foster: 4 };
 
 test('lists grew only at the end by the planned counts', () => {
     for (const [id, n] of Object.entries(OLD)) assert.equal(npcs[id].eventMappings.length, n + NEW[id], id);
@@ -175,23 +176,49 @@ test('HaX revelation_heard texts: no one is sent to an empty conference room', (
     }
     assert.equal(fires('agent_0x99', 42, evt(true), { night_confrontation_ready: true, danny_fate: 'left' }), false, 'office unread: the call already pointed at her office');
     const last = npcs.agent_0x99.eventMappings.length;
-    for (const i of [last - 4, last - 3]) {
+    for (const i of [last - 6, last - 5]) {
         assert.equal(M('agent_0x99', i).eventPattern, 'global_variable_changed:revelation_heard');
         assert.match(M('agent_0x99', i).sendTimedMessage.message, /She's your last move/);
     }
     const settled = { night_confrontation_ready: true, danny_fate: 'left' };
-    assert.equal(fires('agent_0x99', last - 4, evt(true), { ...settled, roster_seen: true }), true);
-    assert.equal(fires('agent_0x99', last - 4, evt(true), { ...settled, roster_seen: true, draft_seen: true }), false);
-    assert.equal(fires('agent_0x99', last - 3, evt(true), { ...settled, usb_seen: true }), true);
-    assert.equal(fires('agent_0x99', last - 3, evt(true), { ...settled, usb_seen: true, roster_seen: true }), false);
+    assert.equal(fires('agent_0x99', last - 6, evt(true), { ...settled, roster_seen: true }), true);
+    assert.equal(fires('agent_0x99', last - 6, evt(true), { ...settled, roster_seen: true, draft_seen: true }), false);
+    assert.equal(fires('agent_0x99', last - 5, evt(true), { ...settled, usb_seen: true, directive_decoded: true }), true);
+    assert.equal(fires('agent_0x99', last - 5, evt(true), { ...settled, usb_seen: true }), false, 't11: drive not decoded, the call asks for the decode and the text stays quiet');
+    assert.equal(fires('agent_0x99', last - 5, evt(true), { ...settled, usb_seen: true, directive_decoded: true, roster_seen: true }), true, 't1: decoded drive sends the text whatever else was read');
+    assert.equal(fires('agent_0x99', last - 6, evt(true), { ...settled, roster_seen: true, usb_seen: true }), false, 't1: roster read, drive undecoded: the call asks for the decode');
+    const draftI = npcs.agent_0x99.eventMappings.findIndex((m) => m.eventPattern === 'global_variable_changed:revelation_heard' && m.sendTimedMessage && /last move/.test(m.sendTimedMessage.message) && /draft_seen === true/.test(m.condition));
+    assert.ok(draftI >= 0);
+    assert.equal(fires('agent_0x99', draftI, evt(true), { ...settled, draft_seen: true }), true);
+    assert.equal(fires('agent_0x99', draftI, evt(true), { ...settled, draft_seen: true, usb_seen: true }), false, 't1: draft read, drive undecoded');
+});
+test('t2: a held last-move text follows the decode, once', () => {
+    const last = npcs.agent_0x99.eventMappings.length;
+    const hold = last - 2, send = last - 1;
+    assert.equal(M('agent_0x99', hold).eventPattern, 'global_variable_changed:revelation_heard');
+    assert.deepEqual(M('agent_0x99', hold).setGlobal, { last_move_held: true });
+    assert.equal(M('agent_0x99', send).eventPattern, 'global_variable_changed:directive_decoded');
+    assert.match(M('agent_0x99', send).sendTimedMessage.message, /She's your last move/);
+    assert.equal(sc.globalVariables.last_move_held, false);
+    const settled = { night_confrontation_ready: true, danny_fate: 'left', usb_seen: true };
+    assert.equal(fires('agent_0x99', hold, evt(true), settled), true);
+    assert.equal(fires('agent_0x99', hold, evt(true), { ...settled, directive_decoded: true }), false);
+    assert.equal(fires('agent_0x99', hold, evt(true), { ...settled, sterling_clock_armed: true }), false);
+    assert.equal(fires('agent_0x99', hold, evt(true), { ...settled, sterling_gone: true }), false);
+    assert.equal(fires('agent_0x99', hold, evt(true), { ...settled, night_confrontation_ready: false }), false, 'not-distcc-last: no latch');
+    assert.equal(fires('agent_0x99', hold, evt(true), { ...settled, danny_fate: '' }), false);
+    assert.equal(fires('agent_0x99', send, evt(true), { last_move_held: true, victoria_fate: '' }), true);
+    assert.equal(fires('agent_0x99', send, evt(true), { victoria_fate: '' }), false, 'no hold, no text');
+    assert.equal(fires('agent_0x99', send, evt(true), { last_move_held: true, victoria_fate: '', sterling_clock_armed: true }), false);
+    assert.equal(fires('agent_0x99', send, evt(true), { last_move_held: true, victoria_fate: '', victoria_ko: true }), false);
 });
 test('m45: office pointer after Danny closes, only when the office aim is unlocked and the paper trail is unread', () => {
-    const i = npcs.agent_0x99.eventMappings.length - 2;
+    const i = npcs.agent_0x99.eventMappings.length - 4;
     const m = M('agent_0x99', i);
     assert.equal(m.eventPattern, 'conversation_closed:danny_foster');
     assert.match(m.sendTimedMessage.message, /Her office is next/);
     assert.deepEqual(m.setGlobal, { office_pointer_sent: true });
-    const ok = { revelation_heard: true, danny_fate: 'protected', exec_wing_night: true };
+    const ok = { revelation_heard: true, night_confrontation_ready: true, danny_fate: 'protected', exec_wing_night: true };
     assert.equal(fires('agent_0x99', i, {}, ok), true);
     assert.equal(fires('agent_0x99', i, {}, { ...ok, danny_fate: '' }), false);
     assert.equal(fires('agent_0x99', i, {}, { ...ok, exec_wing_night: false }), false);
@@ -201,13 +228,13 @@ test('m45: office pointer after Danny closes, only when the office aim is unlock
     assert.equal(fires('agent_0x99', i, {}, { ...ok, office_pointer_sent: true }), false);
 });
 test('m45: Danny KO still sends the office pointer, and the latch stops a second send', () => {
-    const chat = npcs.agent_0x99.eventMappings.length - 2;
-    const ko = npcs.agent_0x99.eventMappings.length - 1;
+    const chat = npcs.agent_0x99.eventMappings.length - 4;
+    const ko = npcs.agent_0x99.eventMappings.length - 3;
     const m = M('agent_0x99', ko);
     assert.equal(m.eventPattern, 'npc_ko:danny_foster');
     assert.match(m.sendTimedMessage.message, /Her office is next/);
     assert.deepEqual(m.setGlobal, { office_pointer_sent: true });
-    const ok = { revelation_heard: true, exec_wing_night: true };
+    const ok = { revelation_heard: true, night_confrontation_ready: true, exec_wing_night: true };
     assert.equal(fires('agent_0x99', ko, {}, ok), true, 'KO with no chat close still points at the office');
     assert.equal(fires('agent_0x99', ko, {}, { ...ok, exec_wing_night: false }), false);
     assert.equal(fires('agent_0x99', ko, {}, { ...ok, usb_seen: true }), false);
@@ -215,6 +242,24 @@ test('m45: Danny KO still sends the office pointer, and the latch stops a second
     assert.equal(fires('agent_0x99', ko, {}, { ...ok, revelation_heard: false }), false);
     assert.equal(fires('agent_0x99', ko, {}, { ...ok, office_pointer_sent: true }), false);
     assert.equal(fires('agent_0x99', chat, {}, { ...ok, danny_fate: 'ko', office_pointer_sent: true }), false, 'chat close after KO does not send again');
+});
+
+test('m46: the Danny pointer texts wait out Sterling\'s clock; the car text carries the step', () => {
+    const find = (re) => npcs.agent_0x99.eventMappings.findIndex((m) => m.eventPattern === 'global_variable_changed:night_confrontation_ready' && m.sendTimedMessage && re.test(m.sendTimedMessage.message));
+    const open = find(/See him before Sterling/);
+    const settled = find(/Everything's off their network\. She's your last move\./);
+    assert.ok(open >= 0 && settled >= 0);
+    const g = { revelation_heard: true };
+    assert.equal(fires('agent_0x99', open, evt(true), { ...g, danny_fate: '' }), true, 'clock off: Danny first');
+    assert.equal(fires('agent_0x99', settled, evt(true), { ...g, danny_fate: 'left' }), true);
+    // The arm-2 mapping that sets sterling_clock_armed sits later in the list, so the clock flag is
+    // not yet set when these are read; they key on the alert instead (the arm needs victoria_fate '').
+    assert.equal(fires('agent_0x99', open, evt(true), { ...g, danny_fate: '', sterling_alerted: true }), false, 'clock arming: only the car text');
+    assert.equal(fires('agent_0x99', settled, evt(true), { ...g, danny_fate: 'left', sterling_alerted: true }), false);
+    const car = npcs.agent_0x99.eventMappings.findIndex((m) => m.sendTimedMessage && /Get to the conference room/.test(m.sendTimedMessage.message) && m.eventPattern === 'global_variable_changed:night_confrontation_ready');
+    assert.ok(car >= 0);
+    assert.equal(fires('agent_0x99', car, evt(true), { sterling_alerted: true, victoria_fate: '', danny_fate: '' }), true, 'car text still fires with Danny open');
+    assert.equal(fires('agent_0x99', car, evt(true), { sterling_alerted: true, victoria_fate: '', danny_fate: 'left' }), true, 'Danny settled and alerted: the car text is the one pointer');
 });
 
 // ---- closing_debrief
