@@ -250,6 +250,7 @@ Engine trial for incoming calls that ring. One office, levers that ring each cal
 | `caller_debrief` | the call's choice sets `debrief_go`, a hand-off line, `#exit_conversation`; the person-chat debrief opens straight after |
 | `caller_queue`, `caller_queue_b` | two callers on one lever: the second rings after the first ends |
 | `caller_replace` | two ring mappings, only the newer knot rings |
+| `caller_once` | `lever_once` (`ring_once`): a onceOnly ring mapping and a repeatable one on the same event. The onceOnly call is never replaced (row 4): it rings first, and the second call rings after it ends, answered or missed |
 | `timed_caller` | `timedConversation` with `ring` |
 | `legacy_voiced` | a voiced mapping call with no `ring`: opens at once, as before |
 | `legacy_voiced` (second mapping) | set `globalVars.legacy_on`, hold a call over the keypad, complete the keypad: a `minigame_completed` mapping opens this call first while the held call waits (row 15) |

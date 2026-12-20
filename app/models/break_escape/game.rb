@@ -7737,7 +7737,9 @@ module BreakEscape
     PHONE_CALL_ON_MISSED = %w[callback voicemail].freeze
     PHONE_CALL_KNOT = /\A[A-Za-z0-9_.]{1,200}\z/
     PHONE_CALL_LABEL_MAX = 100
-    PHONE_CALL_BOOLEANS = %w[disableClose resume withheld untilAnswered opening].freeze
+    PHONE_CALL_BOOLEANS = %w[disableClose resume withheld untilAnswered opening once fresh].freeze
+    MAX_PHONE_QUEUED_ONCE = 8
+    MAX_PHONE_CALLBACK_MORE = 7
     PHONE_CALL_GLOBAL_NAME = /\A[A-Za-z0-9_]{1,100}\z/
     PHONE_CALL_CONTROL = /[\u0000-\u001F\u007F]/
     MAX_PHONE_FORCED_CALLS = 10
@@ -8039,7 +8041,7 @@ module BreakEscape
     def clean_phone_pending_call(value)
       return nil unless value.is_a?(Hash)
 
-      unless value.key?('forced') || value.key?('live') || value.key?('voicemails') || value.key?('callback')
+      unless %w[forced live voicemails callback queuedOnce callbackMore].any? { |k| value.key?(k) }
         return clean_phone_call_record(value)
       end
 
@@ -8057,6 +8059,16 @@ module BreakEscape
       end
       callback = clean_phone_call_record(value['callback'])
       out['callback'] = callback if callback
+      # Other once or never-rung offers waiting behind the live one, and the later once callbacks (R3/R4)
+      if value['queuedOnce'].is_a?(Array)
+        queued = value['queuedOnce'].first(MAX_PHONE_QUEUED_ONCE * 4).filter_map { |r| clean_phone_call_record(r) }.first(MAX_PHONE_QUEUED_ONCE)
+        out['queuedOnce'] = queued if queued.any?
+      end
+      if value['callbackMore'].is_a?(Array)
+        more = value['callbackMore'].first(MAX_PHONE_CALLBACK_MORE * 4).filter_map { |r| clean_phone_call_record(r) }
+                                    .first(MAX_PHONE_CALLBACK_MORE)
+        out['callbackMore'] = more if more.any?
+      end
       out.empty? ? nil : out
     end
 
