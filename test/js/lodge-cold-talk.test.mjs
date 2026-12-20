@@ -8,6 +8,7 @@ const SUSPECTS = {
     menon: ['menon_talk_lecture', 'menon_talk_site', 'menon_talk_doors', 'menon_bag'],
     oduya: ['oduya_talk_trade', 'oduya_talk_lecture', 'oduya_talk_society', 'oduya_bag'],
     wrona: ['wrona_talk_job', 'wrona_talk_night', 'wrona_talk_pipe', 'wrona_bag'],
+    quayle: ['quayle_talk_lecture', 'quayle_talk_society', 'quayle_talk_sea', 'quayle_bag'],
     hargreaves: ['hargreaves_talk_thesis', 'hargreaves_talk_joining', 'hargreaves_talk_lodge', 'hargreaves_bag'],
 };
 for (const [npc, knots] of Object.entries(SUSPECTS)) {
@@ -33,4 +34,18 @@ test('oduya: a failed trick push shows a narrator beat after her line', () => {
     const at = lines.findIndex((l) => l.trim() === '=== oduya_trick_push ===');
     const hers = lines.findIndex((l, i) => i > at && l.startsWith('Delphine Oduya:'));
     assert.match(lines[hers + 1], /^Narrator: /);
+});
+test('siobhan: busy-night small talk hides when Cold or went cold; the desk topics stay open', () => {
+    const lines = ink('secretary').split('\n');
+    const opt = (k) => lines.find((l) => l.startsWith('+') && l.endsWith(`-> ${k}`));
+    const night = opt('siobhan_talk_night');
+    assert.ok(night.includes('not ded_l_secretary_cold') && night.includes('not siobhan_went_cold'));
+    for (const k of ['siobhan_accept', 'siobhan_reset', 'siobhan_doorctl']) {
+        const o = opt(k);
+        assert.ok(o && !o.includes('_cold'), `${k} stays reachable`);
+    }
+});
+test('quayle: the laptop-login topic stays open', () => {
+    const o = ink('quayle').split('\n').find((l) => l.startsWith('+') && l.endsWith('-> quayle_login'));
+    assert.ok(o && !o.includes('_cold'));
 });
