@@ -1,5 +1,5 @@
 // m01 deploy-gate blocker B1 (game 9857): talk to Derek early, reload, read the archive,
-// talk to Derek: "(End of conversation - press Space or ESC to exit)" every time, so confront_derek
+// talk to Derek: the end line every time, so confront_derek
 // could not start. The server keeps an NPC's ink variables, never a story position; on load
 // importNpcInkVariables seeds a variables-only state, and person-chat skipped the restart
 // because Derek has restartOnRetalk:false, leaving a story with no position.
@@ -35,7 +35,7 @@ globalThis.Audio = window.Audio = FakeAudio;
 globalThis.inkjs = createRequire(import.meta.url)(join(root, 'public/break_escape/assets/vendor/ink.js'));
 const imp = (rel) => import(pathToFileURL(join(js, rel)).href);
 
-const { PersonChatMinigame } = await imp('minigames/person-chat/person-chat-minigame.js');
+const { PersonChatMinigame, END_PROMPT } = await imp('minigames/person-chat/person-chat-minigame.js');
 const { restoredStoryShouldRestart } = await imp('minigames/person-chat/person-chat-reopen.js');
 const { default: InkEngine } = await imp('systems/ink/ink-engine.js');
 const { default: manager } = await imp('systems/npc-conversation-state.js');
@@ -46,7 +46,7 @@ const fatimaJson = inkText('scenarios/m01_first_contact/ink/m01_npc_fatima_begum
 
 const OPENING = 'Still auditing? You\'ve been busy.';
 const STALE = 'Oh, you must be the IT contractor. Security audit, right?';
-const END = '(End of conversation - press Space or ESC to exit)';
+const END = END_PROMPT;
 
 // The m01 globals Derek's ink reads (scenario globalVariables)
 function setGlobals(values) {

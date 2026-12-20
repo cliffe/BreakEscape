@@ -14,7 +14,7 @@ writeFileSync(join(dir, 'policy.mjs'), readFileSync(join(js, 'systems/bark-relea
 writeFileSync(join(dir, 'npc-barks.mjs'), `
 import { releaseHeldBarks as realRelease } from './policy.mjs';
 const releaseHeldBarks = (q, o) => realRelease(q, { ...o, gapMs: 5, voiceCapMs: 5, pauseMs: 0, sleep: (ms) => (globalThis.__sleep || ((n) => new Promise(r => setTimeout(r, n))))(ms) });
-const ASSETS_PATH = '', overlayDepth = () => 0, displayDashes = (s) => s;
+const ASSETS_PATH = '', overlayDepth = () => 0, displayDashes = (s) => s, HELD_BARK_VOICE_CAP_MS = 30000, HELD_BARK_VOICE_PAUSE_MS = 0;
 const workstationPopupOpen = () => false, phoneThreadOpenFor = () => false, openPhoneThread = () => null, threadTextKey = () => '';
 const dialogLayerOpen = () => false;
 const barkLifetimeMs = () => 0, barksToTrim = () => 0, BARK_RESUME_MIN_MS = 0, inventoryBlockedByForcedMinigame = () => false;

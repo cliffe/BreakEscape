@@ -4,7 +4,7 @@
 
 TEST: Away timing and the return warning
 
-A throwaway engine test, nothing to solve. The owner at the desk is thirsty, so she walks to the coffee station on the far side of the room. awayTiming stretches her time away to 20 seconds and, 5 seconds before she turns for home, she says one line (npc_return_warning). That line is shown over an open lockpick minigame (overMinigame) when you are picking the filing cabinet, and is not sent when you wait in the annex to the north, out of earshot.
+A throwaway engine test, nothing to solve. The owner at the desk is thirsty, so she walks to the coffee station on the far side of the room. awayTiming stretches her time away to 20 seconds and, 5 seconds before she turns for home, she says one line (npc_return_warning). That line is shown over an open lockpick minigame (overMinigame) when you are picking the filing cabinet, and is not sent when you wait in the annex to the north, out of earshot. Six seconds after she leaves she says a plain line, held while you pick; the warning still shows over the lockpick rather than queueing behind it.
 
 ## Scenario Statistics
 
