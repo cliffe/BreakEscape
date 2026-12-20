@@ -7,7 +7,7 @@
   {"tasks": {"talk_to_maya": "locked"}},
   {"expect": {"talked_to_maya": true}},
   {"talk": "maya", "reload": "page", "picks": ["I need to keep investigating"]},
-  {"said": ["Is it safe to talk?", "Derek's paranoid. If he suspects you're onto him"],
-   "notSaid": ["[choice] Tell me about Operation Shatter", "[choice] What can you tell me about Derek", "[choice] What happened to Patricia"]}
+  {"said": ["Anything new? Keep your voice down", "Derek's paranoid. If he suspects you're onto him"],
+   "notSaid": ["Is it safe to talk?", "[choice] Tell me about Operation Shatter", "[choice] What can you tell me about Derek", "[choice] What happened to Patricia"]}
  ]
 }

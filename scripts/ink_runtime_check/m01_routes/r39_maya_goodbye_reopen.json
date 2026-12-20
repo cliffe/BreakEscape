@@ -1,10 +1,10 @@
 {
  "steps": [
-  {"note": "R39: Maya goodbye then reopen in the same session (no reload). If the goodbye diverts to hub, the story still has hub choices, so a reopen resumes there and the recap is the goodbye. A finished story (-> DONE) restarts at start and greets."},
+  {"note": "R39: Maya goodbye then reopen in the same session, once she has told the player who she is (R4: a short re-entry line, not the wary first-meeting one) (no reload). If the goodbye diverts to hub, the story still has hub choices, so a reopen resumes there and the recap is the goodbye. A finished story (-> DONE) restarts at start and greets."},
   {"talk": "maya", "picks": ["You seem nervous", "SAFETYNET sent me", "Tell me everything", "When does it launch", "I need to keep investigating"]},
   {"said": ["Be careful. Derek's paranoid"]},
   {"talk": "maya", "picks": []},
-  {"said": ["Is it safe to talk?"],
-   "notSaid": ["Be careful. Derek's paranoid"]}
+  {"said": ["Anything new? Keep your voice down"],
+   "notSaid": ["Be careful. Derek's paranoid", "Is it safe to talk?"]}
  ]
 }
