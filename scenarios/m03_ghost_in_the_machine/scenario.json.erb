@@ -2702,9 +2702,9 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
               }
             },
             {
-              "_comment": "Phase 2 slice 2 (m03 story rework, 7 Dec): B2.2: he walks back in once Sterling is alerted (timer terry_reaches_sterling, or the radio route). Believed-lie and told-SAFETYNET variants are disjoint on guard_told_safetynet; the bark plays on arrival.",
+              "_comment": "Phase 2 slice 2 (m03 story rework, 7 Dec): B2.2: he walks back in once Sterling is alerted (timer terry_reaches_sterling, or the radio route). Believed-lie and told-SAFETYNET variants are disjoint on guard_told_safetynet; the bark plays on arrival. MS2 (PX postland462): skipped when he never left (terry_stayed_put, set by the reload twin), so he does not ask where the player went while standing in front of them.",
               "eventPattern": "global_variable_changed:sterling_alerted",
-              "condition": "value === true && globalVars.terry_to_sterling === true && globalVars.guard_told_safetynet !== true && globalVars.guard_knocked_out !== true && globalVars.victoria_fate === ''",
+              "condition": "value === true && globalVars.terry_to_sterling === true && globalVars.guard_told_safetynet !== true && globalVars.guard_knocked_out !== true && globalVars.victoria_fate === '' && globalVars.terry_stayed_put !== true",
               "onceOnly": true,
               "walkIn": { "from": "main_hallway" },
               "bark": "Right. Where's our friend with the files got to?"
@@ -2847,7 +2847,7 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
               "eventPattern": "room_entered:executive_wing_hallway",
               "condition": "globalVars.terry_to_sterling === true && globalVars.terry_walk_started !== true && globalVars.guard_knocked_out !== true",
               "onceOnly": true,
-              "setGlobal": { "terry_walk_started": true }
+              "setGlobal": { "terry_walk_started": true, "terry_stayed_put": true }
             }
           ]
         }
@@ -3270,6 +3270,7 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
     "afternoon_goodbye": "",
     "terry_to_sterling": false,
     "terry_walk_started": false,
+    "terry_stayed_put": false,
     "sterling_alerted": false,
     "sterling_clock_armed": false,
     "sterling_gone": false,
