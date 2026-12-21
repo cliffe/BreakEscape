@@ -323,10 +323,11 @@ test('m1: each slot change syncs (ringing, connected, cleared), and changes with
         await w.advance(1000);
         w.click('.incoming-call-answer');
         await w.advance(1000);
-        assert.equal(s.n, 2, 'ringing then connected');
+        // connected, then saved again once the call opens with its id (call-log F4: a reload tags its Missed row)
+        assert.equal(s.n, 3, 'ringing, connected, then the open call\'s id');
         endCall(w);
         await w.advance(1000);
-        assert.equal(s.n, 3, 'cleared');
+        assert.equal(s.n, 4, 'cleared');
         // a burst: the same slot saved again does not sync, two changes inside 500 ms sync once
         const before = s.n;
         w.nm._handleEventMapping('caller', 'room_entered', { ...ringConfig(), knot: 'again', handlerIndex: 1 }, {});
