@@ -1,0 +1,113 @@
+{
+  "scenario": "test_reader_server_first",
+  "start_room": "reader_lobby",
+  "nodes": [
+    {
+      "id": "door_reader_annex",
+      "label": "Annex (R1)<br/>RFID lock",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "reader_annex",
+      "label": "Annex (R1)",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "lock_rs_staff_cabinet",
+      "label": "Staff cabinet (R2)<br/>RFID lock",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "lock_rs_stores_locker",
+      "label": "Stores locker (R3)<br/>RFID lock",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "lock_rs_bt_phone",
+      "label": "Near phone (B1)<br/>Lock",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "lock_rs_bt_tablet",
+      "label": "Far tablet (B2)<br/>Lock",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "lock_rs_print_near",
+      "label": "Near case (P1)<br/>Biometric lock",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "lock_rs_print_sealed",
+      "label": "Sealed case (P2)<br/>Biometric lock",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "card_staff_sam_01",
+      "label": "Sam Okafor's badge<br/>(Sam Okafor)",
+      "kind": "key",
+      "optional": false
+    },
+    {
+      "id": "reader_lobby",
+      "label": "Reader lobby",
+      "kind": "room",
+      "optional": false
+    }
+  ],
+  "edges": [
+    {
+      "from": "door_reader_annex",
+      "to": "reader_annex",
+      "soft": false
+    },
+    {
+      "from": "reader_lobby",
+      "to": "lock_rs_staff_cabinet",
+      "soft": false
+    },
+    {
+      "from": "reader_lobby",
+      "to": "lock_rs_stores_locker",
+      "soft": false
+    },
+    {
+      "from": "reader_lobby",
+      "to": "lock_rs_bt_phone",
+      "soft": false
+    },
+    {
+      "from": "reader_lobby",
+      "to": "lock_rs_bt_tablet",
+      "soft": false
+    },
+    {
+      "from": "reader_lobby",
+      "to": "lock_rs_print_near",
+      "soft": false
+    },
+    {
+      "from": "reader_lobby",
+      "to": "lock_rs_print_sealed",
+      "soft": false
+    },
+    {
+      "from": "reader_lobby",
+      "to": "card_staff_sam_01",
+      "soft": false
+    },
+    {
+      "from": "card_staff_sam_01",
+      "to": "lock_rs_staff_cabinet",
+      "soft": false
+    }
+  ]
+}

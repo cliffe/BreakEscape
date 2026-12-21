@@ -1,0 +1,9 @@
+{
+  "display_name": "Test: readers say yes only after the server",
+  "description": "RFID, Bluetooth and fingerprint locks show success only after the server's yes, and a refusal shows one plain line. Nothing to solve. Not a mission.",
+  "difficulty_level": 1,
+  "collection": "test_scenarios",
+  "estimated_duration_minutes": 10,
+  "test_type": "reader_server_first",
+  "test_objective": "Prove RFID, Bluetooth and biometric unlocks raise no success toast and play no release sound before the server answers, and that a refusal shows one plain line with no Access Granted or Unlock Successful"
+}
