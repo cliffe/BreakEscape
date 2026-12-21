@@ -475,7 +475,7 @@ Narrator: He takes his jacket from the chair, careful with the sleeves. At the d
 {flag4_submitted or grid_saved:
     Dr. James Mercer: It didn't happen tonight. When the next submission is declined, agent, somebody does this. It never had to be me.
 - else:
-    Dr. James Mercer: When the third submission is declined, agent, somebody does this. It never had to be me.
+    Dr. James Mercer: When the next submission is declined, agent, somebody does this. It never had to be me.
 }
 
 {flag4_submitted or grid_saved:

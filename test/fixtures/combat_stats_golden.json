@@ -1972,7 +1972,8 @@
      "guardBreakAt": 30,
      "restMs": 750,
      "openAfterSwingMs": 700,
-     "glanceFloor": null
+     "glanceFloor": null,
+     "keptDamageLine": "Voltage is still hurt where you struck him."
     },
     "operative_static": {
      "chaseSpeed": 130,
@@ -1999,7 +2000,8 @@
      "guardBreakAt": 30,
      "restMs": 750,
      "openAfterSwingMs": 700,
-     "glanceFloor": null
+     "glanceFloor": null,
+     "keptDamageLine": "Static is still hurt where you struck him."
     }
    },
    "defaultNpcs": [

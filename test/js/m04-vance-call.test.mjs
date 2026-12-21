@@ -24,17 +24,18 @@ const phone = findAll(SC.rooms, n => n.id === 'robert_vance_phone' && n.eventMap
 const ink = join(root, 'scenarios/m04_critical_failure/ink');
 const maps = phone.eventMappings;
 const call = maps.filter(m => m.targetKnot === 'vance_call');
-const text = maps.filter(m => m.eventPattern === 'room_entered:battery_hall_1' && m.sendTimedMessage && /OptiGrid rang/.test(m.sendTimedMessage.message));
+const text = maps.filter(m => m.eventPattern === 'room_entered:battery_hall_1' && m.sendTimedMessage && /OptiGrid rang the desk asking where the regulator/.test(m.sendTimedMessage.message));
+const klaxonText = maps.filter(m => m.sendTimedMessage && /OptiGrid rang the desk about the klaxon/.test(m.sendTimedMessage.message)); // R4 m5 twin, appended last
 const words = s => s.trim().split(/\s+/).length;
 
-test('S6-20 the call mapping exists once, last-but-one, once-only, on first Hall 1 entry', () => {
+test('S6-20 the call mapping exists once, last-but-two (the R4 m5 twin is last), once-only, on first Hall 1 entry', () => {
     assert.equal(call.length, 1);
     const m = call[0];
     assert.equal(m.eventPattern, 'room_entered:battery_hall_1');
     assert.equal(m.onceOnly, true);
     assert.equal(m.conversationMode, 'phone-chat');
     assert.ok(m.ring && m.ring.onMissed === 'callback');
-    assert.equal(maps.indexOf(m), maps.length - 2);
+    assert.equal(maps.indexOf(m), maps.length - 3);
 });
 
 test('S6-20 the call needs the number, a first meeting, a standing Vance and a cover route', () => {
@@ -46,7 +47,10 @@ test('S6-20 the call needs the number, a first meeting, a standing Vance and a c
 
 test('S6-23 the ally route gets a text, last, and never the call', () => {
     assert.equal(text.length, 1);
-    assert.equal(maps.indexOf(text[0]), maps.length - 1);
+    assert.equal(maps.indexOf(text[0]), maps.length - 2);
+    assert.equal(klaxonText.length, 1);
+    assert.equal(maps.indexOf(klaxonText[0]), maps.length - 1);
+    assert.ok(klaxonText[0].condition.includes('crew_warned === true') && text[0].condition.includes('crew_warned !== true'));
     assert.ok(text[0].condition.includes('vance_is_ally === true'));
     assert.ok(text[0].condition.includes('robert_vance_ko !== true'));
     assert.ok(words(text[0].sendTimedMessage.message) <= 25);

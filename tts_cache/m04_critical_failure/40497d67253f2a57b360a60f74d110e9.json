@@ -1,0 +1,14 @@
+{
+  "key": "40497d67253f2a57b360a60f74d110e9",
+  "npc": "dee_tied",
+  "text": "Thanks. Gareth! Gareth, I'm in here!",
+  "delivery": "shouting for help",
+  "voice": "Sulafat",
+  "style": "Night-shift module-swap technician, in her 30s, quick and practical, shaken and angry. Speak with a consistent British accent with a light Nigerian inflection, born and raised in Croydon, throughout, with no shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m04_critical_failure",
+  "source": "generate",
+  "generated": "2026-12-21",
+  "recorded_at": "2026-12-21T16:17:01Z"
+}

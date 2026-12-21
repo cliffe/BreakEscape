@@ -161,7 +161,7 @@ Elena Rodriguez: Six hours, one region, ten at night to four in the morning. The
 
 Elena Rodriguez: They moved it to December. It's below freezing out there.
 
-Elena Rodriguez: Hospitals, dialysis, water treatment, all carved out. I asked about each one, and got a schedule with all three on it.
+Elena Rodriguez: Hospitals, dialysis, water treatment: I asked about each one by name, and was shown all three marked exempt.
 
 Elena Rodriguez: Six hours is long enough that the committee that's ignored this grid for eleven years has to read about it. Nobody hurt.
 
