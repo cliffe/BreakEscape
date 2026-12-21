@@ -1,6 +1,6 @@
 # m09 Digital Archaeology: PX lift plan (PARTIAL, handover at context limit)
 
-Status: part 1 of 2, with part 2 appended at the end (it supersedes sections 1-5 where they differ; a short part 3 remains). Written 22 Dec by the opus55 planner from the PX grading page, PX_REVIEW_R6, the post-land legs on #461 and #472, STORY_FACTS.md, CONTRACT.md hub 13 and the four skills. The scenario body and the ink were **not** read, so this file has no exact before/after text, no erb or ink line numbers, no route or test lists yet. Part 2 (a fresh planner) adds those; see "Handover" at the end. No codes appear here.
+Status: complete. Part 1, then part 2 (supersedes sections 1-5 where they differ), then part 3 at the end (exact inserts, routes, tests, sizes, slice order; supersedes part 2 where they differ). Written 22 Dec by the opus55 planner from the PX grading page, PX_REVIEW_R6, the post-land legs on #461 and #472, STORY_FACTS.md, CONTRACT.md hub 13 and the four skills. The scenario body and the ink were **not** read, so this file has no exact before/after text, no erb or ink line numbers, no route or test lists yet. Part 2 (a fresh planner) adds those; see "Handover" at the end. No codes appear here.
 
 Kind of game: SAFETYNET campaign mission. TV spy thriller, HaX the handler, ENTROPY the enemy, VM flags required and diegetic.
 
@@ -172,3 +172,194 @@ Risks: the closet lock moves Tran's sighting later on m01_maya_ko; a Tran tile t
 3. The reader sprite id (pick an existing card-reader prop from m09's or the lab's assets).
 4. m09 ink routes (`scripts/ink_runtime_check/m09_routes/`) and `test/`, `test/js` grep for `archive_guard`, `server_closet`, `jesse_tran`, `beta_wipe_started` and Dillard's old line: not run.
 5. Final sizes after the probes; voiced-line count stands at 3 (Tran 1, Dillard 2).
+
+---
+
+# Part 3 (22 Dec, third planner): exact inserts, routes, tests, sizes, order
+
+Part 3 supersedes part 2 where they differ. Line numbers are `scenario.json.erb` on `design/m09-lift` at b10e51199d (body read from 1578 on; header not read). Decisions taken by the orchestrator and not reopened here: row 1 (T4) is an engine bug for the engine stream; W plus R5 is the row-5 slice; the fixed card lock on `server_closet` stands, subject to P3, with part 2's fallback. All new player-facing lines below are drafts for **npc-dialog-review at build time**, then TTS.
+
+## P3.1 What part 3 changed in part 2's design, and why
+
+1. **A room once opened stays open.** Unlock is per room and there is no relock action (P2.2 item 3). Most players who leave Tran wiping still swipe into the closet after the clone, before the Recruiter's call, so by the race the door is already open. Part 2's reader text "LOCKED FROM INSIDE" would then contradict a door that opens. Fix: a new latch `server_closet_entered` (set on first entry), and the lock beat (Tran's move, the reader's locked text) runs only while it is false. A player who was already in gets Tran's line and the wipe lighting, not a false lock.
+2. **Tran's line is a bark, never a chat, and it may play during the race.** A bark does not stop the clock (P2.2 item 4 rules out chats only), and push-back during the race is what row 5 wants. Off-room barks already work for this case: a person NPC in another room than the `room_entered` room is not a presence fire and shows as an off-room toast (`npc-manager.js:3232-3239`, `:3404-3416`). P1 proves it live.
+3. **Tran's line no longer claims the door is locked** (so it holds for both groups in item 1) and no longer says who warned him (the Recruiter route is not read; "your friend on the phone" could be wrong on the buy route).
+4. **The rack's race variant goes last, not first.** `test/js/m09-s4-wipe-race.test.mjs:142` pins `observationVariants[0]` to `beta_wiped`. The three conditions are disjoint, so order changes nothing in play.
+5. **`stopOnArrival` dropped.** `patrolOverride` calls `goToAndStay` (`npc-manager.js:2785-2810`); the NPC stays on arrival with no extra field.
+6. **Dillard's relay holds off during the race** (a person-chat would take seconds off the 120 s).
+7. **P3 widened: the Victoria route.** `restricted_cage` opens for Victoria (`npcUnlockRequires` with `m03_victoria_fate` recruited, `:2174`) and `sorensen_hatch` hides on `cage_opened` (`:2125`), so a Victoria-route player may never clone `stacks_card` at the hatch. The physical card is then only on the cage Sorensen (`sorensen_stacks_card`, `:2204-2215`). If any route reaches the race with no `stacks_card` (clone or card) in hand, the closet lock strands the race: take part 2's fallback (no lock; reader, move and line only).
+
+## P3.2 Exact inserts
+
+### a. Closet lock (R5, option b): after `:1780` (`"door_sign": ...`) in `server_closet`
+
+```json
+      "_comment": "PX lift R5 (option b, probe P3): the closet takes Sorensen's stacks card (clone or card), the same card as the restricted cage. A lock belongs to the room; the closet has one door (west), so only that door is shut.",
+      "locked": true,
+      "lockType": "rfid",
+      "requires": "stacks_card",
+```
+
+Same field order as `staff_passage` (`:1899-1902`) and `restricted_cage` (`:2170-2173`). No `npcUnlockRequires`. Card id `stacks_card` is Sorensen's (hatch `rfidCard` `:2089-2094`, cage keycard `:2204-2215`).
+
+### b. Wipe lighting (W): `server_closet` lighting `:1779`
+
+Before (end of the emitters object): `..., "server_rack": {"leds": 0.5}, "pc6": {"radius": 22, "intensity": 0.35}}},`
+After: `..., "server_rack": {"leds": 0.5}, "pc6": {"radius": 22, "intensity": 0.35}, "beta_uplink_lead": [{"condition": "globalVars.beta_wipe_started && !globalVars.beta_uplink_cut && !globalVars.beta_wiped", "color": "#ff4a3a", "radius": 12, "intensity": 0.6, "effect": "pulse", "above": true}, {"intensity": 0}]}},`
+
+The lead only shows once `beta_wipe_started` is set (`revealOnGlobal`, `:1837`), so the glow cannot show early. One fallback entry replaces part 2's separate `beta_wiped` entry (same result).
+
+### c. Wipe lighting (W): `salvage_cage` lighting `:2756`
+
+Before: `"server_rack": {"color": "#ffb060", "radius": 56, "intensity": 0.8, "effect": "blink", "leds": 0.6, "ledColor": "#ffb060"},`
+After: `"server_rack": [{"condition": "globalVars.beta_wipe_started && !globalVars.beta_uplink_cut && !globalVars.beta_wiped", "color": "#ff4a3a", "radius": 56, "intensity": 0.8, "effect": "pulse", "leds": 0.9, "ledColor": "#ff4a3a"}, {"condition": "globalVars.beta_wiped", "intensity": 0, "leds": 0}, {"color": "#ffb060", "radius": 56, "intensity": 0.8, "effect": "blink", "leds": 0.6, "ledColor": "#ffb060"}],`
+
+The last entry is today's entry, unchanged. Pulse, not blink or flicker, for the race (no photosensitivity clamp needed).
+
+### d. Rack observation (W): `tomb_beta_rack` `:2776-2779`, appended as the third variant
+
+Before (`:2778`): `{ "condition": "globalVars.beta_uplink_cut", "value": "The rack hums on, quieter. The uplink is out of it." }`
+After:
+```json
+            { "condition": "globalVars.beta_uplink_cut", "value": "The rack hums on, quieter. The uplink is out of it." },
+            { "condition": "globalVars.beta_wipe_started && !globalVars.beta_uplink_cut && !globalVars.beta_wiped", "value": "Every drive light is racing. Someone outside is wiping it." }
+```
+
+### e. Closet reader (R5): new last object in `open_stacks`, after `hl_box` (`:1768` becomes `        },`)
+
+```json
+        {
+          "_comment": "PX lift R5: the closet's card reader. Its text turns when Tran locks himself in (tran_closet_locked, only set while the player has never been in: server_closet_entered). Sprite: hq_badge_reader1 (assets/objects/hq_badge_reader1.png, lab_physical_pentest's badge_reader), no new art. Position: one tile in from the east door's north side; probe P2 checks it in a render.",
+          "type": "notes",
+          "id": "closet_reader",
+          "name": "IT Closet Card Reader",
+          "sprite": "hq_badge_reader1",
+          "position": { "x": 18.6, "y": 1.3 },
+          "takeable": false,
+          "readable": true,
+          "readDisplay": "gameDisplay",
+          "addToNotes": false,
+          "observations": "The IT closet's card reader. A red light.",
+          "observationVariants": [
+            { "condition": "globalVars.tran_closet_locked && globalVars.tran_outcome === 'left' && !globalVars.server_closet_entered", "value": "The reader shows a swipe from inside. Tran has locked himself in." }
+          ],
+          "text": "IT CLOSET. Contractor and director cards only.",
+          "textVariants": [
+            { "condition": "globalVars.tran_closet_locked && globalVars.tran_outcome === 'left' && !globalVars.server_closet_entered", "value": "LOCKED FROM INSIDE. Last card: J. TRAN, IT contractor." }
+          ]
+        }
+```
+
+Notes: `type: notes` with a `sprite` override follows `tape_side_console` (`:1863-1880`) and `hl_box` (`:1741-1742`). The sprite is loaded globally (`public/break_escape/js/core/game.js:1552`). Position: the stacks map is 20x10 tiles and the closet door sits at about tile y 2.5 on the east wall (`test/js/side-door-cut-real-rooms.test.mjs:36`, cutY -176 against the room's y -256); 18.6, 1.3 is a guess for the wall beside it, so P2 renders it and moves it if it sits on the door, the fire-alarm point or the item at (17.5, 0.94). "Director cards" is a role, not a name or a method: it points the player who meets a shut door at Sorensen's card, which they clone on the main route anyway. Drafts: tighten in npc-dialog-review.
+
+### f. Dillard's relay (R5): after `:1725` on `archive_guard`, appended last (`:1725` becomes `            },`)
+
+```json
+            {
+              "_comment": "PX lift R5 (P2.2 item 7): his line for a player who missed the walk-in (it fired with them in the closet; px/r7/m09L). Once, on entering the stacks. The knot sets archive_guard_warned, so a player who heard the walk-in never hears it twice. Not while the race runs: a chat would take seconds off the 120 s.",
+              "eventPattern": "room_entered:open_stacks",
+              "condition": "globalVars.tran_alerted && !globalVars.archive_guard_ko && !globalVars.archive_guard_warned && !(globalVars.beta_wipe_started && !globalVars.beta_uplink_cut && !globalVars.beta_wiped)",
+              "onceOnly": true,
+              "conversationMode": "person-chat",
+              "targetKnot": "start"
+            }
+```
+
+It sits after the catch-up `setVisible` mapping on the same event, so he is shown before he speaks.
+
+### g. Tran's three mappings (R5): after `:1824` on `jesse_tran`, appended last (`:1824` gains a trailing comma)
+
+```json
+            { "_comment": "PX lift R5: latch the first entry. A room once opened stays open, so the lock beat below runs only for a player who has never been in.", "eventPattern": "room_entered:server_closet", "onceOnly": true, "setGlobal": { "server_closet_entered": true } },
+            { "_comment": "PX lift R5: the Recruiter's call ends with Tran still wiping and the player never in: he walks to the door and locks himself in (the reader in the stacks shows it). Tile from probe P2; if no tile passes, drop patrolOverride and keep the setGlobal.", "eventPattern": "global_variable_changed:deck_choice_made", "condition": "value === true && globalVars.tran_outcome === 'left' && !globalVars.tran_hostile && !globalVars.server_closet_entered", "onceOnly": true, "patrolOverride": { "targetTile": { "x": 1.2, "y": 4.4 }, "speed": 60 }, "setGlobal": { "tran_closet_locked": true } },
+            { "_comment": "PX lift R5: Tran through the wall, once, after the call. A bark (off-room toast, npc-manager.js presenceRoom), never a chat, so it may play during the race without costing time.", "eventPattern": "room_entered:open_stacks", "condition": "globalVars.deck_choice_made && globalVars.tran_outcome === 'left' && !globalVars.tran_hostile && !globalVars.beta_uplink_cut && !globalVars.beta_wiped", "onceOnly": true, "bark": "I know you're out there. Stay out of my closet. I'm working." }
+```
+
+Tran's line, tightened from part 2's draft (13 words, two claims that could be false) to 11 plain words in his contemptuous register, true on every route that reaches it. For npc-dialog-review.
+
+Tile (1.2, 4.4): the closet is 5x6 tiles, west door mouth at about y 2.5, uplink lead at (1.9, 3.7), collision at (3.06, 2.12), props along y 5.4 and at the top-left. It is south of the mouth and off it, but within a tile of the lead, so P2 must check that a tap on the lead does not list Tran (the same fault room dressing R2 fixed for the console, `:1788`). Second candidate: back at his start (3.3, 3.5), i.e. no move.
+
+### h. Dillard's ink: `ink/m09_archive_guard.ink`
+
+- Insert at `:7` (blank line before `=== start ===`): `VAR archive_guard_warned = false` and a blank line.
+- After `:11` (`#hostile:archive_guard`, stays above on purpose, puzzle chains R6 m1): `#set_global:archive_guard_warned:true`
+- `:12` before: `Lyle Dillard: Dillard, Statewide Security. Stay where you are.`
+  After (two lines):
+  `Lyle Dillard: Statewide Security. The stacks are shut for the night.`
+  `Lyle Dillard: Stay where you are. I won't ask twice.`
+  He warns before he acts; plain, no metaphor. For npc-dialog-review. Recompile `m09_archive_guard.json`.
+
+### i. Global defaults: `globalVariables`, end of the block `:3101`
+
+Before: `    "tran_reels_told": false`
+After:
+```json
+    "tran_reels_told": false,
+    "tran_closet_locked": false,
+    "server_closet_entered": false,
+    "archive_guard_warned": false
+```
+None goes into `exportGlobals` (`test/js/m09-s0-wiring.test.mjs:27` checks the beta globals stay out; keep the new three out too).
+
+## P3.3 Reader sprite
+
+`public/break_escape/assets/objects/hq_badge_reader1.png` (key `hq_badge_reader1`, loaded at `game.js:1552`; used by `lab_physical_pentest`'s `badge_reader`). A small grey wall panel that suits an IT closet. Rejected: `lodge_reader_panel1.png` (brass lodge panel, Eldritch Hacker look). No new art.
+
+## P3.4 Ink routes (`scripts/ink_runtime_check/m09_routes/`, run with `tools/run-ink-routes.sh`)
+
+Existing routes to re-run (they drive the changed NPCs or the race globals): `r10_tran_letters_deal_talked`, `r11_tran_ko_no_deal_offered`, `r54_tran_ko_beta_globals_stay_false`, `r55_tran_stop_wipe_hostile`, `r56_tran_no_deal_hostile`, `r79_oc13_guard_sees_ko` (sets `tran_alerted`), `r58_hax_status_race_running`, `r59_hax_status_race_cut`, `r60_hax_status_race_missed`, `r61_debrief_named_race_cut`, `r62_debrief_taken_race_missed`. No existing route drives `m09_archive_guard.ink`. Tran's ink is unchanged; only his mappings are new.
+
+New routes (the runner has `enter`, `event`, `set`, `talk`, `look`, `read`, `said`, `notSaid`, `expect`, `isHostile`; the builder confirms in `route.js` that `enter` fires `room_entered` mappings and `look`/`read` resolve variants):
+- `r94_guard_relay_warns_once`: imports `m01_maya_ko`; set `tran_alerted`; enter `open_stacks`; said both Dillard lines; expect `archive_guard_warned` true and `isHostile archive_guard`; exit, enter again; notSaid. Then a second pass with `beta_wipe_started` true (race running): enter; notSaid.
+- `r95_tran_locks_closet`: set `tran_outcome` left; set `deck_choice_made` true; read `closet_reader` says "LOCKED FROM INSIDE"; enter `open_stacks` says Tran's line once. Second pass: set `server_closet_entered` true first; read says "Contractor and director cards only"; Tran's line still says once.
+- `r96_rack_race_variant`: set `beta_wipe_started`; look `tomb_beta_rack` says "Every drive light is racing"; set `beta_uplink_cut`; look says "quieter".
+
+## P3.5 Tests (`grep -rn --exclude-dir=log` over `test/` and `test/js` for `archive_guard`, `server_closet`, `jesse_tran`, `beta_wipe_started`, `tomb_beta_rack`, `beta_uplink_lead`, `deck_choice_made`, "Stay where you are", and the new ids; run 22 Dec)
+
+| File | Hit | Effect |
+|---|---|---|
+| `test/js/m09-s4-wipe-race.test.mjs` | `:114-116` lead reveal, `:141-142` rack `observationVariants[0]` is `beta_wiped` | Passes if the race variant goes last (P3.2 d). Run. |
+| `test/js/m09-tran-wipe-signpost.test.mjs` | `:24` `tape_side_console` in `server_closet`, `:33` Tran's `npc_ko` mapping | Unchanged objects; run. |
+| `test/js/m09-r6-mapping-shape.test.mjs` | `:60-62` the retired m18 `deck_choice_made` slot | Found by its `retired_2026_12_21` marker, so Tran's new mapping on the same pattern does not confuse it. Run. |
+| `test/js/m09-s0-wiring.test.mjs` | `:19-27` beta globals not exported | Run. |
+| `test/js/side-door-cut-real-rooms.test.mjs` | `:36` the closet's west door cut | Geometry, lock-blind; run. |
+| `test/fixtures/combat_stats_golden.json` | `:2968` `archive_guard`, `:2995` `jesse_tran` | Combat fields unchanged; regenerate only if the check fails. |
+| `test/js/fixtures/m01-m10-position-golden.json` | room positions | No new room or connection; no change. |
+| `test/js/m09-office-delta`, `m09-shredder-optional`, `npc-hostile-sync-soon`, `phone-reopen-stale-exit` | render m09 or name a touched id in passing | Run. |
+
+"Stay where you are" has no hit in tests. No hit for the new ids. New unit test (`test/js/m09-px-lift-r5.test.mjs`, plain node): the three Tran mappings and Dillard's relay are the last entries; the closet lock fields; the three defaults; the reader variant and the lock mapping both carry `!server_closet_entered`; the relay's race guard; the rack and lighting variants' conditions are disjoint. Add it to the harness copy list if it imports engine code (memory: js-test-harness-copy-list).
+
+Also for the builder: validator 0 ERROR, lock/key diff (V9) shows only the new `server_closet` rfid edge, dungeon graph regenerated (own scenario only), `tools/check_mapping_index_drift.rb main`, ink compile.
+
+## P3.6 Voiced lines (final)
+
+3 new clips: Tran's bark (1), Dillard's two lines (2). 1 clip retired: Dillard's old line (move to `tmp/delete/`, tts-audio prune). Unvoiced text: the reader (text, observation, two variants) and the rack variant. HaX texts: none changed.
+
+## P3.7 Size and risk
+
+| Item | Size | Risk | Guard |
+|---|---|---|---|
+| W lighting (closet lead, salvage rack) | S | Low. Wrong-looking glow at worst. | Render both rooms mid-race and wiped. |
+| W rack observation | S | Low. Test order (P3.1 item 4). | Append last; run s4 test. |
+| R5 closet lock | M | **High.** A route that reaches the race with no `stacks_card` strands the race (Victoria route, P3.1 item 7). Also on `m01_maya_ko`, Tran's sighting and Dillard's walk-in move to the first post-clone entry, which can be mid-race (a forced chat costs race time; this was already possible for a player who first went in mid-race). | P3 on every route: hatch clone, Victoria route, Sorensen talked down (no physical card). Fallback: no lock. |
+| R5 reader and `server_closet_entered` latch | S | Medium. If the latch misses an entry (reload in the closet before the call), the reader could say locked on an open door. | r95; P2 reload check. |
+| R5 Tran's move | S | Medium. Tile blocks the door or the lead's tap. | P2; fallback: no move, keep the setGlobal. |
+| R5 Tran's bark | S | Low to medium. Off-room toast not shown. | P1; fallback: drop the bark (reader carries the beat). |
+| R5 Dillard relay and ink | S | Medium. If the m09L walk-in ran its knot unseen, `archive_guard_warned` is already true and the relay never fires. | P4 checks the global after the m09L sequence. |
+| T4 | S to M | Engine, separate stream. | Not in this branch. |
+
+Overall slice size M. No difficulty or timing change: the 120 s is untouched, the only new in-race beat is a bark, and the relay holds off during the race. VM flags untouched.
+
+## P3.8 Slice order
+
+1. **Probes** (one native Sonnet proof run, PROOF_BRIEF_RULES pasted): P1 off-room bark; P2 Tran tile, reader position, reload in the closet; P3 the `stacks_card` lock on every route that reaches the race (hatch clone, Victoria route, Sorensen talked down); P4 Dillard's global after the m09L sequence and Esc leaves him hostile. Each probe on a test copy or a temporary branch commit, never main.
+2. **Slice A, W** (data only, Sonnet from this spec): P3.2 b, c, d. Validator, s4 test, render the closet and the salvage cage mid-race and wiped.
+3. **Slice B, R5** (Sonnet from this spec): P3.2 a (only if P3 passed), e, f, g, h, i; new routes r94-r96; new unit test; re-run the listed routes and tests; mapping drift check; then npc-dialog-review on the three new lines and the reader text, then TTS (3 clips, 1 retired).
+4. Build review (opus55 R1, Sonnet deltas), live proof of both main routes to the credits with real taps, PR with Stream: and Notify: PX.
+5. **T4**: engine stream, own branch.
+
+## P3.9 Left open
+
+- The Victoria route's card availability was not read (the header and the hatch ink comments are hidden from this planner); P3 decides the lock.
+- Who tips Tran off is not stated in his line, on purpose; if npc-dialog-review wants a reason, read the Recruiter's ink first.
+- No HaX text needed changing; the header block (`:41-682`) was not read.
