@@ -35,8 +35,11 @@ if (mode === 'lab') {
           let s = await st(h);
           if (s.room !== room0) { console.log(`  game did not start in ${room0}`, JSON.stringify(s)); total++; return; }
           if (i === 1) await h.page.screenshot({ path: `${out}/${room0}_before_door.png` });
-          await ev(h, d => window.__test.interact(d), door); await h.t(1000);
-          for (let k = 0; k < 10 && s.room !== room1; k++) { await ev(h, () => window.__test.walk('up', 500)); s = await st(h); }
+          // door walk-in, backlog 589: the tap that opens the door now walks him through it, so this asserts the
+          // far room within ~3 s of the open (it used to open, then walk('up') until the room changed). A manual
+          // crossing is no longer exercised here: __test.doors.walkIn(false) would bring that back if wanted.
+          await ev(h, d => window.__test.interact(d), door);
+          for (let k = 0; k < 15 && s.room !== room1; k++) { await h.t(200); s = await st(h); }
           const crossed = s.room === room1; total++; if (crossed) pass++;
           console.log(`${door} try ${i}`, crossed ? 'CROSSED' : 'FAIL', JSON.stringify(s));
           if (i === 1) await h.page.screenshot({ path: `${out}/${room1}_crossed.png` });

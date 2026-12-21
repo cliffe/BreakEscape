@@ -645,3 +645,9 @@ PX R6 (tmp/handover/m09_dialogue/reviews/PX_REVIEW_R6.md:56): the legacy box is 
 
 ## m09: salvage keypad toasts its completion twice (MI2, PX R6 t4, 21 Dec)
 PX R6 (PX_REVIEW_R6.md:100): "Get into the tape room" toasted twice and "Password Accepted" twice, with ticks lagging the action (recording B 06:38/06:44, R 06:52/06:59). The m09 apply pass found no mapping that doubles the completion, so the cause looks like the engine's keypad/objective alerts firing twice for one unlock. Repro the salvage keypad in m09 with the toast log, then check the keypad minigame's success path and the objectives toast for a double emit.
+
+## DONE: Trigger hints landed over an open phone chat (EH1, 21 Dec)
+Live proof of the first-visit toast in eh_lodge (tmp/handover/eh/firsttoast/proof2/REPORT.md, minor 1): the Handler's "Oduya and Wrona have both left the bar..." trigger hint was held while the phone chat was open, then shown over it by the per-line flush, which releases everything but `untilClose` toasts. Fixed in `flushHeldNotifications` (public/break_escape/js/systems/notifications.js): a held `options.hint` toast now waits for the chat to close as `untilClose` does. Earned toasts (Task Complete and the like) still show with the line that earns them (E5). Tests in test/js/chat-toast-hold.test.mjs.
+
+## Held toasts wait on the phone's contact list after a call ends (EH1, 21 Dec)
+Live proof of the hint hold (tmp/handover/eh/toasthold/proof1/REPORT.md, minor 1, eh_lodge game 28507): after Hang up the phone stays open on the Messages list, and held info toasts (hints included) show only when the phone is closed with X. The list is not a conversation, so toasts could show there. This was already the case for every held info toast in the phone panel. A fix would make chatPanelOpen/anyPanelOpen tell the open conversation from the list view and release on return to the list. It touches phone-chat-minigame.js, so it needs BE0's OK first.

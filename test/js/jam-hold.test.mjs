@@ -210,10 +210,13 @@ test('9. a text stuck behind an undelivered text for 120 s goes anyway; calls st
   run(25000);
   assert.equal(mgr.timedMessages.length, 2, 'the fallback released Stuck');
   g.hax_jammed = true;
-  fire(mgr, 'c', call(2, 'k'));
+  let pumped = 0;
+  mgr._queueScriptedPhoneCall = () => { pumped++; };
+  fire(mgr, 'c', call(2, 'k', { ring: null }));   // a ring goes to the ringer, busy or not (jam-hold-persist P10)
   g.hax_jammed = false;
   run(200000);
-  assert.deepEqual(offers, [], 'a call never skips the busy gate');
+  assert.deepEqual(offers, []);
+  assert.equal(pumped, 0, 'a call with no ring never skips the busy gate');
 });
 
 test('10. destroying an NPC drops its holds; clearDormancyHolds forgets them all', () => {

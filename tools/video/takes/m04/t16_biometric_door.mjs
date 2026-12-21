@@ -16,6 +16,7 @@ export async function setup(page, bridge) {
   await sleep(1000);
 }
 export default async (page, bridge, mark) => {
+  await page.evaluate(() => window.__test.doors.walkIn(false));   // keep the pre-#376 door tap (stop at the door, no walk-through); the page is fresh per take
   await sleep(1500);
   const r = await bridge.interact('door:battery_hall_2->plant_room', { approach: false, timeoutMs: 20000 });
   mark('reader-open', { ok: r && r.ok, mg: (await bridge.getState()).activeMinigame });

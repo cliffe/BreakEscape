@@ -2,7 +2,7 @@
 
 # test_hangup_callback — Scenario Graph Reference
 
-TEST (MI2): hanging up a story call halfway leaves a Call back. One room, one phone, seven levers. (a) Ring Owed, answer, hang up at the choice (End call or Esc): a toast and a Call back in Owed's thread. Dial it: the call replays from the top; pick an answer and the button goes (owed_done). (b) Ring Final (onHangUp none), hang up early: no Call back. (c) Ring Twin, hang up early: the same-knot call entry yields to the callback. (e) Pull 'Open Diff's line', then 'Ring Diff': its ring knot differs from its one call entry. Answer, hang up early: a Call back for the ring knot; dial it and finish: Diff's own Call is back in the header. (d) Pull 'Held text thread', pick 'Wind him up.', then pull 'Ring held call' while he fights: the call is held and rings when the fight is quiet. Answer, hang up early: no Call back (mapping-level onHangUp none). See TEST_SCENARIOS_README.md.
+TEST (MI2): hanging up a story call halfway leaves a Call back. One room, one phone, nine levers. (a) Ring Owed, answer, hang up at the choice (End call or Esc): a toast and a Call back in Owed's thread. Dial it: the call replays from the top; pick an answer and the button goes (owed_done). (b) Ring Final (onHangUp none), hang up early: no Call back. (c) Ring Twin, hang up early: the same-knot call entry yields to the callback. (e) Pull 'Open Diff's line', then 'Ring Diff': its ring knot differs from its one call entry. Answer, hang up early: a Call back for the ring knot; dial it and finish: Diff's own Call is back in the header. (d) Pull 'Held text thread', pick 'Wind him up.', then pull 'Ring held call' while he fights: the call is held and rings when the fight is quiet. Answer, hang up early: no Call back (mapping-level onHangUp none). (f) holdWhileGlobal across a reload: pull 'Jam, then ring and text Final' (sets test_jam, then fires Final's mappings 1 and 2, both held while test_jam), reload, pull 'Clear the jam': the ring and the text each arrive once. See TEST_SCENARIOS_README.md.
 
 ## Scenario Statistics
 
@@ -199,12 +199,14 @@ flowchart TD
   rc_lever_held_ring_5{"Lever: Ring held call"}
   rc_lever_diff_open_6{"Lever: Open Diff's line"}
   rc_lever_diff_7{"Lever: Ring Diff"}
-  rc_npc_ambusher_8("Ambusher")
-  rc_npc_owed_9("Owed")
-  rc_npc_final_10("Final")
-  rc_npc_twin_11("Twin")
-  rc_npc_diff_12("Diff")
-  rc_npc_held_13("Held")
+  rc_lever_jam_final_8{"Lever: Jam, then ring and text Final"}
+  rc_lever_jam_clear_9{"Lever: Clear the jam"}
+  rc_npc_ambusher_10("Ambusher")
+  rc_npc_owed_11("Owed")
+  rc_npc_final_12("Final")
+  rc_npc_twin_13("Twin")
+  rc_npc_diff_14("Diff")
+  rc_npc_held_15("Held")
 
   office --> rc_lever_owed_1
   office --> rc_lever_final_2
@@ -213,15 +215,17 @@ flowchart TD
   office --> rc_lever_held_ring_5
   office --> rc_lever_diff_open_6
   office --> rc_lever_diff_7
-  office --> rc_npc_ambusher_8
-  office --> rc_npc_owed_9
-  office --> rc_npc_final_10
-  office --> rc_npc_twin_11
-  office --> rc_npc_diff_12
-  office --> rc_npc_held_13
+  office --> rc_lever_jam_final_8
+  office --> rc_lever_jam_clear_9
+  office --> rc_npc_ambusher_10
+  office --> rc_npc_owed_11
+  office --> rc_npc_final_12
+  office --> rc_npc_twin_13
+  office --> rc_npc_diff_14
+  office --> rc_npc_held_15
 
   class office room
-  class rc_lever_owed_1,rc_lever_final_2,rc_lever_twin_3,rc_lever_held_text_4,rc_lever_held_ring_5,rc_lever_diff_open_6,rc_lever_diff_7 item
-  class rc_npc_ambusher_8,rc_npc_owed_9,rc_npc_final_10,rc_npc_twin_11,rc_npc_diff_12,rc_npc_held_13 npc
+  class rc_lever_owed_1,rc_lever_final_2,rc_lever_twin_3,rc_lever_held_text_4,rc_lever_held_ring_5,rc_lever_diff_open_6,rc_lever_diff_7,rc_lever_jam_final_8,rc_lever_jam_clear_9 item
+  class rc_npc_ambusher_10,rc_npc_owed_11,rc_npc_final_12,rc_npc_twin_13,rc_npc_diff_14,rc_npc_held_15 npc
   class node_start start
 ```

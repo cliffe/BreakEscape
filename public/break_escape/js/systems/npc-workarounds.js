@@ -461,7 +461,7 @@ export function openProppedDoor(roomId, roomData, w = (typeof window !== 'undefi
     for (const sp of doorSpritesFor(roomId, w)) {
         if (sp.doorProperties) sp.doorProperties.locked = false;
         if (typeof w.unlockDoor === 'function') {
-            try { w.unlockDoor(sp, roomData); } catch (e) { console.warn('propped door failed to open', e); }
+            try { w.unlockDoor(sp, roomData, { byWorkaround: true }); } catch (e) { console.warn('propped door failed to open', e); }
         }
     }
 }
@@ -496,7 +496,7 @@ export function installNpcWorkarounds(api) {
         openSprite: sp => {
             if (w.gameScenario?.rooms?.[sp.doorProperties.connectedRoom]) w.gameScenario.rooms[sp.doorProperties.connectedRoom].locked = false;
             if (typeof w.unlockDoor !== 'function') return false;
-            try { w.unlockDoor(sp, null); } catch (e) { console.warn('propped door failed to open', e); return false; }
+            try { w.unlockDoor(sp, null, { byWorkaround: true }); } catch (e) { console.warn('propped door failed to open', e); return false; }
             return true;
         },
         npcRecord: id => w.npcManager?.npcs?.get?.(id) || null,

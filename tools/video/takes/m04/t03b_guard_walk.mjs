@@ -13,6 +13,7 @@ export async function setup(page, bridge) {
   PG = page; console.error('SETUP', JSON.stringify({ p: s.player }));
 }
 export default async (page, bridge, mark) => {
+  await page.evaluate(() => window.__test.doors.walkIn(false));   // keep the pre-#376 door tap (stop at the door, no walk-through); the page is fresh per take
   const vw = await watchVoice(page, mark);
   await sleep(1000);
   mark('walk-start', (await bridge.getState()).player);
