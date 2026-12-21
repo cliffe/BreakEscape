@@ -376,7 +376,7 @@ export function liveDeps(api, w) {
             sc.social.intelFacts[id] = entry;
         },
         emit: (name, data) => w.eventDispatcher?.emit?.(name, data),
-        toast: (message, title) => (typeof w.gameAlert === 'function' ? w.gameAlert(message, 'info', title, 5000, { verbatim: true }) : null),
+        toast: (message, title) => (typeof w.gameAlert === 'function' ? w.gameAlert(message, 'info', title, 5000, { verbatim: true, untilClose: true }) : null),
         // Same test as osint-model.js showIfHolds (inlined to keep this file import-free)
         profileShown(siteId, personId) {
             const site = (Array.isArray(osint().sites) ? osint().sites : []).find((s) => s?.id === siteId);

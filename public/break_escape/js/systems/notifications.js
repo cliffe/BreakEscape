@@ -382,8 +382,13 @@ export function flushHeldNotifications() {
     // Person-chat holds until close. Phone-chat is a panel too, but its line flush
     // must still run, so the guard is the person-chat check alone.
     if (conversationHoldsToasts()) return 0;
+    // A toast marked untilClose (the "<name> posted" cue) is not for the middle of a call: it stays
+    // queued with its heldAt, and releaseHeldNotifications() shows it once the chat has closed.
+    const kept = chatPanelOpen() ? heldNotifications.filter((args) => args[5]?.untilClose === true) : [];
+    if (kept.length) kept.forEach((args) => heldNotifications.splice(heldNotifications.indexOf(args), 1));
     const n = flushHeldEntries(heldNotifications, renderNotification);
-    heldDuringChat = false;
+    heldNotifications.push(...kept);
+    heldDuringChat = kept.length > 0;
     return n;
 }
 if (typeof window !== 'undefined') window.flushHeldNotifications = flushHeldNotifications;
