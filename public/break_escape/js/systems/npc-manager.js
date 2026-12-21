@@ -1259,15 +1259,15 @@ export default class NPCManager {
       this._deferForCombat(conv);
       return;
     }
-    // The tutorial prompt is due: wait in the queue (in order) and open once it is answered. An
+    // The tutorial prompt is on screen: wait in the queue (in order) and open once it is answered. An
     // auto-challenge is stale by then, so it is dropped as when busy. Nothing is closed for it.
     if (this._tutorialPromptHold()) {
       if (conv.dropIfBusy) {
-        console.log(`📵 ${conv.sceneType} for ${conv.npcId} (${conv.label}) dropped: the tutorial prompt is due (auto-challenge)`);
+        console.log(`📵 ${conv.sceneType} for ${conv.npcId} (${conv.label}) dropped: the tutorial prompt is showing (auto-challenge)`);
         try { conv.onDrop?.(); } catch (e) { /* cosmetic */ }
         return;
       }
-      console.log(`📵 ${conv.sceneType} for ${conv.npcId} (${conv.label}) waits: the tutorial prompt is due`);
+      console.log(`📵 ${conv.sceneType} for ${conv.npcId} (${conv.label}) waits: the tutorial prompt is showing`);
       this._scriptedCallTaken++;
       this._scriptedCallQueue.push(conv);
       this._pumpScriptedCallQueue();
@@ -1318,9 +1318,14 @@ export default class NPCManager {
           return;
         }
         if (this._tutorialPromptHold()) {
-          // The prompt became due during the start delay: wait for the answer, at the head of the line
+          // The modal opened during the start delay (the prompt's wait hit its cap): wait for the answer, at the head of the line
           this._scriptedCall = null;
-          if (conv.dropIfBusy) { try { conv.onDrop?.(); } catch (e) { /* cosmetic */ } if (this._scriptedCallQueue.length) this._pumpScriptedCallQueue(); return; }
+          if (conv.dropIfBusy) {
+            console.log(`📵 ${conv.sceneType} for ${conv.npcId} (${conv.label}) dropped: the tutorial prompt opened during the start delay (auto-challenge)`);
+            try { conv.onDrop?.(); } catch (e) { /* cosmetic */ }
+            if (this._scriptedCallQueue.length) this._pumpScriptedCallQueue();
+            return;
+          }
           this._scriptedCallQueue.unshift(conv);
           this._pumpScriptedCallQueue();
           return;
@@ -1505,19 +1510,21 @@ export default class NPCManager {
   }
 
   /**
-   * True while the "would you like a tutorial?" prompt is due (tutorial-manager.js isPromptDue: the
-   * settle second before it, the debounce just before it opens, and while it shows; false while it
-   * waits behind an opening screen, so a conversation the prompt itself waits for is never held by
-   * it). A scripted conversation waits it out and opens once the prompt is answered. Like _vmHold,
-   * not even a combat-exempt or interrupt conversation cuts in: the prompt is a modal the player
-   * must answer first. The held conversation in the queue is itself what makes the prompt wait
-   * (openingScreenUp), so a held one never deadlocks it.
+   * True while the "would you like a tutorial?" modal is on screen (tutorial-manager.js
+   * isPromptShowing). A scripted conversation waits it out and opens once the prompt is answered.
+   * Like _vmHold, not even a combat-exempt or interrupt conversation cuts in: the modal must be
+   * answered first.
+   * It checks isPromptShowing, not isPromptDue: the prompt itself waits for this queue
+   * (openingScreenUp: a conversation starting, queued or open), and isPromptDue stays true through
+   * the settle second and the clear-debounce, when nothing is on screen yet. Holding on it would
+   * delay a new player's opening briefing by about a second over a bare canvas. Before the modal
+   * shows, a conversation that opens makes the prompt wait behind it, which is the order wanted.
    */
   _tutorialPromptHold() {
     try {
       const t = window.getTutorialManager?.();
       if (!t) return false;
-      return !!(t.isPromptDue ? t.isPromptDue() : t.isPromptOpen?.());
+      return !!(t.isPromptShowing ? t.isPromptShowing() : t.isPromptOpen?.());
     } catch (e) { return false; }
   }
 
