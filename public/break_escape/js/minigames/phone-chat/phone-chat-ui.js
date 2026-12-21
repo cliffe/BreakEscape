@@ -107,6 +107,7 @@ export default class PhoneChatUI {
         // A voiced call draws a call screen with subtitles, not a message thread
         this.isCallMode = isPhoneCallMode(this.params);
         this._callTimer = null;
+        this._homeStubMenu = false;   // item L: the open menu is the contact's home stub
         this._typewriterCancel = null;
         this.npcManager = npcManager;
         this.allowedNpcIds = allowedNpcIds;  // Filter contacts to only these NPCs if provided
@@ -395,6 +396,37 @@ export default class PhoneChatUI {
         if (caption && mode === 'noanswer') caption.textContent = 'No answer';
     }
 
+    /** The menu now showing is the contact's home stub (item L): the hint may show. */
+    setHomeStubMenu(on) {
+        this._homeStubMenu = !!on;
+        this.syncCallHint();
+    }
+
+    /**
+     * Item L: a stub-only thread whose contact can be rung gets one UI row above the stub,
+     * "Call to talk". UI text, not NPC speech: built with textContent, never in thread history.
+     */
+    syncCallHint() {
+        const box = this.elements?.choicesContainer;
+        if (!box) return;
+        box.querySelector?.('.phone-call-hint')?.remove();
+        if (!this._homeStubMenu || !this._callState || this.isCallMode) return;
+        const hint = document.createElement('div');
+        hint.className = 'phone-call-hint';
+        hint.setAttribute('role', 'note');
+        const glyph = document.createElement('span');
+        glyph.className = 'phone-call-hint-glyph';
+        glyph.setAttribute('aria-hidden', 'true');
+        glyph.textContent = '☎';
+        const text = document.createElement('span');
+        text.className = 'phone-call-hint-text';
+        text.textContent = `${this._callState.label} to talk`;
+        hint.appendChild(glyph);
+        hint.appendChild(text);
+        box.insertBefore(hint, box.firstChild);
+        this.updateChoicesScrollCue?.();
+    }
+
     /**
      * The header call button (plan 2.5): green phone, "Call" or "Call back". `state` is
      * `{ label, ariaLabel }` from phoneRinger.callButtonFor, or null to remove it. `onClick` runs on a press.
@@ -407,6 +439,7 @@ export default class PhoneChatUI {
         this._callState = state || null;
         this._callPress = onClick || null;
         this.refreshRowCallBack();
+        this.syncCallHint();
         if (!state) return;
         const btn = document.createElement('button');
         btn.type = 'button';
@@ -1159,6 +1192,7 @@ export default class PhoneChatUI {
         // Clear messages and choices
         this.elements.messagesContainer.innerHTML = '';
         this.elements.choicesContainer.innerHTML = '';
+        this._homeStubMenu = false;
         this._addPrunedNotice(npc.id);
         this._bottomPin?.pin(false);
         if (this.isCallMode) {
@@ -1827,7 +1861,8 @@ export default class PhoneChatUI {
         const refocus = this._refocusChoices && focusFree;
         this._refocusChoices = false;
         this.elements.choicesContainer.innerHTML = '';
-        
+        this._homeStubMenu = false;   // the minigame sets it again once it has checked the new menu
+
         choices.forEach((choice, index) => {
             const choiceButton = document.createElement('button');
             choiceButton.className = 'choice-button';
@@ -1888,6 +1923,7 @@ export default class PhoneChatUI {
             this._refocusChoices = keyboard;
         }
         this.elements.choicesContainer.innerHTML = '';
+        this._homeStubMenu = false;
         this.elements.choicesMoreCue?.classList.remove('visible');
         if (this.isCallMode) { this.elements.conversationView?.classList.remove('call-has-choices'); this.syncPanelButtons(); }
         this.syncSkipHint();

@@ -81,7 +81,7 @@ function harness({ flushOpens = true } = {}) {
             for (const t of tags) { events.push(`tag ${t}`); if (t.startsWith('helpdesk_request')) pending = true; }
         }
     };
-    const mg = { _supersedeForReplay() {}, _callRowTags() { return {}; },
+    const mg = { _supersedeForReplay() {}, _callRowTags() { return {}; }, _syncHomeStubHint() {},
         _resetSkip() {}, _beginBatch() { return 0; }, _setBatchBudget() {}, _setRepliesCue() {}, _scaledPause: (ms) => ms, _pace: () => Promise.resolve(),
         conversation: null, isConversationActive: true, currentNPCId: 'it_desk', params: {},
         ui: {
