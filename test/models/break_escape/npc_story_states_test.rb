@@ -12,8 +12,18 @@ module BreakEscape
     PER_ENTRY = 24 * 1024 # the plan's cap, pinned here so a drifting constant fails the test
     TOTAL = 256 * 1024
 
-    def new_game(state = {}, globals: { 'victoria_influence' => 0, 'handler_trust' => 0, 'met_flag' => false })
-      Game.new(scenario_data: { 'globalVariables' => globals }, player_state: state)
+    # Every id the tests below store, listed as room NPCs: the merge keeps only ids the scenario
+    # lists as NPCs (top-level npcs or rooms[*].npcs).
+    NPC_IDS = (%w[a b c ok ms_chen z y zz yy] + (1..9).map { |i| "f#{i}" } +
+               (0..101).map { |i| format('n%03d', i) } + (1..12).map { |i| format('t%02d', i) }).freeze
+    MAX_SAFE = (2**53) - 1
+
+    def new_game(state = {}, globals: { 'victoria_influence' => 0, 'handler_trust' => 0, 'met_flag' => false },
+                 npcs: NPC_IDS, top_npcs: nil)
+      scenario = { 'globalVariables' => globals,
+                   'rooms' => { 'office' => { 'npcs' => npcs.map { |id| { 'id' => id, 'npcType' => 'person' } } } } }
+      scenario['npcs'] = top_npcs.map { |id| { 'id' => id, 'npcType' => 'phone' } } if top_npcs
+      Game.new(scenario_data: scenario, player_state: state)
     end
 
     def entry(extra = {})
@@ -90,6 +100,24 @@ module BreakEscape
       assert_equal entry, stored(game)['b']
     end
 
+    test 'at is kept when it is a finite number within the safe-integer range, dropped otherwise' do
+      game = new_game
+      merge(game, 'a' => entry('at' => 1_766_300_000_000), 'b' => entry('at' => 12.5), 'c' => entry('at' => -MAX_SAFE))
+      assert_equal 1_766_300_000_000, stored(game)['a']['at']
+      assert_equal 12.5, stored(game)['b']['at']
+      assert_equal(-MAX_SAFE, stored(game)['c']['at'])
+      ['1', nil, true, [1], MAX_SAFE + 1, -(MAX_SAFE + 1), 10**400, Float::INFINITY, Float::NAN, 1e300].each do |bad|
+        game = new_game
+        assert_equal [], merge(game, 'a' => entry('at' => bad)), "at #{bad.inspect} drops the key, not the entry"
+        assert_equal entry, stored(game)['a'], "at #{bad.inspect}"
+      end
+    end
+
+    test 'at does not count against the caps' do
+      game = new_game
+      assert_equal [], merge(game, 'ms_chen' => entry('s' => save_of(PER_ENTRY), 'at' => 1))
+    end
+
     # ---- deletes ----------------------------------------------------------
 
     test 'nil deletes an entry and leaves the others' do
@@ -141,6 +169,57 @@ module BreakEscape
       game = new_game
       assert_equal [], merge(game, "bad\xff".dup.force_encoding('UTF-8') => entry)
       assert_nil stored(game)
+    end
+
+    test 'an id that is not an NPC in the scenario is refused and nothing is written' do
+      game = new_game(npcs: %w[ms_chen])
+      refused = merge(game, 'ms_chen' => entry, 'not_an_npc' => entry)
+      assert_equal %w[not_an_npc], refused
+      assert_equal %w[ms_chen], stored(game).keys
+    end
+
+    test 'top-level npcs and room npcs both count as NPCs (a phone NPC can open person-chat)' do
+      game = new_game(npcs: %w[ms_chen], top_npcs: %w[handler])
+      assert_equal [], merge(game, 'ms_chen' => entry, 'handler' => entry)
+      assert_equal %w[handler ms_chen], stored(game).keys.sort
+    end
+
+    test 'a scenario with no NPCs refuses every id' do
+      game = Game.new(scenario_data: { 'globalVariables' => {} }, player_state: {})
+      assert_equal %w[a], merge(game, 'a' => entry)
+      assert_nil stored(game)
+    end
+
+    test 'malformed NPC lists in the scenario do not raise' do
+      game = Game.new(scenario_data: { 'npcs' => 'x', 'rooms' => { 'r' => { 'npcs' => [4, nil, { 'id' => 7 }, { 'id' => 'a' }] },
+                                                                  'q' => 'x', 'p' => { 'npcs' => {} } } },
+                      player_state: {})
+      assert_equal %w[b], merge(game, 'a' => entry, 'b' => entry)
+      assert_equal %w[a], stored(game).keys
+    end
+
+    test 'a stored entry whose id is no longer an NPC in the scenario is dropped on merge' do
+      game = new_game({ 'npcStoryStates' => { 'renamed_npc' => entry, 'a' => entry } }, npcs: %w[a b])
+      assert_equal [], merge(game, 'b' => entry)
+      assert_equal %w[a b], stored(game).keys.sort
+    end
+
+    test 'an orphan is dropped before the caps, so it cannot push out the newest settle' do
+      per = save_of(PER_ENTRY)
+      fit = TOTAL / PER_ENTRY
+      live = (1..(fit - 1)).map { |i| format('t%02d', i) }
+      stored_before = live.each_with_index.to_h { |id, i| [id, entry('s' => per, 'at' => 100 + i)] }
+      stored_before['aaa_orphan'] = entry('s' => per) # sorts first and has no at, but is no NPC
+      game = new_game({ 'npcStoryStates' => stored_before })
+      assert_equal [], merge(game, 't12' => entry('s' => per, 'at' => 999))
+      assert_equal (live + %w[t12]).sort, stored(game).keys.sort
+    end
+
+    test 'an empty section changes nothing and does not read the scenario' do
+      game = new_game('npcStoryStates' => { 'gone_npc' => entry })
+      game.define_singleton_method(:stored_scenario_data) { raise 'read the scenario' }
+      assert_equal [], merge(game, {})
+      assert_equal({ 'gone_npc' => entry }, stored(game))
     end
 
     test 'a non-String id is skipped' do
@@ -249,9 +328,17 @@ module BreakEscape
 
     test 'a d value must be exactly two scalars' do
       [{ 'a' => 1 }, [1], [], [1, 2, 3], [[1], 2], [1, [2]], [1, { 'a' => 1 }], [nil, 1], [1, nil], 'x', 4, nil,
-       [Float::INFINITY, 1], [1, Float::NAN]].each do |bad|
+       [Float::INFINITY, 1], [1, Float::NAN], [MAX_SAFE + 1, 1], [1, -(MAX_SAFE + 1)], [(10**400), 1],
+       [1e300, 1], [1, -1e16]].each do |bad|
         refuses({ 'ms_chen' => entry('d' => { 'victoria_influence' => bad }) }, "value #{bad.inspect}")
       end
+    end
+
+    test 'a d number at the safe-integer bound is kept' do
+      game = new_game
+      d = { 'victoria_influence' => [MAX_SAFE, -MAX_SAFE], 'handler_trust' => [9.007199254740991e15, -0.5] }
+      assert_equal [], merge(game, 'ms_chen' => entry('d' => d))
+      assert_equal d, stored(game)['ms_chen']['d']
     end
 
     test 'a d string value over 200 bytes is refused, at 200 it is kept' do
@@ -327,32 +414,62 @@ module BreakEscape
       assert_equal [], merge(game, 'ms_chen' => entry('s' => save_of(PER_ENTRY - weight), 'd' => d))
     end
 
-    test 'the 101st new id is refused, the section is kept' do
-      game = new_game
+    test 'over 100 ids the oldest by at is dropped, so the newest settle lands' do
       ids = (1..100).map { |i| format('n%03d', i) }
-      assert_equal [], merge(game, ids.index_with { entry })
-      assert_equal ['n101'], merge(game, 'n101' => entry)
+      game = new_game
+      assert_equal [], merge(game, ids.each_with_index.to_h { |id, i| [id, entry('at' => 1000 + i)] })
+      assert_equal [], merge(game, 'n101' => entry('at' => 5000))
       assert_equal 100, stored(game).size
-      assert_equal [], merge(game, 'n001' => entry('k' => 'again')), 'an existing id may still change'
+      assert_nil stored(game)['n001'], 'the oldest stored entry goes'
+      assert_not_nil stored(game)['n101']
+      assert_equal ['n000'], merge(game, 'n000' => entry('at' => 1)), 'a new entry older than all of them is itself dropped'
+      assert_nil stored(game)['n000']
+      assert_equal [], merge(game, 'n002' => entry('k' => 'again', 'at' => 6000)), 'an existing id may still change'
+      assert_equal 100, stored(game).size
     end
 
-    test 'at 101 ids in one batch the first 100 in id order land and the 101st is refused' do
+    test 'entries without at are dropped first, then ties go by id' do
+      ids = (1..100).map { |i| format('n%03d', i) }
+      game = new_game
+      batch = ids.to_h { |id| [id, entry('at' => 7)] }
+      batch['n050'] = entry # no at
+      assert_equal [], merge(game, batch)
+      assert_equal [], merge(game, 'n101' => entry('at' => 7)), 'a stored entry is dropped quietly'
+      assert_nil stored(game)['n050'], 'no at goes before any at'
+      assert_equal [], merge(game, 'n000' => entry('at' => 8))
+      assert_nil stored(game)['n001'], 'at a tie the lowest id goes'
+      assert_equal 100, stored(game).size
+    end
+
+    test 'at 101 ids in one batch without at the lowest id is dropped and reported' do
       game = new_game
       ids = (1..101).map { |i| format('n%03d', i) }
-      assert_equal ['n101'], merge(game, ids.reverse.index_with { entry })
+      assert_equal ['n001'], merge(game, ids.reverse.index_with { entry })
       assert_equal 100, stored(game).size
     end
 
-    test 'the total cap refuses the entries after it is reached and keeps the earlier ones' do
+    test 'the total cap drops the oldest entries by at and keeps the newest' do
       game = new_game
       per = save_of(PER_ENTRY)
       ids = (1..12).map { |i| format('t%02d', i) }
-      refused = merge(game, ids.index_with { entry('s' => per) })
+      # t01 is the oldest, so id order (the old rule) and at order pick different entries
+      refused = merge(game, ids.each_with_index.to_h { |id, i| [id, entry('s' => per, 'at' => 100 + i)] })
       fit = TOTAL / PER_ENTRY
-      assert_equal ids.first(fit), stored(game).keys.sort
-      assert_equal ids.drop(fit), refused.sort
+      assert_equal ids.last(fit), stored(game).keys.sort
+      assert_equal ids.first(ids.size - fit), refused.sort
       total = stored(game).values.sum { |e| e['s'].bytesize }
       assert_operator total, :<=, TOTAL
+    end
+
+    test 'the total cap drops stored entries too, not only the ones in the batch' do
+      per = save_of(PER_ENTRY)
+      fit = TOTAL / PER_ENTRY
+      ids = (1..fit).map { |i| format('t%02d', i) }
+      game = new_game
+      merge(game, ids.each_with_index.to_h { |id, i| [id, entry('s' => per, 'at' => 10 + i)] })
+      assert_equal [], merge(game, 't12' => entry('s' => per, 'at' => 99)), 'a stored entry is dropped, not reported'
+      assert_nil stored(game)['t01']
+      assert_equal fit, stored(game).size
     end
 
     test 'the total cap counts d' do
@@ -361,11 +478,12 @@ module BreakEscape
       weight = d.to_json.bytesize
       count = TOTAL / (PER_ENTRY)
       ids = (1..count).map { |i| format('t%02d', i) }
-      merge(game, ids.index_with { entry('s' => save_of(PER_ENTRY - weight), 'd' => d) })
+      merge(game, ids.each_with_index.to_h { |id, i| [id, entry('s' => save_of(PER_ENTRY - weight), 'd' => d, 'at' => 10 + i)] })
       assert_equal count, stored(game).size
-      assert_equal [], merge(game, 'zz' => entry('s' => save_of(60)))
+      assert_equal [], merge(game, 'zz' => entry('s' => save_of(60), 'at' => 50))
       slack = TOTAL - stored(game).values.sum { |e| e['s'].bytesize + (e['d'] ? e['d'].to_json.bytesize : 0) }
-      refuses({ 'yy' => entry('s' => save_of(slack + 1)) }, 'one byte over the total', id: 'yy', game: game)
+      refuses({ 'yy' => entry('s' => save_of(slack + 1), 'at' => 1) }, 'one byte over the total (yy is the oldest)',
+              id: 'yy', game: game)
     end
 
     test 'replacing an entry weighs the new one, not both' do

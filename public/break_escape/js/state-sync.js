@@ -60,8 +60,9 @@ const mailJobsChangeKey = jobs => stableJson((jobs || []).map(j =>
 const CHANGE_KEYS = { mailState: { jobs: mailJobsChangeKey } };
 
 // npcStoryStates (MI2 npcstate): an entry is compared without `at`, the client-only
-// settle time the pagehide budget orders by. The server never stores `at`, so the
-// seed built from the bootstrap matches an unchanged entry and nothing is resent.
+// settle time the pagehide budget orders by (the server keeps it only to drop the oldest
+// entries over its caps), so the seed built from the bootstrap matches an unchanged entry
+// and a new `at` alone is not resent.
 const npcStoryChangeKey = (entry) => {
   if (!entry || typeof entry !== 'object') return stableJson(entry);
   const { at, ...rest } = entry;

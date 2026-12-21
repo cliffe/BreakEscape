@@ -33,6 +33,8 @@ module BreakEscape
             'lobby' => { 'type' => 'room_office', 'locked' => false, 'connections' => {}, 'objects' => [], 'npcs' => [] },
             'office' => { 'type' => 'room_office', 'locked' => false, 'connections' => {}, 'objects' => [], 'npcs' => [] }
           },
+          # Phone NPCs the story-state tests store under: the merge keeps only scenario NPC ids
+          'npcs' => %w[ms_chen derek ok forged alice bob].map { |id| { 'id' => id, 'npcType' => 'phone' } },
           'globalVariables' => {}
         },
         player_state: {

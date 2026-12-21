@@ -3351,7 +3351,8 @@ module BreakEscape
     end
 
     # npcStoryRefused: the ids of npcStoryStates entries this request refused (each passed the id
-    # check; at most 100). Nothing of such an entry was written. Omitted when empty.
+    # check; at most 100): a bad entry, an id that is no scenario NPC, or one the caps dropped as the
+    # oldest. Nothing of such an entry is kept. Omitted when empty.
     def add_npc_story_answer_fields(body)
       body[:npcStoryRefused] = @npc_story_refused if @npc_story_refused.present?
     end
@@ -3484,9 +3485,14 @@ module BreakEscape
     def ring_before_snapshot
       ps = @game.player_state
       snap = {}
-      (RING_KEYED_SECTIONS + RING_WHOLE_SECTIONS + %w[notes]).each do |section|
+      (RING_KEYED_SECTIONS - %w[npcStoryStates] + RING_WHOLE_SECTIONS + %w[notes]).each do |section|
         snap[section] = ps[section].deep_dup
       end
+      # npcStoryStates holds up to 256 KB of ink saves. merge_npc_story_states! builds a new
+      # section Hash and replaces each entry whole, never editing a stored entry in place, so a
+      # shallow copy keeps every before-value intact and changed_hash_keys still sees each
+      # replaced, deleted, orphan-dropped or cap-dropped id. Unchanged entries compare by identity.
+      snap['npcStoryStates'] = ps['npcStoryStates'].dup
       # mailState is capped at 1 MB, so a whole-section deep_dup here is the most
       # expensive part of the snapshot (about 5.7 ms at the cap on Ruby 2.7.8). The
       # mail diff (changed_mail_keys) only reads the request's own incoming claim

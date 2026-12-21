@@ -79,7 +79,8 @@ module BreakEscape
 
     test 'npc story states are stored and refused exactly as the fixture records' do
       FIXTURE['storyStates'].each do |c|
-        game = Game.new(scenario_data: { 'globalVariables' => c['globals'] }, player_state: {})
+        npcs = Array(c['npcs']).map { |id| { 'id' => id } }
+        game = Game.new(scenario_data: { 'globalVariables' => c['globals'], 'npcs' => npcs }, player_state: {})
         refused = game.merge_npc_story_states!(c['input'])
         assert_equal c['stored'], game.player_state['npcStoryStates'], c['name']
         assert_equal c['refused'], refused, c['name']

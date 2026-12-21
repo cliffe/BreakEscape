@@ -673,6 +673,9 @@
         "victoria_influence": 0,
         "handler_trust": 0
       },
+      "npcs": [
+        "ms_chen"
+      ],
       "input": {
         "ms_chen": {
           "s": "{\"inkSaveVersion\":10,\"flows\":{\"DEFAULT_FLOW\":{}}}",
@@ -711,6 +714,9 @@
         "victoria_influence": 0,
         "handler_trust": 0
       },
+      "npcs": [
+        "a"
+      ],
       "input": {
         "a": {
           "s": "{\"inkSaveVersion\":10,\"flows\":{\"DEFAULT_FLOW\":{}}}",
@@ -736,6 +742,9 @@
         "victoria_influence": 0,
         "handler_trust": 0
       },
+      "npcs": [
+        "a"
+      ],
       "input": {
         "a": {
           "s": "{\"inkSaveVersion\":10,\"flows\":{\"DEFAULT_FLOW\":{}}}",
@@ -757,6 +766,10 @@
         "victoria_influence": 0,
         "handler_trust": 0
       },
+      "npcs": [
+        "a",
+        "b"
+      ],
       "input": {
         "a": {
           "s": "{\"inkSaveVersion\":10,\"flows\":{\"DEFAULT_FLOW\":{}}}",
@@ -788,6 +801,9 @@
       "globals": {
         "__proto__": 0
       },
+      "npcs": [
+        "a"
+      ],
       "input": {
         "a": {
           "s": "{\"inkSaveVersion\":10,\"flows\":{\"DEFAULT_FLOW\":{}}}",
@@ -811,6 +827,9 @@
         "victoria_influence": 0,
         "handler_trust": 0
       },
+      "npcs": [
+        "a"
+      ],
       "input": {
         "a": {
           "s": "{\"inkSaveVersion\":10,\"flows\":{\"DEFAULT_FLOW\":{}}}",
@@ -835,6 +854,9 @@
         "victoria_influence": 0,
         "handler_trust": 0
       },
+      "npcs": [
+        "a"
+      ],
       "input": {
         "a": {
           "s": "{\"inkSaveVersion\":10,\"flows\":{\"DEFAULT_FLOW\":{}}}",
@@ -860,6 +882,9 @@
         "victoria_influence": 0,
         "handler_trust": 0
       },
+      "npcs": [
+        "a"
+      ],
       "input": {
         "a": {
           "s": "{\"inkSaveVersion\":10,\"flows\":{\"DEFAULT_FLOW\":{}}}",
@@ -877,6 +902,9 @@
         "victoria_influence": 0,
         "handler_trust": 0
       },
+      "npcs": [
+        "a"
+      ],
       "input": {
         "a": {
           "s": "nope",
@@ -894,6 +922,9 @@
         "victoria_influence": 0,
         "handler_trust": 0
       },
+      "npcs": [
+        "a"
+      ],
       "input": {
         "a": {
           "s": "{\"flows\":{}}",
@@ -911,6 +942,9 @@
         "victoria_influence": 0,
         "handler_trust": 0
       },
+      "npcs": [
+        "ok"
+      ],
       "input": {
         "../": {
           "s": "{\"inkSaveVersion\":10,\"flows\":{\"DEFAULT_FLOW\":{}}}",
@@ -935,10 +969,125 @@
         "victoria_influence": 0,
         "handler_trust": 0
       },
+      "npcs": [
+        "gone"
+      ],
       "input": {
         "gone": null
       },
       "stored": null,
+      "refused": []
+    },
+    {
+      "name": "an id that is not a scenario NPC is refused",
+      "globals": {
+        "victoria_influence": 0,
+        "handler_trust": 0
+      },
+      "npcs": [
+        "ms_chen"
+      ],
+      "input": {
+        "ms_chen": {
+          "s": "{\"inkSaveVersion\":10,\"flows\":{\"DEFAULT_FLOW\":{}}}",
+          "h": "0123456789abcd"
+        },
+        "stranger": {
+          "s": "{\"inkSaveVersion\":10,\"flows\":{\"DEFAULT_FLOW\":{}}}",
+          "h": "0123456789abcd"
+        }
+      },
+      "stored": {
+        "ms_chen": {
+          "s": "{\"inkSaveVersion\":10,\"flows\":{\"DEFAULT_FLOW\":{}}}",
+          "h": "0123456789abcd"
+        }
+      },
+      "refused": [
+        "stranger"
+      ]
+    },
+    {
+      "name": "a d integer past the safe-integer range refuses the entry",
+      "globals": {
+        "victoria_influence": 0,
+        "handler_trust": 0
+      },
+      "npcs": [
+        "a",
+        "b"
+      ],
+      "input": {
+        "a": {
+          "s": "{\"inkSaveVersion\":10,\"flows\":{\"DEFAULT_FLOW\":{}}}",
+          "h": "0123456789abcd",
+          "d": {
+            "victoria_influence": [
+              0,
+              9007199254740992
+            ]
+          }
+        },
+        "b": {
+          "s": "{\"inkSaveVersion\":10,\"flows\":{\"DEFAULT_FLOW\":{}}}",
+          "h": "0123456789abcd",
+          "d": {
+            "victoria_influence": [
+              0,
+              9007199254740991
+            ]
+          }
+        }
+      },
+      "stored": {
+        "b": {
+          "s": "{\"inkSaveVersion\":10,\"flows\":{\"DEFAULT_FLOW\":{}}}",
+          "h": "0123456789abcd",
+          "d": {
+            "victoria_influence": [
+              0,
+              9007199254740991
+            ]
+          }
+        }
+      },
+      "refused": [
+        "a"
+      ]
+    },
+    {
+      "name": "at is kept when a safe number, dropped otherwise",
+      "globals": {
+        "victoria_influence": 0,
+        "handler_trust": 0
+      },
+      "npcs": [
+        "a",
+        "b"
+      ],
+      "input": {
+        "a": {
+          "s": "{\"inkSaveVersion\":10,\"flows\":{\"DEFAULT_FLOW\":{}}}",
+          "h": "0123456789abcd",
+          "at": 1766300000000
+        },
+        "b": {
+          "s": "{\"inkSaveVersion\":10,\"flows\":{\"DEFAULT_FLOW\":{}}}",
+          "h": "0123456789abcd",
+          "at": "1"
+        }
+      },
+      "stored": {
+        "a": {
+          "s": "{\"inkSaveVersion\":10,\"flows\":{\"DEFAULT_FLOW\":{}}}",
+          "h": "0123456789abcd",
+          "at": 1766300000000
+        },
+        "b": {
+          "s": "{\"inkSaveVersion\":10,\"flows\":{\"DEFAULT_FLOW\":{}}}",
+          "h": "0123456789abcd"
+        }
+      },
       "refused": []
     }
   ]
