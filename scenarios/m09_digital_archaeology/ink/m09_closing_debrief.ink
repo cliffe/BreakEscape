@@ -169,7 +169,7 @@ Director Magnus Netherton: Dr Adrian Tesseract. It is easier to say in a hangar 
     Director Magnus Netherton: His notice is with us, unsent. Send it, and Albion's cost goes on the record.
     Director Magnus Netherton: The inquiry will ask when we knew. Hold it, and he can call us hoarders, and be right.
 - not notice_held:
-    Director Magnus Netherton: His notice is with us, unsent. Send it, and the vendor starts on a fix for four hundred sites and we stop seeing what Critical Mass does through that hole.
+    Director Magnus Netherton: His notice is with us, unsent. Send it, and the vendor patches four hundred sites, and we lose our view of Critical Mass.
     Director Magnus Netherton: Hold it, and he can call us hoarders, and be right.
 }
 { notice_held:
