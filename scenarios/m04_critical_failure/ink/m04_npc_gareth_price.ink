@@ -14,8 +14,10 @@ VAR dee_window_over = false
 
 === start ===
 {
-- dee_window_over:
+- crew_hurt:
     Gareth Price: Dee went for the breaker. She's not back.
+- dee_window_over:
+    Gareth Price: Dee's back. Took her time with that breaker.
 - blackout_on:
     Gareth Price: Who killed the lights?
 - else:

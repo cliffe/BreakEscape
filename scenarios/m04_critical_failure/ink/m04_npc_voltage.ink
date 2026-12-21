@@ -259,10 +259,9 @@ Voltage: We didn't make it fragile. We just stopped pretending it wasn't.
 #speaker:voltage
 ~ voltage_number_stated = true
 
-#set_global:blackout_named:true
 Narrator: He answers without hesitating, and without looking away.
 
-Voltage: Eleven on site tonight. Nine on the night crew{crew_hurt:, eight of them in Hall 2|, all in Hall 2}, the duty engineer, and the man on the gate.
+Voltage: Eleven on the rota tonight. Nine on the night crew{crew_hurt:, eight of them in Hall 2|{crew_warned:, in Hall 2 till your klaxon|, all in Hall 2}}, the duty engineer, and the man on the gate.
 
 Voltage: On the feed, best case, forty-odd. Oxygen concentrators, the dialysis unit at Saint Aldate's, home ventilators. That's the number Blackout signed, and I countersigned.
 
@@ -287,7 +286,6 @@ Voltage: There's no version of this where I blink. You should have worked that o
 
 === voltage_architect_deflection ===
 #speaker:voltage
-#set_global:blackout_named:true
 
 Voltage: The Architect? He paid for tonight. That's all you'll get.
 
@@ -413,7 +411,7 @@ Narrator: He looks at your hands, then at the door behind you.
 // beat. He weighs the keystroke now, and the player's line gives him his reason:
 // a court reads his casualty model out loud, which is what he says he wants.
 Voltage: I could still make that keystroke before you reached me.
-Voltage: I don't need the laptop. It goes at eight whether I'm standing here or in a cell.
+Voltage: Walk me out and the laptop still runs to eight. You'd still need your button.
 
 // PASS 4 fix 21: the optional second print gives the arrest line its evidence.
 + {voltage_print_on_bypass} [Your thumb's on the bypass module. Explain that to a court.]
@@ -426,7 +424,8 @@ Voltage: I don't need the laptop. It goes at eight whether I'm standing here or 
 // fire #hostile from a surrender demand. With Static down the arrest stands;
 // backing off returns to the stance menu, where the fight is labelled as one.
 + [Not yet.]
-    -> confrontation_choice
+    Narrator: Neither of you moves.
+    -> confrontation_stances
 
 === arrest_taken ===
 #speaker:voltage
@@ -440,7 +439,7 @@ Voltage: I don't need the laptop. It goes at eight whether I'm standing here or 
 ~ voltage_quiet = true
 #complete_task:confront_voltage
 #set_global:blackout_named:true
-Voltage: ...A court. Fine. Let them read the casualty model. I signed it.
+Voltage: ...A court. Fine. Let them read the casualty model. Blackout signed it. I carried it out.
 Narrator: He steps back from the bench with his hands open, and lets you take the laptop off it.
 #exit_conversation
 // Story stays live so re-talk re-enters the resting knot, not "(End of

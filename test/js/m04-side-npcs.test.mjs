@@ -82,7 +82,7 @@ test('S7-20 Static opens with Relay\'s call only when alerted, and the talk-past
 test('S7-21 Gareth: permit line, then the lights line, then the Dee line, only when each is true', () => {
     assert.ok(open('gareth_price').lines.join(' ').includes("Bay's closed unless you've a permit."));
     assert.ok(open('gareth_price', { blackout_on: true }).lines.join(' ').includes('Who killed the lights?'));
-    const d = open('gareth_price', { blackout_on: true, dee_window_over: true }).lines.join(' ');
+    const d = open('gareth_price', { blackout_on: true, dee_window_over: true, crew_hurt: true }).lines.join(' ');
     assert.ok(d.includes("Dee went for the breaker. She's not back."));
     assert.ok(!d.includes('Who killed the lights'));
 });

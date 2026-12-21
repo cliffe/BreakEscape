@@ -302,7 +302,7 @@ Sent. Paste it in, hit Magic, and it'll tell you what it is.
     {operative_static_defeated and voltage_neutralised:
         That's all four down. Both halls and the plant room are clear.
     - else:
-        Both halls are clear.
+        Cipher and Relay are down.
         {not operative_static_defeated:
             Static's still with Voltage in the plant room.
         }
@@ -322,7 +322,7 @@ Sent. Paste it in, hit Magic, and it'll tell you what it is.
     }
 }
 
-{hydrogen_alarm:
+{hydrogen_alarm and not racks_vented:
     Keep an eye on the hydrogen panels. If one goes red, get out.
 }
 
@@ -604,18 +604,13 @@ Not from here. The site's evacuation alarm is on Vance's desk.
 - else:
     Past the gate it's forensics' site, not ours. Anything you want, take it now.
 }
-{not lore_architect_directive_found:
-    Voltage's operation log is still on the plant-room bench, for one.
-}
-{not lore_safehouse_address_found:
-    And there's a go-bag at the dock nobody's opened.
-}
+// R4 M4: the open optional objectives are listed by the ending warning, once.
 -> extract_choices
 
 === extract_choices ===
 // lint: call-knot
 ~ extract_offered = true
-+ [Bring me in.]
++ [Bring me in. #ending_check]
     Van with no livery, loading dock. I'll see you at HQ.
     // Post-rework playtest F9: the sweep ticks only when the bench log and the go-bag
     // are both done. Leaving without them leaves it open (the offer text above names them).
@@ -630,8 +625,11 @@ Not from here. The site's evacuation alarm is on Vance's desk.
 
 === extract_confirm ===
 // lint: call-knot
-+ [On my way. #ending_check]
++ [On my way.]
     -> extract_go
++ [Not yet.]
+    #exit_conversation
+    -> DONE
 
 === extract_go ===
 // lint: call-knot
@@ -659,7 +657,7 @@ Albion's grid is someone else's problem now.
     -> support_hub
 }
 #give_item:keycard:relayed_workshop_keycard
-Relay's down. Your cloner caught her card as she went down. That's the workshop.
+Relay's down. Her workshop card is in your kit.
 // Blind run A (m4): this event call used to end on a lone "On it." menu. Later
 // texts landed under it, so the hub (field guides included) looked gone until
 // the chat was closed and reopened. m04 keeps the hub after the give (a lone "Thanks." menu is the Blind run A
@@ -707,7 +705,11 @@ His words: those cells are past safe, and they won't wait for 0800, trigger or n
 // lint: call-knot
 + {not server_room_reached} [Then where do I start?]
     #exit_conversation
-    With how they're driving it. The workshop, off Hall 1.
+    {attack_mechanism_known:
+        The workshop, off Hall 1. Their kit's in there.
+    - else:
+        With how they're driving it. The workshop, off Hall 1.
+    }
     ~ anomaly_call_heard = true
     -> DONE
 // Puzzle chains R2-3: "the last piece" only when it was (the attack mapped and

@@ -97,6 +97,10 @@ Narrator: She comes round the end of the inverter cabinets mid-stride and stops 
     -> relay_standoff
 
 === relay_alerts_team ===
+{relay_alerted_team:
+    ENTROPY Operative 'Relay': They're already on their way.
+    -> relay_last_chance
+}
 ~ relay_alerted_team = true
 #set_global:relay_alerted_team:true
 
@@ -122,6 +126,10 @@ ENTROPY Operative 'Relay': You're not getting to those rack banks.
 
 * [I don't need to. I need you to understand what they'll do.]
     -> relay_doubt
+
+* {crew_hurt} [Why take Dee Okafor?]
+    ENTROPY Operative 'Relay': Hostage, if it went wrong. Leverage.
+    -> relay_standoff_choices
 
 * [Walk away. I'm not here for you.]
     Narrator: She shakes her head, almost friendly.
@@ -179,7 +187,7 @@ ENTROPY Operative 'Relay': That was my card. Run, then.
 // quiet route survives whatever the player said first. Choices-only knot, so a
 // resumed clone lands on choices. Sticky, so a missed read can be retried.
 === relay_last_chance ===
-+ {not relay_card_cloned} [(Close the gap while her hands are busy.)]
++ {not relay_card_cloned} [(Go in again before she resets.)]
     -> relay_clone_close
 + [Then we do this the hard way.]
     #hostile

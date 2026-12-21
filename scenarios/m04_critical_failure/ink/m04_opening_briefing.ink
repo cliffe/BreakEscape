@@ -83,6 +83,7 @@ Agent HaX: If it fires, the cells heat until they can't stop themselves, and the
 #speaker:agent_0x99
 
 #set_global:blackout_named:true
+#set_global:briefing_named_blackout:true
 Agent HaX: They answer to Blackout: Dr James Mercer. He signs the casualty models, and he has never once revised one down.
 
 Agent HaX: Mercer won't be on site. His lieutenant runs Albion, calls himself Voltage. Former grid engineer, which is why he got this one.

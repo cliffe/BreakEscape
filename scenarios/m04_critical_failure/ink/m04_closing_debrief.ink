@@ -15,6 +15,8 @@ VAR vance_trust_level = 0
 // Phase 4 dialogue C1 (D5-32): stances the debrief now remembers. Synced, read only.
 // promised_voltage_alive: the briefing's or HaX's phone "alive" choice.
 // asked_the_number: the player asked Voltage how many the hall takes with it.
+// M3 (R4): set by the briefing's site branch where Mercer/Blackout are first named. Read only.
+VAR briefing_named_blackout = false
 VAR voltage_escaped = false
 VAR promised_voltage_alive = false
 VAR asked_the_number = false
@@ -194,7 +196,7 @@ Agent, report.
     {
     - crew_lost:
         // C2 (D6-1): a recap now; the nine were named at the top.
-        Agent HaX: {crew_hurt:Eight|Nine} in Hall 2, and deaths on the feed in the six minutes before the grid caught up.
+        Agent HaX: And deaths on the feed in the six minutes before the grid caught up.
         // Phase 4 dialogue C1 (D5-3, user decision): the alarm that wasn't sounded,
         // stated once and left. crew_lost means it never went.
         {
@@ -217,8 +219,11 @@ Agent, report.
     }
 - else:
     // Thirteen on site: the nine night crew, Vance, the gate guard and the two office staff off the rota.
-    {security_guard_ko or robert_vance_ko or ibrahim_ko or joanne_ko:
+    {
+    - security_guard_ko or robert_vance_ko or ibrahim_ko or joanne_ko:
         Agent HaX: Everyone on site got out alive tonight, not all of them on their own feet. Two hundred and forty thousand people kept their lights on and never knew why.
+    - crew_hurt and not dee_freed:
+        Agent HaX: Twelve walked out. Dee came out when the team cut her loose. Two hundred and forty thousand people kept their lights on and never knew why.
     - else:
         Agent HaX: Thirteen people walked out of there tonight, two of them not on anyone's list. Two hundred and forty thousand people kept their lights on and never knew why.
     }
@@ -248,7 +253,7 @@ Agent, report.
     Dee Okafor's got rope burns and a statement for the police. She'll be all right.
 - else:
     {crew_hurt:
-        Dee Okafor was still tied up when the team came in. She'll be all right.
+        Dee Okafor sat it out tied to a rack, which kept Relay's attention on you. She'll be all right.
     }
 }
 ->->
@@ -310,7 +315,7 @@ The directive said it: Zero Day supplies, Critical Mass executes, grid storage t
 - else:
     Voltage is gone, so the paper will have to talk.
     {asked_the_number:
-        You got his number out of him, at least. It goes in the file next to Blackout's signature.
+        You got his casualty count out of him, at least. It goes in the file next to Blackout's signature.
     }
     {promised_voltage_alive and voltage_escaped:
         You wanted him alive, and you chose the button. I'd have chosen the same.
@@ -324,7 +329,11 @@ The directive said it: Zero Day supplies, Critical Mass executes, grid storage t
     }
 }
 {mercer_signature_found:
-    Mercer's initials are on the module sheet. That's a lead, not a case.
+    {briefing_named_blackout:
+        Mercer's initials are on the module sheet. That's a lead, not a case.
+    - else:
+        James Mercer, the man they call Blackout. His initials are on the module sheet. That's a lead, not a case.
+    }
 }
 {cipher_walked:
     Cipher went to look at the night crew and kept walking.
@@ -337,7 +346,7 @@ The directive said it: Zero Day supplies, Critical Mass executes, grid storage t
     The documents show Critical Mass and Social Fabric coordinating the one attack, with the panic already written.
 - else:
     // Scenario design M1: the required FTP flag already showed the cross-cell link.
-    Their FTP drop already put Critical Mass and Social Fabric on the same job. The paper in the plant room would have signed it.
+    Their FTP drop already put Critical Mass and Social Fabric on the same job. Voltage's log on the bench would have proved it.
 }
 
 {safehouse_card_decoded:
@@ -399,7 +408,7 @@ Agent HaX: You used their own mistakes against them. Root through the file servi
 === debrief_architect_revelation ===
 #speaker:agent_0x99
 
-We've just watched one of his strikes from the inside. The Architect, running all of it.
+We've just watched one of The Architect's strikes from the inside. He's running all of it.
 
 // Scenario design m7: he said it in the plant room (voltage_six_cities); in
 // custody he has given only his casualty figure.
@@ -452,7 +461,7 @@ Four missions now, and you're still standing. Tonight nearly went the other way.
 === task_force_accepted ===
 #speaker:agent_0x99
 
-He'll call when he's ready. Not today.
+Netherton will call when he's ready. Not today.
 
 // Phase 4 dialogue C1: "First, one more decision." cut; the run before the
 // disclosure choice was 9 lines with the crew-lost alarm line, and "How do we
@@ -653,7 +662,7 @@ Done.
 * {(vance_spoken or vance_is_ally) and not robert_vance_ko} [{crew_lost:I'm sorry about your people, Mr Vance.|It was an honour working with you, Mr Vance.}]
     -> debrief_end_respectful
 
-* {(vance_spoken or vance_is_ally) and not robert_vance_ko} [{crew_lost:It's all going in the report. Every line.|Just doing my job.}]
+* {(vance_spoken or vance_is_ally) and not robert_vance_ko} [{crew_lost:Every line. Put their names at the top.|Just doing my job.}]
     -> debrief_end_professional
 
 // Scenario design m4 / browser M-3: the player never met him.
@@ -672,16 +681,20 @@ Done.
 === debrief_end_respectful ===
 #speaker:robert_vance
 
-Robert Vance: Aye. So am I.
+Robert Vance: {crew_lost:Aye. So am I.|Aye. Likewise.}
 
-Robert Vance: That stops on my shift.
+Robert Vance: Nobody walks through my gate on a fake work order again. Not on my shift.
 
 -> mission_complete
 
 === debrief_end_professional ===
 #speaker:robert_vance
 
-Robert Vance: I'll have those card readers out by the end of the week.
+{crew_lost:
+    Robert Vance: Aye. I'll give you them.
+- else:
+    Robert Vance: I'll have those card readers out by the end of the week.
+}
 
 -> mission_complete
 
