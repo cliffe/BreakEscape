@@ -337,6 +337,9 @@ export async function requestRfidAccessUnlock(lockable, type, cardIds) {
     if (pendingRecord && typeof pendingRecord.then === 'function') {
         try { await pendingRecord; } catch (e) { /* the record's own failure is logged there */ }
     }
+    // A scenario global set a moment ago (a lock switched off) must reach the server before it
+    // answers, or the player gets a wrong card; never blocks on a failed sync
+    try { await window.stateSync?.syncConfirmed?.(); } catch (e) { /* ask anyway */ }
     try {
         // The shared post: an honest player one sync behind gets the silent re-post
         const response = await unlockWithRouteRoomRetry(type, unlockTargetId(lockable, type), null, 'rfid',
