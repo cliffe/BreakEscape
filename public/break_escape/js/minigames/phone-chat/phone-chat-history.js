@@ -82,6 +82,37 @@ export default class PhoneChatHistory {
     }
 
     /**
+     * A replayed call says its story again (a call hung up early, then Call back or a re-ring after a hit),
+     * and the thread is a call log: the cut attempt's lines go, and the replay writes the story in their
+     * place. Removes every NPC and player row that belongs to one of the named attempts (its `callAttempt`)
+     * and the call knot, whatever its text, so a line the replay words differently (the callback opener) is
+     * not left behind. Call-event rows (Incoming call, Call ended, Missed call) carry no knot and stay, as
+     * do texts, preloads, other knots and other attempts, so the replay's own rows (another attempt id) are
+     * never candidates. With no attempt named (a callback left by a missed ring, or an older save) nothing
+     * is removed. The rows are spliced out of the live thread, so the phone state is flagged to go to the
+     * server whole.
+     * @param {string} knot - the call knot the rows were recorded under
+     * @param {string[]|string} attempts - call id(s) of the attempt(s) that left the callback
+     * @returns {number[]} the indices the removed rows had before any went, ascending (empty when none)
+     */
+    supersedeAttempts(knot, attempts) {
+        const ids = (Array.isArray(attempts) ? attempts : [attempts]).filter(a => typeof a === 'string' && a);
+        if (typeof knot !== 'string' || !knot || ids.length === 0) return [];
+        const rows = this.loadHistory();
+        const removed = [];
+        for (let i = rows.length - 1; i >= 0; i--) {
+            const row = rows[i];
+            if (row && (row.type === 'npc' || row.type === 'player') && row.callKnot === knot
+                && ids.includes(row.callAttempt) && row.preloaded !== true) {
+                rows.splice(i, 1);
+                removed.push(i);
+            }
+        }
+        if (removed.length) this.npcManager._phoneNeedsWhole?.add?.(this.npcId);
+        return removed.reverse();
+    }
+
+    /**
      * Add a message to the conversation history
      * @param {string} type - Message type ('npc' or 'player')
      * @param {string} text - Message text

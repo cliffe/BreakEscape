@@ -1590,7 +1590,9 @@ export class PhoneChatMinigame extends MinigameScene {
                 }
             }
         } else {
-            this.history.addMessage(line.type, line.text, { read: true });
+            // A replayed call (Call back, a re-ring after a hit) writes a line once: the earlier attempt's copy goes
+            this._supersedeForReplay();
+            this.history.addMessage(line.type, line.text, { read: true, ...this._callRowTags() });
         }
         if (line.type !== 'player') this._markLineTyped(line.text);   // read floor; voiced floor kept (test)
         // The last line before a holding #exit_conversation has typed: a press during its clip hangs up
@@ -2192,7 +2194,8 @@ export class PhoneChatMinigame extends MinigameScene {
 
             // Display player's choice as a message
             this.ui.addMessage('player', choiceText);
-            this.history.addMessage('player', choiceText, { choice: choiceIndex });
+            this._supersedeForReplay();
+            this.history.addMessage('player', choiceText, { choice: choiceIndex, ...this._callRowTags() });
         }
 
         // Clear choices
@@ -3296,7 +3299,10 @@ export class PhoneChatMinigame extends MinigameScene {
     _keepOutputAfterTeardown(npcId, conversation, messages, tags) {
         console.log(`📱 Phone closed by the story's own output; keeping ${messages.length} line(s) for ${npcId}`);
         if (npcId && this.npcManager) {
-            messages.filter(m => m && m.trim()).forEach(m => this.npcManager.addMessage(npcId, 'npc', m.trim()));
+            messages.filter(m => m && m.trim()).forEach(m => {
+                this._supersedeForReplay();
+                this.npcManager.addMessage(npcId, 'npc', m.trim(), this._callRowTags());
+            });
         }
         this._saveStoryStateFor(npcId, conversation);
         if (window.updatePhoneBadge && this.phoneId) window.updatePhoneBadge(this.phoneId);
@@ -3504,6 +3510,58 @@ export class PhoneChatMinigame extends MinigameScene {
     }
     
     /**
+     * The call knot to tag a recorded row with: a ringer call's opening knot, else null (a text thread
+     * or a call with no knot records untagged rows, which a replay never touches).
+     * @returns {string|null}
+     */
+    _callKnotForRecord() {
+        const knot = this.params?.ringerCall?.knot;
+        return typeof knot === 'string' && knot ? knot : null;
+    }
+
+    /**
+     * The tags a call-recorded row carries: the call knot and this call's id (`callAttempt`), so a later
+     * replay can find exactly these rows. Empty for a text thread or a call with no knot.
+     * @returns {{callKnot?: string, callAttempt?: string}}
+     */
+    _callRowTags() {
+        const callKnot = this._callKnotForRecord();
+        if (!callKnot) return {};
+        const id = this.params?.ringerCall?.id;
+        return typeof id === 'string' && id ? { callKnot, callAttempt: id } : { callKnot };
+    }
+
+    /**
+     * When a replayed call is about to write its first row, remove the cut attempts' rows in one go: every
+     * NPC and player row of the attempts that left this callback (ringerCall.attempts) on this knot. Once per
+     * call. Anything stored as an index into the thread (params.callViewFrom) that sat after a removed row
+     * moves up for each, so it still points at the same row.
+     */
+    _supersedeForReplay() {
+        const callKnot = this._callKnotForRecord();
+        if (!callKnot || !this._isCallReplay()) return;
+        const id = this.params.ringerCall.id;
+        if (this._replayClearedFor === id) return;
+        this._replayClearedFor = id;
+        const removed = this.history?.supersedeAttempts?.(callKnot, this.params.ringerCall.attempts) ?? [];
+        if (typeof this.params.callViewFrom === 'number') {
+            this.params.callViewFrom -= removed.filter(i => i < this.params.callViewFrom).length;
+        }
+    }
+
+    /**
+     * Is this ringer call a replay of one the player cut short? A Call back dial (`callback`) or a
+     * forced call that re-rings after a hit and starts its knot again (`replay`). A re-ring that
+     * resumes the saved story (`params.resume`) carries on instead of restarting, so a line it
+     * repeats (a hub "Anything else?") is a new line, not a copy. A plain re-dial keeps both copies.
+     * @returns {boolean}
+     */
+    _isCallReplay() {
+        const rc = this.params?.ringerCall;
+        return !!rc && (rc.callback === true || (rc.replay === true && this.params?.resume !== true));
+    }
+
+    /**
      * The story runs ahead of the typeout: its tags and global changes are applied before the
      * first message appears. If the phone is closed (or the contact list reopened) before the
      * messages have all been typed, put the rest in the thread and save the story position now.
@@ -3534,7 +3592,8 @@ export class PhoneChatMinigame extends MinigameScene {
                 }
                 return;
             }
-            this.npcManager.addMessage(this.currentNPCId, 'npc', raw);
+            this._supersedeForReplay();
+            this.npcManager.addMessage(this.currentNPCId, 'npc', raw, this._callRowTags());
         });
         const npc = this.npcManager.getNPC(this.currentNPCId);
         if (npc && this.conversation) npc.storyState = this.conversation.saveState();

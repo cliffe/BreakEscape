@@ -60,7 +60,7 @@
               "text": ""
             },
             {
-              "text": "OPERATION SHATTER: NEUTRALISED",
+              "text": "OPERATION SHATTER: ABORTED",
               "style": "entry",
               "condition": "!globalVars.player_launched_attack"
             },
@@ -225,12 +225,13 @@
           "autoStop": true,
           "playlist": "victory",
           "condition": "!globalVars.player_launched_attack",
-          "statusText": "SHATTER NEUTRALISED",
+          "headerText": "MISSION COMPLETE // AUDIO INTEL",
+          "statusText": "SHATTER ABORTED",
           "disableClose": true
         },
         {
           "fade": true,
-          "track": "Ghost in the Wire",
+          "track": "Steel Shadows in E Minor (Remastered)",
           "credits": [
             {
               "text": "MISSION COMPLETE",
@@ -251,7 +252,7 @@
               "text": ""
             },
             {
-              "text": "OPERATION SHATTER: NEUTRALISED",
+              "text": "OPERATION SHATTER: ABORTED",
               "style": "entry",
               "condition": "!globalVars.player_launched_attack"
             },
@@ -414,8 +415,9 @@
           ],
           "trigger": "conversation_closed:closing_debrief_person",
           "autoStop": true,
-          "playlist": "victory",
+          "playlist": "end",
           "condition": "globalVars.player_launched_attack",
+          "headerText": "MISSION FAILED // AUDIO INTEL",
           "statusText": "SHATTER EXECUTED",
           "disableClose": true
         }
@@ -1188,6 +1190,14 @@
       "room_break": "quiet_office",
       "room_office": "it",
       "room_reception": "quiet_office"
+    },
+    "creditsOverlay": {
+      "ticker": [
+        "OPERATION FIRST CONTACT: CONCLUDED",
+        "INCIDENT REVIEW: OPEN",
+        "SAFETYNET DIVISION ONLINE"
+      ],
+      "operation": "FIRST CONTACT"
     },
     "scenario_brief": "Infiltrate Viral Dynamics Media to investigate suspected ENTROPY operations. Gather evidence of disinformation campaigns while maintaining cover as an IT contractor.",
     "globalVariables": {
