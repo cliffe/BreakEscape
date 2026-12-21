@@ -115,6 +115,8 @@ Agent HaX: I see.
 === launch_aftermath ===
 Agent HaX: The casualties are being assessed. Our teams are on the ground.
 
+Agent HaX: You made that call, and you'll carry it.
+
 Agent HaX: Are you still fit for the next operation?
 
 + [Yes. It won't happen again.]
