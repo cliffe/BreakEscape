@@ -2,7 +2,8 @@
 // follow-up): the player preferences / character modal, the bond visualiser (the whole overlay,
 // not only its credits) and a lock's second-step pane. Each is put up by its real code in the ring
 // harness's jsdom, in front of the real ringer: a ring offered under it does not time out, and it
-// gets its full window once the overlay closes (a ring already ringing when it opens keeps the\n// time it had left). A forced call waits too: it does not answer itself behind the overlay.
+// gets its full window once the overlay closes (a ring already ringing when it opens keeps the
+// time it had left). A forced call waits too: it does not answer itself behind the overlay.
 // Also NPCManager._ringsOnPhone (backlog 571): one check for "this conversation rings on the phone",
 // used by hasPendingOpeningConversation and _deliverTimedConversation.
 // Run with: node test/js/phone-ringer-ring-overlays.test.mjs
@@ -18,6 +19,7 @@ const npc = { id: 'caller', displayName: 'Caller One', avatar: 'assets/x.png' };
 const ringConfig = { handlerIndex: 0, knot: 'ring_call', conversationMode: 'phone-chat', ring: true, once: true, cooldown: 0 };
 const RING_WINDOW = 20000;
 const missed = (w) => w.dispatcher.emitted.filter(([n]) => n === 'phone_call_missed:caller').length;
+const answered = (w) => w.dispatcher.emitted.filter(([n]) => n === 'phone_call_answered:caller').length;
 const url = (p) => pathToFileURL(join(jsRoot, p)).href;
 const viewsRoot = join(jsRoot, '../../../app/views');
 
@@ -135,9 +137,11 @@ for (const o of OVERLAYS) {
             w.nm._handleEventMapping('caller', 'door_unlock_attempt', { ...ringConfig, disableClose: true }, {});
             await w.advance(30000);
             assert.equal(w.ringer.stateOf('caller'), 'ringing', `not auto-answered behind the ${o.name}`);
+            assert.equal(answered(w), 0, 'not answered behind it');
             close();
             await w.advance(8000);
-            assert.notEqual(w.ringer.stateOf('caller'), 'ringing', 'answers itself once the overlay is gone');
+            assert.notEqual(w.ringer.stateOf('caller'), 'ringing', 'no longer ringing once the overlay is gone');
+            assert.equal(answered(w), 1, 'answered itself (a silent drop would emit no answer)');
             assert.equal(missed(w), 0, 'a forced call is never missed');
         } finally { w.restore(); }
     });
