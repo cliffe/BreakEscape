@@ -22,7 +22,8 @@
                   "fightStyle": "guarded",
                   "attackDamage": 30,
                   "pauseToAttack": true,
-                  "attackCooldown": 3200
+                  "attackCooldown": 3200,
+                  "keptDamageLine": "Derek is still bruised from the blows you landed."
                 }
               },
               "position": {
@@ -79,6 +80,7 @@
                   "submittedFlags": []
                 }
               ],
+              "spentBark": "You've had your answer. Do what you came here to do.",
               "storyPath": "scenarios/m01_first_contact/ink/m01_derek_confrontation.json",
               "spriteTalk": "assets/characters/derek_lawson_talk.png",
               "currentKnot": "start",
