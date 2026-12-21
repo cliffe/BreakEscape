@@ -353,8 +353,8 @@ export function outermostBoxes(boxes) {
  * thread's message bubbles: avoided like titles; the last one is marked `newest: true`, and the
  * fallback ranks places by it, see rung 1), `xs` (the close X on its own), `controls` (boxes;
  * those with `listRow: true` are rows in a scrolling list and are not avoided), `canvases` (play
- * canvases), `banner` (the incoming-call banner, or null) and `timer` (the scenario countdown's box while
- * it has been moved off the panel, or null; hard like the banner).
+ * canvases), `banner` (the incoming-call banner, or null) and `timer` (the scenario countdown's box
+ * wherever it shows, moved or at its CSS home, or null; hard like the banner).
  *   1. the lane, at the lane width, when clear (checked first, so a block that moved comes back)
  *   2. `current`, the block's place now when it is away from the lane, if still clear (no jitter)
  *   3. the nearest clear place: sides right-aligned to the lane, centred, the 16 px left gutter;
@@ -367,13 +367,14 @@ export function outermostBoxes(boxes) {
  *      controls (title-free wins a tie), (4) nothing fits whole: the lane column, top just under
  *      any X or banner in it, cut at the viewport bottom
  * `heightAt(w)` is the block's height at width `w`. With `clearOnly` the fallback is not tried and
- * null means no clear place.
+ * null means no clear place. `bottom` (default the viewport less `edge`) is the lowest y a place may
+ * reach: with no panel open the dock's top less a gap.
  * @returns {{name:'lane'|'current'|'moved'|'fallback', rung:number, side:string, left:number,
  *   top:number, width:number, height:number, maxHeight:number|null, covers?:object}|null}
  */
 export function toastSpot({ vw, vh, lane, z = 1, heightAt, titles = [], texts = [], xs = [], controls = [], canvases = [],
   banner = null, timer = null, current = null, margin = TOAST_SPOT_MARGIN, step = TOAST_SPOT_STEP, edge = TOAST_SPOT_EDGE,
-  gutter = SIDE_GUTTER, clearOnly = false } = {}) {
+  gutter = SIDE_GUTTER, clearOnly = false, bottom = null } = {}) {
   const heights = new Map();
   const hAt = (w) => {
     if (!heights.has(w)) { const h = Number(heightAt?.(w)); heights.set(w, Number.isFinite(h) && h > 0 ? Math.ceil(h) : 0); }
@@ -382,7 +383,8 @@ export function toastSpot({ vw, vh, lane, z = 1, heightAt, titles = [], texts = 
   // A box inside another control's box can only be overlapped with it: the outermost boxes decide
   const ctl = outermostBoxes(controls.filter(c => !c.listRow));
   const hard = [...xs, ...(banner ? [banner] : []), ...(timer ? [timer] : [])];
-  const fits = (p) => p.left >= 0 && p.left + p.width <= vw && p.top >= edge && p.top + p.height <= vh - edge;
+  const floor = Number.isFinite(bottom) ? Math.min(bottom, vh - edge) : vh - edge;
+  const fits = (p) => p.left >= 0 && p.left + p.width <= vw && p.top >= edge && p.top + p.height <= floor;
   const clearOf = (p, list) => !list.some(overlaps(p.left, p.top, p.width, p.height, margin));
   const allBlockers = [...titles, ...texts, ...hard, ...ctl, ...canvases];
   const spot = (name, rung, side, left, top, width, extra = {}) => ({ name, rung, side, left: Math.round(left),
@@ -419,7 +421,7 @@ export function toastSpot({ vw, vh, lane, z = 1, heightAt, titles = [], texts = 
         const left = Math.round(xf(w));
         if (left < 0 || left + w > vw) continue;
         const tops = [];
-        for (let t = edge; t + h <= vh - edge; t += step) tops.push(t);
+        for (let t = edge; t + h <= floor; t += step) tops.push(t);
         tops.sort((a, b) => Math.abs(a - lane.top) - Math.abs(b - lane.top) || a - b);
         for (const t of tops) yield spot('moved', 0, side, left, t, w);
       }
@@ -1074,7 +1076,7 @@ function clearBlockPlacing(el) {
  * (pendingAnswers) for every toast waiting with `toast-pending`. Runs after the banner is
  * placed. `prev` is the last pass's { away, spot }. Returns the new { away, spot }.
  */
-function placeNotifyBlock(doc, win, lanes, measure, prev, ringSpot, timerPlace = null) {
+function placeNotifyBlock(doc, win, lanes, measure, prev, ringSpot, timerBox = null, dockTop = null, clueH = 0) {
   const el = doc.getElementById('notification-container');
   if (!el) return { away: false, spot: null };
   const n = lanes.notify;
@@ -1134,8 +1136,10 @@ function placeNotifyBlock(doc, win, lanes, measure, prev, ringSpot, timerPlace =
     };
     const mg = panelOpen ? measure() : null;
     const banner = ringSpot?.box && shownRect(doc.querySelector('#phone-ring-layer .incoming-call')) ? ringSpot.box : null;
+    // The countdown stays readable over an open panel wherever it sits (moved, or at its CSS home
+    // when that already clears the panel, backlog 56): a toast that leaves the lane must not land on it.
     const spotArgs = mg ? { vw: win.innerWidth, vh: win.innerHeight, lane: n, z, titles: mg.titles, texts: mg.texts || [], xs: mg.xs,
-      controls: mg.controls, canvases: mg.canvases, banner, timer: timerPlace?.box || null } : null;
+      controls: mg.controls, canvases: mg.canvases, banner, timer: timerBox } : null;
     const info = (t) => ({ el: t, type: t._toast?.type, shownAt: t._toast?.shownAt, arrivedAt: t._toast?.arrivedAt, duration: t._toast?.duration });
     const answers = pendingAnswers({ block: shownEls.map(info), pending: pendingEls.map(info), now: Date.now(), panelOpen,
       spotFor: (list) => !!toastSpot({ ...spotArgs, heightAt: heightFor(list.map(x => x.el)), clearOnly: true }) });
@@ -1178,6 +1182,41 @@ function placeNotifyBlock(doc, win, lanes, measure, prev, ringSpot, timerPlace =
         res = { away: !atLane, spot };
         placed = true;
       } else res.spot = spot;
+    }
+    // No panel: a toast too tall for the room above the dock (a landscape phone, the lane starting
+    // under the countdown, the clue card above the toasts) would be cut off at the dock. Move the
+    // block to a clear place beside the countdown, top bar and card; with none, it stays in the lane as before.
+    if (!placed && !panelOpen && shownEls.length && Number.isFinite(dockTop)) {
+      const bottom = Math.round(dockTop - LANE_GAP);
+      const heightAtBlock = heightFor(shownEls);
+      if (heightAtBlock(Math.round(n.width)) > bottom - (n.top + clueH)) {
+        const hard = [];
+        for (const sel of [...TOP_BAR, ...DOCK, '#npc-speech-container', '#clue-popup-layer > *']) {
+          for (const x of doc.querySelectorAll(sel)) { const r = shownRect(x); if (r) hard.push(boxOf(r)); }
+        }
+        const caption = doc.getElementById('hud-info-label');
+        const capRect = caption && caption.classList.contains('visible') ? shownRect(caption) : null;
+        if (capRect) hard.push(boxOf(capRect));
+        const spot = toastSpot({ vw: win.innerWidth, vh: win.innerHeight, lane: n, z, heightAt: heightAtBlock, xs: hard,
+          banner: ringSpot?.box && shownRect(doc.querySelector('#phone-ring-layer .incoming-call')) ? ringSpot.box : null,
+          timer: timerBox, bottom, clearOnly: true, current: prev.away ? prev.spot : null });
+        if (spot && spot.name !== 'lane') {
+          setPx(el, 'top', spot.top);
+          setPx(el, 'left', spot.left);
+          setPx(el, 'width', spot.width);
+          el.style.maxHeight = 'none';
+          if (phoneEl) {
+            // The toasts no longer take the lane's room: the phone texts start at its top
+            setPx(phoneEl, 'top', n.top);
+            setPx(phoneEl, 'left', n.left);
+            setPx(phoneEl, 'width', n.width);
+            phoneEl.style.maxHeight = 'none';
+          }
+          setClass(new Set(shownEls));
+          res = { away: true, spot };
+          placed = true;
+        }
+      }
     }
     if (!placed) { toLane([el, phoneEl]); setClass(new Set()); }
     answerAll(answers);
@@ -1230,7 +1269,13 @@ function applyLanesPass(doc, win, { cursor = null, shared = { panel: null } } = 
   // One measure of the open panel per relayout, shared by the countdown, the banner and the toast block
   const measure = () => (shared.panel ||= measureMinigame(doc, win, cursor));
   // The countdown first: a moved one is left out of the top bar that measureHud reads
-  const timerPlace = placeTimer(doc, win, measure, panelOpenIn(doc, win));
+  const panelOpen = panelOpenIn(doc, win);
+  const timerPlace = placeTimer(doc, win, measure, panelOpen);
+  // The countdown's box wherever it shows: moved by placeTimer, or at its CSS home (timerSpot keeps it
+  // there when home already clears the panel). The banner and the toast block both keep off it.
+  const timerEl = doc.querySelector(TIMER);
+  const timerHome = !timerPlace && timerEl && !timerEl.classList.contains('hidden') ? shownRect(timerEl) : null;
+  const timerBox = timerPlace?.box || (timerHome ? boxOf(timerHome) : null);
   const m = measureHud(doc, win);
   const bossEl = doc.querySelector(BOSS_BAR);
   const boss = foldBossBar(m, { on: !!bossEl && bossEl.classList.contains('boss-bar--on'), zoom: bossEl ? zoomOf(bossEl) : 1 });
@@ -1441,8 +1486,8 @@ function applyLanesPass(doc, win, { cursor = null, shared = { panel: null } } = 
     speech.style.overflow = 'hidden';
     speech.dataset.lane = 'message';
   }
-  const ringSpot = placeRingLayer(doc, win, lanes, measure, timerPlace?.box || null);
-  const block = placeNotifyBlock(doc, win, lanes, measure, prevBlock, ringSpot, timerPlace);
+  const ringSpot = placeRingLayer(doc, win, lanes, measure, panelOpen ? timerBox : null);
+  const block = placeNotifyBlock(doc, win, lanes, measure, prevBlock, ringSpot, timerBox, m.dockTop, clueFits ? clueShown : 0);
   win.__hudLanes = { measured: m, lanes, boss, ringSpot, timerSpot: timerPlace, notifyAway: block.away, notifySpot: block.spot, toastSpot, pendingAnswers };
   return { measured: m, lanes, block };
 }
