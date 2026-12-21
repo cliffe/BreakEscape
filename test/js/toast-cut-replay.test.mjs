@@ -245,3 +245,63 @@ test('(j) reset() clears the done-toast timer and queue', withTimers(() => {
     run(SLOT_MS * 3);
     assert.deepEqual(order(), ['✓ One'], 'the waiting toast did not show after the reset');
 }));
+
+test('(k) a pickup wave cuts a replay once, after its own 1.5 s read; nothing shows more than twice', withTimers(() => {
+    const m = new ObjectivesManager({ on() {}, emit() {} });
+    toast(m, '✓ Unkept C');
+    run(400);
+    pickup(m, '✓ Pickup 1');
+    // run until the replay of C is the toast on screen
+    for (let t = 0; t < 12000 && shownCount('✓ Unkept C') < 2; t += 25) mock.timers.tick(25);
+    assert.equal(shownCount('✓ Unkept C'), 2, 'C came back');
+    run(300);
+    m._pickupWaveId = 2;
+    const raisedAt = Date.now();
+    pickup(m, '✓ Pickup 2');
+    let shownAfter = null;
+    for (let t = 0; t < 15000; t += 25) {
+        mock.timers.tick(25);
+        if (shownAfter == null && raised.some((r) => r.message === '✓ Pickup 2')) shownAfter = Date.now() - raisedAt;
+    }
+    assert.ok(shownAfter != null && shownAfter <= 3500, `Pickup 2 showed ${shownAfter} ms after its raise`);
+    for (const text of new Set(raised.map((r) => r.message))) assert.ok(shownCount(text) <= 2, `${text} shown ${shownCount(text)} times`);
+    assert.equal(shownCount('✓ Unkept C'), 2, 'the cut replay is not replayed again');
+}));
+
+test('(l) a hovered toast is not cut or replayed when a wave arrives past its slot; the queue moves on after unhover', withTimers(() => {
+    const m = new ObjectivesManager({ on() {}, emit() {} });
+    toast(m, '✓ Hovered X');
+    run(400);
+    const el = elementOf(raised[0].handle);
+    el.dispatchEvent(new window.Event('focusin'));   // the real hold: pauses the toast's own countdown too
+    pickup(m, '✓ Pickup');
+    run(SLOT_MS + 3000);
+    assert.ok(el.isConnected && el._toast?.closing !== true, 'X is still on screen, not removed');
+    assert.equal(shownCount('✓ Hovered X'), 1, 'X was not replayed');
+    el.dispatchEvent(new window.Event('focusout'));
+    run(SLOT_MS * 4);
+    assert.ok(order().includes('✓ Pickup'), 'the queue moved on');
+    assert.equal(shownCount('✓ Hovered X'), 1, 'X was never replayed');
+}));
+
+test('(m) a cut while an earlier replay waits at the head cuts the replay once, and the cut one is not replayed', withTimers(() => {
+    const m = new ObjectivesManager({ on() {}, emit() {} });
+    toast(m, '✓ Unkept D');
+    run(400);
+    pickup(m, '✓ Pickup A');
+    run(1800 + 400);   // A is on screen; D's replay waits behind it
+    assert.equal((m._doneToasts.waiting.filter((e) => e.replay === true)).length, 1, 'D replay waits');
+    m._pickupWaveId = 2;
+    const raisedAt = Date.now();
+    pickup(m, '✓ Pickup B');
+    let bAfter = null;
+    for (let k = 0; k < SLOT_MS * 8; k += 25) {
+        mock.timers.tick(25);
+        if (bAfter == null && raised.some((r) => r.message === '✓ Pickup B')) bAfter = Date.now() - raisedAt;
+    }
+    assert.ok(bAfter != null && bAfter <= 4500, `B showed ${bAfter} ms after its raise`);
+    const o = order();
+    assert.deepEqual(o.slice(0, 4), ['✓ Unkept D', '✓ Pickup A', '✓ Unkept D', '✓ Pickup B'], 'D replay keeps its place, B cuts it');
+    assert.equal(shownCount('✓ Unkept D'), 2, 'the cut replay is dropped');
+    for (const text of new Set(o)) assert.ok(shownCount(text) <= 2, `${text} shown ${shownCount(text)} times`);
+}));

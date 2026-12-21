@@ -2977,8 +2977,6 @@ export class ObjectivesManager {
   _expediteDoneToast() {
     const q = this._doneToasts;
     if (!q?.busy) return;
-    // a replay is shown whole: it is never cut again
-    if (q.current?.replay === true) return;
     // a toast that will only be held is no reason to cut the one on screen
     if (ObjectivesManager.prototype._clockHoldPlan.call(this, q).hold) return;
     if (q.current?.playerAction && !q.waiting.some((e) => e.playerAction && e.wave !== q.current.wave)) return;
@@ -3009,11 +3007,16 @@ export class ObjectivesManager {
         q.timer?.unref?.();
         return;
       }
-      // the player is reading it (hover or focus): wait, but never past the slot
+      // the player is reading it (hover or focus): wait out the slot, then move the queue on without
+      // cutting it, so it stays up (and is never replayed) until the player lets go
       const shown = Array.isArray(q.el) ? q.el.element : q.el;
-      if ((shown?._hoverHeld || shown?._focusHeld) && now < deadline) {
-        q.timer = setTimeout(step, Math.min(TOAST_PAINT_POLL_MS, deadline - now));
-        q.timer?.unref?.();
+      if (shown?._hoverHeld || shown?._focusHeld) {
+        if (now < deadline) {
+          q.timer = setTimeout(step, Math.min(TOAST_PAINT_POLL_MS, deadline - now));
+          q.timer?.unref?.();
+        } else {
+          ObjectivesManager.prototype._pumpDoneToasts.call(this);
+        }
         return;
       }
       const due = paintedAt == null ? Math.min(now + TOAST_PAINT_POLL_MS, deadline) : paintedAt + minMs;
