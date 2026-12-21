@@ -33,7 +33,7 @@ From the PIN cracker fix (2026-10-10), found but not fixed:
 - **A "VM launched" event** (m05 fixer; S). Tasks like "Get into the research portal" could complete on real use instead of on flag 1.
 - **`object_unlock_failed` event** (m06 re-review; S). The engine emits nothing when a PIN or password is wrong, so a handler can't react to repeated wrong guesses.
 - **Ink visit counts don't survive a reload** (m02 pre-commit check; S–M). After a reload, knot visit counts, `TURNS()` and the story position are lost. Ink-local VARs ARE restored: the engine saves `npcInkVariables` after each choice (since 18237332, confirmed in the browser in m06 game 2304, 2026-10-13). Openers keyed on visit counts replay; key them on a VAR or a synced global instead.
-- **Non-combatant NPCs** (m02 fixer; S). A `nonCombatant` flag so bed-bound patients and similar can't be punched.
+- ~~**Non-combatant NPCs**~~ DONE on feat/ko-keep-noncombatant (21 Dec): `"nonCombatant": true` makes an NPC no punch target: the swing passes through (no damage, hostility, `npc_attacked` or shrug, no cleave share), `setNPCHostile` and `damageNPC` refuse it, and the server never records its KO (validator errors on `hostile`, `koDrop` or an `npcKo` gate). Demo: `test_noncombatant`. (m02 fixer; S).
 - **Console source tiles hidden until available** (m02 fixer; S). The Ghost tile shows greyed before the offer.
 - **Planted devices speak their lines aloud** (user, 2026-10-10; S–M). A planted network device such as Ghost's phone could play its dialogue through TTS like an NPC, with a click on the line to skip it.
 - **Progress in gated objectives** (m08 fixer; S). Tasks like "Interview the suspects" could show "Seen: Cipher, Phantom".
@@ -59,7 +59,7 @@ From the PIN cracker fix (2026-10-10), found but not fixed:
   - **Objectives panel:** with several aims open it clips the later tasks and shows no scrollbar. It also covers the left of the room.
   - **Hearts row:** it overlaps the inventory bar.
 - **HaX's headshot avatar** (art, 2026-10-13; S). The phone and toast avatar `agent_hax_headshot.png` still shows her old look, because it's cut from the walk sprite. Her bust was glowed up (option A). Make a headshot from the new bust, or redo her walk sprite to match.
-- **Per-item `dropOnKO: false`** (m05 alignment review, 2026-10-13; S). An NPC's KO drops everything in `itemsHeld`, so Owen's office spare lands before anyone suspects Torres. Allow items to stay with a KO'd NPC (or be relayed later by script).
+- ~~**Per-item `dropOnKO: false`**~~ DONE by 5d75cfe371 (S8, 4 Dec): a held item with `giveRequires` stays with a KO'd NPC until its gate is met (a script can release it with a `serverGlobal` gate), and `koDrop: true` opts back into the drop. (m05 alignment review, 2026-10-13; S).
 - **Save visit counts with the game** (m06 scenario review, 2026-10-13; S–M). Ink-local VARs already survive a reload (`npcInkVariables`, confirmed in m06 game 2304). Visit counts, `TURNS()` and story position don't, so an opener keyed on `knot > 1` replays. Saving visit counts would fix that class in every mission.
 - **KO item drops land on top of each other** (m06 dressing, 2026-10-13; S). Items dropped by a knocked-out NPC land about 8 px apart, so picking one up opens a pick-one menu. Spread drops at least 32 px.
 

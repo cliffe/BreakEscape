@@ -2480,7 +2480,7 @@ def check_objectives_wiring(json_data, base_dir)
       room['npcs']&.each do |npc|
         scan_event_mappings.call(npc['eventMappings'])
         taskonko_tasks << npc['taskOnKO'] if npc['taskOnKO']
-        ko_immune_ids << npc['id'] if npc['koImmune'] == true
+        ko_immune_ids << npc['id'] if npc['koImmune'] == true || npc['nonCombatant'] == true
       end
       room['objects']&.each { |obj| scan_event_mappings.call(obj['eventMappings']) }
     end
@@ -5176,6 +5176,22 @@ def check_common_issues(json_data, valid_item_types = nil)
               end
               if npc['behavior'].is_a?(Hash) && npc['behavior']['hostile']
                 issues << "⚠️ WARNING: '#{path}' has koImmune: true and behavior.hostile: it would attack the player and can't be hit back. Drop one of them."
+              end
+            end
+          end
+
+          # nonCombatant: not a punch target at all (npc-hostile.js isNPCNonCombatant)
+          if npc.key?('nonCombatant')
+            if npc['nonCombatant'] != true && npc['nonCombatant'] != false
+              issues << "❌ ERROR: '#{path}' nonCombatant must be true or false (got #{npc['nonCombatant'].inspect})."
+            elsif npc['nonCombatant'] == true
+              if npc['behavior'].is_a?(Hash) && npc['behavior']['hostile']
+                issues << "❌ ERROR: '#{path}' has nonCombatant: true and behavior.hostile: it can never turn hostile or be fought. Drop one of them."
+              end
+              issues << "⚠️ WARNING: '#{path}' sets koImmune as well as nonCombatant; koImmune is redundant (nonCombatant already makes it untouchable). Drop koImmune." if npc['koImmune'] == true
+              dead = %w[taskOnKO globalVarOnKO].select { |k| npc[k] }
+              if dead.any?
+                issues << "⚠️ WARNING: '#{path}' has nonCombatant: true, so it can never be knocked out and its #{dead.join(' and ')} never fires. Drop #{dead.length == 1 ? 'it' : 'them'}, or drop nonCombatant."
               end
             end
           end
@@ -9421,8 +9437,8 @@ def check_npc_give_requires(json_data, repo_root = File.expand_path('..', __dir_
       next
     end
 
-    if item['koDrop'] == true && (npc['koImmune'] == true || npc['npcType'] == 'phone' || at.start_with?('headless'))
-      issues << "❌ ERROR: #{at}/koDrop: #{npc['id']} cannot be knocked out (koImmune, a phone NPC or a headless record), so koDrop never releases the entry. " \
+    if item['koDrop'] == true && (npc['koImmune'] == true || npc['nonCombatant'] == true || npc['npcType'] == 'phone' || at.start_with?('headless'))
+      issues << "❌ ERROR: #{at}/koDrop: #{npc['id']} cannot be knocked out (koImmune, nonCombatant, a phone NPC or a headless record), so koDrop never releases the entry. " \
                 'The server ignores the flag on such a holder and withholds the entry as any gated entry; remove koDrop.'
     end
     # Review R3 n1: only text a reader shows as the item's content is worth the author's attention. A

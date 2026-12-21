@@ -1,0 +1,54 @@
+{
+  "scenario_id": "test_noncombatant",
+  "scenario_name": "Test: a nonCombatant patient is not a punch target",
+  "scenario_brief": "TEST (nonCombatant NPC flag): one room. A bed-bound Patient (nonCombatant) stands just below you with a calm Nurse beside them, so one punch (F, facing down) covers both. The Nurse takes the hit and turns hostile. The Patient takes nothing: no damage, no hostility, no threat music, and a tap still opens their chat. Nothing here unlocks anything. See TEST_SCENARIOS_README.md.",
+  "endGoal": "Engine test. No win condition.",
+  "version": "1.0",
+  "show_scenario_brief": "never",
+  "startRoom": "ward",
+  "startPosition": { "x": 3, "y": 7 },
+
+  "player": {
+    "id": "player",
+    "displayName": "Investigator",
+    "spriteSheet": "female_hacker_hood_v2"
+  },
+
+  "globalVariables": {},
+
+  "rooms": {
+    "ward": {
+      "type": "room_hstack_w11",
+      "door_sign": "Ward",
+      "connections": {},
+      "npcs": [
+        {
+          "id": "patient",
+          "displayName": "Patient",
+          "npcType": "person",
+          "gender": "female",
+          "_comment": "nonCombatant: the swing passes through. No damage, no hostility, no npc_attacked, no shrug. A tap still opens the chat.",
+          "nonCombatant": true,
+          "position": { "x": 3, "y": 8 },
+          "spriteSheet": "female_office_worker_v2",
+          "spriteTalk": "assets/characters/female_office_worker_talk.png",
+          "storyPath": "scenarios/test_noncombatant/ink/patient.json",
+          "currentKnot": "start"
+        },
+        {
+          "id": "nurse",
+          "displayName": "Nurse",
+          "npcType": "person",
+          "gender": "male",
+          "_comment": "Ordinary calm NPC beside the patient. The same swing hits this one: it turns hostile and takes damage.",
+          "position": { "x": 3.4, "y": 8 },
+          "spriteSheet": "male_office_worker_v2",
+          "spriteTalk": "assets/characters/male_office_worker_talk.png",
+          "storyPath": "scenarios/test_noncombatant/ink/nurse.json",
+          "currentKnot": "start"
+        }
+      ],
+      "objects": []
+    }
+  }
+}
