@@ -24,6 +24,20 @@ import { writeGlobal } from './global-writer.js';
 // Side effects: window.inkMinigameLaunch (ink #trigger_minigame) and window.openMinigameFromMapping
 import './ink-minigame-launch.js';
 import './mapping-minigame.js';
+// The cuts a held key carries into the key minigame. The server gives every key pins (a key that
+// opens nothing gets pins that fit no lock). A key with neither cuts nor keyPins, in an online
+// game, comes from a server that did not resolve it: it fits nothing rather than deriving
+// cuts from whatever lock is open, which would turn a key in a lock it does not open.
+// Offline (no gameId) the old derive-from-the-lock behaviour stays.
+function keyCutsForMinigame(key, lockable) {
+    const d = key.scenarioData || {};
+    if (d.cuts) return d.cuts;
+    const pins = d.keyPins || key.keyPins;
+    if (pins) return KeyCutCalculator.calculateCutDepthsRounded(pins);
+    if (window.breakEscapeConfig?.gameId) return [];
+    return generateKeyCutsForLock(key, lockable);
+}
+
 export { startInboxTriageMinigame, startEpisodeRunner };
 
 // Maps Phaser texture keys to their actual filenames (where key !== filename stem)
@@ -235,7 +249,11 @@ export function startLockpickingMinigame(lockable, scene, difficulty = 'medium',
                 // door's room's) is not open yet: no toast and no container expected
                 const gated = !!(lockable?.scenarioData?.secondStep || lockable?.doorProperties?.secondStep
                     || window.gameScenario?.rooms?.[lockable?.doorProperties?.connectedRoom]?.secondStep);
-                if (!gated) {
+                // The same holds while the server is asked: the callback in unlock-system.js raises the
+                // toast on the server's yes, so a refused attempt never says "Unlock Successful"
+                // (inline: the tests lift this body as text; same condition as notifyServerUnlock)
+                const serverAsked = !!(window.ApiClient || window.APIClient) && !!window.breakEscapeConfig?.gameId;
+                if (!gated && !serverAsked) {
                     window.expectContainerAfterUnlock?.(lockable);
                     if (usedKey) {
                         window.gameAlert('Successfully unlocked with the correct key!', 'success', 'Unlock Successful', 4000, { kind: 'feedback', itemId: lockItemId(lockable) });
@@ -315,41 +333,13 @@ export function startKeySelectionMinigame(lockable, type, playerKeys, requiredKe
     
     // Convert inventory keys to the format expected by the minigame
     const inventoryKeys = keysToShow.map(key => {
-        // Generate cuts data if not present
-        let cuts = key.scenarioData.cuts;
-        
-        // KEYPIN TO CUT CONVERSION:
-        // ==========================
-        // If no cuts but keyPins exists, we need to generate cuts from the lock configuration.
-        // 
-        // Remember: keyPins on a KEY represent the LOCK configuration this key is designed to open.
-        // The keyPins values are in pixel units (25-65 range).
-        // 
-        // We convert keyPins (lock pin lengths) to cuts (key blade notch depths) using the formula:
-        // cutDepth = keyPinLength + 8px (for the curved bottom of the pin)
-        // 
-        // This ensures when the key is inserted, each pin rests on its corresponding cut.
-        if (!cuts && (key.scenarioData.keyPins || key.keyPins)) {
-            const lockKeyPins = key.scenarioData.keyPins || key.keyPins;
-            console.log(`Generating cuts from lock keyPins for key "${key.scenarioData.name}":`, lockKeyPins);
-            
-            // Generate cuts that match this lock configuration using utility
-            cuts = KeyCutCalculator.calculateCutDepthsRounded(lockKeyPins);
-            
-            console.log(`Generated cuts for key "${key.scenarioData.name}":`, cuts);
-        }
-        
-        // If still no cuts, generate from lock configuration
-        if (!cuts) {
-            // Generate cuts that match the lock's pin configuration
-            cuts = generateKeyCutsForLock(key, lockable);
-        }
+        const cuts = keyCutsForMinigame(key, lockable);
         
         return {
             id: window.lockRef(key.scenarioData),
             name: key.scenarioData.name,
             cuts: cuts,
-            pinCount: cuts.length || key.scenarioData.pinCount || 4, // Use cuts length or default to 4 pins
+            pinCount: (cuts.length || key.scenarioData.pinCount || 4), // Use cuts length or default to 4 pins
             matchesLock: doesKeyMatchLock(window.lockRef(key.scenarioData), lockId) // Add flag for matching
         };
     });
@@ -492,7 +482,11 @@ export function startKeySelectionMinigame(lockable, type, playerKeys, requiredKe
                 // door's room's) is not open yet: no toast and no container expected
                 const gated = !!(lockable?.scenarioData?.secondStep || lockable?.doorProperties?.secondStep
                     || window.gameScenario?.rooms?.[lockable?.doorProperties?.connectedRoom]?.secondStep);
-                if (!gated) {
+                // Also held while the server is asked: unlockWithServerNotification (unlock-system.js)
+                // raises it on the server's yes, so a refused key never says "Unlock Successful"
+                // (inline: the tests lift this body as text; same condition as notifyServerUnlock)
+                const serverAsked = !!(window.ApiClient || window.APIClient) && !!window.breakEscapeConfig?.gameId;
+                if (!gated && !serverAsked) {
                     window.expectContainerAfterUnlock?.(lockable, type);
                     window.gameAlert(successMsg, 'success', 'Unlock Successful', 4000, { kind: 'feedback', itemId: lockItemId(lockable) });
                 }
@@ -528,29 +522,13 @@ export function startKeySelectionMinigame(lockable, type, playerKeys, requiredKe
             // DEFERRED KEY PREPARATION:
             // Regenerate keys after minigame initialization to ensure lock config is saved
             const updatedInventoryKeys = playerKeys.map(key => {
-                let cuts = key.scenarioData.cuts;
-                
-                // KEYPIN TO CUT CONVERSION (deferred update):
-                // Convert keyPins to cuts for visualization using utility
-                // This ensures each key displays its actual unique cut pattern
-                if (!cuts && (key.scenarioData.keyPins || key.keyPins)) {
-                    const lockKeyPins = key.scenarioData.keyPins || key.keyPins;
-                    console.log(`Generating cuts from lock keyPins for key "${key.scenarioData.name}":`, lockKeyPins);
-                    cuts = KeyCutCalculator.calculateCutDepthsRounded(lockKeyPins);
-                    
-                    console.log(`Generated cuts for key "${key.scenarioData.name}":`, cuts);
-                }
-                
-                // If still no cuts, generate from lock configuration
-                if (!cuts) {
-                    cuts = generateKeyCutsForLock(key, lockable);
-                }
-                
+                const cuts = keyCutsForMinigame(key, lockable);
+                        
                 return {
                     id: window.lockRef(key.scenarioData),
                     name: key.scenarioData.name,
                     cuts: cuts,
-                    pinCount: cuts.length || key.scenarioData.pinCount || 4
+                    pinCount: (cuts.length || key.scenarioData.pinCount || 4)
                 };
             });
             

@@ -18,7 +18,7 @@ import { appendLockedHint, appendRfidReaderCue, rfidReaderCueDuration, lockedHin
 import { startFingerprintReader } from '../minigames/biometrics/fingerprint-reader-minigame.js';
 import { applyBlePairEffects } from '../minigames/ble-scanner/ble-scanner-minigame.js';
 import { catchLockpickInView, anyKeyMightFitLock, lockKeyPinsOf } from './lockpick-catch.js';
-import { unlockWithRouteRoomRetry } from '../utils/lock-scope-refusal.js';
+import { unlockWithRouteRoomRetry, lockScopeRefusalLine } from '../utils/lock-scope-refusal.js';
 import { afterContainerUnlock } from '../utils/dispense-on-unlock.js';
 import { remoteOffMessage, notRespondingMessage, unreachableMessage } from '../utils/remote-host-text.js';
 
@@ -78,10 +78,45 @@ export async function notifyServerUnlock(lockable, type, method, sample, extra) 
             if (method === 'biometric' && sample && (!error || error.status == null || error.status >= 500) && lockRequiresSample(lockable)) {
                 return { success: false, networkError: true };
             }
+            // A plain refusal (4xx, e.g. 422 key not held / 403): the callers must not unlock locally
+            if (error && error.status >= 400 && error.status < 500) return { success: false, refused: true, reason: error.body?.reason, error };
+            // No HTTP answer at all (network error) or a 5xx: nothing was granted, so nothing opens locally
+            return { success: false, networkError: true };
         }
     }
 
     return serverResponse;
+}
+
+// True when the server was asked for this unlock (same condition as notifyServerUnlock) and its
+// answer is not a yes: a refusal, a network failure or no answer. Locks disabled for testing
+// (method 'disabled') and the no-gameId offline path are never refused.
+function serverRefusedUnlock(serverResponse, method) {
+    const apiClient = window.ApiClient || window.APIClient;
+    const asked = !!apiClient && !!window.breakEscapeConfig?.gameId;
+    if (!asked || method === 'disabled') return false;
+    return !serverResponse || serverResponse.success === false;
+}
+
+// The key or pick attempt was refused by the server (or never answered): say so in plain words.
+function refusedAttemptAlert(serverResponse, method, lockable) {
+    if (serverResponse?.secondStepCancelled || serverResponse?.notPickable) return; // already said
+    if (serverResponse?.networkError || !serverResponse) {
+        window.gameAlert('Failed to verify access', 'error', 'Error', 3000);
+        return;
+    }
+    // The server's reason first: a switched-off or expired lock, or a room not reached yet, is
+    // not a key that does not fit (saying so would cost a player the right clue route)
+    const scopeLine = lockScopeRefusalLine(serverResponse.error);
+    if (scopeLine) {
+        window.gameAlert(appendLockedHint(scopeLine, lockable), 'warning', '', lockedHintDuration(lockable, 3000, scopeLine));
+        return;
+    }
+    let line;
+    if (serverResponse.reason === 'room_not_reachable') line = 'Nothing happens. Try again.';
+    else if (method === 'key') line = 'That key doesn\'t fit.';
+    else line = 'The lock won\'t give.';
+    window.gameAlert(appendLockedHint(line, lockable), 'warning', '', lockedHintDuration(lockable, 3000, line));
 }
 
 // S8c: the error a cancelled second step rejects with (status 403, reason second_step_cancelled).
@@ -1327,11 +1362,14 @@ export function handleUnlock(lockable, type, opts = {}) {
                 //   'lockpick' → player switched to and completed pick mode
                 const unlockWithServerNotification = async (lockable, type, layer, method = 'key') => {
                     const serverResponse = await notifyServerUnlock(lockable, type, method);
-                    // S8c: on a gated lock the starter held its toast back: raise it on the final success
-                    if (serverResponse?.success && lockHasSecondStep(lockable)) {
+                    // The starter held its toast back (gated lock, or the server is asked): raise it on the final success
+                    if (serverResponse?.success) {
                         window.expectContainerAfterUnlock?.(lockable, type);
                         window.gameAlert(method === 'lockpick' ? 'Successfully picked the lock!' : 'Successfully unlocked with the correct key!',
                             'success', 'Unlock Successful', 4000, { kind: 'feedback', itemId: lockItemId(lockable) });
+                    } else if (serverRefusedUnlock(serverResponse, method)) {
+                        refusedAttemptAlert(serverResponse, method, lockable);
+                        if (method === 'key' && serverResponse?.refused) emitDoorUnlockFailed('wrong_key');
                     }
                     unlockTarget(lockable, type, layer, serverResponse, { method });
                 };
@@ -1371,14 +1409,17 @@ export function handleUnlock(lockable, type, opts = {}) {
                         // 'key' when the player switched to key mode and a key opened it
                         const method = outcome?.method === 'key' ? 'key' : 'lockpick';
                         const serverResponse = await notifyServerUnlock(lockable, type, method);
-                        // S8c: on a gated lock the starter held its toast back: raise it on the final success
-                        if (serverResponse?.success && lockHasSecondStep(lockable)) {
+                        // The starter held its toast back (gated lock, or the server is asked): raise it on the final success
+                        if (serverResponse?.success) {
                             window.expectContainerAfterUnlock?.(lockable);
                             if (method === 'key') {
                                 window.gameAlert('Successfully unlocked with the correct key!', 'success', 'Unlock Successful', 4000, { kind: 'feedback', itemId: lockItemId(lockable) });
                             } else {
                                 window.gameAlert('Successfully picked the lock!', 'success', 'Lockpicking', 4000, { kind: 'feedback', itemId: lockItemId(lockable) });
                             }
+                        } else if (serverRefusedUnlock(serverResponse, method)) {
+                            refusedAttemptAlert(serverResponse, method, lockable);
+                            if (method === 'key' && serverResponse?.refused) emitDoorUnlockFailed('wrong_key');
                         }
                         setTimeout(() => {
                             // No toast here: minigame-starters.js already showed the pick or
@@ -1509,8 +1550,11 @@ export function handleUnlock(lockable, type, opts = {}) {
             break;
 
         case 'infusion_pump':
-            startInfusionPumpMinigame(lockable, type, (success, result) => {
-                if (success) unlockTarget(lockable, type, lockable.layer, result?.serverResponse);
+            startInfusionPumpMinigame(lockable, type, async (success) => {
+                if (success) {
+                    const serverResponse = await notifyServerUnlock(lockable, type, 'infusion_pump');
+                    unlockTarget(lockable, type, lockable.layer, serverResponse);
+                }
             });
             break;
 
@@ -2013,6 +2057,9 @@ export function unlockTarget(lockable, type, layer, serverResponse, { autoOpen =
     // S8c: a cancelled second step opens nothing and says nothing (no item_unlocked, no door_unlocked)
     if (serverResponse && serverResponse.secondStepCancelled) return;
     if (serverResponse && serverResponse.notPickable) return;  // E-NP: a warded lock refused the pick
+    // The server was asked and did not say yes (a 4xx refusal, a network error, no answer): the
+    // target stays locked, no unlock event fires and nothing opens. The callers say why.
+    if (serverRefusedUnlock(serverResponse, method)) return;
     console.log('🔓 unlockTarget called:', { type, lockable, serverResponse });
 
     if (type === 'door') {

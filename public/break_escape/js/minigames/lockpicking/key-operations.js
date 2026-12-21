@@ -193,7 +193,7 @@ export class KeyOperations {
             if (selectedCuts.length === correctCuts.length) {
                 isCorrect = true;
                 for (let i = 0; i < selectedCuts.length; i++) {
-                    if (Math.abs(selectedCuts[i] - correctCuts[i]) > 5) { // Allow small tolerance
+                    if (selectedCuts[i] !== correctCuts[i]) { // Exact fit: a near cut is a wrong key
                 isCorrect = false;
                         break;
                     }

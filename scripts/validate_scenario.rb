@@ -3169,6 +3169,138 @@ def check_lock_credentials(json_data)
 end
 
 # ─────────────────────────────────────────────────────────────
+# A key with no cuts or keyPins is served the pins of the key lock it opens
+# (BreakEscape::KeyPinsForClient). Info only: a decoy that opens nothing is legitimate (it is
+# given pins that fit no lock), but a key whose matching locks carry different keyPins can fit only the first.
+def check_cutless_key_fit(json_data)
+  issues = []
+  locks = Hash.new { |h, k| h[k] = [] }
+  keys = []
+  walk = lambda do |node|
+    case node
+    when Array then node.each { |n| walk.call(n) }
+    when Hash
+      if node['lockType'] == 'key'
+        Array(node['requires']).each { |r| locks[r.to_s] << node['keyPins'] if r.is_a?(String) }
+      end
+      keys << node if node['type'] == 'key' && %w[cuts keyPins key_pins].none? { |f| node[f].is_a?(Array) && node[f].any? }
+      node.each_value { |v| walk.call(v) }
+    end
+  end
+  walk.call(json_data)
+  keys.each do |key|
+    name = key['name'] || key['id'] || key['opens_lock']
+    refs = [key['id'], key['opens_lock']].compact.map(&:to_s).select { |r| locks.key?(r) }
+    if refs.empty?
+      issues << "ℹ️ INFO: cutless key '#{name}' matches no key lock, so it is given pins that fit nothing. Fine for a decoy."
+      next
+    end
+    sets = refs.flat_map { |r| locks[r] }.select { |p| p.is_a?(Array) && p.any? }.uniq
+    next unless sets.length > 1
+
+    issues << "ℹ️ INFO: cutless key '#{name}' opens locks with different keyPins; it takes the first set. " \
+              "Author keyPins on the locks to match."
+  end
+  issues
+end
+
+# ─────────────────────────────────────────────────────────────
+# A key (authored cuts/keyPins, or a cutless one carrying the pins of the lock it opens) whose
+# cuts equal the keyPins of a key lock it does not open turns in that lock, and the server then
+# refuses it. Warning: give the other lock different keyPins.
+def check_key_pin_collisions(json_data)
+  issues = []
+  locks = []
+  keys = []
+  walk = lambda do |node|
+    case node
+    when Array then node.each { |n| walk.call(n) }
+    when Hash
+      if node['lockType'] == 'key' && node['keyPins'].is_a?(Array) && node['keyPins'].any?
+        refs = Array(node['requires']).select { |r| r.is_a?(String) && !r.empty? }
+        locks << { refs: refs, cuts: node['keyPins'].map { |p| [[p - 20, 0].max, 110].min } } if refs.any?
+      end
+      keys << node if node['type'] == 'key'
+      node.each_value { |v| walk.call(v) }
+    end
+  end
+  walk.call(json_data)
+  keys.each do |key|
+    name = key['name'] || key['id'] || key['opens_lock']
+    cands = [key['id'], key['opens_lock'], key['key_id']].compact.map(&:to_s)
+    own, other = locks.partition { |l| (l[:refs] & cands).any? }
+    authored = %w[cuts keyPins key_pins].filter_map { |f| key[f] if key[f].is_a?(Array) && key[f].any? }.first
+    cuts = if authored
+      key['cuts'].is_a?(Array) && key['cuts'].any? ? authored : authored.map { |p| [[p - 20, 0].max, 110].min }
+    else
+      own.first && own.first[:cuts]
+    end
+
+    next unless cuts
+
+    hits = other.count { |l| l[:cuts] == cuts }
+    next if hits.zero?
+
+    issues << "⚠️ WARNING: key '#{name}' has exactly the pins of #{hits} key lock(s) it does not open, so it turns " \
+              "in them and the server refuses it. Give those locks different keyPins."
+  end
+  issues.uniq
+end
+
+# ─────────────────────────────────────────────────────────────
+# Key fit is exact (no tolerance). A key with authored cuts/keyPins whose own lock (one it opens)
+# has authored keyPins turns only when the two are equal under the client's cut rule
+# (cut = pin - 20, clamped to 0..110). Warning: make them agree, or drop the key's pins to take the lock's.
+def check_key_own_lock_fit(json_data)
+  issues = []
+  locks = []
+  pinless = []
+  keys = []
+  cut_of = ->(pins) { pins.map { |p| [[p - 20, 0].max, 110].min } }
+  walk = lambda do |node|
+    case node
+    when Array then node.each { |n| walk.call(n) }
+    when Hash
+      if node['lockType'] == 'key' && node['keyPins'].is_a?(Array) && node['keyPins'].any? && node['keyPins'].all?(Numeric)
+        refs = Array(node['requires']).select { |r| r.is_a?(String) && !r.empty? }
+        locks << { refs: refs, cuts: cut_of.call(node['keyPins']) } if refs.any?
+      end
+      if node['lockType'] == 'key' && !(node['keyPins'].is_a?(Array) && node['keyPins'].any?)
+        refs = Array(node['requires']).select { |r| r.is_a?(String) && !r.empty? }
+        pinless << { refs: refs, name: node['name'] || node['id'] || refs.first } if refs.any?
+      end
+      keys << node if node['type'] == 'key'
+      node.each_value { |v| walk.call(v) }
+    end
+  end
+  walk.call(json_data)
+  cut_sets = []
+  keys.each do |key|
+    name = key['name'] || key['id'] || key['opens_lock']
+    cands = [key['id'], key['opens_lock'], key['key_id']].compact.map(&:to_s)
+    authored = %w[cuts keyPins key_pins].filter_map { |f| key[f] if key[f].is_a?(Array) && key[f].any? && key[f].all?(Numeric) }.first
+    next unless authored
+
+    cuts = key['cuts'].is_a?(Array) && key['cuts'].any? ? authored : cut_of.call(authored)
+    cut_sets << [cands, cuts]
+    bad = locks.count { |l| (l[:refs] & cands).any? && l[:cuts] != cuts }
+    next if bad.zero?
+
+    issues << "⚠️ WARNING: key '#{name}' has authored pins that differ from the keyPins of #{bad} key lock(s) it opens. " \
+              "Key fit is exact, so it never turns in them. Make the pins agree, or drop the key's pins to take the lock's."
+  end
+  # A key lock with no keyPins takes its keys' authored pins only when they all agree, else seeded pins.
+  pinless.each do |lock|
+    sets = cut_sets.select { |cands, _| (cands & lock[:refs]).any? }.map(&:last).uniq
+    next unless sets.length > 1
+
+    issues << "⚠️ WARNING: key lock '#{lock[:name]}' has no keyPins and its keys carry #{sets.length} different authored pin sets, " \
+              "so it is given seeded pins and none of them turn. Author keyPins on the lock to match."
+  end
+  issues.uniq
+end
+
+# ─────────────────────────────────────────────────────────────
 # PIN locks the pad can't open. The PIN pad (minigames/pin/pin-minigame.js)
 # has digit keys only and takes exactly `pinLength` digits, 4 if none is sent.
 # The PIN never reaches the client, so the server sends its length as
@@ -11905,6 +12037,9 @@ def run_validation(report, erb_path, schema_path, repo_root, options)
   run.call('check_references') { check_references(json_data, repo_root) }
   run.call('check_room_types') { check_room_types(json_data, repo_root) }
   run.call('check_lock_credentials') { check_lock_credentials(json_data) }
+  run.call('check_cutless_key_fit') { check_cutless_key_fit(json_data) }
+  run.call('check_key_pin_collisions') { check_key_pin_collisions(json_data) }
+  run.call('check_key_own_lock_fit') { check_key_own_lock_fit(json_data) }
   run.call('check_pin_locks') { check_pin_locks(json_data) }
   run.call('check_combination_cryptex_locks') { check_combination_cryptex_locks(json_data) }
   run.call('check_dispenses_containers') { check_dispenses_containers(json_data) }

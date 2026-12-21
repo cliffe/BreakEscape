@@ -1,0 +1,113 @@
+{
+  "scenario_brief": "TEST: a refused key must not show success\n\nOne room. You hold a locker key with no cuts, a copied key, and a lockpick. The locker key does not turn in the case (\"Wrong key\") and no success shows. The copied key turns in the case, but the server refuses it: \"That key doesn't fit.\" and the case stays locked. Pick the case instead: it opens and the receipt inside can be read and taken.",
+  "endGoal": "Test only: a refused key leaves the case locked; the pick opens it.",
+  "startRoom": "wk_room",
+  "startPosition": {
+    "x": 3,
+    "y": 5
+  },
+  "startItemsInInventory": [
+    {
+      "type": "key",
+      "id": "wk_locker_key",
+      "name": "Locker key",
+      "opens_lock": "wk_lock_a",
+      "takeable": true,
+      "observations": "A key with no cuts that opens the locker, not the case."
+    },
+    {
+      "type": "key",
+      "id": "wk_copied_key",
+      "name": "Copied key",
+      "opens_lock": "wk_lock_a",
+      "keyPins": [40, 60, 30, 50],
+      "takeable": true,
+      "observations": "A copy cut to the case's shape, but made for the locker."
+    },
+    {
+      "type": "lockpick",
+      "id": "wk_lockpick",
+      "name": "Lock Pick Set",
+      "takeable": true,
+      "observations": "Picks and a tension wrench."
+    }
+  ],
+  "rooms": {
+    "wk_room": {
+      "type": "room_office",
+      "door_sign": "Test room",
+      "connections": {},
+      "objects": [
+        {
+          "type": "notes1",
+          "id": "wk_sign",
+          "name": "Sign: Wrong key",
+          "position": {
+            "x": 2,
+            "y": 3
+          },
+          "takeable": false,
+          "readable": true,
+          "readDisplay": "gameDisplay",
+          "addToNotes": false,
+          "text": "A. Try your locker key on the case: it does not turn (\"Wrong key\"), and no \"Unlock Successful\".\nB. Try the Copied key on the case: it turns, the server refuses, the toast says \"That key doesn't fit.\" and the case stays locked.\nC. Tap the case again, choose Switch to Lockpicking, and pick it: it opens.\nD. Take the receipt from the case and read it.",
+          "observations": "A beat sign on a stand."
+        },
+        {
+          "type": "suitcase",
+          "id": "wk_locker",
+          "name": "Locker (lock A)",
+          "position": {
+            "x": 7,
+            "y": 3
+          },
+          "takeable": false,
+          "locked": true,
+          "lockType": "key",
+          "requires": "wk_lock_a",
+          "keyPins": [60, 20, 50, 30],
+          "difficulty": "medium",
+          "observations": "The locker your key belongs to. Nothing inside matters here.",
+          "contents": [
+            {
+              "type": "notes",
+              "id": "wk_locker_note",
+              "name": "Locker note",
+              "takeable": true,
+              "readable": true,
+              "text": "Empty apart from this.",
+              "observations": "A note."
+            }
+          ]
+        },
+        {
+          "type": "suitcase",
+          "id": "wk_case",
+          "name": "Case (lock B)",
+          "position": {
+            "x": 5,
+            "y": 5
+          },
+          "takeable": false,
+          "locked": true,
+          "lockType": "key",
+          "requires": "wk_lock_b",
+          "keyPins": [40, 60, 30, 50],
+          "difficulty": "easy",
+          "observations": "A zipped case with a key lock. Your key is not for this one.",
+          "contents": [
+            {
+              "type": "notes",
+              "id": "wk_receipt",
+              "name": "Receipt",
+              "takeable": true,
+              "readable": true,
+              "text": "Test contents: a receipt.",
+              "observations": "A receipt."
+            }
+          ]
+        }
+      ]
+    }
+  }
+}
