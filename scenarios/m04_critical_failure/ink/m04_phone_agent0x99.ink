@@ -604,13 +604,20 @@ Not from here. The site's evacuation alarm is on Vance's desk.
 - else:
     Past the gate it's forensics' site, not ours. Anything you want, take it now.
 }
-// R4 M4: the open optional objectives are listed by the ending warning, once.
+// R4 M4 (R1 M1): the ending warning lists only active optional tasks, and the bench log and go-bag are
+// lore pickups, not tasks, so the call names whichever is still unread.
+{not lore_architect_directive_found:
+    Voltage's operation log is still on the plant-room bench, for one.
+}
+{not lore_safehouse_address_found:
+    And there's a go-bag at the dock nobody's opened.
+}
 -> extract_choices
 
 === extract_choices ===
 // lint: call-knot
 ~ extract_offered = true
-+ [Bring me in. #ending_check]
++ [Bring me in.]
     Van with no livery, loading dock. I'll see you at HQ.
     // Post-rework playtest F9: the sweep ticks only when the bench log and the go-bag
     // are both done. Leaving without them leaves it open (the offer text above names them).
@@ -625,7 +632,8 @@ Not from here. The site's evacuation alarm is on Vance's desk.
 
 === extract_confirm ===
 // lint: call-knot
-+ [On my way.]
+// R1 m4: the ending check sits on the point of no return, so "Not yet." never leaves a committed ending.
++ [On my way. #ending_check]
     -> extract_go
 + [Not yet.]
     #exit_conversation

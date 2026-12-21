@@ -11,9 +11,12 @@ VAR crew_hurt = false
 // Synced from the scenario.
 VAR blackout_on = false
 VAR dee_window_over = false
+VAR dee_freed = false
 
 === start ===
 {
+- dee_freed:
+    Gareth Price: Dee's out. Somebody cut her loose. Good.
 - crew_hurt:
     Gareth Price: Dee went for the breaker. She's not back.
 - dee_window_over:

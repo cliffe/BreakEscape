@@ -132,7 +132,8 @@ test('S3-47 the Marked Layout sets marked_layout_read on pickup (text unchanged)
     const layout = item('Facility Blueprints (Marked)');
     assert.ok(layout);
     assert.strictEqual(layout.onPickup.setVariable.marked_layout_read, true);
-    assert.strictEqual(layout.onPickup.setVariable.blackout_named, undefined);
+    // R1 m3: the layout text itself names Blackout, so reading it counts as the player having met the name.
+    assert.strictEqual(layout.onPickup.setVariable.blackout_named, true);
     assert.strictEqual(SC.globalVariables.marked_layout_read, false);
     assert.match(layout.text, /MARKED LAYOUT/);
 });
