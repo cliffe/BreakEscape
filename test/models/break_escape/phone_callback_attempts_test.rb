@@ -56,5 +56,25 @@ module BreakEscape
       assert_equal %w[call-1 call-2], slot['callback']['attempts']
       assert_equal %w[call-1 call-2], slot['callbackMore'][0]['attempts']
     end
+
+    test 'an in-flight callback slot keeps live attempts and callbackMore attempts' do
+      live = { 'knot' => 'a1', 'state' => 'missed', 'onMissed' => 'callback', 'once' => true,
+               'attempts' => %w[call-ab12-1 call-ab12-2] }
+      more = { 'knot' => 'b1', 'once' => true, 'attempts' => ['call-ab12-3', '<x>', 7, 'a' * 33] }
+      @game.send(:merge_phone_state!, { 'dev' => { 'history' => [], 'pendingCall' => { 'live' => live, 'callbackMore' => [more] } } })
+      slot = @game.player_state.dig('phoneState', 'dev', 'pendingCall')
+      assert_equal %w[call-ab12-1 call-ab12-2], slot['live']['attempts']
+      assert_equal ['call-ab12-3'], slot['callbackMore'][0]['attempts']
+    end
+
+    test 'a live callback with a stray dialled-call key drops it' do
+      live = { 'knot' => 'a1', 'state' => 'missed', 'onMissed' => 'callback', 'attempts' => ['call-ab12-1'],
+               'dialled' => true, 'connecting' => { 'id' => 'x' }, 'direction' => 'outgoing', 'storyDone' => true }
+      @game.send(:merge_phone_state!, { 'dev' => { 'history' => [], 'pendingCall' => { 'live' => live } } })
+      rec = @game.player_state.dig('phoneState', 'dev', 'pendingCall', 'live')
+      assert_equal 'a1', rec['knot']
+      assert_equal ['call-ab12-1'], rec['attempts']
+      %w[dialled connecting direction storyDone].each { |k| refute rec.key?(k), "kept #{k}" }
+    end
   end
 end

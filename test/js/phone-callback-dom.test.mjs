@@ -82,7 +82,10 @@ test('the button dials the callback: a callback outgoing call on its knot with c
         assert.ok(w.ringer.callbackFor('caller'), 'kept until the connect');
         w.ringer.outgoingConnected('caller', p.ringerCall.id);
         assert.equal(w.ringer.callbackFor('caller'), null);
-        assert.equal(w.nm.getNPC('caller').pendingCall, null);
+        const inFlight = w.nm.getNPC('caller').pendingCall.live;
+        assert.equal(inFlight.state, 'missed', 'the connected callback stays saved until it finishes');
+        assert.equal(inFlight.knot, 'ring_call');
+        assert.ok(inFlight.attempts.includes(p.ringerCall.id));
         const answered = w.dispatcher.emitted.find(([n]) => n === 'phone_call_answered:caller');
         assert.equal(answered[1].callback, true);
         assert.equal(answered[1].knot, 'ring_call');
@@ -90,6 +93,7 @@ test('the button dials the callback: a callback outgoing call on its knot with c
         w.fw.currentMinigame._endedByCall = true;
         w.fw.endMinigame(true);
         await w.advance(100);
+        assert.equal(w.nm.getNPC('caller').pendingCall, null, 'spent once the call ends');
         assert.equal(w.ringer.callButtonFor('caller', openPhone(w)), null);
     } finally { w.restore(); }
 });
