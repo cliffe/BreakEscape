@@ -137,11 +137,8 @@ function readerRefusalAlert(serverResponse, lockable, { line, title, networkLine
         return;
     }
     const scopeLine = lockScopeRefusalLine(serverResponse.error);
-    if (scopeLine) {
-        window.gameAlert(appendLockedHint(scopeLine, lockable), 'warning', '', lockedHintDuration(lockable, 3000, scopeLine));
-        return;
-    }
-    window.gameAlert(appendLockedHint(line, lockable), 'error', title, lockedHintDuration(lockable, 4000, line));
+    const text = scopeLine || line;
+    window.gameAlert(appendLockedHint(text, lockable), scopeLine ? 'warning' : 'error', scopeLine ? '' : title, lockedHintDuration(lockable, scopeLine ? 3000 : 4000, text));
 }
 
 // S8c: a lock with a second step. The starters and readers hold back their success wording for it,

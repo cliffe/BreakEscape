@@ -253,11 +253,13 @@ test('biometric: the unlocked toast only on a gated success; none on a cancel; u
     assert.ok(!opened(o));
 
     reset({ answer: success() });
+    // Ungated: the reader (stubbed here) holds its toast while the server is asked, so the unlock
+    // system says it on the yes (rfid-bt-bio-server-first.test.mjs)
     o = object({ lockType: 'biometric', requires: 'priya' });
     handleUnlock(o, 'object');
     globalThis.__cb.biometric();
     await settle();
-    assert.deepEqual(alerts, []);
+    assert.deepEqual(successTexts(), ['You unlocked the object.']);
     assert.ok(opened(o));
 });
 
@@ -287,13 +289,13 @@ test('bluetooth (gated): the alert waits for success; a cancel shows none', asyn
     assert.ok(!opened(o));
 });
 
-test('bluetooth (ungated): the alert is raised at once, as before', async () => {
+test('bluetooth (ungated): the alert waits for the server like the gated one (rfid-bt-bio-server-first.test.mjs)', async () => {
     reset({ answer: success(), ...btWorld() });
     window.gameState = { bluetoothDevices: [{ mac: 'AA:BB', name: 'Tag', signalStrength: -40 }] };
     const o = bluetoothObject();
     handleUnlock(o, 'object');
-    assert.equal(successTexts().length, 1, 'before the answer');
     await settle();
+    assert.equal(successTexts().length, 1);
     assert.ok(opened(o));
 });
 
