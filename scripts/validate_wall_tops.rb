@@ -3,7 +3,8 @@
 # Wall tops (EH2 slice A1 adds the key checks; slice B adds the door-topper and curtain lints).
 # One entry point, check_wall_tops, called by scripts/validate_scenario.rb. The schema accepts only the
 # seven materials; this warns when the tint is not #rrggbb (the engine ignores it) and when a material
-# is not one the engine draws (it falls back to oak).
+# is not one the engine draws (it falls back to oak). The material warning cannot fire on a scenario that
+# passes the schema (its enum already errors); it is there for runs that skip the schema.
 WALL_TOP_MATERIALS = %w[stone brick oak plank plaster rock iron].freeze
 WALL_TOP_TINT_RE = /\A#[0-9a-f]{6}\z/i
 

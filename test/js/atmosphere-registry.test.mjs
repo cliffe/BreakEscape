@@ -289,7 +289,7 @@ test('governor ignores the settle window after a room entry', () => {
 
 test('a governor drop lowers the effective level but never the player choice', () => {
     const log = newLog();
-    const w = world({ scenario: { atmosphere: { dust: true } }, governor: { warmupFrames: 2, windowMs: 200, settleMs: 0 } });
+    const w = world({ scenario: { atmosphere: { dust: true } }, governor: { warmupFrames: 2, windowMs: 200, settleMs: 0, warmupSettleMs: 0 } });
     w.reg.registerEffect('dust', fakeEffect(log));
     let t = 1000;
     const frame = (d) => { t += d; w.clock += d; w.reg.update(t, d); };
@@ -300,4 +300,156 @@ test('a governor drop lowers the effective level but never the player choice', (
     assert.equal(w.reg.roomsOf('dust').length, 0);
     w.reg.setLevel('off'); w.reg.setLevel('full');
     assert.equal(w.reg.autoLevel, 'full', 'a deliberate choice clears the cap');
+});
+
+/** A world whose governor has capped the level (to off, after two drops), ready for the player to answer it. */
+function cappedWorld(scenario = { atmosphere: { dust: true } }) {
+    const log = newLog();
+    const w = world({ scenario, governor: { warmupFrames: 2, windowMs: 200, settleMs: 0, warmupSettleMs: 0, checkMs: 50 } });
+    w.reg.registerEffect('dust', fakeEffect(log));
+    let t = 1000;
+    const frame = (d) => { t += d; w.clock += d; w.reg.update(t, d); };
+    frame(16); frame(16);
+    for (let i = 0; i < 80 && w.reg.autoLevel !== 'off'; i++) frame(50);
+    return { w, log };
+}
+
+test('the player beats the governor: capped to off, picking Reduced gives Reduced', () => {
+    const { w } = cappedWorld();
+    assert.equal(w.reg.autoLevel, 'off');
+    assert.equal(w.reg.effectiveLevel(), 'off');
+    w.reg.setLevel('reduced');
+    assert.equal(w.reg.autoLevel, 'full');
+    assert.equal(w.reg.effectiveLevel(), 'reduced');
+});
+
+test('the player beats the governor: choosing the value already set (Full) still lifts the cap, and so does Reset', () => {
+    const a = cappedWorld();
+    assert.equal(a.w.reg.level, 'full');
+    a.w.reg.setLevel('full');                      // the select shows Full already: no change event, so the call is the same value
+    assert.equal(a.w.reg.effectiveLevel(), 'full');
+    const b = cappedWorld();
+    b.w.reg.applySettings({ atmosphereLevel: 'full', atmosphereOff: [] });   // Reset with the level unchanged: applySettings alone cannot tell
+    b.w.reg.clearAutoCap();                         // what Reset and the "Turn back up" button call
+    assert.equal(b.w.reg.autoLevel, 'full');
+    assert.equal(b.w.reg.effectiveLevel(), 'full');
+    tick(b.w.reg, 5000);
+    assert.equal(b.w.reg.roomsOf('dust').length, 1, 'effects build again');
+});
+
+test('an unrelated settings event does not lift the governor cap', () => {
+    const { w } = cappedWorld();
+    w.reg.applySettings({ atmosphereLevel: 'full', atmosphereOff: [] });
+    assert.equal(w.reg.autoLevel, 'off');
+});
+
+test('applySettings batches a change into one onChange call', () => {
+    const w = world({ scenario: { atmosphere: { dust: true } } });
+    let calls = 0;
+    w.reg.onChange(() => { calls++; });
+    w.reg.applySettings({ atmosphereLevel: 'reduced', atmosphereOff: ['dust'] });
+    assert.equal(calls, 1);
+    w.reg.applySettings({ atmosphereLevel: 'reduced', atmosphereOff: ['dust'] });
+    assert.equal(calls, 1, 'nothing changed: no call');
+});
+
+test('a room whose lighting.atmosphere is false is off for every effect, in the real module', () => {
+    const sc = {
+        atmosphere: { probe: true, dust: { count: 8 }, vignette: true },
+        rooms: { a: {}, b: { lighting: { atmosphere: false } }, c: { lighting: { atmosphere: true } } },
+    };
+    assert.equal(effectConfig('probe', sc, 'b'), null);
+    assert.equal(effectConfig('dust', sc, 'b'), null);
+    assert.deepEqual(effectConfig('dust', sc, 'c'), { count: 8 }, 'true leaves the top level as it is');
+    const log = newLog();
+    const w = world({ scenario: sc, visible: ['a', 'b', 'c'] });
+    w.reg.registerEffect('probe', fakeEffect(log));
+    w.reg.registerEffect('dust', fakeEffect(newLog()));
+    tick(w.reg);
+    assert.deepEqual(w.reg.roomsOf('probe').sort(), ['a', 'c']);
+    assert.deepEqual(w.reg.roomsOf('dust').sort(), ['a', 'c']);
+    assert.deepEqual(w.reg.listEffects(sc).map(e => e.id).sort(), ['dust', 'probe'], 'still configured in other rooms');
+    assert.deepEqual(w.reg.listEffects({ atmosphere: { dust: true }, rooms: { a: { lighting: { atmosphere: false } } } }).map(e => e.id), ['dust']);
+    assert.deepEqual(w.reg.listEffects({ rooms: { a: { lighting: { atmosphere: false } } } }).map(e => e.id), [], 'a room that is off configures nothing');
+});
+
+test('listEffects(null) lists nothing before a scenario loads, and the test marker is never listed unasked', () => {
+    const w = world({ scenario: {} });
+    w.reg.registerEffect('dust', fakeEffect(newLog()));
+    w.reg.registerEffect('probe', fakeEffect(newLog()));
+    assert.deepEqual(w.reg.listEffects(null), []);
+    assert.deepEqual(w.reg.listEffects().map(e => e.id), ['dust']);
+    assert.deepEqual(w.reg.listEffects({ atmosphere: { probe: true } }).map(e => e.id), ['probe']);
+});
+
+test('governor: the median is worked out on a 0.5 s check, not every frame, and nothing is kept per frame', () => {
+    let medians = 0;
+    const g = createGovernor({ warmupFrames: 5, settleMs: 0, warmupSettleMs: 0, median: (buf, n) => { medians++; const v = Array.from(buf.subarray(0, n)).sort((a, b) => a - b); return v[n >> 1]; } });
+    let t = 0;
+    const frames = 10000;
+    for (let i = 0; i < frames; i++) { t += 16; g.sample(16, t); }
+    assert.ok(medians <= frames / 15, `median ran ${medians} times in ${frames} frames`);
+    assert.ok(medians > 100, 'but it does run');
+});
+
+test('governor: a 200 ms spike during the warm-up settle window does not move the baseline', () => {
+    const g = createGovernor({ warmupFrames: 6, warmupSettleMs: 1500, settleMs: 0 });
+    g.noteRoomEntry(0);
+    g.sample(200, 100); g.sample(200, 300);          // start-room build and asset decode: inside the settle window, ignored
+    let t = 1500;
+    for (let i = 0; i < 6; i++) { t += 16; g.sample(16, t); }
+    assert.equal(g.baseline, 16);
+});
+
+test('no leaks across 50 room changes: builds minus destroys is what is live, and off removes every texture', () => {
+    const w = world({ scenario: { atmosphere: { dust: true } } });
+    const made = new Set();
+    w.reg.registerEffect('dust', {
+        build: (roomId, cfg, ctx) => {
+            const key = ctx.trackTexture(`tex_${roomId}_${made.size}`);
+            made.add(key); w.textures.add(key);
+            ctx.track({ destroy() {} });
+            return {};
+        },
+    });
+    const ids = ['a', 'b', 'c'];
+    let t = 1000;
+    for (let i = 0; i < 50; i++) {
+        const shown = [ids[i % 3], ids[(i + 1) % 3]].slice(0, 1 + (i % 2));
+        w.reg.update(t += 40, TICK_MS + 1, shown);
+        const s = w.reg.stats();
+        assert.equal(s.builds - s.destroys, w.reg.activeCount());
+        assert.ok(w.reg.activeCount() <= shown.length, `active ${w.reg.activeCount()} over visible ${shown.length}`);
+        assert.equal(w.textures.size, w.reg.activeCount(), 'one texture per live instance');
+    }
+    w.reg.setLevel('off');
+    assert.equal(w.reg.activeCount(), 0);
+    assert.equal(w.textures.size, 0, 'every tracked texture removed');
+});
+
+test('a quiet 30 Hz tick with the same visible set builds and destroys nothing', () => {
+    const log = newLog();
+    const w = world({ scenario: { atmosphere: { dust: true } }, visible: ['a', 'b'] });
+    w.reg.registerEffect('dust', fakeEffect(log));
+    tick(w.reg);
+    const base = w.reg.stats();
+    for (let i = 0; i < 20; i++) tick(w.reg, 2000 + i * 40);
+    const s = w.reg.stats();
+    assert.equal(s.builds, base.builds);
+    assert.equal(s.destroys, base.destroys);
+    assert.ok(log.updates > 20, 'effects still update each tick');
+});
+
+test('tickers: enabled(scenario) gates them per scenario object; no enabled means always', () => {
+    const w = world({ scenario: {} });
+    let polls = 0, plain = 0, gated = 0, visibleWalks = 0;
+    w.reg.registerTicker('plain', { everyMs: 20, update: () => { plain++; } });
+    w.reg.registerTicker('gated', { everyMs: 20, enabled: () => { polls++; return false; }, update: () => { gated++; visibleWalks++; } });
+    for (let i = 0; i < 10; i++) w.reg.update(1000 + i * 20, 20);
+    assert.equal(plain, 10);
+    assert.equal(gated, 0);
+    assert.equal(polls, 1, 'answered once for this scenario object');
+    w.scenario = { rooms: {} };
+    w.reg.update(2000, 20);
+    assert.equal(polls, 2);
 });

@@ -14,7 +14,7 @@
  */
 import { registry, GATED_EXISTING } from './registry.js';
 import { getDisplaySettings } from '../../ui/display-settings.js';
-import { animKey } from '../prop-animations.js';
+import { animKey, PROP_ANIMATIONS } from '../prop-animations.js';
 import './shadows.js';
 import './vignette.js';
 import './falloff.js';
@@ -28,8 +28,11 @@ import './probe.js';
 
 const activeScene = () => window.game?.scene?.getScenes?.(true)?.[0] || window.game?.scene?.scenes?.[0] || null;
 
-/** Pause or resume every flame animation in the loaded rooms. Pause holds the current frame. */
-export function setFlamesRunning(run, rooms = window.rooms) {
+/**
+ * Pause or resume every flame animation in the loaded rooms. Pause holds the current frame. A sprite set up
+ * while flames were off starts on a random frame (as applyPropAnimation does), so the candles are not in step.
+ */
+export function setFlamesRunning(run, rooms = window.rooms, random = Math.random) {
     for (const room of Object.values(rooms || {})) {
         for (const sprite of Object.values(room?.objects || {})) {
             const base = sprite?._animBaseKey;
@@ -38,7 +41,10 @@ export function setFlamesRunning(run, rooms = window.rooms) {
             try {
                 if (!run) { if (anims.isPlaying) anims.pause(); continue; }
                 if (anims.isPaused) anims.resume();
-                else if (!anims.isPlaying && sprite.scene?.anims?.exists?.(animKey(base))) anims.play(animKey(base));
+                else if (!anims.isPlaying && sprite.scene?.anims?.exists?.(animKey(base))) {
+                    const frames = PROP_ANIMATIONS[base]?.frames || 1;
+                    anims.play({ key: animKey(base), startFrame: Math.floor(random() * frames) % frames });
+                }
             } catch (e) { /* sprite destroyed mid-walk */ }
         }
     }
@@ -76,9 +82,10 @@ registry.onChange(() => {
     window.dispatchEvent(new CustomEvent('be:atmosphere-changed'));
 });
 
+// applySettings batches a change into one onChange (the gates and be:atmosphere-changed run once); an event that
+// changes nothing here (HUD size, theme) runs nothing.
 window.addEventListener('be:display-settings-changed', (e) => {
     registry.applySettings(e.detail || getDisplaySettings());
-    applyExistingGates();
 });
 
 window.atmosphere = registry;

@@ -201,6 +201,13 @@ export class GameMenu {
             <button type="button" class="game-menu-reset">Reset to defaults</button>
         `;
         this._renderAtmosphereRows(page, s);
+        // The game lowers the level itself when it runs slowly (be:atmosphere-changed): keep the note live while this page is open
+        if (this._onAtmosphereChanged) window.removeEventListener('be:atmosphere-changed', this._onAtmosphereChanged);
+        this._onAtmosphereChanged = () => {
+            if (this.page !== 'display') { window.removeEventListener('be:atmosphere-changed', this._onAtmosphereChanged); return; }
+            this._syncAtmosphereRows();
+        };
+        window.addEventListener('be:atmosphere-changed', this._onAtmosphereChanged);
         page.querySelectorAll('input[data-setting="storyMode"]').forEach(box => {
             box.addEventListener('change', () => updateDisplaySettings({ storyMode: box.checked }));
         });
@@ -211,33 +218,36 @@ export class GameMenu {
                     : (key === 'healthStyle' || key === 'atmosphereLevel') ? sel.value
                     : parseInt(sel.value, 10);
                 updateDisplaySettings({ [key]: value });
-                if (key === 'atmosphereLevel') this._renderAtmosphereRows(page, getDisplaySettings());
+                if (key === 'atmosphereLevel') this._syncAtmosphereRows();
             });
         });
         page.querySelector('.game-menu-reset').addEventListener('click', () => {
             updateDisplaySettings({ ...DEFAULTS, atmosphereOff: [] });
+            window.atmosphere?.clearAutoCap?.();   // Reset is the player's word: it lifts the game's own cap too
             this._renderDisplay();
         });
     }
 
-    /** One checkbox per effect this scenario configures (window.atmosphere.listEffects), plus a note when the game has lowered the level. */
+    /**
+     * One checkbox per effect this scenario configures (window.atmosphere.listEffects; none before a scenario has loaded),
+     * plus a note slot that _syncAtmosphereRows keeps current.
+     */
     _renderAtmosphereRows(page, s) {
         const host = page.querySelector('.game-menu-atmosphere-rows');
         if (!host) return;
         host.textContent = '';
         const atmo = window.atmosphere;
-        const rows = atmo?.listEffects?.(window.gameScenario) || [];
+        const rows = atmo?.listEffects?.(window.gameScenario ?? null) || [];
         // The level select stays: it also gates the scenario's existing fog, shimmer, flames and colour grade.
-        if (atmo?.autoLevel && atmo.autoLevel !== 'full') {
-            const note = document.createElement('p');
-            note.className = 'game-menu-note';
-            note.textContent = 'Reduced automatically to keep the game smooth.';
-            host.appendChild(note);
-        }
+        this._atmoNotes = document.createElement('div');
+        this._atmoLabels = [];
+        host.appendChild(this._atmoNotes);
         const off = new Set(s.atmosphereOff || []);
         for (const row of rows) {
             const label = document.createElement('label');
             label.className = 'game-menu-field game-menu-atmosphere-row';
+            label.dataset.cheap = row.cheap ? '1' : '';
+            this._atmoLabels.push(label);
             const span = document.createElement('span');
             span.textContent = row.label;
             const box = document.createElement('input');
@@ -251,6 +261,43 @@ export class GameMenu {
             });
             label.append(span, box);
             host.appendChild(label);
+        }
+        this._syncAtmosphereRows();
+    }
+
+    /** Redraw the notes and dim the switches that do nothing at the level that applies now (no rebuild: focus stays put). */
+    _syncAtmosphereRows() {
+        const notes = this._atmoNotes;
+        if (!notes) return;
+        notes.textContent = '';
+        const atmo = window.atmosphere;
+        const level = atmo?.effectiveLevel?.() ?? 'full';
+        const auto = atmo?.autoLevel;
+        if (auto && auto !== 'full') {
+            const note = document.createElement('p');
+            note.className = 'game-menu-note';
+            note.textContent = `Lowered to ${auto === 'off' ? 'Off' : 'Reduced'} automatically to keep the game smooth.`;
+            const turnUp = document.createElement('button');
+            turnUp.type = 'button';
+            turnUp.className = 'game-menu-atmosphere-turn-up';
+            turnUp.textContent = 'Turn back up';
+            turnUp.addEventListener('click', () => atmo.clearAutoCap?.());
+            note.appendChild(turnUp);
+            notes.appendChild(note);
+        }
+        let dimmed = 0;
+        for (const label of this._atmoLabels || []) {
+            const idle = level === 'off' || (level === 'reduced' && !label.dataset.cheap);
+            label.className = 'game-menu-field game-menu-atmosphere-row' + (idle ? ' is-dimmed' : '');
+            if (idle) dimmed++;
+        }
+        if (dimmed) {
+            const why = document.createElement('p');
+            why.className = 'game-menu-note';
+            why.textContent = level === 'off'
+                ? 'Off: effects are switched off above, so these switches do nothing.'
+                : 'Reduced: only the light effects run, so the dimmed switches do nothing.';
+            notes.appendChild(why);
         }
     }
 

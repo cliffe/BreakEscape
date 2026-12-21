@@ -22,7 +22,13 @@
     },
     {
       "id": "yard_b",
-      "label": "Yard B (outdoor, atmosphere switched off for this room)",
+      "label": "Yard B (outdoor, effects on with its own dust; open to Yard A and Yard C)",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "yard_c",
+      "label": "Yard C (outdoor, atmosphere switched off for this room)",
       "kind": "room",
       "optional": false
     }
@@ -41,6 +47,11 @@
     {
       "from": "yard_a",
       "to": "yard_b",
+      "soft": false
+    },
+    {
+      "from": "yard_b",
+      "to": "yard_c",
       "soft": false
     }
   ]

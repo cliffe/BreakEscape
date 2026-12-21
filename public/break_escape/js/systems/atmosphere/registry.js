@@ -9,7 +9,8 @@
  * Off means nothing runs. A scenario with no `atmosphere` key, or a player level of "off", leaves no
  * room_entered listener, no effect instance, no texture and no update work: update() returns at once.
  * Tickers (registerTicker) are the one exception, since they are not effects (the candle-snuff check is one);
- * they run whatever the level, and each one throttles itself.
+ * they run whatever the level, each one throttles itself, and one that gives an `enabled(scenario)` check
+ * costs nothing in a scenario that answers false.
  *
  * An effect is { label, cheap, build(roomId, cfg, ctx) -> state, update(time, dt, rooms), destroy(roomId, state, ctx) }.
  * `rooms` is a Map(roomId -> { state, ctx }) of the effect's live instances. ctx.track(sprite) and
@@ -25,7 +26,9 @@
  * Scenario shape (see scenario-schema.json definitions.atmosphere):
  *   top level  "atmosphere": { "dust": { ... }, "vignette": true }
  *   per room   lighting.atmosphere: { "dust": false, "vignette": { "strength": 0.5 } }   (false off, object merges)
- * Player setting: level 'full' | 'reduced' | 'off', plus a list of effect ids switched off. It always wins.
+ *   per room   lighting.atmosphere: false switches every effect off in that room
+ * Player setting: level 'full' | 'reduced' | 'off', plus a list of effect ids switched off. It always wins,
+ * over the frame-time governor too: setLevel (even to the value already set) and clearAutoCap lift its cap.
  *   reduced = effects registered cheap only; off = none. prefers-reduced-motion caps the level at reduced.
  */
 import { ATMOSPHERE_KEYS } from './keys.js';
@@ -49,12 +52,14 @@ const isObj = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
 
 /**
  * The effect's config for a room, or null when it is not switched on by the scenario. Pure.
- * Top level true or an object turns it on everywhere; a room's lighting.atmosphere entry false turns it off
- * there, true turns it on there, and an object merges over the top level (or stands alone).
+ * Top level true or an object turns it on everywhere. In a room, lighting.atmosphere: false switches every
+ * effect off there, true leaves the top level as it is, and an object's entries merge over the top level
+ * (false off, true on, an object merged; an effect it does not name keeps the top level).
  */
 export function effectConfig(id, scenario, roomId) {
     const top = isObj(scenario?.atmosphere) ? scenario.atmosphere[id] : undefined;
     const roomBlock = scenario?.rooms?.[roomId]?.lighting?.atmosphere;
+    if (roomBlock === false) return null;   // the whole room is switched off; true falls through (top level as is)
     const own = isObj(roomBlock) ? roomBlock[id] : undefined;
     if (own === false) return null;
     const topOn = top === true || isObj(top);
@@ -75,44 +80,61 @@ export function scenarioOptsIn(scenario) {
  * Frame-time governor. Holds the first build for `warmupFrames` frames to record a baseline median frame time
  * with no effects, then keeps a `windowMs` median. It suggests a lower level when (median minus baseline) is
  * over `overMs` AND the median is over `slowMs`, so a laptop that already runs at 30 fps with effects off is
- * left alone. It ignores `settleMs` after each room entry (builds cost a frame or two). Pure; no timers.
+ * left alone. It ignores `settleMs` after each room entry (builds cost a frame or two). The baseline warm-up
+ * starts only after `warmupSettleMs` from the first noteRoomEntry, so the start room's build and asset decode
+ * spikes stay out of it. Nothing is allocated per frame: samples sit in preallocated rings, and the median is
+ * worked out at most every `checkMs` (default 500 ms), not every frame. Pure; no timers.
+ * `median(buf, n)` can be injected (tests count its calls).
  */
-export function createGovernor({ warmupFrames = 60, windowMs = 3000, settleMs = 5000, overMs = 6, slowMs = 22 } = {}) {
+const RING = 1024;                       // samples kept; 3 s at 240 Hz fits, and a faster clock only loses the oldest
+
+function medianOf(buf, n) {
+    if (!n) return 0;
+    const v = buf.subarray(0, n);
+    v.sort();                            // typed arrays sort numerically
+    return v[n >> 1];
+}
+
+export function createGovernor({ warmupFrames = 60, windowMs = 3000, settleMs = 5000, warmupSettleMs = 1500, overMs = 6, slowMs = 22, checkMs = 500, median = medianOf } = {}) {
+    const every = Math.min(checkMs, windowMs / 2);
+    const times = new Float64Array(RING);
+    const deltas = new Float64Array(RING);
+    const scratch = new Float64Array(Math.max(RING, warmupFrames));
+    let head = 0;
+    let count = 0;
     let frames = 0;
-    let baseSamples = [];
     let baseline = null;
-    let window_ = [];
     let settleUntil = 0;
-    const median = (list) => {
-        if (!list.length) return 0;
-        const s = list.slice().sort((a, b) => a - b);
-        return s[s.length >> 1];
-    };
+    let nextCheck = 0;
+    const clearWindow = () => { head = 0; count = 0; nextCheck = 0; };
     return {
         get warming() { return baseline === null && warmupFrames > 0; },
         get baseline() { return baseline; },
-        /** Record one frame. Returns 'reduced' or 'off' when the level should drop a step, else null. */
+        /** Record one frame. Returns 'drop' when the level should go down a step, else null. */
         sample(delta, now) {
             if (!(delta > 0)) return null;
+            if (now < settleUntil) { clearWindow(); return null; }
             if (baseline === null) {
                 if (warmupFrames > 0) {
-                    baseSamples.push(delta);
+                    scratch[frames] = delta;
                     if (++frames < warmupFrames) return null;
-                    baseline = median(baseSamples);
+                    baseline = median(scratch, frames);
                 } else {
                     baseline = 0;
                 }
-                baseSamples = [];
             }
-            if (now < settleUntil) { window_.length = 0; return null; }
-            window_.push({ t: now, d: delta });
-            while (window_.length && now - window_[0].t > windowMs) window_.shift();
-            if (!window_.length || now - window_[0].t < windowMs * 0.9) return null;
-            const on = median(window_.map(w => w.d));
-            if (on - baseline > overMs && on > slowMs) { window_.length = 0; return 'drop'; }
+            if (count === RING) { head = (head + 1) % RING; count--; }
+            const at = (head + count) % RING;
+            times[at] = now; deltas[at] = delta; count++;
+            while (count && now - times[head] > windowMs) { head = (head + 1) % RING; count--; }
+            if (!count || now - times[head] < windowMs * 0.9 || now < nextCheck) return null;
+            nextCheck = now + every;
+            for (let i = 0; i < count; i++) scratch[i] = deltas[(head + i) % RING];
+            const on = median(scratch, count);
+            if (on - baseline > overMs && on > slowMs) { clearWindow(); return 'drop'; }
             return null;
         },
-        noteRoomEntry(now) { settleUntil = now + settleMs; window_.length = 0; },
+        noteRoomEntry(now) { settleUntil = now + (baseline === null ? warmupSettleMs : settleMs); clearWindow(); },
     };
 }
 
@@ -120,6 +142,13 @@ const openSidesSeen = new WeakMap();
 
 function defaultDeps() {
     const w = typeof window !== 'undefined' ? window : {};
+    let motionQuery;                     // made once: the per-frame check reads .matches and allocates nothing
+    const motion = () => {
+        if (motionQuery === undefined) {
+            try { motionQuery = w.matchMedia?.('(prefers-reduced-motion: reduce)') || null; } catch (e) { motionQuery = null; }
+        }
+        return motionQuery;
+    };
     return {
         getScenario: () => w.gameScenario,
         getScene: () => w.game?.scene?.getScenes?.(true)?.[0] || w.game?.scene?.scenes?.[0] || null,
@@ -137,7 +166,7 @@ function defaultDeps() {
             return openSidesSeen.get(sc) ? w.outdoorRooms.joinsOf(id).map(j => j.to) : [];
         },
         dispatcher: () => w.eventDispatcher,
-        reducedMotion: () => { try { return w.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches === true; } catch (e) { return false; } },
+        reducedMotion: () => motion()?.matches === true,
         now: () => (typeof performance !== 'undefined' ? performance.now() : Date.now()),
         onChange: null,
     };
@@ -160,7 +189,14 @@ export function createRegistry(options = {}) {
     let lastScenario = null;
     let lastOpt = false;
     let lastVisible = new Set();
+    let scratchVisible = new Set();       // filled by visibleRoomIds each tick, then swapped with lastVisible when it differs
+    const mateScratch = [];
     let building = null;                  // the ctx of the instance being built (counts toward the sprite cap)
+    let effectList = [];                  // effects in registration order (no iterator per tick)
+    const cfgCache = new Map();           // effect id -> Map(room id -> config or null), for cfgFor's scenario
+    let cfgFor = null;
+    let frameArg = null;                  // this frame's visibleRooms argument, for the persistent getVisible below
+    let frameVisible = null;
 
     const minLevel = (a, b) => (LEVELS.indexOf(a) <= LEVELS.indexOf(b) ? a : b);
     const isCheap = (id) => effects.get(id)?.cheap ?? KEY_TABLE.get(id)?.cheap ?? false;
@@ -179,9 +215,18 @@ export function createRegistry(options = {}) {
         return l === 'full' || isCheap(id);
     }
 
+    /** effectConfig, remembered per (effect, room) for one scenario object, so the 30 Hz pass spreads no new objects. */
+    function configFor(id, scenario, roomId) {
+        if (scenario !== cfgFor) { cfgCache.clear(); cfgFor = scenario; }
+        let byRoom = cfgCache.get(id);
+        if (!byRoom) { byRoom = new Map(); cfgCache.set(id, byRoom); }
+        if (!byRoom.has(roomId)) byRoom.set(roomId, effectConfig(id, scenario, roomId));
+        return byRoom.get(roomId);
+    }
+
     /** Is the effect on for this room right now: scenario config present, and the player's setting allows it. */
     function effectOn(id, scenario, roomId) {
-        return effectConfig(id, scenario, roomId) !== null && levelAllows(id);
+        return configFor(id, scenario, roomId) !== null && levelAllows(id);
     }
 
     function registerEffect(id, def = {}) {
@@ -194,25 +239,36 @@ export function createRegistry(options = {}) {
             update: typeof def.update === 'function' ? def.update : null,
             destroy: typeof def.destroy === 'function' ? def.destroy : null,
         });
+        effectList = [...effects.values()];
+        dirty = true;
     }
 
     /**
      * The effects Settings can show: those with a build function (so no dead switches), and, when a scenario is
-     * given, only those it configures at the top level or in some room.
+     * given (null before one has loaded: nothing is listed), only those it configures at the top level or in some
+     * room. The test marker (probe) is listed only when the scenario sets it.
      */
     function listEffects(scenario) {
         return [...effects.values()]
             .filter(e => e.build)
             .filter(e => {
-                if (scenario === undefined) return true;
+                if (scenario === undefined) return e.id !== 'probe';
                 if (isObj(scenario?.atmosphere) && (scenario.atmosphere[e.id] === true || isObj(scenario.atmosphere[e.id]))) return true;
                 return Object.keys(scenario?.rooms || {}).some(r => effectConfig(e.id, scenario, r) !== null);
             })
             .map(e => ({ id: e.id, label: e.label, cheap: e.cheap }));
     }
 
+    /**
+     * A ticker is work that is not an effect (the candle-snuff check). `enabled(scenario)` says whether this scenario
+     * needs it at all; the answer is kept per scenario object, and a ticker that is not enabled costs one comparison
+     * a frame (no accumulator, no visible-room walk). Leave `enabled` out and it runs everywhere.
+     */
     function registerTicker(id, def) {
-        tickers.set(id, { everyMs: def.everyMs ?? 100, update: def.update, acc: 0 });
+        tickers.set(id, {
+            everyMs: def.everyMs ?? 100, update: def.update, acc: 0,
+            enabled: typeof def.enabled === 'function' ? def.enabled : null, enabledFor: undefined, enabledValue: true,
+        });
     }
 
     function spriteCount(roomId) {
@@ -292,7 +348,7 @@ export function createRegistry(options = {}) {
     function destroyAll() {
         for (const [effectId, byRoom] of [...instances]) for (const roomId of [...byRoom.keys()]) destroyInstance(effectId, roomId);
         failed.clear();
-        lastVisible = new Set();
+        lastVisible.clear();
         acc = 0;
     }
 
@@ -316,6 +372,8 @@ export function createRegistry(options = {}) {
         if (scenario !== lastScenario) {
             if (instances.size) destroyAll();   // a new game: the old rooms and their sprites are gone
             lastScenario = scenario; lastOpt = scenarioOptsIn(scenario); dirty = true;
+            // The governor's baseline warm-up starts a moment after the game's first frames with effects on
+            if (lastOpt) governor.noteRoomEntry(deps.now());
         }
         return lastOpt && effectiveLevel() !== 'off';
     }
@@ -325,12 +383,13 @@ export function createRegistry(options = {}) {
      * LEAVE_MARGIN px of slack, so a room on the edge does not rebuild every few frames), the room the player
      * is in, and the open-join mates of all of those.
      */
-    function visibleRoomIds() {
+    function computeVisible() {
         const rooms = deps.getRooms();
-        const set = new Set();
+        const set = scratchVisible;
+        set.clear();
         if (!rooms) return set;
         const view = deps.getView();
-        for (const id of Object.keys(rooms)) {
+        for (const id in rooms) {
             const r = rooms[id];
             if (!r?.map || !r.position || deps.isDormant(id)) continue;
             if (!view) continue;
@@ -341,12 +400,25 @@ export function createRegistry(options = {}) {
         }
         const here = deps.getCurrentRoom();
         if (here && rooms[here]?.map) set.add(here);
-        for (const id of [...set]) {
-            let mates = [];
-            try { mates = deps.joinMates(id) || []; } catch (e) { mates = []; }
+        // Mates of the rooms found so far (not mates of mates); the list is reused
+        mateScratch.length = 0;
+        for (const id of set) mateScratch.push(id);
+        for (let i = 0; i < mateScratch.length; i++) {
+            let mates = null;
+            try { mates = deps.joinMates(mateScratch[i]); } catch (e) { mates = null; }
+            if (!mates) continue;
             for (const mate of mates) if (rooms[mate]?.map && !deps.isDormant(mate)) set.add(mate);
         }
         return set;
+    }
+
+    /** A fresh Set of the rooms effects should exist in now (callers may keep it). */
+    function visibleRoomIds() { return new Set(computeVisible()); }
+
+    function sameRooms(a, b) {
+        if (a.size !== b.size) return false;
+        for (const id of a) if (!b.has(id)) return false;
+        return true;
     }
 
     function reconcile(visible, scenario) {
@@ -355,25 +427,37 @@ export function createRegistry(options = {}) {
                 if (!visible.has(roomId) || !effectOn(effectId, scenario, roomId)) destroyInstance(effectId, roomId);
             }
         }
-        for (const effect of effects.values()) {
+        for (const effect of effectList) {
             if (!effect.build) continue;
             for (const roomId of visible) {
                 if (instances.get(effect.id)?.has(roomId) || failed.has(`${effect.id}:${roomId}`)) continue;
-                const cfg = effectConfig(effect.id, scenario, roomId);
+                const cfg = configFor(effect.id, scenario, roomId);
                 if (cfg === null || !levelAllows(effect.id)) continue;
                 build(effect, roomId, cfg);
             }
         }
-        lastVisible = visible;
     }
 
-    function runTickers(time, delta, visibleRooms) {
+    const getVisible = () => frameVisible || (frameVisible = Array.isArray(frameArg)
+        ? frameArg.map(r => (typeof r === 'string' ? r : r?.roomId)).filter(Boolean) : [...computeVisible()]);
+
+    function tickerEnabled(t, scenario) {
+        if (!t.enabled) return true;
+        if (t.enabledFor !== scenario) {
+            t.enabledFor = scenario;
+            try { t.enabledValue = t.enabled(scenario) !== false; } catch (e) { t.enabledValue = false; }
+        }
+        return t.enabledValue;
+    }
+
+    function runTickers(time, delta, scenario) {
         for (const t of tickers.values()) {
+            if (!tickerEnabled(t, scenario)) continue;
             t.acc += delta;
             if (t.acc < t.everyMs) continue;
             const dt = t.acc;
             t.acc = 0;
-            try { t.update(time, dt, visibleRooms()); } catch (e) { console.warn('atmosphere ticker threw', e); }
+            try { t.update(time, dt, getVisible()); } catch (e) { console.warn('atmosphere ticker threw', e); }
             stats.tickerRuns++;
         }
     }
@@ -387,10 +471,9 @@ export function createRegistry(options = {}) {
     /** The per-frame hook. Cheap to call: with the scenario off or the level off and no tickers, it is one comparison. */
     function update(time, delta, visibleRooms) {
         const scenario = deps.getScenario();
-        let visibleCache = null;
-        const getVisible = () => visibleCache || (visibleCache = Array.isArray(visibleRooms)
-            ? visibleRooms.map(r => (typeof r === 'string' ? r : r?.roomId)).filter(Boolean) : [...visibleRoomIds()]);
-        if (tickers.size) runTickers(time, delta || 0, getVisible);
+        frameArg = visibleRooms;
+        frameVisible = null;
+        if (tickers.size) runTickers(time, delta || 0, scenario);
 
         if (!isActive(scenario)) {
             if (listening || instances.size) { stopListening(); destroyAll(); }
@@ -411,25 +494,52 @@ export function createRegistry(options = {}) {
         if (!dirty && acc < TICK_MS) return;
         const dt = Math.min(acc, 250);
         acc = 0;
-        const visible = Array.isArray(visibleRooms) ? new Set(getVisible()) : visibleRoomIds();
-        // A cheap diff: rebuild only when the set changed, a flag was raised, or an instance is missing
-        reconcile(visible, scenario);
+        let visible;
+        if (Array.isArray(visibleRooms)) {
+            visible = scratchVisible;
+            visible.clear();
+            for (const id of getVisible()) visible.add(id);
+        } else {
+            visible = computeVisible();
+        }
+        // Destroy and build passes run only when a flag was raised or the visible set changed
+        if (dirty || !sameRooms(visible, lastVisible)) {
+            reconcile(visible, scenario);
+            const t = lastVisible; lastVisible = visible; scratchVisible = t;
+        }
         dirty = false;
         stats.updates++;
-        for (const effect of effects.values()) {
+        for (const effect of effectList) {
             const byRoom = instances.get(effect.id);
             if (!byRoom?.size || !effect.update) continue;
             try { effect.update(time, dt, byRoom); } catch (e) { console.warn(`atmosphere: ${effect.id} update threw`, e); }
         }
     }
 
-    /** Set the player's level. Takes effect at once: instances the new level does not allow are destroyed here. */
+    /** The player's word beats the governor: lift its cap, and give it a settle window before it looks again. */
+    function liftCap() {
+        autoLevel = 'full';
+        governor.noteRoomEntry(deps.now());
+    }
+
+    /**
+     * Set the player's level. Any deliberate call, even with the value already set, lifts the governor's cap.
+     * Takes effect at once: instances the new level does not allow are destroyed here.
+     */
     function setLevel(next) {
-        if (!LEVELS.includes(next) || next === level) return;
+        if (!LEVELS.includes(next)) return;
         level = next;
-        if (next === 'full') autoLevel = 'full';   // a deliberate choice clears the governor's cap
+        liftCap();
         applyChange();
     }
+
+    /** "Turn back up": lift the governor's cap without changing the player's level (Settings button, Reset). */
+    function clearAutoCap() {
+        liftCap();
+        applyChange();
+    }
+
+    const sameList = (a, b) => a.size === b.size && [...a].every(i => b.has(i));
 
     function setOff(ids) {
         offList = new Set(Array.isArray(ids) ? ids.filter(i => typeof i === 'string') : []);
@@ -446,15 +556,26 @@ export function createRegistry(options = {}) {
         deps.onChange?.();
     }
 
-    /** Apply the display settings object (atmosphereLevel, atmosphereOff). */
+    /**
+     * Apply the display settings object (atmosphereLevel, atmosphereOff) in one pass. The settings event fires for
+     * every display change (HUD size too), so only a level or list that differs counts as the player's word here;
+     * the Settings select and Reset lift the cap themselves (a select raises no event for a value already chosen).
+     */
     function applySettings(s) {
         if (!s) return;
-        if (LEVELS.includes(s.atmosphereLevel)) setLevel(s.atmosphereLevel);
-        setOff(s.atmosphereOff);
+        let changed = false;
+        if (LEVELS.includes(s.atmosphereLevel) && s.atmosphereLevel !== level) {
+            level = s.atmosphereLevel;
+            liftCap();
+            changed = true;
+        }
+        const next = new Set(Array.isArray(s.atmosphereOff) ? s.atmosphereOff.filter(i => typeof i === 'string') : []);
+        if (!sameList(next, offList)) { offList = next; changed = true; }
+        if (changed) applyChange();
     }
 
     return {
-        registerEffect, registerTicker, listEffects, effectOn, effectConfig, effectiveLevel, setLevel, setOff, applySettings,
+        registerEffect, registerTicker, listEffects, effectOn, effectConfig, effectiveLevel, setLevel, setOff, applySettings, clearAutoCap,
         update, activeCount, spriteCount, visibleRoomIds, governor,
         /** Called after the level, the off list or the governor changes (Settings redraws its note). */
         onChange(fn) { deps.onChange = fn; },

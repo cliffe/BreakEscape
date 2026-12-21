@@ -41,7 +41,7 @@ test('the menu: a Reduced/Off select with a string handler, one row per listed e
     const menu = read(join(js, 'ui/game-menu.js'));
     assert.match(menu, /data-setting="atmosphereLevel"/);
     assert.match(menu, /key === 'healthStyle' \|\| key === 'atmosphereLevel'\) \? sel\.value/);
-    assert.match(menu, /listEffects\?\.\(window\.gameScenario\)/);
+    assert.match(menu, /listEffects\?\.\(window\.gameScenario \?\? null\)/);   // null before a scenario loads: no rows (atmosphere-menu.test.mjs runs the rows)
     const start = menu.indexOf('_renderAtmosphereRows(page, s) {');
     const rows = menu.slice(start, menu.indexOf('_renderControls() {'));
     assert.match(rows, /span\.textContent = row\.label/);

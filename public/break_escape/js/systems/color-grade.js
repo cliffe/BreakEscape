@@ -113,9 +113,10 @@ export function applyColorGrade(scene, cfg) {
  * Change the grade in place: the same ColorMatrix effect is updated with `set`, never removed and re-added, so a
  * per-room grade can move a little each frame (systems/atmosphere/room-grade.js) without a new postFX each call.
  * The effect is made on first use. A grade that does nothing (null, or both zero) removes it, once.
- * Returns the clamped grade, or null.
+ * Returns the clamped grade, or null. With no `scene` it uses the one the grade was last set on; slice A3 passes the
+ * Phaser scene it draws in (window.game is a Game, not a Scene, so it is no fallback).
  */
-export function setGradeMatrix(cfg, scene = activeScene || (typeof window !== 'undefined' ? window.game : null)) {
+export function setGradeMatrix(cfg, scene = activeScene) {
     const cam = webglCamera(scene);
     if (!cam) return null;
     const grade = normaliseGrade(cfg);

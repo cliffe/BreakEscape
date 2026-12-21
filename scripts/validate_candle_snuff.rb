@@ -38,7 +38,8 @@ def check_candle_snuff(json_data, repo_root = File.expand_path('..', __dir__))
         issues << "❌ ERROR: snuffable '#{id}' in room '#{room_id}': its unlit sprite #{variant['value'].inspect} has no file assets/objects/#{variant['value']}.png"
       end
 
-      list = room.dig('lighting', 'emitters', id) if room['lighting'].is_a?(Hash)
+      emitters = room['lighting']['emitters'] if room['lighting'].is_a?(Hash)
+      list = emitters[id] if emitters.is_a?(Hash)
       list = [list] if list.is_a?(Hash)
       if !list.is_a?(Array) || list.empty?
         issues << "❌ ERROR: snuffable '#{id}' in room '#{room_id}' has no id-keyed list in lighting.emitters, so its light pool would stay on"

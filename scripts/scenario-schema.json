@@ -1411,7 +1411,7 @@
       "description": "Atmosphere effects (systems/atmosphere/). Off unless the scenario sets this key, at the top level or inside a room's lighting block. Each effect is true, false or an object; in a room false switches the effect off there and an object merges over the top level. The player's Settings choice (off, reduced, full) always wins. An unknown key is ignored by the engine and warned about by the validator.",
       "properties": {
         "dropShadows": { "oneOf": [ { "type": "boolean" }, { "type": "object", "properties": { "alpha": { "type": "number", "minimum": 0, "maximum": 1 }, "props": { "type": "boolean" }, "npcs": { "type": "boolean" } }, "additionalProperties": false } ] },
-        "vignette": { "oneOf": [ { "type": "boolean" }, { "type": "object", "properties": { "strength": { "type": "number", "minimum": 0, "maximum": 0.6 }, "color": { "type": "string" } }, "additionalProperties": false } ] },
+        "vignette": { "oneOf": [ { "type": "boolean" }, { "type": "object", "properties": { "strength": { "type": "number", "minimum": 0, "maximum": 0.6 }, "color": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$" } }, "additionalProperties": false } ] },
         "ditherFalloff": { "type": "boolean" },
         "fogParallax": { "oneOf": [ { "type": "boolean" }, { "type": "object", "properties": { "layers": { "type": "integer", "minimum": 1, "maximum": 3 } }, "additionalProperties": false } ] },
         "dust": { "oneOf": [ { "type": "boolean" }, { "type": "object", "properties": { "rects": { "$ref": "#/definitions/lightingRects" }, "count": { "type": "integer", "minimum": 4, "maximum": 24 } }, "additionalProperties": false } ] },

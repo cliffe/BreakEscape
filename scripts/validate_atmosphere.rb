@@ -8,7 +8,8 @@
 #   - a key under atmosphere that the engine does not know (ignored by the engine);
 #   - an `atmosphere` block in the wrong place (on a room instead of in the room's lighting block);
 #   - dust rects that are not [x, y, w, h] with a positive width and height;
-#   - lightning gapS whose first number is above its second.
+#   - lightning gapS whose first number is above its second;
+#   - the test marker (probe) set by a scenario whose id does not start with test_.
 #
 # A scenario with no `atmosphere` anywhere gets no line from this file.
 ATMOSPHERE_KEYS_JS = File.expand_path('../public/break_escape/js/systems/atmosphere/keys.js', __dir__)
@@ -18,11 +19,12 @@ def known_atmosphere_keys
   File.read(ATMOSPHERE_KEYS_JS).scan(/\{ id: '(\w+)'/).flatten
 end
 
-def check_atmosphere(json_data)
+def check_atmosphere(json_data, scenario_id = nil)
   issues = []
   return issues unless json_data.is_a?(Hash)
 
   known = known_atmosphere_keys
+  test_scenario = scenario_id.to_s.start_with?('test_')
   check_block = lambda do |block, where|
     next unless block.is_a?(Hash)
 
@@ -30,6 +32,9 @@ def check_atmosphere(json_data)
       unless known.include?(key)
         issues << "⚠️ WARNING: atmosphere key #{key.inspect} on #{where} is unknown (the engine reads #{known.join(', ')}); it is ignored"
         next
+      end
+      if key == 'probe' && !test_scenario
+        issues << "⚠️ WARNING: atmosphere key \"probe\" on #{where} is the test marker (a magenta square in the room's corner); only test_ scenarios should set it"
       end
       next unless value.is_a?(Hash)
 

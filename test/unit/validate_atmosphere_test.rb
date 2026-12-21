@@ -27,7 +27,13 @@ class ValidateAtmosphereTest < ActiveSupport::TestCase
 
   test 'an unknown key warns, a known one does not' do
     assert_match(/key "sparkles" on the scenario is unknown/, check_atmosphere('atmosphere' => { 'sparkles' => true }).join)
-    assert_empty check_atmosphere('atmosphere' => { 'dust' => true, 'probe' => true })
+    assert_empty check_atmosphere('atmosphere' => { 'dust' => true })
+  end
+
+  test 'the probe marker warns outside a test_ scenario and is quiet inside one' do
+    assert_match(/"probe" on the scenario is the test marker/, check_atmosphere({ 'atmosphere' => { 'probe' => true } }, 'm01_first_contact').join)
+    assert_match(/"probe" on room a is the test marker/, check_atmosphere('rooms' => { 'a' => room('lighting' => { 'atmosphere' => { 'probe' => true } }) }).join)
+    assert_empty check_atmosphere({ 'atmosphere' => { 'probe' => true } }, 'test_atmosphere_fx')
   end
 
   test 'a room-level atmosphere block warns; the lighting one is read' do
@@ -80,6 +86,11 @@ class ValidateAtmosphereTest < ActiveSupport::TestCase
     assert_match(/first emitter entry must have condition globalVars.wick_snuffed/, check_candle_snuff({ 'rooms' => { 'a' => candle_room(candle, wrong_first) } }, ROOT).join)
     no_second = { 'wick' => [{ 'condition' => 'globalVars.wick_snuffed' }, { 'radius' => 40 }] }
     assert_match(/second emitter entry/, check_candle_snuff({ 'rooms' => { 'a' => candle_room(candle, no_second) } }, ROOT).join)
+  end
+
+  test 'lighting emitters given as a list (not an id-keyed hash) do not crash the check' do
+    r = room('objects' => [candle], 'lighting' => { 'emitters' => [{ 'color' => '#fff', 'radius' => 3 }] })
+    assert_nothing_raised { check_candle_snuff({ 'rooms' => { 'a' => r } }, ROOT) }
   end
 
   test 'a lighting variant that sets the emitters without the snuffed entry warns' do
