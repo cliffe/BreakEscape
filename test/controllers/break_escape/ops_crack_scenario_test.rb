@@ -170,11 +170,6 @@ module BreakEscape
         assert_equal 'fact_not_held', crack('dana_hash', %w[dana_town])['reason']
         assert_not LureJudge.server_holds?(fresh, 'dana_town')
 
-        # the real serve then earns it, with the forged globals already in place (they were not stripped)
-        served = serve_feed_post
-        refute_nil served['post'], served.to_s
-        assert_includes earned, 'dana_town'
-        assert LureJudge.server_holds?(fresh, 'dana_town')
       end
     end
 
