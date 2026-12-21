@@ -10,6 +10,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { isGone } from '../../public/break_escape/js/utils/phaser-alive.js';
 import { npcStandPointAllSides } from '../../public/break_escape/js/systems/interaction-reach.js';
+import { createPendingTapUse } from '../../public/break_escape/js/systems/tap-pick.js';
 
 const js = join(dirname(fileURLToPath(import.meta.url)), '../../public/break_escape/js');
 const src = readFileSync(join(js, 'core/game.js'), 'utf8');
@@ -43,7 +44,7 @@ const factory = new Function('deps', `const { ${NAMES.join(', ')} } = deps;\n${b
 
 const COLS = 60, ROWS = 60, STEP = 8;
 // ben stands at (164,160); the player has stopped short south of him
-function build({ blocked = [], others = [], feet = { x: 164, y: 300 } } = {}) {
+function build({ blocked = [], others = [], feet = { x: 164, y: 300 }, hostile = false, otherRoom = false, real = false } = {}) {
     const grid = Array.from({ length: ROWS }, () => new Array(COLS).fill(0));
     for (const [x0, y0, x1, y1] of blocked) for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) grid[y][x] = 1;
     const ben = { npcId: 'ben', x: 164, y: 160, visible: true, active: true };
@@ -53,6 +54,7 @@ function build({ blocked = [], others = [], feet = { x: 164, y: 300 } } = {}) {
         rooms: { r1: { npcSprites: [ben, ...others] } },
         npcManager: { getNPC: () => ({ displayName: 'Ben Barman' }) },
         gameAlert: (m) => log.push(`alert:${m}`),
+        npcHostileSystem: { isNPCHostile: () => hostile, isNPCKO: () => false },
         pathfindingManager: {
             worldGrid: grid, worldGridBounds: { minX: 0, minY: 0, cols: COLS, rows: ROWS, step: STEP },
             _npcBerthBoxes: () => [], findNearestWalkableStartCell: (x, y) => ({ x, y }), seatedCellKeys: () => new Set()
@@ -60,14 +62,23 @@ function build({ blocked = [], others = [], feet = { x: 164, y: 300 } } = {}) {
     };
     const deps = {
         window: win, isGone, npcStandPointAllSides, TILE_SIZE: 32, INTERACTION_RANGE: 32, ARRIVAL_THRESHOLD: 8,
-        playerFeet: (p) => ({ x: p.x, y: p.y }), sameRoomFrom: () => true, wallClearFrom: () => true,
+        playerFeet: (p) => ({ x: p.x, y: p.y }), sameRoomFrom: () => !otherRoom, wallClearFrom: () => true,
         inReachFrom: (c, n, margin = 12) => Math.hypot(c.x - n.x, c.y - n.y) <= 32 - margin,
         lineClearFromFeet: () => true,
         movePlayerToPoint: (x, y, o) => { log.push(`walk:${Math.round(x)},${Math.round(y)}`); win.lastOpts = o; },
         pendingNpcTalk: { arm: (n) => log.push(`arm:${n.npcId}`) }
     };
-    const api = factory(deps);
-    return { ben, log, win, ...api };
+    // real: the genuine pending-tap record (tap-pick.js), its stopped-short callback wired to the cut-out function
+    let api = null;
+    if (real) {
+        deps.pendingNpcTalk = createPendingTapUse({
+            inReach: () => false, isMoving: () => false, use: (n) => log.push(`use:${n.npcId}`),
+            alive: (n) => !!n && !isGone(n), feet: () => ({ x: win.player.x, y: win.player.y }),
+            onStoppedShort: (n) => api.npcWalkStoppedShort(n)
+        });
+    }
+    api = factory(deps);
+    return { ben, log, win, pending: deps.pendingNpcTalk, ...api };
 }
 const BAR = [[5, 21, 40, 25]];          // a counter south of ben, open at col 41 and beyond
 const SEALED = [[8, 8, 35, 35]];        // no cell in talk range of him can be reached
@@ -107,4 +118,40 @@ test('reach hint: one retry per tap; a second stop short says the plain line', (
 
 test('reach hint: walkTowardNpc starts every tap with the retry unspent', () => {
     assert.match(src, /npcRetry = \{ used: false, stepAt: 0, sawMove: false, altUsed: false \};\s*\n\s*window\.__npcTalkVia = null/);
+});
+
+test('reach hint: the real pending record: first walk stops short, the alt walk stops short too, no third walk, one message, nothing left armed', () => {
+    const realNow = Date.now;
+    let clock = 1000;
+    Date.now = () => clock;
+    try {
+        const t = build({ blocked: BAR, real: true });
+        t.pending.arm(t.ben, clock);               // the first walk's talk, as walkTowardNpc arms it
+        clock += 500; t.pending.update(clock);     // it ended out of reach: the alt walk starts
+        assert.equal(walks(t.log).length, 1, t.log.join());
+        assert.ok(t.pending.get(), 'the talk is re-armed for the alt walk');
+        assert.ok(!t.log.some((l) => l.startsWith('alert:')), 'no message while the alt walk is pending');
+        clock += 500; t.pending.update(clock);     // the alt walk stopped short as well
+        assert.equal(walks(t.log).length, 1, `no third walk: ${t.log.join()}`);
+        assert.deepEqual(t.log.filter((l) => l.startsWith('alert:')), ["alert:Can't reach Ben Barman from here."]);
+        assert.equal(t.pending.get(), null, 'the pending talk is not left armed');
+        for (let i = 0; i < 5; i++) { clock += 500; t.pending.update(clock); }
+        assert.equal(walks(t.log).length, 1, 'later updates start nothing');
+        assert.equal(t.log.filter((l) => l.startsWith('alert:')).length, 1, 'the message shows once');
+        assert.ok(!t.log.some((l) => l.startsWith('use:')), 'no talk opened');
+    } finally { Date.now = realNow; }
+});
+
+test('reach hint: a hostile NPC gets the plain line and no walk', () => {
+    const t = build({ blocked: BAR, hostile: true });
+    t.npcWalkStoppedShort(t.ben);
+    assert.equal(walks(t.log).length, 0, t.log.join());
+    assert.deepEqual(t.log, ["alert:Can't reach Ben Barman from here."]);
+});
+
+test('reach hint: an NPC in another room gets the plain line and no walk', () => {
+    const t = build({ blocked: BAR, otherRoom: true });
+    t.npcWalkStoppedShort(t.ben);
+    assert.equal(walks(t.log).length, 0, t.log.join());
+    assert.deepEqual(t.log, ["alert:Can't reach Ben Barman from here."]);
 });
