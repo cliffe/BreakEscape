@@ -820,3 +820,38 @@ test('30 a close at an opening rest left unsettled (unrun state tags) does not s
     c.mg.cleanup();
     assert.equal(settledOf(), undefined, `the close does not settle it either: ${JSON.stringify(settledOf())}`);
 }));
+
+test('31 a d number outside the safe-integer range is not exported, and an import carrying one refuses the d', withTimers(async () => {
+    world();
+    const seed = await openAs(ID);
+    const a = settledOf(ID);
+    assert.ok(a, 'a settled snapshot');
+    a.d = Object.assign(Object.create(null), { influence: [0, 15] });
+    assert.deepEqual(exportStates()[ID]?.d, { influence: [0, 15] }, 'positive control: a safe number is exported');
+    a.d = Object.assign(Object.create(null), { influence: [0, 2 ** 60] });
+    assert.equal(exportStates()[ID]?.d, undefined, 'an unsafe number is not exported for that name');
+    const entry = JSON.parse(JSON.stringify(exportStates()[ID] || null));
+    assert.ok(entry, 'the entry itself is still exported');
+    await reload(seed);
+    manager.importNpcInkVariables({ [ID]: {} });
+    manager.importNpcStoryStates({ [ID]: { ...entry, d: { influence: [0, 2 ** 60] } } });
+    assert.equal(settledOf(ID)?.d, undefined, 'the import refuses a d holding an unsafe number');
+}));
+
+test('32 an import keeps a valid at, and sets 0 for a missing, non-finite or unsafe one', withTimers(async () => {
+    world();
+    const seed = await openAs(ID);
+    const entry = JSON.parse(JSON.stringify(exportStates()[ID] || null));
+    assert.ok(entry, 'a settled entry to import');
+    const atAfter = async (at) => {
+        await reload(seed);
+        manager.importNpcInkVariables({ [ID]: {} });
+        manager.importNpcStoryStates({ [ID]: { ...entry, at } });
+        return settledOf(ID)?.at;
+    };
+    assert.equal(await atAfter(1700000000000), 1700000000000, 'a valid at is kept');
+    assert.equal(await atAfter(undefined), 0, 'a missing at is 0');
+    assert.equal(await atAfter('5'), 0, 'a string at is 0');
+    assert.equal(await atAfter(2 ** 60), 0, 'an unsafe at is 0');
+    assert.equal(await atAfter(null), 0, 'a null at is 0');
+}));

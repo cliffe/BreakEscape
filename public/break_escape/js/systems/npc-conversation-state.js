@@ -55,10 +55,10 @@ function utf8Bytes(s) {
     return new TextEncoder().encode(s).length;
 }
 
-/** A scalar `d` may hold: a boolean, a finite number, or a string of at most 200 bytes. */
+/** A scalar `d` may hold: a boolean, a finite number within the safe-integer range (the server's bound), or a string of at most 200 bytes. */
 function isDeltaScalar(v) {
     if (typeof v === 'boolean') return true;
-    if (typeof v === 'number') return Number.isFinite(v);
+    if (typeof v === 'number') return Number.isFinite(v) && Math.abs(v) <= Number.MAX_SAFE_INTEGER;
     if (typeof v === 'string') return utf8Bytes(v) <= NPC_STORY_MAX_DELTA_STRING_BYTES;
     return false;
 }
@@ -681,7 +681,7 @@ class NPCConversationStateManager {
                 k: typeof raw.k === 'string' && NPC_STORY_KNOT.test(raw.k) ? raw.k : undefined,
                 c: typeof raw.c === 'string' && NPC_STORY_KNOT.test(raw.c) ? raw.c : undefined,
                 x: raw.x === true ? true : undefined,
-                at: 0,
+                at: typeof raw.at === 'number' && Number.isFinite(raw.at) && Math.abs(raw.at) <= Number.MAX_SAFE_INTEGER ? raw.at : 0,
                 rest: null
             };
             if (Object.keys(d).length > 0) settled.d = d;
