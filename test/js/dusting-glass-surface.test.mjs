@@ -48,3 +48,42 @@ test('the scenario schema accepts "glass" as a fingerprintSurface', () => {
     assert.ok(def.enum.includes('glass'));
     assert.deepEqual([...def.enum].sort(), Object.keys(SURFACES).sort());
 });
+
+// Review R1: render the art on a stub 2D context and check it stays a light backing, since the
+// minigame picks its ridge colours from the surface's brightness (dusting-game.js: luma > 150).
+function stubCanvas(w, h) {
+    const px = new Float64Array(w * h * 3);
+    const parse = (s) => {
+        let m = /^#([0-9a-f]{6})$/i.exec(s);
+        if (m) { const n = parseInt(m[1], 16); return [n >> 16, (n >> 8) & 255, n & 255, 1]; }
+        m = /^rgba?\(([^)]+)\)$/i.exec(s);
+        if (m) { const p = m[1].split(',').map(Number); return [p[0], p[1], p[2], p.length > 3 ? p[3] : 1]; }
+        throw new Error(`unparsed fillStyle ${s}`);
+    };
+    const c = {
+        fillStyle: '#000000', globalAlpha: 1, imageSmoothingEnabled: false,
+        fillRect(x0, y0, rw, rh) {
+            const [r, g, b, a0] = parse(c.fillStyle); const a = a0 * c.globalAlpha;
+            for (let y = Math.max(0, Math.floor(y0)); y < Math.min(h, Math.ceil(y0 + rh)); y++) {
+                for (let x = Math.max(0, Math.floor(x0)); x < Math.min(w, Math.ceil(x0 + rw)); x++) {
+                    const i = (y * w + x) * 3;
+                    px[i] = px[i] * (1 - a) + r * a; px[i + 1] = px[i + 1] * (1 - a) + g * a; px[i + 2] = px[i + 2] * (1 - a) + b * a;
+                }
+            }
+        },
+        save() {}, restore() {}, beginPath() {}, closePath() {}, moveTo() {}, lineTo() {}, fill() {}, stroke() {},
+    };
+    const meanLuma = () => { let s = 0; for (let i = 0; i < px.length; i += 3) s += 0.299 * px[i] + 0.587 * px[i + 1] + 0.114 * px[i + 2]; return s / (w * h); };
+    return { c, meanLuma };
+}
+
+test('the glass art draws without error and reads as a light backing', () => {
+    const slot = ART_SLOTS[SURFACE_SLOT.glass];
+    const { c, meanLuma } = stubCanvas(slot.w, slot.h);
+    slot.draw(c, slot.w, slot.h);
+    assert.ok(meanLuma() > 150, `mean luma ${meanLuma().toFixed(1)} should be above 150`);
+});
+
+test('the surface description does not describe the object behind the glass', () => {
+    assert.doesNotMatch(SURFACES.glass.description, /paper/i);
+});

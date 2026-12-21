@@ -35,7 +35,7 @@ export const SURFACES = {
         id: 'glass',
         label: 'Clear glass',
         name: 'clear glass',
-        description: 'Clear glass over pale paper: smooth, non-porous, with a light backing showing through.',
+        description: 'Clear glass: smooth, non-porous, with a pale backing showing through.',
         colours: ['#e4e6e3', '#d3d8d6'],
         bestPowder: 'black',
         smooth: true

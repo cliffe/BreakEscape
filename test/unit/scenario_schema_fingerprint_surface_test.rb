@@ -28,8 +28,12 @@ class ScenarioSchemaFingerprintSurfaceTest < Minitest::Test
     JSON::Validator.fully_validate(surface_schema, value)
   end
 
+  # The enum itself is checked against SURFACES by test/js/dusting-glass-surface.test.mjs (drift);
+  # this checks that real JSON-schema validation accepts each value, glass included.
   def test_all_surfaces_accepted
-    %w[glossy_light glass glossy_dark textured].each { |v| assert_empty errors(v), v }
+    values = surface_schema['enum']
+    assert_includes values, 'glass'
+    values.each { |v| assert_empty errors(v), v }
   end
 
   def test_unknown_surface_refused
