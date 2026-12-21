@@ -3064,8 +3064,8 @@ jump_server_ip = vm_ip_for.call('bms_jump_server', '192.168.100.10')
               "setVisible": false
             },
             { "_comment": "m04 story M6: Voltage at the bench when the trigger race is lost. Appended last (index rule).", "eventPattern": "global_variable_changed:vented_by_trigger", "condition": "value === true && globalVars.voltage_escaped !== true", "onceOnly": true, "bark": "That's B. Press your button now if you like." },
-            { "_comment": "m04 PX R2 m4: Voltage at the bench when a clock vents Bank B. Appended last (index rule).", "eventPattern": "global_variable_changed:vented_by_clock", "condition": "value === true && globalVars.voltage_neutralised !== true && globalVars.voltage_escaped !== true", "onceOnly": true, "bark": "That's B. Your clock, not mine." },
-            { "_comment": "m04 PX R2 m4: same, when the alarm clock vents Bank B. Appended last (index rule).", "eventPattern": "global_variable_changed:vented_by_alarm_clock", "condition": "value === true && globalVars.voltage_neutralised !== true && globalVars.voltage_escaped !== true", "onceOnly": true, "bark": "That's B. Your clock, not mine." }
+            { "_comment": "m04 PX R2 m4: Voltage at the bench when a clock vents Bank B. Appended last (index rule).", "eventPattern": "global_variable_changed:vented_by_clock", "condition": "value === true && globalVars.voltage_neutralised !== true && globalVars.voltage_escaped !== true", "onceOnly": true, "overMinigame": true, "bark": "That's B. Your clock, not mine." },
+            { "_comment": "m04 PX R2 m4: same, when the alarm clock vents Bank B. Appended last (index rule).", "eventPattern": "global_variable_changed:vented_by_alarm_clock", "condition": "value === true && globalVars.voltage_neutralised !== true && globalVars.voltage_escaped !== true", "onceOnly": true, "overMinigame": true, "bark": "That's B. Your clock, not mine." }
           ]
         },
         {
@@ -3492,6 +3492,7 @@ jump_server_ip = vm_ip_for.call('bms_jump_server', '192.168.100.10')
         { "type": "play_sound", "sound": "klaxon", "times": 2 },
         {
           "type": "hint",
+          "tone": "warning",
           "title": "THERMAL RUNAWAY: BANK B",
           "message": "Bank B has gone. The hall is burning and the feed has dropped. It is not over. Banks A and C are still holding, and the shutdown will still save them. Get to the button."
         }
@@ -3527,6 +3528,7 @@ jump_server_ip = vm_ip_for.call('bms_jump_server', '192.168.100.10')
         { "type": "play_sound", "sound": "klaxon", "times": 2 },
         {
           "type": "hint",
+          "tone": "warning",
           "title": "THERMAL RUNAWAY: BANK B",
           "message": "Bank B has gone. The hall is burning and the feed has dropped. It is not over. Banks A and C are still holding, and the shutdown will still save them. Get to the button."
         }
