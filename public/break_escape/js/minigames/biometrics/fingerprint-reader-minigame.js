@@ -235,11 +235,12 @@ export class FingerprintReaderMinigame extends MinigameScene {
         // S10: a requiresSample lock opens only when the server agrees, so no early success toast either.
         // The same holds for any lock the server is asked about (it can still refuse: a switched-off lock).
         const holdToast = gated || this.requiresSample() || this.serverAsked();
+        const asked = this.serverAsked();
         this.setResult(holdToast && result === 'accepted'
-            ? 'Print accepted.'
+            ? (asked ? 'Print read. Checking…' : 'Print accepted.')
             : messageForOutcome(result, { sample, threshold: this.threshold, signText: this.signText }), result,
         // Online the server has not answered yet and can still refuse: the heading does not say "Accepted"
-        this.serverAsked() && result === 'accepted' ? { glyph: '[+]', title: 'Print read' } : undefined);
+        asked && result === 'accepted' ? { glyph: '[+]', title: 'Print read' } : undefined);
 
         window.eventDispatcher?.emit('biometric_scan', {
             targetType: this.lockType,
@@ -254,8 +255,9 @@ export class FingerprintReaderMinigame extends MinigameScene {
             this.acceptedSample = sampleForServer(matched || sample);
             // A close during the accept hold still unlocks (complete() below)
             this.markSuccessPending();
-            this.setLed('ok');
-            window.playUISound?.('confirm');
+            // Online the server can still refuse: amber and a plain tick until its yes
+            this.setLed(asked ? 'partial' : 'ok');
+            window.playUISound?.(asked ? 'click' : 'confirm');
             if (!holdToast) {
                 window.gameAlert?.(`You unlocked the ${this.lockType} with ${sample.ownerName || sample.owner}'s fingerprint.`,
                     'success', 'Biometric Unlock Successful', 5000,

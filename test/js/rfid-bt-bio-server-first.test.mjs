@@ -162,10 +162,10 @@ function reader(lockable, { asked }) {
     r.setLed = () => {}; r.markSuccessPending = () => {}; r.after = () => {}; r.complete = () => {};
     return { r, readerAlerts };
 }
-test('reader overlay: an ordinary lock the server is asked about says "Print accepted." and raises no unlock toast', () => {
+test('reader overlay: an ordinary lock the server is asked about says "Print read. Checking…" and raises no unlock toast', () => {
     const { r, readerAlerts } = reader({ scenarioData: {} }, { asked: true });
     r.finishScan(LIFT);
-    assert.equal(r.messages[0][0], 'Print accepted.');
+    assert.equal(r.messages[0][0], 'Print read. Checking…');
     assert.deepEqual(readerAlerts, []);
 });
 test('reader overlay: with no server to ask (offline) it still says it itself', () => {
@@ -429,4 +429,78 @@ test('N1: online the fingerprint reader heading is "Print read", offline it stay
         make(false).finishScan(LIFT);
     } finally { globalThis.document = orig; }
     assert.deepEqual(heads, ['Print read', 'Accepted']);
+});
+
+test('m-b: while the server is asked the body line, LED and sound are neutral; offline they still confirm', () => {
+    const run = (asked) => {
+        const { r } = reader({ scenarioData: {} }, { asked });
+        const leds = []; const sounds = [];
+        r.setLed = (s) => leds.push(s);
+        window.playUISound = (n) => sounds.push(n);
+        r.finishScan(LIFT);
+        return { body: r.messages[0][0], leds, sounds };
+    };
+    const online = run(true);
+    assert.ok(!/accepted/i.test(online.body), online.body);
+    assert.ok(!online.leds.includes('ok'), JSON.stringify(online.leds));
+    assert.ok(!online.sounds.includes('confirm'), JSON.stringify(online.sounds));
+    const offline = run(false);
+    assert.ok(offline.leds.includes('ok'));
+    assert.ok(offline.sounds.includes('confirm'));
+});
+
+test('m-a: a network error or a scope refusal on a biometric door emits no door_unlock_failed, and still shows its line', async () => {
+    reset();
+    handleUnlock(lockedDoor('biometric', { requires: 'priya' }), 'door');
+    globalThis.__cb.biometric({ owner: 'priya' });
+    release(networkError());
+    await tick();
+    assert.ok(alerts.some(a => /reach the reader/.test(a[0])), JSON.stringify(alerts));
+    assert.deepEqual(failedEvents(), []);
+
+    reset();
+    handleUnlock(lockedDoor('biometric', { requires: 'priya' }), 'door');
+    globalThis.__cb.biometric({ owner: 'priya' });
+    release(pcOff403());
+    await tick();
+    assert.ok(/PC is off/.test(failureAlerts().map(a => a[0]).join(' ')), JSON.stringify(alerts));
+    assert.deepEqual(failedEvents(), []);
+});
+
+test('m-c: a 403 room_not_reachable on rfid plays no buzz and emits no wrong_card', async () => {
+    reset([keycard]);
+    handleUnlock(lockedDoor('rfid'), 'door');
+    release(Object.assign(new Error('API Error: 403'), { status: 403, body: { success: false, reason: 'room_not_reachable' } }));
+    await tick();
+    assert.ok(!globalThis.__sounds.includes('reject'), JSON.stringify(globalThis.__sounds));
+    assert.deepEqual(failedEvents(), []);
+});
+
+const gatedRfid = () => object({ lockType: 'rfid', requires: 'card_a', secondStep: { type: 'pin' } });
+test('N-b: gated rfid offline stays silent', async () => {
+    reset([keycard]);
+    delete window.ApiClient;
+    handleUnlock(gatedRfid(), 'object');
+    await tick();
+    assert.deepEqual(failureAlerts(), [], JSON.stringify(alerts));
+    assert.ok(!globalThis.__sounds.includes('reject'));
+    assert.deepEqual(failedEvents(), []);
+});
+test('N-b: gated rfid network error says "Failed to verify access", no buzz, no event', async () => {
+    reset([keycard]);
+    handleUnlock(gatedRfid(), 'object');
+    release(networkError());
+    await tick();
+    assert.ok(alerts.some(a => /Failed to verify access/.test(a[0])), JSON.stringify(alerts));
+    assert.ok(!globalThis.__sounds.includes('reject'));
+    assert.deepEqual(failedEvents(), []);
+});
+test('N-b: gated rfid scope refusal plays the buzz and shows the scope line', async () => {
+    reset([keycard]);
+    handleUnlock(gatedRfid(), 'object');
+    release(pcOff403());
+    await tick();
+    assert.ok(/PC is off/.test(failureAlerts().map(a => a[0]).join(' ')), JSON.stringify(alerts));
+    assert.ok(globalThis.__sounds.includes('reject'), JSON.stringify(globalThis.__sounds));
+    assert.deepEqual(failedEvents(), []);
 });

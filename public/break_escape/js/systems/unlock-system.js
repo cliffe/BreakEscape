@@ -146,6 +146,7 @@ function readerRefusalAlert(serverResponse, lockable, { line, title, networkLine
 // so it raises no door_unlock_failed and no reject buzz.
 function isCardOrDeviceRefusal(serverResponse) {
     if (!serverResponse || serverResponse.networkError) return false;
+    if (serverResponse.reason === 'room_not_reachable') return false; // a route not reached yet, not a wrong card
     return !lockScopeRefusalLine(serverResponse.error);
 }
 
@@ -1604,7 +1605,8 @@ export function handleUnlock(lockable, type, opts = {}) {
                             line: 'The reader rejected the print. Try again.', title: 'Fingerprint Reader',
                             networkLine: "Couldn't reach the reader. Try again."
                         });
-                        emitDoorUnlockFailed('biometric_missing'); // the line above already carries the hint
+                        // the line above already carries the hint; a dropped request or a scope refusal is not the player's mistake
+                        if (isCardOrDeviceRefusal(serverResponse)) emitDoorUnlockFailed('biometric_missing');
                         return;
                     }
                     // The reader holds its unlock toast while the server is asked (on a gated or
@@ -1780,7 +1782,7 @@ export function handleUnlock(lockable, type, opts = {}) {
             // reader buzzes, one plain line, door_unlock_failed. No release sound, no "Access Granted".
             const rfidRefused = (serverResponse) => {
                 const realRefusal = isCardOrDeviceRefusal(serverResponse);
-                if (serverResponse && !serverResponse.networkError) playUISound('reject');
+                if (serverResponse && !serverResponse.networkError && serverResponse.reason !== 'room_not_reachable') playUISound('reject'); // a "no" cue; a route not reached yet is not one
                 readerRefusalAlert(serverResponse, lockable, {
                     line: serverResponse?.reason === 'uid_only' ? 'Reader requires full authentication' : 'Access denied',
                     title: doorRefusalTitle(lockable, 'Access Denied')
