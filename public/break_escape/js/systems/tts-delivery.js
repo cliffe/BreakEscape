@@ -49,3 +49,22 @@ export function deliveryFromTags(tags) {
     }
     return null;
 }
+
+/**
+ * Whether a person-chat speaker has a voice, so its line may be sent to POST /tts.
+ * The server refuses a speaker with no voice (400 "No voice configured"), so asking only
+ * costs a round trip per line and per preload. The narrator is always voiced (a Narrator:
+ * line plays in any conversation). The conversation's own NPC is read from `npc`, any other
+ * speaker from `characters`; a person NPC has `voice`, a talking object `ttsVoice`, and a
+ * record may carry `voiced`.
+ * @param {string} speakerId - the id the line would be voiced as ('narrator' or an NPC id)
+ * @param {Object|null} npc - the conversation's own NPC
+ * @param {Object|null} characters - registered speakers by id
+ * @returns {boolean}
+ */
+export function speakerHasVoice(speakerId, npc, characters) {
+    if (!speakerId) return false;
+    if (speakerId === 'narrator') return true;
+    const record = npc && npc.id === speakerId ? npc : characters?.[speakerId];
+    return !!(record && (record.voice || record.ttsVoice || record.voiced));
+}

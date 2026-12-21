@@ -21,7 +21,7 @@ import { processGameActionTags, pushSetGlobalsToStory, isVerdictTag, pushDeducti
 import { splitReplyTags, partitionSlowTags, tagAction } from './person-chat-pending-reply.js';
 import npcConversationStateManager from '../../systems/npc-conversation-state.js';
 import TTSManager from '../../systems/tts-manager.js';
-import { deliveryFromTags } from '../../systems/tts-delivery.js';
+import { deliveryFromTags, speakerHasVoice } from '../../systems/tts-delivery.js';
 import { rememberNpcLine, getRememberedNpcLine, rememberShownText, rememberPlayerChoice, markClosedByExit, isExitTag, drainReopenEcho, reopenContextLine, refreshHubAfterMidKnotReopen, refreshReopenedChoices, closedByExit, resumedStoryHadOnlyTheEnd, resumedStoryEndedEmpty, restoredStoryShouldRestart, pendingKnotOnReopen, seededContextLine, spentBarkFor } from './person-chat-reopen.js';
 import { startEventConversation } from './person-chat-event-start.js';
 import { personChatBackgroundFor } from './person-chat-background.js';
@@ -2467,10 +2467,13 @@ export class PersonChatMinigame extends MinigameScene {
             // A Skip queued while the voice loads or plays ends the wait at once; cancelled() drops
             // the clip if it is still loading, and the press already stopped one that was playing
             const audioDuration = await Promise.race([
-                this.ttsManager.play(ttsSpeakerId, ttsText, {
-                    delivery,
-                    cancelled: () => this._cleanedUp || this._lineSeq !== mySeq || this._skipQueuedFor === mySeq || wasSkipped
-                }),
+                // A speaker with no voice is refused by the server: ask nothing, use the estimate
+                speakerHasVoice(ttsSpeakerId, this.npc, this.characters)
+                    ? this.ttsManager.play(ttsSpeakerId, ttsText, {
+                        delivery,
+                        cancelled: () => this._cleanedUp || this._lineSeq !== mySeq || this._skipQueuedFor === mySeq || wasSkipped
+                    })
+                    : Promise.resolve(null),
                 skipped.then(() => null)
             ]);
             // Closed while the line was playing: nothing may advance from here
@@ -2493,7 +2496,9 @@ export class PersonChatMinigame extends MinigameScene {
                     : this.npcId;
                 // No note: the next line's tags aren't known here, and this line's note is not
                 // its note (a wrong note would miss the later play()'s preload entry).
-                this.ttsManager.preload(nextSpeakerId, nextTtsText, { delivery: null });
+                if (speakerHasVoice(nextSpeakerId, this.npc, this.characters)) {
+                    this.ttsManager.preload(nextSpeakerId, nextTtsText, { delivery: null });
+                }
             }
         }
 
