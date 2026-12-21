@@ -220,6 +220,24 @@ test('M1: held Enter (keydown repeat) on a ring button is ignored', async () => 
     } finally { w.restore(); }
 });
 
+// m04 R4 M5 R1: only Enter and Space repeats are the button's. A held W's repeats are left alone, so
+// core/player.js keysBelongToUi does not read them as the button's and stop the walk.
+test('M5: repeats of a held walk key on a ring button are not cancelled', async () => {
+    const w = await ringOverKeypad();
+    try {
+        const doc = w.win.document;
+        const answer = doc.querySelector('.incoming-call-answer');
+        for (const key of ['w', 'ArrowUp', 'Shift', 'f']) {
+            const rep = new w.win.KeyboardEvent('keydown', { key, repeat: true, bubbles: true, cancelable: true });
+            answer.dispatchEvent(rep);
+            assert.equal(rep.defaultPrevented, false, `${key} repeat left to the game`);
+        }
+        const sp = new w.win.KeyboardEvent('keydown', { key: ' ', repeat: true, bubbles: true, cancelable: true });
+        answer.dispatchEvent(sp);
+        assert.equal(sp.defaultPrevented, true, 'a held Space still does not press it again');
+    } finally { w.restore(); }
+});
+
 // ---- R4: held Enter after a focus hop, and :focus-visible unsupported ----------------------
 const keyEv = (w, type, key, repeat) => new w.win.KeyboardEvent(type, { key, repeat, bubbles: true, cancelable: true });
 // The jsdom document outlives each world, and an earlier test's hop leaves a swallower on it (its timer

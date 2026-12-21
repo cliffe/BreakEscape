@@ -175,7 +175,7 @@ function readItem(id, quiet) {
   const sv = (it.onRead || it.onPickup || {}).setVariable || {};
   for (const [k, v] of Object.entries(sv)) setGlobal(k, v);
 }
-function load(f) { const s = new inkjs.Story(fs.readFileSync(path.join(DIR, f + '.json'), 'utf8').replace(/^﻿/, '')); s.allowExternalFunctionFallbacks = true; try { s.BindExternalFunction('player_name', () => 'Agent'); } catch (e) {} return s; }
+function load(f) { const s = new inkjs.Story(fs.readFileSync(path.join(DIR, f + '.json'), 'utf8').replace(/^﻿/, '')); s.state.storySeed = 0; s.allowExternalFunctionFallbacks = true; try { s.BindExternalFunction('player_name', () => 'Agent'); } catch (e) {} return s; }
 function syncIn(s) {
   // Engine rule (npc-conversation-state.js isGlobalVariable): any ink VAR named global_* is synced with no globalVariables entry.
   for (const k of s.variablesState._globalVariables.keys()) { if (k.startsWith('global_') && !(k in G)) G[k] = s.variablesState[k]; }

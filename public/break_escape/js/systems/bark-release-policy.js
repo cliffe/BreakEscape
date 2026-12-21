@@ -13,14 +13,24 @@
 //     joins the line instead of talking over it. A voice that never settles
 //     is waited for at most HELD_BARK_VOICE_CAP_MS. If a minigame opens mid-release (or
 //     during that last wait), the rest wait for the next release.
-//  4. Cap: if more than HELD_BARK_CAP are still waiting, the oldest beyond the newest
+//  4. Fresh at release: of several held barks from one NPC only the newest is kept, then
+//     anything held longer than HELD_BARK_MAX_AGE_MS (payload.heldAt, stamped when it was
+//     held) is dropped ("superseded" / "too old"): after a long dialog the player gets the
+//     NPC's latest word, not a backlog about what they did a while ago. A bark that carries
+//     something the player needs (isNeeded(payload), npc-barks.js _heldBarkNeeded) is never
+//     dropped by this rule. Barks that remain are already spaced by rule 3: two NPCs' barks
+//     are never closer than HELD_BARK_GAP_MS (4.5 s), which is above HELD_BARK_NPC_SPACING_MS (1.5 s),
+//     the least spacing this policy promises between two NPCs.
+//  5. Cap: if more than HELD_BARK_CAP are still waiting, the oldest beyond the newest
 //     HELD_BARK_CAP are dropped ("capped"), but only barks with a persistent copy
 //     (hasPersistentCopy(): the text is in a phone thread the player can reopen).
 //     Barks with no persistent copy are never capped.
-//  5. Every drop is logged with console.debug and its reason.
+//  6. Every drop is logged with console.debug and its reason.
 
 export const HELD_BARK_GAP_MS = 4500;   // same pace as timed phone texts (npc-manager.js, E6)
 export const HELD_BARK_CAP = 3;
+export const HELD_BARK_MAX_AGE_MS = 8000;      // older than this at release: it reacts to something the player did a while ago
+export const HELD_BARK_NPC_SPACING_MS = 1500;  // least gap between two NPCs' barks (HELD_BARK_GAP_MS is above it)
 export const HELD_BARK_VOICE_CAP_MS = 30000;
 export const HELD_BARK_VOICE_PAUSE_MS = 300;   // silence between one voice and the next
 
@@ -36,11 +46,36 @@ function isStale(payload) {
 }
 
 /**
- * Drop stale barks, then apply the cap. Mutates and returns `queue`.
+ * Drop stale barks, then the older barks of an NPC that has a newer one, then barks held too long
+ * (neither touches a bark isNeeded() keeps), then apply the cap. Mutates and returns `queue`.
+ * onDrop(payload, reason) runs for each bark dropped by the newest-wins / age rules, so the caller
+ * can settle its reaction and once-only lifecycle.
  */
-export function pruneHeldBarks(queue, { hasPersistentCopy = () => false, cap = HELD_BARK_CAP, log = console.debug } = {}) {
+export function pruneHeldBarks(queue, {
+  hasPersistentCopy = () => false, cap = HELD_BARK_CAP, log = console.debug,
+  isNeeded = () => false, onDrop = () => {}, now = () => Date.now(), maxAgeMs = HELD_BARK_MAX_AGE_MS
+} = {}) {
   for (let i = 0; i < queue.length;) {
     if (isStale(queue[i])) { drop(queue[i], 'stale', log); queue.splice(i, 1); } else i++;
+  }
+  // a continuation belongs to the line on screen: not a fresh remark, never aged or superseded
+  const freshable = (p) => p && p.continuation !== true && !isNeeded(p);
+  const newestOf = new Map();
+  queue.forEach((p, i) => { if (p && p.npcId && p.continuation !== true) newestOf.set(p.npcId, i); });
+  const t = now();
+  for (let i = 0; i < queue.length;) {
+    const p = queue[i];
+    let why = null;
+    if (freshable(p)) {
+      if (p.npcId && newestOf.get(p.npcId) > i) why = 'superseded';
+      else if (typeof p.heldAt === 'number' && t - p.heldAt > maxAgeMs) why = 'too old';
+    }
+    if (why) {
+      drop(p, why, log);
+      queue.splice(i, 1);
+      newestOf.forEach((idx, k) => { if (idx > i) newestOf.set(k, idx - 1); });
+      try { onDrop(p, why); } catch (e) { log('[barks] onDrop failed', e); }
+    } else i++;
   }
   let excess = queue.length - cap;
   for (let i = 0; i < queue.length && excess > 0;) {
@@ -59,6 +94,9 @@ export function pruneHeldBarks(queue, { hasPersistentCopy = () => false, cap = H
  *                                  that settles when its voice has ended, true if a voice played
  * @param {Function} [o.sleep]      (ms) => Promise
  * @param {Function} [o.hasPersistentCopy]
+ * @param {Function} [o.isNeeded]     (payload) => true: carries something the player needs, never dropped as superseded / too old
+ * @param {Function} [o.onDrop]       (payload, reason) => void, for superseded / too old drops
+ * @param {Function} [o.now]
  * @param {number}   [o.gapMs]
  * @param {number}   [o.voiceCapMs]  longest wait for one voice to end
  * @param {number}   [o.pauseMs]     silence after a voice before the next bark
@@ -67,12 +105,12 @@ export function pruneHeldBarks(queue, { hasPersistentCopy = () => false, cap = H
  */
 export async function releaseHeldBarks(queue, o) {
   const {
-    shouldHold, render, hasPersistentCopy = () => false, gapMs = HELD_BARK_GAP_MS,
+    shouldHold, render, hasPersistentCopy = () => false, isNeeded, onDrop, now, gapMs = HELD_BARK_GAP_MS,
     voiceCapMs = HELD_BARK_VOICE_CAP_MS, pauseMs = HELD_BARK_VOICE_PAUSE_MS,
     sleep = (ms) => new Promise(r => setTimeout(r, ms)), log = console.debug
   } = o;
   if (queue.length === 0 || shouldHold()) return 0;
-  pruneHeldBarks(queue, { hasPersistentCopy, log });
+  pruneHeldBarks(queue, { hasPersistentCopy, log, isNeeded, onDrop, now });
   let shown = 0;
   while (queue.length > 0) {
     if (shouldHold()) break;                 // a minigame opened: the rest wait for it

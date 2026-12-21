@@ -6,6 +6,8 @@ module BreakEscape
     #   - npc['eventMappings'][].bark                     — inline bark on an event
     #   - npc['eventMappings'][].sendTimedMessage.message — deferred bark from an event
     #   - npc['timedMessages'][].message                  — scheduled timed messages
+    #   - npc['spentBark']                                — a one-shot NPC's (restartOnRetalk: false)
+    #                                                       answer to a re-talk once its story is spent
     #   - npc['chatter'][<topic>]                         — the NPC's own chatter pools
     #                                                       (office life, OFFICE_LIFE_PLAN 11.3)
     #
@@ -38,7 +40,8 @@ module BreakEscape
     end
 
     # The barks an NPC says on events and timers, without its chatter pools:
-    # eventMappings `bark` and `sendTimedMessage.message`, and `timedMessages`.
+    # eventMappings `bark` and `sendTimedMessage.message`, `timedMessages`, and a
+    # one-shot NPC's `spentBark`.
     # TtsLineExtractor lists these in the batch.
     # @param npc [Hash]
     # @return [Array<String>]
@@ -66,6 +69,21 @@ module BreakEscape
 
       Array(npc["timedMessages"]).each do |msg|
         texts << msg["message"] if msg.is_a?(Hash) && msg["message"].present?
+      end
+
+      # A one-shot NPC's answer to a re-talk once its story is spent (person-chat spentBarkFor)
+      spent = npc["spentBark"]
+      texts << spent if npc["restartOnRetalk"] == false && spent.is_a?(String) && spent.strip.present?
+
+      # Its conditional variants (spentBarks: [{ condition, text }]): same one-shot rule, each text a non-blank string
+      if npc["restartOnRetalk"] == false && npc["spentBarks"].is_a?(Array)
+        npc["spentBarks"].each do |entry|
+          next unless entry.is_a?(Hash) && entry["text"].is_a?(String) && entry["text"].strip.present?
+          # The client never picks an entry without a condition
+          next unless entry["condition"].is_a?(String) && entry["condition"].strip.present?
+
+          texts << entry["text"]
+        end
       end
 
       texts

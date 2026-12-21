@@ -6,7 +6,7 @@
 {"read":"security_incident_log"},
 {"said":[]},
 {"talk":"owen","picks":["What can you tell me","That's useful","23:47. Whose","spare cards","That's everything"]},
-{"said":["That's Halloran's spare","The front door's on there too","It goes into your notes","the offices need Patricia","Tell Patricia who you think it is"],"notSaid":["six minutes","Torres","[choice] I need into David Torres' office"]},
+{"said":["That's Halloran's spare","The front door's on there too","It goes into your notes","The offices are different. They need Patricia","Tell Patricia who you think it is"],"notSaid":["six minutes","Torres","[choice] I need into David Torres' office"]},
 {"talk":"halloran","picks":["I need to talk to everyone","I'm not here to judge","Your spare badge","That's all for now"]},
 {"talk":"patricia","picks":["I need your help with something","vetting files","That's everything"]},
 {"expect":{"found_vetting_file":true,"found_halloran_vetting":true,"torres_suspected":false}},

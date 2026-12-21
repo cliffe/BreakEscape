@@ -4415,6 +4415,7 @@ module BreakEscape
     def filter_container_contents(container_data)
       contents = container_data['contents']&.map do |item|
         item_copy = item.deep_dup
+        @game.derive_key_pins_for_client!(item_copy)
         @game.send(:filter_requires_and_contents_recursive, item_copy)
         @game.withhold_case_ties!(item_copy) # P10-S1: no cell tie in a container answer (deduction plan §4.1)
         mark_opened_nested_item!(item_copy)
@@ -5472,8 +5473,8 @@ module BreakEscape
       # Add to player inventory
       @game.add_inventory_item!(item, fact_source: true)
 
-      # P10-S1: in a deduction case a nested item's unearned cell id does not ship (deduction plan §4.1)
-      result = { type: 'give_item', item: @game.deduction_case? ? @game.withhold_case_ties!(item.deep_dup) : item, success: true }
+      # The answer copy: key pins derived, requires and author notes stripped, unearned cell ids withheld
+      result = { type: 'give_item', item: @game.item_for_answer(item), success: true }
       # R1-S1: entries of the facts the item earned (the bootstrap withholds them until earned)
       earned_entries = @game.earned_fact_entries(stored_item_fact_ids(item))
       result[:facts] = earned_entries unless earned_entries.empty?

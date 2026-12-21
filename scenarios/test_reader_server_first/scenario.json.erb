@@ -1,0 +1,259 @@
+{
+  "scenario_brief": "TEST: Readers say yes only after the server\n\nOne lobby and one annex behind a card door. You carry a visitor card, a card copier, a Bluetooth scanner and a fingerprint kit. Try each reader: the ones your credential fits open only after the server's yes, with the success line after it; the ones it does not fit show one plain line and no Access Granted, no Unlock Successful and no door release sound. The sign lists every step. Nothing to solve.",
+  "endGoal": "Test only: run the RFID, Bluetooth and fingerprint steps.",
+  "startRoom": "reader_lobby",
+  "startPosition": { "x": 5, "y": 8 },
+  "needsDebugOverlay": true,
+
+  "startItemsInInventory": [
+    {
+      "type": "keycard",
+      "id": "rs_visitor_card",
+      "name": "Visitor card",
+      "card_id": "VIS-01",
+      "rfid_protocol": "EM4100",
+      "takeable": true,
+      "observations": "A visitor card from the front desk."
+    },
+    {
+      "type": "rfid_cloner",
+      "id": "rs_copier",
+      "name": "Card copier",
+      "takeable": true,
+      "observations": "A handheld card copier. It reads a card and saves a copy it can play back at a reader."
+    },
+    {
+      "type": "bluetooth_scanner",
+      "id": "rs_bt_scanner",
+      "name": "Bluetooth scanner",
+      "takeable": true,
+      "observations": "Finds Bluetooth devices nearby. A device has to be found before a lock tied to it will answer."
+    },
+    {
+      "type": "fingerprint_kit",
+      "id": "rs_print_kit",
+      "name": "Fingerprint Kit",
+      "takeable": true,
+      "observations": "A professional kit for lifting fingerprints from objects."
+    }
+  ],
+
+  "rooms": {
+    "reader_lobby": {
+      "type": "room_reception",
+      "door_sign": "Reader lobby",
+      "connections": { "north": "reader_annex" },
+      "objects": [
+        {
+          "type": "notes1",
+          "id": "rs_sign",
+          "name": "Sign: Reader steps",
+          "position": { "x": 2, "y": 3 },
+          "takeable": false,
+          "readable": true,
+          "readDisplay": "gameDisplay",
+          "addToNotes": false,
+          "text": "Rule for every step: nothing says opened, granted or successful, and no door-release sound plays, until the server has said yes. A refusal shows one plain line.\n\nRFID\nR1. Tap the annex door (north) with the visitor card (or the copier). It reads the card, then opens after the server's yes: the release sound and 'Access Granted' come together, after the read.\nR2. Try the staff cabinet with the visitor card. The server refuses it: 'Access denied', a buzz, no release sound, no 'Access Granted'.\nR3. Try the stores locker. It wants a card you do not hold: the reader says so before the server is asked.\n\nBLUETOOTH\nB1. Walk to the near phone, open the scanner so it finds the device, then try the phone. The server says yes, then 'Bluetooth Unlock Successful' and the phone opens.\nB2. Try the far tablet. Its device was never found, so the lock says 'Device Not Found' (the client, not the server).\n\nFINGERPRINT\nP1. Lift the print from the owner's memo with the kit. At the near case the reader says 'Print read. Checking…' with an amber light, then opens after the server's yes.\nP2. At the sealed case the reader has no print that fits: it refuses before the server is asked.\n\nA server refusal on the Bluetooth and fingerprint locks needs the network stubbed (see the test notes).",
+          "observations": "A sign on a stand listing the reader steps."
+        },
+        {
+          "type": "filing_cabinet",
+          "id": "rs_staff_cabinet",
+          "name": "Staff cabinet (R2)",
+          "position": { "x": 8, "y": 3 },
+          "takeable": false,
+          "locked": true,
+          "lockType": "rfid",
+          "access": { "roles": ["staff"] },
+          "observations": "A filing cabinet with a card reader. Staff badges only.",
+          "contents": [
+            {
+              "type": "notes1",
+              "id": "rs_staff_note",
+              "name": "Staff cabinet note",
+              "takeable": true,
+              "readable": true,
+              "text": "The staff cabinet opened.",
+              "observations": "A note from the staff cabinet."
+            }
+          ]
+        },
+        {
+          "type": "filing_cabinet",
+          "id": "rs_stores_locker",
+          "name": "Stores locker (R3)",
+          "position": { "x": 6, "y": 3 },
+          "takeable": false,
+          "locked": true,
+          "lockType": "rfid",
+          "requires": ["STORES-77"],
+          "observations": "A locker with a card reader. It wants a stores card you do not have.",
+          "contents": [
+            {
+              "type": "notes1",
+              "id": "rs_stores_note",
+              "name": "Stores locker note",
+              "takeable": true,
+              "readable": true,
+              "text": "The stores locker opened.",
+              "observations": "A note from the stores locker."
+            },
+            {
+              "type": "notes1",
+              "id": "rs_absent_memo",
+              "name": "Absent person's memo",
+              "takeable": true,
+              "readable": true,
+              "hasFingerprint": true,
+              "fingerprintOwner": "Absent Person",
+              "fingerprintDifficulty": "easy",
+              "text": "A memo handled by someone who is not here.",
+              "observations": "A memo with a thumbprint. It sits in the locker you cannot open."
+            }
+          ]
+        },
+        {
+          "type": "briefcase",
+          "id": "rs_bt_phone",
+          "name": "Near phone (B1)",
+          "mac": "AA:BB:CC:00:00:01",
+          "position": { "x": 3, "y": 6 },
+          "takeable": false,
+          "locked": true,
+          "lockType": "bluetooth",
+          "requires": "AA:BB:CC:00:00:01",
+          "observations": "A phone case that pairs over Bluetooth. Open the scanner beside it first.",
+          "contents": [
+            {
+              "type": "notes1",
+              "id": "rs_phone_note",
+              "name": "Phone note",
+              "takeable": true,
+              "readable": true,
+              "text": "The phone opened.",
+              "observations": "A note from the phone case."
+            }
+          ]
+        },
+        {
+          "type": "briefcase",
+          "id": "rs_bt_tablet",
+          "name": "Far tablet (B2)",
+          "mac": "AA:BB:CC:00:00:02",
+          "position": { "x": 8, "y": 6 },
+          "takeable": false,
+          "locked": true,
+          "lockType": "bluetooth",
+          "requires": "AA:BB:CC:00:00:99",
+          "observations": "A tablet case tied to a device that is not in this room.",
+          "contents": [
+            {
+              "type": "notes1",
+              "id": "rs_tablet_note",
+              "name": "Tablet note",
+              "takeable": true,
+              "readable": true,
+              "text": "The tablet opened.",
+              "observations": "A note from the tablet case."
+            }
+          ]
+        },
+        {
+          "type": "notes1",
+          "id": "rs_owner_memo",
+          "name": "Owner's memo",
+          "position": { "x": 5, "y": 6 },
+          "takeable": false,
+          "readable": true,
+          "hasFingerprint": true,
+          "fingerprintOwner": "Demo Owner",
+          "fingerprintDifficulty": "easy",
+          "text": "A memo handled by the demo owner.",
+          "observations": "A memo with a clear thumbprint on it. Lift it with the kit."
+        },
+        {
+          "type": "briefcase",
+          "id": "rs_print_near",
+          "name": "Near case (P1)",
+          "position": { "x": 2, "y": 8 },
+          "takeable": false,
+          "locked": true,
+          "lockType": "biometric",
+          "requires": "Demo Owner",
+          "observations": "A slim case with a thumb reader. The owner's print opens it.",
+          "contents": [
+            {
+              "type": "notes1",
+              "id": "rs_print_near_note",
+              "name": "Near case note",
+              "takeable": true,
+              "readable": true,
+              "text": "The near case opened.",
+              "observations": "A note from the near case."
+            }
+          ]
+        },
+        {
+          "type": "briefcase",
+          "id": "rs_print_sealed",
+          "name": "Sealed case (P2)",
+          "position": { "x": 8, "y": 8 },
+          "takeable": false,
+          "locked": true,
+          "lockType": "biometric",
+          "requires": "Absent Person",
+          "requiresSample": true,
+          "observations": "A slim case with a thumb reader. Its owner's print is in the stores locker, which you cannot open.",
+          "contents": [
+            {
+              "type": "notes1",
+              "id": "rs_print_sealed_note",
+              "name": "Sealed case note",
+              "takeable": true,
+              "readable": true,
+              "text": "The sealed case opened.",
+              "observations": "A note from the sealed case."
+            }
+          ]
+        }
+      ],
+      "npcs": [
+        {
+          "id": "rs_sam",
+          "displayName": "Sam Okafor",
+          "npcType": "person",
+          "position": { "x": 8, "y": 5 },
+          "spriteSheet": "male_office_worker_v2",
+          "spriteTalk": "assets/characters/male_office_worker_talk.png",
+          "spriteVisemes": "assets/characters/male_office_worker_visemes.png",
+          "behavior": { "facePlayer": false },
+          "role": "staff",
+          "creds": {
+            "card": { "name": "Sam Okafor's badge", "card_id": "STAFF-SAM-01", "rfid_protocol": "EM4100" }
+          }
+        }
+      ]
+    },
+
+    "reader_annex": {
+      "type": "room_office",
+      "door_sign": "Annex (R1)",
+      "connections": { "south": "reader_lobby" },
+      "locked": true,
+      "lockType": "rfid",
+      "requires": ["VIS-01"],
+      "objects": [
+        {
+          "type": "notes1",
+          "id": "rs_annex_note",
+          "name": "Annex note",
+          "position": { "x": 5, "y": 4 },
+          "takeable": true,
+          "readable": true,
+          "text": "You got through the annex door.",
+          "observations": "A note on the annex desk."
+        }
+      ]
+    }
+  }
+}

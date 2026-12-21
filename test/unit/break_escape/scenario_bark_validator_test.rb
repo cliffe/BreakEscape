@@ -37,6 +37,41 @@ module BreakEscape
       assert_includes texts, "TimedBark"
     end
 
+    test "bark_texts and event_bark_texts collect a one-shot NPC's spentBark" do
+      npc = { "restartOnRetalk" => false, "spentBark" => "Not now, I've said my piece." }
+      assert_includes ScenarioBarkValidator.bark_texts(npc), "Not now, I've said my piece."
+      assert_includes ScenarioBarkValidator.event_bark_texts(npc), "Not now, I've said my piece."
+      assert ScenarioBarkValidator.validate(npc, "not now ive said my piece")
+    end
+
+    test "spentBark is ignored unless the NPC is one-shot and the value is a non-blank string" do
+      assert_empty ScenarioBarkValidator.bark_texts({ "spentBark" => "Hi." })
+      assert_empty ScenarioBarkValidator.bark_texts({ "restartOnRetalk" => true, "spentBark" => "Hi." })
+      assert_empty ScenarioBarkValidator.bark_texts({ "restartOnRetalk" => false, "spentBark" => "  " })
+      assert_empty ScenarioBarkValidator.bark_texts({ "restartOnRetalk" => false, "spentBark" => ["Hi."] })
+    end
+
+    test "spentBarks texts are collected and accepted for a one-shot NPC" do
+      npc = {
+        "restartOnRetalk" => false, "spentBark" => "Plain.",
+        "spentBarks" => [{ "condition" => "globalVars.lost === true", "text" => "You'll have to take it." }]
+      }
+      assert_includes ScenarioBarkValidator.bark_texts(npc), "Plain."
+      assert_includes ScenarioBarkValidator.bark_texts(npc), "You'll have to take it."
+      assert_includes ScenarioBarkValidator.event_bark_texts(npc), "You'll have to take it."
+      assert ScenarioBarkValidator.validate(npc, "youll have to take it")
+    end
+
+    test "spentBarks are ignored unless one-shot, and bad entries are skipped" do
+      entry = [{ "condition" => "c", "text" => "Hi." }]
+      assert_empty ScenarioBarkValidator.bark_texts({ "spentBarks" => entry })
+      assert_empty ScenarioBarkValidator.bark_texts({ "restartOnRetalk" => true, "spentBarks" => entry })
+      assert_empty ScenarioBarkValidator.bark_texts({ "restartOnRetalk" => false, "spentBarks" => "Hi." })
+      bad = [nil, 7, "Hi.", { "condition" => "c" }, { "condition" => "c", "text" => "  " }, { "condition" => "c", "text" => ["Hi."] },
+             { "text" => "No condition." }, { "condition" => " ", "text" => "Blank." }, { "condition" => 7, "text" => "Number." }]
+      assert_empty ScenarioBarkValidator.bark_texts({ "restartOnRetalk" => false, "spentBarks" => bad })
+    end
+
     test "bark_texts ignores mappings with no bark or sendTimedMessage" do
       npc = { "eventMappings" => [{ "eventPattern" => "foo", "targetKnot" => "some_knot" }] }
       assert_empty ScenarioBarkValidator.bark_texts(npc)
