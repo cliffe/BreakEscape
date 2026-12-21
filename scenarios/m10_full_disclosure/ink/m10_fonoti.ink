@@ -7,6 +7,7 @@ INCLUDE m10_carryover_vars.ink
 
 VAR fon_quiet = false       // skip the re-entry line once after an exit
 VAR fon_card_given = false  // he has handed over (or stood down without) the card
+VAR pad_bark_done = false   // Synced scenario global: his "Not my door" pad bark has played (R1 m10 tail)
 VAR fon_shift_used = false  // "Shift change" has been tried at the challenge
 
 === start ===
@@ -102,7 +103,11 @@ VAR fon_shift_used = false  // "Shift change" has been tried at the challenge
     #exit_conversation
     -> talk
 }
-Sione Fonoti: Hey. That's the core door. Who said you could touch it?
+{pad_bark_done:
+    Sione Fonoti: Not my door, I said. But I still saw you at it. Step away.
+- else:
+    Sione Fonoti: Hey. That's the core door. Who said you could touch it?
+}
 // Gated on lock_warning_spoken, not lock_warning_said: his keypad bark is held under the PIN pad
 // and dropped once this challenge runs, but its flag is already set, so the warning would be lost.
 {(share_zero_day == "live" or share_zero_day == "traced" or share_resale == "live") and not lock_warning_spoken:

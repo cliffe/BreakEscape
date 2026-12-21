@@ -170,7 +170,7 @@ agent_0x99: A man on their bench who ships nothing is worth something to us.
         ~ imran_outcome = "card_cloned"
     }
     #clone_keycard:tg_power_room_card
-    Gary Whitlock: Go on, then. It's in my top pocket.
+    Gary Whitlock: Go on, then. It's on my belt.
     ~ gary_quiet = true
     #exit_conversation
     -> tech_rest
