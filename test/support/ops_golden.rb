@@ -70,9 +70,11 @@ module OpsGolden
   #   1. build one map, fresh draw value -> stored draw value, from every draw field whose
   #      stored counterpart has the same shape (a number: same class, since a dice draw
   #      varies in width; a string: same length and same kind of character at each
-  #      position) and, for a string, the same text outside the drawn spans. A value that maps to two stored values is dropped.
+  #      position) and, for a string, the same text outside the drawn spans. A value
+  #      that maps to two stored values is dropped.
   #   2. every drawn number or span takes its mapped value, so one draw reads the same in
-  #      text, requires and step keys; a value with no map entry stays as rendered.
+  #      text, requires and step keys. A dropped value takes the stored value at its own
+  #      field (and span position); a value with no match stays as rendered.
   # Mutates and returns +fresh+.
   def reuse_stored_render_values(fresh, stored, redraw)
     return fresh unless stored.is_a?(Hash) && fresh.is_a?(Hash) && redraw.is_a?(Hash)
@@ -151,39 +153,38 @@ module OpsGolden
     list.is_a?(Array) && list.all? { |e| e.is_a?(Hash) && e.key?(key) } && list.map { |e| e[key] }.uniq.size == list.size
   end
 
-  # [fresh draw value, stored draw value] for each draw in one field whose stored
-  # counterpart has the same shape; empty when it does not.
+  # [span, fresh draw value, stored draw value] for each draw in one field whose stored
+  # counterpart has the same shape (span is nil for a number); empty when it does not.
   def draw_pairs(fresh, redraw, stored)
     if fresh.is_a?(Integer) || fresh.is_a?(Float)
-      stored.class == fresh.class ? [[fresh, stored]] : []
+      stored.class == fresh.class ? [[nil, fresh, stored]] : []
     elsif fresh.is_a?(String) && redraw.is_a?(String) && stored.is_a?(String) && stored.length == fresh.length
       spans = draw_spans(fresh, redraw)
       return [] unless outside_spans_equal?(fresh, stored, spans)
       return [] unless spans.all? { |span| same_shape?(fresh[span], stored[span]) }
 
-      spans.map { |span| [fresh[span], stored[span]] }
+      spans.map { |span| [span, fresh[span], stored[span]] }
     else
       []
     end
   end
 
   def record_draws(candidates, fresh, redraw, stored)
-    draw_pairs(fresh, redraw, stored).each { |key, value| candidates[key] << value }
+    draw_pairs(fresh, redraw, stored).each { |_span, key, value| candidates[key] << value }
   end
 
   # Pass 2: a number or each drawn span of a string takes its mapped value. A value the map
-  # dropped (two fields drew it and had different stored values) takes this field's own
-  # stored value if it has one, so a conflict never crosses fields.
+  # dropped (two places drew it and had different stored values) takes the stored value at
+  # its own field and span position, so a conflict never crosses fields or spans.
   def apply_draws(map, fresh, redraw, stored)
-    own = draw_pairs(fresh, redraw, stored).to_h
-    pick = ->(value) { map.fetch(value) { own.fetch(value, value) } }
+    own = draw_pairs(fresh, redraw, stored).to_h { |span, _key, value| [span, value] }
     if fresh.is_a?(Integer) || fresh.is_a?(Float)
-      pick.call(fresh)
+      map.fetch(fresh) { own.fetch(nil, fresh) }
     elsif fresh.is_a?(String) && redraw.is_a?(String)
       out = +''
       at = 0
       draw_spans(fresh, redraw).each do |span|
-        out << fresh[at...span.begin] << pick.call(fresh[span])
+        out << fresh[at...span.begin] << map.fetch(fresh[span]) { own.fetch(span, fresh[span]) }
         at = span.end
       end
       out << fresh[at..]
@@ -193,18 +194,40 @@ module OpsGolden
   end
 
   # The drawn spans of +fresh+ as ranges. Equal lengths: each maximal run of characters
-  # that differ. Different lengths: one span between the common prefix and suffix.
+  # that differ. Different lengths: one span between the common prefix and suffix. Each
+  # span then grows over the letters and digits touching it, so a whole drawn token is the
+  # span even when the two renders share a character inside it; touching spans merge.
   def draw_spans(fresh, redraw)
-    if fresh.length == redraw.length
-      fresh.length.times.chunk_while { |a, b| (fresh[a] != redraw[a]) == (fresh[b] != redraw[b]) }
-           .select { |run| fresh[run.first] != redraw[run.first] }.map { |run| run.first...(run.last + 1) }
-    else
-      limit = [fresh.length, redraw.length].min
-      prefix = 0
-      prefix += 1 while prefix < limit && fresh[prefix] == redraw[prefix]
-      suffix = 0
-      suffix += 1 while suffix < limit - prefix && fresh[-1 - suffix] == redraw[-1 - suffix]
-      prefix < fresh.length - suffix ? [prefix...(fresh.length - suffix)] : []
+    runs =
+      if fresh.length == redraw.length
+        fresh.length.times.chunk_while { |a, b| (fresh[a] != redraw[a]) == (fresh[b] != redraw[b]) }
+             .select { |run| fresh[run.first] != redraw[run.first] }.map { |run| run.first...(run.last + 1) }
+      else
+        limit = [fresh.length, redraw.length].min
+        prefix = 0
+        prefix += 1 while prefix < limit && fresh[prefix] == redraw[prefix]
+        suffix = 0
+        suffix += 1 while suffix < limit - prefix && fresh[-1 - suffix] == redraw[-1 - suffix]
+        prefix < fresh.length - suffix ? [prefix...(fresh.length - suffix)] : []
+      end
+    merge_touching(runs.map { |run| grow_over_word(fresh, run) })
+  end
+
+  def grow_over_word(text, span)
+    from = span.begin
+    to = span.end
+    from -= 1 while from.positive? && text[from - 1].match?(/[A-Za-z0-9]/)
+    to += 1 while to < text.length && text[to].match?(/[A-Za-z0-9]/)
+    from...to
+  end
+
+  def merge_touching(spans)
+    spans.each_with_object([]) do |span, out|
+      if out.any? && span.begin <= out.last.end
+        out[-1] = out.last.begin...[out.last.end, span.end].max
+      else
+        out << span
+      end
     end
   end
 
