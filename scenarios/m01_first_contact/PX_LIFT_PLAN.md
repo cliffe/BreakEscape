@@ -1,6 +1,6 @@
-# m01 First Contact: PX lift plan (part 1 of 2)
+# m01 First Contact: PX lift plan
 
-Status: part 1, written by the second planner at the context guard. Rows 4, 5, 11 and C are designed below with file:line. Rows 1, 2 and 7 (P01h), the late letter text, the debrief line placement, STORY_FACTS.md and the route/test greps are still to do: see "Part 2 handover" at the end.
+Status: parts 1 and 2 done, ready for plan review R1. Rows 4, 5, 11 and C (part 1); rows 7, 1 and 2, the Architect's letter, the debrief line placement and the test greps (part 2). Facts file: STORY_FACTS.md in this folder. Small open checks under "Part 3 handover".
 
 Line numbers are for branch design/m01-lift at its base (main 495d307c1d). Batch 2 (tmp/handover/missions/m01-batch2/PLAN.md) lands first and shifts erb lines, so re-find every anchor by its `_comment` or text before editing. Codes are written as [code].
 
@@ -113,11 +113,128 @@ Batch 2 overlap: batch 2 edits the erb (Derek's PC observations near 2487, safe 
 - Physical security devices: m01 has key, pin, password, rfid and flag locks only, with no gates, extra cards, plants or clones. That is by design: it is the first mission, and later techniques must not be required. The ops log (A24) waits for its engine action; the IT station carries the beat now.
 - Threat that acts: Derek wipes the door log at the station, on screen, with a cost (S1-S5). This is the "wipe a log the player then sees" pattern, built from an existing object plus a small display-only engine key.
 
-## Owner calls (so far)
+## Part 2 rows (P01h, rows 7, 1, 2)
 
-- O1: move Derek's walk-on from the main office to the IT room (A, recommended), add a second twin (B), or keep the walk and do only the wipe (C). Context is under S2. A is recommended because it is one beat that works on both routes, reuses the voiced line, and puts Derek, the screen and Kevin in one room.
+Line numbers are on design/m01-lift at 6cb4a9537f, before batch 2. Re-find by text.
 
-## Part 2 handover
+### P1: Derek's bounce gate (row 7, size S)
+
+Today (erb 1021-1029, agent_0x99): `conversation_closed:derek_lawson`, condition `globalVars.found_casualty_projections && !globalVars.entropy_reveal_read && !globalVars.derek_confronted`, onceOnly, text "Derek won't engage until you have the ENTROPY Network Architecture file. It's in the encrypted archive in the server room; the key is on the attack server." A player bounced before opening Derek's cabinet gets no pointer. PX's leg sat 4.7 minutes there, after the PC, the safe and the server room.
+
+Fix (edit in place, no index moves): the condition becomes `globalVars.server_room_entered === true && !globalVars.entropy_reveal_read && !globalVars.derek_confronted`. Text unchanged. It fires on the first bounce after the player has stood in front of the archive, which is when the pointer is a next step and not a spoiler. A player who bounces earlier hears Derek's own "I'm sure the server room has plenty to keep you busy" (derek ink insufficient_evidence, third choice) and the objectives list; onceOnly is not spent, so the HaX text still comes on the next bounce after the server room. `server_room_entered` is set by the room_entered:server_room row (erb 858-867).
+
+Not chosen: dropping the condition outright (a first-minute bounce on the thorough route would hear the whole archive-key chain before the keycard exists), and part 1's Derek-line alternative (one teller only; this one needs no voicing).
+
+Other readers of found_casualty_projections, none affected: derek ink start (79, 83, the "I have everything" choices) and choice_surrender (about 452); debrief evidence_review branches (173-182) and later lines (723, 781, 827, 888); credits erb 143-146; the cabinet item's onPickup (erb 2593) is the only setter.
+
+Tests: test/js/password-lockout-persist.test.mjs:146-148 and test/fixtures/deduction_t5/m01_first_contact.rooms.json:2276-2280 quote this row (rooms golden re-record, m01 only). test/js/m01-blind-fixes.test.mjs:38, m01-derek-stale-hub.test.mjs:36 and person-chat-seeded-restart.test.mjs:53 name the global: the builder checks whether any asserts this row's condition. Route r14_derek_too_early does not read erb mappings (ink only); no route change.
+
+### P2: the Architect's letter (row 1)
+
+Found: the late variant part 1 asked for already exists. erb 1012-1020 sends "That's the full picture, and Derek's already dealt with. Use the launch device to end Operation Shatter, then call me for debrief." on `entropy_reveal_read` when `derek_confronted === true` and no device used. Handover item 2 is closed with no change.
+
+The safe letter: it sets architect_letter_taken (pickup mapping erb 1304-1306), and opening the safe already sends HaX's "The Architect's Letter. Physical correspondence: this is rare. ... That letter is critical evidence. Secure it." (erb 946-955). Decision: the letter must not set entropy_reveal_read. That global opens Derek's confrontation (derek ink start 54), so setting it from the safe would let a player confront Derek without the VM flag, and VM flags stay required. No new HaX line either: the safe-open text already gives the letter its moment, and a second text on pickup would be a same-medium re-tell. The archive's "The Architect is real..." text (erb 1004-1010) then lands as the payoff for a player who read the letter first. No change.
+
+### P3: "What about Maya?" and "What now?" (row 1 and row 7, phone ink)
+
+m01_phone_agent0x99.ink support_hub, after the "Derek's office is locked" choice (183-184), insert:
+```
++ {not talked_to_maya} [Where do I find Maya?]
+    Maya Chen. Her office is off the east corridor. Talk to her alone, and keep my name out of it.
+    -> support_hub
+```
+This is new information (where), not the briefing's "protect her" re-told. general_advice 446 becomes `+ {talked_to_maya} [What about Maya?]`, text unchanged, so the protect line is reachable only once she is met, when the expose choice is ahead.
+
+what_now, the else branch (467-468). Before: "Derek's our primary suspect, but gather proof before confronting." This contradicts the briefing ("He's ENTROPY") and says nothing new. After, three branches in this order, replacing the one else:
+```
+- ssh_flag_submitted:
+    The archive's open. Read what's inside.
+- server_room_entered:
+    Get that encrypted archive in the server room open. That's what puts Derek away.
+- else:
+    Derek's ENTROPY, but we can't touch him without proof. Find what he's hiding.
+```
+Opt-in only (the player asked). Nothing names a code or the method beyond what the archive's own observations say.
+
+Routes: r57_what_now_on_hub step 7 quotes "primary suspect": update, add steps for the two new branches. r45_general_advice_states: add the Maya gate (option hidden before talked_to_maya, shown after). New route r70_phone_where_is_maya. Voiced: 4 new HaX lines if the phone thread is voiced (builder checks the voice config for the phone NPC; if text-only, 0).
+
+### P4: Sarah-to-IT chain and report length (row 2)
+
+The chain (Sarah's key, the bin note, the voicemail, Kevin's out-of-office note, the IT keypad): every link is opt-in and is the mission's first lesson in reading a room. No link is cut: shortening one would hand over the IT code or skip the learning. Batch 2's rewrites stay.
+
+Report call (phone ink report_operation_shatter to mission_commitment), six HaX lines on the shortest path. Cuts:
+- shatter_casualties 493, delete "I'm reading their projections now." (the knot falls through to shatter_reaction).
+- people_at_stake 516, delete "People in the segments ENTROPY treated as statistics, and everyone downstream when switchboards flood and seconds decide outcomes."
+- updated_objectives 506. Before: "New priority: stop Operation Shatter before those messages go out, and get proof Derek is behind it." After: "New priority: stop Operation Shatter before those messages go out. That means Derek." (The player already holds the proof by now: the report only opens after the archive.)
+Routes r10 (step 6), r33 and r34 (steps 6-7) quote these lines: update. One new HaX clip (506); two clips retired.
+
+Debrief (t2), cuts only, no new voicing:
+- close_call 154, delete "If our AI hadn't flagged those data collection patterns, if you hadn't found the documentation..." (156 still reads after 152).
+- evidence_partial_projections 216, delete "The critical evidence is secured. That's what matters for prosecution." (212 has said it).
+Routes r19, r19b, r61, r69 checked by the builder; none quotes these two lines (grep found none).
+
+### S5 placement (part 1's debrief line)
+
+m01_closing_debrief.ink evidence_review, after the chain lines (167-171) and before the branch at 173, insert:
+```
+{not player_launched_attack and m01_door_log_wiped and not m01_door_log_read and not doc_it_incident_log:
+    Agent HaX: He wiped the door log before we got it. His night visits are his word against ours.
+}
+{not player_launched_attack and m01_door_log_wiped and doc_it_incident_log and not m01_door_log_read:
+    Agent HaX: He wiped the door log, but Kevin's paper copy kept it.
+}
+```
+VARs m01_door_log_wiped and m01_door_log_read = false beside the other synced globals at the top (8-52). Off the launch route (t2). New route r71_debrief_door_log covering both lines and the silent case. Two HaX clips. Credits (erb 133-174): no row; the debrief carries the cost.
+
+### Test and route list for S1-S4
+
+- test/js/m01-r4-minors.test.mjs 100-155 asserts the walk-on twin's rows: `npc('derek_lawson_walkon')` lookups, `heard.setGlobal` deepEqual `{ m01_derek_walk_heard: true }` (S2 adds m01_door_log_wiped, so this breaks), roomId 'it_room' at 121, and line 152 asserts m01_break_room_visited blocks the walk (S2 drops that). Rewrite those cases for option A.
+- test/fixtures/deduction_t5/m01_first_contact.rooms.json and .opening.json: re-record, m01 only (DEDUCTION_T5_WRITE=1), with a dated note in test/support/deduction_t5.rb like lines 12-18.
+- test/fixtures/combat_stats_golden.json:1579 lists derek_lawson_walkon: check whether it keys on room.
+- test/js/fixtures/ops_unchanged/validator_and_graph.json names "Server Access Log": check it after S1's second item.
+- r41_derek_opener_walk_seen reads m01_derek_walk_heard: unchanged meaning, should pass as is.
+- Retired HaX texts (S4): no test quotes "pulled the server room door logs" outside the files above (grep found none in routes).
+
+## Size and risk
+
+| Slice | Size | Risk | Voiced |
+|---|---|---|---|
+| E1 content hide/show | M | low, additive opt-in key; server filter only if the builder finds it serves the PC | 0 |
+| S1 station switch | S | low | 0 |
+| S2 walk moves (O1 A) | M | medium: the guard rows took R2-R6; live proof by camera | 0 (reuses clip) |
+| S3 Kevin bark | S | low | 1 Kevin |
+| S4 HaX retire/rewrite | S | low | 0 (text) |
+| S5 debrief line | S | low | 2 HaX |
+| P1 bounce gate | S | low | 0 |
+| P2 letter | none | none | 0 |
+| P3 hub and what_now | S | low | up to 4 HaX |
+| P4 report and debrief cuts | S | low | 1 HaX |
+
+Build order: E1; then S1-S4 and P1 in one scenario commit (after O1); then one ink commit for S5, P3 and P4 (compile, validator, tools/run-ink-routes.sh m01, grep tests). npc-dialog-review on all new lines before TTS. tools/check_mapping_index_drift.rb main before any hash. P1 and P3 do not depend on O1 and can go first if O1 waits.
+
+## New features considered (part 2, completes part 1)
+
+- Office life. A once-only Fatima/Graham exchange about Derek was weighed for row 2 and left out: both already carry a Derek rumour each (Patricia's file, the partner-services line), and a third telling would be a cross-NPC re-tell. The floor-clear walk-out stays the office-life beat that shows Derek acting.
+- Physical security devices. Left out (part 1's reasons): m01 teaches key, PIN, password, RFID and flag locks; later techniques must not be required.
+- Threat that acts: S1-S3 (Derek wipes the door log on screen, Kevin witnesses). No second antagonist action: one clear beat per mission is the m02 pattern, and a second would crowd the IT room.
+
+## Owner calls
+
+- O1 (from part 1): move Derek's walk-on from the main office to the IT room (A, recommended), add a second twin (B), or keep the walk and do only the wipe (C). Context is under S2. A is recommended because it is one beat that works on both routes, reuses the voiced line, and puts Derek, the screen and Kevin in one room.
+- O2: S5's second line ("He wiped the door log, but Kevin's paper copy kept it.") rewards carrying Kevin's paper log. Yes (recommended, it makes the choice to pick it up count) or only the first line.
+
+P1-P4 are taken as clearly better (they fix contradictions, a stall and length, and change no story fact), so they are not on the form.
+
+## Part 3 handover
+
+Done in part 2: all eight items below. STORY_FACTS.md written from three digests (ink only); daggers mark what was not checked in source.
+Open:
+1. STORY_FACTS.md: confirm the engine does not serve scenario-folder .md files to players before this branch lands (not checked).
+2. The builder checks the open test questions under "Test and route list" and P1's three test files.
+3. Whether the HaX phone thread is voiced (P3 count).
+4. Debrief inconsistencies found by the digests (STORY_FACTS section 9) are listed, not planned: a later pass decides.
+
+## Part 2 handover (as written by part 1, now done)
 
 Done: rows 4, 5, 11 and C designed. E1 scoped against the code (container-minigame.js offWhenHolds 178-189, game.rb 9777-9784, games_controller.rb 4415-4452). erb ranges read: 1184-1203, 1280-1368, 1505-1652, 2054-2112, 2150-2180. The orchestrator's ops-log correction is folded in above.
 

@@ -1,0 +1,164 @@
+# m01 First Contact: story facts
+
+## 1. How to use and maintain this file
+
+- Brief every planner, reviewer and builder from it. Check each new or changed line against section 4 (would this character know this yet?) and section 5 (is this the number everyone else uses?).
+- A change to a fact in the game changes this file in the same commit.
+- Pointers are `file:knot` plus a quoted phrase to grep; line numbers are hints. Short names: `sc` = scenario.json.erb; `briefing`, `sarah`, `kevin`, `maya`, `derek`, `walkon`, `fatima`, `graham`, `phone`, `debrief` = the `m01_*.ink` files in ink/.
+- No passwords, PINs, flags, codes or VM details: write "(code: see scenario)".
+- † = taken from a digest and not re-checked in source. Unmarked = checked in source by a digest reader (grep-verified quotes) or by the writer.
+- Written 21 Dec 2026 on design/m01-lift (base 6cb4a9537f), before batch 2 (fix/m01-px-batch2), which rewrites Maya's and Kevin's Patricia lines, Derek's computer text, the safe note and some HaX texts. Re-check those rows after it lands.
+
+## 2. The timeline
+
+Premise. The player is a SAFETYNET agent under cover as an IT security auditor at Viral Dynamics Media, a city-centre marketing firm. Derek Lawson, Senior Marketing Manager, runs ENTROPY's Social Fabric cell there. Operation Shatter will send fake emergency alerts to profiled people on Sunday at 6 AM; the projected toll is 42 to 85 dead in the first 24 hours. The player gathers evidence, breaks into Derek's server account (VM), reads the encrypted archive, then deals with Derek and the launch device.
+
+Before the mission
+
+| When | Event | Pointer |
+|---|---|---|
+| About 18 months ago | Derek joins | briefing:operative_identity "about eighteen months"; kevin:ask_about_derek "about 18 months" |
+| About a year ago | Maya joins as content analyst | sarah:ask_about_staff "She's been here about a year." |
+| Six months ago | Kevin asks for modern locks | kevin:audit_question_1 "six months ago" |
+| Months, ongoing | Derek's server room visits at night | kevin:derek_suspicion "at 2 AM"; sarah:ask_about_staff "after midnight" |
+| About a month ago | Patricia Wells (department manager) fired; Derek's name on the file request | sarah:ask_about_manager "about a month ago"; fatima:hub "Derek's name was on the request." |
+| Three weeks ago | SAFETYNET flags activity | briefing:briefing_threat "Three weeks ago, we flagged" |
+| Weeks ago | Maya's anonymous tip naming Operation Shatter | briefing:start "anonymous tip from someone inside"; maya:reveal_check "About Operation Shatter." |
+
+During the mission: a weekday morning (briefing:arrival "A weekday morning in the city centre."). Launch is Sunday 6 AM, three days away (maya:operation_details "Sunday. 6 AM."; "You have three days to stop it."). The debrief says "72 hours" (debrief:close_call).
+
+Order of play and triggers (sc pointers are line hints)
+1. Briefing (HaX), arrival. Sarah at reception hands over badge and office key (sarah:receive_items).
+2. Main office: HaX's first ring on room entry (sc room_entered:main_office_area). Fatima and Graham at work.
+3. Kevin in the IT room (keypad door, code: see scenario): gear, Derek suspicion, optional audit.
+4. Maya in her office (east corridor): reveal by player choice, operation details, Derek intel.
+5. Patricia's office: briefcase (lockpick) holds Derek's office key and her notes.
+6. Derek's office: PC (framing evidence, contingency file), safes, filing cabinet (casualty projections, campaign materials), personal safe (the Architect's letter).
+7. Server room (keycard): Kali station, drop-site terminal; VM flags unlock the ENTROPY Encrypted Archive (ENTROPY Network Architecture sets entropy_reveal_read).
+8. Report Operation Shatter to HaX (phone), then Derek in the break room; ending choice; launch device used (abort or launch); debrief call; credits.
+Side beats: Derek's walk-on twin after the server room (sc derek_lawson_walkon), the floor clearing (m01_floor_cleared), Kevin frame-up branch after the contingency file.
+
+## 3. Cast
+
+| Name (as addressed) | Role | Pronouns in player text | Where | Channel |
+|---|---|---|---|---|
+| Agent HaX (speaker id agent_0x99) | SAFETYNET handler | none found | remote | briefing, phone calls and texts, debrief |
+| The player ("Agent"; "Agent 0x00" in phone and derek VARs) | SAFETYNET agent, cover IT auditor/contractor | you | | |
+| Derek Lawson | Senior Marketing Manager, ENTROPY Social Fabric | he (briefing "He's ENTROPY") | break room; walk-on twin | in person |
+| Kevin Park | IT manager, "sole IT department" | he | IT room | in person |
+| Maya Chen | content analyst; SAFETYNET's informant | she | Maya's office, east corridor | in person |
+| Sarah O'Brien | receptionist | she † | reception | in person |
+| Fatima Begum | HR (inferred from "HR doesn't take orders from Marketing") | her (delivery tag only) | main office | in person |
+| Graham Whitfield | finance | none in player text | main office | in person |
+| Patricia Wells | former department manager, fired | she | off-stage | none |
+| The Architect | ENTROPY leader | none | off-stage | letters (sc safe letter, archive notes) |
+| Director Netherton | SAFETYNET director | none | off-stage | mentioned once (debrief:expose_outcome) |
+
+## 4. What each character knows, and when
+
+HaX. Knows from the start: Derek is ENTROPY (briefing:operative_identity "He's ENTROPY"), a tip came from inside, Maya is the tipster and must be protected (briefing:innocent_warning), Kevin is not ENTROPY (briefing:specific_advice). Does not know what Shatter is until the player reports it (phone:report_operation_shatter "We didn't know what it meant."). Never names Patricia or "Social Fabric". Does not know who the Architect is (debrief:architect_mystery "We don't know.").
+
+Sarah. Knows Kevin is worried about server access, Derek's after-midnight access logs (influence 3 gate), Patricia's firing and the briefcase still in her office. Sees the player as the IT contractor throughout. Never mentions ENTROPY, Shatter or the frame-up.
+
+Kevin. Knows night access to the server room, 2 AM logins on Derek's credentials, his three reports to management, Patricia fired after raising concerns, Derek's "partners". Learns of the frame-up only if the player tells him (kevin:warn_kevin_details) or shows framing evidence (kevin:evidence_confrontation "Someone used my credentials remotely."). Suspects the player is more than an auditor; never told. Never says Shatter, Sunday or the casualty range.
+
+Maya. Knows Operation Shatter, the casualty range, Sunday 6 AM, Derek is ENTROPY in Social Fabric, Kevin and Sarah are innocent, Patricia was fired for finding out. Learns the player is SAFETYNET only by the player's choice (maya:reveal_check). Never learns the player's name or the frame-up.
+
+Derek. Before the archive is read he plays along ("Oh, you must be the IT contractor."). After entropy_reveal_read he knows the player is not a contractor and has found Shatter (derek:start "You're not an IT contractor."). Hears "SAFETYNET" only if the player says it. Never names Maya, Kevin or Patricia.
+
+Fatima. Knows Patricia's file was pulled the morning she left, Derek's name on the request (gate: talked_to_kevin or talked_to_maya). Nothing about ENTROPY.
+
+Graham. Knows Marketing's "partner services" line, eleven thousand a month with no invoices, and that Derek asked who he had been talking to (same gate). Nothing about ENTROPY.
+
+Debrief (HaX). Knows every route outcome from globals (section 6).
+
+## 5. World facts
+
+Places: reception, main office, break room, conference room, IT room (keypad), server room (keycard, south of the IT room), west and east corridors, Patricia's (manager's) office, Kevin's office, Maya's office, Derek's office (key), storage closet. Sarah's directions: "IT room on the east", break and conference rooms "to the west" (sarah, about 130-132 †).
+
+Organisations: Viral Dynamics Media; SAFETYNET; ENTROPY; Social Fabric (the cell); Zero Day Syndicate (named only in the archive's network file, sc ENTROPY Network Architecture); Operation Shatter.
+
+| Figure | Meaning | Pointer |
+|---|---|---|
+| 42 to 85 | projected deaths, first 24 hours | maya:operation_details; derek:derek_admits_casualties; phone:shatter_reaction; debrief:normal_opening; credits sc 139-140 |
+| "Call it sixty" | Derek's rhetoric inside the range | derek:evil_monologue_part3 |
+| 2.3 million | people profiled (target database) | sc archive Authorisation note and Target Database; debrief:evidence_partial_database |
+| Sunday 06:00 | launch | maya:operation_details; sc archive Authorisation note |
+| 72 hours / three days | lead time | debrief:close_call; maya:operation_details |
+| 47 hospitals, 11,000 bogus calls in the first hour | launch-route harm | debrief:launch_assumed_derek (only source) |
+| Eleven thousand a month | partner-services budget | graham:hub |
+| 18 months | Derek's tenure | briefing, kevin |
+| 2 AM / after midnight | Derek's night access | kevin, sarah |
+| Three times | Kevin's reports to management | kevin:security_situation |
+| Two kids | Kevin's children | kevin:warn_kevin_details |
+| Six hours | Kevin's questioning on the ignore route | debrief:kevin_arrest_details |
+| 48 hours | next briefing | debrief:mission_end |
+| Eight floors | office building | briefing:arrival † |
+
+Not real (said in game, not true in the story): Derek's "IT contractor? Security audit" brush-off and "education" framing; Sarah's "time zones" excuse for Derek's night access; Patricia's "performance issues"; the client "requested the audit" cover (briefing:cover_story); HaX's "probably just a few people" (contradicted by derek "There are other cells" and the archive).
+
+## 6. Outcomes
+
+Launch axis
+
+| State | What happens | Cost | Stated in |
+|---|---|---|---|
+| Abort | Shatter stopped | none | credits "OPERATION SHATTER: ABORTED", "LIVES SAVED: 42 to 85"; phone:shatter_reported_after_device "before a single alert went out"; debrief:normal_opening "They're going to live." |
+| Launch | alerts go out | 47 hospitals, 11,000 calls; casualties assessed | credits "EXECUTED", "ESTIMATED CASUALTIES"; debrief:launch_weight "The logs show the launch code came from it."; phone "And those alerts went out." Operational fail, not mission failed. |
+
+Derek axis (final_choice)
+
+| State | Pointer | Credits |
+|---|---|---|
+| fight | derek:choice_fight, fight_outcome; debrief "You took Derek down physically." | "Neutralised, in custody" |
+| arrest | derek:choice_arrest "Backup is minutes out." | "Arrested, in custody" |
+| recruit | refused; derek "I will never betray ENTROPY." | "Refused to cooperate, in custody" |
+| expose | evidence to press; maya_identity_protected false; debrief "Maya's name was in the disclosure. That's on you." | "Exposed, in custody" |
+| surrender | derek:choice_surrender "I won't resist." | "Surrendered, in custody" |
+| KO unprovoked | sc npc_ko mapping sets final_choice fight and derek_ko_unprovoked; debrief "That was luck." | "Knocked out, in custody" |
+
+Kevin axis (kevin_choice): warn (protected; debrief "his timeline is already with a solicitor" †), evidence (cleared by investigators), ignore (inferred by debrief:start; "arrested this morning", "His kids watched."), wrongly_accused (reported, being cleared), KO (removed). Credits sc 161-166.
+
+Maya axis: protected (default), compromised (expose route only), removed (KO), not contacted. Credits sc 157-160.
+
+Evidence axis: complete, key items only, projections only, database only, minimal (debrief evidence_* knots; credits sc 143-147).
+
+## 7. Choices and consequences
+
+| Choice | Globals | Read by |
+|---|---|---|
+| Derek ending | final_choice, derek_confronted, derek_surrendered, derek_fight_triggered | debrief derek_discussion; credits; phone what_now |
+| Expose | maya_identity_protected false | debrief; credits |
+| Warn Kevin / leave evidence / accuse | kevin_choice, kevin_advice, kevin_protected, kevin_accused | debrief kevin_*; credits |
+| Abort or launch | player_aborted_attack, player_launched_attack (device onAbort/onLaunch, sc) | phone, debrief, credits |
+| Reveal to Maya | revealed_informant (maya) | maya hub |
+| Take Kevin's gear together | kevin_gear_all | debrief |
+
+## 8. Story-state globals
+
+| Global | Meaning | Setter | Main readers |
+|---|---|---|---|
+| entropy_reveal_read | read the ENTROPY Network Architecture file | sc archive item onPickup | derek:start gate; phone; debrief; HaX texts sc 1004-1020 |
+| found_casualty_projections | took the projections | sc derek_cabinet item onPickup | derek choices; debrief; credits; HaX bounce text sc 1021-1029 |
+| found_target_database | took the database | sc archive item onPickup | debrief; credits |
+| architect_letter_taken | took the safe letter | sc pickup mapping 1304-1306 | derek; debrief; credits |
+| operation_shatter_reported | reported to HaX | phone:mission_commitment, shatter_reported_after_device | phone hub |
+| server_room_entered | entered the server room | sc room_entered:server_room | phone hub; walk-on twin |
+| contingency_file_read / framing_evidence_seen | saw the frame-up | sc derek_computer items | kevin; phone; debrief |
+| talked_to_kevin / talked_to_maya | met them | kevin:start / maya:start | fatima, graham, phone, debrief, credits |
+| m01_derek_walk_heard | heard the walk-on line | sc npc_arrived:derek_lawson_walkon | derek:start opener |
+| m01_floor_cleared | Derek sent staff home | sc † | HaX text sc 1301-1303 |
+
+Planned (PX_LIFT_PLAN.md, not built): m01_door_log_wiped, m01_door_log_read.
+
+## 9. Open inconsistencies
+
+1. briefing:operative_identity "He's ENTROPY" against phone:what_now "Derek's our primary suspect, but gather proof". Real. Plan P3 rewrites what_now.
+2. briefing:innocent_warning says Maya "doesn't have the full picture" †; maya:informant_reveal and operation_details give it in full. Looks real; open.
+3. briefing:final_instructions "Derek doesn't know we're onto him." † against derek:start "I've been watching you". Fits as a reveal (he learned during play); no fix.
+4. derek:fight_outcome narrates "The launch device lies on the floor" while choice_fight gives no item †; the device reaches the player by the KO drop (sc 1313 "He dropped the launch device"). Probably fine; builder confirms.
+5. debrief:start comment "Only the phone knots that set it" for kevin_choice "ignore": no phone knot sets it. Stale comment only.
+6. debrief:kevin_wrongly_accused "You had the contingency files. You knew it was fabricated." † is reachable without contingency_file_read (kevin accuse option is not gated on it). Real if the gate is missing; open.
+7. walkon ink says only "Not now."; the bark "You've been in my server room. I'll want to know why." lives in sc (walk-on mapping), and derek:start calls back to it. Not an inconsistency; noted because a digest flagged it.
+8. Debrief recaps the Patricia firing nowhere, but six NPC lines re-tell it (sarah, kevin x3, maya x2, fatima). Cross-NPC re-tell; batch 2 rewrote Maya's and Kevin's lines; re-check after it lands.
+9. Phone's player_name "Agent 0x00" against briefing and debrief "Agent". Display depends on the injected name; check on screen.
