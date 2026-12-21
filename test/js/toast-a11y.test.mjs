@@ -26,6 +26,7 @@ function page({ panel = false, patch } = {}) {
   globalThis.window = dom.window;
   globalThis.document = dom.window.document;
   globalThis.__panelOpen = panel;
+  N.clearWaitingToasts();   // a toast still deferred when the last test's timers were dropped would swallow a repeat
   mock.timers.reset();
   mock.timers.enable({ apis: ['setTimeout', 'setInterval', 'Date'], now: 3_000_000 });
   return dom.window;
@@ -44,7 +45,7 @@ test('each type is announced once in the right region: errors in the alert regio
   assert.equal(text('toast-live-polite'), null, 'nothing in the polite region yet');
   for (const [type, msg] of [['warning', 'Careful'], ['info', 'Noted'], ['success', 'Done']]) {
     N.showNotification(msg, type, '', 0);
-    tick(1);
+    tick(N.RECENT_TOAST_MS + 1);   // info and success paint (and are announced) RECENT_TOAST_MS late
     assert.equal(text('toast-live-polite'), msg, type);
     assert.equal(text('toast-live-alert'), 'Locked: Door is locked', `${type} leaves the alert region alone`);
   }
@@ -81,15 +82,24 @@ test('R3 m1: a tab that never runs a frame still announces, by the fallback time
 
 test('the same message twice is announced twice: the region is emptied first and filled a tick later', () => {
   const win = page();
-  const a = N.showNotification('Saved', 'info', '', 0);
-  tick(1);
-  assert.equal(text('toast-live-polite'), 'Saved');
-  N.removeNotification(a);
-  tick(400);
   N.showNotification('Saved', 'info', '', 0);
-  assert.equal(text('toast-live-polite'), '', 'emptied at once');
-  tick(1);
-  assert.equal(text('toast-live-polite'), 'Saved', 'set again next tick');
+  tick(N.RECENT_TOAST_MS + 1);
+  assert.equal(text('toast-live-polite'), 'Saved');
+  N.removeNotification(document.querySelector('.notification'));
+  tick(400);
+  // Record the region's writes: the flush a tick after the paint runs inside the same tick() that
+  // fires the paint, so the emptied state between the two cannot be sampled directly
+  const polite = region('toast-live-polite');
+  const writes = [];
+  const desc = Object.getOwnPropertyDescriptor(Object.getPrototypeOf(Object.getPrototypeOf(Object.getPrototypeOf(polite))), 'textContent')
+    ?? Object.getOwnPropertyDescriptor(win.Node.prototype, 'textContent');
+  Object.defineProperty(polite, 'textContent', { configurable: true, get() { return desc.get.call(this); }, set(v) { writes.push(v); desc.set.call(this, v); } });
+  N.showNotification('Saved', 'info', '', 0);
+  tick(N.RECENT_TOAST_MS - 1);
+  assert.deepEqual(writes, [], 'nothing announced before the paint');
+  tick(1);   // the second paint: announced from here
+  assert.deepEqual(writes, ['', 'Saved'], 'emptied at once, then set again a tick later');
+  assert.equal(text('toast-live-polite'), 'Saved');
   done(win);
 });
 
@@ -110,7 +120,7 @@ test('the regions are children of body, not of the toast container', () => {
   const win = page();
   N.showNotification('x', 'error', '', 0);
   N.showNotification('y', 'info', '', 0);
-  tick(1);
+  tick(N.RECENT_TOAST_MS + 1);
   for (const id of ['toast-live-alert', 'toast-live-polite']) {
     assert.equal(region(id).parentNode, document.body, id);
     assert.ok(region(id).classList.contains('toast-live-region'));
@@ -247,8 +257,10 @@ test('every exit of the fingerprint reader leaves no reader text in the live reg
     ['error', 'Fingerprint Reader', 'This reader needs a fingerprint.', 5000]
   ]) {
     const win = page();
-    const el = N.gameAlert(msg, type, title, ms);
-    tick(1);
+    N.gameAlert(msg, type, title, ms);   // a success toast is drawn RECENT_TOAST_MS later; the call returns no element
+    tick(N.RECENT_TOAST_MS + 1);
+    const el = document.querySelector('.notification');
+    assert.ok(el, `${title}: toast drawn`);
     N.removeNotification(el);
     tick(400);
     tick(N.ANNOUNCE_CLEAR_MS);

@@ -29,6 +29,10 @@ const container = document.getElementById('notification-container');
 const T0 = 2_000_000;
 const DUR = 5000;
 const HOLD_POLL = 300;
+// Info and success toasts paint RECENT_TOAST_MS after the call: tick past that to see them on screen.
+// Ages and countdowns below are then measured from the paint, as they were from the call before.
+const PAINT = N.RECENT_TOAST_MS + 30;
+const paint = () => mock.timers.tick(PAINT);
 
 function start() {
   mock.timers.reset();
@@ -64,6 +68,7 @@ test('nothing is held when no modal is open', () => {
   start();
   assert.ok(N.modalDialogOpen() === false, 'no modal open');
   N.gameAlert('Plain toast', 'info', 'Plain', DUR);
+  paint();
   assert.ok(has('Plain toast'), 'toast shows at once');
   mock.timers.tick(DUR + 1500);
   assert.ok(!has('Plain toast'), 'toast expired after its time');
@@ -108,6 +113,7 @@ test('Escape also releases held toasts', () => {
 test('a toast on screen pauses while the modal is open and resumes after', () => {
   start();
   N.gameAlert('Older toast', 'info', 'Older', DUR);
+  paint();
   mock.timers.tick(2000);
   assert.ok(has('Older toast'), 'on screen before the modal');
   N.gameDisplay('A note', 'Note');
@@ -125,9 +131,9 @@ test('a toast on screen pauses while the modal is open and resumes after', () =>
 test('a toast fired just before the modal is pulled back and replayed after', () => {
   start();
   N.gameAlert('Just before', 'success', 'Before', DUR);
-  assert.ok(has('Just before'), 'shown for a moment');
+  assert.ok(!has('Just before'), 'not painted yet: the modal opens inside the first-paint deferral');
   N.gameDisplay('A note', 'Note');
-  assert.ok(!has('Just before'), 'pulled back when the modal opened');
+  assert.ok(!has('Just before'), 'pulled back (held unpainted) when the modal opened');
   mock.timers.tick(DUR + 2000);
   document.querySelector('.game-modal-close').click();
   mock.timers.tick(400);
@@ -165,6 +171,7 @@ test('gameConfirm holds toasts too, and stacked modals release only when the las
 test('gameConfirm alone pauses an on-screen toast and resumes it on close', () => {
   start();
   N.gameAlert('Older toast', 'info', 'Older', DUR);
+  paint();
   mock.timers.tick(2000);
   const answer = N.gameConfirm('Sure?', 'Yes', 'No');
   mock.timers.tick(DUR * 2);
@@ -192,6 +199,7 @@ test('a toast raised just before gameConfirm is pulled back and replayed after',
 test('closing the lower of two stacked modals leaves a paused toast paused', () => {
   start();
   N.gameAlert('Older toast', 'info', 'Older', DUR);
+  paint();
   mock.timers.tick(2000);
   N.gameDisplay('A note', 'Note');
   N.gameConfirm('Sure?', 'Yes', 'No');
@@ -218,6 +226,7 @@ test('warnings are not held by a modal', () => {
 test('a toast raised again under the modal restarts the paused copy and never runs it down', () => {
   start();
   N.gameAlert('Older toast', 'info', 'Older', DUR);
+  paint();
   mock.timers.tick(2000);
   N.gameDisplay('A note', 'Note');
   N.gameAlert('Older toast', 'info', 'Older', DUR);
@@ -235,6 +244,7 @@ test('a toast waiting for a place under a foreign overlay stays held, then shows
   N.gameAlert('First', 'info', 'A', DUR);
   N.gameAlert('Second', 'info', 'B', DUR);
   N.gameAlert('Third', 'info', 'C', DUR);
+  paint();
   assert.ok(N.waitingToastCount() === 1, 'one toast waits for a place');
   const other = document.createElement('div');
   other.className = 'game-confirm-overlay';   // an overlay raised without the open hook
@@ -252,6 +262,7 @@ test('a toast waiting for a place under a foreign overlay stays held, then shows
 test('a hold that outlives its overlay is released when the last overlay goes without the close hook', () => {
   start();
   N.gameAlert('Older toast', 'info', 'Older', DUR);
+  paint();
   mock.timers.tick(2000);
   N.gameDisplay('A note', 'Note');
   const other = document.createElement('div');
@@ -274,6 +285,7 @@ test('the ending check holds toasts like the other modals and releases them on e
     start();
     window.player = { disableMovement: false };
     N.gameAlert('Older toast', 'info', 'Older', DUR);
+    paint();
     mock.timers.tick(2000);
     E._resetEndingCheck();
     const answer = E.confirmEnding({ reason: 'credits' }, { manager: OPEN_OBJECTIVE, config: {} });
@@ -338,6 +350,7 @@ test('a fault in the hold hooks never breaks the dialog or leaves it open', asyn
 test('a toast whose focus is released under a modal stays paused until the modal closes', () => {
   start();
   N.gameAlert('Older toast', 'info', 'Older', DUR);
+  paint();
   mock.timers.tick(2000);
   const el = shown()[0];
   el.dispatchEvent(new dom.window.Event('focusin', { bubbles: true }));

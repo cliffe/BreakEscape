@@ -38,18 +38,24 @@ function el() {
 globalThis.document = { getElementById: (id) => (id === 'notification-container' ? container : null), createElement: el,
     createTextNode: (text) => ({ text }) };
 
+const settle = () => new Promise((r) => setTimeout(r, T.RECENT_TOAST_MS + 30));   // info toasts paint after RECENT_TOAST_MS
+const lastToast = () => children[children.length - 1];
 const shown = (toast) => toast.querySelector('.notification-message').nodes.map((n) => n.text ?? '\n').join('');
 
-test('verbatim plain text keeps "--" and markup characters exactly', () => {
+test('verbatim plain text keeps "--" and markup characters exactly', async () => {
     const line = "It's sokafor. Password's Spring--24<b>*x*</b>.";
-    const toast = T.gameAlert(line, 'info', 'Overheard: <i>Sam</i>', 100, { plainText: true, verbatim: true });
+    T.gameAlert(line, 'info', 'Overheard: <i>Sam</i>', 100, { plainText: true, verbatim: true });
+    await settle();
+    const toast = lastToast();
     assert.equal(shown(toast), line);
     assert.equal(toast.querySelector('.notification-title').textContent, 'Overheard: <i>Sam</i>', 'the title is plain text');
     assert.ok(!toast.html.includes('<b>'), 'nothing of the message went in as HTML');
     assert.equal(toast.querySelector('.notification-message').style.whiteSpace, 'pre-wrap', 'spaces kept (R2 n1)');
 });
 
-test('plain text without verbatim still shows the dash display', () => {
-    const toast = T.gameAlert('word--word', 'info', '', 100, { plainText: true });
+test('plain text without verbatim still shows the dash display', async () => {
+    T.gameAlert('word--word', 'info', '', 100, { plainText: true });
+    await settle();
+    const toast = lastToast();
     assert.equal(shown(toast), 'word – word');
 });
