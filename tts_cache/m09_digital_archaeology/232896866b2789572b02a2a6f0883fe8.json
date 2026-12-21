@@ -1,7 +1,7 @@
 {
-  "key": "0bf7e638679c4d274ff438eabe08f4fa",
+  "key": "232896866b2789572b02a2a6f0883fe8",
   "npc": "jesse_tran",
-  "text": "Recruiting interviews, on reels. Everyone this place signed up, saying yes in their own voice.",
+  "text": "Old recruiting interviews, on reels.",
   "voice": "Puck",
   "style": "IT contractor in his late twenties from Seattle. Consistent Pacific Northwest American accent throughout -- do not shift to any other accent. Fast, ironic, contemptuous, very online; talks to everyone as a tourist.",
   "language": "en-US",
@@ -9,5 +9,5 @@
   "scenario": "m09_digital_archaeology",
   "source": "generate",
   "generated": "2026-12-21",
-  "recorded_at": "2026-12-21T06:47:57Z"
+  "recorded_at": "2026-12-21T14:35:32Z"
 }
