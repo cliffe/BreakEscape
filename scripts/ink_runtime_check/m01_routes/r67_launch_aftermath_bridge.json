@@ -1,0 +1,8 @@
+{
+ "globals": {"player_launched_attack": true},
+ "steps": [
+  {"note": "R67 m01 polish PX delta t1: launch_aftermath bridges from the casualties to the fitness question."},
+  {"talk": "debrief", "reload": true, "knot": "launch_aftermath", "picks": []},
+  {"said": ["Our teams are on the ground.", "You made that call, and you'll carry it.", "Are you still fit for the next operation?"]}
+ ]
+}
