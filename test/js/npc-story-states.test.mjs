@@ -856,7 +856,7 @@ test('32 an import keeps a valid at, and sets 0 for a missing, non-finite or uns
     assert.equal(await atAfter(null), 0, 'a null at is 0');
 }));
 
-test('33 a batch that resolves after its 15 s timeout settles the rest the chat is still at; after a cleanup it does not', withTimers(async () => {
+test('33 a batch that resolves after its 15 s timeout settles the rest the chat is still at; after a cleanup it settles nothing', withTimers(async () => {
     world();
     const c = await openAndThank();
     let late;
@@ -872,18 +872,102 @@ test('33 a batch that resolves after its 15 s timeout settles the rest the chat 
     same(exportStates()[ID]?.s, rest, 'the late resolve settles the rest the chat is still at');
     assert.equal(c.mg._tagsInFlight, 0, 'the count did not go below zero');
 
-    // A late resolve after the generation changed (cleanup) settles nothing
+    // A late resolve after a cleanup settles nothing
     world();
     const d = await openAndThank();
     let late2;
     d.mg._trackTags(new Promise(r => { late2 = r; }), ['set_global:clue_heard:true']);
     await clickToRest(d, 'Ethics.');
-    const before = JSON.stringify(exportStates()[ID]?.s);
     await advance(15100);
+    d.mg.cleanup();
+    const before = JSON.stringify(exportStates()[ID]?.s);
     const soon = requestSoonCalls;
-    d.mg._tagGeneration = (d.mg._tagGeneration || 0) + 1;
+    const settles = countSettles();
     late2();
     await advance(200);
-    assert.equal(JSON.stringify(exportStates()[ID]?.s), before, 'a late resolve after the generation changed settles nothing');
+    assert.equal(JSON.stringify(exportStates()[ID]?.s), before, 'a late resolve after a cleanup changes nothing stored');
+    assert.equal(settles.n, 0, 'and adds no settle');
     assert.equal(requestSoonCalls, soon, 'and asks for no sync');
+    settles.stop();
+}));
+
+/** Count settleNPCState calls from now on. */
+function countSettles() {
+    const orig = manager.settleNPCState;
+    const out = { n: 0, stop: () => { manager.settleNPCState = orig; } };
+    manager.settleNPCState = function (...a) { out.n++; return orig.apply(this, a); };
+    return out;
+}
+
+test('34 a late reject of a timed-out batch settles the rest like a late resolve', withTimers(async () => {
+    world();
+    const c = await openAndThank();
+    let fail;
+    c.mg._trackTags(new Promise((_r, rej) => { fail = rej; }), ['set_global:clue_heard:true']);
+    await clickToRest(c, 'Ethics.');
+    const rest = c.story().state.ToJson();
+    await advance(15100);
+    assert.ok(exportStates()[ID]?.s !== rest, 'not settled after the timeout');
+    fail(new Error('network'));
+    await advance(200);
+    same(exportStates()[ID]?.s, rest, 'the late reject settles the rest');
+}));
+
+test('35 a newer batch still in flight at the late finish defers the settle until that batch ends', withTimers(async () => {
+    world();
+    const c = await openAndThank();
+    let late, newer;
+    c.mg._trackTags(new Promise(r => { late = r; }), ['set_global:clue_heard:true']);
+    await clickToRest(c, 'Ethics.');
+    const rest = c.story().state.ToJson();
+    await advance(15100);
+    c.mg._trackTags(new Promise(r => { newer = r; }), ['set_global:clue_heard:true']);
+    assert.equal(c.mg._tagsInFlight, 1, 'the newer batch is counted');
+    late();
+    await advance(200);
+    assert.ok(exportStates()[ID]?.s !== rest, 'the late finish settles nothing while the newer batch runs');
+    newer();
+    await advance(200);
+    same(exportStates()[ID]?.s, rest, 'the newer batch ending settles the rest');
+}));
+
+const QUIET_END_INK = `VAR clue_heard = false
+-> start
+=== start ===
+Hello there.
+* [Ethics.]
+    Good point.
+    -> hub
+=== hub ===
+What now?
+* [Say nothing.]
+    -> DONE
+`;
+
+test('36 a late finish does not settle a story already past the rest it was wanted for', withTimers(async () => {
+    world();
+    const json = inkFrom(QUIET_END_INK);
+    const npc = { id: ID, displayName: 'Story NPC', currentKnot: 'start', storyJSON: json };
+    const c = chat({ json, npc });
+    await c.mg.startConversation();
+    await until(() => c.shown.choices?.length > 0, 30000, 'the first choices');
+    let late;
+    c.mg._trackTags(new Promise(r => { late = r; }), ['set_global:clue_heard:true']);
+    await clickToRest(c, 'Ethics.');
+    await advance(15100);
+    const staleRest = c.mg._settleWanted?.rest;
+    assert.ok(Number.isInteger(staleRest), 'the rest is still wanted after the timeout');
+    click(c, 'Say nothing.');
+    assert.equal(c.mg._settleWanted, null, 'leaving the rest drops the want for it');
+    await advance(3000);
+    assert.ok(!c.mg._cleanedUp, 'the chat is still open');
+    // Second guard: even if a want for the old rest were still held, the late finish refuses it
+    c.mg._settleWanted = { sync: true, rest: staleRest };
+    const settles = countSettles();
+    const soon = requestSoonCalls;
+    late();
+    await advance(200);
+    assert.equal(settles.n, 0, 'no settle under the old rest id');
+    assert.equal(requestSoonCalls, soon, 'and no sync request');
+    settles.stop();
 }));

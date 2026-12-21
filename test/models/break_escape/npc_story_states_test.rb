@@ -193,6 +193,16 @@ module BreakEscape
       assert_equal %w[ms_chen], stored(game).keys
     end
 
+    test 'a top-level account-only NPC is dropped too' do
+      scenario = { 'globalVariables' => {},
+                   'npcs' => [{ 'id' => 'handler', 'npcType' => 'phone' },
+                              { 'id' => 'deskadmin', 'npcType' => 'phone', 'accountOnly' => true }],
+                   'rooms' => { 'office' => { 'npcs' => [] } } }
+      game = Game.new(scenario_data: scenario, player_state: { 'npcStoryStates' => { 'deskadmin' => entry } })
+      assert_equal %w[deskadmin], merge(game, 'handler' => entry, 'deskadmin' => entry)
+      assert_equal %w[handler], stored(game).keys
+    end
+
     test 'a scenario with no NPCs refuses every id' do
       game = Game.new(scenario_data: { 'globalVariables' => {} }, player_state: {})
       assert_equal %w[a], merge(game, 'a' => entry)

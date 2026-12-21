@@ -1443,6 +1443,8 @@ export class PersonChatMinigame extends MinigameScene {
             this._clickRestId = this._atChoiceRest ? this._restId : null;
             this._atChoiceRest = false;
             this._restUnsettled = false;
+            // A want held for that rest (a timed-out tag batch) is moot once the story moves on
+            this._settleWanted = null;
 
             // A choice breaks the shown-line log: a reopen echo can never span it
             rememberPlayerChoice(this.npcId);
@@ -1555,11 +1557,11 @@ export class PersonChatMinigame extends MinigameScene {
     /**
      * Count a processGameActionTags batch until it finishes (resolved or rejected). Any batch
      * also stops counting after 15 s (a hung network tag, slow or fast, must not hold settles
-     * for the rest of the chat), leaving the settle wanted for a late finish of the batch or the next rest; one with
-     * #ending_check never times out (it waits for the player). When the
-     * count reaches zero a held settle runs, but only while the chat is open, no reply is
-     * pending and no step is being shown: a batch can finish after a later click, and the
-     * story is then past lines not yet on screen.
+     * for the rest of the chat), leaving the settle wanted for a late finish of the batch or
+     * the next rest; one with #ending_check never times out (it waits for the player). When
+     * the count reaches zero a held settle runs, but only while the chat is open, no reply is
+     * pending, no step is being shown and the chat is still at the rest it was wanted for: a
+     * batch can finish after a later click, and the story is then past lines not yet on screen.
      * @param {*} run - what processGameActionTags returned
      * @param {Array<string>} tags - the batch
      * @returns {*} run, unchanged
@@ -1573,9 +1575,13 @@ export class PersonChatMinigame extends MinigameScene {
         let timedOut = false;
         let timer = null;
         const trySettle = () => {
-            if (this._tagsInFlight === 0 && this._settleWanted && !this._cleanedUp &&
-                !this._displayInFlight && !this._pendingReply) {
-                this._settleNow(this._settleWanted);
+            const w = this._settleWanted;
+            // (the wanted rest must still be the current one: a late finish after a click
+            // would otherwise store a later story under the old rest id)
+            if (this._tagsInFlight === 0 && w && !this._cleanedUp &&
+                !this._displayInFlight && !this._pendingReply &&
+                w.rest === (this._atChoiceRest ? this._restId : null)) {
+                this._settleNow(w);
             }
         };
         const release = (why) => {
