@@ -6,6 +6,8 @@ module BreakEscape
     #   - npc['eventMappings'][].bark                     — inline bark on an event
     #   - npc['eventMappings'][].sendTimedMessage.message — deferred bark from an event
     #   - npc['timedMessages'][].message                  — scheduled timed messages
+    #   - npc['spentBark']                                — a one-shot NPC's (restartOnRetalk: false)
+    #                                                       answer to a re-talk once its story is spent
     #   - npc['chatter'][<topic>]                         — the NPC's own chatter pools
     #                                                       (office life, OFFICE_LIFE_PLAN 11.3)
     #
@@ -38,7 +40,8 @@ module BreakEscape
     end
 
     # The barks an NPC says on events and timers, without its chatter pools:
-    # eventMappings `bark` and `sendTimedMessage.message`, and `timedMessages`.
+    # eventMappings `bark` and `sendTimedMessage.message`, `timedMessages`, and a
+    # one-shot NPC's `spentBark`.
     # TtsLineExtractor lists these in the batch.
     # @param npc [Hash]
     # @return [Array<String>]
@@ -67,6 +70,10 @@ module BreakEscape
       Array(npc["timedMessages"]).each do |msg|
         texts << msg["message"] if msg.is_a?(Hash) && msg["message"].present?
       end
+
+      # A one-shot NPC's answer to a re-talk once its story is spent (person-chat spentBarkFor)
+      spent = npc["spentBark"]
+      texts << spent if npc["restartOnRetalk"] == false && spent.is_a?(String) && spent.strip.present?
 
       texts
     end

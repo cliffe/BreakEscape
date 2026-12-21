@@ -22,7 +22,7 @@ import { splitReplyTags, partitionSlowTags, tagAction } from './person-chat-pend
 import npcConversationStateManager from '../../systems/npc-conversation-state.js';
 import TTSManager from '../../systems/tts-manager.js';
 import { deliveryFromTags } from '../../systems/tts-delivery.js';
-import { rememberNpcLine, getRememberedNpcLine, rememberShownText, rememberPlayerChoice, markClosedByExit, isExitTag, drainReopenEcho, reopenContextLine, refreshHubAfterMidKnotReopen, refreshReopenedChoices, closedByExit, resumedStoryHadOnlyTheEnd, resumedStoryEndedEmpty, restoredStoryShouldRestart, pendingKnotOnReopen, seededContextLine } from './person-chat-reopen.js';
+import { rememberNpcLine, getRememberedNpcLine, rememberShownText, rememberPlayerChoice, markClosedByExit, isExitTag, drainReopenEcho, reopenContextLine, refreshHubAfterMidKnotReopen, refreshReopenedChoices, closedByExit, resumedStoryHadOnlyTheEnd, resumedStoryEndedEmpty, restoredStoryShouldRestart, pendingKnotOnReopen, seededContextLine, spentBarkFor } from './person-chat-reopen.js';
 import { startEventConversation } from './person-chat-event-start.js';
 import { personChatBackgroundFor } from './person-chat-background.js';
 import { advanceDelayMs, readingTimeMs } from './dialogue-pacing.js';
@@ -919,6 +919,7 @@ export class PersonChatMinigame extends MinigameScene {
                     // for the tags just flushed, so their settle reaches the server first.
                     if (this.npc?.restartOnRetalk === false && result.tags.some(isExitTag)) {
                         console.log('🚪 Spent reopen carried #exit_conversation - closing minigame');
+                        this._sayBarkAfterClose();
                         this._closeAfterTags();
                         return;
                     }
@@ -971,6 +972,11 @@ export class PersonChatMinigame extends MinigameScene {
                 // Reached on re-talk to a restartOnRetalk:false NPC whose story had ended in
                 // this session, or whose restarted ink ends at once (a guard on a synced
                 // global, e.g. m01 Derek after the confrontation, once reloaded).
+                // A one-shot NPC with a spentBark answers with it and closes: no end screen to tap.
+                if (this._sayBarkAfterClose()) {
+                    this._closeAfterTags();
+                    return;
+                }
                 this.showConversationOverMessage(END_PROMPT);
                 console.log('🏁 Story has reached an end point');
                 return;
@@ -1573,6 +1579,28 @@ export class PersonChatMinigame extends MinigameScene {
         const waiters = this._tagWaiters;
         this._tagWaiters = null;
         if (waiters) waiters.forEach(fn => fn());
+    }
+
+    /**
+     * A spent one-shot NPC's answer to a re-talk (scenario `spentBark`, see spentBarkFor): hand it
+     * to the bark system, which holds it while this chat is open and shows it once the chat has
+     * closed, voiced for a voiced person like an event bark. Once per chat.
+     * @returns {boolean} true when a bark was sent
+     */
+    _sayBarkAfterClose() {
+        if (this._spentBarkSent) return false;
+        const text = spentBarkFor(this.npc);
+        const barks = window.barkSystem || window.npcManager?.barkSystem;
+        if (!text || typeof barks?.showBark !== 'function') return false;
+        this._spentBarkSent = true;
+        barks.showBark({
+            npcId: this.npc.id,
+            npcName: this.npc.displayName,
+            message: text,
+            avatar: this.npc.avatar,
+            useTTS: this.npc?.npcType === 'person' && !!this.npc?.voice,
+        });
+        return true;
     }
 
     /**
