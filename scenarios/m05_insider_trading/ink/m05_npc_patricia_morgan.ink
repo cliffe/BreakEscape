@@ -184,7 +184,7 @@ Patricia Morgan: My log of what's been flagged is on the desk, by your hand. Sta
 Patricia Morgan: When you think you have a name, bring me the why and the proof. Both.
 
 + [I'll find my own way from here.]
-    Patricia Morgan: Ring the mobile if you need a door.
+    Patricia Morgan: Go quietly. Half this floor reads badges.
     ~ hub_quiet = true
     #exit_conversation
     -> hub
@@ -581,6 +581,8 @@ Patricia Morgan: If you're wrong, that's her career. And whoever it really is ha
 // Struggling run A (D3): with both halves in hand, the player states the
 // case (why, then proof); she no longer reads it back from what was found.
 {has_motive() and has_exfil():
+    // PX #442 t1: the case is complete in front of her, so HaX's 'Call her' text stays quiet.
+    ~ case_completed_with_patricia = true
     {torres_reason_guessed:
         Patricia Morgan: Again? Fine. I'm writing this down. Why him?
     - else:
@@ -793,7 +795,7 @@ Patricia Morgan: Right. Your call from here. The data centre door just logged hi
 - torres_print_collected:
     Patricia Morgan: You've got his print, then. Good.
 - not vault_reader_seen:
-    Patricia Morgan: It opens on a fingerprint.
+    Patricia Morgan: The data centre door opens on a fingerprint.
 - else:
     Patricia Morgan: You'll need his print for that door. His office first.
 }

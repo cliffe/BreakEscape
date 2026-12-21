@@ -506,7 +506,7 @@ Whatever she offered, she's very good at making a bad trade sound reasonable. It
     ~ flag1_discussed = true
     // R1 review: after flag 1 the player holds the note, not a login.
     {portal_login_found:
-        Flag one's verified. That's the way in.
+        Flag one's verified. Use the login card on the portal next.
     - else:
         The login card's in the IT on-call lockbox, on the server-room rack. The upload flaw needs you logged in.
     }
@@ -638,6 +638,8 @@ If she's the wrong name, the right one has just watched Security move. Be sure a
 #speaker:agent_0x99
 // Struggling run A (D3): with both halves, the player states the case.
 {has_motive() and has_exfil():
+    // PX #442 t1: the case is complete in this chat, so the 'Call her' text stays quiet.
+    ~ case_completed_with_patricia = true
     {torres_reason_guessed:
         Second go. Why him? Then the proof.
     - else:
@@ -729,7 +731,7 @@ The data centre door just logged his print. He's at the upload terminal.
 - torres_print_collected:
     You've got his print. The window's close. Go.
 - not vault_reader_seen:
-    It opens on a fingerprint. Get his, then get down there. The window's close.
+    The data centre door opens on a fingerprint. Get his, then get down there. The window's close.
 - else:
     You'll need his print first. His office. Then move.
 }

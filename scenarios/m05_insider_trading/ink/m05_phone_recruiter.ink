@@ -138,7 +138,7 @@ If QDC's chief executive heard about a consultant faking staff prints, your even
 
     Shall we talk about what's left on his desk?
 - final_choice == "combat_lethal":
-    David's stopped answering, I hear. A waste.
+    David's gone quiet. A waste.
 
     Shall we talk about what's left on his desk?
 - else:

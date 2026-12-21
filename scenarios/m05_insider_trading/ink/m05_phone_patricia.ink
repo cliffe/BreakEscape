@@ -362,6 +362,8 @@ If you're wrong, that's her career. And whoever it really is has just watched Se
 #speaker:patricia_morgan
 // Struggling run A (D3): with both halves, the player states the case.
 {has_motive() and has_exfil():
+    // PX #442 t1: the case is complete in her chat, so HaX's 'Call her' text stays quiet.
+    ~ case_completed_with_patricia = true
     {torres_reason_guessed:
         Again? Fine. Convince me this time.
     - else:
@@ -539,7 +541,7 @@ The data centre door just logged his print. He's at the upload terminal.
 - torres_print_collected:
     That settles it. You've already got his print for the vault door, so go.
 - not vault_reader_seen:
-    It opens on a fingerprint.
+    The data centre door opens on a fingerprint.
 - else:
     You'll need his print for that door. His office first.
 }
