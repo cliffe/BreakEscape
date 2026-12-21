@@ -19,7 +19,6 @@ import { startFingerprintReader } from '../minigames/biometrics/fingerprint-read
 import { applyBlePairEffects } from '../minigames/ble-scanner/ble-scanner-minigame.js';
 import { catchLockpickInView, anyKeyMightFitLock, lockKeyPinsOf } from './lockpick-catch.js';
 import { unlockWithRouteRoomRetry, lockScopeRefusalLine } from '../utils/lock-scope-refusal.js';
-import { emitObjectUnlockFailed, isWrongGuessRefusal } from '../utils/object-unlock-failed.js';
 import { afterContainerUnlock } from '../utils/dispense-on-unlock.js';
 import { remoteOffMessage, notRespondingMessage, unreachableMessage } from '../utils/remote-host-text.js';
 
@@ -150,6 +149,33 @@ function unlockTargetId(lockable, type) {
     }
     return lockable.scenarioData?.id || lockable.scenarioData?.name || lockable.objectId;
 }
+
+// object_unlock_failed: a wrong guess at a lockable that is not a door (door_unlock_failed covers
+// doors). A scenario's NPCs and tasks can react to it, for instance a guard who notices repeated
+// wrong keys. The event gives nothing away: no guess, no answer, no pin or cut values, and nothing
+// about how close the guess was. (Kept in this file: test harnesses stub unlock-system's imports.)
+// BEGIN object_unlock_failed helpers
+// Was this server answer to a key or pick attempt a plain wrong-guess refusal? False for a network
+// error, no answer, a cancelled second step, a switched-off or expired lock and a room not reached
+// yet: none of those is the player being wrong.
+function isWrongGuessRefusal(serverResponse) {
+    if (!serverResponse || serverResponse.networkError || serverResponse.secondStepCancelled) return false;
+    if (serverResponse.notPickable || serverResponse.refused !== true) return false;
+    if (serverResponse.reason === 'room_not_reachable') return false;
+    if (lockScopeRefusalLine(serverResponse.error)) return false;
+    return true;
+}
+
+// Emit object_unlock_failed and object_unlock_failed:<objectId>. The payload is exactly
+// { objectId, roomId, lockType, method, reason }. Returns it, or null when nothing was emitted.
+function emitObjectUnlockFailed(dispatcher, { objectId, roomId, lockType, method, reason }) {
+    if (!dispatcher || !objectId) return null;
+    const payload = { objectId, roomId: roomId || null, lockType: lockType || null, method: method || null, reason: reason || null };
+    dispatcher.emit('object_unlock_failed', payload);
+    dispatcher.emit(`object_unlock_failed:${objectId}`, payload);
+    return payload;
+}
+// END object_unlock_failed helpers
 
 // Helper function to check if two rectangles overlap
 function boundsOverlap(rect1, rect2) {
