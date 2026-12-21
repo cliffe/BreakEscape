@@ -297,9 +297,13 @@ export function createPhoneRinger({ adapter, clock } = {}) {
     }
 
     function record(o) {
+        // A non-forced ringWhile ring nobody has picked up is saved as one to ring again, not to miss: a reload
+        // re-queues it (npc-manager liveQueuedOnce) and the run loop drops it quietly once ringWhile is false.
+        const ringAgain = !o.keep && !!o.ringCondition && ['ringing', 'queued'].includes(o.saveAs || o.state);
         return {
             knot: o.knot,
-            state: o.saveAs || o.state,
+            state: ringAgain ? 'queued' : (o.saveAs || o.state),
+            ringCondition: o.ringCondition || undefined,
             disableClose: o.disableClose,
             resume: o.resume,
             onMissed: o.onMissed,
@@ -312,8 +316,9 @@ export function createPhoneRinger({ adapter, clock } = {}) {
             opening: o.opening,   // kept on the saved record; no runtime reader since hasOpeningOffer went
             answerSeconds: o.answerSeconds,
             once: o.once || undefined,
-            // A repeatable that never rang: a reload keeps it queued (npc-manager liveQueuedOnce) instead of missing it
-            fresh: !o.once && !o.started && o.state === 'queued' ? true : undefined,
+            // A repeatable that never rang: a reload keeps it queued (npc-manager liveQueuedOnce) instead of missing it.
+            // For a ringAgain repeatable, fresh likewise means "re-queue on load, do not miss".
+            fresh: (!o.once && !o.started && o.state === 'queued') || (ringAgain && !o.once) ? true : undefined,
             // A call that never rang has not applied this yet; a restored one must (R5 M2).
             setGlobalOnStart: o.started ? undefined : o.setGlobalOnStart || undefined,
             // A call on the line (row 27 after a reload): its id, after any cut attempts it replays, so the
