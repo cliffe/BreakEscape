@@ -43,5 +43,24 @@ module BreakEscape
         assert_equal true, g['pq_seal'], "seed #{seed}: one innocent hand-in gives the seal"
       end
     end
+
+    test 'hand-ins add up: a cultist then an innocent seals, a second innocent keeps the seal, any innocent counts' do
+      (1..6).each do |seed|
+        game = lodge_game(seed)
+        guilty, innocent = split(game)
+        g = hand_in(game, [guilty.first, innocent.first])
+        assert_equal 1, g['pq_gate_count'], "seed #{seed}: only the innocent counts"
+        assert_equal true, g['pq_seal'], "seed #{seed}: a cultist then an innocent gives the seal"
+        if innocent.size > 1
+          g = hand_in(game, innocent.first(2))
+          assert_equal 2, g['pq_gate_count'], "seed #{seed}"
+          assert_equal true, g['pq_seal'], "seed #{seed}: a second innocent keeps the seal"
+        end
+        innocent.each do |member|
+          g = hand_in(lodge_game(seed), [member])
+          assert_equal true, g['pq_seal'], "seed #{seed}: #{member} alone gives the seal"
+        end
+      end
+    end
   end
 end
