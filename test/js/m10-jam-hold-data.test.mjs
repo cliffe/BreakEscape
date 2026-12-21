@@ -82,21 +82,26 @@ test('every other live HaX mapping that read hax_jammed still does', { skip }, (
 
 test('the mapping total is pinned and the held rows are in order', { skip }, () => {
     const all = hax().eventMappings;
-    assert.equal(all.length, 351, 'a new row goes last; if this moves, check check_mapping_index_drift.rb');
+    assert.equal(all.length, 352, 'a new row goes last; if this moves, check check_mapping_index_drift.rb');
     const idx = all.map((m, i) => (m.holdWhileGlobal ? i : -1)).filter((i) => i >= 0);
     assert.deepEqual(idx, HELD.map((h) => Number(h.split('|')[0])));
 });
 
 const ev = (cond, g) => new Function('globalVars', 'data', 'value', `return (${cond})`)(g, {}, true);
 
-test('MN-2: the trace text on the jam clearing is a reload backstop (game_loaded), so the clear cannot bypass the stagger', { skip }, () => {
-    const rows = hax().eventMappings.filter((m) => /^Your trace is gone/.test(m.sendTimedMessage?.message || ''));
-    assert.equal(rows.length, 2);
-    assert.equal(rows[0].holdWhileGlobal, 'hax_jammed');
-    assert.equal(rows[1].eventPattern, 'game_loaded');
-    assert.equal(rows[1].holdWhileGlobal, undefined);
-    assert.ok(!/hax_jammed/.test(rows[1].eventPattern + rows[1].condition));
-    assert.equal(ev(rows[1].condition, { share_zero_day: 'stopped', head_start_killed: 'trace', trace_loss_told: true }), false, 'spent once the held row has told it');
+test('MN-2: the clear no longer tells the trace text; only the stagger (held row) and a reload (appended twin) do', { skip }, () => {
+    const all = hax().eventMappings;
+    const rows = all.map((m, i) => [m, i]).filter(([m]) => /^Your trace is gone/.test(m.sendTimedMessage?.message || ''));
+    assert.deepEqual(rows.map(([, i]) => i), [162, 163, all.length - 2]);
+    const [held, dead, twin] = rows.map(([m]) => m);
+    assert.equal(held.holdWhileGlobal, 'hax_jammed');
+    assert.equal(dead.eventPattern, 'global_variable_changed:hax_jammed');
+    assert.equal(dead.condition, 'false', 'the clear must not deliver outside the stagger');
+    assert.equal(twin.eventPattern, 'game_loaded');
+    assert.equal(twin.holdWhileGlobal, undefined);
+    const lost = { share_zero_day: 'stopped', head_start_killed: 'trace', trace_loss_told: false };
+    assert.equal(ev(twin.condition, lost), true, 'a hold lost with the page is told after the reload');
+    assert.equal(ev(twin.condition, { ...lost, trace_loss_told: true }), false, 'spent once the held row has told it');
 });
 
 test('MN-3: a game_loaded backstop for the held gallery call goes last and is spent by the latch', { skip }, () => {
@@ -104,7 +109,7 @@ test('MN-3: a game_loaded backstop for the held gallery call goes last and is sp
     const callRows = all.filter((m) => m.targetKnot === 'gallery_open_call');
     assert.equal(callRows.length, 4, 'two held rows, the deferred reload row, the backstop');
     for (const m of callRows) assert.equal(m.setGlobal?.gallery_call_sent, true, `${m.eventPattern} must set the latch`);
-    const last = all[all.length - 1];
+    const last = all[all.length - 1];   // the trace twin is just before it
     assert.equal(last.targetKnot, 'gallery_open_call');
     assert.equal(last.eventPattern, 'game_loaded');
     const base = { gallery_open: true, gallery_call_sent: false, gallery_call_deferred: false, mercer_fighting: false, outer_lock_open: false, head_start_out: '' };
