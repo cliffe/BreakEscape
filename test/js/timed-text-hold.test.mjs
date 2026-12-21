@@ -409,3 +409,60 @@ test('E1 R2 N2: the phone-chat members talk-busy reads still exist in the real p
         assert.match(mg, new RegExp(`this\\.${m}\\s*=`), `PhoneChatMinigame sets this.${m}`);
     }
 });
+
+// MI2: a text for a contact waits while that contact's call is connected (window.phoneRinger.stateOf),
+// so it does not land between two call lines. deliverWhileTalking exempts it; the idle-hold cap bounds it.
+function onCall(states) {
+  window.phoneRinger = { stateOf: (id) => states[id] ?? null };
+  return states;
+}
+test.afterEach(() => { delete window.phoneRinger; });
+
+test('MI2-1 a text for the contact on a connected call is held, unmarked, then delivered on the first tick after', () => {
+  const { mgr, shown, run } = world({ optIn: false });
+  const states = onCall({ hax: 'connected' });
+  queue(mgr, 'a', 'Mid-call text', 1000);
+  run(10);
+  assert.equal(shown.length, 0);
+  assert.deepEqual(hist(mgr), []);
+  assert.equal(mgr.timedMessages[0].delivered, false);
+  assert.equal(mgr._lastTimedTextAt || 0, 0, 'no pacing slot used while held');
+  states.hax = null;
+  run(1);
+  assert.deepEqual(hist(mgr), ['Mid-call text']);
+  assert.equal(mgr.timedMessages[0].delivered, true);
+});
+
+test('MI2-2 deliverWhileTalking: true delivers during the call', () => {
+  const { mgr, run } = world({ optIn: false });
+  onCall({ hax: 'connected' });
+  queue(mgr, 'a', 'Countdown', 1000, { deliverWhileTalking: true });
+  run(3);
+  assert.deepEqual(hist(mgr), ['Countdown']);
+});
+
+test('MI2-3 another contact\'s call does not hold the text', () => {
+  const { mgr, run } = world({ optIn: false });
+  onCall({ ghost: 'connected' });
+  queue(mgr, 'a', 'For HaX', 1000);
+  run(3);
+  assert.deepEqual(hist(mgr), ['For HaX']);
+});
+
+test('MI2-4 a ringing or held call does not hold the text, only a connected one', () => {
+  const { mgr, run } = world({ optIn: false });
+  onCall({ hax: 'ringing' });
+  queue(mgr, 'a', 'While ringing', 1000);
+  run(3);
+  assert.deepEqual(hist(mgr), ['While ringing']);
+});
+
+test('MI2-5 the hold is bounded by DEFAULT_WAIT_IDLE_MAX_MS past the due time', () => {
+  const { mgr, run } = world({ optIn: false });
+  onCall({ hax: 'connected' });
+  queue(mgr, 'a', 'Long call', 1000);
+  run(100);
+  assert.deepEqual(hist(mgr), [], 'still held at 100 s');
+  run(30);
+  assert.deepEqual(hist(mgr), ['Long call'], 'out once 120 s past due');
+});

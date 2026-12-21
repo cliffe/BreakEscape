@@ -74,6 +74,7 @@ function fakeCall({ history, isCallMode = true, params = {}, store = null }) {
         },
         history,
         _markLineTyped() {},
+        _callKnotForRecord() { return null; }, _isCallReplay() { return false; }, _supersedeForReplay() {}, _callRowTags() { return {}; },
         _markFlushedRowHeard() {},
         _speakCallLine: async () => {},
         _terminalSpeaks() { return false; },
@@ -308,6 +309,7 @@ function callHarness({ stores, npcs, params, opening = GREETING }) {
         _pendingNpcMessages: [],
         _typeoutRun: 0,
         _markLineTyped() {},
+        _callKnotForRecord() { return null; }, _isCallReplay() { return false; }, _supersedeForReplay() {}, _callRowTags() { return {}; },   // the replay dedupe (MI2) is in phone-call-replay-history.test.mjs
         _speakCallLine: async () => {},
         _speakPreloadedOpening: async () => {},
         _terminalSpeaks() { return false; },
