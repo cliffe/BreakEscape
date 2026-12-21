@@ -9,6 +9,6 @@ const data = new Uint8ClampedArray(Buffer.concat(chunks));
 if (data.length !== w * h * 4) throw new Error(`expected ${w * h * 4} bytes, got ${data.length}`);
 const band = detectBand(data, w, h);
 const palette = paletteFor(material, data, w, h, band);
-const out = paintBand(data, w, h, material, { band, palette, seed });
-process.stderr.write(JSON.stringify({ band, palette }));
-process.stdout.write(Buffer.from(out.buffer));
+const out = paintBand(data, w, h, material, { band, palette, seed }); // null: nothing painted, sheet kept
+process.stderr.write(JSON.stringify({ band, palette, painted: !!out }));
+process.stdout.write(Buffer.from((out ?? data).buffer));

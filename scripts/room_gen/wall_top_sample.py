@@ -11,6 +11,8 @@ from pathlib import Path
 from PIL import Image
 
 ROOT = Path(__file__).resolve().parents[2]
+if len(sys.argv) < 3:
+    sys.exit(__doc__)
 sheet, outdir = Path(sys.argv[1]), Path(sys.argv[2])
 material = sys.argv[3] if len(sys.argv) > 3 else "stone"
 seed = sys.argv[4] if len(sys.argv) > 4 else "1"
@@ -21,7 +23,7 @@ outdir.mkdir(parents=True, exist_ok=True)
 src = Image.open(sheet).convert("RGBA")
 w, h = src.size
 res = subprocess.run(
-    ["node", str(ROOT / "scripts/room_gen/wall_top_sample.mjs"), str(w), str(h), material, seed],
+    ["node", "--no-warnings", str(ROOT / "scripts/room_gen/wall_top_sample.mjs"), str(w), str(h), material, seed],
     input=src.tobytes(), capture_output=True, check=True)
 meta = json.loads(res.stderr.decode().strip().splitlines()[-1])  # node may print module warnings first
 after = Image.frombytes("RGBA", (w, h), res.stdout)
