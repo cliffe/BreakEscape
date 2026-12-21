@@ -2504,3 +2504,23 @@ test('seated pose sprite follows the player when the avatar texture changes (cos
         assert.equal(sp.textureSet, 2, 'no change, no re-set');
     } finally { rig.restore(); }
 });
+
+// Backlog line 100: a free static chair refused only because it faces more than 67 degrees away from
+// the work object left a standing NPC with nothing in the needs log.
+test('seat_no_chair: a free static chair refused on facing is logged once, with the chair and the angle', () => {
+    const rig = labSeatRig(235);
+    try {
+        const log = [];
+        window.npcNeedsSystem._log = (npc, ev, data) => log.push({ npc, ev, ...data });
+        rig.chair.texture.key = 'aw_chair_south_charcoal1';   // faces south, the desk is due north: 180 degrees off
+        assert.equal(seating.updateSeatedNPC(rig.behavior, null), false, 'she stands');
+        const got = log.filter(e => e.ev === 'seat_no_chair');
+        assert.equal(got.length, 1);
+        assert.equal(got[0].chair, 'pierce_chair');
+        assert.equal(got[0].angle, 180);
+        assert.ok(got[0].stop, 'the stop is named');
+        window.npcNeedsSystem.clockMs = 5000;  // past POST_SEAT_RETRY_MS: a real second try, same chair, same angle
+        assert.equal(seating.updateSeatedNPC(rig.behavior, null), false, 'she still stands');
+        assert.equal(log.filter(e => e.ev === 'seat_no_chair').length, 1, 'not one a try');
+    } finally { rig.restore(); }
+});
