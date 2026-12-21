@@ -19,12 +19,12 @@ Agent HaX: Agent, thanks for getting here on short notice.
 
 Agent HaX: ENTROPY has a cell inside Viral Dynamics Media. Our lead suspect is Derek Lawson, their senior marketing manager.
 
-Agent HaX: You're going in as the IT contractor they hired for a security audit. Check in at reception, then find Kevin Park in IT. He can get you into their systems.
+Agent HaX: You're the IT contractor hired for their security audit. Check in at reception, then find Kevin Park in IT. He'll get you access.
 
 -> questions
 
 === questions ===
-+ {not asked_about_stakes} [What is the cell planning?]
++ {not asked_about_stakes} [What's the cell planning?]
     ~ asked_about_stakes = true
     Agent HaX: That's what you're there to find out. Data collection and attack infrastructure, as far as we can tell, and it's live.
     -> questions
@@ -41,7 +41,7 @@ Agent HaX: You're going in as the IT contractor they hired for a security audit.
 
 === deployment ===
 ~ mission_accepted = true
-Agent HaX: I'm on your phone throughout. Message me if you get stuck.
+Agent HaX: Go. I'll ring you once you're inside.
 -> arrival
 
 // ================================================

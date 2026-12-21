@@ -5,8 +5,8 @@
   {"maxRun": 4},
   {"said": ["thanks for getting here on short notice", "Derek Lawson, their senior marketing manager", "find Kevin Park in IT"],
    "notSaid": ["Maya"]},
-  {"talk": "briefing", "picks": ["What is the cell planning", "What do we have on Derek", "How did you find them", "On my way"]},
-  {"said": ["Data collection and attack infrastructure", "Eighteen months in post", "anonymous tip from someone inside", "I'm on your phone throughout"],
+  {"talk": "briefing", "picks": ["What's the cell planning", "What do we have on Derek", "How did you find them", "On my way"]},
+  {"said": ["Data collection and attack infrastructure", "Eighteen months in post", "anonymous tip from someone inside", "ring you once you're inside", "laptop bag on your shoulder"],
    "notSaid": ["Maya"]}
  ]
 }
