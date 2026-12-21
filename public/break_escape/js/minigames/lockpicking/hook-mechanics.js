@@ -192,7 +192,7 @@ export class HookMechanics {
         const pinMaxHeight = baseMaxHeight - (maxHeightReduction * pinHeightFactor);
         
         // Lift the pin faster for collision (more responsive)
-        const collisionLiftSpeed = this.parent.liftSpeed * 0.8; // 80% of normal lift speed (increased from 30%)
+        const collisionLiftSpeed = this.parent.liftSpeed * 0.8 * this.parent.pinMgmt.frameScale; // 80% of normal lift speed (increased from 30%)
         pin.currentHeight = Math.min(pin.currentHeight + collisionLiftSpeed, pinMaxHeight * 0.5); // Max 50% of pin's max height
         
         // Update pin visuals

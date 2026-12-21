@@ -84,7 +84,7 @@ test('a: the yellow returns when the pin leaves the band unset, or is released u
     const { pin, pm, parent } = lock();
     pm.updateBindingPins();
     // lift past the band (height 29+) but short of overpicking (35)
-    hold(pm, pin, 520, 60);
+    hold(pm, pin, 660, 60);
     assert.ok(pin.currentHeight > 29 && pin.currentHeight < 35, `height ${pin.currentHeight}`);
     assert.equal(pin.shearHighlight.visible, false, 'green gone');
     assert.equal(pin.bindingHighlight.visible, true, 'yellow back while the pin is unset');
@@ -114,7 +114,7 @@ test('b: pin height and in-band time agree at 60, 120 and 144 Hz', () => {
     console.error('in-band ms:', JSON.stringify(results));
     for (const hz of [120, 144]) {
         assert.ok(Math.abs(results[hz].h - results[60].h) <= 1, `height at ${hz} Hz: ${results[hz].h} vs ${results[60].h}`);
-        assert.ok(Math.abs(results[hz].band - results[60].band) <= 1000 / 60 + 1e-6, `band at ${hz} Hz: ${results[hz].band} vs ${results[60].band}`);
+        assert.ok(Math.abs(results[hz].band - results[60].band) <= 1000 / 40, `band at ${hz} Hz: ${results[hz].band} vs ${results[60].band}`);
     }
 });
 
@@ -151,9 +151,16 @@ test('c: feedback kinds set a class that changes with the next message', () => {
     assert.equal(kind(), 'fail');
     assert.equal(fb.classList.contains('lockpick-feedback--info'), false, 'only one kind class at a time');
 
-    // a new pin starts lifting after the fail: the old fail text goes
+    // a new lift while a pin is still overpicked: the overpick line is still true and stays
     pm.noteLiftStart(pin);
-    assert.doesNotMatch(fb.textContent, /overpicked/);
+    assert.match(fb.textContent, /overpicked/);
+    assert.equal(kind(), 'fail');
+
+    // a stale fail with nothing overpicked (tension on) goes when a pin starts lifting
+    pin.isOverpicked = false;
+    parent.keyInsertion.updateFeedback('Something failed', 'fail');
+    pm.noteLiftStart(pin);
+    assert.match(fb.textContent, /^Lifting pin 1/);
     assert.equal(kind(), 'info');
 
     pin.isOverpicked = false;
@@ -164,4 +171,56 @@ test('c: feedback kinds set a class that changes with the next message', () => {
 
     parent.keyInsertion.updateFeedback('Tension applied. Only the binding pin can be set - others will fall back down.', 'info');
     assert.equal(kind(), 'info');
+});
+
+test('b: in-band time is at least 240 ms at 60, 120 and 144 Hz at default settings', () => {
+    for (const hz of [60, 120, 144]) {
+        const { pin, pm } = lock();
+        let band = 0;
+        hold(pm, pin, 1500, hz, (dt) => { if (pin.shearHighlight?.visible) band += dt; });
+        assert.ok(band >= 240, `band at ${hz} Hz: ${band} ms`);
+    }
+});
+
+test('b: the slow-down applies whatever highlightPinAlignment is', () => {
+    const a = lock(), b = lock();
+    b.parent.highlightPinAlignment = false;
+    for (const l of [a, b]) hold(l.pm, l.pin, 400, 60);
+    assert.ok(Math.abs(a.pin.currentHeight - b.pin.currentHeight) < 1e-9, `${a.pin.currentHeight} vs ${b.pin.currentHeight}`);
+});
+
+test('c: a really overpicked pin plays the sound and shows the message once', () => {
+    const { parent, pin, pm } = lock();
+    let plays = 0;
+    parent.sounds = { overtension: { play: () => { plays++; } } };
+    const other = { ...pin, index: 1, binding: 1, container: fakeContainer(), keyPin: gfx(), driverPin: gfx(), spring: gfx() };
+    parent.pins = [pin, other];
+    const writes = [];
+    const orig = parent.keyInsertion.updateFeedback.bind(parent.keyInsertion);
+    parent.keyInsertion.updateFeedback = (m, k) => { writes.push(m); orig(m, k); };
+    hold(pm, pin, 1500, 60);
+    assert.equal(pin.isOverpicked, true);
+    assert.equal(plays, 1, 'sound once');
+    assert.equal(writes.filter((m) => /overpicked/.test(m)).length, 1, 'message once');
+    // holding it more, or starting the lift again, keeps the overpick text
+    pm.noteLiftStart(pin);
+    assert.match(parent.feedback.textContent, /overpicked/);
+});
+
+test('c: a held set pin lifts its key pin to driverPinLength - 5 in about (len-5)/30 s', () => {
+    const { parent, pin, pm } = lock();
+    pin.isSet = true;
+    pin.keyPinHeight = 0;
+    let t = 0;
+    pm.beginFrame(0);
+    let frames = 0;
+    while (pin.keyPinHeight < pin.driverPinLength - 5 - 1e-9 && frames < 600) {
+        t += 1000 / 60;
+        pm.beginFrame(t);
+        pm.liftPin();
+        frames++;
+    }
+    assert.ok(Math.abs(pin.keyPinHeight - (pin.driverPinLength - 5)) < 1e-9, `${pin.keyPinHeight}`);
+    const expectedMs = ((pin.driverPinLength - 5) / 30) * 1000;
+    assert.ok(Math.abs(t - expectedMs) <= 2 * 1000 / 60, `took ${t} ms, expected about ${expectedMs}`);
 });

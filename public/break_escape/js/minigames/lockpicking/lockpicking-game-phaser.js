@@ -966,6 +966,8 @@ export class LockpickingMinigamePhaser extends MinigameScene {
     update() {
         // Skip normal lockpicking logic if in key mode
         if (this.keyMode) {
+            // The first lockpicking frame after a mode switch must not see the whole gap
+            this.pinMgmt._lastFrameAt = null;
             return;
         }
         

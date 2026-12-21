@@ -34,12 +34,20 @@ export class PinManagement {
         this.frameScale = Math.min(Math.max(dt, 0), MAX_FRAME_MS) / FRAME_MS;
     }
 
-    // A new pin starts lifting: a fail message left from the last attempt no longer applies
+    // A new pin starts lifting: a fail message left from the last attempt no longer applies.
+    // With tension on a fail is an overpick line, which stays true until tension is released.
     noteLiftStart(pin) {
         const ki = this.parent.keyInsertion;
+        if (this.parent.pins.some(p => p.isOverpicked)) return;
         if (ki.feedbackKind === 'fail' && this.parent.lockState.tensionApplied) {
             ki.updateFeedback(`Lifting pin ${pin.index + 1}...`, 'info');
         }
+    }
+
+    // Half-width of the in-band (green) window, in pin units
+    shearThreshold() {
+        const sensitivityFactor = (9 - this.parent.thresholdSensitivity) / 8;
+        return 8 * sensitivityFactor;
     }
 
     createPins() {
@@ -796,7 +804,11 @@ export class PinManagement {
         const pinHeightFactor = pin.index / (this.parent.pinCount - 1); // 0 for first pin, 1 for last pin
         const pinMaxHeight = baseMaxHeight - (maxHeightReduction * pinHeightFactor);
         
-        pin.currentHeight = Math.min(pin.currentHeight + liftSpeed, pinMaxHeight); 
+        // Slow the pin to half speed while the boundary is in or next to the band, so the green
+        // window lasts about 250 ms whatever the difficulty
+        const preDist = Math.abs((-50 + pin.driverPinLength - pin.currentHeight) - shearLineY);
+        const step = preDist < this.shearThreshold() + 1 ? liftSpeed * 0.5 : liftSpeed;
+        pin.currentHeight = Math.min(pin.currentHeight + step, pinMaxHeight);
         
         // Update visual - both pins move up together toward the spring
         pin.keyPin.clear();
@@ -851,9 +863,7 @@ export class PinManagement {
         const distanceToShearLine = Math.abs(boundaryPosition - shearLineY);
         
         // Calculate threshold based on sensitivity (same as pin setting logic)
-        const baseThreshold = 8;
-        const sensitivityFactor = (9 - this.parent.thresholdSensitivity) / 8; // Updated for 1-8 range
-        const threshold = baseThreshold * sensitivityFactor;
+        const threshold = this.shearThreshold();
         
         if (distanceToShearLine < threshold && this.parent.highlightPinAlignment) {
             // Show green highlight when boundary is at shear line (only if alignment highlighting is enabled)

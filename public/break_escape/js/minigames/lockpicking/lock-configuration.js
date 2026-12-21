@@ -95,6 +95,7 @@ export class LockConfiguration {
             // Update pin visuals
             this.parent.pinVisuals.updatePinVisuals(pin);
         });
+        this.parent.pinMgmt.updateBindingPins();
         
         console.log('Reset all pins to original positions');
     }
