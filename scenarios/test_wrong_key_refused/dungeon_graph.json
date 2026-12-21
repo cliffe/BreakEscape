@@ -1,0 +1,36 @@
+{
+  "scenario": "test_wrong_key_refused",
+  "start_room": "wk_room",
+  "nodes": [
+    {
+      "id": "lock_wk_locker",
+      "label": "Locker (lock A)<br/>Key lock",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "lock_wk_case",
+      "label": "Case (lock B)<br/>Key lock",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "wk_room",
+      "label": "Test room",
+      "kind": "room",
+      "optional": false
+    }
+  ],
+  "edges": [
+    {
+      "from": "wk_room",
+      "to": "lock_wk_locker",
+      "soft": false
+    },
+    {
+      "from": "wk_room",
+      "to": "lock_wk_case",
+      "soft": false
+    }
+  ]
+}
