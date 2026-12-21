@@ -351,11 +351,11 @@ Narrator: She passes a carrier bag of sale catalogues through the hatch. Tucked 
 === gwen_lp_menu ===
 // One choice per owner (dialog R1 E1): the knot behind it gives the first item, then the second, then says that's the lot.
 + [Never mind.] -> hub.topics
-+ [Anything {gwen_lp_quayle:more }of Professor Quayle's?] -> gwen_lp_ask_quayle
-+ [Anything {gwen_lp_menon:more }of Ravi Menon's?] -> gwen_lp_ask_menon
-+ [Anything {gwen_lp_oduya:more }of Delphine Oduya's?] -> gwen_lp_ask_oduya
-+ [Anything {gwen_lp_wrona:more }of Tomasz Wrona's?] -> gwen_lp_ask_wrona
-+ [Anything {gwen_lp_hargreaves:more }of Mei Lin Hargreaves's?] -> gwen_lp_ask_hargreaves
++ {not (gwen_lp_quayle and gwen_lp2_quayle)} [Anything {gwen_lp_quayle:more }of Professor Quayle's?] -> gwen_lp_ask_quayle
++ {not (gwen_lp_menon and gwen_lp2_menon)} [Anything {gwen_lp_menon:more }of Ravi Menon's?] -> gwen_lp_ask_menon
++ {not (gwen_lp_oduya and gwen_lp2_oduya)} [Anything {gwen_lp_oduya:more }of Delphine Oduya's?] -> gwen_lp_ask_oduya
++ {not (gwen_lp_wrona and gwen_lp2_wrona)} [Anything {gwen_lp_wrona:more }of Tomasz Wrona's?] -> gwen_lp_ask_wrona
++ {not (gwen_lp_hargreaves and gwen_lp2_hargreaves)} [Anything {gwen_lp_hargreaves:more }of Mei Lin Hargreaves's?] -> gwen_lp_ask_hargreaves
 + {not gwen_lp_siobhan} [Anything of Siobhan Doyle's?] -> gwen_lp_ask_siobhan
 
 === gwen_lp_ask_quayle ===
