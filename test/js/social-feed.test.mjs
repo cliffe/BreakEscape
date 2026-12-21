@@ -12,7 +12,7 @@ const FACT = { id: 'jake_pet_name', entry: { label: 'Pet', subject: 'jake', text
 const STORED = { ...FACT.entry, noteText: FACT.entry.text };
 const answer = (index, id, extra = {}) => ({ npcId: 'jake', index, site: 'friendface', person: 'jake', done: false, post: { id, text: `post ${id}` }, fact: null, ...extra });
 
-function harness({ answers = [], visited = true, toasts = true, hasFeed = true } = {}) {
+function harness({ answers = [], shown = true, toasts = true, hasFeed = true } = {}) {
     const log = [];
     const facts = {};
     const queue = [...answers];
@@ -22,7 +22,7 @@ function harness({ answers = [], visited = true, toasts = true, hasFeed = true }
         mergeFact: (id, entry) => { facts[id] = entry; log.push(['fact', id]); },
         emit: (name, data) => log.push(['emit', name, data, { ...facts }]),
         toast: (message, title) => log.push(['toast', message, title]),
-        siteVisited: () => visited,
+        profileShown: typeof shown === 'function' ? shown : () => shown,
         toastsOn: () => toasts,
         npcName: () => 'Jake Brooks',
         siteName: () => 'Friendface'
@@ -83,13 +83,17 @@ test('a fact entry is merged only for the fact its own post names', () => {
     assert.deepEqual(facts, {});
 });
 
-test('the toast only for a site already visited, and not with postToasts false', () => {
+test('the toast when the poster\'s profile is shown (no visit needed), not for a hidden profile, not with postToasts false', () => {
     const seen = harness();
     seen.feed.apply('jake', answer(0, 'p1'));
     assert.deepEqual(seen.log.filter((e) => e[0] === 'toast'), [['toast', 'Jake Brooks posted on Friendface', 'New post']]);
-    const unseen = harness({ visited: false });
-    unseen.feed.apply('jake', answer(0, 'p1'));
-    assert.equal(unseen.log.filter((e) => e[0] === 'toast').length, 0);
+    const asked = [];
+    const probe = harness({ shown: (site, person) => { asked.push([site, person]); return true; } });
+    probe.feed.apply('jake', answer(0, 'p1'));
+    assert.deepEqual(asked, [['friendface', 'jake']]);
+    const hidden = harness({ shown: false });
+    hidden.feed.apply('jake', answer(0, 'p1'));
+    assert.equal(hidden.log.filter((e) => e[0] === 'toast').length, 0);
     const off = harness({ toasts: false });
     off.feed.apply('jake', answer(0, 'p1'));
     assert.equal(off.log.filter((e) => e[0] === 'toast').length, 0);
@@ -252,8 +256,8 @@ test('installSocialFeed: listens on npc_used (met social_media only) and npc_use
     const sent = [];
     const alerts = [];
     globalThis.window = {
-        gameScenario: { social: { osint: { sites: [{ id: 'friendface', name: '<b>Friendface</b>' }] } } },
-        gameState: { globalVariables: { se_osint_state: { visited: ['friendface'] } } },
+        gameScenario: { social: { osint: { sites: [{ id: 'friendface', name: '<b>Friendface</b>', type: 'social', profiles: [{ person: 'jake' }] }] } } },
+        gameState: { globalVariables: {} },
         npcManager: { getNPC: (id) => ({ id, hasFeed: id === 'jake', displayName: 'Jake <i>B</i>' }) },
         eventDispatcher: {
             on(name, cb) { handlers.set(name, cb); },
@@ -276,10 +280,29 @@ test('installSocialFeed: listens on npc_used (met social_media only) and npc_use
         await new Promise((r) => setTimeout(r, 0));
         assert.deepEqual(sent, ['jake', 'jake']);
         assert.equal(alerts.length >= 1, true);
-        assert.deepEqual(alerts[0][4], { verbatim: true });
+        assert.deepEqual(alerts[0][4], { verbatim: true, untilClose: true });
         assert.equal(alerts[0][0], 'Jake <i>B</i> posted on <b>Friendface</b>', 'the raw names, drawn as text (toasts are plain text by default)');
         assert.equal(installSocialFeed(api, null), feed, 'installed once');
     } finally { delete globalThis.window; }
+});
+
+test('liveDeps.profileShown: the site, the profile and its showIf', () => {
+    const sites = [{ id: 'ff', profiles: [{ person: 'jake' }, { person: 'gated', showIf: 'unlock_gated' }] }];
+    const w = { gameScenario: { social: { osint: { sites } } }, gameState: { globalVariables: {} } };
+    const d = liveDeps({}, w);
+    assert.equal(d.profileShown('ff', 'jake'), true, 'no showIf: shown');
+    assert.equal(d.profileShown('nope', 'jake'), false, 'unknown site');
+    assert.equal(d.profileShown('ff', 'ghost'), false, 'no such profile');
+    assert.equal(d.profileShown('ff', 'gated'), false, 'showIf global unset');
+    w.gameState.globalVariables.unlock_gated = false;
+    assert.equal(d.profileShown('ff', 'gated'), false, 'showIf global false');
+    w.gameState.globalVariables.unlock_gated = true;
+    assert.equal(d.profileShown('ff', 'gated'), true, 'showIf global true');
+    assert.equal(d.profileShown('ff', '__proto__'), false);
+    assert.equal(d.profileShown('ff', 'constructor'), false);
+    assert.equal(d.profileShown('__proto__', 'jake'), false);
+    assert.equal(d.profileShown('constructor', 'jake'), false);
+    assert.equal(liveDeps({}, {}).profileShown('ff', 'jake'), false, 'no scenario');
 });
 
 test('liveDeps.mergeFact creates intelFacts as an object when absent and never replaces the block', () => {
@@ -340,7 +363,7 @@ test('grantFact writes a feed fact\'s noteText to the notebook, and an ordinary 
         const { grantFact } = await import('../../public/break_escape/js/systems/social-intel.js');
         const deps = liveDeps({}, window);
         const text = '**Biscuit** <b>1998</b>';
-        const feed = new SocialFeed({ ...deps, hasFeed: () => true, toast: () => {}, siteVisited: () => false });
+        const feed = new SocialFeed({ ...deps, hasFeed: () => true, toast: () => {}, profileShown: () => false });
         feed.apply('jake', answer(0, 'p1', { post: { id: 'p1', text: 'x', fact: FACT.id }, fact: { id: FACT.id, entry: { ...FACT.entry, text } } }));
         assert.equal(grantFact(FACT.id).granted, true);
         assert.equal(grantFact('plain').granted, true);

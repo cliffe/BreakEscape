@@ -130,10 +130,10 @@ module BreakEscape
       assert_includes catalogue.keys, 'nightshade'
       assert_includes catalogue['nightshade']['missions'], 'The Mole'
       # Starter sprites are characters too, named after the NPC who wears them.
-      # (m01's Sarah O'Brien; m08's analyst got her own sprite on 2026-10-17.)
+      # (m01's Sarah O'Brien wears female_blowse_v2 since 21 Dec 2026; m08's analyst got her own sprite on 2026-10-17.)
       assert_includes catalogue.keys, 'male_hacker_hood_v2'
-      refute_equal 'Female office worker', catalogue['female_office_worker_v2']['name']
-      assert_includes catalogue['female_office_worker_v2']['missions'], 'First Contact'
+      refute_equal 'Female blowse', catalogue['female_blowse_v2']['name']
+      assert_includes catalogue['female_blowse_v2']['missions'], 'First Contact'
     end
 
     CATALOGUE = {
@@ -292,9 +292,9 @@ module BreakEscape
 
     test 'each m01 to m10 mission unlocks the generics its NPCs wear' do
       expected = {
-        'female_office_worker_v2' => %w[m01], 'female_scientist_v2' => %w[m01],
+        'female_scientist_v2' => %w[m01],
         'female_security_guard_v2' => %w[m02 m10], 'male_spy_v2' => %w[m10],
-        'male_hacker_hood_down_v2' => %w[m03 m10], 'male_security_guard_v2' => %w[m05 m10], 'female_blowse_v2' => %w[m10]
+        'male_hacker_hood_down_v2' => %w[m03 m10], 'male_security_guard_v2' => %w[m05 m10], 'female_blowse_v2' => %w[m01 m10]
       }
       found = Hash.new { |h, k| h[k] = [] }
       SPY_MISSIONS.each do |name|
@@ -305,7 +305,8 @@ module BreakEscape
       end
       assert_equal expected, found.transform_values(&:uniq).slice(*expected.keys)
       orphans = PlayerPreference::AVAILABLE_SPRITES - PlayerPreference::HOOD_STARTERS - found.keys
-      assert_equal %w[female_hacker_hood_down_v2 female_telecom_v2 male_office_worker_v2 male_telecom_v2 male_nerd_v2].sort, orphans.sort
+      # female_office_worker_v2 became an orphan when m01's Sarah moved to female_blowse_v2 (21 Dec 2026).
+      assert_equal %w[female_hacker_hood_down_v2 female_office_worker_v2 female_telecom_v2 male_office_worker_v2 male_telecom_v2 male_nerd_v2].sort, orphans.sort
     end
 
     test 'a sprite with no walk atlas is never an avatar' do
