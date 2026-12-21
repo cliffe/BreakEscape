@@ -196,3 +196,21 @@ test('BE0: range sliders and other typing controls inside a HUD root keep their 
     }
     panel.destroy();
 });
+
+test('review S1: with a minigame open, Esc passes the panel by even with focus on its toggle (and on the phone sheet)', () => {
+    const panel = makePanel();
+    panel.setCollapsed(false);
+    const toggle = panel.container.querySelector('.objectives-toggle');
+    toggle.focus();
+    dom.window.MinigameFramework = { currentMinigame: { id: 'lockpick' } };
+    try {
+        const r = esc();
+        assert.equal(panel.isCollapsed, false, 'the panel stays open');
+        assert.equal(r.prevented, false);
+        assert.equal(r.reachedBubble, true, 'the Esc travels on to the minigame');
+    } finally {
+        delete dom.window.MinigameFramework;
+        toggle.blur();
+        panel.destroy();
+    }
+});
