@@ -100,7 +100,7 @@ module ValidateAccessWork
       if npcs.key?(owner) && !left_behind.call(item) && !npc_offers_phone?(npcs[owner])
         if npcs[owner]['koImmune'] == true || npcs[owner]['nonCombatant'] == true
           err(issues, "Friendface phone '#{name}' (#{owner}'s): no give_item:#{FRIENDFACE_PHONE} and no give_npc_inventory_items that " \
-                      "includes it in #{owner}'s story or record, and #{owner} is koImmune, so the player can never obtain it.")
+                      "includes it in #{owner}'s story or record, and #{owner} is koImmune or nonCombatant, so the player can never obtain it.")
         else
           issues << "ℹ️ work: Friendface phone '#{name}' (#{owner}'s): no give offers it, so a KO drop is the only way to obtain it."
         end

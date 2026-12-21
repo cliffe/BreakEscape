@@ -473,7 +473,7 @@ module BreakEscape
 
         # NPCs turned hostile or knocked out, so they stay that way after a reload (E-B).
         if @game.player_state['npcHostility'].present?
-          filtered['savedNpcHostility'] = @game.player_state['npcHostility']
+          filtered['savedNpcHostility'] = @game.npc_hostility_for_client
         end
 
         # The player's HP, so a reload mid-fight isn't a free full heal (m05 E6).

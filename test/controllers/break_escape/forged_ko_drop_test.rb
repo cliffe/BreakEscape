@@ -201,6 +201,34 @@ module BreakEscape
       assert_nil get_room('reception_area')['npcs'].find { |n| n['id'] == 'patient' }['koDropPending']
     end
 
+    test 'a forged hostile:true for a nonCombatant NPC is saved calm; a string "true" flag does not count' do
+      build
+      get_room('reception_area')
+      put sync_state_game_url(@game), params: { npcHostility: {
+        'patient' => { hostile: true, ko: false }, 'stringly' => { hostile: true, ko: false },
+        'sarah' => { hostile: true, ko: false }
+      } }, as: :json
+      assert_response :success
+      saved = @game.reload.player_state['npcHostility']
+      assert_equal false, saved.dig('patient', 'hostile')
+      assert_equal true, saved.dig('stringly', 'hostile'), 'nonCombatant "true" is not the Boolean flag'
+      assert_equal true, saved.dig('sarah', 'hostile')
+    end
+
+    test 'the client payload carries a nonCombatant NPC calm even from an older hostile record' do
+      build
+      state = @game.player_state.deep_dup
+      state['npcHostility'] = { 'patient' => { 'hostile' => true, 'ko' => false },
+                                'stringly' => { 'hostile' => true, 'ko' => false },
+                                'sarah' => { 'hostile' => true, 'ko' => false } }
+      @game.update!(player_state: state)
+      out = @game.npc_hostility_for_client
+      assert_equal false, out.dig('patient', 'hostile')
+      assert_equal true, out.dig('stringly', 'hostile')
+      assert_equal true, out.dig('sarah', 'hostile')
+      assert_equal true, @game.player_state.dig('npcHostility', 'patient', 'hostile'), 'the stored record is not rewritten'
+    end
+
     test 'a npcKo gate on a nonCombatant NPC is never met, even with a forged KO' do
       build
       get_room('reception_area')

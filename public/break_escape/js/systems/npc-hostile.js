@@ -420,6 +420,13 @@ export function takeRestoredHostility(npcId) {
   const entry = restoredPending.get(npcId);
   if (!entry) return null;
   restoredPending.delete(npcId);
+  // restoreHostility runs before any NPC registers, so it could not check nonCombatant; here the
+  // NPC is known. A stale or forged hostile record comes back calm: no bar, no music, no chase.
+  if (entry.hostile && isNPCNonCombatant(npcId)) {
+    const state = npcHostileStates.get(npcId);
+    if (state) { state.isHostile = false; recordHostility(npcId, state); }
+    return { ...entry, hostile: false };
+  }
   return entry;
 }
 

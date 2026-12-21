@@ -2015,6 +2015,7 @@ end
 
 def check_ink_files(json_data, base_dir, scenario_dir = nil)
   issues = []
+  issues.concat(noncombatant_hostile_tag_issues(json_data, base_dir))
   ink_files_to_check = Set.new
   narrator_used_files = []  # ink files that use a #speaker:narrator / Narrator: line
 
@@ -4530,8 +4531,78 @@ def check_npc_pop(json_data)
   issues
 end
 
+# nonCombatant NPCs (npc-hostile.js isNPCNonCombatant) are never in a fight, so nothing that waits on a
+# fight with one can fire. ERROR for an eventMapping on npc_ko:<id>, npc_attacked:<id> or
+# npc_shrugged_off:<id> naming one; WARNING for a social combatHostile effect on a channel person that
+# is one. Only a Boolean true counts, as the engine reads it.
+NONCOMBATANT_COMBAT_EVENT = /\A(npc_ko|npc_attacked|npc_shrugged_off):(.+)\z/
+
+def noncombatant_combat_ref_issues(json_data)
+  issues = []
+  ids = Set.new
+  json_data['rooms']&.each_value do |room|
+    next unless room.is_a?(Hash)
+    Array(room['npcs']).each { |n| ids << n['id'] if n.is_a?(Hash) && n['nonCombatant'] == true && n['id'].is_a?(String) }
+  end
+  return issues if ids.empty?
+
+  check = lambda do |mappings, where|
+    Array(mappings).each_with_index do |m, i|
+      next unless m.is_a?(Hash) && m['eventPattern'].is_a?(String)
+      match = NONCOMBATANT_COMBAT_EVENT.match(m['eventPattern'])
+      next unless match && ids.include?(match[2])
+      issues << "❌ ERROR: #{where}/eventMappings[#{i}] listens for '#{m['eventPattern']}', but '#{match[2]}' is nonCombatant, so it is never #{match[1] == 'npc_ko' ? 'knocked out' : 'attacked'} and this can never fire. Drop the mapping, or drop nonCombatant."
+    end
+  end
+  json_data['rooms']&.each do |room_id, room|
+    next unless room.is_a?(Hash)
+    Array(room['npcs']).each_with_index { |n, i| check.call(n['eventMappings'], "rooms/#{room_id}/npcs[#{i}]") if n.is_a?(Hash) }
+    Array(room['objects']).each_with_index { |o, i| check.call(o['eventMappings'], "rooms/#{room_id}/objects[#{i}]") if o.is_a?(Hash) }
+  end
+  Array(json_data['startItemsInInventory']).each_with_index { |it, i| check.call(it['eventMappings'], "startItemsInInventory[#{i}]") if it.is_a?(Hash) }
+  Array(json_data['npcs']).each_with_index { |n, i| check.call(n['eventMappings'], "npcs[#{i}]") if n.is_a?(Hash) }
+
+  characters = json_data.dig('social', 'characters')
+  if characters.is_a?(Hash)
+    characters.each do |cid, ch|
+      next unless ch.is_a?(Hash) && ch['channels'].is_a?(Hash)
+      person = ch['channels']['person']
+      next unless ids.include?(person)
+      hit = Array(ch['thresholds']).any? { |t| t.is_a?(Hash) && Array(t['effects']).any? { |e| e.is_a?(Hash) && e['type'] == 'combatHostile' } }
+      issues << "⚠️ WARNING: social character '#{cid}' has a combatHostile effect, but its person channel '#{person}' is nonCombatant, so it never turns hostile. Drop the effect, or drop nonCombatant." if hit
+    end
+  end
+  issues
+end
+
+# WARNING for an ink '#hostile' tag that would target a nonCombatant NPC, read from the compiled JSON
+# of every NPC's storyPath: a bare tag targets the NPC whose chat it is in, '#hostile:<id>' names one.
+def noncombatant_hostile_tag_issues(json_data, base_dir)
+  issues = []
+  ids = Set.new
+  scenario_npc_records(json_data).each { |n, _| ids << n['id'] if n['nonCombatant'] == true && n['id'].is_a?(String) }
+  return issues if ids.empty?
+
+  seen = Set.new
+  scenario_npc_records(json_data).each do |npc, path|
+    story = npc['storyPath']
+    next unless story.is_a?(String)
+    full = File.join(base_dir, story.sub(/\.ink$/, '.json'))
+    next unless File.file?(full)
+    text = File.read(full)
+    text.scan(/"(?:#":"|\^)\s*#?\s*hostile(?::\s*([^"\s]+))?\s*"/).flatten.each do |target|
+      who = target || npc['id']
+      next unless ids.include?(who)
+      next unless seen.add?([path, who])
+      issues << "⚠️ WARNING: '#{story}' (#{path}) has a #hostile tag#{target ? ":#{target}" : ''} that targets '#{who}', which is nonCombatant, so it never turns hostile (the engine refuses and shows nothing). Drop the tag, or drop nonCombatant."
+    end
+  end
+  issues
+end
+
 def check_common_issues(json_data, valid_item_types = nil)
   issues = []
+  issues.concat(noncombatant_combat_ref_issues(json_data))
 
   # Validate a voice.fx config (Web Audio distortion/filtering applied to a speaker's TTS).
   # Appends to `issues`. Keep the preset list in sync with TTSManager.VOICE_FX_PRESETS in
@@ -5191,7 +5262,7 @@ def check_common_issues(json_data, valid_item_types = nil)
               issues << "⚠️ WARNING: '#{path}' sets koImmune as well as nonCombatant; koImmune is redundant (nonCombatant already makes it untouchable). Drop koImmune." if npc['koImmune'] == true
               dead = %w[taskOnKO globalVarOnKO].select { |k| npc[k] }
               if dead.any?
-                issues << "⚠️ WARNING: '#{path}' has nonCombatant: true, so it can never be knocked out and its #{dead.join(' and ')} never fires. Drop #{dead.length == 1 ? 'it' : 'them'}, or drop nonCombatant."
+                issues << "❌ ERROR: '#{path}' has nonCombatant: true, so it can never be knocked out and its #{dead.join(' and ')} can never fire, which strands the route that waits on it. Drop #{dead.length == 1 ? 'it' : 'them'}, or drop nonCombatant."
               end
             end
           end
@@ -10956,7 +11027,7 @@ def check_access_model(json_data, repo_root = nil, scenario_dir = nil)
                     'print errand or failure route, no patrol, scripted move, patrol_mode ink tag or unreadable story, ' \
                     'social media need, station hook, interest, phone answering, print habit or movable source, and a ' \
                     'knock-out is either ' \
-                    'impossible (disableAttacks or koImmune) or always locks this screen. No unlocked session is ' \
+                    'impossible (disableAttacks, koImmune or nonCombatant) or always locks this screen. No unlocked session is ' \
                     'possible there and the server refuses a claim. If the screen is meant to be found open, give ' \
                     'the owner a need met somewhere else, or allow attacks and give the PC a lockChance below 1.')
         end

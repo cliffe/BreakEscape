@@ -5,6 +5,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { mkdtempSync, mkdirSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { rubySync } from './helpers/ruby-preload.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '../..');
@@ -48,7 +50,73 @@ test('a non-Boolean nonCombatant is an ERROR', { skip }, () => {
     assert.ok(has(out, '❌', 'nonCombatant must be true or false'), out.join('\n'));
 });
 
-test('nonCombatant with globalVarOnKO warns that it never fires', { skip }, () => {
+test('nonCombatant with globalVarOnKO is an ERROR (it can never fire)', { skip }, () => {
     const out = check(scenarioWith({ nonCombatant: true, globalVarOnKO: 'patient_ko' }));
-    assert.ok(has(out, '⚠️', 'never fires'), out.join('\n'));
+    assert.ok(has(out, '❌', 'globalVarOnKO can never fire'), out.join('\n'));
+});
+
+test('taskOnKO and globalVarOnKO on a nonCombatant NPC are ERRORs (R1 M1)', { skip }, () => {
+    const out = check(scenarioWith({ nonCombatant: true, globalVarOnKO: 'patient_ko', taskOnKO: 't' }));
+    assert.ok(has(out, '❌', 'taskOnKO and globalVarOnKO can never fire') || has(out, '❌', 'globalVarOnKO and taskOnKO can never fire'), out.join('\n'));
+    assert.ok(!has(out, '⚠️', 'never fires'));
+});
+
+function withMapping(pattern, where = 'npc') {
+    const s = scenarioWith({ nonCombatant: true });
+    const m = [{ eventPattern: pattern, conversationState: 'x' }];
+    s.rooms.ward.npcs.push({ id: 'nurse', displayName: 'Nurse', npcType: 'person', ...(where === 'npc' ? { eventMappings: m } : {}) });
+    if (where === 'object') s.rooms.ward.objects.push({ type: 'notes', name: 'n', takeable: false, eventMappings: m });
+    return s;
+}
+
+for (const ev of ['npc_ko', 'npc_attacked', 'npc_shrugged_off']) {
+    test(`an eventMapping on ${ev}:<nonCombatant id> is an ERROR (R1 M1)`, { skip }, () => {
+        const out = check(withMapping(`${ev}:patient`));
+        assert.ok(has(out, '❌', `listens for '${ev}:patient'`), out.join('\n'));
+    });
+}
+
+test('an object eventMapping on npc_ko:<nonCombatant id> is an ERROR too', { skip }, () => {
+    const out = check(withMapping('npc_ko:patient', 'object'));
+    assert.ok(has(out, '❌', "listens for 'npc_ko:patient'"), out.join('\n'));
+});
+
+test('a mapping on a combat event for a combatant NPC raises nothing', { skip }, () => {
+    const out = check(withMapping('npc_ko:nurse'));
+    assert.ok(!out.some(s => s.includes('listens for')), out.join('\n'));
+});
+
+test('a social combatHostile effect on a nonCombatant person channel is a WARNING (R1 M1)', { skip }, () => {
+    const s = scenarioWith({ nonCombatant: true });
+    s.social = { characters: { pat: { channels: { person: 'patient' }, thresholds: [{ id: 'a', at: 10, effects: [{ type: 'combatHostile' }] }] } } };
+    const out = check(s);
+    assert.ok(has(out, '⚠️', 'combatHostile effect'), out.join('\n'));
+    s.social.characters.pat.channels.person = 'nobody';
+    assert.ok(!check(s).some(x => x.includes('combatHostile effect')));
+});
+
+function inkIssues(scenario, inkJson) {
+    const dir = mkdtempSync(join(tmpdir(), 'ncink-'));
+    mkdirSync(join(dir, 'scenarios/x/ink'), { recursive: true });
+    writeFileSync(join(dir, 'scenarios/x/ink/p.ink.json'), inkJson);
+    const script = `require ${JSON.stringify(join(root, 'scripts/validate_scenario.rb'))}
+      puts JSON.generate(noncombatant_hostile_tag_issues(JSON.parse(STDIN.read), ${JSON.stringify(dir)}))`;
+    const r = rubySync(['-e', script], { input: JSON.stringify(scenario), encoding: 'utf8', env: { ...process.env, LANG: 'C.UTF-8' } });
+    assert.equal(r.status, 0, r.stderr);
+    return JSON.parse(r.stdout.trim().split('\n').pop());
+}
+
+test('a #hostile tag in a nonCombatant NPC\'s own ink is a WARNING', { skip }, () => {
+    const s = scenarioWith({ nonCombatant: true, storyPath: 'scenarios/x/ink/p.ink.json' });
+    const bare = '{"inkVersion":21,"root":[["^Go.","\\n",["#","^hostile","/#"],null],"done",null],"listDefs":{}}';
+    assert.ok(has(inkIssues(s, bare), '⚠️', "targets 'patient'"));
+    assert.deepEqual(inkIssues(s, '{"root":[["^Hello","\\n"]]}'), []);
+});
+
+test('a #hostile:<id> tag in another NPC\'s ink naming a nonCombatant is a WARNING; a combatant is not', { skip }, () => {
+    const s = scenarioWith({ nonCombatant: true });
+    s.rooms.ward.npcs.push({ id: 'nurse', npcType: 'person', storyPath: 'scenarios/x/ink/p.ink.json' });
+    assert.ok(has(inkIssues(s, '{"root":[[{"#":"hostile:patient"}]]}'), '⚠️', "targets 'patient'"));
+    assert.deepEqual(inkIssues(s, '{"root":[[{"#":"hostile:nurse"}]]}'), []);
+    assert.deepEqual(inkIssues(s, '{"root":[[{"#":"hostile"}]]}'), []);
 });

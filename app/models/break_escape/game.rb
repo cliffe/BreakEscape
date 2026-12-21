@@ -2707,6 +2707,42 @@ module BreakEscape
       end
     end
 
+    # Ids of the scenario's room NPCs with nonCombatant exactly true (a string "true" does not count).
+    # Same two read paths as ko_claimable_room_npc_ids. Such an NPC is never hostile.
+    def non_combatant_room_npc_ids
+      if has_attribute?(:scenario_data)
+        rooms = scenario_data.is_a?(Hash) ? scenario_data['rooms'] : nil
+        return Set.new unless rooms.is_a?(Hash)
+
+        ids = Set.new
+        rooms.each_value do |room|
+          next unless room.is_a?(Hash) && room['npcs'].is_a?(Array)
+
+          room['npcs'].each do |npc|
+            ids << npc['id'] if npc.is_a?(Hash) && npc['id'].is_a?(String) && npc['nonCombatant'] == true
+          end
+        end
+        return ids
+      end
+
+      narrow_room_npc_stubs.each_with_object(Set.new) do |npc, ids|
+        ids << npc['id'] if npc['id'].is_a?(String) && npc['nonCombatant'] == true
+      end
+    end
+
+    # The saved hostility records for the client (savedNpcHostility): a nonCombatant NPC is
+    # always calm, whatever an older or forged record says (nonCombatant review m1).
+    def npc_hostility_for_client
+      saved = player_state['npcHostility']
+      return saved unless saved.is_a?(Hash) && saved.any?
+
+      calm = non_combatant_room_npc_ids
+      return saved if calm.empty?
+
+      saved.to_h { |npc_id, rec| [npc_id, calm.include?(npc_id) && rec.is_a?(Hash) ? rec.merge('hostile' => false) : rec] }
+    end
+    public :npc_hostility_for_client
+
     # The scenario's room NPCs as { 'id', 'koImmune', 'nonCombatant', 'accountOnly', 'npcType' } stubs, read without loading
     # scenario_data (sync_state's narrow load). jsonb_each / jsonb_array_elements /
     # jsonb_build_object only, so it runs on PostgreSQL 9.5 (jsonpath needs 12). Bounded by the scenario.
@@ -7523,6 +7559,7 @@ module BreakEscape
       known = scenario_npc_ids
       encountered = Array(player_state['encounteredNPCs'])
       claimable = ko_claimable_room_npc_ids.select { |npc_id| encountered.include?(npc_id) }.to_set
+      non_combatant = non_combatant_room_npc_ids
       merged = (player_state['npcHostility'] || {}).dup
       incoming.each do |npc_id, entry|
         next unless npc_id.is_a?(String) && known.include?(npc_id)
@@ -7536,6 +7573,8 @@ module BreakEscape
         # Review R4 M1 and m2: the KO is kept only for an NPC the player can have knocked out;
         # the hostile flag stays as sent
         ko = false if ko && !claimable.include?(npc_id)
+        # A nonCombatant NPC is never hostile, so a saved hostile flag is dropped for it
+        hostile = false if hostile && non_combatant.include?(npc_id)
         record = { 'hostile' => hostile, 'ko' => ko }
         # A hurt NPC's HP (7.1g), so a reload doesn't restore it at full health
         hp = entry['hp']
