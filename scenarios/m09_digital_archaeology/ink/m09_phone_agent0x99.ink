@@ -488,7 +488,7 @@ Issued before he left us. Never revoked. The name on it is...
 Director Magnus Netherton: I said we would not name him until we could prove it. We can. Dr Adrian Tesseract.
 Director Magnus Netherton: He was our chief strategist until seven years ago. He trained half my field officers.
 {recruiter_offer == "double_crossed":
-    Director Magnus Netherton: Kowalczyk's on this plane, and the Recruiter has warned her. I can't hold her at thirty thousand feet.
+    Director Magnus Netherton: Kowalczyk's on this plane. The Recruiter's call will reach her before I can. I can't hold her at thirty thousand feet.
 }
 Director Magnus Netherton: HaX. Tell the agent what you know.
 -> confession
@@ -519,7 +519,7 @@ Issued before he left us. Never revoked. The name on it is...
 Director Magnus Netherton: I said we would not name him until we could prove it. We can. Dr Adrian Tesseract.
 Director Magnus Netherton: He was our chief strategist until seven years ago. He trained half my field officers.
 {recruiter_offer == "double_crossed":
-    Director Magnus Netherton: Kowalczyk's on this plane, and the Recruiter has warned her. I can't hold her at thirty thousand feet.
+    Director Magnus Netherton: Kowalczyk's on this plane. The Recruiter's call will reach her before I can. I can't hold her at thirty thousand feet.
 }
 Director Magnus Netherton: HaX. Tell the agent what you know.
 -> confession
