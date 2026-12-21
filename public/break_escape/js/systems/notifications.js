@@ -472,7 +472,7 @@ export function holdRecentNotifications(now = Date.now(), { dismissStale = true 
     // A toast raised over a chat (options.overChat) is meant to be read there: the chat opening a
     // moment later neither pulls it back nor dismisses it
     const pulled = pickRecentHoldable(shown, now).filter((e) => e.overChat !== true);
-    pulled.forEach(({ el, message, type, title, duration, html, verbatim, whole, brief, immediate, action, staleIf, kind, itemId, foldCount, hint, keep, overEpisode, low }) => {
+    pulled.forEach(({ el, message, type, title, duration, html, verbatim, whole, brief, immediate, action, staleIf, kind, itemId, foldCount, hint, keep, overEpisode, untilClose, low }) => {
         el._toast.pulled = true;
         if (el.parentNode) el.parentNode.removeChild(el);
         // seen = true: already on screen once, so it is replayed once and never pulled again
@@ -485,6 +485,7 @@ export function holdRecentNotifications(now = Date.now(), { dismissStale = true 
             whole: whole === true, brief: brief === true, immediate: immediate === true,
             ...(hint === true ? { hint } : {}), ...(keep === true ? { keep } : {}),
             ...(overEpisode === true ? { overEpisode } : {}),
+            ...(untilClose === true ? { untilClose } : {}),
             ...(action ? { action } : {}),
             ...(typeof staleIf === 'function' ? { staleIf } : {}),
         }]);
@@ -1371,6 +1372,7 @@ function renderNotification(message, type, title, duration, seen = false, option
         kind: options?.kind === 'feedback' ? 'feedback' : null,
         itemId: options?.itemId ?? null,
         hint: options?.hint === true, keep: options?.keep === true, overEpisode: options?.overEpisode === true,
+        untilClose: options?.untilClose === true,
         foldCount: options?.foldCount > 0 ? options.foldCount : null };
     // Marks the toast for hud-lanes, which steps the others aside for it as for a brief one (no styling)
     if (options?.immediate === true) notification.classList.add('immediate');
