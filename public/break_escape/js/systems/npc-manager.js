@@ -1238,8 +1238,11 @@ export default class NPCManager {
     // start delay or waiting in the queue: a double tap on an object whose cooldown-0 mapping calls
     // (the m10 release console) queued a second copy, which reopened by itself when the first closed.
     // One already open is not matched: calling again after it may be what a cooldown-0 mapping means.
+    // The repeat gives back the trigger its emit took, so a maxTriggers or cooldown mapping keeps its
+    // calls (R1 M1).
     if (this._duplicateScriptedConversation(conv)) {
       this._scriptedCallTaken++;
+      try { conv.undoTrigger?.(); } catch (e) { /* cosmetic */ }
       console.log(`📵 ${conv.sceneType} for ${conv.npcId} (${conv.label}) dropped: the same one is already starting or waiting`);
       return;
     }
@@ -1355,7 +1358,9 @@ export default class NPCManager {
 
   /**
    * True when conv repeats one still in its start delay or waiting in the queue. Only event mappings
-   * carry a knot (conv.knot); a conversation without one is never matched.
+   * carry a knot (conv.knot); a conversation without one is never matched. The label is the mapping's
+   * eventPattern, so a wildcard mapping (a bare `object_interacted`) tapped on two objects is one
+   * call: both copies would open the same knot with the same params.
    */
   _duplicateScriptedConversation(conv) {
     if (conv.knot === undefined || conv.knot === null) return false;
@@ -1774,7 +1779,7 @@ export default class NPCManager {
       }
       const conv = this._scriptedCallQueue[at];
       open(conv, (c) => {
-        this._scriptedCall = { npcId: c.npcId, minigame: null };
+        this._scriptedCall = this._startingScriptedCall(c);
         this._openScriptedConversation(c);
       });
     };

@@ -541,3 +541,39 @@ test('a person-chat mapping fired twice in its start delay opens once', () => {
         assert.deepEqual(t.fw.opened, ['person-chat:victoria']);
     } finally { t.restore(); }
 });
+
+// R1 M1: the dropped repeat gives back the trigger its emit took
+test('a maxTriggers mapping tapped twice keeps its second call', () => {
+    const t = setup();
+    try {
+        const cfg = { conversationMode: 'phone-chat', targetKnot: 'console_call', cooldown: 0, maxTriggers: 2, handlerIndex: 'mt' };
+        const go = () => t.m._handleEventMapping('agent_0x99', 'object_interacted', { ...cfg }, {});
+        go(); go();          // a double tap: the repeat is dropped
+        t.runAll(5); t.fw.close(); t.runAll();
+        assert.equal(t.fw.opened.length, 1, 'no copy reopened');
+        go();                // the mapping's second call
+        t.runAll(5);
+        assert.deepEqual(t.fw.opened, ['phone-chat:agent_0x99', 'phone-chat:agent_0x99'], 'the double tap did not spend the second trigger');
+    } finally { t.restore(); }
+});
+
+test('a video-call mapping fired twice in its start delay opens once', () => {
+    const t = setup();
+    try {
+        fireRepeat(t.m, 'ghost', 'video-call', 'offer');
+        fireRepeat(t.m, 'ghost', 'video-call', 'offer');
+        t.runAll(5); t.fw.close(); t.runAll();
+        assert.deepEqual(t.fw.opened, ['person-chat:ghost']);
+    } finally { t.restore(); }
+});
+
+test('two timed conversations (no knot on the queue record) are never matched as repeats', () => {
+    const t = setup();
+    try {
+        fire(t.m, 'victoria', 'person-chat', 'confront');
+        t.runAll(5);
+        timed(t.m, 'marcus', 'briefing');
+        timed(t.m, 'marcus', 'briefing');
+        assert.equal(t.m._scriptedCallQueue.length, 2);
+    } finally { t.restore(); }
+});
