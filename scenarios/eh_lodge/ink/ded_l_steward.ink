@@ -358,6 +358,13 @@ Narrator: She passes a carrier bag of sale catalogues through the hatch. Tucked 
 + {not (gwen_lp_hargreaves and gwen_lp2_hargreaves)} [Anything {gwen_lp_hargreaves:more }of Mei Lin Hargreaves's?] -> gwen_lp_ask_hargreaves
 + {not gwen_lp_siobhan} [Anything of Siobhan Doyle's?] -> gwen_lp_ask_siobhan
 
+=== gwen_lp_more ===
+{ gwen_lp_quayle and gwen_lp_menon and gwen_lp_oduya and gwen_lp_wrona and gwen_lp_hargreaves and gwen_lp_siobhan and gwen_lp2_quayle and gwen_lp2_menon and gwen_lp2_oduya and gwen_lp2_wrona and gwen_lp2_hargreaves:
+    Gwen Pryce: That's the last of it, love. Box is empty.
+    -> hub.topics
+}
+-> gwen_lp_menu
+
 === gwen_lp_ask_quayle ===
 {
 - not gwen_lp_quayle:
@@ -372,7 +379,7 @@ Narrator: She passes a carrier bag of sale catalogues through the hatch. Tucked 
 - else:
     Gwen Pryce: That's the lot of Professor Quayle's, love. Nothing more in the box.
 }
--> gwen_lp_menu
+-> gwen_lp_more
 
 === gwen_lp_ask_menon ===
 {
@@ -388,7 +395,7 @@ Narrator: She passes a carrier bag of sale catalogues through the hatch. Tucked 
 - else:
     Gwen Pryce: That's the lot of Ravi's, love. Nothing more in the box.
 }
--> gwen_lp_menu
+-> gwen_lp_more
 
 === gwen_lp_ask_oduya ===
 {
@@ -404,7 +411,7 @@ Narrator: She passes a carrier bag of sale catalogues through the hatch. Tucked 
 - else:
     Gwen Pryce: That's the lot of Delphine's, love. Nothing more in the box.
 }
--> gwen_lp_menu
+-> gwen_lp_more
 
 === gwen_lp_ask_wrona ===
 {
@@ -420,7 +427,7 @@ Narrator: She passes a carrier bag of sale catalogues through the hatch. Tucked 
 - else:
     Gwen Pryce: That's the lot of Tomasz's, love. Nothing more in the box.
 }
--> gwen_lp_menu
+-> gwen_lp_more
 
 === gwen_lp_ask_hargreaves ===
 {
@@ -436,14 +443,14 @@ Narrator: She passes a carrier bag of sale catalogues through the hatch. Tucked 
 - else:
     Gwen Pryce: That's the lot of Mei Lin's, love. Nothing more in the box.
 }
--> gwen_lp_menu
+-> gwen_lp_more
 
 === gwen_lp_ask_siobhan ===
 ~ gwen_lp_siobhan = true
 #give_item:binders:lodge_lv_siobhan_2
 Gwen Pryce: Membership forms, Siobhan's.
 Gwen Pryce: Leave it out by her office, would you? She'll want it.
--> gwen_lp_menu
+-> gwen_lp_more
 
 === gwen_hand_over ===
 { pq_ded_l_steward_handed:
