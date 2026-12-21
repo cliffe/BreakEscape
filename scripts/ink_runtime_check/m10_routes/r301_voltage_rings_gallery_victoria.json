@@ -1,0 +1,42 @@
+{
+ "globals": {
+  "m03_victoria_fate": "escaped"
+ },
+ "steps": [
+  {
+   "note": "Voltage act, Victoria variant: after his call from the power room, Victoria (escaped, no threat) says so at her first gallery meeting. A miss on the casualty sheet rings the gallery too."
+  },
+  {
+   "set": {
+    "casualty_sheet_read": true
+   }
+  },
+  {
+   "talk": "voltage",
+   "picks": [
+    "People die whatever the sums say"
+   ]
+  },
+  {
+   "said": [
+    "Don't tell me about sums.",
+    "Gallery, power room. Albion's agent is down here."
+   ]
+  },
+  {
+   "expect": {
+    "global_volt_rang_gallery": true
+   }
+  },
+  {
+   "talk": "victoria",
+   "picks": []
+  },
+  {
+   "said": [
+    "Voltage rang up from the power room, so I knew you were coming.",
+    "St. Catherine's was a proof of concept."
+   ]
+  }
+ ]
+}

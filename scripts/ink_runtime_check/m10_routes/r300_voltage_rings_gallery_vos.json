@@ -1,0 +1,54 @@
+{
+ "globals": {
+  "m03_victoria_fate": "ko"
+ },
+ "steps": [
+  {
+   "note": "Voltage act: 'Not yet.' costs something. He rings the gallery as you leave, and Vos pays it back at the first meeting (Vos is there when Victoria was neither recruited nor escaped)."
+  },
+  {
+   "talk": "voltage",
+   "picks": [
+    "Not yet"
+   ]
+  },
+  {
+   "said": [
+    "Then get out of my power room.",
+    "Voltage lifts the handset on his board and keeps his eyes on you.",
+    "Gallery, power room. Albion's agent is down here. Shutter stays live. Watch the walkway."
+  ],
+   "notSaid": [
+    "The clock doesn't care either way."
+   ]
+  },
+  {
+   "expect": {
+    "global_volt_rang_gallery": true
+   }
+  },
+  {
+   "talk": "voltage",
+   "picks": [
+    "Not yet"
+   ]
+  },
+  {
+   "said": [
+    "The clock doesn't care either way."
+   ],
+   "notSaid": [
+    "Voltage lifts the handset on his board"
+   ]
+  },
+  {
+   "talk": "vos",
+   "picks": []
+  },
+  {
+   "said": [
+    "Voltage rang up from the power room. He said you'd be along."
+   ]
+  }
+ ]
+}

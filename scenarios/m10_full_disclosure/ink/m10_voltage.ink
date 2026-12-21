@@ -251,7 +251,13 @@ Voltage (Critical Mass): The shutter stays live until he says otherwise. Say wha
 + {(casualty_sheet_read or imran_sheet_explained) and not volt_missed and volt_talk == 0} [People die whatever the sums say.]
     ~ volt_missed = true
     Voltage (Critical Mass): Don't tell me about sums.
-    -> escaped_menu
+    {global_volt_rang_gallery:
+        Voltage (Critical Mass): You've had your say. Out.
+        ~ volt_quiet = true
+        #exit_conversation
+        -> escaped
+    }
+    -> ring_gallery
 + {not volt_missed and volt_talk == 1} [Then say it now. He signed a number he knew was low.]
     ~ voltage_outcome = "talked_down"
     Voltage (Critical Mass): He did. He signed it in front of me.
@@ -263,10 +269,23 @@ Voltage (Critical Mass): The shutter stays live until he says otherwise. Say wha
 + [Step away from the board. Now. (Fight him.)]
     -> fight
 + [Not yet.]
-    Voltage (Critical Mass): Then get out of my power room. The clock doesn't care either way.
-    ~ volt_quiet = true
-    #exit_conversation
-    -> escaped
+    {global_volt_rang_gallery:
+        Voltage (Critical Mass): Then get out of my power room. The clock doesn't care either way.
+        ~ volt_quiet = true
+        #exit_conversation
+        -> escaped
+    }
+    Voltage (Critical Mass): Then get out of my power room.
+    -> ring_gallery
+
+// He phones the gallery as you leave. Vos or Victoria says so at the first meeting there.
+=== ring_gallery ===
+Narrator: Voltage lifts the handset on his board and keeps his eyes on you.
+Voltage (Critical Mass): Gallery, power room. Albion's agent is down here. Shutter stays live. Watch the walkway.
+~ global_volt_rang_gallery = true
+~ volt_quiet = true
+#exit_conversation
+-> escaped
 
 // A stand-down: he cuts the shutter himself and goes out cuffed.
 === stand_down ===
