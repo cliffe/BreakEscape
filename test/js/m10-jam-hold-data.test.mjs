@@ -33,6 +33,7 @@ const held = () => hax().eventMappings.filter((m) => m.holdWhileGlobal === 'hax_
 // handler index (the once-only key's tail, never moved: new rows go last) | eventPattern | start of the message or the call's knot
 const HELD = [
     '162|global_variable_changed:share_zero_day|Your trace is gone',
+    '170|global_variable_changed:flag2_submitted|The cells get an early copy',
     '180|object_interacted|There\'s the reply Netherton',
     '181|object_interacted|It isn\'t going out from here',
     '196|global_variable_changed:mercer_fighting|gallery_open_call',
@@ -49,11 +50,18 @@ const HELD = [
     '274|global_variable_changed:clue_bench_log|All three point the same way',
     '275|global_variable_changed:clue_bench_log|Malhotra\'s badge sat',
     '276|global_variable_changed:clue_alibi|All three point the same way',
-    '277|global_variable_changed:clue_door_log|All three point the same way'
+    '277|global_variable_changed:clue_door_log|All three point the same way',
+    '303|global_variable_changed:fp_darren_struck|Darren and Sofia',
+    '304|global_variable_changed:fp_sofia_struck|Darren and Sofia',
+    '307|conversation_closed:ghost_phone|That was Ghost on the handset',
+    '308|conversation_closed:ghost_phone|That was Ghost on the handset',
+    '315|conversation_closed:ghost_phone|Ghost\'s stopped selling',
+    '316|room_entered:server_hall|Their head start is set',
+    '317|global_variable_changed:flag2_submitted|Their head start is set'
 ];
 const keyOf = (m, i) => `${i}|${m.eventPattern}|${(m.sendTimedMessage?.message || m.targetKnot || '').slice(0, HELD.find((h) => h.startsWith(`${i}|`))?.split('|')[2].length || 20)}`;
 
-test('exactly the 18 pinned mappings hold while jammed, none of them also drops on the jam', { skip }, () => {
+test('exactly the 26 pinned mappings hold while jammed, none of them also drops on the jam', { skip }, () => {
     const all = hax().eventMappings;
     const got = all.map((m, i) => (m.holdWhileGlobal === 'hax_jammed' ? keyOf(m, i) : null)).filter(Boolean);
     assert.deepEqual(got, HELD);
@@ -134,4 +142,41 @@ test('MN-3: a game_loaded backstop for the held gallery call goes last and is sp
     assert.ok(heldOpen, 'the held gallery_open call row');
     assert.equal(evv(heldOpen.condition, base, true), true, 'the gallery opening rings the call');
     assert.equal(evv(heldOpen.condition, { ...base, gallery_call_sent: true }, true), false, 'released after the re-offer rang: dropped, no second ring');
+});
+
+test('jam-stale: newly held texts drop at release once they would read wrong late', { skip }, () => {
+    const all = hax().eventMappings;
+    const evv = (cond, g, value = true) => new Function('globalVars', 'data', 'value', `return (${cond})`)(g, {}, value);
+    // 170: the early-copy stakes line is past once the head start has gone.
+    const early = { head_start_out: '' };
+    assert.equal(evv(all[170].condition, early), true);
+    assert.equal(evv(all[170].condition, { head_start_out: 'zero_day' }), false);
+    // 307/308: "the stair down to the workshop's next" is past once the workshop is reached.
+    const ghost = { ghost_call_done: true, m02_ghost_deal_accepted: false, m02_ghost_deal_refused: false, ghost_sale: 'selling', m02_exposed_hospital: false, workshop_entered: false };
+    assert.equal(evv(all[307].condition, ghost), true);
+    assert.equal(evv(all[307].condition, { ...ghost, workshop_entered: true }), false);
+    assert.equal(evv(all[308].condition, { ...ghost, m02_ghost_deal_accepted: true }), true);
+    assert.equal(evv(all[308].condition, { ...ghost, m02_ghost_deal_accepted: true, workshop_entered: true }), false);
+    // 315: "Workshop stair next" and the outer-lock rule are past once either has happened.
+    const stop = { ghost_sale: 'stopped', head_start_out: '', share_zero_day: 'live', workshop_entered: false, outer_lock_open: false };
+    assert.equal(evv(all[315].condition, stop), true);
+    assert.equal(evv(all[315].condition, { ...stop, workshop_entered: true }), false);
+    assert.equal(evv(all[315].condition, { ...stop, outer_lock_open: true }), false);
+    // 316/317: the outer-lock warning is past once the lock is open or the head start has gone.
+    const hall = { flag2_submitted: true, server_hall_entered: true, hax_lock_rule_told: false, outer_lock_open: false, head_start_out: '' };
+    for (const i of [316, 317]) {
+        assert.equal(evv(all[i].condition, hall), true, `${i}`);
+        assert.equal(evv(all[i].condition, { ...hall, outer_lock_open: true }), false, `${i} after the lock`);
+        assert.equal(evv(all[i].condition, { ...hall, head_start_out: 'zero_day' }), false, `${i} after the head start`);
+    }
+});
+
+test('PX t1: clue texts that point at a suspect drop once the player has accused', { skip }, () => {
+    const all = hax().eventMappings;
+    const evv = (cond, g) => new Function('globalVars', 'data', 'value', `return (${cond})`)(g, {}, true);
+    const open = { whodunit_live: true, accused: '', signout_read: false };
+    for (const i of [253, 271, 275]) {
+        assert.equal(evv(all[i].condition, open), true, `${i} before an accusation`);
+        assert.equal(evv(all[i].condition, { ...open, accused: 'someone' }), false, `${i} after an accusation`);
+    }
 });
