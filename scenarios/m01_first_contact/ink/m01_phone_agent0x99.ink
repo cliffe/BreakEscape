@@ -239,14 +239,12 @@ Look at what's lying around his office. A date that matters to him might open mo
 === lockpick_help ===
 ~ lockpick_hint_given = true
 
-Lockpicking is about patience and listening.
+Apply tension first. Only one pin binds at a time, and the order changes every attempt.
 
-There's a binding order to pins. You need to find the pin that's binding.
-
-Each pin has a sweet spot. Apply tension, test each pin, feel for the feedback.
+Lift the binding pin slowly. The moment it reaches the shear line, let go. Hold too long and it overpicks.
 
 + [Any other tips?]
-    Don't force it. If you're stuck, reset and try again. There's no timer.
+    If a pin overpicks, release tension and start again. There's no timer.
     -> support_hub
 + [Got it, thanks]
     Copy that.

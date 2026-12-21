@@ -10,7 +10,7 @@
    "notSaid": ["[choice] Lockpicking guidance"]},
   {"event": "item_picked_up:lockpick", "data": {"itemType": "lockpick"}},
   {"talk": "phone", "knot": "support_hub", "reload": true, "picks": ["Send me the lockpicking field guide", "Understood", "Lockpicking guidance", "Any other tips", "I'm good for now"]},
-  {"said": ["[choice] Lockpicking guidance", "[choice] Send me the lockpicking field guide", "I've uploaded the lockpicking field guide to your secure terminal", "Patience is the technique", "Lockpicking is about patience and listening", "There's no timer"]},
+  {"said": ["[choice] Lockpicking guidance", "[choice] Send me the lockpicking field guide", "I've uploaded the lockpicking field guide to your secure terminal", "Patience is the technique", "Only one pin binds at a time, and the order changes every attempt", "There's no timer"]},
   {"enter": "derek_office"},
   {"talk": "phone", "knot": "support_hub", "reload": true, "picks": ["I'm good for now"]},
   {"said": ["[choice] Got any general advice"],
