@@ -29,13 +29,15 @@ test('the line shows for a flagged hostile below its starting HP, from the scena
 
 test('no line without the key, without text, at full HP, at its start HP, when KO-ed or calm', () => {
   const flagged = (extra) => new Map([['d', beh({ keepDamageOnRespawn: true, keptDamageLine: 'x', ...extra })]]);
-  assert.equal(keptDamageLineFor(new Map([['d', beh({ keptDamageLine: 'x' })]]), sys({ d: hurt })), '', 'no key');
+  assert.equal(keptDamageLineFor(new Map([['d', beh({ keptDamageLine: 'x' })]]), sys({ d: hurt })), 'x', 'no key: damage is kept by default');
+  assert.equal(keptDamageLineFor(new Map([['d', beh({ keepDamageOnRespawn: false, keptDamageLine: 'x' })]]), sys({ d: hurt })), '', 'opted out');
   assert.equal(keptDamageLineFor(new Map([['d', beh({ keepDamageOnRespawn: true })]]), sys({ d: hurt })), '', 'no text');
   assert.equal(keptDamageLineFor(flagged(), sys({ d: { ...hurt, currentHP: 300 } })), '', 'full HP');
   assert.equal(keptDamageLineFor(flagged(), sys({ d: { ...hurt, currentHP: 55, maxHP: 85, startHP: 55 } })), '', 'at start HP');
   assert.equal(keptDamageLineFor(flagged(), sys({ d: { ...hurt, isKO: true } })), '', 'KO');
   assert.equal(keptDamageLineFor(flagged(), sys({ d: { ...hurt, isHostile: false } })), '', 'calm');
   assert.equal(keptDamageLineFor(undefined, sys({})), '');
+  assert.equal(keptDamageLineFor(new Map([['d', { config: {} }]]), sys({ d: hurt })), '', 'a behaviour with no hostile config is skipped, not a throw');
 });
 
 test('the first qualifying NPC in scenario order gives the one line', () => {

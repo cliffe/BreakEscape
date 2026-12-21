@@ -37,7 +37,7 @@ export function knockoutMessage(cause) {
 
 /**
  * The scenario's kept-damage line (hostile.keptDamageLine): shown when a hostile NPC with
- * keepDamageOnRespawn is below its starting HP, so the player knows the respawn keeps that damage.
+ * keeps its damage on Respawn (the default; keepDamageOnRespawn: false opts out) and is below its starting HP, so the player knows the respawn keeps that damage.
  * The first such NPC in scenario (registration) order gives the one line; no flag, no line. The words
  * come from the scenario, never from here.
  * @param {Iterable<[string, object]>} behaviors npcId -> behaviour (config.hostileBase / config.hostile)
@@ -48,7 +48,7 @@ export function keptDamageLineFor(behaviors, sys) {
   if (!behaviors || !sys?.getState) return '';
   for (const [npcId, beh] of behaviors) {
     const base = beh?.config?.hostileBase || beh?.config?.hostile;
-    if (base?.keepDamageOnRespawn !== true) continue;
+    if (!base || base.keepDamageOnRespawn === false) continue;
     const line = typeof base.keptDamageLine === 'string' ? base.keptDamageLine.trim() : '';
     if (!line) continue;
     const st = sys.getState(npcId);
