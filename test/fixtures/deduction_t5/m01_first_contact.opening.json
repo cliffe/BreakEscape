@@ -64,12 +64,12 @@
               "condition": "globalVars.player_launched_attack"
             },
             {
-              "text": "LIVES SAVED: 42-85 (estimated)",
+              "text": "LIVES SAVED: 42 to 85 (estimated)",
               "style": "entry",
               "condition": "!globalVars.player_launched_attack"
             },
             {
-              "text": "ESTIMATED CASUALTIES: 42-85. Attack not stopped in time",
+              "text": "ESTIMATED CASUALTIES: 42 to 85. Attack not stopped in time",
               "style": "entry",
               "condition": "globalVars.player_launched_attack"
             },
@@ -261,12 +261,12 @@
               "condition": "globalVars.player_launched_attack"
             },
             {
-              "text": "LIVES SAVED: 42-85 (estimated)",
+              "text": "LIVES SAVED: 42 to 85 (estimated)",
               "style": "entry",
               "condition": "!globalVars.player_launched_attack"
             },
             {
-              "text": "ESTIMATED CASUALTIES: 42-85. Attack not stopped in time",
+              "text": "ESTIMATED CASUALTIES: 42 to 85. Attack not stopped in time",
               "style": "entry",
               "condition": "globalVars.player_launched_attack"
             },
