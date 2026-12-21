@@ -1,0 +1,14 @@
+{
+  "key": "f0a2ed8b12dfbb859354f29f06592d31",
+  "npc": "recruiter",
+  "text": "Then I'll tidy my own desk. Goodnight, agent.",
+  "delivery": "a beat's pause after the first sentence",
+  "voice": "Gacrux",
+  "style": "ENTROPY's recruiter, a former intelligence-agency talent spotter in her fifties, calling from somewhere comfortable. Speak with a consistent educated American (Washington DC, Mid-Atlantic) accent throughout — do not shift to any other accent. Low, warm pitch; slow, patient pace, never raised. Charming and empathetic on the surface, utterly ruthless underneath; talks about people as placements.",
+  "language": "en-US",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m09_digital_archaeology",
+  "source": "generate",
+  "generated": "2026-12-21",
+  "recorded_at": "2026-12-21T06:46:44Z"
+}
