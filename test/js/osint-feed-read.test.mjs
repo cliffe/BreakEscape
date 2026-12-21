@@ -68,6 +68,48 @@ test('a hidden document (or another minigame on top) is a break, not time served
     assert.deepEqual(reads, ['f']);
 });
 
+test('hide, show, read without scrolling: no second visible() call, still one write', () => {
+    const { clock, reads, tracker } = rig();
+    tracker.visible('f', true);
+    clock.t = 1000;
+    tracker.tick(false);
+    clock.t = 2600;
+    tracker.tick(true); // active again: the post is still in view, timing restarts here
+    assert.deepEqual(reads, []);
+    clock.t = 4099;
+    tracker.tick(true);
+    assert.deepEqual(reads, []);
+    clock.t = 4100;
+    tracker.tick(true);
+    assert.deepEqual(reads, ['f']);
+    clock.t = 9000;
+    tracker.tick(true);
+    assert.deepEqual(reads, ['f'], 'one write only');
+});
+
+test('a post scrolled out while inactive is not revived by the next active tick', () => {
+    const { clock, reads, tracker } = rig();
+    tracker.visible('f', true);
+    tracker.tick(false);
+    tracker.visible('f', false);
+    clock.t = 5000;
+    tracker.tick(true);
+    clock.t = 9000;
+    tracker.tick(true);
+    assert.deepEqual(reads, []);
+});
+
+test('reset (a re-render) forgets what was in view until the observer reports again', () => {
+    const { clock, reads, tracker } = rig();
+    tracker.visible('f', true);
+    tracker.reset();
+    clock.t = 5000;
+    tracker.tick(true);
+    clock.t = 9000;
+    tracker.tick(true);
+    assert.deepEqual(reads, []);
+});
+
 test('a fact already tapped or read: no write', () => {
     const { clock, reads, tracker } = rig({ isRead: (f) => f === 'tapped' });
     tracker.visible('tapped', true);
