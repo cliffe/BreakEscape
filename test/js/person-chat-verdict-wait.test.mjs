@@ -41,7 +41,9 @@ function harness() {
         npcId: 'n', ui: { showDialogue() {}, showChoices() {} }, inkEngine: { story }, isProcessingDialogue: false,
         _cleanedUp: false, _verdictWait: null, over: [],
         conversation: { continue() { seen.push(story.pushed || ''); return { text: '', tags: [], hasEnded: true, canContinue: false }; } },
-        _tagOptions() { return {}; }, _inkLaunchWaiting() { return false; },
+        _tagOptions() { return {}; },
+        // MI2 npcstate settle helpers the lifted methods call (no-ops here)
+        _trackTags(run) { return run; }, _settle() {}, _showChoices(c) { this.ui.showChoices?.(c); }, _inkLaunchWaiting() { return false; },
         determineSpeaker: () => 'npc',
         scheduleDialogueAdvance(cb) { cb(); },
         showConversationOverMessage(m) { this.over.push(m); }

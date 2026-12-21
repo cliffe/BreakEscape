@@ -1,0 +1,19 @@
+{
+ "steps": [
+  {
+   "note": "Negative control: Voltage never rang the gallery, so Vos's first meeting has no payback line."
+  },
+  {
+   "talk": "vos",
+   "picks": []
+  },
+  {
+   "said": [
+    "Whatever speech you have ready, I don't do philosophy."
+   ],
+   "notSaid": [
+    "Voltage rang up"
+   ]
+  }
+ ]
+}

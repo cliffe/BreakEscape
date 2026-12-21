@@ -7728,6 +7728,215 @@ module BreakEscape
       player_state['npcInkVariables'] = merged
     end
 
+    # Per-NPC person-chat ink state (player_state['npcStoryStates']): one entry per NPC id,
+    # { s, h, k?, c?, x?, d? }. s is the ink save (Story.state.ToJson()), h the hash of the compiled
+    # story it came from, k / c the knots, x "closed by exit", d the shared-global click delta
+    # { name => [before, after] } the client replays on a reload. The caps count the whole entry as
+    # ActiveSupport::JSON.encode writes it; the client mirrors that (storedJsonBytes) before it sends.
+    MAX_NPC_STORY_STATES = 100
+    MAX_NPC_STORY_STATE_BYTES = 24.kilobytes     # per entry: the whole entry, as encoded JSON
+    MAX_NPC_STORY_STATES_BYTES = 256.kilobytes   # the sum of the encoded entries
+    MAX_NPC_STORY_REFUSED = 100                  # refused ids listed in one answer
+    MAX_NPC_STORY_DELTA_NAMES = 50
+    MAX_NPC_STORY_DELTA_STRING_BYTES = 200
+    MAX_NPC_STORY_SAFE_INTEGER = (2**53) - 1     # JavaScript's Number.MAX_SAFE_INTEGER
+    NPC_STORY_ID = /\A[A-Za-z0-9_.-]{1,100}\z/.freeze
+    NPC_STORY_HASH = /\A[0-9a-f]{14}\z/.freeze
+    NPC_STORY_KNOT = /\A[A-Za-z0-9_.]{1,200}\z/.freeze
+    NPC_STORY_DELTA_NAME = /\A[A-Za-z_][A-Za-z0-9_]{0,99}\z/.freeze
+    NPC_STORY_DELTA_BANNED_NAMES = %w[__proto__ constructor prototype].freeze
+
+    # Merge the client's per-NPC story entries. Returns the ids it refused (ids that passed the id
+    # check, at most MAX_NPC_STORY_REFUSED, sorted), for the sync answer's npcStoryRefused. A refusal
+    # is per entry: nothing of that entry is written and the rest of the batch still lands. A key the
+    # payload leaves out keeps its stored entry; nil deletes one (unlike merge_npc_ink_variables!,
+    # which ignores nil).
+    # Only ids the scenario lists as NPCs are kept (npc_story_npc_ids): an id that is not one is
+    # refused, and a stored entry whose NPC the scenario no longer lists is dropped, so an orphan can
+    # never count against the caps. Deletes and orphan drops run before the caps. Over the count or
+    # total cap the oldest entries by `at` go first, as in the client's exporter
+    # (NPCConversationStateManager#exportNpcStoryStates): entries with no `at` first, ties by id.
+    # A dropped entry this request sent is refused; a dropped stored one goes quietly, as the
+    # exporter leaves its own oldest out.
+    # Does not save!; the caller does.
+    def merge_npc_story_states!(incoming)
+      return [] unless incoming.is_a?(Hash) && incoming.any?
+
+      @npc_story_delta_rules = nil
+      @npc_story_scenario = nil
+      npc_ids = npc_story_npc_ids
+      stored = player_state['npcStoryStates']
+      merged = stored.is_a?(Hash) ? stored.select { |id, _| npc_ids.include?(id) } : {}
+      sent = incoming.select { |id, _| npc_story_id?(id) }
+      sent.each { |id, value| merged.delete(id) if value.nil? }
+
+      refused = []
+      sent.each do |id, value|
+        next if value.nil?
+
+        clean = npc_ids.include?(id) ? clean_npc_story_entry(value) : nil
+        if clean.nil?
+          refused << id
+        else
+          merged[id] = clean
+        end
+      end
+      refused.concat(evict_npc_story_states!(merged) & sent.keys)
+
+      if merged.empty?
+        player_state.delete('npcStoryStates')
+      else
+        player_state['npcStoryStates'] = merged
+      end
+      refused.sort.first(MAX_NPC_STORY_REFUSED)
+    end
+
+    # Drop entries from `merged`, oldest by `at` first (no `at` before any, ties by id), until it is
+    # within MAX_NPC_STORY_STATES and MAX_NPC_STORY_STATES_BYTES. Returns the dropped ids.
+    def evict_npc_story_states!(merged)
+      total = merged.values.sum { |entry| npc_story_weight(entry) }
+      return [] if merged.size <= MAX_NPC_STORY_STATES && total <= MAX_NPC_STORY_STATES_BYTES
+
+      order = merged.keys.sort_by do |id|
+        at = merged[id].is_a?(Hash) ? merged[id]['at'] : nil
+        npc_story_number?(at) ? [1, at, id] : [0, 0, id]
+      end
+      order.each_with_object([]) do |id, dropped|
+        break dropped if merged.size <= MAX_NPC_STORY_STATES && total <= MAX_NPC_STORY_STATES_BYTES
+
+        total -= npc_story_weight(merged.delete(id))
+        dropped << id
+      end
+    end
+
+    # The ids a story entry may be kept under: every NPC record in the scenario's top-level `npcs`
+    # and each room's `npcs`, of any npcType (transition_to_person_chat opens person-chat on a
+    # phone NPC too). Read once per merge.
+    def npc_story_npc_ids
+      scenario = npc_story_scenario
+      return Set.new unless scenario.is_a?(Hash)
+
+      lists = [scenario['npcs']]
+      rooms = scenario['rooms']
+      lists.concat(rooms.values.map { |room| room.is_a?(Hash) ? room['npcs'] : nil }) if rooms.is_a?(Hash)
+      lists.each_with_object(Set.new) do |list, ids|
+        next unless list.is_a?(Array)
+
+        list.each do |npc|
+          next unless npc.is_a?(Hash) && npc['id'].is_a?(String)
+          next if AccessIdentities.account_only?(npc) # no person to talk to: dropped like an invented id
+
+          ids << npc['id']
+        end
+      end
+    end
+
+    # The scenario, read once per merge: the sync_state load has no scenario_data, so this is the
+    # one extra read, through stored_scenario_data.
+    def npc_story_scenario
+      @npc_story_scenario ||= stored_scenario_data
+    end
+
+    # A String with valid encoding: the regexes and byte counts below raise on a broken one.
+    def npc_story_text?(value)
+      value.is_a?(String) && value.valid_encoding?
+    end
+
+    def npc_story_id?(id)
+      npc_story_text?(id) && id.match?(NPC_STORY_ID)
+    end
+
+    # The bytes an entry counts against the caps: the whole entry (s, h, k, c, x, d, at) as
+    # ActiveSupport encodes it for storage and the sync answer, so <, > and & count as the six
+    # bytes they become.
+    def npc_story_weight(entry)
+      return 0 unless entry.is_a?(Hash)
+
+      ActiveSupport::JSON.encode(entry).bytesize
+    end
+
+    # The stored form of one entry, or nil to refuse it. Keys other than s, h, k, c, x, d, at are
+    # dropped; k / c only on a knot match; x only when it is exactly true; d only when it has names;
+    # at (the client's settle time, the cap order) only when it is a safe number, and a bad at drops
+    # just that key. A NUL in s refuses the entry (Postgres jsonb cannot store it).
+    def clean_npc_story_entry(value)
+      return unless value.is_a?(Hash)
+
+      s = value['s']
+      h = value['h']
+      return unless npc_story_text?(s) && s.bytesize <= MAX_NPC_STORY_STATE_BYTES && !s.include?("\u0000")
+      return unless npc_story_text?(h) && h.match?(NPC_STORY_HASH)
+      return unless npc_story_ink_save?(s)
+
+      delta = clean_npc_story_delta(value['d'])
+      return if delta.nil?
+
+      clean = { 's' => s, 'h' => h }
+      %w[k c].each do |key|
+        clean[key] = value[key] if npc_story_text?(value[key]) && value[key].match?(NPC_STORY_KNOT)
+      end
+      clean['x'] = true if value['x'] == true
+      clean['d'] = delta unless delta.empty?
+      clean['at'] = value['at'] if npc_story_number?(value['at'])
+      npc_story_weight(clean) > MAX_NPC_STORY_STATE_BYTES ? nil : clean
+    end
+
+    # True when s parses as an ink save: an object with an Integer inkSaveVersion and a flows
+    # object or a callstackThreads array. NestingError is a ParserError, so a deep s lands here too.
+    def npc_story_ink_save?(save)
+      doc = JSON.parse(save)
+      doc.is_a?(Hash) && doc['inkSaveVersion'].is_a?(Integer) &&
+        (doc['flows'].is_a?(Hash) || doc['callstackThreads'].is_a?(Array))
+    rescue JSON::ParserError
+      false
+    end
+
+    # The click delta: nil (absent) or { name => [before, after] } becomes a clean Hash, anything
+    # else nil. A name has to be a global this scenario declares that a client could write through
+    # a sync anyway, so d gives the client no new power. One bad name or value refuses all of d.
+    def clean_npc_story_delta(delta)
+      return {} if delta.nil?
+      return unless delta.is_a?(Hash) && delta.size <= MAX_NPC_STORY_DELTA_NAMES
+
+      rules = nil
+      delta.each_with_object({}) do |(name, pair), clean|
+        return nil unless npc_story_text?(name) && name.match?(NPC_STORY_DELTA_NAME)
+        return nil if NPC_STORY_DELTA_BANNED_NAMES.include?(name)
+
+        rules ||= npc_story_delta_rules
+        return nil unless rules[:declared].include?(name) && !rules[:blocked].include?(name)
+        return nil unless pair.is_a?(Array) && pair.size == 2 && pair.all? { |v| npc_story_scalar?(v) }
+
+        clean[name] = pair.dup
+      end
+    end
+
+    # The names d may carry: those the scenario declares, minus the ones a client sync cannot
+    # write. Built once per merge, and only when an entry has a d.
+    def npc_story_delta_rules
+      @npc_story_delta_rules ||= begin
+        scenario = npc_story_scenario
+        declared = scenario.is_a?(Hash) ? scenario['globalVariables'] : nil
+        { declared: declared.is_a?(Hash) ? declared.keys : [], blocked: client_unwritable_global_names }
+      end
+    end
+
+    def npc_story_scalar?(value)
+      case value
+      when true, false then true
+      when Integer, Float then npc_story_number?(value)
+      when String then value.valid_encoding? && value.bytesize <= MAX_NPC_STORY_DELTA_STRING_BYTES && !value.include?("\u0000")
+      else false
+      end
+    end
+
+    # A number the client reads back exactly: finite and within JavaScript's safe-integer range.
+    # A bigger Integer would lose precision in JSON.parse, or become Infinity, which the client's
+    # isDeltaScalar refuses, so the two sides would disagree about the entry.
+    def npc_story_number?(value)
+      (value.is_a?(Integer) || (value.is_a?(Float) && value.finite?)) && value.abs <= MAX_NPC_STORY_SAFE_INTEGER
+    end
+
     MAX_TIMED_MESSAGES = 200
     MAX_TIMED_MESSAGE_TEXT = 4000
     MAX_TIMED_MESSAGE_DELAY_MS = 24.hours.in_milliseconds

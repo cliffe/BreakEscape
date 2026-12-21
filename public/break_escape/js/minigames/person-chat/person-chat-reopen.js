@@ -7,10 +7,11 @@
  * with only the choice buttons. This module remembers the last line the NPC
  * said in each conversation, so the reopen can show it again as context.
  *
- * The memory is per page load on purpose: after a reload the conversation
- * starts at its start knot and prints its own greeting, so nothing is needed.
- * The line is only re-displayed: no tags run, no TTS plays, and nothing is
- * added to any history.
+ * The memory is per page load. After a reload the server's settled snapshot
+ * puts the conversation back where the player left it (MI2 npcstate), and the
+ * line that snapshot rested on stands in for the remembered one
+ * (seededContextLine). The line is only re-displayed: no tags run, no TTS
+ * plays, and nothing is added to any history.
  */
 
 const lastNpcLines = new Map();
@@ -227,6 +228,36 @@ export function reopenContextLine({ isReopen, result, remembered }) {
     if (result.text && result.text.trim()) return null;
     if (!result.choices || result.choices.length === 0) return null;
     return remembered;
+}
+
+/**
+ * The context line after a reload, when nothing is remembered: the last line the
+ * server-seeded position rested on (story.state.currentText once restored). The player
+ * has seen it, because a snapshot is settled only once its lines are on screen.
+ * Skipped when it is blank, when it echoes a choice's text, or when no speaker can be
+ * told (no speaker tag and no line prefix), or the speaker is the player.
+ * @param {Object} opts
+ * @param {Object|null} opts.seeded - { text, tags, parseLine(line), speakerFromTags(tags) }
+ * @param {Array} opts.choices - the choices about to be shown
+ * @returns {{text: string, speaker: string}|null} for reopenContextLine's `remembered`
+ */
+export function seededContextLine({ seeded, choices }) {
+    if (!seeded || typeof seeded.text !== 'string') return null;
+    const line = seeded.text.split('\n').map(l => l.trim()).filter(Boolean).pop();
+    if (!line) return null;
+    let text = line;
+    let speaker = null;
+    const parsed = typeof seeded.parseLine === 'function' ? seeded.parseLine(line) : null;
+    if (parsed && parsed.speaker && !parsed.isNarrator && typeof parsed.text === 'string') {
+        speaker = parsed.speaker;
+        text = parsed.text.trim();
+    } else if ((seeded.tags || []).some(t => /^\s*speaker\s*:/i.test(String(t)))) {
+        speaker = typeof seeded.speakerFromTags === 'function' ? seeded.speakerFromTags(seeded.tags) : null;
+    }
+    if (!text || !speaker || speaker === 'player' || speaker === 'system') return null;
+    const norm = v => String(v || '').replace(/\s+/g, ' ').trim();
+    if ((choices || []).some(c => norm(c?.text) === norm(text) || norm(c?.text) === norm(line))) return null;
+    return { text, speaker };
 }
 
 /**

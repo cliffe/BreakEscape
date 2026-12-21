@@ -6,6 +6,41 @@ const PURE_EXTERNALS = [
   'mission_phase', 'operational_stress_level', 'equipment_status', 'hostile_in_player_room'
 ];
 
+// cyrb53 (public domain, bryc): a fast 53-bit string hash. Inline so this module keeps
+// no imports (the node harnesses copy it on its own).
+function cyrb53(str, seed = 0) {
+  let h1 = 0xdeadbeef ^ seed;
+  let h2 = 0x41c6ce57 ^ seed;
+  for (let i = 0; i < str.length; i++) {
+    const ch = str.charCodeAt(i);
+    h1 = Math.imul(h1 ^ ch, 2654435761);
+    h2 = Math.imul(h2 ^ ch, 1597334677);
+  }
+  h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507);
+  h1 ^= Math.imul(h2 ^ (h2 >>> 13), 3266489909);
+  h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507);
+  h2 ^= Math.imul(h1 ^ (h1 >>> 13), 3266489909);
+  return 4294967296 * (2097151 & h2) + (h1 >>> 0);
+}
+
+/**
+ * The story hash: cyrb53 of the compiled story JSON without its top-level
+ * speakerRoster, as exactly 14 lowercase hex characters. Null if the JSON
+ * cannot be read (the story then has no hash, and no saved position is used).
+ * @param {Object|string} storyJson
+ * @returns {string|null}
+ */
+export function storyHashOf(storyJson) {
+  try {
+    const obj = typeof storyJson === 'string' ? JSON.parse(storyJson.replace(/^\uFEFF/, '')) : storyJson;
+    if (!obj || typeof obj !== 'object') return null;
+    const { speakerRoster, ...copy } = obj;
+    return cyrb53(JSON.stringify(copy)).toString(16).padStart(14, '0');
+  } catch (e) {
+    return null;
+  }
+}
+
 export default class InkEngine {
   constructor(id) {
     this.id = id || 'ink-engine';
@@ -31,6 +66,15 @@ export default class InkEngine {
       this.story.allowExternalFunctionFallbacks = true;
     }
     
+    // The story hash (MI2 npcstate): a saved story position is restored only into the
+    // same compiled story. Any recompile changes it, and that NPC falls back to its
+    // variables. speakerRoster is left out (engine metadata, not ink); storyJson is
+    // never changed, as the person-chat minigame reads speakerRoster after the load.
+    this.storyHash = storyHashOf(storyJson);
+    this.story.__beHash = this.storyHash;
+    // The compiled source, so a saved state can be probed on a throwaway Story first
+    this.story.__beSource = this._storySource;
+
     // Don't automatically continue - let the caller control when to get content
     // The PhoneChatMinigame will call continue() when ready to display content
     
