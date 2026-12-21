@@ -8,10 +8,14 @@ import { readFileSync, writeFileSync, mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 
 const here = dirname(fileURLToPath(import.meta.url));
-const src = join(here, '../../public/break_escape/js/systems/bark-release-policy.js');
+// BARK_POLICY_FILE / BARK_BARKS_FILE point the tests at other copies of the two modules (used to prove
+// the newest-wins / age tests fail on the old code: git show HEAD:<path> > tmp/<name>.old.js).
+const src = process.env.BARK_POLICY_FILE || join(here, '../../public/break_escape/js/systems/bark-release-policy.js');
+const barksSrc = process.env.BARK_BARKS_FILE || join(here, '../../public/break_escape/js/systems/npc-barks.js');
 const dir = mkdtempSync(join(tmpdir(), 'bark-release-'));
 writeFileSync(join(dir, 'policy.mjs'), readFileSync(src, 'utf8'));
-const { releaseHeldBarks, HELD_BARK_GAP_MS, HELD_BARK_CAP, HELD_BARK_VOICE_CAP_MS, HELD_BARK_VOICE_PAUSE_MS } =
+const { releaseHeldBarks, HELD_BARK_GAP_MS, HELD_BARK_CAP, HELD_BARK_VOICE_CAP_MS, HELD_BARK_VOICE_PAUSE_MS,
+  HELD_BARK_MAX_AGE_MS, HELD_BARK_NPC_SPACING_MS } =
   await import(pathToFileURL(join(dir, 'policy.mjs')).href);
 
 // npc-barks.js with its imports stubbed, except the real policy (gap and voice cap shortened
@@ -27,13 +31,14 @@ const dialogLayerOpen = () => !!globalThis.__dialogOpen;   // ui/hud-lanes.js (r
 const barkLifetimeMs = () => 0, barksToTrim = () => 0, BARK_RESUME_MIN_MS = 0, inventoryBlockedByForcedMinigame = () => false;
 const phoneBarkText = (s) => s;
 class TTSManager {}
-` + readFileSync(join(here, '../../public/break_escape/js/systems/npc-barks.js'), 'utf8')
+` + readFileSync(barksSrc, 'utf8')
   .replace(/^import [\s\S]*?;\s*$/gm, '').replace('export default class', 'export class'));
 globalThis.window = globalThis.window || {};
 const { NPCBarkSystem } = await import(pathToFileURL(join(dir, 'npc-barks.mjs')).href);
 const wait = (ms) => new Promise(r => setTimeout(r, ms));
 
-const bark = (text, extra = {}) => ({ npcId: 'n', text, ...extra });
+// one NPC per bark unless a test says otherwise: barks from one NPC collapse to the newest at release
+const bark = (text, extra = {}) => ({ npcId: `n-${text}`, text, ...extra });
 function harness({ hold = () => false, persistent = () => false } = {}) {
   const shown = [], sleeps = [], logs = [];
   return {
@@ -502,4 +507,290 @@ test('NPCBarkSystem: barks a minigame held go when a dialog open as it closed is
     window.currentConversationMinigameType = null;
     NPCBarkSystem.DIALOG_HOLD_POLL_MS = poll;
   }
+});
+
+// ---- fresh at release: newest per NPC wins, held longer than 8 s is dropped, needed barks stay ----
+
+const T0 = 1_000_000;
+const aged = (ms) => T0 - ms;   // heldAt for a bark held `ms` before the release
+const freshOpts = (h, extra = {}) => ({ ...h.opts, now: () => T0, ...extra });
+
+test('constants: 8 s age limit, 1.5 s spacing, and the release gap is above the spacing', () => {
+  assert.equal(HELD_BARK_MAX_AGE_MS, 8000);
+  assert.equal(HELD_BARK_NPC_SPACING_MS, 1500);
+  assert.ok(HELD_BARK_GAP_MS >= HELD_BARK_NPC_SPACING_MS);
+});
+
+test('newest held bark per NPC wins: older ones from the same NPC are dropped and logged', async () => {
+  const h = harness();
+  const dropped = [];
+  const q = [
+    bark('ravi 1', { npcId: 'ravi', heldAt: aged(3000) }),
+    bark('helen', { npcId: 'helen', heldAt: aged(2000) }),
+    bark('ravi 2', { npcId: 'ravi', heldAt: aged(1000) }),
+    bark('ravi 3', { npcId: 'ravi', heldAt: aged(500) })
+  ];
+  await releaseHeldBarks(q, freshOpts(h, { onDrop: (p, why) => dropped.push(`${p.text}:${why}`) }));
+  assert.deepEqual(h.shown, ['helen', 'ravi 3']);
+  assert.deepEqual(dropped, ['ravi 1:superseded', 'ravi 2:superseded']);
+  assert.equal(h.logs.filter(l => l.includes('superseded')).length, 2);
+});
+
+test('a bark held longer than 8 s is dropped ("too old"); one at 8 s or less shows', async () => {
+  const h = harness();
+  const dropped = [];
+  const q = [bark('old', { heldAt: aged(8001) }), bark('edge', { heldAt: aged(8000) }), bark('fresh', { heldAt: aged(100) })];
+  await releaseHeldBarks(q, freshOpts(h, { onDrop: (p, why) => dropped.push(`${p.text}:${why}`) }));
+  assert.deepEqual(h.shown, ['edge', 'fresh']);
+  assert.deepEqual(dropped, ['old:too old']);
+  assert.ok(h.logs.some(l => l.includes('too old') && l.includes('old')));
+});
+
+test('the newest bark is also dropped when it is too old (newest-wins first, then age)', async () => {
+  const h = harness();
+  const q = [bark('ravi 1', { npcId: 'ravi', heldAt: aged(20000) }), bark('ravi 2', { npcId: 'ravi', heldAt: aged(12000) })];
+  await releaseHeldBarks(q, freshOpts(h));
+  assert.deepEqual(h.shown, []);
+});
+
+test('a needed bark survives both rules: kept past 8 s and when an NPC has a newer one', async () => {
+  const h = harness();
+  const needed = new Set();
+  const a = bark('ravi warning', { npcId: 'ravi', heldAt: aged(30000) }); needed.add(a);
+  const b = bark('ravi chatter', { npcId: 'ravi', heldAt: aged(200) });
+  const c = bark('helen reaction', { npcId: 'helen', heldAt: aged(9000) }); needed.add(c);
+  const d = bark('helen newer', { npcId: 'helen', heldAt: aged(100) });
+  await releaseHeldBarks([a, c, b, d], freshOpts(h, { isNeeded: (p) => needed.has(p) }));
+  assert.deepEqual(h.shown, ['ravi warning', 'helen reaction', 'ravi chatter', 'helen newer']);
+});
+
+test('a continuation is never aged or superseded', async () => {
+  const h = harness();
+  const q = [bark('ravi', { npcId: 'ravi', heldAt: aged(100) }), bark('ravi rest', { npcId: 'ravi', continuation: true, heldAt: aged(20000) })];
+  await releaseHeldBarks(q, freshOpts(h));
+  assert.deepEqual(h.shown, ['ravi', 'ravi rest']);
+});
+
+test('a bark with no heldAt is not aged (cannot tell: kept)', async () => {
+  const h = harness();
+  await releaseHeldBarks([bark('plain')], freshOpts(h));
+  assert.deepEqual(h.shown, ['plain']);
+});
+
+test('two NPCs\' barks are spaced at least 1.5 s apart by default (today: 4.5 s)', async () => {
+  const h = harness();
+  await releaseHeldBarks([bark('ravi', { npcId: 'ravi', heldAt: aged(100) }), bark('helen', { npcId: 'helen', heldAt: aged(100) })],
+    freshOpts(h, { gapMs: undefined }));
+  assert.deepEqual(h.shown, ['ravi', 'helen']);
+  assert.equal(h.sleeps.length, 1);
+  assert.ok(h.sleeps[0] >= HELD_BARK_NPC_SPACING_MS, `slept ${h.sleeps[0]} ms between them`);
+});
+
+test('one fresh bark releases as before: shown at once, no sleep', async () => {
+  const h = harness();
+  await releaseHeldBarks([bark('only', { heldAt: aged(50) })], freshOpts(h));
+  assert.deepEqual(h.shown, ['only']);
+  assert.deepEqual(h.sleeps, []);
+});
+
+test('NPCBarkSystem: barks held behind a dialog: older ones from one NPC and ones held over 8 s are not released', async () => {
+  const sys = barkSystem();
+  try {
+    window.currentConversationMinigameType = 'person-chat';
+    sys.showBark({ npcId: 'ravi', text: 'ravi 1' });
+    sys.showBark({ npcId: 'helen', text: 'helen old' });
+    sys.showBark({ npcId: 'ravi', text: 'ravi 2' });
+    assert.equal(sys.deferredBarkQueue.length, 3);
+    assert.ok(sys.deferredBarkQueue.every(p => typeof p.heldAt === 'number'), 'each held bark is stamped');
+    sys.deferredBarkQueue.find(p => p.text === 'helen old').heldAt -= 9000;   // the dialog stayed open a long time
+    window.currentConversationMinigameType = null;
+    await sys.drainDeferredBarks();
+    assert.deepEqual(whats(sys), ['start ravi 2']);
+    assert.equal(sys.deferredBarkQueue.length, 0);
+  } finally { window.currentConversationMinigameType = null; }
+});
+
+test('NPCBarkSystem: a held bark that carries a reaction, a hint or an applyOnShow mapping is kept', async () => {
+  const sys = barkSystem();
+  const settled = [];
+  window.npcManager = {
+    getNPC: (id) => (id === 'cass' ? { id, eventMappings: [{ eventPattern: 'room_entered', applyOnShow: true }] } : null),
+    _normalizeEventMappings: (m) => m
+  };
+  try {
+    window.currentConversationMinigameType = 'person-chat';
+    sys.showBark({ npcId: 'a', text: 'reaction 1', dueReaction: { claim() {}, settle: (r) => settled.push(r) } });
+    sys.showBark({ npcId: 'a', text: 'reaction 2' });
+    sys.showBark({ npcId: 'b', text: 'hint old', followUp: 'Try the logs.' });
+    sys.showBark({ npcId: 'b', text: 'hint new' });
+    sys.showBark({ npcId: 'cass', text: 'cass mapped', eventPattern: 'room_entered' });
+    sys.showBark({ npcId: 'cass', text: 'cass newer', eventPattern: 'other' });
+    sys.deferredBarkQueue.forEach(p => { p.heldAt -= 20000; });
+    window.currentConversationMinigameType = null;
+    await sys.drainDeferredBarks();
+    // the three older ones carry something needed and show; the three newest are older than 8 s and go
+    assert.deepEqual(whats(sys), ['start reaction 1', 'start hint old', 'start cass mapped']);
+    assert.ok(!settled.includes('too old'), 'the awaited reaction is not settled as dropped');
+  } finally { window.currentConversationMinigameType = null; delete window.npcManager; }
+});
+
+test('NPCBarkSystem: a dropped held bark settles its reaction (reason) and gives its once-only line back', async () => {
+  const sys = barkSystem();
+  const log = [];
+  try {
+    window.currentConversationMinigameType = 'person-chat';
+    sys.showBark({ npcId: 'ravi', text: 'ravi 1', onShown: () => log.push('shown'), onDropped: () => log.push('dropped') });
+    sys.showBark({ npcId: 'ravi', text: 'ravi 2' });
+    window.currentConversationMinigameType = null;
+    await sys.drainDeferredBarks();
+    assert.deepEqual(whats(sys), ['start ravi 2']);
+    assert.deepEqual(log, ['dropped']);
+  } finally { window.currentConversationMinigameType = null; }
+});
+
+test('NPCBarkSystem: a dialog reopening mid-release holds the rest, which still show when it closes', async () => {
+  const sys = barkSystem();
+  const poll = NPCBarkSystem.DIALOG_HOLD_POLL_MS;
+  NPCBarkSystem.DIALOG_HOLD_POLL_MS = 10;
+  const render = sys._renderBark;
+  sys._renderBark = (p) => { const r = render(p); if (p.text === 'one') globalThis.__dialogOpen = true; return r; };
+  try {
+    window.currentConversationMinigameType = 'person-chat';
+    sys.showBark({ npcId: 'ravi', text: 'one' });
+    sys.showBark({ npcId: 'helen', text: 'two' });
+    window.currentConversationMinigameType = null;
+    await sys.drainDeferredBarks();
+    assert.deepEqual(whats(sys), ['start one'], 'the dialog opened after the first');
+    assert.equal(sys.deferredBarkQueue.length, 1);
+    globalThis.__dialogOpen = false;
+    await wait(80);
+    assert.deepEqual(whats(sys), ['start one', 'start two']);
+    assert.equal(sys.deferredBarkQueue.length, 0);
+  } finally {
+    globalThis.__dialogOpen = false;
+    window.currentConversationMinigameType = null;
+    NPCBarkSystem.DIALOG_HOLD_POLL_MS = poll;
+  }
+});
+
+// ---- review R1: what counts as needed, and what a drop gives back ----
+
+// A phone manager: every contact is a phone NPC on `knot`; `threads` maps npcId -> texts already in its thread.
+function phoneManager({ knot = 'start', threads = {} } = {}) {
+  return {
+    getNPC: (id) => ({ id, displayName: id, npcType: 'phone', currentKnot: knot }),
+    getConversationHistory: (id) => (threads[id] || []).map(text => ({ text }))
+  };
+}
+// Hold payloads behind a person-chat, age them all, release, and return what rendered.
+async function holdAgeRelease(sys, payloads, ageMs = 20000) {
+  try {
+    window.currentConversationMinigameType = 'person-chat';
+    for (const p of payloads) sys.showBark(p);
+    assert.equal(sys.deferredBarkQueue.length, payloads.length, 'all held');
+    sys.deferredBarkQueue.forEach(p => { p.heldAt -= ageMs; });
+    window.currentConversationMinigameType = null;
+    await sys.drainDeferredBarks();
+  } finally { window.currentConversationMinigameType = null; }
+  return whats(sys);
+}
+
+test('NPCBarkSystem: a timed text whose targetKnot differs from the NPC\'s knot survives the 8 s drop and a newer text', async () => {
+  const sys = barkSystem();
+  sys.npcManager = phoneManager({ knot: 'start', threads: { pal: ['Call me back.', 'Also, lunch?'] } });   // both have a thread copy
+  const shown = await holdAgeRelease(sys, [
+    { npcId: 'pal', text: 'Call me back.', channel: 'phone', startKnot: 'urgent_callback' },
+    { npcId: 'pal', text: 'Also, lunch?', channel: 'phone' }
+  ]);
+  assert.deepEqual(shown, ['start Call me back.'], 'the knot text is kept; the plain newer one is over 8 s old');
+  const fresh = barkSystem();
+  fresh.npcManager = phoneManager({ knot: 'start', threads: { pal: ['Call me back.', 'Also, lunch?'] } });
+  try {
+    window.currentConversationMinigameType = 'person-chat';
+    fresh.showBark({ npcId: 'pal', text: 'Call me back.', channel: 'phone', startKnot: 'urgent_callback' });
+    fresh.showBark({ npcId: 'pal', text: 'Also, lunch?', channel: 'phone' });
+    window.currentConversationMinigameType = null;
+    await fresh.drainDeferredBarks();
+  } finally { window.currentConversationMinigameType = null; }
+  assert.deepEqual(whats(fresh), ['start Call me back.', 'start Also, lunch?'], 'a newer text does not supersede it');
+});
+
+test('NPCBarkSystem: a timed text whose targetKnot is the NPC\'s current knot has no special standing', async () => {
+  const sys = barkSystem();
+  sys.npcManager = phoneManager({ knot: 'urgent_callback', threads: { pal: ['Call me back.'] } });
+  const shown = await holdAgeRelease(sys, [{ npcId: 'pal', text: 'Call me back.', channel: 'phone', startKnot: 'urgent_callback' }]);
+  assert.deepEqual(shown, [], 'in its thread and the knot is already current: dropped as too old');
+});
+
+test('NPCBarkSystem: a phone text with no copy in its thread is kept past 8 s and when a newer text comes', async () => {
+  const sys = barkSystem();
+  sys.npcManager = phoneManager({ threads: { pal: [] } });
+  const shown = await holdAgeRelease(sys, [
+    { npcId: 'pal', text: 'No copy anywhere.', channel: 'phone' },
+    { npcId: 'pal', text: 'Newer, also uncopied.', channel: 'phone' }
+  ]);
+  assert.deepEqual(shown, ['start No copy anywhere.', 'start Newer, also uncopied.']);
+});
+
+test('NPCBarkSystem: an overMinigame bark is kept past 8 s and when an NPC has a newer bark', async () => {
+  const sys = barkSystem();
+  const shown = await holdAgeRelease(sys, [
+    { npcId: 'owner', text: 'Owner is back!', overMinigame: true },
+    { npcId: 'owner', text: 'Owner chatter' }
+  ]);
+  assert.deepEqual(shown, ['start Owner is back!']);   // the plain newer one is over 8 s old
+});
+
+test('NPCBarkSystem: _bubbleLeft stamps heldAt when it puts a speaking line back in the queue', () => {
+  const sys = barkSystem();
+  try {
+    window.currentConversationMinigameType = 'person-chat';
+    const p = { npcId: 'ravi', text: 'Half said line.' };
+    assert.equal(p.heldAt, undefined);
+    const before = Date.now();
+    sys._bubbleLeft(p, 'said line.', { read: false, lineRest: 'said line.' }, { live: () => true, cancel() {} });
+    assert.equal(sys.deferredBarkQueue[0], p);
+    assert.ok(typeof p.heldAt === 'number' && p.heldAt >= before, 'stamped when held');
+  } finally { window.currentConversationMinigameType = null; }
+});
+
+test('NPCBarkSystem: a "too old" drop gives a once-only line back (onDropped), and shows nothing', async () => {
+  const sys2 = barkSystem();
+  const log2 = [];
+  const queued = [
+    { npcId: 'ravi', text: 'Mapping line', onShown: () => log2.push('shown'), onDropped: () => log2.push('dropped') },
+    { npcId: 'helen', text: 'Helen is fresh' }
+  ];
+  try {
+    window.currentConversationMinigameType = 'person-chat';
+    queued.forEach(p => sys2.showBark(p));
+    sys2.deferredBarkQueue[0].heldAt -= 20000;   // only the first was held long
+    window.currentConversationMinigameType = null;
+    await sys2.drainDeferredBarks();
+  } finally { window.currentConversationMinigameType = null; }
+  assert.deepEqual(whats(sys2), ['start Helen is fresh']);
+  assert.deepEqual(log2, ['dropped'], 'given back, not counted as shown');
+});
+
+test('NPCBarkSystem: a "too old" phone text that is in its thread counts as shown, not dropped', async () => {
+  const sys = barkSystem();
+  sys.npcManager = phoneManager({ threads: { pal: ['It is in the thread.'] } });
+  const log = [];
+  await holdAgeRelease(sys, [{ npcId: 'pal', text: 'It is in the thread.', channel: 'phone',
+    onShown: () => log.push('shown'), onDropped: () => log.push('dropped') }]);
+  assert.deepEqual(whats(sys), []);
+  assert.deepEqual(log, ['shown']);
+});
+
+test('NPCBarkSystem: if the mapping lookup throws, the bark is kept as needed', async () => {
+  const sys = barkSystem();
+  window.npcManager = { getNPC: () => { throw new Error('manager gone'); } };
+  try {
+    assert.equal(sys._mappingAppliesOnShow({ npcId: 'cass', eventPattern: 'room_entered' }), true);
+    const shown = await holdAgeRelease(sys, [
+      { npcId: 'cass', text: 'Mapped, old', eventPattern: 'room_entered' },
+      { npcId: 'cass', text: 'Mapped, newer', eventPattern: 'room_entered' }
+    ]);
+    assert.deepEqual(shown, ['start Mapped, old', 'start Mapped, newer']);
+  } finally { delete window.npcManager; }
 });

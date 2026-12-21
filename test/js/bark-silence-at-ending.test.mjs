@@ -94,7 +94,7 @@ test('a release already running when the ending starts shows nothing further', a
   globalThis.__sleep = () => gap;
   try {
     hold(true);
-    for (const t of ['a', 'b', 'c']) s.showBark({ npcId: 'n', text: t });
+    for (const t of ['a', 'b', 'c']) s.showBark({ npcId: `n-${t}`, text: t });
     hold(false);
     const draining = s.drainDeferredBarks();
     for (let i = 0; i < 50 && s.rendered.length < 1; i++) await Promise.resolve();   // first bark shown, release now waiting on the gap
