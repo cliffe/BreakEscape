@@ -164,6 +164,93 @@ test('f: the hook runs once for a pass that moved a toast, never for one that mo
     reset();
 });
 
+// Dock overlap (marker: class toast-dock-overlap on the toast, set by hud-lanes.js setDockOverlap). A
+// 844x390 page with the dock at 282, one 100 px toast and room for 90: the lone toast overlaps the dock
+// and passes taps through, so a pointer resting there is aimed at the dock. Moving the dock down
+// gives the toast room, so overlap ends with the toast's own box unchanged: only its class differs.
+const shortPage = () => {
+    reset();
+    Object.defineProperty(win(), 'innerHeight', { value: 390, configurable: true });
+    Object.defineProperty(win(), 'innerWidth', { value: 844, configurable: true });
+    // The other HUD boxes of toast-short-viewport.test.mjs: the caption fills the space, so there is no clear place
+    const add = (id, cls, r) => { const e = doc().createElement('div'); if (id) e.id = id; if (cls) e.className = cls; e._r = r; doc().body.appendChild(e); return e; };
+    const extra = [add(null, 'objectives-panel', [22, 16, 498, 68]), add('toggle-buttons-container', '', [700, 16, 830, 72]),
+        add('scenario-timer-display', '', [337, 92, 507, 176]), add('hud-info-label', 'visible', [8, 76, 836, 270])];
+    const inv = add('inventory-container', '', [290, 282, 420, 370]);
+    const dock = add('player-hud-buttons', '', [640, 282, 830, 370]);
+    // Both dock boxes move together: dock.top = y
+    Object.defineProperty(dock, 'top', { set(y) { dock._r = [640, y, 830, y + 88]; inv._r = [290, y, 420, y + 88]; } });
+    const real = win().Element.prototype.getBoundingClientRect;
+    win().Element.prototype.getBoundingClientRect = function () {
+        if (this._r) { const r = this._r; return R(r[0], r[1], r[2], r[3]); }
+        return real.call(this);
+    };
+    return {
+        dock,
+        overlapped: () => toast().classList.contains('toast-dock-overlap'),
+        done() { win().Element.prototype.getBoundingClientRect = real; [dock, inv, ...extra].forEach((e) => e.remove()); Object.defineProperty(win(), 'innerHeight', { value: 800, configurable: true }); Object.defineProperty(win(), 'innerWidth', { value: 1280, configurable: true }); reset(); }
+    };
+};
+const inBox = (el) => { const t = parseFloat(container().style.top); return { x: 900, y: t + 40 }; };
+
+test('g: a toast in dock overlap is never held under a resting pointer', async () => {
+    const S = shortPage();
+    const el = await raise('overlap');
+    applyLanes(doc(), win());
+    assert.equal(S.overlapped(), true, 'setup: the lone tall toast overlaps the dock');
+    const p = inBox(el);
+    pointer(p.x, p.y);                     // the dock-aimed pointer, genuinely inside the toast's box
+    assert.notEqual(el._hoverHeld, true, 'not held');
+    assert.equal(el._pausedLeft == null, true, 'still counting down');
+    S.done();
+});
+
+test('h: overlap ending under a resting pointer holds the toast, through the lanes pass', async () => {
+    const S = shortPage();
+    const el = await raise('overlap ends');
+    applyLanes(doc(), win());
+    assert.equal(S.overlapped(), true, 'setup');
+    const p = inBox(el);
+    pointer(p.x, p.y);
+    assert.notEqual(el._hoverHeld, true, 'setup: not held in overlap');
+    S.dock.top = 300;                      // dock moves down: room for the toast, same box
+    applyLanes(doc(), win());
+    assert.equal(S.overlapped(), false, 'overlap cleared by the pass');
+    assert.equal(el._hoverHeld, true, 'held again by the pass re-check');
+    assert.notEqual(el._pausedLeft, null);
+    S.done();
+});
+
+test('i: a hold taken before the pass puts the toast into overlap is released by that pass', async () => {
+    const S = shortPage();
+    S.dock.top = 300;                      // room: the toast is normal
+    const el0 = await raise('held first');
+    applyLanes(doc(), win());
+    assert.equal(S.overlapped(), false, 'setup: no overlap');
+    const p = inBox(el0);
+    pointer(p.x, p.y);
+    assert.equal(el0._hoverHeld, true, 'setup: held');
+    S.dock.top = 282;                      // dock rises: overlap
+    applyLanes(doc(), win());
+    assert.equal(S.overlapped(), true, 'the pass put it into overlap');
+    assert.equal(el0._hoverHeld, false, 'hold released');
+    assert.equal(el0._pausedLeft, null, 'counting down again');
+    S.done();
+});
+
+test('j: a normal toast keeps its hover pause on the short page', async () => {
+    const S = shortPage();
+    S.dock.top = 300;
+    const el = await raise('normal');
+    applyLanes(doc(), win());
+    assert.equal(S.overlapped(), false);
+    const p = inBox(el);
+    pointer(p.x, p.y);
+    assert.equal(el._hoverHeld, true, 'held');
+    assert.notEqual(el._pausedLeft, null);
+    S.done();
+});
+
 test('e (fallback): without pointer events a touch compat mousemove never sets a hold', async () => {
     // A page with no PointerEvent: notifications.js listens to mousemove and skips touch-made ones
     P = page({ pointerEvents: false });

@@ -1347,7 +1347,10 @@ export function applyLanes(doc = document, win = window, opts = {}) {
   return r;
 }
 
-// Each toast's box and classes, as one string; null when no toast shows (nothing to re-check)
+// Each toast's box and classes, as one string; null when no toast shows (nothing to re-check).
+// The classes matter: entering or leaving dock overlap (toast-dock-overlap) changes whether
+// notifications.js may hover-hold the toast. A toast that first appears during the pass is skipped
+// (was === null, no toast before) because notifications.js re-checks hover on its own add and layout paths.
 function toastLook(doc) {
   const list = doc.querySelectorAll('#notification-container .notification');
   if (!list.length) return null;

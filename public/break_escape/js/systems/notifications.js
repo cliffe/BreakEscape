@@ -773,7 +773,10 @@ export function updateHoverFromPointer(x, y, doc = (typeof document === 'undefin
     list.forEach((el) => {
         if (!el._toast || el._toast.closing) return;
         const r = el.getBoundingClientRect();
-        const inside = r.width > 0 && r.height > 0 && x >= r.left && x <= r.right && y >= r.top && y <= r.bottom;
+        // A toast lying over the dock (ui/hud-lanes.js setDockOverlap marks it with the class
+        // toast-dock-overlap, and it passes taps through) is never hovered: a pointer there is aimed at the dock.
+        const overDock = el.classList?.contains('toast-dock-overlap');
+        const inside = !overDock && r.width > 0 && r.height > 0 && x >= r.left && x <= r.right && y >= r.top && y <= r.bottom;
         setHold(el, '_hoverHeld', inside);
     });
 }
