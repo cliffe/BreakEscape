@@ -32,7 +32,10 @@ module BreakEscape
     test 'a room load derives key pins and never carries requires' do
       objs = @game.filtered_room_data('office')['objects']
       assert_equal PINS, objs.find { |o| o['id'] == 'loose_key' }['keyPins']
-      assert_equal true, objs.find { |o| o['id'] == 'decoy' }['noFit']
+      decoy = objs.find { |o| o['id'] == 'decoy' }
+      assert_nil decoy['noFit']
+      assert_equal 4, decoy['keyPins'].length
+      assert_not_includes [PINS, objs.find { |o| o['id'] == 'box' }['keyPins']], decoy['keyPins']
       box = objs.find { |o| o['id'] == 'box' }
       assert_equal 4, box['keyPins'].length
       refute_includes JSON.generate(objs), 'requires'
@@ -49,6 +52,29 @@ module BreakEscape
       vault = @game.filtered_scenario_for_bootstrap['rooms']['vault']
       assert_equal 4, vault['keyPins'].length
       refute vault.key?('requires')
+    end
+
+    test 'the bootstrap carries no requires in its rooms' do
+      refute_includes JSON.generate(@game.filtered_scenario_for_bootstrap['rooms']), 'requires'
+    end
+
+    test 'a cutless key in a top-level NPC itemsHeld is derived in the bootstrap' do
+      @game.scenario_data['npcs'] = [{ 'id' => 'steward', 'itemsHeld' => [{ 'type' => 'key', 'id' => 'steward_key', 'opens_lock' => 'lock_a' }] }]
+      held = @game.filtered_scenario_for_bootstrap['npcs'].first['itemsHeld'].first
+      assert_equal PINS, held['keyPins']
+      assert_nil held['noFit']
+    end
+
+    test 'the pin index is rebuilt when scenario_data is replaced between calls' do
+      key = { 'type' => 'key', 'opens_lock' => 'lock_a' }
+      @game.derive_key_pins_for_client!(key)
+      assert_equal PINS, key['keyPins']
+      replaced = @game.scenario_data.deep_dup
+      replaced['rooms']['office']['objects'].first['keyPins'] = [60, 61, 62, 63]
+      @game.scenario_data = replaced
+      again = { 'type' => 'key', 'opens_lock' => 'lock_a' }
+      @game.derive_key_pins_for_client!(again)
+      assert_equal [60, 61, 62, 63], again['keyPins']
     end
 
     test 'a pin-less lock and its key get the same pins' do

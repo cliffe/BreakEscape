@@ -3157,8 +3157,8 @@ end
 
 # ─────────────────────────────────────────────────────────────
 # A key with no cuts or keyPins is served the pins of the key lock it opens
-# (BreakEscape::KeyPinsForClient). Info only: a decoy that opens nothing is legitimate (the client
-# is told noFit), but a key whose matching locks carry different keyPins can fit only the first.
+# (BreakEscape::KeyPinsForClient). Info only: a decoy that opens nothing is legitimate (it is
+# given pins that fit no lock), but a key whose matching locks carry different keyPins can fit only the first.
 def check_cutless_key_fit(json_data)
   issues = []
   locks = Hash.new { |h, k| h[k] = [] }
@@ -3179,7 +3179,7 @@ def check_cutless_key_fit(json_data)
     name = key['name'] || key['id'] || key['opens_lock']
     refs = [key['id'], key['opens_lock']].compact.map(&:to_s).select { |r| locks.key?(r) }
     if refs.empty?
-      issues << "ℹ️ INFO: cutless key '#{name}' matches no key lock, so the client is told it fits nothing (noFit). Fine for a decoy."
+      issues << "ℹ️ INFO: cutless key '#{name}' matches no key lock, so it is given pins that fit nothing. Fine for a decoy."
       next
     end
     sets = refs.flat_map { |r| locks[r] }.select { |p| p.is_a?(Array) && p.any? }.uniq
@@ -3218,10 +3218,11 @@ def check_key_pin_collisions(json_data)
     own, other = locks.partition { |l| (l[:refs] & cands).any? }
     authored = %w[cuts keyPins key_pins].filter_map { |f| key[f] if key[f].is_a?(Array) && key[f].any? }.first
     cuts = if authored
-             key['cuts'].is_a?(Array) && key['cuts'].any? ? authored : authored.map { |p| [[p - 20, 0].max, 110].min }
-           else
-             own.first && own.first[:cuts]
-           end
+      key['cuts'].is_a?(Array) && key['cuts'].any? ? authored : authored.map { |p| [[p - 20, 0].max, 110].min }
+    else
+      own.first && own.first[:cuts]
+    end
+
     next unless cuts
 
     hits = other.count { |l| l[:cuts] == cuts }

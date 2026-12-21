@@ -81,17 +81,17 @@ test('a key ring holding the fitting key counts too', () => {
     const ring = { scenarioData: { type: 'key_ring', allKeys: [{ name: 'r', keyPins: lock }] } };
     assert.deepEqual(run([keyItem([45, 25, 55, 35]), ring, pickItem]).calls, ['keys']);
 });
-test('a noFit key + lockpick: the pick minigame opens (the key opens nothing)', () => {
-    assert.deepEqual(run([{ scenarioData: { type: 'key', name: 'k', noFit: true } }, pickItem]).calls, ['pick']);
+test('a decoy key (seeded pins that fit no lock) + lockpick: the pick minigame opens', () => {
+    assert.deepEqual(run([keyItem([29, 62, 33, 51], { name: 'k' }), pickItem]).calls, ['pick']);
 });
-test('a noFit key beside a key with the right pins + lockpick: key selection opens', () => {
-    assert.deepEqual(run([{ scenarioData: { type: 'key', name: 'n', noFit: true } }, keyItem(lock), pickItem]).calls, ['keys']);
+test('a decoy key beside a key with the right pins + lockpick: key selection opens', () => {
+    assert.deepEqual(run([keyItem([29, 62, 33, 51], { name: 'k' }), keyItem(lock), pickItem]).calls, ['keys']);
 });
 test('a cutless key carrying another lock\'s server pins + lockpick: the pick minigame opens', () => {
     assert.deepEqual(run([keyItem([60, 20, 50, 30], { id: 'locker_key' }), pickItem]).calls, ['pick']);
 });
-test('a noFit key, no lockpick: key selection, as before (nothing else to offer)', () => {
-    assert.deepEqual(run([{ scenarioData: { type: 'key', name: 'k', noFit: true } }]).calls, ['keys']);
+test('a decoy key, no lockpick: key selection, as before (nothing else to offer)', () => {
+    assert.deepEqual(run([keyItem([29, 62, 33, 51], { name: 'k' })]).calls, ['keys']);
 });
 test('wrong keys, no lockpick: key selection, as before', () => {
     assert.deepEqual(run([keyItem([45, 25, 55, 35])]).calls, ['keys']);
@@ -287,9 +287,7 @@ test('anyKeyMightFitLock: exact fit only; a key one or five off on a single pin 
     }
 });
 
-test('anyKeyMightFitLock: noFit never fits; a key with no data fits offline only', async () => {
-    assert.equal(anyKeyMightFitLock([{ scenarioData: { noFit: true } }], lock), false);
-    assert.equal(anyKeyMightFitLock([{ scenarioData: { noFit: true, keyPins: lock } }], lock), false);
+test('anyKeyMightFitLock: a key with no data fits offline only', async () => {
     const saved = window.breakEscapeConfig;
     delete window.breakEscapeConfig;
     assert.equal(anyKeyMightFitLock([{ scenarioData: {} }], lock), true, 'offline: cannot tell');

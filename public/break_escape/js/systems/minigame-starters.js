@@ -24,14 +24,13 @@ import { writeGlobal } from './global-writer.js';
 // Side effects: window.inkMinigameLaunch (ink #trigger_minigame) and window.openMinigameFromMapping
 import './ink-minigame-launch.js';
 import './mapping-minigame.js';
-// The cuts a held key carries into the key minigame. A key the server marked `noFit` (it opens
-// no lock) gets none, so it can never match. A key with neither cuts nor keyPins, in an online
-// game, comes from a server that did not resolve it: treat it as noFit rather than deriving
+// The cuts a held key carries into the key minigame. The server gives every key pins (a key that
+// opens nothing gets pins that fit no lock). A key with neither cuts nor keyPins, in an online
+// game, comes from a server that did not resolve it: it fits nothing rather than deriving
 // cuts from whatever lock is open, which would turn a key in a lock it does not open.
 // Offline (no gameId) the old derive-from-the-lock behaviour stays.
 function keyCutsForMinigame(key, lockable) {
     const d = key.scenarioData || {};
-    if (d.noFit) return [];
     if (d.cuts) return d.cuts;
     const pins = d.keyPins || key.keyPins;
     if (pins) return KeyCutCalculator.calculateCutDepthsRounded(pins);
@@ -189,7 +188,7 @@ export function startLockpickingMinigame(lockable, scene, difficulty = 'medium',
                 item.scenarioData.type === 'key'
             );
             individualKeys.forEach(key => {
-                let cuts = key.scenarioData.noFit ? [] : key.scenarioData.cuts;
+                let cuts = key.scenarioData.cuts;
                 
                 // KEYPIN TO CUT CONVERSION (for available keys):
                 // If no cuts but keyPins exists, generate cuts from the lock configuration.
@@ -218,7 +217,7 @@ export function startLockpickingMinigame(lockable, scene, difficulty = 'medium',
             );
             if (keyRingItem && keyRingItem.scenarioData.allKeys) {
                 keyRingItem.scenarioData.allKeys.forEach(keyData => {
-                    let cuts = keyData.noFit ? [] : keyData.cuts;
+                    let cuts = keyData.cuts;
                     
                     // KEYPIN TO CUT CONVERSION (for key ring keys):
                     // Convert keyPins to cuts using KeyCutCalculator utility
@@ -335,13 +334,12 @@ export function startKeySelectionMinigame(lockable, type, playerKeys, requiredKe
     // Convert inventory keys to the format expected by the minigame
     const inventoryKeys = keysToShow.map(key => {
         const cuts = keyCutsForMinigame(key, lockable);
-        const noFit = !!key.scenarioData.noFit;
         
         return {
             id: window.lockRef(key.scenarioData),
             name: key.scenarioData.name,
             cuts: cuts,
-            pinCount: noFit ? 0 : (cuts.length || key.scenarioData.pinCount || 4), // Use cuts length or default to 4 pins
+            pinCount: (cuts.length || key.scenarioData.pinCount || 4), // Use cuts length or default to 4 pins
             matchesLock: doesKeyMatchLock(window.lockRef(key.scenarioData), lockId) // Add flag for matching
         };
     });
@@ -525,13 +523,12 @@ export function startKeySelectionMinigame(lockable, type, playerKeys, requiredKe
             // Regenerate keys after minigame initialization to ensure lock config is saved
             const updatedInventoryKeys = playerKeys.map(key => {
                 const cuts = keyCutsForMinigame(key, lockable);
-                const noFit = !!key.scenarioData.noFit;
-                
+                        
                 return {
                     id: window.lockRef(key.scenarioData),
                     name: key.scenarioData.name,
                     cuts: cuts,
-                    pinCount: noFit ? 0 : (cuts.length || key.scenarioData.pinCount || 4)
+                    pinCount: (cuts.length || key.scenarioData.pinCount || 4)
                 };
             });
             

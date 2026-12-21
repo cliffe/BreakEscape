@@ -3,7 +3,7 @@
 require 'test_helper'
 
 # BreakEscape::KeyPinsForClient: a cutless key takes the pins of the lock it opens, a key that
-# opens nothing is noFit, and a pin-less key lock and its key share seeded pins.
+# opens nothing gets pins that fit no lock, and a pin-less key lock and its key share seeded pins.
 module BreakEscape
   class KeyPinsForClientTest < ActiveSupport::TestCase
     K = KeyPinsForClient
@@ -40,11 +40,64 @@ module BreakEscape
       assert_equal PINS_B, item['scenarioData']['keyPins']
     end
 
-    test 'a key that matches nothing is marked noFit and gets no pins' do
+    test 'a key that matches nothing gets seeded pins of its own that equal no lock' do
       key = { 'type' => 'key', 'id' => 'decoy' }
+      index = index_for(scenario)
+      K.apply!(key, index, 1)
+      assert_not key.key?('noFit')
+      assert_equal 4, key['keyPins'].length
+      assert(key['keyPins'].all? { |p| p.between?(25, 65) })
+      assert_not_includes index.values.flatten(1), key['keyPins']
+      again = { 'type' => 'key', 'id' => 'decoy' }
+      K.apply!(again, index, 1)
+      assert_equal key['keyPins'], again['keyPins'], 'stable for the game'
+    end
+
+    test 'a decoy whose seed would equal a lock is re-seeded with a counter' do
+      first = K.seeded_pins(1, 'nofit:decoy')
+      data = scenario([{ 'id' => 'case_x', 'lockType' => 'key', 'requires' => 'lock_x', 'keyPins' => first.dup }])
+      key = { 'type' => 'key', 'id' => 'decoy' }
+      K.apply!(key, index_for(data), 1)
+      assert_not_equal first, key['keyPins']
+      assert_equal K.seeded_pins(1, 'nofit:decoy:1'), key['keyPins']
+    end
+
+    test 'seeds are keyed on the app secret, not just the game id and reference' do
+      plain = Digest::SHA256.digest('1:ref').bytes.first(4).map { |b| 25 + (b % 41) }
+      assert_not_equal plain, K.seeded_pins(1, 'ref')
+    end
+
+    test 'a wrapper with opens_lock on the outer hash gives the inner scenarioData the same pins' do
+      item = { 'type' => 'key', 'opens_lock' => 'lock_b', 'scenarioData' => { 'type' => 'key', 'name' => 'Spare' } }
+      K.apply!(item, index_for(scenario), 1)
+      assert_equal PINS_B, item['keyPins']
+      assert_equal PINS_B, item['scenarioData']['keyPins']
+    end
+
+    test 'a pin-less lock takes the authored pins of its key' do
+      data = scenario([{ 'id' => 'box', 'lockType' => 'key', 'requires' => 'box_key' },
+                       { 'id' => 'k', 'type' => 'key', 'opens_lock' => 'box_key', 'keyPins' => [44, 33, 55, 29] }])
+      lock = data['rooms']['hall']['objects'].find { |o| o['id'] == 'box' }.deep_dup
+      key = { 'type' => 'key', 'opens_lock' => 'box_key' }
+      K.apply!([lock, key], index_for(data), 1)
+      assert_equal [44, 33, 55, 29], lock['keyPins']
+      assert_equal [44, 33, 55, 29], key['keyPins']
+    end
+
+    test 'a pin-less lock with array requires: a key for any of its references fits' do
+      data = scenario([{ 'id' => 'box', 'lockType' => 'key', 'requires' => %w[ref_one ref_two] }])
+      lock = data['rooms']['hall']['objects'].last.deep_dup
+      keys = %w[ref_one ref_two].map { |r| { 'type' => 'key', 'opens_lock' => r } }
+      K.apply!([lock, *keys], index_for(data), 1)
+      assert_equal lock['keyPins'], keys[0]['keyPins']
+      assert_equal lock['keyPins'], keys[1]['keyPins']
+    end
+
+    test 'a client-forged key is never matched to a lock, so it cannot confirm a reference' do
+      key = { 'type' => 'key', 'id' => 'lock_a', 'clientAdded' => true }
       K.apply!(key, index_for(scenario), 1)
-      assert_equal true, key['noFit']
-      assert_not key.key?('keyPins')
+      assert_not_equal PINS_A, key['keyPins']
+      assert_equal 4, key['keyPins'].length
     end
 
     test 'authored pins or cuts are never overwritten' do
@@ -92,7 +145,8 @@ module BreakEscape
       ring = { 'type' => 'key_ring', 'allKeys' => [{ 'opens_lock' => 'lock_a', 'type' => 'key' }, { 'id' => 'nothing', 'type' => 'key' }] }
       K.apply!(ring, index_for(scenario), 1)
       assert_equal PINS_A, ring['allKeys'][0]['keyPins']
-      assert_equal true, ring['allKeys'][1]['noFit']
+      assert_equal 4, ring['allKeys'][1]['keyPins'].length
+      assert_not_includes index_for(scenario).values.flatten(1), ring['allKeys'][1]['keyPins']
     end
 
     test 'keys in nested contents and NPC itemsHeld are reached' do

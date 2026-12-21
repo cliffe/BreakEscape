@@ -1145,8 +1145,8 @@ module BreakEscape
       save!
     end
 
-    # Client-bound copies only: a cutless key takes the pins of the lock it opens (noFit when it
-    # opens none) and a pin-less key lock gets seeded pins. Run before `requires` is stripped.
+    # Client-bound copies only: a cutless key takes the pins of the lock it opens (seeded pins that
+    # fit nothing when it opens none) and a pin-less key lock gets seeded pins. Run before `requires` is stripped.
     # Never call it on a copy that is stored (player_state) or on scenario_data itself.
     def derive_key_pins_for_client!(obj)
       @key_pins_index = nil unless @key_pins_index_source.equal?(scenario_data)
@@ -3454,6 +3454,10 @@ module BreakEscape
 
       forms = helpdesk_forms_for_client
       filtered['helpdeskForms'] = forms unless forms.nil?
+
+      # Keys served outside a room (top-level NPC itemsHeld, email records, timer grants, start items)
+      # get their pins too. Room requires are gone by now, so the rooms above are left as they are.
+      derive_key_pins_for_client!(filtered)
 
       filtered
     end
