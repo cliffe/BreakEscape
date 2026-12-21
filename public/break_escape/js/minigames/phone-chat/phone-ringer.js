@@ -176,6 +176,8 @@ export function createPhoneRinger({ adapter, clock } = {}) {
     const callbacks = new Map();
     /** How many earlier call ids a callback remembers (a call hung up and called back again and again). */
     const ATTEMPTS_KEPT = 8;
+    /** The shape of a call id (call-<nonce>-<n>); the server keeps the same (PHONE_CALL_ATTEMPT_FORMAT). */
+    const CALL_ATTEMPT_FORMAT = /^[A-Za-z0-9_-]{1,32}$/;
     /**
      * R3 m1: once callbacks queued behind the head one, per contact, earliest first: { knot, callLabel, once, callbackWhen? }.
      * Only ever holds entries while the head in `callbacks` is a once callback (a repeatable one never displaces
@@ -359,11 +361,11 @@ export function createPhoneRinger({ adapter, clock } = {}) {
             // a live offer or a held voicemail it is saved beside them as `callback` (A6 R2 M1); a reload
             // turns the offer into its own outcome (row 7 and 27) and hands the callback back.
             if (cb) {
-                const rec = { knot: cb.knot, state: 'missed', onMissed: 'callback', callLabel: cb.callLabel || undefined, once: cb.once || undefined };
+                const rec = { knot: cb.knot, state: 'missed', onMissed: 'callback', callLabel: cb.callLabel || undefined, once: cb.once || undefined, attempts: cb.attempts || undefined };
                 if (best || vms.length) slot.callback = rec; else slot.live = rec;
                 // R3 m1: the later once callbacks, rebuilt each save and capped; an old save has none
                 const more = (onceMore.get(npcId) || []).slice(0, CALLBACK_ONCE_MAX - 1);
-                if (more.length) slot.callbackMore = more.map((m) => ({ knot: m.knot, callLabel: m.callLabel || undefined, once: true }));
+                if (more.length) slot.callbackMore = more.map((m) => ({ knot: m.knot, callLabel: m.callLabel || undefined, once: true, attempts: m.attempts || undefined }));
             }
         }
         call('savePendingCall', npcId, slot);
@@ -626,6 +628,12 @@ export function createPhoneRinger({ adapter, clock } = {}) {
         return true;
     }
 
+    /** A saved callback's attempts, trusted no further than the server's check: at most ATTEMPTS_KEPT call-id strings. */
+    function cleanAttempts(list) {
+        if (!Array.isArray(list)) return undefined;
+        return list.filter((a) => typeof a === 'string' && CALL_ATTEMPT_FORMAT.test(a)).slice(-ATTEMPTS_KEPT);
+    }
+
     /** Returns true when a callback was set (or queued), false when it quietly refused. */
     function setCallback(npcId, knot, callLabel, callbackWhen, once, attempts) {
         // callbackWhen is kept in memory only, and only when set: syncSave writes just
@@ -633,9 +641,9 @@ export function createPhoneRinger({ adapter, clock } = {}) {
         // the callback with no condition (the re-check then passes, as before item 7).
         const rec = { knot, callLabel: typeof callLabel === 'string' && callLabel ? callLabel : null };
         if (typeof callbackWhen === 'string' && callbackWhen) rec.callbackWhen = callbackWhen;
-        // The call ids whose thread rows the callback's replay replaces (memory only, like callbackWhen:
-        // a reload restores a callback with none, so a replay after a reload removes nothing). A callback left
-        // by a missed ring has none.
+        // The call ids whose thread rows the callback's replay replaces. Saved with the callback (syncSave), so a
+        // replay after a reload still finds them: ids carry a per-load nonce, so a restored id never matches a later
+        // load's call. A callback left by a missed ring, or an older save, has none.
         if (Array.isArray(attempts) && attempts.length) rec.attempts = attempts.slice(-ATTEMPTS_KEPT);
         // A callback left by a onceOnly call is kept by later calls (startRinging) and not overwritten
         // by a repeatable missed call, nor by a later once callback: the earlier one wins (its content is
@@ -1576,7 +1584,7 @@ export function createPhoneRinger({ adapter, clock } = {}) {
         if (contactLive(npcId) || queue.some((q) => q.npcId === npcId)) return 'dropped';
         setCallback(npcId, rec.knot, rec.callLabel,
             typeof rec.callbackWhen === 'string' && rec.callbackWhen ? rec.callbackWhen : undefined,
-            rec.once === true);
+            rec.once === true, cleanAttempts(rec.attempts));
         return 'kept';
     }
 

@@ -7757,6 +7757,8 @@ module BreakEscape
     PHONE_CALL_KNOT_FORMAT = /\A[A-Za-z0-9_.]{1,64}\z/
     # callAttempt: the ringer's id of the call that wrote the row (call-12), so a replay replaces only that attempt's rows
     PHONE_CALL_ATTEMPT_FORMAT = /\A[A-Za-z0-9_-]{1,32}\z/
+    # A saved callback's `attempts`: the ids of the cut calls a replay replaces (the ringer keeps 8, ATTEMPTS_KEPT)
+    MAX_PHONE_CALL_ATTEMPTS = 8
     PHONE_DELIVERY_TAG_MAX = 300
     PHONE_DELIVERY_TAGS_MAX = 5
 
@@ -8131,6 +8133,11 @@ module BreakEscape
       PHONE_CALL_BOOLEANS.each { |k| out[k] = rec[k] if rec[k] == true || rec[k] == false }
       if rec['answerSeconds'].is_a?(Numeric) && rec['answerSeconds'].finite?
         out['answerSeconds'] = rec['answerSeconds'].to_i.clamp(0, MAX_PHONE_ANSWER_SECONDS)
+      end
+      if rec['attempts'].is_a?(Array)
+        attempts = rec['attempts'].first(MAX_PHONE_CALL_ATTEMPTS * 4)
+                                  .select { |a| a.is_a?(String) && a.match?(PHONE_CALL_ATTEMPT_FORMAT) }.uniq.last(MAX_PHONE_CALL_ATTEMPTS)
+        out['attempts'] = attempts if attempts.any?
       end
       label = rec['callLabel']
       # The engine draws it as text, but nothing markup-like belongs in a caption
