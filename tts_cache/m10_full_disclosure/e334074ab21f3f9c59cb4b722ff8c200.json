@@ -1,13 +1,13 @@
 {
-  "key": "cfdb213490821f32d8cf4d8b6ee750be",
+  "key": "e334074ab21f3f9c59cb4b722ff8c200",
   "npc": "farah_guard",
-  "text": "Okay. Okay. I'm drinking my coffee. I didn't see anybody.",
+  "text": "Okay. Okay. I'm drinking my coffee. Nobody came through.",
   "voice": "Zephyr",
   "style": "Night-shift floor guard near the end of a long shift. Consistent General American accent throughout -- do not shift to any other accent. Tired and sharp.",
   "language": "en-US",
   "model": "gemini-3.8-flash-tts",
   "scenario": "m10_full_disclosure",
   "source": "generate",
-  "generated": "2026-12-19",
-  "recorded_at": "2026-12-19T20:45:03Z"
+  "generated": "2026-12-21",
+  "recorded_at": "2026-12-21T14:57:42Z"
 }
