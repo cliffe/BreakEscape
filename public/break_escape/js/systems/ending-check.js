@@ -67,6 +67,17 @@ export const EARLY_ASK = 'Finish them first, or go on now?';
 export const EARLY_KEEP_LABEL = 'Finish them first';
 export const EARLY_END_LABEL = 'Go on now';
 
+/**
+ * The line that names the running HUD clocks under the ending question (PX m10 R6 m6: "Finish them
+ * first" while Seattle's count ran read as if there were time to spare). `lines` is
+ * scenarioTimerUI.runningClockLines() ("SEATTLE UPLOAD 03:21"); none gives ''.
+ */
+export function clockLineText(lines) {
+    if (!Array.isArray(lines) || !lines.length) return '';
+    return lines.length === 1 ? `A countdown is running: ${lines[0]}.` : `Countdowns are running: ${lines.join(', ')}.`;
+}
+const CLOCK_REFRESH_MS = 500;
+
 export const CA_HEADING = 'Episode complete';
 export const CA_BODY = "Look around and talk to anyone you like before you go. End the episode when you're ready.";
 export const CA_END_LABEL = 'End the episode';
@@ -1121,6 +1132,25 @@ function openModal(open, done, copy = null, early = false, blocked = null) {
     const ask = doc.createElement('p');
     ask.className = 'ending-check-ask game-confirm-message';
     ask.textContent = early ? EARLY_ASK : 'End the mission now, or keep going?';
+    // A running HUD clock goes above the question, kept live while the question is open
+    // (the clocks keep running under it); the interval stops once the overlay is gone.
+    if (!copy && !blocked) {
+        const clock = doc.createElement('p');
+        clock.className = 'ending-check-clock game-confirm-message';
+        const refresh = () => {
+            let lines = [];
+            try { lines = win()?.scenarioTimerUI?.runningClockLines?.() || []; } catch (e) { lines = []; }
+            const text = clockLineText(lines);
+            clock.textContent = displayDashes(text);
+            clock.hidden = !text;
+        };
+        refresh();
+        content.appendChild(clock);
+        const timer = setInterval(() => {
+            if (!overlay.isConnected) { clearInterval(timer); return; }
+            refresh();
+        }, CLOCK_REFRESH_MS);
+    }
     if (!copy && !blocked) content.appendChild(ask);
 
     const row = doc.createElement('div');
