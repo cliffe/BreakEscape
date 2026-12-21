@@ -299,12 +299,17 @@ export class PersonChatMinigame extends MinigameScene {
         // that survives a dialogue rewrite. Currently rare in the scenarios,
         // but pass them through so traces can prefer them when present.
         const inkChoices = this.conversation?.currentChoices || [];
+        // textContent, not innerText: while the ending question holds the menu (visibility:hidden,
+        // chat-helpers.js holdChoicesWhileAsking) innerText is empty, and the bridge reported the
+        // choices as blank "1. ", "2. " (m10 live run, PR #379). A button holds only its label.
         const choices = choiceButtons.map((btn, i) => ({
             number: i + 1,
             index: i,
-            text: (btn.innerText || '').trim().replace(/^\s*\d+[\.)]\s*/, '').slice(0, 300),
+            text: (btn.textContent || '').trim().replace(/^\s*\d+[\.)]\s*/, '').slice(0, 300),
             tags: Array.isArray(inkChoices[i]?.tags) ? inkChoices[i].tags.slice(0, 8) : []
         }));
+        // Held: the choices are hidden under the ending question until it is answered
+        const choicesHeld = !!this.ui?.elements?.choicesContainer?.classList?.contains('ending-asking');
 
         const continueBtn = this.ui?.elements?.continueButton;
         const continueVisible = !!continueBtn && continueBtn.style.display !== 'none';
@@ -318,6 +323,7 @@ export class PersonChatMinigame extends MinigameScene {
                 speaker: (this.ui?.elements?.speakerName?.innerText || '').trim() || null,
                 text: (this.ui?.elements?.dialogueText?.innerText || '').trim(),
                 choices,
+                choicesHeld,
                 // When choices are showing, choose(n). When only continue is
                 // showing, continue(). Both are key dispatches.
                 canContinue: continueVisible && choices.length === 0,
