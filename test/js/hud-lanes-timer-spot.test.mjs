@@ -435,3 +435,51 @@ test('m6: rows of a scrolling list are not blockers, and phone texts are', () =>
   assert.notEqual(withText.name, 'top');
   assert.ok(!hit(withText, size, B(0, 0, 390, 70)) || withText.name === 'default');
 });
+
+// ---- a toast over an open panel while the timer stays at its CSS home (backlog 56)
+
+test('pass: a panel that keeps the timer at home but refuses the lane: the toast block does not land on the timer', () => {
+  // 844x390 as live: the timer (170x84) sits at [337,92,507,176]; the chat's frame, title and
+  // controls leave it clear, so timerSpot keeps it, and a control row across the lane refuses it
+  const r = rig(844, 390);
+  const base = win => win.Element.prototype.getBoundingClientRect;
+  const was = base(r.win);
+  r.win.Element.prototype.getBoundingClientRect = function () {
+    if (this.id === 'scenario-timer-display') return { left: 337, top: 92, right: 507, bottom: 176, width: 170, height: 84 };
+    if (this.classList?.contains('notification') && this.dataset.h) {
+      const w = parseFloat(this.style.width) || 300;
+      const h = Number(this.dataset.h);
+      return { left: 0, top: 0, right: w, bottom: h, width: w, height: h };
+    }
+    return was.call(this);
+  };
+  const add = (html, rect, parent = r.doc.body) => {
+    const t = r.doc.createElement('template');
+    t.innerHTML = html;
+    const el = t.content.firstElementChild;
+    if (rect) el._r = rect;
+    parent.appendChild(el);
+    return el;
+  };
+  const mg = add('<div class="minigame-container" data-minigame="person-chat"></div>', [0, 0, 844, 390]);
+  const gc = add('<div class="minigame-game-container"></div>', [0, 180, 844, 390], mg);
+  add('<div class="person-chat-container"></div>', [0, 180, 844, 390], gc);
+  add('<div class="minigame-header">Chat</div>', [8, 184, 780, 214], mg);
+  add('<button class="minigame-close-button">x</button>', [800, 184, 836, 218], mg);
+  // The lane starts under the timer (184) and a control row across it refuses it. The nearest clear
+  // place is then the gap above the row, which is where the timer sits; the next is under the row.
+  add('<button class="reply">Options</button>', [8, 182, 836, 260], mg);
+  r.win.MinigameFramework = { currentMinigame: { _ending: false } };
+  const container = add('<div id="notification-container"></div>');
+  const toast = add('<div class="notification warning show" data-h="60"></div>', null, container);
+  toast._toast = { type: 'warning', shownAt: Date.now(), duration: 5000 };
+  applyLanes(r.doc, r.win);
+  assert.equal(r.win.__hudLanes.timerSpot, null, 'the timer stays at its CSS home');
+  const px = v => parseFloat(v);
+  const block = { left: px(container.style.left), top: px(container.style.top), right: px(container.style.left) + px(container.style.width), bottom: px(container.style.top) + 60 };
+  assert.ok(r.win.__hudLanes.notifyAway, `the block left the lane: ${JSON.stringify(block)}`);
+  const t = { left: 337, top: 92, right: 507, bottom: 176 };
+  assert.ok(!(block.left < t.right && t.left < block.right && block.top < t.bottom && t.top < block.bottom),
+    `toast block ${JSON.stringify(block)} covers the timer ${JSON.stringify(t)}`);
+  r.win.close();
+});
