@@ -961,7 +961,7 @@
               "x": 4,
               "y": 6.66
             },
-            "observations": "The lodge's guest terminal, signed out. Members' mail can be read here once you have a way in. Staff use the desk PC on Gwen's counter.",
+            "observations": "The lodge's guest terminal, signed out. Members' mail can be read here once you have a way in.",
             "routeFacts": [
               "lodge_forum_host",
               "lodge_oduya_trade"
@@ -1065,17 +1065,25 @@
             "name": "Front-desk PC",
             "sprite": "pc4",
             "takeable": false,
-            "locked": false,
             "position": {
-              "x": 3.5,
-              "y": 3.0
+              "x": 3.4,
+              "y": 2.6
             },
-            "observations": "Gwen's desk PC, still signed in on her counter.",
+            "observations": "Gwen's PC at the front desk. The sign-in is on a sticky note stuck to the monitor.",
+            "postitNote": "Gwen: g.pryce / Cloakroom-Ticket-12",
+            "showPostit": true,
             "routeFacts": [
               "lodge_menon_m",
               "lodge_wrona_m",
               "lodge_hargreaves_m"
             ],
+            "locked": true,
+            "lockType": "login",
+            "access": {
+              "people": [
+                "ded_l_steward"
+              ]
+            },
             "contents": [
               {
                 "type": "ops_log_terminal",
@@ -1901,9 +1909,9 @@
             },
             "needs": {
               "caffeine": {
-                "decayPerMin": 25,
+                "decayPerMin": 8,
                 "urgentAt": 40,
-                "initial": 75
+                "initial": 51
               },
               "print": {
                 "decayPerMin": 4,
@@ -2238,7 +2246,7 @@
               "x": 5.69,
               "y": 4.02
             },
-            "observations": "A keyboard dock on the AV desk. Ravi's radio mic lies beside it with its battery flap open and empty, and his coffee mug, much refilled, stands beside it.",
+            "observations": "A keyboard dock on the AV desk.",
             "sprite": "keyboard1",
             "workstation": true,
             "owner": "ded_l_menon",
@@ -2251,7 +2259,7 @@
             ],
             "requiresItemHint": "You need one of the hardware keyloggers from your kit in hand to clip behind this keyboard.",
             "requiresItemCondition": "globalVars.lodge_av_dock_owner_away && globalVars.lodge_away_ded_l_menon",
-            "requiresItemConditionHint": "Not while Ravi's at the desk. He will step away for a refill before long, so come back when the desk is empty.",
+            "requiresItemConditionHint": "Not while Ravi's at the desk. Wait for him to step away, or give him a reason to.",
             "consumesItem": true,
             "triggerOnInteract": [
               {
@@ -2953,11 +2961,10 @@
             "takeable": false,
             "locked": true,
             "lockType": "pin",
-            "requires": "1936",
+            "requires": "2580",
             "maxAttempts": 3,
-            "wrongPinHint": "Kwame left himself a note about it on the night's cash-up slip by the bar mat.",
-            "observations": "The bar till. A four-digit PIN keeps the drawer shut. A brass plate on the front reads: Licensed for the sale of wines, spirits and ale, 1936.",
-            "lockedHint": "A brass plate on the front reads: Licensed for the sale of wines, spirits and ale, 1936.",
+            "wrongPinHint": "Kwame wrote it on the night's cash-up slip by the bar mat.",
+            "observations": "The bar till. A four-digit PIN keeps the drawer shut.",
             "contents": [
               {
                 "type": "notes",
@@ -2980,7 +2987,7 @@
             "takeable": true,
             "readable": true,
             "addToNotes": false,
-            "text": "Cash-up slip, Friday. Float counted. Till code, so I stop forgetting it: the year we got our licence.",
+            "text": "Cash-up slip, Friday. Float counted. Till code, so I stop forgetting it: 2580.",
             "observations": "A slip under the bar mat, in Kwame's hand."
           },
           {
@@ -9067,7 +9074,7 @@
               {
                 "kind": "log_read",
                 "id": "oduya_mail_relay",
-                "label": "Read the Mail relay panel in the foyer"
+                "label": "Read the mail relay log"
               },
               {
                 "kind": "feed_fact",
@@ -9316,20 +9323,55 @@
             ],
             "countsToGate": true
           },
+          "ded_l_secretary": {
+            "title": "The forum's shared login",
+            "want": "Find out where the forum's shared admin login is being used.",
+            "room": "lodge_office",
+            "steps": [
+              {
+                "kind": "talked",
+                "id": "lodge_forum_log_done",
+                "label": "Ask about the forum log"
+              },
+              {
+                "kind": "signed_in",
+                "id": "lodge_forum_pc",
+                "label": "Sign in at the forum PC"
+              }
+            ],
+            "cells": {},
+            "reward": [
+              {
+                "type": "set_global",
+                "key": "pq_ded_l_secretary_tool",
+                "value": true
+              },
+              {
+                "type": "unlock_object",
+                "objectId": "lodge_door_log"
+              },
+              {
+                "type": "doom_add",
+                "source": "helped_ded_l_secretary"
+              }
+            ],
+            "onReveal": [],
+            "countsToGate": false
+          },
           "ded_l_steward": {
             "title": "The cloakroom card mail",
             "want": "Check the mail Gwen Pryce was sent about the cloakroom card system.",
             "room": "lodge_foyer",
             "steps": [
               {
-                "kind": "talked",
-                "id": "pq_ded_l_steward_taken",
-                "label": "Ask Gwen about the card mail"
+                "kind": "signed_in",
+                "id": "front_desk_pc",
+                "label": "Sign in at the front desk PC"
               },
               {
                 "kind": "log_read",
                 "id": "members_proxy",
-                "label": "Read the Mail link log on the Front-desk PC"
+                "label": "Read the members proxy log"
               }
             ],
             "cells": {},
@@ -10498,6 +10540,10 @@
           "amount": 25,
           "reason": "Mei Lin Hargreaves was not in the circle"
         },
+        "helped_ded_l_secretary": {
+          "amount": -4,
+          "reason": "Siobhan Doyle has what she asked for"
+        },
         "helped_ded_l_steward": {
           "amount": -4,
           "reason": "Gwen Pryce has what she asked for"
@@ -10748,10 +10794,12 @@
       "pq_ded_l_oduya_early": false,
       "pq_ded_l_wrona_early": false,
       "pq_ded_l_hargreaves_early": false,
+      "pq_ded_l_secretary_ready": false,
       "pq_ded_l_steward_ready": false,
       "pq_ded_l_barman_ready": false,
       "pq_ded_l_barman_tool": false,
       "pq_ded_l_steward_tool": false,
+      "pq_ded_l_secretary_tool": false,
       "pq_ded_l_wrona_beaten": false,
       "pq_ded_l_wrona_wronged": false,
       "pq_ded_l_hargreaves_handed": false,
@@ -10761,6 +10809,11 @@
       "pq_ded_l_hargreaves_refused": "",
       "pq_ded_l_hargreaves_beaten": false,
       "pq_ded_l_hargreaves_wronged": false,
+      "pq_ded_l_secretary_handed": false,
+      "pq_ded_l_secretary_revealed": false,
+      "pq_ded_l_secretary_seen": false,
+      "pq_ded_l_secretary_taken": false,
+      "pq_ded_l_secretary_refused": "",
       "pq_ded_l_steward_handed": false,
       "pq_ded_l_steward_revealed": false,
       "pq_ded_l_steward_seen": false,
@@ -14621,13 +14674,6 @@
             "window": 60,
             "cap": 2,
             "oneStage": true
-          },
-          {
-            "type": "hint",
-            "immediate": true,
-            "tone": "warning",
-            "title": "Seen",
-            "message": "Ravi Menon came back to his bag and found you at it."
           }
         ]
       },
@@ -14648,13 +14694,6 @@
             "window": 60,
             "cap": 2,
             "oneStage": true
-          },
-          {
-            "type": "hint",
-            "immediate": true,
-            "tone": "warning",
-            "title": "Seen",
-            "message": "Delphine Oduya came back to her briefcase and found you at it."
           }
         ]
       },
@@ -14675,13 +14714,6 @@
             "window": 60,
             "cap": 2,
             "oneStage": true
-          },
-          {
-            "type": "hint",
-            "immediate": true,
-            "tone": "warning",
-            "title": "Seen",
-            "message": "Tomasz Wrona came back to his duffel and found you at it."
           }
         ]
       },
@@ -14702,13 +14734,6 @@
             "window": 60,
             "cap": 2,
             "oneStage": true
-          },
-          {
-            "type": "hint",
-            "immediate": true,
-            "tone": "warning",
-            "title": "Seen",
-            "message": "Prof. Quayle came back to her handbag and found you at it."
           }
         ]
       },
@@ -14729,13 +14754,6 @@
             "window": 60,
             "cap": 2,
             "oneStage": true
-          },
-          {
-            "type": "hint",
-            "immediate": true,
-            "tone": "warning",
-            "title": "Seen",
-            "message": "Mei Lin Hargreaves came back to her tote and found you at it."
           }
         ]
       },
@@ -15690,6 +15708,25 @@
       }
     },
     {
+      "id": "signin_jack_lodge_hall_jack_front_desk_pc",
+      "method": "POST",
+      "path": "login",
+      "params": {
+        "pc_id": "front_desk_pc",
+        "username": "g.pryce",
+        "password": "Cloakroom-Ticket-12",
+        "foothold": "jack_lodge_hall_jack"
+      }
+    },
+    {
+      "id": "desktop_jack_lodge_hall_jack_front_desk_pc",
+      "method": "GET",
+      "path": "container/front_desk_pc",
+      "params": {
+        "foothold": "jack_lodge_hall_jack"
+      }
+    },
+    {
       "id": "signin_jack_lodge_hall_jack_lodge_forum_pc",
       "method": "POST",
       "path": "login",
@@ -15775,6 +15812,25 @@
       "id": "desktop_wifi_guest_wifi_lodge_portal_pc",
       "method": "GET",
       "path": "container/lodge_portal_pc",
+      "params": {
+        "foothold": "wifi_guest_wifi"
+      }
+    },
+    {
+      "id": "signin_wifi_guest_wifi_front_desk_pc",
+      "method": "POST",
+      "path": "login",
+      "params": {
+        "pc_id": "front_desk_pc",
+        "username": "g.pryce",
+        "password": "Cloakroom-Ticket-12",
+        "foothold": "wifi_guest_wifi"
+      }
+    },
+    {
+      "id": "desktop_wifi_guest_wifi_front_desk_pc",
+      "method": "GET",
+      "path": "container/front_desk_pc",
       "params": {
         "foothold": "wifi_guest_wifi"
       }
@@ -17421,7 +17477,7 @@
                   "room": "lodge_library",
                   "item": "lodge_q_trace",
                   "stepLabels": [
-                    "Read the Mail relay panel in the foyer",
+                    "Read the mail relay log",
                     "Trace the notices to their sender"
                   ]
                 },
@@ -17461,8 +17517,17 @@
                   "want": "Check the mail Gwen Pryce was sent about the cloakroom card system.",
                   "room": "lodge_foyer",
                   "stepLabels": [
-                    "Ask Gwen about the card mail",
-                    "Read the Mail link log on the Front-desk PC"
+                    "Sign in at the front desk PC",
+                    "Read the members proxy log"
+                  ]
+                },
+                "ded_l_secretary": {
+                  "title": "The forum's shared login",
+                  "want": "Find out where the forum's shared admin login is being used.",
+                  "room": "lodge_office",
+                  "stepLabels": [
+                    "Ask about the forum log",
+                    "Sign in at the forum PC"
                   ]
                 },
                 "ded_l_hargreaves": {
@@ -21943,13 +22008,6 @@
                   "reason": "caught",
                   "window": 60,
                   "oneStage": true
-                },
-                {
-                  "tone": "warning",
-                  "type": "hint",
-                  "title": "Seen",
-                  "message": "Ravi Menon came back to his bag and found you at it.",
-                  "immediate": true
                 }
               ],
               "condition": "globalVars.pq_ded_l_menon_taken !== true"
@@ -21970,13 +22028,6 @@
                   "reason": "caught",
                   "window": 60,
                   "oneStage": true
-                },
-                {
-                  "tone": "warning",
-                  "type": "hint",
-                  "title": "Seen",
-                  "message": "Delphine Oduya came back to her briefcase and found you at it.",
-                  "immediate": true
                 }
               ]
             },
@@ -21996,13 +22047,6 @@
                   "reason": "caught",
                   "window": 60,
                   "oneStage": true
-                },
-                {
-                  "tone": "warning",
-                  "type": "hint",
-                  "title": "Seen",
-                  "message": "Tomasz Wrona came back to his duffel and found you at it.",
-                  "immediate": true
                 }
               ]
             },
@@ -22022,13 +22066,6 @@
                   "reason": "caught",
                   "window": 60,
                   "oneStage": true
-                },
-                {
-                  "tone": "warning",
-                  "type": "hint",
-                  "title": "Seen",
-                  "message": "Prof. Quayle came back to her handbag and found you at it.",
-                  "immediate": true
                 }
               ]
             },
@@ -22048,13 +22085,6 @@
                   "reason": "caught",
                   "window": 60,
                   "oneStage": true
-                },
-                {
-                  "tone": "warning",
-                  "type": "hint",
-                  "title": "Seen",
-                  "message": "Mei Lin Hargreaves came back to her tote and found you at it.",
-                  "immediate": true
                 }
               ]
             },
@@ -23130,6 +23160,8 @@
             "pq_ded_l_oduya_revealed": false,
             "pq_ded_l_quayle_refused": "",
             "pq_ded_l_quayle_wronged": false,
+            "pq_ded_l_secretary_seen": false,
+            "pq_ded_l_secretary_tool": false,
             "pq_ded_l_steward_handed": false,
             "pq_ded_l_wrona_revealed": false,
             "se_intel_lodge_quayle_b": false,
@@ -23150,6 +23182,8 @@
             "pq_ded_l_barman_revealed": false,
             "pq_ded_l_hargreaves_seen": false,
             "pq_ded_l_quayle_revealed": false,
+            "pq_ded_l_secretary_ready": false,
+            "pq_ded_l_secretary_taken": false,
             "pq_ded_l_steward_refused": "",
             "ded_l_hargreaves_caught_n": 0,
             "ded_l_menon_cascade_heard": false,
@@ -23163,6 +23197,7 @@
             "pq_ded_l_hargreaves_early": false,
             "pq_ded_l_hargreaves_ready": false,
             "pq_ded_l_hargreaves_taken": false,
+            "pq_ded_l_secretary_handed": false,
             "pq_ded_l_steward_revealed": false,
             "se_intel_hargreaves_photo": false,
             "se_intel_lodge_forum_host": false,
@@ -23189,6 +23224,7 @@
             "lodge_push_steward_witness": 75,
             "pq_ded_l_hargreaves_beaten": false,
             "pq_ded_l_hargreaves_handed": false,
+            "pq_ded_l_secretary_refused": "",
             "se_intel_lodge_oduya_trade": false,
             "ded_l_quayle_gossip_refused": false,
             "ded_l_steward_cascade_heard": false,
@@ -23200,6 +23236,7 @@
             "lodge_push_hargreaves_trick": 64,
             "pq_ded_l_hargreaves_refused": "",
             "pq_ded_l_hargreaves_wronged": false,
+            "pq_ded_l_secretary_revealed": false,
             "se_intel_lodge_hargreaves_b": false,
             "se_intel_lodge_hargreaves_m": false,
             "se_intel_lodge_hargreaves_o": false,
@@ -24103,7 +24140,7 @@
                     "lodge_oduya_mail"
                   ]
                 },
-                "observations": "The lodge's guest terminal, signed out. Members' mail can be read here once you have a way in. Staff use the desk PC on Gwen's counter.",
+                "observations": "The lodge's guest terminal, signed out. Members' mail can be read here once you have a way in.",
                 "routeObject": true
               },
               {
@@ -24192,54 +24229,31 @@
                 "id": "front_desk_pc",
                 "name": "Front-desk PC",
                 "type": "pc",
-                "locked": false,
+                "access": {
+                  "people": [
+                    "ded_l_steward"
+                  ]
+                },
+                "locked": true,
                 "sprite": "pc4",
-                "contents": [
-                  {
-                    "id": "lodge_proxy_log",
-                    "name": "Mail link log",
-                    "type": "ops_log_terminal",
-                    "sprite": "lodge_log_terminal1",
-                    "takeable": false,
-                    "minigameData": {
-                      "anomaly": {
-                        "rowId": "s1"
-                      },
-                      "flagCue": true,
-                      "logSource": "members_proxy",
-                      "burnMessage": "Wrong row. The office won't take another flag from you.",
-                      "flagActions": [
-                        {
-                          "key": "lodge_proxy_log_done",
-                          "type": "set_global",
-                          "value": true
-                        }
-                      ],
-                      "burnOnWrongFlag": true,
-                      "flagActionLabel": "Flag it",
-                      "instructionText": "Click the row where one click came before the notice went out. Flag that row to save it as a lead, then press CONFIRM. The office allows one flag: a wrong one locks the log."
-                    },
-                    "observations": "The front desk's log of clicks on links in the Society's mail. It logs what each member did with the link, and when."
-                  },
-                  {
-                    "id": "lodge_front_desk_mail",
-                    "name": "Mail",
-                    "type": "mail_terminal",
-                    "takeable": false,
-                    "minigameData": {
-                      "accountIds": [
-                        "lodge_gwen_mail"
-                      ]
-                    },
-                    "observations": "Gwen's mail."
-                  }
-                ],
+                "lockType": "login",
                 "position": {
-                  "x": 3.5,
-                  "y": 3.0
+                  "x": 3.4,
+                  "y": 2.6
                 },
                 "takeable": false,
-                "observations": "Gwen's desk PC, still signed in on her counter.",
+                "postitNote": "Gwen: g.pryce / Cloakroom-Ticket-12",
+                "showPostit": true,
+                "observations": "Gwen's PC at the front desk. The sign-in is on a sticky note stuck to the monitor.",
+                "hasContents": true,
+                "loginAccounts": [
+                  {
+                    "username": "g.pryce",
+                    "displayName": "Gwen Pryce",
+                    "portrait": "assets/characters/female_office_worker_v2_talk.png",
+                    "avatar": null
+                  }
+                ],
                 "routeObject": true,
                 "referenced": true
               },
@@ -24991,9 +25005,9 @@
                     "decayPerMin": 2
                   },
                   "caffeine": {
-                    "initial": 75,
+                    "initial": 51,
                     "urgentAt": 40,
-                    "decayPerMin": 25
+                    "decayPerMin": 8
                   },
                   "social_media": {
                     "initial": 60,
@@ -25323,7 +25337,7 @@
                 "workstation": true,
                 "consumesItem": true,
                 "interactable": true,
-                "observations": "A keyboard dock on the AV desk. Ravi's radio mic lies beside it with its battery flap open and empty, and his coffee mug, much refilled, stands beside it.",
+                "observations": "A keyboard dock on the AV desk.",
                 "requiresItem": [
                   "lodge_keylogger_a",
                   "lodge_keylogger_b"
@@ -25342,7 +25356,7 @@
                   }
                 ],
                 "requiresItemCondition": "globalVars.lodge_av_dock_owner_away && globalVars.lodge_away_ded_l_menon",
-                "requiresItemConditionHint": "Not while Ravi's at the desk. He will step away for a refill before long, so come back when the desk is empty.",
+                "requiresItemConditionHint": "Not while Ravi's at the desk. Wait for him to step away, or give him a reason to.",
                 "referenced": true
               },
               {
@@ -25910,17 +25924,16 @@
                   "y": 2.4
                 },
                 "takeable": false,
-                "lockedHint": "A brass plate on the front reads: Licensed for the sale of wines, spirits and ale, 1936.",
                 "maxAttempts": 3,
-                "observations": "The bar till. A four-digit PIN keeps the drawer shut. A brass plate on the front reads: Licensed for the sale of wines, spirits and ale, 1936.",
-                "wrongPinHint": "Kwame left himself a note about it on the night's cash-up slip by the bar mat.",
+                "observations": "The bar till. A four-digit PIN keeps the drawer shut.",
+                "wrongPinHint": "Kwame wrote it on the night's cash-up slip by the bar mat.",
                 "pinLength": 4,
                 "hasContents": true
               },
               {
                 "id": "lodge_cashup_slip",
                 "name": "Cash-up slip",
-                "text": "Cash-up slip, Friday. Float counted. Till code, so I stop forgetting it: the year we got our licence.",
+                "text": "Cash-up slip, Friday. Float counted. Till code, so I stop forgetting it: 2580.",
                 "type": "notes",
                 "position": {
                   "x": 4.2,
@@ -28904,6 +28917,22 @@
         }
       },
       {
+        "id": "signin_jack_lodge_hall_jack_front_desk_pc",
+        "status": 403,
+        "body": {
+          "success": false,
+          "message": "PC not reachable"
+        }
+      },
+      {
+        "id": "desktop_jack_lodge_hall_jack_front_desk_pc",
+        "status": 403,
+        "body": {
+          "error": "Not signed in: front_desk_pc",
+          "reason": "no_session"
+        }
+      },
+      {
         "id": "signin_jack_lodge_hall_jack_lodge_forum_pc",
         "status": 403,
         "body": {
@@ -29079,6 +29108,22 @@
         "status": 403,
         "body": {
           "error": "Not signed in: lodge_portal_pc",
+          "reason": "no_session"
+        }
+      },
+      {
+        "id": "signin_wifi_guest_wifi_front_desk_pc",
+        "status": 403,
+        "body": {
+          "success": false,
+          "message": "PC not reachable"
+        }
+      },
+      {
+        "id": "desktop_wifi_guest_wifi_front_desk_pc",
+        "status": 403,
+        "body": {
+          "error": "Not signed in: front_desk_pc",
           "reason": "no_session"
         }
       },
@@ -30710,7 +30755,7 @@
                   "room": "lodge_library",
                   "item": "lodge_q_trace",
                   "stepLabels": [
-                    "Read the Mail relay panel in the foyer",
+                    "Read the mail relay log",
                     "Trace the notices to their sender"
                   ]
                 },
@@ -30750,8 +30795,17 @@
                   "want": "Check the mail Gwen Pryce was sent about the cloakroom card system.",
                   "room": "lodge_foyer",
                   "stepLabels": [
-                    "Ask Gwen about the card mail",
-                    "Read the Mail link log on the Front-desk PC"
+                    "Sign in at the front desk PC",
+                    "Read the members proxy log"
+                  ]
+                },
+                "ded_l_secretary": {
+                  "title": "The forum's shared login",
+                  "want": "Find out where the forum's shared admin login is being used.",
+                  "room": "lodge_office",
+                  "stepLabels": [
+                    "Ask about the forum log",
+                    "Sign in at the forum PC"
                   ]
                 },
                 "ded_l_hargreaves": {
@@ -35232,13 +35286,6 @@
                   "reason": "caught",
                   "window": 60,
                   "oneStage": true
-                },
-                {
-                  "tone": "warning",
-                  "type": "hint",
-                  "title": "Seen",
-                  "message": "Ravi Menon came back to his bag and found you at it.",
-                  "immediate": true
                 }
               ],
               "condition": "globalVars.pq_ded_l_menon_taken !== true"
@@ -35259,13 +35306,6 @@
                   "reason": "caught",
                   "window": 60,
                   "oneStage": true
-                },
-                {
-                  "tone": "warning",
-                  "type": "hint",
-                  "title": "Seen",
-                  "message": "Delphine Oduya came back to her briefcase and found you at it.",
-                  "immediate": true
                 }
               ]
             },
@@ -35285,13 +35325,6 @@
                   "reason": "caught",
                   "window": 60,
                   "oneStage": true
-                },
-                {
-                  "tone": "warning",
-                  "type": "hint",
-                  "title": "Seen",
-                  "message": "Tomasz Wrona came back to his duffel and found you at it.",
-                  "immediate": true
                 }
               ]
             },
@@ -35311,13 +35344,6 @@
                   "reason": "caught",
                   "window": 60,
                   "oneStage": true
-                },
-                {
-                  "tone": "warning",
-                  "type": "hint",
-                  "title": "Seen",
-                  "message": "Prof. Quayle came back to her handbag and found you at it.",
-                  "immediate": true
                 }
               ]
             },
@@ -35337,13 +35363,6 @@
                   "reason": "caught",
                   "window": 60,
                   "oneStage": true
-                },
-                {
-                  "tone": "warning",
-                  "type": "hint",
-                  "title": "Seen",
-                  "message": "Mei Lin Hargreaves came back to her tote and found you at it.",
-                  "immediate": true
                 }
               ]
             },
@@ -36419,6 +36438,8 @@
             "pq_ded_l_oduya_revealed": false,
             "pq_ded_l_quayle_refused": "",
             "pq_ded_l_quayle_wronged": false,
+            "pq_ded_l_secretary_seen": false,
+            "pq_ded_l_secretary_tool": false,
             "pq_ded_l_steward_handed": false,
             "pq_ded_l_wrona_revealed": false,
             "se_intel_lodge_quayle_b": false,
@@ -36439,6 +36460,8 @@
             "pq_ded_l_barman_revealed": false,
             "pq_ded_l_hargreaves_seen": false,
             "pq_ded_l_quayle_revealed": false,
+            "pq_ded_l_secretary_ready": false,
+            "pq_ded_l_secretary_taken": false,
             "pq_ded_l_steward_refused": "",
             "ded_l_hargreaves_caught_n": 0,
             "ded_l_menon_cascade_heard": false,
@@ -36452,6 +36475,7 @@
             "pq_ded_l_hargreaves_early": false,
             "pq_ded_l_hargreaves_ready": false,
             "pq_ded_l_hargreaves_taken": false,
+            "pq_ded_l_secretary_handed": false,
             "pq_ded_l_steward_revealed": false,
             "se_intel_hargreaves_photo": false,
             "se_intel_lodge_forum_host": false,
@@ -36478,6 +36502,7 @@
             "lodge_push_steward_witness": 75,
             "pq_ded_l_hargreaves_beaten": false,
             "pq_ded_l_hargreaves_handed": false,
+            "pq_ded_l_secretary_refused": "",
             "se_intel_lodge_oduya_trade": false,
             "ded_l_quayle_gossip_refused": false,
             "ded_l_steward_cascade_heard": false,
@@ -36489,6 +36514,7 @@
             "lodge_push_hargreaves_trick": 64,
             "pq_ded_l_hargreaves_refused": "",
             "pq_ded_l_hargreaves_wronged": false,
+            "pq_ded_l_secretary_revealed": false,
             "se_intel_lodge_hargreaves_b": false,
             "se_intel_lodge_hargreaves_m": false,
             "se_intel_lodge_hargreaves_o": false,
@@ -36820,6 +36846,11 @@
             1,
             "Prof. Quayle is in the circle, and you helped them"
           ],
+          "helped_ded_l_secretary": [
+            -4,
+            1,
+            "Siobhan Doyle has what she asked for"
+          ],
           "helped_ded_l_hargreaves": [
             -8,
             1,
@@ -36847,6 +36878,7 @@
           "helped_ded_l_menon",
           "helped_ded_l_oduya",
           "helped_ded_l_quayle",
+          "helped_ded_l_secretary",
           "helped_ded_l_steward",
           "helped_ded_l_wrona",
           "lost_fight",
@@ -37036,6 +37068,11 @@
         "pq_ded_l_quayle_revealed",
         "pq_ded_l_quayle_tool",
         "pq_ded_l_quayle_wronged",
+        "pq_ded_l_secretary_beaten",
+        "pq_ded_l_secretary_handed",
+        "pq_ded_l_secretary_revealed",
+        "pq_ded_l_secretary_tool",
+        "pq_ded_l_secretary_wronged",
         "pq_ded_l_steward_beaten",
         "pq_ded_l_steward_handed",
         "pq_ded_l_steward_revealed",
