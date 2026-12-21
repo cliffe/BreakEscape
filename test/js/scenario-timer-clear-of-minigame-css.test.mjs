@@ -61,6 +61,12 @@ test('only the label gives way: ellipsis on the label, digits never shrink', () 
     assert.match(rule(b, `${SEL} .scenario-timer-clock`), /flex:\s*none/);
 });
 
+test('one clock stays clear of a corner X (width cap); two clocks get the full width', () => {
+    const b = dockBlock();
+    assert.match(rule(b, SEL), /max-width:\s*calc\(\(100vw - 1\d\dpx\) \/ var\(--hud-zoom, 1\)\)/);
+    assert.match(rule(b, `${SEL}:has(.scenario-timer-row2[style*="display: block"])`), /max-width:\s*calc\(100vw \/ var\(--hud-zoom, 1\) - 24px\)/);
+});
+
 test('a second clock joins the same line instead of stacking', () => {
     const b = dockBlock();
     assert.match(rule(b, `${SEL} .scenario-timer-row2[style*="display: block"]`), /display:\s*flex\s*!important/);
