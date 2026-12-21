@@ -11,6 +11,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { dirname, join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { JSDOM } from 'jsdom';
+import { shimAim } from './helpers/aim-shim.mjs';
 
 for (const k of ['log', 'info', 'debug', 'warn']) console[k] = () => {};
 const here = dirname(fileURLToPath(import.meta.url));
@@ -36,6 +37,9 @@ async function loadManager() {
     return (await import(pathToFileURL(out).href)).default;
 }
 const NPCManager = await loadManager();
+
+const dataUrl = (src) => 'data:text/javascript;base64,' + Buffer.from(src).toString('base64');
+const { ObjectivesManager } = await import(dataUrl(shimAim(readFileSync(join(js, 'systems/objectives-manager.js'), 'utf8'))));
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const dispatcher = { on() {}, off() {}, emit() {} };
@@ -92,7 +96,7 @@ test('(a) unlockTask T before completeTask T: the task is revealed and the unloc
     assert.equal(obj.status.T, 'completed');
 });
 
-test('(b) unlockAim A (first task T) before completeTask T: the aim is revealed and the unlock saved', async () => {
+test('(b) unlockAim A (first task T) before completeTask T: the first task\'s unlock is saved too', async () => {
     const obj = run({ eventPattern: 'evt_b', completeTask: 'T', unlockAim: 'A' });
     await sleep(10);
     assert.ok(obj.calls.indexOf('unlockAim:A') < obj.calls.indexOf('completeTask:T'), `order was ${obj.calls}`);
@@ -106,4 +110,35 @@ test('(c) a _reconcile re-announce runs none of unlockTask, unlockAim or complet
     await sleep(10);
     assert.deepEqual(obj.calls, []);
     assert.equal(obj.status.T, 'locked');
+});
+
+// The real ObjectivesManager behind the real handler, fetch stubbed: the reveal toast and both saves happen.
+test('(d) real manager: unlockTask T + completeTask T posts the unlock, toasts it, then posts the completion', async () => {
+    const posts = [];
+    globalThis.fetch = async (url, init) => {
+        posts.push(String(url));
+        return { ok: true, status: 200, headers: { get: () => null }, json: async () => ({ success: true }), text: async () => '{"success":true}' };
+    };
+    const alerts = [];
+    window.gameState = { globalVariables: {}, objectives: null };
+    window.breakEscapeConfig = { gameId: 7 };
+    window.gameAlert = (msg, kind, title) => alerts.push(`${title}: ${msg}`);
+    window.currentPlayerRoom = 'hall';
+    window.rooms = {};
+    window.gameScenario = { rooms: {} };
+    const om = new ObjectivesManager({ on() {}, off() {}, emit() {} });
+    om.initialize([{ aimId: 'A', title: 'Aim A', status: 'active', order: 0,
+        tasks: [{ taskId: 'T', title: 'Task T', type: 'custom', status: 'locked' }] }]);
+    window.objectivesManager = om;
+    const config = { eventPattern: 'evt_d', completeTask: 'T', unlockTask: 'T' };
+    const m = new NPCManager(dispatcher, null);
+    m.npcs.set('guard', { id: 'guard', npcType: 'person', displayName: 'Guard', roomId: 'hall', storyPath: 'guard.json', eventMappings: [config] });
+    m._handleEventMapping('guard', 'evt_d', config, {});
+    await sleep(50);
+    const unlockAt = posts.findIndex((u) => u.endsWith('/games/7/objectives/unlock'));
+    const doneAt = posts.findIndex((u) => u.endsWith('/games/7/objectives/tasks/T'));
+    assert.ok(unlockAt >= 0, `no unlock POST: ${posts}`);
+    assert.ok(alerts.some((a) => /Task T/.test(a) && /unlock|New|Task/i.test(a)), `no unlock toast: ${alerts}`);
+    assert.ok(doneAt > unlockAt, `completion POST not after the unlock: ${posts}`);
+    assert.equal(om.taskIndex.T.status, 'completed');
 });
