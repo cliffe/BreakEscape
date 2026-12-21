@@ -285,8 +285,8 @@ export function createPlayer(gameInstance) {
     // Setup keyboard input listeners
     setupKeyboardInput();
 
-    // No first-run character picker here: games_controller#create sends a player with no sprite
-    // (or one this mission does not allow) to the configuration page before the game page loads.
+    // No first-run character picker here: games_controller#create and #show send a player with no
+    // sprite (or one this mission does not allow) to the configuration page before the game loads.
 
     return player;
 }
