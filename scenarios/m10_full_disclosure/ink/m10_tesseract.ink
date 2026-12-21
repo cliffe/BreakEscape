@@ -198,7 +198,7 @@ Dr Adrian Tesseract: Agent 0x99. You've done well with this one.
 ~ tess_fired_said = true
 ~ tess_menu = false
 Narrator: The readout flips to RELEASED. Somewhere in Seattle, a list goes out.
-Dr Adrian Tesseract: Seattle's gone. The rest go at six, or when you press it.
+Dr Adrian Tesseract: Seattle's gone. The rest go at six, or if you press it.
 -> core_router
 
 // OT §4.6 step 3: walked up before flag 4.
@@ -359,7 +359,7 @@ Dr Adrian Tesseract: It has to be one of you. I won't press it myself. If you do
 - m04_completed and m04_disclosure_choice == "partial":
     Dr Adrian Tesseract: You told them half. So did we.
 - m04_completed and m04_disclosure_choice == "quiet":
-    Dr Adrian Tesseract: You buried it, the way your service always does.
+    Dr Adrian Tesseract: You buried it. I'd hoped for better.
 - else:
     Dr Adrian Tesseract: Albion. A site left open because someone decided the hole was worth more than the fix. I argued against that, once.
 }
@@ -413,15 +413,15 @@ Dr Adrian Tesseract: It has to be one of you. I won't press it myself. If you do
 + { m01_final_choice == "fight" } [He had his hand on the launch.]
     Dr Adrian Tesseract: He had my launch in his hand. I wanted to see what you'd do.
 + { m01_final_choice == "recruit" } [I gave him a way out.]
-    Dr Adrian Tesseract: You did. He couldn't take it.
+    Dr Adrian Tesseract: You did. He wasn't free to take it.
 + { m01_final_choice == "expose" } [People had a right to know what he did.]
     Dr Adrian Tesseract: They read it, and some of them came to me.
 + { m01_final_choice == "surrender" } [I did wonder.]
-    Dr Adrian Tesseract: Good. I meant you to.
+    Dr Adrian Tesseract: Good. He was my test.
 + { m01_final_choice == "arrest" } [He'll talk, in the end.]
     Dr Adrian Tesseract: He won't. He believes. That's why I chose him.
 + [That was my first day.]
-    Dr Adrian Tesseract: Yes. I've followed you since.
+    Dr Adrian Tesseract: Yes. I set it up.
 -
 ~ tess_rec_derek = true
 ~ tess_rec = tess_rec + 1
@@ -447,7 +447,7 @@ Dr Adrian Tesseract: It has to be one of you. I won't press it myself. If you do
 + { m07_debrief_stance == "defended" } [I'd make it again tonight.]
     Dr Adrian Tesseract: I know. That's why you're in this room.
 + { m07_debrief_stance == "owned" } [I carry it.]
-    Dr Adrian Tesseract: Everyone does, until it's hundreds dead.
+    Dr Adrian Tesseract: Everyone does. Can you carry hundreds?
 + { m07_debrief_stance == "refused" } [Nobody should rank them.]
     Dr Adrian Tesseract: Somebody always does. Tonight it's you.
 + { m07_debrief_stance == "hardened" } [I looked. I'm still here.]
@@ -509,9 +509,9 @@ agent_0x99: Ghost wasn't wrong about the problem. I said so then. Wrong about th
 {
 - m09_recruiter_offer == "double_crossed":
     Narrator: He glances at the service door.
-    Dr Adrian Tesseract: You bought WREN from my Recruiter. You understand costing.
+    Dr Adrian Tesseract: You bought WREN from my Recruiter. You understand prices.
 - m09_recruiter_offer == "taken":
-    Dr Adrian Tesseract: You bought WREN from my Recruiter. You understand costing.
+    Dr Adrian Tesseract: You bought WREN from my Recruiter. You understand prices.
 - (m09_recruiter_offer == "named" or m09_recruiter_offer == "refused") and m09_albion_notified:
     Dr Adrian Tesseract: My Recruiter offered you a name. You wouldn't buy it. I would have.
 }
@@ -756,11 +756,11 @@ Dr Adrian Tesseract: That's the price again. I've moved on to why.
 === exch_3 ===
 {
 - exchange_2 == "rebuttal":
-    Dr Adrian Tesseract: Then I'm late. Someone still has to do it.
+    Dr Adrian Tesseract: I was too slow. Someone still has to act.
 - exchange_2 == "record":
-    Dr Adrian Tesseract: Then it can be done without bodies. Someone still has to make them do it.
+    Dr Adrian Tesseract: Then it can be done without deaths. Someone still has to make the others fix theirs.
 }
-Dr Adrian Tesseract: When I taught, I let students fail and explained afterwards. Tonight the failure is real, and I'd rather the blame was mine than yours.
+Dr Adrian Tesseract: When I taught, I let students fail and explained afterwards. Tonight failing kills people, and I'd rather the blame was mine than yours.
 { m07_architect_echo_heard:
     agent_0x99: He put it shorter on your handset. Let it hurt afterwards, not during.
 }
@@ -815,7 +815,7 @@ Dr Adrian Tesseract: Last. Who does the hurting, if not me?
     ~ exchange_3 = "rebuttal"
     -> ko_sting ->
     -> first_landed ->
-    Dr Adrian Tesseract: I said me. I brought you to do it.
+    Dr Adrian Tesseract: Yes. That's why I brought you.
     -> exch_3_done
 // slot 4 (ruling 5: the notes answer needs the optional annotation read): the Tomb Alpha notes > what HaX does with the line > plain decoy
 // Puzzle chains P4: what an m09 player who opened the sheet saw.
@@ -1080,7 +1080,7 @@ Dr Adrian Tesseract: It's a key. You press it. Everything I've told you happens.
 }
 // m09 A1: the memo answer as a signpost on the Join path.
 { m09_completed and m09_memo_stance == "yes_albion":
-    Dr Adrian Tesseract: You said I was right about Albion. This tells everyone at once.
+    Dr Adrian Tesseract: You said I was right about Albion. Then you agree with this.
 }
 Narrator: Pressing it publishes everything, everywhere, at once. You can still step back.
 ~ tess_menu = true
@@ -1572,7 +1572,7 @@ Narrator: His hands are empty and in plain sight. He isn't moving. If you fire n
     Narrator: Then he holds out his wrists.
 - else:
     Narrator: He holds out his wrists before anyone asks.
-    Dr Adrian Tesseract: A courtroom, then. I'd planned it.
+    Dr Adrian Tesseract: A courtroom, then. I'm ready.
 }
 ~ tess_quiet = true
 #exit_conversation
