@@ -1,0 +1,37 @@
+{
+ "imports": {
+  "m01_player_launched_attack": true
+ },
+ "steps": [
+  {
+   "note": "R103: m01 let Operation Shatter launch. The revelation call ends with HaX's Council line once, then the one pointer. A reopen after the call says nothing."
+  },
+  {
+   "talk": "phone",
+   "knot": "m2_revelation_end",
+   "picks": []
+  },
+  {
+   "said": [
+    "That ledger's on the Council's table at nine. It's how Netherton answers for Shatter.",
+    "I'll send you the next name"
+   ]
+  },
+  {
+   "talk": "phone",
+   "reload": true,
+   "knot": "m2_revelation_call",
+   "picks": []
+  },
+  {
+   "notSaid": [
+    "Council",
+    "Netherton",
+    "There it is. The ProFTPD backdoor"
+   ]
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}
