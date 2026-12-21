@@ -47,6 +47,7 @@ VAR office_card_obtained = false
 VAR found_medical_bills = false
 VAR found_torres_journal = false
 VAR found_vetting_file = false
+VAR case_completed_with_patricia = false // Synced scenario global (R5 M1): skips HaX's 'call her' text once Torres is named
 VAR found_halloran_vetting = false // Synced scenario global: Halloran's vetting file is in the notes; set by its onRead
 VAR found_stand_down_email = false // Synced scenario global: the CEO's stand-down email is in the notes
 VAR flag3_submitted = false
@@ -361,6 +362,8 @@ If you're wrong, that's her career. And whoever it really is has just watched Se
 #speaker:patricia_morgan
 // Struggling run A (D3): with both halves, the player states the case.
 {has_motive() and has_exfil():
+    // PX #442 t1: the case is complete in her chat, so HaX's 'Call her' text stays quiet.
+    ~ case_completed_with_patricia = true
     {torres_reason_guessed:
         Again? Fine. Convince me this time.
     - else:
@@ -387,7 +390,7 @@ If you're wrong, that's her career. And whoever it really is has just watched Se
 + {why_retry} [That's all I have for now.]
     -> hub
 
-+ [His badge is on the server hallway those nights.]
++ {found_door_log} [His badge is on the server hallway those nights.]
     ~ torres_reason_guessed = true
     Read it again. His badge never touches the server hallway. Hers does.
     #exit_conversation
@@ -422,6 +425,7 @@ I sign that log off every Monday. I never once read the front door.
 {has_motive() and has_exfil():
     ~ torres_suspected = true
     ~ proof_given = true
+    ~ case_completed_with_patricia = true
     {found_upload_schedule:
         That's a pattern. Put it with the upload schedule and it's proof. Now tell me why he'd do it.
     - else:
@@ -526,6 +530,7 @@ I sign that log off every Monday. I never once read the front door.
 }
 #complete_task:identify_torres
 ~ torres_identified = true
+~ case_completed_with_patricia = true
 ~ patricia_authorised_office = true
 The data centre door just logged his print. He's at the upload terminal.
 {not owen_ko and not office_card_obtained:
@@ -536,7 +541,7 @@ The data centre door just logged his print. He's at the upload terminal.
 - torres_print_collected:
     That settles it. You've already got his print for the vault door, so go.
 - not vault_reader_seen:
-    The data centre door reads his fingerprint. Something from his office will carry it.
+    The data centre door opens on a fingerprint.
 - else:
     You'll need his print for that door. His office first.
 }
