@@ -212,6 +212,7 @@ test('F: a spent re-talk keeps the held panel hidden through its close', async (
   second.mg.showCurrentDialogue();
   assert.deepEqual(second.shown.closed, [true]);
   assert.equal(second.mg.container.classList.contains(HELD), true, 'never shown before the close');
+  second.mg._revealPanel(); // clear the failsafe timer
 });
 
 test('F: a spentBark NPC whose story is not spent shows the panel with its first line', async () => {
@@ -236,13 +237,35 @@ test('F: no spentBark, no hold; the failsafe reveals a held panel on its own', a
 
   const npc = fatima({ spentBarks: [{ condition: 'globalVars.x === true', text: 'Hm.' }] });
   const held = withContainer(reopenedChat({ conv: await conversation(npc.id, npc), npc }));
+  held.mg._panelHoldFailsafeMs = 30;
   held.mg._holdPanelForFirstDisplay();
   assert.equal(held.mg.container.classList.contains(HELD), true, 'spentBarks alone holds too');
-  await new Promise(r => setTimeout(r, 1600));
+  await new Promise(r => setTimeout(r, 60));
   assert.equal(held.mg.container.classList.contains(HELD), false, 'failsafe revealed it');
 });
 
 test('F: the hold CSS hides by visibility only', () => {
   const css = readFileSync(join(root, 'public/break_escape/css/person-chat-minigame.css'), 'utf8');
   assert.match(css, /\.minigame-container\.pc-await-first-display\s*\{\s*visibility:\s*hidden;\s*\}/);
+});
+
+test('F: the first re-talk after a reload (exit-tag spent path) also closes unseen', async () => {
+  barks.length = 0;
+  const npc = fatima({ spentBark: 'Not now.' });
+  const conv = await conversation(npc.id, npc);
+  conv.restoreState(await savedBeforeTheTagIsRead(npc));
+  const first = withContainer(reopenedChat({ conv, npc }));
+  first.mg._holdPanelForFirstDisplay();
+  first.mg.showCurrentDialogue();
+  assert.equal(barks.length, 1, 'barked');
+  assert.equal(first.mg.container.classList.contains(HELD), true, 'never shown before the close');
+  first.mg._revealPanel(); // clear the failsafe timer
+});
+
+test('F: a restarting NPC with a stray spentBark is not held', async () => {
+  const npc = fatima({ spentBark: 'Not now.' });
+  const chat = withContainer(reopenedChat({ conv: await conversation(npc.id, npc), npc }));
+  chat.mg.npc = { ...chat.mg.npc, restartOnRetalk: true };
+  chat.mg._holdPanelForFirstDisplay();
+  assert.equal(chat.mg.container.classList.contains(HELD), false);
 });

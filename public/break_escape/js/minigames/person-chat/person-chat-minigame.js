@@ -609,11 +609,12 @@ export class PersonChatMinigame extends MinigameScene {
     /** Hide the panel (visibility only, layout kept) when this NPC has a spentBark; failsafe reveal. */
     _holdPanelForFirstDisplay() {
         const npc = this.npc || {};
-        const hasSpent = (typeof npc.spentBark === 'string' && npc.spentBark.trim() !== '') ||
-            (Array.isArray(npc.spentBarks) && npc.spentBarks.length > 0);
+        // spentBarkFor only ever barks for a one-shot NPC: hold only those
+        const hasSpent = npc.restartOnRetalk === false && ((typeof npc.spentBark === 'string' && npc.spentBark.trim() !== '') ||
+            (Array.isArray(npc.spentBarks) && npc.spentBarks.length > 0));
         if (!hasSpent || !this.container?.classList) return;
         this.container.classList.add('pc-await-first-display');
-        this._panelHoldTimer = setTimeout(() => this._revealPanel(), PANEL_HOLD_FAILSAFE_MS);
+        this._panelHoldTimer = setTimeout(() => this._revealPanel(), this._panelHoldFailsafeMs ?? PANEL_HOLD_FAILSAFE_MS);
     }
 
     /** Show a panel held by _holdPanelForFirstDisplay. Idempotent. */
@@ -951,6 +952,7 @@ export class PersonChatMinigame extends MinigameScene {
                         console.log('🚪 Spent reopen carried #exit_conversation - closing minigame');
                         // No first-display gate needed: this branch runs only on a reopen's first call.
                         this._sayBarkAfterClose();
+                        this._closingSpent = true; // closes either way: a held panel stays hidden
                         this._closeAfterTags();
                         return;
                     }
