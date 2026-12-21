@@ -313,6 +313,14 @@ David Torres: Not too far gone? You don't know how far.
 // PASS 4 fix 8: what the player can say depends on what they found.
 // The Elena argument is always there, so the ending never closes.
 === turn_argument ===
+// R5 delta 2: with no journal and no flag 4, the Elena argument would be the only option, a forced click
+// that repeats the entry choice. Torres raises her himself and the player's first click is the offer.
+{not found_torres_journal and not flag4_submitted:
+    ~ turn_arg = "elena_only"
+    #speaker:david_torres
+    David Torres: Elena. She thinks the money's a bonus. She thinks I'm a good man having a hard year.
+    -> turn_come_back
+}
 // PASS 5 R2 m9: the journal no longer ends on "What have I become?", which
 // m06's Irina notes also use; the turn argument quotes the line that's left.
 + {found_torres_journal} [You wrote you don't recognise yourself. People who've gone all the way don't.]
@@ -334,20 +342,20 @@ David Torres: Not too far gone? You don't know how far.
 === turn_come_back ===
 #speaker:david_torres
 
+// One question per variant: "And Elena?" rides on the journal and architect lines, and is left off when
+// Elena was just argued or raised.
 {
 - turn_arg == "journal":
-    David Torres: Then what do you want me to do?
+    David Torres: Then what do you want me to do? And Elena?
 - turn_arg == "architect":
-    David Torres: Nothing. So what do you want from me?
+    David Torres: Nothing. So what do you want from me? And Elena?
+- turn_arg == "elena_only":
+    David Torres: They'll still come for me, whatever you promise. What do you want me to do?
 - else:
     David Torres: Home how? They'll still come for me.
 }
 
-{turn_arg != "elena":
-    David Torres: And Elena?
-}
-
-+ [Go back to your desk and keep feeding her what I give you, so you lead me to the rest of her people. We pay for the trial, and if it gets dangerous, somewhere quiet for the family.]
++ [Go back to your desk and feed her what I give you. We pay for the trial and keep the family safe.]
     -> torres_deal_terms
 
 === torres_deal_terms ===
@@ -368,7 +376,7 @@ David Torres: Not too far gone? You don't know how far.
 + [I need everything. How she contacts you, how you're paid, who else you've met.]
     -> torres_accepts_turn
 + [Start with how she reaches you. The rest can wait until the drive is out.]
-    David Torres: She rings. The rest can wait. Pull the drive first.
+    David Torres: She rings me. I'll tell you the rest once the drive's out.
     -> torres_accepts_turn
 
 // The player holds the envelope and keeps it: he cannot post it, so he is no use to her and no use as a double agent.
@@ -403,6 +411,8 @@ David Torres: If anyone traces tonight back to me, I'm dead.
     Narrator: You slide the envelope across the floor towards the doorway.
     #speaker:david_torres
 }
+
+David Torres: I don't know if I believe you. But nobody else has offered.
 
 David Torres: All right. All right. I'll do it.
 

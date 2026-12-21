@@ -1433,7 +1433,7 @@ torres_journal_excerpt = "Met the Recruiter again. Debt relief plus a standing r
               "onceOnly": true,
               "setGlobal": { "case_ready_notified": true },
               "unlockAim": "confront_insider",
-              "_comment": "Round 3: 8 s, so it doesn't stack with the vault and print texts; worded to read right after a partial naming too. Pass 5 m1: also shows the last aim, so 'Name your suspect' is on screen once the case is ready. Fixes round 3 (2026-10-17): the front-door reason can now complete the case and the naming in one conversation with Patricia, so the 'Call her' text is skipped if he's named before it lands. R5 M1: skipIfGlobal takes one id, so case_completed_with_patricia is set where the case completes in her chat (m05_npc_patricia_morgan) and wherever torres_identified is set (her ink, her phone, HaX); the observer writes it to globalVars at the assignment, well inside the 8 s.",
+              "_comment": "Round 3: 8 s, so it doesn't stack with the vault and print texts; worded to read right after a partial naming too. Pass 5 m1: also shows the last aim, so 'Name your suspect' is on screen once the case is ready. Fixes round 3 (2026-10-17): the front-door reason can now complete the case and the naming in one conversation with Patricia, so the 'Call her' text is skipped if he's named before it lands. R5 M1: skipIfGlobal takes one id, so case_completed_with_patricia is set where the case completes in her chat (m05_npc_patricia_morgan) and wherever torres_identified is set (her ink, her phone, HaX's hax_log_reason_right and his proof path); the observer writes it to globalVars at the assignment, well inside the 8 s.",
               "sendTimedMessage": { "delay": 8000, "message": "That's both halves: why he'd do it, and proof it's leaving the building. <%= tail %>", "skipIfGlobal": "case_completed_with_patricia" }
             },
 <% end %>
@@ -1550,10 +1550,11 @@ torres_journal_excerpt = "Met the Recruiter again. Debt relief plus a standing r
     ends on the sweep and the call-in. %>
 <%# Pass 5 R3-2: a lethal twin per nag, with no "Good." and no sweep. %>
 <% (1..4).each do |n| %>
-<% [["!==", "The upload's dead. Good. Finish that research server before I pull you out: all four flags in the drop-site. Then sweep the vault and call me."], ["===", "The upload's dead. He's still on that floor. The research server isn't finished: all four flags in the drop-site, then call me."]].each do |op, msg| %>
+<%# R5 delta 2: the fight survivor gets his own twin, naming the injured Torres. %>
+<% [["!== 'combat_lethal' && globalVars.final_choice !== 'combat_nonlethal'", "The upload's dead. Good. Finish that research server before I pull you out: all four flags in the drop-site. Then sweep the vault and call me."], ["=== 'combat_nonlethal'", "The upload's dead and Torres is hurt but breathing. Good. Finish that research server before I pull you out: all four flags in the drop-site. Then sweep the vault and call me."], ["=== 'combat_lethal'", "The upload's dead. He's still on that floor. The research server isn't finished: all four flags in the drop-site, then call me."]].each do |op, msg| %>
             {
               "eventPattern": "conversation_closed:david_torres",
-              "condition": "globalVars.final_choice !== '' && globalVars.final_choice <%= op %> 'combat_lethal'<% (1...n).each do |k| %> && globalVars.flag<%= k %>_submitted === true<% end %> && globalVars.flag<%= n %>_submitted !== true && globalVars.flags_nag_sent !== true",
+              "condition": "globalVars.final_choice !== '' && globalVars.final_choice <%= op %><%(1...n).each do |k| %> && globalVars.flag<%= k %>_submitted === true<% end %> && globalVars.flag<%= n %>_submitted !== true && globalVars.flags_nag_sent !== true",
               "onceOnly": true,
               "setGlobal": { "flags_nag_sent": true },
               "sendTimedMessage": { "delay": 2000, "message": <%= msg.to_json %> }
@@ -1935,14 +1936,14 @@ torres_journal_excerpt = "Met the Recruiter again. Debt relief plus a standing r
               "eventPattern": "phone_call_declined:recruiter",
               "condition": "globalVars.final_choice !== '' && globalVars.final_choice !== 'public_exposure'",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 7500, "message": "TalentStack Executive Recruiting. We should talk before you do anything you can't take back. - R." }
+              "sendTimedMessage": { "delay": 7500, "message": "TalentStack Executive Recruiting. Whatever happened tonight, we should still talk. Ring me when you can. - R." }
             },
             {
               "_comment": "Story rework S1: post-fate copy of the missed follow-up keeps the old wording. Slice B1 m31: not on public_exposure; that twin is appended last.",
               "eventPattern": "phone_call_missed:recruiter",
               "condition": "!data.reload && globalVars.final_choice !== '' && globalVars.final_choice !== 'public_exposure'",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 7500, "message": "TalentStack Executive Recruiting. We should talk before you do anything you can't take back. - R." }
+              "sendTimedMessage": { "delay": 7500, "message": "TalentStack Executive Recruiting. Whatever happened tonight, we should still talk. Ring me when you can. - R." }
             },
             {
               "_comment": "Story rework S2 (16): the deal. She takes the envelope: it leaves the room and the bag (remove_world_item first). The bag copy must go because its onRead sets found_pipeline_list. There is no untakeable action. Slice B3 m20: not while the player is still in the vault; the leave twin is appended last.",

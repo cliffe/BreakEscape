@@ -152,7 +152,7 @@ test('missed or declined early ring sends the early text; post-fate copies keep 
         assert.equal(m.sendTimedMessage.message, "TalentStack. Nice print. If QDC's chief executive heard about it, your evening would get shorter. - R.");
         assert.ok(m.sendTimedMessage.message.split(/\s+/).length <= 25);
     }
-    for (const m of post) assert.match(m.sendTimedMessage.message, /We should talk before you do anything you can't take back/);
+    for (const m of post) assert.match(m.sendTimedMessage.message, /Whatever happened tonight, we should still talk/);
     for (const m of exposure) {
         assert.equal(m.sendTimedMessage.message, "Going public. Brave. I'll remember the face that did it. - R.");
         assert.ok(m.sendTimedMessage.message.split(/\s+/).length <= 25);

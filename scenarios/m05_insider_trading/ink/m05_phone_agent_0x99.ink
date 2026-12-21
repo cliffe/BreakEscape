@@ -813,6 +813,7 @@ Checked. All four nights.
 {has_motive() and has_exfil():
     ~ torres_suspected = true
     ~ hax_proof_given = true
+    ~ case_completed_with_patricia = true
     With the {found_upload_schedule:upload schedule|staging manifest}, that's your proof. Now why?
     -> hax_case_why
 }
