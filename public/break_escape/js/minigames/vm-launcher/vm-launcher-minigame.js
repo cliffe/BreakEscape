@@ -152,8 +152,8 @@ export class VmLauncherMinigame extends MinigameScene {
             iframe.title = 'VM Controls';
             launcher.appendChild(iframe);
             frame.appendChild(launcher);
-            // Clicking into a cross-origin iframe blurs the parent window. Check where focus went
-            // after the event settles; never touch the iframe's document.
+            // Clicking into the panel moves focus into its iframe and blurs this window. Check
+            // where focus went once the event settles.
             this.addEventListener(window, 'blur', () => {
                 setTimeout(() => {
                     if (document.activeElement === iframe) this.markVmLaunched('panel');
@@ -364,7 +364,7 @@ export class VmLauncherMinigame extends MinigameScene {
      * Client-side only: a tampered client can fire it, so mappings on it are "you got in" beats, not gates.
      */
     markVmLaunched(via) {
-        if (this._vmLaunchedSent) return;
+        if (this._vmLaunchedSent || this._closed) return;
         if (!this.hacktivityMode || this.vmSetReleased || !this.vmPanelUrl) return;
         this._vmLaunchedSent = true;
         const stationId = this.params?.stationId;
@@ -501,6 +501,12 @@ export class VmLauncherMinigame extends MinigameScene {
         return escapeHtml(str);
     }
     
+    cleanup() {
+        // A blur timer still pending when the window closes must not emit.
+        this._closed = true;
+        super.cleanup();
+    }
+
     start() {
         super.start();
         console.log('[VmLauncher] Started with VM:', this.vm?.title || 'None');

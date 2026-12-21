@@ -1743,7 +1743,7 @@ Security tools enable specific mini-games and unlock mechanics. Can be placed as
 }
 ```
 
-When the player opens the VM console, the launcher emits `vm_launched` and `vm_launched:<objectId>` (the launcher's `id`) with `{ vmTitle, stationId, roomId, via }`, where `via` is `"panel"` (they clicked into the panel iframe) or `"console_link"` (they clicked the Open VM Console link). It fires in Hacktivity mode only, never for a released VM set or a refused panel URL, and at most once per launcher open, so give the mapping `onceOnly`. A mapping that completes a task on it runs client-side and a tampered client can fire it, so use it for "you got in" beats, not for gates.
+When the player opens the VM console, the launcher emits `vm_launched` and `vm_launched:<id>` (the launcher's `id`, its station id) with `{ vmTitle, stationId, roomId, via }`, where `via` is `"panel"` (they clicked into the panel iframe) or `"console_link"` (they clicked the Open VM Console link). The panel path fires on any click into the panel, not only once a VM has started; the console link path is a fallback: with a panel URL the launcher always shows the panel. It fires in Hacktivity mode only, never for a released VM set or a refused panel URL, and at most once per launcher open, so give the mapping `onceOnly`. A mapping that completes a task on it runs client-side and a tampered client can fire it, so use it for "you got in" beats, not for gates.
 
 #### flag-station example
 

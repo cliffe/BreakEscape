@@ -138,10 +138,40 @@ test('a blur while something else has focus emits nothing', async () => {
     const { win, emitted } = setup();
     const s = launcher(win);
     s.buildUI();
+    const iframe = win.document.querySelector('iframe');
+    assert.ok(iframe, 'iframe built, so the blur listener is registered');
     const other = win.document.createElement('button');
     win.document.body.appendChild(other);
+    iframe.focus();
     other.focus();
+    assert.equal(win.document.activeElement, other);
     win.dispatchEvent(new win.Event('blur'));
+    await tick();
+    assert.equal(emitted.length, 0);
+});
+
+test('a blur, then cleanup and iframe detach before the timeout, emits nothing', async () => {
+    const { win, emitted } = setup();
+    const s = launcher(win);
+    s.buildUI();
+    const iframe = win.document.querySelector('iframe');
+    iframe.focus();
+    win.dispatchEvent(new win.Event('blur'));
+    s.cleanup();
+    iframe.remove();
+    await tick();
+    assert.equal(emitted.length, 0);
+});
+
+test('a blur with the iframe still focused, then cleanup only, emits nothing', async () => {
+    const { win, emitted } = setup();
+    const s = launcher(win);
+    s.buildUI();
+    const iframe = win.document.querySelector('iframe');
+    iframe.focus();
+    win.dispatchEvent(new win.Event('blur'));
+    s.cleanup();
+    assert.equal(win.document.activeElement, iframe, 'focus is still in the iframe');
     await tick();
     assert.equal(emitted.length, 0);
 });
@@ -150,8 +180,11 @@ test('standalone mode emits nothing from either path', async () => {
     const { win, emitted } = setup();
     const s = launcher(win, { hacktivityMode: false });
     s.buildUI();
+    assert.equal(win.document.querySelector('iframe'), null, 'no panel iframe in standalone mode');
+    win.dispatchEvent(new win.Event('blur'));
     click(win, win.document.body);
     s.markVmLaunched('console_link');
+    s.markVmLaunched('panel');
     await tick();
     assert.equal(emitted.length, 0);
 });
@@ -160,7 +193,11 @@ test('a released VM set emits nothing', async () => {
     const { win, emitted } = setup();
     const s = launcher(win, { vmSetReleased: true });
     s.buildUI();
+    assert.equal(win.document.querySelector('iframe'), null, 'no panel iframe once released');
+    assert.equal(win.document.querySelector('a.vm-action-btn[target]'), null, 'no console link once released');
+    win.dispatchEvent(new win.Event('blur'));
     s.markVmLaunched('panel');
+    s.markVmLaunched('console_link');
     await tick();
     assert.equal(emitted.length, 0);
 });
@@ -169,7 +206,11 @@ test('a refused panel URL emits nothing', async () => {
     const { win, emitted } = setup();
     const s = launcher(win, { vmPanelUrl: null, vmPanelRefused: true });
     s.buildUI();
+    assert.equal(win.document.querySelector('iframe'), null, 'no panel iframe for a refused URL');
+    assert.equal(win.document.querySelector('a.vm-action-btn[target]'), null, 'no console link for a refused URL');
+    win.dispatchEvent(new win.Event('blur'));
     s.markVmLaunched('console_link');
+    s.markVmLaunched('panel');
     await tick();
     assert.equal(emitted.length, 0);
 });
