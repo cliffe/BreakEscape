@@ -221,3 +221,204 @@ test('1 choice rest: a once-only choice taken before the reload stays taken, no 
     assert.equal(offered(second, 'Thanks for watching.'), false, `spent choice back: ${JSON.stringify(second.shown.choices)}`);
     assert.ok(offered(second, 'Tell me the clue.'), 'the rest of the hub is there');
 }));
+
+/** Start a chat without waiting for a choice rest, then let `ms` of mock time pass. */
+async function openFor(ms, opts) {
+    const c = chat(opts);
+    await c.mg.startConversation();
+    await advance(ms);
+    return c;
+}
+
+/** The hash the implementation stamps on a story, read the way the engine exposes it. */
+function storyHashOf(json) {
+    const eng = new InkEngine('hash_probe');
+    eng.loadStory(json);
+    return eng.storyHash || '0123456789abcdef'.slice(0, 14);
+}
+
+const freshStateJson = (json = fixture) => new inkjs.Story(json).state.ToJson();
+
+test('2 the opener is not replayed and its counter ticks once across a reload', withTimers(async () => {
+    world();
+    const first = await open();
+    assert.equal(sawOpener(first), true, 'the first visit shows the opener');
+    assert.equal(g('opener_count'), 1);
+    await reload(first);
+    const second = await open();
+    assert.equal(sawOpener(second), false, `opener replayed: ${JSON.stringify(second.shown.lines)}`);
+    assert.equal(g('opener_count'), 1, 'the opener ran once, not again after the reload');
+}));
+
+test('3 reload with an ending_check reply unshown: the choice is back and its reply has not played', withTimers(async () => {
+    world();
+    const first = await openAndThank();
+    window.endingCheck = { confirm: async () => true };
+    click(first, 'Finish up.');
+    await advance(1200);
+    await reload(first);
+    window.endingCheck = { confirm: async () => true };
+    const second = await open();
+    assert.equal(sawOpener(second), false, `opener replayed: ${JSON.stringify(second.shown.lines)}`);
+    assert.ok(offered(second, 'Finish up.'), `the click is offered again: ${JSON.stringify(second.shown.choices)}`);
+    assert.equal(offered(second, 'Thanks for watching.'), false, 'the earlier once-only choice stays taken');
+    assert.equal(second.shown.lines.some(l => l.includes('Wrapping up now.')), false, 'the reply was never seen');
+}));
+
+test('4 reload with a fast-tag reply unshown: the choice is offered again and the clue line plays', withTimers(async () => {
+    world();
+    const first = await openAndThank();
+    click(first, 'Tell me the clue.');
+    await advance(1200);
+    await reload(first);
+    const second = await open();
+    assert.equal(sawOpener(second), false, `opener replayed: ${JSON.stringify(second.shown.lines)}`);
+    assert.equal(offered(second, 'Thanks for watching.'), false, 'the earlier once-only choice stays taken');
+    assert.ok(offered(second, 'Tell me the clue.'), `offered again: ${JSON.stringify(second.shown.choices)}`);
+    await clickToRest(second, 'Tell me the clue.');
+    assert.ok(second.shown.lines.some(l => l.includes('The clue is under the mat.')), 'the clue line is shown');
+    assert.equal(g('clue_heard'), true);
+}));
+
+test('5 reload with a slow-tag reply unshown: the choice is offered again and one item results', withTimers(async () => {
+    world();
+    const first = await openAndThank();
+    click(first, 'Hand it over.');
+    await advance(1200);
+    await reload(first);
+    const second = await open();
+    assert.equal(sawOpener(second), false, `opener replayed: ${JSON.stringify(second.shown.lines)}`);
+    assert.equal(offered(second, 'Thanks for watching.'), false, 'the earlier once-only choice stays taken');
+    assert.ok(offered(second, 'Hand it over.'), `offered again: ${JSON.stringify(second.shown.choices)}`);
+    await clickToRest(second, 'Hand it over.');
+    assert.equal(inventory.get(`${ID}:widget`), 1, 'exactly one widget');
+}));
+
+const PUSH_INK = `
+VAR influence = 0
+-> start
+=== start ===
+Hi.
+-> hub
+=== hub ===
+What now?
+* [Push.]
+    ~ influence += 5
+    Pushed. #ending_check
+    -> hub
++ [Leave.]
+    Bye. #exit_conversation
+    -> DONE
+`;
+const FINISH_INK = `
+-> start
+=== start ===
+Hi. #give_item:token
+* [Finish.]
+    Done. #ending_check
+    -> after
+=== after ===
+Afterwards.
+-> END
+`;
+
+test('6a close within 1.5 s of an ending_check reply and reopen: the choice is back and the global reverts', withTimers(async () => {
+    world();
+    const json = inkFrom(PUSH_INK);
+    const npc = { id: ID, displayName: 'Story NPC', currentKnot: 'start', storyJSON: json };
+    const first = await open({ json, npc });
+    click(first, 'Push.');
+    assert.equal(g('influence'), 5, 'the click raised the global');
+    await advance(1200);
+    first.mg.cleanup();
+    const second = await open({ json, npc });
+    assert.ok(offered(second, 'Push.'), `the click is offered again: ${JSON.stringify(second.shown.choices)}`);
+    assert.equal(g('influence'), 0, 'the global is back at its pre-click value');
+}));
+
+test('6b close at 1.2 s with no settled rest (a held give_item at the opener): the reopen starts at the opener', withTimers(async () => {
+    world();
+    holdGives();
+    const json = inkFrom(FINISH_INK);
+    const npc = { id: ID, displayName: 'Story NPC', currentKnot: 'start', storyJSON: json };
+    const first = await open({ json, npc });
+    assert.ok(first.shown.lines.some(l => l.includes('Hi.')));
+    click(first, 'Finish.');
+    await advance(1200);
+    first.mg.cleanup();
+    const second = await openFor(4000, { json, npc });
+    assert.ok(second.shown.lines.some(l => l.includes('Hi.')), `the opener is shown again: ${JSON.stringify(second.shown.lines)}`);
+    assert.ok(offered(second, 'Finish.'), `the click is offered again: ${JSON.stringify(second.shown.choices)}`);
+}));
+
+test('7 REGRESSION GUARD (passes on main): a corrupt saved state falls back to variables only', withTimers(async () => {
+    const good = freshStateJson();
+    const h = storyHashOf(fixture);
+    const bad = {
+        truncated: good.slice(0, 40),
+        array: '[]',
+        noVersion: JSON.stringify({ flows: {}, currentFlowName: 'DEFAULT_FLOW' }),
+        probeThrow: JSON.stringify({ inkSaveVersion: 10, flows: { DEFAULT_FLOW: { callstack: 'junk', outputStream: 5 } }, currentFlowName: 'DEFAULT_FLOW' })
+    };
+    for (const [label, s] of Object.entries(bad)) {
+        world();
+        manager.importNpcInkVariables({ [ID]: { retyped: 7 } });
+        if (typeof manager.importNpcStoryStates === 'function') {
+            manager.importNpcStoryStates({ [ID]: { s, h, k: 'hub', c: 'start', at: 1 } });
+        }
+        const c = chat();
+        let loaded = null;
+        const realLoad = c.mg.inkEngine.loadStory.bind(c.mg.inkEngine);
+        c.mg.inkEngine.loadStory = (j) => { const r = realLoad(j); loaded = c.mg.inkEngine.story; return r; };
+        await c.mg.startConversation();
+        await until(() => c.shown.choices?.length > 0, 30000, `${label}: choices`);
+        assert.ok(c.story() === loaded, `${label}: the story object was not rebuilt`);
+        assert.equal(c.story().variablesState.retyped, 7, `${label}: the saved local is kept`);
+        await clickToRest(c, 'Ethics.');
+        assert.equal(g('influence'), 25, `${label}: the observer still writes shared globals`);
+    }
+}));
+
+test('8 a real LoadJson failure after the probe is survived: one throw, a working story', withTimers(async () => {
+    world();
+    const first = await openAndThank();
+    await reload(first);
+    const proto = Object.getPrototypeOf(new inkjs.Story(fixture).state);
+    const realLoadJson = proto.LoadJson;
+    let calls = 0;
+    let throwCount = 0;
+    proto.LoadJson = function (...a) {
+        calls++;
+        if (calls === 2) { throwCount++; throw new Error('forced LoadJson failure'); }
+        return realLoadJson.apply(this, a);
+    };
+    let second;
+    try {
+        second = await open();
+    } finally {
+        proto.LoadJson = realLoadJson;
+    }
+    assert.equal(throwCount, 1, `the real load (call 2, after the probe) was attempted and failed once; calls=${calls}`);
+    assert.ok(second.shown.choices.length > 0, 'a working story with choices');
+    await clickToRest(second, 'Ethics.');
+    assert.equal(g('influence'), 25, 'the observer fires on the rebuilt story');
+}));
+
+test('9 a saved local of the wrong type keeps the declared default', withTimers(async () => {
+    world();
+    manager.importNpcInkVariables({ [ID]: { retyped: true } });
+    const c = await open();
+    assert.equal(c.story().variablesState.retyped, 0, 'retyped stays the int default');
+}));
+
+test('10 a global that moved elsewhere wins at the settled position: gated choice offered, no opener, spent choice absent', withTimers(async () => {
+    world();
+    const first = await openAndThank();
+    assert.equal(offered(first, 'Gate choice.'), false);
+    window.gameState.globalVariables.gate_open = true;
+    await reload(first);
+    const second = await open();
+    assert.equal(sawOpener(second), false, `opener replayed: ${JSON.stringify(second.shown.lines)}`);
+    assert.equal(offered(second, 'Thanks for watching.'), false, `spent choice back: ${JSON.stringify(second.shown.choices)}`);
+    assert.ok(offered(second, 'Gate choice.'), `the gated choice is offered: ${JSON.stringify(second.shown.choices)}`);
+}));
