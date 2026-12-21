@@ -313,7 +313,9 @@ export default class NPCBarkSystem {
     // HOLD POLICY (code in bark-release-policy.js; README_scenario_design.md "Bark notifications").
     // While a person-chat or another full-screen minigame is open, hold the bark (it covered
     // the panel, D5). On release: first in, first out; each bark's conditions are re-checked
-    // (payload.stillValid) and stale ones dropped; one every ~2.5 s; more than 3 waiting drops
+    // (payload.stillValid) and stale ones dropped; of one NPC's held barks only the newest stays,
+    // and any held over 8 s (heldAt) is dropped, unless it carries something the player needs
+    // (_heldBarkNeeded); one every 4.5 s (or after the last voice); more than 3 waiting drops
     // the oldest ones that also sit in a phone thread. Drops are logged with console.debug.
     // A bark arriving mid-release joins the end of the line, so it can't jump the queue.
     // The release lasts until the last held bark's voice ends (isDrainingDeferred), so a
@@ -332,6 +334,7 @@ export default class NPCBarkSystem {
     if (this._shouldDefer(payload) || queueHolds) {
       console.log('💬 conversation/minigame open — deferring bark:', payload.text || payload.message);
       this._dropWhenThreadRead(payload);
+      payload.heldAt = Date.now();   // when it was held: the release drops barks held too long
       this.deferredBarkQueue.push(payload);
       if (!this._shouldDefer()) this.drainDeferredBarks();
       else this._watchDialogHold();
@@ -370,6 +373,7 @@ export default class NPCBarkSystem {
     if (this.silenced) { this._settleReaction(payload, 'silenced'); return; }
     const minigameHolds = !!window.MinigameFramework?.holdsBarks?.();
     if (this._shouldDefer(payload) || !minigameHolds) {
+      payload.heldAt = Date.now();
       this.deferredBarkQueue.push(payload);
       if (!this._shouldDefer()) this.drainDeferredBarks();
       else this._watchDialogHold();
@@ -752,6 +756,57 @@ export default class NPCBarkSystem {
   }
 
   /**
+   * A held bark the release must not drop as superseded or too old, because something the
+   * player needs rides on it being shown:
+   *  - a due-reaction token a caller still awaits (the end question waits on that line);
+   *  - an overMinigame warning, a continuation, or a fold waiting on a reply;
+   *  - a hint (followUp) that only this bark carries;
+   *  - an applyOnShow mapping: its setGlobal is applied only when the line shows (_barkLife onShown);
+   *  - a phone text with no copy in the contact's thread (the toast is the only record);
+   *  - a timed phone text whose start knot differs from the contact's currentKnot (clicking
+   *    the toast is the only way into that knot: _knotOnlyViaToast).
+   * Other mapping barks are safe to drop: onDropped gives the once-only count back (bark-only) or
+   * owes the line on the next event (mixed mapping, whose other effects ran at fire).
+   */
+  _heldBarkNeeded(payload) {
+    if (!payload) return false;
+    if (payload.continuation === true || payload.overMinigame === true || payload._foldDeferred) return true;
+    if (payload.dueReaction && !payload.dueReaction.settled) return true;
+    if (typeof payload.followUp === 'string' && payload.followUp.trim()) return true;
+    if (payload.applyOnShow === true || this._mappingAppliesOnShow(payload)) return true;
+    if (payload.channel === 'phone' && !this._hasPersistentCopy(payload)) return true;
+    if (payload.channel === 'phone' && payload.startKnot && this._knotOnlyViaToast(payload)) return true;
+    return false;
+  }
+
+  /**
+   * A timed phone text with a targetKnot: its toast click opens that knot, but the thread opens on the
+   * NPC's saved knot, so dropping the toast loses the only way in unless the NPC is already on it.
+   */
+  _knotOnlyViaToast(payload) {
+    const manager = this.npcManager || (typeof window !== 'undefined' ? window.npcManager : null);
+    const npc = manager?.getNPC?.(payload.npcId);
+    return !npc || npc.currentKnot !== payload.startKnot;
+  }
+
+  /** True when an eventMapping of the payload's NPC and event pattern has applyOnShow (the payload carries no flag). */
+  _mappingAppliesOnShow(payload) {
+    try {
+      const manager = this.npcManager || (typeof window !== 'undefined' ? window.npcManager : null);
+      const npc = payload?.npcId && payload.eventPattern && manager?.getNPC?.(payload.npcId);
+      if (!npc?.eventMappings || typeof manager._normalizeEventMappings !== 'function') return false;
+      return manager._normalizeEventMappings(npc.eventMappings)
+        .some(m => m && m.eventPattern === payload.eventPattern && m.applyOnShow === true);
+    } catch (e) { return true; }   // can't tell: keep it
+  }
+
+  /** A held bark the release dropped as 'superseded' or 'too old': give back its once-only line, settle its reaction. */
+  _dropHeld(payload, reason) {
+    this._lifeEnd(payload, this._hasPersistentCopy(payload) ? 'shown' : 'dropped');
+    this._settleReaction(payload, reason);
+  }
+
+  /**
    * Held texts for the contact whose thread is open now go into that thread (they were held
    * behind a dialog or call, which has gone): fold them and drop them from the queue, so they
    * are not toasts after the phone closes (round 2 n2). Edits the queue in place.
@@ -798,7 +853,9 @@ export default class NPCBarkSystem {
           const yes = this._hasPersistentCopy(payload);
           if (yes) this._settleReaction(payload, 'capped');
           return yes;
-        }
+        },
+        isNeeded: (payload) => this._heldBarkNeeded(payload),
+        onDrop: (payload, reason) => this._dropHeld(payload, reason)
       });
     } finally {
       this.isDrainingDeferred = false;
@@ -1173,6 +1230,7 @@ export default class NPCBarkSystem {
       }
       voice.cancel();
       console.debug('[barks] panel opened over a speaking bubble; line held with its voice:', payload.text || payload.message);
+      payload.heldAt = Date.now();
       this.deferredBarkQueue.unshift(payload);
       // A minigame drains the queue when it closes; a dialog does not, so its watch releases it
       this._watchDialogHold();

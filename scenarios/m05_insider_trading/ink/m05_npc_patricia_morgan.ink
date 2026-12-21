@@ -42,7 +42,8 @@ VAR office_card_obtained = false
 VAR owen_ko = false
 VAR found_medical_bills = false
 VAR found_torres_journal = false
-VAR found_vetting_file = false // Synced scenario global: also set by the vetting file's onRead; assigned at the hand-over (puzzle browser F2)
+VAR found_vetting_file = false // Synced scenario global: set only by the vetting file's onRead (opened in the notes), not at the hand-over (R5 m5)
+VAR case_completed_with_patricia = false // Synced scenario global (R5 M1): the case completed or Torres was named in her chat, so HaX's 'call her' text is skipped; also set by HaX and her phone at the naming
 VAR found_pamphlet = false
 VAR flag3_submitted = false
 VAR flag4_submitted = false
@@ -183,7 +184,7 @@ Patricia Morgan: My log of what's been flagged is on the desk, by your hand. Sta
 Patricia Morgan: When you think you have a name, bring me the why and the proof. Both.
 
 + [I'll find my own way from here.]
-    Patricia Morgan: Bring me a name when you have one. With proof.
+    Patricia Morgan: Go quietly. Half this floor reads badges.
     ~ hub_quiet = true
     #exit_conversation
     -> hub
@@ -370,10 +371,8 @@ Patricia Morgan: What do you need?
     #give_item:notes:torres_vetting_file
     #give_item:notes:halloran_vetting_file
     #give_item:notes:ashworth_vetting_file
-    // Puzzle browser F2: the hand-over's onRead sets the global, but this
-    // conversation's copy stays stale until it reopens; set it here so a
-    // naming in the same conversation counts the motive.
-    ~ found_vetting_file = true
+    // R5 m5: found_vetting_file is NOT set here. The file's onRead sets it when
+    // the player opens it, so the motive comes from reading, not from the hand-over.
     ~ found_ashworth_vetting = true
     // Blind run B (findings 3 and 6): say what she hands over and what comes next.
     #speaker:narrator
@@ -582,6 +581,8 @@ Patricia Morgan: If you're wrong, that's her career. And whoever it really is ha
 // Struggling run A (D3): with both halves in hand, the player states the
 // case (why, then proof); she no longer reads it back from what was found.
 {has_motive() and has_exfil():
+    // PX #442 t1: the case is complete in front of her, so HaX's 'Call her' text stays quiet.
+    ~ case_completed_with_patricia = true
     {torres_reason_guessed:
         Patricia Morgan: Again? Fine. I'm writing this down. Why him?
     - else:
@@ -611,7 +612,7 @@ Patricia Morgan: If you're wrong, that's her career. And whoever it really is ha
     #exit_conversation
     -> hub
 
-+ [His badge is on the server hallway those nights.]
++ {found_door_log} [His badge is on the server hallway those nights.]
     ~ patricia_influence -= 1
     #influence_decreased
     Patricia Morgan: Read it again. His badge never touches the server hallway. Hers does.
@@ -663,6 +664,7 @@ Patricia Morgan: I sign that log off every Monday. I never once read the front d
 {has_motive() and has_exfil():
     ~ torres_suspected = true
     ~ proof_given = true
+    ~ case_completed_with_patricia = true
     Patricia Morgan: That's a pattern. Put it with the {found_upload_schedule:upload schedule|staging manifest} and it's proof. Now tell me why he'd do it.
     -> case_why
 }
@@ -728,7 +730,12 @@ Patricia Morgan: I sign that log off every Monday. I never once read the front d
     }
     Patricia Morgan: In his own hand. All right. And the proof it's leaving?
     -> case_proof
-+ {not found_stand_down_email and not found_vetting_file} [I need to put it together properly first.]
++ {gave_vetting_file and not found_vetting_file} [I'd better read the files first.]
+    Patricia Morgan: Do. I won't write a word until you're sure.
+    ~ hub_quiet = true
+    #exit_conversation
+    -> hub
++ {not found_stand_down_email and not found_vetting_file and not gave_vetting_file} [I need to put it together properly first.]
     Patricia Morgan: Do. I won't write a word until you're sure.
     ~ hub_quiet = true
     #exit_conversation
@@ -776,23 +783,19 @@ Patricia Morgan: ...Damn.
 #influence_increased
 #complete_task:identify_torres
 ~ torres_identified = true
+~ case_completed_with_patricia = true
 ~ patricia_authorised_office = true
-Patricia Morgan: Right. Your call from here.
-
-Patricia Morgan: The data centre door just logged his print. He's at the upload terminal.
+Patricia Morgan: Right. Your call from here. The data centre door just logged his print. He's at the upload terminal.
 
 {not owen_ko and not office_card_obtained:
     Patricia Morgan: I've told Owen you can have the spare for his office.
 }
 // PASS 4 fixes 6 and 12: outstanding flags, and urgency that matches the print.
-{not all_flags_in():
-    Patricia Morgan: Stop him first. Then finish whatever you were doing on that research server. Your people will want all of it.
-}
 {
 - torres_print_collected:
     Patricia Morgan: You've got his print, then. Good.
 - not vault_reader_seen:
-    Patricia Morgan: The data centre door reads his fingerprint. Something from his office will carry it.
+    Patricia Morgan: The data centre door opens on a fingerprint.
 - else:
     Patricia Morgan: You'll need his print for that door. His office first.
 }
