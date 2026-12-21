@@ -4415,6 +4415,7 @@ module BreakEscape
     def filter_container_contents(container_data)
       contents = container_data['contents']&.map do |item|
         item_copy = item.deep_dup
+        @game.derive_key_pins_for_client!(item_copy)
         @game.send(:filter_requires_and_contents_recursive, item_copy)
         @game.withhold_case_ties!(item_copy) # P10-S1: no cell tie in a container answer (deduction plan §4.1)
         mark_opened_nested_item!(item_copy)
