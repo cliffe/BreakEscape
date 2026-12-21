@@ -85,19 +85,33 @@ module BreakEscape
     NAME_SEPARATORS = /[ '’-]/
     NAME_INVISIBLE = /\p{Default_Ignorable_Code_Point}/
     NAME_ORPHAN_MARK = /(?<![\p{L}\p{M}])\p{M}/
-    NAME_MARK_PILE = /\p{M}{4,}/
+    # Non-spacing marks only: spacing marks (Burmese, Indic vowel signs) take their own width
+    NAME_MARK_PILE = /\p{Mn}{4,}/
     NAME_HAS_ALNUM = /(?!\p{Default_Ignorable_Code_Point})[\p{L}0-9]/
+    # Ruby's unicode_normalize is quadratic in a run of marks, so nothing longer than this is
+    # normalised: it is refused by length anyway (a letter decomposes to at most 4 code points,
+    # so no name over 80 can come back under 20). sanitise_name cuts its input to SANITISE_INPUT_LIMIT.
+    NAME_NORMALISE_LIMIT = 4 * NAME_MAX_LENGTH
+    SANITISE_INPUT_LIMIT = 1000
 
     # NFC form with surrounding whitespace stripped and runs of spaces squeezed to
     # one. Bytes that are not valid UTF-8 become U+FFFD, which the validation refuses.
+    # A name over NAME_NORMALISE_LIMIT characters is returned as it is, for the length check.
     def self.normalise_name(raw)
-      raw.to_s.dup.force_encoding(Encoding::UTF_8).scrub("�").unicode_normalize(:nfc).strip.gsub(/ {2,}/, ' ')
+      text = raw.to_s.dup.force_encoding(Encoding::UTF_8).scrub("�").strip
+      return text if text.length > NAME_NORMALISE_LIMIT
+
+      text.unicode_normalize(:nfc).strip.gsub(/ {2,}/, ' ')
     end
 
-    # Whether a name passes every character rule (not presence or length).
+    # Whether a name passes every character rule (not presence or length). The mark pile
+    # is counted on the decomposed form, so a precomposed letter's accent counts too.
     def self.name_characters_ok?(name)
+      return false if name.length > NAME_NORMALISE_LIMIT
+
       name.match?(NAME_PATTERN) && name.match?(NAME_HAS_ALNUM) &&
-        !name.match?(NAME_INVISIBLE) && !name.match?(NAME_ORPHAN_MARK) && !name.match?(NAME_MARK_PILE) &&
+        !name.match?(NAME_INVISIBLE) && !name.match?(NAME_ORPHAN_MARK) &&
+        !name.unicode_normalize(:nfd).match?(NAME_MARK_PILE) &&
         !name.match?(/#{NAME_SEPARATORS}{2}/) && !name.match?(/\A#{NAME_SEPARATORS}|#{NAME_SEPARATORS}\z/)
     end
 
@@ -110,11 +124,13 @@ module BreakEscape
     # without parting a letter from its combining marks, and 'Zero' stands in when
     # no letter or digit is left. Its result always passes the validation.
     def self.sanitise_name(raw)
-      text = raw.to_s.dup.force_encoding(Encoding::UTF_8).scrub('')
+      text = raw.to_s.dup.force_encoding(Encoding::UTF_8).scrub('')[0, SANITISE_INPUT_LIMIT]
       name = text.unicode_normalize(:nfc).tr('.', '_').gsub(NAME_INVISIBLE, '').scan(NAME_CHAR).join
       # Orphan marks go first (a drop can strand a mark), then NFC again: a mark can
       # end up next to a new base letter
-      name = name.unicode_normalize(:nfc).gsub(/#{NAME_ORPHAN_MARK}\p{M}*/, '').gsub(/(\p{M}{3})\p{M}+/, '\1')
+      name = name.unicode_normalize(:nfc).gsub(/#{NAME_ORPHAN_MARK}\p{M}*/, '')
+      # The pile is cut on the decomposed form, where it is counted
+      name = name.unicode_normalize(:nfd).gsub(/(\p{Mn}{3})\p{Mn}+/, '\1')
       name = tidy_name(name.unicode_normalize(:nfc))
       cut = +''
       name.scan(/\X/) do |cluster|

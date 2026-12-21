@@ -11,8 +11,19 @@ module BreakEscape
       'Wiśniewski', 'Anne-Marie', "O'Neill", "O#{cp(0x2019)}Neill", 'Zoë', 'José', 'Łukasz',
       'Ngozi Okonkwo', '李小龍', 'Agent 99_x', 'Zero',
       'Żółć-Źdźbło Łączność', # 20 characters, all accented
-      'Nguyễn Thị', 'देवनागरी', 'สมชาย ใจดี'
+      'Nguyễn Thị', 'देवनागरी', 'สมชาย ใจดี',
+      # Spacing marks do not stack: 2 non-spacing marks and 2 spacing marks
+      cp(0x1019, 0x103D, 0x103E, 0x1031, 0x1038), cp(0x1000, 0x103C, 0x103D, 0x1031, 0x1038),
+      cp(0x1000, 0x103D, 0x103E), # Burmese with 3 marks
+      cp(0xF66, 0xF92, 0xFB2, 0xF7C, 0xF63, 0xF58), # Tibetan, 3 non-spacing marks on one letter
+      # Three non-spacing marks is the limit, on a plain and on a precomposed letter
+      cp(0x78, 0x302, 0x303, 0x304), cp(0xE1, 0x302, 0x303), cp(0xE9, 0x302, 0x303)
     ].freeze
+
+    # Bidi controls other than RLO, and tag characters (RLO is in REJECTED)
+    BIDI_CONTROLS = { 'LRE' => 0x202A, 'RLE' => 0x202B, 'PDF' => 0x202C, 'LRI' => 0x2066, 'RLI' => 0x2067,
+                      'FSI' => 0x2068, 'PDI' => 0x2069, 'LRM' => 0x200E, 'RLM' => 0x200F, 'ALM' => 0x61C,
+                      'tag begin' => 0xE0001, 'tag A' => 0xE0041, 'tag cancel' => 0xE007F }.freeze
 
     REJECTED = {
       '<script>' => '<script>', 'a"b' => 'a"b', 'a<b' => 'a<b', 'a&b' => 'a&b', 'a;b' => 'a;b',
@@ -34,8 +45,15 @@ module BreakEscape
       'grapheme joiner' => "a#{cp(0x34F)}b", 'variation selector' => "a#{cp(0xFE0F)}b",
       'tag variation selector' => "a#{cp(0xE0100)}b", 'enclosing mark' => "a#{cp(0x20DD)}b",
       'stacked marks' => "a#{cp(0x336) * 19}", 'leading mark' => "#{cp(0x308)}a",
-      'mark after a space' => "a #{cp(0x308)}b", 'mark after a hyphen' => "a-#{cp(0x308)}b"
-    }.freeze
+      'mark after a space' => "a #{cp(0x308)}b", 'mark after a hyphen' => "a-#{cp(0x308)}b",
+      'mark after a digit' => "a1#{cp(0x308)}", 'mark after an underscore' => "a_#{cp(0x308)}",
+      'four marks on a letter' => cp(0x61, 0x301, 0x302, 0x303, 0x304),
+      'four marks, first precomposed' => cp(0xE1, 0x302, 0x303, 0x304),
+      'four marks on a precomposed letter' => cp(0xE9, 0x302, 0x303, 0x304),
+      'four non-spacing marks on a Burmese letter' => cp(0x1019, 0x103D, 0x103E, 0x1037, 0x1032),
+      'four Tibetan marks on one letter' => cp(0xF66, 0xF92, 0xFB2, 0xF7C, 0xF74),
+      'a huge run of marks' => "a#{cp(0x308) * 16_000}"
+    }.merge(BIDI_CONTROLS.to_h { |label, point| ["#{label} in a name", "a#{cp(point)}b"] }).freeze
 
     # Refused for the character rules, so the message must be the character message
     LENGTH_OR_BLANK = ['too long', 'too long, accented', 'empty', 'spaces only'].freeze
@@ -122,6 +140,19 @@ module BreakEscape
       assert_equal 'a b', PlayerPreference.sanitise_name("a #{cp(0x308)}b")
       assert_equal 'ab', PlayerPreference.sanitise_name("#{cp(0x308)}ab")
       assert PlayerPreference.sanitise_name("a#{cp(0x336) * 19}").length <= 4
+    end
+
+    test 'sanitise_name leaves Burmese and Tibetan names unchanged' do
+      [cp(0x1019, 0x103D, 0x103E, 0x1031, 0x1038), cp(0x1000, 0x103C, 0x103D, 0x1031, 0x1038),
+       cp(0xF66, 0xF92, 0xFB2, 0xF7C, 0xF63, 0xF58)].each do |name|
+        assert_equal name, PlayerPreference.sanitise_name(name), name.inspect
+      end
+    end
+
+    test 'sanitise_name cuts a pile of marks to three non-spacing marks' do
+      name = PlayerPreference.sanitise_name(cp(0x61, 0x301, 0x302, 0x303, 0x304))
+      assert_equal cp(0xE1, 0x302, 0x303), name
+      assert PlayerPreference.name_characters_ok?(name)
     end
 
     test 'the refusal message names what is allowed' do
