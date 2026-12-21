@@ -4332,6 +4332,16 @@ export default class NPCManager {
   }
 
   /**
+   * Does this timed conversation ring on the phone (a ring offer) rather than open as a scene?
+   * A ring conversation from a phone contact, with the ringer installed; a video call is a
+   * person-chat whatever the NPC's type.
+   */
+  _ringsOnPhone(conversation) {
+    return !!conversation.ring && typeof window.phoneRinger?.offer === 'function'
+      && this.getNPC(conversation.npcId)?.npcType === 'phone' && conversation.videoCall !== true;
+  }
+
+  /**
    * Is an opening cutscene still to come? True while a timed conversation that
    * starts within `withinMs` of game start (or of game_loaded) is undelivered and
    * not skipped by its guard global. introduceScenario (helpers.js) waits on this
@@ -4345,15 +4355,14 @@ export default class NPCManager {
     // A timedConversation delivered but queued behind another scene is still to come
     if (this._scriptedCallQueue.some(c => c.opening)) return true;
     // A timed ring call that is queued, ringing or held does NOT hold the brief: the brief carries
-    // data-blocks-ring, so the ring waits under it and keeps its full window after it closes.
+    // data-blocks-ring, so the ring waits under it and keeps the time it had left (its full window if
+    // it was offered under the brief).
     // An answered call is `connected` and not yet a minigame during the open delay:
     // the brief would open in that gap (A2b R1 M1)
     if (window.phoneRinger?.callActive?.()) return true;
-    const ringsOnPhone = (c) => !!c.ring && typeof window.phoneRinger?.offer === 'function'
-      && this.getNPC(c.npcId)?.npcType === 'phone' && c.videoCall !== true;
     return this.timedConversations.some(c =>
       !c.delivered &&
-      !ringsOnPhone(c) &&
+      !this._ringsOnPhone(c) &&
       (c.delay || 0) <= withinMs &&
       (!c.waitForEvent || c.waitForEvent === 'game_loaded') &&
       !(c.skipIfGlobal && globals[c.skipIfGlobal]));
@@ -4559,7 +4568,7 @@ export default class NPCManager {
     // A video call is always a person-chat, whatever the NPC's type (as for an event mapping)
     const isVideo = conversation.videoCall === true;
     const isPhone = npc.npcType === 'phone' && !isVideo;
-    if (isPhone && conversation.ring && typeof window.phoneRinger?.offer === 'function') {
+    if (this._ringsOnPhone(conversation)) {
       // An incoming call that rings. It is marked delivered by the caller, and its
       // setGlobalOnStart is applied by the ringer at the first ring (plan 2.3).
       // npc.currentKnot is not moved here: a call that is declined, missed or still
@@ -5189,14 +5198,21 @@ export default class NPCManager {
    * A reload (plan 2.3 row 27), run on game_loaded by the ringer's adapter and for any contact
    * that registers later. A saved pendingCall is the slot `{ forced: [...], live }` (A2a notes).
    * Forced calls ring again through phoneRinger.restore(). A non-forced call that was queued,
-   * ringing, held or connected is missed: a row, no toast, phone_call_missed after game_loaded.
+   * ringing, held or connected is missed: a row, phone_call_missed after game_loaded, and one
+   * "Missed call" toast on a load after a KO Respawn (a plain reload stays quiet, A6).
    * A callback already saved (state "missed") is handed back to the ringer; a missed live call runs its
-   * `onMissed` (callback or voicemail) with no toast (A6).
+   * `onMissed` (callback or voicemail).
    */
   resumePendingCalls() {
     this._pendingCallsResumed = true;
-    for (const npc of this.npcs.values()) this._resumeCallState(npc);
-    this.resumeHeldConversations();
+    // Only this boot pass toasts after a Respawn; a contact registered later resolves quietly.
+    this._respawnNotify = typeof window !== 'undefined' && window.loadIsRespawn === true;
+    try {
+      for (const npc of this.npcs.values()) this._resumeCallState(npc);
+      this.resumeHeldConversations();
+    } finally {
+      this._respawnNotify = false;
+    }
   }
 
   /** What a reload does for one contact: its saved call slot (row 27), then a thread left inside a call (A5 R1 M1). */
@@ -5334,11 +5350,12 @@ export default class NPCManager {
       setTimeout(() => {
         this.eventDispatcher?.emit?.(`phone_call_missed:${npc.id}`, { npcId: npc.id, knot: live.knot, reload: true });
       }, 0);
-      // onMissed (callback or voicemail) as for any missed call, without a toast (A6). The ringing or
-      // connected call's callbackWhen is recovered from the ring config too, or the callback it leaves
+      // onMissed (callback or voicemail) as for any missed call. Only the boot pass after a KO Respawn shows one
+      // "Missed call" toast (contacts registered later resolve quietly); a plain reload stays quiet (A6). The ringing or connected call's
+      // callbackWhen is recovered from the ring config too, or the callback it leaves
       // would be offered everywhere instead of only where its ring says.
       live.callbackWhen = live.callbackWhen || this._ringCallbackWhenFor(npc, live.knot) || undefined;
-      ringer.missedOffline?.(npc.id, live);
+      ringer.missedOffline?.(npc.id, live, { notify: this._respawnNotify === true });
     }
     // Other onceOnly calls that were waiting behind the live one (their trigger is already saved):
     // ring them again in order. After the callback above, which restoreCallback needs first.

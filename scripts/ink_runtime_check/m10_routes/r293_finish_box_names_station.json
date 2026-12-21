@@ -1,0 +1,20 @@
+{
+ "steps": [
+  { "note": "MI1: finish_box names the first missing station (seeded state; gates block this in normal play), then the core host terminal once flags 1-3 are in." },
+  { "set": { "outer_lock_open": true, "casualty_sheet_read": true, "whodunit_live": false } },
+  { "talk": "tesseract", "picks": ["Go to his terminal"] },
+  { "talk": "tesseract", "picks": [] },
+  { "said": ["The gate terminal isn't done."] },
+  { "set": { "flag1_submitted": true } },
+  { "talk": "tesseract", "picks": [] },
+  { "said": ["The release console isn't done."], "notSaid": ["The gate terminal isn't done."] },
+  { "set": { "flag2_submitted": true } },
+  { "talk": "tesseract", "picks": [] },
+  { "said": ["The hatch in the sealed section isn't done."], "notSaid": ["The release console isn't done."] },
+  { "set": { "flag3_submitted": true } },
+  { "talk": "tesseract", "picks": [] },
+  { "said": ["Finish on the core host terminal first.", "Seattle's count hasn't started."], "notSaid": ["isn't done. Go back to it.", "HaX's drop site"] },
+  { "expect": { "flag4_heard": false, "release_armed": true } },
+  { "maxRun": 9 }
+ ]
+}
