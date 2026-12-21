@@ -125,14 +125,18 @@ export function moreLabel(count, expanded) {
 
 /**
  * Optional objectives the player can see and has not settled: tasks with optional === true
- * (or in an aim with optional === true)
- * whose status is active, in an aim that is active or completed. A task with endingCheck: false never counts. A locked task or aim is hidden from
- * the player, so naming it would give the story away. Returns [{ taskId, title }].
+ * (or in an aim with optional === true) whose status is active. Only aims the objectives panel
+ * shows count: the manager's getActiveAims (active or completed), the list the panel renders.
+ * A task with endingCheck: false never counts. A locked task or aim is hidden from the player,
+ * so naming it would give the story away; an active one is already in the panel, so naming it
+ * gives nothing away. Returns [{ taskId, title }].
  */
 export function openOptionalObjectives(manager = win()?.objectivesManager) {
-    const aims = Array.isArray(manager?.aims) ? manager.aims : [];
+    const aims = typeof manager?.getActiveAims === 'function'
+        ? manager.getActiveAims()
+        : (Array.isArray(manager?.aims) ? manager.aims : []);
     const open = [];
-    for (const aim of aims) {
+    for (const aim of aims || []) {
         if (!aim || (aim.status !== 'active' && aim.status !== 'completed')) continue;
         for (const task of aim.tasks || []) {
             if (task && task.endingCheck !== false && (task.optional === true || aim.optional === true) && task.status === 'active') {
