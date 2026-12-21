@@ -17,6 +17,7 @@ VAR tran_outcome = "left"
 VAR tran_alerted = false
 VAR tran_hostile = false
 VAR tran_asked_reels = false  // MI1: HaX reads it to skip her reels explanation
+VAR tran_reels_told = false   // MI1: set by HaX; Tran skips what the reels are
 
 // Ink-local.
 VAR tran_met = false
@@ -48,7 +49,12 @@ Jesse Tran: Paper. You people break into buildings at night for paper.
     ~ tran_asked_reels = true
     // MI1 (PX m09 Tran reels echo): synced, so HaX doesn't explain the reels again.
     #set_global:tran_asked_reels:true
-    Jesse Tran: Old recruiting interviews, on reels.
+    // MI1 (PX m09 reels echo, other order): HaX already said what they are.
+    {tran_reels_told:
+        Jesse Tran: Just the reels.
+    - else:
+        Jesse Tran: Old recruiting interviews, on reels.
+    }
     Jesse Tran: Peg wants them gone by the end of the run. Peg gets what Peg wants.
     -> back
 + {not tran_asked_record} [Somebody's going to want a record of this.]

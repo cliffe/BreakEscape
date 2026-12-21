@@ -1,0 +1,13 @@
+{
+"globals": { "dock_heard": true, "bin_chosen": true },
+"steps": [
+{ "note": "PX m09 reels echo, other order: HaX's Tran topic says what the reels are first, so Tran's answer to 'What are you wiping?' drops that clause." },
+{ "talk": "phone", "knot": "support_hub", "picks": ["Tran.", "That's all for now"] },
+{ "said": ["Those reels are old recruiting interviews."] },
+{ "expect": { "tran_reels_told": true } },
+{ "talk": "tran", "picks": ["What are you wiping"] },
+{ "said": ["Just the reels.", "Peg wants them gone by the end of the run."],
+  "notSaid": ["Old recruiting interviews, on reels."] },
+{ "expect": { "tran_asked_reels": true } }
+]
+}

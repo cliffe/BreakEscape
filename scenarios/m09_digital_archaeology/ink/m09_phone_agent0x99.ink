@@ -114,6 +114,7 @@ VAR hour_read_here = false
 VAR catalogue_topic_given = false
 VAR series_topic_given = false
 VAR tran_topic_given = false
+VAR tran_reels_told = false // Synced scenario global: HaX has said what the reels are; Tran reads it
 VAR tran_asked_reels = false // Synced scenario global: set when Tran says what the reels are (m09_jesse_tran)
 VAR tran_topic_heard = false   // Puzzle chains R3 m1: warning and opening line said once
 VAR name_topic_given = false
@@ -1062,6 +1063,9 @@ He's wiping it. The uplink is in the server closet, east of the open stacks.
         {tran_asked_reels:
             On them, people this archive placed, in their own voices, saying yes.
         - else:
+            // MI1 (PX m09 reels echo, other order): synced, so Tran doesn't explain them again.
+            ~ tran_reels_told = true
+            #set_global:tran_reels_told:true
             Those reels are old recruiting interviews. People this archive placed, in their own voices, saying yes.
         }
     }
