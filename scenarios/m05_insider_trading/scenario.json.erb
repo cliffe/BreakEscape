@@ -1825,7 +1825,7 @@ torres_journal_excerpt = "Met the Recruiter again. Debt relief plus a standing r
               "condition": "globalVars.final_choice === 'combat_nonlethal'<%(1...n).each do |k| %> && globalVars.flag<%= k %>_submitted === true<% end %> && globalVars.flag<%= n %>_submitted !== true && globalVars.flags_nag_sent !== true",
               "onceOnly": true,
               "setGlobal": { "flags_nag_sent": true },
-              "sendTimedMessage": { "delay": 2000, "message": "The upload's dead and Torres is hurt but breathing. Good. Finish that research server before I pull you out: all four flags in the drop-site. Then sweep the vault and call me." }
+              "sendTimedMessage": { "delay": 2000, "message": "The upload's dead and Torres is hurt but breathing. Good. Finish the research server: all four flags in the drop-site. Then sweep the vault and call me." }
             }<%= n < 4 ? "," : "" %>
 <% end %>
           ]
