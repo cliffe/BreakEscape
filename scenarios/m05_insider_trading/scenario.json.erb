@@ -259,8 +259,8 @@ torres_journal_excerpt = "Met the Recruiter again. Debt relief plus a standing r
           { "text": "No update on her treatment", "style": "entry", "_comment": "Release audit: fallback so this section never prints a bare heading; true only when no line above holds.", "condition": "!(globalVars.elena_treatment_funded) && !(!globalVars.elena_treatment_funded && globalVars.final_choice !== 'combat_lethal') && !(globalVars.final_choice === 'combat_lethal')" },
           { "text": "" },
           { "text": "── SOFIA (11) AND MIGUEL (8) TORRES ──",                "style": "section-header" },
-          { "text": "Father home, family intact; forty-seven names went to the Recruiter.", "style": "entry", "_comment": "S6: the turn trade posts the envelope to the Recruiter. R2 m15: plain wording.", "condition": "globalVars.final_choice === 'turn_double_agent' && globalVars.envelope_posted && globalVars.found_pipeline_list" },
-          { "text": "Father home, family intact; the names went to the Recruiter.",     "style": "entry", "_comment": "R2 m15: plain wording.", "condition": "globalVars.final_choice === 'turn_double_agent' && globalVars.envelope_posted && !globalVars.found_pipeline_list" },
+          { "text": "Father home, family intact. The forty-seven recruits' names went to the Recruiter, as his cover.", "style": "entry", "_comment": "S6: the turn trade posts the envelope to the Recruiter. R2 m15: plain wording.", "condition": "globalVars.final_choice === 'turn_double_agent' && globalVars.envelope_posted && globalVars.found_pipeline_list" },
+          { "text": "Father home, family intact. The recruits' names went to the Recruiter, as his cover.", "style": "entry", "_comment": "R2 m15: plain wording.", "condition": "globalVars.final_choice === 'turn_double_agent' && globalVars.envelope_posted && !globalVars.found_pipeline_list" },
           { "text": "Father home, family intact",                          "style": "entry", "condition": "globalVars.final_choice === 'turn_double_agent' && !globalVars.envelope_posted" },
           { "text": "Father facing trial, mother in treatment",            "style": "entry", "condition": "globalVars.final_choice === 'arrest' && globalVars.elena_treatment_funded" },
           { "text": "Father facing trial, mother untreated",               "style": "entry", "condition": "(globalVars.final_choice === 'arrest' && !globalVars.elena_treatment_funded) || globalVars.final_choice === 'combat_nonlethal'" },
@@ -286,7 +286,8 @@ torres_journal_excerpt = "Met the Recruiter again. Debt relief plus a standing r
           { "text": "" },
           { "text": "── QUANTUM DYNAMICS STAFF ──",                        "style": "section-header" },
           { "text": "Nobody on staff hurt",                                "style": "entry", "_comment": "Engine regression 2026-10-16 (E4): not after a fight with Torres (torres_fought), KO or not.", "condition": "!globalVars.qdc_staff_struck && !globalVars.patricia_ko && !globalVars.owen_ko && !globalVars.lisa_ko && !globalVars.halloran_ko && !globalVars.thandiwe_ko && !globalVars.niamh_ko && !globalVars.bernadette_ko && !globalVars.torres_fought && globalVars.final_choice !== 'combat_lethal' && globalVars.final_choice !== 'combat_nonlethal'" },
-          { "text": "Nobody else on staff hurt",                           "style": "entry", "_comment": "Struggling run A (M2): Torres is staff, and a knockout put him on the floor; 'Nobody on staff hurt' after DAVID TORRES — DEAD contradicted itself.", "condition": "!globalVars.qdc_staff_struck && !globalVars.patricia_ko && !globalVars.owen_ko && !globalVars.lisa_ko && !globalVars.halloran_ko && !globalVars.thandiwe_ko && !globalVars.niamh_ko && !globalVars.bernadette_ko && (globalVars.torres_fought || globalVars.final_choice === 'combat_lethal' || globalVars.final_choice === 'combat_nonlethal')" },
+          { "text": "Nobody else on staff hurt",                           "style": "entry", "_comment": "Struggling run A (M2): Torres is staff, and a knockout put him on the floor; 'Nobody on staff hurt' after DAVID TORRES — DEAD contradicted itself.", "condition": "!globalVars.qdc_staff_struck && !globalVars.patricia_ko && !globalVars.owen_ko && !globalVars.lisa_ko && !globalVars.halloran_ko && !globalVars.thandiwe_ko && !globalVars.niamh_ko && !globalVars.bernadette_ko && globalVars.final_choice !== 'combat_lethal' && (globalVars.torres_fought || globalVars.final_choice === 'combat_nonlethal')" },
+          { "text": "David Torres dead. Nobody else hurt",                 "style": "entry", "_comment": "R6 T6 (PX E3): 'Nobody else on staff hurt' under a dead Torres read oddly; the lethal fate now says who the death was.", "condition": "!globalVars.qdc_staff_struck && !globalVars.patricia_ko && !globalVars.owen_ko && !globalVars.lisa_ko && !globalVars.halloran_ko && !globalVars.thandiwe_ko && !globalVars.niamh_ko && !globalVars.bernadette_ko && globalVars.final_choice === 'combat_lethal'" },
           { "text": "PATRICIA MORGAN: A&E, on your account",               "style": "warning", "condition": "globalVars.patricia_ko" },
           { "text": "OWEN GALLAGHER: concussion, on your account",          "style": "warning", "condition": "globalVars.owen_ko" },
           { "text": "LISA PARK: off work with a head injury",              "style": "warning", "condition": "globalVars.lisa_ko" },
@@ -1927,7 +1928,7 @@ torres_journal_excerpt = "Met the Recruiter again. Debt relief plus a standing r
               "delayMs": 14000,
               "conversationMode": "phone-chat",
               "targetKnot": "first_call",
-              "ring": { "onMissed": "callback" },
+              "ring": { "onMissed": "callback", "untilAnswered": true, "ringWhile": "!globalVars.mission_complete" },
               "callLabel": "TalentStack Executive Recruiting"
             },
             {
@@ -1938,7 +1939,7 @@ torres_journal_excerpt = "Met the Recruiter again. Debt relief plus a standing r
               "delayMs": 8000,
               "conversationMode": "phone-chat",
               "targetKnot": "first_call",
-              "ring": { "onMissed": "callback" },
+              "ring": { "onMissed": "callback", "untilAnswered": true, "ringWhile": "!globalVars.mission_complete" },
               "callLabel": "TalentStack Executive Recruiting"
             },
             {
@@ -2009,7 +2010,7 @@ torres_journal_excerpt = "Met the Recruiter again. Debt relief plus a standing r
               "delayMs": 4000,
               "conversationMode": "phone-chat",
               "targetKnot": "first_call",
-              "ring": { "onMissed": "callback" },
+              "ring": { "onMissed": "callback", "untilAnswered": true, "ringWhile": "!globalVars.mission_complete" },
               "callLabel": "TalentStack Executive Recruiting"
             }
           ]
@@ -2677,12 +2678,12 @@ torres_journal_excerpt = "Met the Recruiter again. Debt relief plus a standing r
           "onRead": { "setVariable": { "found_ashworth_notice": true } }
         },
         {
-          "_comment": "Story rework S2 row 12 (built 2026-12-15): the open-plan news screen. A live display (textVariants, addToNotes false, stays on the wall): ordinary headlines until the player chooses public exposure, then Torres is the story. Display only, no globals set, no codes. Position is a back-wall spot right of the schedule board; check with a render.",
+          "_comment": "Story rework S2 row 12 (built 2026-12-15): the open-plan news screen. A live display (textVariants, addToNotes false, stays on the wall): ordinary headlines until the player chooses public exposure, then Torres is the story. Display only, no globals set, no codes. Position is a back-wall spot right of the schedule board; check with a render. R6 T7: moved from x 8.1 to 6.6 so it clears the Torres door (north door in the right corner, tile 8), whose hit area it overlapped and opened a chooser.",
           "type": "notes",
           "sprite": "uni_tv1",
           "id": "open_office_news_screen",
           "name": "Wall News Screen",
-          "position": { "x": 8.1, "y": 0.9 },
+          "position": { "x": 6.6, "y": 0.7 },
           "readDisplay": "gameDisplay",
           "addToNotes": false,
           "takeable": false,
