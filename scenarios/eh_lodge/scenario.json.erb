@@ -852,7 +852,7 @@
             "x": 4,
             "y": 6.66
           },
-          "observations": "The lodge's guest terminal, signed out. Members' mail can be read here once you have a way in.",
+          "observations": "The lodge's guest terminal, signed out. Members' mail can be read here once you have a way in. Staff use the desk PC on Gwen's counter.",
           "routeFacts": ["lodge_forum_host", "lodge_oduya_trade"],
           "routeKeepsText": true,
           "minigameData": {
@@ -940,25 +940,17 @@
           "name": "Front-desk PC",
           "sprite": "pc4",
           "takeable": false,
+          "locked": false,
           "position": {
-            "x": 3.4,
-            "y": 2.6
+            "x": 3.5,
+            "y": 3.0
           },
-          "observations": "Gwen's PC at the front desk. The sign-in is on a sticky note stuck to the monitor.",
-          "postitNote": "Gwen: g.pryce / Cloakroom-Ticket-12",
-          "showPostit": true,
+          "observations": "Gwen's desk PC, still signed in on her counter.",
           "routeFacts": [
             "lodge_menon_m",
             "lodge_wrona_m",
             "lodge_hargreaves_m"
           ],
-          "locked": true,
-          "lockType": "login",
-          "access": {
-            "people": [
-              "ded_l_steward"
-            ]
-          },
           "contents": [
             {
               "type": "ops_log_terminal",
@@ -6632,7 +6624,7 @@ CREDITS
             {
               "kind": "log_read",
               "id": "oduya_mail_relay",
-              "label": "Read the mail relay log"
+              "label": "Read the Mail relay panel in the foyer"
             },
             {
               "kind": "feed_fact",
@@ -6918,14 +6910,14 @@ CREDITS
           "room": "lodge_foyer",
           "steps": [
             {
-              "kind": "signed_in",
-              "id": "front_desk_pc",
-              "label": "Sign in at the front desk PC"
+              "kind": "talked",
+              "id": "pq_ded_l_steward_taken",
+              "label": "Ask Gwen about the card mail"
             },
             {
               "kind": "log_read",
               "id": "members_proxy",
-              "label": "Read the members proxy log"
+              "label": "Read the Mail link log on the Front-desk PC"
             }
           ],
           "cells": {},
