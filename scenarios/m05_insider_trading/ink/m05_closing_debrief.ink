@@ -476,7 +476,7 @@ Agent HaX: Your consultant cover is burnt, and Netherton wants you in his office
     -> future_implications
 }
 {not recruiter_deal_decided and not recruiter_deal_accepted:
-    Agent HaX: And the Recruiter. You never answered her offer. She'll have taken the silence for a no by now.
+    Agent HaX: And the Recruiter. You ended her call without an answer. She'll have taken that for a no by now.
     {found_pipeline_list:
         Agent HaX: The TalentStack list went into your report. We've reached three of the forty-seven already.
     - else:

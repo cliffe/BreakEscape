@@ -191,10 +191,10 @@ test('scenario: the Ashworth mappings are the LAST HaX mappings, so no saved onc
     // Later mappings go AFTER these (append-only keeps saved once-indexes stable); when you add one, extend this list rather than moving Ashworth to the end again.
     // m05 blind fixes: the transfer-log and upload-schedule task ticks are appended after them.
     // S9: the pickup latch for Patricia's relayed pass (relay_pass_received) is appended after the task ticks.
-    // m05 story rework S1: the escalation (room_entered:server_room) and the envelope latch (item_picked_up:notes) are appended after the pickup latch; m05 S3 then appends two leaflet-and-journal match mappings, the S6 exposure ring follows, and the office-life delta appends five struck mappings; the W walkthrough then appends the bare leaflet task tick; slice B1 appends five more; slice B2 appends 24 more (so offsets from the end are 29 larger than the pre-B1 pins); MI2 proof leg 2 appends the two name_a_suspect backstops; R2 appends seven more (offsets 7 larger); the R1 review fixes append the game_loaded clear of in_patricia_office (offsets 1 larger again).
-    const tail = hax.eventMappings.slice(-56, -51).map(m => m.eventPattern);
-    assert.equal(hax.eventMappings.at(-49).eventPattern, 'item_picked_up:notes');
-    assert.equal(hax.eventMappings.at(-50).eventPattern, 'room_entered:server_room');
-    assert.equal(hax.eventMappings.at(-51).eventPattern, 'item_picked_up:id_badge');
+    // m05 story rework S1: the escalation (room_entered:server_room) and the envelope latch (item_picked_up:notes) are appended after the pickup latch; m05 S3 then appends two leaflet-and-journal match mappings, the S6 exposure ring follows, and the office-life delta appends five struck mappings; the W walkthrough then appends the bare leaflet task tick; slice B1 appends five more; slice B2 appends 24 more (so offsets from the end are 29 larger than the pre-B1 pins); MI2 proof leg 2 appends the two name_a_suspect backstops; R2 appends seven more (offsets 7 larger); the R1 review fixes append the game_loaded clear of in_patricia_office (offsets 1 larger again); R5 M2 appends the exposure-decline text twin (offsets 1 larger again).
+    const tail = hax.eventMappings.slice(-57, -52).map(m => m.eventPattern);
+    assert.equal(hax.eventMappings.at(-50).eventPattern, 'item_picked_up:notes');
+    assert.equal(hax.eventMappings.at(-51).eventPattern, 'room_entered:server_room');
+    assert.equal(hax.eventMappings.at(-52).eventPattern, 'item_picked_up:id_badge');
     assert.deepEqual(tail, ['global_variable_changed:found_ashworth_notice', 'global_variable_changed:found_ashworth_vetting', 'global_variable_changed:ashworth_lead_texted', 'global_variable_changed:found_transfer_log', 'global_variable_changed:found_upload_schedule']);
 });

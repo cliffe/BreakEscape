@@ -31,6 +31,7 @@ VAR found_pamphlet = false
 VAR found_medical_bills = false
 VAR found_torres_journal = false
 VAR found_vetting_file = false
+VAR case_completed_with_patricia = false // Synced scenario global (R5 M1): skips HaX's 'call her' text once Torres is named
 VAR found_stand_down_email = false // Synced scenario global: the CEO's stand-down email is in the notes
 VAR found_manifest = false
 VAR found_upload_schedule = false
@@ -496,7 +497,7 @@ Whatever she offered, she's very good at making a bad trade sound reasonable. It
     ~ flag1_discussed = true
     ~ flag2_discussed = true
     ~ flag3_discussed = true
-    For root, see what that account can run.
+    For root, see what that account can run. The authorisation sits where only root can read. Ask me for the sudo guide.
 - flag2_submitted and not flag2_discussed:
     ~ flag1_discussed = true
     ~ flag2_discussed = true
@@ -505,7 +506,7 @@ Whatever she offered, she's very good at making a bad trade sound reasonable. It
     ~ flag1_discussed = true
     // R1 review: after flag 1 the player holds the note, not a login.
     {portal_login_found:
-        You've got the login card. Use it. The upload flaw needs you logged in.
+        Flag one's verified. That's the way in.
     - else:
         The login card's in the IT on-call lockbox, on the server-room rack. The upload flaw needs you logged in.
     }
@@ -713,6 +714,7 @@ That's enough for me. I'm flagging him now.
 }
 #complete_task:identify_torres
 ~ torres_identified = true
+~ case_completed_with_patricia = true
 ~ patricia_authorised_office = true
 The data centre door just logged his print. He's at the upload terminal.
 {not owen_ko and not office_card_obtained:
@@ -727,7 +729,7 @@ The data centre door just logged his print. He's at the upload terminal.
 - torres_print_collected:
     You've got his print. The window's close. Go.
 - not vault_reader_seen:
-    The data centre door reads his fingerprint. Something from his office will carry it.
+    The data centre door reads his fingerprint.
     Get it, then get down there. The window's close.
 - else:
     You'll need his print first. His office. Then move.
@@ -1024,7 +1026,7 @@ What are you doing with him?
 - else:
     ...Power's off down there. The upload was nearly done. They're walking him out.
 }
-He won't talk to anyone tonight, least of all us. Whatever deal there was, it went with him.
+He won't talk to anyone tonight, least of all us.
 -> post_ko_safety_net_sweep
 
 // PASS 5 (A2): the phone-fate path gets the same sweep-then-call-in as the
@@ -1346,7 +1348,7 @@ Thursday, nine o'clock. My office.
     // R2 (m4): only until the front-door reason has cleared her.
     - halloran_accused and not torres_suspected:
         You put Halloran's name up, and the upload sped up when Security moved.
-        Check it holds. Where was she on the twenty-third, and whose badge came through the front door first?
+        Check it holds. Where was she on the twenty-third?
     // Puzzle R1 (P1/D-D): the badge-log hints get more specific as the player
     // goes. The method itself comes only after a wrong reason, and giving it
     // sets door_log_hinted, which bars the early-naming reward.

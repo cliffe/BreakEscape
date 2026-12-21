@@ -100,10 +100,10 @@ test('escalation fires once on the first server_room entry and moves the clock b
     assert.equal(m.onceOnly, true);
     assert.deepEqual(m.setGlobal, { escalation_fired: true });
     assert.equal(m.sendTimedMessage.delay, 4000);
-    assert.equal(m.sendTimedMessage.message, "He's started the upload early. Half eight and it's done.");
+    assert.equal(m.sendTimedMessage.message, "The upload's started early. Half eight and it's done.");
     assert.ok(m.sendTimedMessage.message.split(/\s+/).length <= 25);
     assert.ok(!m.condition, 'tests nothing it sets');
-    assert.ok(i >= hax.length - 50, 'appended near the tail (S3, the S6 exposure ring, five office-life struck mappings, five slice B1 mappings, 24 slice B2 mappings, two MI2 backstops and the R2 twins come later)');
+    assert.ok(i >= hax.length - 51, 'appended near the tail (S3, the S6 exposure ring, five office-life struck mappings, five slice B1 mappings, 24 slice B2 mappings, two MI2 backstops and the R2 twins come later)');
     const anchors = scenario.gameClock.anchors;
     assert.equal(anchors.length, 6);
     const last = anchors[anchors.length - 1];
@@ -194,7 +194,8 @@ test('post-fate ring: once on final_choice, a twin for a reload, one Patricia te
     assert.ok(!fires(twin, { globalVars: { final_choice: 'arrest', recruiter_deal_decided: true } }));
 
     const pat = maps('patricia_phone').filter(m => m.eventPattern === 'global_variable_changed:final_choice');
-    assert.equal(pat.length, 7);
+    // 7 original + R5 m22 (two fight texts) + R5 m7 (four CEO-call texts for arrest, called-in, nonlethal, lethal)
+    assert.equal(pat.length, 13);
     const expect = {
         'arrest:false': 'Security have him. He didn\'t say a word. Thank you.',
         'turn_double_agent:false': "I've told the police to stand down. Your call.",
@@ -211,8 +212,20 @@ test('post-fate ring: once on final_choice, a twin for a reload, one Patricia te
     const talking = pat.filter(m => fires(m, { value: 'arrest', globalVars: { torres_called_in: false, patricia_ko: false, elena_treatment_funded: true } }));
     assert.equal(talking.length, 1, 'arrest with talks fires the still-talking twin');
     assert.equal(talking[0].sendTimedMessage.message, "Security have him. He's still talking. Thank you.");
-    for (const fc of ['combat_lethal', 'combat_nonlethal']) {
-        assert.equal(pat.filter(m => fires(m, { value: fc, globalVars: { torres_called_in: false, patricia_ko: false } })).length, 0, fc + ' sends none');
+    const fight = { combat_nonlethal: "Ambulance and police are here. He's awake. Don't come down.", combat_lethal: "I found him. Why didn't you call anyone?" };
+    for (const [fc, text] of Object.entries(fight)) {
+        const hits = pat.filter(m => fires(m, { value: fc, globalVars: { torres_called_in: false, patricia_ko: false, recruiter_threat_made: false } }));
+        assert.equal(hits.length, 1, fc + ' sends one Patricia text');
+        assert.equal(hits[0].sendTimedMessage.message, text);
+        const ko = pat.filter(m => fires(m, { value: fc, globalVars: { patricia_ko: true, recruiter_threat_made: true } }));
+        assert.equal(ko.length, 0, fc + ' with Patricia down sends none');
+    }
+    // R5 m7: the CEO-call payoff fires once per fate when the threat was made, and never without it.
+    for (const [fc, called] of [['arrest', false], ['arrest', true], ['combat_nonlethal', false], ['combat_lethal', false], ['turn_double_agent', false], ['public_exposure', false]]) {
+        const hits = pat.filter(m => /CEO's office just took a call/.test(m.sendTimedMessage.message) && fires(m, { value: fc, globalVars: { torres_called_in: called, patricia_ko: false, recruiter_threat_made: true } }));
+        assert.equal(hits.length, 1, fc + ':' + called + ' gets one CEO-call text');
+        const none = pat.filter(m => /CEO's office just took a call/.test(m.sendTimedMessage.message) && fires(m, { value: fc, globalVars: { torres_called_in: called, patricia_ko: false, recruiter_threat_made: false } }));
+        assert.equal(none.length, 0, fc + ': no text without the threat');
     }
     assert.equal(pat.filter(m => fires(m, { value: 'arrest', globalVars: { torres_called_in: false, patricia_ko: true } })).length, 0, 'a knocked-out Patricia sends nothing');
 });
