@@ -1145,8 +1145,11 @@ export class StateSync {
    * wrote while merging that flush's unique sections (the ones left out here), so no
    * section is lost in either order. The ring is what makes stamping above safe: without
    * it, an older flush landing second would look wholly stale and its unique sections
-   * would be dropped. Null when nothing has changed since (a genuinely empty
-   * difference), in which case no stamp is drawn.
+   * would be dropped. One exception: `held` rides inside timedMessages, a whole section
+   * on the ring, so a reduced body carrying timedMessages repeats an unconfirmed `held`
+   * change (built against `confirmed`, not the flush's sent values); otherwise the ring
+   * would skip the older flush's copy and the hold would be lost. Null when nothing has
+   * changed since (a genuinely empty difference), in which case no stamp is drawn.
    * @returns {{ changes: Object, clientTs: number }|null}
    */
   _changesSinceInFlight() {
