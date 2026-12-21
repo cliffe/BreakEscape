@@ -138,8 +138,8 @@ test('without spentBark the END path still shows the end screen and says nothing
 });
 
 test('an END reached after the chat opened does not bark', async () => {
-  barks.length = 0;
   const { second } = await secondRetalk(fatima({ spentBark: 'Not now.' }));
+  barks.length = 0; // the first re-talk barked; only the second chat is under test
   second.mg._firstDisplayDone = true; // a knot jump or auto-advance landed here mid-chat
   second.mg.showCurrentDialogue();
   assert.equal(barks.length, 0);
