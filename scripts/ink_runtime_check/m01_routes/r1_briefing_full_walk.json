@@ -1,7 +1,12 @@
 {
  "steps": [
-  {"note": "R1: the briefing, the long way round (urgency, data, operative, cover, employees, tools, advice, other staff), then deployment."},
-  {"talk": "briefing", "picks": ["How urgent", "What kind of data", "Who's running", "How do I get to him", "What about the employees", "What about tools", "Any specific advice", "Anyone else", "x"]},
-  {"said": ["anonymous tip from someone inside", "Derek Lawson. Senior Marketing Manager", "IT contractor hired to audit", "Keep collateral damage to zero", "protect her identity", "Kali Linux terminal, and lockpicks", "Kevin Park, is your entry point", "Talk to Maya. She's your best lead", "laptop bag on your shoulder"]}
+  {"note": "R1: the briefing. At most 4 lines play before the first choice, Maya is not named, then every opt-in question once and 'On my way'."},
+  {"talk": "briefing", "picks": []},
+  {"maxRun": 4},
+  {"said": ["thanks for getting here on short notice", "Derek Lawson, their senior marketing manager", "find Kevin Park in IT"],
+   "notSaid": ["Maya"]},
+  {"talk": "briefing", "picks": ["What is the cell planning", "What do we have on Derek", "How did you find them", "On my way"]},
+  {"said": ["Data collection and attack infrastructure", "Eighteen months in post", "anonymous tip from someone inside", "I'm on your phone throughout"],
+   "notSaid": ["Maya"]}
  ]
 }

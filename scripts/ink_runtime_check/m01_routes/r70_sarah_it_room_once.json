@@ -1,0 +1,12 @@
+{
+ "steps": [
+  {"note": "R70: Sarah's IT-room question is offered until it is asked, then it does not come back (PX P01b)."},
+  {"talk": "sarah", "picks": ["Thanks. I'm here to audit", "Tell me about Kevin", "I'll talk to him"]},
+  {"said": ["[choice] Where exactly is the IT room"]},
+  {"talk": "sarah", "reload": true, "picks": ["Where exactly is the IT room", "Thanks, I'll get started"]},
+  {"said": ["[choice] Where exactly is the IT room"]},
+  {"talk": "sarah", "reload": true, "picks": ["Thanks, I'll get started"]},
+  {"said": ["[choice] What's the office layout like"],
+   "notSaid": ["[choice] Where exactly is the IT room"]}
+ ]
+}
