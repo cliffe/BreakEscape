@@ -127,6 +127,9 @@ function layoutCourse(len, seed, stagger) {
     return { joint, tone, start };
 }
 
+// Share of block pixels drawn as a dark fleck. Owner form Q1: thinned from 0.035 (recommended option).
+const FLECK_RATE = 0.012;
+
 // Mortar row depth inside the band (rows 0..m-1 above, m below): one 3 px course over a 4 px course at 8 px.
 const mortarRow = (thickness) => Math.floor(thickness * 3 / 8);
 
@@ -135,7 +138,7 @@ function paintStone(out, w, band, pal, seed) {
     const { x0, y0, x1, y1, top, right, bottom, left } = band;
     const ix0 = x0 + left, ix1 = x1 - right, iy0 = y0 + top, iy1 = y1 - bottom;
     const tones = [pal.a, pal.b];
-    const fleck = (c, x, y, side) => (hash01(x, y, seed + side) < 0.035 ? pal.mortar : c);
+    const fleck = (c, x, y, side) => (hash01(x, y, seed + side) < FLECK_RATE ? pal.mortar : c);
 
     // Horizontal bands (top = 0, bottom = 1): u along x, depth v down the screen from the band's top row.
     const horizontal = (yStart, thickness, side) => {
