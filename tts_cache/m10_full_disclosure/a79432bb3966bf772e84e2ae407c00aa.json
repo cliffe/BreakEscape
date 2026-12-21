@@ -1,0 +1,13 @@
+{
+  "key": "a79432bb3966bf772e84e2ae407c00aa",
+  "npc": "voltage_van",
+  "text": "Gallery, power room. Albion's agent is down here. Shutter stays live. Watch the walkway.",
+  "voice": "Alnilam",
+  "style": "Critical Mass field lieutenant, a former grid engineer in his mid-forties. Speak with a consistent South African English (Johannesburg) accent throughout -- do not shift to any other accent. Low, flat pitch; slow, clipped pace. Detached and contemptuous, barely looking up; nothing anyone says is new to him.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m10_full_disclosure",
+  "source": "generate",
+  "generated": "2026-12-21",
+  "recorded_at": "2026-12-21T05:35:40Z"
+}

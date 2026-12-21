@@ -544,6 +544,37 @@ module BreakEscape
       assert_equal({ 'victoria_influence' => [0, 25] }, game.reload.player_state.dig('npcStoryStates', 'a', 'd'))
     end
 
+    test 'hostile npcStoryStates shapes answer 200 and store nothing (R5)' do
+      game = create_game
+      deep = 'x'
+      60.times { deep = [deep] }
+      [nil, 'x', [1, 2], 5, true, { 'a' => deep }, { 'a' => { 's' => deep, 'h' => deep, 'd' => deep } },
+       { 'a' => [story_entry] }, { 'a' => story_entry('d' => { 'briefing_played' => deep }) },
+       { 'a' => story_entry('d' => { 'briefing_played' => [{ 'x' => 1 }, 1] }) },
+       { ('a' * 5000) => story_entry }, { 'a' => 'x' * 300_000 },
+       { 'a' => story_entry('s' => %({"inkSaveVersion":10,"flows":{},"p":"#{'x' * 30_000}"})) }].each do |bad|
+        put sync_state_game_url(game), params: { npcStoryStates: bad }, as: :json
+        assert_response :success, "shape #{bad.inspect[0, 60]}"
+        assert_nil game.reload.player_state['npcStoryStates'], "shape #{bad.inspect[0, 60]}: nothing stored"
+      end
+    end
+
+    # R5 m1 (failing until fixed): Postgres jsonb cannot hold U+0000, so a d string carrying one
+    # made the save raise and the whole sync answer 500. It should be refused like any bad d.
+    test 'a d string with a NUL character is refused, not a 500 (R5)' do
+      game = create_game
+      game.update!(scenario_data: game.scenario_data.merge('globalVariables' => { 'victoria_influence' => 0 }))
+      put sync_state_game_url(game),
+          params: { globalVariables: { 'briefing_played' => true },
+                    npcStoryStates: { 'a' => story_entry('d' => { 'victoria_influence' => ["x\u0000", 1] }),
+                                      'b' => story_entry } },
+          as: :json
+
+      assert_response :success
+      assert_equal %w[a], response.parsed_body['npcStoryRefused']
+      assert_equal %w[b], game.reload.player_state['npcStoryStates'].keys
+    end
+
     # =========================================================================
     # Fired onceOnly / maxTriggers eventMapping handlers
     # =========================================================================

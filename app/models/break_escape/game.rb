@@ -7731,11 +7731,11 @@ module BreakEscape
     # Per-NPC person-chat ink state (player_state['npcStoryStates']): one entry per NPC id,
     # { s, h, k?, c?, x?, d? }. s is the ink save (Story.state.ToJson()), h the hash of the compiled
     # story it came from, k / c the knots, x "closed by exit", d the shared-global click delta
-    # { name => [before, after] } the client replays on a reload. The caps count UTF-8 bytes of s
-    # plus the bytes of d, the same metric the client mirrors before it sends.
+    # { name => [before, after] } the client replays on a reload. The caps count the whole entry as
+    # ActiveSupport::JSON.encode writes it; the client mirrors that (storedJsonBytes) before it sends.
     MAX_NPC_STORY_STATES = 100
-    MAX_NPC_STORY_STATE_BYTES = 24.kilobytes     # per entry: bytes of s plus bytes of d
-    MAX_NPC_STORY_STATES_BYTES = 256.kilobytes   # the sum of the entry weights
+    MAX_NPC_STORY_STATE_BYTES = 24.kilobytes     # per entry: the whole entry, as encoded JSON
+    MAX_NPC_STORY_STATES_BYTES = 256.kilobytes   # the sum of the encoded entries
     MAX_NPC_STORY_REFUSED = 100                  # refused ids listed in one answer
     MAX_NPC_STORY_DELTA_NAMES = 50
     MAX_NPC_STORY_DELTA_STRING_BYTES = 200
@@ -7846,23 +7846,25 @@ module BreakEscape
       npc_story_text?(id) && id.match?(NPC_STORY_ID)
     end
 
-    # The bytes an entry counts against the caps: s plus d as JSON (nothing for an absent d).
+    # The bytes an entry counts against the caps: the whole entry (s, h, k, c, x, d, at) as
+    # ActiveSupport encodes it for storage and the sync answer, so <, > and & count as the six
+    # bytes they become.
     def npc_story_weight(entry)
-      return 0 unless entry.is_a?(Hash) && entry['s'].is_a?(String)
+      return 0 unless entry.is_a?(Hash)
 
-      entry['s'].bytesize + (entry['d'].present? ? JSON.generate(entry['d']).bytesize : 0)
+      ActiveSupport::JSON.encode(entry).bytesize
     end
 
     # The stored form of one entry, or nil to refuse it. Keys other than s, h, k, c, x, d, at are
     # dropped; k / c only on a knot match; x only when it is exactly true; d only when it has names;
     # at (the client's settle time, the cap order) only when it is a safe number, and a bad at drops
-    # just that key. at does not count against the caps.
+    # just that key. A NUL in s refuses the entry (Postgres jsonb cannot store it).
     def clean_npc_story_entry(value)
       return unless value.is_a?(Hash)
 
       s = value['s']
       h = value['h']
-      return unless npc_story_text?(s) && s.bytesize <= MAX_NPC_STORY_STATE_BYTES
+      return unless npc_story_text?(s) && s.bytesize <= MAX_NPC_STORY_STATE_BYTES && !s.include?("\u0000")
       return unless npc_story_text?(h) && h.match?(NPC_STORY_HASH)
       return unless npc_story_ink_save?(s)
 
@@ -7923,7 +7925,7 @@ module BreakEscape
       case value
       when true, false then true
       when Integer, Float then npc_story_number?(value)
-      when String then value.valid_encoding? && value.bytesize <= MAX_NPC_STORY_DELTA_STRING_BYTES
+      when String then value.valid_encoding? && value.bytesize <= MAX_NPC_STORY_DELTA_STRING_BYTES && !value.include?("\u0000")
       else false
       end
     end

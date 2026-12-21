@@ -3,7 +3,7 @@ require 'test_helper'
 module BreakEscape
   # MI2: per-NPC person-chat ink state (player_state['npcStoryStates']). The server
   # checks every entry the client sends: id, hash, knots, the ink save in `s`, the
-  # click delta `d`, and the size caps (UTF-8 bytes of `s` plus `d`). A bad entry is
+  # click delta `d`, and the size caps (the whole entry as encoded JSON). A bad entry is
   # refused on its own (its id is returned) and nothing of it is written; the rest of
   # the batch still lands. Plan: tmp/handover/mi2/npcstate/PLAN.md sections 5, 7, 8.
   class NpcStoryStatesTest < ActiveSupport::TestCase
@@ -30,11 +30,16 @@ module BreakEscape
       { 's' => SAVE, 'h' => HASH }.merge(extra)
     end
 
-    # A save padded to `bytes` bytes by one string value, still valid JSON.
-    def save_of(bytes)
+    # A save padded so the whole entry (s and h, plus any `extra` keys, as the server stores it)
+    # encodes to `bytes` bytes.
+    def save_of(bytes, extra = {})
       base = '{"inkSaveVersion":10,"flows":{},"pad":""}'
-      pad = bytes - base.bytesize
+      pad = bytes - ActiveSupport::JSON.encode(entry('s' => base).merge(extra)).bytesize
       %({"inkSaveVersion":10,"flows":{},"pad":"#{'x' * pad}"})
+    end
+
+    def encoded_weight(stored_entry)
+      ActiveSupport::JSON.encode(stored_entry).bytesize
     end
 
     def merge(game, incoming)
@@ -113,9 +118,19 @@ module BreakEscape
       end
     end
 
-    test 'at does not count against the caps' do
+    test 'at counts against the caps' do
+      refuses({ 'ms_chen' => entry('s' => save_of(PER_ENTRY + 1, 'at' => 1), 'at' => 1) },
+              'one byte over the cap once at is counted')
       game = new_game
-      assert_equal [], merge(game, 'ms_chen' => entry('s' => save_of(PER_ENTRY), 'at' => 1))
+      assert_equal [], merge(game, 'ms_chen' => entry('s' => save_of(PER_ENTRY, 'at' => 1), 'at' => 1))
+    end
+
+    test 'ordinary text just under the per-entry cap, with no < > or &, is accepted as sent' do
+      game = new_game
+      s = save_of(PER_ENTRY - 1, 'k' => 'start', 'at' => 1_700_000_000_000).sub('x' * 13, 'Hello there. ')
+      assert_operator s.bytesize, :<, PER_ENTRY
+      assert_equal [], merge(game, 'ms_chen' => entry('s' => s, 'k' => 'start', 'at' => 1_700_000_000_000))
+      assert_equal s, stored(game)['ms_chen']['s']
     end
 
     # ---- deletes ----------------------------------------------------------
@@ -141,7 +156,7 @@ module BreakEscape
       # Fill to just under the total with entries of the per-entry size.
       ids = (1..9).map { |i| "f#{i}" }
       ids.each { |id| merge(game, id => entry('s' => save_of(PER_ENTRY))) }
-      total = stored(game).values.sum { |e| e['s'].bytesize }
+      total = stored(game).values.sum { |e| encoded_weight(e) }
       assert_operator total, :<=, TOTAL
       # Adding another would pass the total; the same batch frees z and y first.
       refused = merge(game, 'a' => entry('s' => save_of(PER_ENTRY)), 'z' => nil, 'y' => nil)
@@ -217,6 +232,70 @@ module BreakEscape
       assert_equal %w[a], stored(game).keys
     end
 
+    test 'an id named elsewhere in the scenario but not as an NPC is refused (R5)' do
+      scenario = { 'globalVariables' => { 'gv_name' => 0 },
+                   'items' => [{ 'id' => 'item_id' }],
+                   'rooms' => { 'room_id' => { 'npcs' => [{ 'id' => 'a', 'npcType' => 'person' }],
+                                               'objects' => [{ 'id' => 'obj_id', 'npcs' => [{ 'id' => 'nested_npc' }] }],
+                                               'items' => [{ 'id' => 'room_item' }],
+                                               'connections' => { 'north' => 'conn_room' } } } }
+      game = Game.new(scenario_data: scenario, player_state: {})
+      sent = %w[gv_name item_id room_id obj_id nested_npc room_item conn_room north].index_with { entry }
+      assert_equal sent.keys.sort, merge(game, sent.merge('a' => entry))
+      assert_equal %w[a], stored(game).keys
+    end
+
+    test 'repeated deltas never take the section past the count or byte caps (R5)' do
+      game = new_game
+      ids = (0..101).map { |i| format('n%03d', i) }
+      30.times do |round|
+        batch = ids.rotate(round * 7).first(40).each_with_index.to_h do |id, i|
+          [id, entry('s' => save_of(PER_ENTRY - 64), 'd' => { 'handler_trust' => [round, i] }, 'at' => (round * 100) + i)]
+        end
+        merge(game, batch)
+        all = stored(game)
+        assert_operator all.size, :<=, 100, "round #{round}: count"
+        bytes = all.values.sum { |e| e['s'].bytesize + (e['d'] ? JSON.generate(e['d']).bytesize : 0) }
+        assert_operator bytes, :<=, TOTAL, "round #{round}: bytes"
+      end
+    end
+
+    # R5 M1 (failing until fixed): the caps count raw bytes of s, but player_state is written (and
+    # sent at bootstrap) through ActiveSupport::JSON, which writes each < > & as \u003c (6 bytes)
+    # and each " or \ as 2. An s full of < therefore stored about 6x the 256 KB cap. R5 fix: entries
+    # are weighed encoded, so the section stays within the total plus its id keys and braces.
+    test 'JSON escaping cannot take the stored section far past the byte cap (R5)' do
+      game = new_game
+      lt = %({"inkSaveVersion":10,"flows":{},"p":"#{'<' * (PER_ENTRY - 40)}"})
+      assert_operator lt.bytesize, :<=, PER_ENTRY
+      merge(game, (1..(TOTAL / PER_ENTRY)).to_h { |i| [format('t%02d', i), entry('s' => lt, 'at' => i)] })
+      encoded = ActiveSupport::JSON.encode(stored(game) || {}).bytesize
+      assert_operator encoded, :<=, TOTAL + 1.kilobyte, 'encoded npcStoryStates bytes'
+    end
+
+    # R6: a real ink save (lab_scanning instructor.json after 400 random choices, inklecate output
+    # run in the vendored inkjs; the largest of 32 compiled stories measured) is accepted as sent,
+    # and its stored form is well inside the per-entry cap. Real saves measured 1.13-1.23x raw once
+    # encoded (quote escaping) and none held < > &, so the encoded caps leave them headroom.
+    REAL_SAVE = File.read(File.expand_path('../../fixtures/files/npc_story_states/lab_scanning_instructor_400_turns.json',
+                                           __dir__)).freeze
+
+    test 'a real ink save is accepted byte for byte, with room under the cap (R6)' do
+      game = new_game
+      sent = entry('s' => REAL_SAVE, 'k' => 'start', 'c' => 'scanning_hub', 'at' => 1_766_300_000_000)
+      assert_equal [], merge(game, 'ms_chen' => sent)
+      assert_equal sent, stored(game)['ms_chen']
+      assert_operator encoded_weight(sent), :<, PER_ENTRY / 3
+      assert_operator encoded_weight(sent), :<=, (REAL_SAVE.bytesize * 1.25).ceil
+    end
+
+    test 'thirty-six of the largest real saves fit the total cap together (R6)' do
+      game = new_game(npcs: NPC_IDS + (1..36).map { |i| format('r%02d', i) })
+      batch = (1..36).to_h { |i| [format('r%02d', i), entry('s' => REAL_SAVE, 'at' => 1_766_300_000_000 + i)] }
+      assert_equal [], merge(game, batch)
+      assert_equal 36, stored(game).size
+    end
+
     test 'a stored entry whose id is no longer an NPC in the scenario is dropped on merge' do
       game = new_game({ 'npcStoryStates' => { 'renamed_npc' => entry, 'a' => entry } }, npcs: %w[a b])
       assert_equal [], merge(game, 'b' => entry)
@@ -224,7 +303,7 @@ module BreakEscape
     end
 
     test 'an orphan is dropped before the caps, so it cannot push out the newest settle' do
-      per = save_of(PER_ENTRY)
+      per = save_of(PER_ENTRY - 20)
       fit = TOTAL / PER_ENTRY
       live = (1..(fit - 1)).map { |i| format('t%02d', i) }
       stored_before = live.each_with_index.to_h { |id, i| [id, entry('s' => per, 'at' => 100 + i)] }
@@ -272,7 +351,7 @@ module BreakEscape
     test 's exactly at the cap is kept' do
       game = new_game
       assert_equal [], merge(game, 'ms_chen' => entry('s' => save_of(PER_ENTRY)))
-      assert_equal PER_ENTRY, stored(game)['ms_chen']['s'].bytesize
+      assert_equal PER_ENTRY, encoded_weight(stored(game)['ms_chen'])
     end
 
     test 's that is not a usable ink save is refused' do
@@ -426,11 +505,10 @@ module BreakEscape
     test 'the per-entry cap counts d in bytes, not characters' do
       pair = ['é' * 100, 'é' * 100]
       d = { 'victoria_influence' => pair }
-      weight = d.to_json.bytesize
-      s = save_of(PER_ENTRY - weight + 1)
+      s = save_of(PER_ENTRY + 1, 'd' => d)
       refuses({ 'ms_chen' => entry('s' => s, 'd' => d) }, 'one byte over')
       game = new_game
-      assert_equal [], merge(game, 'ms_chen' => entry('s' => save_of(PER_ENTRY - weight), 'd' => d))
+      assert_equal [], merge(game, 'ms_chen' => entry('s' => save_of(PER_ENTRY, 'd' => d), 'd' => d))
     end
 
     test 'over 100 ids the oldest by at is dropped, so the newest settle lands' do
@@ -469,19 +547,19 @@ module BreakEscape
 
     test 'the total cap drops the oldest entries by at and keeps the newest' do
       game = new_game
-      per = save_of(PER_ENTRY)
+      per = save_of(PER_ENTRY - 20)
       ids = (1..12).map { |i| format('t%02d', i) }
       # t01 is the oldest, so id order (the old rule) and at order pick different entries
       refused = merge(game, ids.each_with_index.to_h { |id, i| [id, entry('s' => per, 'at' => 100 + i)] })
       fit = TOTAL / PER_ENTRY
       assert_equal ids.last(fit), stored(game).keys.sort
       assert_equal ids.first(ids.size - fit), refused.sort
-      total = stored(game).values.sum { |e| e['s'].bytesize }
+      total = stored(game).values.sum { |e| encoded_weight(e) }
       assert_operator total, :<=, TOTAL
     end
 
     test 'the total cap drops stored entries too, not only the ones in the batch' do
-      per = save_of(PER_ENTRY)
+      per = save_of(PER_ENTRY - 20)
       fit = TOTAL / PER_ENTRY
       ids = (1..fit).map { |i| format('t%02d', i) }
       game = new_game
@@ -494,14 +572,13 @@ module BreakEscape
     test 'the total cap counts d' do
       game = new_game
       d = { 'victoria_influence' => ['x' * 200, 'y' * 200] }
-      weight = d.to_json.bytesize
-      count = TOTAL / (PER_ENTRY)
+      count = TOTAL / PER_ENTRY
       ids = (1..count).map { |i| format('t%02d', i) }
-      merge(game, ids.each_with_index.to_h { |id, i| [id, entry('s' => save_of(PER_ENTRY - weight), 'd' => d, 'at' => 10 + i)] })
+      merge(game, ids.each_with_index.to_h { |id, i| [id, entry('s' => save_of(PER_ENTRY, 'd' => d, 'at' => 10), 'd' => d, 'at' => 10 + i)] })
       assert_equal count, stored(game).size
-      assert_equal [], merge(game, 'zz' => entry('s' => save_of(60), 'at' => 50))
-      slack = TOTAL - stored(game).values.sum { |e| e['s'].bytesize + (e['d'] ? e['d'].to_json.bytesize : 0) }
-      refuses({ 'yy' => entry('s' => save_of(slack + 1), 'at' => 1) }, 'one byte over the total (yy is the oldest)',
+      assert_equal [], merge(game, 'zz' => entry('s' => save_of(200, 'at' => 50), 'at' => 50))
+      slack = TOTAL - stored(game).values.sum { |e| encoded_weight(e) }
+      refuses({ 'yy' => entry('s' => save_of(slack + 1, 'at' => 1), 'at' => 1) }, 'one byte over the total (yy is the oldest)',
               id: 'yy', game: game)
     end
 
