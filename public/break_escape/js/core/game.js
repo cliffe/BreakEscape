@@ -3511,7 +3511,8 @@ if (typeof window !== 'undefined') {
         busy: () => tapWalkBusy(),
         minigameOpen: () => !!window.MinigameFramework?.currentMinigame,
         serial: () => getMoveSerial(),
-        walkingTo: (x, y) => isWalkingTo(x, y)
+        walkingTo: (x, y) => isWalkingTo(x, y),
+        disabled: () => window.__doorWalkInOff === true   // only window.__test.doors.walkIn(false) sets it
     });
     window.doorWalkBegin = (door) => doorWalkIn.begin(door);
     window.doorWalkOpened = (door) => doorWalkIn.opened(door);

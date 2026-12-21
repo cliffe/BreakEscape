@@ -36,6 +36,7 @@ export const FIRST_MINIGAME_MS = 1000; // a minigame the tap itself opens shows 
  * @param {function(): boolean} [deps.minigameOpen]
  * @param {function(): number} [deps.serial] - the player's move-request counter
  * @param {function(number, number): boolean} [deps.walkingTo]
+ * @param {function(): boolean} [deps.disabled] - the test bridge has switched the walk-in off (begin() then does nothing)
  * @param {function(): number} [deps.now]
  * @param {function(function, number): *} [deps.every] - setInterval
  * @param {function(*): void} [deps.stop] - clearInterval
@@ -91,7 +92,7 @@ export function createDoorWalkIn(deps) {
         /** The player's tap or E press on this ordinary door, in reach. */
         begin(door) {
             drop();
-            if (!door) return;
+            if (!door || deps.disabled?.()) return;
             const p = { door, ref: serial(), t: now(), sawMinigame: false, closedAt: null, timer: null };
             pending = p;
             p.timer = every(() => watch(p), WATCH_MS);

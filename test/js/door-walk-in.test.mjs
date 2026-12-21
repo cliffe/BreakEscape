@@ -59,6 +59,7 @@ function world({ direction = 'north', player, locked = false, loaded = true } = 
     window.rooms = loaded ? { a: {}, b: {} } : { a: {} };
     window.loadRoom = async (r) => { window.rooms[r] = {}; };
     window.DISABLE_LOCKS = false;
+    window.__doorWalkInOff = false;
     window.roomPositions = {};
     window.gameScenario = { rooms: {} };
     window.doorGates = null;
@@ -77,7 +78,8 @@ function world({ direction = 'north', player, locked = false, loaded = true } = 
         busy: () => s.busy,
         minigameOpen: () => s.minigame,
         serial: () => s.serial,
-        walkingTo: () => s.walking
+        walkingTo: () => s.walking,
+        disabled: () => window.__doorWalkInOff === true
     });
     window.doorWalkBegin = (d) => glue.begin(d);
     window.doorWalkOpened = (d) => glue.opened(d);
@@ -380,6 +382,23 @@ test('a tap made in the tick right after the minigame closed cancels the walk', 
     s.minigame = false; s.serial++;                           // closes, and he taps at once, before the next tick
     await tick(walkIn.WATCH_MS * 3);
     assert.deepEqual(s.moves, []);
+});
+
+// ---- the test bridge's switch (window.__test.doors.walkIn) ------------------------------------------------
+
+test('with the walk-in switched off a tap opens the door and walks nobody; switched on again it walks', async () => {
+    const s = world();
+    window.__doorWalkInOff = true;                            // __test.doors.walkIn(false)
+    await handleDoorInteraction(s.door);
+    await tick();
+    assert.equal(s.door.doorProperties.open, true);
+    assert.deepEqual(s.moves, []);
+    assert.equal(s.glue.get(), null);
+    const s2 = world();                                       // a second door; the switch is back on
+    window.__doorWalkInOff = false;                           // __test.doors.walkIn(true)
+    await handleDoorInteraction(s2.door);
+    await tick();
+    assert.equal(s2.moves.length, 1);
 });
 
 test.after(() => { Date.now = realNow; });
