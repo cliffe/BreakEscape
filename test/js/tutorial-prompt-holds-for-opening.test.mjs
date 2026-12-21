@@ -49,7 +49,7 @@ function reset() {
     window.MinigameFramework = { currentMinigame: null };
     window.missionBriefPending = false;
     window.breakEscapeSessionOverlayShowing = false;
-    window.npcManager = { hasPendingOpeningConversation: () => false };
+    window.npcManager = { hasPendingOpeningConversation: () => false, scriptedConversationActive: () => false, _scriptedCallQueue: [] };
 }
 
 test('openingScreenUp: a minigame, a pending brief, a queued opening chat or the resume overlay', () => {
@@ -75,7 +75,7 @@ test('openingScreenUp: a minigame, a pending brief, a queued opening chat or the
 test('opens on time when nothing is up', async () => {
     reset();
     const tm = new TutorialManager();
-    const answer = tm.showTutorialPrompt({ delayMs: 20, isBlocked: () => openingScreenUp(window), ...FAST });
+    const answer = tm.showTutorialPrompt({ delayMs: 20, isBlocked: (capped) => openingScreenUp(window, { ignoreFlags: capped }), ...FAST });
     assert.equal(tm.isPromptOpen(), true);
     assert.equal(tm.isPromptShowing(), false, 'not on screen during the delay');
     await sleep(30);
@@ -91,7 +91,7 @@ test('waits while a cutscene is up, opens after it closes', async () => {
     reset();
     window.MinigameFramework.currentMinigame = { _sceneType: 'person-chat' };
     const tm = new TutorialManager();
-    const answer = tm.showTutorialPrompt({ delayMs: 10, isBlocked: () => openingScreenUp(window), ...FAST });
+    const answer = tm.showTutorialPrompt({ delayMs: 10, isBlocked: (capped) => openingScreenUp(window, { ignoreFlags: capped }), ...FAST });
     await sleep(60);
     assert.equal(modalUp(), false, 'held behind the cutscene');
     assert.equal(tm.isPromptOpen(), true, 'still counts as open for sight challenges during the wait');
@@ -107,7 +107,7 @@ test('a cutscene then the brief: a gap between them does not let the prompt in',
     reset();
     window.MinigameFramework.currentMinigame = { _sceneType: 'person-chat' };
     const tm = new TutorialManager();
-    const answer = tm.showTutorialPrompt({ delayMs: 5, isBlocked: () => openingScreenUp(window), pollMs: 10, clearPolls: 3 });
+    const answer = tm.showTutorialPrompt({ delayMs: 5, isBlocked: (capped) => openingScreenUp(window, { ignoreFlags: capped }), pollMs: 10, clearPolls: 3 });
     await sleep(30);
     window.MinigameFramework.currentMinigame = null;       // cutscene closes
     await sleep(15);                                        // brief not open yet: shorter than the debounce
@@ -121,17 +121,63 @@ test('a cutscene then the brief: a gap between them does not let the prompt in',
     await answer;
 });
 
-test('the cap: a stuck overlay cannot suppress the prompt for good', async () => {
+test('the cap ends flag holds, not an open minigame', async () => {
     reset();
-    window.MinigameFramework.currentMinigame = { _sceneType: 'person-chat' };
+    window.missionBriefPending = true;                     // a stuck flag
     const tm = new TutorialManager();
-    const answer = tm.showTutorialPrompt({ delayMs: 5, isBlocked: () => openingScreenUp(window), pollMs: 5, maxWaitMs: 60 });
+    const answer = tm.showTutorialPrompt({ delayMs: 5, isBlocked: (capped) => openingScreenUp(window, { ignoreFlags: capped }), pollMs: 5, maxWaitMs: 60 });
     await sleep(30);
     assert.equal(modalUp(), false, 'still held before the cap');
     await sleep(80);
-    assert.equal(modalUp(), true, 'opens once the cap has passed, overlay or not');
+    assert.equal(modalUp(), true, 'a stuck flag no longer holds once the cap has passed');
     document.getElementById('tutorial-no').click();
     assert.equal(await answer, false);
+});
+
+test('cap passed with a minigame still open: no prompt until it closes', async () => {
+    reset();
+    window.MinigameFramework.currentMinigame = { _sceneType: 'person-chat' };
+    window.missionBriefPending = true;
+    const tm = new TutorialManager();
+    const answer = tm.showTutorialPrompt({ delayMs: 5, isBlocked: (capped) => openingScreenUp(window, { ignoreFlags: capped }), pollMs: 5, maxWaitMs: 40 });
+    await sleep(120);
+    assert.equal(modalUp(), false, 'cap passed, minigame open: still held');
+    assert.equal(tm.isPromptOpen(), true);
+    window.MinigameFramework.currentMinigame = null;
+    await sleep(40);
+    assert.equal(modalUp(), true, 'opens after the minigame closes');
+    document.getElementById('tutorial-yes').click();
+    await answer;
+});
+
+test('brief closes, a follow-on chat starts then opens: the prompt waits until that chat closes', async () => {
+    reset();
+    window.MinigameFramework.currentMinigame = { _sceneType: 'notes' };   // the brief
+    const tm = new TutorialManager();
+    const answer = tm.showTutorialPrompt({ delayMs: 5, isBlocked: (capped) => openingScreenUp(window, { ignoreFlags: capped }), pollMs: 10, clearPolls: 2 });
+    await sleep(30);
+    // Brief closes; an event mapping queues a chat, which sits in its start delay (no minigame yet)
+    window.MinigameFramework.currentMinigame = null;
+    window.npcManager.scriptedConversationActive = () => true;
+    await sleep(80);                                       // longer than the debounce
+    assert.equal(modalUp(), false, 'held through the chat start delay');
+    const chat = { _sceneType: 'person-chat' };
+    window.MinigameFramework.currentMinigame = chat;        // chat opens
+    await sleep(40);
+    assert.equal(modalUp(), false, 'held behind the chat');
+    window.MinigameFramework.currentMinigame = null;        // chat closes
+    window.npcManager.scriptedConversationActive = () => false;
+    await sleep(60);
+    assert.equal(modalUp(), true, 'opens after the chat closes');
+    document.getElementById('tutorial-no').click();
+    await answer;
+});
+
+test('a queued scripted conversation holds the prompt', () => {
+    reset();
+    window.npcManager._scriptedCallQueue = [{ opening: false }];
+    assert.equal(openingScreenUp(window), true);
+    assert.equal(openingScreenUp(window, { ignoreFlags: true }), false, 'the cap lifts the queue hold');
 });
 
 test('no isBlocked: behaves as before (delay only)', async () => {
@@ -148,5 +194,5 @@ test('no isBlocked: behaves as before (delay only)', async () => {
 test('game.js passes the detector to the prompt', () => {
     const src = readFileSync(join(js, 'core/game.js'), 'utf8');
     assert.match(src, /import \{[^}]*openingScreenUp[^}]*\} from '\.\.\/systems\/tutorial-manager\.js'/);
-    assert.match(src, /showTutorialPrompt\(\{ delayMs: 1000, isBlocked: \(\) => openingScreenUp\(\) \}\)/);
+    assert.match(src, /showTutorialPrompt\(\{ delayMs: 1000, isBlocked: \(capped\) => openingScreenUp\(window, \{ ignoreFlags: capped \}\) \}\)/);
 });

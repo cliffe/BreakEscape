@@ -3132,7 +3132,7 @@ async function checkAndShowTutorial() {
     // the opening cutscene, title screen and Mission Brief have closed (openingScreenUp). The
     // prompt counts as open from now, so sight challenges hold through the wait too
     // (npc-sight-challenge.js).
-    const wantsTutorial = await tutorialManager.showTutorialPrompt({ delayMs: 1000, isBlocked: () => openingScreenUp() });
+    const wantsTutorial = await tutorialManager.showTutorialPrompt({ delayMs: 1000, isBlocked: (capped) => openingScreenUp(window, { ignoreFlags: capped }) });
 
     if (wantsTutorial) {
         // Start the tutorial

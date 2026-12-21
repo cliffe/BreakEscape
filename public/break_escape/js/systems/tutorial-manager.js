@@ -29,25 +29,34 @@ const OTHER_DIALOG_SELECTOR = '[aria-modal="true"], .game-confirm-overlay, ' +
 
 // Holding the prompt behind the opening screens: poll this often, treat the screen as clear
 // only after it stays clear for CLEAR_POLLS polls in a row (a cutscene's close, the brief's
-// open and a follow-on chat can leave a gap of a few hundred ms), and open anyway after
-// MAX_WAIT_MS so a stuck overlay cannot suppress the tutorial for good.
+// open and a follow-on chat can leave a gap of a few hundred ms), and after MAX_WAIT_MS stop
+// waiting on the flag holds (a stuck flag cannot suppress the tutorial for good). An open
+// minigame is always waited for: the prompt would sit under it. Same cap as the brief
+// (utils/helpers.js BRIEF_MAX_WAIT_MS).
 const PROMPT_POLL_MS = 250;
 const PROMPT_CLEAR_POLLS = 2;
-const PROMPT_MAX_WAIT_MS = 5 * 60 * 1000;
+const PROMPT_MAX_WAIT_MS = 10 * 60 * 1000;
 
 /**
  * Is an opening screen up that the tutorial prompt should wait for? A minigame that is not
  * closing (the opening cutscene and any person-chat, the title screen and the Mission Brief
- * are all minigames), an opening conversation still to come (npc-manager), the brief about to
- * open (missionBriefPending), or the "Resume session?" overlay.
+ * are all minigames), or, unless ignoreFlags: the brief about to open (missionBriefPending), an
+ * opening conversation still to come, a scripted conversation starting (its 500 ms start delay
+ * has no minigame yet) or queued, or the "Resume session?" overlay.
+ * @param {Object} [opts]
+ * @param {boolean} [opts.ignoreFlags=false] check the open minigame only (the wait has hit its cap)
  */
-export function openingScreenUp(win = (typeof window !== 'undefined' ? window : null)) {
+export function openingScreenUp(win = (typeof window !== 'undefined' ? window : null), { ignoreFlags = false } = {}) {
     if (!win) return false;
     const m = win.MinigameFramework?.currentMinigame;
     if (m && !m._ending) return true;
+    if (ignoreFlags) return false;
     if (win.missionBriefPending === true || win.breakEscapeSessionOverlayShowing) return true;
     try {
-        return !!win.npcManager?.hasPendingOpeningConversation?.();
+        const npcs = win.npcManager;
+        return !!npcs?.hasPendingOpeningConversation?.()
+            || !!npcs?.scriptedConversationActive?.()
+            || (npcs?._scriptedCallQueue?.length || 0) > 0;
     } catch (e) {
         return false;
     }
@@ -226,8 +235,9 @@ export class TutorialManager {
      * @param {number} [options.delayMs=0] wait this long before showing the modal;
      *   the prompt counts as open (isPromptOpen) from the call, not from when it appears
      * @param {Function} [options.isBlocked] when the delay ends, wait until this returns false
-     *   (checked every pollMs, and clear for clearPolls polls after a block) before opening;
-     *   gives up waiting after maxWaitMs and opens anyway
+     *   (checked every pollMs, and clear for clearPolls polls after a block) before opening.
+     *   It is called with true once maxWaitMs has passed, when only a real open screen should
+     *   still hold the prompt
      */
     showTutorialPrompt({ delayMs = 0, isBlocked = null, pollMs = PROMPT_POLL_MS,
         clearPolls = PROMPT_CLEAR_POLLS, maxWaitMs = PROMPT_MAX_WAIT_MS } = {}) {
@@ -275,9 +285,9 @@ export class TutorialManager {
             let clear = 0;
             const check = () => {
                 let blocked = false;
-                try { blocked = !!isBlocked(); } catch (e) { blocked = false; }
+                try { blocked = !!isBlocked(Date.now() - started >= maxWaitMs); } catch (e) { blocked = false; }
                 if (blocked) { seenBlocked = true; clear = 0; } else clear++;
-                if ((!blocked && (!seenBlocked || clear >= clearPolls)) || Date.now() - started >= maxWaitMs) return open();
+                if (!blocked && (!seenBlocked || clear >= clearPolls)) return open();
                 setTimeout(check, pollMs);
             };
             check();
