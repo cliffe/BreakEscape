@@ -682,7 +682,7 @@ export class OsintBrowserMinigame extends SocialOverlayScene {
             for (const e of entries) {
                 tracker.visible(e.target.getAttribute('data-feed-fact'), feedPostInView(e));
             }
-        }, { root: this.main, threshold: Array.from({ length: 21 }, (_, i) => i / 20) }); // fine steps: a tall post's visible height crosses half the area between the ratio marks
+        }, { root: this.main, threshold: Array.from({ length: 21 }, (_, i) => i / 20) }); // 0.05 steps: coarse, about 5% of the post. A tall post's half-the-area test only re-runs when the ratio crosses a step, so it can lag by that much (a post over about 20x the area never reaches the first step while half-covering)
         for (const el of posts) this._feedObserver.observe(el);
         if (!this._feedTimer) this._feedTimer = setInterval(() => this._feedTracker().tick(this._feedReadActive()), 250);
     }
