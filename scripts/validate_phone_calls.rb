@@ -203,6 +203,35 @@ module ValidatePhoneCalls
     out
   end
 
+  # True when `node` diverts to `home` on some path that has not passed an #exit_conversation tag
+  # first. Content is read in order; an exit tag covers what follows it in its own container and the
+  # containers nested after it, never a sibling branch (a choice's c-0 does not exit c-1).
+  def diverts_home_without_exit?(node, home, exited = false)
+    case node
+    when Array
+      node.each_with_index do |n, i|
+        if n.is_a?(String) && n.strip == '^exit_conversation' && node[i - 1] == '#'
+          exited = true
+        elsif diverts_home_without_exit?(n, home, exited)
+          return true
+        end
+      end
+      false
+    when Hash
+      node.any? do |key, value|
+        if DIVERT_KEYS.include?(key)
+          !exited && value.is_a?(String) && !value.start_with?('.') && !node['var'] && knot_name(value) == home
+        elsif value.is_a?(Array) || value.is_a?(Hash)
+          diverts_home_without_exit?(value, home, exited)
+        else
+          false
+        end
+      end
+    else
+      false
+    end
+  end
+
   # The knots reachable from `starts`, never entering `home` (nil: no stop). Mirrors
   # TtsLineExtractor.reachable_knots.
   def reachable_knots(named, starts, home)
@@ -562,8 +591,8 @@ module ValidatePhoneCalls
         warn.call("knot \"#{k}\" is in the call and also reachable from the home knot \"#{home}\": the thread and the call share it, and the call voices it (plan 3.5)") if reach_home.include?(k) && k != home
       end
       (call_set - fns).each do |k|
-        if divert_targets(named[k]).any? { |t| knot_name(t) == home }
-          warn.call("call knot \"#{k}\" diverts to the home knot \"#{home}\": the text thread's lines would run inside the call; end with #exit_conversation and -> DONE (plan 3.5)")
+        if diverts_home_without_exit?(named[k], home)
+          warn.call("call knot \"#{k}\" diverts to the home knot \"#{home}\" without #exit_conversation first: the text thread's lines would run inside the call, so the call hangs up there; end with #exit_conversation and -> DONE (plan 3.5)")
         end
       end
     end

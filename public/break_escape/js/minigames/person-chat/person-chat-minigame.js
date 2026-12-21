@@ -914,6 +914,13 @@ export class PersonChatMinigame extends MinigameScene {
                     this._flushPendingReply();
                     npcConversationStateManager.saveNPCState(this.npcId, this.inkEngine.story);
                     this._settle();
+                    // A one-shot scene (restartOnRetalk:false) whose spent tags included an exit has
+                    // nothing more to say: close, rather than show the end message
+                    if (this.npc?.restartOnRetalk === false && result.tags.some(isExitTag)) {
+                        console.log('🚪 Spent reopen carried #exit_conversation - closing minigame');
+                        this.complete(true);
+                        return;
+                    }
                 }
                 if (spentOnReopen && resumedStoryHadOnlyTheEnd({ isReopen, result, restartOnRetalk: this.npc?.restartOnRetalk }) &&
                     this.conversation.restartAfterEnd()) {
@@ -1936,9 +1943,8 @@ export class PersonChatMinigame extends MinigameScene {
                         npcConversationStateManager.saveNPCState(this.npcId, this.inkEngine.story);
                         this._settle({ sync: true });
                     }
-                    this.scheduleDialogueAdvance(() => {
-                        this.complete(true);
-                    }, 1000);
+                    // Nothing on screen to read, so no hold (and no click-through wait on an empty chat)
+                    this.complete(true);
                     return;
                 }
                 // If there IS text alongside the exit tag, fall through to display it.
