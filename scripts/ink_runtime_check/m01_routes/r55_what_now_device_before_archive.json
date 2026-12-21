@@ -3,15 +3,15 @@
   {"note": "R55 (R7, PX 10b-5): a player who KOs Derek and uses the device before reading the archive is pointed back to the archive, not told to report (no report option yet). After the reveal, the report hint and option return."},
   {"set": {"player_launched_attack": true}},
   {"talk": "phone", "knot": "general_advice", "picks": ["What now?"]},
-  {"said": ["It's done. The report needs the full picture first: read the ENTROPY archive in the server room."],
+  {"said": ["It's done, but you can't report yet. Read the ENTROPY archive in the server room first."],
    "notSaid": ["It's done. Report Operation Shatter first.", "[choice] I discovered what ENTROPY is planning - Operation Shatter"]},
   {"set": {"entropy_reveal_read": true}},
   {"talk": "phone", "knot": "general_advice", "reload": true, "picks": ["What now?"]},
   {"said": ["It's done. Report Operation Shatter first.", "[choice] I discovered what ENTROPY is planning - Operation Shatter"],
-   "notSaid": ["It's done. The report needs the full picture first"]},
+   "notSaid": ["It's done, but you can't report yet."]},
   {"set": {"player_launched_attack": false, "player_aborted_attack": true, "entropy_reveal_read": false}},
   {"talk": "phone", "knot": "general_advice", "reload": true, "picks": ["What now?"]},
-  {"said": ["It's done. The report needs the full picture first: read the ENTROPY archive in the server room."],
+  {"said": ["It's done, but you can't report yet. Read the ENTROPY archive in the server room first."],
    "notSaid": ["It's done. Report Operation Shatter first."]}
  ]
 }
