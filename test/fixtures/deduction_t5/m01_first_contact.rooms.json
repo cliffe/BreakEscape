@@ -1488,10 +1488,9 @@
               "type": "suitcase",
               "locked": false,
               "keyPins": [
+                35,
                 40,
-                60,
-                30,
-                50
+                30
               ],
               "contents": [
                 {
@@ -1559,7 +1558,7 @@
               ],
               "lockType": "key",
               "takeable": false,
-              "difficulty": "medium",
+              "difficulty": "easy",
               "observations": "Former manager's briefcase - she left it behind when she was escorted out. No key available - would need to pick the lock.",
               "referenced": true
             },
