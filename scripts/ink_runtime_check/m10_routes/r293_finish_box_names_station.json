@@ -13,7 +13,7 @@
   { "said": ["The hatch in the sealed section isn't done."], "notSaid": ["The release console isn't done."] },
   { "set": { "flag3_submitted": true } },
   { "talk": "tesseract", "picks": [] },
-  { "said": ["Finish on the core host terminal first.", "Seattle's count hasn't started."], "notSaid": ["isn't done. Go back to it.", "HaX's drop site"] },
+  { "said": ["Finish on the core host terminal first, not the field console.", "Seattle's count hasn't started."], "notSaid": ["isn't done. Go back to it.", "HaX's drop site"] },
   { "expect": { "flag4_heard": false, "release_armed": true } },
   { "maxRun": 9 }
  ]
