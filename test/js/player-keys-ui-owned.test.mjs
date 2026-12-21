@@ -80,3 +80,77 @@ test('a focused button, input, textarea, select or contenteditable keeps Space',
     }
     assert.equal(window.__jumps, 0, 'no jump from a control');
 });
+
+// m04 R4 (M5): a player clicked a HUD button (the objectives toggle), the button kept the focus,
+// and every F after that was dropped with no sign: 175 punches on a calm Relay did nothing. A
+// focused button or link uses only Space and Enter, so the game keys go to the player; a text
+// field, select or contenteditable still keeps every key.
+test('a focused button passes F, Q, E and the walk keys to the game', () => {
+    window.MinigameFramework = undefined;
+    const calls = [];
+    window.playerCombat = { attack() { calls.push('f'); }, startBlock() { calls.push('q'); }, endBlock() {} };
+    window.tryInteractWithNearest = () => calls.push('e');
+    const b = document.getElementById('b');
+    for (const key of ['f', 'q', 'e']) {
+        const down = press('keydown', key, b);
+        assert.equal(down.defaultPrevented, true, `${key} taken by the game`);
+        press('keyup', key, b);
+    }
+    assert.deepEqual(calls, ['f', 'q', 'e']);
+    press('keydown', 'w', b);
+    assert.equal(keys.state().up, true, 'W walks with a button focused');
+    press('keyup', 'w', b);
+    assert.equal(keys.state().up, false, 'and lets go on keyup');
+    press('keydown', 'ArrowLeft', b);
+    assert.equal(keys.state().left, true, 'an arrow walks too');
+    press('keyup', 'ArrowLeft', b);
+    assert.equal(keys.state().left, false);
+});
+
+test('a focused button keeps Enter, and a key its widget already took', () => {
+    window.MinigameFramework = undefined;
+    const b = document.getElementById('b');
+    const enter = press('keydown', 'Enter', b);
+    assert.equal(enter.defaultPrevented, false, 'Enter left to the button');
+    const take = (e) => e.preventDefault();
+    b.addEventListener('keydown', take);
+    press('keydown', 'ArrowDown', b);
+    assert.equal(keys.state().down, false, 'a widget that took the arrow keeps it');
+    b.removeEventListener('keydown', take);
+    press('keyup', 'ArrowDown', b);
+});
+
+test('a text field, select or contenteditable still keeps F and the walk keys', () => {
+    window.MinigameFramework = undefined;
+    const calls = [];
+    window.playerCombat = { attack() { calls.push('f'); }, startBlock() {}, endBlock() {} };
+    for (const id of ['i', 't', 's', 'ce', 'ce-in']) {
+        const el = document.getElementById(id);
+        const f = press('keydown', 'f', el);
+        assert.equal(f.defaultPrevented, false, `${id}: F types`);
+        press('keydown', 'w', el);
+        assert.equal(keys.state().up, false, `${id}: W types, no walk`);
+        press('keyup', 'w', el);
+        press('keyup', 'f', el);
+    }
+    assert.deepEqual(calls, []);
+});
+
+// BE0 (m04 R4 M5 review ask): Tab and Escape are never game keys, so keyboard navigation and
+// closing still work from a focused HUD button, and with a minigame open.
+test('Tab and Escape are left alone from a focused button and with a minigame open', () => {
+    const b = document.getElementById('b');
+    for (const mg of [undefined, { currentMinigame: {} }]) {
+        window.MinigameFramework = mg;
+        for (const key of ['Tab', 'Escape']) {
+            for (const target of [b, document.body]) {
+                const down = press('keydown', key, target);
+                const up = press('keyup', key, target);
+                assert.equal(down.defaultPrevented, false, `${key} keydown free (minigame: ${!!mg})`);
+                assert.equal(up.defaultPrevented, false, `${key} keyup free (minigame: ${!!mg})`);
+            }
+        }
+    }
+    window.MinigameFramework = undefined;
+    assert.deepEqual(keys.state(), { up: false, down: false, left: false, right: false, space: false, shift: false });
+});
