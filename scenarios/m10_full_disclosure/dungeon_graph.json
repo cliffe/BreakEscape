@@ -357,8 +357,8 @@
       "optional": false
     },
     {
-      "id": "field_console_server_hall",
-      "label": "Field Console (Server Hall)",
+      "id": "field_console_kali",
+      "label": "Field Console (Kali)",
       "kind": "vm",
       "optional": false
     },
@@ -891,7 +891,7 @@
     },
     {
       "from": "server_hall",
-      "to": "field_console_server_hall",
+      "to": "field_console_kali",
       "soft": false
     },
     {

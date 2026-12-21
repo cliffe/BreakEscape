@@ -149,7 +149,7 @@ Guard: Keep away from that locker.
 Guard: You're on every screen in this room. You know that?
 + [Then you've seen where I'm going.]
     ~ grd_duty_b_ok = true
-    Guard: Core. "Do not detain." Fine. I was never here.
+    Guard: Core. "Do not detain." Fine. Didn't see a thing.
     ~ grd_quiet = true
     #exit_conversation
     -> passed

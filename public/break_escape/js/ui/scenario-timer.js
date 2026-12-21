@@ -227,6 +227,47 @@ class ScenarioTimerUI {
   }
 
   /**
+   * Whether a timer is a pending visible clock: not fired or cancelled, showing a countdown, started
+   * (a startOnGlobal timer is dormant until its trigger) and its condition passing.
+   * @private
+   * @param {Object} timer
+   * @returns {boolean}
+   */
+  _isPendingVisible(timer) {
+    // Skip if already fired or cancelled (here, or in the dispatcher: after a reload
+    // it restores the timers that fired before it, which this widget never saw)
+    if (this.firedTimers.has(timer.id) || window.scenarioTimerDispatcher?.isDone?.(timer.id)) {
+      return false;
+    }
+
+    // Skip if not configured to show countdown
+    if (!timer.showCountdown) {
+      return false;
+    }
+
+    // Skip if this is a startOnGlobal timer that has not started yet (still dormant).
+    // Without this, a deferred visible timer would leak its countdown from mission start.
+    if (timer.startOnGlobal && this._getTimerStartTime(timer) === null) {
+      return false;
+    }
+
+    // Skip if condition doesn't pass (evaluate condition string against globalVars)
+    if (timer.condition) {
+      try {
+        const globalVars = window.gameState?.globalVariables || {};
+        const conditionResult = this._evaluateCondition(timer.condition, globalVars);
+        if (!conditionResult) {
+          return false;
+        }
+      } catch (error) {
+        console.warn(`⚠️ Failed to evaluate condition for timer ${timer.id}: ${error.message}`);
+        return false;
+      }
+    }
+    return true;
+  }
+
+  /**
    * Pending visible timers, at most `limit`. With `limit` 1 (the default HUD) this is the
    * first in list order, as it always was. With 2, soonest first. A timer whose label matches
    * one already listed is skipped, so staged timers of one thing (sis01's "Patient
@@ -238,37 +279,7 @@ class ScenarioTimerUI {
   _getPendingTimers(limit = 2) {
     const pending = [];
     for (const timer of this.timers) {
-      // Skip if already fired or cancelled (here, or in the dispatcher: after a reload
-      // it restores the timers that fired before it, which this widget never saw)
-      if (this.firedTimers.has(timer.id) || window.scenarioTimerDispatcher?.isDone?.(timer.id)) {
-        continue;
-      }
-      
-      // Skip if not configured to show countdown
-      if (!timer.showCountdown) {
-        continue;
-      }
-
-      // Skip if this is a startOnGlobal timer that has not started yet (still dormant).
-      // Without this, a deferred visible timer would leak its countdown from mission start.
-      if (timer.startOnGlobal && this._getTimerStartTime(timer) === null) {
-        continue;
-      }
-
-      // Skip if condition doesn't pass (evaluate condition string against globalVars)
-      if (timer.condition) {
-        try {
-          const globalVars = window.gameState?.globalVariables || {};
-          const conditionResult = this._evaluateCondition(timer.condition, globalVars);
-          if (!conditionResult) {
-            continue;
-          }
-        } catch (error) {
-          console.warn(`⚠️ Failed to evaluate condition for timer ${timer.id}: ${error.message}`);
-          continue;
-        }
-      }
-      
+      if (!this._isPendingVisible(timer)) continue;
       pending.push(timer);
       // One clock (the default): stop at the first pending visible timer in list order,
       // exactly as the HUD did before two clocks existed (no sorting, no label collapse).
@@ -286,6 +297,41 @@ class ScenarioTimerUI {
       if (out.length >= limit) break;
     }
     return out;
+  }
+
+  /**
+   * True while a visible clock that opted in with "holdToasts": true is counting down. The objectives
+   * manager holds its task and unlock toasts meanwhile (m02's ward clocks). Every pending timer is
+   * checked, not just the one the HUD shows first.
+   * @returns {boolean}
+   */
+  hasToastHoldingClock() {
+    try {
+      return this.timers.some((timer) => timer.holdToasts === true && this._isPendingVisible(timer));
+    } catch (e) {
+      return false;
+    }
+  }
+
+  /**
+   * Tell the objectives manager when the last holding clock ends, so the held toasts are looked at
+   * now and not at its next 1 s poll, and so it can drop them when the clock ran out. Called every tick.
+   * `failed`: a holding clock fired (it was not cancelled and its condition did not simply go false).
+   * @private
+   */
+  _watchToastClock() {
+    const now = new Set();
+    try {
+      for (const timer of this.timers) {
+        if (timer.holdToasts === true && this._isPendingVisible(timer)) now.add(timer.id);
+      }
+    } catch (e) { return; }
+    const before = this._holdingIds || new Set();
+    this._holdingIds = now;
+    if (!before.size || now.size) return;
+    const cancelled = window.scenarioTimerDispatcher?._cancelledTimers;
+    const failed = [...before].some((id) => this.firedTimers.has(id) && !cancelled?.has?.(id));
+    try { window.objectivesManager?.onToastClockEnd?.({ failed }); } catch (e) { console.warn(`⚠️ toast clock end: ${e.message}`); }
   }
 
   /**
@@ -376,6 +422,7 @@ class ScenarioTimerUI {
    * @private
    */
   _tick() {
+    this._watchToastClock();
     const pending = this._getPendingTimers(this.maxClocks);
     
     if (pending.length === 0) {

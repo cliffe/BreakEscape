@@ -10,7 +10,7 @@
 // Run with: node test/js/network-view-panels-same.test.mjs
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync, existsSync } from 'node:fs';
+import { readFileSync, existsSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { FIXTURE_DIR, VARIANTS, snapshotVariant, unchangedCases, snapshotUnchanged, fixtureNames, loadFixture } from './support/network-view-harness.mjs';
 
@@ -44,4 +44,13 @@ test('unchanged scenarios: each recorded network view draws as saved', async () 
     for (const c of cases) {
         assert.equal(await snapshotUnchanged(c), read(join(UNCHANGED, `${c.key}.html`)), c.key);
     }
+});
+
+// A recapture that adds or drops steps renumbers a fixture's network steps, so a snapshot is renamed
+// (core_eh_lodge.29-* became .27-* when cut 3 removed the front-desk PC's sign-in). The test above
+// fails on the missing new name; this one fails on the old file left behind.
+test('unchanged scenarios: every saved snapshot belongs to a recorded network view', () => {
+    const keys = new Set(unchangedCases().map(c => `${c.key}.html`));
+    const orphans = readdirSync(UNCHANGED).filter(f => f.endsWith('.html') && !keys.has(f));
+    assert.deepEqual(orphans, [], 'snapshots with no matching GET network step in test/fixtures/files/ops_unchanged/');
 });

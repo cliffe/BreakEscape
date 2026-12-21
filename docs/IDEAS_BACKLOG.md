@@ -673,15 +673,19 @@ Live proof of the hint hold (tmp/handover/eh/toasthold/proof1/REPORT.md, minor 1
 ## Crack toast busy answer is held behind the screen it describes (EH1, 21 Dec)
 `keyring.js:611-618 openCracker` answers a press over an open minigame, menu or chat with an `'info'` toast (`CRACKER_BUSY_TEXT`), which is held while that screen is open and shows only after it closes. It also misses the workstation popups (`laptop-popup`, `lab-popup`) and the confirm overlay, so a press over CyberChef opens the cracker over it. Fix as the post toast's `postOpenBlocked` (friendface-phone.js) does: the same busy set, a `'warning'`, and silence under the confirm and ending overlays. Size S.
 
-## Key lock opens in pick mode first when the player holds a lockpick (EH1, PR #420 proof 2; predates #420)
-On a key lock, a player who carries a lockpick gets the lock pad in pick mode, not the key choice, so the key has to be picked from the pad afterwards. Seen in proof 2 of PR #420; the behaviour is older than that PR. Consider opening on the key when the inventory holds a key that fits, and leaving pick mode as the first view only when none does. Size S.
+## CLOSED: Key lock opens in pick mode first when the player holds a lockpick (EH1, PR #420 proof 2; predates #420)
+Not a bug. Every key path carries the lock's derived pins (container contents, NPC `itemsHeld`, flag rewards, network deltas, bootstrap inventory, dropped keys), so a key that fits is offered first. PR #420 proof 2 used wrong keys (Gwen's keys on the tablet case and Menon's flight case), so pick mode first was correct there. Server-side tests for the container and NPC paths are in games_controller_test.rb (EH2, eh/key-first-lock). Original report: on a key lock, a player who carries a lockpick gets the lock pad in pick mode, not the key choice. Size S.
 
 Friction for a key holder: yes, a little. A player with the right key and a lockpick sees the pick view first and needs one extra tap to switch to the key. A player with a key and no lockpick is not affected.
 
-## Lodge bags open straight in pick mode when the player holds only keys that fit nothing (EH1, PR #420 Opus server review N6)
-With only keys that fit nothing (for example eh_lodge with only Gwen's keys), the lodge bags open straight in pick mode, as if the player had no key at all. The player gets no sign that a key was tried and refused. Consider a short "none of your keys fit" line before pick mode, shown only once the player has tried a key. It must not say which key would fit. Size S.
+## DONE on eh/key-first-lock: Lodge bags open straight in pick mode when the player holds only keys that fit nothing (EH1, PR #420 Opus server review N6)
+With only keys that fit nothing (for example eh_lodge with only Gwen's keys), the lodge bags open straight in pick mode, as if the player had no key at all. The player gets no sign that a key was tried and refused. Done on eh/key-first-lock (EH2): the pad shows "None of your keys fit this lock." when pick mode opens because no held key fits. It names no key. Size S.
 
 Friction for a key holder: none for a player who holds the right key, because that key is offered as normal. It costs the player with only wrong keys: no sign that their keys were tried.
+
+## Validator: two key-pin gaps that would make the "none of your keys fit" note false (EH2, key-first REVIEW_R1 m2)
+DONE on eh/validator-key-pins: `check_cutless_key_fit` now warns on both (a) and (b), with tests in `test/unit/validate_cutless_key_fit_test.rb`; a sweep of all 331 scenarios gives no hits.
+No current scenario triggers either. (a) A cutless key that opens two key locks with different authored `keyPins` takes the first set only (`key_pins_for_client.rb:122`), so on the second lock the right key reads as no fit; `scripts/validate_scenario.rb` reports it only as INFO (~3198-3202), raise it to WARNING. (b) A key authored with snake-case `key_pins` only is skipped by the server and ignored by the client (`lockpick-catch.js:214-217`); have the validator flag `key_pins` on a key. Validator-only, no server change. Size S.
 
 ## Post toast Open: a buttonless repeat post toast stays buttonless (EH1, post-toast delta review R2 m2; accepted limit)
 A post toast raised twice for the same poster and text inside one chat can be held with no button. The second, buttoned copy is swallowed as a duplicate of the first, and the held copy is never upgraded. The build took review option (b): no upgrade map, and one test (`toast-action.test.mjs`, "accepted limit") pins the swallowed copy. The review's note: it needs two posts from the same poster inside one chat, before the player has any phone, so it is rare. Size S.

@@ -143,13 +143,33 @@ test('blackout text: the hunt line needs Relay not defeated; a defeated Relay ge
     assert.equal(r5.length, 2);
     assert.ok(r5.every(m => /^m04 R5 n3: /.test(m._comment || '') && m.eventPattern === 'global_variable_changed:dee_freed'));
     // R6 (21 Dec) appended the two relay_hunting twins: alarm after the mechanism, and both true at load.
-    const r6 = after.slice(44);
+    const r6 = after.slice(44, 46);
     assert.equal(r6.length, 2);
     assert.deepEqual(r6.map(m => m.eventPattern), ['global_variable_changed:cell_alert_1', 'room_entered']);
     assert.ok(r6.every(m => /^m04 R6 hunt twin: /.test(m._comment || '') && m.setGlobal.relay_hunting === true && m.onceOnly === true));
     assert.ok(r6.every(m => /relay_hunting !== true/.test(m.condition) && /operative_relay_defeated !== true/.test(m.condition) && /relay_calmed !== true/.test(m.condition)));
+    // R7 (PX #488): the alarm twin skips the alarm Relay raises herself by turning hostile in front of the player.
+    assert.match(r6[0].condition, /globalVars.relay_engaged !== true/);
+    // R7 (21 Dec): each twin texts the hunt cue; the hunter's reveal moved here from the bay Relay (lazily registered).
+    assert.ok(r6.every(m => m.sendTimedMessage && /Relay's out of Hall 2/.test(m.sendTimedMessage.message) && m.sendTimedMessage.skipIfGlobal === 'attack_prevented'));
+    const r7 = after.slice(46);
+    assert.equal(r7.length, 1);
+    assert.equal(r7[0].eventPattern, 'global_variable_changed:relay_hunting');
+    assert.equal(r7[0].onceOnly, true);
+    assert.deepEqual(r7[0].actions, [{ type: 'reveal_hostiles', npcs: ['relay_hunter'] }]);
     assert.ok(r2.every(m => /^m04 PX R2 /.test(m._comment || '')));
     assert.equal(r2[1].setGlobal.plant_reader_tried, true);
     assert.ok(down.sendTimedMessage.message.split(/\s+/).length <= 30);
     assert.equal(down.setGlobal.blackout_on, true);
+});
+
+test('R7: the bay Relay no longer reveals the hunter; she hides on relay_hunting, also when Hall 2 loads after the hunt began', () => {
+    const bay = findAll(SC.rooms, n => n.id === 'operative_relay' && n.eventMappings)[0];
+    const s104 = bay.eventMappings.find(m => m.eventPattern === 'global_variable_changed:attack_mechanism_known');
+    assert.equal(s104.setVisible, false);
+    assert.ok(!JSON.stringify(s104).includes('reveal_hostiles'));
+    const tail = bay.eventMappings.slice(-2);
+    assert.deepEqual(tail.map(m => m.eventPattern), ['global_variable_changed:relay_hunting', 'room_entered']);
+    assert.ok(tail.every(m => /^m04 R7: /.test(m._comment) && m.setVisible === false && m.onceOnly === true));
+    assert.equal(tail[1].condition, 'globalVars.relay_hunting === true');
 });

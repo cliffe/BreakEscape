@@ -6271,6 +6271,11 @@
     "agent_0x99"
    ]
   },
+  "test_key_first_lock": {
+   "fightDifficulty": "story",
+   "hostile": {},
+   "defaultNpcs": []
+  },
   "test_ko_countdown": {
    "fightDifficulty": "story",
    "hostile": {},
