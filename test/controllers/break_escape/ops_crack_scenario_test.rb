@@ -77,6 +77,12 @@ module BreakEscape
       fresh.earned_fact_ids
     end
 
+    # What the OSINT browser's read tracker sends once a post has been on screen: the global, through the real route.
+    def read_feed_post(fact)
+      put game_path('sync_state'), params: { globalVariables: { "se_feed_read_#{fact}" => true } }, as: :json
+      assert_response :success, response.body
+    end
+
     # ---- the scenario's shape --------------------------------------------------------------
 
     test 'the validator reports no error, and the only warning is the grant_fact stand-in notice' do
@@ -146,6 +152,26 @@ module BreakEscape
 
     # ---- the beats --------------------------------------------------------------------------
 
+    # HOSTILE: the client forges the read globals BEFORE the post is served. Through the real routes, nothing is earned.
+    test 'forged se_feed_read_ and se_intel_ globals before the serve earn nothing: no chip, no crack, no lure credit' do
+      travel_to T0 do
+        build
+        plant_office
+        container('shared_drive', foothold: OFFICE)
+        take_from_share('dana_file', 'dana_record.dat')
+        assert_equal 'ready', row('dana_hash')['status']
+
+        put game_path('sync_state'), params: { globalVariables: { 'se_feed_read_dana_town' => true, 'se_intel_dana_town' => true } }, as: :json
+        assert_response :success, response.body
+        assert_equal true, state['globalVariables']['se_feed_read_dana_town'], 'stored, but earns nothing'
+
+        refute_includes earned, 'dana_town'
+        assert_not_includes Array(keyring['crackFacts']), 'dana_town'
+        assert_equal 'fact_not_held', crack('dana_hash', %w[dana_town])['reason']
+        assert_not LureJudge.server_holds?(fresh, 'dana_town')
+      end
+    end
+
     test 'the whole run: dana, farah, the common pair, the administrator and eli' do
       travel_to T0 do
         build
@@ -176,6 +202,13 @@ module BreakEscape
         # 4. The rest: a served feed post and the flag reward.
         served = serve_feed_post
         refute_nil served['post'], served.to_s
+        # A served post is not a read: no chip, no credit, until the player has seen it.
+        refute_includes earned, 'dana_town'
+        assert_equal %w[dana_pet], keyring['crackFacts']
+        assert_equal 'fact_not_held', crack('dana_hash', %w[dana_pet dana_town])['reason']
+        assert_equal 'needMoreFacts', crack('dana_hash', %w[dana_pet])['status']
+        read_feed_post('dana_town')
+        assert_includes earned, 'dana_town'
         post flags_game_url(@game), params: { flag: 'flag{wrong}', stationId: 'records_station' }, as: :json
         refute_includes earned, 'dana_year'
         post flags_game_url(@game), params: { flag: FLAG, stationId: 'records_station' }, as: :json

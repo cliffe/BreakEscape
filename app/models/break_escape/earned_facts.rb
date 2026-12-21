@@ -8,18 +8,25 @@ module BreakEscape
   #   and stamp_earned_facts!. Server-written only, at most 64 ids, never in a sync body or any answer.
   #
   # earned_fact_ids is the union of that list, the revealsFacts of the scenario's start items, and
-  # the fact of every feed post the server has served.
+  # the fact of every feed post the server has served AND the player has read: tapped it
+  # (se_intel_<fact>) or had it on screen for a moment (se_feed_read_<fact>, from the OSINT browser's
+  # read tracker). A game saved before that rule holds `feedReadLegacy`, the facts it already had
+  # (server-written only, stamped at the bootstrap), which keep counting.
   module EarnedFacts
     extend ActiveSupport::Concern
 
     EARNED_FACTS_CAP = 64
     FEED_FACT_PREFIX = 'se_intel_'.freeze
+    FEED_READ_PREFIX = 'se_feed_read_'.freeze
+    FEED_READ_LEGACY_KEY = 'feedReadLegacy'.freeze
 
     # Sorted, unique fact ids the player has earned. Reads only; a pre-S7 state with no keys is empty.
     def earned_fact_ids
       ids = Array(player_state['earnedFacts']).grep(String)
       start_ids = start_item_fact_ids
       feed = served_feed_fact_ids
+      legacy = player_state.key?(FEED_READ_LEGACY_KEY) ? Array(player_state[FEED_READ_LEGACY_KEY]).grep(String) : feed
+      feed = feed.select { |f| feed_fact_seen?(f) || legacy.include?(f) }
       # P10-S1 (deduction plan §5.14): in a case a cell is earned only through the record's `earned`
       # (fade-checked), so a post served after its cell faded does not count; `earned` joins the union
       # and stays outside EARNED_FACTS_CAP. Without a case the record never exists and nothing changes.
@@ -174,16 +181,22 @@ module BreakEscape
       end
     end
 
-    # Whether the player has read a feed post's fact: the server served the post AND the player's own
-    # grantFact (the click on the post in the OSINT browser) has set the `se_intel_<fact>` global, which
-    # the sync carries at once and the state keeps across a reload. A serve alone (the NPC's own phone
-    # use) never counts, and a global with no serve behind it never counts either. Reads only; adds no
-    # state, so nothing new is synced.
+    # Whether the player has read a feed post's fact: the server served the post AND the player either
+    # tapped it (grantFact set `se_intel_<fact>`) or had it on screen for a moment (the OSINT browser's
+    # read tracker set `se_feed_read_<fact>`). Both globals are synced at once and kept across a reload.
+    # A serve alone (the NPC's own phone use) never counts, and a global with no serve behind it never
+    # counts either. Reads only; adds no state. The cracker, the lure judge and quest steps share this.
     def feed_fact_read?(fact)
       fact = fact.to_s.delete_prefix(FEED_FACT_PREFIX)
       return false if fact.empty?
 
-      served_feed_fact_ids.include?(fact) && global_true?("#{FEED_FACT_PREFIX}#{fact}")
+      served_feed_fact_ids.include?(fact) && feed_fact_seen?(fact)
+    end
+
+    # A read recorded before the serve counts once the post is really served, by design: the same trust as
+    # se_intel_. The guard covers only facts that were never served (served_feed_fact_ids).
+    def feed_fact_seen?(fact)
+      global_true?("#{FEED_FACT_PREFIX}#{fact}") || global_true?("#{FEED_READ_PREFIX}#{fact}")
     end
 
     # The fact of each feed post the server has served, one leading "se_intel_" removed.

@@ -540,7 +540,10 @@ module BreakEscape
       body = ask_feed
       assert_equal 'c_a_said', body.dig('fact', 'id')
       assert_nil @game.reload.player_state['deduction']
-      assert_includes @game.earned_fact_ids, 'c_a_said'
+      assert_not_includes @game.earned_fact_ids, 'c_a_said', 'served, not yet read'
+      put sync_state_game_url(@game), params: { globalVariables: { 'se_feed_read_c_a_said' => true } }, as: :json
+      assert_response :success, response.body
+      assert_includes @game.reload.earned_fact_ids, 'c_a_said'
     end
   end
 end
