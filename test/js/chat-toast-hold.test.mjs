@@ -275,6 +275,34 @@ test('an untilClose toast stays held through phone-chat line flushes and shows o
     assert.deepEqual(titles(appended), ['Task Complete', 'New post'], 'the post toast shows after the call closes');
 });
 
+test('a hint toast (a trigger hint such as the Handler\'s bar report) stays held through phone-chat line flushes and shows once the call closes (EH proof2 m1)', async () => {
+    const appended = stubDom();
+    openChat('phone-chat');
+    assert.equal(T.showNotification('Oduya and Wrona have both left the bar.', 'info', 'Handler', 0, { hint: true }), null);
+    assert.equal(T.showNotification('✓ Match the hand', 'success', 'Task Complete', 0), null);
+    T.flushHeldNotifications();
+    assert.deepEqual(titles(appended), ['Task Complete'], 'the earned toast flushes with the line; the hint stays held');
+    T.flushHeldNotifications();
+    assert.equal(appended.length, 1, 'a second line flush still leaves the hint held');
+    closeChat();
+    await wait(450);
+    assert.deepEqual(titles(appended), ['Task Complete', 'Handler'], 'the hint shows after the call closes');
+});
+
+test('a hint toast pulled back by a phone chat opening stays held through the line flush', async () => {
+    const appended = stubDom();
+    T.showNotification('Oduya and Wrona have both left the bar.', 'info', 'Handler', 0, { hint: true });
+    assert.equal(appended.length, 1, 'shown while nothing is open');
+    openChat('phone-chat');
+    assert.equal(T.holdRecentNotifications(Date.now(), { dismissStale: false }), 1, 'pulled back as the call opens');
+    T.flushHeldNotifications();
+    assert.equal(appended.length, 1, 'the line flush leaves the pulled hint held');
+    closeChat();
+    await wait(450);
+    assert.equal(appended.length, 2, 'replayed once the call closes');
+    assert.equal(appended.at(-1)._toast.title, 'Handler');
+});
+
 test('an untilClose toast pulled back by a chat opening keeps the flag through the phone-chat line flush (delta R2 m)', async () => {
     const appended = stubDom();
     T.showNotification('Jake Brooks posted on Friendface', 'info', 'New post', 0, { verbatim: true, untilClose: true });
