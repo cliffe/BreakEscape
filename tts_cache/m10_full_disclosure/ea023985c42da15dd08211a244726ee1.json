@@ -1,7 +1,7 @@
 {
-  "key": "455345805f991de978e6826bd51f07bc",
+  "key": "ea023985c42da15dd08211a244726ee1",
   "npc": "duty_guard_b",
-  "text": "Core. \"Do not detain.\" Fine. I was never here.",
+  "text": "Core. \"Do not detain.\" Fine. Didn't see a thing.",
   "voice": "Laomedeia",
   "style": "Hired night security in a converted Montana bunker. Consistent General American accent throughout -- do not shift to any other accent. Flat, alert, paid not to ask questions.",
   "language": "en-US",
@@ -9,5 +9,5 @@
   "scenario": "m10_full_disclosure",
   "source": "generate",
   "generated": "2026-12-21",
-  "recorded_at": "2026-12-21T14:57:20Z"
+  "recorded_at": "2026-12-21T21:44:05Z"
 }
