@@ -72,15 +72,23 @@ test('old_coyote: outside the Sorensen/legacy cap (R2 M12)', () => {
     assert.ok(run('the_archive', { old_coyote_ko: true, sorensen_fate: 'talked', legacy_files_saved: true }).includes(ORDER));
 });
 
-test('hatch bins: letters and derek_file arms, outside the cap', () => {
-    assert.ok(run('the_archive', { cage_bin: 'letters' }).includes(LETTERS));
-    assert.ok(!run('the_archive', { cage_bin: 'letters' }).includes(DEREK));
-    assert.ok(run('the_archive', { cage_bin: 'derek_file' }).includes(DEREK));
-    assert.ok(!run('the_archive', { cage_bin: 'derek_file' }).includes(LETTERS));
-    assert.ok(!run('the_archive', { cage_bin: 'derek_file', m08_nightshade_tidied: true }).includes(DEREK));
-    assert.ok(run('the_archive', { cage_bin: 'nightshade_copy' }).includes(COPY));
-    assert.ok(!run('the_archive', { cage_bin: '' }).includes(LETTERS) && !run('the_archive', { cage_bin: '' }).includes(DEREK));
-    assert.ok(!run('the_archive', { cage_bin: 'nightshade_copy' }).includes(LETTERS) && !run('the_archive', { cage_bin: 'nightshade_copy' }).includes(DEREK));
-    const full = run('the_archive', { cage_bin: 'letters', sorensen_fate: 'talked', legacy_files_saved: true });
+test('hatch bins: letters and derek_file arms, in the_cage (PX m-N1)', () => {
+    assert.ok(run('the_cage', { cage_bin: 'letters' }).includes(LETTERS));
+    assert.ok(!run('the_cage', { cage_bin: 'letters' }).includes(DEREK));
+    assert.ok(run('the_cage', { cage_bin: 'derek_file' }).includes(DEREK));
+    assert.ok(!run('the_cage', { cage_bin: 'derek_file' }).includes(LETTERS));
+    assert.ok(!run('the_cage', { cage_bin: 'derek_file', m08_nightshade_tidied: true }).includes(DEREK));
+    assert.ok(run('the_cage', { cage_bin: 'nightshade_copy' }).includes(COPY));
+    assert.ok(!run('the_cage', { cage_bin: '' }).includes(LETTERS) && !run('the_cage', { cage_bin: '' }).includes(DEREK));
+    assert.ok(!run('the_cage', { cage_bin: 'nightshade_copy' }).includes(LETTERS) && !run('the_cage', { cage_bin: 'nightshade_copy' }).includes(DEREK));
+    const full = run('the_cage', { cage_bin: 'letters', sorensen_fate: 'talked', legacy_files_saved: true });
+
+test('PX m-N1: the archive topic carries no cage lines, even on a full route', () => {
+    const all = { cage_bin: 'letters', sorensen_fate: 'talked', legacy_files_saved: true, m03_victoria_fate: 'recruited', maintenance_code_used: true };
+    const arch = run('the_archive', all);
+    assert.ok(!arch.includes(LETTERS) && !arch.some((x) => x.includes('Eleven names')) && !arch.some((x) => x.includes("Sterling's people")));
+    const cage = run('the_cage', all);
+    assert.ok(cage.includes(LETTERS) && cage.some((x) => x.includes('Eleven names')) && cage.some((x) => x.includes("Sterling's people")));
+});
     assert.ok(full.includes(LETTERS), 'plays even with the cap full');
 });

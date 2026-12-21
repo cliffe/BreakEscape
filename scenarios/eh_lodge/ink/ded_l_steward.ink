@@ -87,7 +87,7 @@ VAR pq_ded_l_steward_refused = "" // client-written: "" when the hand-in landed,
 Gwen Pryce: Evening, love! Welcome to Members' Night. Coats go through the hatch, when it agrees to open.
 Gwen Pryce: Kwame's fridge is full tonight, if you're peckish.
 Gwen Pryce: And I keep everyone's lost property. Folk come for their own things.
-Gwen Pryce: Oh, and, love. The office mailed me about a new card system for the hatch, and I can't make sense of it. Would you read it on the desk machine? #set_global:pq_ded_l_steward_taken:true
+Gwen Pryce: Love, the office mailed me about new hatch cards and I can't follow it. Read it on my desk PC? It's on the counter, still signed in. #set_global:pq_ded_l_steward_taken:true
 { ((ded_l_steward_cascade_heard and not gwen_cascade_noted) or (lodge_gwen_warned_harbour and not gwen_harbour_noted)) and not ded_l_steward_burned: -> hub }
 -> hub.topics
 
@@ -351,12 +351,19 @@ Narrator: She passes a carrier bag of sale catalogues through the hatch. Tucked 
 === gwen_lp_menu ===
 // One choice per owner (dialog R1 E1): the knot behind it gives the first item, then the second, then says that's the lot.
 + [Never mind.] -> hub.topics
-+ [Anything {gwen_lp_quayle:more }of Professor Quayle's?] -> gwen_lp_ask_quayle
-+ [Anything {gwen_lp_menon:more }of Ravi Menon's?] -> gwen_lp_ask_menon
-+ [Anything {gwen_lp_oduya:more }of Delphine Oduya's?] -> gwen_lp_ask_oduya
-+ [Anything {gwen_lp_wrona:more }of Tomasz Wrona's?] -> gwen_lp_ask_wrona
-+ [Anything {gwen_lp_hargreaves:more }of Mei Lin Hargreaves's?] -> gwen_lp_ask_hargreaves
++ {not (gwen_lp_quayle and gwen_lp2_quayle)} [Anything {gwen_lp_quayle:more }of Professor Quayle's?] -> gwen_lp_ask_quayle
++ {not (gwen_lp_menon and gwen_lp2_menon)} [Anything {gwen_lp_menon:more }of Ravi Menon's?] -> gwen_lp_ask_menon
++ {not (gwen_lp_oduya and gwen_lp2_oduya)} [Anything {gwen_lp_oduya:more }of Delphine Oduya's?] -> gwen_lp_ask_oduya
++ {not (gwen_lp_wrona and gwen_lp2_wrona)} [Anything {gwen_lp_wrona:more }of Tomasz Wrona's?] -> gwen_lp_ask_wrona
++ {not (gwen_lp_hargreaves and gwen_lp2_hargreaves)} [Anything {gwen_lp_hargreaves:more }of Mei Lin Hargreaves's?] -> gwen_lp_ask_hargreaves
 + {not gwen_lp_siobhan} [Anything of Siobhan Doyle's?] -> gwen_lp_ask_siobhan
+
+=== gwen_lp_more ===
+{ gwen_lp_quayle and gwen_lp_menon and gwen_lp_oduya and gwen_lp_wrona and gwen_lp_hargreaves and gwen_lp_siobhan and gwen_lp2_quayle and gwen_lp2_menon and gwen_lp2_oduya and gwen_lp2_wrona and gwen_lp2_hargreaves:
+    Gwen Pryce: That's the last of it, love. Box is empty.
+    -> hub.topics
+}
+-> gwen_lp_menu
 
 === gwen_lp_ask_quayle ===
 {
@@ -372,7 +379,7 @@ Narrator: She passes a carrier bag of sale catalogues through the hatch. Tucked 
 - else:
     Gwen Pryce: That's the lot of Professor Quayle's, love. Nothing more in the box.
 }
--> gwen_lp_menu
+-> gwen_lp_more
 
 === gwen_lp_ask_menon ===
 {
@@ -388,7 +395,7 @@ Narrator: She passes a carrier bag of sale catalogues through the hatch. Tucked 
 - else:
     Gwen Pryce: That's the lot of Ravi's, love. Nothing more in the box.
 }
--> gwen_lp_menu
+-> gwen_lp_more
 
 === gwen_lp_ask_oduya ===
 {
@@ -404,7 +411,7 @@ Narrator: She passes a carrier bag of sale catalogues through the hatch. Tucked 
 - else:
     Gwen Pryce: That's the lot of Delphine's, love. Nothing more in the box.
 }
--> gwen_lp_menu
+-> gwen_lp_more
 
 === gwen_lp_ask_wrona ===
 {
@@ -420,7 +427,7 @@ Narrator: She passes a carrier bag of sale catalogues through the hatch. Tucked 
 - else:
     Gwen Pryce: That's the lot of Tomasz's, love. Nothing more in the box.
 }
--> gwen_lp_menu
+-> gwen_lp_more
 
 === gwen_lp_ask_hargreaves ===
 {
@@ -436,14 +443,14 @@ Narrator: She passes a carrier bag of sale catalogues through the hatch. Tucked 
 - else:
     Gwen Pryce: That's the lot of Mei Lin's, love. Nothing more in the box.
 }
--> gwen_lp_menu
+-> gwen_lp_more
 
 === gwen_lp_ask_siobhan ===
 ~ gwen_lp_siobhan = true
 #give_item:binders:lodge_lv_siobhan_2
 Gwen Pryce: Membership forms, Siobhan's.
 Gwen Pryce: Leave it out by her office, would you? She'll want it.
--> gwen_lp_menu
+-> gwen_lp_more
 
 === gwen_hand_over ===
 { pq_ded_l_steward_handed:
@@ -461,7 +468,7 @@ Gwen Pryce: Ta, love. I've unlocked the cloakroom for you. Look through the coat
 === gwen_quest_refused ===
 {
 - pq_ded_l_steward_refused == "steps":
-    Gwen Pryce: You've not had a proper look yet, love. The desk machine, when you've a minute.
+    Gwen Pryce: You've not had a proper look yet, love. My desk PC, on the counter, when you've a minute.
 - else:
     Narrator: That didn't go through. Try again in a moment.
 }
