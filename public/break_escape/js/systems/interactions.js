@@ -946,6 +946,9 @@ export function openOpsLogTerminal(sprite) {
 }
 if (typeof window !== 'undefined') window.openOpsLogTerminal = openOpsLogTerminal;
 
+// The sprite whose click started the scripted call now starting or open, and that call's record
+let callOpenedBy = null;
+
 export function handleObjectInteraction(sprite) {
     console.log('OBJECT INTERACTION', {
         name: sprite.name,
@@ -980,6 +983,12 @@ export function handleObjectInteraction(sprite) {
     // an examine view or observation toast raised below would hold it back. callStartedByClick
     // lets the final observation step stand aside for it.
     const callWasStarting = window.npcManager?.scriptedConversationActive?.() === true;
+    // A second tap on the object whose click started that very call (a double tap in the 500 ms start
+    // delay) is the same tap again. Emitting again queued a second copy of the call, which reopened
+    // by itself when the first closed, and its examine view (callStartedByClick is false then) opened
+    // in front of the call, which then waited behind it. m10 server_hall release console.
+    if (callWasStarting && callOpenedBy && callOpenedBy.sprite === sprite && callOpenedBy.call === window.npcManager._scriptedCall) return;
+    callOpenedBy = null;
     if (window.eventDispatcher && sprite.scenarioData) {
         window.eventDispatcher.emit('object_interacted', {
             objectType: sprite.scenarioData.type,
@@ -989,7 +998,8 @@ export function handleObjectInteraction(sprite) {
         });
     }
     const callStartedByClick = !callWasStarting && window.npcManager?.scriptedConversationActive?.() === true;
-    
+    if (callStartedByClick) callOpenedBy = { sprite, call: window.npcManager._scriptedCall };
+
     // A chair: sit on it, or stand on it when the avatar has no seated frames (seating.js)
     if (window.seating?.trySit(sprite)) return;
 
