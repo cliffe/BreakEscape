@@ -43,7 +43,8 @@ function mgr(aims, required) {
 }
 const fresh = (m) => { E._resetEndingCheck(); window.gameState = { globalVariables: {} }; window.breakEscapeConfig = {}; window.objectivesManager = m; };
 const overlay = () => document.getElementById(E.ENDING_CHECK_ID);
-const items = () => [...document.querySelectorAll('.ending-check-list li')].map((li) => li.textContent);
+const items = () => [...document.querySelectorAll('.ending-check-list li, .ending-check-plain')].map((li) => li.textContent);
+const visibleItems = () => [...document.querySelectorAll('.ending-check-list li, .ending-check-plain')].filter((li) => !li.hidden).map((li) => li.textContent);
 const intro = () => document.querySelector('.ending-check-intro').textContent;
 const tick = () => new Promise((r) => setTimeout(r, 0));
 const keep = () => document.getElementById('ending-check-keep').dispatchEvent(new window.MouseEvent('click', { bubbles: true }));
@@ -53,7 +54,7 @@ async function ask(m, opts = { reason: 'choice' }) {
     const p = E.confirmEnding(opts);
     await tick();
     assert.ok(overlay(), 'the question is up');
-    const out = { items: items(), intro: intro(), text: overlay().textContent };
+    const out = { items: items(), visible: visibleItems(), intro: intro(), text: overlay().textContent };
     keep();
     assert.equal(await p, false);
     return out;
@@ -71,7 +72,7 @@ test('m10 shape: required flag tasks in aims not yet open still name something t
     assert.doesNotMatch(q.text, /There is still work to finish\./, 'no bare "work to finish" line');
     assert.match(q.intro, /4 required objectives are still open:/, 'the count names every blocker');
     assert.ok(q.items.includes('Submit the flag at the gate terminal'), 'an open task in a revealed aim is named');
-    assert.ok(q.items.includes('Reach The Core'), 'a locked task in an active aim is named by its aim');
+    assert.ok(q.items.includes('Reach The Core (1 step still to come)'), 'a locked task in an active aim is named by its aim, with its count');
     assert.ok(q.items.some((t) => /2 more required objectives/.test(t)), 'tasks in an unrevealed aim get a plain line with their count');
     assert.ok(!q.items.some((t) => /Find The Release|release console|hatch/.test(t)), 'nothing from an unrevealed aim is named');
 });
@@ -93,7 +94,7 @@ test('a locked required task in an active aim is named by the aim (once for seve
         { aimId: 'work', title: 'Get Below Ground', status: 'active', tasks: [task('req_a', 'A', 'locked'), task('req_b', 'B', 'locked')] },
     ], ['req_a', 'req_b']);
     const q = await ask(m);
-    assert.deepEqual(q.items, ['Get Below Ground']);
+    assert.deepEqual(q.items, ['Get Below Ground (2 steps still to come)']);
     assert.match(q.intro, /2 required objectives are still open:/);
 });
 
@@ -105,7 +106,50 @@ test('blockingRequired keeps open and hidden as before and adds the listed lines
     assert.equal(r.blocked, true);
     assert.deepEqual(r.open.map((o) => o.title), ['Find the router']);
     assert.equal(r.hidden, 1);
-    assert.deepEqual(r.listed.map((o) => o.title), ['Find the router', 'Work']);
+    assert.deepEqual(r.listed.map((o) => o.title), ['Find the router', 'Work (1 step still to come)']);
+});
+
+test('exceptTaskId leaves out the task that is about to conclude the mission', () => {
+    fresh(mgr([
+        { aimId: 'work', title: 'Work', status: 'active', tasks: [task('req_a', 'A'), task('req_b', 'B')] },
+    ], ['req_a', 'req_b']));
+    const r = E.blockingRequired({ exceptTaskId: 'req_a' });
+    assert.deepEqual(r.open.map((o) => o.taskId), ['req_b']);
+    assert.equal(r.hidden, 0);
+});
+
+test('a required id missing from the task index gives the plain line', () => {
+    fresh(mgr([{ aimId: 'work', title: 'Work', status: 'active', tasks: [] }], ['ghost']));
+    const r = E.blockingRequired();
+    assert.equal(r.blocked, true);
+    assert.deepEqual(r.listed.map((o) => o.title), [E.unrevealedRequiredLine(1)]);
+});
+
+test('a completed aim holding a locked task gives the aim line with its count', () => {
+    fresh(mgr([{ aimId: 'done', title: 'Done Aim', status: 'completed', tasks: [task('req_a', 'A', 'locked')] }], ['req_a']));
+    assert.deepEqual(E.blockingRequired().listed.map((o) => o.title), ['Done Aim (1 step still to come)']);
+});
+
+test('folded aim lines say 1 step for one task and N steps for N', () => {
+    fresh(mgr([
+        { aimId: 'one', title: 'One Aim', status: 'active', tasks: [task('a1', 'A1', 'locked')] },
+        { aimId: 'two', title: 'Two Aim', status: 'active', tasks: [task('b1', 'B1', 'locked'), task('b2', 'B2', 'locked')] },
+    ], ['a1', 'b1', 'b2']));
+    const r = E.blockingRequired();
+    assert.deepEqual(r.listed.map((o) => o.title), ['One Aim (1 step still to come)', 'Two Aim (2 steps still to come)']);
+    assert.equal(r.hidden, 3, 'the total still counts every blocking task');
+});
+
+test('the not-reached line stays visible when the list folds behind "+N more"', async () => {
+    const tasks = [1, 2, 3, 4, 5, 6, 7].map((n) => task(`r${n}`, `Task ${n}`));
+    const m = mgr([
+        { aimId: 'work', title: 'Work', status: 'active', tasks },
+        { aimId: 'later', title: 'Secret Aim', status: 'locked', tasks: [task('s1', 'Secret task')] },
+    ], [...tasks.map((t) => t.taskId), 's1']);
+    const q = await ask(m);
+    assert.ok(q.items.length > E.LIST_VISIBLE + 1, 'the list is long enough to fold');
+    assert.ok(q.visible.some((t) => /^1 more required objective/.test(t)), 'the not-reached line is not hidden');
+    assert.ok(q.visible.length < q.items.length, 'the fold still hides some tasks');
 });
 
 // ---- the person chat's choices while the question holds them ----

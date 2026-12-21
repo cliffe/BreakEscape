@@ -205,7 +205,7 @@ export function unrevealedRequiredLine(count) {
  * own title when its aim is revealed (active or completed) and the task is not locked, else its aim's
  * title when the aim is revealed (once per aim), else one plain line (unrevealedRequiredLine) for all
  * blockers in aims still locked.
- * Returns { open: [{ taskId, title }], hidden, blocked, listed: [{ taskId?, aimId?, title }] }.
+ * Returns { open: [{ taskId, title }], hidden, blocked, listed: [{ taskId?, aimId?, title, plain? }] }.
  */
 export function blockingRequired(deps = {}) {
     const none = { open: [], hidden: 0, blocked: false, listed: [] };
@@ -220,7 +220,7 @@ export function blockingRequired(deps = {}) {
     // server (unmet_conclude_requirements) checks every listed task regardless.
     const open = [];
     const named = [];        // hidden blockers named by their own title or their aim's
-    const namedAims = new Set();
+    const namedAims = new Map();   // aim key -> its named entry and how many blocking tasks it stands for
     let unrevealed = 0;
     let hidden = 0;
     for (const id of ids) {
@@ -237,16 +237,24 @@ export function blockingRequired(deps = {}) {
         if (aimShown && task.status !== 'locked' && listedTaskTitle(task)) {
             named.push({ taskId: id, title: listedTaskTitle(task) });
         } else if (aimShown && aim.title) {
-            if (!namedAims.has(aim.aimId ?? aim)) {
-                namedAims.add(aim.aimId ?? aim);
-                named.push({ aimId: aim.aimId ?? null, title: String(aim.title) });
+            const key = aim.aimId ?? aim;
+            if (!namedAims.has(key)) {
+                const entry = { aimId: aim.aimId ?? null, title: String(aim.title) };
+                namedAims.set(key, { entry, count: 0 });
+                named.push(entry);
             }
+            namedAims.get(key).count += 1;
         } else {
             unrevealed += 1;
         }
     }
+    // A folded aim line says how many of its steps are still to come
+    for (const { entry, count } of namedAims.values()) {
+        entry.title = `${entry.title} (${count} ${count === 1 ? 'step' : 'steps'} still to come)`;
+    }
     const listed = [...open, ...named];
-    if (unrevealed > 0) listed.push({ title: unrevealedRequiredLine(unrevealed) });
+    // plain: the openModal shows it as its own paragraph, never folded behind "+N more"
+    if (unrevealed > 0) listed.push({ title: unrevealedRequiredLine(unrevealed), plain: true });
     return { open, hidden, blocked: open.length + hidden > 0, listed };
 }
 
@@ -524,7 +532,7 @@ export function confirmEnding(opts = {}, deps = {}) {
             showing = null;
             finishOpen = null;
             if (endNow) {
-                confirmTasks(open.map((o) => o.taskId));
+                confirmTasks(open.map((o) => o.taskId).filter(Boolean));
                 writeHeldRecord(null);
                 if (commits) commitEnding(opts.reason || 'end-now');
             }
@@ -1069,7 +1077,8 @@ function openModal(open, done, copy = null, early = false, blocked = null) {
     const list = doc.createElement('ul');
     list.className = 'ending-check-list';
     const extra = [];
-    (copy ? [] : open).forEach((o, i) => {
+    const plainLines = copy ? [] : open.filter((o) => o.plain);
+    (copy ? [] : open.filter((o) => !o.plain)).forEach((o, i) => {
         const li = doc.createElement('li');
         li.textContent = displayDashes(plainTitle(o.title));
         if (i >= LIST_VISIBLE) { li.hidden = true; extra.push(li); }
@@ -1094,6 +1103,13 @@ function openModal(open, done, copy = null, early = false, blocked = null) {
             more.textContent = moreLabel(extra.length, show);
         });
         content.appendChild(more);
+    }
+    // The plain "not reached yet" line sits outside the list, so the fold can never hide it
+    for (const o of plainLines) {
+        const p = doc.createElement('p');
+        p.className = 'ending-check-plain game-confirm-message';
+        p.textContent = displayDashes(o.title);
+        content.appendChild(p);
     }
 
     const ask = doc.createElement('p');
