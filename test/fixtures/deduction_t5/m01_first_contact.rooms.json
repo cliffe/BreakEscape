@@ -82,6 +82,12 @@
               ],
               "spentBark": "You've had your answer. Do what you came here to do.",
               "storyPath": "scenarios/m01_first_contact/ink/m01_derek_confrontation.json",
+              "spentBarks": [
+                {
+                  "text": "You want this device, you'll have to take it.",
+                  "condition": "globalVars.derek_fight_triggered === true && !globalVars.derek_confronted"
+                }
+              ],
               "spriteTalk": "assets/characters/derek_lawson_talk.png",
               "currentKnot": "start",
               "displayName": "Derek Lawson",
