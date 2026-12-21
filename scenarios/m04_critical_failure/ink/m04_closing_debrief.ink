@@ -332,6 +332,7 @@ The directive said it: Zero Day supplies, Critical Mass executes, grid storage t
     {briefing_named_blackout:
         Mercer's initials are on the module sheet. That's a lead, not a case.
     - else:
+        #set_global:blackout_named:true
         James Mercer, the man they call Blackout. His initials are on the module sheet. That's a lead, not a case.
     }
 }

@@ -71,7 +71,7 @@ const ROWS = {
     'S3-29': ['Keep the trigger holder away from his laptop', 'Stop the trigger holder. Then press the shutdown'],
     'S3-36': ['She walks the inverter room.', 'She walks Hall 2.', 2], // Hall 1 entry and the dial-read twin
     'S3-37': ["You're on the OT network.", "That terminal's on their OT network."],
-    'S3-38': ['OptiGrid case by the bench', 'Their tool case is on the bench.'],
+    'S3-38': ['OptiGrid case by the bench', 'Their tool case is on the bench.', 2], // R4 m9: the all_flags_in workshop twin repeats it
     'S3-39': ['shoved against the end of the bench', 'at the end of the bench. Padlocked.'],
     'S3-40': ['keep pressing for harder', 'fight: press F to punch harder. Hold Q to block.', 4], // ERB loop: one copy per hostile NPC
     'S3-41': ["Lift Vance's print now, from the duty round panel in Battery Hall 1.", "That's the kit. Vance's print is on the Hall 1 duty panel.", 2], // second copy is the attack_mechanism_known variant
@@ -121,7 +121,8 @@ test('S3-44 mercer_config_sheet sits in optigrid_tool_case and sets both globals
     assert.ok(kase, 'case exists');
     assert.ok((kase.contents || []).some(c => c.id === 'mercer_config_sheet'));
     assert.strictEqual(sheet.onPickup.setVariable.mercer_signature_found, true);
-    assert.strictEqual(sheet.onPickup.setVariable.blackout_named, true);
+    // R4 M3: the sheet no longer sets blackout_named (the briefing or the debrief says the name first).
+    assert.strictEqual(sheet.onPickup.setVariable.blackout_named, undefined);
     assert.match(sheet.text, /Approved: J\.M\./);
     assert.ok(sheet.observations.includes('initials J.M.'));
     for (const g of ['mercer_signature_found', 'blackout_named']) assert.strictEqual(SC.globalVariables[g], false, `${g} declared false`);
@@ -131,7 +132,7 @@ test('S3-47 the Marked Layout sets marked_layout_read on pickup (text unchanged)
     const layout = item('Facility Blueprints (Marked)');
     assert.ok(layout);
     assert.strictEqual(layout.onPickup.setVariable.marked_layout_read, true);
-    assert.strictEqual(layout.onPickup.setVariable.blackout_named, true);
+    assert.strictEqual(layout.onPickup.setVariable.blackout_named, undefined);
     assert.strictEqual(SC.globalVariables.marked_layout_read, false);
     assert.match(layout.text, /MARKED LAYOUT/);
 });

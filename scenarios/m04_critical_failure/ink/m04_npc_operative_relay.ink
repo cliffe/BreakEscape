@@ -128,7 +128,7 @@ ENTROPY Operative 'Relay': You're not getting to those rack banks.
     -> relay_doubt
 
 * {crew_hurt} [Why take Dee Okafor?]
-    ENTROPY Operative 'Relay': Hostage, if it went wrong. Leverage.
+    ENTROPY Operative 'Relay': Hostage, if it went wrong. Something to bargain with.
     -> relay_standoff_choices
 
 * [Walk away. I'm not here for you.]
