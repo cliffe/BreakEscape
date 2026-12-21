@@ -244,7 +244,7 @@ test('warn: a call start knot reachable from the home knot, a shared knot, a div
     assert.deepEqual(warnings(check({ call: { knot: 'support_call' } })), []);
 });
 
-test('warn: a call knot that reaches the home knot without #exit_conversation or -> END (chat-close cluster)', { skip }, () => {
+test('warn: a call knot that reaches the home knot without #exit_conversation first (chat-close cluster)', { skip }, () => {
     const call = { call: { knot: 'support_call' } };
     // a second choice that goes home while the first exits: the home route is the one that warns
     const oneWay = INK.replace('    Anytime.\n    #exit_conversation\n    -> DONE',
@@ -253,7 +253,7 @@ test('warn: a call knot that reaches the home knot without #exit_conversation or
     // the exit tag comes first on the same path: the call is closed before the divert, so no warning
     const exitFirst = INK.replace('    Anytime.\n    #exit_conversation\n    -> DONE', '    Anytime.\n    #exit_conversation\n    -> start');
     assertNone(warnings(check(call, { hax: exitFirst })), 'diverts to the home knot');
-    // -> END before the divert is not reachable; a divert home with no exit still warns
+    // no exit anywhere on the path: the divert home still warns
     const noExit = INK.replace('    Anytime.\n    #exit_conversation\n    -> DONE', '    Anytime.\n    -> start');
     assertHas(warnings(check(call, { hax: noExit })), 'diverts to the home knot');
 });

@@ -205,12 +205,13 @@ module ValidatePhoneCalls
 
   # True when `node` diverts to `home` on some path that has not passed an #exit_conversation tag
   # first. Content is read in order; an exit tag covers what follows it in its own container and the
-  # containers nested after it, never a sibling branch (a choice's c-0 does not exit c-1).
+  # containers nested after it, never a sibling branch (a choice's c-0 does not exit c-1). A
+  # conditional exit counts as no exit (conservative: it may warn on a call that does end).
   def diverts_home_without_exit?(node, home, exited = false)
     case node
     when Array
       node.each_with_index do |n, i|
-        if n.is_a?(String) && n.strip == '^exit_conversation' && node[i - 1] == '#'
+        if n.is_a?(String) && n.strip == '^exit_conversation' && i > 0 && node[i - 1] == '#'
           exited = true
         elsif diverts_home_without_exit?(n, home, exited)
           return true
@@ -592,7 +593,7 @@ module ValidatePhoneCalls
       end
       (call_set - fns).each do |k|
         if diverts_home_without_exit?(named[k], home)
-          warn.call("call knot \"#{k}\" diverts to the home knot \"#{home}\" without #exit_conversation first: the text thread's lines would run inside the call, so the call hangs up there; end with #exit_conversation and -> DONE (plan 3.5)")
+          warn.call("call knot \"#{k}\" diverts to the home knot \"#{home}\" without #exit_conversation first: the text thread's lines would run inside the call, so the call hangs up there; end with #exit_conversation and -> DONE; until then the home knot's lines show unvoiced on the call screen before the hang-up (plan 3.5)")
         end
       end
     end
