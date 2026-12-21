@@ -575,7 +575,7 @@ export class LockpickingMinigamePhaser extends MinigameScene {
             this._watchObs();
         } catch (error) {
             console.error('Error creating Phaser game:', error);
-            this.keyInsertion.updateFeedback('Error loading Phaser game: ' + error.message);
+            this.keyInsertion.updateFeedback('Error loading Phaser game: ' + error.message, 'fail');
         }
     }
     
@@ -968,6 +968,9 @@ export class LockpickingMinigamePhaser extends MinigameScene {
         if (this.keyMode) {
             return;
         }
+        
+        // One clock reading per frame: pin speeds scale with the real frame time
+        this.pinMgmt.beginFrame();
         
         if (this.lockState.currentPin && this.gameState.mouseDown) {
             this.pinMgmt.liftPin();

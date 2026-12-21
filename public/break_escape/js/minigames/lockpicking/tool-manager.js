@@ -382,7 +382,7 @@ export class ToolManager {
             this.parent.keySelection.createKeySelectionUI(normalised, requiredId);
             this.parent.keyInsertion.updateFeedback("Select a key to use");
         } else {
-            this.parent.keyInsertion.updateFeedback("No keys available");
+            this.parent.keyInsertion.updateFeedback("No keys available", 'fail');
         }
     }
     

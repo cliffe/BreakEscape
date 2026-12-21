@@ -12,10 +12,34 @@
  * - this.parent.lockState (lock state object)
  * etc.
  */
+// Pin speeds are written as "units per 60 Hz frame". Each frame's movement is scaled by how long
+// the frame really took, so a 120 or 144 Hz display moves pins at the same speed as 60 Hz.
+const FRAME_MS = 1000 / 60;
+// A tab coming back after a pause must not jump a pin through the shear-line band in one step
+const MAX_FRAME_MS = 50;
+
 export class PinManagement {
     
     constructor(parent) {
         this.parent = parent;
+        this.frameScale = 1;
+        this._lastFrameAt = null;
+    }
+
+    // Call once per game update, before any pin movement. nowMs is a millisecond clock.
+    beginFrame(nowMs) {
+        if (nowMs === undefined) nowMs = (typeof performance !== 'undefined' ? performance.now() : Date.now());
+        const dt = this._lastFrameAt === null ? FRAME_MS : nowMs - this._lastFrameAt;
+        this._lastFrameAt = nowMs;
+        this.frameScale = Math.min(Math.max(dt, 0), MAX_FRAME_MS) / FRAME_MS;
+    }
+
+    // A new pin starts lifting: a fail message left from the last attempt no longer applies
+    noteLiftStart(pin) {
+        const ki = this.parent.keyInsertion;
+        if (ki.feedbackKind === 'fail' && this.parent.lockState.tensionApplied) {
+            ki.updateFeedback(`Lifting pin ${pin.index + 1}...`, 'info');
+        }
     }
 
     createPins() {
@@ -263,6 +287,7 @@ export class PinManagement {
                 console.log('Pin clicked:', pin.index);
                 this.parent.lockState.currentPin = pin;
                 this.parent.gameState.mouseDown = true;
+                this.noteLiftStart(pin);
                 console.log('Pin interaction started');
                 
                 // Play click sound with slight random pitch variation
@@ -305,7 +330,7 @@ export class PinManagement {
                 }
                 
                 if (!this.parent.lockState.tensionApplied) {
-                    this.parent.keyInsertion.updateFeedback("Apply tension first before picking pins");
+                    this.parent.keyInsertion.updateFeedback("Apply tension first before picking pins", 'fail');
                     this.parent.toolMgr.flashWrenchRed();
                 }
             });
@@ -392,6 +417,7 @@ export class PinManagement {
                         // Simulate pin click
                         this.parent.lockState.currentPin = pin;
                         this.parent.gameState.mouseDown = true;
+                        this.noteLiftStart(pin);
                         
                         // Play click sound with slight random pitch variation
                         if (this.parent.sounds.click) {
@@ -433,7 +459,7 @@ export class PinManagement {
                         }
                         
                         if (!this.parent.lockState.tensionApplied) {
-                            this.parent.keyInsertion.updateFeedback("Apply tension first before picking pins");
+                            this.parent.keyInsertion.updateFeedback("Apply tension first before picking pins", 'fail');
                             this.parent.toolMgr.flashWrenchRed();
                         }
                     }
@@ -467,7 +493,7 @@ export class PinManagement {
                     // Short horizontal arm (bottom of L) extending into keyway - same dimensions as inactive
                     this.parent.wrenchGraphics.fillRect(0, 40, 37.5, 10);
                     
-                    this.parent.keyInsertion.updateFeedback("Tension applied. Only the binding pin can be set - others will fall back down.");
+                    this.parent.keyInsertion.updateFeedback("Tension applied. Only the binding pin can be set - others will fall back down.", 'info');
                 } else {
                     this.parent.wrenchGraphics.clear();
                     this.parent.wrenchGraphics.fillStyle(0x888888);
@@ -478,7 +504,7 @@ export class PinManagement {
                     // Short horizontal arm (bottom of L) extending into keyway - same dimensions as active
                     this.parent.wrenchGraphics.fillRect(0, 40, 37.5, 10);
                     
-                    this.parent.keyInsertion.updateFeedback("Tension released. All pins will fall back down.");
+                    this.parent.keyInsertion.updateFeedback("Tension released. All pins will fall back down.", 'info');
                     
                     // Play reset sound
                     if (this.parent.sounds.reset) {
@@ -590,7 +616,8 @@ export class PinManagement {
         if (!this.parent.lockState.currentPin || !this.parent.gameState.mouseDown) return;
         
         const pin = this.parent.lockState.currentPin;
-        const liftSpeed = this.parent.liftSpeed;
+        const scale = this.frameScale;
+        const liftSpeed = this.parent.liftSpeed * scale;
         const shearLineY = -45;
 
         // If pin is set and not already overpicked, allow key pin to move up, driver pin stays at SL
@@ -610,7 +637,7 @@ export class PinManagement {
                 // Start overpicking timer if not already started
                 if (!pin.overpickingTimer) {
                     pin.overpickingTimer = Date.now();
-                    this.parent.keyInsertion.updateFeedback("Key pin at shear line. Release now or continue to overpick...");
+                    this.parent.keyInsertion.updateFeedback("Key pin at shear line. Release now or continue to overpick...", 'info');
                 }
                 
                 // Check if 500ms have passed since reaching shear line
@@ -630,7 +657,7 @@ export class PinManagement {
                 }
                 
                 // Mark as overpicked and stuck
-                this.parent.keyInsertion.updateFeedback("Set pin overpicked! Release tension to reset.");
+                this.parent.keyInsertion.updateFeedback("Set pin overpicked! Release tension to reset.", 'fail');
                     if (!pin.failureHighlight) {
                         pin.failureHighlight = this.parent.scene.add.graphics();
                         pin.failureHighlight.fillStyle(0xff6600, 0.7);
@@ -674,10 +701,8 @@ export class PinManagement {
                     pin.spring.fillRect(-12, segmentY, 24, segmentHeight);
                 }
             }
-            // Continue lifting if mouse is still down
-            if (this.parent.gameState.mouseDown && !pin.isOverpicked) {
-                requestAnimationFrame(() => this.liftPin());
-            }
+            // update() calls liftPin every frame while the pin is held (a requestAnimationFrame
+            // chain here as well queued one more lift per frame, without limit)
             return; // Exit early for set pins - don't run normal lifting logic
         }
 
@@ -720,19 +745,22 @@ export class PinManagement {
                     return;
                 }
                 
-                // Otherwise, allow normal overpicking behavior
+                // Otherwise, allow normal overpicking behavior (sound and message once, not every frame)
+                const alreadyOverpicked = pin.isOverpicked;
                 pin.isOverpicked = true;
                 
                 // Play overpicking sound
-                if (this.parent.sounds.overtension) {
+                if (!alreadyOverpicked && this.parent.sounds.overtension) {
                     this.parent.sounds.overtension.play();
                     if (typeof navigator !== 'undefined' && navigator.vibrate) {
                 navigator.vibrate(500);
             }
                 }
                 
-                if (pin.isSet) {
-                    this.parent.keyInsertion.updateFeedback("Set pin overpicked! Release tension to reset.");
+                if (alreadyOverpicked) {
+                    // highlights and message already shown
+                } else if (pin.isSet) {
+                    this.parent.keyInsertion.updateFeedback("Set pin overpicked! Release tension to reset.", 'fail');
                     
                     // Show failure highlight for overpicked set pins
                     if (!pin.failureHighlight) {
@@ -746,7 +774,7 @@ export class PinManagement {
                     // Hide set highlight
                     if (pin.setHighlight) pin.setHighlight.setVisible(false);
                 } else {
-                    this.parent.keyInsertion.updateFeedback("Pin overpicked! Release tension to reset.");
+                    this.parent.keyInsertion.updateFeedback("Pin overpicked! Release tension to reset.", 'fail');
                     
                     // Show overpicked highlight for regular pins
                     if (!pin.overpickedHighlight) {
@@ -833,12 +861,18 @@ export class PinManagement {
                 pin.shearHighlight = this.parent.scene.add.graphics();
                 pin.shearHighlight.fillStyle(0x00ff00, 0.4);
                 pin.shearHighlight.fillRect(-22.5, -110, 45, 140);
-                pin.container.addAt(pin.shearHighlight, 0); // Add at beginning to appear behind pins
+                pin.container.addAt(pin.shearHighlight, 0); // Behind the pins
+            }
+            // Green goes above the yellow binding highlight (the yellow is added at index 0 and
+            // may already exist), and the yellow steps aside while the pin is in the band
+            if (pin.bindingHighlight && pin.container.getIndex(pin.shearHighlight) < pin.container.getIndex(pin.bindingHighlight)) {
+                pin.container.moveAbove(pin.shearHighlight, pin.bindingHighlight);
             }
             
             // Check if highlight is transitioning from hidden to visible
             const wasHidden = !pin.shearHighlight.visible;
             pin.shearHighlight.setVisible(true);
+            if (pin.bindingHighlight) pin.bindingHighlight.setVisible(false);
             
             // Play feedback when pin first reaches the shear line
             // Use a quieter, lower-pitched version of the "set" sound as a hint
@@ -851,8 +885,10 @@ export class PinManagement {
                 }
             }
         } else {
-            if (pin.shearHighlight) {
+            if (pin.shearHighlight && pin.shearHighlight.visible) {
                 pin.shearHighlight.setVisible(false);
+                // Left the band still unset: the yellow binding highlight comes back
+                this.updateBindingPins();
             }
         }
     }
@@ -863,7 +899,7 @@ export class PinManagement {
         this.parent.pins.forEach(pin => {
             const shouldFall = !this.parent.lockState.tensionApplied || (!this.parent.gameUtil.shouldPinBind(pin) && !pin.isSet);
             if (pin.currentHeight > 0 && !pin.isOverpicked && shouldFall) {
-                pin.currentHeight = Math.max(0, pin.currentHeight - 2.25); // Fall faster than lift (25% slower: 2.25 instead of 3)
+                pin.currentHeight = Math.max(0, pin.currentHeight - 2.25 * this.frameScale); // Fall faster than lift (25% slower: 2.25 instead of 3)
                 
                         // Update visual
         pin.keyPin.clear();
@@ -1006,7 +1042,7 @@ export class PinManagement {
             });
             
             this.parent.lockState.pinsSet = this.parent.pinCount;
-            this.parent.keyInsertion.updateFeedback("All pins correctly positioned! Lock picked successfully!");
+            this.parent.keyInsertion.updateFeedback("All pins correctly positioned! Lock picked successfully!", 'progress');
             this.parent.keyAnim.lockPickingSuccess();
         }
     }
@@ -1035,7 +1071,8 @@ export class PinManagement {
                             pin.bindingHighlight.fillRect(-22.5, -110, 45, 140);
                             pin.container.addAt(pin.bindingHighlight, 0); // Add at beginning to appear behind pins
                         }
-                        pin.bindingHighlight.setVisible(true);
+                        // The green shear-line highlight takes its place while the pin is in the band
+                        pin.bindingHighlight.setVisible(!(pin.shearHighlight && pin.shearHighlight.visible));
                     } else if (!pin.isSet) {
                         // Hide binding highlight for other pins
                         if (pin.bindingHighlight) {

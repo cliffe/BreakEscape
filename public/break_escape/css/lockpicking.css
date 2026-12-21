@@ -37,6 +37,23 @@
     display: none;
 }
 
+/* Kinds (updateFeedback's second argument): a step done is green, a mistake red-orange,
+   guidance neutral. Same 2px border, no radius or glow. */
+.lockpick-feedback--progress {
+    color: #00ff00;
+    border-color: #00ff00;
+}
+
+.lockpick-feedback--fail {
+    color: #ff6633;
+    border-color: #ff6633;
+}
+
+.lockpick-feedback--info {
+    color: #d8d8d8;
+    border-color: #888888;
+}
+
 /* Lockpicking item section styling */
 .lockpicking-item-section {
     display: flex;

@@ -195,7 +195,7 @@ export class PinVisuals {
             }
             }
             
-            this.parent.keyInsertion.updateFeedback(`Pin ${pin.index + 1} set! (${this.parent.lockState.pinsSet}/${this.parent.pinCount})`);
+            this.parent.keyInsertion.updateFeedback(`Pin ${pin.index + 1} set! (${this.parent.lockState.pinsSet}/${this.parent.pinCount})`, 'progress');
             this.parent.pinMgmt.updateBindingPins();
             
             if (this.parent.lockState.pinsSet === this.parent.pinCount) {
@@ -204,9 +204,9 @@ export class PinVisuals {
         } else if (pin.isOverpicked) {
             // Pin is overpicked - stays stuck until tension is released
             if (pin.isSet) {
-                this.parent.keyInsertion.updateFeedback("Set pin overpicked! Release tension to reset.");
+                this.parent.keyInsertion.updateFeedback("Set pin overpicked! Release tension to reset.", 'fail');
             } else {
-                this.parent.keyInsertion.updateFeedback("Pin overpicked! Release tension to reset.");
+                this.parent.keyInsertion.updateFeedback("Pin overpicked! Release tension to reset.", 'fail');
             }
         } else if (pin.isSet) {
             // Set pin: key pin falls back down, driver pin stays at shear line
@@ -285,6 +285,8 @@ export class PinVisuals {
             // Hide all highlights
             if (pin.shearHighlight) pin.shearHighlight.setVisible(false);
             if (pin.setHighlight) pin.setHighlight.setVisible(false);
+            // The pin dropped unset: the yellow binding highlight returns where it belongs
+            this.parent.pinMgmt?.updateBindingPins?.();
         }
     }
     

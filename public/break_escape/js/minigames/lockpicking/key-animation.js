@@ -104,7 +104,7 @@ export class KeyAnimation {
             }
         }
         
-        this.parent.keyInsertion.updateFeedback("Key inserted successfully! Lock turning...");
+        this.parent.keyInsertion.updateFeedback("Key inserted successfully! Lock turning...", 'progress');
 
         // Create upper edge effect - a copy of the entire key group that stays in place
         // Position at the key's current position (after insertion, before rotation)
@@ -366,7 +366,7 @@ export class KeyAnimation {
             }
         }
         
-        this.parent.keyInsertion.updateFeedback("Lock picked successfully!");
+        this.parent.keyInsertion.updateFeedback("Lock picked successfully!", 'progress');
 
         // Shrink key pins downward and add half circles to simulate cylinder rotation
         this.parent.pins.forEach(pin => {

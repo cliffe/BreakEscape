@@ -97,8 +97,13 @@ export class KeyInsertion {
         });
     }
 
-    updateFeedback(message) {
+    // kind: 'progress' (a step done), 'fail' (a mistake), or 'info' (guidance, the default). It sets
+    // the feedback line's colour class so a mistake does not read like a success.
+    updateFeedback(message, kind = 'info') {
+        this.feedbackKind = kind;
         this.parent.feedback.textContent = message;
+        this.parent.feedback.classList?.remove('lockpick-feedback--progress', 'lockpick-feedback--fail', 'lockpick-feedback--info');
+        this.parent.feedback.classList?.add(`lockpick-feedback--${kind}`);
         // A longer line grows the strip; keep the key panel clear of it
         this.parent._scrollKeyPanelIntoView?.();
     }
