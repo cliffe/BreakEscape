@@ -54,6 +54,7 @@ VAR joanne_ko = false
 // counted Cipher and Relay) and the guard's KO.
 VAR operative_cipher_defeated = false
 VAR operative_relay_defeated = false
+VAR relay_calmed = false
 VAR operative_static_defeated = false
 VAR security_guard_ko = false
 // fix 7: Cipher talked out of the hall. fix 5: how the cards were got.
@@ -250,10 +251,18 @@ Agent, report.
 }
 // S9-17: Dee.
 {dee_freed:
-    Dee Okafor shouted for Gareth when you cut her loose, and Relay heard it. She's got rope burns and a statement for the police. She'll be all right.
+    {operative_relay_defeated or relay_calmed:
+        Dee Okafor's got rope burns and a statement for the police. She'll be all right.
+    - else:
+        Dee Okafor shouted for Gareth when you cut her loose, and Relay heard it. She's got rope burns and a statement for the police. She'll be all right.
+    }
 - else:
     {crew_hurt:
-        Dee Okafor sat it out tied to a rack, which kept Relay's attention on you. She'll be all right.
+        {operative_relay_defeated or relay_calmed:
+            Dee Okafor sat it out tied to a rack. She'll be all right.
+        - else:
+            Dee Okafor sat it out tied to a rack, which kept Relay's attention on you. She'll be all right.
+        }
     }
 }
 ->->
