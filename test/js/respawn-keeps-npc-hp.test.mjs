@@ -78,6 +78,14 @@ test('keepDamageOnRespawn: false opts out and refills', () => {
     assert.deepEqual(sys.exportHostility().refiller, { hostile: false, ko: false });
 });
 
+test('keepDamageOnRespawn: false on config.hostile alone (no hostileBase) still opts out, as the KO card reads it', () => {
+    const base = { ...derekBase(), keepDamageOnRespawn: false };
+    behaviors.set('plain_refiller', { config: { hostile: base }, hostile: true });
+    quiet(() => { sys.setNPCHostile('plain_refiller', true, base); sys.damageNPC('plain_refiller', 100); });
+    quiet(() => sys.resetHostilesForRespawn());
+    assert.equal(sys.getState('plain_refiller').currentHP, 150);
+});
+
 test('a state with no behaviour (room not loaded) keeps its saved HP', () => {
     quiet(() => sys.restoreHostility({ vault_guard2: { hostile: true, ko: false, hp: 20, maxHP: 100 } }));
     quiet(() => sys.resetHostilesForRespawn());

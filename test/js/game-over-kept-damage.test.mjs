@@ -37,6 +37,7 @@ test('no line without the key, without text, at full HP, at its start HP, when K
   assert.equal(keptDamageLineFor(flagged(), sys({ d: { ...hurt, isKO: true } })), '', 'KO');
   assert.equal(keptDamageLineFor(flagged(), sys({ d: { ...hurt, isHostile: false } })), '', 'calm');
   assert.equal(keptDamageLineFor(undefined, sys({})), '');
+  assert.equal(keptDamageLineFor(new Map([['d', { config: {} }]]), sys({ d: hurt })), '', 'a behaviour with no hostile config is skipped, not a throw');
 });
 
 test('the first qualifying NPC in scenario order gives the one line', () => {

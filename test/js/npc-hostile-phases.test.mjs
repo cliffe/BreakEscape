@@ -571,6 +571,17 @@ test('respawn order: a boss that opts out (keepDamageOnRespawn: false) in phase 
   assert.equal(st.attackDamage, Math.max(1, Math.round(10 * COMBAT_CONFIG.fightDifficulty.standard.damage)));
 });
 
+test('respawn default: a boss with no keepDamageOnRespawn key in phase 3 stays in phase 3 at its kept HP', () => {
+  const { id, st, beh } = setup({ base: bossBase() });
+  sys.damageNPC(id, 70);
+  assert.equal(st.phase, 3);
+  const hp = st.currentHP;
+  sys.resetHostilesForRespawn();
+  assert.equal(st.currentHP, hp, 'HP kept');
+  assert.equal(st.phase, 3, 'phase kept');
+  assert.equal(beh.config.hostile.phase, 3);
+});
+
 test('the punch path: a crossing takes the flash mode ahead of the armoured and poise ladder, read after damageNPC (source order)', () => {
   const src = readFileSync(join(here, '../../public/break_escape/js/systems/player-combat.js'), 'utf8');
   const dmg = src.indexOf('window.npcHostileSystem.damageNPC(');
