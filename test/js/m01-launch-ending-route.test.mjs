@@ -1,0 +1,179 @@
+// m01's launch ending on the player's own route (PX leg 10b-6, game 28391): EXECUTE at the
+// device before the ENTROPY archive is read, then the archive, the report, the ending
+// warning, and the closing debrief closing. The credits must be the launch entry's: the
+// end playlist's "Steel Shadows" track, SHATTER EXECUTED, the scenario's own
+// ticker, and ending_track_heard recording that track. Also the held route ("Keep going",
+// then a reload, then the ending): the rebuilt ending must be the launch entry, not the
+// first entry on the same trigger (the abort one, victory music and SHATTER ABORTED).
+// Both endings head MISSION COMPLETE (owner, 21 Dec): the launch is an in-world failure,
+// carried by the EXECUTED row's outcome (THREAT ACTIVE), not a game-level fail.
+// Real modules: the rendered m01 scenario, scenario-music-events.js, closing-sequence.js,
+// credits-theme.js. Stubbed: the music controller, ending audio, the conclude request.
+// Run with: node test/js/m01-launch-ending-route.test.mjs
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync, writeFileSync, mkdtempSync } from 'node:fs';
+import { pathToFileURL } from 'node:url';
+import { join } from 'node:path';
+import { tmpdir } from 'node:os';
+import { renderScenario, root } from './helpers/mapping-sim.mjs';
+
+const jsRoot = join(root, 'public/break_escape/js');
+const quiet = { log: console.log, warn: console.warn };
+console.log = () => {};
+console.warn = () => {};
+
+const { scenario, error } = renderScenario('m01_first_contact');
+assert.ok(scenario, `m01 renders: ${error}`);
+const TRIGGER = 'conversation_closed:closing_debrief_person';
+const LAUNCH_TRACK = 'Steel Shadows in E Minor (Remastered)';
+const HEADER = 'MISSION COMPLETE // AUDIO INTEL';
+
+const T = await import(pathToFileURL(join(jsRoot, 'music/credits-theme.js')).href);
+
+let loadCount = 0;
+/** A fresh copy of scenario-music-events.js (a page load), with the music and server stubbed. */
+async function loadEvents() {
+    const dir = mkdtempSync(join(tmpdir(), `m01-launch-route-${loadCount++}-`));
+    writeFileSync(join(dir, 'package.json'), '{"type":"module"}\n');
+    const stub = (name, body) => writeFileSync(join(dir, name), body);
+    stub('music-controller.js', `const s = { playlist: null, trackTitle: null, playing: false };
+export default {
+  isLeader: true, context: null,
+  playTrack(title, playlist) { globalThis.__music.push(['track', title, playlist]); Object.assign(s, { playlist, trackTitle: title, playing: true }); },
+  switchPlaylist(playlist) { globalThis.__music.push(['playlist', playlist]); Object.assign(s, { playlist, trackTitle: 'shuffled', playing: true }); },
+  stopAfterCurrentTrack() {}, startDefault() {},
+  getState() { return { ...s }; },
+};`);
+    stub('ending-audio.js', 'export const playEndingMusic = () => ({ ready: Promise.resolve() }); export const whenEndingAudible = () => ({ ready: Promise.resolve() });');
+    stub('music-config.js', 'export const MUSIC_CONFIG = { playlists: {} };');
+    stub('conclude-mission.js', `export const concludeWithRetry = () => Promise.resolve({ concluded: true, missing: [], offline: false, score: 77 });
+export const offlineEndingOptions = (o) => o; export const refusedEndingOptions = (o) => o; export const queueConcludeRetry = () => {};
+export const withScoreLine = (c) => c; export const withCaseClosedLine = (c) => c; export const scoreStatusNote = () => undefined;`);
+    writeFileSync(join(dir, 'closing-sequence.js'), readFileSync(join(jsRoot, 'music/closing-sequence.js'), 'utf8'));
+    writeFileSync(join(dir, 'scenario-music-events.js'), readFileSync(join(jsRoot, 'music/scenario-music-events.js'), 'utf8'));
+    return import(pathToFileURL(join(dir, 'scenario-music-events.js')).href);
+}
+
+/** The page's window: the game's globals, an event dispatcher, a visualiser, an ending check. */
+function page(globals, { endNow }) {
+    const handlers = new Map();
+    const opened = [];
+    const rebuilders = {};
+    const held = [];
+    globalThis.__music = [];
+    globalThis.window = {
+        eventDispatcher: {
+            on: (n, f) => { if (!handlers.has(n)) handlers.set(n, []); handlers.get(n).push(f); },
+            off: (n, f) => handlers.set(n, (handlers.get(n) || []).filter((g) => g !== f)),
+            emit: (n, d) => (handlers.get(n) || []).slice().forEach((f) => f(d)),
+        },
+        gameState: { globalVariables: globals },
+        gameScenario: scenario,
+        breakEscapeConfig: { gameId: 1 },
+        stateSync: { sync: async () => {} },
+        BondVisualiser: { open: (o) => opened.push(o), setAutoOpenSuppressed() {} },
+        phoneRinger: { suspend() {}, close() {} },
+        endingCheck: {
+            needsAnswer: () => true,     // two optional objectives still open, as on PX's run
+            confirm: () => Promise.resolve(endNow),
+            hold: (proceed, opts) => held.push({ proceed, opts }),
+            commit() {}, uncommit() {},
+            registerRebuilder: (reason, fn) => { rebuilders[reason] = fn; },
+        },
+        addEventListener() {}, removeEventListener() {},
+    };
+    return { opened, rebuilders, held, emit: (n, d) => window.eventDispatcher.emit(n, d) };
+}
+
+const settle = async () => { for (let i = 0; i < 6; i++) await new Promise((r) => setImmediate(r)); };
+
+/** PX's order: EXECUTE first (the device's onLaunch setGlobal), the archive after, then the report. */
+function playLaunchBeforeArchive(p, globals) {
+    for (const [k, v] of Object.entries({ player_launched_attack: true, ready_for_debrief: true })) {
+        globals[k] = v;
+        p.emit(`global_variable_changed:${k}`, { name: k, value: v });
+    }
+    p.emit('attack_launched', { source: 'launch_device' });
+    globals.entropy_reveal_read = true;
+    p.emit('global_variable_changed:entropy_reveal_read', { name: 'entropy_reveal_read', value: true });
+}
+
+function assertLaunchCredits(p, globals, how) {
+    assert.deepEqual(globalThis.__music, [['track', LAUNCH_TRACK, 'end']], `${how}: only the launch track plays, from the end playlist`);
+    assert.equal(p.opened.length, 1, `${how}: one credits open`);
+    const o = p.opened[0];
+    assert.equal(o.headerText, HEADER, `${how}: the header reads MISSION COMPLETE`);
+    assert.equal(o.statusText, 'SHATTER EXECUTED');
+    const texts = o.credits.map((c) => c.text);
+    assert.ok(texts.includes('OPERATION SHATTER: EXECUTED') && !texts.includes('OPERATION SHATTER: ABORTED'), `${how}: the launch row`);
+    assert.ok(texts.includes('MISSION COMPLETE') && texts.includes('MISSION PASSED') && texts.includes('NEXT: Mission 2, Ransomed Trust'), `${how}: pass and next rows`);
+    assert.ok(!texts.some((t) => /FAIL/i.test(t)) && !/FAIL/i.test(o.headerText + o.statusText), `${how}: no fail text`);
+    assert.equal(o.credits.find((c) => c.text === 'OPERATION SHATTER: EXECUTED').outcome, 'active');
+    assert.equal(T.creditsThreat({ over: true, headerText: o.headerText, statusText: o.statusText, credits: o.credits }).text, 'ACTIVE', `${how}: THREAT reads ACTIVE`);
+    assert.equal(globals.ending_track_heard, LAUNCH_TRACK, `${how}: the reload replays the same track`);
+    // The visualiser takes these on open: the header over the default, and the scenario's ticker.
+    assert.equal(T.creditsHeader(T.nextCreditsHeader(null, o), undefined), HEADER);
+    const { ticker } = T.scenarioCreditsOverlay(scenario, 'First Contact');
+    assert.ok(ticker && ticker.includes('INCIDENT REVIEW: OPEN'), `${how}: the scenario ticker replaces the default`);
+    assert.ok(!/ENTROPY CONTAINED|WELL PLAYED|MISSION COMPLETE/.test(ticker));
+}
+
+test('the rendered m01 launch entry carries its own music, header and the shared ticker', () => {
+    const entries = scenario.music.events.filter((e) => e.trigger === TRIGGER);
+    assert.equal(entries.length, 2, 'one entry per ending');
+    const launch = entries.find((e) => e.condition === 'globalVars.player_launched_attack');
+    assert.ok(launch, 'a launch entry');
+    assert.equal(launch.playlist, 'end');
+    assert.equal(launch.track, LAUNCH_TRACK);
+    assert.equal(launch.headerText, HEADER);
+    assert.ok(Array.isArray(scenario.creditsOverlay?.ticker) && scenario.creditsOverlay.ticker.length > 0);
+});
+
+test('PX route: launch before the archive, then report, "End the mission now", debrief closes: launch credits', async () => {
+    const M = await loadEvents();
+    const globals = { ...scenario.globalVariables };
+    const p = page(globals, { endNow: true });
+    M.initScenarioMusicEvents(scenario);
+    playLaunchBeforeArchive(p, globals);
+    p.emit(TRIGGER, { npcId: 'closing_debrief_person' });
+    await settle();
+    assertLaunchCredits(p, globals, 'end now');
+});
+
+test('held route: "Keep going", reload, then the ending runs from the rebuilt hold: launch credits', async () => {
+    let M = await loadEvents();
+    const globals = { ...scenario.globalVariables };
+    let p = page(globals, { endNow: false });
+    M.initScenarioMusicEvents(scenario);
+    playLaunchBeforeArchive(p, globals);
+    p.emit(TRIGGER, { npcId: 'closing_debrief_person' });
+    await settle();
+    assert.equal(p.held.length, 1, 'the ending is held');
+    assert.deepEqual(globalThis.__music, [], 'nothing plays while held');
+    const record = p.held[0].opts.persist;
+    assert.equal(record.trigger, TRIGGER);
+
+    // Reload: a fresh module, the saved globals, and ending-check asking the rebuilder for the hold.
+    M = await loadEvents();
+    p = page(globals, { endNow: true });
+    M.initScenarioMusicEvents(scenario);
+    const proceed = p.rebuilders.credits?.(record);
+    assert.equal(typeof proceed, 'function', 'the held credits ending can be rebuilt');
+    proceed();
+    await settle();
+    assertLaunchCredits(p, globals, 'rebuilt hold');
+});
+
+test('held route on the abort ending still rebuilds the abort credits', async () => {
+    const M = await loadEvents();
+    const globals = { ...scenario.globalVariables, player_aborted_attack: true, entropy_reveal_read: true };
+    const p = page(globals, { endNow: true });
+    M.initScenarioMusicEvents(scenario);
+    p.rebuilders.credits({ reason: 'credits', trigger: TRIGGER })();
+    await settle();
+    assert.deepEqual(globalThis.__music, [['track', 'Ghost in the Wire', 'victory']]);
+    assert.equal(p.opened[0].statusText, 'SHATTER ABORTED');
+});
+
+test.after(() => { console.log = quiet.log; console.warn = quiet.warn; });

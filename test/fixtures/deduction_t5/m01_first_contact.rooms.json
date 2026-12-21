@@ -1028,11 +1028,6 @@
             {
               "id": "graham_whitfield",
               "needs": {
-                "work": {
-                  "initial": 60,
-                  "urgentAt": 70,
-                  "decayPerMin": 30
-                },
                 "thirst": {
                   "initial": 60,
                   "urgentAt": 30,
@@ -1067,10 +1062,15 @@
                 "facePlayerDistance": 48
               },
               "position": {
-                "x": 7.31,
-                "y": 4.89
+                "x": 7.1,
+                "y": 6.6
               },
-              "needsHome": "graham_pc",
+              "needsHome": {
+                "x": 7.1,
+                "y": 6.6,
+                "room": "main_office_area",
+                "facing": "north"
+              },
               "storyPath": "scenarios/m01_first_contact/ink/m01_npc_graham_whitfield.json",
               "needsRooms": [
                 "main_office_area"
@@ -1314,8 +1314,7 @@
                 "useSeconds": 40
               },
               "observations": "A spreadsheet with more tabs than anyone could need.",
-              "locked": false,
-              "referenced": true
+              "locked": false
             },
             {
               "id": "fatima_pc",
@@ -1843,10 +1842,10 @@
                 }
               ],
               "storyPath": "scenarios/m01_first_contact/ink/m01_npc_sarah.json",
-              "spriteTalk": "assets/characters/female_office_worker_talk.png",
+              "spriteTalk": "assets/characters/female_blowse_talk.png",
               "currentKnot": "start",
               "displayName": "Sarah O'Brien",
-              "spriteSheet": "female_office_worker_v2",
+              "spriteSheet": "female_blowse_v2",
               "spriteConfig": {
                 "idleFrameRate": 2,
                 "walkFrameRate": 10
@@ -1900,7 +1899,7 @@
                 }
               ],
               "globalVarOnKO": "sarah_ko",
-              "spriteVisemes": "assets/characters/female_office_worker_visemes.png"
+              "spriteVisemes": "assets/characters/female_blowse_visemes.png"
             },
             {
               "id": "agent_0x99",
@@ -2249,7 +2248,7 @@
                 },
                 {
                   "onceOnly": true,
-                  "condition": "value === true && !globalVars.derek_confronted",
+                  "condition": "value === true && !globalVars.derek_confronted && !globalVars.player_launched_attack && !globalVars.player_aborted_attack",
                   "eventPattern": "global_variable_changed:entropy_reveal_read",
                   "sendTimedMessage": {
                     "delay": 2500,
@@ -2258,7 +2257,7 @@
                 },
                 {
                   "onceOnly": true,
-                  "condition": "value === true && globalVars.derek_confronted === true",
+                  "condition": "value === true && globalVars.derek_confronted === true && !globalVars.player_launched_attack && !globalVars.player_aborted_attack",
                   "eventPattern": "global_variable_changed:entropy_reveal_read",
                   "sendTimedMessage": {
                     "delay": 2500,
@@ -2711,6 +2710,24 @@
                   "eventPattern": "object_interacted",
                   "sendTimedMessage": {
                     "message": "That's your Kali terminal. You need to get in remotely. Check what you've found on Derek for the target details and credentials. Message me for the field guide."
+                  }
+                },
+                {
+                  "delayMs": 2500,
+                  "onceOnly": true,
+                  "condition": "value === true && globalVars.player_launched_attack === true",
+                  "eventPattern": "global_variable_changed:entropy_reveal_read",
+                  "sendTimedMessage": {
+                    "message": "That's the full picture. The Architect is real, and Derek was one node. Call me for the debrief."
+                  }
+                },
+                {
+                  "delayMs": 2500,
+                  "onceOnly": true,
+                  "condition": "value === true && globalVars.player_aborted_attack === true",
+                  "eventPattern": "global_variable_changed:entropy_reveal_read",
+                  "sendTimedMessage": {
+                    "message": "That's the full picture. The Architect is real, and Derek was one node. Call me for the debrief."
                   }
                 }
               ],
