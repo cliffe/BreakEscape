@@ -36,8 +36,10 @@ test('3 px outside is not a hit', () => {
 test('a large object keeps the exact test', () => {
     const desk = sprite('desk', 100, 100, 48, 24);
     assert.equal(smallObjectSlopPoint(98, 110, [desk], deps()), null, '2 px off a large desk is no hit');
-    const wide = sprite('rail', 100, 100, 16, 17);
-    assert.equal(smallObjectSlopPoint(98, 105, [wide], deps()), null, 'over 16 px on one side is large');
+    const wide = sprite('rail', 100, 100, 17, 17);
+    assert.equal(smallObjectSlopPoint(98, 105, [wide], deps()), null, 'over 16 px on both sides is large');
+    const edge = sprite('edge', 100, 100, 16, 17);
+    assert.ok(smallObjectSlopPoint(98, 105, [edge], deps()), '16 x 17 is small: short side 16, long side under 32');
 });
 
 test('an exact hit on A beats a slop hit on adjacent B', () => {
@@ -103,6 +105,35 @@ test('a scaled small object: slop is 2 art pixels', () => {
     const s = sprite('s', 100, 100, 8, 8, { scaleX: 2, scaleY: 2 });     // displays 16x16, art 8x8
     assert.ok(smallObjectSlopPoint(96, 108, [s], deps()), '4 world px = 2 art px off');
     assert.equal(smallObjectSlopPoint(94, 108, [s], deps()), null);
+});
+
+test('a thin 13x22 object (the dropped launch device) with a transparent corner: a tap 2 px off its opaque pixels hits it', () => {
+    const dev = sprite('device', 100, 100, 13, 22);
+    const corner = (x, y) => (x < 2 && y < 2 ? 0 : 255);       // transparent top-left corner
+    const d = { alphaAt: corner, exactHit: () => false };
+    const s = smallObjectSlopPoint(99, 100.5, [dev], d);        // in the corner: 1 px left of the first opaque pixel at y 100.5 is x 102
+    assert.ok(s && s.object === dev, 'the tap snaps to the device');
+    assert.ok(corner(s.x - 100, s.y - 100) > 0, 'the snapped point is on opaque art');
+    const out = smallObjectSlopPoint(98, 100.5, [dev], d);      // 2 px left of the box
+    assert.ok(out && out.object === dev && corner(out.x - 100, out.y - 100) > 0);
+    assert.equal(smallObjectSlopPoint(97, 110, [dev], d), null, '3 px off is no hit');
+});
+
+test('a tap a fraction past 2 px (screen-to-world rounding) still hits; 2.6 px off does not', () => {
+    const dev = sprite('device', 150, 209, 13, 22);
+    assert.ok(smallObjectSlopPoint(147.6, 220, [dev], deps()), '2.4 px left of the box');
+    assert.equal(smallObjectSlopPoint(147.4, 220, [dev], deps()), null, '2.6 px left');
+    assert.ok(smallObjectSlopPoint(155, 233.4, [dev], deps()), '2.4 px below');
+});
+
+test('a 13x40 object is too long for the slop (long side over 32)', () => {
+    const pole = sprite('pole', 100, 100, 13, 40);
+    assert.equal(smallObjectSlopPoint(98, 110, [pole], deps()), null);
+});
+
+test('a 20x20 object is too wide for the slop (short side over 16)', () => {
+    const crate = sprite('crate', 100, 100, 20, 20);
+    assert.equal(smallObjectSlopPoint(98, 110, [crate], deps()), null);
 });
 
 test('art inset in its box (transparent 2 px margin, like the emergency button): 2 px off the box and a tap in the margin both hit; 3 px off does not', () => {
