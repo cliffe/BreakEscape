@@ -394,7 +394,7 @@ Guard: That's more of you than they pay me for. I'm on my break.
 {grd_quiet:
     ~ grd_quiet = false
 - else:
-    Guard: {&Keep moving.|I've not seen you.|You still here?}
+    Guard: {&Keep moving.|Never saw you.|You still here?}
 }
 + [Going.]
     Guard: Good.

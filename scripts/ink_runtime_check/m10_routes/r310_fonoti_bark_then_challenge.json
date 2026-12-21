@@ -1,0 +1,29 @@
+{
+ "steps": [
+  {
+   "note": "R1 m4 / delta D4: after the pad bark has played, Fonoti's challenge follows it up plainly and still carries the lock warning."
+  },
+  {
+   "set": {
+    "pad_bark_done": true,
+    "share_zero_day": "live"
+   }
+  },
+  {
+   "talk": "fonoti",
+   "knot": "challenge",
+   "picks": [
+    "Shift change"
+   ]
+  },
+  {
+   "said": [
+    "Not my door, I said.",
+    "They told me that when it opens, something gets sent out."
+   ],
+   "notSaid": [
+    "Who said you could touch it?"
+   ]
+  }
+ ]
+}
