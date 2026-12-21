@@ -984,6 +984,7 @@ export function handleObjectInteraction(sprite) {
         window.eventDispatcher.emit('object_interacted', {
             objectType: sprite.scenarioData.type,
             objectName: sprite.scenarioData.name,
+            objectId: sprite.scenarioData.id || sprite.objectId || null,
             roomId: window.currentPlayerRoom
         });
     }

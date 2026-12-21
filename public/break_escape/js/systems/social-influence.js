@@ -725,8 +725,8 @@ class SocialInfluenceService {
                 if (!npcId) break;
                 if (typeof this.hooks.setHostile === 'function') this.hooks.setHostile(npcId, { character: config.id, threshold: threshold.id });
                 else if (window.npcHostileSystem) {
-                    window.npcHostileSystem.setNPCHostile(npcId, true);
-                    this._emit('npc_became_hostile', { npcId });
+                    // only when it turned: a refusal (a nonCombatant NPC) fires nothing
+                    if (window.npcHostileSystem.setNPCHostile(npcId, true) === true) this._emit('npc_became_hostile', { npcId });
                 }
                 break;
             }

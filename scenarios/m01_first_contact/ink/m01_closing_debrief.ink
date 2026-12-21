@@ -583,6 +583,11 @@ Agent HaX: And you built a case on evidence Derek manufactured specifically to d
     Agent HaX: You took the lockpicks and the keycard in one go.
     Agent HaX: Every door you badged through is logged under Kevin's name. If this ends up in court, he's the one explaining it.
 }
+// After a launch the cover-quality review ("your cover was completely convincing") reads like the
+// happy route while casualties are being assessed: skip it and go straight to Derek.
+{player_launched_attack:
+    -> derek_discussion
+}
 {security_audit_completed:
     -> audit_feedback
 }

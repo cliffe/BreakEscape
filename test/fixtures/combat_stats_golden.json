@@ -5397,6 +5397,15 @@
     "ded_b_tomas"
    ]
   },
+  "test_chat_close": {
+   "fightDifficulty": "story",
+   "hostile": {},
+   "defaultNpcs": [
+    "dispatch",
+    "sentry",
+    "usher"
+   ]
+  },
   "test_chatter_pool_gate": {
    "fightDifficulty": "story",
    "hostile": {},
@@ -6610,6 +6619,14 @@
     "orla",
     "sol",
     "vera"
+   ]
+  },
+  "test_noncombatant": {
+   "fightDifficulty": "story",
+   "hostile": {},
+   "defaultNpcs": [
+    "nurse",
+    "patient"
    ]
   },
   "test_note_paging": {

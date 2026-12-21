@@ -123,13 +123,19 @@ test('without the fix path the same state shows the dead end (guard: the test ha
     assert.deepEqual(first.tags, ['exit_conversation'], 'the unread tag arrives on the empty result');
 });
 
-test('restartOnRetalk:false still shows the old end message (one-shot scenes unchanged)', async () => {
+test('restartOnRetalk:false does not restart; its spent #exit_conversation closes the chat (one-shot scenes)', async () => {
     const npc = { id: 'fatima_begum', currentKnot: 'start', lastEnteredKnot: 'start' };
     const conv = await conversation(fatimaJson, npc.id, npc);
     conv.restoreState(await savedBeforeTheTagIsRead(fatimaJson, npc.id, npc));
     const { mg, shown } = reopenedChat({ conv, npc, restartOnRetalk: false });
+    const closed = [];
+    mg.complete = (v) => closed.push(v);
     mg.showCurrentDialogue();
-    assert.deepEqual(shown.over, [END_PROMPT]);
+    // chat-close cluster, line 84: Fatima's reply ends on #exit_conversation, so the chat closes
+    // instead of showing the end message; nothing restarts
+    assert.deepEqual(closed, [true]);
+    assert.deepEqual(shown.over, []);
+    assert.deepEqual(shown.accumulated, []);
 });
 
 test('a first display (not a reopen) of an ended story is left alone', async () => {

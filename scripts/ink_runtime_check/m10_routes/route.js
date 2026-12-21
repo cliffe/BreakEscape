@@ -13,7 +13,8 @@
 //   {"set": {...}}                           globals the engine would set; each change raises
 //                                            global_variable_changed:<name>
 //   {"talk": "phone", "knot": "opt", "picks": ["substr", 0, ...], "reload": true|"page"|"wipe"}
-//   {"enter": "room_id"}                     raises room_entered:<room_id>
+//   {"wait": 15000}                          runs the delayed guard-latch clear (MI1) once that many ms have passed
+//   {"enter": "room_id"}                   raises room_entered:<room_id>
 //   {"pickup": "item_id"}                    picks an item up off the floor (no onRead; type looked up)
 //   {"read": "item_id"}                      reads an item (its onRead setVariable)
 //   {"ko": "kowalczyk_so"}                 a KO: globalVarOnKO, taskOnKO, npc_ko:<id>
@@ -122,10 +123,24 @@ function emit(pattern, ctx = {}) {
     if (e.m.eventPattern !== pattern) continue;
     if ((e.m.onceOnly || e.m.once) && e.fired) continue;
     if (!evalCond(e.m.condition, ctx)) continue;
+    // MI1: a state-only delayMs mapping on a global that it writes back itself (the guard latch's grace
+    // clear) waits for a {"wait": ms} step, as the engine waits that long; other delayMs mappings run at once.
+    if (e.m.delayMs > 0 && pattern === `global_variable_changed:${Object.keys(e.m.setGlobal || {})[0]}` && !e.m.targetKnot && !e.m.conversationMode) {
+      if (!DELAYED.some(d => d.e === e)) DELAYED.push({ e, ctx, at: e.m.delayMs, pattern });
+      continue;
+    }
     e.fired = true;
     act(e.npc, e.m);
   }
   depth--;
+}
+const DELAYED = [];
+// {"wait": ms}: runs the delayed mappings due within ms, re-checking their condition as the engine does when the delay is up
+function wait(ms) {
+  for (const d of DELAYED.splice(0)) {
+    if (d.at > ms) { DELAYED.push({ ...d, at: d.at - ms }); continue; }
+    if (evalCond(d.e.m.condition, d.ctx)) { d.e.fired = true; act(d.e.npc, d.e.m); }
+  }
 }
 function setGlobal(k, v, always) {
   if (IMPORTED.has(k)) { out(`   [FAIL: write to imported read-only global ${k}=${JSON.stringify(v)}]`); fail(); return; }
@@ -181,6 +196,7 @@ function knotOfChoices(s) { const c = s.currentChoices[0]; if (!c) return null; 
 
 for (const step of route.steps) {
   if (step.note) { console.log(`\n## ${step.note}`); continue; }
+  if (step.wait) { out(`   {wait ${step.wait} ms}`); wait(step.wait); continue; }
   if (step.set) { out(`   {set ${JSON.stringify(step.set)}}`); for (const [k, v] of Object.entries(step.set)) setGlobal(k, v); continue; }
   // m08: {"flag": 4} submits flag N at the relay: the engine completes the submit_flags task that targets it,
   // then the flagReward sets flagN_submitted (which drives the mappings).

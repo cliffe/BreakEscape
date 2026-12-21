@@ -409,3 +409,11 @@ One room, the HUD phone (contacts `owed`, `final`, `twin`, `held`, `diff`) and n
 - **Held** (d): "Held text thread", pick "Wind him up.", then "Ring held call" during the fight. The voiced call is held, rings when the fight is quiet, and has a mapping-level `onHangUp: "none"`: no Call back.
 - **Diff** (e): the ring knot `diff_ring` differs from its one authored `call` entry (`diff_other`, shown while `diff_open` is true). Pull "Open Diff's line" (x 6), then "Ring Diff" (x 7), answer, End call at the choice. A toast and a "Call back" appear for `diff_ring`; Diff's own "Call" is not shown beside it. Dial the Call back and pick either answer: the header shows Diff's own "Call" (`diff_other`) again. With `diff_open` still false, the Call back is the only button; once it has been dialled, the header shows Diff's "Call", which rings out with no answer (a gated entry's default `unavailable: "no_answer"`).
 - **Final, jammed** (f): `holdWhileGlobal` across a reload. Final's mappings 1 (`hit_final_jammed`, the (b) ring) and 2 (`hit_final_jammed_text`, a text) are held while `test_jam` is true. Pull "Jam, then ring and text Final" (x 8): it sets `test_jam`, then fires the text and then the ring, and both wait (saved as `timedMessages.held`). Reload, then pull "Clear the jam" (x 9): after the 2 s lead the text arrives, then the ring, each once.
+
+## test_noncombatant: a nonCombatant patient is not a punch target (21 Dec 2026)
+
+One room, no phone, combat on. The `patient` (`nonCombatant: true`, x 3, y 8) stands just below the start (x 3, y 7) with the calm `nurse` beside them (x 3.4, y 8), so one punch facing down covers both. Compile its ink with `scripts/compile-ink.sh test_noncombatant`. Not yet driven in a browser; the placement relies on the 32 px punch range and the 40 degree cone.
+1. Start and punch once with F (real input, facing down).
+2. The Nurse takes damage and turns hostile (threat music, health bar). The Patient takes nothing: no damage number, no hit flash, no hostility, no knock-back.
+3. Punch again and walk the Patient's side: still nothing. Tap the Patient: the chat opens as before.
+Unit cover: `test/js/npc-noncombatant.test.mjs`; server cover: `test/controllers/break_escape/forged_ko_drop_test.rb`; validator cover: `test/js/validator-noncombatant.test.mjs`.
