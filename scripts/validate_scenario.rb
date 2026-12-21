@@ -8713,9 +8713,9 @@ end
 # A mapping condition that names an object (data.objectName / data.objectId) the scenario does not have
 # never holds, so a rename silently kills the mapping (#407 renamed an m10 object and the kill/trace menu
 # stopped opening). Engine payloads, from the emit sites: object_interacted carries { objectType,
-# objectName (the sprite's scenarioData.name), roomId } and no objectId; the npc_* / workstation_* /
-# usb_refused / item_dropped / seating events carry objectId (a scenario object or NPC id). Only
-# object_interacted carries objectName.
+# objectName (the sprite's scenarioData.name), objectId (scenarioData.id, else the sprite's objectId), roomId };
+# the npc_* / workstation_* / usb_refused / item_dropped / seating events carry objectId (a scenario object
+# or NPC id). Only object_interacted carries objectName.
 # Skipped: conditions that compare to something other than a quoted literal (built at runtime), literals
 # with ERB left in them, and the engine's own 'open_room:<room>' visit target. music.events conditions are
 # not read (their triggers carry no object), nor are action/timer conditions (globalVars only).
@@ -8743,13 +8743,6 @@ def check_stale_object_refs(json_data)
                   '(only object_interacted does), so it never holds (stale object reference).'
         next
       end
-      if kind == 'objectId' && base == 'object_interacted'
-        issues << "⚠️ WARNING: #{where} reads data.objectId on object_interacted, which carries objectName " \
-                  'and objectType but no objectId, so it never holds (stale object reference). Match on ' \
-                  "data.objectName with the object's current name."
-        next
-      end
-
       pool = kind == 'objectName' ? names : ids
       found = inc_lit ? pool.any? { |v| v.include?(lit) } : pool.include?(lit)
       next if found
@@ -8757,7 +8750,7 @@ def check_stale_object_refs(json_data)
       noun = kind == 'objectName' ? 'name' : 'id'
       generated = kind == 'objectId' && room_ids.any? { |r| lit.start_with?("#{r}_") }
       hint = if kind == 'objectName'
-        " Update the literal to the object's current name (object_interacted has no objectId to match on instead)."
+        " Match on data.objectId instead (stable across renames), or update the literal to the object's current name."
       else
         ' Check the object or NPC was not renamed or removed.'
       end

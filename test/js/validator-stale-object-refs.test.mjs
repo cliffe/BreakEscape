@@ -146,13 +146,28 @@ test('a missing id that looks engine-generated (<room>_<type>_<n>) is a WARNING,
   assert.doesNotMatch(lines[0], /ERROR/);
 });
 
-test('data.objectId on object_interacted (no such field) and objectName on another event are WARNINGs', { skip }, () => {
-  const lines = run(withMappings([
+test('data.objectId on object_interacted with a real id is clean; a missing id is an ERROR', { skip }, () => {
+  assert.deepEqual(run(withMappings([
     interacted("data.objectId === 'release_console'"),
-    useFailed("data.objectName === 'Release Console'"),
-  ]));
-  assert.equal(lines.length, 2, lines.join('\n'));
-  for (const l of lines) assert.match(l, /WARNING/);
+    interacted("data.objectId === 'release_console' && globalVars.x === true"),
+  ])), []);
+  const lines = run(withMappings([interacted("data.objectId === 'gone_console'")]));
+  assert.equal(lines.length, 1, lines.join('\n'));
+  assert.match(lines[0], /ERROR/);
+  assert.match(lines[0], /gone_console/);
+});
+
+test('objectName on an event that carries none is a WARNING', { skip }, () => {
+  const lines = run(withMappings([useFailed("data.objectName === 'Release Console'")]));
+  assert.equal(lines.length, 1, lines.join('\n'));
+  assert.match(lines[0], /WARNING/);
+});
+
+test('the objectName ERROR recommends data.objectId, with updating the name as the alternative', { skip }, () => {
+  const lines = run(withMappings([interacted("data.objectName === 'Gone Name'")]));
+  assert.equal(lines.length, 1, lines.join('\n'));
+  assert.match(lines[0], /Match on data\.objectId instead/);
+  assert.match(lines[0], /update the literal/);
 });
 
 test('!== against a missing name is a WARNING (always true)', { skip }, () => {
