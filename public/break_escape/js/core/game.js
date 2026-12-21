@@ -3,7 +3,7 @@
 import { initializeRooms, calculateWorldBounds, calculateRoomPositions, createRoom, revealRoom, updatePlayerRoom, rooms } from './rooms.js';
 import { createPlayer, updatePlayerMovement, movePlayerToPoint, facePlayerToward, startHoldWalk, stopHoldWalk, stopClickToMove, getMoveSerial, isWalkingTo, player, isMoving as playerIsMoving } from './player.js';
 import { resumeSpawnFor } from './resume-spawn.js';
-import { swallowWorldPressAfterClose } from './world-click-guard.js';
+import { swallowWorldPressAfterClose, notePanelPress } from './world-click-guard.js';
 import { respawnCheckpointFor } from './respawn-checkpoint.js';
 import { chooseBootRoom, visitedRoomsForBoot } from './ko-respawn.js';
 import { minigameBlocksAttacks, startWakeGrace } from '../systems/npc-attack-guard.js';
@@ -2659,6 +2659,13 @@ export async function create() {
             return findNPCsAtPosition(wx, wy).find((s) => opaqueNear(s, wx, wy, tapAlphaAt(this))) || null;
         } catch (e) { return null; }
     };
+    // A press on a panel (its X, a choice) is stamped, so only a close it caused arms the
+    // world-click guard (core/world-click-guard.js). Once per page, in the capture phase.
+    if (!window.__panelPressWatch && typeof document !== 'undefined') {
+        window.__panelPressWatch = true;
+        document.addEventListener('pointerdown', notePanelPress, true);
+        document.addEventListener('click', notePanelPress, true);
+    }
     this.input.on('pointerdown', (pointer) => {
         pendingGateWalk.clear(); // any new click replaces a far click on a gate
         pendingTapUse.clear();   // ...and a far tap on an object
