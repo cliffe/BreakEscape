@@ -1,0 +1,275 @@
+// tools/pr-verdicts.sh, tools/pr-sweep.sh and tools/closes-tally.sh against a
+// stub gh and throwaway git repos: verdicts and landing notices per stream,
+// the quiet sweep's ACTION file, and the per-mission Closes: tally.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
+import {
+  mkdtempSync, mkdirSync, writeFileSync, readFileSync, existsSync, chmodSync, realpathSync, utimesSync,
+} from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join, dirname } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+for (const [k, v] of Object.entries({
+  GIT_AUTHOR_NAME: 't', GIT_AUTHOR_EMAIL: 't@t',
+  GIT_COMMITTER_NAME: 't', GIT_COMMITTER_EMAIL: 't@t',
+})) process.env[k] ??= v;
+
+const tools = join(dirname(fileURLToPath(import.meta.url)), '..', '..', 'tools');
+const tmp = (p) => realpathSync(mkdtempSync(join(tmpdir(), p)));
+
+function sh(cmd, args, opts = {}) {
+  const r = spawnSync(cmd, args, { encoding: 'utf8', ...opts });
+  if (r.status !== 0) throw new Error(`${cmd} ${args.join(' ')} -> ${r.status}\n${r.stdout}\n${r.stderr}`);
+  return r.stdout.trim();
+}
+const git = (cwd, ...a) => sh('git', ['-C', cwd, ...a]);
+
+// fx: { all, open, merged, issues, feed, view: {n: pr} }
+function stubGh(fx) {
+  const d = tmp('pr-tools-gh-');
+  const data = join(d, 'fx.json');
+  writeFileSync(data, JSON.stringify(fx));
+  const gh = join(d, 'gh');
+  writeFileSync(gh, `#!/usr/bin/env node
+const fx = require(${JSON.stringify(data)});
+const a = process.argv.slice(2);
+require('fs').appendFileSync(${JSON.stringify(join(d, 'args'))}, a.join(' ') + '\\n');
+const arg = (k) => a[a.indexOf(k) + 1];
+const out = (v) => process.stdout.write(JSON.stringify(v));
+if (a[0] === 'pr' && a[1] === 'list') out(fx[arg('--state')] || []);
+else if (a[0] === 'pr' && a[1] === 'view') { const p = (fx.view || {})[a[2]]; if (!p) process.exit(1); out(p); }
+else if (a[0] === 'issue' && a[1] === 'list') out(fx.issues || []);
+else if (a[0] === 'api') out(fx.feed || []);
+else { process.stderr.write('unexpected gh ' + a.join(' ')); process.exit(1); }
+`);
+  chmodSync(gh, 0o755);
+  return { gh, args: () => readFileSync(join(d, 'args'), 'utf8') };
+}
+
+// A main checkout with a bare origin: main, a landed branch and an open one.
+function repo() {
+  const T = tmp('pr-tools-repo-');
+  const origin = join(T, 'origin.git');
+  const root = join(T, 'root');
+  sh('git', ['init', '-q', '--bare', origin]);
+  sh('git', ['init', '-q', root]);
+  git(root, 'symbolic-ref', 'HEAD', 'refs/heads/main');
+  writeFileSync(join(root, 'a.txt'), 'a\n');
+  git(root, 'add', 'a.txt');
+  git(root, 'commit', '-q', '-m', 'base');
+  const base = git(root, 'rev-parse', 'HEAD');
+  git(root, 'checkout', '-q', '-b', 'feat-landed');
+  writeFileSync(join(root, 'b.txt'), 'b\n');
+  git(root, 'add', 'b.txt');
+  git(root, 'commit', '-q', '-m', 'landed work');
+  git(root, 'checkout', '-q', '-b', 'feat-open', 'main');
+  writeFileSync(join(root, 'c.txt'), 'c\n');
+  git(root, 'add', 'c.txt');
+  git(root, 'commit', '-q', '-m', 'open work');
+  git(root, 'checkout', '-q', 'main');
+  git(root, 'merge', '-q', '--no-ff', '-m', 'Train B1: merge #410 feat', 'feat-landed');
+  git(root, 'commit', '-q', '--allow-empty', '-m', 'Squashed fix (#412)');
+  git(root, 'commit', '-q', '--allow-empty', '-m', 'Unrelated commit');
+  git(root, 'remote', 'add', 'origin', origin);
+  git(root, 'push', '-q', 'origin', 'main', 'feat-landed', 'feat-open');
+  git(root, 'fetch', '-q', 'origin');
+  const dir = join(root, 'tmp', 'handover', 'ac0');
+  mkdirSync(dir, { recursive: true });
+  return { root, origin, dir, base };
+}
+
+const run = (script, args, { gh, root, cwd = root, env = {} }) => spawnSync('bash', [join(tools, script), ...args], {
+  cwd, encoding: 'utf8', timeout: 60000,
+  env: { ...process.env, PR_GH: gh, PR_TOOLS_ROOT: root, GIT_CEILING_DIRECTORIES: dirname(root), ...env },
+});
+
+const ago = (min) => new Date(Date.now() - min * 60000).toISOString().replace(/\.\d+Z$/, 'Z');
+const pr = (number, o = {}) => ({
+  number, state: 'OPEN', title: `PR ${number}`, labels: [], body: '', comments: [], mergedAt: null,
+  updatedAt: ago(1), isDraft: false, headRefOid: `${number}`.padEnd(40, 'a'), headRefName: `b${number}`,
+  author: { login: 'cliffe' }, files: [], statusCheckRollup: [], ...o,
+});
+const lbl = (...names) => names.map((name) => ({ name }));
+
+// ---------- pr-verdicts.sh ----------
+
+test('pr-verdicts: shell syntax of all three scripts', () => {
+  for (const s of ['pr-verdicts.sh', 'pr-sweep.sh', 'closes-tally.sh']) sh('bash', ['-n', join(tools, s)]);
+});
+
+test('pr-verdicts all: prints a new verdict once, then "no new verdicts"', () => {
+  const { root } = repo();
+  const { gh } = stubGh({
+    all: [
+      pr(1, { body: 'Stream: MI1', labels: lbl('bot:red'), comments: [{ body: 'bot-verdict: RED at abc\nmore' }] }),
+      pr(2, { body: 'Stream: PX' }),
+    ],
+  });
+  const r1 = run('pr-verdicts.sh', ['all'], { gh, root });
+  assert.equal(r1.status, 0, r1.stderr);
+  assert.match(r1.stdout, /#1\s+MI1\s+OPEN\s+\[bot:red\]/);
+  assert.match(r1.stdout, /bot-verdict: RED at abc/);
+  assert.doesNotMatch(r1.stdout, /#2 /);
+  const r2 = run('pr-verdicts.sh', ['all'], { gh, root });
+  assert.equal(r2.stdout.trim(), 'no new verdicts');
+});
+
+test('pr-verdicts stream: landing notices from the feed name the asking PR, once', () => {
+  const { root } = repo();
+  const { gh, args } = stubGh({
+    all: [
+      pr(410, { state: 'MERGED', body: 'Stream: MI1\nNotify: PX, PI1', mergedAt: ago(30) }),
+      pr(411, { state: 'MERGED', body: 'Stream: EH1', mergedAt: ago(30) }),
+    ],
+    issues: [{ number: 77, title: 'Merge bot landings feed' }],
+    feed: [
+      { body: `bot-landed: B195 sha=${'d'.repeat(40)} prs=410,411 notify=PX,PI1 engine=410 tier=full at=x\nPlain words.` },
+      { body: 'A human comment' },
+    ],
+  });
+  const r1 = run('pr-verdicts.sh', ['pi1'], { gh, root });
+  assert.equal(r1.status, 0, r1.stderr);
+  assert.match(r1.stdout, /#410\s+landed in B195 dddddddddd engine\s+PR 410\n\s+you were notified \(Notify: PX, PI1\)/);
+  assert.doesNotMatch(r1.stdout, /#411/);
+  assert.match(args(), /api repos\/cliffe\/BreakEscape\/issues\/77\/comments\?since=/);
+  assert.equal(run('pr-verdicts.sh', ['pi1'], { gh, root }).stdout.trim(), 'no new verdicts');
+  // a stream not named hears nothing; the feed issue number was cached
+  assert.equal(run('pr-verdicts.sh', ['MI2'], { gh, root }).stdout.trim(), 'no new verdicts');
+  assert.equal(readFileSync(join(root, 'tmp/handover/ac0/landings-feed.issue'), 'utf8').trim(), '77');
+});
+
+test('pr-verdicts stream: without a feed, merged PRs with a Notify line are the fallback', () => {
+  const { root } = repo();
+  const { gh } = stubGh({
+    all: [
+      pr(500, { state: 'MERGED', body: 'Stream: MI1\nNotify: pi1', mergedAt: ago(5), title: 'Engine fix' }),
+      pr(501, { body: 'Stream: MI1\nNotify: PI1' }),
+    ],
+    issues: [],
+  });
+  const r = run('pr-verdicts.sh', ['PI1'], { gh, root });
+  assert.equal(r.status, 0, r.stderr);
+  assert.match(r.stdout, /#500\s+landed \S+\s+Engine fix\n\s+you were notified \(Notify: pi1\)/);
+  assert.doesNotMatch(r.stdout, /#501/);
+  assert.equal(run('pr-verdicts.sh', ['PI1'], { gh, root }).stdout.trim(), 'no new verdicts');
+});
+
+test('pr-verdicts: refuses a stream id with odd characters', () => {
+  const { root } = repo();
+  const { gh } = stubGh({ all: [] });
+  assert.equal(run('pr-verdicts.sh', ['../x'], { gh, root }).status, 2);
+});
+
+// ---------- pr-sweep.sh ----------
+
+function sweepFixture() {
+  const r = repo();
+  const fresh = join(r.dir, 'pr-verdicts.state.ON');
+  writeFileSync(fresh, 'N#8\tB1\n');
+  const stale = join(r.dir, 'pr-verdicts.state.SLEEPY');
+  writeFileSync(stale, '');
+  const old = new Date(Date.now() - 3 * 3600 * 1000);
+  utimesSync(stale, old, old);
+  const engine = [{ path: 'public/break_escape/js/systems/x.js' }];
+  const fx = {
+    all: [],
+    open: [
+      pr(1, { body: 'Stream: ON', labels: lbl('bot:red') }),                       // online: no item
+      pr(2, { body: 'Stream: OFF', labels: lbl('bot:conflict') }),                  // no state file
+      pr(3, { body: 'no stream here' }),
+      pr(4, { author: { login: 'app/dependabot' }, headRefName: 'dependabot/npm/x' }),
+      pr(5, { body: 'Stream: ON', labels: lbl('needs-owner'), files: [{ path: 'scenarios/m01/mission.json' }] }),
+      pr(6, { body: 'Stream: ON', labels: lbl('needs-owner'), files: [{ path: 'db/migrate/1_x.rb' }] }),
+      pr(7, { body: 'Stream: sleepy', statusCheckRollup: [{ name: 'node-tests', conclusion: 'FAILURE' }] }),
+      pr(11, { body: 'Stream: ON', headRefName: 'feat-open' }),
+    ],
+    merged: [
+      pr(8, { state: 'MERGED', mergedAt: ago(120), headRefName: 'feat-landed', body: 'Stream: X\nNotify: ON, SLEEPY', files: engine }),
+      pr(9, { state: 'MERGED', mergedAt: ago(10), body: 'Notify: SLEEPY', files: engine }),
+      pr(10, { state: 'MERGED', mergedAt: ago(120), body: 'Notify: SLEEPY', files: [{ path: 'docs/x.md' }] }),
+    ],
+  };
+  return { ...r, fx };
+}
+
+test('pr-sweep --quiet: new items go to stdout and sweep.ACTION once; landed branch deleted', () => {
+  const f = sweepFixture();
+  const { gh } = stubGh(f.fx);
+  const r1 = run('pr-sweep.sh', ['--quiet'], { gh, root: f.root });
+  assert.equal(r1.status, 0, r1.stderr);
+  const lines = r1.stdout.trim().split('\n');
+  assert.match(lines[0], /^sweep: new items in .*sweep\.ACTION$/);
+  const items = lines.slice(1).join('\n');
+  assert.match(items, /#2 bot:conflict; stream OFF looks offline/);
+  assert.match(items, /#3 has no Stream: line/);
+  assert.match(items, /#5 needs-owner may be clearable: check the lines in scenarios\/m01\/mission\.json/);
+  assert.match(items, /#7 CI failed \(node-tests\); stream sleepy looks offline/);
+  assert.match(items, /#8 engine landing: Notify stream SLEEPY has not seen it/);
+  for (const n of [1, 4, 6, 9, 10, 11]) assert.doesNotMatch(items, new RegExp(`#${n} `));
+  assert.doesNotMatch(items, /Notify stream ON/);
+  assert.equal(lines.length, 6);
+  const action = readFileSync(join(f.dir, 'sweep.ACTION'), 'utf8');
+  assert.match(action, /^## sweep \d{4}-\d\d-\d\d \d\d:\d\d\n- #2 /);
+  assert.ok(existsSync(join(f.dir, 'sweep.last.out')));
+  assert.match(readFileSync(join(f.dir, 'HANDOVER_2026-11-27.md'), 'utf8'), /PR sweep \d\d:\d\d \(sweep\.sh\): main \w{10}; new verdicts .*deleted: #8 feat-landed/);
+  const heads = git(f.root, 'ls-remote', '--heads', 'origin');
+  assert.doesNotMatch(heads, /feat-landed/);
+  assert.match(heads, /feat-open/);
+
+  // second run: same items, already reported: silent, ACTION unchanged
+  const r2 = run('pr-sweep.sh', ['--quiet'], { gh, root: f.root });
+  assert.equal(r2.status, 0, r2.stderr);
+  assert.equal(r2.stdout, '');
+  assert.equal(readFileSync(join(f.dir, 'sweep.ACTION'), 'utf8'), action);
+});
+
+test('pr-sweep --quiet: nothing to judge means no output and no ACTION file', () => {
+  const f = sweepFixture();
+  const { gh } = stubGh({ all: [], open: [pr(1, { body: 'Stream: ON' })], merged: [] });
+  const r = run('pr-sweep.sh', ['--quiet'], { gh, root: f.root });
+  assert.equal(r.status, 0, r.stderr);
+  assert.equal(r.stdout, '');
+  assert.equal(existsSync(join(f.dir, 'sweep.ACTION')), false);
+  assert.match(readFileSync(join(f.dir, 'HANDOVER_2026-11-27.md'), 'utf8'), /no new verdicts, no landings/);
+});
+
+test('pr-sweep: a cleared item is forgotten, so it is reported again if it comes back', () => {
+  const f = sweepFixture();
+  const three = { all: [], open: [pr(3, { body: 'x' })], merged: [] };
+  run('pr-sweep.sh', ['--quiet'], { gh: stubGh(three).gh, root: f.root });
+  run('pr-sweep.sh', ['--quiet'], { gh: stubGh({ all: [], open: [], merged: [] }).gh, root: f.root });
+  const r = run('pr-sweep.sh', ['--quiet'], { gh: stubGh(three).gh, root: f.root });
+  assert.match(r.stdout, /#3 has no Stream: line/);
+});
+
+test('pr-sweep (loud): prints every step and the needs judgement list', () => {
+  const f = sweepFixture();
+  const { gh } = stubGh(f.fx);
+  const r = run('pr-sweep.sh', [], { gh, root: f.root });
+  assert.equal(r.status, 0, r.stderr);
+  for (const h of ['=== verdicts', '=== landed branches', '=== cleanup', '=== open PRs', '=== needs judgement']) {
+    assert.ok(r.stdout.includes(h), h);
+  }
+  assert.match(r.stdout, /#3 NO-STREAM/);
+  assert.equal(run('pr-sweep.sh', ['--bogus'], { gh, root: f.root }).status, 2);
+});
+
+// ---------- closes-tally.sh ----------
+
+test('closes-tally: per mission ids from landed PRs only, with the closing PR', () => {
+  const { root, base } = repo();
+  const { gh } = stubGh({
+    merged: [
+      pr(410, { body: 'Stream: MI2\nCloses: m09 m2 t4; M10 b1\nNotify: PX' }),
+      pr(999, { body: 'Closes: m01 x9' }),                   // not in the range
+    ],
+    view: { 412: { number: 412, body: 'Closes: m09 m10 m1' } },
+  });
+  const r = run('closes-tally.sh', [base, 'main'], { gh, root });
+  assert.equal(r.status, 0, r.stderr);
+  assert.equal(r.stdout, 'm09  m1 #412, m2 #410, m10 #412, t4 #410\nm10  b1 #410\n');
+  assert.equal(run('closes-tally.sh', [], { gh, root }).status, 2);
+  assert.match(run('closes-tally.sh', ['main', 'main'], { gh, root }).stdout, /no landed PRs/);
+});

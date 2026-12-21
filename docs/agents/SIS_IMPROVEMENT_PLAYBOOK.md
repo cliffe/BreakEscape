@@ -44,7 +44,7 @@ Record the decisions at the top of the review file.
 - Use tagdiff against HEAD, keep a list of spoken lines changed, and run the static checks.
 
 ### 5. Review and playtest loop
-- Run a fresh script-editor review and a Sonnet browser playtest side by side, and send both sets of findings to the same fixer.
+- Run a fresh script-editor review and a Sonnet browser playtest side by side, and send both sets of findings to the same fixer (`worker send <worker_id>` to the warm worker, not a fresh `worker spawn`, until its context passes about 150k).
 - Repeat with short confirmation runs until clean. sis01 took four rounds.
 
 ### 6. Lab sheet
