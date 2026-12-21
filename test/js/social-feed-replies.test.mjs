@@ -15,7 +15,7 @@ function harness({ names = NAMES, profiles = {}, toasts = true, shown = true } =
         send: () => Promise.resolve(null),
         hasFeed: () => true,
         emit: (name, data) => log.push(['emit', name, data]),
-        toast: (message, title) => log.push(['toast', message, title]),
+        toast: (message, title, ctx) => log.push(['toast', message, title, ctx]),
         profileShown: typeof shown === 'function' ? shown : () => shown,
         toastsOn: () => toasts,
         npcName: (id) => names[id] || null,
@@ -179,4 +179,13 @@ test('a reply that names an NPC but no person gives no toast: the named profile 
     delete item.namedPerson;
     h.feed.apply('tomasz', item);
     assert.equal(h.log.filter((e) => e[0] === 'toast').length, 0);
+});
+
+test('the toast context carries ids only: a post gives npc, post, site, person; a reply adds the thread ids (Open button)', () => {
+    const { feed, log } = harness();
+    thread(feed);
+    const ctxs = log.filter((e) => e[0] === 'toast').map((e) => e[3]);
+    assert.deepEqual(ctxs[0], { npcId: 'ivy', postId: 'ivy_vent', site: 'friendface', person: 'ivy' });
+    assert.deepEqual(ctxs[1], { npcId: 'tomasz', postId: 'tom_re', site: 'friendface', person: 'tomasz', replyTo: 'ivy_vent', replyToNpc: 'ivy', replyToPerson: 'ivy' });
+    for (const c of ctxs) assert.ok(Object.values(c).every((v) => typeof v === 'string' && !v.includes(' text')), 'no post text');
 });

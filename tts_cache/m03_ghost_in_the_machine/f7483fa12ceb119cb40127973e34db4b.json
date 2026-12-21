@@ -1,0 +1,13 @@
+{
+  "key": "f7483fa12ceb119cb40127973e34db4b",
+  "npc": "director_netherton",
+  "text": "Operation Shatter went through on our watch. The Command Council has opened a review of this service.",
+  "voice": "Charon",
+  "style": "SAFETYNET's director. Consistent British Received Pronunciation accent throughout -- do not shift to any other accent. Low, deliberate, unhurried; sets the stakes then lets his people run the detail.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m03_ghost_in_the_machine",
+  "source": "generate",
+  "generated": "2026-12-21",
+  "recorded_at": "2026-12-21T06:39:38Z"
+}

@@ -108,6 +108,7 @@ VAR hint_guard_hostile_given = false
 VAR cloner_explained = false
 VAR copy_said = false
 VAR extract_offered = false
+VAR m01_player_launched_attack = false // Imported (read-only) from m01 player_launched_attack
 VAR sable_named = false
 // M13: status lines once per state. Reset when that state changes.
 VAR said_conference = false
@@ -607,6 +608,10 @@ I'm sending the ledger to Command tonight. Above her sign-off there's one more: 
 // (erb, revelation_heard mappings) waits until the call has played out.
 #set_global:revelation_heard:true
 ~ revelation_heard = true
+// m01 callback: the Council review from the briefing, paid off once, before the one pointer below.
+{ m01_player_launched_attack:
+    That ledger's on the Council's table at nine. It's how Netherton answers for Shatter.
+}
 {
     - sterling_gone:
         Finish up. Sterling's gone, so take what evidence you can before you leave.

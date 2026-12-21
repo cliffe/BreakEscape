@@ -1,0 +1,7 @@
+{
+  "display_name": "Test: Open button on the post toast",
+  "description": "A Friendface post toast with an Open button that opens a held phone at the poster's profile. Nothing to solve. Not a mission.",
+  "difficulty_level": 1,
+  "secgen_scenario": null,
+  "collection": "testing"
+}

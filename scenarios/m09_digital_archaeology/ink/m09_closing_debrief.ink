@@ -169,7 +169,7 @@ Director Magnus Netherton: Dr Adrian Tesseract. It is easier to say in a hangar 
     Director Magnus Netherton: His notice is with us, unsent. Send it, and Albion's cost goes on the record.
     Director Magnus Netherton: The inquiry will ask when we knew. Hold it, and he can call us hoarders, and be right.
 - not notice_held:
-    Director Magnus Netherton: His notice is with us, unsent. Send it, and the vendor patches four hundred sites, and we lose our view of Critical Mass.
+    Director Magnus Netherton: His notice is with us, unsent. Send it, and the vendor starts a fix for four hundred sites, and we lose our view of Critical Mass.
     Director Magnus Netherton: Hold it, and he can call us hoarders, and be right.
 }
 { notice_held:
@@ -226,7 +226,7 @@ Director Magnus Netherton: It is your find. You decide. I will sign whichever.
     - else:
         Director Magnus Netherton: She is at large, and you did not let her set the price.
         {deck_pulled == "alpha_tapes":
-            Director Magnus Netherton: The Alpha tapes are with Analysis too. If they show where the bunker is, we'll know before we land.
+            Director Magnus Netherton: The Alpha tapes are with Analysis too. If he talked about Sun River on them, we'll hear it before we go in.
         }
     }
     { recruiter_secret == "told":
