@@ -18,6 +18,9 @@
 #   2. Capture it on UNMODIFIED code: ONLY=<name> bin/rails app:ops:unchanged:capture. Commit the JSON.
 #   3. It is replayed by test/lib/ops_unchanged_replay_test.rb, which `bin/ops-golden-compare`
 #      runs. Never recapture to make a diff pass; a diff means behaviour changed.
+#   4. A recapture that adds or drops steps renumbers that fixture's network steps: run
+#      test/js/network-view-panels-same.test.mjs and network-skin-unchanged.test.mjs, and git mv each
+#      test/js/fixtures/network-view/unchanged/<name>.<NN>-<step>.html to its new number.
 # Normalisations are in OpsGolden: empty ACCESS_STATE_DEFAULTS keys absent from the fixture are
 # ignored, and the clock is frozen at the fixture's "clock". Recapture of an unchanged scenario
 # keeps the existing JSON: each case is rendered twice, the fields that differ between those
