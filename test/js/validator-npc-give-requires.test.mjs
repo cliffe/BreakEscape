@@ -369,3 +369,24 @@ test('R1 m-1: an event knot with a gated give is a WARNING when the start knot s
     const spoken = '=== start ===\nHi there.\n-> hub\n' + event;
     assert.deepEqual(withInk(spoken, mapping), []);
 });
+
+test('koDrop on a nonCombatant holder is an ERROR (it can never be knocked out)', { skip }, () => {
+    const s = clean();
+    s.rooms.lobby.npcs[0].nonCombatant = true;
+    held(s).koDrop = true;
+    assertHas(errors(check(s)), 'cannot be knocked out');
+});
+
+test('a giveRequires npcKo gate naming a nonCombatant NPC is an ERROR (never met)', { skip }, () => {
+    const s = clean();
+    s.rooms.lobby.npcs.push({ id: 'patient', displayName: 'Patient', npcType: 'person', nonCombatant: true });
+    held(s).giveRequires = { npcKo: 'patient' };
+    assertHas(errors(check(s)), "the NPC cannot be KO'd");
+});
+
+test('a giveRequires npcKo gate naming an ordinary NPC is not that error', { skip }, () => {
+    const s = clean();
+    s.rooms.lobby.npcs.push({ id: 'patient', displayName: 'Patient', npcType: 'person' });
+    held(s).giveRequires = { npcKo: 'patient' };
+    assert.ok(!errors(check(s)).some(e => e.includes("cannot be KO'd")), errors(check(s)).join('\n'));
+});

@@ -5,9 +5,11 @@
 // the server hall clears it, so the next sighting after a return is the one that counts.
 // The fight route, the first challenge and a reset after a KO (which never set the latch) are unchanged.
 // Run with: node test/js/m10-hall-guard-backoff.test.mjs
-import { readFileSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
+import './helpers/phaser-alive-fs.mjs';
+import { readFileSync, writeFileSync, mkdtempSync } from 'node:fs';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { dirname, join } from 'node:path';
+import { tmpdir } from 'node:os';
 import { createRequire } from 'node:module';
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -40,7 +42,28 @@ const mappingLine = (eventPattern, targetKnot) => {
 const conditionOf = (line) => line.match(/"condition": "([^"]*)"/)[1];
 const finalCondition = (wv) => conditionOf(mappingLine('player_spotted:<%= gid %>', "_final"))
     .replaceAll('<%= wv %>', wv);
-const holds = (cond, globalVars) => new Function('globalVars', `return (${cond});`)(globalVars);
+// The engine's own condition evaluator (npm-manager.js safeEvaluateCondition): plain === / !== terms joined
+// by &&, no ||, no brackets and no method calls (a `.includes(...)` condition is silently false in the game).
+const js = join(here, '../../public/break_escape/js');
+const tmp = mkdtempSync(join(tmpdir(), 'm10-backoff-'));
+writeFileSync(join(tmp, 'package.json'), '{"type":"module"}\n');
+writeFileSync(join(tmp, 'npc-los.mjs'), readFileSync(join(js, 'systems/npc-los.js'), 'utf8'));
+writeFileSync(join(tmp, 'talk-busy.mjs'), readFileSync(join(js, 'systems/talk-busy.js'), 'utf8'));
+writeFileSync(join(tmp, 'phone-chat-speaker.mjs'), readFileSync(join(js, 'minigames/phone-chat/phone-chat-speaker.js'), 'utf8'));
+writeFileSync(join(tmp, 'npc-manager.mjs'),
+    readFileSync(join(js, 'systems/npc-manager.js'), 'utf8').replace("'./npc-los.js'", "'./npc-los.mjs'").replace("'./talk-busy.js'", "'./talk-busy.mjs'")
+        .replace("'../minigames/phone-chat/phone-chat-speaker.js'", "'./phone-chat-speaker.mjs'")
+        .replace("'../utils/parse-literal.js'", `'${pathToFileURL(join(js, 'utils/parse-literal.js')).href}'`));
+globalThis.window = { gameState: { globalVariables: {} } };
+const quiet = { ...console };
+console.log = console.warn = console.info = () => {};
+const { safeEvaluateCondition } = await import(pathToFileURL(join(tmp, 'npc-manager.mjs')).href);
+Object.assign(console, quiet);
+const holds = (cond, globalVars, data = {}) => {
+    globalThis.window = { gameState: { globalVariables: globalVars } };
+    console.error = () => {};
+    try { return safeEvaluateCondition(cond, data); } finally { console.error = quiet.error; }
+};
 
 const guards = [
     ['hall_a', 'hall_a_warn', '(Back off.)', 'hall_a_warnings'],
@@ -95,5 +118,69 @@ test("leaving server_hall clears each guard's latch, as the last mapping in the 
     const at = lines.indexOf(line);
     const sight = lines.findIndex((l) => l.includes('player_spotted:<%= gid %>') && l.includes('_final'));
     assert.ok(at > sight, 'appended after the sight mappings (index drift)');
+});
+
+// MI1 (PX M on #427): the latch was immunity. A player who backed off and stayed in the hall could walk
+// the console row in plain view and neither guard reacted. Two more ways to clear it: a grace period
+// (a delayMs mapping on the latch being set, which the engine re-checks and runs in
+// npc-manager.js _scheduleDelayedMapping) and touching a console in the hall.
+const ROW = ['release_console_controls', 'release_console', 'schedule_terminal', 'hall_console'];
+const graceLine = () => mappingLine('global_variable_changed:<%= wv %>_backed_off', '<%= wv %>_backed_off');
+// One mapping per console object: the engine's evaluator has no ||, brackets or .includes
+const touchLines = () => scenario.split('\n').filter((l) => l.includes('"object_interacted"') && l.includes('<%= wv %>_backed_off'));
+const touchLine = () => touchLines().at(-1);
+const touchHolds = (data) => touchLines().some((l) => holds(conditionOf(l), {}, data));
+const clears = (line) => /"setGlobal": \{ "<%= wv %>_backed_off": false \}/.test(line);
+const payload = (objectId, roomId) => ({ objectType: 'x', objectName: 'x', objectId, roomId });
+
+test('grace: the latch clears itself about 15 s after it is set (delayMs mapping on the latch)', () => {
+    const line = graceLine();
+    assert.ok(clears(line), 'writes the latch back to false');
+    assert.equal(Number(line.match(/"delayMs": (\d+)/)[1]), 15000);
+    // keyed to the latch being set, not to it clearing
+    assert.equal(holds(conditionOf(line), {}, { name: 'x_backed_off', value: true }), true);
+    assert.equal(holds(conditionOf(line), {}, { name: 'x_backed_off', value: false }), false);
+});
+
+test('grace: appended after the room_exited clear, so existing mapping indexes do not drift', () => {
+    const lines = scenario.split('\n');
+    assert.ok(lines.indexOf(graceLine()) > lines.indexOf(mappingLine('"room_exited"', '<%= wv %>_backed_off')));
+});
+
+test('console touch: a console-row object in server_hall clears the latch; one in another room does not', () => {
+    assert.equal(touchLines().length, ROW.length, 'one mapping per console object');
+    assert.ok(touchLines().every(clears));
+    for (const id of ROW) {
+        assert.equal(touchHolds(payload(id, 'server_hall')), true, `${id} in server_hall`);
+        assert.equal(touchHolds(payload(id, 'core')), false, `${id} elsewhere`);
+    }
+    assert.equal(touchHolds(payload('plotting_board', 'server_hall')), false, 'not a console');
+    assert.equal(touchHolds(payload('uplink_printer', 'server_hall')), false, 'not a console');
+});
+
+test('console touch: appended last in the eventMappings list', () => {
+    const lines = scenario.split('\n');
+    const at = lines.indexOf(touchLine());
+    assert.ok(at > lines.indexOf(graceLine()));
     assert.match(lines[at + 1], /^\s*\],/, 'last in the eventMappings list');
 });
+
+test('the engine emits object_interacted with the objectId and roomId the console condition reads', () => {
+    const src = readFileSync(join(here, '../../public/break_escape/js/systems/interactions.js'), 'utf8');
+    const emit = src.slice(src.indexOf("emit('object_interacted'"));
+    assert.match(emit.slice(0, 400), /objectId: sprite\.scenarioData\.id/);
+    assert.match(emit.slice(0, 400), /roomId: window\.currentPlayerRoom/);
+});
+
+for (const wv of ['hall_a', 'hall_b']) {
+    test(`${wv}: a sighting after a grace or console clear passes the _final condition`, () => {
+        const cond = finalCondition(wv);
+        for (const line of [graceLine(), ...touchLines()]) {
+            const globalVars = { hall_guards_stood_down: false, [`${wv}_warnings`]: 1, [`${wv}_engaged`]: false, [`${wv}_backed_off`]: true };
+            assert.equal(holds(cond, globalVars), false, 'latched');
+            assert.ok(clears(line));
+            globalVars[`${wv}_backed_off`] = false; // what the mapping's setGlobal writes
+            assert.equal(holds(cond, globalVars), true, 'reopens at _final');
+        }
+    });
+}

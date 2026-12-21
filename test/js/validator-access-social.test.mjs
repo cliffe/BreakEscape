@@ -345,7 +345,7 @@ test('phone (review R1 m3, m4, n1): an NPC phone must be takeable and have an id
 
 test('phone (review R2 m2, R3 m1): an NPC phone no give offers is an info line, or an error when the NPC is koImmune', { skip }, () => {
     const msg = 'a KO drop is the only way to obtain it';
-    const never = 'is koImmune, so the player can never obtain it';
+    const never = 'is koImmune or nonCombatant, so the player can never obtain it';
     const infos = list => list.filter(x => x.startsWith('ℹ️'));
     let s = clean(); delete jake(s).eventMappings;
     assertHas(infos(issues(s)), msg);
