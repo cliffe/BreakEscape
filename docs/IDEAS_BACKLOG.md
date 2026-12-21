@@ -623,3 +623,6 @@ Fix (consider), once a mixed applyOnShow mapping is wanted: have the owed run gi
 
 ## "Open" action on the post toast (EH1, 21 Dec)
 When a held Friendface phone shows the post, a toast button could open the phone at the poster's profile. Needs a phone lookup and a start-at-profile path. A workstation cannot get a button (it is a physical object).
+
+## Held post cues arrive late and in a clump after a long conversation (EH1, 21 Dec)
+Live proof of the first-visit toast (tmp/handover/eh/firsttoast/proof1/REPORT.md, games 28443 and 28446): a post toast shown just before a chat opens is pulled back and replayed after close, once 61 s stale, beside the reply toast that was held meanwhile; after a long chat the post, reply and task toasts arrive together. Consider a `staleIf` for post cues (drop once the post has been read, or fold several posts into one "3 new posts on Friendface" line), and a minimum time on screen before a toast is pulled back.
