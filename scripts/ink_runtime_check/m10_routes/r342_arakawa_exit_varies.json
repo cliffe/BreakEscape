@@ -1,0 +1,7 @@
+{ "steps": [
+  { "note": "R6 t1: Arakawa's exit line varies: first Right behind you, then With you." },
+  { "talk": "arakawa", "knot": "menu", "picks": ["Keep moving."] },
+  { "said": ["Right behind you."] },
+  { "talk": "arakawa", "knot": "menu", "picks": ["Keep moving."] },
+  { "said": ["With you."], "notSaid": ["Right behind you."] }
+] }
