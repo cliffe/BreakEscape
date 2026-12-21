@@ -40,7 +40,7 @@ test('siobhan: busy-night small talk hides when Cold or went cold; the desk topi
     const opt = (k) => lines.find((l) => l.startsWith('+') && l.endsWith(`-> ${k}`));
     const night = opt('siobhan_talk_night');
     assert.ok(night.includes('not ded_l_secretary_cold') && night.includes('not siobhan_went_cold'));
-    for (const k of ['siobhan_accept', 'siobhan_reset', 'siobhan_doorctl']) {
+    for (const k of ['siobhan_reset', 'siobhan_doorctl']) {
         const o = opt(k);
         assert.ok(o && !o.includes('_cold'), `${k} stays reachable`);
     }

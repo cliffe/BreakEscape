@@ -44,7 +44,7 @@ function offered(s, knot, vars = {}) {
     return story.currentChoices.map((c) => c.text);
 }
 
-test('Siobhan: the door log is a badge lock for her alone; the Lockpick no longer opens it, her reward does', () => {
+test('Siobhan: the door log is a badge lock for her alone; the Lockpick no longer opens it, and no quest reward does either', () => {
     const log = find('lodge_office', 'lodge_door_log');
     assert.equal(log.locked, true);
     assert.notEqual(log.lockType, 'key', 'not a pin lock any more');
@@ -53,11 +53,9 @@ test('Siobhan: the door log is a badge lock for her alone; the Lockpick no longe
     const pick = sc.startItemsInInventory.find((i) => i.type === 'lockpick');
     assert.ok(!pick.puzzle_graph_unlocks.includes('lodge_door_log'), 'the Lockpick no longer lists it');
     assert.notEqual(log.puzzle_graph_pick_only, true);
-    const reward = quests.ded_l_secretary.reward;
-    assert.ok(reward.some((a) => a.type === 'unlock_object' && a.objectId === 'lodge_door_log'));
-    assert.ok(reward.some((a) => a.type === 'set_global' && a.key === 'pq_ded_l_secretary_tool' && a.value === true));
-    assert.ok(!reward.some((a) => a.type === 'hint'), 'no toast repeating the hand-in line');
-    // a second, dearer way in so the tool is never the only one (R12): her badge, behind her PC's password
+    // CUT3: Siobhan has no personal quest, so no reward opens the log; her badge (behind her PC's password) is the way in
+    assert.equal(quests.ded_l_secretary, undefined, 'Siobhan has no personal quest');
+    assert.ok(!Object.values(quests).some((q) => (q.reward || []).some((a) => a.type === 'unlock_object' && a.objectId === 'lodge_door_log')), 'no reward opens the log');
     const badge = find('lodge_office', 'lodge_secretary_badge');
     assert.equal(badge.card_id, log.requires);
     assert.ok(find('lodge_office', 'lodge_siobhan_pc').contents.includes(badge));
@@ -134,7 +132,8 @@ test('Kwame: lost property and the terrace are not offered before the reward, ar
     }
     assert.match(play('barman', 'kwame_lost_property', { pq_ded_l_barman_tool: true }), /Whose\?/);
     assert.ok(quests.ded_l_barman.reward.some((a) => a.type === 'set_global' && a.key === 'pq_ded_l_barman_tool'));
-    for (const k of ['pq_ded_l_barman_tool', 'pq_ded_l_steward_tool', 'pq_ded_l_secretary_tool']) assert.equal(sc.globalVariables[k], false);
+    for (const k of ['pq_ded_l_barman_tool', 'pq_ded_l_steward_tool']) assert.equal(sc.globalVariables[k], false);
+    assert.equal(sc.globalVariables.pq_ded_l_secretary_tool, undefined, 'no secretary reward global');
     assert.ok(!quests.ded_l_steward.reward.some((a) => a.type === 'hint'), 'no toast repeating Gwen\'s hand-in line');
 });
 
@@ -150,7 +149,6 @@ test('the hand-in lines say what each reward gives', () => {
     const kw = play('barman', 'kwame_hand_over', { pq_ded_l_barman_ready: true });
     assert.match(kw, /Lost property's yours/);
     assert.match(play('steward', 'gwen_hand_over', { pq_ded_l_steward_ready: true }), /unlocked the cloakroom/);
-    assert.match(play('secretary', 'siobhan_hand_over', { pq_ded_l_secretary_ready: true }), /door log in my office will open/);
 });
 
 test('Wrona: his tablet case and duffel sit clear of his frame, so a tap on his body is a tap on him', () => {
