@@ -190,7 +190,7 @@ test('m1: a waiting pill buzzes once; pause on and off and a tab hide and show d
 test('m2a: a ring sent back behind a chat with a pause screen up is a held pill, and is waiting again when it lifts', async () => {
     const w = makeWorld({ npcs: [npc] });
     try {
-        fakeSounds(w.win);
+        const log = fakeSounds(w.win);
         w.fw.startMinigame('person-chat', null, { npcId: 'x' });
         offerRing(w);
         await w.advance(3000);
@@ -208,6 +208,29 @@ test('m2a: a ring sent back behind a chat with a pause screen up is a held pill,
         assert.equal(held(w), null);
         assert.equal(layer(w).classList.contains('ring-held'), false);
         assert.ok(w.win.document.querySelector('#phone-ring-layer .incoming-call-waiting'), 'waiting again');
+        assert.equal(buzzes(log), 1, 'one buzz for the call');
+    } finally { w.restore(); }
+});
+
+test('m1: a call that shows held first buzzes once, when the pause lifts and the pill turns waiting', async () => {
+    const w = makeWorld({ npcs: [npc] });
+    try {
+        const log = fakeSounds(w.win);
+        w.win.breakEscapeSessionOverlayShowing = true;
+        w.fw.startMinigame('person-chat', null, { npcId: 'x' });
+        offerRing(w);
+        await w.advance(3000);
+        assert.ok(held(w), 'held first');
+        assert.equal(buzzes(log), 0, 'a held pill never buzzes');
+        w.win.breakEscapeSessionOverlayShowing = false;
+        await w.advance(500);
+        assert.ok(w.win.document.querySelector('#phone-ring-layer .incoming-call-waiting'), 'waiting once the pause lifts');
+        assert.equal(buzzes(log), 1, 'the first moment the player can notice it');
+        w.win.breakEscapeSessionOverlayShowing = true;
+        await w.advance(500);
+        w.win.breakEscapeSessionOverlayShowing = false;
+        await w.advance(500);
+        assert.equal(buzzes(log), 1, 'no nagging');
     } finally { w.restore(); }
 });
 

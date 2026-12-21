@@ -2217,3 +2217,39 @@ test('missedOffline notify (d): a voicemail miss toasts "Missed call from <name>
     assert.equal(t[0][2].action, undefined);
     assert.equal(t[0][2].untilClose, true);
 });
+
+// ---- Held-ring indicator: one buzz per call, at the first waiting pill -----------------------
+
+const pillViews = (s) => s.log.filter((e) => e[0] === 'showPill').map((e) => e[1]);
+const pillBuzzes = (s) => pillViews(s).filter((v) => v.buzz).length;
+
+test('held ring buzz: a call that shows held first buzzes once, when the pill turns waiting', () => {
+    const s = setup({ ringBlocked: true, paused: true });
+    s.ringer.offer(offer());
+    s.clock.advance(TICK_MS * 2);
+    assert.equal(pillViews(s).at(-1).held, true, 'held while the screen is up');
+    assert.equal(pillBuzzes(s), 0, 'a held pill never buzzes');
+    s.w.paused = false;
+    s.clock.advance(TICK_MS * 2);
+    assert.equal(pillViews(s).at(-1).waiting, true);
+    assert.equal(pillBuzzes(s), 1, 'the first waiting pill buzzes');
+    s.w.paused = true;
+    s.clock.advance(TICK_MS * 2);
+    s.w.paused = false;
+    s.clock.advance(TICK_MS * 2);
+    assert.equal(pillBuzzes(s), 1, 'later pause toggles of the same call stay quiet');
+});
+
+test('held ring buzz: a pill that goes and comes back for the same call buzzes again (a new wait)', () => {
+    const s = setup({ ringBlocked: true });
+    s.ringer.offer(offer());
+    s.clock.advance(TICK_MS * 2);
+    assert.equal(pillBuzzes(s), 1);
+    s.ringer.suspend(true);
+    s.clock.advance(TICK_MS * 2);
+    assert.deepEqual(s.last('hidePill'), ['hidePill'], 'the pill left');
+    s.ringer.suspend(false);
+    s.clock.advance(TICK_MS * 2);
+    assert.equal(pillViews(s).at(-1).waiting, true);
+    assert.equal(pillBuzzes(s), 2, 'back after leaving: buzzes again');
+});
