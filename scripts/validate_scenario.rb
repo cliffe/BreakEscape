@@ -2931,41 +2931,6 @@ end
 # The engine reads it through window.lockRef() (utils/helpers.js), which falls
 # back to key_id ONLY so missions started before the rename can finish -- a game
 # snapshots its scenario_data at creation. A scenario file must not use key_id.
-# A key with no cuts or keyPins is served the pins of the key lock it opens
-# (BreakEscape::KeyPinsForClient). Info only: a decoy that opens nothing is legitimate (the client
-# is told noFit), but a key whose matching locks carry different keyPins can fit only the first.
-def check_cutless_key_fit(json_data)
-  issues = []
-  locks = Hash.new { |h, k| h[k] = [] }
-  keys = []
-  walk = lambda do |node|
-    case node
-    when Array then node.each { |n| walk.call(n) }
-    when Hash
-      if node['lockType'] == 'key'
-        Array(node['requires']).each { |r| locks[r.to_s] << node['keyPins'] if r.is_a?(String) }
-      end
-      keys << node if node['type'] == 'key' && %w[cuts keyPins key_pins].none? { |f| node[f].is_a?(Array) && node[f].any? }
-      node.each_value { |v| walk.call(v) }
-    end
-  end
-  walk.call(json_data)
-  keys.each do |key|
-    name = key['name'] || key['id'] || key['opens_lock']
-    refs = [key['id'], key['opens_lock']].compact.map(&:to_s).select { |r| locks.key?(r) }
-    if refs.empty?
-      issues << "ℹ️ INFO: cutless key '#{name}' matches no key lock, so the client is told it fits nothing (noFit). Fine for a decoy."
-      next
-    end
-    sets = refs.flat_map { |r| locks[r] }.select { |p| p.is_a?(Array) && p.any? }.uniq
-    next unless sets.length > 1
-
-    issues << "ℹ️ INFO: cutless key '#{name}' opens locks with different keyPins; it takes the first set. " \
-              "Author keyPins on the locks to match."
-  end
-  issues
-end
-
 # ─────────────────────────────────────────────────────────────
 def check_lock_credentials(json_data)
   issues = []
@@ -3188,6 +3153,84 @@ def check_lock_credentials(json_data)
   end
 
   issues
+end
+
+# ─────────────────────────────────────────────────────────────
+# A key with no cuts or keyPins is served the pins of the key lock it opens
+# (BreakEscape::KeyPinsForClient). Info only: a decoy that opens nothing is legitimate (the client
+# is told noFit), but a key whose matching locks carry different keyPins can fit only the first.
+def check_cutless_key_fit(json_data)
+  issues = []
+  locks = Hash.new { |h, k| h[k] = [] }
+  keys = []
+  walk = lambda do |node|
+    case node
+    when Array then node.each { |n| walk.call(n) }
+    when Hash
+      if node['lockType'] == 'key'
+        Array(node['requires']).each { |r| locks[r.to_s] << node['keyPins'] if r.is_a?(String) }
+      end
+      keys << node if node['type'] == 'key' && %w[cuts keyPins key_pins].none? { |f| node[f].is_a?(Array) && node[f].any? }
+      node.each_value { |v| walk.call(v) }
+    end
+  end
+  walk.call(json_data)
+  keys.each do |key|
+    name = key['name'] || key['id'] || key['opens_lock']
+    refs = [key['id'], key['opens_lock']].compact.map(&:to_s).select { |r| locks.key?(r) }
+    if refs.empty?
+      issues << "ℹ️ INFO: cutless key '#{name}' matches no key lock, so the client is told it fits nothing (noFit). Fine for a decoy."
+      next
+    end
+    sets = refs.flat_map { |r| locks[r] }.select { |p| p.is_a?(Array) && p.any? }.uniq
+    next unless sets.length > 1
+
+    issues << "ℹ️ INFO: cutless key '#{name}' opens locks with different keyPins; it takes the first set. " \
+              "Author keyPins on the locks to match."
+  end
+  issues
+end
+
+# ─────────────────────────────────────────────────────────────
+# A key (authored cuts/keyPins, or a cutless one carrying the pins of the lock it opens) whose
+# cuts equal the keyPins of a key lock it does not open turns in that lock, and the server then
+# refuses it. Warning: give the other lock different keyPins.
+def check_key_pin_collisions(json_data)
+  issues = []
+  locks = []
+  keys = []
+  walk = lambda do |node|
+    case node
+    when Array then node.each { |n| walk.call(n) }
+    when Hash
+      if node['lockType'] == 'key' && node['keyPins'].is_a?(Array) && node['keyPins'].any?
+        refs = Array(node['requires']).select { |r| r.is_a?(String) && !r.empty? }
+        locks << { refs: refs, cuts: node['keyPins'].map { |p| [[p - 20, 0].max, 110].min } } if refs.any?
+      end
+      keys << node if node['type'] == 'key'
+      node.each_value { |v| walk.call(v) }
+    end
+  end
+  walk.call(json_data)
+  keys.each do |key|
+    name = key['name'] || key['id'] || key['opens_lock']
+    cands = [key['id'], key['opens_lock'], key['key_id']].compact.map(&:to_s)
+    own, other = locks.partition { |l| (l[:refs] & cands).any? }
+    authored = %w[cuts keyPins key_pins].filter_map { |f| key[f] if key[f].is_a?(Array) && key[f].any? }.first
+    cuts = if authored
+             key['cuts'].is_a?(Array) && key['cuts'].any? ? authored : authored.map { |p| [[p - 20, 0].max, 110].min }
+           else
+             own.first && own.first[:cuts]
+           end
+    next unless cuts
+
+    hits = other.count { |l| l[:cuts] == cuts }
+    next if hits.zero?
+
+    issues << "⚠️ WARNING: key '#{name}' has exactly the pins of #{hits} key lock(s) it does not open, so it turns " \
+              "in them and the server refuses it. Give those locks different keyPins."
+  end
+  issues.uniq
 end
 
 # ─────────────────────────────────────────────────────────────
@@ -11744,6 +11787,7 @@ def run_validation(report, erb_path, schema_path, repo_root, options)
   run.call('check_room_types') { check_room_types(json_data, repo_root) }
   run.call('check_lock_credentials') { check_lock_credentials(json_data) }
   run.call('check_cutless_key_fit') { check_cutless_key_fit(json_data) }
+  run.call('check_key_pin_collisions') { check_key_pin_collisions(json_data) }
   run.call('check_pin_locks') { check_pin_locks(json_data) }
   run.call('check_combination_cryptex_locks') { check_combination_cryptex_locks(json_data) }
   run.call('check_dispenses_containers') { check_dispenses_containers(json_data) }
