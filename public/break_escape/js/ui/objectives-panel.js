@@ -48,10 +48,16 @@ export class ObjectivesPanel {
     window.addEventListener?.('resize', this._compactCue);
     // Esc closes the open sheet before the game's Esc opens the pause menu, as Esc closes any
     // pop-up first (review R1 M3). Capture phase on window, so it runs before game-menu.js.
+    // On a desktop the open list is a side panel, not a pop-up, so Esc still opens the menu,
+    // unless keyboard focus is inside the panel (a player who tabbed to its toggle): then Esc
+    // folds it first, like any open thing the player is working in (m04 R4 follow-up).
     this._escCue = (e) => {
-      if (e.key !== 'Escape' || !this.container?.classList.contains('objectives-sheet')) return;
+      if (e.key !== 'Escape' || !ObjectivesPanel.escFolds(this.container, this.isCollapsed, document.activeElement)) return;
       // A pop-up over the sheet (a read note, a confirm) takes the Esc first; modal-stack closes it
       if (openModalCount() > 0) return;
+      // So does an open minigame (not on the modal stack; its Esc listener is on document, in
+      // the bubble phase): focus can still sit on the toggle when E opens one (review S1)
+      if (window.MinigameFramework?.currentMinigame) return;
       e.preventDefault();
       e.stopImmediatePropagation();
       this.setCollapsed(true);
@@ -277,6 +283,13 @@ export class ObjectivesPanel {
     toggle?.classList.toggle('is-collapsed', this.isCollapsed);
     toggle?.setAttribute('aria-label', this.isCollapsed ? 'Open objectives' : 'Close objectives');
     toggle?.setAttribute('aria-expanded', String(!this.isCollapsed));
+  }
+
+  /** Esc folds the panel: it is open as a sheet (phone), or open with focus inside it. Pure; tested. */
+  static escFolds(container, isCollapsed, active) {
+    if (!container || isCollapsed) return false;
+    if (container.classList?.contains('objectives-sheet')) return true;
+    return !!(active && active !== container.ownerDocument?.body && container.contains?.(active));
   }
 
   /** The folded pill's line when every aim is done or still locked (it used to go blank: ca05, ca13). */
