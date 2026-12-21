@@ -313,7 +313,9 @@ export default class NPCBarkSystem {
     // HOLD POLICY (code in bark-release-policy.js; README_scenario_design.md "Bark notifications").
     // While a person-chat or another full-screen minigame is open, hold the bark (it covered
     // the panel, D5). On release: first in, first out; each bark's conditions are re-checked
-    // (payload.stillValid) and stale ones dropped; one every ~2.5 s; more than 3 waiting drops
+    // (payload.stillValid) and stale ones dropped; of one NPC's held barks only the newest stays,
+    // and any held over 8 s (heldAt) is dropped, unless it carries something the player needs
+    // (_heldBarkNeeded); one every 4.5 s (or after the last voice); more than 3 waiting drops
     // the oldest ones that also sit in a phone thread. Drops are logged with console.debug.
     // A bark arriving mid-release joins the end of the line, so it can't jump the queue.
     // The release lasts until the last held bark's voice ends (isDrainingDeferred), so a
@@ -771,7 +773,18 @@ export default class NPCBarkSystem {
     if (typeof payload.followUp === 'string' && payload.followUp.trim()) return true;
     if (payload.applyOnShow === true || this._mappingAppliesOnShow(payload)) return true;
     if (payload.channel === 'phone' && !this._hasPersistentCopy(payload)) return true;
+    if (payload.channel === 'phone' && payload.startKnot && this._knotOnlyViaToast(payload)) return true;
     return false;
+  }
+
+  /**
+   * A timed phone text with a targetKnot: its toast click opens that knot, but the thread opens on the
+   * NPC's saved knot, so dropping the toast loses the only way in unless the NPC is already on it.
+   */
+  _knotOnlyViaToast(payload) {
+    const manager = this.npcManager || (typeof window !== 'undefined' ? window.npcManager : null);
+    const npc = manager?.getNPC?.(payload.npcId);
+    return !npc || npc.currentKnot !== payload.startKnot;
   }
 
   /** True when an eventMapping of the payload's NPC and event pattern has applyOnShow (the payload carries no flag). */
