@@ -41,8 +41,8 @@ function touchMode() {
 }
 
 // The most recent input wins: a hover (a question) shows only when it is newer than the last
-// world input (a command). >= because a tap's mouseenter can land in the same millisecond as
-// its world stamp (a hybrid's tap on the canvas, then the tray), and the hover should win then.
+// world input (a command). On a tie (a key or canvas press and a mouseenter in the same
+// millisecond, rare and harmless) the hover wins, hence >=. A tray tap never stamps the world.
 function hoverShown() {
     return !!(hover && hover.at >= worldAt);
 }
