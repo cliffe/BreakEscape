@@ -37,6 +37,21 @@ function drawCeramic(c, w, h) {
     rect(c, '#cfcbbd', 0, 0, w, 2); rect(c, '#cfcbbd', 0, h - 2, w, 2);
 }
 
+function drawGlass(c, w, h) {
+    // pale paper seen through the pane, a cool tint, two reflection streaks and a thin frame edge
+    rect(c, '#e4e6e3', 0, 0, w, h);
+    speckle(c, w, h, 41, ['#dadedb', '#eceeeb', '#d6dad7'], 200);
+    for (let y = 0; y < h; y++) {
+        for (let x = 0; x < w; x++) {
+            const t = (x + y) % 64;
+            if (t > 14 && t < 22) { c.fillStyle = 'rgba(255,255,255,0.3)'; c.fillRect(x, y, 1, 1); }
+            if (t > 30 && t < 33) { c.fillStyle = 'rgba(255,255,255,0.18)'; c.fillRect(x, y, 1, 1); }
+        }
+    }
+    rect(c, '#b9c0c2', 0, 0, w, 2); rect(c, '#b9c0c2', 0, h - 2, w, 2);
+    rect(c, '#b9c0c2', 0, 0, 2, h); rect(c, '#b9c0c2', w - 2, 0, 2, h);
+}
+
 function drawBezel(c, w, h) {
     rect(c, '#1c2128', 0, 0, w, h);
     rect(c, '#2a313a', 0, 0, w, 3); rect(c, '#2a313a', 0, 0, 3, h);
@@ -146,6 +161,7 @@ function drawBackingCard(c, w, h) {
 /** Slot table: name -> { w, h, draw }. Sizes are the PNG sizes to supply. */
 export const ART_SLOTS = {
     'surface-ceramic': { w: 128, h: 128, draw: drawCeramic },
+    'surface-glass': { w: 128, h: 128, draw: drawGlass },
     'surface-bezel': { w: 128, h: 128, draw: drawBezel },
     'surface-keypad': { w: 128, h: 128, draw: drawKeypad },
     'jar-black': { w: 32, h: 56, draw: jar('#1d2024', '#8c9198', 'B') },
@@ -167,7 +183,7 @@ export const ART_SLOTS = {
 export const PRESENT_ART = new Set(['jar-black', 'jar-silver', 'jar-magnetic', 'brush-fine', 'brush-feather', 'wand', 'tape-roll']);
 
 /** Surface id -> slot name. */
-export const SURFACE_SLOT = { glossy_light: 'surface-ceramic', glossy_dark: 'surface-bezel', textured: 'surface-keypad' };
+export const SURFACE_SLOT = { glossy_light: 'surface-ceramic', glass: 'surface-glass', glossy_dark: 'surface-bezel', textured: 'surface-keypad' };
 
 // name -> HTMLImageElement once loaded, or false once known missing. Shared across opens so a missing PNG is
 // requested once per page load.
