@@ -236,9 +236,10 @@ export function stackMembers(heights, laneMax, gap = LANE_GAP) {
  * is placed first and the toasts keep clear of it (toastSpot), so the two never chase each other.
  * Spots, tried in order, the first that touches none of them wins:
  *   1. bottom   the bottom centre (where the tutorial step panel's banner sits, phone-ring.css)
- *   1. bottom   then the bottom right
- *   2. below    just under the minigame's frame (`frame`), kept inside the viewport
- *   3. lane     the right-hand end of the notify lane
+ *   2. bottom   then the bottom right
+ *   3. below    just under the minigame's frame (`frame`), kept inside the viewport
+ *   4. lane     the right-hand end of the notify lane
+ * `reading` (the person-chat dialogue line, measureMinigame) blocks like titles and controls.
  * With none clear, the top centre where it always sat: a covered title costs less than a covered key.
  * With no minigame boxes at all it stays top centre. Boxes are grown by `margin` (default 4px).
  * @param {{vw:number, vh:number, size:{width:number,height:number},
@@ -818,11 +819,16 @@ export function measureMinigame(doc, win, cursor = null) {
       // The last message the player can see is the newest (bubbles are in DOM order, oldest first)
       if (texts.length) texts[texts.length - 1].newest = true;
     }
-    // A person-chat conversation: the dialogue line is what the player is reading (an empty one is no box)
+    // A person-chat conversation: the dialogue line is what the player is reading (an empty one is no box).
+    // The caption area scrolls (long line plus choices on a phone), so only the part inside its box counts,
+    // as for the thread bubbles above (R1 S1: the unclipped box ran up over the portrait and blocked the lane).
     for (const d of mg.querySelectorAll('.person-chat-dialogue-text')) {
       if (!d.textContent.trim()) continue;
       const r = shownRect(d);
-      if (r) reading.push(boxOf(r));
+      if (!r) continue;
+      const cb = shownRect(d.closest('.person-chat-caption-area'));
+      const box = cb ? { left: Math.max(r.left, cb.left), top: Math.max(r.top, cb.top), right: Math.min(r.right, cb.right), bottom: Math.min(r.bottom, cb.bottom) } : boxOf(r);
+      if (box.right > box.left && box.bottom > box.top) reading.push(box);
     }
     mg.querySelectorAll(MINIGAME_CONTROLS.join(', ')).forEach(add);
     // The terminal skip hint is pointer-events: none, so it is not a control; toasts and phone

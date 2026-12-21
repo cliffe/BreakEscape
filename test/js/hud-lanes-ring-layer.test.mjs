@@ -240,6 +240,17 @@ test('person-chat DOM: measureMinigame reports the dialogue text and the placed 
   r.win.close();
 });
 
+test('person-chat DOM: a scrolled caption counts only the visible part of the line (R1 S1)', () => {
+  const r = ringRig();
+  const mg = r.add('<div class="minigame-container"></div>', [0, 0, 1200, 800]);
+  r.add('<div class="minigame-game-container"></div>', [40, 40, 1160, 760], mg);
+  const cap = r.add('<div class="person-chat-caption-area"></div>', [50, 600, 950, 760], mg);
+  // A long line scrolled up inside the caption: its box runs far above the caption's top
+  r.add('<p class="person-chat-dialogue-text">A very long line.</p>', [50, 200, 950, 720], cap);
+  assert.deepEqual(measureMinigame(r.doc, r.win).reading, [B(50, 600, 950, 720)]);
+  r.win.close();
+});
+
 test('person-chat DOM: an empty dialogue line blocks nothing', () => {
   const r = ringRig();
   chatScene(r, '');
