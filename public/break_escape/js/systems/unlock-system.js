@@ -320,6 +320,16 @@ function accessNotCardAlert(answer, lockable) {
     window.gameAlert(appendLockedHint(line, lockable), 'warning', '', lockedHintDuration(lockable, 3000, line));
 }
 
+/** Longest the access-list post waits for the state flush; a slow or hung sync must not freeze the reader. */
+export const RFID_SYNC_WAIT_MS = 3000;
+
+/** Waits for `promise` for at most `ms`, then carries on (the deadline is not an error). */
+function withinMs(promise, ms) {
+    let timer;
+    const deadline = new Promise(resolve => { timer = setTimeout(resolve, ms); });
+    return Promise.race([Promise.resolve(promise), deadline]).finally(() => clearTimeout(timer));
+}
+
 /**
  * Ask the server to open an rfid lock with an access list, sending every held card id in
  * one request. Resolves to { outcome, response }: 'unlocked' (response is the server's
@@ -339,7 +349,8 @@ export async function requestRfidAccessUnlock(lockable, type, cardIds) {
     }
     // A scenario global set a moment ago (a lock switched off) must reach the server before it
     // answers, or the player gets a wrong card; never blocks on a failed sync
-    try { await window.stateSync?.syncConfirmed?.(); } catch (e) { /* ask anyway */ }
+    // A flush that hangs must not freeze the reader, so the wait is capped and the post goes anyway
+    try { await withinMs(window.stateSync?.syncConfirmed?.(), RFID_SYNC_WAIT_MS); } catch (e) { /* ask anyway */ }
     try {
         // The shared post: an honest player one sync behind gets the silent re-post
         const response = await unlockWithRouteRoomRetry(type, unlockTargetId(lockable, type), null, 'rfid',

@@ -45,7 +45,7 @@ for (const [spec, url] of Object.entries(stubs)) {
 globalThis.window = {};
 const {
     handleUnlock, getLockRequirementsForDoor, getLockRequirementsForItem,
-    heldRfidCardIds, hasRfidAccessList, requestRfidAccessUnlock, rfidOpenedLine, rfidCardForId, rfidAccessUnlockResult, rfidAccessDeniedLine, rfidCustomDeniedLine, ACCESS_DENIED_LINE_MAX
+    heldRfidCardIds, hasRfidAccessList, requestRfidAccessUnlock, rfidOpenedLine, rfidCardForId, rfidAccessUnlockResult, rfidAccessDeniedLine, rfidCustomDeniedLine, ACCESS_DENIED_LINE_MAX, RFID_SYNC_WAIT_MS
 } = await import(dataUrl(src));
 
 // ── a stubbed browser ────────────────────────────────────────────────────────
@@ -511,6 +511,56 @@ test('requestRfidAccessUnlock awaits a confirmed state flush before it posts', a
     delete window.stateSync;
 });
 
+test('the flush starts only after a pending card copy record resolves, then the post follows', async () => {
+    reset({ items: [cloner([{ card_id: 'DANA-1' }])] });
+    handleUnlock(door({ access: FINANCE }), 'door');
+    await settle();
+    const order = [];
+    let finishRecord;
+    window.pendingCardCloneRecord = new Promise(r => { finishRecord = () => { order.push('record'); r({ success: true }); }; });
+    window.stateSync = { syncConfirmed: () => { order.push('flush'); return Promise.resolve(true); } };
+    const post = unlockCalls.push.bind(unlockCalls);
+    unlockCalls.push = (...a) => { order.push('post'); return post(...a); };
+    rfidStarts[0][2].requestAccess(['DANA-1']);
+    await settle();
+    await settle();
+    assert.deepEqual(order, [], 'neither flush nor post before the record lands');
+    finishRecord();
+    await settle();
+    await settle();
+    assert.deepEqual(order, ['record', 'flush', 'post']);
+    unlockCalls.push = post;
+    window.pendingCardCloneRecord = null;
+    delete window.stateSync;
+});
+
+test('a state flush that never settles still posts once the cap passes', async () => {
+    reset({ items: [cloner([{ card_id: 'DANA-1' }])] });
+    handleUnlock(door({ access: FINANCE }), 'door');
+    await settle();
+    window.stateSync = { syncConfirmed: () => new Promise(() => {}) };
+    const realSetTimeout = globalThis.setTimeout;
+    const capped = [];
+    globalThis.setTimeout = (f, ms, ...rest) => {
+        if (ms === RFID_SYNC_WAIT_MS) { capped.push(f); return 0; }
+        return realSetTimeout(f, ms, ...rest);
+    };
+    try {
+        rfidStarts[0][2].requestAccess(['DANA-1']);
+        await settle();
+        await settle();
+        assert.equal(capped.length, 1, 'the wait is capped at RFID_SYNC_WAIT_MS');
+        assert.equal(unlockCalls.length, 0, 'still waiting before the cap');
+        capped[0]();
+        await settle();
+        await settle();
+        assert.equal(unlockCalls.length, 1, 'posts once the cap passes');
+    } finally {
+        globalThis.setTimeout = realSetTimeout;
+        delete window.stateSync;
+    }
+});
+
 test('a rejecting state flush does not block the access-list request', async () => {
     reset({ items: [cloner([{ card_id: 'DANA-1' }])] });
     handleUnlock(door({ access: FINANCE }), 'door');
@@ -941,7 +991,7 @@ test('copier: a held keycard tapped at the reader, then a scope refusal: a notic
     assert.deepEqual(failures, []);
     assert.ok(!globalThis.__sounds.includes('reject'));
     assert.deepEqual(events, [], 'no card_emulated, no wrong_card');
-    assert.ok(!m.gameResult?.success, 'the tap is not held as a success');
+    assert.equal(m.gameResult, null, 'a scope refusal leaves gameResult at its initial null (no success, no failure result)');
     m.cleanup();
 });
 
