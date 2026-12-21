@@ -208,6 +208,8 @@ Sister Doyle: The machines still run. Nobody's watching them.
 
 Sister Doyle: Two of us, manual obs every fifteen minutes, and a biro.
 
+Sister Doyle: Two in Bay B were critical before any of this.
+
 -> hub_intro
 
 === hub_intro ===
@@ -329,7 +331,11 @@ Sister Doyle: We're managing.
 === timeline ===
 ~ spoke_about_timeline = true
 
-Sister Doyle: Fuel's good till this afternoon. That's not what worries me. Every hour on paper obs I'm guessing, and Bay B has two who were critical before any of this started.
+{spoke_about_patients:
+    Sister Doyle: Fuel's good till this afternoon. That's not what worries me. Every hour on paper obs I'm guessing, and those two in Bay B get worse with every one.
+- else:
+    Sister Doyle: Fuel's good till this afternoon. That's not what worries me. Every hour on paper obs I'm guessing, and Bay B has two who were critical before any of this started.
+}
 
 Sister Doyle: The longer this runs, the worse those hours get, whatever anybody decides in a boardroom.
 

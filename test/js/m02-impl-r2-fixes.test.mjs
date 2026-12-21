@@ -66,7 +66,7 @@ test('HaX does not predict what Ghost will say', () => {
     assert.ok(!/when Ghost tells you|had help inside/.test(src));
     // R4 m8: the recap line is cut; the answer is one line about someone who knew the procedures.
     assert.ok(!/somebody on the staff is helping them/.test(src));
-    assert.match(src, /Someone who knew nobody could check it, and knew the procedures\./);
+    assert.match(src, /knew your booking was informal, and knew the procedures\./);
 });
 
 // ---- finding 3, 6: HaX's texts

@@ -210,7 +210,7 @@ Mr Pryce: ...not me. Bed 2. Go.
 // DECEASED
 // ===========================================
 === deceased_state ===
-Narrator: The bed is still. The ventilator cycles on, breathing for a man who has stopped fighting it. Someone has half-drawn the curtain.
+Narrator[none]: The bed is still. The ventilator cycles on, breathing for a man who has stopped fighting it. Someone has drawn the curtain.
 
 Narrator: There's nothing to say to him now.
 #exit_conversation
@@ -218,6 +218,6 @@ Narrator: There's nothing to say to him now.
 
 // R4 m5: opened by a room_entered:hospital_ward mapping on the player's next ward visit after he dies.
 === curtain_drawn ===
-Narrator: The curtains are drawn round Mr Pryce's bed.
+Narrator[none]: Someone has drawn the curtain round Mr Pryce's bed.
 #exit_conversation
 -> DONE

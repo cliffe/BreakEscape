@@ -336,8 +336,7 @@ Get a member of staff to vouch for you, or a real hospital lanyard.
 ~ insider_advice_given = true
 
 // R4 m8: the "someone inside made that call" recap lines are cut (told at the booking warning already); this answers the question once with the new fact.
-That call needed someone who knew you existed and that your booking was informal.
-Someone who knew nobody could check it, and knew the procedures.
+That call needed someone who knew you were here, knew your booking was informal, and knew the procedures.
 
 + [So I'm looking for staff, not an intruder.]
     You're looking for somebody with standing. Someone the night staff wave through without asking.

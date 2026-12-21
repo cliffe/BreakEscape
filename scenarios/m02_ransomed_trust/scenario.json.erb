@@ -435,8 +435,8 @@ ops_escrow_bed4 = [
         {
           <%# Hidden until Val's "I said I'd tell you what I found" choice can appear (cover
               restored, and the backdoor owned or the insider named). Completed in her
-              report_back knot; its #ending_check choice-mates are the press terminal confirms,
-              so finishing without it raises the engine's optional-objective warning. %>
+              report_back knot. Optional and outside the ending check: Val's bark asks for the
+              report; skipping it never warns. %>
           "taskId": "tell_val_findings",
           "title": "Tell Val what you found",
           "type": "manual",
@@ -1549,7 +1549,7 @@ ops_escrow_bed4 = [
               "condition": "!globalVars.bed2_crisis_live",
               "onceOnly": true,
               "setGlobal": { "seen_wall_safe": true },
-              "sendTimedMessage": { "delay": 20000, "waitUntilIdle": true, "message": "Keypad safe on Val's office wall, no code on it anywhere. A PIN cracker would open it." }
+              "sendTimedMessage": { "delay": 20000, "waitUntilIdle": true, "skipIfGlobal": "reeves_safe_opened", "message": "Keypad safe on Val's office wall, no code on it anywhere. A PIN cracker would open it." }
             },
             {
               "eventPattern": "global_variable_changed:reeves_safe_opened",
@@ -1983,7 +1983,7 @@ ops_escrow_bed4 = [
               "completeTask": "investigate_gary_office"
             },
             {
-              "_comment": "R4 m7: the ransom-note text points at the server room, so it is dropped once the player has left the lobby (skipIfGlobal left_lobby on the note mapping). One setter per exit room; no text, so a false condition drops nothing. Appended last (indexed).",
+              "_comment": "R4 m7: the ransom-note text points at the server room, so it is dropped once the player has left the lobby (skipIfGlobal left_lobby on the note mapping). Set on first entry to the vestibule (the lobby's only exit, row at the end of this list); the later rooms are belt and braces. No text, so a false condition drops nothing. Appended last (indexed).",
               "eventPattern": "room_entered:office_corridor",
               "onceOnly": true,
               "setGlobal": { "left_lobby": true }
@@ -2005,6 +2005,12 @@ ops_escrow_bed4 = [
               "eventPattern": "item_unlocked",
               "condition": "data.itemId === 'it_filing_cabinet'",
               "setGlobal": { "gary_cabinet_opened": true }
+            },
+            {
+              "_comment": "R4 m7 (R1 S2): left_lobby setter on first entry to the vestibule, the lobby's only exit. Appended last (indexed).",
+              "eventPattern": "room_entered:ward_vestibule",
+              "onceOnly": true,
+              "setGlobal": { "left_lobby": true }
             }
           ]
         },
@@ -2261,7 +2267,7 @@ ops_escrow_bed4 = [
               "eventPattern": "global_variable_changed:exposed_hospital",
               "condition": "value === true && globalVars.paid_ransom === true && globalVars.ghost_deal_refused === true",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 6000, "message": "You paid, and you sent it. I asked for one." }
+              "sendTimedMessage": { "delay": 6000, "waitUntilIdle": true, "message": "You paid, and you sent it. I asked for one." }
             }
           ]
         },
@@ -4916,7 +4922,23 @@ ops_escrow_bed4 = [
             {
               "_comment": "R4 m6: Val's 'Deal.' paid off. After the strike, the player's next pass of her corridor (she patrols it; the security office is her door) when they promised to report and have not: one line, the report stays optional (the report_back hub choice, task tell_val_findings, which the ending warning no longer lists). No setGlobal, so Reeves's arrest bark above is untouched. Appended last (indexed).",
               "eventPattern": "room_entered:office_corridor",
-              "condition": "globalVars.bed2_pump_reset === true && globalVars.cover_restored === true && globalVars.backdoor_fully_exploited === true && !globalVars.val_reported_back && !globalVars.guard_knocked_out && !globalVars.attacked_guard && !globalVars.mission_complete",
+              "condition": "globalVars.bed2_pump_reset === true && globalVars.cover_restored === true && globalVars.backdoor_fully_exploited === true && globalVars.val_report_promised === true && !globalVars.val_reported_back && !globalVars.guard_knocked_out && !globalVars.attacked_guard && !globalVars.mission_complete",
+              "onceOnly": true,
+              "bark": "You said you'd tell me. Go on.",
+              "barkDelay": 600
+            },
+            {
+              "_comment": "R4 m6 (R1 S1): twin of the bark above for the no-strike routes (paid before the strike), where the pump is never reset by the strike. Same line; guarded by !val_reported_back and onceOnly. Appended last (indexed).",
+              "eventPattern": "room_entered:office_corridor",
+              "condition": "globalVars.paid_ransom === true && !globalVars.bed2_pump_reset && globalVars.cover_restored === true && globalVars.val_report_promised === true && !globalVars.val_reported_back && !globalVars.guard_knocked_out && !globalVars.attacked_guard && !globalVars.mission_complete",
+              "onceOnly": true,
+              "bark": "You said you'd tell me. Go on.",
+              "barkDelay": 600
+            },
+            {
+              "_comment": "R4 m6 (R1 S1): twin of the bark above for the no-strike routes (Ghost's keys), where the pump is never reset by the strike. Same line; guarded by !val_reported_back and onceOnly. Appended last (indexed).",
+              "eventPattern": "room_entered:office_corridor",
+              "condition": "globalVars.ghost_keys_used === true && !globalVars.bed2_pump_reset && globalVars.cover_restored === true && globalVars.val_report_promised === true && !globalVars.val_reported_back && !globalVars.guard_knocked_out && !globalVars.attacked_guard && !globalVars.mission_complete",
               "onceOnly": true,
               "bark": "You said you'd tell me. Go on.",
               "barkDelay": 600
@@ -5612,6 +5634,7 @@ ops_escrow_bed4 = [
 
     "insider_evidence_partial": false,
     "val_notebook_given": false,
+    "val_report_promised": false,
     "val_reported_back": false,
     "kim_statement_given": false,
     "insider_badge_id_found": false,

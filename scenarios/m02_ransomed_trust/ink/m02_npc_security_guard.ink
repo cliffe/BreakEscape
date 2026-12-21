@@ -37,6 +37,7 @@ VAR asked_about_drill = false
 VAR val_notebook_given = false   // her notebook is offered once she trusts you (influence 10+, or she cleared you after the burn), and handed over once
 VAR notebook_mentioned = false   // local, saved: she has said she keeps a notebook (the mention is heard once)
 VAR kim_no_answer = false        // local, saved: the radio call to Dr Kim got static, so the exit is gone for good
+VAR val_report_promised = false  // the player said 'Deal.' to reporting back (only that route gets her bark)
 VAR val_reported_back = false    // the player came back and told her what they found (blind playtest fix)
 VAR talked_about_attack = false
 VAR cleared_after_burn = false
@@ -283,6 +284,8 @@ Val Okonkwo: Go on. But you come past me on the way out and tell me what you fou
 -> val_opens_office ->
 
 * [Deal.]
+    ~ val_report_promised = true
+    #set_global:val_report_promised:true
     ~ influence += 10
     # influence_increased
     Val Okonkwo: Right.

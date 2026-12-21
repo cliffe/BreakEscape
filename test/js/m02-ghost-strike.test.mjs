@@ -1595,7 +1595,7 @@ test('135 s fix: the two old delayed 135 s mappings are retired in place and nev
     const zdvm = (owner) => NORM[owner].filter(m => /lore_zds_invoice_found|whitehat_survey_found|zds_proposal_read/.test(m.eventPattern || '')).length;
     // S2-12, S2-13 and S1-t6 (three more HaX appends) come after those
     // Story-fix appends after the ZDVM run on HaX: S2-12, S2-13, S1-t6 twin, R1-m3 twins x2 plus the S5-25 flag-3 twin (index 141), then the G3e 90 s timer twin, then the S7 Boardroom keypad nudge, then the S10 offline-keys pickup, then the S11 paid-skip pair and scapegoat-close pair, then the R3 n2 filing-cabinet close.
-    const s2tail = owner => (owner === HAX ? 23 : 0); // R4: four appended (two more no-strike badge texts, the bed2_pump_reset badge text, the SSH-flag task close), then R4 slice B1: the m2 cabinet close and the three m7 left_lobby setters, then B2: the gary_cabinet_opened flag
+    const s2tail = owner => (owner === HAX ? 24 : 0); // R4: B1 Opus R1 added the ward_vestibule left_lobby setter; four appended (two more no-strike badge texts, the bed2_pump_reset badge text, the SSH-flag task close), then R4 slice B1: the m2 cabinet close and the three m7 left_lobby setters, then B2: the gary_cabinet_opened flag
     for (const [owner, i] of [[HAX, HX.again], [RAVAL, RV.s135]]) assert.equal(i, NORM[owner].length - 1 - zdvm(owner) - s2tail(owner), `${owner} new mapping is last bar the ZDVM appends`);
 });
 

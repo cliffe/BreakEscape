@@ -2,6 +2,7 @@
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
+import { createRequire } from 'node:module';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { rubySync } from './helpers/ruby-preload.mjs';
@@ -29,12 +30,12 @@ test('m2: the scenario has catchHint false; Gary\'s cabinet permission completes
     assert.equal(m.completeTask, 'investigate_gary_office');
     assert.equal(m.onceOnly, true);
     assert.ok(holds(m.condition, true, {}) && !holds(m.condition, false, {}));
-    assert.equal(HAX.indexOf(m), HAX.length - 5, 'then the three left_lobby setters and the B2 cabinet-opened flag');
+    assert.equal(HAX.indexOf(m), HAX.length - 6, 'then the three left_lobby setters, the B2 cabinet-opened flag and the vestibule setter');
 });
 
 test('m3: Reeves voices the grievance once in the ambush', () => {
     const src = inkSrc('m02_npc_asset.ink');
-    assert.equal(src.split("Since July on nights. Overtime nobody paid").length, 2);
+    assert.equal(src.split("On nights since July. Overtime nobody paid").length, 2);
 });
 
 test('m4: Ghost texts after the send on the refused-then-paid route, and the debrief says so', () => {
@@ -63,11 +64,15 @@ test('m5: Doyle names Bay B in the tour; the curtain line opens on the next ward
 });
 
 test('m6: Val\'s bark is last on her list; the report task no longer counts at the ending warning', () => {
-    const m = maps('security_guard_patrol').at(-1);
+    const m = maps('security_guard_patrol').at(-3);
     assert.equal(m.bark, "You said you'd tell me. Go on.");
     assert.equal(m.onceOnly, true);
-    const done = { bed2_pump_reset: true, cover_restored: true, backdoor_fully_exploited: true };
+    const done = { bed2_pump_reset: true, cover_restored: true, backdoor_fully_exploited: true, val_report_promised: true };
     assert.ok(holds(m.condition, undefined, done));
+    // R1 M1: cover restored by Kim, Bernie or earn-it, with no "Deal.", gets no bark
+    const { val_report_promised, ...unpromised } = done;
+    assert.ok(!holds(m.condition, undefined, unpromised), 'no promise, no bark');
+    assert.ok(!holds(m.condition, undefined, { ...done, val_report_promised: false }));
     assert.ok(!holds(m.condition, undefined, { ...done, val_reported_back: true }));
     assert.ok(!holds(m.condition, undefined, { ...done, guard_knocked_out: true }));
     const task = findAll(SC.objectives, n => n.taskId === 'tell_val_findings')[0];
@@ -121,7 +126,7 @@ test('m9: the press confirm screen shows two lines', () => {
 
 // m02 R4 slice B2 (minors m10, m11, m14, m15, m16 and trivials)
 test('B2 m11: opening the filing cabinet sets gary_cabinet_opened, last on HaX, no onceOnly; Gary skips the quiz until then', () => {
-    const m = HAX.at(-1);
+    const m = HAX.at(-2); // the vestibule left_lobby setter is now last
     assert.equal(m.eventPattern, 'item_unlocked');
     assert.match(m.condition, /it_filing_cabinet/);
     assert.deepEqual(m.setGlobal, { gary_cabinet_opened: true });
@@ -139,4 +144,97 @@ test('B2 t6: both "Backups found" texts are skipped once the restore manifest is
 
 test('B2 m14: the go-public option needs the relay decision not to have been sent', () => {
     assert.match(inkSrc('m02_npc_asset.ink'), /\+ \{not exposed_hospital and not relay_decision_sent\} \[You go public\./);
+});
+
+// R4 B1 Opus R1 fixes
+const ink = (name, vars = {}, path = 'start') => {
+    const st = new Story(readFileSync(join(DIR, 'ink', `${name}.json`), 'utf8').replace(/^\uFEFF/, ''));
+    for (const [k, v] of Object.entries(vars)) { assert.ok(st.variablesState.GlobalVariableExistsWithName(k), `${name} declares ${k}`); st.variablesState[k] = v; }
+    st.ChoosePathString(path);
+    const lines = [], tags = [];
+    while (st.canContinue) { const t = st.Continue().trim(); if (t) lines.push(t); tags.push(...(st.currentTags || [])); }
+    return { lines, text: lines.join('\n'), tags, st, choices: st.currentChoices.map(c => c.text) };
+};
+const { Story } = createRequire(import.meta.url)(join(root, 'public/break_escape/assets/vendor/ink.js'));
+
+test('R1 M1: "Deal." sets val_report_promised in ink, and the global is declared in both places', () => {
+    assert.equal(SC.globalVariables.val_report_promised, false);
+    const g = ink('m02_npc_security_guard', { lanyard_issued: true }, 'show_lanyard_cleared');
+    const i = g.choices.findIndex(c => c.includes('Deal.'));
+    assert.notEqual(i, -1, JSON.stringify(g.choices));
+    g.st.ChooseChoiceIndex(i);
+    const tags = [];
+    while (g.st.canContinue) { g.st.Continue(); tags.push(...(g.st.currentTags || [])); }
+    assert.ok(tags.includes('set_global:val_report_promised:true'), JSON.stringify(tags));
+    assert.equal(g.st.variablesState.val_report_promised, true);
+    const other = g.choices.findIndex(c => c.includes('Six weeks'));
+    assert.notEqual(other, -1);
+});
+
+test('R1 S1: the no-strike routes get twin barks (paid, Ghost keys), promise required, no ||', () => {
+    const L = maps('security_guard_patrol');
+    const twins = L.slice(-2);
+    const base = { cover_restored: true, val_report_promised: true };
+    const [paid, keys] = twins;
+    for (const t of twins) {
+        assert.equal(t.bark, "You said you'd tell me. Go on.");
+        assert.equal(t.onceOnly, true);
+        assert.ok(!t.condition.includes('||'));
+        assert.ok(!holds(t.condition, undefined, { ...base, paid_ransom: true, ghost_keys_used: true, bed2_pump_reset: true }), 'the strike route has its own row');
+        assert.ok(!holds(t.condition, undefined, { paid_ransom: true, ghost_keys_used: true, cover_restored: true }), 'no promise, no bark');
+        assert.ok(!holds(t.condition, undefined, { ...base, paid_ransom: true, ghost_keys_used: true, val_reported_back: true }));
+    }
+    assert.ok(holds(paid.condition, undefined, { ...base, paid_ransom: true }));
+    assert.ok(!holds(paid.condition, undefined, { ...base, ghost_keys_used: true }));
+    assert.ok(holds(keys.condition, undefined, { ...base, ghost_keys_used: true }));
+    assert.ok(!holds(keys.condition, undefined, { ...base, paid_ransom: true }));
+});
+
+test('R1 M2: Doyle says the Bay B line once, on both first-choice routes, and timeline does not repeat it', () => {
+    const FACT = 'Two in Bay B were critical before any of this.';
+    const tour = ink('m02_npc_ward_nurse', {}, 'ward_tour');
+    assert.equal(tour.text.split(FACT).length, 2, 'tour says it once');
+    const stakes = ink('m02_npc_ward_nurse', {}, 'stakes');
+    assert.equal(stakes.text.split(FACT).length, 2, 'stakes says it once');
+    for (const heard of [tour, stakes]) {
+        const tl = ink('m02_npc_ward_nurse', { spoke_about_patients: true }, 'timeline');
+        const all = heard.text + '\n' + tl.text;
+        assert.equal(all.split('critical before any of this').length, 2, all);
+        assert.ok(tl.text.includes('those two in Bay B'));
+    }
+    const late = ink('m02_npc_ward_nurse', { spoke_about_patients: false }, 'timeline');
+    assert.ok(late.text.includes('Bay B has two who were critical before any of this started'), 'a player who skipped both still gets the fact');
+});
+
+test('R1 S3: the curtain beat is a portrait-less narrator line that ends the chat, and both lines say "drawn"', () => {
+    const c = ink('m02_npc_patient_bed4', {}, 'curtain_drawn');
+    assert.equal(c.lines.length, 1);
+    assert.match(c.lines[0], /Someone has drawn the curtain round Mr Pryce's bed\./);
+    assert.equal(c.choices.length, 0);
+    assert.ok(c.tags.includes('exit_conversation'));
+    const src = inkSrc('m02_npc_patient_bed4.ink');
+    assert.ok(!src.includes('half-drawn'));
+    assert.match(src, /Narrator\[none\]: Someone has drawn the curtain round Mr Pryce's bed\./);
+    assert.match(src, /Narrator\[none\]: The bed is still\..*Someone has drawn the curtain\./);
+    const dead = ink('m02_npc_patient_bed4', { patient_bed4_deceased: true, patient_bed4_state: 'deceased' }, 'deceased_state');
+    assert.ok(dead.text.includes('Someone has drawn the curtain.'));
+});
+
+test('R1 S2: the vestibule, the lobby\'s only exit, sets left_lobby; the offline row sets bed4_crisis_live before the decision', () => {
+    const v = HAX.at(-1);
+    assert.equal(v.eventPattern, 'room_entered:ward_vestibule');
+    assert.equal(v.onceOnly, true);
+    assert.deepEqual(v.setGlobal, { left_lobby: true });
+    const off = HAX.find(x => x.setGlobal?.bed4_crisis_live === true);
+    const keys = Object.keys(off.setGlobal);
+    assert.ok(keys.indexOf('bed4_crisis_live') < keys.indexOf('ransom_decision_made'), keys.join());
+});
+
+test('R1 nits: Val\'s-safe text skips once Reeves\'s safe is open; Ghost\'s exposed_hospital text waits for idle; Reeves says "On nights since July"', () => {
+    const safe = HAX.find(x => /^Keypad safe on Val/.test(x.sendTimedMessage?.message || ''));
+    assert.equal(safe.sendTimedMessage.skipIfGlobal, 'reeves_safe_opened');
+    const g = maps('ghost').at(-1);
+    assert.equal(g.sendTimedMessage.waitUntilIdle, true);
+    assert.ok(inkSrc('m02_npc_asset.ink').includes('Graham Reeves: On nights since July. Overtime nobody paid, on a post the rota doesn\'t even give a name.'));
+    assert.ok(inkSrc('m02_phone_agent0x99.ink').includes('That call needed someone who knew you were here, knew your booking was informal, and knew the procedures.'));
 });

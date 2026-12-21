@@ -123,7 +123,7 @@ test('Ghost takes they/them in HaX ink, the debrief and the scenario texts', () 
     assert.ok(!/friendly face/.test(line320));
     // R4 m8: the "somebody on the staff is helping them" recap is cut (told at the booking warning).
     assert.ok(!/somebody on the staff is helping them/.test(line320));
-    assert.match(line320, /That call needed someone who knew you existed and that your booking was informal\./);
+    assert.match(line320, /That call needed someone who knew you were here, knew your booking was informal, and knew the procedures\./);
 });
 
 // ---- 5: Bernie knock-out, last on HaX's list
