@@ -5952,6 +5952,17 @@
     "line_ruth"
    ]
   },
+  "test_feed_read_quest": {
+   "fightDifficulty": "story",
+   "hostile": {},
+   "defaultNpcs": [
+    "ded_pq_handler",
+    "ded_pq_nkem",
+    "ded_pq_ross",
+    "ded_pq_vale",
+    "pq_poster"
+   ]
+  },
   "test_finale_calls_credits": {
    "fightDifficulty": "story",
    "hostile": {},
