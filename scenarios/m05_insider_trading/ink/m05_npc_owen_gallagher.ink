@@ -187,7 +187,7 @@ Owen Gallagher: I thought it was remote work at first. It's too tidy for that. S
 
 // Blind run A (2026-10-16, M2): once he has said he holds the spares, the
 // server room can be asked about before the player has seen its door.
-+ {asked_access and not (server_door_seen or it_notice_read) and not server_password_obtained and not password_handed} [What about the server room?]
++ {not (server_door_seen or it_notice_read) and not server_password_obtained and not password_handed} [What about the server room?]
     -> request_password
 
 // VM integration (2026-11-10): the portal login is on a card in the server
@@ -205,7 +205,7 @@ Owen Gallagher: I thought it was remote work at first. It's too tidy for that. S
 // nobody, once.
 + {not torres_suspected and not office_card_obtained and not office_rule_heard} [Do you keep spare cards for the offices?]
     ~ office_rule_heard = true
-    Owen Gallagher: Most need a reason in my log. The offices need Patricia.
+    Owen Gallagher: The offices are different. They need Patricia.
     Owen Gallagher: Tell Patricia who you think it is, and why. If she buys it, she messages me and the card's yours.
     -> hub
 
@@ -362,8 +362,13 @@ Owen Gallagher: After-hours server access gets logged with IT. That's me.
     ~ hub_quiet = true
     #exit_conversation
     -> hub
-+ {found_incident_log and not (owen_logged_clone and not owen_knows_cover and not patricia_authorised_server)} [Patricia's log: a crypto badge in the server hallway at 23:47, never logged with you.]
++ {found_incident_log and not found_door_log and not (owen_logged_clone and not owen_knows_cover and not patricia_authorised_server)} [Patricia's log: a crypto badge in the server hallway at 23:47, never logged with you.]
     Owen Gallagher: ...Nobody logged that with me. Right.
+    -> password_given
+// R5 m8: the player already holds his own printout of that swipe.
++ {found_incident_log and found_door_log and not (owen_logged_clone and not owen_knows_cover and not patricia_authorised_server)} [Patricia's log: a crypto badge in the server hallway at 23:47, never logged with you.]
+    Owen Gallagher: That 23:47 swipe you just printed. Nobody logged it with you either.
+    Owen Gallagher: ...No. Nobody did. Right.
     -> password_given
 * {not found_incident_log} [What counts as a reason?]
     // VM weave fix R24: he won't hand it over without a reason -- a refusal.
@@ -404,8 +409,8 @@ Owen Gallagher: Board bought it because you can't write a thumb on a sticky note
 === lockbox_code ===
 #speaker:owen_gallagher
 ~ lockbox_code_given = true
-Owen Gallagher: It's the same as my badge number. Don't make me say it.
-Owen Gallagher: The code's on the log I print. Ask me before it changes.
+Owen Gallagher: Same as my badge number. I'm not reading a code out in an open-plan office.
+Owen Gallagher: My swipes are on that log I printed you.
 -> hub
 
 // PASS 4 (whodunnit). The give tag sits on the first line; the local flag

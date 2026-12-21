@@ -26,6 +26,7 @@ VAR recruiter_line_dead = false
 // S5 (story rework): synced scenario globals. The early call (early_threat) is rung on the print lift,
 // before the fate; first_call is the post-fate call that buys the envelope.
 VAR recruiter_threat_made = false
+VAR envelope_taken = false // Synced scenario global: the player holds the envelope (set on pickup); read only
 VAR envelope_posted = false // set by the scenario when Torres posts the envelope (turn route); read only
 
 // Phone-calls M5: engine-written call VARs (2.11) and the cross-caller de-dup (M1).
@@ -131,8 +132,13 @@ If QDC's chief executive heard about a consultant faking staff prints, your even
     -> envelope_in_post
 }
 
-{final_choice == "public_exposure":
+{
+- final_choice == "public_exposure":
     Brave. Stupid, but brave.
+
+    Shall we talk about what's left on his desk?
+- final_choice == "combat_lethal":
+    David's dead, I hear. A waste.
 
     Shall we talk about what's left on his desk?
 - else:
@@ -186,7 +192,9 @@ Not yet. I'll ring when it's done.
     -> recruiter_introduction
 
 * [Say nothing. Let her fill the silence.]
-    You: ...
+    #speaker:narrator
+    Narrator: You say nothing.
+    #speaker:recruiter
     Considered, agent. Most people open with an accusation. Very well. I'll carry both halves of the conversation.
     -> recruiter_introduction
 
@@ -282,13 +290,21 @@ We keep it. We integrate it. Operation Schrödinger, if your file needs a name.
     Here's why I actually called. What you did with Torres doesn't much interest me. He's already spent.
 }
 
-The envelope under the keyboard in the vault. The names inside are mine.
-Leave it where it is, and my courier collects it tonight.
+{envelope_taken:
+    The envelope you took from the vault. The names inside are mine.
+    Put it back under the keyboard, and my courier collects it tonight.
+- else:
+    The envelope under the keyboard in the vault. The names inside are mine.
+    Leave it where it is, and my courier collects it tonight.
+}
 
 // m5: the found_pipeline_list alternative is a whole-line branch now (3.6, no inline alternatives in
 // voiced lines); the old "In return, nothing points at you" line is folded in.
-{found_pipeline_list:
-    You've opened it. Pity. Leave it on the desk, and the print goes no further.
+{
+- found_pipeline_list and envelope_taken:
+    You've opened it. Pity. Put it back, and the print goes no further.
+- found_pipeline_list:
+    You've opened it. Pity. Leave it where it is, and the print goes no further.
 - else:
     Leave it out of your report, let my courier have it, and nothing in this operation points at you.
 }
@@ -406,9 +422,9 @@ You won't reach all of them before I've closed on a few more.
 Still deciding? The offer doesn't improve with age, agent.
 
 {found_pipeline_list:
-    Forty-seven names. One call from you protects them, or leaves them where they are, in my pipeline.
+    Forty-seven names. Say no and SAFETYNET gets them. Say yes and they stay mine.
 - else:
-    The names in that envelope. One call from you protects them, or leaves them where they are, in my pipeline.
+    The names in that envelope. Say no and SAFETYNET gets them. Say yes and they stay mine.
 }
 
 -> mid_mission_contact_choices

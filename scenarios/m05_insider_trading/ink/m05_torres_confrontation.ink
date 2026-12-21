@@ -130,7 +130,7 @@ Narrator: You can hear him breathing. The only way out is past him.
 
 {
 - owen_knows_cover and not halloran_accused:
-    David Torres: Owen told half the floor what you are. I heard it at the coffee machine.
+    David Torres: Owen's lot know what you are. Half the floor heard it by four.
 - not owen_knows_cover:
     David Torres: "Security consultant." You're not an auditor.
 }
@@ -228,13 +228,9 @@ David Torres: Thirty to forty-five people, the first time they use it. Ambulance
 === torres_rationalization ===
 #speaker:david_torres
 
-David Torres: Because the system is rotten. Because it would all come down anyway, and better it comes down on purpose...
-
 David Torres: Because Elena was dying and nobody else was going to pay...
 
-David Torres: Because thirty to forty-five people is... is...
-
-David Torres: Is thirty to forty-five families. Like mine.
+David Torres: Thirty to forty-five people. Thirty to forty-five families. Like mine.
 
 {found_torres_journal:
     David Torres: You read it. "Collateral damage for the greater good." I wrote that about strangers so I wouldn't have to think of them as people.
@@ -285,11 +281,11 @@ David Torres: Three months ago I was trying to save my wife.
     #complete_task:confront_torres
     -> turn_double_agent_path
 
-+ {envelope_taken} [Keep the envelope. You'll face charges, and we pay for Elena.]
++ {envelope_taken} [Keep the envelope. You'll face charges.]
     #complete_task:confront_torres
     -> turn_envelope_kept
 
-+ [It's over. You're staying here until the police arrive.]
++ [It's over. You're not going anywhere until the police arrive.]
     #complete_task:confront_torres
     -> arrest_path
 
@@ -347,7 +343,7 @@ David Torres: Not too far gone? You don't know how far.
     David Torres: Home how? They'll still come for me.
 }
 
-Narrator: You tell him to go back to his desk, keep feeding the Recruiter what you give him, and lead you to the rest of her people.
+Narrator: "Go back to your desk. Keep feeding her what I give you, and lead me to the rest of her people."
 
 -> torres_deal_offered
 
@@ -356,7 +352,7 @@ Narrator: You tell him to go back to his desk, keep feeding the Recruiter what y
 
 David Torres: And Elena?
 
-Narrator: You make the offer: the trial paid for, and somewhere quiet for the family if it ever gets dangerous.
+Narrator: "We pay for the trial. If it ever gets dangerous, somewhere quiet for the family."
 
 {recruiter_contacted_player and found_pipeline_list:
     Narrator: You tell him the Recruiter rang you tonight, and that she is recruiting other people as well.
@@ -451,7 +447,10 @@ David Torres: If I'm in a cell, nobody finds that money. Not for her.
 David Torres: She dies. Sofia and Miguel watch it happen.
 
 + [Tell me everything about ENTROPY before they get here, and we pay for Elena.]
-    David Torres: And the court? No. You can't promise that. #delivery: a beat's pause before the no
+    David Torres: And the court? #delivery: a beat's pause before he asks
+    #speaker:narrator
+    Narrator: You can't promise that.
+    #speaker:david_torres
     David Torres: Everything, then. Whatever you need.
     ~ elena_treatment_funded = true
     -> arrest_cooperation
@@ -604,6 +603,7 @@ Narrator: You step over him. He doesn't move.
     ~ final_choice = "combat_lethal"
     #speaker:narrator
     Narrator: You leave him where he fell. #set_global:vault_held:false
+    Narrator: Behind you, nothing moves. Nobody has called anyone.
     ~ after_quiet = true
     #exit_conversation
     -> after_choice
@@ -702,10 +702,24 @@ David Torres: I did this to save them. And you're going to wreck them anyway.
 
 {entropy_program_exposed:
     David Torres: When does it go public?
-    Narrator: Within the week, once the other targets have been warned. The police will come for him before then.
+    -> exposure_when
+}
+-> upload_stopped_close
+
+// R5 t3: the player answers for themselves, rather than the narrator.
+=== exposure_when ===
++ [Within the week, once the other targets have been warned. The police will have you before then.]
+    #speaker:david_torres
     David Torres: And then my face is everywhere.
+    -> upload_stopped_close
+
+=== upload_stopped_close ===
+{patricia_ko and final_choice == "arrest":
+    #speaker:narrator
+    Narrator: You call HaX. HaX calls the police.
 }
 
+#speaker:narrator
 Narrator: The upload is stopped. #set_global:vault_held:false
 
 ~ after_quiet = true
