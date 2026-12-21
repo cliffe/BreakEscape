@@ -41,6 +41,8 @@ globalThis.window = { innerWidth: 1280, gameState: { globalVariables: {} } };
 const { TutorialManager, openingScreenUp } = await import(dataUrl(readFileSync(join(js, 'systems/tutorial-manager.js'), 'utf8')
     .split("'../ui/hud-lanes.js'").join(`'${dataUrl(readFileSync(join(js, 'ui/hud-lanes.js'), 'utf8'))}'`)));
 
+const { dialogLayerOpen } = await import(dataUrl(readFileSync(join(js, 'ui/hud-lanes.js'), 'utf8')));
+
 const sleep = (ms) => new Promise(r => setTimeout(r, ms));
 const FAST = { pollMs: 5, clearPolls: 2 };
 const modalUp = () => document.getElementById('tutorial-no') !== null;
@@ -195,4 +197,37 @@ test('game.js passes the detector to the prompt', () => {
     const src = readFileSync(join(js, 'core/game.js'), 'utf8');
     assert.match(src, /import \{[^}]*openingScreenUp[^}]*\} from '\.\.\/systems\/tutorial-manager\.js'/);
     assert.match(src, /showTutorialPrompt\(\{ delayMs: 1000, isBlocked: \(capped\) => openingScreenUp\(window, \{ ignoreFlags: capped \}\) \}\)/);
+});
+
+test('isPromptDue: false behind a flag hold, true in the settle delay, the debounce and while showing, false after the answer', async () => {
+    reset();
+    window.missionBriefPending = true;
+    const tm = new TutorialManager();
+    window.getTutorialManager = () => tm;
+    const answer = tm.showTutorialPrompt({ delayMs: 20, isBlocked: (capped) => openingScreenUp(window, { ignoreFlags: capped }), pollMs: 10, clearPolls: 3 });
+    assert.equal(tm.isPromptDue(), true, 'settle delay');
+    assert.equal(dialogLayerOpen(null, window), true, 'barks held in the settle delay');
+    await sleep(50);
+    assert.equal(tm.isPromptOpen(), true, 'isPromptOpen unchanged: open through the wait');
+    assert.equal(tm.isPromptDue(), false, 'held by a flag: not due');
+    assert.equal(dialogLayerOpen(null, window), false, 'a flag hold does not hold barks');
+    window.missionBriefPending = false;                     // blockers clear: debounce starts
+    await sleep(12);
+    assert.equal(modalUp(), false);
+    assert.equal(tm.isPromptDue(), true, 'debounce: the prompt is about to show');
+    assert.equal(dialogLayerOpen(null, window), true);
+    await sleep(60);
+    assert.equal(modalUp(), true);
+    assert.equal(tm.isPromptDue(), true, 'while showing');
+    document.getElementById('tutorial-no').click();
+    await answer;
+    assert.equal(tm.isPromptDue(), false, 'after the answer');
+    assert.equal(dialogLayerOpen(null, window), false, 'barks released');
+    delete window.getTutorialManager;
+});
+
+test('dialogLayerOpen falls back to isPromptOpen for a manager without isPromptDue', () => {
+    window.getTutorialManager = () => ({ isPromptOpen: () => true });
+    assert.equal(dialogLayerOpen(null, window), true);
+    delete window.getTutorialManager;
 });

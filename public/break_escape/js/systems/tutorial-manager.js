@@ -146,6 +146,8 @@ export class TutorialManager {
         this.promptOpen = false;
         // True only while the modal is on screen (isPromptShowing), not during a wait
         this.promptShowing = false;
+        // True when the modal shows or is about to (settle delay, debounce): isPromptDue
+        this.promptDue = false;
         this.stepReady = false;
         this.keyHandler = null;
         // True while the panel is collapsed by this tutorial (not by the player)
@@ -221,6 +223,16 @@ export class TutorialManager {
     }
 
     /**
+     * Is the prompt on screen, or about to be? True while the modal shows, through the settle
+     * delay, and through the clear-debounce once the opening screens have closed. False while
+     * the wait is held by a blocker: a blocking minigame holds barks and rings itself, and a
+     * stuck flag hold must not (isPromptOpen stays true then). Barks and rings hold on this one.
+     */
+    isPromptDue() {
+        return this.promptDue;
+    }
+
+    /**
      * Is the prompt modal on screen right now? Unlike isPromptOpen this is false during the
      * delay and the wait behind an opening screen, so a conversation that the wait is itself
      * waiting for can check this one without deadlocking.
@@ -242,6 +254,7 @@ export class TutorialManager {
     showTutorialPrompt({ delayMs = 0, isBlocked = null, pollMs = PROMPT_POLL_MS,
         clearPolls = PROMPT_CLEAR_POLLS, maxWaitMs = PROMPT_MAX_WAIT_MS } = {}) {
         this.promptOpen = true;
+        this.promptDue = true;
         return new Promise((resolve) => {
           const open = () => {
             this.promptShowing = true;
@@ -265,6 +278,7 @@ export class TutorialManager {
                 document.body.removeChild(overlay);
                 this.promptOpen = false;
                 this.promptShowing = false;
+                this.promptDue = false;
                 resolve(true);
             });
 
@@ -273,6 +287,7 @@ export class TutorialManager {
                 document.body.removeChild(overlay);
                 this.promptOpen = false;
                 this.promptShowing = false;
+                this.promptDue = false;
                 resolve(false);
             });
           };
@@ -287,6 +302,7 @@ export class TutorialManager {
                 let blocked = false;
                 try { blocked = !!isBlocked(Date.now() - started >= maxWaitMs); } catch (e) { blocked = false; }
                 if (blocked) { seenBlocked = true; clear = 0; } else clear++;
+                this.promptDue = !blocked;
                 if (!blocked && (!seenBlocked || clear >= clearPolls)) return open();
                 setTimeout(check, pollMs);
             };
