@@ -87,7 +87,7 @@ VAR pq_ded_l_steward_refused = "" // client-written: "" when the hand-in landed,
 Gwen Pryce: Evening, love! Welcome to Members' Night. Coats go through the hatch, when it agrees to open.
 Gwen Pryce: Kwame's fridge is full tonight, if you're peckish.
 Gwen Pryce: And I keep everyone's lost property. Folk come for their own things.
-Gwen Pryce: Oh, and, love. The office mailed me about a new card system for the hatch, and I can't make sense of it. Would you read it on the desk machine? #set_global:pq_ded_l_steward_taken:true
+Gwen Pryce: Love, the office mailed me about new hatch cards and I can't follow it. Read it on my desk PC? It's on the counter, still signed in. #set_global:pq_ded_l_steward_taken:true
 { ((ded_l_steward_cascade_heard and not gwen_cascade_noted) or (lodge_gwen_warned_harbour and not gwen_harbour_noted)) and not ded_l_steward_burned: -> hub }
 -> hub.topics
 
