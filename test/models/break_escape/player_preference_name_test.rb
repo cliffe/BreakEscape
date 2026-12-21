@@ -10,7 +10,8 @@ module BreakEscape
     ACCEPTED = [
       'Wiśniewski', 'Anne-Marie', "O'Neill", "O#{cp(0x2019)}Neill", 'Zoë', 'José', 'Łukasz',
       'Ngozi Okonkwo', '李小龍', 'Agent 99_x', 'Zero',
-      'Żółć-Źdźbło Łączność' # 20 characters, all accented
+      'Żółć-Źdźbło Łączność', # 20 characters, all accented
+      'Nguyễn Thị', 'देवनागरी', 'สมชาย ใจดี'
     ].freeze
 
     REJECTED = {
@@ -27,8 +28,17 @@ module BreakEscape
       'empty' => '', 'spaces only' => '   ', 'underscore only' => '___',
       'only a combining mark' => cp(0x308), 'dot' => 'a.b', 'slash' => 'a/b', 'backtick' => 'a`b',
       'backslash' => 'a\\b', 'brace' => 'a{b', 'percent' => 'a%b',
-      'invalid UTF-8' => "a\xFFb".dup.force_encoding('UTF-8')
+      'invalid UTF-8' => "a\xFFb".dup.force_encoding('UTF-8'),
+      'Hangul filler alone' => cp(0x3164), 'Hangul filler after a name' => "Anne #{cp(0x3164)}",
+      'halfwidth Hangul filler' => cp(0xFFA0), 'Hangul choseong filler' => "a#{cp(0x115F)}b",
+      'grapheme joiner' => "a#{cp(0x34F)}b", 'variation selector' => "a#{cp(0xFE0F)}b",
+      'tag variation selector' => "a#{cp(0xE0100)}b", 'enclosing mark' => "a#{cp(0x20DD)}b",
+      'stacked marks' => "a#{cp(0x336) * 19}", 'leading mark' => "#{cp(0x308)}a",
+      'mark after a space' => "a #{cp(0x308)}b", 'mark after a hyphen' => "a-#{cp(0x308)}b"
     }.freeze
+
+    # Refused for the character rules, so the message must be the character message
+    LENGTH_OR_BLANK = ['too long', 'too long, accented', 'empty', 'spaces only'].freeze
 
     def cp(*points)
       self.class.cp(*points)
@@ -60,8 +70,38 @@ module BreakEscape
         pref = saved_pref
         pref.in_game_name = name
         assert_not pref.valid?, "#{name.inspect} should be refused"
-        assert pref.errors[:in_game_name].any?
+        if LENGTH_OR_BLANK.include?(label)
+          assert pref.errors[:in_game_name].any?
+        else
+          assert_includes pref.errors[:in_game_name], PlayerPreference::NAME_ERROR
+        end
       end
+    end
+
+    test 'a legacy row the old rule allowed can still change its sprite' do
+      pref = saved_pref
+      pref.update_column(:in_game_name, '___')
+      pref = PlayerPreference.find(pref.id)
+      pref.scenario_context = nil
+      pref.selected_sprite = PlayerPreference::AVAILABLE_SPRITES.first
+      assert pref.save, pref.errors.full_messages.to_sentence
+      assert_equal '___', pref.reload.in_game_name
+    end
+
+    test 'a legacy doubled space is squeezed when the name is set again' do
+      pref = pref_with('Agent  X')
+      assert pref.valid?, pref.errors.full_messages.to_sentence
+      assert_equal 'Agent X', pref.in_game_name
+    end
+
+    test 'sanitise_name drops invisible characters, orphan marks and mark piles' do
+      assert_equal 'Zero', PlayerPreference.sanitise_name(cp(0x3164))
+      assert_equal 'Anne', PlayerPreference.sanitise_name("Anne #{cp(0x3164)}")
+      assert_equal 'ab', PlayerPreference.sanitise_name("a#{cp(0x34F, 0xFE0F)}b")
+      assert_equal 'ab', PlayerPreference.sanitise_name("a#{cp(0x20DD)}b")
+      assert_equal 'a b', PlayerPreference.sanitise_name("a #{cp(0x308)}b")
+      assert_equal 'ab', PlayerPreference.sanitise_name("#{cp(0x308)}ab")
+      assert PlayerPreference.sanitise_name("a#{cp(0x336) * 19}").length <= 4
     end
 
     test 'the refusal message names what is allowed' do
@@ -146,7 +186,7 @@ module BreakEscape
       rng = Random.new(75)
       pool = ['a', 'Z', 'é', 'ł', '李', '0', cp(0x663), '-', "'", cp(0x2019), ' ', '_', '.', '&', '<', '>', '"', ';',
               cp(0x308), cp(0x202E), cp(0x200D), cp(0xFEFF), cp(0xA0), cp(0x3000), "\n", "\t", cp(0),
-              cp(0x1F600), cp(0x2028), '/']
+              cp(0x1F600), cp(0x2028), '/', cp(0x3164), cp(0x34F), cp(0xFE0F), cp(0x20DD), cp(0x336)]
       handles = ['wave1-p10', 'a.b&c-d', 'x' * 25, '-', 'A-B_C.D E&F-0123456789-xyz', "#{'a' * 19}#{cp(0x65, 0x301)}",
                  "#{'é' * 19}#{cp(0x308) * 4}", "--''  ", "a#{'-' * 30}b", cp(0x308) * 30, "ab\xFFcd"]
       300.times { handles << Array.new(rng.rand(1..40)) { pool.sample(random: rng) }.join }

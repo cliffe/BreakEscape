@@ -56,10 +56,47 @@ module BreakEscape
       assert_equal 'Anne', stored_name
     end
 
+    # Rack usually answers 400 for a bad byte sequence before the model sees it, so the
+    # model's scrub is covered by the model test; here we only need "not a 500".
     test 'invalid UTF-8 never reaches the name and is not a 500' do
       patch_name('Anne')
       patch_name("a\xFFb".dup.force_encoding('UTF-8'))
       assert_includes [400, 422], response.status
+      assert_equal 'Anne', stored_name
+    end
+
+    # A JSON body, so null, arrays and hashes arrive as such (a form post would flatten them)
+    def patch_json(body)
+      acting_as(@player) do
+        patch configuration_url, params: body, as: :json, headers: { 'Accept' => 'application/json' }
+      end
+    end
+
+    test 'a null name is refused with 422 and the name is unchanged' do
+      patch_name('Anne')
+      patch_json(player_preference: { in_game_name: nil })
+      assert_response :unprocessable_entity
+      assert_equal 'Anne', stored_name
+    end
+
+    test 'an array name is dropped by strong parameters: 200, name unchanged, no 500' do
+      patch_name('Anne')
+      patch_json(player_preference: { in_game_name: ['a'] })
+      assert_response :success
+      assert_equal 'Anne', stored_name
+    end
+
+    test 'a hash name is dropped by strong parameters: 200, name unchanged, no 500' do
+      patch_name('Anne')
+      patch_json(player_preference: { in_game_name: { a: 'b' } })
+      assert_response :success
+      assert_equal 'Anne', stored_name
+    end
+
+    test 'a player_preference that is a plain string is a 400, not a 500' do
+      patch_name('Anne')
+      patch_json(player_preference: 'x')
+      assert_response :bad_request
       assert_equal 'Anne', stored_name
     end
 
