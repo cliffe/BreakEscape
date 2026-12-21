@@ -1,81 +1,209 @@
-// Dusting: one always-visible prompt line says what to do in the current stage (key and/or mouse/tap), updated on every stage change.
-// Run with: node test/js/dusting-stage-prompt.test.mjs
+// Dusting: one always-visible prompt line says what to do in the current stage, updated on every stage change.
+// Drives a real DustingMinigame (init, _action, the real step methods) on a JSDOM frame and reads promptEl.textContent.
+// Run with: node --max-old-space-size=2048 test/js/dusting-stage-prompt.test.mjs
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { cpSync, mkdtempSync, writeFileSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, dirname } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { JSDOM } from 'jsdom';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const pub = join(here, '../../public/break_escape');
 const css = readFileSync(join(pub, 'css/dusting.css'), 'utf8');
-const src = readFileSync(join(pub, 'js/minigames/dusting/dusting-game.js'), 'utf8');
-const root = mkdtempSync(join(tmpdir(), 'dusting-prompt-'));
-cpSync(join(pub, 'js'), join(root, 'js'), { recursive: true });
-writeFileSync(join(root, 'package.json'), '{"type":"module"}');
-const el = () => ({ setAttribute() {}, appendChild() {}, style: {} });
-globalThis.window = { gameState: { globalVariables: {} }, innerWidth: 1280, innerHeight: 720 };
-globalThis.document = { getElementById: () => null, createElement: el, head: { appendChild() {} }, body: { appendChild() {} } };
+const tmp = mkdtempSync(join(tmpdir(), 'dusting-prompt-'));
+cpSync(join(pub, 'js'), join(tmp, 'js'), { recursive: true });
+writeFileSync(join(tmp, 'package.json'), '{"type":"module"}');
+const dom = new JSDOM('<!doctype html><body></body>');
+const doc = dom.window.document;
+const ctx2d = new Proxy({}, { get: (t, k) => (k in t ? t[k] : k === 'createImageData' ? (w, h) => ({ data: new Uint8ClampedArray(w * h * 4), width: w, height: h }) : () => ({ data: new Uint8ClampedArray(4) })), set: (t, k, v) => { t[k] = v; return true; } });
+dom.window.HTMLCanvasElement.prototype.getContext = () => ctx2d;
+let mmCoarse = false, mmFine = true;
+globalThis.window = { gameState: { globalVariables: {}, biometricSamples: [] }, innerWidth: 1280, innerHeight: 720, localStorage: { getItem: () => null, setItem() {}, removeItem() {} },
+    matchMedia: q => ({ matches: q.includes('any-pointer: fine') ? mmFine : q.includes('pointer: coarse') ? mmCoarse : false, media: q }),
+    addEventListener() {}, removeEventListener() {} };
+globalThis.document = doc;
 globalThis.Image = class {};
-const mod = await import(pathToFileURL(join(root, 'js/minigames/dusting/dusting-game.js')).href);
-const { DustingMinigame, stagePrompt } = mod;
+globalThis.ImageData = class { constructor(a, w, h) { this.data = a instanceof Uint8ClampedArray ? a : new Uint8ClampedArray(a * w * 4); this.width = a instanceof Uint8ClampedArray ? w : a; this.height = a instanceof Uint8ClampedArray ? h : w; } };
+globalThis.performance = globalThis.performance || { now: () => Date.now() };
+globalThis.requestAnimationFrame = () => 0;
+globalThis.cancelAnimationFrame = () => {};
+const { DustingMinigame, stagePrompt } = await import(pathToFileURL(join(tmp, 'js/minigames/dusting/dusting-game.js')).href);
 
-function promptFor(state, coarse = false) {
-    window.matchMedia = q => ({ matches: coarse && q.includes('pointer: coarse'), media: q });
-    const g = { promptEl: { textContent: '' }, candidates: [1, 2, 3, 4], ...state };
-    try { DustingMinigame.prototype._updatePrompt.call(g); } finally { delete window.matchMedia; }
-    return g.promptEl.textContent;
+let n = 0;
+/** A real game on a fresh container. `opts.short` sets the viewport; `opts.id` the surface (a lift or resume can be primed per id). */
+function game({ w = 1280, h = 720, id = `prompt_${n++}`, reduceMotion = true } = {}) {
+    window.innerWidth = w; window.innerHeight = h;
+    const container = doc.createElement('div');
+    doc.body.appendChild(container);
+    const g = new DustingMinigame(container, { item: { scenarioData: { id, name: 'Round panel', fingerprintOwner: 'Margaret Sorensen', fingerprintDifficulty: 'easy' } }, reducedMotion: reduceMotion });
+    g.init();
+    return g;
+}
+const text = g => g.promptEl.textContent;
+
+/** Walk to the dust step: start, a find hit at the print centre, a powder. */
+function toDust(g) {
+    g._action('start');
+    g._attemptFind(g.printCentre);
+    g._timers.forEach(t => clearTimeout(t));
+    g._setStep('powder');
+    g._choosePowder('black');
 }
 
-const STAGES = [
-    { step: 'find' }, { step: 'powder' }, { step: 'dust' }, { step: 'lift' }, { step: 'compare' }
-];
-
-test('every one of the five stages shows a prompt, and the text differs per stage', () => {
-    const texts = STAGES.map(s => promptFor(s));
-    texts.forEach((t, i) => assert.ok(t.length > 10, `${STAGES[i].step} has a prompt`));
-    assert.equal(new Set(texts).size, 5, 'five different prompts');
+test('the full walk shows a different prompt at every stage and substage', () => {
+    const g = game();
+    const seen = [];
+    const at = (label, step) => { assert.equal(g.step, step, label); assert.ok(text(g).length > 10, `${label}: has a prompt`); seen.push(text(g)); };
+    assert.equal(text(g), 'Choose Dust for prints to start.'); seen.push(text(g));
+    g._action('start'); at('find', 'find');
+    assert.match(text(g), /Move the torch with the mouse or arrows, click or press Space/);
+    g._attemptFind(g.printCentre); g._timers.forEach(t => clearTimeout(t)); g._setStep('powder'); at('powder', 'powder');
+    assert.equal(text(g), 'Click a powder jar, or press 1 to 3.');
+    g._choosePowder('black'); at('dust', 'dust');
+    assert.match(text(g), /press L to lift/);
+    g._changePowder(); at('powder again', 'powder');
+    g._choosePowder('silver'); at('dust again', 'dust');
+    g._toLift(); assert.equal(g.step, 'dust', 'low coverage blocks the lift');
+    assert.match(text(g), /press L to lift/, 'low-coverage block keeps the dust prompt');
+    g.metrics = { ...g.metrics, coverage: 1 };
+    g._toLift(); at('lift', 'lift');
+    assert.match(text(g), /press P to peel and mount/);
+    g._peel(); at('compare', 'compare');
+    assert.equal(text(g), 'Click the pattern your lift shows.');
+    const wrong = ['loop', 'whorl', 'arch'].find(p => p !== g.print.pattern);
+    g._choosePattern(wrong);
+    assert.equal(text(g), 'Click the pattern your lift shows.', 'a wrong pattern keeps the same one next step');
+    g._choosePattern(g.print.pattern);
+    assert.equal(text(g), `Click the matching card, or press 1 to ${g.candidates.length} (V shows a card large).`);
+    g._chooseRef(g.candidates.findIndex(c => !c.correct));
+    assert.match(text(g), /^Click the matching card, or press 1 to \d \(V shows a card large\)\.$/, 'a wrong card keeps the card prompt');
+    g._chooseRef(g.candidates.findIndex(c => c.correct));
+    assert.equal(text(g), 'Choose Log the print. (L shows the whole lift)');
+    assert.ok(new Set(seen).size >= 6, `distinct prompts: ${new Set(seen).size}`);
+    for (const t of seen) assert.doesNotMatch(t, /\b(loop|whorl|arch)\b/i, `no pattern named: ${t}`);
+    assert.doesNotMatch(text(g), /card [1-9]\b/);
 });
 
-test('the prompt names the real bindings from _onKeyDown', () => {
-    assert.match(promptFor({ step: 'find' }), /Space/);
-    assert.match(promptFor({ step: 'powder' }), /1, 2 or 3/);
-    assert.match(promptFor({ step: 'dust' }), /press L/);
-    assert.match(promptFor({ step: 'lift' }), /press P/);
-    assert.match(promptFor({ step: 'compare', patternOk: true, identified: false }), /Press 1 to 4/);
-    // the bindings it quotes exist in the key handler
-    for (const frag of ["lower === 'l') this._toLift", "lower === 'p') this._peel", "['1', '2', '3'].includes(lower)", "k === ' '"]) assert.ok(src.includes(frag), frag);
+test('the powder prompt range comes from the real jar count (keys 1 to N in _onKeyDown)', () => {
+    const g = game();
+    g._action('start'); g._attemptFind(g.printCentre); g._timers.forEach(t => clearTimeout(t)); g._setStep('powder');
+    const jars = g.panel.querySelectorAll('[data-action="powder"]').length;
+    assert.equal(jars, 3);
+    assert.equal(text(g), `Click a powder jar, or press 1 to ${jars}.`);
 });
 
-test('touch players get tap/drag wording, with no key names', () => {
-    for (const s of STAGES) {
-        const t = promptFor(s, true);
-        assert.match(t, /[Tt]ap|[Dd]rag|[Rr]ub/, `${s.step}: ${t}`);
-        assert.doesNotMatch(t, /\bPress [A-Z0-9]|\bSpace\b|\barrows\b|\bpress (L|P|1)\b/, `${s.step}: ${t}`);
-    }
+test('Examine: each state names only the buttons it really has', () => {
+    const labels = g => [...g.panel.querySelectorAll('button')].map(b => b.textContent.trim());
+    let g = game();
+    assert.ok(labels(g).includes('Dust for prints'));
+    assert.equal(text(g), 'Choose Dust for prints to start.');
+    window.gameState.biometricSamples.push({ sourceObjectId: 'prompt_lift', quality: 0.78, rating: 'Good', owner: 'X', identified: false });
+    g = game({ id: 'prompt_lift' });
+    assert.ok(labels(g).includes('Dust again') && !labels(g).includes('Dust for prints'));
+    assert.equal(text(g), 'Close with X, or choose Dust again for a better lift.');
+    // a saved mid-run entry comes before the lift on file
+    const g2 = game({ id: 'prompt_lift' });
+    g2.resume = { step: 'dust', powder: 'black' }; g2._setStep('examine');
+    assert.ok(labels(g2).includes('Resume dusting') && labels(g2).includes('Start again'));
+    assert.equal(text(g2), 'Choose Resume dusting or Start again.');
 });
 
-test('compare updates as the player moves through it, and never names the answer', () => {
-    const a = promptFor({ step: 'compare', patternOk: false });
-    const b = promptFor({ step: 'compare', patternOk: true, identified: false });
-    const c = promptFor({ step: 'compare', patternOk: true, identified: true });
-    assert.equal(new Set([a, b, c]).size, 3);
-    for (const t of [a, b, c]) assert.doesNotMatch(t, /\b(loop|whorl|arch|match(es)? card 2)\b/i);
-    assert.doesNotMatch(stagePrompt('compare', { patternOk: true, count: 4 }), /card [1-9]\b/);
+test('touch wording: drag, let go to check, tap; no key names', () => {
+    mmFine = false; mmCoarse = true;
+    try {
+        const g = game();
+        const all = [text(g)];
+        g._action('start'); all.push(text(g));
+        assert.equal(text(g), 'Drag the torch over the surface and let go where you see ridges to check.');
+        g._attemptFind(g.printCentre); g._timers.forEach(t => clearTimeout(t)); g._setStep('powder'); all.push(text(g));
+        g._choosePowder('black'); all.push(text(g));
+        g.metrics = { ...g.metrics, coverage: 1 }; g._toLift(); all.push(text(g));
+        g._peel(); all.push(text(g));
+        g._choosePattern(g.print.pattern); all.push(text(g));
+        g._chooseRef(g.candidates.findIndex(c => c.correct)); all.push(text(g));
+        assert.equal(text(g), 'Choose Log the print.');
+        for (const t of all) assert.doesNotMatch(t, /\bPress [A-Z0-9]|\bSpace\b|\barrows\b|\bpress (L|P|1)\b|\(L /, t);
+    } finally { mmFine = true; mmCoarse = false; }
 });
 
-test('the prompt is rendered on each stage change, in a fixed element outside the scrolling body', () => {
-    assert.match(src, /<p class="dusting-prompt" data-prompt><\/p>\s*<div class="dusting-body/);
-    const render = src.slice(src.indexOf('_renderPanel() {'), src.indexOf('_applyLabels() {'));
-    assert.match(render, /this\._updatePrompt\(\)/);
+test('the wording follows the last pointer type seen, and falls back to any-pointer: fine before any input', () => {
+    // a phone: no fine pointer at all
+    mmFine = false;
+    let g = game(); g._action('start');
+    assert.match(text(g), /^Drag the torch/, 'no input yet, no fine pointer: touch wording');
+    // a laptop that also has a touch screen: primary is coarse? any-pointer fine is true, so keys until a finger is seen
+    mmFine = true;
+    g = game(); g._action('start');
+    assert.match(text(g), /^Move the torch/, 'no input yet, a fine pointer exists: desktop wording');
+    g._onPointerDown({ pointerType: 'touch', pointerId: 1, clientX: 5, clientY: 5, preventDefault() {}, type: 'pointerdown' });
+    assert.match(text(g), /^Drag the torch/, 'a finger touched: wording switches at once');
+    g._notePointer({ pointerType: 'mouse' });
+    assert.match(text(g), /^Move the torch/, 'a mouse click switches it back');
+    g._notePointer({ pointerType: 'mouse' });
+    assert.match(text(g), /^Move the torch/);
 });
 
-test('layout: the prompt is its own flow row (no overlay) and has a short-landscape grid cell', () => {
+function liveShort(w, h, step) {
+    const g = game({ w, h });
+    g._layout();
+    assert.ok(g.root.classList.contains('dusting-short'), `${w}x${h} is short`);
+    if (step === 'examine') return g;
+    g._action('start'); if (step === 'find') return g;
+    g._attemptFind(g.printCentre); g._timers.forEach(t => clearTimeout(t)); g._setStep('powder'); if (step === 'powder') return g;
+    g._choosePowder('black'); if (step === 'dust') return g;
+    g.metrics = { ...g.metrics, coverage: 1 }; g._toLift(); if (step === 'lift') return g;
+    g._peel(); if (step === 'compare') return g;
+    g._choosePattern(g.print.pattern); return g;
+}
+
+for (const [w, h] of [[844, 390], [667, 375]]) {
+    test(`short landscape ${w}x${h}: the prompt is in the panel (no grid row of its own) at every step, compare included`, () => {
+        for (const step of ['examine', 'find', 'powder', 'dust', 'lift', 'compare', 'compare-named']) {
+            const g = liveShort(w, h, step === 'compare-named' ? 'named' : step);
+            const p = g.promptEl;
+            assert.ok(p.textContent.length > 10, `${step}: has text`);
+            assert.equal(p.parentNode, g.panel, `${step}: first in the panel, not a grid child of the root`);
+            assert.equal(g.panel.firstElementChild, p, `${step}: first child`);
+            assert.ok(p.parentNode !== g.root, `${step}: not in the root's grid`);
+            assert.ok(g.root.querySelector('.dusting-foot') === null || !g.root.querySelector('.dusting-foot').contains(p), `${step}: not in the foot row`);
+        }
+        const g = liveShort(w, h, 'named');
+        assert.equal(g.promptEl.textContent, `Click the matching card, or press 1 to ${g.candidates.length} (V shows a card large).`);
+        g._chooseRef(g.candidates.findIndex(c => c.correct));
+        assert.equal(g.promptEl.textContent, 'Choose Log the print.', 'short compare: no L hint, L is ignored there');
+    });
+
+    test(`short landscape ${w}x${h}: a resize back to a tall screen returns the prompt under the step tabs`, () => {
+        const g = liveShort(w, h, 'find');
+        window.innerWidth = 390; window.innerHeight = 844; g._layout(); g._updatePrompt();
+        assert.equal(g.promptEl.parentNode, g.root);
+        assert.equal(g.promptEl.nextElementSibling, g.root.querySelector('.dusting-body'));
+    });
+}
+
+test('short landscape CSS: no extra grid row, the prompt stands in for the panel instruction, and compare keeps the foot row last', () => {
+    const rows = css.match(/\.dusting-short \{[^}]*grid-template-rows: ([^;]*);/)[1];
+    assert.equal(rows, 'auto minmax(0, 1fr) auto auto auto', 'five rows as before the prompt');
+    assert.equal(css.match(/\.dusting-short\[data-step="compare"\] \{[^}]*grid-template-rows: ([^;]*);/)[1].trim().split(/ (?![^(]*\))/).length, 6, 'compare: six rows, the sixth the foot spacer');
+    assert.doesNotMatch(css, /\.dusting-short \.dusting-prompt \{[^}]*grid-row/);
+    assert.match(css, /\.dusting-short \.dusting-panel > :is\(\.dusting-instr, \.dusting-goal\) \{ display: none/);
+    const rule = css.match(/\.dusting-short \.dusting-panel > \.dusting-prompt \{[^}]*\}/)[0];
+    assert.match(rule, /line-height: 16px/);
+    assert.match(rule, /margin: 0 0 4px/);
+    assert.match(rule, /border-width: 0 0 0 2px/);
+});
+
+test('layout: the full-size prompt is its own flow row with a 2px border and no radius', () => {
     const rule = css.match(/\.dusting-prompt \{[^}]*\}/)[0];
     assert.doesNotMatch(rule, /position: (absolute|fixed|sticky)/);
     assert.doesNotMatch(rule, /border-radius/);
     assert.match(rule, /border: 2px/);
-    assert.match(css, /\.dusting-short \.dusting-prompt \{[^}]*grid-row: 6/);
-    assert.match(css, /grid-template-rows: auto minmax\(0, 1fr\) auto auto auto auto;/);
+});
+
+test('stagePrompt: matched compare adds the L hint only when the layout is not short, and nothing names an answer', () => {
+    assert.equal(stagePrompt('compare', { patternOk: true, identified: true }), 'Choose Log the print. (L shows the whole lift)');
+    assert.equal(stagePrompt('compare', { patternOk: true, identified: true, short: true }), 'Choose Log the print.');
+    for (const o of [{}, { patternOk: true, count: 4 }, { patternOk: true, identified: true }]) assert.doesNotMatch(stagePrompt('compare', o), /\b(loop|whorl|arch)\b|card [1-9]\b/i);
 });

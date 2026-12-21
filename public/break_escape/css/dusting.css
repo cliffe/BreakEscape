@@ -289,17 +289,20 @@
 .dusting-short[data-step="compare"] > .dusting-buttons.dusting-foot { grid-column: 2; grid-row: 1 / -1; align-self: end; margin: 4px 0 -6px; }
 
 /* The one-line "what to do now" prompt between the step tabs and the scrolling body: always in view, never over the work area.
-   2px border, pixel-art UI (no radius). Short landscape gives it the last grid row under the controls column. */
+   2px border, pixel-art UI (no radius). In short landscape _updatePrompt moves it into the top of the panel, where it stands in for
+   the panel's own instruction line (.dusting-instr, hidden there): no grid row of its own, so it adds no height. */
 .dusting-prompt { margin: 0 0 8px; padding: 2px 8px; border: 2px solid var(--d-line); border-left-color: var(--d-accent); background: var(--d-panel); color: var(--d-accent); font-size: 24px; line-height: 1.1; flex: 0 0 auto; }
 .dusting-prompt:empty { display: none; }
-.dusting-short .dusting-prompt { grid-column: 2; grid-row: 6; margin: 4px 0 0; padding: 1px 6px; font-size: 16px; line-height: 16px; }
+.dusting-short .dusting-panel > .dusting-prompt { margin: 0 0 4px; padding: 0 6px; border-width: 0 0 0 2px; font-size: 16px; line-height: 16px; background: transparent; }
+.dusting-short .dusting-panel > :is(.dusting-instr, .dusting-goal) { display: none; }
+.dusting-short[data-step="compare"] .dusting-keys { display: none; }   /* the prompt names the card keys */
 @media (max-width: 760px) { .dusting-root:not(.dusting-short) .dusting-prompt { font-size: 20px; margin-bottom: 6px; } }
 
 /* Short landscape (a phone on its side; the class is set in _layout at 500 px high or less): two columns.
    The canvas sits on the left at a whole-number scale chosen in JS (never below 1x), the title, steps and
    controls on the right; the controls column scrolls on its own and keeps the action row pinned. */
 .dusting-short {
-    display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto auto auto auto;
+    display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto auto auto;
     column-gap: 12px; height: calc(100dvh - 24px); overflow: hidden; padding: 6px 10px; font-size: 18px;
     scroll-padding: 6px;   /* a control scrolled into view keeps its focus ring clear of the root's scroll edge */
 }
@@ -340,6 +343,7 @@
 /* Room for the feedback line above the pinned strip (the over-brush warning runs to three lines): once the first stroke is made
    the instruction paragraph is visually hidden, and the "Lift would score" estimate is hidden on the dust step (the Lift button and
    the meters carry the state; a screen reader still finds both when browsing, neither is a live region). */
+.dusting-short[data-step="dust"][data-brushed] .dusting-panel > .dusting-prompt,
 .dusting-short[data-step="dust"][data-brushed] .dusting-panel > .dusting-instr,
 .dusting-short[data-step="dust"] .dusting-actions .dusting-estimate {
     position: absolute; width: 1px; height: 1px; min-height: 0; margin: -1px; padding: 0; border: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap;

@@ -20,7 +20,7 @@ globalThis.window = { gameState: { globalVariables: {} }, innerWidth: 1280, inne
 globalThis.document = { getElementById: () => null, createElement: el, head: { appendChild() {} }, body: { appendChild() {} } };
 globalThis.Image = class {};
 const mod = await import(pathToFileURL(join(root, 'js/minigames/dusting/dusting-game.js')).href);
-const { DustingMinigame, SHORT_LANDSCAPE_MAX_H, FEATHER_SUGGESTION, foggyCoach } = mod;
+const { DustingMinigame, SHORT_LANDSCAPE_MAX_H, FEATHER_SUGGESTION, foggyCoach, stagePrompt } = mod;
 
 const rule = sel => {
     const i = css.indexOf(sel + ' {');
@@ -264,6 +264,25 @@ test('844x390: tools end above the strip for a two-line instruction (20 + 16n + 
     const d = g._htmlDust();
     const so = d.match(/<span class="dusting-so">([^<]*)<\/span>/)[1];
     assert.ok(so.length * 8 <= 2 * 473, `short text ${so.length} chars wraps to two lines at 473 px`);
+    // The stage prompt takes the instruction's place in the panel (the instruction is hidden in short mode), so the budget
+    // above is spent on the prompt's real text: the same two 16 px lines, in both pointer wordings.
+    for (const touch of [false, true]) {
+        const t = stagePrompt('dust', { touch, short: true });
+        assert.ok(t.length * 8 <= 2 * 473, `dust prompt (${touch ? 'touch' : 'desktop'}) ${t.length} chars wraps to two lines at 473 px`);
+    }
+    const pr = rule('.dusting-short .dusting-panel > .dusting-prompt');
+    assert.match(pr, /line-height: 16px/);
+    assert.match(pr, /margin: 0 0 4px/);
+    assert.match(pr, /padding: 0 6px/);
+    assert.match(pr, /border-width: 0 0 0 2px/);
+});
+
+test('the stage prompt adds no grid row in short landscape: it sits in the panel in place of the instruction line', () => {
+    assert.equal(rule('.dusting-short').match(/grid-template-rows: ([^;]*);/)[1], 'auto minmax(0, 1fr) auto auto auto');
+    assert.match(css, /\.dusting-short \.dusting-panel > :is\(\.dusting-instr, \.dusting-goal\) \{ display: none/);
+    assert.doesNotMatch(css, /\.dusting-short \.dusting-prompt[^{]*\{[^}]*grid-row/);
+    // on the dust step, once brushing starts the prompt gives way with the instruction, freeing the feedback room above the strip
+    assert.match(css, /\[data-brushed\] \.dusting-panel > \.dusting-prompt,/);
 });
 
 test('the panel scrolls with scroll-padding-bottom equal to the strip height', () => {
