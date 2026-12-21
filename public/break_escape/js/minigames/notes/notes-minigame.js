@@ -1026,8 +1026,9 @@ export class NotesMinigame extends MinigameScene {
                 this.updateCounter();
                 this.updateNavigation();
                 
-                // Automatically remove the note from the scene
-                this.removeNoteFromScene();
+                // Take the note out of the room, unless it is fixed (a wall calendar): that
+                // stays to be read again, and nothing is recorded as removed
+                if (this.item?.scenarioData?.takeable !== false) this.removeNoteFromScene();
             }
         }
         
