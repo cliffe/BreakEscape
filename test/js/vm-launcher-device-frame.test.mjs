@@ -139,7 +139,7 @@ test('the console iframe post-it has no inline style (square, hard shadow come f
     const p = container.querySelector('.postit-note');
     assert.ok(p.classList.contains('vm-postit-overlay'), 'overlay class');
     assert.ok(!p.getAttribute('style'), 'no inline style');
-    assert.ok(!/rotate\(|Pixelify|blur|8px rgba/.test(readFileSync(srcPath, 'utf8')), 'no tilt, soft font or blur left in the module');
+    assert.ok(!/rotate\(|Pixelify|blur\(|8px rgba/.test(readFileSync(srcPath, 'utf8')), 'no tilt, no soft font, no 8px shadow, no CSS blur left in the module');
 });
 
 test('stylesheet: clear window, frame width at 390 and 1280, pixel rules', () => {

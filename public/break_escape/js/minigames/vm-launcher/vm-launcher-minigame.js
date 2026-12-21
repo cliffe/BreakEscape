@@ -152,6 +152,13 @@ export class VmLauncherMinigame extends MinigameScene {
             iframe.title = 'VM Controls';
             launcher.appendChild(iframe);
             frame.appendChild(launcher);
+            // Clicking into the panel moves focus into its iframe and blurs this window. Check
+            // where focus went once the event settles.
+            this.addEventListener(window, 'blur', () => {
+                setTimeout(() => {
+                    if (document.activeElement === iframe) this.markVmLaunched('panel');
+                }, 0);
+            });
             if (this.showPostit && this.postitNote) {
                 const postit = document.createElement('div');
                 // Overlay on top of the iframe in the bottom-left corner (css/vm-launcher-minigame.css)
@@ -298,10 +305,10 @@ export class VmLauncherMinigame extends MinigameScene {
 
         if (this.hacktivityMode && this.vmPanelUrl) {
             const consoleSrc = vmPanelUrlWithTitle(this.vmPanelUrl, this.vm?.title);
-            frag.appendChild(this.el('div', 'vm-actions', undefined, null, [
-                this.el('a', 'vm-action-btn', 'Open VM Console: ' + (this.vm?.title ?? ''),
-                    { href: consoleSrc, target: '_blank', rel: 'noopener noreferrer' })
-            ]));
+            const consoleLink = this.el('a', 'vm-action-btn', 'Open VM Console: ' + (this.vm?.title ?? ''),
+                { href: consoleSrc, target: '_blank', rel: 'noopener noreferrer' });
+            this.addEventListener(consoleLink, 'click', () => this.markVmLaunched('console_link'));
+            frag.appendChild(this.el('div', 'vm-actions', undefined, null, [consoleLink]));
             // DISABLED: ActionCable SPICE download approach (a #launch-console-btn button plus a
             // #launch-status div). The markup is gone; the handler and launchConsole() are kept
             // commented out in attachEventHandlers for re-enablement (rebuild the button with el()).
@@ -348,6 +355,27 @@ export class VmLauncherMinigame extends MinigameScene {
         // if (launchBtn) {
         //     this.addEventListener(launchBtn, 'click', () => this.launchConsole());
         // }
+    }
+
+    /**
+     * The player opened the VM console (clicked the console link or into the panel iframe).
+     * Emits `vm_launched` and `vm_launched:<stationId>` at most once per launcher open.
+     * Hacktivity mode with a live set and a usable panel URL only. via: 'panel' | 'console_link'.
+     * Client-side only: a tampered client can fire it, so mappings on it are "you got in" beats, not gates.
+     */
+    markVmLaunched(via) {
+        if (this._vmLaunchedSent || this._closed) return;
+        if (!this.hacktivityMode || this.vmSetReleased || !this.vmPanelUrl) return;
+        this._vmLaunchedSent = true;
+        const stationId = this.params?.stationId;
+        const payload = {
+            vmTitle: this.vm?.title ?? null,
+            stationId,
+            roomId: window.currentPlayerRoom ?? null,
+            via
+        };
+        window.eventDispatcher?.emit('vm_launched', payload);
+        if (stationId) window.eventDispatcher?.emit(`vm_launched:${stationId}`, payload);
     }
 
     /** A short status line in this window's message area (plain text, polite live region). */
@@ -473,6 +501,12 @@ export class VmLauncherMinigame extends MinigameScene {
         return escapeHtml(str);
     }
     
+    cleanup() {
+        // A blur timer still pending when the window closes must not emit.
+        this._closed = true;
+        super.cleanup();
+    }
+
     start() {
         super.start();
         console.log('[VmLauncher] Started with VM:', this.vm?.title || 'None');
