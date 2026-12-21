@@ -2931,6 +2931,41 @@ end
 # The engine reads it through window.lockRef() (utils/helpers.js), which falls
 # back to key_id ONLY so missions started before the rename can finish -- a game
 # snapshots its scenario_data at creation. A scenario file must not use key_id.
+# A key with no cuts or keyPins is served the pins of the key lock it opens
+# (BreakEscape::KeyPinsForClient). Info only: a decoy that opens nothing is legitimate (the client
+# is told noFit), but a key whose matching locks carry different keyPins can fit only the first.
+def check_cutless_key_fit(json_data)
+  issues = []
+  locks = Hash.new { |h, k| h[k] = [] }
+  keys = []
+  walk = lambda do |node|
+    case node
+    when Array then node.each { |n| walk.call(n) }
+    when Hash
+      if node['lockType'] == 'key'
+        Array(node['requires']).each { |r| locks[r.to_s] << node['keyPins'] if r.is_a?(String) }
+      end
+      keys << node if node['type'] == 'key' && %w[cuts keyPins key_pins].none? { |f| node[f].is_a?(Array) && node[f].any? }
+      node.each_value { |v| walk.call(v) }
+    end
+  end
+  walk.call(json_data)
+  keys.each do |key|
+    name = key['name'] || key['id'] || key['opens_lock']
+    refs = [key['id'], key['opens_lock']].compact.map(&:to_s).select { |r| locks.key?(r) }
+    if refs.empty?
+      issues << "ℹ️ INFO: cutless key '#{name}' matches no key lock, so the client is told it fits nothing (noFit). Fine for a decoy."
+      next
+    end
+    sets = refs.flat_map { |r| locks[r] }.select { |p| p.is_a?(Array) && p.any? }.uniq
+    next unless sets.length > 1
+
+    issues << "ℹ️ INFO: cutless key '#{name}' opens locks with different keyPins; it takes the first set. " \
+              "Author keyPins on the locks to match."
+  end
+  issues
+end
+
 # ─────────────────────────────────────────────────────────────
 def check_lock_credentials(json_data)
   issues = []
@@ -11708,6 +11743,7 @@ def run_validation(report, erb_path, schema_path, repo_root, options)
   run.call('check_references') { check_references(json_data, repo_root) }
   run.call('check_room_types') { check_room_types(json_data, repo_root) }
   run.call('check_lock_credentials') { check_lock_credentials(json_data) }
+  run.call('check_cutless_key_fit') { check_cutless_key_fit(json_data) }
   run.call('check_pin_locks') { check_pin_locks(json_data) }
   run.call('check_combination_cryptex_locks') { check_combination_cryptex_locks(json_data) }
   run.call('check_dispenses_containers') { check_dispenses_containers(json_data) }
