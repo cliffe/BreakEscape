@@ -70,7 +70,7 @@ test('parity: Menon and Oduya share the knot structure and mechanic lines with Q
     for (const s of DONE) {
         const t = src(s);
         assert.match(t, /EXTERNAL se_influence/);
-        assert.match(t, /Not yet\./); assert.match(t, /Ask anyway\./);
+        assert.match(t, /Not yet\./); assert.match(t, /Ask anyway \(risk: refused for the night\)\./);
     }
 });
 

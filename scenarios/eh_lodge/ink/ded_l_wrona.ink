@@ -280,7 +280,7 @@ Tomasz Wrona: Every pilot on this coast has one. We had them done together, the 
 === wrona_show_price ===
 Tomasz Wrona: That is a big thing to ask of a man I met an hour ago.
 + [Not yet.] -> hub.topics
-+ [Ask anyway.] -> wrona_show_push
++ [Ask anyway (risk: refused for the night).] -> wrona_show_push
 
 === wrona_show_push ===
 // The roll was rendered once at game creation; the gap between influence and the +5 price sets the odds.
@@ -359,7 +359,7 @@ Tomasz Wrona: A pilot reads everything twice. Habit.
 === wrona_gossip_price ===
 Tomasz Wrona: I do not gossip about people I have only just met.
 + [Not yet.] -> hub.topics
-+ [Ask anyway.] -> wrona_gossip_push
++ [Ask anyway (risk: refused for the night).] -> wrona_gossip_push
 
 === wrona_gossip_push ===
 // The roll was rendered once at game creation; the gap between influence and the +10 price sets the odds.
@@ -495,7 +495,8 @@ Tomasz Wrona: Go well. Keep to the lit side of the room. #exit_conversation
 === wrona_ask_about ===
 { not wrona_ask_priced:
     ~ wrona_ask_priced = true
-    Tomasz Wrona: I tell you what I have seen. Every name you ask is a risk. I may decide I have said too much, and then I stop for the night. Each time it is more likely. The others hear you ask.
+    Tomasz Wrona: I tell you what I have seen. But I do not like talk behind backs.
+    Tomasz Wrona: Maybe I stop at the first name. Each name after, more likely. If I stop, the one you asked about hears.
 }
 Tomasz Wrona: Who?
 + [Never mind.] -> hub.topics
@@ -533,7 +534,7 @@ Tomasz Wrona: Ravi told me Harriet is enrolled on the vestry reader. It keeps a 
 ~ wrona_ask_shut = true
 ~ ded_l_quayle_heard = true
 Tomasz Wrona: Enough about the others. No more gossip tonight. #set_global:ded_l_quayle_heard:true #delivery: gruff, final
-Narrator: They feel they have said too much, so no more gossip from this one tonight. Word that you were asking will get round. #exit_conversation
+Narrator: Tomasz has decided he's said enough. Harriet will hear that you were asking. #exit_conversation
 -> hub.topics
 
 === wrona_ask_menon ===
@@ -577,7 +578,7 @@ Tomasz Wrona: Ravi keeps a printed message in his flight case. Saw it when he du
 ~ wrona_ask_shut = true
 ~ ded_l_menon_heard = true
 Tomasz Wrona: Enough about the others. No more gossip tonight. #set_global:ded_l_menon_heard:true #delivery: gruff, final
-Narrator: They feel they have said too much, so no more gossip from this one tonight. Word that you were asking will get round. #exit_conversation
+Narrator: Tomasz has decided he's said enough. Ravi will hear that you were asking. #exit_conversation
 -> hub.topics
 
 === wrona_ask_oduya ===
@@ -609,7 +610,7 @@ Tomasz Wrona: Delphine took photos on her phone during the lecture. The screen k
 ~ wrona_ask_shut = true
 ~ ded_l_oduya_heard = true
 Tomasz Wrona: Enough about the others. No more gossip tonight. #set_global:ded_l_oduya_heard:true #delivery: gruff, final
-Narrator: They feel they have said too much, so no more gossip from this one tonight. Word that you were asking will get round. #exit_conversation
+Narrator: Tomasz has decided he's said enough. Delphine will hear that you were asking. #exit_conversation
 -> hub.topics
 
 === wrona_ask_hargreaves ===
@@ -641,7 +642,7 @@ Tomasz Wrona: Mei Lin has been taking pictures on her phone all evening. She too
 ~ wrona_ask_shut = true
 ~ ded_l_hargreaves_heard = true
 Tomasz Wrona: Enough about the others. No more gossip tonight. #set_global:ded_l_hargreaves_heard:true #delivery: gruff, final
-Narrator: They feel they have said too much, so no more gossip from this one tonight. Word that you were asking will get round. #exit_conversation
+Narrator: Tomasz has decided he's said enough. Mei Lin will hear that you were asking. #exit_conversation
 -> hub.topics
 
 === wrona_ask_after ===

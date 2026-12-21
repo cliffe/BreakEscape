@@ -40,7 +40,7 @@ test('parity: Quayle and Hargreaves share the same knot structure and mechanic l
     for (const s of DONE) {
         const t = src(s);
         assert.match(t, /EXTERNAL se_influence/);
-        assert.match(t, /Not yet\./); assert.match(t, /Ask anyway\./);
+        assert.match(t, /Not yet\./); assert.match(t, /Ask anyway \(risk: refused for the night\)\./);
         const gossip = t.slice(t.indexOf(`=== ${s}_gossip ===`), t.indexOf(`=== ${s}_push_ok_note`));
         assert.ok(!/\b(I think|I expect|probably|I believe|I heard|apparently)\b/i.test(gossip), `${s}: no hedge in the gossip lines`);
     }

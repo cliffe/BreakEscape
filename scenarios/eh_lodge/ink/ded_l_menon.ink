@@ -300,7 +300,7 @@ Ravi Menon: Members, threads, a spam filter that doesn't work. It's duller than 
 === menon_show_price ===
 Ravi Menon: That's a big ask for someone I met an hour ago.
 + [Not yet.] -> hub.topics
-+ [Ask anyway.] -> menon_show_push
++ [Ask anyway (risk: refused for the night).] -> menon_show_push
 
 === menon_show_push ===
 // The roll was rendered once at game creation; the gap between influence and the +5 price sets the odds.
@@ -343,7 +343,7 @@ Ravi Menon: As for the vestry door at the bell, I saw somebody in a dark coat ne
 === menon_gossip_price ===
 Ravi Menon: I don't gossip about people I've only just met.
 + [Not yet.] -> hub.topics
-+ [Ask anyway.] -> menon_gossip_push
++ [Ask anyway (risk: refused for the night).] -> menon_gossip_push
 
 === menon_gossip_push ===
 // The roll was rendered once at game creation; the gap between influence and the +10 price sets the odds.
@@ -483,7 +483,8 @@ Ravi Menon: Cheers. If the screen goes blue, it wasn't me. #exit_conversation
 === menon_ask_about ===
 { not menon_ask_priced:
     ~ menon_ask_priced = true
-    Ravi Menon: I can tell you what I've seen. Every name you ask about is a risk. I might decide I've said too much and stop for the night, and that gets likelier each time. The others will hear you've been asking.
+    Ravi Menon: I can tell you what I've seen. But I don't like talking behind people's backs.
+    Ravi Menon: I might go quiet on the first name, and I'll get warier with every one after. If I clam up, whoever you asked about will hear of it.
 }
 Ravi Menon: Who do you mean?
 + [Never mind.] -> hub.topics
@@ -521,7 +522,7 @@ Ravi Menon: I enrolled Harriet's print on the vestry reader myself. It keeps a l
 ~ menon_ask_shut = true
 ~ ded_l_quayle_heard = true
 Ravi Menon: Right, that's enough about the others. No more gossip tonight. #set_global:ded_l_quayle_heard:true #delivery: cooler, flat
-Narrator: They feel they have said too much, so no more gossip from this one tonight. Word that you were asking will get round. #exit_conversation
+Narrator: Ravi has decided he's said enough. Harriet will hear that you were asking. #exit_conversation
 -> hub.topics
 
 === menon_ask_oduya ===
@@ -553,7 +554,7 @@ Ravi Menon: Delphine had her phone up all through the lecture, taking photos. I 
 ~ menon_ask_shut = true
 ~ ded_l_oduya_heard = true
 Ravi Menon: Right, that's enough about the others. No more gossip tonight. #set_global:ded_l_oduya_heard:true #delivery: cooler, flat
-Narrator: They feel they have said too much, so no more gossip from this one tonight. Word that you were asking will get round. #exit_conversation
+Narrator: Ravi has decided he's said enough. Delphine will hear that you were asking. #exit_conversation
 -> hub.topics
 
 === menon_ask_wrona ===
@@ -585,7 +586,7 @@ Ravi Menon: Tomasz keeps going out to the bench on the terrace. I hear the door 
 ~ menon_ask_shut = true
 ~ ded_l_wrona_heard = true
 Ravi Menon: Right, that's enough about the others. No more gossip tonight. #set_global:ded_l_wrona_heard:true #delivery: cooler, flat
-Narrator: They feel they have said too much, so no more gossip from this one tonight. Word that you were asking will get round. #exit_conversation
+Narrator: Ravi has decided he's said enough. Tomasz will hear that you were asking. #exit_conversation
 -> hub.topics
 
 === menon_ask_hargreaves ===
@@ -617,7 +618,7 @@ Ravi Menon: Mei Lin has been taking pictures on her phone all evening. She had m
 ~ menon_ask_shut = true
 ~ ded_l_hargreaves_heard = true
 Ravi Menon: Right, that's enough about the others. No more gossip tonight. #set_global:ded_l_hargreaves_heard:true #delivery: cooler, flat
-Narrator: They feel they have said too much, so no more gossip from this one tonight. Word that you were asking will get round. #exit_conversation
+Narrator: Ravi has decided he's said enough. Mei Lin will hear that you were asking. #exit_conversation
 -> hub.topics
 
 === menon_ask_after ===

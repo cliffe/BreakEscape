@@ -1354,9 +1354,9 @@
           "awayTiming": { "minSeconds": 20, "warnLeadSeconds": 5 },
           "needs": {
             "caffeine": {
-              "decayPerMin": 8,
+              "decayPerMin": 25,
               "urgentAt": 40,
-              "initial": 51
+              "initial": 75
             },
             "print": {
               "decayPerMin": 4,
@@ -1675,7 +1675,7 @@
             "x": 5.69,
             "y": 4.02
           },
-          "observations": "A keyboard dock on the AV desk. Ravi's radio mic lies beside it with its battery flap open and empty, and his coffee mug is bone dry.",
+          "observations": "A keyboard dock on the AV desk. Ravi's radio mic lies beside it with its battery flap open and empty, and his coffee mug, much refilled, stands beside it.",
           "sprite": "keyboard1",
           "workstation": true,
           "owner": "ded_l_menon",
@@ -1688,7 +1688,7 @@
           ],
           "requiresItemHint": "You need one of the hardware keyloggers from your kit in hand to clip behind this keyboard.",
           "requiresItemCondition": "globalVars.lodge_av_dock_owner_away && globalVars.lodge_away_ded_l_menon",
-          "requiresItemConditionHint": "Not while Ravi's at the desk. That dry mug says he will be off for a refill before long, so wait out of sight until he steps away.",
+          "requiresItemConditionHint": "Not while Ravi's at the desk. He will step away for a refill before long, so come back when the desk is empty.",
           "consumesItem": true,
           "triggerOnInteract": [
             {
@@ -2280,13 +2280,13 @@
         },
         {
           "type": "notes", "id": "lodge_cashup_slip", "name": "Cash-up slip", "position": { "x": 4.2, "y": 4.8 }, "takeable": true, "readable": true, "addToNotes": false,
-          "text": "Cash-up slip, Friday. Float counted. Till code, so I stop forgetting it: the year on the plate, and not a digit different."
+          "text": "Cash-up slip, Friday. Float counted. Till code, so I stop forgetting it: the year we got our licence."
 ,
           "observations": "A slip under the bar mat, in Kwame's hand."
         },
         {
           "type": "text_file", "id": "lodge_till_slip", "name": "Till admin printout", "credential": "till_hash", "position": { "x": 1.6, "y": 5.1 }, "takeable": true, "readable": true,
-          "text": "Till admin record. Account k.mensah. Stored hash only; the password is not printed. A hash is cracked, not read: your Hash log keeps the ones you collect and opens the cracker.",
+          "text": "Till admin record. Account k.mensah. Stored hash only; the password is not printed.",
           "observations": "A till printout, dropped on the floor at the end of the bar."
         },
         {
