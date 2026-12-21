@@ -4,6 +4,7 @@ module BreakEscape
     before_action :authorize_preference
     before_action :set_scenario_context
     before_action :set_shell
+    before_action :require_preference_object, only: :update
 
     helper_method :character_choice_needed?
 
@@ -112,6 +113,11 @@ module BreakEscape
 
     def authorize_preference
       authorize(@player_preference) if defined?(Pundit)
+    end
+
+    # player_preference=x arrives as a String, which has no permit: answer 400, not 500
+    def require_preference_object
+      head :bad_request unless params[:player_preference].is_a?(ActionController::Parameters)
     end
 
     def player_preference_params

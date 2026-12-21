@@ -1658,6 +1658,21 @@ function clearSeatSkip(behavior) {
     if (!behavior) return;
     behavior._seatSkipReason = undefined;
     behavior._seatSkipStop = undefined;
+    behavior._seatNoChairKey = undefined;
+}
+
+/**
+ * One seat_no_chair per stop per chair: a free static chair in range that was refused only because
+ * it faces more than 67 degrees from the object, so an author can see why an NPC stands beside a
+ * chair. `refused` is [{ obj, angle }] nearest first; the nearest is named. Cleared with seat_skip.
+ */
+function logSeatNoChair(behavior, stop, refused) {
+    if (!refused.length) return;
+    const chair = chairKey(refused[0].obj), angle = Math.round(refused[0].angle);
+    const key = `${stop?.key ?? ''}|${chair}|${angle}`;
+    if (behavior._seatNoChairKey === key) return;
+    behavior._seatNoChairKey = key;
+    seatLog(behavior, 'seat_no_chair', { stop: stop?.key || undefined, chair, angle });
 }
 
 /**
@@ -2412,11 +2427,16 @@ function facePointFor(obj, feet) {
 
 /** Facing a static chair allows: within 67 degrees of the way to the object. */
 function staticFacesToward(seat, from, to) {
-    if (!to) return true;
+    return staticFacingAngle(seat, from, to) <= 67;
+}
+
+/** Degrees (0 to 180) between a static chair's facing and the way to the object; 0 when there is none. */
+function staticFacingAngle(seat, from, to) {
+    if (!to) return 0;
     const want = compassToward(to.x - from.x, to.y - from.y);
     let d = Math.abs(angleOf(want) - angleOf(seat.facing)) % 360;
     if (d > 180) d = 360 - d;
-    return d <= 67;
+    return d;
 }
 
 /**
@@ -2772,6 +2792,14 @@ function updateNeedsSeat(behavior, ns, playerPos) {
     const here = bodyFeet(sprite);
     const sittable = c => c.seat.kind === 'swivel' || isTargetSofa(c, obj) || staticFacesToward(c.seat, feet, toward);
     const seatable = c => free(c) && sittable(c);
+    // Free static chairs in range that only their facing ruled out, nearest first (the log's "why he stands").
+    // Past NEAR_CHAIR a post NPC only walks to a walkTo chair, so only those count there
+    const logFacingRefused = () => {
+        const range = stop.post ? FIXED_WALK_RANGE : NEAR_CHAIR;
+        logSeatNoChair(behavior, stop, chairsNear(behavior.roomId, feet.x, feet.y, range)
+            .filter(c => (c.d <= NEAR_CHAIR || isWalkTo(c.obj)) && freeWithin(c, range) && !sittable(c))
+            .map(c => ({ obj: c.obj, angle: staticFacingAngle(c.seat, feet, toward) })));
+    };
     const fetchReachable = c => fetchGrabReachable(pm, here, fetchGrabCell(pm, bodyFeet(c.obj)));
     // The chairs this NPC could fetch: swivel, loose, free, in range
     const fetchCands = () => chairsNear(behavior.roomId, feet.x, feet.y, FETCH_RANGE)
@@ -2805,6 +2833,7 @@ function updateNeedsSeat(behavior, ns, playerPos) {
     // for good after his first fetch failed; OFFICE_LIFE_STUCK_RETURN.md round 5)
     if (pref !== 'fetch') {
         if (stop.post) logSeatSkip(behavior, stop, 'no_near_chair', () => nearSkipDetail(behavior.roomId, feet));
+        logFacingRefused();
         return false;
     }
     if (retry && !postFetchRetryDue(stop, behavior._fetchTriedAt, now)) return false;
@@ -2812,6 +2841,7 @@ function updateNeedsSeat(behavior, ns, playerPos) {
     if (!fetchable) {
         logSeatSkip(behavior, stop, 'no_fetchable_chair',
             () => fetchSkipDetail(behavior.roomId, feet, here, posts, behavior, now, pm));
+        logFacingRefused();
         return false; // work standing
     }
     if (retry) {
