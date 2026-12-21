@@ -384,7 +384,7 @@
                 {
                   "id": "derek_computer_content_2",
                   "name": "Personal Notes - Safe",
-                  "text": "Safe combo: my birthday. Month first, then day (MMDD).",
+                  "text": "Safe combo: my birthday. Month first, then day (MMDD). Note to self: get it off the break room calendar.",
                   "type": "text_file",
                   "readable": true,
                   "takeable": false,
@@ -413,7 +413,7 @@
                 "character": "derek_lawson"
               },
               "maxAttempts": 3,
-              "observations": "Derek's personal workstation, password locked",
+              "observations": "Derek's personal workstation, password locked. By the keyboard lies an empty card envelope, 'Happy Anniversary' on the front and a break-room coffee ring on the back.",
               "lockoutSeconds": 30,
               "referenced": true
             },
@@ -2153,7 +2153,7 @@
                   "eventPattern": "room_entered:derek_office",
                   "sendTimedMessage": {
                     "delay": 1000,
-                    "message": "You're in Derek's office. Computer's locked. Try something he'd remember. Filing cabinets, encoded notes. Be thorough."
+                    "message": "You're in. Start with the encoded notes on his desk: one of them tells you how he picks his passwords."
                   }
                 },
                 {
@@ -2480,7 +2480,11 @@
                     "m01_staff_alarmed": true,
                     "m01_staff_hostile_alarm": true
                   },
-                  "eventPattern": "global_variable_changed:derek_fight_triggered"
+                  "eventPattern": "global_variable_changed:derek_fight_triggered",
+                  "sendTimedMessage": {
+                    "delay": 1500,
+                    "message": "He keeps his guard up. Block his swing, then hit him while he recovers. Q to block and F to punch, or the buttons bottom right."
+                  }
                 },
                 {
                   "cooldown": 0,
@@ -3218,7 +3222,7 @@
           {
             "id": "derek_computer_content_2",
             "name": "Personal Notes - Safe",
-            "text": "Safe combo: my birthday. Month first, then day (MMDD).",
+            "text": "Safe combo: my birthday. Month first, then day (MMDD). Note to self: get it off the break room calendar.",
             "type": "text_file",
             "readable": true,
             "takeable": false,
