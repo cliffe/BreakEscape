@@ -972,13 +972,7 @@ export function handleObjectInteraction(sprite) {
     // this interaction (warning shown, or dropped because the player is busy).
     if (maybeInteractionWarning(sprite)) return;
 
-    // A short use pose facing the object when the player's atlas has one (systems/player-poses.js);
-    // cosmetic, the interaction goes on at once
-    // (not for undressed decor with no text and no action, flagged inertDecor by rooms.js: clicking it does nothing, so nothing is acted out)
-    try { if (!sprite.inertDecor || sprite.interactable === true || sprite._dispenser) window.playerPoses?.use?.(sprite); } catch (e) { /* cosmetic */ }
-
-    // Emit object interaction event (for NPCs to react)
-    // A mapping on this event may start a scripted call (the duty handset's call from Ghost).
+    // A mapping on object_interacted (below) may start a scripted call (the duty handset's call from Ghost).
     // The call opens after a short start delay and waits behind any minigame open by then, so
     // an examine view or observation toast raised below would hold it back. callStartedByClick
     // lets the final observation step stand aside for it.
@@ -987,8 +981,16 @@ export function handleObjectInteraction(sprite) {
     // delay) is the same tap again. Emitting again queued a second copy of the call, which reopened
     // by itself when the first closed, and its examine view (callStartedByClick is false then) opened
     // in front of the call, which then waited behind it. m10 server_hall release console.
+    // Checked before the use pose, so the swallowed tap doesn't replace the phone-lead pose either.
     if (callWasStarting && callOpenedBy && callOpenedBy.sprite === sprite && callOpenedBy.call === window.npcManager._scriptedCall) return;
     callOpenedBy = null;
+
+    // A short use pose facing the object when the player's atlas has one (systems/player-poses.js);
+    // cosmetic, the interaction goes on at once
+    // (not for undressed decor with no text and no action, flagged inertDecor by rooms.js: clicking it does nothing, so nothing is acted out)
+    try { if (!sprite.inertDecor || sprite.interactable === true || sprite._dispenser) window.playerPoses?.use?.(sprite); } catch (e) { /* cosmetic */ }
+
+    // Emit object interaction event (for NPCs to react)
     if (window.eventDispatcher && sprite.scenarioData) {
         window.eventDispatcher.emit('object_interacted', {
             objectType: sprite.scenarioData.type,
