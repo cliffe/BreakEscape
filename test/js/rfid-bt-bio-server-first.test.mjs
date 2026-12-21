@@ -296,7 +296,7 @@ const rfidMod = await import(dataUrl(stubbed('minigames/rfid/rfid-minigame.js', 
     './rfid-attacks.js': dataUrl('export class MIFAREAttackManager {}'),
     './rfid-protocols.js': dataUrl('export const detectProtocol = () => "EM4100";')
 })));
-test('copier overlay: asked of the server, a read says "Card Read", not "Access Granted"', () => {
+test('copier overlay: asked of the server, a read says "Card read.", not "Access Granted"', () => {
     for (const k of Object.keys(window)) delete window[k];
     let started;
     window.MinigameFramework = { mainGameScene: {}, startMinigame: (n, c, p) => { started = p; } };
@@ -311,7 +311,7 @@ test('copier overlay: asked of the server, a read says "Card Read", not "Access 
     });
     window.isCardRevoked = () => false;
     m.handleCardTap({ scenarioData: { card_id: 'card_a', name: 'Card A' } });
-    assert.deepEqual(shown, ['Card Read']);
+    assert.deepEqual(shown, ['Card read.']);
 });
 
 test('rfid card at a door: a 422 reports door_unlock_failed (wrong_card) and the door stays locked', async () => {
@@ -323,4 +323,110 @@ test('rfid card at a door: a 422 reports door_unlock_failed (wrong_card) and the
     assert.deepEqual(successTexts(), []);
     assert.ok(events.some(e => e[0] === 'door_unlock_failed' && e[1].reason === 'wrong_card'), JSON.stringify(events));
     assert.equal(door.doorProperties.locked, true);
+});
+
+// ---- FIX1 (R1 minors) ---------------------------------------------------------------------
+const failedEvents = () => events.filter(e => e[0] === 'door_unlock_failed');
+const lockedDoor = (lockType, extra = {}) => ({ layer: 'L', doorProperties: { locked: true, lockType, requires: lockType === 'rfid' ? 'card_a' : 'AA:BB', roomId: 'a', connectedRoom: 'b', direction: 'north', ...extra } });
+
+test('m1: a refused biometric lock shows its lockedHint once, and still emits biometric_missing', async () => {
+    reset();
+    const door = lockedDoor('biometric', { requires: 'priya', lockedHint: 'Try the lab.' });
+    handleUnlock(door, 'door');
+    globalThis.__cb.biometric({ owner: 'priya' });
+    release(refusal422());
+    await tick();
+    const withHint = alerts.filter(a => /Try the lab/.test(a[0]));
+    assert.equal(withHint.length, 1, JSON.stringify(alerts));
+    assert.equal(failedEvents().length, 1, JSON.stringify(events));
+    assert.equal(failedEvents()[0][1].reason, 'biometric_missing');
+});
+
+test('m2: a gated rfid lock the server refuses (PC off) says the scope line; a cancelled second step stays silent', async () => {
+    reset([keycard]);
+    const o = object({ lockType: 'rfid', requires: 'card_a', secondStep: { type: 'pin' } });
+    handleUnlock(o, 'object');
+    release(pcOff403());
+    await tick();
+    assert.equal(failureAlerts().length, 1, JSON.stringify(alerts));
+    assert.ok(/PC is off/.test(failureAlerts()[0][0]), JSON.stringify(alerts));
+    assert.ok(!opened(o));
+
+    reset([keycard]);
+    const o2 = object({ lockType: 'rfid', requires: 'card_a', secondStep: { type: 'pin' } });
+    handleUnlock(o2, 'object');
+    release(Object.assign(new Error('API Error: 403'), { status: 403, body: { success: false, reason: 'second_step_cancelled' } }));
+    await tick();
+    assert.deepEqual(alerts, []);
+    assert.deepEqual(failedEvents(), []);
+});
+
+test('m2: a gated rfid 422 at the copier goes through the refusal path', async () => {
+    reset([cloner]);
+    const o = object({ lockType: 'rfid', requires: 'card_a', secondStep: { type: 'pin' } });
+    handleUnlock(o, 'object');
+    const refused = rfidParams.onComplete(true, { cardName: 'Copy A', emulated: true });
+    release(refusal422());
+    await refused;
+    await tick();
+    assert.equal(failureAlerts().length, 1, JSON.stringify(alerts));
+    assert.ok(globalThis.__sounds.includes('reject'));
+});
+
+test('m3: rfid network error: only "Failed to verify access", no buzz, no door_unlock_failed', async () => {
+    reset([keycard]);
+    handleUnlock(lockedDoor('rfid'), 'door');
+    release(networkError());
+    await tick();
+    assert.ok(alerts.some(a => /verify access/.test(a[0])), JSON.stringify(alerts));
+    assert.ok(!globalThis.__sounds.includes('reject'));
+    assert.deepEqual(failedEvents(), []);
+});
+
+test('m3: bluetooth network error emits no door_unlock_failed', async () => {
+    reset([scanner]);
+    handleUnlock(lockedDoor('bluetooth'), 'door');
+    release(networkError());
+    await tick();
+    assert.ok(alerts.some(a => /verify access/.test(a[0])), JSON.stringify(alerts));
+    assert.deepEqual(failedEvents(), []);
+});
+
+test('m3: a scope refusal (PC off) emits no door_unlock_failed for rfid or bluetooth; a real refusal does', async () => {
+    reset([keycard]);
+    handleUnlock(lockedDoor('rfid'), 'door');
+    release(pcOff403());
+    await tick();
+    assert.ok(/PC is off/.test(failureAlerts().map(a => a[0]).join(' ')), JSON.stringify(alerts));
+    assert.deepEqual(failedEvents(), []);
+
+    reset([scanner]);
+    handleUnlock(lockedDoor('bluetooth'), 'door');
+    release(pcOff403());
+    await tick();
+    assert.deepEqual(failedEvents(), []);
+
+    reset([scanner]);
+    handleUnlock(lockedDoor('bluetooth'), 'door');
+    release(refusal422());
+    await tick();
+    assert.equal(failedEvents()[0]?.[1].reason, 'bluetooth_refused');
+});
+
+test('N1: online the fingerprint reader heading is "Print read", offline it stays "Accepted"', () => {
+    const heads = [];
+    const make = (asked) => {
+        const { r } = reader({ scenarioData: {} }, { asked });
+        r.setResult = Object.getPrototypeOf(r).setResult;
+        r.resultElement = { append() {}, set textContent(v) {} , className: '' };
+        return r;
+    };
+    // setResult builds DOM; capture the heading it chose instead
+    const orig = globalThis.document;
+    globalThis.document = { createElement: () => ({ setAttribute() {}, append(g, t) { if (t) heads.push(t.text); }, set textContent(v) {}, className: '' }), createTextNode: (text) => ({ text }) };
+    try {
+        make(true).finishScan(LIFT);
+        make(false).finishScan(LIFT);
+    } finally { globalThis.document = orig; }
+    assert.deepEqual(heads, ['Print read', 'Accepted']);
 });

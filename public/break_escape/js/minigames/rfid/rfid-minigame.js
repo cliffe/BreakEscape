@@ -233,7 +233,7 @@ export class RFIDMinigame extends MinigameScene {
         if (isCorrect) {
             if (window.playUISound) window.playUISound('card_scan');
             this.animations.showTapSuccess();
-            this.ui.showSuccess(this.isLockingAttempt && !this.secondStep && !this.holdGrant ? 'Access Granted' : 'Card Read');
+            this.ui.showSuccess(this.isLockingAttempt && !this.secondStep && !this.holdGrant ? 'Access Granted' : 'Card read.');
             // The door's toast names the card that opened it (unlock-system.js rfidOpenedLine)
             this.gameResult = { success: true, cardName: card.scenarioData?.name || null, emulated: false };
 
@@ -883,7 +883,7 @@ export function startRFIDMinigame(lockable, type, params) {
     }
 
     // An unlock the server will decide (no access list: that path already carries the server's yes)
-    // is not granted by the read: the reader says "Card Read" and the door's toast says the rest
+    // is not granted by the read: the reader says "Card read." and the door's toast says the rest
     if (params.mode === 'unlock' && !params.accessList && (window.ApiClient || window.APIClient) && window.breakEscapeConfig?.gameId) {
         params = { ...params, holdGrant: true };
     }

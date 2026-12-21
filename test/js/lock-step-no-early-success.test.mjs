@@ -268,7 +268,7 @@ test('card copier: a physical read or played-back copy says "Card read." on a ga
         m.accessList = false;
         m.handleCardTap({ scenarioData: { name: 'Badge', card_id: 'CARD-1' } });
         m.handleEmulate({ name: 'Copy', card_id: 'CARD-1', rfid_protocol: 'EM4100' });
-        assert.deepEqual(shown.success, gated ? ['Card Read', 'Card read.'] : ['Access Granted', 'Access Granted']);
+        assert.deepEqual(shown.success, gated ? ['Card read.', 'Card read.'] : ['Access Granted', 'Access Granted']);
     }
 });
 

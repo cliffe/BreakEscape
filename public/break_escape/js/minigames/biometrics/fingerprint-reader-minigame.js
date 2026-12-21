@@ -237,7 +237,9 @@ export class FingerprintReaderMinigame extends MinigameScene {
         const holdToast = gated || this.requiresSample() || this.serverAsked();
         this.setResult(holdToast && result === 'accepted'
             ? 'Print accepted.'
-            : messageForOutcome(result, { sample, threshold: this.threshold, signText: this.signText }), result);
+            : messageForOutcome(result, { sample, threshold: this.threshold, signText: this.signText }), result,
+        // Online the server has not answered yet and can still refuse: the heading does not say "Accepted"
+        this.serverAsked() && result === 'accepted' ? { glyph: '[+]', title: 'Print read' } : undefined);
 
         window.eventDispatcher?.emit('biometric_scan', {
             targetType: this.lockType,
@@ -304,11 +306,11 @@ export class FingerprintReaderMinigame extends MinigameScene {
         return !!(props.requiresSample || (props.connectedRoom && window.gameScenario?.rooms?.[props.connectedRoom]?.requiresSample));
     }
 
-    setResult(message, result) {
+    setResult(message, result, heading) {
         this.resultElement.className = `fpr-result${result ? ` fpr-result-${result}` : ''}`;
         this.resultElement.textContent = '';
         if (!message) return;
-        const { glyph, title } = headingForOutcome(result);
+        const { glyph, title } = heading || headingForOutcome(result);
         const head = document.createElement('div');
         head.className = 'fpr-result-title';
         const g = document.createElement('span');
