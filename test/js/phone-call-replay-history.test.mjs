@@ -58,9 +58,9 @@ const lifted = new Function('deps', `
     isVoicedCall: (p) => p && p.voiced === true,
 });
 
-function fakeCall({ history, mgr, ringerCall }) {
+function fakeCall({ history, mgr, ringerCall, resume }) {
     return Object.assign({
-        params: { voiced: true, ringerCall },
+        params: { voiced: true, ringerCall, ...(resume ? { resume: true } : {}) },
         isConversationActive: true,
         _typeoutRun: 0,
         _pace: () => Promise.resolve(),
@@ -92,9 +92,9 @@ const firstAttempt = (knot = KNOT, attempt = 'c1') => [
 ];
 const texts = (store) => store.map(r => r.text);
 
-async function replay(ringerCall, { seed = firstAttempt(), flush = false } = {}) {
+async function replay(ringerCall, { seed = firstAttempt(), flush = false, resume = false } = {}) {
     const { h, store, mgr } = make(seed);
-    const mg = fakeCall({ history: h, mgr, ringerCall });
+    const mg = fakeCall({ history: h, mgr, ringerCall, resume });
     const lines = ['You rang.', 'Nightshade went quiet.', 'His words, not mine.'];
     if (flush) {
         mg._pendingNpcMessages = lines.slice();
@@ -250,4 +250,18 @@ test('a supersede flags the thread to go to the server whole', async () => {
     assert.ok(mgr._phoneNeedsWhole.has('caller'));
     const none = await run(['Brand new line.'], CB, firstAttempt());
     assert.equal(none.mgr._phoneNeedsWhole.size, 0, 'nothing removed, nothing flagged');
+});
+
+test('R2 m2: a hit re-ring that resumes the saved story keeps a line it repeats; one that restarts still supersedes', async () => {
+    const rc = { id: 'c2', callback: false, replay: true, knot: KNOT, attempts: ['c1'] };
+    const resumed = await replay(rc, { resume: true });
+    assert.equal(resumed.filter(r => r.text === 'Nightshade went quiet.').length, 2, 'resumed: both rows kept');
+    assert.equal(resumed.filter(r => r.text === 'His words, not mine.').length, 2);
+    assert.deepEqual(texts(await replay(rc)), ONCE, 'restarting: superseded as before');
+});
+
+test('R2 m1: a replay in a new load does not remove rows tagged by an earlier load\'s call with the same sequence number', async () => {
+    const seed = firstAttempt(KNOT, 'call-aaaa-1');
+    const store = await replay({ id: 'call-bbbb-1', callback: true, knot: KNOT, attempts: ['call-bbbb-1'] }, { seed });
+    assert.equal(store.filter(r => r.text === 'Nightshade went quiet.').length, 2, 'the finished call\'s rows stay');
 });
