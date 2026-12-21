@@ -169,7 +169,6 @@ module BreakEscape
         assert_not_includes Array(keyring['crackFacts']), 'dana_town'
         assert_equal 'fact_not_held', crack('dana_hash', %w[dana_town])['reason']
         assert_not LureJudge.server_holds?(fresh, 'dana_town')
-
       end
     end
 
