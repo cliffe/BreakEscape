@@ -122,8 +122,11 @@ if (mode.startsWith('trip:')) {
     if (flag === 'p2first') {
         await ev(() => { const d = window.rooms.open_plan.doorSprites.find(d => d.doorProperties.connectedRoom === 'P2'); const cell = window.pathfindingManager.findNearestWalkableStartCell(d.x + 16, d.y + 48); const p = window.player; p.body.reset(p.x + cell.x - p.body.center.x, p.y + cell.y - p.body.center.y); });
         await t(800);
+        // door walk-in, backlog 589: a tap now walks him through; keep him in open_plan as this run was written for
+        await ev(() => window.__test.doors.walkIn(false));
         await ev(() => { const d = window.rooms.open_plan.doorSprites.find(d => d.doorProperties.connectedRoom === 'P2'); window.handleDoorInteraction(d); });
         await t(3500); await closeMinigames();
+        await ev(() => window.__test.doors.walkIn(true));
         out.p2OpenedByPlayer = await ev(() => ({ loaded: !!window.rooms.P2, doorSpritesActive: window.rooms.open_plan.doorSprites.filter(d => d.active && d.doorProperties.connectedRoom === 'P2').length }));
         check('P2 loaded and opened by the player first', out.p2OpenedByPlayer.loaded, out.p2OpenedByPlayer);
     }
@@ -283,8 +286,11 @@ if (mode.startsWith('barks')) {
     if (flag === 'p2first') {
         await ev(() => { const d = window.rooms.open_plan.doorSprites.find(d => d.doorProperties.connectedRoom === 'P2'); const cell = window.pathfindingManager.findNearestWalkableStartCell(d.x + 16, d.y + 48); const p = window.player; p.body.reset(p.x + cell.x - p.body.center.x, p.y + cell.y - p.body.center.y); });
         await t(800);
+        // door walk-in, backlog 589: a tap now walks him through; keep him in open_plan as this run was written for
+        await ev(() => window.__test.doors.walkIn(false));
         await ev(() => { const d = window.rooms.open_plan.doorSprites.find(d => d.doorProperties.connectedRoom === 'P2'); window.handleDoorInteraction(d); });
         await t(3500); await closeMinigames();
+        await ev(() => window.__test.doors.walkIn(true));
         const p2 = await ev(() => ({ loaded: !!window.rooms.P2 }));
         check('P2 loaded and opened by the player first', p2.loaded, p2);
     }

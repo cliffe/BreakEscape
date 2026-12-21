@@ -6,6 +6,7 @@
 import { sleep, prepare, sprite, interact, frame, CHAT_CSS } from './_sis01.mjs';
 
 export default async (page, bridge, mark) => {
+  await page.evaluate(() => window.__test.doors.walkIn(false));   // keep the pre-#376 door tap (stop at the door, no walk-through); the page is fresh per take
   await sprite(page, mark);
   await page.addStyleTag({ content: CHAT_CSS }).catch(() => {});
   // skip the arrival cutscene (9 lines) to receive the keycard
