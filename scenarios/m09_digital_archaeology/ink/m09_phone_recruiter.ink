@@ -130,7 +130,7 @@ Margaret's shredding eleven years of my placements tonight, for his schedule. I'
 // The double-cross cost she no longer says in full ("half my people will
 // have moved") is said before the button by HaX's yes-block line.
 = offer
-One of the four agents you're taking to Montana is mine.
+One of the agents flying to Montana tonight is mine.
 I give you the name tonight. In return, you let the tape deck in Sorensen's office wipe.
 Say no and I wipe it myself. Same deck, no name.
 I can't see which tape you pull, only that you pulled one. Take the name and pull anything, and I call my placement.
@@ -167,13 +167,10 @@ Agent HaX: Buy from her and we go in an ENTROPY ledger, next to his orders. He'l
     #set_global:recruiter_gone:true
     Sensible. Halina Kowalczyk. Her mother's care home has had my check for eleven years.
     She gave you something at the briefing, I expect. She's generous. It's how we hired her.
-    {raid_team_answer == "kowalczyk":
-        Agent HaX: You thanked her at the briefing. Keep doing it.
-    }
     -> yes_block
 + [No. Keep your name.]
     #set_global:recruiter_gone:true
-    Then I'll tidy my own desk. Gone. Goodnight, agent. #delivery: a beat's pause after the first sentence
+    Then I'll tidy my own desk. Goodnight, agent. #delivery: a beat's pause after the first sentence
     -> no_block
 
 // The three HaX blocks: fixed, identical to A1's deck_resume (unprefixed there).

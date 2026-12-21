@@ -17,6 +17,9 @@
 
 INCLUDE m09_carryover_vars.ink
 
+// PX R6 m9: synced scenario global (set by the Recruiter's and HaX's deck calls).
+VAR deck_pulled = ""
+
 // m09 globals (CONTRACT §5.1, §5.3). Exports first.
 VAR recruiter_offer = ""
 VAR sleeper_named = false
@@ -161,11 +164,11 @@ Director Magnus Netherton: Dr Adrian Tesseract. It is easier to say in a hangar 
     // Held here, before a reload.
     Director Magnus Netherton: The notice waits behind Montana. You said so.
     -> hub
-- m04_disclosure_choice == "full" or m04_crew_lost:
+- not notice_held and (m04_disclosure_choice == "full" or m04_crew_lost):
     // S4-14: HaX copied the notice off the box when the player found it (before the wipe), so it is with us whatever the wipe did.
     Director Magnus Netherton: His notice is with us, unsent. Send it, and Albion's cost goes on the record.
     Director Magnus Netherton: The inquiry will ask when we knew. Hold it, and he can call us hoarders, and be right.
-- else:
+- not notice_held:
     Director Magnus Netherton: His notice is with us, unsent. Send it, and the vendor starts on a fix for four hundred sites and the Critical Mass watch comes down tonight.
     Director Magnus Netherton: Hold it, and he can call us hoarders, and be right.
 }
@@ -222,6 +225,9 @@ Director Magnus Netherton: It is your find. You decide. I will sign whichever.
         Director Magnus Netherton: You bought a name, and it was the right name. She booked the sale. She will sell the record of it too.
     - else:
         Director Magnus Netherton: She is at large, and you did not let her set the price.
+        {deck_pulled == "alpha_tapes":
+            Director Magnus Netherton: And his tapes are with Analysis. If the bunker's on them, we'll know before Sun River.
+        }
     }
     { recruiter_secret == "told":
         Director Magnus Netherton: HaX tells me you said something on that call. I do not need to hear it twice.
@@ -263,9 +269,9 @@ Director Magnus Netherton: Then I sign, and that is the night closed. Anything e
 // derek_file once the Nightshade file was tidied stays silent.
 {
 - cage_bin == "letters":
-    Director Magnus Netherton: Teresa Villanueva left Butte before midnight with two of Arakawa's people. The letters did that.
+    Director Magnus Netherton: Teresa Villanueva left Butte before midnight with two of our US liaison's people. The letters did that.
 - cage_bin == "derek_file" and not m08_nightshade_tidied:
-    Director Magnus Netherton: Mr Lawson's file is with Analysis. The letters went in the feed. Without the letters we have no date and nothing to put in front of her.
+    Director Magnus Netherton: Mr Lawson's file is with Analysis. The letters went in the feed. Without the letters we have no date and nothing to put in front of Mrs Villanueva.
 - cage_bin == "nightshade_copy":
     Director Magnus Netherton: Nightshade's copy went in the feed. The original is still with Analysis.
 }
@@ -280,9 +286,9 @@ Director Magnus Netherton: Then I sign, and that is the night closed. Anything e
 }
 {
 - noor_ko:
-    Director Magnus Netherton: Miss Haddad woke up at her own desk with a headache and two of Arakawa's people. She has asked who hit her. I have not told her.
+    Director Magnus Netherton: Miss Haddad woke up at her own desk with a headache and two of our US liaison's people. She has asked who hit her. I have not told her.
 - noor_told:
-    Director Magnus Netherton: Miss Haddad is in a hotel in Great Falls with two of Arakawa's people. She has not been allowed to ring her father. She asked twice.
+    Director Magnus Netherton: Miss Haddad is in a hotel in Great Falls with two of our US liaison's people. She has not been allowed to ring her father. She asked twice.
 - m05_found_pipeline_list and not m05_recruiter_deal_accepted:
     // Warned back in October (m05's badge log runs 16 Sep to 6 Oct): she knew what she was on before tonight.
     Director Magnus Netherton: Miss Haddad went home at the end of her shift. She knew what list she was on before you arrived.
@@ -301,7 +307,7 @@ Director Magnus Netherton: Then I sign, and that is the night closed. Anything e
 // R2 m-2: one Coyote line a route. KO wins over told; a KO with cover given merges into one line.
 {
 - old_coyote_ko and old_coyote_cover_given:
-    Director Magnus Netherton: You put the night guard down. He starts his lineman's course a week late.
+    Director Magnus Netherton: You put the night guard down. He misses a week of his lineman's course.
 - old_coyote_ko:
     Director Magnus Netherton: You put the night guard down. That was not the job.
 - old_coyote_told:
@@ -369,16 +375,16 @@ Narrator: He lays the Montana order on a crate and uncaps a pen.
 - hax_confession_answer == "should_have_told":
     agent_0x99: Everything I have on the bunker is on your phone. As promised.
 - hax_confession_answer == "same_in_your_place":
-    agent_0x99: Before you go, 0x00. I said thank you. That's enough of that. I haven't forgotten. I owe you the whole story of the course. #delivery: a beat's pause before the last sentence, softer
+    agent_0x99: Before you go, 0x00. I've said thank you once, and once will do. I still owe you the whole story of the course. #delivery: a beat's pause before the last sentence, softer
 - hax_confession_answer == "afterwards":
     agent_0x99: You said afterwards. I'm holding you to it.
 }
 // R36 (VM weave): HaX names the player's own technical arc once, concept level.
 {asked_walkthrough:
-    agent_0x99: Two boxes, same climb. In through a login on a slip, then a hole in his enrolment site. The keeper's account both times. Access, escalate, recover.
+    agent_0x99: Two boxes, same climb. In through a login on a slip, then a hole in his enrolment site. The keeper's account both times. Get in, get root, take back what's his.
 }
 {hax_confession_answer != "same_in_your_place":
-    agent_0x99: I still owe you the rest. When this is over.
+    agent_0x99: I still owe you the story of the course. When this is over.
 }
 // Why the team goes in together, the last spoken line. double_crossed first.
 {
