@@ -296,10 +296,14 @@ export default class NPCManager {
     this._barkOwed = new Map();        // eventKey -> { at, run(eventData, presenceRoom) }: a bark of a mixed mapping dropped unheard, owed on its next event
     this._delayedBarkLives = new Map(); // npcId -> Map(timer key -> life): barkDelay timers whose cancel releases the once-only flag (m4)
     this._delayedBarkSeq = 0;          // key counter for barkDelay timers kept in _delayedMappings
-    // Mappings held by holdWhileGlobal (see _holdForGlobal). Memory only, deliberately not persisted: the held mapping was
-    // never counted, so a reload re-fires it only where the scenario has a game_loaded twin or the event comes round again (the hold global
-    // resets on load too). Not every hold has one: a mapping without a twin is lost on a reload while held. m10 gives the trace text and the gallery call theirs.
+    // Mappings held by holdWhileGlobal (see _holdForGlobal). Saved with the timed texts (exportTimedMessages `held`: the NPC,
+    // pattern, mapping index, global, when it was held and the event's flat scalar data) and rebuilt from the scenario on a
+    // reload (restoreTimedMessages), so a mapping held when the page reloads still runs when the global clears. Its config is
+    // not saved. Release re-judges once, cooldown and the condition, so a game_loaded twin that already ran makes it drop.
     this._globalHeld = [];
+    this._restoredGlobalHeldPending = [];   // saved held mappings whose NPC is not registered yet (_attachRestoredGlobalHeld)
+    this._heldRestoreGen = 0;          // counts restoreTimedMessages calls; restored held rows carry the one that made them
+    this._heldRestoreUnreset = false;  // a restore ran and the room reset that follows it in create() has not yet
     this._lastGlobalReleaseAt = 0;     // when _releaseGlobalHolds last let one through
     this._globalClearedAt = 0;         // when the last hold global was seen clear (the lead-in starts here)
     this._globalGatedSince = 0;        // when a release first met its gate (the 120 s fallback counts from here)
@@ -448,6 +452,8 @@ export default class NPCManager {
     if (existingEntry) this._removeEventMappingListeners(realId);
     if (entry.eventMappings && this.eventDispatcher) {
       this._setupEventMappings(realId, entry.eventMappings);
+      // A holdWhileGlobal mapping saved before a reload whose NPC registered after the restore
+      if (this._restoredGlobalHeldPending.length) this._attachRestoredGlobalHeld(realId);
       // A held conversation saved before a reload whose NPC registered after game_loaded
       if (this._heldLeft?.length && this._heldLeft.some(r => r.npcId === realId)) {
         this._heldLeft = this._heldLeft.filter(r => !(r.npcId === realId && this._resumeHeldRecord(r)));
@@ -2165,11 +2171,20 @@ export default class NPCManager {
     return ids;
   }
 
-  /** Forget everything held for a dormant room (a new game or a scene restart): nothing replays from the last run (S3a R1 m8). */
+  /**
+   * Forget everything held for a dormant room (a new game or a scene restart): nothing replays from the last run (S3a R1 m8).
+   * Held mappings restored from this load's save are not the last run: create() restores them (game.js, restoreTimedMessages)
+   * before initializeRooms calls roomDormancy.reset, so the first reset after a restore keeps the rows that restore made,
+   * held or still waiting for their NPC. A later reset forgets them like the rest.
+   */
   clearDormancyHolds() {
     this._heldTimers?.clear?.();
     this._dormantHeld?.clear?.();
-    this._globalHeld = [];
+    const gen = this._heldRestoreUnreset ? this._heldRestoreGen : null;
+    const fromThisLoad = (h) => gen !== null && h.restoreGen === gen;
+    this._globalHeld = this._globalHeld.filter(fromThisLoad);
+    this._restoredGlobalHeldPending = this._restoredGlobalHeldPending.filter(fromThisLoad);
+    this._heldRestoreUnreset = false;
     this._globalReleasedTexts.clear();
     this._lastGlobalReleaseAt = this._globalClearedAt = this._globalGatedSince = 0;
   }
@@ -2177,17 +2192,93 @@ export default class NPCManager {
   /**
    * holdWhileGlobal (event mapping, top level): the event came while the named global is truthy (m10's hax_jammed), so the
    * whole mapping waits for it to clear instead of firing or being dropped. It sits before the once-only count, setGlobal and the
-   * ringer or scripted-call pump, so a held call never reaches _pumpScriptedCallQueue. Held in memory only: not persisted
-   * across a reload, which also resets the hold global; the mapping was never counted, so a reload twin or a recurring
-   * event fires it again. A second event for the same handler while it is held is ignored.
+   * ringer or scripted-call pump, so a held call never reaches _pumpScriptedCallQueue. Persisted with the timed texts
+   * (exportTimedMessages `held`) and rebuilt on a reload (restoreTimedMessages); the mapping was never counted, so release
+   * judges it afresh, and a game_loaded twin that ran first makes it drop. A second event for the same handler while it is
+   * held is ignored.
    */
   _holdForGlobal(npcId, eventPattern, config, eventData, eventKey) {
     if (this._globalHeld.some(h => h.eventKey === eventKey)) return;
+    const heldAt = Date.now();
     this._globalHeld.push({
       npcId, eventPattern, config, eventData: { ...(eventData || {}) }, eventKey,
-      handlerIndex: config.handlerIndex, heldAt: Date.now(), global: config.holdWhileGlobal
+      handlerIndex: config.handlerIndex, heldAt, global: config.holdWhileGlobal,
+      // Fixed when held, so every save carries the same value (a growing age would resend the section on every sync)
+      heldAtElapsedMs: Math.max(0, Math.round(heldAt - this.gameStartTime))
     });
     console.log(`🔇 ${eventPattern} for ${npcId}: held while ${config.holdWhileGlobal}`);
+  }
+
+  /**
+   * An event's data as saved with a held mapping: own keys with a short string, finite number or boolean value, 20 at most.
+   * Keys starting with `_` are engine flags (_endingConfirmed, _reconcile, ...), never saved: a restored row must not carry one
+   * into the release.
+   */
+  static heldEventDataForSave(data) {
+    const out = {};
+    if (!data || typeof data !== 'object') return out;
+    for (const key of Object.keys(data)) {
+      if (Object.keys(out).length >= 20) break;
+      if (!key || key.length > 100 || key.startsWith('_')) continue;
+      const v = data[key];
+      if ((typeof v === 'string' && v.length <= 200) || typeof v === 'boolean' || (typeof v === 'number' && Number.isFinite(v))) out[key] = v;
+    }
+    return out;
+  }
+
+  /** The held mappings for exportTimedMessages: no config (rebuilt from the scenario on restore). */
+  _exportGlobalHeld() {
+    return this._globalHeld.map(h => ({
+      npcId: h.npcId,
+      eventPattern: h.eventPattern,
+      handlerIndex: h.handlerIndex,
+      global: h.global,
+      heldAtElapsedMs: Number.isFinite(h.heldAtElapsedMs) ? h.heldAtElapsedMs : Math.max(0, Math.round(h.heldAt - this.gameStartTime)),
+      eventData: NPCManager.heldEventDataForSave(h.eventData)
+    })).concat(this._restoredGlobalHeldPending.map(h => ({   // still waiting for their NPC: kept as saved
+      npcId: h.npcId, eventPattern: h.eventPattern, handlerIndex: h.handlerIndex, global: h.global,
+      heldAtElapsedMs: h.heldAtElapsedMs, eventData: { ...h.eventData }
+    })));
+  }
+
+  /**
+   * Put one saved held mapping back (restoreTimedMessages). The config is rebuilt from the NPC's own eventMappings[handlerIndex]
+   * with the registration builder; the entry is dropped unless that mapping exists with the same eventPattern and the same
+   * holdWhileGlobal. Returns 'pending' when the NPC is not registered yet (registerNPC attaches it).
+   */
+  _restoreGlobalHeldEntry(saved) {
+    const npc = this.npcs.get(saved.npcId);
+    if (!npc) return 'pending';
+    const mapping = this._normalizeEventMappings(npc.eventMappings)[saved.handlerIndex];
+    const config = mapping && this._buildMappingConfig(mapping, saved.handlerIndex);
+    if (!mapping || mapping.eventPattern !== saved.eventPattern || config.holdWhileGlobal !== saved.global) {
+      console.log(`🔇 saved hold dropped: ${saved.eventPattern} for ${saved.npcId} (mapping ${saved.handlerIndex} no longer matches)`);
+      return 'dropped';
+    }
+    const eventKey = `${saved.npcId}:${saved.eventPattern}:${saved.handlerIndex}`;   // as _mappingWouldFire builds it
+    const already = this._globalHeld.find(h => h.eventKey === eventKey);
+    if (already) {
+      if (saved.restoreGen !== undefined) already.restoreGen = saved.restoreGen;   // the save holds it too: kept by the reset
+      return 'duplicate';
+    }
+    const heldAtElapsedMs = saved.heldAtElapsedMs;
+    this._globalHeld.push({
+      npcId: saved.npcId, eventPattern: saved.eventPattern, config, eventData: { ...saved.eventData }, eventKey,
+      handlerIndex: saved.handlerIndex, global: saved.global, heldAtElapsedMs, restoreGen: saved.restoreGen,
+      // heldAtElapsedMs counts from the last page's gameStartTime, so most restored rows clamp to now; the sort in
+      // _releaseGlobalHolds is stable, so equal heldAt values release in saved (array) order, which is the order they were held
+      heldAt: Math.min(Date.now(), this.gameStartTime + heldAtElapsedMs)
+    });
+    console.log(`🔇 ${saved.eventPattern} for ${saved.npcId}: held while ${saved.global} (restored)`);
+    return 'held';
+  }
+
+  /** registerNPC: attach the saved held mappings that were waiting for this NPC. */
+  _attachRestoredGlobalHeld(npcId) {
+    const mine = this._restoredGlobalHeldPending.filter(h => h.npcId === npcId);
+    if (!mine.length) return;
+    this._restoredGlobalHeldPending = this._restoredGlobalHeldPending.filter(h => h.npcId !== npcId);
+    for (const saved of mine) this._restoreGlobalHeldEntry(saved);
   }
 
   /**
@@ -2230,7 +2321,13 @@ export default class NPCManager {
     for (const head of ready) {
       const m = head.timed;
       if (m && ((talking && !m.deliverWhileTalking) || this._heldForIdle(m, elapsed, playerIsBusy))) continue;   // its own hold, as in _checkTimedMessages
-      const isCall = !m && head.config.conversationMode === 'phone-chat';
+      // A ringing call goes to the ringer, which presents it with the player busy: it rings inside the open phone, rings over
+      // a lock or terminal with Answer holding the call, and waits with a pill while a conversation is open. Holding it here
+      // too left it silent after the global cleared. A call with no ring opens through the scripted pump, which closes an
+      // open minigame, so that one still waits for the player to be free.
+      const goesToRinger = !m && !!head.config.ring && typeof window.phoneRinger?.offer === 'function'
+        && this.npcs.get(head.npcId)?.npcType === 'phone';
+      const isCall = !m && head.config.conversationMode === 'phone-chat' && !goesToRinger;
       const textPending = this.timedMessages.some(t => this._globalReleasedTexts.has(t.id) && !t.delivered);
       if (this._globalReleaseCallGate()) {
         this._globalGatedSince = 0;
@@ -4546,7 +4643,8 @@ export default class NPCManager {
    *   with them and is checked at delivery, as before.
    * - delivered: ids of NPC-level timedMessages already delivered, so the copy that
    *   registerNPC schedules again after a reload doesn't arrive a second time.
-   * @returns {{ pending: Array, delivered: Array<string> }}
+   * - held (only when any): mappings held by holdWhileGlobal (_exportGlobalHeld).
+   * @returns {{ pending: Array, delivered: Array<string>, held?: Array }}
    */
   exportTimedMessages() {
     const elapsed = Date.now() - this.gameStartTime;
@@ -4580,13 +4678,15 @@ export default class NPCManager {
     for (const id of this._restoredTimedDelivered) {
       if (!delivered.includes(id)) delivered.push(id);
     }
-    return { pending, delivered };
+    const held = this._exportGlobalHeld();
+    return held.length ? { pending, delivered, held } : { pending, delivered };
   }
 
   /**
    * Restore exportTimedMessages() output on load (game.js). Mapping texts are queued
    * now; an NPC's own timedMessages are matched by id when registerNPC schedules them.
-   * @param {{ pending?: Array, delivered?: Array<string> }} saved
+   * Held mappings (`held`) go back into _globalHeld, or wait for their NPC to register.
+   * @param {{ pending?: Array, delivered?: Array<string>, held?: Array }} saved
    */
   restoreTimedMessages(saved) {
     if (!saved || typeof saved !== 'object') return;
@@ -4633,6 +4733,25 @@ export default class NPCManager {
       queued++;
     }
     console.log(`📨 Restored ${queued} pending timed message(s)`);
+    // The room reset create() runs after this restore keeps these rows (clearDormancyHolds)
+    const restoreGen = ++this._heldRestoreGen;
+    this._heldRestoreUnreset = true;
+    for (const h of Array.isArray(saved.held) ? saved.held : []) {
+      if (!h || typeof h.npcId !== 'string' || typeof h.eventPattern !== 'string' || typeof h.global !== 'string'
+        || !Number.isInteger(h.handlerIndex) || h.handlerIndex < 0) continue;
+      // No drop for an NPC that is not registered yet: at restore the served scenario lists no room NPCs
+      // (they register later in create()), so a row waits in _restoredGlobalHeldPending for registerNPC
+      const entry = {
+        npcId: h.npcId, eventPattern: h.eventPattern, handlerIndex: h.handlerIndex, global: h.global,
+        heldAtElapsedMs: Math.max(0, Math.round(Number(h.heldAtElapsedMs) || 0)),
+        eventData: NPCManager.heldEventDataForSave(h.eventData), restoreGen
+      };
+      if (this._restoreGlobalHeldEntry(entry) !== 'pending') continue;
+      const key = `${entry.npcId}:${entry.eventPattern}:${entry.handlerIndex}`;
+      const waiting = this._restoredGlobalHeldPending.find(p => `${p.npcId}:${p.eventPattern}:${p.handlerIndex}` === key);
+      if (waiting) waiting.restoreGen = restoreGen;
+      else this._restoredGlobalHeldPending.push(entry);
+    }
   }
 
   /**
@@ -5530,6 +5649,7 @@ export default class NPCManager {
     this.stopTimedMessages();
     for (const npcId of [...new Set([...this._delayedMappings.keys(), ...this._dueMarks.keys(), ...this._reactionTokens.keys()])]) this._cancelDelayedMappings(npcId, { destroying: true });
     this._globalHeld = [];
+    this._restoredGlobalHeldPending = [];
     this._globalReleasedTexts.clear();
     this._lastGlobalReleaseAt = this._globalClearedAt = this._globalGatedSince = 0;
     this._earshotWaitBySeq.clear();
