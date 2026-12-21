@@ -11,7 +11,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { tmpdir } from 'node:os';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { makeWorld } from './phone-ring-harness.mjs';
+import { makeWorld, NPCManager } from './phone-ring-harness.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const js = join(here, '../../public/break_escape/js');
@@ -404,4 +404,267 @@ test('t2: a Call back dial hung up early fires phone_call_hung_up', async () => 
             assert.equal(w.dispatcher.emitted.filter(([n]) => n === 'phone_call_hung_up:caller').length, 1);
         } finally { w.restore(); }
     }
+});
+
+// ---- MI2 polish: the toast's Call back, one toast per call, callKnot in the saved thread ----------
+
+/** Record every showNotification call whole: [text, type, title, duration, options]. */
+function withToastCalls(w) {
+    const calls = [];
+    w.win.showNotification = (...args) => { calls.push(args); return null; };
+    return calls;
+}
+const TOAST_TEXT = 'Call ended early. Call Caller One back from the phone.';
+
+test('MI2-3 the "Call ended early" toast carries a Call back action that dials the callback, once', async () => {
+    const w = makeWorld({ npcs: [npc] });
+    try {
+        const calls = withToastCalls(w);
+        await ringAnswerEnd(w, HUNG);
+        assert.equal(calls.length, 1);
+        const [text, , , , options] = calls[0];
+        assert.equal(text, TOAST_TEXT, 'text unchanged');
+        assert.equal(options?.action?.label, 'Call back');
+        assert.equal(typeof options?.staleIf, 'function');
+        assert.equal(options.staleIf(), false, 'the callback is still pending');
+        openPhone(w);
+        const started = w.calls.started.length;
+        options.action.onPress();
+        assert.equal(w.ringer.stateOf('caller'), 'connected', 'one tap dials the callback');
+        assert.equal(w.calls.started.length, started + 1);
+        w.ringer.outgoingConnected('caller', w.calls.started.at(-1).params.ringerCall.id);
+        assert.equal(options.staleIf(), true, 'a used callback (dropped at the connect) makes a held copy stale');
+        assert.doesNotThrow(() => options.action.onPress(), 'a second press does nothing');
+        assert.equal(w.calls.started.length, started + 1);
+    } finally { w.restore(); }
+});
+
+test('MI2-3 the toast action does nothing, and does not throw, when the phone cannot open', async () => {
+    const w = makeWorld({ npcs: [npc] });
+    try {
+        const calls = withToastCalls(w);
+        await ringAnswerEnd(w, HUNG);
+        assert.equal(calls[0][4]?.action?.label, 'Call back', 'the toast has the action');
+        const { onPress } = calls[0][4].action;
+        // A live call refuses a dial (a second callback hung up while another call is connected)
+        w.nm._handleEventMapping('caller', 'room_entered', cfg({ cooldown: 0 }), {});
+        await w.advance(300);
+        w.click('.incoming-call-answer');
+        await w.advance(800);
+        const started = w.calls.started.length;
+        assert.doesNotThrow(() => onPress());
+        assert.equal(w.calls.started.length, started, 'nothing dialled');
+    } finally { w.restore(); }
+});
+
+/** A phone that, once opened by the toast, behaves like the real one: registers, shows the thread, runs onInit. */
+function phoneOpensOnStart(w) {
+    const orig = w.fw.startMinigame.bind(w.fw);
+    w.fw.startMinigame = (type, container, params) => {
+        const mg = orig(type, container, params);
+        if (type !== 'phone-chat' || params.ringerCall) return mg;
+        Object.assign(mg, {
+            phoneId: 'player_phone', gameState: { isActive: true }, currentNPCId: params.npcId,
+            showIncomingCall() {}, hideIncomingCall() {}, _refreshCallButton() {},
+            callReopenState() { return { params: { ...params }, thread: params.npcId }; },
+        });
+        w.win.phoneRinger.registerPhone(mg);
+        params.onInit?.(mg);
+        return mg;
+    };
+}
+
+test('MI2-3 the toast action with the phone closed opens the phone on the contact and dials the callback', async () => {
+    const w = makeWorld({ npcs: [npc] });
+    try {
+        const calls = withToastCalls(w);
+        await ringAnswerEnd(w, HUNG);
+        phoneOpensOnStart(w);
+        const before = w.calls.started.length;
+        assert.equal(w.fw.currentMinigame, null, 'the phone is closed');
+        calls[0][4].action.onPress();
+        await w.advance(100);
+        const opened = w.calls.started.slice(before);
+        assert.equal(opened[0].params.npcId, 'caller', 'the phone opened on the contact');
+        assert.equal(opened[0].params.startKnot, null, 'reopening the thread, not jumping to a knot');
+        assert.ok(opened.some((s) => s.params.ringerCall?.callback === true), 'the callback was dialled');
+        assert.equal(w.ringer.stateOf('caller'), 'connected');
+    } finally { w.restore(); }
+});
+
+test('MI2-3 the toast action with the callback gone does nothing', async () => {
+    const w = makeWorld({ npcs: [npc] });
+    try {
+        const calls = withToastCalls(w);
+        await ringAnswerEnd(w, HUNG);
+        phoneOpensOnStart(w);
+        const { onPress } = calls[0][4].action;
+        const before = w.calls.started.length;
+        w.ringer.clearStaleCallback('caller');
+        assert.equal(w.ringer.callbackFor('caller'), null, 'the callback is gone');
+        assert.doesNotThrow(() => onPress());
+        await w.advance(100);
+        assert.equal(w.calls.started.length, before, 'no phone opened for a callback that is gone');
+        openPhone(w);
+        assert.doesNotThrow(() => onPress());
+        assert.equal(w.calls.started.length, before, 'nor dialled from an open phone');
+    } finally { w.restore(); }
+});
+
+test('m2 the toast action dials from another contact\'s thread and from the contact list', async () => {
+    for (const thread of ['someone_else', null]) {
+        const w = makeWorld({ npcs: [npc] });
+        try {
+            const calls = withToastCalls(w);
+            await ringAnswerEnd(w, HUNG);
+            const { onPress } = calls[0][4].action;
+            openPhone(w, thread);
+            const before = w.calls.started.length;
+            onPress();
+            assert.equal(w.calls.started.length, before + 1, `${thread}: one dial`);
+            assert.equal(w.calls.started.at(-1).params.ringerCall.callback, true);
+            assert.equal(w.calls.started.at(-1).params.npcId, 'caller');
+            assert.equal(w.ringer.stateOf('caller'), 'connected');
+        } finally { w.restore(); }
+    }
+});
+
+test('m2 the toast action still does nothing with another minigame open, a live call, or a call screen up', async () => {
+    const w = makeWorld({ npcs: [npc] });
+    try {
+        const calls = withToastCalls(w);
+        await ringAnswerEnd(w, HUNG);
+        const { onPress } = calls[0][4].action;
+        const before = w.calls.started.length;
+        w.fw.currentMinigame = { _sceneType: 'lockpicking', _ending: false, params: {} };
+        assert.doesNotThrow(() => onPress());
+        assert.equal(w.calls.started.length, before, 'another minigame');
+        const mg = openPhone(w, 'someone_else');
+        mg.params.voiced = true;
+        mg.params.ringerCall = { id: 'x' };
+        assert.doesNotThrow(() => onPress());
+        assert.equal(w.calls.started.length, before, 'a call screen');
+    } finally { w.restore(); }
+});
+
+test('MI2-4 two finishes reported for one call id give one toast', async () => {
+    const w = makeWorld({ npcs: [npc] });
+    try {
+        const toasts = withToasts(w);
+        await ringAnswerEnd(w, HUNG);
+        const id = w.calls.started.at(-1).params.ringerCall.id;
+        w.ringer.callEnded('caller', { id, endedByCall: true, hungUpEarly: true });
+        await w.advance(100);
+        assert.equal(toasts.length, 1);
+    } finally { w.restore(); }
+});
+
+test('MI2-4 two quick hang-ups of two calls on one contact leave one visible toast', async () => {
+    const w = makeWorld({ npcs: [npc] });
+    const savedDoc = globalThis.document;
+    globalThis.document = w.win.document;   // an earlier test in this file leaves a stub document
+    try {
+        const { showNotification, removeNotification } = await import(pathToFileURL(join(js, 'systems/notifications.js')).href);
+        const box = w.win.document.createElement('div');
+        box.id = 'notification-container';
+        w.win.document.body.appendChild(box);
+        // Only the renderer: the module's other globals (a toast hold on every call open) are not this test's subject
+        for (const k of ['holdRecentNotifications', 'expectPanelWithin', 'gameAlert', 'gameDisplay', 'gameConfirm', 'gameConfirmOpen']) delete w.win[k];
+        w.win.showNotification = showNotification;
+        w.win.removeNotification = removeNotification;
+        const visible = () => [...w.win.document.querySelectorAll('.notification')]
+            .filter((el) => !el._toast?.closing && el.style.display !== 'none' && el.textContent.includes('Call ended early'));
+        await ringAnswerEnd(w, HUNG);
+        assert.equal(visible().length, 1);
+        openPhone(w);
+        assert.equal(w.ringer.placeCall('caller', {}), true);
+        w.ringer.outgoingConnected('caller', w.calls.started.at(-1).params.ringerCall.id);
+        Object.assign(w.fw.currentMinigame, HUNG);
+        w.fw.endMinigame(true);
+        await w.advance(100);
+        assert.equal(visible().length, 1, visible().map((el) => el.textContent).join(' | '));
+    } finally { globalThis.document = savedDoc; w.restore(); }
+});
+
+test('MI2-1 callKnot survives the saved thread: knot-name characters, 64 at most, else dropped', () => {
+    const w = makeWorld({ npcs: [npc] });
+    try {
+        const row = (callKnot) => ({ type: 'npc', text: 'Line', read: true, callKnot });
+        const kept = (v) => w.nm._phoneRowsFrom([row(v)])[0].callKnot;
+        assert.equal(kept('ring_call'), 'ring_call');
+        assert.equal(kept('hub.call_2'), 'hub.call_2');
+        assert.equal(kept('a'.repeat(64)), 'a'.repeat(64));
+        for (const bad of ['a'.repeat(65), 'has space', '<b>x</b>', 'with-dash', '', 7, true, null, ['ring_call'], { k: 1 }]) {
+            assert.equal(kept(bad), undefined, `dropped ${JSON.stringify(bad)}`);
+        }
+        assert.ok(NPCManager.PHONE_MESSAGE_FIELDS.includes('callKnot'));
+    } finally { w.restore(); }
+});
+
+test('m1 callAttempt survives the saved thread: ringer call ids (letters, digits, _ and -, 32 at most), else dropped', () => {
+    const w = makeWorld({ npcs: [npc] });
+    try {
+        const kept = (v) => w.nm._phoneRowsFrom([{ type: 'npc', text: 'Line', read: true, callAttempt: v }])[0].callAttempt;
+        assert.equal(kept('call-12'), 'call-12');
+        assert.equal(kept('a'.repeat(32)), 'a'.repeat(32));
+        for (const bad of ['a'.repeat(33), 'has space', '<b>x</b>', 'dot.dot', '', 7, true, null, ['call-1'], { k: 1 }]) {
+            assert.equal(kept(bad), undefined, `dropped ${JSON.stringify(bad)}`);
+        }
+        assert.ok(NPCManager.PHONE_MESSAGE_FIELDS.includes('callAttempt'));
+    } finally { w.restore(); }
+});
+
+test('m1: the Call back dial reaches the phone-chat with the id of the call that left it', async () => {
+    const w = makeWorld({ npcs: [npc] });
+    try {
+        await ringAnswerEnd(w, HUNG);
+        const first = w.calls.started.at(-1).params.ringerCall;
+        assert.deepEqual(first.attempts, [], 'a first call replaces nothing');
+        openPhone(w);
+        assert.equal(w.ringer.placeCall('caller', {}), true);
+        const rc = w.calls.started.at(-1).params.ringerCall;
+        assert.equal(rc.callback, true);
+        assert.deepEqual(rc.attempts, [first.id]);
+    } finally { w.restore(); }
+});
+
+// ---- MI2 proof A3: End call on a call dialled from the toast ----------------------------------
+
+test('A3: a call dialled from the toast with the phone closed ends on End call, and leaves the callback again', async () => {
+    const tick = fakeClock();
+    const w = makeWorld({ npcs: [npc] });
+    try {
+        const calls = withToastCalls(w);
+        await ringAnswerEnd(w, HUNG);
+        assert.equal(calls.length, 1);
+        phoneOpensOnStart(w);
+        assert.equal(w.fw.currentMinigame, null, 'the phone is closed');
+        calls[0][4].action.onPress();
+        await w.advance(100);
+        tick(100);
+        // the thread the toast opened was put aside for the call: the call is the open minigame
+        const call = w.fw.currentMinigame;
+        assert.equal(call.params.ringerCall.callback, true, 'the open minigame is the callback call');
+        assert.equal(call.params.ringerCall.direction, 'outgoing');
+        assert.equal(call.params.ringerCall.knot, 'ring_call');
+        assert.equal(w.ringer.stateOf('caller'), 'connected');
+        w.ringer.outgoingConnected('caller', call.params.ringerCall.id);   // the dial ends and the call connects
+        assert.equal(w.ringer.callbackFor('caller'), null, 'dialled: the callback is used');
+        // End call while the first choices show: the real closeConversation on the call's own params
+        const { i } = liveCall();
+        i.params.ringerCall = call.params.ringerCall;
+        i.closeConversation();
+        assert.equal(i._endedByCall, true, 'End call hangs up');
+        assert.equal(i._hungUpEarly, true, 'an early hang-up');
+        Object.assign(call, { _endedByCall: i._endedByCall, _hungUpEarly: i._hungUpEarly });
+        w.fw.endMinigame(true);
+        await w.advance(100);
+        assert.equal(w.fw.currentMinigame?.params?.ringerCall, undefined, 'no call is left open');
+        assert.equal(w.ringer.stateOf('caller'), null);
+        assert.equal(w.ringer.callbackFor('caller').knot, 'ring_call', 'the callback is left again');
+        assert.equal(w.ringer.callbackFor('caller').attempts.length, 2, 'both cut calls are named');
+        // the dialled call's hang-up toasts again with the action (the ringer's rule for a dialled callback: test 7)
+        assert.equal(calls.length, 2);
+        assert.equal(calls[1][4]?.action?.label, 'Call back');
+    } finally { w.restore(); tick.restore(); }
 });

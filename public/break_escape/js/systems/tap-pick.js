@@ -125,13 +125,20 @@ export function opaqueNear(sprite, worldX, worldY, alphaAt, slop = NPC_FIGURE_SL
     return false;
 }
 
-/** A sprite this small or smaller (displayed px, either side) gets the tap slop of an NPC figure. */
+/**
+ * A sprite whose shorter displayed side is this many px or fewer, and whose longer side is no more
+ * than SMALL_OBJECT_LONG_MAX_PX, gets the tap slop of an NPC figure.
+ */
 export const SMALL_OBJECT_MAX_PX = 16;
+
+/** The longest side (displayed px) a small object may have: thin items like a 13 x 22 device still count. */
+export const SMALL_OBJECT_LONG_MAX_PX = 32;
 
 /**
  * Where a tap that missed every exact hit should land on a small object: the nearest opaque pixel
- * of a small interactable object whose box holds the tap or lies within 2 px of it, or null. Small objects (16 px
- * or less on both sides: emergency buttons, cards, keys) were missed by 2-3 px on touch screens
+ * of a small interactable object whose box holds the tap or lies within 2 px of it, or null. Small objects (a
+ * shorter side of 16 px or less and a longer side of 32 px or less: emergency buttons, cards, keys,
+ * a dropped 13 x 22 device) were missed by 2-3 px on touch screens
  * and at 2x scale, and the tap became a walk to the floor. Callers re-run the whole tap at the
  * returned point, so rules E and F, the NPC and door branches and the menu see an exact hit.
  *
@@ -162,14 +169,17 @@ export function smallObjectSlopPoint(worldX, worldY, objects, deps, slop = NPC_F
         const aw = frame.realWidth ?? o.width ?? 0, ah = frame.realHeight ?? o.height ?? 0;
         const sx = Math.abs(o.scaleX ?? 1) || 1, sy = Math.abs(o.scaleY ?? 1) || 1;
         const w = aw * sx, h = ah * sy;
-        if (!(w > 0 && h > 0) || w > SMALL_OBJECT_MAX_PX || h > SMALL_OBJECT_MAX_PX) continue;
+        if (!(w > 0 && h > 0) || Math.min(w, h) > SMALL_OBJECT_MAX_PX || Math.max(w, h) > SMALL_OBJECT_LONG_MAX_PX) continue;
         if (!eligible(o)) continue;
         // The tap must be inside the sprite's box or within the slop of it (art pixels, so a
         // scaled sprite gets 2 of its own pixels). Art often has a transparent margin inside the box.
+        // Half a pixel more: a live tap 2 px off arrived a fraction further out after the screen and
+        // world round trip and missed (m01 device proof, 21 Dec); 3 px off still misses.
         const left = o.x - (o.originX ?? 0.5) * w, top = o.y - (o.originY ?? 0.5) * h;
-        if (worldX < left - slop * sx || worldX > left + w + slop * sx
-            || worldY < top - slop * sy || worldY > top + h + slop * sy) continue;
-        // The nearest opaque texel of the sprite (at most 16 x 16 reads)
+        const px = (slop + 0.5) * sx, py = (slop + 0.5) * sy;
+        if (worldX < left - px || worldX > left + w + px
+            || worldY < top - py || worldY > top + h + py) continue;
+        // The nearest opaque texel of the sprite (at most 16 x 32 reads)
         for (let j = 0; j < ah; j++) {
             for (let i = 0; i < aw; i++) {
                 const x = left + (i + 0.5) * sx, y = top + (j + 0.5) * sy;

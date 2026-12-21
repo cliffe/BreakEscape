@@ -555,7 +555,9 @@ export function installPhoneRinger(win = window) {
                     voiced: true,
                     callLabel: offer.callLabel || null,
                     showCancel: false,
-                    ringerCall: { id, direction: info.ringerCall.direction, callback: !!info.ringerCall.callback },
+                    ringerCall: { id, direction: info.ringerCall.direction, callback: !!info.ringerCall.callback,
+                        knot: offer.knot || null, replay: !!offer.heldByHit,
+                        attempts: Array.isArray(offer.attempts) ? offer.attempts : [] },
                     // An outgoing call: the entry's `when` is checked as it connects (A5)
                     ...(outgoing ? { dial: { when: info.dial?.when || null, callback: !!info.ringerCall.callback } } : {})
                 });
@@ -727,7 +729,48 @@ export function installPhoneRinger(win = window) {
         vibrate() {
             try { win.soundManager?.play?.('phone_vibrate'); } catch (e) { /* ignore */ }
         },
-        toast(text) { win.showNotification?.(text, 'info', 'Phone'); },
+        // opts (an action button, a staleIf) go to the notification; without them the call keeps its 3 args
+        toast(text, opts) {
+            if (opts) win.showNotification?.(text, 'info', 'Phone', 5000, opts);
+            else win.showNotification?.(text, 'info', 'Phone');
+        },
+        /**
+         * The toast's "Call back" (MI2): dial the contact's pending callback from wherever the player is.
+         * The phone open on any screen that is not a call (this contact's thread, another's, the contact
+         * list) dials: the ringer sets that screen aside and reopens it when the call ends. A closed phone
+         * opens on the thread first (the way a bark tap opens it) and dials once it is up. Does nothing
+         * when the callback is gone, a live call, another minigame, a popup, scene or knock-out stands in
+         * the way.
+         */
+        callBack(npcId) {
+            if (!liveCallback(npcId)) return;
+            const open = openMinigame();
+            if (open) {
+                if (hostPhone(npcId) === open && !isConversation(open) && !popupOpen() && !sceneActive() && !knockedOut()) win.phoneRinger?.placeCall?.(npcId, {});
+                return;
+            }
+            const npc = nm()?.getNPC?.(npcId);
+            if (!npc || npc.callId || popupOpen() || sceneActive() || knockedOut() || !fw()?.startMinigame) return;
+            // Once: the ringer reopens this thread with the params it had (onInit included) when the call
+            // ends, and a second dial would ring the callback the hang-up just left, so End call did nothing
+            let dialled = false;
+            const dial = () => { if (liveCallback(npcId)) win.phoneRinger?.placeCall?.(npcId, {}); };
+            const go = () => {
+                fw().startMinigame('phone-chat', null, {
+                    npcId,
+                    npcName: npc.displayName || npcId,
+                    avatar: npc.avatar,
+                    inkStoryPath: npc.storyPath,
+                    startKnot: null,
+                    phoneId: npc.phoneId,
+                    theme: npc.phoneTheme,
+                    onInit: () => { if (dialled) return; dialled = true; setTimeout(dial, 0); },
+                });
+            };
+            try {
+                if (win.playerPoses?.openWithPhoneLead) win.playerPoses.openWithPhoneLead(go); else go();
+            } catch (err) { console.error('phone ringer: opening the phone for a callback failed', err); }
+        },
         // A story call ended early leaves no engine callback when a visible hand-made `call` entry on the
         // same knot applies now: that entry's "Call" is the way back (a different knot does not count)
         authoredCallCovers(npcId, knot) {
