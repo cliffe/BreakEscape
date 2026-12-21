@@ -34,13 +34,17 @@
 #        - git branch -d (never -D)
 #        - git push origin --delete when the remote branch is landed the same
 #          way. Skip main, production-current, proxmox, bot/* and train/*.
+#          Also skip (exit stays 0) a branch that an open PR is based on,
+#          since GitHub closes those PRs when their base goes, and any branch
+#          when gh cannot answer that question.
 #   7. Summary of removed and skipped items, with reasons.
 #
 # --only limits step 6 to that branch. Steps 1-5 still run.
 #
 # Exit: 0 ok, 1 refused or a check failed, 2 usage.
 # gh may be missing or unauthenticated: GitHub PR lookup is skipped with a
-# warning and landed-ness falls back to the ancestor check.
+# warning and landed-ness falls back to the ancestor check, but no remote
+# branch is deleted (the open-PR check above needs gh).
 #
 # Env:
 #   POST_LAND_GH     gh binary (default: gh). Tests point this at a stub.
@@ -312,6 +316,19 @@ delete_remote_branch() {
   local b=$1
   if protected_branch "$b"; then
     note "SKIP  remote $b (protected)"
+    return 0
+  fi
+  # GitHub closes every open PR based on a deleted branch, so a stacked PR
+  # would be lost. Check first; if gh cannot answer, keep the branch.
+  local based
+  if [ "${GH_UNUSABLE:-0}" = 1 ] || ! based=$("$GH_BIN" pr list --repo "$REPO" --base "$b" --state open --limit 100 \
+                 --json number -q '.[].number' 2>/dev/null); then
+    GH_UNUSABLE=1
+    note "SKIP  remote $b: could not check for open PRs based on it (gh failed)"
+    return 0
+  fi
+  if [ -n "$based" ]; then
+    note "SKIP  remote $b: base of open PR $(printf '#%s ' $based | sed 's/ $//') (retarget to main first)"
     return 0
   fi
   if [ "$APPLY" = 1 ]; then

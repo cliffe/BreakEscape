@@ -39,6 +39,15 @@ if [ "$1" = auth ]; then
   ${auth ? 'exit 0' : 'echo "not logged in" >&2; exit 1'}
 fi
 if [ "$1" = pr ] && [ "$2" = list ]; then
+  base=
+  for ((i = 1; i < $#; i++)); do [ "\${!i}" = --base ] && { j=$((i + 1)); base=\${!j}; }; done
+  if [ -n "$base" ]; then
+    ${auth ? '' : 'exit 1'}
+    [ -n "$STUB_BASE_FAIL" ] && exit 1
+    f="${dir}/open-on-\${base//\//_}"
+    [ -f "$f" ] && cat "$f"
+    exit 0
+  fi
   cat "${mergedFile}"
   exit 0
 fi
@@ -248,12 +257,38 @@ test('skips protected and bot/train branches', () => {
   assert.ok(local.includes('main'));
 });
 
-test('gh unauthenticated still deletes branches whose tip is on origin/main', () => {
+test('gh unauthenticated still deletes local branches whose tip is on origin/main, keeps the remote', () => {
   const t = build({ ghAuth: false, merged: [] });
   const r = run(t, ['--apply', '--only', 'feat']);
   assert.match(r.stdout + r.stderr, /gh is not authenticated/);
   assert.equal(r.status, 0, r.stdout + r.stderr);
   assert.equal(branches(t.repo).includes('feat'), false);
+  assert.match(r.stdout, /SKIP  remote feat: could not check for open PRs based on it \(gh failed\)/);
+  git(t.repo, 'fetch', '-q', '--prune', 'origin');
+  assert.ok(remoteHas(t.repo, 'feat'));
+});
+
+test('keeps a landed remote branch that open PRs are based on (stacked PRs)', () => {
+  const t = build();
+  writeFileSync(join(t.T, 'open-on-feat'), '443\n447\n');
+  for (const args of [[], ['--apply']]) {
+    const r = run(t, args);
+    assert.equal(r.status, 0, r.stdout + r.stderr);
+    assert.match(r.stdout, /SKIP  remote feat: base of open PR #443 #447 \(retarget to main first\)/);
+    assert.doesNotMatch(r.stdout, /(WOULD delete|REMOVED) remote branch feat/);
+  }
+  git(t.repo, 'fetch', '-q', '--prune', 'origin');
+  assert.ok(remoteHas(t.repo, 'feat'));
+  assert.equal(branches(t.repo).includes('feat'), false);
+});
+
+test('keeps the remote branch when the open-PR check fails', () => {
+  const t = build();
+  const r = run(t, ['--apply'], { STUB_BASE_FAIL: '1' });
+  assert.equal(r.status, 0, r.stdout + r.stderr);
+  assert.match(r.stdout, /SKIP  remote feat: could not check for open PRs based on it \(gh failed\)/);
+  git(t.repo, 'fetch', '-q', '--prune', 'origin');
+  assert.ok(remoteHas(t.repo, 'feat'));
 });
 
 test('empty-tmp-delete resolves the throwaway main tree, not a hard-coded path', () => {
