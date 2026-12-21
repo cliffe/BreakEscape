@@ -3235,6 +3235,44 @@ def check_key_pin_collisions(json_data)
 end
 
 # ─────────────────────────────────────────────────────────────
+# Key fit is exact (no tolerance). A key with authored cuts/keyPins whose own lock (one it opens)
+# has authored keyPins turns only when the two are equal under the client's cut rule
+# (cut = pin - 20, clamped to 0..110). Warning: make them agree, or drop the key's pins to take the lock's.
+def check_key_own_lock_fit(json_data)
+  issues = []
+  locks = []
+  keys = []
+  cut_of = ->(pins) { pins.map { |p| [[p - 20, 0].max, 110].min } }
+  walk = lambda do |node|
+    case node
+    when Array then node.each { |n| walk.call(n) }
+    when Hash
+      if node['lockType'] == 'key' && node['keyPins'].is_a?(Array) && node['keyPins'].any? && node['keyPins'].all?(Numeric)
+        refs = Array(node['requires']).select { |r| r.is_a?(String) && !r.empty? }
+        locks << { refs: refs, cuts: cut_of.call(node['keyPins']) } if refs.any?
+      end
+      keys << node if node['type'] == 'key'
+      node.each_value { |v| walk.call(v) }
+    end
+  end
+  walk.call(json_data)
+  keys.each do |key|
+    name = key['name'] || key['id'] || key['opens_lock']
+    cands = [key['id'], key['opens_lock'], key['key_id']].compact.map(&:to_s)
+    authored = %w[cuts keyPins key_pins].filter_map { |f| key[f] if key[f].is_a?(Array) && key[f].any? && key[f].all?(Numeric) }.first
+    next unless authored
+
+    cuts = key['cuts'].is_a?(Array) && key['cuts'].any? ? authored : cut_of.call(authored)
+    bad = locks.count { |l| (l[:refs] & cands).any? && l[:cuts] != cuts }
+    next if bad.zero?
+
+    issues << "⚠️ WARNING: key '#{name}' has authored pins that differ from the keyPins of #{bad} key lock(s) it opens. " \
+              "Key fit is exact, so it never turns in them. Make the pins agree, or drop the key's pins to take the lock's."
+  end
+  issues.uniq
+end
+
+# ─────────────────────────────────────────────────────────────
 # PIN locks the pad can't open. The PIN pad (minigames/pin/pin-minigame.js)
 # has digit keys only and takes exactly `pinLength` digits, 4 if none is sent.
 # The PIN never reaches the client, so the server sends its length as
@@ -11789,6 +11827,7 @@ def run_validation(report, erb_path, schema_path, repo_root, options)
   run.call('check_lock_credentials') { check_lock_credentials(json_data) }
   run.call('check_cutless_key_fit') { check_cutless_key_fit(json_data) }
   run.call('check_key_pin_collisions') { check_key_pin_collisions(json_data) }
+  run.call('check_key_own_lock_fit') { check_key_own_lock_fit(json_data) }
   run.call('check_pin_locks') { check_pin_locks(json_data) }
   run.call('check_combination_cryptex_locks') { check_combination_cryptex_locks(json_data) }
   run.call('check_dispenses_containers') { check_dispenses_containers(json_data) }
