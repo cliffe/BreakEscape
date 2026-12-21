@@ -580,8 +580,10 @@ export function applyActions(actions, options = {}) {
                     const hintTone = (action.tone === 'warning' || action.tone === 'error') ? action.tone : 'info';
                     // A hint on an object the player just clicked (triggerOnInteract) answers that
                     // click, so it skips the waiting line behind aim and task toasts. Hints from
-                    // events and timers keep their place in it.
-                    if (source === 'object_interact') window.gameAlert?.(action.message, hintTone, action.title || 'Intelligence Received',
+                    // events and timers keep their place in it, unless the action says
+                    // `immediate: true` (a "Seen" cue that must not wait behind a call's toasts).
+                    // A panel that is open still holds it until the close.
+                    if (source === 'object_interact' || action.immediate === true) window.gameAlert?.(action.message, hintTone, action.title || 'Intelligence Received',
                         Number.isFinite(hintMs) ? hintMs : 5000, { immediate: true, hint: true });
                     else if (Number.isFinite(hintMs)) window.gameAlert?.(action.message, hintTone, action.title || 'Intelligence Received', hintMs, { hint: true });
                     else window.gameAlert?.(action.message, hintTone, action.title || 'Intelligence Received', undefined, { hint: true });
