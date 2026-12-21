@@ -2841,6 +2841,13 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
               "condition": "globalVars.terry_to_sterling === true",
               "onceOnly": true,
               "setGlobal": { "terry_walk_started": true }
+            },
+            {
+              "_comment": "MS2 R1 (S1): reload twin of the close mapping above. A reload between the excuse and the chat close fires no conversation_closed (cleanup does not run on unload), so terry_walk_started stayed false and the 20 s count never began. On the next wing entry the count starts. No walkOut or setVisible: he never left after a reload either. Appended last (index rule).",
+              "eventPattern": "room_entered:executive_wing_hallway",
+              "condition": "globalVars.terry_to_sterling === true && globalVars.terry_walk_started !== true && globalVars.guard_knocked_out !== true",
+              "onceOnly": true,
+              "setGlobal": { "terry_walk_started": true }
             }
           ]
         }
