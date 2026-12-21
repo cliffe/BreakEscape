@@ -20,7 +20,7 @@ const here = dirname(fileURLToPath(import.meta.url));
 const js = join(here, '../../public/break_escape/js');
 const read = rel => readFileSync(join(js, rel), 'utf8');
 
-const { deliveryFromTags } = await import(pathToFileURL(join(js, 'systems/tts-delivery.js')).href);
+const { deliveryFromTags, speakerHasVoice } = await import(pathToFileURL(join(js, 'systems/tts-delivery.js')).href);
 
 const dir = mkdtempSync(join(tmpdir(), 'tts-delivery-'));
 writeFileSync(join(dir, 'package.json'), '{"type":"module"}\n');
@@ -76,7 +76,7 @@ function chatHarness() {
     const calls = [];
     const scheduled = [];
     const deps = {
-        deliveryFromTags, window: globalThis.window,
+        deliveryFromTags, speakerHasVoice, window: globalThis.window,
         whenSessionOverlayClosed: async () => {}, rememberNpcLine: () => {}, rememberShownText: () => {}, markClosedByExit: () => {},
         readingTimeMs: () => 1000, advanceDelayMs: () => 1000,
         processGameActionTags: async () => {}, npcConversationStateManager: { saveNPCState() {} }
@@ -124,6 +124,17 @@ test('person-chat sends no note for an untagged line, and voices nothing for the
     await p.o.displayDialogueBlocksSequentially(
         [{ speaker: 'player', text: 'Hello.' }], { text: 'x', tags: ['delivery: loud'], choices: [] }, 0);
     assert.deepEqual(p.calls, []);
+});
+
+test('person-chat asks nothing for a speaker with no voice, and still preloads a voiced next speaker', async () => {
+    const h = chatHarness();
+    delete h.o.npc.voice; // kevin is the conversation NPC and has no voice now
+    await h.o.displayDialogueBlocksSequentially(
+        [{ speaker: 'kevin_park', text: 'Kevin Park: Halt.\nSam Reid: Let him pass.\nKevin Park: Fine.' }],
+        { text: 'x', tags: [], choices: [] }, 0);
+    // line 1 (kevin, silent): no play; next line is Sam's (voiced), so it is preloaded
+    assert.deepEqual(h.calls, [['preload', 'sam_reid', 'Let him pass.', { delivery: null }]]);
+    assert.equal(h.scheduled.length, 1, 'the silent line still waits its reading time');
 });
 
 test('the TTS manager asks for a tagged line with its note and keeps tagged and untagged preloads apart', async () => {

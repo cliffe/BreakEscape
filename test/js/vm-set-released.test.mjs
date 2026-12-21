@@ -27,7 +27,7 @@ mkdirSync(join(mg, 'vm-launcher'), { recursive: true });
 mkdirSync(join(mg, 'framework'));
 mkdirSync(join(root, 'utils'));
 writeFileSync(join(root, 'package.json'), '{"type":"module"}');
-writeFileSync(join(mg, 'framework', 'base-minigame.js'), 'export class MinigameScene { constructor() {} }\n');
+writeFileSync(join(mg, 'framework', 'base-minigame.js'), 'export class MinigameScene { constructor() {} addEventListener(el, ev, fn) { el.addEventListener(ev, fn); } }\n');
 writeFileSync(join(root, 'utils', 'helpers.js'), 'export function makeDraggable() {}\n');
 writeFileSync(join(root, 'utils', 'escape-html.js'), readFileSync(join(js, 'utils/escape-html.js'), 'utf8'));
 writeFileSync(join(root, 'utils', 'pc-monitor.js'), readFileSync(join(js, 'utils/pc-monitor.js'), 'utf8'));
