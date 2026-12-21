@@ -177,6 +177,32 @@ module BreakEscape
       assert_equal true, result['b']
     end
 
+    test 'authored text between two draws of different widths is not replaced by stored text' do
+      result = OpsGolden.reuse_stored_render_values(
+        { 'a' => 'id 99 edited 5' }, { 'a' => 'id 77 oldxxx 8' }, { 'a' => 'id 100 edited 6' }
+      )
+      assert_equal 'id 99 edited 5', result['a']
+    end
+
+    test 'two draws of different widths around unchanged text take the stored draws' do
+      result = OpsGolden.reuse_stored_render_values(
+        { 'a' => 'id 99 edited 5' }, { 'a' => 'id 77 edited 8' }, { 'a' => 'id 100 edited 6' }
+      )
+      assert_equal 'id 77 edited 8', result['a']
+    end
+
+    test 'a single draw that changes width takes the stored draw' do
+      result = OpsGolden.reuse_stored_render_values(
+        { 'a' => 'roll 9 of 10' }, { 'a' => 'roll 7 of 10' }, { 'a' => 'roll 10 of 10' }
+      )
+      assert_equal 'roll 7 of 10', result['a']
+    end
+
+    test 'a token with a non-ASCII letter is one draw' do
+      result = OpsGolden.reuse_stored_render_values({ 'a' => 'PIN ñ1234' }, { 'a' => 'PIN ö7784' }, { 'a' => 'PIN ñ1294' })
+      assert_equal 'PIN ö7784', result['a']
+    end
+
     test 'a draw that collides as a string is found with a third render' do
       stored = fixture
       pristine = fixture(password: 'Zyxw9876', room: 'finance')
