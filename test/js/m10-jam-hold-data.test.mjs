@@ -82,7 +82,7 @@ test('every other live HaX mapping that read hax_jammed still does', { skip }, (
 
 test('the mapping total is pinned and the held rows are in order', { skip }, () => {
     const all = hax().eventMappings;
-    assert.equal(all.length, 352, 'a new row goes last; if this moves, check check_mapping_index_drift.rb');
+    assert.equal(all.length, 353, 'a new row goes last; if this moves, check check_mapping_index_drift.rb');
     const idx = all.map((m, i) => (m.holdWhileGlobal ? i : -1)).filter((i) => i >= 0);
     assert.deepEqual(idx, HELD.map((h) => Number(h.split('|')[0])));
 });
@@ -92,7 +92,7 @@ const ev = (cond, g) => new Function('globalVars', 'data', 'value', `return (${c
 test('MN-2: the clear no longer tells the trace text; only the stagger (held row) and a reload (appended twin) do', { skip }, () => {
     const all = hax().eventMappings;
     const rows = all.map((m, i) => [m, i]).filter(([m]) => /^Your trace is gone/.test(m.sendTimedMessage?.message || ''));
-    assert.deepEqual(rows.map(([, i]) => i), [162, 163, all.length - 2]);
+    assert.deepEqual(rows.map(([, i]) => i), [162, 163, all.length - 3]);
     const [held, dead, twin] = rows.map(([m]) => m);
     assert.equal(held.holdWhileGlobal, 'hax_jammed');
     assert.equal(dead.eventPattern, 'global_variable_changed:hax_jammed');
@@ -107,9 +107,9 @@ test('MN-2: the clear no longer tells the trace text; only the stagger (held row
 test('MN-3: a game_loaded backstop for the held gallery call goes last and is spent by the latch', { skip }, () => {
     const all = hax().eventMappings;
     const callRows = all.filter((m) => m.targetKnot === 'gallery_open_call');
-    assert.equal(callRows.length, 4, 'two held rows, the deferred reload row, the backstop');
+    assert.equal(callRows.length, 5, 'two held rows, the deferred reload row, the reload backstop, the jam-clear re-offer');
     for (const m of callRows) assert.equal(m.setGlobal?.gallery_call_sent, true, `${m.eventPattern} must set the latch`);
-    const last = all[all.length - 1];   // the trace twin is just before it
+    const last = all[all.length - 2];   // the trace twin is just before it; the jam-clear re-offer is after it
     assert.equal(last.targetKnot, 'gallery_open_call');
     assert.equal(last.eventPattern, 'game_loaded');
     const base = { gallery_open: true, gallery_call_sent: false, gallery_call_deferred: false, mercer_fighting: false, outer_lock_open: false, head_start_out: '' };
@@ -117,5 +117,15 @@ test('MN-3: a game_loaded backstop for the held gallery call goes last and is sp
     assert.equal(ev(last.condition, { ...base, gallery_call_sent: true }), false, 'no double ring once it went');
     assert.equal(ev(last.condition, { ...base, gallery_call_deferred: true }), false, 'the deferred reload row owns that case');
     assert.equal(ev(last.condition, { ...base, outer_lock_open: true }), false);
+    const reoffer = all[all.length - 1];
+    assert.equal(reoffer.targetKnot, 'gallery_open_call');
+    assert.equal(reoffer.eventPattern, 'global_variable_changed:hax_jammed');
+    assert.equal(reoffer.onceOnly, undefined, 'latched by gallery_call_sent, so a second quiet drop is re-offered');
+    assert.equal(reoffer.cooldown, 0);
+    const evv = (cond, g, value) => new Function('globalVars', 'data', 'value', `return (${cond})`)(g, {}, value);
+    assert.equal(evv(reoffer.condition, base, false), true, 'a call dropped quietly by the jam is re-offered when it clears');
+    assert.equal(evv(reoffer.condition, base, true), false, 'never while the jam goes on');
+    assert.equal(evv(reoffer.condition, { ...base, gallery_call_sent: true }, false), false, 'no double ring once it went');
+    assert.equal(evv(reoffer.condition, { ...base, gallery_call_deferred: true }, false), false);
     assert.ok(Object.hasOwn(scenario.startState?.globalVariables ?? scenario.globalVariables ?? {}, 'gallery_call_sent') || JSON.stringify(scenario).includes('"gallery_call_sent":false'));
 });
