@@ -116,7 +116,7 @@ test('the feed names the use\'s source on every ask, and a refused answer is not
     const sent = [];
     const feed = new SocialFeed({
         send: (npcId, source) => { sent.push([npcId, source]); return Promise.resolve({ npcId, post: null, done: false, refused: true }); },
-        hasFeed: () => true, mergeFact() {}, emit() {}, toast() {}, siteVisited: () => true, toastsOn: () => true,
+        hasFeed: () => true, mergeFact() {}, emit() {}, toast() {}, profileShown: () => true, toastsOn: () => true,
         npcName: () => 'Lena', siteName: () => 'Friendface', later: (fn) => fn()
     });
     await feed.onUse('lena', 'lena_pc');

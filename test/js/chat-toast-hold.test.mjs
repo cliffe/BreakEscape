@@ -260,3 +260,31 @@ test('other feedback held 20 s is still dropped on close', async () => {
         Date.now = realNow;
     }
 });
+
+test('an untilClose toast stays held through phone-chat line flushes and shows once the call closes; an ordinary toast still flushes per line', async () => {
+    const appended = stubDom();
+    openChat('phone-chat');
+    assert.equal(T.showNotification('Jake Brooks posted on Friendface', 'info', 'New post', 0, { verbatim: true, untilClose: true }), null);
+    assert.equal(T.showNotification('✓ Match the hand', 'success', 'Task Complete', 0), null);
+    T.flushHeldNotifications();
+    assert.deepEqual(titles(appended), ['Task Complete'], 'the ordinary toast flushes with the line; the post toast stays held');
+    T.flushHeldNotifications();
+    assert.equal(appended.length, 1, 'a second line flush still leaves the post toast held');
+    closeChat();
+    await wait(450);
+    assert.deepEqual(titles(appended), ['Task Complete', 'New post'], 'the post toast shows after the call closes');
+});
+
+test('an untilClose toast pulled back by a chat opening keeps the flag through the phone-chat line flush (delta R2 m)', async () => {
+    const appended = stubDom();
+    T.showNotification('Jake Brooks posted on Friendface', 'info', 'New post', 0, { verbatim: true, untilClose: true });
+    assert.equal(appended.length, 1, 'shown while nothing is open');
+    openChat('phone-chat');
+    assert.equal(T.holdRecentNotifications(Date.now(), { dismissStale: false }), 1, 'pulled back as the call opens');
+    T.flushHeldNotifications();
+    assert.equal(appended.length, 1, 'the line flush leaves the pulled post toast held (only the first showing so far)');
+    closeChat();
+    await wait(450);
+    assert.equal(appended.length, 2, 'replayed once the call closes');
+    assert.equal(appended.at(-1)._toast.title, 'New post');
+});

@@ -277,8 +277,12 @@ test('a callback dial: call_is_callback is true while it is open, the connect cl
     assert.equal(s.ringer.callbackFor('ceo'), null, 'cleared when it connects');
     const answeredEvent = s.all('emit').find((e) => e[1] === 'phone_call_answered:ceo');
     assert.equal(answeredEvent[2].callback, true);
-    assert.equal(s.lastSlot('ceo'), null, 'nothing left in the saved slot');
+    const inFlight = s.lastSlot('ceo').live;
+    assert.equal(inFlight.knot, 'ring_call', 'the connected callback stays saved until it finishes');
+    assert.equal(inFlight.state, 'missed');
+    assert.deepEqual(inFlight.attempts, [s.w.ringerCallId]);
     endCall(s, { endedByCall: true });
+    assert.equal(s.lastSlot('ceo'), null, 'nothing left in the saved slot once the call ends');
     assert.deepEqual(s.ringer.callVariablesFor('ceo', 'phone-chat'), { call_answer_seconds: 0, call_is_callback: false });
     assert.equal(s.ringer.callbackFor('ceo'), null, 'after the call the button reads "Call" again (or is gone)');
 });

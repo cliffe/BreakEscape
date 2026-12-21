@@ -98,7 +98,8 @@ test('two missed once calls: both stay reachable, dialling the first makes the s
     s.ringer.outgoingConnected('ceo', s.w.ringerCallId);
     assert.equal(s.ringer.callbackFor('ceo').knot, 'b1');
     assert.equal(s.ringer.callbackFor('ceo').once, true);
-    assert.equal(s.lastSlot('ceo').live.knot, 'b1', 'saved as the callback now');
+    assert.equal(s.lastSlot('ceo').live.knot, 'a1', 'the connected callback stays saved until it finishes');
+    assert.deepEqual(s.lastSlot('ceo').callbackMore.map((m) => m.knot), ['b1'], 'the next one follows it');
 });
 
 test('the list survives a reload in order, and the save rebuilds it (no growth across saves)', () => {
@@ -114,7 +115,7 @@ test('the list survives a reload in order, and the save rebuilds it (no growth a
     t.ringer.dial('ceo', { knot: 'a1' }, { callback: true });
     t.ringer.outgoingConnected('ceo', t.w.ringerCallId);
     assert.equal(t.ringer.callbackFor('ceo').knot, 'b1');
-    assert.deepEqual(t.lastSlot('ceo').callbackMore.map((m) => m.knot), ['c1']);
+    assert.deepEqual(t.lastSlot('ceo').callbackMore.map((m) => m.knot), ['b1', 'c1'], 'the connected a1 is still the saved head');
 });
 
 test('an old save with a single callback loads unchanged', () => {

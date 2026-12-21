@@ -643,6 +643,13 @@ puts "SPRITE_PINNED=#{sprite} (#{ENV['BE_SPRITE'].to_s.strip.empty? ? 'neutral d
 valid = g.send(:extract_valid_flags_from_scenario)
 puts "MISSION=#{mission.name} (id #{mission.id})"
 puts "GAME_ID=#{g.id}"
+# The game keeps the scenario rendered here for its whole life, whatever tree the server runs:
+# a proof must check this commit is the one it means to test (PX 10b-6, game 28391, played a
+# pre-#359 m01 ending on a #359 server).
+git_out = ->(*args) { IO.popen(['git', '-C', BreakEscape::Engine.root.to_s, *args], err: File::NULL, &:read).to_s.strip }
+rendered_from = git_out.call('rev-parse', '--short', 'HEAD')
+rendered_dirty = !git_out.call('status', '--porcelain', '--', "scenarios/#{mission.name}/scenario.json.erb", "scenarios/#{mission.name}/ink").empty?
+puts "RENDERED_FROM=#{rendered_from.empty? ? 'unknown' : rendered_from}#{' (scenario has uncommitted edits)' if rendered_dirty}"
 require_relative 'lib/playtest_url'
 PlaytestUrl.lines(g.id, ENV['PLAYTEST_PORT']).each { |line| puts line }
 puts "FLAG_SOURCE=#{source}"

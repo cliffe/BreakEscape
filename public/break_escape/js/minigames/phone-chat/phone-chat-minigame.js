@@ -128,6 +128,7 @@ export class PhoneChatMinigame extends MinigameScene {
         this.allowedNpcIds = safeParams.npcIds || null;  // Filter contacts to only these NPCs if provided
         this.isConversationActive = false;
         this._menuHoldChose = false;
+        this._outgoingConnected = false;   // set by _connectOutgoing once someone answers
         
         console.log('📱 PhoneChatMinigame created', {
             npcId: this.currentNPCId,
@@ -2499,6 +2500,7 @@ export class PhoneChatMinigame extends MinigameScene {
         this._ringback?.stop?.();
         this._ringback = null;
         window.phoneRinger?.outgoingConnected?.(npcId, this.params.ringerCall?.id);
+        this._outgoingConnected = true;
         this._endingVisit = null;   // a connected call is a new visit (openConversation resets too)
         this.openConversation(npcId);
     }
@@ -2800,7 +2802,11 @@ export class PhoneChatMinigame extends MinigameScene {
         const ringer = !!this.params?.ringerCall;
         if (!phoneCloseLocked(this.params) && !ringer) return;
         // Set now, so a hit in the two seconds before the timer fires is not read as a miss
-        if (ringer) { this._callFinished = true; this.ui?.syncPanelButtons?.(); }
+        if (ringer) {
+            this._callFinished = true;
+            this.ui?.syncPanelButtons?.();
+            this._tellRingerStoryDone();   // a reload in the gap below must not bring this Call back
+        }
         whenSessionOverlayClosed().then(() => setTimeout(() => {
             if (!this.gameState.isActive) return;
             if (ringer) {
@@ -2867,12 +2873,24 @@ export class PhoneChatMinigame extends MinigameScene {
         }
     }
 
+    /**
+     * The call's story is over while the call stays open for a beat or hold: a connected Call back is spent
+     * now, so a reload in that gap restores nothing. The ringer finds the contact from the call id (this
+     * minigame's currentNPCId is already null inside closeConversation); it ignores any call that is not a
+     * connected callback dial.
+     */
+    _tellRingerStoryDone() {
+        const id = this.params?.ringerCall?.id;
+        if (id) window.phoneRinger?.callStoryDone?.(id);
+    }
+
     /** #exit_conversation on a ringer call: save, reset, mark the own-path end, complete. */
     _exitRingerCall({ closePhone = false } = {}) {
         // closePhone: the ringer does not reopen the thread the call was placed from (the player is
         // back in the room). The close is the normal one: complete(true) after the beat.
         if (closePhone) this._noReopen = true;
         this.saveStoryState();
+        this._tellRingerStoryDone();   // before the hold starts
         this._endedByCall = true;
         this._resetAfterRingerCall();
         this._exitReadFloor = true;   // the hold also waits until the batch's last line can be read
@@ -3672,7 +3690,10 @@ export class PhoneChatMinigame extends MinigameScene {
         const ringer = !!this.params?.ringerCall;
         // The hang-up left the call's knot unfinished (the ringer leaves a "Call back"). Worked out
         // while the story is loaded and still on the call, before the reset moves it home.
-        this._hungUpEarly = ringer && !this._endedByNpc && this._callUnfinishedNow();
+        // A connected outgoing call whose ink has not loaded yet is unfinished too (End before the story
+        // loads keeps the Call back); _outgoingConnected stays false while dialling
+        this._hungUpEarly = ringer && !this._endedByNpc
+            && (this._callUnfinishedNow() || (!!this._outgoingConnected && !this.conversation?.engine?.story));
         if (ringer) this._resetAfterRingerCall();   // while the story is loaded, before it is cleared
         this._endSocialRun();      // one run per open conversation (00 §8)
         this._emitConversationClosed(this.currentNPCId);
@@ -3685,6 +3706,9 @@ export class PhoneChatMinigame extends MinigameScene {
             // End call / the back arrow: the player hung up (row 25). The call is over, so the
             // minigame completes; the thread comes back through the ringer's reopen, not here.
             this._endedByCall = true;
+            // A call the player ends after its story left the call knots is a finished call; an early
+            // hang-up (or End while still dialling, which the ringer ignores) leaves the callback as ever
+            if (!this._hungUpEarly) this._tellRingerStoryDone();
             // "Call ended m:ss" for a beat before the screen goes (plan 2.5). A player hang-up, so no
             // terminal read beat (R1 m3): the terminal look closes at once, the handset shows its beat.
             this._completeRingerCallWithBeat(false);

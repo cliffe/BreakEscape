@@ -12,8 +12,9 @@
  *   listed, so grantFact, the intel board and the evidence note read it as any other fact.
  * - npc_posted:<npcId> { npcId, postId, index, site, person } fires for a live post; an open osint
  *   browser re-renders on it.
- * - A toast "<name> posted on <site name>" shows when the player has opened that site before
- *   (se_osint_state.visited), unless social.osint.postToasts is false. Plain text.
+ * - A toast "<name> posted on <site name>" shows when the poster's profile is shown on that site
+ *   now (profileShown), visit or not, unless social.osint.postToasts is false. It names who and
+ *   where, never the post or its fact. Plain text.
  * - C3 (ACCESS_MODEL_SLICE_9_2_C3_PLAN.md 4): a reply carries post.replyTo (its thread post) and
  *   the ids replyToNpc, replyToPerson, namedNpc and namedPerson; every served post carries a
  *   game-wide `seq`. A reply is drawn in its thread (repliesFor, oldest first) and, unless it is
@@ -24,7 +25,6 @@
  * (the browser's h() helper sets textContent; toasts are plain text by default).
  */
 
-const OSINT_STATE_KEY = 'se_osint_state';
 const POST_FIELDS = ['id', 'text', 'fact', 'date', 'note', 'replyTo'];
 /** The reply ids an item may carry beside its post (C3), kept as strings */
 const REPLY_IDS = ['replyToNpc', 'replyToPerson', 'namedNpc', 'namedPerson'];
@@ -107,7 +107,7 @@ export const MAX_WAIT_S = 2147483;
 export class SocialFeed {
     /**
      * deps: { send(npcId, source) -> Promise<body>, hasFeed(npcId), mergeFact(id, entry), emit(name, data),
-     *         toast(message, title), siteVisited(siteId), toastsOn(), npcName(npcId) (null for an NPC
+     *         toast(message, title), profileShown(siteId, personId), toastsOn(), npcName(npcId) (null for an NPC
      *         with no record), siteName(siteId), profileName(siteId, personId),
      *         later(fn, ms) (optional; setTimeout) }
      */
@@ -289,7 +289,9 @@ export class SocialFeed {
                 for (const k of REPLY_IDS) if (isStr(entry[k])) data[k] = entry[k];
             }
             this.deps.emit?.(`npc_posted:${npcId}`, data);
-            if (this.deps.toastsOn?.() !== false && this.deps.siteVisited?.(item.site)) {
+            const shown = this.deps.profileShown;
+            const needsNamed = isStr(post.replyTo) && (isStr(entry.namedPerson) || isStr(entry.namedNpc));
+            if (this.deps.toastsOn?.() !== false && shown?.(item.site, item.person) && (!needsNamed || shown(item.site, entry.namedPerson))) {
                 const site = this.deps.siteName?.(item.site) || item.site;
                 const who = this._name(npcId, item.site, item.person);
                 if (isStr(post.replyTo)) {
@@ -374,10 +376,13 @@ export function liveDeps(api, w) {
             sc.social.intelFacts[id] = entry;
         },
         emit: (name, data) => w.eventDispatcher?.emit?.(name, data),
-        toast: (message, title) => (typeof w.gameAlert === 'function' ? w.gameAlert(message, 'info', title, 5000, { verbatim: true }) : null),
-        siteVisited(siteId) {
-            const raw = w.gameState?.globalVariables?.[OSINT_STATE_KEY];
-            return Array.isArray(raw?.visited) && raw.visited.includes(siteId);
+        toast: (message, title) => (typeof w.gameAlert === 'function' ? w.gameAlert(message, 'info', title, 5000, { verbatim: true, untilClose: true }) : null),
+        // Same test as osint-model.js showIfHolds (inlined to keep this file import-free)
+        profileShown(siteId, personId) {
+            const site = (Array.isArray(osint().sites) ? osint().sites : []).find((s) => s?.id === siteId);
+            const prof = (Array.isArray(site?.profiles) ? site.profiles : []).find((p) => p?.person === personId);
+            if (!prof) return false;
+            return !isStr(prof.showIf) || !!w.gameState?.globalVariables?.[prof.showIf];
         },
         toastsOn: () => osint().postToasts !== false,
         npcName(npcId) {
