@@ -19,7 +19,10 @@
 #   - a needs-owner PR whose files include no hard owner-only path (it may be
 #     clearable; Gemfile, Gemfile.lock and mission.json need a look at the lines);
 #   - an engine landing (last 24 h, older than SWEEP_NOTIFY_GRACE_MIN, default
-#     60) whose Notify: streams have not polled the notice.
+#     60) whose Notify: streams have not polled the notice, or that has no
+#     Notify: line at all (someone should decide who to tell). That second
+#     check skips PRs opened before the Notify rule landed
+#     (SWEEP_NOTIFY_RULE_SINCE, default 2026-12-21T12:00:00Z).
 #
 # Landed-branch rule (AGENTS.md safe methods): a merged PR's remote branch is
 # deleted only if its head oid is an ancestor of origin/main. main, dependabot/*
@@ -66,8 +69,10 @@ trap 'rm -f "$open_json" "$merged_json"' EXIT
 gh_ok=1
 "$GH" pr list --repo "$REPO" --state open --limit 100 \
   --json number,isDraft,labels,body,headRefOid,headRefName,baseRefName,title,author,files,statusCheckRollup > "$open_json" || gh_ok=0
-"$GH" pr list --repo "$REPO" --state merged --limit 30 \
-  --json number,headRefName,body,mergedAt,files,title > "$merged_json" || gh_ok=0
+# A busy day lands 150 PRs: ask for the last 25 hours by time, not the newest N.
+since=$(date -u -d '25 hours ago' +%Y-%m-%dT%H:%M:%SZ 2>/dev/null || date -u -v-25H +%Y-%m-%dT%H:%M:%SZ)
+"$GH" pr list --repo "$REPO" --state merged --limit 300 --search "merged:>=$since" \
+  --json number,headRefName,body,mergedAt,createdAt,files,title > "$merged_json" || gh_ok=0
 if [ $gh_ok = 0 ]; then
   echo "gh pr list failed; skipping branch cleanup and judgement"
   echo '[]' > "$open_json"; echo '[]' > "$merged_json"
@@ -123,6 +128,7 @@ echo "=== logged: PR sweep $stamp"
 # --- Needs judgement. Prints "KEY<TAB>text" for every current item.
 items=$(ruby -rjson -rtime -e '
   open, merged, dir, offline_min, grace_min = ARGV[0], ARGV[1], ARGV[2], ARGV[3].to_i, ARGV[4].to_i
+  rule_since = (Time.parse(ARGV[5]) rescue Time.at(0))
   now = Time.now
   stream_of = ->(b) { b.to_s[/^Stream:\s*(\S+)/i, 1] }
   notify_of = ->(b) { (b.to_s[/^Notify:[ \t]*(.*)$/i, 1] || "").split(/[,\s]+/).grep(/\A[A-Za-z0-9_-]+\z/) }
@@ -163,14 +169,21 @@ items=$(ruby -rjson -rtime -e '
     next unless at && now - at < 86_400 && now - at > grace_min * 60
     next unless (p["files"] || []).any? { |f| f["path"] =~ engine }
     n = p["number"]
-    notify_of.(p["body"]).each do |s|
+    streams = notify_of.(p["body"])
+    if streams.empty?
+      opened = (Time.parse(p["createdAt"].to_s) rescue nil)
+      next unless opened && opened >= rule_since
+      out << ["engine:#{n}", "##{n} engine landing with no Notify: line: decide who to tell"]
+      next
+    end
+    streams.each do |s|
       f = state_of.(s)
       told = f && File.readlines(f).any? { |l| l.start_with?("N##{n}\t") }
       out << ["notify:#{n}:#{s.upcase}", "##{n} engine landing: Notify stream #{s} has not seen it"] unless told
     end
   end
   out.each { |k, t| puts "#{k}\t#{t}" }
-' "$open_json" "$merged_json" "$DIR" "${SWEEP_OFFLINE_MIN:-60}" "${SWEEP_NOTIFY_GRACE_MIN:-60}") || {
+' "$open_json" "$merged_json" "$DIR" "${SWEEP_OFFLINE_MIN:-60}" "${SWEEP_NOTIFY_GRACE_MIN:-60}" "${SWEEP_NOTIFY_RULE_SINCE:-2026-12-21T12:00:00Z}") || {
   # Keep the seen list: wiping it would re-report every open item next time.
   echo "sweep: judgement step failed; seen list kept" | tee /dev/fd/3
   exit 0
