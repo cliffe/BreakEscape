@@ -113,6 +113,22 @@ const FORENSIC = {
     lift: 'Lifting tape moves the powdered print onto a backing card, so it can be kept as evidence.',
     compare: 'About 60 to 65% of prints are loops, 30 to 35% whorls and around 5% arches. Examiners check the class first (the pattern, and which way a loop opens), then the minutiae: where ridges end or split.'
 };
+/** The always-on "what to do now" line under the step tabs. Keys are the real bindings (see _onKeyDown); touch gets tap/drag wording.
+ *  It names the action only, never which card or pattern is right. */
+export function stagePrompt(step, { touch = false, patternOk = false, identified = false, count = 0 } = {}) {
+    switch (step) {
+        case 'examine': return 'Choose Dust for prints to start.';
+        case 'find': return touch ? 'Drag the light over the surface, tap to check the spot.' : 'Move the light with the mouse or arrows, click or press Space to check the spot.';
+        case 'powder': return touch ? 'Tap a powder jar.' : 'Click a powder jar, or press 1, 2 or 3.';
+        case 'dust': return touch ? 'Drag over the print to dust it, then tap Lift.' : 'Drag over the print to dust it (or hold Space and use the arrows), then press L to lift.';
+        case 'lift': return touch ? 'Rub the tape with your finger to press the bubbles out, then tap Peel and mount.' : 'Drag over the tape to press the bubbles out, then press P to peel and mount.';
+        case 'compare':
+            if (!patternOk) return touch ? 'Tap the pattern your lift shows.' : 'Click the pattern your lift shows.';
+            if (identified) return touch ? 'Tap Log the print.' : 'Press L to see the whole lift, then choose Log the print.';
+            return touch ? 'Tap the card that matches your lift.' : `Press 1 to ${count} to pick the matching card, V to view it large.`;
+        default: return '';
+    }
+}
 const FORENSIC_MATCH = 'England and Wales dropped the fixed 16-point standard in 2001; examiners now judge the whole comparison.';
 
 const PATTERN_INFO = {
@@ -337,6 +353,7 @@ export class DustingMinigame extends MinigameScene {
                 <ol class="dusting-steps" aria-label="Steps">
                     ${STEPS.map((s, i) => `<li data-step="${s}"><span class="dusting-step-num">${i + 1}</span> ${STEP_NAMES[s]}</li>`).join('')}
                 </ol>
+                <p class="dusting-prompt" data-prompt></p>
                 <div class="dusting-body pixel-scroll" data-region="dusting-body">
                 <div class="dusting-main">
                     <div class="dusting-stage">
@@ -363,6 +380,7 @@ export class DustingMinigame extends MinigameScene {
         this.statusEl = this.root.querySelector('.dusting-status');
         this.forensicEl = this.root.querySelector('.dusting-forensic');
         this.keysEl = this.root.querySelector('[data-keys]');
+        this.promptEl = this.root.querySelector('[data-prompt]');
         this.root.querySelector('.dusting-object').textContent = displayDashes(this.data.name || 'Surface');
         this.img = this.ctx.createImageData(N, N);
         this.hcBox = this.root.querySelector('.dusting-opt-hc');
@@ -608,11 +626,20 @@ export class DustingMinigame extends MinigameScene {
             this.keysEl.textContent = keys;
             this.keysEl.hidden = keys === 'Keys: ';   // nothing to list after the match in short landscape
         }
+        this._updatePrompt();
         this._placeFoot();
         this._drawKeyGlyphs();
         if (this.step === 'compare' && this.patternOk) this._drawZoom();
         this._applyLabels();
         this._refreshDynamic();
+    }
+
+    /** Refresh the one-line prompt for the current step (and, on compare, the pattern/identified state). */
+    _updatePrompt() {
+        if (!this.promptEl) return;
+        const touch = !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
+        const text = stagePrompt(this.step, { touch, patternOk: !!this.patternOk, identified: !!this.identified, count: this.candidates ? this.candidates.length : 0 });
+        if (this.promptEl.textContent !== text) this.promptEl.textContent = text;
     }
 
     // Short landscape shows compact labels so every button fits. {x} parts are hidden by CSS (still read aloud);

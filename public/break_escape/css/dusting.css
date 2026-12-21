@@ -288,11 +288,18 @@
    clear of it. margin-bottom -6px lets it pin over the root's bottom padding, as in phone portrait. */
 .dusting-short[data-step="compare"] > .dusting-buttons.dusting-foot { grid-column: 2; grid-row: 1 / -1; align-self: end; margin: 4px 0 -6px; }
 
+/* The one-line "what to do now" prompt between the step tabs and the scrolling body: always in view, never over the work area.
+   2px border, pixel-art UI (no radius). Short landscape gives it the last grid row under the controls column. */
+.dusting-prompt { margin: 0 0 8px; padding: 2px 8px; border: 2px solid var(--d-line); border-left-color: var(--d-accent); background: var(--d-panel); color: var(--d-accent); font-size: 24px; line-height: 1.1; flex: 0 0 auto; }
+.dusting-prompt:empty { display: none; }
+.dusting-short .dusting-prompt { grid-column: 2; grid-row: 6; margin: 4px 0 0; padding: 1px 6px; font-size: 16px; line-height: 16px; }
+@media (max-width: 760px) { .dusting-root:not(.dusting-short) .dusting-prompt { font-size: 20px; margin-bottom: 6px; } }
+
 /* Short landscape (a phone on its side; the class is set in _layout at 500 px high or less): two columns.
    The canvas sits on the left at a whole-number scale chosen in JS (never below 1x), the title, steps and
    controls on the right; the controls column scrolls on its own and keeps the action row pinned. */
 .dusting-short {
-    display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto auto auto;
+    display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto auto auto auto;
     column-gap: 12px; height: calc(100dvh - 24px); overflow: hidden; padding: 6px 10px; font-size: 18px;
     scroll-padding: 6px;   /* a control scrolled into view keeps its focus ring clear of the root's scroll edge */
 }
