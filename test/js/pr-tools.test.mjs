@@ -271,7 +271,11 @@ test('pr-sweep --quiet: gh down keeps branches and the seen list; main and bot b
 
 test('pr-sweep: keeps a landed branch that an open PR is based on (stacked PR)', () => {
   const f = sweepFixture();
-  f.fx.open.push(pr(14, { body: 'Stream: ON', headRefName: 'feat-stacked', baseRefName: 'feat-landed' }));
+  f.fx.open.push(
+    pr(14, { body: 'Stream: ON', headRefName: 'feat-stacked', baseRefName: 'feat-landed' }),
+    pr(15, { body: 'Stream: ON', headRefName: 'feat-stacked2', baseRefName: 'feat-landed' }),
+    pr(16, { body: 'Stream: ON', headRefName: 'feat-other', baseRefName: 'feat-landed-not' }),
+  );
   const r = run('pr-sweep.sh', [], { gh: stubGh(f.fx).gh, root: f.root });
   assert.equal(r.status, 0, r.stderr);
   assert.match(r.stdout, /kept #8 feat-landed: base of open PR #14 \(retarget to main first\)/);
