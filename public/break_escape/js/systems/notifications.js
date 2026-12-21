@@ -372,9 +372,14 @@ export function flushHeldEntries(queue, render, now = Date.now()) {
     return list.length;
 }
 
+function keptThroughLineFlush(args) {
+    return args[5]?.untilClose === true || args[5]?.hint === true;
+}
+
 /**
- * Show every held toast now. While a person-chat is open this does nothing: the queue
- * stays, and releaseHeldNotifications() shows it in order once the chat has closed.
+ * Show the held toasts now, except untilClose and hint toasts while a phone-chat is open: those
+ * wait for the close. While a person-chat is open this does nothing: the queue stays, and
+ * releaseHeldNotifications() shows it in order once the chat has closed.
  * Phone-chat still flushes per line (E5), even though the call is an open panel.
  * The hold itself stays for later toasts either way.
  */
@@ -384,7 +389,10 @@ export function flushHeldNotifications() {
     if (conversationHoldsToasts()) return 0;
     // A toast marked untilClose (the "<name> posted" cue) is not for the middle of a call: it stays
     // queued with its heldAt, and releaseHeldNotifications() shows it once the chat has closed.
-    const kept = chatPanelOpen() ? heldNotifications.filter((args) => args[5]?.untilClose === true) : [];
+    // A hint (options.hint: a trigger's "Intelligence Received" or handler report) is news from
+    // elsewhere, not the result of the line just read, so it waits for the close too (EH proof2 m1:
+    // the Handler's bar report landed over an open phone chat). A warning hint is not held at all.
+    const kept = chatPanelOpen() ? heldNotifications.filter(keptThroughLineFlush) : [];
     if (kept.length) kept.forEach((args) => heldNotifications.splice(heldNotifications.indexOf(args), 1));
     const n = flushHeldEntries(heldNotifications, renderNotification);
     heldNotifications.push(...kept);

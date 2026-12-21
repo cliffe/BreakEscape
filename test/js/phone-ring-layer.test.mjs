@@ -152,7 +152,7 @@ test('a timed ring conversation offers the call, sets its global at the first ri
         w.fw.currentMinigame = { _sceneType: 'person-chat', params: {}, _ending: false };
         w.nm._deliverTimedConversation(conv);
         assert.equal(w.ringer.stateOf('caller'), 'queued');
-        assert.equal(w.ringer.hasOpeningOffer(), true, 'row 30: the ringer still knows it is an opening offer');
+        assert.equal(w.nm.getNPC('caller').pendingCall?.live?.opening, true, 'row 30: the saved call is still marked as the opening offer');
         assert.equal(w.nm.hasPendingOpeningConversation(), false, 'an unanswered ring no longer holds the brief (it waits under it)');
         assert.notEqual(w.win.gameState.globalVariables.caller_started, true);
         w.fw.currentMinigame = null;

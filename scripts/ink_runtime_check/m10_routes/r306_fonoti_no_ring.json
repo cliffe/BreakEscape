@@ -1,0 +1,19 @@
+{
+ "steps": [
+  {
+   "note": "Fonoti without the ring keeps the old opener."
+  },
+  {
+   "talk": "fonoti",
+   "picks": []
+  },
+  {
+   "said": [
+    "Nobody comes up the stair at this hour"
+   ],
+   "notSaid": [
+    "The power room rang about you"
+   ]
+  }
+ ]
+}

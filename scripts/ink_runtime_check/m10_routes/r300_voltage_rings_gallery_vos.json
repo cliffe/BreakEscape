@@ -1,0 +1,57 @@
+{
+ "imports": {
+  "m03_victoria_fate": "ko"
+ },
+ "steps": [
+  {
+   "note": "Voltage act: 'Not yet.' costs something. He rings the gallery as you leave, and Fonoti is the only one who says so (Vos stays silent about the call)."
+  },
+  {
+   "talk": "voltage",
+   "picks": [
+    "Not yet"
+   ]
+  },
+  {
+   "said": [
+    "Then get out of my power room.",
+    "Voltage lifts the handset on his board and keeps his eyes on you.",
+    "Gallery, power room. Albion's agent is down here. Shutter stays live. Watch the walkway."
+  ],
+   "notSaid": [
+    "The clock doesn't care either way."
+   ]
+  },
+  {
+   "expect": {
+    "global_volt_rang_gallery": true
+   }
+  },
+  {
+   "talk": "voltage",
+   "picks": [
+    "Not yet"
+   ]
+  },
+  {
+   "said": [
+    "The clock doesn't care either way."
+   ],
+   "notSaid": [
+    "Voltage lifts the handset on his board"
+   ]
+  },
+  {
+   "talk": "vos",
+   "picks": []
+  },
+  {
+   "said": [
+    "You put Sterling in hospital."
+   ],
+   "notSaid": [
+    "Voltage rang up"
+   ]
+  }
+ ]
+}

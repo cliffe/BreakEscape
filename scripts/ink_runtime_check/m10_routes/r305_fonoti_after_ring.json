@@ -1,0 +1,30 @@
+{
+ "steps": [
+  {
+   "note": "Fonoti after the ring: the new opener, not the old one."
+  },
+  {
+   "talk": "voltage",
+   "picks": [
+    "Not yet"
+   ]
+  },
+  {
+   "expect": {
+    "global_volt_rang_gallery": true
+   }
+  },
+  {
+   "talk": "fonoti",
+   "picks": []
+  },
+  {
+   "said": [
+    "The power room rang about you. I'm watching that door."
+   ],
+   "notSaid": [
+    "Nobody comes up the stair at this hour"
+   ]
+  }
+ ]
+}

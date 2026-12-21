@@ -851,24 +851,27 @@ test('row 29: while paused the ring timer and the auto-answer stop, the ringtone
     assert.equal(f.count('emit'), 0, 'a forced call does not auto-answer while paused');
 });
 
-test('row 30: hasOpeningOffer is true while an opening offer is queued, ringing or held, and false after', () => {
+// Row 30: an offer keeps its `opening` mark while queued, ringing or held. Seen through the record the ringer
+// saves (savePendingCall), which a reload restores it from.
+test('row 30: an opening offer keeps its opening mark in the saved record while queued, ringing or held', () => {
+    const lastSaved = (s) => s.log.filter((e) => e[0] === 'save' && e[1] === 'ceo').map((e) => e[2]).pop();
     const q = setup({ ringBlocked: true });
-    assert.equal(q.ringer.hasOpeningOffer(), false);
     q.ringer.offer(offer({ opening: true }));
-    assert.equal(q.ringer.hasOpeningOffer(), true, 'queued');
+    assert.equal(q.ringer.stateOf('ceo'), 'queued');
+    assert.equal(lastSaved(q).opening, true, 'queued');
     const r = setup();
     r.ringer.offer(offer({ opening: true }));
-    assert.equal(r.ringer.hasOpeningOffer(), true, 'ringing');
+    assert.equal(r.ringer.stateOf('ceo'), 'ringing');
+    assert.equal(lastSaved(r).opening, true, 'ringing');
     r.ringer.decline('ceo');
-    assert.equal(r.ringer.hasOpeningOffer(), false);
+    assert.notEqual(lastSaved(r).opening, true, 'declined: what is saved (the missed call) is no opening offer');
     const h = setup({ minigameOpen: true, openBlocked: true });
     h.ringer.offer(offer({ opening: true })); h.ringer.answer('ceo');
-    assert.equal(h.ringer.hasOpeningOffer(), true, 'held');
+    assert.equal(h.ringer.stateOf('ceo'), 'held');
+    assert.equal(lastSaved(h).opening, true, 'held');
     const n = setup();
     n.ringer.offer(offer({ opening: false }));
-    assert.equal(n.ringer.hasOpeningOffer(), false);
-    const c = connectedCall({});
-    assert.equal(c.ringer.hasOpeningOffer(), false);
+    assert.equal(lastSaved(n).opening, false, 'not an opening offer');
 });
 
 test('row 32 (★): a call closed by something else is missed with no toast and no reopen', () => {
@@ -1444,7 +1447,6 @@ test('R2 m1: restore() queues a forced call ahead of the contact\'s other offer 
     assert.equal(saves(s).pop().knot, 'call_a');
     assert.equal(saves(s).pop().state, 'connected');
     assert.equal(saves(s).pop().opening, true);
-    assert.equal(s.ringer.hasOpeningOffer(), true, 'the Mission Brief is still held for it');
     assert.equal(s.ringer.restore('ceo', { knot: 'call_c', disableClose: true }), 'dropped');
     assert.equal(s.ringer.queueLength(), 2);
     s.w.ringBlocked = false;
@@ -2089,4 +2091,81 @@ test('forced vs row 4: a forced offer replaces a repeatable offer; a onceOnly on
     t.clock.advance(RING_TIMEOUT_MS + TICK_MS);
     assert.equal(t.ringer.current().knot, 'finale', 'the forced call rings once it has rung out');
     assert.equal(t.ringer.callbackFor('ceo')?.knot, 'gallery', 'and the once call can be called back');
+});
+
+// ---- missedOffline notify (the load after a KO Respawn) -----------------------------------
+
+/** A setup whose toast records its options too. */
+const toastSetup = () => setup({}, (ad, ctx) => {
+    ad.toast = (text, opts) => ctx.log.push(['toast', text, opts]);
+    ad.callBack = (id) => ctx.log.push(['callBack', id]);
+});
+const toasts = (s) => s.log.filter((e) => e[0] === 'toast');
+
+test('missedOffline notify (a): a callback miss toasts once, with a Call back action that lasts until close', () => {
+    const s = toastSetup();
+    s.ringer.missedOffline('ceo', { knot: 'ring_call', state: 'ringing', onMissed: 'callback' }, { notify: true });
+    assert.equal(s.ringer.callbackFor('ceo')?.knot, 'ring_call');
+    const t = toasts(s);
+    assert.equal(t.length, 1);
+    assert.equal(t[0][1], 'Missed call from The CEO.');
+    assert.equal(t[0][2].action.label, 'Call back');
+    assert.equal(t[0][2].untilClose, true);
+    assert.equal(typeof t[0][2].staleIf, 'function');
+    assert.equal(t[0][2].staleIf(), false, 'the callback is still there');
+    t[0][2].action.onPress();
+    assert.deepEqual(s.log.filter((e) => e[0] === 'callBack'), [['callBack', 'ceo']], 'Call back rings the contact');
+    s.ringer.clearStaleCallback('ceo');
+    assert.equal(t[0][2].staleIf(), true, 'once the callback is gone the toast is stale');
+});
+
+test('missedOffline notify (a3): a connected call (answered) with onMissed voicemail still leaves the Call back action', () => {
+    const s = toastSetup();
+    s.ringer.missedOffline('ceo', { knot: 'ring_call', state: 'connected', onMissed: 'voicemail', voicemailKnot: 'ring_vm' }, { notify: true });
+    const t = toasts(s);
+    assert.equal(t.length, 1);
+    assert.equal(t[0][1], 'Missed call from The CEO.');
+    assert.equal(t[0][2].action?.label, 'Call back');
+    assert.equal(s.ringer.callbackFor('ceo')?.knot, 'ring_call');
+});
+
+test('missedOffline notify (a2): a callback miss for a contact with no name reads "Missed call." and keeps the action', () => {
+    const s = setup({ names: {} }, (ad, ctx) => { ad.toast = (text, opts) => ctx.log.push(['toast', text, opts]); });
+    s.ringer.missedOffline('ceo', { knot: 'ring_call', state: 'ringing', onMissed: 'callback' }, { notify: true });
+    const t = toasts(s);
+    assert.equal(t.length, 1);
+    assert.equal(t[0][1], 'Missed call.');
+    assert.equal(t[0][2].action.label, 'Call back');
+    assert.equal(t[0][2].untilClose, true);
+});
+
+test('missedOffline notify (b): without notify there is no toast', () => {
+    const s = toastSetup();
+    s.ringer.missedOffline('ceo', { knot: 'ring_call', state: 'ringing', onMissed: 'callback' });
+    s.ringer.missedOffline('ceo', { knot: 'ring_call', state: 'ringing', onMissed: 'callback' }, { notify: false });
+    s.ringer.missedOffline('ceo', { knot: 'ring_call', state: 'ringing', onMissed: 'callback' }, {});
+    assert.equal(toasts(s).length, 0);
+    assert.equal(s.ringer.callbackFor('ceo')?.knot, 'ring_call', 'the callback is still left');
+});
+
+test('missedOffline notify (c): a withheld call toasts "Missed call." with no action', () => {
+    const s = toastSetup();
+    s.ringer.missedOffline('ceo', { knot: 'ring_call', state: 'ringing', onMissed: 'callback', withheld: true }, { notify: true });
+    assert.equal(s.ringer.callbackFor('ceo'), null);
+    const t = toasts(s);
+    assert.equal(t.length, 1);
+    assert.equal(t[0][1], 'Missed call.');
+    assert.equal(t[0][2].action, undefined);
+    assert.equal(t[0][2].untilClose, true);
+});
+
+test('missedOffline notify (d): a voicemail miss toasts "Missed call from <name>." with no action', () => {
+    const s = toastSetup();
+    s.ringer.missedOffline('ceo', { knot: 'ring_call', state: 'ringing', onMissed: 'voicemail', voicemailKnot: 'ring_vm' }, { notify: true });
+    assert.equal(s.ringer.callbackFor('ceo'), null);
+    const t = toasts(s);
+    assert.equal(t.length, 1);
+    assert.equal(t[0][1], 'Missed call from The CEO.');
+    assert.equal(t[0][2].action, undefined);
+    assert.equal(t[0][2].untilClose, true);
 });

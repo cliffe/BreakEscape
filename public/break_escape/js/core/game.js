@@ -2075,6 +2075,11 @@ export async function create() {
     if (gameScenario.savedNpcInkVariables) {
         window.npcConversationStateManager?.importNpcInkVariables?.(gameScenario.savedNpcInkVariables);
     }
+    // Person-chat story positions (MI2 npcstate): after the ink variables, so each
+    // entry merges into the variables-only seed and the fallback keeps its locals.
+    if (gameScenario.savedNpcStoryStates) {
+        window.npcConversationStateManager?.importNpcStoryStates?.(gameScenario.savedNpcStoryStates);
+    }
 
     // Restore which onceOnly / maxTriggers eventMapping handlers already fired, so a
     // reload doesn't replay one-shot cutscenes, barks and messages. Must run before

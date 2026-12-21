@@ -36,9 +36,109 @@ export function cpSlice(s, n) {
     return Array.from(s).slice(0, n).join('');
 }
 
+// Per-NPC person-chat story states (MI2 npcstate, tmp/handover/mi2/npcstate/PLAN.md
+// sections 2-5). These mirror the server's checks (game.rb clean_npc_story_entry), so the
+// client never sends an entry the server would refuse.
+export const NPC_STORY_MAX_ENTRY_BYTES = 24 * 1024;   // the whole entry as the server encodes it (storedJsonBytes)
+export const NPC_STORY_MAX_TOTAL_BYTES = 256 * 1024;
+export const NPC_STORY_MAX_ENTRIES = 100;
+const NPC_STORY_MAX_DELTA_NAMES = 50;
+const NPC_STORY_MAX_DELTA_STRING_BYTES = 200;
+const NPC_STORY_ID = /^[A-Za-z0-9_.-]{1,100}$/;
+const NPC_STORY_HASH = /^[0-9a-f]{14}$/;
+const NPC_STORY_KNOT = /^[A-Za-z0-9_.]{1,200}$/;
+const NPC_STORY_DELTA_NAME = /^[A-Za-z_][A-Za-z0-9_]{0,99}$/;
+const NPC_STORY_BANNED_NAMES = new Set(['__proto__', 'constructor', 'prototype']);
+
+/** UTF-8 bytes of a string (the server counts bytesize). */
+function utf8Bytes(s) {
+    return new TextEncoder().encode(s).length;
+}
+
+/**
+ * The bytes the server weighs an entry at (game.rb npc_story_weight): the whole entry as
+ * ActiveSupport::JSON.encode writes it, which is JSON.stringify plus HTML-safe escaping,
+ * < > & as \u003c (5 bytes more each) and U+2028 / U+2029 as \u2028 (3 more each).
+ * Measuring s raw would let a save the server refuses through, losing it on reload.
+ * A small number JS writes as 1e-7 Ruby writes as 0.0000001: each number outside a
+ * string with an e-N exponent is counted N bytes heavier, never less than Ruby's width.
+ */
+export function storedJsonBytes(value) {
+    const json = JSON.stringify(value);
+    let extra = 0;
+    let inString = false;
+    for (let i = 0; i < json.length; i++) {
+        const ch = json.charCodeAt(i);
+        if (inString) {
+            if (ch === 0x5c) i++;
+            else if (ch === 0x22) inString = false;
+            else if (ch === 0x3c || ch === 0x3e || ch === 0x26) extra += 5;
+            else if (ch === 0x2028 || ch === 0x2029) extra += 3;
+        } else if (ch === 0x22) {
+            inString = true;
+        } else if (ch === 0x65 && json.charCodeAt(i + 1) === 0x2d) {
+            const m = /^\d+/.exec(json.slice(i + 2));
+            if (m) extra += Number(m[0]);
+        }
+    }
+    return utf8Bytes(json) + extra;
+}
+
+/** A scalar `d` may hold: a boolean, a finite number within the safe-integer range (the server's bound), or a string of at most 200 bytes. */
+function isDeltaScalar(v) {
+    if (typeof v === 'boolean') return true;
+    if (typeof v === 'number') return Number.isFinite(v) && Math.abs(v) <= Number.MAX_SAFE_INTEGER;
+    if (typeof v === 'string') return utf8Bytes(v) <= NPC_STORY_MAX_DELTA_STRING_BYTES;
+    return false;
+}
+
+/** A `d` name the format allows (scenario membership is checked separately). */
+function isDeltaName(name) {
+    return typeof name === 'string' && NPC_STORY_DELTA_NAME.test(name) && !NPC_STORY_BANNED_NAMES.has(name);
+}
+
+/**
+ * A clean, null-prototype copy of a `d` from outside (the server's bootstrap), or null
+ * when any part breaks the format rules: like the server, one bad name or value refuses
+ * the whole `d`. Scenario membership and read-only names are checked when it is applied.
+ */
+function cleanDelta(raw) {
+    const out = Object.create(null);
+    if (raw === undefined || raw === null) return out;
+    if (typeof raw !== 'object' || Array.isArray(raw)) return null;
+    const names = Object.keys(raw);
+    if (names.length > NPC_STORY_MAX_DELTA_NAMES) return null;
+    for (const name of names) {
+        if (!isDeltaName(name)) return null;
+        const pair = raw[name];
+        if (!Array.isArray(pair) || pair.length !== 2 || !isDeltaScalar(pair[0]) || !isDeltaScalar(pair[1])) return null;
+        out[name] = [pair[0], pair[1]];
+    }
+    return out;
+}
+
+/** True when s parses as an ink save: an integer inkSaveVersion and a flows object or callstackThreads array. */
+function isInkSave(s) {
+    let o;
+    try { o = JSON.parse(s); } catch (e) { return false; }
+    if (!o || typeof o !== 'object' || Array.isArray(o)) return false;
+    if (!Number.isInteger(o.inkSaveVersion)) return false;
+    const flowsOk = o.flows && typeof o.flows === 'object' && !Array.isArray(o.flows);
+    return !!(flowsOk || Array.isArray(o.callstackThreads));
+}
+
+// Rest ids are module-wide, never per minigame instance: instance A's rest 3 and
+// instance B's rest 3 would otherwise collide, and revertToSettled would compare
+// against the wrong rest (BUILD_HANDOVER deviation 2).
+let restCounter = 0;
+
 class NPCConversationStateManager {
     constructor() {
         this.conversationStates = new Map(); // { npcId: { storyState, variables, ... } }
+        // The last settled s a sync was requested for, per NPC (one sync per new rest)
+        this._storySyncRequested = new Map();
+        // Story ids whose entry was left out of the export over a cap (logged once each)
+        this._storyCapLogged = new Set();
         console.log('🗂️ NPC Conversation State Manager initialized');
     }
 
@@ -96,6 +196,14 @@ class NPCConversationStateManager {
                 console.log(`💾 Saved variables only for ${npcId} (story ended - will restart fresh)`);
             }
 
+            // Carry the settled snapshot (and the variables, when this save produced none)
+            // over from the existing entry: a save must never wipe what the server is sent.
+            // seededFromSave is NOT carried: an in-session save replaces the seed
+            // (person-chat-seeded-restart.test.mjs; BUILD_HANDOVER deviation 1).
+            const existing = this.conversationStates.get(npcId);
+            if (existing?.settled) state.settled = existing.settled;
+            if (!state.variables && existing?.variables) state.variables = existing.variables;
+
             this.conversationStates.set(npcId, state);
             console.log(`✅ NPC state persisted for: ${npcId}`, {
                 timestamp: new Date(state.timestamp).toLocaleTimeString(),
@@ -139,6 +247,34 @@ class NPCConversationStateManager {
             // If we have saved story state, restore it completely (mid-conversation state)
             // NOTE: After LoadJson, global variables inside the story may be stale.
             // The caller should call syncGlobalVariablesToStory() after this returns.
+            // The first restore of a position seeded from the server (importNpcStoryStates):
+            // validated and probed on a throwaway Story before the real one is touched.
+            if (state.storyState && state.settledFromServer === true) {
+                const fault = this._seededStateFault(state, story);
+                if (fault) {
+                    console.warn(`⚠️ Saved story position for ${npcId} not used (${fault}); restoring its variables only`);
+                    this._dropSeededPosition(state);
+                } else {
+                    try {
+                        story.state.LoadJson(state.storyState);
+                    } catch (loadError) {
+                        // The probe passed but the real load threw: the story may be half
+                        // loaded, so the caller rebuilds it and restores again (variables only).
+                        console.warn(`⚠️ Saved story position for ${npcId} failed to load after the probe:`, loadError?.message);
+                        this._dropSeededPosition(state);
+                        return 'load-failed';
+                    }
+                    state.settledFromServer = false;
+                    const settled = state.settled;
+                    state.seededRestore = { k: settled?.k, c: settled?.c, x: settled?.x === true };
+                    // Undo the globals a click before the reload changed, so the replayed
+                    // click counts once (PLAN section 2 (a), "When to apply")
+                    this._applyDelta(settled?.d);
+                    console.log(`✅ Restored the saved story position for NPC: ${npcId}`);
+                    return true;
+                }
+            }
+
             if (state.storyState) {
                 story.state.LoadJson(state.storyState);
                 console.log(`✅ Restored full story state for NPC: ${npcId}`, {
@@ -158,7 +294,9 @@ class NPCConversationStateManager {
                         console.log(`⏭️ Skipping global variable in NPC restore: ${key} (will sync from gameState)`);
                         continue;
                     }
-                    this.setDeclaredVariable(story, key, value);
+                    // Typed: a saved value whose type no longer matches the declared
+                    // default (an int VAR that was a bool) keeps the new default
+                    this.setDeclaredVariable(story, key, value, { typeChecked: true });
                 }
                 console.log(`✅ Restored NPC-specific variables for NPC: ${npcId}`, {
                     savedAt: new Date(state.timestamp).toLocaleTimeString(),
@@ -310,10 +448,17 @@ class NPCConversationStateManager {
      * the Proxy they would either throw or overwrite a VariablesState internal.
      * @returns {boolean} True if the variable was set
      */
-    setDeclaredVariable(story, name, value) {
+    setDeclaredVariable(story, name, value, { typeChecked = false } = {}) {
         const vs = story?.variablesState;
         if (!vs?._defaultGlobalVariables?.has(name)) return false;
         try {
+            if (typeChecked) {
+                const current = vs.$(name);
+                if (typeof current !== typeof value || current === null || value === null) {
+                    console.warn(`⚠️ Saved ${name} has a different type from its declared default; kept the default`);
+                    return false;
+                }
+            }
             vs.$(name, value);
             return true;
         } catch (e) {
@@ -365,6 +510,370 @@ class NPCConversationStateManager {
         }
         if (applied) console.log(`🗂️ Applied ${applied} saved ink variable(s) to ${npcId}`);
         return applied;
+    }
+
+    // ============================================================
+    // PER-NPC STORY STATES (MI2 npcstate): the settled snapshot
+    // ============================================================
+    //
+    // The server only ever gets a settled snapshot of a person chat: a ToJson()
+    // taken when every tag of every step read has run and every line read is on
+    // screen. The person-chat minigame decides when that is and calls
+    // settleNPCState; in-memory storyState keeps its old meaning. The API is
+    // documented for the minigame in tmp/handover/mi2/npcstate/CLIENT_A.md.
+
+    /**
+     * A new rest id, unique across every minigame instance on the page. Take one
+     * at each choice rest and pass it to settleNPCState as meta.rest; keep the id
+     * of the rest a click was made from for revertToSettled.
+     * @returns {number}
+     */
+    nextRestId() {
+        restCounter += 1;
+        return restCounter;
+    }
+
+    /**
+     * Store a settled snapshot of an NPC's story: settled = { s, h, k, c, x, at, rest }.
+     * Clears the click delta `d` (the snapshot now holds those changes). With
+     * meta.sync, asks for a sync soon, but only when s differs from the last s a
+     * sync was asked for (one sync per new rest, none for a cleanup at the same rest).
+     * @param {string} npcId
+     * @param {Object} story - the live inkjs Story (story.__beHash set by InkEngine)
+     * @param {Object} [meta]
+     * @param {string} [meta.k] - npc.lastEnteredKnot
+     * @param {string} [meta.c] - npc.currentKnot (the export reads the live value anyway)
+     * @param {boolean} [meta.x] - closed by exit
+     * @param {number} [meta.rest] - the rest id (nextRestId) that produced it
+     * @param {boolean} [meta.sync] - request a sync (choice rests, exit, end, cleanup)
+     * @returns {Object|null} the settled snapshot, or null if the story could not be read
+     */
+    settleNPCState(npcId, story, meta = {}) {
+        if (!npcId || !story?.state) return null;
+        let s;
+        try {
+            s = story.state.ToJson();
+        } catch (e) {
+            console.warn(`⚠️ Could not settle ${npcId}'s story state:`, e.message);
+            return null;
+        }
+        const entry = this.conversationStates.get(npcId) ||
+            { timestamp: Date.now(), hasEnded: !!story.state.hasEnded };
+        const settled = {
+            s,
+            h: typeof story.__beHash === 'string' ? story.__beHash : null,
+            k: typeof meta.k === 'string' ? meta.k : undefined,
+            c: typeof meta.c === 'string' ? meta.c : undefined,
+            x: meta.x === true ? true : undefined,
+            at: Date.now(),
+            rest: Number.isInteger(meta.rest) ? meta.rest : null
+        };
+        // settled is replaced whole, so the click delta `d` starts empty again
+        entry.settled = settled;
+        // A fresh snapshot is not a server seed: the next restore is an in-memory one
+        entry.settledFromServer = false;
+        if (!this.conversationStates.has(npcId)) this.conversationStates.set(npcId, entry);
+        if (meta.sync && this._storySyncRequested.get(npcId) !== s) {
+            this._storySyncRequested.set(npcId, s);
+            try { window.stateSync?.requestSoon?.(); } catch (e) { /* the periodic sync sends it */ }
+        }
+        return settled;
+    }
+
+    /**
+     * After the person-chat cleanup save, when a pending reply with an unrun
+     * ending_check was dropped (PLAN section 2, revertToSettled; BUILD_HANDOVER
+     * deviation 3: it must run after the cleanup save, which would otherwise
+     * overwrite the reverted storyState).
+     * - settled.rest === clickRestId: copy settled.s into storyState and undo the
+     *   click's globals (`d`, no events).
+     * - no settled: delete storyState, so the reopen starts fresh.
+     * - settled from an older rest: do nothing (reverting would undo real progress).
+     * @param {string} npcId
+     * @param {number|null} clickRestId - the rest id the click was made from
+     * @returns {'reverted'|'cleared'|'kept'|'none'}
+     */
+    revertToSettled(npcId, clickRestId) {
+        const entry = this.conversationStates.get(npcId);
+        if (!entry) return 'none';
+        const settled = entry.settled;
+        if (!settled) {
+            delete entry.storyState;
+            console.log(`↩️ ${npcId}: no settled rest; the reopen starts fresh`);
+            return 'cleared';
+        }
+        if (settled.rest !== null && settled.rest === clickRestId) {
+            entry.storyState = settled.s;
+            this._applyDelta(settled.d);
+            console.log(`↩️ ${npcId}: reverted to the rest the click was made from`);
+            return 'reverted';
+        }
+        console.log(`↩️ ${npcId}: settled snapshot is from an older rest; not reverted`);
+        return 'kept';
+    }
+
+    /**
+     * The seeded-restore details for the minigame, once: { k, c, x } from the
+     * server's entry, set by the first restore of a seeded position (restoreNPCState
+     * returned true). Null otherwise. Reading it clears it.
+     * @param {string} npcId
+     * @returns {{k?: string, c?: string, x: boolean}|null}
+     */
+    consumeSeededRestore(npcId) {
+        const entry = this.conversationStates.get(npcId);
+        const info = entry?.seededRestore || null;
+        if (entry) delete entry.seededRestore;
+        return info;
+    }
+
+    /**
+     * Per-NPC settled story states for the server (state-sync.js npcStoryStates):
+     * { npcId: { s, h, k?, c?, x?, d?, at } }. Only NPCs with a settled snapshot,
+     * and only entries that pass the server's checks. `c` is read from
+     * window.npcManager.npcs at export time (read-only), so a mapping that moved the
+     * knot after the last settle still reaches the server. Over the count or total
+     * cap the oldest `at` are left out (state-sync then deletes them on the server).
+     * state-sync compares entries without `at`; the server orders evictions by it, and
+     * every key counts towards the caps (storedJsonBytes, the server's measure).
+     * @returns {Object}
+     */
+    exportNpcStoryStates() {
+        const candidates = [];
+        for (const [npcId, entry] of this.conversationStates) {
+            const settled = entry?.settled;
+            if (!settled || typeof settled.s !== 'string') continue;
+            if (typeof npcId !== 'string' || !NPC_STORY_ID.test(npcId)) continue;
+            if (typeof settled.h !== 'string' || !NPC_STORY_HASH.test(settled.h)) continue;
+            const out = { s: settled.s, h: settled.h };
+            if (typeof settled.k === 'string' && NPC_STORY_KNOT.test(settled.k)) out.k = settled.k;
+            const liveKnot = this._liveCurrentKnot(npcId);
+            const c = typeof liveKnot === 'string' ? liveKnot : settled.c;
+            if (typeof c === 'string' && NPC_STORY_KNOT.test(c)) out.c = c;
+            if (settled.x === true) out.x = true;
+            const d = this._exportableDelta(settled.d);
+            if (d) out.d = d;
+            out.at = Number.isFinite(settled.at) ? settled.at : 0;
+            const weight = storedJsonBytes(out);
+            if (weight > NPC_STORY_MAX_ENTRY_BYTES) {
+                this._logStoryCap(npcId, `is ${weight} bytes, over the ${NPC_STORY_MAX_ENTRY_BYTES}-byte entry cap`);
+                continue;
+            }
+            candidates.push({ npcId, out, weight });
+        }
+        // Newest first; keep within the count and total caps
+        candidates.sort((a, b) => b.out.at - a.out.at);
+        const result = {};
+        let total = 0;
+        let count = 0;
+        for (const { npcId, out, weight } of candidates) {
+            if (count >= NPC_STORY_MAX_ENTRIES || total + weight > NPC_STORY_MAX_TOTAL_BYTES) {
+                this._logStoryCap(npcId, 'left out over the total story-state cap (oldest first)');
+                continue;
+            }
+            result[npcId] = out;
+            total += weight;
+            count += 1;
+        }
+        return result;
+    }
+
+    /**
+     * Seed the server's saved story positions (bootstrap savedNpcStoryStates; game.js
+     * calls this after importNpcInkVariables). Entries are hostile input: each is
+     * checked like the server checks it, and a bad entry is skipped whole. A good one
+     * merges into the variables-only seed (keeping variables and seededFromSave), sets
+     * settled and storyState, and marks settledFromServer, so the first restore is
+     * validated and probed. In-session state wins, as importNpcInkVariables.
+     * @param {Object} saved - { npcId: { s, h, k?, c?, x?, d? } }
+     * @returns {number} how many entries were seeded
+     */
+    importNpcStoryStates(saved) {
+        if (!saved || typeof saved !== 'object' || Array.isArray(saved)) return 0;
+        let seeded = 0;
+        for (const npcId of Object.keys(saved)) {
+            if (!NPC_STORY_ID.test(npcId)) continue;
+            const raw = saved[npcId];
+            if (!raw || typeof raw !== 'object' || Array.isArray(raw)) continue;
+            const { s, h } = raw;
+            if (typeof s !== 'string' || utf8Bytes(s) > NPC_STORY_MAX_ENTRY_BYTES) continue;
+            if (typeof h !== 'string' || !NPC_STORY_HASH.test(h)) continue;
+            if (!isInkSave(s)) continue;
+            const d = cleanDelta(raw.d);
+            if (d === null) {
+                console.warn(`⚠️ Saved story state for ${npcId} has a malformed d; skipped`);
+                continue;
+            }
+            const existing = this.conversationStates.get(npcId);
+            if (existing && existing.seededFromSave !== true) continue;
+            const settled = {
+                s, h,
+                k: typeof raw.k === 'string' && NPC_STORY_KNOT.test(raw.k) ? raw.k : undefined,
+                c: typeof raw.c === 'string' && NPC_STORY_KNOT.test(raw.c) ? raw.c : undefined,
+                x: raw.x === true ? true : undefined,
+                at: typeof raw.at === 'number' && Number.isFinite(raw.at) && Math.abs(raw.at) <= Number.MAX_SAFE_INTEGER ? raw.at : 0,
+                rest: null
+            };
+            if (Object.keys(d).length > 0) settled.d = d;
+            const entry = existing || { timestamp: 0, seededFromSave: true };
+            entry.hasEnded = false;
+            entry.settled = settled;
+            entry.storyState = s;
+            entry.settledFromServer = true;
+            this.conversationStates.set(npcId, entry);
+            // What the server holds already: no sync needed until the next new rest
+            this._storySyncRequested.set(npcId, s);
+            seeded += 1;
+        }
+        console.log(`🗂️ Seeded saved story positions for ${seeded} NPC(s)`);
+        return seeded;
+    }
+
+    /** Why a seeded position cannot be loaded into `story`, or null if it can (probe included). */
+    _seededStateFault(state, story) {
+        const s = state.storyState;
+        if (typeof s !== 'string' || !isInkSave(s)) return 'not an ink save';
+        const h = state.settled?.h;
+        if (typeof h !== 'string' || !story.__beHash || h !== story.__beHash) return 'story hash differs';
+        const source = story.__beSource;
+        const StoryClass = story.constructor;
+        if (typeof source !== 'string' || typeof StoryClass !== 'function') return 'no story source to probe';
+        try {
+            const probe = new StoryClass(source);
+            probe.allowExternalFunctionFallbacks = true;
+            probe.state.LoadJson(s);
+        } catch (e) {
+            return `probe failed: ${e?.message}`;
+        }
+        return null;
+    }
+
+    /** Forget a seeded position that cannot be used: the NPC falls back to its variables. */
+    _dropSeededPosition(state) {
+        delete state.storyState;
+        delete state.settled;
+        delete state.seededRestore;
+        state.settledFromServer = false;
+    }
+
+    /** npc.currentKnot from the NPC manager, read-only; undefined when unknown. */
+    _liveCurrentKnot(npcId) {
+        try {
+            const npcs = window.npcManager?.npcs;
+            const npc = typeof npcs?.get === 'function' ? npcs.get(npcId) : undefined;
+            return npc?.currentKnot;
+        } catch (e) {
+            return undefined;
+        }
+    }
+
+    _logStoryCap(npcId, why) {
+        if (this._storyCapLogged.has(npcId)) return;
+        this._storyCapLogged.add(npcId);
+        console.warn(`⚠️ Story state for ${npcId} not sent: ${why}`);
+    }
+
+    /**
+     * A global `d` may name: declared in the scenario's globalVariables (the server
+     * knows nothing else; a bare global_ prefix is not enough) and not read-only.
+     */
+    _isDeltaGlobal(name) {
+        if (!isDeltaName(name)) return false;
+        if (this.isReadOnlyGlobal(name)) return false;
+        if (this.declaredGlobalNames) return this.declaredGlobalNames.has(name);
+        const scenarioGlobals = window.gameScenario?.globalVariables;
+        return !!scenarioGlobals && typeof scenarioGlobals === 'object' &&
+            Object.prototype.hasOwnProperty.call(scenarioGlobals, name);
+    }
+
+    /** `d` as the server accepts it (a plain object), or null when empty. */
+    _exportableDelta(d) {
+        if (!d || typeof d !== 'object') return null;
+        const out = {};
+        let n = 0;
+        for (const name of Object.keys(d)) {
+            if (n >= NPC_STORY_MAX_DELTA_NAMES) break;
+            if (!this._isDeltaGlobal(name)) continue;
+            const pair = d[name];
+            if (!Array.isArray(pair) || pair.length !== 2 || !isDeltaScalar(pair[0]) || !isDeltaScalar(pair[1])) continue;
+            out[name] = [pair[0], pair[1]];
+            n += 1;
+        }
+        return n > 0 ? out : null;
+    }
+
+    /**
+     * Apply a click delta: for each [before, after], take the click's change back.
+     * Numbers revert by difference (current - (after - before)), so a change another
+     * writer made between the click and this reopen is kept and the replayed click
+     * counts once. Other values are written back only while gameState still holds
+     * `after`; one that has moved since is left alone. No
+     * global_variable_changed event (it would drive mappings, timers and objectives
+     * with the old value); the replayed click emits normally. Written into gameState,
+     * and into every cached story with its observer held off, then a sync is asked
+     * for. Inline rather than global-writer.js's writeGlobal so this module keeps no
+     * imports; the effect is writeGlobal with deferEmit and the events dropped.
+     * @returns {number} how many names were written
+     */
+    _applyDelta(d) {
+        const globals = window.gameState?.globalVariables;
+        if (!d || typeof d !== 'object' || !globals) return 0;
+        let written = 0;
+        for (const name of Object.keys(d)) {
+            if (!this._isDeltaGlobal(name)) continue;
+            const pair = d[name];
+            if (!Array.isArray(pair) || pair.length !== 2 || !isDeltaScalar(pair[0]) || !isDeltaScalar(pair[1])) continue;
+            const [before, after] = pair;
+            if (!Object.prototype.hasOwnProperty.call(globals, name)) continue;
+            const current = globals[name];
+            let value;
+            if (current === after) {
+                value = before;
+            } else if (typeof before === 'number' && typeof after === 'number' && typeof current === 'number') {
+                value = current - (after - before);
+                if (!Number.isFinite(value)) continue;
+            } else {
+                continue;
+            }
+            if (value === current) continue;
+            globals[name] = value;
+            this.broadcastGlobalVariableChange(name, value, null);
+            written += 1;
+        }
+        if (written) {
+            console.log(`↩️ Undid ${written} global change(s) from a click before the reload`);
+            try { window.stateSync?.requestSoon?.(); } catch (e) { /* the periodic sync sends it */ }
+        }
+        return written;
+    }
+
+    /**
+     * Record a shared-global change in the NPC's click delta (PLAN section 2 (a)).
+     * Called by the observer before gameState is written, while a settled snapshot
+     * exists: [first before, latest after]; a name back at its first value is dropped.
+     * Only the person chat's own story counts (story.__beSettles, set by the
+     * minigame): a bark, phone chat or mail story keyed on the same NPC id is not
+     * replayed by the reopen, so reverting its change would lose it.
+     * @param {Object} [story] - the story whose observer saw the change
+     */
+    _recordDelta(npcId, name, oldValue, newValue, story) {
+        if (story?.__beSettles !== true) return;
+        const settled = this.conversationStates.get(npcId)?.settled;
+        if (!settled) return;
+        if (!this._isDeltaGlobal(name)) return;
+        if (!isDeltaScalar(newValue)) return;
+        if (!settled.d) settled.d = Object.create(null);
+        const d = settled.d;
+        if (Object.hasOwn(d, name)) {
+            d[name][1] = newValue;
+        } else {
+            if (!isDeltaScalar(oldValue)) return;
+            if (Object.keys(d).length >= NPC_STORY_MAX_DELTA_NAMES) {
+                console.warn(`⚠️ ${npcId}: click delta full; ${name} not recorded`);
+                return;
+            }
+            d[name] = [oldValue, newValue];
+        }
+        if (d[name][0] === newValue) delete d[name];
     }
 
     /**
@@ -618,6 +1127,9 @@ class NPCConversationStateManager {
 
                 story.__beChangedGlobals.add(variableName);
                 console.log(`🌐 Global variable changed: ${variableName} = ${newValue} (from ${npcId})`);
+
+                // The click delta `d`: the old value is read here, before the write below
+                this._recordDelta(npcId, variableName, window.gameState.globalVariables[variableName], unwrappedValue, story);
 
                 // Update window.gameState
                 window.gameState.globalVariables[variableName] = unwrappedValue;

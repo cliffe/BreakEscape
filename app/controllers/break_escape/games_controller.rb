@@ -434,6 +434,12 @@ module BreakEscape
           filtered['savedNpcInkVariables'] = @game.player_state['npcInkVariables']
         end
 
+        # Each person-chat NPC's whole ink state (npcStoryStates, MI2), so a reload resumes where
+        # the conversation was settled instead of from the start knot.
+        if @game.player_state['npcStoryStates'].present?
+          filtered['savedNpcStoryStates'] = @game.player_state['npcStoryStates']
+        end
+
         # onceOnly / maxTriggers eventMapping handlers that already fired, so
         # one-shot cutscenes and messages don't replay after a reload.
         if @game.player_state['triggeredEvents'].present?
@@ -1059,6 +1065,7 @@ module BreakEscape
         body[:notSaved] = @not_saved if @not_saved.any?
         body[:mailTrimmed] = @mail_trimmed if @mail_trimmed.present?
         add_phone_delta_answer_fields(body)
+        add_npc_story_answer_fields(body)
         add_capture_answer_fields(body)
         body[:endedRelayPcIds] = @ended_relay_pc_ids if @ended_relay_pc_ids.present?
         # Globals and tasks a server credit wrote during this sync (a viaPass tailgate)
@@ -1073,6 +1080,7 @@ module BreakEscape
         body[:notSaved] = @not_saved if @not_saved.any?
         body[:mailTrimmed] = @mail_trimmed if @mail_trimmed.present?
         add_phone_delta_answer_fields(body)
+        add_npc_story_answer_fields(body)
         add_capture_answer_fields(body)
         body[:endedRelayPcIds] = @ended_relay_pc_ids if @ended_relay_pc_ids.present?
         # Globals and tasks a server credit wrote during this sync (a viaPass tailgate)
@@ -3342,6 +3350,13 @@ module BreakEscape
       body[:phoneResync] = @phone_resync if @phone_resync.present?
     end
 
+    # npcStoryRefused: the ids of npcStoryStates entries this request refused (each passed the id
+    # check; at most 100): a bad entry, an id that is no scenario NPC, or one the caps dropped as the
+    # oldest. Nothing of such an entry is kept. Omitted when empty.
+    def add_npc_story_answer_fields(body)
+      body[:npcStoryRefused] = @npc_story_refused if @npc_story_refused.present?
+    end
+
     # A stale clientTs this much older than the stored one is accepted and
     # resets it. Wall-clock time is enough because a reload happens on one
     # machine, but a clock set back during a reload would otherwise make every
@@ -3361,7 +3376,7 @@ module BreakEscape
     # Last-write-wins sections the ring records per key (the string is the claim
     # key). mailState and notes are keyed too but derive their claim key
     # specially, so they are handled on their own below.
-    RING_KEYED_SECTIONS = %w[globalVariables npcInkVariables npcVisibility npcHostility phoneState].freeze
+    RING_KEYED_SECTIONS = %w[globalVariables npcInkVariables npcVisibility npcHostility phoneState npcStoryStates].freeze
     # Sections the server replaces whole (replace_timed_messages!,
     # merge_player_health!): recorded as a whole-section claim ("true"), never per
     # key, so a stale-but-recent request is skipped for them rather than handed a
@@ -3470,9 +3485,14 @@ module BreakEscape
     def ring_before_snapshot
       ps = @game.player_state
       snap = {}
-      (RING_KEYED_SECTIONS + RING_WHOLE_SECTIONS + %w[notes]).each do |section|
+      (RING_KEYED_SECTIONS - %w[npcStoryStates] + RING_WHOLE_SECTIONS + %w[notes]).each do |section|
         snap[section] = ps[section].deep_dup
       end
+      # npcStoryStates holds up to 256 KB of ink saves. merge_npc_story_states! builds a new
+      # section Hash and replaces each entry whole, never editing a stored entry in place, so a
+      # shallow copy keeps every before-value intact and changed_hash_keys still sees each
+      # replaced, deleted, orphan-dropped or cap-dropped id. Unchanged entries compare by identity.
+      snap['npcStoryStates'] = ps['npcStoryStates'].dup
       # mailState is capped at 1 MB, so a whole-section deep_dup here is the most
       # expensive part of the snapshot (about 5.7 ms at the cap on Ruby 2.7.8). The
       # mail diff (changed_mail_keys) only reads the request's own incoming claim
@@ -3684,6 +3704,11 @@ module BreakEscape
       if params[:npcInkVariables].respond_to?(:to_unsafe_h)
         ink = ring_filter_section('npcInkVariables', params[:npcInkVariables].to_unsafe_h, skip)
         @game.merge_npc_ink_variables!(ink) if ink
+      end
+
+      if params[:npcStoryStates].respond_to?(:to_unsafe_h)
+        story = ring_filter_section('npcStoryStates', params[:npcStoryStates].to_unsafe_h, skip)
+        @npc_story_refused = @game.merge_npc_story_states!(story) if story
       end
 
       if params[:timedMessages].respond_to?(:to_unsafe_h) && !ring_whole_claimed?('timedMessages', skip)
