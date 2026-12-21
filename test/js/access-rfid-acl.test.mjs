@@ -709,12 +709,11 @@ const SCOPE_ANSWERS = {
     'a thrown 403 off': [() => forbidden({ error: 'x', reason: 'off' }), 'This PC is off.'],
     'a thrown 403 not_responding': [() => forbidden({ error: 'x', reason: 'not_responding' }), 'This PC is not responding.'],
     'a thrown 403 expired': [() => forbidden({ reason: 'expired', message: 'Dana sign-in has expired.' }), 'Dana sign-in has expired.'],
-    'a success:false body off': [() => ({ success: false, reason: 'off' }), 'This PC is off.'],
-    'a success:false body unreachable': [() => ({ success: false, reason: 'unreachable' }), "This PC can't be reached."]
+    'a thrown 403 unreachable': [() => forbidden({ reason: 'unreachable' }), "This PC can't be reached."]
 };
+// The server answers scope reasons and room_not_reachable as a 403, which ApiClient.post throws
 const NOT_REACHABLE_ANSWERS = {
-    'a thrown 403': () => forbidden({ success: false, reason: 'room_not_reachable', retryable: true }),
-    'a success:false body': () => ({ success: false, reason: 'room_not_reachable' })
+    'a thrown 403': () => forbidden({ success: false, reason: 'room_not_reachable', retryable: true })
 };
 const noCardRefusal = () => {
     assert.equal(globalThis.__unlockedDoors.length, 0);
@@ -800,7 +799,7 @@ test('door: a plain card refusal still buzzes, reports wrong_card and opens the 
 test('copier: a scope refusal or room_not_reachable shows a notice, no buzz, no failure, no event', async () => {
     const cases = [
         [forbidden({ reason: 'off' }), 'This PC is off.'],
-        [{ success: false, reason: 'expired', message: 'Dana sign-in has expired.' }, 'Dana sign-in has expired.'],
+        [forbidden({ reason: 'expired', message: 'Dana sign-in has expired.' }), 'Dana sign-in has expired.'],
         [forbidden({ reason: 'room_not_reachable', retryable: true }), 'Nothing happens. Try again.']
     ];
     for (const [answer, line] of cases) {
@@ -840,4 +839,111 @@ test('copier: a scope refusal or room_not_reachable shows a notice, no buzz, no 
     assert.ok(globalThis.__sounds.includes('reject'));
     assert.equal(events.find(([n]) => n === 'card_emulated')[1].success, false);
     m.cleanup();
+});
+
+test('requestRfidAccessUnlock: a success:false body keeps its old outcome (the server never sends this shape)', async () => {
+    reset({ answer: { success: false, reason: 'off' } });
+    assert.equal((await requestRfidAccessUnlock(door({}), 'door', ['X'])).outcome, 'denied');
+    reset({ answer: { success: false, reason: 'room_not_reachable' } });
+    assert.equal((await requestRfidAccessUnlock(door({}), 'door', ['X'])).outcome, 'denied');
+});
+
+test('door: a lone keycard (no copier) and room_not_reachable says "Nothing happens. Try again."', async () => {
+    reset({ items: [keycard({ card_id: 'VISITOR-07' })], answer: forbidden({ reason: 'room_not_reachable', retryable: true }) });
+    handleUnlock(door({ access: FINANCE }), 'door');
+    await settle();
+    noCardRefusal();
+    assert.equal(alerts[0][0], 'Nothing happens. Try again.');
+    assert.equal(unlockCalls.length, 1, 'no re-post for a door');
+});
+
+// The server answers these reasons only for an object (type 'object'), so this is the live route
+const objectCases = {
+    'a scope refusal': [forbidden({ reason: 'off' }), 'This PC is off.'],
+    'room_not_reachable': [forbidden({ reason: 'room_not_reachable', retryable: true }), 'Nothing happens. Try again.']
+};
+for (const [label, [answer, line]] of Object.entries(objectCases)) {
+    test(`object: ${label} through handleUnlock(obj, 'object') says its line, no buzz, no copier`, async () => {
+        reset({ items: [keycard({ card_id: 'VISITOR-07' }), cloner([{ card_id: 'DANA-1' }])], answer });
+        const cabinet = object({ access: FINANCE, requires: '' });
+        handleUnlock(cabinet, 'object');
+        await settle();
+        noCardRefusal();
+        assert.equal(alerts[0][0], line);
+        assert.equal(cabinet.scenarioData.locked, true, 'stays locked');
+        assert.deepEqual(unlockCalls[0].slice(0, 2), ['object', 'finance_cabinet']);
+        assert.deepEqual(unlockCalls[0][4], { card_ids: ['VISITOR-07'] });
+    });
+}
+
+test('object: an honest player one sync behind gets the silent re-post and the door opens on it', async () => {
+    let n = 0;
+    reset({ items: [keycard({ card_id: 'DANA-1' })], answer: () => {
+        if (++n === 1) return forbidden({ reason: 'room_not_reachable', retryable: true });
+        return { success: true, type: 'object' };
+    } });
+    const cabinet = object({ access: FINANCE, requires: '' });
+    handleUnlock(cabinet, 'object');
+    await settle();
+    assert.equal(unlockCalls.length, 2, 'one re-post');
+    assert.deepEqual(unlockCalls[1][4], { card_ids: ['DANA-1'] }, 'with the same card_ids');
+    assert.equal(cabinet.scenarioData.locked, false);
+    assert.ok(!alerts.some(a => a[1] === 'warning'), 'no refusal line');
+});
+
+test('copier: a held keycard tapped at the reader, then a scope refusal: a notice, back to the tap screen', async () => {
+    reset({ items: [keycard({ card_id: 'VISITOR-07' }), cloner([{ card_id: 'DANA-1' }])], answer: refusal({ success: false }) });
+    handleUnlock(door({ access: FINANCE }), 'door');
+    await settle();
+    assert.equal(rfidStarts.length, 1);
+    nextAnswer = forbidden({ reason: 'off' });
+    const { m } = await realCopier(rfidStarts[0][2]);
+    const shown = [], tones = [], failures = [], backs = [];
+    m.ui.showError = (title, detail, tone) => { shown.push([title, detail]); tones.push(tone); };
+    m.ui.showTapInterface = () => backs.push('tap');
+    m.animations.showTapFailure = () => failures.push('tap');
+    m._showDenial = (message, back, reason, detail, tone) => { m.ui.showError(message, detail, tone); assert.equal(reason, null); back(); };
+    window.playUISound = (n) => globalThis.__sounds.push(n);
+    globalThis.__sounds.length = 0;
+    events.length = 0;
+    m.handleCardTap(keycard({ card_id: 'VISITOR-07', name: 'Visitor card' }));
+    await settle();
+    assert.deepEqual(shown, [['This PC is off.', undefined]]);
+    assert.deepEqual(tones, ['notice']);
+    assert.deepEqual(backs, ['tap'], 'back to the tap screen');
+    assert.deepEqual(failures, []);
+    assert.ok(!globalThis.__sounds.includes('reject'));
+    assert.deepEqual(events, [], 'no card_emulated, no wrong_card');
+    m.cleanup();
+});
+
+// ── direct keycard and post-copier refusals (rfidRefused) ──────────────────────────────
+test('direct keycard: a scope refusal gives its line with no buzz and no door_unlock_failed', async () => {
+    reset({ items: [keycard({ card_id: 'VISITOR-07' })], answer: forbidden({ reason: 'not_responding' }) });
+    handleUnlock(door({ requires: ['VISITOR-07'] }), 'door');
+    await settle();
+    assert.ok(!globalThis.__sounds.includes('reject'), 'no reject buzz');
+    assert.ok(!events.some(([n]) => n.startsWith('door_unlock_failed')));
+    assert.equal(alerts.at(-1)[0], 'This PC is not responding.');
+    assert.equal(alerts.at(-1)[1], 'warning');
+});
+
+test('direct keycard: room_not_reachable says "Nothing happens. Try again." with no buzz and no event', async () => {
+    reset({ items: [keycard({ card_id: 'VISITOR-07' })], answer: forbidden({ reason: 'room_not_reachable' }) });
+    handleUnlock(door({ requires: ['VISITOR-07'] }), 'door');
+    await settle();
+    assert.ok(!globalThis.__sounds.includes('reject'));
+    assert.ok(!events.some(([n]) => n.startsWith('door_unlock_failed')));
+    assert.equal(alerts.at(-1)[0], 'Nothing happens. Try again.');
+    assert.equal(alerts.at(-1)[1], 'warning');
+    assert.equal(alerts.at(-1)[2], '');
+});
+
+test('direct keycard: a plain wrong card still buzzes and reports wrong_card', async () => {
+    reset({ items: [keycard({ card_id: 'VISITOR-07' })], answer: refusal({ success: false }) });
+    handleUnlock(door({ requires: ['VISITOR-07'] }), 'door');
+    await settle();
+    assert.ok(globalThis.__sounds.includes('reject'));
+    assert.equal(alerts.at(-1)[0], 'Access denied');
+    assert.equal(events.filter(([n]) => n === 'door_unlock_failed')[0][1].reason, 'wrong_card');
 });

@@ -18,7 +18,7 @@ import { appendLockedHint, appendRfidReaderCue, rfidReaderCueDuration, lockedHin
 import { startFingerprintReader } from '../minigames/biometrics/fingerprint-reader-minigame.js';
 import { applyBlePairEffects } from '../minigames/ble-scanner/ble-scanner-minigame.js';
 import { catchLockpickInView, anyKeyMightFitLock, lockKeyPinsOf } from './lockpick-catch.js';
-import { unlockWithRouteRoomRetry, lockScopeRefusalLine, lockScopeRefusal } from '../utils/lock-scope-refusal.js';
+import { unlockWithRouteRoomRetry, lockScopeRefusalLine, lockScopeRefusal, SECOND_STEP_CANCELLED } from '../utils/lock-scope-refusal.js';
 import { afterContainerUnlock } from '../utils/dispense-on-unlock.js';
 import { remoteOffMessage, notRespondingMessage, unreachableMessage } from '../utils/remote-host-text.js';
 
@@ -137,8 +137,10 @@ function readerRefusalAlert(serverResponse, lockable, { line, title, networkLine
         return;
     }
     const scopeLine = lockScopeRefusalLine(serverResponse.error);
-    const text = scopeLine || line;
-    window.gameAlert(appendLockedHint(text, lockable), scopeLine ? 'warning' : 'error', scopeLine ? '' : title, lockedHintDuration(lockable, scopeLine ? 3000 : 4000, text));
+    // A room not reached yet is not the card either: the same plain line as refusedAttemptAlert
+    const notReached = !scopeLine && serverResponse.reason === 'room_not_reachable';
+    const text = scopeLine || (notReached ? 'Nothing happens. Try again.' : line);
+    window.gameAlert(appendLockedHint(text, lockable), scopeLine || notReached ? 'warning' : 'error', scopeLine || notReached ? '' : title, lockedHintDuration(lockable, scopeLine || notReached ? 3000 : 4000, text));
 }
 
 // A refusal of the card or device itself: the server answered, and not with a scope reason (a
@@ -302,10 +304,12 @@ export function heldRfidCardIds({ copies = true } = {}) {
 // A refusal that is not the card: a scope refusal (switched-off, expired or unreachable lock) gives
 // { outcome: 'scope', line }, a room not reached yet gives { outcome: 'not_reachable' }. null for
 // anything else (a wrong card is the player's, and stays 'denied').
-function accessRefusalNotCard(error, body) {
-    const line = error ? lockScopeRefusalLine(error) : null;
+function accessRefusalNotCard(error) {
+    // A cancelled second step is its own outcome; check before the line helper, which gives lockStep's feedback
+    if (lockScopeRefusal(error) === SECOND_STEP_CANCELLED) return null;
+    const line = lockScopeRefusalLine(error);
     if (line) return { outcome: 'scope', line };
-    if (body && body.reason === 'room_not_reachable') return { outcome: 'not_reachable' };
+    if (error?.body?.reason === 'room_not_reachable') return { outcome: 'not_reachable' };
     return null;
 }
 
@@ -334,19 +338,17 @@ export async function requestRfidAccessUnlock(lockable, type, cardIds) {
         try { await pendingRecord; } catch (e) { /* the record's own failure is logged there */ }
     }
     try {
-        const response = await apiClient.unlock(type, unlockTargetId(lockable, type), null, 'rfid',
+        // The shared post: an honest player one sync behind gets the silent re-post
+        const response = await unlockWithRouteRoomRetry(type, unlockTargetId(lockable, type), null, 'rfid',
             { card_ids: cardIds });
         if (response && response.success) return { outcome: 'unlocked', response };
-        // A refusal body carries the same reason a thrown 403 does
-        const notCard = accessRefusalNotCard(response ? { status: 403, body: response } : null, response);
-        if (notCard) return { ...notCard, response };
         return { outcome: response && response.reason === 'uid_only' ? 'uid_only' : 'denied', response };
     } catch (error) {
         // S8c: a cancelled second step is neither a uid_only nor a denied card
         if (isSecondStepCancel(error)) return { outcome: 'second_step_cancelled', response: error.body || null };
         if (error && error.status) {
             const body = error.body || {};
-            const notCard = accessRefusalNotCard(error, body);
+            const notCard = accessRefusalNotCard(error);
             if (notCard) return { ...notCard, response: body };
             return { outcome: body.reason === 'uid_only' ? 'uid_only' : 'denied', response: body };
         }
@@ -1855,7 +1857,7 @@ export function handleUnlock(lockable, type, opts = {}) {
             // reader buzzes, one plain line, door_unlock_failed. No release sound, no "Access Granted".
             const rfidRefused = (serverResponse) => {
                 const realRefusal = isCardOrDeviceRefusal(serverResponse);
-                if (serverResponse && !serverResponse.networkError && serverResponse.reason !== 'room_not_reachable') playUISound('reject'); // a "no" cue; a route not reached yet is not one
+                if (realRefusal) playUISound('reject'); // a "no" cue; a scope refusal or a route not reached yet is not one
                 readerRefusalAlert(serverResponse, lockable, {
                     line: serverResponse?.reason === 'uid_only' ? 'Reader requires full authentication' : 'Access denied',
                     title: doorRefusalTitle(lockable, 'Access Denied')
