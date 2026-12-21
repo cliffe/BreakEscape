@@ -59,7 +59,8 @@ export function keptDamageLineFor(behaviors, sys, nameOf) {
     if (authored) return authored;
     const rawName = typeof nameOf === 'function' ? nameOf(npcId) : '';
     const name = typeof rawName === 'string' ? rawName.trim() : '';
-    // npcManager fills a missing displayName with the id: a raw id is no name.
+    // npcManager fills a missing displayName with the id: a raw id is no name. An NPC whose
+    // displayName is its id on purpose gets no fallback either; it can author keptDamageLine.
     if (name && name !== npcId) return `${name} is still hurt.`;
   }
   return '';
