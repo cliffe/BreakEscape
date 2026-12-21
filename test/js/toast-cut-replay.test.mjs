@@ -1,7 +1,7 @@
 // A done-toast cut by a pickup toast is never cut before its read time, and a cut one is shown again
 // straight after the toast that cut it, or not at all (PX m09 playtest: toasts painted 0.1 to 0.4 s,
 // then replayed 2 to 47 s later). Real notifications.js in jsdom, the objectives manager under test.
-// OBJ_MANAGER_SRC points the manager at another copy (main's, to prove these fail there).
+// OBJ_MANAGER_SRC and NOTIF_SRC point at other copies (main's, to prove these fail there).
 // Run with: node test/js/toast-cut-replay.test.mjs
 import test, { mock } from 'node:test';
 import { shimAim } from './helpers/aim-shim.mjs';
@@ -21,7 +21,7 @@ const dataUrl = (s) => 'data:text/javascript;base64,' + Buffer.from(s).toString(
 
 globalThis.window = new JSDOM('<!doctype html><body><div id="notification-container"></div></body>').window;
 globalThis.document = window.document;
-const N = await import(dataUrl(readFileSync(join(js, 'systems/notifications.js'), 'utf8')
+const N = await import(dataUrl(readFileSync(process.env.NOTIF_SRC || join(js, 'systems/notifications.js'), 'utf8')
     .split("'../utils/display-dashes.js'").join(`'${dataUrl('export const displayDashes = (s) => s;')}'`)
     .split("'../ui/modal-stack.js'").join(`'${dataUrl('export const registerModal = () => () => {};')}'`)
     .split("'../utils/overlay-open.js'").join(`'${dataUrl('export const fullScreenPanelOpen = () => false;')}'`)));
@@ -145,4 +145,103 @@ test('(d) #491: a holding clock still holds task toasts and releases them when i
     run(1500);
     assert.equal(raised.length, 1);
     assert.equal(raised[0].message, '✓ Held');
+}));
+
+const order = () => raised.map((r) => r.message);
+
+test('(e) a two-entry pickup wave cutting an unkept toast: the replay comes after the whole wave', withTimers(() => {
+    const m = new ObjectivesManager({ on() {}, emit() {} });
+    toast(m, '✓ Unkept A');
+    run(400);
+    m._pickupToastWave = true; m._pickupWaveId = 1;
+    toast(m, '✓ Wave task', { kind: 'task', id: 'wt', playerAction: true });
+    toast(m, '✓ Wave aim', { kind: 'aim', id: 'wa', playerAction: true });
+    m._pickupToastWave = false;
+    run(SLOT_MS * 8);
+    assert.deepEqual(order(), ['✓ Unkept A', '✓ Wave task', '✓ Wave aim', '✓ Unkept A']);
+}));
+
+test('(f) a clock starting between the cut being scheduled and run holds it: no cut, no late replay', withTimers(() => {
+    const m = new ObjectivesManager({ on() {}, emit() {} });
+    const clock = { running: false };
+    window.scenarioTimerUI = { hasToastHoldingClock: () => clock.running };
+    toast(m, '✓ Unkept B');
+    run(400);
+    toast(m, '✓ Pickup task', { kind: 'task', id: 'pt', playerAction: true });
+    run(200);
+    clock.running = true;
+    run(20000);
+    assert.deepEqual(order(), ['✓ Unkept B'], 'B was not cut and the held task waits');
+    assert.equal((m._doneToasts.replays || []).length, 0, 'nothing queued as a replay');
+    clock.running = false; m.onToastClockEnd();
+    run(SLOT_MS * 3);
+    assert.deepEqual(order(), ['✓ Unkept B', '✓ Pickup task']);
+}));
+
+test('(f2) a replay waiting while a clock holds the queue is flushed, not stuck behind the hold', withTimers(() => {
+    const m = new ObjectivesManager({ on() {}, emit() {} });
+    const clock = { running: true };
+    window.scenarioTimerUI = { hasToastHoldingClock: () => clock.running };
+    toast(m, '✓ Held task');
+    run(1200);
+    m._doneToasts.replays.push({ replay: true, show: () => window.gameAlert('✓ Replayed', 'success', 'Task Complete', 5000, { overEpisode: true }),
+        playerAction: false, wave: 0, kind: 'task', id: null, text: '✓ Replayed', title: 'Task Complete', staleIf: null });
+    run(1500);
+    assert.deepEqual(order(), ['✓ Replayed'], 'the replay shows while the held task still waits');
+    clock.running = false; m.onToastClockEnd();
+    run(SLOT_MS * 2);
+    assert.deepEqual(order(), ['✓ Replayed', '✓ Held task']);
+}));
+
+test('(g) a toast that waited for a free place is cut after its read time from its own paint', withTimers(() => {
+    const m = new ObjectivesManager({ on() {}, emit() {} });
+    window.gameAlert('Picked up X', 'info', '', 5000, {});
+    window.gameAlert('Picked up Y', 'info', '', 5000, {});
+    raised.length = 0;
+    run(400);
+    toast(m, '✓ Waits for place');
+    run(100);
+    pickup(m, '✓ Pickup');
+    const t0 = Date.now();
+    let pickAt = null;
+    for (let t = 0; t < 12000; t += 25) { mock.timers.tick(25); if (!pickAt && raised.some((r) => r.message === '✓ Pickup')) pickAt = Date.now() - t0; }
+    const waited = raised.find((r) => r.message === '✓ Waits for place');
+    const el = elementOf(waited.handle);
+    assert.ok(el, 'the handle is linked to the toast that finally painted');
+    assert.ok(pickAt != null && pickAt < SLOT_MS + MIN_READ_MS * 2, `the pickup toast came after ${pickAt} ms`);
+}));
+
+test('(h) a second pickup wave does not jump a replay already waiting', withTimers(() => {
+    const m = new ObjectivesManager({ on() {}, emit() {} });
+    toast(m, '✓ Unkept C');
+    run(400);
+    pickup(m, '✓ Pickup 1');
+    run(1800 + 400);   // Pickup 1 is on screen, the replay of C waits behind it
+    m._pickupWaveId = 2;
+    pickup(m, '✓ Pickup 2');
+    run(SLOT_MS * 6);
+    assert.equal(shownCount('✓ Unkept C'), 2, 'cut once, replayed once');
+    assert.deepEqual(order().slice(0, 4), ['✓ Unkept C', '✓ Pickup 1', '✓ Unkept C', '✓ Pickup 2']);
+}));
+
+test('(i) a toast the player hovers is not cut before its slot ends', withTimers(() => {
+    const m = new ObjectivesManager({ on() {}, emit() {} });
+    toast(m, '✓ Hovered');
+    run(400);
+    const el = elementOf(raised[0].handle);
+    el._hoverHeld = true;
+    pickup(m, '✓ Pickup');
+    run(3000);
+    assert.deepEqual(order(), ['✓ Hovered'], 'still up at 3.4 s');
+    run(SLOT_MS);
+    assert.ok(order().includes('✓ Pickup'), 'the slot deadline ends the hold');
+}));
+
+test('(j) reset() clears the done-toast timer and queue', withTimers(() => {
+    const m = new ObjectivesManager({ on() {}, emit() {} });
+    toast(m, '✓ One');
+    toast(m, '✓ Two');
+    m.reset();
+    run(SLOT_MS * 3);
+    assert.deepEqual(order(), ['✓ One'], 'the waiting toast did not show after the reset');
 }));

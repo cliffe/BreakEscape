@@ -2804,7 +2804,13 @@ export class ObjectivesManager {
     if (!q) return;
     if (q.timer) { clearTimeout(q.timer); q.timer = null; }
     q.polling = false;
-    if (ObjectivesManager.prototype._holdForClock.call(this, q)) return;
+    if (ObjectivesManager.prototype._holdForClock.call(this, q)) {
+      // Replays are exempt from the hold: a cut toast that has not come back yet shows now
+      ObjectivesManager.prototype._flushReplaysAfterWave.call(this, null);
+      if (q.waiting[0]?.replay !== true) return;
+      if (q.timer) { clearTimeout(q.timer); q.timer = null; }
+      q.polling = false;
+    }
     const entry = q.waiting.shift();
     if (!entry) {
       q.busy = false; q.current = null; q.el = null;
@@ -2819,7 +2825,10 @@ export class ObjectivesManager {
     const gap = ObjectivesManager.prototype._doneToastGap.call(this);
     q.timer = setTimeout(() => ObjectivesManager.prototype._pumpDoneToasts.call(this), gap);   // the override is for tests
     q.timer?.unref?.();
-    ObjectivesManager.prototype._flushReplaysAfterWave.call(this, q.current?.wave);
+    // The cutter's wave. A replay on screen has none: it was placed ahead of the wave that cut, so
+    // replays from the same cut go behind that pickup wave (the first one waiting) too.
+    const cutterWave = q.current?.replay === true ? q.waiting.find((e) => e.playerAction)?.wave : q.current?.wave;
+    ObjectivesManager.prototype._flushReplaysAfterWave.call(this, cutterWave);
     // Expedite only for a later pickup wave, never for the current wave's own later toasts.
     if (q.waiting.some((e) => e.playerAction && e.wave !== q.current?.wave)) {
       ObjectivesManager.prototype._expediteDoneToast.call(this);
@@ -2930,18 +2939,20 @@ export class ObjectivesManager {
     for (const e of q.waiting) {
       if (e.playerAction && e.wave === wave) mine.push(e);
       else if (e.playerAction && e.wave > 0 && e.wave < wave) earlier.push(e);
+      else if (e.replay === true) earlier.push(e);   // a replay already waiting keeps its place ahead of the new wave
       else rest.push(e);
     }
     q.waiting = earlier.concat(mine, rest);
-    ObjectivesManager.prototype._flushReplaysAfterWave.call(this, wave);
   }
 
   /**
-   * Replays of cut toasts go to the head of the line, so each comes straight after the toast that cut
-   * it, in cut order. One whose message no longer applies is dropped: the panel holds it by now, its
+   * Replays of cut toasts go straight after the cutting wave: behind the last waiting entry of the
+   * wave of the toast now on screen (`wave`, the cutter's), so a pickup wave is never split and the
+   * replay is not itself cut by the wave's next toast. With no such entry waiting (or no wave) they go
+   * to the head of the line. They keep cut order. One whose message no longer applies is dropped: the panel holds it by now, its
    * own staleIf says so, or the same toast is on screen or waiting (a replay is never a second copy).
    */
-  _flushReplaysAfterWave() {
+  _flushReplaysAfterWave(wave) {
     const q = this._doneToasts;
     if (!q?.replays?.length) return;
     const replays = q.replays;
@@ -2953,13 +2964,21 @@ export class ObjectivesManager {
       if (ObjectivesManager.prototype._doneToastKept.call(this, r)) return false;
       return !(same(r, q.current) || q.waiting.some((e) => same(r, e)));
     });
-    q.waiting.unshift(...live);
+    let at = 0;
+    if (wave) {
+      for (let i = 0; i < q.waiting.length; i++) {
+        if (q.waiting[i].wave === wave && q.waiting[i].replay !== true) at = i + 1;
+      }
+    }
+    q.waiting.splice(at, 0, ...live);
   }
 
   /** A pickup toast is waiting: let the current one finish a 1.5 s read, then advance. */
   _expediteDoneToast() {
     const q = this._doneToasts;
     if (!q?.busy) return;
+    // a replay is shown whole: it is never cut again
+    if (q.current?.replay === true) return;
     // a toast that will only be held is no reason to cut the one on screen
     if (ObjectivesManager.prototype._clockHoldPlan.call(this, q).hold) return;
     if (q.current?.playerAction && !q.waiting.some((e) => e.playerAction && e.wave !== q.current.wave)) return;
@@ -2984,6 +3003,19 @@ export class ObjectivesManager {
       const now = Date.now();
       const deadline = (q.shownAt || 0) + gap;
       const paintedAt = ObjectivesManager.prototype._doneToastPaintedAt.call(this, q);
+      // a clock that started since the cut was scheduled holds the queue: leave the toast to its slot
+      if (ObjectivesManager.prototype._clockHoldPlan.call(this, q).hold) {
+        q.timer = setTimeout(() => ObjectivesManager.prototype._pumpDoneToasts.call(this), Math.max(0, deadline - now));
+        q.timer?.unref?.();
+        return;
+      }
+      // the player is reading it (hover or focus): wait, but never past the slot
+      const shown = Array.isArray(q.el) ? q.el.element : q.el;
+      if ((shown?._hoverHeld || shown?._focusHeld) && now < deadline) {
+        q.timer = setTimeout(step, Math.min(TOAST_PAINT_POLL_MS, deadline - now));
+        q.timer?.unref?.();
+        return;
+      }
       const due = paintedAt == null ? Math.min(now + TOAST_PAINT_POLL_MS, deadline) : paintedAt + minMs;
       if (now < due && now < deadline) {
         q.timer = setTimeout(step, Math.max(0, due - now));
@@ -3032,7 +3064,7 @@ export class ObjectivesManager {
       } catch { /* a toast cut must never undo the pickup */ }
     }
     // BE0: a cut toast the panel does not already hold is shown again after the pickup wave.
-    if (el && !finished && cur && !ObjectivesManager.prototype._doneToastKept.call(this, cur)) {
+    if (el && !finished && cur && cur.replay !== true && !ObjectivesManager.prototype._doneToastKept.call(this, cur)) {
       if (!q.replays) q.replays = [];
       q.replays.push({
         replay: true,
@@ -3334,6 +3366,8 @@ export class ObjectivesManager {
   reset() {
     this._loadCompletions.clear();
     this._claimedToasts?.clear();
+    if (this._doneToasts?.timer) clearTimeout(this._doneToasts.timer);
+    this._doneToasts = null;
     this._conclusionHandled = false;
     this._pendingConclusionTaskId = null;
     this.aims.forEach(aim => {
