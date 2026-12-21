@@ -9,14 +9,14 @@ import { FriendfacePhones, PHONE_TYPE } from '../../public/break_escape/js/syste
 
 const NAMES = { ivy: 'Ivy Clarke', tomasz: 'Tomasz Nowak', sam: 'Sam Third' };
 
-function harness({ names = NAMES, profiles = {}, toasts = true, visited = true } = {}) {
+function harness({ names = NAMES, profiles = {}, toasts = true, shown = true } = {}) {
     const log = [];
     const feed = new SocialFeed({
         send: () => Promise.resolve(null),
         hasFeed: () => true,
         emit: (name, data) => log.push(['emit', name, data]),
         toast: (message, title) => log.push(['toast', message, title]),
-        siteVisited: () => visited,
+        profileShown: typeof shown === 'function' ? shown : () => shown,
         toastsOn: () => toasts,
         npcName: (id) => names[id] || null,
         siteName: () => 'Friendface',
@@ -105,7 +105,7 @@ test('the npc_posted payload carries seq and, for a reply, the thread and the fo
     assert.equal(emits[1][1], 'npc_posted:tomasz');
 });
 
-test('the reply toast names the replier and the named NPC; the postToasts switch and the visit rule hold', () => {
+test('the reply toast names the replier and the named NPC; the postToasts switch and the profile rule hold', () => {
     let h = harness();
     thread(h.feed);
     assert.deepEqual(h.log.filter((e) => e[0] === 'toast').map((e) => [e[1], e[2]]), [
@@ -117,9 +117,17 @@ test('the reply toast names the replier and the named NPC; the postToasts switch
     h = harness({ toasts: false });
     thread(h.feed);
     assert.equal(h.log.filter((e) => e[0] === 'toast').length, 0);
-    h = harness({ visited: false });
+    h = harness({ shown: false });
     thread(h.feed);
     assert.equal(h.log.filter((e) => e[0] === 'toast').length, 0);
+    // A hidden named profile: no reply toast naming it (the other posts still toast)
+    h = harness({ shown: (_site, person) => person !== 'ivy' });
+    h.feed.apply('tomasz', reply('tomasz', 0, 2, 'tom_re', 'ivy_vent', 'ivy', 'ivy'));
+    assert.equal(h.log.filter((e) => e[0] === 'toast').length, 0, 'the reply names a hidden profile');
+    // A hidden replier: no toast
+    h = harness({ shown: (_site, person) => person !== 'tomasz' });
+    h.feed.apply('tomasz', reply('tomasz', 0, 2, 'tom_re', 'ivy_vent', 'ivy', 'ivy'));
+    assert.equal(h.log.filter((e) => e[0] === 'toast').length, 0, 'the replier is hidden');
 });
 
 test('an NPC with no client record is named by its Friendface profile name, then by its id', () => {
