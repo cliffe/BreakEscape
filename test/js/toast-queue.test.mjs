@@ -278,9 +278,26 @@ const pullAndReplay = async (options, title = 'x') => {
     assert.equal(T.holdRecentNotifications(), 1, 'pulled back');
     assert.equal(children.length, 0);
 };
+// Wait on a condition rather than a fixed sleep: the hold polls every 300 ms and a removed toast
+// leaves children 300 ms later, so a sleep sized to either races the other (this flaked about 1 run in 7).
+const until = async (fn, ms = 3000) => {
+    const end = Date.now() + ms;
+    for (;;) {
+        const v = fn();
+        if (v || Date.now() > end) return v;
+        await wait(20);
+    }
+};
+// The toasts on screen with this text that are not on their way out (a closing toast stays in children for 300 ms)
+const live = (message) => children.filter((c) => c._toast.message === message && !c._toast.closing);
+// Clear the stack until it stays empty: a removal frees a place, which paints the next waiting or
+// held toast 300 ms later, and that one has to go too.
 const clearAll = async () => {
-    children.slice().forEach((c) => T.removeNotification(c));
-    await wait(400);
+    for (let i = 0; i < 10; i++) {
+        children.slice().forEach((c) => T.removeNotification(c));
+        await wait(350);
+        if (!children.length && T.waitingToastCount() === 0) { await wait(350); if (!children.length) break; }
+    }
     assert.equal(children.length, 0);
 };
 
@@ -355,6 +372,8 @@ const paintFromLine = async (message, title, options) => {
     for (let i = 0; i < 40 && !shownEl(message); i++) await wait(50);
     const toast = shownEl(message);
     assert.ok(toast, 'painted from the waiting line');
+    // The first removal timer paints it; the other removed line can still be in children for a tick
+    await until(() => children.length === 1);
     assert.equal(toast._toast.raisedAt, undefined, 'no raisedAt: only a toast painted this way is pulled back');
     return toast;
 };
@@ -370,11 +389,12 @@ test('R2 M1: a toast painted from the waiting line and pulled back keeps keep an
         const toast = await paintFromLine('painted hint', 'Hint', { keep: true, hint: true });
         pullPainted(toast);
         globalThis.__panelOpen = false;
-        await wait(700);
-        assert.equal(children.length, 1);
-        assert.equal(children[0]._toast.keep, true);
-        assert.equal(children[0]._toast.hint, true);
-        assert.equal(children[0]._toast.seen, true, 'replayed once, never pulled again');
+        const back = await until(() => live('painted hint')[0]);
+        assert.ok(back, 'replayed after the panel closed');
+        assert.equal(live('painted hint').length, 1);
+        assert.equal(back._toast.keep, true);
+        assert.equal(back._toast.hint, true);
+        assert.equal(back._toast.seen, true, 'replayed once, never pulled again');
     } finally {
         globalThis.__panelOpen = false;
         await clearAll();
@@ -386,9 +406,10 @@ test('R2 M1: a low aside painted from the waiting line and pulled back is still 
         const toast = await paintFromLine('painted aside', 'Dropped key', { low: true });
         pullPainted(toast);
         globalThis.__panelOpen = false;
-        await wait(700);
-        assert.equal(children.length, 1);
-        assert.equal(children[0]._toast.low, true);
+        const back = await until(() => live('painted aside')[0]);
+        assert.ok(back, 'replayed after the panel closed');
+        assert.equal(live('painted aside').length, 1);
+        assert.equal(back._toast.low, true);
     } finally {
         globalThis.__panelOpen = false;
         await clearAll();
@@ -400,12 +421,13 @@ test('R2 M1: an overEpisode toast painted from the waiting line and pulled back 
         const toast = await paintFromLine('painted episode', 'Task Complete', { overEpisode: true });
         pullPainted(toast);
         globalThis.window.MinigameFramework = { currentMinigame: { _sceneType: 'episode-runner' } };
-        await wait(700);   // the kiosk is still open (the panel flag stays on)
-        assert.equal(children.length, 1, 'redrawn over the kiosk, not held until it closes');
-        assert.equal(children[0]._toast.overEpisode, true);
-        assert.equal(children[0]._toast.message, 'painted episode');
-        await wait(700);
-        assert.equal(children.length, 1, 'shown once, not pulled or replayed again');
+        // the kiosk is still open (the panel flag stays on)
+        const back = await until(() => live('painted episode')[0]);
+        assert.ok(back, 'redrawn over the kiosk, not held until it closes');
+        assert.equal(back._toast.overEpisode, true);
+        await wait(700);   // a second poll or two: it must not be pulled or replayed again
+        assert.equal(live('painted episode').length, 1, 'shown once, not pulled or replayed again');
+        assert.equal(live('painted episode')[0], back);
     } finally {
         delete globalThis.window.MinigameFramework;
         globalThis.__panelOpen = false;
@@ -419,17 +441,17 @@ test('R2 M1: an immediate, whole toast replayed from the hold and pulled again k
     try {
         await pullAndReplay({ immediate: true, whole: true }, 'Card copied');
         globalThis.__panelOpen = false;
-        await wait(400);   // the hold polls every 300 ms
-        assert.equal(children.length, 1, 'replayed at once');
-        const toast = children[0];
+        const toast = await until(() => live('pulled Card copied')[0], 700);   // the hold polls every 300 ms: at once is within two polls
+        assert.ok(toast, 'replayed at once');
         assert.equal(toast._toast.raisedAt, undefined);
         pullPainted(toast);
         globalThis.__panelOpen = false;
-        await wait(700);
-        assert.equal(children.length, 1, 'replayed again');
-        assert.equal(children[0]._toast.immediate, true);
-        assert.equal(children[0]._toast.whole, true);
-        assert.equal(children[0]._toast.seen, true);
+        const again = await until(() => live('pulled Card copied')[0]);
+        assert.ok(again, 'replayed again');
+        assert.equal(live('pulled Card copied').length, 1);
+        assert.equal(again._toast.immediate, true);
+        assert.equal(again._toast.whole, true);
+        assert.equal(again._toast.seen, true);
     } finally {
         globalThis.__panelOpen = false;
         await clearAll();

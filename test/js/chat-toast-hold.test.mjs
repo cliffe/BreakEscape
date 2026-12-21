@@ -74,10 +74,12 @@ test.afterEach(async () => {
 const phoneList = () => ({ currentNPCId: null, ui: { getCurrentView: () => 'contact-list' } });
 const phoneThread = (id = 'handler') => ({ currentNPCId: id, ui: { getCurrentView: () => 'conversation' } });
 
-test('phone list: a toast raised while the phone shows its contact list shows at once', () => {
+// Since the first-paint deferral, "shows" means it paints after the usual 300 ms, not held for the phone
+test('phone list: a toast raised while the phone shows its contact list shows, not held', async () => {
     const appended = stubDom();
     openChat('phone-chat', phoneList());
     assert.notEqual(T.showNotification('Picked up keycard', 'info', 'Item', 0), null);
+    await paint();
     assert.deepEqual(titles(appended), ['Item']);
 });
 
@@ -125,12 +127,17 @@ test('phone list: a phone opened straight on a thread still pulls back a recent 
     assert.equal(T.showNotification('Picked up badge', 'info', 'Item', 0), null, 'and holds new ones');
 });
 
-test('phone list: once the list is built, a confirm dialog opening over it still pulls back a toast just shown (code review R1 m1)', () => {
+// Since the first-paint deferral a toast "just shown" is one still inside its 300 ms deferral: the dialog
+// opening then takes it into the hold unpainted. Once painted it is older than the glimpse window, so it
+// is not pulled back (it counts its age from raisedAt).
+test('phone list: once the list is built, a confirm dialog opening over it still pulls back a toast just shown (code review R1 m1)', async () => {
     const appended = stubDom();
     openChat('phone-chat', phoneList());
     T.showNotification('Picked up keycard', 'info', 'Item', 0);
-    assert.equal(appended.length, 1, 'shown over the list');
     assert.equal(T.holdRecentNotifications(Date.now(), { dismissStale: false }), 1);
+    assert.equal(appended.length, 0, 'not painted over the dialog');
+    await wait(450);
+    assert.equal(appended.length, 1, 'then shown once, not twice');
 });
 
 test('phone list: a confirm dialog over the list holds new toasts until it closes', async () => {
