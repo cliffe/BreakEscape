@@ -91,6 +91,9 @@ export class RFIDMinigame extends MinigameScene {
         // The lock has a second step (set by startRFIDMinigame from the lock's data): a read or a
         // played-back copy says only that the card was read, not that anything opened
         this.secondStep = params.secondStep === true;
+        // The reader's own read is not the server's answer: with a server to ask, a read says only that the
+        // card was read (set by startRFIDMinigame; an access list shows the server's yes itself)
+        this.holdGrant = params.holdGrant === true;
         // True if trying to unlock a specific lock, false if just browsing
         this.isLockingAttempt = this.requiredCardIds.length > 0 || this.accessList;
 
@@ -230,7 +233,7 @@ export class RFIDMinigame extends MinigameScene {
         if (isCorrect) {
             if (window.playUISound) window.playUISound('card_scan');
             this.animations.showTapSuccess();
-            this.ui.showSuccess(this.isLockingAttempt && !this.secondStep ? 'Access Granted' : 'Card Read');
+            this.ui.showSuccess(this.isLockingAttempt && !this.secondStep && !this.holdGrant ? 'Access Granted' : 'Card read.');
             // The door's toast names the card that opened it (unlock-system.js rfidOpenedLine)
             this.gameResult = { success: true, cardName: card.scenarioData?.name || null, emulated: false };
 
@@ -510,7 +513,7 @@ export class RFIDMinigame extends MinigameScene {
         if (isCorrect) {
             if (window.playUISound) window.playUISound('card_scan');
             this.animations.showEmulationSuccess();
-            this.ui.showSuccess(this.secondStep ? 'Card read.' : 'Access Granted');
+            this.ui.showSuccess(this.secondStep || this.holdGrant ? 'Card read.' : 'Access Granted');
             this.gameResult = { success: true, cardName: savedCard.name || null, emulated: true };
 
             // Emit event
@@ -877,6 +880,12 @@ export function startRFIDMinigame(lockable, type, params) {
     if (lockable?.scenarioData?.secondStep || lockable?.doorProperties?.secondStep
         || (roomId && window.gameScenario?.rooms?.[roomId]?.secondStep)) {
         params = { ...params, secondStep: true };
+    }
+
+    // An unlock the server will decide (no access list: that path already carries the server's yes)
+    // is not granted by the read: the reader says "Card read." and the door's toast says the rest
+    if (params.mode === 'unlock' && !params.accessList && (window.ApiClient || window.APIClient) && window.breakEscapeConfig?.gameId) {
+        params = { ...params, holdGrant: true };
     }
 
     // Start minigame

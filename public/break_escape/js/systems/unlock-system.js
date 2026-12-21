@@ -127,6 +127,29 @@ function isSecondStepCancel(error) {
     return !!error && error.status === 403 && error.body?.reason === 'second_step_cancelled';
 }
 
+// A reader, card or radio unlock the server refused (or never answered): one plain line, said once.
+// The server's own reason first (a switched-off or expired lock is not a wrong card or print), then
+// the network wording, then the case's own line. Nothing here says the unlock worked.
+function readerRefusalAlert(serverResponse, lockable, { line, title, networkLine = 'Failed to verify access' }) {
+    if (serverResponse?.secondStepCancelled || serverResponse?.notPickable) return; // already said
+    if (serverResponse?.networkError || !serverResponse) {
+        window.gameAlert(networkLine, 'error', title, 3000);
+        return;
+    }
+    const scopeLine = lockScopeRefusalLine(serverResponse.error);
+    const text = scopeLine || line;
+    window.gameAlert(appendLockedHint(text, lockable), scopeLine ? 'warning' : 'error', scopeLine ? '' : title, lockedHintDuration(lockable, scopeLine ? 3000 : 4000, text));
+}
+
+// A refusal of the card or device itself: the server answered, and not with a scope reason (a
+// switched-off or expired lock). A dropped request or a scope refusal is not the player's mistake,
+// so it raises no door_unlock_failed and no reject buzz.
+function isCardOrDeviceRefusal(serverResponse) {
+    if (!serverResponse || serverResponse.networkError) return false;
+    if (serverResponse.reason === 'room_not_reachable') return false; // a route not reached yet, not a wrong card
+    return !lockScopeRefusalLine(serverResponse.error);
+}
+
 // S8c: a lock with a second step. The starters and readers hold back their success wording for it,
 // so the callers here raise it once the final server answer says success. Reads the same three
 // places the starters do: the object's own data, the door's properties, the door's room.
@@ -1623,19 +1646,21 @@ export function handleUnlock(lockable, type, opts = {}) {
             startFingerprintReader(lockable, type, lockRequirements, (sample) => {
                 notifyServerUnlock(lockable, type, 'biometric', sample).then(serverResponse => {
                     if (serverResponse?.secondStepCancelled) return;
-                    // S10: the server found no reached, matching print. Nothing opens; the player
-                    // can dust the print again and retry (an honest lift always passes).
-                    if (!serverResponse?.success && lockRequiresSample(lockable)) {
-                        window.gameAlert(serverResponse?.networkError
-                            ? "Couldn't reach the reader. Try again."
-                            : 'The reader rejected the print. Try again.',
-                            'error', 'Fingerprint Reader', 5000);
-                        refusedWithHint('biometric_missing');
+                    // The server was asked and did not say yes (S10: no reached, matching print; or a
+                    // refusal of its own, a switched-off lock). Nothing opens; the player can dust the
+                    // print again and retry (an honest lift always passes).
+                    if (serverRefusedUnlock(serverResponse, 'biometric') || (!serverResponse?.success && lockRequiresSample(lockable))) {
+                        readerRefusalAlert(serverResponse, lockable, {
+                            line: 'The reader rejected the print. Try again.', title: 'Fingerprint Reader',
+                            networkLine: "Couldn't reach the reader. Try again."
+                        });
+                        // the line above already carries the hint; a dropped request or a scope refusal is not the player's mistake
+                        if (isCardOrDeviceRefusal(serverResponse)) emitDoorUnlockFailed('biometric_missing');
                         return;
                     }
-                    // S8c: on a gated lock the reader said only "Print accepted.": the unlock toast comes now.
-                    // S10 too: a requiresSample lock says nothing until the server agrees.
-                    if (serverResponse?.success && (lockHasSecondStep(lockable) || lockRequiresSample(lockable))) {
+                    // The reader holds its unlock toast while the server is asked (on a gated or
+                    // requiresSample lock too): it comes now, on the yes.
+                    if (serverResponse?.success) {
                         window.gameAlert(`You unlocked the ${type}.`, 'success', 'Biometric Unlock Successful', 5000, { kind: 'feedback', itemId: lockItemId(lockable) });
                     }
                     unlockTarget(lockable, type, lockable.layer, serverResponse);
@@ -1679,13 +1704,18 @@ export function handleUnlock(lockable, type, opts = {}) {
                     // Notify server and get room/container data
                     const bluetoothAlert = () => window.gameAlert(`Successfully connected to ${requiredDeviceData.name} and unlocked the ${type}.`,
                         'success', 'Bluetooth Unlock Successful', 5000);
-                    // S8c: on a gated lock the alert waits for the final success (a cancel shows none)
-                    const bluetoothGated = lockHasSecondStep(lockable);
+                    // The alert waits for the server's yes (a cancelled step or a refusal shows none of it)
                     notifyServerUnlock(lockable, type, 'bluetooth').then(serverResponse => {
-                        if (bluetoothGated && serverResponse?.success) bluetoothAlert();
+                        if (serverResponse?.secondStepCancelled) return;
+                        if (serverRefusedUnlock(serverResponse, 'bluetooth')) {
+                            readerRefusalAlert(serverResponse, lockable, { line: 'The connection was refused.', title: 'Bluetooth' });
+                            if (isCardOrDeviceRefusal(serverResponse)) emitDoorUnlockFailed('bluetooth_refused');
+                            return;
+                        }
+                        // Answered yes, or no server to ask (offline): say it, then open
+                        bluetoothAlert();
                         unlockTarget(lockable, type, lockable.layer, serverResponse);
                     });
-                    if (!bluetoothGated) bluetoothAlert();
                 } else {
                     console.log('BLUETOOTH SIGNAL TOO WEAK', 
                         `Signal: ${requiredDeviceData.signalStrength}dBm < Required: ${minSignalStrength}dBm`);
@@ -1797,6 +1827,18 @@ export function handleUnlock(lockable, type, opts = {}) {
                 window.gameAlert(line, 'success', 'Access Granted', 3000, late ? {} : { kind: 'feedback', immediate: true, itemId: lockItemId(lockable) });
             };
 
+            // A card or copy the server refused at this reader (a 4xx, a network error, no answer): the
+            // reader buzzes, one plain line, door_unlock_failed. No release sound, no "Access Granted".
+            const rfidRefused = (serverResponse) => {
+                const realRefusal = isCardOrDeviceRefusal(serverResponse);
+                if (serverResponse && !serverResponse.networkError && serverResponse.reason !== 'room_not_reachable') playUISound('reject'); // a "no" cue; a route not reached yet is not one
+                readerRefusalAlert(serverResponse, lockable, {
+                    line: serverResponse?.reason === 'uid_only' ? 'Reader requires full authentication' : 'Access denied',
+                    title: doorRefusalTitle(lockable, 'Access Denied')
+                });
+                if (realRefusal) emitDoorUnlockFailed(serverResponse?.reason === 'uid_only' ? 'uid_only' : 'wrong_card');
+            };
+
             // The card copier's reader screen: tap a held card or emulate a saved one.
             // accessList: the lock is decided by the server from its access list (UX slice
             // 3b): each Emulate (or tap) sends that one card's id and waits for the answer.
@@ -1826,7 +1868,9 @@ export function handleUnlock(lockable, type, opts = {}) {
                         // Notify server and get room/container data
                         const serverResponse = await notifyServerUnlock(lockable, type, 'rfid');
                         // S8c: no sound and no "Access Granted" for a step that was not passed
-                        if (serverResponse?.secondStepCancelled || (lockHasSecondStep(lockable) && !serverResponse?.success)) return;
+                        if (serverResponse?.secondStepCancelled) return;
+                        if (serverRefusedUnlock(serverResponse, 'rfid')) { rfidRefused(serverResponse); return; }
+                        if (lockHasSecondStep(lockable) && !serverResponse?.success) return;
                         setTimeout(() => {
                             playRfidUnlockSound();
                             unlockTarget(lockable, type, lockable.layer, serverResponse);
@@ -1883,7 +1927,9 @@ export function handleUnlock(lockable, type, opts = {}) {
                 // Notify server and unlock
                 notifyServerUnlock(lockable, type, 'rfid').then(serverResponse => {
                     // S8c: no sound and no "Access Granted" for a step that was not passed
-                    if (serverResponse?.secondStepCancelled || (lockHasSecondStep(lockable) && !serverResponse?.success)) return;
+                    if (serverResponse?.secondStepCancelled) return;
+                    if (serverRefusedUnlock(serverResponse, 'rfid')) { rfidRefused(serverResponse); return; }
+                    if (lockHasSecondStep(lockable) && !serverResponse?.success) return;
                     playRfidUnlockSound();
                     unlockTarget(lockable, type, lockable.layer, serverResponse);
                     window.gameAlert(`${lockable.scenarioData?.type === 'ops_log_terminal' ? 'Terminal' : 'Door'} opened with ${cardName}`, 'success', 'Access Granted', 3000, { kind: 'feedback', immediate: true, itemId: lockItemId(lockable) });

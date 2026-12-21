@@ -7583,6 +7583,13 @@
     "wall_walker"
    ]
   },
+  "test_reader_server_first": {
+   "fightDifficulty": "story",
+   "hostile": {},
+   "defaultNpcs": [
+    "rs_sam"
+   ]
+  },
   "test_receptacle_drop": {
    "fightDifficulty": "story",
    "hostile": {},
