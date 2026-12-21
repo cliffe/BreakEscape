@@ -1,0 +1,25 @@
+{
+ "steps": [
+  {"note": "R57 m01 polish item 4 (PX R4-7): What now? is a support_hub choice, one click from the hub, and still answers by state."},
+  {"talk": "phone", "knot": "support_hub", "picks": []},
+  {"said": ["[choice] What now?", "[choice] Got any general advice?"]},
+  {"talk": "phone", "knot": "support_hub", "reload": true, "picks": ["What now?"]},
+  {"said": ["Derek's our primary suspect, but gather proof before confronting."]},
+  {"set": {"player_launched_attack": true, "entropy_reveal_read": true}},
+  {"talk": "phone", "knot": "support_hub", "reload": true, "picks": ["What now?"]},
+  {"said": ["It's done. Report Operation Shatter first."]},
+  {"set": {"operation_shatter_reported": true}},
+  {"talk": "phone", "knot": "support_hub", "reload": true, "picks": ["What now?"]},
+  {"said": ["Call me for the debrief when you're ready."]},
+  {"set": {"player_launched_attack": false, "player_aborted_attack": false, "operation_shatter_reported": false, "derek_confronted": true}},
+  {"talk": "phone", "knot": "support_hub", "reload": true, "picks": ["What now?"]},
+  {"said": ["Use the launch device to abort Shatter."]},
+  {"note": "R1 m4: archive read, not yet reported, Derek not yet confronted: report first (from this thread), then Derek. Once reported, the old line applies again."},
+  {"set": {"derek_confronted": false, "entropy_reveal_read": true, "operation_shatter_reported": false}},
+  {"talk": "phone", "knot": "support_hub", "reload": true, "picks": ["What now?"]},
+  {"said": ["Report what the archive showed first, here in this thread. Then go after Derek."], "notSaid": ["You've got the proof. Confront Derek."]},
+  {"set": {"operation_shatter_reported": true}},
+  {"talk": "phone", "knot": "support_hub", "reload": true, "picks": ["What now?"]},
+  {"said": ["You've got the proof. Confront Derek."], "notSaid": ["Report what the archive showed first"]}
+ ]
+}

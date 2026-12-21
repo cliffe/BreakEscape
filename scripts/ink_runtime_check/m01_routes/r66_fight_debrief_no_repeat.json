@@ -1,0 +1,13 @@
+{
+ "globals": {"player_launched_attack": true, "final_choice": "fight", "derek_confronted": true, "found_casualty_projections": false},
+ "steps": [
+  {"note": "R66 m01 polish live check: on a launch, the fight debrief says 'Derek's in custody' once and never 'Mission accomplished' or 'ENTROPY lost this round'."},
+  {"talk": "debrief", "reload": true, "knot": "consequence_fight", "picks": ["mass murder", "42 to 85"]},
+  {"said": ["Direct. I won't argue with the motive.", "Derek's in custody.", "None deserved. Derek's done."],
+   "notSaid": ["Mission accomplished", "ENTROPY lost this round", "Direct. Derek's in custody"]},
+  {"set": {"player_launched_attack": false}},
+  {"talk": "debrief", "reload": true, "knot": "consequence_fight", "picks": ["mass murder", "42 to 85"]},
+  {"said": ["Direct and effective. Operation Shatter is stopped.", "Derek's in custody. Mission accomplished.", "ENTROPY lost this round."],
+   "notSaid": ["Derek's in custody, Operation Shatter is stopped"]}
+ ]
+}

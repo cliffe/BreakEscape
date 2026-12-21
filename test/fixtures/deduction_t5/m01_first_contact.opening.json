@@ -1132,7 +1132,7 @@
             "taskId": "deactivate_launch"
           }
         ],
-        "title": "Deactivate the Launch",
+        "title": "Decide on the Launch",
         "status": "locked",
         "description": "The launch device is in your hands. Abort Operation Shatter before it's too late.",
         "unlockCondition": {

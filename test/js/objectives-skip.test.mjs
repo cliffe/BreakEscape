@@ -184,7 +184,7 @@ test('(a) opted-in scenario, required task skipped: "Objective Closed", no troph
     window.gameScenario = { closedToastOnSkip: true };
     await closeIsolateWithSkip(manager());
     assert.ok(!alerts.some((a) => /Objective Complete!/.test(a)), `no complete toast: ${JSON.stringify(alerts)}`);
-    assert.ok(alerts.some((a) => /^Objective Closed: Authorise Network Isolation \(a task was skipped\)$/.test(a)), JSON.stringify(alerts));
+    assert.ok(alerts.some((a) => /^Objective Closed: Authorise Network Isolation$/.test(a)), JSON.stringify(alerts));
     assert.equal(sounds.length, 2, 'only the two task completions chime, the aim adds none');
     assert.ok(alertCalls.every((c) => !/🏆/.test(c.msg)), 'no trophy line');
 }));
@@ -230,7 +230,7 @@ test('(b2) opted-in scenario, an aim whose tasks are ALL optional closes with a 
     await m.skipTask('look');
     for (let i = 0; i < 8; i++) await new Promise((r) => setTimeout(r, 0));   // the queued task toasts
     assert.equal(m.getAim('photo').status, 'completed');
-    assert.ok(alerts.some((a) => /^Objective Closed: Team photo \(a task was skipped\)$/.test(a)), JSON.stringify(alerts));
+    assert.ok(alerts.some((a) => /^Objective Closed: Team photo$/.test(a)), JSON.stringify(alerts));
     assert.equal(sounds.length, 0);
 }));
 
@@ -254,7 +254,7 @@ test('(c2) scenario without the opt-in, aim closed purely by skip: "Objective Cl
     await m.skipTask('press_esd');
     for (let i = 0; i < 8; i++) await new Promise((r) => setTimeout(r, 0));   // the queued task toasts
     assert.equal(m.getAim('esd').status, 'completed');
-    assert.ok(alerts.some((a) => /^Objective Closed: Shut Down Hall 1 \(a task was skipped\)$/.test(a)), JSON.stringify(alerts));
+    assert.ok(alerts.some((a) => /^Objective Closed: Shut Down Hall 1$/.test(a)), JSON.stringify(alerts));
     assert.ok(!alerts.some((a) => /Objective Complete!/.test(a)), JSON.stringify(alerts));
     assert.ok(alertCalls.every((c) => !/🏆/.test(c.msg)), 'no trophy line');
     assert.equal(sounds.length, 0, 'no completion sound');

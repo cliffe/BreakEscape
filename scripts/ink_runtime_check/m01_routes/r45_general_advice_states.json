@@ -1,12 +1,12 @@
 {
  "steps": [
-  {"note": "R45 A27: What now? is first. Priorities lines play before Maya. After the reveal, Who's ENTROPY? says stop the launch until confrontation, then 'Now stop the launch', then wrapping up after abort or launch. 'Ask away.' always opens the topic."},
+  {"note": "R45 A27 (item 4: What now? moved to support_hub, see r57): Priorities lines play before Maya. After the reveal, Who's ENTROPY? says stop the launch until confrontation, then 'Now stop the launch', then wrapping up after abort or launch. 'Ask away.' always opens the topic."},
   {"talk": "phone", "knot": "general_advice", "picks": []},
-  {"said": ["Remember the mission priorities", "[choice] What now?", "[choice] How do I know who's ENTROPY?"],
-   "notSaid": ["[choice] Who's ENTROPY?"]},
+  {"said": ["Remember the mission priorities", "[choice] How do I know who's ENTROPY?"],
+   "notSaid": ["[choice] Who's ENTROPY?", "[choice] What now?"]},
   {"set": {"talked_to_maya": true, "entropy_reveal_read": true}},
   {"talk": "phone", "knot": "general_advice", "reload": true, "picks": ["Who's ENTROPY?"]},
-  {"said": ["Ask away.", "[choice] What now?", "[choice] Who's ENTROPY?", "It's Derek. Focus on stopping the launch."],
+  {"said": ["Ask away.", "[choice] Who's ENTROPY?", "It's Derek. Focus on stopping the launch."],
    "notSaid": ["Remember the mission priorities", "It was Derek. Focus on wrapping up."]},
   {"set": {"derek_confronted": true}},
   {"talk": "phone", "knot": "general_advice", "reload": true, "picks": ["Who's ENTROPY?"]},

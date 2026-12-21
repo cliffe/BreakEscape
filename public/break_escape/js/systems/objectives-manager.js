@@ -3073,7 +3073,7 @@ export class ObjectivesManager {
         window.gameAlert?.(`Aim closed: ${aim.title}`, 'info', '', 5000, { brief: true, overEpisode: true });
         return;
       }
-      ObjectivesManager.prototype.showDesktopToast.call(this, () => window.gameAlert?.(`${aim.title} (a task was skipped)`, 'info', 'Objective Closed', 5000, { overEpisode: true }), false, { text: `${aim.title} (a task was skipped)`, title: 'Objective Closed', kind: 'aim', id: aim.aimId || null });
+      ObjectivesManager.prototype.showDesktopToast.call(this, () => window.gameAlert?.(aim.title, 'info', 'Objective Closed', 5000, { overEpisode: true }), false, { text: aim.title, title: 'Objective Closed', kind: 'aim', id: aim.aimId || null });
       return;
     }
     // A phone: as for a task, a short line (the pill moves on to the next aim)
