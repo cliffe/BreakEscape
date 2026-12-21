@@ -30,12 +30,38 @@ const hax = () => {
 };
 const held = () => hax().eventMappings.filter((m) => m.holdWhileGlobal === 'hax_jammed');
 
-test('18 mappings hold while jammed and none of them also drops on the jam', { skip }, () => {
-    const h = held();
-    assert.equal(h.length, 18);
-    for (const m of h) {
-        assert.ok(!/hax_jammed/.test(m.condition || ''), `${m.eventPattern}: condition still reads hax_jammed`);
-        assert.notEqual(m.sendTimedMessage?.skipIfGlobal, 'hax_jammed', `${m.eventPattern}: skipIfGlobal hax_jammed`);
+// handler index (the once-only key's tail, never moved: new rows go last) | eventPattern | start of the message or the call's knot
+const HELD = [
+    '162|global_variable_changed:share_zero_day|Your trace is gone',
+    '180|object_interacted|There\'s the reply Netherton',
+    '181|object_interacted|It isn\'t going out from here',
+    '196|global_variable_changed:mercer_fighting|gallery_open_call',
+    '198|global_variable_changed:gallery_open|gallery_open_call',
+    '252|global_variable_changed:clue_door_log|Ten past two',
+    '253|global_variable_changed:clue_door_log|The log says Malhotra',
+    '263|global_variable_changed:officer_out|Sheriff\'s asking',
+    '266|global_variable_changed:casualty_sheet_read|Copy just the encoded strip',
+    '267|global_variable_changed:sleeper_caught|Her cracker matches',
+    '269|global_variable_changed:casualty_sheet_read|Upper and lower case',
+    '270|global_variable_changed:casualty_sheet_read|Upper and lower case',
+    '271|global_variable_changed:clue_bench_log|That\'s a cloner',
+    '273|global_variable_changed:clue_bench_log|Have a look at that rack',
+    '274|global_variable_changed:clue_bench_log|All three point the same way',
+    '275|global_variable_changed:clue_bench_log|Malhotra\'s badge sat',
+    '276|global_variable_changed:clue_alibi|All three point the same way',
+    '277|global_variable_changed:clue_door_log|All three point the same way'
+];
+const keyOf = (m, i) => `${i}|${m.eventPattern}|${(m.sendTimedMessage?.message || m.targetKnot || '').slice(0, HELD.find((h) => h.startsWith(`${i}|`))?.split('|')[2].length || 20)}`;
+
+test('exactly the 18 pinned mappings hold while jammed, none of them also drops on the jam', { skip }, () => {
+    const all = hax().eventMappings;
+    const got = all.map((m, i) => (m.holdWhileGlobal === 'hax_jammed' ? keyOf(m, i) : null)).filter(Boolean);
+    assert.deepEqual(got, HELD);
+    for (const m of all.filter((x) => x.holdWhileGlobal)) assert.equal(m.holdWhileGlobal, 'hax_jammed');
+    for (const i of HELD.map((h) => Number(h.split('|')[0]))) {
+        const m = all[i];
+        assert.ok(!/hax_jammed/.test(m.condition || ''), `${i} ${m.eventPattern}: condition still reads hax_jammed`);
+        assert.notEqual(m.sendTimedMessage?.skipIfGlobal, 'hax_jammed', `${i}: skipIfGlobal hax_jammed`);
     }
 });
 
@@ -54,10 +80,37 @@ test('every other live HaX mapping that read hax_jammed still does', { skip }, (
     for (const m of others) assert.equal(m.holdWhileGlobal, undefined);
 });
 
-test('the mapping count and the held rows are in their original order', { skip }, () => {
+test('the mapping total is pinned and the held rows are in order', { skip }, () => {
     const all = hax().eventMappings;
-    assert.ok(all.length > 100);
+    assert.equal(all.length, 351, 'a new row goes last; if this moves, check check_mapping_index_drift.rb');
     const idx = all.map((m, i) => (m.holdWhileGlobal ? i : -1)).filter((i) => i >= 0);
-    assert.deepEqual(idx, [...idx].sort((a, b) => a - b));
-    assert.equal(idx.length, 18);
+    assert.deepEqual(idx, HELD.map((h) => Number(h.split('|')[0])));
+});
+
+const ev = (cond, g) => new Function('globalVars', 'data', 'value', `return (${cond})`)(g, {}, true);
+
+test('MN-2: the trace text on the jam clearing is a reload backstop (game_loaded), so the clear cannot bypass the stagger', { skip }, () => {
+    const rows = hax().eventMappings.filter((m) => /^Your trace is gone/.test(m.sendTimedMessage?.message || ''));
+    assert.equal(rows.length, 2);
+    assert.equal(rows[0].holdWhileGlobal, 'hax_jammed');
+    assert.equal(rows[1].eventPattern, 'game_loaded');
+    assert.equal(rows[1].holdWhileGlobal, undefined);
+    assert.ok(!/hax_jammed/.test(rows[1].eventPattern + rows[1].condition));
+    assert.equal(ev(rows[1].condition, { share_zero_day: 'stopped', head_start_killed: 'trace', trace_loss_told: true }), false, 'spent once the held row has told it');
+});
+
+test('MN-3: a game_loaded backstop for the held gallery call goes last and is spent by the latch', { skip }, () => {
+    const all = hax().eventMappings;
+    const callRows = all.filter((m) => m.targetKnot === 'gallery_open_call');
+    assert.equal(callRows.length, 4, 'two held rows, the deferred reload row, the backstop');
+    for (const m of callRows) assert.equal(m.setGlobal?.gallery_call_sent, true, `${m.eventPattern} must set the latch`);
+    const last = all[all.length - 1];
+    assert.equal(last.targetKnot, 'gallery_open_call');
+    assert.equal(last.eventPattern, 'game_loaded');
+    const base = { gallery_open: true, gallery_call_sent: false, gallery_call_deferred: false, mercer_fighting: false, outer_lock_open: false, head_start_out: '' };
+    assert.equal(ev(last.condition, base), true, 'a reload in the gallery with the call still owed rings it');
+    assert.equal(ev(last.condition, { ...base, gallery_call_sent: true }), false, 'no double ring once it went');
+    assert.equal(ev(last.condition, { ...base, gallery_call_deferred: true }), false, 'the deferred reload row owns that case');
+    assert.equal(ev(last.condition, { ...base, outer_lock_open: true }), false);
+    assert.ok(Object.hasOwn(scenario.startState?.globalVariables ?? scenario.globalVariables ?? {}, 'gallery_call_sent') || JSON.stringify(scenario).includes('"gallery_call_sent":false'));
 });

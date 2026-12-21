@@ -291,7 +291,8 @@ export default class NPCManager {
     this._delayedBarkLives = new Map(); // npcId -> Map(timer key -> life): barkDelay timers whose cancel releases the once-only flag (m4)
     this._delayedBarkSeq = 0;          // key counter for barkDelay timers kept in _delayedMappings
     // Mappings held by holdWhileGlobal (see _holdForGlobal). Memory only, deliberately not persisted: the held mapping was
-    // never counted, so a reload re-fires it from its own reload twin or recurring event (the hold global resets on load too).
+    // never counted, so a reload re-fires it only where the scenario has a game_loaded twin or the event comes round again (the hold global
+    // resets on load too). Not every hold has one: a mapping without a twin is lost on a reload while held. m10 gives the trace text and the gallery call theirs.
     this._globalHeld = [];
     this._lastGlobalReleaseAt = 0;     // when _releaseGlobalHolds last let one through
     this._globalClearedAt = 0;         // when the last hold global was seen clear (the lead-in starts here)
@@ -2164,6 +2165,7 @@ export default class NPCManager {
     this._dormantHeld?.clear?.();
     this._globalHeld = [];
     this._globalReleasedTexts.clear();
+    this._lastGlobalReleaseAt = this._globalClearedAt = this._globalGatedSince = 0;
   }
 
   /**
@@ -2183,53 +2185,102 @@ export default class NPCManager {
   }
 
   /**
-   * Once a tick: let held mappings through, one at a time (see _holdForGlobal). Nothing goes while a call is open or ringing,
-   * a scripted scene is opening or queued, a call is next and the player is busy, or an earlier release's text is still
-   * undelivered. The first item waits a 2 s lead after the global clears; then one per phone text gap, oldest first, so a long jam never
-   * bursts. A gate stuck for 120 s lets texts through anyway (calls still wait for the ringer). A released item goes back through
-   * _handleEventMapping with its original event data, which judges once, cooldown and the condition against current globals:
-   * a stale one is dropped, unspent, and does not use up the gap.
+   * Is a call in the way of a release? Connected, ringing, held by the ringer (player busy) or queued behind it, or a scripted
+   * scene opening or queued. Texts and calls both wait for these, and the 120 s fallback never counts them.
+   */
+  _globalReleaseCallGate() {
+    const ringer = window.phoneRinger;
+    return !!ringer?.callActive?.() || !!ringer?.current?.() || (ringer?.queueLength?.() || 0) > 0
+      || this._scriptedCallBusy() || this._scriptedCallQueue.length > 0;
+  }
+
+  /**
+   * Once a tick: let held items through, one at a time (see _holdForGlobal). Held items are mappings held at their event and
+   * timed texts whose delay ran out while the global was on (_checkTimedMessages marks them _globalHeldAt). Nothing goes while a
+   * call is connected, ringing, held or queued, a scripted scene is opening or queued, a call is next and the player is busy,
+   * or an earlier release's text is still undelivered. The first item waits a 2 s lead after the global clears; then one per
+   * phone text gap, oldest first, so a long jam never bursts. A text stuck behind an undelivered text or a busy player for 120 s
+   * goes anyway; a call in the way never times out, and a call-gated tick does not count towards the 120 s. A released mapping
+   * goes back through _handleEventMapping with its original event data, which judges once, cooldown and the condition against
+   * current globals: a stale one is dropped, unspent, and does not use up the gap.
    */
   _releaseGlobalHolds(now = Date.now()) {
-    if (!this._globalHeld.length) { this._globalClearedAt = 0; this._globalGatedSince = 0; return; }
-    const ready = this._globalHeld.filter(h => !this._skipGlobalSet(h.global));
-    if (!ready.length) { this._globalClearedAt = 0; this._globalGatedSince = 0; return; }
+    const timedHeld = this.timedMessages.filter(m => m._globalHeldAt && !m.delivered);
+    const idle = () => { this._globalClearedAt = 0; this._globalGatedSince = 0; };
+    if (!this._globalHeld.length && !timedHeld.length) return idle();
+    const ready = [
+      ...this._globalHeld.filter(h => !this._skipGlobalSet(h.global)),
+      ...timedHeld.filter(m => !this._skipGlobalSet(m.holdWhileGlobal)).map(m => ({ timed: m, heldAt: m._globalHeldAt }))
+    ];
+    if (!ready.length) return idle();
     if (!this._globalClearedAt) this._globalClearedAt = now;
     const lead = Number.isFinite(Number(this.jamReleaseLeadMs)) ? Number(this.jamReleaseLeadMs) : 2000;
     if (now - this._globalClearedAt < lead) return;
     const gapOwn = Number(this.jamReleaseGapMs);
     const gap = Number.isFinite(gapOwn) && gapOwn >= 0 ? gapOwn : this._phoneTextGapMs();
     ready.sort((a, b) => a.heldAt - b.heldAt);
+    const elapsed = now - this.gameStartTime;
+    const talking = window.gameScenario?.holdTimedTextsWhileTalking === true && playerIsTalking();
     for (const head of ready) {
-      const isCall = head.config.conversationMode === 'phone-chat';
-      const textPending = this.timedMessages.some(m => this._globalReleasedTexts.has(m.id) && !m.delivered);
-      const gated = !!window.phoneRinger?.callActive?.() || this._scriptedCallBusy() || this._scriptedCallQueue.length > 0
-        || (isCall && playerIsBusy()) || textPending;
-      if (gated) {
+      const m = head.timed;
+      if (m && ((talking && !m.deliverWhileTalking) || this._heldForIdle(m, elapsed, playerIsBusy))) continue;   // its own hold, as in _checkTimedMessages
+      const isCall = !m && head.config.conversationMode === 'phone-chat';
+      const textPending = this.timedMessages.some(t => this._globalReleasedTexts.has(t.id) && !t.delivered);
+      if (this._globalReleaseCallGate()) {
+        this._globalGatedSince = 0;
+        this._lastGlobalReleaseAt = now;   // the gap counts from when the gate lifts (a call ending), not from the last release
+        return;
+      }
+      if ((isCall && playerIsBusy()) || textPending) {
         if (!this._globalGatedSince) this._globalGatedSince = now;
         // A gate stuck for DEFAULT_WAIT_IDLE_MAX_MS must not hold a text for ever (mirrors waitUntilIdle's cap).
         if (isCall || now - this._globalGatedSince < NPCManager.DEFAULT_WAIT_IDLE_MAX_MS) {
-          this._lastGlobalReleaseAt = now;   // the gap counts from when the gate lifts (a call ending), not from the last release
+          this._lastGlobalReleaseAt = now;
           return;
         }
       } else {
         this._globalGatedSince = 0;
       }
-      if (this._lastGlobalReleaseAt && now - this._lastGlobalReleaseAt < gap) return;
+      const dropsAtOnce = !!m && !!m.skipIfGlobal && this._skipGlobalSet(m.skipIfGlobal);   // a stale text takes no gap
+      if (!dropsAtOnce && this._lastGlobalReleaseAt && now - this._lastGlobalReleaseAt < gap) return;
+      if (m) {
+        const result = this._deliverTimedMessage(m);
+        if (result === false) continue;   // its NPC is not registered yet: next tick
+        m.delivered = true;
+        m._globalHeldAt = 0;
+        if (result !== 'shown') continue;
+        this._lastGlobalReleaseAt = this._lastTimedTextAt = now;
+        return;
+      }
       this._globalHeld = this._globalHeld.filter(h => h !== head);
       const releaseConfig = {
         ...head.config, delayMs: 0,
         sendTimedMessage: head.config.sendTimedMessage && { ...head.config.sendTimedMessage, delay: 0 }
       };
       const before = this.timedMessages.length;
+      const dormantBefore = this._dormantHeldSize();
       const counted = this.triggeredEvents.get(head.eventKey)?.count || 0;
       this._handleEventMapping(head.npcId, head.eventPattern, releaseConfig, { ...head.eventData, _globalHoldRelease: true });
       const ran = (this.triggeredEvents.get(head.eventKey)?.count || 0) > counted;   // the normal path counts every mapping that fires
-      for (const m of this.timedMessages.slice(before)) this._globalReleasedTexts.add(m.id);
-      if (!ran) { console.log(`🔇 dropped at release: ${head.eventPattern} for ${head.npcId}`); continue; }
+      const scheduled = this.timedMessages.slice(before);
+      if (!ran) {
+        const tookOver = this._dormantHeldSize() > dormantBefore;
+        console.log(`${tookOver ? '💤 taken over by dormancy at release' : '🔇 dropped at release'}: ${head.eventPattern} for ${head.npcId}`);
+        continue;
+      }
+      // Texts its own skipIfGlobal drops on this tick's delivery pass are not shown, so they use no gap.
+      const live = scheduled.filter(t => !(t.skipIfGlobal && this._skipGlobalSet(t.skipIfGlobal)));
+      if (scheduled.length && !live.length) continue;
+      for (const t of live) this._globalReleasedTexts.add(t.id);
       this._lastGlobalReleaseAt = now;
       return;
     }
+  }
+
+  _dormantHeldSize() {
+    let n = 0;
+    for (const held of this._dormantHeld?.values?.() || []) n += held.size;
+    return n;
   }
 
   // Handle when a mapped event fires
@@ -4252,7 +4303,10 @@ export default class NPCManager {
       .filter(m => m.triggerTime !== null && !m.delivered && elapsed >= m.triggerTime)
       .filter(m => !(holding && !m.deliverWhileTalking))
       .filter(m => !this._heldForIdle(m, elapsed, busy))
-      .filter(m => !(m.holdWhileGlobal && this._skipGlobalSet(m.holdWhileGlobal)))   // stays undelivered, takes no pacing slot
+      .filter(m => {   // a text whose global is on stays undelivered and takes no pacing slot; _releaseGlobalHolds delivers it (lead, call gate, gap)
+        if (m.holdWhileGlobal && this._skipGlobalSet(m.holdWhileGlobal)) { m._globalHeldAt = m._globalHeldAt || now; return false; }
+        return !m._globalHeldAt;
+      })
       .sort((a, b) => a.triggerTime - b.triggerTime);
     for (const message of due) {
       const dropped = message.skipIfGlobal && this._skipGlobalSet(message.skipIfGlobal);
@@ -5446,6 +5500,8 @@ export default class NPCManager {
     this.stopTimedMessages();
     for (const npcId of [...new Set([...this._delayedMappings.keys(), ...this._dueMarks.keys(), ...this._reactionTokens.keys()])]) this._cancelDelayedMappings(npcId, { destroying: true });
     this._globalHeld = [];
+    this._globalReleasedTexts.clear();
+    this._lastGlobalReleaseAt = this._globalClearedAt = this._globalGatedSince = 0;
     this._earshotWaitBySeq.clear();
     this._earshotLiveByKey.clear();
     clearTimeout(this._scriptedCallTimer);

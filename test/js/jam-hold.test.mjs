@@ -46,7 +46,16 @@ function world({ gap = GAP } = {}) {
   const start = clock.t;
   const shown = [];
   const offers = [];
-  const ringer = { active: false, offer: (o) => { offers.push({ knot: o.knot, at: clock.t - start }); return 'ringing'; }, callActive() { return this.active; } };
+  // A ringer that models the states the real one has: offer() rings (current() is set) until the test answers or ends it.
+  const ringer = {
+    active: false, cur: null, queued: 0,
+    offer(o) { offers.push({ knot: o.knot, at: clock.t - start }); this.cur = { knot: o.knot, state: 'ringing' }; return 'ringing'; },
+    answer() { this.cur.state = 'connected'; this.active = true; },
+    end() { this.cur = null; this.active = false; },
+    callActive() { return this.active; },
+    current() { return this.cur; },
+    queueLength() { return this.queued; }
+  };
   window.phoneRinger = ringer;
   const barkSystem = { showBark: (p) => { shown.push({ text: p.message, at: clock.t - start }); }, answersInView: () => false };
   const mgr = new NPCManager(dispatcher(), barkSystem);
@@ -86,7 +95,7 @@ test('2. stagger: lead first, then one per gap in held order; a call holds later
   run(1000);
   assert.deepEqual(texts(shown), ['One'], 'first text after the lead');
   assert.ok(shown[0].at - t0 >= LEAD);
-  ringer.active = true;   // the call is not the head of the gap yet, but a call is open: nothing goes
+  ringer.active = true;   // a call is open: nothing goes
   run(20000);
   assert.deepEqual(offers, [], 'the call waits out the gap only once the ringer is free');
   ringer.active = false;
@@ -94,10 +103,10 @@ test('2. stagger: lead first, then one per gap in held order; a call holds later
   assert.equal(offers.length, 0, 'the gap counts from when the ringer frees');
   run(GAP);
   assert.equal(offers.length, 1, 'the call goes next, in held order');
-  ringer.active = true;   // the call is open
+  ringer.answer();
   run(20000);
   assert.deepEqual(texts(shown), ['One'], 'no text while the call is open');
-  ringer.active = false;
+  ringer.end();
   run(1000);
   assert.equal(shown.length, 1, 'the next text waits one gap after the call closes');
   run(GAP + 1000);
@@ -158,7 +167,7 @@ test('6. delivery time: a text due while jammed stays undelivered, then arrives;
   assert.deepEqual(texts(shown), []);
   assert.equal(mgr.timedMessages[0].delivered, false);
   g.hax_jammed = false;
-  run(1000);
+  run(3000);
   assert.deepEqual(texts(shown), ['Late']);
 });
 
@@ -188,20 +197,23 @@ test('8. an unset key behaves as before: the text is scheduled and counted at on
   assert.deepEqual(texts(shown), ['Plain']);
 });
 
-test('9. a gate stuck for 120 s lets texts through; calls still wait for the ringer', () => {
-  const { mgr, g, run, shown, offers, ringer } = world();
-  fire(mgr, 'a', text(0, 'Stuck'));
+test('9. a text stuck behind an undelivered text for 120 s goes anyway; calls still wait', () => {
+  const { mgr, g, run, shown, offers } = world();
+  window.gameScenario.holdTimedTextsWhileTalking = true;   // the released text is scheduled but not delivered while the player is in a chat
+  window.MinigameFramework.isOpen = (scene) => scene === 'person-chat';
+  fire(mgr, 'a', text(0, 'First'));
+  fire(mgr, 'b', text(1, 'Stuck'));
   g.hax_jammed = false;
-  ringer.active = true;
   run(110000);
   assert.deepEqual(texts(shown), []);
+  assert.equal(mgr.timedMessages.length, 1, 'First is scheduled, Stuck waits behind it');
   run(25000);
-  assert.deepEqual(texts(shown), ['Stuck']);
+  assert.equal(mgr.timedMessages.length, 2, 'the fallback released Stuck');
   g.hax_jammed = true;
-  fire(mgr, 'b', call(1, 'k'));
+  fire(mgr, 'c', call(2, 'k'));
   g.hax_jammed = false;
   run(200000);
-  assert.deepEqual(offers, [], 'a call never skips the ringer');
+  assert.deepEqual(offers, [], 'a call never skips the busy gate');
 });
 
 test('10. destroying an NPC drops its holds; clearDormancyHolds forgets them all', () => {
@@ -212,4 +224,108 @@ test('10. destroying an NPC drops its holds; clearDormancyHolds forgets them all
   fire(mgr, 'a', text(0, 'x'));
   mgr.clearDormancyHolds();
   assert.equal(mgr._globalHeld.length, 0);
+  mgr._globalReleasedTexts.add('x'); mgr._lastGlobalReleaseAt = 5; mgr._globalClearedAt = 6; mgr._globalGatedSince = 7;
+  mgr.clearDormancyHolds();
+  assert.deepEqual([mgr._globalReleasedTexts.size, mgr._lastGlobalReleaseAt, mgr._globalClearedAt, mgr._globalGatedSince], [0, 0, 0, 0]);
+  mgr._globalReleasedTexts.add('x'); mgr._lastGlobalReleaseAt = 5; mgr._globalClearedAt = 6; mgr._globalGatedSince = 7;
+  mgr.destroy();
+  assert.deepEqual([mgr._globalReleasedTexts.size, mgr._lastGlobalReleaseAt, mgr._globalClearedAt, mgr._globalGatedSince], [0, 0, 0, 0], 'destroy resets the release state');
+});
+
+test('11. MJ-1: no text is released while the released call is ringing, held or queued behind the ringer', () => {
+  const { mgr, g, run, shown, offers, ringer } = world();
+  fire(mgr, 'a', call(0, 'gallery_open_call'));
+  fire(mgr, 'b', text(1, 'Two'));
+  fire(mgr, 'c', text(2, 'Three'));
+  g.hax_jammed = false;
+  run(3000);
+  assert.equal(offers.length, 1, 'the call is offered first');
+  assert.equal(ringer.callActive(), false, 'a ringing call is not "active"');
+  run(60000);
+  assert.deepEqual(texts(shown), [], 'nothing lands over a ringing call');
+  ringer.answer(); run(30000);
+  assert.deepEqual(texts(shown), [], 'nor over the connected call');
+  ringer.end(); ringer.queued = 1; run(30000);
+  assert.deepEqual(texts(shown), [], 'nor while another offer waits in the ringer queue');
+  ringer.queued = 0; run(1000);
+  assert.deepEqual(texts(shown), [], 'one gap after the ringer frees');
+  run(GAP + 1000);
+  assert.deepEqual(texts(shown), ['Two']);
+  run(GAP + 1000);
+  assert.deepEqual(texts(shown), ['Two', 'Three']);
+});
+
+test('12. MN-1: the 120 s fallback does not release a text into a connected or ringing call', () => {
+  const { mgr, g, run, shown, ringer } = world();
+  fire(mgr, 'a', text(0, 'Wait'));
+  g.hax_jammed = false;
+  ringer.cur = { knot: 'x', state: 'ringing' }; ringer.answer();
+  run(300000);
+  assert.deepEqual(texts(shown), [], 'a call open for five minutes still holds the text');
+  ringer.end();
+  run(1000);
+  assert.deepEqual(texts(shown), [], 'and it waits a gap after the call');
+  run(GAP + 1000);
+  assert.deepEqual(texts(shown), ['Wait']);
+});
+
+test('13. MN-2: a text whose delay ran out while jammed takes the same lead and call gate as a held mapping', () => {
+  const { mgr, g, run, shown, offers, ringer, clock, start } = world();
+  g.hax_jammed = false;
+  fire(mgr, 'e1', text(0, 'Late', { sendTimedMessage: { message: 'Late', delay: 3000 } }));
+  g.hax_jammed = true;
+  fire(mgr, 'e2', call(1, 'gallery_open_call'));
+  run(10000);   // Late falls due while jammed
+  assert.deepEqual(texts(shown), []);
+  g.hax_jammed = false;
+  const t0 = clock.t - start;
+  run(1000);
+  assert.deepEqual(texts(shown), [], 'not on the first tick after the clear: the lead applies');
+  run(1000); run(1000);
+  assert.equal(offers.length, 1, 'the older hold (the call) goes first');
+  run(60000);
+  assert.deepEqual(texts(shown), [], 'the text does not land on the ringing call');
+  ringer.end();
+  run(GAP + 2000);
+  assert.deepEqual(texts(shown), ['Late']);
+  assert.ok(shown[0].at - t0 >= LEAD + GAP);
+});
+
+test('14. N-1: a released text dropped by its own skipIfGlobal takes no gap', () => {
+  const { mgr, g, run, shown, clock, start } = world();
+  fire(mgr, 'e1', text(0, 'Skip me', { sendTimedMessage: { message: 'Skip me', delay: 0, skipIfGlobal: 'done' } }));
+  fire(mgr, 'e2', text(1, 'Next'));
+  g.hax_jammed = false; g.done = true;
+  const t0 = clock.t - start;
+  run(3000);
+  assert.deepEqual(texts(shown), ['Next'], 'Next follows within the lead, not a gap later');
+  assert.ok(shown[0].at - t0 < LEAD + GAP);
+});
+
+test('15. N-2: a release taken over by dormancy is logged as such, not as dropped', () => {
+  const { mgr, g, run } = world();
+  const logs = [];
+  console.log = (...a) => logs.push(a.join(' '));
+  try {
+    mgr._holdForDormancy = (n, p, c, d) => { if (!d?._globalHoldRelease) return false; mgr._dormantHeld = new Map([['hax', new Map([['k', 1]])]]); return true; };
+    fire(mgr, 'e1', text(0, 'Zzz'));
+    g.hax_jammed = false;
+    run(3000);
+  } finally { console.log = () => {}; }
+  assert.ok(logs.some((l) => /taken over by dormancy/.test(l)), logs.join('|'));
+  assert.ok(!logs.some((l) => /dropped at release/.test(l)));
+});
+
+test('16. MN-2 pair: the held row delivers once and its game_loaded backstop is spent by the same global', () => {
+  const { mgr, g, run, shown } = world();
+  const row = (idx, event, extra) => ({ handlerIndex: idx, once: true, condition: '!globalVars.told', setGlobal: { told: true }, sendTimedMessage: { message: 'Trace gone', delay: 0 }, ...extra });
+  fire(mgr, 'share', row(0, 'share', { holdWhileGlobal: 'hax_jammed' }));
+  g.hax_jammed = false;   // the clear is not an event for the text any more: only the stagger delivers it
+  run(1500);
+  assert.deepEqual(texts(shown), [], 'inside the lead');
+  run(1500);
+  assert.deepEqual(texts(shown), ['Trace gone']);
+  fire(mgr, 'game_loaded', row(1, 'game_loaded'), {});
+  run(20000);
+  assert.deepEqual(texts(shown), ['Trace gone'], 'the backstop sees told and does not deliver again');
 });
