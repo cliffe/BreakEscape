@@ -117,6 +117,13 @@ test('a thin 13x22 object (the dropped launch device) with a transparent corner:
     assert.equal(smallObjectSlopPoint(97, 110, [dev], d), null, '3 px off is no hit');
 });
 
+test('a tap a fraction past 2 px (screen-to-world rounding) still hits; 2.6 px off does not', () => {
+    const dev = sprite('device', 150, 209, 13, 22);
+    assert.ok(smallObjectSlopPoint(147.6, 220, [dev], deps()), '2.4 px left of the box');
+    assert.equal(smallObjectSlopPoint(147.4, 220, [dev], deps()), null, '2.6 px left');
+    assert.ok(smallObjectSlopPoint(155, 233.4, [dev], deps()), '2.4 px below');
+});
+
 test('a 13x40 object is too long for the slop (long side over 32)', () => {
     const pole = sprite('pole', 100, 100, 13, 40);
     assert.equal(smallObjectSlopPoint(98, 110, [pole], deps()), null);

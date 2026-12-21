@@ -173,9 +173,12 @@ export function smallObjectSlopPoint(worldX, worldY, objects, deps, slop = NPC_F
         if (!eligible(o)) continue;
         // The tap must be inside the sprite's box or within the slop of it (art pixels, so a
         // scaled sprite gets 2 of its own pixels). Art often has a transparent margin inside the box.
+        // Half a pixel more: a live tap 2 px off arrived a fraction further out after the screen and
+        // world round trip and missed (m01 device proof, 21 Dec); 3 px off still misses.
         const left = o.x - (o.originX ?? 0.5) * w, top = o.y - (o.originY ?? 0.5) * h;
-        if (worldX < left - slop * sx || worldX > left + w + slop * sx
-            || worldY < top - slop * sy || worldY > top + h + slop * sy) continue;
+        const px = (slop + 0.5) * sx, py = (slop + 0.5) * sy;
+        if (worldX < left - px || worldX > left + w + px
+            || worldY < top - py || worldY > top + h + py) continue;
         // The nearest opaque texel of the sprite (at most 16 x 32 reads)
         for (let j = 0; j < ah; j++) {
             for (let i = 0; i < aw; i++) {
