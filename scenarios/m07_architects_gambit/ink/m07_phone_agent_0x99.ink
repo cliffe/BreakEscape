@@ -93,7 +93,7 @@ VAR m06_architect_identity_found = false // Imported (read-only) from m06 archit
 VAR park_hint_given = false
 // Local: the full layout walkthrough has been given once; a repeat ask gets the short version.
 VAR layout_told = false
-VAR fight_tip_sent =false // Synced scenario global (m1): fight controls have already gone out
+VAR fight_tip_sent = false // Synced scenario global (m1): fight controls have already gone out
 VAR deduce_wrong_count = 0
 VAR vm1_hint_given = false
 VAR vm2_hint_given = false

@@ -29,6 +29,7 @@ VAR park_returns = 0
 // Fix-check N4: set while the player is backed off and waiting; a re-talk in
 // the same room re-enters evaded_hold, which counts that as the return.
 VAR park_hold_seen = false
+VAR four_minutes_said = false // local: Park's four-minutes line plays once (R1 m07 tail)
 // Blind A m2: the splice is in this room; reading it gives the player one more thing to put to him.
 VAR splice_found = false
 // Local: set in splice, read in stand_down (survives reload; the splice visit count does not).
@@ -60,8 +61,9 @@ VAR projection_nudge_said = false
 // vault, cutting the control run that feeds it (the jumper upstairs is his too).
 Narrator: He is kneeling at an open junction box on the control run to the transfer switch. He doesn't stop working.
 
-{park_cut_started and not backup_cut:
+{park_cut_started and not backup_cut and not four_minutes_said:
     Thomas Park: Four minutes and I'd have been out. Four.
+    ~ four_minutes_said = true
 }
 
 ~ park_greeted = true

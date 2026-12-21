@@ -1911,28 +1911,28 @@ scada_password = "CascadeWindow19"
             {
               "_comment": "M4: Mercer still unmet after sign-off, feeders held, no intercept.",
               "eventPattern": "global_variable_changed:architect_signoff_done",
-              "condition": "value === true && globalVars.flag1_submitted === true && globalVars.flag2_submitted === true && globalVars.flag3_submitted === true && globalVars.flag4_submitted === true && !globalVars.debrief_requested && !globalVars.found_mole_evidence && globalVars.endgame_clear === true && !globalVars.breakers_lost && globalVars.mercer_fate === '' && !globalVars.mercer_ko",
+              "condition": "value === true && globalVars.flag1_submitted === true && globalVars.flag2_submitted === true && globalVars.flag3_submitted === true && globalVars.flag4_submitted === true && !globalVars.debrief_requested && !globalVars.found_mole_evidence && globalVars.endgame_clear === true && !globalVars.breakers_lost && globalVars.mercer_fate === '' && !globalVars.mercer_ko && !globalVars.mercer_left",
               "onceOnly": true,
               "sendTimedMessage": { "delay": 2500, "message": "Grid's held. Mercer's still at the console in the control room. Netherton comes on in nine minutes either way." }
             },
             {
               "_comment": "M4: Mercer still unmet after sign-off, feeders held, intercept found.",
               "eventPattern": "global_variable_changed:architect_signoff_done",
-              "condition": "value === true && globalVars.flag1_submitted === true && globalVars.flag2_submitted === true && globalVars.flag3_submitted === true && globalVars.flag4_submitted === true && !globalVars.debrief_requested && globalVars.found_mole_evidence === true && globalVars.endgame_clear === true && !globalVars.breakers_lost && globalVars.mercer_fate === '' && !globalVars.mercer_ko",
+              "condition": "value === true && globalVars.flag1_submitted === true && globalVars.flag2_submitted === true && globalVars.flag3_submitted === true && globalVars.flag4_submitted === true && !globalVars.debrief_requested && globalVars.found_mole_evidence === true && globalVars.endgame_clear === true && !globalVars.breakers_lost && globalVars.mercer_fate === '' && !globalVars.mercer_ko && !globalVars.mercer_left",
               "onceOnly": true,
               "sendTimedMessage": { "delay": 2500, "message": "Grid's held. Mercer's still at the console in the control room. Netherton comes on in nine minutes either way." }
             },
             {
               "_comment": "M4: Mercer still unmet after sign-off, feeders lost, no intercept.",
               "eventPattern": "global_variable_changed:architect_signoff_done",
-              "condition": "value === true && globalVars.flag1_submitted === true && globalVars.flag2_submitted === true && globalVars.flag3_submitted === true && globalVars.flag4_submitted === true && !globalVars.debrief_requested && !globalVars.found_mole_evidence && globalVars.endgame_clear === true && globalVars.breakers_lost === true && globalVars.mercer_fate === '' && !globalVars.mercer_ko",
+              "condition": "value === true && globalVars.flag1_submitted === true && globalVars.flag2_submitted === true && globalVars.flag3_submitted === true && globalVars.flag4_submitted === true && !globalVars.debrief_requested && !globalVars.found_mole_evidence && globalVars.endgame_clear === true && globalVars.breakers_lost === true && globalVars.mercer_fate === '' && !globalVars.mercer_ko && !globalVars.mercer_left",
               "onceOnly": true,
               "sendTimedMessage": { "delay": 2500, "message": "Twelve substations are still down. Mercer's still at the console in the control room. Netherton comes on in nine minutes." }
             },
             {
               "_comment": "M4: Mercer still unmet after sign-off, feeders lost, intercept found.",
               "eventPattern": "global_variable_changed:architect_signoff_done",
-              "condition": "value === true && globalVars.flag1_submitted === true && globalVars.flag2_submitted === true && globalVars.flag3_submitted === true && globalVars.flag4_submitted === true && !globalVars.debrief_requested && globalVars.found_mole_evidence === true && globalVars.endgame_clear === true && globalVars.breakers_lost === true && globalVars.mercer_fate === '' && !globalVars.mercer_ko",
+              "condition": "value === true && globalVars.flag1_submitted === true && globalVars.flag2_submitted === true && globalVars.flag3_submitted === true && globalVars.flag4_submitted === true && !globalVars.debrief_requested && globalVars.found_mole_evidence === true && globalVars.endgame_clear === true && globalVars.breakers_lost === true && globalVars.mercer_fate === '' && !globalVars.mercer_ko && !globalVars.mercer_left",
               "onceOnly": true,
               "sendTimedMessage": { "delay": 2500, "message": "Twelve substations are still down. Mercer's still at the console in the control room. Netherton comes on in nine minutes." }
             },
