@@ -294,6 +294,22 @@ module BreakEscape
       assert_equal Game::MAX_PHONE_CALL_GLOBALS, many['setGlobalOnStart'].length
     end
 
+    test 'ringCondition is kept as short plain text and ringSetGlobalRestore as a small map of wrote/prev scalars' do
+      cond = 'globalVars.esd_authorized !== true && !globalVars.mission_complete'
+      live = saved_live('state' => 'queued', 'ringCondition' => cond,
+                        'ringSetGlobalRestore' => { 'latch' => { 'wrote' => true, 'prev' => false }, 'bad name' => { 'wrote' => 1, 'prev' => 0 },
+                                                    'nested' => { 'wrote' => { 'a' => 1 }, 'prev' => 0 }, 'nullprev' => { 'wrote' => 'x', 'prev' => nil } })
+      assert_equal cond, live['ringCondition']
+      assert_equal({ 'latch' => { 'wrote' => true, 'prev' => false }, 'nullprev' => { 'wrote' => 'x', 'prev' => nil } }, live['ringSetGlobalRestore'])
+      refute saved_live('ringCondition' => '<b>x</b>').key?('ringCondition')
+      refute saved_live('ringCondition' => "a\nb").key?('ringCondition')
+      refute saved_live('ringCondition' => 'x' * 401).key?('ringCondition')
+      refute saved_live('ringCondition' => { 'a' => 1 }).key?('ringCondition')
+      refute saved_live('ringSetGlobalRestore' => 'x').key?('ringSetGlobalRestore')
+      many = saved_live('ringSetGlobalRestore' => (1..25).to_h { |i| ["g#{i}", { 'wrote' => i, 'prev' => 0 }] })
+      assert_equal Game::MAX_PHONE_CALL_GLOBALS, many['ringSetGlobalRestore'].length
+    end
+
     # ---- R4 M1: once, fresh, queuedOnce and callbackMore reach the server and come back ----
 
     test 'R4 M1: once, fresh, queuedOnce and callbackMore round trip' do

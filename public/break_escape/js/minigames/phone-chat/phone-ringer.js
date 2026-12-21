@@ -304,6 +304,10 @@ export function createPhoneRinger({ adapter, clock } = {}) {
             knot: o.knot,
             state: ringAgain ? 'queued' : (o.saveAs || o.state),
             ringCondition: o.ringCondition || undefined,
+            // { name: { wrote, prev } } plain data, so a quiet drop after the reload puts the mapping's latch
+            // back as it does without one. Only for a ring saved to ring again; a ring that is missed on
+            // load keeps its latch, as today.
+            ringSetGlobalRestore: ringAgain && o.ringSetGlobalRestore ? o.ringSetGlobalRestore : undefined,
             disableClose: o.disableClose,
             resume: o.resume,
             onMissed: o.onMissed,

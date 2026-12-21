@@ -8182,6 +8182,8 @@ module BreakEscape
     MAX_PHONE_FORCED_CALLS = 10
     MAX_PHONE_VOICEMAILS = 10
     MAX_PHONE_CALL_GLOBALS = 10
+    # ringCondition: the ring's `ringWhile` string, kept as text for the client's safe condition evaluator
+    PHONE_CALL_CONDITION_MAX = 400
     MAX_PHONE_ANSWER_SECONDS = 3600
     # Per-field caps inside sanitize_phone_state_entry, in code points.
     MAX_PHONE_TYPE_CHARS = 20
@@ -8558,7 +8560,33 @@ module BreakEscape
         end.first(MAX_PHONE_CALL_GLOBALS).to_h
         out['setGlobalOnStart'] = kept if kept.any?
       end
+      cond = rec['ringCondition']
+      if cond.is_a?(String) && !cond.empty? && cond.length <= PHONE_CALL_CONDITION_MAX &&
+         !cond.match?(PHONE_CALL_CONTROL) && !cond.match?(/[<>]/)
+        out['ringCondition'] = cond
+      end
+      restore = clean_phone_ring_restore(rec['ringSetGlobalRestore'])
+      out['ringSetGlobalRestore'] = restore if restore
       out
+    end
+
+    # { name: { wrote, prev } }: the globals a ring wrote, put back if it is dropped quietly after a reload
+    def clean_phone_ring_restore(map)
+      return nil unless map.is_a?(Hash)
+
+      scalar = lambda do |v|
+        v == true || v == false || v.is_a?(Numeric) ||
+          (v.is_a?(String) && v.length <= 200 && !v.match?(PHONE_CALL_CONTROL) && !v.match?(/[<>]/))
+      end
+      kept = {}
+      map.first(MAX_PHONE_CALL_GLOBALS * 4).each do |k, v|
+        next unless k.is_a?(String) && k.match?(PHONE_CALL_GLOBAL_NAME) && v.is_a?(Hash)
+        next unless scalar.call(v['wrote']) && (v['prev'].nil? || scalar.call(v['prev']))
+
+        kept[k] = { 'wrote' => v['wrote'], 'prev' => v['prev'] }
+        break if kept.length >= MAX_PHONE_CALL_GLOBALS
+      end
+      kept.empty? ? nil : kept
     end
 
     # mailState: the social-engineering mail client's saved state (00 §10a,

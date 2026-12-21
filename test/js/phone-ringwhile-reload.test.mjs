@@ -155,3 +155,53 @@ test('7: slot shape, a ringing ringWhile offer saves as queued with its conditio
     assert.equal(plain.live.state, 'ringing');
     assert.equal(plain.live.ringCondition, undefined);
 });
+
+// ---- the mapping's own setGlobal latch comes back on a quiet drop after a reload --------------------------
+const latched = () => cfg({ setGlobal: { ring_latch: true } });
+async function saveLatched() {
+    return saveSlot(latched(), { during: (w) => { w.win.gameState.globalVariables.ring_latch = false; } });
+}
+
+test('8: a ringWhile ring with setGlobal, reloaded, then flipped: the latch goes back to its previous value', async () => {
+    const slot = await saveLatched();
+    assert.deepEqual(slot.live.ringSetGlobalRestore, { ring_latch: { wrote: true, prev: false } }, 'saved as plain data');
+    const w = loadWith(slot);
+    try {
+        // The reload keeps the global the ring wrote
+        w.win.gameState.globalVariables.ring_latch = true;
+        w.nm.resumePendingCalls();
+        await w.advance(3500);
+        assert.equal(w.ringer.stateOf('recruiter'), 'ringing');
+        w.win.gameState.globalVariables.mission_complete = true;
+        await w.advance(1000);
+        assert.equal(w.ringer.stateOf('recruiter'), null);
+        assert.equal(w.win.gameState.globalVariables.ring_latch, false, 'restored');
+        assert.deepEqual(rows(w), []);
+    } finally { w.restore(); }
+});
+
+test('9: control, a global changed by something else after the ring is not reverted by the drop', async () => {
+    const slot = await saveLatched();
+    const w = loadWith(slot);
+    try {
+        w.win.gameState.globalVariables.ring_latch = 'changed_by_story';
+        w.nm.resumePendingCalls();
+        await w.advance(3500);
+        w.win.gameState.globalVariables.mission_complete = true;
+        await w.advance(1000);
+        assert.equal(w.ringer.stateOf('recruiter'), null);
+        assert.equal(w.win.gameState.globalVariables.ring_latch, 'changed_by_story', 'a later write stands');
+    } finally { w.restore(); }
+});
+
+test('10: the condition already false at the load also restores the latch', async () => {
+    const slot = await saveLatched();
+    const w = loadWith(slot, { complete: true });
+    try {
+        w.win.gameState.globalVariables.ring_latch = true;
+        w.nm.resumePendingCalls();
+        await w.advance(5000);
+        assert.equal(w.ringer.stateOf('recruiter'), null);
+        assert.equal(w.win.gameState.globalVariables.ring_latch, false);
+    } finally { w.restore(); }
+});
