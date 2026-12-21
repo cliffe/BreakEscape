@@ -110,6 +110,7 @@ test('P2. two exports of the same held set at different times are deep-equal (no
   const a = json(mgr.exportTimedMessages());
   run(30000);
   const b = json(mgr.exportTimedMessages());
+  assert.equal(a.held?.length, 2);
   assert.deepEqual(a, b);
 });
 
@@ -165,9 +166,10 @@ test('P6. a row whose mapping is missing, has another pattern or another holdWhi
     savedRow(0, { global: 'other_global' }),
     savedRow(2, { eventPattern: 'plain' }),          // that mapping has no holdWhileGlobal
     savedRow(0, { handlerIndex: -1 }),
-    { npcId: 'hax' }, null, 'junk'
+    { npcId: 'hax' }, null, 'junk',
+    savedRow(1)                                        // the one good row
   ] });
-  assert.equal(mgr._globalHeld.length, 0);
+  assert.deepEqual(mgr._globalHeld.map((h) => h.eventKey), ['hax:gallery_open:1']);
 });
 
 test('P7. no duplicate eventKey: a row listed twice, or already held live, is held once', () => {
@@ -192,6 +194,7 @@ test('P8. a restored hold runs once at release, and the next event does not run 
 test('P9. a restored hold whose condition went false (a game_loaded twin ran) drops at release, unspent', () => {
   const { mgr, g, run, shown } = world();
   mgr.restoreTimedMessages({ held: [savedRow(0)] });
+  assert.equal(mgr._globalHeld.length, 1, 'restored');
   g.told = true;
   g.hax_jammed = false;
   run(10000);
