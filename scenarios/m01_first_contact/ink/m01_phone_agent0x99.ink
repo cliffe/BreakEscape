@@ -239,9 +239,9 @@ Look at what's lying around his office. A date that matters to him might open mo
 === lockpick_help ===
 ~ lockpick_hint_given = true
 
-Apply tension first. Only one pin binds at a time, and the order changes every attempt.
+Apply tension first. Only one pin binds at a time. The one that binds is lit yellow.
 
-Lift the binding pin slowly. The moment it reaches the shear line, let go. Hold too long and it overpicks.
+Hold to lift it. Let go the moment it lines up with the shear line and turns green. Hold too long and it overpicks.
 
 + [Any other tips?]
     If a pin overpicks, release tension and start again. There's no timer.
