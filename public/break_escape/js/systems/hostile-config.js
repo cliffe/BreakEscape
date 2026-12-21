@@ -112,7 +112,7 @@ export function parseHostileConfig(config, deps) {
     phases: Array.isArray(config.hostile?.phases) ? config.hostile.phases : undefined,
     byDifficulty: config.hostile?.byDifficulty && typeof config.hostile.byDifficulty === 'object' && !Array.isArray(config.hostile.byDifficulty)
       ? config.hostile.byDifficulty : undefined,
-    // The line the KO card shows when a keepDamageOnRespawn NPC is still hurt (scenario text, not voiced)
+    // The line the KO card shows when an NPC keeps its damage over a Respawn (the default; keepDamageOnRespawn: false opts out) and is still hurt (scenario text, not voiced)
     keptDamageLine: typeof config.hostile?.keptDamageLine === 'string' ? config.hostile.keptDamageLine : undefined,
     attacks: config.hostile?.attacks
   };

@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <%# HUD skin: mission.json "ui_theme", or ?ui_theme= to preview another one %>
 <% ui_theme = BreakEscape::Mission.normalise_ui_theme(params[:ui_theme]) || @mission.ui_theme %>
-<html data-ui-theme="<%= ui_theme %>">
+<html lang="en-GB" data-ui-theme="<%= ui_theme %>">
 <head>
   <title><%= @mission.display_name %> - BreakEscape</title>
   <%= csrf_meta_tags %>

@@ -67,10 +67,19 @@ test('no startHP, or one at or above maxHP, leaves the NPC at full health', () =
     }
 });
 
-test('a respawn reset returns a hurt startHP NPC to its starting HP, not to full', () => {
-    behaviors.set('weak3', { config: { hostile: { maxHP: 45, startHP: 30, startHostile: true } } });
+test('a respawn reset with keepDamageOnRespawn: false returns a hurt startHP NPC to its starting HP, not to full', () => {
+    const base = { maxHP: 45, startHP: 30, startHostile: true, keepDamageOnRespawn: false };
+    behaviors.set('weak3', { config: { hostile: base, hostileBase: base } });
     sys.setNPCHostile('weak3', true);
     sys.damageNPC('weak3', 12);
     sys.resetHostilesForRespawn();
     assert.equal(sys.getState('weak3').currentHP, 30);
+});
+
+test('a respawn reset keeps a hurt startHP NPC at the HP it had by default', () => {
+    behaviors.set('weak4', { config: { hostile: { maxHP: 45, startHP: 30, startHostile: true } } });
+    sys.setNPCHostile('weak4', true);
+    sys.damageNPC('weak4', 12);
+    sys.resetHostilesForRespawn();
+    assert.equal(sys.getState('weak4').currentHP, 18);
 });
