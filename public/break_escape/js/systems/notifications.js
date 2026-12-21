@@ -785,6 +785,9 @@ let lastPointerY = -1;
 function refreshHover() {
     try { updateHoverFromPointer(lastPointerX, lastPointerY); } catch (e) { /* a hold must never break a toast */ }
 }
+// ui/hud-lanes.js calls this (window.refreshToastHover) after a pass that moved a toast, so a
+// hold taken at the old spot is worked out again at the new one. No pointer known: nothing held.
+export function refreshToastHover() { refreshHover(); }
 function watchPointer() {
     if (pointerWatched || typeof document === 'undefined' || typeof document.addEventListener !== 'function') return;
     pointerWatched = true;
@@ -1853,6 +1856,7 @@ window.shownToastCount = () => shownToasts(document.getElementById('notification
 // Export for global access
 window.showNotification = showNotification;
 window.removeNotification = removeNotification;
+window.refreshToastHover = refreshToastHover;
 window.gameAlert = gameAlert;
 window.gameDisplay = gameDisplay;
 window.gameConfirm = gameConfirm;

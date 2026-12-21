@@ -1331,6 +1331,7 @@ export function failOpenToasts(doc, win) {
  */
 export function applyLanes(doc = document, win = window, opts = {}) {
   const before = !!win.__hudLanes?.notifyAway;
+  const was = toastLook(doc);
   const shared = { panel: null };   // the panel's boxes, measured once for both passes
   let r = applyLanesPass(doc, win, { ...opts, shared });
   if (r.block.away !== before) {
@@ -1338,7 +1339,22 @@ export function applyLanes(doc = document, win = window, opts = {}) {
     r = applyLanesPass(doc, win, { ...opts, shared });
     if (r.block.away !== mid) win.__hudLanesStarted?.relayout?.();
   }
+  // A toast the pass moved may now be under the pointer, or no longer: notifications.js holds a
+  // toast's countdown while the pointer is over it, and re-checks only on pointer and layout events
+  if (was !== null && toastLook(doc) !== was) {
+    try { win.refreshToastHover?.(); } catch (e) { /* a hold must never break the lanes */ }
+  }
   return r;
+}
+
+// Each toast's box and classes, as one string; null when no toast shows (nothing to re-check)
+function toastLook(doc) {
+  const list = doc.querySelectorAll('#notification-container .notification');
+  if (!list.length) return null;
+  return Array.from(list, (el) => {
+    const r = el.getBoundingClientRect();
+    return `${r.left},${r.top},${r.width},${r.height}|${el.className}`;
+  }).join(';');
 }
 
 function applyLanesPass(doc, win, { cursor = null, shared = { panel: null } } = {}) {
