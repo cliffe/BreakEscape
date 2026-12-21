@@ -968,6 +968,7 @@ function openModal(open, done, copy = null, early = false, blocked = null) {
     const overlay = doc.createElement('div');
     overlay.id = ENDING_CHECK_ID;
     overlay.className = 'ending-check-overlay';
+    overlay.setAttribute('data-blocks-ring', '');   // the ending question holds a ring too
     overlay.setAttribute('role', 'dialog');
     overlay.setAttribute('aria-modal', 'true');
     overlay.setAttribute('aria-labelledby', 'ending-check-title');

@@ -74,6 +74,7 @@ export class GameOverScreen {
     // Create overlay
     this.overlay = document.createElement('div');
     this.overlay.id = 'game-over-screen';
+    this.overlay.setAttribute('data-blocks-ring', '');   // hidden (display:none) until the KO shows
     this.overlay.style.cssText = `
       position: fixed;
       top: 0;

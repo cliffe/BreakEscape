@@ -1569,9 +1569,9 @@ password_hints = "Common passwords: Marketing123, Campaign2024, Viral_Dynamics_A
           "storyPath": "scenarios/m01_first_contact/ink/m01_derek_walkon.json",
           "behavior": { "initiallyHidden": true },
           "eventMappings": [
-            { "_comment": "A5 (a): after the server room, back in the main office, Derek walks in at the hallway_east door tile and crosses to the break room door tile, saying his line on arrival (the engine holds a walkIn mapping's bark until arrival). delayMs 600 runs before Fatima's floor-cleared beat (11000 ms), so a brisk run sees Derek before the staff are sent home. Row 3, not 2: tileToWorld gives the tile's top-left, and row 2 put him behind the back wall (R2 proof). m01_derek_walk_seen is set when the beat fires, before the walk; the reload hides below set m01_derek_walk_done, which this condition reads, so a reload mid-walk does not replay it (the condition cannot read walk_seen itself: it is written by this mapping, and the engine re-checks the condition while the bark waits). m01_break_room_visited: a run that has already seen the break room gets no walk-on.",
+            { "_comment": "A5 (a): after the server room, back in the main office, Derek walks in at the hallway_east door tile and crosses to the break room door tile, saying his line on arrival (the engine holds a walkIn mapping's bark until arrival). delayMs 600 runs before Fatima's floor-cleared beat (11000 ms), so a brisk run sees Derek before the staff are sent home. Row 3, not 2: tileToWorld gives the tile's top-left, and row 2 put him behind the back wall (R2 proof). m01_derek_walk_seen is set when the beat fires, before the walk; the reload hides below set m01_derek_walk_done, which this condition reads, so a reload mid-walk does not replay it. The engine re-checks the condition while the bark waits, so it no longer reads m01_floor_cleared (Fatima's row sets it 11 s in, which dropped the line of a slow walk-in, R6 Proof 3 C; the break-room and walk_done terms already stop a walk after the floor is cleared, and the engine cannot evaluate an '||'). m01_break_room_visited: a run that has already seen the break room gets no walk-on.",
               "eventPattern": "room_entered:main_office_area",
-              "condition": "globalVars.server_room_entered === true && !globalVars.derek_confronted && !globalVars.derek_fight_triggered && !globalVars.m01_floor_cleared && !globalVars.m01_derek_walk_done && !globalVars.m01_break_room_visited",
+              "condition": "globalVars.server_room_entered === true && !globalVars.derek_confronted && !globalVars.derek_fight_triggered && !globalVars.m01_derek_walk_done && !globalVars.m01_break_room_visited",
               "onceOnly": true, "delayMs": 600,
               "setGlobal": { "m01_derek_walk_seen": true },
               "walkIn": { "from": "hallway_east", "to": { "x": 1, "y": 3 } },
@@ -1612,7 +1612,18 @@ password_hints = "Common passwords: Marketing123, Campaign2024, Viral_Dynamics_A
               "eventPattern": "npc_left:derek_lawson_walkon",
               "condition": "globalVars.m01_derek_walk_seen === true",
               "onceOnly": true,
-              "setGlobal": { "m01_derek_walk_done": true } }
+              "setGlobal": { "m01_derek_walk_done": true } },
+            { "_comment": "R6 Proof 2 (Cvar): the player left the main office for the IT room 3 s into the walk-in; nothing hid him, so he arrived 17 s later and spoke to an empty room. One generic row for every room but this one and the break room (its own door_opened row above): once the player is out of the main office before his walk has ended, he is hidden (off camera, so at once) and never arrives or speaks. A player who leaves during his walk out loses nothing: he is already off camera. Appended last so no saved index moves.",
+              "eventPattern": "room_entered",
+              "condition": "data.roomId !== 'main_office_area' && data.roomId !== 'break_room' && globalVars.m01_derek_walk_seen === true && globalVars.m01_derek_walk_done !== true",
+              "cooldown": 0, "onceOnly": false,
+              "setGlobal": { "m01_derek_walk_done": true },
+              "setVisible": false },
+            { "_comment": "R6 delta m4: m01_derek_walk_seen is set when the beat fires, before the walk, so a player who left or opened the break room door never heard the line. m01_derek_walk_heard is set on arrival (where the engine releases his line), and the confrontation's 'I said I'd want to know' line keys on it. Appended last so no saved index moves.",
+              "eventPattern": "npc_arrived:derek_lawson_walkon",
+              "condition": "globalVars.m01_derek_walk_seen === true",
+              "onceOnly": true,
+              "setGlobal": { "m01_derek_walk_heard": true } }
           ]
         }
       ],
@@ -2797,6 +2808,7 @@ password_hints = "Common passwords: Marketing123, Campaign2024, Viral_Dynamics_A
     "m01_player_in_reception": false,
     "m01_player_in_it_room": false,
     "m01_derek_walk_done": false,
+    "m01_derek_walk_heard": false,
     "m01_break_room_visited": false,
     "m01_kevin_launch_barked": false,
     "m01_kevin_launch_room_barked": false,

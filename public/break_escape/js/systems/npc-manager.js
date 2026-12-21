@@ -1666,13 +1666,46 @@ export default class NPCManager {
           return;
         }
       }
+      // A start that comes back null is a refusal. One in the instant of a KO, or from another minigame
+      // winning the race, is transient: onStart is held back and the conversation goes back to its place
+      // for the next pump tick. A KO-time refusal is not counted; any other counts, and the third
+      // failed start drops the conversation, so a broken one never blocks the queue behind it. A
+      // beforeOpen drop never reaches onStart, so it stays dropped. The put-back keeps only the
+      // validity recheck: the rest of beforeOpen (latches, globals) has already run for this conversation.
+      const open = (c, run) => {
+        const wasHeld = c.combatHeld;
+        let failed = false;
+        const onStart = c.onStart;
+        this._scriptedCallQueue.splice(at, 1);
+        c.combatHeld = false;   // left the hold: a copy re-queued later is not saved or deduped as fight-held
+        this.saveHeldConversations();
+        run({ ...c, onStart: (started) => { if (started) onStart?.(started); else failed = true; } });
+        if (!failed) return;
+        if (!window.playerIsKnockedOut?.()) {
+          c._startFails = (c._startFails || 0) + 1;
+          if (c._startFails >= 3) {
+            console.warn(`📵 ${c.sceneType} for ${c.npcId} (${c.label}) dropped: ${c._startFails} failed starts`);
+            try { c.onDrop?.(); } catch (e) { /* cosmetic */ }
+            if (this._scriptedCallQueue.length) this._pumpScriptedCallQueue();
+            return;
+          }
+        }
+        c.combatHeld = wasHeld;
+        c.beforeOpen = c.recheck ? () => {
+          let valid = true;
+          try { valid = c.recheck() !== false; } catch (e) { valid = true; }
+          if (valid) return undefined;
+          try { c.onDrop?.(); } catch (e) { /* cosmetic */ }
+          return false;
+        } : null;
+        this._scriptedCallQueue.splice(Math.min(at, this._scriptedCallQueue.length), 0, c);
+        this.saveHeldConversations();
+        this._pumpScriptedCallQueue();
+      };
       const head = this._scriptedCallQueue[at];
       if (framework && !this._scriptedCallBusy() && framework.currentMinigame &&
           head.interrupt && !head.dropIfBusy && !window.playerIsKnockedOut?.()) {
-        this._scriptedCallQueue.splice(at, 1);
-        head.combatHeld = false;   // left the hold: a copy re-queued later is not saved or deduped as fight-held
-        this.saveHeldConversations();
-        this._interruptAndOpen(head, 'the open minigame (queued call)');
+        open(head, (c) => this._interruptAndOpen(c, 'the open minigame (queued call)'));
         return;
       }
       if (!framework || this._scriptedCallBusy() || framework.currentMinigame ||
@@ -1680,11 +1713,11 @@ export default class NPCManager {
         this._scriptedCallTimer = setTimeout(tick, NPCManager.SCRIPTED_CALL_RETRY_MS);
         return;
       }
-      const conv = this._scriptedCallQueue.splice(at, 1)[0];
-      conv.combatHeld = false;   // left the hold: a copy re-queued later is not saved or deduped as fight-held
-      this.saveHeldConversations();
-      this._scriptedCall = { npcId: conv.npcId, minigame: null };
-      this._openScriptedConversation(conv);
+      const conv = this._scriptedCallQueue[at];
+      open(conv, (c) => {
+        this._scriptedCall = { npcId: c.npcId, minigame: null };
+        this._openScriptedConversation(c);
+      });
     };
     this._scriptedCallTimer = setTimeout(tick, NPCManager.SCRIPTED_CALL_RETRY_MS);
   }
@@ -2462,7 +2495,15 @@ export default class NPCManager {
     // [Phase 3] Handle NPC visibility toggle (delayed NPC appearance)
     if (config.setVisible !== undefined && window.npcBehaviorManager) {
       const visible = config.setVisible === true || config.setVisible === 'true';
-      window.npcBehaviorManager.setNPCVisible(npcId, visible);
+      // m01 R6 (B): a hide ends any walk first. A walk-in left running behind a hidden sprite stalled,
+      // then timed out and showed the NPC at its target with npc_arrived, wherever the player had gone.
+      // A walk-out on camera fades where it stands instead of blinking out; the fade hides it.
+      const cut = !visible && typeof window.npcBehaviorManager.cancelWalk === 'function'
+        ? window.npcBehaviorManager.cancelWalk(npcId) : null;
+      // 'fading': the walk's fade hides it. 'left': hideAndHome already hid it and emitted npc_left, so a
+      // second hide here could override an npc_left mapping that shows or walks it in.
+      if (cut === 'fading') this.recordNpcVisibility(npcId, false, { persistOnly: true });
+      else if (cut !== 'left') window.npcBehaviorManager.setNPCVisible(npcId, visible);
       console.log(`👁️ setVisible: ${npcId} → ${visible ? 'VISIBLE' : 'HIDDEN'}`);
     }
 

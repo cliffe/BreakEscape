@@ -1231,8 +1231,11 @@ module BreakEscape
     # unlocked, the start room (room_unlocked? counts it) or the awareness world room. A route room
     # (npcRouteRooms) does NOT count: it is served so an NPC can walk through, not because the
     # player got there. The room comes from the scenario and server-written player_state, never the
-    # request. Known gap: a needs walker keeps its home roomId, so one whose home room is locked and
-    # who walks into the player's room is not recorded here; the room GET still records it.
+    # request. Known gap (unproven): a needs walker keeps its home roomId, so one whose home room
+    # is locked would not be recorded here when she is met elsewhere, and the room GET does not
+    # record her either (it lists only the NPCs the scenario places in the room served). The
+    # client may never send such a walker while her home is unearned, so this is not widened; see
+    # docs/IDEAS_BACKLOG.md ("roomId fix"). npc_met_or_record! reuses this rule unchanged.
     def npc_talk_encounter_due?(npc_id)
       return false unless npc_id.is_a?(String) && npc_id.present?
       return false if Array(player_state['encounteredNPCs']).include?(npc_id)
@@ -1256,6 +1259,19 @@ module BreakEscape
       end
       save!
       true
+    end
+
+    # Gap B repair: true when the NPC is met already, or is due (npc_talk_encounter_due?, the
+    # unchanged rule) and has just been recorded. The write is exactly the one GET /ink?npc=<id>
+    # makes today, so it adds nothing a client could not already ask for; it only saves the NPC
+    # being refused as "NPC not encountered" when the room GET's own write was dropped. Never
+    # writes under sync_state's narrow load (no scenario_data), and the caller holds the game lock.
+    def npc_met_or_record!(npc_id)
+      return false unless npc_id.is_a?(String) && npc_id.present?
+      return true if Array(player_state['encounteredNPCs']).include?(npc_id)
+      return false unless has_attribute?(:scenario_data)
+
+      encounter_npc_at_talk!(npc_id)
     end
 
     # Merge the client's global variables. A null value deletes the key: the
@@ -2280,6 +2296,9 @@ module BreakEscape
 
       # Review R4 M1 and m2: a KO only for an NPC the player can have knocked out
       ko_claim = state_changes.respond_to?(:[]) && (state_changes['isKO'] == true || state_changes[:isKO] == true)
+      # Gap B: a dropped room-GET met write must not turn the player's own KO away
+      # (after the koImmune / phone check, so a refused KO writes nothing)
+      npc_met_or_record!(npc_id) if ko_claim && ko_claimable_room_npc_ids.include?(npc_id)
       if ko_claim && !npc_ko_claimable?(npc_id)
         Rails.logger.warn "[BreakEscape] KO of #{npc_id} refused: not met, not a room NPC, or koImmune"
         return false
@@ -2881,9 +2900,11 @@ module BreakEscape
 
     # True when an NPC can reach a room for a carry action: it is placed in that
     # room, or in a room adjacent to it. The server cannot see a needs NPC's live
-    # simulated position, only its scenario placement; a needs walk only ever steps
-    # into a neighbouring room, so same-or-adjacent covers every legitimate walk
-    # while still refusing a client that names a far, unreachable room.
+    # simulated position, only its scenario placement. Same-or-adjacent is a server
+    # bound, not what the client does: an unleashed needs walker searches every loaded
+    # room for a source and can cross several doors (needsKnownRooms trips too), so a
+    # far legitimate walk is refused here. It does refuse a client that names a far,
+    # unreachable room. Backlog: docs/IDEAS_BACKLOG.md ("roomId fix").
     def npc_can_reach_room?(npc_id, room_id)
       return false unless npc_id.is_a?(String) && room_id.is_a?(String)
       return true if npc_in_room?(npc_id, room_id)
@@ -5399,7 +5420,7 @@ module BreakEscape
         npc = scenario_room_npc(npc_id)
         definition = self.class.npc_card(npc)
         return refuse.call('No card to copy') unless definition && definition['card_id'].present?
-        return refuse.call('NPC not encountered') unless Array(player_state['encounteredNPCs']).include?(npc['id'])
+        return refuse.call('NPC not encountered') unless npc_met_or_record!(npc['id'])
         return refuse.call('This card cannot be copied') if npc['cloneable'] == false
 
         source = { 'npc' => npc['id'] }
@@ -6683,7 +6704,9 @@ module BreakEscape
         end
       when 'npc_conversation'
         target_npc = task['targetNPC'] || task['targetNpc']
-        unless npc_encountered?(target_npc)
+        # Gap B: an untrusted completion repairs a dropped met write; a trusted server-side credit
+        # (complete_task!(trusted: true)) never writes one
+        unless npc_encountered?(target_npc) || (!trusted && npc_met_or_record!(target_npc))
           return { success: false, error: 'NPC not encountered' }
         end
       when 'enter_room'

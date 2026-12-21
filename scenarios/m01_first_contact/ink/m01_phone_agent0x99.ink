@@ -223,6 +223,9 @@ He keys dates month first, then day.
 
 Look at what's lying around his office. A date that matters to him might open more than one lock.
 
++ [Nothing in his office has a date on it.]
+    Then try the break room. People bin the personal stuff they'd rather not keep on the desk.
+    -> support_hub
 + [Got it, thanks]
     Copy that.
     -> support_hub

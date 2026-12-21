@@ -1,0 +1,10 @@
+{
+  "scenario": "test_credits_cyber_log",
+  "start_room": "test_room",
+  "nodes": [
+
+  ],
+  "edges": [
+
+  ]
+}

@@ -41,12 +41,14 @@ module BreakEscape
                           'an item the record does not hold is not self-grantable from it'
     end
 
-    test 'a room NPC the player has not met is still refused' do
+    # Gap B: rory stands in the reached lobby, so a missing met record is repaired at the give (the
+    # record GET /ink makes). An NPC in an unreached room is still refused: encounter_repair_test.rb.
+    test 'a room NPC in a reached room with no met record is recorded at the give' do
       game = create_game
       post inventory_game_url(game), params: { action_type: 'add', item: ROOM_ITEM, source_npc_id: 'rory' }, as: :json
 
-      assert_response :unprocessable_entity
-      assert_match(/NPC not encountered/, response.parsed_body['message'])
+      assert_response :success, response.body
+      assert_includes game.reload.player_state['encounteredNPCs'], 'rory'
     end
 
     private

@@ -151,8 +151,11 @@ module BreakEscape
     def complete_npc_workaround!(npc_id:, index:, hand:, dropped: false, heard: false, room_id: nil, cut: false)
       npc_id = npc_id.to_s
       npc = scenario_room_npc(npc_id)
-      # 1. NPC known
-      return { status: :forbidden, body: { 'error' => 'unknown hand-over' } } unless npc && Array(player_state['encounteredNPCs']).include?(npc_id)
+      # 1. NPC known. Gap B: a player hand-over repairs a dropped met write (report_one! does not),
+      # but only at step 3, once every check that can return 403 has passed
+      return { status: :forbidden, body: { 'error' => 'unknown hand-over' } } unless npc
+
+      met = Array(player_state['encounteredNPCs']).include?(npc_id)
 
       index = strict_int(index)
       hand = strict_int(hand)
@@ -169,7 +172,7 @@ module BreakEscape
       # repeated drop, or a "done" after a drop, answers { dropped: true } (still 200, so a lost
       # answer to a drop is resent harmlessly), which the runner can tell from an emit's {}
       last = view['lastSpent'][key]
-      if last.is_a?(Hash) && last['hand'] == hand
+      if met && last.is_a?(Hash) && last['hand'] == hand
         return { status: :ok, body: { 'dropped' => true } } unless last['done']
 
         replay = workaround_body(npc, w, heard: last['heard'] == true)
@@ -182,6 +185,7 @@ module BreakEscape
       # 3. handed over and not yet spent
       handed = view['handed'][key]
       return { status: :forbidden, body: { 'error' => 'unknown hand-over' } } unless handed.is_a?(Hash) && handed['hand'] == hand
+      return { status: :forbidden, body: { 'error' => 'unknown hand-over' } } unless met || npc_met_or_record!(npc_id)
 
       # 4. the dwell, unless dropped or a borrow cut short
       dwell = cut && w['do'] == 'borrow_session' ? 0 : workaround_dwell(w)
