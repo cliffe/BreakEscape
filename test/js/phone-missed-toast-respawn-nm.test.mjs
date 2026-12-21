@@ -32,6 +32,8 @@ test('(e) a load after a KO Respawn passes notify true for a saved ringing call,
         assert.equal(toasts.length, 1);
         assert.equal(toasts[0][0], 'Missed call from Caller One.');
         assert.equal(toasts[0][1].action.label, 'Call back');
+        assert.equal(toasts[0][1].untilClose, true);
+        assert.equal(typeof toasts[0][1].staleIf, 'function');
     } finally { w.restore(); }
 });
 
@@ -53,5 +55,23 @@ test('(g) a slot already saved as missed never calls missedOffline or toasts, ev
         assert.equal(missed.length, 0);
         assert.equal(toasts.length, 0);
         assert.equal(w.ringer.callbackFor('caller')?.knot, 'ring_call', 'the saved callback is handed back');
+    } finally { w.restore(); }
+});
+
+test('(h) a contact registered after the boot pass resolves its missed call quietly, even after a Respawn', () => {
+    const { w, missed, toasts } = load('ringing', true);
+    try {
+        w.nm.resumePendingCalls();
+        assert.equal(missed.length, 1, 'the boot pass handled the first contact');
+        toasts.length = 0;
+        // A room built later registers a second contact whose saved slot holds a live call
+        w.nm._savedPhoneState.set('late', { pendingCall: slotWith('ringing') });
+        w.nm.registerNPC({ id: 'late', displayName: 'Late Caller', eventMappings: [mapping] });
+        const late = missed.filter((m) => m[0] === 'late');
+        assert.equal(late.length, 1, 'the late contact went through the late resume path');
+        assert.equal(late[0][2]?.notify, false);
+        assert.equal(toasts.length, 0, 'no toast minutes after the KO');
+        assert.equal(w.nm._respawnNotify, false);
+        assert.equal(w.ringer.callbackFor('late')?.knot, 'ring_call', 'the callback is still left');
     } finally { w.restore(); }
 });
