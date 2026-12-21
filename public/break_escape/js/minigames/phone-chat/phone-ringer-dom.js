@@ -855,7 +855,7 @@ export function installPhoneRinger(win = window) {
                 mgr.addCallRow(offer.npcId, 'no_answer');
             } else if (kind === 'ended') {
                 mgr.addCallRow(offer.npcId, offer.direction === 'outgoing' ? 'outgoing' : 'incoming',
-                    { seconds: extra && extra.seconds, withheld });
+                    { seconds: extra && extra.seconds, withheld, attempt: extra && extra.attempt, fold: extra && extra.fold });
             }
         },
     };

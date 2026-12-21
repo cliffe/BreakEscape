@@ -751,7 +751,10 @@ export default class NPCManager {
    * legacy voiced mapping). A missed call is unread; the others are read.
    * @param {string} npcId
    * @param {'missed'|'incoming'|'outgoing'|'no_answer'|'voicemail'} callEvent
-   * @param {{ seconds?: number, withheld?: boolean }} [opts]
+   * @param {{ seconds?: number, withheld?: boolean, attempt?: string, fold?: string[] }} [opts] `attempt`
+   *   is the ringer's id of the call that wrote the row (kept as `callAttempt`); `fold` names the attempts
+   *   a finished replay replaces: their call rows go from the thread first, so one story call is one row.
+   *   Removing rows cannot go as a delta, so the thread is flagged to be sent whole.
    * @returns {Object|null} the row, or null for an unknown event or contact
    */
   addCallRow(npcId, callEvent, opts = {}) {
@@ -774,6 +777,18 @@ export default class NPCManager {
     const timestamp = Date.now();
     const row = { type: 'call', callEvent, text, timestamp, ...this._gameTimeAt(timestamp), read: callEvent !== 'missed' };
     const history = this.conversationHistory.get(npcId);
+    if (typeof opts.attempt === 'string' && NPCManager.PHONE_CALL_ATTEMPT_FORMAT.test(opts.attempt)) row.callAttempt = opts.attempt;
+    const folded = [];
+    if (Array.isArray(opts.fold) && opts.fold.length) {
+      for (let i = history.length - 1; i >= 0; i--) {
+        const old = history[i];
+        if (old && old.type === 'call' && typeof old.callAttempt === 'string' && opts.fold.includes(old.callAttempt)) {
+          history.splice(i, 1);
+          folded.push(old);
+        }
+      }
+      if (folded.length) this._phoneNeedsWhole.add(npcId);
+    }
     history.push(row);
     // The thread is open on screen: draw the row now and count it as seen
     const open = typeof window !== 'undefined' ? window.MinigameFramework?.currentMinigame : null;

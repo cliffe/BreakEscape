@@ -996,6 +996,11 @@ export function createPhoneRinger({ adapter, clock } = {}) {
         const attempts = (callId ? [...(o.attempts || []), callId] : [...(o.attempts || [])]).slice(-ATTEMPTS_KEPT);
         connecting = null;
         o.goneSince = 0;
+        // The call's log row carries its id, so a later replay of the knot can fold it away. A replay that
+        // ran to its end (not hung up early, and for an outgoing one not cut off by something else) folds
+        // the rows of the attempts it replayed into its own: one story call reads as one call.
+        const rowTags = { attempt: callId || undefined };
+        if (!hungUpEarly && (own || o.storyDone === true) && o.attempts && o.attempts.length) rowTags.fold = [...o.attempts];
         let reopenWhat = null;
         let dropWhat = null;
         if (o.direction === 'outgoing') {
@@ -1016,7 +1021,7 @@ export function createPhoneRinger({ adapter, clock } = {}) {
                 if (!contactLive(o.npcId) && setCallback(o.npcId, o.knot, o.callLabel, o.callbackWhen, o.once, attempts)) toastCallEndedEarly(o);
             }
             if (o.noAnswer) call('onOutcome', 'no_answer', o);
-            else if (o.connectedAt) call('onOutcome', 'ended', o, { displaced: !!reopenWhat, seconds: connectedFor });
+            else if (o.connectedAt) call('onOutcome', 'ended', o, { displaced: !!reopenWhat, seconds: connectedFor, ...rowTags });
         } else if (own) {
             // Row 25: the story position was reset inside the call already. noReopen (ending "Keep going")
             // drops the displaced popup instead, as for an outgoing call.
@@ -1027,6 +1032,7 @@ export function createPhoneRinger({ adapter, clock } = {}) {
             call('onOutcome', 'ended', o, {
                 displaced: !!reopenWhat,
                 seconds: o.openedAt ? Math.max(0, Math.floor((now() - o.openedAt) / 1000)) : 0,
+                ...rowTags,
             });
             // A story call the player ended before its knot finished: the call is still owed, so the
             // header "Call back" stays. An authored `call` entry on the same knot is that button already.
