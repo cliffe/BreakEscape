@@ -121,10 +121,10 @@ export function barkSource({ npcType = null, channel = null, hasClickHandler = f
 export const DIALOG_SELECTORS = ['.tutorial-prompt-overlay', '.tutorial-overlay .tutorial-panel', '.game-confirm-overlay', '#game-menu-overlay.visible',
   '#player-preferences-modal', '.ending-check-overlay', '.success-screen-overlay'];
 
-/** True while one of DIALOG_SELECTORS shows, or the tutorial prompt is due (it counts from the call). */
+/** True while one of DIALOG_SELECTORS shows, or the tutorial prompt is due (shows, or is in its settle delay or clear-debounce; not while held behind an opening screen). */
 export function dialogLayerOpen(doc = (typeof document !== 'undefined' ? document : null),
   win = (typeof window !== 'undefined' ? window : null)) {
-  try { if (win?.getTutorialManager?.()?.isPromptOpen?.()) return true; } catch (e) { /* no tutorial */ }
+  try { const t = win?.getTutorialManager?.(); if (t && (t.isPromptDue ? t.isPromptDue() : t.isPromptOpen?.())) return true; } catch (e) { /* no tutorial */ }
   if (!doc?.querySelectorAll) return false;
   for (const el of doc.querySelectorAll(DIALOG_SELECTORS.join(', '))) {
     if (el.style && el.style.display === 'none') continue;
