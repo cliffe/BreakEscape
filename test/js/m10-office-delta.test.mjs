@@ -72,14 +72,15 @@ test('struck setters are not onceOnly, cooldown 0, guarded by !== true', { skip 
     assert.equal(s.condition, 'globalVars.fp_sofia_struck !== true');
 });
 
-test('HaX text rows stay onceOnly, share fp_struck_said, and skip while jammed', { skip }, () => {
+test('HaX text rows stay onceOnly, share fp_struck_said, and hold while jammed', { skip }, () => {
     for (const m of hax.eventMappings.slice(-4, -2)) {
         assert.equal(m.onceOnly, true);
         assert.deepEqual(m.setGlobal, { fp_struck_said: true });
         assert.match(m.condition, /value === true/);
         assert.match(m.condition, /!globalVars\.fp_struck_said/);
-        assert.match(m.condition, /!globalVars\.hax_jammed/);
-        assert.equal(m.sendTimedMessage.skipIfGlobal, 'hax_jammed');
+        assert.doesNotMatch(m.condition, /hax_jammed/, 'held rows re-check the condition at release; it must not read the jam');
+        assert.equal(m.holdWhileGlobal, 'hax_jammed');
+        assert.equal(m.sendTimedMessage.skipIfGlobal, undefined);
         assert.equal(m.sendTimedMessage.message, 'Darren and Sofia are on our side. Leave them be.');
     }
 });
