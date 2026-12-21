@@ -193,6 +193,8 @@ module BreakEscape
       served_feed_fact_ids.include?(fact) && feed_fact_seen?(fact)
     end
 
+    # A read recorded before the serve counts once the post is really served, by design: the same trust as
+    # se_intel_. The guard covers only facts that were never served (served_feed_fact_ids).
     def feed_fact_seen?(fact)
       global_true?("#{FEED_FACT_PREFIX}#{fact}") || global_true?("#{FEED_READ_PREFIX}#{fact}")
     end
