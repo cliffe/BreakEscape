@@ -1562,7 +1562,8 @@ export class PersonChatMinigame extends MinigameScene {
     _trackTags(run, tags) {
         if (!run || typeof run.then !== 'function') return run;
         const generation = this._tagGeneration;
-        this._tagsInFlight += 1;
+        // (|| 0: a minigame built without the constructor, as the tests do, must still count)
+        this._tagsInFlight = (this._tagsInFlight || 0) + 1;
         let released = false;
         let timer = null;
         const release = (timedOut) => {
@@ -1583,7 +1584,8 @@ export class PersonChatMinigame extends MinigameScene {
         const list = Array.isArray(tags) ? tags : [];
         const asksEnding = list.some(t => tagAction(t) === 'ending_check');
         if (!asksEnding && partitionSlowTags(list).slow.length > 0) {
-            timer = setTimeout(() => release(true), 15000);
+            // (_slowTagTimeoutMs: tests that chain several replies behind one held give)
+            timer = setTimeout(() => release(true), this._slowTagTimeoutMs || 15000);
         }
         Promise.resolve(run).then(() => release(false), () => release(false));
         return run;
@@ -2651,7 +2653,7 @@ export class PersonChatMinigame extends MinigameScene {
             npcConversationStateManager.saveNPCState(this.npcId, this.inkEngine.story);
         }
         // Tag batches still running no longer hold a settle: nothing settles after the close
-        this._tagGeneration += 1;
+        this._tagGeneration = (this._tagGeneration || 0) + 1;
         this._tagsInFlight = 0;
         this._settleWanted = null;
         if (closedAtRest && this.isConversationActive && this.inkEngine && this.inkEngine.story) {

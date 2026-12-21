@@ -167,6 +167,18 @@ const g = (name) => window.gameState.globalVariables[name];
 const exportStates = () => (typeof manager.exportNpcStoryStates === 'function' ? manager.exportNpcStoryStates() : undefined) || {};
 const settledOf = (id = ID) => manager.getNPCState(id)?.settled;
 
+/** Stop a chat's page dead: its timers dropped, nothing of it runs again, no cleanup. */
+function drop(c) {
+    const mg = c.mg;
+    if (mg.autoAdvanceTimer) clearTimeout(mg.autoAdvanceTimer);
+    mg.autoAdvanceTimer = null;
+    mg.pendingContinueCallback = null;
+    mg._dropPageHideHook();
+    mg._cleanedUp = true;
+    mg.gameState.isActive = false;
+    window.npcManager.inkEngineCache.delete(mg.npcId);
+}
+
 /**
  * The page goes away: beforeunload (and pagehide) fire, then every timer of the old page is
  * dropped and nothing of it runs again (no cleanup: a reload never closes the chat). What the
@@ -176,16 +188,7 @@ async function reload(...oldChats) {
     window.dispatchEvent(new window.Event('beforeunload'));
     window.dispatchEvent(new window.Event('pagehide'));
     await drain();
-    for (const c of oldChats) {
-        const mg = c.mg;
-        if (mg.autoAdvanceTimer) clearTimeout(mg.autoAdvanceTimer);
-        mg.autoAdvanceTimer = null;
-        mg.pendingContinueCallback = null;
-        mg._dropPageHideHook();
-        mg._cleanedUp = true;
-        mg.gameState.isActive = false;
-        window.npcManager.inkEngineCache.delete(mg.npcId);
-    }
+    oldChats.forEach(drop);
     const inkVars = JSON.parse(JSON.stringify(manager.exportNpcInkVariables()));
     const storyStates = JSON.parse(JSON.stringify(exportStates()));
     const globals = JSON.parse(JSON.stringify(window.gameState.globalVariables));
@@ -449,6 +452,9 @@ test('16 a click keeps the settled snapshot, and a seeded entry keeps its variab
     await advance(500);
     same(exportStates()[ID]?.s, rest, 'within the reply delay the export is still the rest the click was made from');
 
+    // A fresh page: the first chat (Ethics taken) must not run on into the second half
+    drop(c);
+    world();
     const first = await openAndThank();
     await reload(first);
     const seeded = await open();
@@ -458,7 +464,12 @@ test('16 a click keeps the settled snapshot, and a seeded entry keeps its variab
     click(seeded, 'Ethics.');
     await advance(200);
     same(settledOf()?.s, before.s, 'settled survives the save after the click');
-    assert.equal(JSON.stringify(manager.getNPCState(ID)?.variables), before.vars, 'variables survive it too');
+    // Survive, not stay byte-equal: the save writes the story's current values (BUILD_HANDOVER
+    // deviation 1), so the seeded locals must still be there with their values
+    const after = manager.getNPCState(ID)?.variables || {};
+    for (const [k, v] of Object.entries(JSON.parse(before.vars))) {
+        assert.deepEqual(after[k], v, `variables survive it too (${k})`);
+    }
 }));
 
 test('17 a rest reached while a give_item is in flight settles when the item resolves (one sync); a rejected give does not block the next rest', withTimers(async () => {
@@ -523,6 +534,8 @@ test('19 d is recorded from the reply steps, not the click: [0,15] during the de
         assert.ok(calls.length >= 1 && calls.every(r => r.length === 0), `the click's sync saw no change: ${JSON.stringify(calls)}`);
         assert.deepEqual(dOf('influence'), [0, 15], 'during the 1.5 s delay d holds the click');
 
+        // The first chat is mid-reply: stop it, or its "+10" lands in the fresh world
+        drop(c);
         world();
         const e = await open();
         holdGives();
@@ -537,6 +550,8 @@ test('19 d is recorded from the reply steps, not the click: [0,15] during the de
 test('20 two clicks before a settle: d spans both, a replay lands on 30 not 60, and a cancelling pair drops the name', withTimers(async () => {
     world();
     const first = await open();
+    // Three replies run 16.5-18.5 s of reading time, past the 15 s slow-tag timeout (PLAN section 2): keep the hold
+    first.mg._slowTagTimeoutMs = 60000;
     holdGives();
     await clickToRest(first, 'Hand it over.');
     await clickToRest(first, 'Ethics.');
@@ -552,6 +567,8 @@ test('20 two clicks before a settle: d spans both, a replay lands on 30 not 60, 
 
     world();
     const c = await open();
+    // Three replies run 16.5-18.5 s of reading time, past the 15 s slow-tag timeout (PLAN section 2): keep the hold
+    c.mg._slowTagTimeoutMs = 60000;
     holdGives();
     await clickToRest(c, 'Hand it over.');
     await clickToRest(c, 'Nudge.');
@@ -591,6 +608,8 @@ test('22 an in-session reopen after a mid-reply close does not revert, and its r
 test('23 a click that changes a read-only global leaves it out of d', withTimers(async () => {
     world();
     const c = await open();
+    // Three replies run 16.5-18.5 s of reading time, past the 15 s slow-tag timeout (PLAN section 2): keep the hold
+    c.mg._slowTagTimeoutMs = 60000;
     holdGives();
     await clickToRest(c, 'Hand it over.');
     await clickToRest(c, 'Ethics.');
@@ -680,9 +699,12 @@ test('26b a forged d is applied only for valid names, and nothing else is writte
     };
     manager.importNpcInkVariables({ [ID]: {}, [ID2]: {} });
     manager.importNpcStoryStates({ [ID]: forgedA, [ID2]: forgedB });
-    const before = JSON.stringify(window.gameState.globalVariables);
+    // The import refuses entry B whole, so ID2 starts fresh: its opener's own +1 is the only write
+    assert.equal(settledOf(ID2), undefined, 'the forged entry is refused');
+    const before = { ...window.gameState.globalVariables };
     await openAs(ID2);
-    assert.equal(JSON.stringify(window.gameState.globalVariables), before, 'the forged d wrote nothing');
+    assert.equal(JSON.stringify(window.gameState.globalVariables),
+        JSON.stringify({ ...before, opener_count: before.opener_count + 1 }), 'the forged d wrote nothing');
     assert.equal(({}).polluted, undefined);
     assert.equal(Object.getPrototypeOf(window.gameState.globalVariables), Object.prototype);
     await openAs(ID);
