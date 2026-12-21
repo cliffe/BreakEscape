@@ -350,9 +350,9 @@ Gary Whitlock: Better than making one up.
 === cost_wrong ===
 {gary_influence > 20:
     ~ gary_influence = 20
+    # influence_decreased
 }
 ~ cost_failed = true
-# influence_decreased
 -> keycard_conditional
 
 === keycard_conditional ===

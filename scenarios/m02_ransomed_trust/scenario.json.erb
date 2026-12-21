@@ -1399,7 +1399,7 @@ ops_escrow_bed4 = [
               "condition": "value === 'offline_keys_only'",
               "onceOnly": true,
               "setGlobal": { "bed4_crisis_live": true, "paid_ransom": false, "ransom_decision_made": true, "slow_path_window_open": true, "patient_bed4_state": "distressed" },
-              "sendTimedMessage": { "delay": 20000, "message": "Offline keys are running. The console has the restore clock now. Bay B stays on paper until it runs out." },
+              "sendTimedMessage": { "delay": 20000, "message": "Offline keys are running. The console shows when the wards are back. Bay B stays on paper until then." },
               "completeTask": "make_ransom_decision"
             },
 <%# Combined recovery (4 h): fast enough. ward_recovering as with ransom. %>

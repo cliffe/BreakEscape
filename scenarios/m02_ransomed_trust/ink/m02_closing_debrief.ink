@@ -225,7 +225,7 @@ Narrator: SAFETYNET headquarters. Two weeks after St. Catherine's.
 - advised_board_pay:
     Agent HaX: Dr Kim paid, on your word. Monitoring was back inside the hour.
 - advised_board_time:
-    Agent HaX: Dr Kim bought you the time, and you paid from the console. Monitoring was back inside the hour.
+    Agent HaX: Dr Kim bought you time, and you paid before she could use it. Monitoring was back inside the hour.
 - else:
     Agent HaX: Dr Kim paid on your call from the console. Monitoring was back inside the hour.
 }
@@ -927,9 +927,6 @@ Agent HaX: Dr. Kim kept her position. Private reprimand, no public consequences.
 }
 {advised_board_time and not paid_ransom:
     Agent HaX: You told Kim the decision wasn't yours to make and asked her for time instead. She went into that room and bought it.
-}
-{advised_board_time and paid_ransom:
-    Agent HaX: You told Kim the decision wasn't yours to make and asked her for time. She held the board off, and you spent it at the console.
 }
 {advised_board_pay and paid_ransom:
     Agent HaX: You told Kim to pay, and that's how it ended. She trusted your read, and it held.

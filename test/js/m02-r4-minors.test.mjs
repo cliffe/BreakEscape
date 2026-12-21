@@ -142,8 +142,10 @@ test('R4b R1 m11: the cost question is asked from influence 8 once the cabinet i
     assert.ok(!q({ gary_cabinet_opened: false }).text.includes('have you read my emails'));
     const wrong = ink('m02_npc_gary_whitlock', { gary_influence: 10, gary_cabinet_opened: true }, 'cost_wrong');
     assert.equal(wrong.st.variablesState.gary_influence, 10);
+    assert.ok(!wrong.tags.includes('influence_decreased'));
     const high = ink('m02_npc_gary_whitlock', { gary_influence: 30, gary_cabinet_opened: true }, 'cost_wrong');
     assert.equal(high.st.variablesState.gary_influence, 20);
+    assert.equal(high.tags.filter(t => t === 'influence_decreased').length, 1);
 });
 
 test('B2 t6: both "Backups found" texts are skipped once the restore manifest is held', () => {
