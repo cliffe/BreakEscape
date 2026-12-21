@@ -2417,7 +2417,22 @@ module BreakEscape
     def bootstrap_state_needs_write?
       cards_need_repair? || legacy_cloned_cards? || legacy_captures? || legacy_phish_evidence? ||
         unrecorded_shared_logins? || stampable_captures? || stranded_npc_carries? ||
-        credential_end_globals_stale? || ops_log_clock_stale? || deduction_settle_due?
+        credential_end_globals_stale? || ops_log_clock_stale? || deduction_settle_due? ||
+        feed_read_legacy_unstamped?
+    end
+
+    # True for a game saved before earned facts waited for the read: no `feedReadLegacy` key yet.
+    def feed_read_legacy_unstamped?
+      !player_state.key?(EarnedFacts::FEED_READ_LEGACY_KEY)
+    end
+
+    # Keeps the facts of every post already served, once. The reader's own fallback (no key, every
+    # served fact counts) covers the gap until this runs.
+    def stamp_feed_read_legacy!
+      return false unless feed_read_legacy_unstamped?
+
+      player_state[EarnedFacts::FEED_READ_LEGACY_KEY] = served_feed_fact_ids.uniq.sort
+      true
     end
 
     # True when the ops log clock key exists and was set ten seconds ago or more, so a reload loop is
@@ -2473,6 +2488,7 @@ module BreakEscape
       changed = refresh_ops_log_clock! || changed
       # Personal quests S5: a settle call lost on the network still lands, as pending effects the bootstrap sends
       changed = deduction_settle_due! || changed
+      changed = stamp_feed_read_legacy! || changed
       changed
     end
 
@@ -4015,6 +4031,9 @@ module BreakEscape
       'guestSessionsAt' => {},
       # Sub-slice C (9.4): how many of each NPC's feed posts are out, and when the last came out
       'feedRevealed' => {},
+      # The served feed facts a game already had before earned facts waited for the read (stamped once at
+      # the bootstrap; [] for a new or reset game). Server-written only, never in a sync body or an answer.
+      'feedReadLegacy' => [],
       # Keyring K2 (CREDENTIAL_KEYRING_PLAN.md 7.1): invites the NPC has ended (grow-only, at most 64)
       # and the cached { global => [credId] } map the sync merge reads in place of scenario_data.
       # Server-written only, never read from a sync body and never sent to the client.

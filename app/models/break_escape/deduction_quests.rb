@@ -12,7 +12,7 @@ module BreakEscape
   module DeductionQuests
     extend ActiveSupport::Concern
 
-    STEP_KINDS = %w[signed_in helpdesk_reset capture cracked unlocked held log_read feed_fact talked].freeze
+    STEP_KINDS = QuestEvidence::EVIDENCE_KINDS
 
     # The authored quests, or {} (no case, or none authored).
     def deduction_quests
@@ -31,28 +31,9 @@ module BreakEscape
       two.fill(false, two.size...2)
     end
 
+    # One reader for step evidence: QuestEvidence#quest_evidence_met?, shared with the tests that call it.
     def deduction_quest_step_ticked?(step)
-      return false unless step.is_a?(Hash)
-
-      id = step['id'].to_s
-      return false if id.empty?
-
-      case step['kind']
-      when 'signed_in' then Array(player_state['signedInPcs']).include?(id)
-      when 'helpdesk_reset'
-        entry = account_resets_view[id]
-        entry.is_a?(Hash) && (entry['password'] == true || entry['mfa'] == true)
-      when 'capture'
-        entry = player_state['seCaptures'].is_a?(Hash) ? player_state['seCaptures'][id] : nil
-        entry.is_a?(Hash) && entry['proven'] != false
-      when 'cracked' then Array(player_state['crackedAccounts']).include?(id)
-      when 'unlocked' then Array(player_state['unlockedObjects']).include?(id)
-      when 'held' then deduction_holds_item?(id)
-      when 'log_read' then Array(player_state['logsRead']).include?(id) # written by slice 2; read defensively
-      when 'feed_fact' then feed_fact_read?(id) # ticks on the read (grantFact), not on the NPC's own serve
-      when 'talked' then global_true?(id)
-      else false
-      end
+      step.is_a?(Hash) && quest_evidence_met?(step['kind'], step['id'].to_s)
     end
 
     # The member ids and staff ids that have handed in (the record's own list, at most one entry each).
