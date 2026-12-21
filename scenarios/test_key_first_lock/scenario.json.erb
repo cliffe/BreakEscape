@@ -1,0 +1,72 @@
+{
+  "scenario_id": "test_key_first_lock",
+  "scenario_name": "Test: key first, or pick first",
+  "scenario_brief": "Throwaway engine test for key-first lock routing. You hold two keys and a lockpick. The locker takes one of them. The case takes none of them. Nothing to solve.",
+  "endGoal": "Open the locker and the case.",
+  "version": "1.0",
+  "show_scenario_brief": "never",
+  "disableAttacks": true,
+  "creditsTheme": "cyber",
+  "startRoom": "kf_room",
+  "startPosition": { "x": 3, "y": 5 },
+  "player": {
+    "id": "player",
+    "displayName": "Visitor",
+    "spriteSheet": "female_hacker_hood_v2",
+    "spriteTalk": "assets/characters/female_hacker_hood_talk.png",
+    "spriteConfig": { "idleFrameRate": 6, "walkFrameRate": 12 }
+  },
+  "objectives": [
+    {
+      "aimId": "open_both",
+      "title": "Open the locker and the case",
+      "description": "The locker opens on a key you hold. Nothing you hold fits the case.",
+      "status": "active",
+      "order": 0,
+      "tasks": [
+        { "taskId": "open_locker", "title": "Open the locker", "type": "unlock_object", "targetObject": "kf_locker", "status": "active" },
+        { "taskId": "open_case", "title": "Open the case", "type": "unlock_object", "targetObject": "kf_case", "status": "active" }
+      ]
+    }
+  ],
+  "startItemsInInventory": [
+    { "type": "lockpick", "id": "kf_lockpick", "name": "Lockpick set", "puzzle_graph_unlocks": ["kf_locker", "kf_case"], "takeable": true, "observations": "A slim set of picks." },
+    {
+      "type": "key", "id": "kf_key_a", "name": "Brass key", "opens_lock": "kf_lock_a",
+      "keyPins": [40, 55, 30, 60], "takeable": true, "observations": "A brass key with a worn bow."
+    },
+    {
+      "type": "key", "id": "kf_key_b", "name": "Steel key",
+      "keyPins": [30, 45, 60, 35], "takeable": true, "observations": "A steel key. It looks newer than it is."
+    }
+  ],
+  "rooms": {
+    "kf_room": {
+      "type": "room_reception",
+      "door_sign": "Key test",
+      "connections": {},
+      "objects": [
+        {
+          "type": "safe", "id": "kf_locker", "name": "Locker",
+          "position": { "x": 2, "y": 3 }, "takeable": false,
+          "locked": true, "lockType": "key", "requires": "kf_lock_a",
+          "keyPins": [40, 55, 30, 60], "difficulty": "easy",
+          "observations": "A locker. One of your keys might turn here.",
+          "contents": [
+            { "type": "key", "id": "kf_key_c", "name": "Spare key", "opens_lock": "kf_lock_b", "takeable": true, "observations": "A spare key from the locker." }
+          ]
+        },
+        {
+          "type": "safe", "id": "kf_case", "name": "Case",
+          "position": { "x": 7, "y": 3 }, "takeable": false,
+          "locked": true, "lockType": "key", "requires": "kf_lock_b",
+          "keyPins": [55, 30, 45, 25], "difficulty": "easy",
+          "observations": "A small case with its own lock.",
+          "contents": [
+            { "type": "notes4", "id": "kf_receipt", "name": "Receipt", "takeable": true, "readable": true, "text": "Paid in full.", "observations": "A receipt." }
+          ]
+        }
+      ]
+    }
+  }
+}

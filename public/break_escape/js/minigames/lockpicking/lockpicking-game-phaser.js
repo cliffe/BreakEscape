@@ -397,6 +397,18 @@ export class LockpickingMinigamePhaser extends MinigameScene {
             obs.addEventListener('keydown', this._obsKey);
         }
 
+        // Pick view chosen because no held key fits: say so. A div, not a p, so the observation
+        // selector and its clamp/"+ MORE" rules never match it. Fixed at open; the strip is not
+        // rebuilt on a mode switch, so it stays in both modes. Text is set after insertion
+        // (role=status) and is a constant: never a key name.
+        if (this.params?.noKeyFits && !this.keyMode && heading) {
+            const note = document.createElement('div');
+            note.className = 'lockpicking-key-note';
+            note.setAttribute('role', 'status');
+            heading.insertAdjacentElement('afterend', note);
+            note.textContent = 'None of your keys fit this lock.';
+        }
+
         // Add mode switch button if applicable
         // Mode switch row: its own full-width line under the image and name (see lockpicking.css)
         if (this.canSwitchToPickMode && this.keyMode) {
