@@ -4,7 +4,7 @@
  },
  "steps": [
   {
-   "note": "Voltage act, Victoria variant: after his call from the power room, Victoria (escaped, no threat) says so at her first gallery meeting. A miss on the casualty sheet rings the gallery too."
+   "note": "Voltage act, Victoria variant: after his call from the power room, Victoria (escaped, no threat) says nothing of it at her first gallery meeting. A miss on the casualty sheet rings the gallery too."
   },
   {
    "set": {
@@ -34,8 +34,10 @@
   },
   {
    "said": [
-    "Voltage rang up from the power room, so I knew you were coming.",
     "St. Catherine's was a proof of concept."
+   ],
+   "notSaid": [
+    "Voltage rang up"
    ]
   }
  ]

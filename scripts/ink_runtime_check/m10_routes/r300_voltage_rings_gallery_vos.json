@@ -4,7 +4,7 @@
  },
  "steps": [
   {
-   "note": "Voltage act: 'Not yet.' costs something. He rings the gallery as you leave, and Vos pays it back at the first meeting (Vos is there when Victoria was neither recruited nor escaped)."
+   "note": "Voltage act: 'Not yet.' costs something. He rings the gallery as you leave, and Fonoti is the only one who says so (Vos stays silent about the call)."
   },
   {
    "talk": "voltage",
@@ -47,8 +47,10 @@
   },
   {
    "said": [
-    "Voltage rang up from the power room. He said you'd be along.",
     "You put Sterling in hospital."
+   ],
+   "notSaid": [
+    "Voltage rang up"
    ]
   }
  ]

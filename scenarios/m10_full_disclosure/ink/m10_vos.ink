@@ -23,9 +23,6 @@ VAR vos_card_thrown = false // U2: he has thrown his code card down as he was ta
     // Dialogue R1 m3: a first meeting after the lock gets his opener too, not a single line.
     {not vos_l_seen:
         ~ vos_l_seen = true
-        {global_volt_rang_gallery:
-            Pieter Vos: Voltage rang up from the power room. He said you'd be along.
-        }
         {m03_victoria_fate == "ko":
             Pieter Vos: You put Sterling in hospital. I sent flowers. Business is business.
         - else:
@@ -50,9 +47,6 @@ VAR vos_card_thrown = false // U2: he has thrown his code card down as he was ta
     -> vos_menu
 }
 ~ vos_l_seen = true
-{global_volt_rang_gallery:
-    Pieter Vos: Voltage rang up from the power room. He said you'd be along.
-}
 {m03_victoria_fate == "ko":
     Pieter Vos: You put Sterling in hospital. I sent flowers. Business is business.
 }

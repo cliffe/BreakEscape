@@ -4,7 +4,7 @@
  },
  "steps": [
   {
-   "note": "Voltage act, recruited Victoria: she pays back the call at her first gallery meeting."
+   "note": "Voltage act, recruited Victoria: she does not mention the call at her first gallery meeting."
   },
   {
    "talk": "voltage",
@@ -23,8 +23,10 @@
   },
   {
    "said": [
-    "Voltage rang up from the power room, so I knew you were coming.",
     "I can open that lock for you."
+   ],
+   "notSaid": [
+    "Voltage rang up"
    ]
   }
  ]
