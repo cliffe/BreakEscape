@@ -1068,14 +1068,14 @@ scada_password = "CascadeWindow19"
               "condition": "value === true && globalVars.scada_password_found === true",
               "onceOnly": true,
               "setGlobal": { "ssh_guide_offered": true },
-              "sendTimedMessage": { "delay": 1500, "message": "Their listener gives out the operator's password in clear: it's Elena's door code, so she told the truth. Capture's in your inventory, name and password. SSH guide?" }
+              "sendTimedMessage": { "delay": 1500, "message": "Their listener gives out the operator's password in clear: it's Elena's door code, so she told the truth. The capture in your inventory has the username and password. SSH guide?" }
             },
             {
               "eventPattern": "global_variable_changed:flag2_submitted",
               "condition": "value === true && !globalVars.scada_password_found",
               "onceOnly": true,
               "setGlobal": { "scada_password_found": true, "ssh_guide_offered": true },
-              "sendTimedMessage": { "delay": 1500, "message": "Their listener gives out the operator's password in clear, and the same string opens the control room door. Capture's in your inventory, name and password. SSH guide?" }
+              "sendTimedMessage": { "delay": 1500, "message": "Their listener gives out the operator's password in clear, and it opens the control room door too. The capture in your inventory has the username and password. SSH guide?" }
             },
             {
               "_comment": "VM integration 2026-11-10 (one secret): the door code Elena gives is also the operator's login on the attack host. A player who has her code and the operator's name (flag 1) before the listener gets a nudge to try it, plus the window warning that the flag-2 row below would otherwise carry. Two rows (either order), latched on reuse_hint_sent.",
@@ -1913,28 +1913,28 @@ scada_password = "CascadeWindow19"
               "eventPattern": "global_variable_changed:architect_signoff_done",
               "condition": "value === true && globalVars.flag1_submitted === true && globalVars.flag2_submitted === true && globalVars.flag3_submitted === true && globalVars.flag4_submitted === true && !globalVars.debrief_requested && !globalVars.found_mole_evidence && globalVars.endgame_clear === true && !globalVars.breakers_lost && globalVars.mercer_fate === '' && !globalVars.mercer_ko",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 2500, "message": "Grid's held. Mercer's still at the console, north of the server hall. Netherton comes on in nine minutes either way." }
+              "sendTimedMessage": { "delay": 2500, "message": "Grid's held. Mercer's still at the console in the control room. Netherton comes on in nine minutes either way." }
             },
             {
               "_comment": "M4: Mercer still unmet after sign-off, feeders held, intercept found.",
               "eventPattern": "global_variable_changed:architect_signoff_done",
               "condition": "value === true && globalVars.flag1_submitted === true && globalVars.flag2_submitted === true && globalVars.flag3_submitted === true && globalVars.flag4_submitted === true && !globalVars.debrief_requested && globalVars.found_mole_evidence === true && globalVars.endgame_clear === true && !globalVars.breakers_lost && globalVars.mercer_fate === '' && !globalVars.mercer_ko",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 2500, "message": "Grid's held. Mercer's still at the console, north of the server hall. Netherton comes on in nine minutes either way." }
+              "sendTimedMessage": { "delay": 2500, "message": "Grid's held. Mercer's still at the console in the control room. Netherton comes on in nine minutes either way." }
             },
             {
               "_comment": "M4: Mercer still unmet after sign-off, feeders lost, no intercept.",
               "eventPattern": "global_variable_changed:architect_signoff_done",
               "condition": "value === true && globalVars.flag1_submitted === true && globalVars.flag2_submitted === true && globalVars.flag3_submitted === true && globalVars.flag4_submitted === true && !globalVars.debrief_requested && !globalVars.found_mole_evidence && globalVars.endgame_clear === true && globalVars.breakers_lost === true && globalVars.mercer_fate === '' && !globalVars.mercer_ko",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 2500, "message": "Twelve substations are still down. Mercer's still at the console, north of the server hall. Netherton comes on in nine minutes." }
+              "sendTimedMessage": { "delay": 2500, "message": "Twelve substations are still down. Mercer's still at the console in the control room. Netherton comes on in nine minutes." }
             },
             {
               "_comment": "M4: Mercer still unmet after sign-off, feeders lost, intercept found.",
               "eventPattern": "global_variable_changed:architect_signoff_done",
               "condition": "value === true && globalVars.flag1_submitted === true && globalVars.flag2_submitted === true && globalVars.flag3_submitted === true && globalVars.flag4_submitted === true && !globalVars.debrief_requested && globalVars.found_mole_evidence === true && globalVars.endgame_clear === true && globalVars.breakers_lost === true && globalVars.mercer_fate === '' && !globalVars.mercer_ko",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 2500, "message": "Twelve substations are still down. Mercer's still at the console, north of the server hall. Netherton comes on in nine minutes." }
+              "sendTimedMessage": { "delay": 2500, "message": "Twelve substations are still down. Mercer's still at the console in the control room. Netherton comes on in nine minutes." }
             },
             {
               "_comment": "M7: after T-10, if the vault is still unvisited, name Park and where he is.",
@@ -3062,9 +3062,12 @@ scada_password = "CascadeWindow19"
           "observations": "A man in his late fifties at the master console, working unhurriedly, the way somebody works when they have already decided how the evening ends.",
           <%# PASS 2 (lesson 24): the ink used #remove_npc, which silently fails for
               an NPC in a room loaded after the start. He leaves (detained or
-              walked out) via setVisible, re-applied on re-entry. A KO'd body stays. %>
+              walked out) via setVisible, re-applied on re-entry. A KO'd body stays.
+              PX t5: the hide now runs when his conversation closes (rows appended at
+              the tail), so he stays on screen for his last lines. The two
+              mercer_fate-change rows keep their slots, retired with condition false. %>
           "eventMappings": [
-<% mercer_hides = %w[arrested escaped].flat_map { |f| [["global_variable_changed:mercer_fate", "value === '#{f}'"], ["room_entered:scada_control", "globalVars.mercer_fate === '#{f}'"]] } %>
+<% mercer_hides = %w[arrested escaped].flat_map { |f| [["global_variable_changed:mercer_fate", "false"], ["room_entered:scada_control", "globalVars.mercer_fate === '#{f}'"]] } %>
 <% mercer_hides.each_with_index do |(pat, cond), i| %>
             {
               "eventPattern": "<%= pat %>",
@@ -3097,6 +3100,17 @@ scada_password = "CascadeWindow19"
               "eventPattern": "global_variable_changed:mercer_sabotage_reversed",
               "condition": "value === true",
               "targetKnot": "start"
+            },
+            {
+              "_comment": "PX t5: arrested or walked out, he leaves when the chat closes, after his last lines (replaces the retired mercer_fate-change rows above).",
+              "eventPattern": "conversation_closed:james_mercer",
+              "condition": "globalVars.mercer_fate === 'arrested'",
+              "setVisible": false
+            },
+            {
+              "eventPattern": "conversation_closed:james_mercer",
+              "condition": "globalVars.mercer_fate === 'escaped'",
+              "setVisible": false
             }
           ]
         }
