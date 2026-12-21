@@ -61,6 +61,14 @@ const noButtons = (w) => {
     assert.equal(w.win.document.querySelector('.incoming-call-answer'), null, 'no Answer button');
     assert.equal(w.win.document.querySelector('.incoming-call-decline'), null, 'no Decline or Hang up button');
 };
+const other = { id: 'other', displayName: 'Other One', avatar: 'assets/y.png' };
+const buzzes = (log) => log.filter((e) => e[0] === 'play' && e[1] === 'phone_vibrate').length;
+function fakeSounds(win) {
+    const log = [];
+    win.soundManager = { sounds: { phone_ringtone: {}, phone_vibrate: {} }, play(n) { log.push(['play', n]); }, stop(n) { log.push(['stop', n]); } };
+    return log;
+}
+const setHidden = (w, v) => Object.defineProperty(w.win.document, 'hidden', { value: v, configurable: true });
 const offerRing = (w, extra = {}) => w.nm._handleEventMapping('caller', 'door_unlock_attempt', { ...ringConfig, ...extra }, {});
 
 for (const o of OVERLAYS) {
@@ -84,6 +92,20 @@ for (const o of OVERLAYS) {
             assert.ok(w.win.document.querySelector('.incoming-call-answer'), 'Answer is back');
             assert.equal(layer(w).classList.contains('ring-held'), false);
             assert.equal(missed(w), 0);
+        } finally { w.restore(); }
+    });
+
+    test(`${o.name}: the held pill names the right call`, async () => {
+        const w = makeWorld({ npcs: [npc, other] });
+        try {
+            offerRing(w);
+            await w.advance(500);
+            const close = await o.open(w);
+            await w.advance(500);
+            assert.equal(held(w)?.dataset.npcId, 'caller');
+            assert.equal(w.ringer.stateOf('caller'), 'ringing');
+            assert.equal(w.ringer.stateOf('other'), null, 'no other call is in play');
+            close();
         } finally { w.restore(); }
     });
 
@@ -127,6 +149,65 @@ test('a withheld caller reads "Caller · call waiting" in the held pill', async 
         if (!el) { assert.fail('no held pill'); }
         assert.equal(el.querySelector('.incoming-call-status').textContent, 'Caller · call waiting');
         close();
+    } finally { w.restore(); }
+});
+
+// ---- a waiting pill behind a chat: one buzz per call, a held pill none ------------------------------
+
+test('m1: a waiting pill buzzes once; pause on and off and a tab hide and show do not buzz again', async () => {
+    const w = makeWorld({ npcs: [npc, other] });
+    try {
+        const log = fakeSounds(w.win);
+        w.fw.startMinigame('person-chat', null, { npcId: 'x' });
+        offerRing(w);
+        await w.advance(3000);
+        assert.ok(w.win.document.querySelector('#phone-ring-layer .incoming-call-waiting'), 'the waiting pill shows');
+        assert.equal(buzzes(log), 1);
+        w.win.breakEscapeSessionOverlayShowing = true;
+        await w.advance(500);
+        assert.ok(held(w), 'held while paused');
+        w.win.breakEscapeSessionOverlayShowing = false;
+        await w.advance(500);
+        assert.ok(w.win.document.querySelector('#phone-ring-layer .incoming-call-waiting'), 'waiting again');
+        setHidden(w, true);
+        await w.advance(500);
+        setHidden(w, false);
+        await w.advance(500);
+        assert.ok(w.win.document.querySelector('#phone-ring-layer .incoming-call-waiting'), 'waiting after the tab is back');
+        assert.equal(buzzes(log), 1, 'one buzz for the call, not one a redraw');
+        // the call rings, is hung up, and a different call falls due behind the chat: it buzzes
+        w.fw.endMinigame(true);
+        await w.advance(900);
+        w.click('.incoming-call-decline');
+        w.fw.startMinigame('person-chat', null, { npcId: 'x' });
+        w.nm._handleEventMapping('other', 'door_unlock_attempt', { ...ringConfig }, {});
+        await w.advance(3000);
+        assert.equal(w.win.document.querySelector('#phone-ring-layer .incoming-call-waiting')?.dataset.npcId, 'other');
+        assert.equal(buzzes(log), 2, 'a different call buzzes again');
+    } finally { w.restore(); }
+});
+
+test('m2a: a ring sent back behind a chat with a pause screen up is a held pill, and is waiting again when it lifts', async () => {
+    const w = makeWorld({ npcs: [npc] });
+    try {
+        fakeSounds(w.win);
+        w.fw.startMinigame('person-chat', null, { npcId: 'x' });
+        offerRing(w);
+        await w.advance(3000);
+        w.win.breakEscapeSessionOverlayShowing = true;
+        await w.advance(500);
+        const pill = held(w);
+        assert.ok(pill, 'held pill');
+        assert.ok(pill.classList.contains('incoming-call-held'));
+        assert.equal(layer(w).classList.contains('ring-held'), true);
+        assert.equal(pill.querySelector('.incoming-call-status').textContent, HELD_TEXT);
+        noButtons(w);
+        assert.equal(w.ringer.stateOf('caller'), 'queued', 'it was never ringing: the w: branch');
+        w.win.breakEscapeSessionOverlayShowing = false;
+        await w.advance(500);
+        assert.equal(held(w), null);
+        assert.equal(layer(w).classList.contains('ring-held'), false);
+        assert.ok(w.win.document.querySelector('#phone-ring-layer .incoming-call-waiting'), 'waiting again');
     } finally { w.restore(); }
 });
 

@@ -87,7 +87,9 @@ function loadSlot(slot, respawn) {
 }
 const pills = (w) => [...w.win.document.querySelectorAll('#phone-ring-layer .incoming-call-hold')];
 
-test('(i) a Respawn load with a forced call A and a live call B: the toast is for B, the pill is only for A', () => {
+// Intended: the toast and the pill show together here. The toast is the missed live call (B); the pill is the
+// forced call (A) that is still owed. Two calls, both accurate.
+test('(i) a Respawn load with a forced call A and a live call B: the toast is for B, the pill is only for A (both showing together is intended)', () => {
     const { w, toasts } = loadSlot({ forced: [{ knot: 'call_a', state: 'ringing', disableClose: true }],
         live: { knot: 'ring_call', state: 'ringing', onMissed: 'callback' } }, true);
     try {
@@ -98,6 +100,7 @@ test('(i) a Respawn load with a forced call A and a live call B: the toast is fo
         assert.equal(pills(w).length, 1, 'one pill');
         assert.equal(w.ringer.stateOf('caller'), 'queued', 'for the restored forced call, not for B');
         assert.equal(pills(w)[0].querySelector('.incoming-call-status').textContent, 'Caller One · call waiting');
+        assert.equal(pills(w)[0].dataset.npcId, 'caller', 'the pill names the contact (it does not expose the knot)');
     } finally { w.restore(); }
 });
 

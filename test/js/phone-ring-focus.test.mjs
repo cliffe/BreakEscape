@@ -342,3 +342,17 @@ test('R5 m1: a fresh Space disarms the swallower, so a later repeat Space is not
         assert.equal(later.defaultPrevented, false, 'the swallower disarmed on the fresh press');
     } finally { releaseKeys(w); w.restore(); }
 });
+
+test('held pill: keyboard focus on Answer when a modal goes up is not pulled into the minigame behind it', async () => {
+    const w = await ringOverKeypad();
+    try {
+        const doc = w.win.document;
+        doc.querySelector('.incoming-call-answer').focus();
+        w.win.breakEscapeSessionOverlayShowing = true;
+        await w.advance(500);
+        assert.ok(doc.querySelector('#phone-ring-layer .incoming-call-held'), 'the banner became a held pill');
+        const mg = w.fw.currentMinigame.container;
+        assert.ok(!mg.contains(doc.activeElement), 'focus is not inside the minigame under the modal');
+        assert.ok(doc.activeElement === doc.body);
+    } finally { w.restore(); }
+});
